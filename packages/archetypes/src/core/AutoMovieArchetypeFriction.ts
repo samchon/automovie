@@ -1,3 +1,5 @@
+import type { AutoMovieModelMaterial } from "@automovie/interface";
+
 import { valueFrictionArchetype } from "../internal/physical-properties/valueFrictionArchetype";
 import { AutoMovieArchetypeMaterial } from "./AutoMovieArchetypeMaterial";
 
@@ -8,34 +10,8 @@ import { AutoMovieArchetypeMaterial } from "./AutoMovieArchetypeMaterial";
  * rest on.
  */
 export namespace AutoMovieArchetypeFriction {
-  /**
-   * What a surface is made of:
-   *
-   * - `rubber`: a tyre or a rubber foot.
-   * - `wood`: bare wood, including a wooden wheel's rim.
-   * - `steel`: steel or iron, including an iron-shod wheel's tyre.
-   * - `leather`: leather, as a strap or a grip.
-   * - `teflon`: PTFE.
-   * - `sole`: a shoe's sole.
-   * - `hoof`: a shod hoof, its horseshoe.
-   * - `ice`: ice.
-   * - `concrete`, `asphalt`, `stone`, `brick`: grounds; `stone` includes cobbles.
-   * - `felt`: a tennis ball's felt cover.
-   */
-  export type Material =
-    | "rubber"
-    | "wood"
-    | "steel"
-    | "leather"
-    | "teflon"
-    | "sole"
-    | "hoof"
-    | "ice"
-    | "concrete"
-    | "asphalt"
-    | "stone"
-    | "brick"
-    | "felt";
+  /** What a surface is made of. */
+  export type Material = AutoMovieModelMaterial;
 
   /**
    * Default ground for a producer that declares its resting surface.

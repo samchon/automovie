@@ -1,6 +1,8 @@
-import type { IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieCompiledModel,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
-import { splitFractureArchetype } from "../internal/physical-properties/splitFractureArchetype";
 import type { AutoMovieArchetype } from "./AutoMovieArchetype";
 
 /**
@@ -23,23 +25,7 @@ import type { AutoMovieArchetype } from "./AutoMovieArchetype";
  */
 export namespace AutoMovieArchetypeFracture {
   /** One fragment set: the parts that break off together. */
-  export interface ISet {
-    /** The fragment's id, unique among the archetype's sets. */
-    id: string;
-
-    /** The parts it carries away, by part id. */
-    parts: readonly string[];
-
-    /**
-     * Static contacts on these parts, such as a bottle's body grip.
-     * Articulations whose complete bound-part list belongs to the set, and
-     * zero-part contacts riding them (or following them without a carrier),
-     * transfer automatically. A declared contact cannot bind parts outside this
-     * set; cross-piece rides/follows are detached in authored neutral
-     * coordinates. Absent, no additional static contacts.
-     */
-    affordances?: readonly string[];
-  }
+  export type ISet = IAutoMovieCompiledModel.IFragment;
 
   /** A hit on an archetype. */
   export interface IHit {
@@ -112,24 +98,5 @@ export namespace AutoMovieArchetypeFracture {
 
     /** The velocity it leaves with, metres per second, in the archetype's space. */
     velocity: IAutoMovieVector3;
-  }
-
-  /**
-   * Split an archetype's rest record by a hit.
-   *
-   * @param rest The archetype's rest record.
-   * @param hit The hit.
-   * @returns The remainder and fragments with independently owned velocity
-   *   records, or null when no sets or no calibrated threshold are declared, or
-   *   the hit is below that threshold.
-   * The failure reports these input findings. When the hit energy is negative, the
-   *   threshold is not positive, departing mass is not positive or overflows
-   *   its velocity, or the supplied energy cannot carry the fragment momentum.
-   */
-  export function split<Id extends string, Dimension extends string>(
-    rest: AutoMovieArchetype.IProps<Id, Dimension>,
-    hit: IHit,
-  ): AutoMovieArchetype.IAdmission<IBroken<Id, Dimension> | null> {
-    return splitFractureArchetype(rest, hit);
   }
 }

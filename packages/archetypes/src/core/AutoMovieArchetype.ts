@@ -1,12 +1,15 @@
+import { AutoMovieCoreModelCompiler } from "@automovie/core";
 import type {
   AutoMovieAcousticMaterial,
   IAutoMovieAffordance,
   IAutoMovieArchetypeError,
   IAutoMovieArticulationSite,
   IAutoMovieBody,
+  IAutoMovieCompiledModel,
   IAutoMovieEntity,
   IAutoMovieMaterial,
   IAutoMovieModel,
+  IAutoMovieModelDeclaration,
   IAutoMovieModelPart,
   IAutoMoviePhysicalShape,
   IAutoMovieResult,
@@ -234,6 +237,37 @@ export class AutoMovieArchetype<
     this.#state = { ...state };
   }
 
+  /**
+   * Compile a declared model.
+   *
+   * @template Physical Null for a declaration whose `physics` is null.
+   * @param declaration What the family states about the model.
+   * @returns The model at rest, or every finding on the declaration.
+   */
+  public static compile<
+    Id extends string,
+    Dimension extends string,
+    Physical extends AutoMovieArchetypeMass.IProperties | null =
+      AutoMovieArchetypeMass.IProperties,
+  >(
+    declaration: IAutoMovieModelDeclaration<Id, Dimension>,
+  ): AutoMovieArchetype.IAdmission<AutoMovieArchetype<Id, Dimension, Physical>> {
+    const model: IAutoMovieResult<
+      IAutoMovieCompiledModel<Id, Dimension>,
+      IAutoMovieArchetypeError,
+      null
+    > = AutoMovieCoreModelCompiler.compile(declaration);
+    return model.success
+      ? {
+          success: true,
+          value: new AutoMovieArchetype(
+            // The declared physics decides whether the model has mass.
+            model.value as AutoMovieArchetype.IProps<Id, Dimension, Physical>,
+          ),
+        }
+      : model;
+  }
+
   /** The producer's name, such as `chair`, which refusals carry. */
   public get archetype(): string {
     return this.#rest.archetype;
@@ -287,7 +321,7 @@ export class AutoMovieArchetype<
 
   /** Producer-owned convex wall cells, shared with placed assemblies. */
   public get convexCells(): AutoMovieArchetypeConvexCell.Table {
-    return this.#rest.cells ?? new Map();
+    return this.#rest.cells;
   }
 
   /**

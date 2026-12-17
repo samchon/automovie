@@ -1,4 +1,5 @@
 import type {
+  IAutoMovieCompiledModel,
   IAutoMovieModelPart,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -20,40 +21,10 @@ export namespace AutoMovieArchetypeMass {
    * The symmetric inertia tensor about the centre of mass, in the model's axes,
    * kg m squared.
    */
-  export interface IInertia {
-    /** Moment about the model's X axis through the centre of mass. */
-    xx: number;
-
-    /** Moment about the model's Y axis through the centre of mass. */
-    yy: number;
-
-    /** Moment about the model's Z axis through the centre of mass. */
-    zz: number;
-
-    /**
-     * Product of inertia, the tensor's XY component (minus the integral of x y
-     * dm).
-     */
-    xy: number;
-
-    /** Product of inertia, the tensor's XZ component. */
-    xz: number;
-
-    /** Product of inertia, the tensor's YZ component. */
-    yz: number;
-  }
+  export type IInertia = IAutoMovieCompiledModel.IInertia;
 
   /** The mass properties of a whole archetype. */
-  export interface IProperties {
-    /** Total mass, kilograms. */
-    mass: number;
-
-    /** Centre of mass in the model's space, metres. */
-    centerOfMass: IAutoMovieVector3;
-
-    /** Inertia about the centre of mass. */
-    inertia: IInertia;
-  }
+  export type IProperties = IAutoMovieCompiledModel.IMassProperties;
 
   /**
    * The mass properties of parts under a total mass.

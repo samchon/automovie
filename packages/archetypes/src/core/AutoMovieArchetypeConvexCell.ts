@@ -1,7 +1,5 @@
 import type {
-  IAutoMovieMeshGeometry,
-  IAutoMoviePhysicalHullFaces,
-  IAutoMovieQuaternion,
+  IAutoMovieCompiledModel,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -16,22 +14,7 @@ export namespace AutoMovieArchetypeConvexCell {
   export type Table = ReadonlyMap<string, ICell>;
 
   /** An admitted local cell, owned immutably with its model after construction. */
-  export interface ICell {
-    /** Owned local corners in metres; consumers do not mutate them. */
-    readonly points: readonly IAutoMovieVector3[];
-    /** Visible closed boundary; its identity binds this record to its part. */
-    readonly geometry: IAutoMovieMeshGeometry;
-    /** Admitted convex hull faces shared by mass and collider consumers. */
-    readonly hull?: IAutoMoviePhysicalHullFaces.IHull;
-    /** Uniform local volume in cubic metres. */
-    readonly volume: number;
-    /** Centroid in cell-local metres. */
-    readonly centroid: IAutoMovieVector3;
-    /** Principal central moments per unit mass in square metres. */
-    readonly unit: IAutoMovieVector3;
-    /** Unit rotation from principal axes to the local point frame. */
-    readonly inertiaRotation: IAutoMovieQuaternion;
-  }
+  export type ICell = IAutoMovieCompiledModel.ICell;
 
   /**
    * Admit one real convex cell and derive all its consumers' local data once.

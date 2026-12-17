@@ -95,7 +95,7 @@ export function splitFractureArchetype<Id extends string, Dimension extends stri
         rest.cells,
       ),
       cells: new Map(
-        [...(rest.cells ?? [])].filter(
+        [...rest.cells].filter(
           ([part]: [string, AutoMovieArchetypeConvexCell.ICell]): boolean =>
             keep.has(part),
         ),
@@ -119,8 +119,10 @@ export function splitFractureArchetype<Id extends string, Dimension extends stri
       spans: rest.spans.filter(
         (s: AutoMovieArchetypeSpan.ISpan): boolean =>
           keep.has(s.id) &&
-          (s.from.part === undefined || keep.has(s.from.part)) &&
-          (s.to.part === undefined || keep.has(s.to.part)),
+          [s.from.part, s.to.part].every(
+            (part: string | null | undefined): boolean =>
+              part === undefined || part === null || keep.has(part),
+          ),
       ),
       fractures: [],
       masses: Object.fromEntries(

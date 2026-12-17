@@ -1,6 +1,7 @@
 import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import { AutoMovieArchetypeFracture } from "../../core/AutoMovieArchetypeFracture";
-import { AutoMovieArchetypeMass } from "../../core/AutoMovieArchetypeMass";
+import type { AutoMovieArchetypeFracture } from "../../core/AutoMovieArchetypeFracture";
+import type { AutoMovieArchetypeMass } from "../../core/AutoMovieArchetypeMass";
+import { splitFractureArchetype } from "./splitFractureArchetype";
 
 /** Convert an admitted fracture into posed archetypes with their fragment velocities. */
 export function breakArchetypeModel<Id extends string, Dimension extends string>(
@@ -10,8 +11,8 @@ export function breakArchetypeModel<Id extends string, Dimension extends string>
   const properties: AutoMovieArchetypeMass.IProperties | null =
     rest.properties;
   if (properties === null) return { success: true, value: null };
-  const outcome: ReturnType<typeof AutoMovieArchetypeFracture.split<Id, Dimension>> =
-    AutoMovieArchetypeFracture.split({ ...rest, properties }, hit);
+  const outcome: ReturnType<typeof splitFractureArchetype<Id, Dimension>> =
+    splitFractureArchetype({ ...rest, properties }, hit);
   if (!outcome.success) return outcome;
   const split: AutoMovieArchetypeFracture.IBroken<Id, Dimension> | null = outcome.value;
   if (split === null) return { ...outcome, value: null };

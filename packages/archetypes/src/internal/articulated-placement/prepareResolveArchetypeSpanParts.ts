@@ -74,7 +74,7 @@ export function prepareResolveArchetypeSpanParts(
       );
     } else places[index] = partIndex!;
     for (const side of ["from", "to"] as const) {
-      const carrier: string | undefined = span[side].part;
+      const carrier: string | undefined = span[side].part ?? undefined;
       if (carrier !== undefined && !partIndices.has(carrier))
         record(slot(index, side), createArchetypeError({
           kind: "parameter", archetype, axis: "span", value: carrier,
@@ -93,10 +93,10 @@ export function prepareResolveArchetypeSpanParts(
   for (let index: number = 0; index < spans.length; index++) {
     if (rejected?.has(spans[index]!.id)) continue;
     const { from, to } = spans[index]!;
-    const a: number | undefined = from.part === undefined
+    const a: number | undefined = from.part === undefined || from.part === null
       ? undefined
       : indices.get(from.part);
-    const b: number | undefined = to.part === undefined
+    const b: number | undefined = to.part === undefined || to.part === null
       ? undefined
       : indices.get(to.part);
     if (a !== undefined || b !== undefined) {

@@ -43,6 +43,7 @@ export function locateSpanArchetype(
       });
     return { success: true, value: { ...found.frame.translation } };
   }
+  if (end.part === null) return { success: true, value: { ...end.at } };
   const hintedPart: number | undefined = partIndices?.get(end.part);
   const candidatePart: IAutoMovieModelPart | undefined =
     hintedPart === undefined ? undefined : parts[hintedPart];

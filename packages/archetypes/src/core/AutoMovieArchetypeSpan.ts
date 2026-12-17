@@ -1,5 +1,6 @@
 import type {
   IAutoMovieAffordance,
+  IAutoMovieCompiledModel,
   IAutoMovieModelPart,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -20,75 +21,16 @@ import type { AutoMovieArchetype } from "./AutoMovieArchetype";
  */
 export namespace AutoMovieArchetypeSpan {
   /** Where one end of a span is attached. */
-  export type IEnd = IPartEnd | IAffordanceEnd;
+  export type IEnd = IAutoMovieCompiledModel.ILineEnd;
 
   /** An endpoint fixed to a point in a part's local frame. */
-  export interface IPartEnd {
-    /** Identifies the part-anchor variant. */
-    type: "part";
-
-    /** The part the end is fixed to. */
-    part: string;
-
-    /** The point in the part's own coordinates, metres. */
-    at: IAutoMovieVector3;
-
-    /** A part end names no affordance. */
-    affordance?: never;
-
-    /** Held overhang belongs only to an affordance anchor. */
-    overhang?: never;
-  }
+  export type IPartEnd = IAutoMovieCompiledModel.ILinePartEnd;
 
   /** An endpoint fixed to an affordance's origin. */
-  export interface IAffordanceEnd {
-    /** Identifies the affordance-anchor variant. */
-    type: "affordance";
-
-    /** The affordance whose origin the end follows. */
-    affordance: string;
-
-    /** An affordance end names no part. */
-    part?: never;
-
-    /** An affordance end takes the affordance's origin. */
-    at?: never;
-
-    /**
-     * Metres beyond the grip away from the opposite anchor. When present, the
-     * grip's +X follows the span's unoriented line.
-     *
-     * @minimum 0
-     */
-    overhang?: number;
-  }
+  export type IAffordanceEnd = IAutoMovieCompiledModel.ILineAffordanceEnd;
 
   /** A span as an archetype records it. */
-  export interface ISpan {
-    /** The id of the part that draws the line. */
-    id: string;
-
-    /** One end. */
-    from: IEnd;
-
-    /** The other end. */
-    to: IEnd;
-
-    /**
-     * The line's radius, metres.
-     *
-     * @exclusiveMinimum 0
-     */
-    radius: number;
-
-    /**
-     * The line's rest length, metres, or null when it states none and is never
-     * slack.
-     *
-     * @minimum 0
-     */
-    length: number | null;
-  }
+  export type ISpan = IAutoMovieCompiledModel.ILine;
 
   /** A span at one pose. */
   export interface IState {

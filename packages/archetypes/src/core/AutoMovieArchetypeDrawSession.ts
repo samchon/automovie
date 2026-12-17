@@ -1,4 +1,7 @@
-import type { IAutoMovieArchetypeError } from "@automovie/interface";
+import type {
+  IAutoMovieArchetypeError,
+  IAutoMovieCompiledModel,
+} from "@automovie/interface";
 
 import type { IArchetypeDrawState } from "../internal/seeded-parameters/IArchetypeDrawState";
 import { createArchetypeDrawState } from "../internal/seeded-parameters/createArchetypeDrawState";
@@ -227,31 +230,8 @@ export namespace AutoMovieArchetypeDrawSession {
   export type Dimensions<Bands> = { -readonly [Name in keyof Bands]: number };
 
   /** Associates recorded dimensions with their bands, catalogue axes and units. */
-  export interface IProvenance<Dimension extends string> {
-    /**
-     * Admitted bands keyed by dimensions whose recorded values came from a
-     * band.
-     */
-    bands: Readonly<Partial<Record<Dimension, IAutoMovieArchetypeBand>>>;
-
-    /**
-     * Selected catalogue names keyed by selection axis, such as `{ size:
-     * "175cm" }`.
-     */
-    models: Readonly<Record<string, string>>;
-
-    /**
-     * Catalogue axis that supplied each recorded figure, such as `{ length:
-     * "size" }`.
-     */
-    figures: Readonly<Partial<Record<Dimension, string>>>;
-
-    /**
-     * Producer-declared unit for each recorded dimension, including derived
-     * values.
-     */
-    units: Readonly<Partial<Record<Dimension, Unit>>>;
-  }
+  export type IProvenance<Dimension extends string> =
+    IAutoMovieCompiledModel.IProvenance<Dimension>;
 
   /** A selected catalogue name with its dimensions from one entry. */
   export interface IModel<Name extends string, Dimension extends string> {

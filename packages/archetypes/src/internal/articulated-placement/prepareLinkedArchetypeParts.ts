@@ -23,7 +23,7 @@ export function prepareLinkedArchetypeParts<Link extends string>(
   for (const span of spans) {
     required.add(span.id);
     for (const end of [span.from, span.to])
-      if (end.type === "part") required.add(end.part);
+      if (end.type === "part" && end.part !== null) required.add(end.part);
   }
   const early: number[] = [];
   const late: number[] = [];
