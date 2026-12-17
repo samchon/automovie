@@ -3,8 +3,9 @@ import type { IAutoMovieEnvironmentFinish } from "./IAutoMovieEnvironmentFinish"
 /**
  * A level platform at the height of a car's threshold, on the threshold's side.
  *
- * The track must be level there. The platform keeps clear of the box of every car
- * that passes, and is refused with the depth of the overlap otherwise.
+ * The track must be level there. The platform keeps clear of the rails, of the
+ * other platforms and of the box of every car anywhere on the path. A finding
+ * gives a place where it does not and the depth of the overlap there.
  */
 export interface IAutoMovieEnvironmentStation {
   /** Id, unique among the ride's cars and stations. */
@@ -35,12 +36,19 @@ export interface IAutoMovieEnvironmentStation {
   width: number;
 
   /**
+   * Size down from its face, metres.
+   *
+   * @exclusiveMinimum 0
+   */
+  thickness: number;
+
+  /**
    * Distance between the threshold and the platform, metres; 0 when absent.
    *
    * @minimum 0
    */
   gap?: number;
 
-  /** Its face. */
+  /** Its faces. */
   finish: IAutoMovieEnvironmentFinish;
 }

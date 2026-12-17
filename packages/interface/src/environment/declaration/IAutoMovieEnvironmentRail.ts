@@ -23,6 +23,14 @@ export interface IAutoMovieEnvironmentRail {
    */
   height: number;
 
+  /**
+   * Straight lengths drawn from each point of the path to the next.
+   *
+   * @type uint32
+   * @minimum 1
+   */
+  segments: number;
+
   /** Its faces. */
   finish: IAutoMovieEnvironmentFinish;
 }
