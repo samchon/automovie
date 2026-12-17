@@ -1,0 +1,378 @@
+import { nclose, vclose } from "@automovie/config";
+import type {
+  IAutoMovieCompiledModel,
+  IAutoMovieModelElement,
+  IAutoMovieModelPhysics,
+  IAutoMovieQuaternion,
+  IAutoMovieRigidTransform,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+import assert from "node:assert/strict";
+import { describe, it } from "vitest";
+
+import type { IModelBody } from "../IModelBody";
+import type { IModelCompilation } from "../IModelCompilation";
+import type { IModelContext } from "../IModelContext";
+import type { IModelWeight } from "../IModelWeight";
+import { createModelContext } from "../createModelContext";
+import { formModelShape, type ModelOwnShape } from "../formModelShape";
+import { weighModel } from "./weighModel";
+
+/** A part and the place of its frame in the model. */
+type Placed = [
+  element: IAutoMovieModelElement,
+  position: IAutoMovieVector3,
+  rotation?: IAutoMovieQuaternion,
+];
+
+const CUBE: ModelOwnShape = { type: "box", width: 1, height: 1, depth: 1 };
+const QUARTER: IAutoMovieQuaternion = {
+  x: 0,
+  y: 0,
+  z: Math.SQRT1_2,
+  w: Math.SQRT1_2,
+};
+
+function at(x: number, y: number = 0, z: number = 0): IAutoMovieVector3 {
+  return { x, y, z };
+}
+
+function place(
+  parts: readonly Placed[],
+  physics: Omit<IAutoMovieModelPhysics, "material"> | null,
+): IModelContext {
+  const context: IModelContext = createModelContext(
+    {
+      name: "weighed",
+      dimensions: {
+        family: "weighed",
+        values: {},
+        options: {},
+        provenance: { bands: {}, models: {}, figures: {}, units: {} },
+      } as never,
+      parts: parts.map(([element]) => element),
+      physics: physics === null ? null : { material: "steel", ...physics },
+    },
+    new Map(),
+  );
+  for (const [element, position, rotation] of parts) {
+    const member = context.members.get(element.id)!;
+    const frame: IAutoMovieRigidTransform = {
+      position,
+      rotation: rotation ?? { x: 0, y: 0, z: 0, w: 1 },
+    };
+    member.frame = frame;
+    if (element.shape.type !== "assembly")
+      member.form = formModelShape(element.shape as ModelOwnShape);
+  }
+  return context;
+}
+
+function weigh(
+  parts: readonly Placed[],
+  physics: Omit<IAutoMovieModelPhysics, "material">,
+): IModelWeight {
+  const context: IModelContext = place(parts, physics);
+  const weight: IModelWeight | null = weighModel(context);
+  assert.deepEqual(context.errors, []);
+  return weight!;
+}
+
+/** The named entries found wrong. */
+function refuse(
+  parts: readonly Placed[],
+  physics: Omit<IAutoMovieModelPhysics, "material">,
+): string[] {
+  const context: IModelContext = place(parts, physics);
+  assert.equal(weighModel(context), null);
+  return context.errors.map(({ axis }): string => axis);
+}
+
+function cube(
+  id: string,
+  stated: Partial<IAutoMovieModelElement> = {},
+): IAutoMovieModelElement {
+  return { id, shape: CUBE, ...stated };
+}
+
+function closeProperties(
+  actual: IAutoMovieCompiledModel.IMassProperties,
+  expected: IAutoMovieCompiledModel.IMassProperties,
+): void {
+  assert.ok(nclose(actual.mass, expected.mass, 1e-12));
+  assert.ok(vclose(actual.centerOfMass, expected.centerOfMass, 1e-12));
+  for (const key of ["xx", "yy", "zz", "xy", "xz", "yz"] as const)
+    assert.ok(nclose(actual.inertia[key], expected.inertia[key], 1e-12), key);
+}
+
+describe("weighModel", () => {
+  it("weighs three stacked cubes as the one cuboid they fill", () => {
+    // Parry's test mass_properties_compound.
+    const stacked: IModelWeight = weigh(
+      [
+        [cube("low"), at(0, -1)],
+        [cube("middle"), at(0)],
+        [cube("high"), at(0, 1)],
+      ],
+      { density: 1 },
+    );
+    const whole: IModelWeight = weigh(
+      [
+        [
+          { id: "whole", shape: { type: "box", width: 1, height: 3, depth: 1 } },
+          at(0),
+        ],
+      ],
+      { density: 1 },
+    );
+    closeProperties(stacked.properties, whole.properties);
+    assert.equal(stacked.own, 3);
+  });
+
+  it("turns a part's inertia with the part", () => {
+    const shape: ModelOwnShape = { type: "box", width: 1, height: 2, depth: 4 };
+    const turned: ModelOwnShape = { type: "box", width: 2, height: 1, depth: 4 };
+    closeProperties(
+      weigh([[{ id: "a", shape }, at(1, 2, 3), QUARTER]], { mass: 5 })
+        .properties,
+      weigh([[{ id: "a", shape: turned }, at(1, 2, 3)]], { mass: 5 })
+        .properties,
+    );
+  });
+
+  it("divides a part's mass over its cells by volume", () => {
+    const step: IAutoMovieModelElement = {
+      id: "step",
+      shape: {
+        type: "extrusion",
+        outer: [
+          { x: 0, y: 0 },
+          { x: 3, y: 0 },
+          { x: 3, y: 1 },
+          { x: 1, y: 1 },
+          { x: 1, y: 2 },
+          { x: 0, y: 2 },
+        ],
+        depth: 1,
+      },
+    };
+    const { masses, properties } = weigh([[step, at(0)]], { mass: 8 });
+    const cells: number[] = Object.values(masses);
+    assert.ok(cells.length > 1);
+    assert.ok(nclose(cells.reduce((sum, mass) => sum + mass, 0), 8, 1e-12));
+    // A 3 by 1 slab under a 1 by 1 block.
+    assert.ok(nclose(properties.centerOfMass.x, (3 * 1.5 + 0.5) / 4, 1e-12));
+    assert.ok(nclose(properties.centerOfMass.y, (3 * 0.5 + 1.5) / 4, 1e-12));
+  });
+
+  it("keeps stated masses and divides the rest by volume and density", () => {
+    const { masses } = weigh(
+      [
+        [cube("stated", { mass: 2 }), at(0)],
+        [cube("light"), at(1)],
+        [cube("dense", { density: 3 }), at(2)],
+        [cube("ghost", { density: 0 }), at(3)],
+      ],
+      { mass: 10 },
+    );
+    assert.deepEqual(masses, { stated: 2, light: 2, dense: 6, ghost: 0 });
+  });
+
+  it("leaves a weightless part out of the mass but lists it", () => {
+    const { bodies, properties } = weigh(
+      [
+        [cube("real"), at(0)],
+        [cube("ghost", { density: 0 }), at(3)],
+      ],
+      { mass: 1 },
+    );
+    assert.deepEqual(
+      bodies.map(({ id }) => id),
+      ["real"],
+    );
+    assert.ok(vclose(properties.centerOfMass, at(0), 1e-12));
+  });
+
+  it("refuses a share beside a part that states neither share nor mass", () => {
+    assert.deepEqual(
+      refuse(
+        [
+          [cube("head", { share: 0.25 }), at(0)],
+          [cube("a"), at(1)],
+        ],
+        { mass: 8 },
+      ),
+      ["mass"],
+    );
+  });
+
+  it("divides a whole model by shares that cover it", () => {
+    const { masses } = weigh(
+      [
+        [cube("stated", { mass: 1 }), at(0)],
+        [cube("a", { share: 0.75 }), at(1)],
+        [cube("b", { share: 0.25 }), at(2)],
+      ],
+      { mass: 5 },
+    );
+    assert.deepEqual(masses, { stated: 1, a: 3, b: 1 });
+  });
+
+  it("accepts stated masses whose sum differs from the total by rounding", () => {
+    const { properties } = weigh(
+      [
+        [cube("a", { mass: 0.1 }), at(0)],
+        [cube("b", { mass: 0.2 }), at(1)],
+      ],
+      { mass: 0.3 },
+    );
+    assert.equal(properties.mass, 0.3);
+  });
+
+  it("puts the centre of mass on the measured plane of balance", () => {
+    const { masses, properties } = weigh(
+      [
+        [cube("blade"), at(4)],
+        [cube("guard", { share: 1 }), at(0)],
+        [cube("pommel", { share: 3 }), at(-1)],
+        [cube("sleeve", { mass: 0.5 }), at(0.2)],
+      ],
+      {
+        mass: 6,
+        balance: {
+          at: {
+            part: null,
+            offset: { x: 1 },
+            facing: { out: { x: 1, y: 0, z: 0 }, along: { x: 0, y: 1, z: 0 } },
+          },
+          against: ["guard", "pommel"],
+        },
+      },
+    );
+    assert.ok(nclose(properties.centerOfMass.x, 1, 1e-12));
+    assert.ok(nclose(masses.pommel! / masses.guard!, 3, 1e-12));
+    assert.equal(masses.sleeve, 0.5);
+    assert.ok(
+      nclose(
+        Object.values(masses).reduce((sum, mass) => sum + mass, 0),
+        6,
+        1e-12,
+      ),
+    );
+  });
+
+  it("refuses a plane of balance outside the two groups", () => {
+    assert.deepEqual(
+      refuse(
+        [
+          [cube("a"), at(0)],
+          [cube("b"), at(1)],
+        ],
+        {
+          mass: 1,
+          balance: {
+            at: {
+              part: null,
+              offset: { x: 2 },
+              facing: { out: { x: 1, y: 0, z: 0 }, along: { x: 0, y: 1, z: 0 } },
+            },
+            against: ["a"],
+          },
+        },
+      ),
+      ["mass"],
+    );
+  });
+
+  it("adds a nested model's own bodies to the stated mass", () => {
+    const inner: IModelContext = place([[cube("core"), at(0, 0, 2)]], {
+      mass: 4,
+    });
+    const weight: IModelWeight = weighModel(inner)!;
+    const context: IModelContext = place(
+      [
+        [cube("base"), at(0)],
+        [
+          {
+            id: "top",
+            shape: { type: "assembly", model: inner.declaration },
+          } as IAutoMovieModelElement,
+          at(0, 5),
+        ],
+      ],
+      { mass: 1 },
+    );
+    const bodies: readonly IModelBody[] = weight.bodies;
+    context.members.get("top")!.form = {
+      solids: [],
+      drawn: null,
+      surface: null,
+      nested: {
+        context: inner,
+        bodies,
+        model: {
+          masses: weight.masses,
+          parts: [{ id: "core" }],
+        },
+      } as unknown as IModelCompilation,
+    };
+    const whole: IModelWeight = weighModel(context)!;
+    assert.equal(whole.own, 1);
+    assert.equal(whole.properties.mass, 5);
+    assert.deepEqual(whole.masses, { base: 1, "top/core": 4 });
+    assert.ok(vclose(whole.properties.centerOfMass, at(0, 4, 1.6), 1e-12));
+  });
+
+  it("weighs no drawn-only model", () => {
+    const context: IModelContext = place([[cube("a"), at(0)]], null);
+    assert.equal(weighModel(context), null);
+    assert.deepEqual(context.errors, []);
+  });
+
+  it("refuses every part with a weight it cannot have", () => {
+    assert.deepEqual(
+      refuse(
+        [
+          [cube("negative", { mass: -1 }), at(0)],
+          [cube("unknown", { density: NaN }), at(1)],
+          [cube("twice", { mass: 1, share: 0.5 }), at(2)],
+          [cube("good"), at(3)],
+        ],
+        { mass: 1 },
+      ),
+      ["negative", "unknown", "twice"],
+    );
+  });
+
+  it("refuses a total its parts contradict", () => {
+    const totals: [number[], Omit<IAutoMovieModelPhysics, "material">][] = [
+      [[3], { mass: 2 }],
+      [[1], { mass: 2 }],
+      [[1], {}],
+      [[1], { mass: 1, density: 1 }],
+      [[0], { mass: 0 }],
+      [[1], { density: 0 }],
+      [[1], { mass: Infinity }],
+    ];
+    for (const [masses, physics] of totals)
+      assert.deepEqual(
+        refuse(
+          masses.map(
+            (mass, i): Placed => [cube(`part${i}`, { mass }), at(i)],
+          ),
+          physics,
+        ),
+        ["mass"],
+      );
+    assert.deepEqual(
+      refuse(
+        [
+          [cube("stated", { mass: 2 }), at(0)],
+          [cube("rest"), at(1)],
+        ],
+        { mass: 2 },
+      ),
+      ["mass"],
+    );
+  });
+});
