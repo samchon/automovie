@@ -181,6 +181,8 @@ test("lifts the wrists to either side before folding the arms, clear of each oth
       ["leftHand", "rightLowerArm"],
       ["rightHand", "leftLowerArm"],
       ["rightLowerArm", "leftLowerArm"],
+      ["leftHand", "rightUpperArm"],
+      ["rightHand", "leftUpperArm"],
     ] as const) {
       const [a, b] = [from, to].map((bone) => body.colliders.segments.find((segment) => segment.bone === bone)!);
       const pairs = a!.shapes.flatMap((p) => b!.shapes.map((q) => AutoMovieCorePhysics.prepareShapePairContact(p, q)));

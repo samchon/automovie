@@ -291,29 +291,13 @@ export function rest(
       arm.elbow = { type: "preset", preset: elbowOf(place) };
     }
     // Crossed arms lay the right forearm over the left: that touch, from
-    // either forearm, is the pose. The upper forearm's elbow bends a little
-    // farther forward to leave room for the displayed profiles at the hold.
+    // either forearm, is the pose. Each arm bends toward the elbow the fold
+    // set: the fold already stands the right forearm in front of the left by
+    // their colliders' reach, and each palm was laid on the other upper arm
+    // as that elbow holds it, so a pole moved off the fold would turn the
+    // upper arm under the other palm.
     else {
-      const elbow: IAutoMovieMotionHumanBend.ICrossedArm["elbow"] =
-        crossed![side].elbow;
-      arm.elbow = {
-        type: "pole",
-        target:
-          side === "left"
-            ? elbow
-            : {
-                type: "offset",
-                of: elbow,
-                transform: {
-                  position: {
-                    x: 0,
-                    y: 0,
-                    z: context.body.measure.forearmRadius,
-                  },
-                  rotation: { x: 0, y: 0, z: 0, w: 1 },
-                },
-              },
-      };
+      arm.elbow = { type: "pole", target: crossed![side].elbow };
       arm.rests = [
         {
           part: "lowerArm",
