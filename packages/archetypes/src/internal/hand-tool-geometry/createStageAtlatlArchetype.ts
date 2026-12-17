@@ -1,27 +1,34 @@
-import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import { AutoMovieArchetypeStageAtlatl } from "../../props/equipment/AutoMovieArchetypeStageAtlatl";
-import { atlatlThrowers } from "../handheld-accessories/atlatlThrowers";
-import type { ILongImplementDrawParams } from "./ILongImplementDrawParams";
-import { prepareLongImplementDraw } from "./prepareLongImplementDraw";
+import { AutoMovieCoreModelCompiler } from "@automovie/core";
 
-/** Inert atlatl prop with its original display grip and end locator. */
+import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import type { AutoMovieArchetypeStageAtlatl } from "../../props/equipment/AutoMovieArchetypeStageAtlatl";
+import { THROWERS_BANDS } from "../handheld-accessories/THROWERS_BANDS";
+import { declareStageAtlatl } from "./declareStageAtlatl";
+
+/** Draw and compile an atlatl. */
 export function createStageAtlatlArchetype(
-  params: Pick<
-    ILongImplementDrawParams,
-    "id" | "length" | "width" | "spurSetback" | "gripSetback" | "mass"
-  > = {},
+  params: AutoMovieArchetypeStageAtlatl.IParams = {},
   seed?: number,
 ): AutoMovieArchetype.IConstruction<
   AutoMovieArchetypeStageAtlatl.Affordance,
   AutoMovieArchetypeStageAtlatl.Dimension
 > {
-  const admitted = prepareLongImplementDraw<"atlatl", AutoMovieArchetypeStageAtlatl.Affordance>(
-    "atlatl",
-    params,
-    seed,
+  const dimensions =
+    AutoMovieCoreModelCompiler.draw<AutoMovieArchetypeStageAtlatl.Dimension>({
+      family: "longTool",
+      units: {
+        length: "m",
+        width: "m",
+        spurSetback: "m",
+        gripSetback: "m",
+        mass: "kg",
+      },
+      seed,
+      fixed: params,
+      bands: THROWERS_BANDS.atlatl,
+    });
+  if (!dimensions.success) return dimensions;
+  return AutoMovieArchetype.compile(
+    declareStageAtlatl(dimensions.value, params.id),
   );
-  if (!admitted.success) return admitted;
-  const { builder, d } = admitted.value;
-  atlatlThrowers(builder, d);
-  return { success: true, value: builder.build(d.mass) };
 }

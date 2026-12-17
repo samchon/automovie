@@ -1,27 +1,19 @@
+import type { IAutoMovieModelBand } from "@automovie/interface";
+
 import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
 import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
-import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
+import type { AutoMovieArchetypeStageAtlatl } from "../../props/equipment/AutoMovieArchetypeStageAtlatl";
+import type { AutoMovieArchetypeStageSling } from "../../props/equipment/AutoMovieArchetypeStageSling";
 import { THROWERS_BASKETMAKER_SOURCE } from "./THROWERS_BASKETMAKER_SOURCE";
 import { THROWERS_FINNEY_SOURCE } from "./THROWERS_FINNEY_SOURCE";
-import { THROWERS_PETTIGREW_SOURCE } from "./THROWERS_PETTIGREW_SOURCE";
-import { THROWERS_SKOV_SOURCE } from "./THROWERS_SKOV_SOURCE";
 
-/**
- * The bands of a sling and an atlatl, each a read figure or a measured
- * spread, the unread masses estimates.
- */
+/** The bands of a sling and an atlatl: read figures, with estimated masses. */
 export const THROWERS_BANDS: Readonly<{
   sling: Readonly<
-    Record<
-      "length" | "shaftDiameter" | "pouchLength" | "pouchWidth" | "launchSpeed" | "mass",
-      IAutoMovieArchetypeBand
-    >
+    Record<AutoMovieArchetypeStageSling.Dimension, IAutoMovieModelBand>
   >;
   atlatl: Readonly<
-    Record<
-      "length" | "width" | "spurSetback" | "gripSetback" | "launchSpeed" | "mass",
-      IAutoMovieArchetypeBand
-    >
+    Record<AutoMovieArchetypeStageAtlatl.Dimension, IAutoMovieModelBand>
   >;
 }> = {
   sling: {
@@ -40,12 +32,6 @@ export const THROWERS_BANDS: Readonly<{
       0.04,
       0.04,
       THROWERS_FINNEY_SOURCE,
-    ),
-    launchSpeed: AutoMovieArchetypeBand.of(
-      "m/s",
-      32.1,
-      43.3,
-      THROWERS_SKOV_SOURCE,
     ),
     mass: AutoMovieArchetypeBand.of(
       "kg",
@@ -75,12 +61,6 @@ export const THROWERS_BANDS: Readonly<{
       4 * AutoMovieArchetypeUnits.INCH,
       4 * AutoMovieArchetypeUnits.INCH,
       THROWERS_BASKETMAKER_SOURCE,
-    ),
-    launchSpeed: AutoMovieArchetypeBand.of(
-      "m/s",
-      16.7,
-      28.7,
-      THROWERS_PETTIGREW_SOURCE,
     ),
     mass: AutoMovieArchetypeBand.of(
       "kg",

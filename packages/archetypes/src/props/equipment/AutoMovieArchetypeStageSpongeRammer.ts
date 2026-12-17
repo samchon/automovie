@@ -1,24 +1,18 @@
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import type { ILongImplementDrawParams } from "../../internal/hand-tool-geometry/ILongImplementDrawParams";
 import { createStageSpongeRammerArchetype } from "../../internal/hand-tool-geometry/createStageSpongeRammerArchetype";
 
-/** Public operations for Auto Movie Archetype Stage Sponge Rammer. */
+/** An inert sponge and rammer of a 6-pdr field gun. */
 export namespace AutoMovieArchetypeStageSpongeRammer {
   /**
-   * Inert sponge-and-rammer prop with visible end markers and a shaft hold.
+   * A rammer head and a woollen sponge on the two ends of one staff.
    *
-   * @param params The optional scene ID and any fixed free dimension in metres
-   *   or kilograms.
-   * @param seed The seed for the recorded recipe. Without a seed, the draw uses
-   *   the original defaults.
+   * @param params The optional scene id and any fixed dimension in metres or
+   *   kilograms.
+   * @param seed Draws the rest; absent, every band gives its midpoint.
    * @returns The admitted model or independent authored input findings.
-
    */
   export function create(
-    params: Pick<
-      ILongImplementDrawParams,
-      "id" | "length" | "shaftDiameter" | "mass"
-    > | undefined = undefined,
+    params?: AutoMovieArchetypeStageSpongeRammer.IParams,
     seed?: number,
   ): AutoMovieArchetype.IConstruction<
     AutoMovieArchetypeStageSpongeRammer.Affordance,
@@ -44,8 +38,14 @@ export namespace AutoMovieArchetypeStageSpongeRammer {
   export type Affordance = "face" | "shaft" | "tip" | "rammer" | "sponge";
 
   /**
-   * The dimensions this producer draws or derives, in metres unless the draw
-   * records kilograms.
+   * The overall `length` and the staff's `shaftDiameter` in metres, and the
+   * `mass` in kilograms.
    */
   export type Dimension = "length" | "mass" | "shaftDiameter";
+
+  /** The scene id and the dimensions to fix. */
+  export interface IParams extends Partial<Record<Dimension, number>> {
+    /** Scene-unique model id. */
+    id?: string;
+  }
 }
