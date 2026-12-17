@@ -9,7 +9,6 @@ export const CANNON_UNITS: Readonly<
   trunnionHeight: "m",
   wheelDiameter: "m",
   track: "m",
-  muzzleVelocity: "m/s",
   recoil: "m",
   ball: "m",
   bore: "m",

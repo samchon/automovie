@@ -1,22 +1,22 @@
-import type { IAutoMovieArchetypeError } from "@automovie/interface";
+import { AutoMovieCoreModelCompiler } from "@automovie/core";
+import type {
+  IAutoMovieModelDeclaration,
+  IAutoMovieModelDimensions,
+} from "@automovie/interface";
 
 import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
-import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import type { AutoMovieArchetypeCannon } from "../../weapons/AutoMovieArchetypeCannon";
-import { refuseArchetypeVariant } from "../seeded-parameters/refuseArchetypeVariant";
-import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchetypeConstruction";
+import { declareFieldGun } from "../firearm-geometry/declareFieldGun";
+import { declareMortar } from "../firearm-geometry/declareMortar";
+import { declareNavalGun } from "../firearm-geometry/declareNavalGun";
+import { declareSwivelGun } from "../firearm-geometry/declareSwivelGun";
 import { CANNON_BANDS } from "./CANNON_BANDS";
 import { CANNON_MODELS } from "./CANNON_MODELS";
 import { CANNON_UNITS } from "./CANNON_UNITS";
-import { buildFieldGun } from "./buildFieldGun";
-import { mortarCannonPieces } from "./mortarCannonPieces";
-import { navalCannonPieces } from "./navalCannonPieces";
-import { swivelCannonPieces } from "./swivelCannonPieces";
 
 /**
- * A cannon on its carriage: the 6-pdr bronze field gun, Model 1839-1844, on its
- * M1841 carriage, as the 1862 Ordnance Manual gives them.
+ * Draw and compile a field gun, a naval gun, a mortar or a swivel gun. A mortar
+ * is one of the manual's two, piece and bed.
  */
 export function createCannonArchetype(
   params: AutoMovieArchetypeCannon.IParams,
@@ -25,42 +25,53 @@ export function createCannonArchetype(
   AutoMovieArchetypeCannon.Affordance,
   AutoMovieArchetypeCannon.Dimension
 > {
-  const errors: IAutoMovieArchetypeError[] = [];
-  const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeCannon.Dimension> =
-    new AutoMovieArchetypeDrawSession<AutoMovieArchetypeCannon.Dimension>(
-      "cannon",
-      CANNON_UNITS,
-      seed,
-      params,
-      errors,
-    );
-  const kind: AutoMovieArchetypeCannon.Kind = params.kind;
-  // A mortar is one of the manual's two whole; the guns have one read gun each, their bands.
-  if (!Object.hasOwn(CANNON_BANDS, kind))
-    return refuseArchetypeVariant(draw.archetype, "kind", kind, CANNON_BANDS);
-  draw.model<AutoMovieArchetypeCannon.Model>(
-    "model",
-    params.model,
-    CANNON_MODELS[kind],
-  );
-  draw.dimensions(CANNON_BANDS[kind], CANNON_BANDS);
-  if (errors.length > 0) return refusedArchetypeConstruction(errors);
-  const d: Partial<Record<AutoMovieArchetypeCannon.Dimension, number>> = {
-    ...draw.values,
-  };
-  const builder: AutoMovieArchetypeBuilder<
-    AutoMovieArchetypeCannon.Affordance,
-    AutoMovieArchetypeCannon.Dimension
-  > = new AutoMovieArchetypeBuilder({
-    material: "composite",
-    acoustic: "metal",
-    id: params.id,
-    name: kind,
-    draw,
+  const { siege10, coehorn24 } = CANNON_MODELS.mortar!;
+  const dimensions = AutoMovieCoreModelCompiler.draw({
+    family: "cannon",
+    units: CANNON_UNITS,
+    seed,
+    fixed: params,
+    choices: {
+      kind: {
+        value: params.kind,
+        options: {
+          fieldGun: { bands: CANNON_BANDS.fieldGun },
+          navalGun: { bands: CANNON_BANDS.navalGun },
+          mortar: {
+            choices: {
+              model: {
+                value: params.model,
+                options: {
+                  siege10: { figures: siege10 },
+                  coehorn24: { figures: coehorn24 },
+                },
+              },
+            },
+          },
+          swivelGun: { bands: CANNON_BANDS.swivelGun },
+        },
+      },
+    },
   });
-  if (kind === "fieldGun") buildFieldGun(builder, d.recoil!);
-  else if (kind === "navalGun") navalCannonPieces(builder, d);
-  else if (kind === "mortar") mortarCannonPieces(builder, d);
-  else swivelCannonPieces(builder, d);
-  return { success: true, value: builder.build(d.mass!) };
+  if (!dimensions.success) return dimensions;
+  const declare: Readonly<
+    Record<
+      AutoMovieArchetypeCannon.Kind,
+      (
+        dimensions: IAutoMovieModelDimensions<AutoMovieArchetypeCannon.Dimension>,
+        id: string | undefined,
+      ) => IAutoMovieModelDeclaration<
+        AutoMovieArchetypeCannon.Affordance,
+        AutoMovieArchetypeCannon.Dimension
+      >
+    >
+  > = {
+    fieldGun: declareFieldGun,
+    navalGun: declareNavalGun,
+    mortar: declareMortar,
+    swivelGun: declareSwivelGun,
+  };
+  return AutoMovieArchetype.compile(
+    declare[params.kind](dimensions.value, params.id),
+  );
 }

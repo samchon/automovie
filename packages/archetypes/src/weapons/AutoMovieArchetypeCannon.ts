@@ -1,13 +1,10 @@
 import { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-import { prepareArchetypeOperation } from "../internal/seeded-parameters/prepareArchetypeOperation";
 import { CANNON_BANDS } from "../internal/stage-mechanisms/CANNON_BANDS";
 import { CANNON_MODELS } from "../internal/stage-mechanisms/CANNON_MODELS";
 import { CANNON_UNITS } from "../internal/stage-mechanisms/CANNON_UNITS";
-import { cannonTowing } from "../internal/stage-mechanisms/cannonTowing";
 import { createCannonArchetype } from "../internal/stage-mechanisms/createCannonArchetype";
-import type { ArchetypeTowingSupport } from "../internal/towing-geometry/ArchetypeTowingSupport";
 
 /** Constructs the cannon archetype from its recipe. */
 export namespace AutoMovieArchetypeCannon {
@@ -24,20 +21,17 @@ export namespace AutoMovieArchetypeCannon {
    *
    * The elevating `screw` is the driver. Turning its handle sinks its head by
    * the pitch times its turns; `screwRise` translates it in its brass box, and
-   * `elevation` follows the base ring's reference height through a table at
-   * every whole degree. The pitch is borrowed from the mountain howitzer's
-   * screw, provisional (`FIELD_GUN_SCREW`). The table models vertical coupling;
-   * the ring's breadth and the screw head's full contact geometry remain
-   * unread. The elevation coupling is reversible, so an author may name either
-   * the screw or the desired elevation in a state, but never both. The handle
-   * rides the translated head.
+   * `elevation` keeps the base ring level with the head. The pitch is borrowed
+   * from the mountain howitzer's screw, provisional (`FIELD_GUN_SCREW`). An
+   * author may name either the screw or the desired elevation in a state, but
+   * never both. The handle rides the translated head.
    *
    * `trail` is the top of the trail's end, where the trail handspike bears to
    * traverse the piece; where the pointing rings sit on it is unread. The
    * friction `primer` stands in the vent and the `lanyard`'s toggle 12 ft
    * behind it fires it when drawn by the wire's length; the `handspike`, the
    * `limber`'s pintle seat, the `axle` and each wheel's top (`leftWheel`,
-   * `rightWheel`) are the crew's other contacts. `muzzleVelocity`, `recoil` and
+   * `rightWheel`) are the crew's other contacts. `recoil` and
    * `ball` are the manual's and Gibbon's. `leftSpin` and `rightSpin` turn the
    * wheels on the axle, a positive turn rolling them forward. The gun rests on
    * its iron tires and its wooden trail, two materials, so its body carries no
@@ -176,8 +170,6 @@ export namespace AutoMovieArchetypeCannon {
    * - `trunnionHeight`: the trunnions' axis above the ground.
    * - `wheelDiameter`: the wheels' height.
    * - `track`: between the wheels.
-   * - `muzzleVelocity`: the shot's speed leaving the muzzle at the service
-   *   charge, metres per second.
    * - `recoil`: how far the carriage runs back on firing.
    * - `ball`: the shot's diameter, the calibre of the round shot it fires.
    * - `bore`: the bore's diameter.
@@ -192,7 +184,6 @@ export namespace AutoMovieArchetypeCannon {
     | "trunnionHeight"
     | "wheelDiameter"
     | "track"
-    | "muzzleVelocity"
     | "recoil"
     | "ball"
     | "bore"
@@ -232,23 +223,4 @@ export namespace AutoMovieArchetypeCannon {
   export const BANDS: Readonly<
     Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieArchetypeBand>>>>
   > = CANNON_BANDS;
-
-  /**
-   * Field-gun axle support for generic towing; cannonTowing admits its kind.
-   *
-   * @param gun Neutral fieldGun output; its trail coupling lies behind its own
-   *   +Z direction.
-   * @returns An independent model-space metre axle supporting rigid body pitch
-   *   with both wheels grounded; generic towing derives the reverse trail-first
-   *   orientation.
-   * @throws {RangeError} For another producer/kind or invalid wheel-axis
-   *   geometry.
-   * The failure reports these input findings. If a required wheel-spin affordance is
-   *   absent.
-   */
-  export function towing(
-    gun: AutoMovieArchetype<Affordance, Dimension>,
-  ): AutoMovieArchetype.IAdmission<ArchetypeTowingSupport<Affordance>> {
-    return prepareArchetypeOperation(() => cannonTowing(gun));
-  }
 }
