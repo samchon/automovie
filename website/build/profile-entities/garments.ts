@@ -11,8 +11,12 @@ import { admitted, type IProfileEntityPlan, type ProfileEntityFactory } from "./
 function shirt(): Shirt.IPrepared {
   const left: IAutoMovieVector3 = { x: 1, y: 0, z: 0 };
   const right: IAutoMovieVector3 = { x: -1, y: 0, z: 0 };
+  const quarters: Shirt.IQuarters = { frontLeft: 0.24, frontRight: 0.24, backLeft: 0.24, backRight: 0.24 };
+  const ease: Shirt.IQuarters = { frontLeft: 0.02, frontRight: 0.02, backLeft: 0.02, backRight: 0.02 };
   return admitted(Shirt.prepare({
-    left: { shoulder: 0.2, chest: 0.26, arm: 0.28, ease: 0.06, length: 0.6, cuff: 0.28, passage: 0.22 },
+    left: { shoulder: 0.2, arm: 0.28, ease: 0.06, length: 0.6, cuff: 0.28, passage: 0.22 },
+    chest: quarters, chestEase: ease, hip: quarters, hipEase: ease, levels: [],
+    allowance: { seam: 0.01, neck: 0.006, hem: 0.02, cuff: 0.01 },
     hemHeight: 0.85, torso: 0.65, depth: 0.21, scoop: 0.04, frontDrop: 0.08, backDrop: 0.03,
     halfNeck: 0.09, placket: 0.025, band: 0.035, segments: 8, stations: [0.1, 0.3, 0.5], density: 0.16,
   }, { left: { upper: left, lower: left, elbow: 0.3 }, right: { upper: right, lower: right, elbow: 0.3 } }));

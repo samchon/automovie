@@ -7,35 +7,45 @@ import type {
   IAutoMovieArchetypeError,
   IAutoMovieGarmentTopology,
   IAutoMovieQuaternion,
-  IAutoMovieVector2,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeShirt as Shirt } from "../../garment/AutoMovieArchetypeShirt";
+import type { IShirtDraft } from "./IShirtDraft";
 import type { IShirtSection } from "./IShirtSection";
+import type { IShirtSide } from "./IShirtSide";
 import { shirtError } from "./shirtError";
 
 /** Place the torso once. Its armhole particles also own the sleeve caps. */
 export function prepareShirtPose(
   p: Shirt.IParams,
-  draft: Shirt.IDraft,
+  draft: IShirtDraft,
   mesh: IAutoMovieGarmentTopology,
 ): Shirt.IPrepared["pose"] {
   const fixed: Float64Array = new Float64Array(3 * mesh.masses.length);
   const placed: Set<number> = new Set();
-  const depth: number = (p.left.chest + (p.right ?? p.left).chest) / Math.PI;
   const top: number = p.hemHeight + p.torso;
-  const readers = (["left", "right"] as const).map((side) => {
+  // Each face's width from its centre line along the side seam, which
+  // runs straight between consecutive levels from the hem to the armhole base.
+  const pit: number = p.torso - p.depth;
+  const outlines: IShirtSide.ILevel[][] = draft.sides.map((m: IShirtSide): IShirtSide.ILevel[] => [
+    { height: 0, ...m.hem }, ...m.levels, { height: pit, ...m.chest },
+  ]);
+  function width(side: 0 | 1, face: "front" | "back", y: number): number {
+    const outline: IShirtSide.ILevel[] = outlines[side]!;
+    const k: number = outline.findIndex((_, i: number): boolean => i === outline.length - 2 || y <= outline[i + 1]!.height);
+    const [a, b] = [outline[k]!, outline[k + 1]!];
+    return a[face] + (b[face] - a[face]) * Math.min(1, Math.max(0, (y - a.height) / (b.height - a.height)));
+  }
+  const readers = (["left", "right"] as const).map((side, index: number) => {
     const sign: number = side === "left" ? 1 : -1;
     const s: Shirt.ISide = p[side] ?? p.left;
+    const m: IShirtSide = draft.sides[index]!;
     const radius: number = (s.arm + s.ease) / (2 * Math.PI);
     const origin: IAutoMovieVector3 = { x: sign * s.shoulder, y: top - radius, z: 0 };
     const axis: IAutoMovieVector3 = { x: sign, y: 0, z: 0 };
     const sections: IShirtSection[] = [];
-    const base: number = draft.pattern.panels.find((panel) => panel.id === side + ".front.sleeve")!
-      .edges.find((edge) => edge.id === "cap")!.points.reduce(
-        (min: number, point: IAutoMovieVector2): number => Math.min(min, point.y), Infinity,
-      );
+    const base: number = s.length - m.rise;
     // Process both torso faces before any sleeve. A sewn point occurs in
     // several charts but has just one position, even at a four-way junction.
     for (const moving of [false, true])
@@ -46,27 +56,36 @@ export function prepareShirtPose(
             moving !== (name.endsWith(".sleeve") || name.endsWith(".cuff"))) continue;
         placed.add(particle);
         const offset: number = 3 * particle;
-        const face: number = name.includes(".back") ? -1 : 1;
+        const back: boolean = name.includes(".back");
+        const face: number = back ? -1 : 1;
+        const key = back ? "back" : "front";
         const x: number = Math.abs(point.x);
         if (!moving) {
           // A quarter ellipse below the pit flattens into the shoulder seam.
+          // Its lateral semi-axis belongs to this side and its sagittal
+          // semi-axis to this face, so the side and centre back seams,
+          // shared between charts, land on one point.
           // The armhole bulges front and back between its two shared ends.
           const u: number = Math.min(1, (p.torso - point.y) / p.depth);
-          const angle: number = Math.PI * x / (2 * s.chest);
+          const own: number = width(index as 0 | 1, key, point.y);
+          const angle: number = Math.PI * x / (2 * own);
           const outer: number = Math.min(1, x / s.shoulder);
-          fixed[offset] = sign * (x * (1 - u) + u * (2 * s.chest / Math.PI) * Math.sin(angle));
+          const lateral: number = (own + width(index as 0 | 1, back ? "front" : "back", point.y)) / Math.PI;
+          const sagittal: number = (width(0, key, point.y) + width(1, key, point.y)) / Math.PI;
+          fixed[offset] = sign * (x * (1 - u) + u * lateral * Math.sin(angle));
           fixed[offset + 1] = p.hemHeight + point.y;
-          fixed[offset + 2] = face * (u * depth * Math.cos(angle) + radius * outer * Math.sin(Math.PI * u));
+          fixed[offset + 2] = face * (u * sagittal * Math.cos(angle) + radius * outer * Math.sin(Math.PI * u));
           continue;
         }
-        // Unroll one half circumference from the outer seam to the inner.
+        // Wrap both halves around one circle by arc length from the outer
+        // seam, so each meets the other at the inner seam.
         const t: number = Math.max(0, Math.min(1, (point.y - p.band) / (base - p.band)));
-        const width: number = (1 - t) * s.cuff / 2 + t * Math.PI * radius;
-        const angle: number = Math.PI * x / width;
+        const r: number = ((1 - t) * (m.cuff.front + m.cuff.back) + t * (m.sleeve.front + m.sleeve.back)) / (2 * Math.PI);
+        const angle: number = x / r;
         sections.push({
           offset,
           travel: s.length - point.y,
-          radial: { x: 0, y: width / Math.PI * Math.cos(angle), z: face * width / Math.PI * Math.sin(angle) },
+          radial: { x: 0, y: r * Math.cos(angle), z: face * r * Math.sin(angle) },
         });
       }
 

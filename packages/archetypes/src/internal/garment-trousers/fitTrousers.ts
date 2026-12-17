@@ -14,6 +14,7 @@ import { trouserError } from "./trouserError";
 export function fitTrousers(
   p: Trousers.IParams,
   stations: readonly ITrouserStation[],
+  forks: Readonly<Record<AutoMovieHumanSide, number>>,
   pose: Trousers.IPose,
 ): IAutoMovieResult<Trousers.IFit, IAutoMovieError, null> {
   const errors: IAutoMovieError[] = [];
@@ -28,7 +29,9 @@ export function fitTrousers(
     const cut: Trousers.ILeg = p[side];
     const bend: Trousers.IBend = pose[side];
     const sign: number = side === "left" ? 1 : -1;
-    const radius: number = (cut.thigh + cut.ease) / (2 * Math.PI);
+    // The fork section is the widest the bend checks need. A tapered
+    // section below it turns about the same axis with a smaller radius.
+    const radius: number = forks[side] / (2 * Math.PI);
     const a: number = bend.thigh * Math.PI / 180;
     const b: number = bend.shin * Math.PI / 180;
     const ca: number = Math.cos(a);

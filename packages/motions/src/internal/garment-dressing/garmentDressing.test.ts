@@ -16,18 +16,26 @@ function garment(kind: Dressing.IParams["garment"]): IItem {
   if (kind === "shirt") {
     const left: Vector = { x: 1, y: 0, z: 0 };
     const right: Vector = { x: -1, y: 0, z: 0 };
+    const quarters: Shirt.IQuarters = { frontLeft: 0.24, frontRight: 0.24, backLeft: 0.24, backRight: 0.24 };
+    const ease: Shirt.IQuarters = { frontLeft: 0.02, frontRight: 0.02, backLeft: 0.02, backRight: 0.02 };
     const shirt: ReturnType<typeof Shirt.prepare> = Shirt.prepare({
-      left: { shoulder: 0.2, chest: 0.26, arm: 0.28, ease: 0.06, length: 0.6, cuff: 0.28, passage: 0.22 },
+      left: { shoulder: 0.2, arm: 0.28, ease: 0.06, length: 0.6, cuff: 0.28, passage: 0.22 },
+      chest: quarters, chestEase: ease, hip: quarters, hipEase: ease, levels: [],
+      allowance: { seam: 0.01, neck: 0.006, hem: 0.02, cuff: 0.01 },
       hemHeight: 0.85, torso: 0.65, depth: 0.21, scoop: 0.04, frontDrop: 0.08, backDrop: 0.03,
       halfNeck: 0.09, placket: 0.025, band: 0.035, segments: 8, stations: [0.1, 0.3, 0.5], density: 0.16,
     }, { left: { upper: left, lower: left, elbow: 0.3 }, right: { upper: right, lower: right, elbow: 0.3 } });
     assert.ok(shirt.success, JSON.stringify(shirt.success ? [] : shirt.errors));
     return shirt.value;
   }
-  const leg: Trousers.ILeg = { thigh: 0.5, ease: 0.08, inseam: 0.7, knee: 0.35 };
+  const leg: Trousers.ILeg = { thigh: 0.5, ease: 0.04, knee: 0.35, kneeGirth: 0.38, hem: 0.4, passage: 0.33, inseam: 0.7 };
+  const even = (value: number): Trousers.IQuarters =>
+    ({ frontLeft: value, frontRight: value, backLeft: value, backRight: value });
   const trousers: ReturnType<typeof Trousers.prepare> = Trousers.prepare({
-    waist: 0.76, seat: 0.92, seatEase: 0.04, rise: 0.32, depth: 0.17, band: 0.035,
-    frontShare: 0.36, left: leg, right: leg, segments: 12,
+    waist: even(0.19), waistEase: even(0), seat: even(0.23), seatEase: even(0.01),
+    crotch: { front: 0.335, back: 0.355 }, crotchEase: { front: 0, back: 0.01 }, centre: { front: 0.01, back: 0.03 },
+    rise: 0.32, depth: 0.17, band: 0.035, left: leg, right: leg, segments: 12, levels: [], darts: [],
+    allowance: { seam: 0.01, waist: 0.01, hem: 0.03 },
   });
   assert.ok(trousers.success, JSON.stringify(trousers.success ? [] : trousers.errors));
   const seated: Trousers.IBend = { thigh: 90, shin: 0, offset: 0.102 };

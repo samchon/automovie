@@ -10,10 +10,14 @@ import { AutoMovieMotionGarmentPose as Pose } from "../../garment";
 
 /** Translate a finished cut vertically, keeping every limb section fixed. */
 it("takes a sewn cut through fit, swept admission, support changes and film seeking", () => {
-  const leg: Trousers.ILeg = { thigh: 0.5, ease: 0.08, inseam: 0.72, knee: 0.34 };
+  const leg: Trousers.ILeg = { thigh: 0.5, ease: 0.04, knee: 0.34, kneeGirth: 0.38, hem: 0.4, passage: 0.33, inseam: 0.72 };
+  const even = (value: number): Trousers.IQuarters =>
+    ({ frontLeft: value, frontRight: value, backLeft: value, backRight: value });
   const cut = Trousers.prepare({
-    waist: 0.76, seat: 0.92, seatEase: 0.04, rise: 0.32, depth: 0.17, band: 0.035,
-    frontShare: 0.36, left: leg, right: leg, segments: 8,
+    waist: even(0.19), waistEase: even(0), seat: even(0.23), seatEase: even(0.01),
+    crotch: { front: 0.335, back: 0.355 }, crotchEase: { front: 0, back: 0.01 }, centre: { front: 0.01, back: 0.03 },
+    rise: 0.32, depth: 0.17, band: 0.035, left: leg, right: leg, segments: 8, levels: [], darts: [],
+    allowance: { seam: 0.01, waist: 0.01, hem: 0.03 },
   });
   if (!cut.success) assert.fail(JSON.stringify(cut.errors));
   const { topology, fit } = cut.value;

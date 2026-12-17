@@ -17,8 +17,9 @@ export function prepareShirt(p: Shirt.IParams, arms: Shirt.IPose): IAutoMovieRes
   const pose: Shirt.IPrepared["pose"] = prepareShirtPose(p, draft.value, sewn.value);
   const placed = pose(arms);
   if (!placed.success) return placed;
+  const { pattern, seams, closures } = draft.value;
   return {
     success: true,
-    value: { ...draft.value, topology: sewn.value, positions: placed.value, pose },
+    value: { pattern, seams, closures, topology: sewn.value, positions: placed.value, pose },
   };
 }

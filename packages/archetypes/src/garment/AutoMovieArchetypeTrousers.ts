@@ -12,15 +12,72 @@ import { prepareTrousers } from "../internal/garment-trousers/prepareTrousers";
 
 /** Four quarters with a cut-on waistband. All lengths are metres. */
 export namespace AutoMovieArchetypeTrousers {
+  /**
+   * Arcs from centre front or centre back to the side, one per body
+   * quadrant. `AutoMovieHumanGarmentWearer.section` measures skin arcs in
+   * this form.
+   */
+  export interface IQuarters {
+    readonly frontLeft: number;
+    readonly frontRight: number;
+    readonly backLeft: number;
+    readonly backRight: number;
+  }
+
+  /** One value for the front quarters and one for the back. */
+  export interface IFaces {
+    readonly front: number;
+    readonly back: number;
+  }
+
+  /** A measured body section between the waist and the full seat. */
+  export interface ILevel {
+    /** Distance below the waist. */
+    readonly drop: number;
+    /** Skin arcs at this level. */
+    readonly arcs: IQuarters;
+    /** Signed addition to each arc. */
+    readonly ease: IQuarters;
+  }
+
+  /**
+   * A straight waist dart, sewn closed from the waistband to its apex. Its
+   * intake shapes the quarter between the waist and the seat beyond what
+   * the centre and side seams take.
+   */
+  export interface IDart {
+    readonly quarter: keyof IQuarters;
+    /** Open run between the legs at the waist. */
+    readonly intake: number;
+    /** Apex drop below the waist, above the full seat. */
+    readonly depth: number;
+    /** Distance from the centre seam to the dart axis at the waist. */
+    readonly centre: number;
+  }
+
   export interface ILeg {
-    /** Circumference enclosing the leg along the covered length. */
+    /** Skin girth just below the fork. */
     readonly thigh: number;
+    /** Least circumference ease at the thigh and the knee. */
+    readonly ease: number;
+    /** Distance from the fork to the knee along the thigh. */
+    readonly knee: number;
+    /** Skin girth at the knee. The finished knee adds `ease`. */
+    readonly kneeGirth: number;
+    /** Finished circumference of the leg opening. */
+    readonly hem: number;
+    /** Girth of the largest section that must pass the opening, such as the heel and instep. */
+    readonly passage: number;
     /** Finished length from the fork to this hem. */
     readonly inseam: number;
-    /** Distance from the crotch section to the knee along the thigh. */
-    readonly knee: number;
-    /** Additional leg circumference. */
-    readonly ease: number;
+  }
+
+  /** Cut-line offsets from the stitch line. */
+  export interface IAllowance {
+    /** Rise, inseam and outseam. */
+    readonly seam: number;
+    readonly waist: number;
+    readonly hem: number;
   }
 
   export interface IParams {
@@ -30,24 +87,35 @@ export namespace AutoMovieArchetypeTrousers {
      * @exclusiveMinimum 0
      */
     readonly density?: number;
-    /** Supported waist and largest seat circumferences. */
-    readonly waist: number;
-    readonly seat: number;
-    /** Addition to the seat circumference. */
-    readonly seatEase: number;
+    /** Skin arcs at the supported waist. */
+    readonly waist: IQuarters;
+    /** Signed addition to each sewn waist arc. */
+    readonly waistEase: IQuarters;
+    /** Skin arcs at the full seat. */
+    readonly seat: IQuarters;
+    /** Signed addition to each seat arc. */
+    readonly seatEase: IQuarters;
+    /**
+     * Sections between the waist and the full seat in increasing drop, such
+     * as the abdomen. The outseam runs straight between consecutive levels.
+     */
+    readonly levels: readonly ILevel[];
+    /** At most one dart per quarter, typically one in each back quarter. */
+    readonly darts: readonly IDart[];
+    /** Skin arcs from the centre front and centre back waist to the fork point. */
+    readonly crotch: IFaces;
+    /** Signed addition to each crotch arc. */
+    readonly crotchEase: IFaces;
+    /** Horizontal take-up of each centre seam between waist and seat. */
+    readonly centre: IFaces;
     /** Waist to fork, including the cut-on band. */
     readonly rise: number;
     readonly band: number;
     /** Waist to full seat, between band and fork. */
     readonly depth: number;
-    /** Fraction of the crotch extension cut on the front quarter.
-     *
-     * @exclusiveMinimum 0
-     * @exclusiveMaximum 1
-     */
-    readonly frontShare: number;
     readonly left: ILeg;
     readonly right: ILeg;
+    readonly allowance: IAllowance;
     /** Segments per half leg and per crotch curve.
      *
      * @type uint32
@@ -98,14 +166,22 @@ export namespace AutoMovieArchetypeTrousers {
     readonly right: IAutoMovieVector3;
   }
 
-  /** Grade the rise independently of both straight leg seams. */
+  /**
+   * Draft each quarter from its own arcs at the waist, every measured level
+   * and the seat. The side seam sits at the seat quadrant boundary and
+   * moves at each higher level so the front and back outseams measure the
+   * same between consecutive levels. Each dart adds its intake to the
+   * drafted waist between its legs, so the sewn waist keeps the arcs. The crotch extensions follow the crotch
+   * arcs. Each leg tapers from the fork to the knee and hem with the
+   * same inseam and outseam run on its front and back.
+   */
   export function draft(params: IParams): IAutoMovieResult<IDraft, IAutoMovieError, null> {
     return draftTrousers(params);
   }
 
   /**
    * Sew both legs and bind the supported waist and articulated sections.
-   * The circular envelope uses measured girths. Check the placed triangles
+   * The circular envelope uses the finished girths. Check the placed triangles
    * against the actual wearer separately for clearance and fabric strain.
    */
   export function prepare(params: IParams): IAutoMovieResult<IPrepared, IAutoMovieError, null> {

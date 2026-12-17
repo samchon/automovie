@@ -8,17 +8,44 @@ import type {
 import assert from "node:assert/strict";
 import { describe, it } from "vitest";
 
+import { AutoMovieArchetypePattern } from "../../garment/AutoMovieArchetypePattern";
 import { AutoMovieArchetypeShirt as Shirt } from "../../garment/AutoMovieArchetypeShirt";
 
+function even(value: number): Shirt.IQuarters {
+  return { frontLeft: value, frontRight: value, backLeft: value, backRight: value };
+}
 const left: Shirt.ISide = {
-  shoulder: 0.2, chest: 0.26, arm: 0.28, ease: 0.06,
+  shoulder: 0.2, arm: 0.28, ease: 0.06,
   length: 0.61, cuff: 0.24, passage: 0.22,
 };
 const size: Shirt.IParams = {
   left, hemHeight: 0.85, torso: 0.65, depth: 0.21, scoop: 0.04,
+  chest: even(0.24), chestEase: even(0.02), hip: even(0.24), hipEase: even(0.02),
   frontDrop: 0.08, backDrop: 0.03, halfNeck: 0.09, placket: 0.025,
-  band: 0.035, segments: 8, stations: [0.06, 0.25, 0.5], density: 0.16,
+  band: 0.035, segments: 8, stations: [0.06, 0.25, 0.5], density: 0.16, levels: [],
+  allowance: { seam: 0.01, neck: 0.006, hem: 0.02, cuff: 0.01 },
 };
+/** A waist narrower than both the chest and the hip. */
+const waist: Shirt.ILevel = {
+  drop: 0.2,
+  arcs: { frontLeft: 0.225, frontRight: 0.23, backLeft: 0.215, backRight: 0.22 },
+  ease: even(0.02),
+};
+/** Fuller front chest, fuller back hip and unequal sides, as one body might measure. */
+const uneven: Shirt.IParams = {
+  ...size,
+  chest: { frontLeft: 0.25, frontRight: 0.245, backLeft: 0.23, backRight: 0.235 },
+  hip: { frontLeft: 0.23, frontRight: 0.235, backLeft: 0.255, backRight: 0.25 },
+  hipEase: { frontLeft: 0.025, frontRight: 0.02, backLeft: 0.02, backRight: 0.02 },
+  levels: [waist],
+};
+
+function run(points: readonly IAutoMovieVector2[]): number {
+  let total: number = 0;
+  for (let i: number = 1; i < points.length; ++i)
+    total += Math.hypot(points[i]!.x - points[i - 1]!.x, points[i]!.y - points[i - 1]!.y);
+  return total;
+}
 const spread: Shirt.IPose = {
   left: { upper: { x: 1, y: 0, z: 0 }, lower: { x: 1, y: 0, z: 0 }, elbow: 0.3 },
   right: { upper: { x: -1, y: 0, z: 0 }, lower: { x: -1, y: 0, z: 0 }, elbow: 0.3 },
@@ -50,10 +77,11 @@ const roundoff: number = 1e-12;
 describe("garmentShirt", () => {
   for (const scale of [1, 1.15])
     it(`preserves the torso at scale ${scale} through sleeve edits and articulated poses`, () => {
-      const side: Shirt.ISide = { ...left, chest: left.chest * scale, shoulder: left.shoulder * scale };
-      const long: Shirt.IPrepared = prepare({ ...size, left: side });
+      const side: Shirt.ISide = { ...left, shoulder: left.shoulder * scale };
+      const body: Shirt.IParams = { ...size, chest: even(0.24 * scale), hip: even(0.24 * scale) };
+      const long: Shirt.IPrepared = prepare({ ...body, left: side });
       const short: Shirt.IPrepared = prepare({
-        ...size, left: { ...side, length: 0.255, cuff: 0.32, passage: 0.29 },
+        ...body, left: { ...side, length: 0.255, cuff: 0.32, passage: 0.29 },
       });
       assert.deepEqual(torso(short), torso(long));
       for (const shirt of [short, long]) {
@@ -122,8 +150,62 @@ describe("garmentShirt", () => {
       }
     });
 
+  it("drafts each quarter from its own arcs and keeps every seam pair equal", () => {
+    for (const params of [size, uneven]) {
+      const drafted = Shirt.draft(params);
+      if (!drafted.success) assert.fail(JSON.stringify(drafted.errors));
+      const { pattern } = drafted.value;
+      const find = (panel: string, id: string): readonly IAutoMovieVector2[] =>
+        pattern.panels.find((p) => p.id === panel)!.edges.find((e) => e.id === id)!.points;
+      for (const side of ["left", "right"] as const) {
+        const quarter = (face: "front" | "back") =>
+          `${face}${side === "left" ? "Left" : "Right"}` as keyof Shirt.IQuarters;
+        for (const face of ["front", "back"] as const) {
+          // The pit stays on the chest quadrant boundary.
+          const pit: IAutoMovieVector2 = find(`${side}.${face}`, "side").find((p) => p.y === params.torso - params.depth)!;
+          const q = quarter(face);
+          assert.ok(nclose(Math.abs(pit.x), params.chest[q] + params.chestEase[q], 1e-15));
+        }
+        // Moving the side seam at the hem keeps this side's hem.
+        const hem: number = run(find(`${side}.front`, "hem")) + run(find(`${side}.back`, "hem")) + params.placket;
+        assert.ok(nclose(hem, params.hip[quarter("front")] + params.hipEase[quarter("front")] +
+          params.hip[quarter("back")] + params.hipEase[quarter("back")], 1e-12));
+        for (const level of params.levels) {
+          // Each level keeps its finished arcs on this side, and both side
+          // seams reach it after the same run from the hem.
+          const y: number = params.torso - params.depth - level.drop;
+          const at = (face: "front" | "back"): number =>
+            Math.abs(find(`${side}.${face}`, "side").find((p) => p.y === y)!.x);
+          const below = (face: "front" | "back"): number =>
+            run(find(`${side}.${face}`, "side").filter((p) => p.y <= y));
+          const [f, b] = [quarter("front"), quarter("back")];
+          assert.ok(nclose(at("front") + at("back"), level.arcs[f] + level.ease[f] + level.arcs[b] + level.ease[b], 1e-12));
+          assert.ok(nclose(below("front"), below("back"), 1e-12));
+        }
+        for (const [panel, id] of [["", "side"], [".sleeve", "inner"], [".sleeve", "outer"], [".cuff", "inner"]] as const)
+          assert.ok(nclose(run(find(`${side}.front${panel}`, id)), run(find(`${side}.back${panel}`, id)), 1e-12), panel + id);
+        for (const face of ["front", "back"] as const)
+          assert.ok(nclose(run(find(`${side}.${face}`, "armhole")), run(find(`${side}.${face}.sleeve`, "cap")), 1e-12));
+        // The two sleeve halves add up to the biceps with its ease, and the cuff halves to the cuff.
+        const s: Shirt.ISide = params[side] ?? params.left;
+        const widest = (panel: string, id: string): number => Math.max(...find(panel, id).map((p) => Math.abs(p.x)));
+        assert.ok(nclose(widest(`${side}.front.sleeve`, "inner") + widest(`${side}.back.sleeve`, "inner"), s.arm + s.ease, 1e-12));
+        assert.ok(nclose(run(find(`${side}.front.cuff`, "rim")) + run(find(`${side}.back.cuff`, "rim")), s.cuff, 1e-12));
+      }
+      const laid = AutoMovieArchetypePattern.validate(pattern);
+      assert.ok(laid.success);
+      for (const piece of laid.value.cuts) assert.ok(piece.cutArea > piece.grossArea, piece.id);
+      // The level vertices sew to the same stations on both faces.
+      prepare(params);
+    }
+  });
+
   it("grades one side independently and rejects a swapped cap by its balance marks", () => {
-    const shirt: Shirt.IPrepared = prepare({ ...size, right: { ...left, shoulder: 0.22, chest: 0.29, ease: 0.08 } });
+    const shirt: Shirt.IPrepared = prepare({
+      ...size, right: { ...left, shoulder: 0.22, ease: 0.08 },
+      chest: { ...size.chest, frontRight: 0.27, backRight: 0.27 },
+      hip: { ...size.hip, frontRight: 0.27, backRight: 0.27 },
+    });
     const { flat, panels } = shirt.topology;
     const right: number = Math.max(...flat.map((v, i) => panels[i] === "right.front" ? Math.abs(v.x) : 0));
     assert.ok(nclose(right, 0.29, roundoff));
@@ -137,9 +219,21 @@ describe("garmentShirt", () => {
   });
 
   it("refuses impossible cuff passage, cap reach and misplaced closures", () => {
-    const bad = Shirt.draft({ ...size, left: { ...left, cuff: 0.2 }, stations: [0.2, 0.1] });
+    const disordered = Shirt.draft({ ...size, stations: [0.2, 0.1] });
+    assert.ok(!disordered.success);
+    assert.deepEqual(disordered.errors.map((e) => e.path), ["stations[1]"]);
+    for (const [levels, path] of [
+      [[{ ...waist, drop: size.torso - size.depth }], "levels[0].drop"],
+      [[waist, waist], "levels[1].drop"],
+      [[{ ...waist, ease: { ...waist.ease, backLeft: -0.3 } }], "levels[0].ease.backLeft"],
+    ] as const) {
+      const refused = Shirt.draft({ ...size, levels });
+      assert.ok(!refused.success);
+      assert.deepEqual(refused.errors.map((e) => e.path), [path]);
+    }
+    const bad = Shirt.draft({ ...size, left: { ...left, cuff: 0.2 } });
     assert.ok(!bad.success);
-    assert.deepEqual(bad.errors.map((e) => e.path), ["stations[1]", "left.cuff"]);
+    assert.deepEqual(bad.errors.map((e) => e.path), ["left.cuff", "right.cuff"]);
     assert.ok(!Shirt.draft({ ...size, left: { ...left, length: 0.12 } }).success);
     assert.ok(!Shirt.draft({ ...size, left: { ...left, ease: 0.25 } }).success);
     // Four chords around a 240 mm cuff do not admit a 220 mm circular hand.

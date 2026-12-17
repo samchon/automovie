@@ -13,12 +13,42 @@ import { prepareShirt } from "../internal/garment-shirt/prepareShirt";
 
 /** Open-front shirt with set-in sleeves. All lengths are in metres. */
 export namespace AutoMovieArchetypeShirt {
-  /** Finished measurements on one side of the body. */
+  /**
+   * Arcs from centre front or centre back to the side, one per body
+   * quadrant. `AutoMovieHumanGarmentWearer.section` measures skin arcs in
+   * this form.
+   */
+  export interface IQuarters {
+    readonly frontLeft: number;
+    readonly frontRight: number;
+    readonly backLeft: number;
+    readonly backRight: number;
+  }
+
+  /** A measured body section between the armhole base and the hem. */
+  export interface ILevel {
+    /** Distance below the armhole base. */
+    readonly drop: number;
+    /** Skin arcs at this level. */
+    readonly arcs: IQuarters;
+    /** Signed addition to each arc. */
+    readonly ease: IQuarters;
+  }
+
+  /** Cut-line offsets from the stitch line. */
+  export interface IAllowance {
+    /** Side, shoulder, armhole, sleeve, cuff and centre back seams. */
+    readonly seam: number;
+    readonly neck: number;
+    readonly hem: number;
+    /** The cuff rim. */
+    readonly cuff: number;
+  }
+
+  /** Measurements on one side of the body. */
   export interface ISide {
     /** Centre line to shoulder tip. */
     readonly shoulder: number;
-    /** Centre to side seam on each face, including ease. */
-    readonly chest: number;
     /** Measured upper arm circumference. */
     readonly arm: number;
     /** Additional circumference at the biceps. */
@@ -35,6 +65,20 @@ export namespace AutoMovieArchetypeShirt {
   export interface IParams {
     readonly left: ISide;
     readonly right?: ISide;
+    /** Skin arcs at the chest, level with the armhole base. */
+    readonly chest: IQuarters;
+    /** Signed addition to each chest arc. */
+    readonly chestEase: IQuarters;
+    /** Skin arcs at the level of the hem. */
+    readonly hip: IQuarters;
+    /** Signed addition to each hem arc. */
+    readonly hipEase: IQuarters;
+    /**
+     * Sections between the chest and the hem in increasing drop, such as the
+     * waist. The side seam runs straight between consecutive levels.
+     */
+    readonly levels: readonly ILevel[];
+    readonly allowance: IAllowance;
     /** World height of the hem, independent of the cut. */
     readonly hemHeight: number;
     /** Mass per square metre of the fabric.
@@ -93,9 +137,18 @@ export namespace AutoMovieArchetypeShirt {
     readonly pose: (arms: IPose) => IAutoMovieResult<Float64Array, IAutoMovieError, null>;
   }
 
-  /** Draft the open garment in material space, without joining the front edges. */
+  /**
+   * Draft the open garment in material space, without joining the front edges.
+   * Each torso quarter takes its own chest, level and hem arcs. The side seam
+   * sits at the chest quadrant boundary and moves at each lower level so
+   * both faces share one run between consecutive levels. The two sleeve halves split the biceps so each cap matches
+   * its own armhole and the sleeve seam runs agree.
+   */
   export function draft(params: IParams): IAutoMovieResult<IDraft, IAutoMovieError, null> {
-    return draftShirt(params);
+    const drafted = draftShirt(params);
+    if (!drafted.success) return drafted;
+    const { pattern, seams, closures } = drafted.value;
+    return { success: true, value: { pattern, seams, closures } };
   }
 
   /** Sew and place the shirt for one pair of arm poses. */

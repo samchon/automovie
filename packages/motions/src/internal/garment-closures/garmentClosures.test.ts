@@ -8,8 +8,12 @@ import { AutoMovieMotionGarmentClosures as Closures } from "../../garment/AutoMo
 
 function fixture(): Shirt.IPrepared {
   const arm: Shirt.IArm = { upper: { x: 0, y: -1, z: 0 }, lower: { x: 0, y: -1, z: 0 }, elbow: 0.28 };
+  const quarters: Shirt.IQuarters = { frontLeft: 0.24, frontRight: 0.24, backLeft: 0.24, backRight: 0.24 };
+  const ease: Shirt.IQuarters = { frontLeft: 0.02, frontRight: 0.02, backLeft: 0.02, backRight: 0.02 };
   const result = Shirt.prepare({
-    left: { shoulder: 0.2, chest: 0.26, arm: 0.28, ease: 0.06, length: 0.6, cuff: 0.24, passage: 0.22 },
+    left: { shoulder: 0.2, arm: 0.28, ease: 0.06, length: 0.6, cuff: 0.24, passage: 0.22 },
+    chest: quarters, chestEase: ease, hip: quarters, hipEase: ease, levels: [],
+    allowance: { seam: 0.01, neck: 0.006, hem: 0.02, cuff: 0.01 },
     torso: 0.65, hemHeight: 0.8, depth: 0.21, scoop: 0.04, halfNeck: 0.09,
     frontDrop: 0.08, backDrop: 0.03, placket: 0.025, band: 0.03,
     segments: 4, density: 0.16, stations: [0.1, 0.2, 0.4],
