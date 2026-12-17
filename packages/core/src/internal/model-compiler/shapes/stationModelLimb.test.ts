@@ -41,7 +41,8 @@ describe("stationModelLimb", () => {
     const post = stationModelLimb(FRAME, { hole: 0, side: "x-min", face: "z-min" });
     assert.ok(vclose(post.frame.position, { x: 0.1, y: 1, z: 0 }, 1e-12));
     assert.ok(nclose(post.length, 1.8, 1e-12));
-    assert.ok(nclose(post.aperture, 0.25, 1e-12));
+    // A round post of that diameter is as long round as this one, 0.7.
+    assert.ok(nclose(post.aperture * Math.PI, 0.7, 1e-12));
     assert.ok(vclose(axes(post).along, { x: 0, y: 1, z: 0 }, 1e-12));
     assert.ok(vclose(axes(post).out, { x: 0, y: 0, z: -1 }, 1e-12));
     const sill = stationModelLimb(FRAME, { hole: 0, side: "y-min", face: "z-max" });
@@ -92,7 +93,8 @@ describe("stationModelLimb", () => {
       { hole: 0, side: "x-min", face: "z-min" },
     );
     assert.ok(nclose(arm.length, Math.hypot(1, slope), 1e-12));
-    assert.ok(nclose(arm.aperture, 0.1 * Math.SQRT2, 1e-12));
+    // Square across itself, 0.1 by 0.1, however much it leans.
+    assert.ok(nclose(arm.aperture * Math.PI, 0.4, 1e-12));
     const { x, y } = arm.frame.position;
     assert.ok(nclose(y, 0.5, 1e-12));
     assert.ok(nclose(x, 0.25 - square / 2, 1e-12));

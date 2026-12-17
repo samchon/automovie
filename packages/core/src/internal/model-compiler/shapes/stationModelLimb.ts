@@ -22,7 +22,11 @@ export interface IModelLimb {
   /** Length of its centre line, metres. */
   readonly length: number;
 
-  /** Diagonal of its section, the width a hand closes round, metres. */
+  /**
+   * Diameter a hand wraps, metres: that of the circle whose perimeter is the mean
+   * section's. A grip that pinches two sides takes the distance between them
+   * instead.
+   */
   readonly aperture: number;
 }
 
@@ -37,8 +41,13 @@ export interface IModelLimb {
  * normal lies most along `side`, as `b2CollidePolygons` there picks an edge, and
  * the outline's edge across from its middle.
  *
- * That the chords run along the part's axis, and that the diagonal of the mean
- * section is the width of a grip, is not from those sources.
+ * A hand wraps handles of other sections as it wraps a round one of equal
+ * perimeter (Cochran and Riley 1986, "The Effects of Handle Shape and Size on
+ * Exerted Forces", Human Factors 28(3)); the 2010 ADA Standards likewise size a
+ * round handrail by its diameter (505.7.1) and any other by its perimeter
+ * (505.7.2).
+ *
+ * That the chords run along the part's axis is not from those sources.
  *
  * @throws {Error} If there is no such hole, or no two edges bound a limb there.
  */
@@ -106,10 +115,9 @@ export function stationModelLimb(
       rotation: quaternionFromBasis(along, out, cross(along, out)),
     },
     length,
-    aperture: Math.hypot(
-      ((low.width + high.width) / 2) * (rise / length),
-      shape.depth,
-    ),
+    aperture:
+      (2 * (((low.width + high.width) / 2) * (rise / length) + shape.depth)) /
+      Math.PI,
   };
 }
 
