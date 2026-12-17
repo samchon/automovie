@@ -71,7 +71,7 @@ export function createPlankCofferArchetype(
         child: { part: "lid", align: { y: "min" } },
       },
     ],
-    sites: [declareScenicSupport("top", "lid", width, depth)],
+    sites: [declareScenicSupport("top", "lid")],
     physics: { mass, material: "composite", acoustic: "wood" },
   });
 }

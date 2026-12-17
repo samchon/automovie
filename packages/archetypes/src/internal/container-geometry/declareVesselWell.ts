@@ -6,12 +6,6 @@ import type {
 
 import { VESSEL_WALL } from "./VESSEL_WALL";
 
-/**
- * The side of the largest square inside a round floor of unit diameter whose
- * collider has twelve sides.
- */
-const FLOOR_SQUARE: number = Math.cos(Math.PI / 12) * Math.SQRT1_2;
-
 const WALLS = [
   { id: "wallFront", edge: { z: "max" } },
   { id: "wallBack", edge: { z: "min" } },
@@ -32,10 +26,6 @@ export function declareVesselWell(
   height: number,
   color: string,
 ): IVesselWell {
-  const inside: number = Math.min(
-    diameter - 2 * VESSEL_WALL,
-    diameter * FLOOR_SQUARE,
-  );
   return {
     parts: [
       {
@@ -78,8 +68,7 @@ export function declareVesselWell(
         kind: "surface",
         at: { part: "floor", align: { y: "max" } },
         materialPart: "floor",
-        width: inside,
-        depth: inside,
+        cover: { clear: WALLS.map((wall) => wall.id) },
       },
     ],
   };

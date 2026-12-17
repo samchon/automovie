@@ -131,8 +131,10 @@ export function createMoldedCrateArchetype(
       declareScenicSupport(
         "inside",
         "floor",
-        width - 2 * wall,
-        depth - 2 * wall,
+        SIDES.flatMap(({ sign }) => [
+          ...RIBS.map((_, step) => `rib-x-${sign}-${step}`),
+          ...INNER_RIBS.map((step) => `rib-z-${sign}-${step}`),
+        ]),
       ),
     ],
     physics: { mass, material: "composite", acoustic: "plastic" },

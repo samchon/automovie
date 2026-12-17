@@ -62,17 +62,12 @@ test("hangs a stockpot's two hook handles 3 cm off opposite walls, each braced b
   assert.equal(pot.affordances.some((affordance) => affordance.id === "handle"), false);
 });
 
-test("rests things inside on the largest square both the walls and the 12-sided floor hold", (): void => {
+test("rests things inside on the floor, below a rim as wide as the pan", (): void => {
   const pan = requireArchetypeFixture(createCookingPotArchetype({ kind: "saucepan" }, 1));
-  const diameter: number = 2 * SAUCEPAN.radius;
   const rim = pan.affordance("rim");
   close(rim.frame.translation.y, SAUCEPAN.height, "rim height");
-  assert.equal(rim.width, diameter);
+  assert.equal(rim.width, 2 * SAUCEPAN.radius);
   const inside = pan.affordance("inside");
   close(inside.frame.translation.y, VESSEL_WALL, "floor top");
-  // The square inscribed in the hull's inner circle, of radius r cos(pi / 12).
-  const span: number = Math.min(diameter - 2 * VESSEL_WALL, diameter * Math.cos(Math.PI / 12) * Math.SQRT1_2);
-  close(inside.width ?? NaN, span, "inside width");
-  close(inside.depth ?? NaN, span, "inside depth");
   assert.equal(inside.materialPart, "floor");
 });

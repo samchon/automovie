@@ -3,8 +3,6 @@ import type {
   IAutoMovieModelElement,
 } from "@automovie/interface";
 
-import { scenicOctagon } from "./scenicOctagon";
-
 /** One eight-sided section of a stack, its sizes as shares of the whole. */
 interface IScenicLayer {
   id: string;
@@ -34,12 +32,22 @@ export function declareScenicStack(
       shape: {
         type: "loft",
         outer: [
-          scenicOctagon(width * layer.lower, depth * layer.lower, 0),
-          scenicOctagon(
-            width * layer.upper,
-            depth * layer.upper,
-            height * layer.height,
-          ),
+          {
+            y: 0,
+            radius: {
+              x: (width * layer.lower) / 2,
+              z: (depth * layer.lower) / 2,
+            },
+            segments: 8,
+          },
+          {
+            y: height * layer.height,
+            radius: {
+              x: (width * layer.upper) / 2,
+              z: (depth * layer.upper) / 2,
+            },
+            segments: 8,
+          },
         ],
       },
       color: layer.color,

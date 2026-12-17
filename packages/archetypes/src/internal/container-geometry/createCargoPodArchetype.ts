@@ -7,9 +7,6 @@ import { declareScenicStack } from "./declareScenicStack";
 import { declareScenicSupport } from "./declareScenicSupport";
 import { drawScenicContainer } from "./drawScenicContainer";
 
-/** The cap's flat top as a share of the pod's width. */
-const CAP: number = 0.7;
-
 /**
  * A faceted fictional pod with a contrasting shell, a flat cap and a socket
  * under its base. A `saved` pod has no such socket.
@@ -36,15 +33,10 @@ export function createCargoPodArchetype(
     ...declareScenicStack(width, depth, height, [
       { id: "base", color: "#313c49", height: 0.24, lower: 0.76, upper: 1 },
       { id: "shell", color: "#518287", height: 0.48, lower: 1, upper: 1 },
-      { id: "cap", color: "#d4dbd8", height: 0.28, lower: 1, upper: CAP },
+      { id: "cap", color: "#d4dbd8", height: 0.28, lower: 1, upper: 0.7 },
     ]),
     sites: [
-      declareScenicSupport(
-        "top",
-        "cap",
-        width * CAP * Math.SQRT1_2,
-        depth * CAP * Math.SQRT1_2,
-      ),
+      declareScenicSupport("top", "cap"),
       ...(saved
         ? []
         : ([

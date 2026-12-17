@@ -3,7 +3,7 @@ import type {
   IAutoMovieModelDeclaration,
   IAutoMovieModelDimensions,
   IAutoMovieModelElement,
-  IAutoMovieVector3,
+  IAutoMovieModelRoundSection,
 } from "@automovie/interface";
 
 import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
@@ -55,14 +55,18 @@ const FORMS: Readonly<
 /** The base's radius as a share of the rim's. */
 const BASE: number = 0.9;
 
-/** The spout's two shoulders as a share of its tip. */
-const SHOULDER: number = 0.45;
+/** The wall's flat sides. */
+const FACETS: number = 16;
 
-/** Outline directions of sixteen facets, from `+Z` toward `+X`, degrees. */
-const FACETS: readonly number[] = [
-  0, 22.5, 45, 67.5, 90, 112.5, 135, 157.5, 180, 202.5, 225, 247.5, 270, 292.5,
-  315, 337.5,
-];
+/**
+ * The spout at `+Z`, degrees from `+X`: its tip and the two shoulders beside it,
+ * as shares of its reach.
+ */
+const SPOUT = [
+  { angle: 67.5, share: 0.45 },
+  { angle: 90, share: 1 },
+  { angle: 112.5, share: 0.45 },
+] as const;
 const MOUNTS = [
   { id: "low", side: -1 },
   { id: "high", side: 1 },
@@ -121,6 +125,20 @@ function declarePourVessel(
   const spout: number = rim * form.spout;
   const back: number = -(rim + opening + bar);
   const rise: number = loop / 2 + bar;
+  const foot = (radius: number): IAutoMovieModelRoundSection => ({
+    y: 0,
+    radius,
+    segments: FACETS,
+  });
+  const lip = (radius: number): IAutoMovieModelRoundSection => ({
+    y: height - floor,
+    radius,
+    segments: FACETS,
+    at: SPOUT.map(({ angle, share }) => ({
+      angle,
+      radius: radius + spout * share,
+    })),
+  });
   return {
     id,
     name: form.name,
@@ -130,7 +148,7 @@ function declarePourVessel(
         id: "floor",
         shape: {
           type: "loft",
-          outer: [outline(base, 0, 0), outline(base, 0, floor)],
+          outer: [foot(base), { ...foot(base), y: floor }],
         },
         color,
       },
@@ -139,25 +157,25 @@ function declarePourVessel(
         shape: {
           type: "loft",
           closed: true,
-          outer: [outline(base, 0, 0), outline(rim, spout, height - floor)],
-          inner: [
-            outline(base - wall, 0, 0),
-            outline(rim - wall, spout, height - floor),
-          ],
+          outer: [foot(base), lip(rim)],
+          inner: [foot(base - wall), lip(rim - wall)],
         },
         color,
       },
       ...MOUNTS.map((mount): IAutoMovieModelElement => {
         const y: number = height / 2 + mount.side * rise;
-        // The stub starts midway through the tapering wall.
-        const radius: number =
-          base + ((rim - base) * (y - floor)) / (height - floor);
         return {
           id: `handle-${mount.id}`,
           shape: {
             type: "strut",
             radius: bar,
-            from: { part: null, offset: { y, z: wall / 2 - radius } },
+            // Midway through the tapering wall at the stub's height.
+            from: {
+              part: "wall",
+              offset: { y: y - floor },
+              onto: { x: 0, y: 0, z: -1 },
+              reach: { z: wall / 2 },
+            },
             to: { part: null, offset: { y, z: back } },
           },
           color,
@@ -211,23 +229,4 @@ function declarePourVessel(
     ],
     physics: { mass, material: "ceramic" },
   };
-}
-
-/** A round section, drawn out to a spout at its `+Z` point. */
-function outline(
-  radius: number,
-  spout: number,
-  y: number,
-): readonly IAutoMovieVector3[] {
-  return FACETS.map((degrees, facet) => {
-    const out: number =
-      radius +
-      (facet === 0
-        ? spout
-        : facet === 1 || facet === FACETS.length - 1
-          ? spout * SHOULDER
-          : 0);
-    const angle: number = (degrees * Math.PI) / 180;
-    return { x: Math.sin(angle) * out, y, z: Math.cos(angle) * out };
-  });
 }

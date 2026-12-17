@@ -3,6 +3,7 @@ import type {
   IAutoMovieModelConnection,
   IAutoMovieModelDeclaration,
   IAutoMovieModelElement,
+  IAutoMovieModelRoundSection,
 } from "@automovie/interface";
 
 import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
@@ -11,7 +12,6 @@ import { SCENIC_CONTAINER_NAMES } from "./SCENIC_CONTAINER_NAMES";
 import { declareScenicStack } from "./declareScenicStack";
 import { declareScenicSupport } from "./declareScenicSupport";
 import { drawScenicContainer } from "./drawScenicContainer";
-import { scenicOctagon } from "./scenicOctagon";
 
 type Body = Pick<
   IAutoMovieModelDeclaration<
@@ -20,9 +20,6 @@ type Body = Pick<
   >,
   "parts" | "connections" | "sites"
 >;
-
-/** The coil basket's lid top as a share of its width. */
-const LID: number = 0.88;
 
 /** The fish basket's floor as a share of its rim, and its hollow of its outside. */
 const FLOOR: number = 0.62;
@@ -64,57 +61,41 @@ function declareCoilBasket(width: number, depth: number, height: number): Body {
     ...declareScenicStack(width, depth, height, [
       { id: "foot", color: "#a87947", height: 0.22, lower: 0.82, upper: 1 },
       { id: "body", color: "#c49a61", height: 0.64, lower: 1, upper: 1 },
-      { id: "lid", color: "#b58a50", height: 0.14, lower: 1, upper: LID },
+      { id: "lid", color: "#b58a50", height: 0.14, lower: 1, upper: 0.88 },
     ]),
-    sites: [
-      declareScenicSupport(
-        "top",
-        "lid",
-        width * LID * Math.SQRT1_2,
-        depth * LID * Math.SQRT1_2,
-      ),
-    ],
+    sites: [declareScenicSupport("top", "lid")],
   };
 }
 
 function declareFishBasket(width: number, depth: number, height: number): Body {
   const floor: number = height * FLOOR_HEIGHT;
-  const low = scenicOctagon(width * FLOOR, depth * FLOOR, 0);
-  const lowInner = scenicOctagon(
-    width * FLOOR * HOLLOW,
-    depth * FLOOR * HOLLOW,
-    0,
-  );
-  const rim = scenicOctagon(width, depth, height - floor);
-  const rimInner = scenicOctagon(
-    width * HOLLOW,
-    depth * HOLLOW,
-    height - floor,
-  );
+  const section = (share: number, y: number): IAutoMovieModelRoundSection => ({
+    y,
+    radius: { x: (width * share) / 2, z: (depth * share) / 2 },
+    segments: PANELS.length,
+  });
   return {
     parts: [
       {
         id: "floor",
         shape: {
           type: "loft",
-          outer: [low, scenicOctagon(width * FLOOR, depth * FLOOR, floor)],
+          outer: [section(FLOOR, 0), section(FLOOR, floor)],
         },
         color: "#806342",
       },
       ...PANELS.map((panel): IAutoMovieModelElement => {
-        const next: number = (panel + 1) % PANELS.length;
+        const side = (share: number, y: number): IAutoMovieModelRoundSection => ({
+          ...section(share, y),
+          segments: 1,
+          arc: { from: panel * 45, to: (panel + 1) * 45 },
+        });
         return {
           id: `willow-panel-${panel}`,
           shape: {
             type: "loft",
-            outer: [
-              [low[panel]!, low[next]!],
-              [rim[panel]!, rim[next]!],
-            ],
-            inner: [
-              [lowInner[panel]!, lowInner[next]!],
-              [rimInner[panel]!, rimInner[next]!],
-            ],
+            outer: [side(FLOOR, 0), side(1, height - floor)],
+            inner: [side(FLOOR * HOLLOW, 0), side(HOLLOW, height - floor)],
           },
           color: WILLOW[panel % 2]!,
         };
@@ -133,8 +114,7 @@ function declareFishBasket(width: number, depth: number, height: number): Body {
       declareScenicSupport(
         "inside",
         "floor",
-        width * FLOOR * HOLLOW * Math.SQRT1_2,
-        depth * FLOOR * HOLLOW * Math.SQRT1_2,
+        PANELS.map((panel) => `willow-panel-${panel}`),
       ),
     ],
   };
