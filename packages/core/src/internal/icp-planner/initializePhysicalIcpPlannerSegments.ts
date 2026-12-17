@@ -1,11 +1,13 @@
+import type { AutoMovieCorePhysicalPlanarPolygon } from "../../physics/collision/AutoMovieCorePhysicalPlanarPolygon";
 import type { AutoMovieCorePhysicalIcpPlannerSegments } from "../../physics/solver/AutoMovieCorePhysicalIcpPlannerSegments";
 import type { AutoMovieCorePhysicalIcpPlannerTools } from "../../physics/solver/AutoMovieCorePhysicalIcpPlannerTools";
-import type { AutoMovieCorePhysicalPlanarPolygon } from "../../physics/collision/AutoMovieCorePhysicalPlanarPolygon";
 import { PHYSICAL_ICP_PLANNER_SEGMENTS_MINIMUM_SPLINE_DURATION } from "./PHYSICAL_ICP_PLANNER_SEGMENTS_MINIMUM_SPLINE_DURATION";
 import { preparePhysicalIcpPlannerToolsAttach } from "./preparePhysicalIcpPlannerToolsAttach";
 import { preparePhysicalIcpPlannerToolsCapturePoint } from "./preparePhysicalIcpPlannerToolsCapturePoint";
 
-export function initializePhysicalIcpPlannerSegments(input: AutoMovieCorePhysicalIcpPlannerSegments.IInitializeInput): AutoMovieCorePhysicalIcpPlannerSegments.ISegments {
+export function initializePhysicalIcpPlannerSegments(
+  input: AutoMovieCorePhysicalIcpPlannerSegments.IInitializeInput,
+): AutoMovieCorePhysicalIcpPlannerSegments.ISegments {
   const total: number = input.onInitial + input.onFinal;
   const alpha: number = 0.5;
   let start: number = Math.max(
@@ -45,7 +47,9 @@ export function initializePhysicalIcpPlannerSegments(input: AutoMovieCorePhysica
     state: AutoMovieCorePhysicalIcpPlannerTools.IState,
   ) => AutoMovieCorePhysicalIcpPlannerTools.IAttached =
     preparePhysicalIcpPlannerToolsAttach(input.sole);
-  function point(p: AutoMovieCorePhysicalIcpPlannerTools.IFloor): AutoMovieCorePhysicalPlanarPolygon.IPoint {
+  function point(
+    p: AutoMovieCorePhysicalIcpPlannerTools.IFloor,
+  ): AutoMovieCorePhysicalPlanarPolygon.IPoint {
     return attach({ position: p, velocity: { x: 0, z: 0 } }).position;
   }
   return {

@@ -46,12 +46,16 @@ export function prepareReader(
     body: context.body,
     posture,
     observe,
-    prepareObservedBones(requested: readonly AutoMovieHumanoidBone[]): ReturnType<ILeaderReader["prepareObservedBones"]> {
+    prepareObservedBones(
+      requested: readonly AutoMovieHumanoidBone[],
+    ): ReturnType<ILeaderReader["prepareObservedBones"]> {
       const bones: ReturnType<typeof preparePoseBones> = preparePoseBones(
         context.body,
         requested,
       );
-      return (film: number): IAutoMovieResult<IAutoMovieResolvedBones, IAutoMovieMotionError, null> => {
+      return (
+        film: number,
+      ): IAutoMovieResult<IAutoMovieResolvedBones, IAutoMovieMotionError, null> => {
         const sampled: ReturnType<typeof observe> = observe(film);
         return sampled.success
           ? { ...sampled, value: bones(assemble(sampled.value).pose) }
@@ -62,7 +66,11 @@ export function prepareReader(
       const { root, yaw } = posture(film);
       return { position: root, yaw };
     },
-    prepareBones(requested?: readonly AutoMovieHumanoidBone[]): (film: number) => IAutoMovieResolvedBones {
+    prepareBones(
+      requested?: readonly AutoMovieHumanoidBone[],
+    ): (
+      film: number,
+    ) => IAutoMovieResolvedBones {
       const bones = preparePoseBones(context.body, requested);
       return (film: number): IAutoMovieResolvedBones =>
         bones(assemble(posture(film)).pose);
@@ -71,7 +79,9 @@ export function prepareReader(
 }
 
 interface ILeaderReader extends IAutoMovieMotionHumanPerformerReader {
-  observe(film: number): ReturnType<ReturnType<typeof prepareHumanBeneathObservation>>;
+  observe(
+    film: number,
+  ): ReturnType<ReturnType<typeof prepareHumanBeneathObservation>>;
   prepareObservedBones(requested: readonly AutoMovieHumanoidBone[]): (film: number) =>
     IAutoMovieResult<IAutoMovieResolvedBones, IAutoMovieMotionError, null>;
 }

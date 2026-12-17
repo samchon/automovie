@@ -166,7 +166,8 @@ function rearLean(
   const knee = bones[AutoMovieCoreBoneIndex.rightLowerLeg]!.worldPosition;
   const ankle = bones[AutoMovieCoreBoneIndex.rightFoot]!.worldPosition;
   const lean: number =
-    (Math.atan2(Math.hypot(knee.x - ankle.x, knee.z - ankle.z), knee.y - ankle.y) * 180) /
+    (Math.atan2(Math.hypot(knee.x - ankle.x, knee.z - ankle.z), knee.y - ankle.y) *
+      180) /
     Math.PI;
   const error: number = Math.abs(lean - share * range);
   return {

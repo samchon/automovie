@@ -342,40 +342,44 @@ export function prepareImplementThrow(
   return withContactWarnings(
     prepareImplementRelease(context, {
       clocks: [phases],
-      operands: [{
-        type: "reachStrike",
-        props: {
-          side,
-          limb: `${side}Arm`,
-          goal: {
-            effector: { type: "held", prop: implement.prop },
-            target: { type: "world", transform: release },
+      operands: [
+        {
+          type: "reachStrike",
+          props: {
+            side,
+            limb: `${side}Arm`,
+            goal: {
+              effector: { type: "held", prop: implement.prop },
+              target: { type: "world", transform: release },
+            },
+            drive: {
+              type: "speed",
+              speed: strikeSpeed,
+            },
+            impact: 1,
+            through: AutoMovieCoreQuaternion.rotateVector(
+              AutoMovieCoreQuaternion.inverse(release.rotation),
+              handDirection,
+            ),
+            follow: row.follow * arm,
+            start: "start",
+            time: "release",
+            end: "end",
           },
-          drive: {
-            type: "speed",
-            speed: strikeSpeed,
-          },
-          impact: 1,
-          through: AutoMovieCoreQuaternion.rotateVector(
-            AutoMovieCoreQuaternion.inverse(release.rotation),
-            handDirection,
-          ),
-          follow: row.follow * arm,
-          start: "start",
-          time: "release",
-          end: "end",
         },
-      }],
-      tails: [[
-        launchPart,
-        reportHumanVariations([
-          spread.use,
-          tilt.use,
-          deliver.use,
-          ...accurate.value.uses,
-          shift.use,
-        ]),
-      ]],
+      ],
+      tails: [
+        [
+          launchPart,
+          reportHumanVariations([
+            spread.use,
+            tilt.use,
+            deliver.use,
+            ...accurate.value.uses,
+            shift.use,
+          ]),
+        ],
+      ],
       interrupts: THROW_CUTS,
     }),
     carried,

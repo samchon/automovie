@@ -8,12 +8,19 @@ import type { AutoMovieHumanTipDome } from "../../../generation/digit/AutoMovieH
  * @param share The dome's length over the reach of the section it starts from.
  * @param least The earliest station the cap may start from, mm, such as the family's second knot.
  */
-export function humanTipDomeStart(reach: (station: number) => number, pole: number, share: number, least: number): IStart {
+export function humanTipDomeStart(
+  reach: (station: number) => number,
+  pole: number,
+  share: number,
+  least: number,
+): IStart {
   if (share <= 0) throw new Error("tip dome: the share must be positive");
-  if (pole <= least) throw new Error("tip dome: the pole must lie past the earliest start");
+  if (pole <= least)
+    throw new Error("tip dome: the pole must lie past the earliest start");
   function gap(station: number): number {
     const r: number = reach(station);
-    if (r <= 0) throw new Error("tip dome: the reach at " + station + " mm is not positive");
+    if (r <= 0)
+      throw new Error("tip dome: the reach at " + station + " mm is not positive");
     return pole - station - share * r;
   }
   if (gap(least) <= 0) return { from: least, held: true };

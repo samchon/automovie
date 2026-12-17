@@ -69,7 +69,9 @@ export function prepareKneelTuckedFoot(
         const p: number = angle < 0 ? angle + 2 * Math.PI : angle;
         if (p < low || p > high) continue;
         const back: number =
-          length * Math.sin(p + flex) - mtp.y * Math.sin(p) - mtp.z * Math.cos(p);
+          length * Math.sin(p + flex) -
+            mtp.y * Math.sin(p) -
+            mtp.z * Math.cos(p);
         if (!(back >= 0)) continue;
         const at: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
           kneeAt,

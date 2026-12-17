@@ -1,7 +1,9 @@
 import type { IAutoMovieMotionHumanFlight } from "../human/templates/locomotion/IAutoMovieMotionHumanFlight";
 
 /** Rebound on the spring bed and retain any playable prefix. */
-export interface IAutoMovieMotionHumanPartFlightBounce<Instant extends string = string> {
+export interface IAutoMovieMotionHumanPartFlightBounce<
+  Instant extends string = string,
+> {
   /** Bind the operation only after its prerequisites succeed. */
   readonly type: "flightBounce";
 

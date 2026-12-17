@@ -1,5 +1,8 @@
 import { AutoMovieCoreGeometry } from "@automovie/core";
-import type { IAutoMovieMeshQueryHierarchy, IAutoMovieSpatialQueryEntry } from "@automovie/interface";
+import type {
+  IAutoMovieMeshQueryHierarchy,
+  IAutoMovieSpatialQueryEntry,
+} from "@automovie/interface";
 
 import type { IInspectionRaySurface } from "./IInspectionRaySurface";
 import type { IInspectionRayTraversal } from "./IInspectionRayTraversal";
@@ -41,18 +44,31 @@ export function prepareInspectionRayTraversal<T extends Pick<IInspectionRaySurfa
     minimum: number | undefined,
     visit: (surface: T, far: number) => number | null,
   ): boolean {
-    const entry: (low: readonly number[], high: readonly number[]) => number | null =
-      AutoMovieCoreGeometry.prepareRayBoxQuery(origin, direction, maximum, minimum);
+    const entry: (
+      low: readonly number[],
+      high: readonly number[],
+    ) => number | null =
+      AutoMovieCoreGeometry.prepareRayBoxQuery(
+        origin,
+        direction,
+        maximum,
+        minimum,
+      );
     let far: number = maximum;
     // One reusable scratch pair for a leaf (at most twelve boxes). It is
     // local to this read so a callback cannot invalidate an outer traversal.
     const distances: number[] = [];
     const ordinals: number[] = [];
-    function walk(node: IAutoMovieMeshQueryHierarchy<IAutoMovieSpatialQueryEntry>): boolean {
+    function walk(
+      node: IAutoMovieMeshQueryHierarchy<IAutoMovieSpatialQueryEntry>,
+    ): boolean {
       if (node.type === "branch") {
         const a: number | null = entry(node.left.low, node.left.high);
         const b: number | null = entry(node.right.low, node.right.high);
-        if (a === null || a > far) return b !== null && b <= far && walk(node.right);
+        if (a === null || a > far)
+          return b !== null &&
+          b <= far &&
+          walk(node.right);
         if (b === null || b > far) return walk(node.left);
         return a <= b
           ? walk(node.left) || (b <= far && walk(node.right))

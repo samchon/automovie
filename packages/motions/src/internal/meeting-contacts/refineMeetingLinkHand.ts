@@ -32,9 +32,6 @@ import type { IHumanMeetingLinkHand } from "./IHumanMeetingLinkHand";
 import type { IHumanMeetingLinkKey } from "./IHumanMeetingLinkKey";
 import { prepareMeetingContactPivot } from "./prepareMeetingContactPivot";
 
-type Sample = Pick<IHumanMeetingLinkKey, "time" | "posture" | "frames">;
-type Result = IAutoMovieResult<IAutoMovieMotionHumanPreparedLimb, IAutoMovieMotionError, null>;
-
 /**
  * Inspect the displayed hold between events. A clamped joint can move the
  * surface even when the requested curve puts its socket exactly on the site.
@@ -74,7 +71,10 @@ export function refineMeetingLinkHand(
 
   function displayed(row: Sample, lay: typeof original): IAutoMoviePose {
     const input: IAutoMovieMotionFrameSample = {
-      transform: row.frames[site]!, velocity: zero, angularVelocity: zero, acceleration: zero,
+      transform: row.frames[site]!,
+      velocity: zero,
+      angularVelocity: zero,
+      acceleration: zero,
     };
     return assemble(lay(row.time, [input], row.posture)).pose;
   }
@@ -84,7 +84,10 @@ export function refineMeetingLinkHand(
     let pose: IAutoMoviePose = displayed(row, original);
     let bones: IAutoMovieResolvedBones = read(pose);
     const mid = bones[elbow]!.worldPosition;
-    if (adjust || room(obstacles(bones), undefined, mid)(mid, bones[wrist]!.worldPosition) > 0) {
+    if (
+      adjust ||
+      room(obstacles(bones), undefined, mid)(mid, bones[wrist]!.worldPosition) > 0
+    ) {
       repair ??= prepareMeetingContactPivot(body, hand, touch, reach);
       const fixed = obstacles(bones);
       const placed = repair(pose, bones, frame.position, (joint, end) =>
@@ -98,12 +101,17 @@ export function refineMeetingLinkHand(
     if (!fitted) return undefined;
     const world = bones[wrist]!;
     const rotation = AutoMovieCoreQuaternion.multiply(
-      AutoMovieCoreQuaternion.inverse(frame.rotation), world.worldRotation,
+      AutoMovieCoreQuaternion.inverse(frame.rotation),
+      world.worldRotation,
     );
-    const point = AutoMovieCoreRigidTransform.prepareLocalPoint(frame)(world.worldPosition);
+    const point = AutoMovieCoreRigidTransform.prepareLocalPoint(frame)(
+      world.worldPosition,
+    );
     return {
       type: row.time === first || row.time === last ? "stop" : "pass",
-      time: row.time, pose, frame,
+      time: row.time,
+      pose,
+      frame,
       goal: { rotation, point, bend: zero },
       fitted: { ...fitted, wrist: { position: point, rotation } },
     };
@@ -121,8 +129,10 @@ export function refineMeetingLinkHand(
 
   let track: IAutoMovieMotionHumanPreparedLimb = initial;
   let source: readonly (IHumanMeetingLinkKey | IHumanLimbKey)[] = keys;
-  for (let pass: number = 0; ; ++pass) {
-    const lay = pass === 0 ? original : prepareLayPreparedLimb(body, { ...track, source: 0 });
+  for (let pass: number = 0;; ++pass) {
+    const lay = pass === 0
+      ? original
+      : prepareLayPreparedLimb(body, { ...track, source: 0 });
     const additions = new Map<number, Sample>();
     for (let i: number = 0; i + 1 < source.length; ++i) {
       const start: number = source[i]!.time;
@@ -130,7 +140,10 @@ export function refineMeetingLinkHand(
       // Changing a neighbour can change tangents beyond the split. Check
       // the actual encoded segments before reusing any accepted interval.
       const fingerprint: number[] = [end];
-      for (const curve of [track.position, track.rotation, track.twist, track.swivel]) {
+      for (
+        const curve of
+        [track.position, track.rotation, track.twist, track.swivel]
+      ) {
         const width: number = Math.min(curve.width, 3) * (curve.degree + 1);
         fingerprint.push(curve.degree);
         for (let k: number = i * width; k < (i + 1) * width; ++k)
@@ -154,7 +167,10 @@ export function refineMeetingLinkHand(
         const shown = read(displayed(row, lay));
         const mid = shown[elbow]!.worldPosition;
         const endBone = shown[wrist]!;
-        const depth = room(obstacles(shown), undefined, mid)(mid, endBone.worldPosition);
+        const depth = room(obstacles(shown), undefined, mid)(
+          mid,
+          endBone.worldPosition,
+        );
         if (depth > blocked) {
           blocked = depth;
           split = row;
@@ -163,7 +179,10 @@ export function refineMeetingLinkHand(
         const point = AutoMovieCoreRigidTransform.preparePoint(
           AutoMovieCoreRigidTransform.bone(endBone),
         )(hand.local);
-        const gap = AutoMovieCoreVector3.distance(point, row.frames[site]!.position);
+        const gap = AutoMovieCoreVector3.distance(
+          point,
+          row.frames[site]!.position,
+        );
         if (gap > miss) {
           miss = gap;
           split = row;
@@ -171,7 +190,8 @@ export function refineMeetingLinkHand(
       }
       if (split === undefined) visited.set(start, fingerprint);
       else {
-        if (pass >= maximum || split.time <= start || split.time >= end) return failed(split.time);
+        if (pass >= maximum || split.time <= start || split.time >= end)
+          return failed(split.time);
         additions.set(start, split);
       }
     }
@@ -189,10 +209,19 @@ export function refineMeetingLinkHand(
     }
     source = next;
     const prepared: Result = prepareHumanLimbTrackResult({
-      start: first, end: initial.end, body, limb: initial.limb, input: hand.input,
-      pivot: hand.local, keys: next, command: HUMAN_MEETING_LINK_COMMAND,
+      start: first,
+      end: initial.end,
+      body,
+      limb: initial.limb,
+      input: hand.input,
+      pivot: hand.local,
+      keys: next,
+      command: HUMAN_MEETING_LINK_COMMAND,
     });
     if (!prepared.success) return prepared;
     track = prepared.value;
   }
 }
+type Sample = Pick<IHumanMeetingLinkKey, "time" | "posture" | "frames">;
+
+type Result = IAutoMovieResult<IAutoMovieMotionHumanPreparedLimb, IAutoMovieMotionError, null>;

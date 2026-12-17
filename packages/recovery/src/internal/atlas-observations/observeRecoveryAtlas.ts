@@ -342,7 +342,8 @@ export function observeRecoveryAtlas(
           );
           if (prepared.success) continue;
           chartFindings = prepared.errors;
-          for (const finding of chartFindings) mark(`chart-correspondence-or-fit: ${finding.reason}`);
+          for (const finding of chartFindings)
+            mark(`chart-correspondence-or-fit: ${finding.reason}`);
         } catch (error) {
           mark(
             `chart-correspondence-or-fit: ${error instanceof Error ? error.message : String(error)}`,

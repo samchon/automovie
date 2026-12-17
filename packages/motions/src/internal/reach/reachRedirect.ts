@@ -71,7 +71,10 @@ export function reachRedirect<Instant extends string>(
     props.limb === "leftLeg" || props.limb === "rightLeg"
       ? (): null => null
       : prepareHumanNaturalBend(context, props.side);
-  function key({ time, weight }: ISubmovementKey, held: IHumanLimbBeneathGoal | undefined): IHumanLimbKey {
+  function key(
+    { time, weight }: ISubmovementKey,
+    held: IHumanLimbBeneathGoal | undefined,
+  ): IHumanLimbKey {
     const shift: IAutoMovieVector3 = AutoMovieCoreVector3.scale(step, weight);
     const world: IAutoMovieVector3 = AutoMovieCoreVector3.add(
       held?.world ?? entry.point,

@@ -5,11 +5,11 @@ import type {
   IAutoMovieMeshRayQueryOptions,
 } from "@automovie/interface";
 
-import { countGarmentCrossings } from "./countGarmentCrossings";
 import { GARMENT_WINDING_DIRECTIONS } from "./GARMENT_WINDING_DIRECTIONS";
 import type { IGarmentShellBinding } from "./IGarmentShellBinding";
 import type { IGarmentWearerTopology } from "./IGarmentWearerTopology";
 import type { IGarmentWitnessHit } from "./IGarmentWitnessHit";
+import { countGarmentCrossings } from "./countGarmentCrossings";
 import { isGarmentWearerClosed } from "./isGarmentWearerClosed";
 
 /**
@@ -99,7 +99,8 @@ export function prepareGarmentWitnesses(
           high[axis] = Math.max(high[axis]!, value);
         }
     for (let axis: number = 0; axis < 3; ++axis) {
-      const span: number = Math.max(Math.abs(low[axis]!), Math.abs(high[axis]!)) + maximum;
+      const span: number = Math.max(Math.abs(low[axis]!), Math.abs(high[axis]!)) +
+        maximum;
       const reach: number = maximum + 8 * Number.EPSILON * span;
       low[axis]! -= reach;
       high[axis]! += reach;
@@ -108,7 +109,10 @@ export function prepareGarmentWitnesses(
     const triangles: number[] = [];
     const owners: number[] = [];
     const aligned: boolean[] = [];
-    shells.forEach((binding: IGarmentShellBinding | null, shell: number): void => {
+    shells.forEach((
+      binding: IGarmentShellBinding | null,
+      shell: number,
+    ): void => {
       if (binding === null) return;
       const xyz: ArrayLike<number> = layers[shell]!;
       const { sources, partners, blends, anchored }: IGarmentShellBinding = binding;
@@ -161,12 +165,12 @@ export function prepareGarmentWitnesses(
     const cover: IAutoMovieDetailedMeshRayCaster | null = triangles.length === 0
       ? null
       : AutoMovieCoreGeometry.createMeshRayCaster({
-        positions: points,
-        indices: triangles,
-        normals: null,
-        uvs: null,
-        skin: null,
-      });
+          positions: points,
+          indices: triangles,
+          normals: null,
+          uvs: null,
+          skin: null,
+        });
 
     let sampled: number = -1;
     const options: IAutoMovieMeshRayQueryOptions = {

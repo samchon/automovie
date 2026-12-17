@@ -8,7 +8,9 @@ export function preparePhysicalIcpPlannerToStandingDone(
     ...PHYSICAL_ICP_PLANNER_DEFAULTS,
     ...parameters,
   };
-  return (input: AutoMovieCorePhysicalIcpPlanner.IToStandingDoneInput): boolean => {
+  return (
+    input: AutoMovieCorePhysicalIcpPlanner.IToStandingDoneInput,
+  ): boolean => {
     if (!input.output.done) return false;
     return (
       Math.hypot(

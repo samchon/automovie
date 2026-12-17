@@ -390,7 +390,9 @@ export async function selectiveSetDown(): Promise<void> {
       },
     ],
   };
-  assert.throws(() => attempt(staged.node, [tabletop, selected]), (error: unknown) =>
+  assert.throws(() => attempt(staged.node, [tabletop, selected]), (
+    error: unknown,
+  ) =>
     error instanceof Error && error.message.includes(retained.subject),
   );
   const oversizedTake = attempt(staged.node, [tabletop, selected, oversized]);
@@ -481,7 +483,10 @@ export async function selectiveSetDown(): Promise<void> {
   }
 }
 
-function die(subject: string, at: IAutoMovieVector3): IAutoMovieMotionHumanProp {
+function die(
+  subject: string,
+  at: IAutoMovieVector3,
+): IAutoMovieMotionHumanProp {
   return AutoMovieMotionHumanObject.prop(
     subject,
     AutoMovieArchetypeDie.create({ id: subject }),

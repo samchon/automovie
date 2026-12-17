@@ -23,8 +23,12 @@ export function preparePelvis(
     const angle: number = 2 * Math.PI * phase;
     const amplitude: number = WALK_POSTURE_PELVIS * amount;
     const tilt: number = amplitude * Math.cos(angle);
-    const twist: number = -amplitude * Math.sin(angle) * (steps.forward?.(t) ?? 1);
-    if (entered === undefined || progress === undefined) return [0, tilt, twist];
+    const twist: number = -amplitude *
+      Math.sin(angle) *
+      (steps.forward?.(t) ??
+      1);
+    if (entered === undefined || progress === undefined)
+      return [0, tilt, twist];
     // The step law gathers from rest. During a moving cut the pelvis is
     // already turning, so the feet must be fitted under that entered frame.
     const remaining: number = 1 - progress(t);

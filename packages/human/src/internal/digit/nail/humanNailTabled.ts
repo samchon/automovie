@@ -2,7 +2,10 @@
  * A table `[at, value][]` with `at` increasing, read at a place: straight
  * between its rows and held past its ends.
  */
-export function humanNailTabled(table: readonly [number, number][], at: number): number {
+export function humanNailTabled(
+  table: readonly [number, number][],
+  at: number,
+): number {
   let i: number = 0;
   while (i < table.length - 2 && at >= table[i + 1]![0]) i += 1;
   const [a, b]: [[number, number], [number, number]] = [

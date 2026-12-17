@@ -10,8 +10,12 @@
  * @param halfExtent The piece's least half extent across the base (its window's half width), mm.
  * @returns Width, mm, positive.
  */
-export function humanSeamUnionWidth(height: number, halfExtent: number): number {
+export function humanSeamUnionWidth(
+  height: number,
+  halfExtent: number,
+): number {
   const w: number = Math.min(Math.abs(height), Math.abs(halfExtent)) / 2;
-  if (w <= 0) throw new Error(`A piece of height ${height} and half extent ${halfExtent} mm has no blend width`);
+  if (w <= 0)
+    throw new Error(`A piece of height ${height} and half extent ${halfExtent} mm has no blend width`);
   return w;
 }

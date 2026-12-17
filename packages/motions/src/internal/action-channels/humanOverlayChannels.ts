@@ -12,7 +12,9 @@ export function humanOverlayChannels(
   motion: Pick<IAutoMovieMotionHumanPreparedPart, "tracks">,
 ): AutoMovieMotionHumanChannelClaim[] {
   return [...new Set(motion.tracks.flatMap(
-    (track: IAutoMovieMotionHumanPreparedTrack): AutoMovieMotionHumanChannelClaim[] =>
+    (
+      track: IAutoMovieMotionHumanPreparedTrack,
+    ): AutoMovieMotionHumanChannelClaim[] =>
       track.type === "joint" &&
       track.driven !== false &&
       HUMAN_CHANNEL_TURN.includes(track.bone)

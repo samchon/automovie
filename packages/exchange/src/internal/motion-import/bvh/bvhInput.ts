@@ -7,7 +7,8 @@ export function bvhInput(bytes: Uint8Array): IBvhInput {
   function next(): string {
     const offset: number = token.lastIndex;
     const match: RegExpExecArray | null = token.exec(text);
-    if (match === null) throw new Error(`Unexpected end of BVH at character ${offset}.`);
+    if (match === null)
+      throw new Error(`Unexpected end of BVH at character ${offset}.`);
     return match[0];
   }
   function expect(value: string): void {
@@ -17,9 +18,17 @@ export function bvhInput(bytes: Uint8Array): IBvhInput {
   function number(): number {
     const raw: string = next();
     const value: number = Number(raw);
-    if (!Number.isFinite(value) || !/^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[Ee][+-]?\d+)?$/u.test(raw))
+    if (
+      !Number.isFinite(value) ||
+      !/^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[Ee][+-]?\d+)?$/u.test(raw)
+    )
       throw new Error(`Invalid BVH number near character ${token.lastIndex}.`);
     return value;
   }
-  return { next, expect, number, done: (): boolean => token.exec(text) === null };
+  return {
+    next,
+    expect,
+    number,
+    done: (): boolean => token.exec(text) === null,
+  };
 }

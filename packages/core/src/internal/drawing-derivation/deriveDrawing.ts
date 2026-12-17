@@ -73,7 +73,9 @@ export function deriveDrawing(
     drawingPartDemand(
       environment,
       [
-        ...environment.elements.filter((element) => drawn(element.kind, element.space)).map((element) => element.id),
+        ...environment.elements.filter((element) => drawn(element.kind, element.space)).map((
+          element,
+        ) => element.id),
         ...openingFillElements(openingsInView),
       ],
       [

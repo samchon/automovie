@@ -9,4 +9,9 @@ import { compileTablePlan } from "./compileTablePlan";
 export const TABLE_PLANS: ReadonlyMap<
   ITableTopFace["solids"],
   IArchetypePlan<ITablePlanInputs, ITablePlanOutputs>
-> = new Map(Object.values(TABLE_SOLIDS).map((solids) => [solids, compileTablePlan(solids)]));
+> = new Map(
+  Object.values(TABLE_SOLIDS).map((solids) => [
+    solids,
+    compileTablePlan(solids),
+  ]),
+);

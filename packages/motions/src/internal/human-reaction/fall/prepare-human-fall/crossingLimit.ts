@@ -3,7 +3,12 @@ import { AutoMovieCoreGravity, AutoMovieCoreVector3 } from "@automovie/core";
 import type { IState } from "./IState";
 
 /** Upper time bound for a fall with drag between the two factors. */
-export function crossingLimit(launch: IState, lowK: number, highK: number, drop: number): number {
+export function crossingLimit(
+  launch: IState,
+  lowK: number,
+  highK: number,
+  drop: number,
+): number {
   const up: number = Math.max(0, launch.velocity.y);
   const fastest: number = Math.max(
     AutoMovieCoreVector3.length(launch.velocity),

@@ -61,12 +61,16 @@ export namespace AutoMovieHumanSegmentFrame {
    * coordinates map to canonical +Z, +Y and −X. Apply the segment's world
    * transform before calling this on a local measurement.
    */
-  export function canonicalPoint(point: AutoMovieVector3Tuple): AutoMovieVector3Tuple {
+  export function canonicalPoint(
+    point: AutoMovieVector3Tuple,
+  ): AutoMovieVector3Tuple {
     return humanCanonicalPoint(point);
   }
 
   /** Rotate a clinical figure direction or axis into the canonical frame without scaling. */
-  export function canonicalDirection(vector: AutoMovieVector3Tuple): AutoMovieVector3Tuple {
+  export function canonicalDirection(
+    vector: AutoMovieVector3Tuple,
+  ): AutoMovieVector3Tuple {
     return humanCanonicalDirection(vector);
   }
 

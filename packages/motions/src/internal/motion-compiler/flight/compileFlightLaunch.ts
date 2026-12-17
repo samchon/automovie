@@ -21,9 +21,24 @@ export function compileFlightLaunch(
   null
 > {
   const errors: IAutoMovieCoreKernelError<AutoMovieCoreMotionBallistic.FlightLegRefusal>[] = [];
-  const origin: IAutoMovieVector3 = readFlightVector(launch.origin, "origin", "resolution", errors);
-  const velocity: IAutoMovieVector3 = readFlightVector(launch.velocity, "velocity", "resolution", errors);
-  const gravity: IAutoMovieVector3 = readFlightVector(launch.gravity, "gravity", "resolution", errors);
+  const origin: IAutoMovieVector3 = readFlightVector(
+    launch.origin,
+    "origin",
+    "resolution",
+    errors,
+  );
+  const velocity: IAutoMovieVector3 = readFlightVector(
+    launch.velocity,
+    "velocity",
+    "resolution",
+    errors,
+  );
+  const gravity: IAutoMovieVector3 = readFlightVector(
+    launch.gravity,
+    "gravity",
+    "resolution",
+    errors,
+  );
   const radius: number = launch.radius;
   if (!(radius > 0 && radius < Infinity))
     errors.push(flightError("extent", "radius", radius, "Give the ball a finite positive radius."));
@@ -33,11 +48,13 @@ export function compileFlightLaunch(
   if (!Number.isFinite(end) || (Number.isFinite(start) && end < start))
     errors.push(flightError("span", "scope.end", end, "Supply a finite closing time at or after release."));
   if (errors.length !== 0) return { success: false, value: null, errors };
-  const prepared: ReturnType<typeof AutoMovieCoreMotionBallistic.prepareFlight> = AutoMovieCoreMotionBallistic.prepareFlight({
-    projectile: { origin, velocity, gravity },
-    radius,
-    scope: { start, end },
-  });
+  const prepared: ReturnType<typeof AutoMovieCoreMotionBallistic.prepareFlight> = AutoMovieCoreMotionBallistic.prepareFlight(
+    {
+      projectile: { origin, velocity, gravity },
+      radius,
+      scope: { start, end },
+    },
+  );
   if (!prepared.success) return prepared;
   return { success: true, value: { ...prepared.value, closing: end } };
 }

@@ -55,7 +55,11 @@ export function bindGarmentShell(
 
   function holds(triangle: number, point: number): boolean {
     const c: number = 3 * triangle;
-    return faces[c] === point || faces[c + 1] === point || faces[c + 2] === point;
+    return faces[c] === point ||
+      faces[c +
+      1] === point ||
+      faces[c +
+      2] === point;
   }
   /** Distinct skin triangles holding both points. */
   function adjacent(first: number, second: number): number {
@@ -171,7 +175,10 @@ export function bindGarmentShell(
     const ends: number[] = [];
     for (const k of [p, q]) {
       const at: number = point(k);
-      for (const end of at >= 0 ? [at] : [physical[from[k]!]!, physical[to[k]!]!])
+      for (
+        const end of
+        at >= 0 ? [at] : [physical[from[k]!]!, physical[to[k]!]!]
+      )
         if (!ends.includes(end)) ends.push(end);
     }
     return ends.length === 2 && adjacent(ends[0]!, ends[1]!) === 1;

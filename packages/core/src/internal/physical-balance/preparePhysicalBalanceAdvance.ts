@@ -3,9 +3,9 @@ import type {
   IAutoMoviePhysicalRecoveryState,
 } from "@automovie/interface";
 
+import type { AutoMovieCorePhysicalSupportCollector } from "../../physics/contact/AutoMovieCorePhysicalSupportCollector";
 import type { AutoMovieCorePhysicalBalance } from "../../physics/dynamics/AutoMovieCorePhysicalBalance";
 import type { AutoMovieCorePhysicalBalanceTypes } from "../../physics/dynamics/AutoMovieCorePhysicalBalanceTypes";
-import type { AutoMovieCorePhysicalSupportCollector } from "../../physics/contact/AutoMovieCorePhysicalSupportCollector";
 import type { AutoMovieCoreXpbdBody } from "../../physics/solver/AutoMovieCoreXpbdBody";
 import { physicalSegmentIndex } from "../physical-geometry/physicalSegmentIndex";
 import { prepareAccumulatePhysicalMotorTorques } from "../physical-joint-actuation/prepareAccumulatePhysicalMotorTorques";

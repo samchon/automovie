@@ -20,9 +20,11 @@ export function readArchetypeBatch<Id extends string, D extends string>(
   const output: IArchetypeBatchResult<Id, D> = {};
   if (demand.model === true) output.model = view.read({ type: "model" });
   const model: AutoMovieArchetype<Id, D> | undefined = output.model?.success
-    ? output.model.value : undefined;
+    ? output.model.value
+    : undefined;
   if (demand.properties === true) {
-    if (model === undefined) output.properties = view.read({ type: "properties" });
+    if (model === undefined)
+      output.properties = view.read({ type: "properties" });
     else {
       const { mass, centerOfMass, inertia } = model.properties;
       output.properties = {
@@ -65,7 +67,8 @@ export function readArchetypeBatch<Id extends string, D extends string>(
       }
       const { translation, rotation, scale } = result.value.frame;
       const contact: IAutoMovieAffordance<Id> = {
-        ...result.value, id,
+        ...result.value,
+        id,
         frame: {
           translation: { ...translation },
           rotation: { ...rotation },

@@ -19,7 +19,8 @@ export function measureGltfReduction(
 ): void {
   const { geometry, source, joints, inverse, evidence, differences } = study;
   const width: number = source.weights.length / (geometry.positions.length / 3);
-  const targets: readonly IAutoMovieMeshMorphTarget[] = geometry.source.targets ?? [];
+  const targets: readonly IAutoMovieMeshMorphTarget[] = geometry.source.targets ??
+    [];
   let points: Float32Array | Float64Array = geometry.positions;
   if (morph) {
     for (let slot: number = 0; slot < targets.length; ++slot) {
@@ -31,9 +32,14 @@ export function measureGltfReduction(
       }
       const target: IAutoMovieMeshMorphTarget = targets[slot]!;
       for (let row: number = 0; row < target.positions.length; row += 3) {
-        const index: number = target.indices ? 3 * target.indices[row / 3]! : row;
+        const index: number = target.indices
+          ? 3 * target.indices[row / 3]!
+          : row;
         for (let k: number = 0; k < 3; ++k)
-          points[index + k] = points[index + k]! + weight * Math.fround(target.positions[row + k]!);
+          points[index +
+            k] =
+            points[index +
+            k]! + weight * Math.fround(target.positions[row + k]!);
       }
     }
   }
@@ -53,9 +59,29 @@ export function measureGltfReduction(
       if (difference === 0) continue;
       const id: number = source.boneIndices[row]!;
       const b: number = 16 * id;
-      const u: number = inverse[b]! * x + inverse[b + 4]! * y + inverse[b + 8]! * z + inverse[b + 12]!;
-      const v0: number = inverse[b + 1]! * x + inverse[b + 5]! * y + inverse[b + 9]! * z + inverse[b + 13]!;
-      const w: number = inverse[b + 2]! * x + inverse[b + 6]! * y + inverse[b + 10]! * z + inverse[b + 14]!;
+      const u: number = inverse[b]! * x +
+        inverse[b +
+        4]! * y +
+        inverse[b +
+        8]! * z +
+        inverse[b +
+        12]!;
+      const v0: number = inverse[b +
+        1]! * x +
+        inverse[b +
+        5]! * y +
+        inverse[b +
+        9]! * z +
+        inverse[b +
+        13]!;
+      const w: number = inverse[b +
+        2]! * x +
+        inverse[b +
+        6]! * y +
+        inverse[b +
+        10]! * z +
+        inverse[b +
+        14]!;
       const m: number[] = world[joints[id]!]!;
       dx += difference * (m[0]! * u + m[4]! * v0 + m[8]! * w + m[12]!);
       dy += difference * (m[1]! * u + m[5]! * v0 + m[9]! * w + m[13]!);

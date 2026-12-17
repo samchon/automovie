@@ -1,7 +1,7 @@
 import type { IAutoMovieMotionHumanSustainedForce } from "@automovie/interface";
 
-import { createHumanMotionAbort } from "../../human-refusal-diagnostics/createHumanMotionAbort";
 import type { HumanMotionAbort } from "../../human-refusal-diagnostics/HumanMotionAbort";
+import { createHumanMotionAbort } from "../../human-refusal-diagnostics/createHumanMotionAbort";
 
 /** Refusal when re-placed human actions change the forces they exert on performers. */
 export function refuseShiftingForces(

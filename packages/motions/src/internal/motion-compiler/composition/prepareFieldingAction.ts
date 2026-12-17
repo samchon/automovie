@@ -61,7 +61,8 @@ export const prepareFieldingAction = (() => {
     });
 
     function take(request: Grounder): ReturnType<typeof interceptTake> {
-      if (request.type === "gloved") return interceptTakeGloved(lowered, request.request);
+      if (request.type === "gloved")
+        return interceptTakeGloved(lowered, request.request);
       const meeting: ReturnType<typeof prepareHumanReachIntercept> = prepareHumanReachIntercept(lowered, request.solve);
       if (!meeting.success) return meeting;
       const caught: ReturnType<typeof interceptTake> = interceptTake(lowered, {

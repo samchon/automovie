@@ -72,7 +72,9 @@ export function prepareHumanFrameLimbPlacePosture(
   ];
   const omit: ReturnType<typeof prepareOmitHumanLimbs> =
     prepareOmitHumanLimbs(omitted);
-  return (posture: IAutoMovieMotionHumanPosture): IAutoMovieMotionHumanPosture => ({
+  return (
+    posture: IAutoMovieMotionHumanPosture,
+  ): IAutoMovieMotionHumanPosture => ({
     ...posture,
     joints: { ...posture.joints, ...hung },
     limbs: omit(posture.limbs),

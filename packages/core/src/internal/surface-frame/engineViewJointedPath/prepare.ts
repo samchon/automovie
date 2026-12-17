@@ -69,7 +69,8 @@ export function prepare(
         a,
         b,
       );
-      turn.setback = AutoMovieCoreSolidVector.dot(displacement, bisector) / AutoMovieCoreSolidVector.dot(bisector, bisector);
+      turn.setback =
+        AutoMovieCoreSolidVector.dot(displacement, bisector) / AutoMovieCoreSolidVector.dot(bisector, bisector);
     }
     turns.push(turn);
   }

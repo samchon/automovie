@@ -55,7 +55,7 @@ export function prepareHumanBrickPlacement(
     },
   };
   return withContactWarnings(
-    prepareBrickBedding(context,{ clocks: [phases], operands: [place] }),
+    prepareBrickBedding(context, { clocks: [phases], operands: [place] }),
     timing,
   );
 }

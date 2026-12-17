@@ -17,7 +17,8 @@ export function readBvhJoints(
   }
   function joint(): void {
     const name: string = input.next();
-    if (name === "{" || name === "}") throw new Error("BVH joint needs a name.");
+    if (name === "{" || name === "}")
+      throw new Error("BVH joint needs a name.");
     const translation: IAutoMovieVector3 = offset();
     input.expect("CHANNELS");
     const count: number = input.number();
@@ -31,17 +32,23 @@ export function readBvhJoints(
       if (!/^[XYZ](?:position|rotation)$/u.test(channel) ||
           (axis !== "x" && axis !== "y" && axis !== "z"))
         throw new Error(`Unsupported BVH channel ${channel} on ${name}.`);
-      const axes: IBvhJoint["position"] = channel.endsWith("position") ? position : rotation;
+      const axes: IBvhJoint["position"] = channel.endsWith("position")
+        ? position
+        : rotation;
       if (axes === position && rotation.length > 0)
         throw new Error(`BVH position follows rotation on ${name}.`);
-      if (axes.includes(axis)) throw new Error(`Duplicate BVH channel ${channel} on ${name}.`);
+      if (axes.includes(axis))
+        throw new Error(`Duplicate BVH channel ${channel} on ${name}.`);
       axes.push(axis);
     }
     const index: number = joints.length;
     const id: string = `node_${index}`;
     joints.push({
       node: {
-        id, index, name, parent: stack[stack.length - 1] ?? null,
+        id,
+        index,
+        name,
+        parent: stack[stack.length - 1] ?? null,
         transform: {
           translation,
           rotation: { x: 0, y: 0, z: 0, w: 1 },

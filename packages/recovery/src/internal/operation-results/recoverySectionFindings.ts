@@ -9,7 +9,10 @@ export function recoverySectionFindings(
   field: "reports" | "sections",
 ): IAutoMovieRecoveryError[] {
   return reports.flatMap(
-    (report: IAutoMovieRecoverySectionReport, index: number): IAutoMovieRecoveryError[] =>
+    (
+      report: IAutoMovieRecoverySectionReport,
+      index: number,
+    ): IAutoMovieRecoveryError[] =>
       (report.findings ?? []).map(
         (finding: IAutoMovieRecoveryError): IAutoMovieRecoveryError => ({
           ...finding,

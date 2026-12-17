@@ -22,8 +22,12 @@ export function frontCarBody(
   l: Pick<ICarBodyLayout, "d" | "front" | "rear" | "floor" | "belt" | "firewall">,
   emission: CarEmission = "both",
 ): void {
-  const parts: typeof builder | undefined = emission === "contacts" ? undefined : builder;
-  const contacts: typeof builder | undefined = emission === "parts" ? undefined : builder;
+  const parts: typeof builder | undefined = emission === "contacts"
+    ? undefined
+    : builder;
+  const contacts: typeof builder | undefined = emission === "parts"
+    ? undefined
+    : builder;
   const width: number = l.d.width!;
   parts?.box(
     "floor",

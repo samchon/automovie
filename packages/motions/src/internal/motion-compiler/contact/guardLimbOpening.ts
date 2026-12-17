@@ -2,7 +2,9 @@ import type { IHumanLimbKey } from "../../prepared-tracks/IHumanLimbKey";
 import { guardLimbData } from "./guardLimbData";
 
 /** Only a plain, independent stop can seed another fit of the same opening. */
-export function guardLimbOpening(key: IHumanLimbKey): (() => boolean) | undefined {
+export function guardLimbOpening(
+  key: IHumanLimbKey,
+): (() => boolean) | undefined {
   for (const field of Object.getOwnPropertyNames(key))
     if (field !== "type" && field !== "time" && field !== "frame" &&
         field !== "pose" && field !== "goal") return undefined;

@@ -58,7 +58,8 @@ export function preparePlate(
     joint === undefined || joint.travel === undefined || joint.travel <= 0 ||
     joint.rides !== undefined || joint.follows !== undefined ||
     !(plate === joint || (plate.rides === joint.id && plate.travel === undefined &&
-        plate.follows === undefined && (joint.kind === "hinge" || joint.kind === "slider"))) ||
+        plate.follows === undefined && (joint.kind === "hinge" ||
+          joint.kind === "slider"))) ||
     AutoMovieCoreAffordanceArticulation.travel(
       affordances,
       source.state?.(context.offset) ?? {},

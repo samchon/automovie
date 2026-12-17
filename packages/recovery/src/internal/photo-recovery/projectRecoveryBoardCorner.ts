@@ -34,8 +34,10 @@ export function projectRecoveryBoardCorner(
     yy = radial + slope * y * y + 6 * p1 * y + 2 * p2 * x;
     if (freeLens) {
       xLens.push(
-        (fx * x + skew * y) * r2, (fx * x + skew * y) * r4,
-        fx * cross + skew * vertical, fx * horizontal + skew * cross,
+        (fx * x + skew * y) * r2,
+        (fx * x + skew * y) * r4,
+        fx * cross + skew * vertical,
+        fx * horizontal + skew * cross,
       );
       yLens.push(fy * y * r2, fy * y * r4, fy * vertical, fy * cross);
     }
@@ -56,7 +58,9 @@ export function projectRecoveryBoardCorner(
   column(iz, 0);
   column(0, iz);
   column(xz, yz);
-  if (![xRow, yRow, xLens, yLens].every((row: number[]): boolean => row.every(Number.isFinite)))
+  if (
+    ![xRow, yRow, xLens, yLens].every((row: number[]): boolean => row.every(Number.isFinite))
+  )
     return null;
   return { pose: [xRow, yRow], lens: [xLens, yLens] };
 }

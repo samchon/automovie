@@ -47,11 +47,17 @@ export function preparePlaceDemandedHumanPerformer(
   person: IAutoMovieMotionHumanSegment.IPerson,
   subject: string,
   axis: DemandAxis,
-): (t: number, meeting: boolean) => IAutoMovieResult<undefined, IAutoMovieMotionError, null> {
+): (
+  t: number,
+  meeting: boolean,
+) => IAutoMovieResult<undefined, IAutoMovieMotionError, null> {
   const { intended, segments }: IAutoMovieMotionHumanSegment.IPerson = person;
   let cycledLength: number = -1;
   let cycledDemand: IHumanPerformanceState["demand"];
-  return (t: number, meeting: boolean): IAutoMovieResult<undefined, IAutoMovieMotionError, null> => {
+  return (
+    t: number,
+    meeting: boolean,
+  ): IAutoMovieResult<undefined, IAutoMovieMotionError, null> => {
     const warnings: IAutoMovieMotionError[] = [];
     if (
       meeting &&
@@ -60,7 +66,9 @@ export function preparePlaceDemandedHumanPerformer(
       cycledDemand === self.demand
     )
       return { success: true, value: undefined };
-    function finding(error: IAutoMovieError.Mapper["schedule" | "motion"]): IAutoMovieMotionError {
+    function finding(
+      error: IAutoMovieError.Mapper["schedule" | "motion"],
+    ): IAutoMovieMotionError {
       if (error.domain === "motion") return error;
       const diagnosed: IAutoMovieMotionError | undefined =
         error.kind === "callback" ? undefined : createHumanScheduleRefusal(
@@ -95,7 +103,9 @@ export function preparePlaceDemandedHumanPerformer(
       const horizon: number | undefined = self.horizon?.(subject);
       if (horizon !== undefined && t <= horizon) break;
       const demanded: ReturnType<typeof self.demand> = self.demand(subject, t);
-      for (const warning of demanded.warnings ?? []) warnings.push(finding(warning));
+      for (const warning of demanded.warnings ??
+        [])
+        warnings.push(finding(warning));
       if (!demanded.success) return {
         success: false,
         value: null,

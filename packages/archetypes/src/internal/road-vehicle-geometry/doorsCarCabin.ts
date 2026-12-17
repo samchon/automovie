@@ -7,8 +7,8 @@ import { UP } from "../world-axes/UP";
 import { CAR_DOOR_PAINT } from "./CAR_DOOR_PAINT";
 import { CAR_RECIPE_HUB_PROJECTION } from "./CAR_RECIPE_HUB_PROJECTION";
 import { CAR_RECIPE_VAN_WALL } from "./CAR_RECIPE_VAN_WALL";
-import type { ICarBodyLayout } from "./ICarBodyLayout";
 import type { CarEmission } from "./CarEmission";
+import type { ICarBodyLayout } from "./ICarBodyLayout";
 import { bulkheadCarBody } from "./bulkheadCarBody";
 import { hingedCarDoors } from "./hingedCarDoors";
 
@@ -31,7 +31,9 @@ export function doorsCarCabin(
 ): void {
   hingedCarDoors(builder, l, emission);
   if (l.kind !== "van") return;
-  const parts: typeof builder | undefined = emission === "contacts" ? undefined : builder;
+  const parts: typeof builder | undefined = emission === "contacts"
+    ? undefined
+    : builder;
   const kerb: number = -l.side;
   const width: number = l.d.sideDoorWidth!;
   const height: number = l.d.sideDoorHeight!;
@@ -60,13 +62,21 @@ export function doorsCarCabin(
   parts?.box(
     "sliding-sill",
     AutoMovieCoreVector3.create(offset, panel, width),
-    AutoMovieCoreVector3.create(kerb * (l.half + offset / 2), l.floor - panel / 2, middle),
+    AutoMovieCoreVector3.create(
+      kerb * (l.half + offset / 2),
+      l.floor - panel / 2,
+      middle,
+    ),
     { color: CAR_DOOR_PAINT },
   );
   parts?.box(
     "sliding-header",
     AutoMovieCoreVector3.create(CAR_RECIPE_VAN_WALL, l.top - head, width),
-    AutoMovieCoreVector3.create(kerb * (l.half - CAR_RECIPE_VAN_WALL / 2), (l.top + head) / 2, middle),
+    AutoMovieCoreVector3.create(
+      kerb * (l.half - CAR_RECIPE_VAN_WALL / 2),
+      (l.top + head) / 2,
+      middle,
+    ),
     { color: CAR_DOOR_PAINT },
   );
   parts?.box(

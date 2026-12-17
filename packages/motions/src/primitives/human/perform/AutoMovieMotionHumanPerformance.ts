@@ -42,7 +42,6 @@ import {
   prepareHumanPerformanceProp,
 } from "../../../internal/human-performance-reading/prepareHumanPerformanceProp";
 import { prepareHumanPerformanceSite } from "../../../internal/human-performance-reading/prepareHumanPerformanceSite";
-import { readHumanPropAttachments } from "../../../internal/human-performance-reading/readHumanPropAttachments";
 import {
   readHumanPerformanceOverlays,
 } from "../../../internal/human-performance-reading/readHumanPerformanceOverlays";
@@ -50,6 +49,7 @@ import { readHumanPerformancePerson } from "../../../internal/human-performance-
 import {
   readHumanPerformanceSegments,
 } from "../../../internal/human-performance-reading/readHumanPerformanceSegments";
+import { readHumanPropAttachments } from "../../../internal/human-performance-reading/readHumanPropAttachments";
 import {
   readHumanPerformanceInstant,
 } from "../../../internal/performance-layers/readHumanPerformanceInstant";
@@ -166,7 +166,9 @@ export class AutoMovieMotionHumanPerformance
       ...schedule,
       entries: schedule.entries.flatMap((entry) => {
         if (displayOnly.has(entry.index)) return [];
-        if (entry.interruptedBy === undefined || !displayOnly.has(entry.interruptedBy))
+        if (
+          entry.interruptedBy === undefined || !displayOnly.has(entry.interruptedBy)
+        )
           return [entry];
         const { interruptedBy: _interruptedBy, ...placed } = entry;
         return [placed];
@@ -255,7 +257,11 @@ export class AutoMovieMotionHumanPerformance
   }
 
   /** Read the displayed upper-body support and prop custody for rhythm checks. */
-  public prepareRhythmBearing(subject: string): (time: number) => IAutoMovieMotionHumanPerformance.IRhythmBearing {
+  public prepareRhythmBearing(
+    subject: string,
+  ): (
+    time: number,
+  ) => IAutoMovieMotionHumanPerformance.IRhythmBearing {
     const person: IAutoMovieMotionHumanSegment.IPerson = readHumanPerformancePerson(
       this.resolved,
       subject,
@@ -399,7 +405,9 @@ export class AutoMovieMotionHumanPerformance
    * @param subject The prop in this performance.
    * @returns Non-overlapping spans in film order.
    */
-  public propAttachments(subject: string): ReturnType<typeof readHumanPropAttachments> {
+  public propAttachments(
+    subject: string,
+  ): ReturnType<typeof readHumanPropAttachments> {
     return readHumanPropAttachments(this.resolved, subject);
   }
 
@@ -515,7 +523,9 @@ export class AutoMovieMotionHumanPerformance
    */
   public soft(
     subject: string,
-  ): IAutoMovieResult<(t: number) => number[], IAutoMovieMotionError, ((t: number) => number[]) | null> {
+  ): IAutoMovieResult<(t: number) => number[], IAutoMovieMotionError, ((
+    t: number,
+  ) => number[]) | null> {
     return prepareHumanSoftParticlePositions(this.resolved, subject);
   }
 
@@ -576,7 +586,9 @@ export class AutoMovieMotionHumanPerformance
    * @param at The instant.
    * @returns The film second, or a finding for an unknown anchor, cue, or occurrence.
    */
-  public time(at: AutoMovieMotionHumanScheduledInstant): IAutoMovieResult<number, IAutoMovieMotionError, null> {
+  public time(
+    at: AutoMovieMotionHumanScheduledInstant,
+  ): IAutoMovieResult<number, IAutoMovieMotionError, null> {
     return readHumanPerformanceInstant(this.resolved, at);
   }
 

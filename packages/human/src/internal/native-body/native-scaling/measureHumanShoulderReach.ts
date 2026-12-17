@@ -10,7 +10,9 @@ export function measureHumanShoulderReach(
   frames: ReadonlyMap<string, IAutoMovieHumanSegmentFrame>,
 ): number {
   const thorax: IAutoMovieHumanSegmentFrame | undefined = frames.get("thorax");
-  const humerus: IAutoMovieHumanSegmentFrame | undefined = frames.get("humerus");
+  const humerus: IAutoMovieHumanSegmentFrame | undefined = frames.get(
+    "humerus",
+  );
   if (thorax === undefined || humerus === undefined)
     throw new Error("Shoulder reach needs both thorax and humerus frames.");
   const reach: number = AutoMovieCoreSolidVector.dot(

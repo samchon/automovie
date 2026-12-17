@@ -68,7 +68,7 @@ export function solidClipClip(
   /** List trim positions from `from` to `to` in the trim's order. */
   function arc(from: number, to: number): number[] {
     const out: number[] = [];
-    for (let k: number = from; ; k = (k + 1) % m) {
+    for (let k: number = from;; k = (k + 1) % m) {
       out.push(k);
       if (k === to) break;
     }

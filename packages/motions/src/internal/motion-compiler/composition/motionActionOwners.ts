@@ -1,4 +1,8 @@
-import type { IAutoMovieMotionError, IAutoMovieResult } from "@automovie/interface";
+import type {
+  IAutoMovieMotionError,
+  IAutoMovieResult,
+} from "@automovie/interface";
+
 import { custodyPreparePutDown } from "../../custody/custodyPreparePutDown";
 import { custodyPreparePutDownAperture } from "../../custody/custodyPreparePutDownAperture";
 import { prepareHumanKissAction } from "../../kiss/prepareHumanKissAction";
@@ -21,12 +25,27 @@ export const motionActionOwners: {
     readonly decisive?: "source";
   };
 } = {
-  selectivePlacement: { prepare: requestSelectivePlacement, interrupts: "binding" },
+  selectivePlacement: {
+    prepare: requestSelectivePlacement,
+    interrupts: "binding",
+  },
   snowGlide: { prepare: requestSnowGlide, interrupts: "binding" },
-  putDown: { prepare: custodyPreparePutDown, interrupts: "binding", decisive: "source" },
-  putDownAperture: { prepare: custodyPreparePutDownAperture, interrupts: "binding", decisive: "source" },
+  putDown: {
+    prepare: custodyPreparePutDown,
+    interrupts: "binding",
+    decisive: "source",
+  },
+  putDownAperture: {
+    prepare: custodyPreparePutDownAperture,
+    interrupts: "binding",
+    decisive: "source",
+  },
   touch: { prepare: requestTouch, interrupts: "source", decisive: "source" },
-  kiss: { prepare: prepareHumanKissAction, interrupts: "source", decisive: "source" },
+  kiss: {
+    prepare: prepareHumanKissAction,
+    interrupts: "source",
+    decisive: "source",
+  },
   bearing: { prepare: requestBearing, interrupts: "binding" },
   borne: { prepare: requestBorne, interrupts: "binding" },
 };

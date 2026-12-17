@@ -10,8 +10,13 @@ import { WINDOWS } from "./WINDOWS";
  */
 
 /** The two stock swing windows at the body's size and the chosen tempo. */
-export function measure(hipHeight: number, tempo: number = 1): IStepOverPathClock {
-  const duration: number = 2.4 * Math.sqrt(hipHeight / WALK_ROOT_REFERENCE_HIP) * tempo;
+export function measure(
+  hipHeight: number,
+  tempo: number = 1,
+): IStepOverPathClock {
+  const duration: number = 2.4 *
+    Math.sqrt(hipHeight / WALK_ROOT_REFERENCE_HIP) *
+    tempo;
   return {
     duration,
     leading: { start: WINDOWS[0] * duration, end: WINDOWS[1] * duration },

@@ -88,7 +88,11 @@ export function solidBodyMergeAtlas(
         if (jet1Reader !== undefined) solidSurfaceJet1.set(flipped, jet1Reader);
         return flipped;
       }),
-      kept: (i: number, u: number, v: number): ReturnType<IAutoMovieSolidAtlas["kept"]> =>
+      kept: (
+        i: number,
+        u: number,
+        v: number,
+      ): ReturnType<IAutoMovieSolidAtlas["kept"]> =>
         solidBodyMergeKept(face(i), u, v, preparedOf(i)),
       across: (i, u, v) => {
         // The nearest segment of a cycle the point lies past.
@@ -100,7 +104,8 @@ export function solidBodyMergeAtlas(
         const original: IAutoMovieSolidBody.IFace["sourceAtlas"] =
           f.sourceAtlas;
         const originalKept = original?.atlas.kept(original.face, u, v);
-        if (originalKept !== undefined && !originalKept.success) return originalKept;
+        if (originalKept !== undefined && !originalKept.success)
+          return originalKept;
         if (original !== undefined && originalKept?.value === false) {
           const crossing = original.atlas.across(original.face, u, v);
           if (!crossing.success || crossing.value === null) return crossing;

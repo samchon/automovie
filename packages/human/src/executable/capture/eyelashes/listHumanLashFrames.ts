@@ -15,7 +15,11 @@ import type { IHumanLashFrame } from "./IHumanLashFrame";
  */
 export function listHumanLashFrames(skeleton: string): IHumanLashFrame[] {
   const d: number = Math.SQRT1_2;
-  const front: IHumanCaptureBodyView = { name: "front", direction: [0, 0, 1], up: [0, 1, 0] };
+  const front: IHumanCaptureBodyView = {
+    name: "front",
+    direction: [0, 0, 1],
+    up: [0, 1, 0],
+  };
   const views: IHumanCaptureBodyView[] = [
     front,
     { name: "right profile", direction: [-1, 0, 0], up: [0, 1, 0] },
@@ -30,9 +34,13 @@ export function listHumanLashFrames(skeleton: string): IHumanLashFrame[] {
     return {
       name,
       sample: {
-        pose: { skeleton, root: null, joints: twist === 0 ? [] : [
-          { bone: "head", flexion: null, abduction: null, twist },
-        ] },
+        pose: {
+          skeleton,
+          root: null,
+          joints: twist === 0
+            ? []
+            : [{ bone: "head", flexion: null, abduction: null, twist }],
+        },
         expression: blendshapes.length === 0
           ? null
           : { preset: "neutral", intensity: 1, blendshapes },
@@ -43,7 +51,10 @@ export function listHumanLashFrames(skeleton: string): IHumanLashFrame[] {
     channel: AutoMovieArkitChannel;
     weight: number;
   }[] {
-    return [{ channel: `${channel}Left`, weight }, { channel: `${channel}Right`, weight }];
+    return [
+      { channel: `${channel}Left`, weight },
+      { channel: `${channel}Right`, weight },
+    ];
   }
   function pair(
     left: number,
@@ -54,9 +65,18 @@ export function listHumanLashFrames(skeleton: string): IHumanLashFrame[] {
   }
   const neutral: IHumanCaptureAction = action("neutral", []);
   const bare: IHumanLashFrame = {
-    name: "bare lids", representation: "tube", action: neutral, view: front, aim: "both", distance: 0.16,
+    name: "bare lids",
+    representation: "tube",
+    action: neutral,
+    view: front,
+    aim: "both",
+    distance: 0.16,
   };
-  const standard: IHumanLashFrame = { ...bare, name: "10 mm", lashPair: pair(10, 10) };
+  const standard: IHumanLashFrame = {
+    ...bare,
+    name: "10 mm",
+    lashPair: pair(10, 10),
+  };
   const frames: IHumanLashFrame[] = [bare, standard];
   for (const length of [12, 15])
     frames.push({ ...standard, name: `${length} mm`, lashPair: pair(length, length) });
@@ -90,9 +110,11 @@ export function listHumanLashFrames(skeleton: string): IHumanLashFrame[] {
       { channel: `eyeLook${look}Left`, weight: 1 },
       { channel: `eyeLook${look}Right`, weight: 1 },
     ]) });
-  const wink: IHumanCaptureAction = action("left wink, head turned", [
-    { channel: "eyeBlinkLeft", weight: 1 },
-  ], 20);
+  const wink: IHumanCaptureAction = action(
+    "left wink, head turned",
+    [{ channel: "eyeBlinkLeft", weight: 1 }],
+    20,
+  );
   frames.push(
     { ...standard, action: wink },
     { ...standard, action: wink, aim: "left", distance: 0.07 },

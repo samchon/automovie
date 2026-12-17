@@ -5,7 +5,10 @@ import {
 } from "../exact-polynomials/motionKeyFraction";
 import type { ProjectileRoundContactExactVector } from "./ProjectileRoundContactExactVector";
 
-export function dotProjectileRoundContact(a: ProjectileRoundContactExactVector, b: ProjectileRoundContactExactVector): IMotionKeyFraction {
+export function dotProjectileRoundContact(
+  a: ProjectileRoundContactExactVector,
+  b: ProjectileRoundContactExactVector,
+): IMotionKeyFraction {
   return addMotionKeyFractions(
     addMotionKeyFractions(
       multiplyMotionKeyFractions(a[0], b[0]),

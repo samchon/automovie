@@ -273,7 +273,8 @@ export function prepareHumanSelfContactDepth(
     let hierarchy: IAutoMovieMeshQueryHierarchy<IHumanContactBucket> | undefined =
       regions.get(outer);
     if (hierarchy === undefined) {
-      hierarchy = buildHumanContactBuckets(positions, indices, regionTriangles[outer]!);
+      hierarchy =
+        buildHumanContactBuckets(positions, indices, regionTriangles[outer]!);
       regions.set(outer, hierarchy);
     }
     const root: IAutoMovieMeshQueryHierarchy<IHumanContactBucket> = hierarchy;
@@ -289,7 +290,9 @@ export function prepareHumanSelfContactDepth(
     // rechecks the other against the improved bound. Keep equal boxes
     // eligible here so the source triangle breaks ties across buckets.
     // https://github.com/gkjohnson/three-mesh-bvh/blob/6b3a1aaff80b1a84c2f06f7a2ec3cae0160b1425/src/core/cast/closestPointToPoint.js#L21-L47
-    function visit(node: IAutoMovieMeshQueryHierarchy<IHumanContactBucket>): void {
+    function visit(
+      node: IAutoMovieMeshQueryHierarchy<IHumanContactBucket>,
+    ): void {
       if (node.type === "branch") {
         const left: number = AutoMovieCoreGeometry.boundMeshQueryPoint(
           node.left,
@@ -311,7 +314,10 @@ export function prepareHumanSelfContactDepth(
         return;
       }
       for (const bucket of node.triangles) {
-        if (AutoMovieCoreGeometry.boundMeshQueryPoint(bucket, point, best2) > best2)
+        if (
+          AutoMovieCoreGeometry.boundMeshQueryPoint(bucket, point, best2) >
+          best2
+        )
           continue;
         for (const t of bucket.faces) {
           const distance2: number = closestHumanTrianglePoint(
@@ -414,10 +420,16 @@ export function prepareHumanSelfContactDepth(
         const secondPlane: IHumanContactFace = face(o);
         for (let corner: number = 0; corner < 3; ++corner) {
           const tv: number = indices[3 * t + corner]!;
-          if (vertexRegions[tv] === low && behind(positions, tv, o, secondPlane))
+          if (
+            vertexRegions[tv] === low &&
+            behind(positions, tv, o, secondPlane)
+          )
             lowSeeds.push(tv);
           const ov: number = indices[3 * o + corner]!;
-          if (vertexRegions[ov] === high && behind(positions, ov, t, firstPlane))
+          if (
+            vertexRegions[ov] === high &&
+            behind(positions, ov, t, firstPlane)
+          )
             highSeeds.push(ov);
         }
       }

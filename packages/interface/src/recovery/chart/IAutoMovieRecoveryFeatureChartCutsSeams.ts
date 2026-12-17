@@ -1,6 +1,6 @@
-import type { IAutoMovieRecoveryFeatureChartCuts } from "./IAutoMovieRecoveryFeatureChartCuts";
-import type { IAutoMovieRecoveryIndexedCrease } from "../reconstruction/IAutoMovieRecoveryIndexedCrease";
 import type { IAutoMovieRecoveryObservedMeshTopology } from "../observation/IAutoMovieRecoveryObservedMeshTopology";
+import type { IAutoMovieRecoveryIndexedCrease } from "../reconstruction/IAutoMovieRecoveryIndexedCrease";
+import type { IAutoMovieRecoveryFeatureChartCuts } from "./IAutoMovieRecoveryFeatureChartCuts";
 
 /** Publish maximal feature arcs with their two actual coherent boundary banks. */
 

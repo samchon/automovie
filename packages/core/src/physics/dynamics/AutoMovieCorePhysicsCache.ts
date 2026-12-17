@@ -178,7 +178,9 @@ export class AutoMovieCorePhysicsCache {
     type Read = (u: number) => IAutoMoviePhysicalSegmentState;
     let interval: number = -1;
     let curves: [string, Read][] = [];
-    const bodyAt = (step: number): Record<string, IAutoMoviePhysicalSegmentState> => {
+    const bodyAt = (
+      step: number,
+    ): Record<string, IAutoMoviePhysicalSegmentState> => {
       const bodies: IAutoMoviePhysicalFrame["bodies"] | undefined =
         this.frames[step]?.bodies;
       if (bodies === undefined || !Object.hasOwn(bodies, id))
@@ -192,10 +194,14 @@ export class AutoMovieCorePhysicsCache {
       if (u === 0) return structuredClone(bodyAt(low));
       if (interval !== low) {
         const next = bodyAt(low + 1);
-        curves = Object.entries(bodyAt(low)).map(([bone, state]): [string, Read] => {
-          if (!Object.hasOwn(next, bone)) throw new Error("Physics cache is incomplete");
+        curves = Object.entries(bodyAt(low)).map((
+          [bone, state],
+        ): [string, Read] => {
+          if (!Object.hasOwn(next, bone))
+            throw new Error("Physics cache is incomplete");
           let broken = breaks.get(bone);
-          if (broken === undefined) breaks.set(bone, (broken = hasBreak(id, bone)));
+          if (broken === undefined)
+            breaks.set(bone, (broken = hasBreak(id, bone)));
           return [bone, this.segment(state, next[bone]!, broken(low))];
         });
         interval = low;

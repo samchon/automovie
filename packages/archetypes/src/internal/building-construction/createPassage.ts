@@ -289,7 +289,9 @@ export function createPassage(
     }
   };
 
-  function staticRefusal(result: IAutoMovieEnvironmentModule.IResult): IAutoMovieEnvironmentItem["use"] {
+  function staticRefusal(
+    result: IAutoMovieEnvironmentModule.IResult,
+  ): IAutoMovieEnvironmentItem["use"] {
     return (): IAutoMovieEnvironmentModule.IResult => result;
   }
 }

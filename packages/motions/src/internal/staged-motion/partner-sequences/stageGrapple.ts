@@ -25,7 +25,10 @@ export function stageGrapple(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanGrapple.IParams>,
 ): ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> {
   const params: IAutoMovieMotionHumanGrapple.IParams = context.params;
-  if (params.partner === context.subject || !isPerformer(context, params.partner))
+  if (
+    params.partner === context.subject ||
+    !isPerformer(context, params.partner)
+  )
     return humanValidationFailure(context, [{
       kind: "participant",
       axis: "partner",

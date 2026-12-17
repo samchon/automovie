@@ -73,11 +73,17 @@ export function humanBodyStripControls(
     secondTo,
   );
   out[0] = c.A;
-  out[1] = AutoMovieCoreSolidVector.sum(c.A, AutoMovieCoreSolidVector.scale(a1, h / 3));
-  out[2] = AutoMovieCoreSolidVector.sum(c.A, AutoMovieCoreSolidVector.scale(a1, h), AutoMovieCoreSolidVector.scale(a2, (h * h) / 3));
+  out[1] =
+    AutoMovieCoreSolidVector.sum(c.A, AutoMovieCoreSolidVector.scale(a1, h / 3));
+  out[2] =
+    AutoMovieCoreSolidVector.sum(c.A, AutoMovieCoreSolidVector.scale(a1, h), AutoMovieCoreSolidVector.scale(a2, (h * h) / 3));
   out[n - 1] = c.C;
-  out[n - 2] = AutoMovieCoreSolidVector.sum(c.C, AutoMovieCoreSolidVector.scale(c1, -h / 3));
-  out[n - 3] = AutoMovieCoreSolidVector.sum(c.C, AutoMovieCoreSolidVector.scale(c1, -h), AutoMovieCoreSolidVector.scale(c2, (h * h) / 3));
+  out[n -
+    2] =
+    AutoMovieCoreSolidVector.sum(c.C, AutoMovieCoreSolidVector.scale(c1, -h / 3));
+  out[n -
+    3] =
+    AutoMovieCoreSolidVector.sum(c.C, AutoMovieCoreSolidVector.scale(c1, -h), AutoMovieCoreSolidVector.scale(c2, (h * h) / 3));
 
   // Interior rows: the blend at each row's Greville abscissa, offset in
   // the blend's frame there; the tangent along the ring is the difference

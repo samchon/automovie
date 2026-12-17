@@ -51,14 +51,19 @@ export namespace AutoMovieCoreMotionSecondary {
   export interface IObservedProps<
     Finding extends IAutoMovieError,
   > extends Omit<IAutoMovieSecondaryChain.IProps, "anchor"> {
-    observeAnchor: (t: number) => IAutoMovieResult<IAutoMovieTransform, Finding, null>;
+    observeAnchor: (
+      t: number,
+    ) => IAutoMovieResult<IAutoMovieTransform, Finding, null>;
   }
 
   /** A chain whose current anchor is supplied by the caller when sampled. */
   export interface IObservedPrepared {
     /** The last sampled anchor knot, in seconds. */
     end: number;
-    sample: (t: number, anchor: IAutoMovieTransform) => IAutoMovieSecondaryChain.IPose;
+    sample: (
+      t: number,
+      anchor: IAutoMovieTransform,
+    ) => IAutoMovieSecondaryChain.IPose;
   }
 
   /** The chain's actual solved prefix, with the original findings if it stopped. */

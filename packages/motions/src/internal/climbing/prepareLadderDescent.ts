@@ -140,13 +140,17 @@ export function prepareLadderDescent(
   const setup: number = RELEASE;
   const beat: number = BEAT;
   const firstLeftHand: ReturnType<typeof hold> = hold("leftHand", 0);
-  if (!firstLeftHand.success) return withContactWarnings(firstLeftHand, { warnings });
+  if (!firstLeftHand.success)
+    return withContactWarnings(firstLeftHand, { warnings });
   const firstRightHand: ReturnType<typeof hold> = hold("rightHand", 0);
-  if (!firstRightHand.success) return withContactWarnings(firstRightHand, { warnings });
+  if (!firstRightHand.success)
+    return withContactWarnings(firstRightHand, { warnings });
   const firstLeftFoot: ReturnType<typeof hold> = hold("leftFoot", 0);
-  if (!firstLeftFoot.success) return withContactWarnings(firstLeftFoot, { warnings });
+  if (!firstLeftFoot.success)
+    return withContactWarnings(firstLeftFoot, { warnings });
   const firstRightFoot: ReturnType<typeof hold> = hold("rightFoot", 0);
-  if (!firstRightFoot.success) return withContactWarnings(firstRightFoot, { warnings });
+  if (!firstRightFoot.success)
+    return withContactWarnings(firstRightFoot, { warnings });
   let holds: IHangBracedStance["holds"] = {
     leftHand: firstLeftHand.value,
     rightHand: firstRightHand.value,
@@ -160,8 +164,13 @@ export function prepareLadderDescent(
   const order: readonly HangBracedLimb[] = [...ORDER].reverse();
   let failure: IAutoMovieResult.IFailure<null, IAutoMovieMotionError> | undefined;
   course: for (let step: number = 1; step <= count; ++step) {
-    if (step > top || step >= incoming.leftHand.level || step >= incoming.rightHand.level) {
-      failure = refuse("route.rungs", -count, "the descent runs beyond the entered footholds or grippable material", context.offset + (descent.length - 1) * beat);
+    if (
+      step > top ||
+      step >= incoming.leftHand.level ||
+      step >= incoming.rightHand.level
+    ) {
+      failure =
+        refuse("route.rungs", -count, "the descent runs beyond the entered footholds or grippable material", context.offset + (descent.length - 1) * beat);
       break;
     }
     for (const limb of order) {
@@ -179,7 +188,8 @@ export function prepareLadderDescent(
       );
     }
   }
-  if (failure !== undefined && descent.length === 1) return withContactWarnings(failure, { warnings });
+  if (failure !== undefined && descent.length === 1)
+    return withContactWarnings(failure, { warnings });
   const ground: boolean = failure === undefined && count === top;
   const stances: IHangBracedStance[] = descent.reverse().map(
     (stance: IHangBracedStance["holds"], index: number): IHangBracedStance => ({
@@ -205,7 +215,10 @@ export function prepareLadderDescent(
   );
   for (const limb of ORDER) {
     const index: number = AutoMovieCoreBoneIndex[limb];
-    if (AutoMovieCoreVector3.distance(shown[index]!.worldPosition, opened[index]!.worldPosition) > AutoMovieCoreFilmTolerance.JUMP) {
+    if (
+      AutoMovieCoreVector3.distance(shown[index]!.worldPosition, opened[index]!.worldPosition) >
+      AutoMovieCoreFilmTolerance.JUMP
+    ) {
       const mismatch: ReturnType<typeof refuse> = refuse(
         "base",
         limb,
@@ -234,14 +247,19 @@ export function prepareLadderDescent(
     ...moving,
     end,
     ...(failure === undefined ? { base: { kind: ground ? "standing" : "hanging" } } : {}),
-    events: events.sort((a: IAutoMovieMotionEvent, b: IAutoMovieMotionEvent): number => a.time - b.time),
+    events: events.sort((
+      a: IAutoMovieMotionEvent,
+      b: IAutoMovieMotionEvent,
+    ): number => a.time - b.time),
     // The first release is instantaneous. Keep its inherited opening
     // contact, excluding only holds beyond the admitted descending course.
     contacts: source.contacts.filter(
       (window: IAutoMovieMotionHumanContactWindow): boolean =>
         window.end >= 1 - end / source.end,
     ).map(
-      (window: IAutoMovieMotionHumanContactWindow): IAutoMovieMotionHumanContactWindow => ({
+      (
+        window: IAutoMovieMotionHumanContactWindow,
+      ): IAutoMovieMotionHumanContactWindow => ({
         ...window,
         start: Math.min(1, (1 - window.end) * source.end / end),
         end: Math.min(1, (1 - window.start) * source.end / end),
@@ -256,7 +274,9 @@ export function prepareLadderDescent(
     failure === undefined ? undefined : clock,
   );
 
-  function groundFoot(side: AutoMovieHumanSide): IAutoMovieMotionHumanEntryState.IFoot {
+  function groundFoot(
+    side: AutoMovieHumanSide,
+  ): IAutoMovieMotionHumanEntryState.IFoot {
     const leg: IAutoMovieHumanLimbGoal = floor.limbs[`${side}Leg`]!;
     return {
       ...entry.feet[side],
@@ -276,14 +296,17 @@ export function prepareLadderDescent(
     // Fixed grips are carried on the preceding motion's contact windows.
     const contact: IAutoMovieMotionHumanEntryState.ISupport | null | undefined =
       AutoMovieMotionHumanEntry.support(context, limb) ?? (hand && from !== undefined
-        ? from.motion.contacts.find((hold: IAutoMovieMotionHumanPreparedContact): boolean => hold.part === limb && hold.kind === "grip" &&
+        ? from.motion.contacts.find((
+          hold: IAutoMovieMotionHumanPreparedContact,
+        ): boolean => hold.part === limb && hold.kind === "grip" &&
           hold.start <= from.share && (hold.end === 1 || from.share < hold.end))
         : undefined);
     const support: IAutoMovieMotionHumanContactWindow.ISupport | undefined = contact?.support;
     if (support?.kind !== "prop" || support.subject !== subject ||
       contact?.kind !== (hand ? "grip" : "plant"))
       return refuse("base", limb, "the displayed limb must already bear on the selected ladder", context.offset);
-    const site: string | undefined = support.affordance ?? support.point?.split("@")[0];
+    const site: string | undefined = support.affordance ??
+      support.point?.split("@")[0];
     const datum: IAutoMovieVector3 = hand
       ? AutoMovieCoreVector3.add(
           shown[AutoMovieCoreBoneIndex[limb]]!.worldPosition,
@@ -296,7 +319,11 @@ export function prepareLadderDescent(
     const level: number = rail === undefined
       ? rungs.findIndex((rung: IAutoMovieMotionHumanLadder.IRung): boolean => rung.id === site) + 1
       : rungs.reduce(
-          (best: number, rung: IAutoMovieMotionHumanLadder.IRung, i: number): number =>
+          (
+            best: number,
+            rung: IAutoMovieMotionHumanLadder.IRung,
+            i: number,
+          ): number =>
             Math.abs(rung.center.y - datum.y) < Math.abs(rungs[best - 1]!.center.y - datum.y)
               ? i + 1
               : best,
@@ -326,7 +353,11 @@ export function prepareLadderDescent(
     return { success: true, value: { level, point: on, support } };
   }
 
-  function hold(limb: HangBracedLimb, down: number, time: number = 0): IAutoMovieResult<IHangBracedHold, IAutoMovieMotionError, null> {
+  function hold(
+    limb: HangBracedLimb,
+    down: number,
+    time: number = 0,
+  ): IAutoMovieResult<IHangBracedHold, IAutoMovieMotionError, null> {
     const entered: IEnteredHold = incoming[limb];
     const side: AutoMovieHumanSide = limb.startsWith("left") ? "left" : "right";
     const hand: boolean = limb.endsWith("Hand");

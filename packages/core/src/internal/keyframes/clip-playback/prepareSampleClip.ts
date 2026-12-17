@@ -24,7 +24,10 @@ import { sampleTrack } from "./sampleTrack";
  *
  * Each sample searches each distinct key-time array once.
  */
-export function prepareSampleClip(clip: IAutoMovieClip, path?: string): ISampleClip {
+export function prepareSampleClip(
+  clip: IAutoMovieClip,
+  path?: string,
+): ISampleClip {
   const tracks: IPreparedTracks = prepareTracks(clip, path);
   return {
     keys: tracks.keys,

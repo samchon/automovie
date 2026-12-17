@@ -13,5 +13,8 @@ export interface IGraspDemand extends IAutoMovieMotionHumanActionLaw.IDemand {
   attitude?: number;
 
   /** A preview's scalar reading for the same unchanged hand goal. */
-  [GRASP_TRIAL]?(body: IAutoMovieMotionHumanBody, side: AutoMovieHumanSide): IStrokeKey | undefined;
+  [GRASP_TRIAL]?(
+    body: IAutoMovieMotionHumanBody,
+    side: AutoMovieHumanSide,
+  ): IStrokeKey | undefined;
 }

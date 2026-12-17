@@ -35,7 +35,8 @@ export function layEquineSaddleTree(
     props;
   const rear: number = centre - length / 2;
   const front: number = centre + length / 2;
-  const rise: number = EQUINE_SADDLE_TREE_STOCK.gripRise + EQUINE_SADDLE_TREE_STOCK.gripRadius;
+  const rise: number = EQUINE_SADDLE_TREE_STOCK.gripRise +
+    EQUINE_SADDLE_TREE_STOCK.gripRadius;
   const bottom: number = top - EQUINE_SADDLE_TREE_STOCK.deck / 2;
   const panBack: number = rear + rise;
   const panFront: number = bar - rise;
@@ -44,7 +45,11 @@ export function layEquineSaddleTree(
   const waist: number = EQUINE_SADDLE_TREE_WIDTHS.twist / 2;
   const color: string = "#4a3324";
   const skin: AutoMovieArchetypeBuilder.IOptions = { color, share: 0 };
-  function section(z: number, edge: number, peak: number): IEquineSaddleTreeSection {
+  function section(
+    z: number,
+    edge: number,
+    peak: number,
+  ): IEquineSaddleTreeSection {
     return {
       z,
       half: edge,
@@ -68,7 +73,11 @@ export function layEquineSaddleTree(
       ],
     );
   }
-  function join(id: string, a: IEquineSaddleTreeSection, b: IEquineSaddleTreeSection): void {
+  function join(
+    id: string,
+    a: IEquineSaddleTreeSection,
+    b: IEquineSaddleTreeSection,
+  ): void {
     builder.convex(id, [...points(a), ...points(b)], undefined, skin);
   }
 
@@ -156,7 +165,11 @@ export function layEquineSaddleTree(
   const reach: number = flank * Math.sqrt(1 - (depth / ceiling) ** 2);
   const bearing: number = Math.min((inner + waist) / 2, reach);
   const vertical: number = depth * Math.sqrt(1 - (bearing / flank) ** 2);
-  function panel(a: IEquineSaddleTreeSection, b: IEquineSaddleTreeSection, name: string): void {
+  function panel(
+    a: IEquineSaddleTreeSection,
+    b: IEquineSaddleTreeSection,
+    name: string,
+  ): void {
     const from: number = Math.max(a.z, barrel.from.z);
     const to: number = Math.min(b.z, barrel.to.z);
     if (to <= from) return;

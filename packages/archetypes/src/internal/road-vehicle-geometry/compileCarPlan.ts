@@ -17,15 +17,15 @@ import { principalArchetypeAxes } from "../physical-properties/principalArchetyp
 import { vectorMeanArchetypeMassArithmetic } from "../physical-properties/vectorMeanArchetypeMassArithmetic";
 import { CAR_RECIPE_UNITS } from "./CAR_RECIPE_UNITS";
 import { CAR_WHEEL_SOURCE } from "./CAR_WHEEL_SOURCE";
-import type { ICarWheelFacts } from "./ICarWheelFacts";
 import type { ICarPlanInputs } from "./ICarPlanInputs";
 import type { ICarPlanOutputs } from "./ICarPlanOutputs";
 import type { ICarPlanParts } from "./ICarPlanParts";
+import type { ICarWheelFacts } from "./ICarWheelFacts";
 import { buildCarRear } from "./buildCarRear";
 import { carFirewall } from "./carFirewall";
 import { demandCarWheelContact } from "./demandCarWheelContact";
-import { frontCarBody } from "./frontCarBody";
 import { doorsCarCabin } from "./doorsCarCabin";
+import { frontCarBody } from "./frontCarBody";
 import { layoutCarCabin } from "./layoutCarCabin";
 import { mergeCarParts } from "./mergeCarParts";
 import { pedalsCarCabin } from "./pedalsCarCabin";
@@ -40,46 +40,81 @@ import { wheelsCarBody } from "./wheelsCarBody";
  * builder needs the producer name for diagnostics and never draws or publishes.
  * Each binding owns its results. Travel changes leave rest solids intact.
  */
-export function compileCarPlan(kind: Car.Kind): IArchetypePlan<ICarPlanInputs, ICarPlanOutputs> {
+export function compileCarPlan(
+  kind: Car.Kind,
+): IArchetypePlan<ICarPlanInputs, ICarPlanOutputs> {
   const draw: AutoMovieArchetypeDrawSession<Car.Dimension> =
     new AutoMovieArchetypeDrawSession("car", CAR_RECIPE_UNITS, undefined);
   function capture(
-    emit: (builder: AutoMovieArchetypeBuilder<Car.Affordance, Car.Dimension>) => void,
+    emit: (
+      builder: AutoMovieArchetypeBuilder<Car.Affordance, Car.Dimension>,
+    ) => void,
   ): IArchetypeInventory<Car.Affordance> {
     return captureArchetypeInventory<Car.Affordance, Car.Dimension>(
-      { name: kind, material: "composite", acoustic: "metal", draw }, emit,
+      { name: kind, material: "composite", acoustic: "metal", draw },
+      emit,
     );
   }
   function parts(
-    emit: (builder: AutoMovieArchetypeBuilder<Car.Affordance, Car.Dimension>) => void,
+    emit: (
+      builder: AutoMovieArchetypeBuilder<Car.Affordance, Car.Dimension>,
+    ) => void,
   ): ICarPlanParts {
     const { inventory } = capture(emit);
     const solids: IPlacedArchetypeSolid[] = preparePlacedArchetypeSolids(
-      inventory.parts, inventory.density, inventory.shares, inventory.cells, undefined, true,
+      inventory.parts,
+      inventory.density,
+      inventory.shares,
+      inventory.cells,
+      undefined,
+      true,
     );
     if (solids.length !== inventory.parts.length)
       throw new Error("car.parts: expected every part to be a closed solid");
     return { ...inventory, solids };
   }
-  function rim(group: IArchetypeBuilderParts, id: string): IArchetypeCylinderRim {
+  function rim(
+    group: IArchetypeBuilderParts,
+    id: string,
+  ): IArchetypeCylinderRim {
     const geometry: IArchetypeBuilderParts["parts"][number]["geometry"] | undefined =
       group.parts.find((part) => part.id === id)?.geometry;
     if (geometry?.type !== "primitive" || geometry.shape.type !== "cylinder")
       throw new Error(`car.rim: expected a cylinder at ${id}`);
     return { radius: geometry.shape.radius, height: geometry.shape.height };
   }
-  const solids = ["front", "roof", "rearBody", "wheels", "doors", "seats", "steering", "pedals"] as const;
+  const solids = [
+    "front",
+    "roof",
+    "rearBody",
+    "wheels",
+    "doors",
+    "seats",
+    "steering",
+    "pedals",
+  ] as const;
   const bases: IArchetypeOperation<ICarPlanInputs, ICarPlanOutputs>[] = solids.map(
     (group): IArchetypeOperation<ICarPlanInputs, ICarPlanOutputs> => ({
-      id: `${group}Axes`, source: `car.${group}.principalAxes`, unit: "unit vector", frame: "model",
-      inputs: [], dependencies: [group],
-      evaluate: (_, read) => read(group).solids.map(({ rotation }) =>
-        rotation === undefined ? MASS_BASIS : principalArchetypeAxes(rotation)),
+      id: `${group}Axes`,
+      source: `car.${group}.principalAxes`,
+      unit: "unit vector",
+      frame: "model",
+      inputs: [],
+      dependencies: [group],
+      evaluate: (_, read) =>
+        read(group).solids.map(({ rotation }) =>
+          rotation === undefined ? MASS_BASIS : principalArchetypeAxes(rotation),
+        ),
     }),
   );
   const groups = [
-    "bonnetContacts", "rearContacts", "wheelContacts", "doorContacts",
-    "seatContacts", "steeringContacts", "pedalContacts",
+    "bonnetContacts",
+    "rearContacts",
+    "wheelContacts",
+    "doorContacts",
+    "seatContacts",
+    "steeringContacts",
+    "pedalContacts",
   ] as const;
   return compileArchetypePlan<ICarPlanInputs, ICarPlanOutputs>([
     {

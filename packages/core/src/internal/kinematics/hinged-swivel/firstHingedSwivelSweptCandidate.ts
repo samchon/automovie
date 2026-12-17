@@ -10,7 +10,9 @@ import type { IHingedSwivelSweptFirstResult } from "./IHingedSwivelSweptFirstRes
  * before it was refused; no candidate when every step of every branch is
  * refused.
  */
-export function firstHingedSwivelSweptCandidate<T>(branches: readonly IHingedSwivelSweptBranch<T>[]): IHingedSwivelSweptFirstResult<T> {
+export function firstHingedSwivelSweptCandidate<T>(
+  branches: readonly IHingedSwivelSweptBranch<T>[],
+): IHingedSwivelSweptFirstResult<T> {
   let skipped: boolean = false;
   for (const branch of branches)
     for (let step: number = 0; step * HINGED_SWIVEL_SWEEP_STEP < 360; ++step) {

@@ -9,7 +9,12 @@ import type { IPhotoFitRequest } from "../../photo/IPhotoFitRequest";
 import type { IPhotoMarks } from "../../photo/IPhotoMarks";
 import type { IPhotoObservation } from "../../photo/IPhotoObservation";
 import type { IPhotoRecovery } from "../../photo/IPhotoRecovery";
-import { fitPhotoFace, photoFaceScale, type IPhotoFaceEstimate, type IPhotoFaceFit } from "../../photo/fit";
+import {
+  fitPhotoFace,
+  photoFaceScale,
+  type IPhotoFaceEstimate,
+  type IPhotoFaceFit,
+} from "../../photo/fit";
 import type { IPhotoRegion } from "../../photo/runtime";
 import { PHOTO_LIP_CONTACT } from "../photo-face/PHOTO_LIP_CONTACT";
 import { admitPhotoPortraits } from "./admitPhotoPortraits";
@@ -24,11 +29,16 @@ export function fitPhotoObservations(
   const errors: IAutoMovieRecoveryError.IAdmission[] = [];
   if (!views.length)
     errors.push(refuseRecoveryHumanPhoto("$input.views", 0, "at least one view", "Supply a front or side view."));
-  const crops: Map<number, IPhotoRegion> = admitPhotoPortraits(views, portrait, errors);
+  const crops: Map<number, IPhotoRegion> = admitPhotoPortraits(
+    views,
+    portrait,
+    errors,
+  );
   const result: IAutoMovieResult<IAutoMovieRecoveryHumanPhotoMeasurement, IAutoMovieRecoveryError.IAdmission, null> =
     measurePhotoMarks(views, stature);
   if (!result.success) errors.push(...result.errors);
-  if (!result.success || errors.length) return { success: false, value: null, errors };
+  if (!result.success || errors.length)
+    return { success: false, value: null, errors };
   const measurement: IAutoMovieRecoveryHumanPhotoMeasurement = result.value;
   const indices: number[] = Array.from(crops.keys());
   const fits: Map<number, IPhotoFaceFit> = new Map();
@@ -39,14 +49,18 @@ export function fitPhotoObservations(
     const index: number = indices[i]!;
     const { face, marks } = views[index]!;
     if (!face) continue;
-    const scale: number | undefined = photoFaceScale(marks, measurement.anatomy.stature);
+    const scale: number | undefined = photoFaceScale(
+      marks,
+      measurement.anatomy.stature,
+    );
     if (portrait?.neutral && scale === undefined) continue;
     const fit: IPhotoFaceFit = fitPhotoFace(head, face, scale, portrait?.model);
     fits.set(index, fit);
     head = fit.head;
   }
 
-  const primary: IPhotoFaceFit | undefined = portrait && fits.get(portrait.index);
+  const primary: IPhotoFaceFit | undefined = portrait &&
+    fits.get(portrait.index);
   const estimates: Map<string, IPhotoFaceEstimate> = new Map();
   const sources: Record<string, number> = {};
   if (portrait?.neutral) {
@@ -54,12 +68,17 @@ export function fitPhotoObservations(
     for (const index of indices) {
       const fit: IPhotoFaceFit | undefined = fits.get(index);
       const path: string = `$input.views[${index}].face`;
-      if (!fit || fit.scale?.type !== "measured" || fit.lipGap === null || !(fit.lipGap <= PHOTO_LIP_CONTACT) ||
+      if (!fit || fit.scale?.type !== "measured" || fit.lipGap === null || !(fit.lipGap <=
+        PHOTO_LIP_CONTACT) ||
           !fit.estimates.some((estimate: IPhotoFaceEstimate): boolean => estimate.field === "faceWidth")) {
-        errors.push(refuseRecoveryHumanPhoto(
-          path, index, "a calibrated frontal face with measured cheek width and closed lips",
-          "Check the scale and landmarks or remove this portrait.",
-        ));
+        errors.push(
+          refuseRecoveryHumanPhoto(
+            path,
+            index,
+            "a calibrated frontal face with measured cheek width and closed lips",
+            "Check the scale and landmarks or remove this portrait.",
+          ),
+        );
         continue;
       }
       for (const estimate of fit.estimates) {
@@ -88,14 +107,31 @@ export function fitPhotoObservations(
     ...result,
     value: {
       measurement,
-      views: views.map(({ type, marks }: IPhotoObservation): IPhotoMarks => ({ type, marks: structuredClone(marks) })),
-      face: portrait?.neutral ? Array.from(estimates.values()) : primary?.estimates ?? [],
+      views: views.map(
+        ({ type, marks }: IPhotoObservation): IPhotoMarks => ({
+          type,
+          marks: structuredClone(marks),
+        }),
+      ),
+      face: portrait?.neutral
+        ? Array.from(estimates.values())
+        : (primary?.estimates ?? []),
       ...(portrait?.neutral ? { faceSources: sources } : {}),
-      faceFindings: primary ? {
-        scale: primary.scale, pose: primary.pose, lipGap: primary.lipGap,
-        omissions: primary.omissions.filter(({ field }) => !estimates.has(field)),
-      } : null,
-      parameters: assemblePhotoParameters({ baseline: { ...baseline, head }, measurement, appearance }),
+      faceFindings: primary
+        ? {
+            scale: primary.scale,
+            pose: primary.pose,
+            lipGap: primary.lipGap,
+            omissions: primary.omissions.filter(
+              ({ field }) => !estimates.has(field),
+            ),
+          }
+        : null,
+      parameters: assemblePhotoParameters({
+        baseline: { ...baseline, head },
+        measurement,
+        appearance,
+      }),
     },
   };
 }

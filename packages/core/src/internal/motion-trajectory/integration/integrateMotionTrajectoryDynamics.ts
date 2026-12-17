@@ -45,7 +45,9 @@ export function integrateMotionTrajectoryDynamics<Finding extends IAutoMovieErro
     );
   if (n === 0 && !oriented)
     throw new Error("integrateMotionTrajectory: the state is empty");
-  function validate(r: IAutoMovieIntegrateMotionTrajectory.IRate): IAutoMovieIntegrateMotionTrajectory.IRate {
+  function validate(
+    r: IAutoMovieIntegrateMotionTrajectory.IRate,
+  ): IAutoMovieIntegrateMotionTrajectory.IRate {
     if (r.dx.length !== n)
       throw new Error(
         `integrateMotionTrajectory: f returned ${r.dx.length} rates for ${n} states`,

@@ -14,7 +14,9 @@ export function requireFloorRiseEntry(
   const kind: IAutoMovieMotionHumanBase.Kind = context.entry.base.kind;
   if (
     kind === "lying" || kind === "kneeling" || kind === "crouched" ||
-    (kind === "seated" && context.entry.supports.some(({ part, kind, support }) =>
+    (kind === "seated" && context.entry.supports.some((
+      { part, kind, support },
+    ) =>
       part === "seat" && kind === "seat" && support.kind === "ground" &&
       (support.height ?? 0) === 0,
     ))

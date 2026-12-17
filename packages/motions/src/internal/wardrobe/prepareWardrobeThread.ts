@@ -5,8 +5,8 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanPhases } from "../../primitives/human/authoring/timing/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanReach } from "../../primitives/human/authoring/reach/AutoMovieMotionHumanReach";
+import { AutoMovieMotionHumanPhases } from "../../primitives/human/authoring/timing/AutoMovieMotionHumanPhases";
 import type { AutoMovieMotionHumanWardrobe } from "../../templates/everyday/dressing/AutoMovieMotionHumanWardrobe";
 import type { HumanThreadInput } from "../apparel/overhead/HumanThreadInput";
 import { admitHumanNumericRange } from "../human-refusal-diagnostics/admitHumanNumericRange";
@@ -40,8 +40,10 @@ export function prepareWardrobeThread(
   if (natural !== undefined && !natural.success) return natural;
   const measured = natural?.value;
   const approach: number = context.params.approach ?? measured!.opening;
-  const passage: number = context.params.passage ?? measured!.clear - measured!.opening;
-  const recover: number = context.params.recover ?? measured!.end - measured!.clear;
+  const passage: number = context.params.passage ??
+    measured!.clear - measured!.opening;
+  const recover: number = context.params.recover ??
+    measured!.end - measured!.clear;
   const recovery = admitHumanNumericRange("recover", recover, {
     kind: "range",
     minimum: 0,
@@ -76,15 +78,23 @@ export function prepareWardrobeThread(
     ...(recovery.warnings ?? []),
     ...(timing.warnings ?? []),
   ];
-  const prepared: ReturnType<(typeof prepareWardrobeThreadPassages)[number]> = prepareWardrobeThreadPassages[sleeve ? 1 : 0]!(context, {
-    clocks: [timing.value],
-    operands: [{
-      type: "reachThread",
-      props: { ...passing, times: { opening: "crossing", clear: "recovery" } },
-    }],
-    decisive: row.clearEvent,
-    interrupts: WARDROBE_RECOVERY_CUTS,
-  });
+  const prepared: ReturnType<(typeof prepareWardrobeThreadPassages)[number]> = prepareWardrobeThreadPassages[sleeve ? 1 : 0]!(
+    context,
+    {
+      clocks: [timing.value],
+      operands: [
+        {
+          type: "reachThread",
+          props: {
+            ...passing,
+            times: { opening: "crossing", clear: "recovery" },
+          },
+        },
+      ],
+      decisive: row.clearEvent,
+      interrupts: WARDROBE_RECOVERY_CUTS,
+    },
+  );
   return warnings.length === 0
     ? prepared
     : { ...prepared, warnings: [...warnings, ...(prepared.warnings ?? [])] };

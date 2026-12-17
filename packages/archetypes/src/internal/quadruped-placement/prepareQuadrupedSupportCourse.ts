@@ -39,18 +39,30 @@ export function prepareQuadrupedSupportCourse(
   const rows = supports.map((phase: number): number[] => {
     const key = read(phase, events.get(phase)!);
     const row: number[] = [key.height, key.shift];
-    for (const id of ["leftFore", "rightFore", "leftHind", "rightHind"] as const) {
+    for (
+      const id of
+      ["leftFore", "rightFore", "leftHind", "rightHind"] as const
+    ) {
       const { turn, cannon, offset } = key.limbs[id];
       row.push(turn, cannon, offset);
     }
     return row;
   });
-  const curve = supports.length === 1 ? undefined : new AutoMovieCorePchipField64(supports, rows);
+  const curve = supports.length === 1
+    ? undefined
+    : new AutoMovieCorePchipField64(supports, rows);
   return (phase: number, preferred: number): IQuadrupedSupportKey => {
-    const row = curve === undefined || phase <= supports[0]! ? rows[0]!
-      : phase >= supports.at(-1)! ? rows.at(-1)! : curve.at(phase);
+    const row = curve === undefined || phase <= supports[0]!
+      ? rows[0]!
+      : phase >= supports.at(-1)!
+        ? rows.at(-1)!
+        : curve.at(phase);
     function limb(index: number): IQuadrupedSupportKey["limbs"][Limb] {
-      return { turn: row[index]!, cannon: row[index + 1]!, offset: row[index + 2]! };
+      return {
+        turn: row[index]!,
+        cannon: row[index + 1]!,
+        offset: row[index + 2]!,
+      };
     }
     return {
       height: preferred + row[0]!,

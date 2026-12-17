@@ -1,6 +1,6 @@
 import type { IPageHostOptions } from "../page/IPageHostOptions";
-import type { IInspectCommandOptions } from "./IInspectCommandOptions";
 import { splitPageHostOptions } from "../page/splitPageHostOptions";
+import type { IInspectCommandOptions } from "./IInspectCommandOptions";
 import { INSPECT_HOST_OPTIONS } from "./INSPECT_HOST_OPTIONS";
 
 /** Admit inspector host options and retain the request arguments. */

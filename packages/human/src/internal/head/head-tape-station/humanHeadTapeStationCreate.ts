@@ -22,7 +22,8 @@ export function humanHeadTapeStationCreate(
    * A new arbitrary station is transient until a successful endpoint query.
    */
   function at(station: number): IAutoMovieHumanHeadTapeStation.IPrepared {
-    return endpoints.get(station) ?? humanHeadTapeStationPrepare(reader, station);
+    return endpoints.get(station) ??
+      humanHeadTapeStationPrepare(reader, station);
   }
 
   /**

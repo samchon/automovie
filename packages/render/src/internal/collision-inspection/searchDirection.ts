@@ -91,7 +91,11 @@ export function searchDirection(
     const error: number = tolerance(posed.error + solid.error, point);
     const limit: number = -allowed - error;
     if (depth.separation < limit) return witness(point, depth.separation);
-    if (observeAllowed !== undefined && allowed > 0 && depth.separation < -error)
+    if (
+      observeAllowed !== undefined &&
+      allowed > 0 &&
+      depth.separation < -error
+    )
       observeAllowed(point, depth.separation, mover, joint, depth.joint);
   }
   const box: THREE.Box3 = new THREE.Box3();
@@ -128,8 +132,16 @@ export function searchDirection(
     const allowed: number = allowance(mover, joint, deepest.joint);
     const limit: number = -allowed - edgeTolerance;
     const violates: boolean = deepest.separation < limit;
-    const permitted: boolean = observeAllowed !== undefined && allowed > 0 && deepest.separation < -edgeTolerance;
-    if ((!violates && !permitted) || (source.owns !== undefined && !source.owns(deepest.point))) continue;
+    const permitted: boolean = observeAllowed !== undefined &&
+      allowed > 0 &&
+      deepest.separation < -edgeTolerance;
+    if (
+      (!violates &&
+      !permitted) ||
+      (source.owns !== undefined &&
+      !source.owns(deepest.point))
+    )
+      continue;
     if (violates) return witness(deepest.point, deepest.separation);
     observeAllowed!(
       deepest.point,

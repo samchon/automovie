@@ -4,7 +4,11 @@ import { requireTrueTypeSpan } from "./requireTrueTypeSpan";
 /**
  * Four-byte tag read as ASCII, such as a table name or an `sfnt` version tag.
  */
-export function readTrueTypeTag(source: ITrueTypeBytes, offset: number, what: string): string {
+export function readTrueTypeTag(
+  source: ITrueTypeBytes,
+  offset: number,
+  what: string,
+): string {
   requireTrueTypeSpan(source, offset, 4, what);
   const view: DataView = source.view;
   return String.fromCharCode(

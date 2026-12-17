@@ -46,7 +46,9 @@ export function prepareHumanFitBalanceVelocities(
     (moved: IAutoMovieMotionHumanJacobian.IMotion["moves"]): number[] =>
       moved === null
         ? all
-        : all.filter((i: number): boolean => moved.includes(m.segments[i]!.bone)),
+        : all.filter((i: number): boolean =>
+            moved.includes(m.segments[i]!.bone),
+          ),
   );
   const active: readonly number[] = columns.includes(all)
     ? all

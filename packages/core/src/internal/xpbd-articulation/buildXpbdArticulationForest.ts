@@ -10,11 +10,15 @@ import { rootXpbdArticulationForest } from "./rootXpbdArticulationForest";
  * @param joints The world's joints, in creation order.
  * @returns The forest's nodes and the joints outside it.
  */
-export function buildXpbdArticulationForest(joints: readonly AutoMovieCoreXpbdJoint[]): AutoMovieCoreXpbdArticulation.IForest {
+export function buildXpbdArticulationForest(
+  joints: readonly AutoMovieCoreXpbdJoint[],
+): AutoMovieCoreXpbdArticulation.IForest {
   const nodes: AutoMovieCoreXpbdArticulation.INode[] = [];
   const byHandle: (AutoMovieCoreXpbdArticulation.INode | undefined)[] = [];
   const loops: AutoMovieCoreXpbdJoint[] = [];
-  function nodeOf(body: AutoMovieCoreXpbdBody): AutoMovieCoreXpbdArticulation.INode {
+  function nodeOf(
+    body: AutoMovieCoreXpbdBody,
+  ): AutoMovieCoreXpbdArticulation.INode {
     const known: AutoMovieCoreXpbdArticulation.INode | undefined = byHandle[body.handle];
     if (known !== undefined) return known;
     const created: AutoMovieCoreXpbdArticulation.INode = {

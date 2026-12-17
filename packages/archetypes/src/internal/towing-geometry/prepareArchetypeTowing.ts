@@ -62,7 +62,8 @@ export function prepareArchetypeTowing<Id extends string, D extends string>(
       "support",
       "A single-axle support cannot also declare a front axle",
     );
-  const selected: IArchetypeTowingFront<Id> | undefined = options.front ?? declaredFront;
+  const selected: IArchetypeTowingFront<Id> | undefined = options.front ??
+    declaredFront;
   const front: IArchetypeTowingFront<Id> | null =
     selected === undefined
       ? null
@@ -186,7 +187,10 @@ export function prepareArchetypeTowing<Id extends string, D extends string>(
   /**
    * One lever gives both the heading projection and the exact supported pose.
    */
-  function height(hitch: number, ground: number): AutoMovieArchetype.IAdmission<IArchetypeTowingPreparedHeightResult> {
+  function height(
+    hitch: number,
+    ground: number,
+  ): AutoMovieArchetype.IAdmission<IArchetypeTowingPreparedHeightResult> {
     if (!free) {
       const expected: number = ground + local.y;
       if (
@@ -235,7 +239,9 @@ export function prepareArchetypeTowing<Id extends string, D extends string>(
     const cos: number = Math.cos(theta);
     let reach: number = Math.abs(qz);
     const warnings: IAutoMovieArchetypeError[] = [];
-    function planeAt(reach: number): AutoMovieArchetype.IAdmission<IArchetypeTowingPlane> {
+    function planeAt(
+      reach: number,
+    ): AutoMovieArchetype.IAdmission<IArchetypeTowingPlane> {
       const read: ReturnType<ArchetypeTowingGround> = terrain!(
         hitch.x - sin * reach,
         hitch.z - cos * reach,
@@ -389,7 +395,10 @@ export function prepareArchetypeTowing<Id extends string, D extends string>(
   /**
    * A missing declared freedom is an actionable model/support refusal.
    */
-  function refuse(axis: string, reason: string): IAutoMovieResult.IFailure<null, IAutoMovieArchetypeError> {
+  function refuse(
+    axis: string,
+    reason: string,
+  ): IAutoMovieResult.IFailure<null, IAutoMovieArchetypeError> {
     return {
       ...refuseTowingArchetypeTowing(trailer.archetype, coupling, axis, reason),
       warnings,

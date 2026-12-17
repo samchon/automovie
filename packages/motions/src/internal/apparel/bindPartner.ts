@@ -74,11 +74,14 @@ export function bindPartner(
     { to: target.value, length: link.slack },
   );
   if (!planned.success) return withContactWarnings(planned, target);
-  const prepared: ReturnType<typeof prepareDressPartner> = prepareDressPartner(context, {
-    clocks: [planned.value.phases],
-    operands: [{ type: "custodyPlace", props: planned.value.place }],
-    family: "bindPartner",
-    interrupts: {},
-  });
+  const prepared: ReturnType<typeof prepareDressPartner> = prepareDressPartner(
+    context,
+    {
+      clocks: [planned.value.phases],
+      operands: [{ type: "custodyPlace", props: planned.value.place }],
+      family: "bindPartner",
+      interrupts: {},
+    },
+  );
   return withContactWarnings(prepared, target, planned);
 }

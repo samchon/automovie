@@ -22,10 +22,15 @@ export function prepareHumanPropAdmissions(
   if (!reads.every(guarded)) return undefined;
   for (const { target } of motion.inputs)
     if (!isFixedWorldFrameTarget(target) &&
-        (target.type !== "root" || !reads.some((read: IPropRead): boolean => read.subject === target.entity)))
+        (target.type !== "root" ||
+          !reads.some((read: IPropRead): boolean => read.subject === target.entity)))
       return undefined;
   // Selecting a successor samples these same readers on the outgoing curve.
   // Those live reads cannot change which values built that curve.
-  const checks: (() => boolean)[] = reads.flatMap((read: IPropRead): (() => boolean)[] => read.admissions!);
-  return (): boolean => checks.every((check: () => boolean): boolean => check());
+  const checks: (() => boolean)[] = reads.flatMap(
+    (read: IPropRead): (() => boolean)[] => read.admissions!,
+  );
+  return (): boolean => checks.every((check: () => boolean): boolean =>
+    check(),
+  );
 }

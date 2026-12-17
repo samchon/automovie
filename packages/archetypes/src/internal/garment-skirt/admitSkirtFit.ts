@@ -18,13 +18,19 @@ export function admitSkirtFit(
   limit: number,
   source?: { cut: Skirt.ICut; support: Skirt.ISupport; settings: ISkirtEnergy; loads?: Float64Array },
 ): Skirt.Result<Skirt.IFit> {
-  const { stretch: extension, edge } = measureSkirtExtension(fit.positions, edges);
-  const strain = source?.settings.potential && measureSkirtStrain(source.cut, fit.positions, edge);
+  const { stretch: extension, edge } = measureSkirtExtension(
+    fit.positions,
+    edges,
+  );
+  const strain = source?.settings.potential &&
+    measureSkirtStrain(source.cut, fit.positions, edge);
   if (source?.settings.potential && !strain)
     return { success: false, value: null, errors: [
       skirtError("strain", fit.steps, "regular material directions on every face"),
     ] };
-  const stretch: number = strain ? Math.max(extension, strain.peak.principal.ratio - 1) : extension;
+  const stretch: number = strain
+    ? Math.max(extension, strain.peak.principal.ratio - 1)
+    : extension;
   const lock = source?.settings.inextensible;
   if (!(stretch <= limit) || (lock && !(stretch <= lock.limit)))
     return { success: false, value: null, errors: [
@@ -45,7 +51,12 @@ export function admitSkirtFit(
     source: source?.settings.limits?.source,
   };
   const limits = source?.settings.limits;
-  if (limits && (["warp", "weft", "bias", "compression", "shear"] as const).some((k) => measured[k] > limits[k]))
+  if (
+    limits &&
+    (["warp", "weft", "bias", "compression", "shear"] as const).some((
+    k,
+  ) => measured[k] > limits[k])
+  )
     return { success: false, value: null, errors: [
       skirtError("limits", { measured, limits, peak, steps: fit.steps }, "the measured fabric range"),
     ] };

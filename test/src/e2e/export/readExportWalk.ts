@@ -11,7 +11,11 @@ export async function readExportWalk(
   const restEyes: number[] = [];
   const frames: { eyes: number[]; position: number[]; rotations: number[][] }[] = [];
   let bones: THREE.Bone[] = [];
-  const vertices = await readExportSkin(uri, probes, walk, (skin, gltf, rest) => {
+  const vertices = await readExportSkin(uri, probes, walk, (
+    skin,
+    gltf,
+    rest,
+  ) => {
     if (rest)
       bones = walk.pointers.map((pointer) => {
         const bone = skin.skeleton.bones.find((b) => "/nodes/" + gltf.parser.associations.get(b)?.nodes === pointer);
@@ -23,24 +27,36 @@ export async function readExportWalk(
     else {
       const root = bones[0]!.parent!;
       frames.push({
-        eyes, position: root.position.toArray(), rotations: [root, ...bones].map((b) => b.quaternion.toArray()),
+        eyes, position: root.position.toArray(), rotations: [root, ...bones].map((
+          b,
+        ) => b.quaternion.toArray()),
       });
     }
   });
   const width = vertices.length / probes.length;
   const forward = probes.slice(0, -1).reverse();
-  const shuffled = [...forward.filter((_, i) => i % 2), ...forward.filter((_, i) => !(i % 2)).reverse()];
+  const shuffled = [
+    ...forward.filter((_, i) => i % 2),
+    ...forward.filter((_, i) => !(i % 2)).reverse(),
+  ];
   for (const order of [forward, shuffled]) {
     const again = await readExportSkin(uri, order, walk);
-    if (again.length !== order.length * width) throw new Error("Inconsistent walk size.");
+    if (again.length !== order.length * width)
+      throw new Error("Inconsistent walk size.");
     for (const [i, t] of order.entries()) {
       const offset = probes.indexOf(t) * width;
       for (let j = 0; j < width; ++j)
-        if (again[i * width + j] !== vertices[offset + j]) throw new Error("History-dependent skin at " + t);
+        if (again[i * width +
+          j] !== vertices[offset +
+          j])
+          throw new Error("History-dependent skin at " + t);
     }
   }
   const end = [probes[0]!];
-  const omitted = await readExportSkin(uri, end, { ...walk, omit: walk.pointers[walk.arm]! });
+  const omitted = await readExportSkin(uri, end, {
+    ...walk,
+    omit: walk.pointers[walk.arm]!,
+  });
   const perturbed = await readExportSkin(uri, end, walk, (skin, gltf, rest) => {
     if (rest) return;
     const index = (id: number) => skin.skeleton.bones.findIndex((bone) =>

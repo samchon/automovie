@@ -100,7 +100,12 @@ export namespace AutoMovieHumanGrooveFade {
    * @param to Where it has narrowed to its remainder, mm, past `from`.
    * @param least The remainder's width share, in (0, 1].
    */
-  export function share(station: number, from: number, to: number, least: number): number {
+  export function share(
+    station: number,
+    from: number,
+    to: number,
+    least: number,
+  ): number {
     return humanGrooveFadeShare(station, from, to, least);
   }
 }

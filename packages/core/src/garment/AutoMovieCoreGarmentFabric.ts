@@ -47,7 +47,10 @@ export namespace AutoMovieCoreGarmentFabric {
      * Use disjoint arrays. The caller owns orientation and contact tests.
      * Discard the gradient on refusal.
      */
-    readonly evaluate: (xyz: Float64Array, gradient: Float64Array) => Result<IEnergy>;
+    readonly evaluate: (
+      xyz: Float64Array,
+      gradient: Float64Array,
+    ) => Result<IEnergy>;
   }
 
   export interface IStep {
@@ -105,7 +108,10 @@ export namespace AutoMovieCoreGarmentFabric {
      * Small-deflection tip displacement in metres of a narrow horizontal
      * cantilever under uniform transverse acceleration in m/s².
      */
-    readonly cantilever: (length: number, acceleration: number) => Result<number>;
+    readonly cantilever: (
+      length: number,
+      acceleration: number,
+    ) => Result<number>;
   }
 
   /**

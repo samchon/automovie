@@ -27,7 +27,13 @@ export function sampleOvalLaneOvalCourse(
       reason: "a timed path needs at least two marks",
       fix: "give at least two marks at different distances",
     });
-  if (!Number.isFinite(start) || !Number.isFinite(step) || !(step > 0) || start + step <= start)
+  if (
+    !Number.isFinite(start) ||
+    !Number.isFinite(step) ||
+    !(step >
+    0) ||
+    start + step <= start
+  )
     return refuseArchetypeOperation({
       kind: "parameter",
       archetype,
@@ -47,7 +53,9 @@ export function sampleOvalLaneOvalCourse(
         fix: "give the distance, lane offset and pace as finite numbers",
       });
     const widest: number = (oval.radius + mark.offset) / oval.radius;
-    function refuse(reason: string): ReturnType<typeof refuseArchetypeOperation> {
+    function refuse(
+      reason: string,
+    ): ReturnType<typeof refuseArchetypeOperation> {
       return refuseArchetypeOperation({
         kind: "parameter",
         archetype,
@@ -67,7 +75,12 @@ export function sampleOvalLaneOvalCourse(
       return refuse(`mark ${i} at ${mark.distance} m is not after the one before`);
     if (mark.offset < 0)
       return refuse(`an offset of ${mark.offset} m is inside the rail`);
-    if (!(mark.speed > 0) || mark.speed < range.minimum || mark.speed * widest > range.maximum)
+    if (
+      !(mark.speed >
+      0) ||
+      mark.speed < range.minimum ||
+      mark.speed * widest > range.maximum
+    )
       return refuse(
         `a pace of ${mark.speed} m/s at ${mark.offset} m out runs ${mark.speed * widest} m/s on a turn, outside the gallop's ${range.minimum} to ${range.maximum} m/s`,
       );
@@ -87,7 +100,10 @@ export function sampleOvalLaneOvalCourse(
     );
   }
   const end: number = reach[reach.length - 1]!;
-  if (!Number.isFinite(end) || !Number.isSafeInteger(Math.ceil((end - start) / step)))
+  if (
+    !Number.isFinite(end) ||
+    !Number.isSafeInteger(Math.ceil((end - start) / step))
+  )
     return refuseArchetypeOperation({
       kind: "parameter",
       archetype,

@@ -8,7 +8,9 @@ import { WHEEL_SERVICE_SIZE } from "./WHEEL_SERVICE_SIZE";
 import { newWheelServiceBuilder } from "./newWheelServiceBuilder";
 
 /** Couple a rigid rack jack's crank, guided column and carried saddle. */
-export function createWheelServiceJack(id: string | undefined): AutoMovieArchetype<AutoMovieArchetypeWheelService.JackAffordance, "mass"> {
+export function createWheelServiceJack(
+  id: string | undefined,
+): AutoMovieArchetype<AutoMovieArchetypeWheelService.JackAffordance, "mass"> {
   const size: typeof WHEEL_SERVICE_SIZE = WHEEL_SERVICE_SIZE;
   const mass: number = 4.8;
   const builder: AutoMovieArchetypeBuilder<AutoMovieArchetypeWheelService.JackAffordance, "mass"> =

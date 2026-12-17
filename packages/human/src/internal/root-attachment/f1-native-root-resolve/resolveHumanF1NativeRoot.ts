@@ -97,7 +97,9 @@ export function resolveHumanF1NativeRoot(
     surface,
     station: rails[0]!,
     into: 1,
-    along: (phase: number): ReturnType<NonNullable<IAutoMovieConstructionSplitBand.ISide["along"]>> => ({
+    along: (
+      phase: number,
+    ): ReturnType<NonNullable<IAutoMovieConstructionSplitBand.ISide["along"]>> => ({
       success: true,
       value: railAt(phase),
     }),
@@ -198,7 +200,8 @@ export function resolveHumanF1NativeRoot(
         row: IAutoMovieHumanF1NativeRoot.IRootRow,
       ): IAutoMovieHumanF1NativeRoot.IInspection => {
         const [s, phase]: [number, number] = row.targetChildAddress;
-        if (!final.success) return { ...final, value: { ...row, reading: null } };
+        if (!final.success)
+          return { ...final, value: { ...row, reading: null } };
         const host: ReturnType<typeof reader.jet> = reader.jet(...row.parentAddress);
         const provisional: ReturnType<typeof child.jet> = child.jet(s, phase);
         const emitted: ReturnType<typeof final.value.jet> = final.value.jet(s, phase);

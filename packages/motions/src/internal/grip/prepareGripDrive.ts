@@ -11,9 +11,9 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
+import { AutoMovieMotionHumanSlot } from "../../primitives/human/authoring/group/AutoMovieMotionHumanSlot";
 import { AutoMovieMotionHumanHand } from "../../primitives/human/authoring/hand/AutoMovieMotionHumanHand";
 import { AutoMovieMotionHumanReach } from "../../primitives/human/authoring/reach/AutoMovieMotionHumanReach";
-import { AutoMovieMotionHumanSlot } from "../../primitives/human/authoring/group/AutoMovieMotionHumanSlot";
 import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
 import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 import { joinHumanParts } from "../part-composition/joinHumanParts";
@@ -22,9 +22,9 @@ import { prepareHumanStopScalarCurve } from "../prepared-tracks/prepareHumanStop
 import { ORIGIN } from "../reference-frames/ORIGIN";
 import { UP } from "../reference-frames/UP";
 import type { IDriven } from "./IDriven";
+import { admitDriveOrder } from "./admitDriveOrder";
 import { articulation as articulationInternal } from "./articulation";
 import { mechanismAmount } from "./mechanismAmount";
-import { admitDriveOrder } from "./admitDriveOrder";
 import { ranged } from "./ranged";
 
 /** Prepare the mechanism drive, retaining authored timing and arm findings. */

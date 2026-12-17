@@ -16,7 +16,6 @@ import type {
 
 import type { IAutoMovieRenderDrawnVideoProps } from "../draw/IAutoMovieRenderDrawnVideoProps";
 import type { IAutoMovieRenderPreviewProps } from "../draw/IAutoMovieRenderPreviewProps";
-
 import { planVideoAlphaWrap } from "../internal/video-rendering/planVideoAlphaWrap";
 import { planVideoEncoding as planVideoEncodingInternal } from "../internal/video-rendering/planVideoEncoding";
 import { readVideoFrameRate } from "../internal/video-rendering/readVideoFrameRate";

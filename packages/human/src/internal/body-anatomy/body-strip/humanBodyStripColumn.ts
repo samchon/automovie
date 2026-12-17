@@ -41,7 +41,8 @@ export function humanBodyStripColumn(
     end,
     u,
   );
-  if (appendagePoint.warnings !== undefined) warnings.push(...appendagePoint.warnings);
+  if (appendagePoint.warnings !== undefined)
+    warnings.push(...appendagePoint.warnings);
   if (!appendagePoint.success) return { ...appendagePoint, warnings };
   const A: AutoMovieVector3Tuple = appendagePoint.value;
   const appendageJet: ReturnType<typeof humanBodyStripStation> = humanBodyStripStation(
@@ -51,7 +52,8 @@ export function humanBodyStripColumn(
     outward,
     A,
   );
-  if (appendageJet.warnings !== undefined) warnings.push(...appendageJet.warnings);
+  if (appendageJet.warnings !== undefined)
+    warnings.push(...appendageJet.warnings);
   if (!appendageJet.success) return { ...appendageJet, warnings };
   const [s, remainder, ds, dr]: ReturnType<typeof AutoMovieCoreSplineCurve.evaluate> = AutoMovieCoreSplineCurve.evaluate(
     root.root,
@@ -82,7 +84,8 @@ export function humanBodyStripColumn(
     s,
     t,
   );
-  if (sampledBaseJet.warnings !== undefined) warnings.push(...sampledBaseJet.warnings);
+  if (sampledBaseJet.warnings !== undefined)
+    warnings.push(...sampledBaseJet.warnings);
   if (!sampledBaseJet.success) return { ...sampledBaseJet, warnings };
   const baseMetric: ReturnType<typeof humanBodyStripMetric> = humanBodyStripMetric(
     base,

@@ -40,7 +40,9 @@ export function prepareHumanTrunkLeanedPose(
     posture: IAutoMovieMotionHumanPosture,
     azimuth: number,
     weight: number,
-    retain?: (project: (distance: number) => IAutoMovieMotionHumanPosture) => void,
+    retain?: (
+      project: (distance: number) => IAutoMovieMotionHumanPosture,
+    ) => void,
   ): IAutoMovieMotionHumanPosture => {
     if (weight === 0) return posture;
     const cos = Math.cos(azimuth);

@@ -8,7 +8,9 @@ import { refuseCostumeArmour } from "./refuseCostumeArmour";
 /**
  * Refuse a body that lacks a joint the slot's segment reads.
  */
-export function missingCostumeArmour(bone: AutoMovieHumanoidBone): IAutoMovieArchetypeError {
+export function missingCostumeArmour(
+  bone: AutoMovieHumanoidBone,
+): IAutoMovieArchetypeError {
   return refuseCostumeArmour(
     "body",
     bone,

@@ -1,5 +1,5 @@
-import type { IAutoMovieConstructionCurvedAxis } from "./IAutoMovieConstructionCurvedAxis";
 import type { IAutoMovieConstructionJointedAxis } from "../join/IAutoMovieConstructionJointedAxis";
+import type { IAutoMovieConstructionCurvedAxis } from "./IAutoMovieConstructionCurvedAxis";
 import type { IAutoMovieConstructionLevelAxis } from "./IAutoMovieConstructionLevelAxis";
 import type { IAutoMovieConstructionParallelAxis } from "./IAutoMovieConstructionParallelAxis";
 import type { IAutoMovieConstructionStraightAxis } from "./IAutoMovieConstructionStraightAxis";

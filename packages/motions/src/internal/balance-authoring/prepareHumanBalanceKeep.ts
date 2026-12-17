@@ -81,7 +81,8 @@ export function prepareHumanBalanceKeep<Instant extends string>(
       ramp: { in: 0, out: 0 },
     };
   } else {
-    if (props.window === null) return { success: true, value: prepareHumanPart({}) };
+    if (props.window === null)
+      return { success: true, value: prepareHumanPart({}) };
     window = props.window;
     influence = {
       start: window.start,

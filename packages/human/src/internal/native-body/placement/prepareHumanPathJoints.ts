@@ -31,7 +31,8 @@ export function prepareHumanPathJoints(
       const frame: string | undefined = direct ? point.frame : anchors[name];
       if (frame === undefined || !joints.has(frame) || frame === last) continue;
       const origin: string | undefined = direct ? name : origins.get(frame);
-      if (origin === undefined) throw new Error("Missing joint datum for " + frame);
+      if (origin === undefined)
+        throw new Error("Missing joint datum for " + frame);
       names.push(origin);
       last = frame;
     }

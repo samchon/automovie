@@ -9,8 +9,12 @@ import type { HumanArmTrajectoryBox } from "./HumanArmTrajectoryBox";
 
 /** Share the fixed obstacle bounds of one trajectory across pairs and sweeps. */
 export function prepareFixedHumanArmBounds(): {
-  world: (obstacle: IAutoMovieMotionHumanArmGeometry.IShape) => HumanArmTrajectoryBox;
-  distance: (obstacle: IAutoMovieMotionHumanArmGeometry.IShape) => ReturnType<typeof prepareHumanArmShapeBoxDistance>;
+  world: (
+    obstacle: IAutoMovieMotionHumanArmGeometry.IShape,
+  ) => HumanArmTrajectoryBox;
+  distance: (
+    obstacle: IAutoMovieMotionHumanArmGeometry.IShape,
+  ) => ReturnType<typeof prepareHumanArmShapeBoxDistance>;
 } {
   type Shape = IAutoMovieMotionHumanArmGeometry.IShape;
   type Distance = ReturnType<typeof prepareHumanArmShapeBoxDistance>;

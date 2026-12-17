@@ -22,7 +22,9 @@ export function prepareLeggedPostureLimbCurves<Link extends string>(
   const { keys, links, parent, close, bend } = limb;
   const interpolation: IAutoMovieCoreMotionKeyChannelRotation["interpolation"] =
     keys.map(
-      ({ type }: ILimbKey): IAutoMovieCoreMotionKeyChannelRotation["interpolation"][number] => ({
+      (
+        { type }: ILimbKey,
+      ): IAutoMovieCoreMotionKeyChannelRotation["interpolation"][number] => ({
         type,
       }),
     );

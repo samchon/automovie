@@ -7,6 +7,8 @@ import type { IAutoMovieHumanDeltoidCap } from "@automovie/interface";
  * @param oval The ellipse.
  * @returns The curvature.
  */
-export function humanArmRootOvalCurvature(oval: IAutoMovieHumanDeltoidCap.IOval): number {
+export function humanArmRootOvalCurvature(
+  oval: IAutoMovieHumanDeltoidCap.IOval,
+): number {
   return oval.rz / oval.halfChord / oval.halfChord;
 }

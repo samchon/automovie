@@ -13,5 +13,7 @@ export interface IMotionTracedTransport {
   readonly traced: IAutoMovieMotionHumanPreparedPart;
   readonly phases: IAutoMovieMotionHumanPhases<string>;
   readonly warnings: readonly IAutoMovieMotionError[];
-  transport(goal: IAutoMovieMotionHumanReach.ITracedGoal): IAutoMovieResult<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError>;
+  transport(
+    goal: IAutoMovieMotionHumanReach.ITracedGoal,
+  ): IAutoMovieResult<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError>;
 }

@@ -174,8 +174,11 @@ export function humanBodyLaneDefine(
           }
           // A quarter-circle fillet runs one radius along each wall.
           // Stay inside that footprint even at an acute finger cleft.
-          const gap: number = nearest === Infinity ? branch.fold.radius : nearest / 2;
-          cap = branch.type === "digit" ? Math.min(gap, branch.fold.radius) : gap;
+          const gap: number = nearest === Infinity
+            ? branch.fold.radius
+            : nearest / 2;
+          cap =
+            branch.type === "digit" ? Math.min(gap, branch.fold.radius) : gap;
         }
         const join: IAutoMovieConstructionJoin = humanBodyTreeJoin(
           tree,
@@ -195,7 +198,10 @@ export function humanBodyLaneDefine(
     // The leg on its foot and toes, then onto the trunk.
     const legSource: IAutoMovieHumanSourceDefinition =
       input.preparedSources?.get(`leg.${name}`) ?? side.leg.definition;
-    const leg: IAutoMovieConstructionView | null = original(`leg.${name}`, legSource);
+    const leg: IAutoMovieConstructionView | null = original(
+      `leg.${name}`,
+      legSource,
+    );
     const foot: IAutoMovieConstructionView | null = original(
       side.foot.name,
       side.footDefinition,
@@ -203,11 +209,14 @@ export function humanBodyLaneDefine(
     const toes: IAutoMovieConstructionNode | null = branches(
       foot,
       side.toes,
-      (branch: IAutoMovieHumanBodyLane.IToe): IAutoMovieHumanBodyLane.IToe["toe"] =>
+      (
+        branch: IAutoMovieHumanBodyLane.IToe,
+      ): IAutoMovieHumanBodyLane.IToe["toe"] =>
         branch.toe,
     );
     if (leg !== null && root !== null && trunk.trunk !== null) {
-      if (legSource.part === null) throw new Error("Leg view lost its original");
+      if (legSource.part === null)
+        throw new Error("Leg view lost its original");
       // The four cardinal guides include the medial thigh. Read them at
       // the actual trunk pole in the original millimetre frame.
       const cut: ReturnType<typeof humanGlutealCutRecords> =
@@ -223,7 +232,10 @@ export function humanBodyLaneDefine(
       // ESTIMATE: reserve one full band (two rail chords) between the
       // inner rail and the midline. The gluteal fold crosses this band
       // and must fit within its width as well.
-      const cap: number = Math.min(side.leg.trunk.cap ?? Infinity, clearance / 3);
+      const cap: number = Math.min(
+        side.leg.trunk.cap ?? Infinity,
+        clearance / 3,
+      );
       glutealCaps.set(`gluteal.${name}`, cap);
       const lower: IAutoMovieConstructionNode =
         foot === null || toes === null

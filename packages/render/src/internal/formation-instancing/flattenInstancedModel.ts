@@ -69,7 +69,10 @@ export function flattenInstancedModel(
     // Generated assemblies mix mapped hulls with unmapped primitives. Pad
     // only owned, untextured standard surfaces whose shaders ignore UVs.
     // Borrowed objects and custom materials retain the strict layout check.
-    if (model.origin === "generated" && parts.some((part) => part.geometry.hasAttribute("uv")))
+    if (
+      model.origin === "generated" &&
+      parts.some((part) => part.geometry.hasAttribute("uv"))
+    )
       for (const { geometry, material } of parts)
         if (!geometry.hasAttribute("uv") && geometry.hasAttribute("position") &&
           !Array.isArray(material) && isMeshStandardMaterial(material) &&

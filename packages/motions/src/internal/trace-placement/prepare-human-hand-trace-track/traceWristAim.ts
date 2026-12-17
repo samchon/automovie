@@ -14,7 +14,9 @@ export function traceWristAim(
   from: IAutoMovieVector3,
   target: IAutoMovieVector3,
   tolerance: number,
-  aim: (point: IAutoMovieVector3) => IAutoMovieResult<ITraceWristReading, IAutoMovieMotionError, null>,
+  aim: (
+    point: IAutoMovieVector3,
+  ) => IAutoMovieResult<ITraceWristReading, IAutoMovieMotionError, null>,
 ): IAutoMovieResult<ITraceWrist, IAutoMovieMotionError, null> {
   let point: IAutoMovieVector3 = from;
   let closest: IAutoMovieVector3 = from;
@@ -82,7 +84,9 @@ export function traceWristAim(
     reading = advanced.value;
     gap = miss;
 
-    function aimDerivative(axis: keyof IAutoMovieVector3): IAutoMovieResult<IAutoMovieVector3, IAutoMovieMotionError, null> {
+    function aimDerivative(
+      axis: keyof IAutoMovieVector3,
+    ): IAutoMovieResult<IAutoMovieVector3, IAutoMovieMotionError, null> {
       const mapped: ReturnType<typeof aim> = observe({
         ...point,
         [axis]: point[axis] + step,

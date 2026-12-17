@@ -80,7 +80,8 @@ export function layerEquineTieArchetype<Id extends string, D extends string>(
     if (t < tie.tie.from) return hanging(sample);
     if (t < knotted) return along(tie.tie, t, sample, false);
     if (t < loosed) return top;
-    if (t < endEquineTieArchetype(tie.untie!)) return along(tie.untie!, t, sample, true);
+    if (t < endEquineTieArchetype(tie.untie!))
+      return along(tie.untie!, t, sample, true);
     return hanging(sample);
   }
   // Tying carries the lead to the bar's top, then wraps; untying unwraps, then carries it back.

@@ -51,8 +51,11 @@ export function meanArchetypeMassArithmetic(
       const term: number = weight * coordinate;
       lost ||=
         (weights[i] !== 0 && weight < ARCHETYPE_MASS_ARITHMETIC_NORMAL) ||
-        (coordinates[i] !== 0 && Math.abs(coordinate) < ARCHETYPE_MASS_ARITHMETIC_NORMAL) ||
-        (weight !== 0 && coordinate !== 0 && Math.abs(term) < ARCHETYPE_MASS_ARITHMETIC_NORMAL);
+        (coordinates[i] !== 0 &&
+          Math.abs(coordinate) < ARCHETYPE_MASS_ARITHMETIC_NORMAL) ||
+        (weight !== 0 &&
+          coordinate !== 0 &&
+          Math.abs(term) < ARCHETYPE_MASS_ARITHMETIC_NORMAL);
       numerator += term;
       denominator += weight;
     }

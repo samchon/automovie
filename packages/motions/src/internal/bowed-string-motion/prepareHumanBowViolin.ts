@@ -60,14 +60,17 @@ export function prepareHumanBowViolin(
     context.params.duration ?? 1,
     { kind: "range", minimum: 0, maximum: null, open: "minimum", unit: "s" },
   );
-  if (!requested.success) return humanValidationFailure(context, requested.errors);
+  if (!requested.success)
+    return humanValidationFailure(context, requested.errors);
   const stroke: number = requested.value;
   const fixture: ReturnType<typeof AutoMovieMotionHumanObject.check> = AutoMovieMotionHumanObject.check(
     context,
     { prop: violin, kind: "fixture" },
   );
   if (!fixture.success) {
-    return { ...fixture, errors: fixture.errors.map((error: IAutoMovieMotionError): IAutoMovieMotionError =>
+    return { ...fixture, errors: fixture.errors.map((
+      error: IAutoMovieMotionError,
+    ): IAutoMovieMotionError =>
       ({ ...error, axis: "violin", path: "violin", source: error.source ?? error })) };
   }
   const frame: IAutoMovieMotionFrameTargetSite & { entity: string } = {
@@ -106,7 +109,8 @@ export function prepareHumanBowViolin(
         { name: "lift", length: { type: "range", range: HUMAN_BOW_LIFT } },
       ],
     });
-  if (!clock.success) return withContactWarnings(clock, holder, fixture, course);
+  if (!clock.success)
+    return withContactWarnings(clock, holder, fixture, course);
   const phases: IAutoMovieMotionHumanPhases<HumanBowInstant> = clock.value;
   const effector: IAutoMovieMotionHumanEffectorHeld = {
     type: "held",

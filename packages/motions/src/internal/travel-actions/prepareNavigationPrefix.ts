@@ -16,7 +16,9 @@ import type { prepareLocomotion } from "../step/prepareLocomotion";
 export function prepareNavigationPrefix(
   path: AutoMovieMotionHumanNavigation.IPath,
   available: number,
-  prepare: (waypoints: AutoMovieMotionHumanNavigation.IPath["waypoints"]) => ReturnType<typeof prepareLocomotion>,
+  prepare: (
+    waypoints: AutoMovieMotionHumanNavigation.IPath["waypoints"],
+  ) => ReturnType<typeof prepareLocomotion>,
 ): IAutoMovieResult.ISuccess<IAutoMovieMotionHumanStep.IPreparedLocomotion, IAutoMovieMotionError> | undefined {
   let from: IAutoMovieVector3 = path.origin;
   let length: number = 0;
@@ -29,7 +31,9 @@ export function prepareNavigationPrefix(
     length += span;
     return span === 0 ? [] : [{ origin, to, start, span, delta }];
   });
-  function at(distance: number): AutoMovieMotionHumanNavigation.IPath["waypoints"] {
+  function at(
+    distance: number,
+  ): AutoMovieMotionHumanNavigation.IPath["waypoints"] {
     const sequence: IAutoMovieVector3[] = [];
     for (const { origin, to, start, span, delta } of spans) {
       if (distance <= start + span) {

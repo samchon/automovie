@@ -8,8 +8,8 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanBase } from "../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanCustody } from "../../primitives/human/authoring/custody/AutoMovieMotionHumanCustody";
+import { AutoMovieMotionHumanBase } from "../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanPose } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanPose";
 import { prepareHumanExerciseKeys } from "../exercise-keys/prepareHumanExerciseKeys";
 import { joinHumanParts } from "../part-composition/joinHumanParts";
@@ -42,7 +42,9 @@ export function poseExercise<Instant extends string>(
     fingers === undefined
       ? props.keys
       : props.keys.map(
-          (key: IAutoMovieMotionHumanBase.ISupportKey<Instant>): IAutoMovieMotionHumanBase.ISupportKey<Instant> => ({
+          (
+            key: IAutoMovieMotionHumanBase.ISupportKey<Instant>,
+          ): IAutoMovieMotionHumanBase.ISupportKey<Instant> => ({
             ...key,
             posture: {
               ...key.posture,

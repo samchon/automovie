@@ -1,5 +1,8 @@
 import { AutoMovieCoreLoftPoint } from "@automovie/core";
-import type { IAutoMovieHumanConicLoft, IAutoMovieViewLoft } from "@automovie/interface";
+import type {
+  IAutoMovieHumanConicLoft,
+  IAutoMovieViewLoft,
+} from "@automovie/interface";
 
 import { AutoMovieHumanConicLoft } from "../../../generation/body/surface/AutoMovieHumanConicLoft";
 import { humanPalmFanNormal } from "../../limbs/digit-roots/humanPalmFanNormal";
@@ -97,7 +100,9 @@ export function measureHumanDigitFanSeams(
   // between their axes, 12.3 mm from each, but the big toe is the wider: its skin crossed the plane by 1.1 to 1.5 mm from 8 to 18 mm
   // along the seam, and the web scan's rays there ran on inside the big toe (31 to 47 mm) and were left out. The gap's middle stands
   // 3.1 mm toward the index toe there, and within 0.7 mm of the mean-direction plane at every other seam.
-  const firstRings: number[][][] = fan.map((digit: IAutoMovieHumanConicLoft.IFamily): number[][] => {
+  const firstRings: number[][][] = fan.map((
+    digit: IAutoMovieHumanConicLoft.IFamily,
+  ): number[][] => {
     const loft: IAutoMovieViewLoft.IResult = AutoMovieHumanConicLoft.create(
       { ...digit, tips: [null, digit.tips?.[1] ?? null] },
       digit.knots,
@@ -110,7 +115,10 @@ export function measureHumanDigitFanSeams(
       chain,
       digit.knots[0]!,
     ));
-    return Array.from({ length: sampling.headingPhases }, (_: unknown, k: number): number[] =>
+    return Array.from({ length: sampling.headingPhases }, (
+      _: unknown,
+      k: number,
+    ): number[] =>
       knotAt((2 * Math.PI * k) / sampling.headingPhases),
     );
   });

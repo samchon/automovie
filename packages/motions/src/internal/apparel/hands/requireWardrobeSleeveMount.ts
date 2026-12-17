@@ -9,7 +9,10 @@ import { wardrobeFinding } from "./wardrobeFinding";
 /**
  * Admit a supported jacket close enough to the wearer's own collar.
  */
-export function requireWardrobeSleeveMount(subject: string, distance: number): IAutoMovieResult<string, IAutoMovieMotionError, null> {
+export function requireWardrobeSleeveMount(
+  subject: string,
+  distance: number,
+): IAutoMovieResult<string, IAutoMovieMotionError, null> {
   if (distance > 0.12)
     return refuseHumanMotion(wardrobeFinding(
       "prop",

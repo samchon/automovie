@@ -20,5 +20,6 @@ export function packHumanSkinPositions(
   // Bound aggregate decoded position storage to eight times its wire size.
   // Even signed input cannot request arbitrary allocations through metadata.
   return packed.length * 8 >= planes.length && packed.length + 64 < planes.length
-    ? packed : null;
+    ? packed
+    : null;
 }

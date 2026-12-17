@@ -6,7 +6,10 @@ import type { EdgeReader } from "./EdgeReader";
 /**
  * One fixed edge's prerequisites.
  */
-export function prepareEdge(a: IAutoMovieVector3, b: IAutoMovieVector3): EdgeReader {
+export function prepareEdge(
+  a: IAutoMovieVector3,
+  b: IAutoMovieVector3,
+): EdgeReader {
   const ab: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(b, a);
   const span: number = AutoMovieCoreVector3.dot(ab, ab);
   if (span === 0) return (): IAutoMovieVector3 => ({ ...a });

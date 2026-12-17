@@ -6,4 +6,7 @@ import { compileMotionSummary } from "../motion-compiler/composition/compileMoti
  * Each occurrence binds the carries, the lift's seconds and the cuts.
  */
 export const compileHumanCarriedBearing: ReturnType<typeof compileMotionAction<"bearing">> =
-  compileMotionAction("bearing", compileMotionSummary("tail", { overlay: true }));
+  compileMotionAction(
+    "bearing",
+    compileMotionSummary("tail", { overlay: true }),
+  );

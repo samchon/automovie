@@ -36,7 +36,8 @@ export function digitTracks(
         { type: "stop", time: at, value: held },
         { type: "stop", time: until, value: held },
       ];
-      if (back !== undefined) angles.push({ type: "stop", time: back, value: read(returned!) });
+      if (back !== undefined)
+        angles.push({ type: "stop", time: back, value: read(returned!) });
       return prepareHumanJointTrack({ bone, start, end: back ?? end, blend: "replace", angles }, "generatedStops");
     },
   );

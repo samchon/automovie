@@ -38,7 +38,8 @@ export function prepareCannonPrime(
         open: "minimum",
         unit: "m",
       });
-    if (!admitted.success) return humanValidationFailure(context, admitted.errors);
+    if (!admitted.success)
+      return humanValidationFailure(context, admitted.errors);
     const result: ReturnType<typeof AutoMovieMotionHumanAffordance.operate> =
       AutoMovieMotionHumanAffordance.operate({
         ...context,
@@ -92,7 +93,8 @@ export function prepareCannonPrime(
         maximum: null,
         unit: "s",
       });
-    if (!admitted.success) return humanValidationFailure(context, admitted.errors);
+    if (!admitted.success)
+      return humanValidationFailure(context, admitted.errors);
   }
   return AutoMovieMotionHumanTouch.touch({
     ...context,

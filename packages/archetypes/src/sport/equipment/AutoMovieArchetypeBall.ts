@@ -7,8 +7,8 @@ import { BALL_BUILD_KINDS } from "../../internal/ball-equipment/BALL_BUILD_KINDS
 import { BALL_BUILD_TWO_HANDS } from "../../internal/ball-equipment/BALL_BUILD_TWO_HANDS";
 import { BALL_BUILD_UNITS } from "../../internal/ball-equipment/BALL_BUILD_UNITS";
 import { createBallArchetype } from "../../internal/seeded-parameters/createBallArchetype";
-import { AutoMovieArchetypeOvalBall } from "./AutoMovieArchetypeOvalBall";
 import { AutoMovieArchetypePuck } from "../ball/AutoMovieArchetypePuck";
+import { AutoMovieArchetypeOvalBall } from "./AutoMovieArchetypeOvalBall";
 import { AutoMovieArchetypeSphericalBall } from "./AutoMovieArchetypeSphericalBall";
 
 /** Constructs the ball archetype from its recipe. */

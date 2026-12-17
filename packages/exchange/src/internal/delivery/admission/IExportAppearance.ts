@@ -1,4 +1,8 @@
-import type { IAutoMovieImage, IAutoMovieMaterial, IAutoMovieModelPart } from "@automovie/interface";
+import type {
+  IAutoMovieImage,
+  IAutoMovieMaterial,
+  IAutoMovieModelPart,
+} from "@automovie/interface";
 
 /** Per-model lookup retained only until the writer resolves material bindings. */
 export interface IExportAppearance {

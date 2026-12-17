@@ -47,7 +47,9 @@ export function humanToothCrown(
   // Held sections `(station, half width, labial, lingual)` from the neck to
   // the rounded tip, the station from the stub's end.
   const held: [number, number, number, number][] = humanToothCrownRows(crown, height).map(
-    ([above, half, labial, lingual]: [number, number, number, number]): [number, number, number, number] => [
+    (
+      [above, half, labial, lingual]: [number, number, number, number],
+    ): [number, number, number, number] => [
       stub + above,
       half,
       labial,
@@ -58,7 +60,9 @@ export function humanToothCrown(
   const edge: number = stub + height;
   const rows: [number, number, number, number][] = [
     [0, 0, 0, 0],
-    ...HUMAN_MOUTH_ROUNDED_END.map(([share, reach]: readonly [number, number]): [number, number, number, number] =>
+    ...HUMAN_MOUTH_ROUNDED_END.map((
+      [share, reach]: readonly [number, number],
+    ): [number, number, number, number] =>
       scaled(first, share * stub, reach),
     ),
     ...held,

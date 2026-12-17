@@ -18,7 +18,9 @@ export function prepareGarmentClosures(
   mechanism: Closures.IMechanism,
 ): IAutoMovieResult<Closures.IState, IAutoMovieConstraintError, null> {
   const zip: boolean = mechanism.type === "zipper";
-  const dimension: number = mechanism.type === "zipper" ? mechanism.width : mechanism.radius;
+  const dimension: number = mechanism.type === "zipper"
+    ? mechanism.width
+    : mechanism.radius;
   if (!(dimension > 0 && Number.isFinite(dimension)))
     return closureError("mechanism", dimension, "a finite positive button radius or slider width");
   if (sites.length < (zip ? 2 : 1))
@@ -44,8 +46,10 @@ export function prepareGarmentClosures(
   let forward: boolean | undefined;
   let distance: number = 0;
   for (const [i, site] of sites.entries()) {
-    const left: number = vertices.get(key(site.left.panel, site.left.point)) ?? -1;
-    const right: number = vertices.get(key(site.right.panel, site.right.point)) ?? -1;
+    const left: number = vertices.get(key(site.left.panel, site.left.point)) ??
+      -1;
+    const right: number = vertices.get(key(site.right.panel, site.right.point)) ??
+      -1;
     const path: string = `sites[${i}]`;
     if (!site.id || names.has(site.id) || left < 0 || right < 0 || left === right ||
         used.has(left) || used.has(right))
@@ -74,7 +78,15 @@ export function prepareGarmentClosures(
     }
     const fan: [number, number][] = [];
     if (!zip) fans.set(right, fan);
-    track.push({ id: site.id, left, right, mass: a, share: b / (a + b), distance, fan });
+    track.push({
+      id: site.id,
+      left,
+      right,
+      mass: a,
+      share: b / (a + b),
+      distance,
+      fan,
+    });
   }
   if (!zip)
     for (let i: number = 0; i < mesh.indices.length; i += 3)

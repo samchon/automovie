@@ -11,8 +11,8 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieMotionHumanAuthoring } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanAuthoring";
-import { AutoMovieMotionHumanPhases } from "../../primitives/human/authoring/timing/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanReach } from "../../primitives/human/authoring/reach/AutoMovieMotionHumanReach";
+import { AutoMovieMotionHumanPhases } from "../../primitives/human/authoring/timing/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanVariation } from "../../primitives/human/authoring/variation/AutoMovieMotionHumanVariation";
 import type { AutoMovieMotionHumanCarrying } from "../../templates/interaction/carrying/AutoMovieMotionHumanCarrying";
 import { admitHumanNumericRange } from "../human-refusal-diagnostics/admitHumanNumericRange";
@@ -87,7 +87,8 @@ export function carryingCarryHang(
       unit: "s",
     },
   );
-  if (!duration.success) return withContactWarnings(duration, { warnings }, travel);
+  if (!duration.success)
+    return withContactWarnings(duration, { warnings }, travel);
   const timed: ReturnType<typeof AutoMovieMotionHumanPhases.sequenceResult<"settle" | "settled">> =
     AutoMovieMotionHumanPhases.sequenceResult(context, {
       phases: [
@@ -95,7 +96,8 @@ export function carryingCarryHang(
         { name: "settled", length: duration.value - settle, fixed: true },
       ],
     });
-  if (!timed.success) return withContactWarnings(timed, { warnings }, travel, duration);
+  if (!timed.success)
+    return withContactWarnings(timed, { warnings }, travel, duration);
   const phases: IAutoMovieMotionHumanPhases<HangInstant> = timed.value;
   return withContactWarnings(prepareHangingCarry(context, {
     clocks: [phases],

@@ -6,7 +6,11 @@ import { AutoMovieCoreEnvelope } from "@automovie/core";
  * @param length The line's length, mm.
  * @returns The factor at a length from the metatarsal head, in millimetres.
  */
-export function humanFootToeRootFlarePrepareFactor(length: number): (s: number) => number {
+export function humanFootToeRootFlarePrepareFactor(
+  length: number,
+): (
+  s: number,
+) => number {
   const fade: number = FADE * length;
   const smooth: (ratio: number) => number =
     AutoMovieCoreEnvelope.prepareSmooth();

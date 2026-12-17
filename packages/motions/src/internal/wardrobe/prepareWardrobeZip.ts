@@ -8,8 +8,8 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanGrip } from "../../primitives/human/authoring/custody/AutoMovieMotionHumanGrip";
-import { AutoMovieMotionHumanPhases } from "../../primitives/human/authoring/timing/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanReach } from "../../primitives/human/authoring/reach/AutoMovieMotionHumanReach";
+import { AutoMovieMotionHumanPhases } from "../../primitives/human/authoring/timing/AutoMovieMotionHumanPhases";
 import type { AutoMovieMotionHumanWardrobe } from "../../templates/everyday/dressing/AutoMovieMotionHumanWardrobe";
 import { defineHumanCuts } from "../action-cuts/defineHumanCuts";
 import { admitHumanEntryFreeHand } from "../action-entry/admitHumanEntryFreeHand";
@@ -92,17 +92,19 @@ export function prepareWardrobeZip(
         ],
       }),
       clocks: [phases],
-      operands: [{
-        type: "gripDrive",
-        props: {
-          target,
-          effector: { type: "hand", side, surface: "grip" },
-          mechanism: { type: "slide", travel },
-          time: "zipHeld",
-          holdEnd: "strokeEnd",
-          end: "end",
+      operands: [
+        {
+          type: "gripDrive",
+          props: {
+            target,
+            effector: { type: "hand", side, surface: "grip" },
+            mechanism: { type: "slide", travel },
+            time: "zipHeld",
+            holdEnd: "strokeEnd",
+            end: "end",
+          },
         },
-      }],
+      ],
     },
   );
   return withContactWarnings(prepared, { warnings }, measured, timed);

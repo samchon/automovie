@@ -56,7 +56,10 @@ export function prepareHumanGripPalmClear(
   body: IAutoMovieMotionHumanBody,
   side: AutoMovieHumanSide,
   target: IAutoMovieMotionHumanGrasp.ITarget,
-): (wrist: IAutoMovieMotionHumanHand.IWrist, filmTime?: number) => IAutoMovieResult<IAutoMovieMotionHumanHand.IWrist, IAutoMovieMotionError, null> {
+): (
+  wrist: IAutoMovieMotionHumanHand.IWrist,
+  filmTime?: number,
+) => IAutoMovieResult<IAutoMovieMotionHumanHand.IWrist, IAutoMovieMotionError, null> {
   const hand: AutoMovieHumanoidBone = `${side}Hand`;
   const palm = body.colliders.segments.find(
     ({ bone }: { bone: string }): boolean => bone === hand,

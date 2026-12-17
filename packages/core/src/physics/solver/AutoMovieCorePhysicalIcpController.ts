@@ -2,8 +2,8 @@ import { PHYSICAL_ICP_CONTROLLER_ZULU } from "../../internal/icp-controller/PHYS
 import { createPhysicalIcpController } from "../../internal/icp-controller/createPhysicalIcpController";
 import { initializePhysicalIcpController } from "../../internal/icp-controller/initializePhysicalIcpController";
 import { preparePhysicalIcpControllerUpdate } from "../../internal/icp-controller/preparePhysicalIcpControllerUpdate";
-import type { AutoMovieCorePhysicalAngularMomentumIntegrator } from "../dynamics/AutoMovieCorePhysicalAngularMomentumIntegrator";
 import type { AutoMovieCorePhysicalPlanarPolygon } from "../collision/AutoMovieCorePhysicalPlanarPolygon";
+import type { AutoMovieCorePhysicalAngularMomentumIntegrator } from "../dynamics/AutoMovieCorePhysicalAngularMomentumIntegrator";
 
 /**
  * The controller's state, parameters and result.

@@ -13,6 +13,9 @@ export namespace AutoMovieHumanBodySources {
   export function create(
     input: IAutoMovieHumanBodySources.IInput,
   ): IAutoMovieHumanBodySources.IOriginal {
-    return humanBodySourcesCreate(humanBodyAnatomyPrepare(input.params), () => input);
+    return humanBodySourcesCreate(
+      humanBodyAnatomyPrepare(input.params),
+      () => input,
+    );
   }
 }

@@ -1,5 +1,3 @@
-import type { IAutoMovieMotionPlacementInput } from "./IAutoMovieMotionPlacementInput";
-import type { IAutoMovieMotionPickUpBinding } from "./IAutoMovieMotionPickUpBinding";
 import type { IAutoMovieMotionAckermannVehicleBinding } from "./IAutoMovieMotionAckermannVehicleBinding";
 import type { IAutoMovieMotionDraftCartBinding } from "./IAutoMovieMotionDraftCartBinding";
 import type { IAutoMovieMotionFlightBounceBinding } from "./IAutoMovieMotionFlightBounceBinding";
@@ -9,6 +7,8 @@ import type { IAutoMovieMotionHumanInput } from "./IAutoMovieMotionHumanInput";
 import type { IAutoMovieMotionLeggedSupportBinding } from "./IAutoMovieMotionLeggedSupportBinding";
 import type { IAutoMovieMotionLeggedTimingBinding } from "./IAutoMovieMotionLeggedTimingBinding";
 import type { IAutoMovieMotionOpaqueInput } from "./IAutoMovieMotionOpaqueInput";
+import type { IAutoMovieMotionPickUpBinding } from "./IAutoMovieMotionPickUpBinding";
+import type { IAutoMovieMotionPlacementInput } from "./IAutoMovieMotionPlacementInput";
 import type { IAutoMovieMotionScalarInput } from "./IAutoMovieMotionScalarInput";
 import type { IAutoMovieMotionSecondsInput } from "./IAutoMovieMotionSecondsInput";
 import type { IAutoMovieMotionSelectorInput } from "./IAutoMovieMotionSelectorInput";

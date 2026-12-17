@@ -24,7 +24,8 @@ export function walkServiceSystem(
   );
   if (!nodes.has(system.root)) return [];
 
-  const owner: ReadonlyMap<string, IAutoMovieServiceNode> = owners ?? portOwners(network);
+  const owner: ReadonlyMap<string, IAutoMovieServiceNode> = owners ??
+    portOwners(network);
   const forward: Map<string, string[]> = new Map<string, string[]>();
   const backward: Map<string, string[]> = new Map<string, string[]>();
   for (const segment of network.segments) {
@@ -41,7 +42,8 @@ export function walkServiceSystem(
   for (let index: number = 0; index < queue.length; ++index) {
     const current: string = queue[index]!;
     const node: IAutoMovieServiceNode = nodes.get(current)!;
-    if (closedValvesBlock && node.state !== null && node.state.opening === 0) continue;
+    if (closedValvesBlock && node.state !== null && node.state.opening === 0)
+      continue;
     const next: string[] =
       system.flow === "from-root"
         ? (forward.get(current) ?? [])

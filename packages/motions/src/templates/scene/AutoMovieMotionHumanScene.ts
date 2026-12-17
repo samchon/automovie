@@ -5,13 +5,13 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import type { AutoMovieMotionHumanChainCore } from "../../primitives/human/chain/AutoMovieMotionHumanChainCore";
 import { clearMug as sceneHouseholdClearMug } from "../../internal/scene/scene-household/clearMug";
 import { respond as sceneSocialRespond } from "../../internal/scene/scene-social/respond";
 import { sceneCanine } from "../../internal/scene/sceneCanine";
 import { sceneLookBack } from "../../internal/scene/sceneLookBack";
 import { sceneMountedPropDisplay } from "../../internal/scene/sceneMountedPropDisplay";
 import { scenePropCueResponse } from "../../internal/scene/scenePropCueResponse";
+import type { AutoMovieMotionHumanChainCore } from "../../primitives/human/chain/AutoMovieMotionHumanChainCore";
 
 /** Stock scene recipes that append an authored beat to a performer's chain. */
 export namespace AutoMovieMotionHumanScene {

@@ -16,9 +16,9 @@ import { measureInspectionDefects } from "../../internal/displayed-geometry/meas
 import { measureInspectionEdges } from "../../internal/displayed-geometry/measureInspectionEdges";
 import { measureInspectionMeshes } from "../../internal/displayed-geometry/measureInspectionMeshes";
 import { measureInspectionPaths } from "../../internal/displayed-geometry/measureInspectionPaths";
+import type { IAutoMovieRenderViewerSubjectBounds } from "../viewer/IAutoMovieRenderViewerSubjectBounds";
 import type { IAutoMovieRenderInspectionMeasured } from "./IAutoMovieRenderInspectionMeasured";
 import type { IAutoMovieRenderInspectionPath } from "./IAutoMovieRenderInspectionPath";
-import type { IAutoMovieRenderViewerSubjectBounds } from "../viewer/IAutoMovieRenderViewerSubjectBounds";
 
 /** Public operations for Auto Movie Render Inspection Geometry. */
 export namespace AutoMovieRenderInspectionGeometry {

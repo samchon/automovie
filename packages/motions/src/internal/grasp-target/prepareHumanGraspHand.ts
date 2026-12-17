@@ -61,7 +61,9 @@ export function prepareHumanGraspHand(
   // A plane rests on the heel, but a ball can reach the hollow of the
   // palm. The tangent depth in wrist space is invariant under every turn
   // and tilt of this grip. Bind it once for each requested diameter.
-  const support = form === "flat" ? prepareCatchSphereHandSupport(body, side) : undefined;
+  const support = form === "flat"
+    ? prepareCatchSphereHandSupport(body, side)
+    : undefined;
   const offsets = new Map<number, number>();
   let heel: IAutoMovieVector3 | undefined;
   function depth(width: number): number {
@@ -83,7 +85,8 @@ export function prepareHumanGraspHand(
       heel ??= humanHandPrepareOffset(body, side, "palm", "flat")().point;
       return {
         point: AutoMovieCoreVector3.subtract(
-          target.point, AutoMovieCoreQuaternion.rotateVector(rotation, heel),
+          target.point,
+          AutoMovieCoreQuaternion.rotateVector(rotation, heel),
         ),
         rotation,
       };
@@ -102,7 +105,12 @@ export function prepareHumanGraspHand(
       ),
       rotation,
     };
-    const back: number = humanGraspHandClearance(phalanges, target, wrist, form === "flat");
+    const back: number = humanGraspHandClearance(
+      phalanges,
+      target,
+      wrist,
+      form === "flat",
+    );
     return back === 0
       ? wrist
       : {

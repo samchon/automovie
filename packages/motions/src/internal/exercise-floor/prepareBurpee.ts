@@ -113,7 +113,9 @@ export function prepareBurpee(
     ...HumanHandShape("left", "flat"),
     ...HumanHandShape("right", "flat"),
   };
-  const shape = (pose: IAutoMovieMotionHumanLieDown.IPose): IAutoMovieMotionHumanExerciseKey.IKey =>
+  const shape = (
+    pose: IAutoMovieMotionHumanLieDown.IPose,
+  ): IAutoMovieMotionHumanExerciseKey.IKey =>
     ({ ...pose, joints: { ...flatHands, ...pose.joints }, yaw: 0, lift: 0 });
   const down: IAutoMovieMotionHumanExerciseKey.IKey = shape(crouch);
   const long: IAutoMovieMotionHumanExerciseKey.IKey = shape(plank);
@@ -126,18 +128,28 @@ export function prepareBurpee(
     rightLowerArm: [0, 0, 0],
   });
   const contacts: IAutoMovieMotionHumanBase.ISupportContact<string>[] = SIDES.flatMap(
-    (side: AutoMovieHumanSide): IAutoMovieMotionHumanBase.ISupportContact<string>[] => [
-      ...standingExerciseFeet(context, side, reps.flatMap((n: number): IAutoMovieMotionHumanFoot.IPatternWindow<string>[] => [
+    (
+      side: AutoMovieHumanSide,
+    ): IAutoMovieMotionHumanBase.ISupportContact<string>[] => [
+      ...standingExerciseFeet(context, side, reps.flatMap((
+        n: number,
+      ): IAutoMovieMotionHumanFoot.IPatternWindow<string>[] => [
         { leave: `palms${n}`, time: `tucked${n}` },
         { leave: `takeoff${n}`, time: `landed${n}` },
-      ]), "ball").map((contact: IAutoMovieMotionHumanBase.ISupportContact<string>): IAutoMovieMotionHumanBase.ISupportContact<string> => ({ ...contact, lift: footLift })),
-      ...reps.flatMap((n: number): IAutoMovieMotionHumanBase.ISupportContact<string>[] => [
+      ]), "ball").map((
+        contact: IAutoMovieMotionHumanBase.ISupportContact<string>,
+      ): IAutoMovieMotionHumanBase.ISupportContact<string> => ({ ...contact, lift: footLift })),
+      ...reps.flatMap((
+        n: number,
+      ): IAutoMovieMotionHumanBase.ISupportContact<string>[] => [
         { effector: { type: "hand", side, surface: "palm" }, target: palms[side], start: `palms${n}`, end: `tucked${n}` },
         { effector: { type: "foot", side, point: "toe" }, target: toes[side], start: `plank${n}`, end: `pressed${n}`, lift: footLift },
       ]),
     ],
   );
-  contacts.push(...reps.map((n: number): IAutoMovieMotionHumanBase.ISupportContact<string> => ({
+  contacts.push(...reps.map((
+    n: number,
+  ): IAutoMovieMotionHumanBase.ISupportContact<string> => ({
     effector: { type: "region", region: "sternum" },
     target: floor,
     start: `chest${n}`, end: `press${n}`,

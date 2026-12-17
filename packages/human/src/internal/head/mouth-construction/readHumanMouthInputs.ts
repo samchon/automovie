@@ -497,7 +497,8 @@ export function readHumanMouthInputs(
       const entry: IScanSample | undefined = scanned[idx];
       // The coarse pass accepts both converged jets and Taylor estimates.
       // Only the estimates need a fresh evaluation at the corrected position.
-      if (entry === undefined || entry.sample.exact || polished[idx] === 1) return;
+      if (entry === undefined || entry.sample.exact || polished[idx] === 1)
+        return;
       polished[idx] = 1;
       const exact: IProjectedSample | null = solveProject(
         entry.y,
@@ -616,11 +617,7 @@ export function readHumanMouthInputs(
     const found: {
       readonly row: IHumanMouthValleyRow;
       readonly sample: IProjectedSample;
-    } = valleyAt(
-      (width * k) / params.contactSamples,
-      near,
-      seed,
-    );
+    } = valleyAt((width * k) / params.contactSamples, near, seed);
     if (k === 0) middleSample = found.sample;
     valley.push(found.row);
     near = found.row.y;
@@ -709,7 +706,11 @@ export function readHumanMouthInputs(
     const [a, b]: readonly [number, number] = HUMAN_MOUTH_PRIOR_JAW_CENTRE;
     jaw = [middle.x + a * dx - b * dy, middle.y + a * dy + b * dx];
   } else jaw = [middle.x + jawOffsetMm[0], middle.y + jawOffsetMm[1]];
-  if (!Number.isFinite(gonion) || !Number.isFinite(jaw[0]) || !Number.isFinite(jaw[1]))
+  if (
+    !Number.isFinite(gonion) ||
+    !Number.isFinite(jaw[0]) ||
+    !Number.isFinite(jaw[1])
+  )
     throw new RangeError("mouth mandibular coordinates must be finite");
   return {
     inputs: {

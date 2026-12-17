@@ -35,7 +35,9 @@ import { humanNativeFamilyVector } from "./humanNativeFamilyVector";
 /**
  * Generate complete planar controls, independent fixed-direction features and native source functions together.
  */
-export function humanNativeFamilyCreate(spec: AutoMovieHumanNativeFamily.ISpec): IAutoMovieHumanConicLoft.IFamily {
+export function humanNativeFamilyCreate(
+  spec: AutoMovieHumanNativeFamily.ISpec,
+): IAutoMovieHumanConicLoft.IFamily {
   const prior: IAutoMovieHumanConicLoft.IFamily = spec.original;
   const stored: IAutoMovieViewPart | undefined = spec.originals.get(prior.name);
   if (stored === undefined)
@@ -62,12 +64,19 @@ export function humanNativeFamilyCreate(spec: AutoMovieHumanNativeFamily.ISpec):
   const profile: AutoMovieHumanNativeScaleProfile.IScale | null =
     humanNativeScaleProfileOf(spec.scale);
   let uniform: boolean =
-    (profile === null || profile.constant !== null) && firstScale[0] === firstScale[1];
-  const columns: number[][] = prior.knots.map((s: number, k: number): number[] => {
+    (profile === null ||
+      profile.constant !== null) &&
+      firstScale[0] === firstScale[1];
+  const columns: number[][] = prior.knots.map((
+    s: number,
+    k: number,
+  ): number[] => {
     const scale: AutoMovieVector2Tuple = k === 0 ? firstScale : spec.scale(s);
     if (!(scale[0] > 0 && scale[1] > 0 && scale.every(Number.isFinite)))
       throw new Error("Native section scales must be positive and finite at " + s);
-    if (scale[0] !== firstScale[0] || scale[1] !== firstScale[1] || mapped[k] !== s)
+    if (
+      scale[0] !== firstScale[0] || scale[1] !== firstScale[1] || mapped[k] !== s
+    )
       uniform = false;
     const values: number[] = prior.values.map((row: number[]): number => row[k]!);
     return scale[0] === 1 && scale[1] === 1
@@ -78,7 +87,11 @@ export function humanNativeFamilyCreate(spec: AutoMovieHumanNativeFamily.ISpec):
     (_: number[], f: number): number[] =>
       columns.map((column: number[]): number => column[f]!),
   );
-  function mapCentre(s: number, point: AutoMovieVector2Tuple, inverse: boolean): AutoMovieVector2Tuple {
+  function mapCentre(
+    s: number,
+    point: AutoMovieVector2Tuple,
+    inverse: boolean,
+  ): AutoMovieVector2Tuple {
     const factors: AutoMovieVector2Tuple = spec.scale(s);
     const centre: AutoMovieVector2Tuple = centreAt(s);
     function map(k: 0 | 1): number {
@@ -89,7 +102,9 @@ export function humanNativeFamilyCreate(spec: AutoMovieHumanNativeFamily.ISpec):
     }
     return [map(0), map(1)];
   }
-  function tip(end: IAutoMovieHumanConicLoft.ITip | null): IAutoMovieHumanConicLoft.ITip | null {
+  function tip(
+    end: IAutoMovieHumanConicLoft.ITip | null,
+  ): IAutoMovieHumanConicLoft.ITip | null {
     return end === null ? null : {
       ...end,
       from: station(end.from),
@@ -112,7 +127,9 @@ export function humanNativeFamilyCreate(spec: AutoMovieHumanNativeFamily.ISpec):
   /**
    * The caller cap/scalar scope is prepared once, independently of tessellation.
    */
-  function prepareSource(family: IAutoMovieHumanConicLoft.IFamily): IPreparedSource {
+  function prepareSource(
+    family: IAutoMovieHumanConicLoft.IFamily,
+  ): IPreparedSource {
     const selected: IAutoMovieViewPart | undefined = spec.authority === undefined
       ? undefined
       : chooseHumanNativeSource(spec.authority, family, made, spec.originals);
@@ -138,15 +155,21 @@ export function humanNativeFamilyCreate(spec: AutoMovieHumanNativeFamily.ISpec):
       function matchesScope(): boolean {
         if (!equalHumanNativeFamilyTips(family.tips, made.tips)) return false;
         const [bottom, top] = family.tips ?? [null, null];
-        return (bottom !== null) === (original.pole === "bottom" || original.pole === "both") &&
-          (top !== null) === (original.pole === "top" || original.pole === "both") &&
+        return (bottom !==
+          null) === (original.pole === "bottom" ||
+          original.pole === "both") &&
+          (top !==
+            null) === (original.pole === "top" ||
+            original.pole === "both") &&
           (bottom?.tip ?? rows![0]) === original.stations[0] &&
           (top?.tip ?? rows!.at(-1)) === original.stations.at(-1);
       }
       // A request whose caps differ from the generated family's (production drops a limb's distal cap, as its original source does)
       // has its own source function: the original controls under the requested caps, unscaled. A jet-carrying scale applies to that
       // function as it does to the stored original; scaling its knot controls instead would miss the law between the family's knots.
-      function uncap(end: IAutoMovieHumanConicLoft.ITip | null): IAutoMovieHumanConicLoft.ITip | null {
+      function uncap(
+        end: IAutoMovieHumanConicLoft.ITip | null,
+      ): IAutoMovieHumanConicLoft.ITip | null {
         return end === null || end.centre === undefined
           ? end
           : {
@@ -392,7 +415,10 @@ export function humanNativeFamilyCreate(spec: AutoMovieHumanNativeFamily.ISpec):
         ? { reliefs: undefined }
         : { reliefs: family.reliefs }),
     }),
-    part: (family: IAutoMovieHumanConicLoft.IFamily, requested: number[]): IAutoMovieViewPart => {
+    part: (
+      family: IAutoMovieHumanConicLoft.IFamily,
+      requested: number[],
+    ): IAutoMovieViewPart => {
       // Layer/refinement requests cannot select another scalar function.
       if (
         requested.length < 2 ||
@@ -439,8 +465,12 @@ export function humanNativeFamilyCreate(spec: AutoMovieHumanNativeFamily.ISpec):
       );
       return humanConicLoftSampled(family, actual, wall);
     },
-    mirror: (family: IAutoMovieHumanConicLoft.IFamily, name: string): IAutoMovieHumanConicLoft.IFamily => {
-      if (spec.authority !== undefined) chooseHumanNativeSource(spec.authority, family, made, spec.originals);
+    mirror: (
+      family: IAutoMovieHumanConicLoft.IFamily,
+      name: string,
+    ): IAutoMovieHumanConicLoft.IFamily => {
+      if (spec.authority !== undefined)
+        chooseHumanNativeSource(spec.authority, family, made, spec.originals);
       const mirrored: IAutoMovieHumanConicLoft.IFamily = humanConicLoftMirror(
         { ...family, native: undefined },
         name,

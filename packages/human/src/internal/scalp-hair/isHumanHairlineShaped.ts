@@ -4,5 +4,7 @@ import type { AutoMovieHumanHairline } from "@automovie/interface";
 export function isHumanHairlineShaped(
   hairline: AutoMovieHumanHairline,
 ): hairline is "bellShaped" | "mShaped" | "round" {
-  return hairline === "round" || hairline === "mShaped" || hairline === "bellShaped";
+  return hairline === "round" ||
+    hairline === "mShaped" ||
+    hairline === "bellShaped";
 }

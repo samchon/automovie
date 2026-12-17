@@ -42,8 +42,16 @@ export function waterGlide(
           ...(crouch === undefined ? {} : { crouch }),
         },
       },
-      { type: "gripOn", beneath: true, props: { target: grips.left, side: "left", time: cue, take: false } },
-      { type: "gripOn", beneath: true, props: { target: grips.right, side: "right", time: cue, take: false } },
+      {
+        type: "gripOn",
+        beneath: true,
+        props: { target: grips.left, side: "left", time: cue, take: false },
+      },
+      {
+        type: "gripOn",
+        beneath: true,
+        props: { target: grips.right, side: "right", time: cue, take: false },
+      },
     ],
     decisive: cue,
   });

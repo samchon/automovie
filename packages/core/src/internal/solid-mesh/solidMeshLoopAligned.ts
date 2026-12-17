@@ -22,7 +22,10 @@ export function solidMeshLoopAligned(
   const head: AutoMovieVector3Tuple = p(loop[0]!);
   let start: number = 0;
   cycle.forEach((v: number, k: number): void => {
-    if (AutoMovieCoreSolidVector.norm(AutoMovieCoreSolidVector.sub(p(v), head)) < AutoMovieCoreSolidVector.norm(AutoMovieCoreSolidVector.sub(p(cycle[start]!), head))) start = k;
+    if (
+      AutoMovieCoreSolidVector.norm(AutoMovieCoreSolidVector.sub(p(v), head)) < AutoMovieCoreSolidVector.norm(AutoMovieCoreSolidVector.sub(p(cycle[start]!), head))
+    )
+      start = k;
   });
   const forward: number[] = cycle.map(
     (_: number, k: number): number => cycle[(start + k) % cycle.length]!,

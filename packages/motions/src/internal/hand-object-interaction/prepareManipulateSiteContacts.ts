@@ -21,7 +21,8 @@ export function prepareManipulateSiteContacts(
   IAutoMovieMotionError
 > {
   const frame: IAutoMovieRigidTransform = reader.frame(context.offset);
-  const affordances: readonly IAutoMovieAffordance[] = reader.prop.affordances ?? [];
+  const affordances: readonly IAutoMovieAffordance[] = reader.prop.affordances ??
+    [];
   const value: IAutoMovieMotionHumanManipulate.IContactAt[] = [];
   for (const contact of context.params.contacts ?? []) {
     const affordance: IAutoMovieAffordance | undefined = affordances.find(

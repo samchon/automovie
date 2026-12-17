@@ -37,7 +37,13 @@ export function humanArmConstructionAdd(
   const limbs: IHumanArmConstructionLimb[] = (["left", "right"] as const).map(
     (side: "left" | "right"): IHumanArmConstructionLimb =>
       humanArmConstructionLimb(
-        calibration, inputs, form, side, skeleton, true, hands?.[side],
+        calibration,
+        inputs,
+        form,
+        side,
+        skeleton,
+        true,
+        hands?.[side],
       ),
   );
 
@@ -50,11 +56,15 @@ export function humanArmConstructionAdd(
     events: [...calibration.events, ...humanHandEvents(form)],
     poles: [
       ...calibration.poles,
-      ...limbs.flatMap((l: IHumanArmConstructionLimb): IAutoMovieHumanSurfacePole[] => l.poles),
+      ...limbs.flatMap((
+        l: IHumanArmConstructionLimb,
+      ): IAutoMovieHumanSurfacePole[] => l.poles),
     ],
     nails: [
       ...(calibration.nails ?? []),
-      ...limbs.flatMap((l: IHumanArmConstructionLimb): IAutoMovieHumanNailWindow[] => l.nails),
+      ...limbs.flatMap((
+        l: IHumanArmConstructionLimb,
+      ): IAutoMovieHumanNailWindow[] => l.nails),
     ],
   };
 }

@@ -37,7 +37,11 @@ export function wheelsCarBody(
   const outside: number = l.half + CAR_RECIPE_HUB_PROJECTION;
   for (const { station, contacts } of CAR_WHEEL_SOURCE) {
     const { name, side: x } = station;
-    const { y: radius, z }: IAutoMovieVector3 = demandCarWheelCentre(l.d, facts, station);
+    const { y: radius, z }: IAutoMovieVector3 = demandCarWheelCentre(
+      l.d,
+      facts,
+      station,
+    );
     builder.rod(
       `wheel-${name}`,
       radius,

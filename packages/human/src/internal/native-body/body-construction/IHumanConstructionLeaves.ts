@@ -13,8 +13,12 @@ export interface IHumanConstructionLeaves {
   readonly lofts: Map<IAutoMovieViewPart, IAutoMovieViewLoft.IResult>;
   readonly resolvers: Map<IAutoMovieHumanConicLoft.IFamily, IHumanConicLoftResolver>;
   readonly trunkLeafKey: string | undefined;
-  resolverFor(family: IAutoMovieHumanConicLoft.IFamily): IHumanConicLoftResolver;
-  twin(family: IAutoMovieHumanConicLoft.IFamily): IAutoMovieHumanConicLoft.IFamily;
+  resolverFor(
+    family: IAutoMovieHumanConicLoft.IFamily,
+  ): IHumanConicLoftResolver;
+  twin(
+    family: IAutoMovieHumanConicLoft.IFamily,
+  ): IAutoMovieHumanConicLoft.IFamily;
   leaf(
     family: IAutoMovieHumanConicLoft.IFamily,
     fine?: number,

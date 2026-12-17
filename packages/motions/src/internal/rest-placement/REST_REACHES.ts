@@ -11,8 +11,14 @@ import type { RestLayerPhase } from "./RestLayerPhase";
  * act is an overlay decisive once placed. Each occurrence binds its cuts.
  */
 export const REST_REACHES: readonly (readonly ReturnType<typeof AutoMovieMotionCompiler.human<RestLayerPhase>>[])[] =
-  Array.from({ length: 3 }, (_: unknown, hands: number): readonly ReturnType<typeof AutoMovieMotionCompiler.human<RestLayerPhase>>[] =>
-    Array.from({ length: 2 }, (_: unknown, reported: number): ReturnType<typeof AutoMovieMotionCompiler.human<RestLayerPhase>> =>
+  Array.from({ length: 3 }, (
+    _: unknown,
+    hands: number,
+  ): readonly ReturnType<typeof AutoMovieMotionCompiler.human<RestLayerPhase>>[] =>
+    Array.from({ length: 2 }, (
+      _: unknown,
+      reported: number,
+    ): ReturnType<typeof AutoMovieMotionCompiler.human<RestLayerPhase>> =>
       prepareBuiltinMotion<RestLayerPhase>(() =>
         AutoMovieMotionCompiler.human<RestLayerPhase>({
           type: "human",

@@ -138,7 +138,9 @@ export function lowered(
       ...AutoMovieCoreVector3.subtract(grip, shoulder(entry)),
       y: 0,
     });
-    return { ...selected, errors: selected.errors.map((error: IAutoMovieMotionError): IAutoMovieMotionError =>
+    return { ...selected, errors: selected.errors.map((
+      error: IAutoMovieMotionError,
+    ): IAutoMovieMotionError =>
       error.kind !== "reach" ? error : refuseHumanMotion({
       kind: "reach",
       axis: "prop",
@@ -168,7 +170,9 @@ export function lowered(
           solved.lean * Math.sin((solved.pitch * ratio * Math.PI) / 180),
           lateral,
         );
-  const at: IPickUpPostureStance["at"] = (ratio: number): IAutoMovieMotionHumanPosture =>
+  const at: IPickUpPostureStance["at"] = (
+    ratio: number,
+  ): IAutoMovieMotionHumanPosture =>
     ratio === 0 ? entry : lower(upright, ratio);
   return { ...selected, value: { posture: at(1), at, lower } };
 }

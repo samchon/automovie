@@ -1,4 +1,5 @@
 import type { IAutoMoviePlaybackEvent } from "../../production/timeline/IAutoMoviePlaybackEvent";
+import type { IAutoMovieInspectionDiagnostics } from "../inspection/IAutoMovieInspectionDiagnostics";
 import type { IAutoMovieCaptureBudget } from "./IAutoMovieCaptureBudget";
 import type { IAutoMovieCaptureCellRecord } from "./IAutoMovieCaptureCellRecord";
 import type { IAutoMovieCaptureComparison } from "./IAutoMovieCaptureComparison";
@@ -8,7 +9,6 @@ import type { IAutoMovieCaptureSubject } from "./IAutoMovieCaptureSubject";
 import type { IAutoMovieCaptureTime } from "./IAutoMovieCaptureTime";
 import type { IAutoMovieCaptureVideoSource } from "./IAutoMovieCaptureVideoSource";
 import type { IAutoMovieCaptureWindow } from "./IAutoMovieCaptureWindow";
-import type { IAutoMovieInspectionDiagnostics } from "../inspection/IAutoMovieInspectionDiagnostics";
 
 /** The final capture record, written after the last file is complete. */
 export interface IAutoMovieCaptureCompleteRecord {

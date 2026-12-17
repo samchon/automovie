@@ -159,7 +159,8 @@ export namespace AutoMovieHumanCaptureCurves {
         "axis",
         false,
         rings.map((ring: (number[] | null)[]): number[] | null => {
-          if (ring.some((p: number[] | null): boolean => p === null)) return null;
+          if (ring.some((p: number[] | null): boolean => p === null))
+            return null;
           const sum: number[] = [0, 0, 0];
           for (const p of ring as number[][])
             for (let c: number = 0; c < 3; c++) sum[c]! += p[c]! / PHASES;

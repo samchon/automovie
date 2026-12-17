@@ -14,7 +14,9 @@ import { placeHumanPathSamples } from "./placeHumanPathSamples";
  * Use the evaluator's stop tangents when testing its combined curves.
  */
 export function prepareHumanPathKeys(
-  path: (t: number) => IAutoMovieRigidTransform | IAutoMovieResult<IAutoMovieRigidTransform, IAutoMovieMotionError, null>,
+  path: (
+    t: number,
+  ) => IAutoMovieRigidTransform | IAutoMovieResult<IAutoMovieRigidTransform, IAutoMovieMotionError, null>,
   stops: readonly number[],
   required: readonly number[] = stops,
 ): IAutoMovieResult<IHumanPathKey[], IAutoMovieMotionError, IHumanPathKey[] | null> {
@@ -24,7 +26,10 @@ export function prepareHumanPathKeys(
     const read: ReturnType<typeof path> = path(t);
     return "success" in read ? read : { success: true, value: read };
   }
-  function keys(frames: readonly IAutoMovieRigidTransform[], times: readonly number[]): IHumanPathKey[] {
+  function keys(
+    frames: readonly IAutoMovieRigidTransform[],
+    times: readonly number[],
+  ): IHumanPathKey[] {
     return frames.map(
       (frame: IAutoMovieRigidTransform, i: number): IHumanPathKey => ({
         type: i === 0 || i === times.length - 1 || stopped.has(times[i]!)
@@ -43,7 +48,8 @@ export function prepareHumanPathKeys(
       stopped,
       required,
     );
-  if (!placed.success && placed.value === null) return { ...placed, value: null };
+  if (!placed.success && placed.value === null)
+    return { ...placed, value: null };
   const fitted: IHumanFittedKeys<IAutoMovieRigidTransform> = placed.value!;
   return { ...placed, value: keys(fitted.keys, fitted.times) };
 }

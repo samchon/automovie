@@ -29,7 +29,9 @@ export function prepareHumanTrunkPoseInclineLed(): (
 ) => IAutoMovieMotionHumanTrunk.IInclineResult {
   const incline: ReturnType<typeof prepareHumanTrunkPoseIncline> =
     prepareHumanTrunkPoseIncline();
-  const lumbar: number = HUMAN_TRUNK_POSE_RHYTHM.lumbar / (HUMAN_TRUNK_POSE_RHYTHM.lumbar + HUMAN_TRUNK_POSE_RHYTHM.thorax);
+  const lumbar: number = HUMAN_TRUNK_POSE_RHYTHM.lumbar /
+    (HUMAN_TRUNK_POSE_RHYTHM.lumbar +
+    HUMAN_TRUNK_POSE_RHYTHM.thorax);
   const addSpine: ReturnType<typeof prepareHumanTrunkPoseAddInclination> =
     prepareHumanTrunkPoseAddInclination(lumbar);
   const addChest: ReturnType<typeof prepareHumanTrunkPoseAddInclination> =

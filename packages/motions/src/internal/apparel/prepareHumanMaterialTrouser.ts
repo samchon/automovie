@@ -158,7 +158,8 @@ export function prepareHumanMaterialTrouser<Instant extends string>(
     rotation,
     localCentre,
   );
-  const depth: number = body.measure.footLength / 2 + AutoMovieCoreFilmTolerance.SITE;
+  const depth: number = body.measure.footLength / 2 +
+    AutoMovieCoreFilmTolerance.SITE;
   const through = (distance: number): IAutoMovieVector3 =>
     vector.subtract(
       vector.addScaled(cuff.centre, axis, distance),
@@ -184,7 +185,12 @@ export function prepareHumanMaterialTrouser<Instant extends string>(
     ...(retreat === undefined ? [] : [retreat]),
   ];
   const step: number = domain.solver.fixedStepDuration;
-  for (let index: number = Math.floor(offset / step) + 1; index * step < offset + end; ++index) {
+  for (
+    let index: number = Math.floor(offset / step) +
+    1;
+    index * step < offset + end;
+    ++index
+  ) {
     const time: number = index * step - offset;
     if (time > 0 && time < end) sampleTimes.push(time);
   }
@@ -249,7 +255,9 @@ export function prepareHumanMaterialTrouser<Instant extends string>(
     track,
   );
   // The shin, foot and toes take slots 0 to 2 of one placement per posture.
-  const place: (posture: IAutoMovieMotionHumanPosture) => IAutoMovieRigidTransform[] =
+  const place: (
+    posture: IAutoMovieMotionHumanPosture,
+  ) => IAutoMovieRigidTransform[] =
     preparePlacePreparedBones(body, [
       `${side}LowerLeg`,
       `${side}Foot`,
@@ -309,7 +317,10 @@ export function prepareHumanMaterialTrouser<Instant extends string>(
       placeProbe(probe, frames[probe.slot]!, project, tube),
     );
     const met: boolean[] = tube.walls.map((): boolean => false);
-    for (const { walls } of placed) for (const index of walls) met[index] = true;
+    for (const { walls } of placed)
+      for (const index of walls)
+      met[index] =
+      true;
     const faces: (IObservedFace | undefined)[] = met.includes(true)
       ? readFaces(
           tube.triangles,

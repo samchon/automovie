@@ -90,7 +90,12 @@ export function deriveHumanBodyStrain(
     if (parent !== null)
       children.set(parent, children.has(parent) ? null : bone);
   for (const { bone: joint, parent } of rig.skeleton.bones) {
-    if (families.has(joint) || joint === "head" || joint === "jaw" || parent === "head")
+    if (
+      families.has(joint) ||
+      joint === "head" ||
+      joint === "jaw" ||
+      parent === "head"
+    )
       continue;
     const other: AutoMovieHumanoidBone | null = children.get(joint) ?? parent;
     if (other === null) continue;
@@ -128,7 +133,8 @@ export function deriveHumanBodyStrain(
   const mass: Float64Array = new Float64Array(origins.length);
   const moment: Float64Array = new Float64Array(origins.length);
   const stride: number =
-    skin.influences ?? (area.length > 0 ? skin.boneIndices.length / area.length : 4);
+    skin.influences ??
+      (area.length > 0 ? skin.boneIndices.length / area.length : 4);
   const touched: Int32Array = new Int32Array(stride);
   const share: Float64Array = new Float64Array(origins.length);
   for (let point: number = 0; point < area.length; ++point) {

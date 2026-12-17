@@ -86,7 +86,9 @@ export function hullKayak(
       [0, -1],
       [5, 1],
     ] as const) {
-      const corners: IAutoMovieVector3[] = [first, next].flatMap((s): IAutoMovieVector3[] => [
+      const corners: IAutoMovieVector3[] = [first, next].flatMap((
+        s,
+      ): IAutoMovieVector3[] => [
         ...s.outer.slice(index, index + 1),
         AutoMovieCoreVector3.create(sign * s.opening, rim, s.z),
       ]);

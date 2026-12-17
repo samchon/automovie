@@ -1,7 +1,7 @@
-import type { IAutoMovieRenderChunk } from "./IAutoMovieRenderChunk";
 import type { IAutoMovieRenderPassManifest } from "../capture/IAutoMovieRenderPassManifest";
-import type { IAutoMovieRenderReassembly } from "./IAutoMovieRenderReassembly";
 import type { IAutoMovieSequenceRenderPlan } from "../capture/IAutoMovieSequenceRenderPlan";
+import type { IAutoMovieRenderChunk } from "./IAutoMovieRenderChunk";
+import type { IAutoMovieRenderReassembly } from "./IAutoMovieRenderReassembly";
 
 /**
  * A long sequence render split into independently renderable chunks plus the

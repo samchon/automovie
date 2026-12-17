@@ -87,7 +87,9 @@ export function prepareHumanObstacle(
     near,
     AutoMovieCoreVector3.scale(across, depth),
   );
-  return { ...bound, value: (from?: IAutoMovieVector3): IHumanObstacleObstacle => {
+  return { ...bound, value: (
+    from?: IAutoMovieVector3,
+  ): IHumanObstacleObstacle => {
     const side: IAutoMovieVector3 =
       from !== undefined &&
       Math.abs(

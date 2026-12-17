@@ -148,7 +148,9 @@ export function prepareCustodyToss<Instant extends string>(
   // The peak speed is 1.875 times the half-stroke distance over its duration.
   const speed: number = AutoMovieCoreVector3.length(velocity);
   const follow: number = (speed * swing) / 1.875;
-  const shoulder: (posture: IAutoMovieMotionHumanPosture) => IAutoMovieRigidTransform =
+  const shoulder: (
+    posture: IAutoMovieMotionHumanPosture,
+  ) => IAutoMovieRigidTransform =
     prepareHumanPostureLinkFrame(context.body, `${side}UpperArm`);
   const frame: IAutoMovieRigidTransform = point.transform;
   const followed: ReturnType<typeof beneath> = beneath(release + swing);
@@ -186,7 +188,8 @@ export function prepareCustodyToss<Instant extends string>(
       end: props.end,
     },
   );
-  if (!stroke.success) return withContactWarnings(stroke, timed, released, followed);
+  if (!stroke.success)
+    return withContactWarnings(stroke, timed, released, followed);
   return withContactWarnings(
     {
       ...stroke,

@@ -11,18 +11,18 @@ import type {
 
 import type { AutoMovieMotionHumanAuthoring } from "../../../primitives/human/authoring/pose/AutoMovieMotionHumanAuthoring";
 import type { AutoMovieMotionHumanPhases } from "../../../primitives/human/authoring/timing/AutoMovieMotionHumanPhases";
-import { projectHumanPart } from "./projectHumanPart";
-import { admitsHumanSlots } from "./admitsHumanSlots";
-import { readHumanPreparedPart } from "./readHumanPreparedPart";
-import { appendHumanTail } from "./appendHumanTail";
+import { prepareHumanSupportedAction } from "../../base/prepareHumanSupportedAction";
 import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
 import { extendHumanAuthoringContext } from "../../part-composition/extendHumanAuthoringContext";
 import { prepareHumanAuthoringResult } from "../../part-composition/prepareHumanAuthoringResult";
-import { prepareHumanSupportedAction } from "../../base/prepareHumanSupportedAction";
-import { appendHumanGroup } from "./appendHumanGroup";
-import { prepareHumanPolicyPublication } from "./prepareHumanPolicyPublication";
 import { withContactWarnings } from "../../partner-contact/withContactWarnings";
+import { admitsHumanSlots } from "./admitsHumanSlots";
+import { appendHumanGroup } from "./appendHumanGroup";
+import { appendHumanTail } from "./appendHumanTail";
 import { compileHumanPart } from "./compileHumanPart";
+import { prepareHumanPolicyPublication } from "./prepareHumanPolicyPublication";
+import { projectHumanPart } from "./projectHumanPart";
+import { readHumanPreparedPart } from "./readHumanPreparedPart";
 import { resolveHumanCompositionTiming } from "./resolveHumanCompositionTiming";
 
 /** Lower the ordered part producers once. Only a reached attempt binds handles or prepares motion. */
@@ -40,7 +40,9 @@ export function prepareHumanComposition<Phase extends string, Alias extends stri
   if (bindSupportedEnds && (timing.type !== "supported" ||
       (program.base.type !== "input" && program.base.type !== "prepared")))
     throw new Error("A terminal posture requires a supported input or prepared base.");
-  const publication: ReturnType<typeof prepareHumanPolicyPublication> = prepareHumanPolicyPublication(policy);
+  const publication: ReturnType<typeof prepareHumanPolicyPublication> = prepareHumanPolicyPublication(
+    policy,
+  );
   if (timing.type === "summary") {
     // Admission guarantees this reduced clock never reaches a timed solver.
     // Keep native event and variation readers intact, including a refusal's
@@ -57,8 +59,13 @@ export function prepareHumanComposition<Phase extends string, Alias extends stri
           reason: "the binding supplies no realized end and events at this index",
           fix: "supply the referenced summary in the binding",
         }, context.offset);
-      if (program.base.type !== "prepared") throw new Error("An admitted summary lost its base.");
-      const under: IOutcome = readHumanPreparedPart(context, binding, program.base.index);
+      if (program.base.type !== "prepared")
+        throw new Error("An admitted summary lost its base.");
+      const under: IOutcome = readHumanPreparedPart(
+        context,
+        binding,
+        program.base.index,
+      );
       const outcomes: IOutcome[] = [];
       let slots: (IOutcome | undefined)[] | undefined;
       for (const part of parts) {
@@ -66,10 +73,16 @@ export function prepareHumanComposition<Phase extends string, Alias extends stri
         if (part.type !== "slot" && part.type !== "prepared")
           throw new Error("A reduced clock cannot run a timed solver.");
         const prior: readonly (IOutcome | undefined)[] = slots ?? outcomes;
-        if (part.requires === undefined || admitsHumanSlots(part.requires, under, prior)) {
-          if (part.type === "prepared") outcome = readHumanPreparedPart(context, binding, part.index);
+        if (
+          part.requires === undefined ||
+          admitsHumanSlots(part.requires, under, prior)
+        ) {
+          if (part.type === "prepared")
+            outcome = readHumanPreparedPart(context, binding, part.index);
           else {
-            const source: IOutcome | undefined = part.slot === 0 ? under : prior[part.slot - 1];
+            const source: IOutcome | undefined = part.slot === 0
+              ? under
+              : prior[part.slot - 1];
             if (source !== undefined) outcome = projectHumanPart(part, source);
           }
         }
@@ -77,23 +90,41 @@ export function prepareHumanComposition<Phase extends string, Alias extends stri
         else outcomes.push(outcome);
         slots?.push(outcome);
       }
-      if (program.tail !== undefined) appendHumanTail(outcomes, context, binding, program.tail.index);
-      const result: ReturnType<typeof prepareHumanAuthoringResult> = prepareHumanAuthoringResult(context, {
-        ...policy, phases, base: under, parts: outcomes,
-      }, binding, publication?.());
+      if (program.tail !== undefined)
+        appendHumanTail(outcomes, context, binding, program.tail.index);
+      const result: ReturnType<typeof prepareHumanAuthoringResult> = prepareHumanAuthoringResult(
+        context,
+        {
+          ...policy,
+          phases,
+          base: under,
+          parts: outcomes,
+        },
+        binding,
+        publication?.(),
+      );
       return finish(result, binding);
     };
   }
-  const base: Reader = compileHumanPart<Instant>(program.base, timing.type === "supported");
-  const stages: Reader[] | undefined = program.stages?.map(
-    (stage: IAutoMovieMotionHumanStage): Reader => compileHumanPart<Instant>({
-      type: "input", operation: stage.operation, index: stage.index,
-      ...(stage.over !== undefined && { over: stage.over }),
-    }),
+  const base: Reader = compileHumanPart<Instant>(
+    program.base,
+    timing.type === "supported",
   );
-  const steps: Reader[] = program.parts.map((part: typeof program.base): Reader => compileHumanPart<Instant>(part));
+  const stages: Reader[] | undefined = program.stages?.map(
+    (stage: IAutoMovieMotionHumanStage): Reader =>
+      compileHumanPart<Instant>({
+        type: "input",
+        operation: stage.operation,
+        index: stage.index,
+        ...(stage.over !== undefined && { over: stage.over }),
+      }),
+  );
+  const steps: Reader[] = program.parts.map(
+    (part: typeof program.base): Reader => compileHumanPart<Instant>(part),
+  );
   const first: typeof program.base | undefined = program.parts[0];
-  const abort: boolean = first?.type === "input" && first.abortOnRefusal === true;
+  const abort: boolean = first?.type === "input" &&
+    first.abortOnRefusal === true;
   const independent: number = program.independentPrefix ?? 0;
   const before: number[] = [];
   let stops: boolean[] | undefined;
@@ -108,19 +139,31 @@ export function prepareHumanComposition<Phase extends string, Alias extends stri
     context: IAutoMovieMotionHumanActionContext,
     binding?: IAutoMovieMotionHumanBinding<Phase, Alias>,
   ): ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> {
-    const timed: Timed = resolveHumanCompositionTiming(context, timing, binding);
+    const timed: Timed = resolveHumanCompositionTiming(
+      context,
+      timing,
+      binding,
+    );
     if (!timed.success) return timed;
     const phases: IAutoMovieMotionHumanPhases<Instant> = timed.value;
     const parts: IOutcome[] = [];
     let pending: (IOutcome | undefined)[] | undefined;
     if (before.length !== 0) {
       pending = new Array<IOutcome | undefined>(steps.length).fill(undefined);
-      for (const i of before) pending[i] = steps[i]!(context, phases, binding, undefined, parts)!;
+      for (const i of before)
+        pending[i] =
+        steps[i]!(context, phases, binding, undefined, parts)!;
     }
     let early: IOutcome[] | undefined;
     if (each?.at === "beforeBase") {
       early = [];
-      appendHumanGroup(early, context, phases, each, binding?.groups?.[each.index]);
+      appendHumanGroup(
+        early,
+        context,
+        phases,
+        each,
+        binding?.groups?.[each.index],
+      );
     }
     // Admission forbids dependencies on earlier slots at the base.
     const under: IOutcome = base(context, phases, binding, undefined, parts)!;
@@ -131,22 +174,32 @@ export function prepareHumanComposition<Phase extends string, Alias extends stri
       const prefix: IAutoMovieMotionHumanPreparedPart & { end?: number } = under.value;
       const end: number = prefix.end ?? phases.end;
       const include: boolean = projection.policy !== "omit";
-      const result: Result = prepareHumanAuthoringResult(context, {
-        ...(include && policy),
-        phases: {
-          end,
-          ...(projection.uses && { uses: phases.uses }),
-          events: (): IAutoMovieMotionEvent[] => {
-            if (projection.events === "none") return [];
-            const events: IAutoMovieMotionEvent[] = phases.events();
-            return projection.events === "all"
-              ? events
-              : events.filter((event: IAutoMovieMotionEvent): boolean => event.time <= end);
+      const result: Result = prepareHumanAuthoringResult(
+        context,
+        {
+          ...(include && policy),
+          phases: {
+            end,
+            ...(projection.uses && { uses: phases.uses }),
+            events: (): IAutoMovieMotionEvent[] => {
+              if (projection.events === "none") return [];
+              const events: IAutoMovieMotionEvent[] = phases.events();
+              return projection.events === "all"
+                ? events
+                : events.filter(
+                    (event: IAutoMovieMotionEvent): boolean => event.time <= end,
+                  );
+            },
           },
+          base: under,
+          parts,
         },
-        base: under, parts,
-      }, include ? binding : undefined, include ? publication?.() : undefined);
-      return timing.type === "sequence" ? withContactWarnings(result, timed) : result;
+        include ? binding : undefined,
+        include ? publication?.() : undefined,
+      );
+      return timing.type === "sequence"
+        ? withContactWarnings(result, timed)
+        : result;
     }
     if (timing.type === "supported") {
       let support: Exclude<IOutcome, IAutoMovieMotionHumanPreparedPart> =
@@ -164,12 +217,32 @@ export function prepareHumanComposition<Phase extends string, Alias extends stri
         support = { ...support, value: { ...support.value, ends } };
       }
       return prepareHumanSupportedAction(
-        context, phases, support,
+        context,
+        phases,
+        support,
         (accepted: IAutoMovieMotionHumanPreparedPart): Result =>
-          compose(context, binding, timed, phases, accepted, parts, early, pending),
+          compose(
+            context,
+            binding,
+            timed,
+            phases,
+            accepted,
+            parts,
+            early,
+            pending,
+          ),
       );
     }
-    return compose(context, binding, timed, phases, under, parts, early, pending);
+    return compose(
+      context,
+      binding,
+      timed,
+      phases,
+      under,
+      parts,
+      early,
+      pending,
+    );
   };
 
   function compose(
@@ -187,7 +260,9 @@ export function prepareHumanComposition<Phase extends string, Alias extends stri
     type Prior = Pick<ReturnType<typeof prepareHumanAuthoringResult>, "warnings">;
     let earlier: Prior[] | undefined;
     if (stages !== undefined && stages.length !== 0) {
-      const family: Pick<typeof policy, "family"> = policy.family === undefined ? {} : { family: policy.family };
+      const family: Pick<typeof policy, "family"> = policy.family === undefined
+        ? {}
+        : { family: policy.family };
       if ("success" in under && !under.success)
         return withContactWarnings(prepareHumanAuthoringResult(context, {
           ...family, phases, base: under, parts: [],
@@ -198,7 +273,13 @@ export function prepareHumanComposition<Phase extends string, Alias extends stri
         under = under.value;
       }
       for (const [index, stage] of stages.entries()) {
-        const outcome: IOutcome = stage(current, phases, binding, under, parts)!;
+        const outcome: IOutcome = stage(
+          current,
+          phases,
+          binding,
+          under,
+          parts,
+        )!;
         parts.push(outcome);
         if ("success" in outcome) {
           if (!outcome.success)
@@ -208,10 +289,13 @@ export function prepareHumanComposition<Phase extends string, Alias extends stri
         }
         const extend: readonly number[] | undefined = program.stages![index]!.extend;
         if (extend !== undefined)
-          current = extendHumanAuthoringContext(current, extend.map((slot: number): IAutoMovieMotionHumanPreparedPart => {
+          current = extendHumanAuthoringContext(current, extend.map((
+            slot: number,
+          ): IAutoMovieMotionHumanPreparedPart => {
             const layer: IOutcome = slot === 0 ? under : parts[slot - 1]!;
             if (!("success" in layer)) return layer;
-            if (!layer.success) throw new Error("A refused prerequisite cannot extend the action.");
+            if (!layer.success)
+              throw new Error("A refused prerequisite cannot extend the action.");
             return layer.value;
           }));
       }
@@ -237,33 +321,56 @@ export function prepareHumanComposition<Phase extends string, Alias extends stri
         else parts[retained++] = part;
       if (failed !== undefined) {
         for (const part of failed) parts[retained++] = part;
-        return prepareHumanAuthoringResult(context, { phases, base: under, parts });
+        return prepareHumanAuthoringResult(context, {
+          phases,
+          base: under,
+          parts,
+        });
       }
     }
     // Ordinary refusals collect independent suffix findings. An explicit
     // prerequisite returns just its prefix, with native part warnings once.
     for (let i: number = independent; i < steps.length; ++i) {
       const outcome: IOutcome | undefined =
-        pending?.[i] ?? steps[i]!(current, phases, binding, under, slots ?? parts);
+        pending?.[i] ??
+          steps[i]!(current, phases, binding, under, slots ?? parts);
       // Split the stable slot addresses from emitted outcomes only at the
       // first suppressed dependency. Aliases must keep their original index.
       if (outcome === undefined) slots ??= parts.slice();
       else {
-        if (abort && i === 0 && "success" in outcome && !outcome.success && outcome.value === null)
+        if (
+          abort &&
+          i === 0 &&
+          "success" in outcome &&
+          !outcome.success &&
+          outcome.value === null
+        )
           return { ...outcome, value: null };
         parts.push(outcome);
         if (stops?.[i] && "success" in outcome && !outcome.success) {
-          const prefix: Result = prepareHumanAuthoringResult(context, { phases, base: under, parts });
+          const prefix: Result = prepareHumanAuthoringResult(context, {
+            phases,
+            base: under,
+            parts,
+          });
           if (independent !== 0) return admitted(prefix, binding);
-          return earlier === undefined ? prefix : withContactWarnings(prefix, ...earlier);
+          return earlier === undefined
+            ? prefix
+            : withContactWarnings(prefix, ...earlier);
         }
       }
       if (program.stageWarnings === "publication" && stages !== undefined && slots !== undefined &&
           outcome !== undefined && "success" in outcome && outcome.success) {
         const source: typeof program.base = program.parts[i]!;
-        if (source.type === "slot" && source.slot > 0 && source.slot <= stages.length) {
+        if (
+          source.type === "slot" &&
+          source.slot > 0 &&
+          source.slot <= stages.length
+        ) {
           const original: IOutcome = slots[source.slot - 1]!;
-          if ("success" in original && original.success) slots[source.slot - 1] = original.value;
+          if ("success" in original && original.success)
+            slots[source.slot -
+            1] = original.value;
           slots.push(outcome.value);
           continue;
         }
@@ -277,31 +384,50 @@ export function prepareHumanComposition<Phase extends string, Alias extends stri
       if (each.over === undefined || admitsHumanSlots(each.over, under, prior))
         appendHumanGroup(parts, current, phases, each, binding?.groups?.[each.index], under, prior);
     }
-    if (program.tail !== undefined) appendHumanTail(parts, context, binding, program.tail.index);
+    if (program.tail !== undefined)
+      appendHumanTail(parts, context, binding, program.tail.index);
     if (program.bindBaseDefaults) {
       const uses: IAutoMovieMotionHumanBinding["baseDefaults"] = binding?.baseDefaults;
       if (uses?.length) {
-        const stance: IAutoMovieMotionHumanPreparedPart | null = "success" in under ? under.value : under;
+        const stance: IAutoMovieMotionHumanPreparedPart | null = "success" in under
+          ? under.value
+          : under;
         if (stance !== null) {
-          const value: IAutoMovieMotionHumanPreparedPart = { ...stance, defaults: [...stance.defaults, ...uses] };
+          const value: IAutoMovieMotionHumanPreparedPart = {
+            ...stance,
+            defaults: [...stance.defaults, ...uses],
+          };
           under = "success" in under ? { ...under, value } : value;
         }
       }
     }
-    const omit: boolean = (timing.type === "prepared" && timing.events === "omit") || timing.type === "supported" &&
-      (timing.events === "omit" || (timing.events === "bound" && binding?.omitPhaseEvents === true));
+    const omit: boolean = (timing.type === "prepared" &&
+      timing.events === "omit") || timing.type === "supported" &&
+      (timing.events === "omit" ||
+        (timing.events === "bound" &&
+        binding?.omitPhaseEvents === true));
     const result: ReturnType<typeof prepareHumanAuthoringResult> =
-      prepareHumanAuthoringResult(context, {
-        ...policy,
-        phases: omit ? { end: phases.end, uses: phases.uses, events: (): [] => [] } : phases,
-        base: under,
-        parts,
-      }, binding, publication?.());
+      prepareHumanAuthoringResult(
+        context,
+        {
+          ...policy,
+          phases: omit
+            ? { end: phases.end, uses: phases.uses, events: (): [] => [] }
+            : phases,
+          base: under,
+          parts,
+        },
+        binding,
+        publication?.(),
+      );
     const assembled: Result = finish(result, binding);
     if (independent !== 0) return admitted(assembled, binding);
-    if (earlier !== undefined) return withContactWarnings(assembled, ...earlier);
+    if (earlier !== undefined)
+      return withContactWarnings(assembled, ...earlier);
     // A prepared clock contributes no timing findings. Keep the original outcome.
-    return timing.type === "sequence" ? withContactWarnings(assembled, timed) : assembled;
+    return timing.type === "sequence"
+      ? withContactWarnings(assembled, timed)
+      : assembled;
   }
 
   function admitted(
@@ -309,7 +435,9 @@ export function prepareHumanComposition<Phase extends string, Alias extends stri
     binding: IAutoMovieMotionHumanBinding<Phase, Alias> | undefined,
   ): Result {
     const warnings: IAutoMovieMotionHumanBinding["admittedWarnings"] = binding?.admittedWarnings;
-    return warnings === undefined || warnings.length === 0 ? result : withContactWarnings(result, { warnings });
+    return warnings === undefined || warnings.length === 0
+      ? result
+      : withContactWarnings(result, { warnings });
   }
 
   function finish(
@@ -317,6 +445,8 @@ export function prepareHumanComposition<Phase extends string, Alias extends stri
     binding: IAutoMovieMotionHumanBinding<Phase, Alias> | undefined,
   ): ReturnType<typeof prepareHumanAuthoringResult> {
     const warnings: IAutoMovieMotionHumanBinding["assemblyWarnings"] = binding?.assemblyWarnings;
-    return warnings === undefined || warnings.length === 0 ? result : withContactWarnings(result, { warnings });
+    return warnings === undefined || warnings.length === 0
+      ? result
+      : withContactWarnings(result, { warnings });
   }
 }

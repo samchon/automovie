@@ -27,7 +27,9 @@ export function prepareSurfaces(
   );
   const items: IHumanSupportStepPlantsSurfaceSite[] = (
     reader.prop.affordances ?? []
-  ).flatMap((item: IAutoMovieAffordance): IHumanSupportStepPlantsSurfaceSite[] =>
+  ).flatMap((
+    item: IAutoMovieAffordance,
+  ): IHumanSupportStepPlantsSurfaceSite[] =>
     item.kind === "surface"
       ? [{ item, read: reader.prepareSite?.(item.id) }]
       : [],
@@ -39,7 +41,9 @@ export function prepareSurfaces(
     // The support's frame is read once, when the first surface without a
     // displayed site of its own needs it.
     const shown: (IAutoMovieRigidTransform | null | undefined)[] = items.map(
-      ({ read }: IHumanSupportStepPlantsSurfaceSite): IAutoMovieRigidTransform | null | undefined => {
+      (
+        { read }: IHumanSupportStepPlantsSurfaceSite,
+      ): IAutoMovieRigidTransform | null | undefined => {
         if (read === undefined) return undefined;
         const result: ReturnType<typeof read> = read(seconds);
         warnings.push(...(result.warnings ?? []));
@@ -74,7 +78,10 @@ export function prepareSurfaces(
       };
     }
     const value: IHumanSupportStepPlantsSurface[] = items
-      .flatMap(({ item }: IHumanSupportStepPlantsSurfaceSite, index: number): IHumanSupportStepPlantsSurface[] => {
+      .flatMap((
+        { item }: IHumanSupportStepPlantsSurfaceSite,
+        index: number,
+      ): IHumanSupportStepPlantsSurface[] => {
         const displayed: IAutoMovieRigidTransform | null | undefined = shown[index];
         if (displayed === null) return [];
         const site: IAutoMovieRigidTransform =

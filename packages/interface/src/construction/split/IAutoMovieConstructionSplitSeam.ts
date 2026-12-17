@@ -1,6 +1,6 @@
 import type { AutoMovieVector3Tuple } from "../../geometry/primitive/AutoMovieVector3Tuple";
-import type { IAutoMovieConstructionSplit } from "./IAutoMovieConstructionSplit";
 import type { IAutoMovieSolidSurface } from "../solid/IAutoMovieSolidSurface";
+import type { IAutoMovieConstructionSplit } from "./IAutoMovieConstructionSplit";
 
 /** Shared world-space seam geometry between split bands. */
 export namespace IAutoMovieConstructionSplitSeam {

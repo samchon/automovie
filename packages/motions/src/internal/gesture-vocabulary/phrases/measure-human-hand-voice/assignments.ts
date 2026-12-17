@@ -76,21 +76,33 @@ export function assignments(
     fix: "choose a pitch within the declared tuning and fret count",
   });
   for (const { site } of spots)
-    if (prop.points[site] === undefined && !prop.affordances?.some((item: IAutoMovieAffordance): boolean => item.id === site))
+    if (
+      prop.points[site] === undefined &&
+      !prop.affordances?.some((
+      item: IAutoMovieAffordance,
+    ): boolean => item.id === site)
+    )
       return measureHumanHandVoiceMissing(instrument.prop, site, "the instrument lacks a named playing site");
-  const choices: IMeasureHumanHandVoiceAssignment[] = spots.flatMap(({ site, fret }: IMeasureHumanHandVoiceSpot): IMeasureHumanHandVoiceAssignment[] =>
-    hand.flatMap((side: AutoMovieHumanSide): IMeasureHumanHandVoiceAssignment[] => {
+  const choices: IMeasureHumanHandVoiceAssignment[] = spots.flatMap((
+    { site, fret }: IMeasureHumanHandVoiceSpot,
+  ): IMeasureHumanHandVoiceAssignment[] =>
+    hand.flatMap((
+      side: AutoMovieHumanSide,
+    ): IMeasureHumanHandVoiceAssignment[] => {
       const base: Omit<IMeasureHumanHandVoiceAssignment, "finger"> = {
         index, side, site, pitch: note.pitch, at: timing.contact, release: timing.clear,
         ...(fret === undefined ? {} : { fret }),
       };
-      if (fret === 0) return note.digit === undefined ? [{ ...base, finger: 0 }] : [];
+      if (fret === 0)
+        return note.digit === undefined ? [{ ...base, finger: 0 }] : [];
       const digits: readonly MeasureHumanHandVoiceSurface[] = note.digit === undefined
         ? fingers[side].filter((digit: MeasureHumanHandVoiceSurface): boolean =>
             instrument.type !== "fretted" || digit !== "thumbTip",
           )
         : fingers[side].includes(measureHumanHandVoiceTipOf(note.digit)) ? [note.digit] : [];
-      return digits.map((digit: MeasureHumanHandVoiceSurface): IMeasureHumanHandVoiceAssignment => ({
+      return digits.map((
+        digit: MeasureHumanHandVoiceSurface,
+      ): IMeasureHumanHandVoiceAssignment => ({
         ...base, digit, finger: MEASURE_HUMAN_HAND_VOICE_TIPS.indexOf(measureHumanHandVoiceTipOf(digit)) + 1,
       }));
     }),

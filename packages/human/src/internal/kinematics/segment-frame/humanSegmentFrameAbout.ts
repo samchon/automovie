@@ -1,7 +1,10 @@
 import type { AutoMovieMatrix3Tuple } from "@automovie/interface";
 
 /** The rotation by `angle` radians about the unit axis `axis` (0 X, 1 Y, 2 Z) of the frame it acts in. */
-export function humanSegmentFrameAbout(axis: 0 | 1 | 2, angle: number): AutoMovieMatrix3Tuple {
+export function humanSegmentFrameAbout(
+  axis: 0 | 1 | 2,
+  angle: number,
+): AutoMovieMatrix3Tuple {
   const c: number = Math.cos(angle);
   const s: number = Math.sin(angle);
   if (axis === 0)

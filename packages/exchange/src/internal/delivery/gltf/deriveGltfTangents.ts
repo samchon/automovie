@@ -48,7 +48,9 @@ export function deriveGltfTangents(
     const y: number = Math.fround(unit.y);
     const z: number = Math.fround(unit.z);
     const w: number = Math.sign(det);
-    const face: IAutoMovieVector3 = AutoMovieCoreVector3.normalize(cross(ab, ac));
+    const face: IAutoMovieVector3 = AutoMovieCoreVector3.normalize(
+      cross(ab, ac),
+    );
     const bx: number = Math.fround(bitangent.x / opposite);
     const by: number = Math.fround(bitangent.y / opposite);
     const bz: number = Math.fround(bitangent.z / opposite);
@@ -76,8 +78,11 @@ export function deriveGltfTangents(
     if (tangents[i + 3] === 0) {
       const normal: IAutoMovieVector3 = read(normals, i / 4);
       const axis: IAutoMovieVector3 = Math.abs(normal.x) < Math.abs(normal.y)
-        ? { x: 1, y: 0, z: 0 } : { x: 0, y: 1, z: 0 };
-      const unit: IAutoMovieVector3 = AutoMovieCoreVector3.normalize(cross(normal, axis));
+        ? { x: 1, y: 0, z: 0 }
+        : { x: 0, y: 1, z: 0 };
+      const unit: IAutoMovieVector3 = AutoMovieCoreVector3.normalize(
+        cross(normal, axis),
+      );
       tangents[i] = unit.x;
       tangents[i + 1] = unit.y;
       tangents[i + 2] = unit.z;

@@ -33,10 +33,13 @@ export function preparePutDownTarget(
     context.params.onto;
   if (onto === undefined) {
     const on: IAutoMovieMotionHumanPutDown.IParams["on"] = context.params.on;
-    if (on === undefined) return { success: true, value: (): undefined => undefined };
+    if (on === undefined)
+      return { success: true, value: (): undefined => undefined };
     const bone: number = AutoMovieCoreBoneIndex[on.bone];
     const frames: IHumanPoseBones = preparePoseBones(context.body, [on.bone]);
-    const value: (pose: OfPose) => IAutoMovieRigidTransform = (pose: OfPose): IAutoMovieRigidTransform =>
+    const value: (pose: OfPose) => IAutoMovieRigidTransform = (
+      pose: OfPose,
+    ): IAutoMovieRigidTransform =>
       AutoMovieCoreRigidTransform.prepareCompose(
         AutoMovieCoreRigidTransform.bone(frames(pose())[bone]!),
       )(on.offset);

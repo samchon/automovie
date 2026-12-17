@@ -1,11 +1,11 @@
 import type { AutoMovieHumanSide } from "../../../../human/anatomy/AutoMovieHumanSide";
+import type { IAutoMovieMotionManner } from "../../../profile/IAutoMovieMotionManner";
 import type { IAutoMovieMotionHumanBalance } from "../../balance/IAutoMovieMotionHumanBalance";
 import type { IAutoMovieMotionHumanOperateInsert } from "./IAutoMovieMotionHumanOperateInsert";
 import type { IAutoMovieMotionHumanOperateMechanismButton } from "./IAutoMovieMotionHumanOperateMechanismButton";
 import type { IAutoMovieMotionHumanOperateMechanismHinge } from "./IAutoMovieMotionHumanOperateMechanismHinge";
 import type { IAutoMovieMotionHumanOperateMechanismKnob } from "./IAutoMovieMotionHumanOperateMechanismKnob";
 import type { IAutoMovieMotionHumanOperateMechanismSlider } from "./IAutoMovieMotionHumanOperateMechanismSlider";
-import type { IAutoMovieMotionManner } from "../../../profile/IAutoMovieMotionManner";
 
 /**
  * Operating an articulated thing with one hand while standing: pressing a

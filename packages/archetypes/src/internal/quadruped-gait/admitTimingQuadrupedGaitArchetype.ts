@@ -55,7 +55,8 @@ export function admitTimingQuadrupedGaitArchetype(
       "tempo is a coordinate from -1 to 1 of the declared timing spread",
     ));
   const declared = admitQuadrupedGaitArchetype(species, gait);
-  if (!declared.success) return { ...declared, errors: [...errors, ...declared.errors] };
+  if (!declared.success)
+    return { ...declared, errors: [...errors, ...declared.errors] };
   if (errors.length !== 0) return { success: false, value: null, errors };
   const rows: readonly IAutoMovieGaitTable.IRow[] = declared.value.rows;
   const by: number = scaleQuadrupedGaitArchetype(species, withers);

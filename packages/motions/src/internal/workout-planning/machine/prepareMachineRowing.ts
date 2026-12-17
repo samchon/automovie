@@ -17,7 +17,9 @@ export function prepareMachineRowing(
   const { count, ready, legs, pull, handsAway, recover, seat, hands, seatTravel, handleTravel, seatStroke, handleStroke } = context.params;
   const measures: readonly (readonly [string, number, number, string])[] = [
     ...Object.entries({ ready, legs, pull, handsAway, recover }).map(
-      ([name, seconds]: [string, number]): readonly [string, number, number, string] => [name, seconds, 0, "s"],
+      (
+        [name, seconds]: [string, number],
+      ): readonly [string, number, number, string] => [name, seconds, 0, "s"],
     ),
     ["seatStroke", seatStroke, 0, "m"],
     ["handleStroke", handleStroke, seatStroke, "m"],
@@ -34,7 +36,8 @@ export function prepareMachineRowing(
         open: "minimum",
       },
     );
-    if (!admitted.success) return humanValidationFailure(context, admitted.errors);
+    if (!admitted.success)
+      return humanValidationFailure(context, admitted.errors);
   }
   if (seatTravel === handleTravel)
     return humanValidationFailure(context, [{
@@ -53,7 +56,8 @@ export function prepareMachineRowing(
       whole: true,
     },
   );
-  if (!quantity.success) return humanValidationFailure(context, quantity.errors);
+  if (!quantity.success)
+    return humanValidationFailure(context, quantity.errors);
   const reps: number[] = Array.from(
     { length: quantity.value },
     (_, index: number): number => index + 1,
@@ -73,7 +77,10 @@ export function prepareMachineRowing(
   });
   if (!clock.success) return clock;
   const phases: IAutoMovieMotionHumanPhases<string> = clock.value;
-  function curve(stroke: number, pulled: number): AutoMovieCoreMotionKeyCurve.IKey[] {
+  function curve(
+    stroke: number,
+    pulled: number,
+  ): AutoMovieCoreMotionKeyCurve.IKey[] {
     return [
       { type: "stop", time: 0, value: 0 },
       { type: "stop", time: ready, value: 0 },

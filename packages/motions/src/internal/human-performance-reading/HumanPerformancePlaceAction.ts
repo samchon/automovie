@@ -23,10 +23,14 @@ export function HumanPerformancePlaceAction(
   self: IHumanPerformanceState,
   named: (id: string, otherwise: string) => string,
 ): IAutoMovieMotionHumanActionContext["action"] {
-  return (anchor: string): ReturnType<IAutoMovieMotionHumanActionContext["action"]> => {
+  return (
+    anchor: string,
+  ): ReturnType<IAutoMovieMotionHumanActionContext["action"]> => {
     let placed: IAutoMovieMotionHumanPerformanceState.IPlacedSubject | undefined =
       findHumanAnchor(self, anchor);
-    const findings = (error: NonNullable<IAutoMovieMotionError["source"]>): IAutoMovieMotionError =>
+    const findings = (
+      error: NonNullable<IAutoMovieMotionError["source"]>,
+    ): IAutoMovieMotionError =>
       error.domain === "motion"
         ? error
         : toHumanMotionError(

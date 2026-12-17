@@ -88,7 +88,8 @@ export function createConstructionSplitSeam(
     );
     // A direction square to the station derivative runs along the end
     // ring: it cannot leave the host.
-    if (along === null || Math.abs(AutoMovieCoreSolidVector.dot(along, u)) <= 0) return null;
+    if (along === null || Math.abs(AutoMovieCoreSolidVector.dot(along, u)) <= 0)
+      return null;
     const out: AutoMovieVector3Tuple = AutoMovieCoreSolidVector.scale(
       along,
       Math.sign(AutoMovieCoreSolidVector.dot(along, u)) * input.into * sign,
@@ -208,8 +209,12 @@ export function createConstructionSplitSeam(
     const h01: number = -2 * cube + 3 * x ** 2;
     const h11: number = cube - x ** 2;
     const corrected: boolean = matchCurvature && (i === 0 || i === K - 2);
-    const p: [number, number, number] = corrected ? endpointBasis(x) : [0, 0, 0];
-    const q: [number, number, number] = corrected ? endpointBasis(1 - x) : [0, 0, 0];
+    const p: [number, number, number] = corrected
+      ? endpointBasis(x)
+      : [0, 0, 0];
+    const q: [number, number, number] = corrected
+      ? endpointBasis(1 - x)
+      : [0, 0, 0];
     function component(c: 0 | 1): [number, number] {
       const a: number = i === 0 ? begin![c] : 0;
       const b: number = i === K - 2 ? end![c] : 0;

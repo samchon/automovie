@@ -4,8 +4,8 @@ import { io, ready, setBackend } from "@tensorflow/tfjs-core";
 
 import type { IPhotoDetectorResult } from "../../../photo/runtime/structures/IPhotoDetectorResult";
 import type { IPhotoModelGraph } from "../photo-model/IPhotoModelGraph";
-import { loadPhotoModelGraph } from "../photo-model/loadPhotoModelGraph";
 import { PHOTO_MODEL_GRAPHS } from "../photo-model/PHOTO_MODEL_GRAPHS";
+import { loadPhotoModelGraph } from "../photo-model/loadPhotoModelGraph";
 import type { IPhotoDetectorLoadRequest } from "./IPhotoDetectorLoadRequest";
 import type { IPhotoDetectors } from "./IPhotoDetectors";
 
@@ -53,7 +53,9 @@ export async function loadPhotoDetectors(
     return {
       success: false,
       reason: "model",
-      message: error instanceof Error ? error.message : "A model file failed to load",
+      message: error instanceof Error
+        ? error.message
+        : "A model file failed to load",
     };
   }
 

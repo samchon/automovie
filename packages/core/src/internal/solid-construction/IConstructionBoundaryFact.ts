@@ -1,4 +1,7 @@
-import type { AutoMovieVector3Tuple, IAutoMovieSolidSurface } from "@automovie/interface";
+import type {
+  AutoMovieVector3Tuple,
+  IAutoMovieSolidSurface,
+} from "@automovie/interface";
 
 /** One certified pure Cartesian sample, without incident-face metadata. */
 export interface IConstructionBoundaryFact {

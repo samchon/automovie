@@ -11,20 +11,20 @@ import type {
 import * as THREE from "three";
 
 import { AutoMovieHumanParameters } from "../generation/anatomy/AutoMovieHumanParameters";
-import { createHumanDressedSubject } from "./createHumanDressedSubject";
+import type { IHumanContactSource } from "../internal/self-contact/IHumanContactSource";
+import type { IHumanSkinPreparationSpec } from "../internal/skin-rig/archive/IHumanSkinPreparationSpec";
+import { buildPreparedPoseMatrix } from "./buildPreparedPoseMatrix";
 import { AutoMovieHumanCaptureFigure } from "./capture/AutoMovieHumanCaptureFigure";
 import { AutoMovieHumanCaptureSubject } from "./capture/AutoMovieHumanCaptureSubject";
 import { AutoMovieHumanCaptureSubjects } from "./capture/AutoMovieHumanCaptureSubjects";
-import { humanCaptureSphereDistance } from "./capture/humanCaptureSphereDistance";
+import { HUMAN_CAPTURE_RASTER as RASTER } from "./capture/HUMAN_CAPTURE_RASTER";
 import type { IHumanCaptureSkinFallback } from "./capture/IHumanCaptureSkinFallback";
+import { humanCaptureSphereDistance } from "./capture/humanCaptureSphereDistance";
 import { loadHumanCaptureSkin } from "./capture/loadHumanCaptureSkin";
-import type { IHumanContactSource } from "../internal/self-contact/IHumanContactSource";
-import type { IHumanSkinPreparationSpec } from "../internal/skin-rig/archive/IHumanSkinPreparationSpec";
 import { readHumanCapturePerson } from "./capture/readHumanCapturePerson";
 import { constructHumanSkinArchiveInputs } from "./constructHumanSkinArchiveInputs";
+import { createHumanDressedSubject } from "./createHumanDressedSubject";
 import { humanCaptureSkinSpec } from "./humanCaptureSkinSpec";
-import { HUMAN_CAPTURE_RASTER as RASTER } from "./capture/HUMAN_CAPTURE_RASTER";
-import { buildPreparedPoseMatrix } from "./buildPreparedPoseMatrix";
 
 /*
  * The Human figure as the subjects a draw-only page offers: every person the
@@ -64,12 +64,21 @@ export function subjects(props?: unknown): Readonly<
 > {
   // A commissioned subject has its own namespace. It must never resolve a
   // reference person, even when admission or construction fails.
-  if (typeof props === "object" && props !== null && Object.hasOwn(props, "human")) {
+  if (
+    typeof props === "object" &&
+    props !== null &&
+    Object.hasOwn(props, "human")
+  ) {
     const { human } = props as { human: unknown };
-    const admission = AutoMovieHumanParameters.decode(JSON.stringify(human), "auto");
+    const admission = AutoMovieHumanParameters.decode(
+      JSON.stringify(human),
+      "auto",
+    );
     if (!admission.success)
       throw new Error("Invalid capture parameters.", { cause: admission.errors });
-    return { "human@dressed": createHumanDressedSubject(admission.value.parameters) };
+    return {
+      "human@dressed": createHumanDressedSubject(admission.value.parameters),
+    };
   }
   return Object.fromEntries(
     AutoMovieHumanCaptureSubjects.list().map(
@@ -107,12 +116,16 @@ function constructSkinInputs(
   phase: (name: string) => void,
   onMesh?: IAutoMovieConstructionRealization.IProps["onMesh"],
 ): IHumanCaptureSkinFallback {
-  return constructHumanSkinArchiveInputs(readHumanCapturePerson(spec.revision).assembly, spec, {
-    phase,
-    onMesh,
-    onStage: (stage: IAutoMovieHumanSkinPreparationStage): void =>
-      console.info("human.skin.stage " + JSON.stringify(stage)),
-  });
+  return constructHumanSkinArchiveInputs(
+    readHumanCapturePerson(spec.revision).assembly,
+    spec,
+    {
+      phase,
+      onMesh,
+      onStage: (stage: IAutoMovieHumanSkinPreparationStage): void =>
+        console.info("human.skin.stage " + JSON.stringify(stage)),
+    },
+  );
 }
 
 async function buildPoseMatrix(
@@ -135,7 +148,9 @@ async function buildPoseMatrix(
     pose,
     phase,
     pose === "contact-matrix" || pose === "contact-matrix-before"
-      ? (live: IHumanContactSource): void => { source = live; }
+      ? (live: IHumanContactSource): void => {
+          source = live;
+        }
       : undefined,
   );
   return buildPreparedPoseMatrix(person, pose, prepared, phase, source);
@@ -144,7 +159,11 @@ async function buildPoseMatrix(
 async function build(name: string): Promise<IAutoMovieRenderDrawScene> {
   const resolved: ReturnType<typeof AutoMovieHumanCaptureSubject.resolve> =
     AutoMovieHumanCaptureSubject.resolve({ name });
-  if (resolved.pose !== "reference" && resolved.pose !== "conic-inputs" && resolved.pose !== "loft-grid")
+  if (
+    resolved.pose !== "reference" &&
+    resolved.pose !== "conic-inputs" &&
+    resolved.pose !== "loft-grid"
+  )
     return buildPoseMatrix(resolved.person, resolved.pose);
 
   const built: ReturnType<typeof AutoMovieHumanCaptureFigure.build> =

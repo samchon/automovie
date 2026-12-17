@@ -7,9 +7,9 @@ import type {
 
 import { AutoMovieMotionHumanGroup } from "../../primitives/human/authoring/group/AutoMovieMotionHumanGroup";
 import type { AutoMovieMotionHumanChainCore } from "../../primitives/human/chain/AutoMovieMotionHumanChainCore";
-import { AutoMovieMotionHumanGait } from "../../templates/locomotion/walking/AutoMovieMotionHumanGait";
-import { AutoMovieMotionHumanReaction } from "../../templates/expression/reaction/AutoMovieMotionHumanReaction";
 import { AutoMovieMotionHumanStageFight } from "../../templates/activity/striking/AutoMovieMotionHumanStageFight";
+import { AutoMovieMotionHumanReaction } from "../../templates/expression/reaction/AutoMovieMotionHumanReaction";
+import { AutoMovieMotionHumanGait } from "../../templates/locomotion/walking/AutoMovieMotionHumanGait";
 import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 
 /** Synchronize an independent action to a visual cue from another actor. */

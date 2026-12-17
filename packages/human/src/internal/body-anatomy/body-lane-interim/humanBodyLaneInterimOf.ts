@@ -18,8 +18,8 @@ import { humanTrunkInterimUpperSites } from "../../trunk/trunk-interim/humanTrun
 import { humanTrunkLawsOf } from "../../trunk/trunk-laws/humanTrunkLawsOf";
 import { HUMAN_TRUNK_ROWS_MAX_GAP } from "../../trunk/trunk-rows/HUMAN_TRUNK_ROWS_MAX_GAP";
 import { humanTrunkViewsOf } from "../../trunk/trunk-views/humanTrunkViewsOf";
-import { humanBodyAnatomyResolve } from "../body-anatomy/humanBodyAnatomyResolve";
 import type { IHumanBodyDefinition } from "../body-anatomy/IHumanBodyDefinition";
+import { humanBodyAnatomyResolve } from "../body-anatomy/humanBodyAnatomyResolve";
 import { humanLimbSourcesNames } from "../limb-sources/humanLimbSourcesNames";
 import { humanMassInterimBreast } from "../mass-interim/humanMassInterimBreast";
 import { humanMassInterimBreastAmplitude } from "../mass-interim/humanMassInterimBreastAmplitude";

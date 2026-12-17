@@ -96,7 +96,9 @@ export namespace AutoMovieCoreEntity {
     model: IAutoMovieModel,
     entity: IAutoMovieEntity<Link, Site>,
     rest: Readonly<Record<Link, IAutoMovieRigidTransform>>,
-  ): (links: Readonly<Record<Link, IAutoMovieRigidTransform>>) => IAutoMovieModel {
+  ): (
+    links: Readonly<Record<Link, IAutoMovieRigidTransform>>,
+  ) => IAutoMovieModel {
     return prepareEntityDrawFromLinksInternal(model, entity, rest);
   }
 

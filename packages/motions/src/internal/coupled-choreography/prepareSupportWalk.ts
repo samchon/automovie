@@ -3,8 +3,8 @@ import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanCoupled,
   IAutoMovieMotionHumanPhases,
-  IAutoMovieMotionHumanStep,
   IAutoMovieMotionHumanPreparedCurve,
+  IAutoMovieMotionHumanStep,
   IAutoMovieMotionJointTiming,
   IAutoMovieResult,
 } from "@automovie/interface";
@@ -14,9 +14,9 @@ import type { IMotionLocomotion } from "../motion-compiler/composition/IMotionLo
 import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import type { HumanCoupledSupportWalkRole } from "./HumanCoupledSupportWalkRole";
 import type { IPreparedSupportWalk } from "./IPreparedSupportWalk";
-import { measureSupportRoute } from "./measureSupportRoute";
-import { measureSupportPartners } from "./measureSupportPartners";
 import type { SupportWalkInstant } from "./SupportWalkInstant";
+import { measureSupportPartners } from "./measureSupportPartners";
+import { measureSupportRoute } from "./measureSupportRoute";
 
 // An agreement owns the compiled displacement, never the actions that
 // produced it. A failed or rolled-back record cannot supply the next walk.
@@ -46,14 +46,23 @@ export function prepareSupportWalk(
   const measured = measureSupportRoute(context);
   if (!measured.success) return measured;
   const { walk: locomotion, place }: IMotionLocomotion = measured.value;
-  if (!locomotion.success && locomotion.value === null) return withContactWarnings({ ...locomotion, value: null }, measured);
+  if (!locomotion.success && locomotion.value === null)
+    return withContactWarnings({ ...locomotion, value: null }, measured);
   const planned: IAutoMovieMotionHumanStep.IPreparedLocomotion = locomotion.value!;
   let prepared: IAutoMovieMotionHumanPreparedCurve | undefined;
   const agreed: ReturnType<NonNullable<typeof context.timing>> | undefined = locomotion.success
-    ? context.timing?.("supportWalk", role, partners, [
-        { name: "drape", least: need },
-        { name: "walk", least: planned.end },
-      ], measureSupportPartners(context, role, partners, (curve) => { prepared = curve; }))
+    ? context.timing?.(
+        "supportWalk",
+        role,
+        partners,
+        [
+          { name: "drape", least: need },
+          { name: "walk", least: planned.end },
+        ],
+        measureSupportPartners(context, role, partners, (curve) => {
+          prepared = curve;
+        }),
+      )
     : undefined;
   if (agreed?.success === false)
     return withContactWarnings(agreed, measured, locomotion);
@@ -88,14 +97,17 @@ export function prepareSupportWalk(
       coefficients[i + width]! += y;
       coefficients[i + 2 * width]! += z;
     }
-    sharedPosition = { ...translation, times: translation.times.map((time) => time + drape), coefficients };
+    sharedPosition =
+      { ...translation, times: translation.times.map((time) => time + drape), coefficients };
   }
-  const walk: ReturnType<IMotionLocomotion["place"]> = place<SupportWalkInstant>({
-    phases,
-    start: "walk",
-    end: "end",
-    ...(sharedPosition ? { sharedPosition } : {}),
-  });
+  const walk: ReturnType<IMotionLocomotion["place"]> = place<SupportWalkInstant>(
+    {
+      phases,
+      start: "walk",
+      end: "end",
+      ...(sharedPosition ? { sharedPosition } : {}),
+    },
+  );
   const warnings: readonly IAutoMovieMotionError[] = [
     ...(measured.warnings ?? []),
     ...(locomotion.warnings ?? []),

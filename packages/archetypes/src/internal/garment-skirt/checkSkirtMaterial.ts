@@ -14,7 +14,8 @@ export function checkSkirtMaterial(
   if (settings.inextensible && !(settings.inextensible.source.trim() &&
       settings.inextensible.limit > 0 && Number.isFinite(settings.inextensible.limit)))
     errors.push(skirtError("inextensible", settings.inextensible, "a sourced positive locking extension"));
-  if (limits && (!limits.source.trim() || !(limits.shear < Math.PI / 2 && limits.compression < 1) ||
+  if (limits && (!limits.source.trim() || !(limits.shear < Math.PI / 2 &&
+    limits.compression < 1) ||
       ![limits.warp, limits.weft, limits.bias, limits.compression, limits.shear].every(
         (value: number): boolean => value >= 0 && Number.isFinite(value))))
     errors.push(skirtError("limits", limits, "sourced nonnegative coupon limits with positive area"));

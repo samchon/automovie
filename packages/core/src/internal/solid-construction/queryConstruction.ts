@@ -5,13 +5,13 @@ import type {
 
 import { readGeometryFailureReason } from "../geometry-result/readGeometryFailureReason";
 import type { IConstructionAnswer } from "./IConstructionAnswer";
-import type { IConstructionSample } from "./IConstructionSample";
-import type { IRealizationProfiler } from "./IRealizationProfiler";
 import type { IConstructionOutput } from "./IConstructionOutput";
-import type { IConstructionSelection } from "./IConstructionSelection";
 import type { IConstructionQuery } from "./IConstructionQuery";
+import type { IConstructionSample } from "./IConstructionSample";
+import type { IConstructionSelection } from "./IConstructionSelection";
 import type { IConstructionSourceSlot } from "./IConstructionSourceSlot";
 import type { IConstructionVertexTrace } from "./IConstructionVertexTrace";
+import type { IRealizationProfiler } from "./IRealizationProfiler";
 import type { IRealizeConstructionProps } from "./IRealizeConstructionProps";
 import { admitConstruction } from "./admitConstruction";
 import { createRealizationProfiler } from "./createRealizationProfiler";
@@ -47,16 +47,17 @@ export function queryConstruction(
     }
     const source: IAutoMovieConstructionSource = sample.source;
     const station: number = sample.station;
-    samples.push(type === "section"
-      ? { type, source, station, phases: [...sample.phases] }
-      : { type, source, station, phase: sample.phase });
+    samples.push(
+      type === "section"
+        ? { type, source, station, phases: [...sample.phases] }
+        : { type, source, station, phase: sample.phase },
+    );
     if (!slots.has(source)) slots.set(source, { declared: false });
   }
   for (const [index, type] of requests.body.entries())
     if (type === "mesh") skin = true;
     else if (type === "boundary") capture = true;
-    else
-      (invalid ??= []).push(`Unknown construction demand at body[${index}]`);
+    else (invalid ??= []).push(`Unknown construction demand at body[${index}]`);
   if (invalid !== undefined) throw new Error(invalid.join("\n"));
   let realization: IConstructionOutput["realization"] = null;
   const vertices: readonly number[] | undefined = requests.vertices?.slice();
@@ -68,7 +69,10 @@ export function queryConstruction(
   if (skin || capture)
     realization = realizeConstruction(construction, props, selection);
   else {
-    const admitted: ReturnType<typeof admitConstruction> = admitConstruction(construction.root, slots);
+    const admitted: ReturnType<typeof admitConstruction> = admitConstruction(
+      construction.root,
+      slots,
+    );
     if (!admitted.success) throw new Error(readGeometryFailureReason(admitted));
   }
   const profiler: IRealizationProfiler | undefined = samples.length === 0 || props.profile === undefined

@@ -5,13 +5,6 @@
 const RECESSION: number = (0.11 + 0.16) / 2;
 
 /**
- * Rise of a bell-shaped midline above the average hairline, metres.
- * Source: Zhang et al. 2026, PMC13597767, figure 1: "approximately 2 cm higher
- * than the population average".
- */
-const BELL: number = 0.02;
-
-/**
  * Raise the round hairline into another measured shape.
  *
  * The raise follows `generate_procedural_groom` in CharBaby's
@@ -45,6 +38,13 @@ export function shapeHumanHairline(
     return Math.acos(Math.min(1, Math.cos(polar) + fade * raise));
   };
 }
+
+/**
+ * Rise of a bell-shaped midline above the average hairline, metres.
+ * Source: Zhang et al. 2026, PMC13597767, figure 1: "approximately 2 cm higher
+ * than the population average".
+ */
+const BELL: number = 0.02;
 
 function band(distance: number): number {
   return Math.exp(-distance * distance);

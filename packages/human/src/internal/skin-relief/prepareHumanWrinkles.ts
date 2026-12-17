@@ -42,7 +42,9 @@ export function prepareHumanWrinkles(
   const columns: number = Math.floor((right - left) / CELL) + 1;
   const rows: number = Math.floor((top - bottom) / CELL) + 1;
   // Each cell lists `[curve, segment]` pairs, the segments of a curve together.
-  const grid: (number[] | undefined)[] = new Array<number[] | undefined>(columns * rows);
+  const grid: (number[] | undefined)[] = new Array<number[] | undefined>(
+    columns * rows,
+  );
   curves.forEach((c: IHumanWrinkleCurve, index: number): void => {
     const count: number = c.along.length;
     function cells(k: number, axis: 0 | 1, origin: number): [number, number] {
@@ -57,18 +59,29 @@ export function prepareHumanWrinkles(
       const [x0, x1]: [number, number] = cells(k, 0, left);
       const [y0, y1]: [number, number] = cells(k, 1, bottom);
       for (let y: number = y0; y <= y1; ++y)
-        for (let x: number = x0; x <= x1; ++x) (grid[y * columns + x] ??= []).push(index, k);
+        for (let x: number = x0; x <= x1; ++x)
+          (grid[y * columns + x] ??= []).push(index, k);
     }
   });
 
-  const tubes: IHumanWrinkleCurve[][] = Array.from({ length: ZONES }, (): IHumanWrinkleCurve[] => []);
+  const tubes: IHumanWrinkleCurve[][] = Array.from(
+    { length: ZONES },
+    (): IHumanWrinkleCurve[] => [],
+  );
   for (const c of curves)
-    if (c.zone === HUMAN_WRINKLE_ZONE.bunnyLines || c.bulge > 0) tubes[c.zone]!.push(c);
+    if (c.zone === HUMAN_WRINKLE_ZONE.bunnyLines || c.bulge > 0)
+      tubes[c.zone]!.push(c);
 
   const place: IPlace = { signed: 0, along: 0 };
   const masks: Float64Array = new Float64Array(ZONES);
 
-  function tube(zone: number, x: number, y: number, lateral: number, medial: number): number {
+  function tube(
+    zone: number,
+    x: number,
+    y: number,
+    lateral: number,
+    medial: number,
+  ): number {
     let best: number = 0;
     for (const c of tubes[zone]!) {
       if (x < c.low[0] - lateral || x > c.high[0] + lateral ||
@@ -132,16 +145,27 @@ export function prepareHumanWrinkles(
     const front: number = smoothHumanRelief(-0.25, 0.1, facing);
     const column: number = Math.floor((across - left) / CELL);
     const row: number = Math.floor((up - bottom) / CELL);
-    if (front <= 0 || column < 0 || row < 0 || column >= columns || row >= rows) return 0;
+    if (front <= 0 || column < 0 || row < 0 || column >= columns || row >= rows)
+      return 0;
     const list: number[] | undefined = grid[row * columns + column];
     if (list === undefined) return 0;
     masks.fill(-1);
     let height: number = 0;
-    for (let start: number = 0, end: number = 0; start < list.length; start = end) {
+    for (
+      let start: number = 0, end: number = 0;
+      start < list.length;
+      start = end
+    ) {
       const c: IHumanWrinkleCurve = curves[list[start]!]!;
       end = start + 2;
       while (end < list.length && list[end] === list[start]) end += 2;
-      if (across < c.low[0] || across > c.high[0] || up < c.low[1] || up > c.high[1]) continue;
+      if (
+        across < c.low[0] ||
+        across > c.high[0] ||
+        up < c.low[1] ||
+        up > c.high[1]
+      )
+        continue;
       let best: number = Infinity;
       let signed: number = 0;
       for (let e: number = start; e < end; e += 2) {
@@ -193,7 +217,13 @@ const SOFT_NEAREST: number = 0.8;
 const ZONES: number = 14;
 
 /** Squared distance from a point to one segment, with its place beside it. */
-function measure(c: IHumanWrinkleCurve, k: number, x: number, y: number, out: IPlace): number {
+function measure(
+  c: IHumanWrinkleCurve,
+  k: number,
+  x: number,
+  y: number,
+  out: IPlace,
+): number {
   const ax: number = c.points[2 * k]!;
   const ay: number = c.points[2 * k + 1]!;
   if (c.along.length === 1) {
@@ -209,20 +239,28 @@ function measure(c: IHumanWrinkleCurve, k: number, x: number, y: number, out: IP
     ? Math.max(0, Math.min(1, ((x - ax) * bx + (y - ay) * by) / square))
     : 0;
   const squared: number = (x - ax - bx * t) ** 2 + (y - ay - by * t) ** 2;
-  out.signed = Math.sqrt(squared) * (bx * (y - ay) - by * (x - ax) >= 0 ? 1 : -1);
+  out.signed =
+    Math.sqrt(squared) * (bx * (y - ay) - by * (x - ax) >= 0 ? 1 : -1);
   out.along = c.along[k]! + Math.sqrt(square) * t;
   return squared;
 }
 
 /** One line's height at a signed distance and arc length, as `Accumulate`. */
-function section(c: IHumanWrinkleCurve, d: number, along: number, shown: number): number {
+function section(
+  c: IHumanWrinkleCurve,
+  d: number,
+  along: number,
+  shown: number,
+): number {
   let envelope: number = smoothHumanRelief(0, 0.5, shown);
   let width: number = c.width;
   if (c.along.length > 1) {
     envelope *=
       smoothHumanRelief(0, Math.max(c.taper[0], 0.01), along) *
       smoothHumanRelief(c.length, c.length - Math.max(c.taper[1], 0.01), along) *
-      (1 - c.wander + c.wander * (0.35 + 1.3 * noiseHumanWrinkle(along / 7, c.seed)));
+      (1 - c.wander +
+        c.wander * (0.35 +
+        1.3 * noiseHumanWrinkle(along / 7, c.seed)));
     if (c.breaks > 0)
       envelope *= smoothHumanRelief(
         c.breaks - 0.25, c.breaks + 0.25, noiseHumanWrinkle(along / 9 + 17.3, c.seed ^ 0x2f),
@@ -240,15 +278,24 @@ function section(c: IHumanWrinkleCurve, d: number, along: number, shown: number)
 }
 
 /** One inside an ellipse, falling to zero at its edge over a share of its radius. */
-function ellipse(x: number, y: number, rx: number, ry: number, feather: number): number {
+function ellipse(
+  x: number,
+  y: number,
+  rx: number,
+  ry: number,
+  feather: number,
+): number {
   return 1 - smoothHumanRelief(1 - feather, 1, Math.hypot(x / rx, y / ry));
 }
 
 /** The skin above the brow, lifted in the middle where the glabella takes over. */
 function forehead(face: IHumanFaceLandmarks, x: number, y: number): number {
-  const brow: number = face.browPeak[1] - 0.0045 * (Math.abs(x) - face.browPeak[0]) ** 2;
+  const brow: number = face.browPeak[1] -
+    0.0045 * (Math.abs(x) -
+    face.browPeak[0]) ** 2;
   const bottom: number = Math.max(
-    brow - 3, face.noseRoot[1] + 14 + 14 * Math.exp((-x * x) / (20 * 20)),
+    brow - 3,
+    face.noseRoot[1] + 14 + 14 * Math.exp((-x * x) / (20 * 20)),
   );
   return (
     smoothHumanRelief(bottom, bottom + 5, y) *
@@ -276,5 +323,6 @@ function crow(face: IHumanFaceLandmarks, x: number, y: number): number {
     smoothHumanRelief(-2.5, -6.5, ey) *
     smoothHumanRelief(-13, -8, ex);
   return Math.max(fan, under) *
-    (1 - ellipse(ex, ey, face.eyeRadius[0] + 1.5, face.eyeRadius[1] + 1.5, 0.3));
+    (1 -
+      ellipse(ex, ey, face.eyeRadius[0] + 1.5, face.eyeRadius[1] + 1.5, 0.3));
 }

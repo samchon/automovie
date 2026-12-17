@@ -52,7 +52,8 @@ export function prepareTimedFall(
           },
         ],
       });
-    if (!clock.success) return withContactWarnings({ ...clock, errors: [...fall.errors, ...clock.errors] }, fall);
+    if (!clock.success)
+      return withContactWarnings({ ...clock, errors: [...fall.errors, ...clock.errors] }, fall);
     const prefix: ReturnType<typeof prepareHumanFallPart<"start" | "descent" | "end">> =
       prepareHumanFallPart(
         context,

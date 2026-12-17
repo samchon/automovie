@@ -24,23 +24,44 @@ export function verifyModelReuse<P, A extends string, D extends string>(
   const initial: Model = view.read({ type: "model" });
   assert.ok(initial.success);
   assert.deepEqual(initial, expected);
-  const input: { fixture: P; replacement: P; seed: number } = { fixture, replacement, seed };
-  const cold: IModelTrial = modelTrial(revision, input, expected.value, expected.warnings);
+  const input: { fixture: P; replacement: P; seed: number } = {
+    fixture,
+    replacement,
+    seed,
+  };
+  const cold: IModelTrial = modelTrial(
+    revision,
+    input,
+    expected.value,
+    expected.warnings,
+  );
   const original: typeof initial.value = initial.value;
   function check(result: Model, cache: "retained" | "evicted"): IModelTrial {
     const label: string = JSON.stringify({ ...input, cache });
     assert.ok(result.success, label);
     assert.notEqual(result.value.parts, original.parts, label);
     assert.deepEqual(result, expected, label);
-    const actual: IModelTrial = modelTrial(revision, input, result.value, result.warnings, cache);
+    const actual: IModelTrial = modelTrial(
+      revision,
+      input,
+      result.value,
+      result.warnings,
+      cache,
+    );
     // Compare all output witnesses to the independent direct construction.
     // The cache state alone must disqualify a timing comparison.
     assert.deepEqual(compareModelTrials(cold, actual), ["cache"], label);
     return actual;
   }
   const retained: IModelTrial = check(view.read({ type: "model" }), "retained");
-  assert.deepEqual(reader.edit(replacement, seed).read({ type: "model" }), other);
-  const evicted: IModelTrial = check(reader.edit(fixture, seed).read({ type: "model" }), "evicted");
+  assert.deepEqual(
+    reader.edit(replacement, seed).read({ type: "model" }),
+    other,
+  );
+  const evicted: IModelTrial = check(
+    reader.edit(fixture, seed).read({ type: "model" }),
+    "evicted",
+  );
   assert.deepEqual(compareModelTrials(retained, evicted), ["cache"]);
   // Publishing a new copy must leave the caller's earlier publication alone.
   const transform: typeof original.parts[number]["transform"] = original.parts[0]!.transform;

@@ -51,7 +51,9 @@ export function prepareHumanGroupPose(
   const last: number = person.segments.at(-1)?.end ?? Infinity;
   const representative: (t: number) => number = segment.composed.representative;
   const poses: Map<number, IGroupPose> = new Map();
-  return (time: number): IAutoMovieResult<IGroupPose, IAutoMovieMotionError, null> => {
+  return (
+    time: number,
+  ): IAutoMovieResult<IGroupPose, IAutoMovieMotionError, null> => {
     // The admitted span owns each read. Its representative is the display's
     // actual time when the film second lies inside the reader's clamp.
     const shown: number = time <= last ? representative(time) : time;
@@ -60,7 +62,10 @@ export function prepareHumanGroupPose(
     const displayed: IHumanFrame = frame(time);
     const bones: IAutoMovieResolvedBones = resolve(displayed.pose);
     const colliders = place(bones);
-    if (colliders.length === 0 || colliders.length !== body.colliders.segments.length)
+    if (
+      colliders.length === 0 ||
+      colliders.length !== body.colliders.segments.length
+    )
       return refuse(axis, subject, "every group member needs its complete displayed colliders", {
         subject, time, point: displayed.posture.root,
       });

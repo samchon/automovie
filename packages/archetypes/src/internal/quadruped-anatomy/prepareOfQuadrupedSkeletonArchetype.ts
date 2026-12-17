@@ -44,11 +44,15 @@ export function prepareOfQuadrupedSkeletonArchetype(
     ...AutoMovieArchetypeQuadrupedBody.TAIL,
     ...Object.values(QUADRUPED_SCAPULA_BONES),
     ...AutoMovieArchetypeQuadrupedBody.LIMBS.flatMap(
-      (limb: AutoMovieArchetypeQuadrupedBody.Limb): AutoMovieArchetypeQuadrupedBody.Bone[] =>
+      (
+        limb: AutoMovieArchetypeQuadrupedBody.Limb,
+      ): AutoMovieArchetypeQuadrupedBody.Bone[] =>
         [...AutoMovieArchetypeQuadrupedBody.BONES[limb]],
     ),
   ];
-  return (animal): IAutoMovieArticulatedRig<AutoMovieArchetypeQuadrupedBody.Bone> => {
+  return (
+    animal,
+  ): IAutoMovieArticulatedRig<AutoMovieArchetypeQuadrupedBody.Bone> => {
     const frames: readonly (IAutoMovieTransform | undefined)[] = framesOf(
       animal,
     );
@@ -56,7 +60,9 @@ export function prepareOfQuadrupedSkeletonArchetype(
       animal.archetype,
     );
     const inverses: readonly (IAutoMovieTransform["rotation"] | undefined)[] = frames.map(
-      (frame: IAutoMovieTransform | undefined): IAutoMovieTransform["rotation"] | undefined =>
+      (
+        frame: IAutoMovieTransform | undefined,
+      ): IAutoMovieTransform["rotation"] | undefined =>
         frame === undefined
           ? undefined
           : AutoMovieCoreQuaternion.inverse(frame.rotation),
@@ -65,7 +71,9 @@ export function prepareOfQuadrupedSkeletonArchetype(
       id: `${animal.id}/quadruped`,
       // A face bone joins the rig only where the animal lays its part.
       bones: bones.flatMap(
-        (bone: AutoMovieArchetypeQuadrupedBody.Bone): IAutoMovieArticulatedRig<AutoMovieArchetypeQuadrupedBody.Bone>["bones"][number][] => {
+        (
+          bone: AutoMovieArchetypeQuadrupedBody.Bone,
+        ): IAutoMovieArticulatedRig<AutoMovieArchetypeQuadrupedBody.Bone>["bones"][number][] => {
           const parent: AutoMovieArchetypeQuadrupedBody.Bone | null = QUADRUPED_SKELETON_PARENTS[bone];
           const frame: IAutoMovieTransform | undefined = frames[QUADRUPED_SKELETON_INDEX[bone]];
           if (frame === undefined) return [];

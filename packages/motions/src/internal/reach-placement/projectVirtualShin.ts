@@ -25,14 +25,21 @@ export function projectVirtualShin(
     readHumanLegLengths(body, side);
   const distal: number = share * shank;
   const span: number = thigh + distal - reserve;
-  if (span <= Math.abs(thigh - distal) || AutoMovieCoreVector3.length(ray) <= span)
+  if (
+    span <= Math.abs(thigh - distal) ||
+    AutoMovieCoreVector3.length(ray) <= span
+  )
     return ray;
   const horizontal: number = Math.hypot(ray.x, ray.z);
   const flexion: number | undefined = humanRangeConstraintOf(
     body.bones[AutoMovieCoreBoneIndex[`${side}UpperLeg`]]!,
   )?.flexion?.max;
   if (flexion !== undefined && horizontal > 0) {
-    const cosine: number = (span ** 2 + thigh ** 2 - distal ** 2) / (2 * span * thigh);
+    const cosine: number = (span ** 2 + thigh ** 2 -
+      distal ** 2) /
+      (2 *
+      span *
+      thigh);
     const limit: number = (flexion - pitch - 90) * Math.PI / 180
       - Math.acos(Math.min(1, Math.max(-1, cosine)))
       - Math.asin(Math.min(1, reserve / span));

@@ -27,7 +27,10 @@ export function humanTrunkReliefNetFromFeature(
 ): IAutoMovieLoftRelief {
   const grow: number = 2 / (HUMAN_TRUNK_RELIEF_NET_COUNT - 7);
   const first: number = 2 / (HUMAN_TRUNK_RELIEF_NET_COUNT - 3);
-  const last: number = (HUMAN_TRUNK_RELIEF_NET_COUNT - 5) / (HUMAN_TRUNK_RELIEF_NET_COUNT - 3);
+  const last: number = (HUMAN_TRUNK_RELIEF_NET_COUNT -
+    5) /
+    (HUMAN_TRUNK_RELIEF_NET_COUNT -
+    3);
   const sLength: number = window.stations.end - window.stations.start;
   const tLength: number = window.phases.end - window.phases.start;
   const apexS: number = window.stations.start + window.apex.station * sLength;
@@ -99,7 +102,10 @@ export function humanTrunkReliefNetFromFeature(
   for (let i: number = 0; i < HUMAN_TRUNK_RELIEF_NET_COUNT; i++)
     for (let j: number = 0; j < HUMAN_TRUNK_RELIEF_NET_COUNT; j++) {
       const inner: boolean =
-        i >= 3 && i <= HUMAN_TRUNK_RELIEF_NET_COUNT - 4 && j >= 3 && j <= HUMAN_TRUNK_RELIEF_NET_COUNT - 4;
+        i >= 3 &&
+          i <= HUMAN_TRUNK_RELIEF_NET_COUNT - 4 &&
+          j >= 3 &&
+          j <= HUMAN_TRUNK_RELIEF_NET_COUNT - 4;
       if (!inner) {
         heights.push(0);
         continue;
@@ -107,8 +113,16 @@ export function humanTrunkReliefNetFromFeature(
 
       // The base point of this control's place, in the feature's frame; its
       // in-plane coordinates give the height the feature has there.
-      const s: number = stations[0] + ((i - 1) / (HUMAN_TRUNK_RELIEF_NET_COUNT - 3)) * sSpan;
-      const t: number = phases[0] + ((j - 1) / (HUMAN_TRUNK_RELIEF_NET_COUNT - 3)) * tSpan;
+      const s: number = stations[0] +
+        ((i -
+        1) /
+        (HUMAN_TRUNK_RELIEF_NET_COUNT -
+        3)) * sSpan;
+      const t: number = phases[0] +
+        ((j -
+        1) /
+        (HUMAN_TRUNK_RELIEF_NET_COUNT -
+        3)) * tSpan;
       const [u, v]: [number, number, number] =
         humanTrunkFeatureFrameLocal(feature.frame, base(drawn(s), turned(t)));
       heights.push(feature.height(u, v));
@@ -130,7 +144,12 @@ export function humanTrunkReliefNetFromFeature(
     apexT,
   )[0];
   const wanted: number = feature.height(feature.apex[0], feature.apex[1]);
-  if (!Number.isFinite(wanted) || !Number.isFinite(reached) || (wanted !== 0 && reached === 0))
+  if (
+    !Number.isFinite(wanted) ||
+    !Number.isFinite(reached) ||
+    (wanted !== 0 &&
+    reached === 0)
+  )
     throw new RangeError(name + " cannot realize the requested apex height.");
   const gain: number = reached !== 0 ? wanted / reached : 0;
   const scaled: number[] = heights.map((h: number): number => h * gain);

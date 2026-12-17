@@ -20,7 +20,9 @@ export function prepareHumanArmContinuousDuration(
 ) => number {
   const { times } = inputs[0];
   const phase = inputs.length === 1 ? undefined : inputs[0].phase;
-  const bounded = inputs.length === 1 ? prepareBoundedHumanArmKnotRates(inputs[0]) : inputs[1];
+  const bounded = inputs.length === 1
+    ? prepareBoundedHumanArmKnotRates(inputs[0])
+    : inputs[1];
   const span = times.at(-1)! - times[0]!;
   return (coordinates, exceeded): number => {
     const rates = bounded(coordinates);
@@ -90,7 +92,11 @@ function peak(
   const c = values[2]!;
   const d = values[3]!;
   const e = values[4] ?? 0;
-  const norm = Math.abs(a) + Math.abs(b) + Math.abs(c) + Math.abs(d) + Math.abs(e);
+  const norm = Math.abs(a) +
+    Math.abs(b) +
+    Math.abs(c) +
+    Math.abs(d) +
+    Math.abs(e);
   if (norm === 0) return 0;
   // In the Bernstein basis a derivative stays in the convex hull of
   // its controls. Skip root isolation only if that whole hull cannot
@@ -98,13 +104,20 @@ function peak(
   // cover rounding in the change of basis and Horner evaluation.
   const ends = Math.max(Math.abs(a), Math.abs(a + (b + (c + (d + e)))));
   const inside = values.length === 5
-    ? Math.max(Math.abs(a + b / 4), Math.abs(a + b / 2 + c / 6), Math.abs(a + 3 * b / 4 + c / 2 + d / 4))
+    ? Math.max(
+        Math.abs(a + b / 4),
+        Math.abs(a + b / 2 + c / 6),
+        Math.abs(a + 3 * b / 4 + c / 2 + d / 4),
+      )
     : Math.max(Math.abs(a + b / 3), Math.abs(a + 2 * b / 3 + c / 3));
   // Fewer than eight rounded operations each for a control and for
   // Horner. An uncertain comparison falls through to the root solver.
   if (Math.max(inside, ends) + 16 * Number.EPSILON * norm < bound) return 0;
   let result = ends;
-  for (const at of AutoMovieCoreMath.polynomialUnitRoots(slope ?? derivative(values)))
+  for (
+    const at of
+    AutoMovieCoreMath.polynomialUnitRoots(slope ?? derivative(values))
+  )
     result = Math.max(result, Math.abs(values.reduceRight(
       (out: number, value: number): number => at * out + value, 0,
     )));

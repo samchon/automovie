@@ -28,7 +28,9 @@ export function readXpbdContactCandidates(
   boxes: readonly IAutoMoviePhysicalShapeBounds.IResult[],
 ): number[] {
   const n: number = colliders.length;
-  if (!colliders.some(({ body }: IXpbdContactCandidate): boolean => body.dynamic))
+  if (
+    !colliders.some(({ body }: IXpbdContactCandidate): boolean => body.dynamic)
+  )
     return [];
   const bounds: Float64Array = new Float64Array(n * 6);
   for (let index: number = 0; index < n; ++index) {

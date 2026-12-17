@@ -8,23 +8,6 @@ import type {
 
 import type { ITransportedRegionIndexResult } from "./ITransportedRegionIndexResult";
 
-/** Lower clamp on bone-local region scale so degenerate axes stay invertible. */
-const MIN_LOCAL_SCALE: number = 0.1;
-
-/** Upper clamp on bone-local region scale to bound extreme edits. */
-const MAX_LOCAL_SCALE: number = 10.0;
-
-/** Minimum template half-extent in metres admitting bone-local axis scaling. */
-const MIN_EXTENT_M: number = 1e-9;
-
-type RegionSurfaceQuery = NonNullable<
-  ReturnType<AutoMovieCoreImplicitSkinning.IRegionIndex["restSurfaceOf"]>
->;
-
-type GridSampler = ReturnType<
-  AutoMovieCoreImplicitSkinning.IRegionIndex["gridOf"]
->;
-
 /**
  * Build a bone-local scaled and transported `IRegionIndex` over one template's
  * pre-sampled HRBF voxel grids without re-baking HRBF fields during a drag
@@ -401,6 +384,23 @@ export function createTransportedRegionIndex(
     },
   };
 }
+
+/** Lower clamp on bone-local region scale so degenerate axes stay invertible. */
+const MIN_LOCAL_SCALE: number = 0.1;
+
+/** Upper clamp on bone-local region scale to bound extreme edits. */
+const MAX_LOCAL_SCALE: number = 10.0;
+
+/** Minimum template half-extent in metres admitting bone-local axis scaling. */
+const MIN_EXTENT_M: number = 1e-9;
+
+type RegionSurfaceQuery = NonNullable<
+  ReturnType<AutoMovieCoreImplicitSkinning.IRegionIndex["restSurfaceOf"]>
+>;
+
+type GridSampler = ReturnType<
+  AutoMovieCoreImplicitSkinning.IRegionIndex["gridOf"]
+>;
 
 interface IRegionAffineTransform {
   readonly oldPosX: number;

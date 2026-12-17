@@ -9,7 +9,9 @@ import type { IAutoMovieModel } from "@automovie/interface";
  * occur as a scalar. Object.is preserves signed coordinates and absent fields
  * differ from explicit undefined. Opaque sources keep the direct path.
  */
-export function readRigidPrototype(model: IAutoMovieModel): readonly unknown[] | undefined {
+export function readRigidPrototype(
+  model: IAutoMovieModel,
+): readonly unknown[] | undefined {
   if (Object.getOwnPropertyDescriptor(model, "origin")?.value !== "generated" ||
     Object.getOwnPropertyDescriptor(model, "skeleton")?.value !== null ||
     Object.getOwnPropertyDescriptor(model, "asset")?.value !== null ||
@@ -18,7 +20,10 @@ export function readRigidPrototype(model: IAutoMovieModel): readonly unknown[] |
   // Labels are observed by scene assembly even though they do not alter
   // the merged vertices. Never elide a live label getter on a matching model.
   for (const key of ["id", "name"] as const) {
-    const label: PropertyDescriptor | undefined = Object.getOwnPropertyDescriptor(model, key);
+    const label: PropertyDescriptor | undefined = Object.getOwnPropertyDescriptor(
+      model,
+      key,
+    );
     if (label === undefined || !("value" in label)) return undefined;
   }
   const values: unknown[] = [];
@@ -37,7 +42,10 @@ export function readRigidPrototype(model: IAutoMovieModel): readonly unknown[] |
     values.push(prototype, keys.length);
     for (const key of keys) {
       if (typeof key !== "string") return false;
-      const descriptor: PropertyDescriptor | undefined = Object.getOwnPropertyDescriptor(value, key);
+      const descriptor: PropertyDescriptor | undefined = Object.getOwnPropertyDescriptor(
+        value,
+        key,
+      );
       if (descriptor === undefined || !("value" in descriptor)) return false;
       values.push(key);
       if (!append(descriptor.value)) return false;
@@ -46,8 +54,16 @@ export function readRigidPrototype(model: IAutoMovieModel): readonly unknown[] |
     return true;
   }
   for (const key of ["parts", "materials"] as const) {
-    const field: PropertyDescriptor | undefined = Object.getOwnPropertyDescriptor(model, key);
-    if (field === undefined || !Array.isArray(field.value) || !append(field.value)) return undefined;
+    const field: PropertyDescriptor | undefined = Object.getOwnPropertyDescriptor(
+      model,
+      key,
+    );
+    if (
+      field === undefined ||
+      !Array.isArray(field.value) ||
+      !append(field.value)
+    )
+      return undefined;
   }
   return values;
 }

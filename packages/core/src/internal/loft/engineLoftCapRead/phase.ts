@@ -54,7 +54,9 @@ export function phase(
   if (local?.success === false) return local;
   const applyRelief: ReturnType<typeof prepareReliefPhaseStation> =
     prepareReliefPhaseStation(chain.reliefs ?? [], station, collapsed);
-  return { ...result, value(phi: number): IAutoMovieResult<IAutoMovieLoftPhaseReading, IAutoMovieGeometryError, null> {
+  return { ...result, value(
+    phi: number,
+  ): IAutoMovieResult<IAutoMovieLoftPhaseReading, IAutoMovieGeometryError, null> {
     if (!Number.isFinite(phi)) return refuseLoftPhase(phi);
     let p: [number, number, number];
     let t: [number, number, number];

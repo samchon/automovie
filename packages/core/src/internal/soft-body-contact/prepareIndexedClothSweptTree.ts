@@ -31,7 +31,12 @@ export function prepareIndexedClothSweptTree(
     return (moment: IndexedClothMoment): IndexedClothSweptQuery => {
       for (let slot: number = 0; slot < leaves; ++slot) {
         const base: number = 6 * (leaves + slot);
-        readIndexedClothFeatureBounds(features[slot] ?? [], moment, bounds, base);
+        readIndexedClothFeatureBounds(
+          features[slot] ?? [],
+          moment,
+          bounds,
+          base,
+        );
         // max(upper + gap) = max(upper) + gap for a fixed nonnegative margin.
         bounds[base + 3]! += gap;
         bounds[base + 4]! += gap;

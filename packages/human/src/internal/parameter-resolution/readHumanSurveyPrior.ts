@@ -12,8 +12,20 @@ export function readHumanSurveyPrior(
   external: boolean,
   errors: IAutoMovieHumanError[],
 ): IAutoMovieHumanSurveyPrior | null {
-  if (external && (typeof input !== "object" || input === null || Array.isArray(input))) {
-    errors.push(humanParameterError("syntax", "$.prior", "an object", "Invalid survey covariates."));
+  if (
+    external &&
+    (typeof input !== "object" ||
+    input === null ||
+    Array.isArray(input))
+  ) {
+    errors.push(
+      humanParameterError(
+        "syntax",
+        "$.prior",
+        "an object",
+        "Invalid survey covariates.",
+      ),
+    );
     return null;
   }
   const source: Record<string, unknown> = input as Record<string, unknown>;
@@ -39,7 +51,14 @@ export function readHumanSurveyPrior(
     ));
   if (external)
     humanParameterExtraFields(source, { type: true, ageYears: true, [key]: true }, "$.prior", errors);
-  if (errors.length !== 0 || typeof age !== "number" || typeof magnitude !== "number") return null;
+  if (
+    errors.length !== 0 ||
+    typeof age !== "number" ||
+    typeof magnitude !== "number"
+  )
+    return null;
   const ageYears: number = age === 0 ? 0 : age;
-  return type === "mass" ? { type, ageYears, massKg: magnitude } : { type: "bmi", ageYears, bmi: magnitude };
+  return type === "mass"
+    ? { type, ageYears, massKg: magnitude }
+    : { type: "bmi", ageYears, bmi: magnitude };
 }

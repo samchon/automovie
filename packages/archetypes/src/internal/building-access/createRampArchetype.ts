@@ -50,7 +50,7 @@ export function createRampArchetype(
     y: run / length,
     z: -d.rise / length,
   };
-  const middle: IRampSectionVector ={ y: d.rise / 2, z: run / 2 };
+  const middle: IRampSectionVector = { y: d.rise / 2, z: run / 2 };
 
   // The slab's thickness is picture only. A slab of any thickness laid from the very foot would dip under the floor, so it starts where its lower edge meets the floor, a millimetre clear: the toe it leaves out is lower than the slab is thick.
   const slab: number = 0.01;

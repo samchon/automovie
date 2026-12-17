@@ -96,10 +96,11 @@ function compactMesh(mesh: IAutoMovieMesh): void {
 
 /** Snap unit base normals to octahedral `I16` fixed points into `Float32Array`; fall back to `F32`. */
 function compactMeshNormals(normals: ArrayLike<number>): Float32Array {
-  if (normals.length % 3 !== 0 || !allUnitNormals(normals))
-    return f32(normals);
+  if (normals.length % 3 !== 0 || !allUnitNormals(normals)) return f32(normals);
   const out: Float32Array =
-    normals instanceof Float32Array ? normals : new Float32Array(normals.length);
+    normals instanceof Float32Array
+      ? normals
+      : new Float32Array(normals.length);
   for (let i: number = 0; i < normals.length; i += 3) {
     const x: number = normals[i]!;
     const y: number = normals[i + 1]!;
@@ -229,7 +230,8 @@ function u16(field: number[] | Uint16Array): Uint16Array {
   if (field instanceof Uint16Array) return field;
   const copy: Uint16Array = new Uint16Array(field);
   for (let i: number = 0; i < copy.length; ++i)
-    if (copy[i] !== field[i]!) throw new Error("Skin bone index exceeds the compact range");
+    if (copy[i] !== field[i]!)
+      throw new Error("Skin bone index exceeds the compact range");
   return copy;
 }
 
@@ -237,7 +239,8 @@ function u32(field: ArrayLike<number>): Uint32Array {
   if (field instanceof Uint32Array) return field;
   const copy: Uint32Array = new Uint32Array(field);
   for (let i: number = 0; i < copy.length; ++i)
-    if (copy[i] !== field[i]!) throw new Error("Skin vertex index exceeds the compact range");
+    if (copy[i] !== field[i]!)
+      throw new Error("Skin vertex index exceeds the compact range");
   return copy;
 }
 
@@ -245,6 +248,7 @@ function i8(field: number[] | Int8Array): Int8Array {
   if (field instanceof Int8Array) return field;
   const copy: Int8Array = new Int8Array(field);
   for (let i: number = 0; i < copy.length; ++i)
-    if (copy[i] !== field[i]!) throw new Error("Skin contact region exceeds the compact range");
+    if (copy[i] !== field[i]!)
+      throw new Error("Skin contact region exceeds the compact range");
   return copy;
 }

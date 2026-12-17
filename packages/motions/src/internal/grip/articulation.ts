@@ -23,7 +23,8 @@ export function articulation<Instant extends string>(
   props: IAutoMovieMotionHumanGrip.IDrive<Instant>,
 ): IAutoMovieResult<IDriven | undefined, IAutoMovieMotionError, null> {
   const target: IAutoMovieMotionFrameTarget = props.target;
-  if (target.type !== "site" || target.entity === undefined) return { success: true, value: undefined };
+  if (target.type !== "site" || target.entity === undefined)
+    return { success: true, value: undefined };
   const reader: IAutoMovieMotionHumanPropReader | undefined = readProp(
     context,
     target.entity,

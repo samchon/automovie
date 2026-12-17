@@ -165,10 +165,13 @@ export function approximateRecoveryConicsGhosh(
       // phi=det(alpha',alpha'')^(1/3); differentiate phi analytically.
       // Combining proposition 2.3 avoids subtraction of two phi derivatives.
       const first: number = crossRecoveryConicDirections(v, jerk);
-      const second: number = crossRecoveryConicDirections(acceleration, jerk) + crossRecoveryConicDirections(v, fourth);
+      const second: number = crossRecoveryConicDirections(acceleration, jerk) +
+        crossRecoveryConicDirections(v, fourth);
       const phi: number = Math.cbrt(determinant);
       const positiveTerm: number =
-        (crossRecoveryConicDirections(acceleration, jerk) + second / 3) / phi ** 5;
+        (crossRecoveryConicDirections(acceleration, jerk) +
+          second / 3) /
+          phi ** 5;
       const negativeTerm: number = (5 * first * first) / (9 * phi ** 8);
       const curvature: number = positiveTerm - negativeTerm;
       const uncertainty: number =
@@ -228,7 +231,10 @@ export function approximateRecoveryConicsGhosh(
     const chord: Readonly<AutoMovieVector2Tuple> = subtract(q, p);
     const length: number = Math.hypot(...chord);
     if (!(length > 0 && Number.isFinite(length))) return undefined;
-    const direction: AutoMovieVector2Tuple = [chord[0] / length, chord[1] / length];
+    const direction: AutoMovieVector2Tuple = [
+      chord[0] / length,
+      chord[1] / length,
+    ];
     let previous: number = 0;
     let maximum: number = 0;
     function forward(t: number, side?: "left" | "right"): boolean {
@@ -243,7 +249,8 @@ export function approximateRecoveryConicsGhosh(
       const t: number = a + (b - a) * (i / 16);
       const v: Readonly<AutoMovieVector2Tuple> = subtract(point(t), p);
       const projection: number = v[0] * direction[0] + v[1] * direction[1];
-      maximum = Math.max(maximum, Math.abs(crossRecoveryConicDirections(direction, v)));
+      maximum =
+        Math.max(maximum, Math.abs(crossRecoveryConicDirections(direction, v)));
       if (!(projection >= previous && projection <= length &&
             maximum <= roundoff * length && maximum <= options.toleranceMm) ||
           !forward(t, t === a ? "right" : t === b ? "left" : undefined))
@@ -272,7 +279,8 @@ export function approximateRecoveryConicsGhosh(
     const determinant: number = crossRecoveryConicDirections(v, z);
     if (Math.abs(determinant) <= roundoff * Math.hypot(...v) * Math.hypot(...z))
       return undefined;
-    const factor: number = crossRecoveryConicDirections(subtract(q, p), z) / determinant;
+    const factor: number = crossRecoveryConicDirections(subtract(q, p), z) /
+      determinant;
     const corner: Readonly<AutoMovieVector2Tuple> = [
       p[0] + factor * v[0],
       p[1] + factor * v[1],

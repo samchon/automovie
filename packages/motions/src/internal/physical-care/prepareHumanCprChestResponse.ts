@@ -3,8 +3,8 @@ import type {
 } from "@automovie/interface";
 
 import {
-  type AutoMovieMotionHumanAuthoring,
   AutoMovieMotionHumanPhases,
+  type AutoMovieMotionHumanAuthoring,
 } from "../../primitives/human/authoring";
 import type { AutoMovieMotionHumanTasks } from "../../templates/everyday/tasks/AutoMovieMotionHumanTasks";
 import { withContactWarnings } from "../partner-contact/withContactWarnings";
@@ -27,16 +27,18 @@ export function prepareHumanCprChestResponse(
   return withContactWarnings(
     compileCprChestResponse(context, {
       clocks: [clock.value],
-      operands: [{
-        type: "bearingCompress",
-        props: {
-          site: { type: "site", site: "sternum" },
-          by,
-          depth,
-          start: "compressionWindow",
-          end: "end",
+      operands: [
+        {
+          type: "bearingCompress",
+          props: {
+            site: { type: "site", site: "sternum" },
+            by,
+            depth,
+            start: "compressionWindow",
+            end: "end",
+          },
         },
-      }],
+      ],
     }),
     clock,
   );

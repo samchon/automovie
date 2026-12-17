@@ -13,7 +13,11 @@ import type { HumanPerformanceFrameReader } from "./HumanPerformanceFrameReader"
 export function preparePlacedHumanBoneDemand(
   body: IAutoMovieMotionHumanBody,
   requested?: readonly AutoMovieHumanoidBone[],
-): (frame: HumanPerformanceFrameReader) => (t: number) => IAutoMovieResolvedBones {
+): (
+  frame: HumanPerformanceFrameReader,
+) => (
+  t: number,
+) => IAutoMovieResolvedBones {
   const bones: IHumanPoseBones = preparePoseBones(body, requested);
   const channels: ReturnType<typeof prepareBoneChannels> =
     prepareBoneChannels(body, requested);

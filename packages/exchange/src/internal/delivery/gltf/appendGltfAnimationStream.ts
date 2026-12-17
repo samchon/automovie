@@ -11,11 +11,17 @@ export function appendGltfAnimationStream(
   if (values.byteLength > buffer.limit - offset) return -1;
   const index: number = buffer.accessors.length;
   buffer.accessors.push({
-    bufferView: buffer.views.length, componentType: 5126, type,
+    bufferView: buffer.views.length,
+    componentType: 5126,
+    type,
     count: values.length / (type === "VEC3" ? 3 : type === "VEC4" ? 4 : 1),
     ...(time ? { min: [values[0]!], max: [values[values.length - 1]!] } : {}),
   });
-  buffer.views.push({ buffer: 0, byteOffset: offset, byteLength: values.byteLength });
+  buffer.views.push({
+    buffer: 0,
+    byteOffset: offset,
+    byteLength: values.byteLength,
+  });
   buffer.streams.push({ offset, component: 5126, values });
   buffer.length = offset + values.byteLength;
   return index;

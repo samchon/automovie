@@ -1,10 +1,7 @@
-import type { IMotionTakeSelection } from "./IMotionTakeSelection";
-import type { IResolvedMotionTakeCut } from "./IResolvedMotionTakeCut";
-import type { IMotionTakeSourceRecord } from "./IMotionTakeSourceRecord";
 import { AutoMovieCoreMotionTake } from "@automovie/core";
 import type {
-  IAutoMovieMotionError,
   IAutoMovieConstraintError,
+  IAutoMovieMotionError,
   IAutoMovieMotionTake,
   IAutoMovieMotionTakeAnchor,
   IAutoMovieResult,
@@ -13,7 +10,10 @@ import { realpath } from "node:fs/promises";
 
 import type { AutoMovieHostMotionTake } from "../../motionTake/AutoMovieHostMotionTake";
 import type { IAutoMovieHostMotionTakeSource } from "../../motionTake/IAutoMovieHostMotionTakeSource";
+import type { IMotionTakeSelection } from "./IMotionTakeSelection";
+import type { IMotionTakeSourceRecord } from "./IMotionTakeSourceRecord";
 import type { IPreparedMotionTake } from "./IPreparedMotionTake";
+import type { IResolvedMotionTakeCut } from "./IResolvedMotionTakeCut";
 import { motionTakeConstraint } from "./motionTakeConstraint";
 import { readMotionTakeArtifact } from "./readMotionTakeArtifact";
 import { readMotionTakeSource } from "./readMotionTakeSource";

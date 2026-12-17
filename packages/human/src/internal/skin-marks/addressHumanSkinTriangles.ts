@@ -133,7 +133,12 @@ export function addressHumanSkinTriangles(
     const c: number = corners[base + order[2]]!;
     const first: [number, number, number, number] =
       AutoMovieCoreRandom.philox4x32(
-        [vertexKey[2 * a]!, vertexKey[2 * a + 1]!, vertexKey[2 * b]!, vertexKey[2 * b + 1]!],
+        [
+          vertexKey[2 * a]!,
+          vertexKey[2 * a + 1]!,
+          vertexKey[2 * b]!,
+          vertexKey[2 * b + 1]!,
+        ],
         ADDRESS_KEY,
       );
     const second: [number, number, number, number] =

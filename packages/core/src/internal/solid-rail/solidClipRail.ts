@@ -67,7 +67,8 @@ export function solidClipRail(
   /** Read a join sample and accumulate warnings in the order requested. */
   function sample(t: number): ReturnType<AutoMovieCoreSolidClip.IJoin["rail"]> {
     const read = join.rail(t);
-    if (read.success && read.warnings !== undefined) warnings.push(...read.warnings);
+    if (read.success && read.warnings !== undefined)
+      warnings.push(...read.warnings);
     return read;
   }
   const prepared: IPreparedRailPoint[] = [];
@@ -92,7 +93,15 @@ export function solidClipRail(
     if (!last.success) return fail(last);
     if (first.value === null || last.value === null)
       return fail(refuseGeometry("construction", `no rail at the column ${first.value === null ? `t ${lo}` : `t ${hi}`} beside the crossing from face ${faces[k]} to face ${next}`));
-    const failure = cross(faces[k]!, next, lo, hi, first.value, last.value, new Set([faces[k]!, next]));
+    const failure = cross(
+      faces[k]!,
+      next,
+      lo,
+      hi,
+      first.value,
+      last.value,
+      new Set([faces[k]!, next]),
+    );
     if (failure !== null) return failure;
   }
 
@@ -131,7 +140,11 @@ export function solidClipRail(
       const middle = sample(m);
       if (!middle.success) return fail(middle);
       const r = middle.value;
-      if (r !== null && index[r.hostFace] !== face && index[r.hostFace] !== next)
+      if (
+        r !== null &&
+        index[r.hostFace] !== face &&
+        index[r.hostFace] !== next
+      )
         return split(m, r);
       // At the crossing itself the rail may stand on the boundary of both
       // faces and settle on neither; once the bracket is a millionth of a

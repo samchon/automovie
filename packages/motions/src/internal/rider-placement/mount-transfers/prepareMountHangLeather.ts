@@ -20,7 +20,8 @@ export function prepareMountHangLeather(
       (a: IAutoMovieAffordance): boolean => a.id === id,
     );
     if (carrier?.kind === "slider") return carrier;
-    if (carrier?.kind !== "hinge" || carrier.follows === undefined) return undefined;
+    if (carrier?.kind !== "hinge" || carrier.follows === undefined)
+      return undefined;
     id = carrier.rides;
   }
   return undefined;

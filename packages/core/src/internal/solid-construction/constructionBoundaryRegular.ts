@@ -36,7 +36,10 @@ export function constructionBoundaryRegular(
     displacement[0]! * constructionBoundaryDot(normal, normalFirst);
   if (size <= 0 || speed === 0)
     return refuseGeometry("construction", "The shared native end has a degenerate or nontransverse frame/lift jet.");
-  if (constructionBoundaryDot(normal, frame[1].u) !== 0 || constructionBoundaryDot(normal, frame[1].v) !== 0)
+  if (
+    constructionBoundaryDot(normal, frame[1].u) !== 0 ||
+    constructionBoundaryDot(normal, frame[1].v) !== 0
+  )
     return refuseGeometry("construction", "Different section orders require a boundary plane without normal turning.");
 
   // The existing native owner admits the full positive curve; this is not a phase-sample equality proof.

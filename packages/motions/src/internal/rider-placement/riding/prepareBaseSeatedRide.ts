@@ -27,8 +27,10 @@ export function prepareBaseSeatedRide(
   // an acquisition at its displayed ankle and knee, without claiming a
   // pre-existing plant on a pedal.
   if (props.placeFeet === true && (
-    (props.feet?.left !== undefined && context.entry.posture.limbs.leftLeg === undefined) ||
-    (props.feet?.right !== undefined && context.entry.posture.limbs.rightLeg === undefined)
+    (props.feet?.left !== undefined &&
+      context.entry.posture.limbs.leftLeg === undefined) ||
+    (props.feet?.right !== undefined &&
+      context.entry.posture.limbs.rightLeg === undefined)
   )) {
     const { entry } = context;
     const limbs: IAutoMovieMotionHumanPosture["limbs"] = {

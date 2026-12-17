@@ -1,5 +1,5 @@
-import type { IAutoMovieGeneratedMeasurementProxyBoxV1 } from "./IAutoMovieGeneratedMeasurementProxyBoxV1";
 import type { IAutoMovieGeneratedMeasurementProxyHumanoidLandmarksV1 } from "../subject/IAutoMovieGeneratedMeasurementProxyHumanoidLandmarksV1";
+import type { IAutoMovieGeneratedMeasurementProxyBoxV1 } from "./IAutoMovieGeneratedMeasurementProxyBoxV1";
 
 /**
  * Explicit external-model dimensions used to estimate a root-centred population

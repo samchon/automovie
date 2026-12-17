@@ -30,5 +30,12 @@ export function solidMeshPlanComponents(
     edges.length >= 16
       ? (prepareSolidMeshProbeIndex(vertices, edges) ?? undefined)
       : undefined;
-  return solidMeshPlanClassify(vertices, edges, walks.value, keeps, period, probeIndex);
+  return solidMeshPlanClassify(
+    vertices,
+    edges,
+    walks.value,
+    keeps,
+    period,
+    probeIndex,
+  );
 }

@@ -1,7 +1,9 @@
 import type { IAutoMovieMotionHumanCustody } from "../human/custody/IAutoMovieMotionHumanCustody";
 
 /** Move a prop through its bound contact handles. */
-export interface IAutoMovieMotionHumanPartCustodyPush<Instant extends string = string> {
+export interface IAutoMovieMotionHumanPartCustodyPush<
+  Instant extends string = string,
+> {
   /** Operation requested by a reached input. */
   readonly type: "custodyPush";
 

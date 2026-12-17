@@ -203,7 +203,10 @@ export function areLocalRigidSurfacesSeparated(
     return -1;
   }
 
-  function worldSize(node: Pick<IHierarchy, "low" | "high">, scale: number): number {
+  function worldSize(
+    node: Pick<IHierarchy, "low" | "high">,
+    scale: number,
+  ): number {
     return (
       (node.high[0]! -
         node.low[0]! +

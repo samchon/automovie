@@ -178,6 +178,8 @@ export namespace AutoMovieArchetypeSanitary {
     bathtub: AutoMovieArchetypeBathtub.create,
     shower: AutoMovieArchetypeShower.create,
   } as const satisfies Readonly<
-    Record<Kind, (...args: never[]) => AutoMovieArchetype.IAdmission<AutoMovieArchetype>>
+    Record<Kind, (
+      ...args: never[]
+    ) => AutoMovieArchetype.IAdmission<AutoMovieArchetype>>
   >;
 }

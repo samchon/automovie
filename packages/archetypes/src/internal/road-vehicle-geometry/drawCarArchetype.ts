@@ -80,7 +80,17 @@ export function drawCarArchetype(
     ...model.figures,
     ...fitted?.figures,
   };
-  return { success: true, value: {
-    fields: params, seed, kind, model: model.name, tyre: fitted?.name, side, draw, d,
-  } };
+  return {
+    success: true,
+    value: {
+      fields: params,
+      seed,
+      kind,
+      model: model.name,
+      tyre: fitted?.name,
+      side,
+      draw,
+      d,
+    },
+  };
 }

@@ -18,7 +18,10 @@ export function prepareHumanFootSole(
   body: IAutoMovieMotionHumanBody,
   side: AutoMovieHumanSide,
 ): (foot: IAutoMovieMotionHumanFoot.IPlacement) => IAutoMovieVector3[] {
-  const local: readonly IAutoMovieVector3[] = prepareHumanSoleProfile(body, side);
+  const local: readonly IAutoMovieVector3[] = prepareHumanSoleProfile(
+    body,
+    side,
+  );
   return (foot: IAutoMovieMotionHumanFoot.IPlacement): IAutoMovieVector3[] =>
     local.map((point: IAutoMovieVector3): IAutoMovieVector3 =>
       AutoMovieCoreVector3.add(

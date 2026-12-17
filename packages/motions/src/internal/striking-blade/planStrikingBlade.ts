@@ -38,9 +38,6 @@ import {
   prepareResolveHumanPosture,
 } from "../body-kinematics/prepareResolveHumanPosture";
 import { readMotionHumanHeld } from "../compose/readMotionHumanHeld";
-import {
-  prepareMotionClock,
-} from "../phase-clock/prepareMotionClock";
 import { HumanHandShape } from "../hand-kinematics/presets/HumanHandShape";
 import {
   prepareFrame,
@@ -51,6 +48,9 @@ import {
   prepareHumanLimbReference,
 } from "../mobility-aids/crutches/prepareHumanLimbReference";
 import { withContactWarnings } from "../partner-contact/withContactWarnings";
+import {
+  prepareMotionClock,
+} from "../phase-clock/prepareMotionClock";
 import {
   prepareStrikingHeldGoal,
 } from "../striking-held/prepareStrikingHeldGoal";
@@ -485,7 +485,9 @@ export function planStrikingBlade(
   };
   return withContactWarnings({ success: true, value }, grip);
 
-  function preparePlaced(source: IAutoMovieMotionHumanActionPlan): IAutoMovieMotionHumanActionPlan {
+  function preparePlaced(
+    source: IAutoMovieMotionHumanActionPlan,
+  ): IAutoMovieMotionHumanActionPlan {
     const prepared: IBladeAnchor =
       keptAnchor ?? (source === base ? readBaseAnchor() : anchor(source));
     const path: typeof onPath =

@@ -4,8 +4,8 @@ import type {
   IAutoMovieExportOutcome,
 } from "@automovie/interface";
 
-import { exportError } from "./exportError";
 import type { IExportPolicy } from "./IExportPolicy";
+import { exportError } from "./exportError";
 
 /**
  * Require a grant for one changed feature, scoped to its exact source path
@@ -21,7 +21,14 @@ export function checkExportGrant(
   if (status === "preserved"
     || policy.grants.has(JSON.stringify([feature, status, source]))
     || policy.grants.has(JSON.stringify([feature, status, null]))) return;
-  errors.push(exportError("loss", JSON.stringify(source), feature, "An explicit " + status + " grant",
-    "This delivery would change a feature without permission.",
-    "Preserve the feature or authorize this loss for this source."));
+  errors.push(
+    exportError(
+      "loss",
+      JSON.stringify(source),
+      feature,
+      "An explicit " + status + " grant",
+      "This delivery would change a feature without permission.",
+      "Preserve the feature or authorize this loss for this source.",
+    ),
+  );
 }

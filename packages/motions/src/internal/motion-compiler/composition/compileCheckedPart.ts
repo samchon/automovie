@@ -21,7 +21,9 @@ export const compileCheckedPart = <
   Source extends IAutoMovieMotionHumanOperand["type"],
   Companion extends IAutoMovieMotionHumanOperand["type"],
 >(source: Source, companion: Companion) => {
-  const publish: ReturnType<typeof compileConditionalPart<Companion>> = compileConditionalPart(companion);
+  const publish: ReturnType<typeof compileConditionalPart<Companion>> = compileConditionalPart(
+    companion,
+  );
   return <Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
     phases: IAutoMovieMotionHumanPhases<Instant>,
@@ -34,7 +36,9 @@ export const compileCheckedPart = <
     const prior: IAutoMovieMotionHumanAuthoring.IPartOutcome =
       prepareHumanOperand<Instant>(over, phases, source, operand, 0);
     if ("success" in prior && !prior.success) return [prior];
-    const refusal: ReturnType<typeof check> = check("success" in prior ? prior.value : prior);
+    const refusal: ReturnType<typeof check> = check(
+      "success" in prior ? prior.value : prior,
+    );
     if (refusal !== undefined)
       return ["success" in prior ? withContactWarnings(refusal, prior) : refusal];
     return publish<Instant>(context, phases, prior, next);

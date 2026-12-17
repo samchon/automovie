@@ -10,7 +10,9 @@ export function sameSkirtFeatures(
   previous: readonly Contact.ISupport[],
 ): boolean {
   function mask({ weights }: Contact.IPoint): number {
-    return (weights[0] > 0 ? 1 : 0) + (weights[1] > 0 ? 2 : 0) + (weights[2] > 0 ? 4 : 0);
+    return (weights[0] > 0 ? 1 : 0) +
+      (weights[1] > 0 ? 2 : 0) +
+      (weights[2] > 0 ? 4 : 0);
   }
   function key({ cloth, wearer }: Contact.ISupport): string {
     return `${cloth.face}:${mask(cloth)}:${wearer.face}:${mask(wearer)}`;

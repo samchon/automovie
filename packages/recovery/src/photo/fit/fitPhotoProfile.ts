@@ -1,5 +1,5 @@
-import { PhotoSilhouette } from "../runtime/PhotoSilhouette";
 import { centralProfileWidth } from "../../internal/photo-runtime/photo-fit/centralProfileWidth";
+import { PhotoSilhouette } from "../runtime/PhotoSilhouette";
 import type { IPhotoProfileView } from "./IPhotoProfileView";
 
 /**
@@ -13,7 +13,9 @@ export function fitPhotoProfile(
   photos: readonly IPhotoProfileView[],
   levels: readonly number[],
 ): (number | null)[] {
-  const means: (number | null)[] = new Array<number | null>(2 * levels.length).fill(null);
+  const means: (number | null)[] = new Array<number | null>(2 * levels.length).fill(
+    null,
+  );
   const counts: Uint32Array = new Uint32Array(means.length);
   for (const { type, marks, silhouette } of photos) {
     const { stature, floor } = marks.levels;
@@ -27,7 +29,9 @@ export function fitPhotoProfile(
       const level: number = levels[i]!;
       if (!(level >= 0 && level <= 1)) continue;
       const row: number = floor - height * level;
-      const width: number | null = centralProfileWidth(PhotoSilhouette.runs(silhouette, row));
+      const width: number | null = centralProfileWidth(
+        PhotoSilhouette.runs(silhouette, row),
+      );
       if (width === null) continue;
       const ratio: number = width / height;
       if (!(ratio > 0 && Number.isFinite(ratio))) continue;

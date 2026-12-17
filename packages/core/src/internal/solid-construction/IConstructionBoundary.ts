@@ -1,4 +1,7 @@
-import type { IAutoMovieSolidBody, IAutoMovieSolidSurface } from "@automovie/interface";
+import type {
+  IAutoMovieSolidBody,
+  IAutoMovieSolidSurface,
+} from "@automovie/interface";
 
 /**
  * A pre-draw boundary paired with the evaluators from its own realization.

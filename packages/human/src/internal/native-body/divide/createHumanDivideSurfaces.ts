@@ -43,10 +43,7 @@ export function createHumanDivideSurfaces(
     let least: number = Infinity;
     for (let i: number = 0; i + 1 < path.length; ++i) {
       const a: IHumanDivide.V = path[i]!;
-      const e: IHumanDivide.V = AutoMovieCoreSolidVector.sub(
-        path[i + 1]!,
-        a,
-      );
+      const e: IHumanDivide.V = AutoMovieCoreSolidVector.sub(path[i + 1]!, a);
       const ee: number = AutoMovieCoreSolidVector.dot(e, e);
       const t: number = Math.max(
         0,

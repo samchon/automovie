@@ -1,4 +1,7 @@
-import type { IAutoMovieHumanError, IAutoMovieResult } from "@automovie/interface";
+import type {
+  IAutoMovieHumanError,
+  IAutoMovieResult,
+} from "@automovie/interface";
 
 import type { AutoMovieHumanParameters } from "../../generation/anatomy/AutoMovieHumanParameters";
 import { applyHumanEstimate } from "./applyHumanEstimate";
@@ -15,7 +18,10 @@ export function replayHumanParameters(
   if (!author.success) return author;
   const estimate = restoreHumanBodyEstimate(estimateIdentity);
   if (!estimate.success) return estimate;
-  if (JSON.stringify(author.value.parameters.body.anatomy) !== JSON.stringify(estimate.value.observed))
+  if (
+    JSON.stringify(author.value.parameters.body.anatomy) !==
+    JSON.stringify(estimate.value.observed)
+  )
     return {
       success: false,
       value: null,
@@ -24,5 +30,8 @@ export function replayHumanParameters(
         "The estimate belongs to different body measurements.",
       )],
     };
-  return { success: true, value: applyHumanEstimate(author.value, estimate.value) };
+  return {
+    success: true,
+    value: applyHumanEstimate(author.value, estimate.value),
+  };
 }

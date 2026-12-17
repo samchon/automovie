@@ -9,5 +9,8 @@ export interface IGltfRig {
   /** Rigid joint nodes retained even for omitted geometry. */
   readonly parts: Map<string, number>;
   /** Add a skin-local roll joint under the resolved source parent. */
-  readonly roll: (helper: IAutoMovieSkinRollHelper, owner: readonly string[]) => IGltfJoint | undefined;
+  readonly roll: (
+    helper: IAutoMovieSkinRollHelper,
+    owner: readonly string[],
+  ) => IGltfJoint | undefined;
 }

@@ -1,7 +1,7 @@
 import type { AutoMovieConstructionPole } from "../assembly/AutoMovieConstructionPole";
-import type { IAutoMovieConstructionAxis } from "./IAutoMovieConstructionAxis";
 import type { IAutoMovieConstructionFullness } from "../assembly/IAutoMovieConstructionFullness";
 import type { IAutoMovieConstructionOutlinePair } from "../assembly/IAutoMovieConstructionOutlinePair";
+import type { IAutoMovieConstructionAxis } from "./IAutoMovieConstructionAxis";
 
 /**
  * A part drawn from its own orthographic views in its own frame: the leaf of a

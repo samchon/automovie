@@ -1,4 +1,7 @@
-export function physicalPushRecoverySwingTimes(remaining: number, dt: number): number[] {
+export function physicalPushRecoverySwingTimes(
+  remaining: number,
+  dt: number,
+): number[] {
   if (remaining <= dt) return [remaining];
   const times: number[] = [];
   const step: number = remaining / 10;

@@ -33,7 +33,14 @@ export function buildRayHierarchy(
   for (let t: number = 0; t < count; ++t) order[t] = t;
   if (linear && count > 0) {
     // No centroids, partitioning or second corner array for one-shot picks.
-    const box: Float64Array = Float64Array.of(Infinity, Infinity, Infinity, -Infinity, -Infinity, -Infinity);
+    const box: Float64Array = Float64Array.of(
+      Infinity,
+      Infinity,
+      Infinity,
+      -Infinity,
+      -Infinity,
+      -Infinity,
+    );
     for (let i: number = 0; i < corner.length; i += 3)
       for (let axis: number = 0; axis < 3; ++axis) {
         const value: number = corner[i + axis]!;
@@ -41,9 +48,13 @@ export function buildRayHierarchy(
         if (value > box[axis + 3]!) box[axis + 3] = value;
       }
     return {
-      box, order, corner,
-      leftChild: Int32Array.of(-1), rightChild: Int32Array.of(-1),
-      first: Int32Array.of(0), span: Int32Array.of(count),
+      box,
+      order,
+      corner,
+      leftChild: Int32Array.of(-1),
+      rightChild: Int32Array.of(-1),
+      first: Int32Array.of(0),
+      span: Int32Array.of(count),
     };
   }
   // Each triangle's centroid is fixed for all levels of the build.

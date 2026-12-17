@@ -49,7 +49,8 @@ export function prepareImmersedSwim(
   const { stroke, water } = params;
   const duration: number = params.duration;
   const speed: number = params.speed ?? 0;
-  const density: number = water.density ?? AutoMovieCoreMotionHydrodynamics.WATER;
+  const density: number = water.density ??
+    AutoMovieCoreMotionHydrodynamics.WATER;
   const durationRange: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange(
     "duration",
     duration,
@@ -107,7 +108,9 @@ export function prepareImmersedSwim(
   );
   if (!float.success) return {
     ...float,
-    errors: float.errors.map((error: IAutoMovieMotionError): IAutoMovieMotionError => ({
+    errors: float.errors.map((
+      error: IAutoMovieMotionError,
+    ): IAutoMovieMotionError => ({
       ...error,
       performer: context.subject,
       location: { ...error.location, subject: context.subject, filmTime: entry.time, point: shape.root },

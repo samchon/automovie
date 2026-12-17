@@ -4,15 +4,20 @@ import type { IAutoMovieVector3 } from "../../../geometry/primitive/IAutoMovieVe
 import type { AutoMovieHumanSide } from "../../../human/anatomy/AutoMovieHumanSide";
 import type { AutoMovieGripKind } from "../../../model/AutoMovieGripKind";
 import type { IAutoMovieCurlChainUntilContact } from "../../../pose/IAutoMovieCurlChainUntilContact";
-import type {
-  AutoMovieMotionHumanHandAxis,
-} from "./AutoMovieMotionHumanHandAxis";
 import type { IAutoMovieMotionFrameTarget } from "../../frame/IAutoMovieMotionFrameTarget";
 import type { IAutoMovieMotionFrameTargetOffset } from "../../frame/IAutoMovieMotionFrameTargetOffset";
 import type {
   IAutoMovieMotionFrameTargetSite,
 } from "../../frame/IAutoMovieMotionFrameTargetSite";
 import type { IAutoMovieMotionHumanBody } from "../body/IAutoMovieMotionHumanBody";
+import type { IAutoMovieMotionHumanPreparedPart } from "../performance/IAutoMovieMotionHumanPreparedPart";
+import type { IAutoMovieMotionHumanPosture } from "../posture/IAutoMovieMotionHumanPosture";
+import type { IAutoMovieMotionHumanHeldWork } from "../templates/interaction/IAutoMovieMotionHumanHeldWork";
+import type { IAutoMovieMotionHumanTypeText } from "../templates/interaction/IAutoMovieMotionHumanTypeText";
+import type { IAutoMovieMotionHumanPhases } from "../timing/IAutoMovieMotionHumanPhases";
+import type {
+  AutoMovieMotionHumanHandAxis,
+} from "./AutoMovieMotionHumanHandAxis";
 import type {
   IAutoMovieMotionHumanHandDirectionSource,
 } from "./IAutoMovieMotionHumanHandDirectionSource";
@@ -40,11 +45,6 @@ import type {
 import type { IAutoMovieMotionHumanHandVoiceFretted } from "./IAutoMovieMotionHumanHandVoiceFretted";
 import type { IAutoMovieMotionHumanHandVoiceKeys } from "./IAutoMovieMotionHumanHandVoiceKeys";
 import type { IAutoMovieMotionHumanHandVoiceStrings } from "./IAutoMovieMotionHumanHandVoiceStrings";
-import type { IAutoMovieMotionHumanHeldWork } from "../templates/interaction/IAutoMovieMotionHumanHeldWork";
-import type { IAutoMovieMotionHumanPhases } from "../timing/IAutoMovieMotionHumanPhases";
-import type { IAutoMovieMotionHumanPosture } from "../posture/IAutoMovieMotionHumanPosture";
-import type { IAutoMovieMotionHumanPreparedPart } from "../performance/IAutoMovieMotionHumanPreparedPart";
-import type { IAutoMovieMotionHumanTypeText } from "../templates/interaction/IAutoMovieMotionHumanTypeText";
 
 /**
  * Hand shapes, contact goals and surface frames.

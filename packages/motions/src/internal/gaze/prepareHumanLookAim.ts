@@ -20,8 +20,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanDefaults } from "../../primitives/human/authoring/variation/AutoMovieMotionHumanDefaults";
 import { AutoMovieMotionHumanFrame } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanFrame";
+import { AutoMovieMotionHumanDefaults } from "../../primitives/human/authoring/variation/AutoMovieMotionHumanDefaults";
 import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
 import { humanPostureHeading } from "../body-kinematics/humanPostureHeading";
 import { prepareHumanChainPlace } from "../body-kinematics/prepareHumanChainPlace";
@@ -93,7 +93,8 @@ export function prepareHumanLookAim<Instant extends string>(
     props.effector.type === "held"
       ? prepareHeldSite(context, chain, props.effector, entry, influence.start)
       : undefined;
-  if (attached?.success === false) return withContactWarnings(noHumanMotionValue(attached), { warnings });
+  if (attached?.success === false)
+    return withContactWarnings(noHumanMotionValue(attached), { warnings });
   if (attached?.warnings !== undefined) warnings.push(...attached.warnings);
   const offset: IAutoMovieRigidTransform | undefined = attached?.value;
   const full: number = influence.start + influence.rise;
@@ -121,7 +122,8 @@ export function prepareHumanLookAim<Instant extends string>(
   const frozen: ReturnType<typeof readTarget> | undefined = live
     ? undefined
     : readTarget(influence.start);
-  if (frozen?.success === false) return withContactWarnings(frozen, { warnings });
+  if (frozen?.success === false)
+    return withContactWarnings(frozen, { warnings });
   if (frozen?.warnings !== undefined) warnings.push(...frozen.warnings);
   // The chain solved once per key on the entry posture, refused where the
   // axis cannot come within the tolerance of the target.

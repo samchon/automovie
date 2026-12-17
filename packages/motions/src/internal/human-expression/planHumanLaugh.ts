@@ -22,23 +22,25 @@ export const planHumanLaugh: (
 ) => ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> = compileVocalEffort(
   "laugh",
   { rise: LAUGH_PREPARE, hold: 1.26, angles: { head: [-6, 0, 0] } },
-  [{
-    type: "of",
-    props: {
-      start: "voice",
-      end: "recover",
-      count: 6,
-      envelope: "sine2",
-      events: "note",
-      stroke: {
-        type: "joint",
-        angles: {
-          jaw: [15, 0, 0],
-          chest: [4, 0, 0],
-          leftShoulder: [0, 3, 0],
-          rightShoulder: [0, 3, 0],
+  [
+    {
+      type: "of",
+      props: {
+        start: "voice",
+        end: "recover",
+        count: 6,
+        envelope: "sine2",
+        events: "note",
+        stroke: {
+          type: "joint",
+          angles: {
+            jaw: [15, 0, 0],
+            chest: [4, 0, 0],
+            leftShoulder: [0, 3, 0],
+            rightShoulder: [0, 3, 0],
+          },
         },
       },
     },
-  }],
+  ],
 );

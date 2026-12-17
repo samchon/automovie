@@ -23,13 +23,18 @@ import { sideHingeApplianceConstruction } from "./sideHingeApplianceConstruction
  * @param builder The builder to fill.
  * @param d The drawn dimensions.
  */
-export function washingMachineApplianceConstruction(builder: ApplianceConstructionBuilder, d: ApplianceConstructionDrawn): void {
+export function washingMachineApplianceConstruction(
+  builder: ApplianceConstructionBuilder,
+  d: ApplianceConstructionDrawn,
+): void {
   const height: number = d.height!;
   const width: number = d.width!;
   const depth: number = d.depth!;
   const body: number = depth - APPLIANCE_CONSTRUCTION_ESTIMATES.door;
   const radius: number = d.door! / 2;
-  const centre: number = height - APPLIANCE_CONSTRUCTION_ESTIMATES.panel - radius;
+  const centre: number = height -
+    APPLIANCE_CONSTRUCTION_ESTIMATES.panel -
+    radius;
   WasherDrum(builder, width, height, body, centre);
   builder.rod(
     "door-ring",

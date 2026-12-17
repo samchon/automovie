@@ -1,4 +1,8 @@
-import { AutoMovieCoreEditorial, AutoMovieCoreFrameClock, AutoMovieCorePlayback } from "@automovie/core";
+import {
+  AutoMovieCoreEditorial,
+  AutoMovieCoreFrameClock,
+  AutoMovieCorePlayback,
+} from "@automovie/core";
 import type {
   IAutoMoviePlanSequenceRenderProps,
   IAutoMoviePlaybackEditorialMarker,
@@ -35,10 +39,14 @@ export function planRenderSequence(
   const timeline: IAutoMoviePlaybackTimeline = playback.timeline;
   const fps: number = props.spec.frameFormat.fps;
   const grid: AutoMovieCoreFrameClock.ISchedule | null =
-    fps > 0 && Number.isFinite(fps) ? AutoMovieCoreFrameClock.preparePlayback(fps).schedule(timeline) : null;
+    fps > 0 && Number.isFinite(fps)
+      ? AutoMovieCoreFrameClock.preparePlayback(fps).schedule(timeline)
+      : null;
   const times: number[] = grid === null
     ? buildEncodedFrameTimes(fps, timeline.runtime)
-    : Array.from({ length: grid.frames }, (_: unknown, index: number): number => grid.seconds(index));
+    : Array.from({ length: grid.frames }, (_: unknown, index: number): number =>
+        grid.seconds(index),
+      );
   if (times.length === 0)
     throw new Error(
       `planSequenceRender requires at least one frame; fps ${props.spec.frameFormat.fps} and duration ${timeline.runtime} produced zero frames`,

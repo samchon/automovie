@@ -20,7 +20,9 @@ import { HUMAN_HEAD_TREE_METRES } from "./HUMAN_HEAD_TREE_METRES";
  * for other axes is a declaration adapter and does not preserve opaque
  * callbacks.
  */
-export function humanHeadTreeView(part: IAutoMovieViewPart): IAutoMovieConstructionView {
+export function humanHeadTreeView(
+  part: IAutoMovieViewPart,
+): IAutoMovieConstructionView {
   return {
     type: "view",
     name: part.name,

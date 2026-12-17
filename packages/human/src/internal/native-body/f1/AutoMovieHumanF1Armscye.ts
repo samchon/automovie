@@ -6,10 +6,10 @@ import type {
   IAutoMovieViewPart,
 } from "@automovie/interface";
 
+import type { AutoMovieHumanLandmarkSurface } from "../../../generation/body/measurement/AutoMovieHumanLandmarkSurface";
 import type { IHumanArmscyeParams } from "../../trunk-connections/armscye/IHumanArmscyeParams";
 import { createHumanArmscyeContact } from "../../trunk-connections/armscye/createHumanArmscyeContact";
 import { createHumanArmscyeSurface } from "../../trunk-connections/armscye/createHumanArmscyeSurface";
-import type { AutoMovieHumanLandmarkSurface } from "../../../generation/body/measurement/AutoMovieHumanLandmarkSurface";
 import { HUMAN_F1_ARMSCYE_PARAMS } from "./HUMAN_F1_ARMSCYE_PARAMS";
 
 /**

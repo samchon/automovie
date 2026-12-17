@@ -4,8 +4,8 @@ import { humanF1JointsThumb1 } from "../../kinematics/f1-joints/humanF1JointsThu
 import { humanF1JointsThumb2 } from "../../kinematics/f1-joints/humanF1JointsThumb2";
 import { humanF1JointsThumb3 } from "../../kinematics/f1-joints/humanF1JointsThumb3";
 import { humanF1JointsThumbEnd } from "../../kinematics/f1-joints/humanF1JointsThumbEnd";
-import { humanF1PlacementDirection } from "../../native-body/f1-placement/humanF1PlacementDirection";
 import { buildHumanDigitWall } from "../../limbs/distal-wall/buildHumanDigitWall";
+import { humanF1PlacementDirection } from "../../native-body/f1-placement/humanF1PlacementDirection";
 
 /**
  * f1's finger.thumb tape wall on the +Z side; the other side is its mirror image in the median plane z = 0, which f1's reference satisfies exactly.

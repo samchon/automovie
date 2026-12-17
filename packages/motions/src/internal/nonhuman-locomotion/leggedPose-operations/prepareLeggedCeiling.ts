@@ -30,7 +30,13 @@ export function prepareLeggedCeiling(
       const i: number = knots.length - 1;
       const span: number = t - knots[i]!;
       const rate: number = (y - limits[i]!) / span + gravity * span;
-      if (i === 0 || rates[i - 1]! - 2 * gravity * (knots[i]! - knots[i - 1]!) < rate) {
+      if (
+        i === 0 ||
+        rates[i -
+        1]! - 2 * gravity * (knots[i]! -
+        knots[i -
+        1]!) < rate
+      ) {
         rates.push(rate);
         break;
       }

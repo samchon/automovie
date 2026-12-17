@@ -1,4 +1,7 @@
-import type { IAutoMovieMotionLeggedMoved, IAutoMovieMotionLeggedSupportBinding } from "@automovie/interface";
+import type {
+  IAutoMovieMotionLeggedMoved,
+  IAutoMovieMotionLeggedSupportBinding,
+} from "@automovie/interface";
 
 import type { IMotionPoseProjection } from "../IMotionPoseProjection";
 import type { ILeggedSupportGeneration } from "./ILeggedSupportGeneration";
@@ -26,7 +29,9 @@ export function bindLeggedSupport(
   let projection: IMotionPoseProjection<string> | undefined;
   const result: ILeggedSupportGeneration["result"] = timing.reader.move(
     binding.value,
-    (read: IMotionPoseProjection<string>): void => { projection = read; },
+    (read: IMotionPoseProjection<string>): void => {
+      projection = read;
+    },
   );
   if (result.success) {
     // The plan owns its arrays and projected trajectory labels. The entity

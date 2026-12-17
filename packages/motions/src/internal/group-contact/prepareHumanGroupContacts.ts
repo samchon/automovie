@@ -65,7 +65,8 @@ export function prepareHumanGroupContacts(
           soonest === undefined || edge.start < soonest.start ? edge : soonest,
         undefined,
       );
-      const subject: string | undefined = first?.a.subject ?? declaration.members[0];
+      const subject: string | undefined = first?.a.subject ??
+        declaration.members[0];
       for (const error of staged.errors)
         stageErrors.push(locate(error, subject, Math.max(0, first?.start ?? 0)));
     }
@@ -176,7 +177,8 @@ export function prepareHumanGroupContacts(
     > = new Map();
     for (const group of groups) {
       const placement: ReturnType<typeof place> = place(group);
-      if (placement.warnings !== undefined) warnings.push(...placement.warnings);
+      if (placement.warnings !== undefined)
+        warnings.push(...placement.warnings);
       if (!placement.success)
         for (const error of placement.errors)
           errors.push(locate(error, group.edges[0]!.a.subject, group.first, true));
@@ -185,7 +187,9 @@ export function prepareHumanGroupContacts(
       ? { success: true, value: records, warnings }
       : { success: false, value: records, errors, warnings };
 
-    function place({ axis, cast, edges, first, last }: IStagedGroup): IAutoMovieResult<undefined, IAutoMovieMotionError, null> {
+    function place(
+      { axis, cast, edges, first, last }: IStagedGroup,
+    ): IAutoMovieResult<undefined, IAutoMovieMotionError, null> {
       const posed: Map<string, IHumanGroupPlaced> = new Map();
       const endpoints: Map<string, IEndpoint[]> = new Map(
         [...cast.keys()].map((subject) => [subject, []]),

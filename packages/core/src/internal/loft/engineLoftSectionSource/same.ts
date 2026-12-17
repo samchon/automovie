@@ -5,7 +5,11 @@
  * absent, and unavailable curvature stays `null`. The first mismatch stops
  * before later getters; reached getter failures propagate.
  */
-export function same(a: unknown, b: unknown, numeric: boolean = false): boolean {
+export function same(
+  a: unknown,
+  b: unknown,
+  numeric: boolean = false,
+): boolean {
   if (Array.isArray(a) || Array.isArray(b)) {
     if (!Array.isArray(a) || !Array.isArray(b) || a.length !== b.length)
       return false;

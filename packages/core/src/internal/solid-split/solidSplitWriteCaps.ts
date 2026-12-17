@@ -72,7 +72,8 @@ export function solidSplitWriteCaps(
         )
       )
         contour.parent = candidate;
-    const outer: boolean = contour.parent === undefined || contour.parent.area < 0;
+    const outer: boolean = contour.parent === undefined ||
+      contour.parent.area < 0;
     if (contour.area === 0 || (contour.area > 0) !== outer)
       return refuseGeometry("mesh", "A solid split section has inconsistent rim winding.", {
         path: "$output.rim",
@@ -95,7 +96,9 @@ export function solidSplitWriteCaps(
     const plan = prepared.value;
     const source: ISolidSplitVertex[] = [
       ...outer.vertices,
-      ...holes.flatMap((hole: ISolidSplitContour): readonly ISolidSplitVertex[] => hole.vertices),
+      ...holes.flatMap((
+        hole: ISolidSplitContour,
+      ): readonly ISolidSplitVertex[] => hole.vertices),
     ];
     const front: ISolidSplitVertex[] = plan.sourceIndices.map(
       (index: number, ordinal: number): ISolidSplitVertex => ({

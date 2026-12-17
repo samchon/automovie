@@ -253,7 +253,11 @@ export function prepareHumanReachWrap<Instant extends string>(
   );
   // Fit each distinct stationary pose once. The hold and withdrawal reuse
   // those exact wrist positions and swivel branches in reverse clock order.
-  function stop(time: number, goal: IHumanLimbKey["goal"], index: number): IAutoMovieResult<IWrapKey, IAutoMovieMotionError, null> {
+  function stop(
+    time: number,
+    goal: IHumanLimbKey["goal"],
+    index: number,
+  ): IAutoMovieResult<IWrapKey, IAutoMovieMotionError, null> {
     const fitted: ReturnType<typeof fit> = fit(
       {
         type: "stop",

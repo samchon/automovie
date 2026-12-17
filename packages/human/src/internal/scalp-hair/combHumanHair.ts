@@ -37,21 +37,36 @@ export function combHumanHair(
   const { position, normal, length, mean, steps, hem }: IHumanHairComb = comb;
   const { centre, breadth, depth, height }: IHumanHairCranium = cranium;
   const step: number = length / steps;
-  const side: number = -(position[2] - centre[2]) - (flow.part ?? 0) * breadth >= 0 ? -1 : 1;
+  const side: number = -(position[2] - centre[2]) - (flow.part ?? 0) * breadth >= 0
+    ? -1
+    : 1;
   // From the vertex a guide crosses at most half the head's outline before it
   // falls the whole drop.
-  const limit: number = hem === null ? steps :
-    Math.ceil((length + Math.PI * Math.max(breadth, depth, height)) / step);
+  const limit: number = hem === null
+    ? steps
+    : Math.ceil((length + Math.PI * Math.max(breadth, depth, height)) / step);
   const points: number[] = [...position];
   let last: AutoMovieVector3Tuple = [...position];
-  let heading: AutoMovieVector3Tuple = launchHumanHair(cranium, flow, position, normal);
+  let heading: AutoMovieVector3Tuple = launchHumanHair(
+    cranium,
+    flow,
+    position,
+    normal,
+  );
   for (let k: number = 1; k <= limit; ++k) {
     const share: number = Math.min(1, k / steps);
     const fall: number = 0.18 + 0.62 * Math.min(1, 1.5 * share);
-    const loft: number = HUMAN_HAIR_LOFT / Math.max(0.04, mean) * Math.max(0, 1 - 2.2 * share);
-    const bent: AutoMovieVector3Tuple = Vector.combine([[1 - 0.35 * fall, heading], [loft, normal]]);
+    const loft: number = HUMAN_HAIR_LOFT / Math.max(0.04, mean) *
+      Math.max(0, 1 - 2.2 * share);
+    const bent: AutoMovieVector3Tuple = Vector.combine([
+      [1 - 0.35 * fall, heading],
+      [loft, normal],
+    ]);
     bent[1] -= fall;
-    if (last[0] > centre[0] + 0.55 * depth && last[1] < centre[1] + 0.4 * height) {
+    if (
+      last[0] > centre[0] + 0.55 * depth &&
+      last[1] < centre[1] + 0.4 * height
+    ) {
       bent[2] += 0.6 * side;
       bent[0] -= 0.45;
     }
@@ -61,7 +76,14 @@ export function combHumanHair(
     const gap: number = breadth * (0.03 + 0.04 * Math.min(1, 2 * share)) +
       0.45 * HUMAN_HAIR_LOFT * Math.sin(Math.min(Math.PI * share, Math.PI / 2));
     const next: AutoMovieVector3Tuple = clearHumanHairStep(
-      cranium, last, Vector.combine([[1, last], [step, heading]]), step, gap,
+      cranium,
+      last,
+      Vector.combine([
+        [1, last],
+        [step, heading],
+      ]),
+      step,
+      gap,
     );
     heading = Vector.unit(Vector.sub(next, last)) ?? heading;
     if (hem !== null && next[1] <= hem) {

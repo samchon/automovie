@@ -12,7 +12,12 @@ export function checkGarmentStandoff(
   prior: number[][][] | undefined,
   retained: number[][][],
 ): boolean {
-  function cross(a: number[], b: number[], da: number, db: number): number[] | undefined {
+  function cross(
+    a: number[],
+    b: number[],
+    da: number,
+    db: number,
+  ): number[] | undefined {
     if (!da || !db) return undefined;
     const t: number = da / (da - db);
     return a.map((x: number, i: number): number => x + t * (b[i]! - x));
@@ -20,7 +25,7 @@ export function checkGarmentStandoff(
   let region = clipPlanarPolygonEdge(panel, (p) => p[2]!, 0, cross);
   for (let i: number = 0; i < 3 && region.length; ++i) {
     const a = patch[i]!;
-    const b = patch[(i+1)%3]!;
+    const b = patch[(i + 1) % 3]!;
     region = clipPlanarPolygonEdge(region, (p) => orient2d(a, b, p), 0, cross);
   }
   if (!region.length) return true;
@@ -33,17 +38,23 @@ export function checkGarmentStandoff(
     const det = orient2d(a, b, c);
     if (!det) {
       // Disjoint height intervals are conclusive even for an edge-on face.
-      if (Math.max(a[2]!, b[2]!, c[2]!) < Math.min(...region.map((p) => p[2]!))) continue;
+      if (Math.max(a[2]!, b[2]!, c[2]!) < Math.min(...region.map((p) => p[2]!)))
+        continue;
       return false;
     }
     let overlap = region;
     for (let i: number = 0; i < 3 && overlap.length; ++i) {
       const x = inner[i]!;
-      const y = inner[(i+1)%3]!;
-      overlap = clipPlanarPolygonEdge(overlap, (p) => Math.sign(det)*orient2d(x, y, p), 0, cross);
+      const y = inner[(i + 1) % 3]!;
+      overlap =
+        clipPlanarPolygonEdge(overlap, (p) => Math.sign(det) * orient2d(x, y, p), 0, cross);
     }
     function height(p: number[]): number {
-      return a[2]! + ((b[2]! - a[2]!) * orient2d(c, a, p) + (c[2]! - a[2]!) * orient2d(a, b, p)) / det;
+      return a[2]! +
+        ((b[2]! -
+        a[2]!) * orient2d(c, a, p) +
+        (c[2]! -
+        a[2]!) * orient2d(a, b, p)) / det;
     }
     // A negative inner height lies behind the skin. Clip the overlap
     // before testing lifted corners that may enter through that plane.

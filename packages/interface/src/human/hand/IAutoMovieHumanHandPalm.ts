@@ -1,5 +1,5 @@
-import type { AutoMovieVector3Tuple } from "../../geometry/primitive/AutoMovieVector3Tuple";
 import type { IAutoMovieCubicBezierCurve64 } from "../../geometry/curve/IAutoMovieCubicBezierCurve64";
+import type { AutoMovieVector3Tuple } from "../../geometry/primitive/AutoMovieVector3Tuple";
 
 /**
  * Type contracts exchanged by AutoMovieHumanHandPalm; runtime evaluation

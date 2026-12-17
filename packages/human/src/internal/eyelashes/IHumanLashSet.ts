@@ -46,5 +46,8 @@ export interface IHumanLashSet {
    * @throws {Error} If the positions belong to another generation, the
    *   buffers have the wrong size or a posed root is degenerate.
    */
-  sample(positions: ArrayLike<number>, out?: IHumanLashShafts): IHumanLashShafts;
+  sample(
+    positions: ArrayLike<number>,
+    out?: IHumanLashShafts,
+  ): IHumanLashShafts;
 }

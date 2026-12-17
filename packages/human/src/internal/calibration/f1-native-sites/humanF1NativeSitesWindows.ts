@@ -1,9 +1,9 @@
 import type { IAutoMovieHumanConicSection } from "@automovie/interface";
 
-import type { AutoMovieHumanF1NativeSites } from "../../native-body/f1/AutoMovieHumanF1NativeSites";
-import "../../native-body/f1/AutoMovieHumanF1Placing";
 import { humanConicLoftReader } from "../../conic/conic-loft/humanConicLoftReader";
 import { humanConicSectionResolve } from "../../conic/conic-section/humanConicSectionResolve";
+import type { AutoMovieHumanF1NativeSites } from "../../native-body/f1/AutoMovieHumanF1NativeSites";
+import "../../native-body/f1/AutoMovieHumanF1Placing";
 import { humanF1NativeSitesRuns } from "./humanF1NativeSitesRuns";
 
 /**
@@ -12,7 +12,9 @@ import { humanF1NativeSitesRuns } from "./humanF1NativeSitesRuns";
  * The trunk's path has no turn, so each of its windows is the wall's mean guide reach at that run end (a change of length at a
  * segment origin spreads over about the wall's own radius there), held to half of each neighbouring run so no two windows overlap.
  */
-export function humanF1NativeSitesWindows(input: AutoMovieHumanF1NativeSites.IInput): AutoMovieHumanF1NativeSites.ISites["runs"] {
+export function humanF1NativeSitesWindows(
+  input: AutoMovieHumanF1NativeSites.IInput,
+): AutoMovieHumanF1NativeSites.ISites["runs"] {
   const { trunk, arm, hand, leg } = input.body;
   const ends: number[] = humanF1NativeSitesRuns(input).trunk;
   const read: (s: number) => number[] = humanConicLoftReader(trunk);
@@ -22,7 +24,8 @@ export function humanF1NativeSitesWindows(input: AutoMovieHumanF1NativeSites.IIn
       read(s),
       trunk.layout,
     );
-    return chain.guides.reduce((sum: number, k: number): number => sum + Math.hypot(chain.input.points[k]![0], chain.input.points[k]![1]), 0) / chain.guides.length;
+    return chain.guides.reduce((sum: number, k: number): number => sum + Math.hypot(chain.input.points[k]![0], chain.input.points[k]![1]), 0) /
+      chain.guides.length;
   }
   return {
     trunk: [1, 2, 3].map((k: number): number =>

@@ -9,11 +9,19 @@ import { release } from "./release";
 /**
  * Prepare Linthorne's flexible-pole model once, from plant through recoil.
  */
-export function plantedSpringPrepare(props: AutoMovieCoreMotionPlantedSpring.IProps): AutoMovieCoreMotionPlantedSpring.Outcome {
+export function plantedSpringPrepare(
+  props: AutoMovieCoreMotionPlantedSpring.IProps,
+): AutoMovieCoreMotionPlantedSpring.Outcome {
   const { radius, velocity, mass, buckling, stiffness, gravity, upright }: AutoMovieCoreMotionPlantedSpring.IProps = props;
   const length: number = Math.hypot(radius.forward, radius.up);
   const samples: AutoMovieCoreMotionPlantedSpring.ISample[] = [];
-  if (radius.up <= 0 || mass <= 0 || buckling <= 0 || stiffness <= 0 || gravity < 0)
+  if (
+    radius.up <= 0 ||
+    mass <= 0 ||
+    buckling <= 0 ||
+    stiffness <= 0 ||
+    gravity < 0
+  )
     return failure(
       "parameter", props,
       "the plant needs an elevated end and positive mass, load and stiffness",
@@ -77,7 +85,8 @@ export function plantedSpringPrepare(props: AutoMovieCoreMotionPlantedSpring.IPr
       return failure("height", next, "the moving end falls to the pivot's height", "Raise the plant or change the entry velocity to keep the end above the pivot.");
     const angle: number = Math.atan2(next.position.forward, next.position.up);
     const turning: number =
-      next.position.up * next.velocity.forward - next.position.forward * next.velocity.up;
+      next.position.up * next.velocity.forward -
+        next.position.forward * next.velocity.up;
     if (turning <= 0 && angle < upright)
       return failure("reversal", next, "the loaded strut turns back before reaching its outgoing angle", "Adjust the entry velocity or supported load to reach the outgoing angle.");
     now = next;

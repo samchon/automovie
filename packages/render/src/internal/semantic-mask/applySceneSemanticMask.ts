@@ -55,7 +55,9 @@ export function applySceneSemanticMask(
   const created: THREE.Material[] = [];
   const materialOf: ReturnType<typeof prepareGuideSlots<string>> = prepareGuideSlots(
     created,
-    (color: string): THREE.MeshBasicMaterial => new THREE.MeshBasicMaterial({ color }),
+    (color: string): THREE.MeshBasicMaterial => new THREE.MeshBasicMaterial({
+      color,
+    }),
   );
 
   function restoreState(): void {

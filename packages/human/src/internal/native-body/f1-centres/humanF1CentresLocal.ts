@@ -1,9 +1,12 @@
-import type { AutoMovieVector3Tuple, IAutoMovieHumanSegmentJoint } from "@automovie/interface";
+import type {
+  AutoMovieVector3Tuple,
+  IAutoMovieHumanSegmentJoint,
+} from "@automovie/interface";
 
+import { humanF1SegmentLengthsLocal } from "../../calibration/f1-segment-lengths/humanF1SegmentLengthsLocal";
 import type {
   IAutoMovieHumanF1SegmentLengths,
 } from "../f1-contracts/IAutoMovieHumanF1SegmentLengths";
-import { humanF1SegmentLengthsLocal } from "../../calibration/f1-segment-lengths/humanF1SegmentLengthsLocal";
 import { prepareHumanAnchoredLocals } from "./prepareHumanAnchoredLocals";
 
 /**

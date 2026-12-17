@@ -28,18 +28,32 @@ export function prepareExportClip(
     errors.push(exportFrameError("clock.sourceStartSeconds", offset, "a nonnegative finite opening"));
   if (!(rate > 0 && Number.isFinite(rate)))
     errors.push(exportFrameError("clock.rate", rate, "a positive finite rate"));
-  else if (duration > 0 && Number.isFinite(duration) && offset >= 0 && Number.isFinite(offset)) {
+  else if (
+    duration > 0 &&
+    Number.isFinite(duration) &&
+    offset >= 0 &&
+    Number.isFinite(offset)
+  ) {
     if (!(end > offset && Number.isFinite(end)))
       errors.push(exportFrameError("clock", end, "a representable source interval"));
   }
   for (const [index, channel] of props.channels.entries()) {
     const { node, parent, path, source, times }: AutoMovieRenderExport.IResolvedChannel = channel;
     const field: string = "channels[" + index + "]";
-    if (!node.length) errors.push(exportFrameError(field + ".node", node, "a named frame"));
-    if (parent !== null && (!parent.length || parent === node || path === "weights"))
+    if (!node.length)
+      errors.push(exportFrameError(field + ".node", node, "a named frame"));
+    if (
+      parent !== null &&
+      (!parent.length ||
+      parent === node ||
+      path === "weights")
+    )
       errors.push(exportFrameError(field + ".parent", parent, "a distinct transform parent or null"));
     const output: readonly number[] = channel.timeDomain === "source" && offset >= 0 && rate > 0
-      && end >= offset && Number.isFinite(end) ? times.map((second: number, i: number): number => {
+      && end >= offset && Number.isFinite(end) ? times.map((
+        second: number,
+        i: number,
+      ): number => {
         knots ??= new Map([[0, offset], [duration, end]]);
         const instant: number = exportOutputTime(second, offset, rate, duration, end);
         if (knots.has(instant) && knots.get(instant) !== second)
@@ -47,7 +61,15 @@ export function prepareExportClip(
         else knots.set(instant, second);
         return instant;
       }) : times;
-    append({ source, path, times: output, interpolation: channel.interpolation ?? "sampled" }, field);
+    append(
+      {
+        source,
+        path,
+        times: output,
+        interpolation: channel.interpolation ?? "sampled",
+      },
+      field,
+    );
   }
   const extra: IAutoMovieExportSource.IClip[] = [];
   for (const [index, clip] of (props.additional ?? []).entries()) {
@@ -67,10 +89,15 @@ export function prepareExportClip(
   if (errors.length) return { success: false, value: null, errors };
   const world: ReturnType<typeof prepareExportWorld> | undefined =
     props.channels.length ? prepareExportWorld(props.channels) : undefined;
-  const read: AutoMovieRenderExport.IClip["read"] | undefined = world ? props.read.bind(props) : undefined;
+  const read: AutoMovieRenderExport.IClip["read"] | undefined = world
+    ? props.read.bind(props)
+    : undefined;
   return { success: true, value: { id, duration, channels, sample } };
 
-  function append(channel: IAutoMovieExportSource.IChannel, field: string): void {
+  function append(
+    channel: IAutoMovieExportSource.IChannel,
+    field: string,
+  ): void {
     const key: string = JSON.stringify([channel.source, channel.path]);
     if (!channel.source.length || seen.has(key))
       errors.push(exportFrameError(field + ".source", key, "a unique addressed property"));
@@ -89,10 +116,14 @@ export function prepareExportClip(
     side: "before" | "at" | "after",
   ): readonly ArrayLike<number>[] | IAutoMovieExportError {
     const values: ArrayLike<number>[] | IAutoMovieExportError = world
-      ? world(read!(knots?.get(time) ?? offset + rate * time, side), time) : [];
+      ? world(read!(knots?.get(time) ?? offset + rate * time, side), time)
+      : [];
     if ("domain" in values) return values;
     for (const clip of extra) {
-      const rows: readonly ArrayLike<number>[] | IAutoMovieExportError = clip.sample!(time, side);
+      const rows: readonly ArrayLike<number>[] | IAutoMovieExportError = clip.sample!(
+        time,
+        side,
+      );
       if ("domain" in rows) return rows;
       if (rows.length !== clip.channels!.length)
         return exportFrameError("additional", clip.id, "a row for each additional channel");

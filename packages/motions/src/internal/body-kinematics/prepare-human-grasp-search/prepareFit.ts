@@ -15,10 +15,10 @@ import type {
 import type { IHumanPoseBones } from "../IHumanPoseBones";
 import { preparePoseBones } from "../preparePoseBones";
 import { prepareResolveHumanPosture } from "../prepareResolveHumanPosture";
+import type { GraspStance } from "./GraspStance";
 import type { IFitted } from "./IFitted";
 import { angle } from "./angle";
 import { departureOf } from "./departureOf";
-import type { GraspStance } from "./GraspStance";
 
 /**
  * Fit one key, admitting all digit goals when the full pose is requested.
@@ -108,9 +108,7 @@ export function prepareFit(
             { ...key.posture, limbs },
           );
     const pose: IAutoMoviePose = resolved.pose;
-    const bones: IAutoMovieResolvedBones = arm
-      ? readArm(pose)
-      : readBody(pose);
+    const bones: IAutoMovieResolvedBones = arm ? readArm(pose) : readBody(pose);
     const hand: IAutoMovieResolvedBone = bones[handPlace]!;
 
     // The reports: the elbow's departure from the hint and the hand's

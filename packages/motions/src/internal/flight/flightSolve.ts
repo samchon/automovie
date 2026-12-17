@@ -48,7 +48,8 @@ export function flightSolve(
   let duration: number;
   if (apex !== undefined) {
     const height: ReturnType<typeof positive> = positive("apex", apex, "m");
-    if (!height.success) return withContactWarnings(height, origin, destination);
+    if (!height.success)
+      return withContactWarnings(height, origin, destination);
     if (apex < rise)
       return withContactWarnings(refuseHumanMotion({
         kind: "reach",
@@ -95,7 +96,11 @@ export function flightSolve(
     }
     const left: ReturnType<typeof AutoMovieMotionHumanEntry.support> =
       AutoMovieMotionHumanEntry.support(context, "leftFoot");
-    if (left === null || (left.support.kind !== "ground" && left.support.kind !== "prop"))
+    if (
+      left === null ||
+      (left.support.kind !== "ground" &&
+      left.support.kind !== "prop")
+    )
       return refuseHumanMotion({
         kind: "base", axis: "support", value: left?.support.kind,
         reason: "the flight has no fixed departure surface",

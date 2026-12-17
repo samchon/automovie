@@ -42,7 +42,13 @@ export function prepareHumanReachAnkleCross<Instant extends string>(
   const contact: number = phases.time(props.contact);
   const release: number = phases.time(props.release);
   const back: number = phases.time(props.back);
-  if (start < 0 || contact <= start || release < contact || back <= release || phases.end < back)
+  if (
+    start < 0 ||
+    contact <= start ||
+    release < contact ||
+    back <= release ||
+    phases.end < back
+  )
     return refuseHumanMotion({
       kind: "parameter",
       axis: "times",
@@ -52,7 +58,11 @@ export function prepareHumanReachAnkleCross<Instant extends string>(
     });
   const other: "left" | "right" = side === "left" ? "right" : "left";
   const upper: AutoMovieHumanoidBone = `${other}UpperLeg`;
-  if (target.link !== upper || (target.entity !== undefined && target.entity !== context.subject))
+  if (
+    target.link !== upper ||
+    (target.entity !== undefined &&
+    target.entity !== context.subject)
+  )
     return refuseHumanMotion({
       kind: "parameter",
       axis: "target.link",
@@ -158,9 +168,13 @@ export function prepareHumanReachAnkleCross<Instant extends string>(
   const joints: IAutoMovieMotionHumanPosture["joints"] = { ...posture.joints };
   for (const joint of entry.pose.joints)
     if (joint.bone === lifted || joint.bone === `${side}Toes`)
-      joints[joint.bone] = [joint.flexion ?? 0, joint.abduction ?? 0, joint.twist ?? 0];
+      joints[joint.bone] =
+        [joint.flexion ?? 0, joint.abduction ?? 0, joint.twist ?? 0];
   const segments: ReturnType<typeof prepareSeatedAnkleCrossInterpolation>[] = path.slice(0, -1).map(
-    (from: ISeatedAnkleCrossLegPose, i: number): ReturnType<typeof prepareSeatedAnkleCrossInterpolation> =>
+    (
+      from: ISeatedAnkleCrossLegPose,
+      i: number,
+    ): ReturnType<typeof prepareSeatedAnkleCrossInterpolation> =>
       prepareSeatedAnkleCrossInterpolation(from, path[i + 1]!),
   );
   const { share } = AutoMovieCoreMotionSampling.prepareMinimumJerk();

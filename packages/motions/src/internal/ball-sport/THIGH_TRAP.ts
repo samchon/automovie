@@ -11,7 +11,9 @@ export const THIGH_TRAP: ReturnType<typeof AutoMovieMotionCompiler.human<string>
       type: "human",
       timing: { type: "supported", index: 0 },
       base: { type: "input", operation: "support", index: 0 },
-      parts: [{ type: "input", operation: "custodyStrike", index: 1, over: [0] }],
+      parts: [
+        { type: "input", operation: "custodyStrike", index: 1, over: [0] },
+      ],
       policy: { family: "thighTrap", decisive: "trap" },
     }),
   );

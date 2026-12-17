@@ -2,7 +2,9 @@ import type { IAutoMovieMotionError } from "../../errors/IAutoMovieMotionError";
 import type { IAutoMovieMotionHumanFlight } from "../human/templates/locomotion/IAutoMovieMotionHumanFlight";
 
 /** Plant the landing feet and absorb the incoming motion. */
-export interface IAutoMovieMotionHumanPartFlightLand<Instant extends string = string> {
+export interface IAutoMovieMotionHumanPartFlightLand<
+  Instant extends string = string,
+> {
   /** Bind the operation only after its prerequisites succeed. */
   readonly type: "flightLand";
 

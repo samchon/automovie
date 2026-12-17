@@ -13,10 +13,17 @@ export function countMotionWork(
   const { root, path, iterations }: IAutoMovieMotionOccurrence = occurrence;
   const slot: number = path.at(-1)!;
   trace({
-    type: "counter", work, generation, slot,
+    type: "counter",
+    work,
+    generation,
+    slot,
     execution: {
-      root, path: [...path], iterations: [...iterations], consumer: slot,
-      attempt: 0, stage: work === "prepare" ? "binding" : "sample",
+      root,
+      path: [...path],
+      iterations: [...iterations],
+      consumer: slot,
+      attempt: 0,
+      stage: work === "prepare" ? "binding" : "sample",
     },
   });
 }

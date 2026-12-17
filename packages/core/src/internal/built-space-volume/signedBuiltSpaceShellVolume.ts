@@ -10,7 +10,9 @@ import type {
  * Missing vertices and incomplete index groups are skipped. Large coordinates
  * can reduce precision.
  */
-export function signedBuiltSpaceShellVolume(shell: IAutoMovieSpaceShell): number {
+export function signedBuiltSpaceShellVolume(
+  shell: IAutoMovieSpaceShell,
+): number {
   let sum: number = 0;
   for (let face: number = 0; face + 2 < shell.triangles.length; face += 3) {
     const a: IAutoMovieVector3 | undefined =

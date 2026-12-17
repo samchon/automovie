@@ -18,7 +18,9 @@ export function measureHumanLidArc(
   let p: AutoMovieVector3Tuple = point(arc[0]!);
   for (let i: number = 1; i < arc.length; ++i) {
     const q: AutoMovieVector3Tuple = point(arc[i]!);
-    lengths[i] = lengths[i - 1]! + Math.hypot(q[0] - p[0], q[1] - p[1], q[2] - p[2]);
+    lengths[i] =
+      lengths[i -
+      1]! + Math.hypot(q[0] - p[0], q[1] - p[1], q[2] - p[2]);
     p = q;
   }
   return lengths;

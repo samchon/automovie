@@ -4,13 +4,13 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import type { AutoMovieCorePhysicalBipedPressure } from "../../physics/contact/AutoMovieCorePhysicalBipedPressure";
 import type { AutoMovieCorePhysicalLegCapacity } from "../../physics/constraint/AutoMovieCorePhysicalLegCapacity";
-import type { AutoMovieCorePhysicalStanceAllocation } from "../../physics/solver/AutoMovieCorePhysicalStanceAllocation";
-import type { AutoMovieCorePhysicalStanceDemand } from "../../physics/dynamics/AutoMovieCorePhysicalStanceDemand";
-import type { AutoMovieCorePhysicalStanceHip } from "../../physics/dynamics/AutoMovieCorePhysicalStanceHip";
+import type { AutoMovieCorePhysicalBipedPressure } from "../../physics/contact/AutoMovieCorePhysicalBipedPressure";
 import type { AutoMovieCorePhysicalStancePressure } from "../../physics/contact/AutoMovieCorePhysicalStancePressure";
 import type { AutoMovieCorePhysicalStanceSupport } from "../../physics/contact/AutoMovieCorePhysicalStanceSupport";
+import type { AutoMovieCorePhysicalStanceDemand } from "../../physics/dynamics/AutoMovieCorePhysicalStanceDemand";
+import type { AutoMovieCorePhysicalStanceHip } from "../../physics/dynamics/AutoMovieCorePhysicalStanceHip";
+import type { AutoMovieCorePhysicalStanceAllocation } from "../../physics/solver/AutoMovieCorePhysicalStanceAllocation";
 import type { AutoMovieCoreXpbdBody } from "../../physics/solver/AutoMovieCoreXpbdBody";
 import { prepareConvexHull2D } from "../convex-hull/hullQueries";
 import { preparePhysicalBalanceNearest } from "../physical-balance/preparePhysicalBalanceNearest";
@@ -44,7 +44,9 @@ import { preparePhysicalStanceSupportShrink } from "./preparePhysicalStanceSuppo
 
 export function preparePhysicalStanceDemand(
   prepared: AutoMovieCorePhysicalStanceDemand.IPrepareInput,
-): (input: AutoMovieCorePhysicalStanceDemand.IInput) => AutoMovieCorePhysicalStanceDemand.IResult | undefined {
+): (
+  input: AutoMovieCorePhysicalStanceDemand.IInput,
+) => AutoMovieCorePhysicalStanceDemand.IResult | undefined {
   const { settings, body, limbs } = prepared;
   const supportPoints = limbs.map((limb) =>
     preparePhysicalSupportPoint(limb.localPoint),
@@ -112,7 +114,9 @@ export function preparePhysicalStanceDemand(
   const allocate: ReturnType<
     typeof preparePhysicalStanceAllocationAllocate
   > = preparePhysicalStanceAllocationAllocate();
-  return (input: AutoMovieCorePhysicalStanceDemand.IInput): AutoMovieCorePhysicalStanceDemand.IResult | undefined => {
+  return (
+    input: AutoMovieCorePhysicalStanceDemand.IInput,
+  ): AutoMovieCorePhysicalStanceDemand.IResult | undefined => {
     const { segments } = input;
     const height: number = input.center.y - floor;
     if (height <= 0 || input.strength <= 0) return undefined;
@@ -123,7 +127,9 @@ export function preparePhysicalStanceDemand(
     if (omega <= 0) return undefined;
     const outlines: IPhysicalStanceDemandOutline[] = input.stance
     .map(
-      (foot: AutoMovieCorePhysicalStanceDemand.IInputFoot): IPhysicalStanceDemandOutline => ({
+      (
+        foot: AutoMovieCorePhysicalStanceDemand.IInputFoot,
+      ): IPhysicalStanceDemandOutline => ({
         foot,
         outline: hullOf(
           footprints[foot.limb]!((bone) => input.planted[bone]),
@@ -235,7 +241,9 @@ export function preparePhysicalStanceDemand(
         (sum: number, { limb }): number => sum + limb.bearing,
         0,
       );
-      const carried: IPhysicalStanceDemandCarriedItem[] = limits.map(({ limb, point }) => ({
+      const carried: IPhysicalStanceDemandCarriedItem[] = limits.map((
+        { limb, point },
+      ) => ({
     limb: limb.limb,
     point,
     force:

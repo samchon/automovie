@@ -24,7 +24,9 @@ export function prepareContactClock(
 ): HumanPlacementClock | undefined {
   const { template } = readHumanPlaying(intent);
   function available(subject: string, own: string, offset: number): boolean {
-    const partner = people.find((person) => person.performer.subject === subject);
+    const partner = people.find(
+      (person) => person.performer.subject === subject,
+    );
     return partner !== undefined && subject !== own &&
       (partner.intended.length <= partner.segments.length ||
         offset <= (partner.segments.at(-1)?.end ?? 0));
@@ -36,7 +38,10 @@ export function prepareContactClock(
       .find((key) => STRIKE_ROWS[key].family === "punch" &&
         AutoMovieMotionHumanStrike[key] === template);
     const preset = row === undefined ? undefined : STRIKE_ROWS[row];
-    if (preset?.family !== "punch" && template !== AutoMovieMotionHumanStrike.punch)
+    if (
+      preset?.family !== "punch" &&
+      template !== AutoMovieMotionHumanStrike.punch
+    )
       return undefined;
     return (context) => {
       const p = context.params as IAutoMovieMotionHumanPunch.IParams;
@@ -44,11 +49,16 @@ export function prepareContactClock(
           p.manner?.variation || context.carrier !== undefined ||
           !available(p.at.subject, context.subject, context.offset)) return undefined;
       let reported = false;
-      const clock = prepareHumanStrikePunch({
-        ...context,
-        params: preset?.family === "punch" ? { ...p, ...preset.params } : p,
-        notice: () => { reported = true; },
-      }, "clock");
+      const clock = prepareHumanStrikePunch(
+        {
+          ...context,
+          params: preset?.family === "punch" ? { ...p, ...preset.params } : p,
+          notice: () => {
+            reported = true;
+          },
+        },
+        "clock",
+      );
       return !reported && "duration" in clock ? clock : undefined;
     };
   }
@@ -64,19 +74,26 @@ export function prepareContactClock(
     // The clock measures the partner at entry. It must not force a
     // waiting action or publish a diagnostic from a speculative read.
     const subject: string = p.target.subject;
-    if (!available(subject, context.subject, context.offset))
-      return undefined;
-    const params: IAutoMovieMotionHumanTouch.IParams = row === undefined ? p : {
-      ...p,
-      ...HUMAN_STAGE_TOUCH[row],
-      hand: AutoMovieMotionHumanDominance.hand(context, p.hand),
-    };
+    if (!available(subject, context.subject, context.offset)) return undefined;
+    const params: IAutoMovieMotionHumanTouch.IParams = row === undefined
+      ? p
+      : {
+          ...p,
+          ...HUMAN_STAGE_TOUCH[row],
+          hand: AutoMovieMotionHumanDominance.hand(context, p.hand),
+        };
     let reported: boolean = false;
-    const clock = act({
-      ...context,
-      params,
-      notice: () => { reported = true; },
-    }, undefined, "clock");
+    const clock = act(
+      {
+        ...context,
+        params,
+        notice: () => {
+          reported = true;
+        },
+      },
+      undefined,
+      "clock",
+    );
     return !reported && "duration" in clock ? clock : undefined;
   };
 }

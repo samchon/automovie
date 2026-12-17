@@ -17,5 +17,8 @@ export interface IHumanFitPairsPair {
    */
   b: IHumanFitPairsCapsule;
   /** Tighten the capsule gap with the body's own reference-depth probes. */
-  probe?: (bones: IAutoMovieResolvedBones, gap: IHumanFitPairsGap) => IHumanFitPairsGap;
+  probe?: (
+    bones: IAutoMovieResolvedBones,
+    gap: IHumanFitPairsGap,
+  ) => IHumanFitPairsGap;
 }

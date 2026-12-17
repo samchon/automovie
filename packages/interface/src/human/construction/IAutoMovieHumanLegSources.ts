@@ -1,12 +1,12 @@
 import type { IAutoMovieLoftContract } from "../../construction/assembly/IAutoMovieLoftContract";
 import type { IAutoMovieGeometryError } from "../../errors/IAutoMovieGeometryError";
 import type { IAutoMovieResult } from "../../errors/IAutoMovieResult";
-import type { IAutoMovieHumanBodyLane } from "../body/IAutoMovieHumanBodyLane";
 import type { IAutoMovieHumanBodyMeasures } from "../anthropometry/IAutoMovieHumanBodyMeasures";
-import type { IAutoMovieHumanFootConstruction } from "./IAutoMovieHumanFootConstruction";
-import type { IAutoMovieHumanLegSourceFamily } from "./IAutoMovieHumanLegSourceFamily";
+import type { IAutoMovieHumanBodyLane } from "../body/IAutoMovieHumanBodyLane";
 import type { IAutoMovieHumanLegWalk } from "../limb/IAutoMovieHumanLegWalk";
 import type { IAutoMovieHumanLimbRest } from "../limb/IAutoMovieHumanLimbRest";
+import type { IAutoMovieHumanFootConstruction } from "./IAutoMovieHumanFootConstruction";
+import type { IAutoMovieHumanLegSourceFamily } from "./IAutoMovieHumanLegSourceFamily";
 import type { IAutoMovieHumanSourceDefinition } from "./IAutoMovieHumanSourceDefinition";
 
 /**

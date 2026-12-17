@@ -7,5 +7,10 @@ export type AdmitOverheadSpan = (
   phase: "lift" | "lower" | "assistedSeat" | "carriedSeat",
   from: IAutoMovieRigidTransform,
   to: IAutoMovieRigidTransform,
-  onRefusal?: (surface: string, ratio: number, gap: number, minimum: number) => void,
+  onRefusal?: (
+    surface: string,
+    ratio: number,
+    gap: number,
+    minimum: number,
+  ) => void,
 ) => boolean;

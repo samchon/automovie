@@ -27,7 +27,8 @@ export function prepareCycling(
         open: "minimum",
       },
     );
-    if (!duration.success) return humanValidationFailure(context, duration.errors);
+    if (!duration.success)
+      return humanValidationFailure(context, duration.errors);
   }
   const quantity: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange(
     "count",
@@ -40,7 +41,8 @@ export function prepareCycling(
       whole: true,
     },
   );
-  if (!quantity.success) return humanValidationFailure(context, quantity.errors);
+  if (!quantity.success)
+    return humanValidationFailure(context, quantity.errors);
   const reps: number[] = Array.from(
     { length: quantity.value },
     (_, index: number): number => index + 1,

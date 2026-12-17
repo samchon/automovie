@@ -1,5 +1,8 @@
 import { AutoMovieCoreVector3 } from "@automovie/core";
-import type { IAutoMovieAffordance, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieAffordance,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import type { AutoMovieArchetypeCar } from "../../vehicles/land/AutoMovieArchetypeCar";
@@ -33,7 +36,11 @@ export function carWheelSite(
   return {
     id,
     kind: "knob",
-    frame: AutoMovieArchetypeFrame.facing(centre, AutoMovieCoreVector3.create(1, 0, 0), UP),
+    frame: AutoMovieArchetypeFrame.facing(
+      centre,
+      AutoMovieCoreVector3.create(1, 0, 0),
+      UP,
+    ),
     extent: null,
   };
 }

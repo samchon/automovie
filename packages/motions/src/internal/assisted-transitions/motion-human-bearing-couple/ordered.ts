@@ -10,7 +10,10 @@ import type { IWindow } from "./IWindow";
 /**
  * Refuse a window whose instants fall out of order.
  */
-export function ordered(at: IWindow, filmTime?: number): IAutoMovieResult<undefined, IAutoMovieMotionError, null> {
+export function ordered(
+  at: IWindow,
+  filmTime?: number,
+): IAutoMovieResult<undefined, IAutoMovieMotionError, null> {
   // Each pair of instants with the axis it is refused on, its value there,
   // and whether the later may equal the earlier.
   const pairs: readonly IOrder[] = [

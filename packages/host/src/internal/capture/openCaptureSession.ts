@@ -1,5 +1,8 @@
 import type { IAutoMoviePreparationHost } from "@automovie/interface";
-import type { AutoMovieRenderDrawSession, IAutoMovieRenderDrawPage } from "@automovie/render";
+import type {
+  AutoMovieRenderDrawSession,
+  IAutoMovieRenderDrawPage,
+} from "@automovie/render";
 
 import type { IAutoMovieHostCaptureSessionInput } from "../../capture/IAutoMovieHostCaptureSessionInput";
 import type { IAutoMovieHostChromium } from "../../capture/IAutoMovieHostChromium";
@@ -53,7 +56,9 @@ export async function openCaptureSession(
         console.error("Draw page console:", message.text());
       else if (message.type() === "info") {
         const text: string = message.text();
-        if (text.startsWith("human.skin.cache ") || text.startsWith("human.skin.stage "))
+        if (
+          text.startsWith("human.skin.cache ") || text.startsWith("human.skin.stage ")
+        )
           console.error(text);
       }
     },

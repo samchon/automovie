@@ -81,6 +81,8 @@ export function repairHumanArmFreeTiming(
     if (!(duration(trial) <= span)) return undefined;
   }
   const checked = read.evaluate(trial, { reading: evaluation, laid: changed });
-  if (!(checked.worst.value <= HUMAN_ARM_TRAJECTORY_TOLERANCE)) return undefined;
+  if (!(checked.worst.value <=
+    HUMAN_ARM_TRAJECTORY_TOLERANCE))
+    return undefined;
   return prepareHumanArmTrajectorySolved(context, bounded)(trial, rates);
 }

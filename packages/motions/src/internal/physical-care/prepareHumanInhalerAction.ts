@@ -7,9 +7,9 @@ import type {
 } from "@automovie/interface";
 
 import {
-  type AutoMovieMotionHumanAuthoring,
   AutoMovieMotionHumanCustody,
   AutoMovieMotionHumanPhases,
+  type AutoMovieMotionHumanAuthoring,
 } from "../../primitives/human/authoring";
 import type {
   AutoMovieMotionHumanHousehold,

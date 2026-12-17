@@ -26,9 +26,9 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { AutoMovieMotionHumanSlot } from "../../primitives/human/authoring/group/AutoMovieMotionHumanSlot";
 import { AutoMovieMotionHumanAuthoring } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanReach } from "../../primitives/human/authoring/reach/AutoMovieMotionHumanReach";
-import { AutoMovieMotionHumanSlot } from "../../primitives/human/authoring/group/AutoMovieMotionHumanSlot";
 import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
 import { refuseMovingGrip } from "../grasp/refuseMovingGrip";
 import { digitBones } from "../hand/digitBones";
@@ -39,9 +39,9 @@ import { joinHumanParts } from "../part-composition/joinHumanParts";
 import { prepareReadPreparedVector } from "../prepared-track-sampling/prepareReadPreparedVector";
 import { setGripArrival } from "../prepared-track-sampling/setGripArrival";
 import { prepareHumanCurve } from "../prepared-tracks/prepareHumanCurve";
-import { HUMAN_REACH_APPROACH_SCALE } from "../reach/HUMAN_REACH_APPROACH_SCALE";
 import { prepareHumanCustodyPlaced } from "../prop-custody/prepareHumanCustodyPlaced";
 import { readGripArrival } from "../prop-custody/readGripArrival";
+import { HUMAN_REACH_APPROACH_SCALE } from "../reach/HUMAN_REACH_APPROACH_SCALE";
 import type { IGrasp } from "./IGrasp";
 import type { ILaid } from "./ILaid";
 import { body } from "./body";
@@ -156,14 +156,16 @@ export function planGrip<Instant extends string>(
       reason: "only a prop's grasp is chosen for a later use",
       fix: "grip a prop's affordance, or grip without use",
     });
-  if (authored.length !== 0) return humanValidationFailure(context, authored, closed);
+  if (authored.length !== 0)
+    return humanValidationFailure(context, authored, closed);
   // A hand that enters holding another prop may grip once the act has let
   // that prop go (a throw, a placement): the performance reads the act's
   // custody timeline and refuses a hand holding two things at once.
   // A second hand joining a prop the other hand holds supports it unless
   // the author takes it (a pass from hand to hand).
   const other: AutoMovieHumanSide = props.side === "left" ? "right" : "left";
-  const heldByOther: boolean = prop !== undefined && context.entry.holds[other] === prop;
+  const heldByOther: boolean = prop !== undefined &&
+    context.entry.holds[other] === prop;
   const take: boolean =
     prop !== undefined &&
     release === undefined &&
@@ -198,7 +200,16 @@ export function planGrip<Instant extends string>(
   );
   const preparedGrasp: IAutoMovieResult<IGrasp, IAutoMovieMotionError, null> = reader === undefined
     ? body(context, props, closed)
-    : prepareAffordance(context, props, reader, start, take, closed, undefined, others);
+    : prepareAffordance(
+        context,
+        props,
+        reader,
+        start,
+        take,
+        closed,
+        undefined,
+        others,
+      );
   if (!preparedGrasp.success) return preparedGrasp;
   let grasp: IGrasp = preparedGrasp.value;
   const selectedDigits: ReturnType<typeof gripDigitBones> = gripDigitBones(
@@ -353,7 +364,8 @@ export function planGrip<Instant extends string>(
     const index: number = before.length + 1;
     const next: IAutoMovieMotionHumanReach.IStage<Instant> = stages[index]!;
     if (next.type === "goal")
-      stages[index] = { ...next, touch: true, goal: { ...next.goal, setback: 0 } };
+      stages[index] =
+        { ...next, touch: true, goal: { ...next.goal, setback: 0 } };
   }
   const arm = (
     stages: readonly IAutoMovieMotionHumanReach.IStage<Instant>[],
@@ -373,7 +385,11 @@ export function planGrip<Instant extends string>(
   if (!approached.success) return finish(approached);
   warnings.push(...(approached.warnings ?? []));
   const approach: IAutoMovieMotionHumanReach.IPreparedArm = approached.value;
-  const joined: (arm: IAutoMovieMotionHumanReach.IPreparedArm) => IAutoMovieMotionHumanPreparedPart = ({ base, part }: IAutoMovieMotionHumanReach.IPreparedArm): IAutoMovieMotionHumanPreparedPart =>
+  const joined: (
+    arm: IAutoMovieMotionHumanReach.IPreparedArm,
+  ) => IAutoMovieMotionHumanPreparedPart = (
+    { base, part }: IAutoMovieMotionHumanReach.IPreparedArm,
+  ): IAutoMovieMotionHumanPreparedPart =>
     joinHumanParts([...base, part]);
   let fitted = joined(approach);
   let verifiedClosure = false;
@@ -396,14 +412,18 @@ export function planGrip<Instant extends string>(
     if (!verified.success) return finish(verified);
     warnings.push(...(verified.warnings ?? []));
     const reached: IGrasp | undefined = verified.value.grasp;
-    function bind(chosen: IGrasp): IAutoMovieResult<IAutoMovieMotionHumanReach.IStage<Instant>[], IAutoMovieMotionError, null> {
+    function bind(
+      chosen: IGrasp,
+    ): IAutoMovieResult<IAutoMovieMotionHumanReach.IStage<Instant>[], IAutoMovieMotionError, null> {
       const value: IAutoMovieMotionHumanReach.IStage<Instant>[] = [];
       for (const [index, stage] of stages.entries()) {
         if (index === before.length && stage.type === "goal") {
           value.push({ ...stage, goal: chosen.goal, fixedWrist: true });
           continue;
         }
-        const original: (typeof later)[number] | undefined = later[index - before.length - 1];
+        const original: (typeof later)[number] | undefined = later[index -
+          before.length -
+          1];
         if (original?.type !== "goal" || !moves(original)) {
           value.push(stage);
           continue;
@@ -431,7 +451,8 @@ export function planGrip<Instant extends string>(
       if (
         AutoMovieCoreVector3.distance(planned.position, displayed.position) >
           AutoMovieCoreFilmTolerance.REFINEMENT ||
-        (AutoMovieCoreQuaternion.angle(planned.rotation, displayed.rotation) * 180) /
+        (AutoMovieCoreQuaternion.angle(planned.rotation, displayed.rotation) *
+          180) /
           Math.PI > AutoMovieCoreRomTolerance
       ) {
         const acquired: IGrasp = {
@@ -445,7 +466,9 @@ export function planGrip<Instant extends string>(
           AutoMovieMotionHumanAuthoring.over(context, approach.base),
         );
         if (!carried.success) {
-          if (!carried.errors.every((error) => error.kind === "reach" && error.axis !== "duration"))
+          if (
+            !carried.errors.every((error) => error.kind === "reach" && error.axis !== "duration")
+          )
             return finish(carried);
           carryFailure = carried;
           placed = undefined;
@@ -493,12 +516,27 @@ export function planGrip<Instant extends string>(
               AutoMovieCoreRomTolerance,
             ),
         );
-      if (moved && take && reader !== undefined && props.use === undefined && !heldByOther) {
+      if (
+        moved &&
+        take &&
+        reader !== undefined &&
+        props.use === undefined &&
+        !heldByOther
+      ) {
         const ranked: ReturnType<typeof prepareAffordance> = prepareAffordance(
-          context, props, reader, start, take, closed, shown, others,
+          context,
+          props,
+          reader,
+          start,
+          take,
+          closed,
+          shown,
+          others,
         );
         if (!ranked.success) {
-          if (!ranked.errors.every((finding: IAutoMovieMotionError): boolean => finding.kind === "reach"))
+          if (
+            !ranked.errors.every((finding: IAutoMovieMotionError): boolean => finding.kind === "reach")
+          )
             return finish(ranked);
         } else if (
           ranked.value.socket !== undefined && grasp.socket !== undefined &&
@@ -519,17 +557,24 @@ export function planGrip<Instant extends string>(
         if (!bound.success) return finish(bound);
         // A wrist selected for the displayed shoulder must keep its base
         // through both the arm fit and the subsequent receipt check.
-        const prefix: typeof approach.base = alternative === reranked ? approach.base : [];
+        const prefix: typeof approach.base = alternative === reranked
+          ? approach.base
+          : [];
         const prepared: ReturnType<typeof arm> = arm(
           bound.value,
-          prefix.length === 0 ? context : AutoMovieMotionHumanAuthoring.over(context, prefix),
+          prefix.length === 0
+            ? context
+            : AutoMovieMotionHumanAuthoring.over(context, prefix),
         );
         if (!prepared.success) {
-          if (prepared.errors.every((finding) => finding.kind === "reach")) continue;
+          if (prepared.errors.every((finding) => finding.kind === "reach"))
+            continue;
           return finish(prepared);
         }
         const trial: ReturnType<typeof joined> = joinHumanParts([
-          ...prefix, ...prepared.value.base, prepared.value.part,
+          ...prefix,
+          ...prepared.value.base,
+          prepared.value.part,
         ]);
         const received: ReturnType<typeof verify> = verify(alternative, trial);
         if (!received.success) return finish(received);
@@ -547,7 +592,9 @@ export function planGrip<Instant extends string>(
       if (placed === undefined) {
         // The same stationary grasp keeps every translated carry target.
         // Only closure changes from a free fit to a pinned wrist.
-        const pinned: IAutoMovieMotionHumanReach.IStage<Instant>[] = [...stages];
+        const pinned: IAutoMovieMotionHumanReach.IStage<Instant>[] = [
+          ...stages,
+        ];
         const closure: IAutoMovieMotionHumanReach.IStage<Instant> = pinned[before.length]!;
         if (closure.type === "goal")
           pinned[before.length] = { ...closure, fixedWrist: true };
@@ -561,7 +608,8 @@ export function planGrip<Instant extends string>(
         if (!received.success) return finish(received);
         warnings.push(...(received.warnings ?? []));
         placed = received.value.grasp;
-        if (placed === undefined) return finish(refuseAcquisition(context, props.target.site, closed));
+        if (placed === undefined)
+          return finish(refuseAcquisition(context, props.target.site, closed));
       }
     }
     grasp = placed;
@@ -621,12 +669,16 @@ export function planGrip<Instant extends string>(
   // A cylinder can slide and turn during the arm fit. The closure just
   // solved on that wrist is the one both playback and the next hold need.
   const seated: boolean = verifiedClosure || others !== undefined ||
-    (grasp.goal.freedom?.type === "cylinder" && velocity === undefined && attached);
+    (grasp.goal.freedom?.type === "cylinder" &&
+      velocity === undefined &&
+      attached);
   if (seated) grasp = { ...grasp, fingers: closedHand.value.fingers };
   const close: IAutoMovieMotionHumanPreparedPart = {
     ...closing,
     tracks: closing.tracks.flatMap(
-      (track: IAutoMovieMotionHumanPreparedTrack): IAutoMovieMotionHumanPreparedTrack[] => {
+      (
+        track: IAutoMovieMotionHumanPreparedTrack,
+      ): IAutoMovieMotionHumanPreparedTrack[] => {
         if (track.type !== "joint") return [track];
         if (bones !== undefined && !bones.includes(track.bone)) return [];
         if (seated) return [track];
@@ -678,7 +730,8 @@ export function planGrip<Instant extends string>(
       );
   if (placement?.success === false) return finish(placement);
   if (placement?.warnings !== undefined) warnings.push(...placement.warnings);
-  const placed: Pick<IAutoMovieMotionHumanPreparedPart, "wears" | "mounts"> = placement?.value ?? { wears: [], mounts: [] };
+  const placed: Pick<IAutoMovieMotionHumanPreparedPart, "wears" | "mounts"> = placement?.value ??
+    { wears: [], mounts: [] };
   const opening: ReturnType<typeof preshape> | undefined = props.digits?.open === "closure"
     ? undefined
     : preshape(
@@ -697,7 +750,9 @@ export function planGrip<Instant extends string>(
     reach,
     close,
     prepareHumanPart({
-      tracks: (opening?.value ?? []).filter((track: IAutoMovieMotionHumanPreparedJoint): boolean =>
+      tracks: (opening?.value ?? []).filter((
+        track: IAutoMovieMotionHumanPreparedJoint,
+      ): boolean =>
               bones === undefined || bones.includes(track.bone),
             ),
       events: [

@@ -41,7 +41,9 @@ export function placeHumanAuditPartners(
   times: readonly number[],
 ): IHumanAuditPartners {
   const readers: readonly IHumanAuditPartnerReader[] = people.map(
-    (person: IAutoMovieMotionHumanAuditPartner.IPerson): IHumanAuditPartnerReader => {
+    (
+      person: IAutoMovieMotionHumanAuditPartner.IPerson,
+    ): IHumanAuditPartnerReader => {
       const model: IAutoMovieMotionHumanAuditTangleModel.IModel =
         person.body.tangle;
       return {
@@ -88,7 +90,10 @@ export function placeHumanAuditPartners(
   }
   return {
     placed: people.map(
-      (person: IAutoMovieMotionHumanAuditPartner.IPerson, p: number): IHumanAuditPartnerPlaced =>
+      (
+        person: IAutoMovieMotionHumanAuditPartner.IPerson,
+        p: number,
+      ): IHumanAuditPartnerPlaced =>
         placed(person, readers[p]!.frames),
     ),
     candidates: [...found.entries()]

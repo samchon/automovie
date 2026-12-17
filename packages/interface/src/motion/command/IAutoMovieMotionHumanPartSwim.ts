@@ -1,7 +1,9 @@
 import type { IAutoMovieMotionHumanBase } from "../human/authoring/IAutoMovieMotionHumanBase";
 
 /** Fit a measured stroke on the enclosing action clock. */
-export interface IAutoMovieMotionHumanPartSwim<Instant extends string = string> {
+export interface IAutoMovieMotionHumanPartSwim<
+  Instant extends string = string,
+> {
   /** Native operation selected by the declaration. */
   readonly type: "swim";
 

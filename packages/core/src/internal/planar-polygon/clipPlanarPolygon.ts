@@ -10,7 +10,10 @@ export function clipPlanarPolygon(
   side: (point: AutoMovieCorePhysicalPlanarPolygon.IPoint) => number,
 ): AutoMovieCorePhysicalPlanarPolygon.IPoint[] {
   const kept: AutoMovieCorePhysicalPlanarPolygon.IPoint[] = [];
-  polygon.forEach((p: AutoMovieCorePhysicalPlanarPolygon.IPoint, i: number): void => {
+  polygon.forEach((
+    p: AutoMovieCorePhysicalPlanarPolygon.IPoint,
+    i: number,
+  ): void => {
     const q: AutoMovieCorePhysicalPlanarPolygon.IPoint = polygon[(i + 1) % polygon.length]!;
     const sp: number = side(p);
     const sq: number = side(q);

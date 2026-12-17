@@ -16,8 +16,12 @@ export function pedalsCarCabin(
   l: Pick<ICarBodyLayout, "reference" | "floor" | "heel" | "pedal" | "ball" | "d">,
   emission: CarEmission = "both",
 ): void {
-  const parts: typeof builder | undefined = emission === "contacts" ? undefined : builder;
-  const contacts: typeof builder | undefined = emission === "parts" ? undefined : builder;
+  const parts: typeof builder | undefined = emission === "contacts"
+    ? undefined
+    : builder;
+  const contacts: typeof builder | undefined = emission === "parts"
+    ? undefined
+    : builder;
   const sx: number = l.reference.x;
   const d: ICarBodyLayout["d"] = l.d;
   // A sole can bear on the modeled floor either side of the seat center.

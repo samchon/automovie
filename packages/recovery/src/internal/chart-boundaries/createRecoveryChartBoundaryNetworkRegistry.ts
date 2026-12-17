@@ -14,7 +14,11 @@ import { refuseRecoveryAdmission } from "../operation-results/refuseRecoveryAdmi
 export function createRecoveryChartBoundaryNetworkRegistry(
   input: IAutoMovieRecoveryChartBoundaryNetwork.IInput,
 ): IAutoMovieResult<IAutoMovieRecoveryChartBoundaryNetworkRegistry.IResult, IAutoMovieRecoveryError.IAdmission, null> {
-  function refuse(path: string, value: unknown, reason: string): IAutoMovieResult.IFailure<null, IAutoMovieRecoveryError.IAdmission> {
+  function refuse(
+    path: string,
+    value: unknown,
+    reason: string,
+  ): IAutoMovieResult.IFailure<null, IAutoMovieRecoveryError.IAdmission> {
     return refuseRecoveryAdmission(
       path,
       value,
@@ -141,7 +145,8 @@ export function createRecoveryChartBoundaryNetworkRegistry(
     for (let i: number = 0; i < chart.verticesMm.length; i++) {
       const key: string = chart.physicalKeys[i]!,
         point: Readonly<AutoMovieVector3Tuple> = chart.verticesMm[i]!;
-      if (!key) return refuse(`${path}.physicalKeys[${i}]`, key, "Private physical observations must be named");
+      if (!key)
+        return refuse(`${path}.physicalKeys[${i}]`, key, "Private physical observations must be named");
       const old: Readonly<AutoMovieVector3Tuple> | undefined = points.get(key);
       if (
         old &&

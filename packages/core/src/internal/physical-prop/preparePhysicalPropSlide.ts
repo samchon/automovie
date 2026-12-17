@@ -110,7 +110,8 @@ export function preparePhysicalPropSlide(
   const straight: boolean =
     props.velocity.x * normal.z === props.velocity.z * normal.x;
   if (grip === 0) {
-    moving = preparePhysicalPropSlideParabola(0, position, velocity, downhill, rotation);
+    moving =
+      preparePhysicalPropSlideParabola(0, position, velocity, downhill, rotation);
     if (straight && dot(velocity, downhill) < 0) {
       const turn: number = speed / pull;
       if (turn <= movingDuration && turn < Infinity) turnAfter = turn;

@@ -8,8 +8,8 @@ import type {
   IAutoMovieMotionHumanPresentHand,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanPhases } from "../../primitives/human/authoring/timing/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanReach } from "../../primitives/human/authoring/reach/AutoMovieMotionHumanReach";
+import { AutoMovieMotionHumanPhases } from "../../primitives/human/authoring/timing/AutoMovieMotionHumanPhases";
 import { admitHumanNumericRange } from "../human-refusal-diagnostics/admitHumanNumericRange";
 import { humanValidationFailure } from "../human-refusal-diagnostics/humanValidationFailure";
 import { withContactWarnings } from "../partner-contact/withContactWarnings";
@@ -100,7 +100,7 @@ export function presentHand(
     },
   };
   return withContactWarnings(
-    preparePresentHandReach(context,{ clocks: [phases], operands: [arm] }),
+    preparePresentHandReach(context, { clocks: [phases], operands: [arm] }),
     reach,
     timed,
   );

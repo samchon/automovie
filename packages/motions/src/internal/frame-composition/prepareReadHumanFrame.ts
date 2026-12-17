@@ -43,7 +43,15 @@ export function prepareReadHumanFrame(
   };
   return prepareReadHumanDisplay(
     person,
-    (time, segment, channels, near, entering, _held, requested): IHumanFrame => {
+    (
+      time,
+      segment,
+      channels,
+      near,
+      entering,
+      _held,
+      requested,
+    ): IHumanFrame => {
       if (segment === undefined) return { time, ...standing, fits: undefined };
       const { posture, fits }: IAutoMovieMotionHumanComposed.IShown =
         segment.composed.read(time, channels, near, entering);

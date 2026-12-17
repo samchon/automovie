@@ -11,14 +11,14 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanBody } from "../../primitives/human/body/AutoMovieMotionHumanBody";
-import { AutoMovieMotionHumanChain } from "../../primitives/human/chain/AutoMovieMotionHumanChain";
-import { AutoMovieMotionHumanFace } from "../../templates/everyday/tasks/AutoMovieMotionHumanFace";
 import { ROWS as HAND_TO_FACE_ROWS } from "../../internal/held-prop/hand-to-face/ROWS";
 import { HUMAN_TOUCH_FORM_FORMS } from "../../internal/touch-placement/HUMAN_TOUCH_FORM_FORMS";
 import { prepareHumanTouchEffectorAxis } from "../../internal/touch-placement/prepareHumanTouchEffectorAxis";
 import { prepareHumanTouchEffectorPad } from "../../internal/touch-placement/prepareHumanTouchEffectorPad";
 import { prepareHumanTouchEffectorPoint } from "../../internal/touch-placement/prepareHumanTouchEffectorPoint";
+import { AutoMovieMotionHumanBody } from "../../primitives/human/body/AutoMovieMotionHumanBody";
+import { AutoMovieMotionHumanChain } from "../../primitives/human/chain/AutoMovieMotionHumanChain";
+import { AutoMovieMotionHumanFace } from "../../templates/everyday/tasks/AutoMovieMotionHumanFace";
 import type { IMotionCaptureCase } from "../internal/IMotionCaptureCase";
 import { MotionBodies } from "../internal/MotionBodies";
 import type { humanPolygonMan } from "../internal/humanPolygonMan";

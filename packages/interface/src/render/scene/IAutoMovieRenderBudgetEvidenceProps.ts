@@ -1,5 +1,5 @@
-import type { IAutoMovieRenderBudget } from "./IAutoMovieRenderBudget";
 import type { IAutoMovieRenderBudgetAssessment } from "../inspection/IAutoMovieRenderBudgetAssessment";
+import type { IAutoMovieRenderBudget } from "./IAutoMovieRenderBudget";
 
 /**
  * Tier budgets and supplied shot assessments for deterministic evidence

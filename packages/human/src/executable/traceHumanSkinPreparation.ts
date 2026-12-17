@@ -4,8 +4,8 @@ import type {
   IAutoMovieMesh,
 } from "@automovie/interface";
 
-import type { IHumanPreparationTrace } from "../internal/preparation-trace/IHumanPreparationTrace";
 import type { IHumanEmissionBounds } from "../internal/preparation-trace/IHumanEmissionBounds";
+import type { IHumanPreparationTrace } from "../internal/preparation-trace/IHumanPreparationTrace";
 import { measureHumanEmissionBounds } from "../internal/preparation-trace/measureHumanEmissionBounds";
 import type { IHumanSkinPreparationSpec } from "../internal/skin-rig/archive/IHumanSkinPreparationSpec";
 import type { IPreparedMeshBuffers } from "../internal/skin-rig/archive/IPreparedMeshBuffers";
@@ -16,8 +16,8 @@ import { AutoMovieHumanCaptureSubject } from "./capture/AutoMovieHumanCaptureSub
 import type { IHumanCaptureSkinFallback } from "./capture/IHumanCaptureSkinFallback";
 import { readHumanCapturePerson } from "./capture/readHumanCapturePerson";
 import { constructHumanSkinArchiveInputs } from "./constructHumanSkinArchiveInputs";
-import { skinMeshes } from "./skinMeshes";
 import { humanCaptureSkinSpec } from "./humanCaptureSkinSpec";
+import { skinMeshes } from "./skinMeshes";
 
 /**
  * Exercise one posed capture's wire inputs through verified archive restoration.
@@ -62,7 +62,11 @@ export function traceHumanSkinPreparation(
   }
 
   function stage(entry: IAutoMovieHumanSkinPreparationStage): void {
-    if ((entry.stage === "skeleton" && spec.bodyRig) || entry.stage === "coordinates")
+    if (
+      (entry.stage === "skeleton" &&
+      spec.bodyRig) ||
+      entry.stage === "coordinates"
+    )
       trace?.lap(entry.stage, "body");
     else if (entry.stage === "eyes" || entry.stage === "mouth")
       trace?.lap(entry.stage, entry.stage);
@@ -116,13 +120,17 @@ export function traceHumanSkinPreparation(
   trace?.lap("restore", "archive");
   trace?.publish("restored base attributes", attributeBytes(restored));
   const meshes: IAutoMovieMesh[] = skinMeshes(restored);
-  const counts: IMeshCount[] = meshes.map((mesh: IAutoMovieMesh): IMeshCount => {
-    const buffers: IPreparedMeshBuffers | undefined = readPreparedMeshBuffers(mesh);
-    return {
-      vertices: (buffers?.positions ?? mesh.positions).length / 3,
-      triangles: (buffers?.indices ?? mesh.indices ?? []).length / 3,
-    };
-  });
+  const counts: IMeshCount[] = meshes.map(
+    (mesh: IAutoMovieMesh): IMeshCount => {
+      const buffers: IPreparedMeshBuffers | undefined = readPreparedMeshBuffers(
+        mesh,
+      );
+      return {
+        vertices: (buffers?.positions ?? mesh.positions).length / 3,
+        triangles: (buffers?.indices ?? mesh.indices ?? []).length / 3,
+      };
+    },
+  );
   const payloadDigest: string = Array.from(
     bytes.subarray(-32),
     (byte: number): string => byte.toString(16).padStart(2, "0"),
@@ -182,7 +190,9 @@ function pieceBytes(pieces: Skin.IPrepareOptions["mouthPieces"]): number {
 function attributeBytes(skin: IAutoMovieHumanPreparedSkin): number {
   let bytes: number = 0;
   for (const mesh of skinMeshes(skin)) {
-    const buffers: IPreparedMeshBuffers | undefined = readPreparedMeshBuffers(mesh);
+    const buffers: IPreparedMeshBuffers | undefined = readPreparedMeshBuffers(
+      mesh,
+    );
     if (buffers === undefined) throw new Error("Missing prepared mesh buffers");
     for (const field of Object.values(buffers)) bytes += field?.byteLength ?? 0;
   }

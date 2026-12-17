@@ -6,7 +6,11 @@ import { risen } from "./risen";
  * rest over `rise` seconds, which covers half the speed times the rise, and the
  * same fall to rest over the follow-through.
  */
-export function peaked(speed: number, rise: number, follow: number): IStrikeProfile {
+export function peaked(
+  speed: number,
+  rise: number,
+  follow: number,
+): IStrikeProfile {
   const fall: number = (2 * follow) / speed;
   const back: number = -(speed * rise) / 2;
   const risingLength: number = speed * rise;

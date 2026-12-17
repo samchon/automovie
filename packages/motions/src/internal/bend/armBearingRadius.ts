@@ -28,13 +28,18 @@ export function armBearingRadius(
   for (const segment of body.colliders.segments) {
     if (segment.bone !== `${side}UpperArm`) continue;
     const place = AutoMovieCoreRigidTransform.prepareCompose({
-      position: segment.offset, rotation: segment.rotation,
+      position: segment.offset,
+      rotation: segment.rotation,
     });
     for (const shape of segment.shapes) {
       if (shape.kind !== "hull") continue;
       const frame = place(shape.transform);
-      const center = AutoMovieCoreRigidTransform.prepareLocalPoint(frame)(point);
-      const direction = AutoMovieCoreRigidTransform.prepareLocalDirection(frame)(axis);
+      const center = AutoMovieCoreRigidTransform.prepareLocalPoint(frame)(
+        point,
+      );
+      const direction = AutoMovieCoreRigidTransform.prepareLocalDirection(frame)(
+        axis,
+      );
       const hull = AutoMovieCorePhysics.physicalShapeHull(shape);
       let limit: number = Infinity;
       for (const { normal, offset } of hull.faces) {
@@ -43,8 +48,11 @@ export function armBearingRadius(
           limit = 0;
           break;
         }
-        const norm = AutoMovieCoreVector3.length(AutoMovieCoreVector3.cross(normal, direction));
-        if (norm * hull.radius > hull.tolerance) limit = Math.min(limit, slack / norm);
+        const norm = AutoMovieCoreVector3.length(
+          AutoMovieCoreVector3.cross(normal, direction),
+        );
+        if (norm * hull.radius > hull.tolerance)
+          limit = Math.min(limit, slack / norm);
       }
       if (Number.isFinite(limit)) radius = Math.max(radius, limit);
     }

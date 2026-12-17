@@ -20,33 +20,35 @@ export function expressiveMimeWall(
   return withContactWarnings(
     prepareMimeWall(context, {
       lengths: { approach, wallTouched: hold, wallReleased: recover },
-      operands: [{
-        type: "reachArm",
-        props: {
-          side,
-          shape: "flat",
-          recourse: [],
-          stages: [
-            {
-              type: "goal",
-              goal: {
-                effector: { type: "hand", side, surface: "palm" },
-                target: wall,
-                align: "contact",
-                freedom: {
-                  type: "slab",
-                  normal: { x: 0, y: 1, z: 0 },
-                  of: wall,
+      operands: [
+        {
+          type: "reachArm",
+          props: {
+            side,
+            shape: "flat",
+            recourse: [],
+            stages: [
+              {
+                type: "goal",
+                goal: {
+                  effector: { type: "hand", side, surface: "palm" },
+                  target: wall,
+                  align: "contact",
+                  freedom: {
+                    type: "slab",
+                    normal: { x: 0, y: 1, z: 0 },
+                    of: wall,
+                  },
                 },
+                start: "wallTouched",
+                end: "wallReleased",
+                touch: true,
               },
-              start: "wallTouched",
-              end: "wallReleased",
-              touch: true,
-            },
-          ],
-          back: "end",
+            ],
+            back: "end",
+          },
         },
-      }],
+      ],
       get interrupts(): ReturnType<typeof recoveryCuts> {
         return recoveryCuts("wallReleased");
       },

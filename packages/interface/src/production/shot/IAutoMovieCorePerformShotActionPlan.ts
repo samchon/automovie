@@ -1,7 +1,7 @@
 import type { IAutoMovieActionCall } from "../../harness/IAutoMovieActionCall";
+import type { IAutoMoviePerformShotLaunchJob } from "../delivery/IAutoMoviePerformShotLaunchJob";
 import type { IAutoMovieAttachJob } from "../scene/IAutoMovieAttachJob";
 import type { IAutoMoviePerformShotFrameJob } from "./IAutoMoviePerformShotFrameJob";
-import type { IAutoMoviePerformShotLaunchJob } from "../delivery/IAutoMoviePerformShotLaunchJob";
 
 /**
  * What the per-action input gate of `performShot` sorted the action list into.

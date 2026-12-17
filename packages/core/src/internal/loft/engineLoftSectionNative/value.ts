@@ -7,8 +7,8 @@ import type {
   IAutoMovieViewConic,
 } from "@automovie/interface";
 
-import { AutoMovieCoreViewChain } from "../../../geometry/surface/AutoMovieCoreViewChain";
 import { AutoMovieCoreViewConic } from "../../../geometry/curve/AutoMovieCoreViewConic";
+import { AutoMovieCoreViewChain } from "../../../geometry/surface/AutoMovieCoreViewChain";
 import { refuseGeometry } from "../../geometry-result/refuseGeometry";
 import { declares } from "./declares";
 import { prepare } from "./prepare";
@@ -30,7 +30,9 @@ export function value(
     if (!chain.success) return chain;
     return {
       ...chain,
-      value(phi: number): IAutoMovieResult<number, IAutoMovieGeometryError, null> {
+      value(
+        phi: number,
+      ): IAutoMovieResult<number, IAutoMovieGeometryError, null> {
         const at: IAutoMovieViewChain.IRead | null =
           AutoMovieCoreViewChain.read(chain.value, phi);
         return at === null
@@ -45,7 +47,9 @@ export function value(
   if (!geometry.success) return geometry;
   return {
     ...geometry,
-    value(phi: number): IAutoMovieResult<number, IAutoMovieGeometryError, null> {
+    value(
+      phi: number,
+    ): IAutoMovieResult<number, IAutoMovieGeometryError, null> {
       return AutoMovieCoreViewConic.value(geometry.value, phi);
     },
   };

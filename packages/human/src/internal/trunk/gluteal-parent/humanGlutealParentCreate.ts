@@ -132,7 +132,9 @@ function legReader(
     z: number,
   ): IAutoMovieResult<IAutoMovieHumanGlutealParent.IChord[], IAutoMovieGeometryError, null> {
     const cache: Map<number, IAutoMovieResult<Reading | null, IAutoMovieGeometryError, null>> = new Map();
-    function evaluate(x: number): IAutoMovieResult<Reading | null, IAutoMovieGeometryError, null> {
+    function evaluate(
+      x: number,
+    ): IAutoMovieResult<Reading | null, IAutoMovieGeometryError, null> {
       const cached: IAutoMovieResult<Reading | null, IAutoMovieGeometryError, null> | undefined = cache.get(
         x,
       );
@@ -282,7 +284,10 @@ function radial(
     HUMAN_GLUTEAL_PARENT_TOLERANCE,
     100,
   );
-  if (station === null || Math.abs(plane(station)) > HUMAN_GLUTEAL_PARENT_TOLERANCE)
+  if (
+    station === null ||
+    Math.abs(plane(station)) > HUMAN_GLUTEAL_PARENT_TOLERANCE
+  )
     return humanResultFailure(
       `${field.part.name}: no admitted original source-plane projection.`,
       "$input.point",
@@ -379,7 +384,10 @@ function unite(
   const out: IAutoMovieHumanGlutealParent.IChord[] = [];
   for (const chord of sorted) {
     const last: IAutoMovieHumanGlutealParent.IChord | undefined = out.at(-1);
-    if (last === undefined || chord.back.x > last.front.x + HUMAN_GLUTEAL_PARENT_TOLERANCE)
+    if (
+      last === undefined ||
+      chord.back.x > last.front.x + HUMAN_GLUTEAL_PARENT_TOLERANCE
+    )
       out.push({ ...chord });
     else if (chord.front.x > last.front.x) last.front = chord.front;
   }

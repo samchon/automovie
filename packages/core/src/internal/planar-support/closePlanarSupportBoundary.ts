@@ -12,7 +12,9 @@ export function closePlanarSupportBoundary(
   candidate: ReturnType<typeof preparePlanarSupportCandidate>,
 ): AutoMovieCorePlanarSupport.IPose | undefined {
   const { first, second, third, fourth } = props.links;
-  const contact: number = props.floor - props.root.y + (props.terminal.lift ?? 0);
+  const contact: number = props.floor - props.root.y +
+    (props.terminal.lift ??
+    0);
   const proximal: { y: number; z: number }[] = [];
   for (const firstHeading of new Set([
     props.joints.first.minimum,
@@ -57,7 +59,9 @@ export function closePlanarSupportBoundary(
           angleRoundoff,
         );
         if (finalTurn === undefined) continue;
-        const tip: number = z2 + third.length * Math.sin(middle) + terminalAdvance;
+        const tip: number = z2 +
+          third.length * Math.sin(middle) +
+          terminalAdvance;
         if (tip < z.minimum - roundoff || tip > z.maximum + roundoff) continue;
         const pose: AutoMovieCorePlanarSupport.IPose | undefined = candidate(
           Math.max(z.minimum, Math.min(z.maximum, tip)),

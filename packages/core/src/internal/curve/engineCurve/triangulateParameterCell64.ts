@@ -104,7 +104,9 @@ export function triangulateParameterCell64<T>(
       throw new Error("An exterior rectangle edge could not be resolved");
   }
   return triangles.map(
-    (triangle: [TriangulateParameterCell64Point<T>, TriangulateParameterCell64Point<T>, TriangulateParameterCell64Point<T>]): [T, T, T] => [
+    (
+      triangle: [TriangulateParameterCell64Point<T>, TriangulateParameterCell64Point<T>, TriangulateParameterCell64Point<T>],
+    ): [T, T, T] => [
       triangle[0].value,
       triangle[1].value,
       triangle[2].value,

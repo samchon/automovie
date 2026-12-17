@@ -1,12 +1,12 @@
-import type { IAutoMovieMotionHumanApproach } from "../templates/locomotion/IAutoMovieMotionHumanApproach";
+import type { IAutoMovieMotionHumanHandToFace } from "../hand/IAutoMovieMotionHumanHandToFace";
+import type { IAutoMovieMotionHumanRelayPass } from "../templates/activity/IAutoMovieMotionHumanRelayPass";
 import type { IAutoMovieMotionHumanCurtsy } from "../templates/expression/IAutoMovieMotionHumanCurtsy";
 import type { IAutoMovieMotionHumanGrapple } from "../templates/interaction/IAutoMovieMotionHumanGrapple";
-import type { IAutoMovieMotionHumanHandToFace } from "../hand/IAutoMovieMotionHumanHandToFace";
 import type { IAutoMovieMotionHumanHighFive } from "../templates/interaction/IAutoMovieMotionHumanHighFive";
 import type { IAutoMovieMotionHumanKiss } from "../templates/interaction/IAutoMovieMotionHumanKiss";
 import type { IAutoMovieMotionHumanKuzushi } from "../templates/interaction/IAutoMovieMotionHumanKuzushi";
-import type { IAutoMovieMotionHumanRelayPass } from "../templates/activity/IAutoMovieMotionHumanRelayPass";
 import type { IAutoMovieMotionHumanTouch } from "../templates/interaction/IAutoMovieMotionHumanTouch";
+import type { IAutoMovieMotionHumanApproach } from "../templates/locomotion/IAutoMovieMotionHumanApproach";
 import type { IAutoMovieMotionHumanWalkParams } from "../templates/locomotion/IAutoMovieMotionHumanWalkParams";
 
 /**

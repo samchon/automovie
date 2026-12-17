@@ -14,10 +14,16 @@ import type { AutoMovieCoreMotionBallistic } from "../../motion/trajectory/AutoM
  */
 export function ballisticPrepareLeastSpeed(
   gravity: IAutoMovieVector3,
-): (from: IAutoMovieVector3, to: IAutoMovieVector3) => AutoMovieCoreMotionBallistic.ILaunch | null {
+): (
+  from: IAutoMovieVector3,
+  to: IAutoMovieVector3,
+) => AutoMovieCoreMotionBallistic.ILaunch | null {
   const g: number = AutoMovieCoreVector3.length(gravity);
   const up: IAutoMovieVector3 = AutoMovieCoreVector3.scale(gravity, -1 / g);
-  return (from: IAutoMovieVector3, to: IAutoMovieVector3): AutoMovieCoreMotionBallistic.ILaunch | null => {
+  return (
+    from: IAutoMovieVector3,
+    to: IAutoMovieVector3,
+  ): AutoMovieCoreMotionBallistic.ILaunch | null => {
     const delta: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(to, from);
     const h: number = AutoMovieCoreVector3.dot(delta, up);
     const across: IAutoMovieVector3 = AutoMovieCoreVector3.addScaled(

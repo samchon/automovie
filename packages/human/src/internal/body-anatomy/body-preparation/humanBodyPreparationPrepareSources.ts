@@ -38,7 +38,9 @@ export function humanBodyPreparationPrepareSources(
 /**
  * A completed trial is not a final parent when the actual trunk source failed publication.
  */
-function completeLeg(context: IAutoMovieHumanBodySources.IOriginal): IAutoMovieResult<null, IAutoMovieGeometryError> {
+function completeLeg(
+  context: IAutoMovieHumanBodySources.IOriginal,
+): IAutoMovieResult<null, IAutoMovieGeometryError> {
   const actual = humanBodyPreparationTrunkSource(context);
   if (!actual.success) return actual;
   return actual.value.trunk === null

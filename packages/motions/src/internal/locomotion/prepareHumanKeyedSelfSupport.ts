@@ -35,7 +35,9 @@ export function prepareHumanKeyedSelfSupport<Instant extends string>(
   const owner = HUMAN_LIMB_ORDER_OWNERS[humanLimbOrderOwner(on.bone)]?.limb;
   if (owner === limb)
     return parameter(context, `${axis}.on.bone`, on.bone, "the limb cannot follow its own driven bones", "choose a bone outside this limb", start);
-  const wrist = effector.type === "hand" && "point" in effector && effector.point === "wrist";
+  const wrist = effector.type === "hand" &&
+    "point" in effector &&
+    effector.point === "wrist";
   const shaped: ReturnType<typeof prepareHumanKeyedSupportContactSurface> | undefined = wrist
     ? undefined
     : prepareHumanKeyedSupportContactSurface(context, effector, axis, start);
@@ -45,7 +47,11 @@ export function prepareHumanKeyedSelfSupport<Instant extends string>(
     return parameter(context, `${axis}.effector`, effector, "a wrist origin is a pose point", "choose a hand surface for a material contact", start);
   if (surface !== undefined && surface.frame.bone !== bone)
     return parameter(context, `${axis}.effector`, effector, "the point must be rigid in the wrist or ankle frame", "choose a palm or rigid sole socket", start);
-  if (on.normal !== undefined && (surface === undefined || AutoMovieCoreVector3.length(on.normal) === 0))
+  if (
+    on.normal !== undefined &&
+    (surface === undefined ||
+    AutoMovieCoreVector3.length(on.normal) === 0)
+  )
     return parameter(context, `${axis}.on.normal`, on.normal, "a relative normal needs a nonzero direction and a limb surface", "give the surface's outward direction or omit the normal", start);
   const point = surface?.frame.point ?? ZERO;
   const window: IAutoMovieMotionHumanPreparedContact | undefined =

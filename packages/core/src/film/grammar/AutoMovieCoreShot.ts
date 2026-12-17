@@ -474,7 +474,10 @@ export namespace AutoMovieCoreShot {
       ...(flames === undefined ? {} : { flames }),
       ...(polygonBodyCues === undefined ? {} : { polygonBodyCues }),
       events: [...events].sort(
-        (a: IAutoMovieInteractionEvent, b: IAutoMovieInteractionEvent): number =>
+        (
+          a: IAutoMovieInteractionEvent,
+          b: IAutoMovieInteractionEvent,
+        ): number =>
           a.time - b.time ||
           EVENT_KIND_ORDER[a.kind] - EVENT_KIND_ORDER[b.kind] ||
           AutoMovieCoreText.compareCodeUnits(a.id, b.id),
@@ -612,7 +615,9 @@ export namespace AutoMovieCoreShot {
   /** Bind a target resolver to the staged nodes of one actor action. */
   export function prepareStagedTargetPoint(
     entries: IAutoMovieResumeActorSynthesisRuntime.IResult,
-    positionOf: (entry: IAutoMovieResumeActorSynthesisRuntime.IStaged) => IAutoMovieVector3 | null =
+    positionOf: (
+      entry: IAutoMovieResumeActorSynthesisRuntime.IStaged,
+    ) => IAutoMovieVector3 | null =
       (entry) => entry.position,
   ): (target: IAutoMovieActionTarget) => IAutoMovieVector3 | null {
     function pointOf(node: string): IAutoMovieVector3 | undefined {

@@ -10,9 +10,9 @@ import type {
 } from "../../templates/locomotion/walking/AutoMovieMotionHumanLocomotion";
 import { admitHumanNumericRange } from "../human-refusal-diagnostics/admitHumanNumericRange";
 import { withContactWarnings } from "../partner-contact/withContactWarnings";
+import { TRAVEL_STAND_AT_END } from "./TRAVEL_STAND_AT_END";
 import { prepareHumanTravelClock } from "./prepareHumanTravelClock";
 import { prepareRetainedTravelStance } from "./prepareRetainedTravelStance";
-import { TRAVEL_STAND_AT_END } from "./TRAVEL_STAND_AT_END";
 
 /** Plan low walking on the prescribed route and recover the final stance. */
 export function prepareHumanCrouchedTravel(
@@ -45,18 +45,20 @@ export function prepareHumanCrouchedTravel(
   if (!clock.success) return withContactWarnings(clock, lowered);
   return prepareRetainedTravelStance(context, {
     clocks: [clock.value],
-    operands: [{
-      type: "travel",
-      props: {
-        ...route,
-        pace: pace ?? "slow",
-        gait: { bob: { mean: pelvis, amplitude: 0 } },
-        start: "move",
-        end: "hold",
+    operands: [
+      {
+        type: "travel",
+        props: {
+          ...route,
+          pace: pace ?? "slow",
+          gait: { bob: { mean: pelvis, amplitude: 0 } },
+          start: "move",
+          end: "hold",
+        },
+        retain: "trackEnd",
+        prior: [lowered, clock],
       },
-      retain: "trackEnd",
-      prior: [lowered, clock],
-    }],
+    ],
     decisive: "arrive",
     interrupts: TRAVEL_STAND_AT_END,
   });

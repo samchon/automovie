@@ -13,9 +13,9 @@ import type {
 
 import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
 import { prepareHumanHelmetApproach } from "../apparel/overhead/prepareHumanHelmetApproach";
-import { compileLimbTracks } from "../motion-compiler/contact/compileLimbTracks";
 import { readHumanPropBinding } from "../human-performance-reading/readHumanPropBinding";
 import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
+import { compileLimbTracks } from "../motion-compiler/contact/compileLimbTracks";
 import { joinHumanParts } from "../part-composition/joinHumanParts";
 import { prepareHumanBeneathObservation } from "../reference-frames/prepareHumanBeneathObservation";
 import type { IShareApproach } from "./prepare-custody-share/IShareApproach";
@@ -98,7 +98,9 @@ export function prepareCustodyShareResult<Instant extends string>(
       (path[0]!.time !== capture.capture ||
         holders.length !== 2 ||
         local.length !== 2 ||
-        holders.some(({ start, startsHeld, continues }: IShareHolder): boolean =>
+        holders.some((
+          { start, startsHeld, continues }: IShareHolder,
+        ): boolean =>
           start !== capture.capture || startsHeld || !continues,
         )))
     return decline(refuseHumanMotion({
@@ -121,9 +123,7 @@ export function prepareCustodyShareResult<Instant extends string>(
   warnings.push(...(traced.warnings ?? []));
   const course: IShareCourse = traced.value;
   const limbs: ReturnType<typeof compileLimbTracks> | undefined =
-    capture === undefined
-      ? compileLimbTracks(context.body)
-      : undefined;
+    capture === undefined ? compileLimbTracks(context.body) : undefined;
   const still: ReturnType<typeof beneath> | undefined = capture === undefined
     ? undefined
     : beneath(0);
@@ -163,7 +163,8 @@ export function prepareCustodyShareResult<Instant extends string>(
         posture,
       });
     }
-    if (errors.length !== 0) return { success: false, value: null, errors, warnings: findings };
+    if (errors.length !== 0)
+      return { success: false, value: null, errors, warnings: findings };
     return {
       success: true,
       value: (time: number): IShareFitKey => keys.get(time)!,
@@ -217,7 +218,9 @@ export function prepareCustodyShareResult<Instant extends string>(
   warnings.push(...(sampled.warnings ?? []));
   if (props.approach === "together") {
     const reached: ReturnType<typeof prepareShareApproach> = prepareShareApproach(
-      context, model, sampled.value(path[0]!.time),
+      context,
+      model,
+      sampled.value(path[0]!.time),
     );
     if (!reached.success) return decline(reached);
     schedule.approach = reached.value;
@@ -245,7 +248,8 @@ export function prepareCustodyShareResult<Instant extends string>(
     (bound) => bound.success ? [] : bound.errors,
   );
   warnings.push(...attempted.flatMap((bound) => bound.warnings ?? []));
-  if (bindingErrors.length !== 0) return { success: false, value: null, errors: bindingErrors, warnings };
+  if (bindingErrors.length !== 0)
+    return { success: false, value: null, errors: bindingErrors, warnings };
   const bindings: readonly IShareBinding[] = attempted.flatMap((bound) =>
     bound.success ? [bound.value] : [],
   );
@@ -253,18 +257,31 @@ export function prepareCustodyShareResult<Instant extends string>(
   // arm only while the same fitted posture supplies every key.
   let base: IShareHands["at"] | undefined;
   const arms = new Map<IShareBinding, ReturnType<typeof prepareHand>>();
-  function hands(at: IShareHands["at"], grips: readonly IShareBinding[]): IAutoMovieResult<readonly IAutoMovieMotionHumanPreparedPart[], IAutoMovieMotionError, null> {
+  function hands(
+    at: IShareHands["at"],
+    grips: readonly IShareBinding[],
+  ): IAutoMovieResult<readonly IAutoMovieMotionHumanPreparedPart[], IAutoMovieMotionError, null> {
     if (base !== at) {
       arms.clear();
       base = at;
     }
     const adjusted: IShareHands = { ...setup, at };
     const fitted: readonly ReturnType<typeof prepareHand>[] = timed.map(
-      (holder: IShareHands["local"][number], index: number): ReturnType<typeof prepareHand> => {
+      (
+        holder: IShareHands["local"][number],
+        index: number,
+      ): ReturnType<typeof prepareHand> => {
         const grip: IShareBinding = grips[index]!;
         const cached = arms.get(grip);
         if (cached !== undefined) return cached;
-        const arm = prepareHand(context, props, adjusted, holder, grip, limbs?.fit);
+        const arm = prepareHand(
+          context,
+          props,
+          adjusted,
+          holder,
+          grip,
+          limbs?.fit,
+        );
         arms.set(grip, arm);
         return arm;
       },
@@ -284,7 +301,9 @@ export function prepareCustodyShareResult<Instant extends string>(
         };
   }
   const initial: ReturnType<typeof hands> = hands(setup.at, bindings);
-  const held: ReturnType<typeof hands> = !initial.success && capture === undefined && initial.errors.every(({ kind }) => kind === "reach")
+  const held: ReturnType<typeof hands> = !initial.success && capture === undefined && initial.errors.every((
+    { kind },
+  ) => kind === "reach")
     ? prepareShareRecourse({
         context,
         props,

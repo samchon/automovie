@@ -54,221 +54,6 @@ const DETACHED_HOST_SENTINEL: IAutoMovieConstructionNode = {
   source: "__detached_cluster_host__",
 };
 
-function normalizeCapacity(
-  value: number | undefined,
-  fallback: number,
-): number {
-  if (value === undefined) return fallback;
-  if (!Number.isInteger(value) || value < 0)
-    throw new Error(
-      `clusterCache: capacity must be a non-negative integer, got ${value}`,
-    );
-  return value;
-}
-
-function createBoundedLru<V>(capacity: number): IBoundedLru<V> {
-  const map: Map<string, V> = new Map<string, V>();
-  return {
-    get(key: string): V | undefined {
-      if (!map.has(key)) return undefined;
-      const value: V = map.get(key)!;
-      map.delete(key);
-      map.set(key, value);
-      return value;
-    },
-    set(key: string, value: V): void {
-      if (capacity === 0) return;
-      if (map.has(key)) {
-        map.delete(key);
-      } else if (map.size >= capacity) {
-        const oldestKey: string | undefined = map.keys().next().value;
-        if (oldestKey !== undefined) map.delete(oldestKey);
-      }
-      map.set(key, value);
-    },
-    clear(): void {
-      map.clear();
-    },
-    size(): number {
-      return map.size;
-    },
-  };
-}
-
-function serializeNumber(value: number): string {
-  if (Number.isNaN(value)) return "num:NaN";
-  if (Object.is(value, -0)) return "num:-0";
-  if (value === Infinity) return "num:Inf";
-  if (value === -Infinity) return "num:-Inf";
-  return `num:${String(value)}`;
-}
-
-function isPlainObject(value: object): boolean {
-  const proto: unknown = Object.getPrototypeOf(value);
-  return proto === Object.prototype || proto === null;
-}
-
-function cloneFamily(
-  family: IAutoMovieHumanConicLoft.IFamily,
-): IAutoMovieHumanConicLoft.IFamily {
-  const { native, ...plain }: IAutoMovieHumanConicLoft.IFamily = family;
-  const cloned: IAutoMovieHumanConicLoft.IFamily = structuredClone(plain);
-  return native === undefined ? cloned : { ...cloned, native };
-}
-
-function clonePortLoop(
-  loop: IAutoMovieConstructionPortLoop,
-): IAutoMovieConstructionPortLoop {
-  return {
-    centre: { station: loop.centre.station, phase: loop.centre.phase },
-    semi: {
-      stationMetres: loop.semi.stationMetres,
-      phaseRadians: loop.semi.phaseRadians,
-    },
-    sense: loop.sense,
-    ...(loop.shape === undefined ? {} : { shape: [...loop.shape] }),
-    ...(loop.shapeSampling === undefined
-      ? {}
-      : { shapeSampling: loop.shapeSampling }),
-    ...(loop.bend === undefined ? {} : { bend: [...loop.bend] }),
-  };
-}
-
-function cloneBandProfiles(
-  profiles: readonly IAutoMovieConstructionBandProfile[],
-): IAutoMovieConstructionBandProfile[] {
-  return profiles.map(
-    (
-      profile: IAutoMovieConstructionBandProfile,
-    ): IAutoMovieConstructionBandProfile => ({
-      ...profile,
-      knots: profile.knots.map(([share, depth]: [number, number]): [
-        number,
-        number,
-      ] => [share, depth]),
-    }),
-  );
-}
-
-function cloneSubtreePlain(
-  node: IAutoMovieConstructionNode,
-): IAutoMovieConstructionNode {
-  if (node.type === "source") return { ...node };
-  return structuredClone(node);
-}
-
-function clonePortWithHost(
-  node: IAutoMovieConstructionPort,
-  host: IAutoMovieConstructionNode,
-): IAutoMovieConstructionPort {
-  return {
-    ...node,
-    host,
-    loop: clonePortLoop(node.loop),
-    part: cloneSubtreePlain(node.part),
-    ...(node.crease === undefined
-      ? {}
-      : {
-          crease: [
-            node.crease[0],
-            node.crease[1],
-            node.crease[2],
-          ] as AutoMovieVector3Tuple,
-        }),
-    ...(node.rails === undefined ? {} : { rails: [...node.rails] }),
-    ...(node.profiles === undefined
-      ? {}
-      : { profiles: cloneBandProfiles(node.profiles) }),
-    ...(node.collar === undefined ? {} : { collar: [...node.collar] }),
-  };
-}
-
-function detachNodeChain(
-  node: IAutoMovieConstructionNode,
-  previousHost: IAutoMovieConstructionNode,
-): IAutoMovieConstructionNode {
-  if (node === previousHost) return DETACHED_HOST_SENTINEL;
-  if (node.type === "port") {
-    return clonePortWithHost(
-      node,
-      detachNodeChain(node.host, previousHost),
-    );
-  }
-  if (node.type === "join") {
-    const cloned: IAutoMovieConstructionJoin = {
-      ...structuredClone({ ...node, host: DETACHED_HOST_SENTINEL }),
-      host: detachNodeChain(node.host, previousHost),
-    };
-    return cloned;
-  }
-  if (node.type === "continue") {
-    const cloned: IAutoMovieConstructionContinuation = {
-      ...structuredClone({ ...node, host: DETACHED_HOST_SENTINEL }),
-      host: detachNodeChain(node.host, previousHost),
-    };
-    return cloned;
-  }
-  if (node.type === "split") {
-    const cloned: IAutoMovieConstructionSplit = {
-      ...structuredClone({ ...node, host: DETACHED_HOST_SENTINEL }),
-      host: detachNodeChain(node.host, previousHost),
-    };
-    return cloned;
-  }
-  if (node.type === "trim") {
-    const cloned: IAutoMovieConstructionTrim = {
-      ...structuredClone({ ...node, host: DETACHED_HOST_SENTINEL }),
-      host: detachNodeChain(node.host, previousHost),
-    };
-    return cloned;
-  }
-  throw new Error(
-    "clusterCache: construction chain does not attach to previousHost",
-  );
-}
-
-function rebindNodeChain(
-  detached: IAutoMovieConstructionNode,
-  nextHost: IAutoMovieConstructionNode,
-): IAutoMovieConstructionNode {
-  if (detached === DETACHED_HOST_SENTINEL) return nextHost;
-  if (detached.type === "port") {
-    return clonePortWithHost(
-      detached,
-      rebindNodeChain(detached.host, nextHost),
-    );
-  }
-  if (detached.type === "join") {
-    const cloned: IAutoMovieConstructionJoin = {
-      ...structuredClone({ ...detached, host: DETACHED_HOST_SENTINEL }),
-      host: rebindNodeChain(detached.host, nextHost),
-    };
-    return cloned;
-  }
-  if (detached.type === "continue") {
-    const cloned: IAutoMovieConstructionContinuation = {
-      ...structuredClone({ ...detached, host: DETACHED_HOST_SENTINEL }),
-      host: rebindNodeChain(detached.host, nextHost),
-    };
-    return cloned;
-  }
-  if (detached.type === "split") {
-    const cloned: IAutoMovieConstructionSplit = {
-      ...structuredClone({ ...detached, host: DETACHED_HOST_SENTINEL }),
-      host: rebindNodeChain(detached.host, nextHost),
-    };
-    return cloned;
-  }
-  if (detached.type === "trim") {
-    const cloned: IAutoMovieConstructionTrim = {
-      ...structuredClone({ ...detached, host: DETACHED_HOST_SENTINEL }),
-      host: rebindNodeChain(detached.host, nextHost),
-    };
-    return cloned;
-  }
-  throw new Error("clusterCache: detached chain missing sentinel host");
-}
-
 /**
  * Create a caller-owned bounded canonical cluster cache for repeat-edit
  * `AutoMovieHumanF1.constructionFrom` calls (#5146).
@@ -310,7 +95,10 @@ export function createHumanConstructionClusterCache(
     );
   const mouthCuts: IBoundedLru<IStoredMouthCut> =
     createBoundedLru<IStoredMouthCut>(
-      normalizeCapacity(options?.maxHeadCutEntries, DEFAULT_MAX_HEAD_CUT_ENTRIES),
+      normalizeCapacity(
+        options?.maxHeadCutEntries,
+        DEFAULT_MAX_HEAD_CUT_ENTRIES,
+      ),
     );
   const eyeCuts: IBoundedLru<IStoredEyeCut> = createBoundedLru<IStoredEyeCut>(
     normalizeCapacity(options?.maxHeadCutEntries, DEFAULT_MAX_HEAD_CUT_ENTRIES),
@@ -533,4 +321,216 @@ export function createHumanConstructionClusterCache(
       };
     },
   };
+}
+
+function normalizeCapacity(
+  value: number | undefined,
+  fallback: number,
+): number {
+  if (value === undefined) return fallback;
+  if (!Number.isInteger(value) || value < 0)
+    throw new Error(
+      `clusterCache: capacity must be a non-negative integer, got ${value}`,
+    );
+  return value;
+}
+
+function createBoundedLru<V>(capacity: number): IBoundedLru<V> {
+  const map: Map<string, V> = new Map<string, V>();
+  return {
+    get(key: string): V | undefined {
+      if (!map.has(key)) return undefined;
+      const value: V = map.get(key)!;
+      map.delete(key);
+      map.set(key, value);
+      return value;
+    },
+    set(key: string, value: V): void {
+      if (capacity === 0) return;
+      if (map.has(key)) {
+        map.delete(key);
+      } else if (map.size >= capacity) {
+        const oldestKey: string | undefined = map.keys().next().value;
+        if (oldestKey !== undefined) map.delete(oldestKey);
+      }
+      map.set(key, value);
+    },
+    clear(): void {
+      map.clear();
+    },
+    size(): number {
+      return map.size;
+    },
+  };
+}
+
+function serializeNumber(value: number): string {
+  if (Number.isNaN(value)) return "num:NaN";
+  if (Object.is(value, -0)) return "num:-0";
+  if (value === Infinity) return "num:Inf";
+  if (value === -Infinity) return "num:-Inf";
+  return `num:${String(value)}`;
+}
+
+function isPlainObject(value: object): boolean {
+  const proto: unknown = Object.getPrototypeOf(value);
+  return proto === Object.prototype || proto === null;
+}
+
+function cloneFamily(
+  family: IAutoMovieHumanConicLoft.IFamily,
+): IAutoMovieHumanConicLoft.IFamily {
+  const { native, ...plain }: IAutoMovieHumanConicLoft.IFamily = family;
+  const cloned: IAutoMovieHumanConicLoft.IFamily = structuredClone(plain);
+  return native === undefined ? cloned : { ...cloned, native };
+}
+
+function clonePortLoop(
+  loop: IAutoMovieConstructionPortLoop,
+): IAutoMovieConstructionPortLoop {
+  return {
+    centre: { station: loop.centre.station, phase: loop.centre.phase },
+    semi: {
+      stationMetres: loop.semi.stationMetres,
+      phaseRadians: loop.semi.phaseRadians,
+    },
+    sense: loop.sense,
+    ...(loop.shape === undefined ? {} : { shape: [...loop.shape] }),
+    ...(loop.shapeSampling === undefined
+      ? {}
+      : { shapeSampling: loop.shapeSampling }),
+    ...(loop.bend === undefined ? {} : { bend: [...loop.bend] }),
+  };
+}
+
+function cloneBandProfiles(
+  profiles: readonly IAutoMovieConstructionBandProfile[],
+): IAutoMovieConstructionBandProfile[] {
+  return profiles.map(
+    (
+      profile: IAutoMovieConstructionBandProfile,
+    ): IAutoMovieConstructionBandProfile => ({
+      ...profile,
+      knots: profile.knots.map(([share, depth]: [number, number]): [
+        number,
+        number,
+      ] => [share, depth]),
+    }),
+  );
+}
+
+function cloneSubtreePlain(
+  node: IAutoMovieConstructionNode,
+): IAutoMovieConstructionNode {
+  if (node.type === "source") return { ...node };
+  return structuredClone(node);
+}
+
+function clonePortWithHost(
+  node: IAutoMovieConstructionPort,
+  host: IAutoMovieConstructionNode,
+): IAutoMovieConstructionPort {
+  return {
+    ...node,
+    host,
+    loop: clonePortLoop(node.loop),
+    part: cloneSubtreePlain(node.part),
+    ...(node.crease === undefined
+      ? {}
+      : {
+          crease: [
+            node.crease[0],
+            node.crease[1],
+            node.crease[2],
+          ] as AutoMovieVector3Tuple,
+        }),
+    ...(node.rails === undefined ? {} : { rails: [...node.rails] }),
+    ...(node.profiles === undefined
+      ? {}
+      : { profiles: cloneBandProfiles(node.profiles) }),
+    ...(node.collar === undefined ? {} : { collar: [...node.collar] }),
+  };
+}
+
+function detachNodeChain(
+  node: IAutoMovieConstructionNode,
+  previousHost: IAutoMovieConstructionNode,
+): IAutoMovieConstructionNode {
+  if (node === previousHost) return DETACHED_HOST_SENTINEL;
+  if (node.type === "port") {
+    return clonePortWithHost(node, detachNodeChain(node.host, previousHost));
+  }
+  if (node.type === "join") {
+    const cloned: IAutoMovieConstructionJoin = {
+      ...structuredClone({ ...node, host: DETACHED_HOST_SENTINEL }),
+      host: detachNodeChain(node.host, previousHost),
+    };
+    return cloned;
+  }
+  if (node.type === "continue") {
+    const cloned: IAutoMovieConstructionContinuation = {
+      ...structuredClone({ ...node, host: DETACHED_HOST_SENTINEL }),
+      host: detachNodeChain(node.host, previousHost),
+    };
+    return cloned;
+  }
+  if (node.type === "split") {
+    const cloned: IAutoMovieConstructionSplit = {
+      ...structuredClone({ ...node, host: DETACHED_HOST_SENTINEL }),
+      host: detachNodeChain(node.host, previousHost),
+    };
+    return cloned;
+  }
+  if (node.type === "trim") {
+    const cloned: IAutoMovieConstructionTrim = {
+      ...structuredClone({ ...node, host: DETACHED_HOST_SENTINEL }),
+      host: detachNodeChain(node.host, previousHost),
+    };
+    return cloned;
+  }
+  throw new Error(
+    "clusterCache: construction chain does not attach to previousHost",
+  );
+}
+
+function rebindNodeChain(
+  detached: IAutoMovieConstructionNode,
+  nextHost: IAutoMovieConstructionNode,
+): IAutoMovieConstructionNode {
+  if (detached === DETACHED_HOST_SENTINEL) return nextHost;
+  if (detached.type === "port") {
+    return clonePortWithHost(
+      detached,
+      rebindNodeChain(detached.host, nextHost),
+    );
+  }
+  if (detached.type === "join") {
+    const cloned: IAutoMovieConstructionJoin = {
+      ...structuredClone({ ...detached, host: DETACHED_HOST_SENTINEL }),
+      host: rebindNodeChain(detached.host, nextHost),
+    };
+    return cloned;
+  }
+  if (detached.type === "continue") {
+    const cloned: IAutoMovieConstructionContinuation = {
+      ...structuredClone({ ...detached, host: DETACHED_HOST_SENTINEL }),
+      host: rebindNodeChain(detached.host, nextHost),
+    };
+    return cloned;
+  }
+  if (detached.type === "split") {
+    const cloned: IAutoMovieConstructionSplit = {
+      ...structuredClone({ ...detached, host: DETACHED_HOST_SENTINEL }),
+      host: rebindNodeChain(detached.host, nextHost),
+    };
+    return cloned;
+  }
+  if (detached.type === "trim") {
+    const cloned: IAutoMovieConstructionTrim = {
+      ...structuredClone({ ...detached, host: DETACHED_HOST_SENTINEL }),
+      host: rebindNodeChain(detached.host, nextHost),
+    };
+    return cloned;
+  }
+  throw new Error("clusterCache: detached chain missing sentinel host");
 }

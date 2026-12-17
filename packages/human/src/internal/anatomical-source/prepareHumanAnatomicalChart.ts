@@ -29,7 +29,9 @@ export function prepareHumanAnatomicalChart(
   if (occurrence === undefined || source.domain.type !== "loft")
     return humanResultFailure("Missing chart occurrence.", "source", source.ordinal, "a registered loft");
   const { declaration }: typeof occurrence = occurrence;
-  const part: IAutoMovieViewPart | undefined = build.sources.get(declaration.source);
+  const part: IAutoMovieViewPart | undefined = build.sources.get(
+    declaration.source,
+  );
   if (part !== occurrence.part || part.name !== declaration.name)
     return humanResultFailure("Missing chart definition.", "source", source.ordinal, "the declared part");
   const loft: IAutoMovieViewLoft.IResult | undefined = build.lofts.get(part);
@@ -38,8 +40,14 @@ export function prepareHumanAnatomicalChart(
   const domain: IHumanLoftDomain = source.domain;
   const surface: IAutoMovieSolidSurface = loft.surface;
   const chain: IAutoMovieLoftChain | null = loft.chain;
-  const lower: number = Math.max(domain.station[0], surface.domain?.[0] ?? -Infinity);
-  const upper: number = Math.min(domain.station[1], surface.domain?.[1] ?? Infinity);
+  const lower: number = Math.max(
+    domain.station[0],
+    surface.domain?.[0] ?? -Infinity,
+  );
+  const upper: number = Math.min(
+    domain.station[1],
+    surface.domain?.[1] ?? Infinity,
+  );
   if (!(lower <= upper))
     return humanResultFailure("Disjoint chart domains.", "source", source.ordinal, "a common station");
   return {
@@ -62,11 +70,17 @@ export function prepareHumanAnatomicalChart(
     if (!humanAnatomicalPhaseContains(domain, phase))
       return humanResultFailure("Phase outside chart.", "phase", phase, "a phase on this source");
     if (surface.point !== undefined) {
-      const result: ReturnType<IHumanAnatomicalChart["point"]> = surface.point(station, phase);
+      const result: ReturnType<IHumanAnatomicalChart["point"]> = surface.point(
+        station,
+        phase,
+      );
       if (!result.success) return result;
       return { ...result, value: [...result.value] };
     }
-    const jet: ReturnType<IAutoMovieSolidSurface["jet"]> = surface.jet(station, phase);
+    const jet: ReturnType<IAutoMovieSolidSurface["jet"]> = surface.jet(
+      station,
+      phase,
+    );
     if (!jet.success) return jet;
     return { ...jet, value: [...jet.value.p] };
   }

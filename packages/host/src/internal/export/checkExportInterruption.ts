@@ -6,7 +6,9 @@ import { setImmediate } from "node:timers/promises";
  * the next one from there so the loop polls at least once in between.
  * Synchronous author code still runs to completion.
  */
-export async function checkExportInterruption(signal: AbortSignal): Promise<void> {
+export async function checkExportInterruption(
+  signal: AbortSignal,
+): Promise<void> {
   signal.throwIfAborted();
   await setImmediate();
   signal.throwIfAborted();

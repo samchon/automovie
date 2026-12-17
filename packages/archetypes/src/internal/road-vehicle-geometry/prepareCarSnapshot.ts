@@ -26,7 +26,9 @@ export function prepareCarSnapshot(
   )
     return { success: true, value: { ...prior, car: retained } };
   const result: ReturnType<typeof drawCarArchetype> = drawCarArchetype(
-    fields, seed, seed === undefined ? undefined : retained,
+    fields,
+    seed,
+    seed === undefined ? undefined : retained,
   );
   if (!result.success) return result;
   const car: ICarDraw = result.value;
@@ -41,9 +43,15 @@ export function prepareCarSnapshot(
         CAR_MASS_DIMENSIONS.every((axis) => Object.is(prior.car.d[axis], car.d[axis])))
         next.mass = prior.mass;
     }
-    if (prior.centres !== undefined && matchesCarInput("centre", prior.car.d, car.d))
+    if (
+      prior.centres !== undefined &&
+      matchesCarInput("centre", prior.car.d, car.d)
+    )
       next.centres = prior.centres;
-    if (prior.rows !== undefined && matchesCarInput("steering", prior.car.d, car.d))
+    if (
+      prior.rows !== undefined &&
+      matchesCarInput("steering", prior.car.d, car.d)
+    )
       next.rows = prior.rows;
   }
   return { success: true, value: next };

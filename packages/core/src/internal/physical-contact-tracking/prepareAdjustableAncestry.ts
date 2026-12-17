@@ -9,7 +9,11 @@ import type { CoupledTargetDependenciesMember } from "./CoupledTargetDependencie
 /**
  * Determine whether a probe can change the receiver's displayed placement.
  */
-export function prepareAdjustableAncestry(member: CoupledTargetDependenciesMember): (bone: string) => boolean {
+export function prepareAdjustableAncestry(
+  member: CoupledTargetDependenciesMember,
+): (
+  bone: string,
+) => boolean {
   const { joints }: IAutoMoviePhysicalProfile = member.profile;
   const links = joints.map((joint: IAutoMoviePhysicalJoint) => ({
     bone: joint.child,

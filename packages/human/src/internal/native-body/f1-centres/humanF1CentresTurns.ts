@@ -5,23 +5,26 @@ import type {
   IAutoMovieViewJointedPath,
 } from "@automovie/interface";
 
-import type { AutoMovieHumanF1Centres } from "../f1/AutoMovieHumanF1Centres";
 import { humanConicLoftAxis } from "../../conic/conic-loft/humanConicLoftAxis";
 import { humanConicLoftReader } from "../../conic/conic-loft/humanConicLoftReader";
 import { humanResultReason } from "../../result/humanResultReason";
 import { HUMAN_F1_PLACING_PATHS } from "../f1-placing/HUMAN_F1_PLACING_PATHS";
+import type { AutoMovieHumanF1Centres } from "../f1/AutoMovieHumanF1Centres";
 import { humanF1CentresSection } from "./humanF1CentresSection";
 
 /**
  * A family's turns, measured: each interior centre's stored half length beside the turn's angle, set-back, distance from its centre and
  * the section's mean guide reach at the turn's middle.
  */
-export function humanF1CentresTurns(family: IAutoMovieHumanConicLoft.IFamily): ITurn[] {
+export function humanF1CentresTurns(
+  family: IAutoMovieHumanConicLoft.IFamily,
+): ITurn[] {
   const preparedResult = AutoMovieCoreViewJointedPath.prepare(
     family.centres,
     family.halves,
   );
-  if (!preparedResult.success) throw new Error("path of " + family.name + ": " + humanResultReason(preparedResult));
+  if (!preparedResult.success)
+    throw new Error("path of " + family.name + ": " + humanResultReason(preparedResult));
   const prepared = preparedResult.value;
   const names: readonly string[] = HUMAN_F1_PLACING_PATHS[family.name] ?? [];
   const axis: IAutoMovieViewAxis.IAxis = humanConicLoftAxis(family);

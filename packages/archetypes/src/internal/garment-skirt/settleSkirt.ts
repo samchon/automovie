@@ -41,7 +41,17 @@ export function settleSkirt(
   const columns: number = pins.length / 3;
   const last: Float64Array = new Float64Array(p.length);
   if ("inverse" in settings) {
-    const rest = equilibrateSkirt(cut, support, settings, p, columns, planes, guard, loads, prediction);
+    const rest = equilibrateSkirt(
+      cut,
+      support,
+      settings,
+      p,
+      columns,
+      planes,
+      guard,
+      loads,
+      prediction,
+    );
     if (!rest.success) return rest;
     if (rest.value.type !== "rest") return { success: true, value: rest.value };
     const { steps, speed, reaction, contactReaction, balance } = rest.value;
@@ -49,14 +59,18 @@ export function settleSkirt(
   }
   const { compliance } = settings;
   const step: number = settings.step / iterations;
-  const inverse: Float64Array = Float64Array.from(masses, (m: number, i: number): number =>
-    i < columns ? 0 : 1 / m);
+  const inverse: Float64Array = Float64Array.from(
+    masses,
+    (m: number, i: number): number => i < columns ? 0 : 1 / m,
+  );
   const gravity: number = 9.80665;
   const dt2: number = step * step;
   const stretchAlpha: number = compliance / dt2;
   const bendAlpha: number = settings.bendCompliance / dt2;
   // Critical damping for the small-angle pendulum mode of a hanging strip.
-  const attenuation: number = Math.exp(-2 * step * Math.sqrt(gravity / cut.drops.at(-1)!));
+  const attenuation: number = Math.exp(
+    -2 * step * Math.sqrt(gravity / cut.drops.at(-1)!),
+  );
   const velocity: Float64Array = new Float64Array(p.length);
   let held: number = 0;
   for (let j: number = 0; j < columns; ++j) held += masses[j]!;
@@ -64,11 +78,14 @@ export function settleSkirt(
   let reaction: number = 0;
   let quiet: number = 0;
   let gap: number | null = null;
-  const quietSteps: number = Math.ceil(Math.sqrt(cut.drops.at(-1)! / gravity) / step);
+  const quietSteps: number = Math.ceil(
+    Math.sqrt(cut.drops.at(-1)! / gravity) / step,
+  );
   for (let n: number = 1; n <= steps * iterations; ++n) {
     last.set(p);
     for (let j: number = pins.length; j < p.length; ++j)
-      p[j]! += velocity[j]! * step * attenuation - (j % 3 === 1 ? gravity * dt2 : 0);
+      p[j]! +=
+        velocity[j]! * step * attenuation - (j % 3 === 1 ? gravity * dt2 : 0);
     reaction = held * gravity;
     let contactReaction: number = 0;
     {
@@ -135,8 +152,17 @@ export function settleSkirt(
     if (quiet < quietSteps || n % iterations !== 0) continue;
     return observe(n / iterations, peak, reaction, contactReaction);
   }
-  return { success: false, value: null, errors: [skirtError("steps", [steps, peak],
-    "convergence within the requested step budget")] };
+  return {
+    success: false,
+    value: null,
+    errors: [
+      skirtError(
+        "steps",
+        [steps, peak],
+        "convergence within the requested step budget",
+      ),
+    ],
+  };
 
   function observe(
     completed: number,
@@ -160,7 +186,13 @@ export function settleSkirt(
     }
     const gap: number | null = skirtGap(planes, p);
     const swept: boolean = "inverse" in settings && !!settings.sweep;
-    if ((!swept && inspectSkirt(topology, p) !== null) || (gap !== null && !(gap >= clearance)))
+    if (
+      (!swept &&
+      inspectSkirt(topology, p) !== null) ||
+      (gap !== null &&
+      !(gap >=
+      clearance))
+    )
       return { success: false, value: null, errors: [skirtError("waist", waist, "a resolved world placement")] };
     let seamResidual: number = 0;
     for (const seam of seams)
@@ -176,11 +208,35 @@ export function settleSkirt(
         p[i + 2]! - pins[i + 2]!));
     const mass: number = masses.reduce((a, b) => a + b, 0);
     let hemHeight: number = Infinity;
-    for (const v of rims[1]!.particles) hemHeight = Math.min(hemHeight, last[3 * v + 1]!);
-    if (!last.every(Number.isFinite) || !Number.isFinite(reaction) || !Number.isFinite(contactReaction))
+    for (const v of rims[1]!.particles)
+      hemHeight =
+      Math.min(hemHeight, last[3 * v + 1]!);
+    if (
+      !last.every(Number.isFinite) ||
+      !Number.isFinite(reaction) ||
+      !Number.isFinite(contactReaction)
+    )
       return { success: false, value: null, errors: [skirtError("support", waist, "finite world coordinates and reaction")] };
-    return { success: true, value: { type: "settled", fit: { positions: last, topology, support: "prescribed",
-      mass, hemHeight, reaction, clearance: gap, waistError, seamResidual,
-      contactReaction, balance, speed: drift, steps: completed } } };
+    return {
+      success: true,
+      value: {
+        type: "settled",
+        fit: {
+          positions: last,
+          topology,
+          support: "prescribed",
+          mass,
+          hemHeight,
+          reaction,
+          clearance: gap,
+          waistError,
+          seamResidual,
+          contactReaction,
+          balance,
+          speed: drift,
+          steps: completed,
+        },
+      },
+    };
   }
 }

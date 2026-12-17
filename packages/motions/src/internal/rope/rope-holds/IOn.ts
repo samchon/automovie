@@ -11,5 +11,8 @@ export interface IOn {
    * A hold on the line at a point, its normal (world, unit) the direction
    * the contact presses from.
    */
-  at(point: IAutoMovieVector3, normal: IAutoMovieVector3): IAutoMovieMotionHumanBase.IHoldTarget;
+  at(
+    point: IAutoMovieVector3,
+    normal: IAutoMovieVector3,
+  ): IAutoMovieMotionHumanBase.IHoldTarget;
 }

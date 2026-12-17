@@ -1,6 +1,6 @@
-import type { IAutoMovieMotionHumanBalance } from "../../balance/IAutoMovieMotionHumanBalance";
 import type { IAutoMovieMotionManner } from "../../../profile/IAutoMovieMotionManner";
 import type { IAutoMovieMotionTarget } from "../../../target/IAutoMovieMotionTarget";
+import type { IAutoMovieMotionHumanBalance } from "../../balance/IAutoMovieMotionHumanBalance";
 
 /**
  * Kneeling from standing: on one knee (half kneel), on both knees upright, or

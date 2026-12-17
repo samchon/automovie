@@ -37,7 +37,10 @@ function compactMorphNormals(
       return normals instanceof Float32Array
         ? normals
         : new Float32Array(normals);
-    const q: number = Math.max(-32767, Math.min(32767, Math.round(v * 16383.5)));
+    const q: number = Math.max(
+      -32767,
+      Math.min(32767, Math.round(v * 16383.5)),
+    );
     // Math.round can return -0, which has no distinct I16 representation.
     out[i] = q === 0 ? 0 : q / 16383.5;
   }

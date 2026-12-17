@@ -49,6 +49,8 @@ export function humanOrbitalTriangleDeficit(
     const at: number = centre - Math.sqrt(span) * dx / Math.hypot(dx, length);
     const distance: number = Math.max(0, Math.min(at, length));
     const depth: number = span - (distance - centre) ** 2;
-    return depth < 0 ? -Infinity : Math.sqrt(depth) - p[0] - dx * distance / length;
+    return depth < 0
+      ? -Infinity
+      : Math.sqrt(depth) - p[0] - dx * distance / length;
   }
 }

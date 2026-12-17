@@ -104,7 +104,9 @@ function solve(
     const member: IAutoMovieHumanHeadTape.IMember = factory(power);
     const reader: IAutoMovieHumanHeadTapeSource.IReader =
       humanHeadTapeSourceOf(member.part);
-    function maximum(search: IAutoMovieHumanHeadTapeBrow.Mode): IAutoMovieHumanHeadTape.IPath {
+    function maximum(
+      search: IAutoMovieHumanHeadTapeBrow.Mode,
+    ): IAutoMovieHumanHeadTape.IPath {
       return humanHeadTapeBrowMaximum(
         reader,
         member.plan.menton,
@@ -115,11 +117,15 @@ function solve(
         symmetry,
       );
     }
-    let path: IAutoMovieHumanHeadTape.IPath = maximum(best === null ? "complete" : mode);
+    let path: IAutoMovieHumanHeadTape.IPath = maximum(
+      best === null ? "complete" : mode,
+    );
     // A lower posterior maximum can persist while the fuller vault creates
     // a longer path near the brow. Confirm a short upper endpoint and track
     // the branch that actually brackets the target from above.
-    const missed: boolean = power === 6 && mode === "continued" && path.lengthMm < plan.tape;
+    const missed: boolean = power === 6 &&
+      mode === "continued" &&
+      path.lengthMm < plan.tape;
     if (missed) path = maximum("complete");
     const current: Trial = { ...member, power, path };
     if ((missed || upper !== undefined) && path.lengthMm >= plan.tape)

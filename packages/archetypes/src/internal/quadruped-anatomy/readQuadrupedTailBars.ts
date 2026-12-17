@@ -23,7 +23,9 @@ export function readQuadrupedTailBars(
       source.findIndex((part: IAutoMovieModelPart): boolean => part.id === bone),
   );
   if (places.some((place: number): boolean => place < 0)) return undefined;
-  return (parts: readonly IAutoMovieModelPart[]): IQuadrupedTailBar[] | undefined => {
+  return (
+    parts: readonly IAutoMovieModelPart[],
+  ): IQuadrupedTailBar[] | undefined => {
     const bars: IQuadrupedTailBar[] = [];
     for (const place of places) {
       const bar: IAutoMovieModelPart | undefined = parts[place];
@@ -32,7 +34,8 @@ export function readQuadrupedTailBars(
         bar?.transform === undefined ||
         bar.transform === null ||
         geometry?.type !== "primitive" ||
-        (geometry.shape.type !== "capsule" && geometry.shape.type !== "cylinder")
+        (geometry.shape.type !== "capsule" &&
+          geometry.shape.type !== "cylinder")
       )
         return undefined;
       const half: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(

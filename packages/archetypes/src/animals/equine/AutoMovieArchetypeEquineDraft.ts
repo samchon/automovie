@@ -19,10 +19,10 @@ import type { ArchetypeTowingGround } from "../../internal/towing-geometry/Arche
 import type { IArchetypeTowingPlane } from "../../internal/towing-geometry/IArchetypeTowingPlane";
 import { requireSingleAxleArchetypeTowing } from "../../internal/towing-geometry/requireSingleAxleArchetypeTowing";
 import { AutoMovieArchetypeCart } from "../../vehicles/land/AutoMovieArchetypeCart";
-import { type AutoMovieArchetypeEquine } from "./AutoMovieArchetypeEquine";
-import type { AutoMovieArchetypeEquineDraftPlan } from "./AutoMovieArchetypeEquineDraftPlan";
 import { AutoMovieArchetypeQuadruped } from "../domestic/AutoMovieArchetypeQuadruped";
 import { AutoMovieArchetypeQuadrupedFooting } from "../domestic/AutoMovieArchetypeQuadrupedFooting";
+import { type AutoMovieArchetypeEquine } from "./AutoMovieArchetypeEquine";
+import type { AutoMovieArchetypeEquineDraftPlan } from "./AutoMovieArchetypeEquineDraftPlan";
 
 type Take = AutoMovieArchetypeEquineDraftPlan.ITake<
   AutoMovieArchetypeEquine.Affordance, AutoMovieArchetypeEquine.Dimension,
@@ -144,8 +144,10 @@ function equineDraft(
     "deceleration",
   ] as const)
     if (params[key] <= 0) refuse(key, params[key], "must be positive");
-  if (params.pull.length === 0) refuse("pull", 0, "the pull needs at least one leg");
-  if (params.depart.length === 0) refuse("depart", 0, "the walk out needs at least one leg");
+  if (params.pull.length === 0)
+    refuse("pull", 0, "the pull needs at least one leg");
+  if (params.depart.length === 0)
+    refuse("depart", 0, "the walk out needs at least one leg");
   const harness: boolean = horse.affordances.some(
     (a: IAutoMovieAffordance): boolean => a.id === "hitch",
   );
@@ -205,16 +207,24 @@ function equineDraft(
     AutoMovieArchetypeEquine.Dimension
   > = ridden.value;
   function instant(label: string): number | undefined {
-    const time = ride.instants.find((candidate: AutoMovieArchetypeEquineDraftPlan.IInstant): boolean =>
+    const time = ride.instants.find((
+      candidate: AutoMovieArchetypeEquineDraftPlan.IInstant,
+    ): boolean =>
       candidate.label === label)?.time;
-    if (time === undefined) refuse("trajectory", label, `the trajectory has no ${label} instant`);
+    if (time === undefined)
+      refuse("trajectory", label, `the trajectory has no ${label} instant`);
     return time;
   }
   const connect: number | undefined = instant("stop1");
   const pull: number | undefined = instant("depart1");
   const release: number | undefined = instant(`stop${last + 1}`);
   const depart: number | undefined = instant(`depart${last + 1}`);
-  if (connect === undefined || pull === undefined || release === undefined || depart === undefined)
+  if (
+    connect === undefined ||
+    pull === undefined ||
+    release === undefined ||
+    depart === undefined
+  )
     return { success: false, value: null, errors, warnings };
   const events: AutoMovieArchetypeEquineDraftPlan.IEvents = {
     connect,
@@ -285,7 +295,10 @@ function equineDraft(
           point: { x: 0, y: 0, z: 0 },
           normal: { x: 0, y: 1, z: 0 },
         })
-      : (x: number, z: number): AutoMovieArchetype.IAdmission<IArchetypeTowingPlane> => {
+      : (
+        x: number,
+        z: number,
+      ): AutoMovieArchetype.IAdmission<IArchetypeTowingPlane> => {
           const landing = footing.landing(
             { x, y: 0, z },
             AutoMovieCoreQuaternion.identity(),
@@ -330,7 +343,8 @@ function equineDraft(
         ),
       );
 
-  if (tow.success) return { success: true, value: { duration, events, ride, at }, warnings };
+  if (tow.success)
+    return { success: true, value: { duration, events, ride, at }, warnings };
   return {
     success: false,
     value: {
@@ -403,7 +417,9 @@ function equineDraft(
         if (posed.success) traces.push({ ...line, points: posed.value });
         else errors.push(...posed.errors.map(locate));
 
-        function locate(finding: AutoMovieArchetypeEquineDraftPlan.ITraceError): AutoMovieArchetypeEquineDraftPlan.ITraceError {
+        function locate(
+          finding: AutoMovieArchetypeEquineDraftPlan.ITraceError,
+        ): AutoMovieArchetypeEquineDraftPlan.ITraceError {
         return {
           ...finding,
           location: {
@@ -481,7 +497,9 @@ function equineDraft(
       );
   }
 
-  function placedFinding(error: IAutoMovieArchetypeError): IAutoMovieArchetypeError {
+  function placedFinding(
+    error: IAutoMovieArchetypeError,
+  ): IAutoMovieArchetypeError {
     return {
       ...error,
       location: {

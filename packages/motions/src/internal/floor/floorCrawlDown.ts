@@ -4,10 +4,10 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieMotionHumanAuthoring } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanAuthoring";
-import { compileFloorCrawlDown } from "./compileFloorCrawlDown";
 import { AutoMovieMotionHumanPhases } from "../../primitives/human/authoring/timing/AutoMovieMotionHumanPhases";
 import type { AutoMovieMotionHumanFloor } from "../../templates/locomotion/floor/AutoMovieMotionHumanFloor";
 import { defineHumanCuts } from "../action-cuts/defineHumanCuts";
+import { compileFloorCrawlDown } from "./compileFloorCrawlDown";
 
 /**
  * Lower from standing to hands and knees on level ground.
@@ -28,14 +28,16 @@ export function floorCrawlDown(
   const phases: IAutoMovieMotionHumanPhases<"start" | "lower" | "palms" | "down" | "end"> = clock.value;
   return compileFloorCrawlDown(context, {
     clocks: [phases],
-    operands: [{
-      type: "crawlDown",
-      props: {
-        start: "lower",
-        palms: "palms",
-        end: "down",
+    operands: [
+      {
+        type: "crawlDown",
+        props: {
+          start: "lower",
+          palms: "palms",
+          end: "down",
+        },
       },
-    }],
+    ],
     interrupts: defineHumanCuts({
       rows: [
         {

@@ -24,7 +24,14 @@ import { humanConicPoseTwist } from "./humanConicPoseTwist";
  * mapped here and `station` is null. The pose map must not carry a length: it puts a bone's whole change of length into the span of
  * the turn before it, and refuses a bone shortened by more than that span.
  */
-export function humanConicPoseRepose(family: IAutoMovieHumanConicLoft.IFamily, centres: AutoMovieVector3Tuple[], up: AutoMovieVector3Tuple, carried: IAutoMovieHumanConicPose.ReposeCarried, stations: "pose" | "material" = "pose", stiff?: (run: number) => boolean): IAutoMovieHumanConicPose.IReposeResult {
+export function humanConicPoseRepose(
+  family: IAutoMovieHumanConicLoft.IFamily,
+  centres: AutoMovieVector3Tuple[],
+  up: AutoMovieVector3Tuple,
+  carried: IAutoMovieHumanConicPose.ReposeCarried,
+  stations: "pose" | "material" = "pose",
+  stiff?: (run: number) => boolean,
+): IAutoMovieHumanConicPose.IReposeResult {
   const posed: number[] = humanConicPoseHalves(
     family.centres,
     family.halves,
@@ -44,8 +51,11 @@ export function humanConicPoseRepose(family: IAutoMovieHumanConicLoft.IFamily, c
         carried,
         stiff,
       );
-  if (twisted !== undefined && family.roll !== undefined) throw new Error("pose: " + family.name + " rolls its chart and its joints twist");
-  function tip(end: IAutoMovieHumanConicLoft.ITip | null): IAutoMovieHumanConicLoft.ITip | null {
+  if (twisted !== undefined && family.roll !== undefined)
+    throw new Error("pose: " + family.name + " rolls its chart and its joints twist");
+  function tip(
+    end: IAutoMovieHumanConicLoft.ITip | null,
+  ): IAutoMovieHumanConicLoft.ITip | null {
     return (end === null || station === null
       ? end
       : { ...end, from: station(end.from), tip: station(end.tip) });
@@ -80,7 +90,9 @@ export function humanConicPoseRepose(family: IAutoMovieHumanConicLoft.IFamily, c
                   },
                 }),
             ...(family.tips === undefined ? {} : { tips: [tip(family.tips[0]), tip(family.tips[1])] as [IAutoMovieHumanConicLoft.ITip | null, IAutoMovieHumanConicLoft.ITip | null] }),
-            ...(family.reliefs === undefined ? {} : { reliefs: family.reliefs.map((relief: NonNullable<IAutoMovieHumanConicLoft.IFamily["reliefs"]>[number]): NonNullable<IAutoMovieHumanConicLoft.IFamily["reliefs"]>[number] => ({ ...relief, stations: { start: station(relief.stations.start), end: station(relief.stations.end) } })) }),
+            ...(family.reliefs === undefined ? {} : { reliefs: family.reliefs.map((
+              relief: NonNullable<IAutoMovieHumanConicLoft.IFamily["reliefs"]>[number],
+            ): NonNullable<IAutoMovieHumanConicLoft.IFamily["reliefs"]>[number] => ({ ...relief, stations: { start: station(relief.stations.start), end: station(relief.stations.end) } })) }),
           }),
     },
   };

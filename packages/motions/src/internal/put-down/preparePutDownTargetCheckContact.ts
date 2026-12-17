@@ -41,7 +41,10 @@ export function preparePutDownTargetCheckContact(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanPutDown.IParams>,
   side: AutoMovieHumanSide,
   offset: IAutoMovieRigidTransform,
-): (posture: IAutoMovieMotionHumanPosture, t: number) => IAutoMovieResult<true, IAutoMovieMotionError, null> {
+): (
+  posture: IAutoMovieMotionHumanPosture,
+  t: number,
+) => IAutoMovieResult<true, IAutoMovieMotionError, null> {
   const { body, params } = context;
   const onto: IAutoMovieMotionHumanPutDown.IParamsOnto = params.onto!;
   const hand: number =

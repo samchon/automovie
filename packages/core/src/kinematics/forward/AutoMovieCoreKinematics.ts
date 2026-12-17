@@ -119,6 +119,7 @@ import type { IMeasuredBody as IMeasuredBodyOwner } from "../../internal/humanoi
 import { measureHumanoidBody } from "../../internal/humanoid-body-measure/measureHumanoidBody";
 import { measureHumanoidBodyWithSurfaces } from "../../internal/humanoid-body-measure/measureHumanoidBodyWithSurfaces";
 import { resolveHumanoidRingModules } from "../../internal/humanoid-ring-modules/resolveHumanoidRingModules";
+import { GRIP_RADIUS } from "../../internal/humanoid-surfaces/GRIP_RADIUS";
 import { HUMANOID_SKIN_GIVE as HUMANOID_SKIN_GIVEOwner } from "../../internal/humanoid-surfaces/HUMANOID_SKIN_GIVE";
 import { humanoidDigitBones as humanoidDigitBonesOwner } from "../../internal/humanoid-surfaces/humanoidDigitBones";
 import { humanoidDigitSurfaces } from "../../internal/humanoid-surfaces/humanoidDigitSurfaces";
@@ -133,7 +134,6 @@ import { resolveHumanoidSurfaceMedian } from "../../internal/humanoid-surfaces/r
 import { resolveHumanoidSurfaceMirrored } from "../../internal/humanoid-surfaces/resolveHumanoidSurfaceMirrored";
 import { resolveHumanoidSurfaceRayed } from "../../internal/humanoid-surfaces/resolveHumanoidSurfaceRayed";
 import { resolveHumanoidSurfaceTwin } from "../../internal/humanoid-surfaces/resolveHumanoidSurfaceTwin";
-import { GRIP_RADIUS } from "../../internal/humanoid-surfaces/GRIP_RADIUS";
 import { resolveHumanoidSurfaces } from "../../internal/humanoid-surfaces/resolveHumanoidSurfaces";
 import { prepareAddJointMotions as prepareAddJointMotionsOwner } from "../../internal/joint-motions/prepareAddJointMotions";
 import type { IClamp } from "../../internal/joint-rom/IClamp";

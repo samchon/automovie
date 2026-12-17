@@ -19,5 +19,7 @@ export interface IHumanSelfContact extends IHumanSelfContactSurfaceQuery {
   place(instance: IAutoMovieHumanSkinInstance): Float64Array;
 
   /** A foreign preparation has no certified triangle correspondence. */
-  inspect(instance: IAutoMovieHumanSkinInstance): IHumanContactInspection | { readonly kind: "unknown" };
+  inspect(
+    instance: IAutoMovieHumanSkinInstance,
+  ): IHumanContactInspection | { readonly kind: "unknown" };
 }

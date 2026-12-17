@@ -1,6 +1,6 @@
 import type { IAutoMovieVector3 } from "../../../../geometry/primitive/IAutoMovieVector3";
-import type { IAutoMovieMotionHumanBend } from "./IAutoMovieMotionHumanBend";
 import type { IAutoMovieMotionHumanBody } from "../../body/IAutoMovieMotionHumanBody";
+import type { IAutoMovieMotionHumanBend } from "./IAutoMovieMotionHumanBend";
 import type { IAutoMovieMotionHumanResolveBendPreset } from "./IAutoMovieMotionHumanResolveBendPreset";
 import type { IAutoMovieMotionHumanTarget } from "./IAutoMovieMotionHumanTarget";
 import type { IAutoMovieMotionHumanTargetGrid } from "./IAutoMovieMotionHumanTargetGrid";

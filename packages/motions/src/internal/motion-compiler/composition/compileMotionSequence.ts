@@ -34,9 +34,13 @@ export function compileMotionSequence<Phase extends string, Alias extends string
     const clock: ReturnType<typeof prepareAuthoredHumanPhaseSequenceResult<Phase, Alias>> =
       prepareAuthoredHumanPhaseSequenceResult(context, sequence);
     if (!clock.success) return withContactWarnings(clock, prior);
-    return withContactWarnings(compose(context, {
-      ...bind(clock.value),
-      clocks: [clock.value],
-    }), prior, clock);
+    return withContactWarnings(
+      compose(context, {
+        ...bind(clock.value),
+        clocks: [clock.value],
+      }),
+      prior,
+      clock,
+    );
   };
 }

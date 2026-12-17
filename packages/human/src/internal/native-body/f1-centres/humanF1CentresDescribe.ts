@@ -1,8 +1,7 @@
-
 import type { IAutoMovieHumanF1Placing } from "../f1-contracts/IAutoMovieHumanF1Placing";
-import type { AutoMovieHumanF1Centres } from "../f1/AutoMovieHumanF1Centres";
 import { HUMAN_F1_PLACEMENT_ARTICULATED } from "../f1-placement/HUMAN_F1_PLACEMENT_ARTICULATED";
 import { HUMAN_F1_PLACING_CHAIN } from "../f1-placing/HUMAN_F1_PLACING_CHAIN";
+import type { AutoMovieHumanF1Centres } from "../f1/AutoMovieHumanF1Centres";
 import { HUMAN_F1_CENTRES_ANCHORS } from "./HUMAN_F1_CENTRES_ANCHORS";
 import { humanF1CentresJoint } from "./humanF1CentresJoint";
 import { humanF1CentresPlaced } from "./humanF1CentresPlaced";
@@ -10,7 +9,9 @@ import { humanF1CentresPlaced } from "./humanF1CentresPlaced";
 /**
  * One centre's inventory row: its kind by the placing table, and its generating rule.
  */
-export function humanF1CentresDescribe(name: string): AutoMovieHumanF1Centres.ICentre {
+export function humanF1CentresDescribe(
+  name: string,
+): AutoMovieHumanF1Centres.ICentre {
   const point: IAutoMovieHumanF1Placing.IPlaced = humanF1CentresPlaced(name);
   const origin: boolean = point.local.every((x: number): boolean => x === 0);
   const frame: string = point.frame;

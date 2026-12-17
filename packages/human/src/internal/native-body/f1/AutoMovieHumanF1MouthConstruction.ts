@@ -7,12 +7,12 @@ import type {
   IAutoMovieViewPart,
 } from "@automovie/interface";
 
+import type { IHumanConstructionPhaseTimer } from "../../construction-cache/IHumanConstructionPhaseTimer";
 import type { IHumanMouthConstructionParams } from "../../head/mouth-construction/IHumanMouthConstructionParams";
 import type { IHumanMouthPlacement } from "../../head/mouth-construction/IHumanMouthPlacement";
 import { cutHumanMouth } from "../../head/mouth-construction/cutHumanMouth";
-import { humanMouthParts } from "../../head/mouth-construction/humanMouthParts";
 import { humanMouthPartChord } from "../../head/mouth-construction/humanMouthPartChord";
-import type { IHumanConstructionPhaseTimer } from "../../construction-cache/IHumanConstructionPhaseTimer";
+import { humanMouthParts } from "../../head/mouth-construction/humanMouthParts";
 
 /**
  * The oral fissure, the lining and the mouth's parts, delegating to the

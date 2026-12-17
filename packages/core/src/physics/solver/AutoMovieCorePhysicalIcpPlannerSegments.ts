@@ -1,8 +1,8 @@
 import { PHYSICAL_ICP_PLANNER_SEGMENTS_MINIMUM_SPLINE_DURATION } from "../../internal/icp-planner/PHYSICAL_ICP_PLANNER_SEGMENTS_MINIMUM_SPLINE_DURATION";
 import { initializePhysicalIcpPlannerSegments } from "../../internal/icp-planner/initializePhysicalIcpPlannerSegments";
 import { preparePhysicalIcpPlannerSegmentsCompute } from "../../internal/icp-planner/preparePhysicalIcpPlannerSegmentsCompute";
-import type { AutoMovieCorePhysicalIcpPlannerTools } from "./AutoMovieCorePhysicalIcpPlannerTools";
 import type { AutoMovieCorePhysicalPlanarPolygon } from "../collision/AutoMovieCorePhysicalPlanarPolygon";
+import type { AutoMovieCorePhysicalIcpPlannerTools } from "./AutoMovieCorePhysicalIcpPlannerTools";
 
 /**
  * IHMC 201903's two-pivot single-support capture-point trajectory.

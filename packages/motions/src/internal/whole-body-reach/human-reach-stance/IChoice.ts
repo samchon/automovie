@@ -50,7 +50,9 @@ export interface IChoice<Result> {
    * unlowered body for a place below its reach (`beyondUpright`). Every
    * reaching stance is admitted, and the first given, when absent.
    */
-  admit?(tested: Result): IAutoMovieResult<undefined, IAutoMovieMotionError, null>;
+  admit?(
+    tested: Result,
+  ): IAutoMovieResult<undefined, IAutoMovieMotionError, null>;
 
   /**
    * How near a staggered stance (`pickUpPosture.staggered`) must bring the

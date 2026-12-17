@@ -4,8 +4,8 @@ import type {
   IAutoMovieHumanSkinWeightBinding,
 } from "@automovie/interface";
 
-import type { IPrepareHumanSkinOptions } from "../skin-rig/IPrepareHumanSkinOptions";
 import type { IHumanHarmonicProfile } from "../skin-rig/IHumanHarmonicProfile";
+import type { IPrepareHumanSkinOptions } from "../skin-rig/IPrepareHumanSkinOptions";
 import { truncateAndNormalizeWeights } from "../skin-rig/truncateAndNormalizeWeights";
 import type { IHumanLidRig } from "./IHumanLidRig";
 import { extendHumanLidShares } from "./extendHumanLidShares";

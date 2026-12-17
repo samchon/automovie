@@ -13,10 +13,10 @@ import type {
   IAutoMovieVehicleTwoWheel,
 } from "@automovie/interface";
 
+import type { VehicleDriveRefusal } from "./VehicleDriveRefusal";
 import { CADENCE } from "./driveTwoWheel-operations/CADENCE";
 import { prepareContact } from "./driveTwoWheel-operations/prepareContact";
 import { prepareLean } from "./driveTwoWheel-operations/prepareLean";
-import type { VehicleDriveRefusal } from "./VehicleDriveRefusal";
 import {
   admitVehicleCoasts,
   admitVehicleForward,
@@ -136,7 +136,9 @@ export function driveTwoWheel<Link extends string>(
     };
   };
   return {
-    root: (state: IAutoMovieMotionTrajectory.IState): IAutoMovieRigidTransform => rootAt(state),
+    root: (
+      state: IAutoMovieMotionTrajectory.IState,
+    ): IAutoMovieRigidTransform => rootAt(state),
     // A lean toward the left turns the root's up toward +X: a negative turn
     // about the forward axis by the right-hand rule.
     pose: (

@@ -31,7 +31,8 @@ export function seesaw<Link extends string>(
       "s",
       props.rock > 0,
     );
-  if (refused !== null) return refuseFixture(props, "seesaw", props.settle, refused);
+  if (refused !== null)
+    return refuseFixture(props, "seesaw", props.settle, refused);
   const spacing = spaced(props);
   const { settle, rock, limit } = props;
   const pushes: readonly number[] = spacing === null

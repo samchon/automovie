@@ -8,7 +8,10 @@ import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMo
 /**
  * Admit a sideways displacement in metres within the planted thigh span.
  */
-export function travel(thigh: number, by: number): IAutoMovieResult<number, IAutoMovieMotionError, null> {
+export function travel(
+  thigh: number,
+  by: number,
+): IAutoMovieResult<number, IAutoMovieMotionError, null> {
   const limit: number = 0.35 * thigh;
   if (Math.abs(by) > limit)
     return refuseHumanMotion({

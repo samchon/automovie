@@ -18,8 +18,13 @@ export function prepareProbes(
   body: IAutoMovieMotionHumanBody,
   side: AutoMovieHumanSide,
 ): ISockProbe[] {
-  return body.colliders.segments.flatMap(({ bone, offset, rotation, shapes }): ISockProbe[] => {
-    if (bone !== `${side}LowerLeg` && bone !== `${side}Foot` && bone !== `${side}Toes`) return [];
+  return body.colliders.segments.flatMap((
+    { bone, offset, rotation, shapes },
+  ): ISockProbe[] => {
+    if (
+      bone !== `${side}LowerLeg` && bone !== `${side}Foot` && bone !== `${side}Toes`
+    )
+      return [];
     const local: IAutoMovieRigidTransform = { position: offset, rotation };
     const slot: number = bone === `${side}LowerLeg` ? 0 : bone === `${side}Foot` ? 1 : 2;
     const part: ISockProbe["part"] = slot === 0 ? "shin" : slot === 1 ? "foot" : "toe";

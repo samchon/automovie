@@ -1,9 +1,9 @@
 import type { IAutoMovieMeshSkin } from "@automovie/interface";
 
-import type { IPreparedMeshBuffers } from "../skin-rig/archive/IPreparedMeshBuffers";
-import { readPreparedMeshBuffers } from "../skin-rig/archive/readPreparedMeshBuffers";
 import type { IHumanFaceLandmarks } from "../skin-relief/IHumanFaceLandmarks";
 import { weighHumanFaceSkin } from "../skin-relief/weighHumanFaceSkin";
+import type { IPreparedMeshBuffers } from "../skin-rig/archive/IPreparedMeshBuffers";
+import { readPreparedMeshBuffers } from "../skin-rig/archive/readPreparedMeshBuffers";
 import type { IHumanSkinAppearanceSkin } from "./IHumanSkinAppearanceSkin";
 import type { IHumanSkinRegions } from "./IHumanSkinRegions";
 import type { IHumanSkinSites } from "./IHumanSkinSites";
@@ -34,10 +34,15 @@ export function weighHumanSkinSites(
   regions: IHumanSkinRegions,
   face: IHumanFaceLandmarks | null,
 ): IHumanSkinSites {
-  const buffers: IPreparedMeshBuffers | undefined = readPreparedMeshBuffers(skin.bodyMesh);
-  const positions: ArrayLike<number> = buffers?.positions ?? skin.bodyMesh.positions;
-  const normals: ArrayLike<number> | null = buffers?.normals ?? skin.bodyMesh.normals;
-  if (normals === null) throw new Error("Skin marks need a surface with normals.");
+  const buffers: IPreparedMeshBuffers | undefined = readPreparedMeshBuffers(
+    skin.bodyMesh,
+  );
+  const positions: ArrayLike<number> = buffers?.positions ??
+    skin.bodyMesh.positions;
+  const normals: ArrayLike<number> | null = buffers?.normals ??
+    skin.bodyMesh.normals;
+  if (normals === null)
+    throw new Error("Skin marks need a surface with normals.");
   const count: number = positions.length / 3;
   const bare: Float32Array = new Float32Array(count).fill(1);
   const lip: Float32Array = new Float32Array(count);
@@ -53,8 +58,14 @@ export function weighHumanSkinSites(
   const binding: IAutoMovieMeshSkin | null = skin.bodyMesh.skin;
   const influences: number = binding?.influences ?? 4;
   // One for the upper chest, two for a shoulder.
-  const groups: Int8Array = Int8Array.from(binding?.joints ?? [], (joint: string): number =>
-    joint === "upperChest" ? 1 : joint === "leftShoulder" || joint === "rightShoulder" ? 2 : 0,
+  const groups: Int8Array = Int8Array.from(
+    binding?.joints ?? [],
+    (joint: string): number =>
+      joint === "upperChest"
+        ? 1
+        : joint === "leftShoulder" || joint === "rightShoulder"
+          ? 2
+          : 0,
   );
   const sites: IHumanSkinSites = {
     freckle: new Float32Array(count),
@@ -78,7 +89,13 @@ export function weighHumanSkinSites(
       : weighHumanFaceSkin(face, 1000 * positions[3 * v + 1]!, normals[3 * v]!);
     sites.face[v] = facial;
     const named: number = Math.min(1, facial + chest + shoulder);
-    sites.freckle[v] = bare[v]! * (named + ((1 - named) * (1 + normals[3 * v + 1]!)) / 2);
+    sites.freckle[v] =
+      bare[v]! * (named +
+      ((1 -
+      named) *
+      (1 +
+      normals[3 * v +
+      1]!)) / 2);
     sites.acne[v] = bare[v]! *
       Math.min(1, facial + (chest * (normals[3 * v]! < 0 ? BACK : CHEST)) / FACE);
   }

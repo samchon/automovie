@@ -5,8 +5,8 @@ import type {
   IAutoMoviePose,
 } from "@automovie/interface";
 
-import { humanCanonicalBodyDigitRadii } from "../../internal/canonical-body/canonical-body/humanCanonicalBodyDigitRadii";
 import { HUMAN_CANONICAL_BODY_REFLECTION } from "../../internal/canonical-body/canonical-body/HUMAN_CANONICAL_BODY_REFLECTION";
+import { humanCanonicalBodyDigitRadii } from "../../internal/canonical-body/canonical-body/humanCanonicalBodyDigitRadii";
 import { humanCanonicalBodyDisplay } from "../../internal/canonical-body/canonical-body/humanCanonicalBodyDisplay";
 import { humanCanonicalBodyPlace } from "../../internal/canonical-body/canonical-body/humanCanonicalBodyPlace";
 import { humanCanonicalBodyPrepare } from "../../internal/canonical-body/canonical-body/humanCanonicalBodyPrepare";

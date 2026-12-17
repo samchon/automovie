@@ -19,7 +19,9 @@ import { prepareRootVelocityOf } from "./prepareRootVelocityOf";
 export function prepareActorAt(
   context: Omit<IBeatSnapshotContext, "instant" | "channels" | "channelsAt">,
   node: IAutoMovieSceneNode,
-): (frame: Pick<IBeatSnapshotContext, "instant" | "channels" | "channelsAt">) => IAutoMovieBeatEndActorState {
+): (
+  frame: Pick<IBeatSnapshotContext, "instant" | "channels" | "channelsAt">,
+) => IAutoMovieBeatEndActorState {
   const performed: IPerformanceEntry | undefined = context.performanceByNode.get(
     node.id,
   );
@@ -42,7 +44,8 @@ export function prepareActorAt(
   const velocityAt: ReturnType<typeof prepareBakedVelocity> | null =
     baked ? prepareBakedVelocity(context.keys, node.id) : null;
   const start: number = Math.max(0, performed?.performance.startOffset ?? 0);
-  const mount: IActorStateProps["mount"] = context.mountByNode.get(node.id) ?? null;
+  const mount: IActorStateProps["mount"] = context.mountByNode.get(node.id) ??
+    null;
   const plants: IActorStateProps["plants"] = context.plantsByNode.get(node.id);
   return ({
     instant,
@@ -52,7 +55,8 @@ export function prepareActorAt(
     const localTime: number = performed === undefined
       ? instant
       : Math.max(0, instant - performed.performance.startOffset);
-    const transform: IAutoMovieTransform | null = transformAt?.(channels) ?? null;
+    const transform: IAutoMovieTransform | null = transformAt?.(channels) ??
+      null;
     const world: IWorldOverride | null = transform === null
       ? null
       : {

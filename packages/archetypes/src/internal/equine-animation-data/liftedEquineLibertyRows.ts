@@ -44,7 +44,9 @@ export function liftedEquineLibertyRows<Id extends string, D extends string>(
   const caudal: readonly AutoMovieArchetypeQuadrupedBody.Bone[] =
     AutoMovieArchetypeQuadrupedBody.TAIL;
   const ends: readonly (readonly IAutoMovieVector3[])[] = caudal.map(
-    (bone: AutoMovieArchetypeQuadrupedBody.Bone): readonly IAutoMovieVector3[] =>
+    (
+      bone: AutoMovieArchetypeQuadrupedBody.Bone,
+    ): readonly IAutoMovieVector3[] =>
       barEquineLibertyRows(partEquineModel(standing, bone)).map(carry),
   );
   const root: IAutoMovieVector3 = ends[0]![0]!;
@@ -78,7 +80,11 @@ export function liftedEquineLibertyRows<Id extends string, D extends string>(
   );
   function above(turn: number): number {
     return bars.reduce(
-      (sum: number, bar: { length: number; angle: number }, k: number): number =>
+      (
+        sum: number,
+        bar: { length: number; angle: number },
+        k: number,
+      ): number =>
         sum + bar.length * Math.cos(bar.angle + (sign * turn * (k + 1)) / n),
       -height,
     );

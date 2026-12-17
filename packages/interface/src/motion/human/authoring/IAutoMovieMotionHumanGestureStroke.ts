@@ -1,10 +1,10 @@
 import type { IAutoMovieQuaternion } from "../../../geometry/primitive/IAutoMovieQuaternion";
 import type { IAutoMovieVector3 } from "../../../geometry/primitive/IAutoMovieVector3";
 import type { AutoMovieHumanSide } from "../../../human/anatomy/AutoMovieHumanSide";
-import type { IAutoMovieMotionHumanBend } from "../templates/interaction/IAutoMovieMotionHumanBend";
 import type { IAutoMovieMotionHumanBody } from "../body/IAutoMovieMotionHumanBody";
 import type { IAutoMovieMotionHumanHand } from "../hand/IAutoMovieMotionHumanHand";
 import type { IAutoMovieMotionHumanPosture } from "../posture/IAutoMovieMotionHumanPosture";
+import type { IAutoMovieMotionHumanBend } from "../templates/interaction/IAutoMovieMotionHumanBend";
 import type { IAutoMovieMotionHumanTarget } from "../templates/interaction/IAutoMovieMotionHumanTarget";
 
 /**

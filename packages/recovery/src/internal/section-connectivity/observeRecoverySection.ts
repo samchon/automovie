@@ -155,7 +155,8 @@ export function observeRecoverySection(
         const diagnostic: string = findings.map(({ reason }) => reason).join(
           "; ",
         );
-        if (input.onSourceLineage) publication = { success: false, type: "failed", diagnostic };
+        if (input.onSourceLineage)
+          publication = { success: false, type: "failed", diagnostic };
         defects.push(faceSupport);
         report.diagnostics.push(`Contour ${ci} unresolved: ${diagnostic}`);
         continue;

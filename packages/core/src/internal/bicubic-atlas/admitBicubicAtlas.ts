@@ -35,7 +35,12 @@ export function admitBicubicAtlas(
     used: Set<number> = new Set();
   const errors: IAutoMovieGeometryError[] = [];
   const warnings: IAutoMovieGeometryError[] = [];
-  function record(severity: IAutoMovieGeometryError["severity"], reason: string, path: string, value: unknown): void {
+  function record(
+    severity: IAutoMovieGeometryError["severity"],
+    reason: string,
+    path: string,
+    value: unknown,
+  ): void {
     const finding = refuseGeometry("surface", reason, {
       path,
       value,

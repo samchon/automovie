@@ -47,7 +47,9 @@ export namespace IAutoMovieHumanMassSource {
      * Same whole-parent reader that determined the root, with its explicit
      * absence.
      */
-    contact(phi: number): IAutoMovieResult<IContact, IAutoMovieGeometryError, null>;
+    contact(
+      phi: number,
+    ): IAutoMovieResult<IContact, IAutoMovieGeometryError, null>;
   }
 
   /** The original object of {@link IConnection}. */

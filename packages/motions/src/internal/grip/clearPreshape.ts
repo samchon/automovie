@@ -202,7 +202,9 @@ export function clearPreshape(
       against: part.length === 0 ? undefined : clearing(part),
     };
   }
-  const resolution = receiving ? Math.min(CLEAR_SHARE, HUMAN_GRIP_CANDIDATES_CONTACT / most) : CLEAR_SHARE;
+  const resolution = receiving
+    ? Math.min(CLEAR_SHARE, HUMAN_GRIP_CANDIDATES_CONTACT / most)
+    : CLEAR_SHARE;
   function clear(
     joints: IAutoMovieMotionHumanPosture["joints"],
     at: IKnot,
@@ -238,7 +240,8 @@ export function clearPreshape(
   const coarse: IKnot[] = times.map(knot).filter(
     (at: IKnot | undefined): at is IKnot => at !== undefined,
   );
-  if (errors.length > 0) return { success: false, value: null, errors, warnings };
+  if (errors.length > 0)
+    return { success: false, value: null, errors, warnings };
 
   // Open the least toward flat that clears the part on every knot before the
   // closing instant: the more open the clearer, so the last ratio that does
@@ -291,7 +294,8 @@ export function clearPreshape(
   const knots: IBound[] = limits.flatMap((b: IBound, i: number): IBound[] =>
     i === 0 ? [b] : refine(limits[i - 1]!, b, 0),
   );
-  if (errors.length > 0) return { success: false, value: null, errors, warnings };
+  if (errors.length > 0)
+    return { success: false, value: null, errors, warnings };
   // The bound only rises, so no digit opens again on its way to the closure.
   const bound: number[] = knots.map((k: IBound): number => k.ratio);
   for (let i: number = bound.length - 2; i >= 0; --i)

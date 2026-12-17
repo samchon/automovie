@@ -1,7 +1,9 @@
 import type { IAutoMovieMotionHumanReach } from "../human/reach/IAutoMovieMotionHumanReach";
 
 /** Follow a face region with the selected hand. */
-export interface IAutoMovieMotionHumanPartReachFace<Instant extends string = string> {
+export interface IAutoMovieMotionHumanPartReachFace<
+  Instant extends string = string,
+> {
   /** Operation requested by a reached input. */
   readonly type: "reachFace";
 

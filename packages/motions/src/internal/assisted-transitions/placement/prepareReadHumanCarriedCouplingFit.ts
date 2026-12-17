@@ -77,7 +77,9 @@ export function prepareReadHumanCarriedCouplingFit(
   held: Grip,
   bends: boolean,
   planted?: IHumanCarriedGripGapsPlantedContact,
-): (grips?: Grip) => IAutoMovieResult<IHumanCarriedCouplingFitRead, IAutoMovieMotionError, null> {
+): (
+  grips?: Grip,
+) => IAutoMovieResult<IHumanCarriedCouplingFitRead, IAutoMovieMotionError, null> {
   // The borne hip flexion, knee flexion and hip
   // abduction, the bearer's trunk inclination and lowering; each one's
   // bounds, and the swivel about the fixed resting contact normal.
@@ -159,7 +161,9 @@ export function prepareReadHumanCarriedCouplingFit(
     );
     return { fit: registration.fit, mine: registration.bones, theirs };
   }
-  return (grips: Grip = held): IAutoMovieResult<IHumanCarriedCouplingFitRead, IAutoMovieMotionError, null> => {
+  return (
+    grips: Grip = held,
+  ): IAutoMovieResult<IHumanCarriedCouplingFitRead, IAutoMovieMotionError, null> => {
     const sides: AutoMovieHumanSide[] = [];
     if (row.holds[0] !== null && grips[0] !== null) sides.push("left");
     if (row.holds[1] !== null && grips[1] !== null) sides.push("right");

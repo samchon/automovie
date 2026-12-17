@@ -18,5 +18,9 @@ export function prepareResolveCameraAt(
       position: base.translation,
       rotation: base.rotation,
     });
-  return bindCameraTracks(base, prepareTracks(cameraMotion, clipPath), cameraId);
+  return bindCameraTracks(
+    base,
+    prepareTracks(cameraMotion, clipPath),
+    cameraId,
+  );
 }

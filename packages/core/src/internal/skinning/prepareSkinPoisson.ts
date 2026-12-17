@@ -167,7 +167,8 @@ export function prepareSkinPoisson(
       if (match >= 0) {
         group[match] = count;
         if (matrix === fine && onBlock !== undefined) {
-          const determinant: number = diagonal[i]! * diagonal[match]! - coupling * coupling;
+          const determinant: number = diagonal[i]! * diagonal[match]! -
+            coupling * coupling;
           onBlock(
             active[i]!,
             active[match]!,

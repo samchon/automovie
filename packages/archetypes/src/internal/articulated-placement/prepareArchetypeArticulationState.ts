@@ -31,7 +31,9 @@ export function prepareArchetypeArticulationState(
   archetype: string,
   byId: ReadonlyMap<string, IAutoMovieAffordance>,
   articulations: readonly string[],
-): (state: ReadonlyMap<string, number>) => AutoMovieArchetype.IAdmission<ReadonlyMap<string, number>> {
+): (
+  state: ReadonlyMap<string, number>,
+) => AutoMovieArchetype.IAdmission<ReadonlyMap<string, number>> {
   const read = AutoMovieCoreAffordanceArticulation.prepareInputs(byId);
   return (state) => {
     const inputs: Map<string, number> = new Map();

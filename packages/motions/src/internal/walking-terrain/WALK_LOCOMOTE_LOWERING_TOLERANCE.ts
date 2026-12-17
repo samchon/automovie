@@ -17,4 +17,5 @@ import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "../body-kinematics/HUMAN_ARM_TRA
  * (`HUMAN_ARM_TRAJECTORY_TOLERANCE`, a millimetre) the legs reach their
  * plants to.
  */
-export const WALK_LOCOMOTE_LOWERING_TOLERANCE: number = HUMAN_ARM_TRAJECTORY_TOLERANCE / 1000;
+export const WALK_LOCOMOTE_LOWERING_TOLERANCE: number = HUMAN_ARM_TRAJECTORY_TOLERANCE /
+  1000;

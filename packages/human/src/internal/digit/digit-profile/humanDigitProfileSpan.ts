@@ -25,7 +25,10 @@ export function humanDigitProfileSpan(
     validateHumanDigitSpanKnots(knots);
     const total: number = knots[0].palmar + knots[0].dorsal;
     return prepareHumanMeasuredSpan(
-      stations.map((s: number, i: number): [number, IAutoMovieHumanDigitSpan.IKnot] =>
+      stations.map((
+        s: number,
+        i: number,
+      ): [number, IAutoMovieHumanDigitSpan.IKnot] =>
         [s, knots[i]!]),
       [root[0], 2 * root[1] * (knots[0].palmar / total), 2 * root[1] * (knots[0].dorsal / total)],
     );

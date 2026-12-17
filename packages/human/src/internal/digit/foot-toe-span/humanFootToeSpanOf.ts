@@ -86,10 +86,13 @@ export function humanFootToeSpanOf(
 
   // The nail plate on the distal phalanx, from the joint to the apex: the
   // fingers' plate law (`AutoMovieHumanNailPlate`), its free edge at the cap.
-  const plate: IAutoMovieHumanNailPlate.ISize = humanNailPlateSize({
-    phalanx: breadth.length - joint,
-    width: (length: number): number => 2 * breadth.half(cap - length),
-  }, params);
+  const plate: IAutoMovieHumanNailPlate.ISize = humanNailPlateSize(
+    {
+      phalanx: breadth.length - joint,
+      width: (length: number): number => 2 * breadth.half(cap - length),
+    },
+    params,
+  );
 
   return {
     name: t.name,

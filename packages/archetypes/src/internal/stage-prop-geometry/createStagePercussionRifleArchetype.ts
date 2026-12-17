@@ -23,7 +23,8 @@ export function createStagePercussionRifleArchetype(
       STAGE_PERCUSSION_RIFLE_PROFILE,
       params.id ?? "stagePercussionRifle",
     );
-  const breech: number = STAGE_PERCUSSION_RIFLE_PROFILE.overall - STAGE_PERCUSSION_RIFLE_PROFILE.barrel;
+  const breech: number = STAGE_PERCUSSION_RIFLE_PROFILE.overall -
+    STAGE_PERCUSSION_RIFLE_PROFILE.barrel;
 
   // The nipple stands up on the right of the breech; the hammer pivots
   // behind it and its face rests on the nipple.

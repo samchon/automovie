@@ -8,20 +8,20 @@ import type {
   IAutoMovieMotionHumanPreparedPart,
 } from "@automovie/interface";
 
-import { admitsHumanSlots } from "./admitsHumanSlots";
-import { compileMotionFoundation } from "./compileMotionFoundation";
-import { projectHumanPart } from "./projectHumanPart";
-import { readHumanPreparedPart } from "./readHumanPreparedPart";
-import { compileMotionEntry } from "./compileMotionEntry";
 import { prepareEnteredBase } from "../../entry-support/prepareEnteredBase";
 import { prepareHumanHandSequence } from "../../gesture-vocabulary/phrases/prepareHumanHandSequence";
-import { prepareHumanRepeatedStroke } from "../../repeat-placement/prepareHumanRepeatedStroke";
-import { prepareHumanSlotClaim } from "../../human-slot/prepareHumanSlotClaim";
 import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
+import { prepareHumanSlotClaim } from "../../human-slot/prepareHumanSlotClaim";
 import { extendHumanAuthoringContext } from "../../part-composition/extendHumanAuthoringContext";
-import { prepareHumanOperand } from "./prepareHumanOperand";
+import { prepareHumanRepeatedStroke } from "../../repeat-placement/prepareHumanRepeatedStroke";
 import type { IHumanPartBinding } from "./IHumanPartBinding";
+import { admitsHumanSlots } from "./admitsHumanSlots";
+import { compileMotionEntry } from "./compileMotionEntry";
+import { compileMotionFoundation } from "./compileMotionFoundation";
 import { prepareEnteredStandingBase } from "./prepareEnteredStandingBase";
+import { prepareHumanOperand } from "./prepareHumanOperand";
+import { projectHumanPart } from "./projectHumanPart";
+import { readHumanPreparedPart } from "./readHumanPreparedPart";
 
 /** Bind an admitted part to its native preparation or an earlier outcome by identity. */
 export function compileHumanPart<Instant extends string>(
@@ -48,14 +48,24 @@ export function compileHumanPart<Instant extends string>(
     case "entered":
       if (part.bindEnds)
         return (context: Context, phases: Clock, binding: Binding): Outcome => {
-          const base: ReturnType<typeof prepareEnteredBase> = prepareEnteredBase(context, { ...part.props, phases });
-          const ends: IHumanPartBinding<Instant>["ends"] = binding?.ends;
-          return ends === undefined ? refuseHumanMotion({
-            kind: "parameter", axis: "ends", value: undefined,
-            reason: "the entry requires an admitted terminal posture",
-            fix: "supply the previously admitted base in the binding",
-          }, context.offset) : { ...base, ends };
-        };
+        const base: ReturnType<typeof prepareEnteredBase> = prepareEnteredBase(
+          context,
+          { ...part.props, phases },
+        );
+        const ends: IHumanPartBinding<Instant>["ends"] = binding?.ends;
+        return ends === undefined
+          ? refuseHumanMotion(
+              {
+                kind: "parameter",
+                axis: "ends",
+                value: undefined,
+                reason: "the entry requires an admitted terminal posture",
+                fix: "supply the previously admitted base in the binding",
+              },
+              context.offset,
+            )
+          : { ...base, ends };
+      };
       return compileMotionEntry(part.props);
     case "add":
       return (context: Context, phases: Clock): Outcome =>
@@ -68,7 +78,12 @@ export function compileHumanPart<Instant extends string>(
         prepareHumanHandSequence(context, { ...part.props, phases });
     case "input": {
       const { operation, index, over, requires, skipEmpty, context: receiver } = part;
-      if (over === undefined && receiver === undefined && !skipEmpty && requires === undefined)
+      if (
+        over === undefined &&
+        receiver === undefined &&
+        !skipEmpty &&
+        requires === undefined
+      )
         return (context: Context, phases: Clock, binding: Binding): Outcome =>
           prepareHumanOperand(
             context, phases, operation, binding?.operands?.[index], index, undefined, supportedBase,
@@ -76,7 +91,8 @@ export function compileHumanPart<Instant extends string>(
       // An explicit empty list still requests a fresh layer. Only the last
       // guard can consume a successful value before the receiver is bound.
       const eager: boolean = !skipEmpty && receiver === undefined;
-      const extend: boolean = operation !== "gestureBind" && operation !== "gripOn";
+      const extend: boolean = operation !== "gestureBind" &&
+        operation !== "gripOn";
       return (
         context: Context,
         phases: Clock,
@@ -85,7 +101,8 @@ export function compileHumanPart<Instant extends string>(
         parts: readonly Slot[],
       ): Slot => {
         type Success = Extract<IAutoMovieMotionHumanAuthoring.IPartOutcome, { success: true }>;
-        if (requires !== undefined && !admitsHumanSlots(requires, base, parts)) return undefined;
+        if (requires !== undefined && !admitsHumanSlots(requires, base, parts))
+          return undefined;
         let pending: [number, Success][] | undefined;
         let beneath: IAutoMovieMotionHumanPreparedPart[] | undefined;
         if (over !== undefined) {
@@ -109,7 +126,8 @@ export function compileHumanPart<Instant extends string>(
         let keys: Sequence["keys"] | undefined;
         if (skipEmpty) {
           const input: IAutoMovieMotionHumanOperand<Instant> | undefined = binding?.operands?.[index];
-          if (input === undefined) return prepareHumanOperand(context, phases, operation, input, index);
+          if (input === undefined)
+            return prepareHumanOperand(context, phases, operation, input, index);
           const { type } = input;
           if (type !== "handSequence")
             return refuseHumanMotion({
@@ -142,10 +160,24 @@ export function compileHumanPart<Instant extends string>(
         }
         if (sequence !== undefined) {
           const { side, prop, start, back }: Sequence = sequence;
-          return prepareHumanHandSequence(context, { phases, side, prop, start, back, keys: keys! });
+          return prepareHumanHandSequence(context, {
+            phases,
+            side,
+            prop,
+            start,
+            back,
+            keys: keys!,
+          });
         }
         return prepareHumanOperand(
-          context, phases, operation, binding?.operands?.[index], index, undefined, supportedBase, beneath,
+          context,
+          phases,
+          operation,
+          binding?.operands?.[index],
+          index,
+          undefined,
+          supportedBase,
+          beneath,
         );
       };
     }
@@ -153,15 +185,33 @@ export function compileHumanPart<Instant extends string>(
       return (context: Context, phases: Clock): Outcome =>
         prepareHumanSlotClaim(context, { ...part.props, phases });
     case "prepared":
-      return (context: Context, _phases: Clock, binding: Binding, base: Slot, parts: readonly Slot[]): Slot =>
+      return (
+        context: Context,
+        _phases: Clock,
+        binding: Binding,
+        base: Slot,
+        parts: readonly Slot[],
+      ): Slot =>
         part.requires !== undefined && !admitsHumanSlots(part.requires, base, parts)
           ? undefined
           : readHumanPreparedPart(context, binding, part.index);
     case "slot":
-      return (_context: Context, _phases: Clock, _binding: Binding, base: Slot, parts: readonly Slot[]): Slot => {
-        if (part.requires !== undefined && !admitsHumanSlots(part.requires, base, parts)) return undefined;
+      return (
+        _context: Context,
+        _phases: Clock,
+        _binding: Binding,
+        base: Slot,
+        parts: readonly Slot[],
+      ): Slot => {
+        if (
+          part.requires !== undefined &&
+          !admitsHumanSlots(part.requires, base, parts)
+        )
+          return undefined;
         const outcome: Slot = part.slot === 0 ? base : parts[part.slot - 1];
-        return outcome === undefined ? undefined : projectHumanPart(part, outcome);
+        return outcome === undefined
+          ? undefined
+          : projectHumanPart(part, outcome);
       };
   }
 }

@@ -39,7 +39,10 @@ export function prepareInstrumentStringContact(
   }
 
   /** Bind the physical crossing of the named fret with this string. */
-  function crossed(id: string, filmTime?: number): ReturnType<IInstrumentStringContact["stop"]> {
+  function crossed(
+    id: string,
+    filmTime?: number,
+  ): ReturnType<IInstrumentStringContact["stop"]> {
     const fret: IAutoMovieAffordance | undefined = affordances.get(id);
     if (fret?.kind !== "bar" || (fret.length ?? 0) <= 0)
       return refuseInstrumentStringContact(id, "a fretted note needs a sized fret bar", string.id, performer, filmTime);
@@ -63,13 +66,17 @@ export function prepareInstrumentStringContact(
   }
 
   return {
-    stop(fret: number, filmTime?: number): ReturnType<IInstrumentStringContact["stop"]> {
+    stop(
+      fret: number,
+      filmTime?: number,
+    ): ReturnType<IInstrumentStringContact["stop"]> {
       return fretboard
         ? crossed(`fret${fret}`, filmTime)
         : { success: true, value: length * (0.5 - (2 ** (-(fret - 1) / 12) + 2 ** (-fret / 12)) / 2) };
     },
     sound(filmTime?: number): ReturnType<IInstrumentStringContact["sound"]> {
-      if (board?.kind !== "surface") return { success: true, value: length / 4 };
+      if (board?.kind !== "surface")
+        return { success: true, value: length / 4 };
       const point: IAutoMovieVector3 = board.frame.translation;
       const projected: IAutoMovieClosestSegmentPoints =
         AutoMovieCoreMath.closestPointsBetweenSegments(axis.start, axis.end, point, point);

@@ -1,7 +1,7 @@
-import type { IAutoMovieHumanArmConstruction } from "./IAutoMovieHumanArmConstruction";
-import type { IAutoMovieHumanBodyLane } from "../body/IAutoMovieHumanBodyLane";
 import type { IAutoMovieHumanBodyMeasures } from "../anthropometry/IAutoMovieHumanBodyMeasures";
+import type { IAutoMovieHumanBodyLane } from "../body/IAutoMovieHumanBodyLane";
 import type { IAutoMovieHumanLimbRest } from "../limb/IAutoMovieHumanLimbRest";
+import type { IAutoMovieHumanArmConstruction } from "./IAutoMovieHumanArmConstruction";
 import type { IAutoMovieHumanSourceDefinition } from "./IAutoMovieHumanSourceDefinition";
 
 /**

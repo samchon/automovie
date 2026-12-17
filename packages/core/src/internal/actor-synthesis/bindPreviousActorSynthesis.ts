@@ -19,11 +19,19 @@ export function bindPreviousActorSynthesis(
   synthesize: IAutoMovieActionSynthesizer & {
     bindPrevious?: (
       previous: IAutoMovieBeatEndState | null | undefined,
-      report: (action: IAutoMovieActionCall, actor: string, finding: IAutoMovieConstraintError) => void,
+      report: (
+        action: IAutoMovieActionCall,
+        actor: string,
+        finding: IAutoMovieConstraintError,
+      ) => void,
     ) => IAutoMovieActionSynthesizer;
   },
   previous: IAutoMovieBeatEndState | null | undefined,
-  report: (action: IAutoMovieActionCall, actor: string, finding: IAutoMovieConstraintError) => void,
+  report: (
+    action: IAutoMovieActionCall,
+    actor: string,
+    finding: IAutoMovieConstraintError,
+  ) => void,
 ): IAutoMovieActionSynthesizer {
   return synthesize.bindPrevious?.(previous, report) ?? synthesize;
 }

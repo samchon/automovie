@@ -62,7 +62,9 @@ export function prepareSampleFormationMotion(
       start: cue.start,
       end: cue.end,
       retained,
-      read: (t: number): AutoMovieCorePopulationFormation.IFormationMotionSample => {
+      read: (
+        t: number,
+      ): AutoMovieCorePopulationFormation.IFormationMotionSample => {
         const progress = ratio(t);
         return {
           motion: {
@@ -86,7 +88,9 @@ export function prepareSampleFormationMotion(
     (t: number): IAutoMovieSampledFormationMotion => sample(t).motion,
     {
       sample,
-      prepareSlots: (design: IAutoMovieFormationPlacement): AutoMovieCorePopulationFormation.IFormationSlots =>
+      prepareSlots: (
+        design: IAutoMovieFormationPlacement,
+      ): AutoMovieCorePopulationFormation.IFormationSlots =>
         prepareReformSlots(design, layouts),
     },
   );

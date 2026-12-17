@@ -20,5 +20,8 @@ export function preparePlaybackTime(
     typeof preparePlaybackClock<AutoMovieCoreMotionSampling.IPlaybackSecond>
   > = preparePlaybackClock(props, playbackSecond);
   if (!prepared.success) return prepared;
-  return { success: true, value: clipPlaybackWindow(prepared.value, playbackBoundary) };
+  return {
+    success: true,
+    value: clipPlaybackWindow(prepared.value, playbackBoundary),
+  };
 }

@@ -13,8 +13,12 @@ import type { IHumanCapturePoseEntry } from "./IHumanCapturePoseEntry";
 import { listHumanCaptureBodyCombinations } from "./listHumanCaptureBodyCombinations";
 
 /** Keep the original report seconds stable when appending inspection views. */
-export function listHumanReportFrames(skeleton: IAutoMovieSkeleton): IHumanCaptureActionPlan {
-  const entries: IHumanCapturePoseEntry[] = listHumanCaptureBodyCombinations(skeleton);
+export function listHumanReportFrames(
+  skeleton: IAutoMovieSkeleton,
+): IHumanCaptureActionPlan {
+  const entries: IHumanCapturePoseEntry[] = listHumanCaptureBodyCombinations(
+    skeleton,
+  );
   const plan: IHumanCaptureActionPlan = { frames: [], sweep: [] };
   function pose(
     name: string,
@@ -25,7 +29,8 @@ export function listHumanReportFrames(skeleton: IAutoMovieSkeleton): IHumanCaptu
       entries.find((row: IHumanCapturePoseEntry): boolean => row.name === name) ??
       HUMAN_CAPTURE_POSE_MATRIX.find((row: IHumanCapturePoseEntry): boolean => row.name === name);
     if (entry === undefined) throw new Error(`Missing report pose ${name}.`);
-    if (focus === "body") plan.sweep.push({ entry, entryIndex: plan.sweep.length });
+    if (focus === "body")
+      plan.sweep.push({ entry, entryIndex: plan.sweep.length });
     plan.frames.push({
       action: {
         name,
@@ -62,7 +67,10 @@ export function listHumanReportFrames(skeleton: IAutoMovieSkeleton): IHumanCaptu
   pose("arm-forward", 4);
   pose("elbow-full-flexion", 4);
   pose("spine-side-bend", 4);
-  for (const preset of ["neutral", "happy", "angry", "sad", "surprised"] as const)
+  for (
+    const preset of
+    ["neutral", "happy", "angry", "sad", "surprised"] as const
+  )
     face(preset, preset);
 
   pose("t-pose", 0);

@@ -1,5 +1,4 @@
 import { AutoMovieCorePhysics as Physics } from "../../physics/dynamics/AutoMovieCorePhysics";
-
 import type { IGarmentContactGroup as IGroup } from "./IGarmentContactGroup";
 import type { IGarmentContactRow as IRow } from "./IGarmentContactRow";
 import type { IGarmentPlane } from "./IGarmentPlane";
@@ -28,12 +27,20 @@ export function prepareGarmentProjection(
   }));
   // A prescribed material point has no degree of freedom in this solve.
   // Its position must already be feasible. Its load belongs to the band.
-  const free: IRow[] = rows.filter((row) => row.terms.some(({ i }) => i >= 3 * columns));
-  const fixed: IRow[] = rows.filter((row) => row.terms.every(({ i }) => i < 3 * columns));
+  const free: IRow[] = rows.filter((row) =>
+    row.terms.some(({ i }) => i >= 3 * columns),
+  );
+  const fixed: IRow[] = rows.filter((row) =>
+    row.terms.every(({ i }) => i < 3 * columns),
+  );
   function slack({ plane, terms }: IRow, q: Float64Array): number {
     const { x, y, z, offset } = plane;
     let value: number = -offset - margin;
-    for (const { i, weight } of terms) value += weight * (x*q[i]! + y*q[i+1]! + z*q[i+2]!);
+    for (const { i, weight } of terms)
+      value +=
+      weight * (x * q[i]! +
+      y * q[i + 1]! +
+      z * q[i + 2]!);
     return value;
   }
   // Verlet neighbor list for fixed barycentric stencils. If no coordinate
@@ -44,7 +51,11 @@ export function prepareGarmentProjection(
   let near: IRow[] = free;
   function candidates(q: Float64Array): IRow[] {
     if (!(travel > 0)) return free;
-    if (anchor && q.every((value, i) => Math.abs(value - anchor![i]!) <= travel)) return near;
+    if (
+      anchor &&
+      q.every((value, i) => Math.abs(value - anchor![i]!) <= travel)
+    )
+      return near;
     anchor ??= new Float64Array(q.length);
     anchor.set(q);
     near = free.filter((row) => {
@@ -96,9 +107,14 @@ export function prepareGarmentProjection(
     if (reactions && result.multipliers)
       for (const [i, row] of result.active.entries())
         reactions[group.rows[row]!.index] = result.multipliers[i]!;
-    return !verify || result.active.every((i) => Math.abs(slack(group.rows[i]!, verify)) <= guard);
+    return !verify ||
+      result.active.every((i) => Math.abs(slack(group.rows[i]!, verify)) <= guard);
   }
-  function solve(group: IGroup, next: Float64Array, verify?: Float64Array): boolean | null {
+  function solve(
+    group: IGroup,
+    next: Float64Array,
+    verify?: Float64Array,
+  ): boolean | null {
     const key = group.rows[0]!;
     const prior = saved.get(key);
     if (prior && prior.rows.length === group.rows.length && group.rows.every(
@@ -115,41 +131,54 @@ export function prepareGarmentProjection(
     // under the diagonal metric. Leave these tangents out of the dense QP.
     const starts: Map<number, number> = new Map();
     const diagonal: number[] = [];
-    const inequalities: Physics.ISolveXpbdDualActiveSetRow[] = group.rows.map((row: IRow): Physics.ISolveXpbdDualActiveSetRow => {
-      const { x, y, z } = row.plane;
-      const indices: number[] = [];
-      const weights: number[] = [];
-      const normal: number[] = [x, y, z];
-      for (const { i, weight } of row.terms) {
-        if (i < 3 * columns) continue;
-        for (let k: number = 0; k < 3; ++k) {
-          if (normal[k] === 0) continue;
-          let j: number | undefined = starts.get(i+k);
-          if (j === undefined) {
-            j = diagonal.length;
-            starts.set(i+k, j);
-            diagonal.push(1 / inverse[i/3]!);
+    const inequalities: Physics.ISolveXpbdDualActiveSetRow[] = group.rows.map(
+      (row: IRow): Physics.ISolveXpbdDualActiveSetRow => {
+        const { x, y, z } = row.plane;
+        const indices: number[] = [];
+        const weights: number[] = [];
+        const normal: number[] = [x, y, z];
+        for (const { i, weight } of row.terms) {
+          if (i < 3 * columns) continue;
+          for (let k: number = 0; k < 3; ++k) {
+            if (normal[k] === 0) continue;
+            let j: number | undefined = starts.get(i + k);
+            if (j === undefined) {
+              j = diagonal.length;
+              starts.set(i + k, j);
+              diagonal.push(1 / inverse[i / 3]!);
+            }
+            indices.push(j);
+            weights.push(weight * normal[k]!);
           }
-          indices.push(j);
-          weights.push(weight * normal[k]!);
         }
-      }
-      return { indices, weights, value: -slack(row, base) };
-    });
-    const result: Physics.ISolveXpbdDualActiveSetResult | null = Physics.solveXpbdDualActiveSet({
-      diagonal, linear: new Array<number>(diagonal.length).fill(0), inequalities, equalities: [], prefer: [],
-      multipliers: reactions !== undefined,
-    });
+        return { indices, weights, value: -slack(row, base) };
+      },
+    );
+    const result: Physics.ISolveXpbdDualActiveSetResult | null = Physics.solveXpbdDualActiveSet(
+      {
+        diagonal,
+        linear: new Array<number>(diagonal.length).fill(0),
+        inequalities,
+        equalities: [],
+        prefer: [],
+        multipliers: reactions !== undefined,
+      },
+    );
     if (!result) return null;
-    saved.set(key, { rows: group.rows, starts, diagonal, values: inequalities.map((row) => row.value), result });
+    saved.set(key, {
+      rows: group.rows,
+      starts,
+      diagonal,
+      values: inequalities.map((row) => row.value),
+      result,
+    });
     return apply(group, next, starts, result, verify);
   }
   let pins: Float64Array | undefined;
   return (next: Float64Array, verify?: Float64Array): boolean | null => {
     reactions?.fill(0);
     if (fixed.length && (!pins || !pins.every((v, i) => v === next[i]))) {
-      for (const row of fixed)
-        if (slack(row, next) < -guard) return null;
+      for (const row of fixed) if (slack(row, next) < -guard) return null;
       pins = next.slice(0, 3 * columns);
     }
     const active: Set<IRow> = new Set();
@@ -160,8 +189,7 @@ export function prepareGarmentProjection(
         if (slack(row, next) < -guard / 4) active.add(row);
       if (active.size === size) {
         if (guard > 0)
-          for (const row of active)
-            if (slack(row, next) < -guard) return null;
+          for (const row of active) if (slack(row, next) < -guard) return null;
         return valid;
       }
       if (!size) base.set(next);

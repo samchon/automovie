@@ -10,5 +10,8 @@ export interface IFootProfile {
   highestGap: number;
   startHips: IAutoMovieVector3;
   rootFromHips: IAutoMovieVector3;
-  admitStop(root: IAutoMovieVector3, time: number): IAutoMovieResult.IFailure<null, IAutoMovieMotionError> | undefined;
+  admitStop(
+    root: IAutoMovieVector3,
+    time: number,
+  ): IAutoMovieResult.IFailure<null, IAutoMovieMotionError> | undefined;
 }

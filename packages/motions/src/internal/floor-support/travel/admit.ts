@@ -11,7 +11,9 @@ import type { IRawInput } from "./IRawInput";
  * The authored destination as one tagged variant: saved vocabulary
  * parameters carry the count or the place without the tag.
  */
-export function admit(input: IRawInput): IAutoMovieResult<IAutoMovieMotionHumanLogRoll, IAutoMovieMotionError, null> {
+export function admit(
+  input: IRawInput,
+): IAutoMovieResult<IAutoMovieMotionHumanLogRoll, IAutoMovieMotionError, null> {
   const { type, halfTurns, to, ...base }: IRawInput = input;
   if (
     halfTurns !== undefined &&

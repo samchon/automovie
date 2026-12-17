@@ -40,7 +40,9 @@ export function refineConstructionFacePhases(
       });
     kept.add(v);
   }
-  const sorted = (values: Set<number>): number[] => [...values].sort((a, b) => a - b);
+  const sorted = (values: Set<number>): number[] => [...values].sort(
+    (a, b) => a - b,
+  );
   if (spec.phaseChord === undefined || source.every((v) => kept.has(v)))
     return { success: true, value: sorted(kept) };
   const phases = sorted(new Set([...kept, ...source]));
@@ -96,7 +98,9 @@ export function refineConstructionFacePhases(
         const v = p[i + 1]! - a[i + 1]!;
         const w = p[i + 2]! - a[i + 2]!;
         const length = x * x + y * y + z * z;
-        const t = length === 0 ? 0 : Math.max(0, Math.min(1, (x * u + y * v + z * w) / length));
+        const t = length === 0
+          ? 0
+          : Math.max(0, Math.min(1, (x * u + y * v + z * w) / length));
         const error = (u - t * x) ** 2 + (v - t * y) ** 2 + (w - t * z) ** 2;
         if (error > worst) {
           worst = error;
@@ -110,5 +114,9 @@ export function refineConstructionFacePhases(
     if (hi > split + 1) spans.push([split, hi]);
   }
   for (const v of columns.keys()) if (!kept.has(v)) columns.delete(v);
-  return { success: true, value: sorted(kept), ...(warnings === undefined ? {} : { warnings }) };
+  return {
+    success: true,
+    value: sorted(kept),
+    ...(warnings === undefined ? {} : { warnings }),
+  };
 }

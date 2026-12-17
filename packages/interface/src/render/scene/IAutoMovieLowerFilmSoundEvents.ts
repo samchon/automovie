@@ -1,7 +1,7 @@
-import type { IAutoMovieCompiledShotSource } from "../../production/shot/IAutoMovieCompiledShotSource";
-import type { IAutoMoviePlaybackEntry } from "../../production/timeline/IAutoMoviePlaybackEntry";
-import type { IAutoMovieShotContract } from "../../production/shot/IAutoMovieShotContract";
 import type { IAutoMovieSoundPropagationProfile } from "../../production/delivery/IAutoMovieSoundPropagationProfile";
+import type { IAutoMovieCompiledShotSource } from "../../production/shot/IAutoMovieCompiledShotSource";
+import type { IAutoMovieShotContract } from "../../production/shot/IAutoMovieShotContract";
+import type { IAutoMoviePlaybackEntry } from "../../production/timeline/IAutoMoviePlaybackEntry";
 
 /**
  * Inputs of lowering the sound events a film's played shots realize onto the

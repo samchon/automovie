@@ -8,8 +8,8 @@ import type { IHumanModeBDiagnostics } from "./IHumanModeBDiagnostics";
 import type { IHumanModeBEvaluator } from "./IHumanModeBEvaluator";
 import type { IHumanModeBResult } from "./IHumanModeBResult";
 import type { IHumanNativeModeAAdaptResult } from "./IHumanNativeModeAAdaptResult";
-import type { IHumanNativeShapeProvider } from "./IHumanNativeShapeProvider";
 import type { IHumanNativeModeAAdapter } from "./IHumanNativeModeAAdapter";
+import type { IHumanNativeShapeProvider } from "./IHumanNativeShapeProvider";
 import type { IHumanParametricShapeDiagnostics } from "./IHumanParametricShapeDiagnostics";
 import type { IHumanParametricShapeEvaluator } from "./IHumanParametricShapeEvaluator";
 import type { IHumanParametricShapeFrame } from "./IHumanParametricShapeFrame";
@@ -55,7 +55,9 @@ export function prepareHumanParametricShape(
       throw new Error("Native fields require the master topology's shape provider");
     return provider;
   }
-  const nativeProvider = input.native === undefined ? undefined : requiredProvider();
+  const nativeProvider = input.native === undefined
+    ? undefined
+    : requiredProvider();
   if (input.master.positions.length % 3 !== 0)
     throw new Error("parametric master positions must pack complete xyz triples");
   const vertexCount: number = input.master.positions.length / 3;
@@ -64,16 +66,21 @@ export function prepareHumanParametricShape(
   if (input.master.indices.length % 3 !== 0)
     throw new Error("parametric master indices must pack triangles");
 
-  const masterPositions: Float64Array = Float64Array.from(input.master.positions);
+  const masterPositions: Float64Array = Float64Array.from(
+    input.master.positions,
+  );
   const masterNormals: Float64Array = Float64Array.from(input.master.normals);
   const indices: Uint32Array = Uint32Array.from(input.master.indices);
 
   const nativeAdapter: IHumanNativeModeAAdapter | null =
     input.native !== undefined && nativeProvider !== undefined
-      ? prepareHumanNativeModeAAdapter({
-          ...input.native,
-          servedOwners: input.native.servedOwners ?? input.master.owners,
-        }, nativeProvider)
+      ? prepareHumanNativeModeAAdapter(
+          {
+            ...input.native,
+            servedOwners: input.native.servedOwners ?? input.master.owners,
+          },
+          nativeProvider,
+        )
       : null;
 
   let effectiveModeAOwners: ReadonlyMap<string, IHumanModeAOwnerSpec> | undefined =
@@ -241,7 +248,11 @@ export function prepareHumanParametricShape(
       prevDirtyNormCount = oldNormCount;
       prevAllNormDirty = fullNormals;
       if (morphWritten) {
-        if (!publishedShapeNeutral && !fullNormals && morphTransfer?.transferActive)
+        if (
+          !publishedShapeNeutral &&
+          !fullNormals &&
+          morphTransfer?.transferActive
+        )
           morphTransfer.transferActive(positions, normals, oldNormals, oldNormCount);
         else morphTransfer?.transfer(positions, normals, publishedShapeNeutral);
       }
@@ -474,11 +485,13 @@ export function prepareHumanParametricShape(
 
     const leftFrames = skeletonConfig === undefined
       ? undefined
-      : request.leftFrames ?? skeletonConfig.baseLeftFrames;
+      : (request.leftFrames ?? skeletonConfig.baseLeftFrames);
     const hasJointOffsets: boolean =
       modeBResult !== null && modeBResult.jointOffsets.size > 0;
     const skeletonChanged: boolean =
-      explicitFrames !== undefined || leftFrames !== skeletonConfig?.baseLeftFrames || hasJointOffsets;
+      explicitFrames !== undefined ||
+        leftFrames !== skeletonConfig?.baseLeftFrames ||
+        hasJointOffsets;
 
     let skeletonUpdate: IHumanParametricSkeletonUpdate | null = null;
     let skeletonResynced: boolean = false;
@@ -589,7 +602,11 @@ export function prepareHumanParametricShape(
         outNormalsIsMaster = !normalsDifferFromComputed;
         usedFullNormals = true;
       } else {
-        if (prevAllNormDirty || (normalsDifferFromComputed && outNormalsIsMaster)) {
+        if (
+          prevAllNormDirty ||
+          (normalsDifferFromComputed &&
+          outNormalsIsMaster)
+        ) {
           outNormals.set(baseEditedNormals);
           prevAllNormDirty = false;
           prevDirtyNormCount = 0;

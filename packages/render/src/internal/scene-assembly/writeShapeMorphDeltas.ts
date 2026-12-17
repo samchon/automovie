@@ -237,7 +237,11 @@ export function writeShapeMorphDeltas(
           vertexToOffset[indices[k]!] = -1;
       }
 
-      if (stats !== undefined && (targetPosChanged > 0 || targetNormChanged > 0)) {
+      if (
+        stats !== undefined &&
+        (targetPosChanged > 0 ||
+        targetNormChanged > 0)
+      ) {
         stats.morphTargetsWritten += 1;
         stats.morphPosEntriesWritten += targetPosChanged;
         stats.morphNormEntriesWritten += targetNormChanged;
@@ -299,7 +303,9 @@ function buildPieceMorphDeltaCache(
   }
   for (let t: number = 0; t < targetCount; ++t)
     posTargetStarts[t + 1] = posTargetStarts[t + 1]! + posTargetStarts[t]!;
-  const posEntryOffsets: Int32Array = new Int32Array(posTargetStarts[targetCount]!);
+  const posEntryOffsets: Int32Array = new Int32Array(
+    posTargetStarts[targetCount]!,
+  );
   const posSourceVertices: Int32Array = new Int32Array(
     posTargetStarts[targetCount]!,
   );

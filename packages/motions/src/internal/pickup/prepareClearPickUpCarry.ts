@@ -46,32 +46,46 @@ export function prepareClearPickUpCarry(
     { x: side === "left" ? 1 : -1, y: 0, z: 0 },
   );
   const inward = AutoMovieCoreVector3.scale(outward, -1);
-  const project = (point: IAutoMovieVector3): number => AutoMovieCoreVector3.dot(point, outward);
+  const project = (point: IAutoMovieVector3): number => AutoMovieCoreVector3.dot(
+    point,
+    outward,
+  );
   const place = prepareHumanColliderPlacementPlace(
     body.colliders.segments.filter(({ bone }) => bone === obstacle),
   );
   let plane: number = -Infinity;
   for (const { pose, shapes } of place(bones))
     for (const shape of shapes)
-      plane = Math.max(plane, project(AutoMovieCorePhysics.preparePhysicalShapeSupport(shape)(pose, outward)));
+      plane =
+        Math.max(plane, project(AutoMovieCorePhysics.preparePhysicalShapeSupport(shape)(pose, outward)));
   // During a turn about the vertical, the wrist sweeps a horizontal
   // circle. Reserve its radius and the width of the arm at the joint.
-  const radius: number = Math.hypot(wrist.x - site.position.x, wrist.z - site.position.z);
+  const radius: number = Math.hypot(
+    wrist.x - site.position.x,
+    wrist.z - site.position.z,
+  );
   let depth: number = radius + Math.max(body.measure.handBreadth / 2, body.measure.forearmRadius) +
     AutoMovieCoreFilmTolerance.SELF;
   for (const shape of load.shapes) {
-    const support = AutoMovieCorePhysics.preparePhysicalShapeSupport(shape)(load.frame, inward);
-    depth = Math.max(depth, project(site.position) - project(support) + AutoMovieCoreFilmTolerance.RIGID);
+    const support = AutoMovieCorePhysics.preparePhysicalShapeSupport(shape)(
+      load.frame,
+      inward,
+    );
+    depth =
+      Math.max(depth, project(site.position) - project(support) + AutoMovieCoreFilmTolerance.RIGID);
   }
   const limit: number = plane + depth;
   if (project(carry.position) >= limit) return undefined;
   const upper = side === "left" ? "leftUpperArm" : "rightUpperArm";
   const range = AutoMovieCoreKinematics.getConstraint(
-    upper, readHumanBone(body, upper)?.constraint ?? null,
+    upper,
+    readHumanBone(body, upper)?.constraint ?? null,
   )?.abduction;
   if (range === undefined || range === null) return undefined;
   const point = (angle: number): IAutoMovieVector3 =>
-    prepareHumanFrameLimbPlace(context, "carry", side, "arm", angle)(entry.posture).position;
+    prepareHumanFrameLimbPlace(context, "carry", side, "arm", angle)(
+      entry.posture,
+    ).position;
   const clearance = (angle: number): number => project(point(angle)) - limit;
   const low: number = Math.max(0, range.min);
   const high: number = Math.min(90, range.max);

@@ -45,7 +45,9 @@ export function prepareGiven(
   )(context.entry.posture);
   const natural: (wrist: IAutoMovieVector3) => IAutoMovieVector3 | null =
     prepareHumanNaturalBend(context, hand.side);
-  function sample(t: number): IAutoMovieResult<IGiveSample, IAutoMovieMotionError, null> {
+  function sample(
+    t: number,
+  ): IAutoMovieResult<IGiveSample, IAutoMovieMotionError, null> {
     const goal: ReturnType<typeof hand.beneath.goal> = hand.beneath.goal(t);
     if (!goal.success) return goal;
     const held: IHumanLimbBeneathGoal = goal.value;
@@ -69,7 +71,8 @@ export function prepareGiven(
   for (const time of times) {
     const fitted: ReturnType<typeof sample> = sample(time);
     warnings.push(...(fitted.warnings ?? []));
-    if (!fitted.success) return { ...fitted, ...(warnings.length ? { warnings } : {}) };
+    if (!fitted.success)
+      return { ...fitted, ...(warnings.length ? { warnings } : {}) };
     opening.push(fitted.value);
   }
   const value: IGiven = {
@@ -107,11 +110,17 @@ export function prepareGiven(
         times: landmarks,
         opening,
         fitResult: sample,
-        error: (keys: readonly IGiveSample[], seconds: readonly number[]): HumanFittedKeyProbe<IGiveSample> => {
+        error: (
+          keys: readonly IGiveSample[],
+          seconds: readonly number[],
+        ): HumanFittedKeyProbe<IGiveSample> => {
           curve = prepareHumanCurve({
             type: "vector",
             keys: keys.map(
-              ({ point }: IGiveSample, index: number): AutoMovieCoreMotionKeyCurve.IVectorKey => ({
+              (
+                { point }: IGiveSample,
+                index: number,
+              ): AutoMovieCoreMotionKeyCurve.IVectorKey => ({
                 type: stops.has(seconds[index]!) ? "stop" : "pass",
                 time: seconds[index]!,
                 value: point,

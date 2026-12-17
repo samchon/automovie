@@ -38,12 +38,18 @@ export function heldAbduction(
   ) return minimum;
   const reader: IAutoMovieMotionHumanPropReader = context.prop(subject);
   const shapes: readonly IAutoMoviePhysicalShape[] = reader.prop.shapes ?? [];
-  if (shapes.length === 0 || reader.prop.fixed || reader.prop.motion !== undefined)
+  if (
+    shapes.length === 0 ||
+    reader.prop.fixed ||
+    reader.prop.motion !== undefined
+  )
     return minimum;
 
   const hand: AutoMovieHumanoidBone = `${side}Hand`;
   const handIndex: number = AutoMovieCoreBoneIndex[hand];
-  const read: ReturnType<typeof preparePoseBones> = preparePoseBones(body, [hand]);
+  const read: ReturnType<typeof preparePoseBones> = preparePoseBones(body, [
+    hand,
+  ]);
   const attached: IAutoMovieRigidTransform =
     AutoMovieCoreRigidTransform.prepareRelative(
       AutoMovieCoreRigidTransform.bone(read(entry.pose)[handIndex]!),

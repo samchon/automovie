@@ -33,7 +33,10 @@ export namespace AutoMovieHumanBodyPreparation {
   export function prepareSources(
     input: IAutoMovieHumanBodySources.IInput,
   ): IAutoMovieHumanBodySources.IOriginal {
-    return humanBodyPreparationPrepareSources(humanBodyAnatomyPrepare(input.params), () => input);
+    return humanBodyPreparationPrepareSources(
+      humanBodyAnatomyPrepare(input.params),
+      () => input,
+    );
   }
 
   /** Explicit production preparation adds actual head/eye and whole bind records, before tree assembly. */

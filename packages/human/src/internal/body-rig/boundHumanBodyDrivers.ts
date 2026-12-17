@@ -12,16 +12,6 @@ import type {
 } from "@automovie/interface";
 
 /**
- * Derived: the share of the step to the first fold an example keeps. libigl
- * starts its flip-avoiding line search at `min(1, 0.8 t*)`, `t*` the
- * smallest step that degenerates a triangle
- * (`include/igl/flip_avoiding_line_search.cpp` at commit
- * 989049ca7197f8cce2b7ea6f33cbe17019db0d74, MPL-2.0; read for its constant,
- * not ported).
- */
-const MARGIN: number = 0.8;
-
-/**
  * Bound each body driver example's helper articulation by the first fold it
  * makes in the bound rest skin, keeping mirrored drivers mirrored.
  *
@@ -81,10 +71,12 @@ export function boundHumanBodyDrivers(props: {
   // The vertices each helper moves: those it weighs and those its child
   // helpers weigh.
   const slots: Map<AutoMovieSkinJoint, number> = new Map(
-    skin.joints.map((joint: AutoMovieSkinJoint, slot: number): [AutoMovieSkinJoint, number] => [
-      joint,
-      slot,
-    ]),
+    skin.joints.map(
+      (joint: AutoMovieSkinJoint, slot: number): [AutoMovieSkinJoint, number] => [
+        joint,
+        slot,
+      ],
+    ),
   );
   const weighed: (number[] | undefined)[] = new Array<number[] | undefined>(
     skin.joints.length,
@@ -184,7 +176,9 @@ export function boundHumanBodyDrivers(props: {
     );
     const posed: Float64Array = new Float64Array(3 * vertices.length);
     /** The smallest step along `articulation`'s straight path that degenerates a triangle. */
-    const firstFold = (articulation: readonly IAutoMovieHelperPose[]): number => {
+    const firstFold = (
+      articulation: readonly IAutoMovieHelperPose[],
+    ): number => {
       place(restBones, posed, undefined, articulation);
       let step: number = Infinity;
       for (let t: number = 0; t < corners.length; t += 3)
@@ -194,7 +188,10 @@ export function boundHumanBodyDrivers(props: {
         );
       return step;
     };
-    driver.poses.forEach((example: IAutoMovieHelperDriverPose, k: number): void => {
+    driver.poses.forEach((
+      example: IAutoMovieHelperDriverPose,
+      k: number,
+    ): void => {
       if (example.helpers.length === 0) return;
       let share: number = 1;
       let articulation: readonly IAutoMovieHelperPose[] = example.helpers;
@@ -213,10 +210,12 @@ export function boundHumanBodyDrivers(props: {
 
   const shares: Float64Array[] = drivers.map(sharesOf);
   const named: Map<string, number> = new Map(
-    drivers.map((driver: IAutoMovieHelperDriver, i: number): [string, number] => [
-      driver.name,
-      i,
-    ]),
+    drivers.map(
+      (driver: IAutoMovieHelperDriver, i: number): [string, number] => [
+        driver.name,
+        i,
+      ],
+    ),
   );
   return drivers.map(
     (driver: IAutoMovieHelperDriver, i: number): IAutoMovieHelperDriver => {
@@ -234,7 +233,10 @@ export function boundHumanBodyDrivers(props: {
           : shares[partner];
       let changed: boolean = false;
       const poses: IAutoMovieHelperDriverPose[] = driver.poses.map(
-        (example: IAutoMovieHelperDriverPose, k: number): IAutoMovieHelperDriverPose => {
+        (
+          example: IAutoMovieHelperDriverPose,
+          k: number,
+        ): IAutoMovieHelperDriverPose => {
           const share: number = Math.min(own[k]!, other?.[k] ?? 1);
           if (share >= 1) return example;
           changed = true;
@@ -251,8 +253,21 @@ export function boundHumanBodyDrivers(props: {
   );
 }
 
+/**
+ * Derived: the share of the step to the first fold an example keeps. libigl
+ * starts its flip-avoiding line search at `min(1, 0.8 t*)`, `t*` the
+ * smallest step that degenerates a triangle
+ * (`include/igl/flip_avoiding_line_search.cpp` at commit
+ * 989049ca7197f8cce2b7ea6f33cbe17019db0d74, MPL-2.0; read for its constant,
+ * not ported).
+ */
+const MARGIN: number = 0.8;
+
 /** A helper articulation with its angles, slide and scale departure scaled by `share`. */
-function scaled(pose: IAutoMovieHelperPose, share: number): IAutoMovieHelperPose {
+function scaled(
+  pose: IAutoMovieHelperPose,
+  share: number,
+): IAutoMovieHelperPose {
   const result: IAutoMovieHelperPose = {
     bone: pose.bone,
     flexion: pose.flexion === null ? null : share * pose.flexion,
@@ -319,7 +334,12 @@ function degenerateAt(
     ny * (uz * qx - ux * qz + pz * vx - px * vz) +
     nz * (ux * qy - uy * qx + px * vy - py * vx);
   const c2: number =
-    nx * (py * qz - pz * qy) + ny * (pz * qx - px * qz) + nz * (px * qy - py * qx);
+    nx * (py * qz -
+      pz * qy) +
+      ny * (pz * qx -
+      px * qz) +
+      nz * (px * qy -
+      py * qx);
   if (c2 === 0) return c1 < 0 ? -c0 / c1 : Infinity;
   const discriminant: number = c1 * c1 - 4 * c2 * c0;
   if (discriminant < 0) return Infinity;

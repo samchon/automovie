@@ -84,7 +84,9 @@ export function placeEnvironmentSpace(
       ...surface,
       id: surfaceId(surface.id),
       polygon: surface.polygon.map(point),
-      ...(surface.holes === undefined ? {} : { holes: surface.holes.map((ring) => ring.map(point)) }),
+      ...(surface.holes === undefined ? {} : { holes: surface.holes.map((
+        ring,
+      ) => ring.map(point)) }),
       ...(surface.anchor === undefined ? {} : { anchor: AutoMovieArchetypeFrame.point(frame, surface.anchor) }),
       ...(surface.rampTo === undefined || surface.rampTo === null ? {} : {
         rampTo: AutoMovieArchetypeFrame.point(frame, surface.rampTo),

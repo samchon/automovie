@@ -1,7 +1,9 @@
 import type { IAutoMovieMotionHumanCustody } from "../human/custody/IAutoMovieMotionHumanCustody";
 
 /** Move a held object on a named trajectory. */
-export interface IAutoMovieMotionHumanPartCustodyMove<Instant extends string = string> {
+export interface IAutoMovieMotionHumanPartCustodyMove<
+  Instant extends string = string,
+> {
   /** Bind the native operation when this instruction is reached. */
   readonly type: "custodyMove";
 

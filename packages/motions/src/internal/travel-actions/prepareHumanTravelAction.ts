@@ -8,9 +8,9 @@ import type {
 import type {
   AutoMovieMotionHumanLocomotion,
 } from "../../templates/locomotion/walking/AutoMovieMotionHumanLocomotion";
+import { TRAVEL_STAND_AT_END } from "./TRAVEL_STAND_AT_END";
 import { prepareHumanTravelClock } from "./prepareHumanTravelClock";
 import { prepareSteppedTravelStance } from "./prepareSteppedTravelStance";
-import { TRAVEL_STAND_AT_END } from "./TRAVEL_STAND_AT_END";
 
 /** Plan the gait within a fixed travel and terminal stance window. */
 export function prepareHumanTravelAction(
@@ -25,11 +25,13 @@ export function prepareHumanTravelAction(
     context.params;
   return prepareSteppedTravelStance(context, {
     clocks: [clock.value],
-    operands: [{
-      type: "stepLocomote",
-      props: { ...request, start: "move", end: "hold" },
-      timing: clock,
-    }],
+    operands: [
+      {
+        type: "stepLocomote",
+        props: { ...request, start: "move", end: "hold" },
+        timing: clock,
+      },
+    ],
     interrupts: TRAVEL_STAND_AT_END,
   });
 }

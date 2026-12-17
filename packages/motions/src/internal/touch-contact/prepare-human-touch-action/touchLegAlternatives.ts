@@ -1,9 +1,3 @@
-interface ILegs {
-  approach: number;
-  retreat: number;
-  label: string;
-}
-
 /**
  * The full path was already attempted. Vary only legs the action actually
  * uses, keeping both cue times and the contact between them unchanged.
@@ -23,4 +17,10 @@ export function touchLegAlternatives(
   if (approaches && withdraws)
     choices.push({ approach: lift, retreat: lift, label: "short approach and retreat" });
   return choices;
+}
+
+interface ILegs {
+  approach: number;
+  retreat: number;
+  label: string;
 }

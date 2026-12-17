@@ -25,7 +25,11 @@ export function readConstructionVertices(
     }));
   const corners: Map<number, number[]> = new Map();
   for (const raw of indices)
-    if (Number.isSafeInteger(raw) && raw >= 0 && raw < mesh.positions.length / 3)
+    if (
+      Number.isSafeInteger(raw) &&
+      raw >= 0 &&
+      raw < mesh.positions.length / 3
+    )
       corners.set(raw, []);
   // Sparse selections often occupy a single short rail. Avoid hashing
   // the rest of a high-detail mesh, without assuming any vertex ordering.
@@ -41,7 +45,10 @@ export function readConstructionVertices(
       if (raw >= first && raw <= last) corners.get(raw)?.push(offset);
     }
   }
-  return indices.map((raw: number, index: number): IAutoMovieResult<IConstructionVertex, IAutoMovieGeometryError, null> => {
+  return indices.map((
+    raw: number,
+    index: number,
+  ): IAutoMovieResult<IConstructionVertex, IAutoMovieGeometryError, null> => {
     const offsets: number[] | undefined = corners.get(raw);
     if (offsets === undefined)
       return refuseGeometry("mesh", "No such emitted row", {

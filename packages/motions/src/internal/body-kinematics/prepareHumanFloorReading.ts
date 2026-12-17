@@ -73,7 +73,8 @@ export function prepareHumanFloorReading(
     ({ bone, shapes }): ISegment => {
       const bears: number[] = matches.flatMap(
         (match: HumanFloorBearing, k: number): number[] => {
-          if (!(match instanceof RegExp)) return match.includes(bone as AutoMovieHumanoidBone) ? [k] : [];
+          if (!(match instanceof RegExp))
+            return match.includes(bone as AutoMovieHumanoidBone) ? [k] : [];
           match.lastIndex = 0;
           return match.test(bone) ? [k] : [];
         },

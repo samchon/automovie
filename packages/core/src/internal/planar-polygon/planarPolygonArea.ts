@@ -11,7 +11,9 @@ export function planarPolygonArea(
   let sum: number = 0;
   for (let i: number = 0; i < polygon.length; i++) {
     const a: AutoMovieCorePhysicalPlanarPolygon.IPoint = polygon[i]!;
-    const b: AutoMovieCorePhysicalPlanarPolygon.IPoint = polygon[(i + polygon.length - 1) % polygon.length]!;
+    const b: AutoMovieCorePhysicalPlanarPolygon.IPoint = polygon[(i + polygon.length -
+      1) %
+      polygon.length]!;
     sum += a.x * b.y - b.x * a.y;
   }
   return Math.abs(sum) / 2;

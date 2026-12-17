@@ -38,7 +38,12 @@ export function measureRenderTextureClosure(
     ...(props.residency?.residents ?? []),
   ];
   const errors: IAutoMovieConstraintError[] = [];
-  function conflict(path: string, value: unknown, reason: string, fix: string): void {
+  function conflict(
+    path: string,
+    value: unknown,
+    reason: string,
+    fix: string,
+  ): void {
     errors.push({
       domain: "constraint",
       kind: "type",
@@ -243,7 +248,11 @@ export function measureRenderTextureClosure(
         "Supply facts for the environment asset referenced by this resident.",
       );
       source = { ...source, allocationStateKnown: false };
-    } else if (scope.environmentTexture === undefined && source !== undefined && repeatedSources.has(scope.environment))
+    } else if (
+      scope.environmentTexture === undefined &&
+      source !== undefined &&
+      repeatedSources.has(scope.environment)
+    )
       source = { ...source, allocationStateKnown: false };
     const environmentColorSpace: "srgb" | "linear-environment" =
       source?.environmentColorSpace ??
@@ -398,7 +407,10 @@ export function measureRenderTextureClosure(
   }
   const runtimeOwners: Set<string> = new Set<string>();
   const builtinUses: Set<string> = new Set<string>();
-  for (const [index, runtime] of (props.residency?.runtimeTextures ?? []).entries()) {
+  for (
+    const [index, runtime] of
+    (props.residency?.runtimeTextures ?? []).entries()
+  ) {
     const path: string = `$input.residency.runtimeTextures[${index}]`;
     if (runtimeOwners.has(runtime.owner)) {
       conflict(
@@ -510,7 +522,10 @@ export function measureRenderTextureClosure(
   const targetOwners: Set<string> = new Set<string>();
   const transmissionScopes: Set<string> = new Set<string>();
   const shadowRoles: Set<string> = new Set<string>();
-  for (const [index, target] of (props.residency?.renderTargets ?? []).entries()) {
+  for (
+    const [index, target] of
+    (props.residency?.renderTargets ?? []).entries()
+  ) {
     if (targetOwners.has(target.owner)) {
       conflict(
         `$input.residency.renderTargets[${index}].owner`,
@@ -653,7 +668,10 @@ export function measureRenderTextureClosure(
       allocations: 1,
     });
   const compositors: Set<string> = new Set<string>();
-  for (const [index, compositor] of (props.residency?.displayCompositors ?? []).entries()) {
+  for (
+    const [index, compositor] of
+    (props.residency?.displayCompositors ?? []).entries()
+  ) {
     if (compositors.has(compositor.owner)) {
       conflict(
         `$input.residency.displayCompositors[${index}].owner`,
@@ -686,7 +704,9 @@ export function measureRenderTextureClosure(
     row.residents = [...new Set(row.residents)].sort(compareCodeUnits);
     if (row.residents.some((owner: string): boolean => conflictedScopes.has(owner)) ||
       row.runtimeOwners?.some((owner: string): boolean => row.runtime === "data-texture" && conflictedTextureOwners.has(owner)) ||
-      ((row.runtime === "render-target" || row.runtime === "transmission-target" || row.runtime === "display-compositor") &&
+      ((row.runtime === "render-target" ||
+        row.runtime === "transmission-target" ||
+        row.runtime === "display-compositor") &&
         conflictedVariants.has(row.variant))) {
       row.bytes = null;
       row.allocations = null;

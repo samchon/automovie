@@ -1,10 +1,10 @@
 import type { IAutoMovieVector3 } from "../../../geometry/primitive/IAutoMovieVector3";
+import type { IAutoMovieMotionHumanPosture } from "../posture/IAutoMovieMotionHumanPosture";
+import type { IAutoMovieMotionHumanPhases } from "../timing/IAutoMovieMotionHumanPhases";
 import type { IAutoMovieMotionHumanBalanceForce } from "./IAutoMovieMotionHumanBalanceForce";
 import type { IAutoMovieMotionHumanBalanceLoad } from "./IAutoMovieMotionHumanBalanceLoad";
 import type { IAutoMovieMotionHumanBalanceWeight } from "./IAutoMovieMotionHumanBalanceWeight";
 import type { IAutoMovieMotionHumanBalanceWindow } from "./IAutoMovieMotionHumanBalanceWindow";
-import type { IAutoMovieMotionHumanPhases } from "../timing/IAutoMovieMotionHumanPhases";
-import type { IAutoMovieMotionHumanPosture } from "../posture/IAutoMovieMotionHumanPosture";
 
 /**
  * A balancing shift an action computes only when given; absent on the params,

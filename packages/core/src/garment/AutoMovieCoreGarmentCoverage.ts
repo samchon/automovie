@@ -36,7 +36,9 @@ export namespace AutoMovieCoreGarmentCoverage {
   }
 
   /** Certify an attached panel up to the linearly interpolated patch boundary. */
-  export function measureAttached(request: IAttached): IAutoMovieResult<IReport, IAutoMovieGeometryError, null> {
+  export function measureAttached(
+    request: IAttached,
+  ): IAutoMovieResult<IReport, IAutoMovieGeometryError, null> {
     return measureGarmentCoverage(request);
   }
 
@@ -45,7 +47,10 @@ export namespace AutoMovieCoreGarmentCoverage {
     readonly panels: readonly string[];
   };
 
-  export interface IStack extends Pick<IRequest, "wearer" | "faces" | "budget" | "refinements"> {
+  export interface IStack extends Pick<
+    IRequest,
+    "wearer" | "faces" | "budget" | "refinements"
+  > {
     /** Ordered from skin to exterior. Their standoff ranges may overlap. */
     readonly layers: readonly ILayer[];
   }
@@ -66,7 +71,9 @@ export namespace AutoMovieCoreGarmentCoverage {
    * Wind skin and all sewn panels outward. A reversed panel contributes
    * no coverage. Exhausting both budgets leaves the affected area unresolved.
    */
-  export function measure(request: IRequest): IAutoMovieResult<IReport, IAutoMovieGeometryError, null> {
+  export function measure(
+    request: IRequest,
+  ): IAutoMovieResult<IReport, IAutoMovieGeometryError, null> {
     return measureGarmentCoverage(request);
   }
 
@@ -76,9 +83,12 @@ export namespace AutoMovieCoreGarmentCoverage {
    * panels, must follow the supplied order. Check physical contact
    * and swept intervals separately with AutoMovieCoreGarmentContact.
    */
-  export function qualify(request: IStack): IAutoMovieResult<readonly IReport[], IAutoMovieGeometryError, null> {
+  export function qualify(
+    request: IStack,
+  ): IAutoMovieResult<readonly IReport[], IAutoMovieGeometryError, null> {
     const { layers, ...patch } = request;
-    if (!layers.length) return refuseGeometry("measurement", "Supply at least one layer.", { path: "layers" });
+    if (!layers.length)
+      return refuseGeometry("measurement", "Supply at least one layer.", { path: "layers" });
     const reports: IReport[] = [];
     let prior: Map<number, number[][][]> | undefined;
     for (const [i, layer] of layers.entries()) {
@@ -86,7 +96,10 @@ export namespace AutoMovieCoreGarmentCoverage {
         return refuseGeometry("measurement", "Name the intended panels in each layer.",
           { path: "layers", value: i });
       const current = new Map<number, number[][][]>();
-      const result = measureGarmentCoverage({ ...patch, ...layer }, layers.length > 1 ? { prior, current } : undefined);
+      const result = measureGarmentCoverage(
+        { ...patch, ...layer },
+        layers.length > 1 ? { prior, current } : undefined,
+      );
       if (!result.success) return result;
       prior = current;
       if (result.value.first !== null)

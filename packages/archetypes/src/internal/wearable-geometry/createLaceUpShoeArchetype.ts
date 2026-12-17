@@ -12,7 +12,10 @@ export function createLaceUpShoeArchetype(
   params: AutoMovieArchetypeLaceUpShoe.IParams,
   seed?: number,
 ): AutoMovieArchetype.IConstruction<AutoMovieArchetypeLaceUpShoe.Affordance, AutoMovieArchetypeLaceUpShoe.Dimension> {
-  const layout: ReturnType<typeof layoutLaceUpShoe> = layoutLaceUpShoe(params, seed);
+  const layout: ReturnType<typeof layoutLaceUpShoe> = layoutLaceUpShoe(
+    params,
+    seed,
+  );
   if (!layout.success) return layout;
   const { draw, xScale, zScale, y, metal, eyelets } = layout.value;
 
@@ -87,11 +90,22 @@ export function createLaceUpShoeArchetype(
   const ringRadius = (aperture + metal) / Math.cos(Math.PI / segments);
   // Keep the original final angle at 2π. Replacing it with zero would
   // change the rounded position of the last chord on some footprints.
-  const rim: IAutoMovieVector3[] = Array.from({ length: segments + 1 }, (_, index: number) => {
-    const angle: number = (2 * Math.PI * index) / segments;
-    return AutoMovieCoreVector3.create(ringRadius * Math.cos(angle), y, ringRadius * Math.sin(angle));
-  });
-  const rows: readonly number[] = [eyelets.laceLeft.z, -0.0075 * zScale, 0.009 * zScale];
+  const rim: IAutoMovieVector3[] = Array.from(
+    { length: segments + 1 },
+    (_, index: number) => {
+      const angle: number = (2 * Math.PI * index) / segments;
+      return AutoMovieCoreVector3.create(
+        ringRadius * Math.cos(angle),
+        y,
+        ringRadius * Math.sin(angle),
+      );
+    },
+  );
+  const rows: readonly number[] = [
+    eyelets.laceLeft.z,
+    -0.0075 * zScale,
+    0.009 * zScale,
+  ];
   const inner: number = eyelets.laceLeft.x + ringRadius - metal / 2;
   const outer: number = 0.045 * xScale;
   for (const { side, direction, site } of [
@@ -116,17 +130,21 @@ export function createLaceUpShoeArchetype(
       builder.box(
         `${prefix}-tab`,
         AutoMovieCoreVector3.create(outer - inner, 0.003, 0.010),
-        AutoMovieCoreVector3.create(
-          direction * (inner + outer) / 2,
-          y,
-          z,
-        ),
+        AutoMovieCoreVector3.create(direction * (inner + outer) / 2, y, z),
         { color: upper },
       );
-      let from: IAutoMovieVector3 = AutoMovieCoreVector3.create(mouth.x + rim[0]!.x, y, z + rim[0]!.z);
+      let from: IAutoMovieVector3 = AutoMovieCoreVector3.create(
+        mouth.x + rim[0]!.x,
+        y,
+        z + rim[0]!.z,
+      );
       for (let segment = 0; segment < segments; ++segment) {
         const tip: IAutoMovieVector3 = rim[segment + 1]!;
-        const to: IAutoMovieVector3 = AutoMovieCoreVector3.create(mouth.x + tip.x, y, z + tip.z);
+        const to: IAutoMovieVector3 = AutoMovieCoreVector3.create(
+          mouth.x + tip.x,
+          y,
+          z + tip.z,
+        );
         builder.rod(`${prefix}-${segment}`, metal, from, to, {
           round: true,
           color: "#ced8df",

@@ -97,9 +97,12 @@ export function preparePhysicalShapeBounds(
       const cz: number = hasOffset
         ? origin.z + (m20 * ox + m21 * oy + m22 * oz)
         : origin.z;
-      const ex: number = Math.abs(m00 * ax + m01 * ay + m02 * az) * halfLength + radius;
-      const ey: number = Math.abs(m10 * ax + m11 * ay + m12 * az) * halfLength + radius;
-      const ez: number = Math.abs(m20 * ax + m21 * ay + m22 * az) * halfLength + radius;
+      const ex: number = Math.abs(m00 * ax + m01 * ay + m02 * az) * halfLength +
+        radius;
+      const ey: number = Math.abs(m10 * ax + m11 * ay + m12 * az) * halfLength +
+        radius;
+      const ez: number = Math.abs(m20 * ax + m21 * ay + m22 * az) * halfLength +
+        radius;
       return {
         min: { x: cx - ex, y: cy - ey, z: cz - ez },
         max: { x: cx + ex, y: cy + ey, z: cz + ez },
@@ -150,11 +153,17 @@ export function preparePhysicalShapeBounds(
         const wy: number = 2 * qw * qy;
         const wz: number = 2 * qw * qz;
         const ex: number =
-          Math.abs(1 - yy - zz) * hx + Math.abs(xy - wz) * hy + Math.abs(xz + wy) * hz;
+          Math.abs(1 - yy - zz) * hx +
+            Math.abs(xy - wz) * hy +
+            Math.abs(xz + wy) * hz;
         const ey: number =
-          Math.abs(xy + wz) * hx + Math.abs(1 - xx - zz) * hy + Math.abs(yz - wx) * hz;
+          Math.abs(xy + wz) * hx +
+            Math.abs(1 - xx - zz) * hy +
+            Math.abs(yz - wx) * hz;
         const ez: number =
-          Math.abs(xz - wy) * hx + Math.abs(yz + wx) * hy + Math.abs(1 - xx - yy) * hz;
+          Math.abs(xz - wy) * hx +
+            Math.abs(yz + wx) * hy +
+            Math.abs(1 - xx - yy) * hz;
         return {
           min: { x: cx - ex, y: cy - ey, z: cz - ez },
           max: { x: cx + ex, y: cy + ey, z: cz + ez },

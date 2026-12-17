@@ -5,7 +5,9 @@ import { TOUCH } from "./TOUCH";
 /**
  * A box grown by the touching distance on every side.
  */
-export function growCollisionBox(box: IAutoMovieSubjectBox): IAutoMovieSubjectBox {
+export function growCollisionBox(
+  box: IAutoMovieSubjectBox,
+): IAutoMovieSubjectBox {
   return {
     min: {
       x: box.min.x - TOUCH,

@@ -26,7 +26,10 @@ const TURN: number = 2 * Math.PI;
  * @param offset Outward distance in the same unit, at least zero.
  * @returns Null when the points span no area.
  */
-export function garmentRing(points: readonly Point[], offset: number): IGarmentRing | null {
+export function garmentRing(
+  points: readonly Point[],
+  offset: number,
+): IGarmentRing | null {
   const corners: Point[] = hullOf(points);
   const m: number = corners.length;
   if (m < 3 || !(offset >= 0)) return null;
@@ -46,23 +49,42 @@ export function garmentRing(points: readonly Point[], offset: number): IGarmentR
     const length: number = Math.hypot(q.x - p.x, q.y - p.y);
     hull += length;
     pieces.push({
-      start: total, length, arc: false, angle: 0,
+      start: total,
+      length,
+      arc: false,
+      angle: 0,
       a: { x: p.x + offset * n.x, y: p.y + offset * n.y },
       b: { x: q.x + offset * n.x, y: q.y + offset * n.y },
     });
     total += length;
     if (offset === 0) continue;
-    const turn: number = Math.atan2(n.x * next.y - n.y * next.x, n.x * next.x + n.y * next.y);
-    pieces.push({ start: total, length: offset * turn, arc: true, angle: Math.atan2(n.y, n.x), a: q, b: q });
+    const turn: number = Math.atan2(
+      n.x * next.y - n.y * next.x,
+      n.x * next.x + n.y * next.y,
+    );
+    pieces.push({
+      start: total,
+      length: offset * turn,
+      arc: true,
+      angle: Math.atan2(n.y, n.x),
+      a: q,
+      b: q,
+    });
     total += offset * turn;
   }
   const evaluate = (piece: IPiece, s: number): Point => {
     if (piece.arc) {
       const angle: number = piece.angle + (s - piece.start) / offset;
-      return { x: piece.a.x + offset * Math.cos(angle), y: piece.a.y + offset * Math.sin(angle) };
+      return {
+        x: piece.a.x + offset * Math.cos(angle),
+        y: piece.a.y + offset * Math.sin(angle),
+      };
     }
     const u: number = piece.length > 0 ? (s - piece.start) / piece.length : 0;
-    return { x: piece.a.x + u * (piece.b.x - piece.a.x), y: piece.a.y + u * (piece.b.y - piece.a.y) };
+    return {
+      x: piece.a.x + u * (piece.b.x - piece.a.x),
+      y: piece.a.y + u * (piece.b.y - piece.a.y),
+    };
   };
   const at = (s: number): Point => {
     const r: number = ((s % total) + total) % total;
@@ -78,7 +100,9 @@ export function garmentRing(points: readonly Point[], offset: number): IGarmentR
   const cross = (direction: Point, positive: boolean): number | null => {
     // Signed distance from the line, and position along it.
     const f = (p: Point): number => direction.x * p.y - direction.y * p.x;
-    const along = (p: Point): boolean => (direction.x * p.x + direction.y * p.y > 0) === positive;
+    const along = (p: Point): boolean => (direction.x * p.x + direction.y * p.y >
+      0) ===
+      positive;
     for (const piece of pieces) {
       if (!piece.arc) {
         const u: number = f(piece.a);
@@ -106,9 +130,16 @@ export function garmentRing(points: readonly Point[], offset: number): IGarmentR
     }
     return null;
   };
-  const between = (from: number, to: number, side: (p: Point) => boolean): (t: number) => Point => {
+  const between = (
+    from: number,
+    to: number,
+    side: (p: Point) => boolean,
+  ): (
+    t: number,
+  ) => Point => {
     const forward: number = (((to - from) % total) + total) % total;
-    if (side(at(from + forward / 2))) return (t: number): Point => at(from + t * forward);
+    if (side(at(from + forward / 2)))
+      return (t: number): Point => at(from + t * forward);
     const backward: number = total - forward;
     return (t: number): Point => at(from - t * backward);
   };

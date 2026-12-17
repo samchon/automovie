@@ -72,7 +72,8 @@ export function prepareBaseDip<Instant extends string>(
   if (!supports.success) return supports;
   const plants: typeof supports.value = supports.value;
   const { body, entry }: IAutoMovieMotionHumanActionContext = context;
-  const opening: IAutoMovieVector3 = entry.pose.root?.translation ?? entry.posture.root;
+  const opening: IAutoMovieVector3 = entry.pose.root?.translation ??
+    entry.posture.root;
   const rotation: IAutoMovieQuaternion =
     entry.pose.root?.rotation ?? humanPostureHeading(entry.posture);
   const hips: ReturnType<ReturnType<typeof prepareHipJoints>> =
@@ -146,7 +147,9 @@ export function prepareBaseDip<Instant extends string>(
     );
   }
 
-  function leg(side: AutoMovieHumanSide): ReturnType<typeof prepareHumanLimbTrackResult> {
+  function leg(
+    side: AutoMovieHumanSide,
+  ): ReturnType<typeof prepareHumanLimbTrackResult> {
     const foot: IAutoMovieMotionHumanEntryState.IFoot = entry.feet[side];
     const goal: ReturnType<typeof prepareHumanLegGoal> = prepareHumanLegGoal(
       body,
@@ -173,7 +176,9 @@ export function prepareBaseDip<Instant extends string>(
     });
   }
 
-  function plant(side: AutoMovieHumanSide): IAutoMovieMotionHumanPreparedPart["contacts"][number] {
+  function plant(
+    side: AutoMovieHumanSide,
+  ): IAutoMovieMotionHumanPreparedPart["contacts"][number] {
     const part = `${side}Foot` as const;
     const saved = entered.contacts.find(
       (contact): boolean => contact.part === part,

@@ -48,7 +48,10 @@ export function constructionPortRadialRange(
    * Certify the actual composed Float64 address without reading or moving a
    * source.
    */
-  function admit(share: number, role: string): IAutoMovieResult<null, IAutoMovieGeometryError, null> {
+  function admit(
+    share: number,
+    role: string,
+  ): IAutoMovieResult<null, IAutoMovieGeometryError, null> {
     const [s, t]: [number, number] = constructionPortAddress(
       loop,
       clock,

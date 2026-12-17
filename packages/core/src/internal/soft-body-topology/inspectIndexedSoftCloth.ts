@@ -40,7 +40,10 @@ export function inspectIndexedSoftCloth(
     const prior: IIncidentSoftClothEdge | undefined = incidence.get(key);
     if (prior !== undefined) {
       if (
-        prior.shared || prior.forward === (a === first) || prior.opposite === opposite
+        prior.shared ||
+          prior.forward === (a ===
+          first) ||
+          prior.opposite === opposite
       )
         throw new RangeError(
           `soft body "${id}" has an invalid shared edge ${first}–${other}`,

@@ -30,7 +30,12 @@ export function buttonOpposite(
   filmTime?: number,
 ): IAutoMovieResult<IAutoMovieVector3, IAutoMovieMotionError, null> {
   const axis: string = "fastener.opening";
-  if (opening.kind !== "circular-aperture" || opening.radius === undefined || opening.radius <= 0 || opening.rides !== undefined)
+  if (
+    opening.kind !== "circular-aperture" ||
+    opening.radius === undefined ||
+    opening.radius <= 0 ||
+    opening.rides !== undefined
+  )
     return fastenAffordance(axis, opening.id, "the button needs a fixed circular aperture with a positive radius", "declare the aperture with +Y toward the hand", filmTime);
   const sphere: IAutoMoviePhysicalShapeSphere | undefined =
     shape?.kind === "sphere" ? shape : undefined;
@@ -43,7 +48,10 @@ export function buttonOpposite(
   );
   const normal: IAutoMovieVector3 = prepareHumanFastenGeometryOutward(thumb);
   const film: number = AutoMovieCoreFilmTolerance.RIGID;
-  if (AutoMovieCoreVector3.distance(radial, AutoMovieCoreVector3.scale(normal, sphere.radius)) > film)
+  if (
+    AutoMovieCoreVector3.distance(radial, AutoMovieCoreVector3.scale(normal, sphere.radius)) >
+    film
+  )
     return fastenAffordance("fastener.button", thumb.id, "the working face must point outward from the button surface", "put the face at the sphere's radius along its +Y", filmTime);
   const local: (point: IAutoMovieVector3) => IAutoMovieVector3 = AutoMovieCoreRigidTransform.prepareLocalPoint(
     {
@@ -59,8 +67,13 @@ export function buttonOpposite(
   );
   const front: IAutoMovieVector3 = direction === "close" ? end : start;
   const back: IAutoMovieVector3 = direction === "close" ? start : end;
-  const needed: number = sphere.radius + Math.max(Math.hypot(start.x, start.z), Math.hypot(end.x, end.z));
-  if (front.y < sphere.radius || back.y > -sphere.radius || needed > opening.radius + film)
+  const needed: number = sphere.radius +
+    Math.max(Math.hypot(start.x, start.z), Math.hypot(end.x, end.z));
+  if (
+    front.y < sphere.radius ||
+    back.y > -sphere.radius ||
+    needed > opening.radius + film
+  )
     return fastenAffordance(axis, needed, "the button's swept sphere must clear the aperture and reach both sides of its plane", "widen the opening or align and extend the slider through it", filmTime);
   const value: IAutoMovieVector3 = AutoMovieCoreVector3.addScaled(
     AutoMovieCoreVector3.add(centre, initial),

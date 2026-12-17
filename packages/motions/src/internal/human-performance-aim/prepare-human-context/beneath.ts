@@ -23,7 +23,9 @@ export function beneath(
   return {
     ...carrier.motion,
     tracks: carrier.motion.tracks.map(
-      (track: IAutoMovieMotionHumanPreparedTrack): IAutoMovieMotionHumanPreparedTrack =>
+      (
+        track: IAutoMovieMotionHumanPreparedTrack,
+      ): IAutoMovieMotionHumanPreparedTrack =>
         retimeHumanTrack(track, retiming),
     ),
   };

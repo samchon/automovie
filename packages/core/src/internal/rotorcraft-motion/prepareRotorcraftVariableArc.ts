@@ -228,7 +228,8 @@ export function prepareRotorcraftVariableArc(
   }
 
   function squaredAt(t: number): number[] {
-    const total: number = collectiveScale * V.length(V.addScaled(lift, jerk, t));
+    const total: number = collectiveScale *
+      V.length(V.addScaled(lift, jerk, t));
     const moment: IAutoMovieVector3 = attitude.at(t).moment(inertiaCopy!);
     return rows.map(({ row }): number => total + V.dot(row, moment));
   }

@@ -68,7 +68,9 @@ import { seeded as aquaticHeldSeeded } from "./seeded";
  * @param props The body, the law's posture, the arms and the instants.
  * @returns The seeds at any second and the poses read.
  */
-export function prepare(props: IAquaticHeldProps): IAutoMovieResult<IAquaticHeldHeld, IAutoMovieMotionError, null> {
+export function prepare(
+  props: IAquaticHeldProps,
+): IAutoMovieResult<IAquaticHeldHeld, IAutoMovieMotionError, null> {
   interface IFit {
     knot: ITrajectoryLimbSwivelKnotsSwivelKnot;
     reading: IAquaticHeldReading;

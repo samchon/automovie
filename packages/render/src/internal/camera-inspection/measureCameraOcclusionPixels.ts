@@ -7,10 +7,10 @@ import type {
 import * as THREE from "three";
 
 import type { AutoMovieRenderInspectionCamera } from "../../scene/inspection/AutoMovieRenderInspectionCamera";
+import { hasGeometryMorphTargets } from "../scene-assembly/hasGeometryMorphTargets";
 import { maskRoots } from "../semantic-mask/maskRoots";
 import { nearestSemanticMaskRoot } from "../semantic-mask/nearestSemanticMaskRoot";
 import { readSceneSemanticMask } from "../semantic-mask/readSceneSemanticMask";
-import { hasGeometryMorphTargets } from "../scene-assembly/hasGeometryMorphTargets";
 import { isBufferAttribute } from "../three-kinds/isBufferAttribute";
 import { isLine } from "../three-kinds/isLine";
 import { isMaterial } from "../three-kinds/isMaterial";
@@ -53,7 +53,9 @@ export function measureCameraOcclusionPixels(
   const { renderer, scene, camera, target, width, height, factor } = props;
   const sampleWidth: number = width * factor;
   const sampleHeight: number = height * factor;
-  function unsupported(reason: string): IAutoMovieResult<AutoMovieRenderInspectionCamera.IMeasuredPlacedPixels, IAutoMoviePlacedPixelsError, null> {
+  function unsupported(
+    reason: string,
+  ): IAutoMovieResult<AutoMovieRenderInspectionCamera.IMeasuredPlacedPixels, IAutoMoviePlacedPixelsError, null> {
     return refuseCameraMeasurement(
       "placed-pixels",
       "unmeasured",

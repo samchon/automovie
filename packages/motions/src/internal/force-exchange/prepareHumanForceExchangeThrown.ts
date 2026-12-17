@@ -281,7 +281,9 @@ export function prepareHumanForceExchangeThrown(
     ...notices,
   };
 
-  function report(source: IAutoMovieTrajectoryIntegrationError): IAutoMovieMotionError {
+  function report(
+    source: IAutoMovieTrajectoryIntegrationError,
+  ): IAutoMovieMotionError {
     return toHumanMotionError(
       {
         kind: "reach",

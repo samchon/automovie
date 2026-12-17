@@ -1,8 +1,8 @@
 import type { IAutoMovieMotionHumanComposition } from "@automovie/interface";
 
 import { prepareBuiltinMotion } from "../prepareBuiltinMotion";
-import { compileHumanComposition } from "./compileHumanComposition";
 import type { IHumanCompositionPlan } from "./IHumanCompositionPlan";
+import { compileHumanComposition } from "./compileHumanComposition";
 
 /** Share one reduced clock declaration across all producers with the same base, layers and policy. */
 export function compileMotionSummary(

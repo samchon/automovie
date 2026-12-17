@@ -3,15 +3,19 @@ import type { IAutoMovieResult } from "../../../../errors/IAutoMovieResult";
 import type { IAutoMovieResolveContactEvents } from "../../../../geometry/primitive/IAutoMovieResolveContactEvents";
 import type { IAutoMovieVector3 } from "../../../../geometry/primitive/IAutoMovieVector3";
 import type { AutoMovieHumanSide } from "../../../../human/anatomy/AutoMovieHumanSide";
-import type { IAutoMovieHumanPostureRotation } from "../../posture/IAutoMovieHumanPostureRotation";
-import type { IAutoMovieMotionEvent } from "../../../schedule/IAutoMovieMotionEvent";
 import type { IAutoMovieMotionFrameTarget } from "../../../frame/IAutoMovieMotionFrameTarget";
 import type { IAutoMovieMotionFrameTargetSite } from "../../../frame/IAutoMovieMotionFrameTargetSite";
+import type { IAutoMovieMotionEvent } from "../../../schedule/IAutoMovieMotionEvent";
 import type { IAutoMovieMotionHumanAuthoring } from "../../authoring/IAutoMovieMotionHumanAuthoring";
 import type { IAutoMovieMotionHumanBase } from "../../authoring/IAutoMovieMotionHumanBase";
 import type { IAutoMovieMotionHumanContactWindow } from "../../contact/IAutoMovieMotionHumanContactWindow";
 import type { IAutoMovieMotionHumanContactWindowGround } from "../../contact/IAutoMovieMotionHumanContactWindowGround";
 import type { IAutoMovieMotionHumanContactWindowPropSupport } from "../../contact/IAutoMovieMotionHumanContactWindowPropSupport";
+import type { IAutoMovieMotionHumanPrepared } from "../../performance/IAutoMovieMotionHumanPrepared";
+import type { IAutoMovieMotionHumanPreparedPart } from "../../performance/IAutoMovieMotionHumanPreparedPart";
+import type { IAutoMovieHumanPostureRotation } from "../../posture/IAutoMovieHumanPostureRotation";
+import type { IAutoMovieMotionHumanPosture } from "../../posture/IAutoMovieMotionHumanPosture";
+import type { IAutoMovieMotionHumanPhases } from "../../timing/IAutoMovieMotionHumanPhases";
 import type { IAutoMovieMotionHumanFlightFallen } from "./IAutoMovieMotionHumanFlightFallen";
 import type { IAutoMovieMotionHumanFlightImpulse } from "./IAutoMovieMotionHumanFlightImpulse";
 import type { IAutoMovieMotionHumanFlightLeapt } from "./IAutoMovieMotionHumanFlightLeapt";
@@ -20,10 +24,6 @@ import type { IAutoMovieMotionHumanFlightRotated } from "./IAutoMovieMotionHuman
 import type { IAutoMovieMotionHumanFlightTethered } from "./IAutoMovieMotionHumanFlightTethered";
 import type { IAutoMovieMotionHumanFlightTurns } from "./IAutoMovieMotionHumanFlightTurns";
 import type { IAutoMovieMotionHumanFlightVelocity } from "./IAutoMovieMotionHumanFlightVelocity";
-import type { IAutoMovieMotionHumanPhases } from "../../timing/IAutoMovieMotionHumanPhases";
-import type { IAutoMovieMotionHumanPosture } from "../../posture/IAutoMovieMotionHumanPosture";
-import type { IAutoMovieMotionHumanPrepared } from "../../performance/IAutoMovieMotionHumanPrepared";
-import type { IAutoMovieMotionHumanPreparedPart } from "../../performance/IAutoMovieMotionHumanPreparedPart";
 
 /**
  * A performer's airborne interval expressed as shares of the action's duration,
@@ -294,7 +294,9 @@ export namespace IAutoMovieMotionHumanFlight {
     entry: IWaterEntryPrepared;
 
     /** Prepare dry flight up to the opening instant of the terminal flight. */
-    prepareLineup<Instant extends string>(props: IDiveLineup<Instant>): IAutoMovieResult<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError, IAutoMovieMotionHumanPreparedPart | null>;
+    prepareLineup<Instant extends string>(
+      props: IDiveLineup<Instant>,
+    ): IAutoMovieResult<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError, IAutoMovieMotionHumanPreparedPart | null>;
   }
 
   /**

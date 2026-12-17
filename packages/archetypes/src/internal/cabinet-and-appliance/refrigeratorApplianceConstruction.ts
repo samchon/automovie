@@ -24,10 +24,15 @@ import { sideHingeApplianceConstruction } from "./sideHingeApplianceConstruction
  * @param builder The builder to fill.
  * @param d The drawn dimensions.
  */
-export function refrigeratorApplianceConstruction(builder: ApplianceConstructionBuilder, d: ApplianceConstructionDrawn): void {
+export function refrigeratorApplianceConstruction(
+  builder: ApplianceConstructionBuilder,
+  d: ApplianceConstructionDrawn,
+): void {
   const height: number = d.height!;
   const width: number = d.width!;
-  const carcass: number = d.depth! - APPLIANCE_CONSTRUCTION_ESTIMATES.door - APPLIANCE_CONSTRUCTION_ESTIMATES.handle;
+  const carcass: number = d.depth! -
+    APPLIANCE_CONSTRUCTION_ESTIMATES.door -
+    APPLIANCE_CONSTRUCTION_ESTIMATES.handle;
   const freezer: number = height * APPLIANCE_CONSTRUCTION_FREEZER;
   const face: number = carcass + APPLIANCE_CONSTRUCTION_ESTIMATES.door;
   const inner: number = width - 2 * APPLIANCE_CONSTRUCTION_ESTIMATES.wall;
@@ -85,7 +90,11 @@ export function refrigeratorApplianceConstruction(builder: ApplianceConstruction
   const shelfDepth: number = carcass - APPLIANCE_CONSTRUCTION_ESTIMATES.wall;
   for (let k: number = 1; k <= APPLIANCE_CONSTRUCTION_SHELVES; k++) {
     const y: number =
-      freezer + ((fridge - APPLIANCE_CONSTRUCTION_ESTIMATES.wall) * k) / (APPLIANCE_CONSTRUCTION_SHELVES + 1);
+      freezer +
+        ((fridge -
+        APPLIANCE_CONSTRUCTION_ESTIMATES.wall) *
+        k) / (APPLIANCE_CONSTRUCTION_SHELVES +
+        1);
     builder.box(
       `shelf-${k}`,
       AutoMovieCoreVector3.create(

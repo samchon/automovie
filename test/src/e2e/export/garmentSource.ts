@@ -28,18 +28,26 @@ function layer(subject: string, height: number): IAutoMovieGarmentLayer {
     check(_start, _end, a, b) {
       // Both panels translate together by one metre without changing shape.
       for (let i: number = 0; i < a.length; ++i)
-        if (b[i]! - a[i]! !== (i % 3 === 2 ? 1 : 0)) throw new Error("Unexpected panel deformation");
+        if (b[i]! - a[i]! !== (i % 3 === 2 ? 1 : 0))
+          throw new Error("Unexpected panel deformation");
       return { success: true, value: null };
     },
   });
   if (!result.success) throw new Error(JSON.stringify(result.errors));
   return {
     history: result.value,
-    finish: { id: "cloth", baseColor: { r: 0.5, g: 0.5, b: 0.5, a: 1, hex: null }, metallic: 0, roughness: 1 },
+    finish: {
+      id: "cloth",
+      baseColor: { r: 0.5, g: 0.5, b: 0.5, a: 1, hex: null },
+      metallic: 0,
+      roughness: 1,
+    },
   };
 }
 
 /** Capture the shared chart edge halfway through the translation. */
 export const garmentSource: IAutoMovieExportSource = AutoMovieExport.garmentSource(
-  garmentRequest, [layer("outer", 0.25), layer("inner", 0)], 0.5,
+  garmentRequest,
+  [layer("outer", 0.25), layer("inner", 0)],
+  0.5,
 );

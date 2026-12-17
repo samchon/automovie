@@ -25,7 +25,10 @@ export function admitPhysicalCoupledTargetScheduleGroup(
   filmTime: number,
 ): IAutoMovieResult<IAutoMovieCorePhysicalBinding.ICoupledTargetGroup, IAutoMoviePhysicalCoupledTargetError, null> {
   bodies.sort(
-    (a: PhysicalCoupledTargetScheduleBody, b: PhysicalCoupledTargetScheduleBody): number =>
+    (
+      a: PhysicalCoupledTargetScheduleBody,
+      b: PhysicalCoupledTargetScheduleBody,
+    ): number =>
       compareCodeUnits(a.id, b.id),
   );
   const result: IAutoMovieCorePhysicalBinding.ICoupledTargetGroup = {
@@ -50,8 +53,10 @@ export function admitPhysicalCoupledTargetScheduleGroup(
       body,
       target,
     );
-    if (refusal !== undefined) return refuse("membership", body.id + ": " + refusal);
-    const bindings: PhysicalCoupledTargetScheduleTarget["bindings"] = target.bindings ?? [];
+    if (refusal !== undefined)
+      return refuse("membership", body.id + ": " + refusal);
+    const bindings: PhysicalCoupledTargetScheduleTarget["bindings"] = target.bindings ??
+      [];
     members.push({
       body: body.id,
       profile: body.profile,

@@ -1,6 +1,6 @@
+import type { IAutoMovieMotionHumanWeaponPresent } from "../templates/activity/IAutoMovieMotionHumanWeaponPresent";
 import type { IAutoMovieMotionHumanPickUp } from "../templates/interaction/IAutoMovieMotionHumanPickUp";
 import type { IAutoMovieMotionHumanPutDown } from "../templates/interaction/IAutoMovieMotionHumanPutDown";
-import type { IAutoMovieMotionHumanWeaponPresent } from "../templates/activity/IAutoMovieMotionHumanWeaponPresent";
 
 /**
  * Open parameters of the weaponFirearm lexicon family, keyed by each runtime

@@ -72,7 +72,11 @@ export function custodyStrike<Instant extends string>(
       reason: `${props.prop} is fixed or carried at the impact`,
       fix: "strike a loose prop",
     }, filmTime));
-  if (prop.body?.drag !== undefined && aim.type !== "velocity" && aim.type !== "deflect")
+  if (
+    prop.body?.drag !== undefined &&
+    aim.type !== "velocity" &&
+    aim.type !== "deflect"
+  )
     return decline(refuseHumanMotion({
       kind: "affordance",
       axis: "aim",
@@ -103,7 +107,8 @@ export function custodyStrike<Instant extends string>(
   if (deflection?.success === false) return decline(deflection);
   warnings.push(...(deflection?.warnings ?? []));
   const rebound: NonNullable<NonNullable<typeof deflection>["value"]> | undefined = deflection?.value;
-  const frame: IAutoMovieRigidTransform = rebound?.frame ?? reader.frame(filmTime);
+  const frame: IAutoMovieRigidTransform = rebound?.frame ??
+    reader.frame(filmTime);
   const measured: ReturnType<typeof prepareCustodyImpactFrame> | undefined =
     props.contact === "sphere" && sphere !== undefined && rebound === undefined
       ? prepareCustodyImpactFrame(context, props.effector, time, props.hand)
@@ -132,7 +137,8 @@ export function custodyStrike<Instant extends string>(
         );
   if (aimed?.success === false) return decline(aimed);
   warnings.push(...(aimed?.warnings ?? []));
-  const velocity: IAutoMovieVector3 = aimed?.value.velocity ?? rebound!.velocity;
+  const velocity: IAutoMovieVector3 = aimed?.value.velocity ??
+    rebound!.velocity;
   const value: IAutoMovieMotionHumanPreparedPart = prepareHumanPart({
     ...(contact === undefined ? {} : { defaults: [contact] }),
     events: props.phases.events().some((event) => event.name === props.time)

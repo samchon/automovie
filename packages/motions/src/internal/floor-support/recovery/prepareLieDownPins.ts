@@ -10,7 +10,9 @@ import { prepareLieDownFootPins } from "./prepareLieDownFootPins";
  * Parameter prepared: What the plan prepared for it.
  * Returns: The plan's `plants`.
  */
-export function prepareLieDownPins(prepared: ILieDownPinsPrepared): LieDownPinsPins {
+export function prepareLieDownPins(
+  prepared: ILieDownPinsPrepared,
+): LieDownPinsPins {
   return prepareLieDownFootPins(
     prepared.body,
     prepared.standing,

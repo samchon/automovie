@@ -37,7 +37,11 @@ export function prepareCentroidAxis(
       } else sum = next;
     }
   }
-  if (reduced === false && Math.abs(sum) < count * powBinary64(2, -1022) && sum !== 0)
+  if (
+    reduced === false &&
+    Math.abs(sum) < count * powBinary64(2, -1022) &&
+    sum !== 0
+  )
     return { numerator: sum, divisor: count };
   // A mean of finite coordinates stays within range, up to roundoff.
   const mean: number = reduced

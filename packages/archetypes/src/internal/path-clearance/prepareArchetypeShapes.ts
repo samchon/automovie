@@ -34,22 +34,35 @@ export function prepareArchetypeShapes(
   return (posed) => {
     let replacements: (Solid | undefined)[] | undefined;
     return () => {
-      const prepared: (Solid | undefined)[] = (rest ??= new Array<Solid | undefined>(parts.length));
+      const prepared: (Solid | undefined)[] = (rest ??=
+        new Array<Solid | undefined>(parts.length));
       const result: IAutoMoviePhysicalShape[] = [];
       let pool: Map<string, IArchetypeRoundHull> | undefined;
       for (let index: number = 0; index < posed.length; ++index) {
         const part: IAutoMovieModelPart = posed[index]!;
         let solid: Solid | undefined = replacements?.[index];
-        if (solid !== undefined && (solid.id !== part.id || solid.geometry !== part.geometry)) {
+        if (
+          solid !== undefined &&
+          (solid.id !== part.id ||
+          solid.geometry !== part.geometry)
+        ) {
           replacements![index] = undefined;
           solid = undefined;
         }
         solid ??= prepared[index];
-        if (solid === undefined || solid.id !== part.id || solid.geometry !== part.geometry) {
+        if (
+          solid === undefined ||
+          solid.id !== part.id ||
+          solid.geometry !== part.geometry
+        ) {
           if (posed.length > 1) pool ??= new Map();
           solid = prepareSolid(part, pool);
           const base: IAutoMovieModelPart | undefined = parts[index];
-          if (base !== undefined && base.id === solid.id && base.geometry === solid.geometry)
+          if (
+            base !== undefined &&
+            base.id === solid.id &&
+            base.geometry === solid.geometry
+          )
             prepared[index] = solid;
           else (replacements ??= [])[index] = solid;
         }
@@ -74,7 +87,12 @@ function preparePart(
   rim?: IArchetypeCylinderRim,
 ): PartReader {
   try {
-    const local: ArchetypeLocalShape | undefined = readArchetypeLocalShape(part, cell, pool, rim);
+    const local: ArchetypeLocalShape | undefined = readArchetypeLocalShape(
+      part,
+      cell,
+      pool,
+      rim,
+    );
     if (local === undefined) return () => undefined;
     const { id, material, ...geometry } = local;
     return (posed) => {
@@ -102,6 +120,8 @@ function placement(part: IAutoMovieModelPart): IAutoMovieRigidTransform {
   const frame: IAutoMovieModelPart["transform"] = part.transform;
   return {
     position: frame === null ? { x: 0, y: 0, z: 0 } : { ...frame.translation },
-    rotation: frame === null ? { x: 0, y: 0, z: 0, w: 1 } : { ...frame.rotation },
+    rotation: frame === null
+      ? { x: 0, y: 0, z: 0, w: 1 }
+      : { ...frame.rotation },
   };
 }

@@ -150,7 +150,8 @@ export function humanHeadLipPartOf(
     if (s === cachedStation && cachedSection !== undefined)
       return cachedSection;
     const ownResult = AutoMovieCoreViewOutlineRead.at(prepared, s);
-    if (!ownResult.success) throw new Error(`Lip border: ${humanResultReason(ownResult)}`);
+    if (!ownResult.success)
+      throw new Error(`Lip border: ${humanResultReason(ownResult)}`);
     const own = ownResult.value;
     cachedSection = attachment.section(
       s,
@@ -165,7 +166,8 @@ export function humanHeadLipPartOf(
   }
   function corner(side: 1 | -1): ReturnType<typeof humanHeadLipCorner> {
     const inner = section(side * start).jet;
-    if (inner === null) throw new Error("Lip root requires a regular contact jet");
+    if (inner === null)
+      throw new Error("Lip root requires a regular contact jet");
     return humanHeadLipCorner(
       inner,
       attachment,
@@ -231,7 +233,9 @@ export function humanHeadLipPartOf(
     stations,
     front: {
       positive: upper ? support : outline(margin),
-      negative: outline((s: number): number => upper ? -margin(s) : -border(s) / 2),
+      negative: outline((s: number): number =>
+        upper ? -margin(s) : -border(s) / 2,
+      ),
     },
     side: {
       positive: outline((s: number): number => relief * Math.sin(theta(s))),

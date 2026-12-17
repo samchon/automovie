@@ -27,7 +27,9 @@ export function prepareWardrobeFootArmRoom(
   );
   const obstacles = indexed.filter(({ bone }) =>
     inserting === undefined
-      ? /^(hips|spine|chest|upperChest|neck|head|(left|right)(UpperLeg|LowerLeg|Foot))$/.test(bone)
+      ? /^(hips|spine|chest|upperChest|neck|head|(left|right)(UpperLeg|LowerLeg|Foot))$/.test(
+          bone,
+        )
       : bone === `${inserting}UpperLeg` || bone === `${inserting}LowerLeg`,
   );
   const used = [...active, ...obstacles].map(({ index }) => index);

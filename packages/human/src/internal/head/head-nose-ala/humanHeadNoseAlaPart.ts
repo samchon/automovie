@@ -31,16 +31,21 @@ export function humanHeadNoseAlaPart(
   );
   function outline(index: number, sign: number): IAutoMovieViewPart.IOutline {
     return {
-      knots: stations.map((station: number, i: number): IAutoMovieViewPart.IKnot => ({
-        site: `${name}.${i}`,
-        station,
-        value: sign * extents[index]! * scale[i]!,
-      })),
+      knots: stations.map(
+        (station: number, i: number): IAutoMovieViewPart.IKnot => ({
+          site: `${name}.${i}`,
+          station,
+          value: sign * extents[index]! * scale[i]!,
+        }),
+      ),
     };
   }
   function coordinate(i: number): IAutoMovieViewPart.IOutline {
     return {
-      knots: stations.map((station: number, j: number): IAutoMovieViewPart.IKnot => ({
+      knots: stations.map((
+        station: number,
+        j: number,
+      ): IAutoMovieViewPart.IKnot => ({
         site: `${name}.axis.${j}`,
         station,
         value: root[i]! + (origin[i]! - root[i]!) * station / height + outward[i]! * station,

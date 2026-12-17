@@ -19,9 +19,16 @@ export function drawInstrument(
     return refuseArchetypeVariant("instrument", "kind", kind, INSTRUMENT_BANDS);
   const errors: IAutoMovieArchetypeError[] = [];
   const draw: IInstrumentDraw["draw"] = new AutoMovieArchetypeDrawSession(
-    "instrument", INSTRUMENT_BUILD_UNITS, seed, params, errors,
+    "instrument",
+    INSTRUMENT_BUILD_UNITS,
+    seed,
+    params,
+    errors,
   );
-  const dimensions: IInstrumentDraw["dimensions"] = draw.dimensions(INSTRUMENT_BANDS[kind], INSTRUMENT_BANDS);
+  const dimensions: IInstrumentDraw["dimensions"] = draw.dimensions(
+    INSTRUMENT_BANDS[kind],
+    INSTRUMENT_BANDS,
+  );
   if (errors.length > 0) return refusedArchetypeConstruction(errors);
   return { success: true, value: { draw, dimensions } };
 }

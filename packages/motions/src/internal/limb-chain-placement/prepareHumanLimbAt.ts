@@ -37,7 +37,9 @@ export function prepareHumanLimbAt(
 ): (
   pose: IAutoMoviePose,
   goal: IAutoMovieHumanLimbGoal,
-  capture?: (source: AutoMovieCoreMotionKinematics.ISeededChainFitWorkspace) => void,
+  capture?: (
+    source: AutoMovieCoreMotionKinematics.ISeededChainFitWorkspace,
+  ) => void,
 ) => (
   point: IAutoMovieVector3,
   swivel: number,
@@ -50,7 +52,9 @@ export function prepareHumanLimbAt(
   return (
     pose: IAutoMoviePose,
     goal: IAutoMovieHumanLimbGoal,
-    capture?: (source: AutoMovieCoreMotionKinematics.ISeededChainFitWorkspace) => void,
+    capture?: (
+      source: AutoMovieCoreMotionKinematics.ISeededChainFitWorkspace,
+    ) => void,
   ) => {
     const read: IHumanLimbRead = request(pose, goal);
     const source: AutoMovieCoreMotionKinematics.ISeededChainFitWorkspace = placerOf(

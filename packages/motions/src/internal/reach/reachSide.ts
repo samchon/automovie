@@ -12,8 +12,8 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanBend } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanBend";
-import { AutoMovieMotionHumanDominance } from "../../primitives/human/authoring/variation/AutoMovieMotionHumanDominance";
 import { AutoMovieMotionHumanReach } from "../../primitives/human/authoring/reach/AutoMovieMotionHumanReach";
+import { AutoMovieMotionHumanDominance } from "../../primitives/human/authoring/variation/AutoMovieMotionHumanDominance";
 import { prepareHumanBendTrunk } from "../bend-search/prepareHumanBendTrunk";
 import { readHumanValidation } from "../human-refusal-diagnostics/readHumanValidation";
 import { withContactWarnings } from "../partner-contact/withContactWarnings";
@@ -46,7 +46,9 @@ export function reachSide(
       ? { ...goal, target: props.leftTarget }
       : goal;
   }
-  function strain(side: AutoMovieHumanSide): IAutoMovieResult<number, IAutoMovieMotionError, null> {
+  function strain(
+    side: AutoMovieHumanSide,
+  ): IAutoMovieResult<number, IAutoMovieMotionError, null> {
     const prepared: ReturnType<typeof prepareHumanReachTrajectoryArmResult> = prepareHumanReachTrajectoryArmResult(
       context,
       {
@@ -92,7 +94,9 @@ export function reachSide(
       time,
     );
     return withContactWarnings(
-      !measured.success && measured.errors.every(({ kind }: IAutoMovieMotionError): boolean => kind === "reach")
+      !measured.success && measured.errors.every((
+        { kind }: IAutoMovieMotionError,
+      ): boolean => kind === "reach")
         ? { success: true, value: Infinity }
         : measured,
       prepared,
@@ -108,10 +112,14 @@ export function reachSide(
   ];
   if (!left.success && !right.success)
     return withContactWarnings({ success: false, value: null, errors: [...left.errors, ...right.errors] }, { warnings });
-  if (!left.success) return withContactWarnings({ success: false, errors: left.errors, value: "right" }, { warnings });
-  if (!right.success) return withContactWarnings({ success: false, errors: right.errors, value: "left" }, { warnings });
-  if (left.value < right.value) return withContactWarnings({ success: true, value: "left" }, { warnings });
-  if (right.value < left.value) return withContactWarnings({ success: true, value: "right" }, { warnings });
+  if (!left.success)
+    return withContactWarnings({ success: false, errors: left.errors, value: "right" }, { warnings });
+  if (!right.success)
+    return withContactWarnings({ success: false, errors: right.errors, value: "left" }, { warnings });
+  if (left.value < right.value)
+    return withContactWarnings({ success: true, value: "left" }, { warnings });
+  if (right.value < left.value)
+    return withContactWarnings({ success: true, value: "right" }, { warnings });
   if (left.value === Infinity) {
     const target: IAutoMovieMotionFrameTarget = props.goal.target;
     const leftSlack: ReturnType<ReturnType<typeof AutoMovieMotionHumanReach.prepareMeasure>> =
@@ -124,7 +132,8 @@ export function reachSide(
       AutoMovieMotionHumanReach.prepareMeasure(context, {
         limb: "rightArm", side: "right", target,
       })(time);
-    if (!rightSlack.success) return withContactWarnings(rightSlack, { warnings });
+    if (!rightSlack.success)
+      return withContactWarnings(rightSlack, { warnings });
     warnings.push(...(rightSlack.warnings ?? []));
     if (leftSlack.value.slack !== rightSlack.value.slack)
       return withContactWarnings({

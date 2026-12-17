@@ -1,4 +1,7 @@
-import type { IAutoMovieMotionError, IAutoMovieResult } from "@automovie/interface";
+import type {
+  IAutoMovieMotionError,
+  IAutoMovieResult,
+} from "@automovie/interface";
 
 import { HUMAN_FOOT_BEARING } from "../../foot-support/HUMAN_FOOT_BEARING";
 import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
@@ -28,7 +31,10 @@ export function prepareKneeOffsetCurve(
   let times: number[] = [...marks];
   if (times.length === 1) {
     const value: number = at(times[0]!);
-    return { success: true, value: { heightAt: (): number => value, knots: times } };
+    return {
+      success: true,
+      value: { heightAt: (): number => value, knots: times },
+    };
   }
   for (;;) {
     const curve = prepareViaPoints(

@@ -15,7 +15,13 @@ export function prepareTableArchetype(): Table.IReader {
     Table.Dimension
   >(
     ({ kind, size, height, length, depth, mass, id }) => ({
-      kind, size, height, length, depth, mass, id,
+      kind,
+      size,
+      height,
+      length,
+      depth,
+      mass,
+      id,
     }),
     prepareTableSnapshot,
     readTableOutput,

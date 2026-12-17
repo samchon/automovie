@@ -64,7 +64,8 @@ export function prepareCannonPoint(
         maximum: null,
         unit: "s",
       });
-    if (!admitted.success) return humanValidationFailure(context, admitted.errors);
+    if (!admitted.success)
+      return humanValidationFailure(context, admitted.errors);
   }
   return AutoMovieMotionHumanTouch.touch({
     ...context,

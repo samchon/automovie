@@ -70,11 +70,16 @@ export function compareCaptureInspection(
     for (const path of earlier.keys())
       parts.push({ path, missing: "current", changed: [], unknown: [] });
     parts.sort(
-      (a: IAutoMovieCaptureComparison.IChange, b: IAutoMovieCaptureComparison.IChange): number =>
+      (
+        a: IAutoMovieCaptureComparison.IChange,
+        b: IAutoMovieCaptureComparison.IChange,
+      ): number =>
         order(a.path, b.path),
     );
     if (partial || earlier.size !== 0) return "partial";
-    return parts.length === 0 && left.pose === right.pose ? "unchanged" : "changed";
+    return parts.length === 0 && left.pose === right.pose
+      ? "unchanged"
+      : "changed";
   }
   function order(a: string, b: string): number {
     return a < b ? -1 : a > b ? 1 : 0;

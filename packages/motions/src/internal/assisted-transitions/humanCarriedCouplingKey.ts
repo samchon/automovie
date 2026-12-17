@@ -36,7 +36,8 @@ export function humanCarriedCouplingKey(
   ): IAutoMovieMotionHumanBearing.ICoupleHold | null => {
     const place: IAutoMovieMotionHumanCarried.IHold | null =
       row.holds[index] ?? null;
-    const taken: Taken | null = HUMAN_CARRIED_COUPLING_HOLDS[carry][index] ?? null;
+    const taken: Taken | null = HUMAN_CARRIED_COUPLING_HOLDS[carry][index] ??
+      null;
     return place === null || taken === null
       ? null
       : {
@@ -50,7 +51,8 @@ export function humanCarriedCouplingKey(
         };
   };
   // A hand seat rests the body on its locked hands alone.
-  const seat: boolean = locks(HUMAN_CARRIED_COUPLING_HOLDS[carry][0]) || locks(HUMAN_CARRIED_COUPLING_HOLDS[carry][1]);
+  const seat: boolean = locks(HUMAN_CARRIED_COUPLING_HOLDS[carry][0]) ||
+    locks(HUMAN_CARRIED_COUPLING_HOLDS[carry][1]);
   const nearer: readonly Grip[] | undefined = HUMAN_CARRIED_COUPLING_NEARER[carry];
   return {
     ...(seat ? {} : { rests: row.mine, on: row.theirs }),

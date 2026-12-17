@@ -37,7 +37,11 @@ export async function precheckFilmCamera<Source>(
       ...(cut === undefined ? {} : { cut }),
       seek: async (seconds: number): Promise<void> => production.seek(seconds),
       ...(seekShot === undefined ? {} : {
-        seekShot: async (shot: string, local: number, filmTime: number): Promise<void> =>
+        seekShot: async (
+          shot: string,
+          local: number,
+          filmTime: number,
+        ): Promise<void> =>
           seekShot(shot, local, filmTime),
       }),
     };
@@ -46,11 +50,15 @@ export async function precheckFilmCamera<Source>(
       { entry: 0, shot: name, start: 0, played: film.durationSeconds, offset: 0 },
     ];
     const shots: AutoMovieRenderInspectionCamera.IPrecheckShot[] = entries.map(
-      (entry: IAutoMoviePlaybackEntry): AutoMovieRenderInspectionCamera.IPrecheckShot => ({
+      (
+        entry: IAutoMoviePlaybackEntry,
+      ): AutoMovieRenderInspectionCamera.IPrecheckShot => ({
         id: entry.shot,
         from: entry.start,
         to: entry.start + entry.played,
-        sample: async (filmTime: number): Promise<AutoMovieRenderInspectionCamera.IPrecheckSample> => {
+        sample: async (
+          filmTime: number,
+        ): Promise<AutoMovieRenderInspectionCamera.IPrecheckSample> => {
           await placeDrawLayer(name, placement, entry, filmTime);
           // A focus reader may inspect world matrices or supply world bounds.
           // Settle them before that reader, as the capture host does.

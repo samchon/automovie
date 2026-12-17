@@ -13,8 +13,8 @@ import type { IDrawBeautyLayer } from "../internal/film-compositing/IDrawBeautyL
 import type { IDrawBeautyPlateProps } from "../internal/film-compositing/IDrawBeautyPlateProps";
 import type { IDrawBeautyProps } from "../internal/film-compositing/IDrawBeautyProps";
 import { accumulateFilmSamples } from "../internal/film-compositing/accumulateFilmSamples";
-import type { AutoMovieRenderFilmAlpha } from "../scene/lighting/AutoMovieRenderFilmAlpha";
 import type { AutoMovieRenderTransitionDisplays } from "../scene/animation/AutoMovieRenderTransitionDisplays";
+import type { AutoMovieRenderFilmAlpha } from "../scene/lighting/AutoMovieRenderFilmAlpha";
 import type { IAutoMovieRenderFilmResponseRenderer } from "../scene/lighting/IAutoMovieRenderFilmResponseRenderer";
 import type { AutoMovieRenderDraw } from "./AutoMovieRenderDraw";
 import type { IAutoMovieRenderAccumulateFilmSamplesProps } from "./IAutoMovieRenderAccumulateFilmSamplesProps";

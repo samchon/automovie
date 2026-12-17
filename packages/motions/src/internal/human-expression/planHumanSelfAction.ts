@@ -5,9 +5,9 @@ import type {
 
 import type { AutoMovieMotionHumanAuthoring } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanAuthoring";
 import { admitHumanNumericRange } from "../human-refusal-diagnostics/admitHumanNumericRange";
+import { SELF_ACTION_RAISES } from "./self-action/SELF_ACTION_RAISES";
 import { raiseSelfAction } from "./self-action/raiseSelfAction";
 import { rollSelfAction } from "./self-action/rollSelfAction";
-import { SELF_ACTION_RAISES } from "./self-action/SELF_ACTION_RAISES";
 
 /**
  * A whole-body self action while standing (`IAutoMovieMotionHumanSelfAction`).

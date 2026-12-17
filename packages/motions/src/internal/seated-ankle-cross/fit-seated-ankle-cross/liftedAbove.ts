@@ -66,7 +66,11 @@ export function* liftedAbove(
         yield over;
       }
     }
-    if (yielded !== undefined && highestPose !== undefined && highestPose !== yielded)
+    if (
+      yielded !== undefined &&
+      highestPose !== undefined &&
+      highestPose !== yielded
+    )
       yield highestPose;
   }
 }

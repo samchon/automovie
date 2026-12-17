@@ -1,13 +1,13 @@
 import type {
-  IAutoMovieMesh,
   IAutoMovieDetailedMeshRayCaster,
+  IAutoMovieMesh,
 } from "@automovie/interface";
 
 import { triangleIndicesOf } from "../mesh-topology/triangleIndicesOf";
 import type { IRayHierarchy } from "../spatial-search/IRayHierarchy";
 import { buildRayHierarchy } from "../spatial-search/buildRayHierarchy";
-import { castRayHierarchy } from "./castRayHierarchy";
 import type { IRayRefitTopology } from "./IRayRefitTopology";
+import { castRayHierarchy } from "./castRayHierarchy";
 import { prepareRayRefitTopology } from "./prepareRayRefitTopology";
 import { refitRayHierarchy } from "./refitRayHierarchy";
 
@@ -26,7 +26,11 @@ export function createMeshRayRefitter(
   );
   const tree: IRayHierarchy = buildRayHierarchy(mesh.positions, indices);
   const length: number = mesh.positions.length;
-  const topology: IRayRefitTopology = prepareRayRefitTopology(tree, length / 3, indices);
+  const topology: IRayRefitTopology = prepareRayRefitTopology(
+    tree,
+    length / 3,
+    indices,
+  );
   return (positions: readonly number[]): IAutoMovieDetailedMeshRayCaster => {
     if (positions.length !== length)
       throw new Error(

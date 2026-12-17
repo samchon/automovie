@@ -75,7 +75,12 @@ export namespace AutoMovieRecoveryConicApproximation {
     coordinateMm: number,
     planeToleranceMm: number,
   ): IAutoMovieResult<IAutoMoviePiecewisePlanarCurveSource, IAutoMovieRecoveryError.IAdmission, null> {
-    return prepareRecoveryPlanarSection(curve, frame, coordinateMm, planeToleranceMm);
+    return prepareRecoveryPlanarSection(
+      curve,
+      frame,
+      coordinateMm,
+      planeToleranceMm,
+    );
   }
 
   /**

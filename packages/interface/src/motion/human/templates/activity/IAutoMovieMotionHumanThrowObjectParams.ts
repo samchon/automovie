@@ -1,8 +1,8 @@
 import type { AutoMovieHumanSide } from "../../../../human/anatomy/AutoMovieHumanSide";
 import type { IAutoMovieProjectile } from "../../../../physics/IAutoMovieProjectile";
+import type { IAutoMovieMotionTarget } from "../../../target/IAutoMovieMotionTarget";
 import type { IAutoMovieMotionHumanThrowObjectForm } from "./IAutoMovieMotionHumanThrowObjectForm";
 import type { IAutoMovieMotionHumanThrowObjectLever } from "./IAutoMovieMotionHumanThrowObjectLever";
-import type { IAutoMovieMotionTarget } from "../../../target/IAutoMovieMotionTarget";
 
 /**
  * A one-handed throw that releases a held prop toward a target from planted

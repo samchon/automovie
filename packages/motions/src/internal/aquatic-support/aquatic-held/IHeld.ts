@@ -25,5 +25,8 @@ export interface IHeld {
   readings: readonly IAquaticHeldReading[];
 
   /** Verify fitted and additional poses against the prepared clearance. */
-  clear(readings: readonly IAquaticHeldReading[], fix: string): IAutoMovieResult<undefined, IAutoMovieMotionError, null>;
+  clear(
+    readings: readonly IAquaticHeldReading[],
+    fix: string,
+  ): IAutoMovieResult<undefined, IAutoMovieMotionError, null>;
 }

@@ -26,7 +26,9 @@ export function preparePourLiquid(
   params: IAutoMovieMotionHumanPour.IParams,
   end: number,
   flowing: IFlow | undefined,
-): (t: number) => IAutoMovieResult<IAutoMovieMotionHumanPour.ILiquid, IAutoMovieMotionError, null> {
+): (
+  t: number,
+) => IAutoMovieResult<IAutoMovieMotionHumanPour.ILiquid, IAutoMovieMotionError, null> {
   const filled: ReturnType<typeof volumes> = volumes(params);
   if (!filled.success) return (): typeof filled => filled;
   const flow: IFlow | undefined =
@@ -38,7 +40,9 @@ export function preparePourLiquid(
       ? undefined
       : flowing;
   const room: number = params.capacityMl - params.targetMl;
-  return (t: number): IAutoMovieResult<IAutoMovieMotionHumanPour.ILiquid, IAutoMovieMotionError, null> => {
+  return (
+    t: number,
+  ): IAutoMovieResult<IAutoMovieMotionHumanPour.ILiquid, IAutoMovieMotionError, null> => {
     if (flow === undefined)
       return refuseHumanMotion({
         kind: "parameter",

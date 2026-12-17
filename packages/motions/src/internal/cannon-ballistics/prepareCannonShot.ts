@@ -180,7 +180,8 @@ export function prepareCannonShot<Link extends string>(
       { filmTime: start, point: placement.position },
     );
   }
-  const shotMass: number | undefined = props.mass ?? entity.bodies[0]?.body.mass;
+  const shotMass: number | undefined = props.mass ??
+    entity.bodies[0]?.body.mass;
   if (friction > 0 && (shotMass === undefined || shotMass <= 0)) {
     return refusePropMotion(
       entity.id,
@@ -301,7 +302,9 @@ export function prepareCannonShot<Link extends string>(
   const instants: IAutoMovieMotionEntityPlan.IInstant[] = [
     { name: "launch", time: start },
     ...bounces.map(
-      (bounce: AutoMovieMotionCannon.IBounce): IAutoMovieMotionEntityPlan.IInstant => ({
+      (
+        bounce: AutoMovieMotionCannon.IBounce,
+      ): IAutoMovieMotionEntityPlan.IInstant => ({
         name: `bounce${bounce.index}`,
         time: bounce.time,
       }),

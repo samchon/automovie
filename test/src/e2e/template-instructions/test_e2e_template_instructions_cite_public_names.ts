@@ -175,11 +175,14 @@ function publicDeclarations(
       const declaration: ExportedSymbol = (exported.flags & SymbolFlags.Alias) === 0
         ? exported
         : project.checker.getAliasedSymbol(exported);
-      if (!declaration.declarations.some(({ path: sourcePath }: NodeHandle): boolean => {
+      if (!declaration.declarations.some((
+        { path: sourcePath }: NodeHandle,
+      ): boolean => {
         const relative: string[] = path.relative(packages, sourcePath).split(path.sep);
         return relative[1] === "src" && !relative.includes("internal");
       })) continue;
-      const declarations: IPublishedDeclaration[] = index.get(exported.name) ?? [];
+      const declarations: IPublishedDeclaration[] = index.get(exported.name) ??
+        [];
       declarations.push({ symbol: declaration, checker: project.checker });
       index.set(exported.name, declarations);
     }
@@ -240,7 +243,8 @@ function unresolved(
       !checker.getJsDocTagsOfSymbol(symbol)
         .some((tag: JSDocTagInfo): boolean => tag.name === "internal"),
   );
-  if (symbols.length === 0) return `no package exports ${owner} outside internal/`;
+  if (symbols.length === 0)
+    return `no package exports ${owner} outside internal/`;
   let prefix: string = owner;
   for (const member of members) {
     const next: IPublishedDeclaration[] = [];

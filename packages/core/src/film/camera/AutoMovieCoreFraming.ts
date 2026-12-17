@@ -34,8 +34,8 @@ import { prepareFormationSubjectBox as prepareFormationSubjectBoxImplementation 
 import { unionSubjectBoxes as unionSubjectBoxesImplementation } from "../../internal/shot-framing/unionSubjectBoxes";
 import type { AutoMovieCoreDefaultSubjectHeight } from "../composition/AutoMovieCoreDefaultSubjectHeight";
 import type { AutoMovieCoreFilmTypes } from "../composition/AutoMovieCoreFilmTypes";
-import type { AutoMovieCoreFramingHeightFraction } from "./AutoMovieCoreFramingHeightFraction";
 import type { AutoMovieCoreMinMeasuredSubjectHeight } from "../composition/AutoMovieCoreMinMeasuredSubjectHeight";
+import type { AutoMovieCoreFramingHeightFraction } from "./AutoMovieCoreFramingHeightFraction";
 
 /** Measure subject boxes and rest extents and frame camera subjects. */
 export namespace AutoMovieCoreFraming {

@@ -75,7 +75,9 @@ export namespace AutoMovieHumanF1PathLaw {
    * Where the skeletal datum line (`SKELETON`) crosses each knot's section plane, in the section chart `[u, v]`, mm from the path
    * point; null for a family without a line or a station whose plane the line does not cross.
    */
-  export function skeleton(family: IAutoMovieHumanConicLoft.IFamily): ([number, number] | null)[] {
+  export function skeleton(
+    family: IAutoMovieHumanConicLoft.IFamily,
+  ): ([number, number] | null)[] {
     return humanF1PathLawSkeleton(family);
   }
 
@@ -89,7 +91,11 @@ export namespace AutoMovieHumanF1PathLaw {
    * is the form of the skin there (a breast, a belly, a calf), which the outlines carry, and a path that followed it would bend the
    * section planes' origins as fast as the wall itself. A family on its median line keeps `v = 0`.
    */
-  export function centreLine(family: IAutoMovieHumanConicLoft.IFamily, choice: "path" | "sections", scale?: number): IAutoMovieHumanConicRecentre.ILine {
+  export function centreLine(
+    family: IAutoMovieHumanConicLoft.IFamily,
+    choice: "path" | "sections",
+    scale?: number,
+  ): IAutoMovieHumanConicRecentre.ILine {
     return humanF1PathLawCentreLine(family, choice, scale);
   }
 

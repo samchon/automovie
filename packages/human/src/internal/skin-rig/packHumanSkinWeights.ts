@@ -37,7 +37,10 @@ export function packHumanSkinWeights(
     return { joints, weights, discardedMass: 0 };
   }
   entries.sort(
-    (a: [AutoMovieSkinJoint, number], b: [AutoMovieSkinJoint, number]): number =>
+    (
+      a: [AutoMovieSkinJoint, number],
+      b: [AutoMovieSkinJoint, number],
+    ): number =>
       b[1] - a[1] || AutoMovieCoreText.compareCodeUnits(a[0], b[0]),
   );
   const kept: [AutoMovieSkinJoint, number][] = entries.slice(0, slots);

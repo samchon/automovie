@@ -44,8 +44,8 @@ import { resumeStage } from "../../internal/shot-contract/resumeStage";
 import { shotContractDiagnostic } from "../../internal/shot-contract/shotContractDiagnostic";
 import { validateShotPhysicsAdvice } from "../../internal/shot-contract/validateShotPhysicsAdvice";
 import { validateShotProgramContract } from "../../internal/shot-contract/validateShotProgramContract";
-import { AutoMovieCoreShot } from "./AutoMovieCoreShot";
 import { AutoMovieCoreStage } from "../composition/AutoMovieCoreStage";
+import { AutoMovieCoreShot } from "./AutoMovieCoreShot";
 
 /** Compile a defined shot and realize its contract. */
 export namespace AutoMovieCoreShotContract {
@@ -86,13 +86,15 @@ export namespace AutoMovieCoreShotContract {
     try {
       const contract: IAutoMovieAuthoringDiagnostic[] =
         validateShotProgramContract(props.shot, program);
-      if (contract.length !== 0) return { success: false, value: null, errors: contract };
+      if (contract.length !== 0)
+        return { success: false, value: null, errors: contract };
 
       phase = "stage";
       const advice: IAutoMovieAuthoringDiagnostic[] = validateShotPhysicsAdvice(
         props.runtime.advice ?? [],
       );
-      if (advice.length !== 0) return { success: false, value: null, errors: advice };
+      if (advice.length !== 0)
+        return { success: false, value: null, errors: advice };
 
       const authoredStage: IAutoMovieStagedSet.IResult = AutoMovieCoreStage.stageScene(
         program.script,
@@ -354,7 +356,12 @@ export namespace AutoMovieCoreShotContract {
       createShotContractSubjectReader(props);
     const errors: IAutoMovieAuthoringDiagnostic[] = [];
     const warnings: IAutoMovieAuthoringDiagnostic[] = [];
-    function fail(path: string, value: unknown, field: string, expectation: string): void {
+    function fail(
+      path: string,
+      value: unknown,
+      field: string,
+      expectation: string,
+    ): void {
       errors.push(shotContractDiagnostic({
         kind: "coverage",
         path,
@@ -388,7 +395,9 @@ export namespace AutoMovieCoreShotContract {
         (predicate: IAutoMovieCompiledPredicateResult): boolean =>
           predicate.passed,
       );
-      if (predicates.some((predicate) => !predicate.passed && predicate.actual !== null))
+      if (
+        predicates.some((predicate) => !predicate.passed && predicate.actual !== null)
+      )
         fail(path, predicates, `${field} "${state.id}"`, expectation);
       return { id: state.id, predicates, passed };
     }

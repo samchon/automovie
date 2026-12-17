@@ -271,10 +271,14 @@ export namespace AutoMovieMotionHumanBend {
   ): PresetReader;
   export function prepareSolve(
     props: IFixed,
-  ): (moment: IMoment) => IAutoMovieResult<IAutoMovieVector3, IAutoMovieMotionError, null>;
+  ): (
+    moment: IMoment,
+  ) => IAutoMovieResult<IAutoMovieVector3, IAutoMovieMotionError, null>;
   export function prepareSolve(
     props: IFixed,
-  ): (moment: IMoment) => IAutoMovieResult<IAutoMovieVector3, IAutoMovieMotionError, null> {
+  ): (
+    moment: IMoment,
+  ) => IAutoMovieResult<IAutoMovieVector3, IAutoMovieMotionError, null> {
     return prepareHumanBendSolve(props, prepareArm);
   }
 
@@ -335,10 +339,18 @@ export namespace AutoMovieMotionHumanBend {
   ): (placed: IPlaced) => PlacedPresetReader;
   export function prepareSolveAt(
     props: IFixed,
-  ): (placed: IPlaced) => (goal: IGoal) => IAutoMovieResult<IAutoMovieVector3, IAutoMovieMotionError, null>;
+  ): (
+    placed: IPlaced,
+  ) => (
+    goal: IGoal,
+  ) => IAutoMovieResult<IAutoMovieVector3, IAutoMovieMotionError, null>;
   export function prepareSolveAt(
     props: IFixed,
-  ): (placed: IPlaced) => (goal: IGoal) => IAutoMovieResult<IAutoMovieVector3, IAutoMovieMotionError, null> {
+  ): (
+    placed: IPlaced,
+  ) => (
+    goal: IGoal,
+  ) => IAutoMovieResult<IAutoMovieVector3, IAutoMovieMotionError, null> {
     return prepareHumanBendSolveAt(props, prepareArm);
   }
 
@@ -360,10 +372,14 @@ export namespace AutoMovieMotionHumanBend {
   ): PresetReader;
   export function prepareLevel(
     props: IFixed,
-  ): (moment: IMoment) => IAutoMovieResult<IAutoMovieVector3, IAutoMovieMotionError, null>;
+  ): (
+    moment: IMoment,
+  ) => IAutoMovieResult<IAutoMovieVector3, IAutoMovieMotionError, null>;
   export function prepareLevel(
     props: IFixed,
-  ): (moment: IMoment) => IAutoMovieResult<IAutoMovieVector3, IAutoMovieMotionError, null> {
+  ): (
+    moment: IMoment,
+  ) => IAutoMovieResult<IAutoMovieVector3, IAutoMovieMotionError, null> {
     return prepareHumanBendLevel(props, prepareArm);
   }
 
@@ -388,10 +404,14 @@ export namespace AutoMovieMotionHumanBend {
   ): PresetReader;
   export function prepareForearmLevel(
     props: IFixed,
-  ): (moment: IMoment) => IAutoMovieResult<IAutoMovieVector3, IAutoMovieMotionError, null>;
+  ): (
+    moment: IMoment,
+  ) => IAutoMovieResult<IAutoMovieVector3, IAutoMovieMotionError, null>;
   export function prepareForearmLevel(
     props: IFixed,
-  ): (moment: IMoment) => IAutoMovieResult<IAutoMovieVector3, IAutoMovieMotionError, null> {
+  ): (
+    moment: IMoment,
+  ) => IAutoMovieResult<IAutoMovieVector3, IAutoMovieMotionError, null> {
     return prepareHumanBendForearmLevel(props, prepareArm);
   }
 

@@ -3,4 +3,7 @@ import { compileEnteredGripDrive } from "../part-composition/compileEnteredGripD
 /** A page reaches its authored angle before the hand withdraws. */
 export const preparePageDrive: ReturnType<
   typeof compileEnteredGripDrive<"approach" | "pageHeld" | "pageTurned">
-> = compileEnteredGripDrive<"approach" | "pageHeld" | "pageTurned">("turnPage", "pageTurned");
+> = compileEnteredGripDrive<"approach" | "pageHeld" | "pageTurned">(
+  "turnPage",
+  "pageTurned",
+);

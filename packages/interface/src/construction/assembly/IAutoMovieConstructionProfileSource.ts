@@ -1,7 +1,7 @@
 import type { IAutoMovieGeometryError } from "../../errors/IAutoMovieGeometryError";
 import type { IAutoMovieResult } from "../../errors/IAutoMovieResult";
-import type { IAutoMovieConstructionProfile } from "./IAutoMovieConstructionProfile";
 import type { IAutoMovieViewAxis } from "../chart/IAutoMovieViewAxis";
+import type { IAutoMovieConstructionProfile } from "./IAutoMovieConstructionProfile";
 
 /**
  * Invocation-owned local curve functions and their common section frame. The
@@ -62,7 +62,9 @@ export namespace IAutoMovieConstructionProfileSource {
      * extraction unavailable. An empty array means no retained intervals.
      * Borrow the returned arrays for reading.
      */
-    intervals?(station: number): readonly IAutoMovieConstructionProfile.IInterval[] | null;
+    intervals?(
+      station: number,
+    ): readonly IAutoMovieConstructionProfile.IInterval[] | null;
   }
 
   /**
@@ -136,7 +138,10 @@ export namespace IAutoMovieConstructionProfileSource {
      * millimetre station and original clock. A collapsed tip can still supply a
      * point.
      */
-    point(station: number, clock: number): IAutoMovieResult<IAutoMovieConstructionProfileSource.ILocalVector, IAutoMovieGeometryError, null>;
+    point(
+      station: number,
+      clock: number,
+    ): IAutoMovieResult<IAutoMovieConstructionProfileSource.ILocalVector, IAutoMovieGeometryError, null>;
 
     /**
      * Read local phase derivatives at the same station and clock. Omission uses

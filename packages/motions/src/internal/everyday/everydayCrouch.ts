@@ -113,7 +113,9 @@ export function everydayCrouch(
         },
       },
       ...(["left", "right"] as const).map(
-        (side: "left" | "right"): IAutoMovieMotionHumanPartBearingBear<"descend" | "lowest" | "ascend" | "start" | "end"> => ({
+        (
+          side: "left" | "right",
+        ): IAutoMovieMotionHumanPartBearingBear<"descend" | "lowest" | "ascend" | "start" | "end"> => ({
           type: "bearingBear",
           props: {
             effector: { type: "hand", side, surface: "palm" },

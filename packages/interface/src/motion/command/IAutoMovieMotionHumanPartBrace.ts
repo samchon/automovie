@@ -2,7 +2,9 @@ import type { IAutoMovieMotionHumanBase } from "../human/authoring/IAutoMovieMot
 import type { IAutoMovieMotionHumanBrace } from "../human/balance/IAutoMovieMotionHumanBrace";
 
 /** Fit a braced stance against an anticipated contact on the action clock. */
-export interface IAutoMovieMotionHumanPartBrace<Instant extends string = string> {
+export interface IAutoMovieMotionHumanPartBrace<
+  Instant extends string = string,
+> {
   /** Fit only once the entry and the action clock are available. */
   readonly type: "brace";
 

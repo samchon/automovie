@@ -1,5 +1,5 @@
 import type { IAutoMoviePreparationHost } from "@automovie/interface";
-import { createRequire, Module } from "node:module";
+import { Module, createRequire } from "node:module";
 import * as path from "node:path";
 import { compileFunction } from "node:vm";
 
@@ -14,10 +14,13 @@ export async function runMotionBundle(
   // Bind both names locally so even an asynchronous export cannot replace
   // the process-wide progress callback or report to another preparation.
   const host: IAutoMoviePreparationHost = Object.create(globalThis);
-  host.__automovieMotionProgress = (event: IAutoMoviePreparationHost.IEvent): void => {
+  host.__automovieMotionProgress = (
+    event: IAutoMoviePreparationHost.IEvent,
+  ): void => {
     if (event.type === "action" && event.milliseconds === undefined)
       console.error("prepare:", event.performer, event.act);
-    else if (event.type === "findings") reportMotionFindings(event.errors, write);
+    else if (event.type === "findings")
+      reportMotionFindings(event.errors, write);
   };
   const entry: Module = new Module(filename);
   entry.filename = filename;
@@ -31,7 +34,10 @@ export async function runMotionBundle(
   const track: unknown = await entry.exports.default;
   if (track === undefined)
     throw new Error("A motion module must default-export prepared tracks");
-  return Buffer.from(JSON.stringify(track, (_key: string, value: unknown): unknown => {
+  return Buffer.from(JSON.stringify(track, (
+    _key: string,
+    value: unknown,
+  ): unknown => {
     if (
       typeof value === "function" ||
       typeof value === "symbol" ||

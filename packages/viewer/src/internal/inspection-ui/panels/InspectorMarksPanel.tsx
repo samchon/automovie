@@ -15,7 +15,9 @@ import type { IAutoMovieViewerInspectorAction } from "../../../inspector/IAutoMo
  *
  * Render lists both declared and styled kinds. A kind is checked when the request holds its name as a mark pattern. Typed patterns keep their own controls. Swatches come from supplied or measured styles, and the legend counts what is drawn now.
  */
-export function InspectorMarksPanel(props: IInspectorMarksPanelProps): JSX.Element {
+export function InspectorMarksPanel(
+  props: IInspectorMarksPanelProps,
+): JSX.Element {
   const marks: string[] = props.request.inspection.marks;
   const colors: ReadonlyMap<string, number | undefined> =
     AutoMovieRenderInspectionRequest.listKindOptions(

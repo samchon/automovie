@@ -1,6 +1,6 @@
 import type { IAutoMovieColor } from "../color/IAutoMovieColor";
-import type { IAutoMovieHeightRule } from "../geometry/surface/IAutoMovieHeightRule";
 import type { IAutoMovieVector3 } from "../geometry/primitive/IAutoMovieVector3";
+import type { IAutoMovieHeightRule } from "../geometry/surface/IAutoMovieHeightRule";
 import type { AutoMovieAcousticMaterial } from "../material/AutoMovieAcousticMaterial";
 import type { AutoMovieSurfaceKind } from "./AutoMovieSurfaceKind";
 

@@ -40,21 +40,32 @@ export function retimeToolTransport(
   // points together on this grid before rejecting a missed socket.
   const repaired: IHumanArmTrajectoryReading | undefined =
     repairHumanArmTrajectory(context, laid, true).reading;
-  return repaired === undefined ? laid : admit(repaired) ?? laid;
+  return repaired === undefined ? laid : (admit(repaired) ?? laid);
 
-  function admit(path: IHumanArmTrajectoryReading): IAdmittedHumanArmTrajectory | undefined {
+  function admit(
+    path: IHumanArmTrajectoryReading,
+  ): IAdmittedHumanArmTrajectory | undefined {
     if (!(path.evaluation.worst.value <= HUMAN_ARM_TRAJECTORY_TOLERANCE))
       return undefined;
     const rates: ReturnType<ReturnType<typeof prepareBoundedHumanArmKnotRates>> =
       prepareBoundedHumanArmKnotRates(context)(path.x);
     const span: number = context.times.at(-1)! - context.times[0]!;
-    if (!(prepareHumanArmContinuousDuration(context, () => rates)(path.x) <= span))
+    if (
+      !(prepareHumanArmContinuousDuration(context, () => rates)(path.x) <=
+      span)
+    )
       return undefined;
     return {
       admitted: true,
       refused: "",
       trajectories: path.x.map((_, index: number) =>
-        prepareHumanArmTrajectoryPlayback(context.setups, context.times, path.x, index, rates),
+        prepareHumanArmTrajectoryPlayback(
+          context.setups,
+          context.times,
+          path.x,
+          index,
+          rates,
+        ),
       ),
       read: {
         context,

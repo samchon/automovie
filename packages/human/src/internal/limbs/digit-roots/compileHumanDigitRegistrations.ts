@@ -27,7 +27,9 @@ export function compileHumanDigitRegistrations(
   for (const limb of ["arm", "leg"] as const) {
     if (only !== undefined && limb !== only) continue;
     for (const spec of registrations[limb]) {
-      const ray: Omit<IHumanDigitRay, "dome"> | undefined = rays.get(spec.digit);
+      const ray: Omit<IHumanDigitRay, "dome"> | undefined = rays.get(
+        spec.digit,
+      );
       if (ray === undefined)
         throw new Error("unknown digit registration " + spec.digit);
       if (ordered.has(spec.digit))
@@ -40,6 +42,7 @@ export function compileHumanDigitRegistrations(
   }
   if (ordered.size !== rays.size)
     for (const name of rays.keys())
-      if (!ordered.has(name)) throw new Error("missing digit registration " + name);
+      if (!ordered.has(name))
+        throw new Error("missing digit registration " + name);
   return ordered;
 }

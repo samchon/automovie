@@ -100,7 +100,10 @@ export function prepareHumanTongueContacts(
     const targets: readonly IAutoMovieMeshMorphTarget[] = mesh.targets ?? [];
     const targetIndexByName: Map<string, number> = new Map(
       targets.map(
-        (t: IAutoMovieMeshMorphTarget, i: number): [string, number] => [t.name, i],
+        (t: IAutoMovieMeshMorphTarget, i: number): [string, number] => [
+          t.name,
+          i,
+        ],
       ),
     );
     const morph: ReturnType<typeof AutoMovieCoreSkinning.prepareMorphTargetWeights> =
@@ -117,7 +120,8 @@ export function prepareHumanTongueContacts(
         ? driven.slice()
         : driven;
       if (index >= 0) weights[index] = 1;
-      if (reconstruct) reconstruct.project(bones, output, driven, pose.helpers, weights, matrices);
+      if (reconstruct)
+        reconstruct.project(bones, output, driven, pose.helpers, weights, matrices);
       else skin(bones, output, weights, pose.helpers);
       return output;
     };

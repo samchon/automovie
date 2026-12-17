@@ -1,8 +1,7 @@
-
-import "../../native-body/f1/AutoMovieHumanF1NativeSites";
 import type {
   IAutoMovieHumanF1NativeLaw,
 } from "../../native-body/f1-contracts/IAutoMovieHumanF1NativeLaw";
+import "../../native-body/f1/AutoMovieHumanF1NativeSites";
 import { HUMAN_F1_ROOT_RAILS_LANDING } from "../../shape-curves/f1-root-rails/HUMAN_F1_ROOT_RAILS_LANDING";
 
 /**

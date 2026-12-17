@@ -551,13 +551,40 @@ export function prepareHumanHarmonicField(
           }
           p3Synced = false;
         }
-        const n0: number = advanceChannel(x0, r0b, z0b, p0b, q0b, rz0, pq0, tol0);
+        const n0: number = advanceChannel(
+          x0,
+          r0b,
+          z0b,
+          p0b,
+          q0b,
+          rz0,
+          pq0,
+          tol0,
+        );
         if (n0 < 0) active0 = false;
         else rz0 = n0;
-        const n1: number = advanceChannel(x1, r1b, z1b, p1b, q1b, rz1, pq1, tol1);
+        const n1: number = advanceChannel(
+          x1,
+          r1b,
+          z1b,
+          p1b,
+          q1b,
+          rz1,
+          pq1,
+          tol1,
+        );
         if (n1 < 0) active1 = false;
         else rz1 = n1;
-        const n2: number = advanceChannel(x2, r2b, z2b, p2b, q2b, rz2, pq2, tol2);
+        const n2: number = advanceChannel(
+          x2,
+          r2b,
+          z2b,
+          p2b,
+          q2b,
+          rz2,
+          pq2,
+          tol2,
+        );
         if (n2 < 0) active2 = false;
         else rz2 = n2;
         continue;
@@ -566,10 +593,28 @@ export function prepareHumanHarmonicField(
         iter0 = iteration + 1;
         iter1 = iteration + 1;
         spmv2(p0b, p1b, q0b, q1b);
-        const n0: number = advanceChannel(x0, r0b, z0b, p0b, q0b, rz0, pairPq[0]!, tol0);
+        const n0: number = advanceChannel(
+          x0,
+          r0b,
+          z0b,
+          p0b,
+          q0b,
+          rz0,
+          pairPq[0]!,
+          tol0,
+        );
         if (n0 < 0) active0 = false;
         else rz0 = n0;
-        const n1: number = advanceChannel(x1, r1b, z1b, p1b, q1b, rz1, pairPq[1]!, tol1);
+        const n1: number = advanceChannel(
+          x1,
+          r1b,
+          z1b,
+          p1b,
+          q1b,
+          rz1,
+          pairPq[1]!,
+          tol1,
+        );
         if (n1 < 0) active1 = false;
         else rz1 = n1;
         continue;
@@ -578,10 +623,28 @@ export function prepareHumanHarmonicField(
         iter0 = iteration + 1;
         iter2 = iteration + 1;
         spmv2(p0b, p2b, q0b, q2b);
-        const n0: number = advanceChannel(x0, r0b, z0b, p0b, q0b, rz0, pairPq[0]!, tol0);
+        const n0: number = advanceChannel(
+          x0,
+          r0b,
+          z0b,
+          p0b,
+          q0b,
+          rz0,
+          pairPq[0]!,
+          tol0,
+        );
         if (n0 < 0) active0 = false;
         else rz0 = n0;
-        const n2: number = advanceChannel(x2, r2b, z2b, p2b, q2b, rz2, pairPq[1]!, tol2);
+        const n2: number = advanceChannel(
+          x2,
+          r2b,
+          z2b,
+          p2b,
+          q2b,
+          rz2,
+          pairPq[1]!,
+          tol2,
+        );
         if (n2 < 0) active2 = false;
         else rz2 = n2;
         continue;
@@ -590,10 +653,28 @@ export function prepareHumanHarmonicField(
         iter1 = iteration + 1;
         iter2 = iteration + 1;
         spmv2(p1b, p2b, q1b, q2b);
-        const n1: number = advanceChannel(x1, r1b, z1b, p1b, q1b, rz1, pairPq[0]!, tol1);
+        const n1: number = advanceChannel(
+          x1,
+          r1b,
+          z1b,
+          p1b,
+          q1b,
+          rz1,
+          pairPq[0]!,
+          tol1,
+        );
         if (n1 < 0) active1 = false;
         else rz1 = n1;
-        const n2: number = advanceChannel(x2, r2b, z2b, p2b, q2b, rz2, pairPq[1]!, tol2);
+        const n2: number = advanceChannel(
+          x2,
+          r2b,
+          z2b,
+          p2b,
+          q2b,
+          rz2,
+          pairPq[1]!,
+          tol2,
+        );
         if (n2 < 0) active2 = false;
         else rz2 = n2;
         continue;
@@ -601,19 +682,46 @@ export function prepareHumanHarmonicField(
       if (active0) {
         iter0 = iteration + 1;
         const pq0: number = spmv1(p0b, q0b);
-        const n0: number = advanceChannel(x0, r0b, z0b, p0b, q0b, rz0, pq0, tol0);
+        const n0: number = advanceChannel(
+          x0,
+          r0b,
+          z0b,
+          p0b,
+          q0b,
+          rz0,
+          pq0,
+          tol0,
+        );
         if (n0 < 0) active0 = false;
         else rz0 = n0;
       } else if (active1) {
         iter1 = iteration + 1;
         const pq1: number = spmv1(p1b, q1b);
-        const n1: number = advanceChannel(x1, r1b, z1b, p1b, q1b, rz1, pq1, tol1);
+        const n1: number = advanceChannel(
+          x1,
+          r1b,
+          z1b,
+          p1b,
+          q1b,
+          rz1,
+          pq1,
+          tol1,
+        );
         if (n1 < 0) active1 = false;
         else rz1 = n1;
       } else {
         iter2 = iteration + 1;
         const pq2: number = spmv1(p2b, q2b);
-        const n2: number = advanceChannel(x2, r2b, z2b, p2b, q2b, rz2, pq2, tol2);
+        const n2: number = advanceChannel(
+          x2,
+          r2b,
+          z2b,
+          p2b,
+          q2b,
+          rz2,
+          pq2,
+          tol2,
+        );
         if (n2 < 0) active2 = false;
         else rz2 = n2;
       }

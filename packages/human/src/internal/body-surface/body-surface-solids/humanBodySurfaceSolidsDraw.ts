@@ -83,7 +83,8 @@ export function humanBodySurfaceSolidsDraw(
     if (made?.warnings !== undefined) warnings.push(...made.warnings);
     if (made === undefined) report("solid chains", `${name} is missing`);
     else if (!made.success)
-      for (const error of made.errors) report("solid chains", `${name}: ${error.reason}`, error);
+      for (const error of made.errors)
+        report("solid chains", `${name}: ${error.reason}`, error);
     surfaces.set(name, made?.value ?? null);
   }
 
@@ -117,7 +118,8 @@ export function humanBodySurfaceSolidsDraw(
     );
     if (joined.warnings !== undefined) warnings.push(...joined.warnings);
     if (!joined.success) {
-      for (const error of joined.errors) report("solid seam", `${m.blend}: ${error.reason}`, error);
+      for (const error of joined.errors)
+        report("solid seam", `${m.blend}: ${error.reason}`, error);
       continue;
     }
     groups.push({ name: `${m.blend}/solid`, start });
@@ -138,7 +140,9 @@ export function humanBodySurfaceSolidsDraw(
     let previous: IAutoMovieSolidSurface | undefined;
     let owner: number = -1;
     for (const source of body.points) {
-      const surface: IAutoMovieSolidSurface | null | undefined = surfaces.get(source.chain);
+      const surface: IAutoMovieSolidSurface | null | undefined = surfaces.get(
+        source.chain,
+      );
       if (!surface) {
         valid = false;
         continue;
@@ -149,7 +153,8 @@ export function humanBodySurfaceSolidsDraw(
         AutoMovieCoreSolidMeshTessellate.point(surface, u, v);
       if (sample.warnings !== undefined) warnings.push(...sample.warnings);
       if (!sample.success) {
-        for (const error of sample.errors) report("solid boundary", `${source.chain}: ${error.reason}`, error);
+        for (const error of sample.errors)
+          report("solid boundary", `${source.chain}: ${error.reason}`, error);
         valid = false;
         continue;
       }
@@ -167,11 +172,20 @@ export function humanBodySurfaceSolidsDraw(
       check(face.cycles);
       if (face.domainLoops !== undefined) check(face.domainLoops);
     }
-    function check(cycles: readonly IAutoMovieSolidBody.IPublishedFaceCycle[]): void {
+    function check(
+      cycles: readonly IAutoMovieSolidBody.IPublishedFaceCycle[],
+    ): void {
       for (const cycle of cycles)
         for (const index of cycle.points)
-          if (!Number.isSafeInteger(index) || index < 0 || index >= body.points.length) {
-            report("solid boundary", `${body.name}: missing boundary point ${index}`);
+          if (
+            !Number.isSafeInteger(index) ||
+            index < 0 ||
+            index >= body.points.length
+          ) {
+            report(
+              "solid boundary",
+              `${body.name}: missing boundary point ${index}`,
+            );
             valid = false;
           }
     }
@@ -252,7 +266,8 @@ export function humanBodySurfaceSolidsDraw(
       : null;
     if (generated?.warnings !== undefined) warnings.push(...generated.warnings);
     if (generated !== null && !generated.success) {
-      for (const error of generated.errors) report("face stations", `${name}: ${error.reason}`, error);
+      for (const error of generated.errors)
+        report("face stations", `${name}: ${error.reason}`, error);
       continue;
     }
     let stations: number[] = (generated?.value ?? chain.solid!.stations).filter(
@@ -297,7 +312,8 @@ export function humanBodySurfaceSolidsDraw(
     if (drawn.warnings !== undefined) warnings.push(...drawn.warnings);
 
     if (!drawn.success)
-      for (const error of drawn.errors) report("face triangulation", `${name}: ${error.reason}`, error);
+      for (const error of drawn.errors)
+        report("face triangulation", `${name}: ${error.reason}`, error);
     if (drawn.value === null) continue;
     groups.push({ name: `${name}/solid`, start });
     // An open end meets its event's ring, closes on the chain's pole, or is reported.
@@ -314,7 +330,8 @@ export function humanBodySurfaceSolidsDraw(
         );
         if (j.warnings !== undefined) warnings.push(...j.warnings);
         if (!j.success) {
-          for (const error of j.errors) report("face bridge", `${name}: ${error.reason}`, error);
+          for (const error of j.errors)
+            report("face bridge", `${name}: ${error.reason}`, error);
           continue;
         }
         const n: AutoMovieVector3Tuple = AutoMovieCoreSolidVector.cross(

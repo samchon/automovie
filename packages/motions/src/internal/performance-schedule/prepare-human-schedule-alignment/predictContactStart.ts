@@ -18,7 +18,12 @@ export function predictContactStart(
   for (let round: number = 0; round < rounds; ++round) {
     const trial: number = Math.max(floor, candidate);
     const hint: number | undefined = project(trial);
-    if (hint === undefined || !Number.isFinite(hint) || hint <= 0 || prefix() !== before)
+    if (
+      hint === undefined ||
+      !Number.isFinite(hint) ||
+      hint <= 0 ||
+      prefix() !== before
+    )
       break;
     candidate = target - hint;
     if (candidate < floor) break;

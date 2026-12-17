@@ -2,13 +2,13 @@ import type { IAutoMovieQuaternion } from "../../../geometry/primitive/IAutoMovi
 import type { IAutoMovieVector3 } from "../../../geometry/primitive/IAutoMovieVector3";
 import type { IAutoMovieSwivelSeed } from "../../../pose/IAutoMovieSwivelSeed";
 import type { AutoMovieHumanoidBone } from "../../../skeleton/AutoMovieHumanoidBone";
+import type { IAutoMovieMotionContactFreedom } from "../../contact/IAutoMovieMotionContactFreedom";
+import type { IAutoMovieMotionHumanPrimitive } from "../authoring/IAutoMovieMotionHumanPrimitive";
 import type { IAutoMovieHumanEffectorPointLimit } from "../templates/interaction/IAutoMovieHumanEffectorPointLimit";
+import type { IAutoMovieMotionHumanColliders } from "../templates/interaction/IAutoMovieMotionHumanColliders";
 import type { IAutoMovieHumanLimbGoalAxisRange } from "./IAutoMovieHumanLimbGoalAxisRange";
 import type { IAutoMovieHumanLimbGoalAxisValues } from "./IAutoMovieHumanLimbGoalAxisValues";
 import type { IAutoMovieHumanLimbReference } from "./IAutoMovieHumanLimbReference";
-import type { IAutoMovieMotionContactFreedom } from "../../contact/IAutoMovieMotionContactFreedom";
-import type { IAutoMovieMotionHumanColliders } from "../templates/interaction/IAutoMovieMotionHumanColliders";
-import type { IAutoMovieMotionHumanPrimitive } from "../authoring/IAutoMovieMotionHumanPrimitive";
 
 /**
  * Position an arm or leg effector.

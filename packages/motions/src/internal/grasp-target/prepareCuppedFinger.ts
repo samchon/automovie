@@ -1,4 +1,8 @@
-import { AutoMovieCoreBoneIndex, AutoMovieCoreKinematics, AutoMovieCoreVector3 } from "@automovie/core";
+import {
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreKinematics,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieCurlChainUntilContact,
   IAutoMovieMotionHumanBody,
@@ -24,13 +28,26 @@ export function prepareCuppedFinger(
   const middle = chain.bones[1]!;
   const distal = chain.bones[2]!;
   const pivot = body.rest[AutoMovieCoreBoneIndex[middle]]!;
-  const proximalLength = AutoMovieCoreVector3.distance(body.rest[AutoMovieCoreBoneIndex[chain.bones[0]!]]!, pivot);
-  const middleLength = AutoMovieCoreVector3.distance(pivot, body.rest[AutoMovieCoreBoneIndex[distal]]!);
+  const proximalLength = AutoMovieCoreVector3.distance(
+    body.rest[AutoMovieCoreBoneIndex[chain.bones[0]!]]!,
+    pivot,
+  );
+  const middleLength = AutoMovieCoreVector3.distance(
+    pivot,
+    body.rest[AutoMovieCoreBoneIndex[distal]]!,
+  );
   const distalLength = AutoMovieCoreVector3.length(chain.tip);
-  const pip = AutoMovieCoreKinematics.prepareClampJointToSkeletonOf(middle, body.skeleton);
-  const dip = AutoMovieCoreKinematics.prepareClampJointToSkeletonOf(distal, body.skeleton);
+  const pip = AutoMovieCoreKinematics.prepareClampJointToSkeletonOf(
+    middle,
+    body.skeleton,
+  );
+  const dip = AutoMovieCoreKinematics.prepareClampJointToSkeletonOf(
+    distal,
+    body.skeleton,
+  );
   return (joints, radius) => {
-    if (joints[middle] !== undefined || joints[distal] !== undefined) return joints;
+    if (joints[middle] !== undefined || joints[distal] !== undefined)
+      return joints;
     const half = (length: number, index: number): number =>
       Math.atan2(length / 2, radius + chain.radii[index]!) * 180 / Math.PI;
     const between: number = half(middleLength, 1);

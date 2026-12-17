@@ -1,8 +1,8 @@
 import type { IAutoMovieArchetypeError } from "@automovie/interface";
 
-import type { AutoMovieArchetypeCamel } from "../../animals/wildlife/AutoMovieArchetypeCamel";
 import type { AutoMovieArchetypeQuadrupedBody } from "../../animals/domestic/AutoMovieArchetypeQuadrupedBody";
 import type { AutoMovieArchetypeQuadrupedEquipment } from "../../animals/domestic/AutoMovieArchetypeQuadrupedEquipment";
+import type { AutoMovieArchetypeCamel } from "../../animals/wildlife/AutoMovieArchetypeCamel";
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import type { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { prepareQuadrupedEquipmentArchetype } from "../quadruped-equipment/prepareQuadrupedEquipmentArchetype";

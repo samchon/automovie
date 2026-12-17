@@ -31,7 +31,9 @@ export function prepareBetweenFrameTarget(
   return (binding: IEntityBinding): IEntityReader => {
     const fromEntity: IEntityReader = a(binding);
     const toEntity: IEntityReader = b(binding);
-    const fixed: boolean = allWorld && fromEntity.fixed !== undefined && toEntity.fixed !== undefined;
+    const fixed: boolean = allWorld &&
+      fromEntity.fixed !== undefined &&
+      toEntity.fixed !== undefined;
     const first: HumanFrameAtResult = prepareFrameTargetTransform(
       binding.scope,
       fromEntity,

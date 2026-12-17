@@ -22,7 +22,10 @@ import type { AutoMovieMotionHumanLocomotion } from "../../locomotion/walking/Au
  */
 export namespace AutoMovieMotionHumanCarrying {
   /** A rigid prop already held by its two sites on a level work surface. */
-  export interface ITabletop extends Pick<IParams, "prop" | "leftSite" | "rightSite"> {
+  export interface ITabletop extends Pick<
+    IParams,
+    "prop" | "leftSite" | "rightSite"
+  > {
     /** Fixed seconds from the displayed pose to the destination. */
     seconds: number;
   }

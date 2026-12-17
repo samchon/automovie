@@ -1,4 +1,7 @@
-import type { IAutoMovieMotionError, IAutoMovieResult } from "@automovie/interface";
+import type {
+  IAutoMovieMotionError,
+  IAutoMovieResult,
+} from "@automovie/interface";
 
 import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 import { prepareHumanAdaptiveKnots } from "../posture-curves/prepareHumanAdaptiveKnots";
@@ -28,9 +31,10 @@ export function prepareSupportCurve(
     end: 1,
     finest,
     tolerance: { kind: "absolute", absolute: tolerance },
-    evaluate: (share) => share === 0 || share === 1
-      ? zero
-      : sample(share).map((value, i) => value - chord(i, share)),
+    evaluate: (share) =>
+      share === 0 || share === 1
+        ? zero
+        : sample(share).map((value, i) => value - chord(i, share)),
   });
   function read(share: number): readonly number[] {
     if (share <= 0) return first;
@@ -49,7 +53,9 @@ export function prepareSupportCurve(
     const share: number = a + (b - a) / 2;
     const actual = sample(share);
     const fitted = read(share);
-    const error: number = Math.max(...actual.map((value, j) => Math.abs(value - fitted[j]!)));
+    const error: number = Math.max(
+      ...actual.map((value, j) => Math.abs(value - fitted[j]!)),
+    );
     if (!(error <= tolerance))
       return refuseHumanMotion({
         kind: "reach", axis: "stances", value: error,

@@ -10,14 +10,14 @@ import type {
 } from "@automovie/interface";
 
 import type { ISchedulePlacementWalk } from "./ISchedulePlacementWalk";
-import { listScheduleCueNames } from "./listScheduleCueNames";
-import { refuseSchedulePlacement } from "./refuseSchedulePlacement";
 import { findScheduleAnchor } from "./findScheduleAnchor";
 import { leadingScheduleIntent } from "./leadingScheduleIntent";
 import { listScheduleAnchors } from "./listScheduleAnchors";
+import { listScheduleCueNames } from "./listScheduleCueNames";
 import { prepareScheduleResume } from "./prepareScheduleResume";
 import { readScheduleAnchor } from "./readScheduleAnchor";
 import { readScheduleInstant } from "./readScheduleInstant";
+import { refuseSchedulePlacement } from "./refuseSchedulePlacement";
 
 /**
  * Prepare to place a part at an anchor's instant plus an offset, or, when it
@@ -37,13 +37,24 @@ import { readScheduleInstant } from "./readScheduleInstant";
 export function prepareAtPlacement(
   walk: ISchedulePlacementWalk,
   node: IAutoMovieCompositionAt,
-  place: (part: IAutoMovieComposition) => (start: number) => IAutoMovieResult<number, IAutoMovieError.Mapper["schedule" | "motion"], null>,
-): (start: number) => IAutoMovieResult<number, IAutoMovieError.Mapper["schedule" | "motion"], null> {
+  place: (
+    part: IAutoMovieComposition,
+  ) => (
+    start: number,
+  ) => IAutoMovieResult<number, IAutoMovieError.Mapper["schedule" | "motion"], null>,
+): (
+  start: number,
+) => IAutoMovieResult<number, IAutoMovieError.Mapper["schedule" | "motion"], null> {
   const first: IAutoMovieIntent | undefined =
     leadingScheduleIntent(node.part);
   const placePart: ReturnType<typeof place> = place(node.part);
-  const resume: ReturnType<typeof prepareScheduleResume> = prepareScheduleResume(walk, first);
-  return (start: number): IAutoMovieResult<number, IAutoMovieError.Mapper["schedule" | "motion"], null> => {
+  const resume: ReturnType<typeof prepareScheduleResume> = prepareScheduleResume(
+    walk,
+    first,
+  );
+  return (
+    start: number,
+  ): IAutoMovieResult<number, IAutoMovieError.Mapper["schedule" | "motion"], null> => {
     if (node.event === undefined && node.index !== undefined)
       return refuseSchedulePlacement(
         walk.site!(),

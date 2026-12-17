@@ -8,7 +8,9 @@ export function scalePlanarPolygon(
   factor: number,
 ): AutoMovieCorePhysicalPlanarPolygon.IPoint[] {
   return polygon.map(
-    (p: AutoMovieCorePhysicalPlanarPolygon.IPoint): AutoMovieCorePhysicalPlanarPolygon.IPoint => ({
+    (
+      p: AutoMovieCorePhysicalPlanarPolygon.IPoint,
+    ): AutoMovieCorePhysicalPlanarPolygon.IPoint => ({
       x: about.x + factor * (p.x - about.x),
       y: about.y + factor * (p.y - about.y),
     }),

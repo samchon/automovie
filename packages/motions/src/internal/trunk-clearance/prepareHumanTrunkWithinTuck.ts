@@ -84,7 +84,8 @@ export function prepareHumanTrunkWithinTuck(
         hip.axis,
       );
       const reach: number =
-        radius(goal) + Math.sqrt(Math.max(0, tolerance * tolerance - along * along));
+        radius(goal) +
+          Math.sqrt(Math.max(0, tolerance * tolerance - along * along));
       if (far - reach <= 8 * Number.EPSILON * Math.max(far, reach)) break;
       const resolved: IAutoMovieResolvedBones = bones(
         authored(tucked, tucked.joints),
@@ -104,7 +105,9 @@ export function prepareHumanTrunkWithinTuck(
           ),
         );
       const flexion: number = tucked.joints[joint]?.[0] ?? 0;
-      const room: number = (limits[joint]?.flexion.maximum ?? flexion) - flexion;
+      const room: number = (limits[joint]?.flexion.maximum ??
+        flexion) -
+        flexion;
       const turn: number = Math.min(
         room,
         ((opening(far) - opening(reach)) * 180) / Math.PI,

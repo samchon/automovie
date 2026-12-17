@@ -6,8 +6,10 @@ import type { IHumanCurvatureMatchParams } from "../../limbs/curvature-match/IHu
  * The stations belong to the measured path, in mm. They are fitted
  * observations, independent of the joints that define the path.
  */
-export interface IHumanMeasuredMatch
-  extends Omit<IHumanCurvatureMatchParams, "anchor"> {
+export interface IHumanMeasuredMatch extends Omit<
+  IHumanCurvatureMatchParams,
+  "anchor"
+> {
   /** Lateral contact on +v or -v. */
   readonly side: "positive" | "negative";
 

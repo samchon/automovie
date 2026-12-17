@@ -6,5 +6,8 @@ import { WARDROBE_FOOT_BISECTIONS } from "./WARDROBE_FOOT_BISECTIONS";
  * when dividing a subnormal bracket by the number of subdivisions.
  */
 export function wardrobeFootAngleResolution(degrees: number): number {
-  return Math.max(Number.MIN_VALUE, Math.min(0.001, degrees / 2 ** WARDROBE_FOOT_BISECTIONS));
+  return Math.max(
+    Number.MIN_VALUE,
+    Math.min(0.001, degrees / 2 ** WARDROBE_FOOT_BISECTIONS),
+  );
 }

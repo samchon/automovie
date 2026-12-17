@@ -1,6 +1,6 @@
-import type { AutoMovieHostCapture } from "../../capture/AutoMovieHostCapture";
 import * as fs from "node:fs/promises";
 
+import type { AutoMovieHostCapture } from "../../capture/AutoMovieHostCapture";
 import type { AutoMovieHostReview } from "../../review/AutoMovieHostReview";
 import { planCaptureChromiumLaunch } from "../capture/planCaptureChromiumLaunch";
 

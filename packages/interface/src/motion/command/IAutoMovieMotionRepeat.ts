@@ -1,5 +1,5 @@
-import type { IAutoMovieMotionOperand } from "./IAutoMovieMotionOperand";
 import type { IAutoMovieMotionCall } from "./IAutoMovieMotionCall";
+import type { IAutoMovieMotionOperand } from "./IAutoMovieMotionOperand";
 
 /** Invoke a nested body in ascending iteration order. */
 export interface IAutoMovieMotionRepeat {

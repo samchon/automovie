@@ -65,10 +65,16 @@ export function humanCanonicalBodyPrepare(
   const headRadius: number = girth(params.head.circumference);
   const wristRadius = girth(measures.wristCircumference);
   const hands = sources.limbs.arms;
-  const left = humanCanonicalBodyDigitRadii(measures.sex, hands.left.length / hands.scale);
+  const left = humanCanonicalBodyDigitRadii(
+    measures.sex,
+    hands.left.length / hands.scale,
+  );
   const right = hands.left.length === hands.right.length
     ? left
-    : humanCanonicalBodyDigitRadii(measures.sex, hands.right.length / hands.scale);
+    : humanCanonicalBodyDigitRadii(
+        measures.sex,
+        hands.right.length / hands.scale,
+      );
   // A single observed caliper also constrains the inferred companion
   // dimension. Only a site without observations uses the stock ring.
   const sections: Record<string, IAutoMovieResolveHumanoidRingModules.ISection> = {};

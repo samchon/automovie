@@ -30,7 +30,12 @@ export function towingCartArchetype(
     "frontRightSpin",
   );
   const pivot: IAutoMovieVector3 = steering.frame.translation;
-  if (front !== null && (front.x !== pivot.x || front.y !== pivot.y || front.z !== pivot.z))
+  if (
+    front !== null &&
+    (front.x !== pivot.x ||
+    front.y !== pivot.y ||
+    front.z !== pivot.z)
+  )
     report(steering, "The actual front steering pivot must lie on the declared wheel axle",
       "align the steering contact with the two front wheel centres");
   const axle: IAutoMovieVector3 | null = pair("rearLeftSpin", "rearRightSpin");
@@ -47,7 +52,11 @@ export function towingCartArchetype(
     warnings,
   };
 
-  function report(contact: IAutoMovieAffordance, reason: string, fix: string): void {
+  function report(
+    contact: IAutoMovieAffordance,
+    reason: string,
+    fix: string,
+  ): void {
     errors.push(
       createArchetypeError({
         kind: "affordance",
@@ -61,7 +70,9 @@ export function towingCartArchetype(
     );
   }
 
-  function wheel(id: AutoMovieArchetypeCart.Affordance): IAutoMovieAffordance | null {
+  function wheel(
+    id: AutoMovieArchetypeCart.Affordance,
+  ): IAutoMovieAffordance | null {
     const read: ReturnType<typeof cart.affordanceResult> = cart.affordanceResult(
       id,
     );

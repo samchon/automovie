@@ -128,21 +128,26 @@ export function prepareHumanLashRow(
   // G(u), the cumulative density over the span as a fraction of the middle's.
   const whole: number = corner + 2 * (1 - corner) / Math.PI;
   const lashes: number = Math.floor(rule.density * span * whole);
-  if (lashes < 1) return fault(null, "the lash-bearing margin is too short for one lash");
+  if (lashes < 1)
+    return fault(null, "the lash-bearing margin is too short for one lash");
   const sideWord: number = side === "left" ? 0 : 1;
   const rowWord: number = row === "upper" ? 0 : 1;
   const roots: IHumanLashRoot[] = [];
   const nominal: number[] = [];
   for (let order: number = 0; order < lashes; ++order) {
     const block: [number, number, number, number] = AutoMovieCoreRandom.philox4x32(
-      [order, rowWord, sideWord, 0], KEY,
+      [order, rowWord, sideWord, 0],
+      KEY,
     );
     const h0: number = block[0] / UNIT;
     const h1: number = block[1] / UNIT;
     const h2: number = block[2] / UNIT;
     const h3: number = block[3] / UNIT;
-    const h4: number = AutoMovieCoreRandom.philox4x32([order, rowWord, sideWord, 1], KEY)[0] / UNIT;
-    const u: number = invert((order + 0.5 + rule.jitter * (2 * h0 - 1)) / lashes * whole);
+    const h4: number = AutoMovieCoreRandom.philox4x32([order, rowWord, sideWord, 1], KEY)[0] /
+      UNIT;
+    const u: number = invert(
+      (order + 0.5 + rule.jitter * (2 * h0 - 1)) / lashes * whole,
+    );
     const s: number = start + u * span;
     // The edge whose rest interval holds s; zero-length edges hold nothing.
     let lo: number = 0;
@@ -160,9 +165,11 @@ export function prepareHumanLashRow(
     if (!readHumanLashTangent(positions, edge, weight, frame))
       return fault(edge[1], "the ciliary line has no tangent at a root");
     const column: [number, number] | null = opposite();
-    if (column === null) return fault(edge[1], "no posterior margin lies opposite a root");
+    if (column === null)
+      return fault(edge[1], "no posterior margin lies opposite a root");
     const binding: Pick<IHumanLashRoot, "edge" | "weight" | "posterior" | "posteriorWeight" | "away"> = {
-      edge, weight,
+      edge,
+      weight,
       posterior: [posterior[column[0]]!, posterior[column[0] + 1]!],
       posteriorWeight: column[1],
       away: 1,
@@ -171,13 +178,16 @@ export function prepareHumanLashRow(
       return fault(edge[1], "the margin has no depth at a root");
     // At rest the upper lid's away axis points up and the lower lid's down.
     const rise: number = frame[10]!;
-    if (rise === 0) return fault(edge[1], "the margin frame does not separate the lids at a root");
+    if (rise === 0)
+      return fault(edge[1], "the margin frame does not separate the lids at a root");
     const away: 1 | -1 = (rise > 0) === (row === "upper") ? 1 : -1;
     nominal.push(
       (rule.shortest + (1 - rule.shortest) * bump(u, rule.peak)) * (1 - rule.lengthSpread * h1),
     );
     roots.push({
-      side, row, order,
+      side,
+      row,
+      order,
       arc: s,
       edge,
       weight,
@@ -217,10 +227,16 @@ export function prepareHumanLashRow(
     let above: number = 1;
     let u: number = value / whole;
     for (let step: number = 0; step < 64; ++step) {
-      const error: number = corner * u + (1 - corner) * (1 - Math.cos(Math.PI * u)) / Math.PI - value;
+      const error: number = corner * u + (1 -
+        corner) * (1 -
+        Math.cos(Math.PI * u)) / Math.PI -
+        value;
       if (error > 0) above = u;
       else below = u;
-      let next: number = u - error / (corner + (1 - corner) * Math.sin(Math.PI * u));
+      let next: number = u -
+        error / (corner +
+        (1 -
+        corner) * Math.sin(Math.PI * u));
       if (!(next > below && next < above)) next = (below + above) / 2;
       if (Math.abs(next - u) <= 1e-15) return next;
       u = next;

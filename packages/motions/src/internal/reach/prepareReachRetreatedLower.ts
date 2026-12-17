@@ -88,7 +88,9 @@ export function prepareReachRetreatedLower(
       );
     if (!beneath.success) return { success: true, value: undefined };
     const keys: readonly IHumanChangeKey[] = beneath.value;
-    const weightOf: (t: number) => number = prepareInfluenceKeyWeight(influence);
+    const weightOf: (t: number) => number = prepareInfluenceKeyWeight(
+      influence,
+    );
     const solve: ReturnType<typeof prepareReachDepth> =
       prepareReachDepth(influence, keys, misses, check, roomOf);
     const base: IHumanTrunkPoseCrouchFit = prepareHumanTrunkPoseCrouch(
@@ -111,17 +113,22 @@ export function prepareReachRetreatedLower(
           );
       }
       if (!Number.isFinite(displacement)) return undefined;
-      return displacement === 0
-        ? straight
-        : { ...straight, displacement };
+      return displacement === 0 ? straight : { ...straight, displacement };
     }
     const found: number | null = solve(retreated, true);
     if (found === null) return { success: true, value: undefined };
     // The prepared crouch, read where each goal arrives, keeps it within the
     // arm.
     const fitted: ReturnType<typeof prepareHumanTrunkCrouchCandidate<string>> =
-      prepareHumanTrunkCrouchCandidate(context, { ...window, depth: found, pitch: 0 });
-    if (!fitted.success || !reachesLowered(context, check, fitted.value.trunk, misses))
+      prepareHumanTrunkCrouchCandidate(context, {
+        ...window,
+        depth: found,
+        pitch: 0,
+      });
+    if (
+      !fitted.success ||
+      !reachesLowered(context, check, fitted.value.trunk, misses)
+    )
       return { success: true, value: undefined };
     return withContactWarnings({ success: true, value: fitted.value }, fitted);
   };

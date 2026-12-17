@@ -10,11 +10,14 @@ import type { IAutoMovieMesh } from "@automovie/interface";
  * @param mesh Hair whose guides each span the whole U range.
  * @returns Three numbers per vertex, metres.
  */
-export function widenHumanHair(mesh: Pick<IAutoMovieMesh, "indices" | "positions" | "uvs">): Float32Array {
+export function widenHumanHair(
+  mesh: Pick<IAutoMovieMesh, "indices" | "positions" | "uvs">,
+): Float32Array {
   const { positions }: typeof mesh = mesh;
   const indices: number[] | null = mesh.indices;
   const uvs: number[] | null = mesh.uvs;
-  if (indices === null || uvs === null) throw new Error("Expected indexed hair with UVs.");
+  if (indices === null || uvs === null)
+    throw new Error("Expected indexed hair with UVs.");
   const result: Float32Array = new Float32Array(positions.length);
   const rows: Uint8Array = new Uint8Array(positions.length / 3);
   for (let i: number = 0; i < indices.length; i += 3) {
@@ -30,7 +33,12 @@ export function widenHumanHair(mesh: Pick<IAutoMovieMesh, "indices" | "positions
         rows[vertex] = own;
         for (let axis: number = 0; axis < 3; ++axis)
           result[3 * vertex + axis] =
-            (uvs[2 * vertex]! - 0.5) * (positions[3 * b + axis]! - positions[3 * a + axis]!) / span;
+            (uvs[2 *
+              vertex]! -
+              0.5) * (positions[3 * b +
+              axis]! -
+              positions[3 * a +
+              axis]!) / span;
       }
     }
   }

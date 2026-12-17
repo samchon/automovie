@@ -70,5 +70,7 @@ function socketed(
     return target.axes === "world" || target.axes === "root"
       ? false
       : socketed(context, target[target.axes ?? "a"]);
-  return (target.type === "offset" || target.type === "turn") && socketed(context, target.of);
+  return (target.type === "offset" ||
+    target.type === "turn") &&
+    socketed(context, target.of);
 }

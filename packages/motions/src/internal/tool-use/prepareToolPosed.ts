@@ -1,5 +1,8 @@
 import { AutoMovieCoreQuaternion, AutoMovieCoreVector3 } from "@automovie/core";
-import type { IAutoMovieQuaternion, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieQuaternion,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import { prepareHumanHandAlignment } from "../hand-kinematics/prepareHumanHandAlignment";
 import type { IToolWork } from "./IToolWork";

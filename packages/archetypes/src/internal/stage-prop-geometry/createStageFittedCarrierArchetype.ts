@@ -39,7 +39,10 @@ export function createStageFittedCarrierArchetype(
       fix: "give the carrier its own scene id",
     }));
   let envelope: IStageFittedCarrierEnvelope | undefined;
-  if (display?.archetype !== "stageBladeProp" || display.name !== "padded longsword stage prop")
+  if (
+    display?.archetype !== "stageBladeProp" ||
+    display.name !== "padded longsword stage prop"
+  )
     errors.push(invalidEnvelopeStageFittedCarrier(display?.id));
   else
     try {
@@ -48,7 +51,8 @@ export function createStageFittedCarrierArchetype(
       if (!(isArchetypeError(error))) throw error;
       errors.push(error);
     }
-  if (envelope === undefined || errors.length > 0) return refusedArchetypeConstruction(errors);
+  if (envelope === undefined || errors.length > 0)
+    return refusedArchetypeConstruction(errors);
   const { tip, guardTop, radius }: IStageFittedCarrierEnvelope = envelope;
   const inner: number = 2 * (radius + STAGE_FITTED_CARRIER_GAP);
   const outer: number = inner + 2 * STAGE_FITTED_CARRIER_WALL;

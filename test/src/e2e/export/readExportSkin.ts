@@ -1,5 +1,8 @@
 import * as THREE from "three";
-import { type GLTF, GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
+import {
+  GLTFLoader,
+  type GLTF,
+} from "three/examples/jsm/loaders/GLTFLoader.js";
 
 /** Read every deformed vertex from the external player in world space. */
 export async function readExportSkin(
@@ -7,8 +10,12 @@ export async function readExportSkin(
   observe?: (skin: THREE.SkinnedMesh, gltf: GLTF, rest: boolean) => void,
 ): Promise<number[]> {
   const gltf: GLTF = await new GLTFLoader().loadAsync(uri);
-  if (gltf.animations.length !== (probes ? 1 : 0)) throw new Error("Unexpected skin animation count.");
-  const meshes: THREE.Object3D[] = gltf.scene.getObjectsByProperty("isSkinnedMesh", true);
+  if (gltf.animations.length !== (probes ? 1 : 0))
+    throw new Error("Unexpected skin animation count.");
+  const meshes: THREE.Object3D[] = gltf.scene.getObjectsByProperty(
+    "isSkinnedMesh",
+    true,
+  );
   const skin: THREE.Object3D | undefined = meshes[0];
   if (meshes.length !== 1 || !(skin instanceof THREE.SkinnedMesh))
     throw new Error("Expected one articulated skin.");
@@ -19,17 +26,21 @@ export async function readExportSkin(
   try {
     if (walk) {
       const clip = gltf.animations[0]!;
-      if (clip.tracks.length !== walk.tracks) throw new Error("Incomplete walk.");
+      if (clip.tracks.length !== walk.tracks)
+        throw new Error("Incomplete walk.");
       for (const track of clip.tracks)
         for (const t of walk.times)
-          if (!track.times.includes(Math.fround(t))) throw new Error("Missing walk event at " + t);
+          if (!track.times.includes(Math.fround(t)))
+            throw new Error("Missing walk event at " + t);
       // Emulate a recipient dropping exactly one channel from a valid file.
       if (walk.omit) {
         const bone = skin.skeleton.bones.find((joint) =>
           "/nodes/" + gltf.parser.associations.get(joint)?.nodes === walk.omit);
         if (!bone) throw new Error("Cannot locate the omitted joint.");
-        clip.tracks = clip.tracks.filter((track) => track.name !== bone.name + ".quaternion");
-        if (clip.tracks.length !== walk.tracks - 1) throw new Error("Expected one omitted rotation.");
+        clip.tracks =
+          clip.tracks.filter((track) => track.name !== bone.name + ".quaternion");
+        if (clip.tracks.length !== walk.tracks - 1)
+          throw new Error("Expected one omitted rotation.");
       }
     }
     const action = probes && mixer.clipAction(gltf.animations[0]!);
@@ -57,7 +68,10 @@ export async function readExportSkin(
     mixer.stopAllAction();
     mixer.uncacheRoot(gltf.scene);
     skin.skeleton.dispose();
-    for (const mesh of gltf.scene.getObjectsByProperty("isMesh", true) as THREE.Mesh[]) {
+    for (
+      const mesh of
+      gltf.scene.getObjectsByProperty("isMesh", true) as THREE.Mesh[]
+    ) {
       mesh.geometry.dispose();
       for (const material of [mesh.material].flat()) material.dispose();
     }
@@ -80,7 +94,12 @@ function checkAngularRates(clip: THREE.AnimationClip): void {
       a.fromArray(track.values, 4 * (i - 1)).normalize();
       b.fromArray(track.values, 4 * i).normalize();
       const sign = a.dot(b) < 0 ? -1 : 1;
-      const chord = Math.hypot(a.x - sign * b.x, a.y - sign * b.y, a.z - sign * b.z, a.w - sign * b.w);
+      const chord = Math.hypot(
+        a.x - sign * b.x,
+        a.y - sign * b.y,
+        a.z - sign * b.z,
+        a.w - sign * b.w,
+      );
       // The unit quaternion chord is 2 sin(theta / 4). A constant
       // angular rate of half a turn per 30 Hz viewing interval aliases
       // the direction of motion. This is a playback screen, not a

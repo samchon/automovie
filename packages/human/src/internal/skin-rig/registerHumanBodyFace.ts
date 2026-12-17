@@ -1,4 +1,7 @@
-import { AutoMovieCoreMath, AutoMovieCoreViewOutlineRead } from "@automovie/core";
+import {
+  AutoMovieCoreMath,
+  AutoMovieCoreViewOutlineRead,
+} from "@automovie/core";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieHumanBodyPreparation,
@@ -30,7 +33,9 @@ export function registerHumanBodyFace(
   if (jaw === undefined) throw new Error("Missing jaw centre");
   const medial = landmarks.endocanthion;
   if (medial === undefined) throw new Error("Missing medial eye margins");
-  function eye(side: "left" | "right"): NonNullable<IAutoMovieHumanFaceLandmarks["leftEye"]> {
+  function eye(
+    side: "left" | "right",
+  ): NonNullable<IAutoMovieHumanFaceLandmarks["leftEye"]> {
     const seat = eyes.find((item) => item.side === side);
     if (seat === undefined) throw new Error(`Missing ${side} globe`);
     return {
@@ -59,9 +64,13 @@ export function registerHumanBodyFace(
     const slope = (front(hi) - start) / (hi - lo);
     const { at, value } = AutoMovieCoreMath.bracketedMinimum(
       (y: number): number => front(y) - (start + slope * (y - lo)),
-      lo, hi, Math.sqrt(Number.EPSILON) * (hi - lo),
+      lo,
+      hi,
+      Math.sqrt(Number.EPSILON) * (hi - lo),
     );
-    if (!(value < 0)) throw new Error(`No recessed facial profile between ${lo} and ${hi} mm`);
+    if (!(value <
+      0))
+      throw new Error(`No recessed facial profile between ${lo} and ${hi} mm`);
     return [start + slope * (at - lo) + value, at];
   }
   const cervical = crease(plan.neck.level, plan.menton);
@@ -99,7 +108,10 @@ export function registerHumanBodyFace(
       pogonion: [...marks.pogonion, 0],
       menton: [...marks.menton, 0],
       cheilion: reflect(corner),
-      tragion: [...marks.tragion, humanHeadMassPartHalfWidth(plan, marks.tragion[1])],
+      tragion: [
+        ...marks.tragion,
+        humanHeadMassPartHalfWidth(plan, marks.tragion[1]),
+      ],
     },
   };
 }

@@ -8,7 +8,12 @@ import { repositoryRoot } from "../../internal/evidence/repositoryRoot";
 /** Compare WebGL2 fragment coverage and transmission on the same software GPU. */
 export async function test_e2e_render_coverage(): Promise<void> {
   const content: string = (await build({
-    entryPoints: [path.join(repositoryRoot(), "packages/render/src/internal/test/coverage/checkRenderCoverage.ts")],
+    entryPoints: [
+      path.join(
+        repositoryRoot(),
+        "packages/render/src/internal/test/coverage/checkRenderCoverage.ts",
+      ),
+    ],
     platform: "browser",
     format: "iife",
     globalName: "Coverage",
@@ -16,7 +21,9 @@ export async function test_e2e_render_coverage(): Promise<void> {
     write: false,
     define: { "process.env.NODE_ENV": '"production"' },
   })).outputFiles[0]!.text;
-  const browser: Browser = await chromium.launch({ args: ["--enable-unsafe-swiftshader"] });
+  const browser: Browser = await chromium.launch({
+    args: ["--enable-unsafe-swiftshader"],
+  });
   try {
     const page: Page = await browser.newPage();
     const errors: string[] = [];

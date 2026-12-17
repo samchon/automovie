@@ -19,11 +19,17 @@ import { PHOTO_FACE_POSE_MODEL } from "./PHOTO_FACE_POSE_MODEL";
  * @returns Null when a basis landmark is missing or not finite, or the affine
  *   camera has rank below two.
  */
-export function estimatePhotoFacePose(points: readonly IPhotoFacePoint[]): IPhotoFacePoseFit | null {
-  const m: [number, number, number][] = [[0, 0, 0], [0, 0, 0]];
+export function estimatePhotoFacePose(
+  points: readonly IPhotoFacePoint[],
+): IPhotoFacePoseFit | null {
+  const m: [number, number, number][] = [
+    [0, 0, 0],
+    [0, 0, 0],
+  ];
   for (const [k, id] of PHOTO_FACE_POSE_MODEL.ids.entries()) {
     const point: IPhotoFacePoint | undefined = points[id];
-    if (!point || !Number.isFinite(point.x) || !Number.isFinite(point.y)) return null;
+    if (!point || !Number.isFinite(point.x) || !Number.isFinite(point.y))
+      return null;
     const c: [number, number, number] = PHOTO_FACE_POSE_MODEL.coefficients[k]!;
     // Photo rows run down and camera y runs up.
     for (let j: number = 0; j < 3; ++j) {
@@ -39,11 +45,19 @@ export function estimatePhotoFacePose(points: readonly IPhotoFacePoint[]): IPhot
   if (!(det > 0 && Number.isFinite(det))) return null;
   const d: number = Math.sqrt(det);
   const k: number = 1 / (d * Math.sqrt(a + c + 2 * d));
-  const x: [number, number, number] = [0, 1, 2].map((j: number): number => ((c + d) * u[j]! - b * v[j]!) * k) as
+  const x: [number, number, number] = [0, 1, 2].map(
+    (j: number): number => ((c + d) * u[j]! - b * v[j]!) * k,
+  ) as
     [number, number, number];
-  const y: [number, number, number] = [0, 1, 2].map((j: number): number => ((a + d) * v[j]! - b * u[j]!) * k) as
+  const y: [number, number, number] = [0, 1, 2].map(
+    (j: number): number => ((a + d) * v[j]! - b * u[j]!) * k,
+  ) as
     [number, number, number];
-  const z: [number, number, number] = [x[1] * y[2] - x[2] * y[1], x[2] * y[0] - x[0] * y[2], x[0] * y[1] - x[1] * y[0]];
+  const z: [number, number, number] = [
+    x[1] * y[2] - x[2] * y[1],
+    x[2] * y[0] - x[0] * y[2],
+    x[0] * y[1] - x[1] * y[0],
+  ];
   if (![...x, ...y, ...z].every(Number.isFinite)) return null;
   const degrees: number = 180 / Math.PI;
   return {

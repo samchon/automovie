@@ -97,7 +97,10 @@ export function prepareStepLunge<Instant extends string>(
     0.02 * context.body.measure.stature,
     HUMAN_FOOT_BEARING,
   );
-  function moving(ratio: number, returning: boolean): IAutoMovieMotionHumanPosture {
+  function moving(
+    ratio: number,
+    returning: boolean,
+  ): IAutoMovieMotionHumanPosture {
     const { travel: share, lift } = timing(ratio);
     return stand(travel * (returning ? 1 - share : share), lift);
   }

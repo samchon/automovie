@@ -64,7 +64,9 @@ export function prepareHingedArmSwivel(
         return {
           branches: (): IAutoMovieHingedArmSwivel.IStop[] | null =>
             branchStops(distance, limits),
-          pose: (theta: number): ((swivel: number) => IHingedArmSwivelPoseResult) =>
+          pose: (
+            theta: number,
+          ): ((swivel: number) => IHingedArmSwivelPoseResult) =>
             poseHingedSwivelBranch(aimed(theta, goal)),
           harmonic: (theta: number): IAutoMovieHingedArmSwivel.IHarmonic => {
             const branch: IAimedHingedSwivelResult = aimed(theta, goal);

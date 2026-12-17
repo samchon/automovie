@@ -231,7 +231,11 @@ export namespace AutoMovieHumanFeatureTemplate {
    * @param to The landmark it ends at.
    * @param span Its name, class, segment, the outward direction there, its half width and its height.
    */
-  export function between(from: AutoMovieVector3Tuple, to: AutoMovieVector3Tuple, span: ISpan): ITemplate {
+  export function between(
+    from: AutoMovieVector3Tuple,
+    to: AutoMovieVector3Tuple,
+    span: ISpan,
+  ): ITemplate {
     return humanFeatureTemplateBetween(from, to, span);
   }
 
@@ -251,7 +255,10 @@ export namespace AutoMovieHumanFeatureTemplate {
    * @param template The feature.
    * @param frame Its segment's frame in the figure's frame.
    */
-  export function place(template: ITemplate, frame: IAutoMovieHumanSegmentFrame): IPlaced {
+  export function place(
+    template: ITemplate,
+    frame: IAutoMovieHumanSegmentFrame,
+  ): IPlaced {
     return humanFeatureTemplatePlace(template, frame);
   }
 
@@ -273,7 +280,10 @@ export namespace AutoMovieHumanFeatureTemplate {
    * @param through Three or more landmarks in the segment's frame, mm, in order along the ridge.
    * @param span Its name, class, segment, the outward direction, its half width and its height.
    */
-  export function curve(through: readonly AutoMovieVector3Tuple[], span: ISpan): ITemplate {
+  export function curve(
+    through: readonly AutoMovieVector3Tuple[],
+    span: ISpan,
+  ): ITemplate {
     return humanFeatureTemplateCurve(through, span);
   }
 
@@ -287,7 +297,11 @@ export namespace AutoMovieHumanFeatureTemplate {
    * @param p The point in the segment's frame, mm.
    * @param normal The host wall's unit normal at `p`, which a template standing on its host (`stands: "host"`) needs; otherwise unread.
    */
-  export function read(template: ITemplate, p: AutoMovieVector3Tuple, normal?: AutoMovieVector3Tuple): IReading {
+  export function read(
+    template: ITemplate,
+    p: AutoMovieVector3Tuple,
+    normal?: AutoMovieVector3Tuple,
+  ): IReading {
     return humanFeatureTemplateRead(template, p, normal);
   }
 
@@ -298,7 +312,10 @@ export namespace AutoMovieHumanFeatureTemplate {
    * @param template The feature.
    * @param normal The host wall's normal at the point; needed only by a host-standing template.
    */
-  export function direction(template: ITemplate, normal?: AutoMovieVector3Tuple): AutoMovieVector3Tuple {
+  export function direction(
+    template: ITemplate,
+    normal?: AutoMovieVector3Tuple,
+  ): AutoMovieVector3Tuple {
     return humanFeatureTemplateDirection(template, normal);
   }
 
@@ -313,7 +330,11 @@ export namespace AutoMovieHumanFeatureTemplate {
    * @param p The point in the segment's frame, mm.
    * @param normal The host wall's unit normal at `p`, for host-standing templates.
    */
-  export function union(templates: readonly ITemplate[], p: AutoMovieVector3Tuple, normal?: AutoMovieVector3Tuple): number {
+  export function union(
+    templates: readonly ITemplate[],
+    p: AutoMovieVector3Tuple,
+    normal?: AutoMovieVector3Tuple,
+  ): number {
     return humanFeatureTemplateUnion(templates, p, normal);
   }
 }

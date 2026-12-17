@@ -17,8 +17,8 @@ import type {
   IAutoMovieVehicle,
 } from "@automovie/interface";
 
-import { refuseVehicleDriveError } from "../refuseVehicleDriveError";
 import type { VehicleDriveRefusal } from "../VehicleDriveRefusal";
+import { refuseVehicleDriveError } from "../refuseVehicleDriveError";
 import { admitVehicleLinks } from "../vehicleAdmission";
 import {
   prepareVehicleWheelTravel,
@@ -267,7 +267,8 @@ export function tow<Link extends string>(
   // Every knot and every rate reached the site, and every knot kept the front
   // axle within its lock.
   for (const knot of trajectory.times)
-    if (!reaches(hitch(knot).y, ground(knot))) outside = Math.min(outside, knot);
+    if (!reaches(hitch(knot).y, ground(knot)))
+      outside = Math.min(outside, knot);
   if (outside !== Infinity)
     return refuse(
       "site",

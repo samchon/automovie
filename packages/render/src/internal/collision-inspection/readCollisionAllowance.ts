@@ -10,7 +10,11 @@ import type { ICollisionPartOwner } from "./ICollisionPartOwner";
  * @param second The other's.
  * @returns Metres.
  */
-export function readCollisionAllowance(result: ICollectedCollisionParts, first: string, second: string): number {
+export function readCollisionAllowance(
+  result: ICollectedCollisionParts,
+  first: string,
+  second: string,
+): number {
   const a: ICollisionPartOwner | undefined = result.owners.get(first);
   const b: ICollisionPartOwner | undefined = result.owners.get(second);
   return a !== undefined && b !== undefined && a.body === b.body ? a.give : 0;

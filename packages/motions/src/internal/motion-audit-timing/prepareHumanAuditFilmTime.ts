@@ -1,5 +1,8 @@
 /** Map span-local time to film seconds, including the exact final endpoint. */
-export function prepareHumanAuditFilmTime(start: number, end: number): IHumanAuditFilmTime {
+export function prepareHumanAuditFilmTime(
+  start: number,
+  end: number,
+): IHumanAuditFilmTime {
   const duration: number = end - start;
   return {
     duration,

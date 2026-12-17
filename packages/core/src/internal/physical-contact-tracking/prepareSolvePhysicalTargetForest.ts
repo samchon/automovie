@@ -173,7 +173,10 @@ export function prepareSolvePhysicalTargetForest(
     // while a coordinate changes side, so its model is exact to first order
     // in the orthant the step lands in (the orthant-wise linearization of
     // Andrew and Gao 2007).
-      function probe(index: number, direction: number): IAutoMovieResult<number[], IAutoMoviePhysicalSimulationError, null> {
+      function probe(
+        index: number,
+        direction: number,
+      ): IAutoMovieResult<number[], IAutoMoviePhysicalSimulationError, null> {
         const { at, axis }: (typeof coordinates)[number] = coordinates[index]!;
         const room: number =
         direction > 0
@@ -189,7 +192,8 @@ export function prepareSolvePhysicalTargetForest(
                 ? values[index]! - axis.minimum
                 : axis.maximum - values[index]!,
             );
-        if (step === 0) return { success: true, value: errors.map((): number => 0) };
+        if (step === 0)
+          return { success: true, value: errors.map((): number => 0) };
         const shifted: number[] = [...values];
         shifted[index] = shifted[index]! + step;
         const residual: number[] = model(
@@ -209,7 +213,8 @@ export function prepareSolvePhysicalTargetForest(
       const forward: number[][] = [];
       for (const index of coordinates.keys()) {
         const sampled = probe(index, 1);
-        if (!sampled.success) return { ...sampled, value: acceptedState(iterations - 1) };
+        if (!sampled.success)
+          return { ...sampled, value: acceptedState(iterations - 1) };
         forward.push(sampled.value);
       }
       const bounds: IAutoMovieSolvePhysicalTargetStep.IInput["coordinates"] =
@@ -223,7 +228,9 @@ export function prepareSolvePhysicalTargetForest(
           maximum: axis.maximum,
         }),
       );
-      function solve(columns: number[][]): ReturnType<typeof solvePhysicalTargetStep> {
+      function solve(
+        columns: number[][],
+      ): ReturnType<typeof solvePhysicalTargetStep> {
         return solvePhysicalTargetStep({
           columns,
           errors,
@@ -234,7 +241,8 @@ export function prepareSolvePhysicalTargetForest(
     // The ordinary step reads every slope forward; when no backtrack of it
     // lowers the measured residual, the one-sided step is tried.
       const plain = solve(forward);
-      if (!plain.success) return { ...plain, value: acceptedState(iterations - 1) };
+      if (!plain.success)
+        return { ...plain, value: acceptedState(iterations - 1) };
       const ordinary: number[] = plain.value;
       function oneSided(): ReturnType<typeof solvePhysicalTargetStep> {
         const sides: number[] = coordinates.map((): number => 1);
@@ -278,7 +286,8 @@ export function prepareSolvePhysicalTargetForest(
       const before: number = Math.hypot(...errors);
       for (const direction of [() => plain, oneSided]) {
         const update = direction();
-        if (!update.success) return { ...update, value: acceptedState(iterations - 1) };
+        if (!update.success)
+          return { ...update, value: acceptedState(iterations - 1) };
         const delta: number[] = update.value;
         const scale: number = Math.min(
           1,

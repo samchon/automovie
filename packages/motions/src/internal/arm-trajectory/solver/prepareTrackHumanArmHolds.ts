@@ -48,7 +48,8 @@ export function prepareTrackHumanArmHolds(
     verdict: IHumanArmTrajectoryModelEvaluation,
   ): IAdmittedHumanArmTrajectory => {
     if (c.still) return laid;
-    if (!verdict.placementFailing.some((failed, k) => failed && prescribed(k))) return laid;
+    if (!verdict.placementFailing.some((failed, k) => failed && prescribed(k)))
+      return laid;
     // A speed constraint on the incoming branch can force a different
     // approach. Otherwise keep the nearest contact solution and repair
     // its joins before considering more distant swivel components.
@@ -69,10 +70,19 @@ export function prepareTrackHumanArmHolds(
     const changed: boolean[] = new Array<boolean>(c.n).fill(false);
     const last: number = c.open ? c.n - 1 : c.n - 2;
     for (let g: number = 1; g <= last; ++g) {
-      if (!(coupled ? verdict.failing[g] : verdict.placementFailing[g]) || !prescribed(g)) continue;
+      if (
+        !(coupled ? verdict.failing[g] : verdict.placementFailing[g]) ||
+        !prescribed(g)
+      )
+        continue;
       let end: number = g;
       if (verdict.placementFailing[g]) {
-        while (end < last && verdict.placementFailing[end + 1] && prescribed(end + 1))
+        while (
+          end < last &&
+          verdict.placementFailing[end +
+          1] &&
+          prescribed(end + 1)
+        )
           ++end;
       } else {
         // Rejoining the old branch between a fast step and a missed
@@ -85,7 +95,11 @@ export function prepareTrackHumanArmHolds(
       for (let a: number = 0; a < x.length; ++a) {
         const arm: number[][] = x[a]!;
         const original: number[][] = laid.read.x[a]!;
-        function fits(left: readonly number[], right: readonly number[], k: number): boolean {
+        function fits(
+          left: readonly number[],
+          right: readonly number[],
+          k: number,
+        ): boolean {
           const duration: number = c.times[k + 1]! - c.times[k]!;
           return c.free[a]!.every((d: number): boolean =>
             Math.abs(right[d]! - left[d]!) <= duration * HUMAN_ARM_COORDINATE_RATES[d]!,
@@ -100,7 +114,9 @@ export function prepareTrackHumanArmHolds(
               ? entered(a, k, laid.read.x)
               : prepareHumanArmTrajectoryContactCircle(c, a, k, from)(
                   arm[from]!,
-                  !coupled ? undefined : (candidate: readonly number[]): boolean =>
+                  !coupled ? undefined : (
+                    candidate: readonly number[],
+                  ): boolean =>
                     fits(arm[from]!, candidate, Math.min(k, from)),
                 )[0];
             if (q === undefined) return false;
@@ -145,7 +161,8 @@ export function prepareTrackHumanArmHolds(
     );
     const admitted: boolean =
       evaluation.worst.value <= HUMAN_ARM_TRAJECTORY_TOLERANCE;
-    if (!admitted && evaluation.placement.value > verdict.placement.value) return laid;
+    if (!admitted && evaluation.placement.value > verdict.placement.value)
+      return laid;
     // The original reader computes its rates lazily from the old poses.
     // Publish the very same rates used by the replacement playback.
     const rates: ReturnType<typeof bounded> = bounded(x);
@@ -154,7 +171,16 @@ export function prepareTrackHumanArmHolds(
       trajectories: solved(x, rates).trajectories,
       admitted,
       refused: admitted ? "" : evaluation.worst.term,
-      read: { problem, ...(mirrored ? { mirrored } : {}), of, context, evaluate, x, rates, evaluation },
+      read: {
+        problem,
+        ...(mirrored ? { mirrored } : {}),
+        of,
+        context,
+        evaluate,
+        x,
+        rates,
+        evaluation,
+      },
     };
   }
 }

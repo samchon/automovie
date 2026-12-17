@@ -4,9 +4,9 @@ import type {
 } from "@automovie/interface";
 
 import {
-  type AutoMovieMotionHumanAuthoring,
   AutoMovieMotionHumanEntry,
   AutoMovieMotionHumanPhases,
+  type AutoMovieMotionHumanAuthoring,
 } from "../../primitives/human/authoring";
 import type { AutoMovieMotionHumanEveryday } from "../../templates/everyday/tasks/AutoMovieMotionHumanEveryday";
 import { defineHumanCuts } from "../action-cuts/defineHumanCuts";
@@ -39,14 +39,19 @@ export function prepareSeatedHold(
   if (tilt !== undefined)
     operands.push({ type: "lookTilt", props: { start: "start", end: "end", rise, fall, roll: tilt } });
   const layers: number =
-    (yaw === undefined ? 0 : 1) | (gaze === undefined ? 0 : 2) | (tilt === undefined ? 0 : 4);
-  return withContactWarnings(SEATED_HOLD_LAYERS[layers]!(context, {
-    clocks: [clock.value],
-    ...(operands.length === 0 ? {} : { operands }),
-    get interrupts(): ReturnType<typeof defineHumanCuts> {
-      return defineHumanCuts({
-        rows: [{ target: "any", window: "anytime", blend: "smooth" }],
-      });
-    },
-  }), clock);
+    (yaw === undefined ? 0 : 1) |
+      (gaze === undefined ? 0 : 2) |
+      (tilt === undefined ? 0 : 4);
+  return withContactWarnings(
+    SEATED_HOLD_LAYERS[layers]!(context, {
+      clocks: [clock.value],
+      ...(operands.length === 0 ? {} : { operands }),
+      get interrupts(): ReturnType<typeof defineHumanCuts> {
+        return defineHumanCuts({
+          rows: [{ target: "any", window: "anytime", blend: "smooth" }],
+        });
+      },
+    }),
+    clock,
+  );
 }

@@ -66,7 +66,10 @@ export namespace AutoMovieMotionHumanContactFreedom {
   export function prepareRotation(
     freedom?: IAutoMovieMotionContactFreedom,
   ): IAutoMovieResult<
-    (asked: IAutoMovieQuaternion, hand: IAutoMovieQuaternion) => IAutoMovieQuaternion,
+    (
+      asked: IAutoMovieQuaternion,
+      hand: IAutoMovieQuaternion,
+    ) => IAutoMovieQuaternion,
     IAutoMovieMotionError,
     null
   > {
@@ -87,7 +90,10 @@ export namespace AutoMovieMotionHumanContactFreedom {
     asked: IAutoMovieQuaternion | undefined,
     freedom?: IAutoMovieMotionContactFreedom,
   ): IAutoMovieResult<
-    (contact: IAutoMovieVector3, hand: IAutoMovieQuaternion) => IAutoMovieVector3,
+    (
+      contact: IAutoMovieVector3,
+      hand: IAutoMovieQuaternion,
+    ) => IAutoMovieVector3,
     IAutoMovieMotionError,
     null
   > {

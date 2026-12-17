@@ -27,9 +27,16 @@ export function crossesHumanSkinBoundary(
     const [ax, ay]: [number, number] = project(a);
     const [bx, by]: [number, number] = project(b);
     return {
-      from: physical[a]!, to: physical[b]!, ax, ay, bx, by,
-      low: Math.min(ax, bx), high: Math.max(ax, bx),
-      bottom: Math.min(ay, by), top: Math.max(ay, by),
+      from: physical[a]!,
+      to: physical[b]!,
+      ax,
+      ay,
+      bx,
+      by,
+      low: Math.min(ax, bx),
+      high: Math.max(ax, bx),
+      bottom: Math.min(ay, by),
+      top: Math.max(ay, by),
     };
   });
 
@@ -45,7 +52,8 @@ export function crossesHumanSkinBoundary(
   segments.sort((a: ISegment, b: ISegment): number => a.low - b.low);
   let active: ISegment[] = [];
   for (const segment of segments) {
-    active = active.filter((other: ISegment): boolean => other.high >= segment.low);
+    active =
+      active.filter((other: ISegment): boolean => other.high >= segment.low);
     for (const other of active) {
       if (other.bottom > segment.top || other.top < segment.bottom) continue;
       if (other.from === segment.from || other.from === segment.to ||

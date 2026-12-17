@@ -5,5 +5,8 @@ import type { PhysicalContactBindingAdmissionProfiles } from "./PhysicalContactB
 export interface IPhysicalContactBindingAdmissionSceneAdmission {
   readonly profiles: PhysicalContactBindingAdmissionProfiles;
   readonly repeated: boolean;
-  forBody(body: PhysicalContactBindingAdmissionBody, relationships?: boolean): PhysicalContactBindingAdmissionAdmit;
+  forBody(
+    body: PhysicalContactBindingAdmissionBody,
+    relationships?: boolean,
+  ): PhysicalContactBindingAdmissionAdmit;
 }

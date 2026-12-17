@@ -18,10 +18,18 @@ export function preparePlanarPolygonInside(
   if (polygon.length < 3) {
     const distance: (point: AutoMovieCorePhysicalPlanarPolygon.IPoint) => number =
       prepareSegmentDistance(polygon);
-    return (point: AutoMovieCorePhysicalPlanarPolygon.IPoint): boolean => distance(point) <= 0;
+    return (point: AutoMovieCorePhysicalPlanarPolygon.IPoint): boolean => distance(point) <=
+      0;
   }
-  const outer: readonly ((point: AutoMovieCorePhysicalPlanarPolygon.IPoint) => boolean)[] = polygon.map(
-    (a: AutoMovieCorePhysicalPlanarPolygon.IPoint, i: number): ((point: AutoMovieCorePhysicalPlanarPolygon.IPoint) => boolean) =>
+  const outer: readonly ((
+    point: AutoMovieCorePhysicalPlanarPolygon.IPoint,
+  ) => boolean)[] = polygon.map(
+    (
+      a: AutoMovieCorePhysicalPlanarPolygon.IPoint,
+      i: number,
+    ): ((
+      point: AutoMovieCorePhysicalPlanarPolygon.IPoint,
+    ) => boolean) =>
       prepareOuter(a, polygon[(i + 1) % polygon.length]!),
   );
   return (point: AutoMovieCorePhysicalPlanarPolygon.IPoint): boolean => {

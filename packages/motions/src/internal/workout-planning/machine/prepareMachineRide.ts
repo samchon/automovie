@@ -42,7 +42,11 @@ export function prepareMachineRide(
   );
   if (!seated.success) return seated;
   const entered: typeof seated.value = seated.value;
-  if (entered.kind !== "seated" || entered.seat?.carrier !== sites.on || entered.seat?.point !== sites.seat)
+  if (
+    entered.kind !== "seated" ||
+    entered.seat?.carrier !== sites.on ||
+    entered.seat?.point !== sites.seat
+  )
     return refused({
       kind: "base", axis: "seat", value: sites.seat,
       reason: "the rider must enter on the declared machine seat",
@@ -81,13 +85,17 @@ export function prepareMachineRide(
       ],
     ),
   );
-  if (sites.feet.left === sites.feet.right || sites.hands.left === sites.hands.right)
+  if (
+    sites.feet.left === sites.feet.right ||
+    sites.hands.left === sites.hands.right
+  )
     return refused({
       kind: "affordance", axis: "on", value: sites,
       reason: "each foot and hand needs its own station on the machine",
       fix: "name the separate left and right material sites",
     });
-  const started: Readonly<Record<string, number>> = machine.state?.(context.offset) ?? {};
+  const started: Readonly<Record<string, number>> = machine.state?.(context.offset) ??
+    {};
   const drives: IAutoMovieMotionHumanPreparedDrive[] = [];
   for (const { id, kind, keys, followers } of joints) {
     const joint: IAutoMovieAffordance | undefined = named.get(id);
@@ -106,7 +114,9 @@ export function prepareMachineRide(
           });
     const origin: number = started[id] ?? 0;
     const absolute: AutoMovieCoreMotionKeyCurve.IKey[] = keys.map(
-      (key: AutoMovieCoreMotionKeyCurve.IKey): AutoMovieCoreMotionKeyCurve.IKey => ({
+      (
+        key: AutoMovieCoreMotionKeyCurve.IKey,
+      ): AutoMovieCoreMotionKeyCurve.IKey => ({
         ...key,
         value: origin + key.value,
       }),
@@ -124,7 +134,8 @@ export function prepareMachineRide(
               unit: "m",
             },
           );
-          if (!admitted.success) return humanValidationFailure(context, admitted.errors, key.time);
+          if (!admitted.success)
+            return humanValidationFailure(context, admitted.errors, key.time);
         }
     drives.push({
       prop: sites.on,
@@ -135,14 +146,18 @@ export function prepareMachineRide(
     });
   }
   const read: readonly IReadMachineDrive[] = drives.map(
-    ({ articulation, travel }: IAutoMovieMotionHumanPreparedDrive): IReadMachineDrive => ({
+    (
+      { articulation, travel }: IAutoMovieMotionHumanPreparedDrive,
+    ): IReadMachineDrive => ({
       articulation,
       at: prepareReadPreparedScalar(travel),
     }),
   );
   const state = (film: number): Readonly<Record<string, number>> => {
     const values: Record<string, number> = { ...started };
-    for (const { articulation, at } of read) values[articulation] = at(film - context.offset);
+    for (const { articulation, at } of read)
+      values[articulation] =
+      at(film - context.offset);
     return values;
   };
   const bodyReader: IAutoMovieMotionHumanPropReader = {
@@ -150,10 +165,19 @@ export function prepareMachineRide(
     state,
     prop: {
       ...machine.prop,
-      point(id: string): (t: number, travel: Readonly<Record<string, number>>) => IAutoMovieMotionHumanProp.IPlacedPoint | undefined {
+      point(
+        id: string,
+      ): (
+        t: number,
+        travel: Readonly<Record<string, number>>,
+      ) => IAutoMovieMotionHumanProp.IPlacedPoint | undefined {
         const material = prepareHumanObjectAffordance(machine.prop, id);
-        if (material.articulated === undefined) return machine.prop.point?.(id) ?? (() => undefined);
-        return (film: number, travel: Readonly<Record<string, number>>): IAutoMovieMotionHumanProp.IPlacedPoint | undefined => {
+        if (material.articulated === undefined)
+          return machine.prop.point?.(id) ?? (() => undefined);
+        return (
+          film: number,
+          travel: Readonly<Record<string, number>>,
+        ): IAutoMovieMotionHumanProp.IPlacedPoint | undefined => {
           const site: IAutoMovieAffordance | undefined = material.articulated!(
             travel,
           );
@@ -172,26 +196,32 @@ export function prepareMachineRide(
       },
     },
   };
-  return compileMachineRide(context, {
-    context: {
-      ...context,
-      prop: (subject: string): IAutoMovieMotionHumanPropReader =>
-        subject === sites.on ? bodyReader : context.prop(subject),
+  return compileMachineRide(
+    context,
+    {
+      context: {
+        ...context,
+        prop: (subject: string): IAutoMovieMotionHumanPropReader =>
+          subject === sites.on ? bodyReader : context.prop(subject),
+      },
+      props: {
+        on: sites.on,
+        seat: sites.seat,
+        feet: sites.feet,
+        hands: sites.hands,
+        duration: phases.end,
+        placeFeet: true,
+      },
+      phases,
+      driven: prepareHumanPart({ drives }),
+      decisive,
     },
-    props: {
-      on: sites.on,
-      seat: sites.seat,
-      feet: sites.feet,
-      hands: sites.hands,
-      duration: phases.end,
-      placeFeet: true,
-    },
-    phases,
-    driven: prepareHumanPart({ drives }),
-    decisive,
-  }, {});
+    {},
+  );
 
-  function refused(finding: IHumanMotionAbortProps): ReturnType<typeof humanValidationFailure> {
+  function refused(
+    finding: IHumanMotionAbortProps,
+  ): ReturnType<typeof humanValidationFailure> {
     return humanValidationFailure(context, [finding]);
   }
 }

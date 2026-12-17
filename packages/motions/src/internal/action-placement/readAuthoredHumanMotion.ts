@@ -56,7 +56,8 @@ export function readAuthoredHumanMotion(
     if (!isHumanMotionAbort(error)) throw error;
     const subject: unknown = error.value;
     const missing: boolean = typeof subject === "string" && (
-      isHumanMissing(error, "prop", subject) || isHumanMissing(error, "performer", subject)
+      isHumanMissing(error, "prop", subject) ||
+        isHumanMissing(error, "performer", subject)
     );
     if (error.structural && !missing) throw error;
     value = null;
@@ -67,7 +68,9 @@ export function readAuthoredHumanMotion(
   }
   const metadata: Pick<IAutoMovieResult.ISuccess<IAutoMovieMotionHumanPrepared, IAutoMovieMotionError>, "warnings"> =
     warnings === undefined ? {} : { warnings };
-  if (failures !== undefined) return { success: false, value, errors: failures, ...metadata };
-  if (value === null) throw new Error("A template with no prepared motion must report its failure.");
+  if (failures !== undefined)
+    return { success: false, value, errors: failures, ...metadata };
+  if (value === null)
+    throw new Error("A template with no prepared motion must report its failure.");
   return { success: true, value, ...metadata };
 }

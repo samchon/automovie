@@ -10,12 +10,12 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { AutoMovieMotionHumanMeeting } from "../../primitives/human/authoring/group/AutoMovieMotionHumanMeeting";
 import type { AutoMovieMotionHumanAuthoring } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanAuthoring";
+import { AutoMovieMotionHumanReach } from "../../primitives/human/authoring/reach/AutoMovieMotionHumanReach";
+import { AutoMovieMotionHumanPhases } from "../../primitives/human/authoring/timing/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanDefaults } from "../../primitives/human/authoring/variation/AutoMovieMotionHumanDefaults";
 import { AutoMovieMotionHumanDominance } from "../../primitives/human/authoring/variation/AutoMovieMotionHumanDominance";
-import { AutoMovieMotionHumanMeeting } from "../../primitives/human/authoring/group/AutoMovieMotionHumanMeeting";
-import { AutoMovieMotionHumanPhases } from "../../primitives/human/authoring/timing/AutoMovieMotionHumanPhases";
-import { AutoMovieMotionHumanReach } from "../../primitives/human/authoring/reach/AutoMovieMotionHumanReach";
 import type { AutoMovieMotionHumanExchange } from "../../templates/interaction/handling/AutoMovieMotionHumanExchange";
 import { readHumanPerformerBinding } from "../human-performance-reading/readHumanPerformerBinding";
 import { readHumanValidation } from "../human-refusal-diagnostics/readHumanValidation";
@@ -130,7 +130,8 @@ export function prepareShakenHandshake(
     readHumanValidation(context, (): IAutoMovieMotionHumanPosture | undefined =>
       reader.posture?.(context.offset),
     );
-  if (!enteredPartner.success) return withContactWarnings(enteredPartner, result, clock);
+  if (!enteredPartner.success)
+    return withContactWarnings(enteredPartner, result, clock);
   const posture: IAutoMovieMotionHumanPosture | undefined = enteredPartner.value;
   if (posture === undefined)
     return withContactWarnings(refuseHumanMotion({

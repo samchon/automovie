@@ -161,7 +161,11 @@ export function humanHeadMassSourcePrepare(
   // the source value and both jets at that exact cut into every extent.
   // Re-evaluating a subdivided quintic there loses curvature to cancellation.
   if (neck !== undefined && bottom !== undefined && !stations.includes(bottom)) {
-    stations.splice(stations.findIndex((y: number): boolean => y > bottom), 0, bottom);
+    stations.splice(
+      stations.findIndex((y: number): boolean => y > bottom),
+      0,
+      bottom,
+    );
     named.set(bottom, "neck.seat");
   }
   const front: IAutoMovieViewPart.IOutline = humanHeadFrontSourceOf(

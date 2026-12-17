@@ -20,8 +20,8 @@ import type {
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanDefaults } from "../../primitives/human/authoring/variation/AutoMovieMotionHumanDefaults";
 import { AutoMovieMotionHumanFrame } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanFrame";
+import { AutoMovieMotionHumanDefaults } from "../../primitives/human/authoring/variation/AutoMovieMotionHumanDefaults";
 import { AutoMovieMotionHumanVariation } from "../../primitives/human/authoring/variation/AutoMovieMotionHumanVariation";
 import { prepareCloseHumanGrip } from "../grasp-target/prepareCloseHumanGrip";
 import { HUMAN_GRIP_CANDIDATES_CONTACT } from "../grasp/HUMAN_GRIP_CANDIDATES_CONTACT";
@@ -140,7 +140,8 @@ export function prepareAffordance<Instant extends string>(
   const fitting: ReturnType<IPreparedSupportingGrip["fit"]> | undefined = supporting?.fit(
     t,
   );
-  if (fitting?.success === false) return withContactWarnings(fitting, support, placedAlong);
+  if (fitting?.success === false)
+    return withContactWarnings(fitting, support, placedAlong);
   const fitted: NonNullable<ReturnType<IPreparedSupportingGrip["fit"]>["value"]> | undefined = fitting?.value;
   const placed: IAutoMovieMotionHumanPropReader = fitted?.reader ?? reader;
   const view: IAutoMovieMotionHumanActionContext = fitted === undefined
@@ -154,7 +155,8 @@ export function prepareAffordance<Instant extends string>(
     ? view
     : atGripPoint(view, placed, declared, shift);
   const carried: ReturnType<typeof placements> = placements(t);
-  if (!carried.success) return withContactWarnings(carried, support, placedAlong, fitting);
+  if (!carried.success)
+    return withContactWarnings(carried, support, placedAlong, fitting);
   const rides: IAutoMovieRigidTransform[] = carried.value;
   // A presentation constrains how the tool is held. The next action can
   // constrain the same grasp further, at the working points of its stroke.
@@ -200,7 +202,8 @@ export function prepareAffordance<Instant extends string>(
     wrist: IHumanGripChoiceChosen["wrist"],
     colliders: Parameters<ReturnType<typeof prepareCloseHumanGrip>>[1],
   ): IAutoMovieMotionHumanGrip.ICloseResult {
-    readerOfDigits ??= prepareCloseHumanGrip(context.body, props.side, chosen.grip);
+    readerOfDigits ??=
+      prepareCloseHumanGrip(context.body, props.side, chosen.grip);
     return readerOfDigits(wrist, colliders);
   }
   let closure: IAutoMovieMotionHumanGrip.ICloseResult =

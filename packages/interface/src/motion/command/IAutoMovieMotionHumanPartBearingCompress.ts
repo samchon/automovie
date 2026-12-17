@@ -1,7 +1,9 @@
 import type { IAutoMovieMotionHumanBearing } from "../human/templates/interaction/IAutoMovieMotionHumanBearing";
 
 /** Bind a compression response to the supported body. */
-export interface IAutoMovieMotionHumanPartBearingCompress<Instant extends string = string> {
+export interface IAutoMovieMotionHumanPartBearingCompress<
+  Instant extends string = string,
+> {
   /** Native operation selected by the declaration. */
   readonly type: "bearingCompress";
 

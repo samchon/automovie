@@ -41,7 +41,8 @@ export function custodyTool(
     props.prop,
   );
   if (!bound.success) return bound;
-  const sites: readonly IAutoMovieAffordance[] = bound.value.prop.affordances ?? [];
+  const sites: readonly IAutoMovieAffordance[] = bound.value.prop.affordances ??
+    [];
   for (const point of [props.tip, props.from, props.edge])
     if (
       point !== undefined &&

@@ -557,10 +557,16 @@ export function rideQuadruped<Affordance extends string, D extends string>(
         ? undefined
         : prepareCrossingsQuadrupedPoleSwing(ground, animal.parts, shown);
     const events = !worldAnchors && ground === undefined && strides.total > 0
-      ? new Map<number, number>([[0, strides.secondsAt(0)], [strides.total, strides.secondsAt(strides.total)]])
+      ? new Map<number, number>([
+          [0, strides.secondsAt(0)],
+          [strides.total, strides.secondsAt(strides.total)],
+        ])
       : undefined;
     const changes = new Map<number, number>();
-    const supportPhase = events === undefined ? undefined : (phase: number, stanceEnd?: number): void => {
+    const supportPhase = events === undefined ? undefined : (
+      phase: number,
+      stanceEnd?: number,
+    ): void => {
       if (stanceEnd !== undefined) {
         const start: number = Math.max(0, phase);
         const end: number = Math.min(stanceEnd, strides.total);
@@ -572,7 +578,9 @@ export function rideQuadruped<Affordance extends string, D extends string>(
       if (phase > 0 && phase < strides.total && !events.has(phase))
         events.set(phase, strides.secondsAt(phase));
     };
-    function prepareGoal(limb: AutoMovieArchetypeQuadrupedBody.Limb): ReturnType<typeof quadrupedSwingGoalPrepare> {
+    function prepareGoal(
+      limb: AutoMovieArchetypeQuadrupedBody.Limb,
+    ): ReturnType<typeof quadrupedSwingGoalPrepare> {
       const rest: readonly IAutoMovieVector3[] = rig.limbs[limb];
       return quadrupedSwingGoalPrepare(
         {
@@ -625,7 +633,10 @@ export function rideQuadruped<Affordance extends string, D extends string>(
       }
       let keyTime: number = 0;
       try {
-        course = prepareQuadrupedSupportCourse(events, (phase: number, seconds: number) => {
+        course = prepareQuadrupedSupportCourse(events, (
+          phase: number,
+          seconds: number,
+        ) => {
           keyTime = seconds;
           if (seconds > 0 && seconds < plan.end && !known.has(seconds)) {
             instants.push({ time: seconds, label: "supportKey" });
@@ -635,7 +646,8 @@ export function rideQuadruped<Affordance extends string, D extends string>(
           const goals = aims({ ...state, phase }, seconds, (finding) => {
             if (finding.severity !== "warning") throw finding;
           });
-          if (goals === null) throw new RangeError("The stride has an uncovered support key");
+          if (goals === null)
+            throw new RangeError("The stride has an uncovered support key");
           const key = pose(goals, state.nod, -state.sink).key();
           // Interpolate the support correction only. The authored gait
           // supplies its cyclic sink at the actual replay phase.
@@ -655,7 +667,9 @@ export function rideQuadruped<Affordance extends string, D extends string>(
      * placement moved by the hindquarters' motion from neutral. The tail
      * follows the same admitted root and pelvis turn as the displayed body.
      */
-    function quarters(seconds: number): IAutoMovieResult<IAutoMovieTransform, IAutoMovieArchetypeError, null> {
+    function quarters(
+      seconds: number,
+    ): IAutoMovieResult<IAutoMovieTransform, IAutoMovieArchetypeError, null> {
       const errors: IAutoMovieArchetypeError[] = [];
       const warnings: IAutoMovieArchetypeError[] = [];
       const asked: IDemand = demand(
@@ -805,10 +819,15 @@ export function rideQuadruped<Affordance extends string, D extends string>(
       const going: number = Math.min(1, state.speed / gait.minimum);
 
       // The trunk sinks as many times a stride as the gait has beats.
-      const sink: number = going * gait.bob * (1 - Math.cos(gait.beats * phase));
+      const sink: number = going *
+        gait.bob *
+        (1 -
+        Math.cos(gait.beats * phase));
       // The neck and the head, with the tack the species names as riding them, pitch about the neck's root, timed to the footfalls as declared.
       const nodPhase: number = gait.support ? phase - timing!.duty : phase;
-      const nod: number = going * gait[stride.lead](nodPhase) + (lame?.nod ?? 0);
+      const nod: number = going * gait[stride.lead](nodPhase) +
+        (lame?.nod ??
+        0);
       return { phase, placement, current, sink, nod };
     }
 
@@ -879,7 +898,8 @@ export function rideQuadruped<Affordance extends string, D extends string>(
       function placed(): ReturnType<typeof pose> | null {
         if (supported === undefined) {
           const goals: IDemand["aims"] = aims(carrying, seconds, notice);
-          supported = goals === null ? null : pose(goals, nod, -sink, course?.(carrying.phase, -sink));
+          supported =
+            goals === null ? null : pose(goals, nod, -sink, course?.(carrying.phase, -sink));
         }
         return supported;
       }
@@ -944,7 +964,8 @@ export function rideQuadruped<Affordance extends string, D extends string>(
           ? undefined
           : ground?.verify(archetype, placement);
         for (const warning of verified?.warnings ?? []) notice(warning);
-        if (verified?.success === false) for (const error of verified.errors) notice(error);
+        if (verified?.success === false)
+          for (const error of verified.errors) notice(error);
         const advisory = warnings.length === 0 ? {} : { warnings };
         result = errors.length === 0
             ? { success: true, value: archetype, ...advisory }
@@ -955,7 +976,9 @@ export function rideQuadruped<Affordance extends string, D extends string>(
     return { ...preparedStrides, value: { clock, strides, posed, instants } };
   }
 
-  function prepareJump(jump: IEquineJumpRequest): AutoMovieArchetype.IAdmission<IEquineJumpFlight> {
+  function prepareJump(
+    jump: IEquineJumpRequest,
+  ): AutoMovieArchetype.IAdmission<IEquineJumpFlight> {
     return planEquineFlight(
       species.archetype,
       jump,

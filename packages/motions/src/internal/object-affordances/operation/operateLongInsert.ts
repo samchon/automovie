@@ -241,7 +241,8 @@ export function operateLongInsert(
           undefined,
         )
       : undefined;
-  if (opened?.success === false) return withContactWarnings(opened, shaft, presented, traced);
+  if (opened?.success === false)
+    return withContactWarnings(opened, shaft, presented, traced);
   const opening: IAutoMovieMotionHumanActionPlan | undefined = opened?.value;
   const warnings: IAutoMovieMotionError[] = [
     ...(shaft.warnings ?? []),
@@ -465,7 +466,8 @@ export function operateLongInsert(
         : (window.plan.preparePosture?.(channels) ?? window.plan.posture),
     }));
     return (t, projection, evaluation): IAutoMovieMotionHumanPosture => {
-      const step: (typeof readings)[number] | undefined = readings[firstAfter(t) - 1];
+      const step: (typeof readings)[number] | undefined = readings[firstAfter(t) -
+        1];
       if (step !== undefined && t < step.end) {
         const walked: IAutoMovieMotionHumanPosture = step.read(
           t - step.start,

@@ -155,7 +155,11 @@ export function footBounce<Instant extends string>(
   const peak: number = counted
     ? props.angle
     : heelHeight.angle(heelHeight.cosine + props.lift);
-  const correction: ((angle: number, ankle: IAutoMovieVector3, rotation: IAutoMovieQuaternion) => number) | undefined =
+  const correction: ((
+    angle: number,
+    ankle: IAutoMovieVector3,
+    rotation: IAutoMovieQuaternion,
+  ) => number) | undefined =
     body.surfaces.sockets[side === "left" ? "toeLeft" : "toeRight"].bone === toes
       ? prepareBounceToe(body, side, toeFlexion, rotation, ankle)
       : undefined;
@@ -283,7 +287,9 @@ export function footBounce<Instant extends string>(
   });
   return withContactWarnings({ success: true, value }, bound, fitted, rocked);
 
-  function refuseRocker(reportRange: boolean = false): IAutoMovieResult.IFailure<null, IAutoMovieMotionError> {
+  function refuseRocker(
+    reportRange: boolean = false,
+  ): IAutoMovieResult.IFailure<null, IAutoMovieMotionError> {
     if (!counted)
       return footLiftRefusal(context, start, side, props.lift, reportRange ? maximum : undefined);
     return humanValidationFailure(context, [{

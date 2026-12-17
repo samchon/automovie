@@ -4,7 +4,10 @@
  * identity with sixty bisections, anatomical tolerance or admission of failed
  * geometry.
  */
-export function humanHeadSectionConstraintsAccepted(residual: number, target: number): boolean {
+export function humanHeadSectionConstraintsAccepted(
+  residual: number,
+  target: number,
+): boolean {
   return (
     Math.abs(residual) <= 128 * Number.EPSILON * Math.max(1, target)
   );

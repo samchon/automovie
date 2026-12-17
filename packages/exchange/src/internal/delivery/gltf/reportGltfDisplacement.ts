@@ -22,7 +22,8 @@ export function reportGltfDisplacement(
   const scale: Float64Array = new Float64Array(nodes.length);
   for (const [i, node] of nodes.entries()) {
     const { matrix: m, translation: t, scale: s } = node;
-    length[i] = m ? Math.hypot(m[12]!, m[13]!, m[14]!) : t ? Math.hypot(...t) : 0;
+    length[i] =
+      m ? Math.hypot(m[12]!, m[13]!, m[14]!) : t ? Math.hypot(...t) : 0;
     // Static matrices are composed TRS. Their column lengths recover the
     // axis scales. The largest singular value bounds every direction.
     scale[i] = m ? Math.max(Math.hypot(m[0]!, m[1]!, m[2]!), Math.hypot(m[4]!, m[5]!, m[6]!),
@@ -42,7 +43,8 @@ export function reportGltfDisplacement(
     } else {
       for (const value of track.keys.values()) observe(value, 0);
       if (observations)
-        for (let row: number = 0; row < track.observed!; row += 4) observe(observations, row + 1);
+        for (let row: number = 0; row < track.observed!; row += 4)
+          observe(observations, row + 1);
     }
     if (translation) length[node] = maximum;
     else scale[node] = maximum;
@@ -51,7 +53,8 @@ export function reportGltfDisplacement(
       const x: number = value[offset]!;
       const y: number = value[offset + 1]!;
       const z: number = value[offset + 2]!;
-      maximum = Math.max(maximum, translation ? Math.hypot(x, y, z) : Math.max(x, y, z));
+      maximum =
+        Math.max(maximum, translation ? Math.hypot(x, y, z) : Math.max(x, y, z));
     }
   }
   // Parents precede children. Each edge translation is in its parent's
@@ -70,7 +73,9 @@ export function reportGltfDisplacement(
     const evidence: IAutoMovieExportOutcome["evidence"][number] = outcome.evidence[0]!;
     if (evidence.type !== "measured") continue;
     // A point perpendicular to the rotation axis travels the longest chord.
-    const displacement: number = reach[node]! * (2 * Math.sin(evidence.maximum / 2));
+    const displacement: number = reach[node]! *
+      (2 *
+      Math.sin(evidence.maximum / 2));
     if (!Number.isFinite(displacement)) continue;
     outcomes[index] = { ...outcome, evidence: [{ ...evidence, witness: [
       ...evidence.witness, "sampled-node-origin-reach-m", String(reach[node]),

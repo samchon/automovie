@@ -18,7 +18,6 @@ export interface IAutoMovieHumanEar {
    */
   length: number;
 
-
   /**
    * Subaurale to intertragic notch along the ear axis, millimetres.
    *

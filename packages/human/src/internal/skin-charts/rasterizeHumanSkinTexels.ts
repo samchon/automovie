@@ -72,4 +72,6 @@ export function rasterizeHumanSkinTexels(unwrap: IHumanSkinUnwrap): Int32Array {
 /** Rings filled around a chart, the gutter `unwrapHumanSkin` leaves. */
 const RINGS: number = 2;
 
-const STEPS: readonly number[] = [1, 0, -1, 0, 0, 1, 0, -1, 1, 1, -1, 1, 1, -1, -1, -1];
+const STEPS: readonly number[] = [
+  1, 0, -1, 0, 0, 1, 0, -1, 1, 1, -1, 1, 1, -1, -1, -1,
+];

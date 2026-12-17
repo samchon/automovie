@@ -103,7 +103,9 @@ export async function renderDrawnVideo(
       && Number.isFinite(subject.fps) && subject.fps > 0
       ? AutoMovieCoreFrameClock.preparePlayback(subject.fps).schedule(subject.cut)
       : null;
-  const durationSeconds: number = grid === null ? subject.durationSeconds : grid.frames / subject.fps;
+  const durationSeconds: number = grid === null
+    ? subject.durationSeconds
+    : grid.frames / subject.fps;
   const streaming: boolean = props.streamEncode !== undefined;
   const planned: ReturnType<typeof planVideoEncoding> = streaming
     ? planVideoRawPipeEncoding({
@@ -136,7 +138,9 @@ export async function renderDrawnVideo(
     ...(planned.warnings ?? []),
     ...(admittedPasses.warnings ?? []),
   ];
-  function audioFinding(finding: IAutoMovieVideoEncodingError | IAutoMovieConstraintError): IAutoMovieVideoEncodingError {
+  function audioFinding(
+    finding: IAutoMovieVideoEncodingError | IAutoMovieConstraintError,
+  ): IAutoMovieVideoEncodingError {
     return finding.domain === "video-encoding"
       ? finding
       : { ...finding, domain: "video-encoding", kind: "audio", source: finding };
@@ -355,7 +359,8 @@ export async function renderDrawnVideo(
         });
       }
       const file: string = `${props.frameDir}/${frameName(index)}`;
-      path = stream === undefined ? "$input.write" : "$input.streamEncode.writeFrame";
+      path =
+        stream === undefined ? "$input.write" : "$input.streamEncode.writeFrame";
       await observeDrawActivity(
         props.observe,
         { ...clock, stage: "write-frame" },

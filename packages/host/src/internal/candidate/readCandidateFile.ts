@@ -1,7 +1,7 @@
-import type { AutoMovieHostCandidate } from "../../candidate/AutoMovieHostCandidate";
 import { readFile } from "node:fs/promises";
 import path from "node:path";
 
+import type { AutoMovieHostCandidate } from "../../candidate/AutoMovieHostCandidate";
 import type { IAutoMovieHostCandidateRecord } from "../../candidate/IAutoMovieHostCandidateRecord";
 import { hashFile } from "../file/hashFile";
 import { parseJsonFile } from "../file/parseJsonFile";

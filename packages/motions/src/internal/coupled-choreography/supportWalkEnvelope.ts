@@ -1,4 +1,7 @@
-import { AutoMovieCoreFilmTolerance, AutoMovieCoreGravity } from "@automovie/core";
+import {
+  AutoMovieCoreFilmTolerance,
+  AutoMovieCoreGravity,
+} from "@automovie/core";
 import type { IAutoMovieMotionHumanPreparedCurve } from "@automovie/interface";
 
 import { prepareReadPreparedVector } from "../prepared-track-sampling/prepareReadPreparedVector";
@@ -24,13 +27,17 @@ export function supportWalkEnvelope(
     8 * AutoMovieCoreFilmTolerance.REFINEMENT / AutoMovieCoreGravity.STANDARD,
   )));
   const h = span / count;
-  const grid = Array.from({ length: count + 2 }, (_, i) => start + (i - 0.5) * h);
+  const grid = Array.from(
+    { length: count + 2 },
+    (_, i) => start + (i - 0.5) * h,
+  );
   const q = grid.map(() => Infinity);
   for (const curve of roots) {
     const read = prepareReadPreparedVector(curve);
     const origin = read(start).y;
     for (const [i, t] of grid.entries())
-      q[i] = Math.min(q[i]!, read(Math.max(start, Math.min(t, end))).y - origin);
+      q[i] =
+        Math.min(q[i]!, read(Math.max(start, Math.min(t, end))).y - origin);
   }
   q[0] = 0;
   q[1] = 0;
@@ -44,9 +51,14 @@ export function supportWalkEnvelope(
       const from = curve.times[k]!;
       const until = curve.times[k + 1]!;
       const offset = (3 * k + 1) * width;
-      const source = Array.from({ length: 6 }, (_, j) => j < width ? curve.coefficients[offset + j]! : 0);
+      const source = Array.from({ length: 6 }, (_, j) =>
+        j < width ? curve.coefficients[offset + j]! : 0,
+      );
       source[0]! -= origin;
-      for (let i = Math.max(0, Math.floor((from - start) / h)); i < count; ++i) {
+      for (let i = Math.max(
+        0,
+        Math.floor((from - start) / h),
+      ); i < count; ++i) {
         const cell = start + i * h;
         if (cell >= until) break;
         const a = Math.max(cell, from);
@@ -58,11 +70,19 @@ export function supportWalkEnvelope(
         for (let j = 0; j <= 5; ++j) {
           // Degree elevation of u and u² on this overlap.
           const mean = u + (v - u) * j / 5;
-          const square = u * u + 2 * u * (v - u) * j / 5 + (v - u) ** 2 * j * (j - 1) / 20;
+          const square = u * u +
+            2 * u * (v -
+            u) * j / 5 +
+            (v -
+            u) ** 2 * j * (j -
+            1) / 20;
           const left = (1 - 2 * mean + square) / 2;
           const right = square / 2;
           const middle = 1 - left - right;
-          const excess = left * q[i]! + middle * q[i + 1]! + right * q[i + 2]! - bound[j]!;
+          const excess = left * q[i]! + middle * q[i +
+            1]! + right * q[i +
+            2]! -
+            bound[j]!;
           if (excess <= 0) continue;
           const weight = i === 0 ? right : i === 1 ? middle + right : 1;
           if (weight === 0) continue;
@@ -84,7 +104,8 @@ export function supportWalkEnvelope(
     while (row + 1 < arcs.length && arcs[row + 1]!.start <= t) ++row;
     const arc = arcs[row]!;
     const dt = t - arc.start;
-    q[i] = Math.min(limits[i]!, arc.height + dt * (arc.speed + arc.acceleration * dt / 2));
+    q[i] =
+      Math.min(limits[i]!, arc.height + dt * (arc.speed + arc.acceleration * dt / 2));
   }
   return Array.from({ length: count }, (_, i) => ({
     start: start + i * h,
@@ -95,7 +116,11 @@ export function supportWalkEnvelope(
 }
 
 /** Translate and scale a local quintic, then elevate powers to Bernstein coefficients. */
-function restrict(source: readonly number[], shift: number, width: number): number[] {
+function restrict(
+  source: readonly number[],
+  shift: number,
+  width: number,
+): number[] {
   const c = source.slice();
   for (let i = 4; i >= 0; --i)
     for (let j = i; j < 5; ++j) c[j]! += shift * c[j + 1]!;

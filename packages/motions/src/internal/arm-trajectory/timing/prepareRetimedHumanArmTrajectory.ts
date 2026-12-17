@@ -50,10 +50,12 @@ export function prepareRetimedHumanArmTrajectory(
         )
       );
     });
-    const read: ReturnType<typeof prepareHumanArmKnotGrid> = prepareHumanArmKnotGrid(s, at);
-    return x.map(
-      (arm: readonly (readonly number[])[], a: number): number[][] =>
-        read(arm, rates.velocities[a]!, rates.accelerations[a]!),
+    const read: ReturnType<typeof prepareHumanArmKnotGrid> = prepareHumanArmKnotGrid(
+      s,
+      at,
+    );
+    return x.map((arm: readonly (readonly number[])[], a: number): number[][] =>
+      read(arm, rates.velocities[a]!, rates.accelerations[a]!),
     );
   };
 }

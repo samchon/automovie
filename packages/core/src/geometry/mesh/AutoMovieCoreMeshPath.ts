@@ -7,8 +7,8 @@ import type {
   IAutoMovieMillimeterMesh,
 } from "@automovie/interface";
 
-import { AutoMovieCoreMeshExtract } from "./AutoMovieCoreMeshExtract";
 import { AutoMovieCoreSolidVector } from "../solid/AutoMovieCoreSolidVector";
+import { AutoMovieCoreMeshExtract } from "./AutoMovieCoreMeshExtract";
 
 /**
  * Sections of a dense mesh on the planes of a path: one exact plane cut per

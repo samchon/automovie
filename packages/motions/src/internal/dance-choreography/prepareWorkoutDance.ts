@@ -9,9 +9,9 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanDominance } from "../../primitives/human/authoring/variation/AutoMovieMotionHumanDominance";
 import { AutoMovieMotionHumanFoot } from "../../primitives/human/authoring/foot/AutoMovieMotionHumanFoot";
 import { AutoMovieMotionHumanPhases } from "../../primitives/human/authoring/timing/AutoMovieMotionHumanPhases";
+import { AutoMovieMotionHumanDominance } from "../../primitives/human/authoring/variation/AutoMovieMotionHumanDominance";
 import type { AutoMovieMotionHumanWorkout } from "../../templates/activity/exercise/AutoMovieMotionHumanWorkout";
 import { noHumanMotionValue } from "../human-refusal-diagnostics/noHumanMotionValue";
 import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
@@ -58,7 +58,9 @@ export function prepareWorkoutDance(
   ): IAutoMovieResult<IAutoMovieMotionHumanPrepared, IAutoMovieMotionError, IAutoMovieMotionHumanPrepared | null> {
     const action: ReturnType<typeof prepareDance> = prepareDance(context, {
       clocks: [phases],
-      operands: [{ type: "footwork", props: { start: "start", end: "end", ...feet } }],
+      operands: [
+        { type: "footwork", props: { start: "start", end: "end", ...feet } },
+      ],
       omitPhaseEvents: !clock.success,
       ...(clock.success ? { decisive: "beat1" } : {}),
     });
@@ -102,7 +104,8 @@ export function prepareWorkoutDance(
     // to the ankle the excursion reaches, and centres them again at the end.
     const { left, right } = context.entry.feet;
     const reach: number =
-      Math.hypot(right.ankle.x - left.ankle.x, right.ankle.z - left.ankle.z) / 2;
+      Math.hypot(right.ankle.x - left.ankle.x, right.ankle.z - left.ankle.z) /
+        2;
     if (excursion > reach)
       return refuseHumanMotion({
         kind: "parameter",
@@ -117,7 +120,10 @@ export function prepareWorkoutDance(
       steps: [],
       weight: [
         ...windows.map(
-          ({ time }, index: number): IAutoMovieMotionHumanBase.IWeight<string> => ({
+          (
+            { time },
+            index: number,
+          ): IAutoMovieMotionHumanBase.IWeight<string> => ({
             time,
             side: index % 2 === 0 ? side : other,
             share: excursion / reach,
@@ -181,9 +187,14 @@ function forwardInSteps(
   pattern: IAutoMovieMotionHumanFoot.IPattern<string>["pattern"],
 ): IAutoMovieMotionHumanFoot.IPattern<string>["pattern"] {
   const { hipHeight, shoulderHalfWidth } = context.body.measure;
-  const scale: number = (WORKOUT_DANCE_STEP * hipHeight) / (2 * shoulderHalfWidth);
+  const scale: number = (WORKOUT_DANCE_STEP *
+    hipHeight) /
+    (2 *
+    shoulderHalfWidth);
   const [first, ...rest] = pattern.map(
-    ([lead, lateral, forward]: IAutoMovieMotionHumanFoot.IPatternStep): IAutoMovieMotionHumanFoot.IPatternStep =>
+    (
+      [lead, lateral, forward]: IAutoMovieMotionHumanFoot.IPatternStep,
+    ): IAutoMovieMotionHumanFoot.IPatternStep =>
       [lead, lateral, forward * scale],
   );
   return [first!, ...rest];

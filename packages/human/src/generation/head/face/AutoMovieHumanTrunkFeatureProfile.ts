@@ -57,7 +57,13 @@ export namespace AutoMovieHumanTrunkFeatureProfile {
    * @param upper Reach above the centre, mm.
    * @returns The normalised radius.
    */
-  export function rho(u: number, v: number, half: number, lower: number, upper: number): number {
+  export function rho(
+    u: number,
+    v: number,
+    half: number,
+    lower: number,
+    upper: number,
+  ): number {
     return humanTrunkFeatureProfileRho(u, v, half, lower, upper);
   }
 }

@@ -21,7 +21,10 @@ export function applyHumanExtremityEdit(
   reference: IAutoMovieHumanExtremityDimensions,
   target: IAutoMovieHumanExtremityDimensions,
 ): IAutoMovieHumanNativeFields.ILengths {
-  if (target.footAssembly === "independent" || reference.footAssembly === "independent")
+  if (
+    target.footAssembly === "independent" ||
+    reference.footAssembly === "independent"
+  )
     throw new Error("independent foot assembly is unsupported");
 
   // Two divisions of rounded measurements can differ at the last bit.
@@ -34,8 +37,16 @@ export function applyHumanExtremityEdit(
     base: IAutoMovieHumanPair<Record<K, number>> | undefined,
   ): number {
     if (base === undefined) throw new Error("missing reference for " + key);
-    const left: number = humanSegmentLengthRatio(next.left[key], base.left[key], key);
-    const right: number = humanSegmentLengthRatio(next.right[key], base.right[key], key);
+    const left: number = humanSegmentLengthRatio(
+      next.left[key],
+      base.left[key],
+      key,
+    );
+    const right: number = humanSegmentLengthRatio(
+      next.right[key],
+      base.right[key],
+      key,
+    );
     if (!agrees(left, right)) throw new Error("asymmetric ratios for " + key);
     return left;
   }
@@ -49,7 +60,11 @@ export function applyHumanExtremityEdit(
   let lengths: IAutoMovieHumanNativeFields.ILengths = bind;
   if (target.hands !== undefined) {
     const axial: number = paired("handLength", target.hands, reference.hands);
-    const breadth: number = paired("handBreadth", target.hands, reference.hands);
+    const breadth: number = paired(
+      "handBreadth",
+      target.hands,
+      reference.hands,
+    );
     const thumb: number = paired("thumbLength", target.hands, reference.hands);
     if (!agrees(axial, paired("palmLength", target.hands, reference.hands)))
       throw new Error("independent palm and hand length ratios are unsupported");

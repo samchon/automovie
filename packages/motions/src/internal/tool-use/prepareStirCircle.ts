@@ -1,4 +1,7 @@
-import { AutoMovieCoreRigidTransform, AutoMovieCoreVector3 } from "@automovie/core";
+import {
+  AutoMovieCoreRigidTransform,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import type { IHumanToolWork } from "./IHumanToolWork";
@@ -21,7 +24,10 @@ export function prepareStirCircle(
     floor,
     depth,
     work: (forward) => ({
-      on: AutoMovieCoreVector3.subtract(centre, AutoMovieCoreVector3.scale(forward, radius)),
+      on: AutoMovieCoreVector3.subtract(
+        centre,
+        AutoMovieCoreVector3.scale(forward, radius),
+      ),
       radius,
     }),
   };

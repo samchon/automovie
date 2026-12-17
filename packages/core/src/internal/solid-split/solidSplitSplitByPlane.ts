@@ -39,7 +39,9 @@ export function solidSplitSplitByPlane(
     return refuseGeometry("mesh", "Solid splitting needs rigid geometry with positional seams.", {
       path: "$input.mesh",
     });
-  if (![plane.origin.x, plane.origin.y, plane.origin.z, plane.normal.x, plane.normal.y, plane.normal.z].every(Number.isFinite))
+  if (
+    ![plane.origin.x, plane.origin.y, plane.origin.z, plane.normal.x, plane.normal.y, plane.normal.z].every(Number.isFinite)
+  )
     return refuseGeometry("construction", "A solid split plane needs a finite origin and normal.", {
       path: "$input.plane",
       value: plane,
@@ -86,7 +88,9 @@ export function solidSplitSplitByPlane(
     AutoMovieCoreMath.createMeshEdgeKey(mesh.positions.length / 3);
   const boundary: Map<string, ISolidSplitBoundaryEdge> = new Map();
   const ends: Set<string> = new Set();
-  function vertex(index: number): IAutoMovieResult<ISolidSplitVertex, IAutoMovieGeometryError, null> {
+  function vertex(
+    index: number,
+  ): IAutoMovieResult<ISolidSplitVertex, IAutoMovieGeometryError, null> {
     const saved: ISolidSplitVertex | undefined = referenced.get(index);
     if (saved !== undefined) return { success: true, value: saved };
     const point: IAutoMovieVector3 = solidSplitTriple(mesh.positions, index);
@@ -167,7 +171,8 @@ export function solidSplitSplitByPlane(
       const id: number | string = edgeKey(Math.min(i, j), Math.max(i, j));
       let point: ISolidSplitVertex | undefined = crossing.get(id);
       if (point === undefined) {
-        point = i < j ? solidSplitIntersect(from, to) : solidSplitIntersect(to, from);
+        point =
+          i < j ? solidSplitIntersect(from, to) : solidSplitIntersect(to, from);
         crossing.set(id, point);
       }
       lower.push(point);

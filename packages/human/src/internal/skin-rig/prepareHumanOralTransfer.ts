@@ -23,7 +23,9 @@ import { smoothstep5 } from "./smoothstep5";
  *   unfiltered opening displacement in metres.
  * @returns The transfer over the active skin, or null for an empty patch.
  */
-export function prepareHumanOralTransfer(input: IHumanOralTransferInput): IHumanOralTransfer | null {
+export function prepareHumanOralTransfer(
+  input: IHumanOralTransferInput,
+): IHumanOralTransfer | null {
   const { positions, indices, mouth, lining, attached, pivot, jawWeights, opening }: typeof input = input;
   // ESTIMATE: use one and a half mucosal thicknesses per lattice cell.
   const cell: number = 1.5 * HUMAN_MOUTH_PRIOR_MUCOSA / 1000;
@@ -233,7 +235,10 @@ export function prepareHumanOralTransfer(input: IHumanOralTransferInput): IHuman
   const rigid: Float64Array = new Float64Array(3 * size);
   const point: number[] = [0, 0, 0];
   const turned: number[] = [0, 0, 0];
-  function apply(shift: Float64Array, turn?: (p: readonly number[], out: number[]) => void): void {
+  function apply(
+    shift: Float64Array,
+    turn?: (p: readonly number[], out: number[]) => void,
+  ): void {
     grid.fill(0);
     if (turn !== undefined) {
       for (let i: number = 0; i < size; ++i) {

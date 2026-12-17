@@ -303,7 +303,8 @@ function forEachMoved(
   vertexCount: number,
   visit: (v: number) => void,
 ): void {
-  const vertices: readonly number[] | Uint32Array | null = target.indices ?? null;
+  const vertices: readonly number[] | Uint32Array | null = target.indices ??
+    null;
   const count: number = vertices === null ? vertexCount : vertices.length;
   for (let k: number = 0; k < count; ++k) {
     let moved: boolean = false;

@@ -5,9 +5,9 @@ import type {
   IAutoMovieMotionHumanUseTool,
 } from "@automovie/interface";
 
-import { readHumanPropBinding } from "../human-performance-reading/readHumanPropBinding";
 import type { GraspTrial } from "../body-kinematics/prepare-human-grasp-search/GraspTrial";
 import { GRASP_TRIAL } from "../grasp/GRASP_TRIAL";
+import { readHumanPropBinding } from "../human-performance-reading/readHumanPropBinding";
 import { prepareHumanFramePoint } from "../reference-frames/prepareHumanFramePoint";
 import { prepareStirCircle } from "./prepareStirCircle";
 import { prepareStirTurn } from "./prepareStirTurn";
@@ -27,7 +27,8 @@ export function prepareStirDemand(
       const { on } = params;
       if (on.kind !== "prop" || on.point !== "inside") return undefined;
       const bound = readHumanPropBinding(context, on.subject);
-      if (!bound.success || bound.value.prop.motion !== undefined) return undefined;
+      if (!bound.success || bound.value.prop.motion !== undefined)
+        return undefined;
       const { prop } = bound.value;
       if (!prop.fixed && (prop.held || prop.mounted || prop.worn ||
           bound.value.holderAt?.(context.offset) || bound.value.wearerAt?.(context.offset) ||

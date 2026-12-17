@@ -15,22 +15,22 @@ import type {
   AutoMovieMotionHumanAuthoring,
 } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanAuthoring";
 import {
-  AutoMovieMotionHumanCut,
-} from "../../primitives/human/authoring/timing/AutoMovieMotionHumanCut";
-import {
   AutoMovieMotionHumanFrame,
 } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanFrame";
+import {
+  AutoMovieMotionHumanCut,
+} from "../../primitives/human/authoring/timing/AutoMovieMotionHumanCut";
 import {
   AutoMovieMotionHumanPhases,
 } from "../../primitives/human/authoring/timing/AutoMovieMotionHumanPhases";
 import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import { SIDES } from "../reference-frames/SIDES";
+import { COURT_CONTEST_CUTS } from "./COURT_CONTEST_CUTS";
 import type {
   ContestInstant,
 } from "./prepare-high-hand-contest/ContestInstant";
 import { contestPalm } from "./prepare-high-hand-contest/contestPalm";
 import { prepareContest } from "./prepare-high-hand-contest/prepareContest";
-import { COURT_CONTEST_CUTS } from "./COURT_CONTEST_CUTS";
 
 /** Raise and settle both palms above a crouched entry stance. */
 export function prepareHighHandContest(
@@ -69,7 +69,9 @@ export function prepareHighHandContest(
       },
     },
     ...SIDES.map(
-      (side: AutoMovieHumanSide): IAutoMovieMotionHumanPartReachArm<ContestInstant> => ({
+      (
+        side: AutoMovieHumanSide,
+      ): IAutoMovieMotionHumanPartReachArm<ContestInstant> => ({
         type: "reachArm",
         get props(): IAutoMovieMotionHumanPartReachArm<ContestInstant>["props"] {
           return {

@@ -8,7 +8,11 @@
  * @param w The window's half length, mm.
  * @returns `[value, first derivative, second derivative]`.
  */
-export function humanPathRunsRounded(s: number, c: number, w: number): [number, number, number] {
+export function humanPathRunsRounded(
+  s: number,
+  c: number,
+  w: number,
+): [number, number, number] {
   if (w === 0) return s <= c ? [0, 0, 0] : [s - c, 1, 0];
   const x: number = (s - c + w) / (2 * w);
   if (x <= 0) return [0, 0, 0];

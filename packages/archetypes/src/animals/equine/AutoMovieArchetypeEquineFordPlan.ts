@@ -156,7 +156,9 @@ export namespace AutoMovieArchetypeEquineFordPlan {
      * end the climbing's end. A refused contact or clearance can carry the
      * displayed pose together with its findings.
      */
-    sample: (seconds: number) => IAutoMovieResult<ISample<Id, D>, IAutoMovieArchetypeError>;
+    sample: (
+      seconds: number,
+    ) => IAutoMovieResult<ISample<Id, D>, IAutoMovieArchetypeError>;
   }
 
   /**

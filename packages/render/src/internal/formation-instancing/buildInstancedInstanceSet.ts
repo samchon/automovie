@@ -178,7 +178,8 @@ export function buildInstancedInstanceSet(
                 );
                 for (const [index, slot] of selectedSlots.entries()) {
                   slotIndices[index] = slot.slot;
-                  if (explicit !== undefined) explicit[index] = transforms![slot.slot]!.id;
+                  if (explicit !== undefined)
+                    explicit[index] = transforms![slot.slot]!.id;
                   // Every declared trait is regenerated for every slot, so a
                   // declared name always names a value on the slot it came from.
                   for (const [traitIndex, traitName] of traitNames.entries())

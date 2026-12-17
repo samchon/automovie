@@ -95,12 +95,14 @@ export function prepareBaseKneelDown<Instant extends string>(
           supports.value,
         )
       : undefined;
-  if (preparePalm?.success === false) return withContactWarnings(preparePalm, supports);
+  if (preparePalm?.success === false)
+    return withContactWarnings(preparePalm, supports);
   const target: ReturnType<ReturnType<typeof context.prepareAim>> | undefined =
     on === undefined
       ? undefined
       : context.prepareAim(on)(context.offset + contact);
-  if (target?.success === false) return withContactWarnings(target, supports, preparePalm);
+  if (target?.success === false)
+    return withContactWarnings(target, supports, preparePalm);
   // The single-knee pose settles on contact. A later authored settled mark
   // lies on its hold, while the two-knee settled mark lands the second knee.
   const landing: number = knees === "one" ? contact : settled;

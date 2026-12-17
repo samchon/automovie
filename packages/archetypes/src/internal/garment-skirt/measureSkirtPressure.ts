@@ -25,16 +25,16 @@ export function measureSkirtPressure(
   const areas = new Float64Array(loads.length);
   for (let i: number = 0; i < indices.length; i += 3) {
     const a = indices[i]!;
-    const b = indices[i+1]!;
-    const c = indices[i+2]!;
+    const b = indices[i + 1]!;
+    const c = indices[i + 2]!;
     if (!loads[a] && !loads[b] && !loads[c]) continue;
-    const x = positions[3*b]! - positions[3*a]!;
-    const y = positions[3*b+1]! - positions[3*a+1]!;
-    const z = positions[3*b+2]! - positions[3*a+2]!;
-    const u = positions[3*c]! - positions[3*a]!;
-    const v = positions[3*c+1]! - positions[3*a+1]!;
-    const w = positions[3*c+2]! - positions[3*a+2]!;
-    const share = Math.hypot(y*w-z*v, z*u-x*w, x*v-y*u) / 6;
+    const x = positions[3 * b]! - positions[3 * a]!;
+    const y = positions[3 * b + 1]! - positions[3 * a + 1]!;
+    const z = positions[3 * b + 2]! - positions[3 * a + 2]!;
+    const u = positions[3 * c]! - positions[3 * a]!;
+    const v = positions[3 * c + 1]! - positions[3 * a + 1]!;
+    const w = positions[3 * c + 2]! - positions[3 * a + 2]!;
+    const share = Math.hypot(y * w - z * v, z * u - x * w, x * v - y * u) / 6;
     areas[a]! += share;
     areas[b]! += share;
     areas[c]! += share;
@@ -54,6 +54,7 @@ export function measureSkirtPressure(
       particle = i;
     }
   }
-  if (particle < 0 || !Number.isFinite(force) || !Number.isFinite(area)) return undefined;
+  if (particle < 0 || !Number.isFinite(force) || !Number.isFinite(area))
+    return undefined;
   return { force, area, mean: force / area, peak, particle };
 }

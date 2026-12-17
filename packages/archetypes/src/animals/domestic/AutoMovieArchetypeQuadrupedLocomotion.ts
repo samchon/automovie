@@ -101,7 +101,9 @@ export namespace AutoMovieArchetypeQuadrupedLocomotion {
    * The failure reports these input findings. If both authored sequences are absent
    *   or the admitted clock or gait order is invalid.
    */
-  export function deer(params: IDeer): AutoMovieArchetype.IAdmission<AutoMovieArchetypeQuadrupedGait.ITable> {
+  export function deer(
+    params: IDeer,
+  ): AutoMovieArchetype.IAdmission<AutoMovieArchetypeQuadrupedGait.ITable> {
     return deerQuadrupedLocomotionArchetype(params);
   }
 

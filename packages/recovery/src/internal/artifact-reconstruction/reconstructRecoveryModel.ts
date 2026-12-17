@@ -74,7 +74,8 @@ export function reconstructRecoveryModel(
       ...value.diagnostics,
       ...membership.diagnostics,
     ];
-    const contourFindings: readonly IAutoMovieRecoveryError.IGeometry[] = value.contourFindings ?? [];
+    const contourFindings: readonly IAutoMovieRecoveryError.IGeometry[] = value.contourFindings ??
+      [];
     const findings: IAutoMovieRecoveryError[] = [
       ...contourFindings,
       ...recoverySectionFindings(canonical.reports, "reports"),
@@ -118,7 +119,11 @@ export function reconstructRecoveryModel(
       diagnostics,
       findings,
     );
-    if (!result.success && value.model.parts.length === 0 && value.construction.length === 0)
+    if (
+      !result.success &&
+      value.model.parts.length === 0 &&
+      value.construction.length === 0
+    )
       return { ...result, type: cancelled ? "cancelled" : "refused", value: null };
     return result;
   } catch (failure: unknown) {

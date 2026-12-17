@@ -9,10 +9,10 @@ import type {
 import { AutoMovieMotionHumanAuthoring } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanCut } from "../../primitives/human/authoring/timing/AutoMovieMotionHumanCut";
 import { AutoMovieMotionHumanPhases } from "../../primitives/human/authoring/timing/AutoMovieMotionHumanPhases";
-import { prepareBraceStance } from "./prepareBraceStance";
 import { BRACE_HELD } from "./BRACE_HELD";
 import { BRACE_SECONDS } from "./BRACE_SECONDS";
 import { BRACE_SET } from "./BRACE_SET";
+import { prepareBraceStance } from "./prepareBraceStance";
 
 /**
  * Set a lowered, staggered stance with the palms raised toward an expected force.
@@ -43,27 +43,34 @@ export function everydayBrace(
     );
     if (!timed.success) return timed;
     const phases: IAutoMovieMotionHumanPhases<"start" | "prepare" | "set" | "end"> = timed.value;
-    const prepared: ReturnType<typeof prepareBraceStance> = prepareBraceStance(context, {
-      clocks: [phases],
-      operands: [{
-        type: "brace",
-        props: { time: "set", ...(kind === undefined ? {} : { kind }) },
-        anticipation: context.params,
-      }],
-      get interrupts(): IAutoMovieMotionHumanPreparedCuts {
-        return {
-          any: [{ window: { start: 0, end: 1 }, kind: "inertialize", entry: 0 }],
-          stand: [
-            {
-              window: { start: 0, end: 1 },
-              kind: "inertialize",
-              entry: 0,
-              blend: AutoMovieMotionHumanCut.blend("deliberate"),
-            },
-          ],
-        };
+    const prepared: ReturnType<typeof prepareBraceStance> = prepareBraceStance(
+      context,
+      {
+        clocks: [phases],
+        operands: [
+          {
+            type: "brace",
+            props: { time: "set", ...(kind === undefined ? {} : { kind }) },
+            anticipation: context.params,
+          },
+        ],
+        get interrupts(): IAutoMovieMotionHumanPreparedCuts {
+          return {
+            any: [
+              { window: { start: 0, end: 1 }, kind: "inertialize", entry: 0 },
+            ],
+            stand: [
+              {
+                window: { start: 0, end: 1 },
+                kind: "inertialize",
+                entry: 0,
+                blend: AutoMovieMotionHumanCut.blend("deliberate"),
+              },
+            ],
+          };
+        },
       },
-    });
+    );
     const warnings: readonly IAutoMovieMotionError[] = [
       ...(timed.warnings ?? []),
       ...(prepared.warnings ?? []),

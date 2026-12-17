@@ -9,11 +9,11 @@ import type {
   IAutoMovieVehicleAckermann,
 } from "@automovie/interface";
 
+import type { VehicleDriveRefusal } from "./VehicleDriveRefusal";
 import type { IFrame } from "./prepareVehicleSlides-operations/IFrame";
 import type { ISlides } from "./prepareVehicleSlides-operations/ISlides";
 import type { IWindow } from "./prepareVehicleSlides-operations/IWindow";
 import { refuseVehicleDrive } from "./refuseVehicleDrive";
-import type { VehicleDriveRefusal } from "./VehicleDriveRefusal";
 import {
   sampleVehicleRollGrid,
   type IVehicleRollGridInput,

@@ -424,7 +424,8 @@ export function equilibrateHumanQuadraticProgram(
   }
   if (c <= 0) throw new RangeError("Quadratic scaling must be invertible");
   for (let r: number = 0; r < m; ++r)
-    if (e[r]! <= 0) throw new RangeError("Quadratic scaling must be invertible");
+    if (e[r]! <= 0)
+      throw new RangeError("Quadratic scaling must be invertible");
   let qNorm: number = 0;
   let unscaledQNorm: number = 0;
   const unscale: Float64Array = new Float64Array(n);

@@ -10,7 +10,8 @@ export function mergeCarParts(groups: readonly ICarPlanParts[]): ICarPlanParts {
   const ids: Set<string> = new Set();
   for (const group of groups) {
     for (const part of group.parts) {
-      if (ids.has(part.id)) throw new Error(`car.parts: duplicate part "${part.id}"`);
+      if (ids.has(part.id))
+        throw new Error(`car.parts: duplicate part "${part.id}"`);
       ids.add(part.id);
       inventory.parts.push(part);
     }

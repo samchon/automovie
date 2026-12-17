@@ -144,7 +144,9 @@ export function preparePhysicalSwingReferencePose(
       iterations,
       tolerance,
     });
-    return mapAvailableResult(solved, (solvedValue: IAutoMovieSolvePhysicalArticulationTargets.IResult): AutoMovieCorePhysicalSwingReference.IPoseResult => {
+    return mapAvailableResult(solved, (
+      solvedValue: IAutoMovieSolvePhysicalArticulationTargets.IResult,
+    ): AutoMovieCorePhysicalSwingReference.IPoseResult => {
       let out: Record<string, IAutoMovieRigidTransform> = {
         ...solvedValue.targets,
       };

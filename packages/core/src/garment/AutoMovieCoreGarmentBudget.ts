@@ -1,4 +1,7 @@
-import type { IAutoMovieGeometryError, IAutoMovieResult } from "@automovie/interface";
+import type {
+  IAutoMovieGeometryError,
+  IAutoMovieResult,
+} from "@automovie/interface";
 
 import { garmentBudget } from "../internal/garment-history/garmentBudget";
 
@@ -19,7 +22,10 @@ export namespace AutoMovieCoreGarmentBudget {
   }
 
   /** Excludes object headers, borrowed topology and transient solver storage. */
-  export function check(tracks: readonly ITrack[], limit: ICost): IAutoMovieResult<ICost, IAutoMovieGeometryError, null> {
+  export function check(
+    tracks: readonly ITrack[],
+    limit: ICost,
+  ): IAutoMovieResult<ICost, IAutoMovieGeometryError, null> {
     return garmentBudget(tracks, limit);
   }
 }

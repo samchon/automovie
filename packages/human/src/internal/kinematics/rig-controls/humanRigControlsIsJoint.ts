@@ -7,7 +7,9 @@ import type { HumanRigControlsCompiledChannel } from "./HumanRigControlsCompiled
  * Check whether a string names a registered Human joint. Use this type guard
  * when an unknown value should return false.
  */
-export function humanRigControlsIsJoint(value: string): value is AutoMovieHumanJointName {
+export function humanRigControlsIsJoint(
+  value: string,
+): value is AutoMovieHumanJointName {
   return JOINTS.has(value);
 }
 

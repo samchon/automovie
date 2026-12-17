@@ -52,7 +52,10 @@ export function prepareTrackedBelt<Link extends string>({
     shoes.push(prepared);
   }
   return {
-    write: (displacement: number, travels: Partial<Record<Link, number>>): void => {
+    write: (
+      displacement: number,
+      travels: Partial<Record<Link, number>>,
+    ): void => {
       const sampled: readonly IAutoMovieTransform[] = frames(displacement);
       for (let k: number = 0; k < shoes.length; ++k)
         shoes[k]!.write(sampled[k]!, travels);

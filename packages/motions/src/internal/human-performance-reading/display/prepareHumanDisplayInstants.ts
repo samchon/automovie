@@ -32,7 +32,9 @@ export function prepareHumanDisplayInstants(
   );
   const rows: readonly (IAutoMovieMotionHumanPerformance.IDisplayBatch | undefined)[] =
     times.map(
-      (time: number): IAutoMovieMotionHumanPerformance.IDisplayBatch | undefined => {
+      (
+        time: number,
+      ): IAutoMovieMotionHumanPerformance.IDisplayBatch | undefined => {
         try {
           return read(time);
         } catch {

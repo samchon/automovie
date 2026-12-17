@@ -124,14 +124,23 @@ export function observePersistentLayerCollisions(
   };
 
   const allowances: readonly IAutoMovieSceneCollision.IAllowance[] =
-    contactAllowancesAtLayer(layer.allowances, layer.filmContactAllowances,
-      layer.localSeconds - props.time.filmTime, layer.localSeconds);
+    contactAllowancesAtLayer(
+      layer.allowances,
+      layer.filmContactAllowances,
+      layer.localSeconds - props.time.filmTime,
+      layer.localSeconds,
+    );
   const depths: ReadonlyMap<string, ReadonlyMap<string, number>> =
     AutoMovieCoreCollision.activeAllowances(allowances, layer.localSeconds);
   const scopes: Map<string, string> = new Map();
   for (const entry of allowances) {
-    if (entry.firstJoints === undefined && entry.secondJoints === undefined) continue;
-    if (layer.localSeconds < entry.startSeconds || layer.localSeconds >= entry.endSeconds) continue;
+    if (entry.firstJoints === undefined && entry.secondJoints === undefined)
+      continue;
+    if (
+      layer.localSeconds < entry.startSeconds ||
+      layer.localSeconds >= entry.endSeconds
+    )
+      continue;
     const ordered: boolean = entry.first < entry.second;
     const id: string = ordered
       ? `${entry.first}\u0000${entry.second}`
@@ -151,7 +160,8 @@ export function observePersistentLayerCollisions(
     pair.scope = scope;
     const hit: IAutoMovieSceneCollision.IFinding | null = pair.hit;
     if (hit === null || world.dirtyPairs.has(pair)) continue;
-    const allowance: number | null = depths.get(hit.first)?.get(hit.second) ?? null;
+    const allowance: number | null = depths.get(hit.first)?.get(hit.second) ??
+      null;
     if (!changed && allowance === hit.allowance) continue;
     if (hit.basis !== "displayed") {
       world.dirtyPairs.add(pair);
@@ -178,7 +188,8 @@ export function observePersistentLayerCollisions(
     const secondGeom: IAutoMovieSceneCollision.IPart["geometry"] =
       second.part.geometry;
     const give: number = readGive(first, second);
-    const allowance: number | null = depths.get(first.id)?.get(second.id) ?? null;
+    const allowance: number | null = depths.get(first.id)?.get(second.id) ??
+      null;
 
     if (firstGeom?.kind === "shape" && secondGeom?.kind === "shape") {
       pair.relElements = null;
@@ -212,7 +223,12 @@ export function observePersistentLayerCollisions(
         second: second.id,
         seconds: layer.localSeconds,
         basis,
-        status: AutoMovieCoreCollision.classifySceneContact(basis, -contact.separation, margin, allowance),
+        status: AutoMovieCoreCollision.classifySceneContact(
+          basis,
+          -contact.separation,
+          margin,
+          allowance,
+        ),
         separation: contact.separation,
         point: { ...contact.point },
         allowance,
@@ -497,9 +513,14 @@ export function observePersistentLayerCollisions(
     sweeps: layer.sweeps,
     allowances: layer.allowances ?? [],
     filmContactAllowances: layer.filmContactAllowances,
-    parts, exclusions: collected.exclusions,
-    give: (first: string, second: string): number => readCollisionAllowance(collected, first, second),
-    budget, key, report, findings,
+    parts,
+    exclusions: collected.exclusions,
+    give: (first: string, second: string): number =>
+      readCollisionAllowance(collected, first, second),
+    budget,
+    key,
+    report,
+    findings,
     ...(shotPath === undefined ? {} : { shotPath }),
   });
   return {

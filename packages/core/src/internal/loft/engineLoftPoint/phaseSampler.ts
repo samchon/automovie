@@ -41,7 +41,9 @@ export function phaseSampler(
     const surface: IAutoMovieSolidSurface = solid.surface;
     return {
       success: true,
-      value(t: number): IAutoMovieResult<IAutoMovieLoftPhaseReading, IAutoMovieGeometryError, null> {
+      value(
+        t: number,
+      ): IAutoMovieResult<IAutoMovieLoftPhaseReading, IAutoMovieGeometryError, null> {
         if (!Number.isFinite(t)) return refuseLoftPhase(t);
         const j: ReturnType<typeof surface.jet> = surface.jet(s, t);
         // A surface may lend the same jet to successive phase reads.
@@ -71,7 +73,9 @@ export function phaseSampler(
   const lifted: number[] | null = l === null ? null : [...l, ...l];
   const applyRelief: ReturnType<typeof prepareReliefPhaseStation> =
     prepareReliefPhaseStation(chain.reliefs ?? [], s);
-  return { ...source, value(t: number): IAutoMovieResult<IAutoMovieLoftPhaseReading, IAutoMovieGeometryError, null> {
+  return { ...source, value(
+    t: number,
+  ): IAutoMovieResult<IAutoMovieLoftPhaseReading, IAutoMovieGeometryError, null> {
     if (!Number.isFinite(t)) return refuseLoftPhase(t);
     const at = source.value?.(t);
     if (at?.success === false) return at;

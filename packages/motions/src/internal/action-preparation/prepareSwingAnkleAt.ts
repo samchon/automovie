@@ -37,7 +37,10 @@ export function prepareSwingAnkleAt(
   u: number,
   centre: IAutoMovieVector3,
 ) => IAutoMovieMotionHumanFoot.IPlacement {
-  const place: (foot: IAutoMovieMotionHumanFoot.IPlacement, rotation: IAutoMovieQuaternion) => IAutoMovieMotionHumanFoot.IPlacement =
+  const place: (
+    foot: IAutoMovieMotionHumanFoot.IPlacement,
+    rotation: IAutoMovieQuaternion,
+  ) => IAutoMovieMotionHumanFoot.IPlacement =
     anchor === "sole" ? prepareSolePlacement() : prepareForefootPlacement();
   const limit: ReturnType<ReturnType<typeof prepareWalkLegAnkleRange>> =
     prepareWalkLegAnkleRange(body, true)(humanFootHeading(entry));

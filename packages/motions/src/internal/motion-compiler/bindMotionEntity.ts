@@ -16,7 +16,8 @@ export function bindMotionEntity(
   const known: IMotionEntityDemand | undefined = run.entities?.get(projection);
   if (known !== undefined) return known;
   const bound: IMotionEntityDemand = prepareMotionEntityDemand(
-    run.demand ??= prepareMotionDemand(), projection,
+    run.demand ??= prepareMotionDemand(),
+    projection,
   );
   (run.entities ??= new Map()).set(projection, bound);
   return bound;

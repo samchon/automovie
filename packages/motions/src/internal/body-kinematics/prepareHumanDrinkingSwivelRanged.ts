@@ -52,7 +52,9 @@ export function prepareHumanDrinkingSwivelRanged(
     HUMAN_DRINKING_ARM_ABDUCTION,
     up,
   );
-  return (posture: IAutoMovieMotionHumanPosture): IHumanDrinkingSwivelRanged => {
+  return (
+    posture: IAutoMovieMotionHumanPosture,
+  ): IHumanDrinkingSwivelRanged => {
     const bones: IAutoMovieResolvedBones = posed(
       resolve({ ...posture, limbs: {} }).pose,
     );

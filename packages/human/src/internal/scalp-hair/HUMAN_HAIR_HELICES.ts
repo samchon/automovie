@@ -28,7 +28,16 @@ import type { IHumanHairHelix } from "./IHumanHairHelix";
 export const HUMAN_HAIR_HELICES: Readonly<Partial<Record<AutoMovieHumanHairCurl, IHumanHairHelix | null>>> =
   Object.freeze({
     I: null,
-    II: Object.freeze({ radius: (0.008 + 0.016) / 2, pitch: (0.16 + 0.25) / (1.5 + 2.6) }),
-    III: Object.freeze({ radius: (0.009 + 0.014) / 2, pitch: (0.14 + 0.23) / (2.8 + 4.2) }),
-    IV: Object.freeze({ radius: (0.006 + 0.011) / 2, pitch: (0.05 + 0.11) / (4.5 + 6.8) }),
+    II: Object.freeze({
+      radius: (0.008 + 0.016) / 2,
+      pitch: (0.16 + 0.25) / (1.5 + 2.6),
+    }),
+    III: Object.freeze({
+      radius: (0.009 + 0.014) / 2,
+      pitch: (0.14 + 0.23) / (2.8 + 4.2),
+    }),
+    IV: Object.freeze({
+      radius: (0.006 + 0.011) / 2,
+      pitch: (0.05 + 0.11) / (4.5 + 6.8),
+    }),
   });

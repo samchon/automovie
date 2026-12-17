@@ -20,8 +20,12 @@ export function steeringCarCabin(
   l: Pick<ICarBodyLayout, "wheel" | "d">,
   emission: CarEmission = "both",
 ): void {
-  const parts: typeof builder | undefined = emission === "contacts" ? undefined : builder;
-  const contacts: typeof builder | undefined = emission === "parts" ? undefined : builder;
+  const parts: typeof builder | undefined = emission === "contacts"
+    ? undefined
+    : builder;
+  const contacts: typeof builder | undefined = emission === "parts"
+    ? undefined
+    : builder;
   const d: Readonly<
     Partial<Record<AutoMovieArchetypeCar.Dimension, number>>
   > = l.d;

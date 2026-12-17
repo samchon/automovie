@@ -107,7 +107,9 @@ export function prepareHumanFallPart<Instant extends string>(
       ? admitHumanKeyCurve(
           AutoMovieCoreMotionKeyCurve.prepare(
             shapes.map(
-              ({ time, type, lift }: IShape): AutoMovieCoreMotionKeyCurve.IKey => ({
+              (
+                { time, type, lift }: IShape,
+              ): AutoMovieCoreMotionKeyCurve.IKey => ({
                 time,
                 type,
                 value: lift,
@@ -117,14 +119,18 @@ export function prepareHumanFallPart<Instant extends string>(
           context,
         )
       : undefined;
-  if (curve?.success === false) return withContactWarnings(curve, opening, touchdown);
+  if (curve?.success === false)
+    return withContactWarnings(curve, opening, touchdown);
   const lift: AutoMovieCoreMotionKeyCurve.IPrepared | undefined = curve?.value;
   const times: number[] = [...new Set([
     ...shapes.map(({ time }: IShape): number => time),
     ...(canopyOpened === undefined ? [] : [canopyOpened]),
     end,
   ])];
-  if (inflated !== undefined && !times.some((time: number): boolean => sameInstant(time, inflated)))
+  if (
+    inflated !== undefined &&
+    !times.some((time: number): boolean => sameInstant(time, inflated))
+  )
     times.push(inflated);
   times.sort((a: number, b: number): number => a - b);
   const placed: ReturnType<typeof preparePosition> = preparePosition(
@@ -140,11 +146,14 @@ export function prepareHumanFallPart<Instant extends string>(
   const until: number = placed.success ? end : position.times.at(-1)!;
   const bones: Set<AutoMovieHumanoidBone> = new Set();
   for (const { joints } of shapes)
-    for (const bone of Object.keys(joints) as AutoMovieHumanoidBone[]) bones.add(bone);
+    for (const bone of Object.keys(joints) as AutoMovieHumanoidBone[])
+      bones.add(bone);
   const rotation: IRotationKeyTrack = {
     type: "rotation",
     keys: shapes.map(
-      ({ time, type, heading }: IShape): AutoMovieCoreMotionKeyCurve.IRotationKey => ({
+      (
+        { time, type, heading }: IShape,
+      ): AutoMovieCoreMotionKeyCurve.IRotationKey => ({
         time,
         type,
         value: heading,
@@ -165,7 +174,9 @@ export function prepareHumanFallPart<Instant extends string>(
     const angles: IVectorKeyTrack = {
       type: "vector",
       keys: shapes.map(
-        ({ time, type, joints }: IShape): AutoMovieCoreMotionKeyCurve.IVectorKey => {
+        (
+          { time, type, joints }: IShape,
+        ): AutoMovieCoreMotionKeyCurve.IVectorKey => {
           const [x, y, z]: readonly [number, number, number] = joints[bone] ?? [0, 0, 0];
           return { time, type, value: { x, y, z } };
         },

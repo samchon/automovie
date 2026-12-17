@@ -32,14 +32,23 @@ export function prepareExportMotion(
   if (model.origin !== "generated" || target.object.parent !== null ||
     target.afterAutoMovieFrame || target.expressionTargets?.length)
     errors.push(exportFrameError("target", model.id, "a detached generated rig without external frame hooks"));
-  if (!(motion.duration > 0 && Number.isFinite(motion.duration)) || motion.keyframes.length < 2)
+  if (
+    !(motion.duration > 0 &&
+    Number.isFinite(motion.duration)) ||
+    motion.keyframes.length < 2
+  )
     errors.push(exportFrameError("motion", motion.id, "a positive admitted motion with at least two keys"));
   const knots: Set<number> = new Set();
   const before: Map<number, number> = new Map();
   let step: boolean = true;
   let prior: IAutoMovieKeyframe | undefined;
   for (const [index, key] of motion.keyframes.entries()) {
-    if (!(key.time >= 0 && key.time <= motion.duration && (!prior || key.time > prior.time)))
+    if (
+      !(key.time >= 0 &&
+      key.time <= motion.duration &&
+      (!prior ||
+      key.time > prior.time))
+    )
       errors.push(exportFrameError("motion.keyframes[" + index + "].time", key.time, "strictly increasing key seconds"));
     if (prior?.easing === "step") before.set(key.time, prior.time);
     else if (prior) step = false;
@@ -51,14 +60,18 @@ export function prepareExportMotion(
       errors.push(exportFrameError("times", time, "a mandatory observation in this cycle"));
     knots.add(time);
   }
-  const times: number[] = Array.from(knots).sort((a: number, b: number): number => a - b);
+  const times: number[] = Array.from(knots).sort(
+    (a: number, b: number): number => a - b,
+  );
   const channels: IAutoMovieExportSource.IChannel[] = [];
   const reads: (() => number[] | IAutoMovieExportError)[] = [];
   const position: THREE.Vector3 = new THREE.Vector3();
   const rotation: THREE.Quaternion = new THREE.Quaternion();
   const weighted: Set<string> = new Set();
   const rolls: Map<string, THREE.Object3D> = new Map();
-  for (const { bone, helper } of target.rollHelpers ?? []) rolls.set(helper.name, bone);
+  for (const { bone, helper } of target.rollHelpers ??
+    [])
+    rolls.set(helper.name, bone);
   for (const part of model.parts) {
     if (part.attachedBone === null && (part.geometry.type !== "mesh" ||
       (!part.geometry.mesh.skin && !part.geometry.mesh.partSkin))) {
@@ -82,12 +95,19 @@ export function prepareExportMotion(
     }
     if (!targets?.length) continue;
     const slots: Map<string, (() => number)[]> = new Map();
-    const names: Set<string> = new Set(targets.map((item: IAutoMovieMeshMorphTarget): string => item.name));
+    const names: Set<string> = new Set(
+      targets.map((item: IAutoMovieMeshMorphTarget): string => item.name),
+    );
     target.parts.get(part.id)?.traverse((object: THREE.Object3D): void => {
-      if (!isMesh(object) || !object.morphTargetDictionary || !object.morphTargetInfluences) return;
+      if (
+        !isMesh(object) || !object.morphTargetDictionary || !object.morphTargetInfluences
+      )
+        return;
       for (const [name, slot] of Object.entries(object.morphTargetDictionary))
         if (names.has(name)) {
-          if (!Number.isInteger(slot) || slot < 0 || slot >= object.morphTargetInfluences.length)
+          if (
+            !Number.isInteger(slot) || slot < 0 || slot >= object.morphTargetInfluences.length
+          )
             errors.push(exportFrameError("parts." + part.id, name, "an addressable weight slot"));
           else {
             const read: () => number = (): number => object.morphTargetInfluences![slot]!;
@@ -100,7 +120,9 @@ export function prepareExportMotion(
     if (slots.size !== targets.length)
       errors.push(exportFrameError("parts." + part.id, slots.size, "all named target weights"));
     else {
-      const ordered: (() => number)[][] = targets.map((item: IAutoMovieMeshMorphTarget): (() => number)[] => slots.get(item.name)!);
+      const ordered: (() => number)[][] = targets.map(
+        (item: IAutoMovieMeshMorphTarget): (() => number)[] => slots.get(item.name)!,
+      );
       bind("part", part.id, "weights", (): number[] | IAutoMovieExportError => {
         const row: number[] = [];
         for (const group of ordered) {
@@ -118,8 +140,13 @@ export function prepareExportMotion(
   }
   for (const { bone, parent } of skeleton?.bones ?? []) {
     const object: THREE.Object3D | undefined = target.bones.get(bone);
-    if (!object || object.parent !== (parent === null ? target.object : target.bones.get(parent))) {
-      errors.push(exportFrameError("bones", bone, "the original local joint parent"));
+    if (
+      !object ||
+      object.parent !== (parent === null ? target.object : target.bones.get(parent))
+    ) {
+      errors.push(
+        exportFrameError("bones", bone, "the original local joint parent"),
+      );
       continue;
     }
     if (parent === null) root("joint", bone, object);
@@ -131,15 +158,21 @@ export function prepareExportMotion(
       errors.push(exportFrameError("helpers", bone, "the bound helper frame"));
       continue;
     }
-    bind("joint", bone, "translation", (): number[] => object.position.toArray());
-    bind("joint", bone, "rotation", (): number[] => object.quaternion.toArray());
+    bind("joint", bone, "translation", (): number[] =>
+      object.position.toArray(),
+    );
+    bind("joint", bone, "rotation", (): number[] =>
+      object.quaternion.toArray(),
+    );
     if (weighted.has(bone)) {
       const skin: THREE.Object3D | undefined = readHelperSkinBone(object);
-      if (skin) bind("stretch", bone, "scale", (): number[] => skin.scale.toArray());
+      if (skin)
+        bind("stretch", bone, "scale", (): number[] => skin.scale.toArray());
       else errors.push(exportFrameError("helpers", bone, "the weighted helper's scale node"));
     }
   }
-  if (!skeleton || errors.length) return { success: false, value: null, errors };
+  if (!skeleton || errors.length)
+    return { success: false, value: null, errors };
 
   // Read a single cycle unwrapped so the incoming limit at a repeat
   // seam retains the last pose. The exact seam belongs to the first.
@@ -148,11 +181,14 @@ export function prepareExportMotion(
     success: true,
     value: {
       id: motion.id, duration: motion.duration, channels,
-      sample(time: number, side: "at" | "before" | "after"): number[][] | IAutoMovieExportError {
+      sample(
+        time: number,
+        side: "at" | "before" | "after",
+      ): number[][] | IAutoMovieExportError {
         player ??= new AutoMovieRenderPlayer(target, skeleton,
           motion.loop === "repeat" ? { ...motion, loop: "none" } : motion,
           props.jointAxes, props.clampToRom, props.restFrames);
-        const at: number = side === "before" ? before.get(time) ?? time :
+        const at: number = side === "before" ? (before.get(time) ?? time) :
           motion.loop === "repeat" && time === motion.duration ? 0 : time;
         player.update(at);
         const rows: number[][] = [];
@@ -166,11 +202,17 @@ export function prepareExportMotion(
     },
   };
 
-  function root(kind: "joint" | "part", name: string, object: THREE.Object3D): void {
+  function root(
+    kind: "joint" | "part",
+    name: string,
+    object: THREE.Object3D,
+  ): void {
     bind(kind, name, "translation", (): number[] =>
-      position.copy(object.position).applyQuaternion(target.object.quaternion).add(target.object.position).toArray());
+      position.copy(object.position).applyQuaternion(target.object.quaternion).add(target.object.position).toArray(),
+    );
     bind(kind, name, "rotation", (): number[] =>
-      rotation.multiplyQuaternions(target.object.quaternion, object.quaternion).normalize().toArray());
+      rotation.multiplyQuaternions(target.object.quaternion, object.quaternion).normalize().toArray(),
+    );
   }
 
   function bind(
@@ -181,7 +223,11 @@ export function prepareExportMotion(
     owner?: string,
   ): void {
     channels.push({
-      source: owner === undefined ? [...source, kind, name] : [...source, "part", owner, kind, name], path, times,
+      source: owner === undefined
+        ? [...source, kind, name]
+        : [...source, "part", owner, kind, name],
+      path,
+      times,
       interpolation: step ? "STEP" : "sampled",
     });
     reads.push(read);

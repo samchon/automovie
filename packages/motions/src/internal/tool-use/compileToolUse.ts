@@ -5,9 +5,9 @@ import type {
 } from "@automovie/interface";
 
 import type { IHumanPlanOver } from "../action-preparation/IHumanPlanOver";
+import type { PlaceMotion } from "../motion-compiler/composition/PlaceMotion";
 import { compileMotionSummary } from "../motion-compiler/composition/compileMotionSummary";
 import { compilePlacedMotion } from "../motion-compiler/composition/compilePlacedMotion";
-import type { PlaceMotion } from "../motion-compiler/composition/PlaceMotion";
 
 /**
  * Overlay planned tool cycles on their placed work clock. A carried wielder

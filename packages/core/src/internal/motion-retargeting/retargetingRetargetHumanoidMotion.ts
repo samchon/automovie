@@ -108,14 +108,22 @@ export function retargetingRetargetHumanoidMotion(
     props.motion.duration,
     collector,
   );
-  if (sourceValidation.success && props.contacts?.enabled !== false && props.contacts?.plants?.length) {
+  if (
+    sourceValidation.success &&
+    props.contacts?.enabled !== false &&
+    props.contacts?.plants?.length
+  ) {
     const first: (time: number) => number =
       AutoMovieCoreKeyframeSearch.prepareFirstAtOrAfter(
         props.motion.keyframes.length,
         (index: number): number => props.motion.keyframes[index]!.time,
       );
     for (const [index, { start }] of props.contacts.plants.entries())
-      if (start >= 0 && start <= props.motion.duration && props.motion.keyframes[first(start)]?.time !== start)
+      if (
+        start >= 0 &&
+        start <= props.motion.duration &&
+        props.motion.keyframes[first(start)]?.time !== start
+      )
         collector.push(
           "temporal",
           `$input.contacts.plants[${index}].start`,

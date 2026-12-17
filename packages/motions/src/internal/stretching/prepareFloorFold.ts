@@ -162,25 +162,29 @@ export function prepareFloorFold(
   return withContactWarnings(
     prepareFold(context, {
       clocks: [phases],
-      operands: [{
-        type: "support",
-        props: {
-          contacts,
-          ends: "seated",
-          ...(bendLeg === undefined ? {} : { selfContacts: [bendLeg] }),
-          keys: [
-            { time: "start", posture: seated },
-            { time: "reached", posture: fold },
-            { time: "release", posture: fold },
-            { time: "end", posture: seated },
-          ],
+      operands: [
+        {
+          type: "support",
+          props: {
+            contacts,
+            ends: "seated",
+            ...(bendLeg === undefined ? {} : { selfContacts: [bendLeg] }),
+            keys: [
+              { time: "start", posture: seated },
+              { time: "reached", posture: fold },
+              { time: "release", posture: fold },
+              { time: "end", posture: seated },
+            ],
+          },
         },
-      }],
+      ],
     }),
     { warnings },
   );
 
-  function floor(site: string): IAutoMovieResult<IAutoMovieMotionFrameTarget, IAutoMovieMotionError, null> {
+  function floor(
+    site: string,
+  ): IAutoMovieResult<IAutoMovieMotionFrameTarget, IAutoMovieMotionError, null> {
     const frame: ReturnType<ReturnType<typeof AutoMovieMotionHumanFrame.prepareAt>> =
       AutoMovieMotionHumanFrame.prepareAt(context, { target: { type: "site", site } })(
         0,

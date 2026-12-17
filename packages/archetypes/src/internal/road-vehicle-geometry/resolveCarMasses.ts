@@ -15,7 +15,14 @@ export function resolveCarMasses(
   massArchetypeMassRecord(mass);
   const entries: [string, number][] = inventory.parts.map(({ id }) => [id, 0]);
   return {
-    properties: finishPlacedArchetypeMass(mass, inventory.solids, normalization, centre, entries, axes),
+    properties: finishPlacedArchetypeMass(
+      mass,
+      inventory.solids,
+      normalization,
+      centre,
+      entries,
+      axes,
+    ),
     masses: Object.fromEntries(entries),
   };
 }

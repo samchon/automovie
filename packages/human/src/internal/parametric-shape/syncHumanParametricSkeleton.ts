@@ -89,9 +89,12 @@ function transportJawWithHead(
       [V.dot(v, baseHead.axes[2]), nextHead.axes[2]],
     ]);
   const forward: AutoMovieVector3Tuple = direction(axes[0]);
-  moved.registration = { axes: [forward, direction(axes[1]), direction(axes[2])], metric };
+  moved.registration =
+    { axes: [forward, direction(axes[1]), direction(axes[2])], metric };
   moved.headTurn = Math.atan2(forward[1], forward[0]) * (180 / Math.PI);
-  moved.channels = jaw.channels.map((channel: IHumanJawRig.IChannel): IHumanJawRig.IChannel => {
+  moved.channels = jaw.channels.map((
+    channel: IHumanJawRig.IChannel,
+  ): IHumanJawRig.IChannel => {
     const [x, y, z, w] = channel.rotation;
     // Conjugating a rotation by a changed frame preserves its scalar part.
     return {

@@ -238,10 +238,7 @@ export namespace AutoMovieMotionHumanVariation {
       IAutoMovieMotionHumanVariation.ISource | undefined,
       IAutoMovieMotionError,
       null
-    > = motionHumanVariation(
-      context,
-      props.manner,
-    );
+    > = motionHumanVariation(context, props.manner);
     return source.success
       ? {
           ...source,

@@ -160,7 +160,8 @@ export function humanFootBreadthMeasure(
           quarter === 1 ? part.side.positive : part.side.negative,
           { bottom: first, top: last },
         );
-      if (!outlineResult.success) return humanResultContext(outlineResult, part.name);
+      if (!outlineResult.success)
+        return humanResultContext(outlineResult, part.name);
       const outline: IAutoMovieViewOutline.IOutline = outlineResult.value;
       const candidates: ReturnType<typeof AutoMovieCoreViewOutline.supportStations> = domain[0] === domain[1]
         ? { success: true as const, value: [domain[0]] }
@@ -174,7 +175,8 @@ export function humanFootBreadthMeasure(
         return humanResultContext(candidates, `${part.name}`);
       for (const station of candidates.value) {
         const edgeResult = AutoMovieCoreViewOutlineRead.value(outline, station);
-        if (!edgeResult.success) return humanResultContext(edgeResult, `${part.name}`);
+        if (!edgeResult.success)
+          return humanResultContext(edgeResult, `${part.name}`);
         const edge = edgeResult.value;
         const frame: IAutoMovieLoftSectionFrame = axis.at(station);
         const point: AutoMovieVector3Tuple = frame.origin.map(
@@ -191,7 +193,11 @@ export function humanFootBreadthMeasure(
           along: AutoMovieCoreSolidVector.dot(offset, foot.along),
           across: AutoMovieCoreSolidVector.dot(offset, across),
         };
-        if (![...point, reading.along, reading.across].every((value: number): boolean => Math.abs(value) !== Infinity))
+        if (
+          ![...point, reading.along, reading.across].every((
+          value: number,
+        ): boolean => Math.abs(value) !== Infinity)
+        )
           return humanResultFailure(
             `${part.name}: overflowed source support`,
             "$input.definition",

@@ -3,8 +3,8 @@ import type { AutoMovieHumanSide } from "../../../../human/anatomy/AutoMovieHuma
 import type { AutoMovieHumanoidBone } from "../../../../skeleton/AutoMovieHumanoidBone";
 import type { IAutoMovieMotionClockInstant } from "../../../schedule/IAutoMovieMotionClockInstant";
 import type { IAutoMovieMotionHumanArmTarget } from "../../body/IAutoMovieMotionHumanArmTarget";
-import type { IAutoMovieMotionHumanDanceFootKey } from "./IAutoMovieMotionHumanDanceFootKey";
 import type { IAutoMovieMotionHumanPosture } from "../../posture/IAutoMovieMotionHumanPosture";
+import type { IAutoMovieMotionHumanDanceFootKey } from "./IAutoMovieMotionHumanDanceFootKey";
 
 /**
  * A keyed dance's whole trajectory: each foot's keys, the

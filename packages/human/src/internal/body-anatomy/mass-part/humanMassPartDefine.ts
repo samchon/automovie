@@ -266,7 +266,11 @@ export function humanMassPartDefine(
       gap: input.gap,
     });
   diagnostics.push(...definition.diagnostics);
-  if (input.connection === undefined || definition.part === null || definition.view === null)
+  if (
+    input.connection === undefined ||
+    definition.part === null ||
+    definition.view === null
+  )
     return { ...definition, diagnostics };
   const connected: ReturnType<typeof humanMassSourceRebase> =
     humanMassSourceRebase(definition, input.connection);

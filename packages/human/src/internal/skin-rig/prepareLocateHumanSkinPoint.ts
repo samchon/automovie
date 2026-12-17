@@ -29,7 +29,9 @@ export function prepareLocateHumanSkinPoint(mesh: {
   indices: ArrayLike<number>;
 }): (coord: IAutoMovieHumanMaterialCoordinate) => IAutoMovieHumanSkinPoint {
   let locate: ReturnType<typeof prepareLocateHumanSkinPoint> | undefined;
-  return (coord: IAutoMovieHumanMaterialCoordinate): IAutoMovieHumanSkinPoint => {
+  return (
+    coord: IAutoMovieHumanMaterialCoordinate,
+  ): IAutoMovieHumanSkinPoint => {
     locate ??= indexMaterialTriangles(mesh);
     return locate(coord);
   };
@@ -126,7 +128,10 @@ function indexMaterialTriangles(
   }
 
   interface IOwnerChart {
-    readonly fans: readonly ((station: number, phase: number) => IAutoMovieHumanSkinPoint | null)[];
+    readonly fans: readonly ((
+      station: number,
+      phase: number,
+    ) => IAutoMovieHumanSkinPoint | null)[];
     readonly count: number;
     readonly a: Int32Array;
     readonly b: Int32Array;
@@ -181,7 +186,10 @@ function indexMaterialTriangles(
       triMinStation[t] = ax < bx ? (ax < cx ? ax : cx) : bx < cx ? bx : cx;
       triMaxStation[t] = ax > bx ? (ax > cx ? ax : cx) : bx > cx ? bx : cx;
     }
-    const fans: ((station: number, phase: number) => IAutoMovieHumanSkinPoint | null)[] = [];
+    const fans: ((
+      station: number,
+      phase: number,
+    ) => IAutoMovieHumanSkinPoint | null)[] = [];
     for (const end of [0, 1]) {
       const pole: number = ends[2 * owner + end]!;
       if (pole < 0) continue;
@@ -196,8 +204,12 @@ function indexMaterialTriangles(
         const first: number = a === pole ? b : b === pole ? c : a;
         const second: number = a === pole ? c : b === pole ? a : b;
         rim ??= coordinates[3 * first + 1]!;
-        if (rim === end || coordinates[3 * first] !== owner || coordinates[3 * second] !== owner ||
-            coordinates[3 * first + 1] !== rim || coordinates[3 * second + 1] !== rim) {
+        if (rim === end || coordinates[3 *
+          first] !== owner || coordinates[3 *
+          second] !== owner ||
+            coordinates[3 * first +
+              1] !== rim || coordinates[3 * second +
+              1] !== rim) {
           sweep = 0;
           break;
         }
@@ -211,7 +223,10 @@ function indexMaterialTriangles(
       const span: number = end - rim;
       // The pole represents every phase. Interpolate along the rim first,
       // then toward the pole, preserving one common physical vertex.
-      fans.push((station: number, phase: number): IAutoMovieHumanSkinPoint | null => {
+      fans.push((
+        station: number,
+        phase: number,
+      ): IAutoMovieHumanSkinPoint | null => {
         const radius: number = (end - station) / span;
         if (radius < 0 || radius > 1) return null;
         for (const [first, second, start, angle] of edges) {
@@ -249,7 +264,9 @@ function indexMaterialTriangles(
     ]),
   );
   const weights: [number, number, number] = [0, 0, 0];
-  return (coord: IAutoMovieHumanMaterialCoordinate): IAutoMovieHumanSkinPoint => {
+  return (
+    coord: IAutoMovieHumanMaterialCoordinate,
+  ): IAutoMovieHumanSkinPoint => {
     const owner: number | undefined = ownerIndex.get(coord.owner);
     if (owner === undefined || charts[owner]!.count === 0)
       throw new Error(
@@ -319,8 +336,10 @@ function indexMaterialTriangles(
       const cy: number = triCy[t]!;
       const py: number = phase + wrap(coordPhase - phase);
       closest(ax, phase, bx, by, cx, cy, station, py, weights);
-      const dx: number = weights[0] * ax + weights[1] * bx + weights[2] * cx - station;
-      const dy: number = weights[0] * phase + weights[1] * by + weights[2] * cy - py;
+      const dx: number = weights[0] * ax + weights[1] * bx + weights[2] * cx -
+        station;
+      const dy: number = weights[0] * phase + weights[1] * by + weights[2] * cy -
+        py;
       const distance: number = dx * dx + dy * dy;
       if (distance < nearest) {
         nearest = distance;

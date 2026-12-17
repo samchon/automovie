@@ -1,5 +1,5 @@
-import type { IAutoMovieMotionHumanVariation } from "./IAutoMovieMotionHumanVariation";
 import type { IAutoMovieMotionHumanWalkGait } from "../templates/locomotion/IAutoMovieMotionHumanWalkGait";
+import type { IAutoMovieMotionHumanVariation } from "./IAutoMovieMotionHumanVariation";
 
 /** A profile's gait and proportions (`AutoMovieMotionHumanVariation.profile`). */
 export interface IAutoMovieMotionHumanVariationProfiled {

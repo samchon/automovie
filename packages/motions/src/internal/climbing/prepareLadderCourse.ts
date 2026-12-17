@@ -13,9 +13,9 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanDominance } from "../../primitives/human/authoring/variation/AutoMovieMotionHumanDominance";
 import { AutoMovieMotionHumanFrame } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanFrame";
 import { AutoMovieMotionHumanPhases } from "../../primitives/human/authoring/timing/AutoMovieMotionHumanPhases";
+import { AutoMovieMotionHumanDominance } from "../../primitives/human/authoring/variation/AutoMovieMotionHumanDominance";
 import { admitHumanEntryBase } from "../action-entry/admitHumanEntryBase";
 import { admitHumanEntryPlanted } from "../action-entry/admitHumanEntryPlanted";
 import { prepareHumanFrame } from "../floor-support/crawl/prepareHumanFrame";
@@ -154,7 +154,8 @@ export function prepareLadderCourse(
       AutoMovieMotionHumanFrame.prepareAt(context, {
         target: { type: "link", link: `${side}Hand` },
       })(0);
-    if (!hand.success) return withContactWarnings(hand, entry, left, right, { warnings });
+    if (!hand.success)
+      return withContactWarnings(hand, entry, left, right, { warnings });
     warnings.push(...(hand.warnings ?? []));
     reach = Math.max(reach, AutoMovieCoreVector3.distance(
       hand.value.position,
@@ -189,7 +190,8 @@ export function prepareLadderCourse(
       manner: manner,
     });
 
-  if (!clock.success) return withContactWarnings(clock, entry, left, right, { warnings });
+  if (!clock.success)
+    return withContactWarnings(clock, entry, left, right, { warnings });
   const phases: IAutoMovieMotionHumanPhases<string> = clock.value;
 
   // Each stance holds every limb where its moves have brought it: a hand on
@@ -298,7 +300,9 @@ export function prepareLadderCourse(
     return handGrips[side][index - admitted.hands]!;
   }
 
-  function handGripsFor(side: AutoMovieHumanSide): IAutoMovieResult<ILadderGrip[], IAutoMovieMotionError, null> {
+  function handGripsFor(
+    side: AutoMovieHumanSide,
+  ): IAutoMovieResult<ILadderGrip[], IAutoMovieMotionError, null> {
     const rail: IRail | undefined = rails?.[side];
     const grips: ILadderGrip[] = [];
     for (let step: number = 0; step <= count; ++step) {
@@ -334,10 +338,15 @@ export function prepareLadderCourse(
     return { success: true, value: grips };
   }
 
-  function footholds(side: AutoMovieHumanSide): IAutoMovieMotionHumanBase.IHoldTarget[] {
+  function footholds(
+    side: AutoMovieHumanSide,
+  ): IAutoMovieMotionHumanBase.IHoldTarget[] {
     return [
       { type: "surface", under: admitted.toes[side] },
-      ...Array.from({ length: count }, (_: unknown, i: number): IAutoMovieMotionHumanBase.IHoldTarget =>
+      ...Array.from({ length: count }, (
+        _: unknown,
+        i: number,
+      ): IAutoMovieMotionHumanBase.IHoldTarget =>
         onRung(i + 1, at(i + 1, admitted.feet[side], "crown")),
       ),
     ];

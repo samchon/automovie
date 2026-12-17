@@ -11,7 +11,10 @@ import { parameterJetTerms } from "./parameterJetTerms";
 export function jetRepresentable(
   parameter: IAutoMovieConstructionOutlineParameter | undefined,
   station: number,
-  terms: ReturnType<typeof parameterJetTerms> = parameterJetTerms(parameter, station),
+  terms: ReturnType<typeof parameterJetTerms> = parameterJetTerms(
+    parameter,
+    station,
+  ),
 ): boolean {
   return (
     terms === null ||

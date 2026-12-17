@@ -50,12 +50,16 @@ export function boundRecoveryPhotoSignal(
       continue;
     if (radius === null || radius === Infinity) return null;
     const penalty: number = radius * Math.max(-low, high);
-    numerator = penalty >= numerator ? 0 : step(numerator - step(penalty, true), false);
+    numerator =
+      penalty >= numerator ? 0 : step(numerator - step(penalty, true), false);
   }
   if (numerator <= 0) return 0;
   // AM–GM bounds ‖u‖ above for any positive t. A power-of-two
   // scaling of u preserves exact cancellations in the original chart.
   const t: number = Math.sqrt(squaredNorm);
-  const upper: number = step(step(t + step(squaredNorm / t, true), true) / 2, true);
+  const upper: number = step(
+    step(t + step(squaredNorm / t, true), true) / 2,
+    true,
+  );
   return Math.max(0, step(numerator / upper, false));
 }

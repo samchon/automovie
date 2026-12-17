@@ -11,7 +11,9 @@ import { HUMAN_FOOT_BEARING } from "../../foot-support/HUMAN_FOOT_BEARING";
  * Parameter clearance: Maximum lift in metres.
  * Returns: Travel share at a linear swing time in [0, 1].
  */
-export function prepareKneelTravel(clearance: number): (time: number) => number {
+export function prepareKneelTravel(
+  clearance: number,
+): (time: number) => number {
   const { share }: ReturnType<
     typeof AutoMovieCoreMotionSampling.prepareMinimumJerk
   > = AutoMovieCoreMotionSampling.prepareMinimumJerk();

@@ -45,13 +45,16 @@ export function walkFootStanceInstants(
   const out: number[] = [];
   if (backward && raised <= 0) {
     if (struck) out.push(strike + WALK_FOOT_STANCE_PUSH_SHARE * length);
-    if (leaves) out.push(Math.max(begun, toeOff - WALK_FOOT_STANCE_HEEL_SHARE * length));
+    if (leaves)
+      out.push(Math.max(begun, toeOff - WALK_FOOT_STANCE_HEEL_SHARE * length));
   } else if (raised > 0 && (forefoot || !(struck && !leaves))) {
     if (!struck) out.push(WALK_FOOT_STANCE_RISE);
-    if (leaves) out.push(Math.max(begun, toeOff - WALK_FOOT_STANCE_PUSH_SHARE * length));
+    if (leaves)
+      out.push(Math.max(begun, toeOff - WALK_FOOT_STANCE_PUSH_SHARE * length));
   } else {
     if (struck) out.push(strike + WALK_FOOT_STANCE_HEEL_SHARE * length);
-    if (leaves) out.push(Math.max(begun, toeOff - WALK_FOOT_STANCE_PUSH_SHARE * length));
+    if (leaves)
+      out.push(Math.max(begun, toeOff - WALK_FOOT_STANCE_PUSH_SHARE * length));
   }
   return out
     // An open toe-off is Infinity, so every instant falls before it.

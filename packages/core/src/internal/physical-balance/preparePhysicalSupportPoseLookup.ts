@@ -25,7 +25,8 @@ export function preparePhysicalSupportPoseLookup(
     source: AutoMovieCorePhysicalBalanceTypes.PoseSource,
   ): AutoMovieCorePhysicalBalanceTypes.PoseLookup => {
     if (typeof source === "function") return source;
-    if (isPhysicalSupportPoseLookupBodies(source)) return readPhysicalSupportSegmentPose(indices, source);
+    if (isPhysicalSupportPoseLookupBodies(source))
+      return readPhysicalSupportSegmentPose(indices, source);
     return (bone: string): IAutoMovieRigidTransform | undefined =>
       source[bone];
   };

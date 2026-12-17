@@ -1,4 +1,7 @@
-import type { IAutoMovieHumanPreparedSkin, IAutoMovieHumanPreparedSkinEye } from "@automovie/interface";
+import type {
+  IAutoMovieHumanPreparedSkin,
+  IAutoMovieHumanPreparedSkinEye,
+} from "@automovie/interface";
 import type { IAutoMovieRenderModelInstance } from "@automovie/render";
 import * as THREE from "three";
 
@@ -40,11 +43,17 @@ export function prepareHumanSkinPaint(
   let written: Uint32Array | undefined;
   let disposed: boolean = false;
 
-  function piece(mesh: THREE.Mesh, vertices: number, source: unknown): IHumanSkinPiece {
+  function piece(
+    mesh: THREE.Mesh,
+    vertices: number,
+    source: unknown,
+  ): IHumanSkinPiece {
     const attribute: THREE.BufferAttribute | THREE.InterleavedBufferAttribute =
       mesh.geometry.getAttribute("color");
-    if (!(mesh.material instanceof THREE.MeshPhysicalMaterial) || !mesh.material.vertexColors ||
-        !(attribute instanceof THREE.BufferAttribute) || attribute.itemSize !== 3 ||
+    if (!(mesh.material instanceof
+      THREE.MeshPhysicalMaterial) || !mesh.material.vertexColors ||
+        !(attribute instanceof
+          THREE.BufferAttribute) || attribute.itemSize !== 3 ||
         !(attribute.array instanceof Float32Array))
       throw new Error("Skin paint requires linear RGB vertex factors on a physical surface.");
     if (source !== undefined && !(source instanceof Int32Array))
@@ -55,17 +64,28 @@ export function prepareHumanSkinPaint(
   }
 
   function collect(): void {
-    count = (readPreparedMeshBuffers(prepared.bodyMesh)?.positions ?? prepared.bodyMesh.positions).length / 3;
+    count =
+      (readPreparedMeshBuffers(prepared.bodyMesh)?.positions ??
+      prepared.bodyMesh.positions).length / 3;
     const root: THREE.Object3D | undefined = instance.model.parts.get("body");
-    if (!(root instanceof THREE.Mesh)) throw new Error("Missing drawn body for skin paint.");
+    if (!(root instanceof
+      THREE.Mesh))
+      throw new Error("Missing drawn body for skin paint.");
     const found: IHumanSkinPiece[] = [];
     const materials: IHumanSkinSurface[] = [];
     for (const mesh of [root, ...root.children]) {
-      if (mesh !== root && mesh.userData.automovieMorphRegion !== true) continue;
-      if (!(mesh instanceof THREE.Mesh)) throw new Error("Unsupported drawn skin region.");
-      found.push(piece(mesh, count, mesh.geometry.userData.automovieSourceVertices));
+      if (mesh !== root && mesh.userData.automovieMorphRegion !== true)
+        continue;
+      if (!(mesh instanceof
+        THREE.Mesh))
+        throw new Error("Unsupported drawn skin region.");
+      found.push(
+        piece(mesh, count, mesh.geometry.userData.automovieSourceVertices),
+      );
       const material: THREE.MeshPhysicalMaterial = mesh.material as THREE.MeshPhysicalMaterial;
-      if (!materials.some((entry: IHumanSkinSurface): boolean => entry.material === material))
+      if (
+        !materials.some((entry: IHumanSkinSurface): boolean => entry.material === material)
+      )
         materials.push({
           material, color: material.color.clone(), roughness: material.roughness,
           specularIntensity: material.specularIntensity, ior: material.ior,
@@ -74,7 +94,8 @@ export function prepareHumanSkinPaint(
     const globes: [string, IHumanSkinPiece][] = prepared.eyeMeshes.map(
       (eye: IAutoMovieHumanPreparedSkinEye): [string, IHumanSkinPiece] => {
         const mesh: THREE.Object3D | undefined = instance.model.parts.get(eye.name);
-        if (!(mesh instanceof THREE.Mesh)) throw new Error(`Missing drawn globe ${eye.name}.`);
+        if (!(mesh instanceof THREE.Mesh))
+          throw new Error(`Missing drawn globe ${eye.name}.`);
         const vertices: number =
           (readPreparedMeshBuffers(eye.mesh)?.positions ?? eye.mesh.positions).length / 3;
         return [eye.name, piece(mesh, vertices, undefined)];
@@ -143,7 +164,8 @@ export function prepareHumanSkinPaint(
 
   return {
     apply(paint: IHumanSkinPaint | undefined): void {
-      if (disposed || instance.disposed) throw new Error("Skin paint is no longer active.");
+      if (disposed || instance.disposed)
+        throw new Error("Skin paint is no longer active.");
       if (paint === active) return;
       if (paint !== undefined) {
         if (paint.bodyMesh !== prepared.bodyMesh)
@@ -152,17 +174,26 @@ export function prepareHumanSkinPaint(
         if (paint.factors.length !== 3 * paint.vertices.length ||
             (paint.factors !== active?.factors && !paint.factors.every(Number.isFinite)))
           throw new RangeError("Missing or non-finite skin factors.");
-        if (paint.base !== null && !paint.base.every((value: number): boolean => value >= 0 && value <= 1))
+        if (
+          paint.base !== null && !paint.base.every((value: number): boolean => value >= 0 && value <= 1)
+        )
           throw new RangeError("Skin base outside linear albedo.");
-        if (paint.roughness !== null && !(paint.roughness >= 0 && paint.roughness <= 1))
+        if (
+          paint.roughness !== null && !(paint.roughness >= 0 && paint.roughness <= 1)
+        )
           throw new RangeError("Skin roughness outside the material contract.");
-        if (paint.specularIntensity !== null && !(paint.specularIntensity >= 0 && paint.specularIntensity <= 1))
+        if (
+          paint.specularIntensity !== null && !(paint.specularIntensity >= 0 && paint.specularIntensity <= 1)
+        )
           throw new RangeError("Skin reflection outside the material contract.");
         if (paint.ior !== null && !(paint.ior >= 1))
           throw new RangeError("Skin refraction outside the material contract.");
       }
       if (!collected) collect();
-      for (const globe of paint?.eyes === active?.eyes ? [] : paint?.eyes ?? []) {
+      for (
+        const globe of
+        paint?.eyes === active?.eyes ? [] : (paint?.eyes ?? [])
+      ) {
         const entry: IHumanSkinPiece | undefined = eyes.get(globe.name);
         if (entry === undefined || globe.factors.length !== entry.original.length ||
             !globe.factors.every(Number.isFinite))
@@ -176,7 +207,8 @@ export function prepareHumanSkinPaint(
       const eyesChanged: boolean = (active?.eyes ?? EMPTY) !== (paint?.eyes ?? EMPTY);
       // Another layer divides by the drawn base and copies these buffers.
       // Replacing either beneath it would leave its result stale.
-      if (bodyChanged || baseChanged) for (const entry of body) holder(entry, bodyShown);
+      if (bodyChanged || baseChanged)
+        for (const entry of body) holder(entry, bodyShown);
       if (eyesChanged)
         for (const [name, entry] of eyes)
           holder(entry, active?.eyes.some((globe: IHumanIrisPaint): boolean => globe.name === name) ?? false);

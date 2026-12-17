@@ -1,7 +1,7 @@
 import type { IAutoMovieViewAxis } from "../../construction/chart/IAutoMovieViewAxis";
 import type { AutoMovieVector3Tuple } from "../../geometry/primitive/AutoMovieVector3Tuple";
-import type { IAutoMovieHumanSectionSite } from "../lofting/IAutoMovieHumanSectionSite";
 import type { IAutoMovieHumanSectionSource } from "../construction/IAutoMovieHumanSectionSource";
+import type { IAutoMovieHumanSectionSite } from "../lofting/IAutoMovieHumanSectionSite";
 
 /**
  * Bone/share-addressed site inputs and their authoritative pre-loft path

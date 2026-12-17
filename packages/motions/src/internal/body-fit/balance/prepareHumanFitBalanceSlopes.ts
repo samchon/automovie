@@ -49,7 +49,10 @@ export function prepareHumanFitBalanceSlopes(
         ),
     );
     const c: IAutoMovieVector3 = reading.com;
-    return reading.anchors.map((_: IHumanFitFloorVector, k: number): number[] => {
+    return reading.anchors.map((
+      _: IHumanFitFloorVector,
+      k: number,
+    ): number[] => {
       const n: IHumanFitFloorVector = reading.normals[k]!;
       const through: IHumanFitBalanceBaseThrough | undefined =
         reading.through?.[k];

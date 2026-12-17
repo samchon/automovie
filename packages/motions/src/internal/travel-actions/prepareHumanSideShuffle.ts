@@ -13,8 +13,8 @@ import type {
 import { admitHumanEntryBase } from "../action-entry/admitHumanEntryBase";
 import { admitHumanEntryPlanted } from "../action-entry/admitHumanEntryPlanted";
 import { withContactWarnings } from "../partner-contact/withContactWarnings";
-import { prepareSideShuffleStep } from "./prepareSideShuffleStep";
 import { TRAVEL_STAND_AT_END } from "./TRAVEL_STAND_AT_END";
+import { prepareSideShuffleStep } from "./prepareSideShuffleStep";
 
 /** Move the leading foot sideways and recover the other into stance. */
 export function prepareHumanSideShuffle(

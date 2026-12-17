@@ -31,9 +31,18 @@ export function checkExportRequest(
   if (request.type === "production") {
     identity(request.production, "production");
     const evaluation: typeof request.evaluation = request.evaluation;
-    const start: number = evaluation.type === "frame" ? evaluation.frame : evaluation.start;
-    const end: number = evaluation.type === "frame" ? start + 1 : evaluation.end;
-    if (!Number.isSafeInteger(start) || !Number.isSafeInteger(end) || start < 0 || start >= end)
+    const start: number = evaluation.type === "frame"
+      ? evaluation.frame
+      : evaluation.start;
+    const end: number = evaluation.type === "frame"
+      ? start + 1
+      : evaluation.end;
+    if (
+      !Number.isSafeInteger(start) ||
+      !Number.isSafeInteger(end) ||
+      start < 0 ||
+      start >= end
+    )
       interval("evaluation", start);
     return;
   }
@@ -41,8 +50,12 @@ export function checkExportRequest(
   else identity(request.scene, "scene");
   if (request.type === "selection") {
     if (request.placements.length === 0) empty("placements");
-    indexExportRecords(request.placements,
-      (item: IAutoMovieExportSelection.IPlacement): string => item.id, "placements", errors);
+    indexExportRecords(
+      request.placements,
+      (item: IAutoMovieExportSelection.IPlacement): string => item.id,
+      "placements",
+      errors,
+    );
     for (const [index, placement] of request.placements.entries()) {
       if (placement.parts === null) continue;
       const path: string = `placements[${index}].parts`;
@@ -57,13 +70,20 @@ export function checkExportRequest(
       interval("evaluation.seconds", evaluation.seconds);
   } else if (evaluation.type === "clips") {
     if (evaluation.clips.length === 0) interval("evaluation.clips", 0);
-    indexExportRecords(evaluation.clips,
+    indexExportRecords(
+      evaluation.clips,
       (clip: IAutoMovieExportClips.IClip): string => clip.name ?? clip.id,
-      "evaluation.clips", errors);
+      "evaluation.clips",
+      errors,
+    );
     for (const [index, clip] of evaluation.clips.entries()) {
       const path: string = `evaluation.clips[${index}]`;
       if (clip.name !== undefined) identity(clip.id, path + ".id");
-      if (!(0 <= clip.start && clip.start < clip.end && clip.end <= Number.MAX_VALUE))
+      if (
+        !(0 <= clip.start &&
+        clip.start < clip.end &&
+        clip.end <= Number.MAX_VALUE)
+      )
         interval(path, clip.id);
     }
   }
@@ -75,13 +95,28 @@ export function checkExportRequest(
   }
 
   function empty(path: string): void {
-    errors.push(exportError("binding", path, "", "A nonempty selection",
-      "No subject was selected.", "Choose one or more records."));
+    errors.push(
+      exportError(
+        "binding",
+        path,
+        "",
+        "A nonempty selection",
+        "No subject was selected.",
+        "Choose one or more records.",
+      ),
+    );
   }
 
   function interval(path: string, value: string | number): void {
-    errors.push(exportError("interval", path, value, "A valid instant or positive span",
-      "The evaluation is empty or unrepresentable.",
-      "Use nonnegative finite times or nonnegative integer frame indices."));
+    errors.push(
+      exportError(
+        "interval",
+        path,
+        value,
+        "A valid instant or positive span",
+        "The evaluation is empty or unrepresentable.",
+        "Use nonnegative finite times or nonnegative integer frame indices.",
+      ),
+    );
   }
 }

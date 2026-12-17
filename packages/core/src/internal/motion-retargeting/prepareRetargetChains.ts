@@ -100,14 +100,20 @@ export function prepareRetargetChains(
         return refusal("operations", axis + ".ground", "Give a finite target ground height.");
       if (op.sourceGround !== undefined && !Number.isFinite(op.sourceGround))
         return refusal("operations", axis + ".sourceGround", "Give a finite source ground height.");
-      if (op.tolerance !== undefined && !(Number.isFinite(op.tolerance) && op.tolerance >= 0))
+      if (
+        op.tolerance !== undefined &&
+        !(Number.isFinite(op.tolerance) &&
+        op.tolerance >= 0)
+      )
         return refusal("operations", axis + ".tolerance", "Give a finite nonnegative height tolerance.");
     }
     if (op.type === "pelvis" && op.floor !== undefined) {
       const { sourceHeight, targetHeight, falloffHeight } = op.floor;
       if (!(sourceHeight > 0 && targetHeight > 0 &&
           Number.isFinite(sourceHeight) && Number.isFinite(targetHeight) &&
-          (falloffHeight === undefined || (Number.isFinite(falloffHeight) && falloffHeight > 0))))
+          (falloffHeight === undefined ||
+            (Number.isFinite(falloffHeight) &&
+            falloffHeight > 0))))
         return refusal("operations", axis + ".floor", "Give positive finite standing and falloff heights.");
       if (!props.source.some((bone: Chains.IBone): boolean => bone.id === op.source && bone.parent === null) ||
           !props.target.some((bone: Chains.IBone): boolean => bone.id === op.target && bone.parent === null))
@@ -155,7 +161,9 @@ export function prepareRetargetChains(
       // Root-local Y is world Y here. Measured clearances exclude each
       // pelvis offset. Fade in source space before mapping the descent.
       const floor: typeof op.floor = op.floor;
-      const v: number = floor === undefined ? op.vertical ?? ratio : floor.targetHeight / floor.sourceHeight;
+      const v: number = floor === undefined
+        ? (op.vertical ?? ratio)
+        : floor.targetHeight / floor.sourceHeight;
       if (floor !== undefined && !(v > 0 && Number.isFinite(v)))
         return refusal("operations", "operations", "Give a representable crotch height ratio.");
       const sourceHeight: number = floor?.sourceHeight ?? 0;

@@ -69,14 +69,18 @@ export function prepareRangedShuffleFoot(
   const position: IAutoMovieMotionHumanPreparedCurve = prepareHumanCurve({
     type: "vector",
     keys: path.value.map(
-      ({ type, time, point }: IHumanPathKey): AutoMovieCoreMotionKeyCurve.IVectorKey =>
+      (
+        { type, time, point }: IHumanPathKey,
+      ): AutoMovieCoreMotionKeyCurve.IVectorKey =>
         ({ type, time, value: point }),
     ),
   });
   const rotation: IAutoMovieMotionHumanPreparedCurve = prepareHumanCurve({
     type: "rotation",
     keys: path.value.map(
-      ({ type, time, rotation }: IHumanPathKey): AutoMovieCoreMotionKeyCurve.IRotationKey =>
+      (
+        { type, time, rotation }: IHumanPathKey,
+      ): AutoMovieCoreMotionKeyCurve.IRotationKey =>
         ({ type, time, value: rotation }),
     ),
   });

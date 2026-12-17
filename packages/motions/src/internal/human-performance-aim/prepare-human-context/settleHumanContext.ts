@@ -4,11 +4,11 @@ import type {
   IAutoMovieMotionJointTiming,
 } from "@automovie/interface";
 
+import { fitJointTiming } from "../../authored-motion-timing/human-performance-joint/fitJointTiming";
 import { cast as humanPerformanceMeetingCast } from "../../human-performance-reading/human-performance-meeting/cast";
 import { plays as humanPerformanceMeetingPlays } from "../../human-performance-reading/human-performance-meeting/plays";
 import type { IHumanPerformanceState } from "../../performance-state/IHumanPerformanceState";
 import type { Partner } from "./Partner";
-import { fitJointTiming } from "../../authored-motion-timing/human-performance-joint/fitJointTiming";
 
 /**
  * Keep the placed action's own meeting reader and select the joint timing

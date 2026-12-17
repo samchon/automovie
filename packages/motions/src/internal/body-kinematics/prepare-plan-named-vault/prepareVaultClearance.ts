@@ -15,8 +15,8 @@ import type { IHumanBodyFitExterior } from "../../body-fit/exterior/IHumanBodyFi
 import type { IHumanFitExteriorPair } from "../../body-fit/exterior/IHumanFitExteriorPair";
 import type { IHumanFitPairsPair } from "../../body-fit/pairs/IHumanFitPairsPair";
 import { NEAR } from "../../body-fit/prepare-human-body-fit-fit/NEAR";
-import { preparePose } from "../../collider-audit/auto-movie-motion-human-audit-tangle/preparePose";
 import { prepareWithin } from "../../collider-audit/auto-movie-motion-human-audit-tangle-margin/prepareWithin";
+import { preparePose } from "../../collider-audit/auto-movie-motion-human-audit-tangle/preparePose";
 import type { IHumanFitPairsCapsule } from "../../collider-distance/IHumanFitPairsCapsule";
 import { prepareHumanColliderPlacement } from "../../collider-placement/prepareHumanColliderPlacement";
 import type { ISupportStationClearance } from "../../stationing/ISupportStationClearance";
@@ -77,7 +77,10 @@ export function prepareVaultClearance(
         return least;
       };
     },
-    intersection(pose: IAutoMoviePose, refine = false): ISupportStationIntersection | undefined {
+    intersection(
+      pose: IAutoMoviePose,
+      refine = false,
+    ): ISupportStationIntersection | undefined {
       const bones: IAutoMovieResolvedBones = body.poseResolution.resolveMap(pose);
       let deepest: ISupportStationIntersection | undefined;
       let excess: number = 0;
@@ -114,12 +117,22 @@ function prepareVaultLegPairs(
 ): IHumanFitPairsPair[] {
   const m: IAutoMovieMotionHumanBody["measure"] = body.measure;
   function thigh(side: "left" | "right"): IHumanFitPairsCapsule {
-    return { bone: `${side}UpperLeg`, end: `${side}LowerLeg`, radius: m.thighRadius };
+    return {
+      bone: `${side}UpperLeg`,
+      end: `${side}LowerLeg`,
+      radius: m.thighRadius,
+    };
   }
   function shank(side: "left" | "right"): IHumanFitPairsCapsule {
-    return { bone: `${side}LowerLeg`, end: `${side}Foot`, radius: m.shankRadius };
+    return {
+      bone: `${side}LowerLeg`,
+      end: `${side}Foot`,
+      radius: m.shankRadius,
+    };
   }
-  function rest(capsule: IHumanFitPairsCapsule): readonly [IAutoMovieVector3, IAutoMovieVector3] {
+  function rest(
+    capsule: IHumanFitPairsCapsule,
+  ): readonly [IAutoMovieVector3, IAutoMovieVector3] {
     return [
       body.rest[AutoMovieCoreBoneIndex[capsule.bone]]!,
       body.rest[AutoMovieCoreBoneIndex[capsule.end]]!,

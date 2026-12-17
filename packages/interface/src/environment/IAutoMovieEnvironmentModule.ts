@@ -37,6 +37,8 @@ export namespace IAutoMovieEnvironmentModule {
      *   and a null value. If the dependency failed to construct the anchor,
      *   the result carries the dependency's findings.
      */
-    anchor(id: string): IAutoMovieResult<IAutoMovieTransform, IAutoMovieError, null>;
+    anchor(
+      id: string,
+    ): IAutoMovieResult<IAutoMovieTransform, IAutoMovieError, null>;
   }
 }

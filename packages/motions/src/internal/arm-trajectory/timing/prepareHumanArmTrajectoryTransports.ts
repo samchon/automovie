@@ -23,7 +23,9 @@ export function prepareHumanArmTrajectoryTransports(
   for (let k: number = 1; k < c.n; ++k)
     if (k === c.n - 1 || c.sites.some((sites) => sites[k] !== undefined))
       ends.push(k);
-  return ({ x, evaluation }: IHumanArmTrajectoryReading): IHumanArmTrajectoryTransports => {
+  return (
+    { x, evaluation }: IHumanArmTrajectoryReading,
+  ): IHumanArmTrajectoryTransports => {
     let out: number[][][] | undefined;
     let ratio: number = 0;
     for (let i: number = 1; i < ends.length; ++i) {
@@ -36,7 +38,9 @@ export function prepareHumanArmTrajectoryTransports(
         continue;
       }
       let k: number = from;
-      while (k <= to && !evaluation.failing[k] && !(k < to && exceeded?.has(k))) ++k;
+      while (k <= to && !evaluation.failing[k] && !(k < to &&
+        exceeded?.has(k)))
+        ++k;
       if (k > to) continue;
 
       const path: IHumanArmTrajectoryRetimePath = {

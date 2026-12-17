@@ -14,7 +14,11 @@ import type { IDinghySection } from "./IDinghySection";
  * Thin hull cells on one longitudinal section family beneath the common cockpit
  * floor.
  */
-export function hullDinghy(builder: DinghyBuilder, length: number, beam: number): void {
+export function hullDinghy(
+  builder: DinghyBuilder,
+  length: number,
+  beam: number,
+): void {
   const rim: number = 0.31;
   const panels: readonly IDinghySection[] = [
     { z: -length / 2, half: beam * 0.39, keel: -0.1 },
@@ -41,11 +45,17 @@ export function hullDinghy(builder: DinghyBuilder, length: number, beam: number)
       outer: ring(p, false),
     }),
   );
-  frames.reduce((from: IDinghyRing, to: IDinghyRing, k: number): IDinghyRing => {
+  frames.reduce((
+    from: IDinghyRing,
+    to: IDinghyRing,
+    k: number,
+  ): IDinghyRing => {
     for (let j: number = 0; j < 5; ++j)
       builder.convex(
         `shell-${k - 1}-${j}`,
-        [from, to].flatMap(({ inner, outer }: IDinghyRing): IAutoMovieVector3[] => [
+        [from, to].flatMap((
+          { inner, outer }: IDinghyRing,
+        ): IAutoMovieVector3[] => [
           ...inner.slice(j, j + 2),
           ...outer.slice(j, j + 2),
         ]),

@@ -1,7 +1,9 @@
 import type { IAutoMovieMotionHumanCustody } from "../human/custody/IAutoMovieMotionHumanCustody";
 
 /** Bring a carried object into the crook of the supporting arm. */
-export interface IAutoMovieMotionHumanPartCustodyCradle<Instant extends string = string> {
+export interface IAutoMovieMotionHumanPartCustodyCradle<
+  Instant extends string = string,
+> {
   /** Bind the operation only after its prerequisites succeed. */
   readonly type: "custodyCradle";
 

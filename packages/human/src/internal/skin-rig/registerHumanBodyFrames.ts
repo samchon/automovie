@@ -42,7 +42,9 @@ export function registerHumanBodyFrames(
   frames.set("head", parallel(point("head")));
   return { frames, leftFrames: limb("left") };
 
-  function limb(side: "left" | "right"): Map<string, IAutoMovieHumanSegmentFrame> {
+  function limb(
+    side: "left" | "right",
+  ): Map<string, IAutoMovieHumanSegmentFrame> {
     const result = new Map<string, IAutoMovieHumanSegmentFrame>();
     const sign = side === "right" ? 1 : -1;
     const hand = body.anatomy.hands[side];
@@ -55,15 +57,32 @@ export function registerHumanBodyFrames(
     result.set("eye", parallel(point(`${side}Eye`)));
     result.set("clavicle", parallel(point(`${side}Shoulder`)));
     result.set("humerus", humanSegmentFrameFromYX(shoulder, proximal, distal));
-    result.set("forearm", humanSegmentFrameFromYZ(elbow, V.sub(elbow, wrist), radial));
-    const palm = humanSegmentFrameFromYZ(wrist, V.scale(reflect(hand.frame.along), -1), radial);
+    result.set(
+      "forearm",
+      humanSegmentFrameFromYZ(elbow, V.sub(elbow, wrist), radial),
+    );
+    const palm = humanSegmentFrameFromYZ(
+      wrist,
+      V.scale(reflect(hand.frame.along), -1),
+      radial,
+    );
     result.set("hand", palm);
 
-    for (const name of ["Index", "Middle", "Ring", "Little", "Thumb"] as const) {
+    for (const name of [
+      "Index",
+      "Middle",
+      "Ring",
+      "Little",
+      "Thumb",
+    ] as const) {
       const thumb = name === "Thumb";
       const role = name === "Little" ? "pinky" : name.toLowerCase();
-      const points = (thumb ? hand.thumb : hand.fingers[name]).centres.map(reflect);
-      const keys = thumb ? ["metacarpal", "proximal", "distal"] : ["proximal", "middle", "distal"];
+      const points = (thumb ? hand.thumb : hand.fingers[name]).centres.map(
+        reflect,
+      );
+      const keys = thumb
+        ? ["metacarpal", "proximal", "distal"]
+        : ["proximal", "middle", "distal"];
       // The thumb's first palmar axis points toward the ulnar side.
       let hint = thumb ? V.scale(palm.axes[2], -sign) : palm.axes[2];
       for (let i = 0; i < keys.length; ++i) {
@@ -84,20 +103,39 @@ export function registerHumanBodyFrames(
     const malleoli = foot.malleoli;
     // The standing femur faces forward. The actual ankle line supplies
     // tibial torsion, and the ankle-to-ball projection sets foot heading.
-    result.set("femur", humanSegmentFrameFromYX(hip, V.sub(hip, knee), [1, 0, 0]));
-    result.set("tibia", humanSegmentFrameFromYZ(
-      knee, V.sub(knee, ankle),
-      V.scale(reflect(V.sub(malleoli.lateral, malleoli.medial)), sign),
-    ));
-    const floor = humanSegmentFrameFromYX(ankle, [0, 1, 0], reflect(V.sub(foot.ball, foot.ankle)));
+    result.set(
+      "femur",
+      humanSegmentFrameFromYX(hip, V.sub(hip, knee), [1, 0, 0]),
+    );
+    result.set(
+      "tibia",
+      humanSegmentFrameFromYZ(
+        knee,
+        V.sub(knee, ankle),
+        V.scale(reflect(V.sub(malleoli.lateral, malleoli.medial)), sign),
+      ),
+    );
+    const floor = humanSegmentFrameFromYX(
+      ankle,
+      [0, 1, 0],
+      reflect(V.sub(foot.ball, foot.ankle)),
+    );
     result.set("foot", floor);
-    for (const [i, role] of ["bigtoe", "indextoe", "middletoe", "ringtoe", "littletoe"].entries()) {
+    for (
+      const [i, role] of
+      ["bigtoe", "indextoe", "middletoe", "ringtoe", "littletoe"].entries()
+    ) {
       const name = i === 0 ? "Hallux" : `Toe${i + 1}`;
       const origin = point(`${side}${name}Proximal`);
       const joints = foot.toes[i]!;
-      result.set(`${role}.proximal`, humanSegmentFrameFromXY(
-        origin, reflect(V.sub(joints[1]!, joints[0]!)), floor.axes[1],
-      ));
+      result.set(
+        `${role}.proximal`,
+        humanSegmentFrameFromXY(
+          origin,
+          reflect(V.sub(joints[1]!, joints[0]!)),
+          floor.axes[1],
+        ),
+      );
     }
     return result;
   }
@@ -108,5 +146,12 @@ function reflect([x, y, z]: AutoMovieVector3Tuple): AutoMovieVector3Tuple {
 }
 
 function parallel(origin: AutoMovieVector3Tuple): IAutoMovieHumanSegmentFrame {
-  return { origin, axes: [[1, 0, 0], [0, 1, 0], [0, 0, 1]] };
+  return {
+    origin,
+    axes: [
+      [1, 0, 0],
+      [0, 1, 0],
+      [0, 0, 1],
+    ],
+  };
 }

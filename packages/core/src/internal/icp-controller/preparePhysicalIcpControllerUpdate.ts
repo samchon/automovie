@@ -1,7 +1,7 @@
+import type { AutoMovieCorePhysicalPlanarPolygon } from "../../physics/collision/AutoMovieCorePhysicalPlanarPolygon";
 import type { AutoMovieCorePhysicalAngularMomentumIntegrator } from "../../physics/dynamics/AutoMovieCorePhysicalAngularMomentumIntegrator";
 import type { AutoMovieCorePhysicalBalanceTypes } from "../../physics/dynamics/AutoMovieCorePhysicalBalanceTypes";
 import type { AutoMovieCorePhysicalIcpController } from "../../physics/solver/AutoMovieCorePhysicalIcpController";
-import type { AutoMovieCorePhysicalPlanarPolygon } from "../../physics/collision/AutoMovieCorePhysicalPlanarPolygon";
 import { prepareAdvanceAngularMomentumIntegrator } from "../angular-momentum-integrator/prepareAdvanceAngularMomentumIntegrator";
 import { preparePhysicalBalanceIcpControllerQp } from "../physical-balance/preparePhysicalBalanceIcpControllerQp";
 import type { IPhysicalIcpControllerMotionAxesResult } from "./IPhysicalIcpControllerMotionAxesResult";
@@ -14,7 +14,9 @@ import { toPhysicalIcpControllerMotion } from "./toPhysicalIcpControllerMotion";
 
 export function preparePhysicalIcpControllerUpdate(
   prepared: AutoMovieCorePhysicalIcpController.IPrepareInput,
-): (input: AutoMovieCorePhysicalIcpController.IInput) => AutoMovieCorePhysicalIcpController.IResult {
+): (
+  input: AutoMovieCorePhysicalIcpController.IInput,
+) => AutoMovieCorePhysicalIcpController.IResult {
   const p: AutoMovieCorePhysicalIcpController.IParameters = {
     ...PHYSICAL_ICP_CONTROLLER_ZULU,
     ...prepared.parameters,
@@ -54,7 +56,9 @@ export function preparePhysicalIcpControllerUpdate(
         maximum: p.maxIntegral,
       },
     });
-  return (input: AutoMovieCorePhysicalIcpController.IInput): AutoMovieCorePhysicalIcpController.IResult => {
+  return (
+    input: AutoMovieCorePhysicalIcpController.IInput,
+  ): AutoMovieCorePhysicalIcpController.IResult => {
     const velocity: AutoMovieCorePhysicalPlanarPolygon.IPoint = input.desiredVelocity;
 
   // The centre of mass's velocity omega (xi - c) (l.302;

@@ -106,7 +106,9 @@ export namespace AutoMovieMotionSpacecraft {
    * @returns The entity plan or the orbit kernel's refusal.
    * @see AutoMovieCoreMotionOrbit.prepare
    */
-  export function orbit<Link extends string>(props: IOrbit<Link>): IResult<Link> {
+  export function orbit<Link extends string>(
+    props: IOrbit<Link>,
+  ): IResult<Link> {
     return orbitImplementation<Link>(props);
   }
 
@@ -154,7 +156,9 @@ export namespace AutoMovieMotionSpacecraft {
    * @returns The entity plan or the kernel's time, clearance or burn refusal.
    * @see AutoMovieCoreMotionOrbit.land
    */
-  export function land<Link extends string>(props: ILanding<Link>): IResult<Link> {
+  export function land<Link extends string>(
+    props: ILanding<Link>,
+  ): IResult<Link> {
     return landImplementation<Link>(props);
   }
 

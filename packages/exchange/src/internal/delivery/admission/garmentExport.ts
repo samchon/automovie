@@ -18,6 +18,11 @@ export function garmentExport(
   t: number,
 ): IAutoMovieResult<IAutoMovieExportAdmission, IAutoMovieExportError, IAutoMovieExportReport> {
   const errors: IAutoMovieExportError[] = [];
-  const source: IAutoMovieExportSource = garmentSource(request, layers, t, errors);
+  const source: IAutoMovieExportSource = garmentSource(
+    request,
+    layers,
+    t,
+    errors,
+  );
   return admitExport({ request, source }, errors);
 }

@@ -32,10 +32,14 @@ export interface IHumanLimbTrackKeys extends IHumanTrackKeys {
   shinTime?: number;
 
   /** Prepare the prescribed position through the fitted keys. */
-  position?: (keys: readonly IHumanLimbKey[]) => IAutoMovieMotionHumanPreparedCurve;
+  position?: (
+    keys: readonly IHumanLimbKey[],
+  ) => IAutoMovieMotionHumanPreparedCurve;
 
   /** Fit a prescribed sampled curve after the world or input-frame keys are admitted. */
-  positionResult?: (keys: readonly IHumanLimbKey[]) => IAutoMovieResult<IAutoMovieMotionHumanPreparedCurve, IAutoMovieMotionError, null>;
+  positionResult?: (
+    keys: readonly IHumanLimbKey[],
+  ) => IAutoMovieResult<IAutoMovieMotionHumanPreparedCurve, IAutoMovieMotionError, null>;
 
   /** Retain the fitted hand's clinical angles through playback. */
   wristAngles?: true;

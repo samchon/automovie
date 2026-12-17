@@ -60,7 +60,6 @@ import { prepareBaseFreeCoast } from "../../../../internal/body-kinematics/prepa
 import { measureBaseClimb } from "../../../../internal/climbing/measureBaseClimb";
 import { admitStandingEntry } from "../../../../internal/entry-support/admitStandingEntry";
 import { prepareEnteredBase } from "../../../../internal/entry-support/prepareEnteredBase";
-import { prepareEnteredStandingBase } from "../../../../internal/motion-compiler/composition/prepareEnteredStandingBase";
 import { prepareBaseCrawlDescent } from "../../../../internal/floor-support/crawl/prepareBaseCrawlDescent";
 import { prepareHumanCrawl } from "../../../../internal/floor-support/crawl/prepareHumanCrawl";
 import { measureBaseKneel } from "../../../../internal/floor-support/kneeling/measureBaseKneel";
@@ -89,6 +88,7 @@ import { prepareBaseRopeTraverse } from "../../../../internal/jump-rope/prepareB
 import { fitHeight as humanSeatingFitHeight } from "../../../../internal/locomotion/human-seating/fitHeight";
 import { measure as humanSeatingMeasure } from "../../../../internal/locomotion/human-seating/measure";
 import { standEntry as readStandEntry } from "../../../../internal/locomotion/standEntry";
+import { prepareEnteredStandingBase } from "../../../../internal/motion-compiler/composition/prepareEnteredStandingBase";
 import { prepareBaseSeatedRide } from "../../../../internal/rider-placement/riding/prepareBaseSeatedRide";
 import { point as seatedPoint } from "../../../../internal/seated-placement/seated/point";
 import { measureBaseSwim } from "../../../../internal/surface-swim/measureBaseSwim";
@@ -1984,11 +1984,7 @@ export namespace AutoMovieMotionHumanBase {
       IBaseHangingSwingPlan,
       IAutoMovieMotionError,
       null
-    > = prepareBaseHangingSwingPlan(
-      context,
-      props,
-      0,
-    );
+    > = prepareBaseHangingSwingPlan(context, props, 0);
     if (!swing.success) return swing;
     const planned: IBaseHangingSwingPlan = swing.value;
     return {

@@ -5,11 +5,11 @@ import type {
 } from "@automovie/interface";
 
 import type {
-  AutoMovieCoreXpbdBody,
-} from "../../physics/solver/AutoMovieCoreXpbdBody";
-import type {
   AutoMovieCoreXpbdCollider,
 } from "../../physics/collision/AutoMovieCoreXpbdCollider";
+import type {
+  AutoMovieCoreXpbdBody,
+} from "../../physics/solver/AutoMovieCoreXpbdBody";
 import type {
   AutoMovieCoreXpbdWorld,
 } from "../../physics/solver/AutoMovieCoreXpbdWorld";
@@ -136,7 +136,8 @@ export function prepareSolvePhysicalCompliantContacts(
         parentB.velocityAtPoint(point),
       );
       const inverse: number =
-        inverseMass(parentA, point, normal) + inverseMass(parentB, point, normal);
+        inverseMass(parentA, point, normal) +
+          inverseMass(parentB, point, normal);
 
       if (inverse <= 0) return null;
 

@@ -1,6 +1,6 @@
 import type { AutoMovieHumanSide } from "../../../human/anatomy/AutoMovieHumanSide";
-import type { IAutoMovieMotionTargetPoint } from "../../target/IAutoMovieMotionTargetPoint";
 import type { IAutoMovieMotionTargetProp } from "../../entity/prop/IAutoMovieMotionTargetProp";
+import type { IAutoMovieMotionTargetPoint } from "../../target/IAutoMovieMotionTargetPoint";
 
 /**
  * Contacts for a grounded step vault. The named hand and opposite foot support

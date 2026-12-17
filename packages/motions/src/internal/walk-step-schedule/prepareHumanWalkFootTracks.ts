@@ -85,7 +85,9 @@ export function prepareHumanWalkFootTracks(
     toeSocket.bone === `${side}Foot`
       ? toe(0)
       : prepareHumanFootOffset(body, side, "mtp")(0);
-  const offsets: Record<IAutoMovieMotionHumanFoot.Socket, (toes: number) => IAutoMovieVector3> =
+  const offsets: Record<IAutoMovieMotionHumanFoot.Socket, (
+    toes: number,
+  ) => IAutoMovieVector3> =
     { heel, ball, toe };
   const lever: number = Math.max(
     AutoMovieCoreVector3.length(heel(0)),
@@ -129,7 +131,12 @@ export function prepareHumanWalkFootTracks(
     // landing and the next action instant. Decide only a terminal flat
     // hold on the action clock. Swing and rocker spans stay independent.
     const closing: number = Math.max(start + plan.end, end);
-    function hold(from: number, to: number, foot: IWalkFootEnd, final: boolean): void {
+    function hold(
+      from: number,
+      to: number,
+      foot: IWalkFootEnd,
+      final: boolean,
+    ): void {
       if (final ? closing > start + from : to > from)
         spans.push({ start: from, end: to, hold: foot });
     }
@@ -142,7 +149,11 @@ export function prepareHumanWalkFootTracks(
       if (to > from || (from === to && to === until))
         bearing.push({ start: from, end: to, socket });
     }
-    function onHeel(until: number, down: IWalkFootEnd, final: boolean = false): void {
+    function onHeel(
+      until: number,
+      down: IWalkFootEnd,
+      final: boolean = false,
+    ): void {
       const flatAt: number = Math.min(until, time + 0.2 * plan.period);
       if (strike < 0 && flatAt > time) {
         const rock: (pitch: number) => IWalkFootEnd =
@@ -263,7 +274,8 @@ export function prepareHumanWalkFootTracks(
               z: ankle.z + correction.z,
             },
           };
-          shifted.ankle.y += clearanceAt(placement, toes) - clearanceAt(shifted, toes);
+          shifted.ankle.y +=
+            clearanceAt(placement, toes) - clearanceAt(shifted, toes);
           return shifted;
         }
         return {

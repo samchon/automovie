@@ -64,7 +64,12 @@ export function prepareHumanVisemeInspection(
   ] as const) {
     if (body.positions[3 * from[0]! + 2]! < body.positions[3 * to[0]! + 2]!)
       to.unshift(from[0]!);
-    if (body.positions[3 * from.at(-1)! + 2]! > body.positions[3 * to.at(-1)! + 2]!)
+    if (
+      body.positions[3 * from.at(-1)! +
+      2]! >
+      body.positions[3 * to.at(-1)! +
+      2]!
+    )
       to.push(from.at(-1)!);
   }
   const mesh: IAutoMovieMesh = prepared.mouthMeshes.find(
@@ -76,7 +81,11 @@ export function prepareHumanVisemeInspection(
   const nearest: ReturnType<typeof AutoMovieCoreGeometry.createSignedMeshQuery> = AutoMovieCoreGeometry.createSignedMeshQuery(
     mesh,
   );
-  function track(point: AutoMovieVector3Tuple): (posed: Float64Array) => THREE.Vector3 {
+  function track(
+    point: AutoMovieVector3Tuple,
+  ): (
+    posed: Float64Array,
+  ) => THREE.Vector3 {
     const hit: IAutoMovieSignedMeshQueryHit = nearest(point);
     const corners: number[] = mesh.indices!.slice(
       3 * hit.triangle,
@@ -112,13 +121,16 @@ export function prepareHumanVisemeInspection(
   );
   const probe: IAutoMovieHumanSkinInstance = prepared.instantiate();
   return {
-    measure: (viseme: AutoMovieViseme): IAutoMovieInspectionDiagnostics.IFinding[] => {
+    measure: (
+      viseme: AutoMovieViseme,
+    ): IAutoMovieInspectionDiagnostics.IFinding[] => {
       const expressionWeights: Record<string, number> = {};
       for (const target of targets)
         expressionWeights[target.name] =
           viseme !== "sil" && target.name === `viseme_${viseme}` ? 1 : 0;
       const update: IAutoMovieHumanSkinInstanceUpdateResult = probe.patch({ expressionWeights });
-      if (!update.success) throw new Error(update.errors.map((e) => e.reason).join("; "));
+      if (!update.success)
+        throw new Error(update.errors.map((e) => e.reason).join("; "));
       const posed: Float64Array = probe.positions();
       const tongue: Float64Array = probe.partPositions("mouth.tongue");
       const query: ReturnType<typeof lining> = lining(posed);

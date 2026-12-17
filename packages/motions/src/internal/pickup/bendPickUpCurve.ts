@@ -25,18 +25,26 @@ export function bendPickUpCurve(
   const pulse: IAutoMovieMotionHumanPreparedCurve = {
     times: peak === end ? [start, peak] : [start, peak, end],
     stops: peak === end ? [0, 1] : [0, 1, 0],
-    width: 1, degree: 5, coefficients: [],
+    width: 1,
+    degree: 5,
+    coefficients: [],
   };
   const times: number[] = [...new Set([...source.times, start, peak, end])]
     .sort((a: number, b: number): number => a - b);
   const coefficients: number[] = [];
   for (let i: number = 1; i < times.length; ++i) {
     const a: number = times[i - 1]!;
-    const weight: number[] = a < start ? [0] : a >= end ? [peak === end ? 1 : 0]
-      : pickUpCurveTerms(pulse, a < peak ? 0 : 1, 0, a);
+    const weight: number[] = a < start
+      ? [0]
+      : a >= end
+        ? [peak === end ? 1 : 0]
+        : pickUpCurveTerms(pulse, a < peak ? 0 : 1, 0, a);
     const segment: number = find(a);
     const held: boolean = a < source.times[0]! || a >= source.times.at(-1)!;
-    const origin: number = Math.min(Math.max(a, source.times[0]!), source.times.at(-1)!);
+    const origin: number = Math.min(
+      Math.max(a, source.times[0]!),
+      source.times.at(-1)!,
+    );
     for (let j: number = 0; j < source.width; ++j) {
       const row: number[] = pickUpCurveTerms(source, segment, j, origin);
       if (held) row.length = 1;

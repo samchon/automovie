@@ -119,7 +119,8 @@ export function planWalkApproachTo(
       subject,
       region: "sternum",
     })(context.offset);
-    if (!aim.success) return withContactWarnings(aim, { warnings: observations });
+    if (!aim.success)
+      return withContactWarnings(aim, { warnings: observations });
     observations.push(...(aim.warnings ?? []));
     const at: IAutoMovieVector3 = aim.value.point;
     const from: IAutoMovieVector3 = via.at(-1) ?? feet;

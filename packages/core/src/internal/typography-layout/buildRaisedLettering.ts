@@ -55,7 +55,8 @@ export function buildRaisedLettering(
               ...(region.holes === undefined ? {} : { holes: region.holes }),
               depth: props.depth,
             });
-            if (!extruded.success) throw new Error(readGeometryFailureReason(extruded));
+            if (!extruded.success)
+              throw new Error(readGeometryFailureReason(extruded));
             return extruded.value;
           } catch (error) {
             throw new Error(

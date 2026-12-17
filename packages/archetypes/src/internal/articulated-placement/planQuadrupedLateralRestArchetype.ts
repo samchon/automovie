@@ -42,11 +42,16 @@ export function planQuadrupedLateralRestArchetype<Id extends string, D extends s
   const { turnSeconds, holdSeconds, side, offset, rollDegrees, tuckDegrees } =
     params;
   const errors: IAutoMovieArchetypeError[] = [];
-  if (turnSeconds <= 0) refuse("turnSeconds", turnSeconds, "Use a positive duration for each turn.");
-  if (holdSeconds < 0) refuse("holdSeconds", holdSeconds, "Use a nonnegative side hold.");
-  if (offset < 0) refuse("offset", offset, "Use a nonnegative offset toward the selected side.");
-  if (rollDegrees <= 0 || rollDegrees > 180) refuse("rollDegrees", rollDegrees, "Choose a roll in (0, 180] degrees.");
-  if (tuckDegrees < 0 || tuckDegrees >= 90) refuse("tuckDegrees", tuckDegrees, "Choose a tuck in [0, 90) degrees.");
+  if (turnSeconds <= 0)
+    refuse("turnSeconds", turnSeconds, "Use a positive duration for each turn.");
+  if (holdSeconds < 0)
+    refuse("holdSeconds", holdSeconds, "Use a nonnegative side hold.");
+  if (offset < 0)
+    refuse("offset", offset, "Use a nonnegative offset toward the selected side.");
+  if (rollDegrees <= 0 || rollDegrees > 180)
+    refuse("rollDegrees", rollDegrees, "Choose a roll in (0, 180] degrees.");
+  if (tuckDegrees < 0 || tuckDegrees >= 90)
+    refuse("tuckDegrees", tuckDegrees, "Choose a tuck in [0, 90) degrees.");
   const supported = planQuadrupedRestArchetype(animal, restParams);
   const advisory = supported.warnings === undefined
     ? {}
@@ -54,7 +59,8 @@ export function planQuadrupedLateralRestArchetype<Id extends string, D extends s
   if (!supported.success)
     return { ...supported, errors: [...supported.errors, ...errors] };
   const rest: AutoMovieArchetypeQuadrupedRestPlan.IClip<Id, D> = supported.value;
-  if (errors.length !== 0) return { success: false, value: rest, errors, ...advisory };
+  if (errors.length !== 0)
+    return { success: false, value: rest, errors, ...advisory };
   const support: ReturnType<typeof prepareSupport> = prepareSupport(animal);
   const start: number = rest.events.riseStart;
   const sideOn: number = start + turnSeconds;
@@ -62,7 +68,12 @@ export function planQuadrupedLateralRestArchetype<Id extends string, D extends s
   const sternal: number = sideOff + turnSeconds;
   const extended: number = sternal - start;
   const end: number = rest.duration + extended;
-  if (!(start < sideOn && sideOn <= sideOff && sideOff < sternal && sternal <= end)) {
+  if (
+    !(start < sideOn &&
+    sideOn <= sideOff &&
+    sideOff < sternal &&
+    sternal <= end)
+  ) {
     refuse(
       "turnSeconds",
       turnSeconds,
@@ -117,7 +128,9 @@ export function planQuadrupedLateralRestArchetype<Id extends string, D extends s
     link: IAutoMovieVector3;
     turn: (angleDeg: number) => IAutoMovieQuaternion;
   }
-  const tucked: readonly ITuck[] = lowSide.map(([bone, next, ...distal]): ITuck => {
+  const tucked: readonly ITuck[] = lowSide.map((
+    [bone, next, ...distal],
+  ): ITuck => {
     const root: IAutoMovieTransform = neutral[AutoMovieArchetypeQuadrupedSkeleton.INDEX[bone!]]!;
     const joint: IAutoMovieTransform = neutral[AutoMovieArchetypeQuadrupedSkeleton.INDEX[next!]]!;
     const link: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
@@ -148,17 +161,22 @@ export function planQuadrupedLateralRestArchetype<Id extends string, D extends s
     const part: IAutoMovieModelPart | undefined = sideAnimal.parts.find(
       (candidate: IAutoMovieModelPart): boolean => candidate.id === bone,
     );
-    if (part?.geometry.type !== "primitive" || part.geometry.shape.type !== "capsule")
+    if (
+      part?.geometry.type !== "primitive" ||
+      part.geometry.shape.type !== "capsule"
+    )
       return false;
     const centre: number = AutoMovieArchetypeFrame.point(
       sidePlacement,
       root.translation,
     ).y;
-    return Math.abs(centre - part.geometry.shape.radius - sideSole.lowest) <= 1e-9;
+    return Math.abs(centre - part.geometry.shape.radius - sideSole.lowest) <=
+      1e-9;
   }
   if (
     sideSole.body > sideSole.lowest + 1e-9 &&
-    !(QUADRUPED_EQUID_ARCHETYPES.includes(animal.archetype) && tucked.every(grounded))
+    !(QUADRUPED_EQUID_ARCHETYPES.includes(animal.archetype) &&
+      tucked.every(grounded))
   ) {
     errors.push(createArchetypeError({
       kind: "articulation", archetype: animal.archetype, axis: "rollDegrees", value: rollDegrees,
@@ -339,7 +357,10 @@ function prepareSupport(
   // The body is the barrel its producer published.
   const barrel: AutoMovieArchetypeQuadrupedBody.IBarrel =
     QuadrupedRecord(animal).barrel;
-  return (posed: Pick<AutoMovieArchetype, "parts">, placement: IAutoMovieTransform): Bound => {
+  return (
+    posed: Pick<AutoMovieArchetype, "parts">,
+    placement: IAutoMovieTransform,
+  ): Bound => {
     let lowest: number = Infinity;
     let body: number = Infinity;
     const bounds: ISupportBound[] = [];

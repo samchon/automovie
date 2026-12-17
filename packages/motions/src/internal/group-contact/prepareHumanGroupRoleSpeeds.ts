@@ -38,7 +38,9 @@ export function prepareHumanGroupRoleSpeeds(
     }
   return {
     ...articulation,
-    speed: ({ start, end }: IAutoMovieMotionInterval): IHumanGroupSpeed | undefined => {
+    speed: (
+      { start, end }: IAutoMovieMotionInterval,
+    ): IHumanGroupSpeed | undefined => {
       const ends: ReadonlyMap<number, IHumanGroupSpeed | undefined> | undefined = table.get(start);
       if (ends === undefined || !ends.has(end))
         throw new Error(`group contact phase [${start}, ${end}] was not prepared for its role`);

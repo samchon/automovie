@@ -5,5 +5,8 @@ import type { IHumanArmLaidTrajectoryRead } from "./IHumanArmLaidTrajectoryRead"
 export interface IAlignedArmTrial {
   mode: "record" | "check" | "discard";
   group?: string;
-  checks?: ((read: IHumanArmLaidTrajectoryRead, stretches: boolean) => ISolved | undefined)[];
+  checks?: ((
+    read: IHumanArmLaidTrajectoryRead,
+    stretches: boolean,
+  ) => ISolved | undefined)[];
 }

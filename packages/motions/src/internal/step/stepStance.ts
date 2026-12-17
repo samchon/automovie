@@ -61,5 +61,8 @@ export function stepStance(
   }
   if (errors.length !== 0)
     return withContactWarnings({ success: false, value: null, errors }, { warnings });
-  return withContactWarnings(measureStepStance(context, needs, props.candidates), { warnings });
+  return withContactWarnings(
+    measureStepStance(context, needs, props.candidates),
+    { warnings },
+  );
 }

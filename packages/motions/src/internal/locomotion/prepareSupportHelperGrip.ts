@@ -109,7 +109,9 @@ export function prepareSupportHelperGrip(
     );
     return written(posture, { ...goal, point: wrist });
   };
-  const follow: SupportHelperFollow = (channels?: readonly AutoMovieMotionHumanChannel[]): SupportHelperRead =>
+  const follow: SupportHelperFollow = (
+    channels?: readonly AutoMovieMotionHumanChannel[],
+  ): SupportHelperRead =>
     channels === undefined || channels.includes(limb)
       ? read
       : (posture: IAutoMovieMotionHumanPosture): IAutoMovieMotionHumanPosture => posture;

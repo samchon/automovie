@@ -7,7 +7,9 @@ import { newWheelServiceBuilder } from "./newWheelServiceBuilder";
 import { wheelServiceAxleFrame } from "./wheelServiceAxleFrame";
 
 /** Build the fixed carrier and the concentric mounting faces it locates. */
-export function createWheelServiceHub(id: string | undefined): AutoMovieArchetype<AutoMovieArchetypeWheelService.HubAffordance, "mass"> {
+export function createWheelServiceHub(
+  id: string | undefined,
+): AutoMovieArchetype<AutoMovieArchetypeWheelService.HubAffordance, "mass"> {
   const size: typeof WHEEL_SERVICE_SIZE = WHEEL_SERVICE_SIZE;
   const mass: number = 5;
   const builder: AutoMovieArchetypeBuilder<AutoMovieArchetypeWheelService.HubAffordance, "mass"> =

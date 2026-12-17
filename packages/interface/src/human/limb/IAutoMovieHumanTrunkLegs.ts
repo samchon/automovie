@@ -1,6 +1,6 @@
-import type { IAutoMovieHumanSourceDefinition } from "../construction/IAutoMovieHumanSourceDefinition";
 import type { IAutoMovieHumanTrunkViewPart } from "../body/IAutoMovieHumanTrunkViewPart";
 import type { IAutoMovieHumanTrunkViews } from "../body/IAutoMovieHumanTrunkViews";
+import type { IAutoMovieHumanSourceDefinition } from "../construction/IAutoMovieHumanSourceDefinition";
 
 /**
  * Trunk views and explicit side-qualified factories binding legs to the

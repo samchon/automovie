@@ -1,6 +1,5 @@
-import type { IAutoMovieCaptureResolution } from "../capture/IAutoMovieCaptureResolution";
-import type { IAutoMovieDrawnMouth } from "./IAutoMovieDrawnMouth";
 import type { IAutoMovieInspectionCamera } from "../camera/IAutoMovieInspectionCamera";
+import type { IAutoMovieCaptureResolution } from "../capture/IAutoMovieCaptureResolution";
 import type { IAutoMovieInspectionDiagnostics } from "../inspection/IAutoMovieInspectionDiagnostics";
 import type { IAutoMovieInspectionDroppedLabel } from "../inspection/IAutoMovieInspectionDroppedLabel";
 import type { IAutoMovieInspectionLegendEntry } from "../inspection/IAutoMovieInspectionLegendEntry";
@@ -8,6 +7,7 @@ import type { IAutoMovieInspectionPick } from "../inspection/IAutoMovieInspectio
 import type { IAutoMovieInspectionTrail } from "../inspection/IAutoMovieInspectionTrail";
 import type { IAutoMovieRasterLabel } from "../scene/IAutoMovieRasterLabel";
 import type { IAutoMovieSemanticMask } from "../scene/IAutoMovieSemanticMask";
+import type { IAutoMovieDrawnMouth } from "./IAutoMovieDrawnMouth";
 
 /**
  * What a draw page returns for one `IAutoMovieDrawCall`: the picture as base64

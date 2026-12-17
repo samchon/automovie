@@ -104,7 +104,7 @@ export function measureInventoryFeeds(
       if (subject.film === undefined) continue;
 
       // The feed's own response stage, and its march of a scene medium.
-      const stage: IRenderTargetAllocation =measureFilmResponseTargets(
+      const stage: IRenderTargetAllocation = measureFilmResponseTargets(
         width,
         layer.pixels,
       );

@@ -49,7 +49,9 @@ export function observePlacedSceneCollisions(
     // Only settled samples supply a cache. Explicit replacement parts and
     // ownership overrides retain their source's full collection semantics.
     if (cache !== undefined) {
-      let world: IPersistentCollisionWorld | undefined = cache.worlds.get(layer.id);
+      let world: IPersistentCollisionWorld | undefined = cache.worlds.get(
+        layer.id,
+      );
       let replaced: boolean = false;
       if (layer.opaque !== undefined)
         for (const parts of layer.opaque.values())
@@ -60,12 +62,14 @@ export function observePlacedSceneCollisions(
       if (!layer.ownership?.size && !replaced) {
         if (world === undefined || world.root !== layer.root ||
             !syncPersistentCollisionWorld(world, layer.opaque))
-          world = createPersistentCollisionWorld(layer.root, layer.id, cache.readings, layer.opaque);
+          world =
+            createPersistentCollisionWorld(layer.root, layer.id, cache.readings, layer.opaque);
         cache.worlds.set(layer.id, world);
         if (!world.unsupportedForPersistent) {
           const observed: ReturnType<typeof observePersistentLayerCollisions> =
             observePersistentLayerCollisions(world, props, layer);
-          for (const finding of observed.result.findings) findings.push(finding);
+          for (const finding of observed.result.findings)
+            findings.push(finding);
           for (const row of observed.result.coverage) coverage.push(row);
           onSettled?.(observed.settled);
           continue;

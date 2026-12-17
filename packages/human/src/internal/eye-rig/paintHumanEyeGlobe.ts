@@ -14,7 +14,8 @@
 export function paintHumanEyeGlobe(positions: readonly number[]): number[] {
   let equator: number = 0;
   for (let v: number = 0; v < positions.length; v += 3)
-    equator = Math.max(equator, Math.hypot(positions[v + 1]!, positions[v + 2]!));
+    equator =
+      Math.max(equator, Math.hypot(positions[v + 1]!, positions[v + 2]!));
   const scale: number = (2 * equator * 1000) / GLOBE;
   const pupil: number = (PUPIL * scale) / 1000;
   const iris: number = (IRIS * scale) / 1000;
@@ -37,7 +38,10 @@ export function paintHumanEyeGlobe(positions: readonly number[]): number[] {
     for (let k: number = 0; k < 3; ++k) {
       const coloured: number =
         PUPIL_COLOUR[k]! * inPupil +
-        (IRIS_COLOUR[k]! * (1 - ring) + LIMBUS_COLOUR[k]! * ring) * (inIris - inPupil);
+        (IRIS_COLOUR[k]! * (1 -
+          ring) +
+          LIMBUS_COLOUR[k]! * ring) * (inIris -
+          inPupil);
       colours[v + k] = coloured + (1 - inIris);
     }
   }

@@ -5,7 +5,9 @@ import type { IEquineFordConstantsBar } from "./IEquineFordConstantsBar";
 /**
  * A bar's cylinder or capsule.
  */
-export function shapeEquineFordBarReads(bar: IAutoMovieModelPart): IEquineFordConstantsBar {
+export function shapeEquineFordBarReads(
+  bar: IAutoMovieModelPart,
+): IEquineFordConstantsBar {
   const geometry: IAutoMovieModelPart["geometry"] = bar.geometry;
   if (
     geometry.type !== "primitive" ||

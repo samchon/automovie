@@ -250,7 +250,9 @@ export function realizeRecoveryAnalyticDomains(
           observationComplete: domain.observationComplete,
           unrepresentedDomains: domain.unrepresentedDomains,
           diagnostics: [
-            ...new Set([...(realization.value?.diagnostics ?? []), ...(!realization.success ? realization.errors.map(({ reason }): string => reason) : [])]),
+            ...new Set([...(realization.value?.diagnostics ?? []), ...(!realization.success ? realization.errors.map((
+              { reason },
+            ): string => reason) : [])]),
           ],
           primitiveRanges: realization.value?.primitiveRanges ?? [],
           realization,

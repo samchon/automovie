@@ -20,7 +20,8 @@ export function resolveHumanPlacementRuns(
   family: string,
 ): string[] {
   const names: readonly string[] | undefined = table.paths[family];
-  if (names === undefined) throw new Error("placement has no path for " + family);
+  if (names === undefined)
+    throw new Error("placement has no path for " + family);
   return names.slice(1).map((name: string): string => {
     const far: IAutoMovieHumanF1Placing.IPlaced | undefined =
       table.points[name];

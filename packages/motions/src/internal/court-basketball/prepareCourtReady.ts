@@ -120,11 +120,17 @@ export function prepareCourtReady(
   const watched: ReadyWatch | undefined =
     at !== undefined
       ? {
-          target: { type: "world", transform: { position: at, rotation: IDENTITY } },
+          target: {
+            type: "world",
+            transform: { position: at, rotation: IDENTITY },
+          },
           track: "frozen",
         }
       : opponent !== undefined
-        ? { target: { type: "site", entity: opponent, site: "sternum" }, track: "live" }
+        ? {
+            target: { type: "site", entity: opponent, site: "sternum" },
+            track: "live",
+          }
         : undefined;
   // Each operand is read only when the composition reaches it.
   const operands: IAutoMovieMotionHumanOperand<ReadyInstant>[] = [
@@ -144,7 +150,9 @@ export function prepareCourtReady(
       },
     },
     ...SIDES.map(
-      (side: AutoMovieHumanSide): IAutoMovieMotionHumanPartReachArm<ReadyInstant> => ({
+      (
+        side: AutoMovieHumanSide,
+      ): IAutoMovieMotionHumanPartReachArm<ReadyInstant> => ({
         type: "reachArm",
         get props(): IAutoMovieMotionHumanPartReachArm<ReadyInstant>["props"] {
           return {

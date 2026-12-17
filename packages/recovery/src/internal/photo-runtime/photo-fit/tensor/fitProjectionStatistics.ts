@@ -1,5 +1,11 @@
 import "@tensorflow/tfjs-backend-cpu";
-import { matMul, ready, tensor2d, tidy, type Tensor2D } from "@tensorflow/tfjs-core";
+import {
+  matMul,
+  ready,
+  tensor2d,
+  tidy,
+  type Tensor2D,
+} from "@tensorflow/tfjs-core";
 
 /** Center positive projected spans and unit-interval responses for ridge regression. */
 export async function fitProjectionStatistics(
@@ -27,7 +33,9 @@ export async function fitProjectionStatistics(
     }
     for (let j = 0; j < outputs; ++j) {
       const y: number = controls[j];
-      if (!(y >= 0 && y <= 1)) throw new Error(`Invalid MPFB control at row ${i}, column ${j}.`);
+      if (!(y >= 0 &&
+        y <= 1))
+        throw new Error(`Invalid MPFB control at row ${i}, column ${j}.`);
       intercept[j] += (y - intercept[j]) / (i + 1);
     }
   }
@@ -36,10 +44,16 @@ export async function fitProjectionStatistics(
 
   await ready();
   const statistics = tidy(() => {
-    const x: Tensor2D = tensor2d(inputs.map((row: number[]): number[] =>
-      row.map((v: number, j: number): number => (v - mean[j]) / scale[j])));
-    const y: Tensor2D = tensor2d(targets.map((row: number[]): number[] =>
-      row.map((v: number, j: number): number => v - intercept[j])));
+    const x: Tensor2D = tensor2d(
+      inputs.map((row: number[]): number[] =>
+        row.map((v: number, j: number): number => (v - mean[j]) / scale[j]),
+      ),
+    );
+    const y: Tensor2D = tensor2d(
+      targets.map((row: number[]): number[] =>
+        row.map((v: number, j: number): number => v - intercept[j]),
+      ),
+    );
     return {
       gram: matMul<Tensor2D>(x, x, true).arraySync(),
       cross: matMul<Tensor2D>(y, x, true).arraySync(),

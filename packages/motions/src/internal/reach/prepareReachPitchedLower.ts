@@ -10,8 +10,8 @@ import type {
 import { SCAN } from "../bend-lowering/SCAN";
 import { prepareReadHumanStanceObservation } from "../foot-support/prepareReadHumanStanceObservation";
 import { withContactWarnings } from "../partner-contact/withContactWarnings";
-import { prepareCheckHumanReach } from "../reach-placement/prepareCheckHumanReach";
 import type { IHumanChangeKey } from "../prepared-tracks/IHumanChangeKey";
+import { prepareCheckHumanReach } from "../reach-placement/prepareCheckHumanReach";
 import { influenceKeyTimes } from "../trunk-authoring/influenceKeyTimes";
 import { prepareHumanTrunkInfluence } from "../trunk-authoring/prepareHumanTrunkInfluence";
 import { prepareHumanTrunkStanceKeys } from "../trunk-authoring/prepareHumanTrunkStanceKeys";
@@ -122,8 +122,15 @@ export function prepareReachPitchedLower(
     // The prepared crouch, read where each goal arrives, keeps it within the
     // arm.
     const fitted: ReturnType<typeof prepareHumanTrunkCrouchCandidate<string>> =
-      prepareHumanTrunkCrouchCandidate(context, { ...window, depth: drop, pitch });
-    if (!fitted.success || !reachesLowered(context, check, fitted.value.trunk, misses))
+      prepareHumanTrunkCrouchCandidate(context, {
+        ...window,
+        depth: drop,
+        pitch,
+      });
+    if (
+      !fitted.success ||
+      !reachesLowered(context, check, fitted.value.trunk, misses)
+    )
       return { success: true, value: undefined };
     return withContactWarnings({ success: true, value: fitted.value }, fitted);
   };

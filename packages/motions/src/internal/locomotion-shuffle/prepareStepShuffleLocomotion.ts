@@ -13,15 +13,15 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanBase } from "../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
-import { AutoMovieMotionHumanDefaults } from "../../primitives/human/authoring/variation/AutoMovieMotionHumanDefaults";
 import { AutoMovieMotionHumanPhases } from "../../primitives/human/authoring/timing/AutoMovieMotionHumanPhases";
+import { AutoMovieMotionHumanDefaults } from "../../primitives/human/authoring/variation/AutoMovieMotionHumanDefaults";
 import { WALK_FROUDE } from "../gait-admission/WALK_FROUDE";
 import { admitHumanNumericRange } from "../human-refusal-diagnostics/admitHumanNumericRange";
 import { joinHumanParts } from "../part-composition/joinHumanParts";
 import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import { retimeHumanPart } from "../prepared-motion-travel/retimeHumanPart";
-import { admitLocomotionEnd } from "../step/admitLocomotionEnd";
 import { admitStepGround } from "../prepared-tracks/prepare-step-footwork/admitStepGround";
+import { admitLocomotionEnd } from "../step/admitLocomotionEnd";
 import type { IStepShuffleLocomotion } from "./prepare-step-shuffle-locomotion/IStepShuffleLocomotion";
 import { refuse } from "./prepare-step-shuffle-locomotion/refuse";
 import { prepareHumanShuffle } from "./prepareHumanShuffle";
@@ -41,7 +41,8 @@ export function prepareStepShuffleLocomotion(
   const facing: IAutoMovieMotionHumanStep.IMeasureLocomote["facing"] = props.facing;
   const refusals: IAutoMovieMotionError[] = [];
   if (facing !== undefined && facing !== "path" &&
-    (facing.type !== "yaw" || AutoMovieCoreMath.wrapDegrees(facing.yaw - yaw) !== 0))
+    (facing.type !== "yaw" ||
+      AutoMovieCoreMath.wrapDegrees(facing.yaw - yaw) !== 0))
     refusals.push(refuse("facing", facing, "keep the entry facing in a lateral shuffle"));
   const fixed: readonly (keyof IAutoMovieMotionHumanStep.IMeasureLocomote)[] = [
     "face",
@@ -73,7 +74,10 @@ export function prepareStepShuffleLocomotion(
   );
   const forward: IAutoMovieVector3 = AutoMovieCoreVector3.fromHeading(yaw);
   const distance: number = AutoMovieCoreVector3.length(delta);
-  if (distance === 0 || Math.abs(AutoMovieCoreVector3.dot(forward, delta)) > 1e-6)
+  if (
+    distance === 0 ||
+    Math.abs(AutoMovieCoreVector3.dot(forward, delta)) > 1e-6
+  )
     return rejected(refuse("path", target, "place the destination directly to either side of the stance"));
   const apart: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
     right.ankle,
@@ -166,13 +170,16 @@ export function prepareStepShuffleLocomotion(
     },
     clearance.value,
   );
-  if (!prepared.success && prepared.value === null) return withContactWarnings({ ...prepared, value: null }, clock);
+  if (!prepared.success && prepared.value === null)
+    return withContactWarnings({ ...prepared, value: null }, clock);
   const local: IAutoMovieMotionHumanPreparedPart = prepared.value!;
   const completed: number = prepared.success ? count : local.events.length;
   const duration: number = prepared.success ? end : local.events.at(-1)!.time;
   const value: IStepShuffleLocomotion = {
     end: duration,
-    place<Instant extends string>(window: IAutoMovieMotionHumanStep.ILocomoteWindow<Instant>): IAutoMovieResult<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError> {
+    place<Instant extends string>(
+      window: IAutoMovieMotionHumanStep.ILocomoteWindow<Instant>,
+    ): IAutoMovieResult<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError> {
       const start: number = window.phases.time(window.start);
       const arrival: number = start + duration;
       const admitted: ReturnType<typeof admitLocomotionEnd> = admitLocomotionEnd(
@@ -220,7 +227,9 @@ export function prepareStepShuffleLocomotion(
   };
   return withContactWarnings({ ...prepared, value }, clock);
 
-  function rejected(error: IAutoMovieMotionError): IAutoMovieResult.IFailure<null, IAutoMovieMotionError> {
+  function rejected(
+    error: IAutoMovieMotionError,
+  ): IAutoMovieResult.IFailure<null, IAutoMovieMotionError> {
     return { success: false, value: null, errors: [error] };
   }
 }

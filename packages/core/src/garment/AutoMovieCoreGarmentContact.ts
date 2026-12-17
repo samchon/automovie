@@ -136,7 +136,9 @@ export namespace AutoMovieCoreGarmentContact {
   }
 
   /** Return a corrected trial point. Recheck the complete interval after correction. */
-  export function friction(input: IFriction): IAutoMovieResult<IAutoMovieVector3, IAutoMovieGeometryError, null> {
+  export function friction(
+    input: IFriction,
+  ): IAutoMovieResult<IAutoMovieVector3, IAutoMovieGeometryError, null> {
     return garmentFriction(input);
   }
 }

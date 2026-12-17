@@ -21,8 +21,8 @@ import { preparePlaceHumanArmGeometry } from "../arm-placement/preparePlaceHuman
 import { prepareResolveHumanArmChain } from "../arm-placement/prepareResolveHumanArmChain";
 import { prepareSolveHumanArmShoulder } from "../arm-placement/prepareSolveHumanArmShoulder";
 import {
-  type IPlacedHumanArmColliders,
   preparePlacedHumanArmColliders,
+  type IPlacedHumanArmColliders,
 } from "../arm-shape/HumanArmShapes";
 import { HUMAN_ARM_TRAJECTORY_SKIN } from "../body-kinematics/HUMAN_ARM_TRAJECTORY_SKIN";
 import {
@@ -32,13 +32,13 @@ import { HUMAN_ARM_TRAJECTORY_TOUCH } from "../body-kinematics/HUMAN_ARM_TRAJECT
 import { HUMAN_CONTACT_TURN_STEP } from "../contact-freedom/HUMAN_CONTACT_TURN_STEP";
 import { humanFreedomChoiceTurns } from "../contact-freedom/humanFreedomChoiceTurns";
 import { prepareBetween } from "../contact-freedom/prepareBetween";
-import { prepareHumanContactFreedomTwisted } from "../contact-freedom/prepareHumanContactFreedomTwisted";
 import {
   prepareHumanContactFreedomHeld,
 } from "../contact-freedom/prepareHumanContactFreedomHeld";
 import {
   prepareHumanContactFreedomPoint,
 } from "../contact-freedom/prepareHumanContactFreedomPoint";
+import { prepareHumanContactFreedomTwisted } from "../contact-freedom/prepareHumanContactFreedomTwisted";
 import { sampleHumanContactTurnSector } from "../contact-freedom/sampleHumanContactTurnSector";
 import type { IContext as IHumanArmTrajectoryModelContext } from "./human-arm-trajectory-model/IContext";
 import type { ISite as IHumanArmTrajectoryModelSite } from "./human-arm-trajectory-model/ISite";
@@ -215,7 +215,7 @@ export function prepareHumanArmTrajectoryContactCircle(
     c.placeColliders?.(frame) ?? preparePlacedHumanArmColliders(frame);
   const placePrior: ReturnType<typeof preparePlacedHumanArmColliders> | undefined =
     from === undefined ? undefined : c.frames[a]![from] === frame ? place
-      : c.placeColliders?.(c.frames[a]![from]!) ?? preparePlacedHumanArmColliders(c.frames[a]![from]!);
+      : (c.placeColliders?.(c.frames[a]![from]!) ?? preparePlacedHumanArmColliders(c.frames[a]![from]!));
   const links:
     | ReturnType<ReturnType<typeof humanArmTrajectorySweepPrepareLinks>>
     | undefined =
@@ -350,7 +350,10 @@ export function prepareHumanArmTrajectoryContactCircle(
       return branch.encode(arm.upper);
     }
     // Travel relative to the arm's base in the interval's original direction.
-    function stepped(before: IAutoMovieVector3, here: IAutoMovieVector3): number {
+    function stepped(
+      before: IAutoMovieVector3,
+      here: IAutoMovieVector3,
+    ): number {
       return AutoMovieCoreVector3.length(
         forward ? travel!(before, here) : travel!(here, before),
       );
@@ -479,7 +482,10 @@ export function prepareHumanArmTrajectoryContactCircle(
       // bounding sphere shows it short of that is left unread (`refuses`).
       const colliders: IPlacedHumanArmColliders = place(placed);
       stations[k] = undefined;
-      for (const pair of deepest(placed, rejectsPair, undefined, colliders, stations))
+      for (
+        const pair of
+        deepest(placed, rejectsPair, undefined, colliders, stations)
+      )
         if (rejectsPair(pair.short)) return reject();
       for (const pair of embedded(placed, undefined, colliders, rejectsPair))
         if (rejectsPair(pair.short)) return reject();
@@ -596,7 +602,10 @@ export function prepareHumanArmTrajectoryContactCircle(
     // farther sweeps. The same check reads wrist range, probes and sweep.
     if (freedom?.type !== "slab" || freedom.turn === undefined) {
       const side = setup.bones.hand === "leftHand" ? "left" : "right";
-      for (const angle of humanFreedomChoiceTurns(HUMAN_CONTACT_TURN_STEP, side)) {
+      for (
+        const angle of
+        humanFreedomChoiceTurns(HUMAN_CONTACT_TURN_STEP, side)
+      ) {
         if (angle === 0) continue;
         const hand: IAutoMovieQuaternion =
           AutoMovieCoreQuaternion.multiply(askedHand, turning(angle));
@@ -609,17 +618,27 @@ export function prepareHumanArmTrajectoryContactCircle(
       // point on a cone, or slide the palm around the fixed sphere centre.
       const arc = freedom?.type === "sphere" && freedom.round !== undefined
         ? { axis: freedom.normal, from: 0, to: freedom.round.band }
-        : freedom?.type === "cone" ? freedom : undefined;
+        : freedom?.type === "cone"
+          ? freedom
+          : undefined;
       if (arc !== undefined && arc.from < arc.to) {
         const twist: ReturnType<typeof prepareHumanContactFreedomTwisted> =
           prepareHumanContactFreedomTwisted(arc.axis, undefined);
         for (const slope of [arc.from, (arc.from + arc.to) / 2, arc.to]) {
           const swung: IAutoMovieQuaternion =
-            prepareBetween(arc.axis, slope, slope)(site.rotation, chainBefore.hand);
+            prepareBetween(arc.axis, slope, slope)(
+              site.rotation,
+              chainBefore.hand,
+            );
           const tilted: IAutoMovieQuaternion = twist(swung, chainBefore.hand);
-          if (humanArmTrajectoryPairsAngle(tilted, askedHand) <= AutoMovieCoreRomTolerance)
+          if (
+            humanArmTrajectoryPairsAngle(tilted, askedHand) <=
+            AutoMovieCoreRomTolerance
+          )
             continue;
-          const candidates: number[][] = search(withTravel(handBranches(tilted)));
+          const candidates: number[][] = search(
+            withTravel(handBranches(tilted)),
+          );
           if (candidates.length !== 0) return candidates;
         }
       }

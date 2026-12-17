@@ -1,4 +1,3 @@
-import { compileMotionMinimumY } from "../motion-compiler/demand/compileMotionMinimumY";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanBody,
@@ -6,6 +5,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { compileMotionMinimumY } from "../motion-compiler/demand/compileMotionMinimumY";
 import { HUMAN_FOOT_SOCKETS } from "./HUMAN_FOOT_SOCKETS";
 import { prepareHumanFootSole } from "./prepareHumanFootSole";
 import { prepareHumanSoleProfile } from "./prepareHumanSoleProfile";
@@ -27,11 +27,17 @@ export function prepareHumanFootLowest(
 ): (foot: IAutoMovieMotionHumanFoot.IPlacement) => number {
   if (placement === "materialized") {
     const minimum: ReturnType<typeof compileMotionMinimumY> =
-      compileMotionMinimumY(prepareHumanSoleProfile(body, side), HUMAN_FOOT_SOCKETS.length);
+      compileMotionMinimumY(
+        prepareHumanSoleProfile(body, side),
+        HUMAN_FOOT_SOCKETS.length,
+      );
     return (foot: IAutoMovieMotionHumanFoot.IPlacement): number =>
       minimum(foot.rotation, foot.ankle.y);
   }
-  const sole: ReturnType<typeof prepareHumanFootSole> = prepareHumanFootSole(body, side);
+  const sole: ReturnType<typeof prepareHumanFootSole> = prepareHumanFootSole(
+    body,
+    side,
+  );
   return (foot: IAutoMovieMotionHumanFoot.IPlacement): number =>
     Math.min(...sole(foot).map((point: IAutoMovieVector3): number => point.y));
 }

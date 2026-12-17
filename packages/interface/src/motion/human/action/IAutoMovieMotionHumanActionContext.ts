@@ -3,35 +3,35 @@ import type { IAutoMovieMotionError } from "../../../errors/IAutoMovieMotionErro
 import type { IAutoMovieResult } from "../../../errors/IAutoMovieResult";
 import type { IAutoMovieVector3 } from "../../../geometry/primitive/IAutoMovieVector3";
 import type { AutoMovieHumanSide } from "../../../human/anatomy/AutoMovieHumanSide";
-import type { AutoMovieMotionHumanActionKey } from "./AutoMovieMotionHumanActionKey";
-import type { AutoMovieMotionHumanScheduledInstant } from "../templates/interaction/AutoMovieMotionHumanScheduledInstant";
+import type { IAutoMovieMotionJointTiming } from "../../chain/IAutoMovieMotionJointTiming";
+import type { IAutoMovieMotionWeaponContact } from "../../contact/IAutoMovieMotionWeaponContact";
 import type { IAutoMovieMotionEntityReader } from "../../entity/prop/IAutoMovieMotionEntityReader";
 import type { IAutoMovieMotionFrameSample } from "../../frame/IAutoMovieMotionFrameSample";
-import type { IAutoMovieMotionHumanActionLaw } from "./IAutoMovieMotionHumanActionLaw";
-import type { IAutoMovieMotionHumanArmPlanned } from "../body/IAutoMovieMotionHumanArmPlanned";
-import type { IAutoMovieMotionHumanAttribute } from "../law/IAutoMovieMotionHumanAttribute";
-import type { IAutoMovieMotionHumanBody } from "../body/IAutoMovieMotionHumanBody";
-import type { IAutoMovieMotionHumanContactWindow } from "../contact/IAutoMovieMotionHumanContactWindow";
-import type { IAutoMovieMotionHumanDominance } from "../authoring/IAutoMovieMotionHumanDominance";
-import type { IAutoMovieMotionHumanEntryState } from "../templates/interaction/IAutoMovieMotionHumanEntryState";
-import type { IAutoMovieMotionHumanForce } from "../contact/IAutoMovieMotionHumanForce";
-import type { IAutoMovieMotionHumanObstacle } from "../templates/locomotion/IAutoMovieMotionHumanObstacle";
-import type { IAutoMovieMotionHumanPerformanceAim } from "../performance/IAutoMovieMotionHumanPerformanceAim";
-import type { IAutoMovieMotionHumanPerformerReader } from "../templates/interaction/IAutoMovieMotionHumanPerformerReader";
-import type { IAutoMovieMotionHumanPlacedAction } from "../templates/interaction/IAutoMovieMotionHumanPlacedAction";
-import type { IAutoMovieMotionHumanPlaying } from "../templates/performance/IAutoMovieMotionHumanPlaying";
-import type { IAutoMovieMotionHumanPosture } from "../posture/IAutoMovieMotionHumanPosture";
-import type { IAutoMovieMotionHumanPreparedPart } from "../performance/IAutoMovieMotionHumanPreparedPart";
-import type { IAutoMovieMotionHumanPropReader } from "../templates/interaction/IAutoMovieMotionHumanPropReader";
-import type { IAutoMovieMotionHumanSkill } from "../performance/IAutoMovieMotionHumanSkill";
-import type { IAutoMovieMotionHumanVariation } from "../authoring/IAutoMovieMotionHumanVariation";
-import type { IAutoMovieMotionHumanWork } from "../templates/interaction/IAutoMovieMotionHumanWork";
-import type { IAutoMovieMotionJointTiming } from "../../chain/IAutoMovieMotionJointTiming";
 import type { IAutoMovieMotionMeeting } from "../../schedule/IAutoMovieMotionMeeting";
 import type { IAutoMovieMotionMeetingKind } from "../../schedule/IAutoMovieMotionMeetingKind";
-import type { IAutoMovieMotionTarget } from "../../target/IAutoMovieMotionTarget";
-import type { IAutoMovieMotionWeaponContact } from "../../contact/IAutoMovieMotionWeaponContact";
 import type { IAutoMovieScheduleCue } from "../../schedule/IAutoMovieScheduleCue";
+import type { IAutoMovieMotionTarget } from "../../target/IAutoMovieMotionTarget";
+import type { IAutoMovieMotionHumanDominance } from "../authoring/IAutoMovieMotionHumanDominance";
+import type { IAutoMovieMotionHumanVariation } from "../authoring/IAutoMovieMotionHumanVariation";
+import type { IAutoMovieMotionHumanArmPlanned } from "../body/IAutoMovieMotionHumanArmPlanned";
+import type { IAutoMovieMotionHumanBody } from "../body/IAutoMovieMotionHumanBody";
+import type { IAutoMovieMotionHumanContactWindow } from "../contact/IAutoMovieMotionHumanContactWindow";
+import type { IAutoMovieMotionHumanForce } from "../contact/IAutoMovieMotionHumanForce";
+import type { IAutoMovieMotionHumanAttribute } from "../law/IAutoMovieMotionHumanAttribute";
+import type { IAutoMovieMotionHumanPerformanceAim } from "../performance/IAutoMovieMotionHumanPerformanceAim";
+import type { IAutoMovieMotionHumanPreparedPart } from "../performance/IAutoMovieMotionHumanPreparedPart";
+import type { IAutoMovieMotionHumanSkill } from "../performance/IAutoMovieMotionHumanSkill";
+import type { IAutoMovieMotionHumanPosture } from "../posture/IAutoMovieMotionHumanPosture";
+import type { AutoMovieMotionHumanScheduledInstant } from "../templates/interaction/AutoMovieMotionHumanScheduledInstant";
+import type { IAutoMovieMotionHumanEntryState } from "../templates/interaction/IAutoMovieMotionHumanEntryState";
+import type { IAutoMovieMotionHumanPerformerReader } from "../templates/interaction/IAutoMovieMotionHumanPerformerReader";
+import type { IAutoMovieMotionHumanPlacedAction } from "../templates/interaction/IAutoMovieMotionHumanPlacedAction";
+import type { IAutoMovieMotionHumanPropReader } from "../templates/interaction/IAutoMovieMotionHumanPropReader";
+import type { IAutoMovieMotionHumanWork } from "../templates/interaction/IAutoMovieMotionHumanWork";
+import type { IAutoMovieMotionHumanObstacle } from "../templates/locomotion/IAutoMovieMotionHumanObstacle";
+import type { IAutoMovieMotionHumanPlaying } from "../templates/performance/IAutoMovieMotionHumanPlaying";
+import type { AutoMovieMotionHumanActionKey } from "./AutoMovieMotionHumanActionKey";
+import type { IAutoMovieMotionHumanActionLaw } from "./IAutoMovieMotionHumanActionLaw";
 
 /**
  * Inputs and readers for planning one action instance.
@@ -103,7 +103,9 @@ export interface IAutoMovieMotionHumanActionContext<P = object> {
    */
   prepareAim(
     target: IAutoMovieMotionTarget,
-  ): (t: number) => IAutoMovieResult<IAutoMovieMotionHumanPerformanceAim.IResult, IAutoMovieMotionError, null>;
+  ): (
+    t: number,
+  ) => IAutoMovieResult<IAutoMovieMotionHumanPerformanceAim.IResult, IAutoMovieMotionError, null>;
 
   /**
    * Read another action by its anchor.
@@ -111,7 +113,9 @@ export interface IAutoMovieMotionHumanActionContext<P = object> {
    * @param anchor The other intent's anchor id.
    * @returns The placed action or a finding for an unavailable anchor.
    */
-  action(anchor: string): IAutoMovieResult<IAutoMovieMotionHumanPlacedAction, IAutoMovieMotionError, null>;
+  action(
+    anchor: string,
+  ): IAutoMovieResult<IAutoMovieMotionHumanPlacedAction, IAutoMovieMotionError, null>;
 
   /**
    * Read another performer's displayed body and world bones.
@@ -238,7 +242,9 @@ export interface IAutoMovieMotionHumanActionContext<P = object> {
    * @param track The track's name.
    * @returns The track's instants, each with its event name and film second.
    */
-  cue(track: string): IAutoMovieResult<readonly IAutoMovieScheduleCue[], IAutoMovieMotionError, null>;
+  cue(
+    track: string,
+  ): IAutoMovieResult<readonly IAutoMovieScheduleCue[], IAutoMovieMotionError, null>;
 
   /**
    * What stands in the way in this performance

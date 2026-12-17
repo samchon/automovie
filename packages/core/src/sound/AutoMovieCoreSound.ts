@@ -140,9 +140,7 @@ export namespace AutoMovieCoreSound {
       IAutoMovieMixFilmSound.IEvents,
       IAutoMovieConstraintError,
       IAutoMovieMixFilmSound.IEvents | null
-    > = lowerFilmSoundEventsInternal(
-      props,
-    );
+    > = lowerFilmSoundEventsInternal(props);
     if (lowered.success) return lowered.value;
     throw new Error(lowered.errors[0]!.reason);
   }

@@ -14,9 +14,6 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import {
-  AutoMovieMotionHumanNavigation,
-} from "../../../primitives/human/authoring/navigation/AutoMovieMotionHumanNavigation";
 import { prepareMobilityPlan } from "../../../internal/door-traversal/scene-mobility/prepareMobilityPlan";
 import { HumanAidWalk } from "../../../internal/mobility-aids/support-steps/HumanAidWalk";
 import {
@@ -37,6 +34,9 @@ import {
 import {
   prepareHumanTurnInPlace,
 } from "../../../internal/travel-actions/prepareHumanTurnInPlace";
+import {
+  AutoMovieMotionHumanNavigation,
+} from "../../../primitives/human/authoring/navigation/AutoMovieMotionHumanNavigation";
 
 /**
  * Level-floor starts, stops, turns and changes of travel direction.

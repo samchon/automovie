@@ -30,5 +30,8 @@ export interface IHumanHairCranium {
    * @returns Null for a clear step, or the point of the skin straight outward
    *   from the entry, away from the centre.
    */
-  readonly obstruct: (from: AutoMovieVector3Tuple, to: AutoMovieVector3Tuple) => AutoMovieVector3Tuple | null;
+  readonly obstruct: (
+    from: AutoMovieVector3Tuple,
+    to: AutoMovieVector3Tuple,
+  ) => AutoMovieVector3Tuple | null;
 }

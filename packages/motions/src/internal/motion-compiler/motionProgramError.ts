@@ -1,4 +1,7 @@
-import type { IAutoMovieMotionOccurrence, IAutoMovieMotionProgramError } from "@automovie/interface";
+import type {
+  IAutoMovieMotionOccurrence,
+  IAutoMovieMotionProgramError,
+} from "@automovie/interface";
 
 /** Locate a graph finding without invoking an action or reading an environment. */
 export function motionProgramError(

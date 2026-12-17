@@ -1,7 +1,7 @@
 import type {
-  IAutoMovieConstructionRealization as Realization,
   IAutoMovieHumanPreparedSkin,
   IAutoMovieHumanSegmentFrame,
+  IAutoMovieConstructionRealization as Realization,
 } from "@automovie/interface";
 
 import type { IHumanContactSource } from "../self-contact/IHumanContactSource";
@@ -25,13 +25,16 @@ export function prepareHumanSkinInspection(
   let reader: Realization.ITriangleReader | undefined = read;
   let remap: Int32Array | null = null;
   const prepared: IAutoMovieHumanPreparedSkin = prepareHumanSkin(
-    input, frames, options,
+    input,
+    frames,
+    options,
     (rows: Int32Array | null): void => {
       remap = rows;
     },
   );
   const indices: ArrayLike<number> | null =
-    readPreparedMeshBuffers(prepared.bodyMesh)?.indices ?? prepared.bodyMesh.indices;
+    readPreparedMeshBuffers(prepared.bodyMesh)?.indices ??
+      prepared.bodyMesh.indices;
   return {
     prepared,
     release(): void {
@@ -61,7 +64,9 @@ export function prepareHumanSkinInspection(
           if (row.position[axis] !== mesh.positions[3 * row.raw + axis])
             return { kind: "unknown" };
       }
-      if (rows.some((row: Realization.IVertex): boolean => row.declaration === null))
+      if (
+        rows.some((row: Realization.IVertex): boolean => row.declaration === null)
+      )
         return { kind: "unknown" };
       if (rows.some((row: Realization.IVertex): boolean =>
         row.declaration !== rows[0]!.declaration || row.face !== rows[0]!.face))

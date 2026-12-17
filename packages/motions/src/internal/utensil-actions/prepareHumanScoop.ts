@@ -81,13 +81,21 @@ export function prepareHumanScoop(
   if (entered?.success === false) return entered;
   let approach: number = 0;
   if (entered !== undefined) {
-    const gap: number = AutoMovieCoreVector3.distance(entered.value.position, ready.position);
-    const turn: number = AutoMovieCoreQuaternion.angle(entered.value.rotation, ready.rotation);
+    const gap: number = AutoMovieCoreVector3.distance(
+      entered.value.position,
+      ready.position,
+    );
+    const turn: number = AutoMovieCoreQuaternion.angle(
+      entered.value.rotation,
+      ready.rotation,
+    );
     if (gap > AutoMovieCoreFilmTolerance.REFINEMENT ||
         turn * 180 / Math.PI > AutoMovieCoreFilmTolerance.REFINEMENT_ANGLE) {
       const aimed: (distance: number) => number = prepareHumanTimingAimed(0);
       const before: number = aimed(gap);
-      const after: number = aimed(AutoMovieCoreVector3.distance(ready.position, loaded.position));
+      const after: number = aimed(
+        AutoMovieCoreVector3.distance(ready.position, loaded.position),
+      );
       approach = scoop.value * before / (before + after);
     }
   }
@@ -114,7 +122,8 @@ export function prepareHumanScoop(
         { name: "lifted", length: 0, fixed: true },
       ],
     });
-  if (!clock.success) return withContactWarnings(clock, { warnings: entered?.warnings ?? [] });
+  if (!clock.success)
+    return withContactWarnings(clock, { warnings: entered?.warnings ?? [] });
   const phases: IAutoMovieMotionHumanPhases<"start" | Cue | "end"> = clock.value;
   return prepareScoop(
     context,

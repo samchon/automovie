@@ -8,7 +8,10 @@ import type { IBisectClosed } from "./IBisectClosed";
  * bisections leave, by false position on the residual and bisection for
  * whatever width that leaves (`bracketedCrossing`), and its middle taken.
  */
-export function bisect(residual: (angle: number) => number, range: number): number {
+export function bisect(
+  residual: (angle: number) => number,
+  range: number,
+): number {
   const a: number = residual(-range);
   const b: number = residual(range);
   if (a * b > 0) return Math.abs(a) < Math.abs(b) ? -range : range;

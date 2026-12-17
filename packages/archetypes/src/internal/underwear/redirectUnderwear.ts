@@ -21,11 +21,16 @@ export function redirectUnderwear(
   for (const i of missing) constraints.set(i, []);
   visit((i, x, y, z, length) => {
     const rows = constraints.get(i);
-    if (rows) rows.push({ indices: [0, 1, 2], weights: [x/length, y/length, z/length], value: 1 });
+    if (rows)
+      rows.push({ indices: [0, 1, 2], weights: [x / length, y / length, z / length], value: 1 });
   });
   for (const [i, inequalities] of constraints) {
     const solution = Physics.solveXpbdDualActiveSet({
-      diagonal: [1, 1, 1], linear: [0, 0, 0], inequalities, equalities: [], prefer: [],
+      diagonal: [1, 1, 1],
+      linear: [0, 0, 0],
+      inequalities,
+      equalities: [],
+      prefer: [],
     });
     if (!solution) continue;
     const length: number = Math.hypot(...solution.primal);
@@ -35,11 +40,11 @@ export function redirectUnderwear(
     const z: number = solution.primal[2]! * distance / length;
     let gap: number = Infinity;
     for (const { weights } of inequalities)
-      gap = Math.min(gap, weights[0]!*x + weights[1]!*y + weights[2]!*z);
+      gap = Math.min(gap, weights[0]! * x + weights[1]! * y + weights[2]! * z);
     if (!(gap > minimum(i))) continue;
     normals[i] = x;
-    normals[i+1] = y;
-    normals[i+2] = z;
-    lowest[i/3] = gap / distance;
+    normals[i + 1] = y;
+    normals[i + 2] = z;
+    lowest[i / 3] = gap / distance;
   }
 }

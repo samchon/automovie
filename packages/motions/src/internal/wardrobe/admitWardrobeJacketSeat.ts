@@ -43,7 +43,9 @@ export function admitWardrobeJacketSeat(
   const missing: IAutoMovieMotionError[] = [];
   for (const site of ["wear", "leftSleeveOpening", "rightSleeveOpening"]) {
     const kind: "socket" | "aperture" = site === "wear" ? "socket" : "aperture";
-    if (!jacket.affordances?.some((point) => point.id === site && point.kind === kind))
+    if (
+      !jacket.affordances?.some((point) => point.id === site && point.kind === kind)
+    )
       missing.push(toHumanMotionError({
         kind: "affordance",
         axis: "opening",
@@ -52,7 +54,8 @@ export function admitWardrobeJacketSeat(
         fix: `give the rigid jacket the ${site} ${kind}`,
       }, context.offset));
   }
-  if (missing.length !== 0) return { success: false, value: null, errors: missing };
+  if (missing.length !== 0)
+    return { success: false, value: null, errors: missing };
   const held: ReturnType<typeof readWardrobeHoldingHand> =
     readWardrobeHoldingHand(context, { prop, side: hand, axis: "prop" });
   if (!held.success) return held;
@@ -83,7 +86,8 @@ export function admitWardrobeJacketSeat(
     target: collar,
     effector: { type: "held", prop, site: "wear" },
   })(0);
-  if (!measured.success) return withContactWarnings(measured, held, collarAt, offset);
+  if (!measured.success)
+    return withContactWarnings(measured, held, collarAt, offset);
   const reach: number = measured.value.travel;
   return withContactWarnings({ success: true, value: {
     reach,

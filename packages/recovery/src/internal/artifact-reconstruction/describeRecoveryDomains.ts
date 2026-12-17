@@ -24,7 +24,10 @@ export function describeRecoveryDomains(
   const ranges: Map<string, Member["emitted"]> = new Map();
   // Declared interval ordinals by their lower, then upper station.
   const intervals: Map<number, Map<number, number[]>> = new Map();
-  const declaredAt = (beforeMm: number, afterMm: number): number[] | undefined =>
+  const declaredAt = (
+    beforeMm: number,
+    afterMm: number,
+  ): number[] | undefined =>
     intervals.get(beforeMm)?.get(afterMm);
   const savedSections: Map<number, (typeof input.loft.sections)[number]> =
     new Map(
@@ -36,7 +39,8 @@ export function describeRecoveryDomains(
     );
   const unattributed: IAutoMovieRecoveryDomainLedger["unattributed"] = [];
   for (const [ordinal, interval] of (input.loft.intervals ?? []).entries()) {
-    const uppers: Map<number, number[]> = intervals.get(interval.beforeMm) ?? new Map();
+    const uppers: Map<number, number[]> = intervals.get(interval.beforeMm) ??
+      new Map();
     intervals.set(interval.beforeMm, uppers);
     const owners: number[] = uppers.get(interval.afterMm) ?? [];
     owners.push(ordinal);

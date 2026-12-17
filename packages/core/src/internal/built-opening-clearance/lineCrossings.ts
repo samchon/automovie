@@ -21,7 +21,8 @@ export function lineCrossings(
     if (denominator === 0) continue;
     const gap: IAutoMoviePlanarPoint = planMinus(from, point);
     const along: number = planCross(gap, step) / denominator;
-    if (0 <= along && along <= 1) travels.push(planCross(gap, edge) / denominator);
+    if (0 <= along && along <= 1)
+      travels.push(planCross(gap, edge) / denominator);
   }
   return travels;
 }

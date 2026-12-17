@@ -46,7 +46,9 @@ export namespace AutoMovieCoreGarmentWearer {
   export function prepareSection(
     wearer: IAutoMovieGarmentWearer,
     segment: "pelvis" | "thorax" = "pelvis",
-  ): (center: IAutoMovieVector3) => IAutoMovieResult<ISection, IAutoMovieGeometryError, null> {
+  ): (
+    center: IAutoMovieVector3,
+  ) => IAutoMovieResult<ISection, IAutoMovieGeometryError, null> {
     return garmentWearerSection(wearer, segment);
   }
 

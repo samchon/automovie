@@ -1,4 +1,7 @@
-import type { IAutoMovieMeshPartSkin, IAutoMovieMeshSkin } from "@automovie/interface";
+import type {
+  IAutoMovieMeshPartSkin,
+  IAutoMovieMeshSkin,
+} from "@automovie/interface";
 
 import type { IGltfInfluencePlan } from "./IGltfInfluencePlan";
 
@@ -11,7 +14,7 @@ export function prepareGltfWeightDifferences(
   source: IAutoMovieMeshSkin | IAutoMovieMeshPartSkin,
   packed: IGltfInfluencePlan,
 ): Float64Array {
-  const width: number = "influences" in source ? source.influences ?? 4 : 4;
+  const width: number = "influences" in source ? (source.influences ?? 4) : 4;
   const differences: Float64Array = new Float64Array(source.weights.length);
   for (let start: number = 0; start < differences.length; start += width) {
     for (let row: number = start; row < start + width; ++row) {
@@ -19,7 +22,12 @@ export function prepareGltfWeightDifferences(
       if (value === 0) continue;
       const id: number = source.boneIndices[row]!;
       let slot: number = start;
-      while (slot < row && (source.boneIndices[slot] !== id || source.weights[slot] === 0)) ++slot;
+      while (
+        slot < row &&
+        (source.boneIndices[slot] !== id ||
+        source.weights[slot] === 0)
+      )
+        ++slot;
       differences[slot] = differences[slot]! - value;
     }
     const offset: number = 4 * (start / width);

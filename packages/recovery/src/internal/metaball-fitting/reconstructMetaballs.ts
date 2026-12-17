@@ -1,10 +1,10 @@
 import { AutoMovieCoreMetaball } from "@automovie/core";
 import type {
-  AutoMovieVector3Tuple as Point,
-  IAutoMovieMesh,
   IAutoMovieRecoveryMetaball as Artifact,
+  IAutoMovieMesh,
   IAutoMovieRecoveryOptions,
   IAutoMovieRecoveryResult,
+  AutoMovieVector3Tuple as Point,
 } from "@automovie/interface";
 
 import type { IRecoveryCancellation } from "../cancellation/IRecoveryCancellation";
@@ -21,7 +21,11 @@ export function reconstructMetaballs(
   options: AutoMovieCoreMetaball.IOptions & Pick<IAutoMovieRecoveryOptions, "cancelled">,
 ): IAutoMovieRecoveryResult<Artifact.IReplay> {
   const operator: IAutoMovieRecoveryResult<never>["operator"] = "metaball-replay-v1";
-  const stop: IRecoveryCancellation = { probe: options.cancelled, requested: false, callback: false };
+  const stop: IRecoveryCancellation = {
+    probe: options.cancelled,
+    requested: false,
+    callback: false,
+  };
   try {
     const artifact: Artifact = parseMetaballArtifact(json);
     const result: Artifact.IReplay = { artifact, parts: [] };
@@ -29,7 +33,10 @@ export function reconstructMetaballs(
     let cancelled: boolean = false;
     for (const part of artifact.parts) {
       const row: Artifact.ISurface = {
-        id: part.id, mesh: null, extraction: [], extractionResidual: null,
+        id: part.id,
+        mesh: null,
+        extraction: [],
+        extractionResidual: null,
       };
       result.parts.push(row);
       if (part.termination === "cancelled") cancelled = true;
@@ -40,12 +47,20 @@ export function reconstructMetaballs(
         continue;
       }
       if (part.field === null) continue;
-      const prepared: AutoMovieCoreMetaball.IPrepared = AutoMovieCoreMetaball.prepare(part.field);
-      const extracted: ReturnType<typeof prepared.extract> = prepared.extract(options);
+      const prepared: AutoMovieCoreMetaball.IPrepared = AutoMovieCoreMetaball.prepare(
+        part.field,
+      );
+      const extracted: ReturnType<typeof prepared.extract> = prepared.extract(
+        options,
+      );
       if (!extracted.success)
-        for (const e of extracted.errors) row.extraction.push(e.type + ": " + e.message);
-      for (const e of extracted.warnings ?? []) row.extraction.push(e.type + ": " + e.message);
-      for (const warning of row.extraction) diagnostics.push(row.id + ": " + warning);
+        for (const e of extracted.errors)
+          row.extraction.push(e.type + ": " + e.message);
+      for (const e of extracted.warnings ??
+        [])
+        row.extraction.push(e.type + ": " + e.message);
+      for (const warning of row.extraction)
+        diagnostics.push(row.id + ": " + warning);
       const mesh: IAutoMovieMesh | null = extracted.value;
       row.mesh = mesh;
       if (mesh?.indices?.length) {
@@ -67,9 +82,15 @@ export function reconstructMetaballs(
       return interruptedRecovery<Artifact.IReplay>(operator, {
         ...recoveryCancellation(operator), value: result,
       });
-    return completeRecovery(operator, diagnostics.length ? "partial" : "complete",
-      result, [...artifact.registration.uncertainty, ...diagnostics]);
+    return completeRecovery(
+      operator,
+      diagnostics.length ? "partial" : "complete",
+      result,
+      [...artifact.registration.uncertainty, ...diagnostics],
+    );
   } catch (error) {
-    return terminateRecovery(operator, stop.callback ? "failed" : "refused", [String(error)]);
+    return terminateRecovery(operator, stop.callback ? "failed" : "refused", [
+      String(error),
+    ]);
   }
 }

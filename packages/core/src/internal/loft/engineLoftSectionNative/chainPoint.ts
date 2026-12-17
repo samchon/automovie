@@ -15,7 +15,9 @@ import { towards } from "./towards";
 export function chainPoint(
   chain: IAutoMovieViewChain.ISection,
 ): IAutoMovieLoftSectionNative.Reader<AutoMovieVector2Tuple> {
-  return (phi: number): IAutoMovieResult<AutoMovieVector2Tuple, IAutoMovieGeometryError, null> => {
+  return (
+    phi: number,
+  ): IAutoMovieResult<AutoMovieVector2Tuple, IAutoMovieGeometryError, null> => {
     const at: IAutoMovieViewChain.IRead | null = AutoMovieCoreViewChain.read(
       chain,
       phi,

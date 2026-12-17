@@ -86,7 +86,10 @@ export function solveKneelKeys(
     left: stood("left"),
     right: stood("right"),
   };
-  function ankleOf(side: AutoMovieHumanSide, foot: IKneelFootKey): IAutoMovieVector3 {
+  function ankleOf(
+    side: AutoMovieHumanSide,
+    foot: IKneelFootKey,
+  ): IAutoMovieVector3 {
     return prepareHumanFootPivotPlacement(body, side, {
       type: "socket",
       socket: "mtp",

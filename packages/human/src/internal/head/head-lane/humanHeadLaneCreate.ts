@@ -104,7 +104,11 @@ function vermilion(
       if (k.site.startsWith("cheilion.")) {
         if (upper) {
           const y: number = placed.feature.seed[1];
-          const x: number = humanHeadMassPartFrontAt(placed.feature.material!, y, k.station);
+          const x: number = humanHeadMassPartFrontAt(
+            placed.feature.material!,
+            y,
+            k.station,
+          );
           points.push([x, y, k.station]);
         }
         continue;

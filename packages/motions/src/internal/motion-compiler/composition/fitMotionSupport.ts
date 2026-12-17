@@ -4,11 +4,11 @@ import type {
 } from "@automovie/interface";
 
 import { baseSupport } from "../../base/baseSupport";
-import { fitMotionDuration } from "./fitMotionDuration";
 import type { IFittedStepBinding } from "./IFittedStepBinding";
 import type { IFittedStepCuts } from "./IFittedStepCuts";
 import type { IFittedStepRequests } from "./IFittedStepRequests";
 import type { IHumanCompositionPlan } from "./IHumanCompositionPlan";
+import { fitMotionDuration } from "./fitMotionDuration";
 
 /** Bind the support result and its own clock to the admitted publication path. */
 export function fitMotionSupport(

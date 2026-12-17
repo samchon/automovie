@@ -11,7 +11,10 @@ import { faceProjection, type IPoint } from "./faceProjection";
  * closed-mouth HM08 midpoint by averaging both inner margins. These are
  * detector proxies, with no observed depth or per-vertex confidence.
  */
-export function predictFaceFit(model: IFaceModel, face: IPhotoFace): (number | null)[] | null {
+export function predictFaceFit(
+  model: IFaceModel,
+  face: IPhotoFace,
+): (number | null)[] | null {
   function point(i: number): IPoint {
     const p = face.points[i];
     return { x: p?.x ?? NaN, y: p?.y ?? NaN, depth: 0 };
@@ -19,11 +22,20 @@ export function predictFaceFit(model: IFaceModel, face: IPhotoFace): (number | n
   const upper = point(13);
   const lower = point(14);
   const projection = faceProjection({
-    outerLeft: point(263), outerRight: point(33),
-    innerLeft: point(362), innerRight: point(133),
-    mouthLeft: point(291), mouthRight: point(61),
-    root: point(8), base: point(2), lip: point(17),
-    contact: { x: (upper.x + lower.x) / 2, y: (upper.y + lower.y) / 2, depth: 0 },
+    outerLeft: point(263),
+    outerRight: point(33),
+    innerLeft: point(362),
+    innerRight: point(133),
+    mouthLeft: point(291),
+    mouthRight: point(61),
+    root: point(8),
+    base: point(2),
+    lip: point(17),
+    contact: {
+      x: (upper.x + lower.x) / 2,
+      y: (upper.y + lower.y) / 2,
+      depth: 0,
+    },
   });
   return projection ? correctFaceSpans(model, projection) : null;
 }

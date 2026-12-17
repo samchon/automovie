@@ -9,8 +9,8 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanPhases } from "../../../primitives/human/authoring/timing/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanReach } from "../../../primitives/human/authoring/reach/AutoMovieMotionHumanReach";
+import { AutoMovieMotionHumanPhases } from "../../../primitives/human/authoring/timing/AutoMovieMotionHumanPhases";
 import { compileMotionFoundation } from "../../motion-compiler/composition/compileMotionFoundation";
 import { prepareHumanOperand } from "../../motion-compiler/composition/prepareHumanOperand";
 import { withContactWarnings } from "../../partner-contact/withContactWarnings";

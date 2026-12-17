@@ -36,10 +36,12 @@ export function finishPlacedArchetypeMass(
         normalized.scale,
         normalized.total,
       );
-    const destination: [string, number] | undefined = destinations?.[index] ?? solid.entry;
+    const destination: [string, number] | undefined = destinations?.[index] ??
+      solid.entry;
     if (destination !== undefined) destination[1] = product(1);
     const basis: IPlacedArchetypeSolid["axes"] = bases?.[index] ?? solid.axes;
-    if (basis === undefined) throw new Error(`Missing principal axes at solid ${index}`);
+    if (basis === undefined)
+      throw new Error(`Missing principal axes at solid ${index}`);
     const axes: NonNullable<IPlacedArchetypeSolid["axes"]> = basis;
     const d: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
       solid.centre,

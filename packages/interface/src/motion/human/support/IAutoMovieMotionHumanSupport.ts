@@ -1,8 +1,8 @@
 import type { IAutoMovieQuaternion } from "../../../geometry/primitive/IAutoMovieQuaternion";
 import type { AutoMovieHumanSide } from "../../../human/anatomy/AutoMovieHumanSide";
+import type { IAutoMovieMotionTarget } from "../../target/IAutoMovieMotionTarget";
 import type { IAutoMovieMotionHumanBalance } from "../balance/IAutoMovieMotionHumanBalance";
 import type { IAutoMovieMotionHumanLieDown } from "../templates/interaction/IAutoMovieMotionHumanLieDown";
-import type { IAutoMovieMotionTarget } from "../../target/IAutoMovieMotionTarget";
 
 /**
  * A body support: a hand or foot taking the body's weight on a place.

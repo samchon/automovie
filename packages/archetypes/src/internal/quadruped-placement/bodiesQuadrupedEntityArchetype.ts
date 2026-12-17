@@ -71,7 +71,7 @@ export function bodiesQuadrupedEntityArchetype<
         .push(animal.parts[place]!.id);
   const masses: Readonly<Record<string, number>> = animal.masses;
   function partMass(id: string): number {
-    return Object.hasOwn(masses, id) ? masses[id] ?? 0 : 0;
+    return Object.hasOwn(masses, id) ? (masses[id] ?? 0) : 0;
   }
   const result: IAutoMovieLinkBody<AutoMovieQuadrupedLink>[] = [];
   for (const [link, parts] of carried) {

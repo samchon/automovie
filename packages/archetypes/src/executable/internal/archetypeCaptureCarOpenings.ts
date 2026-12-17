@@ -49,7 +49,8 @@ export function archetypeCaptureCarOpenings(): IArchetypeCaptureSubject {
       movements[id] = contact.travel;
     }
     members[`${kind}-closed`] = car;
-    members[`${kind}-open`] = requireArchetypeFixture(car.articulate(movements));
+    members[`${kind}-open`] =
+      requireArchetypeFixture(car.articulate(movements));
   }
   return createStillArchetypeCaptureSubject(members);
 }

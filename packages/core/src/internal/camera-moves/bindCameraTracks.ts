@@ -18,7 +18,9 @@ export function bindCameraTracks(
   clip: IPreparedTracks,
   cameraId: string,
 ): (t: number) => IAutoMovieResolvedCamera {
-  function select(path: "translation" | "rotation"): IPreparedTrack | undefined {
+  function select(
+    path: "translation" | "rotation",
+  ): IPreparedTrack | undefined {
     const key: string = channelKey({ kind: "node", node: cameraId, path });
     return clip.tracks[clip.keys.indexOf(key)];
   }
@@ -41,7 +43,9 @@ export function bindCameraTracks(
       shared ? segment : (rotationAt?.(time) ?? 0),
     );
     return {
-      position: p === undefined ? base.translation : { x: p[0]!, y: p[1]!, z: p[2]! },
+      position: p === undefined
+        ? base.translation
+        : { x: p[0]!, y: p[1]!, z: p[2]! },
       rotation: q === undefined
         ? base.rotation
         : { x: q[0]!, y: q[1]!, z: q[2]!, w: q[3]! },

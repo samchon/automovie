@@ -17,7 +17,9 @@ import { observeMotionTrace } from "./observeMotionTrace";
  * finish before the parent. An explicit dropped action links a refusal to its
  * producer even when another independent refusal intervenes.
  */
-export function prepareScheduleTrace({ trace, root, generation, pass = 0 }: IMotionScheduleBinding): IMotionScheduleTrace {
+export function prepareScheduleTrace(
+  { trace, root, generation, pass = 0 }: IMotionScheduleBinding,
+): IMotionScheduleTrace {
   const stack: IMotionCallbackFrame[] = [];
   const attempts: Map<number, number> = new Map();
   const causes: Map<IAutoMovieMotionError.IDroppedAction, number> = new Map();
@@ -25,16 +27,28 @@ export function prepareScheduleTrace({ trace, root, generation, pass = 0 }: IMot
 
   function bind(slot: number, placement: boolean): IMotionSettlementBinding {
     const previous: number | undefined = attempts.get(slot);
-    const attempt: number = placement ? (previous ?? -1) + 1 : previous ?? 0;
+    const attempt: number = placement ? (previous ?? -1) + 1 : (previous ?? 0);
     if (placement) attempts.set(slot, attempt);
     const caller: IMotionSettlementBinding | undefined = stack.at(-1)?.binding;
     const address: IMotionAddress = {
-      root, path: [slot], iterations: [], stage: "placement", pass, attempt,
+      root,
+      path: [slot],
+      iterations: [],
+      stage: "placement",
+      pass,
+      attempt,
       consumer: caller?.slot ?? slot,
       ...(caller && { callerAttempt: caller.address.attempt }),
     };
     let settlement: number = 0;
-    return { trace, address, slot, generation, causes, nextSettlement: () => settlement++ };
+    return {
+      trace,
+      address,
+      slot,
+      generation,
+      causes,
+      nextSettlement: () => settlement++,
+    };
   }
 
   function publish(
@@ -48,8 +62,14 @@ export function prepareScheduleTrace({ trace, root, generation, pass = 0 }: IMot
     if (dropped !== undefined && !causes.has(dropped) && cause === undefined)
       causes.set(dropped, ordinal);
     observeMotionTrace(trace, {
-      type: "refused", execution: binding.address, slot: binding.slot, generation,
-      ordinal: ordinal++, axis, start, ...(earlier === undefined ? {} : { cause: earlier }),
+      type: "refused",
+      execution: binding.address,
+      slot: binding.slot,
+      generation,
+      ordinal: ordinal++,
+      axis,
+      start,
+      ...(earlier === undefined ? {} : { cause: earlier }),
     });
   }
 
@@ -67,14 +87,24 @@ export function prepareScheduleTrace({ trace, root, generation, pass = 0 }: IMot
     publish(frame.binding, frame.axis, frame.site.start, cause, dropped);
   }
 
-  const callback: AutoMovieCoreSchedule.CallbackObserver = (axis, site, phase): void => {
+  const callback: AutoMovieCoreSchedule.CallbackObserver = (
+    axis,
+    site,
+    phase,
+  ): void => {
     if (phase === "enter") {
-      stack.push({ binding: bind(site.slot, axis === "timing"), axis, site, failed: false });
+      stack.push({
+        binding: bind(site.slot, axis === "timing"),
+        axis,
+        site,
+        failed: false,
+      });
       return;
     }
     const frame: IMotionCallbackFrame = stack.pop()!;
     if (frame.failed) return;
-    if (phase === "throw" || phase === "failure") publish(frame.binding, axis, site.start);
+    if (phase === "throw" || phase === "failure")
+      publish(frame.binding, axis, site.start);
     else if (axis === "timing")
       observeMotionTrace(trace, {
         type: "retained", execution: frame.binding.address, slot: site.slot, generation, reason: "demand",

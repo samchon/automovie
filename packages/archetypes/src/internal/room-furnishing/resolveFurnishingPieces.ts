@@ -94,7 +94,7 @@ export function resolveFurnishingPieces(
   }
 
   for (const role of roles) {
-    const piece: IResolveFurnishingPiecesPiece =props.pieces[role]!;
+    const piece: IResolveFurnishingPiecesPiece = props.pieces[role]!;
     const override: IAutoMovieFurnishingOverride | undefined =
       props.overrides?.[role];
     let placement: IFurnishingRectPlacement;

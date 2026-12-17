@@ -1,14 +1,17 @@
-import type { AutoMovieVector3Tuple, IAutoMovieHumanSegmentJoint } from "@automovie/interface";
+import type {
+  AutoMovieVector3Tuple,
+  IAutoMovieHumanSegmentJoint,
+} from "@automovie/interface";
 
+import type { AutoMovieHumanPathRuns } from "../../../generation/body/surface/AutoMovieHumanPathRuns";
+import { humanPathRunsIdentity } from "../../kinematics/path-runs/humanPathRunsIdentity";
 import type {
   IAutoMovieHumanF1Placement,
 } from "../../native-body/f1-contracts/IAutoMovieHumanF1Placement";
-import type { AutoMovieHumanPathRuns } from "../../../generation/body/surface/AutoMovieHumanPathRuns";
-import { humanPathRunsIdentity } from "../../kinematics/path-runs/humanPathRunsIdentity";
-import { HUMAN_F1_TRUNK_LENGTH_PARAMS } from "../../native-body/f1/HUMAN_F1_TRUNK_LENGTH_PARAMS";
 import { HUMAN_F1_PLACEMENT_REFERENCE } from "../../native-body/f1-placement/HUMAN_F1_PLACEMENT_REFERENCE";
 import { humanF1PlacementFrame } from "../../native-body/f1-placement/humanF1PlacementFrame";
 import { humanF1PlacementFrames } from "../../native-body/f1-placement/humanF1PlacementFrames";
+import { HUMAN_F1_TRUNK_LENGTH_PARAMS } from "../../native-body/f1/HUMAN_F1_TRUNK_LENGTH_PARAMS";
 import { buildHumanTrunkLengthMap } from "../../trunk-connections/trunk-length/buildHumanTrunkLengthMap";
 import { prepareHumanThoraxCarry } from "../trunk-connection/prepareHumanThoraxCarry";
 import { HUMAN_F1_TRUNK_LENGTH_FLOOR } from "./HUMAN_F1_TRUNK_LENGTH_FLOOR";

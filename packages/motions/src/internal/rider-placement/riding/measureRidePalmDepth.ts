@@ -64,14 +64,24 @@ export function measureRidePalmDepth(
   // The centre ray can miss a deeper ridge along the width of the hand.
   // The entire rounded bar must clear every palm solid. For each overlapping
   // convex solid, its supporting plane brackets the exit along the normal.
-  const hand = body.profile.segments.find((segment) => segment.bone === palm.bone);
+  const hand = body.profile.segments.find(
+    (segment) => segment.bone === palm.bone,
+  );
   if (hand === undefined) return depth;
-  const frame: IAutoMovieRigidTransform = { position: bone.worldPosition, rotation: bone.worldRotation };
-  const transverse = AutoMovieCoreVector3.normalize(AutoMovieCoreVector3.cross(normal, fingers));
+  const frame: IAutoMovieRigidTransform = {
+    position: bone.worldPosition,
+    rotation: bone.worldRotation,
+  };
+  const transverse = AutoMovieCoreVector3.normalize(
+    AutoMovieCoreVector3.cross(normal, fingers),
+  );
   const offset: IAutoMovieVector3 = AutoMovieCoreVector3.scale(
-    cross === 0 ? transverse : AutoMovieCoreQuaternion.rotateVector(
-      AutoMovieCoreQuaternion.prepareAxisAngle(normal)(cross), transverse,
-    ),
+    cross === 0
+      ? transverse
+      : AutoMovieCoreQuaternion.rotateVector(
+          AutoMovieCoreQuaternion.prepareAxisAngle(normal)(cross),
+          transverse,
+        ),
     bar.halfLength,
   );
   const radii: readonly [number, number] = [bar.radius, bar.radius];
@@ -79,7 +89,11 @@ export function measureRidePalmDepth(
     const distance: AutoMovieCorePhysics.SegmentDistance =
       AutoMovieCorePhysics.preparePhysicalShapeSegmentDistance(shape)(frame);
     const gap = (d: number): number => {
-      const centre = AutoMovieCoreVector3.addScaled(station, normal, d + radii[0]);
+      const centre = AutoMovieCoreVector3.addScaled(
+        station,
+        normal,
+        d + radii[0],
+      );
       return distance(
         AutoMovieCoreVector3.subtract(centre, offset),
         AutoMovieCoreVector3.add(centre, offset),
@@ -88,8 +102,14 @@ export function measureRidePalmDepth(
     };
     const low: number = gap(depth);
     if (low >= 0) continue;
-    const support = AutoMovieCorePhysics.preparePhysicalShapeSupport(shape)(frame, normal);
-    const high: number = AutoMovieCoreVector3.dot(AutoMovieCoreVector3.subtract(support, station), normal);
+    const support = AutoMovieCorePhysics.preparePhysicalShapeSupport(shape)(
+      frame,
+      normal,
+    );
+    const high: number = AutoMovieCoreVector3.dot(
+      AutoMovieCoreVector3.subtract(support, station),
+      normal,
+    );
     if (high <= depth) continue;
     const above: number = gap(high);
     depth = above <= 0 ? high : AutoMovieCoreMath.bracketedCrossing({

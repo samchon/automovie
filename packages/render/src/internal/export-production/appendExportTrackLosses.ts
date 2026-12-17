@@ -23,7 +23,8 @@ export function appendExportTrackLosses(
   outcomes: IAutoMovieExportOutcome[],
 ): void {
   function second(index: number): number {
-    return entry.sourceStartSeconds + entry.rate * clock.seconds(index, entry.origin, entry.outputStartSeconds);
+    return entry.sourceStartSeconds +
+      entry.rate * clock.seconds(index, entry.origin, entry.outputStartSeconds);
   }
   function visible(from: number, to: number = Infinity): boolean {
     let low: number = start;
@@ -37,9 +38,17 @@ export function appendExportTrackLosses(
   }
   function omit(feature: AutoMovieExportFeature, path: string[]): void {
     outcomes.push({
-      source: ["shot", String(entry.origin), ...path], feature,
-      status: "unsupported", destination: null,
-      evidence: [{ type: "unknown", metric: null, reason: "The selected shot omits this " + feature + " track." }],
+      source: ["shot", String(entry.origin), ...path],
+      feature,
+      status: "unsupported",
+      destination: null,
+      evidence: [
+        {
+          type: "unknown",
+          metric: null,
+          reason: "The selected shot omits this " + feature + " track.",
+        },
+      ],
     });
   }
   if (tracks.cameraIntent?.length) {
@@ -50,8 +59,12 @@ export function appendExportTrackLosses(
     );
     for (let i: number = 0; i < intents.length;) {
       const intent: IAutoMovieCameraIntent = intents[i]!;
-      do { ++i; } while (intents[i]?.start === intent.start);
-      if ((intent.focus !== null || intent.fNumber !== undefined || intent.focusPull !== undefined)
+      do {
+        ++i;
+      } while (intents[i]?.start === intent.start);
+      if ((intent.focus !== null ||
+        intent.fNumber !== undefined ||
+        intent.focusPull !== undefined)
         && visible(intent.start, intents[i]?.start)) {
         omit("focus", ["cameraIntent", "focus"]);
         break;
@@ -63,10 +76,15 @@ export function appendExportTrackLosses(
     let graphic: boolean = false;
     let text: boolean = false;
     for (const [index, key] of track.keys.entries()) {
-      if (key.graphic.background === null && !key.graphic.layers.length) continue;
+      if (key.graphic.background === null && !key.graphic.layers.length)
+        continue;
       if (!visible(key.time, track.keys[index + 1]?.time)) continue;
       graphic = true;
-      if (key.graphic.layers.some((layer: IAutoMovieSurfaceGraphicLayer): boolean => layer.kind === "text")) {
+      if (
+        key.graphic.layers.some(
+        (layer: IAutoMovieSurfaceGraphicLayer): boolean => layer.kind === "text",
+      )
+      ) {
         text = true;
         break;
       }
@@ -78,9 +96,11 @@ export function appendExportTrackLosses(
     if (track.keys.length && visible(track.keys[0]!.time))
       omit("material", ["placement", track.node, "part", track.part, "material"]);
   for (const cue of tracks.flames ?? [])
-    if (!cue.on || visible(cue.on.start, cue.on.end)) omit("flames", ["flame", cue.id]);
+    if (!cue.on || visible(cue.on.start, cue.on.end))
+      omit("flames", ["flame", cue.id]);
   for (const cue of tracks.polygonBodyCues ?? [])
-    if (visible(cue.at)) omit("animation", ["placement", cue.subject, "branch", cue.bone]);
+    if (visible(cue.at))
+      omit("animation", ["placement", cue.subject, "branch", cue.bone]);
   for (const cue of tracks.footfalls ?? [])
     if (cue.time >= second(start) && cue.time < second(end))
       omit("audio", ["footfall", cue.id]);

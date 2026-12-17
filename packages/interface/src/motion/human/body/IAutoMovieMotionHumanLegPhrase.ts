@@ -1,11 +1,11 @@
 import type { AutoMovieHumanSide } from "../../../human/anatomy/AutoMovieHumanSide";
+import type { IAutoMovieMotionManner } from "../../profile/IAutoMovieMotionManner";
 import type { IAutoMovieMotionClock } from "../../schedule/IAutoMovieMotionClock";
-import type { IAutoMovieMotionHumanBody } from "./IAutoMovieMotionHumanBody";
+import type { IAutoMovieMotionWeaponPath } from "../../trajectory/IAutoMovieMotionWeaponPath";
 import type { IAutoMovieMotionHumanContactWindow } from "../contact/IAutoMovieMotionHumanContactWindow";
 import type { IAutoMovieMotionHumanFoot } from "../foot/IAutoMovieMotionHumanFoot";
+import type { IAutoMovieMotionHumanBody } from "./IAutoMovieMotionHumanBody";
 import type { IAutoMovieMotionHumanLeg } from "./IAutoMovieMotionHumanLeg";
-import type { IAutoMovieMotionManner } from "../../profile/IAutoMovieMotionManner";
-import type { IAutoMovieMotionWeaponPath } from "../../trajectory/IAutoMovieMotionWeaponPath";
 
 /**
  * Leg phrases: one foot leaving and rejoining its stance on one clock, a lift,

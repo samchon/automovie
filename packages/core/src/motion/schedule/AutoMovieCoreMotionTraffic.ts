@@ -2,9 +2,9 @@ import type { IAutoMovieResult } from "@automovie/interface";
 
 import { prepareMotionTraffic } from "../../internal/traffic-motion/prepareMotionTraffic";
 import { admitKernelResult } from "../../internal/validation-shared/admitKernelResult";
-import type { AutoMovieCoreMotionPath } from "../trajectory/AutoMovieCoreMotionPath";
 import type { IAutoMovieCoreKernelError } from "../evaluation/IAutoMovieCoreKernelError";
 import type { IAutoMovieCoreMotionPlan } from "../evaluation/IAutoMovieCoreMotionPlan";
+import type { AutoMovieCoreMotionPath } from "../trajectory/AutoMovieCoreMotionPath";
 
 /**
  * Vehicles on a street that follow the one ahead, change lanes and obey

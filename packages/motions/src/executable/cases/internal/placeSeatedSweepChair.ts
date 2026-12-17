@@ -9,7 +9,9 @@ import { requireArchetypeFixture } from "../../../internal/object-affordances/re
 import { AutoMovieMotionHumanObject } from "../../../primitives/human/perform/AutoMovieMotionHumanObject";
 
 /** Put the chair's named face at the existing sweep's front edge and height. */
-export function placeSeatedSweepChair(seat: IAutoMovieMotionHumanSeated.ISeat): IAutoMovieMotionHumanProp {
+export function placeSeatedSweepChair(
+  seat: IAutoMovieMotionHumanSeated.ISeat,
+): IAutoMovieMotionHumanProp {
   const model = requireArchetypeFixture(
     AutoMovieArchetypeSeat.create({
       kind: "dining",

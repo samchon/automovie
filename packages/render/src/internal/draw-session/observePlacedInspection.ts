@@ -36,7 +36,8 @@ export function observePlacedInspection(
     mode !== "viewer" &&
     stockDrawInspectors.get(subject) === subject.inspectPlaced
   ) {
-    key = inspectionKey(subject, seconds, mode, auditRaster, byShot, reuse.placed, witnessWindow);
+    key =
+      inspectionKey(subject, seconds, mode, auditRaster, byShot, reuse.placed, witnessWindow);
     const previous: IStoredDrawInspection | undefined = reuse.previous;
     if (
       previous !== undefined &&

@@ -152,7 +152,9 @@ export namespace AutoMovieArchetypeTrousers {
     /** Physical stations of the moving sections, before material chart splits. */
     readonly sections: (side: "left" | "right") => ISections;
     /** Supported kinematic placement in physical particle order. */
-    readonly fit: (pose: IPose) => IAutoMovieResult<IFit, IAutoMovieError, null>;
+    readonly fit: (
+      pose: IPose,
+    ) => IAutoMovieResult<IFit, IAutoMovieError, null>;
     /**
      * Dress an actual standing wearer. Each row first lies on the wearer's
      * own section at its drop, around the convex hull at the Steiner offset
@@ -161,7 +163,9 @@ export namespace AutoMovieArchetypeTrousers {
      * drape is admitted only if no face's principal stretch exceeds the
      * limit. Check contact and coverage on the result.
      */
-    readonly wear: (input: IWear) => IAutoMovieResult<IWorn, IAutoMovieError, null>;
+    readonly wear: (
+      input: IWear,
+    ) => IAutoMovieResult<IWorn, IAutoMovieError, null>;
   }
 
   export interface IWear {
@@ -263,7 +267,9 @@ export namespace AutoMovieArchetypeTrousers {
    * arcs. Each leg tapers from the fork to the knee and hem with the
    * same inseam and outseam run on its front and back.
    */
-  export function draft(params: IParams): IAutoMovieResult<IDraft, IAutoMovieError, null> {
+  export function draft(
+    params: IParams,
+  ): IAutoMovieResult<IDraft, IAutoMovieError, null> {
     return draftTrousers(params);
   }
 
@@ -272,7 +278,9 @@ export namespace AutoMovieArchetypeTrousers {
    * The circular envelope uses the finished girths. Check the placed triangles
    * against the actual wearer separately for clearance and fabric strain.
    */
-  export function prepare(params: IParams): IAutoMovieResult<IPrepared, IAutoMovieError, null> {
+  export function prepare(
+    params: IParams,
+  ): IAutoMovieResult<IPrepared, IAutoMovieError, null> {
     return prepareTrousers(params);
   }
 }

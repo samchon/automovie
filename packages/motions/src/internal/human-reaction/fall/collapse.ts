@@ -105,7 +105,9 @@ export function collapse(
   const size: IAutoMovieMotionHumanVariation.IQuantified =
     AutoMovieMotionHumanVariation.quantity(context, { range: SIZE });
   const crouched: boolean = sag > 0;
-  const braces: boolean = (p.tone ?? "limp") === "protective" && direction !== "inPlace";
+  const braces: boolean = (p.tone ??
+    "limp") === "protective" &&
+    direction !== "inPlace";
   const operands: IAutoMovieMotionHumanOperand<CollapseInstant>[] = [
     ...(direction === "inPlace"
       ? []
@@ -137,10 +139,16 @@ export function collapse(
         : []),
   ];
   const plan: CollapsePlan = direction === "inPlace"
-    ? crouched ? COLLAPSE_FOLD_SAGGING : COLLAPSE_FOLD
+    ? crouched
+      ? COLLAPSE_FOLD_SAGGING
+      : COLLAPSE_FOLD
     : crouched
-      ? braces ? COLLAPSE_FALL_SAGGING_BRACED : COLLAPSE_FALL_SAGGING
-      : braces ? COLLAPSE_FALL_BRACED : COLLAPSE_FALL;
+      ? braces
+        ? COLLAPSE_FALL_SAGGING_BRACED
+        : COLLAPSE_FALL_SAGGING
+      : braces
+        ? COLLAPSE_FALL_BRACED
+        : COLLAPSE_FALL;
   return withContactWarnings(plan(context, {
     clocks: [phases],
     parts: [prepareHumanPart({ variations: [size.use] })],

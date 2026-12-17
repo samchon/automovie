@@ -43,7 +43,8 @@ export function humanHeadAnatomyResolve(
   ): number {
     return fit[k].a + fit[k].b * S;
   }
-  const length: number = given.length ?? line(HUMAN_HEAD_ANATOMY_HEAD_LENGTH_ON_STATURE);
+  const length: number = given.length ??
+    line(HUMAN_HEAD_ANATOMY_HEAD_LENGTH_ON_STATURE);
   function eye(
     side: Partial<IAutoMovieHumanEye> | undefined,
   ): IAutoMovieHumanEye {

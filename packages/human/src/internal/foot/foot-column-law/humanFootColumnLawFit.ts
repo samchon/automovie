@@ -27,7 +27,8 @@ export function humanFootColumnLawFit(
   heights.forEach((h: number, i: number): void => {
     const x: number = h - mean;
     for (let k: number = 0; k <= 4; k++) s[k]! += AutoMovieCoreMath.pow(x, k);
-    for (let k: number = 0; k <= 2; k++) t[k]! += values[i]! * AutoMovieCoreMath.pow(x, k);
+    for (let k: number = 0; k <= 2; k++)
+      t[k]! += values[i]! * AutoMovieCoreMath.pow(x, k);
   });
   const slope: number = s[2]! > 0 ? t[1]! / s[2]! : 0;
   const det: number =

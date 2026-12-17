@@ -23,8 +23,8 @@ import type { IHumanLimbTrials } from "./IHumanLimbTrials";
 import { clearHumanLimbGoal } from "./clearHumanLimbGoal";
 import { clearHumanLimbGoalExternal } from "./clearHumanLimbGoalExternal";
 import { humanLimbChain } from "./humanLimbChain";
-import { prepareHumanAttachmentBones } from "./prepareHumanAttachmentBones";
 import { prepareFitHumanLimbContact } from "./prepareFitHumanLimbContact";
+import { prepareHumanAttachmentBones } from "./prepareHumanAttachmentBones";
 import { prepareHumanLimbFit } from "./prepareHumanLimbFit";
 import { prepareHumanLimbGoalWorld } from "./prepareHumanLimbGoalWorld";
 
@@ -99,7 +99,8 @@ export function prepareSolveHumanLimbChain(
     source?: IHumanLimbTrials["source"],
   ): IAutoMovieSeededChainFit => {
     const hasOther: boolean =
-      arm && placed.some((other: AutoMovieHumanSide): boolean => other !== side);
+      arm &&
+        placed.some((other: AutoMovieHumanSide): boolean => other !== side);
     const kept: typeof alone = hasOther ? beside : alone;
     const names: ReadonlySet<AutoMovieHumanoidBone> = hasOther
       ? besideNames
@@ -120,7 +121,7 @@ export function prepareSolveHumanLimbChain(
     // posed shapes, bend hint and rival frame are invariant across turns.
     const trunk: IAutoMovieMotionHumanColliders.IPlaced[] | undefined =
       source?.obstruction === undefined
-        ? source?.trunk ?? (hasOther ? besideObstacles : aloneObstacles)?.(authored)
+        ? (source?.trunk ?? (hasOther ? besideObstacles : aloneObstacles)?.(authored))
         : undefined;
     const clear: IObstruction | undefined =
       source?.obstruction ?? (trunk === undefined
@@ -195,7 +196,13 @@ export function prepareSolveHumanLimbChain(
  */
 function preparePass(policy: HumanLimbFitPolicy, arm: boolean): Pass {
   if (policy === "continuous")
-    return (solve, continuation, point, near, continued): IAutoMovieSeededChainFit => {
+    return (
+      solve,
+      continuation,
+      point,
+      near,
+      continued,
+    ): IAutoMovieSeededChainFit => {
     const from: IAutoMovieSwivelNear | undefined = continued ?? near;
     return from === undefined ? solve(point) : continuation!(point, from);
   };

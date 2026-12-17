@@ -57,7 +57,10 @@ export function readHumanBearingCells(
         },
       });
     } else {
-      if (times.length !== 2 || values.some((value, index): boolean => index % stride > 2 && value !== 0))
+      if (
+        times.length !== 2 ||
+        values.some((value, index): boolean => index % stride > 2 && value !== 0)
+      )
         return undefined;
       cells.push({ origin, linear, quadratic });
     }

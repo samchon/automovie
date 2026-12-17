@@ -12,7 +12,10 @@ import type { IQuadrupedBarrelSection } from "./IQuadrupedBarrelSection";
  * @param girth The heart girth, the section's perimeter, metres.
  * @param ratio Body width over body depth at the girth; 1 gives a circle.
  */
-export function ofQuadrupedBarrel(girth: number, ratio: number): IQuadrupedBarrelSection {
+export function ofQuadrupedBarrel(
+  girth: number,
+  ratio: number,
+): IQuadrupedBarrelSection {
   const h: number = ((ratio - 1) / (ratio + 1)) ** 2;
   const unit: number =
     Math.PI * (ratio + 1) * (1 + (3 * h) / (10 + Math.sqrt(4 - 3 * h)));

@@ -1,7 +1,9 @@
 import type { IAutoMovieMotionHumanTrunk } from "../human/body/IAutoMovieMotionHumanTrunk";
 
 /** Lower the body into a crouched stance on the action clock. */
-export interface IAutoMovieMotionHumanPartTrunkCrouch<Instant extends string = string> {
+export interface IAutoMovieMotionHumanPartTrunkCrouch<
+  Instant extends string = string,
+> {
   /** Operation requested by a reached input. */
   readonly type: "trunkCrouch";
 

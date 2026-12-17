@@ -24,15 +24,31 @@ export function prepareHumanAidWalkLean(
   subject: string,
   handle: IAutoMovieAffordance,
   stations: readonly IHumanAidWalkGripStation[],
-): ((base: IAutoMovieMotionHumanPosture, weight: number) => IAutoMovieMotionHumanPosture) | undefined {
-  const target = prepareHumanAidWalkGripTarget(handle, 0, 0, prepareOffset(body, side, "palm")(), side);
+): ((
+  base: IAutoMovieMotionHumanPosture,
+  weight: number,
+) => IAutoMovieMotionHumanPosture) | undefined {
+  const target = prepareHumanAidWalkGripTarget(
+    handle,
+    0,
+    0,
+    prepareOffset(body, side, "palm")(),
+    side,
+  );
   const hold = prepareHumanMountRiderHold(body, side);
-  const ranges = prepareHumanTrunkPoseHingeRanges(body, [side], subject, () => handle.id);
+  const ranges = prepareHumanTrunkPoseHingeRanges(
+    body,
+    [side],
+    subject,
+    () => handle.id,
+  );
   let common: IInterval[] = [[0, Infinity]];
   for (const { body: base, frame } of stations) {
     const { arm } = hold(base, target(frame), 1, {});
     if (arm.rotation === undefined) return undefined;
-    const possible = ranges(base)([{ side, point: arm.point, rotation: arm.rotation }]);
+    const possible = ranges(base)([
+      { side, point: arm.point, rotation: arm.rotation },
+    ]);
     if (!possible.success) return undefined;
     // A periodic reach arc can cover both ends of the hinge range. A
     // later station may be reachable only on the second arc.

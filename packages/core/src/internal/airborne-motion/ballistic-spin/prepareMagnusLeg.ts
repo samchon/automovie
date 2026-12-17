@@ -3,8 +3,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieCoreKeyframeSearch } from "../../../math/optimization/AutoMovieCoreKeyframeSearch";
 import { AutoMovieCoreVector3 } from "../../../math/algebra/AutoMovieCoreVector3";
+import { AutoMovieCoreKeyframeSearch } from "../../../math/optimization/AutoMovieCoreKeyframeSearch";
 import type { AutoMovieCoreMotionBallistic } from "../../../motion/trajectory/AutoMovieCoreMotionBallistic";
 import { AutoMovieCoreMotionTrajectory } from "../../../motion/trajectory/AutoMovieCoreMotionTrajectory";
 import { powBinary64 } from "../../binary64/binary64Operations";

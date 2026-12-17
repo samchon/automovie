@@ -1,6 +1,6 @@
+import { AutoMovieCoreText } from "@automovie/core";
 import type { IAutoMovieExportError } from "@automovie/interface";
 
-import { AutoMovieCoreText } from "@automovie/core";
 import { exportError } from "./exportError";
 
 /** Preserve record order but diagnose ambiguous IDs in canonical order. */
@@ -17,10 +17,20 @@ export function indexExportRecords<T>(
     if (id.length === 0 || index.has(id)) invalid.add(id);
     index.set(id, record);
   }
-  for (const id of Array.from(invalid).sort(AutoMovieCoreText.compareCodeUnits)) {
+  for (const id of Array.from(invalid).sort(
+    AutoMovieCoreText.compareCodeUnits,
+  )) {
     index.delete(id);
-    errors.push(exportError("identity", path, id, "A unique nonempty ID",
-      "The ID has no unambiguous owner.", "Supply one record per ID."));
+    errors.push(
+      exportError(
+        "identity",
+        path,
+        id,
+        "A unique nonempty ID",
+        "The ID has no unambiguous owner.",
+        "Supply one record per ID.",
+      ),
+    );
   }
   return index;
 }

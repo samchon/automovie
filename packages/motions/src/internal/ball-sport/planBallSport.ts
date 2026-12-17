@@ -18,10 +18,10 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanDominance } from "../../primitives/human/authoring/variation/AutoMovieMotionHumanDominance";
 import {
   AutoMovieMotionHumanPhases,
 } from "../../primitives/human/authoring/timing/AutoMovieMotionHumanPhases";
+import { AutoMovieMotionHumanDominance } from "../../primitives/human/authoring/variation/AutoMovieMotionHumanDominance";
 import {
   AutoMovieMotionHumanCourt,
 } from "../../templates/activity/sport/AutoMovieMotionHumanCourt";
@@ -266,7 +266,8 @@ export function planBallSport(
     : p.kind === "dig"
       ? crouch(0.08, 25)
       : crouch(0.05, p.kind === "set" ? 5 : 15);
-  if (lowering?.success === false) return withContactWarnings(lowering, manner, phaseResult);
+  if (lowering?.success === false)
+    return withContactWarnings(lowering, manner, phaseResult);
   const primitives: IAutoMovieMotionHumanPrimitive[] = lowering === undefined
     ? []
     : [lowering.value];
@@ -560,7 +561,8 @@ export function planBallSport(
       contact: "stroke",
     },
   );
-  if (!composed.success) return withContactWarnings(composed, manner, phaseResult, lowering);
+  if (!composed.success)
+    return withContactWarnings(composed, manner, phaseResult, lowering);
   const planned: IAutoMovieMotionHumanActionPlan = {
     ...composed.value,
     events: phases.events(),

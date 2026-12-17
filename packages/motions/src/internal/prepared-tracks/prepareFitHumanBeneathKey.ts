@@ -28,7 +28,9 @@ import { prepareCarried } from "./prepare-fit-human-beneath-key/prepareCarried";
 export function prepareFitHumanBeneathKey(
   context: IAutoMovieMotionHumanActionContext,
   props: Pick<IHumanBeneathLimbKeys, "limb" | "input">,
-): (key: IHumanBeneathLimbKey) => IAutoMovieResult<IHumanLimbKey, IAutoMovieMotionError, null> {
+): (
+  key: IHumanBeneathLimbKey,
+) => IAutoMovieResult<IHumanLimbKey, IAutoMovieMotionError, null> {
   const { body }: IAutoMovieMotionHumanActionContext = context;
   const assemble: ReturnType<typeof prepareAssembleHumanPosture> =
     prepareAssembleHumanPosture(body);
@@ -43,7 +45,9 @@ export function prepareFitHumanBeneathKey(
   );
   const carried: ReturnType<typeof prepareCarried> | undefined =
     input === undefined ? undefined : prepareCarried(context, input);
-  return (key: IHumanBeneathLimbKey): IAutoMovieResult<IHumanLimbKey, IAutoMovieMotionError, null> => {
+  return (
+    key: IHumanBeneathLimbKey,
+  ): IAutoMovieResult<IHumanLimbKey, IAutoMovieMotionError, null> => {
     const observed: ReturnType<typeof beneath> = beneath(key.time);
     const placed: ReturnType<NonNullable<typeof carried>> | undefined = carried?.(
       key.time,

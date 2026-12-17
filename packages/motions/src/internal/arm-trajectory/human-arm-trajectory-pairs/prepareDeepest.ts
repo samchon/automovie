@@ -282,8 +282,7 @@ export function prepareDeepest(
             );
             let least: number;
             if (gap > maxZeroFloor) least = gap;
-            else if (certifier === undefined)
-              least = -Infinity;
+            else if (certifier === undefined) least = -Infinity;
             else {
               const solids = link.solids;
               least =

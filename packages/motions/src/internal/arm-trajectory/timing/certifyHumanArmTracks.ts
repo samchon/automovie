@@ -63,8 +63,7 @@ export function certifyHumanArmTracks(
     ),
   );
   const reading = evaluate(coordinates);
-  if (reading.worst.value > HUMAN_ARM_TRAJECTORY_TOLERANCE)
-    return undefined;
+  if (reading.worst.value > HUMAN_ARM_TRAJECTORY_TOLERANCE) return undefined;
   keep?.({ times: context.times, x: coordinates, penalty: 0 });
   const rates: IHumanArmTrajectoryKnotRates = reading.materialRates ?? prepareBoundedHumanArmKnotRates(context)(
     coordinates,

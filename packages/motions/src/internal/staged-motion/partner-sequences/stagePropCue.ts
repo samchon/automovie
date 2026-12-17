@@ -89,7 +89,10 @@ export function stagePropCue(
   )(0);
   if (!origin.success) return withContactWarnings(origin, clock);
   const entry: IAutoMovieRigidTransform = origin.value;
-  const base: IAutoMovieMotionHumanPreparedPart = compileMotionFoundation("entered")(context, phases);
+  const base: IAutoMovieMotionHumanPreparedPart = compileMotionFoundation("entered")(
+    context,
+    phases,
+  );
   const defaultMargin: number = AutoMovieMotionHumanDefaults.number(context, {
     key: "reach.margin",
   }).value;
@@ -137,7 +140,10 @@ export function stagePropCue(
     clocks: [phases],
     parts: [
       { ...clock, value: base },
-      withContactWarnings("success" in display ? display : { success: true, value: display }, origin),
+      withContactWarnings(
+        "success" in display ? display : { success: true, value: display },
+        origin,
+      ),
     ],
   });
 }

@@ -2,13 +2,13 @@ import type { IAutoMovieVector3 } from "../../../geometry/primitive/IAutoMovieVe
 import type { AutoMovieHumanSide } from "../../../human/anatomy/AutoMovieHumanSide";
 import type { IAutoMovieHumanLimbGoal } from "../body/IAutoMovieHumanLimbGoal";
 import type { IAutoMovieMotionHumanBody } from "../body/IAutoMovieMotionHumanBody";
-import type { IAutoMovieMotionHumanGrasp } from "./IAutoMovieMotionHumanGrasp";
 import type { IAutoMovieMotionHumanPosture } from "../posture/IAutoMovieMotionHumanPosture";
+import type { IAutoMovieMotionHumanTouchDrink } from "../templates/everyday/IAutoMovieMotionHumanTouchDrink";
 import type { IAutoMovieMotionHumanTarget } from "../templates/interaction/IAutoMovieMotionHumanTarget";
 import type { IAutoMovieMotionHumanTouch } from "../templates/interaction/IAutoMovieMotionHumanTouch";
-import type { IAutoMovieMotionHumanTouchDrink } from "../templates/everyday/IAutoMovieMotionHumanTouchDrink";
 import type { IAutoMovieMotionHumanTouchEffector } from "../templates/interaction/IAutoMovieMotionHumanTouchEffector";
 import type { IAutoMovieMotionHumanTouchForm } from "../templates/interaction/IAutoMovieMotionHumanTouchForm";
+import type { IAutoMovieMotionHumanGrasp } from "./IAutoMovieMotionHumanGrasp";
 
 /**
  * The arm a hand-to-face task lays on its place (`handToFace`): how the

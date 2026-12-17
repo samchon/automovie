@@ -17,7 +17,11 @@ export function bindRecoveryChartBoundaryNetwork(
   input: IAutoMovieRecoveryChartBoundaryNetwork.IInput,
   context: IAutoMovieRecoveryChartBoundaryNetworkRegistry.IResult,
 ): IAutoMovieResult<IAutoMovieRecoveryChartBoundaryNetwork.IResult, IAutoMovieRecoveryError.IAdmission, null> {
-  function refuse(path: string, value: unknown, reason: string): IAutoMovieResult.IFailure<null, IAutoMovieRecoveryError.IAdmission> {
+  function refuse(
+    path: string,
+    value: unknown,
+    reason: string,
+  ): IAutoMovieResult.IFailure<null, IAutoMovieRecoveryError.IAdmission> {
     return refuseRecoveryAdmission(
       path,
       value,
@@ -70,7 +74,10 @@ export function bindRecoveryChartBoundaryNetwork(
   }
   const examined: Set<string> = new Set(),
     anchors: Set<string> = new Set();
-  function follow(first: string, next: string): IAutoMovieResult<string[], IAutoMovieRecoveryError.IAdmission, null> {
+  function follow(
+    first: string,
+    next: string,
+  ): IAutoMovieResult<string[], IAutoMovieRecoveryError.IAdmission, null> {
     const word: string[] = [first];
     let previous: string = first,
       current: string = next;
@@ -80,7 +87,8 @@ export function bindRecoveryChartBoundaryNetwork(
         return refuse("$input.charts", { previous, current }, "Boundary anchor traversal revisited a physical edge");
       examined.add(key);
       word.push(current);
-      if (current === first || canonicalBreaks.has(current)) return { success: true, value: word };
+      if (current === first || canonicalBreaks.has(current))
+        return { success: true, value: word };
       const choices: string[] = [...neighbors.get(current)!].filter(
         (value: string): boolean => value !== previous,
       );

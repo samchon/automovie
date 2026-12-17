@@ -8,14 +8,14 @@ import type {
 } from "@automovie/interface";
 
 import type {
+  IAutoMovieCorePhysicalBinding,
+} from "../../physics/constraint/IAutoMovieCorePhysicalBinding";
+import type {
   AutoMovieCorePhysics,
 } from "../../physics/dynamics/AutoMovieCorePhysics";
 import type {
   AutoMovieCorePhysicsTrackingTypes,
 } from "../../physics/solver/AutoMovieCorePhysicsTrackingTypes";
-import type {
-  IAutoMovieCorePhysicalBinding,
-} from "../../physics/constraint/IAutoMovieCorePhysicalBinding";
 import type {
   IPhysicalContactTargetSeed,
 } from "../physical-contact-targets/IPhysicalContactTargetSeed";
@@ -123,7 +123,9 @@ export function prepareTrackPhysicalContactTargets(
           return {
             ...seeded,
             value: { scene: viewed },
-            errors: seeded.errors.map((error): IAutoMoviePhysicalSimulationError => ({
+            errors: seeded.errors.map((
+              error,
+            ): IAutoMoviePhysicalSimulationError => ({
               ...error,
               location: { ...error.location, subject: body.id, filmTime: t },
             })),
@@ -140,7 +142,9 @@ export function prepareTrackPhysicalContactTargets(
           return {
             ...outcome,
             value: { scene: viewed },
-            errors: outcome.errors.map((error): IAutoMoviePhysicalSimulationError => ({
+            errors: outcome.errors.map((
+              error,
+            ): IAutoMoviePhysicalSimulationError => ({
               ...error,
               location: { ...error.location, subject: body.id, filmTime: t },
             })),

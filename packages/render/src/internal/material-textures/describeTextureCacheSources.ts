@@ -11,7 +11,9 @@ export function describeTextureCacheSources(
 ): IAutoMovieRenderTextureSource[] {
   assertTextureCacheLive(cache);
   return [...cache.sources].map(
-    ([asset, texture]: [string, THREE.Texture]): IAutoMovieRenderTextureSource =>
+    (
+      [asset, texture]: [string, THREE.Texture],
+    ): IAutoMovieRenderTextureSource =>
       readSceneTextureSource(asset, texture),
   );
 }

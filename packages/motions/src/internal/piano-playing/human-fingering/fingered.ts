@@ -78,7 +78,10 @@ export function fingered(
           const before: number = cost[e]![f]!;
           if (before === Infinity) continue;
           const total: number =
-            before + pair + single(k, g) + tripled(e, f, g, k - 2, sign, pitches);
+            before +
+              pair +
+              single(k, g) +
+              tripled(e, f, g, k - 2, sign, pitches);
           if (total < next[f]![g]!) {
             next[f]![g] = total;
             back[f]![g] = e;

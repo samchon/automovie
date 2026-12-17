@@ -108,12 +108,7 @@ export function prepareHumanSkinWeightEvaluator(
         palette[outBones[2]!]!,
         palette[outBones[3]!]!,
       ],
-      weights: [
-        outWeights[0]!,
-        outWeights[1]!,
-        outWeights[2]!,
-        outWeights[3]!,
-      ],
+      weights: [outWeights[0]!, outWeights[1]!, outWeights[2]!, outWeights[3]!],
       discardedMass,
     };
   };

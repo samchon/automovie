@@ -12,8 +12,16 @@ export function prepareAssemblyContactKernel(
   part: IAssemblyContactPart,
   rims: Map<string, IArchetypeRoundHull>,
 ): IAssemblyContactKernel | undefined {
-  const local: ArchetypeLocalShape | undefined = readArchetypeLocalShape(part, part.cell, rims);
-  if (local === undefined || (local.kind === "hull" && !local.hull?.faces.length))
+  const local: ArchetypeLocalShape | undefined = readArchetypeLocalShape(
+    part,
+    part.cell,
+    rims,
+  );
+  if (
+    local === undefined ||
+    (local.kind === "hull" &&
+    !local.hull?.faces.length)
+  )
     return undefined;
   const shape: IAutoMoviePhysicalShape = {
     ...local,

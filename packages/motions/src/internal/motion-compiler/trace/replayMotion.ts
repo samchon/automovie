@@ -1,4 +1,7 @@
-import type { IAutoMovieMotionHumanActionContext, IAutoMovieMotionPlan } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionPlan,
+} from "@automovie/interface";
 
 import type { IMotionReplay } from "./IMotionReplay";
 import { recordMotionReplay } from "./recordMotionReplay";
@@ -16,7 +19,9 @@ export function replayMotion(
     const after: readonly string[] = actual[axis];
     for (let i: number = 0; i < Math.max(before.length, after.length); ++i)
       if (before[i] !== after[i]) {
-        differences.push(`${axis}[${i}] expected ${before[i] ?? "<missing>"}, received ${after[i] ?? "<missing>"}`);
+        differences.push(
+          `${axis}[${i}] expected ${before[i] ?? "<missing>"}, received ${after[i] ?? "<missing>"}`,
+        );
         break;
       }
   }

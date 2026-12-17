@@ -67,7 +67,11 @@ export function boneAt(
     // Each normalized joint weight is at most one. Changing the three
     // corner weights moves each score by at most their L1 difference.
     // Include rounding of three banks of up to eight multiply-adds.
-    const projected: number[] = inspectionBarycentric(surface.positions, triangle, point);
+    const projected: number[] = inspectionBarycentric(
+      surface.positions,
+      triangle,
+      point,
+    );
     const delta: number =
       Math.abs(projected[0]! - corners[0]!) +
       Math.abs(projected[1]! - corners[1]!) +

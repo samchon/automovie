@@ -57,10 +57,18 @@ export function prepareHumanContactFreedomResolved(
   if (typeof run !== "function") {
     const origin: IAutoMovieVector3 = { ...run.position };
     const direction: IAutoMovieVector3 = runDirection(run.rotation);
-    return (_t: number, contact: IAutoMovieVector3, hand: IAutoMovieQuaternion): ReturnType<ReturnType<typeof prepareHumanContactFreedomResolved>> =>
+    return (
+      _t: number,
+      contact: IAutoMovieVector3,
+      hand: IAutoMovieQuaternion,
+    ): ReturnType<ReturnType<typeof prepareHumanContactFreedomResolved>> =>
       ({ success: true, value: resolve(origin, direction, contact, hand) });
   }
-  return (t: number, contact: IAutoMovieVector3, hand: IAutoMovieQuaternion): ReturnType<ReturnType<typeof prepareHumanContactFreedomResolved>> => {
+  return (
+    t: number,
+    contact: IAutoMovieVector3,
+    hand: IAutoMovieQuaternion,
+  ): ReturnType<ReturnType<typeof prepareHumanContactFreedomResolved>> => {
     const placed: ReturnType<typeof run> = run(t);
     if (!placed.success) return placed;
     const frame: IAutoMovieRigidTransform = placed.value;

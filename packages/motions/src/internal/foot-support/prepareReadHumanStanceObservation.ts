@@ -22,7 +22,9 @@ import { preparePlantedHumanStance } from "./preparePlantedHumanStance";
 export function prepareReadHumanStanceObservation(
   context: IAutoMovieMotionHumanActionContext,
   end?: number,
-): (t: number) => IAutoMovieResult<IAutoMovieMotionHumanPosture, IAutoMovieMotionError, null> {
+): (
+  t: number,
+) => IAutoMovieResult<IAutoMovieMotionHumanPosture, IAutoMovieMotionError, null> {
   const read: ReturnType<typeof prepareHumanBeneathObservation> = prepareHumanBeneathObservation(
     context,
     end,

@@ -1,4 +1,7 @@
-import type { AutoMovieVector2Tuple, AutoMovieVector3Tuple } from "@automovie/interface";
+import type {
+  AutoMovieVector2Tuple,
+  AutoMovieVector3Tuple,
+} from "@automovie/interface";
 
 /** A verified correspondence under the trial pose. */
 export interface IRecoveryPhotoAnchor {

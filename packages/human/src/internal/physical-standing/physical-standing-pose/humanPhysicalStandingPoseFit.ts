@@ -115,7 +115,8 @@ export function humanPhysicalStandingPoseFit(
   if (invalid !== undefined)
     return refuse("input", `$input.targets[${JSON.stringify(invalid.bone)}]`, targets[invalid.bone], "a rigid segment target with a unit rotation");
   const anchors = prepareAnchors(profile);
-  if (!anchors(targets)) return refuse("anchor", "$input.targets", targets, "coincident authored joint anchors");
+  if (!anchors(targets))
+    return refuse("anchor", "$input.targets", targets, "coincident authored joint anchors");
 
   const bones: string[] = [];
   const seeded: Record<string, IAutoMovieRigidTransform> = { ...targets };
@@ -289,7 +290,8 @@ export function humanPhysicalStandingPoseFit(
     return refuse("fit", "$input.targets", lowerings, "native leg targets that reach both planted ankles");
   const drop: number =
     Math.max(0, ...(lowerings as number[])) + flexion(profile, targets);
-  if (Math.abs(drop) === Infinity) return refuse("fit", "$input.targets", drop, "a representable pelvis lowering");
+  if (Math.abs(drop) === Infinity)
+    return refuse("fit", "$input.targets", drop, "a representable pelvis lowering");
   for (const bone of Object.keys(seeded))
     seeded[bone] = {
       position: {
@@ -322,7 +324,8 @@ export function humanPhysicalStandingPoseFit(
   if (!fit.success)
     return { ...fit, value: { targets: null, residual: fit.value?.residual ?? null } };
   const residual: number = fit.value.residual;
-  if (residual > tolerance) return refuse("fit", "$input.tolerance", residual, "a geometric fit residual at or below the admitted tolerance", residual);
+  if (residual > tolerance)
+    return refuse("fit", "$input.tolerance", residual, "a geometric fit residual at or below the admitted tolerance", residual);
   // A forearm resting on the waist is admitted as the skin's give in the
   // display but would start inside a rigid hull: each arm opens at the
   // shoulder by the least abduction that clears it. It opens after the
@@ -334,7 +337,8 @@ export function humanPhysicalStandingPoseFit(
   };
   if (!openHumanPhysicalArms(profile, posed, tolerance))
     return refuse("fit", "$input.targets", posed, "a standing arm pose clear of rigid body colliders", residual);
-  if (!anchors(posed)) return refuse("anchor", "$input.targets", posed, "coincident fitted joint anchors", residual);
+  if (!anchors(posed))
+    return refuse("anchor", "$input.targets", posed, "coincident fitted joint anchors", residual);
   if (
     profile.joints.some((joint: IAutoMoviePhysicalJoint): boolean =>
       AutoMovieCorePhysics.prepareMeasurePhysicalJointLimits(joint)(

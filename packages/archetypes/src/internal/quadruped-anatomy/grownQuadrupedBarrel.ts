@@ -8,7 +8,10 @@ import type { IQuadrupedBarrelSection } from "./IQuadrupedBarrelSection";
  * @param by The growth, metres.
  * @returns The grown section.
  */
-export function grownQuadrupedBarrel(section: IQuadrupedBarrelSection, by: number): IQuadrupedBarrelSection {
+export function grownQuadrupedBarrel(
+  section: IQuadrupedBarrelSection,
+  by: number,
+): IQuadrupedBarrelSection {
   return {
     halfWidth: section.halfWidth + by,
     halfDepth: section.halfDepth + by,

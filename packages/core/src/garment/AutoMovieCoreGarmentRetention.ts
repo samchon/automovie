@@ -102,7 +102,10 @@ export namespace AutoMovieCoreGarmentRetention {
     readonly radial: number;
     /** Continuum contact pressure in pascals at the support surface. */
     readonly pressure: number;
-    readonly advance: (state: IState, interval: IInterval) => Result<IObservation>;
+    readonly advance: (
+      state: IState,
+      interval: IInterval,
+    ) => Result<IObservation>;
   }
 
   /**

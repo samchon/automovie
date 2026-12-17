@@ -1,8 +1,8 @@
 import type { AutoMovieInspectionShade } from "../inspection/AutoMovieInspectionShade";
-import type { IAutoMovieDrawnMouth } from "./IAutoMovieDrawnMouth";
 import type { IAutoMovieInspectionDiagnostics } from "../inspection/IAutoMovieInspectionDiagnostics";
 import type { IAutoMovieRasterImage } from "../scene/IAutoMovieRasterImage";
 import type { IAutoMovieSemanticMask } from "../scene/IAutoMovieSemanticMask";
+import type { IAutoMovieDrawnMouth } from "./IAutoMovieDrawnMouth";
 
 /**
  * One decoded pass of a sampled subject frame. AutoMovieRenderDrawSession.frame emits

@@ -25,7 +25,9 @@ export function varyStandingWorkoutSteps<Key>(
   ],
 ): [IAutoMovieMotionHumanPhases.IRepeatedStep<Key>, ...IAutoMovieMotionHumanPhases.IRepeatedStep<Key>[]] {
   return steps.map(
-    (step: IAutoMovieMotionHumanPhases.IRepeatedStep<Key>): IAutoMovieMotionHumanPhases.IRepeatedStep<Key> =>
+    (
+      step: IAutoMovieMotionHumanPhases.IRepeatedStep<Key>,
+    ): IAutoMovieMotionHumanPhases.IRepeatedStep<Key> =>
       typeof step.seconds !== "number" || step.seconds === 0
         ? step
         : {

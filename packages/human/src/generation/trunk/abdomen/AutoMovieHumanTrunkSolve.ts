@@ -45,7 +45,10 @@ export namespace AutoMovieHumanTrunkSolve {
    * @param to Where it has ended.
    * @returns The window's weight at a position in millimetres.
    */
-  export function prepareWindow(from: number, to: number): (z: number) => number {
+  export function prepareWindow(
+    from: number,
+    to: number,
+  ): (z: number) => number {
     return humanTrunkSolvePrepareWindow(from, to);
   }
 

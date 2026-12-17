@@ -12,16 +12,22 @@ export function fitMotionDrivenRide(
   context: IAutoMovieMotionHumanActionContext,
   request: IFittedStepRequests["drivenRide"],
 ): ReturnType<typeof compose> {
-  const fit: ReturnType<typeof prepareBaseSeatedRide> = prepareBaseSeatedRide(request.context, request.props);
+  const fit: ReturnType<typeof prepareBaseSeatedRide> = prepareBaseSeatedRide(
+    request.context,
+    request.props,
+  );
   if (!fit.success) {
     if (fit.value === null) return { ...fit, value: null };
     return compose(context, {
-      clocks: [fit.value.phases], parts: [fit.value.base],
+      clocks: [fit.value.phases],
+      parts: [fit.value.base],
       tails: [[request.driven, { ...fit, value: null }]],
     });
   }
   return compose(context, {
-    clocks: [request.phases], parts: [{ ...fit, value: fit.value.base }],
-    tails: [[request.driven]], decisive: request.decisive,
+    clocks: [request.phases],
+    parts: [{ ...fit, value: fit.value.base }],
+    tails: [[request.driven]],
+    decisive: request.decisive,
   });
 }

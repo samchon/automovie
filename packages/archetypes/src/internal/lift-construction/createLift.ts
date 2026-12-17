@@ -70,7 +70,8 @@ export function createLift(
       props.stops,
       car.affordance("entrance").height!,
     );
-    if (!placed.success) return { ...placed, warnings: [...(admitted.warnings ?? []), ...(placed.warnings ?? [])] };
+    if (!placed.success)
+      return { ...placed, warnings: [...(admitted.warnings ?? []), ...(placed.warnings ?? [])] };
     const stops: ILiftStopHeightsStop[] = placed.value;
     const built: ReturnType<typeof buildLiftEnvironment> = buildLiftEnvironment(
       {

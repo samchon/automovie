@@ -44,26 +44,39 @@ export function prepareUnderwear(
   const b: IAutoMovieVector3 = joint("rightUpperArm");
   const height: number = (a.y + b.y) / 2 - hip;
   const radius: number = Math.hypot(a.x - b.x, a.z - b.z) / 2;
-  const leg: number = hip - (joint("leftLowerLeg").y + joint("rightLowerLeg").y) / 2;
-  if (![height, radius, span, leg].every((x: number): boolean => Number.isFinite(x) && x > 0))
+  const leg: number = hip -
+    (joint("leftLowerLeg").y +
+    joint("rightLowerLeg").y) / 2;
+  if (
+    ![height, radius, span, leg].every((x: number): boolean => Number.isFinite(x) && x > 0)
+  )
     throw new Error("Invalid garment landmarks.");
   const originX: number = (left.x + right.x) / 2;
   const originZ: number = (left.z + right.z) / 2;
   const shiftX: number = (a.x + b.x) / 2 - originX;
   const shiftZ: number = (a.z + b.z) / 2 - originZ;
-  const { r, g, b: blue } = AutoMovieCoreMath.srgbHexToLinearColor(choices.color);
+  const { r, g, b: blue } = AutoMovieCoreMath.srgbHexToLinearColor(
+    choices.color,
+  );
   const rgb: number[] = [r, g, blue];
-  const accepted: Uint8Array | undefined = wearer.accepts ? new Uint8Array(count) : undefined;
+  const accepted: Uint8Array | undefined = wearer.accepts
+    ? new Uint8Array(count)
+    : undefined;
   const min: number = choices.bottom === "none" ? 0.3 * height : -0.65 * leg;
   const max: number = choices.top === "none" ? 0.4 * height : 1.3 * height;
   for (let i: number = 0; i < count; ++i) {
     const y: number = p[3 * i + 1]! - hip;
-    if (!Number.isFinite(p[3 * i]) || !Number.isFinite(y) || !Number.isFinite(p[3 * i + 2]))
+    if (
+      !Number.isFinite(p[3 * i]) ||
+      !Number.isFinite(y) ||
+      !Number.isFinite(p[3 * i + 2])
+    )
       throw new Error("Nonfinite wearer position.");
     if (accepted && y >= min && y <= max && wearer.accepts!(i)) accepted[i] = 1;
   }
   const rows: Uint32Array | undefined = AutoMovieCoreGarmentWearer.rows(
-    wearer, accepted && ((row: number): boolean => accepted[row] === 1),
+    wearer,
+    accepted && ((row: number): boolean => accepted[row] === 1),
   );
   const split: Uint8Array | undefined = rows && new Uint8Array(count);
   if (rows && split)
@@ -73,7 +86,11 @@ export function prepareUnderwear(
   const field: Float64Array = new Float64Array(count);
   if (choices.bottom !== "none") cut(choices.bottom);
   if (choices.top !== "none") cut(choices.top);
-  const offset: IUnderwearFit["offset"] = prepareUnderwearOffset(wearer, shells, rows);
+  const offset: IUnderwearFit["offset"] = prepareUnderwearOffset(
+    wearer,
+    shells,
+    rows,
+  );
   // The cut field is dead. Reuse it as normal storage when it fits.
   for (const shell of shells)
     offset(p, shell, field.length >= shell.positions.length ? field : undefined);
@@ -81,10 +98,20 @@ export function prepareUnderwear(
 
   function cut(name: "bra" | "briefs" | "boxerBriefs"): void {
     const top: boolean = name === "bra";
-    const sx: number = top ? (b.x - a.x) / (2 * radius) : (right.x - left.x) / span;
-    const sz: number = top ? (b.z - a.z) / (2 * radius) : (right.z - left.z) / span;
+    const sx: number = top
+      ? (b.x - a.x) / (2 * radius)
+      : (right.x - left.x) / span;
+    const sz: number = top
+      ? (b.z - a.z) / (2 * radius)
+      : (right.z - left.z) / span;
     const shell: IUnderwearShell = {
-      name, positions: [], indices: [], colors: [], sources: [], partners: [], blends: [],
+      name,
+      positions: [],
+      indices: [],
+      colors: [],
+      sources: [],
+      partners: [],
+      blends: [],
     };
     for (let i: number = 0; i < count; ++i) {
       if (rows && rows[i] !== i) continue;
@@ -102,10 +129,12 @@ export function prepareUnderwear(
         // An elliptical scoop rises from 87% to 104% of the torso.
         // Its vertical tangent and the parabolic armhole continue over
         // the shoulder as a strap from 50% to 84% of the half span.
-        const neck: number = Math.hypot(u / 0.5, Math.max(0, 1.04 - t) / 0.17) - 1;
+        const neck: number = Math.hypot(u / 0.5, Math.max(0, 1.04 - t) / 0.17) -
+          1;
         const drop: number = Math.max(0, 1.08 - t) / 0.54;
         const outer: number = 0.84 + 0.26 * drop * drop;
-        field[i] = Math.min(y - 0.54 * height, neck * 0.5 * radius, (outer - u) * radius);
+        field[i] =
+          Math.min(y - 0.54 * height, neck * 0.5 * radius, (outer - u) * radius);
         continue;
       }
       const lower: number = name === "briefs"
@@ -162,7 +191,8 @@ export function prepareUnderwear(
       if (!Number.isFinite(field[first]) || !Number.isFinite(field[second]) ||
           !Number.isFinite(field[third])) throw new Error("Invalid wearer face.");
       // A tangent point or edge alone cannot contribute a triangle.
-      if (field[first]! <= 0 && field[second]! <= 0 && field[third]! <= 0) continue;
+      if (field[first]! <= 0 && field[second]! <= 0 && field[third]! <= 0)
+        continue;
       if (first === second || second === third || third === first) continue;
       polygon.length = 0;
       let prior: number = third;
@@ -181,8 +211,14 @@ export function prepareUnderwear(
       for (let j = 2; j < polygon.length; ++j)
         shell.indices.push(polygon[0]!, polygon[j - 1]!, polygon[j]!);
     }
-    if (!shell.indices.length) throw new Error("Missing garment surface for " + name);
+    if (!shell.indices.length)
+      throw new Error("Missing garment surface for " + name);
     shells.push(shell);
-    correspondence.set(shell, { stride: count, welded, patterns, render: vertices });
+    correspondence.set(shell, {
+      stride: count,
+      welded,
+      patterns,
+      render: vertices,
+    });
   }
 }

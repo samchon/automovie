@@ -18,12 +18,24 @@ function fixture(
   const config: string = root + "/tsconfig.json";
   const contents: Record<string, string> = {
     [config]: JSON.stringify({
-      compilerOptions: { noLib: true, noResolve: true, module: "commonjs", types: [] },
+      compilerOptions: {
+        noLib: true,
+        noResolve: true,
+        module: "commonjs",
+        types: [],
+      },
       files: Object.keys(files),
     }),
   };
-  for (const [file, text] of Object.entries(files)) contents[root + "/" + file] = text;
-  const api: API = new API({ cwd: root, fs: createVirtualFileSystem(contents) });
+  for (const [file, text] of Object.entries(files))
+    contents[root +
+    "/" +
+    file] =
+    text;
+  const api: API = new API({
+    cwd: root,
+    fs: createVirtualFileSystem(contents),
+  });
   try {
     const snapshot: Snapshot = api.updateSnapshot({ openProjects: [config] });
     try {
@@ -46,14 +58,19 @@ describe("SDK boundaries", () => {
     };
     const tree: Record<string, string> = {};
     const src = path.join(directory, "src");
-    for (const file of fs.readdirSync(src, { recursive: true, encoding: "utf8", withFileTypes: false })) {
+    for (
+      const file of
+      fs.readdirSync(src, { recursive: true, encoding: "utf8", withFileTypes: false })
+    ) {
       const relative = file.replaceAll("\\", "/");
       if (relative.endsWith(".ts") && !relative.endsWith(".test.ts"))
         tree["src/" + relative] = fs.readFileSync(path.join(src, file), "utf8");
     }
     fixture(tree, (project, root) => {
       const broken = (files: string[]): string[] =>
-        inspectSdk(project, root + "/src", [], [], files).errors.filter((error) =>
+        inspectSdk(project, root + "/src", [], [], files).errors.filter((
+          error,
+        ) =>
           error.startsWith("generation/index.ts:") && error.endsWith("cannot resolve ./anatomy"));
       assert.deepEqual(broken(manifest.files), []);
       const missing = broken([...manifest.files, "!src/generation/anatomy/index.ts"]);

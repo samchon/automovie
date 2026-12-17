@@ -79,7 +79,8 @@ export function prepareAt(
   const squared: number = 1 / (h * h);
   return (t: number): Reading => {
     const current: ReturnType<typeof frameAt> = frameAt(t);
-    if (!current.success && current.value === null) return { ...current, value: null };
+    if (!current.success && current.value === null)
+      return { ...current, value: null };
     // A person is read only up to the second evaluated: backward differences.
     const first: ReturnType<typeof frameAt> = frameAt(t - (person ? twice : h));
     const last: ReturnType<typeof frameAt> = frameAt(person ? t - h : t + h);

@@ -108,7 +108,8 @@ export function bind(
     for (const warning of requested.warnings ?? []) report(warning);
     if (!requested.success) for (const error of requested.errors) report(error);
   }
-  if (errors.length !== 0) return { success: false, value: null, errors, warnings };
+  if (errors.length !== 0)
+    return { success: false, value: null, errors, warnings };
   const posed: Pick<IAutoMovieMotionHumanPropReader["prop"], "affordances" | "shapes"> | undefined =
     state === undefined
       ? (snapshot?.posed ?? prop.prop)
@@ -116,7 +117,8 @@ export function bind(
   const affordances: readonly IAutoMovieAffordance[] | undefined =
     posed?.affordances;
   const shapes: readonly IAutoMoviePhysicalShape[] | undefined = posed?.shapes;
-  if (affordances === undefined || shapes === undefined) return { success: true, value: undefined, warnings };
+  if (affordances === undefined || shapes === undefined)
+    return { success: true, value: undefined, warnings };
 
   const surface: IAutoMovieAffordance | undefined = affordances.find(
     (item: IAutoMovieAffordance): boolean =>

@@ -83,7 +83,8 @@ export function prepareAuthoredHumanTrunkTurn<Instant extends string>(
           value: degrees,
         });
   const first: ReturnType<typeof yaw> = yaw(opening, influence.start);
-  if (!first.success) return withContactWarnings(first, timed, initial, oriented);
+  if (!first.success)
+    return withContactWarnings(first, timed, initial, oriented);
   const initialYaw: number = first.value;
   const warnings: IAutoMovieMotionError[] = [
     ...(timed.warnings ?? []),

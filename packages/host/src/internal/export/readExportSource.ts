@@ -32,10 +32,18 @@ export async function readExportSource(
   )
     throw new Error("Select a production-relative TypeScript or JavaScript export module.");
   const entry: string = realpathSync.native(candidate);
-  if (!isProductionCheckPathWithin(directory, entry) || !statSync(entry).isFile())
+  if (
+    !isProductionCheckPathWithin(directory, entry) ||
+    !statSync(entry).isFile()
+  )
     throw new Error("The export module must be a file inside the production.");
   const loaded: Partial<IAutoMovieExportModule> =
-    await importProductionModule<Partial<IAutoMovieExportModule>>(directory, entry, undefined, signal);
+    await importProductionModule<Partial<IAutoMovieExportModule>>(
+      directory,
+      entry,
+      undefined,
+      signal,
+    );
   const { exportSource, exportRequest, resolveExportResource }: typeof loaded = loaded;
   if (typeof exportSource?.acquire !== "function")
     throw new Error("The module must export exportSource with an acquire method.");
@@ -47,10 +55,19 @@ export async function readExportSource(
     throw new Error("resolveExportResource must be a function when supplied.");
   return {
     ...source,
-    resolveExportResource: (asset: IAutoMovieExportResource, request?: AbortSignal): Promise<Uint8Array | null> => {
-      const active: AbortSignal | undefined = signal && request ? AbortSignal.any([signal, request]) : signal ?? request;
-      return withProductionImports(directory, (): Promise<Uint8Array | null> =>
-        resolveExportResource(asset, active), undefined, active);
+    resolveExportResource: (
+      asset: IAutoMovieExportResource,
+      request?: AbortSignal,
+    ): Promise<Uint8Array | null> => {
+      const active: AbortSignal | undefined = signal && request
+        ? AbortSignal.any([signal, request])
+        : (signal ?? request);
+      return withProductionImports(
+        directory,
+        (): Promise<Uint8Array | null> => resolveExportResource(asset, active),
+        undefined,
+        active,
+      );
     },
   };
 }

@@ -46,7 +46,8 @@ export function prepareLiftSchedule(
         reason: `Lift travel from ${before.stop} to ${key.stop} requires closed doors at both keys.`,
         fix: "Close the doors before and throughout travel.",
       }).errors);
-    if (errors.length !== 0 || before.doors !== "open" || key.doors !== "open") continue;
+    if (errors.length !== 0 || before.doors !== "open" || key.doors !== "open")
+      continue;
     const windows: ILiftInterval[] = byStop.get(key.stop) ?? [];
     const previous: ILiftInterval | undefined = windows[windows.length - 1];
     if (previous?.to === before.seconds) previous.to = key.seconds;

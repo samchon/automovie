@@ -52,7 +52,12 @@ export function solidMeshPlanClear(
       const id: number = vIds[i]!;
       const pu: number = vU[i]!;
       const pv: number = vV[i]!;
-      const shifts: number[] = solidMeshConstraintsImages(pv, a[1], b[1], period);
+      const shifts: number[] = solidMeshConstraintsImages(
+        pv,
+        a[1],
+        b[1],
+        period,
+      );
       for (let s: number = 0; s < shifts.length; ++s) {
         const turn: number = shifts[s]!;
         if ((id === candA && turn === 0) || (id === candB && turn === candTurn))
@@ -124,7 +129,12 @@ export function solidMeshPlanClear(
         const fy: number = edgeAY[i]!;
         const lx: number = edgeBX[i]!;
         const ly: number = edgeBY[i]!;
-        const shifts: number[] = solidMeshConstraintsImages(fy, a[1], b[1], period);
+        const shifts: number[] = solidMeshConstraintsImages(
+          fy,
+          a[1],
+          b[1],
+          period,
+        );
         for (let s: number = 0; s < shifts.length; ++s) {
           const turn: number = shifts[s]!;
           const cy: number = fy + turn * stride;
@@ -152,7 +162,12 @@ export function solidMeshPlanClear(
       return { success: true, value: false };
     const first: Readonly<AutoMovieVector2Tuple> = vertices.get(edge.a)!;
     const last: Readonly<AutoMovieVector2Tuple> = vertices.get(edge.b)!;
-    if ((first[0] < minU && last[0] < minU) || (first[0] > maxU && last[0] > maxU))
+    if (
+      (first[0] < minU &&
+      last[0] < minU) ||
+      (first[0] > maxU &&
+      last[0] > maxU)
+    )
       continue;
     const shifts: number[] = solidMeshConstraintsImages(
       first[1],

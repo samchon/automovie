@@ -61,5 +61,7 @@ export function prepareHumanLipContact(
     const t: number = (z - za) / (zb - za);
     return (1 - t) * ys[lo]! + t * ys[hi]!;
   }
-  return (z: number): number => (read(upperZ, upperY, z) + read(lowerZ, lowerY, z)) / 2;
+  return (z: number): number => (read(upperZ, upperY, z) +
+    read(lowerZ, lowerY, z)) /
+    2;
 }

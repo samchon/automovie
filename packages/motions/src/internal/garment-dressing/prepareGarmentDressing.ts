@@ -1,6 +1,12 @@
-import { AutoMovieCoreFilmTolerance as tolerance, AutoMovieCoreVector3 as v } from "@automovie/core";
+import {
+  AutoMovieCoreFilmTolerance as tolerance,
+  AutoMovieCoreVector3 as v,
+} from "@automovie/core";
 import type {
-  IAutoMovieGarmentRim, IAutoMovieMotionError, IAutoMovieResult, IAutoMovieVector3 as Vector,
+  IAutoMovieGarmentRim,
+  IAutoMovieMotionError,
+  IAutoMovieResult,
+  IAutoMovieVector3 as Vector,
 } from "@automovie/interface";
 
 import type { AutoMovieMotionGarmentDressing as Dressing } from "../../garment/AutoMovieMotionGarmentDressing";
@@ -13,8 +19,11 @@ export function prepareGarmentDressing(
   const { item, material: materialId, times, passages, topology, read } = params;
   const supports: Dressing.ISupport[] = params.supports.map(
     (source: Dressing.ISupport): Dressing.ISupport => ({
-      owner: source.owner, start: source.start, end: source.end,
-      particle: source.particle, read: source.read.bind(source),
+      owner: source.owner,
+      start: source.start,
+      end: source.end,
+      particle: source.particle,
+      read: source.read.bind(source),
     }),
   );
   const count: number = topology.masses.length;
@@ -22,15 +31,32 @@ export function prepareGarmentDressing(
       times.some((t: number, i: number): boolean => !Number.isFinite(t) || (i > 0 && t <= times[i - 1]!)))
     return dressingFailure("history", times, "Supply one item and an increasing material clock from zero.");
   const end: number = times.at(-1)!;
-  const order: Dressing.Owner[] = ["hanger", "grip", "wearer", "grip", "hanger"];
-  if (supports.length !== order.length || supports[0]!.start !== 0 || supports.at(-1)!.end !== end)
+  const order: Dressing.Owner[] = [
+    "hanger",
+    "grip",
+    "wearer",
+    "grip",
+    "hanger",
+  ];
+  if (
+    supports.length !== order.length ||
+    supports[0]!.start !== 0 ||
+    supports.at(-1)!.end !== end
+  )
     return dressingFailure("supports", supports, "Cover the entire dressing and removal history.");
   const keys: Set<number> = new Set(times);
   for (const [i, support] of supports.entries()) {
     const prior: Dressing.ISupport | undefined = supports[i - 1];
-    if (support.owner !== order[i] || !(support.start >= 0 && support.end > support.start && support.end <= end) ||
-        !(Number.isInteger(support.particle) && support.particle >= 0 && support.particle < count) ||
-        (prior && !(prior.start < support.start && support.start < prior.end && prior.end < support.end)) ||
+    if (support.owner !== order[i] || !(support.start >= 0 &&
+      support.end > support.start &&
+      support.end <= end) ||
+        !(Number.isInteger(support.particle) &&
+          support.particle >= 0 &&
+          support.particle < count) ||
+        (prior &&
+          !(prior.start < support.start &&
+          support.start < prior.end &&
+          prior.end < support.end)) ||
         (i >= 2 && supports[i - 2]!.end > support.start))
       return dressingFailure("supports", support, "Take up the next support before releasing the previous one.");
     keys.add(support.start);
@@ -40,8 +66,12 @@ export function prepareGarmentDressing(
   const seen: Set<string> = new Set();
   for (const passage of passages) {
     const side: string = passage.limb.startsWith("left") ? "left" : "right";
-    const rim: IAutoMovieGarmentRim[] = topology.rims.filter((r: IAutoMovieGarmentRim): boolean =>
-      r.names.length === r.particles.length && r.names.every((name: string): boolean => name === passage.opening));
+    const rim: IAutoMovieGarmentRim[] = topology.rims.filter((
+      r: IAutoMovieGarmentRim,
+    ): boolean =>
+      r.names.length === r.particles.length && r.names.every((
+        name: string,
+      ): boolean => name === passage.opening));
     if (passage.opening !== side + ".cuff" || rim.length !== 1 ||
         !passage.limb.endsWith(params.garment === "shirt" ? "Hand" : "Foot") ||
         !rim[0]!.particles.every((i: number): boolean => Number.isInteger(i) && i >= 0 && i < count))
@@ -61,14 +91,18 @@ export function prepareGarmentDressing(
     keys.add(passage.time);
     keys.add(passage.end);
   }
-  if (seen.size !== 4) return dressingFailure("passages", passages, "Pass both cuffs during dressing and removal.");
+  if (seen.size !== 4)
+    return dressingFailure("passages", passages, "Pass both cuffs during dressing and removal.");
   for (const time of [...keys].sort((a: number, b: number): number => a - b)) {
     const material: Dressing.IMaterial | undefined = read(time);
     if (!material || material.item !== item || material.material !== materialId || material.positions.length !== 3 * count ||
         material.velocities.length !== 3 * count)
       return dressingFailure("history", item, "The same material history must cover every required key.", time);
     for (let i: number = 0; i < 3 * count; ++i)
-      if (!Number.isFinite(material.positions[i]) || !Number.isFinite(material.velocities[i]))
+      if (
+        !Number.isFinite(material.positions[i]) ||
+        !Number.isFinite(material.velocities[i])
+      )
         return dressingFailure("history", i, "Use finite particle positions and velocities.", time);
     for (const support of supports) {
       if (time < support.start || time > support.end) continue;
@@ -77,9 +111,13 @@ export function prepareGarmentDressing(
       function at(values: ArrayLike<number>): Vector {
         return { x: values[base]!, y: values[base + 1]!, z: values[base + 2]! };
       }
-      if (!anchor) return dressingFailure("supports", support.owner, "Missing support target.", time);
+      if (!anchor)
+        return dressingFailure("supports", support.owner, "Missing support target.", time);
       const distance: number = v.distance(at(material.positions), anchor.point);
-      const speed: number = v.distance(at(material.velocities), anchor.velocity);
+      const speed: number = v.distance(
+        at(material.velocities),
+        anchor.velocity,
+      );
       // Both readers describe a single material point. Permit only arithmetic
       // roundoff in the prescribed rate, including a zero-velocity transfer.
       if (!(distance <= tolerance.SITE && Number.isFinite(speed) &&
@@ -88,7 +126,12 @@ export function prepareGarmentDressing(
     }
     for (const [passage, rim] of bound) {
       if (time < passage.start || time > passage.end) continue;
-      const failure: ReturnType<typeof checkGarmentPassage> = checkGarmentPassage(passage, rim, material.positions, time);
+      const failure: ReturnType<typeof checkGarmentPassage> = checkGarmentPassage(
+        passage,
+        rim,
+        material.positions,
+        time,
+      );
       if (failure) return failure;
     }
   }
@@ -99,7 +142,13 @@ export function prepareGarmentDressing(
         material.positions.length !== 3 * count || material.velocities.length !== 3 * count) return undefined;
     const owners: Dressing.Owner[] = [];
     for (const support of supports)
-      if (support.start <= t && (t < support.end || (support.end === end && t === end))) owners.push(support.owner);
+      if (
+        support.start <= t &&
+        (t < support.end ||
+        (support.end === end &&
+        t === end))
+      )
+        owners.push(support.owner);
     return { ...material, owners };
   }
   return { success: true, value: { end, read: sample } };

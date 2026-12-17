@@ -78,7 +78,8 @@ export function prepareAssign(
     const arrival: ReturnType<NonNullable<typeof ontoSurfaces>> | undefined =
       ontoSurfaces?.(land);
     if (arrival?.success === false) return { ...arrival, value: null };
-    const rightSurfaces: IHumanSupportStepPlantsSurface[] = arrival?.value ?? [];
+    const rightSurfaces: IHumanSupportStepPlantsSurface[] = arrival?.value ??
+      [];
     const warnings: IAutoMovieMotionError[] = [...(arrival?.warnings ?? [])];
     const errors: IAutoMovieMotionError[] = [];
     function observed(
@@ -166,7 +167,9 @@ export function prepareAssign(
               if (onto === undefined)
                 plant.arrived =
                   from !== undefined &&
-                  !leftSurfaces.some((s: IHumanSupportStepPlantsSurface): boolean =>
+                  !leftSurfaces.some((
+                    s: IHumanSupportStepPlantsSurface,
+                  ): boolean =>
                     humanSupportStepPlantsHolds(s, centre),
                   );
               else if (rightSurfaces.length > 0) {
@@ -175,7 +178,9 @@ export function prepareAssign(
                   0,
                   leave,
                 )(centre);
-                plant.arrived = rightSurfaces.some((s: IHumanSupportStepPlantsSurface): boolean =>
+                plant.arrived = rightSurfaces.some((
+                  s: IHumanSupportStepPlantsSurface,
+                ): boolean =>
                   humanSupportStepPlantsHolds(s, leaving),
                 );
               }
@@ -297,8 +302,13 @@ export function prepareAssign(
       );
     const notes: Pick<IAutoMovieResult<unknown, IAutoMovieMotionError>, "warnings"> =
       warnings.length === 0 ? {} : { warnings };
-    if (errors.length > 0) return { success: false, value: null, errors, ...notes };
-    const byDown = (a: IHumanSupportStepPlantsPlant, b: IHumanSupportStepPlantsPlant): number => a.down - b.down;
+    if (errors.length > 0)
+      return { success: false, value: null, errors, ...notes };
+    const byDown = (
+      a: IHumanSupportStepPlantsPlant,
+      b: IHumanSupportStepPlantsPlant,
+    ): number => a.down -
+      b.down;
     return {
       success: true,
       value: {

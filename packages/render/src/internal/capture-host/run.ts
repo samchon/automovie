@@ -244,7 +244,8 @@ export async function run(
           model = structuredClone(observed);
           diagnostics = sample;
         } else if (drawing.instanceInspection !== undefined && (
-          diagnostics === undefined || diagnostics.scope === drawing.instanceInspection.scope
+          diagnostics === undefined ||
+            diagnostics.scope === drawing.instanceInspection.scope
         )) model = structuredClone(drawing.instanceInspection.model);
         if (diagnostics !== undefined) {
           const outputFrame: number | undefined =
@@ -306,7 +307,8 @@ export async function run(
                   matchInspectionPath(trail.path, pattern),
                 ),
             );
-      const scope: string | undefined = packet?.scope ?? drawing.instanceInspection?.scope;
+      const scope: string | undefined = packet?.scope ??
+        drawing.instanceInspection?.scope;
       const row: CaptureJournalDrawnRow = {
         ...fixed,
         ...place,

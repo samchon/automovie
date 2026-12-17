@@ -15,7 +15,13 @@ export const CHEST_TRAP: ReturnType<typeof AutoMovieMotionCompiler.human<"prepar
       base: { type: "entered", props: {} },
       parts: [
         { type: "input", operation: "trunkLean", index: 0, over: [0] },
-        { type: "input", operation: "custodyStrike", index: 1, over: [0, 1], requires: [1] },
+        {
+          type: "input",
+          operation: "custodyStrike",
+          index: 1,
+          over: [0, 1],
+          requires: [1],
+        },
       ],
       policy: {
         family: "chestTrap",

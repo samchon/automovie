@@ -12,7 +12,9 @@ import type { IAutoMovieViewerInspectorScene } from "../../../inspector/IAutoMov
  *
  * A first visit offers its witness; a span offers its first and its worst witness and says whether consecutive frames or uninterrupted playback joined it. A button stops the playhead at the witness and locates the request there through `AutoMovieViewerInspector.showFinding`, so the picture, the address and the capture command name that second with the finding's drawn entities labelled. The checkbox shows or hides the witness cubes and the status line; checks and reports continue either way.
  */
-export function InspectorDiagnosticsPanel(props: IInspectorDiagnosticsPanelProps): JSX.Element {
+export function InspectorDiagnosticsPanel(
+  props: IInspectorDiagnosticsPanelProps,
+): JSX.Element {
   const [expanded, setExpanded] = useState<boolean>(false);
   const maximum = expanded ? undefined : 12;
   function show(

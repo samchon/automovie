@@ -40,7 +40,9 @@ export function humanLimbRestCreate(
   const legs: Map<AutoMovieHumanSide, IAutoMovieHumanLimbRest.ILeg> =
     new Map();
   return {
-    arm(side: AutoMovieHumanSide): IAutoMovieResult<IAutoMovieHumanLimbRest.IArm, IAutoMovieGeometryError, null> {
+    arm(
+      side: AutoMovieHumanSide,
+    ): IAutoMovieResult<IAutoMovieHumanLimbRest.IArm, IAutoMovieGeometryError, null> {
       const previous: IAutoMovieHumanLimbRest.IArm | undefined =
         arms.get(side);
       if (previous !== undefined) return { success: true, value: previous };

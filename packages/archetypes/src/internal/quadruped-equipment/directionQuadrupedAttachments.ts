@@ -6,6 +6,9 @@ import type { IAutoMovieVector3 } from "@automovie/interface";
  * @param to Its lower joint.
  * @returns The direction, positive leaning forward.
  */
-export function directionQuadrupedAttachments(from: IAutoMovieVector3, to: IAutoMovieVector3): number {
+export function directionQuadrupedAttachments(
+  from: IAutoMovieVector3,
+  to: IAutoMovieVector3,
+): number {
   return Math.atan2(to.z - from.z, -(to.y - from.y));
 }

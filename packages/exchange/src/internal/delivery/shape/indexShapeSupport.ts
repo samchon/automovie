@@ -13,8 +13,7 @@ export function indexShapeSupport(
 ): IShapeSupport {
   const offsets: Uint32Array = new Uint32Array(size + 1);
   for (const delta of deltas)
-    if (delta.indices)
-      for (const vertex of delta.indices) ++offsets[vertex]!;
+    if (delta.indices) for (const vertex of delta.indices) ++offsets[vertex]!;
   for (let i: number = 1; i <= size; ++i) offsets[i]! += offsets[i - 1]!;
   const slots: Uint32Array = new Uint32Array(entries);
   const rows: Uint32Array = new Uint32Array(entries);

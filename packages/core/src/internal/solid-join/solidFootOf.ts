@@ -38,7 +38,12 @@ export function solidFootOf(
     const gv: number = AutoMovieCoreSolidVector.dot(r, j.v);
     if (Math.abs(gu) / lu <= tolerance && Math.abs(gv) / lv <= tolerance) {
       if (outJet !== undefined) outJet.value = j;
-      return settled({ u, v, point: j.p, distance: AutoMovieCoreSolidVector.norm(r) });
+      return settled({
+        u,
+        v,
+        point: j.p,
+        distance: AutoMovieCoreSolidVector.norm(r),
+      });
     }
 
     // Newton on the full Hessian where it is positive definite, otherwise

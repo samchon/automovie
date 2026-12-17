@@ -7,8 +7,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeEquineJointLimits } from "../../animals/equine/AutoMovieArchetypeEquineJointLimits";
 import type { AutoMovieArchetypeQuadrupedBody } from "../../animals/domestic/AutoMovieArchetypeQuadrupedBody";
+import type { AutoMovieArchetypeEquineJointLimits } from "../../animals/equine/AutoMovieArchetypeEquineJointLimits";
 import { EQUINE_LATERAL } from "../equine-body-placement/EQUINE_LATERAL";
 import { readEquineJointLimits } from "../equine-body-placement/readEquineJointLimits";
 import { UP } from "../world-axes/UP";
@@ -191,7 +191,9 @@ export function prepareQuadrupedJointLimit(
    * rest is unmeasured for this animal, as a side measured only standing is,
    * and opens to the whole circle; an unbounded axis is the whole circle.
    */
-  function holding(range: IAutoMovieAngleRange | undefined): IAutoMovieAngleRange {
+  function holding(
+    range: IAutoMovieAngleRange | undefined,
+  ): IAutoMovieAngleRange {
     if (range === undefined) return circle(-180, 180);
     if (range.min > 0) return circle(-180, range.max);
     if (range.max < 0) return circle(range.min, 180);

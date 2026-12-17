@@ -2,7 +2,10 @@ import type { IAutoMovieMotionHumanPosture } from "@automovie/interface";
 
 import { sameInputsRecord as record } from "./sameInputsRecord";
 
-export function sameInputsJoints(p: IAutoMovieMotionHumanPosture["joints"], q: IAutoMovieMotionHumanPosture["joints"]): boolean {
+export function sameInputsJoints(
+  p: IAutoMovieMotionHumanPosture["joints"],
+  q: IAutoMovieMotionHumanPosture["joints"],
+): boolean {
   return (
     record(
       p,

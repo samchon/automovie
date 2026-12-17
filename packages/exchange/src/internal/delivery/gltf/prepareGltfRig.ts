@@ -53,7 +53,9 @@ export function prepareGltfRig(
       stack.push(id);
       id = entry.parent;
     }
-    let parent: IGltfJoint | undefined = id === null ? undefined : rig.bones.get(id);
+    let parent: IGltfJoint | undefined = id === null
+      ? undefined
+      : rig.bones.get(id);
     while (stack.length) {
       const key: string = stack.pop()!;
       const entry: IGltfJointSource = entries.get(key)!;
@@ -64,8 +66,16 @@ export function prepareGltfRig(
   return rig;
 
   function invalid(name: string): IGltfRig {
-    errors.push(exportError("binding", JSON.stringify(path), name, "A uniquely rooted acyclic skeleton",
-      "A joint is missing, duplicated or cyclic.", "Resolve the complete rig."));
+    errors.push(
+      exportError(
+        "binding",
+        JSON.stringify(path),
+        name,
+        "A uniquely rooted acyclic skeleton",
+        "A joint is missing, duplicated or cyclic.",
+        "Resolve the complete rig.",
+      ),
+    );
     return rig;
   }
 
@@ -81,8 +91,17 @@ export function prepareGltfRig(
 
   function driver(source: string[]): void {
     outcomes.push({
-      source, feature: "driver", status: "unsupported", destination: null,
-      evidence: [{ type: "unknown", metric: null, reason: "glTF joint edits cannot replay the procedural driver." }],
+      source,
+      feature: "driver",
+      status: "unsupported",
+      destination: null,
+      evidence: [
+        {
+          type: "unknown",
+          metric: null,
+          reason: "glTF joint edits cannot replay the procedural driver.",
+        },
+      ],
     });
   }
 
@@ -97,13 +116,26 @@ export function prepareGltfRig(
     const { translation: t, rotation: q } = rest;
     const frame: IAutoMovieRigidTransform = { position: t, rotation: q };
     const bind: IAutoMovieRigidTransform = parent
-      ? AutoMovieCoreRigidTransform.prepareCompose(parent.bind)(frame) : frame;
+      ? AutoMovieCoreRigidTransform.prepareCompose(parent.bind)(frame)
+      : frame;
     (asset.nodes[parent?.index ?? root]!.children ??= []).push(index);
-    asset.nodes.push({ name: `p${index}`, translation: [t.x, t.y, t.z], rotation: [q.x, q.y, q.z, q.w] });
+    asset.nodes.push({
+      name: `p${index}`,
+      translation: [t.x, t.y, t.z],
+      rotation: [q.x, q.y, q.z, q.w],
+    });
     outcomes.push({
-      source: [...owner, "joint", name], feature: "hierarchy", status: "preserved",
+      source: [...owner, "joint", name],
+      feature: "hierarchy",
+      status: "preserved",
       destination: { file, pointer: `/nodes/${index}` },
-      evidence: [{ type: "unknown", metric: null, reason: "Recipient joint behavior needs verification." }],
+      evidence: [
+        {
+          type: "unknown",
+          metric: null,
+          reason: "Recipient joint behavior needs verification.",
+        },
+      ],
     });
     return { index, bind, stretch };
   }

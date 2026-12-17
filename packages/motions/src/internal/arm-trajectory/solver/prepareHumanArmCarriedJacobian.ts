@@ -25,7 +25,10 @@ export function prepareHumanArmCarriedJacobian(
   placed: IAutoMovieMotionHumanArmGeometry.IPlaced,
   jac: IHumanArmTrajectoryJacobiansJacobian,
 ): (owner: HumanArmSegment, p: IAutoMovieVector3) => IAutoMovieVector3[] {
-  return (owner: HumanArmSegment, p: IAutoMovieVector3): IAutoMovieVector3[] => {
+  return (
+    owner: HumanArmSegment,
+    p: IAutoMovieVector3,
+  ): IAutoMovieVector3[] => {
     const origin: IAutoMovieVector3 =
       owner === "upper"
         ? placed.shoulder

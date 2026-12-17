@@ -28,7 +28,13 @@ export namespace AutoMovieHumanNailLoop {
    * @param tip The station of the digit's tip, mm.
    * @param count The join's columns.
    */
-  export function create(nail: IAutoMovieHumanNail.INail, plate: Chain, host: Chain, tip: number, count: number): IAutoMovieHumanNailLoop.ILoop {
+  export function create(
+    nail: IAutoMovieHumanNail.INail,
+    plate: Chain,
+    host: Chain,
+    tip: number,
+    count: number,
+  ): IAutoMovieHumanNailLoop.ILoop {
     return humanNailLoopCreate(nail, plate, host, tip, count);
   }
 }

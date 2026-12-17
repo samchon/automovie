@@ -7,5 +7,7 @@ export interface IBuildXpbdArticulationTreePreparedEdge {
   parent: number;
   child: number;
   joint: AutoMovieCoreXpbdJoint;
-  readAxes: (origin: IAutoMovieVector3) => AutoMovieCoreXpbdArticulation.IAxis[];
+  readAxes: (
+    origin: IAutoMovieVector3,
+  ) => AutoMovieCoreXpbdArticulation.IAxis[];
 }

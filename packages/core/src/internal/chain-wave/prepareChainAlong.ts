@@ -7,8 +7,8 @@ import type {
 import { AutoMovieCoreMath } from "../../math/algebra/AutoMovieCoreMath";
 import { AutoMovieCoreQuaternion } from "../../math/algebra/AutoMovieCoreQuaternion";
 import { AutoMovieCoreVector3 } from "../../math/algebra/AutoMovieCoreVector3";
-import type { AutoMovieCoreMotionPath } from "../../motion/trajectory/AutoMovieCoreMotionPath";
 import type { IAutoMovieCoreMotionChainAlong } from "../../motion/evaluation/IAutoMovieCoreMotionChainAlong";
+import type { AutoMovieCoreMotionPath } from "../../motion/trajectory/AutoMovieCoreMotionPath";
 import { carry as bakeMotionPathCarry } from "../motion-path/bake-motion-path/carry";
 import type { IChainLinkOffsets as IPrepareChainAlongChainLinkOffsets } from "./prepare-chain-along/IChainLinkOffsets";
 import { prepareChainRoll } from "./prepareChainRoll";

@@ -5,9 +5,16 @@ export function sameArmTrial(snapshot: unknown, current: unknown): boolean {
   const left = new Map<object, object>();
   const right = new Map<object, object>();
   function visit(a: unknown, b: unknown): boolean {
-    if (a === null || b === null || typeof a !== "object" || typeof b !== "object")
+    if (
+      a === null ||
+      b === null ||
+      typeof a !== "object" ||
+      typeof b !== "object"
+    )
       return Object.is(a, b);
-    if (left.has(a) || right.has(b)) return left.get(a) === b && right.get(b) === a;
+    if (left.has(a) || right.has(b))
+      return left.get(a) === b &&
+      right.get(b) === a;
     const prototype = Object.getPrototypeOf(a);
     if (prototype !== Object.getPrototypeOf(b)) return false;
     left.set(a, b);

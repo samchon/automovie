@@ -130,7 +130,8 @@ export function prepareLaidHumanArmTrajectory(
       done: to - from <= 1,
     };
   }
-  const needPace: boolean = earlier === undefined && inheritedPace === undefined;
+  const needPace: boolean = earlier === undefined &&
+    inheritedPace === undefined;
   const reach: ITransport = transport(0, first, start, needPace);
   let x: number[][][] = laidInto(start, reach);
   const transports: ITransport[] = [reach];
@@ -198,9 +199,11 @@ export function prepareLaidHumanArmTrajectory(
   // windows that use it.
   let kept: Parameters<typeof evaluate>[1] = undefined;
   if (earlier?.evaluation !== undefined) {
-    const laid: boolean[] | undefined = readHumanArmTrajectoryChanges(earlier.x, x);
-    if (laid !== undefined)
-      kept = { reading: earlier.evaluation, laid };
+    const laid: boolean[] | undefined = readHumanArmTrajectoryChanges(
+      earlier.x,
+      x,
+    );
+    if (laid !== undefined) kept = { reading: earlier.evaluation, laid };
   }
   let reading: IHumanArmTrajectoryModelEvaluation = evaluate(
     x,

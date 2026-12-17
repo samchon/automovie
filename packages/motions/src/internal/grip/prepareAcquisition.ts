@@ -28,18 +28,6 @@ import type { IGrasp } from "./IGrasp";
 import { acquiredGrip } from "./acquiredGrip";
 import { readGripSocket } from "./readGripSocket";
 
-interface IAcquisition {
-  posture: IAutoMovieMotionHumanPosture;
-  grasp?: IGrasp;
-}
-
-interface IAcquisitionFrame {
-  local: ReturnType<typeof AutoMovieCoreRigidTransform.prepareRelative>;
-  rest: ReturnType<typeof readGripSocket>;
-  verify: (grasp: IGrasp, part: IAutoMovieMotionHumanPreparedPart) =>
-    IAutoMovieResult<IAcquisition, IAutoMovieMotionError, null>;
-}
-
 /** Bind one closure frame across candidate wrists and the pinned retry. */
 export function prepareAcquisition<Instant extends string>(
   context: IAutoMovieMotionHumanActionContext,
@@ -81,9 +69,7 @@ export function prepareAcquisition<Instant extends string>(
     const bone = read.map(pose)[index]!;
     const wrist = { point: bone.worldPosition, rotation: bone.worldRotation };
     let held: IGrasp["fingers"];
-    const warnings: IAutoMovieMotionError[] = [
-      ...(posed.warnings ?? []),
-    ];
+    const warnings: IAutoMovieMotionError[] = [...(posed.warnings ?? [])];
     if (box?.shape.kind === "box") {
       measure ??= prepareSelectiveSetDownGripMeasure(body, props.side);
       const fingers = grasp.fingers ?? {};
@@ -109,7 +95,9 @@ export function prepareAcquisition<Instant extends string>(
       for (const source of contact.warnings ?? [])
         warnings.push(mapHumanGripGeometryFinding(source, context.offset + closed, context.subject));
       if (!contact.success)
-        return { success: false, value: null, errors: contact.errors.map((source: (typeof contact.errors)[number]): IAutoMovieMotionError => mapHumanGripGeometryFinding(source, context.offset + closed, context.subject)), warnings };
+        return { success: false, value: null, errors: contact.errors.map((
+          source: (typeof contact.errors)[number],
+        ): IAutoMovieMotionError => mapHumanGripGeometryFinding(source, context.offset + closed, context.subject)), warnings };
       if (!contact.value || !received.clear(box.shape, box.frame))
         return { success: true, value: { posture: posed.value }, warnings };
       held = fingers;
@@ -128,7 +116,8 @@ export function prepareAcquisition<Instant extends string>(
         )
       )
         return { success: true, value: { posture: posed.value }, warnings };
-      if (digits.includes("Thumb") && !touches("Thumb")) return { success: true, value: { posture: posed.value }, warnings };
+      if (digits.includes("Thumb") && !touches("Thumb"))
+        return { success: true, value: { posture: posed.value }, warnings };
       if (
         digits.some((digit) => digit !== "Thumb") &&
         !digits.some((digit) => digit !== "Thumb" && touches(digit))
@@ -148,4 +137,16 @@ export function prepareAcquisition<Instant extends string>(
       warnings,
     };
   }
+}
+
+interface IAcquisition {
+  posture: IAutoMovieMotionHumanPosture;
+  grasp?: IGrasp;
+}
+
+interface IAcquisitionFrame {
+  local: ReturnType<typeof AutoMovieCoreRigidTransform.prepareRelative>;
+  rest: ReturnType<typeof readGripSocket>;
+  verify: (grasp: IGrasp, part: IAutoMovieMotionHumanPreparedPart) =>
+    IAutoMovieResult<IAcquisition, IAutoMovieMotionError, null>;
 }

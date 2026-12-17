@@ -25,7 +25,10 @@ export function inspectArchetypeContacts(
 ): IArchetypeContactInspection {
   const readers: Map<string, IAssemblyContactReader> = new Map();
   const members: Map<string, IArchetypeContactMember> = new Map();
-  function declare(name: string, relations: readonly IAssemblyContactRelation[]): void {
+  function declare(
+    name: string,
+    relations: readonly IAssemblyContactRelation[],
+  ): void {
     readers.set(name, prepareAssemblyContacts(relations));
   }
   return {
@@ -36,7 +39,8 @@ export function inspectArchetypeContacts(
     read(time: Packet.ITime, lighting?: string): Packet {
       if (readers.size === 0) {
         if (scope === "vehicles")
-          for (const kind of CAR_RECIPE_KINDS) declare(`car-${kind}`, CAR_CONTACT_RELATIONS[kind]);
+          for (const kind of CAR_RECIPE_KINDS)
+            declare(`car-${kind}`, CAR_CONTACT_RELATIONS[kind]);
         else
           for (const kind of TABLE_KINDS)
             declare(`table-${kind}`, TABLE_CONTACT_RELATIONS[tableSolidArm(kind)]);

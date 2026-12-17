@@ -28,7 +28,10 @@ export function canonicalizeTrebuchetModel(
       part.transform = canonicalizeTrebuchetTransform(part.transform);
     }
   }
-  for (const affordance of engine.affordances as IAutoMovieAffordance<AutoMovieArchetypeTrebuchet.Affordance>[]) {
+  for (
+    const affordance of
+    engine.affordances as IAutoMovieAffordance<AutoMovieArchetypeTrebuchet.Affordance>[]
+  ) {
     affordance.frame = canonicalizeTrebuchetTransform(affordance.frame);
   }
   return engine;

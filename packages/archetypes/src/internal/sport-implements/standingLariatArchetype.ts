@@ -39,7 +39,9 @@ export function standingLariatArchetype(
   const prepared: ReturnType<typeof AutoMovieCoreMotionCatenary.prepare> = AutoMovieCoreMotionCatenary.prepare(
     { from, to, length },
   );
-  function finding(source: IAutoMovieCoreKernelError<AutoMovieCoreMotionCatenary.RefusalKind>): IAutoMovieArchetypeError {
+  function finding(
+    source: IAutoMovieCoreKernelError<AutoMovieCoreMotionCatenary.RefusalKind>,
+  ): IAutoMovieArchetypeError {
     return createArchetypeError({
       kind: "parameter",
       archetype: "lariat",

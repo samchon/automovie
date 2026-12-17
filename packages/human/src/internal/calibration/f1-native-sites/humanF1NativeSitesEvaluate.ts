@@ -17,8 +17,6 @@ import type {
   IAutoMovieViewChain,
 } from "@automovie/interface";
 
-import type { AutoMovieHumanF1NativeSites } from "../../native-body/f1/AutoMovieHumanF1NativeSites";
-import "../../native-body/f1/AutoMovieHumanF1Placing";
 import { humanConicLoftAxis } from "../../conic/conic-loft/humanConicLoftAxis";
 import { humanConicLoftReader } from "../../conic/conic-loft/humanConicLoftReader";
 import { humanConicLoftSource } from "../../conic/conic-loft/humanConicLoftSource";
@@ -30,6 +28,8 @@ import { humanPathRunsNearest } from "../../kinematics/path-runs/humanPathRunsNe
 import { humanPathRunsPlace } from "../../kinematics/path-runs/humanPathRunsPlace";
 import { humanSegmentFrameMid } from "../../kinematics/segment-frame/humanSegmentFrameMid";
 import { humanSegmentFrameUnit } from "../../kinematics/segment-frame/humanSegmentFrameUnit";
+import type { AutoMovieHumanF1NativeSites } from "../../native-body/f1/AutoMovieHumanF1NativeSites";
+import "../../native-body/f1/AutoMovieHumanF1Placing";
 import { humanCalibratedSection } from "../../result/humanCalibratedSection";
 import { humanCalibratedValue } from "../../result/humanCalibratedValue";
 import { HUMAN_F1_HEAD_SITE_MM } from "../f1-native-sites-data/HUMAN_F1_HEAD_SITE_MM";
@@ -45,7 +45,9 @@ import { humanF1NativeSitesWindows } from "./humanF1NativeSitesWindows";
 /**
  * The ANSUR II and ISO 8559-1 sites of the native path read by their definitions on `input` itself.
  */
-export function humanF1NativeSitesEvaluate(input: AutoMovieHumanF1NativeSites.IInput): AutoMovieHumanF1NativeSites.ISites {
+export function humanF1NativeSitesEvaluate(
+  input: AutoMovieHumanF1NativeSites.IInput,
+): AutoMovieHumanF1NativeSites.ISites {
   const { trunk, arm, hand, leg, breast } = input.body;
   function point(name: string): AutoMovieVector3Tuple {
     return input.point(name);
@@ -78,7 +80,12 @@ export function humanF1NativeSitesEvaluate(input: AutoMovieHumanF1NativeSites.II
   const armAxis: IAutoMovieViewAxis.IAxis = humanConicLoftAxis(arm);
   const handAxis: IAutoMovieViewAxis.IAxis = humanConicLoftAxis(hand);
   const legAxis: IAutoMovieViewAxis.IAxis = humanConicLoftAxis(leg);
-  function site(family: AutoMovieHumanF1NativeSites.ISite["family"], station: number, definition: string, basis: AutoMovieHumanF1NativeSites.ISite["basis"]): AutoMovieHumanF1NativeSites.ISite {
+  function site(
+    family: AutoMovieHumanF1NativeSites.ISite["family"],
+    station: number,
+    definition: string,
+    basis: AutoMovieHumanF1NativeSites.ISite["basis"],
+  ): AutoMovieHumanF1NativeSites.ISite {
     const ends: number[] = paths[family];
     const names: readonly string[] = HUMAN_F1_SITE_ENDS[family];
     const { run, tau } = humanPathRunsPlace(station, ends);
@@ -98,7 +105,8 @@ export function humanF1NativeSitesEvaluate(input: AutoMovieHumanF1NativeSites.II
   const trunkSource: ReturnType<typeof AutoMovieCoreLoftViewSource.create> = AutoMovieCoreLoftViewSource.create(
     humanConicLoftSource(trunk),
   );
-  if (trunkSource === null || !trunkSource.success) throw new Error("native sites need the trunk's bare source");
+  if (trunkSource === null || !trunkSource.success)
+    throw new Error("native sites need the trunk's bare source");
   const bare = trunkSource.value;
   // Null where the bare source has no section at the station.
   function posterior(s: number): number | null {
@@ -120,8 +128,10 @@ export function humanF1NativeSitesEvaluate(input: AutoMovieHumanF1NativeSites.II
   const navel: IAutoMovieLoftRelief | undefined = (trunk.reliefs ?? []).find(
     (relief: IAutoMovieLoftRelief): boolean => relief.name === "trunk.navel",
   );
-  if (navel === undefined) throw new Error("native sites need the trunk's navel net");
-  const median: number = navel.phases.start + AutoMovieCoreLoftRelief.width(navel) / 2;
+  if (navel === undefined)
+    throw new Error("native sites need the trunk's navel net");
+  const median: number = navel.phases.start +
+    AutoMovieCoreLoftRelief.width(navel) / 2;
   const omphalion: number = humanPathRunsExtreme(
     (s: number): number =>
       Math.abs(AutoMovieCoreLoftRelief.height(navel, s, median)[0]),
@@ -133,9 +143,12 @@ export function humanF1NativeSitesEvaluate(input: AutoMovieHumanF1NativeSites.II
 
   // ISO 8559-1 5.3.8 under bust level, "directly below breast": the lowest trunk station of the stored side's mammary landmark loop.
   const loop: IAutoMovieConstructionPortLoop | undefined = input.roots.breast[0];
-  if (loop?.shape === undefined) throw new Error("native sites need the mammary loop's column controls");
+  if (loop?.shape === undefined)
+    throw new Error("native sites need the mammary loop's column controls");
   const underbust: number = Math.min(
-    ...AutoMovieCoreConstructionPortCurve.chart(loop, loop.shape.length).addresses.map(([s]: [number, number]): number => s),
+    ...AutoMovieCoreConstructionPortCurve.chart(loop, loop.shape.length).addresses.map((
+      [s]: [number, number],
+    ): number => s),
   );
 
   // ISO 8559-1 5.3.4 bust point level, the bust's most anterior point (on the bare breast, not in a bra): the breast source's
@@ -145,7 +158,10 @@ export function humanF1NativeSitesEvaluate(input: AutoMovieHumanF1NativeSites.II
   );
   let apex: AutoMovieVector3Tuple | null = null;
   for (let i: number = 0; i <= 64; ++i) {
-    const s: number = breastReader.domain[0] + ((breastReader.domain[1] - breastReader.domain[0]) * i) / 64;
+    const s: number = breastReader.domain[0] +
+      ((breastReader.domain[1] -
+      breastReader.domain[0]) *
+      i) / 64;
     const at: (phase: number) => readonly number[] = humanCalibratedSection(
       breastReader.pointAt(s),
     );
@@ -158,7 +174,11 @@ export function humanF1NativeSitesEvaluate(input: AutoMovieHumanF1NativeSites.II
 
   // The limbs: ANSUR II and ISO 8559-1 girth sites by their landmarks (the limb law's `sites`).
   // Each reader yields null where the family's section is faulted.
-  function girth(family: IAutoMovieHumanConicLoft.IFamily): ((s: number) => number | null) {
+  function girth(
+    family: IAutoMovieHumanConicLoft.IFamily,
+  ): ((
+    s: number,
+  ) => number | null) {
     const read: (s: number) => number[] = humanConicLoftReader(family);
     return (s: number): number | null => {
       const section: IAutoMovieViewChain.ISection = humanConicSectionChain(
@@ -173,11 +193,13 @@ export function humanF1NativeSitesEvaluate(input: AutoMovieHumanF1NativeSites.II
         const phi: number = (2 * Math.PI * j) / HUMAN_F1_SITE_GIRTH_PHASES;
         const r: number = AutoMovieCoreViewChain.radius(section, phi);
         const q: [number, number] = [r * Math.cos(phi), r * Math.sin(phi)];
-        if (previous !== null) total += Math.hypot(q[0] - previous[0], q[1] - previous[1]);
+        if (previous !== null)
+          total += Math.hypot(q[0] - previous[0], q[1] - previous[1]);
         first ??= q;
         previous = q;
       }
-      return total + Math.hypot(first![0] - previous![0], first![1] - previous![1]);
+      return total +
+        Math.hypot(first![0] - previous![0], first![1] - previous![1]);
     };
   }
   const armLength: number = armRuns.at(-1)!;
@@ -187,13 +209,17 @@ export function humanF1NativeSitesEvaluate(input: AutoMovieHumanF1NativeSites.II
   const legGirth: (s: number) => number | null = girth(leg);
   const crotchHeight: number = trunkAxis.at(trunk.knots[0]!).origin[1]!;
   let thigh: number = 0;
-  while (thigh < legRuns[1]! && legAxis.at(thigh).origin[1]! > crotchHeight) thigh += 0.25;
+  while (thigh < legRuns[1]! && legAxis.at(thigh).origin[1]! > crotchHeight)
+    thigh += 0.25;
 
   // A digit's site: ISO 7250-1 takes a finger's breadth at a named joint (the proximal one between the proximal and the middle
   // phalanx), so the site is the station of the digit's path at its second centre, the first joint along it past its root. A digit's
   // first knot, where the caliper stood before, is where its fitted skin begins: no joint, and inside the palm's or the foot's envelope
   // once a digit's family starts at its root joint.
-  function digit(family: IAutoMovieHumanConicLoft.IFamily, what: string): IDigitSite {
+  function digit(
+    family: IAutoMovieHumanConicLoft.IFamily,
+    what: string,
+  ): IDigitSite {
     return ({
       family: family.name,
       station: humanPathRunsJoints(family.centres, family.halves)[1]!,

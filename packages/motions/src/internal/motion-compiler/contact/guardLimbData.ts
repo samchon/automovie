@@ -10,12 +10,19 @@ export function guardLimbData(root: object): (() => boolean) | undefined {
   const sources: Set<object> = new Set([root]);
   for (const source of sources) {
     const prototype: unknown = Object.getPrototypeOf(source);
-    if (prototype !== Object.prototype && prototype !== Array.prototype && prototype !== null)
+    if (
+      prototype !== Object.prototype &&
+      prototype !== Array.prototype &&
+      prototype !== null
+    )
       return undefined;
     const fields: string[] = Object.getOwnPropertyNames(source);
     const values: unknown[] = [];
     for (const field of fields) {
-      const entry: PropertyDescriptor | undefined = Object.getOwnPropertyDescriptor(source, field);
+      const entry: PropertyDescriptor | undefined = Object.getOwnPropertyDescriptor(
+        source,
+        field,
+      );
       if (entry === undefined || !("value" in entry)) return undefined;
       const value: unknown = entry.value;
       if (typeof value === "function") return undefined;
@@ -30,8 +37,16 @@ export function guardLimbData(root: object): (() => boolean) | undefined {
           Object.getOwnPropertyNames(source).length !== fields.length)
         return false;
       for (let i: number = 0; i < fields.length; ++i) {
-        const entry: PropertyDescriptor | undefined = Object.getOwnPropertyDescriptor(source, fields[i]!);
-        if (entry === undefined || !("value" in entry) || !Object.is(entry.value, values[i]))
+        const entry: PropertyDescriptor | undefined = Object.getOwnPropertyDescriptor(
+          source,
+          fields[i]!,
+        );
+        if (
+          entry === undefined ||
+          !("value" in
+          entry) ||
+          !Object.is(entry.value, values[i])
+        )
           return false;
       }
     }

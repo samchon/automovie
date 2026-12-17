@@ -38,15 +38,18 @@ export function fingerActsRegrasp(
   );
   if (!clock.success) return clock;
   const phases: typeof clock.value = clock.value;
-  const prepared: ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> = REGRASP(context, {
-    clocks: [phases],
-    operands: [
-      {
-        type: "custodyRegrip",
-        props: { prop, side, move, start: "start", end: "end" },
-      },
-    ],
-  });
+  const prepared: ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> = REGRASP(
+    context,
+    {
+      clocks: [phases],
+      operands: [
+        {
+          type: "custodyRegrip",
+          props: { prop, side, move, start: "start", end: "end" },
+        },
+      ],
+    },
+  );
   return clock.warnings === undefined
     ? prepared
     : {

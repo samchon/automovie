@@ -83,6 +83,8 @@ export namespace IAutoMovieHumanGlutealConnection {
      * Exact candidate-ring contact query; a retained original root must publish
      * its own matching contact reader.
      */
-    contact(phi: number): IAutoMovieResult<IContact, IAutoMovieGeometryError, null>;
+    contact(
+      phi: number,
+    ): IAutoMovieResult<IContact, IAutoMovieGeometryError, null>;
   }
 }

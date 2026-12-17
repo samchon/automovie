@@ -32,7 +32,8 @@ export class GjkEnclosure {
 
   private product(a: number, b: number): IGjkInterval {
     if (a === 0 || b === 0) return gjkZeroInterval;
-    if (a === 1 || b === 1 || a === -1 || b === -1) return toGjkExactInterval(a * b);
+    if (a === 1 || b === 1 || a === -1 || b === -1)
+      return toGjkExactInterval(a * b);
     const value: number = a * b;
     return this.rounded(value, readGjkProductError(a, b, value));
   }
@@ -165,9 +166,7 @@ export class GjkEnclosure {
     const largest: number = Math.max(ax, ay, az);
     if (!Number.isFinite(largest) || largest === 0) return largest;
     const scale: number =
-      largest < NORM_FAST_MIN || largest > NORM_FAST_MAX
-        ? largest
-        : 1;
+      largest < NORM_FAST_MIN || largest > NORM_FAST_MAX ? largest : 1;
     let sx: number = ax;
     let sy: number = ay;
     let sz: number = az;
@@ -193,7 +192,10 @@ export class GjkEnclosure {
     return productGjkUpper(length, scale, length * scale);
   }
 
-  public vectorSum(a: IGjkEnclosedVector, b: IGjkEnclosedVector): IGjkEnclosedVector {
+  public vectorSum(
+    a: IGjkEnclosedVector,
+    b: IGjkEnclosedVector,
+  ): IGjkEnclosedVector {
     return [this.add(a[0], b[0]), this.add(a[1], b[1]), this.add(a[2], b[2])];
   }
 
@@ -206,11 +208,17 @@ export class GjkEnclosure {
       : [low[0], this.sum(a[1], -b[0])[1]];
   }
 
-  public difference(a: IGjkEnclosedVector, b: IGjkEnclosedVector): IGjkEnclosedVector {
+  public difference(
+    a: IGjkEnclosedVector,
+    b: IGjkEnclosedVector,
+  ): IGjkEnclosedVector {
     return [this.sub(a[0], b[0]), this.sub(a[1], b[1]), this.sub(a[2], b[2])];
   }
 
-  public scale(a: IGjkEnclosedVector, factor: IGjkInterval): IGjkEnclosedVector {
+  public scale(
+    a: IGjkEnclosedVector,
+    factor: IGjkInterval,
+  ): IGjkEnclosedVector {
     return [
       this.multiply(a[0], factor),
       this.multiply(a[1], factor),
@@ -225,7 +233,10 @@ export class GjkEnclosure {
     );
   }
 
-  public cross(a: IGjkEnclosedVector, b: IGjkEnclosedVector): IGjkEnclosedVector {
+  public cross(
+    a: IGjkEnclosedVector,
+    b: IGjkEnclosedVector,
+  ): IGjkEnclosedVector {
     return [
       this.add(
         this.multiply(a[1], b[2]),

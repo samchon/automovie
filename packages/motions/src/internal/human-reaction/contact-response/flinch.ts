@@ -87,7 +87,8 @@ export function flinch(
   const target: ReturnType<typeof AutoMovieMotionHumanFrame.of> | undefined = p.target === undefined
     ? undefined
     : AutoMovieMotionHumanFrame.of(context, { target: p.target });
-  if (target?.success === false) return withContactWarnings(target, strength, timed);
+  if (target?.success === false)
+    return withContactWarnings(target, strength, timed);
   const toward: IAutoMovieMotionHumanTrunk.IToward =
     target === undefined
       ? { type: "heading", azimuth: 180 }
@@ -117,7 +118,9 @@ export function flinch(
         // A palm before the face, a forearm's radius and half a hand off its
         // skin, on the arm's own side of it.
         const off: number = context.body.measure.hand * 0.5;
-        function goal(side: AutoMovieHumanSide): Parameters<typeof prepareFlinch>[2]["cover"][AutoMovieHumanSide] {
+        function goal(
+          side: AutoMovieHumanSide,
+        ): Parameters<typeof prepareFlinch>[2]["cover"][AutoMovieHumanSide] {
           return {
             side,
             start: "start",

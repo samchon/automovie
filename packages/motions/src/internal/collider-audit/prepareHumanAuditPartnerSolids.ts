@@ -38,8 +38,12 @@ export function prepareHumanAuditPartnerSolids(
   return (sample: number, reverse: boolean, reading: IReading): IReading => {
     if (reading.apart) return reading;
     const { index } = reading;
-    const i: number = reverse ? index % rows.length : Math.floor(index / columns.length);
-    const j: number = reverse ? Math.floor(index / rows.length) : index % columns.length;
+    const i: number = reverse
+      ? index % rows.length
+      : Math.floor(index / columns.length);
+    const j: number = reverse
+      ? Math.floor(index / rows.length)
+      : index % columns.length;
     const key: number = i * columns.length + j;
     let read = readers.get(key);
     if (read === undefined) {
@@ -53,7 +57,10 @@ export function prepareHumanAuditPartnerSolids(
     const a = rows[i]!.bone;
     const b = columns[j]!.bone;
     return {
-      index, base, apart: false, depth: -gap,
+      index,
+      base,
+      apart: false,
+      depth: -gap,
       pair: { a: reverse ? b : a, b: reverse ? a : b, depth: -gap, time: 0 },
     };
   };

@@ -147,7 +147,9 @@ export namespace AutoMovieArchetypeEnvironmentFurnishing {
    * @returns A room module whose placement yields stage nodes and prop claims
    *   or reports the table capacity or clearance that prevented furnishing.
    */
-  export function cafeKit(params: ICafeKitParams): IAutoMovieEnvironmentItem["use"] {
+  export function cafeKit(
+    params: ICafeKitParams,
+  ): IAutoMovieEnvironmentItem["use"] {
     return createCafeKit(params);
   }
 
@@ -240,7 +242,9 @@ export namespace AutoMovieArchetypeEnvironmentFurnishing {
    * @returns A room module that produces stage nodes and operative prop
    *   records or reports the capacity or clearance that prevented furnishing.
    */
-  export function gymKit(params: IGymKitParams): IAutoMovieEnvironmentItem["use"] {
+  export function gymKit(
+    params: IGymKitParams,
+  ): IAutoMovieEnvironmentItem["use"] {
     return createGymKit(params);
   }
 

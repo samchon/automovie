@@ -11,7 +11,9 @@ import { collectOwnedResources } from "./collectOwnedResources";
  * Leave textures with their owners. Attempt all collected resources and rethrow
  * the stored failure on later calls.
  */
-export function createSceneSubtreeRetirement(group: THREE.Object3D): () => void {
+export function createSceneSubtreeRetirement(
+  group: THREE.Object3D,
+): () => void {
   // The constructed model owns these resources even if an inspection later
   // substitutes a material or a disposal event changes the scene graph.
   const resources: readonly AutoMovieRenderSceneResource.IOwnedResource[] =

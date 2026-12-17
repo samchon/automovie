@@ -31,7 +31,9 @@ export function prepareRoutedHumanTravel(
   context: IAutoMovieMotionHumanActionContext,
   props: IAutoMovieMotionHumanBase.IRoute &
     Pick<IAutoMovieMotionHumanBase.IRouteMeasure, "stance">,
-): (t: number) => IAutoMovieResult<IHumanPlan, IAutoMovieMotionError, IHumanPlan | null> {
+): (
+  t: number,
+) => IAutoMovieResult<IHumanPlan, IAutoMovieMotionError, IHumanPlan | null> {
   const pace: IAutoMovieMotionHumanBase.IRoute["pace"] = props.pace;
   const gait: IAutoMovieMotionHumanWalkGait =
     pace !== undefined && running(pace)
@@ -66,7 +68,9 @@ export function prepareRoutedHumanTravel(
     typeof props.facing === "object" && props.facing.type === "yaw"
       ? props.facing
       : undefined;
-  return (t: number): IAutoMovieResult<IHumanPlan, IAutoMovieMotionError, IHumanPlan | null> => {
+  return (
+    t: number,
+  ): IAutoMovieResult<IHumanPlan, IAutoMovieMotionError, IHumanPlan | null> => {
     const arrived: ReturnType<Reader> = arrivalAt(t);
     if (!arrived.success) return arrived;
     const warnings: IAutoMovieMotionError[] = [...(arrived.warnings ?? [])];
@@ -85,12 +89,14 @@ export function prepareRoutedHumanTravel(
     if (viaAt !== undefined && via !== undefined)
       for (const read of viaAt) {
         const waypoint: ReturnType<Reader> = read(t);
-        if (!waypoint.success) return withContactWarnings(waypoint, { warnings });
+        if (!waypoint.success)
+          return withContactWarnings(waypoint, { warnings });
         warnings.push(...(waypoint.warnings ?? []));
         via.push(waypoint.value.position);
       }
     const target: ReturnType<Reader> | undefined = toward?.(t);
-    if (target?.success === false) return withContactWarnings(target, { warnings });
+    if (target?.success === false)
+      return withContactWarnings(target, { warnings });
     warnings.push(...(target?.warnings ?? []));
     const facing: IAutoMovieMotionHumanWalkParams["facing"] =
       target === undefined

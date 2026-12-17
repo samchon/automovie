@@ -30,7 +30,9 @@ export function writeAngles(
           authored[AutoMovieCoreBoneIndex[joint.bone]] === undefined,
       ),
       ...authored.filter(
-        (joint: IAutoMovieJointPose | undefined): joint is IAutoMovieJointPose =>
+        (
+          joint: IAutoMovieJointPose | undefined,
+        ): joint is IAutoMovieJointPose =>
           joint !== undefined,
       ),
     ],

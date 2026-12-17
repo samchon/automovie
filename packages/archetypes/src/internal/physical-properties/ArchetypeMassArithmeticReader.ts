@@ -3,4 +3,6 @@ import type { IArchetypeMassArithmeticDyadic } from "./IArchetypeMassArithmeticD
 /**
  * The exact binary64 reader every exceptional calculation shares.
  */
-export type ArchetypeMassArithmeticReader = (value: number) => IArchetypeMassArithmeticDyadic;
+export type ArchetypeMassArithmeticReader = (
+  value: number,
+) => IArchetypeMassArithmeticDyadic;

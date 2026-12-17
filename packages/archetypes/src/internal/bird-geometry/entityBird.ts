@@ -55,7 +55,9 @@ export function entityBird(
     rig: {
       ...entity.rig,
       bones: entity.rig.bones.map(
-        (bone: IAutoMovieArticulatedRig.IBone): IAutoMovieArticulatedRig.IBone =>
+        (
+          bone: IAutoMovieArticulatedRig.IBone,
+        ): IAutoMovieArticulatedRig.IBone =>
           legs.has(bone.bone) ? { ...bone, joint: LEG_JOINT } : bone,
       ),
     },

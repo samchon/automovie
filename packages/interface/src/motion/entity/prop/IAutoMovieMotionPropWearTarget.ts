@@ -1,5 +1,5 @@
-import type { IAutoMovieMotionPropWear } from "./IAutoMovieMotionPropWear";
 import type { IAutoMovieMotionTarget } from "../../target/IAutoMovieMotionTarget";
+import type { IAutoMovieMotionPropWear } from "./IAutoMovieMotionPropWear";
 
 /** A binding to a scene point, such as a chair's back. */
 export interface IAutoMovieMotionPropWearTarget

@@ -24,8 +24,13 @@ import { squareMotionKeyFraction } from "./squareMotionKeyFraction";
  * Estimate the peak speed of a cubic Hermite segment over its unit share, or
  * `undefined` when the certified enclosure is wider than 2⁻⁴⁰ relative.
  */
-export function hermitePeak(rates: readonly IHermiteRate[]): number | undefined {
-  const evaluate = ({ a, b, c }: IHermiteRate, u: IMotionKeyFraction): IMotionKeyFraction =>
+export function hermitePeak(
+  rates: readonly IHermiteRate[],
+): number | undefined {
+  const evaluate = (
+    { a, b, c }: IHermiteRate,
+    u: IMotionKeyFraction,
+  ): IMotionKeyFraction =>
     addMotionKeyFractions(
       c,
       multiplyMotionKeyFractions(
@@ -33,7 +38,9 @@ export function hermitePeak(rates: readonly IHermiteRate[]): number | undefined 
         addMotionKeyFractions(b, multiplyMotionKeyFractions(a, u)),
       ),
     );
-  const normSquared = (values: readonly IMotionKeyFraction[]): IMotionKeyFraction =>
+  const normSquared = (
+    values: readonly IMotionKeyFraction[],
+  ): IMotionKeyFraction =>
     dotMotionKeyFractions(values, values);
   const endpoint: IMotionKeyFraction = maxMotionKeyFraction(
     normSquared(rates.map(({ c }: IHermiteRate): IMotionKeyFraction => c)),
@@ -69,13 +76,16 @@ export function hermitePeak(rates: readonly IHermiteRate[]): number | undefined 
     MOTION_KEY_ZERO,
   ];
   for (const { a, b, c } of rates) {
-    stationarity[0] = addMotionKeyFractions(stationarity[0]!, multiplyMotionKeyFractions(b, c));
+    stationarity[0] =
+      addMotionKeyFractions(stationarity[0]!, multiplyMotionKeyFractions(b, c));
     stationarity[1] = addMotionKeyFractions(
       stationarity[1]!,
       addMotionKeyFractions(squareMotionKeyFraction(b), scaleMotionKeyFraction(multiplyMotionKeyFractions(a, c), 2n)),
     );
-    stationarity[2] = addMotionKeyFractions(stationarity[2]!, scaleMotionKeyFraction(multiplyMotionKeyFractions(a, b), 3n));
-    stationarity[3] = addMotionKeyFractions(stationarity[3]!, scaleMotionKeyFraction(squareMotionKeyFraction(a), 2n));
+    stationarity[2] =
+      addMotionKeyFractions(stationarity[2]!, scaleMotionKeyFraction(multiplyMotionKeyFractions(a, b), 3n));
+    stationarity[3] =
+      addMotionKeyFractions(stationarity[3]!, scaleMotionKeyFraction(squareMotionKeyFraction(a), 2n));
   }
   return solveUnitPolynomialRoots(
     stationarity,
@@ -106,7 +116,8 @@ export function hermitePeak(rates: readonly IHermiteRate[]): number | undefined 
         lower = maxMotionKeyFraction(lower, lowerSquared);
         upper = maxMotionKeyFraction(upper, upperSquared);
       }
-      if (compareMotionKeyFractions(lower, upper) === 0) return sqrtMotionKeyFraction(lower, 0);
+      if (compareMotionKeyFractions(lower, upper) === 0)
+        return sqrtMotionKeyFraction(lower, 0);
       const L: number = sqrtMotionKeyFraction(lower, -1);
       const U: number = sqrtMotionKeyFraction(upper, 1);
       if (U === Infinity) return undefined;

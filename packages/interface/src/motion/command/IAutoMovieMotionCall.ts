@@ -1,5 +1,5 @@
-import type { IAutoMovieMotionDefinition } from "./IAutoMovieMotionDefinition";
 import type { IAutoMovieMotionArgument } from "./IAutoMovieMotionArgument";
+import type { IAutoMovieMotionDefinition } from "./IAutoMovieMotionDefinition";
 
 /** Enter a new scope with explicit local bindings. */
 export interface IAutoMovieMotionCall {

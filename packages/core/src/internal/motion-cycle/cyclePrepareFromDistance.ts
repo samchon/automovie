@@ -4,8 +4,8 @@ import type {
   IAutoMovieSpeedProfile,
 } from "@automovie/interface";
 
-import { AutoMovieCoreKeyframeSearch } from "../../math/optimization/AutoMovieCoreKeyframeSearch";
 import { AutoMovieCoreMath } from "../../math/algebra/AutoMovieCoreMath";
+import { AutoMovieCoreKeyframeSearch } from "../../math/optimization/AutoMovieCoreKeyframeSearch";
 import type { IAutoMovieCoreKernelError } from "../../motion/evaluation/IAutoMovieCoreKernelError";
 import type { IPhase as IMotionCycleDistancePhase } from "../motion-profile/motion-cycle-distance/IPhase";
 import type { IPrepared as IMotionCycleDistancePrepared } from "../motion-profile/motion-cycle-distance/IPrepared";

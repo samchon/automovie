@@ -15,7 +15,8 @@ export function read(
 ): IAutoMovieViewSectionField.IRead {
   const fault: string | null =
     validate(prepared);
-  if (fault !== null) return refuseGeometry("surface", fault, { path: "$input.prepared" });
+  if (fault !== null)
+    return refuseGeometry("surface", fault, { path: "$input.prepared" });
   const ray: IAutoMovieViewConic.IRay | null = conicRead(
     prepared.geometry,
     phi,

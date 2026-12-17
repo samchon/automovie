@@ -46,17 +46,28 @@ export function repairPinchTransport(
   );
   let encode: ReturnType<typeof prepareEncodeHumanArm> | undefined;
   function trial(arm: IAutoMovieMotionHumanPreparedLimb) {
-    const next = arm === track ? part : {
-      ...part,
-      tracks: part.tracks.map((row) => row === track ? arm : row),
-    };
+    const next = arm === track
+      ? part
+      : {
+          ...part,
+          tracks: part.tracks.map((row) => row === track ? arm : row),
+        };
     const sample = AutoMovieMotionHumanEvaluator.prepareRead(body, {
-      ...next, tracks: orderHumanTracks(next.tracks, next.inputs), end: track.end, interrupts: {},
+      ...next,
+      tracks: orderHumanTracks(next.tracks, next.inputs),
+      end: track.end,
+      interrupts: {},
     });
     function bones(time: number) {
-      return body.poseResolution.resolveMap(display(sample(time, [], undefined, base)));
+      return body.poseResolution.resolveMap(
+        display(sample(time, [], undefined, base)),
+      );
     }
-    function depth(time: number, rows?: Map<number, number>, offset: number = 0): number {
+    function depth(
+      time: number,
+      rows?: Map<number, number>,
+      offset: number = 0,
+    ): number {
       let worst = 0;
       for (const pair of within(place(bones(time)), [])) {
         if (pair.depth > 0)
@@ -77,7 +88,13 @@ export function repairPinchTransport(
     return { arm, next, depth, coordinates };
   }
   let current = trial(track);
-  for (const [from, to] of [[track.start, capture], [release, track.end]] as const) {
+  for (
+    const [from, to] of
+    [
+      [track.start, capture],
+      [release, track.end],
+    ] as const
+  ) {
     if (from >= to) continue;
     const grid = readHumanArmFrameGrid(from, (from + to) / 2, to);
     let peak = from;
@@ -96,7 +113,10 @@ export function repairPinchTransport(
     const witnesses = new Set<number>([peak]);
     const source = current.arm.position;
     const h = AutoMovieCoreFilmTolerance.REFINEMENT;
-    const limit = preparePickUpExcursion(from, peak, to).travel("position", source);
+    const limit = preparePickUpExcursion(from, peak, to).travel(
+      "position",
+      source,
+    );
     if (!(limit > 0 && Number.isFinite(limit))) continue;
     const cap = body.measure.forearmRadius / h;
     const step = Math.min(peak - from, to - peak) * Math.min(0.5, h / limit);
@@ -115,7 +135,10 @@ export function repairPinchTransport(
       const position = change(displacement, (excess) => {
         rows.set(-1, excess(bend(displacement)));
       });
-      const candidate = trial({ ...current.arm, position: position ?? bend(displacement) });
+      const candidate = trial({
+        ...current.arm,
+        position: position ?? bend(displacement),
+      });
       let offset = 0;
       let clear = true;
       for (const time of witnesses) {
@@ -127,7 +150,10 @@ export function repairPinchTransport(
         for (const time of checks) {
           if (witnesses.has(time)) continue;
           const contacts = new Map<number, number>();
-          if (candidate.depth(time, contacts, offset) > HUMAN_ARM_TRAJECTORY_DEPTH) {
+          if (
+            candidate.depth(time, contacts, offset) >
+            HUMAN_ARM_TRAJECTORY_DEPTH
+          ) {
             witnesses.add(time);
             for (const [index, value] of contacts) rows.set(index, value);
             offset += count * count;
@@ -137,11 +163,25 @@ export function repairPinchTransport(
         if (clear) checkRates = true;
       }
       if (checkRates) {
-        const rates = preparePickUpRates(from, peak, to, current.coordinates, current.arm, summit);
-        if (!rates(candidate.coordinates, (excess) => rows.set(-2, excess(candidate.coordinates))))
+        const rates = preparePickUpRates(
+          from,
+          peak,
+          to,
+          current.coordinates,
+          current.arm,
+          summit,
+        );
+        if (
+          !rates(candidate.coordinates, (excess) => rows.set(-2, excess(candidate.coordinates)))
+        )
           clear = false;
       }
-      return { rows, accepted: inspect && clear && position !== undefined ? candidate : undefined };
+      return {
+        rows,
+        accepted: inspect && clear && position !== undefined
+          ? candidate
+          : undefined,
+      };
     }
     for (let pass = 0; pass <= HUMAN_CLEARANCE_ROUNDS; ++pass) {
       const centre = probe(parameters, true);

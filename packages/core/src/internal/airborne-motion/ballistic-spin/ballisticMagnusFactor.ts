@@ -12,5 +12,11 @@ export function ballisticMagnusFactor(
   if (radius === 0 || magnus === 0 || density === 0) return 0;
   // MuJoCo da8449a, engine_passive.c, mj_viscousForces (Apache-2.0).
   // The spherical ellipsoid has volume 4πr³/3 and no Kutta lift.
-  return (magnus * density * ((4 / 3) * Math.PI * powBinary64(radius, 3))) / spin.mass;
+  return (magnus *
+    density *
+    ((4 /
+    3) *
+    Math.PI *
+    powBinary64(radius, 3))) /
+    spin.mass;
 }

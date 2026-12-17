@@ -1,11 +1,11 @@
 import type { AutoMovieHumanoidBone } from "../../../skeleton/AutoMovieHumanoidBone";
+import type { IAutoMovieMotionHumanVariation } from "../authoring/IAutoMovieMotionHumanVariation";
+import type { IAutoMovieMotionHumanPosture } from "../posture/IAutoMovieMotionHumanPosture";
+import type { IAutoMovieMotionHumanPhases } from "../timing/IAutoMovieMotionHumanPhases";
 import type { IAutoMovieMotionHumanClearanceEntity } from "./IAutoMovieMotionHumanClearanceEntity";
 import type { IAutoMovieMotionHumanClearanceObstacles } from "./IAutoMovieMotionHumanClearanceObstacles";
 import type { IAutoMovieMotionHumanClearanceOwn } from "./IAutoMovieMotionHumanClearanceOwn";
 import type { IAutoMovieMotionHumanClearancePerformer } from "./IAutoMovieMotionHumanClearancePerformer";
-import type { IAutoMovieMotionHumanPhases } from "../timing/IAutoMovieMotionHumanPhases";
-import type { IAutoMovieMotionHumanPosture } from "../posture/IAutoMovieMotionHumanPosture";
-import type { IAutoMovieMotionHumanVariation } from "../authoring/IAutoMovieMotionHumanVariation";
 
 /**
  * Clearance between body parts and what they must not pass through

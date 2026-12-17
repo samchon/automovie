@@ -75,7 +75,8 @@ function prepareRoute(
   const heldBrace: boolean =
     AutoMovieCoreVector3.distance(hand, world(brace.frame.translation)) <
     AutoMovieCoreVector3.distance(hand, world(hold.frame.translation));
-  const own: boolean = props.partner === undefined || props.partner === context.subject;
+  const own: boolean = props.partner === undefined ||
+    props.partner === context.subject;
   const partner: ReturnType<typeof context.performer> | undefined =
     own ? undefined : context.performer(props.partner!);
   const crownFrame: ReturnType<ReturnType<typeof AutoMovieMotionHumanFrame.prepareAt>> = AutoMovieMotionHumanFrame.prepareAt(context, {
@@ -114,7 +115,10 @@ function prepareRoute(
     socket,
     own ? actor : receiving,
   );
-  if (height === undefined || Math.abs(height) > AutoMovieCoreFilmTolerance.SITE)
+  if (
+    height === undefined ||
+    Math.abs(height) > AutoMovieCoreFilmTolerance.SITE
+  )
     return withContactWarnings(
       refuseWear(props.wear, "the displayed head must support the helmet at the crown"),
       handFrame, crownFrame,
@@ -166,7 +170,8 @@ function prepareRoute(
     lifted,
     placed,
   );
-  if (failure !== undefined) return withContactWarnings(failure, handFrame, crownFrame);
+  if (failure !== undefined)
+    return withContactWarnings(failure, handFrame, crownFrame);
 
   function certify(
     phase: string,

@@ -48,10 +48,18 @@ export function visitHumanScalpSites(
       if (cumulative[mid]! > u) hi = mid;
       else lo = mid;
     }
-    const azimuth: number = step * (lo + (u - cumulative[lo]!) / (cumulative[hi]! - cumulative[lo]!));
+    const azimuth: number = step *
+      (lo +
+      (u -
+      cumulative[lo]!) / (cumulative[hi]! -
+      cumulative[lo]!));
     const limit: number = extent(azimuth);
-    const polar: number = 2 * Math.asin(Math.sqrt((i + 0.5) / count) * Math.sin(limit / 2));
+    const polar: number = 2 *
+      Math.asin(Math.sqrt((i + 0.5) / count) * Math.sin(limit / 2));
     const radius: number = polar / limit;
-    visit({ azimuth, polar, radius, sample: surface.sample(azimuth, 1 - radius) }, i);
+    visit(
+      { azimuth, polar, radius, sample: surface.sample(azimuth, 1 - radius) },
+      i,
+    );
   }
 }

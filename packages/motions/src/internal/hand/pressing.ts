@@ -212,7 +212,8 @@ export function pressing<Instant extends string>(
           poses.push(pose);
         },
   );
-  if (errors.length !== 0) return { success: false, value: null, errors, ...(warnings.length === 0 ? {} : { warnings }) };
+  if (errors.length !== 0)
+    return { success: false, value: null, errors, ...(warnings.length === 0 ? {} : { warnings }) };
   const certified: ReturnType<NonNullable<typeof audit>["certify"]> | undefined = audit?.certify(
     tracks,
     poses,
@@ -220,7 +221,8 @@ export function pressing<Instant extends string>(
     stops.at(-1)!.time,
   );
   warnings.push(...(certified?.warnings ?? []));
-  if (certified?.success === false) return { ...certified, ...(warnings.length === 0 ? {} : { warnings }) };
+  if (certified?.success === false)
+    return { ...certified, ...(warnings.length === 0 ? {} : { warnings }) };
   const driven: ReturnType<typeof pressDrive> | undefined = drive === undefined
     ? undefined
     : pressDrive(context, keys[0]!.target, drive, stops);

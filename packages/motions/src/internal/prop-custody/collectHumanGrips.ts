@@ -61,7 +61,8 @@ export function collectHumanGrips(
     for (const source of sources) {
       if (source.type === "wear") {
         const { segment, wear } = source;
-        const from: number = segment.offset + gripSecond(segment.motion, wear.start);
+        const from: number = segment.offset +
+          gripSecond(segment.motion, wear.start);
         if (from >= segment.entryTime - 1e-9 && from <= segment.end + 1e-9)
           worn.push({
             subject: wear.wearer ?? performer,
@@ -74,7 +75,8 @@ export function collectHumanGrips(
       }
       if (source.type === "mount") {
         const { segment, mount } = source;
-        const from: number = segment.offset + gripSecond(segment.motion, mount.start);
+        const from: number = segment.offset +
+          gripSecond(segment.motion, mount.start);
         if (from >= segment.entryTime - 1e-9 && from <= segment.end + 1e-9)
           worn.push({
             subject: performer,
@@ -206,8 +208,10 @@ function prepareDisplacement(
   contact: IAutoMovieMotionHumanPreparedContact,
   read: NonNullable<IAutoMovieMotionHumanPreparedContact["inHand"]>,
 ): NonNullable<Grip["inHand"]> {
-  const start: number = segment.offset + gripSecond(segment.motion, contact.start);
-  const span: number = segment.offset + gripSecond(segment.motion, contact.end) - start;
+  const start: number = segment.offset +
+    gripSecond(segment.motion, contact.start);
+  const span: number = segment.offset + gripSecond(segment.motion, contact.end) -
+    start;
   return (t, grip, readGrip): IAutoMovieRigidTransform =>
     read(
       span > 0 ? Math.min(1, Math.max(0, (t - start) / span)) : 1,

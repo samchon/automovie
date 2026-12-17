@@ -21,7 +21,8 @@ export function humanMasterLodPortBounds(
   const to: number = loop.centre.station + radius;
   const bend: number[] | undefined = loop.bend;
   if (bend === undefined) return [from, to];
-  if (bend.length < 2) throw new Error("A port bend needs at least two offsets");
+  if (bend.length < 2)
+    throw new Error("A port bend needs at least two offsets");
 
   // Derived from the port's natural cubic in phase shares. Each span lies
   // inside its Bezier control hull. The inner controls are a third of the
@@ -36,9 +37,13 @@ export function humanMasterLodPortBounds(
   let low: number = Infinity;
   let high: number = -Infinity;
   for (const [i, value] of bend.entries()) {
-    const slope: number = AutoMovieCoreNaturalSpline.derivative(spline, knots[i]!)[0];
+    const slope: number = AutoMovieCoreNaturalSpline.derivative(
+      spline,
+      knots[i]!,
+    )[0];
     const left: number = value - slope * (i === 0 ? extension : third);
-    const right: number = value + slope * (i === bend.length - 1 ? extension : third);
+    const right: number = value +
+      slope * (i === bend.length - 1 ? extension : third);
     low = Math.min(low, value, left, right);
     high = Math.max(high, value, left, right);
   }

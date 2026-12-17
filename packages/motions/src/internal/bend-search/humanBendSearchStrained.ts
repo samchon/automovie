@@ -11,7 +11,9 @@ import type { IHumanBendSearchScore } from "./IHumanBendSearchScore";
  * @returns Its score, whose comparisons are the same as with the strain and the
  * overshoot read at once.
  */
-export function humanBendSearchStrained(candidate: IHumanBendSearchCandidate): IHumanBendSearchScore {
+export function humanBendSearchStrained(
+  candidate: IHumanBendSearchCandidate,
+): IHumanBendSearchScore {
   return candidate.least === undefined
     ? {
         get overshoot(): number {

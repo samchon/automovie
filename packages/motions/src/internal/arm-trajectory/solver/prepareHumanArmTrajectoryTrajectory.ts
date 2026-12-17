@@ -109,7 +109,9 @@ export function prepareHumanArmTrajectoryTrajectory(
     // family can replace that point, so leave it to the full comparison.
     // Never call the next goal's family or copy its colliders speculatively.
     const following: readonly IAutoMovieHumanLimbGoal[] | undefined =
-      props.steady || next === undefined ? undefined : props.at(times[next]!).goals;
+      props.steady || next === undefined
+        ? undefined
+        : props.at(times[next]!).goals;
     const compare: boolean = following !== undefined && goals.every(
       (goal: IAutoMovieHumanLimbGoal, a: number): boolean => {
         const other: IAutoMovieHumanLimbGoal = following[a]!;
@@ -122,7 +124,13 @@ export function prepareHumanArmTrajectoryTrajectory(
     );
     return prior === undefined && !compare
       ? { t, goals, pose, compare }
-      : { t, goals, pose, compare, input: captureHumanArmFitInput([goals, pose], prior) };
+      : {
+          t,
+          goals,
+          pose,
+          compare,
+          input: captureHumanArmFitInput([goals, pose], prior),
+        };
   }
   // A hold from the trajectory's start, with no reach before it, starts on the
   // arms the trajectory leaves from; after a reach the reader lays the way to
@@ -340,7 +348,8 @@ function prepareSolver(
             error.value === (arm.left ? "leftArm" : "rightArm"))) {
         // Keep the placed base and preceding arm. A different elbow path
         // still has to pass both joins at the trajectory certificate.
-        if (observed.warnings !== undefined) warnings.push(...observed.warnings);
+        if (observed.warnings !== undefined)
+          warnings.push(...observed.warnings);
         continued = undefined;
         observed = arm.fit(pose, goal, ["left", "right"]);
       }

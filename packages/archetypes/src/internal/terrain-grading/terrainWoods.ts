@@ -189,7 +189,9 @@ export function terrainWoods(
       );
     const trunk: number = Math.max(
       ...prototypes.map(
-        (tree: Extract<ReturnType<typeof createTreeArchetype>, IAutoMovieResult.ISuccess<unknown>>["value"]): number =>
+        (
+          tree: Extract<ReturnType<typeof createTreeArchetype>, IAutoMovieResult.ISuccess<unknown>>["value"],
+        ): number =>
           (tree.dimensions.dbh! * scale) / 2,
       ),
     );
@@ -312,7 +314,9 @@ export function terrainWoods(
       id,
       model: prototypes[0]!.id,
       prototypes: weights.map(
-        ({ kind, weight }: ITerrainWoodSpeciesWeight): IAutoMovieInstancePrototypeDesign => ({
+        (
+          { kind, weight }: ITerrainWoodSpeciesWeight,
+        ): IAutoMovieInstancePrototypeDesign => ({
           id: kind,
           model: `${id}/${kind}`,
           weight,
@@ -349,7 +353,13 @@ export function terrainWoods(
         errors,
       };
 
-  function reject(name: string, field: string, value: unknown, reason: string, fix: string): void {
+  function reject(
+    name: string,
+    field: string,
+    value: unknown,
+    reason: string,
+    fix: string,
+  ): void {
     errors.push(
       createArchetypeError({
         kind: "parameter",

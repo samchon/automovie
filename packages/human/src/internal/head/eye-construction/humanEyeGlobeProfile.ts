@@ -46,18 +46,6 @@ interface ICachedEyeGlobeProfile {
 const EYE_GLOBE_PROFILE_CACHE_LIMIT: number = 32;
 const eyeGlobeProfileCache: Map<string, ICachedEyeGlobeProfile> = new Map();
 
-function eyeGlobeProfileCacheKey(params: IHumanEyeGlobeParams): string {
-  return [
-    params.globeDiameterMm,
-    params.limbalWidthMm,
-    params.apexRecessionMm,
-    params.equatorRecessionMm,
-    params.posteriorRecessionMm,
-    params.visibleCapAdvanceMm,
-    params.capBlendMm,
-  ].join("|");
-}
-
 export function humanEyeGlobeProfile(
   params: IHumanEyeGlobeParams,
 ): {
@@ -178,6 +166,18 @@ export function humanEyeGlobeProfile(
     chamberDatumMm,
   });
   return { sections, cornealApexMm, chamberDatumMm };
+}
+
+function eyeGlobeProfileCacheKey(params: IHumanEyeGlobeParams): string {
+  return [
+    params.globeDiameterMm,
+    params.limbalWidthMm,
+    params.apexRecessionMm,
+    params.equatorRecessionMm,
+    params.posteriorRecessionMm,
+    params.visibleCapAdvanceMm,
+    params.capBlendMm,
+  ].join("|");
 }
 
 function globeAnterior(

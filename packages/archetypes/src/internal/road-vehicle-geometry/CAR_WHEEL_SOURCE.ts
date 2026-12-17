@@ -15,5 +15,9 @@ export const CAR_WHEEL_SOURCE: readonly {
   station,
   contacts: station.steer === null
     ? [CAR_WHEEL_SUSPENSIONS[station.name], CAR_WHEEL_SPINS[station.name]]
-    : [CAR_WHEEL_SUSPENSIONS[station.name], station.steer, CAR_WHEEL_SPINS[station.name]],
+    : [
+        CAR_WHEEL_SUSPENSIONS[station.name],
+        station.steer,
+        CAR_WHEEL_SPINS[station.name],
+      ],
 }));

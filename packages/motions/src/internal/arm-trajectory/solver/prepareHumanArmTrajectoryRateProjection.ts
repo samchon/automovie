@@ -51,14 +51,16 @@ export function prepareHumanArmTrajectoryRateProjection(
     x: readonly (readonly (readonly number[])[])[],
     rates: IHumanArmTrajectoryKnotRates,
   ): IHumanArmTrajectoryKnotRates => {
-    const velocities: number[][][] = storage === "owned" ? rates.velocities : rates.velocities.map(
-      (arm: number[][]): number[][] =>
-        arm.map((v: number[]): number[] => [...v]),
-    );
-    const accelerations: number[][][] = storage === "owned" ? rates.accelerations : rates.accelerations.map(
-      (arm: number[][]): number[][] =>
-        arm.map((v: number[]): number[] => [...v]),
-    );
+    const velocities: number[][][] = storage === "owned"
+      ? rates.velocities
+      : rates.velocities.map((arm: number[][]): number[][] =>
+          arm.map((v: number[]): number[] => [...v]),
+        );
+    const accelerations: number[][][] = storage === "owned"
+      ? rates.accelerations
+      : rates.accelerations.map((arm: number[][]): number[][] =>
+          arm.map((v: number[]): number[] => [...v]),
+        );
     for (const { k, spans } of knots)
     arms.forEach(({ bounded, radius }: IArmRange, a: number): void => {
       const p: readonly number[] = x[a]![k]!;

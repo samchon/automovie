@@ -1,3 +1,4 @@
+import { AutoMovieCoreSha256DigestPattern } from "@automovie/core";
 import type * as Esbuild from "esbuild";
 import { randomUUID } from "node:crypto";
 import { createWriteStream } from "node:fs";
@@ -14,16 +15,14 @@ import type { IncomingMessage, ServerResponse } from "node:http";
 import * as path from "node:path";
 import { pipeline } from "node:stream/promises";
 
-import { AutoMovieCoreSha256DigestPattern } from "@automovie/core";
-
 import { isProductionCheckPathWithin } from "../production/imports/isProductionCheckPathWithin";
-import { acceptableHumanSkinArchiveSize } from "./acceptableHumanSkinArchiveSize";
 import type { IHumanSkinCachePlugin } from "./IHumanSkinCachePlugin";
 import type { IHumanSkinCachePluginOptions } from "./IHumanSkinCachePluginOptions";
 import type { IHumanSkinCacheServer } from "./IHumanSkinCacheServer";
 import type { IHumanSkinPrepareOutcome } from "./IHumanSkinPrepareOutcome";
 import type { IHumanSkinPrepareRequest } from "./IHumanSkinPrepareRequest";
 import type { IHumanSkinPrepareRunner } from "./IHumanSkinPrepareRunner";
+import { acceptableHumanSkinArchiveSize } from "./acceptableHumanSkinArchiveSize";
 import { humanSkinCacheFailureStatus } from "./humanSkinCacheFailureStatus";
 import { loadProductionEsbuild } from "./loadProductionEsbuild";
 import { publishHumanSkinArchive } from "./publishHumanSkinArchive";
@@ -97,11 +96,16 @@ export function createHumanSkinCachePlugin(
     );
     server.middlewares.use(
       "/__automovie/human-skin",
-      (req: IncomingMessage, res: ServerResponse): void => admit(req, res, false),
+      (req: IncomingMessage, res: ServerResponse): void =>
+        admit(req, res, false),
     );
   }
 
-  function admit(req: IncomingMessage, res: ServerResponse, prepare: boolean): void {
+  function admit(
+    req: IncomingMessage,
+    res: ServerResponse,
+    prepare: boolean,
+  ): void {
     res.setHeader("Cache-Control", "no-store");
     if (signal.aborted) {
       res.statusCode = req.method === "GET" ? 204 : 503;
@@ -128,8 +132,7 @@ export function createHumanSkinCachePlugin(
   async function close(): Promise<void> {
     // An interrupted client cannot cancel a shared run. Only the server owns it.
     shutdown.abort();
-    for (const req of active.keys())
-      if (!req.complete) req.destroy();
+    for (const req of active.keys()) if (!req.complete) req.destroy();
     await Promise.all(active.values());
     if (options?.bundleCache === undefined) bundleCache?.clear();
   }
@@ -219,7 +222,9 @@ export function createHumanSkinCachePlugin(
     await mkdir(folder, { recursive: true });
     const upload: string = path.join(folder, randomUUID());
     try {
-      await pipeline(req, createWriteStream(upload, { flags: "wx" }), { signal });
+      await pipeline(req, createWriteStream(upload, { flags: "wx" }), {
+        signal,
+      });
       await publishHumanSkinArchive(upload, file, key, length, signal);
       skinArchives?.delete(key);
     } finally {

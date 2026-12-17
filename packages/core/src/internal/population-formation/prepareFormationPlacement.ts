@@ -13,7 +13,10 @@ import { prepareBlockPoint } from "./prepareBlockPoint";
 export function prepareFormationPlacement(
   formation: IAutoMovieFormationPlacement,
   world: (point: ILocalFormationPoint) => IAutoMovieVector3,
-): (slot: number, reform?: IAutoMovieFormationReform | null) => IAutoMovieVector3 {
+): (
+  slot: number,
+  reform?: IAutoMovieFormationReform | null,
+) => IAutoMovieVector3 {
   const block = formation.blocks !== undefined && formation.blocks.length !== 0
     ? prepareBlockPoint(formation, formation.blocks)
     : undefined;

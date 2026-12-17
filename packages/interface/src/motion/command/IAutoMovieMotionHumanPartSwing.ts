@@ -1,7 +1,9 @@
 import type { IAutoMovieMotionHumanBase } from "../human/authoring/IAutoMovieMotionHumanBase";
 
 /** Swing from stationary grips on a declared time interval. */
-export interface IAutoMovieMotionHumanPartSwing<Instant extends string = string> {
+export interface IAutoMovieMotionHumanPartSwing<
+  Instant extends string = string,
+> {
   /** Bind this operation after its prerequisites have run. */
   readonly type: "swing";
 

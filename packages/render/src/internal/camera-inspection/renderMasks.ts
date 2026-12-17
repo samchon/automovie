@@ -131,7 +131,9 @@ export function renderMasks(
     };
   }
 
-  function unavailable(reason: string): IAutoMovieResult<AutoMovieRenderInspectionCamera.IMeasuredPlacedPixels, IAutoMoviePlacedPixelsError, null> {
+  function unavailable(
+    reason: string,
+  ): IAutoMovieResult<AutoMovieRenderInspectionCamera.IMeasuredPlacedPixels, IAutoMoviePlacedPixelsError, null> {
     return refuseCameraMeasurement(
       "placed-pixels",
       "unmeasured",

@@ -1,7 +1,9 @@
 import type { IAutoMovieMotionHumanBase } from "../human/authoring/IAutoMovieMotionHumanBase";
 
 /** Move a seated performer between supported positions. */
-export interface IAutoMovieMotionHumanPartScoot<Instant extends string = string> {
+export interface IAutoMovieMotionHumanPartScoot<
+  Instant extends string = string,
+> {
   /** Native operation selected by the declaration. */
   readonly type: "scoot";
 

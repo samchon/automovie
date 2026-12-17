@@ -1,4 +1,7 @@
-import type { IAutoMovieConstructionRealization, IAutoMovieSolidSurface } from "@automovie/interface";
+import type {
+  IAutoMovieConstructionRealization,
+  IAutoMovieSolidSurface,
+} from "@automovie/interface";
 
 /** A final raw row with boundary and mesh incidence kept separate. */
 export interface IConstructionVertex extends IAutoMovieConstructionRealization.IVertex {

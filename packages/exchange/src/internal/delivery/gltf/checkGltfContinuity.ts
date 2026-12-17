@@ -19,7 +19,10 @@ export function checkGltfContinuity(
   span: IAutoMovieExportClips.IClip,
   cuts: readonly number[],
   spatial: boolean,
-  sample: (time: number, side: "before" | "at" | "after") => number[][] | IAutoMovieExportError,
+  sample: (
+    time: number,
+    side: "before" | "at" | "after",
+  ) => number[][] | IAutoMovieExportError,
 ): IAutoMovieExportError | null {
   let previous: number[][] | undefined;
   for (const time of cuts) {
@@ -32,7 +35,9 @@ export function checkGltfContinuity(
       for (const track of tracks) {
         const { slot, channel } = track;
         const step: boolean = channel.interpolation === "STEP";
-        const expected: number[] = step && side === "before" ? previous![slot]! : frame[slot]!;
+        const expected: number[] = step && side === "before"
+          ? previous![slot]!
+          : frame[slot]!;
         if (gltfTrackError(track, limit[slot]!, expected) !== 0)
           return discontinuity(time, channel.interpolation);
       }
@@ -44,8 +49,12 @@ export function checkGltfContinuity(
       if (time === span.end && channel.interpolation === "STEP" &&
         Math.fround(time - span.start) !== time - span.start &&
         gltfTrackError(track, frame[slot]!, previous![slot]!) === 0) continue;
-      if (key || time === span.start || time === span.end) track.keys.set(time, frame[slot]!);
-      else if (channel.interpolation === "STEP" && gltfTrackError(track, frame[slot]!, previous![slot]!) !== 0)
+      if (key || time === span.start || time === span.end)
+        track.keys.set(time, frame[slot]!);
+      else if (
+        channel.interpolation === "STEP" &&
+        gltfTrackError(track, frame[slot]!, previous![slot]!) !== 0
+      )
         return discontinuity(time, channel.interpolation);
     }
     previous = frame;
@@ -66,8 +75,14 @@ export function checkGltfContinuity(
   return null;
 
   function discontinuity(time: number, law: string): IAutoMovieExportError {
-    return exportError("interval", "clips", time, "Limits consistent with " + law,
-      "One-sided values disagree with the declared playback law.", "Declare all changes or split the span.");
+    return exportError(
+      "interval",
+      "clips",
+      time,
+      "Limits consistent with " + law,
+      "One-sided values disagree with the declared playback law.",
+      "Declare all changes or split the span.",
+    );
   }
 
 }

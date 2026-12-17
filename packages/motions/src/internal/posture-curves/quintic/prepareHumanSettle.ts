@@ -1,4 +1,7 @@
-import { AutoMovieCoreKeyframeSearch, AutoMovieCoreQuaternion } from "@automovie/core";
+import {
+  AutoMovieCoreKeyframeSearch,
+  AutoMovieCoreQuaternion,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
@@ -60,7 +63,12 @@ export function prepareHumanSettle(
   const landed: IAutoMovieVector3 = terminal.root;
   const stops: IStop[] = [{ time: start, at: coordinates(left) }];
   for (const [i, point] of props.via.entries()) {
-    const time: number = start + ((i + 1) * (end - start)) / (props.via.length + 1);
+    const time: number = start +
+      ((i +
+      1) *
+      (end -
+      start)) / (props.via.length +
+      1);
     const reading: ReturnType<typeof frame.at> = prepareHumanFrame(context, point)().at(
       time,
     );
@@ -134,16 +142,23 @@ export function prepareHumanSettle(
       ...mixed,
       root,
       ...humanPostureHeadingAngles(heading),
-      limbs: arms === undefined ? mixed.limbs : {
-        ...mixed.limbs, ...arms(root, heading, weight),
-      },
+      limbs: arms === undefined
+        ? mixed.limbs
+        : {
+            ...mixed.limbs,
+            ...arms(root, heading, weight),
+          },
     };
   }
-  function world(value: IAutoMovieMotionHumanPosture): IAutoMovieMotionHumanPosture {
-    return value.rotation === undefined ? value : prepareExpressed(value)({
-      position: ZERO,
-      rotation: IDENTITY,
-    });
+  function world(
+    value: IAutoMovieMotionHumanPosture,
+  ): IAutoMovieMotionHumanPosture {
+    return value.rotation === undefined
+      ? value
+      : prepareExpressed(value)({
+          position: ZERO,
+          rotation: IDENTITY,
+        });
   }
   return withContactWarnings({ success: true, value: posture }, { warnings });
 }

@@ -35,11 +35,16 @@ export function cutsQuadrupedForeRoot(
     sweep(shoulderY, shoulderZ, radius);
   for (const limit of [flexion.min, flexion.max]) {
     const angle: number = limit * degree;
-    const elbowY: number = shoulderY + upper.y * Math.cos(angle) - upper.z * Math.sin(angle);
-    const elbowZ: number = shoulderZ + upper.y * Math.sin(angle) + upper.z * Math.cos(angle);
+    const elbowY: number = shoulderY + upper.y * Math.cos(angle) -
+      upper.z * Math.sin(angle);
+    const elbowZ: number = shoulderZ +
+      upper.y * Math.sin(angle) +
+      upper.z * Math.cos(angle);
     sweep(elbowY, elbowZ, lowerLength);
     for (const radius of [reach.minimum, reach.maximum]) {
-      const cosine: number = (radius * radius - upperLength * upperLength - lowerLength * lowerLength) /
+      const cosine: number = (radius * radius -
+        upperLength * upperLength -
+        lowerLength * lowerLength) /
         (2 * upperLength * lowerLength);
       // The radial bounds came from this triangle. Clamp only its roundoff
       // spill at the collinear limits.
@@ -47,8 +52,12 @@ export function cutsQuadrupedForeRoot(
       for (const sign of [-1, 1]) {
         const lowerAngle: number = angle + sign * bend;
         const scale: number = lowerLength / upperLength;
-        const y: number = elbowY + scale * (upper.y * Math.cos(lowerAngle) - upper.z * Math.sin(lowerAngle));
-        const z: number = elbowZ + scale * (upper.y * Math.sin(lowerAngle) + upper.z * Math.cos(lowerAngle));
+        const y: number = elbowY +
+          scale * (upper.y * Math.cos(lowerAngle) -
+          upper.z * Math.sin(lowerAngle));
+        const z: number = elbowZ +
+          scale * (upper.y * Math.sin(lowerAngle) +
+          upper.z * Math.cos(lowerAngle));
         cut(0, 0, Math.hypot(y, z));
       }
     }

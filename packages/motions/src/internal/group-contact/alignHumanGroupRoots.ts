@@ -23,7 +23,8 @@ export function alignHumanGroupRoots(
   edges: readonly IEdge[],
   anchor: string,
 ): IAutoMovieResult<undefined, IAutoMovieMotionError, null> {
-  if (!cast.has(anchor)) return refuse(axis, anchor, "the fixed actor must belong to its group");
+  if (!cast.has(anchor))
+    return refuse(axis, anchor, "the fixed actor must belong to its group");
   const poses: Map<string, IAutoMovieResolvedBones> = new Map();
   for (const [name, person] of cast) {
     if (person.holds.length !== 0 || person.standing.root === null)
@@ -52,7 +53,10 @@ export function alignHumanGroupRoots(
       const target = AutoMovieCoreVector3.add(shift, delta);
       const prior = shifts.get(toward);
       if (prior === undefined) shifts.set(toward, target);
-      else if (AutoMovieCoreVector3.distance(prior, target) > AutoMovieCoreFilmTolerance.REFINEMENT)
+      else if (
+        AutoMovieCoreVector3.distance(prior, target) >
+        AutoMovieCoreFilmTolerance.REFINEMENT
+      )
         return refuse(axis, [subject, toward], "the contact cycle cannot close with planar actor translations");
     }
   if (shifts.size !== cast.size)
@@ -74,7 +78,11 @@ export function alignHumanGroupRoots(
   }
   return { success: true, value: undefined };
 
-  function connect(from: string, toward: string, delta: IAutoMovieVector3): void {
+  function connect(
+    from: string,
+    toward: string,
+    delta: IAutoMovieVector3,
+  ): void {
     const list = links.get(from) ?? [];
     if (list.length === 0) links.set(from, list);
     list.push({ toward, delta });

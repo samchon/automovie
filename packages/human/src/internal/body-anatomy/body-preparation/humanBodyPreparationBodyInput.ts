@@ -5,8 +5,8 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import { humanBodyLaneInterimOf } from "../body-lane-interim/humanBodyLaneInterimOf";
 import type { IHumanBodyDefinition } from "../body-anatomy/IHumanBodyDefinition";
+import { humanBodyLaneInterimOf } from "../body-lane-interim/humanBodyLaneInterimOf";
 
 /** Prepare the same lazy original factories, without evaluating unrelated siblings. */
 export function humanBodyPreparationBodyInput(
@@ -18,16 +18,19 @@ export function humanBodyPreparationBodyInput(
   if (!trunk.success) return trunk;
   const boundary = context.neckBoundary();
   if (!boundary.success) return boundary;
-  const value = humanBodyLaneInterimOf({
-    params: context.params,
-    solution: trunk.value,
-    scale: context.limbs.legs.scale,
-    stature: context.stature,
-    crotch: context.limbs.crotch,
-    trunk: context.trunkInputs,
-    neckConnection: boundary.value.connection,
-    sources: context.limbSources(),
-    frame: context.frame,
-  }, definition);
+  const value = humanBodyLaneInterimOf(
+    {
+      params: context.params,
+      solution: trunk.value,
+      scale: context.limbs.legs.scale,
+      stature: context.stature,
+      crotch: context.limbs.crotch,
+      trunk: context.trunkInputs,
+      neckConnection: boundary.value.connection,
+      sources: context.limbSources(),
+      frame: context.frame,
+    },
+    definition,
+  );
   return { success: true, value };
 }

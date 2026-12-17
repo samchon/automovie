@@ -104,10 +104,14 @@ const OXYGENATION: number = 0.75;
 const CAROTENOID: number = 1.3;
 
 /** Source: Prahl (1999) tabulated wavelengths in nm. */
-const PRAHL_WAVELENGTHS: readonly number[] = [450, 500, 542, 560, 576, 600, 650, 700];
+const PRAHL_WAVELENGTHS: readonly number[] = [
+  450, 500, 542, 560, 576, 600, 650, 700,
+];
 
 /** Source: oxyhaemoglobin molar extinction at those wavelengths, 1/(cm M) (Prahl 1999). */
-const OXY: readonly number[] = [62816, 20932.8, 53292, 32613.2, 55540, 3200, 368, 290];
+const OXY: readonly number[] = [
+  62816, 20932.8, 53292, 32613.2, 55540, 3200, 368, 290,
+];
 
 /** Source: deoxyhaemoglobin molar extinction at those wavelengths, 1/(cm M) (Prahl 1999). */
 const DEOXY: readonly number[] = [
@@ -181,9 +185,18 @@ function prepareSpectrum(): ISpectrum {
   }
   for (let c: number = 0; c < 3; ++c) {
     const channel: Float64Array = weights[c]!;
-    for (let i: number = 0; i < count; ++i) channel[i] = channel[i]! / totals[c]!;
+    for (let i: number = 0; i < count; ++i)
+      channel[i] = channel[i]! / totals[c]!;
   }
-  return { eumelanin, pheomelanin, baseline, blood, scattering, carotenoid, weights };
+  return {
+    eumelanin,
+    pheomelanin,
+    baseline,
+    blood,
+    scattering,
+    carotenoid,
+    weights,
+  };
 }
 
 /** Prahl extinction at a wavelength, log-linear between samples and held beyond. */
@@ -194,13 +207,20 @@ function extinction(table: readonly number[], lambda: number): number {
       const t: number =
         (lambda - PRAHL_WAVELENGTHS[i - 1]!) /
         (PRAHL_WAVELENGTHS[i]! - PRAHL_WAVELENGTHS[i - 1]!);
-      return Math.exp((1 - t) * Math.log(table[i - 1]!) + t * Math.log(table[i]!));
+      return Math.exp(
+        (1 - t) * Math.log(table[i - 1]!) + t * Math.log(table[i]!),
+      );
     }
   return table[table.length - 1]!;
 }
 
 /** Piecewise Gaussian lobe of Wyman, Sloan and Shirley (2013). */
-function lobe(lambda: number, mean: number, below: number, above: number): number {
+function lobe(
+  lambda: number,
+  mean: number,
+  below: number,
+  above: number,
+): number {
   const width: number = lambda < mean ? below : above;
   return Math.exp(-0.5 * ((lambda - mean) / width) ** 2);
 }

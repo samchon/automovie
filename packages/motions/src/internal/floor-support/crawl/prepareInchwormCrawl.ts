@@ -238,7 +238,9 @@ export function prepareInchwormCrawl(
       const folded: number = steps.length;
       return [
         ...events,
-        ...steps.flatMap(({ limb, n, stance }: IStep): IAutoMovieMotionEvent[] => {
+        ...steps.flatMap((
+          { limb, n, stance }: IStep,
+        ): IAutoMovieMotionEvent[] => {
           const before: number = stance - 1;
           return [
             {
@@ -255,7 +257,8 @@ export function prepareInchwormCrawl(
       ].sort((a, b): number => a.time - b.time);
     },
   });
-  if (!support.success && support.value === null) return { ...support, value: null };
+  if (!support.success && support.value === null)
+    return { ...support, value: null };
   const value = support.value!;
   return { ...support, value: { ...value, end: value.end! } };
 }

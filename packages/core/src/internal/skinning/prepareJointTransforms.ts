@@ -311,7 +311,10 @@ function prepareHelperChain(
   return chain;
 }
 
-function ride(parent: IFrame, translation: IAutoMovieVector3): IAutoMovieVector3 {
+function ride(
+  parent: IFrame,
+  translation: IAutoMovieVector3,
+): IAutoMovieVector3 {
   const offset: IAutoMovieVector3 = rotateVector(
     parent.worldRotation,
     translation,

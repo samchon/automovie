@@ -1,8 +1,9 @@
-import type { IAutoMovieHumanAppearance, IAutoMovieMesh } from "@automovie/interface";
+import type {
+  IAutoMovieHumanAppearance,
+  IAutoMovieMesh,
+} from "@automovie/interface";
 import type { IAutoMovieRenderModelInstance } from "@automovie/render";
 import * as THREE from "three";
-
-import { prepareHumanDrawSource } from "../prepareHumanDrawSource";
 
 import type { IHumanLashMesh } from "../../../internal/eyelashes/IHumanLashMesh";
 import type { IHumanLashOutcome } from "../../../internal/eyelashes/IHumanLashOutcome";
@@ -15,6 +16,7 @@ import { prepareHumanLashMesh } from "../../../internal/eyelashes/prepareHumanLa
 import { readPreparedMeshBuffers } from "../../../internal/skin-rig/archive/readPreparedMeshBuffers";
 import type { IHumanHairMaterials } from "../hair-material/IHumanHairMaterials";
 import { prepareHumanHairMaterials } from "../hair-material/prepareHumanHairMaterials";
+import { prepareHumanDrawSource } from "../prepareHumanDrawSource";
 import type { IHumanLashMount } from "./IHumanLashMount";
 
 /**
@@ -41,21 +43,26 @@ export function prepareHumanLashMount(
   instance: IAutoMovieRenderModelInstance,
   readSource = prepareHumanDrawSource(),
 ): IHumanLashMount {
-  if (instance.disposed) throw new Error("The render instance has been disposed.");
+  if (instance.disposed)
+    throw new Error("The render instance has been disposed.");
   if (instance.shapeRevision !== 0)
     throw new Error("Lashes need the instance's prepared rest shape.");
   const body: THREE.Object3D | undefined = instance.model.parts.get("body");
-  if (!(body instanceof THREE.SkinnedMesh)) throw new Error("Lashes need a skinned body part.");
+  if (!(body instanceof
+    THREE.SkinnedMesh))
+    throw new Error("Lashes need a skinned body part.");
   const bodyMesh: IAutoMovieMesh = skin.bodyMesh;
-  const count: number = (readPreparedMeshBuffers(bodyMesh)?.positions ?? bodyMesh.positions).length / 3;
+  const count: number = (readPreparedMeshBuffers(bodyMesh)?.positions ??
+    bodyMesh.positions).length /
+    3;
   // Morph regions keep the body's identity local transform, so every piece reads in one frame.
   const pieces: THREE.SkinnedMesh[] = [body, ...body.children].filter(
     (part: THREE.Object3D): part is THREE.SkinnedMesh => part instanceof THREE.SkinnedMesh &&
       (part === body || part.userData.automovieMorphRegion === true),
   );
   // Each piece's vertex mapping and count, which a contact copy shares.
-  const sources: unknown[] = pieces.map(
-    (piece: THREE.SkinnedMesh): unknown => readSource(piece.geometry),
+  const sources: unknown[] = pieces.map((piece: THREE.SkinnedMesh): unknown =>
+    readSource(piece.geometry),
   );
   const counts: number[] = pieces.map(
     (piece: THREE.SkinnedMesh): number => piece.geometry.getAttribute("position").count,
@@ -73,13 +80,17 @@ export function prepareHumanLashMount(
       throw new Error("The drawn body does not match the prepared skin.");
     for (let i: number = 0; i < drawn; ++i) {
       const row: number = rows === undefined ? i : rows[i]!;
-      if (!(row >= 0 && row < count)) throw new Error("The drawn body does not match the prepared skin.");
+      if (!(row >= 0 && row < count))
+        throw new Error("The drawn body does not match the prepared skin.");
       pieceOf[row] = index;
       localOf[row] = i;
     }
   });
   const profile: IHumanLashProfile = { margins: 0, rows: 0, sets: 0 };
-  const reader: ReturnType<typeof prepareHumanEyelashes> = prepareHumanEyelashes(skin, profile);
+  const reader: ReturnType<typeof prepareHumanEyelashes> = prepareHumanEyelashes(
+    skin,
+    profile,
+  );
   const materials: IHumanHairMaterials = prepareHumanHairMaterials();
   const positions: Float64Array = new Float64Array(3 * count);
   const point: THREE.Vector3 = new THREE.Vector3();
@@ -88,7 +99,8 @@ export function prepareHumanLashMount(
 
   function check(): void {
     if (disposed) throw new Error("The lash mount has been disposed.");
-    if (instance.disposed) throw new Error("The render instance has been disposed.");
+    if (instance.disposed)
+      throw new Error("The render instance has been disposed.");
     if (skin.revision !== revision || skin.bodyMesh !== bodyMesh)
       throw new Error("Stale lash skin generation");
     if (instance.shapeRevision !== 0)
@@ -126,7 +138,9 @@ export function prepareHumanLashMount(
         }
         const material: THREE.MeshPhysicalMaterial = materials.shaft(set.color);
         const prior: IDrawnSide | undefined = drawn.get(side);
-        if (prior !== undefined && prior.set.rows === set.rows && prior.mesh.representation === representation) {
+        if (
+          prior !== undefined && prior.set.rows === set.rows && prior.mesh.representation === representation
+        ) {
           prior.set = set;
           prior.object.material = material;
           continue;
@@ -167,7 +181,8 @@ export function prepareHumanLashMount(
       for (const entry of drawn.values()) {
         for (const vertex of entry.set.vertices) {
           const piece: THREE.SkinnedMesh | undefined = pieces[pieceOf[vertex]!];
-          if (piece === undefined) throw new Error("A lash root has no drawn skin.");
+          if (piece === undefined)
+            throw new Error("A lash root has no drawn skin.");
           piece.getVertexPosition(localOf[vertex]!, point);
           positions[3 * vertex] = point.x;
           positions[3 * vertex + 1] = point.y;

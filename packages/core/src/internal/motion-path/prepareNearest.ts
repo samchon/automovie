@@ -1,7 +1,7 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-import { AutoMovieCoreKeyframeSearch } from "../../math/optimization/AutoMovieCoreKeyframeSearch";
 import { AutoMovieCoreMath } from "../../math/algebra/AutoMovieCoreMath";
+import { AutoMovieCoreKeyframeSearch } from "../../math/optimization/AutoMovieCoreKeyframeSearch";
 import type { AutoMovieCoreMotionPath } from "../../motion/trajectory/AutoMovieCoreMotionPath";
 import type { IPlacedLeaf } from "./IPlacedLeaf";
 import type { ISegmentLine } from "./ISegmentLine";

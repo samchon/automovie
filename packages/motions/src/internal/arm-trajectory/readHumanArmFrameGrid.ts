@@ -16,7 +16,9 @@ import { HUMAN_ARM_TRAJECTORY_STEP } from "./HUMAN_ARM_TRAJECTORY_STEP";
  * grid's ends.
  * Returns: The grid's instants, ascending.
  */
-export function readHumanArmFrameGrid(...instants: readonly number[]): number[] {
+export function readHumanArmFrameGrid(
+  ...instants: readonly number[]
+): number[] {
   const times: number[] = [instants[0]!];
   for (const end of instants) {
     const start: number = times[times.length - 1]!;

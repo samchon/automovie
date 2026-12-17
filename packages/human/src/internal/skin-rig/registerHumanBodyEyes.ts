@@ -1,5 +1,8 @@
 import { AutoMovieCoreGeometry } from "@automovie/core";
-import type { IAutoMovieHumanEyelid, IAutoMovieProfilePoint } from "@automovie/interface";
+import type {
+  IAutoMovieHumanEyelid,
+  IAutoMovieProfilePoint,
+} from "@automovie/interface";
 
 import { humanEyeGlobeDerive } from "../head/eye-globe/humanEyeGlobeDerive";
 import { humanEyeGlobeDimensions } from "../head/eye-globe/humanEyeGlobeDimensions";
@@ -24,7 +27,10 @@ export function registerHumanBodyEyes(
   const profile: IAutoMovieProfilePoint[] = [];
   for (let i = 0; i <= back; ++i) {
     const angle = sclera * i / back;
-    profile.push({ x: radial * Math.sin(angle) / 1000, y: -axial * Math.cos(angle) / 1000 });
+    profile.push({
+      x: radial * Math.sin(angle) / 1000,
+      y: -axial * Math.cos(angle) / 1000,
+    });
   }
   for (let i = 1; i < front; ++i) {
     const angle = cornea * (front - i) / front;

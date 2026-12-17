@@ -93,14 +93,17 @@ export function reachPrepareArm<Instant extends string>(
     entry.point,
     uses,
     variations,
-    (goal: Omit<IHumanReachTrajectoryGoal, "bend">): ReturnType<typeof prepareHumanReachTrajectoryArmResult> =>
+    (
+      goal: Omit<IHumanReachTrajectoryGoal, "bend">,
+    ): ReturnType<typeof prepareHumanReachTrajectoryArmResult> =>
       prepareHumanReachTrajectoryArmResult(nominal, {
         ...goal,
         ...(props.elbow === undefined ? {} : { bend: props.elbow }),
       }),
     entry.rotation,
   );
-  if (!planned.success) return withContactWarnings(withContactWarnings(planned, frozen), observed);
+  if (!planned.success)
+    return withContactWarnings(withContactWarnings(planned, frozen), observed);
   const trajectory: ITrajectory = planned.value;
   const recruited: ReturnType<typeof recourse> = recourse(
     nominal,
@@ -167,7 +170,8 @@ export function reachPrepareArm<Instant extends string>(
     single?.type === "goal" && single.touch !== true &&
     staticTarget && single.goal.effector.type === "hand" &&
     (single.goal.setback ?? 0) === 0 && (single.goal.retreat ?? 0) === 0 &&
-    (single.goal.freedom === undefined || single.goal.freedom.type === "fixed") &&
+    (single.goal.freedom === undefined ||
+      single.goal.freedom.type === "fixed") &&
     props.elbow?.type !== "pole";
   const plan = props.keep === undefined
     ? keyedLimb(fitting, {

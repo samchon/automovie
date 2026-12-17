@@ -14,9 +14,9 @@ import type {
   IAutoMovieSolidMesh,
 } from "@automovie/interface";
 
+import "../../../generation/hand/finger/AutoMovieHumanHandFingers";
 import "../../../generation/hand/palm/AutoMovieHumanHandDigitChain";
 import "../../../generation/hand/palm/AutoMovieHumanHandEvents";
-import "../../../generation/hand/finger/AutoMovieHumanHandFingers";
 import "../../../generation/hand/palm/AutoMovieHumanHandMap";
 import "../../../generation/hand/palm/AutoMovieHumanHandPalm";
 import "../../../generation/hand/palm/AutoMovieHumanHandSolve";

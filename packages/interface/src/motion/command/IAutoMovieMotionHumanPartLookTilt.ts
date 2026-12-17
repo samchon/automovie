@@ -1,7 +1,9 @@
 import type { IAutoMovieMotionHumanLook } from "../human/authoring/IAutoMovieMotionHumanLook";
 
 /** Tilt the head over its own interval after any preceding gaze preparation. */
-export interface IAutoMovieMotionHumanPartLookTilt<Instant extends string = string> {
+export interface IAutoMovieMotionHumanPartLookTilt<
+  Instant extends string = string,
+> {
   /** Operation requested by a reached input. */
   readonly type: "lookTilt";
 

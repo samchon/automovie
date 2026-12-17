@@ -12,7 +12,9 @@ import type { IClaim } from "./IClaim";
  * colour" tie-break is structural rather than a comparison written out: the
  * first claimant of a colour is by construction the smallest id that wants it.
  */
-export function allocate(claims: readonly IClaim[]): IAutoMovieSemanticMaskEntry[] {
+export function allocate(
+  claims: readonly IClaim[],
+): IAutoMovieSemanticMaskEntry[] {
   const used: Set<number> = new Set<number>();
   return [...claims]
     .sort((left: IClaim, right: IClaim): number =>

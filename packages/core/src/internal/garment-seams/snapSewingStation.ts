@@ -3,7 +3,10 @@
  * roundoff. Preserve the authored vertex on a tie. Each chord contributes
  * one length and one addition before the final normalization.
  */
-export function snapSewingStation(fractions: readonly number[], at: number): number {
+export function snapSewingStation(
+  fractions: readonly number[],
+  at: number,
+): number {
   let lo: number = 0;
   let hi: number = fractions.length - 1;
   while (hi - lo > 1) {
@@ -14,5 +17,7 @@ export function snapSewingStation(fractions: readonly number[], at: number): num
   const left: number = fractions[lo]!;
   const right: number = fractions[hi]!;
   const nearest: number = at - left < right - at ? left : right;
-  return Math.abs(at - nearest) <= 4 * fractions.length * Number.EPSILON ? nearest : at;
+  return Math.abs(at - nearest) <= 4 * fractions.length * Number.EPSILON
+    ? nearest
+    : at;
 }

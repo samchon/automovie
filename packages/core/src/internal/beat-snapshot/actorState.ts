@@ -14,7 +14,9 @@ import { plantsAtEnd } from "./plantsAtEnd";
 /**
  * Assemble one actor's state from what actorAt resolved.
  */
-export function actorState(props: IActorStateProps): IAutoMovieBeatEndActorState {
+export function actorState(
+  props: IActorStateProps,
+): IAutoMovieBeatEndActorState {
   const transform: IAutoMovieTransform =
     props.world !== null
       ? props.world.transform

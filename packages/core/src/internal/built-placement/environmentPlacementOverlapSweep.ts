@@ -82,7 +82,10 @@ export function environmentPlacementOverlapSweep(
         active.splice(index, 1);
     for (const candidate of active) {
       ++compared;
-      if (AutoMovieCoreProp.propBoundsOverlap(candidate.bounds, subject.bounds) === false)
+      if (
+        AutoMovieCoreProp.propBoundsOverlap(candidate.bounds, subject.bounds) ===
+        false
+      )
         continue;
       const first: ISweptBody =
         candidate.index < subject.index ? candidate : subject;

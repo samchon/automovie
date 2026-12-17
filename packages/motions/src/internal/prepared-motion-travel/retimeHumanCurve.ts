@@ -34,7 +34,9 @@ export function retimeHumanCurve(
       )
         valid = false;
       else if (time === previous)
-        if (index === 1 || scale !== 1 || onLoss !== undefined || t <= previousLocal)
+        if (
+          index === 1 || scale !== 1 || onLoss !== undefined || t <= previousLocal
+        )
           valid = false;
       previousLocal = t;
       previous = time;

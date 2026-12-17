@@ -17,7 +17,10 @@ import { refreshSkinPosePalette } from "./refreshSkinPosePalette";
  * weighted rotations too far apart), and the caller takes the exact sphere.
  * A mesh without vertices writes an empty sphere.
  */
-export function encloseSkinPose(pose: ISkinPose, sphere: THREE.Sphere): boolean {
+export function encloseSkinPose(
+  pose: ISkinPose,
+  sphere: THREE.Sphere,
+): boolean {
   const mesh: ISkinPoseMesh = pose.mesh;
   const geometry: THREE.BufferGeometry = mesh.geometry;
   const position: SkinPoseAttribute = geometry.attributes.position!;

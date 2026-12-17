@@ -16,7 +16,9 @@ const shared = { tail: Promise.resolve() };
  * after the outstanding call settles. A worker terminates on the signal.
  */
 export function openPhotoDetector(
-  load: (signal: AbortSignal) => Promise<IPhotoDetectorResult<IPhotoDetectorSession>>,
+  load: (
+    signal: AbortSignal,
+  ) => Promise<IPhotoDetectorResult<IPhotoDetectorSession>>,
   signal?: AbortSignal,
   workerBackend?: PhotoDetectorBackend,
 ): Promise<IPhotoDetectorResult<IPhotoDetectorSession>> {

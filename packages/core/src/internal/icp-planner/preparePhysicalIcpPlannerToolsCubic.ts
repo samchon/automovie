@@ -1,6 +1,10 @@
 import type { AutoMovieCorePhysicalIcpPlannerTools } from "../../physics/solver/AutoMovieCorePhysicalIcpPlannerTools";
 
-export function preparePhysicalIcpPlannerToolsCubic(cubic: AutoMovieCorePhysicalIcpPlannerTools.ICubic): (t: number) => AutoMovieCorePhysicalIcpPlannerTools.IState {
+export function preparePhysicalIcpPlannerToolsCubic(
+  cubic: AutoMovieCorePhysicalIcpPlannerTools.ICubic,
+): (
+  t: number,
+) => AutoMovieCorePhysicalIcpPlannerTools.IState {
   const T: number = cubic.duration;
   const instant: boolean = Math.abs(T) <= Number.MIN_VALUE;
   function axis(

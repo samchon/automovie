@@ -33,7 +33,8 @@ export function flightFall<Instant extends string>(
     props,
     start,
   );
-  if (fall.value === null) return withContactWarnings(noHumanMotionValue(fall), release, clock);
+  if (fall.value === null)
+    return withContactWarnings(noHumanMotionValue(fall), release, clock);
   const { entry, path }: IPreparedFallAt = fall.value;
   const placed: ReturnType<typeof prepareHumanFallPart<Instant>> = prepareHumanFallPart(
     context,

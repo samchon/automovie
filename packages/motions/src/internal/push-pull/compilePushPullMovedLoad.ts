@@ -9,7 +9,9 @@ export const compilePushPullMovedLoad: ReturnType<typeof AutoMovieMotionCompiler
         type: "human",
         timing: { type: "supported", index: 0 },
         base: { type: "prepared", index: 0 },
-        parts: [{ type: "input", operation: "custodyPush", index: 0, over: [0] }],
+        parts: [
+          { type: "input", operation: "custodyPush", index: 0, over: [0] },
+        ],
         policy: { decisive: "release", family: "pushCarrier" },
       }),
   );

@@ -4,13 +4,20 @@ import type { GLTF } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { readExportDelivery } from "./readExportDelivery";
 
 /** Inspect both chart copies of the shared particle after independent loading. */
-export async function readExportGarment(uri: string, rewrite: boolean): Promise<number[]> {
+export async function readExportGarment(
+  uri: string,
+  rewrite: boolean,
+): Promise<number[]> {
   const asset: GLTF = await readExportDelivery(uri, rewrite);
   const meshes: THREE.Mesh[] = [];
   asset.scene.traverse((node: THREE.Object3D): void => {
     if (node instanceof THREE.Mesh) meshes.push(node);
   });
-  if (asset.animations.length || meshes.length !== 2 || meshes[0]!.material !== meshes[1]!.material)
+  if (
+    asset.animations.length ||
+    meshes.length !== 2 ||
+    meshes[0]!.material !== meshes[1]!.material
+  )
     throw new Error("Expected two static layers sharing one finish");
   asset.scene.updateMatrixWorld(true);
   return meshes.map((mesh: THREE.Mesh): number => {

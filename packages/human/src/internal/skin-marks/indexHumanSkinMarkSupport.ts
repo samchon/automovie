@@ -79,7 +79,9 @@ export function indexHumanSkinMarkSupport(
       }
     }
   }
-  for (let t: number = 0; t < triangleCount; ++t) rowSize[t + 1]! += rowSize[t]!;
+  for (let t: number = 0; t < triangleCount; ++t)
+    rowSize[t +
+    1]! += rowSize[t]!;
   const offsets: Int32Array = rowSize;
   const fill: Int32Array = offsets.slice(0, triangleCount);
   const marks: Int32Array = new Int32Array(pairMark.length);
@@ -182,7 +184,9 @@ function segment2(
   const dz: number = bz - az;
   const length2: number = dx * dx + dy * dy + dz * dz;
   let t: number =
-    length2 > 0 ? ((px - ax) * dx + (py - ay) * dy + (pz - az) * dz) / length2 : 0;
+    length2 > 0
+      ? ((px - ax) * dx + (py - ay) * dy + (pz - az) * dz) / length2
+      : 0;
   t = t <= 0 ? 0 : t >= 1 ? 1 : t;
   return squared(px - ax - t * dx, py - ay - t * dy, pz - az - t * dz);
 }

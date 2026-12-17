@@ -43,7 +43,10 @@ export function humanBodySourcesCreate(
   create: IHumanBodySourceFactory,
 ): IAutoMovieHumanBodySources.IOriginal {
   const { params, measures } = definition;
-  const input: IAutoMovieHumanBodySources.IInput = { ...create(definition), params };
+  const input: IAutoMovieHumanBodySources.IInput = {
+    ...create(definition),
+    params,
+  };
   const sex: AutoMovieHumanSex = measures.sex;
   const scale: number = input.limbs.legs.scale;
 

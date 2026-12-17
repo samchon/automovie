@@ -14,7 +14,9 @@ export interface IBuildHumanCartoonFaceResult {
   unsupported: readonly string[];
 
   /** Place pupils on the current head while preserving the other marks. */
-  look: (eyes: AutoMovieRenderHumanCartoon.IHeadPose["eyes"] | undefined) => void;
+  look: (
+    eyes: AutoMovieRenderHumanCartoon.IHeadPose["eyes"] | undefined,
+  ) => void;
 
   /**
    * Release every created geometry and material.

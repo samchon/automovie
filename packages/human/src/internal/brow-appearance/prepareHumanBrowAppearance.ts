@@ -25,14 +25,18 @@ import { prepareHumanBrowField } from "./prepareHumanBrowField";
 export function prepareHumanBrowAppearance(
   skin: IHumanBrowSkin,
   profile?: IHumanBrowProfile,
-): (pair?: IAutoMovieHumanAppearance["browPair"]) => readonly IHumanBrowBinding[] {
+): (
+  pair?: IAutoMovieHumanAppearance["browPair"],
+) => readonly IHumanBrowBinding[] {
   const revision: string = skin.revision;
   const bodyMesh: IAutoMovieMesh = skin.bodyMesh;
   let surface: IHumanBrowSurface | undefined;
   let boundaries: IHumanLidBoundaries | undefined;
   const left: ReturnType<typeof prepare> = prepare("left");
   const right: ReturnType<typeof prepare> = prepare("right");
-  return (pair?: IAutoMovieHumanAppearance["browPair"]): readonly IHumanBrowBinding[] => {
+  return (
+    pair?: IAutoMovieHumanAppearance["browPair"],
+  ): readonly IHumanBrowBinding[] => {
     if (pair === undefined) return [];
     if (skin.revision !== revision || skin.bodyMesh !== bodyMesh)
       throw new Error("Stale brow skin generation");
@@ -44,13 +48,17 @@ export function prepareHumanBrowAppearance(
 
   function prepare(
     side: "left" | "right",
-  ): (appearance: IAutoMovieHumanBrowAppearance) => IHumanBrowBinding | undefined {
+  ): (
+    appearance: IAutoMovieHumanBrowAppearance,
+  ) => IHumanBrowBinding | undefined {
     let ridge: IHumanBrowRidge | undefined;
     let field: IHumanBrowField | undefined;
     let binding: IHumanBrowBinding | undefined;
     let width: number | undefined;
     let opacity: number | undefined;
-    return (appearance: IAutoMovieHumanBrowAppearance): IHumanBrowBinding | undefined => {
+    return (
+      appearance: IAutoMovieHumanBrowAppearance,
+    ): IHumanBrowBinding | undefined => {
       const thickness: number = appearance.thickness ?? 1;
       const density: number = appearance.density ?? 0.85;
       if (!(thickness >= 0.3 && thickness <= 2))
@@ -59,13 +67,18 @@ export function prepareHumanBrowAppearance(
         throw new RangeError(side + " brow density outside the appearance contract");
       if (density === 0) return undefined;
       if (surface === undefined) {
-        const buffers: IPreparedMeshBuffers | undefined = readPreparedMeshBuffers(skin.bodyMesh);
-        const positions: ArrayLike<number> = buffers?.positions ?? skin.bodyMesh.positions;
-        const indices: ArrayLike<number> | null = buffers?.indices ?? skin.bodyMesh.indices;
+        const buffers: IPreparedMeshBuffers | undefined = readPreparedMeshBuffers(
+          skin.bodyMesh,
+        );
+        const positions: ArrayLike<number> = buffers?.positions ??
+          skin.bodyMesh.positions;
+        const indices: ArrayLike<number> | null = buffers?.indices ??
+          skin.bodyMesh.indices;
         if (!indices || indices.length % 3 !== 0 || positions.length % 3 !== 0 ||
             positions.length !== skin.coordinates.length)
           throw new Error("Brow attachment needs an indexed skin with aligned charts");
-        surface = { positions, indices, coordinates: skin.coordinates, owners: skin.owners };
+        surface =
+          { positions, indices, coordinates: skin.coordinates, owners: skin.owners };
       }
       if (boundaries === undefined) {
         boundaries = deriveHumanLidMargins(surface, skin.lidMargins);

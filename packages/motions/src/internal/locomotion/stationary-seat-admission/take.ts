@@ -9,8 +9,8 @@ import type { IHandover as IStationarySeatAdmissionHandover } from "./IHandover"
 import type { IInputs as IStationarySeatAdmissionInputs } from "./IInputs";
 import type { IPath as IStationarySeatAdmissionPath } from "./IPath";
 import type { IStage as IStationarySeatAdmissionStage } from "./IStage";
-import { sameInputsList } from "./sameInputsList";
 import { sameInputs } from "./sameInputs";
+import { sameInputsList } from "./sameInputsList";
 
 /**
  * A command gets one slot, including when it cannot share a preparation.
@@ -24,7 +24,10 @@ import { sameInputs } from "./sameInputs";
 export function take(
   handover: IAutoMovieMotionHumanActionContext.IHandover | undefined,
 ):
-  | ((body: IAutoMovieMotionHumanBody, inputs: IStationarySeatAdmissionInputs) => IStationarySeatAdmissionStage | undefined)
+  | ((
+    body: IAutoMovieMotionHumanBody,
+    inputs: IStationarySeatAdmissionInputs,
+  ) => IStationarySeatAdmissionStage | undefined)
   | undefined {
   if (handover === undefined) return undefined;
   const own: IStationarySeatAdmissionHandover = handover as IStationarySeatAdmissionHandover &
@@ -35,11 +38,15 @@ export function take(
     ordinal: 0,
   });
   const ordinal: number = exchange.ordinal++;
-  return (body: IAutoMovieMotionHumanBody, inputs: IStationarySeatAdmissionInputs): IStationarySeatAdmissionStage | undefined => {
+  return (
+    body: IAutoMovieMotionHumanBody,
+    inputs: IStationarySeatAdmissionInputs,
+  ): IStationarySeatAdmissionStage | undefined => {
     const previous: IStationarySeatAdmissionAdmission | undefined = exchange.previous?.[ordinal];
     // Settlement borrows the preceding solve and starts last with the same
     // entries. Accept only that solve's own output, never another warm seed.
-    const empty: boolean = handover.warm.length === 0 && handover.last.length === 0;
+    const empty: boolean = handover.warm.length === 0 &&
+      handover.last.length === 0;
     const retained: boolean =
       previous !== undefined &&
       sameInputsList(previous.writes, handover.warm, Object.is) &&

@@ -129,7 +129,10 @@ export function humanCanonicalSolidsBuild(
       runs.push(accepted ?? { points: layers.slice(start, end + 1).flat() });
       start = end;
     }
-    runs.forEach(({ points, hull }: IHumanCanonicalSolidsRun, index: number): void => {
+    runs.forEach((
+      { points, hull }: IHumanCanonicalSolidsRun,
+      index: number,
+    ): void => {
       const built: IAutoMoviePhysicalHullFaces.IHull =
         hull ?? AutoMovieCorePhysicalHullFaces.build(points, false);
       const solid: ReturnType<typeof AutoMovieCorePhysics.hullFacesMass> =

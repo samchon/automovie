@@ -19,7 +19,9 @@ export function furlUmbrellaRunnerArchetype<Id extends string, D extends string>
   length: number,
   canopy: number,
 ): void {
-  const rib: number = canopy / 2 / Math.sin((UMBRELLA_RUNNER_OPEN * Math.PI) / 180);
+  const rib: number = canopy /
+    2 /
+    Math.sin((UMBRELLA_RUNNER_OPEN * Math.PI) / 180);
   function below(phi: number): number {
     const a: number = UMBRELLA_RUNNER_STRETCHER_AT * rib;
     const k: number = UMBRELLA_RUNNER_STRETCHER * rib;
@@ -28,7 +30,12 @@ export function furlUmbrellaRunnerArchetype<Id extends string, D extends string>
   }
   const furled: number = below(0);
   const angles: number[] = [];
-  for (let phi: number = 0; phi < UMBRELLA_RUNNER_OPEN; phi += UMBRELLA_RUNNER_STEP) angles.push(phi);
+  for (
+    let phi: number = 0;
+    phi < UMBRELLA_RUNNER_OPEN;
+    phi += UMBRELLA_RUNNER_STEP
+  )
+    angles.push(phi);
   angles.push(UMBRELLA_RUNNER_OPEN);
   const table: IAutoMovieAffordanceCoupling.IPoint[] = angles.map(
     (phi: number): IAutoMovieAffordanceCoupling.IPoint => ({

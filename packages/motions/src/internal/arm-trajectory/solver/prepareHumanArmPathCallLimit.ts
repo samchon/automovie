@@ -9,6 +9,10 @@
  * @returns The reader of whether the planner must stop, at how many times it
  *   has been asked, this ask included (`timesCalled_`).
  */
-export function prepareHumanArmPathCallLimit(max: number): (calls: number) => boolean {
+export function prepareHumanArmPathCallLimit(
+  max: number,
+): (
+  calls: number,
+) => boolean {
   return (calls: number): boolean => calls > max;
 }

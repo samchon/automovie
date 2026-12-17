@@ -12,8 +12,8 @@ import { CAR_RECIPE_HANDLE } from "./CAR_RECIPE_HANDLE";
 import { CAR_RECIPE_PARTITION } from "./CAR_RECIPE_PARTITION";
 import { CAR_RECIPE_REAR_PANEL } from "./CAR_RECIPE_REAR_PANEL";
 import { CAR_RECIPE_VAN_WALL } from "./CAR_RECIPE_VAN_WALL";
-import type { ICarBodyLayout } from "./ICarBodyLayout";
 import type { CarEmission } from "./CarEmission";
+import type { ICarBodyLayout } from "./ICarBodyLayout";
 import { bulkheadCarBody } from "./bulkheadCarBody";
 
 /**
@@ -29,7 +29,9 @@ export function vanCarRear(
   l: Pick<ICarBodyLayout, "d" | "half" | "back" | "rear" | "floor" | "belt" | "top" | "side" | "pillar">,
   emission: CarEmission = "both",
 ): void {
-  const parts: typeof builder | undefined = emission === "contacts" ? undefined : builder;
+  const parts: typeof builder | undefined = emission === "contacts"
+    ? undefined
+    : builder;
   const width: number = l.d.width!;
   const bulkhead: number = bulkheadCarBody(l);
   const opening: number = l.d.sideDoorWidth!;
@@ -39,7 +41,11 @@ export function vanCarRear(
   parts?.box(
     "bulkhead",
     AutoMovieCoreVector3.create(width, l.top - l.floor, CAR_RECIPE_PARTITION),
-    AutoMovieCoreVector3.create(0, (l.top + l.floor) / 2, bulkhead + CAR_RECIPE_PARTITION / 2),
+    AutoMovieCoreVector3.create(
+      0,
+      (l.top + l.floor) / 2,
+      bulkhead + CAR_RECIPE_PARTITION / 2,
+    ),
     {
       color: CAR_BODY_PAINT,
     },
@@ -48,7 +54,11 @@ export function vanCarRear(
   // deck still supports the entire clear width between the walls.
   parts?.box(
     "cargo-floor",
-    AutoMovieCoreVector3.create(width - wall, cargo - l.floor, bulkhead - l.rear),
+    AutoMovieCoreVector3.create(
+      width - wall,
+      cargo - l.floor,
+      bulkhead - l.rear,
+    ),
     AutoMovieCoreVector3.create(
       l.side * wall / 2,
       (cargo + l.floor) / 2,
@@ -58,7 +68,11 @@ export function vanCarRear(
   );
   parts?.box(
     "cargo-floor-kerb",
-    AutoMovieCoreVector3.create(wall, cargo - l.floor, bulkhead - opening - l.rear),
+    AutoMovieCoreVector3.create(
+      wall,
+      cargo - l.floor,
+      bulkhead - opening - l.rear,
+    ),
     AutoMovieCoreVector3.create(
       kerb * (l.half - wall / 2),
       (cargo + l.floor) / 2,
@@ -77,7 +91,11 @@ export function vanCarRear(
     const mounts: string[] = [];
     parts?.box(
       leaf,
-      AutoMovieCoreVector3.create(width / 2, l.top - cargo, CAR_RECIPE_REAR_PANEL),
+      AutoMovieCoreVector3.create(
+        width / 2,
+        l.top - cargo,
+        CAR_RECIPE_REAR_PANEL,
+      ),
       AutoMovieCoreVector3.create(
         (sign * width) / 4,
         (l.top + cargo) / 2,

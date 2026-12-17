@@ -8,7 +8,10 @@ import { parameterJetTerms } from "./parameterJetTerms";
 export function jet(
   parameter: IAutoMovieConstructionOutlineParameter | undefined,
   station: number,
-  terms: ReturnType<typeof parameterJetTerms> = parameterJetTerms(parameter, station),
+  terms: ReturnType<typeof parameterJetTerms> = parameterJetTerms(
+    parameter,
+    station,
+  ),
 ): [number, number] | null {
   return terms === null ? null : [1 / terms[0], terms[1] / terms[2]];
 }

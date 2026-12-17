@@ -8,6 +8,8 @@ export function projectedHairSpan(
   mmPerPixel = 1,
 ): number | null {
   if (reading.cropped) return null;
-  const span = (reading.bottom - reading.top + 1) * originalRows / workingRows * mmPerPixel;
+  const span = (reading.bottom - reading.top +
+    1) * originalRows / workingRows *
+    mmPerPixel;
   return Number.isFinite(span) && span > 0 ? span : null;
 }

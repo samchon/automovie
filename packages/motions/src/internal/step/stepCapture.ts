@@ -279,8 +279,10 @@ export function stepCapture<Instant extends string>(
       },
     });
   }
-  if (errors.length === 0 && timeRefusal !== undefined) errors.push(timeRefusal);
-  if (position.length === 1) return { success: false, value: null, errors, ...warnings };
+  if (errors.length === 0 && timeRefusal !== undefined)
+    errors.push(timeRefusal);
+  if (position.length === 1)
+    return { success: false, value: null, errors, ...warnings };
   const steps = planned.slice(0, position.length - 1);
   const end = errors.length === 0 ? total : steps.at(-1)!.stood.time;
   const swings: readonly ICaptureSwing[] = steps.map(
@@ -311,7 +313,9 @@ export function stepCapture<Instant extends string>(
         rotation: [{ type: "stop", time: start, value: heading }],
       }),
       ...moves.map(
-        ({ side, swings: own }: ICaptureFoot): IAutoMovieMotionHumanPreparedLimb => {
+        (
+          { side, swings: own }: ICaptureFoot,
+        ): IAutoMovieMotionHumanPreparedLimb => {
           const first: ICaptureSwing | undefined = own[0];
           const keys: IHumanLegKey[] = own.flatMap(
             (swing: ICaptureSwing): IHumanLegKey[] => {
@@ -407,7 +411,8 @@ export function stepCapture<Instant extends string>(
     ),
     defaults,
   }));
-  if (!part.success) return { ...part, errors: [...part.errors, ...errors], ...warnings };
+  if (!part.success)
+    return { ...part, errors: [...part.errors, ...errors], ...warnings };
   return errors.length === 0
     ? { ...part, ...warnings }
     : { success: false, value: part.value, errors, ...warnings };

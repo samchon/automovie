@@ -51,7 +51,9 @@ import { traceTool } from "../../../../internal/trace/traceTool";
  */
 export namespace AutoMovieMotionHumanTrace {
   /** A straight index-pad swipe over a named screen. */
-  export interface ISwipe<Instant extends string> extends IAutoMovieMotionHumanTrace.ISwipe<Instant> {}
+  export interface ISwipe<
+    Instant extends string,
+  > extends IAutoMovieMotionHumanTrace.ISwipe<Instant> {}
 
   /**
    * Slide the index pad along the centreline of a fixed screen.

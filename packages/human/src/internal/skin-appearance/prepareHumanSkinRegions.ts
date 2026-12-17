@@ -1,4 +1,7 @@
-import type { IAutoMovieMeshSkin, IAutoMovieResolvedBone } from "@automovie/interface";
+import type {
+  IAutoMovieMeshSkin,
+  IAutoMovieResolvedBone,
+} from "@automovie/interface";
 
 import { HUMAN_MOUTH_LINING_OWNERS } from "../skin-rig/HUMAN_MOUTH_LINING_OWNERS";
 import type { IPreparedMeshBuffers } from "../skin-rig/archive/IPreparedMeshBuffers";
@@ -33,17 +36,25 @@ import type { IHumanSkinRegions } from "./IHumanSkinRegions";
  *
  * Absent rims, skin weights, normals or hand joints leave that region empty.
  */
-export function prepareHumanSkinRegions(skin: IHumanSkinAppearanceSkin): IHumanSkinRegions {
-  const buffers: IPreparedMeshBuffers | undefined = readPreparedMeshBuffers(skin.bodyMesh);
-  const positions: ArrayLike<number> = buffers?.positions ?? skin.bodyMesh.positions;
-  const indices: ArrayLike<number> | null = buffers?.indices ?? skin.bodyMesh.indices;
-  const normals: ArrayLike<number> | null = buffers?.normals ?? skin.bodyMesh.normals;
+export function prepareHumanSkinRegions(
+  skin: IHumanSkinAppearanceSkin,
+): IHumanSkinRegions {
+  const buffers: IPreparedMeshBuffers | undefined = readPreparedMeshBuffers(
+    skin.bodyMesh,
+  );
+  const positions: ArrayLike<number> = buffers?.positions ??
+    skin.bodyMesh.positions;
+  const indices: ArrayLike<number> | null = buffers?.indices ??
+    skin.bodyMesh.indices;
+  const normals: ArrayLike<number> | null = buffers?.normals ??
+    skin.bodyMesh.normals;
   if (!indices || indices.length % 3 !== 0 || positions.length % 3 !== 0 ||
       skin.coordinates.length !== positions.length)
     throw new Error("Skin appearance needs an indexed skin with aligned charts.");
   const count: number = positions.length / 3;
-  const inLining: Uint8Array = Uint8Array.from(skin.owners, (name: string): number =>
-    Number(HUMAN_MOUTH_LINING_OWNERS.has(name)),
+  const inLining: Uint8Array = Uint8Array.from(
+    skin.owners,
+    (name: string): number => Number(HUMAN_MOUTH_LINING_OWNERS.has(name)),
   );
   const lining: number[] = [];
   for (let v: number = 0; v < count; ++v)
@@ -65,7 +76,10 @@ function smoothstep(a: number, b: number, x: number): number {
 }
 
 function mask(vertices: number[], weights: number[]): IHumanSkinMask {
-  return { vertices: Uint32Array.from(vertices), weights: Float32Array.from(weights) };
+  return {
+    vertices: Uint32Array.from(vertices),
+    weights: Float32Array.from(weights),
+  };
 }
 
 function vermilion(
@@ -75,7 +89,9 @@ function vermilion(
   inLining: Uint8Array,
 ): IHumanSkinMask {
   const sides: Int8Array = readHumanMouthRimSides(
-    Array.isArray(indices) ? (indices as readonly number[]) : Array.from(indices),
+    Array.isArray(indices)
+      ? (indices as readonly number[])
+      : Array.from(indices),
     skin.coordinates,
     skin.owners,
   );
@@ -87,9 +103,13 @@ function vermilion(
   function z(v: number): number {
     return positions[3 * v + 2]!;
   }
-  for (const edge of [upper, lower]) edge.sort((a: number, b: number): number => z(a) - z(b));
+  for (const edge of [upper, lower])
+    edge.sort((a: number, b: number): number => z(a) - z(b));
   // Both lips close at the shared corners.
-  for (const [from, to] of [[upper, lower], [lower, upper]] as const) {
+  for (const [from, to] of [
+    [upper, lower],
+    [lower, upper],
+  ] as const) {
     if (z(from[0]!) < z(to[0]!)) to.unshift(from[0]!);
     if (z(from.at(-1)!) > z(to.at(-1)!)) to.push(from.at(-1)!);
   }
@@ -98,7 +118,10 @@ function vermilion(
   const centre: number = (left + right) / 2;
   const half: number = (right - left) / 2;
   if (!(half > 0)) return mask([], []);
-  const heights: [number, number] = [skin.mouth.upper / 1000, skin.mouth.lower / 1000];
+  const heights: [number, number] = [
+    skin.mouth.upper / 1000,
+    skin.mouth.lower / 1000,
+  ];
   const reach: number = Math.max(heights[0], heights[1]) + EDGE;
   const low: [number, number, number] = [Infinity, Infinity, Infinity];
   const high: [number, number, number] = [-Infinity, -Infinity, -Infinity];
@@ -125,7 +148,12 @@ function vermilion(
       const t: number = span > 0 ? Math.max(0, Math.min(1, along / span)) : 0;
       let distance: number = 0;
       for (let k: number = 0; k < 3; ++k) {
-        const q: number = positions[a + k]! + t * (positions[b + k]! - positions[a + k]!);
+        const q: number = positions[a +
+          k]! +
+          t * (positions[b +
+          k]! -
+          positions[a +
+          k]!);
         distance += (point[k]! - q) ** 2;
       }
       if (distance < best) {
@@ -147,11 +175,14 @@ function vermilion(
     if (!inside) continue;
     const top: [number, number] = nearest(upper);
     const bottom: [number, number] = nearest(lower);
-    const [distance, place]: [number, number] = top[0] <= bottom[0] ? top : bottom;
+    const [distance, place]: [number, number] = top[0] <= bottom[0]
+      ? top
+      : bottom;
     const share: number = (place - centre) / half;
     const height: number = heights[top[0] <= bottom[0] ? 0 : 1] *
       Math.sqrt(Math.max(0, 1 - share * share));
-    const weight: number = 1 - smoothstep(height - EDGE, height + EDGE, distance);
+    const weight: number = 1 -
+      smoothstep(height - EDGE, height + EDGE, distance);
     if (weight > 0) {
       vertices.push(v);
       weights.push(weight);
@@ -167,15 +198,23 @@ function glabrous(
   count: number,
 ): IHumanSkinMask {
   const binding: IAutoMovieMeshSkin | null | undefined = skin.bodyMesh.skin;
-  if (!binding || !normals || normals.length !== positions.length) return mask([], []);
+  if (!binding || !normals || normals.length !== positions.length)
+    return mask([], []);
   // Group 0 is neither; 1 and 2 are the left and right hand; 3 and 4 the feet.
-  const groups: Int8Array = Int8Array.from(binding.joints, (joint: string): number => {
-    const hand: RegExpExecArray | null = /^(left|right)(Hand|Thumb|Index|Middle|Ring|Little)/u.exec(joint);
-    if (hand !== null) return hand[1] === "left" ? 1 : 2;
-    const foot: RegExpExecArray | null = /^(left|right)(Foot|Toes)/u.exec(joint);
-    if (foot !== null) return foot[1] === "left" ? 3 : 4;
-    return 0;
-  });
+  const groups: Int8Array = Int8Array.from(
+    binding.joints,
+    (joint: string): number => {
+      const hand: RegExpExecArray | null = /^(left|right)(Hand|Thumb|Index|Middle|Ring|Little)/u.exec(
+        joint,
+      );
+      if (hand !== null) return hand[1] === "left" ? 1 : 2;
+      const foot: RegExpExecArray | null = /^(left|right)(Foot|Toes)/u.exec(
+        joint,
+      );
+      if (foot !== null) return foot[1] === "left" ? 3 : 4;
+      return 0;
+    },
+  );
   const palmar: ([number, number, number] | null)[] = [
     palm(skin.restBones, "left", -1),
     palm(skin.restBones, "right", 1),
@@ -193,7 +232,11 @@ function glabrous(
     let group: number = 0;
     for (let g: number = 1; g < 5; ++g) if (sums[g]! > sums[group]!) group = g;
     if (group === 0) continue;
-    const length: number = Math.hypot(normals[3 * v]!, normals[3 * v + 1]!, normals[3 * v + 2]!);
+    const length: number = Math.hypot(
+      normals[3 * v]!,
+      normals[3 * v + 1]!,
+      normals[3 * v + 2]!,
+    );
     if (!(length > 0)) continue;
     let facing: number;
     if (group >= 3) facing = -normals[3 * v + 1]! / length;
@@ -203,7 +246,8 @@ function glabrous(
       facing = (normals[3 * v]! * axis[0] + normals[3 * v + 1]! * axis[1] +
         normals[3 * v + 2]! * axis[2]) / length;
     }
-    const weight: number = smoothstep(0.3, 0.8, sums[group]!) * smoothstep(0, 0.35, facing);
+    const weight: number = smoothstep(0.3, 0.8, sums[group]!) *
+      smoothstep(0, 0.35, facing);
     if (weight > 0) {
       vertices.push(v);
       weights.push(weight);
@@ -230,8 +274,16 @@ function palm(
   const index: [number, number, number] | null = at(side + "IndexProximal");
   const little: [number, number, number] | null = at(side + "LittleProximal");
   if (hand === null || index === null || little === null) return null;
-  const a: number[] = [index[0] - hand[0], index[1] - hand[1], index[2] - hand[2]];
-  const b: number[] = [little[0] - index[0], little[1] - index[1], little[2] - index[2]];
+  const a: number[] = [
+    index[0] - hand[0],
+    index[1] - hand[1],
+    index[2] - hand[2],
+  ];
+  const b: number[] = [
+    little[0] - index[0],
+    little[1] - index[1],
+    little[2] - index[2],
+  ];
   const n: [number, number, number] = [
     sign * (a[1]! * b[2]! - a[2]! * b[1]!),
     sign * (a[2]! * b[0]! - a[0]! * b[2]!),

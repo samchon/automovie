@@ -77,14 +77,16 @@ export function prepareArchetypeContactReader(
         if (!sameCarrierFrame(admitted, pose.frame(anchor)!)) return undefined;
     return {
       success: true,
-      value: contact === undefined ? null : { ...contact.rest, frame: pose.frame(id)! },
+      value: contact === undefined
+        ? null
+        : { ...contact.rest, frame: pose.frame(id)! },
     };
   }
   function read(id: string, state: State): IAutoMovieAffordance | undefined {
     const contact: IContact | undefined = contacts.get(id);
     if (contact === undefined || spanGuard?.held.has(id)) return undefined;
     const result: Result = resolve(id, contact, state);
-    return result?.success ? result.value ?? undefined : undefined;
+    return result?.success ? (result.value ?? undefined) : undefined;
   }
   function select(id: string): ReturnType<Select> {
     if (spanGuard?.held.has(id)) return (): undefined => undefined;

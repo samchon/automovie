@@ -28,7 +28,10 @@ import { stringsStringedConstruction } from "./stringsStringedConstruction";
  * @param builder The builder to fill.
  * @param d The drawn dimensions.
  */
-export function guitarStringedConstruction(builder: StringedConstructionBuilder, d: StringedConstructionDrawn): void {
+export function guitarStringedConstruction(
+  builder: StringedConstructionBuilder,
+  d: StringedConstructionDrawn,
+): void {
   const scale: number = d.scale!;
   const top: number = d.bodyDepth!;
   const bodyLength: number = d.bodyLength!;
@@ -114,7 +117,9 @@ export function guitarStringedConstruction(builder: StringedConstructionBuilder,
     { color: STRINGED_CONSTRUCTION_WOOD },
   );
   for (let n: number = 1; n <= STRINGED_CONSTRUCTION_FRETS; n++) {
-    const x: number = nutX - (fretStringedConstruction(scale, n - 1) + fretStringedConstruction(scale, n)) / 2;
+    const x: number = nutX -
+      (fretStringedConstruction(scale, n - 1) +
+      fretStringedConstruction(scale, n)) / 2;
     builder.affordance({
       id: `fret${n}`,
       kind: "bar",

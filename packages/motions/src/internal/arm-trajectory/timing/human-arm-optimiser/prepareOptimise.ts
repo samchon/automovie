@@ -108,7 +108,9 @@ export function prepareOptimise(
   // between them.
   const local: boolean = grid === undefined && localEvaluate !== undefined;
   const evaluate: ReturnType<typeof prepareHumanArmTrajectoryEvaluate> =
-    local ? localEvaluate! : prepareHumanArmTrajectoryEvaluate(read, knots?.contact);
+    local
+      ? localEvaluate!
+      : prepareHumanArmTrajectoryEvaluate(read, knots?.contact);
 
   // The objective's exact quadratic terms, the same at every iterate.
   const convexify: ReturnType<
@@ -177,9 +179,14 @@ export function prepareOptimise(
         // Retain only immovable endpoints for the rest of this solve.
         if (read.still && fixed === undefined)
           fixed = evaluation.placed.map(
-            (arm: IAutoMovieMotionHumanArmGeometry.IPlaced[]): (IAutoMovieMotionHumanArmGeometry.IPlaced | undefined)[] =>
+            (
+              arm: IAutoMovieMotionHumanArmGeometry.IPlaced[],
+            ): (IAutoMovieMotionHumanArmGeometry.IPlaced | undefined)[] =>
               arm.map(
-                (placed: IAutoMovieMotionHumanArmGeometry.IPlaced, k: number): IAutoMovieMotionHumanArmGeometry.IPlaced | undefined =>
+                (
+                  placed: IAutoMovieMotionHumanArmGeometry.IPlaced,
+                  k: number,
+                ): IAutoMovieMotionHumanArmGeometry.IPlaced | undefined =>
                   inner(k) ? undefined : placed,
               ),
           );
@@ -276,7 +283,8 @@ export function prepareOptimise(
         }
         const solved: ReturnType<typeof sparse> = sparse(trust, penalty);
         if (!solved.success) {
-          quadratic ??= { status: solved.errors[0]!.quadraticStatus, errors: solved.errors };
+          quadratic ??=
+            { status: solved.errors[0]!.quadraticStatus, errors: solved.errors };
           return { trial: x, merit: Infinity, failed: true };
         }
         quadratic = undefined;

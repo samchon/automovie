@@ -5,7 +5,9 @@ import {
   prepareHumanShapeFramingSphere,
 } from "../pose-clearance/prepareHumanShapeFramingSphere";
 
-export function prepareHumanColliderDistanceShape(shape: IAutoMoviePhysicalShape) {
+export function prepareHumanColliderDistanceShape(
+  shape: IAutoMoviePhysicalShape,
+) {
   return {
     sphere: prepareHumanShapeFramingSphere(shape),
     distance: AutoMovieCorePhysics.preparePhysicalShapeSegmentDistance(shape),

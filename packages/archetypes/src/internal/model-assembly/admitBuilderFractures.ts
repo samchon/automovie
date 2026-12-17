@@ -6,7 +6,12 @@ import type {
 import type { AutoMovieArchetypeFracture } from "../../core/AutoMovieArchetypeFracture";
 
 /** Check the declared fracture sets against the builder's existing inventory. */
-export function admitBuilderFractures(sets: readonly AutoMovieArchetypeFracture.ISet[], existing: readonly AutoMovieArchetypeFracture.ISet[], parts: readonly IAutoMovieModelPart[], affordances: readonly IAutoMovieAffordance[]): void {
+export function admitBuilderFractures(
+  sets: readonly AutoMovieArchetypeFracture.ISet[],
+  existing: readonly AutoMovieArchetypeFracture.ISet[],
+  parts: readonly IAutoMovieModelPart[],
+  affordances: readonly IAutoMovieAffordance[],
+): void {
   const named: Set<string> = new Set(
     existing.flatMap(
       (s: AutoMovieArchetypeFracture.ISet): readonly string[] => s.parts,

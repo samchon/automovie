@@ -11,9 +11,9 @@ import { AutoMovieMotionHumanBase } from "../../primitives/human/authoring/index
 import type { AutoMovieMotionHumanSeatedTransitions } from "../../templates/everyday/tasks/AutoMovieMotionHumanSeatedTransitions";
 import { UPPER_BODY_YIELDS } from "../entry-support/UPPER_BODY_YIELDS";
 import { withContactWarnings } from "../partner-contact/withContactWarnings";
-import { compileSeatedShift } from "./compileSeatedShift";
 import { SHIFT_CUTS } from "./SHIFT_CUTS";
 import type { SeatCue } from "./SeatCue";
+import { compileSeatedShift } from "./compileSeatedShift";
 import { seatPhases } from "./seatPhases";
 
 /**
@@ -50,14 +50,16 @@ export function seatedTransitionsShift(
   return withContactWarnings(
     compileSeatedShift(context, {
       clocks: [phases],
-      operands: [{
-        type: "scoot",
-        props: {
-          times: { seatOff: "seatOff", seatContact: "seatContact" },
-          by,
-          ...(side === undefined ? {} : { side }),
+      operands: [
+        {
+          type: "scoot",
+          props: {
+            times: { seatOff: "seatOff", seatContact: "seatContact" },
+            by,
+            ...(side === undefined ? {} : { side }),
+          },
         },
-      }],
+      ],
       interrupts: SHIFT_CUTS,
       yields: UPPER_BODY_YIELDS,
     }),

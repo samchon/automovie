@@ -91,8 +91,17 @@ export function measureSupportedDrape(
     },
   );
   if (!transport.success) return withContactWarnings(transport, left, right);
-  return withContactWarnings({
-    success: true,
-    value: { left: left.value.goal, right: right.value.goal, duration: transport.value.duration },
-  }, left, right, transport);
+  return withContactWarnings(
+    {
+      success: true,
+      value: {
+        left: left.value.goal,
+        right: right.value.goal,
+        duration: transport.value.duration,
+      },
+    },
+    left,
+    right,
+    transport,
+  );
 }

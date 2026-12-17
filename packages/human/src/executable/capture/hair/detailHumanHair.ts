@@ -1,6 +1,10 @@
 import * as THREE from "three";
 
-import { type IHumanScalpHair, orderHumanHairGuides, widenHumanHair } from "../../../internal/scalp-hair";
+import {
+  orderHumanHairGuides,
+  widenHumanHair,
+  type IHumanScalpHair,
+} from "../../../internal/scalp-hair";
 
 /**
  * Let one hair buffer draw a leading share of its guides, each wider.
@@ -13,7 +17,10 @@ import { type IHumanScalpHair, orderHumanHairGuides, widenHumanHair } from "../.
  * @param hair Cut that emitted it.
  * @returns Index count after each guide in the new order.
  */
-export function detailHumanHair(geometry: THREE.BufferGeometry, hair: IHumanScalpHair): Uint32Array {
+export function detailHumanHair(
+  geometry: THREE.BufferGeometry,
+  hair: IHumanScalpHair,
+): Uint32Array {
   const index: THREE.BufferAttribute | null = geometry.index;
   if (index === null) throw new Error("Expected indexed hair.");
   const source: number[] = Array.from(index.array);
@@ -28,8 +35,12 @@ export function detailHumanHair(geometry: THREE.BufferGeometry, hair: IHumanScal
   }
   const ends: Uint32Array = new Uint32Array(hair.guides);
   let offset: number = 0;
-  orderHumanHairGuides(hair.guides).forEach((guide: number, place: number): void => {
-    for (let i: number = start(guide); i < start(guide + 1); ++i) index.array[offset++] = source[i]!;
+  orderHumanHairGuides(hair.guides).forEach((
+    guide: number,
+    place: number,
+  ): void => {
+    for (let i: number = start(guide); i < start(guide + 1); ++i)
+      index.array[offset++] = source[i]!;
     ends[place] = offset;
   });
   index.needsUpdate = true;

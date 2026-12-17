@@ -36,8 +36,12 @@ export function compileClockedPlacement(phase: string): (
         phases: [{ name: phase, length: plan.end, fixed: true, event: false }],
       });
     if (!clock.success) return withContactWarnings(clock, prior);
-    const placed: ReturnType<typeof readHumanActionPlan> = readHumanActionPlan(plan, context);
-    if (placed.value === null) return withContactWarnings(noHumanMotionValue(placed), prior, clock);
+    const placed: ReturnType<typeof readHumanActionPlan> = readHumanActionPlan(
+      plan,
+      context,
+    );
+    if (placed.value === null)
+      return withContactWarnings(noHumanMotionValue(placed), prior, clock);
     return withContactWarnings(prepareHumanBaseOnly(context, {
       clocks: [clock.value],
       parts: [{ ...placed, value: prepareHumanPlan(placed.value) }],

@@ -16,24 +16,36 @@ export function bindMotionResources(
   function bind(access: IMotionAccess): IMotionObservation | null | undefined {
     const observation: IMotionObservation | null | undefined = observe(access);
     if (observation === undefined ||
-        (observation === null && (!("guard" in access) || access.guard === undefined)))
+        (observation === null &&
+          (!("guard" in
+          access) ||
+          access.guard === undefined)))
       conservative = true;
     if (access.type === "channel") {
       if (observation?.interval === undefined) conservative = true;
-      if (access.channel.type !== "scalar" && !observation?.frames?.length) conservative = true;
-      if ((access.channel.type === "rotation" || access.channel.type === "transform") &&
+      if (access.channel.type !== "scalar" && !observation?.frames?.length)
+        conservative = true;
+      if ((access.channel.type === "rotation" ||
+        access.channel.type === "transform") &&
         !observation?.destination?.length) conservative = true;
     }
     if (access.type !== "channel" && access.unit === "rigid-transform" && observation !== null &&
-      (!observation?.interval || !observation.channel || !observation.frames?.length || !observation.destination?.length))
+      (!observation?.interval ||
+        !observation.channel ||
+        !observation.frames?.length ||
+        !observation.destination?.length))
       conservative = true;
     if (!observation) return observation;
     return {
       ...observation,
       ...(observation.channel && { channel: { ...observation.channel } }),
       ...(observation.interval && { interval: { ...observation.interval } }),
-      ...(observation.frames && { frames: observation.frames.map(([id, version]) => [id, version] as const) }),
-      ...(observation.destination && { destination: observation.destination.map(([id, version]) => [id, version] as const) }),
+      ...(observation.frames && { frames: observation.frames.map((
+        [id, version],
+      ) => [id, version] as const) }),
+      ...(observation.destination && { destination: observation.destination.map((
+        [id, version],
+      ) => [id, version] as const) }),
     };
   }
   // Static signatures can be cached across runs. The observer receives no
@@ -45,13 +57,21 @@ export function bindMotionResources(
       ? { ...access, channel: { ...access.channel } }
       : { ...access };
   }
-  const reads: readonly (IMotionObservation | null | undefined)[] = resources.reads.map(bind);
-  const writes: readonly (IMotionObservation | null | undefined)[] = resources.writes.map(bind);
+  const reads: readonly (IMotionObservation | null | undefined)[] = resources.reads.map(
+    bind,
+  );
+  const writes: readonly (IMotionObservation | null | undefined)[] = resources.writes.map(
+    bind,
+  );
   return {
     resources: {
-      order: resources.order, effects: [...resources.effects],
-      reads: resources.reads.map(project), writes: resources.writes.map(project),
+      order: resources.order,
+      effects: [...resources.effects],
+      reads: resources.reads.map(project),
+      writes: resources.writes.map(project),
     },
-    reads, writes, conservative,
+    reads,
+    writes,
+    conservative,
   };
 }

@@ -244,7 +244,9 @@ export function listHumanCaptureContactPoses(
       declarations: [
         ...rest,
         ...sides(elbow, "right"),
-        ...["head", "jaw"].flatMap((region: string): IHumanSelfContactDeclaration[] =>
+        ...["head", "jaw"].flatMap((
+          region: string,
+        ): IHumanSelfContactDeclaration[] =>
           hand.map((part: string): IHumanSelfContactDeclaration => touch(part, region)),
         ),
       ],

@@ -155,9 +155,7 @@ export namespace AutoMovieCoreWorld {
       IAutoMovieWorldSurface,
       IAutoMovieConstraintError,
       null
-    > = prepareWorldHeightfield(
-      input,
-    );
+    > = prepareWorldHeightfield(input);
     if (result.success) return result.value;
     const first: IAutoMovieConstraintError = result.errors[0]!;
     if (first.path === "$input") throw new RangeError(first.reason);

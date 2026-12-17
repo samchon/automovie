@@ -514,9 +514,24 @@ export function prepareHumanJawTargets(
         for (let ci: number = 0; ci < creaseCount; ++ci) {
           const j: number = creaseV3[ci]!;
           const h: number = creaseH3[ci]!;
-          soft[j] = posed[h]! + soft[h]! - positions[h]! + positions[j]! - posed[j]!;
-          soft[j + 1] = posed[h + 1]! + soft[h + 1]! - positions[h + 1]! + positions[j + 1]! - posed[j + 1]!;
-          soft[j + 2] = posed[h + 2]! + soft[h + 2]! - positions[h + 2]! + positions[j + 2]! - posed[j + 2]!;
+          soft[j] =
+            posed[h]! + soft[h]! - positions[h]! + positions[j]! - posed[j]!;
+          soft[j +
+            1] =
+            posed[h +
+            1]! + soft[h +
+            1]! - positions[h +
+            1]! + positions[j +
+            1]! - posed[j +
+            1]!;
+          soft[j +
+            2] =
+            posed[h +
+            2]! + soft[h +
+            2]! - positions[h +
+            2]! + positions[j +
+            2]! - posed[j +
+            2]!;
         }
       } else {
         for (let ci: number = 0; ci < creaseCount; ++ci) {
@@ -543,9 +558,21 @@ export function prepareHumanJawTargets(
             const j: number = bVert3[e]!;
             const w: number = bWeight[e]!;
             if (support[v]) {
-              sum0[row] = sum0[row]! + w * (posed[j]! - positions[j]! + soft[j]!);
-              sum1[row] = sum1[row]! + w * (posed[j + 1]! - positions[j + 1]! + soft[j + 1]!);
-              sum2[row] = sum2[row]! + w * (posed[j + 2]! - positions[j + 2]! + soft[j + 2]!);
+              sum0[row] =
+                sum0[row]! + w * (posed[j]! - positions[j]! +
+                soft[j]!);
+              sum1[row] =
+                sum1[row]! + w * (posed[j +
+                1]! - positions[j +
+                1]! +
+                soft[j +
+                1]!);
+              sum2[row] =
+                sum2[row]! + w * (posed[j +
+                2]! - positions[j +
+                2]! +
+                soft[j +
+                2]!);
             } else {
               sum0[row] = sum0[row]! + w * soft[j]!;
               sum1[row] = sum1[row]! + w * soft[j + 1]!;
@@ -592,7 +619,12 @@ export function prepareHumanJawTargets(
     if (!followers) return;
     for (let n: number = 0; n < followers.vertices.length; ++n) {
       const v: number = followers.vertices[n]!;
-      for (let k: number = followers.starts[n]!; k < followers.starts[n + 1]!; ++k) {
+      for (
+        let k: number = followers.starts[n]!;
+        k < followers.starts[n +
+        1]!;
+        ++k
+      ) {
         const leader: number = followers.leaders[k]!;
         const w: number = followers.weights[k]!;
         soft[3 * v] = soft[3 * v]! + w * soft[3 * leader]!;
@@ -613,7 +645,11 @@ export function prepareHumanJawTargets(
         ];
   function articulate(channel: IHumanJawRig.IMotion): void {
     const turn: IHumanRigidMotion = about(channel.rotation, pivot);
-    const placeTurn: IBlendTable = prepareBlend(turn, input.method, boundSlotCount);
+    const placeTurn: IBlendTable = prepareBlend(
+      turn,
+      input.method,
+      boundSlotCount,
+    );
     const [x, y, z]: AutoMovieVector3Tuple = turn.translation;
     const [dx, dy, dz]: AutoMovieVector3Tuple = channel.residual;
     const sameTurnJaw: boolean = dx === 0 && dy === 0 && dz === 0;
@@ -644,7 +680,11 @@ export function prepareHumanJawTargets(
         : null;
     const whole: boolean = active || coupled;
     const vertices: number[] = whole ? [...weighed] : weighed.slice(0, common);
-    if (source !== undefined && source.indices !== undefined && source.indices !== null) {
+    if (
+      source !== undefined &&
+      source.indices !== undefined &&
+      source.indices !== null
+    ) {
       const sIdx: readonly number[] | Uint32Array = source.indices;
       const sPos: readonly number[] | Float32Array = source.positions;
       for (let r: number = 0; r < sIdx.length; ++r) {
@@ -654,7 +694,9 @@ export function prepareHumanJawTargets(
         carried[vOff] = sPos[rOff]!;
         carried[vOff + 1] = sPos[rOff + 1]!;
         carried[vOff + 2] = sPos[rOff + 2]!;
-        if (support[v] === 0 || (!whole && support[v] === oralOnly)) vertices.push(v);
+        if (support[v] === 0 || (!whole &&
+          support[v] === oralOnly))
+          vertices.push(v);
       }
     }
 
@@ -909,7 +951,13 @@ export function prepareHumanJawTargets(
           const v: number = indices[row]!;
           if (support[v] === 1 && lining[v] === 0) {
             const rOff: number = 3 * row;
-            if (sPos[rOff] !== 0 || sPos[rOff + 1] !== 0 || sPos[rOff + 2] !== 0) {
+            if (
+              sPos[rOff] !== 0 ||
+              sPos[rOff +
+              1] !== 0 ||
+              sPos[rOff +
+              2] !== 0
+            ) {
               field = oral;
               break;
             }
@@ -964,7 +1012,10 @@ export function prepareHumanJawTargets(
         for (let k: number = 0; k < vertices.length; ++k) {
           const v: number = vertices[k]!;
           const i: number = 3 * v;
-          if (Math.hypot(soft[i]!, soft[i + 1]!, soft[i + 2]!) >= SIGNIFICANT_SHIFT)
+          if (
+            Math.hypot(soft[i]!, soft[i + 1]!, soft[i + 2]!) >=
+            SIGNIFICANT_SHIFT
+          )
             moved.push(v);
         }
       } else {

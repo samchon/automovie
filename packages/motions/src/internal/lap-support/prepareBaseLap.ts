@@ -86,7 +86,10 @@ export function prepareBaseLap<Instant extends string>(
   } };
   return { ...placed, value: prepareHumanPlan(placed.value) };
 
-  function match(name: string, authored: Instant | undefined): readonly IAutoMovieMotionError[] {
+  function match(
+    name: string,
+    authored: Instant | undefined,
+  ): readonly IAutoMovieMotionError[] {
     if (authored === undefined) return [];
     const time: number = phases.time(authored);
     const fitted: number | undefined =

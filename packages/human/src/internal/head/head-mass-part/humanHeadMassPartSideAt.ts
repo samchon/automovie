@@ -33,7 +33,10 @@ export function humanHeadMassPartSideAt(
   for (let k: number = 0; k < 50; k++) {
     const mid: number = (lo + hi) / 2;
     const phi: number = sign * mid;
-    if (AutoMovieCoreViewSection.radius(section, phi)[0] * Math.cos(phi) > target)
+    if (
+      AutoMovieCoreViewSection.radius(section, phi)[0] * Math.cos(phi) >
+      target
+    )
       lo = mid;
     else hi = mid;
   }

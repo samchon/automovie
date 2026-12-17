@@ -190,7 +190,9 @@ export namespace AutoMovieRenderHumanPolygon {
   /** Drawing to mount in the shot scene and dispose when finished. */
     drawing: IDrawing;
   /** Evaluate the visible actor for an admitted render layer of this shot. */
-    drawLayer: (layer: IAutoMovieProductionRenderLayer) => IAutoMovieResult<null, IAutoMovieMotionError>;
+    drawLayer: (
+      layer: IAutoMovieProductionRenderLayer,
+    ) => IAutoMovieResult<null, IAutoMovieMotionError>;
   }
 
   /** Input needed to create a posed polygon figure. */

@@ -2,8 +2,6 @@ import * as THREE from "three";
 
 import { readPackedSkinAttribute } from "./readPackedSkinAttribute";
 
-const FAST_SLOT_CAP: number = 256;
-
 /**
  * Skeleton slots with a nonzero weight on some vertex, ascending.
  *
@@ -89,3 +87,5 @@ export function readUsedSkinJoints(
 
   return result;
 }
+
+const FAST_SLOT_CAP: number = 256;

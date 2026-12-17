@@ -16,8 +16,8 @@ import type { ICheckedPlaybackPrefix } from "../../internal/shot-playback/ICheck
 import { prepareCheckedPlaybackTimeline } from "../../internal/shot-playback/prepareCheckedPlaybackTimeline";
 import { refusePlaybackBoundary } from "../../internal/shot-playback/refusePlaybackBoundary";
 import { resumesShot } from "../../internal/shot-playback/resumesShot";
-import { AutoMovieCoreFrameClock } from "./AutoMovieCoreFrameClock";
 import { AutoMovieCoreEditorial } from "../grammar/AutoMovieCoreEditorial";
+import { AutoMovieCoreFrameClock } from "./AutoMovieCoreFrameClock";
 
 /** Prepare a playback timeline and read its entries, layers and boundaries. */
 export namespace AutoMovieCorePlayback {
@@ -161,7 +161,8 @@ export namespace AutoMovieCorePlayback {
     );
     const grid: AutoMovieCoreFrameClock.ISchedule | null =
       AutoMovieCoreFrameClock.preparePlayback(sequence.fps).schedule(timeline);
-    const count: number = grid?.frames ?? Math.round(timeline.runtime * sequence.fps);
+    const count: number = grid?.frames ??
+      Math.round(timeline.runtime * sequence.fps);
     const cursor: (seconds: number) => IAutoMoviePlaybackSample = playbackCursor(
       sequence,
       timeline,

@@ -36,7 +36,9 @@ import type { IPlaceRideFeetReach } from "./IPlaceRideFeetReach";
  * length is unreached).
  * Parameter props: The ride's pedals, its cheap turn reader and its posture.
  */
-export function placeRideFeetReach(props: IPlaceRideFeetReach): IAutoMovieResult<null, IAutoMovieMotionError, null> {
+export function placeRideFeetReach(
+  props: IPlaceRideFeetReach,
+): IAutoMovieResult<null, IAutoMovieMotionError, null> {
   const { context, pedals } = props;
   const hipsAt = prepareHipJoints(context.body);
   const duration: number = context.params.duration;

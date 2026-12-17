@@ -56,17 +56,30 @@ export function prepareReachDepth(
         prepareHumanTrunkPoseCrouched(fit);
       let lower: number = 0;
       let upper: number = Infinity;
-      const plant = (posture: IAutoMovieMotionHumanPosture, weight: number): void => {
-        const room: IHumanTrunkCrouchRoom | undefined = roomOf(posture, fit.feet);
+      const plant = (
+        posture: IAutoMovieMotionHumanPosture,
+        weight: number,
+      ): void => {
+        const room: IHumanTrunkCrouchRoom | undefined = roomOf(
+          posture,
+          fit.feet,
+        );
         if (room === undefined) return;
-        if (room.drop < -AutoMovieCoreFilmTolerance.REFINEMENT) upper = -Infinity;
+        if (room.drop < -AutoMovieCoreFilmTolerance.REFINEMENT)
+          upper = -Infinity;
         else if (!retreat && weight > 0)
           upper = Math.min(upper, Math.max(0, room.drop) / weight);
       };
       for (const { miss, weight } of arrivals) {
-        const posture: IAutoMovieMotionHumanPosture = lowered(miss.posture, weight);
+        const posture: IAutoMovieMotionHumanPosture = lowered(
+          miss.posture,
+          weight,
+        );
         const { target, reach } = miss.gap;
-        const { root, distance }: IAutoMovieMotionHumanReach.ICheck = check(posture, target);
+        const { root, distance }: IAutoMovieMotionHumanReach.ICheck = check(
+          posture,
+          target,
+        );
         if (weight === 0) {
           if (distance > reach) return null;
         } else {

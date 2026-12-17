@@ -1,4 +1,8 @@
-import type { IAutoMovieAffordance, IAutoMovieArchetypeError, IAutoMovieModelPart } from "@automovie/interface";
+import type {
+  IAutoMovieAffordance,
+  IAutoMovieArchetypeError,
+  IAutoMovieModelPart,
+} from "@automovie/interface";
 
 import type { AutoMovieArchetypeSpan } from "../../core/AutoMovieArchetypeSpan";
 import { poseArchetypeSpanGrips } from "./poseArchetypeSpanGrips";
@@ -12,25 +16,35 @@ export function preparePoseSpanArchetype(
   rest: readonly IAutoMovieModelPart[],
 ): AutoMovieArchetypeSpan.Pose {
   if (declarations.length === 0)
-    return (parts: IAutoMovieModelPart[], affordances: IAutoMovieAffordance[]): ReturnType<AutoMovieArchetypeSpan.Pose> =>
+    return (
+      parts: IAutoMovieModelPart[],
+      affordances: IAutoMovieAffordance[],
+    ): ReturnType<AutoMovieArchetypeSpan.Pose> =>
       ({ success: true, value: { parts, affordances } });
   // The order, local anchor and held-grip axis must use one declaration.
   const spans: AutoMovieArchetypeSpan.ISpan[] = declarations.map(
-    ({ id, from, to, radius, length }: AutoMovieArchetypeSpan.ISpan): AutoMovieArchetypeSpan.ISpan =>
+    (
+      { id, from, to, radius, length }: AutoMovieArchetypeSpan.ISpan,
+    ): AutoMovieArchetypeSpan.ISpan =>
       ({ id, from: copy(from), to: copy(to), radius, length }),
   );
   const plan: ReturnType<typeof prepareResolveArchetypeSpanParts> =
     prepareResolveArchetypeSpanParts(archetype, spans, rest);
   if (!plan.success) return (): ReturnType<AutoMovieArchetypeSpan.Pose> => ({
     ...plan,
-    errors: plan.errors.map((error: IAutoMovieArchetypeError): IAutoMovieArchetypeError => ({
+    errors: plan.errors.map((
+      error: IAutoMovieArchetypeError,
+    ): IAutoMovieArchetypeError => ({
       ...error,
       feasible: error.feasible?.kind === "alternatives"
         ? { ...error.feasible, values: [...error.feasible.values] } : error.feasible,
     })),
   });
   const resolve: typeof plan.value = plan.value;
-  return (parts: IAutoMovieModelPart[], affordances: IAutoMovieAffordance[]): ReturnType<AutoMovieArchetypeSpan.Pose> => {
+  return (
+    parts: IAutoMovieModelPart[],
+    affordances: IAutoMovieAffordance[],
+  ): ReturnType<AutoMovieArchetypeSpan.Pose> => {
     const resolved: ReturnType<typeof resolve> = resolve(parts, (
       span: AutoMovieArchetypeSpan.ISpan,
       current: readonly IAutoMovieModelPart[],

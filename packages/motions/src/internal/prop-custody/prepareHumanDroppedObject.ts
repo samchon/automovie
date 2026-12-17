@@ -6,8 +6,8 @@ import type {
 } from "@automovie/interface";
 
 import {
-  type AutoMovieMotionHumanAuthoring,
   AutoMovieMotionHumanPhases,
+  type AutoMovieMotionHumanAuthoring,
 } from "../../primitives/human/authoring";
 import type {
   AutoMovieMotionHumanHousehold,
@@ -41,9 +41,17 @@ export function prepareHumanDroppedObject(
       operands: [
         {
           type: "custodyLaunch",
-          props: { prop, sides: [side], time: "dropped", aim: { type: "inherit" } },
+          props: {
+            prop,
+            sides: [side],
+            time: "dropped",
+            aim: { type: "inherit" },
+          },
         },
-        { type: "handShape", props: { side, shape: "relaxed", start: "dropped" } },
+        {
+          type: "handShape",
+          props: { side, shape: "relaxed", start: "dropped" },
+        },
       ],
     }),
     clock,

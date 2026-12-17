@@ -12,10 +12,14 @@ export function apparatusMonkeyTraverse(
   context: IAutoMovieMotionHumanActionContext<AutoMovieMotionHumanApparatus.IMonkeyTraverse>,
 ): ReturnType<typeof prepareMonkeyTraverse> {
   const { entry, ...route }: AutoMovieMotionHumanApparatus.IMonkeyTraverse = context.params;
-  return prepareMonkeyTraverse(context, {
-    ...route,
-    kind: "traverse",
-    style: "monkey",
-    ...(entry === undefined ? {} : { entry }),
-  }, {});
+  return prepareMonkeyTraverse(
+    context,
+    {
+      ...route,
+      kind: "traverse",
+      style: "monkey",
+      ...(entry === undefined ? {} : { entry }),
+    },
+    {},
+  );
 }

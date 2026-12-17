@@ -1,4 +1,7 @@
-import type { IAutoMovieAffordance, IAutoMovieModelPart } from "@automovie/interface";
+import type {
+  IAutoMovieAffordance,
+  IAutoMovieModelPart,
+} from "@automovie/interface";
 
 /**
  * Check the two independent namespaces of a newly admitted rest model.

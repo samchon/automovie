@@ -37,9 +37,12 @@ export function humanArmRootArcCreate(
     s.posterior ?? HUMAN_TRUNK_GUIDES_SHARE.posteriorAxillary;
   const anterior: number =
     torso * s.anterior +
-    (1 - torso) * share(s, "front", oval.x + HUMAN_ARM_ROOT_ARC_CROSS * oval.rx);
+    (1 -
+      torso) * share(s, "front", oval.x + HUMAN_ARM_ROOT_ARC_CROSS * oval.rx);
   const posterior: number =
-    torso * own + (1 - torso) * share(s, "back", oval.x - HUMAN_ARM_ROOT_ARC_CROSS * oval.rx);
+    torso * own +
+      (1 -
+      torso) * share(s, "back", oval.x - HUMAN_ARM_ROOT_ARC_CROSS * oval.rx);
   const A: IAutoMovieArcLengthJet = humanTrunkGuidesJet("anteriorAxillary", {
     ...s,
     anterior,
@@ -61,8 +64,10 @@ export function humanArmRootArcCreate(
     HUMAN_TRUNK_GUIDES_KNOT.posteriorAxillary -
       HUMAN_TRUNK_GUIDES_KNOT.midAxillary,
   );
-  const lengthFront: number = HUMAN_ARM_ROOT_ARC_QUARTER * chord(A.point, L.point);
-  const lengthBack: number = HUMAN_ARM_ROOT_ARC_QUARTER * chord(L.point, P.point);
+  const lengthFront: number = HUMAN_ARM_ROOT_ARC_QUARTER *
+    chord(A.point, L.point);
+  const lengthBack: number = HUMAN_ARM_ROOT_ARC_QUARTER *
+    chord(L.point, P.point);
 
   return {
     anterior,

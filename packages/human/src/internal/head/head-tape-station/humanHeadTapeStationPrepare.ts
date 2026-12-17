@@ -35,7 +35,8 @@ export function humanHeadTapeStationPrepare(
    * station.
    */
   function native(): IAutoMovieLoftSectionNative.ICurve {
-    curve ??= humanCalibratedValue(AutoMovieCoreLoftSectionNative.curve(inputs));
+    curve ??=
+      humanCalibratedValue(AutoMovieCoreLoftSectionNative.curve(inputs));
     return curve;
   }
   return {

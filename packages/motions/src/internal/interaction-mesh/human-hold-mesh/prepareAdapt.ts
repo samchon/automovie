@@ -97,7 +97,9 @@ export function prepareAdapt(
         reference: points,
         bones,
         contacts: contacts.map(
-          ({ a, b, offset }: IHumanHoldMeshContact): IAutoMovieMotionHumanInteractionMesh.IContact => {
+          (
+            { a, b, offset }: IHumanHoldMeshContact,
+          ): IAutoMovieMotionHumanInteractionMesh.IContact => {
             const first: number = at(a.role, a.bone);
             const second: number = at(b.role, b.bone);
             return {
@@ -113,7 +115,9 @@ export function prepareAdapt(
           ? {}
           : {
               anchors: anchors.map(
-                ({ role, bone, point }: IHumanHoldMeshAnchor): IAutoMovieMotionHumanInteractionMesh.IAnchor => ({
+                (
+                  { role, bone, point }: IHumanHoldMeshAnchor,
+                ): IAutoMovieMotionHumanInteractionMesh.IAnchor => ({
                   index: at(role, bone),
                   point,
                 }),
@@ -121,7 +125,8 @@ export function prepareAdapt(
             }),
       });
     if (adapted?.success === false) return adapted;
-    const solved: readonly IAutoMovieVector3[] = adapted?.value.points ?? points;
+    const solved: readonly IAutoMovieVector3[] = adapted?.value.points ??
+      points;
     return { ...adapted, success: true, value: key.map(
       (
         own: IAutoMovieMotionHumanMeeting.IMeshKey,

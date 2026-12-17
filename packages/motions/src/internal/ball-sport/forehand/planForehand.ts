@@ -154,7 +154,9 @@ export function planForehand(
   );
   if (!direction.success) return withContactWarnings(direction, held, read);
   const line: IAutoMovieVector3 = direction.value;
-  const behind: (distance: number) => IAutoMovieMotionFrameTarget = (distance: number): IAutoMovieMotionFrameTarget => ({
+  const behind: (distance: number) => IAutoMovieMotionFrameTarget = (
+    distance: number,
+  ): IAutoMovieMotionFrameTarget => ({
     type: "offset",
     of: centre,
     transform: {

@@ -111,7 +111,11 @@ export function prepareCoupledMount(
     const foot: number = side === "left"
       ? AutoMovieCoreBoneIndex.leftFoot
       : AutoMovieCoreBoneIndex.rightFoot;
-    if (hips[hip] === undefined || hips[foot] === undefined || hips[AutoMovieCoreBoneIndex[candidate.anchor.bone]] === undefined)
+    if (
+      hips[hip] === undefined ||
+      hips[foot] === undefined ||
+      hips[AutoMovieCoreBoneIndex[candidate.anchor.bone]] === undefined
+    )
       errors.push(mountFootrestError(support, "the " + side + " tread requires a resolved hip, foot and bearing point", side));
   }
   if (errors.length !== 0) return { success: false, value: null, errors };
@@ -206,7 +210,10 @@ export function prepareCoupledMount(
   );
   const readShins: ReturnType<typeof preparePoseBones> =
     preparePoseBones(body, ["leftLowerLeg", "rightLowerLeg"]);
-  type LevelFoot = (bones: IAutoMovieResolvedBones, joints: IAutoMovieMotionHumanPosture["joints"]) => void;
+  type LevelFoot = (
+    bones: IAutoMovieResolvedBones,
+    joints: IAutoMovieMotionHumanPosture["joints"],
+  ) => void;
   const level: LevelFoot[] = [];
   for (const { side, ankle } of anchors) {
     const lowerBone: AutoMovieHumanoidBone =
@@ -239,7 +246,10 @@ export function prepareCoupledMount(
           body.skeleton,
         ),
       });
-    level.push((bones: IAutoMovieResolvedBones, joints: IAutoMovieMotionHumanPosture["joints"]): void => {
+    level.push((
+      bones: IAutoMovieResolvedBones,
+      joints: IAutoMovieMotionHumanPosture["joints"],
+    ): void => {
       const lower: IAutoMovieResolvedBone | undefined = bones[AutoMovieCoreBoneIndex[lowerBone]];
       if (lower === undefined) return;
       const local: IAutoMovieQuaternion = AutoMovieCoreQuaternion.normalize(
@@ -345,7 +355,10 @@ export function prepareCoupledMount(
         subject: support.subject,
         part: support.seat.deck.id,
       },
-      ...treads.map(({ side }: (typeof treads)[number], index: number): IAutoMovieMotionHumanBodyFitTypes.IExteriorContact => ({
+      ...treads.map((
+        { side }: (typeof treads)[number],
+        index: number,
+      ): IAutoMovieMotionHumanBodyFitTypes.IExteriorContact => ({
         bone: [`${side}Foot`, `${side}Toes`] as const,
         subject: support.subject,
         part: treadSurfaces[index]!.part,
@@ -382,7 +395,9 @@ export function prepareCoupledMount(
     },
     bound.value,
   );
-  function solveFrom(seed: IAutoMovieMotionHumanPosture): IPrepareCoupledMountResult {
+  function solveFrom(
+    seed: IAutoMovieMotionHumanPosture,
+  ): IPrepareCoupledMountResult {
     const neighborhood: IAutoMovieMotionHumanBodyFitTypes.IResult = fit({
       ...problem,
       posture: seed,
@@ -394,10 +409,15 @@ export function prepareCoupledMount(
     // exterior problem retains all three contacts and every clearance row.
     const seat: IAutoMovieMotionHumanBodyFitTypes.IExteriorContactResidual | undefined =
       neighborhood.exteriorContacts?.find(
-        (contact: IAutoMovieMotionHumanBodyFitTypes.IExteriorContactResidual): boolean =>
+        (
+          contact: IAutoMovieMotionHumanBodyFitTypes.IExteriorContactResidual,
+        ): boolean =>
           contact.bone === seatSocket.bone,
       );
-    if (seat !== undefined && Math.abs(seat.separation) <= PREPARE_COUPLED_MOUNT_PRECISION) {
+    if (
+      seat !== undefined &&
+      Math.abs(seat.separation) <= PREPARE_COUPLED_MOUNT_PRECISION
+    ) {
       const settled: IAutoMovieMotionHumanBodyFitTypes.IResult =
         settle({ posture: neighborhood.posture });
       if (admittedFit(settled, seatSocket.bone, targets.length))
@@ -425,7 +445,9 @@ export function prepareCoupledMount(
     resolvedJoints({ ...preferred, root }, flexed);
   return solveFrom(levelFeet(diagonal, flexed));
 
-  function refuse(first: IAutoMovieMotionHumanBodyFitTypes.IResult): IPrepareCoupledMountResult {
+  function refuse(
+    first: IAutoMovieMotionHumanBodyFitTypes.IResult,
+  ): IPrepareCoupledMountResult {
     const closest: typeof first.exterior = first.exterior;
     const gaps = (first.exteriorContacts ?? []).map(
       ({ bone, part, separation }) =>
@@ -447,7 +469,9 @@ export function prepareCoupledMount(
     };
   }
 
-  function verify(first: IAutoMovieMotionHumanBodyFitTypes.IResult): IPrepareCoupledMountResult {
+  function verify(
+    first: IAutoMovieMotionHumanBodyFitTypes.IResult,
+  ): IPrepareCoupledMountResult {
     const errors: IAutoMovieMotionError[] = [];
     const posture = first.posture;
     const shown: IAutoMoviePose = resolve(posture).pose;

@@ -9,7 +9,9 @@ export const compileTabletopMove: ReturnType<typeof AutoMovieMotionCompiler.huma
         type: "human",
         timing: { type: "prepared", index: 0 },
         base: { type: "entered", props: {} },
-        parts: [{ type: "input", operation: "custodyShare", index: 0, over: [0] }],
+        parts: [
+          { type: "input", operation: "custodyShare", index: 0, over: [0] },
+        ],
         policy: { decisive: "arrive" },
       }),
   );

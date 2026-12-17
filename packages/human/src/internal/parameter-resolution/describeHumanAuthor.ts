@@ -9,6 +9,9 @@ export function describeHumanAuthor(
 ): AutoMovieHumanParameters.IAdmission {
   return Object.freeze({
     parameters,
-    identity: JSON.stringify({ schema: HUMAN_PARAMETER_SCHEMA_VERSION, parameters }),
+    identity: JSON.stringify({
+      schema: HUMAN_PARAMETER_SCHEMA_VERSION,
+      parameters,
+    }),
   });
 }

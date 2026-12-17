@@ -10,7 +10,9 @@ import type { IEquinePackSaddleResult } from "./IEquinePackSaddleResult";
  * @returns The pads' length along and width across the back, metres, and the
  * saddle's mass and its rigged mass, kilograms.
  */
-export function saddleEquinePack(withers: number): Readonly<IEquinePackSaddleResult> {
+export function saddleEquinePack(
+  withers: number,
+): Readonly<IEquinePackSaddleResult> {
   const ratio: number = withers / EQUINE_PACK_MULE;
   return {
     along: EQUINE_PACK_CARGO.along * ratio,

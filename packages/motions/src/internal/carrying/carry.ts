@@ -16,9 +16,9 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanAuthoring } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanAuthoring";
+import { AutoMovieMotionHumanPhases } from "../../primitives/human/authoring/timing/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanDefaults } from "../../primitives/human/authoring/variation/AutoMovieMotionHumanDefaults";
 import { AutoMovieMotionHumanDominance } from "../../primitives/human/authoring/variation/AutoMovieMotionHumanDominance";
-import { AutoMovieMotionHumanPhases } from "../../primitives/human/authoring/timing/AutoMovieMotionHumanPhases";
 import { prepareHumanSupportedAction } from "../base/prepareHumanSupportedAction";
 import { admitHumanNumericRange } from "../human-refusal-diagnostics/admitHumanNumericRange";
 import { noHumanMotionValue } from "../human-refusal-diagnostics/noHumanMotionValue";
@@ -111,7 +111,10 @@ export function carry(
     ...(p.pace === undefined ? {} : { pace: p.pace }),
     manner,
   };
-  const travel: ReturnType<typeof prepareMotionTravel> = prepareMotionTravel(context, route);
+  const travel: ReturnType<typeof prepareMotionTravel> = prepareMotionTravel(
+    context,
+    route,
+  );
   const measured: typeof travel.measured = travel.measured;
   if (measured.value === null) return noHumanMotionValue(measured);
   const routed: IAutoMovieMotionHumanBase.IRouted = measured.value;
@@ -126,12 +129,18 @@ export function carry(
         { name: "held", length: routed.duration - ramp, fixed: true },
       ],
     });
-  if (!clock.success) return { ...clock, errors: [...(measured.success ? [] : measured.errors), ...clock.errors], warnings: [...(measured.warnings ?? []), ...(clock.warnings ?? [])] };
+  if (!clock.success)
+    return { ...clock, errors: [...(measured.success ? [] : measured.errors), ...clock.errors], warnings: [...(measured.warnings ?? []), ...(clock.warnings ?? [])] };
   const phases: IAutoMovieMotionHumanPhases<CarryInstant> = clock.value;
 
-  const support: ReturnType<typeof travel.place> = travel.place({
-    phases, start: "start", end: "end",
-  }, clock);
+  const support: ReturnType<typeof travel.place> = travel.place(
+    {
+      phases,
+      start: "start",
+      end: "end",
+    },
+    clock,
+  );
   return prepareHumanSupportedAction(context, phases, support, (base) => {
   // The holds, each in the body's root frame.
   const placed: ICarryPlaces = carryPlaces(context, how, loaded);

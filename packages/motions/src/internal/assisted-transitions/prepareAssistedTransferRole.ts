@@ -18,9 +18,9 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { GET_UP_POSES } from "../../internal/floor-support/recovery/GET_UP_POSES";
 import { AutoMovieMotionHumanFrame } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanFrame";
 import { AutoMovieMotionHumanPhases } from "../../primitives/human/authoring/timing/AutoMovieMotionHumanPhases";
-import { GET_UP_POSES } from "../../internal/floor-support/recovery/GET_UP_POSES";
 import { toHumanMotionError } from "../human-refusal-diagnostics/toHumanMotionError";
 import { standQuietKey } from "../locomotion/standQuietKey";
 import { withContactWarnings } from "../partner-contact/withContactWarnings";
@@ -267,10 +267,25 @@ export function prepareAssistedTransferRole(
               { time: "clasp", holds: [source, ...feet] },
               { time: "stand", holds: [source, ...feet] },
               { time: "lead", holds: [...feet], prefer: stood },
-              { time: "follow", holds: [landed[0]!, feet[1]!], turn, prefer: stood },
+              {
+                time: "follow",
+                holds: [landed[0]!, feet[1]!],
+                turn,
+                prefer: stood,
+              },
               { time: "sit", holds: [...landed], turn, prefer: stood },
-              { time: "release", holds: [destination, ...landed], turn, prefer: sit },
-              { time: "end", holds: [destination, ...landed], turn, prefer: sit },
+              {
+                time: "release",
+                holds: [destination, ...landed],
+                turn,
+                prefer: sit,
+              },
+              {
+                time: "end",
+                holds: [destination, ...landed],
+                turn,
+                prefer: sit,
+              },
             ],
           },
         },
@@ -316,7 +331,11 @@ export function prepareAssistedTransferRole(
     }),
     { warnings },
   );
-  function refuse(axis: string, value: unknown, reason: string): IAutoMovieResult.IFailure<null, IAutoMovieMotionError> {
+  function refuse(
+    axis: string,
+    value: unknown,
+    reason: string,
+  ): IAutoMovieResult.IFailure<null, IAutoMovieMotionError> {
     return {
       success: false,
       value: null,

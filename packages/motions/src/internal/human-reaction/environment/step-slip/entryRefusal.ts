@@ -7,7 +7,11 @@ import type {
 import { refuseHumanMotion } from "../../../human-refusal-diagnostics/refuseHumanMotion";
 
 /** Locate the rejected entry at the slip observation. */
-export function entryRefusal(reason: string, filmTime: number, point?: IAutoMovieVector3): IAutoMovieResult.IFailure<null, IAutoMovieMotionError> {
+export function entryRefusal(
+  reason: string,
+  filmTime: number,
+  point?: IAutoMovieVector3,
+): IAutoMovieResult.IFailure<null, IAutoMovieMotionError> {
   return refuseHumanMotion({
     kind: "base",
     axis: "slip",

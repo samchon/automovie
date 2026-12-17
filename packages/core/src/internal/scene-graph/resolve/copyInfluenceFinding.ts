@@ -1,7 +1,10 @@
 import type { IAutoMovieConstraintError } from "@automovie/interface";
 
 /** A copy operation requires a blend between the owner and source. */
-export function copyInfluenceFinding(path: string, value: number): IAutoMovieConstraintError | null {
+export function copyInfluenceFinding(
+  path: string,
+  value: number,
+): IAutoMovieConstraintError | null {
   if (value < 0 || value > 1)
     return {
       domain: "constraint",

@@ -45,10 +45,16 @@ export function seatedAttachmentAbduction(
   const hand: AutoMovieHumanoidBone = `${side}Hand`;
   const upper: AutoMovieHumanoidBone = `${side}UpperArm`;
   const handIndex: number = AutoMovieCoreBoneIndex[hand];
-  const read: ReturnType<typeof preparePoseBones> = preparePoseBones(body, [hand]);
+  const read: ReturnType<typeof preparePoseBones> = preparePoseBones(body, [
+    hand,
+  ]);
   const pose: IAutoMoviePose = prepareResolveHumanPosture(body)(seated).pose;
   const lap: readonly AutoMovieHumanoidBone[] = [
-    "hips", "leftUpperLeg", "rightUpperLeg", "leftLowerLeg", "rightLowerLeg",
+    "hips",
+    "leftUpperLeg",
+    "rightUpperLeg",
+    "leftLowerLeg",
+    "rightLowerLeg",
   ];
   const segments: readonly IAutoMovieMotionHumanColliders.ISegment[] =
     body.colliders.segments.filter(
@@ -63,13 +69,18 @@ export function seatedAttachmentAbduction(
       for (const carried of shapes) {
         const distance: ReturnType<typeof AutoMovieCorePhysics.preparePhysicalShapePairDistance> =
           AutoMovieCorePhysics.preparePhysicalShapePairDistance(carried, shape);
-        distances.push((frame: IAutoMovieRigidTransform, best: number): number =>
-          distance(frame, obstacle.pose, best));
+        distances.push(
+          (frame: IAutoMovieRigidTransform, best: number): number =>
+            distance(frame, obstacle.pose, best),
+        );
       }
   const angles: readonly [number, number, number] = seated.joints[upper]!;
   function clearance(delta: number): number {
     const moved: IAutoMovieJointPose = body.projection.values(
-      upper, angles[0], entered + delta, angles[2],
+      upper,
+      angles[0],
+      entered + delta,
+      angles[2],
     );
     const joints: IAutoMovieJointPose[] = pose.joints.map(
       (joint: IAutoMovieJointPose): IAutoMovieJointPose =>

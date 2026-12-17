@@ -138,11 +138,17 @@ export function prepareASkip(
     },
   );
   const contacts: readonly IAutoMovieMotionHumanBase.ISupportContact<string>[] = SIDES.flatMap(
-    (side: AutoMovieHumanSide): IAutoMovieMotionHumanBase.ISupportContact<string>[] =>
-      standingExerciseFeet(context, side, reps.map((n: number): IAutoMovieMotionHumanFoot.IPatternWindow<string> => side === driven(n)
+    (
+      side: AutoMovieHumanSide,
+    ): IAutoMovieMotionHumanBase.ISupportContact<string>[] =>
+      standingExerciseFeet(context, side, reps.map((
+        n: number,
+      ): IAutoMovieMotionHumanFoot.IPatternWindow<string> => side === driven(n)
         ? { leave: `drive${n}`, time: reset(n) }
         : { leave: `takeoff${n}`, time: `landed${n}` }), "ball").filter(
-          ({ start, end }: IAutoMovieMotionHumanBase.ISupportContact<string>): boolean => (start === undefined ? 0 : phases.time(start)) <
+          (
+            { start, end }: IAutoMovieMotionHumanBase.ISupportContact<string>,
+          ): boolean => (start === undefined ? 0 : phases.time(start)) <
             (end === undefined ? phases.end : phases.time(end)),
         ),
   );

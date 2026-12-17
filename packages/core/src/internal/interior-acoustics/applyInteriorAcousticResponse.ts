@@ -25,8 +25,11 @@ export function applyInteriorAcousticResponse(
   if (!props.response.success)
     return { ...props.response, value: Float32Array.from(props.samples) };
   const response = props.response.value;
-  const warnings: readonly IAutoMovieConstraintError[] = props.response.warnings ?? [];
-  function accept(value: Float32Array<ArrayBufferLike>): IAutoMovieResult.ISuccess<Float32Array<ArrayBufferLike>, IAutoMovieConstraintError> {
+  const warnings: readonly IAutoMovieConstraintError[] = props.response.warnings ??
+    [];
+  function accept(
+    value: Float32Array<ArrayBufferLike>,
+  ): IAutoMovieResult.ISuccess<Float32Array<ArrayBufferLike>, IAutoMovieConstraintError> {
     return {
       success: true,
       value,
@@ -75,7 +78,11 @@ export function applyInteriorAcousticResponse(
 
   const reverberation: number | null = response.reverberationTimeSeconds;
   const ratio: number | null = response.directToDiffuseRatio;
-  if (reverberation === null || !Number.isFinite(reverberation) || reverberation <= 0)
+  if (
+    reverberation === null ||
+    !Number.isFinite(reverberation) ||
+    reverberation <= 0
+  )
     return refuse(
       "reverberationTimeSeconds", "A finite positive duration.",
       "same-room response needs a positive reverberation time",
@@ -101,7 +108,8 @@ export function applyInteriorAcousticResponse(
   const wetGain: number = Math.min(1, 1 / Math.sqrt(ratio));
   for (let tap: number = 1; tap <= taps; ++tap) {
     const seconds: number = (tap * interval) / props.sampleRate;
-    const gain: number = wetGain * powBinary64(10, (-3 * seconds) / reverberation);
+    const gain: number = wetGain *
+      powBinary64(10, (-3 * seconds) / reverberation);
     const offset: number = tap * interval * props.channels;
     for (let index: number = 0; index < props.samples.length; ++index)
       output[index + offset] += props.samples[index]! * gain;

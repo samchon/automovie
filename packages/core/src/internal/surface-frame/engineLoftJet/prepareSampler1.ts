@@ -6,8 +6,8 @@ import type {
   IAutoMovieSolidSurface,
 } from "@automovie/interface";
 
-import { AutoMovieCoreLoftCapSource } from "../../../geometry/loft/AutoMovieCoreLoftCapSource";
 import { AutoMovieCoreSplineCurve } from "../../../geometry/curve/AutoMovieCoreSplineCurve";
+import { AutoMovieCoreLoftCapSource } from "../../../geometry/loft/AutoMovieCoreLoftCapSource";
 import { refuseGeometry } from "../../geometry-result/refuseGeometry";
 import { prepareReliefJet1Station } from "../../loft/engineLoftReliefCompose/prepareReliefJet1Station";
 import { loftWorldJet1 } from "../../view-loft-inputs/loftWorldJet1";
@@ -69,11 +69,13 @@ export function prepareSampler1(
   const station: IStation = prepared.value;
   const f0: number[] = station.f[0]!;
   const f1: number[] = station.f[1]!;
-  const frame: IAutoMovieLoftSectionFrame | null = withFrame ? {
-    origin: [f0[0]!, f0[1]!, f0[2]!],
-    u: [f0[3]!, f0[4]!, f0[5]!],
-    v: [f0[6]!, f0[7]!, f0[8]!],
-  } : null;
+  const frame: IAutoMovieLoftSectionFrame | null = withFrame
+    ? {
+        origin: [f0[0]!, f0[1]!, f0[2]!],
+        u: [f0[3]!, f0[4]!, f0[5]!],
+        v: [f0[6]!, f0[7]!, f0[8]!],
+      }
+    : null;
   const n: number = chain.order;
   const applyRelief: ReturnType<typeof prepareReliefJet1Station> =
     prepareReliefJet1Station(chain.reliefs ?? [], s);

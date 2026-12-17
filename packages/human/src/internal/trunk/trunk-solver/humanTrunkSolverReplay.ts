@@ -91,12 +91,7 @@ function solution(
     });
   const bustS: IAutoMovieHumanTrunkSection = col.at(h.bust);
   const bustPoint: [number, number, number] =
-    humanTrunkPathsPoint(
-      bustS,
-      reliefs,
-      bustSeat,
-      "front",
-    );
+    humanTrunkPathsPoint(bustS, reliefs, bustSeat, "front");
 
   return {
     column: col,

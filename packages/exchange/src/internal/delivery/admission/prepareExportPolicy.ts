@@ -13,18 +13,31 @@ export function prepareExportPolicy(
   options: IAutoMovieExportOptions,
   errors: IAutoMovieExportError[],
 ): IExportPolicy {
-  const required: Map<string, string> = indexExportRecords(options.required, (feature: string): string => feature, "required", errors);
-  indexExportRecords(options.target.extensions, (id: string): string => id, "target.extensions", errors);
+  const required: Map<string, string> = indexExportRecords(
+    options.required,
+    (feature: string): string => feature,
+    "required",
+    errors,
+  );
+  indexExportRecords(
+    options.target.extensions,
+    (id: string): string => id,
+    "target.extensions",
+    errors,
+  );
   const budgets: Map<string, IAutoMovieExportOptions.IBudget> = indexExportRecords(
     options.budgets,
-    (budget: IAutoMovieExportOptions.IBudget): string => JSON.stringify([budget.feature, budget.metric]),
-    "budgets", errors,
+    (budget: IAutoMovieExportOptions.IBudget): string =>
+      JSON.stringify([budget.feature, budget.metric]),
+    "budgets",
+    errors,
   );
   const grants: Map<string, IAutoMovieExportOptions.IGrant> = indexExportRecords(
     options.allow,
     (grant: IAutoMovieExportOptions.IGrant): string =>
       JSON.stringify([grant.feature, grant.loss, grant.source]),
-    "allow", errors,
+    "allow",
+    errors,
   );
   const grouped: Map<AutoMovieExportFeature, IAutoMovieExportOptions.IBudget[]> = new Map();
   for (const [index, budget] of options.budgets.entries()) {
@@ -34,7 +47,9 @@ export function prepareExportPolicy(
         "Specify a maximum in the declared metric's unit."));
   }
   for (const budget of budgets.values()) {
-    const group: IAutoMovieExportOptions.IBudget[] | undefined = grouped.get(budget.feature);
+    const group: IAutoMovieExportOptions.IBudget[] | undefined = grouped.get(
+      budget.feature,
+    );
     if (group === undefined) grouped.set(budget.feature, [budget]);
     else group.push(budget);
   }

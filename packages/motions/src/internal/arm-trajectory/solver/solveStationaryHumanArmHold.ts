@@ -22,8 +22,13 @@ import { prepareHumanArmTrajectorySolved } from "./prepareHumanArmTrajectorySolv
  */
 export function solveStationaryHumanArmHold(
   read: IHumanArmLaidTrajectoryRead,
-  bounded: ReturnType<typeof prepareBoundedHumanArmKnotRates> = prepareBoundedHumanArmKnotRates(read.context),
-  solved: ReturnType<typeof prepareHumanArmTrajectorySolved> = prepareHumanArmTrajectorySolved(read.context, bounded),
+  bounded: ReturnType<typeof prepareBoundedHumanArmKnotRates> = prepareBoundedHumanArmKnotRates(
+    read.context,
+  ),
+  solved: ReturnType<typeof prepareHumanArmTrajectorySolved> = prepareHumanArmTrajectorySolved(
+    read.context,
+    bounded,
+  ),
 ): ISolved | undefined {
   const { context: c } = read;
   if (c.still || c.open || c.beyond !== undefined || c.sites.length !== 1)
@@ -51,14 +56,16 @@ export function solveStationaryHumanArmHold(
   const reach = c.times[first]! - start;
   const back = end - c.times[last]!;
   function lay(weight: (ratio: number, steps: number) => number): number[][][] {
-    return [c.times.map((time, k) => {
-      if (k >= first && k <= last) return [...held];
-      const entering = k < first;
-      const rest = entering ? arm[0]! : arm.at(-1)!;
-      const ratio = entering ? (time - start) / reach : (end - time) / back;
-      const w = weight(ratio, entering ? first : c.n - 1 - last);
-      return rest.map((q, j) => q + (held[j]! - q) * w);
-    })];
+    return [
+      c.times.map((time, k) => {
+        if (k >= first && k <= last) return [...held];
+        const entering = k < first;
+        const rest = entering ? arm[0]! : arm.at(-1)!;
+        const ratio = entering ? (time - start) / reach : (end - time) / back;
+        const w = weight(ratio, entering ? first : c.n - 1 - last);
+        return rest.map((q, j) => q + (held[j]! - q) * w);
+      }),
+    ];
   }
   let x = lay(AutoMovieCoreMotionSampling.prepareMinimumJerk().share);
   let rates = bounded(x);

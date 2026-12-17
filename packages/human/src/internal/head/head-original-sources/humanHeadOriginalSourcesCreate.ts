@@ -231,7 +231,8 @@ export function humanHeadOriginalSourcesCreate(
           throw new Error(
             "Unknown head original request: " + unavailable.join(", "),
           );
-        if (names.every(humanHeadOriginalSourcesTapeInvariant)) return invariant(names);
+        if (names.every(humanHeadOriginalSourcesTapeInvariant))
+          return invariant(names);
       }
       if (names === undefined && complete !== undefined) return complete;
       const factories: IAutoMovieHumanHeadFeatures.IPrepared = prepare();

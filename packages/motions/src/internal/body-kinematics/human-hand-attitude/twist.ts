@@ -8,7 +8,10 @@ import type {
  * The turn of a rotation about a unit axis, degrees in [-180, 180]: the twist
  * of its swing-twist split, retaining atan2's signed endpoints.
  */
-export function twist(q: IAutoMovieQuaternion, axis: IAutoMovieVector3): number {
+export function twist(
+  q: IAutoMovieQuaternion,
+  axis: IAutoMovieVector3,
+): number {
   const n: IAutoMovieQuaternion = AutoMovieCoreQuaternion.normalize(q);
   const sign: number = n.w < 0 ? -1 : 1;
   return (

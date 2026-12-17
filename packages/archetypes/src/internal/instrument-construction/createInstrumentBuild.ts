@@ -24,7 +24,11 @@ export function createInstrumentBuild<Id extends AutoMovieArchetypeInstrument.Af
     >,
   ) => void,
 ): AutoMovieArchetype.IConstruction<Id, AutoMovieArchetypeInstrument.Dimension> {
-  const admitted: ReturnType<typeof drawInstrument> = drawInstrument(kind, params, seed);
+  const admitted: ReturnType<typeof drawInstrument> = drawInstrument(
+    kind,
+    params,
+    seed,
+  );
   if (!admitted.success) return admitted;
   const { draw, dimensions } = admitted.value;
   const builder: AutoMovieArchetypeBuilder<

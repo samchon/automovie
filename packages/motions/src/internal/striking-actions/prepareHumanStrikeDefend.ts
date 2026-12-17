@@ -17,11 +17,11 @@ import type {
 } from "@automovie/interface";
 
 import {
-  AutoMovieMotionHumanAuthoring,
-} from "../../primitives/human/authoring/pose/AutoMovieMotionHumanAuthoring";
-import {
   AutoMovieMotionHumanBase,
 } from "../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
+import {
+  AutoMovieMotionHumanAuthoring,
+} from "../../primitives/human/authoring/pose/AutoMovieMotionHumanAuthoring";
 {}
 import {
   AutoMovieMotionHumanPhases,
@@ -272,7 +272,10 @@ export function prepareHumanStrikeDefend(
       back: "end",
     });
   }
-  function lean(azimuth: number, angle: number): ReturnType<typeof AutoMovieMotionHumanTrunk.lean<Instant>> {
+  function lean(
+    azimuth: number,
+    angle: number,
+  ): ReturnType<typeof AutoMovieMotionHumanTrunk.lean<Instant>> {
     return AutoMovieMotionHumanTrunk.lean(over, {
       phases,
       toward: { type: "heading", azimuth },
@@ -439,7 +442,9 @@ export function prepareHumanStrikeDefend(
   })();
   const offerStart: Instant = set > contact ? "set" : "read";
   const offers: ReturnType<typeof AutoMovieMotionHumanWeapon.offer>[] = limbs.map(
-    (limb: typeof limbs[number]): ReturnType<typeof AutoMovieMotionHumanWeapon.offer> =>
+    (
+      limb: typeof limbs[number],
+    ): ReturnType<typeof AutoMovieMotionHumanWeapon.offer> =>
       AutoMovieMotionHumanWeapon.offer(context, {
         phases,
         weapon: { type: "limb", limb },
@@ -490,7 +495,9 @@ export function prepareHumanStrikeDefend(
 }
 
 /** A region's own side; none for a central region. */
-function sideOf(region: AutoMovieHumanoidRegion): AutoMovieHumanSide | undefined {
+function sideOf(
+  region: AutoMovieHumanoidRegion,
+): AutoMovieHumanSide | undefined {
   return region.endsWith("Left")
     ? "left"
     : region.endsWith("Right")
@@ -504,7 +511,9 @@ function sideOf(region: AutoMovieHumanoidRegion): AutoMovieHumanSide | undefined
  * other punch 0.6; none for an action that is no strike. A named row (a jab, a
  * teep) reads the technique and the hand it fixes.
  */
-function telegraphOf(strike: IAutoMovieMotionHumanPlacedAction): number | undefined {
+function telegraphOf(
+  strike: IAutoMovieMotionHumanPlacedAction,
+): number | undefined {
   return TELEGRAPHS[strike.family]?.(
     readStrikeParams(strike) as { technique?: string; hand?: string },
   );

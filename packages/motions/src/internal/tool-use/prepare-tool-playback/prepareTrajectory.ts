@@ -35,10 +35,10 @@ import { mirrorHumanArmRefusal } from "../../bone-symmetry/mirrorHumanArmRefusal
 import { preparePosedHumanFrame } from "../../frame-composition/preparePosedHumanFrame";
 import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
 import { toHumanMotionError } from "../../human-refusal-diagnostics/toHumanMotionError";
-import { retimeToolTransport } from "./retimeToolTransport";
 import type { IPrepareToolPlaybackProps } from "./IPrepareToolPlaybackProps";
 import type { IWaypoint } from "./IWaypoint";
 import { prepareArmGoal } from "./prepareArmGoal";
+import { retimeToolTransport } from "./retimeToolTransport";
 
 /**
  * Lay the native trajectory and refine only intervals with a measured face miss.
@@ -100,7 +100,9 @@ export function prepareTrajectory(
     end: plan.end,
     knots: clock.instants.map((event) => event.time),
   });
-  function at(time: number): IAutoMovieResult<IWaypoint, IAutoMovieMotionError, null> {
+  function at(
+    time: number,
+  ): IAutoMovieResult<IWaypoint, IAutoMovieMotionError, null> {
     const goal: ReturnType<typeof goalOf> = goalOf(
       postureAt(time, body.projection).limbs,
     );
@@ -202,11 +204,22 @@ export function prepareTrajectory(
       const { context, rates, x } = laid.read;
       const duration = context.times.at(-1)! - context.times[0]!;
       let exceeded: Set<number> | undefined;
-      const required = prepareHumanArmContinuousDuration(context, () => rates!)(x, (interval) => {
-        (exceeded ??= new Set()).add(interval);
-      });
-      if (Number.isFinite(required) && required > duration && exceeded !== undefined) {
-        const retimed = retimeToolTransport(laid, work?.grip !== undefined, exceeded);
+      const required = prepareHumanArmContinuousDuration(context, () => rates!)(
+        x,
+        (interval) => {
+          (exceeded ??= new Set()).add(interval);
+        },
+      );
+      if (
+        Number.isFinite(required) &&
+        required > duration &&
+        exceeded !== undefined
+      ) {
+        const retimed = retimeToolTransport(
+          laid,
+          work?.grip !== undefined,
+          exceeded,
+        );
         if (retimed !== laid) return { success: true, value: retimed };
       }
       if (!(required <= duration))
@@ -277,7 +290,10 @@ export function prepareTrajectory(
       ? ["leftUpperArm", "leftLowerArm", "leftHand"]
       : ["rightUpperArm", "rightLowerArm", "rightHand"];
   function writes(bone: AutoMovieHumanoidBone): boolean {
-    return bone === upper || bone === lower || bone === wrist || fingers[bone] !== undefined;
+    return bone === upper ||
+      bone === lower ||
+      bone === wrist ||
+      fingers[bone] !== undefined;
   }
   const posed: ReturnType<typeof preparePosedHumanArmClearance> =
     preparePosedHumanArmClearance(side);

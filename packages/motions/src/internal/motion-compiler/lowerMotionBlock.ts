@@ -1,17 +1,20 @@
-import type { IMotionCallDemand } from "./IMotionCallDemand";
-import type { IMotionSelection } from "./IMotionSelection";
-import { motionTaskOrder } from "./motionTaskOrder";
-import { selectMotionInputs } from "./selectMotionInputs";
-import type { IMotionOrder } from "./IMotionOrder";
 import { AutoMovieCoreDependency } from "@automovie/core";
-import type { IAutoMovieMotionArgument, IAutoMovieMotionDefinition } from "@automovie/interface";
+import type {
+  IAutoMovieMotionArgument,
+  IAutoMovieMotionDefinition,
+} from "@automovie/interface";
 
+import type { IMotionBlock } from "./IMotionBlock";
+import type { IMotionCallDemand } from "./IMotionCallDemand";
+import type { IMotionOrder } from "./IMotionOrder";
+import type { IMotionSelection } from "./IMotionSelection";
+import type { IMotionSignature } from "./IMotionSignature";
+import type { IMotionSourceScope } from "./IMotionSourceScope";
 import type { IHumanCompositionPlan } from "./composition/IHumanCompositionPlan";
 import { lowerHumanComposition } from "./composition/lowerHumanComposition";
-import type { IMotionBlock } from "./IMotionBlock";
-import type { IMotionSourceScope } from "./IMotionSourceScope";
-import type { IMotionSignature } from "./IMotionSignature";
 import { motionScalarGroups } from "./motionScalarGroups";
+import { motionTaskOrder } from "./motionTaskOrder";
+import { selectMotionInputs } from "./selectMotionInputs";
 
 /** Preselect both ordinary and effects-only demand without expanding call products. */
 export function lowerMotionBlock(
@@ -28,11 +31,16 @@ export function lowerMotionBlock(
   const humans: Map<number, IHumanCompositionPlan<string, string>> = new Map();
   for (const [slot, command] of definition.commands.entries()) {
     const signature: IMotionSignature = signatures[slot]!;
-    if (command.type === "capture") (frameInputs ??= new Set()).add(command.movement);
-    if (command.type === "composeFrame") (frameInputs ??= new Set()).add(command.local);
+    if (command.type === "capture")
+      (frameInputs ??= new Set()).add(command.movement);
+    if (command.type === "composeFrame")
+      (frameInputs ??= new Set()).add(command.local);
     for (const call of signature.children ?? [])
       for (const pair of call.bindings)
-        if (pair.type === "slot" && signatures[pair.slot]!.result === "ackermannDrive")
+        if (
+          pair.type === "slot" &&
+          signatures[pair.slot]!.result === "ackermannDrive"
+        )
           (frameInputs ??= new Set()).add(pair.slot);
     const row: number[] = [];
     for (const [operand] of signature.operands) row.push(operand);
@@ -59,11 +67,14 @@ export function lowerMotionBlock(
   }
   const requested: Set<number> = new Set(definition.outputs);
   const ordered: ReturnType<typeof AutoMovieCoreDependency.prepare> | undefined = edges.length > 1
-    ? AutoMovieCoreDependency.prepare(edges) : undefined;
-  if (ordered !== undefined && !ordered.success) throw new Error("An admitted operand must refer to an earlier command.");
+    ? AutoMovieCoreDependency.prepare(edges)
+    : undefined;
+  if (ordered !== undefined && !ordered.success)
+    throw new Error("An admitted operand must refer to an earlier command.");
   const graph: IMotionBlock["graph"] = ordered?.value;
   function select(roots: readonly number[]): readonly number[] {
-    if (graph === undefined || roots.length === 0) return roots.length === 0 ? [] : [0];
+    if (graph === undefined || roots.length === 0)
+      return roots.length === 0 ? [] : [0];
     const selected: ReturnType<typeof graph.select> = graph.select(roots);
     if (!selected.success) throw new Error("An admitted root must exist.");
     return selected.value;
@@ -73,10 +84,17 @@ export function lowerMotionBlock(
     for (const [slot, command] of definition.commands.entries()) {
       if (command.type !== "call" || command.bindings.length === 0) continue;
       const child: IMotionBlock = blocks.get(command.definition)!;
-      const mode: IMotionOrder = subscribed ? child.observed ?? child : child;
-      const result: IMotionSelection = command.port === undefined ? mode.demand
-        : motionTaskOrder(child, command.definition.outputs[command.port]!, true, mode);
-      if (mode.effects.reads === undefined && result.reads === undefined) continue;
+      const mode: IMotionOrder = subscribed ? (child.observed ?? child) : child;
+      const result: IMotionSelection = command.port === undefined
+        ? mode.demand
+        : motionTaskOrder(
+            child,
+            command.definition.outputs[command.port]!,
+            true,
+            mode,
+          );
+      if (mode.effects.reads === undefined && result.reads === undefined)
+        continue;
       const effects: IAutoMovieMotionArgument[] = [];
       const output: IAutoMovieMotionArgument[] = [];
       for (const pair of command.bindings) {
@@ -85,17 +103,35 @@ export function lowerMotionBlock(
       }
       (calls ??= new Map()).set(slot, { effects, output });
     }
-    const effects: IMotionSelection = selectMotionInputs(definition, signatures, calls, select(roots), []);
-    const demand: IMotionSelection = requested.size === 0 ? effects
-      : selectMotionInputs(definition, signatures, calls, select([...roots, ...requested]), definition.outputs);
+    const effects: IMotionSelection = selectMotionInputs(
+      definition,
+      signatures,
+      calls,
+      select(roots),
+      [],
+    );
+    const demand: IMotionSelection = requested.size === 0
+      ? effects
+      : selectMotionInputs(
+          definition,
+          signatures,
+          calls,
+          select([...roots, ...requested]),
+          definition.outputs,
+        );
     return { calls, effects, demand };
   }
   return {
-    definition, signatures, ...(selectable && graph !== undefined && { graph }),
+    definition,
+    signatures,
+    ...(selectable && graph !== undefined && { graph }),
     ...(frameInputs === undefined ? {} : { frameInputs }),
     ...policy(false, mandatory),
     ...(events !== undefined && { observed: policy(true, [...mandatory, ...events]) }),
-    groups: edges.length <= 1 ? undefined : motionScalarGroups(definition.commands, signatures, blocks),
-    requested, humans,
+    groups: edges.length <= 1
+      ? undefined
+      : motionScalarGroups(definition.commands, signatures, blocks),
+    requested,
+    humans,
   };
 }

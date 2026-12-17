@@ -9,8 +9,8 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanAuthoring } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanFlight } from "../../primitives/human/authoring/locomotion/AutoMovieMotionHumanFlight";
+import { AutoMovieMotionHumanAuthoring } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanPhases } from "../../primitives/human/authoring/timing/AutoMovieMotionHumanPhases";
 import { admitHumanNumericRange } from "../human-refusal-diagnostics/admitHumanNumericRange";
 import { withContactWarnings } from "../partner-contact/withContactWarnings";
@@ -75,7 +75,8 @@ export function aerialPlatformDive(
       ...(p.depth === undefined ? {} : { depth: p.depth }),
     },
   );
-  if (!departure.success) return withContactWarnings(departure, solved, launchClock);
+  if (!departure.success)
+    return withContactWarnings(departure, solved, launchClock);
   const takeoff: IAutoMovieMotionHumanFlight.IPreparedTakeoff = departure.value;
   const release: number = launch.time("flight");
   const shape: IAutoMovieMotionHumanPosture = {
@@ -106,7 +107,8 @@ export function aerialPlatformDive(
       open: "both",
     },
   );
-  if (!opening.success) return takeoffOnly(withContactWarnings(opening, measured));
+  if (!opening.success)
+    return takeoffOnly(withContactWarnings(opening, measured));
   const lineup: number = opening.value;
   const clock: ReturnType<typeof AutoMovieMotionHumanPhases.sequenceResult<
     "launch" | "gather" | "lined" | "waterEntry"
@@ -125,7 +127,8 @@ export function aerialPlatformDive(
       { name: "waterEntry", length: stopping.value, fixed: true },
     ],
   });
-  if (!clock.success) return takeoffOnly(withContactWarnings(clock, measured, opening));
+  if (!clock.success)
+    return takeoffOnly(withContactWarnings(clock, measured, opening));
   const phases: IAutoMovieMotionHumanPhases<
     "start" | "launch" | "gather" | "lined" | "waterEntry" | "end"
   > = clock.value;

@@ -10,8 +10,8 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanFrame } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanFrame";
 import { AutoMovieMotionHumanGesture } from "../../primitives/human/authoring/gesture/AutoMovieMotionHumanGesture";
+import { AutoMovieMotionHumanFrame } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanFrame";
 import { AutoMovieMotionHumanPhases } from "../../primitives/human/authoring/timing/AutoMovieMotionHumanPhases";
 import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import type { GroupReactionPhase } from "./GroupReactionPhase";
@@ -70,11 +70,18 @@ export function prepareGroupReaction(
     ...(gestureStroke.warnings ?? []),
     ...(clock.warnings ?? []),
   ];
-  if (!clock.success) return warnings.length === 0 ? clock : { ...clock, warnings };
+  if (!clock.success)
+    return warnings.length === 0 ? clock : { ...clock, warnings };
   const phases: IAutoMovieMotionHumanPhases<GroupReactionPhase | "start" | "end"> = clock.value;
-  const { base, placed }: ReturnType<typeof placeGroupReactionStroke> = placeGroupReactionStroke(context, {
-    strokeContext, stroke, phases, delay,
-  });
+  const { base, placed }: ReturnType<typeof placeGroupReactionStroke> = placeGroupReactionStroke(
+    context,
+    {
+      strokeContext,
+      stroke,
+      phases,
+      delay,
+    },
+  );
   if (!placed.success)
     return withTimingWarnings(prepareGroupRefusal(context, { clocks: [phases], parts: [base, placed] }));
   warnings.push(...(placed.warnings ?? []));
@@ -87,24 +94,26 @@ export function prepareGroupReaction(
       interrupts: groupReactionSettled(),
     }));
   warnings.push(...(focus.warnings ?? []));
-  return withTimingWarnings(prepareGroupLook(context, {
-    clocks: [phases],
-    parts: [base, placed.value],
-    operands: [
-      {
-        type: "lookAt",
-        props: {
-          start: "start",
-          end: "end",
-          target: focus.value,
-          recruit: reaction === "deject" ? "head" : "auto",
-          track: "live",
-          fall: 0,
+  return withTimingWarnings(
+    prepareGroupLook(context, {
+      clocks: [phases],
+      parts: [base, placed.value],
+      operands: [
+        {
+          type: "lookAt",
+          props: {
+            start: "start",
+            end: "end",
+            target: focus.value,
+            recruit: reaction === "deject" ? "head" : "auto",
+            track: "live",
+            fall: 0,
+          },
         },
-      },
-    ],
-    interrupts: groupReactionSettled(),
-  }));
+      ],
+      interrupts: groupReactionSettled(),
+    }),
+  );
 
   function withTimingWarnings(
     action: ReturnType<typeof prepareGroupLook>,

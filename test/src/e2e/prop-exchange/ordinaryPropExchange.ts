@@ -113,7 +113,10 @@ function standWithCarton(
   }
   return AutoMovieMotionHumanAuthoring.prepareResult(context, {
     phases,
-    base: { ...clock, value: AutoMovieMotionHumanBase.entered(context, { phases }) },
+    base: {
+      ...clock,
+      value: AutoMovieMotionHumanBase.entered(context, { phases }),
+    },
     parts,
   });
 }
@@ -164,7 +167,13 @@ function prepareExchange(input: IExchange): AutoMovieMotionHumanPerformance {
   return new AutoMovieMotionHumanPerformance({
     seed: subject,
     performers: passage === "receiver-unavailable" ? [giver] : [giver, receiver],
-    props: [{ ...carton, subject: propId, held: { subject: giverId, side: "left", site: giverHandle } }],
+    props: [
+      {
+        ...carton,
+        subject: propId,
+        held: { subject: giverId, side: "left", site: giverHandle },
+      },
+    ],
     composition: {
       type: "sequence",
       parts: [
@@ -206,12 +215,19 @@ interface IWitness {
 }
 
 /** Read the played occurrence and the left hand's custody of this carton. */
-function transferWitness(performance: AutoMovieMotionHumanPerformance): IWitness {
+function transferWitness(
+  performance: AutoMovieMotionHumanPerformance,
+): IWitness {
   if (!performance.performers.some(({ subject }) => subject === receiverId))
     missing("receiver participant");
-  const setDown = performance.segments(giverId).find(({ id }) => id === "set-down");
-  const pickup = performance.segments(receiverId).find(({ id }) => id === "take");
-  if (setDown === undefined || pickup === undefined) missing("set-down or take occurrence");
+  const setDown = performance.segments(giverId).find(
+    ({ id }) => id === "set-down",
+  );
+  const pickup = performance.segments(receiverId).find(
+    ({ id }) => id === "take",
+  );
+  if (setDown === undefined || pickup === undefined)
+    missing("set-down or take occurrence");
 
   function played(of: string, event: string): number {
     const instant: ReturnType<typeof performance.time> =
@@ -224,7 +240,13 @@ function transferWitness(performance: AutoMovieMotionHumanPerformance): IWitness
   const released: number = played(setDown.id, "release");
   const closed: number = played(pickup.id, "gripClosed");
   const lifted: number = played(pickup.id, "lifted");
-  if (!(placed < released && released < closed && closed < lifted && lifted <= pickup.end && pickup.end < duration))
+  if (
+    !(placed < released &&
+    released < closed &&
+    closed < lifted &&
+    lifted <= pickup.end &&
+    pickup.end < duration)
+  )
     missing("played release, receiving grip and lift in order");
 
   const giverGrip = cartonGrip(setDown);
@@ -240,7 +262,14 @@ function transferWitness(performance: AutoMovieMotionHumanPerformance): IWitness
   const resting = frame((released + closed) / 2).position;
   if (AutoMovieCoreVector3.distance(resting, counterMark) > 0.01)
     throw new Error("The carton missed the counter mark by more than 0.01 m.");
-  return { placed, released, closed, lifted, join: pickup.end, liftMetres: frame(lifted).position.y - resting.y };
+  return {
+    placed,
+    released,
+    closed,
+    lifted,
+    join: pickup.end,
+    liftMetres: frame(lifted).position.y - resting.y,
+  };
 }
 
 function cartonGrip(
@@ -288,7 +317,10 @@ function exchangeChecks(
         frames: { fromFrame: 0, endFrame: duration * fps },
       },
     ],
-    required: { passage: ["receiver-lift"], delivery: ["receiver-lift", "delivery-playback"] },
+    required: {
+      passage: ["receiver-lift"],
+      delivery: ["receiver-lift", "delivery-playback"],
+    },
   };
 }
 

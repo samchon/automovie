@@ -8,7 +8,9 @@ import type {
 import type { IHumanGripFrame } from "./IHumanGripFrame";
 
 /** Read a worn attachment from its canonical bone slot. */
-export function bindHumanWornGripFrame(bone: AutoMovieHumanoidBone): IHumanGripFrame {
+export function bindHumanWornGripFrame(
+  bone: AutoMovieHumanoidBone,
+): IHumanGripFrame {
   const index: number = AutoMovieCoreBoneIndex[bone];
   return {
     index,

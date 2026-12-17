@@ -26,7 +26,10 @@ export function prepareHumanGazeShift(
   read: IGaze,
   target: ReturnType<typeof AutoMovieMotionHumanFrame.prepareAt> =
     AutoMovieMotionHumanFrame.prepareAt(context, { target: props.target }),
-): (t: number, posture?: IAutoMovieMotionHumanPosture) => IAutoMovieResult<IShift, IAutoMovieMotionError, null> {
+): (
+  t: number,
+  posture?: IAutoMovieMotionHumanPosture,
+) => IAutoMovieResult<IShift, IAutoMovieMotionError, null> {
   const split: IHumanGazeShares = read.shares;
   const recruit: IAutoMovieMotionHumanGaze.Recruit = props.recruit ?? "auto";
   const directed: ReturnType<typeof prepareHumanGazeDirection> =

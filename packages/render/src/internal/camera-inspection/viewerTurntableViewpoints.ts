@@ -1,5 +1,5 @@
-import type { IAutoMovieRenderViewerTurntableOptions } from "../../scene/viewer/IAutoMovieRenderViewerTurntableOptions";
 import type { IAutoMovieRenderViewerViewpoint } from "../../scene/camera/IAutoMovieRenderViewerViewpoint";
+import type { IAutoMovieRenderViewerTurntableOptions } from "../../scene/viewer/IAutoMovieRenderViewerTurntableOptions";
 import { degreeLabel } from "./degreeLabel";
 
 /**

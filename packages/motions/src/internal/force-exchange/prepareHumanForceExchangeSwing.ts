@@ -19,7 +19,9 @@ import { prepareHumanForceExchangeSwingRate as prepareRate } from "./prepareHuma
  * square; null when the rate falls to zero before the release after the
  * pull's drive has ended.
  */
-export function prepareHumanForceExchangeSwing(props: IHumanForceExchangeSwingProps): IHumanForceExchangeSwing | null {
+export function prepareHumanForceExchangeSwing(
+  props: IHumanForceExchangeSwingProps,
+): IHumanForceExchangeSwing | null {
   const { mass, radius } = props;
   const gravity: number = props.gravity ?? AutoMovieCoreGravity.STANDARD;
   const moment: number = props.inertia + mass * radius * radius;

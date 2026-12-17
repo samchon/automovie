@@ -14,15 +14,25 @@ export function preparePlaybackClock(
   const ratio: IAutoMovieProductionFrameRate | null = typeof rate === "number"
     ? identifyPlaybackRate(rate)
     : canonicalProductionFrameRate(rate);
-  const fps: number = typeof rate === "number" ? rate : ratio!.numerator / ratio!.denominator;
-  if (!(fps > 0 && Number.isFinite(fps))) throw new RangeError("Playback fps must be finite and positive.");
+  const fps: number = typeof rate === "number"
+    ? rate
+    : ratio!.numerator / ratio!.denominator;
+  if (!(fps > 0 &&
+    Number.isFinite(fps)))
+    throw new RangeError("Playback fps must be finite and positive.");
   const denominator: number = ratio?.denominator ?? 1;
   const numerator: number = ratio?.numerator ?? fps;
   return { frame, schedule, seconds };
 
-  function seconds(index: number, origin: number = 0, opening?: number): number {
+  function seconds(
+    index: number,
+    origin: number = 0,
+    opening?: number,
+  ): number {
     if (index === origin) return 0;
-    return opening === undefined ? (index - origin) / fps : index / fps - opening;
+    return opening === undefined
+      ? (index - origin) / fps
+      : index / fps - opening;
   }
 
   function frame(seconds: number): number | null {
@@ -45,7 +55,9 @@ export function preparePlaybackClock(
     function matches(i: number): boolean {
       if (i <= 0 || !Number.isSafeInteger(i)) return false;
       const ticks: number = i * denominator;
-      if (!Number.isSafeInteger(ticks)) return typeof rate === "number" && i / fps === seconds;
+      if (!Number.isSafeInteger(ticks))
+        return typeof rate === "number" &&
+        i / fps === seconds;
       return i / fps === seconds || ticks / numerator === seconds;
     }
 
@@ -56,7 +68,9 @@ export function preparePlaybackClock(
     }
   }
 
-  function schedule(timeline: IAutoMoviePlaybackTimeline): AutoMovieCoreFrameClock.ISchedule | null {
+  function schedule(
+    timeline: IAutoMoviePlaybackTimeline,
+  ): AutoMovieCoreFrameClock.ISchedule | null {
     if (!timeline.entries.length) return null;
     let count: number = 0;
     let end: number = 0;
@@ -72,9 +86,21 @@ export function preparePlaybackClock(
       if (entry.start !== count / fps) openings.set(count, entry.start);
       count += span;
       end = entry.start + entry.played;
-      if (!Number.isSafeInteger(count) || !(end > entry.start) || !Number.isFinite(end)) return null;
+      if (
+        !Number.isSafeInteger(count) ||
+        !(end >
+        entry.start) ||
+        !Number.isFinite(end)
+      )
+        return null;
     }
-    if (end !== timeline.runtime || !(end > (count - 1) / fps && end < (count + 1) / fps))
+    if (
+      end !== timeline.runtime ||
+      !(end > (count -
+      1) / fps &&
+      end < (count +
+      1) / fps)
+    )
       return null;
     return {
       frames: count,

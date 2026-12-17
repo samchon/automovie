@@ -1,7 +1,7 @@
 import type { IPhotoSilhouette } from "../../../photo/runtime/structures/IPhotoSilhouette";
 import type { IPhotoSilhouetteRun } from "../../../photo/runtime/structures/IPhotoSilhouetteRun";
-import { crossPhotoSilhouette } from "./crossPhotoSilhouette";
 import { PHOTO_SILHOUETTE_THRESHOLD } from "./PHOTO_SILHOUETTE_THRESHOLD";
+import { crossPhotoSilhouette } from "./crossPhotoSilhouette";
 
 /**
  * Read the foreground runs on one photo row, left to right.
@@ -29,7 +29,9 @@ export function readPhotoSilhouetteRuns(
     const foreground: boolean = value >= PHOTO_SILHOUETTE_THRESHOLD;
     if (foreground === inside) continue;
     const edge: number | null =
-      c === 0 ? null : crossPhotoSilhouette(c, p[start + c - 1]!, value, scaleX);
+      c === 0
+        ? null
+        : crossPhotoSilhouette(c, p[start + c - 1]!, value, scaleX);
     if (foreground) left = edge;
     else runs.push({ left, right: edge });
     inside = foreground;

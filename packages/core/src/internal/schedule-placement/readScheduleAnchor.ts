@@ -25,13 +25,17 @@ export function readScheduleAnchor(
   walk: ISchedulePlacementWalk,
   of: string,
 ): IAutoMovieResult<IAutoMovieScheduleWalk.IAnchorReading | undefined, IAutoMovieError.Mapper["schedule" | "motion"], null> {
-  const entry: IAutoMovieScheduleEntry | undefined = findScheduleAnchor(walk, of);
+  const entry: IAutoMovieScheduleEntry | undefined = findScheduleAnchor(
+    walk,
+    of,
+  );
   if (entry === undefined) {
     const declared: readonly IAutoMovieScheduleCue[] | undefined = findScheduleTrack(
       walk,
       of,
     );
-    if (declared !== undefined) return { success: true, value: { events: declared } };
+    if (declared !== undefined)
+      return { success: true, value: { events: declared } };
     const computed: IAutoMovieResult<readonly IAutoMovieScheduleCue[] | undefined, IAutoMovieError.Mapper["schedule" | "motion"], null> =
       walk.read("instants", () => walk.laws.instants?.(of, walk.entries));
     if (!computed.success) return computed;
@@ -51,9 +55,7 @@ export function readScheduleAnchor(
       event.time >= entry.start && event.time <= end,
   );
   function named(name: string): boolean {
-    return events.some(
-      (e: IAutoMovieScheduleCue): boolean => e.name === name,
-    );
+    return events.some((e: IAutoMovieScheduleCue): boolean => e.name === name);
   }
   const { contact, start }: IAutoMovieScheduleEntry = entry;
   return {

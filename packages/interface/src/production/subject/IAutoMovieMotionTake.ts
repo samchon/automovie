@@ -1,6 +1,6 @@
+import type { IAutoMovieShotContract } from "../shot/IAutoMovieShotContract";
 import type { IAutoMovieMotionTakeAnchor } from "./IAutoMovieMotionTakeAnchor";
 import type { IAutoMovieMotionTakeProvenance } from "./IAutoMovieMotionTakeProvenance";
-import type { IAutoMovieShotContract } from "../shot/IAutoMovieShotContract";
 
 /** Version 1 of a saved motion take for deterministic authored replay. */
 export interface IAutoMovieMotionTake {

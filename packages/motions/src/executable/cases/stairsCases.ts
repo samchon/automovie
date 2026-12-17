@@ -8,7 +8,6 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanChain } from "../../primitives/human/chain/AutoMovieMotionHumanChain";
 import { prepareHumanFootSockets } from "../../internal/foot-support/prepareHumanFootSockets";
 import { standFootprints } from "../../internal/foot-support/standFootprints";
 import { prepareHumanAuditLattice } from "../../internal/motion-audit-timing/prepareHumanAuditLattice";
@@ -20,6 +19,7 @@ import {
 import {
   prepareClimbStairsFlightSurface,
 } from "../../internal/stair-contact/prepareClimbStairsFlightSurface";
+import { AutoMovieMotionHumanChain } from "../../primitives/human/chain/AutoMovieMotionHumanChain";
 import { AutoMovieMotionHumanTerrain } from "../../templates/locomotion/terrain/AutoMovieMotionHumanTerrain";
 import type { IMotionCaptureCase } from "../internal/IMotionCaptureCase";
 import { FamilyCaseKit } from "./FamilyCaseKit";
@@ -151,12 +151,18 @@ export function* stairsCases(
         };
         const grid = prepareHumanAuditLattice(0, performance.end, 24);
         const times: number[] = [...new Set([
-          ...Array.from({ length: grid.length }, (_value: unknown, i: number): number => grid.at(i)),
+          ...Array.from({ length: grid.length }, (
+            _value: unknown,
+            i: number,
+          ): number => grid.at(i)),
           ...segment.motion.contacts.flatMap(({ start, end }): number[] => [
             segment.offset + start * segment.motion.end,
             segment.offset + end * segment.motion.end,
           ]),
-        ])].filter((t: number): boolean => t >= 0 && t <= performance.end).sort((a: number, b: number): number => a - b);
+        ])].filter((t: number): boolean => t >= 0 && t <= performance.end).sort((
+          a: number,
+          b: number,
+        ): number => a - b);
         let previousTime: number | undefined;
         const previous: Partial<Record<AutoMovieHumanSide, readonly IStairsCasesSocket[]>> = {};
         for (const t of times) {
@@ -190,9 +196,13 @@ export function* stairsCases(
             } else {
               for (const g of gaps)
                 for (const edge of edges)
-                  if (Math.abs(g.z - edge) <= 0.02) witness(g.y, edge, side, g.socket, t);
+                  if (Math.abs(g.z - edge) <= 0.02)
+                    witness(g.y, edge, side, g.socket, t);
             }
-            if (previousTime !== undefined && !planted(side, (previousTime + t) / 2)) {
+            if (
+              previousTime !== undefined &&
+              !planted(side, (previousTime + t) / 2)
+            ) {
               const before: number = previousTime;
               for (const [index, current] of gaps.entries()) {
                 const past: IStairsCasesSocket = previous[side]![index]!;
@@ -209,11 +219,15 @@ export function* stairsCases(
                       t,
                       1e-6,
                     );
-                    if (!root.success || typeof root.value !== "number") continue;
+                    if (!root.success || typeof root.value !== "number")
+                      continue;
                     if (line === edge) crossed.add(edge);
                     // Check the crossing and its adjacent displayed poses on
                     // both sides of the root bracket's time resolution.
-                    for (const seconds of [root.value, Math.max(before, root.value - 1e-6), Math.min(t, root.value + 1e-6)])
+                    for (
+                      const seconds of
+                      [root.value, Math.max(before, root.value - 1e-6), Math.min(t, root.value + 1e-6)]
+                    )
                       witness(read(seconds).y, edge, side, current.socket, seconds);
                   }
                 }
@@ -223,7 +237,13 @@ export function* stairsCases(
           }
           previousTime = t;
         }
-        function witness(y: number, edge: number, side: AutoMovieHumanSide, socket: IStairsCasesSocket["socket"], t: number): void {
+        function witness(
+          y: number,
+          edge: number,
+          side: AutoMovieHumanSide,
+          socket: IStairsCasesSocket["socket"],
+          t: number,
+        ): void {
           const top: number = Math.max(
             surfaceAt(edge - 0.001),
             surfaceAt(edge + 0.001),

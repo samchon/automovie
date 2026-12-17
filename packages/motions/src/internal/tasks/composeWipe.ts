@@ -50,7 +50,9 @@ export function composeWipe(
       { success: true, value: arm, ...(warnings.length === 0 ? {} : { warnings }) },
       prepareHumanPart({
         ...(partial ? {
-          events: phases.events().filter(({ time }: IAutoMovieMotionEvent): boolean =>
+          events: phases.events().filter((
+            { time }: IAutoMovieMotionEvent,
+          ): boolean =>
             withdrawal.success || time <= strokeEnd),
         } : {}),
         defaults: stroke.defaults,

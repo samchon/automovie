@@ -10,7 +10,11 @@ import { times } from "./times";
 /**
  * The single cue event inside this ride.
  */
-export function instant(context: Context, id: string, axis: string): IAutoMovieResult<number, IAutoMovieMotionError, null> {
+export function instant(
+  context: Context,
+  id: string,
+  axis: string,
+): IAutoMovieResult<number, IAutoMovieMotionError, null> {
   const read = times(context, id);
   if (!read.success) return read;
   const active: readonly number[] = read.value.filter(

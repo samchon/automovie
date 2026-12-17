@@ -51,7 +51,10 @@ export function humanJointTransitionMeasure(
         points[3 * i + 1]! - input.at[1],
         points[3 * i + 2]! - input.at[2],
       ];
-      if (Math.abs(AutoMovieCoreSolidVector.dot(r, n)) > HUMAN_SKIN_STEP_LEVEL * widest)
+      if (
+        Math.abs(AutoMovieCoreSolidVector.dot(r, n)) >
+        HUMAN_SKIN_STEP_LEVEL * widest
+      )
         continue;
       const x: number = AutoMovieCoreSolidVector.dot(r, u);
       const y: number = AutoMovieCoreSolidVector.dot(r, v);

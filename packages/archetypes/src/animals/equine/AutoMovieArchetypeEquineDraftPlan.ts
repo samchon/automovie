@@ -158,7 +158,9 @@ export namespace AutoMovieArchetypeEquineDraftPlan {
     /** The horse's ride, its trajectory and instants. */
     ride: AutoMovieArchetypeRide.IRide<HorseId, HorseD>;
     /** The take at a film second, retaining independent bodies and lines if a trace is refused. */
-    at: (seconds: number) => IAutoMovieResult<ISample<HorseId, HorseD, CartId, CartD>, ITraceError>;
+    at: (
+      seconds: number,
+    ) => IAutoMovieResult<ISample<HorseId, HorseD, CartId, CartD>, ITraceError>;
   }
 
   /** The completed portion of a draft, with only the stage boundaries it reached. */

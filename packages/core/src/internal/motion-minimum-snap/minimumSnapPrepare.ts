@@ -73,7 +73,10 @@ export function minimumSnapPrepare(
   }
 
   const fixed: (IAutoMovieVector3 | undefined)[] = keys.flatMap(
-    (key: AutoMovieCoreMotionMinimumSnap.IKey, index: number): (IAutoMovieVector3 | undefined)[] => [
+    (
+      key: AutoMovieCoreMotionMinimumSnap.IKey,
+      index: number,
+    ): (IAutoMovieVector3 | undefined)[] => [
       key.position,
       key.velocity ??
         (index === 0 || index === keys.length - 1 ? ZERO : undefined),
@@ -107,7 +110,8 @@ export function minimumSnapPrepare(
   const start: number = times[0]!;
   const end: number = times[times.length - 1]!;
   const first: (t: number) => AutoMovieCoreMotionMinimumSnap.IState = segments[0]!;
-  const last: (t: number) => AutoMovieCoreMotionMinimumSnap.IState = segments[segments.length - 1]!;
+  const last: (t: number) => AutoMovieCoreMotionMinimumSnap.IState = segments[segments.length -
+    1]!;
   const locate: (t: number) => number =
     AutoMovieCoreKeyframeSearch.prepareSegment(
       times.length,

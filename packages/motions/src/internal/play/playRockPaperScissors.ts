@@ -16,8 +16,8 @@ import { admitHumanNumericRange } from "../human-refusal-diagnostics/admitHumanN
 import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import { PUMPS } from "./PUMPS";
 import { SIGNS } from "./SIGNS";
-import { prepareSelectedSign } from "./prepareSelectedSign";
 import type { SelectedSignPhase } from "./SelectedSignPhase";
+import { prepareSelectedSign } from "./prepareSelectedSign";
 
 /**
  * Pump a fist three times, then show a selected rock-paper-scissors sign.
@@ -74,7 +74,8 @@ export function playRockPaperScissors(
       ],
     },
   );
-  if (!timing.success) return withContactWarnings(timing, entered, hand, beatTime, held);
+  if (!timing.success)
+    return withContactWarnings(timing, entered, hand, beatTime, held);
   return withContactWarnings(prepareSelectedSign(context, {
     clocks: [timing.value],
     operands: [
@@ -88,7 +89,9 @@ export function playRockPaperScissors(
           angles: { [`${side}LowerArm`]: [flexion, 0, 0] },
         },
       },
-      ...PUMPS.map(([start, end]): IAutoMovieMotionHumanOperand<SelectedSignPhase> => ({
+      ...PUMPS.map((
+        [start, end],
+      ): IAutoMovieMotionHumanOperand<SelectedSignPhase> => ({
         type: "of",
         props: {
           start,

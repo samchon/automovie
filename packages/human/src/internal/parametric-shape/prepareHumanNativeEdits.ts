@@ -2,9 +2,6 @@ import type { IAutoMovieHumanNativeFields } from "@automovie/interface";
 
 import type { IHumanNativeEditCoverage } from "./IHumanNativeEditCoverage";
 
-type Fields = IAutoMovieHumanNativeFields;
-type Group = "arm" | "leg" | "wall" | "roots" | "extremities";
-
 /** Admit the whole edit before binding or writing any vertices. */
 export function prepareHumanNativeEdits(
   zero: Fields,
@@ -30,9 +27,16 @@ export function prepareHumanNativeEdits(
   function unsupported(reason: string): IHumanNativeEditCoverage {
     return { type: "unsupported", reason, recommendation: "full construction" };
   }
-  register("hipJointCentreBreadth", (f: Fields): number => f.hipJointCentreBreadth, exact);
-  register("breastProjection", (f: Fields): number => f.breastProjection,
-    unsupported("projection changes the chest construction"));
+  register(
+    "hipJointCentreBreadth",
+    (f: Fields): number => f.hipJointCentreBreadth,
+    exact,
+  );
+  register(
+    "breastProjection",
+    (f: Fields): number => f.breastProjection,
+    unsupported("projection changes the chest construction"),
+  );
   for (const key of Object.keys(zero.lengths) as (keyof Fields["lengths"])[]) {
     if (key !== "phalanges") {
       register("lengths." + key, (f: Fields): number => f.lengths[key], exact);
@@ -47,9 +51,11 @@ export function prepareHumanNativeEdits(
     const sites: Record<string, boolean> = served[group];
     for (const key of Object.keys(sites)) {
       const support: IHumanNativeEditCoverage = !sites[key]
-        ? unsupported(group === "roots" && (key === "breast" || key === "nose")
-            ? "root requires new attachment geometry"
-            : "no calibrated surface on this master")
+        ? unsupported(
+            group === "roots" && (key === "breast" || key === "nose")
+              ? "root requires new attachment geometry"
+              : "no calibrated surface on this master",
+          )
         : group === "extremities" && (key === "finger" || key === "toe")
           ? exact
           : sampled;
@@ -60,7 +66,9 @@ export function prepareHumanNativeEdits(
         }, support);
     }
   }
-  function inspect(fields: Fields): ReadonlyMap<string, IHumanNativeEditCoverage> {
+  function inspect(
+    fields: Fields
+  ): ReadonlyMap<string, IHumanNativeEditCoverage> {
     const edits: Map<string, IHumanNativeEditCoverage> = new Map();
     const rejected: string[] = [];
     for (const [path, read] of readers) {
@@ -82,3 +90,6 @@ export function prepareHumanNativeEdits(
   }
   return { coverage, inspect };
 }
+type Fields = IAutoMovieHumanNativeFields;
+
+type Group = "arm" | "leg" | "wall" | "roots" | "extremities";

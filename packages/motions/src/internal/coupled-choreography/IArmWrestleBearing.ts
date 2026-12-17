@@ -9,5 +9,7 @@ import type { IHumanPreparedMaterialContactSite } from "../material-contact/site
 export interface IArmWrestleBearing {
   support: IHumanPreparedMaterialContactSite["support"];
   material: IAutoMovieMotionHumanContactWindow.IMaterial;
-  read(bones: IAutoMovieResolvedBones): IAutoMovieMotionHumanContactWindow.IMaterial | undefined;
+  read(
+    bones: IAutoMovieResolvedBones,
+  ): IAutoMovieMotionHumanContactWindow.IMaterial | undefined;
 }

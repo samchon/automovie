@@ -182,8 +182,11 @@ export function humanArmWalkPrepare(
     const width: number = left - right;
     const girth: number = site.fullness.girth;
     if (girth > 2 * Math.hypot(width, front - back)) continue;
-    if (girth <= 2 * width) return fail("Upper arm tape cannot span its measured breadth");
-    const scale: number = humanArmInterimEllipseDepth(width, girth) / (front - back);
+    if (girth <= 2 * width)
+      return fail("Upper arm tape cannot span its measured breadth");
+    const scale: number = humanArmInterimEllipseDepth(width, girth) /
+      (front -
+      back);
     site.edges = [front * scale, left, back * scale, right];
   }
   return prepareInput(fitted);

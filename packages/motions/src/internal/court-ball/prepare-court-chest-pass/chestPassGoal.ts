@@ -22,9 +22,8 @@ export function chestPassGoal(
   grip?: IChestPassGrip,
 ): IAutoMovieMotionHumanEffectorGoal {
   const { height, forward, spread } = CHEST_PASS_KEYS[key];
-  const palm: IAutoMovieQuaternion = CHEST_PASS_PALMS[grip?.side ?? side][key === "strokeEnd"
-    ? "follow"
-    : "push"];
+  const palm: IAutoMovieQuaternion = CHEST_PASS_PALMS[grip?.side ??
+    side][key === "strokeEnd" ? "follow" : "push"];
   return {
     effector:
       grip === undefined

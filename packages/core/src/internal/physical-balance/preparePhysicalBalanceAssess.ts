@@ -165,7 +165,9 @@ export function preparePhysicalBalanceAssess(
     typeof preparePhysicalBalanceStepCandidate
   > = preparePhysicalBalanceStepCandidate(scope, limbOf);
     const candidates: IPhysicalBalanceStepCandidate[] = input.supports.flatMap(
-    (support: (typeof input.supports)[number]): IPhysicalBalanceStepCandidate[] =>
+    (
+      support: (typeof input.supports)[number],
+    ): IPhysicalBalanceStepCandidate[] =>
       candidate(support),
   );
     candidates.sort(

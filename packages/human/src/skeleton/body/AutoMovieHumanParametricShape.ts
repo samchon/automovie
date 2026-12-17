@@ -21,13 +21,12 @@ import type { IHumanModeBEvaluator } from "../../internal/parametric-shape/IHuma
 import type { IHumanModeBResult } from "../../internal/parametric-shape/IHumanModeBResult";
 import type { IHumanModeBSampleOptions } from "../../internal/parametric-shape/IHumanModeBSampleOptions";
 import type { IHumanModeBSampleVariant } from "../../internal/parametric-shape/IHumanModeBSampleVariant";
-import type { IHumanNativeModeAAdaptResult } from "../../internal/parametric-shape/IHumanNativeModeAAdaptResult";
 import type { IHumanNativeEditCoverage } from "../../internal/parametric-shape/IHumanNativeEditCoverage";
+import type { IHumanNativeModeAAdaptResult } from "../../internal/parametric-shape/IHumanNativeModeAAdaptResult";
 import type { IHumanNativeModeAAdapter } from "../../internal/parametric-shape/IHumanNativeModeAAdapter";
 import type { IHumanNativeModeACalibration } from "../../internal/parametric-shape/IHumanNativeModeACalibration";
-import { prepareHumanMeasuredBind } from "../../internal/parametric-shape/prepareHumanMeasuredBind";
-import type { IHumanNativeShapeProvider } from "../../internal/parametric-shape/IHumanNativeShapeProvider";
 import type { IHumanNativeModeAConfig } from "../../internal/parametric-shape/IHumanNativeModeAConfig";
+import type { IHumanNativeShapeProvider } from "../../internal/parametric-shape/IHumanNativeShapeProvider";
 import type { IHumanNativeSkeletonReference } from "../../internal/parametric-shape/IHumanNativeSkeletonReference";
 import type { IHumanNativeSkeletonRest } from "../../internal/parametric-shape/IHumanNativeSkeletonRest";
 import type { IHumanParametricShapeDiagnostics } from "../../internal/parametric-shape/IHumanParametricShapeDiagnostics";
@@ -44,6 +43,7 @@ import type { IHumanTangentFrameTransfer } from "../../internal/parametric-shape
 import { extractHumanModeAStationDomains } from "../../internal/parametric-shape/extractHumanModeAStationDomains";
 import { extractHumanNativeSkeleton } from "../../internal/parametric-shape/extractHumanNativeSkeleton";
 import { masterFromPreparedHumanSkin } from "../../internal/parametric-shape/masterFromPreparedHumanSkin";
+import { prepareHumanMeasuredBind } from "../../internal/parametric-shape/prepareHumanMeasuredBind";
 import { prepareHumanModeAEvaluator } from "../../internal/parametric-shape/prepareHumanModeAEvaluator";
 import { prepareHumanModeBEvaluator } from "../../internal/parametric-shape/prepareHumanModeBEvaluator";
 import { prepareHumanNativeModeAAdapter } from "../../internal/parametric-shape/prepareHumanNativeModeAAdapter";
@@ -238,6 +238,12 @@ export namespace AutoMovieHumanParametricShape {
     skeletonId?: string,
     leftFrames?: ReadonlyMap<string, IAutoMovieHumanSegmentFrame>,
   ): ISkeletonUpdate {
-    return syncHumanParametricSkeleton(frames, jaw, baseFrames, skeletonId, leftFrames);
+    return syncHumanParametricSkeleton(
+      frames,
+      jaw,
+      baseFrames,
+      skeletonId,
+      leftFrames,
+    );
   }
 }

@@ -22,22 +22,22 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanReach } from "../../../primitives/human/authoring/reach/AutoMovieMotionHumanReach";
 import { pour as preparePour } from "../../../internal/action-preparation/pour";
 import { prepareDrawFromCarrier } from "../../../internal/carrier-draw/prepareDrawFromCarrier";
 import { admitHumanNumericRange } from "../../../internal/human-refusal-diagnostics/admitHumanNumericRange";
-import { compileMotionSequence } from "../../../internal/motion-compiler/composition/compileMotionSequence";
-import { prepareHeldSiteBring } from "../../../internal/prop-handling/prepareHeldSiteBring";
 import { refuseHumanMotion } from "../../../internal/human-refusal-diagnostics/refuseHumanMotion";
 import { prepareHarpAction } from "../../../internal/instrument-performance/prepareHarpAction";
 import { prepareInstrumentPlayAction } from "../../../internal/instrument-performance/prepareInstrumentPlayAction";
+import { compileMotionSequence } from "../../../internal/motion-compiler/composition/compileMotionSequence";
 import { PICKUP_CUTS } from "../../../internal/pickup/PICKUP_CUTS";
 import { preparePickUpAction } from "../../../internal/pickup/preparePickUpAction";
 import { prepareTakeFromCarrierAction } from "../../../internal/pickup/prepareTakeFromCarrierAction";
+import { prepareHeldSiteBring } from "../../../internal/prop-handling/prepareHeldSiteBring";
 import { PUT_DOWN_CUTS } from "../../../internal/put-down/PUT_DOWN_CUTS";
 import { bindPutDownPlaying } from "../../../internal/put-down/bindPutDownPlaying";
 import { preparePutDownAction } from "../../../internal/put-down/preparePutDownAction";
 import { preparePutDownApertureAction } from "../../../internal/put-down/preparePutDownApertureAction";
+import { AutoMovieMotionHumanReach } from "../../../primitives/human/authoring/reach/AutoMovieMotionHumanReach";
 
 /** Handling action templates for grasps, placements and instruments. */
 export namespace AutoMovieMotionHumanHandling {
@@ -350,7 +350,9 @@ export namespace AutoMovieMotionHumanHandling {
       { kind: "range", minimum: 0, maximum: null, unit: "s" },
     );
     if (!hold.success) return hold;
-    const effector = (side: AutoMovieHumanSide): IAutoMovieMotionHumanEffectorHeld => ({
+    const effector = (
+      side: AutoMovieHumanSide,
+    ): IAutoMovieMotionHumanEffectorHeld => ({
       type: "held",
       prop: context.params.hands[side]!.prop,
       site: context.params.hands[side]!.site,
@@ -390,7 +392,9 @@ export namespace AutoMovieMotionHumanHandling {
       (): Omit<IAutoMovieMotionHumanBinding<"bring" | "brought">, "clocks" | "summaries" | "lengths"> => ({
         // Each hand's reach, then its custody, read only once the entry is kept.
         groups: [sides.flatMap(
-          (side: AutoMovieHumanSide): IAutoMovieMotionHumanOperand<"bring" | "brought" | "start" | "end">[] => {
+          (
+            side: AutoMovieHumanSide,
+          ): IAutoMovieMotionHumanOperand<"bring" | "brought" | "start" | "end">[] => {
             // The row's hand, read by its reach and reused by its carry.
             let hand: IBringHand | undefined;
             return [

@@ -32,7 +32,9 @@ export function humanInteractionMeshSideRecord(
       (t: readonly [number, number, number, number]): boolean =>
         AutoMovieCoreMath.delaunayVolume(reference, t) > flat,
     )
-    .map((corners: IHumanInteractionMeshSideSide["corners"]): IHumanInteractionMeshSideSide => {
+    .map((
+      corners: IHumanInteractionMeshSideSide["corners"],
+    ): IHumanInteractionMeshSideSide => {
       const [a, b, c, d] = corners;
       const e1: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
         reference[b]!,

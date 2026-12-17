@@ -9,7 +9,11 @@
  * @param widest The widest bow, metres.
  * @returns The signed bow, metres along `normal`.
  */
-export function chooseStaggerSwingBow(plus: number, minus: number, widest: number): number {
+export function chooseStaggerSwingBow(
+  plus: number,
+  minus: number,
+  widest: number,
+): number {
   if (plus <= 0 || minus <= 0) return 0;
   return plus <= minus ? Math.min(plus, widest) : -Math.min(minus, widest);
 }

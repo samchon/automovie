@@ -8,8 +8,8 @@ import type {
   IAutoMovieMotionHumanPreparedTrack,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanPhases } from "../../../primitives/human/authoring/timing/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanReach } from "../../../primitives/human/authoring/reach/AutoMovieMotionHumanReach";
+import { AutoMovieMotionHumanPhases } from "../../../primitives/human/authoring/timing/AutoMovieMotionHumanPhases";
 import { prepareHumanPart } from "../../action-preparation/prepareHumanPart";
 import type { IShareReachKey } from "./IShareReachKey";
 
@@ -66,7 +66,9 @@ export function prepareShareReach(
   const fit: IAutoMovieMotionHumanPreparedPart = fitted.value;
   const value: IAutoMovieMotionHumanPreparedPart = prepareHumanPart({
     inputs: fit.inputs,
-    tracks: fit.tracks.filter((track: IAutoMovieMotionHumanPreparedTrack): boolean =>
+    tracks: fit.tracks.filter((
+      track: IAutoMovieMotionHumanPreparedTrack,
+    ): boolean =>
       track.type !== "limb" || track.limb !== `${side}Arm`,
     ),
     contacts: fit.contacts.filter(({ part }): boolean =>

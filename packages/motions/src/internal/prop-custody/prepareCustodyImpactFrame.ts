@@ -45,7 +45,8 @@ export function prepareCustodyImpactFrame(
       handOf.value,
       effector,
     );
-    if (!offset.success) return withContactWarnings(offset, observation, handOf);
+    if (!offset.success)
+      return withContactWarnings(offset, observation, handOf);
     return withContactWarnings(prepareHumanFrame(context, {
       type: "offset",
       of: { type: "link", link: `${handOf.value}Hand` },
@@ -57,7 +58,9 @@ export function prepareCustodyImpactFrame(
     observation,
   );
 
-  function target(effector: Exclude<IAutoMovieMotionHumanCustody.StrikeEffector, IAutoMovieMotionHumanEffectorHeld>): IAutoMovieMotionFrameTarget {
+  function target(
+    effector: Exclude<IAutoMovieMotionHumanCustody.StrikeEffector, IAutoMovieMotionHumanEffectorHeld>,
+  ): IAutoMovieMotionFrameTarget {
     switch (effector.type) {
       case "segment":
         return effector;

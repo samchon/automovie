@@ -135,7 +135,9 @@ export function prepareHumanWalk(
   }
   const leftHip: (t: number) => IAutoMovieVector3 = prepareHip("left");
   const rightHip: (t: number) => IAutoMovieVector3 = prepareHip("right");
-  function swingPelvis(time: number): Pick<IWalkReachGround, "yaw" | "hips" | "pelvis"> {
+  function swingPelvis(
+    time: number,
+  ): Pick<IWalkReachGround, "yaw" | "hips" | "pelvis"> {
     const t: number = start + time;
     const pelvis: IAutoMovieRigidTransform["rotation"] = rotation(t);
     return {
@@ -168,7 +170,14 @@ export function prepareHumanWalk(
   // As in ozz-animation's foot_ik, apply the common pelvis correction
   // before fitting the ankle swivel and checking the arm carriage.
   const trunk: IAutoMovieMotionHumanPreparedRoot = sharedPosition === undefined
-    ? reachableRoot(body, plan, planned, position, [leftHip, rightHip], [leftFoot, rightFoot])
+    ? reachableRoot(
+        body,
+        plan,
+        planned,
+        position,
+        [leftHip, rightHip],
+        [leftFoot, rightFoot],
+      )
     : { ...planned, position: sharedPosition };
   const lowered: ReturnType<typeof prepareReadPreparedVector> =
     prepareReadPreparedVector(trunk.position);

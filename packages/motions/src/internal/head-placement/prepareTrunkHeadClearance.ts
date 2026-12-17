@@ -77,7 +77,9 @@ export function prepareTrunkHeadClearance(
   function compare(shown: IAutoMovieResolvedBones): ITrunkHeadComparison {
     const other: readonly IAutoMovieMotionHumanColliders.IPlaced[] =
       placePartner(shown);
-    function posed(posture: IAutoMovieMotionHumanPosture): IAutoMovieResolvedBones {
+    function posed(
+      posture: IAutoMovieMotionHumanPosture,
+    ): IAutoMovieResolvedBones {
       return bones(authored(posture, posture.joints));
     }
     function distance(skeleton: IAutoMovieResolvedBones): number {
@@ -93,11 +95,21 @@ export function prepareTrunkHeadClearance(
     }
     return {
       gap: (posture): number => distance(posed(posture)),
-      fit: (posture, joints, target, separation, tolerance): IAutoMovieMotionHumanPosture => {
-        const start: number[] = joints.flatMap((bone: AutoMovieHumanoidBone): readonly number[] =>
+      fit: (
+        posture,
+        joints,
+        target,
+        separation,
+        tolerance,
+      ): IAutoMovieMotionHumanPosture => {
+        const start: number[] = joints.flatMap((
+          bone: AutoMovieHumanoidBone,
+        ): readonly number[] =>
           posture.joints[bone] ?? [0, 0, 0],
         );
-        function placeJoints(values: readonly number[]): IAutoMovieMotionHumanPosture {
+        function placeJoints(
+          values: readonly number[],
+        ): IAutoMovieMotionHumanPosture {
           const set: IAutoMovieMotionHumanPosture["joints"] = { ...posture.joints };
           joints.forEach((bone: AutoMovieHumanoidBone, i: number): void => {
             set[bone] = [values[3 * i]!, values[3 * i + 1]!, values[3 * i + 2]!];
@@ -109,13 +121,18 @@ export function prepareTrunkHeadClearance(
         const fit: ReturnType<typeof AutoMovieCoreKinematics.prepareFitDigitDescent> =
           AutoMovieCoreKinematics.prepareFitDigitDescent(start.length, {
             project: (values: readonly number[]): number[] =>
-              joints.flatMap((bone: AutoMovieHumanoidBone, i: number): number[] => {
+              joints.flatMap((
+                bone: AutoMovieHumanoidBone,
+                i: number,
+              ): number[] => {
                 const angles: IAutoMovieJointPose = context.body.projection.values(
                   bone, values[3 * i]!, values[3 * i + 1]!, values[3 * i + 2]!,
                 );
                 return [angles.flexion ?? 0, angles.abduction ?? 0, angles.twist ?? 0];
               }),
-            read: (values: readonly number[]): ReturnType<IAutoMovieFitDigitDescent.IProps["read"]> => {
+            read: (
+              values: readonly number[],
+            ): ReturnType<IAutoMovieFitDigitDescent.IProps["read"]> => {
               const skeleton: IAutoMovieResolvedBones = posed(placeJoints(values));
               const off: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
                 pointOn(skeleton[AutoMovieCoreBoneIndex.head]!), target,

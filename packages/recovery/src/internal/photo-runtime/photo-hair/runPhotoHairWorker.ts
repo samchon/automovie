@@ -8,8 +8,12 @@ export async function runPhotoHairWorker(
   signal?: AbortSignal,
 ): Promise<IPhotoHairResult> {
   signal?.throwIfAborted();
-  if (frame.width !== 512 || frame.height !== 512) throw new Error("Invalid hair input");
-  const worker: Worker = new Worker(photoRuntimeUrl(models, "PhotoHairWorker-v1.js"), { type: "module" });
+  if (frame.width !== 512 || frame.height !== 512)
+    throw new Error("Invalid hair input");
+  const worker: Worker = new Worker(
+    photoRuntimeUrl(models, "PhotoHairWorker-v1.js"),
+    { type: "module" },
+  );
   let stop: (() => void) | undefined;
   try {
     return await new Promise<IPhotoHairResult>((resolve, reject): void => {
@@ -20,7 +24,9 @@ export async function runPhotoHairWorker(
       signal?.addEventListener("abort", stop, { once: true });
       worker.onerror = fail;
       worker.onmessageerror = fail;
-      worker.onmessage = (event: MessageEvent<IPhotoHairResult | null>): void => {
+      worker.onmessage = (
+        event: MessageEvent<IPhotoHairResult | null>,
+      ): void => {
         if (event.data) resolve(event.data);
         else fail();
       };

@@ -78,7 +78,8 @@ export function prepareFastSupportMerit(
   if (activeBones !== undefined && seedEvaluation !== undefined) {
     let minLow: number = Infinity;
     for (let s: number = 0; s < seedEvaluation.r.lows.length; ++s)
-      if (seedEvaluation.r.lows[s]! < minLow) minLow = seedEvaluation.r.lows[s]!;
+      if (seedEvaluation.r.lows[s]! < minLow)
+        minLow = seedEvaluation.r.lows[s]!;
     const threshold: number =
       Number.isFinite(minLow) && minLow <= 0.05
         ? 0.15
@@ -116,7 +117,11 @@ export function prepareFastSupportMerit(
         if (match.test(seg.bone)) bears.push(k);
       }
     }
-    if (activeBones !== undefined && bears.length === 0 && !activeBones.has(seg.bone))
+    if (
+      activeBones !== undefined &&
+      bears.length === 0 &&
+      !activeBones.has(seg.bone)
+    )
       continue;
     const shapes = seg.shapes.map((sh) => {
       const index: number = owners.push(seg.bone) - 1;
@@ -190,8 +195,14 @@ export function prepareFastSupportMerit(
           (gap: IHumanFitPairsGap): boolean => gap.distance <= 0.15,
         );
   const gapsAt: readonly (ReturnType<typeof prepareHumanFitPairGap> | undefined)[] =
-    pairs.map((pair: IHumanFitPairsPair, i: number): ReturnType<typeof prepareHumanFitPairGap> | undefined =>
-      activePairs === undefined || activePairs[i] ? prepareHumanFitPairGap(pair) : undefined,
+    pairs.map(
+      (
+        pair: IHumanFitPairsPair,
+        i: number,
+      ): ReturnType<typeof prepareHumanFitPairGap> | undefined =>
+        activePairs === undefined || activePairs[i]
+          ? prepareHumanFitPairGap(pair)
+          : undefined,
     );
 
   // Only the seeded descent has a reduced demand. The full-body admission
@@ -261,7 +272,10 @@ export function prepareFastSupportMerit(
   type FloorSample = Omit<IHumanFloorReadingReading, keyof FloorDetails>;
 
   /** Only full evaluations expose 3D witnesses and per-collider minima. */
-  function floorAt(p: IAutoMovieMotionHumanPosture, details?: FloorDetails): FloorSample {
+  function floorAt(
+    p: IAutoMovieMotionHumanPosture,
+    details?: FloorDetails,
+  ): FloorSample {
     const bones: IAutoMovieResolvedBones = posing(projected(p));
     const heights: number[] = [];
     const of: number[] = [];
@@ -372,8 +386,12 @@ export function prepareFastSupportMerit(
           scratchCentre.z = cz;
           const rotation: IAutoMovieQuaternion =
             AutoMovieCoreQuaternion.multiply(poseRot, transform.rotation);
-          minY = details === undefined ? Infinity : bounds(scratchCentre, rotation, undefined).min.y;
-          const supports: readonly ICandidate[] = candidates!(scratchCentre, rotation);
+          minY =
+            details === undefined ? Infinity : bounds(scratchCentre, rotation, undefined).min.y;
+          const supports: readonly ICandidate[] = candidates!(
+            scratchCentre,
+            rotation,
+          );
           for (let c: number = 0; c < supports.length; ++c) {
             const cand: ICandidate = supports[c]!;
             heights.push(cand.point.y - cand.lift);
@@ -420,7 +438,9 @@ export function prepareFastSupportMerit(
       of.push(owner);
       if (details !== undefined) {
         details.lows[owner] = pad.y;
-        for (const k of groups) details.parts[k] = Math.min(details.parts[k]!, pad.y);
+        for (const k of groups)
+          details.parts[k] =
+          Math.min(details.parts[k]!, pad.y);
       }
     }
     return {
@@ -440,7 +460,10 @@ export function prepareFastSupportMerit(
   function inside(d: number): boolean {
     return d <= positionTolerance;
   }
-  function all(values: readonly number[], test: (d: number) => boolean): boolean {
+  function all(
+    values: readonly number[],
+    test: (d: number) => boolean,
+  ): boolean {
     for (let i: number = 0; i < values.length; ++i)
       if (!test(values[i]!)) return false;
     return true;
@@ -455,13 +478,16 @@ export function prepareFastSupportMerit(
         : beyond(Math.abs(d)));
   }
 
-  const monotone: boolean = goals.every((goal: (typeof goals)[number]): boolean => goal.weight >= 0);
+  const monotone: boolean = goals.every(
+    (goal: (typeof goals)[number]): boolean => goal.weight >= 0,
+  );
   let floorScratch: number[] | undefined;
   function seedViolation(x: Float64Array, incumbent: number): number {
     if (monotone && incumbent <= 0) return incumbent;
     const r: FloorSample = floorAt(write(x));
     const floor: number[] = floorScratch ??= [];
-    for (let i: number = 0; i < r.heights.length; ++i) floor[i] = -r.heights[i]!;
+    for (let i: number = 0; i < r.heights.length; ++i)
+      floor[i] = -r.heights[i]!;
     for (const i of lowestAt(r)) floor[i] = Math.abs(r.heights[i]!);
     let violation: number = 0;
     for (let i: number = 0; i < r.heights.length; ++i)
@@ -523,7 +549,8 @@ export function prepareFastSupportMerit(
             ? gapsAt[i]!(r.bones)
             : clearGap!;
       const floor: number[] = new Array<number>(r.heights.length);
-      for (let i: number = 0; i < r.heights.length; ++i) floor[i] = -r.heights[i]!;
+      for (let i: number = 0; i < r.heights.length; ++i)
+        floor[i] = -r.heights[i]!;
       for (let i: number = 0; i < touching.length; ++i) {
         const c: number = touching[i]!;
         floor[c] = Math.abs(r.heights[c]!);
@@ -581,7 +608,10 @@ export function prepareFastSupportMerit(
       all(m.floor, inside) &&
       all(m.pairs, inside) &&
       goals.every(
-        ({ bounded, pointCount, tolerance, angleTolerance: turnTol }, k: number): boolean =>
+        (
+          { bounded, pointCount, tolerance, angleTolerance: turnTol },
+          k: number,
+        ): boolean =>
           m.goals[k]!.every((d: number, j: number): boolean =>
             bounded && j === 0
               ? d <= 0

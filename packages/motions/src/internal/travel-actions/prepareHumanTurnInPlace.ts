@@ -8,9 +8,9 @@ import type {
 import type {
   AutoMovieMotionHumanLocomotion,
 } from "../../templates/locomotion/walking/AutoMovieMotionHumanLocomotion";
+import { TRAVEL_STAND_AT_END } from "./TRAVEL_STAND_AT_END";
 import { prepareHumanTravelClock } from "./prepareHumanTravelClock";
 import { prepareSteppedTravelStance } from "./prepareSteppedTravelStance";
-import { TRAVEL_STAND_AT_END } from "./TRAVEL_STAND_AT_END";
 
 /** Plan the stepping turn and its final planted hold. */
 export function prepareHumanTurnInPlace(
@@ -23,17 +23,19 @@ export function prepareHumanTurnInPlace(
   if (!clock.success) return clock;
   return prepareSteppedTravelStance(context, {
     clocks: [clock.value],
-    operands: [{
-      type: "stepLocomote",
-      props: {
-        start: "move",
-        end: "hold",
-        mode: "walk",
-        facing: context.params.facing,
-        turn: "step",
+    operands: [
+      {
+        type: "stepLocomote",
+        props: {
+          start: "move",
+          end: "hold",
+          mode: "walk",
+          facing: context.params.facing,
+          turn: "step",
+        },
+        timing: clock,
       },
-      timing: clock,
-    }],
+    ],
     interrupts: TRAVEL_STAND_AT_END,
   });
 }

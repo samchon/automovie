@@ -108,7 +108,10 @@ export function prepareHumanTrunkCrouchRetreat(
           { x: 0, y: shank * Math.cos(ankle), z: 0 },
         ),
       );
-      const u: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(hips[side], knee);
+      const u: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
+        hips[side],
+        knee,
+      );
       const square: number = thigh * thigh;
       const across: number = u.x * u.x + u.z * u.z;
       const ahead: number = AutoMovieCoreVector3.dot(u, forward);

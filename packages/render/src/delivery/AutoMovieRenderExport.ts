@@ -67,7 +67,10 @@ export namespace AutoMovieRenderExport {
   }
 
   /** One property of a final world frame expressed in the recipient hierarchy. */
-  export interface IResolvedChannel extends Pick<IAutoMovieExportSource.IChannel, "source" | "times"> {
+  export interface IResolvedChannel extends Pick<
+    IAutoMovieExportSource.IChannel,
+    "source" | "times"
+  > {
     /** Key in the resolver's world or target-order weights map. */
     readonly node: string;
 

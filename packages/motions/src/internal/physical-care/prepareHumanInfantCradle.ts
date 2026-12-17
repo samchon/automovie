@@ -7,8 +7,8 @@ import type {
 } from "@automovie/interface";
 
 import {
-  type AutoMovieMotionHumanAuthoring,
   AutoMovieMotionHumanPhases,
+  type AutoMovieMotionHumanAuthoring,
 } from "../../primitives/human/authoring";
 import type { AutoMovieMotionHumanTasks } from "../../templates/everyday/tasks/AutoMovieMotionHumanTasks";
 import { defineHumanCuts } from "../action-cuts/defineHumanCuts";
@@ -66,26 +66,33 @@ export function prepareHumanInfantCradle(
       ],
     },
   );
-  if (!timing.success) return withContactWarnings(timing, grasp, support, approach);
+  if (!timing.success)
+    return withContactWarnings(timing, grasp, support, approach);
   const phases: IAutoMovieMotionHumanPhases<
     "start" | "approach" | "held" | "relax" | "end"
   > = timing.value;
   return withContactWarnings(
     prepareInfantHold(context, {
       clocks: [phases],
-      operands: [{
-        type: "custodyCradle",
-        props: {
-          time: "held",
-          prop,
-          crook,
-          sway,
+      operands: [
+        {
+          type: "custodyCradle",
+          props: {
+            time: "held",
+            prop,
+            crook,
+            sway,
+          },
         },
-      }],
+      ],
       get interrupts(): ReturnType<typeof defineHumanCuts> {
         return defineHumanCuts({
           rows: [
-            { target: "any", window: { start: "relax", end: 1 }, keep: ["grip"] },
+            {
+              target: "any",
+              window: { start: "relax", end: 1 },
+              keep: ["grip"],
+            },
           ],
         });
       },

@@ -99,7 +99,7 @@ export function composeHumanPreparation(
         (a.entity < b.entity ? -1 : a.entity > b.entity ? 1 : 0) ||
         (a.name < b.name ? -1 : a.name > b.name ? 1 : 0),
     ),
-    interrupts: complete ? binding?.interrupts ?? declared(props.interrupts) ?? {} : {},
+    interrupts: complete ? (binding?.interrupts ?? declared(props.interrupts) ?? {}) : {},
     ...incomingCuts(),
     ...activeFamily(),
     ...(props.overlay === undefined ? {} : { overlay: props.overlay }),
@@ -121,18 +121,21 @@ export function composeHumanPreparation(
   }
 
   function activeBalance(): Pick<IAutoMovieMotionHumanPrepared, "balance"> {
-    const balance: IPrepare["balance"] = binding?.balance ?? declared(props.balance);
+    const balance: IPrepare["balance"] = binding?.balance ??
+      declared(props.balance);
     return balance === undefined ? {} : { balance };
   }
 
   function yieldedChannels(): Pick<IAutoMovieMotionHumanPrepared, "yields"> {
-    const yields: IAutoMovieMotionHumanPrepared["yields"] = binding?.yields ?? declared(props.yields);
+    const yields: IAutoMovieMotionHumanPrepared["yields"] = binding?.yields ??
+      declared(props.yields);
     return yields === undefined ? {} : { yields };
   }
 
   // A retained prefix can still receive an incoming cut, but cannot authorize an exit.
   function incomingCuts(): Pick<IAutoMovieMotionHumanPrepared, "accepts"> {
-    const accepts: IAutoMovieMotionHumanPrepared["accepts"] = binding?.accepts ?? declared(props.accepts);
+    const accepts: IAutoMovieMotionHumanPrepared["accepts"] = binding?.accepts ??
+      declared(props.accepts);
     return accepts === undefined ? {} : { accepts };
   }
 }

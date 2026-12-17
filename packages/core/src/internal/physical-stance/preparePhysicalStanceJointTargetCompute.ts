@@ -14,9 +14,13 @@ import { swingPhysicalStanceJointTarget } from "./swingPhysicalStanceJointTarget
 
 export function preparePhysicalStanceJointTargetCompute(
   frames: AutoMovieCorePhysicalStanceJointTarget.IFrames,
-): (input: AutoMovieCorePhysicalStanceJointTarget.IInput) => AutoMovieCorePhysicalStanceJointTarget.IResult {
+): (
+  input: AutoMovieCorePhysicalStanceJointTarget.IInput,
+) => AutoMovieCorePhysicalStanceJointTarget.IResult {
   const { parentFrame, childFrame }: AutoMovieCorePhysicalStanceJointTarget.IFrames = frames;
-  return (input: AutoMovieCorePhysicalStanceJointTarget.IInput): AutoMovieCorePhysicalStanceJointTarget.IResult => {
+  return (
+    input: AutoMovieCorePhysicalStanceJointTarget.IInput,
+  ): AutoMovieCorePhysicalStanceJointTarget.IResult => {
   // During the hip strategy the stance hips release the trunk along its axis:
   // the intended attitude keeps the actual one's turn
   // about that axis, its error's twist about it removed, and the intended

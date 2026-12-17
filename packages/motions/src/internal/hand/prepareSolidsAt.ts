@@ -48,7 +48,11 @@ export function prepareSolidsAt(
     // The wrist still drives the closing chain, but none of this hand's
     // digits or forearm can be a contact obstacle for its own closure.
     const hand: AutoMovieHumanoidBone = `${side}Hand`;
-    const own: ReadonlySet<string> = new Set([hand, `${side}LowerArm`, ...digitBones(side)]);
+    const own: ReadonlySet<string> = new Set([
+      hand,
+      `${side}LowerArm`,
+      ...digitBones(side),
+    ]);
     const names: Set<AutoMovieHumanoidBone> = new Set([hand]);
     const place: ReturnType<typeof prepareHumanColliderPlacementPlace<undefined>> =
       prepareHumanColliderPlacementPlace(

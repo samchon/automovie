@@ -107,7 +107,10 @@ export function HumanArmTrajectoryContactContinuation(
   const canonical: IHumanArmTrajectoryProblem = trajectory.read.problem;
 
   // Retain the original geometry and allowances at each physical instant.
-  function subcontext(frames: readonly number[], still: boolean): IHumanArmTrajectoryModelContext {
+  function subcontext(
+    frames: readonly number[],
+    still: boolean,
+  ): IHumanArmTrajectoryModelContext {
     return (
       windowHumanArmTrajectoryContext(c, frames, still) ??
       trajectory.read.of(
@@ -366,7 +369,8 @@ export function HumanArmTrajectoryContactContinuation(
             const optimise: ReturnType<typeof prepareOptimise> =
               (interval.optimise ??= prepareOptimise(local));
             const fit: IHumanArmOptimiserOptimised = optimise(seed);
-            if (fit.evaluation.worst.value > HUMAN_ARM_TRAJECTORY_TOLERANCE) break;
+            if (fit.evaluation.worst.value > HUMAN_ARM_TRAJECTORY_TOLERANCE)
+              break;
             tracked = fit.x;
             measured = fit.evaluation;
           }
@@ -639,11 +643,19 @@ function prepareEndpointCurve(
         const curves: ((u: number) => number)[] = q.map(
           (angle: number, d: number): ((u: number) => number) =>
             AutoMovieCoreMath.prepareCubicHermiteValue(
-              angle, startRates[d]!, row[d]!, endRates[d]!, span,
+              angle,
+              startRates[d]!,
+              row[d]!,
+              endRates[d]!,
+              span,
             ),
         );
         return us.map((u: number, i: number): number[] =>
-          i === 0 ? q : i === us.length - 1 ? row : curves.map((curve) => curve(u)),
+          i === 0
+            ? q
+            : i === us.length - 1
+              ? row
+              : curves.map((curve) => curve(u)),
         );
       },
     );

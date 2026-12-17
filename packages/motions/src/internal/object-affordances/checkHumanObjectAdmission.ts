@@ -26,7 +26,8 @@ export function checkHumanObjectAdmission(
   const t: number = context.offset + (props.time ?? 0);
   let prepared: ReturnType<typeof readHumanValidation<IAutoMovieMotionHumanPropReader>>;
   try {
-    prepared = readHumanValidation(context, () => context.prop(props.prop), props.time);
+    prepared =
+      readHumanValidation(context, () => context.prop(props.prop), props.time);
   } catch (error: unknown) {
     if (!isHumanMissing(error, "prop", props.prop)) throw error;
     return {

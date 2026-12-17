@@ -1,10 +1,10 @@
 import type { AutoMovieHumanoidRegion } from "../../skeleton/AutoMovieHumanoidRegion";
+import type { IAutoMovieMotionTarget } from "../target/IAutoMovieMotionTarget";
+import type { IAutoMovieRelationalGoal } from "../target/IAutoMovieRelationalGoal";
 import type { IAutoMovieIntentUntilAnchorEvent } from "./IAutoMovieIntentUntilAnchorEvent";
 import type { IAutoMovieIntentUntilEvent } from "./IAutoMovieIntentUntilEvent";
 import type { IAutoMovieIntentUntilProximity } from "./IAutoMovieIntentUntilProximity";
 import type { IAutoMovieIntentUntilShare } from "./IAutoMovieIntentUntilShare";
-import type { IAutoMovieMotionTarget } from "../target/IAutoMovieMotionTarget";
-import type { IAutoMovieRelationalGoal } from "../target/IAutoMovieRelationalGoal";
 
 /**
  * One subject's intended action: the smallest unit a production composes.

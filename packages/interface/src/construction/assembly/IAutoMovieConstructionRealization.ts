@@ -2,18 +2,18 @@ import type { IAutoMovieGeometryError } from "../../errors/IAutoMovieGeometryErr
 import type { IAutoMovieResult } from "../../errors/IAutoMovieResult";
 import type { AutoMovieVector2Tuple } from "../../geometry/primitive/AutoMovieVector2Tuple";
 import type { AutoMovieVector3Tuple } from "../../geometry/primitive/AutoMovieVector3Tuple";
+import type { IAutoMovieSolidBlendChain } from "../blend/IAutoMovieSolidBlendChain";
+import type { IAutoMovieViewLoft } from "../chart/IAutoMovieViewLoft";
+import type { IAutoMovieViewPart } from "../chart/IAutoMovieViewPart";
+import type { IAutoMovieSolidJoin } from "../join/IAutoMovieSolidJoin";
+import type { IAutoMovieSolidBody } from "../solid/IAutoMovieSolidBody";
+import type { IAutoMovieSolidSurface } from "../solid/IAutoMovieSolidSurface";
+import type { IAutoMovieSolidTrim } from "../solid/IAutoMovieSolidTrim";
 import type { IAutoMovieConstructionDiagnostic } from "./IAutoMovieConstructionDiagnostic";
 import type { IAutoMovieConstructionNode } from "./IAutoMovieConstructionNode";
 import type { IAutoMovieConstructionProfileSource } from "./IAutoMovieConstructionProfileSource";
 import type { IAutoMovieLoftChain } from "./IAutoMovieLoftChain";
 import type { IAutoMoviePreparedConstructionProfile } from "./IAutoMoviePreparedConstructionProfile";
-import type { IAutoMovieSolidBlendChain } from "../blend/IAutoMovieSolidBlendChain";
-import type { IAutoMovieSolidBody } from "../solid/IAutoMovieSolidBody";
-import type { IAutoMovieSolidJoin } from "../join/IAutoMovieSolidJoin";
-import type { IAutoMovieSolidSurface } from "../solid/IAutoMovieSolidSurface";
-import type { IAutoMovieSolidTrim } from "../solid/IAutoMovieSolidTrim";
-import type { IAutoMovieViewLoft } from "../chart/IAutoMovieViewLoft";
-import type { IAutoMovieViewPart } from "../chart/IAutoMovieViewPart";
 
 /** Data and callback contracts shared by the ConstructionRealization operations. */
 export namespace IAutoMovieConstructionRealization {

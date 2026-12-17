@@ -10,5 +10,8 @@ import type { PosedSkinnedMesh } from "./PosedSkinnedMesh";
  * new rest shape without re-preparing the projection factory (#5154).
  */
 export interface IPreparedRenderContact {
-  (pieces: readonly PosedSkinnedMesh[], owned?: THREE.BufferGeometry[]): IContactRestUpdate;
+  (
+    pieces: readonly PosedSkinnedMesh[],
+    owned?: THREE.BufferGeometry[],
+  ): IContactRestUpdate;
 }

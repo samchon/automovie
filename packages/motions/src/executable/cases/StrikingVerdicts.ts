@@ -416,7 +416,9 @@ export namespace StrikingVerdicts {
       const bone: number = AutoMovieCoreBoneIndex[frame.bone];
       return (t: number): IAutoMovieVector3 => place(bonesOf(t)[bone]!).point;
     }
-    const balls: Record<"leftFoot" | "rightFoot", (t: number) => IAutoMovieVector3> =
+    const balls: Record<"leftFoot" | "rightFoot", (
+      t: number,
+    ) => IAutoMovieVector3> =
       {
         leftFoot: prepareBall("leftFoot"),
         rightFoot: prepareBall("rightFoot"),
@@ -443,7 +445,8 @@ export namespace StrikingVerdicts {
         if (onset === undefined && d > 0.001) onset = t;
         if (d > worst) {
           worst = d;
-          where = `${c.part} ${c.kind} window from ${start.toFixed(3)} s, past 1 mm at ${onset === undefined ? "none" : `${onset.toFixed(3)} s`}, worst at ${t.toFixed(3)} s`;
+          where =
+            `${c.part} ${c.kind} window from ${start.toFixed(3)} s, past 1 mm at ${onset === undefined ? "none" : `${onset.toFixed(3)} s`}, worst at ${t.toFixed(3)} s`;
         }
       }
     }

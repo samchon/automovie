@@ -222,7 +222,9 @@ export function prepareRefitHumanPosture(
       ? { success: true, value: fit }
       : { success: true, value: fit, warnings };
 
-    function declined(errors: readonly IAutoMovieMotionError[]): ReturnType<IHumanPostureRefit["result"]> {
+    function declined(
+      errors: readonly IAutoMovieMotionError[],
+    ): ReturnType<IHumanPostureRefit["result"]> {
       const { placed: _placed, ...partial } = at;
       return {
         success: false,

@@ -25,7 +25,12 @@ export function boardSupport(
       target.of,
       side,
     );
-    if (!support.success || support.value.kind !== "prop" || target.axes !== "world") return support;
+    if (
+      !support.success ||
+      support.value.kind !== "prop" ||
+      target.axes !== "world"
+    )
+      return support;
   }
   if (target.type === "root" || target.type === "site") {
     const subject: string | undefined = target.entity;

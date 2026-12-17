@@ -133,7 +133,9 @@ export function openSolidMesh(
         domain: false,
       }),
     );
-    const selected: boolean[] = boundary.map((edge: IOpenSolidMeshEdge): boolean => {
+    const selected: boolean[] = boundary.map((
+      edge: IOpenSolidMeshEdge,
+    ): boolean => {
       const actual: IOpenSolidMeshEdge | undefined = uses.get(
         edgeKey(edge.a, edge.b, edge.turn),
       );

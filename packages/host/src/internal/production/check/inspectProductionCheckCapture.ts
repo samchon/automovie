@@ -1,12 +1,12 @@
 import { AutoMovieCoreCaptureRecord } from "@automovie/core";
 import type {
-  IAutoMovieCaptureRecord,
   IAutoMovieCaptureObservationError,
-  IAutoMovieResult,
+  IAutoMovieCaptureRecord,
   IAutoMovieCaptureRecordDrawnCell,
   IAutoMovieInspectionDiagnostics,
   IAutoMovieProductionCheck,
   IAutoMovieProductionCheckCapture,
+  IAutoMovieResult,
 } from "@automovie/interface";
 import * as fs from "node:fs/promises";
 import * as path from "node:path";

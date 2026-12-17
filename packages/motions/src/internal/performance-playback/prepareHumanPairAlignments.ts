@@ -26,14 +26,24 @@ export function prepareHumanPairAlignments(
   for (const [i, pair] of (input.pairAlignments ?? []).entries()) {
     const before: number = errors.length;
     const { first, second } = pair;
-    function reject(field: string, value: unknown, reason: string, fix: string): void {
-      errors.push(toHumanMotionError({
-        kind: field.endsWith(".subject") ? "participant" : "parameter",
-        axis: `pairAlignments[${i}].${field}`,
-        value,
-        reason,
-        fix,
-      }, 0));
+    function reject(
+      field: string,
+      value: unknown,
+      reason: string,
+      fix: string,
+    ): void {
+      errors.push(
+        toHumanMotionError(
+          {
+            kind: field.endsWith(".subject") ? "participant" : "parameter",
+            axis: `pairAlignments[${i}].${field}`,
+            value,
+            reason,
+            fix,
+          },
+          0,
+        ),
+      );
     }
     for (const name of ["first", "second"] as const) {
       const role: IAutoMovieMotionHumanPerformance.IPairRole = pair[name];
@@ -77,22 +87,46 @@ export function prepareHumanPairAlignments(
       yaw: number,
       weight: number,
     ): IAutoMovieMotionHumanPerformer {
-      const at: IAutoMovieVector3 = weight === 0 ? person.at : {
-        x: person.at.x + dx * weight,
-        y: person.at.y,
-        z: person.at.z + dz * weight,
-      };
+      const at: IAutoMovieVector3 = weight === 0
+        ? person.at
+        : {
+            x: person.at.x + dx * weight,
+            y: person.at.y,
+            z: person.at.z + dz * weight,
+          };
       return { ...person, at, yaw };
     }
-    const one: IAutoMovieMotionHumanPerformer = move(left, yawA, -first.translation / translation);
-    const two: IAutoMovieMotionHumanPerformer = move(right, yawB, second.translation / translation);
-    if (![one.at.x, one.at.z, two.at.x, two.at.z, yawA, yawB].every(Number.isFinite)) {
-      reject("roles", pair, "the aligned roots overflow", "reduce the starting coordinates or offsets");
+    const one: IAutoMovieMotionHumanPerformer = move(
+      left,
+      yawA,
+      -first.translation / translation,
+    );
+    const two: IAutoMovieMotionHumanPerformer = move(
+      right,
+      yawB,
+      second.translation / translation,
+    );
+    if (
+      ![one.at.x, one.at.z, two.at.x, two.at.z, yawA, yawB].every(
+        Number.isFinite,
+      )
+    ) {
+      reject(
+        "roles",
+        pair,
+        "the aligned roots overflow",
+        "reduce the starting coordinates or offsets",
+      );
       continue;
     }
     performers[a] = one;
     performers[b] = two;
   }
-  const value: IAutoMovieMotionHumanPerformance.IInput = { ...input, performers };
-  return errors.length === 0 ? { success: true, value } : { success: false, value, errors };
+  const value: IAutoMovieMotionHumanPerformance.IInput = {
+    ...input,
+    performers,
+  };
+  return errors.length === 0
+    ? { success: true, value }
+    : { success: false, value, errors };
 }

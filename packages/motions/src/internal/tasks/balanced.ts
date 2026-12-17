@@ -7,8 +7,8 @@ import type {
   IAutoMovieMotionHumanWipe,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanAuthoring } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanBalance } from "../../primitives/human/authoring/balance/AutoMovieMotionHumanBalance";
+import { AutoMovieMotionHumanAuthoring } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanAuthoring";
 import { readBalanceWindow } from "../law/human-physics/readBalanceWindow";
 import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import { bound } from "./bound";

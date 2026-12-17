@@ -21,5 +21,9 @@ export function aerialCanopyDescent(
   );
   if (!entry.success) return entry;
   const { canopy, keys }: AutoMovieMotionHumanAerial.ICanopyDescent = context.params;
-  return prepareCanopyDescent(context, { props: context.params, canopy, keys, entry }, {});
+  return prepareCanopyDescent(
+    context,
+    { props: context.params, canopy, keys, entry },
+    {},
+  );
 }

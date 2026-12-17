@@ -4,8 +4,8 @@ import type {
 
 import { humanHeadAnatomyResolve } from "../../head/head-anatomy/humanHeadAnatomyResolve";
 import { humanHeadInputsOf } from "../../head/head-inputs/humanHeadInputsOf";
-import { humanBodyAnatomyAdiposity } from "../body-anatomy/humanBodyAnatomyAdiposity";
 import type { IHumanBodyDefinition } from "../body-anatomy/IHumanBodyDefinition";
+import { humanBodyAnatomyAdiposity } from "../body-anatomy/humanBodyAnatomyAdiposity";
 import { humanBodyAnatomySexCoordinate } from "../body-anatomy/humanBodyAnatomySexCoordinate";
 
 /**

@@ -100,7 +100,10 @@ export function prepareSupportKeyHeels(
     }
     const retained: number[] = [];
     const balls: IAutoMovieMotionHumanBodyFitTypes.ITarget[] = [];
-    const targets: IAutoMovieMotionHumanBodyFitTypes.ITarget[] = feet.map((foot: IHeel, index: number): IAutoMovieMotionHumanBodyFitTypes.ITarget => {
+    const targets: IAutoMovieMotionHumanBodyFitTypes.ITarget[] = feet.map((
+      foot: IHeel,
+      index: number,
+    ): IAutoMovieMotionHumanBodyFitTypes.ITarget => {
       const toes: IAutoMovieVector3 = bones[foot.toesIndex]!.worldPosition;
       const current: IAutoMovieMotionHumanFoot.ISocket[] = foot.sole(bones);
       const planted: boolean =
@@ -114,7 +117,9 @@ export function prepareSupportKeyHeels(
       // exchange a bearing ball for the heel. The foot then shortens its
       // horizontal projection and cannot return flat on the same support.
       const ball = current[1]!.point;
-      if (retainBall && planted && Math.abs(ball.y - foot.target.y) <= HUMAN_FOOT_BEARING)
+      if (
+        retainBall && planted && Math.abs(ball.y - foot.target.y) <= HUMAN_FOOT_BEARING
+      )
         balls.push({
           bone: foot.ball.bone,
           point: foot.ball.point,
@@ -157,7 +162,10 @@ export function prepareSupportKeyHeels(
     });
     // A stated rise onto the ball overrides the previous flat heel. Reuse
     // the stated frames for both feet, including a retained floor contact.
-    if (retained.length > 0 && targets.some((target): boolean => target.axes?.length === 3))
+    if (
+      retained.length > 0 &&
+      targets.some((target): boolean => target.axes?.length === 3)
+    )
       for (const index of retained) {
         const foot: IHeel = feet[index]!;
         const raised: IAutoMovieMotionHumanBodyFitTypes.ITarget | undefined =
@@ -171,13 +179,22 @@ export function prepareSupportKeyHeels(
     foot: IHeel,
     sole: IAutoMovieMotionHumanFoot.ISocket[],
   ): IAutoMovieMotionHumanBodyFitTypes.ITarget | undefined {
-    const lowest: IAutoMovieMotionHumanFoot.ISocket = sole.reduce(
-      (a, b) => a.point.y <= b.point.y ? a : b,
+    const lowest: IAutoMovieMotionHumanFoot.ISocket = sole.reduce((a, b) =>
+      a.point.y <= b.point.y ? a : b,
     );
     if (sole[0]!.point.y <= lowest.point.y + HUMAN_FOOT_BEARING)
       return undefined;
     const socket: IAutoMovieHumanoidSurfaces.IFrame =
-      lowest.socket === "heel" ? foot.frame : lowest.socket === "ball" ? foot.ball : foot.toe;
-    return { bone: socket.bone, point: socket.point, goal: foot.target, axes: ["y"] };
+      lowest.socket === "heel"
+        ? foot.frame
+        : lowest.socket === "ball"
+          ? foot.ball
+          : foot.toe;
+    return {
+      bone: socket.bone,
+      point: socket.point,
+      goal: foot.target,
+      axes: ["y"],
+    };
   }
 }

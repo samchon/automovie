@@ -238,7 +238,8 @@ export function validateModel(
       profiles: model.profiles ?? [],
     },
   );
-  if (!profileValidation.success) collector.items.push(...profileValidation.errors);
+  if (!profileValidation.success)
+    collector.items.push(...profileValidation.errors);
   collector.items.push(...(profileValidation.warnings ?? []));
 
   const affordances: IAutoMovieAffordance[] | null = model.affordances ?? null;

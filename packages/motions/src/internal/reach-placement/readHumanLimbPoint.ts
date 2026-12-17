@@ -8,5 +8,9 @@ export function readHumanLimbPoint(
   share: number,
 ): IAutoMovieVector3 {
   const { x, y, z }: IAutoMovieVector3 = from;
-  return { x: x + (to.x - x) * share, y: y + (to.y - y) * share, z: z + (to.z - z) * share };
+  return {
+    x: x + (to.x - x) * share,
+    y: y + (to.y - y) * share,
+    z: z + (to.z - z) * share,
+  };
 }

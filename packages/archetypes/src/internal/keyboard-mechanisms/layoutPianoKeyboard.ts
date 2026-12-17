@@ -12,7 +12,9 @@ export function layoutPianoKeyboard(
   const back: number = d.depth! - length;
   return {
     back,
-    keybed: AutoMovieArchetypeFrame.upright(AutoMovieCoreVector3.create(0, d.keyHeight!, back + length / 2)),
+    keybed: AutoMovieArchetypeFrame.upright(
+      AutoMovieCoreVector3.create(0, d.keyHeight!, back + length / 2),
+    ),
     dip: d.dip!,
   };
 }

@@ -33,7 +33,9 @@ export function createStageMacePropArchetype(
         id: "point",
         kind: "surface",
         direction: "along",
-        frame: AutoMovieArchetypeFrame.upright(AutoMovieCoreVector3.create(0, height, 0)),
+        frame: AutoMovieArchetypeFrame.upright(
+          AutoMovieCoreVector3.create(0, height, 0),
+        ),
         extent: null,
       });
       builder.affordance({

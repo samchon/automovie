@@ -1,5 +1,5 @@
-import type { IAutoMovieLoftSectionBoundaryControls } from "./IAutoMovieLoftSectionBoundaryControls";
 import type { IAutoMovieLoftViewRead } from "../chart/IAutoMovieLoftViewRead";
+import type { IAutoMovieLoftSectionBoundaryControls } from "./IAutoMovieLoftSectionBoundaryControls";
 
 /** Data and callback contracts shared by the LoftSectionBoundary operations. */
 export namespace IAutoMovieLoftSectionBoundary {

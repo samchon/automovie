@@ -1,9 +1,9 @@
-import type { IInspectCommandOptions } from "./IInspectCommandOptions";
-import type * as Render from "@automovie/render";
-import { AutoMovieHostProduction } from "../../production/AutoMovieHostProduction";
-import { AutoMovieHostInspect } from "../../inspect/AutoMovieHostInspect";
 import type { IAutoMovieCapturePlanRequest } from "@automovie/interface";
+import type * as Render from "@automovie/render";
 
+import { AutoMovieHostInspect } from "../../inspect/AutoMovieHostInspect";
+import { AutoMovieHostProduction } from "../../production/AutoMovieHostProduction";
+import type { IInspectCommandOptions } from "./IInspectCommandOptions";
 import { planInspectCaptureCommand } from "./planInspectCaptureCommand";
 import { readInspectHostOptions } from "./readInspectHostOptions";
 import { readInspectProps } from "./readInspectProps";

@@ -25,7 +25,9 @@ export function prepareWorkingSeatRideSelect(
     prepareFitHumanPosture(body, undefined, { assembled: true });
   const grounded: ReturnType<typeof prepareFixedSeatGrounded> =
     prepareFixedSeatGrounded(body);
-  return (written: IWorkingSeatRidePlanWritten): IWorkingSeatRidePlanWritten => {
+  return (
+    written: IWorkingSeatRidePlanWritten,
+  ): IWorkingSeatRidePlanWritten => {
     const raw: IAutoMovieMotionHumanPosture = written.posture;
     const choices: ReturnType<WorkingSeatRideDesign> = design(
       raw,

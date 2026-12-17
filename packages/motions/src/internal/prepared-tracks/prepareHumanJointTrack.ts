@@ -24,13 +24,17 @@ export function prepareHumanJointTrack(
     bone: keys.bone,
     angles: angles === "generatedStops"
       ? generated(keys.angles)
-      : angles ?? prepareHumanCurve({ type: "vector", keys: keys.angles }),
+      : (angles ?? prepareHumanCurve({ type: "vector", keys: keys.angles })),
     blend: keys.blend,
   };
 
-  function generated(values: readonly AutoMovieCoreMotionKeyCurve.IVectorKey[]): IAutoMovieMotionHumanPreparedCurve {
+  function generated(
+    values: readonly AutoMovieCoreMotionKeyCurve.IVectorKey[],
+  ): IAutoMovieMotionHumanPreparedCurve {
     return compileHumanJointStops(values)?.(
-      (key: AutoMovieCoreMotionKeyCurve.IVectorKey): AutoMovieCoreMotionKeyCurve.IVectorKey["value"] => key.value,
+      (
+        key: AutoMovieCoreMotionKeyCurve.IVectorKey,
+      ): AutoMovieCoreMotionKeyCurve.IVectorKey["value"] => key.value,
     ) ?? prepareHumanCurve({ type: "vector", keys: values });
   }
 }

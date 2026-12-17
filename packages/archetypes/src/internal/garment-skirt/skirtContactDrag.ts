@@ -35,5 +35,10 @@ export function skirtContactDrag(
   if (slip === 0) return { x: 0, y: 0, z: 0, work: 0 };
   const ratio = Math.min(1, slip / distance);
   const drag = coefficient * ratio * (2 - ratio);
-  return { x: x / slip * drag, y: y / slip * drag, z: z / slip * drag, work: slip * drag };
+  return {
+    x: x / slip * drag,
+    y: y / slip * drag,
+    z: z / slip * drag,
+    work: slip * drag,
+  };
 }

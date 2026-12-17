@@ -19,7 +19,9 @@ export function pointFrom(
       refuseGeometry("surface", `Native value source: ${geometry.failure}`);
     return (): IAutoMovieResult<AutoMovieVector2Tuple, IAutoMovieGeometryError, null> => failure;
   }
-  return (phi: number): IAutoMovieResult<AutoMovieVector2Tuple, IAutoMovieGeometryError, null> => {
+  return (
+    phi: number,
+  ): IAutoMovieResult<AutoMovieVector2Tuple, IAutoMovieGeometryError, null> => {
     const ray: Pick<IAutoMovieViewConic.IRay, "point" | "quarter"> | null =
       AutoMovieCoreViewConic.point(geometry, phi);
     if (ray === null)

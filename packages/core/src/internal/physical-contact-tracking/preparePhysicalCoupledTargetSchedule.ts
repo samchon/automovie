@@ -43,14 +43,17 @@ export function preparePhysicalCoupledTargetSchedule(
           detail: "An inactive native target cannot request a coupled fit.",
         }, step / input.rate)] };
       // The authored label resolves once to the step's group.
-      const groups: IPhysicalCoupledTargetScheduleDeclaredGroup[] = steps[step] ?? [];
+      const groups: IPhysicalCoupledTargetScheduleDeclaredGroup[] = steps[step] ??
+        [];
       const declared: IPhysicalCoupledTargetScheduleDeclaredGroup | undefined = groups.find(
         (group: IPhysicalCoupledTargetScheduleDeclaredGroup): boolean => group.label === label,
       );
       steps[step] =
         declared === undefined
           ? [...groups, { label, bodies: [body] }]
-          : groups.map((group: IPhysicalCoupledTargetScheduleDeclaredGroup): IPhysicalCoupledTargetScheduleDeclaredGroup =>
+          : groups.map((
+            group: IPhysicalCoupledTargetScheduleDeclaredGroup,
+          ): IPhysicalCoupledTargetScheduleDeclaredGroup =>
               group === declared
                 ? { label, bodies: [...group.bodies, body] }
                 : group,

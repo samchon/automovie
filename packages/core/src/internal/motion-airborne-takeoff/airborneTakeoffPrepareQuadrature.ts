@@ -25,7 +25,9 @@ export function airborneTakeoffPrepareQuadrature<ErrorT extends IAutoMovieError>
   checked?: true,
 ): number[] | IAutoMovieResult<number[], ErrorT, null> {
   const warnings: ErrorT[] = [];
-  function finish(value: number[]): number[] | IAutoMovieResult.ISuccess<number[], ErrorT> {
+  function finish(
+    value: number[],
+  ): number[] | IAutoMovieResult.ISuccess<number[], ErrorT> {
     return checked
       ? { success: true, value, ...(warnings.length === 0 ? {} : { warnings }) }
       : value;
@@ -81,7 +83,9 @@ export function airborneTakeoffPrepareQuadrature<ErrorT extends IAutoMovieError>
     throw new Error(
       "AirborneTakeoffQuadrature needs a nonnegative error budget",
     );
-  function observe(t: number): IAutoMovieResult<readonly number[], ErrorT, null> {
+  function observe(
+    t: number,
+  ): IAutoMovieResult<readonly number[], ErrorT, null> {
     const sample: ReturnType<typeof props.read> = props.read(t);
     if (!("success" in sample)) return { success: true, value: sample };
     warnings.push(...(sample.warnings ?? []));
@@ -251,7 +255,8 @@ export function airborneTakeoffPrepareQuadrature<ErrorT extends IAutoMovieError>
         return finish([...value]);
       const halves: ReturnType<typeof halve> = halve(selected);
       if (!halves.success) return halves;
-      tree = aggregate.replace(tree, worst, halves.value.left, halves.value.right);
+      tree =
+        aggregate.replace(tree, worst, halves.value.left, halves.value.right);
     }
   }
   for (;;) {

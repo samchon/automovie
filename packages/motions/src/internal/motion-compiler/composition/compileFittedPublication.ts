@@ -7,8 +7,8 @@ import type {
 import { prepareHumanBaseOnly } from "../../part-composition/prepareHumanBaseOnly";
 import { prepareHumanBaseWithTail } from "../../part-composition/prepareHumanBaseWithTail";
 import { prepareBuiltinMotion } from "../prepareBuiltinMotion";
-import { compileHumanComposition } from "./compileHumanComposition";
 import type { IHumanCompositionPlan } from "./IHumanCompositionPlan";
+import { compileHumanComposition } from "./compileHumanComposition";
 import { prepareFittedSupport } from "./prepareFittedSupport";
 
 /**
@@ -25,8 +25,11 @@ export function compileFittedPublication(
   const keys: string[] = Object.keys(policy);
   if ((timing === "prepared" || tail === undefined) &&
       keys.every((key: string): boolean => key === "family" || key === "decisive")) {
-    const publish: Prepare = timing === "supported" ? prepareFittedSupport
-      : tail === undefined ? prepareHumanBaseOnly : prepareHumanBaseWithTail;
+    const publish: Prepare = timing === "supported"
+      ? prepareFittedSupport
+      : tail === undefined
+        ? prepareHumanBaseOnly
+        : prepareHumanBaseWithTail;
     if (keys.length === 0) return publish;
     return prepareBuiltinMotion<string>((): Prepare => {
       const { family, decisive }: typeof policy = policy;
@@ -44,12 +47,14 @@ export function compileFittedPublication(
       };
     });
   }
-  return prepareBuiltinMotion<string>((): Prepare => compileHumanComposition<string>({
-    type: "human",
-    timing: { type: timing, index: 0 },
-    base: { type: "prepared", index: 0 },
-    parts: [],
-    ...(tail !== undefined && { tail: { type: tail, index: 0 } }),
-    policy,
-  }));
+  return prepareBuiltinMotion<string>((): Prepare =>
+    compileHumanComposition<string>({
+      type: "human",
+      timing: { type: timing, index: 0 },
+      base: { type: "prepared", index: 0 },
+      parts: [],
+      ...(tail !== undefined && { tail: { type: tail, index: 0 } }),
+      policy,
+    }),
+  );
 }

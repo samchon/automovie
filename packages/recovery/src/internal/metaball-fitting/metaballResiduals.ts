@@ -1,5 +1,8 @@
 import { AutoMovieCoreMetaball } from "@automovie/core";
-import type { AutoMovieVector3Tuple as Point, IAutoMovieMetaball } from "@automovie/interface";
+import type {
+  IAutoMovieMetaball,
+  AutoMovieVector3Tuple as Point,
+} from "@automovie/interface";
 
 import type { IMetaballEvaluation } from "./IMetaballEvaluation";
 import type { IMetaballProbe } from "./IMetaballProbe";
@@ -13,7 +16,9 @@ export function metaballResiduals(
   model: IAutoMovieMetaball,
   samples: IMetaballProbe[],
 ): IMetaballEvaluation {
-  const field: AutoMovieCoreMetaball.IPrepared = AutoMovieCoreMetaball.prepare(model);
+  const field: AutoMovieCoreMetaball.IPrepared = AutoMovieCoreMetaball.prepare(
+    model,
+  );
   const values: number[] = [];
   const surfaces: AutoMovieCoreMetaball.ISample[] = [];
   for (const { centroid, normal, inside, outside, alignment } of samples) {

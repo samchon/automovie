@@ -19,7 +19,10 @@ export function humanNeckSurfacePath(
   height: number,
 ): IAutoMovieResult<IHumanNeckSurfacePath, IAutoMovieGeometryError, null> {
   const warnings: IAutoMovieGeometryError[] = [];
-  function offset(chain: IAutoMovieLoftChain, station: number): IAutoMovieResult<number, IAutoMovieGeometryError, null> {
+  function offset(
+    chain: IAutoMovieLoftChain,
+    station: number,
+  ): IAutoMovieResult<number, IAutoMovieGeometryError, null> {
     const read: ReturnType<typeof AutoMovieCoreLoftChain.placement> =
       AutoMovieCoreLoftChain.placement(chain, station);
     if (read.warnings !== undefined) warnings.push(...read.warnings);

@@ -47,7 +47,9 @@ export function settleStand(
     context.params.sway ?? STAND_SWAY * humanSkillSway(context.skill);
   // The prop root carries the tracks. A continuing plant still bears on
   // its own site, whose height may differ from that root's on a table.
-  function bearing(part: "leftFoot" | "rightFoot"): IAutoMovieMotionHumanContactWindow.ISupport {
+  function bearing(
+    part: "leftFoot" | "rightFoot",
+  ): IAutoMovieMotionHumanContactWindow.ISupport {
     const support: IAutoMovieMotionHumanContactWindow.ISupport =
       humanSupportFrameContact(context, part);
     const prop: string | undefined = context.params.on?.prop;

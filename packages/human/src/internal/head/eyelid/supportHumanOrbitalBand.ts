@@ -1,5 +1,8 @@
 import { AutoMovieCoreSolidVector as V } from "@automovie/core";
-import type { AutoMovieVector3Tuple, IAutoMovieHumanEyelid } from "@automovie/interface";
+import type {
+  AutoMovieVector3Tuple,
+  IAutoMovieHumanEyelid,
+} from "@automovie/interface";
 
 import { humanEyeGlobeDerive } from "../eye-globe/humanEyeGlobeDerive";
 import { humanEyeGlobeDimensions } from "../eye-globe/humanEyeGlobeDimensions";
@@ -18,8 +21,10 @@ export function supportHumanOrbitalBand(
   rows: number,
 ): void {
   const offset: number = humanEyeGlobeDerive().cornealCentre;
-  const sclera: number = humanEyeGlobeDimensions.radial + humanEyelidRule.clearance;
-  const cornea: number = humanEyeGlobeDimensions.cornealRadius + humanEyelidRule.clearance;
+  const sclera: number = humanEyeGlobeDimensions.radial +
+    humanEyelidRule.clearance;
+  const cornea: number = humanEyeGlobeDimensions.cornealRadius +
+    humanEyelidRule.clearance;
   const lifts = new Map<AutoMovieVector3Tuple, number>();
   for (let i: number = 0; i < columns.length; i++) {
     const a = columns[i]!;
@@ -31,15 +36,28 @@ export function supportHumanOrbitalBand(
   }
   for (const [point, lift] of lifts) point[0] += lift;
 
-  function support(a: AutoMovieVector3Tuple, b: AutoMovieVector3Tuple, c: AutoMovieVector3Tuple, fixed: number): void {
+  function support(
+    a: AutoMovieVector3Tuple,
+    b: AutoMovieVector3Tuple,
+    c: AutoMovieVector3Tuple,
+    fixed: number,
+  ): void {
     const base = [a, b, c];
     const p = base.map((value) => V.sub(value, globe.centre));
     function deficit(lift: number): number {
       for (let i: number = 0; i < 3; i++)
         p[i]![0] = base[i]![0] - globe.centre[0] + (i < fixed ? 0 : lift);
-      const white: number = humanOrbitalTriangleDeficit(p[0]!, p[1]!, p[2]!, sclera);
+      const white: number = humanOrbitalTriangleDeficit(
+        p[0]!,
+        p[1]!,
+        p[2]!,
+        sclera,
+      );
       for (const point of p) point[0] -= offset;
-      return Math.max(white, humanOrbitalTriangleDeficit(p[0]!, p[1]!, p[2]!, cornea));
+      return Math.max(
+        white,
+        humanOrbitalTriangleDeficit(p[0]!, p[1]!, p[2]!, cornea),
+      );
     }
     let lift: number = deficit(0);
     if (lift <= 0) return;

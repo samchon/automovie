@@ -34,7 +34,10 @@ export function adviceValuesEqual(left: unknown, right: unknown): boolean {
   )
     return false;
   for (const key of keys)
-    if (!Object.prototype.hasOwnProperty.call(b, key) || !adviceValuesEqual(a[key], b[key]))
+    if (
+      !Object.prototype.hasOwnProperty.call(b, key) ||
+      !adviceValuesEqual(a[key], b[key])
+    )
       return false;
   return true;
 }

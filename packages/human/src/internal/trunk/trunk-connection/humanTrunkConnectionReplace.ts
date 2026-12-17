@@ -23,7 +23,8 @@ export function humanTrunkConnectionReplace(
 ): IAutoMovieViewPart.IOutline {
   const preparedResult: IAutoMovieViewOutline.IResult =
     AutoMovieCoreViewOutline.create(outline, ends);
-  if (!preparedResult.success) throw new Error(humanResultReason(preparedResult));
+  if (!preparedResult.success)
+    throw new Error(humanResultReason(preparedResult));
   const prepared: IAutoMovieViewOutline.IOutline = preparedResult.value;
   if (
     !prepared.knots.some(

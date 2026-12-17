@@ -1,3 +1,5 @@
 import type { IAutoMoviePoses } from "@automovie/interface";
 
-export type PhysicalContactTargetRowsPoseRead<Value> = (poses: IAutoMoviePoses) => Value;
+export type PhysicalContactTargetRowsPoseRead<Value> = (
+  poses: IAutoMoviePoses,
+) => Value;

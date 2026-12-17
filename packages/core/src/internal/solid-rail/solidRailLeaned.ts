@@ -29,7 +29,11 @@ export function solidRailLeaned(
   const t: AutoMovieVector3Tuple = AutoMovieCoreSolidVector.cross(n, d);
   const x: number = AutoMovieCoreSolidVector.dot(u, d);
   const y: number = AutoMovieCoreSolidVector.dot(u, t);
-  const lean: number = (share * x * y) / (x * x + SOLID_RAIL_LEAN * SOLID_RAIL_LEAN);
+  const lean: number = (share *
+    x *
+    y) /
+    (x * x +
+    SOLID_RAIL_LEAN * SOLID_RAIL_LEAN);
   const way: AutoMovieVector3Tuple = [
     d[0] + lean * t[0],
     d[1] + lean * t[1],

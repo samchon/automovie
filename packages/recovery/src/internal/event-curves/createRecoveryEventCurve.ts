@@ -66,7 +66,10 @@ export function createRecoveryEventCurve(
       throw new Error(
         "Stored curve has conflicting C0 endpoint coefficients",
       );
-  if (curve.closed && !sameRecoveryCurvePoint(curve.spans[0]![0], curve.spans.at(-1)![3]))
+  if (
+    curve.closed &&
+    !sameRecoveryCurvePoint(curve.spans[0]![0], curve.spans.at(-1)![3])
+  )
     throw new Error("Stored periodic curve has conflicting seam endpoints");
   computeRecoveryEventCurveKnots(arc);
   return arc;

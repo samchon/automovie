@@ -43,7 +43,10 @@ export function prepareTerrainGrades(
   const origin: IAutoMovieVector3 = context.frame.translation;
   const warnings: Set<IAutoMovieError> = new Set();
   const errors: Set<IAutoMovieError> = new Set();
-  function collect<T>(prepared: IAutoMovieResult<T, IAutoMovieError, null>, values: T[]): void {
+  function collect<T>(
+    prepared: IAutoMovieResult<T, IAutoMovieError, null>,
+    values: T[],
+  ): void {
     for (const warning of prepared.warnings ?? []) warnings.add(warning);
     if (prepared.success) values.push(prepared.value);
     else for (const error of prepared.errors) errors.add(error);
@@ -54,7 +57,8 @@ export function prepareTerrainGrades(
   const grades: ITerrainGradePad[] = [...pads];
   for (const [name, water] of Object.entries(recipe.water ?? {}))
     collect(prepareTerrainGradePad(context, recipe.size, "water", name, water), grades);
-  if (errors.size !== 0) return { success: false, value: null, errors: [...errors], warnings: [...warnings] };
+  if (errors.size !== 0)
+    return { success: false, value: null, errors: [...errors], warnings: [...warnings] };
   // An apron is the closed polygon offset by half the shoulder. For disjoint
   // rings, a closest pair on straight edges includes an endpoint: nonparallel
   // lines meet, and parallel edges attain their minimum at an endpoint too.
@@ -81,7 +85,8 @@ export function prepareTerrainGrades(
         fix: "Separate the level areas or give them a common height.",
       }));
     }
-  if (errors.size !== 0) return { success: false, value: null, errors: [...errors], warnings: [...warnings] };
+  if (errors.size !== 0)
+    return { success: false, value: null, errors: [...errors], warnings: [...warnings] };
 
   function padAt(point: IAutoMoviePlanarPoint): ITerrainGradePad | undefined {
     return grades.find((pad: ITerrainGradePad): boolean =>
@@ -92,7 +97,8 @@ export function prepareTerrainGrades(
   const paths: ITerrainGradePath[] = [];
   for (const [name, path] of Object.entries(recipe.paths ?? {}))
     collect(prepareTerrainGradePath(context, name, path, base, padAt), paths);
-  if (errors.size !== 0) return { success: false, value: null, errors: [...errors], warnings: [...warnings] };
+  if (errors.size !== 0)
+    return { success: false, value: null, errors: [...errors], warnings: [...warnings] };
   const holes: IAutoMoviePlanarPoint[][] = (recipe.holes ?? []).map(
     (
       ring: readonly IAutoMovieTerrainRecipe.IXzPoint[],

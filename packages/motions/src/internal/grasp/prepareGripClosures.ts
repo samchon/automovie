@@ -1,4 +1,7 @@
-import type { IAutoMovieMotionHumanGrip, IAutoMovieMotionHumanHand } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanGrip,
+  IAutoMovieMotionHumanHand,
+} from "@automovie/interface";
 
 /**
  * Remember finger closure for one hand, material target and starting pose.
@@ -7,10 +10,14 @@ import type { IAutoMovieMotionHumanGrip, IAutoMovieMotionHumanHand } from "@auto
  * Numeric interpolation alone would merge the two signs of zero.
  */
 export function prepareGripClosures(
-  admit: (wrist: IAutoMovieMotionHumanHand.IWrist) => IAutoMovieMotionHumanGrip.ICloseResult | null,
+  admit: (
+    wrist: IAutoMovieMotionHumanHand.IWrist,
+  ) => IAutoMovieMotionHumanGrip.ICloseResult | null,
 ): {
   accepts: (wrist: IAutoMovieMotionHumanHand.IWrist) => boolean;
-  known: (wrist: IAutoMovieMotionHumanHand.IWrist) => IAutoMovieMotionHumanGrip.ICloseResult | undefined;
+  known: (
+    wrist: IAutoMovieMotionHumanHand.IWrist,
+  ) => IAutoMovieMotionHumanGrip.ICloseResult | undefined;
 } {
   const results: Map<string, IAutoMovieMotionHumanGrip.ICloseResult | null> = new Map();
   function part(value: number): string | number {
@@ -21,14 +28,18 @@ export function prepareGripClosures(
   }
   function accepts(wrist: IAutoMovieMotionHumanHand.IWrist): boolean {
     const id: string = key(wrist);
-    let result: IAutoMovieMotionHumanGrip.ICloseResult | null | undefined = results.get(id);
+    let result: IAutoMovieMotionHumanGrip.ICloseResult | null | undefined = results.get(
+      id,
+    );
     if (result === undefined) {
       result = admit(wrist);
       results.set(id, result);
     }
     return result !== null;
   }
-  function known(wrist: IAutoMovieMotionHumanHand.IWrist): IAutoMovieMotionHumanGrip.ICloseResult | undefined {
+  function known(
+    wrist: IAutoMovieMotionHumanHand.IWrist,
+  ): IAutoMovieMotionHumanGrip.ICloseResult | undefined {
     return results.get(key(wrist)) ?? undefined;
   }
   return { accepts, known };

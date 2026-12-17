@@ -1,11 +1,11 @@
+import type { IAutoMovieConstructionView } from "../chart/IAutoMovieConstructionView";
 import type { IAutoMovieConstructionContinuation } from "../join/IAutoMovieConstructionContinuation";
 import type { IAutoMovieConstructionJoin } from "../join/IAutoMovieConstructionJoin";
-import type { IAutoMovieConstructionNodeProfile } from "./IAutoMovieConstructionNodeProfile";
 import type { IAutoMovieConstructionPort } from "../port/IAutoMovieConstructionPort";
-import type { IAutoMovieConstructionSource } from "./IAutoMovieConstructionSource";
 import type { IAutoMovieConstructionSplit } from "../split/IAutoMovieConstructionSplit";
+import type { IAutoMovieConstructionNodeProfile } from "./IAutoMovieConstructionNodeProfile";
+import type { IAutoMovieConstructionSource } from "./IAutoMovieConstructionSource";
 import type { IAutoMovieConstructionTrim } from "./IAutoMovieConstructionTrim";
-import type { IAutoMovieConstructionView } from "../chart/IAutoMovieConstructionView";
 
 /**
  * One node of a construction tree, discriminated on `type`: a declared view

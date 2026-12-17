@@ -1,8 +1,9 @@
+import { AutoMovieCoreMath, AutoMovieCoreSolidVector } from "@automovie/core";
+import type { AutoMovieVector3Tuple } from "@automovie/interface";
+
 import type {
   IAutoMovieHumanF1NativeRoot,
 } from "../../native-body/f1-contracts/IAutoMovieHumanF1NativeRoot";
-import { AutoMovieCoreMath, AutoMovieCoreSolidVector } from "@automovie/core";
-import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
 /**
  * Carry both original targets by the complete wall response at their clock.
@@ -42,20 +43,30 @@ export function readHumanF1RootTargets(
       point,
       anchor,
     );
-    const a: number = (input.scale[0] - 1) * AutoMovieCoreSolidVector.dot(q, input.basis.u);
-    const b: number = (input.scale[1] - 1) * AutoMovieCoreSolidVector.dot(q, input.basis.v);
+    const a: number = (input.scale[0] -
+      1) *
+      AutoMovieCoreSolidVector.dot(q, input.basis.u);
+    const b: number = (input.scale[1] -
+      1) *
+      AutoMovieCoreSolidVector.dot(q, input.basis.v);
     return [0, 1, 2].map(
       (k: number): number => a * input.basis.u[k]! + b * input.basis.v[k]!,
     ) as AutoMovieVector3Tuple;
   }
-  const parent: AutoMovieVector3Tuple[] = input.parent.map((point: AutoMovieVector3Tuple, clock: number): AutoMovieVector3Tuple => {
+  const parent: AutoMovieVector3Tuple[] = input.parent.map((
+    point: AutoMovieVector3Tuple,
+    clock: number,
+  ): AutoMovieVector3Tuple => {
     const extra: AutoMovieVector3Tuple = correction(point);
     const base: AutoMovieVector3Tuple = input.wall[clock]!;
     return base.map((value: number, k: number): number =>
       extra[k] === 0 ? value : sum([value, extra[k]!]),
     ) as AutoMovieVector3Tuple;
   });
-  const child: AutoMovieVector3Tuple[] = input.child.map((point: AutoMovieVector3Tuple, clock: number): AutoMovieVector3Tuple => {
+  const child: AutoMovieVector3Tuple[] = input.child.map((
+    point: AutoMovieVector3Tuple,
+    clock: number,
+  ): AutoMovieVector3Tuple => {
     const extra: AutoMovieVector3Tuple = correction(point);
     const base: AutoMovieVector3Tuple = input.wall[clock]!;
     const before: AutoMovieVector3Tuple = input.parent[clock]!;
@@ -82,7 +93,10 @@ function sum(
   const accumulator: Float64Array = new Float64Array(2);
   for (const value of values) {
     AutoMovieCoreMath.addQuadraticProduct(accumulator, 0, value, 1);
-    if (!(Math.abs(accumulator[0]) !== Infinity && Math.abs(accumulator[1]) !== Infinity))
+    if (
+      !(Math.abs(accumulator[0]) !== Infinity &&
+      Math.abs(accumulator[1]) !== Infinity)
+    )
       throw new Error("native root target twofold accumulation overflowed");
   }
   const value: number = accumulator[0]! + accumulator[1]!;

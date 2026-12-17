@@ -22,7 +22,11 @@ export function prepareHumanMaterialContactStill(
   end: number,
   opening?: IHumanMaterialContactFace,
 ) => IHumanMaterialContactSite {
-  return (start: number, end: number, opening?: IHumanMaterialContactFace): IHumanMaterialContactSite => {
+  return (
+    start: number,
+    end: number,
+    opening?: IHumanMaterialContactFace,
+  ): IHumanMaterialContactSite => {
     if (reader.restsThrough?.(end) !== true) return site;
     const face: ReturnType<typeof site.at> = opening === undefined
       ? site.at(start)

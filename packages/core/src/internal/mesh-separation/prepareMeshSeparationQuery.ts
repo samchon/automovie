@@ -20,7 +20,9 @@ export function prepareMeshSeparationQuery(
   indices: readonly number[],
   representation: "source" | "float32" = "source",
 ): IAutoMovieResult<
-  (positions: readonly number[]) => IAutoMovieResult<IAutoMovieMeshSeparationQuery, IAutoMovieGeometryError, null>,
+  (
+    positions: readonly number[],
+  ) => IAutoMovieResult<IAutoMovieMeshSeparationQuery, IAutoMovieGeometryError, null>,
   IAutoMovieGeometryError,
   null
 > {
@@ -39,7 +41,9 @@ export function prepareMeshSeparationQuery(
     });
   return {
     success: true,
-    value(positions: readonly number[]): IAutoMovieResult<IAutoMovieMeshSeparationQuery, IAutoMovieGeometryError, null> {
+    value(
+      positions: readonly number[],
+    ): IAutoMovieResult<IAutoMovieMeshSeparationQuery, IAutoMovieGeometryError, null> {
       if (positions.length !== 3 * vertexCount)
         return refuseGeometry("mesh", "Mesh separation needs the bound number of positions.", {
           path: "$input.positions",

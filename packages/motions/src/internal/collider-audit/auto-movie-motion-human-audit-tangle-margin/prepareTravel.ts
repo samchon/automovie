@@ -43,7 +43,9 @@ export function prepareTravel(
       const sum: Float64Array = new Float64Array(extents.length);
       const local: Float64Array | undefined = origins !== undefined
         ? sum
-        : relative === undefined ? undefined : new Float64Array(extents.length);
+        : relative === undefined
+          ? undefined
+          : new Float64Array(extents.length);
       if (relative !== undefined) relative[k] = local!;
       if (k > 0) {
         const before: Float64Array = out[k - 1]!;
@@ -55,7 +57,12 @@ export function prepareTravel(
           // Equal orientations have exactly zero chord. Multiplying by
           // the inverse here can invent a small movement through rounding.
           let rotation: number = 0;
-          if (left.x !== right.x || left.y !== right.y || left.z !== right.z || left.w !== right.w) {
+          if (
+            left.x !== right.x ||
+            left.y !== right.y ||
+            left.z !== right.z ||
+            left.w !== right.w
+          ) {
             const turn: IAutoMovieQuaternion = AutoMovieCoreQuaternion.multiply(
               right,
               AutoMovieCoreQuaternion.inverse(left),
@@ -65,22 +72,41 @@ export function prepareTravel(
           const p: IAutoMovieVector3 = a.pose.position;
           const q: IAutoMovieVector3 = b.pose.position;
           if (origins === undefined)
-            sum[s] = before[s]! + AutoMovieCoreVector3.distance(p, q) + rotation;
+            sum[s] =
+              before[s]! + AutoMovieCoreVector3.distance(p, q) + rotation;
           if (local !== undefined) {
-            const u: IAutoMovieVector3 = origins?.[k - 1] ?? frames[k - 1]![0]!.pose.position;
-            const v: IAutoMovieVector3 = origins?.[k] ?? frames[k]![0]!.pose.position;
-            const first: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(p, u);
+            const u: IAutoMovieVector3 = origins?.[k -
+              1] ??
+              frames[k -
+              1]![0]!.pose.position;
+            const v: IAutoMovieVector3 = origins?.[k] ??
+              frames[k]![0]!.pose.position;
+            const first: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
+              p,
+              u,
+            );
             const last: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(q, v);
             // Bound rounding in the two origin subtractions, their
             // difference and its norm. Each input coordinate is at most
             // scale, so 32 binary64 spacings cover all three axes.
             const scale: number = Math.max(
-              1, Math.abs(p.x), Math.abs(p.y), Math.abs(p.z),
-              Math.abs(q.x), Math.abs(q.y), Math.abs(q.z),
-              Math.abs(u.x), Math.abs(u.y), Math.abs(u.z),
-              Math.abs(v.x), Math.abs(v.y), Math.abs(v.z),
+              1,
+              Math.abs(p.x),
+              Math.abs(p.y),
+              Math.abs(p.z),
+              Math.abs(q.x),
+              Math.abs(q.y),
+              Math.abs(q.z),
+              Math.abs(u.x),
+              Math.abs(u.y),
+              Math.abs(u.z),
+              Math.abs(v.x),
+              Math.abs(v.y),
+              Math.abs(v.z),
             );
-            const prior: Float64Array = origins === undefined ? relative![k - 1]! : before;
+            const prior: Float64Array = origins === undefined
+              ? relative![k - 1]!
+              : before;
             local[s] = prior[s]! + AutoMovieCoreVector3.distance(first, last) +
               rotation + 32 * Number.EPSILON * scale;
           }

@@ -200,7 +200,11 @@ export namespace AutoMovieMotionHumanGuard {
    * @param turns Complete revolutions kept on the turn, if any.
    * @returns The turn for the active side, degrees.
    */
-  export function yaw(degrees: number, side: AutoMovieHumanSide, turns: number | undefined = undefined): number {
+  export function yaw(
+    degrees: number,
+    side: AutoMovieHumanSide,
+    turns: number | undefined = undefined,
+  ): number {
     return readHumanGuardYaw(degrees, side, turns);
   }
 

@@ -11,19 +11,29 @@ export function contactPartOwnsSocket(
   joints: readonly string[] | undefined,
 ): boolean {
   function mountedOn(node: Object3D, owner: Object3D): boolean {
-    for (let current: Object3D | null = node; current !== null; current = current.parent)
+    for (
+      let current: Object3D | null = node;
+      current !== null;
+      current = current.parent
+    )
       if (current === owner) return true;
     return false;
   }
   if (!isSkinnedMesh(part)) {
     const carrier: Object3D | null = part.parent;
     return mountedOn(socket, part) ||
-      (carrier !== null && POLYGON_CONTACT_PARTS.get(carrier) === part && mountedOn(socket, carrier));
+      (carrier !== null &&
+        POLYGON_CONTACT_PARTS.get(carrier) === part &&
+        mountedOn(socket, carrier));
   }
   if (joints === undefined || joints.length === 0) return false;
   const bones: readonly Bone[] | undefined = part.skeleton?.bones;
   if (bones === undefined) return false;
-  for (let owner: Object3D | null = socket; owner !== null; owner = owner.parent)
+  for (
+    let owner: Object3D | null = socket;
+    owner !== null;
+    owner = owner.parent
+  )
     if (isBone(owner) && bones.includes(owner)) {
       const root: Bone = owner;
       return joints.every((name: string): boolean => {

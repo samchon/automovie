@@ -1,10 +1,10 @@
 import type { IAutoMovieVector3 } from "../../geometry/primitive/IAutoMovieVector3";
+import type { IAutoMovieWorldDesign } from "../scene/IAutoMovieWorldDesign";
 import type { IAutoMovieCompiledFormationHero } from "./IAutoMovieCompiledFormationHero";
 import type { IAutoMovieCompiledFormationLod } from "./IAutoMovieCompiledFormationLod";
 import type { IAutoMovieFormationBounds } from "./IAutoMovieFormationBounds";
 import type { IAutoMovieFormationChunk } from "./IAutoMovieFormationChunk";
 import type { IAutoMovieFormationDesign } from "./IAutoMovieFormationDesign";
-import type { IAutoMovieWorldDesign } from "../scene/IAutoMovieWorldDesign";
 
 /**
  * Compact generated formation runtime without a persisted row for every

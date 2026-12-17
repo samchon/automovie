@@ -51,7 +51,9 @@ export namespace AutoMovieCorePhysicalSupportSpanContacts {
    * @param contacts The planted contacts, any number.
    * @returns The hull, in the frame of {@link world}.
    */
-  export function hull(contacts: readonly IContact[]): AutoMovieCorePhysicalPlanarPolygon.IPoint[] {
+  export function hull(
+    contacts: readonly IContact[],
+  ): AutoMovieCorePhysicalPlanarPolygon.IPoint[] {
     return hullPhysicalSupportSpanContacts(contacts);
   }
 

@@ -1,4 +1,7 @@
-import type { IAutoMovieMotionInterval, IAutoMovieMotionTransformChannel } from "@automovie/interface";
+import type {
+  IAutoMovieMotionInterval,
+  IAutoMovieMotionTransformChannel,
+} from "@automovie/interface";
 
 import type { IMotionAccess } from "./IMotionAccess";
 import type { IMotionBoundResources } from "./IMotionBoundResources";
@@ -22,7 +25,11 @@ export function prepareMotionObservations(
   const slots: Map<number, IMotionObservation> = new Map();
   let inactive: Map<number, "miss" | "refused"> | undefined;
 
-  function input(name: string, token: object, version: number = generation): void {
+  function input(
+    name: string,
+    token: object,
+    version: number = generation,
+  ): void {
     let identity: number | undefined = identities.get(token);
     if (identity === undefined) {
       identity = allocate();
@@ -35,7 +42,11 @@ export function prepareMotionObservations(
     return slots.get(slot);
   }
 
-  function forward(name: string, source: IMotionObservation | undefined, cut?: number): void {
+  function forward(
+    name: string,
+    source: IMotionObservation | undefined,
+    cut?: number,
+  ): void {
     if (source === undefined) inputs.delete(name);
     else inputs.set(name, cut === undefined ? source : { ...source, cut });
   }
@@ -51,7 +62,8 @@ export function prepareMotionObservations(
     // A reached slot has a single result in this activation.
     if (slots.has(slot)) return;
     slots.set(slot, {
-      identity: allocate(), generation: version,
+      identity: allocate(),
+      generation: version,
       ...(interval !== undefined && { interval }),
       ...(instant !== undefined && { instant }),
       ...(channel !== undefined && { channel }),
@@ -66,11 +78,20 @@ export function prepareMotionObservations(
     (inactive ??= new Map()).set(slot, "refused");
   }
 
-  function bind(resources: IMotionResources, slot: number, fields?: ReadonlySet<string>): IMotionBoundResources {
-    return bindMotionResources(resources, (access: IMotionAccess): IMotionObservation | null | undefined => {
+  function bind(
+    resources: IMotionResources,
+    slot: number,
+    fields?: ReadonlySet<string>,
+  ): IMotionBoundResources {
+    return bindMotionResources(resources, (
+      access: IMotionAccess,
+    ): IMotionObservation | null | undefined => {
       if ((access.type === "input" || access.type === "slot") && access.guard) {
         const state: "miss" | "refused" | undefined = inactive?.get(access.guard.slot);
-        if (state === "refused" || (state === "miss" && access.guard.type === "impact")) return null;
+        if (
+          state === "refused" || (state === "miss" && access.guard.type === "impact")
+        )
+          return null;
         if (!slots.has(access.guard.slot)) return undefined;
       }
       if (fields !== undefined && "field" in access && access.field !== undefined &&

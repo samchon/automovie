@@ -42,7 +42,11 @@ export function prepareHumanArmChart(
   const most: number = 180 - AutoMovieCoreRomTolerance;
   const radians: number = Math.PI / 180;
   let rate: number | undefined;
-  function bound(values: Float64Array, maximum: number, native: boolean): number {
+  function bound(
+    values: Float64Array,
+    maximum: number,
+    native: boolean,
+  ): number {
     const ray: number = 2 * Math.PI / values.length;
     let steepest: number = 0;
     for (let i: number = 0; i < values.length; ++i) {
@@ -114,7 +118,10 @@ export function prepareHumanArmChart(
   }
   // The engine chart's place of a direction: the least swing from rest that
   // points the bone there, read for its azimuth and swing.
-  function engineOf(d: IAutoMovieVector3, twist: number): IAutoMovieSwingTwistChartPosition {
+  function engineOf(
+    d: IAutoMovieVector3,
+    twist: number,
+  ): IAutoMovieSwingTwistChartPosition {
     const cos: number = Math.max(
       -1,
       Math.min(1, AutoMovieCoreVector3.dot(rest, d)),
@@ -149,7 +156,10 @@ export function prepareHumanArmChart(
     );
   }
   // The first swing along a ray from the centre where a test fails, bisected.
-  function first(ray: IAutoMovieVector3, holds: (d: IAutoMovieVector3) => boolean): number {
+  function first(
+    ray: IAutoMovieVector3,
+    holds: (d: IAutoMovieVector3) => boolean,
+  ): number {
     let low: number = 0;
     let high: number = most;
     for (let s: number = MARCH; s <= most; s += MARCH)

@@ -13,16 +13,24 @@ export function prepareHumanPolicyPublication(
     readonly links: [key: string, child: Row][];
   }
   const values: unknown[] = Object.values(policy);
-  if (!values.some((value: unknown): boolean => typeof value === "object" && value !== null)) return undefined;
+  if (
+    !values.some((value: unknown): boolean => typeof value === "object" && value !== null)
+  )
+    return undefined;
   const rows: Map<object, Row> = new Map();
   function register(source: object): Row {
     const known: Row | undefined = rows.get(source);
     if (known !== undefined) return known;
     // Snapshots contain dense arrays and plain data properties. Spreading
     // creates own properties even for a dictionary key named "__proto__".
-    const template: object = Array.isArray(source) ? source.slice() : { ...source };
+    const template: object = Array.isArray(source)
+      ? source.slice()
+      : { ...source };
     const row: Row = {
-      index: rows.size, template, dictionary: Object.getPrototypeOf(source) === null, links: [],
+      index: rows.size,
+      template,
+      dictionary: Object.getPrototypeOf(source) === null,
+      links: [],
     };
     rows.set(source, row);
     return row;
@@ -38,7 +46,8 @@ export function prepareHumanPolicyPublication(
   // Iterating the map also visits descendants as each new identity is added.
   for (const row of rows.values())
     for (const [key, value] of Object.entries(row.template))
-      if (typeof value === "object" && value !== null) row.links.push([key, register(value)]);
+      if (typeof value === "object" && value !== null)
+        row.links.push([key, register(value)]);
   function allocate({ template, dictionary }: Row): object {
     if (Array.isArray(template)) return template.slice();
     return dictionary ? { __proto__: null, ...template } : { ...template };
@@ -48,11 +57,14 @@ export function prepareHumanPolicyPublication(
     // the copier, or the entire graph is needed. Fix the copy order here.
     // Allocating before wiring also handles repeated and cyclic children.
     const layout: Row[] = [...rows.values()];
-    const parents: Row[] = layout.filter((row: Row): boolean => row.links.length !== 0);
+    const parents: Row[] = layout.filter(
+      (row: Row): boolean => row.links.length !== 0,
+    );
     function detached<T>(value: T): T;
     function detached(value: unknown): unknown {
       if (value === null || typeof value !== "object") return value;
-      if (layout.length === 1 && parents.length === 0) return allocate(layout[0]!);
+      if (layout.length === 1 && parents.length === 0)
+        return allocate(layout[0]!);
       const copies: object[] = layout.map(allocate);
       for (const row of parents)
         for (const [key, child] of row.links)

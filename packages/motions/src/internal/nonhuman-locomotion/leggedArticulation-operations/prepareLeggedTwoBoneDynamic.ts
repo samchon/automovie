@@ -122,7 +122,9 @@ export function prepareLeggedTwoBoneDynamic(
     );
   }
 
-  return ({ base, parent, target, point, pole }): IAutoMovieMotionChain.IReachResult => {
+  return (
+    { base, parent, target, point, pole },
+  ): IAutoMovieMotionChain.IReachResult => {
     const b: number = AutoMovieCoreVector3.length(point);
     if (a <= NONE || b <= NONE)
       throw new RangeError(
@@ -135,7 +137,9 @@ export function prepareLeggedTwoBoneDynamic(
       proj0(AutoMovieCoreQuaternion.normalize(base[0])),
       proj1(AutoMovieCoreQuaternion.normalize(base[1])),
     ];
-    const miss = (turns: readonly [IAutoMovieQuaternion, IAutoMovieQuaternion]): number => {
+    const miss = (
+      turns: readonly [IAutoMovieQuaternion, IAutoMovieQuaternion],
+    ): number => {
       const f0: IAutoMovieRigidTransform = child0(parent, turns[0]);
       const f1: IAutoMovieRigidTransform = child1(f0, turns[1]);
       const tip: IAutoMovieVector3 = AutoMovieCoreVector3.add(

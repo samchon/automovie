@@ -18,15 +18,21 @@ import type { IPlannedHumanRouteLeg } from "./IPlannedHumanRouteLeg";
 export function preparePlanHumanRoute(
   context: IAutoMovieMotionHumanActionContext,
   props: IAutoMovieMotionHumanBase.IRouteMeasure,
-): (t: number, on: (first: number) => number) => IAutoMovieResult<readonly IPlannedHumanRouteLeg[], IAutoMovieMotionError, readonly IPlannedHumanRouteLeg[] | null> {
+): (
+  t: number,
+  on: (first: number) => number,
+) => IAutoMovieResult<readonly IPlannedHumanRouteLeg[], IAutoMovieMotionError, readonly IPlannedHumanRouteLeg[] | null> {
   if (props.pass === undefined) {
     const routed: ReturnType<typeof prepareRouted> = prepareRouted(
       context,
       props,
     );
-    return (t: number): IAutoMovieResult<readonly IPlannedHumanRouteLeg[], IAutoMovieMotionError, readonly IPlannedHumanRouteLeg[] | null> => {
+    return (
+      t: number,
+    ): IAutoMovieResult<readonly IPlannedHumanRouteLeg[], IAutoMovieMotionError, readonly IPlannedHumanRouteLeg[] | null> => {
       const walked: ReturnType<typeof routed> = routed(t);
-      if (!walked.success && walked.value === null) return { ...walked, value: null };
+      if (!walked.success && walked.value === null)
+        return { ...walked, value: null };
       return {
         ...walked,
         value: [{ plan: walked.value!, complete: walked.success }],
@@ -66,7 +72,8 @@ export function preparePlanHumanRoute(
     const value: IPlannedHumanRouteLeg[] = [
       { plan: first.value, complete: true },
     ];
-    if (second.value !== null) value.push({ plan: second.value, complete: second.success });
+    if (second.value !== null)
+      value.push({ plan: second.value, complete: second.success });
     return {
       ...second,
       value,

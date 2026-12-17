@@ -1,4 +1,8 @@
-import type { IAutoMovieHumanBodyAnatomy, IAutoMovieHumanParameters, IAutoMovieHumanPose } from "@automovie/interface";
+import type {
+  IAutoMovieHumanBodyAnatomy,
+  IAutoMovieHumanParameters,
+  IAutoMovieHumanPose,
+} from "@automovie/interface";
 
 import type { AutoMovieHumanParameters } from "../../generation/anatomy/AutoMovieHumanParameters";
 import { humanBodyAnatomyResolve } from "../body-anatomy/body-anatomy/humanBodyAnatomyResolve";

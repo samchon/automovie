@@ -6,7 +6,9 @@
  * Parameter prepared: What the plan prepared for it.
  * Returns: The plan's `landed`.
  */
-export function crawlLanded(centres: readonly ((j: number) => number)[]): number {
+export function crawlLanded(
+  centres: readonly ((j: number) => number)[],
+): number {
   return (
     centres.reduce((sum: number, centred): number => sum + centred(0), 0) /
     centres.length

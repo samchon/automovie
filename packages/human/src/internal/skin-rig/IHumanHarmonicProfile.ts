@@ -6,7 +6,13 @@
  */
 export interface IHumanHarmonicProfile {
   /** Start an ordered triangle scan and observe only evaluated cotangents. */
-  onPatch?: (triangles: number) => (origin: number, a: number, b: number) => void;
+  onPatch?: (
+    triangles: number,
+  ) => (
+    origin: number,
+    a: number,
+    b: number,
+  ) => void;
 
   /** Corner work attributed to this group of patches on one welded rest mesh. */
   counts?: Readonly<Record<string, number>>;

@@ -32,7 +32,8 @@ export function operationDeltas(
     const state: IAutoMovieOperationState | undefined = operation.states.find(
       (candidate: IAutoMovieOperationState): boolean => candidate.id === wanted,
     );
-    if (state !== undefined) applyPanelState(environment.elements, operation.panels, state, deltas);
+    if (state !== undefined)
+      applyPanelState(environment.elements, operation.panels, state, deltas);
   }
   for (const connector of environment.connectors) {
     const operation: IAutoMovieBuiltConnector["operation"] =

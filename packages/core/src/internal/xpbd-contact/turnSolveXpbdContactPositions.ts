@@ -12,7 +12,9 @@ import { multiply as multiplyQuaternion } from "../rotation/quaternion/multiply"
  * q_prev^-1)` on the shorter arc, the rotation its derived angular velocity
  * carries (`AutoMovieCoreXpbdIntegration.derive`), radians.
  */
-export function turnSolveXpbdContactPositions(body: AutoMovieCoreXpbdBody): IAutoMovieVector3 {
+export function turnSolveXpbdContactPositions(
+  body: AutoMovieCoreXpbdBody,
+): IAutoMovieVector3 {
   const dq: IAutoMovieQuaternion = multiplyQuaternion(
     body.orientation,
     inverseQuaternion(body.previousOrientation),

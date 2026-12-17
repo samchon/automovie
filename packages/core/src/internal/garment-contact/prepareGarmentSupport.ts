@@ -9,8 +9,6 @@ import { cross } from "../vectors/vector3/cross";
 import { dot } from "../vectors/vector3/dot";
 import { subtract } from "../vectors/vector3/subtract";
 
-type Weights = [number, number, number];
-
 /**
  * Bind one cloth face for point-face and edge-edge support queries at
  * the admitted end pose. Only the opposing triangle varies.
@@ -43,7 +41,9 @@ export function prepareGarmentSupport(
     const other: number = dot(n, subtract(a[(i + 2) % 3]!, origin));
     const pad: number = margin * size;
     return {
-      n, origin, size,
+      n,
+      origin,
+      size,
       low: Math.min(0, along, other) - pad,
       high: Math.max(0, along, other) + pad,
       left: Math.min(0, along) - pad,
@@ -54,7 +54,8 @@ export function prepareGarmentSupport(
     const b: Vector[] = wearer.map(read);
     if (apart(face, a[0]!, b, faceLimit)) return;
     const axis: Vector = cross(subtract(b[1]!, b[0]!), subtract(b[2]!, b[0]!));
-    if (apart(axis, b[0]!, a, margin * Math.hypot(axis.x, axis.y, axis.z))) return;
+    if (apart(axis, b[0]!, a, margin * Math.hypot(axis.x, axis.y, axis.z)))
+      return;
     // FCL ae86ecde, KDOP::overlap (BSD-3-Clause). A strict gap
     // eliminates every convex combination in the separated feature.
     // A face can still admit a skin corner even after excluding all
@@ -76,7 +77,11 @@ export function prepareGarmentSupport(
     function record(delta: Vector, x: Weights, y: Weights): void {
       const distance: number = Math.hypot(delta.x, delta.y, delta.z);
       if (!(distance > 0 && distance <= limit)) return;
-      const normal: Vector = { x: delta.x / distance, y: delta.y / distance, z: delta.z / distance };
+      const normal: Vector = {
+        x: delta.x / distance,
+        y: delta.y / distance,
+        z: delta.z / distance,
+      };
       // A closest pair must support both entire triangles on its normal.
       // This excludes a nearby corner whose contact lies inside a face.
       for (const p of a)
@@ -84,18 +89,40 @@ export function prepareGarmentSupport(
           if (dot(normal, subtract(p, q)) < distance - guard) return;
       for (let j: number = first; j < out.length; ++j) {
         const known = out[j]!;
-        if (x.every((v, k) => v === known.cloth.weights[k] && y[k] === known.wearer.weights[k])) return;
+        if (
+          x.every((v, k) => v === known.cloth.weights[k] && y[k] === known.wearer.weights[k])
+        )
+          return;
       }
-      out.push({ cloth: { face: clothFace, weights: x }, wearer: { face: skinFace, weights: y },
-        normal, gap: distance - clearance });
+      out.push({
+        cloth: { face: clothFace, weights: x },
+        wearer: { face: skinFace, weights: y },
+        normal,
+        gap: distance - clearance,
+      });
     }
     for (let i: number = 0; i < 3; ++i) {
       for (const side of [a, b]) {
-        if (side === a && (!(edges & (1 << i)) || !(edges & (1 << ((i + 2) % 3)))))
+        if (
+          side === a &&
+          (!(edges &
+          (1 <<
+          i)) ||
+          !(edges &
+          (1 <<
+          ((i +
+          2) %
+          3))))
+        )
           continue;
         const p: Vector = side[i]!;
         const face: Vector[] = side === a ? b : a;
-        const weights = indexedClothFaceWeights(p, face[0]!, face[1]!, face[2]!);
+        const weights = indexedClothFaceWeights(
+          p,
+          face[0]!,
+          face[1]!,
+          face[2]!,
+        );
         const delta = weightIndexedClothStencil([p, ...face], weights);
         const corner: Weights = [0, 0, 0];
         corner[i] = 1;
@@ -114,13 +141,24 @@ export function prepareGarmentSupport(
         x[k] = weights[1];
         y[j] = -weights[2];
         y[l] = -weights[3];
-        record(weightIndexedClothStencil([a[i]!, a[k]!, b[j]!, b[l]!], weights), x, y);
+        record(
+          weightIndexedClothStencil([a[i]!, a[k]!, b[j]!, b[l]!], weights),
+          x,
+          y,
+        );
       }
     }
   };
 }
 
-function apart(axis: Vector, origin: Vector, other: Vector[], limit: number): boolean {
+type Weights = [number, number, number];
+
+function apart(
+  axis: Vector,
+  origin: Vector,
+  other: Vector[],
+  limit: number,
+): boolean {
   return other.every((p) => dot(axis, subtract(p, origin)) > limit) ||
     other.every((p) => dot(axis, subtract(p, origin)) < -limit);
 }
@@ -128,7 +166,9 @@ function apart(axis: Vector, origin: Vector, other: Vector[], limit: number): bo
 function regular(face: Vector[], guard: number): boolean {
   for (let i: number = 0; i < 3; ++i) {
     const { x, y, z } = subtract(face[(i + 1) % 3]!, face[i]!);
-    if (!(Math.max(Math.abs(x), Math.abs(y), Math.abs(z)) > guard)) return false;
+    if (!(Math.max(Math.abs(x), Math.abs(y), Math.abs(z)) >
+      guard))
+      return false;
   }
   return true;
 }

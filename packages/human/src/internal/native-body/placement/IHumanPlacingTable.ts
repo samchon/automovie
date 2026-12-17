@@ -1,5 +1,6 @@
-import type { IAutoMovieHumanF1Placing } from "../f1-contracts/IAutoMovieHumanF1Placing";
 import type { IAutoMovieHumanSegmentJoint } from "@automovie/interface";
+
+import type { IAutoMovieHumanF1Placing } from "../f1-contracts/IAutoMovieHumanF1Placing";
 
 /**
  * Injectable skeletal placement table expressing a human figure's relative

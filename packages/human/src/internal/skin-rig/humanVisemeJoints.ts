@@ -42,7 +42,8 @@ export function humanVisemeJoints(
   for (const tongue of tongues) {
     const sums: Map<AutoMovieSkinJoint, number[]> = new Map();
     for (const motion of motions) {
-      const value: number = tongue.pose[motion.field as keyof IAutoMovieHumanTonguePose] ?? 0;
+      const value: number = tongue.pose[motion.field as keyof IAutoMovieHumanTonguePose] ??
+        0;
       if (Math.sign(value) !== motion.direction) continue;
       const w: number = Math.abs(value);
       const sum: number[] = sums.get(motion.joint) ?? [0, 0, 0, 0, 0, 0];

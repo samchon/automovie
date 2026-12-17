@@ -12,9 +12,5 @@ import { humanHeadVaultVaultPower } from "./humanHeadVaultVaultPower";
  * @returns The bounded exponent of that retained proxy.
  */
 export function humanHeadVaultClosing(plan: IAutoMovieHumanHeadLayout): number {
-  return humanHeadVaultVaultPower(
-    plan.length,
-    plan.breadth,
-    plan.tape,
-  );
+  return humanHeadVaultVaultPower(plan.length, plan.breadth, plan.tape);
 }

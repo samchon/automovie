@@ -2,11 +2,11 @@ import type { IAutoMovieMotionError } from "../../../../errors/IAutoMovieMotionE
 import type { IAutoMovieResult } from "../../../../errors/IAutoMovieResult";
 import type { IAutoMovieVector3 } from "../../../../geometry/primitive/IAutoMovieVector3";
 import type { AutoMovieHumanSide } from "../../../../human/anatomy/AutoMovieHumanSide";
-import type { IAutoMovieHumanLimbGoal } from "../../body/IAutoMovieHumanLimbGoal";
 import type { IAutoMovieMotionClock } from "../../../schedule/IAutoMovieMotionClock";
+import type { IAutoMovieMotionHumanPrimitive } from "../../authoring/IAutoMovieMotionHumanPrimitive";
+import type { IAutoMovieHumanLimbGoal } from "../../body/IAutoMovieHumanLimbGoal";
 import type { IAutoMovieMotionHumanBody } from "../../body/IAutoMovieMotionHumanBody";
 import type { IAutoMovieMotionHumanPosture } from "../../posture/IAutoMovieMotionHumanPosture";
-import type { IAutoMovieMotionHumanPrimitive } from "../../authoring/IAutoMovieMotionHumanPrimitive";
 
 /**
  * The lean of a standing body into a hand's work that lies beyond its standing

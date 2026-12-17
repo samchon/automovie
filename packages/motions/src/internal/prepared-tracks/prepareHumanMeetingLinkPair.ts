@@ -58,7 +58,13 @@ export function prepareHumanMeetingLinkPair<Instant extends string>(
       kind: "participant", axis: "pair", value: first.subject,
       reason: "both roles use the same performer", fix: "give each role its own performer",
     });
-  if (start < 0 || end <= start || end > follower.phases.end || opening < 0 || release > leader.phases.end)
+  if (
+    start < 0 ||
+    end <= start ||
+    end > follower.phases.end ||
+    opening < 0 ||
+    release > leader.phases.end
+  )
     return refuseHumanMotion({
       kind: "parameter", axis: "end", value: { start, end },
       feasible: { kind: "range", minimum: Math.max(0, first.offset - second.offset),
@@ -109,7 +115,11 @@ export function prepareHumanMeetingLinkPair<Instant extends string>(
     if (!grounded.success) return grounded;
     for (const side of SIDES) {
       const support = AutoMovieMotionHumanEntry.support(context, `${side}Foot`);
-      if (support?.support.kind !== "ground" || (support.support.height ?? 0) !== 0)
+      if (
+        support?.support.kind !== "ground" ||
+        (support.support.height ??
+        0) !== 0
+      )
         return unsupported(context, "the entry needs two plants on the level world floor");
     }
     if (context.carrier !== undefined || context.obstacles().length !== 0)
@@ -192,7 +202,8 @@ export function prepareHumanMeetingLinkPair<Instant extends string>(
   const origin: ReturnType<typeof leaderAt.observe> = leaderAt.observe(
     second.offset + start,
   );
-  if (!origin.success) return withContactWarnings({ ...origin, value: pair(nominal, followWalk) }, follow);
+  if (!origin.success)
+    return withContactWarnings({ ...origin, value: pair(nominal, followWalk) }, follow);
   const spring: IAutoMovieMotionOscillator.IPairResponse =
     AutoMovieCoreMotionOscillator.preparePair({
       frequency: compliance.frequency,
@@ -222,7 +233,9 @@ export function prepareHumanMeetingLinkPair<Instant extends string>(
   const landmarks: readonly number[] = [...new Set([
     0, elapsed,
     ...Array.from({ length: count - 1 }, (_entry, i): number => elapsed * (i + 1) / count),
-    ...[...events, ...lagged.events].map(({ time }): number => time - start).filter((t): boolean => t > 0 && t < elapsed),
+    ...[...events, ...lagged.events].map(({ time }): number => time - start).filter((
+      t,
+    ): boolean => t > 0 && t < elapsed),
   ])].sort((a, b): number => a - b);
   function correction(t: number): IRootCorrection {
     const sample: IAutoMovieMotionOscillator.IPairSample = spring.at(t);
@@ -242,7 +255,10 @@ export function prepareHumanMeetingLinkPair<Instant extends string>(
     IAutoMovieMotionHumanPreparedRoot,
   ] {
     const values: readonly IRootCorrection[] = times.map(correction);
-    function track(role: keyof IRootCorrection, from: number): IAutoMovieMotionHumanPreparedRoot {
+    function track(
+      role: keyof IRootCorrection,
+      from: number,
+    ): IAutoMovieMotionHumanPreparedRoot {
       return prepareHumanRootTrack({
         start: from,
         end: Infinity,
@@ -280,7 +296,8 @@ export function prepareHumanMeetingLinkPair<Instant extends string>(
       };
     },
   });
-  if (!fittedKeys.success) return withContactWarnings({ ...fittedKeys, value: pair(nominal, followWalk) }, follow, origin);
+  if (!fittedKeys.success)
+    return withContactWarnings({ ...fittedKeys, value: pair(nominal, followWalk) }, follow, origin);
   const times: readonly number[] = fittedKeys.value;
   const [leaderRoot, followerRoot] = rootTracks(times);
   const firstFit: ReturnType<typeof certifyLegs> = certifyLegs(
@@ -289,14 +306,16 @@ export function prepareHumanMeetingLinkPair<Instant extends string>(
     leaderRoot,
     leader.phases.end,
   );
-  if (!firstFit.success) return withContactWarnings({ ...firstFit, value: pair(nominal, followWalk) }, follow, origin, fittedKeys);
+  if (!firstFit.success)
+    return withContactWarnings({ ...firstFit, value: pair(nominal, followWalk) }, follow, origin, fittedKeys);
   const secondFit: ReturnType<typeof certifyLegs> = certifyLegs(
     second,
     followWalk,
     followerRoot,
     follower.phases.end,
   );
-  if (!secondFit.success) return withContactWarnings({ ...secondFit, value: pair(nominal, followWalk) }, follow, origin, fittedKeys, firstFit);
+  if (!secondFit.success)
+    return withContactWarnings({ ...secondFit, value: pair(nominal, followWalk) }, follow, origin, fittedKeys, firstFit);
   const firstPart: IAutoMovieMotionHumanPreparedPart = joinHumanParts([
     nominal,
     prepareHumanPart({ tracks: [leaderRoot] }),

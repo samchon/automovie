@@ -6,6 +6,10 @@
  * @param share The body path's previously computed weight.
  * @returns The blended coordinate.
  */
-export function blendQuadrupedSwingChord(ground: number, body: number, share: number): number {
+export function blendQuadrupedSwingChord(
+  ground: number,
+  body: number,
+  share: number,
+): number {
   return ground + (body - ground) * share;
 }

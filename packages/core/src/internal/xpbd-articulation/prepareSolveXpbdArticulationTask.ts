@@ -1,7 +1,7 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-import type { AutoMovieCoreXpbdArticulation } from "../../physics/solver/AutoMovieCoreXpbdArticulation";
 import type { AutoMovieCoreXpbdSupportRows } from "../../physics/contact/AutoMovieCoreXpbdSupportRows";
+import type { AutoMovieCoreXpbdArticulation } from "../../physics/solver/AutoMovieCoreXpbdArticulation";
 import type { AutoMovieCoreXpbdWorld } from "../../physics/solver/AutoMovieCoreXpbdWorld";
 import { add as addVector3 } from "../vectors/vector3/add";
 import { cross as crossVector3 } from "../vectors/vector3/cross";
@@ -80,14 +80,18 @@ export function prepareSolveXpbdArticulationTask(
     );
     const responses: AutoMovieCoreXpbdArticulation.IResponse[] = [
       ...set.rows.map(
-        (row: ISolveXpbdArticulationTaskRow): AutoMovieCoreXpbdArticulation.IResponse =>
+        (
+          row: ISolveXpbdArticulationTaskRow,
+        ): AutoMovieCoreXpbdArticulation.IResponse =>
           propagate({
             state: row.state,
             impulse: readXpbdSupportImpulse(row),
           }),
       ),
       ...actuators.map(
-        (actuator: ISolveXpbdArticulationTaskActuator): AutoMovieCoreXpbdArticulation.IResponse =>
+        (
+          actuator: ISolveXpbdArticulationTaskActuator,
+        ): AutoMovieCoreXpbdArticulation.IResponse =>
           propagate(undefined, {
             edge: actuator.edge,
             axis: actuator.axis,
@@ -132,7 +136,10 @@ export function prepareSolveXpbdArticulationTask(
       ),
     );
     const perLength: number = 1 / length;
-    function wrench(row: ISolveXpbdArticulationTaskRow, lever: IAutoMovieVector3): number[] {
+    function wrench(
+      row: ISolveXpbdArticulationTaskRow,
+      lever: IAutoMovieVector3,
+    ): number[] {
       if (row.moment === true)
         return [
           0,
@@ -244,7 +251,9 @@ export function prepareSolveXpbdArticulationTask(
             members[set.rows[patch.normals[0]!]!.state] === true,
         );
         return {
-          rows: patches.flatMap((patch: ISolveXpbdArticulationTaskPatch): number[] => patch.normals),
+          rows: patches.flatMap((
+            patch: ISolveXpbdArticulationTaskPatch,
+          ): number[] => patch.normals),
           impulse: room({
             force: bound.force,
             given: patches.reduce(
@@ -259,7 +268,9 @@ export function prepareSolveXpbdArticulationTask(
     // should be what its servo asks, and the root's spin what the task asks.
     const motion: AutoMovieCoreXpbdSupportRows.IMotion[] = [
       ...actuators.map(
-        (actuator: ISolveXpbdArticulationTaskActuator): AutoMovieCoreXpbdSupportRows.IMotion => {
+        (
+          actuator: ISolveXpbdArticulationTaskActuator,
+        ): AutoMovieCoreXpbdSupportRows.IMotion => {
           const axis: AutoMovieCoreXpbdArticulation.IAxis =
             tree.edges[actuator.edge]!.axes[actuator.axis]!;
           return {

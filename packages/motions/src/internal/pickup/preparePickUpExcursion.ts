@@ -1,4 +1,7 @@
-import { AutoMovieCoreHingedArmSwivel, AutoMovieCoreMotionSampling } from "@automovie/core";
+import {
+  AutoMovieCoreHingedArmSwivel,
+  AutoMovieCoreMotionSampling,
+} from "@automovie/core";
 import type { IAutoMovieMotionHumanPreparedCurve } from "@automovie/interface";
 
 import { HUMAN_ARM_PLANNED_PEAK } from "../arm-pose-planning/HUMAN_ARM_PLANNED_PEAK";
@@ -26,19 +29,33 @@ export function preparePickUpExcursion(
     twist: HUMAN_ARM_COORDINATE_RATES[5]! * Math.PI / 180,
     position: HUMAN_ARM_PLANNED_PEAK,
   };
-  const shorter: number = Math.min(summit - start, summit === end ? Infinity : end - summit);
+  const shorter: number = Math.min(
+    summit - start,
+    summit === end ? Infinity : end - summit,
+  );
   const jerk: ReturnType<typeof AutoMovieCoreMotionSampling.prepareMinimumJerk> =
     AutoMovieCoreMotionSampling.prepareMinimumJerk();
-  const weight: number = time === summit ? 1 : jerk.share(time < summit
-    ? (time - start) / (summit - start) : (end - time) / (end - summit));
+  const weight: number = time === summit
+    ? 1
+    : jerk.share(
+        time < summit
+          ? (time - start) / (summit - start)
+          : (end - time) / (end - summit),
+      );
   const swivel: number = Math.PI * weight;
   // A correction can brake an existing motion. Its speed is bounded by
   // the sum of the original and admissible peaks, by the triangle
   // inequality. Integrating from the nearer fixed endpoint bounds the
   // fitted offset even when a neighbouring summit carries the pulse.
-  function travel(channel: keyof typeof rates, curve: IAutoMovieMotionHumanPreparedCurve): number {
+  function travel(
+    channel: keyof typeof rates,
+    curve: IAutoMovieMotionHumanPreparedCurve,
+  ): number {
     const speed: number = pickUpCurveSpeed(curve, start, end, 0, solve);
-    const span: number = Math.min(time - start, time === end ? Infinity : end - time);
+    const span: number = Math.min(
+      time - start,
+      time === end ? Infinity : end - time,
+    );
     return span * (speed + Math.max(speed, rates[channel]));
   }
   function prepare(
@@ -52,11 +69,16 @@ export function preparePickUpExcursion(
     let original: number | undefined;
     return (
       change: readonly number[],
-      observe?: (excess: (probe: IAutoMovieMotionHumanPreparedCurve) => number) => void,
+      observe?: (
+        excess: (probe: IAutoMovieMotionHumanPreparedCurve) => number,
+      ) => void,
     ): IAutoMovieMotionHumanPreparedCurve | undefined => {
-      if (channel === "swivel" && Math.hypot(...change) > swivel) return undefined;
+      if (channel === "swivel" && Math.hypot(...change) > swivel)
+        return undefined;
       const bent: IAutoMovieMotionHumanPreparedCurve = bend(
-        weight === 1 ? change : change.map((value: number): number => value / weight),
+        weight === 1
+          ? change
+          : change.map((value: number): number => value / weight),
       );
       // Swivel is a search parameter. Check the resulting joints in playback.
       if (bent === curve || channel === "swivel") return bent;

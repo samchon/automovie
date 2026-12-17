@@ -8,8 +8,8 @@ import { buildArchetypeModel } from "../model-assembly/buildArchetypeModel";
 import type { IArchetypeCylinderRim } from "../path-clearance/IArchetypeCylinderRim";
 import { prepareArchetypeShapes } from "../path-clearance/prepareArchetypeShapes";
 import { CAR_WHEEL_SOURCE } from "./CAR_WHEEL_SOURCE";
-import type { ICarSnapshot } from "./ICarSnapshot";
 import type { CarPlanBinding } from "./CarPlanBinding";
+import type { ICarSnapshot } from "./ICarSnapshot";
 import { prepareCarPlan } from "./prepareCarPlan";
 
 /**
@@ -17,7 +17,10 @@ import { prepareCarPlan } from "./prepareCarPlan";
  * detaches placements, colours and nested contact fields. Each bonnet mesh
  * must still be the geometry of its own copied cell.
  */
-export function publishCarPlan(snapshot: ICarSnapshot, id: string | undefined): Car.IOutputs["model"] {
+export function publishCarPlan(
+  snapshot: ICarSnapshot,
+  id: string | undefined,
+): Car.IOutputs["model"] {
   const binding: CarPlanBinding = prepareCarPlan(snapshot, "model");
   const inventory: IArchetypeBuilderParts = binding.read("inventory");
   const { properties, masses } = snapshot.mass = binding.read("mass");
@@ -53,13 +56,24 @@ export function publishCarPlan(snapshot: ICarSnapshot, id: string | undefined): 
   });
   const tyre: IArchetypeCylinderRim = binding.read("tyreRim");
   const rims: Map<string, IArchetypeCylinderRim> = new Map();
-  for (const { station } of CAR_WHEEL_SOURCE) rims.set(`wheel-${station.name}`, tyre);
+  for (const { station } of CAR_WHEEL_SOURCE)
+    rims.set(`wheel-${station.name}`, tyre);
   rims.set("steering-rim", binding.read("steeringRim"));
   return buildArchetypeModel<Car.Affordance, Car.Dimension>(
-    { name: snapshot.car.kind, material: "composite", acoustic: "metal", id, draw: snapshot.car.draw },
+    {
+      name: snapshot.car.kind,
+      material: "composite",
+      acoustic: "metal",
+      id,
+      draw: snapshot.car.draw,
+    },
     { ...inventory, parts, cells },
     binding.read("contacts"),
-    [], [], undefined, properties.mass, { rests: "rubber", ground: "asphalt" },
+    [],
+    [],
+    undefined,
+    properties.mass,
+    { rests: "rubber", ground: "asphalt" },
     {
       masses: { ...masses },
       properties: {

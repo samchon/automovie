@@ -16,7 +16,10 @@ import type { SanitaryConstructionDrawn } from "./SanitaryConstructionDrawn";
  * @param builder The builder to fill.
  * @param d The drawn dimensions.
  */
-export function bathtubSanitaryConstruction(builder: SanitaryConstructionBuilder, d: SanitaryConstructionDrawn): void {
+export function bathtubSanitaryConstruction(
+  builder: SanitaryConstructionBuilder,
+  d: SanitaryConstructionDrawn,
+): void {
   const rim: number = d.rim!;
   const length: number = d.length!;
   const width: number = d.width!;

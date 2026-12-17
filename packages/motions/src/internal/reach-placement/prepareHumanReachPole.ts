@@ -19,10 +19,16 @@ export function prepareHumanReachPole(
     context,
     target,
   );
-  function read(posture: IAutoMovieMotionHumanPosture, t: number): IAutoMovieVector3 {
+  function read(
+    posture: IAutoMovieMotionHumanPosture,
+    t: number,
+  ): IAutoMovieVector3 {
     return frame.pose((): IAutoMovieMotionHumanPosture => posture, t).position;
   }
-  function observe(posture: IAutoMovieMotionHumanPosture, t: number): IAutoMovieResult<IAutoMovieVector3, IAutoMovieMotionError, null> {
+  function observe(
+    posture: IAutoMovieMotionHumanPosture,
+    t: number,
+  ): IAutoMovieResult<IAutoMovieVector3, IAutoMovieMotionError, null> {
     const observed: ReturnType<typeof frame.at> = frame.at(
       (): IAutoMovieMotionHumanPosture => posture,
       t,

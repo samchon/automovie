@@ -20,5 +20,7 @@ export interface IHumanKeyedSupportContact {
   gripSocket?: true;
   frame: IAutoMovieHumanoidSurfaces.IFrame;
   window: IAutoMovieMotionHumanPreparedContact;
-  at(t: number): IAutoMovieResult<IAutoMovieRigidTransform, IAutoMovieMotionError, null>;
+  at(
+    t: number,
+  ): IAutoMovieResult<IAutoMovieRigidTransform, IAutoMovieMotionError, null>;
 }

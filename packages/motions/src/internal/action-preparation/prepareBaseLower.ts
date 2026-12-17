@@ -86,7 +86,9 @@ export function prepareBaseLower<Instant extends string>(
   if (!planned.success)
     return {
       ...planned,
-      errors: planned.errors.map((finding: IAutoMovieMotionError): IAutoMovieMotionError =>
+      errors: planned.errors.map((
+        finding: IAutoMovieMotionError,
+      ): IAutoMovieMotionError =>
         finding.kind === "reach" && finding.axis === "target"
           ? { ...finding, axis: "goal", path: "goal" }
           : finding,
@@ -97,7 +99,8 @@ export function prepareBaseLower<Instant extends string>(
     planned.value,
     context,
   );
-  if (!placed.success) return withContactWarnings({ ...placed, value: null }, notices);
+  if (!placed.success)
+    return withContactWarnings({ ...placed, value: null }, notices);
   const source: IHumanPlan = placed.value;
   const nativeDeepest: number = source.events.find(
     ({ name }): boolean => name === "deepest",

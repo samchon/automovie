@@ -15,15 +15,20 @@ export function locatedSources(outdir: string): Set<string> {
   for (const name of fs.readdirSync(outdir)) {
     if (!name.endsWith(".mjs")) continue;
     const code: string = fs.readFileSync(path.join(outdir, name), "utf8");
-    if (!/\b__(?:automovie(?:Dirname|Filename|Url)|require)\b/u.test(code)) continue;
+    if (!/\b__(?:automovie(?:Dirname|Filename|Url)|require)\b/u.test(code))
+      continue;
     const map: SourceMap = new SourceMap(
       JSON.parse(fs.readFileSync(path.join(outdir, `${name}.map`), "utf8")),
     );
     for (const [line, text] of code.split("\n").entries())
-      for (const { index } of text.matchAll(/\b__(?:automovie(?:Dirname|Filename|Url)|require)\b/gu)) {
+      for (
+        const { index } of
+        text.matchAll(/\b__(?:automovie(?:Dirname|Filename|Url)|require)\b/gu)
+      ) {
         const entry = map.findEntry(line, index);
         // esbuild's own `__require` helper precedes every mapped line.
-        if ("originalSource" in entry) located.add(path.resolve(outdir, entry.originalSource));
+        if ("originalSource" in entry)
+          located.add(path.resolve(outdir, entry.originalSource));
       }
   }
   return located;

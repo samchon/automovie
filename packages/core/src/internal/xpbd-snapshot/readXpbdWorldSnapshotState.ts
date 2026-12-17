@@ -1,5 +1,5 @@
-import { AutoMovieCoreXpbdBody } from "../../physics/solver/AutoMovieCoreXpbdBody";
 import { AutoMovieCoreXpbdCollider } from "../../physics/collision/AutoMovieCoreXpbdCollider";
+import { AutoMovieCoreXpbdBody } from "../../physics/solver/AutoMovieCoreXpbdBody";
 import { AutoMovieCoreXpbdJoint } from "../../physics/solver/AutoMovieCoreXpbdJoint";
 import type { AutoMovieCoreXpbdSnapshot } from "../../physics/solver/AutoMovieCoreXpbdSnapshot";
 import type { AutoMovieCoreXpbdWorld } from "../../physics/solver/AutoMovieCoreXpbdWorld";
@@ -77,7 +77,9 @@ export function readXpbdWorldSnapshotState(
   }
   world.adoptContacts(
     state.contacts.map(
-      (entry: AutoMovieCoreXpbdSnapshot.IContactState): AutoMovieCoreXpbdWorld.IContact => ({
+      (
+        entry: AutoMovieCoreXpbdSnapshot.IContactState,
+      ): AutoMovieCoreXpbdWorld.IContact => ({
         ...entry,
         a: collider(entry.a),
         b: collider(entry.b),

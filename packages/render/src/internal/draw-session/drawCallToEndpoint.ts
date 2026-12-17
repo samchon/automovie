@@ -26,7 +26,11 @@ export async function drawCallToEndpoint(
     const pixels: Uint8Array = parts.rawPixels;
     const buffer: ArrayBufferLike = pixels.buffer;
     const bytes: Uint8Array<ArrayBuffer> = buffer instanceof ArrayBuffer
-      ? new Uint8Array<ArrayBuffer>(buffer, pixels.byteOffset, pixels.byteLength)
+      ? new Uint8Array<ArrayBuffer>(
+          buffer,
+          pixels.byteOffset,
+          pixels.byteLength,
+        )
       : new Uint8Array(pixels);
     body = new Blob([bytes]);
   } finally {

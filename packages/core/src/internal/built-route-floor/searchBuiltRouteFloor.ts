@@ -23,7 +23,8 @@ export function searchBuiltRouteFloor(
 ): IAutoMovieVector3[] | null {
   const canArrive: boolean = !approach ||
     (isBuiltRouteFloorPointClear(floor, to) && floor.headroom(to));
-  if (canArrive && isBuiltRouteFloorSweepClear(floor, from, to)) return [from, to];
+  if (canArrive && isBuiltRouteFloorSweepClear(floor, from, to))
+    return [from, to];
   const visibility: readonly Float64Array[] =
     (floor.cornerDistances ??= prepareCornerDistances(floor));
   const corners: number = floor.corners.length;
@@ -59,7 +60,11 @@ export function searchBuiltRouteFloor(
         : horizontalDistance(nodes[node]!, nodes[next]!);
       const reach: number = travelled[node]! + length;
       if (reach >= travelled[next]!) continue;
-      if (!fixed && !isBuiltRouteFloorSweepClear(floor, nodes[node]!, nodes[next]!)) continue;
+      if (
+        !fixed &&
+        !isBuiltRouteFloorSweepClear(floor, nodes[node]!, nodes[next]!)
+      )
+        continue;
       travelled[next] = reach;
       back[next] = node;
       heap.push({

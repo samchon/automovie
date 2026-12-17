@@ -1,7 +1,7 @@
 import type {
   IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanCustody,
   IAutoMovieMotionHumanAuthoring,
+  IAutoMovieMotionHumanCustody,
   IAutoMovieMotionHumanPreparedCuts,
   IAutoMovieMotionHumanPreparedPart,
   IAutoMovieRigidTransform,
@@ -27,26 +27,76 @@ export const compileSharedCarry = (angles: readonly number[]) => {
     interrupts: IAutoMovieMotionHumanPreparedCuts,
   ): ReturnType<typeof prepareHumanAuthoringResult> {
     const phases: typeof share.phases = share.phases;
-    const support: IAutoMovieMotionHumanActionContext = extendHumanAuthoringContext(context, [base]);
-    const grip: { type: "custodyShare"; props: typeof share } = { type: "custodyShare", props: share };
-    carry ??= compileHumanPart<Instant>({ type: "input", operation: "custodyShare", index: 0 });
-    const carried: Outcome = carry(support, phases, { operands: [grip] }, base, [])!;
-    if ("success" in carried && !carried.success && carried.errors.every(({ kind }): boolean => kind === "reach"))
+    const support: IAutoMovieMotionHumanActionContext = extendHumanAuthoringContext(
+      context,
+      [base],
+    );
+    const grip: { type: "custodyShare"; props: typeof share } = {
+      type: "custodyShare",
+      props: share,
+    };
+    carry ??=
+      compileHumanPart<Instant>({ type: "input", operation: "custodyShare", index: 0 });
+    const carried: Outcome = carry(
+      support,
+      phases,
+      { operands: [grip] },
+      base,
+      [],
+    )!;
+    if (
+      "success" in carried &&
+      !carried.success &&
+      carried.errors.every((
+      { kind },
+    ): boolean => kind === "reach")
+    )
       for (const angle of angles) {
-        bend ??= compileHumanPart<Instant>({ type: "input", operation: "trunkLean", index: 0 });
-        const lean: Outcome = bend(support, phases, { operands: [{
-          type: "trunkLean", props: {
-            start: "start", end: "end", rise: phases.end, fall: 0,
-            toward: { type: "target", target: { type: "world", transform: arrival } },
-            angle, share: "spine",
+        bend ??=
+          compileHumanPart<Instant>({ type: "input", operation: "trunkLean", index: 0 });
+        const lean: Outcome = bend(
+          support,
+          phases,
+          {
+            operands: [
+              {
+                type: "trunkLean",
+                props: {
+                  start: "start",
+                  end: "end",
+                  rise: phases.end,
+                  fall: 0,
+                  toward: {
+                    type: "target",
+                    target: { type: "world", transform: arrival },
+                  },
+                  angle,
+                  share: "spine",
+                },
+              },
+            ],
           },
-        }] }, base, [])!;
+          base,
+          [],
+        )!;
         if ("success" in lean && !lean.success) continue;
-        retry ??= compileHumanPart<Instant>({ type: "input", operation: "custodyShare", index: 0, over: [0, 1] });
-        const retried: Outcome = retry(context, phases, { operands: [grip] }, base, [lean])!;
+        retry ??=
+          compileHumanPart<Instant>({ type: "input", operation: "custodyShare", index: 0, over: [0, 1] });
+        const retried: Outcome = retry(
+          context,
+          phases,
+          { operands: [grip] },
+          base,
+          [lean],
+        )!;
         if (!("success" in retried) || retried.success)
           return prepareHumanAuthoringResult(context, { phases, base, parts: [lean, retried], interrupts });
       }
-    return prepareHumanAuthoringResult(context, { phases, base, parts: [carried], interrupts });
+    return prepareHumanAuthoringResult(context, {
+      phases,
+      base,
+      parts: [carried],
+      interrupts,
+    });
   };
 };

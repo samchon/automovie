@@ -19,7 +19,10 @@ export function prepareProductionFrameRate(
     );
   if (!checked.success) return checked;
   const rate: IAutoMovieProductionFrameRate = checked.value;
-  if (props.frameRate !== undefined && props.fps !== rate.numerator / rate.denominator)
+  if (
+    props.frameRate !== undefined &&
+    props.fps !== rate.numerator / rate.denominator
+  )
     return {
       success: false,
       value: null,

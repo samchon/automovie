@@ -15,16 +15,30 @@ import { humanFeatureTemplateUnion } from "../feature-template/humanFeatureTempl
  */
 export function humanFeatureNetCreate(props: IProps): IAutoMovieLoftRelief {
   const { rows, columns, stations, phases }: IProps = props;
-  if (rows < 7 || columns < 7) throw new Error("feature net: " + props.name + " needs seven controls or more a side");
-  if (stations.end <= stations.start) throw new Error("feature net: " + props.name + "'s stations must increase");
+  if (rows < 7 || columns < 7)
+    throw new Error("feature net: " + props.name + " needs seven controls or more a side");
+  if (stations.end <= stations.start)
+    throw new Error("feature net: " + props.name + "'s stations must increase");
   if (phases.end <= phases.start || phases.end - phases.start >= 2 * Math.PI)
     throw new Error("feature net: " + props.name + "'s phases must increase by less than a turn");
   const heights: number[] = new Array<number>(rows * columns).fill(0);
   for (let i: number = 3; i < rows - 3; ++i) {
-    const s: number = stations.start + ((i - 1) / (rows - 3)) * (stations.end - stations.start);
+    const s: number = stations.start +
+      ((i -
+      1) /
+      (rows -
+      3)) * (stations.end -
+      stations.start);
     for (let j: number = 3; j < columns - 3; ++j) {
-      const t: number = phases.start + ((j - 1) / (columns - 3)) * (phases.end - phases.start);
-      heights[i * columns + j] = humanFeatureTemplateUnion(props.templates, props.at(s, t), props.normal?.(s, t));
+      const t: number = phases.start +
+        ((j -
+        1) /
+        (columns -
+        3)) * (phases.end -
+        phases.start);
+      heights[i * columns +
+        j] =
+        humanFeatureTemplateUnion(props.templates, props.at(s, t), props.normal?.(s, t));
     }
   }
   return {

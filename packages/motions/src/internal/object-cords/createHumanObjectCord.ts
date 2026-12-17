@@ -70,7 +70,10 @@ export function createHumanObjectCord(
       fix: "give the cord its own subject id",
     }, 0);
 
-  function mapFinding(source: IAutoMovieArchetypeError | IAutoMovieConstraintError, axis: string): IAutoMovieMotionError {
+  function mapFinding(
+    source: IAutoMovieArchetypeError | IAutoMovieConstraintError,
+    axis: string,
+  ): IAutoMovieMotionError {
     return toHumanMotionError(
       {
         performer: props.subject,
@@ -93,12 +96,17 @@ export function createHumanObjectCord(
   const warnings: IAutoMovieMotionError[] = (span.warnings ?? []).map(
     (source) => mapFinding(source, "span"),
   );
-  function finish(result: ReturnType<typeof createHumanObjectCord>): ReturnType<typeof createHumanObjectCord> {
+  function finish(
+    result: ReturnType<typeof createHumanObjectCord>,
+  ): ReturnType<typeof createHumanObjectCord> {
     return warnings.length === 0
       ? result
       : { ...result, warnings: [...warnings, ...(result.warnings ?? [])] };
   }
-  if (!span.success) return finish({ success: false, value: null, errors: span.errors.map((source) => mapFinding(source, "span")) });
+  if (!span.success)
+    return finish({ success: false, value: null, errors: span.errors.map((
+    source,
+  ) => mapFinding(source, "span")) });
   const ends: IAutoMovieMotionHumanObject.ISpanEnds = span.value;
   const frame: IAutoMovieRigidTransform =
     props.owner.motion?.(0) ?? props.owner.frame;

@@ -51,7 +51,11 @@ export function humanSkinCutLoopShares(input: AutoMovieHumanSkinCutLoop.IInput):
         `the ray at clock ${clock} does not cross the surface within the share ${input.reach}`,
         "$input.reach", { clock, reach: input.reach }, "a ray reach that crosses the surface", "surface",
       );
-    for (let turn: number = 0; turn < 60 && outside - inside > Number.EPSILON * Math.max(1, outside); ++turn) {
+    for (
+      let turn: number = 0;
+      turn < 60 && outside - inside > Number.EPSILON * Math.max(1, outside);
+      ++turn
+    ) {
       const middle: number = (inside + outside) / 2;
       if (value(clock, middle) < 0) inside = middle;
       else outside = middle;

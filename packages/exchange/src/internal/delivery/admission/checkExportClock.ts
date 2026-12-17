@@ -21,32 +21,65 @@ export function checkExportClock(
     production.frameRate.numerator, production.frameRate.denominator,
   ].every((term: number): boolean => Number.isSafeInteger(term) && term > 0);
   const clock: IAutoMovieExportSource.IProduction | null = production !== null && validRate
-    ? { ...production, frameRate: AutoMovieCoreProduction.canonicalProductionFrameRate(production.frameRate) }
+    ? {
+        ...production,
+        frameRate: AutoMovieCoreProduction.canonicalProductionFrameRate(
+          production.frameRate,
+        ),
+      }
     : production;
   if (request.type === "production") {
     if (production === null || request.production !== production.id) {
-      errors.push(exportError("binding", "production", request.production,
-        "The requested production", "The captured clock belongs to another subject.",
-        "Bind the requested production before capture."));
+      errors.push(
+        exportError(
+          "binding",
+          "production",
+          request.production,
+          "The requested production",
+          "The captured clock belongs to another subject.",
+          "Bind the requested production before capture.",
+        ),
+      );
       return clock;
     }
     const evaluation: typeof request.evaluation = request.evaluation;
-    const start: number = evaluation.type === "frame" ? evaluation.frame : evaluation.start;
-    const end: number = evaluation.type === "frame" ? start + 1 : evaluation.end;
+    const start: number = evaluation.type === "frame"
+      ? evaluation.frame
+      : evaluation.start;
+    const end: number = evaluation.type === "frame"
+      ? start + 1
+      : evaluation.end;
     if (!validRate || !Number.isSafeInteger(production.frames) || production.frames <= 0
       || end > production.frames) {
-      errors.push(exportError("interval", "evaluation", start,
-        "A nonempty interval on the exact output clock",
-        "The frame range or its rational rate is invalid.",
-        "Use integral frames inside the production and a positive rational rate."));
+      errors.push(
+        exportError(
+          "interval",
+          "evaluation",
+          start,
+          "A nonempty interval on the exact output clock",
+          "The frame range or its rational rate is invalid.",
+          "Use integral frames inside the production and a positive rational rate.",
+        ),
+      );
       return clock;
     }
     let next: number = start;
     for (const segment of production.segments) {
-      if (segment.start !== next || !Number.isSafeInteger(segment.end) || segment.end <= next) {
-        errors.push(exportError("interval", "production.segments", segment.start,
-          "Contiguous segments in output order", "A segment leaves a gap or overlaps another.",
-          "Clip staged segments to the requested output interval."));
+      if (
+        segment.start !== next ||
+        !Number.isSafeInteger(segment.end) ||
+        segment.end <= next
+      ) {
+        errors.push(
+          exportError(
+            "interval",
+            "production.segments",
+            segment.start,
+            "Contiguous segments in output order",
+            "A segment leaves a gap or overlaps another.",
+            "Clip staged segments to the requested output interval.",
+          ),
+        );
         return clock;
       }
       next = segment.end;
@@ -64,10 +97,20 @@ export function checkExportClock(
   const evaluation: typeof request.evaluation = request.evaluation;
   if (evaluation.type === "rest") return clock;
   indexExportRecords(
-    generation.clips, (clip: IAutoMovieExportSource.IClip): string => clip.id, "source.clips", errors, clips,
+    generation.clips,
+    (clip: IAutoMovieExportSource.IClip): string => clip.id,
+    "source.clips",
+    errors,
+    clips,
   );
   const ranges: readonly IAutoMovieExportClips.IClip[] = evaluation.type === "snapshot"
-    ? [{ id: evaluation.clip, start: evaluation.seconds, end: evaluation.seconds }]
+    ? [
+        {
+          id: evaluation.clip,
+          start: evaluation.seconds,
+          end: evaluation.seconds,
+        },
+      ]
     : evaluation.clips;
   for (const { id, end } of ranges) {
     const clip: IAutoMovieExportSource.IClip | undefined = clips.get(id);

@@ -129,7 +129,9 @@ export function prepareQuadrupedSwingGoal(
       stances.length,
       (index: number): number => stances[index]!.phase,
     );
-  const swingAt: (share: number) => AutoMovieArchetypeQuadrupedMotion.ISwingResult =
+  const swingAt: (
+    share: number,
+  ) => AutoMovieArchetypeQuadrupedMotion.ISwingResult =
     prepareSwingQuadrupedMotionArchetype();
 
   return at;
@@ -165,7 +167,9 @@ export function prepareQuadrupedSwingGoal(
     // The trunk advances with time while the ground chord starts at rest.
     // Easing the transfer a second time lets the moving shoulder outrun
     // its released paw, even when both stance endpoints are reachable.
-    const share: number = swing.carried ? 0 : weightQuadrupedSwingChord(elapsed, "elapsed");
+    const share: number = swing.carried
+      ? 0
+      : weightQuadrupedSwingChord(elapsed, "elapsed");
     const target: QuadrupedHoofTrackAim = prepared(state, along, share);
     const obstacleLift: number = typeof swing.obstacleLift === "number"
       ? swing.obstacleLift
@@ -242,7 +246,10 @@ export function prepareQuadrupedSwingGoal(
       target = {
         ...aim,
         value: track.liveLean
-          ? (state: AutoMovieArchetypeTrajectory.IState, amount: number): QuadrupedHoofTrackAim =>
+          ? (
+            state: AutoMovieArchetypeTrajectory.IState,
+            amount: number,
+          ): QuadrupedHoofTrackAim =>
               prepareCarried()(state, amount)
           : prepareCarried(),
       };

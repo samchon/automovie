@@ -1,4 +1,7 @@
-import { AutoMovieCorePicture, AutoMovieCoreRigidTransform } from "@automovie/core";
+import {
+  AutoMovieCorePicture,
+  AutoMovieCoreRigidTransform,
+} from "@automovie/core";
 import type {
   AutoMovieHumanHairColor,
   IAutoMovieHumanPreparedSkin,
@@ -25,11 +28,11 @@ import type { IHumanScalpHair } from "../scalp-hair/IHumanScalpHair";
 import { listHumanScalpHairRefusals } from "../scalp-hair/listHumanScalpHairRefusals";
 import { prepareHumanHeadHair } from "../scalp-hair/prepareHumanHeadHair";
 import type { IHumanTexturedSkin } from "../skin-appearance/IHumanTexturedSkin";
-import { bindHumanLashes } from "./bindHumanLashes";
 import type { IHumanAppearanceLoss } from "./IHumanAppearanceLoss";
 import type { IHumanAppearanceModel } from "./IHumanAppearanceModel";
 import type { IHumanAppearanceSource } from "./IHumanAppearanceSource";
 import type { IHumanLashPart } from "./IHumanLashPart";
+import { bindHumanLashes } from "./bindHumanLashes";
 import { paintHumanAppearanceBody } from "./paintHumanAppearanceBody";
 
 /**
@@ -62,8 +65,12 @@ export function prepareHumanAppearanceModel(
 ): (appearance: IHumanAppearanceSource) => IHumanAppearanceModel {
   const revision: string = skin.revision;
   const bodyMesh: IAutoMovieMesh = skin.bodyMesh;
-  const brows: ReturnType<typeof prepareHumanBrowAppearance> = prepareHumanBrowAppearance(skin);
-  const lashes: ReturnType<typeof prepareHumanEyelashes> = prepareHumanEyelashes(skin);
+  const brows: ReturnType<typeof prepareHumanBrowAppearance> = prepareHumanBrowAppearance(
+    skin,
+  );
+  const lashes: ReturnType<typeof prepareHumanEyelashes> = prepareHumanEyelashes(
+    skin,
+  );
   let scalp: { readonly key: string; readonly part: IAutoMovieModelPart | null } | undefined;
   let body: IPaintedBody | undefined;
   const shafts: Map<IHumanLashSet["side"], IBoundLashes> = new Map();
@@ -71,13 +78,17 @@ export function prepareHumanAppearanceModel(
   return (appearance: IHumanAppearanceSource): IHumanAppearanceModel => {
     if (skin.revision !== revision || skin.bodyMesh !== bodyMesh)
       throw new Error("Stale appearance skin generation");
-    const refusals: string[] = appearance.hair === undefined ? [] : listHumanScalpHairRefusals(appearance.hair);
+    const refusals: string[] = appearance.hair === undefined
+      ? []
+      : listHumanScalpHairRefusals(appearance.hair);
     const outcome: IHumanLashOutcome = lashes(appearance.lashPair);
     if (!outcome.success) refusals.push(...outcome.diagnostics.map(refuseLash));
     if (refusals.length !== 0) throw new RangeError(refusals.join(" "));
 
     const bindings: readonly IHumanBrowBinding[] = brows(appearance.browPair);
-    const hair: IAutoMovieModelPart | null = appearance.hair === undefined ? null : cut(appearance.hair);
+    const hair: IAutoMovieModelPart | null = appearance.hair === undefined
+      ? null
+      : cut(appearance.hair);
     if (hair === null && bindings.length === 0 && outcome.value.length === 0)
       return { model: dressed.model, losses: [] };
 
@@ -87,11 +98,17 @@ export function prepareHumanAppearanceModel(
     const images: IAutoMovieImage[] = [...(dressed.model.images ?? [])];
     if (bindings.length !== 0) {
       const { part, material }: IPaintedBody = paint(bindings);
-      parts = parts.map((entry: IAutoMovieModelPart): IAutoMovieModelPart => entry.id === part.id ? part : entry);
-      materials = materials.map((entry: IAutoMovieMaterial): IAutoMovieMaterial =>
+      parts =
+        parts.map((entry: IAutoMovieModelPart): IAutoMovieModelPart => entry.id === part.id ? part : entry);
+      materials = materials.map((
+        entry: IAutoMovieMaterial,
+      ): IAutoMovieMaterial =>
         entry.id === material.id ? material : entry);
       losses.push({
-        part: part.id, feature: "material", loss: "approximated", profile: "rest",
+        part: part.id,
+        feature: "material",
+        loss: "approximated",
+        profile: "rest",
         reason: "Brow coverage is interpolated between skin vertices and shows no single hair.",
       });
     }
@@ -103,16 +120,24 @@ export function prepareHumanAppearanceModel(
       const texture = material.baseColorTexture;
       if (texture === null || texture === undefined)
         throw new Error("Hair cards require a base color texture");
-      images.push(atlas(color, typeof texture === "string" ? texture : texture.asset));
+      images.push(
+        atlas(color, typeof texture === "string" ? texture : texture.asset),
+      );
       losses.push(fibre(hair.id), {
-        part: hair.id, feature: "physics", loss: "unsupported", profile: "motion",
+        part: hair.id,
+        feature: "physics",
+        loss: "unsupported",
+        profile: "motion",
         reason: "Scalp hair rides the head without swinging or clearing a moving neck and shoulders.",
       });
     }
     for (const set of outcome.value) {
       const { part, bound }: IBoundLashes = bind(set);
       parts.push(part);
-      materials.push({ ...humanHairMaterial(set.color, false, false), id: part.id });
+      materials.push({
+        ...humanHairMaterial(set.color, false, false),
+        id: part.id,
+      });
       losses.push(fibre(part.id));
       if (bound.mesh.targets !== undefined)
         losses.push({
@@ -147,13 +172,22 @@ export function prepareHumanAppearanceModel(
         body.brows.every((brow: IHumanBrowBinding, index: number): boolean => brow === bindings[index]))
       return body;
     const part: IAutoMovieModelPart | undefined =
-      dressed.model.parts.find((entry: IAutoMovieModelPart): boolean => entry.id === "body");
+      dressed.model.parts.find(
+        (entry: IAutoMovieModelPart): boolean => entry.id === "body",
+      );
     const material: IAutoMovieMaterial | undefined =
-      dressed.model.materials.find((entry: IAutoMovieMaterial): boolean => entry.id === part?.material);
+      dressed.model.materials.find(
+        (entry: IAutoMovieMaterial): boolean => entry.id === part?.material,
+      );
     if (part?.geometry.type !== "mesh" || material === undefined)
       throw new Error("Brows need the drawn body and its material.");
     const painted: ReturnType<typeof paintHumanAppearanceBody> =
-      paintHumanAppearanceBody(part.geometry.mesh, material, dressed.sources ?? null, bindings);
+      paintHumanAppearanceBody(
+        part.geometry.mesh,
+        material,
+        dressed.sources ?? null,
+        bindings,
+      );
     body = {
       brows: bindings,
       part: { ...part, geometry: { type: "mesh", mesh: painted.mesh } },
@@ -169,9 +203,14 @@ export function prepareHumanAppearanceModel(
     const id: string = `lash.${set.side}`;
     const bound: IHumanLashPart = bindHumanLashes(bodyMesh, set);
     const next: IBoundLashes = {
-      sample: set.sample, bound,
+      sample: set.sample,
+      bound,
       part: {
-        id, name: id, material: id, attachedBone: null, transform: null,
+        id,
+        name: id,
+        material: id,
+        attachedBone: null,
+        transform: null,
         geometry: { type: "mesh", mesh: bound.mesh },
       },
     };
@@ -180,18 +219,29 @@ export function prepareHumanAppearanceModel(
   }
 
   function cut(hair: IAutoMovieHumanScalpHair): IAutoMovieModelPart | null {
-    const key: string = JSON.stringify([hair.style, hair.length, hair.curl, hair.hairline]);
+    const key: string = JSON.stringify([
+      hair.style,
+      hair.length,
+      hair.curl,
+      hair.hairline,
+    ]);
     if (scalp?.key === key) return scalp.part;
     const prepared: IHumanScalpHair | null = prepareHumanHeadHair(skin, hair);
     let part: IAutoMovieModelPart | null = null;
     if (prepared !== null) {
       const head: IAutoMovieResolvedBone | undefined =
-        skin.restBones.find((frame: IAutoMovieResolvedBone): boolean => frame.bone === "head");
-      if (head === undefined) throw new Error("Scalp hair needs the head's rest frame.");
+        skin.restBones.find(
+          (frame: IAutoMovieResolvedBone): boolean => frame.bone === "head",
+        );
+      if (head === undefined)
+        throw new Error("Scalp hair needs the head's rest frame.");
       // The cards are in figure metres. The bone returns this frame at rest.
-      const { position, rotation }: IAutoMovieRigidTransform = AutoMovieCoreRigidTransform.inverse({
-        position: head.worldPosition, rotation: head.worldRotation,
-      });
+      const { position, rotation }: IAutoMovieRigidTransform = AutoMovieCoreRigidTransform.inverse(
+        {
+          position: head.worldPosition,
+          rotation: head.worldRotation,
+        },
+      );
       part = {
         id: "hair", name: "hair", material: "hair.card", attachedBone: "head",
         transform: { translation: position, rotation, scale: { x: 1, y: 1, z: 1 } },
@@ -224,15 +274,22 @@ function atlas(color: AutoMovieHumanHairColor, id: string): IAutoMovieImage {
   return {
     id,
     mimeType: "image/png",
-    data: AutoMovieCorePicture.encodeAutoMoviePng(humanHairCoverage(
-      pair === undefined ? undefined : [HUMAN_HAIR_SWATCHES[pair[0]], HUMAN_HAIR_SWATCHES[pair[1]]],
-    )),
+    data: AutoMovieCorePicture.encodeAutoMoviePng(
+      humanHairCoverage(
+        pair === undefined
+          ? undefined
+          : [HUMAN_HAIR_SWATCHES[pair[0]], HUMAN_HAIR_SWATCHES[pair[1]]],
+      ),
+    ),
   };
 }
 
 function fibre(part: string): IHumanAppearanceLoss {
   return {
-    part, feature: "material", loss: "approximated", profile: "rest",
+    part,
+    feature: "material",
+    loss: "approximated",
+    profile: "rest",
     reason: "An anisotropic surface reflection stands in for scattering through a hair fibre.",
   };
 }
@@ -250,7 +307,8 @@ function digest(appearance: IHumanAppearanceSource): string {
 }
 
 function sortFields(_key: string, value: unknown): unknown {
-  if (typeof value !== "object" || value === null || Array.isArray(value)) return value;
+  if (typeof value !== "object" || value === null || Array.isArray(value))
+    return value;
   return Object.fromEntries(Object.entries(value).sort(
     ([a]: [string, unknown], [b]: [string, unknown]): number => a < b ? -1 : 1,
   ));

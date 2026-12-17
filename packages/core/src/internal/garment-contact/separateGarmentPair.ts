@@ -22,7 +22,11 @@ export function separateGarmentPair(
   function separates(axis: Vector): boolean {
     const norm: number = Math.hypot(axis.x, axis.y, axis.z);
     if (!(norm > 0 && Number.isFinite(norm))) return false;
-    const normal: Vector = { x: axis.x / norm, y: axis.y / norm, z: axis.z / norm };
+    const normal: Vector = {
+      x: axis.x / norm,
+      y: axis.y / norm,
+      z: axis.z / norm,
+    };
     for (let i: number = 0; i < 3; ++i)
       for (let j: number = 3; j < 6; ++j) {
         const gap: number = dot(normal, subtract(points[i]!, points[j]!));
@@ -32,8 +36,12 @@ export function separateGarmentPair(
     return true;
   }
   for (const i of [0, 3]) {
-    const axis: Vector = cross(subtract(points[i + 1]!, points[i]!), subtract(points[i + 2]!, points[i]!));
-    if (separates(axis) || separates({ x: -axis.x, y: -axis.y, z: -axis.z })) return true;
+    const axis: Vector = cross(
+      subtract(points[i + 1]!, points[i]!),
+      subtract(points[i + 2]!, points[i]!),
+    );
+    if (separates(axis) || separates({ x: -axis.x, y: -axis.y, z: -axis.z }))
+      return true;
   }
   for (let i: number = 0; i < 6; ++i) {
     const f: number = i < 3 ? 3 : 0;
@@ -41,8 +49,12 @@ export function separateGarmentPair(
     const a: Vector = points[f]!;
     const b: Vector = points[f + 1]!;
     const c: Vector = points[f + 2]!;
-    const axis: Vector = weightIndexedClothStencil([p, a, b, c], indexedClothFaceWeights(p, a, b, c));
-    if (separates(i < 3 ? axis : { x: -axis.x, y: -axis.y, z: -axis.z })) return true;
+    const axis: Vector = weightIndexedClothStencil(
+      [p, a, b, c],
+      indexedClothFaceWeights(p, a, b, c),
+    );
+    if (separates(i < 3 ? axis : { x: -axis.x, y: -axis.y, z: -axis.z }))
+      return true;
   }
   for (let i: number = 0; i < 3; ++i)
     for (let j: number = 0; j < 3; ++j) {
@@ -50,7 +62,9 @@ export function separateGarmentPair(
       const b: Vector = points[(i + 1) % 3]!;
       const c: Vector = points[3 + j]!;
       const d: Vector = points[3 + (j + 1) % 3]!;
-      if (separates(weightIndexedClothStencil([a, b, c, d], indexedClothEdgeWeights(a, b, c, d))))
+      if (
+        separates(weightIndexedClothStencil([a, b, c, d], indexedClothEdgeWeights(a, b, c, d)))
+      )
         return true;
     }
   return false;

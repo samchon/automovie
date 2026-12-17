@@ -76,7 +76,8 @@ export function terrainEnvironmentArchetype(
       recipe,
       base.sample,
     );
-    if (!prepared.success) return { ...prepared, warnings: [...(relief.warnings ?? []), ...(prepared.warnings ?? [])] };
+    if (!prepared.success)
+      return { ...prepared, warnings: [...(relief.warnings ?? []), ...(prepared.warnings ?? [])] };
     const grades: ITerrainGrades = prepared.value;
     const selected: ReturnType<typeof selectTerrainHeight> = selectTerrainHeight(
       context,

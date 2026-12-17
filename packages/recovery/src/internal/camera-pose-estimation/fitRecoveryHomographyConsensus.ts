@@ -34,7 +34,10 @@ export function fitRecoveryHomographyConsensus(
   second: readonly (readonly [number, number])[],
   policy: IAutoMovieRecoveryCameraPairInput["policy"],
   budget: IAutoMovieRecoveryCameraPairInput["budget"],
-  checkpoint: (completed: number, total: number) => AutoMovieRecoveryBudgetCallback.ICheckpointStatus,
+  checkpoint: (
+    completed: number,
+    total: number,
+  ) => AutoMovieRecoveryBudgetCallback.ICheckpointStatus,
 ): IAutoMovieResult<IAutoMovieRecoveryHomographyConsensusFitting.IResult, IAutoMovieRecoveryError.IInterruption, null> {
   if (first.length !== second.length || first.length < 4)
     throw new Error(

@@ -1,10 +1,10 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeEquineBank } from "../../animals/equine/AutoMovieArchetypeEquineBank";
-import type { AutoMovieArchetypeEquineScramble } from "../../animals/equine/AutoMovieArchetypeEquineScramble";
 import type { AutoMovieArchetypeQuadruped } from "../../animals/domestic/AutoMovieArchetypeQuadruped";
 import type { AutoMovieArchetypeQuadrupedBody } from "../../animals/domestic/AutoMovieArchetypeQuadrupedBody";
 import type { AutoMovieArchetypeQuadrupedGait } from "../../animals/domestic/AutoMovieArchetypeQuadrupedGait";
+import type { AutoMovieArchetypeEquineBank } from "../../animals/equine/AutoMovieArchetypeEquineBank";
+import type { AutoMovieArchetypeEquineScramble } from "../../animals/equine/AutoMovieArchetypeEquineScramble";
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import type { AutoMovieArchetypeTrajectory } from "../../core/AutoMovieArchetypeTrajectory";
 import type { IEquineEdgeEdge } from "../equine-body-placement/IEquineEdgeEdge";
@@ -110,7 +110,8 @@ export function prepareEquineFootwork(
           { time: end, label: "baulkStop" },
           { time: end + leg.pause!, label: "baulkSettle" },
         );
-      else if (jump !== undefined) return refuse(index, "One ride plans one jump");
+      else if (jump !== undefined)
+        return refuse(index, "One ride plans one jump");
       else jump = request;
       continue;
     }
@@ -236,7 +237,10 @@ export function prepareEquineFootwork(
   /**
    * Report the authored leg that cannot supply the requested footwork.
    */
-  function refuse(index: number, reason: string): ReturnType<typeof refuseArchetypeOperation> {
+  function refuse(
+    index: number,
+    reason: string,
+  ): ReturnType<typeof refuseArchetypeOperation> {
     return refuseArchetypeOperation({
       kind: "parameter",
       archetype,

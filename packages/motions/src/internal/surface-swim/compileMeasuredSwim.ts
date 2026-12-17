@@ -14,7 +14,9 @@ export function compileMeasuredSwim<Phase extends string>(
       type: "human",
       timing: {
         type: "sequence",
-        props: { phases: [{ name: phase, length: 0, fixed: true, event: false }] },
+        props: {
+          phases: [{ name: phase, length: 0, fixed: true, event: false }],
+        },
       },
       base: { type: "input", operation: "swim", index: 0 },
       parts: [],

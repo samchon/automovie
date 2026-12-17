@@ -6,5 +6,9 @@ import { humanBodyLawSourcesFromDefinition } from "./humanBodyLawSourcesFromDefi
 export function humanBodyLawStart(
   definition: IHumanBodyDefinition,
 ): IHumanBodyGeneration {
-  return { type: "generated", definition, sources: humanBodyLawSourcesFromDefinition(definition) };
+  return {
+    type: "generated",
+    definition,
+    sources: humanBodyLawSourcesFromDefinition(definition),
+  };
 }

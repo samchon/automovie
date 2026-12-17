@@ -72,7 +72,8 @@ export function prepareTranslation(
   const acrossRate: number = AutoMovieCoreVector3.distance(entered, alongGrade) * duration <= refinement
     ? 0
     : AutoMovieCoreVector3.dot(entered, across);
-  const normalDrift: number = Math.abs(AutoMovieCoreVector3.dot(entered, normal)) * duration;
+  const normalDrift: number = Math.abs(AutoMovieCoreVector3.dot(entered, normal)) *
+    duration;
   if (normalDrift > refinement)
     return velocityRefusal(entered, `the entry's normal velocity would leave the plane by ${normalDrift.toFixed(3)} m`, offset, root);
   if (Math.hypot(gradeRate, acrossRate) * duration <= refinement)

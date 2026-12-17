@@ -40,7 +40,8 @@ export function inspectHumanContactIntervals(
     if (!same && b - a <= resolution) {
       if (!inside) open = b;
       else {
-        if (open !== undefined && open < a) intervals.push({ start: open, end: a });
+        if (open !== undefined && open < a)
+          intervals.push({ start: open, end: a });
         open = undefined;
       }
       continue;

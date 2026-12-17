@@ -11,7 +11,11 @@ import { HUMAN_SPINAL_PROFILE_RADIUS } from "./HUMAN_SPINAL_PROFILE_RADIUS";
  * @param half Half length of the furrow, mm.
  * @returns The height over the wall, mm; negative (a furrow).
  */
-export function humanSpinalProfileHeight(u: number, v: number, half: number): number {
+export function humanSpinalProfileHeight(
+  u: number,
+  v: number,
+  half: number,
+): number {
   const across: number = humanTrunkFeatureProfileBump(
     Math.abs(u) / HUMAN_SPINAL_PROFILE_RADIUS,
   );

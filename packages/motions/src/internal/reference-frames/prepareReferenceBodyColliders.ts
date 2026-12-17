@@ -23,7 +23,9 @@ export function prepareReferenceBodyColliders(
     delay?: number;
     without?: readonly AutoMovieHumanoidBone[];
   },
-): (t: number) => IAutoMovieResult<IAutoMovieCurlChainUntilContact.ICollider[], IAutoMovieMotionError, null> {
+): (
+  t: number,
+) => IAutoMovieResult<IAutoMovieCurlChainUntilContact.ICollider[], IAutoMovieMotionError, null> {
   type IBodyColliders = IAutoMovieResult<IAutoMovieCurlChainUntilContact.ICollider[], IAutoMovieMotionError, null>;
   const bound: ReturnType<typeof prepareReferencePlacedBody> = prepareReferencePlacedBody(
     context,

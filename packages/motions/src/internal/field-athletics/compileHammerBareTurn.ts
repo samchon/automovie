@@ -13,12 +13,15 @@ export const compileHammerBareTurn: readonly ReturnType<typeof AutoMovieMotionCo
         type: "human",
         timing: { type: "supported", index: 0 },
         base: { type: "input", operation: "support", index: 0 },
-        parts: Array.from({ length: release ? 4 : 2 }, (_: unknown, i: number) => ({
-          type: "input" as const,
-          operation: "handShape" as const,
-          index: i + 1,
-          over: [0],
-        })),
+        parts: Array.from(
+          { length: release ? 4 : 2 },
+          (_: unknown, i: number) => ({
+            type: "input" as const,
+            operation: "handShape" as const,
+            index: i + 1,
+            over: [0],
+          }),
+        ),
         policy: { family: "hammerTurn" },
       }),
     ),

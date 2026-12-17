@@ -37,7 +37,10 @@ export function crawlDownTiming(
   const frames: IHumanPoseBones = preparePoseBones(body, tracked);
   const resolve = prepareResolveHumanPosture(body, tracked);
   const bones: IAutoMovieResolvedBones[] = keys.map(
-    (key: IAutoMovieMotionHumanPosture, index: number): IAutoMovieResolvedBones => {
+    (
+      key: IAutoMovieMotionHumanPosture,
+      index: number,
+    ): IAutoMovieResolvedBones => {
       const pre: IAutoMoviePose | undefined = poses?.[index];
       if (pre !== undefined) return frames(pre);
       if (!symmetric) return frames(resolve(key).pose);

@@ -1,6 +1,6 @@
 import type { AutoMovieVector2Tuple } from "../../geometry/primitive/AutoMovieVector2Tuple";
-import type { IAutoMovieConstructionKnownPort } from "./IAutoMovieConstructionKnownPort";
 import type { IAutoMovieSolidSurface } from "../solid/IAutoMovieSolidSurface";
+import type { IAutoMovieConstructionKnownPort } from "./IAutoMovieConstructionKnownPort";
 
 /**
  * Actual field and map implementations supplied with a known-port declaration.

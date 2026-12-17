@@ -25,7 +25,11 @@ export function nearestQuadrupedForeRoot<Fit>(
   const below: IQuadrupedForeRootFit<Fit> | undefined = search(-1);
   const above: IQuadrupedForeRootFit<Fit> | undefined = search(1);
   if (below === undefined) return above;
-  if (above === undefined || preferred - below.height <= above.height - preferred) return below;
+  if (
+    above === undefined ||
+    preferred - below.height <= above.height - preferred
+  )
+    return below;
   return above;
 
   /** Read the intervals in order of distance from the preferred root. */

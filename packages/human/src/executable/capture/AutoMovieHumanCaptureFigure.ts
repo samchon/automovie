@@ -69,7 +69,9 @@ export namespace AutoMovieHumanCaptureFigure {
    * Returns: The figure's object, its marks, and the call that releases its
    * geometry and material.
    */
-  export function build(input: IInput): IAutoMovieResult<IOutput, IAutoMovieGeometryError> {
+  export function build(
+    input: IInput,
+  ): IAutoMovieResult<IOutput, IAutoMovieGeometryError> {
     const { name } = input;
     const { person, pose } = AutoMovieHumanCaptureSubject.resolve({ name });
     const offered: (typeof HUMAN_CAPTURE_PEOPLE)[string] =
@@ -101,7 +103,10 @@ export namespace AutoMovieHumanCaptureFigure {
       object.add(mesh);
     }
     object.updateMatrixWorld(true);
-    const source: AutoMovieHumanCaptureCurves.IInput = { person, members: offered.members };
+    const source: AutoMovieHumanCaptureCurves.IInput = {
+      person,
+      members: offered.members,
+    };
     const curves: AutoMovieHumanCaptureCurves.IOutput = pose === "conic-inputs"
       ? markHumanConicInputs(source)
       : AutoMovieHumanCaptureCurves.mark(source, pose === "loft-grid");

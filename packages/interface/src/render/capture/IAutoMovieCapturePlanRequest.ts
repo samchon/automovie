@@ -1,8 +1,8 @@
-import type { AutoMovieCaptureStages } from "./AutoMovieCaptureStages";
 import type { AutoMovieInspectionShade } from "../inspection/AutoMovieInspectionShade";
+import type { IAutoMovieInspectionRequest } from "../inspection/IAutoMovieInspectionRequest";
+import type { AutoMovieCaptureStages } from "./AutoMovieCaptureStages";
 import type { IAutoMovieCaptureBudget } from "./IAutoMovieCaptureBudget";
 import type { IAutoMovieCaptureSampling } from "./IAutoMovieCaptureSampling";
-import type { IAutoMovieInspectionRequest } from "../inspection/IAutoMovieInspectionRequest";
 
 /**
  * Everything one capture asks for: the subject, its times, views, passes and

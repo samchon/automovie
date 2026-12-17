@@ -104,7 +104,8 @@ export function preparePlaced(
     const episode:
       | IAutoMovieMotionHumanSharedCarry.IPreparedEpisode
       | undefined = guided(t, custody);
-    if (episode !== undefined && episode.start >= settled) return episode.frame(t);
+    if (episode !== undefined && episode.start >= settled)
+      return episode.frame(t);
     const window: IAutoMovieMotionHumanPerformanceState.IGrip | undefined =
       active ?? released;
     const resumed: boolean =

@@ -13,8 +13,8 @@ import type {
   IAutoMovieMotionHumanTravelLeaf,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanAuthoring } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanBase } from "../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
+import { AutoMovieMotionHumanAuthoring } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanFrame } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanFrame";
 import { AutoMovieMotionHumanPhases } from "../../primitives/human/authoring/timing/AutoMovieMotionHumanPhases";
 import { defineHumanCuts } from "../action-cuts/defineHumanCuts";
@@ -182,7 +182,9 @@ export function humanTravelLeafOpenDoor(
   // A standing entry the leaf never moves keeps its posture. Otherwise the
   // walk, or the landing, is placed as the support; its refusal with a
   // playable prefix publishes that prefix alone.
-  const stays: boolean = walked.success && walked.value === null && !fromAirborne;
+  const stays: boolean = walked.success &&
+    walked.value === null &&
+    !fromAirborne;
   if (stays) warnings.push(...(walked.warnings ?? []));
   return withContactWarnings(prepareDoorGrip[stays ? "entered" : "plan"](context, {
     interrupts: defineHumanCuts({

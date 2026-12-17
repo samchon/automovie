@@ -43,7 +43,9 @@ export function prepareTargetQuadrupedHoofTrack(
     if (to?.kind !== "straight")
       return {
         success: true,
-        value: (state: AutoMovieArchetypeTrajectory.IState): QuadrupedHoofTrackAim => ({
+        value: (
+          state: AutoMovieArchetypeTrajectory.IState,
+        ): QuadrupedHoofTrackAim => ({
           z: planted - (state.progress - from.progress),
         }),
         ...advisory,
@@ -90,8 +92,13 @@ export function prepareTargetQuadrupedHoofTrack(
     fromNormal === undefined || toNormal === undefined
       ? undefined
       : AutoMovieCoreVector3.prepareLerp(fromNormal, toNormal);
-  const value: QuadrupedHoofTrackTarget = (state: AutoMovieArchetypeTrajectory.IState, amount: number, share?: number): QuadrupedHoofTrackAim => {
-    const chord: IAutoMovieVector3 = path?.(state.placement, amount, share) ?? from.point;
+  const value: QuadrupedHoofTrackTarget = (
+    state: AutoMovieArchetypeTrajectory.IState,
+    amount: number,
+    share?: number,
+  ): QuadrupedHoofTrackAim => {
+    const chord: IAutoMovieVector3 = path?.(state.placement, amount, share) ??
+      from.point;
     // Crests between footholds use the actual height at the moving hoof.
     const beneath: AutoMovieArchetypeQuadrupedFooting.ISurface | undefined =
       path === undefined ? undefined : footing?.surfaceAt(chord);

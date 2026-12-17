@@ -13,10 +13,16 @@ import type { IPlanarPolygonSight } from "./IPlanarPolygonSight";
  */
 export function preparePlanarPolygonVisible(
   polygon: readonly AutoMovieCorePhysicalPlanarPolygon.IPoint[],
-): (observer: AutoMovieCorePhysicalPlanarPolygon.IPoint) => AutoMovieCorePhysicalPlanarPolygon.IPoint[] | undefined {
-  const lineOfSight: (observer: AutoMovieCorePhysicalPlanarPolygon.IPoint) => IPlanarPolygonSight | undefined =
+): (
+  observer: AutoMovieCorePhysicalPlanarPolygon.IPoint,
+) => AutoMovieCorePhysicalPlanarPolygon.IPoint[] | undefined {
+  const lineOfSight: (
+    observer: AutoMovieCorePhysicalPlanarPolygon.IPoint,
+  ) => IPlanarPolygonSight | undefined =
     prepareLineOfSight(polygon);
-  return (observer: AutoMovieCorePhysicalPlanarPolygon.IPoint): AutoMovieCorePhysicalPlanarPolygon.IPoint[] | undefined => {
+  return (
+    observer: AutoMovieCorePhysicalPlanarPolygon.IPoint,
+  ): AutoMovieCorePhysicalPlanarPolygon.IPoint[] | undefined => {
     const sight: IPlanarPolygonSight | undefined = lineOfSight(observer);
     if (!sight) return undefined;
     const out: AutoMovieCorePhysicalPlanarPolygon.IPoint[] = [];

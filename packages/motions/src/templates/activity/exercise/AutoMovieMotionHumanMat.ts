@@ -13,7 +13,6 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanLimits } from "../../../primitives/human/authoring/pose/AutoMovieMotionHumanLimits";
 import { admitHumanEntryBase } from "../../../internal/action-entry/admitHumanEntryBase";
 import { admitHumanEntryPlanted } from "../../../internal/action-entry/admitHumanEntryPlanted";
 import type { IMatRow } from "../../../internal/exercise-floor/IMatRow";
@@ -22,14 +21,15 @@ import { MAT_POSES } from "../../../internal/exercise-floor/MAT_POSES";
 import { MAT_PUSH_UP_ROWS } from "../../../internal/exercise-floor/MAT_PUSH_UP_ROWS";
 import { MAT_ROWS } from "../../../internal/exercise-floor/MAT_ROWS";
 import type { MatFamily } from "../../../internal/exercise-floor/MatFamily";
+import { compileHipThrust } from "../../../internal/exercise-floor/compileHipThrust";
 import { matSalutationPoses } from "../../../internal/exercise-floor/matSalutationPoses";
 import { matStances } from "../../../internal/exercise-floor/matStances";
-import { compileHipThrust } from "../../../internal/exercise-floor/compileHipThrust";
 import { prepareBurpee } from "../../../internal/exercise-floor/prepareBurpee";
 import { admitHumanNumericRange } from "../../../internal/human-refusal-diagnostics/admitHumanNumericRange";
 import { humanValidationFailure } from "../../../internal/human-refusal-diagnostics/humanValidationFailure";
 import { refuseHumanMotion } from "../../../internal/human-refusal-diagnostics/refuseHumanMotion";
 import { prepareBenchPress } from "../../../internal/workout-planning/machine/prepareBenchPress";
+import { AutoMovieMotionHumanLimits } from "../../../primitives/human/authoring/pose/AutoMovieMotionHumanLimits";
 import { AutoMovieMotionHumanTerrain } from "../../locomotion/terrain/AutoMovieMotionHumanTerrain";
 
 /**
@@ -154,7 +154,9 @@ export namespace AutoMovieMotionHumanMat {
       admitHumanEntryPlanted(context),
       admitHumanNumericRange("count", count, { kind: "range", minimum: 1, maximum: null, whole: true, unit: "" }),
       ...(["enter", "rise", "lower", "recover"] as const).map(
-        (axis: "enter" | "rise" | "lower" | "recover"): IAutoMovieResult<number, IAutoMovieMotionError, null> =>
+        (
+          axis: "enter" | "rise" | "lower" | "recover",
+        ): IAutoMovieResult<number, IAutoMovieMotionError, null> =>
           admitHumanNumericRange(axis, context.params[axis], { kind: "range", minimum: 0, maximum: null, open: "minimum", unit: "s" }),
       ),
       admitHumanNumericRange("loweredAngle", loweredAngle, { kind: "range", minimum: 0, maximum: 90, open: "both", unit: "deg" }),
@@ -194,7 +196,9 @@ export namespace AutoMovieMotionHumanMat {
     const { pitch, roll, joints }: IAutoMovieMotionHumanPosture = context.entry.posture;
     const stances: IAutoMovieMotionHumanSupport.IStance[] = [
       {
-        contacts: [back, ...feet.map((foot: IAutoMovieMotionHumanSupport.IContact): IAutoMovieMotionHumanSupport.IContact => ({ ...foot, step: true }))],
+        contacts: [back, ...feet.map((
+          foot: IAutoMovieMotionHumanSupport.IContact,
+        ): IAutoMovieMotionHumanSupport.IContact => ({ ...foot, step: true }))],
         prefer: down, duration: enter, event: "benchOn",
       },
       ...matStances.repeat(count, [
@@ -206,10 +210,14 @@ export namespace AutoMovieMotionHumanMat {
         duration: recover, event: "stood",
       },
     ];
-    return compileHipThrust(context, {
-      props: { stances, on, ends: { kind: "standing" } },
-      decisive: `thrust${count}`,
-    }, {});
+    return compileHipThrust(
+      context,
+      {
+        props: { stances, on, ends: { kind: "standing" } },
+        decisive: `thrust${count}`,
+      },
+      {},
+    );
   }
 
   /**

@@ -1,7 +1,9 @@
 import type { IAutoMovieMotionHumanStep } from "../human/foot/IAutoMovieMotionHumanStep";
 
 /** Step onto the destination foot targets. */
-export interface IAutoMovieMotionHumanPartBoard<Instant extends string = string> {
+export interface IAutoMovieMotionHumanPartBoard<
+  Instant extends string = string,
+> {
   /** Bind this operation on its reached action. */
   readonly type: "board";
 

@@ -9,7 +9,9 @@ import { prepareStride } from "../invertebrate-motion/prepareStride";
  * @see {@link AutoMovieCoreMotionCycle.metachronal} for the gait table.
  * @see {@link AutoMovieCoreMotionCycle.prepareFromTime} for time bounds.
  */
-export function metachronal(props: AutoMovieMotionCrab.IMetachronal): AutoMovieMotionCrab.IResult {
+export function metachronal(
+  props: AutoMovieMotionCrab.IMetachronal,
+): AutoMovieMotionCrab.IResult {
   const { pairs, duty, lag, opposition, ...clock }: AutoMovieMotionCrab.IMetachronal = props;
   return prepareStride(clock, { pairs, duty, lag, opposition });
 }

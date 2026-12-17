@@ -21,8 +21,14 @@ import { toHumanMotionError } from "../human-refusal-diagnostics/toHumanMotionEr
  */
 export function prepareAdmitHumanLimbGoal(
   limb: AutoMovieHumanLimb,
-): (goal: IAutoMovieHumanLimbGoal, filmTime?: number) => IAutoMovieResult<IAutoMovieHumanLimbGoal, IAutoMovieMotionError, null> {
-  return (goal: IAutoMovieHumanLimbGoal, filmTime?: number): IAutoMovieResult<IAutoMovieHumanLimbGoal, IAutoMovieMotionError, null> => {
+): (
+  goal: IAutoMovieHumanLimbGoal,
+  filmTime?: number,
+) => IAutoMovieResult<IAutoMovieHumanLimbGoal, IAutoMovieMotionError, null> {
+  return (
+    goal: IAutoMovieHumanLimbGoal,
+    filmTime?: number,
+  ): IAutoMovieResult<IAutoMovieHumanLimbGoal, IAutoMovieMotionError, null> => {
     const errors: IAutoMovieMotionError[] = [];
     if (goal.point === undefined) errors.push(missing("point"));
     else vector("point", goal.point);

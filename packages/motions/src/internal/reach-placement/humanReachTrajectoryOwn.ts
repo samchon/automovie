@@ -18,7 +18,8 @@ export function humanReachTrajectoryOwn(
   context: IAutoMovieMotionHumanActionContext,
   target: IAutoMovieMotionFrameTarget,
 ): AutoMovieHumanoidBone | undefined {
-  if (target.type === "offset") return humanReachTrajectoryOwn(context, target.of);
+  if (target.type === "offset")
+    return humanReachTrajectoryOwn(context, target.of);
   if (target.type === "surfacePatch")
     return "kind" in target.of
       ? target.of.kind === "person"

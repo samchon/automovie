@@ -89,14 +89,16 @@ export function prepareSupportCorrection(
     if (phase === undefined) return { success: true, value: posture };
     const solved: IAutoMovieMotionHumanResolveHumanPosture.ISeeded =
       resolve(posture);
-    if (solved.admission?.success === false) return { ...solved.admission, value: posture };
+    if (solved.admission?.success === false)
+      return { ...solved.admission, value: posture };
     const bones: IAutoMovieResolvedBones = frames(solved.pose);
     const hull: IAutoMovieVector3[] = hullOf(
       phase.bearing.flatMap(({ patch }: IContact): IAutoMovieVector3[] =>
         patch(bones),
       ),
     );
-    if (hull.length === 0) return { ...solved.admission, success: true, value: posture };
+    if (hull.length === 0)
+      return { ...solved.admission, success: true, value: posture };
     const centre: IAutoMovieVector3 = centreOf(bones);
     if (
       hull.length >= 3 &&

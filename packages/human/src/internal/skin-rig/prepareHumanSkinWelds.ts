@@ -13,7 +13,19 @@ export function prepareHumanSkinWelds(positions: readonly number[]): {
   groups: Int32Array[];
 } {
   const table: Int32Array = createHumanSkinWeldTable(positions.length / 3);
-  const micro: Int32Array = groupCoincidentHumanSkinVertices(positions, 1e5, table);
-  const nano: Int32Array = groupCoincidentHumanSkinVertices(positions, 1e9, table);
-  return { micro, nano, groups: chainCoincidentHumanSkinVertices(micro, table) };
+  const micro: Int32Array = groupCoincidentHumanSkinVertices(
+    positions,
+    1e5,
+    table,
+  );
+  const nano: Int32Array = groupCoincidentHumanSkinVertices(
+    positions,
+    1e9,
+    table,
+  );
+  return {
+    micro,
+    nano,
+    groups: chainCoincidentHumanSkinVertices(micro, table),
+  };
 }

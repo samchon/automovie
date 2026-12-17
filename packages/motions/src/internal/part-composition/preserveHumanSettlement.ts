@@ -7,9 +7,14 @@ export function preserveHumanSettlement<Params extends object>(
   source: IAutoMovieMotionHumanActionContext,
   target: IAutoMovieMotionHumanActionContext<Params>,
 ): IAutoMovieMotionHumanActionContext<Params> {
-  const read: (() => undefined) | undefined = HUMAN_SETTLEMENT_OBSERVERS.get(source);
+  const read: (() => undefined) | undefined = HUMAN_SETTLEMENT_OBSERVERS.get(
+    source,
+  );
   if (read === undefined || Object.hasOwn(target, "settled")) return target;
-  const current: PropertyDescriptor | undefined = Object.getOwnPropertyDescriptor(source, "settled");
+  const current: PropertyDescriptor | undefined = Object.getOwnPropertyDescriptor(
+    source,
+    "settled",
+  );
   if (current?.get === read && !current.enumerable && current.set === undefined) {
     Object.defineProperty(target, "settled", current);
     HUMAN_SETTLEMENT_OBSERVERS.set(target, read);

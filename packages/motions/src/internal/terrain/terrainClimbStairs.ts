@@ -3,9 +3,9 @@ import type {
   IAutoMovieMotionHumanClimbStairs,
 } from "@automovie/interface";
 
+import { AutoMovieMotionHumanStep } from "../../primitives/human/authoring/foot/AutoMovieMotionHumanStep";
 import type { AutoMovieMotionHumanAuthoring } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanPhases } from "../../primitives/human/authoring/timing/AutoMovieMotionHumanPhases";
-import { AutoMovieMotionHumanStep } from "../../primitives/human/authoring/foot/AutoMovieMotionHumanStep";
 import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import { prepareClimbStairs } from "./prepareClimbStairs";
 

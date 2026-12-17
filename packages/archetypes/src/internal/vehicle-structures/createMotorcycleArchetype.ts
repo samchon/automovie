@@ -47,7 +47,7 @@ export function createMotorcycleArchetype(
   // One read machine of the kind, its figures laid over the dimensions no maker states.
   if (!Object.hasOwn(MOTORCYCLE_BANDS, kind))
     return refuseArchetypeVariant(draw.archetype, "kind", kind, MOTORCYCLE_BANDS);
-  const model: IMotorcycleModel =draw.model<AutoMovieArchetypeMotorcycle.Model>(
+  const model: IMotorcycleModel = draw.model<AutoMovieArchetypeMotorcycle.Model>(
     "model",
     params.model,
     MOTORCYCLE_MODELS[kind],

@@ -34,7 +34,8 @@ export function fitRecoveryChart(
     prepared.value,
     system.value,
   );
-  if (!solution.success && solution.value === null) return { ...solution, value: null };
+  if (!solution.success && solution.value === null)
+    return { ...solution, value: null };
   const report: ReturnType<typeof createRecoveryChartFitReport> = createRecoveryChartFitReport(
     input,
     prepared.value,

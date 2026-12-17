@@ -1,7 +1,7 @@
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
-import { deriveHumanLidMargins } from "../eye-rig/deriveHumanLidMargins";
 import type { IHumanLidBoundaries } from "../eye-rig/IHumanLidBoundaries";
+import { deriveHumanLidMargins } from "../eye-rig/deriveHumanLidMargins";
 import { humanEyelidPortBand } from "../head/eyelid-port/humanEyelidPortBand";
 import type { IHumanLashDiagnostic } from "./IHumanLashDiagnostic";
 import type { IHumanLashMargin } from "./IHumanLashMargin";
@@ -32,7 +32,10 @@ export function deriveHumanLashMargins(
   centres: Readonly<Record<"left" | "right", AutoMovieVector3Tuple | undefined>>,
 ): IHumanLashMargins {
   const { positions, indices, coordinates, owners, lidMargins }: IHumanLashSurface = surface;
-  const pockets: ReadonlySet<string> = new Set(["eye.pocket", "eye.pocket.mirror"]);
+  const pockets: ReadonlySet<string> = new Set([
+    "eye.pocket",
+    "eye.pocket.mirror",
+  ]);
   const strips: ReadonlySet<string> = new Set(
     [...pockets].map((pocket: string): string => humanEyelidPortBand(pocket)),
   );
@@ -60,9 +63,12 @@ export function deriveHumanLashMargins(
   const doubled: Set<number> = new Set();
   for (let offset: number = 0; offset + 2 < indices.length; offset += 3) {
     const corners: [number, number, number] = [
-      indices[offset]!, indices[offset + 1]!, indices[offset + 2]!,
+      indices[offset]!,
+      indices[offset + 1]!,
+      indices[offset + 2]!,
     ];
-    if (corners.every((vertex: number): boolean => kind(vertex) !== 2)) continue;
+    if (corners.every((vertex: number): boolean => kind(vertex) !== 2))
+      continue;
     for (let corner: number = 0; corner < 3; ++corner) {
       const a: number = corners[corner]!;
       const b: number = corners[(corner + 1) % 3]!;
@@ -73,14 +79,20 @@ export function deriveHumanLashMargins(
         continue;
       }
       shelves.set(edge, [a, b, corners[(corner + 2) % 3]!]);
-      for (const [from, to] of [[a, b], [b, a]] as const) {
+      for (const [from, to] of [
+        [a, b],
+        [b, a],
+      ] as const) {
         const neighbours: number[] = links.get(from) ?? [];
         neighbours.push(to);
         links.set(from, neighbours);
       }
     }
   }
-  const boundaries: IHumanLidBoundaries = deriveHumanLidMargins(surface, lidMargins);
+  const boundaries: IHumanLidBoundaries = deriveHumanLidMargins(
+    surface,
+    lidMargins,
+  );
   return {
     left: side("left", -1),
     right: side("right", 1),
@@ -88,7 +100,12 @@ export function deriveHumanLashMargins(
 
   function side(name: "left" | "right", sign: number): IHumanLashMargins.ISide {
     const diagnostics: IHumanLashDiagnostic[] = [];
-    function fault(row: "upper" | "lower" | null, path: string, vertex: number | null, reason: string): IHumanLashMargins.IFailure {
+    function fault(
+      row: "upper" | "lower" | null,
+      path: string,
+      vertex: number | null,
+      reason: string,
+    ): IHumanLashMargins.IFailure {
       diagnostics.push({ side: name, row, path, vertex, reason });
       return { success: false, diagnostics };
     }
@@ -110,8 +127,12 @@ export function deriveHumanLashMargins(
     function z(vertex: number): number {
       return positions[3 * vertex + 2]!;
     }
-    const start: number = cycle.reduce((a: number, b: number): number => (z(b) < z(a) ? b : a));
-    const end: number = cycle.reduce((a: number, b: number): number => (z(b) > z(a) ? b : a));
+    const start: number = cycle.reduce(
+      (a: number, b: number): number => (z(b) < z(a) ? b : a),
+    );
+    const end: number = cycle.reduce(
+      (a: number, b: number): number => (z(b) > z(a) ? b : a),
+    );
     function walk(next: number): number[] | number {
       const path: number[] = [start, next];
       while (next !== end) {
@@ -140,9 +161,18 @@ export function deriveHumanLashMargins(
     const posterior: [number[], number[]] | null = order(pair[0], pair[1]);
     if (posterior === null)
       return fault(null, posteriorPath, pair[0][0] ?? null, "the posterior margin misses the eye's sagittal plane");
-    const upper: IHumanLashMargin | null = margin("upper", anterior[0], posterior[0]);
-    const lower: IHumanLashMargin | null = margin("lower", anterior[1], posterior[1]);
-    if (upper === null || lower === null) return { success: false, diagnostics };
+    const upper: IHumanLashMargin | null = margin(
+      "upper",
+      anterior[0],
+      posterior[0],
+    );
+    const lower: IHumanLashMargin | null = margin(
+      "lower",
+      anterior[1],
+      posterior[1],
+    );
+    if (upper === null || lower === null)
+      return { success: false, diagnostics };
     return { success: true, upper, lower };
 
     // The path crossing the sagittal plane through the centre higher first.
@@ -164,7 +194,11 @@ export function deriveHumanLashMargins(
       }
       return null;
     }
-    function margin(row: "upper" | "lower", front: number[], back: number[]): IHumanLashMargin | null {
+    function margin(
+      row: "upper" | "lower",
+      front: number[],
+      back: number[],
+    ): IHumanLashMargin | null {
       // Both walks run towards +Z; the medial canthus is nearer the midline.
       function medial(path: number[]): number[] {
         return sign < 0 ? path.slice().reverse() : path;
@@ -187,7 +221,12 @@ export function deriveHumanLashMargins(
       }
       const length: number = arc[arc.length - 1]!;
       if (!(length > 0 && Number.isFinite(length))) {
-        fault(row, `$skin.eyelid.${name}.${row}.anterior`, ciliary[0]!, "the ciliary line has no finite length");
+        fault(
+          row,
+          `$skin.eyelid.${name}.${row}.anterior`,
+          ciliary[0]!,
+          "the ciliary line has no finite length",
+        );
         return null;
       }
       return {

@@ -35,9 +35,12 @@ export function jet(
         stationPhase: est,
         phaseSecond: ett,
       } = field.value;
-      value.p = AutoMovieCoreSolidVector.sum(value.p, AutoMovieCoreSolidVector.scale(e, h[0]!));
-      value.s = AutoMovieCoreSolidVector.sum(value.s, AutoMovieCoreSolidVector.scale(e, h[1]!), AutoMovieCoreSolidVector.scale(es, h[0]!));
-      value.t = AutoMovieCoreSolidVector.sum(value.t, AutoMovieCoreSolidVector.scale(e, h[2]!), AutoMovieCoreSolidVector.scale(et, h[0]!));
+      value.p =
+        AutoMovieCoreSolidVector.sum(value.p, AutoMovieCoreSolidVector.scale(e, h[0]!));
+      value.s =
+        AutoMovieCoreSolidVector.sum(value.s, AutoMovieCoreSolidVector.scale(e, h[1]!), AutoMovieCoreSolidVector.scale(es, h[0]!));
+      value.t =
+        AutoMovieCoreSolidVector.sum(value.t, AutoMovieCoreSolidVector.scale(e, h[2]!), AutoMovieCoreSolidVector.scale(et, h[0]!));
       value.ss = AutoMovieCoreSolidVector.sum(
         value.ss,
         AutoMovieCoreSolidVector.scale(e, h[3]!),
@@ -64,11 +67,16 @@ export function jet(
       AutoMovieVector3Tuple,
       AutoMovieVector3Tuple,
     ] = direction(relief, t);
-    value.p = AutoMovieCoreSolidVector.sum(value.p, AutoMovieCoreSolidVector.scale(e, h[0]!));
-    value.s = AutoMovieCoreSolidVector.sum(value.s, AutoMovieCoreSolidVector.scale(e, h[1]!));
-    value.t = AutoMovieCoreSolidVector.sum(AutoMovieCoreSolidVector.sum(value.t, AutoMovieCoreSolidVector.scale(e, h[2]!)), AutoMovieCoreSolidVector.scale(e1, h[0]!));
-    value.ss = AutoMovieCoreSolidVector.sum(value.ss, AutoMovieCoreSolidVector.scale(e, h[3]!));
-    value.st = AutoMovieCoreSolidVector.sum(AutoMovieCoreSolidVector.sum(value.st, AutoMovieCoreSolidVector.scale(e, h[4]!)), AutoMovieCoreSolidVector.scale(e1, h[1]!));
+    value.p =
+      AutoMovieCoreSolidVector.sum(value.p, AutoMovieCoreSolidVector.scale(e, h[0]!));
+    value.s =
+      AutoMovieCoreSolidVector.sum(value.s, AutoMovieCoreSolidVector.scale(e, h[1]!));
+    value.t =
+      AutoMovieCoreSolidVector.sum(AutoMovieCoreSolidVector.sum(value.t, AutoMovieCoreSolidVector.scale(e, h[2]!)), AutoMovieCoreSolidVector.scale(e1, h[0]!));
+    value.ss =
+      AutoMovieCoreSolidVector.sum(value.ss, AutoMovieCoreSolidVector.scale(e, h[3]!));
+    value.st =
+      AutoMovieCoreSolidVector.sum(AutoMovieCoreSolidVector.sum(value.st, AutoMovieCoreSolidVector.scale(e, h[4]!)), AutoMovieCoreSolidVector.scale(e1, h[1]!));
     value.tt = AutoMovieCoreSolidVector.sum(
       AutoMovieCoreSolidVector.sum(AutoMovieCoreSolidVector.sum(value.tt, AutoMovieCoreSolidVector.scale(e, h[5]!)), AutoMovieCoreSolidVector.scale(e1, 2 * h[2]!)),
       AutoMovieCoreSolidVector.scale(e2, h[0]!),

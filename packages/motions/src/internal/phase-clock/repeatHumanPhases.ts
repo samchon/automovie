@@ -39,7 +39,9 @@ export function repeatHumanPhases<Value>(
   const cycle: readonly IRepeatedHumanPhase<Value>[] = Array.from(
     { length: count.value },
     (_, index: number): IRepeatedHumanPhase<Value>[] => props.steps.map(
-      (step: IAutoMovieMotionHumanPhases.IRepeatedStep<Value>): IRepeatedHumanPhase<Value> => ({
+      (
+        step: IAutoMovieMotionHumanPhases.IRepeatedStep<Value>,
+      ): IRepeatedHumanPhase<Value> => ({
         ...step,
         leave: `${step.leave}${index + 1}`,
         arrive: `${step.arrive}${index + 1}`,
@@ -57,7 +59,9 @@ export function repeatHumanPhases<Value>(
       phases: [
         props.enter,
         ...cycle.flatMap(
-          (step: IRepeatedHumanPhase<Value>): IAutoMovieMotionHumanPhases.IPhase<string>[] => [
+          (
+            step: IRepeatedHumanPhase<Value>,
+          ): IAutoMovieMotionHumanPhases.IPhase<string>[] => [
             {
               name: step.leave,
               length: step.seconds,
@@ -76,7 +80,8 @@ export function repeatHumanPhases<Value>(
   let previous: number | undefined;
   function key(time: string, value: Value): void {
     const current: number = phases.time(time);
-    if (previous === undefined || current > previous) keys.push({ time, value });
+    if (previous === undefined || current > previous)
+      keys.push({ time, value });
     previous = current;
   }
   if (props.first !== undefined) key(cycle[0]!.leave, props.first);

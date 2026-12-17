@@ -1,5 +1,5 @@
-import type { IAutoMovieMotionHumanDefault } from "../human/authoring/IAutoMovieMotionHumanDefault";
 import type { IAutoMovieMotionHumanBase } from "../human/authoring/IAutoMovieMotionHumanBase";
+import type { IAutoMovieMotionHumanDefault } from "../human/authoring/IAutoMovieMotionHumanDefault";
 
 /** Fit ordered support durations independent of the publication clock. */
 export interface IAutoMovieMotionHumanPartStanceSupport {

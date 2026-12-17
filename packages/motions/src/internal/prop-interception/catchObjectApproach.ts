@@ -68,7 +68,9 @@ export function catchObjectApproach(
     : meetFlight(context.params.partner, ahead, closing);
   if (!timed.success) return {
     ...timed,
-    errors: timed.errors.map((error: IAutoMovieMotionError): IAutoMovieMotionError => ({
+    errors: timed.errors.map((
+      error: IAutoMovieMotionError,
+    ): IAutoMovieMotionError => ({
       ...error, location: { ...error.location, filmTime: leaving, point: launch.point },
     })),
   };

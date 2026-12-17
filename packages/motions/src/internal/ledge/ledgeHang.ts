@@ -24,18 +24,26 @@ export function ledgeHang(
   );
   if (!clock.success) return clock;
   const phases: IAutoMovieMotionHumanPhases<"start" | "hanging" | "end"> = clock.value;
-  const prepared: ReturnType<typeof prepareLedgeHang> = prepareLedgeHang(context, {
-    clocks: [phases],
-    operands: [{ type: "support", props: {
-      contacts: [
-        { effector: GRIP.left, target: grips.left, kind: "grip" },
-        { effector: GRIP.right, target: grips.right, kind: "grip" },
+  const prepared: ReturnType<typeof prepareLedgeHang> = prepareLedgeHang(
+    context,
+    {
+      clocks: [phases],
+      operands: [
+        {
+          type: "support",
+          props: {
+            contacts: [
+              { effector: GRIP.left, target: grips.left, kind: "grip" },
+              { effector: GRIP.right, target: grips.right, kind: "grip" },
+            ],
+            balance: "free",
+            ends: "hanging",
+          },
+        },
       ],
-      balance: "free",
-      ends: "hanging",
-    } }],
-    interrupts: LEDGE_HANG_CUTS,
-  });
+      interrupts: LEDGE_HANG_CUTS,
+    },
+  );
   return clock.warnings === undefined
     ? prepared
     : {

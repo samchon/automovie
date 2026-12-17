@@ -22,7 +22,12 @@ export function flattenInstancedObject(
 ): IAutoMovieResult<IInstancedModelRepresentation<null>, IAutoMovieConstraintError, null> {
   built.object.updateMatrixWorld(true);
   const flattened: ReturnType<typeof flattenRigidParts> =
-    flattenRigidParts(collectSceneMeshes(built.object), owner, path, built.parts);
+    flattenRigidParts(
+      collectSceneMeshes(built.object),
+      owner,
+      path,
+      built.parts,
+    );
   return flattened.success
     ? { ...flattened, value: { ...flattened.value, cycle: null } }
     : flattened;

@@ -146,7 +146,8 @@ export function prepareFitChainBend(
     const { target }: IAutoMovieFitChainToTargetProps = props;
     const reach: AutoMovieCoreKinematicsChains.ITwoBonePreparedTarget | null =
       articulation.target(target);
-    if (reach === null) return { pose: props.pose, seed: null, unseeded: "target" };
+    if (reach === null)
+      return { pose: props.pose, seed: null, unseeded: "target" };
     // Admission still precedes any candidate. A prepared source need not
     // materialize its effector just to discard it on an accepted hinge.
     const admitted: IAutoMovieVector3 | undefined = admit();

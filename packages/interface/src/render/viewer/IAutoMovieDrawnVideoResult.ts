@@ -1,11 +1,11 @@
-import type { IAutoMovieProductionFrameRate } from "../../production/timeline/IAutoMovieProductionFrameRate";
 import type { IAutoMovieProductionSoundAnalysis } from "../../production/delivery/IAutoMovieProductionSoundAnalysis";
 import type { IAutoMovieRenderedProductionSound } from "../../production/delivery/IAutoMovieRenderedProductionSound";
+import type { IAutoMovieProductionFrameRate } from "../../production/timeline/IAutoMovieProductionFrameRate";
+import type { IAutoMovieDialogueLipSync } from "../capture/IAutoMovieDialogueLipSync";
+import type { IAutoMovieRenderedFrameReceipt } from "../capture/IAutoMovieRenderedFrameReceipt";
+import type { IAutoMovieInspectionDiagnostics } from "../inspection/IAutoMovieInspectionDiagnostics";
 import type { IAutoMovieControlRecord } from "../scene/IAutoMovieControlRecord";
 import type { IAutoMovieDeliveredCutEntry } from "../scene/IAutoMovieDeliveredCutEntry";
-import type { IAutoMovieDialogueLipSync } from "../capture/IAutoMovieDialogueLipSync";
-import type { IAutoMovieInspectionDiagnostics } from "../inspection/IAutoMovieInspectionDiagnostics";
-import type { IAutoMovieRenderedFrameReceipt } from "../capture/IAutoMovieRenderedFrameReceipt";
 
 /**
  * Successful sequential beauty capture and encoding receipts. renderDrawnVideo

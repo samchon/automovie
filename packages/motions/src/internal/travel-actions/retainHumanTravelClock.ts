@@ -10,7 +10,10 @@ import type { AutoMovieMotionHumanBase } from "../../primitives/human/authoring/
  * A travel part's contacts refer to the authored phases. When a whole action
  * keeps only that part, express the same contact seconds on its shorter clock.
  */
-export function retainHumanTravelClock(travel: Travel, duration: number): Travel {
+export function retainHumanTravelClock(
+  travel: Travel,
+  duration: number,
+): Travel {
   if (travel.success || travel.value === null) return travel;
   const part: IAutoMovieMotionHumanPreparedPart = travel.value;
   let end: number = 0;
@@ -21,7 +24,9 @@ export function retainHumanTravelClock(travel: Travel, duration: number): Travel
     ...part,
     end,
     contacts: part.contacts.map(
-      (contact: IAutoMovieMotionHumanPreparedContact): IAutoMovieMotionHumanPreparedContact => ({
+      (
+        contact: IAutoMovieMotionHumanPreparedContact,
+      ): IAutoMovieMotionHumanPreparedContact => ({
         ...contact,
         start: contact.start / share,
         end: contact.end / share,

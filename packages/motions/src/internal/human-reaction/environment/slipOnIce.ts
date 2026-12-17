@@ -22,7 +22,9 @@ export function slipOnIce(
     context,
   );
   if (!planted.success) return planted;
-  if (context.carrier !== undefined || context.entry.supports.some(({ support }: (typeof context.entry.supports)[number]): boolean =>
+  if (context.carrier !== undefined || context.entry.supports.some((
+    { support }: (typeof context.entry.supports)[number],
+  ): boolean =>
     support.kind !== "ground" || support.frame !== undefined))
     return humanValidationFailure(context, [{
       kind: "base",
@@ -49,7 +51,8 @@ export function slipOnIce(
         open: "minimum",
       },
     );
-    if (!admitted.success) return humanValidationFailure(context, admitted.errors);
+    if (!admitted.success)
+      return humanValidationFailure(context, admitted.errors);
   }
   const clock: ReturnType<typeof AutoMovieMotionHumanPhases.sequenceResult<"slipped" | "caught", "recovered">> = AutoMovieMotionHumanPhases.sequenceResult(
     context,

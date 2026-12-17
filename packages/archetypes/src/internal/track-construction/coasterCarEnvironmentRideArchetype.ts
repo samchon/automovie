@@ -7,7 +7,9 @@ import type {
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 
 /** Make a coarse single-seat amusement ride car with a level side threshold. */
-export function coasterCarEnvironmentRideArchetype(id: string = "coaster-car"): IAutoMovieModel {
+export function coasterCarEnvironmentRideArchetype(
+  id: string = "coaster-car",
+): IAutoMovieModel {
   function part(
     name: string,
     material: string,

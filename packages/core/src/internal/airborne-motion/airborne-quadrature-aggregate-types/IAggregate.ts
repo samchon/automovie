@@ -23,7 +23,9 @@ export interface IAggregate<
   /**
    * Copy a tree's integral and borrow its roundoff.
    */
-  read(root: IAirborneQuadratureAggregateTypesNode<Panel>): IAirborneQuadratureAggregateTypesRead;
+  read(
+    root: IAirborneQuadratureAggregateTypesNode<Panel>,
+  ): IAirborneQuadratureAggregateTypesRead;
   /**
    * Weigh a tree's panel measures, their weights checked once.
    */

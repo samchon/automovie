@@ -20,46 +20,46 @@ import type {
 } from "@automovie/interface";
 
 import {
-  AutoMovieMotionHumanAuthoring,
-} from "../../primitives/human/authoring/pose/AutoMovieMotionHumanAuthoring";
-import {
-  AutoMovieMotionHumanBase,
-} from "../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
-import {
   AutoMovieMotionHumanFoot,
 } from "../../primitives/human/authoring/foot/AutoMovieMotionHumanFoot";
-import {
-  AutoMovieMotionHumanFrame,
-} from "../../primitives/human/authoring/pose/AutoMovieMotionHumanFrame";
-import {
-  AutoMovieMotionHumanGuard,
-} from "../../primitives/human/authoring/gesture/AutoMovieMotionHumanGuard";
-import {
-  AutoMovieMotionHumanPhases,
-} from "../../primitives/human/authoring/timing/AutoMovieMotionHumanPhases";
-import {
-  AutoMovieMotionHumanPose,
-} from "../../primitives/human/authoring/pose/AutoMovieMotionHumanPose";
 import {
   AutoMovieMotionHumanStep,
 } from "../../primitives/human/authoring/foot/AutoMovieMotionHumanStep";
 import {
-  AutoMovieMotionHumanTrunk,
-} from "../../primitives/human/authoring/pose/AutoMovieMotionHumanTrunk";
-import {
-  AutoMovieMotionHumanVariation,
-} from "../../primitives/human/authoring/variation/AutoMovieMotionHumanVariation";
+  AutoMovieMotionHumanGuard,
+} from "../../primitives/human/authoring/gesture/AutoMovieMotionHumanGuard";
 import {
   AutoMovieMotionHumanWeapon,
 } from "../../primitives/human/authoring/hand/AutoMovieMotionHumanWeapon";
+import {
+  AutoMovieMotionHumanBase,
+} from "../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
+import {
+  AutoMovieMotionHumanAuthoring,
+} from "../../primitives/human/authoring/pose/AutoMovieMotionHumanAuthoring";
+import {
+  AutoMovieMotionHumanFrame,
+} from "../../primitives/human/authoring/pose/AutoMovieMotionHumanFrame";
+import {
+  AutoMovieMotionHumanPose,
+} from "../../primitives/human/authoring/pose/AutoMovieMotionHumanPose";
+import {
+  AutoMovieMotionHumanTrunk,
+} from "../../primitives/human/authoring/pose/AutoMovieMotionHumanTrunk";
+import {
+  AutoMovieMotionHumanPhases,
+} from "../../primitives/human/authoring/timing/AutoMovieMotionHumanPhases";
+import {
+  AutoMovieMotionHumanVariation,
+} from "../../primitives/human/authoring/variation/AutoMovieMotionHumanVariation";
 import { defineHumanCuts } from "../action-cuts/defineHumanCuts";
 import {
   HUMAN_PLACEMENT_BASIS,
   type IHumanPlacementBasisContext,
 } from "../frame-composition/humanPlacementBasis";
-import { isHumanMotionAbort } from "../human-refusal-diagnostics/isHumanMotionAbort";
 import type { IHumanMotionAbortFinding } from "../human-refusal-diagnostics/IHumanMotionAbortFinding";
 import { humanValidationFailure } from "../human-refusal-diagnostics/humanValidationFailure";
+import { isHumanMotionAbort } from "../human-refusal-diagnostics/isHumanMotionAbort";
 import { toHumanMotionError } from "../human-refusal-diagnostics/toHumanMotionError";
 import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import { prepareHumanReachMeasuredTarget } from "../reach-placement/prepareHumanReachMeasuredTarget";
@@ -180,7 +180,8 @@ export function prepareHumanStrikePunch(
     },
     least: 0.12,
   });
-  if (!duration.success) return withContactWarnings(duration, scattered, resolved);
+  if (!duration.success)
+    return withContactWarnings(duration, scattered, resolved);
   const delivery: number = duration.value;
   const recovery: number = AutoMovieMotionHumanVariation.quantity(context, {
     range: STRIKING_RANGES.punchRecovery,
@@ -197,7 +198,8 @@ export function prepareHumanStrikePunch(
       ],
       names: { start: "launch", end: "recovered" },
     });
-  if (!clock.success) return withContactWarnings(clock, scattered, resolved, duration);
+  if (!clock.success)
+    return withContactWarnings(clock, scattered, resolved, duration);
   const phases: IAutoMovieMotionHumanPhases<"deliver" | "drive" | "impact" | "return" | "start" | "end" | "launch" | "recovered"> = clock.value;
   if (demand === "clock")
     return { duration: phases.end, events: phases.events() };
@@ -210,7 +212,8 @@ export function prepareHumanStrikePunch(
           ...(p.technique === "hook" ? { flexion: PUNCH_HOOK_FLEXION } : {}),
         })
       : undefined;
-  if (advance?.success === false) return withContactWarnings(advance, scattered, resolved, duration, clock);
+  if (advance?.success === false)
+    return withContactWarnings(advance, scattered, resolved, duration, clock);
   let travel: IAutoMovieVector3 = advance?.value ?? { x: 0, y: 0, z: 0 };
   const airborne: boolean =
     !context.entry.feet.left.planted || !context.entry.feet.right.planted;
@@ -444,7 +447,9 @@ export function prepareHumanStrikePunch(
     advance,
   );
 
-  function finish(borrowed: () => boolean): ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> {
+  function finish(
+    borrowed: () => boolean,
+  ): ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> {
     try {
       return complete();
     } catch (error: unknown) {

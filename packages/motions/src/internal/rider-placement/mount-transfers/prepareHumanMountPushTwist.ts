@@ -28,7 +28,10 @@ import { prepareHumanMountPushKnee } from "./prepareHumanMountPushKnee";
  */
 export function prepareHumanMountPushTwist(
   body: IAutoMovieMotionHumanBody,
-): (hip: IAutoMovieVector3, goal: IAutoMovieHumanLimbGoal) => IHumanMountPushTwist | null {
+): (
+  hip: IAutoMovieVector3,
+  goal: IAutoMovieHumanLimbGoal,
+) => IHumanMountPushTwist | null {
   const kneeAt: ReturnType<typeof prepareHumanMountPushKnee> = prepareHumanMountPushKnee(
     body,
   );

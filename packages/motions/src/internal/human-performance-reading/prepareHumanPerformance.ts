@@ -108,15 +108,23 @@ export function prepareHumanPerformance(
         prepareFlightGripSeats(self, state.prop.subject, grips);
       const swept: ReturnType<ReturnType<typeof prepareSweep>> = prepareSweep(self, state, seat)();
       const flights: readonly IAutoMovieMotionHumanPropFlight.IFlight[] = swept.value;
-      for (const warning of swept.warnings ?? []) recordHumanMotionFinding(self, warning);
-      if (!swept.success) for (const error of swept.errors) recordHumanMotionFinding(self, error);
+      for (const warning of swept.warnings ??
+        [])
+        recordHumanMotionFinding(self, warning);
+      if (!swept.success)
+        for (const error of swept.errors) recordHumanMotionFinding(self, error);
       state.flights =
         (): readonly IAutoMovieMotionHumanPropFlight.IFlight[] => flights;
       state.activeFlight = prepareSelectHumanFlight(flights, true);
       for (const grip of grips)
-        if (grip.offset === undefined && grip.caught === undefined && grip.rebound === undefined) {
+        if (
+          grip.offset === undefined &&
+          grip.caught === undefined &&
+          grip.rebound === undefined
+        ) {
           try {
-            grip.offset = humanPerformanceHoldSeat(self, state.prop.subject, grips, grip);
+            grip.offset =
+              humanPerformanceHoldSeat(self, state.prop.subject, grips, grip);
           } catch (error) {
             if (!(isHumanMotionAbort(error))) throw error;
             recordHumanRefusal(self, error);
@@ -132,7 +140,8 @@ export function prepareHumanPerformance(
     }
     for (let i: number = firstSeat; i < seats.length; ++i) {
       const seat: IGripSeats = seats[i]!;
-      seat.unseated = seat.unseated.filter((grip): boolean => grip.offset !== undefined);
+      seat.unseated =
+        seat.unseated.filter((grip): boolean => grip.offset !== undefined);
     }
     for (const [index, state] of self.props.entries()) {
       if (changed !== undefined && !changed.has(state.prop.subject)) continue;
@@ -161,7 +170,8 @@ export function prepareHumanPerformance(
       flown,
     );
     if (changed.size !== 0) {
-      seats = seats.filter(({ index }) => !changed.has(self.props[index]!.prop.subject));
+      seats =
+        seats.filter(({ index }) => !changed.has(self.props[index]!.prop.subject));
       prepareProps(indexHumanGripSources(self.people, changed), changed);
     }
   }
@@ -216,14 +226,16 @@ export function prepareHumanPerformance(
       try {
         solved = solveHumanPerformanceSoft(self, state);
       } catch (error) {
-        if (!isHumanMotionAbort(error) || error.structural === true) throw error;
+        if (!isHumanMotionAbort(error) || error.structural === true)
+          throw error;
         const diagnostics: IAutoMovieMotionError[] = [];
         recordHumanRefusal({ diagnostics }, error);
         solved = { success: false, value: null, errors: diagnostics };
       }
       state.soft = solved;
       if (!solved.success) self.diagnostics?.push(...solved.errors);
-      if (solved.warnings !== undefined) self.diagnostics?.push(...solved.warnings);
+      if (solved.warnings !== undefined)
+        self.diagnostics?.push(...solved.warnings);
     }
   return hits;
 }
@@ -237,7 +249,8 @@ function discardUnseated(
   for (const grip of grips) if (grip.offset !== undefined) grips[kept++] = grip;
   if (kept === grips.length) return;
   grips.length = kept;
-  if (state.prop.motion === undefined) state.custody = prepareSelectFixedHumanCustody(grips);
+  if (state.prop.motion === undefined)
+    state.custody = prepareSelectFixedHumanCustody(grips);
 }
 
 /**
@@ -259,7 +272,8 @@ function retractRefusedCustody(
       for (const source of person.sources) {
         const segment: IAutoMovieMotionHumanSegment | undefined =
           source.type === "hold" ? source.hold.source : source.segment;
-        if (segment !== undefined && rejected.has(segment.entry)) changed.add(subject);
+        if (segment !== undefined && rejected.has(segment.entry))
+          changed.add(subject);
       }
   for (const [index, flights] of flown.entries())
     if (flights.some(({ source }) => rejected.has(source.entry)))

@@ -64,27 +64,38 @@ export function expressiveCoinVanishReveal(
   const phases: IAutoMovieMotionHumanPhases<
     "opening" | "emptyHandShown" | "displayEnded" | "start" | "end"
   > = timed.value;
-  return withContactWarnings(prepareCoinDisplay(context, {
-    clocks: [phases],
-    operands: [
-      {
-        type: "custodyCarry",
-        props: { prop: coin, sides: [holder.value], start: "start", end: "end" },
-      },
-      {
-        type: "handSequence",
-        props: {
-          side,
-          keys: [
-            { time: "emptyHandShown", digits: open, stop: true },
-            { time: "displayEnded", digits: [], stop: true },
-          ],
-          back: "end",
+  return withContactWarnings(
+    prepareCoinDisplay(context, {
+      clocks: [phases],
+      operands: [
+        {
+          type: "custodyCarry",
+          props: {
+            prop: coin,
+            sides: [holder.value],
+            start: "start",
+            end: "end",
+          },
         },
+        {
+          type: "handSequence",
+          props: {
+            side,
+            keys: [
+              { time: "emptyHandShown", digits: open, stop: true },
+              { time: "displayEnded", digits: [], stop: true },
+            ],
+            back: "end",
+          },
+        },
+      ],
+      get interrupts(): ReturnType<typeof recoveryCuts> {
+        return recoveryCuts("displayEnded");
       },
-    ],
-    get interrupts(): ReturnType<typeof recoveryCuts> {
-      return recoveryCuts("displayEnded");
-    },
-  }), hand, holder, duration, timed);
+    }),
+    hand,
+    holder,
+    duration,
+    timed,
+  );
 }

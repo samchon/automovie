@@ -7,9 +7,9 @@ import type {
   IAutoMovieSolidTrim,
 } from "@automovie/interface";
 
+import { AutoMovieCoreSplineCurve } from "../../geometry/curve/AutoMovieCoreSplineCurve";
 import type { AutoMovieCoreSolidTrim } from "../../geometry/solid/AutoMovieCoreSolidTrim";
 import { AutoMovieCoreSolidVector } from "../../geometry/solid/AutoMovieCoreSolidVector";
-import { AutoMovieCoreSplineCurve } from "../../geometry/curve/AutoMovieCoreSplineCurve";
 import { readGeometryFailureReason } from "../geometry-result/readGeometryFailureReason";
 import { solidFootOf } from "../solid-join/solidFootOf";
 import { solidRibbonFromJet } from "../solid-join/solidRibbonFromJet";
@@ -198,7 +198,10 @@ export function solidTrimCreate(
     // Read `surface.jet(u, v)` once to compute both the transverse direction
     // and the G2 cross-jet ribbon instead of sampling the surface twice.
     const [u, v, du, dv]: [number, number, number, number] = at(t);
-    const sampled: ReturnType<IAutoMovieSolidSurface["jet"]> = surface.jet(u, v);
+    const sampled: ReturnType<IAutoMovieSolidSurface["jet"]> = surface.jet(
+      u,
+      v,
+    );
     if (!sampled.success) return sampled;
     const j: IAutoMovieSolidSurface.IJet = sampled.value;
     let dirU: number = 0;

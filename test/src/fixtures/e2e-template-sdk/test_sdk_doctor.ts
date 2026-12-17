@@ -21,11 +21,25 @@ export function test_sdk_doctor(): void {
     readFileSync(manifest, "utf8"),
   );
   const entry: string = path.join(
-    "test", "features", "sdk", "internal", "draft", "subjects.ts",
+    "test",
+    "features",
+    "sdk",
+    "internal",
+    "draft",
+    "subjects.ts",
   );
-  const executable: string = path.resolve(path.dirname(manifest), bin.automovie);
+  const executable: string = path.resolve(
+    path.dirname(manifest),
+    bin.automovie,
+  );
   const args: string[] = [
-    executable, "check", "--preflight", "--module", entry, "--subject", "moving",
+    executable,
+    "check",
+    "--preflight",
+    "--module",
+    entry,
+    "--subject",
+    "moving",
   ];
   const options: SpawnSyncOptionsWithStringEncoding = {
     cwd: root,
@@ -45,11 +59,16 @@ export function test_sdk_doctor(): void {
     options,
   );
   const elapsed: number = performance.now() - start;
-  console.log(`Installed CLI preflight took ${elapsed.toFixed(1)} ms including startup.`);
+  console.log(
+    `Installed CLI preflight took ${elapsed.toFixed(1)} ms including startup.`,
+  );
   assert.ifError(result.error);
   assert.equal(result.status, 0, result.stderr + result.stdout);
   assert.match(result.stdout, /^subject moving\r?$/mu);
   assert.match(result.stdout, /^preflight moving \d+\.\d ms\r?$/mu);
   console.log(result.stdout.trim());
-  assert.ok(elapsed < 5_000, `Expected installed preflight under 5 s, got ${elapsed} ms`);
+  assert.ok(
+    elapsed < 5_000,
+    `Expected installed preflight under 5 s, got ${elapsed} ms`,
+  );
 }

@@ -1,8 +1,8 @@
+import type { IAutoMovieRenderTextureCost } from "../material/IAutoMovieRenderTextureCost";
 import type { IAutoMovieRenderAnalysisGap } from "./IAutoMovieRenderAnalysisGap";
 import type { IAutoMovieRenderInstanceSetCost } from "./IAutoMovieRenderInstanceSetCost";
 import type { IAutoMovieRenderModelCost } from "./IAutoMovieRenderModelCost";
 import type { IAutoMovieRenderOwnerCost } from "./IAutoMovieRenderOwnerCost";
-import type { IAutoMovieRenderTextureCost } from "../material/IAutoMovieRenderTextureCost";
 import type { IAutoMovieRenderTotals } from "./IAutoMovieRenderTotals";
 
 /**

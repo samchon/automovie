@@ -20,7 +20,10 @@ export function prepareHumanDriveKeys(
   const errors: IAutoMovieMotionError[] = [];
   // The reader and polynomial encoder must see identical seconds, values and rates.
   const keys: IAutoMovieMotionScalarKey[] = props.keys.map(
-    (key: IAutoMovieMotionScalarKey, index: number): IAutoMovieMotionScalarKey => {
+    (
+      key: IAutoMovieMotionScalarKey,
+      index: number,
+    ): IAutoMovieMotionScalarKey => {
       // Infer the discriminant from the typed key to narrow it with a single live read.
       const { type, time, value } = key;
       check(index, "time", time);
@@ -34,17 +37,20 @@ export function prepareHumanDriveKeys(
   );
   if (errors.length !== 0) return { success: false, errors, value: null };
   const curve: ReturnType<typeof prepareHumanCurveResult> = prepareHumanCurveResult(
-    { type: "scalar", keys }, context,
+    { type: "scalar", keys },
+    context,
   );
   if (!curve.success) return curve;
   return {
     ...curve,
     value: prepareHumanPart({
-      drives: [{
-        prop: props.prop,
-        articulation: props.articulation,
-        travel: prepareHumanDriveCurve(keys, curve.value),
-      }],
+      drives: [
+        {
+          prop: props.prop,
+          articulation: props.articulation,
+          travel: prepareHumanDriveCurve(keys, curve.value),
+        },
+      ],
     }),
   };
 

@@ -1,4 +1,3 @@
-
 /** Resolved dependencies for the production motion take. */
 export interface IMotionTakeGraph {
   files: { path: string; sha256: string }[];

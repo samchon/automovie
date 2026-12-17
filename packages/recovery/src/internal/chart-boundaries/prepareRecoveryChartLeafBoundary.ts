@@ -17,7 +17,11 @@ export function prepareRecoveryChartLeafBoundary(
   input: IAutoMovieRecoveryChartLeafFit.IInput,
   registry: IAutoMovieRecoveryChartLeafControls.IResult,
 ): IAutoMovieResult<(Readonly<AutoMovieVector3Tuple> | null)[], IAutoMovieRecoveryError.IAdmission, null> {
-  function refuse(path: string, value: unknown, reason: string): IAutoMovieResult.IFailure<null, IAutoMovieRecoveryError.IAdmission> {
+  function refuse(
+    path: string,
+    value: unknown,
+    reason: string,
+  ): IAutoMovieResult.IFailure<null, IAutoMovieRecoveryError.IAdmission> {
     return refuseRecoveryAdmission(
       path,
       value,

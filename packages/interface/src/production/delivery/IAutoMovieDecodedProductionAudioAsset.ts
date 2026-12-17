@@ -1,5 +1,5 @@
-import type { IAutoMovieProductionAudioProcessing } from "./IAutoMovieProductionAudioProcessing";
 import type { IAutoMovieProductionWaveSourceFormat } from "../scene/IAutoMovieProductionWaveSourceFormat";
+import type { IAutoMovieProductionAudioProcessing } from "./IAutoMovieProductionAudioProcessing";
 
 /**
  * One decoded WAVE source: its declared facts, the processing applied, and mono

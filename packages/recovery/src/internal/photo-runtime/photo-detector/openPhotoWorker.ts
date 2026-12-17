@@ -18,7 +18,9 @@ export async function openPhotoWorker(
     signal.removeEventListener("abort", close);
     worker.terminate();
   }
-  function send<T>(input: IPhotoWorkerRequest): Promise<IPhotoDetectorResult<T>> {
+  function send<T>(
+    input: IPhotoWorkerRequest,
+  ): Promise<IPhotoDetectorResult<T>> {
     return new Promise((resolve, reject): void => {
       function release(): void {
         signal.removeEventListener("abort", abort);

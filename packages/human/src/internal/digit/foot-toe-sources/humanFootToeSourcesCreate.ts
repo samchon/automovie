@@ -14,13 +14,13 @@ import { humanFootConnectionChord } from "../../foot/foot-connection/humanFootCo
 import { HUMAN_FOOT_PLACES_TOES } from "../../foot/foot-places/HUMAN_FOOT_PLACES_TOES";
 import { HUMAN_FOOT_PRIOR_CASCADE_FOOT } from "../../foot/foot-prior/HUMAN_FOOT_PRIOR_CASCADE_FOOT";
 import { HUMAN_FOOT_PRIOR_PRIOR } from "../../foot/foot-prior/HUMAN_FOOT_PRIOR_PRIOR";
-import { humanFootSourceFromControls } from "../../foot/foot-source/humanFootSourceFromControls";
 import { humanFootSourceAt } from "../../foot/foot-source/humanFootSourceAt";
+import { humanFootSourceFromControls } from "../../foot/foot-source/humanFootSourceFromControls";
 import { humanDigitInterimWalk } from "../digit-interim/humanDigitInterimWalk";
 import { HUMAN_FOOT_TOE_GAP } from "../foot-toe-spacing/HUMAN_FOOT_TOE_GAP";
 import { humanToeVerticalCreate } from "../toe-vertical/humanToeVerticalCreate";
-import { humanFootToeSourcesNames } from "./humanFootToeSourcesNames";
 import type { IToeLine } from "./IToeLine";
+import { humanFootToeSourcesNames } from "./humanFootToeSourcesNames";
 
 /**
  * Generate skin attachments from the identical actual foot input, without a
@@ -262,7 +262,10 @@ export function humanFootToeSourcesCreate(
     },
   );
 
-  const spans: ((s: number) => number)[] = lines.slice(1).map((right: IToeLine, index: number) => {
+  const spans: ((s: number) => number)[] = lines.slice(1).map((
+    right: IToeLine,
+    index: number,
+  ) => {
     const left: IToeLine = lines[index]!;
     const start: number = Math.max(left.start, right.start);
     const end: number = Math.min(left.end, right.end);
@@ -281,7 +284,10 @@ export function humanFootToeSourcesCreate(
     return (s: number): number =>
       a + (Math.max(start, Math.min(end, s)) - start) * slope;
   });
-  return toes.map((toe: IAutoMovieHumanFootToeSources.ICandidate, index: number): IAutoMovieHumanFootToeSources.ICandidate => {
+  return toes.map((
+    toe: IAutoMovieHumanFootToeSources.ICandidate,
+    index: number,
+  ): IAutoMovieHumanFootToeSources.ICandidate => {
     const line: IToeLine = lines[index]!;
     // The section's +v side points medially on the left foot.
     const positive: ((s: number) => number) | undefined = spans[sign > 0 ? index - 1 : index];

@@ -1,8 +1,8 @@
 import type { IAutoMovieHumanNativeFields } from "@automovie/interface";
 
 import type { IHumanModeAOwnerSpec } from "./IHumanModeAOwnerSpec";
-import type { IHumanNativeModeAAdaptResult } from "./IHumanNativeModeAAdaptResult";
 import type { IHumanNativeEditCoverage } from "./IHumanNativeEditCoverage";
+import type { IHumanNativeModeAAdaptResult } from "./IHumanNativeModeAAdaptResult";
 
 /**
  * Prepared closed-form adapter mapping `IAutoMovieHumanNativeFields`

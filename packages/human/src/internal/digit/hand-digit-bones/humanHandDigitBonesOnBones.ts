@@ -132,12 +132,11 @@ export function humanHandDigitBonesOnBones(
   const thumb: boolean = rootAt === 0;
   const base: (s: number) => [number, number, number] = thumb && d.sectionKnots === undefined
     ? prepareFormBase()
-    : humanDigitProfileSpan(size(rootAt), [
-        rootAt,
-        joints[0]!,
-        joints[1]!,
-        formCap,
-      ], d.sectionKnots);
+    : humanDigitProfileSpan(
+        size(rootAt),
+        [rootAt, joints[0]!, joints[1]!, formCap],
+        d.sectionKnots,
+      );
   const profile: IAutoMovieHumanDigitProfile.IInput = {
     base,
     root: rootAt,

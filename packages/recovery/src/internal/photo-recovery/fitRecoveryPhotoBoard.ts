@@ -23,11 +23,14 @@ export function fitRecoveryPhotoBoard(
   policy: IRecoveryPhotoCalibrationPolicy,
   budget: IRecoveryPhotoBoardBudget,
 ): IRecoveryPhotoBoardFit {
-  function fit(selected: readonly IRecoveryPhotoCorner[]): readonly number[] | null {
+  function fit(
+    selected: readonly IRecoveryPhotoCorner[],
+  ): readonly number[] | null {
     const result: ReturnType<typeof fitRecoveryHomography> = fitRecoveryHomography(
       selected.map((corner: IRecoveryPhotoCorner) => corner.site),
       selected.map((corner: IRecoveryPhotoCorner) => corner.pixel),
-      policy.minimumRatio, budget.maxSingularSweeps,
+      policy.minimumRatio,
+      budget.maxSingularSweeps,
     );
     return result.success ? result.value.matrix : null;
   }
@@ -42,15 +45,25 @@ export function fitRecoveryPhotoBoard(
     const indices: number[] = [];
     let total: number = 0;
     for (const [i, corner] of corners.entries()) {
-      const q: AutoMovieVector3Tuple = AutoMovieCoreMatrix3.apply(matrix, [...corner.site, 1]);
+      const q: AutoMovieVector3Tuple = AutoMovieCoreMatrix3.apply(matrix, [
+        ...corner.site,
+        1,
+      ]);
       if (q[2] === 0) continue;
-      const error: number = Math.hypot(q[0] / q[2] - corner.pixel[0], q[1] / q[2] - corner.pixel[1]);
+      const error: number = Math.hypot(
+        q[0] / q[2] - corner.pixel[0],
+        q[1] / q[2] - corner.pixel[1],
+      );
       if (error <= policy.supportPx) {
         indices.push(i);
         total += error;
       }
     }
-    if (indices.length > best.length || (indices.length === best.length && total < bestError)) {
+    if (
+      indices.length > best.length ||
+      (indices.length === best.length &&
+      total < bestError)
+    ) {
       best = indices;
       bestError = total;
       if (best.length === corners.length) {
@@ -61,11 +74,15 @@ export function fitRecoveryPhotoBoard(
   }
   if (best.length < 4 || best.length < policy.minimumSupport * corners.length)
     throw recoveryPhotoNumericalError("photo-board: insufficient homography support");
-  const accepted: IRecoveryPhotoCorner[] = best.map((index: number): IRecoveryPhotoCorner => corners[index]!);
+  const accepted: IRecoveryPhotoCorner[] = best.map(
+    (index: number): IRecoveryPhotoCorner => corners[index]!,
+  );
   const homography: readonly number[] | null = fit(accepted);
-  if (homography === null) throw recoveryPhotoNumericalError("photo-board: degenerate consensus");
+  if (homography === null)
+    throw recoveryPhotoNumericalError("photo-board: degenerate consensus");
   const membership: Set<number> = new Set(best);
   const rejected: number[] = [];
-  for (let i: number = 0; i < corners.length; i++) if (!membership.has(i)) rejected.push(i);
+  for (let i: number = 0; i < corners.length; i++)
+    if (!membership.has(i)) rejected.push(i);
   return { homography, corners: accepted, rejected };
 }

@@ -51,10 +51,16 @@ export function separateUnderwear(
   function sweep(): void {
     for (let v: number = 0; v < count; ++v) {
       if (!moved[v]) continue;
-      for (let i: number = 3 * v; i < 3 * v + 3; ++i) ends[i] = start[i]! + scale[v]! * excess[i]!;
+      for (let i: number = 3 *
+        v; i < 3 * v + 3; ++i)
+        ends[i] = start[i]! + scale[v]! * excess[i]!;
     }
     for (let f: number = 0; f < faces; ++f) {
-      active[f] = moved[indices[3 * f]!]! | moved[indices[3 * f + 1]!]! | moved[indices[3 * f + 2]!]!;
+      active[f] =
+        moved[indices[3 *
+        f]!]! | moved[indices[3 * f +
+        1]!]! | moved[indices[3 * f +
+        2]!]!;
       if (!active[f]) continue;
       for (let k: number = 0; k < 3; ++k) {
         let low: number = Infinity;
@@ -71,7 +77,16 @@ export function separateUnderwear(
   }
   function apart(f: number, g: number): boolean {
     for (let k: number = 0; k < 3; ++k)
-      if (boxes[6 * f + k]! > boxes[6 * g + k + 3]! || boxes[6 * g + k]! > boxes[6 * f + k + 3]!)
+      if (
+        boxes[6 * f +
+        k]! > boxes[6 * g +
+        k +
+        3]! ||
+        boxes[6 * g +
+        k]! > boxes[6 * f +
+        k +
+        3]!
+      )
         return true;
     return false;
   }
@@ -111,13 +126,17 @@ export function separateUnderwear(
       axis[j] = line;
       axis[3 + j] = mean;
     }
-    const length: number = Math.sqrt(axis[0]! ** 2 + axis[1]! ** 2 + axis[2]! ** 2);
+    const length: number = Math.sqrt(
+      axis[0]! ** 2 + axis[1]! ** 2 + axis[2]! ** 2,
+    );
     let near: number = -Infinity;
     let far: number = Infinity;
     let first: number = 0;
     let second: number = 0;
     for (let k: number = 0; k < 6; ++k) {
-      const along: number = six[3 * k]! * axis[0]! + six[3 * k + 1]! * axis[1]! +
+      const along: number = six[3 *
+        k]! * axis[0]! + six[3 * k +
+        1]! * axis[1]! +
         six[3 * k + 2]! * axis[2]!;
       const square: number = (six[18 + 3 * k]! - axis[3]!) ** 2 +
         (six[19 + 3 * k]! - axis[4]!) ** 2 + (six[20 + 3 * k]! - axis[5]!) ** 2;
@@ -168,7 +187,10 @@ export function separateUnderwear(
   while (buckets < entries) buckets *= 2;
   const mask: number = buckets - 1;
   function bucket(i: number, j: number, k: number): number {
-    return (Math.imul(i, 73856093) ^ Math.imul(j, 19349663) ^ Math.imul(k, 83492791)) & mask;
+    return (Math.imul(i, 73856093) ^
+      Math.imul(j, 19349663) ^
+      Math.imul(k, 83492791)) &
+      mask;
   }
   // Bucket h lists members[head[h]] up to members[head[h + 1]], with each
   // triangle filed under every cell its box meets.
@@ -189,7 +211,13 @@ export function separateUnderwear(
   for (let f: number = 0; f < faces; ++f) cells(f, true);
   function adjacent(f: number, g: number): boolean {
     for (let k: number = 3 * f; k < 3 * f + 3; ++k)
-      for (let l: number = 3 * g; l < 3 * g + 3; ++l) if (indices[k] === indices[l]) return true;
+      for (let l: number = 3 *
+        g; l < 3 * g + 3; ++l)
+        if (
+        indices[k] ===
+        indices[l]
+      )
+        return true;
     return false;
   }
 
@@ -219,7 +247,13 @@ export function separateUnderwear(
     next[v] = Math.min(next[v]!, Math.max(0, (t * s - (1 - t) * r) / 2));
   }
   // Point p against triangle q, r, s, or edge p, q against edge r, s.
-  function meet(p: number, q: number, r: number, s: number, edges: boolean): void {
+  function meet(
+    p: number,
+    q: number,
+    r: number,
+    s: number,
+    edges: boolean,
+  ): void {
     if (!(moved[p]! | moved[q]! | moved[r]! | moved[s]!)) return;
     for (let k: number = 0; k < 3; ++k) {
       const a: number = 3 * p + k;
@@ -230,7 +264,12 @@ export function separateUnderwear(
       const high: number = Math.max(anchors[b]!, ends[b]!);
       let first: number = Math.min(anchors[a]!, ends[a]!);
       let last: number = Math.max(anchors[a]!, ends[a]!);
-      let other: number = Math.min(anchors[c]!, ends[c]!, anchors[d]!, ends[d]!);
+      let other: number = Math.min(
+        anchors[c]!,
+        ends[c]!,
+        anchors[d]!,
+        ends[d]!,
+      );
       let top: number = Math.max(anchors[c]!, ends[c]!, anchors[d]!, ends[d]!);
       if (edges) {
         first = Math.min(first, low);
@@ -259,7 +298,8 @@ export function separateUnderwear(
     const w: number = indices[3 * b + 2]!;
     for (let k: number = 0; k < 3; ++k) {
       const p: number = indices[3 * a + k]!;
-      if (owners[a]! & 1 << k && p !== u && p !== v && p !== w) meet(p, u, v, w, false);
+      if (owners[a]! & 1 << k && p !== u && p !== v && p !== w)
+        meet(p, u, v, w, false);
     }
   }
   function pair(f: number, g: number): void {
@@ -301,7 +341,7 @@ export function separateUnderwear(
           }
         }
   }
-  for (let initial: boolean = true; ; initial = false) {
+  for (let initial: boolean = true;; initial = false) {
     next.set(scale);
     stamps.fill(-1);
     for (let f: number = 0; f < faces; ++f) if (active[f]) query(f, initial);

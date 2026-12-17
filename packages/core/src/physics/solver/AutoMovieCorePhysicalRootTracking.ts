@@ -9,11 +9,11 @@ import type {
 
 import { physicalRootMoment } from "../../internal/physical-root-tracking/physicalRootMoment";
 import { preparePhysicalRootTracking } from "../../internal/physical-root-tracking/preparePhysicalRootTracking";
-import { AutoMovieCorePhysicalIcpController } from "./AutoMovieCorePhysicalIcpController";
-import type { AutoMovieCorePhysicalStanceBalance } from "../dynamics/AutoMovieCorePhysicalStanceBalance";
-import type { AutoMovieCoreXpbdBody } from "./AutoMovieCoreXpbdBody";
-import type { IAutoMovieCorePhysicalBalanceTrace } from "../dynamics/IAutoMovieCorePhysicalBalanceTrace";
 import type { IAutoMovieCorePhysicalBinding } from "../constraint/IAutoMovieCorePhysicalBinding";
+import type { AutoMovieCorePhysicalStanceBalance } from "../dynamics/AutoMovieCorePhysicalStanceBalance";
+import type { IAutoMovieCorePhysicalBalanceTrace } from "../dynamics/IAutoMovieCorePhysicalBalanceTrace";
+import { AutoMovieCorePhysicalIcpController } from "./AutoMovieCorePhysicalIcpController";
+import type { AutoMovieCoreXpbdBody } from "./AutoMovieCoreXpbdBody";
 
 /** The root tracker's stance moment and input. */
 export namespace AutoMovieCorePhysicalRootTracking {

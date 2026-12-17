@@ -1,6 +1,6 @@
 import type { IAutoMovieVector2 } from "../geometry/primitive/IAutoMovieVector2";
-import type { IAutoMovieGarmentEdge } from "./IAutoMovieGarmentEdge";
 import type { IAutoMovieGarmentDart } from "./IAutoMovieGarmentDart";
+import type { IAutoMovieGarmentEdge } from "./IAutoMovieGarmentEdge";
 
 /** One material chart, in metres with local +Y up. */
 export interface IAutoMovieGarmentPanel {

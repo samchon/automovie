@@ -40,15 +40,31 @@ async function prepareTrack(): Promise<AutoMovieMotionTracks.IBaked> {
     }).node,
   });
   const input: AutoMovieMotionTracks.IInput = {
-    source: { performance, paths: { actor: "cast/actor" }, start: 0.25, end: 0.5 },
+    source: {
+      performance,
+      paths: { actor: "cast/actor" },
+      start: 0.25,
+      end: 0.5,
+    },
     times: [0, 0.25, 0],
     props: ["ball"],
   };
-  assert.throws(() => AutoMovieMotionTracks.bake({ ...input, times: [0.26] }), /outside/u);
-  const result: AutoMovieMotionTracks.IBaked = AutoMovieMotionTracks.bake(input);
+  assert.throws(
+    () => AutoMovieMotionTracks.bake({ ...input, times: [0.26] }),
+    /outside/u,
+  );
+  const result: AutoMovieMotionTracks.IBaked = AutoMovieMotionTracks.bake(
+    input,
+  );
   buffer.position.x = 99;
-  assert.deepEqual(result.samples[0]!.poses.actor, performance.pose("actor")(0.25));
-  assert.deepEqual(result.samples[1]!.poses.actor, performance.pose("actor")(0.5));
+  assert.deepEqual(
+    result.samples[0]!.poses.actor,
+    performance.pose("actor")(0.25),
+  );
+  assert.deepEqual(
+    result.samples[1]!.poses.actor,
+    performance.pose("actor")(0.5),
+  );
   return result;
 }
 

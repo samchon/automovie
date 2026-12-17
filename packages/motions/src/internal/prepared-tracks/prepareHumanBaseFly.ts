@@ -239,14 +239,19 @@ export function prepareHumanBaseFly<Instant extends string>(
         if (!lifted.success) return { ...lifted, warnings };
         tracks.push(lifted.value);
         const enteredToes = entry.pose.joints.find(({ bone }) => bone === toes);
-        if (keys.some(({ posture }) => (posture.joints[toes]?.[0] ?? 0) !== (enteredToes?.flexion ?? 0)))
+        if (
+          keys.some(({ posture }) => (posture.joints[toes]?.[0] ?? 0) !== (enteredToes?.flexion ?? 0))
+        )
           tracks.push(prepareHumanJointTrack({
             start,
             end: clear,
             bone: toes,
             blend: "replace",
             angles: [
-              ...keys.map(({ time, posture }, index): AutoMovieCoreMotionKeyCurve.IVectorKey => ({
+              ...keys.map((
+                { time, posture },
+                index,
+              ): AutoMovieCoreMotionKeyCurve.IVectorKey => ({
                 type: index === 0 ? "stop" : "pass",
                 time,
                 value: {

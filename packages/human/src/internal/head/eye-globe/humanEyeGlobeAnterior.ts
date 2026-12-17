@@ -18,7 +18,8 @@ export function humanEyeGlobeAnterior(
 ): number | null {
   if (rho <= humanEyeGlobeDimensions.limbusRadius)
     return (
-      g.cornealCentre + Math.sqrt(humanEyeGlobeDimensions.cornealRadius ** 2 - rho ** 2)
+      g.cornealCentre +
+        Math.sqrt(humanEyeGlobeDimensions.cornealRadius ** 2 - rho ** 2)
     );
   if (rho >= humanEyeGlobeDimensions.radial) return null;
   return g.axial * Math.sqrt(1 - (rho / humanEyeGlobeDimensions.radial) ** 2);

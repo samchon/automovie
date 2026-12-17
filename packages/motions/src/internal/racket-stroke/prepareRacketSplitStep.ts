@@ -7,8 +7,8 @@ import type {
   IAutoMovieMotionHumanRacket,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanBase } from "../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanFoot } from "../../primitives/human/authoring/foot/AutoMovieMotionHumanFoot";
+import { AutoMovieMotionHumanBase } from "../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanPhases } from "../../primitives/human/authoring/timing/AutoMovieMotionHumanPhases";
 import { admitHumanEntryHeld } from "../action-entry/admitHumanEntryHeld";
 import { admitHumanEntryPlanted } from "../action-entry/admitHumanEntryPlanted";
@@ -77,8 +77,15 @@ export function prepareRacketSplitStep(
     flights: [{ start: "takeoff", end: "touchdown" }],
     contacts: (["left", "right"] as const).flatMap(
       (side): IAutoMovieMotionHumanBase.ISupportContact<string>[] => [
-        { ...AutoMovieMotionHumanFoot.entryContact(context, side), end: "takeoff" },
-        { effector: { type: "foot", point: "sole", side }, target: split.feet[side], start: "touchdown" },
+        {
+          ...AutoMovieMotionHumanFoot.entryContact(context, side),
+          end: "takeoff",
+        },
+        {
+          effector: { type: "foot", point: "sole", side },
+          target: split.feet[side],
+          start: "touchdown",
+        },
       ],
     ),
     balance: "free",

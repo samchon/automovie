@@ -19,7 +19,9 @@ import type { IAutoMovieLoftSectionPhase } from "./IAutoMovieLoftSectionPhase";
  */
 export namespace IAutoMovieLoftSectionNative {
   /** Read one phase of prepared local geometry in radians. */
-  export type Reader<T> = (phi: number) => IAutoMovieResult<T, IAutoMovieGeometryError, null>;
+  export type Reader<T> = (
+    phi: number,
+  ) => IAutoMovieResult<T, IAutoMovieGeometryError, null>;
 
   /** Original point reader with an optional bound on a uniform polar grid. */
   export interface IPointGrid {

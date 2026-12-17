@@ -11,7 +11,9 @@ export function sharesTerminalCarrier(
     if (contact.part === "leftFoot") left ??= contact.support;
     else if (contact.part === "rightFoot") right ??= contact.support;
     if (left !== undefined && right !== undefined)
-      return left.kind === "prop" && right.kind === "prop" && left.subject === right.subject;
+      return left.kind === "prop" &&
+        right.kind === "prop" &&
+        left.subject === right.subject;
   }
   return false;
 }

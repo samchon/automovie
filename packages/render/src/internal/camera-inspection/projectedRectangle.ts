@@ -6,7 +6,11 @@ import type { ICameraPixelRectangle } from "./ICameraPixelRectangle";
  * The delivery rectangle enclosing box corners, with a safe whole-frame
  * fallback.
  */
-export function projectedRectangle(bounds: Box3, projection: Matrix4, clip: boolean = true): ICameraPixelRectangle {
+export function projectedRectangle(
+  bounds: Box3,
+  projection: Matrix4,
+  clip: boolean = true,
+): ICameraPixelRectangle {
   const corner: Vector4 = new Vector4();
   let minX: number = Infinity;
   let minY: number = Infinity;

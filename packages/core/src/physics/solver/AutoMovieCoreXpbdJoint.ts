@@ -41,9 +41,13 @@ export class AutoMovieCoreXpbdJoint {
   /** The chart's prepared rotation and direction operations. */
   public readonly chart: AutoMovieCoreXpbdJoint.IChart | undefined;
   /** Project the live relative rotation into the joint's profile limits. */
-  public readonly project: (relative: IAutoMovieQuaternion) => IAutoMovieQuaternion;
+  public readonly project: (
+    relative: IAutoMovieQuaternion,
+  ) => IAutoMovieQuaternion;
   /** Apply the clinical swing-twist limit when declared. */
-  public readonly limit: ((relative: IAutoMovieQuaternion) => IAutoMovieQuaternion) | undefined;
+  public readonly limit: ((
+    relative: IAutoMovieQuaternion,
+  ) => IAutoMovieQuaternion) | undefined;
   /** Its free axes, in the profile's order. */
   public readonly axes: readonly AutoMovieCoreXpbdJoint.IAxis[];
   /** Read its motion directions, free then locked, at a relative rotation. */

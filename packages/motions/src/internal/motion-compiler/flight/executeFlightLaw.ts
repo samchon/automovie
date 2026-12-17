@@ -3,14 +3,14 @@ import type {
   IAutoMovieMotionBinding,
   IAutoMovieMotionFlightBounce,
   IAutoMovieMotionFlightContinuation,
-  IAutoMovieMotionFlightLaunch,
-  IAutoMovieMotionFlightPlane,
-  IAutoMovieMotionProgramError,
   IAutoMovieMotionFlightContinuationLaw,
   IAutoMovieMotionFlightImpactLaw,
+  IAutoMovieMotionFlightLaunch,
   IAutoMovieMotionFlightLaunchLaw,
+  IAutoMovieMotionFlightPlane,
   IAutoMovieMotionOccurrence,
   IAutoMovieMotionOutput,
+  IAutoMovieMotionProgramError,
   IAutoMovieResult,
 } from "@automovie/interface";
 
@@ -55,8 +55,14 @@ export function executeFlightLaw(
   const next: IFlightHistory = run.next.flight ??= {};
   const memo: IFlightMemo = run.flight ??= {};
 
-  function detach(address: IAutoMovieMotionOccurrence): IAutoMovieMotionOccurrence {
-    return { root: address.root, path: [...address.path], iterations: [...address.iterations] };
+  function detach(
+    address: IAutoMovieMotionOccurrence,
+  ): IAutoMovieMotionOccurrence {
+    return {
+      root: address.root,
+      path: [...address.path],
+      iterations: [...address.iterations],
+    };
   }
 
   function prepare<Input, Dependency, Value>(
@@ -65,21 +71,39 @@ export function executeFlightLaw(
     dependency: Dependency,
     prior: IFlightGeneration<Input, Dependency, Value> | undefined,
     current: Map<Input, IFlightGeneration<Input, Dependency, Value>>,
-    compute: (dependency: Dependency, input: Input) => IAutoMovieResult<Value, IAutoMovieCoreKernelError, null>,
+    compute: (
+      dependency: Dependency,
+      input: Input,
+    ) => IAutoMovieResult<Value, IAutoMovieCoreKernelError, null>,
   ): IAutoMovieResult<IFlightGeneration<Input, Dependency, Value>, IAutoMovieMotionProgramError, null> {
-    const cached: IFlightGeneration<Input, Dependency, Value> | undefined = current.get(input);
-    let record: IFlightGeneration<Input, Dependency, Value> | undefined = cached !== undefined && Object.is(cached.generation, generation) ? cached : prior;
+    const cached: IFlightGeneration<Input, Dependency, Value> | undefined = current.get(
+      input,
+    );
+    let record: IFlightGeneration<Input, Dependency, Value> | undefined = cached !== undefined && Object.is(cached.generation, generation)
+      ? cached
+      : prior;
     if (record !== undefined && record.input === input && record.dependency === dependency &&
         Object.is(record.generation, generation)) {
       run.trace?.({
-        type: "shared", slot, canonical: record.producer?.path.at(-1) ?? slot, versions: [generation],
-        producer: record.producer === undefined ? undefined : detach(record.producer),
+        type: "shared",
+        slot,
+        canonical: record.producer?.path.at(-1) ?? slot,
+        versions: [generation],
+        producer: record.producer === undefined
+          ? undefined
+          : detach(record.producer),
         producerGeneration: record.producerGeneration,
         generation: run.generation,
-        execution: { ...detach(occurrence), attempt: 0, consumer: slot, stage: "binding" },
+        execution: {
+          ...detach(occurrence),
+          attempt: 0,
+          consumer: slot,
+          stage: "binding",
+        },
       });
     } else {
-      if (run.trace !== undefined) countMotionWork(run.trace, run.generation, occurrence, "prepare");
+      if (run.trace !== undefined)
+        countMotionWork(run.trace, run.generation, occurrence, "prepare");
       const result: ReturnType<typeof compute> = compute(dependency, input);
       if (!result.success) return refused(result.errors);
       record = {
@@ -97,21 +121,37 @@ export function executeFlightLaw(
   function inputPath(): string {
     // The law names the binding. Numeric operands and derived quantities
     // belong to the diagnostic axis, outside the authored command tree.
-    const field: string = law.type === "flightLaunch" ? "launch"
-      : law.type === "flightImpact" ? "plane" : "bounce";
+    const field: string = law.type === "flightLaunch"
+      ? "launch"
+      : law.type === "flightImpact"
+        ? "plane"
+        : "bounce";
     return `${motionInputPath(scope, slot)}.law.${field}`;
   }
 
-  function missing(name: string, type: string): IAutoMovieResult.IFailure<null, IAutoMovieMotionProgramError> {
+  function missing(
+    name: string,
+    type: string,
+  ): IAutoMovieResult.IFailure<null, IAutoMovieMotionProgramError> {
     return {
       success: false,
       value: null,
-      errors: [motionProgramError(inputPath(), source, name,
-        "The selected command has no matching input.", `Supply a ${type} binding.`, occurrence)],
+      errors: [
+        motionProgramError(
+          inputPath(),
+          source,
+          name,
+          "The selected command has no matching input.",
+          `Supply a ${type} binding.`,
+          occurrence,
+        ),
+      ],
     };
   }
 
-  function invalidRevision(generation: number): IAutoMovieResult.IFailure<null, IAutoMovieMotionProgramError> {
+  function invalidRevision(
+    generation: number,
+  ): IAutoMovieResult.IFailure<null, IAutoMovieMotionProgramError> {
     return {
       success: false,
       value: null,
@@ -123,12 +163,16 @@ export function executeFlightLaw(
     };
   }
 
-  function refused(errors: readonly IAutoMovieCoreKernelError[]): IAutoMovieResult.IFailure<null, IAutoMovieMotionProgramError> {
+  function refused(
+    errors: readonly IAutoMovieCoreKernelError[],
+  ): IAutoMovieResult.IFailure<null, IAutoMovieMotionProgramError> {
     const path: string = inputPath();
     return {
       success: false,
       value: null,
-      errors: errors.map((error: IAutoMovieCoreKernelError): IAutoMovieMotionProgramError => ({
+      errors: errors.map((
+        error: IAutoMovieCoreKernelError,
+      ): IAutoMovieMotionProgramError => ({
         ...motionProgramError(path, source, error.value, error.reason, error.fix, occurrence),
         source: error,
         kind: error.kind,
@@ -146,7 +190,13 @@ export function executeFlightLaw(
     failures.set(slot, errors);
     return {
       success: true,
-      value: publish ? { type: law.type, occurrence, value: { success: false, value: null, errors } } : null,
+      value: publish
+        ? {
+            type: law.type,
+            occurrence,
+            value: { success: false, value: null, errors },
+          }
+        : null,
     };
   }
 
@@ -157,74 +207,124 @@ export function executeFlightLaw(
     if (!Number.isFinite(generation)) return invalidRevision(generation);
     const input: IAutoMovieMotionFlightLaunch = binding.value;
     observations?.input(law.launch, input, generation);
-    const result: IPrepared<ILaunch> = prepare(input, generation, null, previous?.launches?.get(key),
-      memo.launches ??= new Map(), (_: null, launch: IAutoMovieMotionFlightLaunch): ReturnType<typeof compileFlightLaunch> => compileFlightLaunch(launch));
+    const result: IPrepared<ILaunch> = prepare(
+      input,
+      generation,
+      null,
+      previous?.launches?.get(key),
+      memo.launches ??= new Map(),
+      (
+        _: null,
+        launch: IAutoMovieMotionFlightLaunch,
+      ): ReturnType<typeof compileFlightLaunch> =>
+        compileFlightLaunch(launch),
+    );
     if (!result.success) return decline(result.errors);
     const record: ILaunch = result.value;
     (next.launches ??= new Map()).set(key, record);
     launches.set(slot, record.value);
     observations?.result(slot, record.producerGeneration, {
-      start: record.value.placement.offset, end: record.value.closing,
+      start: record.value.placement.offset,
+      end: record.value.closing,
     });
     return {
       success: true,
-      value: publish ? {
-        type: law.type, occurrence, value: { success: true, value: projectFlightLaunch(record.value) },
-      } : null,
+      value: publish
+        ? {
+            type: law.type,
+            occurrence,
+            value: { success: true, value: projectFlightLaunch(record.value) },
+          }
+        : null,
     };
   }
 
   if (law.type === "flightImpact") {
-    const upstream: readonly IAutoMovieMotionProgramError[] | undefined = failures.get(law.flight);
+    const upstream: readonly IAutoMovieMotionProgramError[] | undefined = failures.get(
+      law.flight,
+    );
     if (upstream !== undefined) return decline(upstream);
     const launch: IFlightLaunch = launches.get(law.flight)!;
     const binding: IAutoMovieMotionBinding | undefined = env.get(law.plane);
-    if (binding?.type !== "flightPlane") return missing(law.plane, "flightPlane");
+    if (binding?.type !== "flightPlane")
+      return missing(law.plane, "flightPlane");
     const generation: number = binding.generation;
     if (!Number.isFinite(generation)) return invalidRevision(generation);
     const input: IAutoMovieMotionFlightPlane = binding.value;
     observations?.input(law.plane, input, generation);
     memo.impacts ??= new Map();
-    let contacts: Map<IAutoMovieMotionFlightPlane, IContact> | undefined = memo.impacts.get(launch);
+    let contacts: Map<IAutoMovieMotionFlightPlane, IContact> | undefined = memo.impacts.get(
+      launch,
+    );
     if (contacts === undefined) memo.impacts.set(launch, contacts = new Map());
-    const result: IPrepared<IContact> = prepare(input, generation, launch, previous?.impacts?.get(key),
-      contacts, compileFlightImpact);
+    const result: IPrepared<IContact> = prepare(
+      input,
+      generation,
+      launch,
+      previous?.impacts?.get(key),
+      contacts,
+      compileFlightImpact,
+    );
     if (!result.success) return decline(result.errors);
     const record: IContact = result.value;
     (next.impacts ??= new Map()).set(key, record);
     impacts.set(slot, record.value);
-    observations?.result(slot, record.producerGeneration, undefined, record.value?.time);
+    observations?.result(
+      slot,
+      record.producerGeneration,
+      undefined,
+      record.value?.time,
+    );
     return {
       success: true,
-      value: publish ? {
-        type: law.type, occurrence, value: { success: true, value: projectFlightImpact(record.value) },
-      } : null,
+      value: publish
+        ? {
+            type: law.type,
+            occurrence,
+            value: { success: true, value: projectFlightImpact(record.value) },
+          }
+        : null,
     };
   }
 
-  const upstream: readonly IAutoMovieMotionProgramError[] | undefined = failures.get(law.impact);
+  const upstream: readonly IAutoMovieMotionProgramError[] | undefined = failures.get(
+    law.impact,
+  );
   if (upstream !== undefined) return decline(upstream);
   const impact: IFlightImpact | null | undefined = impacts.get(law.impact);
-  if (impact === undefined) throw new Error("The selected bounce lost its impact slot.");
+  if (impact === undefined)
+    throw new Error("The selected bounce lost its impact slot.");
   if (impact === null)
     return { success: true, value: publish ? {
       type: law.type, occurrence, value: { success: true, value: null },
     } : null };
   const binding: IAutoMovieMotionBinding | undefined = env.get(law.bounce);
-  if (binding?.type !== "flightBounce") return missing(law.bounce, "flightBounce");
+  if (binding?.type !== "flightBounce")
+    return missing(law.bounce, "flightBounce");
   const generation: number = binding.generation;
   if (!Number.isFinite(generation)) return invalidRevision(generation);
   const input: IAutoMovieMotionFlightBounce = binding.value;
   observations?.input(law.bounce, input, generation);
   memo.continuations ??= new Map();
-  let responses: Map<IAutoMovieMotionFlightBounce, IRebound> | undefined = memo.continuations.get(impact);
-  if (responses === undefined) memo.continuations.set(impact, responses = new Map());
-  const result: IPrepared<IRebound> = prepare(input, generation, impact, previous?.continuations?.get(key),
-    responses, compileFlightContinuation);
+  let responses: Map<IAutoMovieMotionFlightBounce, IRebound> | undefined = memo.continuations.get(
+    impact,
+  );
+  if (responses === undefined)
+    memo.continuations.set(impact, responses = new Map());
+  const result: IPrepared<IRebound> = prepare(
+    input,
+    generation,
+    impact,
+    previous?.continuations?.get(key),
+    responses,
+    compileFlightContinuation,
+  );
   if (!result.success) return decline(result.errors);
   const record: IRebound = result.value;
   (next.continuations ??= new Map()).set(key, record);
-  observations?.result(slot, record.producerGeneration, { ...record.value.interval });
+  observations?.result(slot, record.producerGeneration, {
+    ...record.value.interval,
+  });
   if (!publish) return { success: true, value: null };
   const { after, spin, interval, at }: IAutoMovieMotionFlightContinuation = record.value;
   return {
@@ -237,7 +337,10 @@ export function executeFlightLaw(
         value: {
           at,
           interval: { ...interval },
-          after: { position: { ...after.position }, velocity: { ...after.velocity } },
+          after: {
+            position: { ...after.position },
+            velocity: { ...after.velocity },
+          },
           spin: { ...spin },
         },
       },

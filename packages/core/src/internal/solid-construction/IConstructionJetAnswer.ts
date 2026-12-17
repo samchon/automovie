@@ -1,4 +1,7 @@
-import type { IAutoMovieLoftContract, IAutoMovieSolidSurface } from "@automovie/interface";
+import type {
+  IAutoMovieLoftContract,
+  IAutoMovieSolidSurface,
+} from "@automovie/interface";
 
 import type { IConstructionSample } from "./IConstructionSample";
 

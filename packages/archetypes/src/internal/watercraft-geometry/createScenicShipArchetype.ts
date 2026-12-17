@@ -75,7 +75,11 @@ export function createScenicShipArchetype(
   ];
 
   // All trajectories meet the same waterline section. The upper hull's flat top carries the performers.
-  sections.reduce((aft: (typeof sections)[number], fore: (typeof sections)[number], k: number): (typeof sections)[number] => {
+  sections.reduce((
+    aft: (typeof sections)[number],
+    fore: (typeof sections)[number],
+    k: number,
+  ): (typeof sections)[number] => {
     const index: number = k - 1;
     for (const [
       trajectory,
@@ -211,7 +215,9 @@ export function createScenicShipArchetype(
     });
 
   if (kind === "oared") {
-    const seatX: number = halfBeam - SCENIC_SHIP_PASSAGE.width - SCENIC_SHIP_BENCH.width / 2;
+    const seatX: number = halfBeam -
+      SCENIC_SHIP_PASSAGE.width -
+      SCENIC_SHIP_BENCH.width / 2;
     const seatY: number = deckY + SCENIC_SHIP_BENCH.height;
     for (const [index, fraction] of [
       [0, -0.19],

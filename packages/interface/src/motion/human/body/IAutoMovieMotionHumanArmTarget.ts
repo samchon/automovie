@@ -1,10 +1,10 @@
 import type { IAutoMovieQuaternion } from "../../../geometry/primitive/IAutoMovieQuaternion";
 import type { IAutoMovieVector3 } from "../../../geometry/primitive/IAutoMovieVector3";
 import type { AutoMovieHumanSide } from "../../../human/anatomy/AutoMovieHumanSide";
-import type { IAutoMovieMotionHumanBody } from "./IAutoMovieMotionHumanBody";
-import type { IAutoMovieMotionHumanEvaluation } from "../performance/IAutoMovieMotionHumanEvaluation";
 import type { IAutoMovieMotionHumanHand } from "../hand/IAutoMovieMotionHumanHand";
+import type { IAutoMovieMotionHumanEvaluation } from "../performance/IAutoMovieMotionHumanEvaluation";
 import type { IAutoMovieMotionHumanPosture } from "../posture/IAutoMovieMotionHumanPosture";
+import type { IAutoMovieMotionHumanBody } from "./IAutoMovieMotionHumanBody";
 
 /**
  * Arm primitives: a hand surface carried to a target, kept on it and taken

@@ -48,7 +48,8 @@ export function layHumanWrinkleCurves(
       bulge > 0 ? Math.abs(bulgeOffset) + bulgeWidth * 2.6 : 0,
     ) + 0.5;
     line.points.forEach((point: IPoint, i: number): void => {
-      if (i > 0) along[i] = along[i - 1]! + distance(point, line.points[i - 1]!);
+      if (i > 0)
+        along[i] = along[i - 1]! + distance(point, line.points[i - 1]!);
       for (let k: 0 | 1 = 0; k < 2; k = (k + 1) as 0 | 1) {
         low[k] = Math.min(low[k], point[k] - reach);
         high[k] = Math.max(high[k], point[k] + reach);
@@ -146,38 +147,70 @@ export function layHumanWrinkleCurves(
       const x0: number = r.range(5.5, 7);
       const x1: number = x0 + r.range(1.5, 3);
       add(
-        wobble(r, bezier(
-          [x0 * side, bottom + r.range(0, 2)],
-          [(x0 + 0.6) * side, (bottom + top) * 0.5],
-          [x1 * side, top - r.range(0, 3)],
-        ), 0.25, 5),
+        wobble(
+          r,
+          bezier(
+            [x0 * side, bottom + r.range(0, 2)],
+            [(x0 + 0.6) * side, (bottom + top) * 0.5],
+            [x1 * side, top - r.range(0, 3)],
+          ),
+          0.25,
+          5,
+        ),
         HUMAN_WRINKLE_ZONE.glabella,
         {
-          depth: r.range(1.4, 1.7), width: r.range(1.3, 1.5), shoulder: 3.5, roll: 0.35,
-          taper: [4, 5], wander: 0.3,
+          depth: r.range(1.4, 1.7),
+          width: r.range(1.3, 1.5),
+          shoulder: 3.5,
+          roll: 0.35,
+          taper: [4, 5],
+          wander: 0.3,
         },
       );
       const x2: number = x0 + r.range(5.5, 7.5);
       add(
-        wobble(r, bezier(
-          [x2 * side, bottom + 4], [(x2 + 0.8) * side, bottom + 8], [(x2 + 2.5) * side, top - 4],
-        ), 0.3, 4),
+        wobble(
+          r,
+          bezier(
+            [x2 * side, bottom + 4],
+            [(x2 + 0.8) * side, bottom + 8],
+            [(x2 + 2.5) * side, top - 4],
+          ),
+          0.3,
+          4,
+        ),
         HUMAN_WRINKLE_ZONE.glabella,
-        { depth: r.range(0.5, 0.7), width: 0.8, shoulder: 2.8, taper: [3.5, 3.5], breaks: 0.2 },
+        {
+          depth: r.range(0.5, 0.7),
+          width: 0.8,
+          shoulder: 2.8,
+          taper: [3.5, 3.5],
+          breaks: 0.2,
+        },
       );
       for (let k: number = 0; k < 2; ++k) {
         const lift: number = k * r.range(3, 4);
         add(
-          wobble(r, bezier(
-            [(x0 + 5.5 + k * 1.5) * side, top - 10 + lift],
-            [(x0 + 10 + k * 1.5) * side, top - 4.5 + lift],
-            [(x0 + 15.5) * side, top - 5 + lift],
-            12,
-          ), 0.3, 4),
+          wobble(
+            r,
+            bezier(
+              [(x0 + 5.5 + k * 1.5) * side, top - 10 + lift],
+              [(x0 + 10 + k * 1.5) * side, top - 4.5 + lift],
+              [(x0 + 15.5) * side, top - 5 + lift],
+              12,
+            ),
+            0.3,
+            4,
+          ),
           HUMAN_WRINKLE_ZONE.glabella,
           {
-            depth: r.range(0.55, 0.75) * (k === 0 ? 1 : 0.7), width: r.range(1, 1.2),
-            shoulder: 3, roll: 0.35, taper: [3, 4], wander: 0.35, breaks: 0.1,
+            depth: r.range(0.55, 0.75) * (k === 0 ? 1 : 0.7),
+            width: r.range(1, 1.2),
+            shoulder: 3,
+            roll: 0.35,
+            taper: [3, 4],
+            wander: 0.35,
+            breaks: 0.1,
           },
         );
       }
@@ -191,11 +224,21 @@ export function layHumanWrinkleCurves(
       const y: number = face.noseRoot[1] + 1 + k * r.range(2.6, 3.2);
       const half: number = r.range(7, 10) - k * 1.2;
       add(
-        wobble(r, bezier([-half, y + 0.8], [0, y - 0.6], [half, y + 0.8]), 0.3, 4),
+        wobble(
+          r,
+          bezier([-half, y + 0.8], [0, y - 0.6], [half, y + 0.8]),
+          0.3,
+          4,
+        ),
         HUMAN_WRINKLE_ZONE.noseRoot,
         {
-          depth: r.range(0.7, 0.9) * (k === 1 ? 1 : 0.75), width: r.range(0.75, 0.9),
-          shoulder: 3.5, roll: 0.35, taper: [3.5, 3.5], wander: 0.4, breaks: 0.15,
+          depth: r.range(0.7, 0.9) * (k === 1 ? 1 : 0.75),
+          width: r.range(0.75, 0.9),
+          shoulder: 3.5,
+          roll: 0.35,
+          taper: [3.5, 3.5],
+          wander: 0.4,
+          breaks: 0.15,
         },
       );
     }
@@ -208,18 +251,50 @@ export function layHumanWrinkleCurves(
     for (let s: number = -16; s <= 16; s += r.range(1.7, 2.8)) {
       const rise: number = r.range(3.5, 9) * (1 - Math.abs(s) / 26);
       const y: number = face.upperLipBorder - 0.5 - 0.012 * s * s;
-      add(wobble(r, [[s, y], [s * 1.12, Math.min(y + rise, face.noseBase - 2)]], 0.15, 3), zone, {
-        depth: r.range(0.18, 0.3), width: r.range(0.32, 0.4), shoulder: 2.4, taper: [0.8, 2.5],
-        wander: 0.5, breaks: 0.15,
-      });
+      add(
+        wobble(
+          r,
+          [
+            [s, y],
+            [s * 1.12, Math.min(y + rise, face.noseBase - 2)],
+          ],
+          0.15,
+          3,
+        ),
+        zone,
+        {
+          depth: r.range(0.18, 0.3),
+          width: r.range(0.32, 0.4),
+          shoulder: 2.4,
+          taper: [0.8, 2.5],
+          wander: 0.5,
+          breaks: 0.15,
+        },
+      );
     }
     for (let s: number = -12; s <= 12; s += r.range(2.4, 3.6)) {
       const drop: number = r.range(2, 5) * (1 - Math.abs(s) / 20);
       const y: number = face.lowerLipBorder + 0.5 + 0.01 * s * s;
-      add(wobble(r, [[s, y], [s * 1.1, y - drop]], 0.15, 3), zone, {
-        depth: r.range(0.08, 0.15), width: 0.28, shoulder: 2.4, taper: [0.8, 2],
-        wander: 0.5, breaks: 0.2,
-      });
+      add(
+        wobble(
+          r,
+          [
+            [s, y],
+            [s * 1.1, y - drop],
+          ],
+          0.15,
+          3,
+        ),
+        zone,
+        {
+          depth: r.range(0.08, 0.15),
+          width: 0.28,
+          shoulder: 2.4,
+          taper: [0.8, 2],
+          wander: 0.5,
+          breaks: 0.2,
+        },
+      );
     }
     for (let s: number = -18; s <= 18; s += r.range(1.3, 2.1))
       for (const lip of [1, -1]) {
@@ -228,10 +303,26 @@ export function layHumanWrinkleCurves(
           ? face.upperLipBorder - 0.8 - 0.01 * s * s
           : face.lowerLipBorder + 1 + 0.008 * s * s;
         if ((to - from) * lip < 1.5) continue;
-        add(wobble(r, [[s, from], [s * 1.04, to]], 0.12, 2), zone, {
-          depth: r.range(0.05, 0.11) * (1 - (Math.abs(s) / 21) * 0.6), width: 0.22,
-          shoulder: 2.2, taper: [1, 1], wander: 0.6, breaks: 0.25,
-        });
+        add(
+          wobble(
+            r,
+            [
+              [s, from],
+              [s * 1.04, to],
+            ],
+            0.12,
+            2,
+          ),
+          zone,
+          {
+            depth: r.range(0.05, 0.11) * (1 - (Math.abs(s) / 21) * 0.6),
+            width: 0.22,
+            shoulder: 2.2,
+            taper: [1, 1],
+            wander: 0.6,
+            breaks: 0.25,
+          },
+        );
       }
   }
 
@@ -247,19 +338,37 @@ export function layHumanWrinkleCurves(
       if (dimples.some((q: IPoint): boolean => distance(p, q) < 2.6)) continue;
       dimples.push(p);
       add({ points: [p], seed: r.next() | 0 }, HUMAN_WRINKLE_ZONE.chin, {
-        depth: r.range(0.1, 0.24), width: r.range(0.8, 1.3), shoulder: 1.9, taper: [0, 0], wander: 0,
+        depth: r.range(0.1, 0.24),
+        width: r.range(0.8, 1.3),
+        shoulder: 1.9,
+        taper: [0, 0],
+        wander: 0,
       });
     }
     const y: number = face.lowerLipBorder - 6.5;
-    add(wobble(r, bezier([-13, y + 2.5], [0, y - 1.5], [13, y + 2.5]), 0.35, 5), HUMAN_WRINKLE_ZONE.chin, {
-      depth: 0.35, width: 0.9, shoulder: 2.6, taper: [5, 5], wander: 0.3,
-    });
+    add(
+      wobble(r, bezier([-13, y + 2.5], [0, y - 1.5], [13, y + 2.5]), 0.35, 5),
+      HUMAN_WRINKLE_ZONE.chin,
+      {
+        depth: 0.35,
+        width: 0.9,
+        shoulder: 2.6,
+        taper: [5, 5],
+        wander: 0.3,
+      },
+    );
   }
 
   function laySide(r: IStream, side: 1 | -1): void {
-    const crow: number = side > 0 ? HUMAN_WRINKLE_ZONE.crowsFeetRight : HUMAN_WRINKLE_ZONE.crowsFeetLeft;
-    const naso: number = side > 0 ? HUMAN_WRINKLE_ZONE.nasolabialRight : HUMAN_WRINKLE_ZONE.nasolabialLeft;
-    const corner: number = side > 0 ? HUMAN_WRINKLE_ZONE.mouthCornerRight : HUMAN_WRINKLE_ZONE.mouthCornerLeft;
+    const crow: number = side > 0
+      ? HUMAN_WRINKLE_ZONE.crowsFeetRight
+      : HUMAN_WRINKLE_ZONE.crowsFeetLeft;
+    const naso: number = side > 0
+      ? HUMAN_WRINKLE_ZONE.nasolabialRight
+      : HUMAN_WRINKLE_ZONE.nasolabialLeft;
+    const corner: number = side > 0
+      ? HUMAN_WRINKLE_ZONE.mouthCornerRight
+      : HUMAN_WRINKLE_ZONE.mouthCornerLeft;
     function mirror(x: number, y: number): IPoint {
       return [x * side, y];
     }
@@ -277,18 +386,31 @@ export function layHumanWrinkleCurves(
       const p0: IPoint = [cx + ux * r0, cy + uy * r0];
       const p2: IPoint = [cx + ux * r1, cy + uy * r1 + bend];
       const middle: number = (r0 + r1) * 0.5;
-      const depth: number = r.range(0.6, 0.85) * (0.6 + 0.4 * (1 - Math.abs(a) / 60));
+      const depth: number = r.range(0.6, 0.85) *
+        (0.6 +
+        0.4 * (1 -
+        Math.abs(a) / 60));
       add(
-        wobble(r, bezier(
-          mirror(p0[0], p0[1]),
-          mirror(cx + ux * middle, cy + uy * middle + bend * 0.2),
-          mirror(p2[0], p2[1]),
-          12,
-        ), 0.3, 5),
+        wobble(
+          r,
+          bezier(
+            mirror(p0[0], p0[1]),
+            mirror(cx + ux * middle, cy + uy * middle + bend * 0.2),
+            mirror(p2[0], p2[1]),
+            12,
+          ),
+          0.3,
+          5,
+        ),
         crow,
         {
-          depth, width: r.range(0.65, 0.8), shoulder: 3.4, roll: 0.35, taper: [3, 7],
-          wander: 0.45, breaks: r.range(0, 0.2),
+          depth,
+          width: r.range(0.65, 0.8),
+          shoulder: 3.4,
+          roll: 0.35,
+          taper: [3, 7],
+          wander: 0.45,
+          breaks: r.range(0, 0.2),
         },
       );
       // A finer branch splits off part way out.
@@ -296,14 +418,28 @@ export function layHumanWrinkleCurves(
         const split: number = r.range(0.35, 0.6);
         const px: number = p0[0] + (p2[0] - p0[0]) * split;
         const py: number = p0[1] + (p2[1] - p0[1]) * split;
-        const turn: number = (a + r.range(8, 16) * (r.float() < 0.5 ? -1 : 1)) * DEGREE;
+        const turn: number = (a +
+          r.range(8, 16) * (r.float() < 0.5 ? -1 : 1)) *
+          DEGREE;
         const run: number = r.range(5, 9);
         add(
-          wobble(r, [
-            mirror(px, py), mirror(px + Math.cos(turn) * run, py + Math.sin(turn) * run),
-          ], 0.25, 3),
+          wobble(
+            r,
+            [
+              mirror(px, py),
+              mirror(px + Math.cos(turn) * run, py + Math.sin(turn) * run),
+            ],
+            0.25,
+            3,
+          ),
           crow,
-          { depth: depth * 0.45, width: 0.38, shoulder: 2.6, taper: [1.5, 3], breaks: 0.2 },
+          {
+            depth: depth * 0.45,
+            width: 0.38,
+            shoulder: 2.6,
+            taper: [1.5, 3],
+            breaks: 0.2,
+          },
         );
       }
     }
@@ -313,14 +449,23 @@ export function layHumanWrinkleCurves(
       const r0: number = r.range(5, 10);
       const r1: number = r0 + r.range(5, 10);
       add(
-        wobble(r, [
-          mirror(cx + Math.cos(a) * r0, cy + Math.sin(a) * r0),
-          mirror(cx + Math.cos(a) * r1, cy + Math.sin(a) * r1 - 0.8),
-        ], 0.25, 3),
+        wobble(
+          r,
+          [
+            mirror(cx + Math.cos(a) * r0, cy + Math.sin(a) * r0),
+            mirror(cx + Math.cos(a) * r1, cy + Math.sin(a) * r1 - 0.8),
+          ],
+          0.25,
+          3,
+        ),
         crow,
         {
-          depth: r.range(0.08, 0.15), width: 0.32, shoulder: 2.4, taper: [2, 2],
-          wander: 0.6, breaks: 0.4,
+          depth: r.range(0.08, 0.15),
+          width: 0.32,
+          shoulder: 2.4,
+          taper: [2, 2],
+          wander: 0.6,
+          breaks: 0.4,
         },
       );
     }
@@ -338,8 +483,13 @@ export function layHumanWrinkleCurves(
         ));
       if (side < 0) points.reverse();
       add(wobble(r, points, 0.3, 4), crow, {
-        depth: r.range(0.35, 0.45) * (k === 0 ? 1.2 : 1), width: r.range(0.55, 0.65),
-        shoulder: 3, roll: 0.35, taper: [5, 5], wander: 0.5, breaks: r.range(0.15, 0.35),
+        depth: r.range(0.35, 0.45) * (k === 0 ? 1.2 : 1),
+        width: r.range(0.55, 0.65),
+        shoulder: 3,
+        roll: 0.35,
+        taper: [5, 5],
+        wander: 0.5,
+        breaks: r.range(0.15, 0.35),
       });
     }
 
@@ -347,20 +497,36 @@ export function layHumanWrinkleCurves(
     const slant: number = Math.hypot(0.83, 0.55);
     for (let k: number = 0; k < 4; ++k) {
       const step: number = (k * r.range(2, 2.5)) / slant;
-      const p0: IPoint = [4.5 + 0.83 * step, face.noseRoot[1] - 4 + 0.55 * step - k * 1.2];
+      const p0: IPoint = [
+        4.5 + 0.83 * step,
+        face.noseRoot[1] - 4 + 0.55 * step - k * 1.2,
+      ];
       const scale: number = k === 3 ? 0.6 : 1;
-      const p2: IPoint = [p0[0] + r.range(4.5, 6) * scale, p0[1] - r.range(8, 11) * scale];
+      const p2: IPoint = [
+        p0[0] + r.range(4.5, 6) * scale,
+        p0[1] - r.range(8, 11) * scale,
+      ];
       add(
-        wobble(r, bezier(
-          mirror(p0[0], p0[1]),
-          mirror((p0[0] + p2[0]) / 2 + 0.7, (p0[1] + p2[1]) / 2 + 0.5),
-          mirror(p2[0], p2[1]),
-          10,
-        ), 0.2, 4),
+        wobble(
+          r,
+          bezier(
+            mirror(p0[0], p0[1]),
+            mirror((p0[0] + p2[0]) / 2 + 0.7, (p0[1] + p2[1]) / 2 + 0.5),
+            mirror(p2[0], p2[1]),
+            10,
+          ),
+          0.2,
+          4,
+        ),
         HUMAN_WRINKLE_ZONE.bunnyLines,
         {
-          depth: r.range(0.6, 0.8) * scale, width: r.range(0.6, 0.72), shoulder: 3, roll: 0.35,
-          taper: [2.5, 4], wander: 0.35, breaks: 0.1,
+          depth: r.range(0.6, 0.8) * scale,
+          width: r.range(0.6, 0.72),
+          shoulder: 3,
+          roll: 0.35,
+          taper: [2.5, 4],
+          wander: 0.35,
+          breaks: 0.1,
         },
       );
     }
@@ -370,37 +536,75 @@ export function layHumanWrinkleCurves(
     const a: IPoint = [face.noseWing[0] + 2.5, face.noseWing[1] - 3];
     const c: IPoint = [face.mouthCorner[0] + 5.5, face.mouthCorner[1] - 7];
     const m: IPoint = [a[0] + 10, (a[1] + c[1]) * 0.5 + 4];
-    const fold: ILine = wobble(r, bezier(
-      mirror(a[0], a[1]), mirror(m[0], m[1]), mirror(c[0], c[1]), 24,
-    ), 0.35, 8);
+    const fold: ILine = wobble(
+      r,
+      bezier(mirror(a[0], a[1]), mirror(m[0], m[1]), mirror(c[0], c[1]), 24),
+      0.35,
+      8,
+    );
     add(fold, naso, {
-      depth: r.range(0.45, 0.55), width: r.range(1.1, 1.3), shoulder: 3,
-      bulge: r.range(1.6, 2), bulgeOffset: 5, bulgeWidth: 5.5, bulgeSide: outside(fold, side),
-      taper: [9, 9], wander: 0.25,
+      depth: r.range(0.45, 0.55),
+      width: r.range(1.1, 1.3),
+      shoulder: 3,
+      bulge: r.range(1.6, 2),
+      bulgeOffset: 5,
+      bulgeWidth: 5.5,
+      bulgeSide: outside(fold, side),
+      taper: [9, 9],
+      wander: 0.25,
     });
     add(
-      wobble(r, bezier(
-        mirror(a[0] + 6.5, a[1] - 6), mirror(m[0] + 7, m[1] - 2), mirror(c[0] + 6, c[1] + 2),
-      ), 0.5, 6),
+      wobble(
+        r,
+        bezier(
+          mirror(a[0] + 6.5, a[1] - 6),
+          mirror(m[0] + 7, m[1] - 2),
+          mirror(c[0] + 6, c[1] + 2),
+        ),
+        0.5,
+        6,
+      ),
       naso,
       {
-        depth: r.range(0.1, 0.16), width: 0.55, shoulder: 2.6, taper: [6, 6], breaks: 0.35,
+        depth: r.range(0.1, 0.16),
+        width: 0.55,
+        shoulder: 2.6,
+        taper: [6, 6],
+        breaks: 0.35,
         wander: 0.5,
       },
     );
 
     // A short crease continues down from the mouth corner with a small roll.
     const [mx, my]: readonly [number, number] = face.mouthCorner;
-    const crease: ILine = wobble(r, bezier(
-      mirror(mx + 1.5, my - 1.5), mirror(mx + 4.5, my - 11), mirror(mx + 5.5, my - 23),
-    ), 0.3, 6);
+    const crease: ILine = wobble(
+      r,
+      bezier(
+        mirror(mx + 1.5, my - 1.5),
+        mirror(mx + 4.5, my - 11),
+        mirror(mx + 5.5, my - 23),
+      ),
+      0.3,
+      6,
+    );
     add(crease, corner, {
-      depth: r.range(0.3, 0.4), width: r.range(0.75, 0.85), shoulder: 2.8,
-      bulge: r.range(0.5, 0.6), bulgeOffset: 3.2, bulgeWidth: 3.2, bulgeSide: outside(crease, side),
-      taper: [3, 8], wander: 0.35,
+      depth: r.range(0.3, 0.4),
+      width: r.range(0.75, 0.85),
+      shoulder: 2.8,
+      bulge: r.range(0.5, 0.6),
+      bulgeOffset: 3.2,
+      bulgeWidth: 3.2,
+      bulgeSide: outside(crease, side),
+      taper: [3, 8],
+      wander: 0.35,
     });
     add(
-      wobble(r, [mirror(mx - 1.5, my + 0.3), mirror(mx + 3.5, my + 1.2)], 0.15, 2),
+      wobble(
+        r,
+        [mirror(mx - 1.5, my + 0.3), mirror(mx + 3.5, my + 1.2)],
+        0.15,
+        2,
+      ),
       corner,
       { depth: 0.18, width: 0.38, shoulder: 2.4, taper: [1.2, 2.5] },
     );
@@ -447,7 +651,10 @@ const STREAM: number = 0x77726e6b;
 function stream(seed: number): IStream {
   let index: number = 0;
   function next(): number {
-    return AutoMovieCoreRandom.philox4x32([index++, 0, 0, 0], [seed >>> 0, STREAM])[0];
+    return AutoMovieCoreRandom.philox4x32(
+      [index++, 0, 0, 0],
+      [seed >>> 0, STREAM],
+    )[0];
   }
   function float(): number {
     return next() / 4294967296;
@@ -464,7 +671,12 @@ function distance(a: IPoint, b: IPoint): number {
 }
 
 /** Resample to one millimetre steps and let the line wander sideways. */
-function wobble(r: IStream, points: readonly IPoint[], amplitude: number, scale: number): ILine {
+function wobble(
+  r: IStream,
+  points: readonly IPoint[],
+  amplitude: number,
+  scale: number,
+): ILine {
   const seed: number = r.next() | 0;
   const dense: IPoint[] = [];
   for (let i: number = 0; i + 1 < points.length; ++i) {
@@ -477,7 +689,10 @@ function wobble(r: IStream, points: readonly IPoint[], amplitude: number, scale:
   dense.push(points[points.length - 1]!);
   let along: number = 0;
   return {
-    points: dense.length < 3 ? dense : dense.map((point: IPoint, i: number): IPoint => {
+    points: dense.length < 3 ? dense : dense.map((
+      point: IPoint,
+      i: number,
+    ): IPoint => {
       if (i > 0) along += distance(point, dense[i - 1]!);
       const a: IPoint = dense[Math.max(i - 1, 0)]!;
       const b: IPoint = dense[Math.min(i + 1, dense.length - 1)]!;

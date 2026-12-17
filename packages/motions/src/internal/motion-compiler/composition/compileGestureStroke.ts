@@ -14,7 +14,10 @@ export function compileGestureStroke(
   request: IAutoMovieMotionHumanGesture.IParams,
   interrupts: IAutoMovieMotionHumanPreparedCuts,
 ): ReturnType<typeof prepareHumanAuthoringResult> {
-  const fit: ReturnType<typeof gesturePrepareStroke> = gesturePrepareStroke(context, request);
+  const fit: ReturnType<typeof gesturePrepareStroke> = gesturePrepareStroke(
+    context,
+    request,
+  );
   if (!fit.success) return fit;
   const stroke: IAutoMovieMotionHumanGesture.IPreparedStroke = fit.value;
   const bound: ReturnType<typeof stroke.bind> = stroke.bind(stroke.phases);

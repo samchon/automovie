@@ -1,5 +1,5 @@
-import type { IAutoMovieRecoveryImageLoft } from "./IAutoMovieRecoveryImageLoft";
 import type { IAutoMovieRecoverySupportLoft } from "../reconstruction/IAutoMovieRecoverySupportLoft";
+import type { IAutoMovieRecoveryImageLoft } from "./IAutoMovieRecoveryImageLoft";
 
 /**
  * Saved image reconstruction coefficients for one of the two supported section

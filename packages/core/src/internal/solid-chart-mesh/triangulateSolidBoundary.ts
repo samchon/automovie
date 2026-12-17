@@ -30,7 +30,9 @@ export function triangulateSolidBoundary(
   if (period !== undefined && period <= 0)
     return refuseGeometry("mesh", "kept boundary needs a positive period");
   const n: number = walk.vertices.length;
-  const corners: ITriangulateSolidBoundaryCorner[] = new Array<ITriangulateSolidBoundaryCorner>(n);
+  const corners: ITriangulateSolidBoundaryCorner[] = new Array<ITriangulateSolidBoundaryCorner>(
+    n,
+  );
   const px: Float64Array = new Float64Array(n);
   const py: Float64Array = new Float64Array(n);
   const cIds: Float64Array = new Float64Array(n);
@@ -77,7 +79,9 @@ export function triangulateSolidBoundary(
   const next: Int32Array = new Int32Array(n);
   const alive: Uint8Array = new Uint8Array(n);
   const generation: Int32Array = new Int32Array(n);
-  const blockedBy: (number[] | undefined)[] = new Array<number[] | undefined>(n);
+  const blockedBy: (number[] | undefined)[] = new Array<number[] | undefined>(
+    n,
+  );
   const waitingOnKey: Map<string, number[]> = new Map();
   for (let k: number = 0; k < n; ++k) {
     prev[k] = k === 0 ? n - 1 : k - 1;
@@ -190,7 +194,10 @@ export function triangulateSolidBoundary(
         (span > period / 2 || (indexed && span === period / 2)))
     )
       return -2;
-    const [key, turn]: [string, number] = triangulateSolidBoundaryIdentity(a, c);
+    const [key, turn]: [string, number] = triangulateSolidBoundaryIdentity(
+      a,
+      c,
+    );
     const hasLink: boolean = links.has(key);
     if (occupied?.has(key) === true && !hasLink) {
       let waiters: number[] | undefined = waitingOnKey.get(key);
@@ -202,7 +209,9 @@ export function triangulateSolidBoundary(
       return -3;
     }
     if (hasLink && links.get(key) !== turn) return -2;
-    if (!triangulateSolidBoundaryRepresented(a, b, c, period, indexed, phaseLimit))
+    if (
+      !triangulateSolidBoundaryRepresented(a, b, c, period, indexed, phaseLimit)
+    )
       return -2;
     const ax: number = px[aIdx]!;
     const bx: number = px[v]!;
@@ -262,8 +271,7 @@ export function triangulateSolidBoundary(
     }
     if (clipped < 0) {
       const surviving: number[] = [];
-      for (let k: number = 0; k < n; ++k)
-        if (alive[k] === 1) surviving.push(k);
+      for (let k: number = 0; k < n; ++k) if (alive[k] === 1) surviving.push(k);
       return refuseGeometry("mesh", `kept boundary has no admitted native-chart ear; state ${JSON.stringify(
         {
           remaining: surviving.map(

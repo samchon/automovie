@@ -16,6 +16,11 @@ export const prepareDressGrip: ReturnType<typeof AutoMovieMotionCompiler.human<s
         { type: "input", operation: "custodyPlace", index: 0 },
         { type: "input", operation: "gripOn", index: 1 },
       ],
-      policy: { family: "dress", overlay: true, decisive: "stroke", interrupts: DRESS_INTERRUPTS },
+      policy: {
+        family: "dress",
+        overlay: true,
+        decisive: "stroke",
+        interrupts: DRESS_INTERRUPTS,
+      },
     }),
   );

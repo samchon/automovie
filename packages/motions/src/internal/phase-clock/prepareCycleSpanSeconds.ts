@@ -30,8 +30,11 @@ export function prepareCycleSpanSeconds(
   function turns(t: number): number {
     return read.count(t) + read.phase(t);
   }
-  return (start: number): IAutoMovieResult<number, IAutoMovieMotionError, null> => {
-    const target: number = Math.ceil(turns(start) - spec.start - 1e-9) + spec.end;
+  return (
+    start: number,
+  ): IAutoMovieResult<number, IAutoMovieMotionError, null> => {
+    const target: number = Math.ceil(turns(start) - spec.start - 1e-9) +
+      spec.end;
     let t: number = start;
     for (let i: number = 0; i < PHASE_CYCLE_NEWTON; ++i) {
       const left: number = target - turns(t);

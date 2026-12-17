@@ -58,11 +58,14 @@ export function prepareVehicleWheels<Link extends string>(
     demand === "spin" || demand === "axles"
       ? readVehicleWheelRestFrames(
           entity,
-          grid.straight && demand === "spin" ? [] : wheels.map(({ spin }) => spin),
+          grid.straight && demand === "spin"
+            ? []
+            : wheels.map(({ spin }) => spin),
         )
       : demand;
   const places: Map<Link, number> = new Map();
-  for (const [index, { bone }] of entity.rig.bones.entries()) places.set(bone, index);
+  for (const [index, { bone }] of entity.rig.bones.entries())
+    places.set(bone, index);
   const shared: IPreparedVehicleWheelRolls | undefined = grid.straight && wheels.length > 0
     ? prepareVehicleWheelRoll(grid, (): number => 1)
     : undefined;
@@ -102,7 +105,10 @@ export function prepareVehicleWheels<Link extends string>(
       state: IAutoMovieMotionTrajectory.IState,
     ): IVehicleRollSample | undefined =>
       rolling.length === 0 ? undefined : grid.sample(t, state),
-    spins: (sample: IVehicleRollSample | undefined, driven?: Link): ISpin<Link>[] => {
+    spins: (
+      sample: IVehicleRollSample | undefined,
+      driven?: Link,
+    ): ISpin<Link>[] => {
       if (sample === undefined) return [];
       return rolling.map(
         (each: IRolling<Link>): ISpin<Link> => {

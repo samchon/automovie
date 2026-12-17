@@ -183,10 +183,17 @@ export function resolveHumanoidRingModules(
     return { centre, depth: site.depth / 2, breadth: site.breadth / 2 };
   }
   const hipRing: ISection = trunk(hips, hipBreadth);
-  const lumbarRing: ISection = trunk(spine, Math.max(spine.radius, WAIST_SHARE * shoulderBreadth));
-  const chestRing: ISection = trunk(chest, Math.max(chest.radius, CHEST_SHARE * shoulderBreadth));
+  const lumbarRing: ISection = trunk(
+    spine,
+    Math.max(spine.radius, WAIST_SHARE * shoulderBreadth),
+  );
+  const chestRing: ISection = trunk(
+    chest,
+    Math.max(chest.radius, CHEST_SHARE * shoulderBreadth),
+  );
   if (spine.section?.height !== undefined &&
-    !(hipRing.centre.y < lumbarRing.centre.y && lumbarRing.centre.y < chestRing.centre.y))
+    !(hipRing.centre.y < lumbarRing.centre.y &&
+      lumbarRing.centre.y < chestRing.centre.y))
     throw new Error("The natural waist must lie between pelvis and chest");
   const pelvisBottom: IAutoMovieVector3 = at(hips);
   const thighRadius: number = Math.min(leftThigh.radius, rightThigh.radius);
@@ -495,7 +502,11 @@ export function resolveHumanoidRingModules(
       midfootCentre.y - depth,
       forefoot.y - depth,
     );
-    function planted(centre: IAutoMovieVector3, halfHeight: number, breadth: number): ISection {
+    function planted(
+      centre: IAutoMovieVector3,
+      halfHeight: number,
+      breadth: number,
+    ): ISection {
       const halfDepth: number = (centre.y + halfHeight - sole) / 2;
       return {
         centre: { ...centre, y: sole + halfDepth },
@@ -546,7 +557,7 @@ export function resolveHumanoidRingModules(
     if (squaredLength <= 0) continue;
     const distal: number =
       bone.tip === null
-        ? next?.wristRadius ?? Math.min(bone.radius, next?.radius ?? bone.radius)
+        ? (next?.wristRadius ?? Math.min(bone.radius, next?.radius ?? bone.radius))
         : bone.radius * TIP_BEVEL;
     const toe: RegExpExecArray | null =
       /^(left|right)(?:Hallux|Toe[2-5])/.exec(bone.bone);

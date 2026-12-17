@@ -37,8 +37,8 @@ import type { IConstructionSplitRealizeChildrenItem } from "./IConstructionSplit
 import type { IConstructionSplitRealizeFace } from "./IConstructionSplitRealizeFace";
 import type { IConstructionSplitRealizeRail } from "./IConstructionSplitRealizeRail";
 import type { IConstructionSplitRealizeSeam } from "./IConstructionSplitRealizeSeam";
-import { bandRailCycle } from "./bandRailCycle";
 import type { ISplitRailVertices } from "./ISplitRailVertices";
+import { bandRailCycle } from "./bandRailCycle";
 import { basisConstructionSplitCompose } from "./basisConstructionSplitCompose";
 import { carriedConstructionSplitEdge } from "./carriedConstructionSplitEdge";
 import { constructionSplitRealizeAdmit } from "./constructionSplitRealizeAdmit";
@@ -59,7 +59,12 @@ export function constructionSplitRealize(
   body: IAutoMovieSolidBody.IBody,
   state: IAutoMovieConstructionState.IState,
   walk: (node: IAutoMovieConstructionNode) => void,
-  report: (node: string, contract: string, detail: string, findings?: readonly IAutoMovieGeometryError[]) => void,
+  report: (
+    node: string,
+    contract: string,
+    detail: string,
+    findings?: readonly IAutoMovieGeometryError[],
+  ) => void,
 ): void {
   if ((node.outer ?? []).length > 0)
     return constructionSplitRealizeFan(node, body, state, walk, report);

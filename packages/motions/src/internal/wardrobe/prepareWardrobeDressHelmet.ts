@@ -7,9 +7,9 @@ import type {
 
 import type { AutoMovieMotionHumanWardrobe } from "../../templates/everyday/dressing/AutoMovieMotionHumanWardrobe";
 import { withContactWarnings } from "../partner-contact/withContactWarnings";
+import { WARDROBE_RECOVERY_CUTS } from "./WARDROBE_RECOVERY_CUTS";
 import { prepareWardrobeOverheadDress } from "./prepareWardrobeOverheadDress";
 import { prepareWardrobeOverheadPhases } from "./prepareWardrobeOverheadPhases";
-import { WARDROBE_RECOVERY_CUTS } from "./WARDROBE_RECOVERY_CUTS";
 
 /** Seat the helmet with opposed grips until custody transfers to the head. */
 export function prepareWardrobeDressHelmet(
@@ -25,10 +25,16 @@ export function prepareWardrobeDressHelmet(
   return withContactWarnings(
     prepareWardrobeOverheadDress(context, {
       clocks: [phases],
-      operands: [{
-        type: "reachOverHead",
-        props: { prop, wear: "wear", times: { lifted: "lifted", placed: "placed", release: "release" } },
-      }],
+      operands: [
+        {
+          type: "reachOverHead",
+          props: {
+            prop,
+            wear: "wear",
+            times: { lifted: "lifted", placed: "placed", release: "release" },
+          },
+        },
+      ],
       interrupts: WARDROBE_RECOVERY_CUTS,
     }),
     timing,

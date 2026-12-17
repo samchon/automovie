@@ -3,7 +3,9 @@ import { PHYSICAL_STANCE_PRESSURE_BIPED_MOMENTUM_WEIGHT } from "./PHYSICAL_STANC
 import { PHYSICAL_STANCE_PRESSURE_BIPED_YAW_WEIGHT } from "./PHYSICAL_STANCE_PRESSURE_BIPED_YAW_WEIGHT";
 import { pressurePhysicalStancePressureCommand } from "./pressurePhysicalStancePressureCommand";
 
-export function objectivePhysicalStancePressure(input: AutoMovieCorePhysicalStancePressure.IObjectiveInput): AutoMovieCorePhysicalStancePressure.IObjective {
+export function objectivePhysicalStancePressure(
+  input: AutoMovieCorePhysicalStancePressure.IObjectiveInput,
+): AutoMovieCorePhysicalStancePressure.IObjective {
   return {
     force: PHYSICAL_STANCE_PRESSURE_BIPED_MOMENTUM_WEIGHT,
     ...(input.swinging

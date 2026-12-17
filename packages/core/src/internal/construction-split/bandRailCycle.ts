@@ -1,8 +1,8 @@
 import type { IAutoMovieSolidCycle } from "@automovie/interface";
 
 import type { IConstructionSplitRealizeChildRailPublication } from "./IConstructionSplitRealizeChildRailPublication";
-import { constructionSplitRealizeEnds } from "./constructionSplitRealizeEnds";
 import type { ISplitRailVertices } from "./ISplitRailVertices";
+import { constructionSplitRealizeEnds } from "./constructionSplitRealizeEnds";
 
 /*
  * The band's end cycle over its own copy of the child-rail vertices: charted

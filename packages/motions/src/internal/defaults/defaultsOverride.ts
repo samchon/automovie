@@ -33,7 +33,11 @@ export function defaultsOverride(
           ? "give the ordered list of recourses"
           : "give a number in the default's unit",
       });
-    else if (item.key === "clearance.armSwing" && typeof item.value === "number" && item.value < 0)
+    else if (
+      item.key === "clearance.armSwing" &&
+      typeof item.value === "number" &&
+      item.value < 0
+    )
       findings.push({
         kind: "parameter",
         axis: item.key,
@@ -62,7 +66,9 @@ export function defaultsOverride(
   }
   if (findings.length > 0) return humanValidationFailure(context, findings);
   const defaults: IAutoMovieMotionHumanDefault.IUse[] = props.overrides.map(
-    (item: IAutoMovieMotionHumanDefault.IOverride): IAutoMovieMotionHumanDefault.IUse =>
+    (
+      item: IAutoMovieMotionHumanDefault.IOverride,
+    ): IAutoMovieMotionHumanDefault.IUse =>
       valued(HUMAN_DEFAULT_ENTRIES[item.key], item.value, true, {
         type: "cited",
         citation: item.citation,

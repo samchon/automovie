@@ -13,7 +13,8 @@ export function admitDriveOrder(
   strict: boolean,
   filmTime?: number,
 ): IAutoMovieResult<number, IAutoMovieMotionError, null> {
-  if (strict ? after > before : after >= before) return { success: true, value: after };
+  if (strict ? after > before : after >= before)
+    return { success: true, value: after };
   return refuseHumanMotion(
     {
       kind: "parameter",

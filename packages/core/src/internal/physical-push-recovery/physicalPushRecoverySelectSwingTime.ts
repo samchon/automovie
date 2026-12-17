@@ -4,7 +4,9 @@ import type { AutoMovieCorePhysicalPushRecovery } from "../../physics/dynamics/A
 export function physicalPushRecoverySelectSwingTime(
   times: readonly number[],
   region: (remaining: number) => AutoMovieCorePhysicalPlanarPolygon.IPoint[],
-  accepts: (region: readonly AutoMovieCorePhysicalPlanarPolygon.IPoint[]) => boolean,
+  accepts: (
+    region: readonly AutoMovieCorePhysicalPlanarPolygon.IPoint[],
+  ) => boolean,
 ): AutoMovieCorePhysicalPushRecovery.ISwingTime {
   for (let i: number = 0; i < times.length - 1; ++i) {
     const time: number = times[i]!;

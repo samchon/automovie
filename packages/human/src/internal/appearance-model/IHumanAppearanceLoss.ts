@@ -1,4 +1,7 @@
-import type { AutoMovieExportFeature, IAutoMovieExportOptions } from "@automovie/interface";
+import type {
+  AutoMovieExportFeature,
+  IAutoMovieExportOptions,
+} from "@automovie/interface";
 
 /** One authored quality the portable model cannot carry, before any export. */
 export interface IHumanAppearanceLoss {

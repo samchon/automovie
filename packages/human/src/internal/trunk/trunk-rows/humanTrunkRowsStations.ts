@@ -27,7 +27,11 @@ export function humanTrunkRowsStations(
   const kept: number[] = [from];
   for (const y of [...marks].sort((a: number, b: number): number => a - b)) {
     const last: number = kept[kept.length - 1]!;
-    if (y - last > HUMAN_TRUNK_ROWS_MERGE * gap(last) && to - y > HUMAN_TRUNK_ROWS_MERGE * gap(y)) kept.push(y);
+    if (
+      y - last > HUMAN_TRUNK_ROWS_MERGE * gap(last) &&
+      to - y > HUMAN_TRUNK_ROWS_MERGE * gap(y)
+    )
+      kept.push(y);
   }
   kept.push(to);
 

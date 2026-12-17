@@ -16,11 +16,15 @@ import { HUMAN_F1_PATH_LAW_SKELETON } from "./HUMAN_F1_PATH_LAW_SKELETON";
  * Where the skeletal datum line (`SKELETON`) crosses each knot's section plane, in the section chart `[u, v]`, mm from the path
  * point; null for a family without a line or a station whose plane the line does not cross.
  */
-export function humanF1PathLawSkeleton(family: IAutoMovieHumanConicLoft.IFamily): ([number, number] | null)[] {
+export function humanF1PathLawSkeleton(
+  family: IAutoMovieHumanConicLoft.IFamily,
+): ([number, number] | null)[] {
   const line: ISkeletonLine | undefined = HUMAN_F1_PATH_LAW_SKELETON[family.name];
   const bones: AutoMovieVector3Tuple[] =
     line === undefined
-      ? (HUMAN_F1_PLACING_PATHS[family.name] ?? []).filter((name: string): boolean => humanF1CentresDescribe(name).kind === "joint").map(
+      ? (HUMAN_F1_PLACING_PATHS[family.name] ?? []).filter((
+        name: string,
+      ): boolean => humanF1CentresDescribe(name).kind === "joint").map(
           (name: string): AutoMovieVector3Tuple => humanF1PlacementPoint(name),
         )
       : [
@@ -60,7 +64,10 @@ export function humanF1PathLawSkeleton(family: IAutoMovieHumanConicLoft.IFamily)
         AutoMovieCoreSolidVector.dot(q, u!),
         AutoMovieCoreSolidVector.dot(q, v!),
       ];
-      if (best === null || Math.hypot(at[0], at[1]) < Math.hypot(best[0], best[1])) best = at;
+      if (
+        best === null || Math.hypot(at[0], at[1]) < Math.hypot(best[0], best[1])
+      )
+        best = at;
     }
     return best;
   });

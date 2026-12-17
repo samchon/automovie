@@ -57,7 +57,9 @@ export function withTurningProp(
       }),
     }),
     ...(before.prepareSite === undefined ? {} : {
-      prepareSite(site: string): ReturnType<NonNullable<typeof before.prepareSite>> {
+      prepareSite(
+        site: string,
+      ): ReturnType<NonNullable<typeof before.prepareSite>> {
         const read: ReturnType<NonNullable<typeof before.prepareSite>> = before.prepareSite!(site);
         return (t: number): ReturnType<typeof read> => {
           const result: ReturnType<typeof read> = read(t);

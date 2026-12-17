@@ -9,7 +9,10 @@ import { prepareKnottedHumanArmTrajectoryContext } from "./prepareKnottedHumanAr
  * Parameter knots: The knots' grid indices.
  * Returns: The knots.
  */
-export function placeHumanArmTrajectoryKnots(grid: IHumanArmTrajectoryStretchGrid, knots: number[]): IHumanArmTrajectoryStretchKnots {
+export function placeHumanArmTrajectoryKnots(
+  grid: IHumanArmTrajectoryStretchGrid,
+  knots: number[],
+): IHumanArmTrajectoryStretchKnots {
   const problem: IHumanArmTrajectoryProblem = grid.reading(
     knots.map((g: number): number => grid.grid[g]!),
   );

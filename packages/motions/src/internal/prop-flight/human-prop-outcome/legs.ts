@@ -85,7 +85,9 @@ export function legs(
       ...(warnings.length === 0 ? {} : { warnings }),
     };
   }
-  function decline(failure: IAutoMovieResult.IFailure<null, IAutoMovieMotionError>): IAutoMovieResult.IFailure<IAutoMovieMotionHumanPropOutcome.ILeg[], IAutoMovieMotionError> {
+  function decline(
+    failure: IAutoMovieResult.IFailure<null, IAutoMovieMotionError>,
+  ): IAutoMovieResult.IFailure<IAutoMovieMotionHumanPropOutcome.ILeg[], IAutoMovieMotionError> {
     return {
       ...failure,
       value: out,
@@ -115,7 +117,8 @@ export function legs(
   let meeting: IAutoMovieMotionHumanPropOutcome.IMeeting = props.meeting;
   let base: number = 0;
   let decided: IAutoMovieProjectileContinue.IOutcome | undefined = props.firstOutcome;
-  const size: number | undefined = props.sphereRadius ?? humanPropOutcomeRadius(props.prop);
+  const size: number | undefined = props.sphereRadius ??
+    humanPropOutcomeRadius(props.prop);
 
   // A spherical launch turns as a ball: its spin, none at the release, is
   // what its last bounce left, and the next bounce reads it.
@@ -210,7 +213,9 @@ export function legs(
       const at: ReturnType<typeof AutoMovieCorePhysicalProjectile.prepareContinued> =
         AutoMovieCorePhysicalProjectile.prepareContinued(next);
       // At an edge or impact the ball retains its no-slip angular velocity.
-      function rollingSpin(state: IAutoMovieProjectileState): IAutoMovieVector3 | undefined {
+      function rollingSpin(
+        state: IAutoMovieProjectileState,
+      ): IAutoMovieVector3 | undefined {
         return props.sphereRadius === undefined
           ? undefined
           : AutoMovieCoreVector3.scale(
@@ -221,7 +226,11 @@ export function legs(
               1 / props.sphereRadius,
             );
       }
-      if (support !== undefined && support.edge < props.horizon && support.edge < end) {
+      if (
+        support !== undefined &&
+        support.edge < props.horizon &&
+        support.edge < end
+      ) {
         const start: number = support.edge;
         out.push({ start: next.start, segment: next, at, end: start });
         const state: IAutoMovieProjectileState = at(start);
@@ -231,7 +240,8 @@ export function legs(
           gravity: projectile.gravity,
           attitude: projectile.attitude,
         };
-        next = { kind: "flight", start, projectile: falling, spin: rollingSpin(state) };
+        next =
+          { kind: "flight", start, projectile: falling, spin: rollingSpin(state) };
         receding = support.receding;
       } else {
         if (
@@ -313,7 +323,8 @@ export function legs(
     // reach the horizon, each a full sweep.
     if (
       met !== null &&
-      (met.hit.time < 0 || end <= next.start + HUMAN_PROP_OUTCOME_CONTACT_SECOND)
+      (met.hit.time < 0 ||
+        end <= next.start + HUMAN_PROP_OUTCOME_CONTACT_SECOND)
     )
       return decline(refuseHumanMotion({
         kind: "parameter",

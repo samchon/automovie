@@ -117,7 +117,9 @@ export function planHumanBreastAttachment(
     ),
   );
   const span: number =
-    current.breast.stations.at(-1)! - current.breast.stations[0]! - current.rail;
+    current.breast.stations.at(-1)! -
+      current.breast.stations[0]! -
+      current.rail;
 
   const partition: ReturnType<typeof computeHumanBreastAttachmentShare> =
     computeHumanBreastAttachmentShare(

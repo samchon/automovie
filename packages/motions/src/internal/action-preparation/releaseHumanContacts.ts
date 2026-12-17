@@ -23,12 +23,16 @@ export function releaseHumanContacts(
   motionEnd: number,
 ): IAutoMovieMotionHumanPreparedContact[] {
   const limbs: readonly (AutoMovieHumanLimb | undefined)[] = windows.map(
-    (window: IAutoMovieMotionHumanPreparedContact): AutoMovieHumanLimb | undefined =>
+    (
+      window: IAutoMovieMotionHumanPreparedContact,
+    ): AutoMovieHumanLimb | undefined =>
       window.kind === "grip" || window.kind === "strike"
         ? undefined
         : findHumanContactLimb(window.part),
   );
-  if (limbs.every((limb: AutoMovieHumanLimb | undefined): boolean => limb === undefined))
+  if (
+    limbs.every((limb: AutoMovieHumanLimb | undefined): boolean => limb === undefined)
+  )
     return [...windows];
   const spansByLimb: Map<AutoMovieHumanLimb, IClosingSpan[]> =
     groupClosingSpans(tracks, motionEnd);

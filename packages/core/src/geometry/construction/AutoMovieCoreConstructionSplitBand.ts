@@ -146,7 +146,10 @@ export namespace AutoMovieCoreConstructionSplitBand {
   export function strip(
     name: string,
     loop: readonly AutoMovieVector3Tuple[],
-    near: (k: number, L: number) => IAutoMovieResult<IAutoMovieBlendCrossJet, IAutoMovieGeometryError, null>,
+    near: (
+      k: number,
+      L: number,
+    ) => IAutoMovieResult<IAutoMovieBlendCrossJet, IAutoMovieGeometryError, null>,
     outward: AutoMovieVector3Tuple,
     child: IAutoMovieConstructionSplitBand.ISide,
     crease?: IAutoMovieConstructionSplit.ICrease,

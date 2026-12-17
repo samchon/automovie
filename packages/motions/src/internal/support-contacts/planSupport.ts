@@ -178,7 +178,9 @@ export function planSupport(
     | undefined
   )[] = Array.from(
     contacts,
-    (contact: ISupportContactPlaced | undefined): ReturnType<typeof context.prepareAim> | undefined => {
+    (
+      contact: ISupportContactPlaced | undefined,
+    ): ReturnType<typeof context.prepareAim> | undefined => {
       if (heel !== undefined && contact?.identity === heel.identity)
         return (): ReturnType<ReturnType<typeof context.prepareAim>> => ({ success: true, value: heel.aim });
       if (contact?.target === undefined || contact.target === "on")
@@ -232,12 +234,17 @@ export function planSupport(
   const assistance: ReturnType<typeof prepareSupportAssist> = prepareSupportAssist(
     context,
   );
-  if (!assistance.success && (assistance.value === null || assistance.value.phases <= first))
+  if (
+    !assistance.success &&
+    (assistance.value === null ||
+    assistance.value.phases <= first)
+  )
     return withContactWarnings({ ...assistance, value: null }, selected);
   const { read: paired, phases: available }: NonNullable<typeof assistance.value> = assistance.value!;
   const expectedOpening: IAutoMovieResult.IFailure<null, IAutoMovieMotionError> | undefined =
     missingSurface(opening?.contacts ?? stances[0]!.contacts, 0);
-  if (expectedOpening !== undefined) return withContactWarnings(expectedOpening, selected, assistance);
+  if (expectedOpening !== undefined)
+    return withContactWarnings(expectedOpening, selected, assistance);
   const sampledWarnings: IAutoMovieMotionError[] = [
     ...(selected.warnings ?? []),
     ...(assistance.warnings ?? []),
@@ -256,7 +263,8 @@ export function planSupport(
     floor.inherited.some((contact) => contact.identity === heel.identity)
   ) {
     const checked: ReturnType<IElevatedHeel["check"]> = heel.check();
-    if (!checked.success) return withContactWarnings(checked, { warnings: sampledWarnings });
+    if (!checked.success)
+      return withContactWarnings(checked, { warnings: sampledWarnings });
     sampledWarnings.push(...(checked.warnings ?? []));
   }
   const locate =
@@ -404,7 +412,9 @@ export function planSupport(
   const solvedLifts: Map<string, IAutoMovieMotionHumanPosture> = new Map();
   const events: IAutoMovieMotionHumanBase.ISupportStanceEvents[] | undefined =
     eventsOf === undefined ? undefined : [];
-  function fitStance(i: number): IAutoMovieResult<undefined, IAutoMovieMotionError, null> {
+  function fitStance(
+    i: number,
+  ): IAutoMovieResult<undefined, IAutoMovieMotionError, null> {
     const stance: ISupportContactStance = stances[i]!;
     const missing: IAutoMovieResult.IFailure<null, IAutoMovieMotionError> | undefined =
       missingSurface(stance.contacts, ends[i]!);
@@ -413,7 +423,13 @@ export function planSupport(
     const located: SupportStepLocated = locate(i, ends[i]!);
     const before: ISupportStepKey = keys[keys.length - 1]!;
     const { previous, kept, added, moved, from, stationary } = transfers[i]!;
-    if (stationary && i > first && trajectory === undefined && paired === undefined && heel === undefined) {
+    if (
+      stationary &&
+      i > first &&
+      trajectory === undefined &&
+      paired === undefined &&
+      heel === undefined
+    ) {
       time = ends[i]!;
       keys.push({
         posture: before.posture,
@@ -534,7 +550,8 @@ export function planSupport(
         located,
         legs: [],
       });
-      if (stance.prefer !== undefined) rememberReturned(stance.prefer, keys.at(-1)!);
+      if (stance.prefer !== undefined)
+        rememberReturned(stance.prefer, keys.at(-1)!);
       events?.push({ stance: keys.length - 2, bear });
       laid = floor.record(laid, prior.posture, stance.contacts);
       return { success: true, value: undefined };
@@ -600,7 +617,11 @@ export function planSupport(
       located,
       legs: [],
     });
-    if (trajectory === undefined && paired === undefined && stance.prefer !== undefined)
+    if (
+      trajectory === undefined &&
+      paired === undefined &&
+      stance.prefer !== undefined
+    )
       rememberReturned(stance.prefer, keys.at(-1)!);
     events?.push({ stance: keys.length - 2, bear });
     laid = floor.record(laid, posture, stance.contacts);

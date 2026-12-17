@@ -12,9 +12,12 @@ export function readAddress(
   mode: AddressMode,
 ): ReturnType<typeof AutoMovieMotionCompiler.human<string>> {
   const key: string = `${family}:${leaning}:${mode}`;
-  let prepare: ReturnType<typeof AutoMovieMotionCompiler.human<string>> | undefined = ADDRESSES.get(key);
+  let prepare: ReturnType<typeof AutoMovieMotionCompiler.human<string>> | undefined = ADDRESSES.get(
+    key,
+  );
   if (prepare === undefined) {
-    prepare = prepareBuiltinMotion<string>(() => compileAddress(family, leaning, mode));
+    prepare =
+      prepareBuiltinMotion<string>(() => compileAddress(family, leaning, mode));
     ADDRESSES.set(key, prepare);
   }
   return prepare;

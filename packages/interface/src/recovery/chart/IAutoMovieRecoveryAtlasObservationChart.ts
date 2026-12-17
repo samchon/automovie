@@ -1,9 +1,9 @@
 import type { AutoMovieVector3Tuple } from "../../geometry/primitive/AutoMovieVector3Tuple";
+import type { IAutoMovieRecoveryEventRegion } from "../reconstruction/IAutoMovieRecoveryEventRegion";
+import type { IAutoMovieRecoverySourceComponent } from "../reconstruction/IAutoMovieRecoverySourceComponent";
 import type { IAutoMovieRecoveryAtlasObservationInput } from "./IAutoMovieRecoveryAtlasObservationInput";
 import type { IAutoMovieRecoveryChartInventory } from "./IAutoMovieRecoveryChartInventory";
-import type { IAutoMovieRecoveryEventRegion } from "../reconstruction/IAutoMovieRecoveryEventRegion";
 import type { IAutoMovieRecoveryPendingChartObservation } from "./IAutoMovieRecoveryPendingChartObservation";
-import type { IAutoMovieRecoverySourceComponent } from "../reconstruction/IAutoMovieRecoverySourceComponent";
 
 /**
  * Prepare an annular, natural-side or general disk chart without changing its

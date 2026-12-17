@@ -1,10 +1,10 @@
 import type { IAutoMovieHumanParameters } from "@automovie/interface";
 
+import { HUMAN_PARAMETER_HAIR_COLOR } from "./HUMAN_PARAMETER_HAIR_COLOR";
 import type { IHumanParameterLayout } from "./IHumanParameterLayout";
 import { humanBodyParameterConstraints } from "./humanBodyParameterConstraints";
 import { humanHeadParameterConstraints } from "./humanHeadParameterConstraints";
 import { humanParameterPair } from "./humanParameterPair";
-import { HUMAN_PARAMETER_HAIR_COLOR } from "./HUMAN_PARAMETER_HAIR_COLOR";
 
 /**
  * Neutral JSON grammar in author field order.
@@ -85,9 +85,9 @@ export const HUMAN_PARAMETER_FIELDS: IHumanParameterLayout<
           lordoticAngle: { type: "range", min: 5, max: 90, optional: true },
           thumbBreadth: { type: "range", min: 10, max: 40, optional: true },
           bodyFatPercentage: { type: "range", min: 3, max: 70, optional: true },
-        }
-      }
-    }
+        },
+      },
+    },
   },
   head: {
     check: humanHeadParameterConstraints,
@@ -135,16 +135,16 @@ export const HUMAN_PARAMETER_FIELDS: IHumanParameterLayout<
               width: { type: "range", min: 10, max: 70 },
               height: { type: "range", min: 15, max: 90 },
               protrusion: { type: "range", min: 4, max: 45 },
-            }
+            },
           },
           mouth: {
             type: "group", fields: {
               width: { type: "range", min: 15, max: 90 },
               upperVermilionHeight: { type: "range", min: 1, max: 25 },
               lowerVermilionHeight: { type: "range", min: 1, max: 25 },
-            }
+            },
           },
-        }
+        },
       },
       earPair: humanParameterPair({
         length: { type: "range", min: 15, max: 110 },
@@ -160,7 +160,7 @@ export const HUMAN_PARAMETER_FIELDS: IHumanParameterLayout<
         attachmentDrop: { type: "range", min: Number.MIN_VALUE, max: 110, optional: true },
         plateThickness: { type: "range", min: Number.MIN_VALUE, max: 110, optional: true },
       }),
-    }
+    },
   },
   extremities: {
     type: "group", optional: true, fields: {
@@ -170,17 +170,17 @@ export const HUMAN_PARAMETER_FIELDS: IHumanParameterLayout<
           handBreadth: { type: "range", min: 20, max: 160 },
           palmLength: { type: "range", min: 20, max: 200 },
           thumbLength: { type: "range", min: 10, max: 150 },
-        }), optional: true
+        }), optional: true,
       },
       feet: {
         ...humanParameterPair({
           ankleHeight: { type: "range", min: 15, max: 150 },
           footLength: { type: "range", min: 50, max: 400 },
           footBreadth: { type: "range", min: 20, max: 180 },
-        }), optional: true
+        }), optional: true,
       },
       footAssembly: { type: "choice", values: { independent: true, joined: true }, optional: true },
-    }
+    },
   },
   appearance: {
     type: "group", optional: true, fields: {
@@ -191,54 +191,54 @@ export const HUMAN_PARAMETER_FIELDS: IHumanParameterLayout<
           seed: { type: "range", min: 0, max: 0xffffffff, integer: true, optional: true },
           freckles: {
             type: "group", optional: true, fields: {
-              density: { type: "range", min: 0, max: 40 }, diameterMm: { type: "range", min: 2, max: 6 }, contrast: { type: "range", min: 0, max: 1 }
-            }
+              density: { type: "range", min: 0, max: 40 }, diameterMm: { type: "range", min: 2, max: 6 }, contrast: { type: "range", min: 0, max: 1 },
+            },
           },
           moles: {
             type: "group", optional: true, fields: {
-              count: { type: "range", min: 0, max: 200 }, diameterMm: { type: "range", min: 1, max: 6 }, contrast: { type: "range", min: 0, max: 1 }
-            }
+              count: { type: "range", min: 0, max: 200 }, diameterMm: { type: "range", min: 1, max: 6 }, contrast: { type: "range", min: 0, max: 1 },
+            },
           },
           acne: {
             type: "group", optional: true, fields: {
-              density: { type: "range", min: 0, max: 10 }, diameterMm: { type: "range", min: 3, max: 10 }, severity: { type: "range", min: 0, max: 1 }
-            }
+              density: { type: "range", min: 0, max: 10 }, diameterMm: { type: "range", min: 3, max: 10 }, severity: { type: "range", min: 0, max: 1 },
+            },
           },
-        }
+        },
       },
       hair: {
         type: "group", fields: {
           style: {
-            type: "choice", values: { crop: true, short: true, bob: true }
+            type: "choice", values: { crop: true, short: true, bob: true },
           },
           color: HUMAN_PARAMETER_HAIR_COLOR,
           length: { type: "range", min: 0, max: 1500 },
           curl: {
-            type: "choice", values: { I: true, II: true, III: true, IV: true, V: true, VI: true, VII: true, VIII: true }
+            type: "choice", values: { I: true, II: true, III: true, IV: true, V: true, VI: true, VII: true, VIII: true },
           },
           hairline: {
-            type: "choice", values: { round: true, mShaped: true, rectangular: true, bellShaped: true, triangular: true }
+            type: "choice", values: { round: true, mShaped: true, rectangular: true, bellShaped: true, triangular: true },
           },
-        }
+        },
       },
       browPair: humanParameterPair({
-        color: HUMAN_PARAMETER_HAIR_COLOR, thickness: { type: "range", min: 0.3, max: 2, optional: true }, density: { type: "range", min: 0, max: 1, optional: true }
+        color: HUMAN_PARAMETER_HAIR_COLOR, thickness: { type: "range", min: 0.3, max: 2, optional: true }, density: { type: "range", min: 0, max: 1, optional: true },
       }),
       lashPair: humanParameterPair({
-        color: HUMAN_PARAMETER_HAIR_COLOR, length: { type: "range", min: 0, max: 15 }
+        color: HUMAN_PARAMETER_HAIR_COLOR, length: { type: "range", min: 0, max: 15 },
       }),
       underwear: {
         type: "group", fields: {
           bottom: {
-            type: "choice", values: { none: true, briefs: true, boxerBriefs: true }
+            type: "choice", values: { none: true, briefs: true, boxerBriefs: true },
           },
           top: {
-            type: "choice", values: { none: true, bra: true }
+            type: "choice", values: { none: true, bra: true },
           },
-          color: { type: "color" }
-        }
-      }
-    }
+          color: { type: "color" },
+        },
+      },
+    },
   },
   pigmentation: {
     type: "group", optional: true, fields: {
@@ -246,8 +246,8 @@ export const HUMAN_PARAMETER_FIELDS: IHumanParameterLayout<
       eumelaninShare: { type: "range", min: 0, max: 1 },
       haemoglobin: { type: "range", min: 0.001, max: 0.32 },
       iris: {
-        type: "choice", values: { blue: true, gray: true, green: true, hazel: true, lightBrown: true, brown: true, darkBrown: true }
-      }
-    }
-  }
+        type: "choice", values: { blue: true, gray: true, green: true, hazel: true, lightBrown: true, brown: true, darkBrown: true },
+      },
+    },
+  },
 };

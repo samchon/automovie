@@ -1,25 +1,25 @@
-import type { IAutoMovieMotionHumanBowViolinParams } from "../templates/interaction/IAutoMovieMotionHumanBowViolinParams";
-import type { IAutoMovieMotionHumanConduct } from "../templates/performance/IAutoMovieMotionHumanConduct";
-import type { IAutoMovieMotionHumanCymbalStrike } from "../templates/performance/IAutoMovieMotionHumanCymbalStrike";
+import type { IAutoMovieMotionHumanSideDrumStrike } from "../templates/activity/IAutoMovieMotionHumanSideDrumStrike";
+import type { IAutoMovieMotionHumanThrowPottery } from "../templates/activity/IAutoMovieMotionHumanThrowPottery";
 import type { IAutoMovieMotionHumanDrawFromCarrier } from "../templates/carrier/IAutoMovieMotionHumanDrawFromCarrier";
+import type { IAutoMovieMotionHumanWrite } from "../templates/everyday/IAutoMovieMotionHumanWrite";
+import type { IAutoMovieMotionHumanBowViolinParams } from "../templates/interaction/IAutoMovieMotionHumanBowViolinParams";
 import type { IAutoMovieMotionHumanFirefight } from "../templates/interaction/IAutoMovieMotionHumanFirefight";
-import type { IAutoMovieMotionHumanGuitarChord } from "../templates/performance/IAutoMovieMotionHumanGuitarChord";
-import type { IAutoMovieMotionHumanGuitarNote } from "../templates/performance/IAutoMovieMotionHumanGuitarNote";
 import type { IAutoMovieMotionHumanHeldWork } from "../templates/interaction/IAutoMovieMotionHumanHeldWork";
 import type { IAutoMovieMotionHumanManipulate } from "../templates/interaction/IAutoMovieMotionHumanManipulate";
 import type { IAutoMovieMotionHumanPanToss } from "../templates/interaction/IAutoMovieMotionHumanPanToss";
+import type { IAutoMovieMotionHumanPickUp } from "../templates/interaction/IAutoMovieMotionHumanPickUp";
+import type { IAutoMovieMotionHumanPickUpMoving } from "../templates/interaction/IAutoMovieMotionHumanPickUpMoving";
+import type { IAutoMovieMotionHumanPour } from "../templates/interaction/IAutoMovieMotionHumanPour";
+import type { IAutoMovieMotionHumanPutDownAperture } from "../templates/interaction/IAutoMovieMotionHumanPutDownAperture";
+import type { IAutoMovieMotionHumanSwipeTouchscreen } from "../templates/interaction/IAutoMovieMotionHumanSwipeTouchscreen";
+import type { IAutoMovieMotionHumanConduct } from "../templates/performance/IAutoMovieMotionHumanConduct";
+import type { IAutoMovieMotionHumanCymbalStrike } from "../templates/performance/IAutoMovieMotionHumanCymbalStrike";
+import type { IAutoMovieMotionHumanGuitarChord } from "../templates/performance/IAutoMovieMotionHumanGuitarChord";
+import type { IAutoMovieMotionHumanGuitarNote } from "../templates/performance/IAutoMovieMotionHumanGuitarNote";
 import type { IAutoMovieMotionHumanPianoPedal } from "../templates/performance/IAutoMovieMotionHumanPianoPedal";
 import type { IAutoMovieMotionHumanPianoPerformance } from "../templates/performance/IAutoMovieMotionHumanPianoPerformance";
 import type { IAutoMovieMotionHumanPianoScore } from "../templates/performance/IAutoMovieMotionHumanPianoScore";
-import type { IAutoMovieMotionHumanPickUp } from "../templates/interaction/IAutoMovieMotionHumanPickUp";
-import type { IAutoMovieMotionHumanPickUpMoving } from "../templates/interaction/IAutoMovieMotionHumanPickUpMoving";
 import type { IAutoMovieMotionHumanPlayWindInstrument } from "../templates/performance/IAutoMovieMotionHumanPlayWindInstrument";
-import type { IAutoMovieMotionHumanPour } from "../templates/interaction/IAutoMovieMotionHumanPour";
-import type { IAutoMovieMotionHumanPutDownAperture } from "../templates/interaction/IAutoMovieMotionHumanPutDownAperture";
-import type { IAutoMovieMotionHumanSideDrumStrike } from "../templates/activity/IAutoMovieMotionHumanSideDrumStrike";
-import type { IAutoMovieMotionHumanSwipeTouchscreen } from "../templates/interaction/IAutoMovieMotionHumanSwipeTouchscreen";
-import type { IAutoMovieMotionHumanThrowPottery } from "../templates/activity/IAutoMovieMotionHumanThrowPottery";
-import type { IAutoMovieMotionHumanWrite } from "../templates/everyday/IAutoMovieMotionHumanWrite";
 
 /**
  * Open parameters of the manipulate lexicon family, keyed by each runtime

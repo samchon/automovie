@@ -94,8 +94,7 @@ function prepareProgram(
     const row: number = lower.length;
     lower.push(l);
     upper.push(u);
-    for (const [column, value] of terms)
-      columns[column]!.push(row, value);
+    for (const [column, value] of terms) columns[column]!.push(row, value);
   }
 
   function unit(column: number, l: number, u: number): void {
@@ -154,8 +153,7 @@ function prepareProgram(
       off < band.length && row + off < model.n;
       ++off
     )
-      if (band[off] !== 0)
-        curvature[row + off]!.push(row, band[off]!);
+      if (band[off] !== 0) curvature[row + off]!.push(row, band[off]!);
   }
 
   const constraints: AutoMovieCoreSparseQuadratic.IMatrix = csc(
@@ -184,7 +182,8 @@ function prepareProgram(
     for (let i: number = 0; i < model.n; ++i) {
       const { l, u }: IInterval = trust[i]!;
       if (previous !== undefined &&
-          (!Object.is(lower[trustStart + i], l) || !Object.is(upper[trustStart + i], u)))
+          (!Object.is(lower[trustStart + i], l) ||
+            !Object.is(upper[trustStart + i], u)))
         previous = undefined;
       lower[trustStart + i] = l;
       upper[trustStart + i] = u;

@@ -1,9 +1,9 @@
 import type { IAutoMovieModel } from "../../model/IAutoMovieModel";
-import type { IAutoMovieCompiledEffect } from "../scene/IAutoMovieCompiledEffect";
 import type { IAutoMovieCompiledFormation } from "../formation/IAutoMovieCompiledFormation";
-import type { IAutoMovieCompiledInstanceSet } from "../subject/IAutoMovieCompiledInstanceSet";
 import type { IAutoMovieFormationMotion } from "../formation/IAutoMovieFormationMotion";
 import type { IAutoMovieFormationSlotMotion } from "../formation/IAutoMovieFormationSlotMotion";
+import type { IAutoMovieCompiledEffect } from "../scene/IAutoMovieCompiledEffect";
+import type { IAutoMovieCompiledInstanceSet } from "../subject/IAutoMovieCompiledInstanceSet";
 import type { IAutoMovieShotSourceOutput } from "./IAutoMovieShotSourceOutput";
 
 /**

@@ -26,6 +26,9 @@ export function prepareBeneathFrame(
     context,
     target,
   );
-  return (posture: IAutoMovieMotionHumanPosture, t: number): ReturnType<BeneathFrame> =>
+  return (
+    posture: IAutoMovieMotionHumanPosture,
+    t: number,
+  ): ReturnType<BeneathFrame> =>
     frame.at((): IAutoMovieMotionHumanPosture => posture, t);
 }

@@ -29,5 +29,7 @@ export interface IDistalEndSwivelReader {
    * @param direction The mid segment's world long axis by swivel, degrees.
    * @returns The three components as sinusoids.
    */
-  read: (direction: (swivel: number) => IAutoMovieVector3) => IDistalEndSwivelReadings;
+  read: (
+    direction: (swivel: number) => IAutoMovieVector3,
+  ) => IDistalEndSwivelReadings;
 }

@@ -18,7 +18,9 @@ export function stepFabricCoupon(
     return refuseGeometry("measurement", "Invalid coupon load, duration or tolerance", { value: step });
   const stiffness: number = fabric[mode];
   const target: number = load / stiffness;
-  const exponent: number = fabric.damping === 0 ? -Infinity : -duration / fabric.damping;
+  const exponent: number = fabric.damping === 0
+    ? -Infinity
+    : -duration / fabric.damping;
   const short: boolean = exponent > -Math.LN2;
   const fraction: number = short ? -Math.expm1(exponent) : 1;
   const decay: number = short ? 1 - fraction : Math.exp(exponent);
@@ -28,7 +30,11 @@ export function stepFabricCoupon(
     : target - change * decay;
   const viscous: number = stiffness * (change * decay);
   const residual: number = Math.abs(load - (stiffness * next + viscous));
-  if (!(Number.isFinite(next) && Number.isFinite(residual) && residual <= tolerance))
+  if (
+    !(Number.isFinite(next) &&
+    Number.isFinite(residual) &&
+    residual <= tolerance)
+  )
     return refuseGeometry("measurement", "Coupon load residual exceeds tolerance", {
       path: "step", value: residual, expected: `At most ${tolerance} N/m`,
     });

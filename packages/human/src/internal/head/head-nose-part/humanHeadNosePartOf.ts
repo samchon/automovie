@@ -224,7 +224,12 @@ function profile(
    * side.
    */
   function chord(end: [number, number], y: number): number {
-    return ridge[0] + ((end[0] - ridge[0]) * (y - ridge[1])) / (end[1] - ridge[1]);
+    return ridge[0] +
+      ((end[0] -
+      ridge[0]) *
+      (y -
+      ridge[1])) / (end[1] -
+      ridge[1]);
   }
   function round(share: number, radius: number): number {
     const t: number = Math.min(1, share / radius);
@@ -246,7 +251,9 @@ function profile(
     const line: number = chord(sn, y);
     const share: number = (ridge[1] - y) / (ridge[1] - sn[1]);
     const bury: number =
-      (lowerEnd - lowerRoot) * readHumanQuinticShare((angles[1]! - angle) / angles[1]!);
+      (lowerEnd -
+        lowerRoot) *
+        readHumanQuinticShare((angles[1]! - angle) / angles[1]!);
     return ridge[0] - (ridge[0] - line) * round(share, lower) - bury;
   };
 }

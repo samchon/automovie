@@ -1,7 +1,9 @@
 import type { IAutoMovieMotionHumanStep } from "../human/foot/IAutoMovieMotionHumanStep";
 
 /** Climb a stair flight on the specified step clock. */
-export interface IAutoMovieMotionHumanPartStepClimb<Instant extends string = string> {
+export interface IAutoMovieMotionHumanPartStepClimb<
+  Instant extends string = string,
+> {
   /** Bind this operation on its reached action. */
   readonly type: "stepClimb";
 

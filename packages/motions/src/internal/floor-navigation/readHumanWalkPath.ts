@@ -21,7 +21,8 @@ export function readHumanWalkPath(
   const notices = warnings.length === 0 ? {} : { warnings };
   const attempt: typeof routed.value = routed.value;
   if (attempt === null || !("route" in attempt)) {
-    if (routed.success) throw new Error("An admitted navigation route must supply a placed route.");
+    if (routed.success)
+      throw new Error("An admitted navigation route must supply a placed route.");
     return {
       success: false,
       value: attempt,

@@ -7,7 +7,9 @@ import type { AutoMovieHumanEmptyProbes } from "../../../generation/anatomy/Auto
  * @param probe The stored side's probe.
  * @returns The twin's probe.
  */
-export function humanEmptyProbesReflect(probe: AutoMovieHumanEmptyProbes.IProbe): AutoMovieHumanEmptyProbes.IProbe {
+export function humanEmptyProbesReflect(
+  probe: AutoMovieHumanEmptyProbes.IProbe,
+): AutoMovieHumanEmptyProbes.IProbe {
   const name: string = `${probe.name}.mirror`;
   const derivation: string = `the reflection in the median plane of ${probe.name}, ${probe.derivation}`;
   return probe.type === "placed"

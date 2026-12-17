@@ -9,7 +9,10 @@ import type { IFurnishingRectRect } from "./IFurnishingRectRect";
 /**
  * Enclose the four corners of a yawed rectangle in the room frame.
  */
-export function projectFurnishingRect(box: IFurnishingRectRect, rotation: IAutoMovieQuaternion): IFurnishingRectRect {
+export function projectFurnishingRect(
+  box: IFurnishingRectRect,
+  rotation: IAutoMovieQuaternion,
+): IFurnishingRectRect {
   const corners: IAutoMovieVector3[] = [];
   for (const x of [box.minX, box.maxX])
     for (const z of [box.minZ, box.maxZ])

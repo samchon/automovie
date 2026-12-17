@@ -76,7 +76,10 @@ export function prepareHumanShapeFramingBeyond(
       const z: number = m20 * vx + m21 * vy + m22 * vz;
       for (let f: number = 0; f < faceCount; f += 4)
         if (
-          faces[f]! * x + faces[f + 1]! * y + faces[f + 2]! * z - faces[f + 3]! >
+          faces[f]! * x + faces[f +
+            1]! * y + faces[f +
+            2]! * z - faces[f +
+            3]! >
           bound
         )
           return true;

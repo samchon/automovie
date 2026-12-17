@@ -6,7 +6,9 @@ import { decodeRecordedInspectionCamera } from "./decodeRecordedInspectionCamera
  *
  * Return null if the text or its projection identity is missing or unreadable.
  */
-export function createRecordedInspectionProjectionKey(camera: string | null): string | null {
+export function createRecordedInspectionProjectionKey(
+  camera: string | null,
+): string | null {
   if (camera === null) return null;
   const decoded: ReturnType<typeof decodeRecordedInspectionCamera> =
     decodeRecordedInspectionCamera(camera);

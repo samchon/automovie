@@ -1,8 +1,8 @@
 import type { IAutoMovieMotionHumanPreparedCurve } from "@automovie/interface";
 
 import type { IHumanKeyReader } from "./IHumanKeyReader";
-import { retainsHumanPolynomial } from "./retainsHumanPolynomial";
 import type { IKey } from "./prepare-human-curve/IKey";
+import { retainsHumanPolynomial } from "./retainsHumanPolynomial";
 
 /**
  * Encode admitted scalar or vector keys in ascending powers of local seconds.
@@ -26,7 +26,9 @@ export function encodeHumanPolynomial(
     (key: IKey, i: number): boolean =>
       i > 0 && key.type === "stop" && keys[i - 1]!.type === "stop",
   ) ? 5 : 3;
-  const coefficients: number[] = new Array<number>((times.length - 1) * width * (degree + 1));
+  const coefficients: number[] = new Array<number>(
+    (times.length - 1) * width * (degree + 1),
+  );
   let cursor: number = 0;
   let minimumJerk: boolean = rootStops && width === 3;
   for (let i: number = 1; i < times.length; ++i) {
@@ -45,7 +47,12 @@ export function encodeHumanPolynomial(
         const cubic: number = 10 * scale;
         const quartic: number = -15 * scale / h;
         const quintic: number = 6 * scale / h / h;
-        const displacement: number = ((quintic * h + quartic) * h + cubic) * h * h * h;
+        const displacement: number = ((quintic * h +
+          quartic) * h +
+          cubic) *
+          h *
+          h *
+          h;
         if (!retainsHumanPolynomial(y, delta, displacement)) return null;
         // At subnormal displacements several rounded terms can cancel at
         // the end. Check their normalized weights and the symmetry point.
@@ -85,8 +92,13 @@ export function encodeHumanPolynomial(
         const displacement: number = ((scaled + quadratic) * h + velocity) * h;
         // Both higher powers can vanish while the linear term alone reaches
         // the endpoint. The cubic coefficient also fixes the incoming rate.
-        const residual: number = scaled * h - ((velocity - slope) + (incoming[axis]! - slope));
-        if (!retainsHumanPolynomial(y, delta, displacement, residual * h)) return null;
+        const residual: number = scaled * h -
+          ((velocity -
+          slope) +
+          (incoming[axis]! -
+          slope));
+        if (!retainsHumanPolynomial(y, delta, displacement, residual * h))
+          return null;
         coefficients[cursor++] = y;
         coefficients[cursor++] = velocity;
         coefficients[cursor++] = quadratic;
@@ -100,7 +112,10 @@ export function encodeHumanPolynomial(
     from = to;
   }
   return {
-    times, width, degree, coefficients,
+    times,
+    width,
+    degree,
+    coefficients,
     ...(minimumJerk ? { minimumJerk: true } : {}),
   };
 }

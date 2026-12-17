@@ -6,8 +6,8 @@ import type { AutoMovieHumanoidBone } from "../../../skeleton/AutoMovieHumanoidB
 import type { IAutoMovieBone } from "../../../skeleton/IAutoMovieBone";
 import type { IAutoMovieJointAxes } from "../../../skeleton/IAutoMovieJointAxes";
 import type { IAutoMovieJointConstraint } from "../../../skeleton/IAutoMovieJointConstraint";
-import type { IAutoMovieMotionHumanBody } from "./IAutoMovieMotionHumanBody";
 import type { IAutoMovieMotionHumanColliders } from "../templates/interaction/IAutoMovieMotionHumanColliders";
+import type { IAutoMovieMotionHumanBody } from "./IAutoMovieMotionHumanBody";
 
 /**
  * An arm's joint-space coordinates and what they place: the shoulder's

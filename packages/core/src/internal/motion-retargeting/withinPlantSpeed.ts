@@ -9,5 +9,6 @@ export function withinPlantSpeed(
   duration: number,
   speed: number,
 ): boolean {
-  return duration > 0 && AutoMovieCoreVector3.distance(start, end) <= speed * duration;
+  return duration > 0 &&
+    AutoMovieCoreVector3.distance(start, end) <= speed * duration;
 }

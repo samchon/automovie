@@ -1,4 +1,7 @@
-import type { AutoMovieHumanoidBone, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  AutoMovieHumanoidBone,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import type { IPrepareSupportHeldFramesHeld } from "../../locomotion/IPrepareSupportHeldFramesHeld";
 import type { ISupportContactForm } from "../../support-contacts/ISupportContactForm";
@@ -11,7 +14,11 @@ import { prepareDatum } from "./prepareDatum";
  * Bind each anatomical datum once. Its bone and local offset come from
  * the body's finite socket set. World goals and poses stay live.
  */
-export function prepareHold(form: SupportContactForm): (held: IPrepareSupportHeldFramesHeld) => IHold {
+export function prepareHold(
+  form: SupportContactForm,
+): (
+  held: IPrepareSupportHeldFramesHeld,
+) => IHold {
   type Entry = { point: IAutoMovieVector3 | undefined; datum: IDatum };
   const sockets: Partial<Record<AutoMovieHumanoidBone, Entry[]>> = {};
   return (held: IPrepareSupportHeldFramesHeld): IHold => {

@@ -10,8 +10,8 @@ import { mapGeometryFailureReason } from "../geometry-result/mapGeometryFailureR
 import { insertSolidMeshPoints } from "../solid-chart-mesh/insertSolidMeshPoints";
 import { legalizeSolidMesh } from "../solid-chart-mesh/legalizeSolidMesh";
 import { triangulateSolidBoundary } from "../solid-chart-mesh/triangulateSolidBoundary";
-import { regionSolidMesh } from "../solid-construction/regionSolidMesh";
 import type { IRealizationProfiler } from "../solid-construction/IRealizationProfiler";
+import { regionSolidMesh } from "../solid-construction/regionSolidMesh";
 import type { ISolidMeshPlanComponent } from "./ISolidMeshPlanComponent";
 import { solidMeshConstraintsSplit } from "./solidMeshConstraintsSplit";
 import { solidMeshPlanCentroid } from "./solidMeshPlanCentroid";
@@ -106,13 +106,27 @@ export function solidMeshPlanTriangulate(
   const triangles: IAutoMovieSolidMeshPlan.ITriangle[] = triangulated.value;
   const inserted: IAutoMovieResult<IAutoMovieSolidMeshPlan.ITriangle[], IAutoMovieGeometryError, null> =
     profiler === undefined
-      ? insertSolidMeshPoints(vertices, split, triangles, keeps, period, indexed)
+      ? insertSolidMeshPoints(
+          vertices,
+          split,
+          triangles,
+          keeps,
+          period,
+          indexed,
+        )
       : profiler.measure(
           "mesh.insert",
           family,
           "face",
           (): IAutoMovieResult<IAutoMovieSolidMeshPlan.ITriangle[], IAutoMovieGeometryError, null> =>
-            insertSolidMeshPoints(vertices, split, triangles, keeps, period, indexed),
+            insertSolidMeshPoints(
+              vertices,
+              split,
+              triangles,
+              keeps,
+              period,
+              indexed,
+            ),
         );
   if (!inserted.success) return solidMeshPlanRefused(inserted);
   const legalized: IAutoMovieResult<IAutoMovieSolidMeshPlan.ITriangle[], IAutoMovieGeometryError, null> =

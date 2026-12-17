@@ -33,7 +33,9 @@ export function curlHumanHair(
     return [points[3 * index]!, points[3 * index + 1]!, points[3 * index + 2]!];
   }
   const arcs: Float64Array = new Float64Array(count);
-  for (let k: number = 1; k < count; ++k) arcs[k] = arcs[k - 1]! + Vector.distance(at(k - 1), at(k));
+  for (let k: number = 1; k < count; ++k)
+    arcs[k] = arcs[k -
+    1]! + Vector.distance(at(k - 1), at(k));
   const total: number = arcs[count - 1]!;
   const result: number[] = [...at(0)];
   let last: AutoMovieVector3Tuple = at(0);
@@ -41,7 +43,9 @@ export function curlHumanHair(
   const gap: number = 0.025 * cranium.breadth;
   for (let k: number = 1; k < count; ++k) {
     const point: AutoMovieVector3Tuple = at(k);
-    const axis: AutoMovieVector3Tuple | null = Vector.unit(Vector.sub(point, at(k - 1)));
+    const axis: AutoMovieVector3Tuple | null = Vector.unit(
+      Vector.sub(point, at(k - 1)),
+    );
     if (axis === null) throw new Error("A combed guide repeats a point.");
     const across: AutoMovieVector3Tuple = Vector.unit(
       Vector.cross(axis, Math.abs(axis[0]) > 0.85 ? [0, 0, 1] : [1, 0, 0]),
@@ -50,14 +54,26 @@ export function curlHumanHair(
     const radius: number = helix.radius * rise * rise * (3 - 2 * rise);
     const angle: number = 2 * Math.PI * arcs[k]! / helix.pitch + phase;
     const wound: AutoMovieVector3Tuple = Vector.combine([
-      [1, point], [radius * Math.cos(angle), across],
+      [1, point],
+      [radius * Math.cos(angle), across],
       [radius * Math.sin(angle), Vector.cross(axis, across)],
     ]);
     const move: AutoMovieVector3Tuple = Vector.sub(wound, drawn);
-    const step: number = length === null ? Vector.norm(move) : length / (count - 1);
+    const step: number = length === null
+      ? Vector.norm(move)
+      : length / (count - 1);
     const along: AutoMovieVector3Tuple = Vector.unit(move) ?? axis;
     const next: AutoMovieVector3Tuple =
-      clearHumanHairStep(cranium, last, Vector.combine([[1, last], [step, along]]), step, gap);
+      clearHumanHairStep(
+        cranium,
+        last,
+        Vector.combine([
+          [1, last],
+          [step, along],
+        ]),
+        step,
+        gap,
+      );
     result.push(...next);
     last = next;
     drawn = wound;

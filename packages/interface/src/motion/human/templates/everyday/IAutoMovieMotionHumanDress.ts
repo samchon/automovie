@@ -1,9 +1,9 @@
 import type { IAutoMovieVector3 } from "../../../../geometry/primitive/IAutoMovieVector3";
 import type { AutoMovieHumanSide } from "../../../../human/anatomy/AutoMovieHumanSide";
-import type { IAutoMovieMotionHumanDrawFromCarrier } from "../carrier/IAutoMovieMotionHumanDrawFromCarrier";
-import type { IAutoMovieMotionHumanHand } from "../../hand/IAutoMovieMotionHumanHand";
-import type { IAutoMovieMotionHumanSheath } from "../interaction/IAutoMovieMotionHumanSheath";
 import type { IAutoMovieMotionManner } from "../../../profile/IAutoMovieMotionManner";
+import type { IAutoMovieMotionHumanHand } from "../../hand/IAutoMovieMotionHumanHand";
+import type { IAutoMovieMotionHumanDrawFromCarrier } from "../carrier/IAutoMovieMotionHumanDrawFromCarrier";
+import type { IAutoMovieMotionHumanSheath } from "../interaction/IAutoMovieMotionHumanSheath";
 
 /** The parameter types of the Dress methods. */
 /**

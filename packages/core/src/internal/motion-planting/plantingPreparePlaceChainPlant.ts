@@ -22,8 +22,12 @@ import type { AutoMovieCoreMotionPlanting } from "../../motion/retarget/AutoMovi
  */
 export function plantingPreparePlaceChainPlant(
   constants: AutoMovieCoreMotionPlanting.IChainConstants,
-): (parent: AutoMovieCoreMotionPlanting.IPlaceChainPlantParent) => IAutoMoviePreparedChainPlant {
-  return (parent: AutoMovieCoreMotionPlanting.IPlaceChainPlantParent): IAutoMoviePreparedChainPlant => {
+): (
+  parent: AutoMovieCoreMotionPlanting.IPlaceChainPlantParent,
+) => IAutoMoviePreparedChainPlant {
+  return (
+    parent: AutoMovieCoreMotionPlanting.IPlaceChainPlantParent,
+  ): IAutoMoviePreparedChainPlant => {
     const upperRotation: IAutoMovieQuaternion =
     AutoMovieCoreQuaternion.multiply(
       parent.worldRotation,

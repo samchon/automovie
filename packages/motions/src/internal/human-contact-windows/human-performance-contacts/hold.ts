@@ -81,7 +81,8 @@ export function hold(
     }
     for (const hold of motion.holds) {
       // Use a pinned catch's admitted film second at a coincident cut.
-      const from: number = hold.caught?.at ?? segment.offset + gripSecond(motion, hold.start);
+      const from: number = hold.caught?.at ??
+        segment.offset + gripSecond(motion, hold.start);
       if (
         from > segment.end + 1e-9 ||
         ((hold.caught !== undefined || hold.rebound !== undefined) &&

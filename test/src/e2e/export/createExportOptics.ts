@@ -14,38 +14,103 @@ import assert from "node:assert/strict";
  * a camera, a directional sun, a spot lamp and a point bulb, in that light
  * order. Each stream ends away from its static property.
  */
-export async function createExportOptics(format: "glb" | "gltf"): Promise<readonly IAutoMovieExportFile[]> {
+export async function createExportOptics(
+  format: "glb" | "gltf",
+): Promise<readonly IAutoMovieExportFile[]> {
   const transform: IAutoMovieTransform = {
-    translation: { x: 0, y: 1, z: 2 }, rotation: { x: 0, y: 0, z: 0, w: 1 }, scale: { x: 1, y: 1, z: 1 },
+    translation: { x: 0, y: 1, z: 2 },
+    rotation: { x: 0, y: 0, z: 0, w: 1 },
+    scale: { x: 1, y: 1, z: 1 },
   };
   const white: IAutoMovieColor = { r: 1, g: 1, b: 1, a: null, hex: null };
   const scene: IAutoMovieScene = {
-    id: "studio", name: null, nodes: [],
-    cameras: [{ id: "hero", transform, fovY: 90, near: 1, far: 20,
-      depthPrecision: { minimumDepthBits: 24, maximumStepMeters: 0.01 } }],
+    id: "studio",
+    name: null,
+    nodes: [],
+    cameras: [
+      {
+        id: "hero",
+        transform,
+        fovY: 90,
+        near: 1,
+        far: 20,
+        depthPrecision: { minimumDepthBits: 24, maximumStepMeters: 0.01 },
+      },
+    ],
     lights: [
       { id: "sun", type: "directional", transform, intensity: 10, color: white },
-      { id: "lamp", type: "spot", transform, intensity: 4, coneAngle: 30, range: 3,
-        color: { r: 1, g: 0, b: 0.5, a: null, hex: null } },
-      { id: "bulb", type: "point", transform, intensity: 30, range: 4, color: white },
+      {
+        id: "lamp",
+        type: "spot",
+        transform,
+        intensity: 4,
+        coneAngle: 30,
+        range: 3,
+        color: { r: 1, g: 0, b: 0.5, a: null, hex: null },
+      },
+      {
+        id: "bulb",
+        type: "point",
+        transform,
+        intensity: 30,
+        range: 4,
+        color: white,
+      },
     ],
   };
-  const source: (id: string, path: IAutoMovieExportSource.IChannel["path"]) => IAutoMovieExportSource.IChannel =
-    (id: string, path: IAutoMovieExportSource.IChannel["path"]): IAutoMovieExportSource.IChannel => ({
-      source: ["scene", "studio", id === "hero" ? "camera" : "light", id], path, interpolation: "LINEAR", times: [0, 1],
+  const source: (
+    id: string,
+    path: IAutoMovieExportSource.IChannel["path"],
+  ) => IAutoMovieExportSource.IChannel =
+    (
+      id: string,
+      path: IAutoMovieExportSource.IChannel["path"],
+    ): IAutoMovieExportSource.IChannel => ({
+      source: ["scene", "studio", id === "hero" ? "camera" : "light", id],
+      path,
+      interpolation: "LINEAR",
+      times: [0, 1],
     });
   const request: IAutoMovieExportScene = {
-    type: "scene", scene: "studio", aspectRatio: 2, revision: "pin",
+    type: "scene",
+    scene: "studio",
+    aspectRatio: 2,
+    revision: "pin",
     evaluation: { type: "clips", clips: [{ id: "take", start: 0, end: 1 }] },
-    target: { format, recipient: "Blender 5.2.6 and Godot 4.8",
-      extensions: ["KHR_lights_punctual", "KHR_animation_pointer"], influences: 4, spotPenumbra: 0.25 },
+    target: {
+      format,
+      recipient: "Blender 5.2.6 and Godot 4.8",
+      extensions: ["KHR_lights_punctual", "KHR_animation_pointer"],
+      influences: 4,
+      spotPenumbra: 0.25,
+    },
     limits: { outputBytes: 16384, captureBytes: 4096, samples: 4 },
     required: ["camera", "light", "animation"],
     budgets: [
-      { feature: "animation", metric: "angle-rad", maximum: 1e-7, coverage: "sampled" },
-      { feature: "animation", metric: "intensity-cd", maximum: 0, coverage: "sampled" },
-      { feature: "animation", metric: "illuminance-lux", maximum: 0, coverage: "sampled" },
-      { feature: "animation", metric: "linear-rgb", maximum: 0, coverage: "sampled" },
+      {
+        feature: "animation",
+        metric: "angle-rad",
+        maximum: 1e-7,
+        coverage: "sampled",
+      },
+      {
+        feature: "animation",
+        metric: "intensity-cd",
+        maximum: 0,
+        coverage: "sampled",
+      },
+      {
+        feature: "animation",
+        metric: "illuminance-lux",
+        maximum: 0,
+        coverage: "sampled",
+      },
+      {
+        feature: "animation",
+        metric: "linear-rgb",
+        maximum: 0,
+        coverage: "sampled",
+      },
     ],
     allow: [
       { source: null, feature: "light", loss: "approximated" },

@@ -1,5 +1,5 @@
-import { createHumanMotionAbort } from "../../human-refusal-diagnostics/createHumanMotionAbort";
 import type { HumanMotionAbort } from "../../human-refusal-diagnostics/HumanMotionAbort";
+import { createHumanMotionAbort } from "../../human-refusal-diagnostics/createHumanMotionAbort";
 import type { IGiven } from "../../performance-state/human-performance-entities/IGiven";
 import { cued } from "../../performance-state/human-performance-entities/cued";
 

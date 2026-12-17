@@ -1,7 +1,10 @@
 import type { IAutoMovieConstraintError } from "@automovie/interface";
 
 /** A support query cannot interpret a negative tolerance. */
-export function supportToleranceFinding(path: string, value: number): IAutoMovieConstraintError {
+export function supportToleranceFinding(
+  path: string,
+  value: number,
+): IAutoMovieConstraintError {
   return {
     domain: "constraint",
     severity: "error",

@@ -7,7 +7,10 @@ import { humanPathRunsNearest } from "./humanPathRunsNearest";
 /**
  * The run ends of a path: 0 at its first centre, the nearest approach to every interior centre, the polyline length at the last.
  */
-export function humanPathRunsEnds(axis: IAutoMovieViewAxis.IAxis, centres: readonly AutoMovieHumanPathRuns.V3[]): number[] {
+export function humanPathRunsEnds(
+  axis: IAutoMovieViewAxis.IAxis,
+  centres: readonly AutoMovieHumanPathRuns.V3[],
+): number[] {
   const total: number = humanPathRunsLength(centres);
   const out: number[] = centres.map(
     (c: AutoMovieHumanPathRuns.V3, k: number): number =>

@@ -153,7 +153,9 @@ export function prepareCourtChestPass(
       },
     },
     ...SIDES.map(
-      (side: AutoMovieHumanSide): IAutoMovieMotionHumanPartReachArm<PassInstant> => ({
+      (
+        side: AutoMovieHumanSide,
+      ): IAutoMovieMotionHumanPartReachArm<PassInstant> => ({
         type: "reachArm",
         get props(): IAutoMovieMotionHumanPartReachArm<PassInstant>["props"] {
           const grip: IChestPassGrip | undefined = carrying.includes(side)
@@ -192,7 +194,9 @@ export function prepareCourtChestPass(
       }),
     ),
     ...SIDES.map(
-      (side: AutoMovieHumanSide): IAutoMovieMotionHumanPartHandShape<PassInstant> => ({
+      (
+        side: AutoMovieHumanSide,
+      ): IAutoMovieMotionHumanPartHandShape<PassInstant> => ({
         type: "handShape",
         get props(): IAutoMovieMotionHumanPartHandShape<PassInstant>["props"] {
           return {

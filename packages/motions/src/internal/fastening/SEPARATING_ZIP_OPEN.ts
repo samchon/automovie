@@ -5,4 +5,6 @@ import { compileSeparatingZip } from "./compileSeparatingZip";
 
 /** Open the zip until the pin leaves the box. */
 export const SEPARATING_ZIP_OPEN: ReturnType<typeof AutoMovieMotionCompiler.human<SeparatingZipPhase, "relax">> =
-  prepareBuiltinMotion<SeparatingZipPhase, "relax">(() => compileSeparatingZip("pinRemoved"));
+  prepareBuiltinMotion<SeparatingZipPhase, "relax">(() =>
+    compileSeparatingZip("pinRemoved"),
+  );

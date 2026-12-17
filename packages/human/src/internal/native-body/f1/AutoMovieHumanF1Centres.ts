@@ -4,10 +4,6 @@ import type {
   IAutoMovieHumanSegmentJoint,
 } from "@automovie/interface";
 
-import type { IAutoMovieHumanF1Placement } from "../f1-contracts/IAutoMovieHumanF1Placement";
-import type {
-  IAutoMovieHumanF1SegmentLengths,
-} from "../f1-contracts/IAutoMovieHumanF1SegmentLengths";
 import { HUMAN_F1_CENTRES_ANCHORS } from "../f1-centres/HUMAN_F1_CENTRES_ANCHORS";
 import { humanF1CentresDescribe } from "../f1-centres/humanF1CentresDescribe";
 import { humanF1CentresInventory } from "../f1-centres/humanF1CentresInventory";
@@ -15,6 +11,10 @@ import { humanF1CentresLocal } from "../f1-centres/humanF1CentresLocal";
 import { humanF1CentresOffsets } from "../f1-centres/humanF1CentresOffsets";
 import { humanF1CentresPath } from "../f1-centres/humanF1CentresPath";
 import { humanF1CentresTurns } from "../f1-centres/humanF1CentresTurns";
+import type { IAutoMovieHumanF1Placement } from "../f1-contracts/IAutoMovieHumanF1Placement";
+import type {
+  IAutoMovieHumanF1SegmentLengths,
+} from "../f1-contracts/IAutoMovieHumanF1SegmentLengths";
 
 /**
  * f1's centres before her curves (the Human skill's Centres Before Curves): which points every part is lofted about, what kind each is,

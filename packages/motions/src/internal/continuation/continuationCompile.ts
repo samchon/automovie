@@ -68,7 +68,8 @@ export function continuationCompile(
 
   const source: AutoMovieMotionHumanPerformance =
     new AutoMovieMotionHumanPerformance(input);
-  if (source.errors.length > 0) return { success: false, value: { source, branch: null }, errors: source.errors, warnings: source.warnings };
+  if (source.errors.length > 0)
+    return { success: false, value: { source, branch: null }, errors: source.errors, warnings: source.warnings };
   const prefix: readonly IAutoMovieScheduleEntry[] =
     source.schedule.entries.filter(
       (entry: IAutoMovieScheduleEntry): boolean => entry.index < retained,
@@ -88,7 +89,8 @@ export function continuationCompile(
       "the replacement must start after the saved second and before the original take ends",
       "choose a saved second before a group boundary with an original tail", branchStart), fallback, source.warnings);
   const originalTail = checkTail(source, retained, branchStart);
-  if (originalTail !== undefined) return failure(originalTail, fallback, source.warnings);
+  if (originalTail !== undefined)
+    return failure(originalTail, fallback, source.warnings);
 
   const branch: AutoMovieMotionHumanPerformance =
     new AutoMovieMotionHumanPerformance({
@@ -96,9 +98,11 @@ export function continuationCompile(
       composition: { type: "sequence", parts: [...parts, suffix] },
     });
   const warnings = [...source.warnings, ...branch.warnings];
-  if (branch.errors.length > 0) return { success: false, value: fallback, errors: branch.errors, warnings };
+  if (branch.errors.length > 0)
+    return { success: false, value: fallback, errors: branch.errors, warnings };
   const replacementTail = checkTail(branch, retained, branchStart);
-  if (replacementTail !== undefined) return failure(replacementTail, fallback, warnings);
+  if (replacementTail !== undefined)
+    return failure(replacementTail, fallback, warnings);
   const kept: readonly IAutoMovieScheduleEntry[] =
     branch.schedule.entries.filter(
       (entry: IAutoMovieScheduleEntry): boolean => entry.index < retained,

@@ -6,18 +6,6 @@ import type { prepareHumanColliderPlacement } from "../collider-placement/prepar
 import type { IPickUpSweepRun } from "./IPickUpSweepRun";
 import type { IPickUpSweepUnread } from "./IPickUpSweepUnread";
 
-/** The reads in each step of the frame grid: 240 a second at 30 frames a second. */
-const READS: number = 8;
-
-/** The reads in each read step beside a near reading: 1920 a second. */
-const REFINED: number = 8;
-
-type Nearby = (
-  time: number,
-  bones: IAutoMovieResolvedBones,
-  placed: ReturnType<ReturnType<typeof prepareHumanColliderPlacement>>,
-) => boolean;
-
 /**
  * Read one arm against the body on a fine sampled grid through the given
  * instants.
@@ -84,14 +72,22 @@ export function preparePickUpSweep(
       // A reading clear at the near allowance is clear at the skin allowance.
       const close: boolean = near(bones, placed) > 0;
       const load: boolean = nearby?.(time, bones, placed) ?? false;
-      return { time, bones, close: close || load, degrees: close ? tangle(bones, placed) : 0 };
+      return {
+        time,
+        bones,
+        close: close || load,
+        degrees: close ? tangle(bones, placed) : 0,
+      };
     }
     // The first run ends at the first later reading that does not cross.
     function visit(at: IReading | undefined): boolean {
       if (at === undefined) return false;
       const { time, bones, degrees } = at;
-      if (degrees <= 0 || tolerated?.(time, degrees) === true) return run === undefined;
-      if (run === undefined) run = { type: "run", first: time, last: time, time, degrees, bones };
+      if (degrees <= 0 || tolerated?.(time, degrees) === true)
+        return run ===
+        undefined;
+      if (run === undefined)
+        run = { type: "run", first: time, last: time, time, degrees, bones };
       else run = degrees > run.degrees
         ? { ...run, last: time, time, degrees, bones }
         : { ...run, last: time };
@@ -103,7 +99,13 @@ export function preparePickUpSweep(
       const end: IReading | undefined = reading(time);
       // A crossing read at either end is found already, by the same
       // readings every reader of the grid takes.
-      if (end !== undefined && previous!.degrees <= 0 && end.degrees <= 0 && (previous!.close || end.close)) {
+      if (
+        end !== undefined &&
+        previous!.degrees <= 0 &&
+        end.degrees <= 0 &&
+        (previous!.close ||
+        end.close)
+      ) {
         const start: number = previous!.time;
         for (let j: number = 1; going && j < REFINED; ++j)
           going = visit(reading(start + ((time - start) * j) / REFINED));
@@ -113,11 +115,14 @@ export function preparePickUpSweep(
     }
     const grid: number[] = readHumanArmFrameGrid(...instants);
     if (going && from < grid[0]! && grid[0]! < to) next(grid[0]!);
-    for (let k: number = 1; going && k < grid.length && grid[k - 1]! < to; ++k) {
+    for (let k: number = 1; going && k < grid.length && grid[k -
+      1]! < to; ++k) {
       const start: number = grid[k - 1]!;
       const step: number = grid[k]! - start;
       for (let j: number = 1; going && j <= READS; ++j) {
-        const time: number = j === READS ? grid[k]! : start + (step * j) / READS;
+        const time: number = j === READS
+          ? grid[k]!
+          : start + (step * j) / READS;
         if (from < time && time < to) next(time);
       }
     }
@@ -125,6 +130,18 @@ export function preparePickUpSweep(
     return unread === undefined ? run : { type: "unread", time: unread };
   };
 }
+
+/** The reads in each step of the frame grid: 240 a second at 30 frames a second. */
+const READS: number = 8;
+
+/** The reads in each read step beside a near reading: 1920 a second. */
+const REFINED: number = 8;
+
+type Nearby = (
+  time: number,
+  bones: IAutoMovieResolvedBones,
+  placed: ReturnType<ReturnType<typeof prepareHumanColliderPlacement>>,
+) => boolean;
 
 /** One reading of the arm. */
 interface IReading {

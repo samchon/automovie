@@ -39,7 +39,8 @@ export function resolvePlacementBody(
     };
   }
   const id: string = props.target.id;
-  const populations: readonly IAutoMovieBuiltPopulation[] = props.environment.populations ?? [];
+  const populations: readonly IAutoMovieBuiltPopulation[] = props.environment.populations ??
+    [];
   const index: number = populations.findIndex(
     (candidate) => candidate.set.id === id,
   );

@@ -14,7 +14,9 @@ export function readHumanContactWitness(
   const b: IHumanContactTrace = inspection.trace(witness.other);
   const paths: string[] = a.part === b.part
     ? [a.part]
-    : a.part < b.part ? [a.part, b.part] : [b.part, a.part];
+    : a.part < b.part
+      ? [a.part, b.part]
+      : [b.part, a.part];
   function describe(face: IHumanContactTrace): string {
     const owners: Set<string> = new Set();
     for (const corner of face.corners)
@@ -25,5 +27,8 @@ export function readHumanContactWitness(
     const { openEdges, invalidEdges, folds, collapsed } = face.topology;
     return `${face.part} triangle ${face.triangle} (${[...owners].join(", ") || "no chart"}, producer ${source}, ${openEdges} open, ${invalidEdges} invalid, ${folds} folded${collapsed ? ", collapsed" : ""})`;
   }
-  return { paths, description: `. ${witness.kind} between ${describe(a)} and ${describe(b)}` };
+  return {
+    paths,
+    description: `. ${witness.kind} between ${describe(a)} and ${describe(b)}`,
+  };
 }

@@ -1,7 +1,7 @@
 import type { IPhotoSilhouette } from "../../../photo/runtime/structures/IPhotoSilhouette";
 import type { IPhotoSilhouetteExtent } from "../../../photo/runtime/structures/IPhotoSilhouetteExtent";
-import { crossPhotoSilhouette } from "./crossPhotoSilhouette";
 import { PHOTO_SILHOUETTE_THRESHOLD } from "./PHOTO_SILHOUETTE_THRESHOLD";
+import { crossPhotoSilhouette } from "./crossPhotoSilhouette";
 
 /**
  * Read the foreground's highest and lowest rows.

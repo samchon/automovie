@@ -9,7 +9,9 @@ import { newWheelServiceBuilder } from "./newWheelServiceBuilder";
 import { wheelServiceAxleFrame } from "./wheelServiceAxleFrame";
 
 /** Build a socket wrench whose six walls leave a real hexagonal recess. */
-export function createWheelServiceWrench(id: string | undefined): AutoMovieArchetype<AutoMovieArchetypeWheelService.WrenchAffordance, "mass"> {
+export function createWheelServiceWrench(
+  id: string | undefined,
+): AutoMovieArchetype<AutoMovieArchetypeWheelService.WrenchAffordance, "mass"> {
   const size: typeof WHEEL_SERVICE_SIZE = WHEEL_SERVICE_SIZE;
   const mass: number = 1.1;
   const builder: AutoMovieArchetypeBuilder<AutoMovieArchetypeWheelService.WrenchAffordance, "mass"> =
@@ -23,7 +25,8 @@ export function createWheelServiceWrench(id: string | undefined): AutoMovieArche
   const rear: number = -size.fastenerHead;
   const back: number = 0.008;
   // The bar starts beyond the tyre's outward face when both drive frames mate.
-  const elbow: number = size.width - size.pilotLength - size.fastenerStem - size.fastenerHead + 0.045;
+  const elbow: number = size.width - size.pilotLength - size.fastenerStem - size.fastenerHead +
+    0.045;
   appendWheelServiceRing(
     builder,
     "socket-wall",

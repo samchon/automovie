@@ -39,7 +39,9 @@ export function decodeHumanFaceUnits(
     lowerLid: new Float32Array(bytes(source.lowerLid)),
     landmarks: new Map(
       source.landmarks.map(
-        (l: IHumanFaceUnitsSource["landmarks"][number]): [string, readonly number[]] => [
+        (
+          l: IHumanFaceUnitsSource["landmarks"][number],
+        ): [string, readonly number[]] => [
           l.name,
           l.point,
         ],

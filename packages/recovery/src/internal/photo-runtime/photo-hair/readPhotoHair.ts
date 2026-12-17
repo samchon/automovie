@@ -16,7 +16,11 @@ export function readPhotoHair(
   const { width, height, data } = image;
   if (width * height !== mask.length || data.length !== 4 * mask.length)
     throw new Error("The hair mask and photo dimensions differ.");
-  const channels = [new Uint32Array(256), new Uint32Array(256), new Uint32Array(256)];
+  const channels = [
+    new Uint32Array(256),
+    new Uint32Array(256),
+    new Uint32Array(256),
+  ];
   let count = 0;
   let first = mask.length;
   let last = -1;
@@ -47,5 +51,11 @@ export function readPhotoHair(
       sum = next;
     }
   }
-  return { pixel, top, bottom, count, cropped: cropped || top === 0 || bottom === height - 1 };
+  return {
+    pixel,
+    top,
+    bottom,
+    count,
+    cropped: cropped || top === 0 || bottom === height - 1,
+  };
 }

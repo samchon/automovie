@@ -13,7 +13,10 @@ import { AutoMovieCoreSolidVector } from "../../geometry/solid/AutoMovieCoreSoli
  * project on the chord without decreasing; by variation diminishing the
  * column then cannot fold back (curves.md, Diagnose the Controls).
  */
-export function constructionSplitBandMonotone(column: IAutoMovieBlendColumn, f: number): boolean {
+export function constructionSplitBandMonotone(
+  column: IAutoMovieBlendColumn,
+  f: number,
+): boolean {
   const a: AutoMovieVector3Tuple = column.start.point;
   const b: AutoMovieVector3Tuple = column.end.point;
   const chord: AutoMovieVector3Tuple = AutoMovieCoreSolidVector.sub(b, a);

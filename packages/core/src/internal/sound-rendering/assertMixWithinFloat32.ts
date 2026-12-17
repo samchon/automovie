@@ -7,7 +7,9 @@
  * @param pcm The finished mix.
  * @throws When any sample is infinite.
  */
-export function assertMixWithinFloat32(pcm: Float32Array<ArrayBufferLike>): void {
+export function assertMixWithinFloat32(
+  pcm: Float32Array<ArrayBufferLike>,
+): void {
   for (let index: number = 0; index < pcm.length; index++)
     if (Math.abs(pcm[index]!) === Infinity)
       throw new Error(

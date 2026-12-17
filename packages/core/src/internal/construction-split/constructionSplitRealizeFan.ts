@@ -79,7 +79,12 @@ export function constructionSplitRealizeFan(
   body: IAutoMovieSolidBody.IBody,
   state: IAutoMovieConstructionState.IState,
   walk: (node: IAutoMovieConstructionNode) => void,
-  report: (node: string, contract: string, detail: string, findings?: readonly IAutoMovieGeometryError[]) => void,
+  report: (
+    node: string,
+    contract: string,
+    detail: string,
+    findings?: readonly IAutoMovieGeometryError[],
+  ) => void,
 ): void {
   walk(node.host);
   const hostIndex: number | undefined = state.faces.get(node.hostFace);
@@ -509,7 +514,11 @@ export function constructionSplitRealizeFan(
         hostStations.set(phase, station.value);
       }
     const ring: Map<string, number> = new Map();
-    function ringVertex(fork: string, j: number, phi: number): IAutoMovieResult<number, IAutoMovieGeometryError, null> {
+    function ringVertex(
+      fork: string,
+      j: number,
+      phi: number,
+    ): IAutoMovieResult<number, IAutoMovieGeometryError, null> {
       const key: string = fork + ":" + j;
       const kept: number | undefined = ring.get(key);
       if (kept !== undefined) return { success: true, value: kept };
@@ -544,7 +553,9 @@ export function constructionSplitRealizeFan(
         s.kind === "arc" ? [s] : [],
       ),
     );
-    function forkOf(phi: number): IAutoMovieResult<string, IAutoMovieGeometryError, null> {
+    function forkOf(
+      phi: number,
+    ): IAutoMovieResult<string, IAutoMovieGeometryError, null> {
       const at: IArc | undefined = arcs.find(
         (x: IArc): boolean =>
           Math.abs(

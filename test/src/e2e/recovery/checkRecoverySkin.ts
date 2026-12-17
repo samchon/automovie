@@ -2,7 +2,9 @@ import type { IAutoMovieConstructionRealization } from "@automovie/interface";
 import assert from "node:assert/strict";
 
 /** Require actual skin triangles connected to the torso along emitted edges. */
-export function checkRecoverySkin(mesh: IAutoMovieConstructionRealization.IMesh): void {
+export function checkRecoverySkin(
+  mesh: IAutoMovieConstructionRealization.IMesh,
+): void {
   const required = new Set(["trunk", "nose"]);
   for (const side of ["left", "right"])
     required.add(`auricle.${side}`).add(`finger.${side}.ring`).add(`foot.${side}`);
@@ -59,7 +61,14 @@ export function checkRecoverySkin(mesh: IAutoMovieConstructionRealization.IMesh)
         const face = Math.floor(k / 3);
         if (seen[face]) continue;
         const start = 3 * face;
-        if (indices[start] !== other && indices[start + 1] !== other && indices[start + 2] !== other) continue;
+        if (
+          indices[start] !== other &&
+          indices[start +
+          1] !== other &&
+          indices[start +
+          2] !== other
+        )
+          continue;
         seen[face] = 1;
         queue[end++] = start;
       }
@@ -70,7 +79,15 @@ export function checkRecoverySkin(mesh: IAutoMovieConstructionRealization.IMesh)
     if (seen[i / 3]) continue;
     const owner: number = coordinates[3 * indices[i]!]!;
     const name: string = owners[owner]!;
-    if (required.has(name) && coordinates[3 * indices[i + 1]!] === owner && coordinates[3 * indices[i + 2]!] === owner)
+    if (
+      required.has(name) &&
+      coordinates[3 *
+      indices[i +
+      1]!] === owner &&
+      coordinates[3 *
+      indices[i +
+      2]!] === owner
+    )
       detached.add(name);
   }
   assert.deepEqual([...detached], [], "Detached recovery surfaces");

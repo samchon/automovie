@@ -151,7 +151,10 @@ export function prepareHumanFootRelax(
       );
       return at(solved);
     }
-    function legal(value: IAutoMovieMotionHumanFoot.IPlacement, angle: number): boolean {
+    function legal(
+      value: IAutoMovieMotionHumanFoot.IPlacement,
+      angle: number,
+    ): boolean {
       return lean(hip, value.ankle) + angle <= limit + 1e-6 &&
         Math.abs(sideways(hip, value.ankle, direction.heading, humanFootRoll(value.rotation))) <= 1e-6;
     }

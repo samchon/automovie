@@ -16,7 +16,10 @@ export function freezeHumanReachGoal(
 ): IAutoMovieMotionHumanEffectorGoal {
   const target: IAutoMovieMotionFrameTarget = {
     type: "world",
-    transform: { position: { ...frame.position }, rotation: { ...frame.rotation } },
+    transform: {
+      position: { ...frame.position },
+      rotation: { ...frame.rotation },
+    },
   };
   if (humanReachSocketTurn(context, goal))
     Object.defineProperty(target, HUMAN_REACH_SOCKET_FRAME, { value: true });

@@ -3,7 +3,9 @@ import { readCaptureRecordFields } from "../capture-journal/readCaptureRecordFie
 
 /** Validate optional retained placement identities before joining by path. */
 export function isCaptureInspection(value: unknown): boolean {
-  const inspection: ICaptureRecordFields | null = readCaptureRecordFields(value);
+  const inspection: ICaptureRecordFields | null = readCaptureRecordFields(
+    value,
+  );
   if (inspection === null || typeof inspection.scope !== "string") return false;
   if (inspection.model === undefined) return true;
   const model: ICaptureRecordFields | null = readCaptureRecordFields(
@@ -22,9 +24,12 @@ export function isCaptureInspection(value: unknown): boolean {
   const paths: Set<string> = new Set();
   for (const value of model.parts) {
     const part: ICaptureRecordFields | null = readCaptureRecordFields(value);
-    if (part === null || !identity(part.path) || paths.has(part.path)) return false;
+    if (part === null || !identity(part.path) || paths.has(part.path))
+      return false;
     paths.add(part.path);
-    const inputs: ICaptureRecordFields | null = readCaptureRecordFields(part.inputs);
+    const inputs: ICaptureRecordFields | null = readCaptureRecordFields(
+      part.inputs,
+    );
     if (inputs === null) return false;
     for (const [key, input] of Object.entries(inputs))
       if (!identity(key) || (input !== null && !identity(input))) return false;

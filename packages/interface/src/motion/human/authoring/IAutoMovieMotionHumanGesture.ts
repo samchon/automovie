@@ -1,16 +1,16 @@
 import type { IAutoMovieMotionError } from "../../../errors/IAutoMovieMotionError";
 import type { IAutoMovieResult } from "../../../errors/IAutoMovieResult";
 import type { AutoMovieHumanSide } from "../../../human/anatomy/AutoMovieHumanSide";
-import type { IAutoMovieMotionHumanArmPhrase } from "../body/IAutoMovieMotionHumanArmPhrase";
-import type { IAutoMovieMotionHumanBalance } from "../balance/IAutoMovieMotionHumanBalance";
-import type { IAutoMovieMotionHumanEffort } from "../templates/interaction/IAutoMovieMotionHumanEffort";
-import type { IAutoMovieMotionHumanGestureStroke } from "./IAutoMovieMotionHumanGestureStroke";
-import type { IAutoMovieMotionHumanHandShape } from "../hand/IAutoMovieMotionHumanHandShape";
-import type { IAutoMovieMotionHumanPhases } from "../timing/IAutoMovieMotionHumanPhases";
-import type { IAutoMovieMotionHumanPreparedPart } from "../performance/IAutoMovieMotionHumanPreparedPart";
-import type { IAutoMovieMotionHumanTargetGrid } from "../templates/interaction/IAutoMovieMotionHumanTargetGrid";
 import type { IAutoMovieMotionManner } from "../../profile/IAutoMovieMotionManner";
 import type { IAutoMovieMotionTarget } from "../../target/IAutoMovieMotionTarget";
+import type { IAutoMovieMotionHumanBalance } from "../balance/IAutoMovieMotionHumanBalance";
+import type { IAutoMovieMotionHumanArmPhrase } from "../body/IAutoMovieMotionHumanArmPhrase";
+import type { IAutoMovieMotionHumanHandShape } from "../hand/IAutoMovieMotionHumanHandShape";
+import type { IAutoMovieMotionHumanPreparedPart } from "../performance/IAutoMovieMotionHumanPreparedPart";
+import type { IAutoMovieMotionHumanEffort } from "../templates/interaction/IAutoMovieMotionHumanEffort";
+import type { IAutoMovieMotionHumanTargetGrid } from "../templates/interaction/IAutoMovieMotionHumanTargetGrid";
+import type { IAutoMovieMotionHumanPhases } from "../timing/IAutoMovieMotionHumanPhases";
+import type { IAutoMovieMotionHumanGestureStroke } from "./IAutoMovieMotionHumanGestureStroke";
 
 /**
  * Author a communicative movement of the hands, head or trunk. Use `gesture`

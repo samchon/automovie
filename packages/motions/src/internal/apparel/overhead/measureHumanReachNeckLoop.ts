@@ -17,7 +17,9 @@ export function measureHumanReachNeckLoop(
   context: IAutoMovieMotionHumanActionContext,
   props: IAutoMovieMotionHumanPlaceOverHead.IMeasure,
 ): IAutoMovieResult<IAutoMovieMotionHumanReach.IOverHeadMeasure, IAutoMovieMotionError, null> {
-  return course<IAutoMovieMotionHumanReach.IOverHeadMeasure>(context, props, (route: IHumanNeckLoopCourse) => {
+  return course<IAutoMovieMotionHumanReach.IOverHeadMeasure>(context, props, (
+    route: IHumanNeckLoopCourse,
+  ) => {
     const lifted: number = humanTimingTransport(route.path.lengths[0]!);
     const placed: number = lifted + humanTimingTransport(route.lowering);
     const value: IAutoMovieMotionHumanReach.IOverHeadMeasure = { lifted, placed, release: placed + HUMAN_TIMING_PAUSES.brief };

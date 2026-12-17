@@ -1,14 +1,14 @@
 import type { IAutoMovieMotionError } from "../../../errors/IAutoMovieMotionError";
 import type { IAutoMovieResult } from "../../../errors/IAutoMovieResult";
 import type { AutoMovieHumanSide } from "../../../human/anatomy/AutoMovieHumanSide";
-import type { AutoMovieMotionHumanActionKey } from "./AutoMovieMotionHumanActionKey";
-import type { AutoMovieMotionHumanChannelClaim } from "../performance/AutoMovieMotionHumanChannelClaim";
-import type { IAutoMovieMotionHumanActionContext } from "./IAutoMovieMotionHumanActionContext";
-import type { IAutoMovieMotionHumanActionPlan } from "./IAutoMovieMotionHumanActionPlan";
 import type { IAutoMovieMotionHumanBalance } from "../balance/IAutoMovieMotionHumanBalance";
-import type { IAutoMovieMotionHumanInterruptRow } from "../templates/interaction/IAutoMovieMotionHumanInterruptRow";
+import type { AutoMovieMotionHumanChannelClaim } from "../performance/AutoMovieMotionHumanChannelClaim";
 import type { IAutoMovieMotionHumanPosture } from "../posture/IAutoMovieMotionHumanPosture";
 import type { IAutoMovieMotionHumanStrikingHeld } from "../templates/activity/IAutoMovieMotionHumanStrikingHeld";
+import type { IAutoMovieMotionHumanInterruptRow } from "../templates/interaction/IAutoMovieMotionHumanInterruptRow";
+import type { AutoMovieMotionHumanActionKey } from "./AutoMovieMotionHumanActionKey";
+import type { IAutoMovieMotionHumanActionContext } from "./IAutoMovieMotionHumanActionContext";
+import type { IAutoMovieMotionHumanActionPlan } from "./IAutoMovieMotionHumanActionPlan";
 
 /**
  * A human action's planner and its participation in a performance.

@@ -105,8 +105,16 @@ export function prepareArticulatedRigReader<Bone extends string>(
       for (let k: number = at; k >= 0 && !needed[k]!; k = parents[k]!)
         needed[k] = true;
     }
-    function read(joints?: readonly (ArticulatedRotation | undefined)[], root?: IAutoMovieTransform): readonly (IAutoMovieTransform | undefined)[];
-    function read(joints: readonly (ArticulatedRotation | undefined)[] | undefined, root: IAutoMovieTransform | undefined, travels: readonly (number | undefined)[], order: readonly number[]): IAutoMovieArticulatedRigReader.IScalarResult;
+    function read(
+      joints?: readonly (ArticulatedRotation | undefined)[],
+      root?: IAutoMovieTransform,
+    ): readonly (IAutoMovieTransform | undefined)[];
+    function read(
+      joints: readonly (ArticulatedRotation | undefined)[] | undefined,
+      root: IAutoMovieTransform | undefined,
+      travels: readonly (number | undefined)[],
+      order: readonly number[],
+    ): IAutoMovieArticulatedRigReader.IScalarResult;
     function read(
         joints: readonly (ArticulatedRotation | undefined)[] = [],
         root?: IAutoMovieTransform,
@@ -133,7 +141,8 @@ export function prepareArticulatedRigReader<Bone extends string>(
             );
       const admitted: ReturnType<ITravels> = resolveTravels(travels, order);
       if (!admitted.success) {
-        if (given.length === 0) throw new RangeError(admitted.errors[0]!.reason);
+        if (given.length === 0)
+          throw new RangeError(admitted.errors[0]!.reason);
         return admitted;
       }
       const values: readonly (number | undefined)[] = admitted.value;

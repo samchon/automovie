@@ -29,7 +29,10 @@ export function humanScapularMassFeature(
       0,
       -input.tangent[0],
     ]);
-  const half: number = ((HUMAN_SCAPULAR_MASS_OUTER - HUMAN_SCAPULAR_MASS_MEDIAL) / 2) * input.width;
+  const half: number = ((HUMAN_SCAPULAR_MASS_OUTER -
+    HUMAN_SCAPULAR_MASS_MEDIAL) /
+    2) *
+    input.width;
   const lower: number = HUMAN_SCAPULAR_MASS_LOWER * input.span;
   const upper: number = Math.max(
     1,

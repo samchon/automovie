@@ -24,7 +24,6 @@ import { GRASP_USE_TILTS } from "../grasp/GRASP_USE_TILTS";
 import { GRASP_USE_TURNS } from "../grasp/GRASP_USE_TURNS";
 import { HUMAN_GRIP_PAD } from "../grasp/HUMAN_GRIP_PAD";
 import { graspPlacement } from "../grasp/graspPlacement";
-import { prepareHumanGripPalmClear } from "../grasp/prepareHumanGripPalmClear";
 import { humanGripCandidatesTilts } from "../grasp/humanGripCandidatesTilts";
 import { prepareGraspDemandGrip } from "../grasp/prepareGraspDemandGrip";
 import { prepareGraspDemandKey } from "../grasp/prepareGraspDemandKey";
@@ -34,6 +33,7 @@ import {
   prepareHumanGraspPlacements,
 } from "../grasp/prepareHumanGraspPlacements";
 import { prepareHumanGraspReachAround } from "../grasp/prepareHumanGraspReachAround";
+import { prepareHumanGripPalmClear } from "../grasp/prepareHumanGripPalmClear";
 import { prepareOffset as humanHandPrepareOffset } from "../hand-placement/human-hand/prepareOffset";
 import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 import { prepareGripFits } from "../motion-compiler/contact/prepareGripFits";
@@ -80,10 +80,16 @@ export function preparePickUpSearch(
   let rotate: ReturnType<typeof prepareHumanGraspRotation> | undefined;
   const around: ReturnType<typeof prepareHumanGraspReachAround> =
     prepareHumanGraspReachAround(authored);
-  function goal(turn: number): (tilt: number) => IAutoMovieMotionHumanHand.IWrist {
+  function goal(
+    turn: number,
+  ): (
+    tilt: number,
+  ) => IAutoMovieMotionHumanHand.IWrist {
     const target: ReturnType<typeof around> = around(turn);
     return (tilt: number): IAutoMovieMotionHumanHand.IWrist => {
-      return sphere === undefined ? handAt!(target, tilt) : sphere.at(rotate!(target, tilt));
+      return sphere === undefined
+        ? handAt!(target, tilt)
+        : sphere.at(rotate!(target, tilt));
     };
   }
   const symmetry: NonNullable<IAutoMovieAffordance["symmetry"]> =
@@ -264,13 +270,28 @@ export function preparePickUpSearch(
     prepareHumanGraspSearch(body, side, true, undefined, reuse);
   const entryPlacements: ReturnType<typeof prepareHumanGraspPlacements> =
     use === undefined
-      ? prepareHumanGraspPlacements(declared, tilted, goal, [], demands === undefined)
-      : prepareHumanGraspPlacements(GRASP_USE_TURNS, GRASP_USE_TILTS, goal, [], demands === undefined);
+      ? prepareHumanGraspPlacements(
+          declared,
+          tilted,
+          goal,
+          [],
+          demands === undefined,
+        )
+      : prepareHumanGraspPlacements(
+          GRASP_USE_TURNS,
+          GRASP_USE_TILTS,
+          goal,
+          [],
+          demands === undefined,
+        );
   // Different stance probes can branch from the same earlier result.
   // Their shoulder, arm and demand readings differ, their targets do not.
   let expanded: ReturnType<typeof prepareHumanGraspPlacements> | undefined;
   let last: IPickUpSearchSearched | undefined;
-  function value(stance: IPickUpPostureStance, previous?: IPickUpSearchSearched): IPickUpSearchSearched {
+  function value(
+    stance: IPickUpPostureStance,
+    previous?: IPickUpSearchSearched,
+  ): IPickUpSearchSearched {
     const held: IAutoMovieMotionHumanPosture = stance.posture;
     // A zero-degree trunk adjustment wraps the same immutable posture.
     // Carry the new stance's motion readers forward. Keep live demands,
@@ -317,8 +338,13 @@ export function preparePickUpSearch(
       shown: IAutoMovieMotionHumanHand.IWrist,
       trial?: Parameters<ReturnType<typeof prepareGraspDemandGrip>>[1],
     ): Generator<IAutoMovieMotionHumanGrasp.IKey> {
-      if (demands !== undefined && gripOf !== undefined && demanded !== undefined)
-        for (const demand of demands(gripOf(shown, trial))) yield demanded(demand);
+      if (
+        demands !== undefined &&
+        gripOf !== undefined &&
+        demanded !== undefined
+      )
+        for (const demand of demands(gripOf(shown, trial)))
+          yield demanded(demand);
     }
 
     // A grasp whose wrist lies beyond the straight arm is tried only when
@@ -378,7 +404,10 @@ export function preparePickUpSearch(
     // separation on that displayed hand, then refit the same turn and lift.
     const corrected = palm?.(chosen.shown);
     if (corrected?.success && corrected.value !== chosen.shown) {
-      const offset = AutoMovieCoreVector3.subtract(corrected.value.point, chosen.shown.point);
+      const offset = AutoMovieCoreVector3.subtract(
+        corrected.value.point,
+        chosen.shown.point,
+      );
       chosen = search([graspPlacement(chosen.turn, chosen.tilt, {
         point: AutoMovieCoreVector3.add(chosen.wrist.point, offset),
         rotation: chosen.wrist.rotation,

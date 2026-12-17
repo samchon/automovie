@@ -17,7 +17,9 @@ import { preparePhysicalRootLatchedHeading } from "./preparePhysicalRootLatchedH
 /** Prepare the trunk's orientation servo: held attitude and step moment. */
 export function preparePhysicalRootServo(
   prepared: AutoMovieCorePhysicalRootServo.IPrepareInput,
-): (input: AutoMovieCorePhysicalRootServo.IInput) => AutoMovieCorePhysicalRootServo.IResult {
+): (
+  input: AutoMovieCorePhysicalRootServo.IInput,
+) => AutoMovieCorePhysicalRootServo.IResult {
   const { body, base } = prepared;
   const latchedHeading: PhysicalRootLatchedHeading = preparePhysicalRootLatchedHeading(
     (body.supportTracking?.pattern ?? body.balance?.pattern)?.limbs ?? [],
@@ -41,7 +43,9 @@ export function preparePhysicalRootServo(
       ),
       prepared.dt,
     );
-  return (input: AutoMovieCorePhysicalRootServo.IInput): AutoMovieCorePhysicalRootServo.IResult => {
+  return (
+    input: AutoMovieCorePhysicalRootServo.IInput,
+  ): AutoMovieCorePhysicalRootServo.IResult => {
     const { rootIntent } = input;
     const intended: IAutoMovieQuaternion = input.internal
       ? multiply(

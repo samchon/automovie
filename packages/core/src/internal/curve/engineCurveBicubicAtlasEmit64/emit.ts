@@ -232,7 +232,8 @@ export function* emit(
             }
             continue;
           }
-          const phases: IAutoMovieCanonicalBoundaryPhase64[] = phaseMaps[side]!.get(t) ?? [];
+          const phases: IAutoMovieCanonicalBoundaryPhase64[] = phaseMaps[side]!.get(t) ??
+            [];
           phases.push(phase);
           phaseMaps[side]!.set(t, phases);
           if (side % 2 === 0) addLineStation(horizontal, side === 0 ? 0 : 1, t);
@@ -240,7 +241,10 @@ export function* emit(
         }
         for (const phases of phaseMaps[side]!.values())
           phases.sort(
-            (a: IAutoMovieCanonicalBoundaryPhase64, b: IAutoMovieCanonicalBoundaryPhase64): number =>
+            (
+              a: IAutoMovieCanonicalBoundaryPhase64,
+              b: IAutoMovieCanonicalBoundaryPhase64,
+            ): number =>
               comparePhase(a, b) *
               (binding
                 ? Math.sign(binding.end - binding.start)
@@ -266,7 +270,9 @@ export function* emit(
         ),
       );
       const local: Map<string, IAutoMovieBicubicAtlas64.IVertex> = new Map();
-      const vertex: (sample: IAutoMovieBicubicAtlas64.ISample) => IAutoMovieBicubicAtlas64.IVertex = bicubicAtlasVertex64(
+      const vertex: (
+        sample: IAutoMovieBicubicAtlas64.ISample,
+      ) => IAutoMovieBicubicAtlas64.IVertex = bicubicAtlasVertex64(
         input,
         prepared,
         registered,
@@ -318,7 +324,9 @@ export function* emit(
                 : phaseMaps[side]!.get(side % 2 === 0 ? u : v);
             if (!phases) return [{ u, v }];
             return (side < 2 ? phases : [...phases].reverse()).map(
-              (phase: IAutoMovieCanonicalBoundaryPhase64): IAutoMovieBicubicAtlas64.ISample => ({ u, v, side, phase }),
+              (
+                phase: IAutoMovieCanonicalBoundaryPhase64,
+              ): IAutoMovieBicubicAtlas64.ISample => ({ u, v, side, phase }),
             );
           },
         );

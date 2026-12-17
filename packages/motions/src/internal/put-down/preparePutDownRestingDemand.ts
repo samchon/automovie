@@ -39,7 +39,11 @@ export function preparePutDownRestingDemand(
   context: Pick<IAutoMovieMotionHumanActionContext, "body" | "prop" | "offset">,
   params: IAutoMovieMotionHumanPutDown.IParams,
 ): IAutoMovieMotionHumanActionContext.Demands | undefined {
-  if (params.to === undefined || params.onto !== undefined || params.on !== undefined)
+  if (
+    params.to === undefined ||
+    params.onto !== undefined ||
+    params.on !== undefined
+  )
     return undefined;
 
   // A contact supplies the prop frame in the candidate grip.

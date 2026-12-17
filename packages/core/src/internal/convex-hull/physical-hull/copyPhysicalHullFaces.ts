@@ -20,7 +20,9 @@ export function copyPhysicalHullFaces(
   };
   const hull: IAutoMoviePhysicalHullFaces.IHull = {
     faces: source.faces.map(
-      (face: IAutoMoviePhysicalHullFaces.IFace): IAutoMoviePhysicalHullFaces.IFace => ({
+      (
+        face: IAutoMoviePhysicalHullFaces.IFace,
+      ): IAutoMoviePhysicalHullFaces.IFace => ({
         normal: { ...face.normal },
         offset: face.offset,
         loop: face.loop.map(vertex),

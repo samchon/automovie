@@ -1,6 +1,11 @@
 import type {
-  IAutoMovieGarmentSection, IAutoMovieGarmentWearer, IAutoMovieGeometryError,
-  IAutoMovieHumanPreparedSkin, IAutoMovieHumanSkinInstance, IAutoMovieResult, IAutoMovieVector3,
+  IAutoMovieGarmentSection,
+  IAutoMovieGarmentWearer,
+  IAutoMovieGeometryError,
+  IAutoMovieHumanPreparedSkin,
+  IAutoMovieHumanSkinInstance,
+  IAutoMovieResult,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { garmentWearer } from "../../../internal/garment-wearer/garmentWearer";
@@ -13,9 +18,14 @@ export namespace AutoMovieHumanGarmentWearer {
   export interface IBinding {
     readonly neutral: IAutoMovieGarmentWearer;
     /** Query neutral sizing without instantiating a pose or fitting a garment. */
-    readonly section: (center: IAutoMovieVector3) => Result<IAutoMovieGarmentSection>;
+    readonly section: (
+      center: IAutoMovieVector3,
+    ) => Result<IAutoMovieGarmentSection>;
     /** Snapshot a matching posed surface. Prior snapshots survive instance edits. */
-    readonly pose: (instance: IAutoMovieHumanSkinInstance, revision: number) => Result<IAutoMovieGarmentWearer>;
+    readonly pose: (
+      instance: IAutoMovieHumanSkinInstance,
+      revision: number,
+    ) => Result<IAutoMovieGarmentWearer>;
   }
 
   /** Retains this immutable generation. Pose revisions are local to each instance. */

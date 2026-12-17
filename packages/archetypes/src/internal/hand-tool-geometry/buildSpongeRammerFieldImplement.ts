@@ -36,11 +36,24 @@ export function buildSpongeRammerFieldImplement(
   const top: number = length - FIELD_IMPLEMENTS_SPONGE_RAMMER.sponge;
   // The wood's weights by volume times density; the wool keeps its own read weight.
   const rammer: number =
-    FIELD_IMPLEMENTS_HEAD_WOODS.rammer * Math.PI * head * head * FIELD_IMPLEMENTS_SPONGE_RAMMER.rammer;
+    FIELD_IMPLEMENTS_HEAD_WOODS.rammer *
+      Math.PI *
+      head *
+      head *
+      FIELD_IMPLEMENTS_SPONGE_RAMMER.rammer;
   const staff: number =
-    FIELD_IMPLEMENTS_ASH * Math.PI * radius * radius * (top - FIELD_IMPLEMENTS_SPONGE_RAMMER.rammer);
+    FIELD_IMPLEMENTS_ASH *
+      Math.PI *
+      radius *
+      radius *
+      (top -
+      FIELD_IMPLEMENTS_SPONGE_RAMMER.rammer);
   const sponge: number =
-    FIELD_IMPLEMENTS_HEAD_WOODS.sponge * Math.PI * core * core * FIELD_IMPLEMENTS_SPONGE_RAMMER.sponge;
+    FIELD_IMPLEMENTS_HEAD_WOODS.sponge *
+      Math.PI *
+      core *
+      core *
+      FIELD_IMPLEMENTS_SPONGE_RAMMER.sponge;
   const wood: number =
     (mass - FIELD_IMPLEMENTS_SPONGE_RAMMER.wool) / (rammer + staff + sponge);
   builder.rod(

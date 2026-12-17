@@ -60,7 +60,10 @@ export function motionClockResult(
   }
   if (errors.length !== 0) return { success: false, value: null, errors };
   sorted.sort(
-    (a: IAutoMovieMotionClockInstant, b: IAutoMovieMotionClockInstant): number => a.time - b.time,
+    (
+      a: IAutoMovieMotionClockInstant,
+      b: IAutoMovieMotionClockInstant,
+    ): number => a.time - b.time,
   );
   function at(name: string): number {
     const owned: IAutoMovieMotionClockInstant | undefined = named.get(name);

@@ -35,7 +35,8 @@ export function computeSkinPoseEnvelope(
     // Each run of q or -q has identical absolute dots with every rotation.
     // Keep one representative for alignment only. The translated centres
     // still need all slots, even when the entire skin has one rotation.
-    if (_rotations.length < used.length) _rotations = new Uint32Array(used.length);
+    if (_rotations.length < used.length)
+      _rotations = new Uint32Array(used.length);
     let count: number = 0;
     let px: number = 0;
     let py: number = 0;
@@ -175,7 +176,11 @@ export function computeSkinPoseEnvelope(
       anchor = k;
     }
   }
-  pose.envelope.center.set(_imageX[anchor]!, _imageY[anchor]!, _imageZ[anchor]!);
+  pose.envelope.center.set(
+    _imageX[anchor]!,
+    _imageY[anchor]!,
+    _imageZ[anchor]!,
+  );
   const radius: number = reachOf(pose, used, morphMargin) + spread / least;
   pose.envelope.radius =
     radius + (pose.envelope.center.length() + radius) * SKIN_GPU_RELATIVE_ERROR;

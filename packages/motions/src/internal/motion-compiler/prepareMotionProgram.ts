@@ -1,20 +1,20 @@
 import type {
   IAutoMovieMotionBinding,
-  IAutoMovieMotionEmitOutput,
   IAutoMovieMotionDefinition,
-  IAutoMovieMotionProgramError,
+  IAutoMovieMotionEmitOutput,
   IAutoMovieMotionOutput,
   IAutoMovieMotionPlan,
+  IAutoMovieMotionProgramError,
 } from "@automovie/interface";
 
-import { executeMotionBlock } from "./executeMotionBlock";
 import type { IMotionBlock } from "./IMotionBlock";
 import type { IMotionHistory } from "./IMotionHistory";
 import type { IMotionRun } from "./IMotionRun";
+import { executeMotionBlock } from "./executeMotionBlock";
 import { motionBlockIssues } from "./motionBlockIssues";
 import { motionProgramError } from "./motionProgramError";
-import type { MotionTrace } from "./trace/MotionTrace";
 import type { IMotionTraceEvent } from "./trace/IMotionTraceEvent";
+import type { MotionTrace } from "./trace/MotionTrace";
 import { observeMotionTrace } from "./trace/observeMotionTrace";
 import { traceMotionOutput } from "./trace/traceMotionOutput";
 
@@ -24,7 +24,10 @@ export function prepareMotionProgram(
   blocks: ReadonlyMap<IAutoMovieMotionDefinition, IMotionBlock>,
   trace?: MotionTrace,
 ): IAutoMovieMotionPlan {
-  const observer: MotionTrace | undefined = trace && ((event: IMotionTraceEvent): void => observeMotionTrace(trace, event));
+  const observer: MotionTrace | undefined = trace &&
+    ((
+    event: IMotionTraceEvent,
+  ): void => observeMotionTrace(trace, event));
   let previous: IMotionHistory = {};
   let generation: number = 0;
   let committed: number = 0;
@@ -46,7 +49,7 @@ export function prepareMotionProgram(
       }
       for (const [root, definition] of roots.entries()) {
         const block: IMotionBlock = blocks.get(definition)!;
-        const demand: readonly number[] = (onEvent === undefined ? block : block.observed ?? block).demand.order;
+        const demand: readonly number[] = (onEvent === undefined ? block : (block.observed ?? block)).demand.order;
         motionBlockIssues(block, { root }, demand, env, errors, onEvent !== undefined, true);
       }
       if (errors.length !== 0) return { success: false, value: null, errors };
@@ -77,7 +80,9 @@ export function prepareMotionProgram(
         }
       }
       if (observer !== undefined)
-        value = value.map((output: IAutoMovieMotionOutput): IAutoMovieMotionOutput =>
+        value = value.map((
+          output: IAutoMovieMotionOutput,
+        ): IAutoMovieMotionOutput =>
           traceMotionOutput(observer, run.generation, output));
       if (errors.length !== 0)
         return { success: false, value: value.length === 0 ? null : value, errors };

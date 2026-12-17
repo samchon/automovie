@@ -106,10 +106,18 @@ export function choose<Result>(
       if (reaches === undefined) break;
       for (const reach of reaches) {
         const lowered: ReturnType<typeof pickUpPostureLowered> = pickUpPostureLowered(
-          context, side, wrist ? choice.toward(base.result) : choice.lower, reach,
+          context,
+          side,
+          wrist ? choice.toward(base.result) : choice.lower,
+          reach,
         );
         if (!lowered.success) {
-          if (standing && lowered.errors.every((error: IAutoMovieMotionError): boolean => error.kind === "reach")) {
+          if (
+            standing &&
+            lowered.errors.every((
+            error: IAutoMovieMotionError,
+          ): boolean => error.kind === "reach")
+          ) {
             refusals.push(...lowered.errors);
             break;
           }
@@ -127,7 +135,12 @@ export function choose<Result>(
     // The law's key refused or out of reach, the stance's other freedoms.
     if (standing && choice.stagger !== undefined) {
       const offers: ReturnType<typeof pickUpPostureStaggered> =
-        pickUpPostureStaggered(context, side, choice.toward(base.result), choice.stagger);
+        pickUpPostureStaggered(
+          context,
+          side,
+          choice.toward(base.result),
+          choice.stagger,
+        );
       for (;;) {
         const offer: IteratorResult<IPickUpPostureStance, IAutoMovieResult.IFailure<null, IAutoMovieMotionError>> =
           offers.next();
@@ -143,7 +156,12 @@ export function choose<Result>(
     }
 
     // Neither a turn nor a step lowers the trunk.
-    if (admitting && standing && base === entry && beyondUpright(context, side, choice.lower))
+    if (
+      admitting &&
+      standing &&
+      base === entry &&
+      beyondUpright(context, side, choice.lower)
+    )
       return null;
     const turned: IPickUpPostureStance = pickUpAdjustTurned(
       context,

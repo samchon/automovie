@@ -73,21 +73,42 @@ export function prepareSteeringArm(
       body,
       times: [time],
       bases: [{ pose, others: [] }],
-      arms: [{ side, rest: angles(pose), sites: [{
-        point, contact: goal.contact, rotation: goal.rotation,
-        freedom: { type: "fixed" }, disc: 0,
-      }] }],
+      arms: [
+        {
+          side,
+          rest: angles(pose),
+          sites: [
+            {
+              point,
+              contact: goal.contact,
+              rotation: goal.rotation,
+              freedom: { type: "fixed" },
+              disc: 0,
+            },
+          ],
+        },
+      ],
       ratio: () => 0,
     };
   }
-  function miss(pose: IAutoMoviePose, time: number): IAutoMovieMotionError | undefined {
+  function miss(
+    pose: IAutoMoviePose,
+    time: number,
+  ): IAutoMovieMotionError | undefined {
     const wrist: IAutoMovieResolvedBone = bones(pose)[hand]!;
-    const gap: number = AutoMovieCoreVector3.distance(point, AutoMovieCoreVector3.add(
-      wrist.worldPosition,
-      AutoMovieCoreQuaternion.rotateVector(wrist.worldRotation, goal.contact),
-    ));
-    const degrees: number = AutoMovieCoreQuaternion.angle(wrist.worldRotation, goal.rotation) * 180 / Math.PI;
-    if (gap <= AutoMovieCoreFilmTolerance.SITE && degrees <= AutoMovieCoreFilmTolerance.SITE_ATTITUDE)
+    const gap: number = AutoMovieCoreVector3.distance(
+      point,
+      AutoMovieCoreVector3.add(
+        wrist.worldPosition,
+        AutoMovieCoreQuaternion.rotateVector(wrist.worldRotation, goal.contact),
+      ),
+    );
+    const degrees: number = AutoMovieCoreQuaternion.angle(wrist.worldRotation, goal.rotation) * 180 /
+      Math.PI;
+    if (
+      gap <= AutoMovieCoreFilmTolerance.SITE &&
+      degrees <= AutoMovieCoreFilmTolerance.SITE_ATTITUDE
+    )
       return undefined;
     return toHumanMotionError({
       kind: "reach",
@@ -106,25 +127,52 @@ export function prepareSteeringArm(
     AutoMovieCoreMotionSampling.prepareMinimumJerk();
   const between: ReturnType<typeof prepareSupportLimbSeed> =
     prepareSupportLimbSeed(body, limb);
-  const seedOf: ReturnType<typeof prepareReadHumanLimbSeed> = prepareReadHumanLimbSeed(body, limb);
+  const seedOf: ReturnType<typeof prepareReadHumanLimbSeed> = prepareReadHumanLimbSeed(
+    body,
+    limb,
+  );
   const warnings: IAutoMovieMotionError[] = [];
-  function held(posture: IAutoMovieMotionHumanPosture, seed: IAutoMovieSwivelSeed): IAutoMovieMotionHumanPosture {
-    return { ...posture, limbs: { ...posture.limbs, [limb]: { ...goal, seed } } };
+  function held(
+    posture: IAutoMovieMotionHumanPosture,
+    seed: IAutoMovieSwivelSeed,
+  ): IAutoMovieMotionHumanPosture {
+    return {
+      ...posture,
+      limbs: { ...posture.limbs, [limb]: { ...goal, seed } },
+    };
   }
-  function inspect(sample: Sample, time: number, grip: boolean): IAutoMovieMotionError | undefined {
+  function inspect(
+    sample: Sample,
+    time: number,
+    grip: boolean,
+  ): IAutoMovieMotionError | undefined {
     const issue: IAutoMovieMotionError | undefined =
-      sample.admission?.success === false ? sample.admission.errors[0] : undefined;
-    if (issue !== undefined) return { ...issue, location: { ...issue.location, filmTime: time } };
-    const slip: IAutoMovieMotionError | undefined = grip ? miss(sample.pose, time) : undefined;
+      sample.admission?.success === false
+        ? sample.admission.errors[0]
+        : undefined;
+    if (issue !== undefined)
+      return { ...issue, location: { ...issue.location, filmTime: time } };
+    const slip: IAutoMovieMotionError | undefined = grip
+      ? miss(sample.pose, time)
+      : undefined;
     if (slip !== undefined) return slip;
     const frame: IProblem = problemAt(sample.pose, time);
-    const hit: IAutoMovieMotionError | undefined = readHumanArmRestInside(context(frame), frame);
-    return hit === undefined ? undefined : { ...hit, location: { ...hit.location, filmTime: time } };
+    const hit: IAutoMovieMotionError | undefined = readHumanArmRestInside(
+      context(frame),
+      frame,
+    );
+    return hit === undefined
+      ? undefined
+      : { ...hit, location: { ...hit.location, filmTime: time } };
   }
 
   // A contact-circle solution in the planner's coordinates has to survive
   // conversion back to the exact seeded IK used by the displayed posture.
-  function fit(time: number, posture: IAutoMovieMotionHumanPosture, sample: Sample): Key {
+  function fit(
+    time: number,
+    posture: IAutoMovieMotionHumanPosture,
+    sample: Sample,
+  ): Key {
     let failure: IAutoMovieMotionError | undefined;
     let best: Sample | undefined;
     let least: number = Infinity;
@@ -143,7 +191,9 @@ export function prepareSteeringArm(
     if (best === undefined) {
       const model: Model = context(problemAt(sample.pose, time));
       const reference: number[] = model.rest[0]!;
-      const decode: ReturnType<typeof prepareDecodeHumanArm> = prepareDecodeHumanArm(model.setups[0]!);
+      const decode: ReturnType<typeof prepareDecodeHumanArm> = prepareDecodeHumanArm(
+        model.setups[0]!,
+      );
       const original: IAutoMovieMotionError | undefined = failure;
       // Apply the displayed wrist and clearance constraints before the
       // circle reduces each feasible arc to one representative. A clamped
@@ -154,7 +204,13 @@ export function prepareSteeringArm(
           distance += (candidate[i]! - reference[i]!) ** 2;
         if (distance >= least) return false;
         const arm: ReturnType<typeof decode> = decode(candidate);
-        const placed: Sample = resolve(writeHumanArms(posture, left ? arm : undefined, left ? undefined : arm));
+        const placed: Sample = resolve(
+          writeHumanArms(
+            posture,
+            left ? arm : undefined,
+            left ? undefined : arm,
+          ),
+        );
         if (placed.admission?.success === false) {
           failure = placed.admission.errors[0];
           return false;
@@ -174,11 +230,17 @@ export function prepareSteeringArm(
           reason: "The steering arm has no hinged swivel at the requested grip.",
           fix: "Place the rim within the seated arm's reach.",
         }, time, point);
-        return { success: false, value: null, errors: [{
-          ...issue,
-          location: { ...issue.location, filmTime: time },
-          reason: "No clear steering swivel. " + issue.reason,
-        }] };
+        return {
+          success: false,
+          value: null,
+          errors: [
+            {
+              ...issue,
+              location: { ...issue.location, filmTime: time },
+              reason: "No clear steering swivel. " + issue.reason,
+            },
+          ],
+        };
       }
     }
     warnings.push(...(best.admission?.warnings ?? []));
@@ -194,7 +256,12 @@ export function prepareSteeringArm(
   );
   const times: number[] = [start];
   const segments: Segment[] = [];
-  function connect(a: number, from: IAutoMoviePose, b: number, to: IAutoMoviePose): IAutoMovieMotionError | undefined {
+  function connect(
+    a: number,
+    from: IAutoMoviePose,
+    b: number,
+    to: IAutoMoviePose,
+  ): IAutoMovieMotionError | undefined {
     const seed: ReturnType<typeof between> = between(from, to);
     if (seed === undefined) return toHumanMotionError({
       kind: "reach", axis: limb, value: b,
@@ -202,22 +269,33 @@ export function prepareSteeringArm(
       fix: "Place the rim within the seated arm's reach.",
     }, b, point);
     const duration: number = b - a;
-    const at: Segment = (t: number): IAutoMovieSwivelSeed => seed(share((t - a) / duration));
+    const at: Segment = (t: number): IAutoMovieSwivelSeed => seed(
+      share((t - a) / duration),
+    );
     for (const time of grid) {
       if (time <= a || time >= b) continue;
       const posture: IAutoMovieMotionHumanPosture = plan.posture(time);
       // A joint-only interval has no mobile hand target. Its authored
       // placement is fixed, so moving the wrist cannot excuse a slip.
       if (posture.limbs[limb] === undefined) {
-        const fixed: IAutoMovieMotionError | undefined = inspect(resolve(posture), time, true);
+        const fixed: IAutoMovieMotionError | undefined = inspect(
+          resolve(posture),
+          time,
+          true,
+        );
         if (fixed !== undefined) return fixed;
       }
       const replay: Sample = resolve(held(posture, at(time)));
-      const error: IAutoMovieMotionError | undefined = inspect(replay, time, true);
+      const error: IAutoMovieMotionError | undefined = inspect(
+        replay,
+        time,
+        true,
+      );
       if (error === undefined) continue;
       const split: Key = fit(time, posture, replay);
       if (!split.success) return split.errors[0]!;
-      return connect(a, from, time, split.value) ?? connect(time, split.value, b, to);
+      return connect(a, from, time, split.value) ??
+        connect(time, split.value, b, to);
     }
     segments.push(at);
     times.push(b);
@@ -229,7 +307,11 @@ export function prepareSteeringArm(
   }
   if (start >= plan.end) {
     const final: Sample = resolve(plan.posture(plan.end));
-    const issue: IAutoMovieMotionError | undefined = inspect(final, plan.end, true);
+    const issue: IAutoMovieMotionError | undefined = inspect(
+      final,
+      plan.end,
+      true,
+    );
     return issue === undefined
       ? { success: true, value: plan, warnings: final.admission?.warnings }
       : { success: false, value: null, errors: [issue] };
@@ -241,11 +323,19 @@ export function prepareSteeringArm(
   let prior: IAutoMoviePose = first.value;
   const stops: number[] = plan.events.map((event) => event.time)
     .filter((time: number): boolean => time > start && time < plan.end);
-  for (const time of [...new Set(stops)].sort((a, b) => a - b).concat(plan.end)) {
+  for (const time of [...new Set(stops)].sort((a, b) => a - b).concat(
+    plan.end,
+  )) {
     const next: Key = time === plan.end ? last : key(time);
     if (!next.success) return next;
-    const error: IAutoMovieMotionError | undefined = connect(times.at(-1)!, prior, time, next.value);
-    if (error !== undefined) return { success: false, value: null, errors: [error] };
+    const error: IAutoMovieMotionError | undefined = connect(
+      times.at(-1)!,
+      prior,
+      time,
+      next.value,
+    );
+    if (error !== undefined)
+      return { success: false, value: null, errors: [error] };
     prior = next.value;
   }
 
@@ -256,7 +346,8 @@ export function prepareSteeringArm(
   function approach(arrival: IAutoMoviePose): (ratio: number) => Arm {
     const departure: IAutoMoviePose = resolve(plan.posture(reachStart)).pose;
     const blend: (ratio: number) => Arm = prepareHumanArmChainBlend(body, side)(
-      angles(departure), angles(arrival),
+      angles(departure),
+      angles(arrival),
     );
     const cleared: ReturnType<ReturnType<typeof prepareClearedHumanArm>> =
       prepareClearedHumanArm(body, side)(0);
@@ -266,28 +357,56 @@ export function prepareSteeringArm(
     return prepareHumanArmClearing({
       plain: blend,
       clear: (arm: Arm, ratio: number): Arm =>
-        cleared(resolve(plan.posture(reachStart + duration * inverse(ratio))).pose, arm),
+        cleared(
+          resolve(plan.posture(reachStart + duration * inverse(ratio))).pose,
+          arm,
+        ),
     });
   }
-  const carry: ((ratio: number) => Arm) | undefined = duration > 0 ? approach(first.value) : undefined;
+  const carry: ((ratio: number) => Arm) | undefined = duration > 0
+    ? approach(first.value)
+    : undefined;
   const segment: ReturnType<typeof AutoMovieCoreKeyframeSearch.prepareSegment> =
-    AutoMovieCoreKeyframeSearch.prepareSegment(times.length, (i: number): number => times[i]!, "next");
+    AutoMovieCoreKeyframeSearch.prepareSegment(
+      times.length,
+      (i: number): number => times[i]!,
+      "next",
+    );
   function prepare(read: Read): Read {
     return (t, projection, evaluation): IAutoMovieMotionHumanPosture => {
-      const posture: IAutoMovieMotionHumanPosture = read(t, projection, evaluation);
+      const posture: IAutoMovieMotionHumanPosture = read(
+        t,
+        projection,
+        evaluation,
+      );
       if (t < start) {
         if (carry === undefined || t <= reachStart) return posture;
         const arm: Arm = carry(share((t - reachStart) / duration));
-        return writeHumanArms(posture, left ? arm : undefined, left ? undefined : arm);
+        return writeHumanArms(
+          posture,
+          left ? arm : undefined,
+          left ? undefined : arm,
+        );
       }
       const time: number = Math.min(t, plan.end);
       return held(posture, segments[segment(time)]!(time));
     };
   }
   const posture: Read = prepare(plan.posture);
-  for (const time of [...grid.filter((t: number): boolean => t > reachStart && t < start), ...times]) {
-    const error: IAutoMovieMotionError | undefined = inspect(resolve(posture(time)), time, time >= start);
-    if (error !== undefined) return { success: false, value: null, errors: [error] };
+  for (
+    const time of
+    [
+      ...grid.filter((t: number): boolean => t > reachStart && t < start),
+      ...times,
+    ]
+  ) {
+    const error: IAutoMovieMotionError | undefined = inspect(
+      resolve(posture(time)),
+      time,
+      time >= start,
+    );
+    if (error !== undefined)
+      return { success: false, value: null, errors: [error] };
   }
   return {
     success: true,

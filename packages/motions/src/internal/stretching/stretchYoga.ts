@@ -114,9 +114,12 @@ export function stretchYoga(
       dorsiflexion / Math.cos(radians(turn)),
       turn > 0 ? frontal / Math.sin(radians(turn)) : Infinity,
     );
-  const extension: number = share * room(`${rear}UpperLeg`, "flexion", "minimum");
+  const extension: number = share *
+    room(`${rear}UpperLeg`, "flexion", "minimum");
   const arch: number =
-    share * (room("spine", "flexion", "minimum") + room("chest", "flexion", "minimum"));
+    share *
+      (room("spine", "flexion", "minimum") +
+      room("chest", "flexion", "minimum"));
   // The front hip's external rotation opens the pelvis.
   const opened: number =
     kind === "warriorOne"
@@ -124,15 +127,20 @@ export function stretchYoga(
       : Math.min(90, share * room(`${front}UpperLeg`, "twist", "maximum"));
   const cos: number = Math.cos(radians(opened));
   const sin: number = Math.sin(radians(opened));
-  const abductionFront: number = share * room(`${front}UpperLeg`, "abduction", "maximum");
-  const abductionRear: number = share * room(`${rear}UpperLeg`, "abduction", "maximum");
-  const flexionFront: number = share * room(`${front}UpperLeg`, "flexion", "maximum");
+  const abductionFront: number = share *
+    room(`${front}UpperLeg`, "abduction", "maximum");
+  const abductionRear: number = share *
+    room(`${rear}UpperLeg`, "abduction", "maximum");
+  const flexionFront: number = share *
+    room(`${front}UpperLeg`, "flexion", "maximum");
   const twist: number = Math.min(
     90 - opened,
     share * (room("spine", "twist", "maximum") + room("chest", "twist", "maximum")),
   );
   const cervical: number =
-    share * (room("neck", "twist", "maximum") + room("head", "twist", "maximum"));
+    share *
+      (room("neck", "twist", "maximum") +
+      room("head", "twist", "maximum"));
   const hang: IAutoMovieMotionHumanJoints.Angles = standingWorkoutArms(
     [0, 5, 0],
     5,
@@ -242,7 +250,8 @@ export function stretchYoga(
         : degrees(Math.acos((shank + thigh * Math.cos(radians(level))) / leg));
     const knee: number = Math.min(thighOf(lean), level);
     const tilt: number = tiltOf(lean);
-    const stride: number = leg * Math.sin(radians(lean)) + thigh * Math.sin(radians(knee));
+    const stride: number = leg * Math.sin(radians(lean)) +
+      thigh * Math.sin(radians(knee));
     const legs: IAutoMovieMotionHumanJoints.Angles = {
       [`${front}UpperLeg`]: [knee * cos + tilt, knee * sin, opened],
       [`${front}LowerLeg`]: [knee, 0, 0],

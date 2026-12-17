@@ -46,7 +46,9 @@ export function readHumanPerformanceInstant(
     self.cues[at.of] ??
     (waiting === undefined || waiting.length === 0 ? undefined : waiting);
   if (placed === undefined && track === undefined) {
-    const cause = waiting === undefined ? self.droppedAnchors?.get(at.of) : undefined;
+    const cause = waiting === undefined
+      ? self.droppedAnchors?.get(at.of)
+      : undefined;
     if (cause !== undefined)
       return { success: false, value: null, errors: [droppedHumanAnchor(at.of, cause)] };
     const finding = toHumanMotionError({

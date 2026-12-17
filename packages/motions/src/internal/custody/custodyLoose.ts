@@ -43,7 +43,10 @@ export function custodyLoose<Instant extends string>(
   );
   if (!binding.success) return binding;
   const reader: IAutoMovieMotionHumanPropReader = binding.value;
-  function local(axis: "from" | "to", name: string): IAutoMovieResult<IAutoMovieVector3, IAutoMovieMotionError, null> {
+  function local(
+    axis: "from" | "to",
+    name: string,
+  ): IAutoMovieResult<IAutoMovieVector3, IAutoMovieMotionError, null> {
     const point: IAutoMovieMotionHumanProp["points"][string] | undefined =
       reader.prop.points[name];
     if (point === undefined)

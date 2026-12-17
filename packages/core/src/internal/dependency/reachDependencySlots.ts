@@ -24,7 +24,9 @@ export function reachDependencySlots(
   const length: number = slots.length;
   const offset: number = field === "roots" ? 0 : count - length;
   let reached: Set<number> | undefined =
-    length <= count && (rank === undefined || length === count) ? undefined : new Set();
+    length <= count && (rank === undefined || length === count)
+      ? undefined
+      : new Set();
   const errors: IAutoMovieDependencyError[] = [];
   visitDependencyEntries(
     slots,
@@ -54,7 +56,9 @@ export function reachDependencySlots(
   if (length === 0) return { success: true, value: [] };
   if (reached === undefined) return interval(offset, length);
   if (reached.size === count) return interval(0, count);
-  const neighbors: readonly (readonly number[])[] = reverse === undefined ? edges : reverse();
+  const neighbors: readonly (readonly number[])[] = reverse === undefined
+    ? edges
+    : reverse();
   for (const slot of reached) {
     for (const next of neighbors[slot]!) {
       reached.add(next);
@@ -62,18 +66,22 @@ export function reachDependencySlots(
     }
   }
   const value: number[] = [...reached];
-  value.sort(rank === undefined
-    ? (a: number, b: number): number => a - b
-    : (a: number, b: number): number => rank[a]! - rank[b]!);
+  value.sort(
+    rank === undefined
+      ? (a: number, b: number): number => a - b
+      : (a: number, b: number): number => rank[a]! - rank[b]!,
+  );
   return { success: true, value };
 
   /** Publish a detached interval. Explicit ranks apply only to a full plan. */
-  function interval(first: number, size: number): IAutoMovieResult<readonly number[], IAutoMovieDependencyError, null> {
+  function interval(
+    first: number,
+    size: number,
+  ): IAutoMovieResult<readonly number[], IAutoMovieDependencyError, null> {
     const result: number[] = new Array<number>(size);
     if (rank === undefined)
       for (let i: number = 0; i < size; ++i) result[i] = first + i;
-    else
-      for (let i: number = 0; i < size; ++i) result[rank[i]!] = i;
+    else for (let i: number = 0; i < size; ++i) result[rank[i]!] = i;
     return { success: true, value: result };
   }
 }

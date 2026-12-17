@@ -1,4 +1,7 @@
-import { AutoMovieCorePhysics, AutoMovieCoreRigidTransform } from "@automovie/core";
+import {
+  AutoMovieCorePhysics,
+  AutoMovieCoreRigidTransform,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionHumanProp,
   IAutoMovieMotionHumanPropOutcome,
@@ -9,16 +12,6 @@ import type {
 import { findHumanProp } from "../../action-placement";
 import type { IHumanPerformanceState } from "../../performance-state/IHumanPerformanceState";
 import type { ILegsProps } from "../../prop-flight/human-prop-outcome/ILegsProps";
-
-interface ISection {
-  id: string;
-  start: number;
-  end: number;
-  points: readonly IAutoMovieVector3[];
-}
-
-/** Roundoff in world metres when joining coplanar hulls. */
-const EPSILON: number = 1e-9;
 
 /**
  * Follow the section of the fixed, level playing surface under a spherical
@@ -47,7 +40,8 @@ export function levelRollSupport(
   const prop: IAutoMovieMotionHumanProp | undefined =
     findHumanProp(self, struck.subject)?.prop;
   const speed: number = Math.hypot(velocity.x, velocity.z);
-  if (!prop?.fixed || prop.shapes === undefined || speed === 0) return undefined;
+  if (!prop?.fixed || prop.shapes === undefined || speed === 0)
+    return undefined;
 
   const compose: ReturnType<typeof AutoMovieCoreRigidTransform.prepareCompose> =
     AutoMovieCoreRigidTransform.prepareCompose(prop.frame);
@@ -84,8 +78,7 @@ export function levelRollSupport(
       if (Math.abs(a.z) <= EPSILON) include(a.x);
       if (a.z >= -EPSILON) continue;
       for (const b of top)
-        if (b.z > EPSILON)
-          include((a.x * b.z - b.x * a.z) / (b.z - a.z));
+        if (b.z > EPSILON) include((a.x * b.z - b.x * a.z) / (b.z - a.z));
     }
     if (start <= end)
       sections.push({
@@ -131,3 +124,13 @@ export function levelRollSupport(
   }
   return { resistance, edge, faces, receding };
 }
+
+interface ISection {
+  id: string;
+  start: number;
+  end: number;
+  points: readonly IAutoMovieVector3[];
+}
+
+/** Roundoff in world metres when joining coplanar hulls. */
+const EPSILON: number = 1e-9;

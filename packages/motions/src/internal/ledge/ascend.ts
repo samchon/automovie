@@ -48,41 +48,46 @@ export function ascend(
   const phases: IAutoMovieMotionHumanPhases<AscentInstant> = clock.value;
   const prepared: ReturnType<typeof prepareAscent> = prepareAscent(context, {
     clocks: [phases],
-    operands: [{ type: "support", props: {
-      contacts: [
-        {
-          effector: GRIP.left,
-          target: grips.left,
-          kind: "grip",
-          end: "handsFree",
+    operands: [
+      {
+        type: "support",
+        props: {
+          contacts: [
+            {
+              effector: GRIP.left,
+              target: grips.left,
+              kind: "grip",
+              end: "handsFree",
+            },
+            {
+              effector: GRIP.right,
+              target: grips.right,
+              kind: "grip",
+              end: "handsFree",
+            },
+            {
+              effector: { type: "foot", side: lead },
+              target: feet[lead],
+              start: "leadFootDown",
+            },
+            {
+              effector: { type: "foot", side: trailing },
+              target: feet[trailing],
+              start: "bothFeetDown",
+            },
+          ],
+          keys: [
+            { time: "pressed", posture: pressPose },
+            { time: "leadFootDown", posture: stepPose },
+            { time: "bothFeetDown", posture: transferPose },
+            { time: "handsFree", posture: transferPose },
+            { time: "end", posture: finishPose, stop: true },
+          ],
+          balance: "free",
+          ends,
         },
-        {
-          effector: GRIP.right,
-          target: grips.right,
-          kind: "grip",
-          end: "handsFree",
-        },
-        {
-          effector: { type: "foot", side: lead },
-          target: feet[lead],
-          start: "leadFootDown",
-        },
-        {
-          effector: { type: "foot", side: trailing },
-          target: feet[trailing],
-          start: "bothFeetDown",
-        },
-      ],
-      keys: [
-        { time: "pressed", posture: pressPose },
-        { time: "leadFootDown", posture: stepPose },
-        { time: "bothFeetDown", posture: transferPose },
-        { time: "handsFree", posture: transferPose },
-        { time: "end", posture: finishPose, stop: true },
-      ],
-      balance: "free",
-      ends,
-    } }],
+      },
+    ],
     family,
   });
   return clock.warnings === undefined

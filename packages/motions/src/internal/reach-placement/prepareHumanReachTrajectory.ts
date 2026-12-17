@@ -48,7 +48,10 @@ export function prepareHumanReachTrajectory(
     const place: number = after(t);
     return place < pieces.length ? pieces[place]!.read : last;
   }
-  function read(posture: IAutoMovieMotionHumanPosture, t: number): IAutoMovieHumanLimbGoal {
+  function read(
+    posture: IAutoMovieMotionHumanPosture,
+    t: number,
+  ): IAutoMovieHumanLimbGoal {
     return piece(t)(posture, t);
   }
   function observe(
@@ -57,16 +60,23 @@ export function prepareHumanReachTrajectory(
   ): ReturnType<typeof observeHumanReach<IAutoMovieHumanLimbGoal>> {
     return observeHumanReach(piece(t), posture, t);
   }
-  if (!holds.some((hold: IHumanReachTrajectoryHold): boolean => hold.read.material !== undefined))
+  if (
+    !holds.some((hold: IHumanReachTrajectoryHold): boolean => hold.read.material !== undefined)
+  )
     return Object.assign(read, { observe });
   // A release key belongs to its outgoing hold, even when the piece
   // reader already selects the following blend at weight zero.
   const next: (time: number) => number = AutoMovieCoreKeyframeSearch.prepareFirstAfter(
-    holds.length, (index: number): number => holds[index]!.start,
+    holds.length,
+    (index: number): number => holds[index]!.start,
   );
-  function material(time: number): ReturnType<NonNullable<HumanReachTrajectoryRead["material"]>> {
+  function material(
+    time: number,
+  ): ReturnType<NonNullable<HumanReachTrajectoryRead["material"]>> {
     const held: IHumanReachTrajectoryHold | undefined = holds[next(time) - 1];
-    return held !== undefined && time <= held.end ? held.read.material?.(time) : undefined;
+    return held !== undefined && time <= held.end
+      ? held.read.material?.(time)
+      : undefined;
   }
   return Object.assign(read, { observe, material });
 }

@@ -25,7 +25,8 @@ export function tickViewerTransport(
       transport.seconds = seconds;
       changed = true;
     }
-    if (actual === transport.interval.end) pauseViewerTransport(state, transport);
+    if (actual === transport.interval.end)
+      pauseViewerTransport(state, transport);
     return changed;
   } catch (error: unknown) {
     transport.error = error instanceof Error ? error.message : String(error);

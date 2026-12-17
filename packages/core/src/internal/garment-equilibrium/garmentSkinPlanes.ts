@@ -1,6 +1,9 @@
-import type { AutoMovieCoreGarmentContact as Contact } from "../../garment/AutoMovieCoreGarmentContact";
-import type { IAutoMovieGarmentWearer, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieGarmentWearer,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
+import type { AutoMovieCoreGarmentContact as Contact } from "../../garment/AutoMovieCoreGarmentContact";
 import type { IGarmentPlane } from "./IGarmentPlane";
 
 /**
@@ -25,7 +28,7 @@ export function garmentSkinPlanes(
     for (let j: number = 0; j < 3; ++j) {
       const i: number = 3 * skin.indices[3 * wearer.face + j]!;
       offset += wearer.weights[j]! * (x * (positions[i]! - waist.x) +
-        y * (positions[i+1]! - waist.y) + z * (positions[i+2]! - waist.z));
+        y * (positions[i + 1]! - waist.y) + z * (positions[i + 2]! - waist.z));
     }
     return { x, y, z, offset, corners: indices.slice(3 * cloth.face, 3 * cloth.face + 3),
       weights: cloth.weights };

@@ -74,7 +74,10 @@ export function synthesizeHumanAuricleSuperiorTilt(
       `auricle superior tilt requires a valid base loft surface: ${loft.diagnostics.map((d: { detail: string }): string => d.detail).join("; ")}`,
     );
   }
-  function samplePoint(s: number, phi: number): readonly [number, number, number] {
+  function samplePoint(
+    s: number,
+    phi: number,
+  ): readonly [number, number, number] {
     const sampled = surface!.jet(s, phi);
     if (!sampled.success)
       throw new Error(
@@ -141,7 +144,9 @@ export function synthesizeHumanAuricleSuperiorTilt(
     return buildRelief(name, sStart, sEnd, medial, rows, cols, heights);
   }
   const excessTopLateral: number =
-    topLateral - tragusLateral - superiorSpan * Math.tan(tilt.targetVerticalTiltRad);
+    topLateral -
+      tragusLateral -
+      superiorSpan * Math.tan(tilt.targetVerticalTiltRad);
   if (!(excessTopLateral > 0)) {
     return buildRelief(name, sStart, sEnd, medial, rows, cols, heights);
   }

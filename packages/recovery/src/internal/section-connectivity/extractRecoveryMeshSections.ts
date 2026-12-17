@@ -43,7 +43,9 @@ export function extractRecoveryMeshSections(
   input: IAutoMovieRecoveryInput,
   progress?: AutoMovieRecoveryBudgetCallback.Progress,
   sectionLimit?: number,
-  onSourceLineage?: (observation: IAutoMovieRecoverySourceLineage) => AutoMovieRecoveryBudgetCallback.ICheckpointStatus,
+  onSourceLineage?: (
+    observation: IAutoMovieRecoverySourceLineage,
+  ) => AutoMovieRecoveryBudgetCallback.ICheckpointStatus,
 ): IAutoMovieResult<IAutoMovieRecoveryMeshSections, IAutoMovieRecoveryError.IInterruption | IAutoMovieRecoveryError.IAdmission, IAutoMovieRecoveryMeshSections | null> {
   if (sectionLimit !== undefined && sectionLimit < 2)
     return refuseRecoveryAdmission("$input.sectionLimit", sectionLimit,

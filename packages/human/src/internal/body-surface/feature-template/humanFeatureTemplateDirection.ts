@@ -11,8 +11,12 @@ import { humanLimbFrameUnit } from "../../kinematics/limb-frame/humanLimbFrameUn
  * @param template The feature.
  * @param normal The host wall's normal at the point; needed only by a host-standing template.
  */
-export function humanFeatureTemplateDirection(template: AutoMovieHumanFeatureTemplate.ITemplate, normal?: AutoMovieVector3Tuple): AutoMovieVector3Tuple {
-  if (template.stands !== "host") return humanLimbFrameUnit(AutoMovieCoreSolidVector.cross(template.along, template.across));
+export function humanFeatureTemplateDirection(
+  template: AutoMovieHumanFeatureTemplate.ITemplate,
+  normal?: AutoMovieVector3Tuple,
+): AutoMovieVector3Tuple {
+  if (template.stands !== "host")
+    return humanLimbFrameUnit(AutoMovieCoreSolidVector.cross(template.along, template.across));
   if (normal === undefined || Math.hypot(normal[0], normal[1], normal[2]) === 0)
     throw new Error("feature template: " + template.name + " stands on its host and needs the host's normal");
   return humanLimbFrameUnit(normal);

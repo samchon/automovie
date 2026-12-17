@@ -83,7 +83,10 @@ export function prepareHumanMountRiderClosed(
       [{ shape: handle, frame }],
       material.palmDepth === undefined ? relaxed : flat,
       obstructed
-        ? shapes.filter((shape) => shape !== handle).map((shape) => ({ shape, frame }))
+        ? shapes.filter((shape) => shape !== handle).map((shape) => ({
+            shape,
+            frame,
+          }))
         : undefined,
     ).joints;
   };

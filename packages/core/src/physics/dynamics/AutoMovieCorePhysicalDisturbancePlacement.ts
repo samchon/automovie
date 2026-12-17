@@ -2,12 +2,12 @@ import { preferredPhysicalDisturbancePlacement } from "../../internal/physical-d
 import { preparePhysicalDisturbancePlacementPlace } from "../../internal/physical-disturbance/preparePhysicalDisturbancePlacementPlace";
 import { preparePhysicalDisturbancePlacementPlan } from "../../internal/physical-disturbance/preparePhysicalDisturbancePlacementPlan";
 import { preparePhysicalDisturbancePlacementReachable } from "../../internal/physical-disturbance/preparePhysicalDisturbancePlacementReachable";
+import type { AutoMovieCorePhysicalPlanarPolygon } from "../collision/AutoMovieCorePhysicalPlanarPolygon";
+import type { AutoMovieCorePhysicalIcpPlanner } from "../solver/AutoMovieCorePhysicalIcpPlanner";
+import type { AutoMovieCorePhysicalIcpPlannerTools } from "../solver/AutoMovieCorePhysicalIcpPlannerTools";
 import type { AutoMovieCorePhysicalBalanceTypes } from "./AutoMovieCorePhysicalBalanceTypes";
 import type { AutoMovieCorePhysicalDisturbanceForm } from "./AutoMovieCorePhysicalDisturbanceForm";
 import type { AutoMovieCorePhysicalDisturbanceResponse } from "./AutoMovieCorePhysicalDisturbanceResponse";
-import type { AutoMovieCorePhysicalIcpPlanner } from "../solver/AutoMovieCorePhysicalIcpPlanner";
-import type { AutoMovieCorePhysicalIcpPlannerTools } from "../solver/AutoMovieCorePhysicalIcpPlannerTools";
-import type { AutoMovieCorePhysicalPlanarPolygon } from "../collision/AutoMovieCorePhysicalPlanarPolygon";
 import type { AutoMovieCorePhysicalPushRecovery } from "./AutoMovieCorePhysicalPushRecovery";
 
 /**
@@ -63,7 +63,9 @@ export namespace AutoMovieCorePhysicalDisturbancePlacement {
     scope: AutoMovieCorePhysicalDisturbanceResponse.IResponse,
     swing: AutoMovieCorePhysicalBalanceTypes.IPrepareDisturbanceSpanFoot,
     support: readonly AutoMovieCorePhysicalPlanarPolygon.IPoint[],
-    reachable: (remaining: number) => AutoMovieCorePhysicalPlanarPolygon.IPoint[],
+    reachable: (
+      remaining: number,
+    ) => AutoMovieCorePhysicalPlanarPolygon.IPoint[],
   ): (
     from: AutoMovieCorePhysicalIcpPlannerTools.IFloor,
     remaining: number,

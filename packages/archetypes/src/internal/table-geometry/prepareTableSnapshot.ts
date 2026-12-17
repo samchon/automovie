@@ -11,11 +11,18 @@ export function prepareTableSnapshot(
   seed: number | undefined,
   prior?: ITableSnapshot,
 ): AutoMovieArchetype.IAdmission<ITableSnapshot> {
-  const result: ReturnType<typeof drawTableArchetype> = drawTableArchetype(fields, seed, prior?.table);
+  const result: ReturnType<typeof drawTableArchetype> = drawTableArchetype(
+    fields,
+    seed,
+    prior?.table,
+  );
   if (!result.success) return result;
   const table: ITableDraw = result.value;
   const next: ITableSnapshot = { table };
-  if (prior?.top !== undefined && matchesTableInput("layout", prior.table, table)) {
+  if (
+    prior?.top !== undefined &&
+    matchesTableInput("layout", prior.table, table)
+  ) {
     next.top = prior.top;
     if (prior.binding !== undefined)
       next.binding = Object.is(prior.table.mass, table.mass)

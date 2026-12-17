@@ -1,4 +1,8 @@
-import type { IAutoMovieExportError, IAutoMovieGeometry, IAutoMovieImage } from "@automovie/interface";
+import type {
+  IAutoMovieExportError,
+  IAutoMovieGeometry,
+  IAutoMovieImage,
+} from "@automovie/interface";
 
 import type { IGltfGeometryBlock } from "./IGltfGeometryBlock";
 import type { IGltfPayload } from "./IGltfPayload";

@@ -264,7 +264,8 @@ export function prepareFitDigitToTarget(
   function project(x: readonly number[]): number[] {
     if (axesOf === undefined) return values(joints(x));
     const out: number[] = new Array<number>(varCount);
-    for (let i: number = 0; i < varCount; ++i) out[i] = projectCoordinate(i, x[i]!);
+    for (let i: number = 0; i < varCount; ++i)
+      out[i] = projectCoordinate(i, x[i]!);
     return out;
   }
 

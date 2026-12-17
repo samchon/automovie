@@ -90,7 +90,10 @@ export function humanNativeSourceLawVarying(
 
   // T = atan2(v, u) with u = a cos θ and v = b sin θ; T' = (u v' - v u') / r² and
   // T'' = (u v'' - v u'') / r² - 2 (u u' + v v')(u v' - v u') / r⁴, r² = u² + v².
-  function angle([t, tx, txx]: IHumanNativeSourceLawJet3, c: IHumanNativeSourceLawScaleJet): IHumanNativeSourceLawJet3 {
+  function angle(
+    [t, tx, txx]: IHumanNativeSourceLawJet3,
+    c: IHumanNativeSourceLawScaleJet,
+  ): IHumanNativeSourceLawJet3 {
     const [a, b]: AutoMovieVector2Tuple = c.value;
     const [ax, bx]: AutoMovieVector2Tuple = c.first;
     const [axx, bxx]: AutoMovieVector2Tuple = c.second;
@@ -122,8 +125,12 @@ export function humanNativeSourceLawVarying(
   // outline may use different parameters at the same station, so share only
   // the untransformed station derivatives. Snapshot borrowed callback arrays.
   const ratios = prepareHumanNativeSourceJets(scale, true);
-  const centres = centre === undefined ? undefined : prepareHumanNativeSourceJets(centre, false);
-  const shifts = displacement === undefined ? undefined : prepareHumanNativeSourceJets(displacement, false);
+  const centres = centre === undefined
+    ? undefined
+    : prepareHumanNativeSourceJets(centre, false);
+  const shifts = displacement === undefined
+    ? undefined
+    : prepareHumanNativeSourceJets(displacement, false);
   function rebuild(
     source: IAutoMovieViewPart.IOutline,
     ends: IAutoMovieViewOutline.IEnds,
@@ -140,7 +147,8 @@ export function humanNativeSourceLawVarying(
       );
     const preparedResult: IAutoMovieViewOutline.IResult =
       AutoMovieCoreViewOutline.create(source, ends);
-    if (!preparedResult.success) throw new Error(humanResultReason(preparedResult));
+    if (!preparedResult.success)
+      throw new Error(humanResultReason(preparedResult));
     const prepared: IAutoMovieViewOutline.IOutline = preparedResult.value;
     const span: number = prepared.spline.xs.at(-1)! - prepared.spline.xs[0]!;
     const [from, to]: readonly [number, number] = prepared.domain;
@@ -160,7 +168,10 @@ export function humanNativeSourceLawVarying(
       )
         breaks.push({ site: "scale." + s, station: s });
     const knots: IAutoMovieViewPart.IKnot[] = [...source.knots, ...breaks]
-      .sort((x: IHumanNativeSourceLawKnotPlace, y: IHumanNativeSourceLawKnotPlace): number => x.station - y.station)
+      .sort((
+        x: IHumanNativeSourceLawKnotPlace,
+        y: IHumanNativeSourceLawKnotPlace,
+      ): number => x.station - y.station)
       .map((knot: IHumanNativeSourceLawKnotPlace): IAutoMovieViewPart.IKnot => {
         const result = AutoMovieCoreViewOutlineRead.at(prepared, knot.station);
         const inverse: [number, number] | null =
@@ -172,7 +183,9 @@ export function humanNativeSourceLawVarying(
         const read = result.value;
         const [sx, sxx]: [number, number] = inverse;
         // A station jet in the outline's own parameter x: g_x = g' s_x and g_xx = g'' s_x^2 + g' s_xx.
-        function own(g: AutoMovieHumanNativeScaleProfile.IJet): IHumanNativeSourceLawScaleJet {
+        function own(
+          g: AutoMovieHumanNativeScaleProfile.IJet,
+        ): IHumanNativeSourceLawScaleJet {
           return ({
           value: g.value,
           first: [g.first[0] * sx, g.first[1] * sx],
@@ -201,7 +214,9 @@ export function humanNativeSourceLawVarying(
           first: first * span,
           second: second * span * span,
         };
-        if (!Number.isFinite(value) || !Number.isFinite(jet.first) || !Number.isFinite(jet.second))
+        if (
+          !Number.isFinite(value) || !Number.isFinite(jet.first) || !Number.isFinite(jet.second)
+        )
           throw new Error(
             "native scaled source2 is not representable at " + knot.station,
           );
@@ -217,7 +232,11 @@ export function humanNativeSourceLawVarying(
       v: rebuild(part.v, radial, coordinate(1)),
       angle: scale.constant === null
         ? rebuild(part.angle, {}, angle)
-        : transformHumanNativeSourceAngle(part.angle, scale.constant[0], scale.constant[1]),
+        : transformHumanNativeSourceAngle(
+            part.angle,
+            scale.constant[0],
+            scale.constant[1],
+          ),
       shoulder: part.shoulder,
     };
   }

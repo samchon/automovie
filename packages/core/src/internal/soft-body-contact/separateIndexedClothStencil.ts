@@ -33,8 +33,15 @@ export function separateIndexedClothStencil(
   // Retain the garment contact allowance for subtraction, interpolation
   // and distance, also covering each three-term support dot product.
   const scale: number = Math.max(
-    1, extent(a), extent(b), extent(c), extent(d),
-    extent(endA), extent(endB), extent(endC), extent(endD),
+    1,
+    extent(a),
+    extent(b),
+    extent(c),
+    extent(d),
+    extent(endA),
+    extent(endB),
+    extent(endC),
+    extent(endD),
   );
   const guard: number = 128 * Number.EPSILON * scale;
   if (!(guard < FILM_REFINEMENT)) return false;
@@ -64,11 +71,19 @@ export function separateIndexedClothStencil(
       support(n, endA, endB, endC, endD) > margin;
   }
 
-  function support(n: Vector, p: Vector, q: Vector, r: Vector, s: Vector): number {
+  function support(
+    n: Vector,
+    p: Vector,
+    q: Vector,
+    r: Vector,
+    s: Vector,
+  ): number {
     const low: number = dot(n, p);
     const other: number = dot(n, q);
     const high: number = Math.max(dot(n, r), dot(n, s));
-    return split === 1 ? low - Math.max(other, high) : Math.min(low, other) - high;
+    return split === 1
+      ? low - Math.max(other, high)
+      : Math.min(low, other) - high;
   }
 }
 

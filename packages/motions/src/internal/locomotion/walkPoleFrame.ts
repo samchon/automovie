@@ -51,7 +51,8 @@ export function walkPoleFrame(
     const found: IAutoMovieAffordance | undefined = held.affordances.find(
       (a: IAutoMovieAffordance): boolean => a.id === end,
     );
-    if (found === undefined) return { success: true, value: undefined, warnings };
+    if (found === undefined)
+      return { success: true, value: undefined, warnings };
     at = found.frame.translation;
     // The grip socket in the hand, holding the prop as it entered.
     const { hand: wrist, lower, hung: straight }: IArm = arm(side);

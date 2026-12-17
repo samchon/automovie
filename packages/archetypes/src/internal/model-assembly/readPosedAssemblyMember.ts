@@ -14,7 +14,9 @@ export function readPosedAssemblyMember<M extends Readonly<Record<string, AutoMo
   assembly: string,
   members: M,
   key: K,
-  travelOf: (id: AutoMovieArchetypeAssembly.Ids<M>) => AutoMovieArchetype.IAdmission<number>,
+  travelOf: (
+    id: AutoMovieArchetypeAssembly.Ids<M>,
+  ) => AutoMovieArchetype.IAdmission<number>,
 ): IAutoMovieResult<AssemblyMember<M[K]>, IAutoMovieArchetypeError, AssemblyMember<M[K]> | null> {
   const member: M[K] | undefined = members[key];
   if (member === undefined)

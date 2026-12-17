@@ -162,7 +162,9 @@ export function refineContourInteractions64<
     }
     if (
       children.some((child: IAutoMovieContourLoftCurves64.ILeaf): boolean =>
-        AutoMovieCoreContourLoftCurves64.controls(child).every((p: AutoMovieVector3Tuple): boolean =>
+        AutoMovieCoreContourLoftCurves64.controls(child).every((
+          p: AutoMovieVector3Tuple,
+        ): boolean =>
           p.every(
             (x: number, k: number): boolean => x === AutoMovieCoreContourLoftCurves64.controls(child)[0][k],
           ),

@@ -8,7 +8,9 @@ import { humanConicSectionNest } from "./humanConicSectionNest";
  * Face extremes lie on `v = 0`. End extremes are free.
  * Nested medians halve each quarter `depth` times.
  */
-export function humanConicSectionLens(depth: number): IAutoMovieHumanConicSection.ILayout {
+export function humanConicSectionLens(
+  depth: number,
+): IAutoMovieHumanConicSection.ILayout {
   return {
     mirror: false,
     anchors: humanConicSectionNest(

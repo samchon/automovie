@@ -19,16 +19,24 @@ export function verifyModelViews(
   slab?: { length: number; depth: number; height: number },
 ): void {
   const size: number = 64;
-  const original: IAutoMovieRenderModelObject = AutoMovieRenderSceneLayout.buildModel(direct);
+  const original: IAutoMovieRenderModelObject = AutoMovieRenderSceneLayout.buildModel(
+    direct,
+  );
   const models: IAutoMovieRenderModelObject[] = [original];
   try {
     models.push(AutoMovieRenderSceneLayout.buildModel(compiled));
     for (const model of models) {
-      assert.deepEqual([...model.parts.keys()], direct.parts.map((part) => part.id));
+      assert.deepEqual(
+        [...model.parts.keys()],
+        direct.parts.map((part) => part.id),
+      );
       assert.equal(model.geometryFindings?.size ?? 0, 0);
       model.object.updateMatrixWorld(true);
     }
-    const bounds: THREE.Box3 = new THREE.Box3().setFromObject(original.object, true);
+    const bounds: THREE.Box3 = new THREE.Box3().setFromObject(
+      original.object,
+      true,
+    );
     const centre: THREE.Vector3 = bounds.getCenter(new THREE.Vector3());
     const radius: number = bounds.getSize(new THREE.Vector3()).length() / 2;
     assert.ok(Number.isFinite(radius) && radius > 0);
@@ -52,12 +60,14 @@ export function verifyModelViews(
         const parts: Map<THREE.Object3D, number> = new Map();
         for (const [ordinal, part] of direct.parts.entries()) {
           if (omitTop && part.id === "top") continue;
-          built.parts.get(part.id)!.traverseVisible((object: THREE.Object3D): void => {
-            if (AutoMovieRenderThreeKind.isMesh(object)) {
-              meshes.push(object);
-              parts.set(object, ordinal);
-            }
-          });
+          built.parts.get(part.id)!.traverseVisible(
+            (object: THREE.Object3D): void => {
+              if (AutoMovieRenderThreeKind.isMesh(object)) {
+                meshes.push(object);
+                parts.set(object, ordinal);
+              }
+            },
+          );
         }
         const rays: THREE.Raycaster = new THREE.Raycaster();
         const pixel: THREE.Vector2 = new THREE.Vector2();
@@ -67,15 +77,24 @@ export function verifyModelViews(
           for (let column: number = 0; column < size; ++column) {
             pixel.set((2 * column + 1) / size - 1, 1 - (2 * row + 1) / size);
             rays.setFromCamera(pixel, camera);
-            const hit: THREE.Intersection | undefined = rays.intersectObjects(meshes, false)[0];
+            const hit: THREE.Intersection | undefined = rays.intersectObjects(
+              meshes,
+              false,
+            )[0];
             if (view === "top" && slab && !omitTop) {
               const { x, z } = rays.ray.origin;
-              assert.equal(hit !== undefined, Math.abs(x) < slab.length / 2 && Math.abs(z) < slab.depth / 2);
+              assert.equal(
+                hit !== undefined,
+                Math.abs(x) < slab.length / 2 && Math.abs(z) < slab.depth / 2,
+              );
               // One binary32 ulp at a metre bounds the box vertex conversion.
-              if (hit) assert.ok(Math.abs(hit.point.y - slab.height) <= 2 ** -23);
+              if (hit)
+                assert.ok(Math.abs(hit.point.y - slab.height) <= 2 ** -23);
             }
             if (!hit) continue;
-            assert.ok(Number.isFinite(hit.distance) && hit.distance > 0 && hit.distance < camera.far);
+            assert.ok(
+              Number.isFinite(hit.distance) && hit.distance > 0 && hit.distance < camera.far,
+            );
             const offset: number = 2 * (row * size + column);
             output[offset] = parts.get(hit.object)! + 1;
             output[offset + 1] = hit.distance;
@@ -87,16 +106,23 @@ export function verifyModelViews(
       const reference: Float64Array = sample(original, false);
       const alternative: Float64Array = sample(models[1]!, false);
       assert.deepEqual(alternative, reference, direct.id + " " + view);
-      if (view === "top" && slab) assert.notDeepEqual(sample(original, true), reference);
+      if (view === "top" && slab)
+        assert.notDeepEqual(sample(original, true), reference);
       let covered: number = 0;
       for (let at: number = 0; at < reference.length; at += 2)
         if (reference[at] !== 0) ++covered;
-      console.log(JSON.stringify({
-        subject: direct.id, view, size, covered, backend: "three-raycaster",
-        worldToView: camera.matrixWorldInverse.elements,
-        projection: camera.projectionMatrix.elements,
-        pickDepth: createHash("sha256").update(reference).digest("hex"),
-      }));
+      console.log(
+        JSON.stringify({
+          subject: direct.id,
+          view,
+          size,
+          covered,
+          backend: "three-raycaster",
+          worldToView: camera.matrixWorldInverse.elements,
+          projection: camera.projectionMatrix.elements,
+          pickDepth: createHash("sha256").update(reference).digest("hex"),
+        }),
+      );
     }
   } finally {
     for (const model of models)

@@ -39,7 +39,9 @@ import { prepareHumanTrunkPoseTip } from "./prepareHumanTrunkPoseTip";
  * Parameter scope: What the legs are read from.
  * Returns: The posture at the shares for each inclination at the lowest pose.
  */
-export function prepareHumanTrunkPoseKneeLegs(scope: IHumanTrunkPoseKneeScope): HumanTrunkPoseKneeAtShare {
+export function prepareHumanTrunkPoseKneeLegs(
+  scope: IHumanTrunkPoseKneeScope,
+): HumanTrunkPoseKneeAtShare {
   const {
     body,
     yaw,

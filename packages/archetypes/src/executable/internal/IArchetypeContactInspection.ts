@@ -6,5 +6,8 @@ import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 /** Member binding is independent of the optional measurement request. */
 export interface IArchetypeContactInspection {
   bind(object: THREE.Object3D, model: AutoMovieArchetype): void;
-  read(time: IAutoMovieInspectionDiagnostics.ITime, lighting?: string): IAutoMovieInspectionDiagnostics;
+  read(
+    time: IAutoMovieInspectionDiagnostics.ITime,
+    lighting?: string,
+  ): IAutoMovieInspectionDiagnostics;
 }

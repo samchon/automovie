@@ -21,6 +21,9 @@ export type IArchetypeOperation<I, O> = {
       before: IArchetypeBinding<I, O>["read"],
       after: IArchetypeBinding<I, O>["read"],
     ) => boolean;
-    readonly evaluate: (input: Readonly<I>, read: IArchetypeBinding<I, O>["read"]) => O[K];
+    readonly evaluate: (
+      input: Readonly<I>,
+      read: IArchetypeBinding<I, O>["read"]
+    ) => O[K];
   };
 }[keyof O];

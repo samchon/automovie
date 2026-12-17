@@ -11,7 +11,9 @@ import assert from "node:assert/strict";
 import { checkAssembledWaist } from "./checkAssembledWaist";
 
 /** Project the published trunk source, before assembly or skin deformation. */
-export function checkWaistProjection(parameters: IAutoMovieHumanParameters): void {
+export function checkWaistProjection(
+  parameters: IAutoMovieHumanParameters,
+): void {
   const defined = AutoMovieHumanBodyLaw.define(parameters);
   if (!defined.success) assert.fail(JSON.stringify(defined.errors));
   const { lane, prepared } = defined.value;

@@ -1,5 +1,5 @@
-import type { IAutoMovieMotionHumanArmGeometry } from "./IAutoMovieMotionHumanArmGeometry";
 import type { IAutoMovieMotionHumanJacobian } from "../chain/IAutoMovieMotionHumanJacobian";
+import type { IAutoMovieMotionHumanArmGeometry } from "./IAutoMovieMotionHumanArmGeometry";
 
 /**
  * The analytic Jacobian of the arm planner's coordinates: for each free

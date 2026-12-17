@@ -1,4 +1,3 @@
-import type { AutoMovieHostPhysics } from "../../physics/AutoMovieHostPhysics";
 import {
   AutoMovieCorePhysicalPlayback,
   AutoMovieCorePhysicalSimulation,
@@ -14,6 +13,7 @@ import type {
 import { mkdir, realpath, writeFile } from "node:fs/promises";
 import * as path from "node:path";
 
+import type { AutoMovieHostPhysics } from "../../physics/AutoMovieHostPhysics";
 import { importProductionModule } from "../production/imports/importProductionModule";
 
 /** Write a physical playback archive and its descriptive manifest. */

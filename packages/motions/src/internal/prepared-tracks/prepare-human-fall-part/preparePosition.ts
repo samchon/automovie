@@ -30,7 +30,12 @@ export function preparePosition(
     type: "direct",
     fit: (time: number): IFallKey => ({ state: state(time), lift: liftAt(time) }),
     times: required,
-    error: (fitted: readonly IFallKey[], keys: readonly number[]): ((t: number) => number) => {
+    error: (
+      fitted: readonly IFallKey[],
+      keys: readonly number[],
+    ): ((
+      t: number,
+    ) => number) => {
       coefficients = [];
       for (let i: number = 0; i + 1 < keys.length; ++i) {
         const a: number = keys[i]!;
@@ -48,7 +53,9 @@ export function preparePosition(
           coefficients.push(u, ru, (3 * slope - 2 * ru - rv) / h, (ru + rv - 2 * slope) / (h * h));
         }
       }
-      const segmentAt: (t: number) => number = AutoMovieCoreKeyframeSearch.prepareSegment(keys.length, (i: number): number => keys[i]!, "next");
+      const segmentAt: (t: number) => number = AutoMovieCoreKeyframeSearch.prepareSegment(keys.length, (
+        i: number,
+      ): number => keys[i]!, "next");
       return (t: number): number => {
         const segment: number = segmentAt(t);
         const dt: number = t - keys[segment]!;
@@ -59,13 +66,16 @@ export function preparePosition(
       };
     },
   });
-  if (!placed.success && placed.value === null) return { ...placed, value: null };
+  if (!placed.success && placed.value === null)
+    return { ...placed, value: null };
   return {
     ...placed,
     value: { times: placed.value!.times, width: 3, degree: 3, coefficients },
   };
 
-  function state(time: number): ReturnType<IPrepareHumanFallHumanFallPath["at"]> {
+  function state(
+    time: number,
+  ): ReturnType<IPrepareHumanFallHumanFallPath["at"]> {
     return path.at(time === end ? path.measure.land : time - start);
   }
 
@@ -82,6 +92,12 @@ export function preparePosition(
   }
 
   function evaluate(i: number, dt: number): number {
-    return coefficients[i]! + dt * (coefficients[i + 1]! + dt * (coefficients[i + 2]! + dt * coefficients[i + 3]!));
+    return coefficients[i]! +
+      dt * (coefficients[i +
+      1]! +
+      dt * (coefficients[i +
+      2]! +
+      dt * coefficients[i +
+      3]!));
   }
 }

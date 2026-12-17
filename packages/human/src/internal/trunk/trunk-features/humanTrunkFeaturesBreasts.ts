@@ -28,7 +28,11 @@ export function humanTrunkFeaturesBreasts(
   const s: IAutoMovieHumanTrunkSection = col.at(sites.bust);
   const controls: number[] = humanTrunkRingControls(s);
 
-  const dome: IAutoMovieHumanTrunkFeature = humanTrunkFeaturesBreastDome(col, sites, controls);
+  const dome: IAutoMovieHumanTrunkFeature = humanTrunkFeaturesBreastDome(
+    col,
+    sites,
+    controls,
+  );
   const reliefs: IAutoMovieLoftRelief[] = humanBreastReliefCreate({
     dome,
     base: humanTrunkFeaturesBaseSurface(col),

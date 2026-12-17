@@ -62,7 +62,10 @@ export function prepareWritePreparedLimb(
   const endBone: IAutoMoviePlantChain["effector"] = chain.effector;
   const mixes: boolean = track.weight !== undefined || track.mask !== undefined;
   const world: boolean = source === undefined && track.on === undefined;
-  function closeWorld(t: number, posture: IAutoMovieMotionHumanPosture): IPreparedLimbJoints {
+  function closeWorld(
+    t: number,
+    posture: IAutoMovieMotionHumanPosture,
+  ): IPreparedLimbJoints {
     if (point !== undefined)
       return close(parent(posture), {
         position: point(t),
@@ -171,7 +174,9 @@ export function prepareWritePreparedLimb(
       const local: IAutoMovieVector3 = point(t);
       const frame: IAutoMovieRigidTransform =
         on === undefined ? inputs[source!]!.transform : on(posture);
-      const position: IAutoMovieVector3 = AutoMovieCoreRigidTransform.preparePoint(frame)(local);
+      const position: IAutoMovieVector3 = AutoMovieCoreRigidTransform.preparePoint(frame)(
+        local,
+      );
       return close(parent(posture), {
         position,
         wrist: wrist!(t),

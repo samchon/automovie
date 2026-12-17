@@ -288,7 +288,8 @@ export function prepareRebindableApplyPose(
     );
     for (let i: number = 0; i < rollHelpers.length; ++i) {
       const entry = rollHelpers[i]!;
-      entry.sourceRestLocal = patched.bones[entry.sourceBoneIndex]!.rest.rotation;
+      entry.sourceRestLocal =
+        patched.bones[entry.sourceBoneIndex]!.rest.rotation;
     }
     if (nextRestFrames !== undefined && (patched.drivers?.length ?? 0) > 0)
       follow = AutoMovieCoreKinematics.prepareResolveHelperFollow(

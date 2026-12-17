@@ -1,7 +1,9 @@
 import type { IAutoMovieMotionHumanFoot } from "../human/foot/IAutoMovieMotionHumanFoot";
 
 /** Slide a foot contact along the declared displacement. */
-export interface IAutoMovieMotionHumanPartFootSlide<Instant extends string = string> {
+export interface IAutoMovieMotionHumanPartFootSlide<
+  Instant extends string = string,
+> {
   /** Operation requested by a reached input. */
   readonly type: "footSlide";
 

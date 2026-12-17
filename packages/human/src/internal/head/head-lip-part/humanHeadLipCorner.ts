@@ -1,4 +1,7 @@
-import { AutoMovieCoreViewOutline, AutoMovieCoreViewOutlineRead } from "@automovie/core";
+import {
+  AutoMovieCoreViewOutline,
+  AutoMovieCoreViewOutlineRead,
+} from "@automovie/core";
 import type {
   IAutoMovieHumanHeadLipContact,
   IAutoMovieViewAxisJet,
@@ -30,22 +33,37 @@ export function humanHeadLipCorner(
   const span: number = Math.abs(end - start);
   const corner = contact.section(end, 0, sign, null).frame;
   const rest = contact.at(end);
-  if (rest.forwardJet === null) throw new Error("Lip corner needs a regular cheek tangent");
+  if (rest.forwardJet === null)
+    throw new Error("Lip corner needs a regular cheek tangent");
   const slopeX: number = rest.forwardJet[0];
   function spanOf(
     a: number, first: number, second: number, b: number, slope: number,
   ): IAutoMovieViewOutline.IOutline {
     const knots: IAutoMovieViewPart.IKnot[] = [
-      { site: "root", station: start, value: a, jet: { first: first * span, second: second * span * span } },
-      { site: "cheilion", station: end, value: b, jet: { first: slope * span, second: 0 } },
+      {
+        site: "root",
+        station: start,
+        value: a,
+        jet: { first: first * span, second: second * span * span },
+      },
+      {
+        site: "cheilion",
+        station: end,
+        value: b,
+        jet: { first: slope * span, second: 0 },
+      },
     ];
-    const result = AutoMovieCoreViewOutline.create({ knots: sign > 0 ? knots : knots.reverse() });
+    const result = AutoMovieCoreViewOutline.create({
+      knots: sign > 0 ? knots : knots.reverse(),
+    });
     if (!result.success) throw new Error(humanResultReason(result));
     return result.value;
   }
   function origin(i: 0 | 1): IAutoMovieViewOutline.IOutline {
     return spanOf(
-      inner.value.origin[i], inner.first.origin[i], inner.second.origin[i],
+      inner.value.origin[i],
+      inner.first.origin[i],
+      inner.second.origin[i],
       corner.origin[i] + offset * corner.u[i] - radius * corner.v[i],
       (i === 0 ? slopeX : 0) - sign * radius * corner.v[i] / inset,
     );
@@ -57,10 +75,13 @@ export function humanHeadLipCorner(
     Math.atan2(u[0], u[1]),
     inner.first.u[0] * u[1] - inner.first.u[1] * u[0],
     inner.second.u[0] * u[1] - inner.second.u[1] * u[0],
-    Math.atan2(corner.u[0], corner.u[1]), 0,
+    Math.atan2(corner.u[0], corner.u[1]),
+    0,
   );
   return (s: number): IAutoMovieViewAxisJet.IJet => {
-    function read(curve: IAutoMovieViewOutline.IOutline): [number, number, number] {
+    function read(
+      curve: IAutoMovieViewOutline.IOutline,
+    ): [number, number, number] {
       const result = AutoMovieCoreViewOutlineRead.at(curve, s);
       if (!result.success) throw new Error(humanResultReason(result));
       return [result.value.value, ...result.value.parameterJet];

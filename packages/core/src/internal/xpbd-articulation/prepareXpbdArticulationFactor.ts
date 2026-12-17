@@ -12,7 +12,11 @@ import { multiplyXpbdArticulationFactor } from "./multiplyXpbdArticulationFactor
 import { xpbdZeroSpatialVector } from "./xpbdZeroSpatialVector";
 
 /** Bind the articulated inertia and axis drive factors of a tree. */
-export function prepareXpbdArticulationFactor(h: number): (tree: IXpbdArticulationFactorTree) => IXpbdArticulationFactor | null {
+export function prepareXpbdArticulationFactor(
+  h: number,
+): (
+  tree: IXpbdArticulationFactorTree,
+) => IXpbdArticulationFactor | null {
   return (tree) => {
     const inertia: number[][] = tree.states.map(
       (state: IXpbdArticulationFactorState): number[] => state.own,
@@ -38,7 +42,9 @@ export function prepareXpbdArticulationFactor(h: number): (tree: IXpbdArticulati
             ? multiplyXpbdArticulationFactor(child, axis.column)
             : xpbdZeroSpatialVector,
       );
-      const damping: number[] = edge.axes.map((axis: IXpbdArticulationFactorAxis): number =>
+      const damping: number[] = edge.axes.map((
+        axis: IXpbdArticulationFactorAxis,
+      ): number =>
         axis.motor !== undefined &&
         axis.fixed === undefined &&
         axis.locked !== true
@@ -46,7 +52,10 @@ export function prepareXpbdArticulationFactor(h: number): (tree: IXpbdArticulati
           : 0,
       );
       // A locked axis's prescribed rate change brings its rate to zero.
-      const impulse: number[] = edge.axes.map((axis: IXpbdArticulationFactorAxis, k: number): number =>
+      const impulse: number[] = edge.axes.map((
+        axis: IXpbdArticulationFactorAxis,
+        k: number,
+      ): number =>
         axis.locked === true
           ? -axis.present
           : (axis.fixed ??
@@ -58,7 +67,10 @@ export function prepareXpbdArticulationFactor(h: number): (tree: IXpbdArticulati
         edge.axes.length === 0
           ? (right: readonly number[]): number[] => [...right]
           : prepareDenseSolver(
-              edge.axes.map((row: IXpbdArticulationFactorAxis, k: number): number[] =>
+              edge.axes.map((
+                row: IXpbdArticulationFactorAxis,
+                k: number,
+              ): number[] =>
                 row.locked === true
                   ? u.map((_: number[], l: number): number => (k === l ? 1 : 0))
                   : u.map(

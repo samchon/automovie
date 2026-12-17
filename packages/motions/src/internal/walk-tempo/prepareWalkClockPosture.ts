@@ -11,7 +11,9 @@ export function prepareWalkClockPosture(
   sourceTime: (t: number) => number,
   filmTime?: (t: number) => number,
 ): Pick<IAutoMovieMotionHumanActionPlan, "posture" | "preparePosture"> {
-  function onClock(source: WalkTempoRead): IAutoMovieMotionHumanActionPlan.Read {
+  function onClock(
+    source: WalkTempoRead,
+  ): IAutoMovieMotionHumanActionPlan.Read {
     return filmTime === undefined
       ? (t, projection, evaluation) =>
           source(sourceTime(t), projection, evaluation)

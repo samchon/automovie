@@ -10,8 +10,8 @@ import type {
   IAutoMovieVehicle,
 } from "@automovie/interface";
 
-import { refuseVehicleDriveError } from "../refuseVehicleDriveError";
 import type { VehicleDriveRefusal } from "../VehicleDriveRefusal";
+import { refuseVehicleDriveError } from "../refuseVehicleDriveError";
 import type { IPreparedVehicleOars } from "./IPreparedVehicleOars";
 import { prepareRhythm } from "./prepareVehicleOars-operations/prepareRhythm";
 import { prepareSlip } from "./prepareVehicleOars-operations/prepareSlip";
@@ -73,7 +73,12 @@ export function prepareVehicleOars<Link extends string>(
       });
     for (const link of group.links) {
       const parent = rig.bones.find((bone) => bone.bone === link)?.parent;
-      if (parent === undefined || parent === null || !oars.sweep.includes(parent) || crossing.has(parent))
+      if (
+        parent === undefined ||
+        parent === null ||
+        !oars.sweep.includes(parent) ||
+        crossing.has(parent)
+      )
         return refuseVehicleDriveError({
           axis: `vehicle.oars.lift[${index}].links`,
           value: link,
@@ -102,7 +107,9 @@ export function prepareVehicleOars<Link extends string>(
         joint?.type !== "prismatic" ||
         joint.coupling !== undefined ||
         joint.interlock !== undefined ||
-        !(joint.limit.min <= 0 && joint.limit.max > 0 && Number.isFinite(joint.limit.max))
+        !(joint.limit.min <= 0 &&
+          joint.limit.max > 0 &&
+          Number.isFinite(joint.limit.max))
       )
         return refuse(`links[${index}]`, link, "Each seat must be free to drive from zero to a finite positive travel.", "Give a distinct uncoupled, unlocked prismatic seat that includes zero and has a positive limit.");
       seen.add(link);
@@ -161,7 +168,8 @@ export function prepareVehicleOars<Link extends string>(
         // The eased stroke already has zero velocity and acceleration at
         // both stops. The product is the same in either stroke direction.
         const blend: number = turned * (1 - fraction);
-        for (const [link, slope] of crossing) travels[link] = sweep + blend * slope;
+        for (const [link, slope] of crossing)
+          travels[link] = sweep + blend * slope;
       }
       const feathered: number = driving ? 0 : (oars.feathered ?? 90) * covered;
       const turning: boolean = !driving && !!oars.feather?.length && covered > 0 && covered < 1;
@@ -170,7 +178,8 @@ export function prepareVehicleOars<Link extends string>(
       const flat: number = turning ? Math.sin(roll) / 2 : 0;
       for (const group of liftGroups) {
         let lift: number;
-        if (driving) lift = group.working * covered + group.touch * (1 - covered);
+        if (driving)
+          lift = group.working * covered + group.touch * (1 - covered);
         else if (turning && group.blade !== undefined) {
           // The lower corner at dip d is pivot + outboard sin(d) - edge cos(d).
           // Invert this projection at the requested gap while the blade turns.

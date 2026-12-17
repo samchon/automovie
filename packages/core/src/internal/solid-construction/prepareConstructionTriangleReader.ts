@@ -1,6 +1,6 @@
 import type {
-  IAutoMovieConstructionRealization as Realization,
   IAutoMovieGeometryError,
+  IAutoMovieConstructionRealization as Realization,
 } from "@automovie/interface";
 
 import { refuseGeometry } from "../geometry-result/refuseGeometry";
@@ -12,7 +12,11 @@ export function prepareConstructionTriangleReader(
   read: NonNullable<IConstructionVertexTrace["read"]>,
 ): Realization.ITriangleReader {
   return (ordinal: number): ReturnType<Realization.ITriangleReader> => {
-    if (!Number.isSafeInteger(ordinal) || ordinal < 0 || ordinal >= Math.floor(mesh.indices.length / 3))
+    if (
+      !Number.isSafeInteger(ordinal) ||
+      ordinal < 0 ||
+      ordinal >= Math.floor(mesh.indices.length / 3)
+    )
       return refuseGeometry("mesh", "No such emitted triangle", { path: "$input.ordinal", value: ordinal });
     const start: number = ordinal * 3;
     const errors: IAutoMovieGeometryError[] = [];

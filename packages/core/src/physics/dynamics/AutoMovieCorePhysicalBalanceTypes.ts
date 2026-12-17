@@ -13,8 +13,8 @@ import type {
 import type {
   AutoMovieCorePhysicalPlanarPolygon,
 } from "../collision/AutoMovieCorePhysicalPlanarPolygon";
-import type { AutoMovieCorePhysicalStanceSeat } from "./AutoMovieCorePhysicalStanceSeat";
 import type { AutoMovieCoreXpbdBody } from "../solver/AutoMovieCoreXpbdBody";
+import type { AutoMovieCorePhysicalStanceSeat } from "./AutoMovieCorePhysicalStanceSeat";
 
 /** Type contracts for the engine-owned physical balance operations. */
 export namespace AutoMovieCorePhysicalBalanceTypes {

@@ -11,7 +11,9 @@ import type {
 /** Place a bone-local surface frame at its owning posed bone. */
 export function prepareStrikingRegionPlacement(
   local: IAutoMovieHumanoidSurfaces.IFrame,
-): (bones: IAutoMovieResolvedBones) => IAutoMovieMotionHumanStrikingBody.IRegionResult {
+): (
+  bones: IAutoMovieResolvedBones,
+) => IAutoMovieMotionHumanStrikingBody.IRegionResult {
   const bone: number = AutoMovieCoreBoneIndex[local.bone];
   const place: ReturnType<
     typeof AutoMovieCoreKinematics.prepareResolveAutoMovieHumanoidSurfacePointNormal

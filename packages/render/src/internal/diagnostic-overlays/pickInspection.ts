@@ -38,7 +38,10 @@ import { visitInstancePickSurfaces } from "./visitInstancePickSurfaces";
  */
 export function pickInspection(
   props: IPickInspectionProps,
-  observe?: (surface: IInspectionSurface, instance?: IInstancePickObservation) => void,
+  observe?: (
+    surface: IInspectionSurface,
+    instance?: IInstancePickObservation,
+  ) => void,
 ): IAutoMovieInspectionPick {
   const { scene, camera, point }: IPickInspectionProps = props;
   const ray: IInspectionFrameRay | null = frameInspectionRay(
@@ -52,15 +55,25 @@ export function pickInspection(
     new THREE.Vector3(...ray.origin),
     new THREE.Vector3(...ray.direction),
   );
-  const entry: (low: readonly number[], high: readonly number[]) => number | null =
-    AutoMovieCoreGeometry.prepareRayBoxQuery(ray.origin, ray.direction, ray.travel);
+  const entry: (
+    low: readonly number[],
+    high: readonly number[],
+  ) => number | null =
+    AutoMovieCoreGeometry.prepareRayBoxQuery(
+      ray.origin,
+      ray.direction,
+      ray.travel,
+    );
   const low: number[] = [];
   const high: number[] = [];
   const admit: (box: THREE.Box3) => boolean = (box: THREE.Box3): boolean =>
     entry(box.min.toArray(low), box.max.toArray(high)) !== null;
   const hits: IPickInspectionOrdered[] = [];
   const at: THREE.Vector3 = new THREE.Vector3();
-  const collect: (surface: IInspectionSurface, instance?: IInstancePickObservation) => void = (
+  const collect: (
+    surface: IInspectionSurface,
+    instance?: IInstancePickObservation,
+  ) => void = (
     surface: IInspectionSurface,
     instance?: IInstancePickObservation,
   ): void => {
@@ -92,7 +105,10 @@ export function pickInspection(
     opaqueOnly: false,
     query: {
       type: "pick",
-      consume: (mesh: THREE.InstancedMesh, ranges: readonly IDrawnMaterialRange[]): ReturnType<typeof visitInstancePickSurfaces> =>
+      consume: (
+        mesh: THREE.InstancedMesh,
+        ranges: readonly IDrawnMaterialRange[],
+      ): ReturnType<typeof visitInstancePickSurfaces> =>
         visitInstancePickSurfaces(scene, mesh, ranges, admit, collect, bounds),
     },
   });

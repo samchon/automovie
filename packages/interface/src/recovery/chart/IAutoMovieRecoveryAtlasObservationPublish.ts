@@ -1,10 +1,10 @@
 import type { IAutoMovieBicubicAtlasGeometry } from "../../model/IAutoMovieBicubicAtlasGeometry";
+import type { IAutoMovieRecoveryScalarIntervalsSelection } from "../reconstruction/IAutoMovieRecoveryScalarIntervalsSelection";
 import type { IAutoMovieRecoveryAtlasObservationInput } from "./IAutoMovieRecoveryAtlasObservationInput";
 import type { IAutoMovieRecoveryChartAssembly } from "./IAutoMovieRecoveryChartAssembly";
 import type { IAutoMovieRecoveryChartBoundary } from "./IAutoMovieRecoveryChartBoundary";
 import type { IAutoMovieRecoveryChartInventory } from "./IAutoMovieRecoveryChartInventory";
 import type { IAutoMovieRecoveryPendingChartObservation } from "./IAutoMovieRecoveryPendingChartObservation";
-import type { IAutoMovieRecoveryScalarIntervalsSelection } from "../reconstruction/IAutoMovieRecoveryScalarIntervalsSelection";
 
 /**
  * Fit the completely registered selected domain and publish its canonical

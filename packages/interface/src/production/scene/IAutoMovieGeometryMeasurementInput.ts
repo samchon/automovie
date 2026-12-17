@@ -1,8 +1,8 @@
-import type { IAutoMovieCompiledShotSource } from "../shot/IAutoMovieCompiledShotSource";
 import type { IAutoMovieFormationDesign } from "../formation/IAutoMovieFormationDesign";
+import type { IAutoMovieCompiledShotSource } from "../shot/IAutoMovieCompiledShotSource";
+import type { IAutoMovieShotContract } from "../shot/IAutoMovieShotContract";
 import type { IAutoMovieGeometryQuery } from "./IAutoMovieGeometryQuery";
 import type { IAutoMovieProductionDesign } from "./IAutoMovieProductionDesign";
-import type { IAutoMovieShotContract } from "../shot/IAutoMovieShotContract";
 import type { IAutoMovieWorldDesign } from "./IAutoMovieWorldDesign";
 
 /**

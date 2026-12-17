@@ -28,7 +28,9 @@ import { prepareStandDisplacement } from "./prepareStandDisplacement";
 export function prepareStandReading(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanStand.IParams>,
   side: AutoMovieHumanSide,
-): (duration: number) => IAutoMovieResult<IStandReading, IAutoMovieMotionError, null> {
+): (
+  duration: number,
+) => IAutoMovieResult<IStandReading, IAutoMovieMotionError, null> {
   const stood: ReturnType<typeof settleStand> = settleStand(context);
   if (!stood.success) return (): typeof stood => stood;
   const stand: IHumanStandSettle = stood.value;
@@ -56,7 +58,9 @@ export function prepareStandReading(
     AutoMovieCoreMotionSampling.prepareMinimumJerk();
   const carry: ReturnType<typeof humanSupportCarryPrepareOf> | undefined =
     prepareStandCarry(surface.value, context.offset);
-  return (duration: number): IAutoMovieResult<IStandReading, IAutoMovieMotionError, null> => {
+  return (
+    duration: number,
+  ): IAutoMovieResult<IStandReading, IAutoMovieMotionError, null> => {
     const timed: ReturnType<typeof settleAt> = settleAt(duration);
     if (!timed.success) return timed;
     const settle: number = timed.value;

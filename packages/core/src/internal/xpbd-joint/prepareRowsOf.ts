@@ -94,7 +94,11 @@ export function prepareRowsOf(
             if (axis !== undefined) {
               const { declared } = axis;
               const q: number | null = axis.coordinate(relative, angles);
-              if (q === null || (q >= declared.minimum && q <= declared.maximum))
+              if (
+                q === null ||
+                (q >= declared.minimum &&
+                q <= declared.maximum)
+              )
                 continue;
             }
             turns.push({ local, value: dotVector3(local, e) });

@@ -8,11 +8,11 @@ import type {
   IAutoMovieMotionFrameTarget,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanAuthoring,
-  IAutoMovieMotionHumanOperand,
-  IAutoMovieMotionHumanPreparedCuts,
   IAutoMovieMotionHumanFoot,
   IAutoMovieMotionHumanFrame,
+  IAutoMovieMotionHumanOperand,
   IAutoMovieMotionHumanPhases,
+  IAutoMovieMotionHumanPreparedCuts,
   IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanPropReader,
   IAutoMovieMotionHumanReach,
@@ -182,8 +182,12 @@ export function prepareWindmillSportBallThrow(
     },
   });
   return prepareHumanSupportedAction(
-    context, phases, withContactWarnings(support, clock),
-    (base: IAutoMovieMotionHumanPreparedPart): ReturnType<typeof prepareHumanBaseWithTail> =>
+    context,
+    phases,
+    withContactWarnings(support, clock),
+    (
+      base: IAutoMovieMotionHumanPreparedPart,
+    ): ReturnType<typeof prepareHumanBaseWithTail> =>
       prepareHumanBaseWithTail<Instant>(context, {
         clocks: [phases],
         parts: [base],
@@ -191,12 +195,14 @@ export function prepareWindmillSportBallThrow(
         decisive: "release",
         get interrupts(): IAutoMovieMotionHumanPreparedCuts {
           return {
-            any: [{
-              window: { start: "release", end: 1 },
-              kind: "inertialize",
-              entry: 0,
-              blend: AutoMovieMotionHumanCut.blend("smooth"),
-            }],
+            any: [
+              {
+                window: { start: "release", end: 1 },
+                kind: "inertialize",
+                entry: 0,
+                blend: AutoMovieMotionHumanCut.blend("smooth"),
+              },
+            ],
           };
         },
       }),
@@ -206,13 +212,21 @@ export function prepareWindmillSportBallThrow(
     receiver: IAutoMovieMotionHumanActionContext,
     operand: IAutoMovieMotionHumanOperand<Instant>,
   ): Fit {
-    const part: Outcome = prepareHumanOperand(receiver, phases, operand.type, operand, 0);
+    const part: Outcome = prepareHumanOperand(
+      receiver,
+      phases,
+      operand.type,
+      operand,
+      0,
+    );
     return "success" in part ? part : { success: true, value: part };
   }
 
   // A rejected stage contributes its findings and terminates the ordered
   // tail. Forward flight remains provisional until the fingers open.
-  function* deliver(base: IAutoMovieMotionHumanPreparedPart): Generator<Outcome, void> {
+  function* deliver(
+    base: IAutoMovieMotionHumanPreparedPart,
+  ): Generator<Outcome, void> {
     const based: IAutoMovieMotionHumanActionContext = AutoMovieMotionHumanAuthoring.over(
       context,
       [base],
@@ -236,12 +250,14 @@ export function prepareWindmillSportBallThrow(
 
     const chest: IAutoMovieMotionFrameTarget = { type: "link", link: "chest" };
     // The entered frames stop at the first refused reading, after the turn.
-    const frames: IAutoMovieResult<readonly IAutoMovieRigidTransform[], IAutoMovieMotionError, null> = compileMotionReadings(entry)([
-      chest,
-      { type: "link", link: `${side}UpperArm` },
-      { type: "link", link: `${side}UpperLeg` },
-      { type: "link", link: `${side}Hand` },
-    ]);
+    const frames: IAutoMovieResult<readonly IAutoMovieRigidTransform[], IAutoMovieMotionError, null> = compileMotionReadings(entry)(
+      [
+        chest,
+        { type: "link", link: `${side}UpperArm` },
+        { type: "link", link: `${side}UpperLeg` },
+        { type: "link", link: `${side}Hand` },
+      ],
+    );
     if (!frames.success) {
       yield frames;
       return;
@@ -254,18 +270,19 @@ export function prepareWindmillSportBallThrow(
     const course: IAutoMovieMotionFrameTarget = {
       type: "offset",
       of: chest,
-      transform: AutoMovieCoreRigidTransform.prepareRelative(thorax)(
-        shoulder,
-      ),
+      transform: AutoMovieCoreRigidTransform.prepareRelative(thorax)(shoulder),
     };
     const local: (world: IAutoMovieVector3) => IAutoMovieVector3 = AutoMovieCoreRigidTransform.prepareLocalPoint(
       shoulder,
     );
-    const hip: IAutoMovieVector3 = local(
-      thigh.position,
-    );
-    const arm: number = context.body.measure.upperArm + context.body.measure.forearm;
-    function point(outward: number, height: number, forward: number): IAutoMovieVector3 {
+    const hip: IAutoMovieVector3 = local(thigh.position);
+    const arm: number = context.body.measure.upperArm +
+      context.body.measure.forearm;
+    function point(
+      outward: number,
+      height: number,
+      forward: number,
+    ): IAutoMovieVector3 {
       return { x: mirror * outward * arm, y: height * arm, z: forward * arm };
     }
     const wrist: IAutoMovieRigidTransform = AutoMovieCoreRigidTransform.prepareRelative(shoulder)(
@@ -290,7 +307,9 @@ export function prepareWindmillSportBallThrow(
         back: "end",
         recourse: [],
         stages: landmarks.map(
-          ([start, position]: readonly [Instant, IAutoMovieVector3]): IAutoMovieMotionHumanReach.IStage<Instant> => ({
+          (
+            [start, position]: readonly [Instant, IAutoMovieVector3],
+          ): IAutoMovieMotionHumanReach.IStage<Instant> => ({
             type: "goal",
             start,
             touch: true,
@@ -344,25 +363,39 @@ export function prepareWindmillSportBallThrow(
           },
         },
       },
-      (launched: IAutoMovieMotionHumanPreparedPart): ReturnType<typeof humanValidationFailure> | undefined =>
+      (
+        launched: IAutoMovieMotionHumanPreparedPart,
+      ): ReturnType<typeof humanValidationFailure> | undefined =>
         AutoMovieCoreVector3.dot(launched.launches[0]!.velocity, floor.forward) > 0
           ? undefined
-          : humanValidationFailure(context, [{
-              kind: "reach",
-              axis: "target",
-              value: target,
-              reason: "the aimed flight must travel forward from the ball's release",
-              fix: "place the aim farther ahead of the pitcher",
-            }], phases.time("release"), target),
+          : humanValidationFailure(
+              context,
+              [
+                {
+                  kind: "reach",
+                  axis: "target",
+                  value: target,
+                  reason: "the aimed flight must travel forward from the ball's release",
+                  fix: "place the aim farther ahead of the pitcher",
+                },
+              ],
+              phases.time("release"),
+              target,
+            ),
       { type: "handShape", props: { side, shape: "flat", start: "release" } },
     );
   }
 
-  function entry(target: IAutoMovieMotionFrameTarget): ReturnType<ReturnType<typeof AutoMovieMotionHumanFrame.prepareAt>> {
+  function entry(
+    target: IAutoMovieMotionFrameTarget,
+  ): ReturnType<ReturnType<typeof AutoMovieMotionHumanFrame.prepareAt>> {
     return AutoMovieMotionHumanFrame.prepareAt(context, { target })(0);
   }
 
-  function foot(footSide: AutoMovieHumanSide, travel: number): IAutoMovieMotionFrameTarget {
+  function foot(
+    footSide: AutoMovieHumanSide,
+    travel: number,
+  ): IAutoMovieMotionFrameTarget {
     const ball: IAutoMovieMotionHumanFoot.ISocket = AutoMovieMotionHumanFoot.prepareSockets(context, { side: footSide })()[1]!;
     return {
       type: "world",

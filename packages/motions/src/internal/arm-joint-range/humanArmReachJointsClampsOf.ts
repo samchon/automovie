@@ -11,7 +11,9 @@ import type { IHumanArmReachJointsClamps } from "./IHumanArmReachJointsClamps";
  * Parameter body: The body.
  * Returns: The shoulder's, the forearm's and the hand's.
  */
-export function humanArmReachJointsClampsOf(body: IAutoMovieMotionHumanBody): IHumanArmReachJointsClamps {
+export function humanArmReachJointsClampsOf(
+  body: IAutoMovieMotionHumanBody,
+): IHumanArmReachJointsClamps {
   return {
     upper: AutoMovieCoreKinematics.prepareClampJointToSkeletonOf(
       HUMAN_ARM_REACH_JOINTS_UPPER,

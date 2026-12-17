@@ -164,7 +164,8 @@ export function planCaptureLayout(
         --cell;
         rasterWidth = Math.min(cellWidth(cell), columnWidth);
       } else if (cell + caption.height > rowHeight) rasterWidth = 0;
-      else rasterWidth = Math.floor(budget.pixels / (columns * rows * (cell + caption.height)));
+      else rasterWidth =
+        Math.floor(budget.pixels / (columns * rows * (cell + caption.height)));
       if (rasterWidth !== 0) caption = strip(cell, rasterWidth);
     }
     if (rasterWidth === 0) continue;

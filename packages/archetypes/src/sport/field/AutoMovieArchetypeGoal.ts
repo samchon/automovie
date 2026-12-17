@@ -7,9 +7,9 @@ import { GOAL_BUILD_UNITS } from "../../internal/field-and-court/GOAL_BUILD_UNIT
 import { createGoalArchetype } from "../../internal/seeded-parameters/createGoalArchetype";
 import { GOAL_BANDS } from "../../internal/sport-implements/GOAL_BANDS";
 import { AutoMovieArchetypeBasketballHoop } from "../court/AutoMovieArchetypeBasketballHoop";
-import { AutoMovieArchetypeFieldGoal } from "./AutoMovieArchetypeFieldGoal";
 import { AutoMovieArchetypeTennisNet } from "../court/AutoMovieArchetypeTennisNet";
 import { AutoMovieArchetypeVolleyballNet } from "../court/AutoMovieArchetypeVolleyballNet";
+import { AutoMovieArchetypeFieldGoal } from "./AutoMovieArchetypeFieldGoal";
 
 /** Constructs the goal archetype from its recipe. */
 export namespace AutoMovieArchetypeGoal {

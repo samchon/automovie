@@ -85,7 +85,12 @@ export function humanDigitProfileOf(
     const w: number = humanSeamUnionBump(w0, swell);
     const palmar: number = humanSeamUnionBump(
       humanSeamCarveDent(humanSeamUnionBump(p0, swell), -groove),
-      humanHandWindowMass(input.pulp ?? HUMAN_HAND_WINDOW_PULP, pad, at - middle, 0),
+      humanHandWindowMass(
+        input.pulp ?? HUMAN_HAND_WINDOW_PULP,
+        pad,
+        at - middle,
+        0,
+      ),
     );
     const dorsal: number = humanSeamUnionBump(
       humanSeamUnionBump(d0, swell),

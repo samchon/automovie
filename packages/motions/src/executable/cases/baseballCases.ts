@@ -9,9 +9,9 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { prepareHumanTouchEffectorPoint } from "../../internal/touch-placement/prepareHumanTouchEffectorPoint";
 import { AutoMovieMotionHumanBody } from "../../primitives/human/body/AutoMovieMotionHumanBody";
 import { AutoMovieMotionHumanChain } from "../../primitives/human/chain/AutoMovieMotionHumanChain";
-import { prepareHumanTouchEffectorPoint } from "../../internal/touch-placement/prepareHumanTouchEffectorPoint";
 import { AutoMovieMotionHumanSport } from "../../templates/activity/sport/AutoMovieMotionHumanSport";
 import type { IMotionCaptureCase } from "../internal/IMotionCaptureCase";
 import { MotionBodies } from "../internal/MotionBodies";
@@ -188,7 +188,9 @@ export function* baseballCases(
 const HOLD: number = 1;
 
 /** Set the body and grip targets of the rehearsed stance. */
-function battingSetup(body: IAutoMovieMotionHumanBody): IAutoMovieMotionHumanBaseball.IParams {
+function battingSetup(
+  body: IAutoMovieMotionHumanBody,
+): IAutoMovieMotionHumanBaseball.IParams {
   const m = body.measure;
   const mark = (x: number, y: number, z: number): IAutoMovieMotionFrameTarget => ({
     type: "world",

@@ -1,15 +1,15 @@
 import type { AutoMovieGuidePass } from "../../cinematics/AutoMovieGuidePass";
-import type { IAutoMovieControlRecordAlbedoBaseColour } from "./IAutoMovieControlRecordAlbedoBaseColour";
 import type { IAutoMovieControlRecordDepthLinear } from "../camera/IAutoMovieControlRecordDepthLinear";
 import type { IAutoMovieControlRecordDepthRelativeInverse } from "../camera/IAutoMovieControlRecordDepthRelativeInverse";
+import type { IAutoMovieControlRecordNormalCamera } from "../camera/IAutoMovieControlRecordNormalCamera";
+import type { IAutoMovieDeliveryContentAudit } from "../inspection/IAutoMovieDeliveryContentAudit";
+import type { IAutoMovieControlRecordAlbedoBaseColour } from "./IAutoMovieControlRecordAlbedoBaseColour";
 import type { IAutoMovieControlRecordGraphicsPlate } from "./IAutoMovieControlRecordGraphicsPlate";
 import type { IAutoMovieControlRecordMaskPositional } from "./IAutoMovieControlRecordMaskPositional";
 import type { IAutoMovieControlRecordMaskSemantic } from "./IAutoMovieControlRecordMaskSemantic";
-import type { IAutoMovieControlRecordNormalCamera } from "../camera/IAutoMovieControlRecordNormalCamera";
 import type { IAutoMovieControlRecordOutlineHull } from "./IAutoMovieControlRecordOutlineHull";
 import type { IAutoMovieControlRecordPoseCoco18 } from "./IAutoMovieControlRecordPoseCoco18";
 import type { IAutoMovieControlRecordPoseSegments } from "./IAutoMovieControlRecordPoseSegments";
-import type { IAutoMovieDeliveryContentAudit } from "../inspection/IAutoMovieDeliveryContentAudit";
 
 /**
  * The record `automovie render --passes` writes as `controls/record.json`

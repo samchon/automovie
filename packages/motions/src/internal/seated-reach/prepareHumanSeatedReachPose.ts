@@ -18,7 +18,10 @@ import { prepareHumanTrunkPosePivot } from "../trunk-pose/prepareHumanTrunkPoseP
 export function prepareHumanSeatedReachPose(
   body: IAutoMovieMotionHumanBody,
   joints: readonly IAutoMovieMotionHumanSeatedReach.IJoint[],
-): (posture: IAutoMovieMotionHumanPosture, ratio: number) => IAutoMovieMotionHumanPosture {
+): (
+  posture: IAutoMovieMotionHumanPosture,
+  ratio: number,
+) => IAutoMovieMotionHumanPosture {
   const hips: IAutoMovieMotionHumanSeatedReach.IJoint | undefined =
     joints.find(
       (j: IAutoMovieMotionHumanSeatedReach.IJoint): boolean =>

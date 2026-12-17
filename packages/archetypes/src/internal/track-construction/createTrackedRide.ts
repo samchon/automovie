@@ -93,7 +93,10 @@ export function createTrackedRide(
         `Tracked ride stop "${name}" must be one nonblank path segment`,
         "Choose a one-segment stop name.",
       );
-    if (clockValid && !stopDistances.has(placeTrackedRideDistance(path, distance)))
+    if (
+      clockValid &&
+      !stopDistances.has(placeTrackedRideDistance(path, distance))
+    )
       reject(`stops.${name}`, distance,
         `Tracked ride stop "${name}" needs a scheduled dwell at ${distance} m`,
         "Add two consecutive schedule marks at the stop's distance.",
@@ -273,7 +276,12 @@ export function createTrackedRide(
       : { success: false, value, errors, warnings };
   };
 
-  function reject(axis: string, value: unknown, reason: string, fix: string): void {
+  function reject(
+    axis: string,
+    value: unknown,
+    reason: string,
+    fix: string,
+  ): void {
     findings.push(...refuseArchetypeOperation({
       kind: "parameter", archetype: "trackedRide", axis, value, reason, fix,
     }).errors);

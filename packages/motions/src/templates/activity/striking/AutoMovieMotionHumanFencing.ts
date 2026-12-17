@@ -8,12 +8,12 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanAuthoring } from "../../../primitives/human/authoring/pose/AutoMovieMotionHumanAuthoring";
-import { AutoMovieMotionHumanWeapon } from "../../../primitives/human/authoring/hand/AutoMovieMotionHumanWeapon";
-import { AutoMovieMotionHumanHousehold } from "../../everyday/household/AutoMovieMotionHumanHousehold";
-import { AutoMovieMotionHumanLocomotion } from "../../locomotion/walking/AutoMovieMotionHumanLocomotion";
 import { prepareHeldTravel } from "../../../internal/locomotion/prepareHeldTravel";
 import { withContactWarnings } from "../../../internal/partner-contact/withContactWarnings";
+import { AutoMovieMotionHumanWeapon } from "../../../primitives/human/authoring/hand/AutoMovieMotionHumanWeapon";
+import { AutoMovieMotionHumanAuthoring } from "../../../primitives/human/authoring/pose/AutoMovieMotionHumanAuthoring";
+import { AutoMovieMotionHumanHousehold } from "../../everyday/household/AutoMovieMotionHumanHousehold";
+import { AutoMovieMotionHumanLocomotion } from "../../locomotion/walking/AutoMovieMotionHumanLocomotion";
 
 /**
  * Fencing with a held blade in the words of any school: a named guard, a cut
@@ -165,10 +165,7 @@ function stage(
     IAutoMovieMotionHumanAuthoring.IPrepare,
     IAutoMovieMotionError,
     null
-  > = AutoMovieMotionHumanWeapon.stageBlade(
-    context,
-    blade,
-  );
+  > = AutoMovieMotionHumanWeapon.stageBlade(context, blade);
   if (!staging.success) return staging;
   return withContactWarnings(
     AutoMovieMotionHumanAuthoring.prepareResult(context, staging.value),

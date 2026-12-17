@@ -1,7 +1,7 @@
 import type { IAutoMovieMotionHumanStep } from "@automovie/interface";
 
-import type { prepareLocomotion } from "../../step/prepareLocomotion";
 import type { IHumanWalkWindow } from "../../step/IHumanWalkWindow";
+import type { prepareLocomotion } from "../../step/prepareLocomotion";
 
 /** Bind a fitted route to the agreed clock only after the caller's timing checks. */
 export interface IMotionLocomotion {

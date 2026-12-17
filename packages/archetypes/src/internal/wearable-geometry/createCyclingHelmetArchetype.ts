@@ -34,7 +34,10 @@ export function createCyclingHelmetArchetype(
   const crown: number = d.height - WORN_PROP_DRAW_SHELL;
   const capScale: number =
     CYCLING_HELMET_UPPER_SCALE +
-    ((CYCLING_HELMET_TOP_SCALE - CYCLING_HELMET_UPPER_SCALE) * (crown / d.height - CYCLING_HELMET_UPPER_RISE)) /
+    ((CYCLING_HELMET_TOP_SCALE -
+      CYCLING_HELMET_UPPER_SCALE) *
+      (crown / d.height -
+      CYCLING_HELMET_UPPER_RISE)) /
       (1 - CYCLING_HELMET_UPPER_RISE);
   const sections: readonly ICyclingHelmetScaleSection[] = [
     { height: 0, scale: 1 },
@@ -132,7 +135,10 @@ export function createCyclingHelmetArchetype(
     const rise: number = CYCLING_HELMET_SIDE_RISE * d.height;
     const scale: number =
       below.scale +
-      ((above.scale - below.scale) * (CYCLING_HELMET_SIDE_RISE - below.height)) /
+      ((above.scale -
+        below.scale) *
+        (CYCLING_HELMET_SIDE_RISE -
+        below.height)) /
         (above.height - below.height);
     // Up the wall along its band, toward the crown.
     const along: IAutoMovieVector3 = AutoMovieCoreVector3.normalize({

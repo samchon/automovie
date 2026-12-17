@@ -21,20 +21,25 @@ export function prepareHumanCrankJack(
   const clock: ReturnType<typeof prepareWheelStrokePhases> =
     prepareWheelStrokePhases(context, context.params);
   if (!clock.success) return clock;
-  const prepared: ReturnType<typeof prepareJackDrive> = prepareJackDrive(context, {
-    clocks: [clock.value],
-    operands: [{
-      type: "gripDrive",
-      props: {
-        target: handle,
-        effector: { type: "hand", surface: "grip", side },
-        mechanism: { type: "turn", angle },
-        time: "engaged",
-        holdEnd: "turned",
-        end: "returned",
-      },
-    }],
-  });
+  const prepared: ReturnType<typeof prepareJackDrive> = prepareJackDrive(
+    context,
+    {
+      clocks: [clock.value],
+      operands: [
+        {
+          type: "gripDrive",
+          props: {
+            target: handle,
+            effector: { type: "hand", surface: "grip", side },
+            mechanism: { type: "turn", angle },
+            time: "engaged",
+            holdEnd: "turned",
+            end: "returned",
+          },
+        },
+      ],
+    },
+  );
   return free.warnings === undefined
     ? prepared
     : {

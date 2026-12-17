@@ -22,7 +22,13 @@ export function humanHeadEarPartsOf(
     buildHumanMeasuredAuricle(
       plan,
       mass,
-      humanHeadEarFrameOf(plan, mass, side === "left" ? 1 : -1, ears[side], tops?.[side]),
+      humanHeadEarFrameOf(
+        plan,
+        mass,
+        side === "left" ? 1 : -1,
+        ears[side],
+        tops?.[side],
+      ),
     ),
   );
 }

@@ -1,5 +1,5 @@
-import type { AutoMovieLoftViewSourceOutlines } from "./AutoMovieLoftViewSourceOutlines";
 import type { AutoMovieLoftViewSourceSplit } from "../split/AutoMovieLoftViewSourceSplit";
+import type { AutoMovieLoftViewSourceOutlines } from "./AutoMovieLoftViewSourceOutlines";
 
 /** The `kind: "top"` variant of `IAutoMovieLoftViewSourceFullness`. */
 export interface IAutoMovieLoftViewSourceFullnessTop {

@@ -31,22 +31,34 @@ import { prepareHumanLashMount } from "./prepareHumanLashMount";
  * and one `human.lash.measure` line per drawn side, against the posed lids
  * and the posed globe of that side.
  */
-export function buildHumanCaptureLashMatrix(input: IHumanVisemeScene): IHumanCaptureActionScene {
+export function buildHumanCaptureLashMatrix(
+  input: IHumanVisemeScene,
+): IHumanCaptureActionScene {
   const { prepared, instance, root, scene, camera }: IHumanVisemeScene = input;
   const eyes: Record<"left" | "right", THREE.Object3D> = {
     left: requireHumanCaptureJoint(instance.model.bones, "leftEye"),
     right: requireHumanCaptureJoint(instance.model.bones, "rightEye"),
   };
-  const drawnBody: THREE.Object3D | undefined = instance.model.parts.get("body");
-  if (drawnBody === undefined) throw new Error("Human capture cannot frame a missing body.");
+  const drawnBody: THREE.Object3D | undefined = instance.model.parts.get(
+    "body",
+  );
+  if (drawnBody === undefined)
+    throw new Error("Human capture cannot frame a missing body.");
   const body: THREE.Object3D = drawnBody;
-  const place: ReturnType<typeof prepareHumanCaptureCamera> = prepareHumanCaptureCamera(camera);
+  const place: ReturnType<typeof prepareHumanCaptureCamera> = prepareHumanCaptureCamera(
+    camera,
+  );
   const frames: IHumanLashFrame[] = listHumanLashFrames(prepared.skeleton.id);
   const samples: Map<IHumanCaptureAction, IAutoMovieMotionSample> = prepareHumanCaptureSamples(
-    prepared, [...new Set(frames.map((frame: IHumanLashFrame): IHumanCaptureAction => frame.action))],
+    prepared,
+    [
+      ...new Set(frames.map((frame: IHumanLashFrame): IHumanCaptureAction => frame.action)),
+    ],
   );
   const mount: IHumanLashMount = prepareHumanLashMount(prepared, instance);
-  const measure: ReturnType<typeof prepareHumanLashInspection> = prepareHumanLashInspection(prepared);
+  const measure: ReturnType<typeof prepareHumanLashInspection> = prepareHumanLashInspection(
+    prepared,
+  );
   const fps: number = 10;
   // The head overview distance; nearer cells narrow the lens from it.
   const overview: number = 0.55;
@@ -58,7 +70,10 @@ export function buildHumanCaptureLashMatrix(input: IHumanVisemeScene): IHumanCap
     scene, camera, frames, samples, fps,
     width: input.raster, height: input.raster,
     durationSeconds: frames.length / fps,
-    instants: frames.map((frame: IHumanLashFrame, index: number): IAutoMovieCaptureInstant => ({
+    instants: frames.map((
+      frame: IHumanLashFrame,
+      index: number,
+    ): IAutoMovieCaptureInstant => ({
       seconds: index / fps,
       label: [frame.name, frame.representation, frame.action.name, frame.view.name, frame.aim, frame.distance].join(" | "),
     })),
@@ -66,14 +81,18 @@ export function buildHumanCaptureLashMatrix(input: IHumanVisemeScene): IHumanCap
     seek: async (seconds: number): Promise<void> => {
       const index: number = Math.max(0, Math.min(frames.length - 1, Math.round(seconds * fps)));
       const { lashPair, representation, action, view, aim: target, distance }: IHumanLashFrame = frames[index]!;
-      if (applied === undefined || applied[0] !== lashPair || applied[1] !== representation) {
+      if (
+        applied === undefined || applied[0] !== lashPair || applied[1] !== representation
+      ) {
         const start: number = performance.now();
         const outcome: IHumanLashOutcome = mount.apply(lashPair, representation);
         applied = [lashPair, representation];
         console.info("human.lash.stage " + JSON.stringify({
           frame: index, representation,
           pair: lashPair === undefined ? null : [lashPair.left.length, lashPair.right.length, lashPair.left.color],
-          setDetails: outcome.value.map((set: IHumanLashSet): [string, number, number, number] =>
+          setDetails: outcome.value.map((
+            set: IHumanLashSet,
+          ): [string, number, number, number] =>
             [set.side, set.rows[0].roots.length, set.rows[1].roots.length, set.rows[0].central]),
           diagnostics: outcome.success ? [] : outcome.diagnostics,
           ...mount.profile,
@@ -114,7 +133,9 @@ export function buildHumanCaptureLashMatrix(input: IHumanVisemeScene): IHumanCap
     const eye: IAutoMovieHumanPreparedSkinEye | undefined = prepared.eyeMeshes.find(
       (entry: IAutoMovieHumanPreparedSkinEye): boolean => entry.bone === `${side}Eye`,
     );
-    const part: THREE.Object3D | undefined = eye === undefined ? undefined : instance.model.parts.get(eye.name);
+    const part: THREE.Object3D | undefined = eye === undefined
+      ? undefined
+      : instance.model.parts.get(eye.name);
     if (!(part instanceof THREE.Mesh)) return undefined;
     const geometry: THREE.BufferGeometry = part.geometry;
     const index: THREE.BufferAttribute | null = geometry.index;

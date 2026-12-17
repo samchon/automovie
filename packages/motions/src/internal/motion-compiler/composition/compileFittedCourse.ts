@@ -30,6 +30,10 @@ export function compileFittedCourse<Request>(
     const course: ReturnType<typeof fit> = fit(context, request);
     if (course.value === null) return noHumanMotionValue(course);
     const { phases, base }: typeof course.value = course.value;
-    return compose(context, { clocks: [phases], parts: [{ ...course, value: base }], ...cuts });
+    return compose(context, {
+      clocks: [phases],
+      parts: [{ ...course, value: base }],
+      ...cuts,
+    });
   };
 }

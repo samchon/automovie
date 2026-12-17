@@ -81,7 +81,8 @@ export function prepareHumanHandContactVerification(
       context,
       { target: placed },
     )(time);
-    if (!placedFrame.success) return [...(placedFrame.warnings ?? []), ...placedFrame.errors];
+    if (!placedFrame.success)
+      return [...(placedFrame.warnings ?? []), ...placedFrame.errors];
     const frame: IAutoMovieRigidTransform = placedFrame.value;
     const expected: IAutoMovieVector3 =
       goal.offset === undefined

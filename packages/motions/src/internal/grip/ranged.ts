@@ -12,7 +12,11 @@ import type { IDriven } from "./IDriven";
  * its `reverse` (minus its `travel` for a wheel, which turns either side) to
  * its `travel`. An articulation with no travel (a crank) turns without limit.
  */
-export function ranged(driven: IDriven, amount: number, filmTime: number): IAutoMovieResult<number, IAutoMovieMotionError, null> {
+export function ranged(
+  driven: IDriven,
+  amount: number,
+  filmTime: number,
+): IAutoMovieResult<number, IAutoMovieMotionError, null> {
   const declared: IAutoMovieAffordance | undefined = driven.declared;
   if (declared?.travel === undefined) return { success: true, value: amount };
   const lowest: number =

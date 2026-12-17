@@ -89,7 +89,11 @@ export function buildHumanMeasuredWall(
       return [...column];
     }
     const first: number[] = shoulder(axial);
-    return [[...median], first, lateral === "equal" ? [...first] : shoulder(lateral)];
+    return [
+      [...median],
+      first,
+      lateral === "equal" ? [...first] : shoulder(lateral),
+    ];
   }
   function validate(side: IHumanMeasuredSide): void {
     if (side.contact.length !== count || side.reach.length !== count)
@@ -104,7 +108,9 @@ export function buildHumanMeasuredWall(
 
   validate(positive);
   const layout: IAutoMovieHumanConicSection.ILayout =
-    negative === "mirror" ? humanConicSectionBilateral(1) : humanConicSectionLimb(1);
+    negative === "mirror"
+      ? humanConicSectionBilateral(1)
+      : humanConicSectionLimb(1);
   let curvatureMatch: IAutoMovieHumanConicLoft.ICurvatureMatch | undefined;
   if (match !== undefined) {
     if (negative === "mirror")
@@ -137,7 +143,14 @@ export function buildHumanMeasuredWall(
       [...negative.contact],
       negative.reach.map((v: number): number => -v),
       nf,
-      pfU, pfV, pbV, pbU, nbU, nbV, nfV, nfU,
+      pfU,
+      pfV,
+      pbV,
+      pbU,
+      nbU,
+      nbV,
+      nfV,
+      nfU,
     );
   }
 
@@ -162,12 +175,18 @@ export function buildHumanMeasuredWall(
         // If the axis lies outside their quadrilateral, only the actual
         // arcs can decide whether a polar chart still exists. A tape
         // solve below already checks this on its initial section.
-        if (offsets !== undefined && (girths === undefined || girths[i] === null))
+        if (
+          offsets !== undefined &&
+          (girths === undefined ||
+          girths[i] === null)
+        )
           for (let k: number = 0; k < 8; k += 2) {
             const a: AutoMovieVector2Tuple = points[k]!;
             const b: AutoMovieVector2Tuple = points[(k + 2) % 8]!;
             if (a[0] * b[1] > a[1] * b[0]) continue;
-            const fault: string | null = AutoMovieCoreViewChain.of(section).fault;
+            const fault: string | null = AutoMovieCoreViewChain.of(
+              section,
+            ).fault;
             if (fault !== null)
               throw new RangeError("Invalid wall at station " + stations[i] + ": " + fault);
             break;

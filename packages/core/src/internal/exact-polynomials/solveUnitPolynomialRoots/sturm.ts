@@ -13,10 +13,7 @@ export function sturm(p: bigint[], reduceContent: boolean): bigint[][] {
     ? [primitive(p), primitive(derivative(p))]
     : [p, derivative(p)];
   while (sequence.at(-1)!.length > 1) {
-    const next: bigint[] = pseudoRemainder(
-      sequence.at(-2)!,
-      sequence.at(-1)!,
-    );
+    const next: bigint[] = pseudoRemainder(sequence.at(-2)!, sequence.at(-1)!);
     if (next.length === 0) break;
     for (let i: number = 0; i < next.length; ++i) next[i] = -next[i]!;
     sequence.push(reduceContent ? primitive(next) : next);

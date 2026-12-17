@@ -97,8 +97,10 @@ export function humanArmAxisWalk(
     return s <= start ? u : s >= finish ? l : blend(s, middle);
   }
   function at(s: number): AutoMovieVector3Tuple {
-    if (s <= start) return AutoMovieCoreSolidVector.add(bones.shoulder, AutoMovieCoreSolidVector.scale(u, s));
-    if (s >= finish) return AutoMovieCoreSolidVector.add(end, AutoMovieCoreSolidVector.scale(l, s - finish));
+    if (s <= start)
+      return AutoMovieCoreSolidVector.add(bones.shoulder, AutoMovieCoreSolidVector.scale(u, s));
+    if (s >= finish)
+      return AutoMovieCoreSolidVector.add(end, AutoMovieCoreSolidVector.scale(l, s - finish));
 
     // Inside the turn the axis is the cubic Hermite of its samples with the
     // heading as their derivative, so it is C1 with the straight runs.

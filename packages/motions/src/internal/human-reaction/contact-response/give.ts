@@ -73,15 +73,18 @@ export function give(
     p.target === undefined
       ? undefined
       : AutoMovieMotionHumanFrame.of(context, { target: p.target });
-  if (target?.success === false) return withContactWarnings(target, strength, clock);
+  if (target?.success === false)
+    return withContactWarnings(target, strength, clock);
   const contact: IAutoMovieMotionFrameTarget | undefined = target?.value;
   const pull: boolean = p.way === "toward";
   const response: ReturnType<typeof head> | undefined =
     (p.part ?? "head") === "head"
       ? head(context, phases, window, contact, pull, intensity)
       : undefined;
-  if (response?.success === false) return withContactWarnings(response, strength, clock, target);
-  const parts: IAutoMovieMotionHumanAuthoring.IPartOutcome[] = response?.value ?? trunk(context, phases, window, contact, pull, intensity);
+  if (response?.success === false)
+    return withContactWarnings(response, strength, clock, target);
+  const parts: IAutoMovieMotionHumanAuthoring.IPartOutcome[] = response?.value ??
+    trunk(context, phases, window, contact, pull, intensity);
   return withContactWarnings(
     GIVE(context, {
       clocks: [phases],

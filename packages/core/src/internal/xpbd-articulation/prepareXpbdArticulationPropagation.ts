@@ -14,7 +14,10 @@ export function prepareXpbdArticulationPropagation(
   tree: IXpbdArticulationPropagationTree,
   factored: IXpbdArticulationPropagationFactor,
   drive: boolean,
-): (external?: IXpbdArticulationPropagationExternal, joint?: IXpbdArticulationPropagationJointImpulse) => IXpbdArticulationPropagationResponse {
+): (
+  external?: IXpbdArticulationPropagationExternal,
+  joint?: IXpbdArticulationPropagationJointImpulse,
+) => IXpbdArticulationPropagationResponse {
   // A locked axis moves by its prescribed rate change (with the motors'
   // impulses, else none).
   const prescriptions: readonly number[][] = tree.edges.map(
@@ -48,7 +51,10 @@ export function prepareXpbdArticulationPropagation(
         },
       );
       const d: number[] = f.solve(
-        edge.axes.map((axis: IXpbdArticulationPropagationAxis, k: number): number =>
+        edge.axes.map((
+          axis: IXpbdArticulationPropagationAxis,
+          k: number,
+        ): number =>
           axis.locked === true
             ? prescribed[k]!
             : (drive ? f.impulse[k]! : 0) +
@@ -75,7 +81,10 @@ export function prepareXpbdArticulationPropagation(
         bias[0]!.map((value: number): number => -value),
       );
     const rates: number[][] = new Array<number[]>(tree.edges.length);
-    tree.edges.forEach((edge: IXpbdArticulationPropagationEdge, index: number): void => {
+    tree.edges.forEach((
+      edge: IXpbdArticulationPropagationEdge,
+      index: number,
+    ): void => {
       const f: IXpbdArticulationPropagationEdgeFactor = factored.edges[index]!;
       const from: number[] = change[edge.parent]!;
       const rate: number[] = drives[index]!.map(
@@ -84,7 +93,10 @@ export function prepareXpbdArticulationPropagation(
       rates[index] = rate;
       change[edge.child] = from.map((value: number, r: number): number => {
         let sum: number = value;
-        edge.axes.forEach((axis: IXpbdArticulationPropagationAxis, k: number): void => {
+        edge.axes.forEach((
+          axis: IXpbdArticulationPropagationAxis,
+          k: number,
+        ): void => {
           sum += axis.column[r]! * rate[k]!;
         });
         return sum;

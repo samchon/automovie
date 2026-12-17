@@ -1,6 +1,6 @@
-import type { IAutoMovieConstructionView } from "../../construction/chart/IAutoMovieConstructionView";
 import type { IAutoMovieLoftSectionFrame } from "../../construction/assembly/IAutoMovieLoftSectionFrame";
 import type { IAutoMovieLoftSectionPhase } from "../../construction/assembly/IAutoMovieLoftSectionPhase";
+import type { IAutoMovieConstructionView } from "../../construction/chart/IAutoMovieConstructionView";
 import type { IAutoMovieLoftViewRead } from "../../construction/chart/IAutoMovieLoftViewRead";
 import type { IAutoMovieLoftViewSource } from "../../construction/chart/IAutoMovieLoftViewSource";
 import type { IAutoMovieViewPart } from "../../construction/chart/IAutoMovieViewPart";

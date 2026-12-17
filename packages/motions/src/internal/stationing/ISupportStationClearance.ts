@@ -1,4 +1,7 @@
-import type { IAutoMoviePose, IAutoMovieResolvedBones } from "@automovie/interface";
+import type {
+  IAutoMoviePose,
+  IAutoMovieResolvedBones,
+} from "@automovie/interface";
 
 import type { IHumanBodyFitExterior } from "../body-fit/exterior/IHumanBodyFitExterior";
 import type { IHumanFitPairsPair } from "../body-fit/pairs/IHumanFitPairsPair";
@@ -24,7 +27,10 @@ export interface ISupportStationClearance {
   pairs: readonly IHumanFitPairsPair[];
 
   /** Optionally retain a near-limit fixture contact for curve refinement. */
-  intersection(pose: IAutoMoviePose, refine?: boolean): ISupportStationIntersection | undefined;
+  intersection(
+    pose: IAutoMoviePose,
+    refine?: boolean,
+  ): ISupportStationIntersection | undefined;
 
   /** Least time to exhaust any clearance at the supplied surface speed bounds. */
   room(speed: (bone: string) => number, maximum: number, error: number): (

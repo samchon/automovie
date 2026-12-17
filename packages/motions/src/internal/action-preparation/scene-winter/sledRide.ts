@@ -84,7 +84,8 @@ export function sledRide(
       `${side}Rail`,
       0,
     );
-    if (!rail.success) return withContactWarnings({ ...rail, value: null }, { warnings });
+    if (!rail.success)
+      return withContactWarnings({ ...rail, value: null }, { warnings });
     warnings.push(...(rail.warnings ?? []));
     if (rail.value === undefined)
       return withContactWarnings(refuseHumanMotion({

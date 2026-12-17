@@ -12,7 +12,10 @@ import { humanInteractionMeshStepDot } from "./humanInteractionMeshStepDot";
 export function prepareBalanceHumanInteractionMeshStep(
   size: number,
 ): (rows: readonly IHumanInteractionMeshStepRow[], first: number) => number {
-  return (rows: readonly IHumanInteractionMeshStepRow[], first: number): number => {
+  return (
+    rows: readonly IHumanInteractionMeshStepRow[],
+    first: number,
+  ): number => {
     const elastic: Float64Array = new Float64Array(size);
     const barrier: Float64Array = new Float64Array(size);
     for (let i: number = 0; i < rows.length; i++) {

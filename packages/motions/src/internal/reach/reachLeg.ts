@@ -91,7 +91,9 @@ export function reachLeg<Instant extends string>(
     (left ? context.entry.feet.left : context.entry.feet.right).ankle,
     uses,
     variations,
-    (goal: Omit<IHumanReachTrajectoryGoal, "bend">): ReturnType<typeof prepareHumanReachTrajectoryLeg> =>
+    (
+      goal: Omit<IHumanReachTrajectoryGoal, "bend">,
+    ): ReturnType<typeof prepareHumanReachTrajectoryLeg> =>
       prepareHumanReachTrajectoryLeg(context, {
         ...goal,
         ...(props.shift === true ? { shift: true } : {}),

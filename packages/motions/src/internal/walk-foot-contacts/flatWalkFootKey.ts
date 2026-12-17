@@ -5,7 +5,10 @@ import { levelWalkFootPitch as levelPitch } from "./levelWalkFootPitch";
 /**
  * The foot flat on its print, at rest.
  */
-export function flatWalkFootKey(print: IHumanWalkPrint, time: number): IHumanWalkFootKey {
+export function flatWalkFootKey(
+  print: IHumanWalkPrint,
+  time: number,
+): IHumanWalkFootKey {
   return {
     type: "stop",
     time,

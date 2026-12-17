@@ -40,5 +40,8 @@ export function prepareAimedRollBand(
   const outer = boundary(maximum);
   if (inner === 0) return [[nearest - outer, nearest + outer]];
   if (outer === 180) return [[nearest + inner, nearest + 360 - inner]];
-  return [[nearest - outer, nearest - inner], [nearest + inner, nearest + outer]];
+  return [
+    [nearest - outer, nearest - inner],
+    [nearest + inner, nearest + outer],
+  ];
 }

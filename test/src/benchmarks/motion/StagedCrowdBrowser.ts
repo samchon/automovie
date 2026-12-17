@@ -127,7 +127,8 @@ async function play(options: IOptions) {
             measureStarted = entered;
             performance.mark("automovie.stagedCrowd.begin");
           }
-          if (measuring && previous !== undefined) callbacks.push(entered - previous);
+          if (measuring && previous !== undefined)
+            callbacks.push(entered - previous);
           previous = entered;
           collectQueries(context);
           const sample = measureStarted === undefined
@@ -167,10 +168,12 @@ async function play(options: IOptions) {
             });
           }
           const materialized = performance.now();
-          for (const formation of formations) formation.update(camera, 1080, shown);
+          for (const formation of formations)
+            formation.update(camera, 1080, shown);
           const placed = performance.now();
           const query = measuring && timer !== null && queries.length < 64 ? context.createQuery() : null;
-          if (timer !== null && query !== null) context.beginQuery(timer.TIME_ELAPSED_EXT, query);
+          if (timer !== null && query !== null)
+            context.beginQuery(timer.TIME_ELAPSED_EXT, query);
           try {
             handle.renderer.render(scene, camera);
           } finally {
@@ -199,7 +202,9 @@ async function play(options: IOptions) {
               if (root === null) continue;
               const { x, y, z } = root.translation;
               projection.set(x, y + 1, z).project(camera);
-              if (Math.abs(projection.x) > 1 || Math.abs(projection.y) > 1 || Math.abs(projection.z) > 1)
+              if (
+                Math.abs(projection.x) > 1 || Math.abs(projection.y) > 1 || Math.abs(projection.z) > 1
+              )
                 continue;
               ++framed;
               if (index < featured) ++framedFeatured;
@@ -208,7 +213,8 @@ async function play(options: IOptions) {
             if (shown >= 2 && shown < 7 && framedFeatured === featured &&
                 punches.some(({ entryTime, end }) => shown >= entryTime && shown < end)) {
               ++overlappingVisible.choreographyAndContact;
-              if (nearby + distant + framed - framedFeatured > 0) ++overlappingVisible.withFormation;
+              if (nearby + distant + framed - framedFeatured > 0)
+                ++overlappingVisible.withFormation;
             }
             let dirtyBytes = 0;
             for (const buffer of matrixBuffers) {
@@ -275,7 +281,9 @@ async function play(options: IOptions) {
           id, start, end,
           formationPlacementCullMs: percentiles(selected.map((sample) => formationUpdates[sample]!)),
           cpuSubmissionMs: percentiles(selected.map((sample) => submissions[sample]!)),
-          gpuMs: measuredGpu(gpu.filter(({ time }) => inPhase(time)).map(({ ms }) => ms)),
+          gpuMs: measuredGpu(gpu.filter(({ time }) => inPhase(time)).map((
+            { ms },
+          ) => ms)),
           dirtyMatrixBufferBytes: selected.reduce((sum, sample) => sum + dirtyMatrices[sample]!, 0),
         };
       }),
@@ -297,7 +305,10 @@ async function play(options: IOptions) {
       for (const { query } of queries.splice(0)) gl.deleteQuery(query);
       return;
     }
-    while (queries.length !== 0 && gl.getQueryParameter(queries[0]!.query, gl.QUERY_RESULT_AVAILABLE)) {
+    while (
+      queries.length !== 0 &&
+      gl.getQueryParameter(queries[0]!.query, gl.QUERY_RESULT_AVAILABLE)
+    ) {
       const { query, time } = queries.shift()!;
       gpu.push({
         time,
@@ -316,7 +327,8 @@ async function play(options: IOptions) {
 
 function percentiles(inputs: number[]) {
   const values = [...inputs].sort((a, b) => a - b);
-  const at = (fraction: number) => values[Math.ceil(values.length * fraction) - 1];
+  const at = (fraction: number) => values[Math.ceil(values.length * fraction) -
+    1];
   return { count: values.length, p50: at(0.5), p95: at(0.95), p99: at(0.99) };
 }
 

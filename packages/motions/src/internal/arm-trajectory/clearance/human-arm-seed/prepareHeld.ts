@@ -40,7 +40,8 @@ export function prepareHeld(
     )
   )
     ++k;
-  if (k === context.n) return (): IAutoMovieResult.ISuccess<undefined, IAutoMovieMotionError> => ({ success: true, value: undefined });
+  if (k === context.n)
+    return (): IAutoMovieResult.ISuccess<undefined, IAutoMovieMotionError> => ({ success: true, value: undefined });
   const hold: number = k;
   const solve: ReturnType<typeof prepareHumanArmSeedHold> =
     prepareHumanArmSeedHold(

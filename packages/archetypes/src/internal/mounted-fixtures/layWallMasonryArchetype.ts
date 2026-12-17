@@ -31,7 +31,13 @@ export function layWallMasonryArchetype<Id extends string, Dimension extends str
   const unit: number = WALL_MASONRY_MODULE.length;
   const rise: number = WALL_MASONRY_MODULE.height;
   const sets: AutoMovieArchetypeFracture.ISet[] = [];
-  const box = (id: string, from: number, to: number, low: number, high: number): void => {
+  const box = (
+    id: string,
+    from: number,
+    to: number,
+    low: number,
+    high: number,
+  ): void => {
     builder.box(
       id,
       AutoMovieCoreVector3.create(to - from, high - low, thickness),
@@ -82,6 +88,7 @@ export function layWallMasonryArchetype<Id extends string, Dimension extends str
     }
     if (last < half) box(`course.${course}.right`, last, half, low, high);
   }
-  if (slab !== null) box(`courses.${slab}-${course - 1}`, -half, half, slabLow, height);
+  if (slab !== null)
+    box(`courses.${slab}-${course - 1}`, -half, half, slabLow, height);
   return sets;
 }

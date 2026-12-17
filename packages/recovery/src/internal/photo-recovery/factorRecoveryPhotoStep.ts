@@ -26,17 +26,22 @@ export function factorRecoveryPhotoStep(
   let gradient: number = 0;
   for (let k: number = 0; k < width; k++) {
     let g: number = 0;
-    for (let i: number = 0; i < rows.length; i++) g += rows[i]![k]! * design.right[i]!;
+    for (let i: number = 0; i < rows.length; i++)
+      g += rows[i]![k]! * design.right[i]!;
     gradient = Math.max(gradient, Math.abs(g));
     let dot: number = 0;
-    for (let i: number = 0; i < solveRight.length; i++) dot += rank.leftColumns[k]![i]! * solveRight[i]!;
+    for (let i: number = 0; i < solveRight.length; i++)
+      dot += rank.leftColumns[k]![i]! * solveRight[i]!;
     projected.push(dot);
   }
   function solve(damping: number): number[] {
     const step: number[] = new Array<number>(width).fill(0);
     for (let i: number = 0; i < width; i++) {
       const sigma: number = rank.singularValues[i]!;
-      const coefficient: number = projected[i]! * (sigma / (sigma * sigma + damping));
+      const coefficient: number = projected[i]! *
+        (sigma /
+        (sigma * sigma +
+        damping));
       for (let j: number = 0; j < width; j++)
         step[j] = step[j]! + coefficient * rank.rightColumns[i]![j]!;
     }

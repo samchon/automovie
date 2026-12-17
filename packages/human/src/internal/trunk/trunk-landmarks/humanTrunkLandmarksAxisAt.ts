@@ -11,7 +11,10 @@ import type {
  * @param y Height, mm.
  * @returns The axis point `[x, y, 0]`, mm.
  */
-export function humanTrunkLandmarksAxisAt(landmarks: Pick<IAutoMovieHumanTrunkLandmarks, "axis">, y: number): AutoMovieVector3Tuple {
+export function humanTrunkLandmarksAxisAt(
+  landmarks: Pick<IAutoMovieHumanTrunkLandmarks, "axis">,
+  y: number,
+): AutoMovieVector3Tuple {
   const a: [number, number][] = landmarks.axis;
   if (y <= a[0]![0]) return [a[0]![1], y, 0];
 

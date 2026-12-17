@@ -6,7 +6,9 @@ import { walkPatchHull } from "./walkPatchHull";
  * `v`, collinear and repeated points dropped (Andrew's monotone chain, 1979):
  * one point for coincident points, two for collinear ones.
  */
-export function convexContactPatchRadiusHull(points: readonly IContactPatchRadiusFlat[]): IContactPatchRadiusFlat[] {
+export function convexContactPatchRadiusHull(
+  points: readonly IContactPatchRadiusFlat[],
+): IContactPatchRadiusFlat[] {
   const sorted: IContactPatchRadiusFlat[] = [...points].sort(
     (a: IContactPatchRadiusFlat, b: IContactPatchRadiusFlat): number => a.u - b.u || a.v - b.v,
   );

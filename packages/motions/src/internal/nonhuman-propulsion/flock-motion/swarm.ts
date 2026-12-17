@@ -11,6 +11,8 @@ import { plan } from "./plan";
  * @returns World frame plans in insect order, or the flock's refusal.
  * @see {@link https://doi.org/10.1006/jtbi.2002.3065 | Couzin et al. (2002), swarm regime}
  */
-export function swarm(props: AutoMovieMotionFlock.ISwarm): AutoMovieMotionFlock.IResult {
+export function swarm(
+  props: AutoMovieMotionFlock.ISwarm,
+): AutoMovieMotionFlock.IResult {
   return plan({ ...props, orientation: props.repulsion });
 }

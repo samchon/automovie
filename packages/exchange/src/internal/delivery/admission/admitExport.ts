@@ -11,15 +11,15 @@ import type {
 
 import type { AutoMovieExport } from "../../../export";
 import { createExportAdmission } from "../gltf/createExportAdmission";
-import type { IExportPolicy } from "./IExportPolicy";
 import type { IExportCatalog } from "./IExportCatalog";
-import { prepareExportPolicy } from "./prepareExportPolicy";
-import { checkExportRequest } from "./checkExportRequest";
+import type { IExportPolicy } from "./IExportPolicy";
 import { checkExportClock } from "./checkExportClock";
 import { checkExportPolicy } from "./checkExportPolicy";
+import { checkExportRequest } from "./checkExportRequest";
 import { compareExportOutcomes } from "./compareExportOutcomes";
 import { exportError } from "./exportError";
 import { inspectExportSubjects } from "./inspectExportSubjects";
+import { prepareExportPolicy } from "./prepareExportPolicy";
 
 /** Pin one generation and hand its lifetime to exactly one successful result. */
 export function admitExport(
@@ -29,11 +29,18 @@ export function admitExport(
   const request: IAutoMovieExportRequest = structuredClone(props.request);
   checkExportRequest(request, errors);
   const policy: IExportPolicy = prepareExportPolicy(request, errors);
-  const empty: IAutoMovieExportReport = { request, capture: null, resources: [], outcomes: [] };
+  const empty: IAutoMovieExportReport = {
+    request,
+    capture: null,
+    resources: [],
+    outcomes: [],
+  };
   if (errors.length > 0) return { success: false, value: empty, errors };
   const generation: IAutoMovieExportSource.IGeneration | null = props.source.acquire(
     structuredClone(request),
-    (error: IAutoMovieExportError): void => { errors.push(error); },
+    (error: IAutoMovieExportError): void => {
+      errors.push(error);
+    },
   );
   if (generation === null)
     return {
@@ -56,14 +63,22 @@ export function admitExport(
     if (revision !== request.revision)
       errors.push(exportError("revision", "revision", revision, "The requested revision",
         "The provider returned another generation.", "Reacquire the exact requested generation."));
-    if (!Number.isSafeInteger(captureBytes) || captureBytes < 0 || captureBytes > request.limits.captureBytes)
+    if (
+      !Number.isSafeInteger(captureBytes) ||
+      captureBytes < 0 ||
+      captureBytes > request.limits.captureBytes
+    )
       errors.push(exportError("capacity", "captureBytes", captureBytes,
         "Capture within the synchronous byte budget", "The capture size is invalid or excessive.",
         "Pin immutable inputs or reduce the selection."));
     const outcomes: IAutoMovieExportOutcome[] = [];
     let resources: IAutoMovieExportResource[] = [];
     const catalog: IExportCatalog = {
-      models: new Map(), scenes: new Map(), clips: new Map(), resources: new Map(), appearances: new Map(),
+      models: new Map(),
+      scenes: new Map(),
+      clips: new Map(),
+      resources: new Map(),
+      appearances: new Map(),
     };
     const captured: boolean = errors.length === 0;
     const clock: IAutoMovieExportSource.IProduction | null = captured
@@ -71,7 +86,8 @@ export function admitExport(
       : null;
     if (captured) {
       for (const outcome of generation.outcomes) outcomes.push(outcome);
-      resources = inspectExportSubjects(request, generation, outcomes, errors, catalog);
+      resources =
+        inspectExportSubjects(request, generation, outcomes, errors, catalog);
       outcomes.sort(compareExportOutcomes);
       checkExportPolicy(policy, outcomes, errors);
     }
@@ -84,14 +100,24 @@ export function admitExport(
       errors.push(exportError("revision", "revision", revision, "An immutable generation",
         "The generation changed during capture.", "Pin the generation until release."));
     if (errors.length > 0) return { success: false, value: report, errors };
-    const value: IAutoMovieExportAdmission = createExportAdmission(report, generation, dispose, policy, catalog);
+    const value: IAutoMovieExportAdmission = createExportAdmission(
+      report,
+      generation,
+      dispose,
+      policy,
+      catalog,
+    );
     transferred = true;
     return { success: true, value };
   } catch (cause) {
     try {
       dispose();
     } catch (cleanup) {
-      throw new AggregateError([cause, cleanup], "Export capture and source release both failed.", { cause });
+      throw new AggregateError(
+        [cause, cleanup],
+        "Export capture and source release both failed.",
+        { cause },
+      );
     }
     throw cause;
   } finally {
@@ -100,8 +126,16 @@ export function admitExport(
         dispose();
       } catch {
         // A normal refusal keeps the earlier findings and the cleanup diagnosis.
-        errors.push(exportError("resource", "source.release", null, "A nonthrowing release",
-          "The provider failed to release the capture.", "Repair the provider's cleanup operation."));
+        errors.push(
+          exportError(
+            "resource",
+            "source.release",
+            null,
+            "A nonthrowing release",
+            "The provider failed to release the capture.",
+            "Repair the provider's cleanup operation.",
+          ),
+        );
       }
     }
   }

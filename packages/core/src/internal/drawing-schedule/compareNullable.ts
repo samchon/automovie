@@ -3,7 +3,10 @@
  * equal values compare as zero. The admitted finite-size premise keeps sorting
  * meaningful, and this constant-work predicate retains no state.
  */
-export function compareNullable(left: number | null, right: number | null): number {
+export function compareNullable(
+  left: number | null,
+  right: number | null,
+): number {
   return left === right
     ? 0
     : left === null

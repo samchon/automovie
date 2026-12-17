@@ -128,7 +128,9 @@ export namespace AutoMovieCoreMotionWarp {
    *   path sample. A partial length cannot normalize the whole path.
    */
   export function prepareSkew<ErrorT extends IAutoMovieError = never>(
-    path: (t: number) => IAutoMovieVector3 | IAutoMovieResult<IAutoMovieVector3, ErrorT, null>,
+    path: (
+      t: number,
+    ) => IAutoMovieVector3 | IAutoMovieResult<IAutoMovieVector3, ErrorT, null>,
     start: number,
     end: number,
     step: number,

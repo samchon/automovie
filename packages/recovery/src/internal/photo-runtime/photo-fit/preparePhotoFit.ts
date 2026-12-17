@@ -1,5 +1,5 @@
-import { shareCoefficients } from "./shareCoefficients";
 import { decodePhotoFit } from "./decodePhotoFit";
+import { shareCoefficients } from "./shareCoefficients";
 import { preparePhotoPredictor } from "./tensor/preparePhotoPredictor";
 
 /** Share a single in-flight load and its decoded model across all callers. */

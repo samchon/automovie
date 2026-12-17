@@ -8,10 +8,5 @@ export function humanJetSmooth(a: AutoMovieScalarJet2): AutoMovieScalarJet2 {
   const t: number = a[0];
   if (t <= 0) return humanJetC(0);
   if (t >= 1) return humanJetC(1);
-  return humanJetApply(
-    a,
-    t * t * (3 - 2 * t),
-    6 * t - 6 * t * t,
-    6 - 12 * t,
-  );
+  return humanJetApply(a, t * t * (3 - 2 * t), 6 * t - 6 * t * t, 6 - 12 * t);
 }

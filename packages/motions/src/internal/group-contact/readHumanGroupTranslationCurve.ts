@@ -20,7 +20,11 @@ export function readHumanGroupTranslationCurve(
   const roots: readonly IAutoMovieMotionHumanPreparedRoot[] =
     motion.tracks.filter((track) => track.type === "root");
   const root: IAutoMovieMotionHumanPreparedRoot | undefined = roots[0];
-  if (roots.length <= 1 && (root === undefined || isHumanGroupCurveConstant(root.position)))
+  if (
+    roots.length <= 1 &&
+    (root === undefined ||
+    isHumanGroupCurveConstant(root.position))
+  )
     return { success: true, value: undefined };
   if (
     roots.length !== 1 ||

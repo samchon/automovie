@@ -23,14 +23,18 @@ export function prepareFaced(
 ): IAutoMovieResult<(point: IAutoMovieVector3, time: number) => number, IAutoMovieMotionError, null> {
   if (facing.type === "yaw") {
     const faced: number = unwrap(facing.yaw, yaw);
-    if ((facing.keys?.length ?? 0) === 0) return { success: true, value: (): number => faced };
+    if ((facing.keys?.length ??
+      0) === 0)
+      return { success: true, value: (): number => faced };
     const knots: IWalkStepsFootprintsHeading[] = [{ time: 0, yaw: faced }];
     for (const [i, key] of facing.keys!.entries()) {
       const previous: IWalkStepsFootprintsHeading = knots[knots.length - 1]!;
       if (!(key.time > previous.time))
         return createHumanRangeRefusal(`facing.keys[${i}].time`, key.time, {
           kind: "range", minimum: previous.time, maximum: null, open: "minimum", unit: "s",
-        }, (finding: IHumanMotionAbortProps): IAutoMovieResult.IFailure<null, IAutoMovieMotionError> =>
+        }, (
+          finding: IHumanMotionAbortProps,
+        ): IAutoMovieResult.IFailure<null, IAutoMovieMotionError> =>
           humanValidationFailure(context, [finding]));
       knots.push({ time: key.time, yaw: unwrap(key.yaw, previous.yaw) });
     }

@@ -118,7 +118,8 @@ export function upright(
   const gripping: ReturnType<typeof readRopeEntryPair> | undefined = p.kind === "descend"
     ? readRopeEntryPair(context, "Hand")
     : undefined;
-  if (gripping?.success === false) return withContactWarnings(gripping, preparedLine);
+  if (gripping?.success === false)
+    return withContactWarnings(gripping, preparedLine);
   const hands: EnteredPair | undefined = gripping?.value;
   const rise: number = p.kind === "climb" ? Math.max(0, p.rise) : 0;
   const top: number =
@@ -222,14 +223,16 @@ export function upright(
   const planted: ReturnType<typeof readRopeEntryPair> | undefined = p.kind === "climb"
     ? readRopeEntryPair(context, "Toes")
     : undefined;
-  if (planted?.success === false) return withContactWarnings(planted, preparedLine, gripping, bound);
+  if (planted?.success === false)
+    return withContactWarnings(planted, preparedLine, gripping, bound);
   const toes: EnteredPair | undefined = planted?.value;
   const steps: IRopeHoldsStep[] = [];
   if (p.kind === "climb") {
     // Grip and lock, then draw up the lock whenever the lower hand rises.
     const stations: ReturnType<typeof prepareBaseRopeStations> =
       prepareBaseRopeStations(start, step, rise);
-    if (!stations.success) return withContactWarnings(stations, preparedLine, gripping, bound, planted);
+    if (!stations.success)
+      return withContactWarnings(stations, preparedLine, gripping, bound, planted);
     const heights: Record<AutoMovieHumanSide, number> = {
       right: start,
       left: start - step,
@@ -350,7 +353,8 @@ export function upright(
     ropeHoldsOneFootAtATime(steps),
     p.manner,
   );
-  if (!timed.success) return withContactWarnings(timed, preparedLine, gripping, bound, planted);
+  if (!timed.success)
+    return withContactWarnings(timed, preparedLine, gripping, bound, planted);
   const clock: IRopeHoldsClock = timed.value;
   const hanging: ReturnType<typeof AutoMovieMotionHumanBase.hang> = withContactWarnings(
     AutoMovieMotionHumanBase.hang(context, clock),

@@ -14,7 +14,9 @@ export function humanHeadTapeSourcePlane(
   back: number,
 ): IAutoMovieHumanHeadTapeSource.IPlane {
   if (
-    front < back || back < reader.source.domain[0] || front > reader.source.domain[1]
+    front < back ||
+      back < reader.source.domain[0] ||
+      front > reader.source.domain[1]
   )
     throw new Error(
       "Head tape needs ordered original stations inside its domain",

@@ -51,7 +51,10 @@ export function preparePhysicalSupportReceiptIndex(
     entry.queue.add(entry);
   }
 
-  function read(body: string, time: number): readonly IAutoMovieContactReceipt[] {
+  function read(
+    body: string,
+    time: number,
+  ): readonly IAutoMovieContactReceipt[] {
     const queue: Set<IPhysicalSupportReceiptIndexSupportReceipt> | undefined = recent.get(
       body,
     );
@@ -80,6 +83,7 @@ export function preparePhysicalSupportReceiptIndex(
     return entries.map(({ receipt }): IAutoMovieContactReceipt => receipt);
   }
 
-  for (const [ordinal, receipt] of prefix.entries()) note(receipt, ordinal, through);
+  for (const [ordinal, receipt] of prefix.entries())
+    note(receipt, ordinal, through);
   return { note, read };
 }

@@ -2,8 +2,8 @@ import type {
   IAutoMovieMotionTrajectory,
 } from "@automovie/interface";
 
-import { refuseVehicleDriveError } from "../refuseVehicleDriveError";
 import type { VehicleDriveRefusal } from "../VehicleDriveRefusal";
+import { refuseVehicleDriveError } from "../refuseVehicleDriveError";
 import { prepareField } from "./admitVehicleForward-operations/prepareField";
 
 /**
@@ -16,7 +16,10 @@ export function admitVehicleForward(
 ): VehicleDriveRefusal | null {
   const axis: (distance: number) => string = prepareField(trajectory);
   for (let i: number = 1; i < trajectory.knots.length; ++i) {
-    const middle: number = (trajectory.knots[i - 1]! + trajectory.knots[i]!) / 2;
+    const middle: number = (trajectory.knots[i -
+      1]! +
+      trajectory.knots[i]!) /
+      2;
     const state: IAutoMovieMotionTrajectory.IState = trajectory.at(middle);
     if (state.reverse && state.speed > 0)
       return refuseVehicleDriveError({

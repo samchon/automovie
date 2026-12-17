@@ -84,7 +84,10 @@ export namespace IAutoMovieSecondaryChain {
      * absent. The supplied anchor is the frame used to place the chain at
      * that second.
      */
-    colliders?: (t: number, anchor: IAutoMovieTransform) => readonly ICollider[];
+    colliders?: (
+      t: number,
+      anchor: IAutoMovieTransform,
+    ) => readonly ICollider[];
 
     /**
      * World air velocity in metres per second at a point and film second.

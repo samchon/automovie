@@ -82,16 +82,22 @@ export function carryingTurn(
   );
   if (!clock.success) return withContactWarnings(clock, pose);
   const phases: IAutoMovieMotionHumanPhases<Instant> = clock.value;
-  const stepped: IAutoMovieMotionHumanAuthoring.IPartOutcome = prepareHumanOperand(context, phases, "stepLocomote", {
-    type: "stepLocomote",
-    props: {
-      start: "travel",
-      end: "arrive",
-      mode: "walk",
-      facing,
-      turn: "step",
+  const stepped: IAutoMovieMotionHumanAuthoring.IPartOutcome = prepareHumanOperand(
+    context,
+    phases,
+    "stepLocomote",
+    {
+      type: "stepLocomote",
+      props: {
+        start: "travel",
+        end: "arrive",
+        mode: "walk",
+        facing,
+        turn: "step",
+      },
     },
-  }, 0);
+    0,
+  );
   const support: Exclude<IAutoMovieMotionHumanAuthoring.IPartOutcome, IAutoMovieMotionHumanPreparedPart> =
     "success" in stepped ? stepped : { success: true, value: stepped };
   return prepareHumanSupportedAction(context, phases, withContactWarnings(support, pose, clock), (

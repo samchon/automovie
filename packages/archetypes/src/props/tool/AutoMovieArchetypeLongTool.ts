@@ -17,16 +17,16 @@ import type { LongImplementDrawFigures } from "../../internal/hand-tool-geometry
 import type { LongImplementDrawKind } from "../../internal/hand-tool-geometry/LongImplementDrawKind";
 import type { LongImplementDrawModel } from "../../internal/hand-tool-geometry/LongImplementDrawModel";
 import { createLongToolArchetype } from "../../internal/hand-tool-geometry/createLongToolArchetype";
-import { AutoMovieArchetypeBroom } from "./AutoMovieArchetypeBroom";
-import { AutoMovieArchetypeFishingRod } from "./AutoMovieArchetypeFishingRod";
-import { AutoMovieArchetypeForestAxe } from "./AutoMovieArchetypeForestAxe";
-import { AutoMovieArchetypeMop } from "./AutoMovieArchetypeMop";
-import { AutoMovieArchetypeShovel } from "./AutoMovieArchetypeShovel";
 import { AutoMovieArchetypeStageAtlatl } from "../equipment/AutoMovieArchetypeStageAtlatl";
 import { AutoMovieArchetypeStageSling } from "../equipment/AutoMovieArchetypeStageSling";
 import { AutoMovieArchetypeStageSpongeRammer } from "../equipment/AutoMovieArchetypeStageSpongeRammer";
 import { AutoMovieArchetypeStageTrailHandspike } from "../equipment/AutoMovieArchetypeStageTrailHandspike";
 import { AutoMovieArchetypeStageWorm } from "../equipment/AutoMovieArchetypeStageWorm";
+import { AutoMovieArchetypeBroom } from "./AutoMovieArchetypeBroom";
+import { AutoMovieArchetypeFishingRod } from "./AutoMovieArchetypeFishingRod";
+import { AutoMovieArchetypeForestAxe } from "./AutoMovieArchetypeForestAxe";
+import { AutoMovieArchetypeMop } from "./AutoMovieArchetypeMop";
+import { AutoMovieArchetypeShovel } from "./AutoMovieArchetypeShovel";
 
 /** Constructs the long tool archetype from its recipe. */
 export namespace AutoMovieArchetypeLongTool {

@@ -281,10 +281,12 @@ function prepareBoundClipSource(
     for (const clip of sequence.clips) {
       for (let i: number = 0; i < clip.keys.length; ++i) {
         const key: string = clip.keys[i]!;
-        if (!channelByKey.has(key)) channelByKey.set(key, clip.tracks[i]!.channel);
+        if (!channelByKey.has(key))
+          channelByKey.set(key, clip.tracks[i]!.channel);
       }
     }
-    channels = keys.map((key: string): IAutoMovieChannel => channelByKey.get(key)!);
+    channels =
+      keys.map((key: string): IAutoMovieChannel => channelByKey.get(key)!);
     const allPlaces: number[] = keys.map(
       (_: string, place: number): number => place,
     );
@@ -301,7 +303,8 @@ function prepareBoundClipSource(
       clipInput as IAutoMovieClip,
     );
     keys = prepared.keys;
-    channels = prepared.tracks.map((track: IPreparedTrack): IAutoMovieChannel => track.channel);
+    channels =
+      prepared.tracks.map((track: IPreparedTrack): IAutoMovieChannel => track.channel);
     nodePlaces = [];
     const nodeTrackList: IPreparedTrack[] = [];
     const nodeClockIndices: number[] = [];

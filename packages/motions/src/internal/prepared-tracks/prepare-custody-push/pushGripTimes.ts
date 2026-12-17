@@ -38,7 +38,12 @@ export function pushGripTimes(
         for (const time of track.rotation.times)
           if (track.start <= time && time <= track.end) add(time);
         for (const time of track.position.times)
-          if (track.start <= time && time <= track.end && start < time && time < end)
+          if (
+            track.start <= time &&
+            time <= track.end &&
+            start < time &&
+            time < end
+          )
             position.add(time);
       }
   }

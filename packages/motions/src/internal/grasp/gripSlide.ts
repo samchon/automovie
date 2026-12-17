@@ -13,7 +13,11 @@ export function gripSlide(
   hand: IAutoMovieQuaternion,
   site: IAutoMovieRigidTransform,
 ): IAutoMovieMotionContactFreedom | undefined {
-  if (shift === 0 || freedom?.type !== "cylinder" || freedom.slide === undefined)
+  if (
+    shift === 0 ||
+    freedom?.type !== "cylinder" ||
+    freedom.slide === undefined
+  )
     return freedom;
   const axis: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
     site.rotation,

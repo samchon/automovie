@@ -37,9 +37,12 @@ export function prepareHumanLashInspection(
   shafts: IHumanLashShafts,
   globe?: IHumanLashObstacle,
 ) => IHumanLashMeasurement {
-  const buffers: IPreparedMeshBuffers | undefined = readPreparedMeshBuffers(skin.bodyMesh);
+  const buffers: IPreparedMeshBuffers | undefined = readPreparedMeshBuffers(
+    skin.bodyMesh,
+  );
   const rest: ArrayLike<number> = buffers?.positions ?? skin.bodyMesh.positions;
-  const indices: ArrayLike<number> | null = buffers?.indices ?? skin.bodyMesh.indices;
+  const indices: ArrayLike<number> | null = buffers?.indices ??
+    skin.bodyMesh.indices;
   if (!indices) throw new Error("Lash inspection needs an indexed skin");
   const lids: Record<"left" | "right", Uint32Array> = {
     left: select("leftEye"),
@@ -58,9 +61,11 @@ export function prepareHumanLashInspection(
       let inside: boolean = true;
       for (let corner: number = 0; corner < 3 && inside; ++corner) {
         const v: number = 3 * indices![offset + corner]!;
-        inside = Math.hypot(rest[v]! - x, rest[v + 1]! - y, rest[v + 2]! - z) <= LID_REACH;
+        inside =
+          Math.hypot(rest[v]! - x, rest[v + 1]! - y, rest[v + 2]! - z) <= LID_REACH;
       }
-      if (inside) near.push(indices![offset]!, indices![offset + 1]!, indices![offset + 2]!);
+      if (inside)
+        near.push(indices![offset]!, indices![offset + 1]!, indices![offset + 2]!);
     }
     return Uint32Array.from(near);
   }
@@ -77,7 +82,10 @@ export function prepareHumanLashInspection(
     const points: Float64Array = shafts.points;
     if (points.length !== 3 * rings * set.count)
       throw new RangeError("Lash shafts do not match the set");
-    const roots: IHumanLashRoot[] = [...set.rows[0].roots, ...set.rows[1].roots];
+    const roots: IHumanLashRoot[] = [
+      ...set.rows[0].roots,
+      ...set.rows[1].roots,
+    ];
     const frame: Float64Array = new Float64Array(12);
     let attachment: number = 0;
     let tangent: number = 0;
@@ -102,7 +110,10 @@ export function prepareHumanLashInspection(
       tangent = Math.max(tangent, Math.acos(Math.min(1, Math.max(-1, along))));
       plane = Math.max(plane, Math.asin(Math.min(1, Math.abs(off))));
     });
-    const lidCrossings: number = crossings(caster(positions, lids[set.side]), ROOT_CONTACT);
+    const lidCrossings: number = crossings(
+      caster(positions, lids[set.side]),
+      ROOT_CONTACT,
+    );
     let globeCrossings: number | null = null;
     let globeClearance: number | null = null;
     if (globe !== undefined) {
@@ -125,7 +136,10 @@ export function prepareHumanLashInspection(
       longest: [longest(0, upper), longest(upper, set.count)],
     };
 
-    function crossings(target: IAutoMovieMeshRayCaster | null, contact: number): number {
+    function crossings(
+      target: IAutoMovieMeshRayCaster | null,
+      contact: number,
+    ): number {
       let count: number = 0;
       if (target === null) return count;
       for (let lash: number = 0; lash < set.count; ++lash)
@@ -136,7 +150,11 @@ export function prepareHumanLashInspection(
             points[p + 4]! - points[p + 1]!,
             points[p + 5]! - points[p + 2]!,
           ];
-          const length: number = Math.hypot(direction[0]!, direction[1]!, direction[2]!);
+          const length: number = Math.hypot(
+            direction[0]!,
+            direction[1]!,
+            direction[2]!,
+          );
           const from: number = k === 0 ? contact : 0;
           if (length > from &&
               target.blocked([points[p]!, points[p + 1]!, points[p + 2]!], direction, length, from))
@@ -162,13 +180,16 @@ export function prepareHumanLashInspection(
         ));
       let least: number = Infinity;
       for (let i: number = 0; i < points.length; i += 3)
-        least = Math.min(least, Math.hypot(points[i]! - cx, points[i + 1]! - cy, points[i + 2]! - cz) - radius);
+        least =
+          Math.min(least, Math.hypot(points[i]! - cx, points[i + 1]! - cy, points[i + 2]! - cz) - radius);
       return least;
     }
 
     function separate(upper: number): [number, number] {
       const low: Float64Array = new Float64Array(3 * set.count).fill(Infinity);
-      const high: Float64Array = new Float64Array(3 * set.count).fill(-Infinity);
+      const high: Float64Array = new Float64Array(3 * set.count).fill(
+        -Infinity,
+      );
       for (let lash: number = 0; lash < set.count; ++lash)
         for (let k: number = 0; k < rings; ++k)
           for (let axis: number = 0; axis < 3; ++axis) {
@@ -240,22 +261,38 @@ const LID_REACH: number = 0.03;
  */
 const ROOT_CONTACT: number = 1e-9;
 
-function vertex(positions: ArrayLike<number>, index: number): IAutoMovieVector3 {
-  return { x: positions[3 * index]!, y: positions[3 * index + 1]!, z: positions[3 * index + 2]! };
+function vertex(
+  positions: ArrayLike<number>,
+  index: number,
+): IAutoMovieVector3 {
+  return {
+    x: positions[3 * index]!,
+    y: positions[3 * index + 1]!,
+    z: positions[3 * index + 2]!,
+  };
 }
 
 function cross(a: IAutoMovieVector3, b: IAutoMovieVector3): IAutoMovieVector3 {
-  return { x: a.y * b.z - a.z * b.y, y: a.z * b.x - a.x * b.z, z: a.x * b.y - a.y * b.x };
+  return {
+    x: a.y * b.z - a.z * b.y,
+    y: a.z * b.x - a.x * b.z,
+    z: a.x * b.y - a.y * b.x,
+  };
 }
 
 function unit(v: IAutoMovieVector3): IAutoMovieVector3 {
   const length: number = Math.hypot(v.x, v.y, v.z);
-  if (!(length > 0 && Number.isFinite(length))) throw new Error("Degenerate posed lash margin triangle");
+  if (!(length > 0 &&
+    Number.isFinite(length)))
+    throw new Error("Degenerate posed lash margin triangle");
   return { x: v.x / length, y: v.y / length, z: v.z / length };
 }
 
 /** A ray caster over the current corners of the given triangles, or null for none. */
-function caster(positions: ArrayLike<number>, triangles: ArrayLike<number>): IAutoMovieMeshRayCaster | null {
+function caster(
+  positions: ArrayLike<number>,
+  triangles: ArrayLike<number>,
+): IAutoMovieMeshRayCaster | null {
   if (triangles.length === 0) return null;
   const local: Map<number, number> = new Map();
   const corners: number[] = [];
@@ -266,7 +303,11 @@ function caster(positions: ArrayLike<number>, triangles: ArrayLike<number>): IAu
     if (slot === undefined) {
       slot = local.size;
       local.set(index, slot);
-      corners.push(positions[3 * index]!, positions[3 * index + 1]!, positions[3 * index + 2]!);
+      corners.push(
+        positions[3 * index]!,
+        positions[3 * index + 1]!,
+        positions[3 * index + 2]!,
+      );
     }
     faces.push(slot);
   }

@@ -14,11 +14,11 @@ import type {
 
 import type { ISchedulePlacementWalk } from "./ISchedulePlacementWalk";
 import { PLACED_SCHEDULE_ANCHORS } from "./PLACED_SCHEDULE_ANCHORS";
-import { prepareScheduleCut } from "./prepareScheduleCut";
-import { refuseSchedulePlacement } from "./refuseSchedulePlacement";
 import { findScheduleAnchor } from "./findScheduleAnchor";
 import { findScheduleTrack } from "./findScheduleTrack";
 import { listScheduleAnchors } from "./listScheduleAnchors";
+import { prepareScheduleCut } from "./prepareScheduleCut";
+import { refuseSchedulePlacement } from "./refuseSchedulePlacement";
 
 /**
  * Prepare to place one intent: its timing, its cut, its entry with the outcome and the
@@ -36,7 +36,9 @@ export function prepareIntentPlacement(
   walk: ISchedulePlacementWalk,
   intent: IAutoMovieIntent,
   reserveIndex: () => number,
-): (start: number) => IAutoMovieResult<number, IAutoMovieError.Mapper["schedule" | "motion"], null> {
+): (
+  start: number,
+) => IAutoMovieResult<number, IAutoMovieError.Mapper["schedule" | "motion"], null> {
   const who: Pick<IAutoMovieScheduleError, "subject" | "capability"> =
     {
       subject: intent.subject,
@@ -63,7 +65,9 @@ export function prepareIntentPlacement(
       },
     );
   }
-  return (start: number): IAutoMovieResult<number, IAutoMovieError.Mapper["schedule" | "motion"], null> => {
+  return (
+    start: number,
+  ): IAutoMovieResult<number, IAutoMovieError.Mapper["schedule" | "motion"], null> => {
     const occupied: ReturnType<typeof checkAvailableAnchor> = checkAvailableAnchor();
     if (occupied !== undefined) return occupied;
     let checked: ReturnType<typeof cutOf> | undefined;
@@ -101,7 +105,8 @@ export function prepareIntentPlacement(
     > = walk.read("timing", () => walk.laws.timing(intent, context));
     if (!timed.success) return timed;
     const prepared: ReturnType<IAutoMovieScheduleLaws["timing"]> = timed.value;
-    if (prepared.warnings !== undefined) walk.warnings.push(...prepared.warnings);
+    if (prepared.warnings !== undefined)
+      walk.warnings.push(...prepared.warnings);
     if (!prepared.success && prepared.errors.length !== 0) {
       walk.errors.push(...prepared.errors);
       if (prepared.value === null || prepared.value.duration < 0)
@@ -136,7 +141,8 @@ export function prepareIntentPlacement(
     // A cut ends the entry early at a share or a named event; a contact
     // after the cut never happens. Both use action-local seconds, so a cut
     // at the contact's own event keeps it.
-    const cutResult: ReturnType<typeof cutOf> = checkedCut ?? cutOf(timing, start, context);
+    const cutResult: ReturnType<typeof cutOf> = checkedCut ??
+      cutOf(timing, start, context);
     if (!cutResult.success) return cutResult;
     const cut: IAutoMovieScheduleCut.ICut | undefined = cutResult.value;
     const length: number = cut?.time ?? timing.duration;

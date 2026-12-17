@@ -33,7 +33,13 @@ export function retargetingValidateRetargetContacts(
       const { foot, start, release } = plant;
       collector.range(`${base}.start`, start, 0, duration, "foot plant start");
       if (release !== undefined) {
-        collector.range(`${base}.release`, release, 0, duration, "foot release");
+        collector.range(
+          `${base}.release`,
+          release,
+          0,
+          duration,
+          "foot release",
+        );
         if (release <= start)
           collector.push("temporal", `${base}.release`, "release must follow the plant", release);
       }
@@ -47,7 +53,9 @@ export function retargetingValidateRetargetContacts(
   (contacts.hands ?? []).forEach(
     (hand: IAutoMovieRetargetHandContact, index: number): void => {
       const base: string = `$input.contacts.hands[${index}]`;
-      if (contacts.plants !== undefined && (hand.hand === "leftFoot" || hand.hand === "rightFoot"))
+      if (
+        contacts.plants !== undefined && (hand.hand === "leftFoot" || hand.hand === "rightFoot")
+      )
         collector.push("type", `${base}.hand`, "choose a hand distinct from the feet under the explicit plant policy", hand.hand);
       collector.range(
         `${base}.start`,

@@ -15,7 +15,9 @@ export function humanBodyLawDefine(
   params: IAutoMovieHumanParameters,
   prepared?: IAutoMovieHumanBodyPreparation.IOutput,
 ): IAutoMovieResult<IAutoMovieHumanBodyLaw.IDefinition, IAutoMovieGeometryError, null> {
-  return humanBodyLawCompose(prepared === undefined
-    ? humanBodyLawStart(humanBodyAnatomyPrepare(params))
-    : { type: "prepared", params, prepared });
+  return humanBodyLawCompose(
+    prepared === undefined
+      ? humanBodyLawStart(humanBodyAnatomyPrepare(params))
+      : { type: "prepared", params, prepared },
+  );
 }

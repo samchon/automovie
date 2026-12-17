@@ -34,7 +34,10 @@ export function turnQuadrupedPelvis(
       0,
       QUADRUPED_PELVIS_RANGE,
     );
-    if (turn !== 0 && lowestQuadrupedPelvis(hips, turn, margin, false) >= height)
+    if (
+      turn !== 0 &&
+      lowestQuadrupedPelvis(hips, turn, margin, false) >= height
+    )
       return turn;
   }
   const best: number = searchQuadrupedPelvis(hips, margin);
@@ -43,7 +46,8 @@ export function turnQuadrupedPelvis(
   let far: number = best;
   for (let k: number = 0; k < QUADRUPED_PELVIS_STEPS; k++) {
     const middle: number = (near + far) / 2;
-    if (lowestQuadrupedPelvis(hips, middle, margin, false) >= height) far = middle;
+    if (lowestQuadrupedPelvis(hips, middle, margin, false) >= height)
+      far = middle;
     else near = middle;
   }
   return far;

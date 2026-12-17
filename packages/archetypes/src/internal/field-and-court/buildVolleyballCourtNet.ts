@@ -16,7 +16,10 @@ import { postsGoalBuild } from "./postsGoalBuild";
  * @param builder The builder to fill.
  * @param d The drawn dimensions.
  */
-export function buildVolleyballCourtNet(builder: VolleyballNetBuilder, d: VolleyballNetDrawn): void {
+export function buildVolleyballCourtNet(
+  builder: VolleyballNetBuilder,
+  d: VolleyballNetDrawn,
+): void {
   const top: number = d.height!;
   const depth: number = d.board!;
   const x: number = VOLLEYBALL_NET_SIDE + d.offset!;

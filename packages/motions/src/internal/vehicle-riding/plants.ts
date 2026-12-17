@@ -11,11 +11,27 @@ export function plants(
   return [
     {
       type: "footPlant",
-      props: { side: "left", target: feet.left, point, start: "start", end: "end", track: "live", fall: 0 },
+      props: {
+        side: "left",
+        target: feet.left,
+        point,
+        start: "start",
+        end: "end",
+        track: "live",
+        fall: 0,
+      },
     },
     {
       type: "footPlant",
-      props: { side: "right", target: feet.right, point, start: "start", end: "end", track: "live", fall: 0 },
+      props: {
+        side: "right",
+        target: feet.right,
+        point,
+        start: "start",
+        end: "end",
+        track: "live",
+        fall: 0,
+      },
     },
   ];
 }

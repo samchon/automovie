@@ -17,7 +17,9 @@ import { independentHumanRandomBits } from "./independentHumanRandomBits";
  * Parameter state: The generator (`createHumanRandomSeeds`).
  * Returns: The seed, and the generator advanced.
  */
-export function nextHumanRandomSeed(state: IHumanRandomSeedsState): IHumanRandomDrawn {
+export function nextHumanRandomSeed(
+  state: IHumanRandomSeedsState,
+): IHumanRandomDrawn {
   const lower: number = 1;
   const upper: number = 1000000000;
   const rp: number = upper - lower + 1;

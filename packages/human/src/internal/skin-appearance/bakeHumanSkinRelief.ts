@@ -49,7 +49,9 @@ export function bakeHumanSkinRelief(
     for (let k: number = 0; k < 3; ++k) {
       const v: number = 3 * sources[indices[3 * triangle + k]!]!;
       const w: number = Math.max(0, weights[k]!);
-      for (let c: number = 0; c < 3; ++c) normal[c] = normal[c]! + w * normals[v + c]!;
+      for (let c: number = 0; c < 3; ++c)
+        normal[c] = normal[c]! + w * normals[v +
+        c]!;
     }
     const length: number = Math.hypot(normal[0], normal[1], normal[2]);
     for (let c: number = 0; c < 3; ++c) normal[c] = normal[c]! / length;
@@ -62,7 +64,9 @@ export function bakeHumanSkinRelief(
     point.fill(0);
     for (let k: number = 0; k < 3; ++k) {
       const v: number = 3 * sources[indices[3 * t + k]!]!;
-      for (let c: number = 0; c < 3; ++c) point[c] = point[c]! + weights[k]! * positions[v + c]!;
+      for (let c: number = 0; c < 3; ++c)
+        point[c] = point[c]! + weights[k]! * positions[v +
+        c]!;
     }
     face(t);
     heights[i] = height(point, normal, t, weights);
@@ -84,7 +88,12 @@ export function bakeHumanSkinRelief(
       const a: number = before && same(i - step, chart) ? i - step : i;
       const b: number = after && same(i + step, chart) ? i + step : i;
       if (a === b) return 0;
-      const rise: number = ((heights[b]! - heights[a]!) * density[chart]! * step) / (b - a);
+      const rise: number = ((heights[b]! -
+        heights[a]!) *
+        density[chart]! *
+        step) /
+        (b -
+        a);
       return Math.max(-SLOPE, Math.min(SLOPE, rise));
     }
 

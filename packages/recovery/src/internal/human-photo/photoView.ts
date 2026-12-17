@@ -7,7 +7,15 @@ import type {
   IAutoMovieRecoveryHumanPhotoWidth,
 } from "@automovie/interface";
 
-import { FRONT, LEVELS, SIDE, type IEdges, type IMarks, type IPhotoMarks, type Span } from "../../photo/photoMarks";
+import {
+  FRONT,
+  LEVELS,
+  SIDE,
+  type IEdges,
+  type IMarks,
+  type IPhotoMarks,
+  type Span,
+} from "../../photo/photoMarks";
 import { admitRecoveryHumanPhotoCoordinate } from "./admitRecoveryHumanPhotoCoordinate";
 import { refuseRecoveryHumanPhoto } from "./refuseRecoveryHumanPhoto";
 
@@ -20,28 +28,47 @@ export function photoView(
 ): IAutoMovieRecoveryHumanPhotoView {
   const path: string = `$input.views[${index}]`;
   /** Never carry a partial or occluded span to the measurement API. */
-  function widths<T extends Span>(marks: IMarks, fields: readonly T[]): IAutoMovieRecoveryHumanPhotoWidth<T>[] {
+  function widths<T extends Span>(
+    marks: IMarks,
+    fields: readonly T[],
+  ): IAutoMovieRecoveryHumanPhotoWidth<T>[] {
     const result: IAutoMovieRecoveryHumanPhotoWidth<T>[] = [];
     for (const field of fields) {
       const edges: IEdges | undefined = marks.spans[field];
-      if (edges?.left !== undefined && edges.right !== undefined && edges.y !== undefined) {
+      if (
+        edges?.left !== undefined &&
+        edges.right !== undefined &&
+        edges.y !== undefined
+      ) {
         if (edges.evidence === "unknown") continue;
         const at: string = `${path}.marks.spans.${field}`;
         if (edges.evidence === "envelope") {
           if (edges.edgeError === undefined) continue;
           if (!Number.isFinite(edges.y) || !(edges.left < edges.right)) {
-            errors.push(refuseRecoveryHumanPhoto(
-              at, edges, "ordered envelope edges at a finite row",
-              "Place the left and right edges in order on the same row.",
-            ));
+            errors.push(
+              refuseRecoveryHumanPhoto(
+                at,
+                edges,
+                "ordered envelope edges at a finite row",
+                "Place the left and right edges in order on the same row.",
+              ),
+            );
             continue;
           }
           const limit: number = edges.right - edges.left + 2 * edges.edgeError;
-          if (!Number.isFinite(edges.edgeError) || edges.edgeError < 0 || !Number.isFinite(limit)) {
-            errors.push(refuseRecoveryHumanPhoto(
-              at + ".edgeError", edges.edgeError, "a finite nonnegative allowance and finite envelope",
-              "Check the outer edges and the uncertainty per edge in pixels.",
-            ));
+          if (
+            !Number.isFinite(edges.edgeError) ||
+            edges.edgeError < 0 ||
+            !Number.isFinite(limit)
+          ) {
+            errors.push(
+              refuseRecoveryHumanPhoto(
+                at + ".edgeError",
+                edges.edgeError,
+                "a finite nonnegative allowance and finite envelope",
+                "Check the outer edges and the uncertainty per edge in pixels.",
+              ),
+            );
             continue;
           }
           // A body can be narrower than its clothing. Never send this span
@@ -49,14 +76,23 @@ export function photoView(
           if (!bounds) continue;
           bounds.set(field, limit);
         } else if (edges.evidence !== undefined && edges.evidence !== "surface") {
-          errors.push(refuseRecoveryHumanPhoto(
-            at + ".evidence", edges.evidence, "surface, envelope or unknown",
-            "Identify the outline or leave it unconfirmed.",
-          ));
+          errors.push(
+            refuseRecoveryHumanPhoto(
+              at + ".evidence",
+              edges.evidence,
+              "surface, envelope or unknown",
+              "Identify the outline or leave it unconfirmed.",
+            ),
+          );
           continue;
         }
         admitRecoveryHumanPhotoCoordinate(edges.y, at + ".y", errors);
-        result.push({ field, left: edges.left, right: edges.right, source: "corrected" });
+        result.push({
+          field,
+          left: edges.left,
+          right: edges.right,
+          source: "corrected",
+        });
       }
     }
     return result;
@@ -73,7 +109,8 @@ export function photoView(
     ));
   const heights: IAutoMovieRecoveryHumanPhotoHeight[] = [];
   for (const field of LEVELS) {
-    if (field === "floor" || field === "crotch" || field === "malleolus") continue;
+    if (field === "floor" || field === "crotch" || field === "malleolus")
+      continue;
     const y: number | undefined = levels[field];
     if (y !== undefined) heights.push({ field, ...level(y) });
   }

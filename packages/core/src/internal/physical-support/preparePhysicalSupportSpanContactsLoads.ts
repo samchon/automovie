@@ -5,14 +5,21 @@ import { preparePhysicalSupportSpanContactsSplit } from "./preparePhysicalSuppor
 
 export function preparePhysicalSupportSpanContactsLoads(
   contacts: readonly AutoMovieCorePhysicalSupportSpanContacts.IContact[],
-): (pivot: AutoMovieCorePhysicalSupportSpanContacts.ILoadsPivot) => AutoMovieCorePhysicalSupportSpanContacts.ILoad[] {
+): (
+  pivot: AutoMovieCorePhysicalSupportSpanContacts.ILoadsPivot,
+) => AutoMovieCorePhysicalSupportSpanContacts.ILoad[] {
   const split: (pivot: IPhysicalSupportSpanContactsSplitPivot) => number[] = preparePhysicalSupportSpanContactsSplit(
     contacts.map(meanPhysicalSupportSpanContacts),
   );
-  return (pivot: AutoMovieCorePhysicalSupportSpanContacts.ILoadsPivot): AutoMovieCorePhysicalSupportSpanContacts.ILoad[] => {
+  return (
+    pivot: AutoMovieCorePhysicalSupportSpanContacts.ILoadsPivot,
+  ): AutoMovieCorePhysicalSupportSpanContacts.ILoad[] => {
     const shares: number[] = split(pivot);
     return contacts.map(
-      (contact: AutoMovieCorePhysicalSupportSpanContacts.IContact, i: number): AutoMovieCorePhysicalSupportSpanContacts.ILoad => ({
+      (
+        contact: AutoMovieCorePhysicalSupportSpanContacts.IContact,
+        i: number,
+      ): AutoMovieCorePhysicalSupportSpanContacts.ILoad => ({
         bone: contact.bone,
         share: shares[i]!,
       }),

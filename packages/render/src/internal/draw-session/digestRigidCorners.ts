@@ -18,5 +18,7 @@ export function digestRigidCorners(surface: IInspectionSurface): string {
     corners[offset++] = position.getY(vertex);
     corners[offset++] = position.getZ(vertex);
   }
-  return AutoMovieCorePicture.digestAutoMovieBytes(new Uint8Array(corners.buffer));
+  return AutoMovieCorePicture.digestAutoMovieBytes(
+    new Uint8Array(corners.buffer),
+  );
 }

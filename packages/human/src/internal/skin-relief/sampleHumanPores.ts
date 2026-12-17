@@ -24,7 +24,12 @@ import { smoothHumanRelief } from "./smoothHumanRelief";
  * @param z Rightward rest place, metres.
  * @param seed Unsigned 32-bit seed.
  */
-export function sampleHumanPores(x: number, y: number, z: number, seed: number): number {
+export function sampleHumanPores(
+  x: number,
+  y: number,
+  z: number,
+  seed: number,
+): number {
   const px: number = x * CELLS_PER_METRE;
   const py: number = y * CELLS_PER_METRE;
   const pz: number = z * CELLS_PER_METRE;

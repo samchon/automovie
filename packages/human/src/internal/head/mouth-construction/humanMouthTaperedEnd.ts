@@ -28,7 +28,9 @@ export function humanMouthTaperedEnd(
   const span: number = end - s1;
   if (!(s1 > s0) || !(span > 0))
     throw new Error("a tapered end needs two held sections before its end");
-  if (!(v1 >= 0)) throw new Error("a tapered end closes a value of at least zero");
+  if (!(v1 >=
+    0))
+    throw new Error("a tapered end closes a value of at least zero");
   if (v1 === 0) return (): number => 0;
   // The slope as a share of the square root's, 0 level, 1/2 the square root.
   const slope: number = (v1 - v0) / (s1 - s0);

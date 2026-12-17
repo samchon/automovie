@@ -25,7 +25,10 @@ export function prepareLead(
   meetings: HumanMeetingIndex,
   prefixes: Map<IAutoMovieMotionHumanSegment.IPerson, IHumanPlacedPrefix>,
   arms?: IAlignedArmSlot,
-): (start: number, clock?: HumanPlacementClock) => IAutoMovieResult<number, IAutoMovieMotionError | IAutoMovieError.Mapper["schedule"], number | null> {
+): (
+  start: number,
+  clock?: HumanPlacementClock,
+) => IAutoMovieResult<number, IAutoMovieMotionError | IAutoMovieError.Mapper["schedule"], number | null> {
   const place = preparePlaceHumanIntent(
     self,
     intent,

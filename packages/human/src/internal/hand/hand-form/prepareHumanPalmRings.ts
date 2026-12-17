@@ -37,8 +37,7 @@ export function prepareHumanPalmRings(): HumanPalmRingReader {
     key.push(prior.webs.length);
     for (const web of prior.webs)
       key.push(web.a, web.b, web.c, web.depth, web.width, web.reach);
-    for (const target of clear)
-      key.push(...target.point, target.margin);
+    for (const target of clear) key.push(...target.point, target.margin);
 
     if (
       previous.length !== key.length ||
@@ -51,7 +50,9 @@ export function prepareHumanPalmRings(): HumanPalmRingReader {
       );
       function ringAt(d: number): AutoMovieVector3Tuple[] {
         const u: number = d / toward;
-        return phases.map((t: number): AutoMovieVector3Tuple => palm.point(u, t));
+        return phases.map((t: number): AutoMovieVector3Tuple =>
+          palm.point(u, t),
+        );
       }
       // Start where every web and branch target has its nearest contour
       // sample beyond it along the hand. Preserve grid and first tie order.

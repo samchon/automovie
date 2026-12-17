@@ -74,7 +74,12 @@ export function windowHumanArmTrajectoryContext(
       context.grasped(a, frames[k]!, own, other, shape),
     inside: (a: number, k: number, at: number, shape: number): number =>
       context.inside(a, frames[k]!, at, shape),
-    lying: (a: number, k: number, own: HumanArmTrajectoryModelSegment, bone: string): boolean =>
+    lying: (
+      a: number,
+      k: number,
+      own: HumanArmTrajectoryModelSegment,
+      bone: string,
+    ): boolean =>
       context.lying(a, frames[k]!, own, bone),
     rested: (a: number, k: number, probe: number, bone: string): boolean =>
       context.rested(a, frames[k]!, probe, bone),

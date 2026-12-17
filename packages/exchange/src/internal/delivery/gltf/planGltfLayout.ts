@@ -1,13 +1,13 @@
 import type { IAutoMovieExportError } from "@automovie/interface";
 
 import { exportError } from "../admission/exportError";
-import { gltfImageName } from "./gltfImageName";
 import type { IGltfAsset } from "./IGltfAsset";
 import type { IGltfImage } from "./IGltfImage";
 import type { IGltfLayout } from "./IGltfLayout";
 import type { IGltfPrimitive } from "./IGltfPrimitive";
 import type { IGltfStream } from "./IGltfStream";
 import type { IGltfView } from "./IGltfView";
+import { gltfImageName } from "./gltfImageName";
 
 /**
  * Plan glTF JSON and binary framing, including alignment padding.
@@ -53,33 +53,44 @@ export function planGltfLayout(
   const used: string[] = required.slice();
   if (asset.lights.length > 0) used.push("KHR_lights_punctual");
   let finite: boolean = true;
-  const text: string = JSON.stringify({
-    asset: { version: "2.0" },
-    scene: 0,
-    scenes: [{ nodes: roots.length > 0 ? roots : undefined }],
-    nodes: nodes.length > 0 ? nodes : undefined,
-    skins: asset.skins.length > 0 ? asset.skins : undefined,
-    animations: asset.animations.length > 0 ? asset.animations : undefined,
-    cameras: asset.cameras.length > 0 ? asset.cameras : undefined,
-    extensionsUsed: used.length > 0 ? used : undefined,
-    extensionsRequired: required.length > 0 ? required : undefined,
-    extensions: asset.lights.length > 0 ? { KHR_lights_punctual: { lights: asset.lights } } : undefined,
-    meshes: meshes.length === 0 ? undefined : meshes.map((primitives: IGltfPrimitive[]) => ({ primitives })),
-    materials: materials.length === 0 ? undefined : materials,
-    samplers: asset.samplers.length === 0 ? undefined : asset.samplers,
-    textures: asset.textures.length === 0 ? undefined : asset.textures,
-    images: images.length === 0 ? undefined : images.map((image: IGltfImage, index: number) =>
-      glb
-        ? { mimeType: image.mimeType, bufferView: imageViews[index] }
-        : { mimeType: image.mimeType, uri: gltfImageName(image, index) },
-    ),
-    accessors: buffer.accessors.length === 0 ? undefined : buffer.accessors,
-    bufferViews: views.length === 0 ? undefined : views,
-    buffers: binary === 0 ? undefined : [{ byteLength: binary, uri: glb ? undefined : "scene.bin" }],
-  }, (_key: string, value: unknown): unknown => {
-    if (typeof value === "number" && !Number.isFinite(value)) finite = false;
-    return value;
-  });
+  const text: string = JSON.stringify(
+    {
+      asset: { version: "2.0" },
+      scene: 0,
+      scenes: [{ nodes: roots.length > 0 ? roots : undefined }],
+      nodes: nodes.length > 0 ? nodes : undefined,
+      skins: asset.skins.length > 0 ? asset.skins : undefined,
+      animations: asset.animations.length > 0 ? asset.animations : undefined,
+      cameras: asset.cameras.length > 0 ? asset.cameras : undefined,
+      extensionsUsed: used.length > 0 ? used : undefined,
+      extensionsRequired: required.length > 0 ? required : undefined,
+      extensions: asset.lights.length > 0
+        ? { KHR_lights_punctual: { lights: asset.lights } }
+        : undefined,
+      meshes: meshes.length === 0
+        ? undefined
+        : meshes.map((primitives: IGltfPrimitive[]) => ({ primitives })),
+      materials: materials.length === 0 ? undefined : materials,
+      samplers: asset.samplers.length === 0 ? undefined : asset.samplers,
+      textures: asset.textures.length === 0 ? undefined : asset.textures,
+      images: images.length === 0
+        ? undefined
+        : images.map((image: IGltfImage, index: number) =>
+            glb
+              ? { mimeType: image.mimeType, bufferView: imageViews[index] }
+              : { mimeType: image.mimeType, uri: gltfImageName(image, index) },
+          ),
+      accessors: buffer.accessors.length === 0 ? undefined : buffer.accessors,
+      bufferViews: views.length === 0 ? undefined : views,
+      buffers: binary === 0
+        ? undefined
+        : [{ byteLength: binary, uri: glb ? undefined : "scene.bin" }],
+    },
+    (_key: string, value: unknown): unknown => {
+      if (typeof value === "number" && !Number.isFinite(value)) finite = false;
+      return value;
+    },
+  );
   if (!finite)
     return exportError("binding", "metadata", null, "Finite JSON numbers",
       "A non-finite value would be replaced with null.", "Correct the source metadata.");
@@ -93,8 +104,13 @@ export function planGltfLayout(
   return { format, json, total, binary, streams, images: glb ? [] : images };
 
   function capacity(): IAutoMovieExportError {
-    return exportError("capacity", "limits.outputBytes", maximum, "A representable file set within budget",
+    return exportError(
+      "capacity",
+      "limits.outputBytes",
+      maximum,
+      "A representable file set within budget",
       "The encoded resources, framing and padding exceed the output capacity.",
-      "Reduce the selection or provide sufficient byte capacity.");
+      "Reduce the selection or provide sufficient byte capacity.",
+    );
   }
 }

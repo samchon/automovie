@@ -63,7 +63,10 @@ export function humanLegAxisOf(
   ];
   const smoother: (ratio: number) => number =
     AutoMovieCoreMotionSampling.prepareMinimumJerk().share;
-  function carry(s: number, vector: AutoMovieVector3Tuple): AutoMovieVector3Tuple {
+  function carry(
+    s: number,
+    vector: AutoMovieVector3Tuple,
+  ): AutoMovieVector3Tuple {
     let out: AutoMovieVector3Tuple = vector;
     for (const t of turns)
       out = humanLegVectorRotate(

@@ -8,7 +8,9 @@ import type { IHumanPartRefusal } from "./IHumanPartRefusal";
 /**
  * Refuse two parts that end the motion on different bases.
  */
-export function admitHumanBases(parts: readonly IAutoMovieMotionHumanPreparedPart[]): IHumanPartRefusal | undefined {
+export function admitHumanBases(
+  parts: readonly IAutoMovieMotionHumanPreparedPart[],
+): IHumanPartRefusal | undefined {
   let base: string | undefined;
   for (const [i, part] of parts.entries()) {
     if (part.ends === undefined) continue;

@@ -14,7 +14,10 @@ import { STRETCHER_TURN as PREPARE_SCULL_STATION_STRETCHER_TURN } from "./STRETC
 export function prepareScullStretcher(
   body: IAutoMovieMotionHumanBody,
   side: AutoMovieHumanSide,
-): (point: IAutoMovieVector3, turn: IAutoMovieQuaternion) => IPrepareScullStationScullStretcher {
+): (
+  point: IAutoMovieVector3,
+  turn: IAutoMovieQuaternion,
+) => IPrepareScullStationScullStretcher {
   const ball: IAutoMovieVector3 = prepareHumanFootOffset(body, side, "ball")();
   return (
     point: IAutoMovieVector3,

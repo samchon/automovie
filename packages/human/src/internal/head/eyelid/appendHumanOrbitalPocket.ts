@@ -1,5 +1,8 @@
 import { AutoMovieCoreSolidVector as V } from "@automovie/core";
-import type { AutoMovieVector3Tuple, IAutoMovieHumanEyelid } from "@automovie/interface";
+import type {
+  AutoMovieVector3Tuple,
+  IAutoMovieHumanEyelid,
+} from "@automovie/interface";
 
 import { humanEyeGlobeDerive } from "../eye-globe/humanEyeGlobeDerive";
 import { humanEyeGlobeDimensions } from "../eye-globe/humanEyeGlobeDimensions";
@@ -43,7 +46,10 @@ export function appendHumanOrbitalPocket(
   const cornealExit = prepareExit(eye.cornealCentre, cornea, cornea);
   function support(ray: AutoMovieVector3Tuple): number {
     const projected: number = V.dot(delta, ray);
-    return Math.max(scleralExit(ray[0], projected), cornealExit(ray[0], projected));
+    return Math.max(
+      scleralExit(ray[0], projected),
+      cornealExit(ray[0], projected),
+    );
   }
 
   const stations = Array.from({ length: steps - 2 }, (_, i) => {
@@ -65,10 +71,21 @@ export function appendHumanOrbitalPocket(
     for (const { t, clearance } of stations) {
       const angle: number = initial + (Math.PI - initial) * t;
       const scale: number = Math.sin(angle) / projected;
-      const ray: AutoMovieVector3Tuple = [Math.cos(angle), scale * offset[1], scale * offset[2]];
-      const radius: number = Math.max(support(ray) + clearance, length * (1 - t));
+      const ray: AutoMovieVector3Tuple = [
+        Math.cos(angle),
+        scale * offset[1],
+        scale * offset[2],
+      ];
+      const radius: number = Math.max(
+        support(ray) + clearance,
+        length * (1 - t),
+      );
       column.push(V.add(centre, V.scale(ray, radius)));
     }
   }
-  return [centre[0] - support([-1, 0, 0]) - humanEyelidRule.clearance, centre[1], centre[2]];
+  return [
+    centre[0] - support([-1, 0, 0]) - humanEyelidRule.clearance,
+    centre[1],
+    centre[2],
+  ];
 }

@@ -1,7 +1,9 @@
 import type { IAutoMovieMotionHumanStep } from "../human/foot/IAutoMovieMotionHumanStep";
 
 /** Step over the named obstacle on the bound clock. */
-export interface IAutoMovieMotionHumanPartStepOver<Instant extends string = string> {
+export interface IAutoMovieMotionHumanPartStepOver<
+  Instant extends string = string,
+> {
   /** Operation requested by a reached input. */
   readonly type: "stepOver";
 

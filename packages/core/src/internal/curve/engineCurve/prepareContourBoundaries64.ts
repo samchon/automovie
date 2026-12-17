@@ -135,7 +135,8 @@ export function prepareContourBoundaries64<
         if (group.a.length > 1) prepareSlit(rings[plan.k - 1], group.a);
         if (group.b.length > 1) prepareSlit(rings[plan.k], group.b);
       } catch (failure: unknown) {
-        group.unsupported = `Contour slit preparation unresolved: ${failure instanceof Error ? failure.message : String(failure)}`;
+        group.unsupported =
+          `Contour slit preparation unresolved: ${failure instanceof Error ? failure.message : String(failure)}`;
       }
     }
   if (knotCount() !== beforeSlits) refine();

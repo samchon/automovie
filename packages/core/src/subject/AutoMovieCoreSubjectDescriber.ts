@@ -93,7 +93,10 @@ export class AutoMovieCoreSubjectDescriber {
       if (AutoMovieCoreSubjects.address("prototype", model.id) === subjectId)
         return this.prototype(model);
       for (const part of model.parts)
-        if (AutoMovieCoreSubjects.address("prototype-part", model.id, part.id) === subjectId)
+        if (
+          AutoMovieCoreSubjects.address("prototype-part", model.id, part.id) ===
+          subjectId
+        )
           return this.prototypePart(model, part);
     }
     const nodes: ISceneNode[] = this.artifact.compiled.scene.nodes;
@@ -109,7 +112,10 @@ export class AutoMovieCoreSubjectDescriber {
     for (const node of nodes) {
       const model: IAutoMovieModel | undefined = this.models.get(node.model);
       for (const part of model?.parts ?? [])
-        if (AutoMovieCoreSubjects.address("element-part", node.id, part.id) === subjectId)
+        if (
+          AutoMovieCoreSubjects.address("element-part", node.id, part.id) ===
+          subjectId
+        )
           return this.elementPart(node, model!, part);
     }
     const sets: IAutoMovieCompiledInstanceSet[] =
@@ -141,7 +147,10 @@ export class AutoMovieCoreSubjectDescriber {
     }
     for (const environment of this.artifact.compiled.builtEnvironments ?? []) {
       for (const space of environment.spaces)
-        if (AutoMovieCoreSubjects.address("space", environment.id, space.id) === subjectId)
+        if (
+          AutoMovieCoreSubjects.address("space", environment.id, space.id) ===
+          subjectId
+        )
           return AutoMovieCoreSubjects.describeSpace(
             environment,
             space,
@@ -150,7 +159,8 @@ export class AutoMovieCoreSubjectDescriber {
           );
       for (const building of environment.buildings)
         if (
-          AutoMovieCoreSubjects.address("building", environment.id, building.id) === subjectId
+          AutoMovieCoreSubjects.address("building", environment.id, building.id) ===
+            subjectId
         )
           return this.building(environment, building);
     }

@@ -54,7 +54,9 @@ export namespace AutoMovieArchetypeUnderwear {
    * render them opaquely and discard them whenever the revision changes.
    * This operation neither changes saved parameters nor certifies motion.
    */
-  export function verifyPresentation(input: IPresentation): IAutoMovieResult<IVerified, IAutoMovieGeometryError, null> {
+  export function verifyPresentation(
+    input: IPresentation,
+  ): IAutoMovieResult<IVerified, IAutoMovieGeometryError, null> {
     return garmentWeb(input);
   }
 
@@ -68,7 +70,10 @@ export namespace AutoMovieArchetypeUnderwear {
   export interface IPose {
     readonly shells: readonly IShell[];
     /** Keep every layer hidden until the report succeeds for these exact buffers. */
-    readonly update: (skin: ArrayLike<number>, layers: readonly Float32Array[]) => ICoverageReport;
+    readonly update: (
+      skin: ArrayLike<number>,
+      layers: readonly Float32Array[],
+    ) => ICoverageReport;
   }
 
   /**
@@ -77,10 +82,12 @@ export namespace AutoMovieArchetypeUnderwear {
    * for each shell. The check covers only this pose and the sampled regions.
    * Rebind on a topology change. Invalid geometry or buffer layouts throw.
    */
-  export function preparePose(wearer: IAutoMovieGarmentWearer, choices: IAutoMovieHumanUnderwear): IPose {
+  export function preparePose(
+    wearer: IAutoMovieGarmentWearer,
+    choices: IAutoMovieHumanUnderwear,
+  ): IPose {
     return prepareUnderwearPose(wearer, choices);
   }
-
 
   /** Geometry findings for all required regions and all supplied layers in one pose. */
   export type ICoverageReport = IGarmentCoverageReport;
@@ -142,7 +149,11 @@ export namespace AutoMovieArchetypeUnderwear {
     choices: IAutoMovieHumanUnderwear,
     shells: readonly IShell[],
   ): CheckCoverage {
-    return prepareGarmentCoverage(wearer, shells, prepareUnderwearCoverage(wearer, choices));
+    return prepareGarmentCoverage(
+      wearer,
+      shells,
+      prepareUnderwearCoverage(wearer, choices),
+    );
   }
 
   /**

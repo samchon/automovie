@@ -42,7 +42,11 @@ export function createHumanSkinNeutralTarget(
         cmcOrigin: resolveHumanPlacementPoint(table, "thumb1", built.frames),
         mcpOrigin: resolveHumanPlacementPoint(table, "thumb2", built.frames),
         handOrigin: resolveHumanPlacementPoint(table, "hand", built.frames),
-        indexMcpOrigin: resolveHumanPlacementPoint(table, "index1", built.frames),
+        indexMcpOrigin: resolveHumanPlacementPoint(
+          table,
+          "index1",
+          built.frames,
+        ),
       },
       layerPitchMm: layerMm,
       params: thumb,

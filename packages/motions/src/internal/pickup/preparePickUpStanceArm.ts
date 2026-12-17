@@ -48,7 +48,9 @@ export function preparePickUpStanceArm(
   side: AutoMovieHumanSide,
   authored: IAutoMovieMotionHumanGrasp.ITarget,
   lift: number,
-): (found: IPickUpSearchSearched) => IAutoMovieResult<undefined, IAutoMovieMotionError, null> {
+): (
+  found: IPickUpSearchSearched,
+) => IAutoMovieResult<undefined, IAutoMovieMotionError, null> {
   const resolve: ReturnType<typeof prepareResolveHumanPosture> =
     prepareResolveHumanPosture(context.body);
   const posed: ReturnType<typeof preparePoseBones> = preparePoseBones(
@@ -109,7 +111,12 @@ export function preparePickUpStanceArm(
         bones,
         place(bones),
         (worst: number): boolean => worst > 0,
-        (probe: AutoMovieHumanoidBone, into: AutoMovieHumanoidBone, _baseline: number, past: number): void => {
+        (
+          probe: AutoMovieHumanoidBone,
+          into: AutoMovieHumanoidBone,
+          _baseline: number,
+          past: number,
+        ): void => {
           segment = probe;
           solid = into;
           excess = past;

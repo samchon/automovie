@@ -29,7 +29,9 @@ export function prepareAuthoredHumanTrunkDirection(
       success: true,
       value: {
         live: false,
-        azimuth: (posture: IAutoMovieMotionHumanPosture): ReturnType<IAuthoredHumanTrunkDirection["azimuth"]> =>
+        azimuth: (
+          posture: IAutoMovieMotionHumanPosture,
+        ): ReturnType<IAuthoredHumanTrunkDirection["azimuth"]> =>
           ({ success: true, value: facing - posture.yaw }),
       },
     };
@@ -41,7 +43,10 @@ export function prepareAuthoredHumanTrunkDirection(
   const live: boolean = target.track === "live";
   const value: IAuthoredHumanTrunkDirection = {
     live,
-    azimuth(posture: IAutoMovieMotionHumanPosture, t: number): ReturnType<IAuthoredHumanTrunkDirection["azimuth"]> {
+    azimuth(
+      posture: IAutoMovieMotionHumanPosture,
+      t: number,
+    ): ReturnType<IAuthoredHumanTrunkDirection["azimuth"]> {
       const way: ReturnType<typeof wayTo> = live && (t !== start || posture !== opening)
         ? wayTo(posture, t)
         : { success: true, value: first.value };

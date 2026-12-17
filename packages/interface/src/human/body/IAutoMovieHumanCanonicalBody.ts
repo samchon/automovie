@@ -4,8 +4,8 @@ import type { IAutoMoviePhysicalProfile } from "../../physics/IAutoMoviePhysical
 import type { IAutoMoviePose } from "../../pose/IAutoMoviePose";
 import type { AutoMovieHumanoidBone } from "../../skeleton/AutoMovieHumanoidBone";
 import type { IAutoMovieSkeleton } from "../../skeleton/IAutoMovieSkeleton";
-import type { IAutoMovieHumanBindBone } from "../skeleton/IAutoMovieHumanBindBone";
 import type { IAutoMovieHumanBodyAnthropometry } from "../anthropometry/IAutoMovieHumanBodyAnthropometry";
+import type { IAutoMovieHumanBindBone } from "../skeleton/IAutoMovieHumanBindBone";
 import type { IAutoMovieHumanBonePlacement } from "../skeleton/IAutoMovieHumanBonePlacement";
 
 /**

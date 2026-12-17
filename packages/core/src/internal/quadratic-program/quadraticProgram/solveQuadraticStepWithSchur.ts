@@ -55,7 +55,9 @@ export function solveQuadraticStepWithSchur(
     for (let row: number = equalities; row < m; row++) {
       const zr: number = stateZ[row]!;
       const off: number =
-        (stateS[row]! * zr + damping * affineS[row]! * affineZ[row]! + negSigmaMu) /
+        (stateS[row]! * zr +
+          damping * affineS[row]! * affineZ[row]! +
+          negSigmaMu) /
         zr;
       offset[row] = off;
       rhs[n + row] = off + negContraction * rz[row]!;

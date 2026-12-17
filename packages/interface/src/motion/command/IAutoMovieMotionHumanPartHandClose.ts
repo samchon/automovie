@@ -1,7 +1,9 @@
 import type { IAutoMovieMotionHumanHand } from "../human/hand/IAutoMovieMotionHumanHand";
 
 /** Close the digits on a site and optionally open them again. */
-export interface IAutoMovieMotionHumanPartHandClose<Instant extends string = string> {
+export interface IAutoMovieMotionHumanPartHandClose<
+  Instant extends string = string,
+> {
   /** Bind the native operation on the reached action. */
   readonly type: "handClose";
 

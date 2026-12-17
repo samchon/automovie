@@ -58,7 +58,11 @@ export function createRecoveryChartBoundary(
     word: readonly string[],
     pointsMm: readonly Readonly<AutoMovieVector3Tuple>[],
   ): ReturnType<IAutoMovieRecoveryChartBoundary.IResult["get"]> => {
-    function refuse(path: string, observed: unknown, reason: string): IAutoMovieResult.IFailure<null, IAutoMovieRecoveryError.IAdmission> {
+    function refuse(
+      path: string,
+      observed: unknown,
+      reason: string,
+    ): IAutoMovieResult.IFailure<null, IAutoMovieRecoveryError.IAdmission> {
       return refuseRecoveryAdmission(
         path,
         observed,
@@ -83,10 +87,13 @@ export function createRecoveryChartBoundary(
       const id: string = word[i]!;
       const observed: Readonly<AutoMovieVector3Tuple> = pointsMm[i]!;
       const previous: Readonly<AutoMovieVector3Tuple> | undefined =
-        corners.get(id)?.point ?? (i === last && word[0] === id ? pointsMm[0] : undefined);
+        corners.get(id)?.point ??
+          (i === last && word[0] === id ? pointsMm[0] : undefined);
       if (
         previous &&
-        (previous[0] !== observed[0] || previous[1] !== observed[1] || previous[2] !== observed[2])
+        (previous[0] !== observed[0] ||
+          previous[1] !== observed[1] ||
+          previous[2] !== observed[2])
       )
         return refuse(
           `$input.pointsMm[${i}]`, { id, previous, observed },
@@ -178,7 +185,9 @@ export function createRecoveryChartBoundary(
         return {
           ...fitted,
           value: null,
-          errors: fitted.errors.map((finding): IAutoMovieRecoveryError.IAdmission => {
+          errors: fitted.errors.map((
+            finding,
+          ): IAutoMovieRecoveryError.IAdmission => {
             const index: RegExpMatchArray | null = finding.path.match(/^\$input\.pointsMm\[(\d+)\]$/);
             return index !== null && reversed
               ? { ...finding, path: `$input.pointsMm[${last - Number(index[1])}]` }

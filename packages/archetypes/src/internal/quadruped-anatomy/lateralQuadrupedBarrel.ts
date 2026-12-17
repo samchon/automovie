@@ -9,7 +9,9 @@ import type { IQuadrupedBarrelBar } from "./IQuadrupedBarrelBar";
  * @param bar The posed barrel.
  * @returns The part's own X.
  */
-export function lateralQuadrupedBarrel(bar: Pick<IQuadrupedBarrelBar, "frame">): IAutoMovieVector3 {
+export function lateralQuadrupedBarrel(
+  bar: Pick<IQuadrupedBarrelBar, "frame">,
+): IAutoMovieVector3 {
   return AutoMovieCoreQuaternion.rotateVector(bar.frame.rotation, {
     x: 1,
     y: 0,

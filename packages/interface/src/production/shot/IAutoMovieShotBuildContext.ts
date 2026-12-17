@@ -1,12 +1,12 @@
 import type { IAutoMovieModel } from "../../model/IAutoMovieModel";
 import type { IAutoMovieProductionLighting } from "../../scene/IAutoMovieProductionLighting";
-import type { IAutoMovieCompiledFormation } from "../formation/IAutoMovieCompiledFormation";
-import type { IAutoMovieCompiledInstanceSet } from "../subject/IAutoMovieCompiledInstanceSet";
 import type { IAutoMovieDerivedArtifactSource } from "../delivery/IAutoMovieDerivedArtifactSource";
+import type { IAutoMovieCompiledFormation } from "../formation/IAutoMovieCompiledFormation";
 import type { IAutoMovieFormationDesign } from "../formation/IAutoMovieFormationDesign";
-import type { IAutoMovieShotContract } from "./IAutoMovieShotContract";
 import type { IAutoMovieSourceOracle } from "../scene/IAutoMovieSourceOracle";
 import type { IAutoMovieWorldDesign } from "../scene/IAutoMovieWorldDesign";
+import type { IAutoMovieCompiledInstanceSet } from "../subject/IAutoMovieCompiledInstanceSet";
+import type { IAutoMovieShotContract } from "./IAutoMovieShotContract";
 
 /**
  * Host-supplied design and compact runtime inputs read by subject render

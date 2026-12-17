@@ -112,7 +112,9 @@ export function createQuadrupedRideClock(
   const order: readonly AutoMovieArchetypeQuadrupedGait.Gait[] =
     species.table.order;
   const ranges: readonly AutoMovieArchetypeQuadrupedGait.IRangeResult[] = order.map(
-    (gait: AutoMovieArchetypeQuadrupedGait.Gait): AutoMovieArchetypeQuadrupedGait.IRangeResult =>
+    (
+      gait: AutoMovieArchetypeQuadrupedGait.Gait,
+    ): AutoMovieArchetypeQuadrupedGait.IRangeResult =>
       rangeQuadrupedGaitArchetype(species, gait, withers),
   );
   function boundaries(pattern: RegExp): number[] {
@@ -162,7 +164,8 @@ export function createQuadrupedRideClock(
     const prepared: ReturnType<typeof prepareTimingQuadrupedGaitArchetype> =
       prepareTimingQuadrupedGaitArchetype(species, gait, tempo, withers);
     // The ride only needs the clocks selected by its stride decisions.
-    if (!prepared.success) return (): ReturnType<QuadrupedRideClockTimingReader> => prepared;
+    if (!prepared.success)
+      return (): ReturnType<QuadrupedRideClockTimingReader> => prepared;
     const timing: AutoMovieArchetypeQuadrupedGait.TimingReader = prepared.value;
     const limits: AutoMovieArchetypeQuadrupedGait.IRangeResult | undefined = ranges[index];
     const slower: readonly AutoMovieArchetypeQuadrupedGait.IRangeResult[] = ranges.slice(
@@ -181,7 +184,8 @@ export function createQuadrupedRideClock(
         limits === undefined || trajectory.deceleration === undefined
           ? undefined
           : limits.minimum ** 2 / (2 * trajectory.deceleration);
-    const next: AutoMovieArchetypeQuadrupedGait.Gait | undefined = order[index + 1];
+    const next: AutoMovieArchetypeQuadrupedGait.Gait | undefined = order[index +
+      1];
     const enter: IAutoMovieGaitTable.IChange | undefined =
         index < 0 ? undefined : species.table.gaits[gait]?.change;
     const leave: IAutoMovieGaitTable.IChange | undefined =
@@ -215,7 +219,13 @@ export function createQuadrupedRideClock(
         const named: boolean =
             trajectory.legs[legIndexQuadrupedRideAdmission(plan, state.distance)]
               ?.gait !== undefined;
-        if (speed > 0 && speed < (floor ?? limits.minimum) && (index === 0 || !named))
+        if (
+          speed > 0 &&
+          speed < (floor ??
+          limits.minimum) &&
+          (index === 0 ||
+          !named)
+        )
             speed = limits.minimum;
       }
       if (index >= 0 && (speed < limits.minimum || speed > limits.maximum)) {
@@ -228,7 +238,9 @@ export function createQuadrupedRideClock(
             ranges[adjacent] === undefined
               ? undefined
               : beyond.find(
-                  (range: AutoMovieArchetypeQuadrupedGait.IRangeResult): boolean =>
+                  (
+                    range: AutoMovieArchetypeQuadrupedGait.IRangeResult,
+                  ): boolean =>
                     speed >= range.minimum && speed <= range.maximum,
                 );
         const change: IAutoMovieGaitTable.IChange | undefined =

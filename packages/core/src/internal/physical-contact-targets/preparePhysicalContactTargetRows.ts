@@ -49,7 +49,11 @@ export function preparePhysicalContactTargetRows(
   const selfOf = deferPhysicalContactPreparation(() =>
     preparePhysicalContactTargetRowsSelf(fixed, profile),
   );
-  return (moment, readInitial, scope): IAutoMovieResult<IPhysicalContactTargetRowsPrepared, IAutoMoviePhysicalSimulationError, null> => {
+  return (
+    moment,
+    readInitial,
+    scope,
+  ): IAutoMovieResult<IPhysicalContactTargetRowsPrepared, IAutoMoviePhysicalSimulationError, null> => {
     const input: PhysicalContactTargetRowsInput = { ...fixed, ...moment };
     const supportRows: PhysicalContactTargetRowList[] = supportOf()(
       input.supports ?? [],
@@ -101,7 +105,9 @@ export function preparePhysicalContactTargetRows(
     if (!prepared.success) return prepared;
     const relationships: IAutoMoviePhysicalContactBindingRows.IResult = prepared.value;
     const points: IPhysicalContactTargetRowsPrepared["points"] = bounds.map(
-    (bound: IAutoMoviePhysicalPointBound): IPhysicalContactTargetRowsPrepared["points"][number] => {
+    (
+      bound: IAutoMoviePhysicalPointBound,
+    ): IPhysicalContactTargetRowsPrepared["points"][number] => {
       const sameBody: boolean = bound.reference.body === input.body;
       const peer: IPhysicalContactPoseReference | undefined = sameBody
         ? undefined
@@ -118,7 +124,9 @@ export function preparePhysicalContactTargetRows(
       const linearizeInterval = prepareLinearizePhysicalInterval(
         bound.minimum, bound.maximum,
       );
-      const project: PhysicalContactTargetRowsPoseRead<number> = (poses: IAutoMoviePoses): number =>
+      const project: PhysicalContactTargetRowsPoseRead<number> = (
+        poses: IAutoMoviePoses,
+      ): number =>
         projectPoint(
           peer?.key !== undefined
             ? {
@@ -147,7 +155,9 @@ export function preparePhysicalContactTargetRows(
         rows: {
           bones: names,
           measure,
-          linearize: (poses: IAutoMoviePoses): PhysicalContactTargetRowsPoseRead<number[]> => {
+          linearize: (
+            poses: IAutoMoviePoses,
+          ): PhysicalContactTargetRowsPoseRead<number[]> => {
             const interval: (value: number) => number[] =
               linearizeInterval(project(poses));
             return (probe: IAutoMoviePoses): number[] =>
@@ -167,10 +177,14 @@ export function preparePhysicalContactTargetRows(
     initial: seed,
     rows: [
       ...relationships.map(
-        (relationship: (typeof relationships)[number]): PhysicalContactTargetRowList =>
+        (
+          relationship: (typeof relationships)[number],
+        ): PhysicalContactTargetRowList =>
           relationship.rows,
       ),
-      ...points.map((point: (typeof points)[number]): PhysicalContactTargetRowList => point.rows),
+      ...points.map((
+        point: (typeof points)[number],
+      ): PhysicalContactTargetRowList => point.rows),
       ...self,
       ...supports,
     ],
@@ -227,13 +241,17 @@ export function preparePhysicalContactTargetRows(
     };
     return { success: true, value };
 
-    function scoped(row: PhysicalContactTargetRowList): PhysicalContactTargetRowList {
+    function scoped(
+      row: PhysicalContactTargetRowList,
+    ): PhysicalContactTargetRowList {
       return {
         bones: row.bones.map(key),
         rigidInvariant: row.rigidInvariant,
         measure: (poses: IAutoMoviePoses): number[] =>
           row.measure(scope!.local(poses)),
-        linearize: (poses: IAutoMoviePoses): PhysicalContactTargetRowsPoseRead<number[]> => {
+        linearize: (
+          poses: IAutoMoviePoses,
+        ): PhysicalContactTargetRowsPoseRead<number[]> => {
           const model: PhysicalContactTargetRowsPoseRead<number[]> = row.linearize(
             scope!.local(poses),
           );

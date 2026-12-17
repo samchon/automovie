@@ -5,8 +5,8 @@ import type {
 
 import { humanEyelidPortBand } from "../head/eyelid-port/humanEyelidPortBand";
 import type { IHumanHarmonicField } from "../skin-rig/IHumanHarmonicField";
-import type { IPrepareHumanSkinOptions } from "../skin-rig/IPrepareHumanSkinOptions";
 import type { IHumanHarmonicProfile } from "../skin-rig/IHumanHarmonicProfile";
+import type { IPrepareHumanSkinOptions } from "../skin-rig/IPrepareHumanSkinOptions";
 import { prepareHumanHarmonicField } from "../skin-rig/prepareHumanHarmonicField";
 import { HUMAN_LID_LAW } from "./HUMAN_LID_LAW";
 import type { IHumanLidPoint } from "./IHumanLidPoint";
@@ -97,13 +97,20 @@ export function prepareHumanLidSurface(
   // A blink moves a complementary fraction of each local opening.
   // Remove its contribution at the pupil from the common rotation.
   // See docs/sources/eyelid-closure.md.
-  const blink: number = HUMAN_LID_LAW.channels.blink.upper.flexion / HUMAN_LID_LAW.contact;
+  const blink: number = HUMAN_LID_LAW.channels.blink.upper.flexion /
+    HUMAN_LID_LAW.contact;
   prepareHumanLidSeam(margins, points, blink, matched, splits, opening);
   const width: number = side.contact * Math.PI / 180;
   const blinkPitch: number = (blink - 0.5) * width;
   const owner = owners[coordinates[3 * margins[0][0]!]!]!;
   prepareHumanLidShelf(
-    points, columns, coordinates, opening, width, host, stations?.[owner]?.anterior,
+    points,
+    columns,
+    coordinates,
+    opening,
+    width,
+    host,
+    stations?.[owner]?.anterior,
   );
   const free: Uint8Array = new Uint8Array(coincident.length);
   for (const v of lining) free[coincident[v]!] = 1;
@@ -126,7 +133,11 @@ export function prepareHumanLidSurface(
     const c: number = indices[k + 2]!;
     if (liningMask[a] === 1 && liningMask[b] === 1 && liningMask[c] === 1)
       inner.push(a, b, c);
-    else if (skin[coincident[a]!] || skin[coincident[b]!] || skin[coincident[c]!])
+    else if (
+      skin[coincident[a]!] ||
+      skin[coincident[b]!] ||
+      skin[coincident[c]!]
+    )
       exterior.push(a, b, c);
   }
   const shared: Set<number> = new Set(matched.keys());
@@ -175,7 +186,10 @@ export function prepareHumanLidSurface(
   // PBRT 4e §6.8. Estimate the interval from the two affine row
   // products and one inverse linear product in the skin round trip.
   const nu: number = (4 + 3 + 4) * Number.EPSILON / 2;
-  const error: number = (Math.hypot(...side.centre) + side.equator) * nu / (1 - nu);
+  const error: number = (Math.hypot(...side.centre) +
+    side.equator) * nu /
+    (1 -
+    nu);
   function project(
     samples: ReadonlyMap<number, IHumanLidSample>,
     radius: (x: number, y: number, z: number) => number,
@@ -191,7 +205,8 @@ export function prepareHumanLidSurface(
       const latitude: number = point.latitude + close * point.spread;
       p[2] = Math.sin(latitude);
       const elevation: number =
-        point.elevation + closure * point.turn + close * point.roll - common * turn(p[2]);
+        point.elevation + closure * point.turn + close * point.roll -
+          common * turn(p[2]);
       const cos: number = Math.cos(latitude);
       p[0] = cos * Math.cos(elevation);
       p[1] = cos * Math.sin(elevation);

@@ -10,8 +10,12 @@ import { TABLE_LEG_RADIUS } from "./TABLE_LEG_RADIUS";
 export function emitTableSolids(
   top: ITableTopFace,
   builder: {
-    box(...args: Parameters<AutoMovieArchetypeBuilder<string, string>["box"]>): void;
-    rod(...args: Parameters<AutoMovieArchetypeBuilder<string, string>["rod"]>): void;
+    box(
+      ...args: Parameters<AutoMovieArchetypeBuilder<string, string>["box"]>
+    ): void;
+    rod(
+      ...args: Parameters<AutoMovieArchetypeBuilder<string, string>["rod"]>
+    ): void;
   },
 ): void {
   const { length, height, depth, slab } = top;
@@ -34,7 +38,8 @@ export function emitTableSolids(
           AutoMovieCoreVector3.create(wide, height - slab, deep),
           AutoMovieCoreVector3.create(
             solid.x * (length / 2 - TABLE_LEG_INSET - wide / 2),
-            (height - slab) / 2, 0,
+            (height - slab) / 2,
+            0,
           ),
           { color: "#a9825a" },
         );
@@ -54,7 +59,8 @@ export function emitTableSolids(
         const x: number = solid.x * (length / 2 - TABLE_LEG_INSET);
         const z: number = solid.z * (depth / 2 - TABLE_LEG_INSET);
         builder.rod(
-          id, TABLE_LEG_RADIUS,
+          id,
+          TABLE_LEG_RADIUS,
           AutoMovieCoreVector3.create(x, 0, z),
           AutoMovieCoreVector3.create(x, height - slab, z),
           { color: "#a9825a" },

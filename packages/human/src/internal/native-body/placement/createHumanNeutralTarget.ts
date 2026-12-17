@@ -27,7 +27,10 @@ export function createHumanNeutralTarget(
   referenceKeepPattern: RegExp = /toe\.(proximal|distal)$/,
 ): (name: string) => AutoMovieMatrix3Tuple {
   const boundSet: ReadonlySet<string> = new Set(boundJoints);
-  const keep: RegExp = new RegExp(referenceKeepPattern.source, referenceKeepPattern.flags);
+  const keep: RegExp = new RegExp(
+    referenceKeepPattern.source,
+    referenceKeepPattern.flags,
+  );
   const reference: Map<string, AutoMovieMatrix3Tuple> = new Map();
   for (const joint of chain)
     if (boundSet.has(joint.name)) reference.set(joint.name, joint.rotation);
@@ -47,7 +50,9 @@ export function createHumanNeutralTarget(
     }
     keep.lastIndex = 0;
     if (keep.test(name)) {
-      const refRotation: AutoMovieMatrix3Tuple | undefined = reference.get(name);
+      const refRotation: AutoMovieMatrix3Tuple | undefined = reference.get(
+        name,
+      );
       if (refRotation === undefined)
         throw new Error("neutral target: missing reference joint " + name);
       resolved.set(name, refRotation);

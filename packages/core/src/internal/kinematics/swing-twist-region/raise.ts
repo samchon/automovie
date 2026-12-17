@@ -14,7 +14,8 @@ export function raise(table: Float64Array): Float64Array {
   const raised: Float64Array = new Float64Array(SWING_TWIST_RAYS);
   const width: number = 360 / SWING_TWIST_RAYS;
   let top: number = 0;
-  for (let ray: number = 0; ray < SWING_TWIST_RAYS; ++ray) top = Math.max(top, table[ray]!);
+  for (let ray: number = 0; ray < SWING_TWIST_RAYS; ++ray)
+    top = Math.max(top, table[ray]!);
   for (let ray: number = 0; ray < SWING_TWIST_RAYS; ++ray) {
     let most: number = 0;
     for (let apart: number = 0; 2 * apart <= SWING_TWIST_RAYS; ++apart) {

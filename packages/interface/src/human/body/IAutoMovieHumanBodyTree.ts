@@ -1,7 +1,7 @@
 import type { IAutoMovieConstructionNode } from "../../construction/assembly/IAutoMovieConstructionNode";
 import type { IAutoMovieLoftChain } from "../../construction/assembly/IAutoMovieLoftChain";
-import type { IAutoMovieSolidBody } from "../../construction/solid/IAutoMovieSolidBody";
 import type { IAutoMovieViewPart } from "../../construction/chart/IAutoMovieViewPart";
+import type { IAutoMovieSolidBody } from "../../construction/solid/IAutoMovieSolidBody";
 import type { IAutoMovieHumanMassSource } from "../anthropometry/IAutoMovieHumanMassSource";
 
 /**

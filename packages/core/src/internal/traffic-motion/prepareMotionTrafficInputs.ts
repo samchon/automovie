@@ -25,7 +25,12 @@ export function prepareMotionTrafficInputs(
   if (!(start < end))
     return refuseKernel("seconds", "end", end, "End after the start.");
   // A step that vanishes beside the start leaves no second sample.
-  if (step <= 0 || count < 1 || count >= powBinary64(2, 32) - 1 || start + step <= start)
+  if (
+    step <= 0 ||
+    count < 1 ||
+    count >= powBinary64(2, 32) - 1 ||
+    start + step <= start
+  )
     return refuseKernel("seconds", "step", step, "Choose a resolvable step and shorter window.");
   const spread: number = props.spread ?? 0.1;
   if (spread < 0 || spread >= 1)
@@ -50,7 +55,8 @@ export function prepareMotionTrafficInputs(
       ? undefined
       : slots.get(lane.right);
     if ((lane.left !== undefined && left === undefined) ||
-        (lane.right !== undefined && right === undefined) || left === index || right === index)
+        (lane.right !== undefined &&
+          right === undefined) || left === index || right === index)
       return refuseKernel("lanes", `lanes[${index}]`, index, "Name a different, known adjacent lane.");
     const next: number[] = [];
     for (const id of lane.next ?? []) {
@@ -92,7 +98,11 @@ export function prepareMotionTrafficInputs(
     if (vehicle.distance < 0 || vehicle.distance > source.path.length)
       return refuseKernel("vehicles", `${axis}.distance`, vehicle.distance, "Move the front onto the lane.",
         { minimum: 0, maximum: source.path.length, unit: "m" });
-    if (vehicle.length <= 0 || vehicle.width <= 0 || vehicle.width > source.width)
+    if (
+      vehicle.length <= 0 ||
+      vehicle.width <= 0 ||
+      vehicle.width > source.width
+    )
       return refuseKernel("vehicles", axis, index, "Use positive dimensions and a lane wide enough for the vehicle.");
     const haste: number = vehicle.haste ?? 1;
     if (vehicle.speed < 0 || haste <= 0)
@@ -134,7 +144,12 @@ export function prepareMotionTrafficInputs(
     const record: IPrepareMotionTrafficInputsTrafficLane | undefined = lane === undefined
       ? undefined
       : lanes[lane];
-    if (lane === undefined || record === undefined || source.distance < 0 || source.distance > record.source.path.length)
+    if (
+      lane === undefined ||
+      record === undefined ||
+      source.distance < 0 ||
+      source.distance > record.source.path.length
+    )
       return refuseKernel("lanes", `signals[${index}]`, source.distance, "Place the stop line on an existing lane.");
     record.controls.push(source.distance);
     signals.push({ lane, source });
@@ -174,8 +189,14 @@ export function prepareMotionTrafficInputs(
 }
 
 /** Vary each authored driver figure independently in its own seeded stream. */
-function varyDriver(driver: Traffic.IDriver, random: IAutoMovieRandom, spread: number): Traffic.IDriver {
-  const factor = (i: number): number => 1 + spread * (2 * random.uint32(i) / powBinary64(2, 32) - 1);
+function varyDriver(
+  driver: Traffic.IDriver,
+  random: IAutoMovieRandom,
+  spread: number,
+): Traffic.IDriver {
+  const factor = (i: number): number => 1 +
+    spread * (2 * random.uint32(i) / powBinary64(2, 32) -
+    1);
   return {
     headway: driver.headway * factor(0),
     gap: driver.gap * factor(1),

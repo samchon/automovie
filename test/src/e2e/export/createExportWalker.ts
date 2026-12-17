@@ -1,11 +1,24 @@
-import { AutoMovieCoreHumanoidJointAxes, AutoMovieCoreHumanoidRestFrame, AutoMovieCoreKinematics } from "@automovie/core";
+import {
+  AutoMovieCoreHumanoidJointAxes,
+  AutoMovieCoreHumanoidRestFrame,
+  AutoMovieCoreKinematics,
+} from "@automovie/core";
 import { AutoMovieExport } from "@automovie/exchange";
-import { AutoMovieHumanCanonicalBody as Body, AutoMovieHumanParameters } from "@automovie/human";
+import {
+  AutoMovieHumanParameters,
+  AutoMovieHumanCanonicalBody as Body,
+} from "@automovie/human";
 import type {
-  IAutoMovieExportSource, IAutoMovieHumanCanonicalBody, IAutoMovieMesh, IAutoMovieModel,
+  IAutoMovieExportSource,
+  IAutoMovieHumanCanonicalBody,
+  IAutoMovieMesh,
+  IAutoMovieModel,
 } from "@automovie/interface";
 import {
-  AutoMovieMotionHumanBody, AutoMovieMotionHumanChain, AutoMovieMotionHumanGait, AutoMovieMotionHumanPerformance,
+  AutoMovieMotionHumanBody,
+  AutoMovieMotionHumanChain,
+  AutoMovieMotionHumanGait,
+  AutoMovieMotionHumanPerformance,
 } from "@automovie/motions";
 import { AutoMovieRenderHumanPolygon as Polygon } from "@automovie/render";
 import assert from "node:assert/strict";
@@ -22,10 +35,18 @@ export function createExportWalker() {
   const restored = AutoMovieHumanParameters.restore(saved.value.identity);
   assert.ok(restored.success);
   assert.deepEqual(restored.value.parameters, input);
-  const original = Body.prepare(M_AVERAGE.params, { id: "original", mass: M_AVERAGE.mass });
-  const eyes = ["leftEye", "rightEye"].map((id) => original.joints.find(({ bone }) => bone === id)!.position);
+  const original = Body.prepare(M_AVERAGE.params, {
+    id: "original",
+    mass: M_AVERAGE.mass,
+  });
+  const eyes = ["leftEye", "rightEye"].map(
+    (id) => original.joints.find(({ bone }) => bone === id)!.position,
+  );
   const subject = "walker";
-  const body = Body.prepare(restored.value.parameters, { id: subject, mass: M_AVERAGE.mass });
+  const body = Body.prepare(restored.value.parameters, {
+    id: subject,
+    mass: M_AVERAGE.mass,
+  });
   const { skeleton } = body;
   const take = AutoMovieMotionHumanPerformance.prepare({
     seed: "sdk-human-export",
@@ -40,12 +61,16 @@ export function createExportWalker() {
   if (!take.success) assert.fail(JSON.stringify(take.errors));
   const pose = take.value.pose(subject);
   const duration = take.value.end;
-  assert.ok(duration > 0 && duration < 2, "The binary32 half-step assumes a sub-two-second walk.");
+  assert.ok(
+    duration > 0 && duration < 2,
+    "The binary32 half-step assumes a sub-two-second walk.",
+  );
   const boundaries = new Set([0, duration]);
   for (const segment of take.value.segments(subject)) {
     assert.ok(!segment.attempted);
     boundaries.add(segment.entryTime).add(segment.end);
-    for (const event of segment.motion.events) boundaries.add(segment.offset + event.time);
+    for (const event of segment.motion.events)
+      boundaries.add(segment.offset + event.time);
   }
   const times = [...boundaries].sort((a, b) => a - b);
   const instants = new Set(times);
@@ -72,11 +97,20 @@ export function createExportWalker() {
   const display = Body.prepareDisplay(body);
   const drawing = Polygon.build(Body.display(body));
   const model: IAutoMovieModel = {
-    id: subject, name: null, origin: "generated", skeleton, body: null, asset: null, materials: [], parts: [],
+    id: subject,
+    name: null,
+    origin: "generated",
+    skeleton,
+    body: null,
+    asset: null,
+    materials: [],
+    parts: [],
   };
   const reference: number[] = [];
   const resolve = AutoMovieCoreKinematics.prepareResolvePose(
-    skeleton, AutoMovieCoreHumanoidJointAxes, AutoMovieCoreHumanoidRestFrame,
+    skeleton,
+    AutoMovieCoreHumanoidJointAxes,
+    AutoMovieCoreHumanoidRestFrame,
   );
   const frames = [];
   const radii = skeleton.bones.map(() => 0);
@@ -86,16 +120,23 @@ export function createExportWalker() {
     const origins: THREE.Vector3[] = [];
     for (const { parent, rest } of skeleton.bones) {
       const origin = new THREE.Vector3().copy(rest.translation);
-      if (parent) origin.add(origins[skeleton.bones.findIndex(({ bone }) => bone === parent)]!);
+      if (parent)
+        origin.add(origins[skeleton.bones.findIndex(({ bone }) => bone === parent)]!);
       origins.push(origin);
     }
     const vertex = new THREE.Vector3();
     for (let i = 0; i < mesh.positions.length; i += 3) {
       const joint = mesh.skin!.boneIndices[4 * (i / 3)]!;
-      radii[joint] = Math.max(radii[joint]!, vertex.fromArray(mesh.positions, i).distanceTo(origins[joint]!));
+      radii[joint] =
+        Math.max(radii[joint]!, vertex.fromArray(mesh.positions, i).distanceTo(origins[joint]!));
     }
     model.parts.push({
-      id: "body", name: null, attachedBone: null, material: null, transform: null, geometry: { type: "mesh", mesh },
+      id: "body",
+      name: null,
+      attachedBone: null,
+      material: null,
+      transform: null,
+      geometry: { type: "mesh", mesh },
     });
     // Compare the independently posed display, in registered coordinates,
     // with the recipient's skin. Reflection exchanges X and Z.
@@ -104,7 +145,10 @@ export function createExportWalker() {
       const frame = pose(t);
       assert.ok(!frame.compression && frame.root);
       frames.push({ root: frame.root, joints: resolve(frame) });
-      drawing.setPose({ posed: display.posed(frame), compression: frame.compression });
+      drawing.setPose({
+        posed: display.posed(frame),
+        compression: frame.compression,
+      });
       drawing.object.updateMatrixWorld(true);
       for (const part of drawing.parts.values()) {
         const positions = part.geometry.getAttribute("position");
@@ -143,7 +187,9 @@ export function createExportWalker() {
       assert.ok(frame.root);
       const { translation: p, rotation: q } = frame.root;
       const rotations = new Map(resolve(frame).map((joint) => [joint.bone, joint.localRotation]));
-      const row = [[p.x, p.y, p.z], [q.x, q.y, q.z, q.w], ...skeleton.bones.map(({ bone }) => {
+      const row = [[p.x, p.y, p.z], [q.x, q.y, q.z, q.w], ...skeleton.bones.map((
+        { bone },
+      ) => {
         const r = rotations.get(bone)!;
         return [r.x, r.y, r.z, r.w];
       })];
@@ -152,21 +198,37 @@ export function createExportWalker() {
     },
   };
   return {
-    probes, reference, width, eyes, frames, radii, skeleton,
+    probes,
+    reference,
+    width,
+    eyes,
+    frames,
+    radii,
+    skeleton,
     walk: {
-      times, tracks: skeleton.bones.length + 2,
-      eyes: ["leftEye", "rightEye"].map((id) => skeleton.bones.findIndex(({ bone }) => bone === id)),
+      times,
+      tracks: skeleton.bones.length + 2,
+      eyes: ["leftEye", "rightEye"].map((id) =>
+        skeleton.bones.findIndex(({ bone }) => bone === id),
+      ),
       arm: skeleton.bones.findIndex(({ bone }) => bone === "leftUpperArm"),
-      finger: skeleton.bones.findIndex(({ bone }) => bone === "leftMiddleDistal"),
+      finger: skeleton.bones.findIndex(
+        ({ bone }) => bone === "leftMiddleDistal",
+      ),
     },
     deliver: (format: "gltf" | "glb") => deliver(model, clip, format),
   };
 }
 
 /** Reflect each module into scene space, reversing the winding and retaining its actual carrier. */
-function bind(body: IAutoMovieHumanCanonicalBody.IBody, drawing: Polygon.IDrawing): IAutoMovieMesh {
+function bind(
+  body: IAutoMovieHumanCanonicalBody.IBody,
+  drawing: Polygon.IDrawing,
+): IAutoMovieMesh {
   const joints = body.skeleton.bones.map(({ bone }) => bone);
-  const carriers = new Map<string, number>(body.joints.map(({ bone, carrier }) => [bone, joints.indexOf(carrier)]));
+  const carriers = new Map<string, number>(
+    body.joints.map(({ bone, carrier }) => [bone, joints.indexOf(carrier)]),
+  );
   const positions: number[] = [], indices: number[] = [], weights: number[] = [], boneIndices: number[] = [];
   const reflection = new THREE.Matrix4().fromArray(Body.REFLECTION);
   const v = new THREE.Vector3();
@@ -177,7 +239,9 @@ function bind(body: IAutoMovieHumanCanonicalBody.IBody, drawing: Polygon.IDrawin
     const source = part.geometry.getAttribute("position");
     const offset = positions.length / 3;
     for (let i = 0; i < source.count; ++i) {
-      v.fromBufferAttribute(source, i).applyMatrix4(part.matrixWorld).applyMatrix4(reflection);
+      v.fromBufferAttribute(source, i).applyMatrix4(part.matrixWorld).applyMatrix4(
+        reflection,
+      );
       positions.push(v.x, v.y, v.z);
       weights.push(1, 0, 0, 0);
       boneIndices.push(joint, 0, 0, 0);
@@ -185,10 +249,20 @@ function bind(body: IAutoMovieHumanCanonicalBody.IBody, drawing: Polygon.IDrawin
     for (let i = 0; i < faces.count; i += 3)
       indices.push(offset + faces.getX(i), offset + faces.getX(i + 2), offset + faces.getX(i + 1));
   }
-  return { positions, indices, normals: null, uvs: null, skin: { joints, weights, boneIndices } };
+  return {
+    positions,
+    indices,
+    normals: null,
+    uvs: null,
+    skin: { joints, weights, boneIndices },
+  };
 }
 
-async function deliver(model: IAutoMovieModel, clip: IAutoMovieExportSource.IClip, format: "glb" | "gltf") {
+async function deliver(
+  model: IAutoMovieModel,
+  clip: IAutoMovieExportSource.IClip,
+  format: "glb" | "gltf",
+) {
   const admitted = AutoMovieExport.admit({
     request: {
       type: "model", model: model.id, revision: clip.id,

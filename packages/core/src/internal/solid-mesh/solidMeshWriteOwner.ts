@@ -3,9 +3,9 @@ import type {
   IAutoMovieSolidSurface,
 } from "@automovie/interface";
 
-import { solidMeshTessellatePoint } from "./solidMeshTessellatePoint";
 import type { ISolidMeshWithAuthorities } from "./ISolidMeshWithAuthorities";
 import { SOLID_MESH_AUTHORITIES } from "./SOLID_MESH_AUTHORITIES";
+import { solidMeshTessellatePoint } from "./solidMeshTessellatePoint";
 
 export function solidMeshWriteOwner(
   mesh: ISolidMeshWithAuthorities,
@@ -21,7 +21,10 @@ export function solidMeshWriteOwner(
   if (authorities !== undefined) authorities[mesh.owners.length] = surface;
   mesh.owners.push({
     name: surface.name,
-    point: (a: number, b: number): ReturnType<IAutoMovieSolidMesh.IOwner["point"]> =>
+    point: (
+      a: number,
+      b: number,
+    ): ReturnType<IAutoMovieSolidMesh.IOwner["point"]> =>
       solidMeshTessellatePoint(surface, a, b),
   });
   return mesh.owners.length - 1;

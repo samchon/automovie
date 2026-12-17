@@ -160,9 +160,18 @@ function build(
     ...(held < performance.end ? [[performance.end, "end"] as [number, string]] : []),
   ]);
   for (const event of [release, contact]) {
-    for (let frame: number = Math.floor(event * 32) - 1; frame <= Math.ceil(event * 32) + 1; ++frame) {
+    for (
+      let frame: number = Math.floor(event * 32) -
+      1;
+      frame <= Math.ceil(event * 32) + 1;
+      ++frame
+    ) {
       const time: number = frame / 32;
-      if (time >= 0 && time <= performance.end && !times.some((item) => item.time === time))
+      if (
+        time >= 0 &&
+        time <= performance.end &&
+        !times.some((item) => item.time === time)
+      )
         times.push({ time, label: frame + "f" });
     }
   }

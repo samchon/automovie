@@ -4,7 +4,9 @@ import type {
 } from "@automovie/interface";
 
 /** Return an owned normalized partition from zero to one. */
-export function computeRecoveryEventCurveKnots(arc: IAutoMovieRecoveryEventCurveArc): number[] {
+export function computeRecoveryEventCurveKnots(
+  arc: IAutoMovieRecoveryEventCurveArc,
+): number[] {
   if (!arc.pieces.length)
     throw new Error("An arc requires positive piece widths");
   for (const p of arc.pieces)

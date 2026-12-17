@@ -566,7 +566,11 @@ function checkSkinSubStages(
         }
       }
     }
-    if (stage === "encode" && typeof subStage === "string" && subStage.length > 0)
+    if (
+      stage === "encode" &&
+      typeof subStage === "string" &&
+      subStage.length > 0
+    )
       encodeRecords.set(subStage, entry);
   }
 
@@ -598,7 +602,8 @@ function checkSkinSubStages(
     if (planCounts === null) {
       missing.push("skinProfile.encode.planAndJson.counts: expected object");
     } else {
-      if (isPositiveInteger(planCounts.tensors)) planTensors = planCounts.tensors;
+      if (isPositiveInteger(planCounts.tensors))
+        planTensors = planCounts.tensors;
       else
         missing.push(
           "skinProfile.encode.planAndJson.counts.tensors: expected positive integer",

@@ -25,7 +25,11 @@ import { humanTrunkPoseFlexionLimit } from "./humanTrunkPoseFlexionLimit";
 export function prepareHumanTrunkPoseKneeAngles(
   ankle: number,
   field: string,
-): (knee: number, heel: number, filmTime?: number) => IAutoMovieResult<IHumanTrunkPoseKneeAngles, IAutoMovieMotionError, null> {
+): (
+  knee: number,
+  heel: number,
+  filmTime?: number,
+) => IAutoMovieResult<IHumanTrunkPoseKneeAngles, IAutoMovieMotionError, null> {
   const dorsiflexion: number = Math.min(
     ankle,
     humanTrunkPoseFlexionLimit(AutoMovieCoreDefaultHumanoidRom.leftFoot),
@@ -33,7 +37,11 @@ export function prepareHumanTrunkPoseKneeAngles(
   const hipRange: number = humanTrunkPoseFlexionLimit(
     AutoMovieCoreDefaultHumanoidRom.leftUpperLeg,
   );
-  return (knee: number, heel: number, filmTime?: number): IAutoMovieResult<IHumanTrunkPoseKneeAngles, IAutoMovieMotionError, null> => {
+  return (
+    knee: number,
+    heel: number,
+    filmTime?: number,
+  ): IAutoMovieResult<IHumanTrunkPoseKneeAngles, IAutoMovieMotionError, null> => {
     const shankTilt: number = dorsiflexion + heel;
     const thighTilt: number = knee - shankTilt;
     if (thighTilt >= hipRange)

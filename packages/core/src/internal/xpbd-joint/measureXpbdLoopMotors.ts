@@ -10,7 +10,10 @@ import type { IXpbdLoopMotorsPair } from "./IXpbdLoopMotorsPair";
  * The anchors' relative velocity (child minus parent) and each axis's
  * relative angular velocity.
  */
-export function measureXpbdLoopMotors(pair: IXpbdLoopMotorsPair, rows: readonly IXpbdLoopMotorRow[]): number[] {
+export function measureXpbdLoopMotors(
+  pair: IXpbdLoopMotorsPair,
+  rows: readonly IXpbdLoopMotorRow[],
+): number[] {
   const u: IAutoMovieVector3 = subtractVector3(
     pair.child.velocityAtPoint(addVector3(pair.child.center, pair.armC)),
     pair.parent.velocityAtPoint(addVector3(pair.parent.center, pair.armP)),

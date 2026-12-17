@@ -6,8 +6,8 @@ import type {
   IAutoMovieHumanLoftAperture,
 } from "@automovie/interface";
 
-import { evaluateHumanEyelid } from "./evaluateHumanEyelid";
 import { humanEyeGlobeDimensions } from "../eye-globe/humanEyeGlobeDimensions";
+import { evaluateHumanEyelid } from "./evaluateHumanEyelid";
 import { humanEyelidRule } from "./humanEyelidRule";
 
 /** Preserve landmarks and bound each contact's outer attachment in projection. */
@@ -18,11 +18,14 @@ export function humanEyelidColumns(
   samples?: number,
 ): IAutoMovieHumanEyelid.IColumns {
   const lid = evaluateHumanEyelid(aperture, eye, true, multiple, samples);
-  const radius: number = humanEyeGlobeDimensions.radial + humanEyelidRule.clearance;
+  const radius: number = humanEyeGlobeDimensions.radial +
+    humanEyelidRule.clearance;
   const squared: number = radius ** 2;
   const offsets: AutoMovieVector3Tuple[] = [];
   const directions: AutoMovieVector3Tuple[] = [];
-  const reaches: number[] = lid.columns.map((sample: IAutoMovieHumanEyelid.ISample): number => {
+  const reaches: number[] = lid.columns.map((
+    sample: IAutoMovieHumanEyelid.ISample,
+  ): number => {
     // The unit outward normal is in the frontal plane. Solve the far exit
     // of |p + t n|² = radius². Rays from the pupil fold when the pupil
     // lies outside a narrow opening, so follow the margin normal instead.

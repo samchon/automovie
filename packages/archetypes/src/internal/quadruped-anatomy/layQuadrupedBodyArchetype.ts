@@ -148,7 +148,10 @@ export function layQuadrupedBodyArchetype<Affordance extends string, D extends s
     AutoMovieArchetypeQuadrupedBody.TAIL;
   const along: (ratio: number) => IAutoMovieVector3 =
     AutoMovieCoreVector3.prepareLerp(dock, tip);
-  caudal.forEach((bone: AutoMovieArchetypeQuadrupedBody.Bone, k: number): void => {
+  caudal.forEach((
+    bone: AutoMovieArchetypeQuadrupedBody.Bone,
+    k: number,
+  ): void => {
     builder.rod(
       bone,
       body.tail.radius * h,
@@ -186,7 +189,10 @@ export function layQuadrupedBodyArchetype<Affordance extends string, D extends s
         { color: coat, opacity: 0, round: false, share: 0 },
       );
     }
-    AutoMovieArchetypeQuadrupedBody.BONES[limb].forEach((bone: AutoMovieArchetypeQuadrupedBody.Bone, k: number): void => {
+    AutoMovieArchetypeQuadrupedBody.BONES[limb].forEach((
+      bone: AutoMovieArchetypeQuadrupedBody.Bone,
+      k: number,
+    ): void => {
       builder.rod(bone, boneRadii[k]! * h, joints[k]!, joints[k + 1]!, {
         color: coat,
         opacity: 0,

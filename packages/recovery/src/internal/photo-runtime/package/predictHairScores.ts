@@ -13,15 +13,23 @@ import type { IHairPlan } from "../photo-hair/IHairPlan";
  * keeping the first maximum. XNNPACK can scan columns first. TFJS WebGL
  * uses >=, so it can choose the last maximum instead.
  */
-export function predictHairScores(model: ArrayBuffer, pixels: Float32Array): tf.Tensor {
+export function predictHairScores(
+  model: ArrayBuffer,
+  pixels: Float32Array,
+): tf.Tensor {
   const length: number = new DataView(model).getUint32(0, true);
-  const plan: IHairPlan = JSON.parse(new TextDecoder().decode(new Uint8Array(model, 4, length)));
+  const plan: IHairPlan = JSON.parse(
+    new TextDecoder().decode(new Uint8Array(model, 4, length)),
+  );
   const offset: number = 4 + 4 * Math.ceil(length / 4);
   return tf.tidy(() => {
     const values = new Map<number, tf.Tensor>();
     values.set(plan.input, tf.tensor4d(pixels, [1, 512, 512, 4]));
     for (const weight of plan.constants) {
-      const count: number = weight.shape.reduce((a: number, b: number): number => a * b, 1);
+      const count: number = weight.shape.reduce(
+        (a: number, b: number): number => a * b,
+        1,
+      );
       const data = new Float32Array(model, offset + weight.offset * 4, count);
       values.set(weight.id, tf.tensor(data, weight.shape));
     }
@@ -33,17 +41,51 @@ export function predictHairScores(model: ArrayBuffer, pixels: Float32Array): tf.
       const bias = values.get(step.inputs[2]!)!;
       switch (step.type) {
         case "conv":
-          values.set(out, tf.tidy(() => tf.add(tf.conv2d(
-            input, filter, step.stride, step.padding, "NHWC", step.dilation,
-          ), bias)));
+          values.set(
+            out,
+            tf.tidy(() =>
+              tf.add(
+                tf.conv2d(
+                  input,
+                  filter,
+                  step.stride,
+                  step.padding,
+                  "NHWC",
+                  step.dilation,
+                ),
+                bias,
+              ),
+            ),
+          );
           break;
         case "depthwise":
-          values.set(out, tf.tidy(() => tf.add(tf.depthwiseConv2d(
-            input, filter, step.stride, step.padding, "NHWC", step.dilation,
-          ), bias)));
+          values.set(
+            out,
+            tf.tidy(() =>
+              tf.add(
+                tf.depthwiseConv2d(
+                  input,
+                  filter,
+                  step.stride,
+                  step.padding,
+                  "NHWC",
+                  step.dilation,
+                ),
+                bias,
+              ),
+            ),
+          );
           break;
         case "transpose":
-          values.set(out, tf.tidy(() => tf.add(tf.conv2dTranspose(input, filter, step.shape, 2, "same"), bias)));
+          values.set(
+            out,
+            tf.tidy(() =>
+              tf.add(
+                tf.conv2dTranspose(input, filter, step.shape, 2, "same"),
+                bias,
+              ),
+            ),
+          );
           break;
         case "prelu":
           values.set(out, tf.prelu(input, other));
@@ -61,11 +103,17 @@ export function predictHairScores(model: ArrayBuffer, pixels: Float32Array): tf.
           break;
         }
         case "unpool":
-          values.set(out, tf.tidy(() => {
-            const [, h, w, c] = step.shape;
-            const indices = tf.reshape(other, [-1, 1]);
-            return tf.reshape(tf.scatterND(indices, tf.reshape(input, [-1]), [h * w * c]), step.shape);
-          }));
+          values.set(
+            out,
+            tf.tidy(() => {
+              const [, h, w, c] = step.shape;
+              const indices = tf.reshape(other, [-1, 1]);
+              return tf.reshape(
+                tf.scatterND(indices, tf.reshape(input, [-1]), [h * w * c]),
+                step.shape,
+              );
+            }),
+          );
           break;
       }
       for (const id of step.release) {

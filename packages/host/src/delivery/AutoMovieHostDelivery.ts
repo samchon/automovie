@@ -1,10 +1,10 @@
-import type { AutoMovieHostFfmpeg } from "../ffmpeg/AutoMovieHostFfmpeg";
 import type {
   IAutoMovieDeliveryContentAudit,
   IAutoMovieLoudnessMeter,
   IAutoMovieProductionVideoProfile,
 } from "@automovie/interface";
 
+import type { AutoMovieHostFfmpeg } from "../ffmpeg/AutoMovieHostFfmpeg";
 import { decodeDelivery } from "../internal/delivery/decodeDelivery";
 import { readMp4DeliveryProbe } from "../internal/delivery/mp4/readMp4DeliveryProbe";
 import { readMp4File } from "../internal/delivery/mp4/readMp4File";

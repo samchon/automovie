@@ -28,7 +28,8 @@ export function prepareHumanReachThread<Instant extends string>(
   const opening: number = props.phases.time(props.times.opening);
   const clear: number = props.phases.time(props.times.clear);
   const end: number = props.phases.end;
-  if (opening <= 0 || clear <= opening || clear > end) return threadTimes(opening);
+  if (opening <= 0 || clear <= opening || clear > end)
+    return threadTimes(opening);
   if (props.material !== undefined) {
     const ready: number = props.phases.time(props.material.ready);
     if (ready <= 0 || ready >= opening) return threadTimes(ready);
@@ -44,7 +45,8 @@ export function prepareHumanReachThread<Instant extends string>(
       const crossing: number = props.phases.time(
         props.material.trouser.crossing,
       );
-      if (crossing <= opening || crossing >= clear) return threadTimes(crossing);
+      if (crossing <= opening || crossing >= clear)
+        return threadTimes(crossing);
       return prepareHumanMaterialTrouser(context, props, props.material, {
         ready,
         opening,

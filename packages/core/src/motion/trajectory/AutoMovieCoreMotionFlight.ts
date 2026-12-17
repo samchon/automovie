@@ -8,13 +8,13 @@ import type {
 import { prepareFlight } from "../../internal/flight-motion/prepareFlight";
 import { flightAlong } from "../../internal/motion-flight/flightAlong";
 import type { IAutoMovieCoreKernelError } from "../evaluation/IAutoMovieCoreKernelError";
+import type { IAutoMovieCoreMotionPlan } from "../evaluation/IAutoMovieCoreMotionPlan";
 import type { IAutoMovieCoreMotionFlightClimb } from "./IAutoMovieCoreMotionFlightClimb";
 import type { IAutoMovieCoreMotionFlightFlare } from "./IAutoMovieCoreMotionFlightFlare";
 import type { IAutoMovieCoreMotionFlightLoop } from "./IAutoMovieCoreMotionFlightLoop";
 import type { IAutoMovieCoreMotionFlightRoll } from "./IAutoMovieCoreMotionFlightRoll";
 import type { IAutoMovieCoreMotionFlightTakeoff } from "./IAutoMovieCoreMotionFlightTakeoff";
 import type { IAutoMovieCoreMotionFlightTurn } from "./IAutoMovieCoreMotionFlightTurn";
-import type { IAutoMovieCoreMotionPlan } from "../evaluation/IAutoMovieCoreMotionPlan";
 
 /**
  * A winged flight through the air, banked into its turns: climbs, descents,

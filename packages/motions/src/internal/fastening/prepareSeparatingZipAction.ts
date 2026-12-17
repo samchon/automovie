@@ -30,19 +30,22 @@ export function prepareSeparatingZipAction(
   );
   if (!timed.success) return timed;
   const phases: IAutoMovieMotionHumanPhases<SeparatingZipPhase | "start" | "end" | "relax"> = timed.value;
-  return (zip.direction === "close" ? SEPARATING_ZIP_CLOSE : SEPARATING_ZIP_OPEN)(context, {
-    clocks: [phases],
-    operands: [
-      {
-        type: "handSeparatingZip",
-        props: {
-          ...zip,
-          start: "start",
-          first: "first",
-          transfer: "transfer",
-          finish: "finish",
+  return (zip.direction === "close" ? SEPARATING_ZIP_CLOSE : SEPARATING_ZIP_OPEN)(
+    context,
+    {
+      clocks: [phases],
+      operands: [
+        {
+          type: "handSeparatingZip",
+          props: {
+            ...zip,
+            start: "start",
+            first: "first",
+            transfer: "transfer",
+            finish: "finish",
+          },
         },
-      },
-    ],
-  });
+      ],
+    },
+  );
 }

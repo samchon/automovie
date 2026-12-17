@@ -42,7 +42,10 @@ export function refuse(
       reason: `no posture within the joint ranges meets every hold and measured relation together (${missed})`,
       fix: "bring the holds within the body's reach of one another",
     }, filmTime);
-  if (props.centre !== undefined && centreMiss > angleMiss * FIT_CENTRE_PER_DEGREE)
+  if (
+    props.centre !== undefined &&
+    centreMiss > angleMiss * FIT_CENTRE_PER_DEGREE
+  )
     return refuseHumanMotion({
       kind: "parameter",
       axis: "centre.behind",

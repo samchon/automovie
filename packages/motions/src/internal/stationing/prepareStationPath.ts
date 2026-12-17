@@ -22,7 +22,10 @@ export function prepareStationPath(
   sweep: ReturnType<typeof prepareStationSweep>,
   miss: (pose: IAutoMovieResolvedBones) => number,
   violates: (posture: IAutoMovieMotionHumanPosture) => boolean,
-  repair: (time: number, posture: IAutoMovieMotionHumanPosture) => IKnot | undefined,
+  repair: (
+    time: number,
+    posture: IAutoMovieMotionHumanPosture,
+  ) => IKnot | undefined,
 ): ((weight: number, time: number) => IAutoMovieMotionHumanPosture) | number {
   let points: readonly IKnot[] = initial;
   const proved = new Map<number, { end: number; coefficients: readonly (readonly number[])[] }>();
@@ -37,11 +40,17 @@ export function prepareStationPath(
     // from an accepted knot. First try the chord of the two neighbouring
     // joint solutions. Its displacement vanishes as the gap closes. The
     // new quintic still has to pass the same interval and surface checks.
-    function insert(i: number, time: number, current: IAutoMovieMotionHumanPosture): IKnot | undefined {
+    function insert(
+      i: number,
+      time: number,
+      current: IAutoMovieMotionHumanPosture,
+    ): IKnot | undefined {
       const left = points[i]!;
       const right = points[i + 1]!;
       const ratio: number = (time - left.time) / (right.time - left.time);
-      const position = left.position.map((x, j) => x + (right.position[j]! - x) * ratio);
+      const position = left.position.map(
+        (x, j) => x + (right.position[j]! - x) * ratio,
+      );
       const candidate = playback(bones, () => position)(0, time);
       return violates(candidate) ? repair(time, current) : { time, position };
     }
@@ -70,13 +79,24 @@ export function prepareStationPath(
       const prior = proved.get(start);
       if (prior?.end === end && segment.coefficients.every((row, j) =>
         row.every((v, k) => Object.is(v, prior.coefficients[j]![k])))) continue;
-      const failed = sweep(start, end, segment, stations, (t) => read(0, t), miss);
+      const failed = sweep(
+        start,
+        end,
+        segment,
+        stations,
+        (t) => read(0, t),
+        miss,
+      );
       if (failed === undefined) {
         proved.set(start, { end, coefficients: segment.coefficients });
         continue;
       }
       const { time } = failed;
-      if (failed.uncertain || time - start <= HUMAN_SAMPLED_GAP || end - time <= HUMAN_SAMPLED_GAP)
+      if (
+        failed.uncertain ||
+        time - start <= HUMAN_SAMPLED_GAP ||
+        end - time <= HUMAN_SAMPLED_GAP
+      )
         return time;
       const added = insert(i, time, read(0, time));
       if (added === undefined) return time;
@@ -101,8 +121,11 @@ function playback(
     }
     return {
       root: { x: values[0]!, y: values[1]!, z: values[2]! },
-      yaw: values[3]!, pitch: values[4]!, roll: values[5]!,
-      joints, limbs: {},
+      yaw: values[3]!,
+      pitch: values[4]!,
+      roll: values[5]!,
+      joints,
+      limbs: {},
     };
   };
 }

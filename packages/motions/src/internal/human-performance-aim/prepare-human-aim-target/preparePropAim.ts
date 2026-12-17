@@ -63,7 +63,9 @@ export function preparePropAim(
   const bones: ReturnType<typeof own.prepareBones>[] | undefined = own.subject === undefined || point === undefined ||
     (bound.tethered.length === 0 && (bound.grips?.length === 0 || prop.fixed === true || prop.motion !== undefined))
     ? undefined
-    : AutoMovieCoreBoneNames.map((bone: AutoMovieHumanoidBone): ReturnType<typeof own.prepareBones> => own.prepareBones([bone]));
+    : AutoMovieCoreBoneNames.map((
+      bone: AutoMovieHumanoidBone,
+    ): ReturnType<typeof own.prepareBones> => own.prepareBones([bone]));
   return (
     t: number,
     posture: IAutoMovieMotionHumanPosture,
@@ -96,8 +98,10 @@ export function preparePropAim(
       (located.severity === "warning" ? warnings : errors).push(located);
     }
     const local: IAutoMovieMotionHumanPerformanceAim.IResult =
-      (state === undefined ? undefined : point.articulated?.(state, report)) ?? point.rest;
-    if (errors.length > 0) return { success: false, value: null, errors, warnings };
+      (state === undefined ? undefined : point.articulated?.(state, report)) ??
+        point.rest;
+    if (errors.length > 0)
+      return { success: false, value: null, errors, warnings };
     // A prop the performer carries is read on the performer's own body,
     // as their own region is (`HumanPerformanceRead.prepareProp`).
     const placed: IAutoMovieRigidTransform = displayed(
@@ -106,7 +110,9 @@ export function preparePropAim(
         ? undefined
         : {
             subject: own.subject,
-            bones: (bone: number): ReturnType<ReturnType<typeof own.prepareBones>> =>
+            bones: (
+              bone: number,
+            ): ReturnType<ReturnType<typeof own.prepareBones>> =>
               bones[bone]!(posture),
           },
     );

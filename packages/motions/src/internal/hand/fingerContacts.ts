@@ -9,9 +9,9 @@ import type {
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanDefaults } from "../../primitives/human/authoring/variation/AutoMovieMotionHumanDefaults";
-import { AutoMovieMotionHumanFrame } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanFrame";
 import { AutoMovieMotionHumanHand } from "../../primitives/human/authoring/hand/AutoMovieMotionHumanHand";
+import { AutoMovieMotionHumanFrame } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanFrame";
+import { AutoMovieMotionHumanDefaults } from "../../primitives/human/authoring/variation/AutoMovieMotionHumanDefaults";
 import { fingerSites } from "../hand-kinematics/fingerSites";
 import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 import { SIDES } from "../reference-frames/SIDES";
@@ -63,7 +63,8 @@ export function fingerContacts(
       ...(contact.digit === undefined ? {} : { digit: contact.digit }),
     });
   }
-  if (errors.length !== 0) return { success: false, value: null, errors, ...(warnings.length === 0 ? {} : { warnings }) };
+  if (errors.length !== 0)
+    return { success: false, value: null, errors, ...(warnings.length === 0 ? {} : { warnings }) };
   const assigned: IAutoMovieMotionHumanHand.IAssignment[] = [];
   for (const side of SIDES) {
     const hand: readonly IContactPress[] = presses.filter(

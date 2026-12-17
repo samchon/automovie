@@ -11,7 +11,9 @@ import { plan } from "./plan";
  * @returns World frame plans in fish order, or the flock's refusal.
  * @see {@link https://doi.org/10.1006/jtbi.2002.3065 | Couzin et al. (2002), school interaction zones}
  */
-export function school(props: AutoMovieMotionFlock.ISchool): AutoMovieMotionFlock.IResult {
+export function school(
+  props: AutoMovieMotionFlock.ISchool,
+): AutoMovieMotionFlock.IResult {
   const { bottom, surface, ...flock }: AutoMovieMotionFlock.ISchool = props;
   return plan({ ...flock, floor: bottom, ceiling: surface });
 }

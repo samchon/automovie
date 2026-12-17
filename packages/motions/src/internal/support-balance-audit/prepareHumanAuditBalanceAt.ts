@@ -21,7 +21,12 @@ export function prepareHumanAuditBalanceAt(
   body: IAutoMovieMotionHumanBody,
   model: IAutoMovieResolveCenterOfMass.IModel,
   windows: readonly IAutoMovieMotionHumanAuditMotion.IWindow[],
-): (bones: IAutoMovieResolvedBones, t: number, before: number, after: number) => number {
+): (
+  bones: IAutoMovieResolvedBones,
+  t: number,
+  before: number,
+  after: number,
+) => number {
   // The base of support: the planted feet's outlines and the contact point
   // of every other part bearing on the ground, whether its window is a
   // `bear` (a knee, a shin) or a `plant` (a palm laid on the floor), or

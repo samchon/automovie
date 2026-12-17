@@ -11,7 +11,10 @@ import type { IAimedHingedSwivel } from "./IAimedHingedSwivel";
 import type { IAimedHingedSwivelResult } from "./IAimedHingedSwivelResult";
 import type { IHingedArmSwivelChain } from "./IHingedArmSwivelChain";
 
-export function prepareAimedHingedSwivel(chain: IHingedArmSwivelChain, hinge: IAutoMovieVector3): IAimedHingedSwivel {
+export function prepareAimedHingedSwivel(
+  chain: IHingedArmSwivelChain,
+  hinge: IAutoMovieVector3,
+): IAimedHingedSwivel {
   const bent: (angleDeg: number) => IAutoMovieQuaternion =
     prepareAxisAngle(hinge);
   return (theta: number, goal: IAutoMovieVector3): IAimedHingedSwivelResult => {

@@ -1,5 +1,5 @@
-import type { IAutoMovieSurfaceNetwork } from "./IAutoMovieSurfaceNetwork";
 import type { IAutoMovieSweepRig } from "../sweep/IAutoMovieSweepRig";
+import type { IAutoMovieSurfaceNetwork } from "./IAutoMovieSurfaceNetwork";
 
 /** Cage and rest-fit inputs for enforcing subdivision-limit ring perimeter. */
 export namespace IAutoMovieHoldSurfaceGirths {

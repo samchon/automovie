@@ -1,7 +1,7 @@
-import type { IAutoMovieMotionScalarTrack } from "./IAutoMovieMotionScalarTrack";
 import type { IAutoMovieMotionJointTrack } from "./IAutoMovieMotionJointTrack";
 import type { IAutoMovieMotionPositionTrack } from "./IAutoMovieMotionPositionTrack";
 import type { IAutoMovieMotionRotationTrack } from "./IAutoMovieMotionRotationTrack";
+import type { IAutoMovieMotionScalarTrack } from "./IAutoMovieMotionScalarTrack";
 import type { IAutoMovieMotionTransformTrack } from "./IAutoMovieMotionTransformTrack";
 
 /** A track with explicit units and coordinate frames. */

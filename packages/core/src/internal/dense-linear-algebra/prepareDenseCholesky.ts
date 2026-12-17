@@ -34,7 +34,10 @@ export function prepareDenseCholesky(
     for (let j: number = 0; j < i; ++j) {
       let sum: number = rowI[j]!;
       const offJ: number = j * size;
-      for (let k: number = 0; k < j; ++k) sum -= lower[offI + k]! * lower[offJ + k]!;
+      for (let k: number = 0; k < j; ++k)
+        sum -= lower[offI +
+        k]! * lower[offJ +
+        k]!;
       lower[offI + j] = sum / lower[offJ + j]!;
     }
     let diag: number = rowI[i]! + damping;
@@ -52,7 +55,9 @@ export function prepareDenseCholesky(
     for (let i: number = 0; i < size; ++i) {
       let sum: number = right[i]!;
       const offI: number = i * size;
-      for (let j: number = 0; j < i; ++j) sum -= lower[offI + j]! * solution[j]!;
+      for (let j: number = 0; j < i; ++j)
+        sum -= lower[offI +
+        j]! * solution[j]!;
       solution[i] = sum / lower[offI + i]!;
     }
     // Backward solve: L^T x = y.

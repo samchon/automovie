@@ -74,7 +74,8 @@ export function admitCustodyRest(
   const destination: ReturnType<ReturnType<typeof placed>["at"]> = placed(
     (): IAutoMovieMotionHumanPosture => bearing,
   ).at(arrival);
-  if (!destination.success) return withContactWarnings(destination, site, arrived);
+  if (!destination.success)
+    return withContactWarnings(destination, site, arrived);
   const goal: IAutoMovieRigidTransform = destination.value;
   const errors: IAutoMovieMotionError[] = [];
   const released: ReturnType<typeof read> | undefined = arrival === release

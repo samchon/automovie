@@ -38,7 +38,9 @@ export function fitHumanMeetingLinkHand(
   reach: number,
   touch: number,
   end: number,
-  sample?: (time: number) => Pick<IHumanMeetingLinkKey, "time" | "posture" | "frames"> | undefined,
+  sample?: (
+    time: number,
+  ) => Pick<IHumanMeetingLinkKey, "time" | "posture" | "frames"> | undefined,
 ): IAutoMovieResult<IAutoMovieMotionHumanPreparedLimb, IAutoMovieMotionError, null> {
   const { side }: IHumanMeetingLinkHand["effector"] = hand.effector;
   const upper: number = AutoMovieCoreBoneIndex[`${side}UpperArm`];
@@ -98,7 +100,7 @@ export function fitHumanMeetingLinkHand(
   const zero: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
   const maxRecenter: number = 16;
   const priorGaps: number[] = [];
-  for (let attempt: number = 0; ; ++attempt) {
+  for (let attempt: number = 0;; ++attempt) {
     const prepared: IAutoMovieResult<IAutoMovieMotionHumanPreparedLimb, IAutoMovieMotionError, null> =
       prepareHumanLimbTrackResult({
         start: first.time,
@@ -113,7 +115,9 @@ export function fitHumanMeetingLinkHand(
       });
     if (!prepared.success) return {
       ...prepared,
-      errors: prepared.errors.map((error: IAutoMovieMotionError): IAutoMovieMotionError =>
+      errors: prepared.errors.map((
+        error: IAutoMovieMotionError,
+      ): IAutoMovieMotionError =>
         error.kind === "reach" ? { ...error, axis: hand.axis, source: error } : error),
     };
     const track: IAutoMovieMotionHumanPreparedLimb = prepared.value;
@@ -159,7 +163,10 @@ export function fitHumanMeetingLinkHand(
         );
         const target: IAutoMovieVector3 =
           AutoMovieCoreRigidTransform.preparePoint(frame)(admittedPoint);
-        if (AutoMovieCoreVector3.distance(baseBones[upper]!.worldPosition, target) <= reach) {
+        if (
+          AutoMovieCoreVector3.distance(baseBones[upper]!.worldPosition, target) <=
+          reach
+        ) {
           priorGaps[index] = gap;
           const priorKey: IHumanLimbKey = fitted[index]!;
           fitted[index] = {
@@ -176,9 +183,21 @@ export function fitHumanMeetingLinkHand(
     }
     if (worst === undefined) {
       if (sample === undefined) return prepared;
-      return withContactWarnings(refineMeetingLinkHand(
-        context, hand, site, assemble, track, keys, sample, reach, touch, maxRecenter,
-      ), prepared);
+      return withContactWarnings(
+        refineMeetingLinkHand(
+          context,
+          hand,
+          site,
+          assemble,
+          track,
+          keys,
+          sample,
+          reach,
+          touch,
+          maxRecenter,
+        ),
+        prepared,
+      );
     }
     if (!recentered)
       return withContactWarnings(refuseHumanMotion({

@@ -32,7 +32,8 @@ export function placeHumanHeadAttachments(
     frames.get("head")!.axes[0],
   );
   const ear: IAutoMovieHumanSegmentFrame | undefined = frames.get("ear");
-  if (ear === undefined) throw new Error("ear attachment requires a tragion frame");
+  if (ear === undefined)
+    throw new Error("ear attachment requires a tragion frame");
   const tragion: AutoMovieVector3Tuple = skinPoint(ear.origin);
   const earShift: AutoMovieVector3Tuple = AutoMovieCoreSolidVector.sub(
     tragion,

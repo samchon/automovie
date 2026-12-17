@@ -1,7 +1,9 @@
 import type { AutoMovieCorePhysicalDisturbanceFollow } from "../../physics/dynamics/AutoMovieCorePhysicalDisturbanceFollow";
 import { preparePhysicalIcpPlannerToolsCubic } from "../icp-planner/preparePhysicalIcpPlannerToolsCubic";
 
-export function preparePhysicalDisturbanceFollowSwing(swing: Omit<AutoMovieCorePhysicalDisturbanceFollow.ISwing, "at">): AutoMovieCorePhysicalDisturbanceFollow.ISwing {
+export function preparePhysicalDisturbanceFollowSwing(
+  swing: Omit<AutoMovieCorePhysicalDisturbanceFollow.ISwing, "at">,
+): AutoMovieCorePhysicalDisturbanceFollow.ISwing {
   const cubic = preparePhysicalIcpPlannerToolsCubic({
     duration: swing.end - swing.start,
     initial: swing.from.position,

@@ -7,7 +7,10 @@ import { lowestQuadrupedPelvis } from "./lowestQuadrupedPelvis";
  * The turn maximising the hinds' joint bound, by golden-section search over
  * the range.
  */
-export function searchQuadrupedPelvis(hips: readonly IQuadrupedPelvisHip[], margin: number): number {
+export function searchQuadrupedPelvis(
+  hips: readonly IQuadrupedPelvisHip[],
+  margin: number,
+): number {
   const half: number = (QUADRUPED_PELVIS_RANGE * Math.PI) / 360;
   const ratio: number = (Math.sqrt(5) - 1) / 2;
   let a: number = -half;

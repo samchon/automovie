@@ -2,10 +2,10 @@ import type { IAutoMovieRestFrame } from "../../pose/IAutoMovieRestFrame";
 import type { AutoMovieHumanoidBone } from "../../skeleton/AutoMovieHumanoidBone";
 import type { IAutoMovieJointAxes } from "../../skeleton/IAutoMovieJointAxes";
 import type { IAutoMovieSkeleton } from "../../skeleton/IAutoMovieSkeleton";
-import type { IAutoMovieFootLeg } from "./IAutoMovieFootLeg";
-import type { IAutoMovieFootPlant } from "./IAutoMovieFootPlant";
 import type { IAutoMovieMotion } from "../schedule/IAutoMovieMotion";
 import type { IAutoMovieTimedGround } from "../trajectory/IAutoMovieTimedGround";
+import type { IAutoMovieFootLeg } from "./IAutoMovieFootLeg";
+import type { IAutoMovieFootPlant } from "./IAutoMovieFootPlant";
 
 /** Data and callback contracts shared by the PlantStanceFeet operations. */
 export namespace IAutoMoviePlantStanceFeet {

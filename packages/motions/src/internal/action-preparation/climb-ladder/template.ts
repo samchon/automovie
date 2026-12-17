@@ -72,7 +72,8 @@ export function template(
         whole: true,
       },
     );
-    if (!checked.success) return humanValidationFailure(context, checked.errors);
+    if (!checked.success)
+      return humanValidationFailure(context, checked.errors);
   }
   const read: ReturnType<typeof HumanLadder> = HumanLadder(
     context,
@@ -82,7 +83,9 @@ export function template(
   const ladder: typeof read.value = read.value;
   if (context.params.landing !== undefined) {
     const landing: IAutoMovieMotionHumanClimbLadder.ILanding = context.params.landing;
-    return withLadder(placeLanding(context, planLadderAccess(context, ladder, landing)));
+    return withLadder(
+      placeLanding(context, planLadderAccess(context, ladder, landing)),
+    );
   }
   const measured: ReturnType<typeof prepareLadderCourse> = prepareLadderCourse(
     context,
@@ -103,7 +106,9 @@ export function template(
         return [prepareHumanPart({ defaults })];
       },
       // Each hand closes on its hold as it grasps and opens as it lets go.
-      groups: [closes.map((close: (typeof closes)[number]): IAutoMovieMotionHumanPartHandClose<string> => ({
+      groups: [closes.map((
+        close: (typeof closes)[number],
+      ): IAutoMovieMotionHumanPartHandClose<string> => ({
         type: "handClose",
         get props(): Omit<IAutoMovieMotionHumanHand.IClose<string>, "phases"> {
           return {

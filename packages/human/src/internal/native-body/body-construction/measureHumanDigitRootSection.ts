@@ -62,7 +62,11 @@ export function measureHumanDigitRootSection(
   function root(f: (s: number) => number, low: number, high: number): number {
     let [a, b]: [number, number] = [low, high];
     const rising: boolean = f(a) < 0;
-    for (let k: number = 0; k < sampling.rootBisections && b - a > sampling.rootToleranceMm; ++k) {
+    for (
+      let k: number = 0;
+      k < sampling.rootBisections && b - a > sampling.rootToleranceMm;
+      ++k
+    ) {
       const m: number = (a + b) / 2;
       if (f(m) < 0 === rising) a = m;
       else b = m;

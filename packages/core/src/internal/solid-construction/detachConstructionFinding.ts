@@ -5,7 +5,9 @@ import type { IAutoMovieGeometryError } from "@automovie/interface";
  * Keep opaque callbacks borrowed while detaching the surrounding data and
  * preserving cycles. A structured clone of an executable input would throw.
  */
-export function detachConstructionFinding(finding: IAutoMovieGeometryError): IAutoMovieGeometryError {
+export function detachConstructionFinding(
+  finding: IAutoMovieGeometryError,
+): IAutoMovieGeometryError {
   const seen: Map<object, unknown> = new Map();
   function copy(value: unknown): unknown {
     if (value === null || typeof value !== "object") return value;
@@ -22,12 +24,21 @@ export function detachConstructionFinding(finding: IAutoMovieGeometryError): IAu
       for (const entry of value) set.add(copy(entry));
       return set;
     }
-    if (ArrayBuffer.isView(value) || value instanceof ArrayBuffer || value instanceof Date)
+    if (
+      ArrayBuffer.isView(value) ||
+      value instanceof ArrayBuffer ||
+      value instanceof Date
+    )
       return structuredClone(value);
-    const target: object = Array.isArray(value) ? new Array<unknown>(value.length) : {};
+    const target: object = Array.isArray(value)
+      ? new Array<unknown>(value.length)
+      : {};
     seen.set(value, target);
     for (const key of Object.keys(value)) {
-      const descriptor: PropertyDescriptor = Object.getOwnPropertyDescriptor(value, key)!;
+      const descriptor: PropertyDescriptor = Object.getOwnPropertyDescriptor(
+        value,
+        key,
+      )!;
       if ("value" in descriptor) descriptor.value = copy(descriptor.value);
       Object.defineProperty(target, key, descriptor);
     }

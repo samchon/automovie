@@ -35,7 +35,9 @@ export function preparePlace(
   if (level) {
     const { upperArm, forearm } = context.body.measure;
     const reach: number = upperArm + forearm;
-    return (posture: IAutoMovieMotionHumanPosture): Pick<IAutoMovieMotionHumanTarget.IPlace, OfResult> => {
+    return (
+      posture: IAutoMovieMotionHumanPosture,
+    ): Pick<IAutoMovieMotionHumanTarget.IPlace, OfResult> => {
       const { bones, eyes }: ISight = sight(posture);
       const shoulder: IAutoMovieVector3 = bones[UPPER_ARM[side]]!.worldPosition;
       // Intersect the shoulder's reach sphere with the eyes' height

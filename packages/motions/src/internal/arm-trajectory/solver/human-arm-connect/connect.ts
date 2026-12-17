@@ -59,7 +59,9 @@ import { repair as humanArmConnectRepair } from "./repair";
  * goal is invalid, the start is invalid and no draw repairs it, or the
  * trees did not meet before the iteration condition fired.
  */
-export function connect<State>(query: IHumanArmConnectQuery<State>): number[][] | null {
+export function connect<State>(
+  query: IHumanArmConnectQuery<State>,
+): number[][] | null {
   const space: IHumanArmConnectSpace = humanArmConnectPrepareSpace(query);
 
   // Each generator draws its own local seed from OMPL's seed generator,
@@ -120,7 +122,12 @@ export function connect<State>(query: IHumanArmConnectQuery<State>): number[][] 
     const grown: IHumanArmConnectGrowth = humanArmConnectPrepareGrow(space, tree, sample, false)();
     if (grown.node === undefined) continue;
     tree.nodes.push(grown.node);
-    const advance = humanArmConnectPrepareGrow(space, other, grown.node.q, true);
+    const advance = humanArmConnectPrepareGrow(
+      space,
+      other,
+      grown.node.q,
+      true,
+    );
     let connected: IHumanArmConnectGrowth = { state: "advanced" };
     while (!fired(++calls) && connected.state === "advanced") {
       connected = advance();

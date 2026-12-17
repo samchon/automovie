@@ -36,7 +36,9 @@ export function trimDrawRange(geometry: THREE.BufferGeometry): void {
   else
     for (const [name, source] of Object.entries(geometry.attributes)) {
       const attribute: THREE.BufferAttribute =
-        source instanceof THREE.InterleavedBufferAttribute ? source.clone() : source;
+        source instanceof THREE.InterleavedBufferAttribute
+          ? source.clone()
+          : source;
       // The attribute's own class keeps decoding such as Float16's half floats.
       const Attribute: typeof THREE.BufferAttribute =
         attribute.constructor as typeof THREE.BufferAttribute;

@@ -7,8 +7,8 @@ import type {
   IAutoMovieConstructionPortLoop,
   IAutoMovieConstructionRealization,
   IAutoMovieHumanBodyIdentity,
-  IAutoMovieHumanExtremityDimensions,
   IAutoMovieHumanConicLoft,
+  IAutoMovieHumanExtremityDimensions,
   IAutoMovieHumanFaceLandmarks,
   IAutoMovieHumanOralAnatomy,
   IAutoMovieHumanSegmentJoint,
@@ -16,40 +16,40 @@ import type {
   IAutoMovieViewPart,
 } from "@automovie/interface";
 
+import { AutoMovieHumanConicLoft } from "../../../generation/body/surface/AutoMovieHumanConicLoft";
+import type { IHumanConstructionClusterCache } from "../../construction-cache/IHumanConstructionClusterCache";
+import type { IHumanConstructionProfile } from "../../construction-profile/IHumanConstructionProfile";
+import { realizeHumanEyePieces } from "../../head/eye-construction/realizeHumanEyePieces";
+import { humanEyelidPortBand } from "../../head/eyelid-port/humanEyelidPortBand";
+import type { IHumanMouthConstructionParams } from "../../head/mouth-construction/IHumanMouthConstructionParams";
+import { orderHumanDigitFan } from "../../limbs/digit-roots/orderHumanDigitFan";
+import { humanCalibratedSection } from "../../result/humanCalibratedSection";
+import { HUMAN_DIGIT_FAN_SAMPLING } from "../body-construction/HUMAN_DIGIT_FAN_SAMPLING";
+import type { IHumanConstructionTopology } from "../body-construction/IHumanConstructionTopology";
+import { findHumanDigitValley } from "../body-construction/findHumanDigitValley";
+import { measureHumanDigitFanSeams } from "../body-construction/measureHumanDigitFanSeams";
+import { measureHumanDigitRootSection } from "../body-construction/measureHumanDigitRootSection";
+import { resolveHumanBodyScope } from "../body-construction/resolveHumanBodyScope";
+import type { IHumanBodyConstructionParams } from "../construction-params/IHumanBodyConstructionParams";
 import type { IAutoMovieHumanF1 } from "../f1-contracts/IAutoMovieHumanF1";
 import type { IAutoMovieHumanF1NativeLaw } from "../f1-contracts/IAutoMovieHumanF1NativeLaw";
 import type { IAutoMovieHumanF1Placement } from "../f1-contracts/IAutoMovieHumanF1Placement";
-import { realizeHumanEyePieces } from "../../head/eye-construction/realizeHumanEyePieces";
-import type { IHumanMouthConstructionParams } from "../../head/mouth-construction/IHumanMouthConstructionParams";
-import type { IHumanBodyConstructionParams } from "../construction-params/IHumanBodyConstructionParams";
-import { HUMAN_F1_CHORD_TABLE } from "./HUMAN_F1_CHORD_TABLE";
-import { HUMAN_F1_MASTER_LOD } from "./HUMAN_F1_MASTER_LOD";
 import type { IHumanMasterLodMouthProfile } from "../master-lod/IHumanMasterLodMouthProfile";
 import type { IHumanMasterLodProfile } from "../master-lod/IHumanMasterLodProfile";
+import type { IHumanNeutralAssembly } from "../placement/IHumanNeutralAssembly";
 import { createHumanSkinNeutralTarget } from "../placement/createHumanSkinNeutralTarget";
+import { placeHumanAssembly } from "../placement/placeHumanAssembly";
 import { retractHumanSectionExtremes } from "../section-offset/retractHumanSectionExtremes";
 import { stretchHumanCutterMouth } from "../section-offset/stretchHumanCutterMouth";
-import { humanCalibratedSection } from "../../result/humanCalibratedSection";
-import { AutoMovieHumanConicLoft } from "../../../generation/body/surface/AutoMovieHumanConicLoft";
 import { applyHumanExtremityEdit } from "../segment-lengths/applyHumanExtremityEdit";
 import { AutoMovieHumanF1NativeLaw } from "./AutoMovieHumanF1NativeLaw";
-import { HUMAN_F1_NEUTRAL_SHOULDER_PARAMS } from "./HUMAN_F1_NEUTRAL_SHOULDER_PARAMS";
-import { HUMAN_F1_NEUTRAL_THUMB_PARAMS } from "./HUMAN_F1_NEUTRAL_THUMB_PARAMS";
 import { AutoMovieHumanF1Placement } from "./AutoMovieHumanF1Placement";
 import { AutoMovieHumanF1SegmentLengths } from "./AutoMovieHumanF1SegmentLengths";
-import type { IHumanConstructionClusterCache } from "../../construction-cache/IHumanConstructionClusterCache";
-import type { IHumanConstructionProfile } from "../../construction-profile/IHumanConstructionProfile";
-import { orderHumanDigitFan } from "../../limbs/digit-roots/orderHumanDigitFan";
-import { humanEyelidPortBand } from "../../head/eyelid-port/humanEyelidPortBand";
-import type { IHumanNeutralAssembly } from "../placement/IHumanNeutralAssembly";
-import { placeHumanAssembly } from "../placement/placeHumanAssembly";
 import { HUMAN_F1_ASSEMBLY_PROVIDER as ASSEMBLY } from "./HUMAN_F1_ASSEMBLY_PROVIDER";
-import type { IHumanConstructionTopology } from "../body-construction/IHumanConstructionTopology";
-import { HUMAN_DIGIT_FAN_SAMPLING } from "../body-construction/HUMAN_DIGIT_FAN_SAMPLING";
-import { findHumanDigitValley } from "../body-construction/findHumanDigitValley";
-import { measureHumanDigitRootSection } from "../body-construction/measureHumanDigitRootSection";
-import { measureHumanDigitFanSeams } from "../body-construction/measureHumanDigitFanSeams";
-import { resolveHumanBodyScope } from "../body-construction/resolveHumanBodyScope";
+import { HUMAN_F1_CHORD_TABLE } from "./HUMAN_F1_CHORD_TABLE";
+import { HUMAN_F1_MASTER_LOD } from "./HUMAN_F1_MASTER_LOD";
+import { HUMAN_F1_NEUTRAL_SHOULDER_PARAMS } from "./HUMAN_F1_NEUTRAL_SHOULDER_PARAMS";
+import { HUMAN_F1_NEUTRAL_THUMB_PARAMS } from "./HUMAN_F1_NEUTRAL_THUMB_PARAMS";
 
 /**
  * The f1 figure in its reference pose, generated from its authored conic
@@ -210,32 +210,6 @@ export namespace AutoMovieHumanF1 {
     | IAutoMovieHumanF1NativeLaw.IPrepared
     | undefined;
 
-  function referenceNativeBank(): IAutoMovieHumanF1NativeLaw.IPrepared {
-    if (cachedNativeReferenceBank === undefined) {
-      const original: IAutoMovieHumanF1.IAssembly = assemble();
-      // `AutoMovieHumanF1NativeLaw.prepare` reads only the 34 body/digit/nostril
-      // view parts in `sources`; skip unused `trunkLoft`, `mouth.cut` and `eye.cut`.
-      const originals: ReadonlyMap<string, IAutoMovieViewPart> =
-        ASSEMBLY.construct(
-          TOPOLOGY,
-          original,
-          PARAMS.sampling.layerMm,
-          undefined,
-          PARAMS,
-          undefined,
-          undefined,
-          false,
-          undefined,
-          false,
-        ).sources;
-      cachedNativeReferenceBank = AutoMovieHumanF1NativeLaw.prepare(
-        original,
-        originals,
-      );
-    }
-    return cachedNativeReferenceBank;
-  }
-
   /**
    * Assemble the supplied hip support through its one source chain. Registered
    * hand and foot observations drive only relative skeletal edits against
@@ -261,7 +235,11 @@ export namespace AutoMovieHumanF1 {
         ...prepared.fields,
         lengths: edit === undefined
           ? prepared.fields.lengths
-          : applyHumanExtremityEdit(prepared.fields.lengths, edit.reference, edit.target),
+          : applyHumanExtremityEdit(
+              prepared.fields.lengths,
+              edit.reference,
+              edit.target,
+            ),
         hipJointCentreBreadth: inputs.hipJointCentreBreadth,
       },
       prepared,
@@ -297,6 +275,32 @@ export namespace AutoMovieHumanF1 {
       fields,
       placeHumanAssembly(NEUTRAL, undefined, bind.chain, bind.local),
     );
+  }
+
+  function referenceNativeBank(): IAutoMovieHumanF1NativeLaw.IPrepared {
+    if (cachedNativeReferenceBank === undefined) {
+      const original: IAutoMovieHumanF1.IAssembly = assemble();
+      // `AutoMovieHumanF1NativeLaw.prepare` reads only the 34 body/digit/nostril
+      // view parts in `sources`; skip unused `trunkLoft`, `mouth.cut` and `eye.cut`.
+      const originals: ReadonlyMap<string, IAutoMovieViewPart> =
+        ASSEMBLY.construct(
+          TOPOLOGY,
+          original,
+          PARAMS.sampling.layerMm,
+          undefined,
+          PARAMS,
+          undefined,
+          undefined,
+          false,
+          undefined,
+          false,
+        ).sources;
+      cachedNativeReferenceBank = AutoMovieHumanF1NativeLaw.prepare(
+        original,
+        originals,
+      );
+    }
+    return cachedNativeReferenceBank;
   }
 
   /**
@@ -382,7 +386,12 @@ export namespace AutoMovieHumanF1 {
     const stationAt: (t: number) => number[] = humanCalibratedSection(
       AutoMovieCoreLoftPoint.sampler(chain, station),
     );
-    return findHumanDigitValley(stationAt, joints, up, HUMAN_DIGIT_FAN_SAMPLING);
+    return findHumanDigitValley(
+      stationAt,
+      joints,
+      up,
+      HUMAN_DIGIT_FAN_SAMPLING,
+    );
   }
 
   /**
@@ -411,7 +420,12 @@ export namespace AutoMovieHumanF1 {
     child: IAutoMovieHumanConicLoft.IFamily,
     phases: number = HUMAN_DIGIT_FAN_SAMPLING.rootPhases,
   ): IAutoMovieHumanF1.IRootSection {
-    return measureHumanDigitRootSection(parent, child, HUMAN_DIGIT_FAN_SAMPLING, phases);
+    return measureHumanDigitRootSection(
+      parent,
+      child,
+      HUMAN_DIGIT_FAN_SAMPLING,
+      phases,
+    );
   }
 
   /**
@@ -471,7 +485,12 @@ export namespace AutoMovieHumanF1 {
     normal: number[];
     up: number[];
   } {
-    return measureHumanDigitFanSeams(which, placed, digitRoots, HUMAN_DIGIT_FAN_SAMPLING);
+    return measureHumanDigitFanSeams(
+      which,
+      placed,
+      digitRoots,
+      HUMAN_DIGIT_FAN_SAMPLING,
+    );
   }
 
   /**

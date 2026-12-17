@@ -13,9 +13,9 @@ import type {
   IAutoMovieMotionHumanStretch,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanDefaults } from "../../primitives/human/authoring/variation/AutoMovieMotionHumanDefaults";
 import { AutoMovieMotionHumanLimits } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanLimits";
 import { AutoMovieMotionHumanPhases } from "../../primitives/human/authoring/timing/AutoMovieMotionHumanPhases";
+import { AutoMovieMotionHumanDefaults } from "../../primitives/human/authoring/variation/AutoMovieMotionHumanDefaults";
 import { admitHumanNumericRange } from "../human-refusal-diagnostics/admitHumanNumericRange";
 import { HUMAN_HEAD_NECK } from "../partner-contact/HUMAN_HEAD_NECK";
 import { withContactWarnings } from "../partner-contact/withContactWarnings";
@@ -63,7 +63,9 @@ export function stretch(
   const side: AutoMovieHumanSide = context.params.side ?? "right";
   const toward: AutoMovieHumanSide = side === "right" ? "left" : "right";
   const uses: IAutoMovieMotionHumanDefault.IUse[] = [];
-  function read(key: IAutoMovieMotionHumanDefault.INumericValue["key"]): number {
+  function read(
+    key: IAutoMovieMotionHumanDefault.INumericValue["key"],
+  ): number {
     const numbered: IAutoMovieMotionHumanDefault.INumbered =
       AutoMovieMotionHumanDefaults.number(context, { key });
     uses.push(numbered.use);
@@ -87,7 +89,8 @@ export function stretch(
   );
   if (kind === "crossBody" || kind === "quadriceps" || kind === "tree")
     return stretchSelfContact(context, { kind, side, enter, hold, share, uses });
-  if (kind === "calf") return stretchCalf(context, { enter, hold, share, uses });
+  if (kind === "calf")
+    return stretchCalf(context, { enter, hold, share, uses });
   if (kind === "warriorOne" || kind === "warriorTwo" || kind === "triangle")
     return stretchYoga(context, { kind, enter, hold, share, read, uses });
   const clock: ReturnType<typeof AutoMovieMotionHumanPhases.sequenceResult<StretchInstant>> =

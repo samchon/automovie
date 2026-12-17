@@ -1,7 +1,9 @@
 import type { IAutoMovieMotionHumanTrace } from "../human/templates/interaction/IAutoMovieMotionHumanTrace";
 
 /** Move the index pad across a screen with optional approach and withdrawal. */
-export interface IAutoMovieMotionHumanPartTraceSwipe<Instant extends string = string> {
+export interface IAutoMovieMotionHumanPartTraceSwipe<
+  Instant extends string = string,
+> {
   /** Bind this operation after its prerequisites have run. */
   readonly type: "traceSwipe";
 

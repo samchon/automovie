@@ -98,7 +98,9 @@ export const humanSwordThrustThrust: IStagedBladeLaw<IAutoMovieMotionHumanSword.
           AutoMovieCoreVector3.length(
             AutoMovieCoreVector3.subtract(a.target, a.reach),
           ) - s.tool.length;
-        if (checked.errors.length !== 1 || room >= HUMAN_SWORD_THRUST_NEAR * s.arm)
+        if (
+          checked.errors.length !== 1 || room >= HUMAN_SWORD_THRUST_NEAR * s.arm
+        )
           return withContactWarnings(checked, measured);
         return withContactWarnings(refuseHumanMotion({
           source: checked.errors[0]!,

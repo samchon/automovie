@@ -1,11 +1,11 @@
 import type { AutoMovieVector3Tuple } from "../../geometry/primitive/AutoMovieVector3Tuple";
+import type { IAutoMovieRecoverySourceTopologyIssue } from "../geometry/IAutoMovieRecoverySourceTopologyIssue";
 import type { IAutoMovieRecoverySourceCell } from "./IAutoMovieRecoverySourceCell";
 import type { IAutoMovieRecoverySourceCellNode } from "./IAutoMovieRecoverySourceCellNode";
 import type { IAutoMovieRecoverySourceComponent } from "./IAutoMovieRecoverySourceComponent";
 import type { IAutoMovieRecoverySourceHalfedge } from "./IAutoMovieRecoverySourceHalfedge";
 import type { IAutoMovieRecoverySourcePort } from "./IAutoMovieRecoverySourcePort";
 import type { IAutoMovieRecoverySourcePortReference } from "./IAutoMovieRecoverySourcePortReference";
-import type { IAutoMovieRecoverySourceTopologyIssue } from "../geometry/IAutoMovieRecoverySourceTopologyIssue";
 
 /**
  * Prepare source geometry once and query clipped cells and boundary observation

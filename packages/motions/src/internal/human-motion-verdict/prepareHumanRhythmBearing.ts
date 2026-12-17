@@ -44,7 +44,8 @@ export function prepareHumanRhythmBearing(
         );
         leftArm ||= limb === "leftArm";
         rightArm ||= limb === "rightArm";
-        trunk ||= contact.part === "seat" || contact.part === "back" || contact.part === "chest";
+        trunk ||=
+          contact.part === "seat" || contact.part === "back" || contact.part === "chest";
       }
       if (custody === undefined || !leftArm || !rightArm) {
         // A minimal film view can declare grips without a custody table.
@@ -57,8 +58,13 @@ export function prepareHumanRhythmBearing(
         for (const contact of current.motion.contacts) {
           if (contact.kind !== "grip" || share < contact.start ||
               (share >= contact.end && contact.end !== 1)) continue;
-          const carries: boolean = custody === undefined && contact.support.kind === "prop" && contact.support.carries !== false;
-          if (!carries && ((contact.load ?? 0) <= 0 || time >= current.end)) continue;
+          const carries: boolean = custody === undefined &&
+            contact.support.kind === "prop" &&
+            contact.support.carries !== false;
+          if (!carries && ((contact.load ??
+            0) <= 0 ||
+            time >= current.end))
+            continue;
           if (contact.part === "leftHand") leftArm = true;
           if (contact.part === "rightHand") rightArm = true;
         }

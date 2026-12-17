@@ -17,7 +17,8 @@ export function carried(
   subjects: readonly string[],
   clock: IPlaceHumanSimulationCollidersClock,
 ): boolean {
-  if (prop.worn !== undefined && subjects.includes(prop.worn.subject)) return true;
+  if (prop.worn !== undefined && subjects.includes(prop.worn.subject))
+    return true;
   const { start }: IPlaceHumanSimulationCollidersClock = clock;
   const end: number = start + clock.count / clock.rate;
   return prepareReadHumanGrips(state, prop.subject)().some(

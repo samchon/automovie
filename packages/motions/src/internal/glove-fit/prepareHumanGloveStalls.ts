@@ -23,8 +23,6 @@ import type { IHumanTravel } from "../prepared-motion-travel/IHumanTravel";
 import type { IHumanGloveMaterialKey } from "./IHumanGloveMaterialKey";
 import type { IHumanGloveProbe } from "./IHumanGloveProbe";
 import { capGloveStallEntrance } from "./capGloveStallEntrance";
-import { prepareGloveStallSurfaces } from "./prepareGloveStallSurfaces";
-import { prepareGloveTravel } from "./prepareGloveTravel";
 import { DIGITS } from "./prepare-human-glove-stalls/DIGITS";
 import type { IProps } from "./prepare-human-glove-stalls/IProps";
 import type { IStall } from "./prepare-human-glove-stalls/IStall";
@@ -32,6 +30,8 @@ import type { IStallPassage } from "./prepare-human-glove-stalls/IStallPassage";
 import { gap } from "./prepare-human-glove-stalls/gap";
 import { mesh } from "./prepare-human-glove-stalls/mesh";
 import { refuse } from "./prepare-human-glove-stalls/refuse";
+import { prepareGloveStallSurfaces } from "./prepareGloveStallSurfaces";
+import { prepareGloveTravel } from "./prepareGloveTravel";
 import { prepareHumanGloveJointBounds } from "./prepareHumanGloveJointBounds";
 
 /**
@@ -132,26 +132,35 @@ export function prepareHumanGloveStalls({
     function furthest(triangles: readonly number[]): number {
       let depth: number = -Infinity;
       for (const vertex of triangles)
-        depth = Math.max(depth, vector.dot(vector.subtract(clearance[vertex]!, palm), axis));
+        depth =
+          Math.max(depth, vector.dot(vector.subtract(clearance[vertex]!, palm), axis));
       return depth;
     }
   }
   const findings: { warnings?: typeof warnings } = warnings.length === 0
     ? {}
     : { warnings };
-  if (errors.length !== 0) return { success: false, value: null, errors, ...findings };
+  if (errors.length !== 0)
+    return { success: false, value: null, errors, ...findings };
   const surfacesFor: ReturnType<typeof prepareGloveStallSurfaces> = prepareGloveStallSurfaces(
-    clearance.length, indices,
+    clearance.length,
+    indices,
     new Map(pockets.map(({ bone, cap }: IStall) => [bone, cap] as const)),
   );
   function prepareCavity(positions: number[], stall: IStall) {
-    const cavity: IAutoMovieMesh = mesh(positions, [...stall.surface, ...stall.cap]);
+    const cavity: IAutoMovieMesh = mesh(positions, [
+      ...stall.surface,
+      ...stall.cap,
+    ]);
     const separates: ReturnType<typeof AutoMovieCoreGeometry.createMeshSeparationQuery> =
       AutoMovieCoreGeometry.createMeshSeparationQuery(cavity);
     if (!separates.success) return separates;
     return {
       success: true as const,
-      value: { separates: separates.value, winding: AutoMovieCoreGeometry.createMeshWindingQuery(cavity) },
+      value: {
+        separates: separates.value,
+        winding: AutoMovieCoreGeometry.createMeshWindingQuery(cavity),
+      },
     };
   }
   type Cavity = ReturnType<typeof prepareCavity>;
@@ -185,7 +194,11 @@ export function prepareHumanGloveStalls({
       }
       return near <= far ? near + (far - near) / 2 : undefined;
     },
-    admitClear(final, time, displayed): readonly IAutoMovieMotionError[] | undefined {
+    admitClear(
+      final,
+      time,
+      displayed,
+    ): readonly IAutoMovieMotionError[] | undefined {
       // Only the original clear shape owns prepared cavities. A changed
       // buffer supplies fresh positions for this attempt alone.
       const current: number[] | undefined = matchesClear(clearance) ? undefined : clearance.flatMap(vector.toTuple);
@@ -196,7 +209,8 @@ export function prepareHumanGloveStalls({
         const cavity: Cavity = current === undefined
           ? (cavities[index] ??= prepareCavity(original, stall))
           : prepareCavity(current, stall);
-        if (!cavity.success) return locate(cavity.errors, stall.digit, time, palm);
+        if (!cavity.success)
+          return locate(cavity.errors, stall.digit, time, palm);
         const { separates, winding } = cavity.value;
         for (const probe of stall.solids) {
           const placed = AutoMovieCoreRigidTransform.preparePoint(
@@ -206,7 +220,8 @@ export function prepareHumanGloveStalls({
           if (winding(vector.toTuple(centre)).inside) {
             const gapAt: ReturnType<typeof separates.separated> =
               separates.separated(probe.corners.map(placed), { clearance: gap, budget });
-            if (!gapAt.success) return locate(gapAt.errors, stall.digit, time, centre);
+            if (!gapAt.success)
+              return locate(gapAt.errors, stall.digit, time, centre);
             if (gapAt.value.certified) continue;
           }
           return [refuse(stall.digit, "the displayed distal solid misses its named stall at clear", offset + time, centre)];
@@ -214,7 +229,11 @@ export function prepareHumanGloveStalls({
       }
       return undefined;
     },
-    certifyPassage(tracks, read, clear): readonly IAutoMovieMotionError[] | undefined {
+    certifyPassage(
+      tracks,
+      read,
+      clear,
+    ): readonly IAutoMovieMotionError[] | undefined {
       if (!surfacesFor.success) {
         const time: number = samples[0]?.time ?? clear;
         return locate(surfacesFor.errors, time, time);
@@ -249,7 +268,8 @@ export function prepareHumanGloveStalls({
               vector.toTuple(vector.prepareLerp(point, last.points[i]!)(fraction)),
             ), inside);
           }
-          if (!surfaces.cloth.success) return locate(surfaces.cloth.errors, start, start);
+          if (!surfaces.cloth.success)
+            return locate(surfaces.cloth.errors, start, start);
           const posture: IAutoMovieMotionHumanPosture = read(start);
           // One placement gives every probe's bone frame at this second.
           const frames: IAutoMovieRigidTransform[] = place(posture);
@@ -297,7 +317,8 @@ export function prepareHumanGloveStalls({
                     const cleared: ReturnType<NonNullable<ReturnType<typeof AutoMovieCoreGeometry.createMeshSeparationQuery>["value"]>["separated"]> | undefined = entrance?.value.separated(vertices[i]!, options);
                     if (cleared?.success === false)
                       return locate(cleared.errors, start, start, vector.mean(vertices[i]!));
-                    if (cleared === undefined || cleared.value.certified) continue;
+                    if (cleared === undefined || cleared.value.certified)
+                      continue;
                   }
                   if (clearance - gap > gap) {
                     clears = false;

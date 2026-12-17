@@ -5,4 +5,6 @@ import { compileHeldToolWork } from "./compileHeldToolWork";
 
 /** Move the tool to its authored work pose by the squeeze. */
 export const HELD_TOOL_MOVED_WORK: ReturnType<typeof AutoMovieMotionCompiler.human<HeldToolWorkPhase>> =
-  prepareBuiltinMotion<HeldToolWorkPhase>(() => compileHeldToolWork("custodyMove"));
+  prepareBuiltinMotion<HeldToolWorkPhase>(() =>
+    compileHeldToolWork("custodyMove"),
+  );

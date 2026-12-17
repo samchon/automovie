@@ -16,7 +16,9 @@ export function extend(
   displacement: number,
   derivative: 0 | 2,
 ): IAutoMovieLoftSectionLegacy.IPrepared {
-  if (!rows.every((row: readonly number[]): boolean => row.length === 2 * order))
+  if (
+    !rows.every((row: readonly number[]): boolean => row.length === 2 * order)
+  )
     throw new Error(
       "A basis extension needs complete endpoint coefficient2.",
     );

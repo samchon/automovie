@@ -23,14 +23,16 @@ export function prepareAuthoredTrampolineBounce(
   return withContactWarnings(
     compileAuthoredTrampolineBounce(context, {
       clocks: [clock.value],
-      operands: [{
-        type: "flightBounce",
-        props: {
-          ...bed,
-          start: "start",
-          end: "end",
+      operands: [
+        {
+          type: "flightBounce",
+          props: {
+            ...bed,
+            start: "start",
+            end: "end",
+          },
         },
-      }],
+      ],
       interrupts: BOUNCE_CUTS,
     }),
     clock,

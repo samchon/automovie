@@ -89,7 +89,9 @@ export async function monkeyTraverse(): Promise<void> {
   );
   const handsOnly = course.value;
   assert.ok(handsOnly.phases.time("grip") > 0);
-  assert.deepEqual(handsOnly.base.contacts.filter(({ end }) => end === 1).map(({ part, kind }) =>
+  assert.deepEqual(handsOnly.base.contacts.filter(({ end }) => end === 1).map((
+    { part, kind },
+  ) =>
     ({ part, kind })).sort((a, b) => a.part.localeCompare(b.part)), [
     { part: "leftHand", kind: "grip" },
     { part: "rightHand", kind: "grip" },
@@ -224,7 +226,8 @@ export async function monkeyTraverse(): Promise<void> {
         );
       }
       const prior = windows[i - 1];
-      if (prior === undefined || part === "leftFoot" || part === "rightFoot") continue;
+      if (prior === undefined || part === "leftFoot" || part === "rightFoot")
+        continue;
       const gap = (prior.end + window.start) / 2;
       check(prior.end < window.start, `${part} never releases for its advance`);
       const other = part === "leftHand" ? "rightHand" : "leftHand";
@@ -414,7 +417,10 @@ export async function monkeyTraverse(): Promise<void> {
       start: resumed.offset - 2 / 30,
       end: resumed.offset + 2 / 30,
     });
-    for (const finding of seamVerdict.findings.filter(({ check }) => check === "jump" || check === "turn"))
+    for (
+      const finding of
+      seamVerdict.findings.filter(({ check }) => check === "jump" || check === "turn")
+    )
       failures.push(`${finding.where} fails ${finding.check} at ${finding.time} s: ${finding.value} exceeds ${finding.limit}`);
     for (const { path, reason } of seamVerdict.errors ?? [])
       failures.push(`${path}: ${reason}`);
@@ -481,7 +487,10 @@ export async function monkeyTraverse(): Promise<void> {
         }
         const prior = stations[index - 1];
         if (prior === undefined) continue;
-        for (const other of [...hands, ...hooks].filter((effector) => effector !== part))
+        for (
+          const other of
+          [...hands, ...hooks].filter((effector) => effector !== part)
+        )
           check(continuing.some((window) => window.part === other && window.start <= prior.end && station.start <= window.end),
             `${other} lets go during ${part}'s advance`);
       }
@@ -498,7 +507,9 @@ export async function monkeyTraverse(): Promise<void> {
     );
   }
 
-  function entered(context: IAutoMovieMotionHumanActionContext): ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> {
+  function entered(
+    context: IAutoMovieMotionHumanActionContext,
+  ): ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> {
     const clock: ReturnType<typeof AutoMovieMotionHumanPhases.sequenceResult<"hold">> =
       AutoMovieMotionHumanPhases.sequenceResult(context, {
         phases: [{ name: "hold", length: 0.35, fixed: true, event: false }],
@@ -516,7 +527,10 @@ export async function monkeyTraverse(): Promise<void> {
       : { ...plan, warnings: [...clock.warnings, ...(plan.warnings ?? [])] };
   }
 
-  function read(part: typeof hands[number] | typeof hooks[number], t: number): IAutoMovieVector3 {
+  function read(
+    part: typeof hands[number] | typeof hooks[number],
+    t: number,
+  ): IAutoMovieVector3 {
     const pose: IAutoMovieResolvedBones = cached(t);
     return part === "leftHand" || part === "rightHand"
       ? grip[part](pose).position

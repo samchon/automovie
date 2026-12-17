@@ -64,7 +64,9 @@ export function preparePedalLeg(
     if (!tried.success)
       return {
         ...tried,
-        errors: tried.errors.map((error: IAutoMovieMotionError): IAutoMovieMotionError =>
+        errors: tried.errors.map((
+          error: IAutoMovieMotionError,
+        ): IAutoMovieMotionError =>
           error.kind === "reach" ? toHumanMotionError(
             { ...pedalReach(site, error.reason), source: error },
             context.offset + time,

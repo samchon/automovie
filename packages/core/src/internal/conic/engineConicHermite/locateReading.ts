@@ -8,7 +8,8 @@ import { projective } from "../engineConicHermiteField/projective";
 import type { Located } from "./Located";
 
 const LN3: number = Math.log(3);
-const LOG_RANGE: number = Math.log(Number.MAX_VALUE) - Math.log(Number.MIN_VALUE);
+const LOG_RANGE: number = Math.log(Number.MAX_VALUE) -
+  Math.log(Number.MIN_VALUE);
 
 /**
  * Invert an angle on the patch, with its exact endpoint and residual policy.
@@ -103,7 +104,12 @@ export function locateReading(
     Math.atan2(reading.point[1], reading.point[0]) - angle,
   );
   const floor: number =
-    128 * Number.EPSILON * (1 + Math.abs(clock) + maxAbsWeightLog) * patch.angle;
+    128 *
+      Number.EPSILON *
+      (1 +
+      Math.abs(clock) +
+      maxAbsWeightLog) *
+      patch.angle;
   if (residual > floor) return null;
 
   return { reading, clock, position: "interior" };

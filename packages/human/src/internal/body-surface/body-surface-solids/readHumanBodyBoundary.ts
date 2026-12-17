@@ -23,13 +23,16 @@ export function readHumanBodyBoundary(
   publication: IAutoMovieHumanBodyTree.IOutput,
   requests: readonly HumanBodyBoundaryRequest[],
   owner: (name: string) => IAutoMovieLoftChain | null | undefined,
-  bind: (chain: IAutoMovieLoftChain) => IAutoMovieResult<IAutoMovieSolidSurface, IAutoMovieGeometryError, null>,
+  bind: (
+    chain: IAutoMovieLoftChain,
+  ) => IAutoMovieResult<IAutoMovieSolidSurface, IAutoMovieGeometryError, null>,
   sample?: IHumanBodyBoundarySampler,
   reusable?: ReadonlySet<IAutoMovieLoftChain>,
 ): IAutoMovieResult<IHumanBodyBoundary, IAutoMovieGeometryError, null> {
   const points: IHumanBodyBoundary["points"][number][] = [];
   const cycles: IHumanBodyBoundary["cycles"][number][] = [];
-  if (requests.length === 0) return { success: true, value: { points, cycles } };
+  if (requests.length === 0)
+    return { success: true, value: { points, cycles } };
   const body: IAutoMovieSolidBody.IPublished = publication.body;
   const indices: number[] = [];
   const errors: IAutoMovieGeometryError[] = [];
@@ -60,7 +63,9 @@ export function readHumanBodyBoundary(
     if (sample === undefined) direct();
     else delegated(sample);
   }
-  const findings: { warnings?: IAutoMovieGeometryError[] } = warnings === undefined ? {} : { warnings };
+  const findings: { warnings?: IAutoMovieGeometryError[] } = warnings === undefined
+    ? {}
+    : { warnings };
   return errors.length === 0
     ? { success: true, value: { points, cycles }, ...findings }
     : { success: false, value: null, errors, ...findings };
@@ -68,7 +73,8 @@ export function readHumanBodyBoundary(
   function delegated(reader: IHumanBodyBoundarySampler): void {
     const result: ReturnType<IHumanBodyBoundarySampler> = reader(
       { body, surfaces: [...surfaces.values()] },
-      indices, certified,
+      indices,
+      certified,
     );
     collect(result.warnings);
     if (!result.success) errors.push(...result.errors);
@@ -80,12 +86,22 @@ export function readHumanBodyBoundary(
     }
   }
 
-  function reject(reason: string, path: string, value: number, expected: string): void {
-    errors.push(...humanResultFailure(reason, path, value, expected, "construction").errors);
+  function reject(
+    reason: string,
+    path: string,
+    value: number,
+    expected: string,
+  ): void {
+    errors.push(
+      ...humanResultFailure(reason, path, value, expected, "construction").errors,
+    );
   }
 
-  function collect(input: readonly IAutoMovieGeometryError[] | undefined): void {
-    if (input !== undefined && input.length !== 0) (warnings ??= []).push(...input);
+  function collect(
+    input: readonly IAutoMovieGeometryError[] | undefined,
+  ): void {
+    if (input !== undefined && input.length !== 0)
+      (warnings ??= []).push(...input);
   }
 
   function append(
@@ -93,7 +109,12 @@ export function readHumanBodyBoundary(
     chain: IAutoMovieLoftChain, position: AutoMovieVector3Tuple,
   ): boolean {
     if (!position.every(Number.isFinite)) {
-      reject("Nonfinite boundary position.", `points[${index}]`, index, "a finite position");
+      reject(
+        "Nonfinite boundary position.",
+        `points[${index}]`,
+        index,
+        "a finite position",
+      );
       return false;
     }
     points.push({ index, source, chain, position });
@@ -102,16 +123,28 @@ export function readHumanBodyBoundary(
 
   function select(index: number): void {
     const source: IAutoMovieSolidBody.IPublishedPoint | undefined =
-      Number.isSafeInteger(index) && index >= 0 ? body.points[index] : undefined;
+      Number.isSafeInteger(index) && index >= 0
+        ? body.points[index]
+        : undefined;
     const chain: IAutoMovieLoftChain | null | undefined =
       source === undefined ? undefined : owner(source.chain);
     if (source === undefined || !chain) {
-      reject("Missing or ambiguous boundary supplier.", "points", index, "one emitted chain");
+      reject(
+        "Missing or ambiguous boundary supplier.",
+        "points",
+        index,
+        "one emitted chain",
+      );
       return;
     }
     const [station, phase]: [number, number] = source.chart;
     if (!Number.isFinite(station) || !Number.isFinite(phase)) {
-      reject("Nonfinite boundary chart.", `points[${index}].chart`, index, "finite coordinates");
+      reject(
+        "Nonfinite boundary chart.",
+        `points[${index}].chart`,
+        index,
+        "finite coordinates",
+      );
       return;
     }
     if (failed?.has(chain.name)) return;

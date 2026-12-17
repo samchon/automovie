@@ -67,7 +67,9 @@ export namespace AutoMovieHumanSkinCutLoop {
    * Each ray is walked outward in `STEPS` equal steps to the first change of sign and the crossing is closed in by bisection to the
    * rounding of the share, so a share is the first crossing from the centre and nothing is interpolated between columns.
    */
-  export function shares(input: IInput): IAutoMovieResult<number[], IAutoMovieGeometryError, null> {
+  export function shares(
+    input: IInput,
+  ): IAutoMovieResult<number[], IAutoMovieGeometryError, null> {
     return humanSkinCutLoopShares(input);
   }
 }

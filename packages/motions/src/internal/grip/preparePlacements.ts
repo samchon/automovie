@@ -21,11 +21,15 @@ export function preparePlacements<Instant extends string>(
   context: IAutoMovieMotionHumanActionContext,
   props: IAutoMovieMotionHumanGrip.IOn<Instant>,
   prop: string,
-): (t: number) => IAutoMovieResult<IAutoMovieRigidTransform[], IAutoMovieMotionError, null> {
+): (
+  t: number,
+) => IAutoMovieResult<IAutoMovieRigidTransform[], IAutoMovieMotionError, null> {
   const stages: [number, ReturnType<typeof prepareCarriedBy>][] = [];
   for (const stage of props.stages ?? [])
     stages.push([props.phases.time(stage.start), prepareCarriedBy(context, stage, prop)]);
-  return (t: number): IAutoMovieResult<IAutoMovieRigidTransform[], IAutoMovieMotionError, null> => {
+  return (
+    t: number,
+  ): IAutoMovieResult<IAutoMovieRigidTransform[], IAutoMovieMotionError, null> => {
     const value: IAutoMovieRigidTransform[] = [];
     const warnings: IAutoMovieMotionError[] = [];
     const errors: IAutoMovieMotionError[] = [];
@@ -34,7 +38,8 @@ export function preparePlacements<Instant extends string>(
       const motion: ReturnType<typeof carried> = carried(t);
       warnings.push(...(motion.warnings ?? []));
       if (!motion.success) errors.push(...motion.errors);
-      else if (motion.value !== undefined && !rests(motion.value)) value.push(motion.value);
+      else if (motion.value !== undefined && !rests(motion.value))
+        value.push(motion.value);
     }
     return errors.length === 0
       ? { success: true, value, warnings }

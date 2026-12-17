@@ -93,7 +93,9 @@ export namespace matStances {
    *
    * @param entry The entry state.
    */
-  export function family(entry: IAutoMovieMotionHumanEntryState): MatFamily | null {
+  export function family(
+    entry: IAutoMovieMotionHumanEntryState,
+  ): MatFamily | null {
     const bears = (part: Part): boolean => entry.supports.some(
       (s) => s.part === part,
     );
@@ -113,12 +115,16 @@ export namespace matStances {
    * @param entry The entry state.
    * @param target The family the exercise works in.
    */
-  export function enter(entry: IAutoMovieMotionHumanEntryState, target: MatFamily): Stance[] {
+  export function enter(
+    entry: IAutoMovieMotionHumanEntryState,
+    target: MatFamily,
+  ): Stance[] {
     const from: MatFamily | null = family(entry);
     if (from === target) return [];
     if (target === "incline" || target === "decline")
       return [...(from === null ? [] : leave(from)), ...down(target)];
-    const back = (f: MatFamily | null): boolean => f === "supine" || f === "seated";
+    const back = (f: MatFamily | null): boolean => f === "supine" ||
+      f === "seated";
     if (back(from) && back(target))
       return [
         propped(from === "supine"),
@@ -160,7 +166,11 @@ export namespace matStances {
    * @param cycle The keys of one repetition.
    * @param hold Seconds each top is held, none when zero.
    */
-  export function repeat(count: number, cycle: readonly IMatKey[], hold: number): Stance[] {
+  export function repeat(
+    count: number,
+    cycle: readonly IMatKey[],
+    hold: number,
+  ): Stance[] {
     return Array.from({ length: count }, (_, i: number): Stance[] =>
       cycle.flatMap((key: IMatKey): Stance[] => {
         const moved: Stance = stance(`${key.name}${i + 1}`, key.contacts, key.prefer, key.free, key.seconds ?? MOVE);
@@ -289,7 +299,9 @@ export namespace matStances {
   }
 
   /** The family's rest, by its contacts and posture. */
-  export function rest(target: MatFamily): Pick<IMatKey, "contacts" | "prefer"> {
+  export function rest(
+    target: MatFamily,
+  ): Pick<IMatKey, "contacts" | "prefer"> {
     const last: Stance = settle(target).at(-1)!;
     return { contacts: last.contacts, prefer: last.prefer! };
   }

@@ -33,21 +33,27 @@ export function prepareHumanReachMeasuredTarget(
   context: IAutoMovieMotionHumanActionContext,
   props: IMeasuring,
   allowLean: boolean = true,
-): (target: IAutoMovieMotionFrameTarget) => (t: number) => IAutoMovieResult<IMeasuredReach, IAutoMovieMotionError, null> {
+): (
+  target: IAutoMovieMotionFrameTarget,
+) => (
+  t: number,
+) => IAutoMovieResult<IMeasuredReach, IAutoMovieMotionError, null> {
   type IMeasuredResult = IAutoMovieResult<IMeasuredReach, IAutoMovieMotionError, null>;
   const held: ReturnType<typeof readHumanEffectorProp> | undefined =
     props.align !== undefined && (props.limb === "leftArm" || props.limb === "rightArm") &&
     (props.effector?.type === "held" || props.effector?.type === "worn")
       ? readHumanEffectorProp(context, props.effector)
       : undefined;
-  if (held?.success === false) return (): ((t: number) => IMeasuredResult) => (): IMeasuredResult => held;
+  if (held?.success === false)
+    return (): ((t: number) => IMeasuredResult) => (): IMeasuredResult => held;
   const measure: ReturnType<typeof prepareMeasuredPoint> = prepareMeasuredPoint(
     context,
     props,
     held,
     allowLean,
   );
-  if (!measure.success) return (): ((t: number) => IMeasuredResult) => (): IMeasuredResult => measure;
+  if (!measure.success)
+    return (): ((t: number) => IMeasuredResult) => (): IMeasuredResult => measure;
   const beneath: ReturnType<typeof prepareHumanBeneathObservation> | undefined =
     context.beneath?.length
       ? prepareHumanBeneathObservation(context)
@@ -60,7 +66,9 @@ export function prepareHumanReachMeasuredTarget(
   if (laid?.success === false)
     return (): ((t: number) => IMeasuredResult) => (): IMeasuredResult => withContactWarnings(laid, measure);
   const offset: IAutoMovieVector3 | undefined = laid?.value;
-  return (target: IAutoMovieMotionFrameTarget): ((t: number) => IMeasuredResult) => {
+  return (
+    target: IAutoMovieMotionFrameTarget,
+  ): ((t: number) => IMeasuredResult) => {
     const live: ReturnType<typeof prepareLiveHumanFrame> = prepareLiveHumanFrame(
       context,
       target,
@@ -70,14 +78,16 @@ export function prepareHumanReachMeasuredTarget(
       const under: ReturnType<NonNullable<typeof beneath>> | undefined = beneath?.(
         t,
       );
-      if (under?.success === false) return withContactWarnings(under, measure, laid);
+      if (under?.success === false)
+        return withContactWarnings(under, measure, laid);
       let carried: boolean = false;
       function carrier(): IAutoMovieMotionHumanPosture {
         carried = true;
         return under?.value ?? context.entry.posture;
       }
       const frame: ReturnType<typeof live.at> = live.at(carrier, t);
-      if (!frame.success) return withContactWarnings(frame, measure, laid, under);
+      if (!frame.success)
+        return withContactWarnings(frame, measure, laid, under);
       type IEndRead = IAutoMovieResult<IAutoMovieVector3, IAutoMovieMotionError, null>;
       function place(posture: IAutoMovieMotionHumanPosture): IEndRead {
         const posed: ReturnType<typeof live.at> = live.at(

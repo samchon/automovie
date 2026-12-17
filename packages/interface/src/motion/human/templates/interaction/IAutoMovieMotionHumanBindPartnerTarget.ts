@@ -1,5 +1,5 @@
-import type { IAutoMovieMotionHumanBindPartner } from "./IAutoMovieMotionHumanBindPartner";
 import type { IAutoMovieMotionTarget } from "../../../target/IAutoMovieMotionTarget";
+import type { IAutoMovieMotionHumanBindPartner } from "./IAutoMovieMotionHumanBindPartner";
 
 /** A binding to a scene point, such as a chair's back rail. */
 export interface IAutoMovieMotionHumanBindPartnerTarget

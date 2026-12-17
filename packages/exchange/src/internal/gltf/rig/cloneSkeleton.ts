@@ -1,7 +1,9 @@
 import type { IAutoMovieBone, IAutoMovieSkeleton } from "@automovie/interface";
 
 /** Detach rest transforms, joint limits, helper bindings and driver examples. */
-export function cloneSkeleton(skeleton: IAutoMovieSkeleton): IAutoMovieSkeleton {
+export function cloneSkeleton(
+  skeleton: IAutoMovieSkeleton,
+): IAutoMovieSkeleton {
   return {
     id: skeleton.id,
     ...(skeleton.helpers === undefined ? {} : { helpers: structuredClone(skeleton.helpers) }),

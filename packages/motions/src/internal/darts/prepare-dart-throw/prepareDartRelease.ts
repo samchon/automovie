@@ -15,7 +15,13 @@ export const prepareDartRelease: ReturnType<typeof AutoMovieMotionCompiler.human
       base: { type: "entered", props: {} },
       parts: [
         { type: "input", operation: "poseKeys", index: 0, stopOnRefusal: true },
-        { type: "input", operation: "custodyLaunch", index: 1, over: [0, 1], stopOnRefusal: true },
+        {
+          type: "input",
+          operation: "custodyLaunch",
+          index: 1,
+          over: [0, 1],
+          stopOnRefusal: true,
+        },
         { type: "input", operation: "handShape", index: 2 },
       ],
       policy: { decisive: "release" },

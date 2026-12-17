@@ -14,7 +14,10 @@ import type { SeatedHoldPhase } from "./SeatedHoldPhase";
  * occurrence binds its cuts.
  */
 export const SEATED_HOLD_LAYERS: readonly ReturnType<typeof AutoMovieMotionCompiler.human<SeatedHoldPhase>>[] =
-  Array.from({ length: 8 }, (_: unknown, layers: number): ReturnType<typeof AutoMovieMotionCompiler.human<SeatedHoldPhase>> =>
+  Array.from({ length: 8 }, (
+    _: unknown,
+    layers: number,
+  ): ReturnType<typeof AutoMovieMotionCompiler.human<SeatedHoldPhase>> =>
     prepareBuiltinMotion<SeatedHoldPhase>(() => {
       const turn: boolean = (layers & 1) !== 0;
       const gaze: boolean = (layers & 2) !== 0;

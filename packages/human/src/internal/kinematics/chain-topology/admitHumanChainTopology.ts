@@ -12,7 +12,9 @@ export function admitHumanChainTopology(
 ): readonly IAutoMovieHumanSegmentJoint[] {
   const expected: Map<string, string | null> = new Map(
     reference.map(
-      (joint: Pick<IAutoMovieHumanSegmentJoint, "name" | "parent">): [string, string | null] => [
+      (
+        joint: Pick<IAutoMovieHumanSegmentJoint, "name" | "parent">,
+      ): [string, string | null] => [
         joint.name,
         joint.parent,
       ],

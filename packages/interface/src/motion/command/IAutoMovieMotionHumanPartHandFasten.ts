@@ -1,7 +1,9 @@
 import type { IAutoMovieMotionHumanHand } from "../human/hand/IAutoMovieMotionHumanHand";
 
 /** Close or release a fastener with the selected hand. */
-export interface IAutoMovieMotionHumanPartHandFasten<Instant extends string = string> {
+export interface IAutoMovieMotionHumanPartHandFasten<
+  Instant extends string = string,
+> {
   /** Operation requested by a reached input. */
   readonly type: "handFasten";
 

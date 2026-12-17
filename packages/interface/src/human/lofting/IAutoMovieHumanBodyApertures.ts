@@ -1,7 +1,7 @@
 import type { AutoMovieVector3Tuple } from "../../geometry/primitive/AutoMovieVector3Tuple";
+import type { IAutoMovieHumanLoftApertureConstruction } from "../construction/IAutoMovieHumanLoftApertureConstruction";
 import type { IAutoMovieHumanEyelid } from "../face/IAutoMovieHumanEyelid";
 import type { IAutoMovieHumanLoftAperture } from "./IAutoMovieHumanLoftAperture";
-import type { IAutoMovieHumanLoftApertureConstruction } from "../construction/IAutoMovieHumanLoftApertureConstruction";
 
 /**
  * Prepared skin openings, their projected trim outlines, optional eye lids and

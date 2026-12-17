@@ -32,7 +32,11 @@ export function selectHumanLidTriangles(
     const a: number = indices[i]!;
     const b: number = indices[i + 1]!;
     const c: number = indices[i + 2]!;
-    if (touched[coincident[a]!] || touched[coincident[b]!] || touched[coincident[c]!])
+    if (
+      touched[coincident[a]!] ||
+      touched[coincident[b]!] ||
+      touched[coincident[c]!]
+    )
       triangles.push(a, b, c);
   }
   return triangles;

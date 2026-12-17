@@ -16,11 +16,15 @@ export function groupCameraOcclusions(
       ? undefined
       : groups[index];
     const frame: number = Math.round((second - from) * rate);
-    if (prior !== undefined && frame === Math.round((prior.span!.end - from) * rate) + 1) {
+    if (
+      prior !== undefined &&
+      frame === Math.round((prior.span!.end - from) * rate) + 1
+    ) {
       const stronger: IAutoMovieCameraError = (sample.occludedShare ?? 0) > (prior.occludedShare ?? 0)
         ? sample
         : prior;
-      groups[index!] = { ...stronger, span: { start: prior.span!.start, end: second } };
+      groups[index!] =
+        { ...stronger, span: { start: prior.span!.start, end: second } };
     } else {
       indexes.set(key, groups.length);
       groups.push({ ...sample, span: { start: second, end: second } });

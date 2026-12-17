@@ -56,6 +56,8 @@ export namespace IAutoMovieRecoverySourceSlabsObservation {
     checkpoint?: AutoMovieRecoveryBudgetCallback.Checkpoint;
 
     /** Optional synchronous observer called with the completed slab record. */
-    observe?: (record: IAutoMovieRecoverySlabObservation) => AutoMovieRecoveryBudgetCallback.ICheckpointStatus;
+    observe?: (
+      record: IAutoMovieRecoverySlabObservation,
+    ) => AutoMovieRecoveryBudgetCallback.ICheckpointStatus;
   }
 }

@@ -72,7 +72,10 @@ export function prepareHumanArmTrajectoryTiming(
   );
   const bounded: ReturnType<typeof prepareBoundedHumanArmKnotRates> =
     transport?.bounded ?? prepareBoundedHumanArmKnotRates(c);
-  const bases: readonly (readonly IBase[])[] = c.frames.map((arm, a: number) => {
+  const bases: readonly (readonly IBase[])[] = c.frames.map((
+    arm,
+    a: number,
+  ) => {
     const place: ReturnType<typeof preparePlaceHumanArm> | undefined =
       transport === undefined ? preparePlaceHumanArm(c.setups[a]!, false) : undefined;
     return arm.map((frame): IBase => ({
@@ -113,7 +116,9 @@ export function prepareHumanArmTrajectoryTiming(
     },
   ];
   const derivatives = prepareHumanMinimumJerkSplineDerivatives(s);
-  return (x: readonly (readonly (readonly number[])[])[]): IHumanArmTrajectoryTiming => {
+  return (
+    x: readonly (readonly (readonly number[])[])[],
+  ): IHumanArmTrajectoryTiming => {
     const rates: IHumanArmTrajectoryKnotRates = bounded(x);
     const first: number[][] = s.map((_, k: number): number[] =>
       rates.velocities.flatMap((arm: number[][]): number[] =>

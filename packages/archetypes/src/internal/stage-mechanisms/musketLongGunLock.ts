@@ -21,7 +21,10 @@ import { pipeFrontLongGunLock } from "./pipeFrontLongGunLock";
  * @param builder The gun under construction, its stock and barrel laid.
  * @param d The gun's dimensions.
  */
-export function musketLongGunLock(builder: LongGunLockBuilder, d: LongGunLockDrawn): void {
+export function musketLongGunLock(
+  builder: LongGunLockBuilder,
+  d: LongGunLockDrawn,
+): void {
   const steel: IArchetypeBuilderTypesOptions = { color: "#2c2f33" };
   const length: number = d.length!;
   const breech: number = length - d.barrel!;

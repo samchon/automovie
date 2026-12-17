@@ -15,15 +15,20 @@ export function humanBodyMasterGrid(
   for (const name of names) {
     const region: string = name.split(".", 1)[0]!;
     const [phases, maxStationStep]: [number, number] =
-      name === "head.mass" || name === "trunk" ? [64, 0.012]
-        : region === "finger" || region === "toe" ? [16, 0.005]
-        : region === "arm" || region === "leg" ? [32, 0.020]
-        : [32, 0.006];
+      name === "head.mass" || name === "trunk"
+        ? [64, 0.012]
+        : region === "finger" || region === "toe"
+          ? [16, 0.005]
+          : region === "arm" || region === "leg"
+            ? [32, 0.020]
+            : [32, 0.006];
     // Control the missing source meridians independently of axial thinning.
     // The folds at facial openings retain their own explicit phase grids.
     const refine = ["arm", "leg", "foot", "gluteal", "trunk"].includes(region);
     grid.set(name, {
-      phases, maxStationStep, stationChord,
+      phases,
+      maxStationStep,
+      stationChord,
       ...(refine ? { phaseChord: stationChord } : {}),
     });
   }

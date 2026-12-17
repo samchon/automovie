@@ -1,11 +1,11 @@
 import type { IAutoMovieGeometryError } from "../../errors/IAutoMovieGeometryError";
 import type { IAutoMovieResult } from "../../errors/IAutoMovieResult";
+import type { IAutoMovieHumanLegWalk } from "../limb/IAutoMovieHumanLegWalk";
+import type { IAutoMovieHumanLegBones } from "../skeleton/IAutoMovieHumanLegBones";
 import type {
   IAutoMovieHumanFootInterimAnkleSource,
 } from "./IAutoMovieHumanFootInterimAnkleSource";
 import type { IAutoMovieHumanFootSource } from "./IAutoMovieHumanFootSource";
-import type { IAutoMovieHumanLegBones } from "../skeleton/IAutoMovieHumanLegBones";
-import type { IAutoMovieHumanLegWalk } from "../limb/IAutoMovieHumanLegWalk";
 import type { IAutoMovieHumanSourceDefinition } from "./IAutoMovieHumanSourceDefinition";
 
 /**

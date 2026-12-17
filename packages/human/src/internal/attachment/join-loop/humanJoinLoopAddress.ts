@@ -24,7 +24,12 @@ import type { IHumanJoinLoopAddressStep } from "./IHumanJoinLoopAddressStep";
  * @param p The point, mm.
  * @param guess The station the search starts at.
  */
-export function humanJoinLoopAddress(part: IAutoMovieViewPart, domain: readonly [number, number], p: readonly number[], guess: number): [number, number] {
+export function humanJoinLoopAddress(
+  part: IAutoMovieViewPart,
+  domain: readonly [number, number],
+  p: readonly number[],
+  guess: number,
+): [number, number] {
   // The signed distance of the point ahead of the section plane at a station, and the point in that station's frame.
   function read(station: number): IHumanJoinLoopAddressRead {
     const frame: IAutoMovieLoftSectionFrame = part.axis.at(station);
@@ -53,7 +58,10 @@ export function humanJoinLoopAddress(part: IAutoMovieViewPart, domain: readonly 
   for (let i: number = 0; i < HUMAN_JOIN_LOOP_ADDRESS_STEPS; ++i) {
     const { ahead, frame, q } = read(station);
     // Landed: under the threshold, or the secant no longer moves the station (the frames' own rounding).
-    if (Math.abs(ahead) <= HUMAN_JOIN_LOOP_ADDRESS_MM || station === previous?.station) {
+    if (
+      Math.abs(ahead) <= HUMAN_JOIN_LOOP_ADDRESS_MM ||
+      station === previous?.station
+    ) {
       if (Math.abs(ahead) > HUMAN_JOIN_LOOP_ADDRESS_FLOOR_MM) break;
       return [
         station,

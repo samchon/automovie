@@ -16,8 +16,8 @@ import { controls } from "../engineLoftCoefficientSource/controls";
 import { weights as coefficientWeights } from "../engineLoftCoefficientSource/weights";
 import { prepareReliefPointStation } from "../engineLoftReliefCompose/prepareReliefPointStation";
 import { admitLayerStation } from "../loftChainSampling/admitLayerStation";
-import { readLoftChainFrame } from "../loftChainSampling/readLoftChainFrame";
 import { locateLayerBracket } from "../loftChainSampling/locateLayerBracket";
+import { readLoftChainFrame } from "../loftChainSampling/readLoftChainFrame";
 import { refuseLoftPhase } from "../refuseLoftPhase";
 import type { Entry } from "./Entry";
 import type { Pick } from "./Pick";
@@ -131,7 +131,9 @@ export function lazy(
   }
   const applyRelief: ReturnType<typeof prepareReliefPointStation> =
     prepareReliefPointStation(chain.reliefs ?? [], s, false, phaseWeights);
-  const value = (t: number): IAutoMovieResult<AutoMovieVector3Tuple, IAutoMovieGeometryError, null> => {
+  const value = (
+    t: number,
+  ): IAutoMovieResult<AutoMovieVector3Tuple, IAutoMovieGeometryError, null> => {
     if (!Number.isFinite(t)) return refuseLoftPhase(t);
     // The four controls `evaluatePeriodicBSpline` reads at t.
     const i: number = Math.min(

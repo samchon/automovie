@@ -17,13 +17,13 @@ import type {
 
 import { AutoMovieMotionHumanDominance } from "../../../primitives/human/authoring/variation/AutoMovieMotionHumanDominance";
 import { prepareHumanArmTargetTarget } from "../../arm-targeting/prepareHumanArmTargetTarget";
-import { prepareMotionClock } from "../../phase-clock/prepareMotionClock";
 import {
   prepareHumanHandMovingTarget,
 } from "../../hand-kinematics/prepareHumanHandMovingTarget";
 import {
   prepareHumanHandTargetFrame,
 } from "../../hand-kinematics/prepareHumanHandTargetFrame";
+import { prepareMotionClock } from "../../phase-clock/prepareMotionClock";
 import { prepareHumanFramePoint } from "../../reference-frames/prepareHumanFramePoint";
 import { prepareMoving as operateInsertPrepareMoving } from "../../striking-held/operate-insert/prepareMoving";
 import { bend as operateHandBend } from "./operate-hand-2/bend";
@@ -69,7 +69,10 @@ export function operateHand(
     return { success: true, value: {
       target: insertion.target,
       wristAt,
-      wrist: (posture: IAutoMovieMotionHumanPosture, ratio: number): ReturnType<IOperateHandResult["wrist"]> =>
+      wrist: (
+        posture: IAutoMovieMotionHumanPosture,
+        ratio: number,
+      ): ReturnType<IOperateHandResult["wrist"]> =>
         ({ success: true, value: wristAt(posture, ratio) }),
     } };
   }
@@ -192,7 +195,12 @@ export function operateHand(
     ) {
       const entry: IAutoMovieMotionHumanPosture = context.entry.posture;
       const emit: ReturnType<typeof prepareHumanArmTargetTarget> =
-        prepareHumanArmTargetTarget(context.body, side, options.surface!, options.shape!);
+        prepareHumanArmTargetTarget(
+          context.body,
+          side,
+          options.surface!,
+          options.shape!,
+        );
       const fixed: IOperateHandFrame = frame(entry, 0);
       const contact: IAutoMovieMotionHumanTarget.IHand = {
         ...options,
@@ -223,7 +231,10 @@ export function operateHand(
         ratio: number,
       ): IAutoMovieVector3 => wrist.place(rigid(ratio).point).point;
       return { ...fitted, value: {
-        target: (posture: IAutoMovieMotionHumanPosture, ratio: number): IAutoMovieMotionHumanArmTarget.ITarget => {
+        target: (
+          posture: IAutoMovieMotionHumanPosture,
+          ratio: number,
+        ): IAutoMovieMotionHumanArmTarget.ITarget => {
           const point: IAutoMovieVector3 = rigid(ratio).point;
           return emit({
             point,
@@ -233,7 +244,10 @@ export function operateHand(
           });
         },
         wristAt,
-        wrist: (posture: IAutoMovieMotionHumanPosture, ratio: number): ReturnType<IOperateHandResult["wrist"]> =>
+        wrist: (
+          posture: IAutoMovieMotionHumanPosture,
+          ratio: number,
+        ): ReturnType<IOperateHandResult["wrist"]> =>
           ({ success: true, value: wristAt(posture, ratio) }),
         linearWrist: {
           get origin(): IAutoMovieVector3 {
@@ -279,7 +293,11 @@ export function operateHand(
   );
   if (!fitted.success) return fitted;
   const elbow: OperateHandBend = fitted.value;
-  function displayed(posture: IAutoMovieMotionHumanPosture, ratio: number, t?: number): IOperateHandFrame {
+  function displayed(
+    posture: IAutoMovieMotionHumanPosture,
+    ratio: number,
+    t?: number,
+  ): IOperateHandFrame {
     const contact: ReturnType<IAutoMovieMotionHumanOperateDrive.IPart["place"]> | undefined =
       part?.place(ratio, context.offset + (t ?? reached(ratio)));
     for (const warning of contact?.warnings ?? []) context.notice?.(warning);

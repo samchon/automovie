@@ -21,7 +21,10 @@ export function constructionProfileRealize(
   const source: IAutoMovieConstructionProfileSource | undefined =
     context?.get(node.name);
   const { type: _type, ...definition } = node;
-  if (source === undefined || !constructionProfileRealizeEqual(definition, source.definition)) {
+  if (
+    source === undefined ||
+    !constructionProfileRealizeEqual(definition, source.definition)
+  ) {
     state.diagnostics.push({
       node: node.name,
       contract: "profile source",

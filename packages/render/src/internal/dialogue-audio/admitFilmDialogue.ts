@@ -102,7 +102,9 @@ export async function admitFilmDialogue(
   }
   return { success: true, value: lines };
 
-  function retain(errors: readonly IAutoMovieVideoEncodingError[]): IAutoMovieResult.IFailure<IAutoMovieMixFilmSound.ILine[] | null, IAutoMovieVideoEncodingError> {
+  function retain(
+    errors: readonly IAutoMovieVideoEncodingError[],
+  ): IAutoMovieResult.IFailure<IAutoMovieMixFilmSound.ILine[] | null, IAutoMovieVideoEncodingError> {
     return { success: false, value: lines.length === 0 ? null : lines, errors };
   }
 }

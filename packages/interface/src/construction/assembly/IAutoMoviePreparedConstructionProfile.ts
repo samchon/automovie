@@ -1,9 +1,9 @@
 import type { IAutoMovieGeometryError } from "../../errors/IAutoMovieGeometryError";
 import type { IAutoMovieResult } from "../../errors/IAutoMovieResult";
-import type { IAutoMovieConstructionProfile } from "./IAutoMovieConstructionProfile";
-import type { IAutoMovieConstructionProfilePhase } from "./IAutoMovieConstructionProfilePhase";
 import type { IAutoMovieSolidAtlas } from "../solid/IAutoMovieSolidAtlas";
 import type { IAutoMovieSolidSurface } from "../solid/IAutoMovieSolidSurface";
+import type { IAutoMovieConstructionProfile } from "./IAutoMovieConstructionProfile";
+import type { IAutoMovieConstructionProfilePhase } from "./IAutoMovieConstructionProfilePhase";
 
 /** Source-backed profile queries retained after declaration admission. */
 export namespace IAutoMoviePreparedConstructionProfile {
@@ -43,7 +43,9 @@ export namespace IAutoMoviePreparedConstructionProfile {
      * An outside station, unavailable loop or failed endpoint comparison
      * supplies geometry findings.
      */
-    section(station: number): IAutoMovieResult<readonly string[], IAutoMovieGeometryError, null>;
+    section(
+      station: number,
+    ): IAutoMovieResult<readonly string[], IAutoMovieGeometryError, null>;
 
     /**
      * Read world value and phase derivatives for the named piece at a finite

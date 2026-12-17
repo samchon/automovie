@@ -42,12 +42,15 @@ export function prepareReachComposed(
   emitted: IAutoMovieHumanLimbGoal,
 ) => boolean {
   const index: number =
-    side === "left" ? AutoMovieCoreBoneIndex.leftHand : AutoMovieCoreBoneIndex.rightHand;
+    side === "left"
+      ? AutoMovieCoreBoneIndex.leftHand
+      : AutoMovieCoreBoneIndex.rightHand;
   const display: ReturnType<typeof prepareDisplayHumanPosture> =
     prepareDisplayHumanPosture(context.body, context.entry.pose);
-  const bones: ReturnType<typeof preparePoseBones> = preparePoseBones(context.body, [
-    side === "left" ? "leftHand" : "rightHand",
-  ]);
+  const bones: ReturnType<typeof preparePoseBones> = preparePoseBones(
+    context.body,
+    [side === "left" ? "leftHand" : "rightHand"],
+  );
   let hung: ReturnType<typeof prepareHumanFrameLimbPlacePosture> | undefined;
   return (
     goal: IAutoMovieMotionHumanEffectorGoal,
@@ -59,13 +62,16 @@ export function prepareReachComposed(
     if (effector.type === "hand" && effector.side !== side) return false;
     if (effector.type === "held" && context.entry.holds[side] !== effector.prop)
       return false;
-    if (emitted.rotation === undefined || emitted.on !== undefined) return false;
+    if (emitted.rotation === undefined || emitted.on !== undefined)
+      return false;
     const own: boolean =
       goal.target.type === "place" &&
       goal.target.name === "hang" &&
       goal.target.side === side &&
       (goal.target.limb ?? "arm") === "arm";
-    if (own) hung ??= prepareHumanFrameLimbPlacePosture(context, "hang", side, "arm", 0);
+    if (own)
+      hung ??=
+        prepareHumanFrameLimbPlacePosture(context, "hang", side, "arm", 0);
     const composed: readonly IAutoMovieMotionHumanPosture[] = own
       ? [posture, hung!(posture)]
       : [posture];

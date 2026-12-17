@@ -93,7 +93,9 @@ export function prepareQuadrupedRidePose<Id extends string, Dimension extends st
   const humerus: ReadonlyMap<QuadrupedScapulaBone, IAutoMovieAngleRange> =
     new Map(
       (["leftFore", "rightFore"] as const).flatMap(
-        (limb: "leftFore" | "rightFore"): [QuadrupedScapulaBone, IAutoMovieAngleRange][] => {
+        (
+          limb: "leftFore" | "rightFore",
+        ): [QuadrupedScapulaBone, IAutoMovieAngleRange][] => {
           const limit: IAutoMovieAngleRange | undefined = flexion(
             AutoMovieArchetypeQuadrupedBody.BONES[limb][0],
           );
@@ -134,10 +136,14 @@ export function prepareQuadrupedRidePose<Id extends string, Dimension extends st
     );
   }
   /** The authored clinical range used by a mounted limb's solver. */
-  function flexion(bone: AutoMovieArchetypeQuadrupedBody.Bone): IAutoMovieAngleRange | undefined {
+  function flexion(
+    bone: AutoMovieArchetypeQuadrupedBody.Bone,
+  ): IAutoMovieAngleRange | undefined {
     const joint: IAutoMovieArticulatedRig<AutoMovieArchetypeQuadrupedBody.Bone>["bones"][number]["joint"] | undefined =
       pose.rig.bones.find(
-        (each: IAutoMovieArticulatedRig<AutoMovieArchetypeQuadrupedBody.Bone>["bones"][number]): boolean => each.bone === bone,
+        (
+          each: IAutoMovieArticulatedRig<AutoMovieArchetypeQuadrupedBody.Bone>["bones"][number],
+        ): boolean => each.bone === bone,
       )?.joint;
     const range: IAutoMovieAngleRange | undefined = joint?.type === "spherical" && joint.limit.type === "clinical"
       ? (joint.limit.constraint.flexion ?? undefined)
@@ -155,7 +161,12 @@ export function prepareQuadrupedRidePose<Id extends string, Dimension extends st
   const rightFore = end("rightFore");
   const leftHind = end("leftHind");
   const rightHind = end("rightHind");
-  if (!leftFore.success || !rightFore.success || !leftHind.success || !rightHind.success)
+  if (
+    !leftFore.success ||
+    !rightFore.success ||
+    !leftHind.success ||
+    !rightHind.success
+  )
     return {
       success: false, value: null,
       errors: [leftFore, rightFore, leftHind, rightHind].flatMap((terminal) => terminal.success ? [] : terminal.errors),
@@ -171,7 +182,9 @@ export function prepareQuadrupedRidePose<Id extends string, Dimension extends st
     leftHind: leftHind.value,
     rightHind: rightHind.value,
   };
-  function distal(limb: AutoMovieArchetypeQuadrupedBody.Limb): ReturnType<typeof prepareQuadrupedDistalFit> {
+  function distal(
+    limb: AutoMovieArchetypeQuadrupedBody.Limb,
+  ): ReturnType<typeof prepareQuadrupedDistalFit> {
     return prepareQuadrupedDistalFit(
       source.limbs[limb],
       limb.endsWith("Fore"),
@@ -224,7 +237,10 @@ export function prepareQuadrupedRidePose<Id extends string, Dimension extends st
       ),
   );
   const carried: readonly IQuadrupedRidePoseTypesCarried[] = animal.affordances.flatMap(
-    (contact: IAutoMovieAffordance, place: number): IQuadrupedRidePoseTypesCarried[] => {
+    (
+      contact: IAutoMovieAffordance,
+      place: number,
+    ): IQuadrupedRidePoseTypesCarried[] => {
       const bone: AutoMovieArchetypeQuadrupedBody.Bone =
         bindings.contacts[place]!;
       return limbBones.includes(bone) ||
@@ -236,7 +252,9 @@ export function prepareQuadrupedRidePose<Id extends string, Dimension extends st
   );
   const carriedById: ReadonlyMap<string, IQuadrupedRidePoseTypesCarried> = new Map(
     carried.map(
-      (contact: IQuadrupedRidePoseTypesCarried): readonly [string, IQuadrupedRidePoseTypesCarried] => [
+      (
+        contact: IQuadrupedRidePoseTypesCarried,
+      ): readonly [string, IQuadrupedRidePoseTypesCarried] => [
         contact.id,
         contact,
       ],
@@ -256,7 +274,8 @@ export function prepareQuadrupedRidePose<Id extends string, Dimension extends st
     let preview: IQuadrupedRidePoseTypesSettled | undefined;
     let checked: boolean = false;
     let spatial: boolean = false;
-    const rigidFrames = (): ReturnType<typeof body> => (rigid ??= body(selected()));
+    const rigidFrames = (): ReturnType<typeof body> => (rigid ??=
+      body(selected()));
     return {
       key: (): IQuadrupedSupportKey => {
         bindGuide();
@@ -271,14 +290,16 @@ export function prepareQuadrupedRidePose<Id extends string, Dimension extends st
           // A free hind leg with an unturned pelvis can still use the
           // ordinary swing law at that solved root. Its target already
           // includes the body's fore-aft shift.
-          if (!spatial && target.adjustSwing && target.blade === undefined && selection.pelvis === 0) {
+          if (
+            !spatial && target.adjustSwing && target.blade === undefined && selection.pelvis === 0
+          ) {
             const swing = folds[limb].support(target.constraint, target.endpoint, true)
               .read(selection.root.height, 0, true);
             if (swing !== undefined) return swing;
           }
           const turn: number = target.blade === undefined
             ? selection.pelvis
-            : selection.root.fit.get(target)?.turn ?? 0;
+            : (selection.root.fit.get(target)?.turn ?? 0);
           return {
             turn,
             cannon: Math.atan2(points[3]!.z - points[2]!.z, points[2]!.y - points[3]!.y),
@@ -328,7 +349,11 @@ export function prepareQuadrupedRidePose<Id extends string, Dimension extends st
       const { targets, floor } = preview;
       function constraint(limb: AutoMovieArchetypeQuadrupedBody.Limb) {
         const target = targets[limb];
-        return folds[limb].support(target.constraint, target.endpoint, target.adjustSwing);
+        return folds[limb].support(
+          target.constraint,
+          target.endpoint,
+          target.adjustSwing,
+        );
       }
       guide = fitQuadrupedSupportKey({
         leftFore: constraint("leftFore"),
@@ -344,27 +369,45 @@ export function prepareQuadrupedRidePose<Id extends string, Dimension extends st
       if (selection !== undefined) return selection;
       bindGuide();
       if (guide !== undefined) {
-        let settled = preview !== undefined && guide.shift === 0 ? preview
-          : settle(goals, nod, guide.shift, preview?.preview, preview?.floor, "preview");
+        let settled = preview !== undefined && guide.shift === 0
+          ? preview
+          : settle(
+              goals,
+              nod,
+              guide.shift,
+              preview?.preview,
+              preview?.floor,
+              "preview",
+            );
         const preferred = guide;
         type Limb = AutoMovieArchetypeQuadrupedBody.Limb;
         function vertical(limb: Limb, delta: number) {
           const target = settled.targets[limb];
           const { turn, cannon, offset } = preferred.limbs[limb];
           return folds[limb].vertical(
-            target.constraint, target.adjustSwing, turn, cannon, (target.adjustSwing ? offset : 0) - delta,
+            target.constraint,
+            target.adjustSwing,
+            turn,
+            cannon,
+            (target.adjustSwing ? offset : 0) - delta,
           );
         }
         let minimum: number = settled.floor;
         let maximum: number = Infinity;
         let planted: number = settled.floor;
-        const bounds = AutoMovieArchetypeQuadrupedBody.LIMBS.map((limb) => vertical(limb, 0));
+        const bounds = AutoMovieArchetypeQuadrupedBody.LIMBS.map((limb) =>
+          vertical(limb, 0),
+        );
         for (const bound of bounds) {
-          if (bound.lower !== undefined) planted = Math.max(planted, bound.minimum);
+          if (bound.lower !== undefined)
+            planted = Math.max(planted, bound.minimum);
           minimum = Math.max(minimum, bound.minimum);
           maximum = Math.min(maximum, bound.maximum);
         }
-        let height: number = Math.max(settled.floor, Math.min(maximum, Math.max(guide.height, minimum)));
+        let height: number = Math.max(
+          settled.floor,
+          Math.min(maximum, Math.max(guide.height, minimum)),
+        );
         if (planted > maximum) {
           // A vertical slice can miss the common arc even though the next
           // slice is feasible. Check every pair of planted limits. A change
@@ -373,18 +416,31 @@ export function prepareQuadrupedRidePose<Id extends string, Dimension extends st
           for (const { upper: hi } of bounds) {
             if (hi === undefined) continue;
             for (const { lower: lo, minimum } of bounds)
-              if (lo !== undefined && Number.isFinite(minimum)) consider(hi, lo);
+              if (lo !== undefined && Number.isFinite(minimum))
+                consider(hi, lo);
           }
-          function consider(hi: IQuadrupedRootCircle, lo: IQuadrupedRootCircle): void {
+          function consider(
+            hi: IQuadrupedRootCircle,
+            lo: IQuadrupedRootCircle,
+          ): void {
             intersectQuadrupedRootCircles(hi, lo, (y, z) => {
-              if (y < Math.max(lo.y, hi.y, settled.floor) || Math.abs(z) >= Math.abs(delta)) return;
+              if (
+                y < Math.max(lo.y, hi.y, settled.floor) || Math.abs(z) >= Math.abs(delta)
+              )
+                return;
               // The intersected pair already meets by construction. Test
               // every other bound at this shift, including the opposite
               // end of each participating limb's interval.
-              for (const [index, limb] of AutoMovieArchetypeQuadrupedBody.LIMBS.entries()) {
+              for (
+                const [index, limb] of
+                AutoMovieArchetypeQuadrupedBody.LIMBS.entries()
+              ) {
                 const next = vertical(limb, z);
                 if (bounds[index]!.upper !== hi && next.maximum < y) return;
-                if (bounds[index]!.lower !== lo && next.lower !== undefined && next.minimum > y) return;
+                if (
+                  bounds[index]!.lower !== lo && next.lower !== undefined && next.minimum > y
+                )
+                  return;
               }
               delta = z;
               height = y;
@@ -393,12 +449,14 @@ export function prepareQuadrupedRidePose<Id extends string, Dimension extends st
           if (!Number.isFinite(delta))
             throw new RangeError("The planted limbs have no common guided support");
           guide = { ...guide, shift: guide.shift + delta };
-          settled = settle(goals, nod, delta, settled.preview, settled.floor, "preview");
+          settled =
+            settle(goals, nod, delta, settled.preview, settled.floor, "preview");
         }
         const pelvis: number = guide.limbs.leftHind.turn;
         const axial: QuadrupedPosePlanMutableGoals = { ...settled.axial };
         if (pelvis !== 0)
-          axial[QUADRUPED_PELVIS_BONE] = settled.bar(QUADRUPED_PELVIS_BONE, pelvis);
+          axial[QUADRUPED_PELVIS_BONE] =
+            settled.bar(QUADRUPED_PELVIS_BONE, pelvis);
         return (selection = {
           guide, settled, pelvis, axial,
           root: { height, fit: new Map() },
@@ -418,7 +476,10 @@ export function prepareQuadrupedRidePose<Id extends string, Dimension extends st
       // the sections of the two reachable sets in order of fore-aft travel.
       // Recheck each candidate against all four feet at their original goals.
       if (fore.length === 2 && root.fit.size !== fore.length &&
-          ((goals.leftFore.load ?? 1) === 1 || (goals.rightFore.load ?? 1) === 1) &&
+          ((goals.leftFore.load ??
+            1) === 1 ||
+            (goals.rightFore.load ??
+            1) === 1) &&
           AutoMovieArchetypeQuadrupedBody.LIMBS.every(
             (limb: AutoMovieArchetypeQuadrupedBody.Limb): boolean =>
               goals[limb].x === undefined && goals[limb].surface === undefined &&
@@ -429,7 +490,8 @@ export function prepareQuadrupedRidePose<Id extends string, Dimension extends st
         let maximum: number = Infinity;
         for (const { input } of fore) {
           cutsQuadrupedForeRoot(input, circles);
-          const span: number = AutoMovieCoreVector3.distance(input.joint.glenoid, input.joint.pivot) + input.reach.maximum;
+          const span: number = AutoMovieCoreVector3.distance(input.joint.glenoid, input.joint.pivot) +
+            input.reach.maximum;
           const centre: number = input.target.z - input.joint.pivot.z;
           minimum = Math.max(minimum, centre - span);
           maximum = Math.min(maximum, centre + span);
@@ -441,7 +503,9 @@ export function prepareQuadrupedRidePose<Id extends string, Dimension extends st
           { minimum, maximum },
           cutsQuadrupedForeTravel(circles),
           Math.max(1e-6, 256 * Number.EPSILON * settled.coordinateScale),
-          (z: number): Pick<IQuadrupedRidePoseSelection, "settled" | "root"> | undefined => {
+          (
+            z: number,
+          ): Pick<IQuadrupedRidePoseSelection, "settled" | "root"> | undefined => {
             let trial: IQuadrupedRidePoseTypesSettled;
             try {
               trial = settle(goals, nod, z, basePreview, baseFloor);
@@ -473,7 +537,8 @@ export function prepareQuadrupedRidePose<Id extends string, Dimension extends st
       const pelvis: number = settled.pelvis(root.height);
       const axial: QuadrupedPosePlanMutableGoals = { ...settled.axial };
       if (pelvis !== 0)
-        axial[QUADRUPED_PELVIS_BONE] = settled.bar(QUADRUPED_PELVIS_BONE, pelvis);
+        axial[QUADRUPED_PELVIS_BONE] =
+          settled.bar(QUADRUPED_PELVIS_BONE, pelvis);
       return (selection = { settled, root, frame, axial, pelvis });
     }
   }
@@ -509,7 +574,9 @@ export function prepareQuadrupedRidePose<Id extends string, Dimension extends st
             frames: shift === 0
               ? basePreview.frames
               : basePreview.frames.map(
-                  (frame: IAutoMovieTransform | undefined): IAutoMovieTransform | undefined =>
+                  (
+                    frame: IAutoMovieTransform | undefined,
+                  ): IAutoMovieTransform | undefined =>
                     frame === undefined
                       ? undefined
                       : {
@@ -574,7 +641,10 @@ export function prepareQuadrupedRidePose<Id extends string, Dimension extends st
     for (const limb of AutoMovieArchetypeQuadrupedBody.LIMBS) {
       const target: QuadrupedRidePoseTypesTarget = targets[limb];
       target.constraint = settled.constraints[limb];
-      if (target.constraint.fold !== undefined && target.fold !== target.constraint.fold) {
+      if (
+        target.constraint.fold !== undefined &&
+        target.fold !== target.constraint.fold
+      ) {
         target.fold = target.constraint.fold;
         target.prepared = target.solver.prepare(target.fold);
       }
@@ -718,13 +788,16 @@ export function prepareQuadrupedRidePose<Id extends string, Dimension extends st
   }
 
   /** Bind each shoulder to the selected posture and its exact foot target. */
-  function prepareFore({ targets, coordinateScale }: IQuadrupedRidePoseTypesSettled): readonly IQuadrupedRideForeTarget[] {
+  function prepareFore(
+    { targets, coordinateScale }: IQuadrupedRidePoseTypesSettled,
+  ): readonly IQuadrupedRideForeTarget[] {
     return [targets.leftFore, targets.rightFore].flatMap(
       (target: QuadrupedRidePoseTypesTarget): IQuadrupedRideForeTarget[] => {
         const blade: QuadrupedScapulaBone | undefined = target.blade;
         const joint: IQuadrupedScapulaJoint | undefined = target.constraint.scapula;
         const limit: IAutoMovieAngleRange | undefined = blade === undefined ? undefined : humerus.get(blade);
-        if (blade === undefined || joint === undefined || limit === undefined) return [];
+        if (blade === undefined || joint === undefined || limit === undefined)
+          return [];
         const distalFit = folds[target === targets.leftFore ? "leftFore" : "rightFore"].fit;
         const prepared: IQuadrupedLimbFold = target.prepared;
         const input: Omit<IQuadrupedForeAttachment, "height"> = {
@@ -742,7 +815,10 @@ export function prepareQuadrupedRidePose<Id extends string, Dimension extends st
           fit: (y: number, z?: number): IQuadrupedForeSolution | undefined =>
             solveQuadrupedForeAttachment(
               { ...input, height: y, target: z === undefined ? input.target : { ...input.target, z } },
-              (shoulder: IAutoMovieVector3, turn: number): readonly IAutoMovieVector3[] | undefined => {
+              (
+                shoulder: IAutoMovieVector3,
+                turn: number,
+              ): readonly IAutoMovieVector3[] | undefined => {
                 // An exact pin outside the folded reach cannot yield an
                 // admissible triangle. Leave boundary roundoff to the IK,
                 // and let unloaded legs shorten before testing their reach.
@@ -860,7 +936,8 @@ export function prepareQuadrupedRidePose<Id extends string, Dimension extends st
         const solution: IQuadrupedForeSolution | undefined = fit(y);
         if (solution !== undefined) fitted.set(target, solution);
         else if (adjust && target.adjustSwing) {
-          const span: number = AutoMovieCoreVector3.distance(input.joint.glenoid, input.joint.pivot) + input.reach.maximum;
+          const span: number = AutoMovieCoreVector3.distance(input.joint.glenoid, input.joint.pivot) +
+            input.reach.maximum;
           const middle: number = input.joint.pivot.z;
           const swung: IQuadrupedForeRootFit<IQuadrupedForeSolution> | undefined = nearestQuadrupedForeRoot(
             input.target.z,
@@ -898,7 +975,11 @@ export function prepareQuadrupedRidePose<Id extends string, Dimension extends st
     // Preserve the lift of an unconstrained sagittal swing. Intersect
     // the reach circle with the requested horizontal line before falling
     // back to the straight radial projection for a spatial goal.
-    if (target.constraint.pelvis !== undefined && target.adjustSwing && dx === 0) {
+    if (
+      target.constraint.pelvis !== undefined &&
+      target.adjustSwing &&
+      dx === 0
+    ) {
       const drop: number = Math.min(reach, Math.abs(dy));
       const along: number = Math.sqrt((reach - drop) * (reach + drop));
       return {
@@ -927,7 +1008,9 @@ export function prepareQuadrupedRidePose<Id extends string, Dimension extends st
     const result = pose.position(solved, selection.frame, turned).emit();
     // Terminal support alone cannot admit an elbow or folded lower bar
     // below the same floor. Verify those solids after exact FK.
-    const roundoff: number = 256 * Number.EPSILON * selection.settled.coordinateScale;
+    const roundoff: number = 256 *
+      Number.EPSILON *
+      selection.settled.coordinateScale;
     if (checkFlatGround)
       for (const { place, lowest } of limbFloors) {
         const part: IAutoMovieModelPart = result.parts[place]!;
@@ -971,7 +1054,9 @@ export function prepareQuadrupedRidePose<Id extends string, Dimension extends st
       if (guide !== undefined) {
         const { turn, cannon, offset } = guide.limbs[limb];
         const joint = target.constraint.scapula ?? target.constraint.pelvis;
-        const attachment = joint === undefined ? target.attachment : glenoidQuadrupedScapula(joint, turn);
+        const attachment = joint === undefined
+          ? target.attachment
+          : glenoidQuadrupedScapula(joint, turn);
         if (blade !== undefined && turn !== 0) turned[blade] = bar(blade, turn);
         const ankle = target.constraint.goal;
         const shift: number = target.adjustSwing ? offset : 0;
@@ -979,7 +1064,10 @@ export function prepareQuadrupedRidePose<Id extends string, Dimension extends st
           { ...attachment, y: attachment.y + height },
           { ...ankle, z: ankle.z + shift },
           { ...target.endpoint, z: target.endpoint.z + shift },
-          turn, cannon, target.adjustSwing, "guided",
+          turn,
+          cannon,
+          target.adjustSwing,
+          "guided",
         );
         if (points !== undefined) return points;
         throw new RangeError(`The ${limb} cannot close its guided stance`);
@@ -999,7 +1087,10 @@ export function prepareQuadrupedRidePose<Id extends string, Dimension extends st
         ...attachment,
         y: attachment.y + height,
       };
-      const points = prepared.solve(joint, short(target, joint, coordinateScale));
+      const points = prepared.solve(
+        joint,
+        short(target, joint, coordinateScale),
+      );
       if (hip === undefined) return points;
       const adjusted = folds[limb].fit(points, pelvis);
       if (adjusted === undefined)

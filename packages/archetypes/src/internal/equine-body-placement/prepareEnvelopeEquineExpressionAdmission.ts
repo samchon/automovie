@@ -8,7 +8,11 @@ import type { EquineExpressionAdmissionHeld } from "./EquineExpressionAdmissionH
  * @param cue The cue.
  * @returns The reader of the film second: the share, 0 to 1.
  */
-export function prepareEnvelopeEquineExpressionAdmission(cue: EquineExpressionAdmissionHeld): (t: number) => number {
+export function prepareEnvelopeEquineExpressionAdmission(
+  cue: EquineExpressionAdmissionHeld,
+): (
+  t: number,
+) => number {
   const { share }: AutoMovieCoreMotionSampling.IMinimumJerk =
     AutoMovieCoreMotionSampling.prepareMinimumJerk();
   return (t: number): number => {

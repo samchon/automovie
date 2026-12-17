@@ -22,13 +22,16 @@ export function selectMotionInputs(
   let forwarded: Set<number> | undefined;
   function requireGuardedPort(slot: number): void {
     const command: (typeof definition.commands)[number] = definition.commands[slot]!;
-    if (command.type === "choice" || command.type === "repeat") (forwarded ??= new Set()).add(slot);
+    if (command.type === "choice" || command.type === "repeat")
+      (forwarded ??= new Set()).add(slot);
   }
   if (calls === undefined || order.length === 0) {
     for (const slot of order) {
       const command: (typeof definition.commands)[number] = definition.commands[slot]!;
-      if (command.type === "read" || command.type === "receive") (reads ??= new Set()).add(command.input);
-      for (const [operand] of signatures[slot]!.operands) requireGuardedPort(operand);
+      if (command.type === "read" || command.type === "receive")
+        (reads ??= new Set()).add(command.input);
+      for (const [operand] of signatures[slot]!.operands)
+        requireGuardedPort(operand);
     }
     return { order, reads, forwarded };
   }
@@ -37,7 +40,8 @@ export function selectMotionInputs(
   for (let slot: number = order[order.length - 1]!; slot >= 0; --slot) {
     if (!reached.has(slot)) continue;
     const command: (typeof definition.commands)[number] = definition.commands[slot]!;
-    if (command.type === "read" || command.type === "receive") (reads ??= new Set()).add(command.input);
+    if (command.type === "read" || command.type === "receive")
+      (reads ??= new Set()).add(command.input);
     for (const [operand] of signatures[slot]!.operands) {
       requireGuardedPort(operand);
       consumed.add(operand);
@@ -51,11 +55,15 @@ export function selectMotionInputs(
         reached.add(pair.slot);
         consumed.add(pair.slot);
         requireGuardedPort(pair.slot);
-        if (definition.commands[pair.slot]!.type === "call") (forwarded ??= new Set()).add(pair.slot);
+        if (definition.commands[pair.slot]!.type === "call")
+          (forwarded ??= new Set()).add(pair.slot);
       }
   }
   return {
-    order: reached.size === order.length ? order : [...reached].sort((a: number, b: number): number => a - b),
-    reads, forwarded,
+    order: reached.size === order.length
+      ? order
+      : [...reached].sort((a: number, b: number): number => a - b),
+    reads,
+    forwarded,
   };
 }

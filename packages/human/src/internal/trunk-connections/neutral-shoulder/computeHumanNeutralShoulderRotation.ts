@@ -82,7 +82,10 @@ export function computeHumanNeutralShoulderRotation(
 
   const armSamples: IHumanClearanceSample[] = [];
   function pushArm(p: AutoMovieVector3Tuple): void {
-    const [x, y, z]: AutoMovieVector3Tuple = humanSegmentFrameToLocal(humerus, p);
+    const [x, y, z]: AutoMovieVector3Tuple = humanSegmentFrameToLocal(
+      humerus,
+      p,
+    );
     if (-y >= elbow)
       armSamples.push({ depthMm: -y, forwardMm: x, reachMm: -z });
   }
@@ -101,8 +104,11 @@ export function computeHumanNeutralShoulderRotation(
     if (-y > 0) bodySamples.push({ depthMm: -y, forwardMm: x, reachMm: z });
   }
   samplePositiveSkin(placed.body.trunk, layerMm, phases, pushBody);
-  samplePositiveSkin(placed.body.leg, layerMm, phases, (p: AutoMovieVector3Tuple): void =>
-    pushBody(turned(p)),
+  samplePositiveSkin(
+    placed.body.leg,
+    layerMm,
+    phases,
+    (p: AutoMovieVector3Tuple): void => pushBody(turned(p)),
   );
 
   const abductionRad: number = solveHumanShoulderClearanceAngle(

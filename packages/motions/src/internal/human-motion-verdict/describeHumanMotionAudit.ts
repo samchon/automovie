@@ -1,7 +1,9 @@
 import type { IAutoMovieMotionHumanAudit } from "@automovie/interface";
 
 /** Report speed in metres per second and distance in millimetres. */
-export function describeHumanMotionAudit(report: IAutoMovieMotionHumanAudit.IReport): string {
+export function describeHumanMotionAudit(
+  report: IAutoMovieMotionHumanAudit.IReport,
+): string {
   if (report.findings.length === 0) return "clean";
   return report.findings
     .map((f: IAutoMovieMotionHumanAudit.IFinding): string =>

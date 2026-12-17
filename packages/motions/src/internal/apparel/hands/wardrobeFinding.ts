@@ -1,7 +1,11 @@
 import type { IHumanMotionFinding } from "../../human-refusal-diagnostics/IHumanMotionFinding";
 
 /** Preserve the authored field and original fitting finding across wardrobe stages. */
-export function wardrobeFinding(axis: string, value: unknown, reason: string): IHumanMotionFinding {
+export function wardrobeFinding(
+  axis: string,
+  value: unknown,
+  reason: string,
+): IHumanMotionFinding {
   return {
     kind: axis === "opening"
       ? "affordance"

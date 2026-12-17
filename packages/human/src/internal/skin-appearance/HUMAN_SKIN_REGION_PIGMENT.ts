@@ -15,5 +15,5 @@ import type { IHumanSkinRegionPigment } from "./IHumanSkinRegionPigment";
 export const HUMAN_SKIN_REGION_PIGMENT: Readonly<
   Record<"palm", IHumanSkinRegionPigment>
 > = {
- palm: { melanin: 0.2, haemoglobin: 1 },
+  palm: { melanin: 0.2, haemoglobin: 1 },
 };

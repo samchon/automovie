@@ -13,7 +13,11 @@ export function inspectHumanContactFace(
   triangle: number,
 ): IHumanContactFaceEvidence {
   const { indices, representatives, offsets, corners } = topology;
-  if (!Number.isSafeInteger(triangle) || triangle < 0 || triangle >= indices.length / 3)
+  if (
+    !Number.isSafeInteger(triangle) ||
+    triangle < 0 ||
+    triangle >= indices.length / 3
+  )
     throw new Error("Missing contact triangle.");
   let openEdges: number = 0;
   let invalidEdges: number = 0;
@@ -64,7 +68,10 @@ export function inspectHumanContactFace(
     const wy: number = positions[3 * opposite + 1]! - y;
     const wz: number = positions[3 * opposite + 2]! - z;
     if (nx * wx + ny * wy + nz * wz === 0 &&
-        nx * (uy * wz - uz * wy) + ny * (uz * wx - ux * wz) + nz * (ux * wy - uy * wx) > 0)
+        nx * (uy * wz -
+          uz * wy) + ny * (uz * wx -
+          ux * wz) + nz * (ux * wy -
+          uy * wx) > 0)
       ++folds;
   }
   return { openEdges, invalidEdges, folds, collapsed };

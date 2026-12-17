@@ -40,7 +40,9 @@ export function prepareMountMaterialSeatContext(
   const compose: ReturnType<typeof AutoMovieCoreRigidTransform.prepareCompose> = AutoMovieCoreRigidTransform.prepareCompose(
     frame,
   );
-  function site(affordance: IAutoMovieAffordance): IPrepareMountMaterialSeatSite {
+  function site(
+    affordance: IAutoMovieAffordance,
+  ): IPrepareMountMaterialSeatSite {
     return {
       affordance,
       frame: compose({

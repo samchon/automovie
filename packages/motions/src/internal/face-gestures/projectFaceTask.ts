@@ -42,7 +42,9 @@ export function projectFaceTask(
             name: "faceTask",
             channels: written === undefined
               ? HUMAN_CHANNEL_ORDER
-              : HUMAN_CHANNEL_ORDER.filter((channel: AutoMovieMotionHumanChannel): boolean => written.includes(channel)),
+              : HUMAN_CHANNEL_ORDER.filter((
+                channel: AutoMovieMotionHumanChannel,
+              ): boolean => written.includes(channel)),
             start: 0,
             end: motion.end,
           },

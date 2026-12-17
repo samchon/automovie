@@ -81,7 +81,9 @@ export function prepareEntityDrawFromLinks<Link extends string, Site extends str
       };
     },
   );
-  return (links: Readonly<Record<Link, IAutoMovieRigidTransform>>): IAutoMovieModel => {
+  return (
+    links: Readonly<Record<Link, IAutoMovieRigidTransform>>,
+  ): IAutoMovieModel => {
     return {
       ...model,
       parts: parts.map(

@@ -65,7 +65,8 @@ export function prepareReadPhysicalScene(
         current[bone] = { position, rotation };
       }
       if (current !== prior) {
-        if (result === previous) result = Object.assign(Object.create(null), result);
+        if (result === previous)
+          result = Object.assign(Object.create(null), result);
         result[id] = current;
       }
     }

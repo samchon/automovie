@@ -30,11 +30,16 @@ export function admitConstruction(
     return Number.isFinite(value) && value > 0;
   }
   /** An invalid branch cannot supply names to dependent reference checks. */
-  function check(node: IAutoMovieConstructionNode): IAdmitConstructionNames | null {
+  function check(
+    node: IAutoMovieConstructionNode,
+  ): IAdmitConstructionNames | null {
     const start: number = errors.length;
     const name: string = node.name;
     if (seen.has(name)) {
-      invalid(`realizeAutoMovieConstruction: the name ${name} is used twice`, name);
+      invalid(
+        `realizeAutoMovieConstruction: the name ${name} is used twice`,
+        name,
+      );
       if (visited.has(node)) return null;
     }
     visited.add(node);
@@ -141,7 +146,8 @@ export function admitConstruction(
             invalid(
               `realizeAutoMovieConstruction: ${name}'s fold reach ${width.reach} m is not positive`,
             );
-        if (host === null || part === null || errors.length !== start) return null;
+        if (host === null || part === null || errors.length !== start)
+          return null;
         return {
           views: admitConstructionUnion(host.views, part.views),
           faces: admitConstructionUnion(
@@ -166,7 +172,8 @@ export function admitConstruction(
           invalid(
             `realizeAutoMovieConstruction: ${name}'s band (rail ${band.rail} m, ${band.count} columns, ${band.rows} rows) is out of range`,
           );
-        if (host === null || part === null || errors.length !== start) return null;
+        if (host === null || part === null || errors.length !== start)
+          return null;
         return {
           views: admitConstructionUnion(host.views, part.views),
           faces:
@@ -178,10 +185,7 @@ export function admitConstruction(
       case "split": {
         /** Refuse a split field outside its declared range, naming it. */
         function refuse(what: string): void {
-          invalid(
-            `realizeAutoMovieConstruction: ${name}'s ${what}`,
-            name,
-          );
+          invalid(`realizeAutoMovieConstruction: ${name}'s ${what}`, name);
         }
         const host: IAdmitConstructionNames | null = check(node.host);
         if (host !== null) need(host.views, node.hostFace, "host face");
@@ -204,9 +208,7 @@ export function admitConstruction(
         if (hostCut !== undefined && "plane" in hostCut) {
           flat(hostCut.plane, "host cut");
         } else if (hostCut !== undefined && !positive(hostCut.riseMetres)) {
-          refuse(
-            `host arch rise ${hostCut.riseMetres} m is not positive`,
-          );
+          refuse(`host arch rise ${hostCut.riseMetres} m is not positive`);
         }
         if (node.compose !== undefined) {
           flat(node.compose.plane, "compose");
@@ -217,10 +219,19 @@ export function admitConstruction(
         if (!composed) {
           inner = node.seam;
           const { startPhaseRad: a, endPhaseRad: b } = inner;
-          if (!Number.isFinite(a) || !Number.isFinite(b) || a >= b || b >= a + 2 * Math.PI)
+          if (
+            !Number.isFinite(a) ||
+            !Number.isFinite(b) ||
+            a >= b ||
+            b >= a + 2 * Math.PI
+          )
             refuse(`seam [${a}, ${b}] is not a < b < a + 2 pi`);
         }
-        if (!Number.isSafeInteger(node.count) || node.count < 8 || node.count % 4 !== 0)
+        if (
+          !Number.isSafeInteger(node.count) ||
+          node.count < 8 ||
+          node.count % 4 !== 0
+        )
           refuse(`count ${node.count} is not a multiple of 4 of at least 8`);
         if (!Number.isSafeInteger(node.rows) || node.rows < 1)
           refuse(`rows ${node.rows} is not a positive integer`);
@@ -358,7 +369,11 @@ export function admitConstruction(
           invalid(
             `realizeAutoMovieConstruction: ${name}'s port curve is not a chart ellipse with positive semi-axes, the phase one under pi`,
           );
-        if (!Number.isSafeInteger(node.count) || node.count < 8 || node.count % 4 !== 0)
+        if (
+          !Number.isSafeInteger(node.count) ||
+          node.count < 8 ||
+          node.count % 4 !== 0
+        )
           invalid(
             `realizeAutoMovieConstruction: ${name}'s count ${node.count} is not a multiple of 4 of at least 8`,
           );
@@ -446,7 +461,8 @@ export function admitConstruction(
             node.band,
           );
         seen.add(node.band);
-        if (host === null || part === null || errors.length !== start) return null;
+        if (host === null || part === null || errors.length !== start)
+          return null;
         return {
           views: admitConstructionUnion(host.views, part.views),
           faces: admitConstructionUnion(
@@ -461,7 +477,10 @@ export function admitConstruction(
         return errors.length === start ? host : null;
       }
       default:
-        invalid(`realizeAutoMovieConstruction: ${name} has an unsupported construction type`, type);
+        invalid(
+          `realizeAutoMovieConstruction: ${name} has an unsupported construction type`,
+          type,
+        );
         return null;
     }
   }

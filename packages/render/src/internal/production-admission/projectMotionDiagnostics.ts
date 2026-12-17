@@ -82,7 +82,8 @@ export function projectMotionDiagnostics(
   ): Pick<IAutoMovieInspectionDiagnostics, "findings" | "coverage"> => {
     const frame: number = frameAt(filmTime);
     const findings: IAutoMovieInspectionDiagnostics.IFinding[] = [...untimed];
-    if (window === undefined && !exact) findings.push(...(instants.get(frame) ?? []));
+    if (window === undefined && !exact)
+      findings.push(...(instants.get(frame) ?? []));
     else {
       const start: number = window?.start ?? filmTime;
       let first: number = 0;
@@ -95,11 +96,15 @@ export function projectMotionDiagnostics(
       for (let i: number = first; i < timed.length; ++i) {
         const finding: IAutoMovieInspectionDiagnostics.IFinding = timed[i]!;
         const second: number = finding.witness.time!.filmTime;
-        if (window === undefined ? second !== filmTime : second >= window.end) break;
+        if (window === undefined ? second !== filmTime : second >= window.end)
+          break;
         findings.push(finding);
       }
     }
-    for (const { finding, summary, firstFrame, endFrame, witnessFrame } of intervals) {
+    for (
+      const { finding, summary, firstFrame, endFrame, witnessFrame } of
+      intervals
+    ) {
       const span: IAutoMovieInspectionDiagnostics.IInterval = finding.witness.interval!;
       if (
         window !== undefined
@@ -120,7 +125,9 @@ export function projectMotionDiagnostics(
     }
     return {
       findings,
-      coverage: findings.map((finding: IAutoMovieInspectionDiagnostics.IFinding) =>
+      coverage: findings.map((
+        finding: IAutoMovieInspectionDiagnostics.IFinding,
+      ) =>
         coverage.get(finding.key)!),
     };
   };

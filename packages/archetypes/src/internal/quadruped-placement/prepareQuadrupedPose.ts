@@ -107,7 +107,10 @@ export function prepareQuadrupedPose<Id extends string, Dimension extends string
       contactCarriers,
     );
   const bindings: readonly IPrepareQuadrupedPoseBinding[] = source.parts.map(
-    (part: IAutoMovieModelPart, place: number): IPrepareQuadrupedPoseBinding => {
+    (
+      part: IAutoMovieModelPart,
+      place: number,
+    ): IPrepareQuadrupedPoseBinding => {
       const bone: AutoMovieArchetypeQuadrupedBody.Bone | undefined =
         reader.bones.find(
           (each: AutoMovieArchetypeQuadrupedBody.Bone): boolean =>
@@ -272,7 +275,9 @@ export function prepareQuadrupedPose<Id extends string, Dimension extends string
             oldF.rotation.z === nowF.rotation.z &&
             oldF.rotation.w === nowF.rotation.w
           ) {
-            value = meta.neutralFloor + (nowF.translation.y - oldF.translation.y);
+            value =
+              meta.neutralFloor + (nowF.translation.y -
+              oldF.translation.y);
           } else {
             const moved: IAutoMovieTransform = moveQuadrupedRigDelta(
               meta.binding.part.transform ?? uprightOrigin,

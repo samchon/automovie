@@ -1,15 +1,16 @@
 import type {
-  IAutoMovieVideoEncodingError,
-  IAutoMovieInspectionViewError,
-  IAutoMovieConstraintError,
   IAutoMovieCaptureAdmissionError,
+  IAutoMovieConstraintError,
+  IAutoMovieInspectionViewError,
   IAutoMovieResult,
+  IAutoMovieVideoEncodingError,
 } from "@automovie/interface";
-import type { AutoMovieHostCapture } from "../../capture/AutoMovieHostCapture";
 import type * as Render from "@automovie/render";
-import { loadProductionDependency } from "../production/imports/loadProductionDependency";
+
+import type { AutoMovieHostCapture } from "../../capture/AutoMovieHostCapture";
 import type { AutoMovieHostReview } from "../../review/AutoMovieHostReview";
 import { captureProduction } from "../capture/captureProduction";
+import { loadProductionDependency } from "../production/imports/loadProductionDependency";
 
 /**
  * The capture a picked review mark draws its cell with when the caller supplies

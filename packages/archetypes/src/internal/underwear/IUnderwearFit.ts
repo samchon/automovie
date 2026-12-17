@@ -26,5 +26,9 @@ export interface IUnderwearFit {
    * @throws Error for another shell, a different skin length, insufficient
    *   storage or nonfinite garment geometry.
    */
-  readonly offset: (skin: ArrayLike<number>, shell: IUnderwearShell, scratch?: Float64Array) => void;
+  readonly offset: (
+    skin: ArrayLike<number>,
+    shell: IUnderwearShell,
+    scratch?: Float64Array,
+  ) => void;
 }

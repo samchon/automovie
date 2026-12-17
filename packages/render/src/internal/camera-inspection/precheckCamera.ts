@@ -22,7 +22,8 @@ export async function precheckCamera(
   worldCurrent: boolean = false,
 ): Promise<IAutoMovieResult<AutoMovieRenderInspectionCamera.IPrecheckReport, IAutoMovieCameraError>> {
   const rate: number = props.rate ?? 2;
-  const triangleBudget: number = props.triangleBudget ?? Number.MAX_SAFE_INTEGER;
+  const triangleBudget: number = props.triangleBudget ??
+    Number.MAX_SAFE_INTEGER;
   if (rate <= 0 || triangleBudget <= 0)
     throw new RangeError("Camera sampling rate and triangle budget must be positive");
   const observations: AutoMovieRenderInspectionCamera.IPrecheckObservation[] = [];
@@ -95,7 +96,10 @@ export async function precheckCamera(
           result,
           ...screen,
         });
-        if (result.occlusion.status === "witnesses" || result.occlusion.status === "not-applicable")
+        if (
+          result.occlusion.status === "witnesses" ||
+          result.occlusion.status === "not-applicable"
+        )
           measured.add(subject);
         if (result.occlusion.status === "witnesses") {
           const { blocked, clear, uncertain, blocker, blockerPath }: IAutoMovieCameraInspection.IWitnesses = result.occlusion.samples;
@@ -167,7 +171,10 @@ export async function precheckCamera(
               location: { subject, filmTime }, ...screen,
             });
           const height: number = (screenBox.maxY - screenBox.minY) / 2;
-          if (requirement.minScreenHeight !== undefined && height < requirement.minScreenHeight)
+          if (
+            requirement.minScreenHeight !== undefined &&
+            height < requirement.minScreenHeight
+          )
             warnings.push({
               domain: "camera", kind: "scale", severity: "warning", shot: shot.id,
               path: subject, value: height,

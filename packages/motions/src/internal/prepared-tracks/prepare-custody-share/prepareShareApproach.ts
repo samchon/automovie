@@ -42,8 +42,12 @@ export function prepareShareApproach(
   const { frame }: IShareFitKey = first;
   const start: number = context.entry.time;
   const end: number = context.offset + first.time;
-  function mismatch(reader: IAutoMovieMotionHumanPropReader): number | undefined {
-    const times: readonly number[] = reader.restsThrough?.(end, start) === true ? [start] : [start, end];
+  function mismatch(
+    reader: IAutoMovieMotionHumanPropReader,
+  ): number | undefined {
+    const times: readonly number[] = reader.restsThrough?.(end, start) === true
+      ? [start]
+      : [start, end];
     for (const time of times) {
       const displayed: IAutoMovieRigidTransform = reader.frame(time);
       if (
@@ -56,7 +60,9 @@ export function prepareShareApproach(
   }
   const admit: IHumanAdmissionReader[typeof HUMAN_PROP_ADMISSION] =
     (model as IHumanAdmissionReader)[HUMAN_PROP_ADMISSION];
-  const failure: number | undefined = admit === undefined ? mismatch(model) : admit(mismatch);
+  const failure: number | undefined = admit === undefined
+    ? mismatch(model)
+    : admit(mismatch);
   if (failure !== undefined)
     return refuseHumanMotion({
       kind: "parameter",
@@ -69,7 +75,9 @@ export function prepareShareApproach(
     AutoMovieMotionHumanDefaults.number(context, { key: "grip.preshapePeak" });
   const ready: number = first.time * peak.value;
   const pose: typeof context.entry.pose = context.entry.pose;
-  const bones: IAutoMovieResolvedBones = preparePoseBones(context.body, HANDS)(pose);
+  const bones: IAutoMovieResolvedBones = preparePoseBones(context.body, HANDS)(
+    pose,
+  );
   const relative: ReturnType<typeof AutoMovieCoreRigidTransform.prepareRelative> =
     AutoMovieCoreRigidTransform.prepareRelative(frame);
   const point: ReturnType<typeof AutoMovieCoreRigidTransform.prepareLocalPoint> =

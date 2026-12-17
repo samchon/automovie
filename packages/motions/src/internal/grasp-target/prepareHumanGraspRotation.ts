@@ -8,7 +8,9 @@ import type { IHumanGraspFrame } from "../grasp/IHumanGraspFrame";
 import { prepareHumanHandAlignment } from "../hand-kinematics/prepareHumanHandAlignment";
 
 /** Align the grip axes independently of where the palm touches the solid. */
-export function prepareHumanGraspRotation(grip: IAutoMovieMotionHumanHand.IFrame) {
+export function prepareHumanGraspRotation(
+  grip: IAutoMovieMotionHumanHand.IFrame,
+) {
   const align = prepareHumanHandAlignment(grip);
   return (target: IHumanGraspFrame, tilt: number = 0): IAutoMovieQuaternion =>
     AutoMovieCoreQuaternion.normalize(

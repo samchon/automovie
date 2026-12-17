@@ -1,7 +1,7 @@
 import type { IAutoMovieConstraintError } from "../../errors/IAutoMovieConstraintError";
 import type { IAutoMovieResult } from "../../errors/IAutoMovieResult";
-import type { IAutoMovieHumanoidRetargetCharacterization } from "./IAutoMovieHumanoidRetargetCharacterization";
 import type { IAutoMovieMotion } from "../schedule/IAutoMovieMotion";
+import type { IAutoMovieHumanoidRetargetCharacterization } from "./IAutoMovieHumanoidRetargetCharacterization";
 
 /**
  * Result of retargeting. The clip and its characterization are available

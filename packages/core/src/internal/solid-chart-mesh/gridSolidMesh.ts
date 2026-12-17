@@ -92,11 +92,18 @@ export function gridSolidMesh(
     dv[j] = Math.abs(next - phases[j]!);
   }
   const classify: IAutoMovieSolidMeshLoop.Classifier | undefined =
-    loops.length === 0 ? undefined : AutoMovieCoreSolidMeshLoop.prepare(loops, period);
+    loops.length === 0
+      ? undefined
+      : AutoMovieCoreSolidMeshLoop.prepare(loops, period);
   const kept: boolean[][] | undefined = classify === undefined ? undefined : [];
   const zero: AutoMovieVector3Tuple = [0, 0, 0];
   const scratchJet: IAutoMovieSolidSurface.IJet = {
-    p: zero, u: zero, v: zero, uu: zero, uv: zero, vv: zero,
+    p: zero,
+    u: zero,
+    v: zero,
+    uu: zero,
+    uv: zero,
+    vv: zero,
   };
   const readJet1:
     | ((
@@ -127,7 +134,9 @@ export function gridSolidMesh(
     );
     for (const v of phases) {
       let jet: ISolidSurfaceJet1;
-      if (prepared !== undefined) jet = prepared[i * phases.length + row.length]!;
+      if (prepared !== undefined)
+        jet = prepared[i * phases.length +
+        row.length]!;
       else {
         const read: IAutoMovieResult<ISolidSurfaceJet1, IAutoMovieGeometryError, null> =
           readJet1 !== undefined ? readJet1(u, v) : surface.jet(u, v);
@@ -145,7 +154,8 @@ export function gridSolidMesh(
       if (accepted !== undefined && classify !== undefined) {
         scratchJet.u = jet.u;
         scratchJet.v = jet.v;
-        const margin: number = 0.5 * Math.min(speedU * du, speedV * dv[accepted.length]!);
+        const margin: number = 0.5 *
+          Math.min(speedU * du, speedV * dv[accepted.length]!);
         accepted.push(classify(u, v, scratchJet, margin));
       }
     }

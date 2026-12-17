@@ -37,7 +37,9 @@ import { preparePhaseTimingAnchor } from "./preparePhaseTimingAnchor";
 export function preparePhaseTiming(
   context: IAutoMovieMotionHumanActionContext,
   lengths: readonly IPhaseTimingAxis[],
-  build: (durations: readonly number[]) => IAutoMovieResult<IAutoMovieMotionClock, IAutoMovieMotionError, null>,
+  build: (
+    durations: readonly number[],
+  ) => IAutoMovieResult<IAutoMovieMotionClock, IAutoMovieMotionError, null>,
   layout: () => IPhaseTimingLayout,
 ): IAutoMovieResult<IPhaseTiming, IAutoMovieMotionError, null> {
   const warnings: IAutoMovieMotionError[] = [];
@@ -55,7 +57,11 @@ export function preparePhaseTiming(
     let drawn: Map<string, number> | undefined;
     for (const { length, axis } of lengths) {
       let repeat: number = 0;
-      if (typeof length === "object" && length !== null && length.type === "range") {
+      if (
+        typeof length === "object" &&
+        length !== null &&
+        length.type === "range"
+      ) {
         drawn ??= new Map();
         repeat = drawn.get(length.range.key) ?? 0;
         drawn.set(length.range.key, repeat + 1);
@@ -96,7 +102,10 @@ export function preparePhaseTiming(
   const repeats: readonly number[] = lengths.map(
     (axis: IPhaseTimingAxis): number => {
       const length: IAutoMovieMotionHumanPhases.Length = axis.length;
-      if (typeof length !== "object" || length === null || length.type !== "range") return 0;
+      if (
+        typeof length !== "object" || length === null || length.type !== "range"
+      )
+        return 0;
       const repeat: number = drawn.get(length.range.key) ?? 0;
       drawn.set(length.range.key, repeat + 1);
       return repeat;
@@ -217,7 +226,9 @@ export function preparePhaseTiming(
     value: {
       clock,
       uses: first.flatMap(
-        (phase: IPhaseTimingMeasured): readonly IAutoMovieMotionHumanVariation.IUse[] =>
+        (
+          phase: IPhaseTimingMeasured,
+        ): readonly IAutoMovieMotionHumanVariation.IUse[] =>
           phase.uses,
       ),
     },

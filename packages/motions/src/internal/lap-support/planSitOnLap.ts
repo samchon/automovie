@@ -67,7 +67,9 @@ export function planSitOnLap(
     readHumanPerformerBinding(context, p.partner, 0);
   if (!found.success) return {
     ...found,
-    errors: found.errors.map((error: typeof found.errors[number]): typeof error =>
+    errors: found.errors.map((
+      error: typeof found.errors[number],
+    ): typeof error =>
       ({ ...error, axis: "partner", path: "partner" })),
   };
   const partner: IAutoMovieMotionHumanPerformerReader = found.value;
@@ -119,7 +121,8 @@ export function planSitOnLap(
         contact.part === "seat",
     )?.start ?? 1) * plan.end;
   const full: number =
-    plan.events.find((event: typeof plan.events[number]): boolean => event.name === "seated")?.time ?? plan.end;
+    plan.events.find((event: typeof plan.events[number]): boolean => event.name === "seated")?.time ??
+      plan.end;
   const own: AutoMovieHumanoidBone = context.body.surfaces.sockets.seat.bone;
   const pelvis: IHumanPoseBones = preparePoseBones(context.body, [own]);
   const thighs: readonly IThigh[] = SIT_ON_LAP_THIGHS.map(
@@ -179,7 +182,9 @@ export function planSitOnLap(
     return (...args: Parameters<typeof read>): IAutoMovieMotionHumanPosture =>
       placed(read(...args), args[0], at(args[0]), lift);
   }
-  function contactsOf(source: IAutoMovieMotionHumanActionPlan): IAutoMovieMotionHumanContactWindow[] {
+  function contactsOf(
+    source: IAutoMovieMotionHumanActionPlan,
+  ): IAutoMovieMotionHumanContactWindow[] {
     return source.contacts.flatMap(
       (
         window: IAutoMovieMotionHumanContactWindow,
@@ -199,7 +204,8 @@ export function planSitOnLap(
   }
   if (context.settled !== true)
     return { ...seated, value: carry(plan, contactsOf(plan), 0) };
-  if (context.stops !== undefined && context.stops.length !== 0) plan.stop?.(context.stops);
+  if (context.stops !== undefined && context.stops.length !== 0)
+    plan.stop?.(context.stops);
   const settled: ReturnType<typeof readPreparedHumanPlan> = withContactWarnings(
     readPreparedHumanPlan(plan),
     seated,
@@ -282,7 +288,9 @@ export function planSitOnLap(
       ...source,
       contacts,
       posture: preparePosture(source.posture, lift),
-      preparePosture: (channels: readonly AutoMovieMotionHumanChannel[]): IAutoMovieMotionHumanActionPlan["posture"] =>
+      preparePosture: (
+        channels: readonly AutoMovieMotionHumanChannel[],
+      ): IAutoMovieMotionHumanActionPlan["posture"] =>
         preparePosture(
           source.preparePosture?.(channels) ?? source.posture,
           lift,

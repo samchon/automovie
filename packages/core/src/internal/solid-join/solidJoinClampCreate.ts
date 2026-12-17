@@ -113,7 +113,8 @@ export function solidJoinClampCreate(
       let lastFactor: number = 0;
       function factor(t: number): number {
         if (!Object.is(lastT, t)) {
-          lastFactor = AutoMovieCoreSplineCurve.evaluate(coefficients, n, t - start)[0];
+          lastFactor =
+            AutoMovieCoreSplineCurve.evaluate(coefficients, n, t - start)[0];
           lastT = t;
         }
         return lastFactor;

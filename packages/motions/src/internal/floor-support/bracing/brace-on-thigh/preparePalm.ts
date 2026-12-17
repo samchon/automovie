@@ -74,7 +74,10 @@ export function preparePalm(
   );
   const align: ReturnType<typeof prepareAlignHumanHandSurface> =
     prepareAlignHumanHandSurface(hand);
-  return (posture: IAutoMovieMotionHumanPosture, t: number): ReturnType<BraceOnThighRead> => {
+  return (
+    posture: IAutoMovieMotionHumanPosture,
+    t: number,
+  ): ReturnType<BraceOnThighRead> => {
     const place: IAutoMovieRigidTransform = frame((): IAutoMovieMotionHumanPosture => posture).pose(
       t,
     );

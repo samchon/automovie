@@ -56,9 +56,9 @@ export function prepareHumanArmTrajectoryPlayback(
       hand: [...held.hand],
     });
   }
-  const rows: number[][] = source.map(
-    (row: readonly number[]): number[] => [...row],
-  );
+  const rows: number[][] = source.map((row: readonly number[]): number[] => [
+    ...row,
+  ]);
   const clock: number[] = [...times];
   const curve: (t: number) => IHumanArmTrajectoryKnotPosition =
     prepareHumanArmKnotPositions(clock)(rows, velocities, accelerations);
@@ -85,7 +85,9 @@ export function prepareHumanArmTrajectoryPlayback(
   // The shoulder chart reads only the first three coordinates. A moving
   // elbow or wrist can therefore keep an exactly stationary shoulder.
   function sameShoulder(c: readonly number[], row: readonly number[]): boolean {
-    return Object.is(c[0], row[0]) && Object.is(c[1], row[1]) && Object.is(c[2], row[2]);
+    return Object.is(c[0], row[0]) &&
+      Object.is(c[1], row[1]) &&
+      Object.is(c[2], row[2]);
   }
   // Each knot's shoulder reading, each the nearest the knot before it.
   const known: [number, number, number][] = [];

@@ -21,7 +21,8 @@ export function humanTipDomeStart(
   least: number,
   halvings: number = DEFAULT_HALVINGS,
 ): IHumanTipDomeStart {
-  if (!Number.isFinite(share) || share <= 0) throw new Error("tip dome: the share must be positive");
+  if (!Number.isFinite(share) || share <= 0)
+    throw new Error("tip dome: the share must be positive");
   if (!Number.isFinite(pole) || !Number.isFinite(least) || pole <= least)
     throw new Error("tip dome: the pole must lie past the earliest start");
   if (!Number.isSafeInteger(halvings) || halvings < 1)

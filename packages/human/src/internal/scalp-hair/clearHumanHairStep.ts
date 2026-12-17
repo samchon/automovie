@@ -3,9 +3,6 @@ import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
 import type { IHumanHairCranium } from "../hair-surface/IHumanHairCranium";
 
-/** Passes of clearing one step, the fairing passes of the ported source. */
-const PASSES: number = 4;
-
 /**
  * Keep the end of one fixed-length step clear of the head.
  *
@@ -47,9 +44,20 @@ export function clearHumanHairStep(
   for (let pass: number = 0; pass < PASSES; ++pass) {
     const exit: AutoMovieVector3Tuple | null = cranium.obstruct(from, end);
     if (exit !== null) {
-      const out: AutoMovieVector3Tuple | null = Vector.unit(Vector.sub(exit, cranium.centre));
-      const along: AutoMovieVector3Tuple | null = out === null ? null :
-        Vector.unit(Vector.sub(Vector.combine([[1, exit], [gap, out]]), from));
+      const out: AutoMovieVector3Tuple | null = Vector.unit(
+        Vector.sub(exit, cranium.centre),
+      );
+      const along: AutoMovieVector3Tuple | null = out === null
+        ? null
+        : Vector.unit(
+            Vector.sub(
+              Vector.combine([
+                [1, exit],
+                [gap, out],
+              ]),
+              from,
+            ),
+          );
       if (along === null) return end;
       end = Vector.combine([[1, from], [length, along]]);
       reached = 0;
@@ -57,10 +65,22 @@ export function clearHumanHairStep(
     }
     const ray: AutoMovieVector3Tuple = Vector.sub(end, cranium.centre);
     const outward: AutoMovieVector3Tuple | null = Vector.unit(ray);
-    const skin: number | null = outward === null ? null : cranium.radius(outward);
-    if (up === null || skin === null || Math.max(Vector.norm(ray), reached) >= skin + gap) return end;
+    const skin: number | null = outward === null
+      ? null
+      : cranium.radius(outward);
+    if (
+      up === null ||
+      skin === null ||
+      Math.max(Vector.norm(ray), reached) >= skin + gap
+    )
+      return end;
     shell = Math.max(shell, skin + gap);
-    const rise: number = (shell * shell - distance * distance - length * length) / (2 * distance * length);
+    const rise: number = (shell * shell -
+      distance * distance -
+      length * length) /
+      (2 *
+      distance *
+      length);
     if (rise >= 1) return Vector.combine([[1, from], [length, up]]);
     const step: AutoMovieVector3Tuple = Vector.sub(end, from);
     const aside: AutoMovieVector3Tuple | null =
@@ -75,3 +95,6 @@ export function clearHumanHairStep(
   }
   return end;
 }
+
+/** Passes of clearing one step, the fairing passes of the ported source. */
+const PASSES: number = 4;

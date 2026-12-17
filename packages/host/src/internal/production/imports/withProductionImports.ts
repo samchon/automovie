@@ -1,5 +1,11 @@
 import { realpathSync } from "node:fs";
-import { registerHooks, type ModuleHooks, type ResolveHookSync, type ResolveFnOutput, type ResolveHookContext } from "node:module";
+import {
+  registerHooks,
+  type ModuleHooks,
+  type ResolveFnOutput,
+  type ResolveHookContext,
+  type ResolveHookSync,
+} from "node:module";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
 import { awaitProductionLoad } from "./awaitProductionLoad";

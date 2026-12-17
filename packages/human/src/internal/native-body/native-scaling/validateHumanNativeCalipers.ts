@@ -41,6 +41,9 @@ export function validateHumanNativeCalipers(
   size(fields.extremities.foot, "extremities.foot");
   size(fields.extremities.finger, "extremities.finger");
   size(fields.extremities.toe, "extremities.toe");
-  if (!Number.isFinite(fields.hipJointCentreBreadth) || fields.hipJointCentreBreadth <= 0)
+  if (
+    !Number.isFinite(fields.hipJointCentreBreadth) ||
+    fields.hipJointCentreBreadth <= 0
+  )
     throw new Error("hipJointCentreBreadth must be finite and positive");
 }

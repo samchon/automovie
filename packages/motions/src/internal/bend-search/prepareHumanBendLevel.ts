@@ -19,7 +19,9 @@ import {
 export function prepareHumanBendLevel(
   props: IFixed,
   preparePreset: IHumanBendArmPreset,
-): (moment: IMoment) => IAutoMovieResult<IAutoMovieVector3, IAutoMovieMotionError, null> {
+): (
+  moment: IMoment,
+) => IAutoMovieResult<IAutoMovieVector3, IAutoMovieMotionError, null> {
   return prepareHumanBendLevelSolver(
     props,
     preparePreset,

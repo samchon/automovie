@@ -6,16 +6,17 @@ import { prepareBuiltinMotion } from "../motion-compiler/prepareBuiltinMotion";
  * only its realized span, without planned events or grips.
  */
 export const prepareWaterGlide: ReturnType<typeof AutoMovieMotionCompiler.human<string>> =
-  prepareBuiltinMotion<string>((): ReturnType<typeof AutoMovieMotionCompiler.human<string>> =>
-    AutoMovieMotionCompiler.human<string>({
-      type: "human",
-      timing: { type: "prepared", index: 0 },
-      base: { type: "input", operation: "glide", index: 0 },
-      onBaseFailure: { events: "none" },
-      parts: [
-        { type: "input", operation: "gripOn", index: 1, over: [0] },
-        { type: "input", operation: "gripOn", index: 2, over: [0] },
-      ],
-      policy: {},
-    }),
+  prepareBuiltinMotion<string>(
+    (): ReturnType<typeof AutoMovieMotionCompiler.human<string>> =>
+      AutoMovieMotionCompiler.human<string>({
+        type: "human",
+        timing: { type: "prepared", index: 0 },
+        base: { type: "input", operation: "glide", index: 0 },
+        onBaseFailure: { events: "none" },
+        parts: [
+          { type: "input", operation: "gripOn", index: 1, over: [0] },
+          { type: "input", operation: "gripOn", index: 2, over: [0] },
+        ],
+        policy: {},
+      }),
   );

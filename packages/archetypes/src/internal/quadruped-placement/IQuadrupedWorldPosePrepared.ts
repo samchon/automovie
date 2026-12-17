@@ -44,5 +44,8 @@ export interface IQuadrupedWorldPosePrepared<
     targetAfter: IQuadrupedWorldPosePose,
     step: number,
     duration: number,
-  ) => (elapsed: number, pose: IQuadrupedWorldPosePose) => IQuadrupedWorldPosePose;
+  ) => (
+    elapsed: number,
+    pose: IQuadrupedWorldPosePose,
+  ) => IQuadrupedWorldPosePose;
 }

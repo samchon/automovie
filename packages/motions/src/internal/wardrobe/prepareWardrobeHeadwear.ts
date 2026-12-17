@@ -12,10 +12,10 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanDefaults } from "../../primitives/human/authoring/variation/AutoMovieMotionHumanDefaults";
 import { AutoMovieMotionHumanFrame } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanFrame";
-import { AutoMovieMotionHumanPhases } from "../../primitives/human/authoring/timing/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanReach } from "../../primitives/human/authoring/reach/AutoMovieMotionHumanReach";
+import { AutoMovieMotionHumanPhases } from "../../primitives/human/authoring/timing/AutoMovieMotionHumanPhases";
+import { AutoMovieMotionHumanDefaults } from "../../primitives/human/authoring/variation/AutoMovieMotionHumanDefaults";
 import { defineHumanCuts } from "../action-cuts/defineHumanCuts";
 import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 import { withContactWarnings } from "../partner-contact/withContactWarnings";
@@ -77,23 +77,26 @@ export function prepareWardrobeHeadwear(
   if (!measured.success) return withContactWarnings(measured, held);
   const reach: number = measured.value.travel;
   const timed: ReturnType<typeof AutoMovieMotionHumanPhases.sequenceResult<WardrobeHeadwearPhase, "ready">> =
-    AutoMovieMotionHumanPhases.sequenceResult<WardrobeHeadwearPhase, "ready">(context, {
-      ...(manner === undefined ? {} : { manner }),
-      phases: [
-        {
-          name: "approach",
-          length: { type: "transport", reach },
-          event: false,
-        },
-        {
-          name: "strokeStart",
-          length: AutoMovieMotionHumanPhases.pause("beat"),
-        },
-        { name: "stroke", length: AutoMovieMotionHumanPhases.pause("brief") },
-        { name: "relax", length: { type: "transport", reach } },
-      ],
-      names: { strokeStart: "ready" },
-    });
+    AutoMovieMotionHumanPhases.sequenceResult<WardrobeHeadwearPhase, "ready">(
+      context,
+      {
+        ...(manner === undefined ? {} : { manner }),
+        phases: [
+          {
+            name: "approach",
+            length: { type: "transport", reach },
+            event: false,
+          },
+          {
+            name: "strokeStart",
+            length: AutoMovieMotionHumanPhases.pause("beat"),
+          },
+          { name: "stroke", length: AutoMovieMotionHumanPhases.pause("brief") },
+          { name: "relax", length: { type: "transport", reach } },
+        ],
+        names: { strokeStart: "ready" },
+      },
+    );
   if (!timed.success) return withContactWarnings(timed, held, measured);
   const phases: IAutoMovieMotionHumanPhases<WardrobeHeadwearInstant> = timed.value;
   const place: IAutoMovieMotionHumanPartCustodyPlace<WardrobeHeadwearInstant> = {

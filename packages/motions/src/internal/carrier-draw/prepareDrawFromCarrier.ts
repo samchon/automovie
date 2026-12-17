@@ -10,12 +10,12 @@ import type {
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
-import type { AutoMovieMotionHumanAuthoring } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanAuthoring";
 import {
   AutoMovieMotionHumanCustody,
   AutoMovieMotionHumanFrame,
   AutoMovieMotionHumanPhases,
 } from "../../primitives/human/authoring";
+import type { AutoMovieMotionHumanAuthoring } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanAuthoring";
 import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import { prepareDrawCarry } from "./prepareDrawCarry";
 
@@ -43,7 +43,8 @@ export function prepareDrawFromCarrier(
     context,
     { target: { type: "site", entity: from.prop, site: from.aperture } },
   )(0);
-  if (!openingFrame.success) return withContactWarnings(openingFrame, seatedFrame);
+  if (!openingFrame.success)
+    return withContactWarnings(openingFrame, seatedFrame);
   const opening: IAutoMovieRigidTransform = openingFrame.value;
   const drawn: IAutoMovieRigidTransform =
     AutoMovieCoreRigidTransform.prepareRelative(seated)(opening);
@@ -64,7 +65,8 @@ export function prepareDrawFromCarrier(
       ],
       names: { end: "drawn" },
     });
-  if (!clock.success) return withContactWarnings(clock, seatedFrame, openingFrame);
+  if (!clock.success)
+    return withContactWarnings(clock, seatedFrame, openingFrame);
   const phases: IAutoMovieMotionHumanPhases<"start" | "draw" | "end" | "drawn"> = clock.value;
   return withContactWarnings(prepareDrawCarry(context, {
     clocks: [phases],

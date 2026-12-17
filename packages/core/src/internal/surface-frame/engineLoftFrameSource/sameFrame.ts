@@ -1,4 +1,7 @@
-import type { AutoMovieVector3Tuple, IAutoMovieLoftSectionFrame } from "@automovie/interface";
+import type {
+  AutoMovieVector3Tuple,
+  IAutoMovieLoftSectionFrame,
+} from "@automovie/interface";
 
 /**
  * Whether copied layer data are exactly equal.
@@ -9,7 +12,10 @@ export function sameFrame(
   frame: IAutoMovieLoftSectionFrame | undefined,
   snapshot: IAutoMovieLoftSectionFrame,
 ): boolean {
-  function same(a: Readonly<AutoMovieVector3Tuple>, b: Readonly<AutoMovieVector3Tuple>): boolean {
+  function same(
+    a: Readonly<AutoMovieVector3Tuple>,
+    b: Readonly<AutoMovieVector3Tuple>,
+  ): boolean {
     return a.length === 3 && b.length === 3 &&
       a[0] === b[0] && a[1] === b[1] && a[2] === b[2];
   }

@@ -1,19 +1,18 @@
-import type { IAutoMovieHumanF1 } from "../../native-body/f1-contracts/IAutoMovieHumanF1";
-import type {
-  IAutoMovieHumanF1NativeLaw,
-} from "../../native-body/f1-contracts/IAutoMovieHumanF1NativeLaw";
-import type { IHumanNativeBuildParams } from "../../native-body/native-scaling/IHumanNativeBuildParams";
 import type {
   IAutoMovieHumanNativeProjectionPath,
   IAutoMovieHumanSegmentFrame,
   IAutoMovieViewPart,
 } from "@automovie/interface";
 
-import type { AutoMovieHumanF1NativeCalibration } from "../../native-body/f1/AutoMovieHumanF1NativeCalibration";
-import { HUMAN_F1_NATIVE_BUILD_PARAMS } from "../../native-body/f1/HUMAN_F1_NATIVE_BUILD_PARAMS";
 import { humanNativeProjectionPathPrepare } from "../../attachment/native-projection-path/humanNativeProjectionPathPrepare";
 import { humanSegmentFrameToLocal } from "../../kinematics/segment-frame/humanSegmentFrameToLocal";
-
+import type { IAutoMovieHumanF1 } from "../../native-body/f1-contracts/IAutoMovieHumanF1";
+import type {
+  IAutoMovieHumanF1NativeLaw,
+} from "../../native-body/f1-contracts/IAutoMovieHumanF1NativeLaw";
+import type { AutoMovieHumanF1NativeCalibration } from "../../native-body/f1/AutoMovieHumanF1NativeCalibration";
+import { HUMAN_F1_NATIVE_BUILD_PARAMS } from "../../native-body/f1/HUMAN_F1_NATIVE_BUILD_PARAMS";
+import type { IHumanNativeBuildParams } from "../../native-body/native-scaling/IHumanNativeBuildParams";
 import { resolveHumanDigitCaliper } from "../../native-body/native-scaling/resolveHumanDigitCaliper";
 import { humanNativeCalipersRead } from "../native-calipers/humanNativeCalipersRead";
 
@@ -31,7 +30,10 @@ export function humanF1NativeCalibrationReadReference(
    * Count attempts immediately before the same actual complete-source caliper
    * reader.
    */
-  function size(name: string, station: number): IAutoMovieHumanF1NativeLaw.ISize {
+  function size(
+    name: string,
+    station: number,
+  ): IAutoMovieHumanF1NativeLaw.ISize {
     const part: IAutoMovieViewPart | undefined = originals.get(name);
     if (part === undefined)
       throw new Error("actual native calibration source absent: " + name);
@@ -43,7 +45,9 @@ export function humanF1NativeCalibrationReadReference(
    * Nominal material site is fixed on the original family, independent of
    * current rail phase.
    */
-  function root(name: keyof IAutoMovieHumanF1NativeLaw.IFields["roots"]): IAutoMovieHumanF1NativeLaw.ISize {
+  function root(
+    name: keyof IAutoMovieHumanF1NativeLaw.IFields["roots"],
+  ): IAutoMovieHumanF1NativeLaw.ISize {
     return size(
       figure.body[name].name,
       figure.body[name].knots[0]! + preset.rail[name],

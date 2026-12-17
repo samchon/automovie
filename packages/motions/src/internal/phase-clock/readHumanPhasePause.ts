@@ -9,7 +9,9 @@ import { HUMAN_TIMING_PAUSES } from "../authored-motion-timing/HUMAN_TIMING_PAUS
  * held pose. Use it as a still phase's `length` in
  * `AutoMovieMotionHumanPhases.sequenceResult`. Skill and seed change nothing. No refusal.
  */
-export function readHumanPhasePause(name: AutoMovieMotionHumanTimingPause): number {
+export function readHumanPhasePause(
+  name: AutoMovieMotionHumanTimingPause,
+): number {
   switch (name) {
     case "none":
       return HUMAN_TIMING_PAUSES.none;

@@ -92,7 +92,8 @@ export function plan(
       maximum: null,
       unit: "s",
     });
-  if (!duration.success) return humanValidationFailure(context, duration.errors);
+  if (!duration.success)
+    return humanValidationFailure(context, duration.errors);
   const manner: ReturnType<typeof readMotionManner> = readMotionManner(
     context,
     p.manner,

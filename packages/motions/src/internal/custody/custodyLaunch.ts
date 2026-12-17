@@ -47,7 +47,9 @@ export function custodyLaunch<Instant extends string>(
   const taken: number =
     props.start === undefined ? 0 : props.phases.time(props.start);
   const warnings: IAutoMovieMotionError[] = [];
-  function decline(failure: IAutoMovieResult.IFailure<null, IAutoMovieMotionError>): IAutoMovieResult.IFailure<null, IAutoMovieMotionError> {
+  function decline(
+    failure: IAutoMovieResult.IFailure<null, IAutoMovieMotionError>,
+  ): IAutoMovieResult.IFailure<null, IAutoMovieMotionError> {
     return warnings.length === 0
       ? failure
       : { ...failure, warnings: [...warnings, ...(failure.warnings ?? [])] };

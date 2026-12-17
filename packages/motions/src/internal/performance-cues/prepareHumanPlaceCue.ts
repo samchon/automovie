@@ -14,8 +14,12 @@ import type { IHumanPerformanceState } from "../performance-state/IHumanPerforma
 export function prepareHumanPlaceCue(
   self: IHumanPerformanceState,
   named: (id: string, otherwise: string) => string,
-): (track: string) => IAutoMovieResult<readonly IAutoMovieScheduleCue[], IAutoMovieMotionError, null> {
-  return (track: string): IAutoMovieResult<readonly IAutoMovieScheduleCue[], IAutoMovieMotionError, null> => {
+): (
+  track: string,
+) => IAutoMovieResult<readonly IAutoMovieScheduleCue[], IAutoMovieMotionError, null> {
+  return (
+    track: string,
+  ): IAutoMovieResult<readonly IAutoMovieScheduleCue[], IAutoMovieMotionError, null> => {
     const cues: readonly IAutoMovieScheduleCue[] | undefined = self.cues[track];
     if (cues === undefined)
       return refuseHumanMotion({

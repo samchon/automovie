@@ -23,7 +23,11 @@ export function reverseWinding(geometry: THREE.BufferGeometry): void {
     for (let start: number = 0; start + 2 < attribute.count; start += 3)
       for (let channel: number = 0; channel < attribute.itemSize; ++channel) {
         const second: number = attribute.getComponent(start + 1, channel);
-        attribute.setComponent(start + 1, channel, attribute.getComponent(start + 2, channel));
+        attribute.setComponent(
+          start + 1,
+          channel,
+          attribute.getComponent(start + 2, channel),
+        );
         attribute.setComponent(start + 2, channel, second);
       }
     attribute.needsUpdate = true;

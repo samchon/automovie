@@ -4,7 +4,9 @@ import type {
 } from "@automovie/interface";
 
 /** Bound every displayed cloth face and pin by the recorded vertex extrema. */
-export function clothBounds(positions: readonly number[]): IAutoMoviePhysicalShapeBounds.IResult {
+export function clothBounds(
+  positions: readonly number[],
+): IAutoMoviePhysicalShapeBounds.IResult {
   const min: IAutoMovieVector3 = { x: Infinity, y: Infinity, z: Infinity };
   const max: IAutoMovieVector3 = { x: -Infinity, y: -Infinity, z: -Infinity };
   for (let i: number = 0; i < positions.length; i += 3) {

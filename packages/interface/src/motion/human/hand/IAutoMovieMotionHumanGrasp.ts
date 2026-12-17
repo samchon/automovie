@@ -5,8 +5,8 @@ import type { IAutoMoviePose } from "../../../pose/IAutoMoviePose";
 import type { IAutoMovieResolvedBones } from "../../../pose/IAutoMovieResolvedBones";
 import type { IAutoMovieHumanLimbGoal } from "../body/IAutoMovieHumanLimbGoal";
 import type { IAutoMovieHumanLimbReference } from "../body/IAutoMovieHumanLimbReference";
-import type { IAutoMovieMotionHumanHand } from "./IAutoMovieMotionHumanHand";
 import type { IAutoMovieMotionHumanPosture } from "../posture/IAutoMovieMotionHumanPosture";
+import type { IAutoMovieMotionHumanHand } from "./IAutoMovieMotionHumanHand";
 
 /**
  * A prop's grip affordance as a grasp target, and the hand that grasps it:

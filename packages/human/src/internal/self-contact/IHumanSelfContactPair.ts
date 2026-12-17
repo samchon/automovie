@@ -1,5 +1,4 @@
 import type { IHumanContactWitness } from "./IHumanContactWitness";
-
 import type { IHumanSelfContactDepth } from "./IHumanSelfContactDepth";
 
 /** Where two regions of one posed Human meet, or one region meets itself. */

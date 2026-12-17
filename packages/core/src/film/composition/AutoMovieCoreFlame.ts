@@ -333,7 +333,8 @@ export namespace AutoMovieCoreFlame {
     if (size.kind === "small") {
       const height: number = size.height;
       readHeight = (): number => height;
-      const peak: number = powBinary64(1 / 3.4, 0.5) * powBinary64(2.4 / 3.4, 1.2);
+      const peak: number = powBinary64(1 / 3.4, 0.5) *
+        powBinary64(2.4 / 3.4, 1.2);
       readRadius = (s: number): number =>
         (size.radius * powBinary64(s, 0.5) * powBinary64(1 - s, 1.2)) / peak;
       ripple = SMALL_RIPPLE;
@@ -402,7 +403,12 @@ export namespace AutoMovieCoreFlame {
    * One piecewise Gaussian lobe of the fit: width `below` left of `mean`, `above`
    * right of it.
    */
-  function lobe(nm: number, mean: number, below: number, above: number): number {
+  function lobe(
+    nm: number,
+    mean: number,
+    below: number,
+    above: number,
+  ): number {
     const t: number = (nm - mean) / (nm < mean ? below : above);
     return Math.exp(-0.5 * t * t);
   }

@@ -1,7 +1,9 @@
 import type { IAutoMovieMotionHumanFoot } from "../human/foot/IAutoMovieMotionHumanFoot";
 
 /** Plant one foot on a bound support. */
-export interface IAutoMovieMotionHumanPartFootPlant<Instant extends string = string> {
+export interface IAutoMovieMotionHumanPartFootPlant<
+  Instant extends string = string,
+> {
   /** Operation requested by a reached input. */
   readonly type: "footPlant";
 

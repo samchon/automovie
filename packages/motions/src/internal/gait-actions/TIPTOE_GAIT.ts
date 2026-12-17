@@ -12,6 +12,8 @@ import { prepareHumanGaitSneaking } from "../locomotion/prepareHumanGaitSneaking
  * @see https://pubmed.ncbi.nlm.nih.gov/30326414/
  * @see https://doi.org/10.3389/fbioe.2022.810560
  */
-export const TIPTOE_GAIT: IAutoMovieMotionHumanWalkGait = prepareHumanGaitSneaking({
-  heels: 14.7,
-});
+export const TIPTOE_GAIT: IAutoMovieMotionHumanWalkGait = prepareHumanGaitSneaking(
+  {
+    heels: 14.7,
+  },
+);

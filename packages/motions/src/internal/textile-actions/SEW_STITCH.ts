@@ -10,9 +10,20 @@ export const SEW_STITCH: ReturnType<typeof AutoMovieMotionCompiler.human<AutoMov
       timing: { type: "prepared", index: 0 },
       base: { type: "entered", props: {} },
       parts: [
-        { type: "input", operation: "custodyCarry", index: 0, stopOnRefusal: true },
+        {
+          type: "input",
+          operation: "custodyCarry",
+          index: 0,
+          stopOnRefusal: true,
+        },
         { type: "input", operation: "traceAlong", index: 1 },
-        { type: "input", operation: "handSequence", index: 2, over: [2], skipEmpty: true },
+        {
+          type: "input",
+          operation: "handSequence",
+          index: 2,
+          over: [2],
+          skipEmpty: true,
+        },
       ],
       policy: { decisive: "pierced" },
     }),

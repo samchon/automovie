@@ -12,7 +12,9 @@ export function admitMotionTrack(
   report: (field: string, value: unknown, reason: string, fix: string) => void,
 ): void {
   const path: string = command.type === "curve" ? "keys" : "constant";
-  const data: IAutoMovieMotionCurve["keys"] | IAutoMovieMotionHold["constant"] = command.type === "curve" ? command.keys : command.constant;
+  const data: IAutoMovieMotionCurve["keys"] | IAutoMovieMotionHold["constant"] = command.type === "curve"
+    ? command.keys
+    : command.constant;
   const channel: (typeof data)["channel"] = data.channel;
   if (channel.type !== data.type)
     report(`${path}.channel.type`, channel.type, "The channel and values have different quantities.",
@@ -24,7 +26,8 @@ export function admitMotionTrack(
   }
   named("entity", channel.entity);
   named("name", channel.name);
-  if (channel.type === "joint" || channel.type === "position") named("frame", channel.frame);
+  if (channel.type === "joint" || channel.type === "position")
+    named("frame", channel.frame);
   if (channel.type === "rotation" || channel.type === "transform") {
     named("fromFrame", channel.fromFrame);
     named("toFrame", channel.toFrame);
@@ -48,21 +51,39 @@ export function admitMotionTrack(
   for (const [i, field] of fields.entries()) {
     switch (data.type) {
       case "scalar":
-        finite(field, "value" in data ? data.value : i === 0 ? data.from : data.to);
+        finite(
+          field,
+          "value" in data ? data.value : i === 0 ? data.from : data.to,
+        );
         break;
       case "joint": {
-        const angles: readonly [number, number, number] = "value" in data ? data.value : i === 0 ? data.from : data.to;
-        for (const [axis, angle] of angles.entries()) finite(`${field}[${axis}]`, angle);
+        const angles: readonly [number, number, number] = "value" in data
+          ? data.value
+          : i === 0
+            ? data.from
+            : data.to;
+        for (const [axis, angle] of angles.entries())
+          finite(`${field}[${axis}]`, angle);
         break;
       }
       case "position":
-        position(field, "value" in data ? data.value : i === 0 ? data.from : data.to);
+        position(
+          field,
+          "value" in data ? data.value : i === 0 ? data.from : data.to,
+        );
         break;
       case "rotation":
-        rotation(field, "value" in data ? data.value : i === 0 ? data.from : data.to);
+        rotation(
+          field,
+          "value" in data ? data.value : i === 0 ? data.from : data.to,
+        );
         break;
       case "transform": {
-        const transform: IAutoMovieRigidTransform = "value" in data ? data.value : i === 0 ? data.from : data.to;
+        const transform: IAutoMovieRigidTransform = "value" in data
+          ? data.value
+          : i === 0
+            ? data.from
+            : data.to;
         position(`${field}.position`, transform.position);
         rotation(`${field}.rotation`, transform.rotation);
         break;

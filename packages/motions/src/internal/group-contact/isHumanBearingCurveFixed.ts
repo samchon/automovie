@@ -11,6 +11,7 @@ export function isHumanBearingCurveFixed({
     coefficients.every((value, index): boolean =>
       value === (index % stride === 0 ? coefficients[index % cellWidth] : 0),
     ) &&
-    (width !== 4 || origins?.every((value, index): boolean => value === origins[index % 4]) === true)
+    (width !== 4 ||
+      origins?.every((value, index): boolean => value === origins[index % 4]) === true)
   );
 }

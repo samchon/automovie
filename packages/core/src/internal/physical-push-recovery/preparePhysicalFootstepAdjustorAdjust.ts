@@ -1,5 +1,5 @@
-import type { AutoMovieCorePhysicalFootstepAdjustor } from "../../physics/dynamics/AutoMovieCorePhysicalFootstepAdjustor";
 import type { AutoMovieCorePhysicalPlanarPolygon } from "../../physics/collision/AutoMovieCorePhysicalPlanarPolygon";
+import type { AutoMovieCorePhysicalFootstepAdjustor } from "../../physics/dynamics/AutoMovieCorePhysicalFootstepAdjustor";
 import { planarPolygonCentroid } from "../planar-polygon/planarPolygonCentroid";
 import { planarPolygonHull } from "../planar-polygon/planarPolygonHull";
 import { preparePlanarPolygonIntersect } from "../planar-polygon/preparePlanarPolygonIntersect";
@@ -10,10 +10,14 @@ import { PHYSICAL_FOOTSTEP_ADJUSTOR_SHRINK_TOUCHDOWN_POLYGON_FACTOR } from "./PH
 
 export function preparePhysicalFootstepAdjustorAdjust(
   prepared: AutoMovieCorePhysicalFootstepAdjustor.IPrepareInput,
-): (input: AutoMovieCorePhysicalFootstepAdjustor.IInput) => AutoMovieCorePhysicalFootstepAdjustor.IResult {
+): (
+  input: AutoMovieCorePhysicalFootstepAdjustor.IInput,
+) => AutoMovieCorePhysicalFootstepAdjustor.IResult {
   const { support, region }: AutoMovieCorePhysicalFootstepAdjustor.IPrepareInput = prepared;
   if (region.length === 0)
-    return (input: AutoMovieCorePhysicalFootstepAdjustor.IInput): AutoMovieCorePhysicalFootstepAdjustor.IResult => ({
+    return (
+      input: AutoMovieCorePhysicalFootstepAdjustor.IInput,
+    ): AutoMovieCorePhysicalFootstepAdjustor.IResult => ({
       position: { ...input.position },
       adjusted: false,
     });
@@ -38,7 +42,9 @@ export function preparePhysicalFootstepAdjustorAdjust(
   };
   const moved: AutoMovieCorePhysicalPlanarPolygon.IPoint =
     preparePlanarPolygonProject(region)(far);
-  return (input: AutoMovieCorePhysicalFootstepAdjustor.IInput): AutoMovieCorePhysicalFootstepAdjustor.IResult => {
+  return (
+    input: AutoMovieCorePhysicalFootstepAdjustor.IInput,
+  ): AutoMovieCorePhysicalFootstepAdjustor.IResult => {
     // The touchdown outline shrunk to half about the footstep (l.156-166)
     // meets the region: the footstep stays (l.89-100).
     const touchdown: AutoMovieCorePhysicalPlanarPolygon.IPoint[] = planarPolygonHull(

@@ -26,11 +26,16 @@ export function prepareStationSweep(
   clearance?: ISupportStationClearance,
 ) {
   const rates = prepareSupportStationSpeed(body);
-  const parts = clearance === undefined ? [] : body.tangle.parts.map(({ extent, bone }, i: number) => ({
-    bone,
-    radius: extent + AutoMovieCoreVector3.length(body.colliders.segments[i]!.offset),
-  }));
-  const direct = prepareDirectPostureBones(body, body.skeleton.bones.map(({ bone }) => bone));
+  const parts = clearance === undefined
+    ? []
+    : body.tangle.parts.map(({ extent, bone }, i: number) => ({
+        bone,
+        radius: extent + AutoMovieCoreVector3.length(body.colliders.segments[i]!.offset),
+      }));
+  const direct = prepareDirectPostureBones(
+    body,
+    body.skeleton.bones.map(({ bone }) => bone),
+  );
   return function inspect(
     start: number, end: number,
     segment: IHumanQuinticSegmentSegment,
@@ -52,7 +57,8 @@ export function prepareStationSweep(
     }
     let held: number = 0;
     for (const { bone, point } of stations)
-      held = Math.max(held, rate(bone, point === undefined ? 0 : AutoMovieCoreVector3.length(point), uncertainty));
+      held =
+        Math.max(held, rate(bone, point === undefined ? 0 : AutoMovieCoreVector3.length(point), uncertainty));
     const peak: number = Math.max(held, 2 * maximum);
     if (!Number.isFinite(peak)) {
       const middle: number = (start + end) / 2;
@@ -80,7 +86,8 @@ export function prepareStationSweep(
     const resolution: number = error / Math.max(peak, tiny);
     const room = clearance?.room(speed, Math.max(tiny, maximum), error);
     return inspectHumanMargin(
-      start, end,
+      start,
+      end,
       (time: number, radius: number): number => {
         const displayed: IAutoMovieResolvedBones = direct(pose(time));
         const station: number = (SUPPORT_STATION_TOLERANCE - miss(displayed) - error) / Math.max(held, tiny);

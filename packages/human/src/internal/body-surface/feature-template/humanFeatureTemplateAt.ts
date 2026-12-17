@@ -10,8 +10,16 @@ import { humanFeatureTemplateAdmit } from "./humanFeatureTemplateAdmit";
  * @param template The feature at the person it was stated on.
  * @param change The person's ratios at its segment.
  */
-export function humanFeatureTemplateAt(template: AutoMovieHumanFeatureTemplate.ITemplate, change: IChange): AutoMovieHumanFeatureTemplate.ITemplate {
-  for (const ratio of [change.along, change.across, change.tissue]) if (ratio <= 0) throw new Error("feature template: every ratio must be positive");
+export function humanFeatureTemplateAt(
+  template: AutoMovieHumanFeatureTemplate.ITemplate,
+  change: IChange,
+): AutoMovieHumanFeatureTemplate.ITemplate {
+  for (const ratio of [change.along, change.across, change.tissue])
+    if (
+    ratio <=
+    0
+  )
+    throw new Error("feature template: every ratio must be positive");
   humanFeatureTemplateAdmit(template);
   const { along, across }: AutoMovieHumanFeatureTemplate.ITemplate = template;
   const [a, b]: [number, number] = [

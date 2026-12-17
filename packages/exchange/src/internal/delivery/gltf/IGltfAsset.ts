@@ -1,7 +1,7 @@
 import type { IAutoMovieDeliveryCrop } from "@automovie/interface";
 
-import type { IGltfBuffer } from "./IGltfBuffer";
 import type { IGltfAnimation } from "./IGltfAnimation";
+import type { IGltfBuffer } from "./IGltfBuffer";
 import type { IGltfCamera } from "./IGltfCamera";
 import type { IGltfImage } from "./IGltfImage";
 import type { IGltfLight } from "./IGltfLight";

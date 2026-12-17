@@ -1,5 +1,8 @@
 import type { AutoMovieCoreConstruction } from "@automovie/core";
-import type { IAutoMovieHumanConstruction, IAutoMovieHumanOralAnatomy } from "@automovie/interface";
+import type {
+  IAutoMovieHumanConstruction,
+  IAutoMovieHumanOralAnatomy,
+} from "@automovie/interface";
 
 import type { IHumanConstructionProfile } from "../../construction-profile/IHumanConstructionProfile";
 import type { IHumanMasterLodMouthProfile } from "../../native-body/master-lod/IHumanMasterLodMouthProfile";

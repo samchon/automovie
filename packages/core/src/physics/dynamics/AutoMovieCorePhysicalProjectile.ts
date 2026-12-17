@@ -26,8 +26,8 @@ import { prepareContinuedProjectile } from "../../internal/projectile-flight/pre
 import { prepareProjectileContinue } from "../../internal/projectile-flight/prepareProjectileContinue";
 import { prepareProjectileDragFlight } from "../../internal/projectile-flight/prepareProjectileDragFlight";
 import { admitKernelResult } from "../../internal/validation-shared/admitKernelResult";
-import type { AutoMovieCoreMotionBallistic } from "../../motion/trajectory/AutoMovieCoreMotionBallistic";
 import type { IAutoMovieCoreKernelError } from "../../motion/evaluation/IAutoMovieCoreKernelError";
+import type { AutoMovieCoreMotionBallistic } from "../../motion/trajectory/AutoMovieCoreMotionBallistic";
 
 /** Samples projectile flight and resolves its continuation and contacts. */
 export namespace AutoMovieCorePhysicalProjectile {

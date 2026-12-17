@@ -1,4 +1,7 @@
-import type { IAutoMovieMotionBinding, IAutoMovieMotionProgramError } from "@automovie/interface";
+import type {
+  IAutoMovieMotionBinding,
+  IAutoMovieMotionProgramError,
+} from "@automovie/interface";
 
 import type { IMotionArgumentSource } from "./IMotionArgumentSource";
 import type { IMotionBlock } from "./IMotionBlock";
@@ -21,20 +24,37 @@ export function motionBlockIssues(
   let missing: Set<string> | undefined;
   for (const slot of order) {
     const op: (typeof block.definition.commands)[number] = block.definition.commands[slot]!;
-    if (op.type === "emit" && !observing && !(publishing && block.requested.has(slot))) continue;
+    if (
+      op.type === "emit" &&
+      !observing &&
+      !(publishing &&
+      block.requested.has(slot))
+    )
+      continue;
     for (const [name, type, field] of block.signatures[slot]!.inputs) {
       if (missing?.has(name) || supplied?.has(name)) continue;
       const input: IAutoMovieMotionBinding | undefined = env.get(name);
       // Capture needs an admitted movement, a plane needs a launch and a
       // response needs a hit. Only validate headers until the guard passes.
-      if (input === undefined && (op.type === "capture" || type === "flightPlane" || type === "flightBounce")) continue;
+      if (
+        input === undefined &&
+        (op.type === "capture" ||
+        type === "flightPlane" ||
+        type === "flightBounce")
+      )
+        continue;
       if (input?.type !== type) {
         (missing ??= new Set()).add(name);
-        errors.push(motionProgramError(
-          `${motionInputPath(scope, slot)}.${field}`, op.source,
-          name, "The selected command has no matching input.", `Supply a ${type} binding.`,
-          motionOccurrence(scope, slot),
-        ));
+        errors.push(
+          motionProgramError(
+            `${motionInputPath(scope, slot)}.${field}`,
+            op.source,
+            name,
+            "The selected command has no matching input.",
+            `Supply a ${type} binding.`,
+            motionOccurrence(scope, slot),
+          ),
+        );
       }
     }
   }

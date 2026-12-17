@@ -32,7 +32,10 @@ export function restrictCenter(
       ZERO_VECTOR,
     ];
   const source: IHermiteCell = cell!;
-  if (source.start === start && compareMotionKeyFractions(source.duration, duration) === 0)
+  if (
+    source.start === start &&
+    compareMotionKeyFractions(source.duration, duration) === 0
+  )
     return source.coefficients;
   // Substitute u = shift + scale * v in the prepared power form.
   const u: Scalar = cellFraction(source, epoch);

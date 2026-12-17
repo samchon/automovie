@@ -6,8 +6,8 @@ import type {
 } from "@automovie/interface";
 
 import {
-  type AutoMovieMotionHumanAuthoring,
   AutoMovieMotionHumanPhases,
+  type AutoMovieMotionHumanAuthoring,
 } from "../../primitives/human/authoring/index";
 import type { AutoMovieMotionHumanExpressive } from "../../templates/expression/expressive/AutoMovieMotionHumanExpressive";
 import { admitHumanEntryFreeHand } from "../action-entry/admitHumanEntryFreeHand";
@@ -58,7 +58,9 @@ export function expressiveFingerspell(
           event: false,
         },
         ...cues.map(
-          ({ name, duration }: ILetterCue): IAutoMovieMotionHumanPhases.IPhase => ({
+          (
+            { name, duration }: ILetterCue,
+          ): IAutoMovieMotionHumanPhases.IPhase => ({
             name,
             length: duration,
             fixed: true,
@@ -77,7 +79,9 @@ export function expressiveFingerspell(
           side,
           keys: [
             ...cues.map(
-              ({ name, digits }: ILetterCue): IAutoMovieMotionHumanHand.ISequenceKey<string> => ({
+              (
+                { name, digits }: ILetterCue,
+              ): IAutoMovieMotionHumanHand.ISequenceKey<string> => ({
                 time: name,
                 digits,
                 stop: name === last,

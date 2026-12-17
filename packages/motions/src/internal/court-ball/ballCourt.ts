@@ -15,13 +15,13 @@ import type {
 import {
   AutoMovieMotionHumanAuthoring,
 } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanAuthoring";
-import { AutoMovieMotionHumanDominance } from "../../primitives/human/authoring/variation/AutoMovieMotionHumanDominance";
 import {
   AutoMovieMotionHumanFrame,
 } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanFrame";
+import { AutoMovieMotionHumanDominance } from "../../primitives/human/authoring/variation/AutoMovieMotionHumanDominance";
 import { BALL_SPORT_INTERRUPTS } from "../ball-sport/BALL_SPORT_INTERRUPTS";
-import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 import { readHumanValidation } from "../human-refusal-diagnostics/readHumanValidation";
+import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 import { prepareBallCourtParts } from "../motion-compiler/composition/prepareBallCourtParts";
 import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import { IDENTITY } from "../reference-frames/IDENTITY";
@@ -125,7 +125,8 @@ export function ballCourt(
   if (!right.success) return withContactWarnings(right, clock, admitted, left);
   const origin: ReturnType<ReturnType<typeof AutoMovieMotionHumanFrame.prepareAt>> =
     AutoMovieMotionHumanFrame.prepareAt(context, { target: chest })(0);
-  if (!origin.success) return withContactWarnings(origin, clock, admitted, left, right);
+  if (!origin.success)
+    return withContactWarnings(origin, clock, admitted, left, right);
   const shoulders: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
     AutoMovieCoreVector3.prepareLerp(left.value.position, right.value.position)(
       0.5,
@@ -134,8 +135,12 @@ export function ballCourt(
   );
   const heading: IAutoMovieQuaternion = headingTurn(context.entry.posture.yaw);
   // World-axis offsets still compose their rotation after the chest turn.
-  const unturn: IAutoMovieQuaternion = AutoMovieCoreQuaternion.inverse(origin.value.rotation);
-  const inverseHeading: IAutoMovieQuaternion = AutoMovieCoreQuaternion.inverse(heading);
+  const unturn: IAutoMovieQuaternion = AutoMovieCoreQuaternion.inverse(
+    origin.value.rotation,
+  );
+  const inverseHeading: IAutoMovieQuaternion = AutoMovieCoreQuaternion.inverse(
+    heading,
+  );
   // A key in the body's frame (+X left, +Y up, +Z ahead, from the shoulders'
   // midpoint), carried with the chest.
   function key(
@@ -264,7 +269,8 @@ export function ballCourt(
   const carriers: readonly AutoMovieHumanSide[] = hands.filter(holding);
   const entry: ReturnType<typeof readHumanValidation<IAutoMovieRigidTransform>> =
     readHumanValidation(context, () => ball.reader.frame(context.offset));
-  if (!entry.success) return withContactWarnings(entry, clock, admitted, left, right, origin);
+  if (!entry.success)
+    return withContactWarnings(entry, clock, admitted, left, right, origin);
   const turn: ReturnType<typeof prepareCourtBallTurn> = prepareCourtBallTurn(
     context,
     carriers.length === 1
@@ -314,5 +320,13 @@ export function ballCourt(
       interrupts: BALL_SPORT_INTERRUPTS,
     },
   );
-  return withContactWarnings(prepared, clock, admitted, left, right, origin, entry);
+  return withContactWarnings(
+    prepared,
+    clock,
+    admitted,
+    left,
+    right,
+    origin,
+    entry,
+  );
 }

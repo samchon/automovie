@@ -12,7 +12,11 @@ export function prepareHumanArmCarryPace(
   carries: readonly Pick<IAutoMovieMotionHumanArmCarry.ICarry, "pace">[],
 ): ((t: number) => number) | undefined {
   const paces: ((t: number) => number)[] = carries.flatMap(
-    (c: Pick<IAutoMovieMotionHumanArmCarry.ICarry, "pace">): ((t: number) => number)[] =>
+    (
+      c: Pick<IAutoMovieMotionHumanArmCarry.ICarry, "pace">,
+    ): ((
+      t: number,
+    ) => number)[] =>
       c.pace === undefined ? [] : [c.pace],
   );
   if (paces.length === 0) return undefined;

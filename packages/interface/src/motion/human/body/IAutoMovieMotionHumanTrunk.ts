@@ -1,8 +1,9 @@
 import type { IAutoMovieVector3 } from "../../../geometry/primitive/IAutoMovieVector3";
 import type { AutoMovieHumanSide } from "../../../human/anatomy/AutoMovieHumanSide";
+import type { IAutoMovieMotionPhases } from "../../schedule/IAutoMovieMotionPhases";
+import type { IAutoMovieMotionHumanPosture } from "../posture/IAutoMovieMotionHumanPosture";
 import type { IAutoMovieMotionHumanEffectorGoal } from "../templates/interaction/IAutoMovieMotionHumanEffectorGoal";
 import type { IAutoMovieMotionHumanPhases } from "../timing/IAutoMovieMotionHumanPhases";
-import type { IAutoMovieMotionHumanPosture } from "../posture/IAutoMovieMotionHumanPosture";
 import type {
   IAutoMovieMotionHumanTrunkHeading,
 } from "./IAutoMovieMotionHumanTrunkHeading";
@@ -15,7 +16,6 @@ import type {
 import type {
   IAutoMovieMotionHumanTrunkYaw,
 } from "./IAutoMovieMotionHumanTrunkYaw";
-import type { IAutoMovieMotionPhases } from "../../schedule/IAutoMovieMotionPhases";
 
 /**
  * Trunk commands and their results: a lean, a turn about the vertical, a crouch

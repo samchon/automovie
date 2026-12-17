@@ -1,7 +1,7 @@
 import type { IAutoMovieHumanSegmentJoint } from "@automovie/interface";
 
-import type { IAutoMovieHumanF1Placement } from "../f1-contracts/IAutoMovieHumanF1Placement";
 import { humanSegmentFrameWorld } from "../../kinematics/segment-frame/humanSegmentFrameWorld";
+import type { IAutoMovieHumanF1Placement } from "../f1-contracts/IAutoMovieHumanF1Placement";
 
 /**
  * Compose a segment chain into figure-world frames for a supplied pose,

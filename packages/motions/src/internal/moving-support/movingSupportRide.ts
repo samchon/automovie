@@ -12,9 +12,9 @@ import {
   AutoMovieMotionHumanPhases,
 } from "../../primitives/human/authoring/index";
 import type { AutoMovieMotionHumanMovingSupport } from "../../templates/carrier/AutoMovieMotionHumanMovingSupport";
-import { readHumanEntrySupport } from "../action-entry/readHumanEntrySupport";
 import { admitHumanEntryBase } from "../action-entry/admitHumanEntryBase";
 import { admitHumanEntryPlanted } from "../action-entry/admitHumanEntryPlanted";
+import { readHumanEntrySupport } from "../action-entry/readHumanEntrySupport";
 import { HUMAN_SURFACE_YIELDS } from "../ground-contact/surface-motion/HUMAN_SURFACE_YIELDS";
 import type { IHumanMotionAbortProps } from "../human-refusal-diagnostics/IHumanMotionAbortProps";
 import { createHumanRangeRefusal } from "../human-refusal-diagnostics/createHumanRangeRefusal";
@@ -73,7 +73,9 @@ export function movingSupportRide(
   if (!(duration > 0))
     return createHumanRangeRefusal("duration", duration, {
       kind: "range", minimum: 0, maximum: null, open: "minimum", unit: "s",
-    }, (finding: IHumanMotionAbortProps): IAutoMovieResult.IFailure<null, IAutoMovieMotionError> =>
+    }, (
+      finding: IHumanMotionAbortProps,
+    ): IAutoMovieResult.IFailure<null, IAutoMovieMotionError> =>
       humanValidationFailure(context, [finding]));
   const clock: ReturnType<typeof AutoMovieMotionHumanPhases.sequenceResult<"riding", "rideEnd">> = AutoMovieMotionHumanPhases.sequenceResult(
     context,

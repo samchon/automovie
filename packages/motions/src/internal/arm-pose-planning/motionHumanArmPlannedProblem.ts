@@ -62,7 +62,12 @@ export function motionHumanArmPlannedProblem(
     (a: number, b: number): number => a - b,
   );
 
-  function spaced(start: number, end: number, sign: -1 | 1, pose?: IAutoMoviePose): number[] {
+  function spaced(
+    start: number,
+    end: number,
+    sign: -1 | 1,
+    pose?: IAutoMoviePose,
+  ): number[] {
     if (end <= start) return [];
     const length: number = travel(sign)(sign === 1 ? end : start, pose);
     const pieces: number = Math.max(2, Math.ceil(length / spacing));
@@ -113,9 +118,15 @@ export function motionHumanArmPlannedProblem(
           c.disc ?? AutoMovieCoreFilmTolerance.SELF,
       ),
     ));
-  const limbLength = body.measure.upperArm + body.measure.forearm + body.measure.hand;
+  const limbLength = body.measure.upperArm +
+    body.measure.forearm +
+    body.measure.hand;
   const hand = 1000 * body.measure.hand;
-  function moving(start: number, end: number, requiredTimes: readonly number[]): readonly number[] {
+  function moving(
+    start: number,
+    end: number,
+    requiredTimes: readonly number[],
+  ): readonly number[] {
     const sample = (t: number): number[] =>
       arms.flatMap(({ goal, site }: IArm): number[] => {
         const { point, rotation } = site(at(t).pose, goal(t));
@@ -166,7 +177,10 @@ export function motionHumanArmPlannedProblem(
     // target frame (Vitenti et al. 2024, arXiv:2412.13423). The frame
     // can turn or translate while its authored local coordinates stay fixed.
     if (span.relax > span.ready)
-      for (const t of moving(span.ready, span.relax, own.filter((t) => span.ready < t && t < span.relax)))
+      for (
+        const t of
+        moving(span.ready, span.relax, own.filter((t) => span.ready < t && t < span.relax))
+      )
         if (!times.some((u: number): boolean => Math.abs(u - t) < 1e-9))
           times.push(t);
     // An arm's own hold begins and ends on waypoints of its own, and every
@@ -193,7 +207,9 @@ export function motionHumanArmPlannedProblem(
     carry: c,
     goal,
     held,
-  }: IArm, index: number): (t: number) => IAutoMovieMotionHumanArmAngles.IAngles | undefined {
+  }: IArm, index: number): (
+    t: number,
+  ) => IAutoMovieMotionHumanArmAngles.IAngles | undefined {
     const hold: IAutoMovieMotionHumanArmPlanned.IPlanned["hold"] = c.hold;
     if (hold === undefined) return (): undefined => undefined;
     const ready: number = (c.span ?? span).ready;

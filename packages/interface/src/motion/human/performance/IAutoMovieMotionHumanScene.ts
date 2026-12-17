@@ -1,11 +1,17 @@
 import type { IAutoMovieVector3 } from "../../../geometry/primitive/IAutoMovieVector3";
 import type { AutoMovieHumanSide } from "../../../human/anatomy/AutoMovieHumanSide";
-import type { IAutoMovieMotionHumanAidWalk } from "../templates/locomotion/IAutoMovieMotionHumanAidWalk";
-import type { IAutoMovieMotionHumanGait } from "../locomotion/IAutoMovieMotionHumanGait";
+import type { IAutoMovieMotionTarget } from "../../target/IAutoMovieMotionTarget";
 import type { IAutoMovieMotionHumanGroup } from "../authoring/IAutoMovieMotionHumanGroup";
 import type { IAutoMovieMotionHumanHandrimStroke } from "../hand/IAutoMovieMotionHumanHandrimStroke";
+import type { IAutoMovieMotionHumanGait } from "../locomotion/IAutoMovieMotionHumanGait";
 import type { IAutoMovieMotionHumanPunch } from "../templates/activity/IAutoMovieMotionHumanPunch";
+import type { IAutoMovieMotionHumanStageProp } from "../templates/activity/IAutoMovieMotionHumanStageProp";
 import type { IAutoMovieMotionHumanRide } from "../templates/carrier/IAutoMovieMotionHumanRide";
+import type { IAutoMovieMotionHumanSurface } from "../templates/interaction/IAutoMovieMotionHumanSurface";
+import type { IAutoMovieMotionHumanAidWalk } from "../templates/locomotion/IAutoMovieMotionHumanAidWalk";
+import type { IAutoMovieMotionHumanSeated } from "../templates/locomotion/IAutoMovieMotionHumanSeated";
+import type { IAutoMovieMotionHumanSit } from "../templates/locomotion/IAutoMovieMotionHumanSit";
+import type { IAutoMovieMotionHumanWalkParams } from "../templates/locomotion/IAutoMovieMotionHumanWalkParams";
 import type { IAutoMovieMotionHumanSceneAcknowledgeResponse } from "./IAutoMovieMotionHumanSceneAcknowledgeResponse";
 import type { IAutoMovieMotionHumanSceneGlanceBack } from "./IAutoMovieMotionHumanSceneGlanceBack";
 import type { IAutoMovieMotionHumanSceneHeldDoorway } from "./IAutoMovieMotionHumanSceneHeldDoorway";
@@ -18,12 +24,6 @@ import type { IAutoMovieMotionHumanSceneRunTravel } from "./IAutoMovieMotionHuma
 import type { IAutoMovieMotionHumanSceneStepTurnLook } from "./IAutoMovieMotionHumanSceneStepTurnLook";
 import type { IAutoMovieMotionHumanSceneStillResponse } from "./IAutoMovieMotionHumanSceneStillResponse";
 import type { IAutoMovieMotionHumanSceneWalkTravel } from "./IAutoMovieMotionHumanSceneWalkTravel";
-import type { IAutoMovieMotionHumanSeated } from "../templates/locomotion/IAutoMovieMotionHumanSeated";
-import type { IAutoMovieMotionHumanSit } from "../templates/locomotion/IAutoMovieMotionHumanSit";
-import type { IAutoMovieMotionHumanStageProp } from "../templates/activity/IAutoMovieMotionHumanStageProp";
-import type { IAutoMovieMotionHumanSurface } from "../templates/interaction/IAutoMovieMotionHumanSurface";
-import type { IAutoMovieMotionHumanWalkParams } from "../templates/locomotion/IAutoMovieMotionHumanWalkParams";
-import type { IAutoMovieMotionTarget } from "../../target/IAutoMovieMotionTarget";
 
 /**
  * Inputs of the stock scene templates: short, recognizable beats composed from

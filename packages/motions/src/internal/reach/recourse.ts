@@ -20,17 +20,15 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanDefaults } from "../../primitives/human/authoring/variation/AutoMovieMotionHumanDefaults";
 import { AutoMovieMotionHumanFoot } from "../../primitives/human/authoring/foot/AutoMovieMotionHumanFoot";
 import { AutoMovieMotionHumanStep } from "../../primitives/human/authoring/foot/AutoMovieMotionHumanStep";
 import { AutoMovieMotionHumanTrunk } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanTrunk";
+import { AutoMovieMotionHumanDefaults } from "../../primitives/human/authoring/variation/AutoMovieMotionHumanDefaults";
 import { prepareAssembleHumanPosture } from "../body-kinematics/prepareAssembleHumanPosture";
 import { prepareFitHumanFixedWrist } from "../hand-kinematics/prepareFitHumanFixedWrist";
 import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import { humanOutgoingTrackSecond } from "../prepared-track-sampling/humanOutgoingTrackSecond";
-import type { INeed } from "../step/INeed";
-import { measureStepStance } from "../step/measureStepStance";
 import { admitHumanMeasuredReach as admittedReach } from "../reach-placement/admitHumanMeasuredReach";
 import { humanReachTrajectoryLive } from "../reach-placement/humanReachTrajectoryLive";
 import { humanReachTrajectoryPartner } from "../reach-placement/humanReachTrajectoryPartner";
@@ -39,6 +37,8 @@ import { prepareCheckHumanReach } from "../reach-placement/prepareCheckHumanReac
 import { prepareFixedHumanReachLower } from "../reach-placement/prepareFixedHumanReachLower";
 import { prepareHumanBeneathObservation } from "../reference-frames/prepareHumanBeneathObservation";
 import { prepareHumanFrame } from "../reference-frames/prepareHumanFrame";
+import type { INeed } from "../step/INeed";
+import { measureStepStance } from "../step/measureStepStance";
 import { humanTracePlace } from "../trace-placement/humanTracePlace";
 import type { IHumanTrunkCrouchRoom } from "../trunk-crouch/IHumanTrunkCrouchRoom";
 import { prepareHumanTrunkCrouchRoom } from "../trunk-crouch/prepareHumanTrunkCrouchRoom";
@@ -164,7 +164,11 @@ export function recourse(
   const uprightName: string = props.upright ?? props.back ?? "end";
   const beneath: ReturnType<typeof prepareHumanBeneathObservation> =
     prepareHumanBeneathObservation(context);
-  function frameAt(target: IAutoMovieMotionFrameTarget, posture: IAutoMovieMotionHumanPosture, time: number): IAutoMovieResult<IAutoMovieRigidTransform, IAutoMovieMotionError, null> {
+  function frameAt(
+    target: IAutoMovieMotionFrameTarget,
+    posture: IAutoMovieMotionHumanPosture,
+    time: number,
+  ): IAutoMovieResult<IAutoMovieRigidTransform, IAutoMovieMotionError, null> {
     const read: ReturnType<typeof frameAt> =
       prepareHumanFrame(context, target)((): IAutoMovieMotionHumanPosture => posture).at(
         time,
@@ -211,7 +215,9 @@ export function recourse(
   // How far the upright crouch of a lowering may sink the hips over a
   // posture's planted feet, prepared when a lower rung first needs it.
   let crouchRoom:
-    | ((posture: IAutoMovieMotionHumanPosture) => IHumanTrunkCrouchRoom | undefined)
+    | ((
+      posture: IAutoMovieMotionHumanPosture,
+    ) => IHumanTrunkCrouchRoom | undefined)
     | undefined;
   function roomBelow(
     posture: IAutoMovieMotionHumanPosture,
@@ -291,7 +297,10 @@ export function recourse(
     reachTime: number,
     leaveTime: number,
   ): IClimb | IAutoMovieResult.IFailure<null, IAutoMovieMotionError> | undefined {
-    if (on.fixedLower !== undefined || misses.some((miss) => miss.baseTime >= upright))
+    if (
+      on.fixedLower !== undefined ||
+      misses.some((miss) => miss.baseTime >= upright)
+    )
       return undefined;
     const known = on.lower;
     if (drop === null && shallow === undefined && !known) return undefined;
@@ -299,7 +308,13 @@ export function recourse(
     const from: string = known?.from ?? so.openedName;
     const rise: number = known?.rise ?? reachTime - so.opened;
     const fall: number = Math.min(known?.fall ?? late, late);
-    const span = { phases: props.phases, start: from, end: uprightName, rise, fall };
+    const span = {
+      phases: props.phases,
+      start: from,
+      end: uprightName,
+      rise,
+      fall,
+    };
     const served: IReachMiss[] = [...(known?.served ?? [])];
     for (const miss of [...held, ...misses]) {
       if (!known) served.push(miss);
@@ -325,7 +340,9 @@ export function recourse(
   }
   function supporting(climb: IClimb): typeof beneath {
     const part = climb.fixedLower ?? climb.lower?.candidate.trunk;
-    return part === undefined ? beneath : prepareHumanBeneathObservation(withParts(context, [part]));
+    return part === undefined
+      ? beneath
+      : prepareHumanBeneathObservation(withParts(context, [part]));
   }
   // A later stage can be within the original reach yet fall outside it
   // after stepping. Keep the original approach clock and intersect all
@@ -450,7 +467,9 @@ export function recourse(
                 ),
             )
             .map(
-              ({ goal }: IStrokeEndpoint): IAutoMovieMotionHumanTrunk.IWithinLean => ({
+              (
+                { goal }: IStrokeEndpoint,
+              ): IAutoMovieMotionHumanTrunk.IWithinLean => ({
                 goal,
                 side: props.side,
                 start: so.opened,
@@ -774,7 +793,9 @@ export function recourse(
         warnings.push(...(admitted.warnings ?? []));
         const reach: number = admitted.value;
         stepNeeds.push({ root: shoulder, target, reach, carried: own });
-        if (distance <= reach && baseTime < upright && (so.lower || (retreatedOf && sampleTimes.length > 1)))
+        if (
+          distance <= reach && baseTime < upright && (so.lower || (retreatedOf && sampleTimes.length > 1))
+        )
           held.push({
             baseTime,
             posture,
@@ -981,9 +1002,12 @@ export function recourse(
   );
   if ("success" in climb) return withContactWarnings(climb, { warnings });
   const parts: IAutoMovieMotionHumanPreparedPart[] = [];
-  function place(result: IAutoMovieResult<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError, null>): IAutoMovieResult.IFailure<null, IAutoMovieMotionError> | undefined {
+  function place(
+    result: IAutoMovieResult<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError, null>,
+  ): IAutoMovieResult.IFailure<null, IAutoMovieMotionError> | undefined {
     warnings.push(...(result.warnings ?? []));
-    if (!result.success) return { ...result, ...(warnings.length === 0 ? {} : { warnings }) };
+    if (!result.success)
+      return { ...result, ...(warnings.length === 0 ? {} : { warnings }) };
     parts.push(result.value);
     return undefined;
   }

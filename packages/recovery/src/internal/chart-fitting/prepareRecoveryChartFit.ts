@@ -20,7 +20,11 @@ import { computeRecoveryCubicBasis } from "./computeRecoveryCubicBasis";
 export function prepareRecoveryChartFit(
   input: IAutoMovieRecoveryChartFit.IInput,
 ): IAutoMovieResult<IAutoMovieRecoveryChartFitPrepare.IResult, IAutoMovieRecoveryError.IAdmission, null> {
-  function refuse(path: string, value: unknown, reason: string): IAutoMovieResult.IFailure<null, IAutoMovieRecoveryError.IAdmission> {
+  function refuse(
+    path: string,
+    value: unknown,
+    reason: string,
+  ): IAutoMovieResult.IFailure<null, IAutoMovieRecoveryError.IAdmission> {
     return refuseRecoveryAdmission(
       path,
       value,
@@ -33,7 +37,10 @@ export function prepareRecoveryChartFit(
     upper: Readonly<AutoMovieVector3Tuple> = input.enclosureMm.upper;
   if (lower.some((x: number, k: number): boolean => x > upper[k]!))
     return refuse("$input.enclosureMm", input.enclosureMm, "An ordered constrained chart and positive fit budgets are required");
-  for (const field of ["toleranceMm", "gradientTolerance", "maxIterations"] as const)
+  for (
+    const field of
+    ["toleranceMm", "gradientTolerance", "maxIterations"] as const
+  )
     if (field === "maxIterations" ? input[field] < 1 : input[field] <= 0)
       return refuse(`$input.${field}`, input[field], "An ordered constrained chart and positive fit budgets are required");
   for (const field of ["controls", "patches", "observations"] as const)
@@ -150,7 +157,9 @@ export function prepareRecoveryChartFit(
   if (!relations.success)
     return {
       ...relations,
-      errors: relations.errors.map((finding): IAutoMovieRecoveryError.IAdmission => ({
+      errors: relations.errors.map((
+        finding,
+      ): IAutoMovieRecoveryError.IAdmission => ({
         ...finding,
         path: finding.path === "$input.maxTerms" || finding.path === "$input.maxDepth"
           ? finding.path.replace("$input.", "$input.relationBudget.")

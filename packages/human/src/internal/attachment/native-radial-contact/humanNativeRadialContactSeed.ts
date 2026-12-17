@@ -6,7 +6,13 @@ import type { IHumanNativeRadialContactChart } from "./IHumanNativeRadialContact
 /**
  * The seed of a cutter line `line(s)`, s from `from` to `to` in material mm, entering `host`, scanned at `samples` equal steps.
  */
-export function humanNativeRadialContactSeed(line: (s: number) => readonly number[], from: number, to: number, host: AutoMovieHumanNativeRadialContact.IHost, samples: number = 64): AutoMovieHumanNativeRadialContact.IResult {
+export function humanNativeRadialContactSeed(
+  line: (s: number) => readonly number[],
+  from: number,
+  to: number,
+  host: AutoMovieHumanNativeRadialContact.IHost,
+  samples: number = 64,
+): AutoMovieHumanNativeRadialContact.IResult {
   if (to <= from || samples < 2)
     throw new Error("radial contact needs an ordered seed window and at least two samples");
   const o0: readonly number[] = host.at(0).origin;
@@ -17,12 +23,14 @@ export function humanNativeRadialContactSeed(line: (s: number) => readonly numbe
     o1[2]! - o0[2]!,
   ];
   const speed2: number = t[0] * t[0] + t[1] * t[1] + t[2] * t[2];
-  if (speed2 === Infinity || speed2 <= 0) throw new Error("radial contact host path has no direction");
+  if (speed2 === Infinity || speed2 <= 0)
+    throw new Error("radial contact host path has no direction");
   function dot(a: readonly number[], b: readonly number[]): number {
     return a[0]! * b[0]! + a[1]! * b[1]! + a[2]! * b[2]!;
   }
   function chart(p: readonly number[]): IHumanNativeRadialContactChart {
-    const station: number = dot([p[0]! - o0[0]!, p[1]! - o0[1]!, p[2]! - o0[2]!], t) / speed2;
+    const station: number = dot([p[0]! - o0[0]!, p[1]! - o0[1]!, p[2]! - o0[2]!], t) /
+      speed2;
     const frame: AutoMovieHumanNativeRadialContact.IFrame = host.at(station);
     const q: AutoMovieHumanNativeRadialContact.V = [
       p[0]! - frame.origin[0]!,
@@ -79,7 +87,8 @@ export function humanNativeRadialContactSeed(line: (s: number) => readonly numbe
     previous = s;
     before = now;
   }
-  if (at === null) throw new Error("radial contact: the seed line does not cross its host in its window");
+  if (at === null)
+    throw new Error("radial contact: the seed line does not cross its host in its window");
   const p: readonly number[] = line(at);
   const c: IHumanNativeRadialContactChart = chart(p);
   const turn: number = 2 * Math.PI;

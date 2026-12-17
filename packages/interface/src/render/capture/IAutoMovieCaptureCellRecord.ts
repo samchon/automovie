@@ -1,10 +1,10 @@
-import type { IAutoMovieCaptureResolution } from "./IAutoMovieCaptureResolution";
-import type { IAutoMovieCaptureSelection } from "./IAutoMovieCaptureSelection";
-import type { IAutoMovieCaptureTime } from "./IAutoMovieCaptureTime";
 import type { IAutoMovieInspectionDiagnostics } from "../inspection/IAutoMovieInspectionDiagnostics";
 import type { IAutoMovieInspectionDroppedLabel } from "../inspection/IAutoMovieInspectionDroppedLabel";
 import type { IAutoMovieInspectionPick } from "../inspection/IAutoMovieInspectionPick";
 import type { IAutoMovieInspectionTrail } from "../inspection/IAutoMovieInspectionTrail";
+import type { IAutoMovieCaptureResolution } from "./IAutoMovieCaptureResolution";
+import type { IAutoMovieCaptureSelection } from "./IAutoMovieCaptureSelection";
+import type { IAutoMovieCaptureTime } from "./IAutoMovieCaptureTime";
 
 /**
  * Records what a planned capture cell draws, its sheet position and its

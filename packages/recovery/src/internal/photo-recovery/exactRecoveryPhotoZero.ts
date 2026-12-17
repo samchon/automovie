@@ -14,15 +14,23 @@ export function exactRecoveryPhotoZero(
   left: readonly number[],
   right: (index: number) => number,
 ): boolean {
-  const base: IAutoMovieBinary64Dyadic = AutoMovieCoreMath.decomposeFiniteBinary64(offset);
+  const base: IAutoMovieBinary64Dyadic = AutoMovieCoreMath.decomposeFiniteBinary64(
+    offset,
+  );
   let total: bigint = base.significand << BigInt(base.exponent + 2148);
   for (const [i, value] of left.entries()) {
     if (value === 0) continue;
     const other: number = right(i);
     if (other === 0) continue;
-    const a: IAutoMovieBinary64Dyadic = AutoMovieCoreMath.decomposeFiniteBinary64(value);
-    const b: IAutoMovieBinary64Dyadic = AutoMovieCoreMath.decomposeFiniteBinary64(other);
-    total += (a.significand * b.significand) << BigInt(a.exponent + b.exponent + 2148);
+    const a: IAutoMovieBinary64Dyadic = AutoMovieCoreMath.decomposeFiniteBinary64(
+      value,
+    );
+    const b: IAutoMovieBinary64Dyadic = AutoMovieCoreMath.decomposeFiniteBinary64(
+      other,
+    );
+    total +=
+      (a.significand *
+      b.significand) << BigInt(a.exponent + b.exponent + 2148);
   }
   return total === 0n;
 }

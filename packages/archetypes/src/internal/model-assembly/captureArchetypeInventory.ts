@@ -10,7 +10,9 @@ export function captureArchetypeInventory<Id extends string, D extends string>(
   props: AutoMovieArchetypeBuilder.IProps<D>,
   emit: (builder: AutoMovieArchetypeBuilder<Id, D>) => void,
 ): IArchetypeInventory<Id> {
-  const builder: AutoMovieArchetypeBuilder<Id, D> = new AutoMovieArchetypeBuilder(props);
+  const builder: AutoMovieArchetypeBuilder<Id, D> = new AutoMovieArchetypeBuilder(
+    props,
+  );
   emit(builder);
   return BUILDER_INVENTORY.read!(builder);
 }

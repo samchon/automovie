@@ -103,12 +103,14 @@ export function motionMeetingMet(
   const surfaced: IAutoMovieMotionMeetingKind.ISurfaceResult | undefined = solid
     ? kind.surfaces?.(ordered)
     : undefined;
-  if (surfaced?.success === false && surfaced.value === null) return { ...surfaced, value: null };
+  if (surfaced?.success === false && surfaced.value === null)
+    return { ...surfaced, value: null };
   const surfaces: Record<string, IAutoMovieMotionMeetingKind.ISurface> | null | undefined = surfaced?.value;
   const placed = solid && surfaces === undefined
     ? kind.placeResult?.(ordered)
     : undefined;
-  if (placed?.success === false && placed.value === null) return { ...placed, value: null };
+  if (placed?.success === false && placed.value === null)
+    return { ...placed, value: null };
   let world: Record<string, IAutoMovieVector3>;
   let normals: Record<string, IAutoMovieVector3> | undefined;
   let turns: Record<string, number> | undefined;
@@ -126,7 +128,8 @@ export function motionMeetingMet(
       normals[name] = turned(surface.normal);
       if (surface.turn !== undefined) (turns ??= {})[name] = surface.turn;
     }
-  } else if (placed !== undefined && placed.value !== null) world = placed.value;
+  } else if (placed !== undefined && placed.value !== null)
+    world = placed.value;
   else if (solid && kind.place !== undefined) world = kind.place(ordered);
   else {
     world = {};
@@ -217,11 +220,14 @@ export function motionMeetingMet(
     solid && surfaced?.success !== false && placed?.success !== false && tabletop?.success !== false && kind.couple !== undefined
       ? kind.couple(ordered, instants)
       : undefined;
-  const coupling: IAutoMovieMotionCoupling | undefined = coupled?.value ?? undefined;
+  const coupling: IAutoMovieMotionCoupling | undefined = coupled?.value ??
+    undefined;
   const local: (world: IAutoMovieVector3) => IAutoMovieVector3 =
     prepareHumanFrameLocal(frame);
   const contacts: Record<string, IAutoMovieVector3> = {};
-  for (const [name, point] of Object.entries(world)) contacts[name] = local(point);
+  for (const [name, point] of Object.entries(world))
+    contacts[name] =
+    local(point);
   const meeting: IAutoMovieMotionMeeting = {
     kind: kind.name,
     frame,
@@ -244,10 +250,13 @@ export function motionMeetingMet(
   };
   warnings.push(...(tabletop?.warnings ?? []), ...(coupled?.warnings ?? []));
   const notes = warnings.length === 0 ? {} : { warnings };
-  if (surfaced?.success === false) return { ...surfaced, value: meeting, ...notes };
+  if (surfaced?.success === false)
+    return { ...surfaced, value: meeting, ...notes };
   if (placed?.success === false) return { ...placed, value: meeting, ...notes };
-  if (tabletop?.success === false) return { ...tabletop, value: meeting, ...notes };
-  if (coupled?.success === false) return { ...coupled, value: meeting, ...notes };
+  if (tabletop?.success === false)
+    return { ...tabletop, value: meeting, ...notes };
+  if (coupled?.success === false)
+    return { ...coupled, value: meeting, ...notes };
   return { success: true, value: meeting, ...notes };
 
   function refuse(

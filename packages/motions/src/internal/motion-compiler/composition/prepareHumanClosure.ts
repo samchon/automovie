@@ -26,11 +26,19 @@ export function prepareHumanClosure<Instant extends string>(
       fix: "supply an aperture or an opening preset, never both",
     }, context.offset);
   const peak: ReturnType<typeof defaultsNumber> | undefined = approach === undefined
-    ? undefined : defaultsNumber(context, { key: "grip.preshapePeak" });
-  const result: ReturnType<typeof handClose<Instant>> = handClose(context, { ...props, phases },
-    approach === undefined ? undefined : {
-      start: phases.time(approach.start), peakRatio: peak!.value, joints: approach.joints,
-    });
+    ? undefined
+    : defaultsNumber(context, { key: "grip.preshapePeak" });
+  const result: ReturnType<typeof handClose<Instant>> = handClose(
+    context,
+    { ...props, phases },
+    approach === undefined
+      ? undefined
+      : {
+          start: phases.time(approach.start),
+          peakRatio: peak!.value,
+          joints: approach.joints,
+        },
+  );
   if (!result.success) return result;
   const omit: boolean = input.events === "none";
   if (peak === undefined && !omit) return result;

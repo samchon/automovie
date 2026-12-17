@@ -10,14 +10,25 @@ import type { IHumanPerformanceState } from "../performance-state/IHumanPerforma
 import { prepareSelectHumanFlight } from "../prop-custody/prepareSelectHumanFlight";
 
 /** Partition a settled prop at changes of carrier, independently of the film rate. */
-export function readHumanPropAttachments(self: IHumanPerformanceState, subject: string): IAttachment[] {
+export function readHumanPropAttachments(
+  self: IHumanPerformanceState,
+  subject: string,
+): IAttachment[] {
   const state = findHumanProp(self, subject);
-  if (!state?.grips?.length || !state.custody || state.prop.motion !== undefined) return [];
+  if (
+    !state?.grips?.length ||
+    !state.custody ||
+    state.prop.motion !== undefined
+  )
+    return [];
   const cuts: Set<number> = new Set([0, self.end]);
   function cut(t: number): void {
     if (t > 0 && t < self.end) cuts.add(t);
   }
-  for (const span of [...state.grips, ...state.sharedCarry, ...(state.driven?.spans() ?? [])]) {
+  for (
+    const span of
+    [...state.grips, ...state.sharedCarry, ...(state.driven?.spans() ?? [])]
+  ) {
     cut(span.start);
     cut(span.end);
   }
@@ -45,7 +56,8 @@ export function readHumanPropAttachments(self: IHumanPerformanceState, subject: 
     if (flying(time, Math.max(settled, has.since))) continue;
     const shared = guide(time, has);
     if (shared && shared.start >= settled) continue;
-    if (drive && grip.start < settled && !continuesHumanDrive(grip, drive)) continue;
+    if (drive && grip.start < settled && !continuesHumanDrive(grip, drive))
+      continue;
     spans.push({
       start, end, subject: grip.subject,
       bone: grip.bone ?? `${grip.side}Hand`,

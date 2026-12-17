@@ -19,16 +19,23 @@ export function describeHumanGarmentCoverage(
     if (region.success) continue;
     const { count, failures }: AutoMovieArchetypeUnderwear.IWitnessReport = region.witnesses;
     const types: Map<AutoMovieArchetypeUnderwear.WitnessFailure, number> = new Map();
-    for (const witness of failures) types.set(witness.type, (types.get(witness.type) ?? 0) + 1);
+    for (const witness of failures)
+      types.set(witness.type, (types.get(witness.type) ?? 0) + 1);
     const evidence: string[] = [
       `${failures.length} of ${count} witnesses failed` + (types.size === 0 ? "" : ` (${[...types].map(
         ([type, total]: [AutoMovieArchetypeUnderwear.WitnessFailure, number]): string => `${type} ${total}`,
       ).join(", ")})`),
     ];
-    if (region.uncovered.length !== 0) evidence.push(`${region.uncovered.length} uncovered points`);
-    if (region.openings.length !== 0) evidence.push(`${region.openings.length} openings`);
-    evidence.push(`${region.coveredArea.toPrecision(6)} of ${region.requiredArea.toPrecision(6)} m^2 covered`);
-    findings.push(`${region.name}${region.missing ? " without its panel" : ""}: ${evidence.join(", ")}`);
+    if (region.uncovered.length !== 0)
+      evidence.push(`${region.uncovered.length} uncovered points`);
+    if (region.openings.length !== 0)
+      evidence.push(`${region.openings.length} openings`);
+    evidence.push(
+      `${region.coveredArea.toPrecision(6)} of ${region.requiredArea.toPrecision(6)} m^2 covered`,
+    );
+    findings.push(
+      `${region.name}${region.missing ? " without its panel" : ""}: ${evidence.join(", ")}`,
+    );
   }
   for (const shell of report.shells) {
     const totals: [string, number][] = [
@@ -43,7 +50,8 @@ export function describeHumanGarmentCoverage(
       : totals
           .filter(([, total]: [string, number]): boolean => total !== 0)
           .map(([name, total]: [string, number]): string => `${total} ${name}`);
-    if (counts.length !== 0) findings.push(`${shell.name} shell: ${counts.join(", ")}`);
+    if (counts.length !== 0)
+      findings.push(`${shell.name} shell: ${counts.join(", ")}`);
   }
   return findings.join("; ");
 }

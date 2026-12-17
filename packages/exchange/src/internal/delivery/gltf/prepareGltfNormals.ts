@@ -3,7 +3,10 @@ import type { IAutoMovieMesh } from "@automovie/interface";
 import { deriveGltfNormals } from "./deriveGltfNormals";
 
 /** Normalize authored directions before packing and retain the original for residuals. */
-export function prepareGltfNormals(mesh: IAutoMovieMesh, positions: Float32Array): Float32Array | null {
+export function prepareGltfNormals(
+  mesh: IAutoMovieMesh,
+  positions: Float32Array,
+): Float32Array | null {
   const input: number[] | null = mesh.normals;
   if (input === null) return deriveGltfNormals(mesh, positions);
   if (input.length !== mesh.positions.length) return null;

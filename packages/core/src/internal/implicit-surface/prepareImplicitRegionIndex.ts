@@ -32,9 +32,7 @@ export function prepareImplicitRegionIndex(
 
   // Rest field samplers, lazily once per region.
   type Grid = ReturnType<typeof prepareImplicitGrid>;
-  const grids: (Grid | null)[] = new Array<Grid | null>(regionCount).fill(
-    null,
-  );
+  const grids: (Grid | null)[] = new Array<Grid | null>(regionCount).fill(null);
   function gridOf(r: number): Grid {
     let grid: Grid | null = grids[r]!;
     if (grid === null) {

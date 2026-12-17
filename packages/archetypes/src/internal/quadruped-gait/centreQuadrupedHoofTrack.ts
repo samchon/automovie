@@ -7,7 +7,11 @@
  * @param under The model fore-aft position the hoof is centred toward.
  * @returns The centred fore-aft position, metres.
  */
-export function centreQuadrupedHoofTrack(rest: number, travel: number, under: number): number {
+export function centreQuadrupedHoofTrack(
+  rest: number,
+  travel: number,
+  under: number,
+): number {
   const reach: number = Math.abs(travel) / 2;
   return rest + Math.max(-reach, Math.min(reach, under - rest));
 }

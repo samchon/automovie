@@ -3,8 +3,8 @@ import type { AutoMovieHumanoidBone } from "../../skeleton/AutoMovieHumanoidBone
 import type { IAutoMovieJointAxes } from "../../skeleton/IAutoMovieJointAxes";
 import type { IAutoMovieSkeleton } from "../../skeleton/IAutoMovieSkeleton";
 import type { IAutoMovieViolationWarningSink } from "../../validation/IAutoMovieViolationWarningSink";
-import type { IAutoMovieMotion } from "../schedule/IAutoMovieMotion";
 import type { IAutoMovieRetargetContactProps } from "../entity/prop/IAutoMovieRetargetContactProps";
+import type { IAutoMovieMotion } from "../schedule/IAutoMovieMotion";
 
 /**
  * Data and callback contracts shared by the PreserveRetargetContacts

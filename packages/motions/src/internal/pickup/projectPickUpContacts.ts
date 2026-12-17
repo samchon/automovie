@@ -21,8 +21,7 @@ export function projectPickUpContacts(
 ): Float64Array | undefined {
   if (centre.size === 0 || samples.length === 0) return undefined;
   const keys = new Set<number>(centre.keys());
-  for (const sample of samples)
-    for (const key of sample.keys()) keys.add(key);
+  for (const sample of samples) for (const key of sample.keys()) keys.add(key);
   const n: number = samples.length / 2;
   const index: number[] = Array.from({ length: n }, (_, i) => i);
   const rows: IAutoMovieMotionHumanQuadraticProgram.IRow[] = [];
@@ -34,12 +33,20 @@ export function projectPickUpContacts(
       ((samples[2 * i]!.get(key) ?? 0) - (samples[2 * i + 1]!.get(key) ?? 0)) / 2,
     );
     const norm: number = Math.hypot(...coef);
-    if (!(norm > 0 && Number.isFinite(norm) && Number.isFinite(excess))) continue;
+    if (!(norm > 0 &&
+      Number.isFinite(norm) &&
+      Number.isFinite(excess)))
+      continue;
     // A distant travel limit cannot bind within the local trust region.
     if (-excess > norm * cap) continue;
     if (excess > 0) violated = true;
     bounds.push(excess);
-    rows.push({ index, coef, l: excess > 0 ? excess + norm : excess, u: Infinity });
+    rows.push({
+      index,
+      coef,
+      l: excess > 0 ? excess + norm : excess,
+      u: Infinity,
+    });
   }
   if (!violated) return undefined;
   if (rows.length === 1) {
@@ -55,7 +62,9 @@ export function projectPickUpContacts(
   const q = new Float64Array(n);
   const solve = (): Float64Array | undefined => {
     const state = humanQuadraticProgramSolve({ n, band: n - 1, p, q, rows });
-    return state.status === "solved" || state.status === "polished" ? state.x : undefined;
+    return state.status === "solved" || state.status === "polished"
+      ? state.x
+      : undefined;
   };
   const step = solve();
   if (step !== undefined) return step;

@@ -4,9 +4,6 @@ import type { IPhotoFace } from "../../../photo/runtime/structures/IPhotoFace";
 import type { IPhotoFacePoint } from "../../../photo/runtime/structures/IPhotoFacePoint";
 import type { IPhotoRegion } from "../../../photo/runtime/structures/IPhotoRegion";
 
-/** Face Mesh's vertex count without attention refinement. */
-const FACE_MESH_VERTICES: number = 468;
-
 /**
  * Carry Face Mesh's vertices from the crop onto the photo.
  *
@@ -41,3 +38,6 @@ export function readPhotoFace(
     ),
   };
 }
+
+/** Face Mesh's vertex count without attention refinement. */
+const FACE_MESH_VERTICES: number = 468;

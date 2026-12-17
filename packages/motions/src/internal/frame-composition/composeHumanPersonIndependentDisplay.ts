@@ -1,7 +1,9 @@
 import type { IAutoMovieMotionHumanSegment } from "@automovie/interface";
 
 /** Admit only display sources that bind no changing placement dependencies. */
-export function composeHumanPersonIndependentDisplay(segment: IAutoMovieMotionHumanSegment): boolean {
+export function composeHumanPersonIndependentDisplay(
+  segment: IAutoMovieMotionHumanSegment,
+): boolean {
   return (
     segment.anchors === undefined &&
     segment.stops.length === 0 &&

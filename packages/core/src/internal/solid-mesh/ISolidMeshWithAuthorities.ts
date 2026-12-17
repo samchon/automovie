@@ -1,4 +1,7 @@
-import type { IAutoMovieSolidMesh, IAutoMovieSolidSurface } from "@automovie/interface";
+import type {
+  IAutoMovieSolidMesh,
+  IAutoMovieSolidSurface,
+} from "@automovie/interface";
 
 import { SOLID_MESH_AUTHORITIES } from "./SOLID_MESH_AUTHORITIES";
 

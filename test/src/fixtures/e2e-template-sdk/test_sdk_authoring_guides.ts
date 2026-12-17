@@ -10,12 +10,15 @@ export function test_sdk_authoring_guides(): void {
     const entry: string = load.resolve(`${name}/AGENTS.md`);
     const pages = new Set<string>(["AGENTS.md"]);
     for (const page of pages) {
-      const file: string = page === "AGENTS.md" ? entry : load.resolve(`${name}/${page}`);
+      const file: string = page === "AGENTS.md"
+        ? entry
+        : load.resolve(`${name}/${page}`);
       assert.equal(file, path.resolve(path.dirname(entry), page));
       const guide: string = readFileSync(file, "utf8");
-      if (page.endsWith("/SKILL.md"))
-        assert.match(guide, /^name: /mu);
-      for (const [, link] of guide.matchAll(/\]\(([^)#]+\.md)(?:#[^)]*)?\)/gu)) {
+      if (page.endsWith("/SKILL.md")) assert.match(guide, /^name: /mu);
+      for (const [, link] of guide.matchAll(
+        /\]\(([^)#]+\.md)(?:#[^)]*)?\)/gu,
+      )) {
         if (!link || /^https?:\/\//u.test(link)) continue;
         const target: string = path.posix.join(path.posix.dirname(page), link);
         assert.ok(target.startsWith(".agents/skills/"), `${file} -> ${link}`);

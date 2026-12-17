@@ -33,6 +33,7 @@ export function soleEquineSpanishWalk(
     AutoMovieCoreVector3.subtract(bottom, top),
   );
   return (
-    Math.min(top.y, bottom.y) - radiusEquineBar(part) * Math.hypot(axis.x, axis.z)
+    Math.min(top.y, bottom.y) -
+      radiusEquineBar(part) * Math.hypot(axis.x, axis.z)
   );
 }

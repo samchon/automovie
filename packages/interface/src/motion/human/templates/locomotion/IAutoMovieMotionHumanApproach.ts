@@ -1,9 +1,9 @@
 import type { IAutoMovieVector3 } from "../../../../geometry/primitive/IAutoMovieVector3";
-import type { IAutoMovieMotionHumanEffort } from "../interaction/IAutoMovieMotionHumanEffort";
-import type { IAutoMovieMotionHumanGait } from "../../locomotion/IAutoMovieMotionHumanGait";
-import type { IAutoMovieMotionHumanProxemics } from "../interaction/IAutoMovieMotionHumanProxemics";
 import type { IAutoMovieMotionManner } from "../../../profile/IAutoMovieMotionManner";
 import type { IAutoMovieMotionTarget } from "../../../target/IAutoMovieMotionTarget";
+import type { IAutoMovieMotionHumanGait } from "../../locomotion/IAutoMovieMotionHumanGait";
+import type { IAutoMovieMotionHumanEffort } from "../interaction/IAutoMovieMotionHumanEffort";
+import type { IAutoMovieMotionHumanProxemics } from "../interaction/IAutoMovieMotionHumanProxemics";
 
 /**
  * Walking up to a person, a prop or a point and stopping at an interpersonal

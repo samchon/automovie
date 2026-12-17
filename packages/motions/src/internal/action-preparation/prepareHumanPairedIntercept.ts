@@ -71,7 +71,8 @@ export function prepareHumanPairedIntercept(
         ],
       },
     );
-    if (!clock.success) return withContactWarnings({ ...clock, errors: [...refused.errors, ...clock.errors] }, refused);
+    if (!clock.success)
+      return withContactWarnings({ ...clock, errors: [...refused.errors, ...clock.errors] }, refused);
     return withContactWarnings(
       {
         success: false,
@@ -113,7 +114,10 @@ export function prepareHumanPairedIntercept(
       phases: [
         { name: "waiting", length: { type: "at", time: reach }, event: false },
         ...events.map(
-          (event: IAutoMovieMotionEvent, i: number): IAutoMovieMotionHumanPhases.IPhase => ({
+          (
+            event: IAutoMovieMotionEvent,
+            i: number,
+          ): IAutoMovieMotionHumanPhases.IPhase => ({
             name: event.name,
             length: { type: "at", time: events[i + 1]?.time ?? plan.end },
           }),
@@ -137,7 +141,9 @@ export function prepareHumanPairedIntercept(
         // The entered joints rank after the fitted posture track. End the
         // arm and digit writers as the reach takes over those channels.
         tracks: entered.tracks.flatMap(
-          (track: IAutoMovieMotionHumanPreparedTrack): IAutoMovieMotionHumanPreparedTrack[] => {
+          (
+            track: IAutoMovieMotionHumanPreparedTrack,
+          ): IAutoMovieMotionHumanPreparedTrack[] => {
             if (
               track.type !== "joint" ||
               !channels.includes(motionHumanChannel(track.bone))

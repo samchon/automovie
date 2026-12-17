@@ -117,7 +117,9 @@ export function readQuadrupedJoints(animal: {
   /**
    * Require an already admitted named bar instead of asserting a map cast.
    */
-  function bar(bone: AutoMovieArchetypeQuadrupedBody.Bone): IQuadrupedJointsBar {
+  function bar(
+    bone: AutoMovieArchetypeQuadrupedBody.Bone,
+  ): IQuadrupedJointsBar {
     const found: IQuadrupedJointsBar | undefined = bars.get(bone);
     if (found === undefined)
       throw new RangeError(`Unprepared quadruped bar: ${bone}`);

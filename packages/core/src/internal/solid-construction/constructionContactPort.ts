@@ -61,7 +61,8 @@ export function constructionContactPort(
   speeds.sort((a: number, b: number): number => a - b);
   const metric: number = speeds[Math.floor(speeds.length / 2)]!;
   // A vanishing station rate leaves the median metric unbounded.
-  if (metric === 0 || metric === Infinity) return { success: true, value: null };
+  if (metric === 0 || metric === Infinity)
+    return { success: true, value: null };
   const chart: ConstructionContactPortVec2[] = points.map(
     (p: ConstructionContactPortPoint): ConstructionContactPortVec2 => [
       p.y,

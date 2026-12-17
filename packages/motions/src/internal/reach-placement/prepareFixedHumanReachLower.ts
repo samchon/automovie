@@ -17,9 +17,9 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanDefaults } from "../../primitives/human/authoring/variation/AutoMovieMotionHumanDefaults";
 import { AutoMovieMotionHumanFoot } from "../../primitives/human/authoring/foot/AutoMovieMotionHumanFoot";
 import { AutoMovieMotionHumanLimits } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanLimits";
+import { AutoMovieMotionHumanDefaults } from "../../primitives/human/authoring/variation/AutoMovieMotionHumanDefaults";
 import { HUMAN_ARM_TRAJECTORY_STEP } from "../arm-trajectory/HUMAN_ARM_TRAJECTORY_STEP";
 import { prepareAssembleHumanPosture } from "../body-kinematics/prepareAssembleHumanPosture";
 import { prepareHumanAuditHeldSole } from "../floor-contact-audit/prepareHumanAuditHeldSole";
@@ -36,13 +36,13 @@ import { prepareHumanLegPlantTrack } from "../prepared-tracks/prepareHumanLegPla
 import { prepareReachDepth } from "../reach/prepareReachDepth";
 import { prepareHumanBeneathObservation } from "../reference-frames/prepareHumanBeneathObservation";
 import { influenceKeyTimes } from "../trunk-authoring/influenceKeyTimes";
-import { prepareHumanTrunkStanceKeys } from "../trunk-authoring/prepareHumanTrunkStanceKeys";
 import { prepareHumanTrunkInfluence } from "../trunk-authoring/prepareHumanTrunkInfluence";
-import { prepareHumanTrunkCrouchShares } from "../trunk-crouch/prepareHumanTrunkCrouchShares";
+import { prepareHumanTrunkStanceKeys } from "../trunk-authoring/prepareHumanTrunkStanceKeys";
 import { prepareHumanTrunkCrouchCandidate } from "../trunk-crouch/prepareHumanTrunkCrouchCandidate";
 import { prepareHumanTrunkCrouchRoom } from "../trunk-crouch/prepareHumanTrunkCrouchRoom";
-import { prepareHumanTrunkPoseCrouch } from "../trunk-pose/prepareHumanTrunkPoseCrouch";
+import { prepareHumanTrunkCrouchShares } from "../trunk-crouch/prepareHumanTrunkCrouchShares";
 import { humanTrunkPoseKneeInclineReach } from "../trunk-pose/humanTrunkPoseKneeInclineReach";
+import { prepareHumanTrunkPoseCrouch } from "../trunk-pose/prepareHumanTrunkPoseCrouch";
 import { prepareHumanTrunkPoseKneeAngles } from "../trunk-pose/prepareHumanTrunkPoseKneeAngles";
 import { prepareHumanTrunkPoseKneeLegs } from "../trunk-pose/prepareHumanTrunkPoseKneeLegs";
 import type { HumanReachTrajectoryRead } from "./HumanReachTrajectoryRead";
@@ -79,14 +79,16 @@ export function prepareFixedHumanReachLower(
   const check = prepareCheckHumanReach(body, `${side}Arm`);
   return (window, time, baseTime, reach, read, point, placed) => {
     const fixedPoint = point ?? read.fixed?.point;
-    if (entry.base.kind !== "standing") return { success: true, value: undefined };
+    if (entry.base.kind !== "standing")
+      return { success: true, value: undefined };
     const shown = body.poseResolution.resolveMap(entry.pose);
     const support = new Map<"leftLeg" | "rightLeg", IPlant>();
     for (const foot of ["left", "right"] as const) {
       const contact = entry.supports.find(
         ({ part, kind }) => part === `${foot}Foot` && kind === "plant",
       );
-      if (contact?.support.kind !== "ground") return { success: true, value: undefined };
+      if (contact?.support.kind !== "ground")
+        return { success: true, value: undefined };
       const local = AutoMovieCoreRigidTransform.prepareLocalPoint(
         prepareHumanGroundFrame(contact.support),
       );
@@ -109,7 +111,9 @@ export function prepareFixedHumanReachLower(
         named === undefined
           ? undefined
           : prepareHumanFootOffset(body, foot, named);
-      const socket = (posture: IAutoMovieMotionHumanPosture): IAutoMovieVector3 =>
+      const socket = (
+        posture: IAutoMovieMotionHumanPosture,
+      ): IAutoMovieVector3 =>
         declared?.type === "point"
           ? declared.point
           : offset!(posture.joints[`${foot}Toes`]?.[0]);
@@ -159,7 +163,9 @@ export function prepareFixedHumanReachLower(
     type Leg = "leftLeg" | "rightLeg";
     type ICheck = IAutoMovieResult<ReadonlySet<Leg> | undefined, IAutoMovieMotionError, null>;
     const warnings: IAutoMovieMotionError[] = [...(neutral.warnings ?? [])];
-    function beneath(part: IAutoMovieMotionHumanPreparedPart): ReturnType<typeof prepareHumanBeneathObservation> {
+    function beneath(
+      part: IAutoMovieMotionHumanPreparedPart,
+    ): ReturnType<typeof prepareHumanBeneathObservation> {
       return prepareHumanBeneathObservation({
         ...context,
         beneath: [...(context.beneath ?? []), part],
@@ -177,7 +183,8 @@ export function prepareFixedHumanReachLower(
       );
       if (!goal.success) return goal;
       warnings.push(...(goal.warnings ?? []));
-      if (check(carried.value, goal.value.point).distance > reach) return { success: true, value: undefined };
+      if (check(carried.value, goal.value.point).distance > reach)
+        return { success: true, value: undefined };
       const pose: ReturnType<typeof assemble>["pose"] = assemble(
         carried.value,
       ).pose;
@@ -199,7 +206,12 @@ export function prepareFixedHumanReachLower(
       const times: Set<number> = new Set([baseTime]);
       const legs: IAutoMovieMotionHumanPreparedLimb[] = [];
       for (const track of part.tracks) {
-        if (track.type !== "limb" || (track.limb !== "leftLeg" && track.limb !== "rightLeg")) continue;
+        if (
+          track.type !== "limb" ||
+          (track.limb !== "leftLeg" &&
+          track.limb !== "rightLeg")
+        )
+          continue;
         legs.push(track);
         for (const t of [...track.position.times, ...readHumanAuditSampleTimes(
           track.start, track.end, 1 / HUMAN_ARM_TRAJECTORY_STEP,
@@ -266,21 +278,45 @@ export function prepareFixedHumanReachLower(
         const { influence, standing, basePosture } = prefilter;
         const measured = check(basePosture, fixedPoint);
         if (measured.distance > reach) {
-          const stance = prepareReadHumanStanceObservation(context, window.phases.end);
+          const stance = prepareReadHumanStanceObservation(
+            context,
+            window.phases.end,
+          );
           const keys = prepareHumanTrunkStanceKeys(
-            influenceKeyTimes(influence, false), stance, influence.start, standing, (pose) => pose,
+            influenceKeyTimes(influence, false),
+            stance,
+            influence.start,
+            standing,
+            (pose) => pose,
           );
           if (keys.success) {
             const base = prepareHumanTrunkPoseCrouch(
-              { body, standing, depth: 0, pitch: 0, back: 0 }, null,
+              { body, standing, depth: 0, pitch: 0, back: 0 },
+              null,
             );
-            const solve = prepareReachDepth(influence, keys.value, [{
-              baseTime,
-              posture: basePosture,
-              gap: { shoulder: measured.root, target: fixedPoint, reach, pivot: basePosture.root },
-            }], check, prepareHumanTrunkCrouchRoom(body, base.legs));
+            const solve = prepareReachDepth(
+              influence,
+              keys.value,
+              [
+                {
+                  baseTime,
+                  posture: basePosture,
+                  gap: {
+                    shoulder: measured.root,
+                    target: fixedPoint,
+                    reach,
+                    pivot: basePosture.root,
+                  },
+                },
+              ],
+              check,
+              prepareHumanTrunkCrouchRoom(body, base.legs),
+            );
             for (const pitch of pitches) {
-              const depth = solve((drop) => ({ ...base, depth: drop, pitch }), false);
+              const depth = solve(
+                (drop) => ({ ...base, depth: drop, pitch }),
+                false,
+              );
               if (depth !== null) yield { depth, pitch };
             }
           }
@@ -289,8 +325,11 @@ export function prepareFixedHumanReachLower(
       // Vertical translation cannot encode a knee's forward arc or promise
       // wrist attitude. Retain the independently fitted knee path for these
       // cases, and observe posture-dependent targets on the actual tracks.
-      const shares = prefilter === undefined ? undefined :
-        prepareHumanTrunkCrouchShares(prefilter.influence, prefilter.peaks)(baseTime);
+      const shares = prefilter === undefined
+        ? undefined
+        : prepareHumanTrunkCrouchShares(prefilter.influence, prefilter.peaks)(
+            baseTime,
+          );
       for (let knee = step; knee < kneeLimit; knee += step) {
         let atPitch: ((pitch: number) => IAutoMovieMotionHumanPosture) | undefined;
         if (prefilter !== undefined && shares !== undefined) {
@@ -313,12 +352,19 @@ export function prepareFixedHumanReachLower(
         for (const pitch of pitches) {
           if (atPitch !== undefined && fixedPoint !== undefined &&
               check(atPitch(pitch), fixedPoint).distance > reachMargin) continue;
-          yield { depth: { type: "knee", degrees: knee, heels: "flat" }, pitch };
+          yield {
+            depth: { type: "knee", degrees: knee, heels: "flat" },
+            pitch,
+          };
         }
       }
     }
     for (const { depth, pitch } of candidates()) {
-      const fitted = prepareHumanTrunkCrouchCandidate(context, { ...window, depth, pitch });
+      const fitted = prepareHumanTrunkCrouchCandidate(context, {
+        ...window,
+        depth,
+        pitch,
+      });
       warnings.push(...(fitted.warnings ?? []));
       if (!fitted.success) continue;
       // A fixed external wrist cannot follow the shoulder. The root and
@@ -334,7 +380,8 @@ export function prepareFixedHumanReachLower(
       }
       const part: IAutoMovieMotionHumanPreparedPart = fitted.value.complete();
       const inspected: ICheck = evaluate(part);
-      if (!inspected.success) return withContactWarnings(inspected, { warnings });
+      if (!inspected.success)
+        return withContactWarnings(inspected, { warnings });
       if (inspected.value === undefined) continue;
       if (inspected.value.size === 0)
         return withContactWarnings({ success: true, value: part }, { warnings });
@@ -346,7 +393,8 @@ export function prepareFixedHumanReachLower(
       });
       const tracks: IAutoMovieMotionHumanPreparedTrack[] = [];
       for (const track of part.tracks) {
-        if (track.type !== "limb" || (track.limb !== "leftLeg" && track.limb !== "rightLeg") ||
+        if (track.type !== "limb" || (track.limb !== "leftLeg" &&
+          track.limb !== "rightLeg") ||
             !inspected.value.has(track.limb)) {
           tracks.push(track);
           continue;
@@ -354,7 +402,8 @@ export function prepareFixedHumanReachLower(
         const { anchor, socket }: IPlant = support.get(track.limb)!;
         const replanted: ReturnType<typeof prepareHumanLegPlantTrack> =
           prepareHumanLegPlantTrack(body, track, trunk, anchor, socket);
-        if (!replanted.success) return withContactWarnings(replanted, { warnings });
+        if (!replanted.success)
+          return withContactWarnings(replanted, { warnings });
         warnings.push(...(replanted.warnings ?? []));
         tracks.push(replanted.value);
       }

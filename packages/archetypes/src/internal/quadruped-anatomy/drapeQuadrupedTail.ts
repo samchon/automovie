@@ -10,7 +10,10 @@ import { QUADRUPED_TAIL_REST } from "./QUADRUPED_TAIL_REST";
 
 // Convert at the inner side of the bound to keep quaternion composition and
 // decomposition inside the declared joint range in binary64.
-const LIMIT: number = (QUADRUPED_CAUDAL_LIMIT * Math.PI) / 180 * (1 - 32 * Number.EPSILON);
+const LIMIT: number = (QUADRUPED_CAUDAL_LIMIT *
+  Math.PI) / 180 *
+  (1 -
+  32 * Number.EPSILON);
 
 /**
  * Drape a tail over the ground beneath it: from the dock out, each caudal bar
@@ -31,7 +34,9 @@ export function drapeQuadrupedTail(
   radii: readonly number[],
   axis: IAutoMovieVector3,
   rearward: IAutoMovieVector3,
-  ground: (point: IAutoMovieVector3) => AutoMovieArchetypeQuadrupedFooting.ISurface | undefined,
+  ground: (
+    point: IAutoMovieVector3,
+  ) => AutoMovieArchetypeQuadrupedFooting.ISurface | undefined,
 ): number[] {
   const about: (angleDeg: number) => IAutoMovieQuaternion =
     AutoMovieCoreQuaternion.prepareAxisAngle(axis);

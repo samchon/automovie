@@ -7,7 +7,9 @@ import type { IEdgeRescueScene } from "./IEdgeRescueScene";
 import type { IEdgeRescueTimeline } from "./IEdgeRescueTimeline";
 
 /** Read the grip trajectory at film seconds from release through the haul. */
-export function edgeRescueTimeline(props: IEdgeRescueTimeline): IEdgeRescueScene {
+export function edgeRescueTimeline(
+  props: IEdgeRescueTimeline,
+): IEdgeRescueScene {
   const { lip, reach, out, along, hold: release, holds, grip } = props;
   const fall: number = Math.sqrt(
     (2 * Math.max(0, lip.y - grip.y)) / AutoMovieCoreGravity.STANDARD,

@@ -2,7 +2,10 @@ import { GLTF_LITTLE_ENDIAN } from "./GLTF_LITTLE_ENDIAN";
 import type { IGltfStream } from "./IGltfStream";
 
 /** Write into a zero-initialized glTF buffer, leaving each alignment gap zero. */
-export function writeGltfStreams(bytes: Uint8Array, streams: readonly IGltfStream[]): void {
+export function writeGltfStreams(
+  bytes: Uint8Array,
+  streams: readonly IGltfStream[],
+): void {
   const aligned: boolean = GLTF_LITTLE_ENDIAN && bytes.byteOffset % 4 === 0;
   let shorts: Uint16Array | undefined;
   let integers: Uint32Array | undefined;
@@ -18,13 +21,16 @@ export function writeGltfStreams(bytes: Uint8Array, streams: readonly IGltfStrea
     // view to the BIN slice, even when the final stream ends on an odd byte.
     if (aligned && offset % 4 === 0) {
       if (component === 5123) {
-        shorts ??= new Uint16Array(bytes.buffer, bytes.byteOffset, Math.floor(bytes.length / 2));
+        shorts ??=
+          new Uint16Array(bytes.buffer, bytes.byteOffset, Math.floor(bytes.length / 2));
         shorts.set(values, offset / 2);
       } else if (component === 5125) {
-        integers ??= new Uint32Array(bytes.buffer, bytes.byteOffset, Math.floor(bytes.length / 4));
+        integers ??=
+          new Uint32Array(bytes.buffer, bytes.byteOffset, Math.floor(bytes.length / 4));
         integers.set(values, offset / 4);
       } else {
-        floats ??= new Float32Array(bytes.buffer, bytes.byteOffset, Math.floor(bytes.length / 4));
+        floats ??=
+          new Float32Array(bytes.buffer, bytes.byteOffset, Math.floor(bytes.length / 4));
         floats.set(values, offset / 4);
       }
       continue;

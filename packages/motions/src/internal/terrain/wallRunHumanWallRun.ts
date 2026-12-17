@@ -16,11 +16,11 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanAuthoring } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanAuthoring";
-import { AutoMovieMotionHumanDefaults } from "../../primitives/human/authoring/variation/AutoMovieMotionHumanDefaults";
 import { AutoMovieMotionHumanFlight } from "../../primitives/human/authoring/locomotion/AutoMovieMotionHumanFlight";
+import { AutoMovieMotionHumanAuthoring } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanFrame } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanFrame";
 import { AutoMovieMotionHumanPhases } from "../../primitives/human/authoring/timing/AutoMovieMotionHumanPhases";
+import { AutoMovieMotionHumanDefaults } from "../../primitives/human/authoring/variation/AutoMovieMotionHumanDefaults";
 import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
 import { prepareHumanOperand } from "../motion-compiler/composition/prepareHumanOperand";
 import { prepareHumanBaseOnly } from "../part-composition/prepareHumanBaseOnly";
@@ -125,7 +125,8 @@ export function wallRunHumanWallRun(
     context,
     { target: { type: "link", link: "rightToes" } },
   )(0);
-  if (!rightToeFrame.success) return withContactWarnings(rightToeFrame, faced, leftToeFrame);
+  if (!rightToeFrame.success)
+    return withContactWarnings(rightToeFrame, faced, leftToeFrame);
   const rightToe: IAutoMovieVector3 = rightToeFrame.value.position;
   located.push(
     ...(leftToeFrame.warnings ?? []),
@@ -227,7 +228,8 @@ export function wallRunHumanWallRun(
         first / measure.hipHeight,
         p.top,
       );
-    if (!admitted.success) return withContactWarnings(admitted, { warnings: located });
+    if (!admitted.success)
+      return withContactWarnings(admitted, { warnings: located });
     located.push(...(admitted.warnings ?? []));
     // Each hand takes the top on its own side, the climber's left read off
     // the feet as they enter, whichever way the face's axis runs: a hand sent

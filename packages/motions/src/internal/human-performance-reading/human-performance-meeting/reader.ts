@@ -88,7 +88,10 @@ export function reader(
       ? undefined
       : kind.entryBones?.(actor, role);
   }
-  function own(kind: IHumanMeetingDemand, role: string): IAutoMovieMotionMeetingRole {
+  function own(
+    kind: IHumanMeetingDemand,
+    role: string,
+  ): IAutoMovieMotionMeetingRole {
     return {
       name: role,
       subject,
@@ -124,8 +127,11 @@ export function reader(
     ]);
     const ownAgreement: IAutoMovieMotionMeeting | undefined =
       agreed?.last(kind.name, cast, window)?.meeting;
-    if (ownAgreement !== undefined) return { success: true, value: ownAgreement };
-    function remember(meeting: IAutoMovieMotionMeeting): IAutoMovieMotionMeeting {
+    if (ownAgreement !== undefined)
+      return { success: true, value: ownAgreement };
+    function remember(
+      meeting: IAutoMovieMotionMeeting,
+    ): IAutoMovieMotionMeeting {
       (agreed ??= new HumanMeetingIndex()).push({
         act: kind.name,
         cast,
@@ -153,7 +159,9 @@ export function reader(
         kind: "participant",
         axis: "performer",
         value: subject,
-        feasible: { kind: "alternatives", values: self.people.map(({ performer }) => performer.subject) },
+        feasible: { kind: "alternatives", values: self.people.map((
+          { performer },
+        ) => performer.subject) },
         reason: `the performance has no performer named ${subject}`,
         fix: `name one of the performance's performers, or add ${subject} to them`,
       }, start));

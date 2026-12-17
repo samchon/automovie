@@ -14,5 +14,7 @@ export interface IBuildPolygonShotActorResult {
   /**
    * Evaluate the visible actor for an admitted render layer of this shot.
    */
-  drawLayer: (layer: IAutoMovieProductionRenderLayer) => IAutoMovieResult<null, IAutoMovieMotionError>;
+  drawLayer: (
+    layer: IAutoMovieProductionRenderLayer,
+  ) => IAutoMovieResult<null, IAutoMovieMotionError>;
 }

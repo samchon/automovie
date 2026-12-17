@@ -49,7 +49,10 @@ export function layerCanineAttentionArchetype<Id extends string, D extends strin
       "Layer canine attention over a dog.",
     );
   const sorted: AutoMovieArchetypeCanineAttention.IAttend[] = [...cues].sort(
-    (p: AutoMovieArchetypeCanineAttention.IAttend, q: AutoMovieArchetypeCanineAttention.IAttend): number => p.from - q.from,
+    (
+      p: AutoMovieArchetypeCanineAttention.IAttend,
+      q: AutoMovieArchetypeCanineAttention.IAttend,
+    ): number => p.from - q.from,
   );
   for (const [index, cue] of sorted.entries()) {
     if (
@@ -63,7 +66,8 @@ export function layerCanineAttentionArchetype<Id extends string, D extends strin
         index,
         "Give each attention window a positive length and an ease of at most half of it.",
       );
-    const next: AutoMovieArchetypeCanineAttention.IAttend | undefined = sorted[index + 1];
+    const next: AutoMovieArchetypeCanineAttention.IAttend | undefined = sorted[index +
+      1];
     if (next !== undefined && next.from < cue.to)
       return refuse(
         dog,

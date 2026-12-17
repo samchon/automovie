@@ -6,17 +6,17 @@ import type {
 import * as THREE from "three";
 
 import {
-  type IHumanHairDetail,
-  type IHumanScalpHair,
   prepareHumanHeadHair,
   readHumanHairDetail,
+  type IHumanHairDetail,
+  type IHumanScalpHair,
 } from "../../../internal/scalp-hair";
 import type { IHumanHairMaterials } from "../hair-material/IHumanHairMaterials";
 import { prepareHumanHairMaterials } from "../hair-material/prepareHumanHairMaterials";
-import { detailHumanHair } from "./detailHumanHair";
 import type { IHumanHairCut } from "./IHumanHairCut";
 import type { IHumanHairDraw } from "./IHumanHairDraw";
 import type { IHumanHairMount } from "./IHumanHairMount";
+import { detailHumanHair } from "./detailHumanHair";
 
 /**
  * Register authored cuts on an immutable generated rest head.
@@ -60,7 +60,10 @@ export function prepareHumanHairMount(
       shown.ends.set(geometry, ends);
       shown.bytes += geometry.morphAttributes.position![0]!.array.byteLength;
     }
-    geometry.setDrawRange(0, ends[Math.max(1, Math.floor(density * ends.length)) - 1]!);
+    geometry.setDrawRange(
+      0,
+      ends[Math.max(1, Math.floor(density * ends.length)) - 1]!,
+    );
     mesh.updateMorphTargets();
     mesh.morphTargetInfluences![0] = width - 1;
   }
@@ -73,7 +76,10 @@ export function prepareHumanHairMount(
   }
 
   return {
-    stage(hair: IAutoMovieHumanScalpHair | undefined, representation: "direct" | "cards"): IHumanHairDraw | null {
+    stage(
+      hair: IAutoMovieHumanScalpHair | undefined,
+      representation: "direct" | "cards",
+    ): IHumanHairDraw | null {
       if (disposed) throw new Error("The scalp mount has been disposed.");
       if (hair === undefined || hair.length === 0) return null;
       const key: string = [hair.style, hair.length, hair.curl, hair.hairline].join(" ");
@@ -162,13 +168,11 @@ export function prepareHumanHairMount(
       const failures: unknown[] = [];
       for (const cut of [shown, staged]) {
         if (cut === null) continue;
-        try { release(cut); }
-        catch (error) { failures.push(error); }
+        try { release(cut); } catch (error) { failures.push(error); }
       }
       shown = null;
       staged = null;
-      try { materials.dispose(); }
-      catch (error) { failures.push(error); }
+      try { materials.dispose(); } catch (error) { failures.push(error); }
       if (failures.length !== 0)
         throw new AggregateError(failures, "Scalp resource disposal failed.");
     },

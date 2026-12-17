@@ -29,18 +29,18 @@ import { prepareHumanPoseSupportCurve } from "../posture-curves/prepareHumanPose
 import { prepareReadPreparedRotation } from "../prepared-track-sampling/prepareReadPreparedRotation";
 import { prepareReadPreparedVector } from "../prepared-track-sampling/prepareReadPreparedVector";
 import type { IHumanGoalKey } from "../prepared-tracks/IHumanGoalKey";
-import { prepareHumanGoalTracks } from "../prepared-tracks/prepareHumanGoalTracks";
 import { encodeHumanPolynomial } from "../prepared-tracks/encodeHumanPolynomial";
 import { prepareHumanCurve } from "../prepared-tracks/prepareHumanCurve";
 import { prepareHumanCurveResult } from "../prepared-tracks/prepareHumanCurveResult";
+import { prepareHumanGoalTracks } from "../prepared-tracks/prepareHumanGoalTracks";
 import { refuseHumanPolynomial } from "../prepared-tracks/refuseHumanPolynomial";
 import { ZERO_TUPLE } from "../reference-frames/ZERO_TUPLE";
 import { prepareHumanFrame } from "../reference-frames/prepareHumanFrame";
 import type { IViaPoints } from "./IViaPoints";
 import { QUARTER_TURN } from "./QUARTER_TURN";
 import { admitRanges } from "./admitRanges";
-import { prepareViaPoints } from "./prepareViaPoints";
 import { preparePoseKeyTimes } from "./preparePoseKeyTimes";
+import { prepareViaPoints } from "./prepareViaPoints";
 import { unwrapped } from "./unwrapped";
 
 /** Fit whole-body key postures and return the first inadmissible key or interval. */
@@ -87,7 +87,10 @@ export function poseKeysResult<Instant extends string>(
   // since a roll keeps adding turns.
   const bones: AutoMovieHumanoidBone[] = [];
   for (const key of props.keys)
-    for (const bone of Object.keys(key.posture.joints) as AutoMovieHumanoidBone[])
+    for (
+      const bone of
+      Object.keys(key.posture.joints) as AutoMovieHumanoidBone[]
+    )
       if (!bones.includes(bone)) bones.push(bone);
   const coordinates: number[][] = unwrapped(
     props.keys.map(
@@ -114,7 +117,9 @@ export function poseKeysResult<Instant extends string>(
       : { yaw: x[3]!, pitch: x[4]!, roll: x[5]! };
   }
   // The joints a coordinate vector holds.
-  function joints(x: readonly number[]): IAutoMovieMotionHumanPosture["joints"] {
+  function joints(
+    x: readonly number[],
+  ): IAutoMovieMotionHumanPosture["joints"] {
     const held: IAutoMovieMotionHumanPosture["joints"] = {};
     bones.forEach((bone: AutoMovieHumanoidBone, i: number): void => {
       held[bone] = [x[6 + 3 * i]!, x[7 + 3 * i]!, x[8 + 3 * i]!];
@@ -124,7 +129,10 @@ export function poseKeysResult<Instant extends string>(
   const last: number = times.length - 1;
   // The range bound and each prepared track use the same stops.
   const types: readonly ("stop" | "pass")[] = props.keys.map(
-    (key: IAutoMovieMotionHumanPose.IKey<Instant>, k: number): "stop" | "pass" =>
+    (
+      key: IAutoMovieMotionHumanPose.IKey<Instant>,
+      k: number,
+    ): "stop" | "pass" =>
       k === 0 || k === last || key.stop === true ? "stop" : "pass",
   );
   const fitted: ReturnType<typeof prepareViaPoints> = prepareViaPoints(
@@ -240,7 +248,9 @@ export function poseKeysResult<Instant extends string>(
         return withContactWarnings(refuseHumanPolynomial(times.length, context), { warnings });
     } else {
       const path: ReturnType<typeof prepareHumanCurveResult> = prepareHumanCurveResult(
-        { type: "vector", keys: turned }, context, true,
+        { type: "vector", keys: turned },
+        context,
+        true,
       );
       if (!path.success) return withContactWarnings(path, { warnings });
       warnings.push(...(path.warnings ?? []));
@@ -286,7 +296,9 @@ export function poseKeysResult<Instant extends string>(
       const curve: ReturnType<typeof prepareHumanPoseSupportCurve> = prepareHumanPoseSupportCurve(
         times.filter((_time: number, i: number): boolean => types[i] === "stop"),
         root.rotation.times,
-        (t: number): IAutoMovieResult<IAutoMovieVector3, IAutoMovieMotionError, null> => {
+        (
+          t: number,
+        ): IAutoMovieResult<IAutoMovieVector3, IAutoMovieMotionError, null> => {
           const frame: ReturnType<NonNullable<typeof support>> | undefined = support?.(
             t,
           );
@@ -323,11 +335,17 @@ export function poseKeysResult<Instant extends string>(
   const tracks: IAutoMovieMotionHumanPreparedTrack[] = [...roots];
   for (const [i, bone] of bones.entries())
     if (channels.includes(motionHumanChannel(bone))) {
-      const angles: IAutoMovieMotionHumanPreparedCurve | null = vector(6 + 3 * i);
+      const angles: IAutoMovieMotionHumanPreparedCurve | null = vector(
+        6 + 3 * i,
+      );
       if (angles === null)
         return withContactWarnings(refuseHumanPolynomial(times.length, context), { warnings });
       tracks.push({
-        type: "joint", start, end, bone, blend: "replace",
+        type: "joint",
+        start,
+        end,
+        bone,
+        blend: "replace",
         angles,
       });
     }

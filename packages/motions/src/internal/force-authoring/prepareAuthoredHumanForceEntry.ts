@@ -71,7 +71,9 @@ export function prepareAuthoredHumanForceEntry<Instant extends string>(
         end: props.phases.end,
         position: keys,
         rotation: keys.map(
-          ({ time }: AutoMovieCoreMotionKeyCurve.IVectorKey): AutoMovieCoreMotionKeyCurve.IRotationKey => ({
+          (
+            { time }: AutoMovieCoreMotionKeyCurve.IVectorKey,
+          ): AutoMovieCoreMotionKeyCurve.IRotationKey => ({
             type: "stop",
             time,
             value: heading,

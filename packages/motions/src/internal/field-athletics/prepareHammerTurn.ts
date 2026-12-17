@@ -28,7 +28,9 @@ export function prepareHammerTurn(
       clocks: [phases],
       operands: [
         { type: "support", props: support },
-        ...SIDES.flatMap((side: AutoMovieHumanSide): IAutoMovieMotionHumanPartHandShape<string>[] => [
+        ...SIDES.flatMap((
+          side: AutoMovieHumanSide,
+        ): IAutoMovieMotionHumanPartHandShape<string>[] => [
           {
             type: "handShape",
             props: { side, shape: "fist", start: "start", ...(release ? { end: "release" } : {}) },
@@ -40,7 +42,8 @@ export function prepareHammerTurn(
       ],
       decisive,
     });
-  else prepared = compileHammerHeldTurn(context, phases, support, implement, release, decisive);
+  else prepared =
+    compileHammerHeldTurn(context, phases, support, implement, release, decisive);
   return planned.warnings === undefined
     ? prepared
     : {

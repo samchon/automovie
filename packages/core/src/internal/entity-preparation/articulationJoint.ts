@@ -14,7 +14,9 @@ import { couplingOf } from "./couplingOf";
  * along in its own frame (`AutoMovieAffordanceKind`), with the engine's travel
  * range and its `follows` coupling.
  */
-export function articulationJoint(affordance: IAutoMovieAffordance): IAutoMovieJoint {
+export function articulationJoint(
+  affordance: IAutoMovieAffordance,
+): IAutoMovieJoint {
   const coupling: IAutoMovieJointCoupling | undefined =
     affordance.follows === undefined
       ? undefined

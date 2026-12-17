@@ -13,11 +13,13 @@ import { HUMAN_RANGE_LEVEL_NAMES } from "./HUMAN_RANGE_LEVEL_NAMES";
 export function humanRangeShareOf(
   amount: IAutoMovieMotionHumanRangeLevelSource,
 ): IAutoMovieResult<number, IAutoMovieMotionError, null> {
-  if (amount.type === "level") return { success: true, value: HUMAN_RANGE_LEVELS[amount.level] };
+  if (amount.type === "level")
+    return { success: true, value: HUMAN_RANGE_LEVELS[amount.level] };
   if (amount.scale < 0.5 || amount.scale > 1.5) {
     const next: AutoMovieMotionHumanRangeLevel | undefined =
       HUMAN_RANGE_LEVEL_NAMES[
-        HUMAN_RANGE_LEVEL_NAMES.indexOf(amount.level) + (amount.scale > 1 ? 1 : -1)
+        HUMAN_RANGE_LEVEL_NAMES.indexOf(amount.level) +
+          (amount.scale > 1 ? 1 : -1)
       ];
     return refuseHumanMotion({
       kind: "parameter",

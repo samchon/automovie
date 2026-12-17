@@ -16,28 +16,6 @@ const TRIG_TABLES: Map<number, IRingTrigTable> = new Map<
   IRingTrigTable
 >();
 
-function trigTableFor(phaseCount: number): IRingTrigTable {
-  const existing: IRingTrigTable | undefined = TRIG_TABLES.get(phaseCount);
-  if (existing !== undefined) return existing;
-  const twoPi: number = 2 * Math.PI;
-  const phases: Float64Array = new Float64Array(phaseCount);
-  const cos: Float64Array = new Float64Array(phaseCount);
-  const sin: Float64Array = new Float64Array(phaseCount);
-  for (let j: number = 0; j < phaseCount; ++j) {
-    const phi: number = (twoPi * j) / phaseCount;
-    phases[j] = phi;
-    cos[j] = Math.cos(phi);
-    sin[j] = Math.sin(phi);
-  }
-  const created: IRingTrigTable = { phases, cos, sin };
-  if (TRIG_TABLES.size >= TRIG_TABLE_MAX) {
-    const oldest: number | undefined = TRIG_TABLES.keys().next().value;
-    if (oldest !== undefined) TRIG_TABLES.delete(oldest);
-  }
-  TRIG_TABLES.set(phaseCount, created);
-  return created;
-}
-
 /**
  * Sample one un-relieved conic section ring directly into world coordinates
  * without building a full view loft.
@@ -179,4 +157,26 @@ export function sampleHumanConicRing(
     out[off + 2] = oz + bestX * uz + bestY * vz;
   }
   return out;
+}
+
+function trigTableFor(phaseCount: number): IRingTrigTable {
+  const existing: IRingTrigTable | undefined = TRIG_TABLES.get(phaseCount);
+  if (existing !== undefined) return existing;
+  const twoPi: number = 2 * Math.PI;
+  const phases: Float64Array = new Float64Array(phaseCount);
+  const cos: Float64Array = new Float64Array(phaseCount);
+  const sin: Float64Array = new Float64Array(phaseCount);
+  for (let j: number = 0; j < phaseCount; ++j) {
+    const phi: number = (twoPi * j) / phaseCount;
+    phases[j] = phi;
+    cos[j] = Math.cos(phi);
+    sin[j] = Math.sin(phi);
+  }
+  const created: IRingTrigTable = { phases, cos, sin };
+  if (TRIG_TABLES.size >= TRIG_TABLE_MAX) {
+    const oldest: number | undefined = TRIG_TABLES.keys().next().value;
+    if (oldest !== undefined) TRIG_TABLES.delete(oldest);
+  }
+  TRIG_TABLES.set(phaseCount, created);
+  return created;
 }

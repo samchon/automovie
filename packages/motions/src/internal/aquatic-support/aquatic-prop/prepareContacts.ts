@@ -30,7 +30,10 @@ import type { IWanted as IAquaticPropWanted } from "./IWanted";
 export function prepareContacts(
   carrier: IAutoMovieMotionHumanPropReader,
   wanted: readonly IAquaticPropWanted[],
-): (t: number, driven?: Readonly<Record<string, number>>) => IAutoMovieResult<IAquaticPropContact[], IAutoMovieMotionError | IAutoMovieArchetypeError, IAquaticPropContact[] | null> {
+): (
+  t: number,
+  driven?: Readonly<Record<string, number>>,
+) => IAutoMovieResult<IAquaticPropContact[], IAutoMovieMotionError | IAutoMovieArchetypeError, IAquaticPropContact[] | null> {
   const site: IAutoMovieMotionHumanProp["articulateSite"] =
     AutoMovieMotionHumanObject.articulateSite(carrier.prop);
   const resting: readonly IAutoMovieAffordance[] =
@@ -77,14 +80,17 @@ export function prepareContacts(
       posed !== undefined && projected.includes(undefined) && carrier.prop.articulate !== undefined
         ? readHumanObjectArticulation(carrier.prop, posed)
         : undefined;
-    const all: readonly IAutoMovieAffordance[] = articulation?.value.affordances ?? resting;
+    const all: readonly IAutoMovieAffordance[] = articulation?.value.affordances ??
+      resting;
     const errors: (IAutoMovieMotionError | IAutoMovieArchetypeError)[] =
       articulation?.success === false ? [...articulation.errors] : [];
     const value: IAquaticPropContact[] = [];
     for (const [i, { id, kind }] of wanted.entries()) {
       const indexed: IAutoMovieAffordance | undefined = all[slots[i]!];
       const affordance: IAutoMovieAffordance | undefined = projected[i] ??
-        (indexed?.id === id ? indexed : all.find((item: IAutoMovieAffordance): boolean => item.id === id));
+        (indexed?.id === id ? indexed : all.find((
+          item: IAutoMovieAffordance,
+        ): boolean => item.id === id));
       if (affordance?.kind !== kind) {
         errors.push(
           toHumanMotionError(
@@ -127,7 +133,8 @@ export function prepareContacts(
         },
       });
     }
-    const warnings: readonly IAutoMovieArchetypeError[] = articulation?.warnings ?? [];
+    const warnings: readonly IAutoMovieArchetypeError[] = articulation?.warnings ??
+      [];
     return errors.length === 0
       ? { success: true, value, warnings }
       : {

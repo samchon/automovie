@@ -14,5 +14,8 @@ import { prepareSupportedTravelStance } from "../travel-actions/prepareSupported
 export function prepareHumanWalkAction(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanWalkParams>,
 ): IAutoMovieResult<IAutoMovieMotionHumanPrepared, IAutoMovieMotionError, IAutoMovieMotionHumanPrepared | null> {
-  return prepareSupportedTravelStance(context, context.params, { interrupts: walkCuts, yields: GAIT_YIELDS });
+  return prepareSupportedTravelStance(context, context.params, {
+    interrupts: walkCuts,
+    yields: GAIT_YIELDS,
+  });
 }

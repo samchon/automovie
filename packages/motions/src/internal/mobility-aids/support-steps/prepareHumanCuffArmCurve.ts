@@ -11,8 +11,6 @@ import { prepareBoundedHumanArmKnotRates } from "../../arm-trajectory/timing/pre
 import { prepareHumanArmContinuousDuration } from "../../arm-trajectory/timing/prepareHumanArmContinuousDuration";
 import { prepareHumanArmTrajectoryPlayback } from "../../arm-trajectory/timing/prepareHumanArmTrajectoryPlayback";
 
-type Joints = IAutoMovieMotionHumanPosture["joints"];
-
 /**
  * Fit and time a forearm insertion in the same shoulder chart used for
  * transport. Use the range-projected derivatives for both the continuous
@@ -32,11 +30,13 @@ export function prepareHumanCuffArmCurve(
   const free = setup.free.flatMap((moves, axis) => moves ? [axis] : []);
   const { upper, lower, hand } = setup.bones;
   return (times, poses) => {
-    const path = poses.map((joints) => encode({
-      upper: joints[upper] ?? [0, 0, 0],
-      lower: joints[lower] ?? [0, 0, 0],
-      hand: joints[hand] ?? [0, 0, 0],
-    }));
+    const path = poses.map((joints) =>
+      encode({
+        upper: joints[upper] ?? [0, 0, 0],
+        lower: joints[lower] ?? [0, 0, 0],
+        hand: joints[hand] ?? [0, 0, 0],
+      }),
+    );
     const first = path[0]!;
     const last = path.at(-1)!;
     const rates = prepareBoundedHumanArmKnotRates({
@@ -44,8 +44,12 @@ export function prepareHumanCuffArmCurve(
       bounds: [boxes(first, last)], rest: [first], back: [last],
     })([path]);
     return {
-      duration: prepareHumanArmContinuousDuration({ times }, () => rates)([path]),
+      duration: prepareHumanArmContinuousDuration({ times }, () => rates)([
+        path,
+      ]),
       read: prepareHumanArmTrajectoryPlayback([setup], times, [path], 0, rates),
     };
   };
 }
+
+type Joints = IAutoMovieMotionHumanPosture["joints"];

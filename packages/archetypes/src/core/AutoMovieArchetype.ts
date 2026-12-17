@@ -337,7 +337,9 @@ export class AutoMovieArchetype<
    * @param id The span's part id.
    * @returns Its model-space state, or the declared alternatives when the span is absent.
    */
-  public span(id: string): AutoMovieArchetype.IAdmission<AutoMovieArchetypeSpan.IState> {
+  public span(
+    id: string,
+  ): AutoMovieArchetype.IAdmission<AutoMovieArchetypeSpan.IState> {
     return resolveModelSpanState(
       this.#rest.archetype,
       this.name ?? this.id,
@@ -366,7 +368,9 @@ export class AutoMovieArchetype<
   }
 
   /** Read an authored contact id and report the declared alternatives when absent. */
-  public affordanceResult(id: string): AutoMovieArchetype.IAdmission<IAutoMovieAffordance> {
+  public affordanceResult(
+    id: string,
+  ): AutoMovieArchetype.IAdmission<IAutoMovieAffordance> {
     return archetypeAffordance(this, id, this.#rest.archetype);
   }
 
@@ -388,7 +392,11 @@ export class AutoMovieArchetype<
   }
 
   /** Read an authored site with its contact or coordinate findings. */
-  public siteResult(id: string, u?: number, v?: number): AutoMovieArchetype.IAdmission<IAutoMovieTransform> {
+  public siteResult(
+    id: string,
+    u?: number,
+    v?: number,
+  ): AutoMovieArchetype.IAdmission<IAutoMovieTransform> {
     const contact: AutoMovieArchetype.IAdmission<IAutoMovieAffordance> = this.affordanceResult(
       id,
     );
@@ -512,13 +520,21 @@ export class AutoMovieArchetype<
         Object.keys(this.#state).length !== 0 ||
         this.parts.length !== this.#rest.parts.length ||
         this.parts.some((part, i) => part.id !== this.#rest.parts[i]!.id)) return undefined;
-    for (const travel of this.#travels.values()) if (travel !== 0) return undefined;
-    const place = prepareLinkedArchetypeParts(this, entity, rest, this.#rest.spans);
+    for (const travel of this.#travels.values())
+      if (travel !== 0) return undefined;
+    const place = prepareLinkedArchetypeParts(
+      this,
+      entity,
+      rest,
+      this.#rest.spans,
+    );
     return (links, frames) => {
       const { parts, complete } = place(links);
       const props = reposeArchetype(this.#rest, parts, frames);
       const pose = preparePoseArchetype(props, this.#pose.spans, this.#travels);
-      const admitted = readArchetypeOperation(pose(AutoMovieArchetype.#EMPTY_TRAVELS));
+      const admitted = readArchetypeOperation(
+        pose(AutoMovieArchetype.#EMPTY_TRAVELS),
+      );
       let published: AutoMovieArchetype<Id, Dimension, Physical> | undefined;
       const model = (): AutoMovieArchetype<Id, Dimension, Physical> => {
         if (published === undefined) {
@@ -532,7 +548,9 @@ export class AutoMovieArchetype<
       return {
         frame: (id) => {
           const contact = admitted.affordances.find((a) => a.id === id);
-          return AutoMovieArchetypeFrame.copy((contact ?? model().affordance(id)).frame);
+          return AutoMovieArchetypeFrame.copy(
+            (contact ?? model().affordance(id)).frame,
+          );
         },
         model,
       };
@@ -594,7 +612,7 @@ export class AutoMovieArchetype<
    */
   public surface(part: string): AutoMovieArchetypeFriction.Material | null {
     return Object.hasOwn(this.#rest.surfaces, part)
-      ? this.#rest.surfaces[part] ?? null
+      ? (this.#rest.surfaces[part] ?? null)
       : null;
   }
 
@@ -739,7 +757,11 @@ export namespace AutoMovieArchetype {
   }
 
   /** A reader for a single live instance. */
-  export interface IReader<Params, Id extends string, Dimension extends string> {
+  export interface IReader<
+    Params,
+    Id extends string,
+    Dimension extends string,
+  > {
     /**
      * Capture a complete replacement by reading each field in the producer's
      * declared order once. Missing values follow the factory defaults.

@@ -60,7 +60,9 @@ export function deriveHumanSkinSkeleton(
   const thorax: IAutoMovieHumanSegmentFrame = requireFrame(frames, "thorax");
   const head: IAutoMovieHumanSegmentFrame = requireFrame(frames, "head");
   const right = prepareSkinSide(frames, 1, leftFrames !== undefined);
-  const left = leftFrames === undefined ? right : prepareSkinSide(leftFrames, -1, true);
+  const left = leftFrames === undefined
+    ? right
+    : prepareSkinSide(leftFrames, -1, true);
   const eyeX = (right.eye.origin[0] + left.eye.origin[0]) / 2;
   const eyeY = (right.eye.origin[1] + left.eye.origin[1]) / 2;
 
@@ -68,23 +70,29 @@ export function deriveHumanSkinSkeleton(
   // chest-to-neck span at the relative station of MPFB2's upper chest.
   // Without those pivots use the original MPFB2 rig.default.json fractions
   // (spine04, spine03, spine01) along the estimated internal spinal column.
-  const measured = leftFrames !== undefined && frames.has("spine") && frames.has("chest");
-  const shoulderX = measured ? 0 : (right.humerus.origin[0] + left.humerus.origin[0]) / 2;
-  const neckFrame = measured ? thorax : axial([
-    head.origin[0] * 0.5 + shoulderX * 0.5, thorax.origin[1], 0,
-  ]);
-  const base: AutoMovieVector3Tuple = measured ? pelvis.origin : [
-    pelvis.origin[0] * 0.55 + shoulderX * 0.45, pelvis.origin[1], 0,
-  ];
+  const measured = leftFrames !== undefined &&
+    frames.has("spine") &&
+    frames.has("chest");
+  const shoulderX = measured
+    ? 0
+    : (right.humerus.origin[0] + left.humerus.origin[0]) / 2;
+  const neckFrame = measured
+    ? thorax
+    : axial([head.origin[0] * 0.5 + shoulderX * 0.5, thorax.origin[1], 0]);
+  const base: AutoMovieVector3Tuple = measured
+    ? pelvis.origin
+    : [pelvis.origin[0] * 0.55 + shoulderX * 0.45, pelvis.origin[1], 0];
   const spineFrame = measured
     ? requireFrame(frames, "spine")
     : axial(lerp3(base, neckFrame.origin, 0.15));
   const chestFrame = measured
     ? requireFrame(frames, "chest")
     : axial(lerp3(base, neckFrame.origin, 0.41));
-  const upperChestFrame = axial(measured
-    ? lerp3(chestFrame.origin, neckFrame.origin, (0.68 - 0.41) / (1 - 0.41))
-    : lerp3(base, neckFrame.origin, 0.68));
+  const upperChestFrame = axial(
+    measured
+      ? lerp3(chestFrame.origin, neckFrame.origin, (0.68 - 0.41) / (1 - 0.41))
+      : lerp3(base, neckFrame.origin, 0.68),
+  );
   // Place the articulated head pivot at the occipital-condyle / C1-C2 centre
   // of rotation rather than the superficial bitragion midpoint (`head.origin`).
   // Source: Chancey et al. (2007), "A biomechanical model of the cervical
@@ -123,16 +131,21 @@ export function deriveHumanSkinSkeleton(
     abduction: { x: 1, y: 0, z: 0 },
     twist: { x: 0, y: 1, z: 0 },
   };
-  const jawAxes: IAutoMovieJointAxes = jaw.registration ? {
-    flexion: direction(jaw.registration.axes[2], -1),
-    abduction: direction(jaw.registration.axes[1], -1),
-    twist: direction(jaw.registration.axes[0], 1),
-  } : {
-    flexion: { x: 0, y: 0, z: -1 },
-    abduction: { x: 0, y: -1, z: 0 },
-    twist: { x: 1, y: 0, z: 0 },
-  };
-  function direction(v: AutoMovieVector3Tuple, sign: number): IAutoMovieVector3 {
+  const jawAxes: IAutoMovieJointAxes = jaw.registration
+    ? {
+        flexion: direction(jaw.registration.axes[2], -1),
+        abduction: direction(jaw.registration.axes[1], -1),
+        twist: direction(jaw.registration.axes[0], 1),
+      }
+    : {
+        flexion: { x: 0, y: 0, z: -1 },
+        abduction: { x: 0, y: -1, z: 0 },
+        twist: { x: 1, y: 0, z: 0 },
+      };
+  function direction(
+    v: AutoMovieVector3Tuple,
+    sign: number,
+  ): IAutoMovieVector3 {
     return { x: sign * v[0], y: sign * v[1], z: sign * v[2] };
   }
   // The eye turns down by flexion and toward the model's left by twist, as
@@ -160,7 +173,10 @@ export function deriveHumanSkinSkeleton(
       twistPlacement: "distal",
     };
   }
-  function elbowAxes(latSign: 1 | -1, forearmIsNeutralPronated: boolean): IAutoMovieJointAxes {
+  function elbowAxes(
+    latSign: 1 | -1,
+    forearmIsNeutralPronated: boolean,
+  ): IAutoMovieJointAxes {
     if (forearmIsNeutralPronated) {
       return {
         flexion: { x: -latSign, y: 0, z: 0 },
@@ -176,7 +192,10 @@ export function deriveHumanSkinSkeleton(
       twistPlacement: "distal",
     };
   }
-  function thumbAxes(latSign: 1 | -1, thumbIsMedialZ: boolean): IAutoMovieJointAxes {
+  function thumbAxes(
+    latSign: 1 | -1,
+    thumbIsMedialZ: boolean,
+  ): IAutoMovieJointAxes {
     if (thumbIsMedialZ) {
       return {
         flexion: { x: -latSign, y: 0, z: 0 },
@@ -395,7 +414,9 @@ export function deriveHumanSkinSkeleton(
     const oriented = (
       source: IAutoMovieHumanSegmentFrame,
     ): IAutoMovieHumanSegmentFrame =>
-      side === "left" && leftFrames === undefined ? humanSegmentFrameMirror(source) : source;
+      side === "left" && leftFrames === undefined
+        ? humanSegmentFrameMirror(source)
+        : source;
 
     const shoulderBone = `${side}Shoulder` as AutoMovieHumanoidBone;
     const upperArmBone = `${side}UpperArm` as AutoMovieHumanoidBone;
@@ -812,11 +833,7 @@ function prepareSkinSide(
   ];
   const toes: IAutoMovieHumanSegmentFrame = {
     origin: toesOrigin,
-    axes: [
-      [...foot.axes[0]],
-      [...foot.axes[1]],
-      [...foot.axes[2]],
-    ],
+    axes: [[...foot.axes[0]], [...foot.axes[1]], [...foot.axes[2]]],
   };
 
   // Sternoclavicular pivot at the superolateral manubrium border, aligned in
@@ -842,22 +859,28 @@ function prepareSkinSide(
 
   // Compute natural rest-pose clinical offsets directly from the realized limb geometry
   // so clinical angles are shape- and rest-pose-invariant (0 deg = anatomical neutral).
-  const humDir: AutoMovieVector3Tuple = unitSub(
-    forearm.origin,
-    humerus.origin,
-  );
+  const humDir: AutoMovieVector3Tuple = unitSub(forearm.origin, humerus.origin);
   const armRestAbductionDeg: number =
-    (Math.atan2(Math.max(0, lateral * humDir[2]), Math.max(1e-6, -humDir[1])) * 180) /
+    (Math.atan2(Math.max(0, lateral * humDir[2]), Math.max(1e-6, -humDir[1])) *
+      180) /
     Math.PI;
-  const foreDir: AutoMovieVector3Tuple = unitSub(
-    hand.origin,
-    forearm.origin,
-  );
+  const foreDir: AutoMovieVector3Tuple = unitSub(hand.origin, forearm.origin);
   const elbowRestCos: number = Math.max(-1, Math.min(1, dot3(humDir, foreDir)));
   const elbowRestFlexDeg: number = (Math.acos(elbowRestCos) * 180) / Math.PI;
   return {
-    read, eye, humerus, forearm, hand,
-    femur, tibia, foot, toes, clavicle,
-    forearmIsNeutralPronated, thumbIsMedialZ, armRestAbductionDeg, elbowRestFlexDeg,
+    read,
+    eye,
+    humerus,
+    forearm,
+    hand,
+    femur,
+    tibia,
+    foot,
+    toes,
+    clavicle,
+    forearmIsNeutralPronated,
+    thumbIsMedialZ,
+    armRestAbductionDeg,
+    elbowRestFlexDeg,
   };
 }

@@ -10,7 +10,10 @@ import { leastSection } from "./leastSection";
 /**
  * The authored route between two stops of one connector, in travel order.
  */
-export function connectorSpan(from: IRouteStop, to: IRouteStop): IConnectorSpan {
+export function connectorSpan(
+  from: IRouteStop,
+  to: IRouteStop,
+): IConnectorSpan {
   const route: readonly IAutoMovieVector3[] = from.connector.route;
   const lengths: readonly number[] = from.geometry.lengths;
   const total: number = lengths[lengths.length - 1]!;

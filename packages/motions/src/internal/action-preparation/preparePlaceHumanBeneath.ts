@@ -15,13 +15,17 @@ import { prepareHumanBeneathObservation } from "../reference-frames/prepareHuman
  */
 export function preparePlaceHumanBeneath(
   context: IAutoMovieMotionHumanActionContext,
-): (t: number) => IAutoMovieResult<IAutoMovieSkeletonPoseResolution.IReading, IAutoMovieMotionError, null> {
+): (
+  t: number,
+) => IAutoMovieResult<IAutoMovieSkeletonPoseResolution.IReading, IAutoMovieMotionError, null> {
   const { body }: IAutoMovieMotionHumanActionContext = context;
   const beneath: ReturnType<typeof prepareHumanBeneathObservation> =
     prepareHumanBeneathObservation(context);
   const assemble: ReturnType<typeof prepareAssembleHumanPosture> =
     prepareAssembleHumanPosture(body);
-  return (t: number): IAutoMovieResult<IAutoMovieSkeletonPoseResolution.IReading, IAutoMovieMotionError, null> => {
+  return (
+    t: number,
+  ): IAutoMovieResult<IAutoMovieSkeletonPoseResolution.IReading, IAutoMovieMotionError, null> => {
     const observed: ReturnType<typeof beneath> = beneath(t);
     if (!observed.success) return observed;
     return {

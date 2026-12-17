@@ -146,8 +146,14 @@ export function createRecoveryChartFitSystem(
   const qrTolerance: number =
     Number.EPSILON *
     Math.max(1, unknowns, input.observations.length + physicalJetRows);
-  rankRows: for (const [index, sample] of (unknowns > 512 ? [] : input.observations).entries())
-    for (const result of streamRecoveryChartFitRows(sample, `$input.observations[${index}]`)) {
+  rankRows: for (
+    const [index, sample] of
+    (unknowns > 512 ? [] : input.observations).entries()
+  )
+    for (
+      const result of
+      streamRecoveryChartFitRows(sample, `$input.observations[${index}]`)
+    ) {
       if (!result.success) return result;
       const row: NonNullable<typeof result.value> = result.value;
       if (orthogonal.length === unknowns) break rankRows;

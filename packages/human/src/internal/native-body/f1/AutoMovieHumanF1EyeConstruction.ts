@@ -6,13 +6,13 @@ import type {
   IAutoMovieViewPart,
 } from "@automovie/interface";
 
+import type { IHumanConstructionPhaseTimer } from "../../construction-cache/IHumanConstructionPhaseTimer";
 import type { IHumanEyeConstructionParams } from "../../head/eye-construction/IHumanEyeConstructionParams";
 import type { IHumanEyeGlobeParams } from "../../head/eye-construction/IHumanEyeGlobeParams";
 import type { IHumanEyePlacement } from "../../head/eye-construction/IHumanEyePlacement";
 import { buildHumanEyeGlobes } from "../../head/eye-construction/buildHumanEyeGlobes";
 import { cutHumanEyeOrbit } from "../../head/eye-construction/cutHumanEyeOrbit";
 import { readHumanEyeChamberLandmarks } from "../../head/eye-construction/readHumanEyeChamberLandmarks";
-import type { IHumanConstructionPhaseTimer } from "../../construction-cache/IHumanConstructionPhaseTimer";
 
 /**
  * Orbital pocket cuts and independent eye globes delegating to the general

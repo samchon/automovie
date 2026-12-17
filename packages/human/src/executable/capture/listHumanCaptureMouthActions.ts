@@ -20,7 +20,10 @@ export function listHumanCaptureMouthActions(
   prepared: Pick<IAutoMovieHumanPreparedSkin, "skeleton" | "jaw" | "tongueMotions">,
 ): IHumanCaptureAction[] {
   const skeleton: string = prepared.skeleton.id;
-  function jaw(name: string, request: IAutoMovieHumanJawPose): IHumanCaptureAction {
+  function jaw(
+    name: string,
+    request: IAutoMovieHumanJawPose,
+  ): IHumanCaptureAction {
     const motion: IAutoMovieHumanJawArticulation =
       AutoMovieHumanJawPose.read(prepared, request);
     return {
@@ -69,7 +72,8 @@ export function listHumanCaptureMouthActions(
   const registered: boolean = metric.type === "central-edge-ruler-v2";
   const openings: number[] = [0];
   if (metric.type === "central-edge-ruler-v2") {
-    for (const fraction of [0.25, 0.5, 0.75, 1]) openings.push(metric.travel * fraction);
+    for (const fraction of [0.25, 0.5, 0.75, 1])
+      openings.push(metric.travel * fraction);
   } else openings.push(13.2, 26.5, 39.7, 52.9);
   const protrusion: number = registered ? metric.protrusion : 8.5;
   const left: number = metric.type === "chord" ? 10.35 : metric.left;

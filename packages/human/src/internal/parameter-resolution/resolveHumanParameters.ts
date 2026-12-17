@@ -6,9 +6,9 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieHumanParameters } from "../../generation/anatomy/AutoMovieHumanParameters";
-import { applyHumanEstimate } from "./applyHumanEstimate";
 import { HUMAN_PARAMETER_FIELDS } from "./HUMAN_PARAMETER_FIELDS";
 import { HUMAN_PARAMETER_POSE } from "./HUMAN_PARAMETER_POSE";
+import { applyHumanEstimate } from "./applyHumanEstimate";
 import { describeHumanAuthor } from "./describeHumanAuthor";
 import { inferHumanBody } from "./inferHumanBody";
 import { readHumanParameterGroup } from "./readHumanParameterGroup";
@@ -21,17 +21,28 @@ export function resolveHumanParameters(
 ): IAutoMovieResult<AutoMovieHumanParameters.IResolution, IAutoMovieHumanError, null> {
   const errors: IAutoMovieHumanError[] = [];
   const record: unknown = readHumanParameterGroup(
-    input, { ...HUMAN_PARAMETER_FIELDS, pose: HUMAN_PARAMETER_POSE }, "$", false, errors,
+    input,
+    { ...HUMAN_PARAMETER_FIELDS, pose: HUMAN_PARAMETER_POSE },
+    "$",
+    false,
+    errors,
   );
   const priorErrors: IAutoMovieHumanError[] = [];
-  const covariates: IAutoMovieHumanSurveyPrior | null = readHumanSurveyPrior(prior, false, priorErrors);
+  const covariates: IAutoMovieHumanSurveyPrior | null = readHumanSurveyPrior(
+    prior,
+    false,
+    priorErrors,
+  );
   if (priorErrors.length !== 0) {
-    const next: number = errors.findIndex((error: IAutoMovieHumanError): boolean =>
+    const next: number = errors.findIndex((
+      error: IAutoMovieHumanError,
+    ): boolean =>
       error.path !== "$.body" && !error.path.startsWith("$.body."),
     );
     errors.splice(next < 0 ? errors.length : next, 0, ...priorErrors);
   }
-  if (errors.length !== 0 || covariates === null) return { success: false, value: null, errors };
+  if (errors.length !== 0 || covariates === null)
+    return { success: false, value: null, errors };
 
   // The typed caller supplies the shape. The reader checked every field domain.
   const { pose, ...neutral } = record as IAutoMovieHumanParameters;
@@ -40,6 +51,10 @@ export function resolveHumanParameters(
   if (!estimated.success) return estimated;
   return {
     success: true,
-    value: applyHumanEstimate(describeHumanAuthor(Object.freeze(neutral)), estimated.value, pose),
+    value: applyHumanEstimate(
+      describeHumanAuthor(Object.freeze(neutral)),
+      estimated.value,
+      pose,
+    ),
   };
 }

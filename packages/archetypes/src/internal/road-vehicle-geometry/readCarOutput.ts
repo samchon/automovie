@@ -8,12 +8,12 @@ import { ratioArchetypeMassArithmetic } from "../physical-properties/ratioArchet
 import { refuseArchetypeVariant } from "../seeded-parameters/refuseArchetypeVariant";
 import { CAR_DOOR_CONTACTS } from "./CAR_DOOR_CONTACTS";
 import { CAR_WHEEL_CONTACTS } from "./CAR_WHEEL_CONTACTS";
+import type { CarPlanBinding } from "./CarPlanBinding";
 import type { ICarDoorStation } from "./ICarDoorStation";
 import type { ICarDraw } from "./ICarDraw";
 import type { ICarShell } from "./ICarShell";
 import type { ICarSnapshot } from "./ICarSnapshot";
 import type { ICarWheelStation } from "./ICarWheelStation";
-import type { CarPlanBinding } from "./CarPlanBinding";
 import { carDoorHandle } from "./carDoorHandle";
 import { carDoorHinge } from "./carDoorHinge";
 import { carDoorStation } from "./carDoorStation";
@@ -35,14 +35,26 @@ export function readCarOutput<K extends keyof Car.IOutputs>(
 ): AutoMovieArchetype.IAdmission<Car.IOutputs[K]> {
   const car: ICarDraw = candidate.car;
   function selectedMass(part: string): AutoMovieArchetype.IAdmission<number> {
-    const binding: CarPlanBinding = prepareCarPlan(candidate, "mass", "normalization");
+    const binding: CarPlanBinding = prepareCarPlan(
+      candidate,
+      "mass",
+      "normalization",
+    );
     const { parts } = binding.read("inventory");
     const index: number = parts.findIndex(({ id }) => id === part);
-    if (index < 0) return refuseArchetypeVariant("car", "part", part, parts.map(({ id }) => id));
+    if (index < 0)
+      return refuseArchetypeVariant("car", "part", part, parts.map((
+      { id },
+    ) => id));
     const { scale, total } = binding.read("normalization");
     return {
       success: true,
-      value: ratioArchetypeMassArithmetic(car.d.mass!, binding.read("weights")[index]!, scale, total),
+      value: ratioArchetypeMassArithmetic(
+        car.d.mass!,
+        binding.read("weights")[index]!,
+        scale,
+        total,
+      ),
     };
   }
   function mass(): NonNullable<ICarSnapshot["mass"]> {
@@ -66,14 +78,27 @@ export function readCarOutput<K extends keyof Car.IOutputs>(
       return { success: true, value: demandCarWheelContact(car.d, candidate, station, id, geometryOnly) };
     const role: ICarDoorStation["role"] | undefined = CAR_DOOR_CONTACTS.get(id);
     if (role !== undefined) {
-      const shell: ICarShell = candidate.shell ??= layoutCarShell(car.kind, car.d);
-      const door: ICarDoorStation | undefined = carDoorStation(shell, car.kind, car.side, role);
+      const shell: ICarShell = candidate.shell ??=
+        layoutCarShell(car.kind, car.d);
+      const door: ICarDoorStation | undefined = carDoorStation(
+        shell,
+        car.kind,
+        car.side,
+        role,
+      );
       if (door !== undefined) {
         const x: number = door.sign * shell.half;
         return {
           success: true,
           value: id === `${role}Door`
-            ? carDoorHinge(role, door.sign, x, (shell.belt + shell.floor) / 2, door.hinge, car.d.doorSwing!)
+            ? carDoorHinge(
+                role,
+                door.sign,
+                x,
+                (shell.belt + shell.floor) / 2,
+                door.hinge,
+                car.d.doorSwing!,
+              )
             : carDoorHandle(role, door.sign, x, shell.belt, door.end),
         };
       }

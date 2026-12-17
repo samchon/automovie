@@ -37,7 +37,8 @@ export function* throwVariationCases(
   for (const id of bodies) {
     const out: IMotionCaptureCase[] = [];
     const who: FamilyCaseKit.IBody = FamilyCaseKit.body(id);
-    const name: string = "throw-variation" + (bodies.length === 1 ? "" : "-" + id);
+    const name: string = "throw-variation" +
+      (bodies.length === 1 ? "" : "-" + id);
     const capture: IMotionCaptureCase | null = FamilyCaseKit.attempt(
       out,
       name,

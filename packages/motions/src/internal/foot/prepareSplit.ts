@@ -10,7 +10,7 @@ export function prepareSplit(
   step: number,
 ): (start: number, end: number) => number {
   return (start: number, end: number): number => {
-    for (let count: number = 1; ; ++count) {
+    for (let count: number = 1;; ++count) {
       let within: boolean = true;
       for (let k: number = 0; k < count && within; ++k)
         within =

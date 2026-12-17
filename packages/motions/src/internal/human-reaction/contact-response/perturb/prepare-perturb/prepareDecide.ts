@@ -13,7 +13,9 @@ import type {
  */
 export function prepareDecide(
   inputs: Omit<IAutoMovieResolveBalanceOutcome.IProps, "first">,
-): (first: number) => IAutoMovieResult<IAutoMovieResolveBalanceOutcome.IOutcome, IAutoMovieConstraintError, null> {
+): (
+  first: number,
+) => IAutoMovieResult<IAutoMovieResolveBalanceOutcome.IOutcome, IAutoMovieConstraintError, null> {
   const { centre, velocity, impulse, at, support, ...fixed } = inputs;
   const decide: ReturnType<
     typeof AutoMovieCoreKinematics.prepareResolveAutoMovieBalanceOutcome

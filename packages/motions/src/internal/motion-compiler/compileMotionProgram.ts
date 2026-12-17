@@ -14,7 +14,16 @@ export function compileMotionProgram(
   program: IAutoMovieMotionProgram,
   trace?: MotionTrace,
 ): IAutoMovieResult<IAutoMovieMotionPlan, IAutoMovieMotionProgramError, null> {
-  const lowered: ReturnType<typeof lowerMotionProgram> = lowerMotionProgram(program);
+  const lowered: ReturnType<typeof lowerMotionProgram> = lowerMotionProgram(
+    program,
+  );
   if (!lowered.success) return lowered;
-  return { success: true, value: prepareMotionProgram(lowered.value.roots, lowered.value.blocks, trace) };
+  return {
+    success: true,
+    value: prepareMotionProgram(
+      lowered.value.roots,
+      lowered.value.blocks,
+      trace,
+    ),
+  };
 }

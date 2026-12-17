@@ -17,11 +17,15 @@ import type { IHumanStandSettle } from "./IHumanStandSettle";
 export function prepareRequireStandFloor(
   context: IAutoMovieMotionHumanActionContext,
   stand: Pick<IHumanStandSettle, "from" | "middle">,
-): (duration: number) => IAutoMovieResult<undefined, IAutoMovieMotionError, null> {
+): (
+  duration: number,
+) => IAutoMovieResult<undefined, IAutoMovieMotionError, null> {
   const drop: number = stand.from.y - stand.middle.y;
   const airborne: boolean =
     !context.entry.feet.left.planted && !context.entry.feet.right.planted;
-  return (duration: number): IAutoMovieResult<undefined, IAutoMovieMotionError, null> => {
+  return (
+    duration: number,
+  ): IAutoMovieResult<undefined, IAutoMovieMotionError, null> => {
     if (
       airborne &&
       ((10 / Math.sqrt(3)) * drop) / (duration * duration) >

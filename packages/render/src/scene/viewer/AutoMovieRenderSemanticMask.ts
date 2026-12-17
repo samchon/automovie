@@ -45,7 +45,9 @@ export namespace AutoMovieRenderSemanticMask {
    * observations; a cached build audit needs renewal after relevant graph
    * changes.
    */
-  export function auditScene(props: AutoMovieRenderSemanticMask.IAuditSceneProps): IAutoMovieSemanticMaskCoverage {
+  export function auditScene(
+    props: AutoMovieRenderSemanticMask.IAuditSceneProps,
+  ): IAutoMovieSemanticMaskCoverage {
     return auditSceneSemanticMask(props);
   }
 

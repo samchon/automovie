@@ -12,7 +12,10 @@ import type { HumanTetherPointReader } from "./HumanTetherPointReader";
 import { refuseHumanTether as refuse } from "./refuseHumanTether";
 
 /** Bind a prop's named local point to its later world frame. */
-export function prepareHumanTetherPoint(owner: IAutoMovieMotionHumanProp, id: string): IAutoMovieResult<HumanTetherPointReader, IAutoMovieMotionError, null> {
+export function prepareHumanTetherPoint(
+  owner: IAutoMovieMotionHumanProp,
+  id: string,
+): IAutoMovieResult<HumanTetherPointReader, IAutoMovieMotionError, null> {
   const site: IAutoMovieAffordance | undefined = owner.affordances?.find(
     (a: IAutoMovieAffordance): boolean => a.id === id,
   );

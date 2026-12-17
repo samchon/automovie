@@ -1,4 +1,7 @@
-import type { IAutoMovieExportClips, IAutoMovieExportError } from "@automovie/interface";
+import type {
+  IAutoMovieExportClips,
+  IAutoMovieExportError,
+} from "@automovie/interface";
 
 import { exportError } from "../admission/exportError";
 import type { IGltfTrack } from "./IGltfTrack";
@@ -24,7 +27,8 @@ export function planGltfCuts(
   }
   // Only a proven hold can omit a rounded terminal STEP key. Its
   // occurrence still has an exact duration in the editorial manifest.
-  if (!editorial || interpolation !== "STEP") check(span.end, last, interpolation);
+  if (!editorial || interpolation !== "STEP")
+    check(span.end, last, interpolation);
 
   function check(time: number, last: number, law: string): number {
     const relative: number = time - span.start;

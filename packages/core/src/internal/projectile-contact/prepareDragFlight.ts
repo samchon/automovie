@@ -6,7 +6,9 @@ import type { IProjectileDragDepartureDragFlight } from "./IProjectileDragDepart
 /**
  * The launch's own flight, else the one solved for it.
  */
-export function prepareDragFlight(projectile: IAutoMovieProjectile): IProjectileDragDepartureDragFlight {
+export function prepareDragFlight(
+  projectile: IAutoMovieProjectile,
+): IProjectileDragDepartureDragFlight {
   try {
     return {
       flight:

@@ -13,8 +13,7 @@ export function humanHandStarSlice(
     field.stations[field.stations.length - 1]!,
     Math.max(field.stations[0]!, a),
   );
-  return field.splines.map(
-    (s: IAutoMovieNaturalCubicSpline): number =>
-      AutoMovieCoreNaturalSpline.evaluate(s, held),
+  return field.splines.map((s: IAutoMovieNaturalCubicSpline): number =>
+    AutoMovieCoreNaturalSpline.evaluate(s, held),
   );
 }

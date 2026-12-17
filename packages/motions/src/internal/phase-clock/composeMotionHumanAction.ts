@@ -76,7 +76,10 @@ export function composeMotionHumanAction(
   if (Math.abs(props.base.end - duration) > 1e-6)
     throw new Error("A composed action's base lasts as long as its clock");
   const claims: readonly IComposedHumanClaim[] = props.primitives
-    .map((primitive: IAutoMovieMotionHumanPrimitive, place: number): IComposedHumanClaim => {
+    .map((
+      primitive: IAutoMovieMotionHumanPrimitive,
+      place: number,
+    ): IComposedHumanClaim => {
       const claim: number = humanChannelMask(primitive.channels);
       const channel: number =
         claim === 0 ? Infinity : 31 - Math.clz32(claim & -claim);
@@ -349,7 +352,8 @@ export function composeMotionHumanAction(
       : {
           prepare: (): ReturnType<NonNullable<IComposedHumanActionPlan["prepare"]>> => {
             const placed: ReturnType<typeof readPreparedHumanPlan> = readPreparedHumanPlan(base);
-            if (!placed.success && placed.value === null) return { ...placed, value: null };
+            if (!placed.success && placed.value === null)
+              return { ...placed, value: null };
             const readyBase: IAutoMovieMotionHumanActionPlan = placed.value!;
             const choices = combineChoices(
               readyBase.armChoices,
@@ -407,7 +411,9 @@ export function composeMotionHumanAction(
               value: {
                 ...preview,
                 events: [],
-                contacts: value.contacts.filter((contact: IAutoMovieMotionHumanContactWindow): boolean =>
+                contacts: value.contacts.filter((
+                  contact: IAutoMovieMotionHumanContactWindow,
+                ): boolean =>
                   contact.support.kind === "ground" &&
                   (contact.kind === "plant" || contact.kind === "pivot" || contact.kind === "bear")),
               },
@@ -545,7 +551,11 @@ export function composeMotionHumanAction(
    * A prefix completed once for a second and a demand of an evaluation; a
    * failed read publishes no result.
    */
-  function prepareRemembered(index: number, read: Prefix, full = false): Prefix {
+  function prepareRemembered(
+    index: number,
+    read: Prefix,
+    full = false,
+  ): Prefix {
     return (
       t: number,
       current: Evaluation,
@@ -597,7 +607,12 @@ export function composeMotionHumanAction(
     let choices = base.armChoices;
     for (const [i, source] of parts.entries()) {
       const arm: IArmSlot | undefined = stagedArms[i];
-      if (errors !== undefined && (arm === undefined || arm.slot !== failedGroup)) continue;
+      if (
+        errors !== undefined &&
+        (arm === undefined ||
+        arm.slot !== failedGroup)
+      )
+        continue;
       const prepareBefore = (): IAutoMovieMotionHumanPrimitive.Reader =>
         prepareReader(
           prefix,

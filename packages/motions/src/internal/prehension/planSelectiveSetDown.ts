@@ -119,13 +119,19 @@ export function planSelectiveSetDown(
 ): IAutoMovieResult<IAutoMovieMotionHumanActionPlan, IAutoMovieMotionError, null> {
   const { body, entry, offset: start } = context;
   const warnings: IAutoMovieMotionError[] = [];
-  function geometry(source: IAutoMovieGeometryError | IAutoMovieMotionError, at: number = start): IAutoMovieMotionError {
+  function geometry(
+    source: IAutoMovieGeometryError | IAutoMovieMotionError,
+    at: number = start,
+  ): IAutoMovieMotionError {
     if (source.domain === "motion") return source.location?.filmTime === undefined
       ? { ...source, location: { ...source.location, filmTime: at } }
       : source;
     return mapHumanGripGeometryFinding(source, at, context.subject);
   }
-  function decline(axis: string, reason: string): IAutoMovieResult.IFailure<null, IAutoMovieMotionError> {
+  function decline(
+    axis: string,
+    reason: string,
+  ): IAutoMovieResult.IFailure<null, IAutoMovieMotionError> {
     const refused: ReturnType<typeof refuseHumanMotion> = refuseHumanMotion(
       selectiveFinding(axis, reason),
       start,
@@ -710,7 +716,8 @@ export function planSelectiveSetDown(
             rotation: candidate.wrist.rotation,
           }, SELECTIVE_SET_DOWN_CONTACT) < SELECTIVE_SET_DOWN_CONTACT)
             continue;
-          candidate.offset = AutoMovieCoreRigidTransform.prepareRelative(candidate.wrist)(item.frame);
+          candidate.offset =
+            AutoMovieCoreRigidTransform.prepareRelative(candidate.wrist)(item.frame);
           const shifted: IAutoMovieRigidTransform = inRest(candidate.offset);
           const pinch: ReturnType<typeof placed.selected> =
             placed.selected(item.shape, shifted, way.axis.unit);
@@ -718,8 +725,11 @@ export function planSelectiveSetDown(
             ...(pinch.warnings ?? []).map((source) => geometry(source)),
           );
           if (!pinch.success)
-            return { success: false, value: null, errors: pinch.errors.map((source) => geometry(source)), warnings };
-          if (!pinch.value || !placed.clear(item.shape, shifted, pressing)) continue;
+            return { success: false, value: null, errors: pinch.errors.map((
+              source,
+            ) => geometry(source)), warnings };
+          if (!pinch.value || !placed.clear(item.shape, shifted, pressing))
+            continue;
         }
         // During the first pinch the second item is still on the table,
         // inside the sweep of the tucked ring and little fingers.
@@ -1580,7 +1590,9 @@ export function planSelectiveSetDown(
           choose: () => {},
           at: (values: readonly number[]): IAutoMovieHumanLimbGoal => {
             if (key === retainedKey) {
-              if (values[0] === choice.retained && values[1] === choice.retainedSpin)
+              if (
+                values[0] === choice.retained && values[1] === choice.retainedSpin
+              )
                 return nominal;
               return alternative({ ...choice, retained: values[0]!, retainedSpin: values[1]! });
             }
@@ -1658,8 +1670,10 @@ export function planSelectiveSetDown(
   const otherCarry: ReturnType<typeof readPreparedHumanPlan> | undefined =
     carried === undefined ? undefined : prepareOtherCarry();
   warnings.push(...(otherCarry?.warnings ?? []));
-  if (otherCarry?.success === false) return { ...otherCarry, value: null, warnings };
-  const bodyWithCarry: IAutoMovieMotionHumanActionPlan.Read = otherCarry?.value.posture ?? readBody;
+  if (otherCarry?.success === false)
+    return { ...otherCarry, value: null, warnings };
+  const bodyWithCarry: IAutoMovieMotionHumanActionPlan.Read = otherCarry?.value.posture ??
+    readBody;
   function prepareOtherCarry(): ReturnType<typeof readPreparedHumanPlan> {
     const otherLimb: AutoMovieHumanLimb = otherHand === "left"
       ? "leftArm"
@@ -1767,7 +1781,9 @@ export function planSelectiveSetDown(
     const wrist = AutoMovieCoreRigidTransform.bone(
       wristAt(posed.pose)[AutoMovieCoreBoneIndex[wristName]]!,
     );
-    const pinched = AutoMovieCoreRigidTransform.prepareRelative(wrist)(keeper.frame);
+    const pinched = AutoMovieCoreRigidTransform.prepareRelative(wrist)(
+      keeper.frame,
+    );
     const pocket = pocketFor(pinched);
     return { moved: prepareMoved(pinched, pocket.frame), axis: pocket.axis };
   }
@@ -1808,7 +1824,11 @@ export function planSelectiveSetDown(
           retainedClosed,
         )];
       const findings: IAutoMovieMotionError[] = [];
-      function displayFinding(axis: string, reason: string, time: number): IAutoMovieMotionError {
+      function displayFinding(
+        axis: string,
+        reason: string,
+        time: number,
+      ): IAutoMovieMotionError {
         return toHumanMotionError(selectiveFinding(axis, reason), start + time);
       }
       const sample = prepareBones();
@@ -1993,7 +2013,10 @@ export function planSelectiveSetDown(
       }
       return findings;
 
-      function observed<T>(result: IAutoMovieResult<T, IAutoMovieGeometryError, null>, time: number): T | undefined {
+      function observed<T>(
+        result: IAutoMovieResult<T, IAutoMovieGeometryError, null>,
+        time: number,
+      ): T | undefined {
         findings.push(...(result.warnings ?? []).map((source) => geometry(source, start + time)));
         if (result.success) return result.value;
         findings.push(...result.errors.map((source) => geometry(source, start + time)));

@@ -1,6 +1,6 @@
+import type { AutoMovieCorePhysicalPlanarPolygon } from "../../physics/collision/AutoMovieCorePhysicalPlanarPolygon";
 import type { AutoMovieCorePhysicalIcpPlannerSegments } from "../../physics/solver/AutoMovieCorePhysicalIcpPlannerSegments";
 import type { AutoMovieCorePhysicalIcpPlannerTools } from "../../physics/solver/AutoMovieCorePhysicalIcpPlannerTools";
-import type { AutoMovieCorePhysicalPlanarPolygon } from "../../physics/collision/AutoMovieCorePhysicalPlanarPolygon";
 import { blendPhysicalIcpPlannerTools } from "./blendPhysicalIcpPlannerTools";
 import { preparePhysicalIcpPlannerToolsCapturePoint } from "./preparePhysicalIcpPlannerToolsCapturePoint";
 import { preparePhysicalIcpPlannerToolsCubic } from "./preparePhysicalIcpPlannerToolsCubic";
@@ -97,11 +97,16 @@ export function preparePhysicalIcpPlannerSegmentsCompute(
   };
 }
 
-function onFloor(point: AutoMovieCorePhysicalPlanarPolygon.IPoint): AutoMovieCorePhysicalIcpPlannerTools.IFloor {
+function onFloor(
+  point: AutoMovieCorePhysicalPlanarPolygon.IPoint,
+): AutoMovieCorePhysicalIcpPlannerTools.IFloor {
   return { x: point.x, z: point.y };
 }
 
-function scale(point: AutoMovieCorePhysicalIcpPlannerTools.IFloor, weight: number): AutoMovieCorePhysicalIcpPlannerTools.IFloor {
+function scale(
+  point: AutoMovieCorePhysicalIcpPlannerTools.IFloor,
+  weight: number,
+): AutoMovieCorePhysicalIcpPlannerTools.IFloor {
   return { x: point.x * weight, z: point.z * weight };
 }
 

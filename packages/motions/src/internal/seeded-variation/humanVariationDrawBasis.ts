@@ -6,7 +6,9 @@ import type { IAutoMovieVector3 } from "@automovie/interface";
  *
  * The first vector follows the direction. Magnitudes at or under 1e-9 use +Z.
  */
-export function humanVariationDrawBasis(direction: IAutoMovieVector3): IAutoMovieVector3[] {
+export function humanVariationDrawBasis(
+  direction: IAutoMovieVector3,
+): IAutoMovieVector3[] {
   const along: IAutoMovieVector3 =
     AutoMovieCoreVector3.length(direction) > 1e-9
       ? AutoMovieCoreVector3.normalize(direction)

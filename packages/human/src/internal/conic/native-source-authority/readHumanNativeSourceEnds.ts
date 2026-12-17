@@ -5,7 +5,9 @@ import type { IHumanNativeSourceEnds } from "./IHumanNativeSourceEnds";
 /**
  * Actual radial closure ownership for every scalar source.
  */
-export function readHumanNativeSourceEnds(part: IAutoMovieViewPart): IHumanNativeSourceEnds {
+export function readHumanNativeSourceEnds(
+  part: IAutoMovieViewPart,
+): IHumanNativeSourceEnds {
   return {
     ...(part.pole === "bottom" || part.pole === "both"
       ? { bottom: part.stations[0]! }

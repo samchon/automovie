@@ -30,7 +30,9 @@ export function prepareVehicleWheelFactor(
     const angle: number = Math.atan(state.grade);
     const cosine: number = Math.cos(angle);
     const sine: number = Math.sin(angle);
-    const length: number = Math.sqrt(ratio * ratio * cosine * cosine + sine * sine);
+    const length: number = Math.sqrt(
+      ratio * ratio * cosine * cosine + sine * sine,
+    );
     return ratio < 0 ? -length : length;
   };
 }

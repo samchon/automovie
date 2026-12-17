@@ -3,8 +3,8 @@ import type { IAutoMovieHumanHeadPrior } from "@automovie/interface";
 import type { IHumanHeadLayout } from "../head-layout/IHumanHeadLayout";
 import type { IHumanTragionFrame } from "../head-layout/IHumanTragionFrame";
 import { HUMAN_HEAD_PRIOR_PRIOR } from "../head-prior/HUMAN_HEAD_PRIOR_PRIOR";
-import { humanHeadTragionDepth } from "./humanHeadTragionDepth";
 import { humanHeadGonion } from "./humanHeadGonion";
+import { humanHeadTragionDepth } from "./humanHeadTragionDepth";
 
 /**
  * Retain the original t-n sphere and t-t breadth when changing ear height.
@@ -34,8 +34,10 @@ export function humanHeadLandmarksAtTragion(
       ...plan.landmarks,
       tragion: [x, height],
       gonion: humanHeadGonion(
-        plan.landmarks.menton, [x, height],
-        plan.mandibularAngles ?? HUMAN_HEAD_PRIOR_PRIOR.mandible, plan.sex,
+        plan.landmarks.menton,
+        [x, height],
+        plan.mandibularAngles ?? HUMAN_HEAD_PRIOR_PRIOR.mandible,
+        plan.sex,
       ),
       zygion: [x + original.arch * depth, plan.landmarks.zygion[1]],
     },

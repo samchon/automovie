@@ -37,8 +37,14 @@ export function HumanPerformancePlacePerformer(
   ) => () => IAutoMovieResolvedBones,
   meetings: readonly (number | undefined)[] | undefined,
   named: (id: string, otherwise: string) => string,
-): (subject: string, notice?: IAutoMovieMotionHumanActionContext["notice"]) => IAutoMovieMotionHumanPerformerReader {
-  return (subject: string, notice?: IAutoMovieMotionHumanActionContext["notice"]): IAutoMovieMotionHumanPerformerReader => {
+): (
+  subject: string,
+  notice?: IAutoMovieMotionHumanActionContext["notice"],
+) => IAutoMovieMotionHumanPerformerReader {
+  return (
+    subject: string,
+    notice?: IAutoMovieMotionHumanActionContext["notice"],
+  ): IAutoMovieMotionHumanPerformerReader => {
     const person: number = findHumanPersonSlot(self, subject);
     if (person === -1)
       throw refuseHumanMissing(

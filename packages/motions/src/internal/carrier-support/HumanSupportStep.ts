@@ -258,11 +258,15 @@ export function HumanSupportStep(
     from === undefined ? undefined : humanSupportFramePrepareAt(
       context,
       { kind: "prop", subject: from },
-      (t: number): IAutoMovieResult.ISuccess<IAutoMovieRigidTransform, IAutoMovieMotionError> =>
+      (
+        t: number,
+      ): IAutoMovieResult.ISuccess<IAutoMovieRigidTransform, IAutoMovieMotionError> =>
         ({ success: true, value: carriers.get(from)!.frame(t) }),
     )(context.offset);
-  if (departureFrame?.success === false) return { ...departureFrame, value: null };
-  const carried: IAutoMovieVector3 = departureFrame?.value.velocity ?? { x: 0, y: 0, z: 0 };
+  if (departureFrame?.success === false)
+    return { ...departureFrame, value: null };
+  const carried: IAutoMovieVector3 = departureFrame?.value.velocity ??
+    { x: 0, y: 0, z: 0 };
   const lowered: IAutoMovieMotionHumanEntryState = {
     ...entry,
     velocity: {
@@ -288,7 +292,9 @@ export function HumanSupportStep(
       },
     },
   };
-  function planned(target: IAutoMovieVector3): ReturnType<typeof planWalkResult> {
+  function planned(
+    target: IAutoMovieVector3,
+  ): ReturnType<typeof planWalkResult> {
     const gait: ReturnType<typeof planWalkResult> = planWalkResult({
       ...context,
       params: { to: lower.point(target) },
@@ -300,7 +306,9 @@ export function HumanSupportStep(
       ...gait,
       value: {
         ...floor,
-        ...transformPosture(floor, (posture: IAutoMovieMotionHumanPosture): IAutoMovieMotionHumanPosture =>
+        ...transformPosture(floor, (
+          posture: IAutoMovieMotionHumanPosture,
+        ): IAutoMovieMotionHumanPosture =>
           humanSupportCarryPosture(raise, posture),
         ),
       },
@@ -379,12 +387,13 @@ export function HumanSupportStep(
   // Aim where the arrival point will be when the last foot lands, in the
   // frame of the support left as it stood when the first foot left it.
   let gait: ReturnType<typeof planned> = planned(to);
-  if (gait.value === null) return withContactWarnings(noHumanMotionValue(gait), { warnings });
+  if (gait.value === null)
+    return withContactWarnings(noHumanMotionValue(gait), { warnings });
   let walked: IAutoMovieMotionHumanActionPlan = gait.value;
   let land: number = touchdowns(walked);
   let leave: number = land;
   let plants: IHumanSupportStepPlantsAssigned;
-  for (let pass: number = 0; ; ++pass) {
+  for (let pass: number = 0;; ++pass) {
     warnings.push(...(gait.warnings ?? []));
     const assigned: ReturnType<typeof assign> = assign(walked, land, leave);
     warnings.push(...(assigned.warnings ?? []));
@@ -400,8 +409,10 @@ export function HumanSupportStep(
     // the destination that the refused stride would have reached.
     if (!gait.success || pass === 2) break;
     leave = arriving(plants, land);
-    gait = planned(prepareMoved(from, leave)(0, prepareMoved(onto, 0)(land, to)));
-    if (gait.value === null) return withContactWarnings(noHumanMotionValue(gait), { warnings });
+    gait =
+      planned(prepareMoved(from, leave)(0, prepareMoved(onto, 0)(land, to)));
+    if (gait.value === null)
+      return withContactWarnings(noHumanMotionValue(gait), { warnings });
     walked = gait.value;
     land = touchdowns(walked);
   }

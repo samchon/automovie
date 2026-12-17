@@ -224,7 +224,9 @@ export function splitFractureArchetype<Id extends string, Dimension extends stri
   const value: AutoMovieArchetypeFracture.IBroken<Id, Dimension> = {
     remainder: remainder?.value ?? null,
     fragments: fragments.map(
-      (f: FragmentRecord): AutoMovieArchetypeFracture.IFragment<Dimension, Id> => ({
+      (
+        f: FragmentRecord,
+      ): AutoMovieArchetypeFracture.IFragment<Dimension, Id> => ({
         ...f,
         velocity: { ...velocity },
       }),

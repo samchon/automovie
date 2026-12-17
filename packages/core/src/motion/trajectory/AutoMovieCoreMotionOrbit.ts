@@ -329,7 +329,9 @@ export namespace AutoMovieCoreMotionOrbit {
       | IAutoMovieResult.ISuccess<IElements, never>
       | IKernelRefusal<RefusalKind> =
       prepareReadOrbitalElements(mu);
-    return (state: IState): IAutoMovieResult<IElements, IAutoMovieCoreKernelError<RefusalKind>, null> =>
+    return (
+      state: IState,
+    ): IAutoMovieResult<IElements, IAutoMovieCoreKernelError<RefusalKind>, null> =>
       admitKernelResult(read(state));
   }
 

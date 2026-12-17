@@ -34,7 +34,8 @@ export function prepareGripFits(
   const stances: IGripFits[] = (fixed[source] ??= []);
   // Ordinary and widened searches can alternate while trying successive
   // stances. Keep their cursor on the pass, separate from the shared fits.
-  const cursors: NonNullable<IFixedHumanHandover["gripOrdinals"]> = handover.gripOrdinals ??= {};
+  const cursors: NonNullable<IFixedHumanHandover["gripOrdinals"]> = handover.gripOrdinals ??=
+    {};
   return (pose: IAutoMoviePose, fit: GraspStance): GraspStance => {
     const ordinal: number = cursors[source] ?? 0;
     cursors[source] = ordinal + 1;
@@ -44,28 +45,40 @@ export function prepareGripFits(
       return bind(current);
     }
     const prior: IGripFits | undefined = stances[ordinal];
-    if (prior === undefined || prior.body !== body || !matches(prior.pose, pose))
+    if (
+      prior === undefined ||
+      prior.body !== body ||
+      !matches(prior.pose, pose)
+    )
       return fit;
     return bind(prior);
 
     function bind(stance: IGripFits): GraspStance {
       const next: Record<AutoMovieHumanSide, number> = { left: 0, right: 0 };
-      return (limbs: IAutoMovieMotionHumanPosture["limbs"]): IAutoMovieMotionHumanResolveHumanPosture.ISeeded => {
+      return (
+        limbs: IAutoMovieMotionHumanPosture["limbs"],
+      ): IAutoMovieMotionHumanResolveHumanPosture.ISeeded => {
         const { leftArm, rightArm } = limbs;
         if (limbs.leftLeg !== undefined || limbs.rightLeg !== undefined ||
             (leftArm !== undefined && rightArm !== undefined))
           return fit(limbs);
         const goal: IAutoMovieHumanLimbGoal | undefined = leftArm ?? rightArm;
         if (goal === undefined) return fit(limbs);
-        const side: AutoMovieHumanSide = leftArm === undefined ? "right" : "left";
+        const side: AutoMovieHumanSide = leftArm === undefined
+          ? "right"
+          : "left";
         const row: IGripReading[] = stance.arms[side];
         if (placing) {
-          const fitted: IAutoMovieMotionHumanResolveHumanPosture.ISeeded = fit(limbs);
+          const fitted: IAutoMovieMotionHumanResolveHumanPosture.ISeeded = fit(
+            limbs,
+          );
           row.push({ goal, fitted });
           return fitted;
         }
         const earlier: IGripReading | undefined = row[next[side]++];
-        return earlier !== undefined && same(earlier.goal, goal) ? earlier.fitted : fit(limbs);
+        return earlier !== undefined && same(earlier.goal, goal)
+          ? earlier.fitted
+          : fit(limbs);
       };
     }
   };

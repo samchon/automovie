@@ -1,4 +1,7 @@
-import type { IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanCrawl } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanCrawl,
+} from "@automovie/interface";
 
 import { prepareCrawl } from "./prepareCrawl";
 

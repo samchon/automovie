@@ -14,13 +14,21 @@ export function preparePattern(
   cycles: number,
   extent: number,
   additive: boolean,
-): (joints: GestureJointAngles, u: number, envelope: number) => GestureJointAngles {
+): (
+  joints: GestureJointAngles,
+  u: number,
+  envelope: number,
+) => GestureJointAngles {
   const turn: number = 2 * Math.PI * cycles;
   const shake: ReturnType<typeof prepareOscillation> =
     prepareOscillation(cycles);
   switch (kind) {
     case "nod":
-      return (joints: GestureJointAngles, u: number, envelope: number): GestureJointAngles => {
+      return (
+        joints: GestureJointAngles,
+        u: number,
+        envelope: number,
+      ): GestureJointAngles => {
         const a: number = envelope * extent;
         write(
           joints,
@@ -33,7 +41,11 @@ export function preparePattern(
         return joints;
       };
     case "shakeHead":
-      return (joints: GestureJointAngles, u: number, envelope: number): GestureJointAngles => {
+      return (
+        joints: GestureJointAngles,
+        u: number,
+        envelope: number,
+      ): GestureJointAngles => {
         const a: number = envelope * extent;
         write(
           joints,
@@ -46,7 +58,11 @@ export function preparePattern(
         return joints;
       };
     case "shrug":
-      return (joints: GestureJointAngles, _u: number, envelope: number): GestureJointAngles => {
+      return (
+        joints: GestureJointAngles,
+        _u: number,
+        envelope: number,
+      ): GestureJointAngles => {
         const a: number = envelope * extent;
         write(
           joints,
@@ -75,7 +91,11 @@ export function preparePattern(
         return joints;
       };
     case "chinLift":
-      return (joints: GestureJointAngles, _u: number, envelope: number): GestureJointAngles => {
+      return (
+        joints: GestureJointAngles,
+        _u: number,
+        envelope: number,
+      ): GestureJointAngles => {
         const a: number = envelope * extent;
         write(
           joints,
@@ -88,7 +108,11 @@ export function preparePattern(
         return joints;
       };
     case "squareShoulders":
-      return (joints: GestureJointAngles, _u: number, envelope: number): GestureJointAngles => {
+      return (
+        joints: GestureJointAngles,
+        _u: number,
+        envelope: number,
+      ): GestureJointAngles => {
         const a: number = envelope * extent;
         write(
           joints,
@@ -117,7 +141,11 @@ export function preparePattern(
         return joints;
       };
     case "slump":
-      return (joints: GestureJointAngles, _u: number, envelope: number): GestureJointAngles => {
+      return (
+        joints: GestureJointAngles,
+        _u: number,
+        envelope: number,
+      ): GestureJointAngles => {
         const a: number = envelope * extent;
         write(
           joints,

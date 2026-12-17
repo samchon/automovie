@@ -35,7 +35,11 @@ export function maximumInstanceScale(
         Math.abs(instanceSet.variation.scale.max),
       )
     : Math.max(
-        Math.abs(range.min.x), Math.abs(range.min.y), Math.abs(range.min.z),
-        Math.abs(range.max.x), Math.abs(range.max.y), Math.abs(range.max.z),
+        Math.abs(range.min.x),
+        Math.abs(range.min.y),
+        Math.abs(range.min.z),
+        Math.abs(range.max.x),
+        Math.abs(range.max.y),
+        Math.abs(range.max.z),
       );
 }

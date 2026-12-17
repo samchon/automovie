@@ -1,7 +1,11 @@
 import type { IHumanMotionAbortProps } from "../human-refusal-diagnostics/IHumanMotionAbortProps";
 
 /** Describe a negative length using the authored axis and unit. */
-export function nonnegativeHumanVariationFinding(axis: string, value: number, unit: string): IHumanMotionAbortProps | null {
+export function nonnegativeHumanVariationFinding(
+  axis: string,
+  value: number,
+  unit: string,
+): IHumanMotionAbortProps | null {
   return value < 0
     ? {
       kind: "parameter",

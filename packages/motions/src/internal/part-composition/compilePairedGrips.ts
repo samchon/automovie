@@ -5,14 +5,26 @@ import { prepareBuiltinMotion } from "../motion-compiler/prepareBuiltinMotion";
 export function compilePairedGrips<Phase extends string>(
   mode: "layer" | "overlay",
 ): ReturnType<typeof AutoMovieMotionCompiler.human<Phase>> {
-  return prepareBuiltinMotion<Phase>(() => AutoMovieMotionCompiler.human<Phase>({
-    type: "human",
-    timing: { type: "prepared", index: 0 },
-    base: { type: "prepared", index: 0 },
-    parts: [
-      { type: "input", operation: "gripOn", index: 0, ...(mode === "overlay" ? {} : { context: 0 }) },
-      { type: "input", operation: "gripOn", index: 1, ...(mode === "overlay" ? {} : { context: 0 }) },
-    ],
-    policy: mode === "overlay" ? { overlay: true } : {},
-  }));
+  return prepareBuiltinMotion<Phase>(() =>
+    AutoMovieMotionCompiler.human<Phase>({
+      type: "human",
+      timing: { type: "prepared", index: 0 },
+      base: { type: "prepared", index: 0 },
+      parts: [
+        {
+          type: "input",
+          operation: "gripOn",
+          index: 0,
+          ...(mode === "overlay" ? {} : { context: 0 }),
+        },
+        {
+          type: "input",
+          operation: "gripOn",
+          index: 1,
+          ...(mode === "overlay" ? {} : { context: 0 }),
+        },
+      ],
+      policy: mode === "overlay" ? { overlay: true } : {},
+    }),
+  );
 }

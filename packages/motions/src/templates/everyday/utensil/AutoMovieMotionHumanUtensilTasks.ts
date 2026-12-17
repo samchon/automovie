@@ -16,7 +16,6 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import type { AutoMovieMotionHumanChain } from "../../../primitives/human/chain/AutoMovieMotionHumanChain";
 import {
   prepareHumanBottleOpening,
 } from "../../../internal/container-opening/prepareHumanBottleOpening";
@@ -43,6 +42,7 @@ import { prepareHumanWheelReseat } from "../../../internal/workshop-actions/prep
 import {
   prepareHumanWrenchTurn,
 } from "../../../internal/workshop-actions/prepareHumanWrenchTurn";
+import type { AutoMovieMotionHumanChain } from "../../../primitives/human/chain/AutoMovieMotionHumanChain";
 
 /** Action templates for utensils, cleaning implements and workshop tools. */
 export namespace AutoMovieMotionHumanUtensilTasks {
@@ -81,13 +81,19 @@ export namespace AutoMovieMotionHumanUtensilTasks {
       name: "turnFastener",
       template: turnFastener,
       params,
-      demands: [{
-        prop: params.wrench.entity,
-        side: params.side,
-        prepare: (context) => prepareGripSiteDemand(
-          context, params.wrench.site, params.fastener, params.angle,
-        ),
-      }],
+      demands: [
+        {
+          prop: params.wrench.entity,
+          side: params.side,
+          prepare: (context) =>
+            prepareGripSiteDemand(
+              context,
+              params.wrench.site,
+              params.fastener,
+              params.angle,
+            ),
+        },
+      ],
     };
   }
 

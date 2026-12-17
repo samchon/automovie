@@ -158,7 +158,10 @@ export function preparePhysicalContactSupportRows(
             ),
           );
         }
-        function measure(poses: Poses, linearFloor?: (value: number) => number[]): number[] {
+        function measure(
+          poses: Poses,
+          linearFloor?: (value: number) => number[],
+        ): number[] {
           const difference: IAutoMovieVector3 = subtract(
             pointOf(poses[support.bone]!),
             support.point,

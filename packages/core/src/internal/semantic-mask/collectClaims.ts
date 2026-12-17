@@ -15,7 +15,8 @@ export function collectClaims(subject: IAutoMovieRenderSubject): IClaim[] {
   const claims: IClaim[] = [];
   const owned: Set<string> = new Set<string>();
   for (const environment of subject.environments ?? [])
-    for (const claim of environmentClaims(environment, owned)) claims.push(claim);
+    for (const claim of environmentClaims(environment, owned))
+      claims.push(claim);
   for (const node of subject.scene.nodes)
     if (!owned.has(node.id))
       claims.push({

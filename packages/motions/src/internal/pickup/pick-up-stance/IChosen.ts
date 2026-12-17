@@ -1,4 +1,7 @@
-import type { IAutoMovieMotionError, IAutoMovieResult } from "@automovie/interface";
+import type {
+  IAutoMovieMotionError,
+  IAutoMovieResult,
+} from "@automovie/interface";
 
 import type { IRaise as IPickUpLiftRaise } from "../pick-up-lift/IRaise";
 import type { IStance as IPickUpPostureStance } from "../pick-up-posture/IStance";

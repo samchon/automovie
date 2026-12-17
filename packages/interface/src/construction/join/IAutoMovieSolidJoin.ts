@@ -1,15 +1,15 @@
 import type { IAutoMovieGeometryError } from "../../errors/IAutoMovieGeometryError";
 import type { IAutoMovieResult } from "../../errors/IAutoMovieResult";
 import type { AutoMovieVector3Tuple } from "../../geometry/primitive/AutoMovieVector3Tuple";
-import type { IAutoMovieBlendColumn } from "../blend/IAutoMovieBlendColumn";
 import type { IAutoMovieLoftContract } from "../assembly/IAutoMovieLoftContract";
-import type { IAutoMovieSolidHost } from "../solid/IAutoMovieSolidHost";
-import type { IAutoMovieSolidIntersection } from "../solid/IAutoMovieSolidIntersection";
-import type { IAutoMovieSolidJoinWidthLaw } from "./IAutoMovieSolidJoinWidthLaw";
-import type { IAutoMovieSolidRail } from "../solid/IAutoMovieSolidRail";
+import type { IAutoMovieBlendColumn } from "../blend/IAutoMovieBlendColumn";
 import type { IAutoMovieSolidRailLegacyStation } from "../chart/IAutoMovieSolidRailLegacyStation";
 import type { IAutoMovieSolidRailStation } from "../chart/IAutoMovieSolidRailStation";
+import type { IAutoMovieSolidHost } from "../solid/IAutoMovieSolidHost";
+import type { IAutoMovieSolidIntersection } from "../solid/IAutoMovieSolidIntersection";
+import type { IAutoMovieSolidRail } from "../solid/IAutoMovieSolidRail";
 import type { IAutoMovieSolidSurface } from "../solid/IAutoMovieSolidSurface";
+import type { IAutoMovieSolidJoinWidthLaw } from "./IAutoMovieSolidJoinWidthLaw";
 
 /** Kept-side rail joins between a periodic part and a host surface atlas. */
 export namespace IAutoMovieSolidJoin {
@@ -32,7 +32,9 @@ export namespace IAutoMovieSolidJoin {
      * Read the rails at curve parameter t in radians. A successful null means
      * the local solve did not settle on a rail.
      */
-    rail(t: number): IAutoMovieResult<IAutoMovieSolidRail.IRail | null, IAutoMovieGeometryError, null>;
+    rail(
+      t: number,
+    ): IAutoMovieResult<IAutoMovieSolidRail.IRail | null, IAutoMovieGeometryError, null>;
 
     /**
      * Explain the solve at radian parameter t, reporting the quantities
@@ -45,13 +47,17 @@ export namespace IAutoMovieSolidJoin {
      * Read host-first and part-last boundary ribbons at radian parameter t;
      * null means no rail.
      */
-    column(t: number): IAutoMovieResult<IAutoMovieSolidJoin.IColumn | null, IAutoMovieGeometryError, null>;
+    column(
+      t: number,
+    ): IAutoMovieResult<IAutoMovieSolidJoin.IColumn | null, IAutoMovieGeometryError, null>;
 
     /**
      * Sample the host chart loop at count uniform radian parameters from the
      * seed. A successful null means at least one rail did not settle.
      */
-    loop(count: number): IAutoMovieResult<[number, number][] | null, IAutoMovieGeometryError, null>;
+    loop(
+      count: number,
+    ): IAutoMovieResult<[number, number][] | null, IAutoMovieGeometryError, null>;
 
     /**
      * Read current chord laws at radian t, in mm; part is null for a fixed

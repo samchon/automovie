@@ -40,7 +40,8 @@ export function walkCadenceStrikes(
   const lock: number = humanAttributePrepareEffect(
     HUMAN_ATTRIBUTE_EFFECTS.discipline.lock,
   )(context.attributes?.discipline, 1);
-  if (context.random("cadence:lock").float(0) >= lock) return { success: true, value: null };
+  if (context.random("cadence:lock").float(0) >= lock)
+    return { success: true, value: null };
   const placed: ReturnType<typeof walkCadenceBeats> = drill === undefined
     ? walkCadenceBeats(context, cadence)
     : { success: true, value: drill.beats };

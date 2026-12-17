@@ -1,10 +1,9 @@
-
-import type { IAutoMovieHumanArmF1Lines } from "../f1-contracts/IAutoMovieHumanArmF1Lines";
 import { HUMAN_ARM_F1_LINES_FOREARM } from "../../arm/arm-f1-lines/HUMAN_ARM_F1_LINES_FOREARM";
 import { HUMAN_ARM_F1_LINES_HAND } from "../../arm/arm-f1-lines/HUMAN_ARM_F1_LINES_HAND";
 import { HUMAN_ARM_F1_LINES_HUMERUS } from "../../arm/arm-f1-lines/HUMAN_ARM_F1_LINES_HUMERUS";
 import type { IHumanContourSleeveParams } from "../../limbs/contour-sleeve/IHumanContourSleeveParams";
 import { buildHumanContourSleeve } from "../../limbs/contour-sleeve/buildHumanContourSleeve";
+import type { IAutoMovieHumanArmF1Lines } from "../f1-contracts/IAutoMovieHumanArmF1Lines";
 
 /**
  * F1's arm lines: the control points of the arm's sparse 2D view curves for the
@@ -51,7 +50,10 @@ import { buildHumanContourSleeve } from "../../limbs/contour-sleeve/buildHumanCo
  */
 export namespace AutoMovieHumanArmF1Lines {
   // Only tessellate in the reflected metre chart. Keep output vertices in mm.
-  const SLEEVE_FRAME: IHumanContourSleeveParams = { unitScale: 0.001, zSign: -1 };
+  const SLEEVE_FRAME: IHumanContourSleeveParams = {
+    unitScale: 0.001,
+    zSign: -1,
+  };
 
   /** Use the original contour walks between the exact shared shoulder and wrist. */
   export function sleeve(

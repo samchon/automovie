@@ -41,7 +41,14 @@ export function restoreHumanBodyEstimate(
     return {
       success: false,
       value: null,
-      errors: [humanParameterError("syntax", path, expected, "Incompatible survey estimate.")],
+      errors: [
+        humanParameterError(
+          "syntax",
+          path,
+          expected,
+          "Incompatible survey estimate.",
+        ),
+      ],
     };
   }
 }

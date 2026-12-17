@@ -9,6 +9,8 @@ import { pickInspection } from "../diagnostic-overlays/pickInspection";
  * Read the settled scene before inspection changes layers or materials.
  * Include transparent hits and note unreadable surfaces as skipped.
  */
-export function pickRenderInspection(props: AutoMovieRenderInspection.IPickProps): IAutoMovieInspectionPick {
+export function pickRenderInspection(
+  props: AutoMovieRenderInspection.IPickProps,
+): IAutoMovieInspectionPick {
   return pickInspection(props);
 }

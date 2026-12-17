@@ -11,7 +11,12 @@ export const HOE_STROKE: ReturnType<typeof AutoMovieMotionCompiler.human<HoeStro
       timing: { type: "prepared", index: 0 },
       base: { type: "entered", props: {} },
       parts: [
-        { type: "input", operation: "custodyCarry", index: 0, stopOnRefusal: true },
+        {
+          type: "input",
+          operation: "custodyCarry",
+          index: 0,
+          stopOnRefusal: true,
+        },
         { type: "input", operation: "traceAlong", index: 1 },
       ],
       policy: {

@@ -7,9 +7,9 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import type { IMotionDemand } from "../motion-compiler/demand/IMotionDemand";
 import { HUMAN_FOOT_ROTATION_PITCH } from "../foot-support/HUMAN_FOOT_ROTATION_PITCH";
 import { prepareHumanFootOffset } from "../jump/prepareHumanFootOffset";
+import type { IMotionDemand } from "../motion-compiler/demand/IMotionDemand";
 
 /**
  * Raise the heel over the ball (Perry and Burnfield, Gait Analysis, 2nd

@@ -4,17 +4,17 @@ import type {
   IAutoMovieHumanSkinPreparationStage,
 } from "@automovie/interface";
 
-import type { IHumanCaptureSkinFallback } from "./capture/IHumanCaptureSkinFallback";
 import type { IHumanConstructionProfile } from "../internal/construction-profile/IHumanConstructionProfile";
 import { createHumanConstructionProfile } from "../internal/construction-profile/createHumanConstructionProfile";
 import type { IHumanSkinPreparationSpec } from "../internal/skin-rig/archive/IHumanSkinPreparationSpec";
 import { digestHumanSkinSpec } from "../internal/skin-rig/archive/digestHumanSkinSpec";
 import { AutoMovieHumanPreparedSkin } from "../skeleton/skin/AutoMovieHumanPreparedSkin";
 import type { IHumanSkinArchiveHost } from "./IHumanSkinArchiveHost";
-import { summarizeHumanConstruction } from "./summarizeHumanConstruction";
+import type { IHumanCaptureSkinFallback } from "./capture/IHumanCaptureSkinFallback";
 import { readHumanCapturePerson } from "./capture/readHumanCapturePerson";
 import { constructHumanSkinArchiveInputs } from "./constructHumanSkinArchiveInputs";
 import { createHumanSkinArchiveHostBindings } from "./createHumanSkinArchiveHostBindings";
+import { summarizeHumanConstruction } from "./summarizeHumanConstruction";
 
 /**
  * Prepare one realistic skin archive from its pre-realization spec, for the
@@ -57,8 +57,8 @@ export async function prepareHumanSkinArchive(
   const realizationProfile:
     | AutoMovieCoreConstruction.IRealizationProfile
     | undefined = enableRealizationProfile
-    ? AutoMovieCoreConstruction.createRealizationProfile()
-    : undefined;
+      ? AutoMovieCoreConstruction.createRealizationProfile()
+      : undefined;
   const skinSubStages:
     | AutoMovieHumanPreparedSkin.ISubStageProfile[]
     | undefined = enableSkinProfile ? [] : undefined;

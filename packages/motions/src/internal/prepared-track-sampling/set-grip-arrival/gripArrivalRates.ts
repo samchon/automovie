@@ -68,7 +68,11 @@ export function gripArrivalRates(
     prepareReadHumanLimbSeed(body, track.limb)(shown);
   if (closure === null)
     return withContactWarnings(refuseMovingGrip(context, closed, "the wrist has no hinged fit at the moving key"), center);
-  function at(delta: number, near: IAutoMovieSwivelSeed, lower: ReturnType<typeof under>): IAutoMovieResult<IAutoMovieSwivelSeed, IAutoMovieMotionError, null> {
+  function at(
+    delta: number,
+    near: IAutoMovieSwivelSeed,
+    lower: ReturnType<typeof under>,
+  ): IAutoMovieResult<IAutoMovieSwivelSeed, IAutoMovieMotionError, null> {
     if (!lower.success) return lower;
     context.work?.({
       kind: "fit",

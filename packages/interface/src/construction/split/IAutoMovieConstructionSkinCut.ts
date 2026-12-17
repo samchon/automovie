@@ -80,7 +80,9 @@ export namespace IAutoMovieConstructionSkinCut {
      * numbers. A phase between admitted samples can fail if the skin
      * does not cross the surface or is tangent to it.
      */
-    at(phase: number): IAutoMovieResult<IStationJet, IAutoMovieGeometryError, null>;
+    at(
+      phase: number,
+    ): IAutoMovieResult<IStationJet, IAutoMovieGeometryError, null>;
 
     /** The station range of the curve at its admitted phases. */
     reach: IRange;

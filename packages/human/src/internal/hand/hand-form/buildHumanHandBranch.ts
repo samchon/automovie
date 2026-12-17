@@ -95,7 +95,10 @@ export function buildHumanHandBranch(
   const fromAngle: number = angleOf(first);
   const toAngle: number = angleOf(last);
   const direct: number =
-    (((toAngle - fromAngle) % HUMAN_HAND_VECTOR_TWO_PI) + HUMAN_HAND_VECTOR_TWO_PI) %
+    (((toAngle -
+      fromAngle) %
+      HUMAN_HAND_VECTOR_TWO_PI) +
+      HUMAN_HAND_VECTOR_TWO_PI) %
     HUMAN_HAND_VECTOR_TWO_PI;
   function middleOf(turned: number): number {
     return (

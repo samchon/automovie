@@ -68,7 +68,10 @@ export function prepareHumanFlightBouncePart<Instant extends string>(
     surface.rotation,
     { x: 0, y: 1, z: 0 },
   );
-  if (up.y < Math.cos((AutoMovieCoreFilmTolerance.REFINEMENT_ANGLE * Math.PI) / 180))
+  if (
+    up.y <
+    Math.cos((AutoMovieCoreFilmTolerance.REFINEMENT_ANGLE * Math.PI) / 180)
+  )
     return withContactWarnings(flightBounceBedRefusal("the bed must face upward and be level at rest", context.offset + start, surface.position), site);
   const entered: ReturnType<ReturnType<typeof prepareHumanBeneathObservation>> =
     prepareHumanBeneathObservation(context)(start);
@@ -122,7 +125,8 @@ export function prepareHumanFlightBouncePart<Instant extends string>(
         surface.position,
       )
     : undefined;
-  if (end <= start && window !== undefined) return withContactWarnings(window, site, entered, prepared);
+  if (end <= start && window !== undefined)
+    return withContactWarnings(window, site, entered, prepared);
 
   const times: number[] = [start];
   const root: number[] = [];
@@ -170,9 +174,12 @@ export function prepareHumanFlightBouncePart<Instant extends string>(
     writeFlightBounceJoint(root, entry.root);
     writeFlightBounceJoint(prop, frame.position);
   }
-  if (times.length < 2 && refusal !== undefined) return withContactWarnings(refusal, site, entered, prepared);
+  if (times.length < 2 && refusal !== undefined)
+    return withContactWarnings(refusal, site, entered, prepared);
   const until = times.at(-1)!;
-  function position(coefficients: readonly number[]): IAutoMovieMotionHumanPreparedCurve {
+  function position(
+    coefficients: readonly number[],
+  ): IAutoMovieMotionHumanPreparedCurve {
     return { times, width: 3, degree: 3, coefficients };
   }
   const contacts: IAutoMovieMotionHumanContactWindow[] = [];

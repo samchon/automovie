@@ -25,8 +25,7 @@ export function extendConstructionPoleGrid(
     }
   if (bottom !== undefined && bottom < low && low < first) {
     const station = bottom / 2 + low / 2;
-    if (bottom < station && station < low)
-      face.stations = [station, ...rows];
+    if (bottom < station && station < low) face.stations = [station, ...rows];
   }
   if (top !== undefined && top > high && high > last) {
     const station = high / 2 + top / 2;

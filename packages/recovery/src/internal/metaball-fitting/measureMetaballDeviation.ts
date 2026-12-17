@@ -1,6 +1,6 @@
 import type {
-  AutoMovieVector3Tuple as Point,
   IAutoMovieRecoveryMetaball as Artifact,
+  AutoMovieVector3Tuple as Point,
 } from "@automovie/interface";
 
 import type { IMetaballFace } from "./IMetaballFace";
@@ -18,7 +18,8 @@ export function measureMetaballDeviation(
 ): Artifact.IDeviation | null {
   if (!source) return null;
   const areaMm2: number = source.area * 1e6;
-  if (!target) return { rmsMm: null, p95Mm: null, maximumMm: null, areaMm2, uncoveredMm2: areaMm2 };
+  if (!target)
+    return { rmsMm: null, p95Mm: null, maximumMm: null, areaMm2, uncoveredMm2: areaMm2 };
   // One stable ordering of sample ordinals preserves ties and the order of
   // weighted additions without allocating a [distance, weight] pair per probe.
   const surface: Pick<IMetaballSurface, "distance"> = target;
@@ -70,6 +71,11 @@ export function measureMetaballDeviation(
     p95Mm = distances[ordinal]!;
     if (cumulative >= 0.95 * areaMm2) break;
   }
-  return { rmsMm: Math.sqrt(squared / areaMm2), p95Mm, maximumMm: distances[order[order.length - 1]!]!,
-    areaMm2, uncoveredMm2: Math.min(areaMm2, uncoveredMm2) };
+  return {
+    rmsMm: Math.sqrt(squared / areaMm2),
+    p95Mm,
+    maximumMm: distances[order[order.length - 1]!]!,
+    areaMm2,
+    uncoveredMm2: Math.min(areaMm2, uncoveredMm2),
+  };
 }

@@ -14,8 +14,10 @@ import type { IHumanHairFlow } from "./IHumanHairFlow";
  * the midline the contract fixes. `crop` has no part, so its hair leaves the
  * crown's whorl alone.
  */
-export const HUMAN_HAIR_FLOWS: Readonly<Record<AutoMovieHumanHairStyle, IHumanHairFlow>> = Object.freeze({
-  crop: Object.freeze({ part: null, sweep: 0 }),
-  short: Object.freeze({ part: (0.22 + 0.42) / 2, sweep: (0.6 + 0.95) / 2 }),
-  bob: Object.freeze({ part: 0, sweep: (0.35 + 0.85) / 2 }),
-});
+export const HUMAN_HAIR_FLOWS: Readonly<Record<AutoMovieHumanHairStyle, IHumanHairFlow>> = Object.freeze(
+  {
+    crop: Object.freeze({ part: null, sweep: 0 }),
+    short: Object.freeze({ part: (0.22 + 0.42) / 2, sweep: (0.6 + 0.95) / 2 }),
+    bob: Object.freeze({ part: 0, sweep: (0.35 + 0.85) / 2 }),
+  },
+);

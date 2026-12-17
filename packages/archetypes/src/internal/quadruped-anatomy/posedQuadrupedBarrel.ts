@@ -22,7 +22,10 @@ import type { QuadrupedBarrelPart } from "./QuadrupedBarrelPart";
  * @throws {IAutoMovieArchetypeError} When the animal is no quadruped's.
  * @throws {RangeError} When the animal has no transformed part of that id.
  */
-export function posedQuadrupedBarrel(animal: IQuadrupedBarrelAnimal, id: QuadrupedBarrelPart): IQuadrupedBarrelBar {
+export function posedQuadrupedBarrel(
+  animal: IQuadrupedBarrelAnimal,
+  id: QuadrupedBarrelPart,
+): IQuadrupedBarrelBar {
   const barrel: AutoMovieArchetypeQuadrupedBody.IBarrelPart =
     QuadrupedRecord(animal).barrel[id];
   const part: IAutoMovieModelPart | undefined = animal.parts.find(

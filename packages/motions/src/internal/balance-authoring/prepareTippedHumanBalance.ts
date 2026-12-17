@@ -22,7 +22,9 @@ export function prepareTippedHumanBalance(
 ) => IAutoMovieMotionHumanPosture {
   const m: IAutoMovieMotionHumanActionContext["body"]["measure"] =
     context.body.measure;
-  const height: number = HUMAN_BALANCE_HAT_CENTRE * (m.shoulderHeight - m.hipHeight);
+  const height: number = HUMAN_BALANCE_HAT_CENTRE *
+    (m.shoulderHeight -
+    m.hipHeight);
   function angle(shift: number): number {
     const sine: number = shift / (HUMAN_BALANCE_HAT_MASS * height);
     return (Math.asin(Math.max(-1, Math.min(1, sine))) * 180) / Math.PI;

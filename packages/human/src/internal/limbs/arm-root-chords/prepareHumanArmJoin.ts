@@ -33,7 +33,9 @@ export function prepareHumanArmJoin(
   // Each side stores one JS array of exactly sampleCount entries.
   if (root.chords.sampleCount > 0xffff_ffff)
     throw new Error("arm root sampleCount exceeds array capacity");
-  const profile: IHumanArmRootChordsResult = buildHumanArmRootChords(root.chords);
+  const profile: IHumanArmRootChordsResult = buildHumanArmRootChords(
+    root.chords,
+  );
   for (const values of [profile.chords, profile.hostChords])
     for (const width of values)
       if (!(width > 0 && Number.isFinite(width)))

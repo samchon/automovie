@@ -154,7 +154,11 @@ export function prepareCurlChainUntilContact(
         if (member === undefined || member[idx] === true)
           out.push(idx === link.index ? trial : joints[idx]!);
       }
-      if (previous === undefined && (member === undefined || member[link.index] === true))
+      if (
+        previous === undefined &&
+        (member === undefined ||
+        member[link.index] === true)
+      )
         out.push(trial);
       return out;
     }
@@ -173,7 +177,10 @@ export function prepareCurlChainUntilContact(
     // use the enlarged phalanx radius in both broad and narrow phases.
       const gaps: readonly (readonly DigitColliderGap[])[] = distances.map(
       (
-        prepared: (bone: AutoMovieHumanoidBone, radius: number) => DigitColliderGap,
+        prepared: (
+          bone: AutoMovieHumanoidBone,
+          radius: number,
+        ) => DigitColliderGap,
         c: number,
       ): readonly DigitColliderGap[] =>
         chain.bones.map(
@@ -233,7 +240,9 @@ export function prepareCurlChainUntilContact(
           for (let c: number = 0; c < count; c++) {
             const box: IAutoMoviePhysicalShapeBounds.IResult | null = boxes[c]!;
             const bound: number =
-            box === null ? -Infinity : segmentBoxBound(box, a, to) - (radius + (margins?.[c] ?? 0));
+            box === null
+              ? -Infinity
+              : segmentBoxBound(box, a, to) - (radius + (margins?.[c] ?? 0));
             bounds[c] = bound;
             if (bound < nearest) {
               nearest = bound;

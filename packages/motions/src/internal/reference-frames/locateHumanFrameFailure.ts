@@ -11,7 +11,9 @@ export function locateHumanFrameFailure(
 ): IAutoMovieResult.IFailure<null, IAutoMovieMotionError> {
   return {
     ...failure,
-    errors: failure.errors.map((error: IAutoMovieMotionError): IAutoMovieMotionError => {
+    errors: failure.errors.map((
+      error: IAutoMovieMotionError,
+    ): IAutoMovieMotionError => {
       const subject: string = error.location?.subject ?? (error.performer || performer);
       return {
         ...error,

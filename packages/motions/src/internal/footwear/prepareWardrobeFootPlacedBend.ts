@@ -17,7 +17,9 @@ export function prepareWardrobeFootPlacedBend(
   posture: IAutoMovieMotionHumanPosture,
 ) => (wrist: IAutoMovieMotionHumanHand.IWrist) => IAutoMovieVector3 {
   const support = prepareWardrobeFootSupport(body);
-  const bend: (placed: Parameters<ReturnType<typeof AutoMovieMotionHumanBend.prepareSolveAt>>[0]) => AutoMovieMotionHumanBend.PlacedPresetReader = AutoMovieMotionHumanBend.prepareSolveAt(
+  const bend: (
+    placed: Parameters<ReturnType<typeof AutoMovieMotionHumanBend.prepareSolveAt>>[0],
+  ) => AutoMovieMotionHumanBend.PlacedPresetReader = AutoMovieMotionHumanBend.prepareSolveAt(
     {
       body,
       side: hand,

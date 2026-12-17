@@ -1,4 +1,7 @@
-import type { AutoMovieHumanSide, AutoMovieHumanoidBone } from "@automovie/interface";
+import type {
+  AutoMovieHumanSide,
+  AutoMovieHumanoidBone,
+} from "@automovie/interface";
 
 import { readHumanDigitBones } from "../hand-kinematics/readHumanDigitBones";
 import { SIDES } from "../reference-frames/SIDES";

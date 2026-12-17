@@ -23,7 +23,9 @@ export function readArchetypeContactModel(
       const inputs: Record<string, string | null> = {
         placement,
         transform: JSON.stringify(part.transform),
-        geometry: part.geometry.type === "primitive" ? JSON.stringify(part.geometry.shape) : null,
+        geometry: part.geometry.type === "primitive"
+          ? JSON.stringify(part.geometry.shape)
+          : null,
       };
       if (part.material !== null) {
         inputs.material = part.material;

@@ -60,7 +60,9 @@ export function planMotionCaptureProps(
     performers: capture.performers.map(figure),
     ...(capture.spheres === undefined ? {} : {
       spheres: capture.spheres.map(
-        ({ id, radius, color, centre }: IMotionCaptureCase.ISphere): IMotionCaptureProps.ISphere => ({
+        (
+          { id, radius, color, centre }: IMotionCaptureCase.ISphere,
+        ): IMotionCaptureProps.ISphere => ({
           id,
           radius,
           color,
@@ -70,7 +72,9 @@ export function planMotionCaptureProps(
     }),
     ...(capture.solids === undefined ? {} : {
       solids: capture.solids.map(
-        ({ id, color, shapes, frame }: IMotionCaptureCase.ISolid): IMotionCaptureProps.ISolid => ({
+        (
+          { id, color, shapes, frame }: IMotionCaptureCase.ISolid,
+        ): IMotionCaptureProps.ISolid => ({
           id,
           color,
           shapes: [...shapes],

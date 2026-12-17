@@ -1,15 +1,14 @@
 import { AutoMovieHostTest } from "../../testing/AutoMovieHostTest";
-
 import { selectProductionTestFiles } from "./selectProductionTestFiles";
 export async function runTestCommand(
   root: string,
   args: readonly string[],
   write: (text: string) => void = (text: string): void => {
-    process.stdout.write(text);
-  },
+  process.stdout.write(text);
+},
   error: (text: string) => void = (text: string): void => {
-    process.stderr.write(text);
-  },
+  process.stderr.write(text);
+},
 ): Promise<number> {
   const { executed, failures, elapsed }: AutoMovieHostTest.IReport =
     await AutoMovieHostTest.run(root, {

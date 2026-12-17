@@ -10,7 +10,10 @@ import { onGrid } from "./onGrid";
  * `direction` rounds as in `roundMotionKeyFraction`, decided by exact
  * integer-square comparisons.
  */
-export function sqrtMotionKeyFraction(a: IMotionKeyFraction, direction: -1 | 0 | 1): number {
+export function sqrtMotionKeyFraction(
+  a: IMotionKeyFraction,
+  direction: -1 | 0 | 1,
+): number {
   if (a.numerator === 0n) return 0;
   const grid: number = Math.max(-1074, Math.floor(exponent(a) / 2) - 52);
   if (grid > 971) return direction < 0 ? Number.MAX_VALUE : Infinity;

@@ -4,8 +4,8 @@ import type { IAutoMovieMotionError } from "../../../errors/IAutoMovieMotionErro
 import type { IAutoMovieResult } from "../../../errors/IAutoMovieResult";
 import type { IAutoMovieRigidTransform } from "../../../geometry/primitive/IAutoMovieRigidTransform";
 import type { IAutoMovieVector3 } from "../../../geometry/primitive/IAutoMovieVector3";
-import type { IAutoMovieMotionEntityPlan } from "./IAutoMovieMotionEntityPlan";
 import type { IAutoMovieMotionProfile } from "../../profile/IAutoMovieMotionProfile";
+import type { IAutoMovieMotionEntityPlan } from "./IAutoMovieMotionEntityPlan";
 
 /**
  * Data contracts of the fixture laws (`AutoMovieMotionFixture`): a running

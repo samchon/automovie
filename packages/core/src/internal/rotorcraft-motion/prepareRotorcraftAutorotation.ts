@@ -6,9 +6,9 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieCoreKeyframeSearch } from "../../math/optimization/AutoMovieCoreKeyframeSearch";
 import { AutoMovieCoreQuaternion as Q } from "../../math/algebra/AutoMovieCoreQuaternion";
 import { AutoMovieCoreVector3 as V } from "../../math/algebra/AutoMovieCoreVector3";
+import { AutoMovieCoreKeyframeSearch } from "../../math/optimization/AutoMovieCoreKeyframeSearch";
 import { AutoMovieCoreEnvelope as Envelope } from "../../motion/evaluation/AutoMovieCoreEnvelope";
 import type { AutoMovieCoreMotionRotorcraft as Rotorcraft } from "../../motion/evaluation/AutoMovieCoreMotionRotorcraft";
 import { prepareMinimumJerk } from "../keyframes/motion-sampling/prepareMinimumJerk";
@@ -30,7 +30,11 @@ export function prepareRotorcraftAutorotation(
   const start: number = props.time;
   const end: number = touchdown.time;
   const flareHeight: number = props.ground + props.flare;
-  if (props.flare <= 0 || flare.position.y !== flareHeight || props.position.y <= flareHeight)
+  if (
+    props.flare <= 0 ||
+    flare.position.y !== flareHeight ||
+    props.position.y <= flareHeight
+  )
     return refuseKernel(
       "height",
       "keys[0].position.y",
@@ -260,7 +264,9 @@ export function prepareRotorcraftAutorotation(
     },
   };
 
-  function prepareHold(key: Rotorcraft.IAutorotationKey): () => IAutoMovieMotionFrameSample {
+  function prepareHold(
+    key: Rotorcraft.IAutorotationKey,
+  ): () => IAutoMovieMotionFrameSample {
     const rotation: IAutoMovieQuaternion = rotationAt(key.pitch);
     return (): IAutoMovieMotionFrameSample => ({
       transform: { position: V.copy(key.position), rotation: Q.copy(rotation) },

@@ -13,7 +13,13 @@ export const compileFloorLieOnSurface: ReturnType<typeof AutoMovieMotionCompiler
       policy: {
         decisive: "settled",
         interrupts: {
-          any: [{ window: { start: "settled", end: 1 }, kind: "inertialize", entry: 0 }],
+          any: [
+            {
+              window: { start: "settled", end: 1 },
+              kind: "inertialize",
+              entry: 0,
+            },
+          ],
         },
       },
     }),

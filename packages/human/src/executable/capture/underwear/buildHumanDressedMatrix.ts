@@ -43,21 +43,24 @@ export function buildHumanDressedMatrix(
   const pilot: IHumanAppearanceLook | undefined = author === undefined
     ? HUMAN_APPEARANCE_LOOKS.find((entry) => entry.name === "brown crop")
     : undefined;
-  if (author === undefined && pilot === undefined) throw new Error("Missing the dressed hair look.");
+  if (author === undefined && pilot === undefined)
+    throw new Error("Missing the dressed hair look.");
   const start: number = performance.now();
   const readSource = prepareHumanDrawSource(mounts.textured?.sources);
   const paint: IHumanSkinPaint | undefined = mounts.textured === undefined
     ? prepareHumanSkinAppearance(prepared)(
-      author === undefined ? HUMAN_DRESSED_PIGMENTATION : author.pigmentation,
-      author?.appearance?.skin,
-    ) : undefined;
+        author === undefined ? HUMAN_DRESSED_PIGMENTATION : author.pigmentation,
+        author?.appearance?.skin,
+      )
+    : undefined;
   const layers: { dispose(): void }[] = [];
 
   function release(): void {
     const failures: unknown[] = [];
     while (layers.length !== 0)
-      try { layers.pop()!.dispose(); }
-      catch (error) { failures.push(error); }
+      try {
+      layers.pop()!.dispose(); } catch (error) {
+      failures.push(error); }
     if (failures.length !== 0)
       throw new AggregateError(failures, "Dressed layer disposal failed.");
   }
@@ -68,13 +71,27 @@ export function buildHumanDressedMatrix(
       layers.push(skin);
       skin.apply(paint);
     }
-    const appearance: IHumanAppearanceMount = mounts.appearance(prepared, instance, readSource);
+    const appearance: IHumanAppearanceMount = mounts.appearance(
+      prepared,
+      instance,
+      readSource,
+    );
     layers.push(appearance);
-    appearance.apply(author === undefined ? pilot!.choice : author.appearance, "cards");
-    const lashes: IHumanLashMount = mounts.lashes(prepared, instance, readSource);
+    appearance.apply(
+      author === undefined ? pilot!.choice : author.appearance,
+      "cards",
+    );
+    const lashes: IHumanLashMount = mounts.lashes(
+      prepared,
+      instance,
+      readSource,
+    );
     layers.push(lashes);
     const outcome: IHumanLashOutcome = lashes.apply(
-      author === undefined ? HUMAN_DRESSED_LASH_PAIR : author.appearance?.lashPair, "tube",
+      author === undefined
+        ? HUMAN_DRESSED_LASH_PAIR
+        : author.appearance?.lashPair,
+      "tube",
     );
     // A capture record keeps only the message, so it names every fault.
     if (!outcome.success)
@@ -92,7 +109,10 @@ export function buildHumanDressedMatrix(
       ...args: Parameters<IHumanDressedMounts["garment"]>
     ): { update(): void; dispose(): void } => {
       const fitted: ReturnType<IHumanDressedMounts["garment"]> = mounts.garment(
-        args[0], args[1], args[2], readSource,
+        args[0],
+        args[1],
+        args[2],
+        readSource,
       );
       return {
         update(): void {
@@ -124,7 +144,10 @@ export function buildHumanDressedMatrix(
     try {
       release();
     } catch (cleanup) {
-      throw new AggregateError([error, cleanup], "Dressing failed and released incompletely.");
+      throw new AggregateError(
+        [error, cleanup],
+        "Dressing failed and released incompletely.",
+      );
     }
     throw error;
   }

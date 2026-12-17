@@ -37,7 +37,10 @@ export function prepareProjectSoftBodySkin(
 ): ISoftBodyPreparedSkin {
   const normalSlots: number[] = [];
   const prepareParticles: ISoftBodySkinParticleOpener[] = skin.particles.map(
-    (entry: IAutoMovieSoftSkin.IParticle, index: number): ISoftBodySkinParticleOpener => {
+    (
+      entry: IAutoMovieSoftSkin.IParticle,
+      index: number,
+    ): ISoftBodySkinParticleOpener => {
     const { backStop, open }: ISoftBodyPreparedSkinParticle =
       prepareProjectSoftBodySkinParticle(entry, index);
     if (backStop) normalSlots.push(index);
@@ -47,13 +50,17 @@ export function prepareProjectSoftBodySkin(
 
   function open(): ISoftBodySkinProjection {
     const particles: ISoftBodySkinOpenParticle[] = prepareParticles.map(
-      ({ particle, open }: ISoftBodySkinParticleOpener): ISoftBodySkinOpenParticle => ({
+      (
+        { particle, open }: ISoftBodySkinParticleOpener,
+      ): ISoftBodySkinOpenParticle => ({
         particle,
         ...open(),
       }),
     );
     const backStops: ISoftBodySkinPlacedBackStop[] = particles.flatMap(
-      ({ particle, placeBackStop }: ISoftBodySkinOpenParticle): ISoftBodySkinPlacedBackStop[] =>
+      (
+        { particle, placeBackStop }: ISoftBodySkinOpenParticle,
+      ): ISoftBodySkinPlacedBackStop[] =>
         placeBackStop === undefined ? [] : [{ particle, placeBackStop }],
     );
     return {

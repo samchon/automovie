@@ -23,8 +23,8 @@ import type { AutoMovieMotionHumanFingerActs } from "../../templates/interaction
 import { admitHumanEntryFreeHand } from "../action-entry/admitHumanEntryFreeHand";
 import { readHumanPropBinding } from "../human-performance-reading/readHumanPropBinding";
 import { admitHumanNumericRange } from "../human-refusal-diagnostics/admitHumanNumericRange";
-import { prepareHeldTextParts } from "../motion-compiler/composition/prepareHeldTextParts";
 import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
+import { prepareHeldTextParts } from "../motion-compiler/composition/prepareHeldTextParts";
 import { UP } from "../reference-frames/UP";
 import type { IStroke } from "./IStroke";
 
@@ -56,7 +56,11 @@ export function prepareHeldText(
   const site: IAutoMovieAffordance | undefined = found.value.prop.affordances?.find(
     (affordance: IAutoMovieAffordance): boolean => affordance.id === screen,
   );
-  if (site?.kind !== "surface" || site.width === undefined || site.depth === undefined)
+  if (
+    site?.kind !== "surface" ||
+    site.width === undefined ||
+    site.depth === undefined
+  )
     return [refuseHumanMotion({
       kind: "affordance",
       axis: "held.screen",
@@ -74,7 +78,12 @@ export function prepareHeldText(
       rotation: site.frame.rotation,
     },
   };
-  function bind(target: IAutoMovieMotionFrameTarget, axis: string, hover: boolean, time: number): IAutoMovieResult<IAutoMovieMotionFrameTarget, IAutoMovieMotionError, null> {
+  function bind(
+    target: IAutoMovieMotionFrameTarget,
+    axis: string,
+    hover: boolean,
+    time: number,
+  ): IAutoMovieResult<IAutoMovieMotionFrameTarget, IAutoMovieMotionError, null> {
     const base: IAutoMovieMotionFrameTarget = target.type === "offset"
       ? target.of
       : target;

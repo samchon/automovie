@@ -16,7 +16,9 @@ export function prepareRanged(
   solved?: number,
 ) => IAutoMovieMotionHumanPosture {
   if (phase === "landing")
-    return (posture: IAutoMovieMotionHumanPosture): IAutoMovieMotionHumanPosture =>
+    return (
+      posture: IAutoMovieMotionHumanPosture,
+    ): IAutoMovieMotionHumanPosture =>
       posture;
   const range: ReturnType<typeof prepareRangeSteppingFoot> =
     prepareRangeSteppingFoot(body, phase);

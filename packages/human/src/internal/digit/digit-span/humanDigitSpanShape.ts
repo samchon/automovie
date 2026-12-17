@@ -22,7 +22,12 @@ export function humanDigitSpanShape(
 ): IAutoMovieHumanDigitSection.IShape {
   const knots: IAutoMovieHumanDigitSpan.Knots | undefined = input.knots;
   if (knots !== undefined) validateHumanDigitSpanKnots(knots);
-  if (!(input.root > 0 && Number.isFinite(input.root)) || !Number.isFinite(sigma) || !Number.isFinite(input.apex))
+  if (
+    !(input.root > 0 &&
+    Number.isFinite(input.root)) ||
+    !Number.isFinite(sigma) ||
+    !Number.isFinite(input.apex)
+  )
     throw new Error("A digit section requires a positive root and finite inputs");
   const i: number = phalanx === "proximal" ? 0 : phalanx === "middle" ? 1 : 2;
   const u: number = Math.min(1, Math.max(0, sigma));
@@ -46,7 +51,10 @@ export function humanDigitSpanShape(
   const [w, palmar, dorsal]: [number, number, number] = knots === undefined
     ? [scale * at("width"), scale * at("palmar"), scale * at("dorsal")]
     : prepareHumanMeasuredSpan(
-        knots.map((k: IAutoMovieHumanDigitSpan.IKnot, index: number): [number, IAutoMovieHumanDigitSpan.IKnot] => [index, k]),
+        knots.map((
+          k: IAutoMovieHumanDigitSpan.IKnot,
+          index: number,
+        ): [number, IAutoMovieHumanDigitSpan.IKnot] => [index, k]),
         [input.root, scale * knots[0].palmar, scale * knots[0].dorsal],
       )(i + u);
   const side: number = (w * w) / (palmar * dorsal);

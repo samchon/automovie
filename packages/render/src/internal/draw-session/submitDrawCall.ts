@@ -8,19 +8,18 @@ import type {
 } from "@automovie/interface";
 import * as THREE from "three";
 
-import type { AutoMovieRenderFilmAlpha } from "../../scene/lighting/AutoMovieRenderFilmAlpha";
 import { AutoMovieRenderInspection } from "../../scene/inspection/AutoMovieRenderInspection";
 import type { AutoMovieRenderInspectionCamera } from "../../scene/inspection/AutoMovieRenderInspectionCamera";
 import type { IAutoMovieRenderInspectionHandle } from "../../scene/inspection/IAutoMovieRenderInspectionHandle";
+import type { AutoMovieRenderFilmAlpha } from "../../scene/lighting/AutoMovieRenderFilmAlpha";
 import type { IAutoMovieRenderViewerSubjectBounds } from "../../scene/viewer/IAutoMovieRenderViewerSubjectBounds";
 import { resolveInspectionCameraView } from "../camera-inspection/resolveInspectionCameraView";
 import { appendInspectionMarkFindings } from "../diagnostic-overlays/appendInspectionMarkFindings";
 import { renderWithInspectionDiagnostics } from "../diagnostic-overlays/renderWithInspectionDiagnostics";
 import { drawBeautyOverlay } from "../film-compositing/drawBeautyOverlay";
 import { parseInspectionView } from "../inspection-identity/parseInspectionView";
-import type { IFramePicks } from "./IFramePicks";
-import { readFramePicks } from "./readFramePicks";
 import type { IDrawFilm } from "./IDrawFilm";
+import type { IFramePicks } from "./IFramePicks";
 import type { ILoaded } from "./ILoaded";
 import type { IReadDrawResultParts } from "./IReadDrawResultParts";
 import type { ISubmittedDrawCall } from "./ISubmittedDrawCall";
@@ -33,6 +32,7 @@ import { isPlainBeautyRequest } from "./isPlainBeautyRequest";
 import { prepareDrawFilm } from "./prepareDrawFilm";
 import { readDrawPlacementMouths } from "./readDrawPlacementMouths";
 import { readDrawResultParts } from "./readDrawResultParts";
+import { readFramePicks } from "./readFramePicks";
 import { restoreDrawPlacement } from "./restoreDrawPlacement";
 import { updateInspectionTransforms } from "./updateInspectionTransforms";
 
@@ -161,7 +161,7 @@ export async function submitDrawCall(
           call.request.pick,
           delivery || call.omitInspectionDiagnostics === true || diagnostics?.model !== undefined
             ? undefined
-            : diagnostics?.scope ?? placement.name,
+            : (diagnostics?.scope ?? placement.name),
         );
       }
     },

@@ -19,10 +19,14 @@ export function prepareHumanBodyBoundary(
   publication: IAutoMovieHumanBodyTree.IOutput,
   sample?: IHumanBodyBoundarySampler,
   reusable?: ReadonlySet<IAutoMovieLoftChain>,
-): (requests: readonly HumanBodyBoundaryRequest[]) => ReturnType<typeof readHumanBodyBoundary> {
+): (
+  requests: readonly HumanBodyBoundaryRequest[],
+) => ReturnType<typeof readHumanBodyBoundary> {
   let owners: Map<string, IAutoMovieLoftChain | null> | undefined;
   const surfaces: Map<IAutoMovieLoftChain, IAutoMovieSolidSurface> = new Map();
-  return (requests: readonly HumanBodyBoundaryRequest[]): ReturnType<typeof readHumanBodyBoundary> =>
+  return (
+    requests: readonly HumanBodyBoundaryRequest[],
+  ): ReturnType<typeof readHumanBodyBoundary> =>
     readHumanBodyBoundary(publication, requests, owner, bind, sample, reusable);
 
   function owner(name: string): IAutoMovieLoftChain | null | undefined {
@@ -34,11 +38,16 @@ export function prepareHumanBodyBoundary(
     return owners.get(name);
   }
 
-  function bind(chain: IAutoMovieLoftChain): ReturnType<typeof AutoMovieCoreSolidChain.surface> {
+  function bind(
+    chain: IAutoMovieLoftChain,
+  ): ReturnType<typeof AutoMovieCoreSolidChain.surface> {
     const existing: IAutoMovieSolidSurface | undefined = surfaces.get(chain);
     if (existing !== undefined) return { success: true, value: existing };
-    const made: ReturnType<typeof AutoMovieCoreSolidChain.surface> = AutoMovieCoreSolidChain.surface(chain);
-    if (made.success && made.warnings === undefined) surfaces.set(chain, made.value);
+    const made: ReturnType<typeof AutoMovieCoreSolidChain.surface> = AutoMovieCoreSolidChain.surface(
+      chain,
+    );
+    if (made.success && made.warnings === undefined)
+      surfaces.set(chain, made.value);
     return made;
   }
 }

@@ -1,4 +1,7 @@
-import type { IAutoMovieGeometryError, IAutoMovieVector2 } from "@automovie/interface";
+import type {
+  IAutoMovieGeometryError,
+  IAutoMovieVector2,
+} from "@automovie/interface";
 
 import { triangulatePolygon } from "../drawing-triangles/triangulatePolygon";
 import { refuseGeometry } from "../geometry-result/refuseGeometry";
@@ -21,7 +24,9 @@ export function triangulatePanel(
   const { flat, indices } = mesh;
   const corners: number[] = [];
   for (let i: number = 0; i < ring.length; ++i) {
-    const a: IAutoMovieVector2 = flat[ring[(i + ring.length - 1) % ring.length]!]!;
+    const a: IAutoMovieVector2 = flat[ring[(i + ring.length -
+      1) %
+      ring.length]!]!;
     const b: IAutoMovieVector2 = flat[ring[i]!]!;
     const c: IAutoMovieVector2 = flat[ring[(i + 1) % ring.length]!]!;
     const length: number = Math.hypot(c.x - a.x, c.y - a.y);
@@ -30,10 +35,14 @@ export function triangulatePanel(
         (b.x - a.x) * (c.x - b.x) + (b.y - a.y) * (c.y - b.y) <= 0)
       corners.push(i);
   }
-  const polygon: IAutoMovieVector2[] = corners.map((i: number): IAutoMovieVector2 => flat[ring[i]!]!);
+  const polygon: IAutoMovieVector2[] = corners.map(
+    (i: number): IAutoMovieVector2 => flat[ring[i]!]!,
+  );
   const path: string = `panels[${panel}]`;
   if (!(measureDoubledPlanarArea(polygon) > 0)) {
-    errors.push(...refuseGeometry("mesh", "Collapsed or reversed panel", { path }).errors);
+    errors.push(
+      ...refuseGeometry("mesh", "Collapsed or reversed panel", { path }).errors,
+    );
     return;
   }
   const result = triangulatePolygon(polygon);
@@ -57,7 +66,12 @@ export function triangulatePanel(
       const u: number = triangle[j]!;
       const v: number = triangle[(j + 1) % 3]!;
       if ((u + 1) % corners.length === v) {
-        for (let k: number = corners[u]!; k !== corners[v]!; k = (k + 1) % ring.length)
+        for (
+          let k: number = corners[u]!;
+          k !== corners[v]!;
+          k = (k +
+          1) % ring.length
+        )
           cycle.push(ring[k]!);
       } else {
         const key: string = `${Math.min(u, v)}:${Math.max(u, v)}`;
@@ -72,8 +86,12 @@ export function triangulatePanel(
     }
     // Closing a tube can place both copies of a seam vertex in one ear.
     // Give each copy its own spoke to the center through a concentric ring.
-    const boundary: number[] = cycle.filter((i: number): boolean => i < particles.length);
-    const unique: Set<number> = new Set(boundary.map((i: number): number => particles[i]!));
+    const boundary: number[] = cycle.filter(
+      (i: number): boolean => i < particles.length,
+    );
+    const unique: Set<number> = new Set(
+      boundary.map((i: number): number => particles[i]!),
+    );
     let spokes: number[] = cycle;
     if (unique.size < boundary.length) {
       const origin: IAutoMovieVector2 = flat[center]!;
@@ -82,8 +100,14 @@ export function triangulatePanel(
       }));
       for (let k: number = 0; k < cycle.length; ++k) {
         const next: number = (k + 1) % cycle.length;
-        indices.push(cycle[k]!, cycle[next]!, spokes[next]!,
-          cycle[k]!, spokes[next]!, spokes[k]!);
+        indices.push(
+          cycle[k]!,
+          cycle[next]!,
+          spokes[next]!,
+          cycle[k]!,
+          spokes[next]!,
+          spokes[k]!,
+        );
       }
     }
     for (let k: number = 0; k < spokes.length; ++k)

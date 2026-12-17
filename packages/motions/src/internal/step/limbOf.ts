@@ -34,8 +34,10 @@ export function limbOf(
         value: effector.side === "left" ? "leftLeg" : "rightLeg",
       };
     case "held":
-      if (holds.left === effector.prop) return { success: true, value: "leftArm" };
-      if (holds.right === effector.prop) return { success: true, value: "rightArm" };
+      if (holds.left === effector.prop)
+        return { success: true, value: "leftArm" };
+      if (holds.right === effector.prop)
+        return { success: true, value: "rightArm" };
       break;
     case "head":
     case "pelvis":

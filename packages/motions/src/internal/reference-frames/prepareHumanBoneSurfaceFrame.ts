@@ -14,9 +14,13 @@ import type {
 /** Place an authored local surface at the posed bone and keep the outward normal. */
 export function prepareHumanBoneSurfaceFrame(
   surface: IAutoMovieHumanoidSurfaces.IFrame,
-): (bone: Pick<IAutoMovieResolvedBone, "worldRotation" | "worldPosition">) => IAutoMovieRigidTransform {
+): (
+  bone: Pick<IAutoMovieResolvedBone, "worldRotation" | "worldPosition">,
+) => IAutoMovieRigidTransform {
   const forward: IAutoMovieVector3 = surface.forward ?? { x: 1, y: 0, z: 0 };
-  return (bone: Pick<IAutoMovieResolvedBone, "worldRotation" | "worldPosition">): IAutoMovieRigidTransform => {
+  return (
+    bone: Pick<IAutoMovieResolvedBone, "worldRotation" | "worldPosition">,
+  ): IAutoMovieRigidTransform => {
     const turn: IAutoMovieQuaternion = bone.worldRotation;
     const position: IAutoMovieVector3 = AutoMovieCoreVector3.add(
       bone.worldPosition,

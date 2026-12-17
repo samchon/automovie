@@ -22,6 +22,9 @@ export function rateManoeuvre(
       fix: "give a positive radius and an end after the start",
     });
   const value: number =
-    (Math.abs(arc.sweep) * AutoMovieArchetypeUnits.DEGREE) / (arc.end - arc.start);
+    (Math.abs(arc.sweep) *
+      AutoMovieArchetypeUnits.DEGREE) /
+      (arc.end -
+      arc.start);
   return { success: true, value };
 }

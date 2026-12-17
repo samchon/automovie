@@ -15,7 +15,10 @@ export function readOverheadRecipient(
   const { body } = partner;
   const { crown, nape, throat, sternum } = body.surfaces.regions;
   const requested: Set<AutoMovieHumanoidBone> = new Set([
-    crown.bone, nape.bone, throat.bone, sternum.bone,
+    crown.bone,
+    nape.bone,
+    throat.bone,
+    sternum.bone,
   ]);
   const upper: IAutoMovieMotionHumanColliders.ISegment[] = [];
   for (const segment of body.colliders.segments) {

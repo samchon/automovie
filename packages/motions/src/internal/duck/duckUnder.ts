@@ -11,8 +11,8 @@ import type {
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanDefaults } from "../../primitives/human/authoring/variation/AutoMovieMotionHumanDefaults";
 import { AutoMovieMotionHumanFrame } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanFrame";
+import { AutoMovieMotionHumanDefaults } from "../../primitives/human/authoring/variation/AutoMovieMotionHumanDefaults";
 import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
 import { prepareHumanJointTrack } from "../prepared-tracks/prepareHumanJointTrack";
 import { BOWED } from "./BOWED";
@@ -104,7 +104,9 @@ export function duckUnder<Instant extends string>(
   );
   const window: { start: number; end: number } = { start, end };
   const bow: IAutoMovieMotionHumanPreparedTrack[] = BOWED.map(
-    ({ bone, angles }: (typeof BOWED)[number]): IAutoMovieMotionHumanPreparedTrack => {
+    (
+      { bone, angles }: (typeof BOWED)[number],
+    ): IAutoMovieMotionHumanPreparedTrack => {
       const [bent, spread, turned]: IAngles = angles(entry) ?? [0, 0, 0];
       return prepareHumanJointTrack({
         ...window,
@@ -127,7 +129,8 @@ export function duckUnder<Instant extends string>(
   if (drops) {
     const legs: ReturnType<typeof sunk> = sunk(context, keys, window);
     if (legs.warnings !== undefined) warnings.push(...legs.warnings);
-    if (!legs.success) return { ...legs, ...(warnings.length === 0 ? {} : { warnings }) };
+    if (!legs.success)
+      return { ...legs, ...(warnings.length === 0 ? {} : { warnings }) };
     bow.push(...legs.value);
   }
   const value: IAutoMovieMotionHumanPreparedPart = prepareHumanPart({

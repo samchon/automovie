@@ -1,5 +1,5 @@
-import type { IAutoMovieProductionFrameRate } from "../../production/timeline/IAutoMovieProductionFrameRate";
 import type { IAutoMovieProductionVideoProbe } from "../../production/scene/IAutoMovieProductionVideoProbe";
+import type { IAutoMovieProductionFrameRate } from "../../production/timeline/IAutoMovieProductionFrameRate";
 
 /**
  * The exact H.264-in-MP4 picture profile one video deliverable must carry,

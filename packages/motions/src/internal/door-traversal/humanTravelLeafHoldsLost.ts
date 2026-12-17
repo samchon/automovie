@@ -18,9 +18,9 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import type { IHumanGripChoiceChosen } from "../../internal/grasp/IHumanGripChoiceChosen";
 import { AutoMovieMotionHumanFrame } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanFrame";
 import { AutoMovieMotionHumanReach } from "../../primitives/human/authoring/reach/AutoMovieMotionHumanReach";
-import type { IHumanGripChoiceChosen } from "../../internal/grasp/IHumanGripChoiceChosen";
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import { prepareResolveHumanPosture } from "../body-kinematics/prepareResolveHumanPosture";
 import { prepareHumanGripChoice } from "../grasp/prepareHumanGripChoice";
@@ -66,7 +66,8 @@ export function humanTravelLeafHoldsLost(
       time: props.take,
     },
   );
-  if (!gripped.success) return withContactWarnings({ ...gripped, value: null }, opening);
+  if (!gripped.success)
+    return withContactWarnings({ ...gripped, value: null }, opening);
   const chosen: IHumanGripChoiceChosen = gripped.value;
   // The wrist in the site's frame at the take, bound there.
   const point: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
@@ -203,7 +204,8 @@ export function humanTravelLeafHoldsLost(
     const sampled: ReturnType<typeof site> | undefined = t === props.take
       ? undefined
       : site(t);
-    if (sampled?.success === false) return withContactWarnings(sampled, { warnings: observations });
+    if (sampled?.success === false)
+      return withContactWarnings(sampled, { warnings: observations });
     observations.push(...(sampled?.warnings ?? []));
     const now: IAutoMovieRigidTransform = sampled?.value ?? taken;
     frames.set(t, now);
@@ -225,16 +227,24 @@ export function humanTravelLeafHoldsLost(
   // The fit at the knots, and between two knots at the interval's middle
   // wherever the miss there is farther than `HOLD` from the line between
   // its ends (AutoKnots, Vitenti et al. 2024), down to one reading apart.
-  function refine(a: IFittedKnot, b: IFittedKnot): ReturnType<typeof humanTravelLeafHoldsLost> {
-    if (b.time - a.time <= props.tick) return { success: true, value: undefined };
+  function refine(
+    a: IFittedKnot,
+    b: IFittedKnot,
+  ): ReturnType<typeof humanTravelLeafHoldsLost> {
+    if (b.time - a.time <= props.tick)
+      return { success: true, value: undefined };
     const middle: number = (a.time + b.time) / 2;
-    if (middle === a.time || middle === b.time) return { success: true, value: undefined };
+    if (middle === a.time || middle === b.time)
+      return { success: true, value: undefined };
     const sampled: ReturnType<typeof site> = site(middle);
     if (!sampled.success) return sampled;
     observations.push(...(sampled.warnings ?? []));
     const value: IMiss = miss(fit(middle, sampled.value));
     if (value.lost) return { success: true, value: middle };
-    if (Math.abs(value.error - (a.error + b.error) / 2) <= HUMAN_TRAVEL_LEAF_HOLDS_HOLD)
+    if (
+      Math.abs(value.error - (a.error + b.error) / 2) <=
+      HUMAN_TRAVEL_LEAF_HOLDS_HOLD
+    )
       return { success: true, value: undefined };
     const knot: IFittedKnot = { time: middle, ...value };
     const earlier: ReturnType<typeof refine> = refine(a, knot);
@@ -250,17 +260,20 @@ export function humanTravelLeafHoldsLost(
     const sampled: ReturnType<typeof site> | undefined = saved === undefined
       ? site(time)
       : undefined;
-    if (sampled?.success === false) return withContactWarnings(sampled, { warnings: observations });
+    if (sampled?.success === false)
+      return withContactWarnings(sampled, { warnings: observations });
     observations.push(...(sampled?.warnings ?? []));
     const value: IMiss = time === props.take
       ? anchor
       : miss(fit(time, saved ?? sampled!.value));
-    if (value.lost) return withContactWarnings({ success: true, value: time }, { warnings: observations });
+    if (value.lost)
+      return withContactWarnings({ success: true, value: time }, { warnings: observations });
     fitted.push({ time, ...value });
   }
   for (let i: number = 1; i < fitted.length; ++i) {
     const found: ReturnType<typeof refine> = refine(fitted[i - 1]!, fitted[i]!);
-    if (!found.success || found.value !== undefined) return withContactWarnings(found, { warnings: observations });
+    if (!found.success || found.value !== undefined)
+      return withContactWarnings(found, { warnings: observations });
   }
   return withContactWarnings(
     { success: true, value: undefined },

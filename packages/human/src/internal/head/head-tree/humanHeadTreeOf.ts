@@ -8,8 +8,8 @@ import type {
 
 import { humanSeamUnionWidth } from "../../seam/seam-union/humanSeamUnionWidth";
 import { readHumanQuinticShare } from "../../shape-curves/readHumanQuinticShare";
-import { HUMAN_HEAD_PRIOR_PRIOR } from "../head-prior/HUMAN_HEAD_PRIOR_PRIOR";
 import { HUMAN_HEAD_INNER_PARTS_INSET } from "../head-inner-parts/HUMAN_HEAD_INNER_PARTS_INSET";
+import { HUMAN_HEAD_PRIOR_PRIOR } from "../head-prior/HUMAN_HEAD_PRIOR_PRIOR";
 import { HUMAN_MOUTH_PITCH } from "../mouth/HUMAN_MOUTH_PITCH";
 import { HUMAN_HEAD_TREE_COUNT } from "./HUMAN_HEAD_TREE_COUNT";
 import { HUMAN_HEAD_TREE_END } from "./HUMAN_HEAD_TREE_END";
@@ -83,7 +83,10 @@ function join(
   const height: number = lip
     ? HUMAN_MOUTH_PITCH
     : feature.part.name === "nose.lobule"
-      ? Math.min(feature.size.height, feature.part.stations.at(-1)! - feature.contact)
+      ? Math.min(
+          feature.size.height,
+          feature.part.stations.at(-1)! - feature.contact,
+        )
       : feature.size.height;
   // A dome crosses its parent between its base and its apex; a long one
   // is searched across its middle, where its wall stands steepest.
@@ -105,7 +108,9 @@ function join(
     end: HUMAN_HEAD_TREE_END,
   };
   const nose: boolean = feature.part.name === "nose";
-  const count: number = nose ? 2 * HUMAN_HEAD_TREE_COUNT : HUMAN_HEAD_TREE_COUNT;
+  const count: number = nose
+    ? 2 * HUMAN_HEAD_TREE_COUNT
+    : HUMAN_HEAD_TREE_COUNT;
   if (nose && feature.elongated === true) {
     // The arc starts under the tip on the midline. Its opposite point is
     // the root by symmetry. Keep the alar half at its own span: narrowing
@@ -114,7 +119,8 @@ function join(
     // This partition is a geometric construction, not an observed ratio.
     const face = HUMAN_HEAD_PRIOR_PRIOR.face;
     const share: number = face.dorsum[face.profileKnots.indexOf(1)]!;
-    const root: number = humanSeamUnionWidth(height, halfExtent * share) * HUMAN_HEAD_TREE_METRES;
+    const root: number = humanSeamUnionWidth(height, halfExtent * share) *
+      HUMAN_HEAD_TREE_METRES;
     width.caps = Array.from({ length: count }, (_, i): number => {
       const distance: number = Math.abs(i - count / 2);
       return width.cap + (root - width.cap) * readHumanQuinticShare(1 - 4 * distance / count);

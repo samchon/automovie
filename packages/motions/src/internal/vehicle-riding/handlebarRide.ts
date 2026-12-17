@@ -36,14 +36,21 @@ export function handlebarRide(
     "barsHeld",
   );
   if (!clock.success) return clock;
-  const prepare: typeof prepareRidingGrips = posture === "seat" ? prepareSeatedHandlebars : prepareRidingGrips;
+  const prepare: typeof prepareRidingGrips = posture === "seat"
+    ? prepareSeatedHandlebars
+    : prepareRidingGrips;
   return withContactWarnings(
     prepare(context, {
       clocks: [clock.value],
       operands: [
         {
           type: "ride",
-          props: { site, posture, share: 0, ...(posture === "astride" ? { feet } : {}) },
+          props: {
+            site,
+            posture,
+            share: 0,
+            ...(posture === "astride" ? { feet } : {}),
+          },
         },
         ...(posture === "seat" ? plants(feet, "sole") : []),
         ...gripPair(grips, "barsHeld"),

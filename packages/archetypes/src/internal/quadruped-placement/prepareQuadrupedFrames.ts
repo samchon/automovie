@@ -24,7 +24,9 @@ import { QuadrupedRecord } from "./QuadrupedRecord";
 export function prepareQuadrupedFrames(
   source: Pick<AutoMovieArchetype, "parts">,
   bones: readonly AutoMovieArchetypeQuadrupedBody.Bone[],
-): (animal: QuadrupedFramesModel) => readonly (IAutoMovieTransform | undefined)[] {
+): (
+  animal: QuadrupedFramesModel,
+) => readonly (IAutoMovieTransform | undefined)[] {
   const indices: readonly number[] = bones.map(
     (bone: AutoMovieArchetypeQuadrupedBody.Bone): number =>
       source.parts.findIndex(

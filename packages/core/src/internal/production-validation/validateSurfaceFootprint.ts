@@ -62,7 +62,9 @@ export function validateSurfaceFootprint(
       );
     for (let other: number = 0; other < i; ++other) {
       const before: IAutoMovieFootprintRing | null = holes[other]!;
-      if (before !== null && AutoMovieCorePlanarGeometry.polygonsOverlap(hole.plan, before.plan))
+      if (
+        before !== null && AutoMovieCorePlanarGeometry.polygonsOverlap(hole.plan, before.plan)
+      )
         collector.push(
           "type",
           hp,

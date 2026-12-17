@@ -7,7 +7,9 @@ import type { TrajectoryArmGoalBone } from "./TrajectoryArmGoalBone";
  * Parameter side: The arm.
  * Returns: The upper arm, the forearm and the hand.
  */
-export function trajectoryArmGoalBones(side: AutoMovieHumanSide): readonly TrajectoryArmGoalBone[] {
+export function trajectoryArmGoalBones(
+  side: AutoMovieHumanSide,
+): readonly TrajectoryArmGoalBone[] {
   return side === "left"
     ? ["leftUpperArm", "leftLowerArm", "leftHand"]
     : ["rightUpperArm", "rightLowerArm", "rightHand"];

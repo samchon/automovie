@@ -58,7 +58,8 @@ export function solidMeshPlanJoin(
       (component: ISolidMeshPlanComponent): boolean => !component.outer,
     );
     const scans: boolean = index !== undefined && vertices.size >= 16;
-    if (scans && order === undefined) order = solidMeshPlanSortVertices(vertices);
+    if (scans && order === undefined)
+      order = solidMeshPlanSortVertices(vertices);
     const joined: IAutoMovieResult<IAutoMovieSolidMeshConstraints.ISegment, IAutoMovieGeometryError, null> =
       solidMeshPlanBridge(
         vertices,

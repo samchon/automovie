@@ -7,8 +7,8 @@ import type {
 import * as THREE from "three";
 
 import type { IAutoMovieRenderDrawScene } from "../../draw/IAutoMovieRenderDrawScene";
-import type { IAutoMovieRenderInspectionPath } from "../../scene/inspection/IAutoMovieRenderInspectionPath";
 import type { IAutoMovieRenderViewerViewpoint } from "../../scene/camera/IAutoMovieRenderViewerViewpoint";
+import type { IAutoMovieRenderInspectionPath } from "../../scene/inspection/IAutoMovieRenderInspectionPath";
 import { INSPECTION_NAMED_VIEWPOINTS } from "../camera-inspection/INSPECTION_NAMED_VIEWPOINTS";
 import type { IInspectionIdentities } from "../inspection-identity/IInspectionIdentities";
 import { INSPECTION_PALETTE } from "../inspection-identity/INSPECTION_PALETTE";

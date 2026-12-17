@@ -50,7 +50,12 @@ export function prepareHumanLimbTrackResult(
   projection?: typeof prepareProjectHumanLimb,
 ): IAutoMovieResult<IAutoMovieMotionHumanPreparedLimb, IAutoMovieMotionError, null> {
   const fit: ReturnType<typeof prepareFitHumanLimbKey> =
-    prepareFitHumanLimbKey(props, props.keys, props.keys.length > 1, projection);
+    prepareFitHumanLimbKey(
+      props,
+      props.keys,
+      props.keys.length > 1,
+      projection,
+    );
   const fittedKeys: IFittedHumanLimbKey[] = [];
   const warnings: IAutoMovieMotionError[] = [];
   for (const [index, key] of props.keys.entries()) {
@@ -145,8 +150,12 @@ export function prepareHumanLimbTrackResult(
   warnings.push(...(placed?.warnings ?? []));
   if (placed?.success === false)
     return { ...placed, ...(warnings.length === 0 ? {} : { warnings }) };
-  function curve(channel: IHumanKeyTrack): IAutoMovieResult<IAutoMovieMotionHumanPreparedCurve, IAutoMovieMotionError, null> {
-    const read: ReturnType<typeof prepareHumanCurveResult> = prepareHumanCurveResult(channel);
+  function curve(
+    channel: IHumanKeyTrack,
+  ): IAutoMovieResult<IAutoMovieMotionHumanPreparedCurve, IAutoMovieMotionError, null> {
+    const read: ReturnType<typeof prepareHumanCurveResult> = prepareHumanCurveResult(
+      channel,
+    );
     if (read.warnings !== undefined) warnings.push(...read.warnings);
     if (!read.success) return { ...read, warnings };
     return read;
@@ -160,7 +169,9 @@ export function prepareHumanLimbTrackResult(
   if (position === undefined) {
     const path: ReturnType<typeof curve> = curve({
       type: "vector",
-      keys: fitted.map(({ key, rotation }: IFitted): ReturnType<typeof keyHumanLimbPoint> => {
+      keys: fitted.map((
+        { key, rotation }: IFitted,
+      ): ReturnType<typeof keyHumanLimbPoint> => {
         const point: ReturnType<typeof keyHumanLimbPoint> = keyHumanLimbPoint(key);
         if (props.pivot === undefined) return point;
         // Use the displayed key's turn, including any free roll around a bar.
@@ -179,7 +190,9 @@ export function prepareHumanLimbTrackResult(
   }
   const rotation: ReturnType<typeof curve> = curve({
     type: "rotation",
-    keys: fitted.map(({ type, time, rotation }: IFitted): AutoMovieCoreMotionKeyCurve.IRotationKey =>
+    keys: fitted.map((
+      { type, time, rotation }: IFitted,
+    ): AutoMovieCoreMotionKeyCurve.IRotationKey =>
       ({ type, time, value: rotation })),
   });
   if (!rotation.success) return rotation;
@@ -189,7 +202,9 @@ export function prepareHumanLimbTrackResult(
   )) {
     const angles: ReturnType<typeof curve> = curve({
       type: "vector",
-      keys: fitted.map(({ type, time, wristAngles }: IFitted): AutoMovieCoreMotionKeyCurve.IVectorKey =>
+      keys: fitted.map((
+        { type, time, wristAngles }: IFitted,
+      ): AutoMovieCoreMotionKeyCurve.IVectorKey =>
         ({ type, time, value: wristAngles! })),
     });
     if (!angles.success) return angles;
@@ -198,20 +213,28 @@ export function prepareHumanLimbTrackResult(
   const swivel: ReturnType<typeof curve> = curve({
     type: "scalar",
     angle: true,
-    keys: fitted.map(({ type, time, swivel }: IFitted): AutoMovieCoreMotionKeyCurve.IKey =>
+    keys: fitted.map((
+      { type, time, swivel }: IFitted,
+    ): AutoMovieCoreMotionKeyCurve.IKey =>
       ({ type, time, value: swivel })),
   });
   if (!swivel.success) return swivel;
   const twist: ReturnType<typeof curve> = curve({
     type: "scalar",
-    keys: fitted.map(({ type, time, twist }: IFitted): AutoMovieCoreMotionKeyCurve.IKey =>
+    keys: fitted.map((
+      { type, time, twist }: IFitted,
+    ): AutoMovieCoreMotionKeyCurve.IKey =>
       ({ type, time, value: twist })),
   });
   if (!twist.success) return twist;
-  const pole: IAutoMovieMotionHumanPreparedCurve | null = encodeHumanRadians(swivel.value);
+  const pole: IAutoMovieMotionHumanPreparedCurve | null = encodeHumanRadians(
+    swivel.value,
+  );
   if (pole === null)
     return { ...refuseHumanPolynomial(fitted.length), warnings };
-  const axial: IAutoMovieMotionHumanPreparedCurve | null = encodeHumanRadians(twist.value);
+  const axial: IAutoMovieMotionHumanPreparedCurve | null = encodeHumanRadians(
+    twist.value,
+  );
   if (axial === null)
     return { ...refuseHumanPolynomial(fitted.length), warnings };
   const track: IAutoMovieMotionHumanPreparedLimb = {

@@ -171,7 +171,10 @@ export function planVaultTransfers(
         : step;
   }
 
-  function foot(stance: ISupportContactStance, side: AutoMovieHumanSide): ISupportContactPlaced {
+  function foot(
+    stance: ISupportContactStance,
+    side: AutoMovieHumanSide,
+  ): ISupportContactPlaced {
     return stance.contacts.find(
       (contact: ISupportContactPlaced): boolean => contact.part === `${side}Foot`,
     )!;

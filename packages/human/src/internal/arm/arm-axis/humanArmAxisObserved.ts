@@ -76,9 +76,7 @@ export function humanArmAxisObserved(
    */
   function frame(s: number): IObservedFrameResult {
     const u: AutoMovieVector3Jet2 = humanJetUnit(across(s));
-    const normal: AutoMovieVector3Jet2 = humanJetUnit(
-      humanJetCross(up(s), u),
-    );
+    const normal: AutoMovieVector3Jet2 = humanJetUnit(humanJetCross(up(s), u));
     return { origin: origin(s), u, v: humanJetCross(u, normal) };
   }
   return {

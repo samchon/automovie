@@ -4,7 +4,9 @@ import type {
 } from "@automovie/interface";
 
 /** The same wrist and back contacts for timing and playback. */
-export function supportWalkHolds(side: AutoMovieHumanSide): IAutoMovieMotionHumanMeeting.ILinkHold[] {
+export function supportWalkHolds(
+  side: AutoMovieHumanSide,
+): IAutoMovieMotionHumanMeeting.ILinkHold[] {
   const near: AutoMovieHumanSide = side === "left" ? "right" : "left";
   const far: IAutoMovieMotionHumanMeeting.ILinkHold = {
     effector: { type: "hand", side, surface: "grip" },

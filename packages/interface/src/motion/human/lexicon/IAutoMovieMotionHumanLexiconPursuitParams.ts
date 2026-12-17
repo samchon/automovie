@@ -1,5 +1,5 @@
-import type { IAutoMovieMotionHumanApproach } from "../templates/locomotion/IAutoMovieMotionHumanApproach";
 import type { IAutoMovieMotionHumanPursuit } from "../templates/interaction/IAutoMovieMotionHumanPursuit";
+import type { IAutoMovieMotionHumanApproach } from "../templates/locomotion/IAutoMovieMotionHumanApproach";
 
 /**
  * Open parameters of the pursuit lexicon family, keyed by each runtime export

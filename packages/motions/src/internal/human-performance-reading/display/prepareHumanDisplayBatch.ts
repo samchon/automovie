@@ -7,6 +7,7 @@ import type {
 } from "@automovie/interface";
 
 import { findHumanPersonSlot, findHumanPropSlot } from "../../action-placement";
+import { prepareBoneDemands } from "../../body-kinematics/prepareBoneDemands";
 import { prepareHumanGroundFrame } from "../../floor-contact-audit/prepareHumanGroundFrame";
 import { toHumanMotionError } from "../../human-refusal-diagnostics/toHumanMotionError";
 import { preparePlaybackOrdinals } from "../../performance-playback/preparePlaybackOrdinals";
@@ -35,7 +36,6 @@ import { prepareDisplayContacts } from "./prepareDisplayContacts";
 import { prepareDisplayEffector } from "./prepareDisplayEffector";
 import { prepareDisplayEvents } from "./prepareDisplayEvents";
 import { prepareDisplayPerson } from "./prepareDisplayPerson";
-import { prepareBoneDemands } from "../../body-kinematics/prepareBoneDemands";
 import { prepareDisplayPersonSupport } from "./prepareDisplayPersonSupport";
 import { prepareDisplayProp } from "./prepareDisplayProp";
 
@@ -464,7 +464,10 @@ export function prepareHumanDisplayBatch(
       props: shownPropSlots.map((index) => displayedProps[index]!),
     };
   }
-  if (errors.length !== 0 && shownPersonSlots.length + shownPropSlots.length === 0)
+  if (
+    errors.length !== 0 &&
+    shownPersonSlots.length + shownPropSlots.length === 0
+  )
     return { success: false, value: null, errors };
   const value: IAutoMovieMotionHumanPerformance.IDisplayReader = Object.assign(
     read,

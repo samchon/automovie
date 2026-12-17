@@ -22,7 +22,9 @@ export function prepareLineOfSight(
   if (n === 0) return (): undefined => undefined;
   if (n === 1) {
     const { x, y }: AutoMovieCorePhysicalPlanarPolygon.IPoint = polygon[0]!;
-    return (observer): AutoMovieCorePhysicalPlanarPolygonEdges.ILineOfSightResult | undefined =>
+    return (
+      observer,
+    ): AutoMovieCorePhysicalPlanarPolygonEdges.ILineOfSightResult | undefined =>
       x === observer.x && y === observer.y ? undefined : { start: 0, end: 0 };
   }
   if (n === 2) {
@@ -32,7 +34,9 @@ export function prepareLineOfSight(
     const outer: (
       point: AutoMovieCorePhysicalPlanarPolygon.IPoint,
     ) => boolean = prepareOuter(polygon[0]!, polygon[1]!);
-    return (observer): AutoMovieCorePhysicalPlanarPolygonEdges.ILineOfSightResult | undefined => {
+    return (
+      observer,
+    ): AutoMovieCorePhysicalPlanarPolygonEdges.ILineOfSightResult | undefined => {
       if (distance(observer) <= 0) return undefined;
       const onSide: boolean = outer(observer);
       return onSide ? { start: 0, end: 1 } : { start: 1, end: 0 };
@@ -43,7 +47,9 @@ export function prepareLineOfSight(
   ) => boolean)[] = polygon.map((a, i) =>
     prepareOuter(a, polygon[(i + 1) % n]!),
   );
-  return (observer): AutoMovieCorePhysicalPlanarPolygonEdges.ILineOfSightResult | undefined => {
+  return (
+    observer,
+  ): AutoMovieCorePhysicalPlanarPolygonEdges.ILineOfSightResult | undefined => {
     let start: number = -1;
     let end: number = -1;
     let previous: boolean = sees[n - 1]!(observer);

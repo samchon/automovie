@@ -174,7 +174,10 @@ export namespace AutoMovieCoreSpace {
         const probe: IFootprintRingPlacementProbe = { x, y: 0, z };
         for (const closest of nearest) {
           const near: IAutoMovieVector3 = closest(probe);
-          if (Math.hypot(x - near.x, z - near.z) <= AutoMovieCoreFootprintEpsilon)
+          if (
+            Math.hypot(x - near.x, z - near.z) <=
+            AutoMovieCoreFootprintEpsilon
+          )
             return "boundary";
         }
       }
@@ -289,7 +292,9 @@ export namespace AutoMovieCoreSpace {
   }
 
   /** Prepare every authored surface's rings and areas for repeated space queries. */
-  export function prepareSpace(space: IAutoMovieSpace): IAutoMoviePreparedSpace {
+  export function prepareSpace(
+    space: IAutoMovieSpace,
+  ): IAutoMoviePreparedSpace {
     return {
       space,
       surfaces: space.surfaces.map(prepareSurface),

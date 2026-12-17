@@ -1,6 +1,6 @@
+import type { IAutoMovieHumanTrunkColumn } from "../body/IAutoMovieHumanTrunkColumn";
 import type { IAutoMovieHumanArmRootOval } from "./IAutoMovieHumanArmRootOval";
 import type { IAutoMovieHumanShoulderOutline } from "./IAutoMovieHumanShoulderOutline";
-import type { IAutoMovieHumanTrunkColumn } from "../body/IAutoMovieHumanTrunkColumn";
 
 /**
  * Type contracts exchanged by AutoMovieHumanShoulderRing; runtime evaluation

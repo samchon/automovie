@@ -49,7 +49,9 @@ export function prepareEnteredDescent(
   );
   const linear: number = AutoMovieCoreVector3.length(entry.velocity.linear);
   const angular: number = AutoMovieCoreVector3.length(entry.velocity.angular);
-  const attitude: number = (AutoMovieCoreFilmTolerance.REFINEMENT_ANGLE * Math.PI) / 180;
+  const attitude: number = (AutoMovieCoreFilmTolerance.REFINEMENT_ANGLE *
+    Math.PI) /
+    180;
   if (
     entry.supports.length !== 3 ||
     entry.supports.some(({ support }): boolean =>
@@ -89,17 +91,20 @@ export function prepareEnteredDescent(
   const bones: IAutoMovieResolvedBones = body.poseResolution
     .prepareBones(["leftFoot", "rightFoot"])
     .map(pose);
-  const reference: IAutoMovieMotionHumanActionContext = preserveHumanSettlement(context, {
-    ...context,
-    entry: {
-      ...entry,
-      base: { kind: "standing" },
-      posture: standing,
-      pose,
-      feet: { left: foot("left"), right: foot("right") },
-      supports: feet,
+  const reference: IAutoMovieMotionHumanActionContext = preserveHumanSettlement(
+    context,
+    {
+      ...context,
+      entry: {
+        ...entry,
+        base: { kind: "standing" },
+        posture: standing,
+        pose,
+        feet: { left: foot("left"), right: foot("right") },
+        supports: feet,
+      },
     },
-  });
+  );
   const measured = planKneel(
     preserveHumanSettlement(reference, {
       ...reference,
@@ -119,7 +124,9 @@ export function prepareEnteredDescent(
     value: { ...prepareHumanPlan(plan), end: plan.end, interrupts: {} },
   };
 
-  function foot(side: AutoMovieHumanSide): IAutoMovieMotionHumanEntryState.IFoot {
+  function foot(
+    side: AutoMovieHumanSide,
+  ): IAutoMovieMotionHumanEntryState.IFoot {
     const bone: IAutoMovieResolvedBone = bones[AutoMovieCoreBoneIndex[`${side}Foot`]]!;
     return {
       ...entry.feet[side],

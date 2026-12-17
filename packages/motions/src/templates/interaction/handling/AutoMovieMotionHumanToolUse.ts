@@ -1,15 +1,15 @@
 import type {
   AutoMovieHumanSide,
-  IAutoMovieMotionHumanPlaying,
   IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanPlaying,
   IAutoMovieMotionHumanPrepared,
   IAutoMovieMotionHumanUseTool,
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import { useTool as toolUseUseTool } from "../../../internal/tool-use/useTool";
 import { prepareStirDemand } from "../../../internal/tool-use/prepareStirDemand";
+import { useTool as toolUseUseTool } from "../../../internal/tool-use/useTool";
 
 /**
  * Working with a tool held in one hand.

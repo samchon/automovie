@@ -80,7 +80,10 @@ export function admitPhysicalPlaybackMetadata(
   }
   if (owners.some((entry): boolean => entry === undefined))
     return refuse("ownership", undefined, "Missing physical playback initial ownership");
-  if (header.supportWrenches.length > Math.round(header.end * header.rate) * segments.size)
+  if (
+    header.supportWrenches.length >
+    Math.round(header.end * header.rate) * segments.size
+  )
     return refuse("supportWrenches", header.supportWrenches.length, "Malformed physical playback support-wrench budget");
   const parts: (keyof (typeof header.supportWrenches)[number]["requested"])[] = [
     "force",

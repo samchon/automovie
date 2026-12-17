@@ -7,7 +7,10 @@ import { finalGoal as steerAutoMovieCrowdGeometryFinalGoal } from "./finalGoal";
  * Agents ordered by their own data: the canonical order the pass integrates
  * in, so the order given changes nothing.
  */
-export function compare(a: ISteerAutoMovieCrowdGeometryAgent, b: ISteerAutoMovieCrowdGeometryAgent): number {
+export function compare(
+  a: ISteerAutoMovieCrowdGeometryAgent,
+  b: ISteerAutoMovieCrowdGeometryAgent,
+): number {
   const ga: IAutoMovieVector3 = steerAutoMovieCrowdGeometryFinalGoal(a);
   const gb: IAutoMovieVector3 = steerAutoMovieCrowdGeometryFinalGoal(b);
   return (

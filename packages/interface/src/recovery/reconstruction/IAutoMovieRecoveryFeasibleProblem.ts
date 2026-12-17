@@ -12,7 +12,9 @@ export interface IAutoMovieRecoveryFeasibleProblem<State> {
   initial: State;
 
   /** Evaluate the actual fixed-population objective and all nonlinear gates. */
-  evaluate: (state: State) => number | null | IAutoMovieResult.IFailure<null, IAutoMovieRecoveryError.ISceneBudget>;
+  evaluate: (
+    state: State,
+  ) => number | null | IAutoMovieResult.IFailure<null, IAutoMovieRecoveryError.ISceneBudget>;
 
   /** Build the current original-rank-qualified physical and metric model. */
   linearize: (state: State) =>

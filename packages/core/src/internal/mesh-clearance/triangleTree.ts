@@ -8,7 +8,9 @@ import type { ITriangleTree } from "./ITriangleTree";
  * spans and quarter-coordinate centre differences keep ordering arithmetic
  * finite even when the full coordinate range would overflow.
  */
-export function triangleTree(list: IProjectedClearanceTriangle[]): ITriangleTree | null {
+export function triangleTree(
+  list: IProjectedClearanceTriangle[],
+): ITriangleTree | null {
   if (list.length === 0) return null;
   const bounds: number[] = [Infinity, Infinity, -Infinity, -Infinity];
   for (const triangle of list)

@@ -81,7 +81,9 @@ export function prepareRigid(
   // The attachment already maps the prop point to the hand's grip frame.
   // A body socket used as a destination must not turn that frame again.
   const hand = {
-    type: "hand", side: grasp.side, surface: "grip",
+    type: "hand",
+    side: grasp.side,
+    surface: "grip",
     [HUMAN_REACH_GRIP_FRAME]: true,
   } as const;
   return {

@@ -16,8 +16,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanDefaults } from "../../primitives/human/authoring/variation/AutoMovieMotionHumanDefaults";
 import { AutoMovieMotionHumanLimits } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanLimits";
+import { AutoMovieMotionHumanDefaults } from "../../primitives/human/authoring/variation/AutoMovieMotionHumanDefaults";
 import { DOWN } from "../reference-frames/DOWN";
 import { FORWARD } from "../reference-frames/FORWARD";
 import { prepareLiveHumanFrame } from "../reference-frames/prepareLiveHumanFrame";
@@ -118,15 +118,17 @@ export function prepareFoldHumanReach(
   ): IAutoMovieResult<IAutoMovieHumanLimbGoal, IAutoMovieMotionError, null> {
     const at: IAutoMovieVector3 = target.position;
     const observed: ReturnType<typeof linked.at> = linked.at(
-      (): IAutoMovieMotionHumanPosture => posture, t,
+      (): IAutoMovieMotionHumanPosture => posture,
+      t,
     );
     if (!observed.success) return observed;
     const shoulder: IAutoMovieVector3 = observed.value.position;
     const front: IAutoMovieVector3 | undefined =
-      pole === undefined
-        ? readHumanReachForward(posture.yaw)
-        : undefined;
-    function awayFromPole(along: IAutoMovieVector3, joint: IAutoMovieVector3): IAutoMovieVector3 {
+      pole === undefined ? readHumanReachForward(posture.yaw) : undefined;
+    function awayFromPole(
+      along: IAutoMovieVector3,
+      joint: IAutoMovieVector3,
+    ): IAutoMovieVector3 {
       const offset: IAutoMovieVector3 =
         pole === undefined
           ? AutoMovieCoreQuaternion.rotateVector(swing(along), front!)
@@ -142,20 +144,32 @@ export function prepareFoldHumanReach(
       if (AutoMovieCoreVector3.length(square) > 1e-9)
         return AutoMovieCoreVector3.normalize(AutoMovieCoreVector3.scale(square, -1));
       const down: IAutoMovieVector3 = AutoMovieCoreVector3.addScaled(
-        DOWN, along, -AutoMovieCoreVector3.dot(DOWN, along),
+        DOWN,
+        along,
+        -AutoMovieCoreVector3.dot(DOWN, along),
       );
       return AutoMovieCoreVector3.length(down) > 1e-9
         ? AutoMovieCoreVector3.normalize(down)
         : AutoMovieCoreQuaternion.rotateVector(swing(along), FORWARD);
     }
     if (shin !== undefined) {
-      const line: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(at, shoulder);
-      const normal: IAutoMovieVector3 = AutoMovieCoreVector3.length(line) === 0
-        ? DOWN : AutoMovieCoreVector3.normalize(line);
-      const result: ReturnType<typeof shin> = shin(
-        shoulder, at, AutoMovieCoreVector3.scale(awayFromPole(normal, at), -1), t, true,
+      const line: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
+        at,
+        shoulder,
       );
-      return observed.warnings === undefined ? result : { ...result, warnings: observed.warnings };
+      const normal: IAutoMovieVector3 = AutoMovieCoreVector3.length(line) === 0
+        ? DOWN
+        : AutoMovieCoreVector3.normalize(line);
+      const result: ReturnType<typeof shin> = shin(
+        shoulder,
+        at,
+        AutoMovieCoreVector3.scale(awayFromPole(normal, at), -1),
+        t,
+        true,
+      );
+      return observed.warnings === undefined
+        ? result
+        : { ...result, warnings: observed.warnings };
     }
     function distal(joint: IAutoMovieVector3): IAutoMovieVector3 {
       const along: IAutoMovieVector3 = AutoMovieCoreVector3.normalize(

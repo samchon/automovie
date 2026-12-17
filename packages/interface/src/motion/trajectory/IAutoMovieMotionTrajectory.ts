@@ -2,6 +2,7 @@ import type { IAutoMovieConstraintError } from "../../errors/IAutoMovieConstrain
 import type { IAutoMovieErrorRange } from "../../errors/IAutoMovieErrorRange";
 import type { IAutoMovieResult } from "../../errors/IAutoMovieResult";
 import type { IAutoMovieTransform } from "../../geometry/primitive/IAutoMovieTransform";
+import type { IAutoMovieSpeedProfile } from "../profile/IAutoMovieSpeedProfile";
 import type {
   IAutoMovieMotionTrajectoryClothoid,
 } from "./IAutoMovieMotionTrajectoryClothoid";
@@ -11,7 +12,6 @@ import type {
 import type {
   IAutoMovieMotionTrajectoryTurn,
 } from "./IAutoMovieMotionTrajectoryTurn";
-import type { IAutoMovieSpeedProfile } from "../profile/IAutoMovieSpeedProfile";
 
 /**
  * The path a moving entity follows and how fast it goes along it, for any

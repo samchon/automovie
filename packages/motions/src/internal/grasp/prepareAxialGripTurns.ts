@@ -27,7 +27,10 @@ export function prepareAxialGripTurns(
   representative: Map<IAutoMovieMotionHumanHand.IWrist, IAutoMovieMotionHumanHand.IWrist>,
 ): ReturnType<typeof prepareHumanGraspHandTurns> {
   function parallel(direction: IAutoMovieVector3): boolean {
-    const cross: IAutoMovieVector3 = AutoMovieCoreVector3.cross(target.axis, direction);
+    const cross: IAutoMovieVector3 = AutoMovieCoreVector3.cross(
+      target.axis,
+      direction,
+    );
     return cross.x === 0 && cross.y === 0 && cross.z === 0;
   }
   for (const { shape, frame } of target.colliders) {
@@ -45,7 +48,9 @@ export function prepareAxialGripTurns(
     const at: ReturnType<typeof turns> = turns(turn);
     return (tilt: number): IAutoMovieMotionHumanHand.IWrist => {
       const wrist: IAutoMovieMotionHumanHand.IWrist = at(tilt);
-      const previous: IAutoMovieMotionHumanHand.IWrist | undefined = first.get(tilt);
+      const previous: IAutoMovieMotionHumanHand.IWrist | undefined = first.get(
+        tilt,
+      );
       if (previous === undefined) first.set(tilt, wrist);
       else representative.set(wrist, previous);
       return wrist;

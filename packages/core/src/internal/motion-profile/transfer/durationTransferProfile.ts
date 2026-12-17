@@ -81,12 +81,24 @@ export function durationTransferProfile(
         tf - 2 * af) * tf) * Math.abs(jMax) / jMax;
 
       times[0] = (-a0 + aMax) / jMax;
-      times[1] = (-(af_af - a0_a0 + 2 * aMax * aMax + aMin * (aMin - 2 * ad - 3 * aMax) + 2 * jMax * (aMin * tf - vd)) +
+      times[1] = (-(af_af - a0_a0 +
+        2 * aMax * aMax +
+        aMin * (aMin -
+        2 * ad -
+        3 * aMax) +
+        2 * jMax * (aMin * tf -
+        vd)) +
         aMin * h1) / (2 * (aMax - aMin) * jMax);
       times[2] = aMax / jMax;
       times[3] = (aMin - aMax + h1) / (2 * jMax);
       times[4] = -aMin / jMax;
-      times[5] = tf - (times[0] + times[1] + times[2] + times[3] + 2 * times[4] + af / jMax);
+      times[5] =
+        tf - (times[0] +
+        times[1] +
+        times[2] +
+        times[3] +
+        2 * times[4] +
+        af / jMax);
       times[6] = times[4] + af / jMax;
 
       if (check("UDDU", "ACC0_ACC1_VEL", jMax, vMax, vMin, aMax, aMin)) {
@@ -97,15 +109,30 @@ export function durationTransferProfile(
     // Profile UDUD
     if ((-a0 + 4 * aMax - af) / jMax < tf) {
       times[0] = (-a0 + aMax) / jMax;
-      times[1] = (3 * (a0_p4 + af_p4) - 4 * (a0_p3 + af_p3) * aMax - 4 * af_p3 * aMax + 24 * (a0 + af) * aMax * aMax *
-        aMax - 6 * (af_af + a0_a0) * (aMax * aMax - 2 * jMax * vd) + 6 * a0_a0 * (af_af - 2 * af * aMax - 2 * aMax * jMax *
-        tf) - 12 * aMax * aMax * (2 * aMax * aMax - 2 * aMax * jMax * tf + jMax * vd) - 24 * af * aMax * jMax * vd + 12 *
-        jMax_jMax * (2 * aMax * g1 + vd_vd)) / (12 * aMax * jMax * (a0_a0 + af_af - 2 * (a0 + af) * aMax + 2 * (aMax *
+      times[1] = (3 * (a0_p4 +
+        af_p4) - 4 * (a0_p3 +
+        af_p3) * aMax - 4 * af_p3 * aMax + 24 * (a0 +
+        af) * aMax * aMax *
+        aMax - 6 * (af_af +
+          a0_a0) * (aMax * aMax -
+          2 * jMax * vd) + 6 * a0_a0 * (af_af - 2 * af * aMax - 2 * aMax * jMax *
+        tf) - 12 * aMax * aMax * (2 * aMax * aMax - 2 * aMax * jMax * tf +
+          jMax * vd) - 24 * af * aMax * jMax * vd + 12 *
+        jMax_jMax * (2 * aMax * g1 +
+          vd_vd)) / (12 * aMax * jMax * (a0_a0 + af_af - 2 * (a0 +
+          af) * aMax + 2 * (aMax *
         aMax - aMax * jMax * tf + jMax * vd)));
       times[2] = aMax / jMax;
-      times[3] = (-a0_a0 - af_af + 2 * aMax * (a0 + af - 2 * aMax) - 2 * jMax * vd) / (2 * aMax * jMax) + tf;
+      times[3] =
+        (-a0_a0 - af_af + 2 * aMax * (a0 + af -
+        2 * aMax) -
+        2 * jMax * vd) / (2 *
+        aMax *
+        jMax) + tf;
       times[4] = times[2];
-      times[5] = tf - (times[0] + times[1] + times[2] + times[3] + 2 * times[4] - af / jMax);
+      times[5] =
+        tf - (times[0] + times[1] + times[2] + times[3] + 2 * times[4] -
+        af / jMax);
       times[6] = times[4] - af / jMax;
 
       if (check("UDUD", "ACC0_ACC1_VEL", jMax, vMax, vMin, aMax, aMin)) {
@@ -125,15 +152,27 @@ export function durationTransferProfile(
   ): boolean {
     // Profile UDDU
     {
-      const ph1: number = a0_a0 + af_af - aMin * (a0 + 2 * af - aMin) - 2 * jMax * (vd - aMin * tf);
-      const ph2: number = 2 * aMin * (jMax * g1 + af * vd) - aMin * aMin * vd + jMax * vd_vd;
-      const ph3: number = af_af + aMin * (aMin - 2 * af) - 2 * jMax * (vd - aMin * tf);
+      const ph1: number = a0_a0 + af_af -
+        aMin * (a0 + 2 * af -
+        aMin) -
+        2 * jMax * (vd -
+        aMin * tf);
+      const ph2: number = 2 * aMin * (jMax * g1 +
+        af * vd) - aMin * aMin * vd +
+        jMax * vd_vd;
+      const ph3: number = af_af + aMin * (aMin -
+        2 * af) -
+        2 * jMax * (vd -
+        aMin * tf);
 
       const polynom: number[] = new Array<number>(4);
       polynom[0] = (2 * (2 * a0 - aMin)) / jMax;
       polynom[1] = (4 * a0_a0 + ph1 - 3 * a0 * aMin) / jMax_jMax;
       polynom[2] = (2 * a0 * ph1) / (jMax_jMax * jMax);
-      polynom[3] = (3 * (a0_p4 + af_p4) - 4 * (a0_p3 + 2 * af_p3) * aMin + 6 * af_af * (aMin * aMin - 2 * jMax * vd) + 12 *
+      polynom[3] = (3 * (a0_p4 +
+        af_p4) - 4 * (a0_p3 +
+        2 * af_p3) * aMin + 6 * af_af * (aMin * aMin -
+        2 * jMax * vd) + 12 *
         jMax * ph2 + 6 * a0_a0 * ph3) / (12 * jMax_jMax * jMax_jMax);
 
       const t_min: number = -a0 / jMax;
@@ -156,18 +195,39 @@ export function durationTransferProfile(
         // Single Newton step (regarding pd)
         if (Math.abs(a0 + jMax * t) > 16 * Number.EPSILON) {
           const h0: number = jMax * t * t;
-          const orig: number = -pd + (3 * (a0_p4 + af_p4) - 8 * af_p3 * aMin - 4 * a0_p3 * aMin + 6 * af_af * (aMin * aMin +
-            2 * jMax * (h0 - vd)) + 6 * a0_a0 * (af_af - 2 * af * aMin + aMin * aMin + 2 * aMin * jMax * (-2 * t + tf) + 2 *
-            jMax * (5 * h0 - vd)) + 24 * a0 * jMax * t * (a0_a0 + af_af - 2 * af * aMin + aMin * aMin + 2 * jMax * (aMin *
-            (-t + tf) + h0 - vd)) - 24 * af * aMin * jMax * (h0 - vd) + 12 * jMax * (aMin * aMin * (h0 - vd) + jMax * (h0 -
-            vd) * (h0 - vd))) / (24 * aMin * jMax_jMax) + h0 * (tf - t) + tf * v0;
-          const deriv: number = (a0 + jMax * t) * ((a0_a0 + af_af) / (aMin * jMax) + (aMin - a0 - 2 * af) / jMax + (4 * a0 *
+          const orig: number = -pd + (3 * (a0_p4 +
+            af_p4) - 8 * af_p3 * aMin - 4 * a0_p3 * aMin + 6 * af_af * (aMin * aMin +
+            2 * jMax * (h0 -
+              vd)) + 6 * a0_a0 * (af_af - 2 * af * aMin + aMin * aMin + 2 * aMin * jMax * (-2 * t +
+              tf) + 2 *
+            jMax * (5 * h0 -
+              vd)) + 24 * a0 * jMax * t * (a0_a0 + af_af - 2 * af * aMin + aMin * aMin + 2 * jMax * (aMin *
+            (-t +
+              tf) + h0 - vd)) - 24 * af * aMin * jMax * (h0 -
+              vd) + 12 * jMax * (aMin * aMin * (h0 -
+              vd) + jMax * (h0 -
+            vd) * (h0 -
+              vd))) / (24 *
+              aMin *
+              jMax_jMax) + h0 * (tf -
+              t) + tf * v0;
+          const deriv: number = (a0 +
+            jMax * t) * ((a0_a0 +
+            af_af) / (aMin *
+            jMax) + (aMin -
+            a0 -
+            2 * af) / jMax + (4 * a0 *
             t + 2 * h0 - 2 * vd) / aMin + 2 * tf - 3 * t);
 
           t -= orig / deriv;
         }
 
-        const h1: number = -((a0_a0 + af_af) / 2 + jMax * (-vd + 2 * a0 * t + jMax * t * t)) / aMin;
+        const h1: number = -((a0_a0 +
+          af_af) / 2 +
+          jMax * (-vd +
+          2 * a0 * t +
+          jMax * t * t)) /
+          aMin;
 
         times[0] = t;
         times[1] = 0;
@@ -185,16 +245,24 @@ export function durationTransferProfile(
 
     // Profile UDUD
     {
-      const ph1: number = a0_a0 - af_af + (2 * af - a0) * aMax - aMax * aMax - 2 * jMax * (vd - aMax * tf);
+      const ph1: number = a0_a0 - af_af + (2 * af -
+        a0) * aMax -
+        aMax * aMax -
+        2 * jMax * (vd -
+        aMax * tf);
       const ph2: number = aMax * aMax + 2 * jMax * vd;
       const ph3: number = af_af + ph2 - 2 * aMax * (af + jMax * tf);
-      const ph4: number = 2 * aMax * jMax * g1 + aMax * aMax * vd + jMax * vd_vd;
+      const ph4: number = 2 * aMax * jMax * g1 +
+        aMax * aMax * vd +
+        jMax * vd_vd;
 
       const polynom: number[] = new Array<number>(4);
       polynom[0] = (4 * a0 - 2 * aMax) / jMax;
       polynom[1] = (4 * a0_a0 - 3 * a0 * aMax + ph1) / jMax_jMax;
       polynom[2] = (2 * a0 * ph1) / (jMax_jMax * jMax);
-      polynom[3] = (3 * (a0_p4 + af_p4) - 4 * (a0_p3 + 2 * af_p3) * aMax - 24 * af * aMax * jMax * vd + 12 * jMax * ph4 -
+      polynom[3] = (3 * (a0_p4 +
+        af_p4) - 4 * (a0_p3 +
+        2 * af_p3) * aMax - 24 * af * aMax * jMax * vd + 12 * jMax * ph4 -
         6 * a0_a0 * ph3 + 6 * af_af * ph2) / (12 * jMax_jMax * jMax_jMax);
 
       const t_min: number = -a0 / jMax;
@@ -214,7 +282,11 @@ export function durationTransferProfile(
           continue;
         }
 
-        const h1: number = ((a0_a0 - af_af) / 2 + jMax_jMax * t * t - jMax * (vd - 2 * a0 * t)) / aMax;
+        const h1: number = ((a0_a0 -
+          af_af) / 2 + jMax_jMax * t * t -
+          jMax * (vd -
+          2 * a0 * t)) /
+          aMax;
 
         times[0] = t;
         times[1] = 0;
@@ -244,16 +316,31 @@ export function durationTransferProfile(
       return false;
     }
 
-    const ph1: number = 12 * jMax * (-aMax * aMax * vd - jMax * vd_vd + 2 * aMax * jMax * (-pd + tf * vf));
+    const ph1: number = 12 *
+      jMax *
+      (-aMax * aMax * vd - jMax * vd_vd +
+      2 * aMax * jMax * (-pd +
+      tf * vf));
 
     // Profile UDDU
     {
       const polynom: number[] = new Array<number>(4);
       polynom[0] = (2 * aMax) / jMax;
-      polynom[1] = (a0_a0 - af_af + 2 * ad * aMax + aMax * aMax + 2 * jMax * (vd - aMax * tf)) / jMax_jMax;
+      polynom[1] =
+        (a0_a0 - af_af +
+        2 * ad * aMax +
+        aMax * aMax +
+        2 * jMax * (vd -
+        aMax * tf)) / jMax_jMax;
       polynom[2] = 0;
-      polynom[3] = -(-3 * (a0_p4 + af_p4) + 4 * (af_p3 + 2 * a0_p3) * aMax - 12 * a0 * aMax * (af_af - 2 * jMax * vd) + 6 *
-        a0_a0 * (af_af - aMax * aMax - 2 * jMax * vd) + 6 * af_af * (aMax * aMax - 2 * aMax * jMax * tf + 2 * jMax * vd) +
+      polynom[3] = -(-3 * (a0_p4 +
+        af_p4) + 4 * (af_p3 +
+        2 * a0_p3) * aMax - 12 * a0 * aMax * (af_af -
+        2 * jMax * vd) + 6 *
+        a0_a0 * (af_af -
+          aMax * aMax -
+          2 * jMax * vd) + 6 * af_af * (aMax * aMax - 2 * aMax * jMax * tf +
+          2 * jMax * vd) +
         ph1) / (12 * jMax_jMax * jMax_jMax);
 
       const t_min: number = -af / jMax;
@@ -273,17 +360,32 @@ export function durationTransferProfile(
         // Single Newton step (regarding pd)
         if (t > Number.EPSILON) {
           const h1: number = jMax * t * t + vd;
-          const orig: number = (-3 * (a0_p4 + af_p4) + 4 * (af_p3 + 2 * a0_p3) * aMax - 24 * af * aMax * jMax_jMax * t * t -
-            12 * a0 * aMax * (af_af - 2 * jMax * h1) + 6 * a0_a0 * (af_af - aMax * aMax - 2 * jMax * h1) + 6 * af_af *
-            (aMax * aMax - 2 * aMax * jMax * tf + 2 * jMax * h1) - 12 * jMax * (aMax * aMax * h1 + jMax * h1 * h1 + 2 *
-            aMax * jMax * (pd + jMax * t * t * (t - tf) - tf * vf))) / (24 * aMax * jMax_jMax);
-          const deriv: number = -t * (a0_a0 - af_af + 2 * aMax * (ad - jMax * tf) + aMax * aMax + 3 * aMax * jMax * t + 2 *
+          const orig: number = (-3 * (a0_p4 +
+            af_p4) + 4 * (af_p3 +
+            2 * a0_p3) * aMax - 24 * af * aMax * jMax_jMax * t * t -
+            12 * a0 * aMax * (af_af -
+              2 * jMax * h1) + 6 * a0_a0 * (af_af -
+              aMax * aMax -
+              2 * jMax * h1) + 6 * af_af *
+            (aMax * aMax - 2 * aMax * jMax * tf +
+              2 * jMax * h1) - 12 * jMax * (aMax * aMax * h1 + jMax * h1 * h1 + 2 *
+            aMax * jMax * (pd + jMax * t * t * (t -
+              tf) -
+              tf * vf))) / (24 *
+              aMax *
+              jMax_jMax);
+          const deriv: number = -t * (a0_a0 - af_af + 2 * aMax * (ad -
+            jMax * tf) + aMax * aMax + 3 * aMax * jMax * t + 2 *
             jMax * h1) / aMax;
 
           t -= orig / deriv;
         }
 
-        const h1: number = ((a0_a0 - af_af) / 2 + jMax * (jMax * t * t + vd)) / aMax;
+        const h1: number = ((a0_a0 -
+          af_af) / 2 +
+          jMax * (jMax * t * t +
+          vd)) /
+          aMax;
 
         times[0] = (-a0 + aMax) / jMax;
         times[1] = (h1 - aMax) / jMax;
@@ -303,10 +405,19 @@ export function durationTransferProfile(
     {
       const polynom: number[] = new Array<number>(4);
       polynom[0] = (-2 * aMax) / jMax;
-      polynom[1] = -(a0_a0 + af_af - 2 * (a0 + af) * aMax + aMax * aMax + 2 * jMax * (vd - aMax * tf)) / jMax_jMax;
+      polynom[1] =
+        -(a0_a0 + af_af - 2 * (a0 +
+        af) * aMax +
+        aMax * aMax +
+        2 * jMax * (vd -
+        aMax * tf)) / jMax_jMax;
       polynom[2] = 0;
-      polynom[3] = (3 * (a0_p4 + af_p4) - 4 * (af_p3 + 2 * a0_p3) * aMax + 6 * a0_a0 * (af_af + aMax * aMax + 2 * jMax *
-        vd) - 12 * a0 * aMax * (af_af + 2 * jMax * vd) + 6 * af_af * (aMax * aMax - 2 * aMax * jMax * tf + 2 * jMax * vd) -
+      polynom[3] = (3 * (a0_p4 +
+        af_p4) - 4 * (af_p3 +
+        2 * a0_p3) * aMax + 6 * a0_a0 * (af_af + aMax * aMax + 2 * jMax *
+        vd) - 12 * a0 * aMax * (af_af +
+          2 * jMax * vd) + 6 * af_af * (aMax * aMax - 2 * aMax * jMax * tf +
+          2 * jMax * vd) -
         ph1) / (12 * jMax_jMax * jMax_jMax);
 
       const t_min: number = af / jMax;
@@ -326,17 +437,34 @@ export function durationTransferProfile(
         // Single Newton step (regarding pd)
         {
           const h1: number = jMax * t * t - vd;
-          const orig: number = -(3 * (a0_p4 + af_p4) - 4 * (2 * a0_p3 + af_p3) * aMax + 24 * af * aMax * jMax_jMax * t * t -
-            12 * a0 * aMax * (af_af - 2 * jMax * h1) + 6 * a0_a0 * (af_af + aMax * aMax - 2 * jMax * h1) + 6 * af_af *
-            (aMax * aMax - 2 * jMax * (tf * aMax + h1)) + 12 * jMax * (-aMax * aMax * h1 + jMax * h1 * h1 - 2 * aMax *
-            jMax * (-pd + jMax * t * t * (t - tf) + tf * vf))) / (24 * aMax * jMax_jMax);
-          const deriv: number = t * (a0_a0 + af_af - 2 * jMax * h1 - 2 * (a0 + af + jMax * tf) * aMax + aMax * aMax + 3 *
+          const orig: number = -(3 * (a0_p4 +
+            af_p4) - 4 * (2 * a0_p3 +
+            af_p3) * aMax + 24 * af * aMax * jMax_jMax * t * t -
+            12 * a0 * aMax * (af_af -
+              2 * jMax * h1) + 6 * a0_a0 * (af_af + aMax * aMax -
+              2 * jMax * h1) + 6 * af_af *
+            (aMax * aMax -
+              2 * jMax * (tf * aMax +
+              h1)) + 12 * jMax * (-aMax * aMax * h1 + jMax * h1 * h1 - 2 * aMax *
+            jMax * (-pd +
+              jMax * t * t * (t -
+              tf) +
+              tf * vf))) / (24 *
+              aMax *
+              jMax_jMax);
+          const deriv: number = t * (a0_a0 + af_af - 2 * jMax * h1 - 2 * (a0 +
+            af +
+            jMax * tf) * aMax + aMax * aMax + 3 *
             aMax * jMax * t) / aMax;
 
           t -= orig / deriv;
         }
 
-        const h1: number = ((a0_a0 + af_af) / 2 + jMax * (vd - jMax * t * t)) / aMax;
+        const h1: number = ((a0_a0 +
+          af_af) / 2 +
+          jMax * (vd -
+          jMax * t * t)) /
+          aMax;
 
         times[0] = (-a0 + aMax) / jMax;
         times[1] = (h1 - aMax) / jMax;
@@ -406,7 +534,10 @@ export function durationTransferProfile(
       }
 
     } else {
-      const p1: number = af_af - 2 * jMax * (-2 * af * tf + jMax * tf_tf + 3 * vd);
+      const p1: number = af_af -
+        2 * jMax * (-2 * af * tf +
+        jMax * tf_tf +
+        3 * vd);
       const ph1: number = af_p3 - 3 * jMax_jMax * g1 - 3 * af * jMax * vd;
       const ph2: number = af_p4 + 8 * af_p3 * jMax * tf + 12 * jMax * (3 * jMax * vd_vd - af_af * vd + 2 * af * jMax * (g1 -
         tf * vd) - 2 * jMax_jMax * tf * g1);
@@ -416,14 +547,32 @@ export function durationTransferProfile(
       // Find root of 5th order polynom
       const polynom: number[] = new Array<number>(6);
       polynom[0] = 1.0;
-      polynom[1] = (15 * a0_a0 + af_af + 4 * af * jMax * tf - 16 * ph3 - 2 * jMax * (jMax * tf_tf + 3 * vd)) / (4 * ph4);
-      polynom[2] = (29 * a0_p3 - 2 * af_p3 - 33 * a0 * ph3 + 6 * jMax_jMax * g1 + 6 * af * jMax * vd + 6 * a0 * p1) / (6 *
+      polynom[1] =
+        (15 * a0_a0 + af_af + 4 * af * jMax * tf -
+        16 * ph3 -
+        2 * jMax * (jMax * tf_tf +
+        3 * vd)) / (4 *
+        ph4);
+      polynom[2] = (29 * a0_p3 - 2 * af_p3 - 33 * a0 * ph3 +
+        6 * jMax_jMax * g1 +
+        6 * af * jMax * vd +
+        6 * a0 * p1) / (6 *
         jMax * ph4);
-      polynom[3] = (61 * a0_p4 - 76 * a0_a0 * ph3 - 16 * a0 * ph1 + 30 * a0_a0 * p1 + ph2) / (24 * jMax_jMax * ph4);
-      polynom[4] = (a0 * (7 * a0_p4 - 10 * a0_a0 * ph3 - 4 * a0 * ph1 + 6 * a0_a0 * p1 + ph2)) / (12 * jMax_jMax * jMax *
+      polynom[3] =
+        (61 * a0_p4 - 76 * a0_a0 * ph3 - 16 * a0 * ph1 +
+        30 * a0_a0 * p1 +
+        ph2) / (24 *
+        jMax_jMax *
+        ph4);
+      polynom[4] = (a0 *
+        (7 * a0_p4 - 10 * a0_a0 * ph3 - 4 * a0 * ph1 +
+        6 * a0_a0 * p1 +
+        ph2)) / (12 * jMax_jMax * jMax *
         ph4);
       polynom[5] = (7 * a0_p6 + af_p6 - 12 * a0_p4 * ph3 + 48 * af_p3 * jMax_jMax * g1 - 8 * a0_p3 * ph1 - 72 * jMax_jMax *
-        jMax * (jMax * g1 * g1 + vd_vd * vd + 2 * af * g1 * vd) - 6 * af_p4 * jMax * vd + 36 * af_af * jMax_jMax * vd_vd +
+        jMax * (jMax * g1 * g1 +
+          vd_vd * vd +
+          2 * af * g1 * vd) - 6 * af_p4 * jMax * vd + 36 * af_af * jMax_jMax * vd_vd +
         9 * a0_p4 * p1 + 3 * a0_a0 * ph2) / (144 * jMax_jMax * jMax_jMax * ph4);
 
       const deriv: number[] = deriveMonicMotionTransferPolynomial(polynom);
@@ -443,13 +592,32 @@ export function durationTransferProfile(
         // Single Newton step (regarding pd)
         // Ruckig skips the step where the square root has no real value.
         const radicand: number =
-          (a0_a0 + af_af) / (2 * jMax_jMax) + (2 * a0 * t + jMax * t * t - vd) / jMax;
+          (a0_a0 +
+            af_af) / (2 *
+            jMax_jMax) +
+            (2 * a0 * t + jMax * t * t -
+            vd) / jMax;
         if (radicand >= 0) {
           const h1: number = Math.sqrt(radicand);
-          const orig: number = -pd - (2 * a0_p3 + 4 * af_p3 + 24 * a0 * jMax * t * (af + jMax * (h1 + t - tf)) + 6 * a0_a0 *
-            (af + jMax * (2 * t - tf)) + 6 * (a0_a0 + af_af) * jMax * h1 + 12 * af * jMax * (jMax * t * t - vd) + 12 *
-            jMax_jMax * (jMax * t * t * (h1 + t - tf) - tf * v0 - h1 * vd)) / (12 * jMax_jMax);
-          const deriv_newton: number = -(a0 + jMax * t) * (3 * (h1 + t) - 2 * tf + (a0 + 2 * af) / jMax);
+          const orig: number = -pd - (2 * a0_p3 + 4 * af_p3 + 24 * a0 * jMax * t * (af +
+            jMax * (h1 + t -
+            tf)) + 6 * a0_a0 *
+            (af +
+              jMax * (2 * t -
+              tf)) + 6 * (a0_a0 +
+              af_af) * jMax * h1 + 12 * af * jMax * (jMax * t * t -
+              vd) + 12 *
+            jMax_jMax * (jMax * t * t * (h1 + t -
+              tf) -
+              tf * v0 -
+              h1 * vd)) / (12 *
+              jMax_jMax);
+          const deriv_newton: number = -(a0 +
+            jMax * t) *
+            (3 * (h1 +
+            t) - 2 * tf +
+            (a0 +
+            2 * af) / jMax);
           if (Math.abs(deriv_newton) > Number.EPSILON) {
             t -= orig / deriv_newton;
           }
@@ -460,7 +628,12 @@ export function durationTransferProfile(
         }
 
         const square: number =
-          (a0_a0 + af_af) / (2 * jMax_jMax) + (t * (2 * a0 + jMax * t) - vd) / jMax;
+          (a0_a0 +
+            af_af) / (2 *
+            jMax_jMax) +
+            (t * (2 * a0 +
+            jMax * t) -
+            vd) / jMax;
         if (square < 0) return false;
         const h1: number = Math.sqrt(square);
 
@@ -486,11 +659,17 @@ export function durationTransferProfile(
         }
 
         const val_new: number = evaluateMotionTransferPolynomial(polynom, tz);
-        if (Math.abs(val_new) < 64 * Math.abs(evaluateMotionTransferPolynomial(dderiv, tz)) * MOTION_TRANSFER_ROOT_TOLERANCE) {
+        if (
+          Math.abs(val_new) <
+          64 * Math.abs(evaluateMotionTransferPolynomial(dderiv, tz)) * MOTION_TRANSFER_ROOT_TOLERANCE
+        ) {
           if (checkRoot(tz)) {
             return true;
           }
-        } else if (evaluateMotionTransferPolynomial(polynom, tz_current) * val_new < 0) {
+        } else if (
+          evaluateMotionTransferPolynomial(polynom, tz_current) * val_new <
+          0
+        ) {
           if (checkRoot(
             refineBracketedMotionTransferRoot(polynom, tz_current, tz),
           )) {
@@ -515,7 +694,9 @@ export function durationTransferProfile(
 
     // Profile UDUD
     {
-      const ph1: number = af_af - 2 * jMax * (2 * af * tf + jMax * tf_tf - 3 * vd);
+      const ph1: number = af_af -
+        2 * jMax * (2 * af * tf + jMax * tf_tf -
+        3 * vd);
       const ph2: number = af_p3 - 3 * jMax_jMax * g1 + 3 * af * jMax * vd;
       const ph3: number = 2 * jMax * tf * g1 + 3 * vd_vd;
       const ph4: number = af_p4 - 8 * af_p3 * jMax * tf + 12 * jMax * (jMax * ph3 + af_af * vd + 2 * af * jMax * (g1 - tf *
@@ -527,13 +708,28 @@ export function durationTransferProfile(
       polynom[0] = 1.0;
       polynom[1] = (5 * a0 - ph5) / jMax;
       polynom[2] = (39 * a0_a0 - ph1 - 16 * a0 * ph5) / (4 * jMax_jMax);
-      polynom[3] = (55 * a0_p3 - 33 * a0_a0 * ph5 - 6 * a0 * ph1 + 2 * ph2) / (6 * jMax_jMax * jMax);
-      polynom[4] = (101 * a0_p4 + ph4 - 76 * a0_p3 * ph5 - 30 * a0_a0 * ph1 + 16 * a0 * ph2) / (24 * jMax_jMax * jMax_jMax);
-      polynom[5] = (a0 * (11 * a0_p4 + ph4 - 10 * a0_p3 * ph5 - 6 * a0_a0 * ph1 + 4 * a0 * ph2)) / (12 * jMax_jMax *
+      polynom[3] =
+        (55 * a0_p3 - 33 * a0_a0 * ph5 - 6 * a0 * ph1 +
+        2 * ph2) / (6 *
+        jMax_jMax *
+        jMax);
+      polynom[4] =
+        (101 * a0_p4 + ph4 - 76 * a0_p3 * ph5 - 30 * a0_a0 * ph1 +
+        16 * a0 * ph2) / (24 *
+        jMax_jMax *
+        jMax_jMax);
+      polynom[5] = (a0 *
+        (11 * a0_p4 + ph4 - 10 * a0_p3 * ph5 - 6 * a0_a0 * ph1 +
+        4 * a0 * ph2)) / (12 * jMax_jMax *
         jMax_jMax * jMax);
       polynom[6] = (11 * a0_p6 - af_p6 - 12 * a0_p5 * ph5 - 48 * af_p3 * jMax_jMax * g1 - 9 * a0_p4 * ph1 + 72 * jMax_jMax *
-        jMax * (jMax * g1 * g1 - vd_vd * vd - 2 * af * g1 * vd) - 6 * af_p4 * jMax * vd - 36 * af_af * jMax_jMax * vd_vd +
-        8 * a0_p3 * ph2 + 3 * a0_a0 * ph4) / (144 * jMax_jMax * jMax_jMax * jMax_jMax);
+        jMax * (jMax * g1 * g1 -
+          vd_vd * vd -
+          2 * af * g1 * vd) - 6 * af_p4 * jMax * vd - 36 * af_af * jMax_jMax * vd_vd +
+        8 * a0_p3 * ph2 + 3 * a0_a0 * ph4) / (144 *
+          jMax_jMax *
+          jMax_jMax *
+          jMax_jMax);
 
       const deriv: number[] = deriveMonicMotionTransferPolynomial(polynom);
       const dderiv: number[] = deriveMonicMotionTransferPolynomial(deriv);
@@ -554,15 +750,22 @@ export function durationTransferProfile(
 
         const orig: number = evaluateMotionTransferPolynomial(dderiv, tz);
         if (Math.abs(orig) > MOTION_TRANSFER_ROOT_TOLERANCE) {
-          tz -= orig / evaluateMotionTransferPolynomial(deriveMotionTransferPolynomial(dderiv), tz);
+          tz -=
+            orig / evaluateMotionTransferPolynomial(deriveMotionTransferPolynomial(dderiv), tz);
         }
 
-        if (evaluateMotionTransferPolynomial(deriv, dd_tz_current) * evaluateMotionTransferPolynomial(deriv, tz) < 0) {
+        if (
+          evaluateMotionTransferPolynomial(deriv, dd_tz_current) * evaluateMotionTransferPolynomial(deriv, tz) <
+          0
+        ) {
           extremaIntervals.push([dd_tz_current, tz]);
         }
         dd_tz_current = tz;
       }
-      if (evaluateMotionTransferPolynomial(deriv, dd_tz_current) * evaluateMotionTransferPolynomial(deriv, tz_max) < 0) {
+      if (
+        evaluateMotionTransferPolynomial(deriv, dd_tz_current) * evaluateMotionTransferPolynomial(deriv, tz_max) <
+        0
+      ) {
         extremaIntervals.push([dd_tz_current, tz_max]);
       }
 
@@ -574,17 +777,37 @@ export function durationTransferProfile(
           let h1: number = Math.sqrt(
             (af_af - a0_a0) / (2 * jMax_jMax) - ((2 * a0 + jMax * t) * t - vd) / jMax,
           );
-          let orig: number = -pd + (af_p3 - a0_p3 + 3 * a0_a0 * jMax * (tf - 2 * t)) / (6 * jMax_jMax) + (2 * a0 + jMax *
+          let orig: number = -pd + (af_p3 - a0_p3 +
+            3 * a0_a0 * jMax * (tf -
+            2 * t)) / (6 *
+            jMax_jMax) + (2 * a0 + jMax *
             t) * t * (tf - t) + (jMax * h1 - af) * h1 * h1 + tf * v0;
-          let deriv_newton: number = (a0 + jMax * t) * (2 * (af + jMax * tf) - 3 * jMax * (h1 + t) - a0) / jMax;
+          let deriv_newton: number = (a0 +
+            jMax * t) * (2 * (af +
+            jMax * tf) -
+            3 * jMax * (h1 +
+            t) -
+            a0) /
+            jMax;
 
           t -= orig / deriv_newton;
 
-          h1 = Math.sqrt((af_af - a0_a0) / (2 * jMax_jMax) - ((2 * a0 + jMax * t) * t - vd) / jMax);
-          orig = -pd + (af_p3 - a0_p3 + 3 * a0_a0 * jMax * (tf - 2 * t)) / (6 * jMax_jMax) + (2 * a0 + jMax * t) * t * (tf -
+          h1 =
+            Math.sqrt((af_af - a0_a0) / (2 * jMax_jMax) - ((2 * a0 + jMax * t) * t - vd) / jMax);
+          orig = -pd + (af_p3 - a0_p3 +
+            3 * a0_a0 * jMax * (tf -
+            2 * t)) / (6 *
+            jMax_jMax) + (2 * a0 +
+            jMax * t) * t * (tf -
             t) + (jMax * h1 - af) * h1 * h1 + tf * v0;
           if (Math.abs(orig) > 1e-9) {
-            deriv_newton = (a0 + jMax * t) * (2 * (af + jMax * tf) - 3 * jMax * (h1 + t) - a0) / jMax;
+            deriv_newton =
+              (a0 +
+              jMax * t) * (2 * (af +
+              jMax * tf) -
+              3 * jMax * (h1 +
+              t) -
+              a0) / jMax;
 
             t -= orig / deriv_newton;
           }
@@ -617,12 +840,18 @@ export function durationTransferProfile(
         }
 
         const p_val: number = evaluateMotionTransferPolynomial(polynom, tz);
-        if (Math.abs(p_val) < 64 * Math.abs(evaluateMotionTransferPolynomial(dderiv, tz)) * MOTION_TRANSFER_ROOT_TOLERANCE) {
+        if (
+          Math.abs(p_val) <
+          64 * Math.abs(evaluateMotionTransferPolynomial(dderiv, tz)) * MOTION_TRANSFER_ROOT_TOLERANCE
+        ) {
           if (checkRoot(tz)) {
             return true;
           }
 
-        } else if (evaluateMotionTransferPolynomial(polynom, tz_current) * p_val < 0) {
+        } else if (
+          evaluateMotionTransferPolynomial(polynom, tz_current) * p_val <
+          0
+        ) {
           if (checkRoot(
             refineBracketedMotionTransferRoot(polynom, tz_current, tz),
           )) {
@@ -631,7 +860,10 @@ export function durationTransferProfile(
         }
         tz_current = tz;
       }
-      if (evaluateMotionTransferPolynomial(polynom, tz_current) * evaluateMotionTransferPolynomial(polynom, tz_max) < 0) {
+      if (
+        evaluateMotionTransferPolynomial(polynom, tz_current) * evaluateMotionTransferPolynomial(polynom, tz_max) <
+        0
+      ) {
         if (checkRoot(
           refineBracketedMotionTransferRoot(polynom, tz_current, tz_max),
         )) {
@@ -651,8 +883,15 @@ export function durationTransferProfile(
     jMax: number,
   ): boolean {
     if (Math.abs(a0) < Number.EPSILON && Math.abs(af) < Number.EPSILON) {
-      const h1: number = 2 * aMin * g1 + vd_vd + aMax * (2 * pd + aMin * tf_tf - 2 * tf * vf);
-      const h2: number = ((aMax - aMin) * (-aMin * vd + aMax * (aMin * tf - vd)));
+      const h1: number = 2 * aMin * g1 +
+        vd_vd +
+        aMax * (2 * pd + aMin * tf_tf -
+        2 * tf * vf);
+      const h2: number = ((aMax -
+        aMin) *
+        (-aMin * vd +
+        aMax * (aMin * tf -
+        vd)));
 
       const jf: number = h2 / h1;
       times[0] = aMax / jf;
@@ -676,8 +915,16 @@ export function durationTransferProfile(
         aMin * tf * tf - 2 * tf * vf)));
 
       const jf: number = -(3 * af_af * aMax * tf - 3 * a0_a0 * aMin * tf - 6 * ad * aMax * aMin * tf + 3 * aMax * aMin *
-        (aMin - aMax) * tf + 3 * (a0_a0 - af_af) * vd + 6 * vd * (af * aMin - a0 * aMax) + 3 * (aMax * aMax - aMin * aMin) *
-        vd + h1 / 4) / (6 * (2 * aMin * g1 + vd * vd + aMax * (2 * pd + aMin * tf_tf - 2 * tf * vf)));
+        (aMin -
+          aMax) * tf + 3 * (a0_a0 -
+          af_af) * vd + 6 * vd * (af * aMin -
+          a0 * aMax) + 3 * (aMax * aMax -
+          aMin * aMin) *
+        vd + h1 / 4) / (6 *
+          (2 * aMin * g1 +
+          vd * vd +
+          aMax * (2 * pd + aMin * tf_tf -
+          2 * tf * vf)));
       times[0] = (aMax - a0) / jf;
       times[1] = (a0_a0 - af_af + 2 * ad * aMin - 2 * (aMax * aMax - 2 * aMax * aMin + aMin * aMin + aMin * jf * tf - jf *
         vd)) / (2 * (aMax - aMin) * jf);
@@ -713,7 +960,13 @@ export function durationTransferProfile(
         (a0_a0 + af_af - 2 * a0 * af - 2 * ad * jMax * tf + 2 * h0) / jMax_jMax + tf_tf,
       );
 
-      times[0] = -(a0_a0 + af_af + 2 * a0 * (jMax * tf - af) - 2 * jMax * vd + h0) / (2 * jMax * (-ad + jMax * tf));
+      times[0] =
+        -(a0_a0 + af_af + 2 * a0 * (jMax * tf -
+        af) - 2 * jMax * vd +
+        h0) / (2 *
+        jMax *
+        (-ad +
+        jMax * tf));
       times[1] = 0;
       times[2] = (tf - h1) / 2 - ad / (2 * jMax);
       times[3] = 0;
@@ -737,7 +990,14 @@ export function durationTransferProfile(
 
       times[0] = 0;
       times[1] = 0;
-      times[2] = -(a0_a0 + af_af - 2 * a0 * af + 2 * jMax * (vd - a0 * tf) + h0) / (2 * jMax * (ad + jMax * tf));
+      times[2] =
+        -(a0_a0 + af_af - 2 * a0 * af +
+        2 * jMax * (vd -
+        a0 * tf) +
+        h0) / (2 *
+        jMax *
+        (ad +
+        jMax * tf));
       times[3] = 0;
       times[4] = ad / (2 * jMax) + (tf - h1) / 2;
       times[5] = h1;
@@ -750,20 +1010,35 @@ export function durationTransferProfile(
 
     // Case UDDU, Solution 2
     {
-      const h0a: number = a0_p3 - af_p3 - 3 * a0_a0 * aMin + 3 * aMin * aMin * (a0 + jMax * tf) + 3 * af * aMin * (-aMin -
-        2 * jMax * tf) - 3 * af_af * (-aMin - jMax * tf) - 3 * jMax_jMax * (-2 * pd - aMin * tf_tf + 2 * tf * vf);
-      const h0b: number = a0_a0 + af_af - 2 * (a0 + af) * aMin + 2 * (aMin * aMin - jMax * (-aMin * tf + vd));
-      const h0c: number = a0_p4 + 3 * af_p4 - 4 * (a0_p3 + 2 * af_p3) * aMin + 6 * a0_a0 * aMin * aMin + 6 * af_af * (aMin *
-        aMin - 2 * jMax * vd) + 12 * jMax * (2 * aMin * jMax * g1 - aMin * aMin * vd + jMax * vd_vd) + 24 * af * aMin *
-        jMax * vd - 4 * a0 * (af_p3 - 3 * af * aMin * (-aMin - 2 * jMax * tf) + 3 * af_af * (-aMin - jMax * tf) + 3 * jMax *
+      const h0a: number = a0_p3 - af_p3 - 3 * a0_a0 * aMin + 3 * aMin * aMin * (a0 +
+        jMax * tf) + 3 * af * aMin * (-aMin -
+        2 * jMax * tf) - 3 * af_af * (-aMin -
+          jMax * tf) - 3 * jMax_jMax * (-2 * pd - aMin * tf_tf +
+          2 * tf * vf);
+      const h0b: number = a0_a0 + af_af - 2 * (a0 +
+        af) * aMin +
+        2 * (aMin * aMin -
+        jMax * (-aMin * tf +
+        vd));
+      const h0c: number = a0_p4 + 3 * af_p4 - 4 * (a0_p3 +
+        2 * af_p3) * aMin + 6 * a0_a0 * aMin * aMin + 6 * af_af * (aMin *
+        aMin - 2 * jMax * vd) + 12 * jMax * (2 * aMin * jMax * g1 - aMin * aMin * vd +
+          jMax * vd_vd) + 24 * af * aMin *
+        jMax * vd - 4 * a0 * (af_p3 - 3 * af * aMin * (-aMin -
+          2 * jMax * tf) + 3 * af_af * (-aMin -
+          jMax * tf) + 3 * jMax *
         (-aMin * aMin * tf + jMax * (-2 * pd - aMin * tf_tf + 2 * tf * vf)));
-      const h1: number = Math.abs(jMax) / jMax * Math.sqrt(4 * h0a * h0a - 6 * h0b * h0c);
+      const h1: number = Math.abs(jMax) / jMax *
+        Math.sqrt(4 * h0a * h0a - 6 * h0b * h0c);
       const h2: number = 6 * jMax * h0b;
 
       times[0] = 0;
       times[1] = 0;
       times[2] = (2 * h0a + h1) / h2;
-      times[3] = -(a0_a0 + af_af - 2 * (a0 + af) * aMin + 2 * (aMin * aMin + aMin * jMax * tf - jMax * vd)) / (2 * jMax *
+      times[3] = -(a0_a0 + af_af - 2 * (a0 +
+        af) * aMin +
+        2 * (aMin * aMin + aMin * jMax * tf -
+        jMax * vd)) / (2 * jMax *
         (a0 - aMin - jMax * times[2]));
       times[4] = (a0 - aMin) / jMax - times[2];
       times[5] = tf - (times[2] + times[3] + times[4] + (af - aMin) / jMax);
@@ -776,14 +1051,26 @@ export function durationTransferProfile(
 
     // Case UDUD, Solution 1
     {
-      const h0a: number = -a0_p3 + af_p3 + 3 * (a0_a0 - af_af) * aMax - 3 * ad * aMax * aMax - 6 * af * aMax * jMax * tf +
-        3 * af_af * jMax * tf + 3 * jMax * (aMax * aMax * tf + jMax * (-2 * pd - aMax * tf_tf + 2 * tf * vf));
-      const h0b: number = a0_a0 - af_af + 2 * ad * aMax + 2 * jMax * (aMax * tf - vd);
-      const h0c: number = a0_p4 + 3 * af_p4 - 4 * (a0_p3 + 2 * af_p3) * aMax + 6 * a0_a0 * aMax * aMax - 24 * af * aMax *
-        jMax * vd + 12 * jMax * (2 * aMax * jMax * g1 + jMax * vd_vd + aMax * aMax * vd) + 6 * af_af * (aMax * aMax + 2 *
-        jMax * vd) - 4 * a0 * (af_p3 + 3 * af * aMax * (aMax - 2 * jMax * tf) - 3 * af_af * (aMax - jMax * tf) + 3 * jMax *
+      const h0a: number = -a0_p3 + af_p3 + 3 * (a0_a0 -
+        af_af) * aMax - 3 * ad * aMax * aMax - 6 * af * aMax * jMax * tf +
+        3 * af_af * jMax * tf + 3 * jMax * (aMax * aMax * tf +
+          jMax * (-2 * pd - aMax * tf_tf +
+          2 * tf * vf));
+      const h0b: number = a0_a0 - af_af +
+        2 * ad * aMax +
+        2 * jMax * (aMax * tf -
+        vd);
+      const h0c: number = a0_p4 + 3 * af_p4 - 4 * (a0_p3 +
+        2 * af_p3) * aMax + 6 * a0_a0 * aMax * aMax - 24 * af * aMax *
+        jMax * vd + 12 * jMax * (2 * aMax * jMax * g1 +
+          jMax * vd_vd +
+          aMax * aMax * vd) + 6 * af_af * (aMax * aMax + 2 *
+        jMax * vd) - 4 * a0 * (af_p3 + 3 * af * aMax * (aMax -
+          2 * jMax * tf) - 3 * af_af * (aMax -
+          jMax * tf) + 3 * jMax *
         (aMax * aMax * tf + jMax * (-2 * pd - aMax * tf_tf + 2 * tf * vf)));
-      const h1: number = Math.abs(jMax) / jMax * Math.sqrt(4 * h0a * h0a - 6 * h0b * h0c);
+      const h1: number = Math.abs(jMax) / jMax *
+        Math.sqrt(4 * h0a * h0a - 6 * h0b * h0c);
       const h2: number = 6 * jMax * h0b;
 
       times[0] = 0;
@@ -829,18 +1116,32 @@ export function durationTransferProfile(
 
     // UDUD
     {
-      const h0a: number = -a0_a0 + af_af - 2 * ad * aMax + 2 * jMax * (aMax * tf - vd);
-      const h0b: number = a0_p3 + 2 * af_p3 - 6 * af_af * aMax - 3 * a0_a0 * (af - jMax * tf) - 3 * a0 * aMax * (aMax - 2 *
-        af + 2 * jMax * tf) - 3 * jMax * (jMax * (-2 * pd + aMax * tf_tf + 2 * tf * v0) + aMax * (aMax * tf - 2 * vd)) + 3 *
+      const h0a: number = -a0_a0 + af_af - 2 * ad * aMax +
+        2 * jMax * (aMax * tf -
+        vd);
+      const h0b: number = a0_p3 + 2 * af_p3 - 6 * af_af * aMax - 3 * a0_a0 * (af -
+        jMax * tf) - 3 * a0 * aMax * (aMax - 2 *
+        af + 2 * jMax * tf) - 3 * jMax * (jMax * (-2 * pd +
+          aMax * tf_tf +
+          2 * tf * v0) +
+          aMax * (aMax * tf -
+          2 * vd)) + 3 *
         af * (aMax * aMax + 2 * aMax * jMax * tf - 2 * jMax * vd);
-      const h0: number = Math.abs(jMax) * Math.sqrt(4 * h0b * h0b - 18 * h0a * h0a * h0a);
+      const h0: number = Math.abs(jMax) *
+        Math.sqrt(4 * h0b * h0b - 18 * h0a * h0a * h0a);
       const h1: number = 3 * jMax * h0a;
 
       times[0] = (-a0 + aMax) / jMax;
-      times[1] = (-a0_p3 + af_p3 + af_af * (-6 * aMax + 3 * jMax * tf) + a0_a0 * (-3 * af + 6 * aMax + 3 * jMax * tf) + 6 *
-        af * (aMax * aMax - jMax * vd) + 3 * a0 * (af_af - 2 * (aMax * aMax + jMax * vd)) - 6 * jMax * (aMax * (aMax * tf -
+      times[1] = (-a0_p3 + af_p3 + af_af * (-6 * aMax +
+        3 * jMax * tf) + a0_a0 * (-3 * af +
+        6 * aMax +
+        3 * jMax * tf) + 6 *
+        af * (aMax * aMax -
+          jMax * vd) + 3 * a0 * (af_af -
+          2 * (aMax * aMax +
+          jMax * vd)) - 6 * jMax * (aMax * (aMax * tf -
         2 * vd) + jMax * g2)) / h1;
-      times[2] = -(ad + h0 / h1) / (2 * jMax) + tf / 2 - times[1]/2;
+      times[2] = -(ad + h0 / h1) / (2 * jMax) + tf / 2 - times[1] / 2;
       times[3] = h0 / (jMax * h1);
       times[4] = 0;
       times[5] = 0;
@@ -855,11 +1156,23 @@ export function durationTransferProfile(
 
     // UDDU Solution 1
     {
-      const h0a: number = a0_p3 + 2 * af_p3 - 6 * (af_af + aMax * aMax) * aMax - 6 * (a0 + af) * aMax * jMax * tf + 9 *
-        aMax * aMax * (af + jMax * tf) + 3 * a0 * aMax * (-2 * af + 3 * aMax) + 3 * a0_a0 * (af - 2 * aMax + jMax * tf) -
-        6 * jMax_jMax * g1 + 6 * (af - aMax) * jMax * vd - 3 * aMax * jMax_jMax * tf_tf;
-      const h0b: number = a0_a0 + af_af + 2 * (aMax * aMax - (a0 + af) * aMax + jMax * (vd - aMax * tf));
-      const h1: number = Math.abs(jMax) / jMax * Math.sqrt(4 * h0a * h0a - 18 * h0b * h0b * h0b);
+      const h0a: number = a0_p3 + 2 * af_p3 - 6 * (af_af +
+        aMax * aMax) * aMax - 6 * (a0 +
+        af) * aMax * jMax * tf + 9 *
+        aMax * aMax * (af +
+          jMax * tf) + 3 * a0 * aMax * (-2 * af +
+          3 * aMax) + 3 * a0_a0 * (af - 2 * aMax +
+          jMax * tf) -
+        6 * jMax_jMax * g1 + 6 * (af -
+          aMax) * jMax * vd - 3 * aMax * jMax_jMax * tf_tf;
+      const h0b: number = a0_a0 +
+        af_af +
+        2 * (aMax * aMax - (a0 +
+        af) * aMax +
+        jMax * (vd -
+        aMax * tf));
+      const h1: number = Math.abs(jMax) / jMax *
+        Math.sqrt(4 * h0a * h0a - 18 * h0b * h0b * h0b);
       const h2: number = 6 * jMax * h0b;
 
       times[0] = (-a0 + aMax) / jMax;
@@ -885,7 +1198,11 @@ export function durationTransferProfile(
     aMin: number,
     jMax: number,
   ): boolean {
-    if (Math.abs(v0) < Number.EPSILON && Math.abs(a0) < Number.EPSILON && Math.abs(af) < Number.EPSILON) {
+    if (
+      Math.abs(v0) < Number.EPSILON &&
+      Math.abs(a0) < Number.EPSILON &&
+      Math.abs(af) < Number.EPSILON
+    ) {
       const h1: number = Math.sqrt(
         tf_tf * vf_vf + squareMotionTransferValue(4 * pd - tf * vf),
       );
@@ -931,11 +1248,33 @@ export function durationTransferProfile(
 
             // Single Newton step (regarding pd)
             {
-              const h1: number = (jMax * t * (t - tf) + vd) / (jMax * (2 * t - tf));
-              const h2: number = (2 * jMax * t * (t - tf) + jMax * tf_tf - 2 * vd) / (jMax * (2 * t - tf) * (2 * t - tf));
-              const orig: number = (-2 * pd + 2 * tf * v0 + h1 * h1 * jMax * (tf - 2 * t) + jMax * tf * (2 * h1 * t - t *
+              const h1: number = (jMax * t * (t -
+                tf) +
+                vd) /
+                (jMax *
+                (2 * t -
+                tf));
+              const h2: number = (2 * jMax * t * (t -
+                tf) + jMax * tf_tf -
+                2 * vd) /
+                (jMax *
+                (2 * t -
+                tf) *
+                (2 * t -
+                tf));
+              const orig: number = (-2 * pd + 2 * tf * v0 + h1 * h1 * jMax * (tf -
+                2 * t) + jMax * tf * (2 * h1 * t - t *
                 t - (h1 - t) * tf)) / 2;
-              const deriv: number = (jMax * tf * (2 * t - tf) * (h2 - 1)) / 2 + h1 * jMax * (tf - (2 * t - tf) * h2 - h1);
+              const deriv: number = (jMax *
+                tf *
+                (2 * t -
+                tf) *
+                (h2 -
+                1)) / 2 +
+                h1 * jMax * (tf -
+                (2 * t -
+                tf) * h2 -
+                h1);
 
               t -= orig / deriv;
             }
@@ -966,20 +1305,27 @@ export function durationTransferProfile(
         jMax_jMax * (8 * pd + jMax * tf_tf * tf - 8 * tf * v0) + 48 * jMax_jMax * vd_vd + 48 * jMax_jMax * jMax * tf * g2 -
         4 * a0 * (af_p3 + 3 * af_af * jMax * tf - 9 * af * jMax_jMax * tf_tf - 3 * jMax_jMax * (8 * pd + jMax * tf_tf * tf -
         8 * tf * vf))))) / jMax;
-      const h1: number = 12 * jMax * (-a0_a0 - af_af + 2 * af * jMax * tf + 2 * a0 * (af + jMax * tf) + jMax * (jMax *
+      const h1: number = 12 * jMax * (-a0_a0 - af_af + 2 * af * jMax * tf + 2 * a0 * (af +
+        jMax * tf) + jMax * (jMax *
         tf_tf + 4 * v0 - 4 * vf));
       const h2: number = -4 * a0_p3 + 4 * af_p3 + 12 * a0_a0 * af - 12 * a0 * af_af + 48 * jMax_jMax * pd + 12 * (a0_a0 -
-        af_af) * jMax * tf - 24 * jMax_jMax * tf * (v0 + vf) + 24 * ad * jMax * vd;
-      const h3: number = 2 * a0_p3 - 2 * af_p3 - 6 * a0_a0 * af + 6 * a0 * af_af;
+        af_af) * jMax * tf - 24 * jMax_jMax * tf * (v0 +
+          vf) + 24 * ad * jMax * vd;
+      const h3: number = 2 * a0_p3 - 2 * af_p3 - 6 * a0_a0 * af +
+        6 * a0 * af_af;
 
-      times[0] = (h3 - 48 * jMax_jMax * (tf * vf - pd) - 6 * (a0_a0 + af_af) * jMax * tf + 12 * a0 * af * jMax * tf + 6 *
+      times[0] = (h3 - 48 * jMax_jMax * (tf * vf -
+        pd) - 6 * (a0_a0 +
+        af_af) * jMax * tf + 12 * a0 * af * jMax * tf + 6 *
         (a0 + 3 * af + jMax * tf) * tf_tf * jMax_jMax - h0) / h1;
       times[1] = 0;
       times[2] = (h2 + h0) / h1;
       times[3] = 0;
       times[4] = (-h2 + h0) / h1;
       times[5] = 0;
-      times[6] = (-h3 + 48 * jMax_jMax * (tf * v0 - pd) - 6 * (a0_a0 + af_af) * jMax * tf + 12 * a0 * af * jMax * tf + 6 *
+      times[6] = (-h3 + 48 * jMax_jMax * (tf * v0 -
+        pd) - 6 * (a0_a0 +
+        af_af) * jMax * tf + 12 * a0 * af * jMax * tf + 6 *
         (af + 3 * a0 + jMax * tf) * tf_tf * jMax_jMax - h0) / h1;
 
       if (check("UDUD", "NONE", jMax, vMax, vMin, aMax, aMin)) {
@@ -995,12 +1341,22 @@ export function durationTransferProfile(
 
         const polynom: number[] = new Array<number>(4);
         polynom[0] = -2 * (ad + jMax * tf) / jMax;
-        polynom[1] = 2 * (a0_a0 + af_af + jMax * (af * tf + vd) - 2 * a0 * ph1) / jMax_jMax + tf_tf;
-        polynom[2] = 2 * (a0_p3 - af_p3 - 3 * af_af * jMax * tf + 3 * a0 * ph1 * (ph1 - a0) - 6 * jMax_jMax * (-pd + tf *
+        polynom[1] =
+          2 * (a0_a0 + af_af + jMax * (af * tf +
+          vd) -
+          2 * a0 * ph1) / jMax_jMax + tf_tf;
+        polynom[2] = 2 * (a0_p3 - af_p3 - 3 * af_af * jMax * tf + 3 * a0 * ph1 * (ph1 -
+          a0) - 6 * jMax_jMax * (-pd + tf *
           vf)) / (3 * jMax_jMax * jMax);
         polynom[3] = (a0_p4 + af_p4 + 4 * af_p3 * jMax * tf - 4 * a0_p3 * ph1 + 6 * a0_a0 * ph1 * ph1 + 24 * jMax_jMax *
-          af * g1 - 4 * a0 * (af_p3 + 3 * af_af * jMax * tf + 6 * jMax_jMax * (-pd + tf * vf)) + 6 * jMax_jMax * af_af *
-          tf_tf + 12 * jMax_jMax * (vd_vd + jMax * tf * g2)) / (12 * jMax_jMax * jMax_jMax);
+          af * g1 - 4 * a0 * (af_p3 +
+            3 * af_af * jMax * tf +
+            6 * jMax_jMax * (-pd +
+            tf * vf)) + 6 * jMax_jMax * af_af *
+          tf_tf + 12 * jMax_jMax * (vd_vd +
+            jMax * tf * g2)) / (12 *
+            jMax_jMax *
+            jMax_jMax);
 
         const t_min: number = ad / jMax;
         const t_max: number = Math.min(
@@ -1022,14 +1378,29 @@ export function durationTransferProfile(
           // Single Newton step (regarding pd)
           {
             const h0: number = jMax * (2 * t - tf) - ad;
-            const h1: number = (ad_ad - 2 * af * jMax * t + 2 * a0 * jMax * (t - tf) + 2 * jMax * (jMax * t * (t - tf) +
+            const h1: number = (ad_ad - 2 * af * jMax * t + 2 * a0 * jMax * (t -
+              tf) + 2 * jMax * (jMax * t * (t -
+              tf) +
               vd)) / (2 * jMax * h0);
-            const h2: number = (-ad_ad + 2 * jMax_jMax * (tf_tf + t * (t - tf)) + (a0 + af) * jMax * tf - ad * h0 - 2 *
+            const h2: number = (-ad_ad + 2 * jMax_jMax * (tf_tf +
+              t * (t -
+              tf)) + (a0 +
+              af) * jMax * tf - ad * h0 - 2 *
               jMax * vd) / (h0 * h0);
-            const orig: number = (-a0_p3 + af_p3 + 3 * ad_ad * jMax * (h1 - t) + 3 * ad * jMax_jMax * (h1 - t) * (h1 - t) -
-              3 * a0 * af * ad + 3 * jMax_jMax * (a0 * tf_tf - 2 * pd + 2 * tf * v0 + h1 * h1 * jMax * (tf - 2 * t) + jMax *
+            const orig: number = (-a0_p3 + af_p3 + 3 * ad_ad * jMax * (h1 -
+              t) + 3 * ad * jMax_jMax * (h1 -
+              t) * (h1 -
+              t) -
+              3 * a0 * af * ad + 3 * jMax_jMax * (a0 * tf_tf - 2 * pd + 2 * tf * v0 + h1 * h1 * jMax * (tf -
+                2 * t) + jMax *
               tf * (2 * h1 * t - t * t - (h1 - t) * tf))) / (6 * jMax_jMax);
-            const deriv: number = (h0 * (-ad + jMax * tf) * (h2 - 1)) / (2 * jMax) + h1 * (-ad + jMax * (tf - h1) - h0 *
+            const deriv: number = (h0 *
+              (-ad +
+              jMax * tf) *
+              (h2 -
+              1)) / (2 *
+              jMax) + h1 * (-ad + jMax * (tf -
+              h1) - h0 *
               h2);
 
             t -= orig / deriv;
@@ -1037,7 +1408,11 @@ export function durationTransferProfile(
 
           times[0] = t;
           times[1] = 0;
-          times[2] = (ad_ad + 2 * jMax * (-a0 * tf - ad * t + jMax * t * (t - tf) + vd)) / (2 * jMax * (-ad + jMax * (2 *
+          times[2] = (ad_ad +
+            2 * jMax * (-a0 * tf - ad * t +
+            jMax * t * (t -
+            tf) +
+            vd)) / (2 * jMax * (-ad + jMax * (2 *
             t - tf)));
           times[3] = ad / jMax + tf - 2 * t;
           times[4] = tf - (t + times[2] + times[3]);
@@ -1061,7 +1436,9 @@ export function durationTransferProfile(
         times[0] = 0;
         times[1] = 0;
         times[2] = 0;
-        times[3] = (af_p3 - a0_p3 + 3 * (af_af - a0_a0) * jMax * tf - 3 * ad * (a0 * af + 2 * jMax * vd) - 6 * jMax_jMax *
+        times[3] = (af_p3 - a0_p3 + 3 * (af_af -
+          a0_a0) * jMax * tf - 3 * ad * (a0 * af +
+          2 * jMax * vd) - 6 * jMax_jMax *
           g2) / h1;
         times[4] = (tf - times[3] - h0) / 2 - ad / (2 * jMax);
         times[5] = h0;
@@ -1074,32 +1451,66 @@ export function durationTransferProfile(
 
       // T 2346
       {
-        const ph1: number = ad_ad + 2 * (af + a0) * jMax * tf - jMax * (jMax * tf_tf + 4 * vd);
-        const ph2: number = jMax * tf_tf * g1 - vd * (-2 * pd - tf * v0 + 3 * tf * vf);
-        const ph3: number = 5 * af_af - 8 * af * jMax * tf + 2 * jMax * (2 * jMax * tf_tf - vd);
-        const ph4: number = jMax_jMax * tf_p4 - 2 * vd_vd + 8 * jMax * tf * (-pd + tf * vf);
-        const ph5: number = (5 * af_p4 - 8 * af_p3 * jMax * tf - 12 * af_af * jMax * (jMax * tf_tf + vd) + 24 * af *
-          jMax_jMax * (-2 * pd + jMax * tf_p3 + 2 * tf * vf) - 6 * jMax_jMax * ph4);
-        const ph6: number = -vd_vd + jMax * tf * (-2 * pd + 3 * tf * v0 - tf * vf) - af * g2;
+        const ph1: number = ad_ad + 2 * (af +
+          a0) * jMax * tf -
+          jMax * (jMax * tf_tf +
+          4 * vd);
+        const ph2: number = jMax * tf_tf * g1 -
+          vd * (-2 * pd - tf * v0 +
+          3 * tf * vf);
+        const ph3: number = 5 * af_af - 8 * af * jMax * tf +
+          2 * jMax * (2 * jMax * tf_tf -
+          vd);
+        const ph4: number = jMax_jMax * tf_p4 - 2 * vd_vd +
+          8 * jMax * tf * (-pd +
+          tf * vf);
+        const ph5: number = (5 * af_p4 - 8 * af_p3 * jMax * tf - 12 * af_af * jMax * (jMax * tf_tf +
+          vd) + 24 * af *
+          jMax_jMax * (-2 * pd +
+            jMax * tf_p3 +
+            2 * tf * vf) - 6 * jMax_jMax * ph4);
+        const ph6: number = -vd_vd + jMax * tf * (-2 * pd + 3 * tf * v0 -
+          tf * vf) -
+          af * g2;
 
         const polynom: number[] = new Array<number>(4);
-        polynom[0] = -(4 * (a0_p3 - af_p3) - 12 * a0_a0 * (af - jMax * tf) + 6 * a0 * (2 * af_af - 2 * af * jMax * tf +
-          jMax * (jMax * tf_tf - 2 * vd)) + 6 * af * jMax * (3 * jMax * tf_tf + 2 * vd) - 6 * jMax_jMax * (-4 * pd + jMax *
+        polynom[0] = -(4 * (a0_p3 -
+          af_p3) - 12 * a0_a0 * (af -
+          jMax * tf) + 6 * a0 * (2 * af_af - 2 * af * jMax * tf +
+          jMax * (jMax * tf_tf -
+            2 * vd)) + 6 * af * jMax * (3 * jMax * tf_tf +
+            2 * vd) - 6 * jMax_jMax * (-4 * pd + jMax *
           tf_p3 - 2 * tf * v0 + 6 * tf * vf)) / (3 * jMax * ph1);
-        polynom[1] = -(-a0_p4 - af_p4 + 4 * a0_p3 * (af - jMax * tf) + a0_a0 * (-6 * af_af + 8 * af * jMax * tf - 4 * jMax *
-          (jMax * tf_tf - vd)) + 2 * af_af * jMax * (jMax * tf_tf + 2 * vd) - 4 * af * jMax_jMax * (-3 * pd + jMax * tf_p3 +
+        polynom[1] = -(-a0_p4 - af_p4 + 4 * a0_p3 * (af -
+          jMax * tf) + a0_a0 * (-6 * af_af + 8 * af * jMax * tf - 4 * jMax *
+          (jMax * tf_tf -
+            vd)) + 2 * af_af * jMax * (jMax * tf_tf +
+            2 * vd) - 4 * af * jMax_jMax * (-3 * pd + jMax * tf_p3 +
           2 * tf * v0 + tf * vf) + jMax_jMax * (jMax_jMax * tf_p4 - 8 * vd_vd + 4 * jMax * tf * (-3 * pd + tf * v0 + 2 *
-          tf * vf)) + 2 * a0 * (2 * af_p3 - 2 * af_af * jMax * tf + af * jMax * (-3 * jMax * tf_tf - 4 * vd) + jMax_jMax *
-          (-6 * pd + jMax * tf_p3 - 4 * tf * v0 + 10 * tf * vf))) / (jMax_jMax * ph1);
-        polynom[2] = -(a0_p5 - af_p5 + af_p4 * jMax * tf - 5 * a0_p4 * (af - jMax * tf) + 2 * a0_p3 * ph3 + 4 * af_p3 *
-          jMax * (jMax * tf_tf + vd) + 12 * jMax_jMax * af * ph6 - 2 * a0_a0 * (5 * af_p3 - 9 * af_af * jMax * tf - 6 * af *
-          jMax * vd + 6 * jMax_jMax * (-2 * pd - tf * v0 + 3 * tf * vf)) - 12 * jMax_jMax * jMax * ph2 + a0 * ph5) / (3 *
+          tf * vf)) + 2 * a0 * (2 * af_p3 - 2 * af_af * jMax * tf + af * jMax * (-3 * jMax * tf_tf -
+            4 * vd) + jMax_jMax *
+          (-6 * pd + jMax * tf_p3 - 4 * tf * v0 +
+            10 * tf * vf))) / (jMax_jMax *
+            ph1);
+        polynom[2] = -(a0_p5 - af_p5 + af_p4 * jMax * tf - 5 * a0_p4 * (af -
+          jMax * tf) + 2 * a0_p3 * ph3 + 4 * af_p3 *
+          jMax * (jMax * tf_tf +
+            vd) + 12 * jMax_jMax * af * ph6 - 2 * a0_a0 * (5 * af_p3 - 9 * af_af * jMax * tf - 6 * af *
+          jMax * vd + 6 * jMax_jMax * (-2 * pd - tf * v0 +
+            3 * tf * vf)) - 12 * jMax_jMax * jMax * ph2 + a0 * ph5) / (3 *
           jMax_jMax * jMax * ph1);
-        polynom[3] = -(-a0_p6 - af_p6 + 6 * a0_p5 * (af - jMax * tf) - 48 * af_p3 * jMax_jMax * g1 + 72 * jMax_jMax * jMax *
-          (jMax * g1 * g1 + vd_vd * vd + 2 * af * g1 * vd) - 3 * a0_p4 * ph3 - 36 * af_af * jMax_jMax * vd_vd + 6 * af_p4 *
+        polynom[3] = -(-a0_p6 - af_p6 + 6 * a0_p5 * (af -
+          jMax * tf) - 48 * af_p3 * jMax_jMax * g1 + 72 * jMax_jMax * jMax *
+          (jMax * g1 * g1 +
+            vd_vd * vd +
+            2 * af * g1 * vd) - 3 * a0_p4 * ph3 - 36 * af_af * jMax_jMax * vd_vd + 6 * af_p4 *
           jMax * vd + 4 * a0_p3 * (5 * af_p3 - 9 * af_af * jMax * tf - 6 * af * jMax * vd + 6 * jMax_jMax * (-2 * pd - tf *
           v0 + 3 * tf * vf)) - 3 * a0_a0 * ph5 + 6 * a0 * (af_p5 - af_p4 * jMax * tf - 4 * af_p3 * jMax * (jMax * tf_tf +
-          vd) + 12 * jMax_jMax * (-af * ph6 + jMax * ph2))) / (18 * jMax_jMax * jMax_jMax * ph1);
+          vd) + 12 * jMax_jMax * (-af * ph6 +
+            jMax * ph2))) / (18 *
+            jMax_jMax *
+            jMax_jMax *
+            ph1);
 
         const t_max: number = (a0 - aMin) / jMax;
 
@@ -1116,15 +1527,32 @@ export function durationTransferProfile(
 
           // Single Newton step (regarding pd)
           {
-            const h1: number = ad_ad / 2 + jMax * (af * t + (jMax * t - a0) * (t - tf) - vd);
+            const h1: number = ad_ad / 2 +
+              jMax * (af * t + (jMax * t -
+              a0) * (t -
+              tf) -
+              vd);
             const h2: number = -ad + jMax * (tf - 2 * t);
             const h3: number = Math.sqrt(h1);
-            const orig: number = (af_p3 - a0_p3 + 3 * af * jMax * t * (af + jMax * t) + 3 * a0_a0 * (af + jMax * t) - 3 *
-              a0 * (af_af + 2 * af * jMax * t + jMax_jMax * (t * t - tf_tf)) + 3 * jMax_jMax * (-2 * pd + jMax * t * (t -
-              tf) * tf + 2 * tf * v0)) / (6 * jMax_jMax) - h3 * h3 * h3 / (jMax * Math.abs(jMax)) + ((-ad - jMax * t) *
+            const orig: number = (af_p3 - a0_p3 + 3 * af * jMax * t * (af +
+              jMax * t) + 3 * a0_a0 * (af +
+              jMax * t) - 3 *
+              a0 * (af_af +
+                2 * af * jMax * t +
+                jMax_jMax * (t * t -
+                tf_tf)) + 3 * jMax_jMax * (-2 * pd + jMax * t * (t -
+              tf) * tf + 2 * tf * v0)) / (6 *
+                jMax_jMax) - h3 * h3 * h3 / (jMax *
+                Math.abs(jMax)) + ((-ad -
+                jMax * t) *
               h1) / (jMax_jMax);
-            const deriv: number = (6 * jMax * h2 * h3 / Math.abs(jMax) + 2 * (-ad - jMax * tf) * h2 - 2 * (3 * ad_ad + af *
-              jMax * (8 * t - 2 * tf) + 4 * a0 * jMax * (-2 * t + tf) + 2 * jMax * (jMax * t * (3 * t - 2 * tf) - vd))) /
+            const deriv: number = (6 * jMax * h2 * h3 / Math.abs(jMax) + 2 * (-ad -
+              jMax * tf) * h2 - 2 * (3 * ad_ad + af *
+              jMax * (8 * t -
+                2 * tf) + 4 * a0 * jMax * (-2 * t +
+                tf) + 2 * jMax * (jMax * t * (3 * t -
+                2 * tf) -
+                vd))) /
               (4 * jMax);
 
             t -= orig / deriv;
@@ -1156,29 +1584,51 @@ export function durationTransferProfile(
         const ph0: number = -2 * pd - tf * v0 + 3 * tf * vf;
         const ph1: number = -ad + jMax * tf;
         const ph2: number = jMax * tf_tf * g1 - vd * ph0;
-        const ph3: number = 5 * af_af + 2 * jMax * (2 * jMax * tf_tf - vd - 4 * af * tf);
-        const ph4: number = jMax_jMax * tf_p4 - 2 * vd_vd + 8 * jMax * tf * (-pd + tf * vf);
-        const ph5: number = (5 * af_p4 - 8 * af_p3 * jMax * tf - 12 * af_af * jMax * (jMax * tf_tf + vd) + 24 * af *
-          jMax_jMax * (-2 * pd + jMax * tf_p3 + 2 * tf * vf) - 6 * jMax_jMax * ph4);
-        const ph6: number = -vd_vd + jMax * tf * (-2 * pd + 3 * tf * v0 - tf * vf);
+        const ph3: number = 5 * af_af +
+          2 * jMax * (2 * jMax * tf_tf -
+          vd -
+          4 * af * tf);
+        const ph4: number = jMax_jMax * tf_p4 - 2 * vd_vd +
+          8 * jMax * tf * (-pd +
+          tf * vf);
+        const ph5: number = (5 * af_p4 - 8 * af_p3 * jMax * tf - 12 * af_af * jMax * (jMax * tf_tf +
+          vd) + 24 * af *
+          jMax_jMax * (-2 * pd +
+            jMax * tf_p3 +
+            2 * tf * vf) - 6 * jMax_jMax * ph4);
+        const ph6: number = -vd_vd +
+          jMax * tf * (-2 * pd + 3 * tf * v0 -
+          tf * vf);
         const ph7: number = 3 * jMax_jMax * ph1 * ph1;
 
         const polynom: number[] = new Array<number>(4);
         polynom[0] = (4 * af * tf - 2 * jMax * tf_tf - 4 * vd) / ph1;
-        polynom[1] = (-2 * (a0_p4 + af_p4) + 8 * af_p3 * jMax * tf + 6 * af_af * jMax_jMax * tf_tf + 8 * a0_p3 * (af -
-          jMax * tf) - 12 * a0_a0 * (af - jMax * tf) * (af - jMax * tf) - 12 * af * jMax_jMax * (-pd + jMax * tf_p3 - 2 *
+        polynom[1] = (-2 * (a0_p4 +
+          af_p4) + 8 * af_p3 * jMax * tf + 6 * af_af * jMax_jMax * tf_tf + 8 * a0_p3 * (af -
+          jMax * tf) - 12 * a0_a0 * (af -
+            jMax * tf) * (af -
+            jMax * tf) - 12 * af * jMax_jMax * (-pd + jMax * tf_p3 - 2 *
           tf * v0 + 3 * tf * vf) + 2 * a0 * (4 * af_p3 - 12 * af_af * jMax * tf + 9 * af * jMax_jMax * tf_tf - 3 *
-          jMax_jMax * (2 * pd + jMax * tf_p3 - 2 * tf * vf)) + 3 * jMax_jMax * (jMax_jMax * tf_p4 + 4 * vd_vd - 4 * jMax *
+          jMax_jMax * (2 * pd + jMax * tf_p3 -
+            2 * tf * vf)) + 3 * jMax_jMax * (jMax_jMax * tf_p4 + 4 * vd_vd - 4 * jMax *
           tf * (pd + tf * v0 - 2 * tf * vf))) / ph7;
-        polynom[2] = (-a0_p5 + af_p5 - af_p4 * jMax * tf + 5 * a0_p4 * (af - jMax * tf) - 2 * a0_p3 * ph3 - 4 * af_p3 *
-          jMax * (jMax * tf_tf + vd) + 12 * af_af * jMax_jMax * g2 - 12 * af * jMax_jMax * ph6 + 2 * a0_a0 * (5 * af_p3 -
+        polynom[2] = (-a0_p5 + af_p5 - af_p4 * jMax * tf + 5 * a0_p4 * (af -
+          jMax * tf) - 2 * a0_p3 * ph3 - 4 * af_p3 *
+          jMax * (jMax * tf_tf +
+            vd) + 12 * af_af * jMax_jMax * g2 - 12 * af * jMax_jMax * ph6 + 2 * a0_a0 * (5 * af_p3 -
           9 * af_af * jMax * tf - 6 * af * jMax * vd + 6 * jMax_jMax * ph0) + 12 * jMax_jMax * jMax * ph2 + a0 * (-5 *
-          af_p4 + 8 * af_p3 * jMax * tf + 12 * af_af * jMax * (jMax * tf_tf + vd) - 24 * af * jMax_jMax * (-2 * pd + jMax *
+          af_p4 + 8 * af_p3 * jMax * tf + 12 * af_af * jMax * (jMax * tf_tf +
+            vd) - 24 * af * jMax_jMax * (-2 * pd + jMax *
           tf_p3 + 2 * tf * vf) + 6 * jMax_jMax * ph4)) / (jMax * ph7);
-        polynom[3] = -(a0_p6 + af_p6 - 6 * a0_p5 * (af - jMax * tf) + 48 * af_p3 * jMax_jMax * g1 - 72 * jMax_jMax * jMax *
-          (jMax * g1 * g1 + vd_vd * vd + 2 * af * g1 * vd) + 3 * a0_p4 * ph3 - 6 * af_p4 * jMax * vd + 36 * af_af *
-          jMax_jMax * vd_vd - 4 * a0_p3 * (5 * af_p3 - 9 * af_af * jMax * tf - 6 * af * jMax * vd + 6 * jMax_jMax * ph0) +
-          3 * a0_a0 * ph5 - 6 * a0 * (af_p5 - af_p4 * jMax * tf - 4 * af_p3 * jMax * (jMax * tf_tf + vd) + 12 * jMax_jMax *
+        polynom[3] = -(a0_p6 + af_p6 - 6 * a0_p5 * (af -
+          jMax * tf) + 48 * af_p3 * jMax_jMax * g1 - 72 * jMax_jMax * jMax *
+          (jMax * g1 * g1 +
+            vd_vd * vd +
+            2 * af * g1 * vd) + 3 * a0_p4 * ph3 - 6 * af_p4 * jMax * vd + 36 * af_af *
+          jMax_jMax * vd_vd - 4 * a0_p3 * (5 * af_p3 - 9 * af_af * jMax * tf - 6 * af * jMax * vd +
+            6 * jMax_jMax * ph0) +
+          3 * a0_a0 * ph5 - 6 * a0 * (af_p5 - af_p4 * jMax * tf - 4 * af_p3 * jMax * (jMax * tf_tf +
+            vd) + 12 * jMax_jMax *
           (af_af * g2 - af * ph6 + jMax * ph2))) / (6 * jMax_jMax * ph7);
 
         const roots: number[] = solveMotionTransferQuartic(
@@ -1213,7 +1663,8 @@ export function durationTransferProfile(
 
     // 3 step profile (ak. UZD), sometimes missed because of numerical errors T 012
     {
-      const h1: number = Math.sqrt(-ad_ad + jMax * (2 * (a0 + af) * tf - 4 * vd + jMax * tf_tf)) / Math.abs(jMax);
+      const h1: number = Math.sqrt(-ad_ad + jMax * (2 * (a0 + af) * tf - 4 * vd + jMax * tf_tf)) /
+        Math.abs(jMax);
 
       times[0] = (tf - h1 + ad / jMax) / 2;
       times[1] = h1;
@@ -1233,8 +1684,18 @@ export function durationTransferProfile(
       const polynom: number[] = new Array<number>(4);
       polynom[0] = ad_ad;
       polynom[1] = ad_ad * tf;
-      polynom[2] = (a0_a0 + af_af + 10 * a0 * af) * tf_tf + 24 * (tf * (af * v0 - a0 * vf) - pd * ad) + 12 * vd_vd;
-      polynom[3] = -3 * tf * ((a0_a0 + af_af + 2 * a0 * af) * tf_tf - 4 * vd * (a0 + af) * tf + 4 * vd_vd);
+      polynom[2] =
+        (a0_a0 +
+        af_af +
+        10 * a0 * af) * tf_tf + 24 * (tf * (af * v0 -
+        a0 * vf) -
+        pd * ad) + 12 * vd_vd;
+      polynom[3] =
+        -3 * tf * ((a0_a0 +
+        af_af +
+        2 * a0 * af) * tf_tf - 4 * vd * (a0 +
+        af) * tf +
+        4 * vd_vd);
 
       const roots: number[] = solveMotionTransferCubic(
         polynom[0],
@@ -1265,7 +1726,13 @@ export function durationTransferProfile(
 
     // 3 step profile (ak. UDU), sometimes missed because of numerical errors
     {
-      times[0] = (ad_ad / jMax + 2 * (a0 + af) * tf - jMax * tf_tf - 4 * vd) / (4 * (ad - jMax * tf));
+      times[0] =
+        (ad_ad / jMax + 2 * (a0 +
+        af) * tf -
+        jMax * tf_tf -
+        4 * vd) / (4 *
+        (ad -
+        jMax * tf));
       times[1] = 0;
       times[2] = -ad / (2 * jMax) + tf / 2;
       times[3] = 0;

@@ -28,8 +28,15 @@ export function compileConditionalPart<Kind extends IAutoMovieMotionHumanOperand
     prior: Outcome | undefined,
     operand: Extract<IAutoMovieMotionHumanOperand<Instant>, { type: Kind }>,
   ): Outcome[] => {
-    if (prior !== undefined && "success" in prior && !prior.success) return [prior];
-    const result: Outcome = prepareHumanOperand<Instant>(context, phases, operation, operand, 0);
+    if (prior !== undefined && "success" in prior && !prior.success)
+      return [prior];
+    const result: Outcome = prepareHumanOperand<Instant>(
+      context,
+      phases,
+      operation,
+      operand,
+      0,
+    );
     if (prior === undefined) return [result];
     if ("success" in result && !result.success)
       return ["success" in prior ? withContactWarnings(result, prior) : result];

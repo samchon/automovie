@@ -8,9 +8,9 @@ import type {
 
 import { describeCliError } from "../command/describeCliError";
 import { awaitProductionLoad } from "../production/imports/awaitProductionLoad";
-import { checkExportInterruption } from "./checkExportInterruption";
 import type { IExportCommandOptions } from "./IExportCommandOptions";
 import type { IExportCommandOutput } from "./IExportCommandOutput";
+import { checkExportInterruption } from "./checkExportInterruption";
 import { loadExportWriter } from "./loadExportWriter";
 import { publishExport } from "./publishExport";
 import { readExportCommand } from "./readExportCommand";
@@ -23,7 +23,10 @@ import { useExportLease } from "./useExportLease";
  * cleanup. A repeated signal retains Node's normal termination semantics.
  * Only the caller prints the final outcome, after disposal.
  */
-export async function runExportCommand(root: string, args: readonly string[]): Promise<IExportCommandOutput> {
+export async function runExportCommand(
+  root: string,
+  args: readonly string[],
+): Promise<IExportCommandOutput> {
   const controller: AbortController = new AbortController();
   const signal: AbortSignal = controller.signal;
   process.once("SIGINT", cancel);
@@ -31,23 +34,43 @@ export async function runExportCommand(root: string, args: readonly string[]): P
   try {
     const options: IExportCommandOptions = readExportCommand(args);
     if (options.out !== undefined) await resolveExportOutput(root, options.out);
-    const { AutoMovieExport }: typeof import("@automovie/exchange") = await awaitProductionLoad(signal, loadExportWriter);
-    const module: IAutoMovieExportModule = await readExportSource(root, options.module, signal);
+    const { AutoMovieExport }: typeof import("@automovie/exchange") = await awaitProductionLoad(
+      signal,
+      loadExportWriter,
+    );
+    const module: IAutoMovieExportModule = await readExportSource(
+      root,
+      options.module,
+      signal,
+    );
     const authored: IAutoMovieExportRequest | undefined = module.exportRequest;
-    if (!authored) throw new Error("The module must provide a typed exportRequest.");
-    const outputBytes: number = Math.min(options.maximum ?? Number.MAX_SAFE_INTEGER, authored.limits.outputBytes);
+    if (!authored)
+      throw new Error("The module must provide a typed exportRequest.");
+    const outputBytes: number = Math.min(
+      options.maximum ?? Number.MAX_SAFE_INTEGER,
+      authored.limits.outputBytes,
+    );
     const request: IAutoMovieExportRequest = {
-      ...authored, target: { ...authored.target, format: options.format ?? authored.target.format },
+      ...authored,
+      target: {
+        ...authored.target,
+        format: options.format ?? authored.target.format,
+      },
       limits: { ...authored.limits, outputBytes },
       allow: options.strict ? [] : authored.allow,
     };
     signal.throwIfAborted();
-    const admitted: ReturnType<typeof AutoMovieExport.admit> = AutoMovieExport.admit({
-      source: module.exportSource, request,
-    });
-    if (!admitted.success) return { exitCode: 1, line: JSON.stringify(admitted) };
+    const admitted: ReturnType<typeof AutoMovieExport.admit> = AutoMovieExport.admit(
+      {
+        source: module.exportSource,
+        request,
+      },
+    );
+    if (!admitted.success)
+      return { exitCode: 1, line: JSON.stringify(admitted) };
     const prepared: Awaited<ReturnType<IAutoMovieExportAdmission["prepare"]>> = await useExportLease(
-      admitted.value, async (): ReturnType<IAutoMovieExportAdmission["prepare"]> => {
+      admitted.value,
+      async (): ReturnType<IAutoMovieExportAdmission["prepare"]> => {
         await checkExportInterruption(signal);
         return admitted.value.prepare(module.resolveExportResource, signal);
       },
@@ -66,7 +89,8 @@ export async function runExportCommand(root: string, args: readonly string[]): P
       if (sidecar && sidecar.bytes.length > outputBytes - plan.bytes)
         throw new Error("The file set and requested audit report exceed the delivery limit.");
       const written: ReturnType<IAutoMovieExportPrepared["write"]> = plan.write();
-      if (!written.success) return { exitCode: 1, line: JSON.stringify(written) };
+      if (!written.success)
+        return { exitCode: 1, line: JSON.stringify(written) };
       if (written.value.cleanupError)
         return {
           exitCode: 1,

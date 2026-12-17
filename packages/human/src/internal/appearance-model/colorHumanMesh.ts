@@ -1,7 +1,7 @@
 import type { IAutoMovieMesh } from "@automovie/interface";
 
-import { attachPreparedMeshBuffers } from "../skin-rig/archive/attachPreparedMeshBuffers";
 import type { IPreparedMeshBuffers } from "../skin-rig/archive/IPreparedMeshBuffers";
+import { attachPreparedMeshBuffers } from "../skin-rig/archive/attachPreparedMeshBuffers";
 import { readPreparedMeshBuffers } from "../skin-rig/archive/readPreparedMeshBuffers";
 
 /**
@@ -13,7 +13,10 @@ import { readPreparedMeshBuffers } from "../skin-rig/archive/readPreparedMeshBuf
  * @param mesh Prepared mesh; only read.
  * @param colors Three factors per vertex, owned by the copy.
  */
-export function colorHumanMesh(mesh: IAutoMovieMesh, colors: Float32Array): IAutoMovieMesh {
+export function colorHumanMesh(
+  mesh: IAutoMovieMesh,
+  colors: Float32Array,
+): IAutoMovieMesh {
   const buffers: IPreparedMeshBuffers = readPreparedMeshBuffers(mesh) ?? {};
   const copy: IAutoMovieMesh = {
     // A compact attribute is attached below. Reading it here would box it.
@@ -23,7 +26,8 @@ export function colorHumanMesh(mesh: IAutoMovieMesh, colors: Float32Array): IAut
     indices: buffers.indices === undefined ? mesh.indices : null,
     skin: mesh.skin,
   };
-  if (mesh.physicalVertices !== undefined) copy.physicalVertices = mesh.physicalVertices;
+  if (mesh.physicalVertices !== undefined)
+    copy.physicalVertices = mesh.physicalVertices;
   if (buffers.reliefWeights === undefined && mesh.reliefWeights !== undefined)
     copy.reliefWeights = mesh.reliefWeights;
   if (mesh.partSkin !== undefined) copy.partSkin = mesh.partSkin;

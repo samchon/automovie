@@ -25,7 +25,7 @@ export function planGltfInfluences(
   limit: 4 | 8,
   path: string,
 ): IGltfInfluencePlan | IAutoMovieExportError {
-  const width: number = "influences" in skin ? skin.influences ?? 4 : 4;
+  const width: number = "influences" in skin ? (skin.influences ?? 4) : 4;
   const palette: number = skin.joints.length;
   if (!Number.isSafeInteger(vertices) || vertices <= 0 ||
     (width !== 4 && width !== 8) || palette < 1 || palette > 65536 ||
@@ -40,7 +40,9 @@ export function planGltfInfluences(
   const indices: (Uint8Array | Uint16Array)[] = [];
   const weights: Float32Array[] = [];
   for (let bank: number = 0; bank < banks; ++bank) {
-    indices.push(bytes === 1 ? new Uint8Array(vertices * 4) : new Uint16Array(vertices * 4));
+    indices.push(
+      bytes === 1 ? new Uint8Array(vertices * 4) : new Uint16Array(vertices * 4),
+    );
     weights.push(new Float32Array(vertices * 4));
   }
   const joints: Uint16Array = new Uint16Array(width);
@@ -57,7 +59,13 @@ export function planGltfInfluences(
       const index: number = width * vertex + slot;
       const id: number = skin.boneIndices[index]!;
       const value: number = skin.weights[index]!;
-      if (!Number.isInteger(id) || id < 0 || id >= palette || !(value >= 0 && value <= 1))
+      if (
+        !Number.isInteger(id) ||
+        id < 0 ||
+        id >= palette ||
+        !(value >= 0 &&
+        value <= 1)
+      )
         return invalid(vertex);
       if (value === 0) continue;
       total += value;
@@ -112,11 +120,22 @@ export function planGltfInfluences(
     append("WEIGHTS_" + bank, weights[bank]!, 5126);
   }
   return {
-    indices, weights,
-    coefficient: { type: "measured", metric: "weight", maximum, bound: maximum,
-      witness: ["vertex", String(witness), "joint", String(joint)] },
-    discarded: { type: "measured", metric: "discarded-weight", maximum: discarded, bound: discarded,
-      witness: ["vertex", String(discardedVertex)] },
+    indices,
+    weights,
+    coefficient: {
+      type: "measured",
+      metric: "weight",
+      maximum,
+      bound: maximum,
+      witness: ["vertex", String(witness), "joint", String(joint)],
+    },
+    discarded: {
+      type: "measured",
+      metric: "discarded-weight",
+      maximum: discarded,
+      bound: discarded,
+      witness: ["vertex", String(discardedVertex)],
+    },
   };
 
   function append(
@@ -126,15 +145,29 @@ export function planGltfInfluences(
   ): void {
     attributes[semantic] = buffer.accessors.length;
     buffer.accessors.push({
-      bufferView: buffer.views.length, componentType: component, count: vertices, type: "VEC4",
+      bufferView: buffer.views.length,
+      componentType: component,
+      count: vertices,
+      type: "VEC4",
     });
-    buffer.views.push({ buffer: 0, byteOffset: buffer.length, byteLength: data.byteLength, target: 34962 });
+    buffer.views.push({
+      buffer: 0,
+      byteOffset: buffer.length,
+      byteLength: data.byteLength,
+      target: 34962,
+    });
     buffer.streams.push({ offset: buffer.length, component, values: data });
     buffer.length += data.byteLength;
   }
 
   function invalid(vertex: number): IAutoMovieExportError {
-    return exportError("binding", path, vertex, "Complete normalized, palette-indexed influences",
-      "The source skin cannot address this vertex consistently.", "Repair its palette and weights.");
+    return exportError(
+      "binding",
+      path,
+      vertex,
+      "Complete normalized, palette-indexed influences",
+      "The source skin cannot address this vertex consistently.",
+      "Repair its palette and weights.",
+    );
   }
 }

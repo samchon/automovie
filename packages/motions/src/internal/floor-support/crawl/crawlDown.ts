@@ -39,12 +39,12 @@ import {
 import { humanFrameTurn } from "../../reference-frames/humanFrameTurn";
 import type { IKneelFootKey } from "../kneeling/IKneelFootKey";
 import { KNEEL_SIT_FLEXION } from "../kneeling/KNEEL_SIT_FLEXION";
-import { findCrawlHandLean } from "./findCrawlHandLean";
 import type { ICrawlDescentInput } from "./ICrawlDescentInput";
 import type { ICrawlDownProps } from "./ICrawlDownProps";
 import type { IStatesBack } from "./crawl-down/IStatesBack";
 import { prepareHipsOf } from "./crawl-down/prepareHipsOf";
 import { crawlDownTiming } from "./crawlDownTiming";
+import { findCrawlHandLean } from "./findCrawlHandLean";
 import { humanFrameForward } from "./humanFrameForward";
 import { prepareCrawlArmPosture } from "./prepareCrawlArmPosture";
 import { prepareCrawlDownResolution } from "./prepareCrawlDownResolution";
@@ -57,7 +57,9 @@ import { prepareCrawlRootForHips } from "./prepareCrawlRootForHips";
  * Parameter props: What it is built from.
  * Returns: The way down.
  */
-export function crawlDown(props: ICrawlDownProps): ICrawlDescentInput | undefined {
+export function crawlDown(
+  props: ICrawlDownProps,
+): ICrawlDescentInput | undefined {
   const body: IAutoMovieMotionHumanBody = props.body;
   const m = body.measure;
   const sides = ["left", "right"] as const;

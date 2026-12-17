@@ -41,7 +41,15 @@ export function prepareHumanLipOpening(
   lining: Uint8Array,
   include: (v: number) => void,
   pivot: readonly number[] = [mouth.jaw[0] / 1000, mouth.jaw[1] / 1000, 0],
-): (motion: IHumanJawRig.IMotion, carried: Float64Array) => (v: number, rest: readonly number[], turned: readonly number[], soft: Float64Array) => void {
+): (
+  motion: IHumanJawRig.IMotion,
+  carried: Float64Array,
+) => (
+  v: number,
+  rest: readonly number[],
+  turned: readonly number[],
+  soft: Float64Array,
+) => void {
   let upperCentre: number = -1;
   let lowerCentre: number = -1;
   let left: number = -1;
@@ -55,13 +63,18 @@ export function prepareHumanLipOpening(
     if (left < 0 || z < lateral(left)) left = v;
     if (right < 0 || z > lateral(right)) right = v;
     if (sides[v] === 1) {
-      if (upperCentre < 0 || Math.abs(z) < Math.abs(lateral(upperCentre))) upperCentre = v;
-    } else if (lowerCentre < 0 || Math.abs(z) < Math.abs(lateral(lowerCentre))) lowerCentre = v;
+      if (upperCentre < 0 || Math.abs(z) < Math.abs(lateral(upperCentre)))
+        upperCentre = v;
+    } else if (lowerCentre < 0 || Math.abs(z) < Math.abs(lateral(lowerCentre)))
+      lowerCentre = v;
   }
 
   const leftZ: number = left >= 0 ? lateral(left) : 0;
   const rightZ: number = right >= 0 ? lateral(right) : 0;
-  const paired: boolean = lowerCentre >= 0 && upperCentre >= 0 && leftZ < 0 && rightZ > 0;
+  const paired: boolean = lowerCentre >= 0 &&
+    upperCentre >= 0 &&
+    leftZ < 0 &&
+    rightZ > 0;
   const width: number = paired ? 500 * (rightZ - leftZ) : mouth.width;
   // Derived: span the commissure tangent join over the single boundary rim
   // step immediately medial of the commissure so the cheek meets the corner
@@ -177,7 +190,12 @@ export function prepareHumanLipOpening(
     const upperDX: number = cornerX - upperX;
     const upperDY: number = cornerY - upperY;
 
-    return (v: number, rest: readonly number[], turned: readonly number[], soft: Float64Array): void => {
+    return (
+      v: number,
+      rest: readonly number[],
+      turned: readonly number[],
+      soft: Float64Array,
+    ): void => {
       const slot: number = sampleSlot[v]!;
       if (slot < 0) return;
       const isUpper: boolean = sampleUpper[slot] === 1;

@@ -12,10 +12,10 @@ import { readPreparedMeshBuffers } from "../skin-rig/archive/readPreparedMeshBuf
 import type { IHumanContactInspection } from "./IHumanContactInspection";
 import type { IHumanContactSource } from "./IHumanContactSource";
 import type { IHumanContactTrace } from "./IHumanContactTrace";
-import type { IHumanSelfContactMeasurement } from "./IHumanSelfContactMeasurement";
-import { inspectHumanContactNormals } from "./inspectHumanContactNormals";
 import type { IHumanSelfContact } from "./IHumanSelfContact";
+import type { IHumanSelfContactMeasurement } from "./IHumanSelfContactMeasurement";
 import type { IHumanSelfContactSurfaceQuery } from "./IHumanSelfContactSurfaceQuery";
+import { inspectHumanContactNormals } from "./inspectHumanContactNormals";
 import { prepareHumanSelfContactSurface } from "./prepareHumanSelfContactSurface";
 import { readHumanSelfContactRegions } from "./readHumanSelfContactRegions";
 
@@ -101,7 +101,8 @@ export function prepareHumanSelfContact(
   let vertexAt: number = 0;
   pieces.forEach((piece: ArrayLike<number>, at: number): void => {
     const count: number = (at === 0 ? bodyLength : partLengths[at - 1]!) / 3;
-    if (piece.length % 3 !== 0) throw new Error("Incomplete prepared triangle.");
+    if (piece.length % 3 !== 0)
+      throw new Error("Incomplete prepared triangle.");
     for (let k: number = 0; k < piece.length; ++k) {
       const vertex: number = piece[k]!;
       if (!Number.isSafeInteger(vertex) || vertex < 0 || vertex >= count)
@@ -145,7 +146,9 @@ export function prepareHumanSelfContact(
     ...surface,
     parts: partNames,
     place,
-    inspect(instance: IAutoMovieHumanSkinInstance): IHumanContactInspection | { readonly kind: "unknown" } {
+    inspect(
+      instance: IAutoMovieHumanSkinInstance,
+    ): IHumanContactInspection | { readonly kind: "unknown" } {
       if (instance.prepared !== prepared) return { kind: "unknown" };
       const start: number = performance.now();
       const posed: Float64Array = place(instance);
@@ -160,7 +163,9 @@ export function prepareHumanSelfContact(
         model: {
           pose: JSON.stringify([snapshot.pose, Object.entries(snapshot.expressionWeights)
             .sort(([a], [b]): number => a < b ? -1 : a > b ? 1 : 0)]),
-          parts: paths.map((path: string): IAutoMovieInspectionDiagnostics.IPart => ({
+          parts: paths.map((
+            path: string,
+          ): IAutoMovieInspectionDiagnostics.IPart => ({
             path,
             inputs: {
               revision: prepared.revision || null,
@@ -169,7 +174,10 @@ export function prepareHumanSelfContact(
             },
           })),
         },
-        trace(triangle: number, bodyNormals?: ArrayLike<number>): IHumanContactTrace {
+        trace(
+          triangle: number,
+          bodyNormals?: ArrayLike<number>,
+        ): IHumanContactTrace {
           const topology: IHumanContactTrace["topology"] = measurement.inspect(triangle);
           let part: number = 0;
           let local: number = triangle;
@@ -189,7 +197,9 @@ export function prepareHumanSelfContact(
             triangle: local,
             region: surface.regions[surface.triangleRegions[triangle]!]!,
             topology,
-            corners: vertices.map((vertex: number): IHumanContactTrace["corners"][number] => {
+            corners: vertices.map((
+              vertex: number,
+            ): IHumanContactTrace["corners"][number] => {
               const i: number = 3 * vertex;
               return {
                 vertex: vertex - first,

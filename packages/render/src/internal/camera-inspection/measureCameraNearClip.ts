@@ -174,7 +174,8 @@ export function measureCameraNearClip(
       }
     }
   }
-  if (deepest === undefined) return { success: true, value: { type: "clear", triangles } };
+  if (deepest === undefined)
+    return { success: true, value: { type: "clear", triangles } };
 
   // The same delivered pixel on the near plane: unproject at near-plane depth.
   const nearDepth: number = camera.reversedDepth

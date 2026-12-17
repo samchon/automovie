@@ -1,10 +1,10 @@
-import type { IDeliveryDecode } from "./IDeliveryDecode";
 import type {
   IAutoMovieDeliveryContentAudit,
   IAutoMovieLoudnessMeter,
 } from "@automovie/interface";
 
 import { runFfmpeg } from "../ffmpeg/runFfmpeg";
+import type { IDeliveryDecode } from "./IDeliveryDecode";
 import { planDeliveryDecode } from "./planDeliveryDecode";
 import { readDeliveryDecode } from "./readDeliveryDecode";
 import { runDeliveryAudioDecode } from "./runDeliveryAudioDecode";

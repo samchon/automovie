@@ -98,8 +98,10 @@ export function prepareDirectArmIk(
       if (range === undefined) return value;
       if (value >= range.min && value <= range.max) return value;
       if (clampMargin > 0) {
-        if (value < range.min && range.min - value <= clampMargin) return range.min;
-        if (value > range.max && value - range.max <= clampMargin) return range.max;
+        if (value < range.min && range.min - value <= clampMargin)
+          return range.min;
+        if (value > range.max && value - range.max <= clampMargin)
+          return range.max;
       }
       return null;
     }

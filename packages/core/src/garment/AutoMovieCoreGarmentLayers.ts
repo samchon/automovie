@@ -55,7 +55,10 @@ export namespace AutoMovieCoreGarmentLayers {
   }
 
   /** Each moving sheet uses its physical particle indices after seam welding. */
-  export interface ISweep extends Pick<Contact.ITrial, "wearer" | "timeTolerance" | "budget"> {
+  export interface ISweep extends Pick<
+    Contact.ITrial,
+    "wearer" | "timeTolerance" | "budget"
+  > {
     readonly layers: readonly (Pick<ILayer, "id" | "thickness"> & { readonly motion: Contact.IMotion })[];
   }
 
@@ -65,7 +68,9 @@ export namespace AutoMovieCoreGarmentLayers {
    * and one half-thickness against the skin. This two-sided check
    * needs separate evidence of intended layer order and patch coverage.
    */
-  export function checkSweep(input: ISweep): IAutoMovieResult<null, IAutoMovieGeometryError, null> {
+  export function checkSweep(
+    input: ISweep,
+  ): IAutoMovieResult<null, IAutoMovieGeometryError, null> {
     return checkGarmentLayerSweep(input);
   }
 

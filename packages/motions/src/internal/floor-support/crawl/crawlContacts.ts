@@ -57,7 +57,10 @@ export function crawlContacts(
   // its knees over the floor, so they bear nothing. Entered kneeling, the
   // knees already bear; entered crouched, they land with the blend's end.
   if (!bear)
-    for (const [side, limb] of [["left", swings.leftKnee], ["right", swings.rightKnee]] as const) {
+    for (
+      const [side, limb] of
+      [["left", swings.leftKnee], ["right", swings.rightKnee]] as const
+    ) {
       for (let k: number = 0; k <= limb.length; k++) {
         const start: number = k === 0 ? kneesDown : limb[k - 1]!.end;
         const end: number = limb[k]?.start ?? duration;

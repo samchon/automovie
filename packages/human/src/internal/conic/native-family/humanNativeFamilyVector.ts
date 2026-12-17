@@ -1,4 +1,7 @@
-import type { AutoMovieVector2Tuple, IAutoMovieHumanConicSection } from "@automovie/interface";
+import type {
+  AutoMovieVector2Tuple,
+  IAutoMovieHumanConicSection,
+} from "@automovie/interface";
 
 import { humanNativeControlLawSection } from "../../calibration/native-control-law/humanNativeControlLawSection";
 import { humanConicSectionDependents } from "../conic-section/humanConicSectionDependents";
@@ -23,7 +26,8 @@ export function humanNativeFamilyVector(
   const layout: IAutoMovieHumanConicSection.ILayout = plan.layout;
   const moved: boolean = centre[0] !== 0 || centre[1] !== 0;
   if (!moved && scale[0] === scale[1]) {
-    const units: IAutoMovieHumanConicSection.Unit[] = plan.units ??= humanConicSectionUnits(layout);
+    const units: IAutoMovieHumanConicSection.Unit[] = plan.units ??=
+      humanConicSectionUnits(layout);
     return values.map((value: number, field: number): number =>
       units[field] === "mm" ? value * scale[0] : value,
     );
@@ -32,7 +36,9 @@ export function humanNativeFamilyVector(
     centre[1] !== 0 &&
     scale[1] !== 1 &&
     (layout.mirror ||
-      layout.anchors.some((anchor: IAutoMovieHumanConicSection.IAnchor): boolean => anchor.mid === true))
+      layout.anchors.some((
+        anchor: IAutoMovieHumanConicSection.IAnchor,
+      ): boolean => anchor.mid === true))
   )
     throw new Error(
       "a section on its median line scales about a centre on that line: the centre's v must be 0",
@@ -50,7 +56,10 @@ export function humanNativeFamilyVector(
     (): null => null,
   );
   let previous: number = 0;
-  layout.anchors.forEach((anchor: IAutoMovieHumanConicSection.IAnchor, k: number): void => {
+  layout.anchors.forEach((
+    anchor: IAutoMovieHumanConicSection.IAnchor,
+    k: number,
+  ): void => {
     const f: number = offsets.at[k]!;
     const p: AutoMovieVector2Tuple = chain.input.points[k]!;
     const t: AutoMovieVector2Tuple = chain.input.tangents[k]!;

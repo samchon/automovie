@@ -23,5 +23,8 @@ export function humanHeadGonion(
   ) / Math.sin(gonial);
   if (!(length > 0 && Number.isFinite(length)))
     throw new Error("The mandibular border cannot reach the ramus");
-  return [menton[0] - length * Math.cos(plane), menton[1] + length * Math.sin(plane)];
+  return [
+    menton[0] - length * Math.cos(plane),
+    menton[1] + length * Math.sin(plane),
+  ];
 }

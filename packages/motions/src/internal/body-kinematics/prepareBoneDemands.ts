@@ -21,12 +21,19 @@ export function prepareBoneDemands(): typeof preparePoseBones {
     readonly readers: Map<string, IHumanPoseBones>;
   }
   const bodies: WeakMap<IAutoMovieMotionHumanBody, ISelection> = new WeakMap();
-  return (body: IAutoMovieMotionHumanBody, requested?: readonly AutoMovieHumanoidBone[]): IHumanPoseBones => {
+  return (
+    body: IAutoMovieMotionHumanBody,
+    requested?: readonly AutoMovieHumanoidBone[],
+  ): IHumanPoseBones => {
     if (requested === undefined) return preparePoseBones(body);
     const rig: Rig = body.poseResolution;
     const prepare: Rig["prepareBones"] = rig.prepareBones;
     let selection: ISelection | undefined = bodies.get(body);
-    if (selection === undefined || selection.rig !== rig || selection.prepare !== prepare) {
+    if (
+      selection === undefined ||
+      selection.rig !== rig ||
+      selection.prepare !== prepare
+    ) {
       selection = { rig, prepare, readers: new Map() };
       bodies.set(body, selection);
     }
@@ -34,8 +41,13 @@ export function prepareBoneDemands(): typeof preparePoseBones {
     const key: string = requested.join(",");
     const known: IHumanPoseBones | undefined = selection.readers.get(key);
     if (known !== undefined) return known;
-    const demand: IAutoMovieSkeletonPoseResolution.IBoneDemand = prepare.call(rig, requested);
-    const reader: IHumanPoseBones = (pose: IAutoMoviePose): IAutoMovieResolvedBones => demand.map(pose);
+    const demand: IAutoMovieSkeletonPoseResolution.IBoneDemand = prepare.call(
+      rig,
+      requested,
+    );
+    const reader: IHumanPoseBones = (
+      pose: IAutoMoviePose,
+    ): IAutoMovieResolvedBones => demand.map(pose);
     selection.readers.set(key, reader);
     return reader;
   };

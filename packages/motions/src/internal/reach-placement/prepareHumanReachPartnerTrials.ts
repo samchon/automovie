@@ -36,7 +36,10 @@ export function prepareHumanReachPartnerTrials(
   const stations: Map<number, IStation> = new Map();
   let body: IAutoMovieMotionHumanPerformerReader["body"] | undefined;
   let place: ReturnType<typeof prepareTouchPartnerRest>;
-  function placed(time: number, frame: IAutoMovieResolvedBones): IHumanReachPartnerStation {
+  function placed(
+    time: number,
+    frame: IAutoMovieResolvedBones,
+  ): IHumanReachPartnerStation {
     const previous: IStation | undefined = stations.get(time);
     // One bone index (zero for absent) and seven world components per slot. Never
     // compare a live reader's arrays by identity or retain its scratch.
@@ -75,7 +78,10 @@ export function prepareHumanReachPartnerTrials(
     }
     if (same) return previous!.placed;
     const profile: IHumanArmObstacle[] = [];
-    const station: IHumanReachPartnerStation = { obstacles: place(frame)(profile), profile };
+    const station: IHumanReachPartnerStation = {
+      obstacles: place(frame)(profile),
+      profile,
+    };
     stations.set(time, { transforms, placed: station });
     return station;
   }
@@ -94,6 +100,9 @@ export function prepareHumanReachPartnerTrials(
       body = partner.body;
       place = prepareTouchPartnerRest(body, body.colliders.bones, region, hand);
     }
-    return { ...prepareHumanReachPartnerClearance(context, partner, target, placed), retry };
+    return {
+      ...prepareHumanReachPartnerClearance(context, partner, target, placed),
+      retry,
+    };
   };
 }

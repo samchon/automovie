@@ -88,7 +88,10 @@ export function mixRecoveryFeasibleSqpStep(
       true,
     );
     const difference: number = second - first;
-    if ([first, second, margin, difference].some(isRecoveryCameraArithmeticOverflow) || product >= 1)
+    if (
+      [first, second, margin, difference].some(isRecoveryCameraArithmeticOverflow) ||
+      product >= 1
+    )
       return result;
     if (difference < 0) {
       if (first > -margin)

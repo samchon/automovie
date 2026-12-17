@@ -53,7 +53,8 @@ export function prepareAuthoredHumanForcePivot<Instant extends string>(
     ...(answer.warnings ?? []),
     ...(flight.warnings ?? []),
   ];
-  if (flight.value === null) return { ...noHumanMotionValue(flight), ...(flightWarnings.length === 0 ? {} : { warnings: flightWarnings }) };
+  if (flight.value === null)
+    return { ...noHumanMotionValue(flight), ...(flightWarnings.length === 0 ? {} : { warnings: flightWarnings }) };
   const thrown: IHumanForceExchangeThrow = flight.value;
   const broken: number = start + answered.broken;
   const land: number = broken + thrown.end;
@@ -100,7 +101,8 @@ export function prepareAuthoredHumanForcePivot<Instant extends string>(
   const notices: Pick<typeof fitted, "warnings"> = warnings.length === 0
     ? {}
     : { warnings };
-  if (fitted.value === null) return { success: false, value: null, errors, ...notices };
+  if (fitted.value === null)
+    return { success: false, value: null, errors, ...notices };
   const keys: readonly IHumanPathKey[] = prepareKeyHumanPath(path)(
     fitted.value,
   );

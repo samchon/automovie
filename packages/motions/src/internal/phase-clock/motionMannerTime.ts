@@ -21,6 +21,7 @@ export function motionMannerTime(
 ): IAutoMovieMotionClock {
   const result: ReturnType<typeof motionMannerTimeResult> =
     motionMannerTimeResult(clock, modifiers, spans);
-  if (!result.success) throw new Error(result.errors[0]!.reason, { cause: result });
+  if (!result.success)
+    throw new Error(result.errors[0]!.reason, { cause: result });
   return result.value;
 }

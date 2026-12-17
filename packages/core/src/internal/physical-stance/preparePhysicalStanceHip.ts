@@ -23,7 +23,9 @@ export function preparePhysicalStanceHip(
   prepared: AutoMovieCorePhysicalStanceHip.IPrepareHipInput,
 ): (
   input: AutoMovieCorePhysicalStanceHip.IHipInput,
-) => (direction: IAutoMovieVector3) => AutoMovieCorePhysicalStanceHip.IHipResult | undefined {
+) => (
+  direction: IAutoMovieVector3,
+) => AutoMovieCorePhysicalStanceHip.IHipResult | undefined {
   const maximumSpread: number =
     PHYSICAL_STANCE_BALANCE_LIFT / PHYSICAL_STANCE_HIP_RANGE;
   const hips: readonly PhysicalStanceLimbHip[] = prepared.stance.map(
@@ -37,7 +39,10 @@ export function preparePhysicalStanceHip(
     ],
   );
   const trunk: readonly IPhysicalStanceHipTrunkPart[] = prepared.profile.segments.flatMap(
-    (segment: IAutoMoviePhysicalSegment, index: number): IPhysicalStanceHipTrunkPart[] =>
+    (
+      segment: IAutoMoviePhysicalSegment,
+      index: number,
+    ): IPhysicalStanceHipTrunkPart[] =>
       legs.includes(segment.bone)
         ? []
         : [
@@ -52,7 +57,9 @@ export function preparePhysicalStanceHip(
   );
   return (
     input: AutoMovieCorePhysicalStanceHip.IHipInput,
-  ): ((direction: IAutoMovieVector3) => AutoMovieCorePhysicalStanceHip.IHipResult | undefined) => {
+  ): ((
+    direction: IAutoMovieVector3,
+  ) => AutoMovieCorePhysicalStanceHip.IHipResult | undefined) => {
     const stance: IPhysicalStanceLimbHip[] = [];
     for (const limb of input.stance) {
       const held: IPhysicalStanceLimbHip | undefined = hips[limb]!(
@@ -63,7 +70,10 @@ export function preparePhysicalStanceHip(
     }
     const mean: IAutoMovieVector3 = scale(
       stance.reduce(
-        (sum: IAutoMovieVector3, h: IPhysicalStanceLimbHip): IAutoMovieVector3 =>
+        (
+          sum: IAutoMovieVector3,
+          h: IPhysicalStanceLimbHip,
+        ): IAutoMovieVector3 =>
           add(sum, h.pivot),
         { x: 0, y: 0, z: 0 },
       ),
@@ -94,7 +104,9 @@ export function preparePhysicalStanceHip(
       ),
       rate: root.angvel(),
     };
-    return (direction: IAutoMovieVector3): AutoMovieCorePhysicalStanceHip.IHipResult | undefined => {
+    return (
+      direction: IAutoMovieVector3,
+    ): AutoMovieCorePhysicalStanceHip.IHipResult | undefined => {
       const size: number = Math.hypot(direction.x, direction.z);
       if (size <= 0 || stance.length === 0) return undefined;
       const n: IAutoMovieVector3 = {

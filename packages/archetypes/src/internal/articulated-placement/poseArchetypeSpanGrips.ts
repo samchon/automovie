@@ -148,7 +148,11 @@ export function poseArchetypeSpanGrips(
    * The original request identifies an unsupported physical held-line
    * condition.
    */
-  function refuse(id: string, value: unknown, reason: string): ReturnType<typeof refuseArchetypeOperation> {
+  function refuse(
+    id: string,
+    value: unknown,
+    reason: string,
+  ): ReturnType<typeof refuseArchetypeOperation> {
     return refuseArchetypeOperation({
       kind: "parameter",
       archetype,

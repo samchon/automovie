@@ -1,8 +1,8 @@
 import type {
   IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanFoot,
   IAutoMovieMotionHumanAuthoring,
+  IAutoMovieMotionHumanFoot,
   IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPreparedContact,
   IAutoMovieMotionHumanPreparedPart,
@@ -31,20 +31,41 @@ export const compileFootSlide = () => {
     const phases: typeof clock.value = clock.value;
     enter ??= compileHumanPart<string>({ type: "entered", props: {} });
     const base: Outcome = enter(context, phases, undefined, undefined, [])!;
-    if ("success" in base) throw new Error("Entry must supply the original support.");
-    bend ??= compileHumanPart<string>({ type: "input", operation: "trunkLean", index: 0 });
-    const backward: Outcome = bend(context, phases, {
-      operands: [{ type: "trunkLean", props: lean }],
-    }, base, [])!;
-    if (!("success" in backward)) throw new Error("A trunk fit must report its outcome.");
+    if ("success" in base)
+      throw new Error("Entry must supply the original support.");
+    bend ??=
+      compileHumanPart<string>({ type: "input", operation: "trunkLean", index: 0 });
+    const backward: Outcome = bend(
+      context,
+      phases,
+      {
+        operands: [{ type: "trunkLean", props: lean }],
+      },
+      base,
+      [],
+    )!;
+    if (!("success" in
+      backward))
+      throw new Error("A trunk fit must report its outcome.");
     if (!backward.success)
       return withContactWarnings(prepareHumanAuthoringResult(context, { phases, base, parts: [backward] }), clock);
-    replace ??= compileHumanPart<string>({ type: "input", operation: "footSlide", index: 0, over: [0, 1] });
-    const heel: Outcome = replace(context, phases, {
-      operands: [{ type: "footSlide", props: slide }],
-    }, base, [backward])!;
-    if (!("success" in heel)) throw new Error("A heel fit must report its outcome.");
-    const foot: string | undefined = heel.success ? `${slide.side}Foot` : undefined;
+    replace ??=
+      compileHumanPart<string>({ type: "input", operation: "footSlide", index: 0, over: [0, 1] });
+    const heel: Outcome = replace(
+      context,
+      phases,
+      {
+        operands: [{ type: "footSlide", props: slide }],
+      },
+      base,
+      [backward],
+    )!;
+    if (!("success" in
+      heel))
+      throw new Error("A heel fit must report its outcome.");
+    const foot: string | undefined = heel.success
+      ? `${slide.side}Foot`
+      : undefined;
     const value: IAutoMovieMotionHumanPreparedPart = heel.success
       ? {
           ...backward.value,
@@ -55,7 +76,10 @@ export const compileFootSlide = () => {
         }
       : backward.value;
     return prepareHumanAuthoringResult(context, {
-      phases, base: { ...clock, value: base }, parts: [{ ...backward, value }, heel], decisive,
+      phases,
+      base: { ...clock, value: base },
+      parts: [{ ...backward, value }, heel],
+      decisive,
     });
   };
 };

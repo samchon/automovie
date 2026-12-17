@@ -33,8 +33,11 @@ export function prepareHumanAnatomicalSources(
     if (datum.parent !== null && sources[datum.parent] === undefined)
       return humanResultFailure("Missing anatomical parent.", path, datum.parent, "an earlier parent ordinal");
     const ancestor = datum.parent === null ? null : sources[datum.parent]!;
-    const jointSide = datum.joint.startsWith("left") ? "left"
-      : datum.joint.startsWith("right") ? "right" : "midline";
+    const jointSide = datum.joint.startsWith("left")
+      ? "left"
+      : datum.joint.startsWith("right")
+        ? "right"
+        : "midline";
     if (jointSide !== "midline" && jointSide !== datum.side)
       return humanResultFailure("Changed joint side.", path, datum.joint, "a joint on the declared side");
     if (datum.mirror) {
@@ -43,22 +46,36 @@ export function prepareHumanAnatomicalSources(
         return humanResultFailure("Unregistered reflection.", path, datum.segment, "a symmetric opposite segment");
     }
     const group: Set<number> = slots.get(datum.parent) ?? new Set<number>();
-    if (!Number.isSafeInteger(datum.slot) || datum.slot < 0 || group.has(datum.slot))
+    if (
+      !Number.isSafeInteger(datum.slot) ||
+      datum.slot < 0 ||
+      group.has(datum.slot)
+    )
       return humanResultFailure("Invalid source slot.", path, datum.slot, "a distinct nonnegative slot per parent");
     group.add(datum.slot);
     slots.set(datum.parent, group);
-    const domain: IHumanAnatomicalDatum["domain"] = structuredClone(datum.domain);
+    const domain: IHumanAnatomicalDatum["domain"] = structuredClone(
+      datum.domain,
+    );
     if (domain.type === "loft") {
       const turn: number = Math.abs(domain.phase[1] - domain.phase[0]);
-      if (!(domain.station[0] < domain.station[1] && turn > 0 && turn <= 2 * Math.PI))
+      if (
+        !(domain.station[0] < domain.station[1] &&
+        turn > 0 &&
+        turn <= 2 * Math.PI)
+      )
         return humanResultFailure("Invalid source chart.", path, datum.label, "increasing stations and up to one turn");
       Object.freeze(domain.station);
       Object.freeze(domain.phase);
     } else Object.freeze(domain.local);
     Object.freeze(domain);
-    let base: IAutoMovieHumanSegmentFrame | undefined = direct.get(datum.segment);
+    let base: IAutoMovieHumanSegmentFrame | undefined = direct.get(
+      datum.segment,
+    );
     if (base === undefined) {
-      const input: IAutoMovieHumanSegmentFrame | undefined = frames.get(datum.segment);
+      const input: IAutoMovieHumanSegmentFrame | undefined = frames.get(
+        datum.segment,
+      );
       if (input === undefined)
         return humanResultFailure("Missing clinical segment.", path, datum.segment, "an attached rest frame");
       base = structuredClone(input);
@@ -66,7 +83,7 @@ export function prepareHumanAnatomicalSources(
     }
     const captured: IAutoMovieHumanSegmentFrame = base;
     const frame: IAutoMovieHumanSegmentFrame = datum.mirror
-      ? reflected.get(datum.segment) ?? humanSegmentFrameMirror(base)
+      ? (reflected.get(datum.segment) ?? humanSegmentFrameMirror(base))
       : base;
     if (datum.mirror) reflected.set(datum.segment, frame);
     sources.push(Object.freeze({

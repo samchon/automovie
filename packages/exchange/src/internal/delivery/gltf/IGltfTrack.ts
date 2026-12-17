@@ -1,4 +1,7 @@
-import type { AutoMovieExportMetric, IAutoMovieExportSource } from "@automovie/interface";
+import type {
+  AutoMovieExportMetric,
+  IAutoMovieExportSource,
+} from "@automovie/interface";
 
 import type { IGltfOptics } from "./IGltfOptics";
 

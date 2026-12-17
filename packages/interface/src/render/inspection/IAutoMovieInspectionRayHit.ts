@@ -1,5 +1,5 @@
-import type { IAutoMovieDetailedMeshRayHit } from "../../geometry/ray/IAutoMovieDetailedMeshRayHit";
 import type { IAutoMovieVector3 } from "../../geometry/primitive/IAutoMovieVector3";
+import type { IAutoMovieDetailedMeshRayHit } from "../../geometry/ray/IAutoMovieDetailedMeshRayHit";
 
 /**
  * One geometric hit in a posed world snapshot.

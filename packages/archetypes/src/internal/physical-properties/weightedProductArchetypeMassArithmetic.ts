@@ -33,7 +33,10 @@ export function weightedProductArchetypeMassArithmetic(
     scale,
     total,
   );
-  if (allocated >= ARCHETYPE_MASS_ARITHMETIC_NORMAL && allocated < ARCHETYPE_MASS_ARITHMETIC_HIGH)
+  if (
+    allocated >= ARCHETYPE_MASS_ARITHMETIC_NORMAL &&
+    allocated < ARCHETYPE_MASS_ARITHMETIC_HIGH
+  )
     return (a: number, b: number = 1, c: number = 1): number =>
       a === 1 && b === 1 && c === 1
         ? allocated

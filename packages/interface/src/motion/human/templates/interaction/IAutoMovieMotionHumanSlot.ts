@@ -1,6 +1,6 @@
 import type { AutoMovieHumanSide } from "../../../../human/anatomy/AutoMovieHumanSide";
-import type { IAutoMovieMotionHumanPhases } from "../../timing/IAutoMovieMotionHumanPhases";
 import type { IAutoMovieMotionSlot } from "../../../schedule/IAutoMovieMotionSlot";
+import type { IAutoMovieMotionHumanPhases } from "../../timing/IAutoMovieMotionHumanPhases";
 
 /**
  * Contracts of a person occupying a site (`AutoMovieMotionHumanSlot`), over

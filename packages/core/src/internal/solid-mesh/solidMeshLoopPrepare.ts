@@ -65,7 +65,10 @@ export function solidMeshLoopPrepare(
         marginLimit
       )
         continue;
-      if (solidMeshLoopDistance(state.chart, u, v, E, F, G, period, state.deltas) < margin)
+      if (
+        solidMeshLoopDistance(state.chart, u, v, E, F, G, period, state.deltas) <
+        margin
+      )
         return false;
     }
     return true;

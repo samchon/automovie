@@ -42,7 +42,10 @@ export function prepareHumanAuricleSeat(
   const seat = scalp(0, 0);
   const base = seat[2] * sign + plateThickness;
   // Maximize the posterior coordinate on the ellipse at this world height.
-  function rim(height: number, protrusion: number): [number, number, number, number] {
+  function rim(
+    height: number,
+    protrusion: number,
+  ): [number, number, number, number] {
     if (!(Math.abs(height) <= 1))
       throw new Error("The tragus lies outside the auricle");
     const arc = Math.sqrt(1 - height * height);

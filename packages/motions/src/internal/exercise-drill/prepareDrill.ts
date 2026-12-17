@@ -6,8 +6,8 @@ import type {
   IAutoMovieMotionHumanPhases,
 } from "@automovie/interface";
 
-import type { AutoMovieMotionHumanAuthoring } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanFoot } from "../../primitives/human/authoring/foot/AutoMovieMotionHumanFoot";
+import type { AutoMovieMotionHumanAuthoring } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanPhases } from "../../primitives/human/authoring/timing/AutoMovieMotionHumanPhases";
 import { admitHumanEntryBase } from "../action-entry/admitHumanEntryBase";
 import { admitHumanEntryPlanted } from "../action-entry/admitHumanEntryPlanted";
@@ -62,11 +62,15 @@ export function prepareDrill(
       type: "support",
       props: {
         contacts: row.feet.map(
-          (side: AutoMovieHumanSide): IAutoMovieMotionHumanBase.ISupportContact<string> =>
+          (
+            side: AutoMovieHumanSide,
+          ): IAutoMovieMotionHumanBase.ISupportContact<string> =>
             AutoMovieMotionHumanFoot.entryContact(context, side, row.point),
         ),
         keys: keys.map(
-          ({ time, value }: IAutoMovieMotionHumanPhases.IRepeatedKey<IAutoMovieMotionHumanExerciseKey.IKey>): IAutoMovieMotionHumanBase.ISupportKey<string> => ({
+          (
+            { time, value }: IAutoMovieMotionHumanPhases.IRepeatedKey<IAutoMovieMotionHumanExerciseKey.IKey>,
+          ): IAutoMovieMotionHumanBase.ISupportKey<string> => ({
             time,
             posture: value,
             stop: true,

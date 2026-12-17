@@ -60,7 +60,8 @@ export function prepareAimedFaceGrip(
     context,
     { target: aim.target },
   )(0);
-  if (!targetFrame.success) return withContactWarnings(targetFrame, heldPivot, heldRay === heldPivot ? undefined : heldRay);
+  if (!targetFrame.success)
+    return withContactWarnings(targetFrame, heldPivot, heldRay === heldPivot ? undefined : heldRay);
   const target: IAutoMovieVector3 = targetFrame.value.position;
   const toward: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
     target,

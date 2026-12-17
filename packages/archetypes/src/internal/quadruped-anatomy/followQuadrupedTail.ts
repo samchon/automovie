@@ -54,13 +54,16 @@ import { readQuadrupedTailBars } from "./readQuadrupedTailBars";
 export function followQuadrupedTail<Id extends string, D extends string>(
   animal: AutoMovieArchetype<Id, D>,
   species: AutoMovieArchetypeQuadruped.ISpecies,
-  quarters: (t: number) => IAutoMovieResult<IAutoMovieTransform, IAutoMovieArchetypeError, null>,
+  quarters: (
+    t: number,
+  ) => IAutoMovieResult<IAutoMovieTransform, IAutoMovieArchetypeError, null>,
   duration: number,
 ): IAutoMovieResult<IQuadrupedTailFollow<Id, D> | undefined, IAutoMovieArchetypeError, IQuadrupedTailFollow<Id, D> | null> {
   const bars: IQuadrupedTailBar[] | undefined = readQuadrupedTailBars(
     animal.parts,
   )?.(animal.parts);
-  if (bars === undefined || duration <= 0) return { success: true, value: undefined };
+  if (bars === undefined || duration <= 0)
+    return { success: true, value: undefined };
   const dock: IAutoMovieVector3 = bars[0]!.base;
   let reach: number = 0;
   const joints: IAutoMovieSecondaryChain.IJoint[] = bars.map(
@@ -110,10 +113,12 @@ export function followQuadrupedTail<Id extends string, D extends string>(
   const errors: IAutoMovieArchetypeError[] = [];
   if (!prepared.success)
     for (const finding of prepared.errors) {
-      if (finding.domain !== "archetype") throw new Error(finding.reason, { cause: finding });
+      if (finding.domain !== "archetype")
+        throw new Error(finding.reason, { cause: finding });
       errors.push(finding);
     }
-  if (prepared.value === null) return { success: false, value: null, errors, warnings };
+  if (prepared.value === null)
+    return { success: false, value: null, errors, warnings };
   const chain: AutoMovieCoreMotionSecondary.IObservedPrepared = prepared.value;
   const pose: IQuadrupedWorldPosePrepared<Id, D> = QuadrupedWorldPose(
     animal,

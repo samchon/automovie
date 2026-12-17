@@ -113,28 +113,45 @@ export function custodyGive<Instant extends string>(
     context,
     props.side,
     prop,
-    (rotation) => { entryRotation = rotation; },
+    (rotation) => {
+      entryRotation = rotation;
+    },
   );
   if (!holding.success) return holding;
   const held: IAutoMovieMotionHumanHeld.IHeld = holding.value;
   const kept: boolean = outcome !== "transfer";
   const end: number = kept ? motionEnd : opens;
   const handle: IAutoMovieAffordance | undefined = !kept && props.stages === undefined
-    ? held.affordances.find((item: IAutoMovieAffordance): boolean => item.id === held.site)
+    ? held.affordances.find(
+        (item: IAutoMovieAffordance): boolean => item.id === held.site,
+      )
     : undefined;
   // The entered grip fixes the socket-to-prop transform. Leave a round
   // handle radially until the entire opened hand has room to turn away.
   let approach: IAutoMovieVector3 | undefined;
   let offer: IAutoMovieRigidTransform = frame;
-  if (handle?.symmetry === "round" && handle.grip === "power" && handle.length !== undefined) {
-    const socket: ReturnType<typeof readGripSocket> = readGripSocket(context.body, props.side);
+  if (
+    handle?.symmetry === "round" &&
+    handle.grip === "power" &&
+    handle.length !== undefined
+  ) {
+    const socket: ReturnType<typeof readGripSocket> = readGripSocket(
+      context.body,
+      props.side,
+    );
     const axis: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
-      AutoMovieCoreQuaternion.multiply(held.frame.rotation, handle.frame.rotation),
+      AutoMovieCoreQuaternion.multiply(
+        held.frame.rotation,
+        handle.frame.rotation,
+      ),
       { x: 1, y: 0, z: 0 },
     );
     const point: IAutoMovieVector3 = AutoMovieCoreVector3.add(
       AutoMovieCoreVector3.add(socket.point, held.frame.position),
-      AutoMovieCoreQuaternion.rotateVector(held.frame.rotation, handle.frame.translation),
+      AutoMovieCoreQuaternion.rotateVector(
+        held.frame.rotation,
+        handle.frame.translation,
+      ),
     );
     approach = roundGripApproach(point, axis, socket.aligned);
     // A free turn about an upright handle need not spin the object from
@@ -191,8 +208,12 @@ export function custodyGive<Instant extends string>(
         shape: approach === undefined ? "relaxed" : "flat",
         start: release,
       });
-  if (opened?.success === false) return withContactWarnings(opened, located, timing, holding, reached);
-  const entered: ReturnType<typeof humanHeldHold> = humanHeldHold(context, held);
+  if (opened?.success === false)
+    return withContactWarnings(opened, located, timing, holding, reached);
+  const entered: ReturnType<typeof humanHeldHold> = humanHeldHold(
+    context,
+    held,
+  );
   const value: ReturnType<typeof joinHumanParts> = joinHumanParts([
     ...reached.value.base,
     reached.value.part,

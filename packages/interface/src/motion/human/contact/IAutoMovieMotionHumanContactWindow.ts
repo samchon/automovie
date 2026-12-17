@@ -3,12 +3,12 @@ import type { IAutoMovieRigidTransform } from "../../../geometry/primitive/IAuto
 import type { IAutoMovieVector3 } from "../../../geometry/primitive/IAutoMovieVector3";
 import type { AutoMovieHumanoidBone } from "../../../skeleton/AutoMovieHumanoidBone";
 import type { AutoMovieHumanoidRegion } from "../../../skeleton/AutoMovieHumanoidRegion";
+import type { IAutoMovieMotionHumanFoot } from "../foot/IAutoMovieMotionHumanFoot";
 import type { IAutoMovieMotionHumanContactWindowGround } from "./IAutoMovieMotionHumanContactWindowGround";
 import type { IAutoMovieMotionHumanContactWindowPersonSupport } from "./IAutoMovieMotionHumanContactWindowPersonSupport";
 import type { IAutoMovieMotionHumanContactWindowPropSupport } from "./IAutoMovieMotionHumanContactWindowPropSupport";
 import type { IAutoMovieMotionHumanContactWindowSavedSocketPoint } from "./IAutoMovieMotionHumanContactWindowSavedSocketPoint";
 import type { IAutoMovieMotionHumanContactWindowSocketSelection } from "./IAutoMovieMotionHumanContactWindowSocketSelection";
-import type { IAutoMovieMotionHumanFoot } from "../foot/IAutoMovieMotionHumanFoot";
 
 /**
  * A span of an action during which a body part bears on something: a foot

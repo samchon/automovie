@@ -57,7 +57,8 @@ export function prepareHumanPerformanceCuffHandoff(
     return refused("anchors", rim, "cuff handoff requires authored hand anchors without separate grip windows");
 
   const cycle: readonly number[] | undefined = rims?.get(rim);
-  if (cycle === undefined) return refused("rim", rim, "the indexed cloth does not name this boundary");
+  if (cycle === undefined)
+    return refused("rim", rim, "the indexed cloth does not name this boundary");
   const selected: Set<string> = new Set(anchors);
   const named: IAutoMovieSoftAnchor[] = domain.anchors.filter(
     ({ id }): boolean => selected.has(id),
@@ -104,7 +105,10 @@ export function prepareHumanPerformanceCuffHandoff(
         AutoMovieCoreFilmTolerance.REFINEMENT_ANGLE * Math.PI
     )
       return refused("at", time, "the translating ankle frame must meet the incoming ankle at the seam");
-  } else if (prepareStationaryHumanDisplay(person, [foot])(window) === undefined)
+  } else if (
+    prepareStationaryHumanDisplay(person, [foot])(window) ===
+    undefined
+  )
     return refused("wearer", wearer, "the receiving foot needs a settled display through film end");
 
   const earlier: number = (step - 1) * dt;
@@ -137,7 +141,8 @@ export function prepareHumanPerformanceCuffHandoff(
   // Bind each holder's named hand once and read it at the two seam seconds.
   const hands: Map<string, Partial<Record<CuffHand, IHandFrames>>> = new Map();
   for (const { actor, hand } of pins) {
-    const frames: Partial<Record<CuffHand, IHandFrames>> = hands.get(actor) ?? {};
+    const frames: Partial<Record<CuffHand, IHandFrames>> = hands.get(actor) ??
+      {};
     frames[hand] ??= prepareHandFrames(actor, hand);
     hands.set(actor, frames);
   }
@@ -145,7 +150,10 @@ export function prepareHumanPerformanceCuffHandoff(
   for (const { id, particle, actor, hand, offset } of pins) {
     const frames: IHandFrames = hands.get(actor)![hand]!;
     const incoming: IAutoMovieVector3 = frames.incoming(offset);
-    if (AutoMovieCoreVector3.distance(incoming, frames.preceding(offset)) > AutoMovieCoreFilmTolerance.REFINEMENT)
+    if (
+      AutoMovieCoreVector3.distance(incoming, frames.preceding(offset)) >
+      AutoMovieCoreFilmTolerance.REFINEMENT
+    )
       errors.push(finding("anchors", id, "the holder must keep the cuff pin settled at the transfer seam"));
     targets.set(particle, incoming);
   }
@@ -181,7 +189,11 @@ export function prepareHumanPerformanceCuffHandoff(
     };
   }
 
-  function finding(axis: string, value: string | number, reason: string): IAutoMovieMotionError {
+  function finding(
+    axis: string,
+    value: string | number,
+    reason: string,
+  ): IAutoMovieMotionError {
     return toHumanMotionError({
       kind: "affordance",
       axis: `${subject}.soft.cuffHandoff.${axis}`,

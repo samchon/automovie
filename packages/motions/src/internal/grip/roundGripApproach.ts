@@ -1,5 +1,8 @@
 import { AutoMovieCoreQuaternion, AutoMovieCoreVector3 } from "@automovie/core";
-import type { IAutoMovieQuaternion, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieQuaternion,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 /** Shortest radial approach to a round handle, expressed in the goal frame. */
 export function roundGripApproach(
@@ -8,7 +11,9 @@ export function roundGripApproach(
   frame: IAutoMovieQuaternion,
 ): IAutoMovieVector3 | undefined {
   const normal: IAutoMovieVector3 = AutoMovieCoreVector3.addScaled(
-    toHandle, axis, -AutoMovieCoreVector3.dot(toHandle, axis),
+    toHandle,
+    axis,
+    -AutoMovieCoreVector3.dot(toHandle, axis),
   );
   if (!(AutoMovieCoreVector3.length(normal) > 0)) return undefined;
   return AutoMovieCoreQuaternion.rotateVector(

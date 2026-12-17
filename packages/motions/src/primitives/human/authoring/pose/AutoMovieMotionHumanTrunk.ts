@@ -357,7 +357,9 @@ export namespace AutoMovieMotionHumanTrunk {
    */
   export function fitCrouch<T, Fallback>(
     maximum: number,
-    prepare: (depth?: number) => IAutoMovieResult<T, IAutoMovieMotionError, Fallback>,
+    prepare: (
+      depth?: number,
+    ) => IAutoMovieResult<T, IAutoMovieMotionError, Fallback>,
   ): IAutoMovieResult<T, IAutoMovieMotionError, Fallback> {
     return fitHumanTrunkCrouch(maximum, prepare);
   }

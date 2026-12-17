@@ -4,11 +4,12 @@ import type {
   IAutoMovieConstructionSeed,
   IAutoMovieHumanConicLoft,
 } from "@automovie/interface";
+
 import type { IHumanConicLoftResolver } from "../../internal/conic/conic-loft/IHumanConicLoftResolver";
 import type { IHumanConstructionPhaseTimer } from "../../internal/construction-cache/IHumanConstructionPhaseTimer";
-import { humanRootMergeRegister } from "../../internal/root-attachment/root-merge/humanRootMergeRegister";
 import { humanRootMergeExtend } from "../../internal/root-attachment/root-merge/humanRootMergeExtend";
 import { humanRootMergeJoin } from "../../internal/root-attachment/root-merge/humanRootMergeJoin";
+import { humanRootMergeRegister } from "../../internal/root-attachment/root-merge/humanRootMergeRegister";
 import { humanRootMergeSize } from "../../internal/root-attachment/root-merge/humanRootMergeSize";
 
 /**

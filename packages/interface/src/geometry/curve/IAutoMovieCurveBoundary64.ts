@@ -1,5 +1,5 @@
-import type { AutoMovieCubicBezierControls3 } from "./AutoMovieCubicBezierControls3";
 import type { AutoMovieVector3Tuple } from "../primitive/AutoMovieVector3Tuple";
+import type { AutoMovieCubicBezierControls3 } from "./AutoMovieCubicBezierControls3";
 import type { IAutoMovieCubicBezierCurve64 } from "./IAutoMovieCubicBezierCurve64";
 
 /**

@@ -25,7 +25,8 @@ export function baseRoute(
   )(0, (first: number): number => first));
   if (!prepared.success) return prepared;
   const routed: ReturnType<ReturnType<typeof preparePlanHumanRoute>> = prepared.value;
-  if (!routed.success && routed.value === null) return { ...routed, value: null };
+  if (!routed.success && routed.value === null)
+    return { ...routed, value: null };
   const walks: readonly IHumanPlan[] = routed.value!.map(
     ({ plan }): IHumanPlan => plan,
   );

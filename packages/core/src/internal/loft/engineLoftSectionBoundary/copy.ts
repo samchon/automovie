@@ -11,12 +11,16 @@ export function copy(
 ): IAutoMovieLoftViewRead.IJets {
   return {
     extents: inputs.extents.map(
-      (jet: IAutoMovieViewSectionField.IStationJet): IAutoMovieViewSectionField.IStationJet => [
+      (
+        jet: IAutoMovieViewSectionField.IStationJet,
+      ): IAutoMovieViewSectionField.IStationJet => [
         ...jet,
       ],
     ),
     shoulders: inputs.shoulders.map(
-      (jet: IAutoMovieViewSectionField.IStationJet): IAutoMovieViewSectionField.IStationJet => [
+      (
+        jet: IAutoMovieViewSectionField.IStationJet,
+      ): IAutoMovieViewSectionField.IStationJet => [
         ...jet,
       ],
     ),

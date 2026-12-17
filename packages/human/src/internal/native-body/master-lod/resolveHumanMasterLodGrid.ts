@@ -25,7 +25,11 @@ export function resolveHumanMasterLodGrid(
   const face: IHumanMasterLodGrid | undefined = spec[trunk];
   if (!face?.windows?.length) return grid;
   const loops: Map<string, IAutoMovieConstructionPortLoop> = new Map();
-  for (let node: IAutoMovieConstructionNode = root; "host" in node; node = node.host)
+  for (
+    let node: IAutoMovieConstructionNode = root;
+    "host" in node;
+    node = node.host
+  )
     if (node.type === "port" && node.hostFace === trunk)
       loops.set(node.partFace, node.loop);
   const windows: IAutoMovieConstructionRealization.IFaceGridWindow[] = [];
@@ -39,7 +43,9 @@ export function resolveHumanMasterLodGrid(
       low = Infinity;
       high = -Infinity;
       for (const name of ports) {
-        const loop: IAutoMovieConstructionPortLoop | undefined = loops.get(name);
+        const loop: IAutoMovieConstructionPortLoop | undefined = loops.get(
+          name,
+        );
         if (loop === undefined || !Number.isFinite(loop.centre.station))
           throw new Error(`Missing finite ${trunk} port station for ${name}`);
         const [from, to]: [number, number] = humanMasterLodPortBounds(loop);

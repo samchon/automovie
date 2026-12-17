@@ -19,14 +19,14 @@ import type {
 } from "@automovie/interface";
 import * as THREE from "three";
 
-import type { AutoMovieRenderTextureResolver } from "../../scene/material/AutoMovieRenderTextureResolver";
+import type { IAutoMovieRenderRollHelper } from "../../scene/animation/IAutoMovieRenderRollHelper";
 import type { IAutoMovieRenderDetachedGpuBytes } from "../../scene/assembly/IAutoMovieRenderDetachedGpuBytes";
+import type { IAutoMovieRenderShapeUpdate } from "../../scene/geometry/IAutoMovieRenderShapeUpdate";
+import type { AutoMovieRenderTextureResolver } from "../../scene/material/AutoMovieRenderTextureResolver";
 import type { IAutoMovieRenderModelInstance } from "../../scene/mesh/IAutoMovieRenderModelInstance";
 import type { IAutoMovieRenderModelObject } from "../../scene/mesh/IAutoMovieRenderModelObject";
-import type { IAutoMovieRenderMorphUploadStats } from "../../scene/skeletal/IAutoMovieRenderMorphUploadStats";
 import type { IAutoMovieRenderPreparedModel } from "../../scene/mesh/IAutoMovieRenderPreparedModel";
-import type { IAutoMovieRenderRollHelper } from "../../scene/animation/IAutoMovieRenderRollHelper";
-import type { IAutoMovieRenderShapeUpdate } from "../../scene/geometry/IAutoMovieRenderShapeUpdate";
+import type { IAutoMovieRenderMorphUploadStats } from "../../scene/skeletal/IAutoMovieRenderMorphUploadStats";
 import { bindCollisionAssembly } from "../collision-inspection/bindCollisionAssembly";
 import { INSPECTION_IDENTITY_KEY } from "../inspection-identity/INSPECTION_IDENTITY_KEY";
 import { buildRenderMaterial } from "../material-textures/buildRenderMaterial";
@@ -48,12 +48,12 @@ import type { IApplyMaterialWearResult } from "../surface-shaders/IApplyMaterial
 import { applyReliefWeightShading } from "../surface-shaders/applyReliefWeightShading";
 import { applyWearShading } from "../surface-shaders/applyWearShading";
 import { isAutoMovieSkinnedMesh } from "../three-kinds/isAutoMovieSkinnedMesh";
+import type { IPartSkinBinding } from "./IPartSkinBinding";
 import type { IPreparedMeshBuffers } from "./IPreparedMeshBuffers";
 import type { IPreparedShapePart } from "./IPreparedShapePart";
 import type { IPreparedShapePiece } from "./IPreparedShapePiece";
 import type { IPreparedShapeRig } from "./IPreparedShapeRig";
 import type { ISparseMorphLayout } from "./ISparseMorphLayout";
-import type { IPartSkinBinding } from "./IPartSkinBinding";
 import { attachMorphRegionMesh } from "./attachMorphRegionMesh";
 import { bindPartSkins } from "./bindPartSkins";
 import { bindSparseMorphTargets } from "./bindSparseMorphTargets";
@@ -385,7 +385,9 @@ export function prepareSceneModel(
           if (tpl.joints !== undefined)
             Object.assign(mesh, { [SKIN_POSE_TEMPLATE]: tpl.joints });
           bindSparseMorphTargets(mesh);
-          if ((tpl.dualQuaternion || readSparseMorphMesh(mesh)) && tpl.skin === null) {
+          if (
+            (tpl.dualQuaternion || readSparseMorphMesh(mesh)) && tpl.skin === null
+          ) {
             const depth: THREE.MeshDepthMaterial =
               new THREE.MeshDepthMaterial();
             const distance: THREE.MeshDistanceMaterial =
@@ -467,7 +469,8 @@ export function prepareSceneModel(
             });
             for (const drawn of skinned) {
               const drawnSparse: boolean = readSparseMorphMesh(drawn);
-              if (!tpl.dualQuaternion && !tpl.eightSlot && !drawnSparse) continue;
+              if (!tpl.dualQuaternion && !tpl.eightSlot && !drawnSparse)
+                continue;
               const depth: THREE.MeshDepthMaterial =
                 new THREE.MeshDepthMaterial();
               const distance: THREE.MeshDistanceMaterial =

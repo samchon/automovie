@@ -1,4 +1,7 @@
-import { AutoMovieCoreViewOutline, AutoMovieCoreViewParallelAxis } from "@automovie/core";
+import {
+  AutoMovieCoreViewOutline,
+  AutoMovieCoreViewParallelAxis,
+} from "@automovie/core";
 import type {
   IAutoMovieHumanSourceDefinition,
   IAutoMovieHumanTrunkConnection,
@@ -90,7 +93,9 @@ export function humanTrunkConnectionApply(
     // can land one ulp inside the previous quintic, where the neighbouring
     // curvature is already different. Retain the actual shared knot in mm.
     const x: IAutoMovieViewPart.IOutline = AutoMovieCoreViewOutline.scale(
-      axis.origin.x, 1000, 1000,
+      axis.origin.x,
+      1000,
+      1000,
     );
     const index: number = axis.origin.x.knots.findIndex(
       (k: IAutoMovieViewPart.IKnot): boolean => k.station === at * c,

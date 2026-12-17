@@ -25,11 +25,13 @@ export function row(
   props: IHumanSegmentCutEntered,
 ): IAutoMovieResult<IAutoMovieMotionHumanInterruptRow | null, IAutoMovieMotionError> {
   const { subject, previous, before, name }: IHumanSegmentCutEntered = props;
-  if (previous === undefined || before === undefined) return { success: true, value: null };
+  if (previous === undefined || before === undefined)
+    return { success: true, value: null };
   const selected: ReturnType<typeof find> = find(previous, before, props);
   if (!selected.success) return selected;
   const cut: ICut | null = selected.value;
-  if (cut === null || cut.row !== undefined) return { ...selected, value: cut?.row ?? null };
+  if (cut === null || cut.row !== undefined)
+    return { ...selected, value: cut?.row ?? null };
   const { rows, share }: ICut = cut;
   const legal: string =
     rows.length === 0

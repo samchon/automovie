@@ -35,7 +35,11 @@ function look(r: number, g: number, b: number): IHumanIrisPalette {
 }
 
 /** IEC 61966-2-1 decoding of one sRGB colour. */
-function linear(r: number, g: number, b: number): readonly [number, number, number] {
+function linear(
+  r: number,
+  g: number,
+  b: number,
+): readonly [number, number, number] {
   function decode(value: number): number {
     return value <= 0.04045
       ? value / 12.92

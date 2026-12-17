@@ -1,8 +1,8 @@
-import type { IHumanSkinCachePlugin } from "../page/IHumanSkinCachePlugin";
-import type { AutoMovieHostProductionPage } from "../../production/AutoMovieHostProductionPage";
 import * as path from "node:path";
 
 import type { AutoMovieHostInspect } from "../../inspect/AutoMovieHostInspect";
+import type { AutoMovieHostProductionPage } from "../../production/AutoMovieHostProductionPage";
+import type { IHumanSkinCachePlugin } from "../page/IHumanSkinCachePlugin";
 import { createHumanSkinCachePlugin } from "../page/createHumanSkinCachePlugin";
 import { createMotionTrackPlugin } from "../page/createMotionTrackPlugin";
 import { findAvailableLoopbackPort } from "../page/findAvailableLoopbackPort";
@@ -67,7 +67,10 @@ export async function serveInspectorPage(
     try {
       await close();
     } catch (cleanup) {
-      throw new AggregateError([error, cleanup], "Page startup and cleanup failed.");
+      throw new AggregateError(
+        [error, cleanup],
+        "Page startup and cleanup failed.",
+      );
     }
     throw error;
   }

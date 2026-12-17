@@ -1,7 +1,9 @@
 import type { AutoMovieCorePhysicalStanceBalance } from "../../physics/dynamics/AutoMovieCorePhysicalStanceBalance";
 import { PHYSICAL_STANCE_BALANCE_TOUCH } from "./PHYSICAL_STANCE_BALANCE_TOUCH";
 
-export function touchdownPhysicalStanceBalance(input: AutoMovieCorePhysicalStanceBalance.ITouchdownInput): AutoMovieCorePhysicalStanceBalance.ITouchdownResult {
+export function touchdownPhysicalStanceBalance(
+  input: AutoMovieCorePhysicalStanceBalance.ITouchdownInput,
+): AutoMovieCorePhysicalStanceBalance.ITouchdownResult {
   if (
     !input.cleared ||
     !input.descending ||

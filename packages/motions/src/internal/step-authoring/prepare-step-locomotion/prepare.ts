@@ -71,9 +71,11 @@ export function prepare(
   if (!admitted.success) return admitted;
   const moving: boolean = props.entry === "moving";
   const authoredFacing: IAutoMovieMotionHumanStep.IMeasureLocomote["facing"] = props.facing;
-  const alongPath: boolean = authoredFacing === undefined || authoredFacing === "path";
+  const alongPath: boolean = authoredFacing === undefined ||
+    authoredFacing === "path";
   const ordinary: boolean = alongPath && props.face === undefined &&
-    (first === undefined || Math.abs(AutoMovieCoreMath.wrapDegrees(prepareStepLocomotionHeading(origin, first) - yaw)) <= 90);
+    (first === undefined ||
+      Math.abs(AutoMovieCoreMath.wrapDegrees(prepareStepLocomotionHeading(origin, first) - yaw)) <= 90);
   // Existing staged walk consumers supply a fixed yaw or arrival heading.
   // Keep their original timing law for a single travelling leg.
   const fixedWalk: boolean = props.ground === undefined && first !== undefined &&
@@ -240,7 +242,8 @@ export function prepare(
     at += plan.end;
     return result;
   }
-  if (first === undefined) stage({ to: root, face: face! }, turning, props.lead);
+  if (first === undefined)
+    stage({ to: root, face: face! }, turning, props.lead);
   for (const [index, leg] of route.entries()) {
     const next: IPrepareStepLocomotionRouteLeg | undefined = route[index + 1];
     const travelled: IPlaceStepLocomotionStepLocomotionStage | undefined = stage(

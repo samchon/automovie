@@ -26,7 +26,7 @@ export function inverseRotationVectorJacobian(
   if (theta <= Math.PI) {
     let sum: number = 1 / 12;
     let term: number = sum;
-    for (let k: number = 0; ; k++) {
+    for (let k: number = 0;; k++) {
       term *= (-square * (k + 2)) / ((k + 1) * (2 * k + 5) * (2 * k + 6));
       const next: number = sum + term;
       if (next === sum) break;

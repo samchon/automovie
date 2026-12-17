@@ -9,7 +9,9 @@ import { preparePhysicalStanceSeatToward } from "./preparePhysicalStanceSeatTowa
 
 export function preparePhysicalStanceSeatAdvance(
   prepared: AutoMovieCorePhysicalStanceSeat.IPrepareInput,
-): (input: AutoMovieCorePhysicalStanceSeat.IInput) => AutoMovieCorePhysicalStanceSeat.IResult {
+): (
+  input: AutoMovieCorePhysicalStanceSeat.IInput,
+) => AutoMovieCorePhysicalStanceSeat.IResult {
   const lowPass: (previous: number, measured: number) => number =
     preparePhysicalStanceSeatLowPass(prepared.dt);
   const toward: (share: number, target: number) => number = preparePhysicalStanceSeatToward(
@@ -17,7 +19,9 @@ export function preparePhysicalStanceSeatAdvance(
   );
   const released: number =
     PHYSICAL_STANCE_BALANCE_RELEASE * prepared.weight;
-  return (input: AutoMovieCorePhysicalStanceSeat.IInput): AutoMovieCorePhysicalStanceSeat.IResult => {
+  return (
+    input: AutoMovieCorePhysicalStanceSeat.IInput,
+  ): AutoMovieCorePhysicalStanceSeat.IResult => {
     const { seat, t } = input;
 
     // The sole's own relief is latched when its stance begins, so a curved

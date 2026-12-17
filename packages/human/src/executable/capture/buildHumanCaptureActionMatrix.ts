@@ -24,8 +24,8 @@ import { listHumanCaptureActionFrames } from "./listHumanCaptureActionFrames";
 import { listHumanCaptureCombinedActions } from "./listHumanCaptureCombinedActions";
 import { listHumanCaptureExpressionActions } from "./listHumanCaptureExpressionActions";
 import { listHumanCaptureMouthActions } from "./listHumanCaptureMouthActions";
-import { listHumanReportFrames } from "./listHumanReportFrames";
 import { listHumanCaptureTongueActions } from "./listHumanCaptureTongueActions";
+import { listHumanReportFrames } from "./listHumanReportFrames";
 import { prepareHumanCaptureCamera } from "./prepareHumanCaptureCamera";
 import { prepareHumanCaptureLimit } from "./prepareHumanCaptureLimit";
 import { prepareHumanCaptureRegion } from "./prepareHumanCaptureRegion";
@@ -56,7 +56,8 @@ export function buildHumanCaptureActionMatrix(
   let plan: IHumanCaptureActionPlan | undefined;
   if (kind === "report") {
     plan = listHumanReportFrames(prepared.skeleton);
-    actions = plan.frames.map((frame: IHumanCaptureActionFrame) => frame.action);
+    actions =
+      plan.frames.map((frame: IHumanCaptureActionFrame) => frame.action);
   } else if (kind === "combined-matrix") {
     const phrase: IHumanCapturePhrase = prepareHumanCapturePhrase(input.person);
     fps = phrase.fps;
@@ -79,7 +80,8 @@ export function buildHumanCaptureActionMatrix(
           if ((target.driver ?? null) === null &&
               !AutoMovieCoreArkitChannels.has(target.name as AutoMovieArkitChannel))
             extra.add(target.name);
-    actions = listHumanCaptureExpressionActions(prepared.skeleton.id, [...extra]);
+    actions =
+      listHumanCaptureExpressionActions(prepared.skeleton.id, [...extra]);
     for (const action of actions)
       if (action.target !== undefined) shapes.set(action.target, []);
     if (shapes.size !== 0)
@@ -87,7 +89,8 @@ export function buildHumanCaptureActionMatrix(
         if (!(object instanceof THREE.Mesh)) return;
         const mesh: THREE.Mesh = object;
         const weights: number[] | undefined = mesh.morphTargetInfluences;
-        if (mesh.morphTargetDictionary === undefined || weights === undefined) return;
+        if (mesh.morphTargetDictionary === undefined || weights === undefined)
+          return;
         for (const [name, write] of shapes) {
           const index: number | undefined = mesh.morphTargetDictionary[name];
           if (index !== undefined)
@@ -130,7 +133,10 @@ export function buildHumanCaptureActionMatrix(
     height: input.raster,
     durationSeconds: frames.length / fps,
     instants: frames.map(
-      ({ action, focus, view }: IHumanCaptureActionFrame, index: number): IAutoMovieCaptureInstant => ({
+      (
+        { action, focus, view }: IHumanCaptureActionFrame,
+        index: number,
+      ): IAutoMovieCaptureInstant => ({
         seconds: index / fps,
         label: `${action.name} | ${typeof focus === "string" ? focus : focus.name} | ${view.name}`,
       }),

@@ -67,9 +67,11 @@ export function addArchetypeBuilderPart(
       writable: true,
     });
   }
-  if (options?.density !== undefined) record(inventory.density, options.density);
+  if (options?.density !== undefined)
+    record(inventory.density, options.density);
   if (options?.share !== undefined) record(inventory.shares, options.share);
-  if (options?.surface !== undefined) record(inventory.surfaces, options.surface);
+  if (options?.surface !== undefined)
+    record(inventory.surfaces, options.surface);
   inventory.parts.push({
     id,
     name: null,
@@ -78,7 +80,9 @@ export function addArchetypeBuilderPart(
     attachedBone: null,
     transform: {
       translation: { ...at },
-      rotation: rotation === undefined ? { x: 0, y: 0, z: 0, w: 1 } : { ...rotation },
+      rotation: rotation === undefined
+        ? { x: 0, y: 0, z: 0, w: 1 }
+        : { ...rotation },
       scale: { ...AutoMovieArchetypeFrame.UNIT },
     },
   });

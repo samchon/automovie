@@ -3,8 +3,8 @@ import type { IAutoMovieHit } from "../../../../physics/IAutoMovieHit";
 import type { IAutoMovieProjectile } from "../../../../physics/IAutoMovieProjectile";
 import type { IAutoMovieProjectileContinue } from "../../../../physics/IAutoMovieProjectileContinue";
 import type { IAutoMovieProjectileState } from "../../../../physics/IAutoMovieProjectileState";
-import type { IAutoMovieMotionHumanProp } from "./IAutoMovieMotionHumanProp";
 import type { IAutoMovieMotionHumanPropFlight } from "../locomotion/IAutoMovieMotionHumanPropFlight";
+import type { IAutoMovieMotionHumanProp } from "./IAutoMovieMotionHumanProp";
 
 /**
  * How a prop's flight goes on after a contact, from its model body's flight

@@ -4,5 +4,8 @@ import type { IAutoMovieMotionError } from "@automovie/interface";
 export interface IMotionSettlementReport {
   readonly published: (time: number | undefined) => void;
   readonly filtered: (time: number) => void;
-  readonly errors: (errors: readonly IAutoMovieMotionError[], previewDuration?: number) => void;
+  readonly errors: (
+    errors: readonly IAutoMovieMotionError[],
+    previewDuration?: number,
+  ) => void;
 }

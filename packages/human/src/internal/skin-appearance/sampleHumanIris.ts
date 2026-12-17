@@ -47,11 +47,20 @@ export function sampleHumanIris(
   function radial(count: number, stream: number): number {
     const n: number = Math.round(count);
     const phase: number =
-      ((angle + Math.PI + 0.018 * Math.sin(r * 13 + broad * 4)) / (2 * Math.PI)) * n;
+      ((angle +
+        Math.PI +
+        0.018 * Math.sin(r * 13 + broad * 4)) /
+        (2 *
+        Math.PI)) *
+        n;
     const cell: number = Math.floor(phase);
     const t: number = phase - cell;
     const a: number = ((cell % n) + n) % n;
-    return mix(hash(a, stream, SEED), hash((a + 1) % n, stream, SEED), t * t * (3 - 2 * t));
+    return mix(
+      hash(a, stream, SEED),
+      hash((a + 1) % n, stream, SEED),
+      t * t * (3 - 2 * t),
+    );
   }
 
   const resolved: number =
@@ -71,10 +80,13 @@ export function sampleHumanIris(
     (1 - smooth(0.55, 0.85, r));
   const outer: number = smooth(1 - LIMBAL, 1, r) * LIMBAL_DARKNESS;
   const gain: number =
-    Math.max(0.1, 1 + fiber * 2.4 + (rings - 0.5) * 0.06 - crypt * 0.55) * (1 - outer);
+    Math.max(0.1, 1 + fiber * 2.4 + (rings - 0.5) * 0.06 - crypt * 0.55) *
+      (1 -
+      outer);
   const black: number = 1 - smooth(pupil - aa, pupil + aa, r);
   for (let k: number = 0; k < 3; ++k)
-    out[k] = mix(mix(palette.stroma[k]!, palette.collarette[k]!, inner) * gain, PUPIL, black);
+    out[k] =
+      mix(mix(palette.stroma[k]!, palette.collarette[k]!, inner) * gain, PUPIL, black);
   out[3] = 1 - smooth(1 - aa, 1 + aa, r);
 }
 
@@ -105,14 +117,20 @@ function mix(a: number, b: number, t: number): number {
 
 /** UMA `EyeIrisMaterial.Smooth`. */
 function smooth(a: number, b: number, value: number): number {
-  const t: number = Math.max(0, Math.min(1, (value - a) / Math.max(1e-7, b - a)));
+  const t: number = Math.max(
+    0,
+    Math.min(1, (value - a) / Math.max(1e-7, b - a)),
+  );
   return t * t * (3 - 2 * t);
 }
 
 /** UMA `EyeIrisMaterial.Hash`, wrapping 32-bit products as C# `unchecked`. */
 function hash(x: number, y: number, seed: number): number {
   let h: number =
-    (Math.imul(x, 374761393) + Math.imul(y, 668265263) + Math.imul(seed, 1442695041)) >>> 0;
+    (Math.imul(x, 374761393) +
+      Math.imul(y, 668265263) +
+      Math.imul(seed, 1442695041)) >>>
+      0;
   h = Math.imul(h ^ (h >>> 13), 1274126177) >>> 0;
   return ((h ^ (h >>> 16)) >>> 0) / 4294967295;
 }

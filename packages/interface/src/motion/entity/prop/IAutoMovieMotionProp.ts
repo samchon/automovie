@@ -2,8 +2,8 @@ import type { IAutoMovieEntity } from "../../../entity/IAutoMovieEntity";
 import type { IAutoMovieMotionError } from "../../../errors/IAutoMovieMotionError";
 import type { IAutoMovieResult } from "../../../errors/IAutoMovieResult";
 import type { IAutoMovieRigidTransform } from "../../../geometry/primitive/IAutoMovieRigidTransform";
-import type { IAutoMovieMotionEntityPlan } from "./IAutoMovieMotionEntityPlan";
 import type { IAutoMovieMotionProfile } from "../../profile/IAutoMovieMotionProfile";
+import type { IAutoMovieMotionEntityPlan } from "./IAutoMovieMotionEntityPlan";
 
 /**
  * Data contracts of the prop laws (`AutoMovieMotionProp`): an entity's own

@@ -18,8 +18,8 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieMotionHumanAuthoring } from "../../../primitives/human/authoring/pose/AutoMovieMotionHumanAuthoring";
-import { AutoMovieMotionHumanDominance } from "../../../primitives/human/authoring/variation/AutoMovieMotionHumanDominance";
 import { AutoMovieMotionHumanPhases } from "../../../primitives/human/authoring/timing/AutoMovieMotionHumanPhases";
+import { AutoMovieMotionHumanDominance } from "../../../primitives/human/authoring/variation/AutoMovieMotionHumanDominance";
 import type { IHumanPlan } from "../../action-preparation/IHumanPlan";
 import { placeHumanActionResult } from "../../action-preparation/placeHumanActionResult";
 import { prepareHumanPlan } from "../../action-preparation/prepareHumanPlan";
@@ -76,19 +76,22 @@ export function HumanStageProp(
     errors: placed.success ? timed.errors : [...placed.errors, ...timed.errors],
     ...(warnings.length === 0 ? {} : { warnings }),
   };
-  const prepared: ReturnType<typeof prepareHumanBaseOnly> = prepareHumanBaseOnly(context, {
-    interrupts: readStrikingHeldInterrupts("stroke"),
-    clocks: [timed.value],
-    parts: [
-      placed.success
-        ? prepareHumanPlan(motion)
-        : {
-            success: false,
-            value: prepareHumanPlan(motion),
-            errors: placed.errors,
-          },
-    ],
-  });
+  const prepared: ReturnType<typeof prepareHumanBaseOnly> = prepareHumanBaseOnly(
+    context,
+    {
+      interrupts: readStrikingHeldInterrupts("stroke"),
+      clocks: [timed.value],
+      parts: [
+        placed.success
+          ? prepareHumanPlan(motion)
+          : {
+              success: false,
+              value: prepareHumanPlan(motion),
+              errors: placed.errors,
+            },
+      ],
+    },
+  );
   warnings.push(...(prepared.warnings ?? []));
   return warnings.length === 0 ? prepared : { ...prepared, warnings };
 }

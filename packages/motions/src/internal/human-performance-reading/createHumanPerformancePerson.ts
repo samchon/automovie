@@ -13,9 +13,9 @@ import type {
 } from "@automovie/interface";
 
 import { prepareInitialHoldingArm } from "../body-kinematics/prepareInitialHoldingArm";
-import { HUMAN_DEFAULT_ENTRIES } from "../defaults/HUMAN_DEFAULT_ENTRIES";
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import { prepareResolveHumanPosture } from "../body-kinematics/prepareResolveHumanPosture";
+import { HUMAN_DEFAULT_ENTRIES } from "../defaults/HUMAN_DEFAULT_ENTRIES";
 import { poseInitialHoldingArm } from "../human-contact-windows/poseInitialHoldingArm";
 import type { IHeld as IPrepareInitialPropHoldsHeld } from "../human-contact-windows/prepare-initial-prop-holds/IHeld";
 import {
@@ -134,7 +134,9 @@ export function createHumanPerformancePerson(
         );
         const resolve: ReturnType<typeof prepareResolveHumanPosture> =
           prepareResolveHumanPosture(body, requested);
-        return (posture: IAutoMovieMotionHumanPosture): IAutoMovieResolvedBones =>
+        return (
+          posture: IAutoMovieMotionHumanPosture,
+        ): IAutoMovieResolvedBones =>
           bones(resolve(posture).pose);
       },
       performer.subject,
@@ -173,7 +175,9 @@ export function createHumanPerformancePerson(
         ? {}
         : { attributes: performer.attributes }),
       actions: (): readonly IAutoMovieMotionHumanLayer.IAction[] => [],
-      prepareAim: (target: IAutoMovieMotionTarget): ReturnType<IAutoMovieMotionHumanLayer.IContext["prepareAim"]> => {
+      prepareAim: (
+        target: IAutoMovieMotionTarget,
+      ): ReturnType<IAutoMovieMotionHumanLayer.IContext["prepareAim"]> => {
         const read: ReturnType<typeof prepareHumanAimTarget> =
           prepareHumanAimTarget(self, target, aiming);
         // Only a self target, the aiming performer named as a person, or

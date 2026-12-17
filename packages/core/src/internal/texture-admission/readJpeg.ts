@@ -24,7 +24,9 @@ import { beUint16 } from "./beUint16";
  *
  * Only a facts row escapes; no decoded pixel or source buffer is retained.
  */
-export function readJpeg(bytes: Uint8Array): IAutoMovieTextureImageFacts | null {
+export function readJpeg(
+  bytes: Uint8Array,
+): IAutoMovieTextureImageFacts | null {
   if (bytes.length < 4 || bytes[0] !== 0xff || bytes[1] !== 0xd8) return null;
   let cursor: number = 2;
   let restartInterval: number = 0;

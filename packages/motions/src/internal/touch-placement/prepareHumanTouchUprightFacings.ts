@@ -28,9 +28,17 @@ export function prepareHumanTouchUprightFacings(
 ): (normal: IAutoMovieVector3, level: number) => IAutoMovieVector3[] {
   const first: 1 | -1 = side === "left" ? -1 : 1;
   const turns: ITurn[] = [];
-  for (let k: number = 0; k <= 2 * Math.floor(span / HUMAN_TOUCH_UPRIGHT_STEP + 1e-9); k++) {
+  for (
+    let k: number = 0;
+    k <= 2 * Math.floor(span / HUMAN_TOUCH_UPRIGHT_STEP + 1e-9);
+    k++
+  ) {
     const turn: number =
-      ((k % 2 === 0 ? 1 : -1) * first * Math.ceil(k / 2) * HUMAN_TOUCH_UPRIGHT_STEP * Math.PI) /
+      ((k % 2 === 0 ? 1 : -1) *
+        first *
+        Math.ceil(k / 2) *
+        HUMAN_TOUCH_UPRIGHT_STEP *
+        Math.PI) /
       180;
     turns.push({ cos: Math.cos(turn), sin: Math.sin(turn) });
   }

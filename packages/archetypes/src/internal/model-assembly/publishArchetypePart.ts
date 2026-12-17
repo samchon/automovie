@@ -1,4 +1,7 @@
-import type { IAutoMovieModelPart, IAutoMovieTransform } from "@automovie/interface";
+import type {
+  IAutoMovieModelPart,
+  IAutoMovieTransform,
+} from "@automovie/interface";
 
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import { skinnedArchetypePart } from "./skinnedArchetypePart";

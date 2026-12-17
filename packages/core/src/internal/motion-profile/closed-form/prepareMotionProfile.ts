@@ -41,10 +41,12 @@ export function prepareMotionProfile(
       const finding: ReturnType<typeof positive> = positive("rate", profile.rate) ??
         positive("acceleration", profile.acceleration) ??
         (profile.type === "jerk-limited" ? positive("jerk", profile.jerk) : null);
-      return finding ?? { success: true, value: prepareRestMotionProfile({ ...profile }) };
+      return finding ??
+        { success: true, value: prepareRestMotionProfile({ ...profile }) };
     }
     case "damped":
-      return positive("frequency", profile.frequency, "Hz") ?? { success: true, value: prepareDampedMotionProfile({ ...profile }) };
+      return positive("frequency", profile.frequency, "Hz") ??
+        { success: true, value: prepareDampedMotionProfile({ ...profile }) };
     case "pendulum": {
       const body: IAutoMovieMotionProfile.IBody = profile.pendulum;
       const finding: ReturnType<typeof positive> = positive("pendulum.mass", body.mass, "kg") ??
@@ -81,13 +83,18 @@ export function prepareMotionProfile(
           );
     }
     case "braked":
-      return positive("rate", profile.rate) ?? { success: true, value: prepareBrakedMotionProfile({ ...profile }) };
+      return positive("rate", profile.rate) ??
+        { success: true, value: prepareBrakedMotionProfile({ ...profile }) };
   }
 }
 
 type Refusal = AutoMovieCoreMotionProfile.ProfileRefusal;
 
-function positive(axis: string, value: number, unit: string = ""): ReturnType<typeof decline> | null {
+function positive(
+  axis: string,
+  value: number,
+  unit: string = "",
+): ReturnType<typeof decline> | null {
   return value > 0
     ? null
     : decline(

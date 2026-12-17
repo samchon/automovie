@@ -2,7 +2,10 @@
  * Evaluate scalar Bernstein coefficients by de Casteljau's algorithm,
  * preserving supplied coefficients at t=0 and t=1.
  */
-export function evaluateBernsteinScalar(c: readonly number[], t: number): number {
+export function evaluateBernsteinScalar(
+  c: readonly number[],
+  t: number,
+): number {
   if (t === 0) return c[0]!;
   if (t === 1) return c.at(-1)!;
   if (c.length === 1) return c[0]!;

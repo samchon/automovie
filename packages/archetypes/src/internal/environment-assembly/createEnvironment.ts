@@ -66,7 +66,8 @@ export function createEnvironment(
     root,
     "$input.frame",
   );
-  if (invalidRoot !== undefined) return refuse("$input.frame", root, invalidRoot);
+  if (invalidRoot !== undefined)
+    return refuse("$input.frame", root, invalidRoot);
 
   const items: Map<string, IAutoMovieEnvironmentItem> = new Map(
     Object.entries(recipe.items),
@@ -87,7 +88,11 @@ export function createEnvironment(
   const resolved: Map<string, IAutoMovieEnvironmentModule.IResult> = new Map();
   const stack: Set<string> = new Set();
 
-  function refuse(path: string, value: unknown, reason: string): ReturnType<typeof refuseArchetypeOperation> {
+  function refuse(
+    path: string,
+    value: unknown,
+    reason: string,
+  ): ReturnType<typeof refuseArchetypeOperation> {
     return refuseArchetypeOperation({
       kind: "parameter",
       archetype: recipe.id,
@@ -98,7 +103,9 @@ export function createEnvironment(
     });
   }
 
-  function refuseCombination(findings: readonly IAutoMovieError[]): IAutoMovieResult.IFailure<null, IAutoMovieError> {
+  function refuseCombination(
+    findings: readonly IAutoMovieError[],
+  ): IAutoMovieResult.IFailure<null, IAutoMovieError> {
     return {
       success: false,
       value: null,
@@ -107,7 +114,10 @@ export function createEnvironment(
     };
   }
 
-  function refuseIdentity(label: string, id: string): IAutoMovieResult.IFailure<null, IAutoMovieError> {
+  function refuseIdentity(
+    label: string,
+    id: string,
+  ): IAutoMovieResult.IFailure<null, IAutoMovieError> {
     const path: string = `$input.${label}`;
     return refuseCombination(
       refuse(path, id, `${path}: invalid or duplicate id "${id}"`).errors,
@@ -190,13 +200,15 @@ export function createEnvironment(
         item.rotation ?? AutoMovieCoreQuaternion.identity(),
       );
       const invalidLocal: string | undefined = environmentFrameError(local, `${path}.placement`);
-      if (invalidLocal !== undefined) return refuse(`${path}.placement`, local, invalidLocal);
+      if (invalidLocal !== undefined)
+        return refuse(`${path}.placement`, local, invalidLocal);
       const frame: IAutoMovieTransform = AutoMovieArchetypeFrame.compose(
         parent,
         local,
       );
       const invalidFrame: string | undefined = environmentFrameError(frame, `${path}.frame`);
-      if (invalidFrame !== undefined) return refuse(`${path}.frame`, frame, invalidFrame);
+      if (invalidFrame !== undefined)
+        return refuse(`${path}.frame`, frame, invalidFrame);
       return { success: true, value: frame, warnings };
     });
     frames.set(key, located);
@@ -234,7 +246,10 @@ export function createEnvironment(
       if (contribution.value === null) return contribution;
       const anchors: Record<string, IAutoMovieTransform> = Object.create(null);
       const invalid: IAutoMovieError[] = [];
-      for (const [name, value] of Object.entries(contribution.value.anchors ?? {})) {
+      for (
+        const [name, value] of
+        Object.entries(contribution.value.anchors ?? {})
+      ) {
         const anchorPath: string = `${path}.anchors[${JSON.stringify(name)}]`;
         const invalidName: string | undefined = environmentPathError(name, anchorPath);
         const error: string | undefined = invalidName ?? environmentFrameError(value, anchorPath);
@@ -305,12 +320,14 @@ export function createEnvironment(
     builtEnvironments,
     (environment: IAutoMovieBuiltEnvironment): string => environment.id,
   );
-  if (invalidBuilding !== undefined) return refuseIdentity("builtEnvironments", invalidBuilding);
+  if (invalidBuilding !== undefined)
+    return refuseIdentity("builtEnvironments", invalidBuilding);
   const invalidMotion: string | undefined = invalidEnvironmentId(
     objectMotions,
     (clip: IAutoMovieClip): string => clip.id,
   );
-  if (invalidMotion !== undefined) return refuseIdentity("objectMotions", invalidMotion);
+  if (invalidMotion !== undefined)
+    return refuseIdentity("objectMotions", invalidMotion);
   const piecesByModel: Map<string, number> = new Map();
   for (const piece of set)
     piecesByModel.set(piece.model, (piecesByModel.get(piece.model) ?? 0) + 1);

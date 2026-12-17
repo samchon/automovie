@@ -1,11 +1,11 @@
 import type { AutoMovieVector3Tuple } from "../../geometry/primitive/AutoMovieVector3Tuple";
 import type { AutoMovieConstructionContinuity } from "../assembly/AutoMovieConstructionContinuity";
-import type { AutoMovieConstructionJoinKind } from "./AutoMovieConstructionJoinKind";
 import type { IAutoMovieConstructionNode } from "../assembly/IAutoMovieConstructionNode";
 import type { IAutoMovieConstructionParameter } from "../assembly/IAutoMovieConstructionParameter";
-import type { IAutoMovieConstructionPortLoop } from "../port/IAutoMovieConstructionPortLoop";
 import type { IAutoMovieConstructionSeed } from "../assembly/IAutoMovieConstructionSeed";
 import type { IAutoMovieConstructionWidth } from "../assembly/IAutoMovieConstructionWidth";
+import type { IAutoMovieConstructionPortLoop } from "../port/IAutoMovieConstructionPortLoop";
+import type { AutoMovieConstructionJoinKind } from "./AutoMovieConstructionJoinKind";
 
 /**
  * A part joined onto a host: a merge (the union of the two solids) or a diff

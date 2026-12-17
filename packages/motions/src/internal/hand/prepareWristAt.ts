@@ -20,12 +20,16 @@ import { entryHand } from "./entryHand";
 export function prepareWristAt(
   context: IAutoMovieMotionHumanActionContext,
   side: AutoMovieHumanSide,
-): (t: number) => IAutoMovieResult<IAutoMovieMotionHumanHand.IWrist, IAutoMovieMotionError, null> {
+): (
+  t: number,
+) => IAutoMovieResult<IAutoMovieMotionHumanHand.IWrist, IAutoMovieMotionError, null> {
   let entry: IAutoMovieMotionHumanHand.IWrist | undefined;
   const arm: "leftArm" | "rightArm" = side === "left" ? "leftArm" : "rightArm";
   const beneathAt: (t: number) => IHumanLimbBeneath | undefined =
     prepareHumanLimbBeneath(context, arm);
-  return (t: number): IAutoMovieResult<IAutoMovieMotionHumanHand.IWrist, IAutoMovieMotionError, null> => {
+  return (
+    t: number,
+  ): IAutoMovieResult<IAutoMovieMotionHumanHand.IWrist, IAutoMovieMotionError, null> => {
     const beneath: IHumanLimbBeneath | undefined = beneathAt(t);
     if (beneath === undefined) {
       entry ??= entryHand(context, side);

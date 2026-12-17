@@ -1,7 +1,7 @@
-import type { IAutoMovieHumanBodyFrame } from "./IAutoMovieHumanBodyFrame";
 import type { IAutoMovieHumanLimbSources } from "../construction/IAutoMovieHumanLimbSources";
-import type { IAutoMovieHumanParameters } from "../parameters/IAutoMovieHumanParameters";
 import type { IAutoMovieHumanTrunkConnection } from "../construction/IAutoMovieHumanTrunkConnection";
+import type { IAutoMovieHumanParameters } from "../parameters/IAutoMovieHumanParameters";
+import type { IAutoMovieHumanBodyFrame } from "./IAutoMovieHumanBodyFrame";
 import type { IAutoMovieHumanTrunkInputs } from "./IAutoMovieHumanTrunkInputs";
 import type { IAutoMovieHumanTrunkSolution } from "./IAutoMovieHumanTrunkSolution";
 

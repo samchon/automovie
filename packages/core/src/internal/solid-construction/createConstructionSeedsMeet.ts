@@ -102,12 +102,19 @@ export function createConstructionSeedsMeet(
     let failure: IAutoMovieResult.IFailure<null, IAutoMovieGeometryError> | null = null;
     const partPoint: IAutoMovieSolidSurface["point"] | undefined = part.point;
     const hostPoint: IAutoMovieSolidSurface["point"] | undefined = host.point;
-    for (let trial: number = 0; trial < CREATE_CONSTRUCTION_SEEDS_BACKTRACKINGS; trial++, weight /= 2) {
+    for (
+      let trial: number = 0;
+      trial < CREATE_CONSTRUCTION_SEEDS_BACKTRACKINGS;
+      trial++, weight /= 2
+    ) {
       const nextU: number = x[0] + weight * dx[0];
       const nextY: number = x[1] + weight * dx[1];
       const nextTheta: number = x[2] + weight * dx[2];
       // Domain rejection is pure scalar; check both surfaces before any evaluation.
-      if (!solidDomainContains(part, nextU) || !solidDomainContains(host, nextY))
+      if (
+        !solidDomainContains(part, nextU) ||
+        !solidDomainContains(host, nextY)
+      )
         continue;
       let partPos: AutoMovieVector3Tuple;
       let acceptedPartJet: ISolidSurfaceJet1 | null = null;
@@ -162,7 +169,11 @@ export function createConstructionSeedsMeet(
         hostPos,
       );
       const distance: number = AutoMovieCoreSolidVector.norm(residual);
-      if (distance > gap * Math.sqrt(1 - 2 * CREATE_CONSTRUCTION_SEEDS_DECREASE * weight)) continue;
+      if (
+        distance >
+        gap * Math.sqrt(1 - 2 * CREATE_CONSTRUCTION_SEEDS_DECREASE * weight)
+      )
+        continue;
       const next: AutoMovieVector3Tuple = [nextU, nextY, nextTheta];
       // Only compute D1 tangents once an Armijo step is accepted and needs another Newton step.
       if (distance <= tolerance) {

@@ -17,7 +17,8 @@ export function entry(
   const marker: string | undefined =
     cut.kind === "phase" ? cut.marker : undefined;
   const target: string | number = marker ?? cut.entry;
-  if (typeof target === "number") return { success: true, value: target * motion.end };
+  if (typeof target === "number")
+    return { success: true, value: target * motion.end };
   let first: IAutoMovieMotionEvent | undefined;
   for (const event of motion.events)
     if (

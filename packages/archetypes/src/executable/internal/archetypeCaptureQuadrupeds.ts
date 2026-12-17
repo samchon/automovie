@@ -1,12 +1,12 @@
-import { AutoMovieArchetypeCamel } from "../../animals/wildlife/AutoMovieArchetypeCamel";
-import { AutoMovieArchetypeDeer } from "../../animals/wildlife/AutoMovieArchetypeDeer";
 import { AutoMovieArchetypeDog } from "../../animals/domestic/AutoMovieArchetypeDog";
 import { AutoMovieArchetypeDonkey } from "../../animals/domestic/AutoMovieArchetypeDonkey";
-import { AutoMovieArchetypeHorse } from "../../animals/equine/AutoMovieArchetypeHorse";
 import { AutoMovieArchetypeMule } from "../../animals/domestic/AutoMovieArchetypeMule";
 import { AutoMovieArchetypeOx } from "../../animals/domestic/AutoMovieArchetypeOx";
-import { AutoMovieArchetypePony } from "../../animals/equine/AutoMovieArchetypePony";
 import { AutoMovieArchetypeQuadruped } from "../../animals/domestic/AutoMovieArchetypeQuadruped";
+import { AutoMovieArchetypeHorse } from "../../animals/equine/AutoMovieArchetypeHorse";
+import { AutoMovieArchetypePony } from "../../animals/equine/AutoMovieArchetypePony";
+import { AutoMovieArchetypeCamel } from "../../animals/wildlife/AutoMovieArchetypeCamel";
+import { AutoMovieArchetypeDeer } from "../../animals/wildlife/AutoMovieArchetypeDeer";
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { readArchetypeOperation } from "../../internal/seeded-parameters/readArchetypeOperation";
 import { requireArchetypeFixture } from "../../internal/seeded-parameters/requireArchetypeFixture";

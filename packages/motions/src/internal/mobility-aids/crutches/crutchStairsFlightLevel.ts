@@ -11,7 +11,10 @@ import { ON } from "./crutchStairsFlightLevel-operations/ON";
  * @param k The level, 0 for the entry floor.
  * @returns The offset, metres, z ahead and y up.
  */
-export function crutchStairsFlightLevel(climb: ICrutchStairsFlightClimb, k: number): IAutoMovieVector3 {
+export function crutchStairsFlightLevel(
+  climb: ICrutchStairsFlightClimb,
+  k: number,
+): IAutoMovieVector3 {
   return k === 0
     ? { x: 0, y: 0, z: 0 }
     : {

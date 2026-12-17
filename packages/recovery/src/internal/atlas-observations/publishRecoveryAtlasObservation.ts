@@ -85,7 +85,9 @@ export function publishRecoveryAtlasObservation(
     );
   const batch: Generator<IAutoMovieRecoveryChartBatch.IResult, void, void> = assembleRecoveryChartBatch({
     charts: pending.map(
-      (prepared: IAutoMovieRecoveryPendingChartObservation): IRecoveryPreparedChartBatchItem =>
+      (
+        prepared: IAutoMovieRecoveryPendingChartObservation,
+      ): IRecoveryPreparedChartBatchItem =>
         prepared.chart,
     ),
     owner: boundaryOwner,

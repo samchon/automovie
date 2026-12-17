@@ -1,14 +1,14 @@
 import type { AutoMovieHumanSide } from "../../../human/anatomy/AutoMovieHumanSide";
-import type { AutoMovieMotionHumanTimingPause } from "../timing/AutoMovieMotionHumanTimingPause";
+import type { IAutoMovieMotionManner } from "../../profile/IAutoMovieMotionManner";
 import type { IAutoMovieMotionClock } from "../../schedule/IAutoMovieMotionClock";
-import type { IAutoMovieMotionHumanArmTarget } from "./IAutoMovieMotionHumanArmTarget";
-import type { IAutoMovieMotionHumanBody } from "./IAutoMovieMotionHumanBody";
+import type { IAutoMovieMotionTarget } from "../../target/IAutoMovieMotionTarget";
+import type { IAutoMovieMotionWeaponPath } from "../../trajectory/IAutoMovieMotionWeaponPath";
 import type { IAutoMovieMotionHumanContactWindow } from "../contact/IAutoMovieMotionHumanContactWindow";
 import type { IAutoMovieMotionHumanHand } from "../hand/IAutoMovieMotionHumanHand";
 import type { IAutoMovieMotionHumanPosture } from "../posture/IAutoMovieMotionHumanPosture";
-import type { IAutoMovieMotionManner } from "../../profile/IAutoMovieMotionManner";
-import type { IAutoMovieMotionTarget } from "../../target/IAutoMovieMotionTarget";
-import type { IAutoMovieMotionWeaponPath } from "../../trajectory/IAutoMovieMotionWeaponPath";
+import type { AutoMovieMotionHumanTimingPause } from "../timing/AutoMovieMotionHumanTimingPause";
+import type { IAutoMovieMotionHumanArmTarget } from "./IAutoMovieMotionHumanArmTarget";
+import type { IAutoMovieMotionHumanBody } from "./IAutoMovieMotionHumanBody";
 
 /**
  * Arm primitives: a hand surface carried to a target, kept on it and taken

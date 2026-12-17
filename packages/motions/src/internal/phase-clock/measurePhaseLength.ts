@@ -40,7 +40,8 @@ export function measurePhaseLength(
   >,
   repeat: number = 0,
 ): IAutoMovieResult<IPhaseTimingMeasured, IAutoMovieMotionError, null> {
-  if (typeof length === "number") return measured(admitPhaseDuration(axis, length));
+  if (typeof length === "number")
+    return measured(admitPhaseDuration(axis, length));
   if (typeof length !== "object" || length === null)
     return refuseHumanMotion({
       kind: "parameter",

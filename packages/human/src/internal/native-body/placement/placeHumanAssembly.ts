@@ -5,9 +5,9 @@ import type {
   IAutoMovieHumanSegmentJoint,
 } from "@automovie/interface";
 
+import { admitHumanChainTopology } from "../../kinematics/chain-topology/admitHumanChainTopology";
 import type { IAutoMovieHumanF1 } from "../f1-contracts/IAutoMovieHumanF1";
 import type { IAutoMovieHumanF1Placement } from "../f1-contracts/IAutoMovieHumanF1Placement";
-import { admitHumanChainTopology } from "../../kinematics/chain-topology/admitHumanChainTopology";
 import type { IHumanNeutralAssembly } from "./IHumanNeutralAssembly";
 import { reposeHumanPlacementFamily } from "./reposeHumanPlacementFamily";
 import { resolveHumanPlacementDirection } from "./resolveHumanPlacementDirection";
@@ -25,7 +25,9 @@ export function placeHumanAssembly(
   pose?: IAutoMovieHumanF1Placement.IPose,
   chain?: readonly IAutoMovieHumanSegmentJoint[],
   locals?: IAutoMovieHumanF1Placement.ILocals,
-  refit?: (placed: IAutoMovieHumanF1.IAssembly) => IAutoMovieHumanF1.IRootControls,
+  refit?: (
+    placed: IAutoMovieHumanF1.IAssembly,
+  ) => IAutoMovieHumanF1.IRootControls,
 ): IAutoMovieHumanF1.IAssembly {
   if (pose !== undefined && locals !== undefined)
     throw new Error(

@@ -10,13 +10,6 @@ import { solidSurfacePoint } from "../solid-trace/solidSurfacePoint";
 import { CONSTRUCTION_VIEWS_SCALE } from "./CONSTRUCTION_VIEWS_SCALE";
 import { constructionProbeIndex } from "./constructionProbeIndex";
 
-/** Active millimetre thinning bounds over one candidate station span. */
-interface IActiveSpanLimits {
-  readonly chordMm: number;
-  readonly minStepMm: number;
-  readonly maxStepMm: number;
-}
-
 /**
  * Thin (and, where `maxStationStep` requires, subdivide) a lofted face's draw
  * stations according to its `IFaceGrid` budget while always preserving the
@@ -159,9 +152,14 @@ export function thinConstructionFaceStations(
           point = cachedRing![cachedIndex]!;
         } else {
           const v: number = phases[p]!;
-          const read: ReturnType<typeof solidSurfacePoint> = solidSurfacePoint(surface, u, v);
+          const read: ReturnType<typeof solidSurfacePoint> = solidSurfacePoint(
+            surface,
+            u,
+            v,
+          );
           if (read.warnings !== undefined)
-            for (const warning of read.warnings) (warnings ??= []).push(warning);
+            for (const warning of read.warnings)
+              (warnings ??= []).push(warning);
           if (!read.success)
             return warnings === undefined ? read : { ...read, warnings };
           point = read.value;
@@ -252,4 +250,11 @@ export function thinConstructionFaceStations(
   return warnings === undefined
     ? { success: true, value: out }
     : { success: true, value: out, warnings };
+}
+
+/** Active millimetre thinning bounds over one candidate station span. */
+interface IActiveSpanLimits {
+  readonly chordMm: number;
+  readonly minStepMm: number;
+  readonly maxStepMm: number;
 }

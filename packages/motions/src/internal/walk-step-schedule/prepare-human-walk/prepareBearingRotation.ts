@@ -59,7 +59,9 @@ export function prepareBearingRotation(
       ...own,
     ];
     const foot: readonly IAutoMovieMotionHumanWalkFoot.IScheduled[] = prints.map(
-      ({ ankle, yaw, rotation }: IHumanWalkPrint): IAutoMovieMotionHumanWalkFoot.IScheduled => ({
+      (
+        { ankle, yaw, rotation }: IHumanWalkPrint,
+      ): IAutoMovieMotionHumanWalkFoot.IScheduled => ({
         placement: {
           ankle,
           rotation: rotation ?? humanPostureHeading({ yaw, pitch: 0, roll: 0 }),

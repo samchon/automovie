@@ -37,7 +37,11 @@ export function whole(
   );
   if (!admitted.success) return admitted;
   const bracket = locateLayerBracket(chain.layers, s);
-  const source: ReturnType<typeof sectionPoint> = sectionPoint(chain, s, bracket);
+  const source: ReturnType<typeof sectionPoint> = sectionPoint(
+    chain,
+    s,
+    bracket,
+  );
   if (!source.success) return source;
   const c: number[] | null =
     source.value === null ? readLoftChainCoefficients(chain, s, bracket) : null;
@@ -54,7 +58,9 @@ export function whole(
   const applyRelief: ReturnType<typeof prepareReliefPointStation> =
     prepareReliefPointStation(chain.reliefs ?? [], s, false, phaseWeights);
 
-  return { ...source, value(t: number): IAutoMovieResult<AutoMovieVector3Tuple, IAutoMovieGeometryError, null> {
+  return { ...source, value(
+    t: number,
+  ): IAutoMovieResult<AutoMovieVector3Tuple, IAutoMovieGeometryError, null> {
     if (!Number.isFinite(t)) return refuseLoftPhase(t);
     const at = source.value?.(t);
     if (at?.success === false) return at;

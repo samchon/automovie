@@ -164,7 +164,11 @@ export function deriveHumanLidRig(input: {
     );
     // A field at lateral offset `dz`, linear between column centres; a
     // fissure is closed outside the columns.
-    const at = (field: Float64Array, dz: number, outside: number | null): number => {
+    const at = (
+      field: Float64Array,
+      dz: number,
+      outside: number | null,
+    ): number => {
       const t: number = (dz - zMin) / width - 0.5;
       if (t < -0.5 || t > columns - 0.5)
         return outside === null ? field[t < 0 ? 0 : columns - 1]! : outside;
@@ -209,8 +213,10 @@ export function deriveHumanLidRig(input: {
     for (const v of vertices) {
       const dz: number = input.positions[3 * v + 2]! - cz;
       const k: number = at(fissures, dz, 0) / contact;
-      let u: number = k * Math.min(1, input.upper[v]! / at(upperMargins, dz, null));
-      let l: number = k * Math.min(1, input.lower[v]! / at(lowerMargins, dz, null));
+      let u: number = k *
+        Math.min(1, input.upper[v]! / at(upperMargins, dz, null));
+      let l: number = k *
+        Math.min(1, input.lower[v]! / at(lowerMargins, dz, null));
       if (u + l > 1) {
         const scale: number = 1 / (u + l);
         u *= scale;
@@ -382,7 +388,10 @@ const MARGIN_SHARE: number = 0.1;
 const SLIDE: number = 1;
 
 /** A world vector in the head's rest frame. */
-function toParent(head: IAutoMovieQuaternion, v: IAutoMovieVector3): IAutoMovieVector3 {
+function toParent(
+  head: IAutoMovieQuaternion,
+  v: IAutoMovieVector3,
+): IAutoMovieVector3 {
   const { x, y, z, w } = { x: -head.x, y: -head.y, z: -head.z, w: head.w };
   const tx: number = 2 * (y * v.z - z * v.y);
   const ty: number = 2 * (z * v.x - x * v.z);

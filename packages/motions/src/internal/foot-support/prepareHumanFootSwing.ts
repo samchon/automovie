@@ -7,8 +7,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import type { IFootworkSwingSample } from "./IFootworkSwingSample";
 import type { IMotionDemand } from "../motion-compiler/demand/IMotionDemand";
+import type { IFootworkSwingSample } from "./IFootworkSwingSample";
 import { prepareHumanFootLowest } from "./prepareHumanFootLowest";
 import { prepareHumanFootSwingTiming } from "./prepareHumanFootSwingTiming";
 
@@ -60,7 +60,11 @@ export function prepareHumanFootSwing(
   const turn: (s: number) => IAutoMovieQuaternion =
     AutoMovieCoreQuaternion.prepareSlerp(from.rotation, to.rotation);
   const lowest: (foot: IAutoMovieMotionHumanFoot.IPlacement) => number =
-    prepareHumanFootLowest(body, side, demand === undefined ? "live" : "materialized");
+    prepareHumanFootLowest(
+      body,
+      side,
+      demand === undefined ? "live" : "materialized",
+    );
   const low: number = lowest(from);
   const fall: number = lowest(to) - low;
   const timing: ReturnType<typeof prepareHumanFootSwingTiming> =
@@ -71,13 +75,19 @@ export function prepareHumanFootSwing(
   }
   if (demand === undefined && refine === undefined)
     return (ratio: number): IAutoMovieMotionHumanFoot.IPlacement => {
-      const { travel, lift }: ReturnType<typeof timing> = timing(ratio);
-      return placeSole(place(travel), turn(travel), travel, lift);
-    };
-  const at: typeof interpolate = demand?.sample({ type: "owned", read: interpolate }).read ?? interpolate;
+    const { travel, lift }: ReturnType<typeof timing> = timing(ratio);
+    return placeSole(place(travel), turn(travel), travel, lift);
+  };
+  const at: typeof interpolate = demand?.sample({ type: "owned", read: interpolate }).read ??
+    interpolate;
   return (ratio: number): IAutoMovieMotionHumanFoot.IPlacement => {
     const { travel, lift, ankle, rotation }: IFootworkSwingSample = at(ratio);
-    const foot: IAutoMovieMotionHumanFoot.IPlacement = placeSole(ankle, { ...rotation }, travel, lift);
+    const foot: IAutoMovieMotionHumanFoot.IPlacement = placeSole(
+      ankle,
+      { ...rotation },
+      travel,
+      lift,
+    );
     return refine === undefined ? foot : refine(foot, travel);
   };
 

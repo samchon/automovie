@@ -28,12 +28,16 @@ export function compileHit(): (
     turns: number | undefined,
   ): Prepare {
     const key: string = `${lead ?? ""}:${turns ?? ""}`;
-    const hit: Prepare = hits.get(key) ?? prepareBuiltinMotion<string>((): Prepare => lower(lead, turns));
+    const hit: Prepare = hits.get(key) ??
+      prepareBuiltinMotion<string>((): Prepare => lower(lead, turns));
     hits.set(key, hit);
     return hit;
   };
 
-  function lower(lead: "trunkCrouch" | "trunkLean" | undefined, turns: number | undefined): Prepare {
+  function lower(
+    lead: "trunkCrouch" | "trunkLean" | undefined,
+    turns: number | undefined,
+  ): Prepare {
     const parts: IAutoMovieMotionHumanPart<string>[] = [];
     let index: number = 0;
     // A part's slot is its position after the base.
@@ -60,9 +64,24 @@ export function compileHit(): (
       }
       const strike: number = parts.length + 1;
       parts.push(
-        { type: "input", operation: "reachStrike", index: index++, over: fitted },
-        { type: "input", operation: "gripOn", index: index++, over: [...fitted, strike] },
-        { type: "input", operation: "custodyCarry", index: index++, requires: [strike + 1] },
+        {
+          type: "input",
+          operation: "reachStrike",
+          index: index++,
+          over: fitted,
+        },
+        {
+          type: "input",
+          operation: "gripOn",
+          index: index++,
+          over: [...fitted, strike],
+        },
+        {
+          type: "input",
+          operation: "custodyCarry",
+          index: index++,
+          requires: [strike + 1],
+        },
         {
           type: "input",
           operation: "custodyStrike",

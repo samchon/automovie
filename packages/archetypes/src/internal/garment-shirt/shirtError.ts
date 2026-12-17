@@ -1,7 +1,11 @@
 import type { IAutoMovieArchetypeError } from "@automovie/interface";
 
 /** Report the offending measurement in the shirt recipe. */
-export function shirtError(axis: string, value: unknown, expected: string): IAutoMovieArchetypeError {
+export function shirtError(
+  axis: string,
+  value: unknown,
+  expected: string,
+): IAutoMovieArchetypeError {
   return {
     domain: "archetype",
     archetype: "shirt",

@@ -16,8 +16,11 @@ export function resolveHumanFrameLandmarks(
   locals?: IAutoMovieHumanF1Placement.ILocals,
 ): IAutoMovieHumanF1Frames.ILandmarks {
   const cache: Partial<IAutoMovieHumanF1Frames.ILandmarks> = {};
-  function read(name: keyof IAutoMovieHumanF1Frames.ILandmarks): AutoMovieVector3Tuple {
-    return (cache[name] ??= resolveHumanPlacementPoint(table, name, frames, locals));
+  function read(
+    name: keyof IAutoMovieHumanF1Frames.ILandmarks,
+  ): AutoMovieVector3Tuple {
+    return (cache[name] ??=
+      resolveHumanPlacementPoint(table, name, frames, locals));
   }
   return {
     get epicondyleLateral(): AutoMovieVector3Tuple {

@@ -15,11 +15,16 @@ export function preparePickUpReplacement(
 ): ReturnType<typeof planCalibratedPickUpGrasp> {
   if (!candidate.success || candidate.value === undefined) return candidate;
   const traced: IAutoMovieMotionHumanActionPlan = candidate.value;
-  const fitted: ReturnType<typeof readPreparedHumanPlan> = readPreparedHumanPlan(traced);
+  const fitted: ReturnType<typeof readPreparedHumanPlan> = readPreparedHumanPlan(
+    traced,
+  );
   if (!fitted.success)
     return withContactWarnings({ ...fitted, value: null }, candidate);
   const { prepare: _prepare, ...plan } = fitted.value;
-  if (plan.contact === undefined || !plan.events.some((event) => event.name === "gripClosed"))
+  if (
+    plan.contact === undefined ||
+    !plan.events.some((event) => event.name === "gripClosed")
+  )
     return withContactWarnings({ success: true, value: undefined }, candidate, fitted);
   // The digit check belongs to the grasp and wraps the deferred arm plan.
   const value: IAutoMovieMotionHumanActionPlan = traced.verifyDisplayed === undefined

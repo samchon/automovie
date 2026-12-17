@@ -25,7 +25,9 @@ export function observeDoctorPreparation(
       const own: number = milliseconds - (nested.pop() ?? 0);
       if (nested.length > 0) nested[nested.length - 1]! += milliseconds;
       totals.set(performer, (totals.get(performer) ?? 0) + own);
-      write(`action ${performer} ${act} ${milliseconds.toFixed(1)} ms${milliseconds > 200 ? " SLOW" : ""}`);
+      write(
+        `action ${performer} ${act} ${milliseconds.toFixed(1)} ms${milliseconds > 200 ? " SLOW" : ""}`,
+      );
     }
   }
   function finish(): boolean {

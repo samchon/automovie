@@ -20,7 +20,8 @@ export function isHumanMeasuredSection(
   }
   if (!layout.mirror) return count === 4;
   const first: IAutoMovieHumanConicSection.IAnchor = layout.anchors[0]!;
-  const last: IAutoMovieHumanConicSection.IAnchor = layout.anchors[layout.anchors.length - 1]!;
+  const last: IAutoMovieHumanConicSection.IAnchor = layout.anchors[layout.anchors.length -
+    1]!;
   return count === 3 && first.kind === "u" && last.kind === "u" &&
     first.mid === true && last.mid === true;
 }

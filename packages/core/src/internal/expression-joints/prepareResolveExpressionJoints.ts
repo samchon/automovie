@@ -51,7 +51,10 @@ export function prepareResolveExpressionJoints(
   if (bindings.length === 0 && visemeBindings.length === 0)
     return (sample: IAutoMovieMotionSample): IAutoMovieMotionSample => sample;
   const motions: IAutoMovieJointMotion[] = [...bindings, ...visemeBindings];
-  const add: (pose: IAutoMoviePose, weights: readonly number[]) => IAutoMoviePose =
+  const add: (
+    pose: IAutoMoviePose,
+    weights: readonly number[],
+  ) => IAutoMoviePose =
     prepareAddJointMotions(skeleton, motions);
   const owned: Set<AutoMovieSkinJoint> = new Set(
     visemeBindings.map(

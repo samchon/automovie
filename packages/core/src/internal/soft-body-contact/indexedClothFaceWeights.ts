@@ -9,7 +9,12 @@ import type { IndexedClothStencil } from "./IndexedClothStencil";
 import { indexedClothSegmentFraction } from "./indexedClothSegmentFraction";
 
 /** Point-face contact weights, or the nearest edge's outside the face. */
-export function indexedClothFaceWeights(p: Vector, a: Vector, b: Vector, c: Vector): IndexedClothStencil {
+export function indexedClothFaceWeights(
+  p: Vector,
+  a: Vector,
+  b: Vector,
+  c: Vector,
+): IndexedClothStencil {
   const ab: Vector = subtractVector3(b, a);
   const ac: Vector = subtractVector3(c, a);
   const ap: Vector = subtractVector3(p, a);

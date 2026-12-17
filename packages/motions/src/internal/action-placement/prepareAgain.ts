@@ -47,14 +47,18 @@ export function prepareAgain(
 ): NonNullable<IAutoMovieMotionHumanSegment["prepare"]> {
   const { template } = playing;
   const { end, events, decisive, launches } = original;
-  const held = originalErrors === undefined ? undefined : { ...context.entry.holds };
+  const held = originalErrors === undefined
+    ? undefined
+    : { ...context.entry.holds };
   const explain: ReturnType<typeof prepareSettlementTrace> | undefined =
     explanation && prepareSettlementTrace(explanation, startTime, endTime);
   // Only the occurrence's own clock can govern the placed tracks. Auxiliary
   // clocks can change independently when their targets settle.
   const whole: readonly IPhaseTiming[] | undefined =
     fixed?.sequences?.filter(({ clock }): boolean => clock.end === end);
-  const placed: IPhaseTiming | undefined = whole?.length === 1 ? whole[0] : undefined;
+  const placed: IPhaseTiming | undefined = whole?.length === 1
+    ? whole[0]
+    : undefined;
   function filterWarnings(
     list: readonly IAutoMovieMotionError[] | undefined,
     report: IMotionSettlementReport | undefined,
@@ -87,18 +91,25 @@ export function prepareAgain(
       const report: IMotionSettlementReport | undefined = explain?.(true);
       const metadata = filterWarnings(originalWarnings, report);
       if (attempted && originalErrors !== undefined) {
-        const errors: IAutoMovieMotionError[] = originalErrors.map(locateFinding);
+        const errors: IAutoMovieMotionError[] = originalErrors.map(
+          locateFinding,
+        );
         report?.errors(errors, end);
         return { success: false, value: locatedMotion, errors, ...metadata };
       }
       return { success: true, value: locatedMotion, ...metadata };
     }
-    const report: IMotionSettlementReport | undefined = explain?.(false, ordinary ? settlementCause : undefined);
+    const report: IMotionSettlementReport | undefined = explain?.(
+      false,
+      ordinary ? settlementCause : undefined,
+    );
     const handover: IPreparePaceHumanMotionHandover =
       preparePaceHumanMotionHandover({ arms, seats, mount, fixed });
     if (placed !== undefined) handover.placedSequence = placed;
     const finish = (globalThis as IAutoMoviePreparationHost).__automovieMotionPhase?.(
-      "replanning", context.subject, playing.name,
+      "replanning",
+      context.subject,
+      playing.name,
     );
     let prepared: ReturnType<typeof readAuthoredHumanMotion>;
     try {
@@ -138,7 +149,8 @@ export function prepareAgain(
     handover.mount = undefined;
     stationarySeatAdmissionRelease(handover);
     const metadata: Pick<typeof prepared, "warnings"> = filterWarnings(
-      prepared.warnings, report,
+      prepared.warnings,
+      report,
     );
     if (prepared.success) return { success: true, value: motion, ...metadata };
     const errors: IAutoMovieMotionError[] = prepared.errors.map(locateFinding);

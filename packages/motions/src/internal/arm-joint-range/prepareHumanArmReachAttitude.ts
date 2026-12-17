@@ -45,11 +45,17 @@ import { prepareHumanArmReachJointsTerms } from "./prepareHumanArmReachJointsTer
  */
 export function prepareHumanArmReachAttitude(
   fixed: IHumanArmReachRequestFixed,
-): (request: IHumanArmReachRequest, filmTime?: number) => IAutoMovieResult<IHumanArmReachResult, IAutoMovieMotionError, null> {
+): (
+  request: IHumanArmReachRequest,
+  filmTime?: number,
+) => IAutoMovieResult<IHumanArmReachResult, IAutoMovieMotionError, null> {
   const { name, side }: IHumanArmReachRequestFixed = fixed;
   const resolve: (request: IHumanArmReachRequest) => IResolved =
     prepareResolve(fixed);
-  return (request: IHumanArmReachRequest, filmTime?: number): IAutoMovieResult<IHumanArmReachResult, IAutoMovieMotionError, null> => {
+  return (
+    request: IHumanArmReachRequest,
+    filmTime?: number,
+  ): IAutoMovieResult<IHumanArmReachResult, IAutoMovieMotionError, null> => {
     const found: IResolved = resolve(request);
     if (found.past === null) return { success: true, value: found.result };
     return refuseHumanMotion({

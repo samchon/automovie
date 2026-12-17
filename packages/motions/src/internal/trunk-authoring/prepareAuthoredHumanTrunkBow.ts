@@ -94,7 +94,10 @@ export function prepareAuthoredHumanTrunkBow<Instant extends string>(
       stance,
       influence.start,
       opening,
-      (beneath: IAutoMovieMotionHumanPosture, t: number): IAutoMovieMotionHumanPosture => {
+      (
+        beneath: IAutoMovieMotionHumanPosture,
+        t: number,
+      ): IAutoMovieMotionHumanPosture => {
         const weight: number = weighted(t);
         return tip(beneath, props.angle * weight, back * weight);
       },

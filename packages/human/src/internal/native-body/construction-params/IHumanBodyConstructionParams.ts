@@ -3,6 +3,7 @@ import type {
   IAutoMovieHumanConstruction,
 } from "@automovie/interface";
 
+import type { IHumanHeadConstruction } from "../../head/construction/IHumanHeadConstruction";
 import type { IHumanArmRootChordsParams } from "../../limbs/arm-root-chords/IHumanArmRootChordsParams";
 import type { IHumanDigitRegistrations } from "../../limbs/digit-roots/IHumanDigitRegistrations";
 import type { IHumanDigitNailsParams } from "../../limbs/nails/IHumanDigitNailsParams";
@@ -10,7 +11,6 @@ import type { IHumanBreastFanFillParams } from "../../trunk-connections/breast-p
 import type { IHumanCrotchSplitParams } from "../../trunk-connections/crotch-split/IHumanCrotchSplitParams";
 import type { IHumanThighSeparationParams } from "../../trunk-connections/thigh-separation/IHumanThighSeparationParams";
 import type { IHumanNosePortRetreatParams } from "../port-loop/IHumanNosePortRetreatParams";
-import type { IHumanHeadConstruction } from "../../head/construction/IHumanHeadConstruction";
 
 /**
  * Injectable construction, connection, and tessellation parameter structure

@@ -70,12 +70,18 @@ export function observeRecoverySlabs(
     if (pollRecoveryCancellation(cancellation))
       return interruptedRecovery(operator, recoveryCancellation("source-slab-admission"));
 
-    function checkpoint(phase: string = "source-slab-cuts"): AutoMovieRecoveryBudgetCallback.ICheckpointStatus {
+    function checkpoint(
+      phase: string = "source-slab-cuts",
+    ): AutoMovieRecoveryBudgetCallback.ICheckpointStatus {
       return pollRecoveryCancellation(cancellation)
         ? recoveryCancellation(phase)
         : undefined;
     }
-    function progress(phase: string, done: number, total: number): AutoMovieRecoveryBudgetCallback.ICheckpointStatus {
+    function progress(
+      phase: string,
+      done: number,
+      total: number,
+    ): AutoMovieRecoveryBudgetCallback.ICheckpointStatus {
       const before: ReturnType<typeof checkpoint> = checkpoint(phase);
       if (before?.success === false) return before;
       options.onProgress?.(phase, done, total);
@@ -120,7 +126,8 @@ export function observeRecoverySlabs(
       0,
       input.savedSections.length,
     );
-    if (stopped?.success === false) return interruptedRecovery(operator, stopped);
+    if (stopped?.success === false)
+      return interruptedRecovery(operator, stopped);
     const prepared: IAutoMovieRecoveryMeshIncidencePreparation.IResult =
       prepareRecoveryMeshIncidence(input, input.verticesMm);
     const heights: number[] = input.verticesMm.map(
@@ -202,7 +209,8 @@ export function observeRecoverySlabs(
           checkpoint,
         });
       if (!bound.success) return interrupted(bound);
-      if (bound.value === null) throw new Error("Saved section binding produced no section.");
+      if (bound.value === null)
+        throw new Error("Saved section binding produced no section.");
       sections.push(bound.value);
       stopped = progress(
         "source-slab-cuts",
@@ -239,7 +247,9 @@ export function observeRecoverySlabs(
           ): typeof section.sourceLineage => section.sourceLineage,
         ),
         checkpoint: (): ReturnType<typeof checkpoint> => checkpoint("source-slabs"),
-        observe: (record: IAutoMovieRecoverySlabObservation): AutoMovieRecoveryBudgetCallback.ICheckpointStatus => {
+        observe: (
+          record: IAutoMovieRecoverySlabObservation,
+        ): AutoMovieRecoveryBudgetCallback.ICheckpointStatus => {
           const before: ReturnType<typeof checkpoint> = checkpoint("source-slabs");
           if (before?.success === false) return before;
           partial ||=

@@ -14,7 +14,10 @@ export function prepareHumanAssemblyProvider(
   stations: Omit<IHumanConstructionTopology, "noseRailsMm">,
   params: IHumanBodyConstructionParams,
 ): IHumanAssemblyProvider {
-  const topology: IHumanConstructionTopology = { ...stations, noseRailsMm: source.noseRailsMm };
+  const topology: IHumanConstructionTopology = {
+    ...stations,
+    noseRailsMm: source.noseRailsMm,
+  };
   let digest: string | undefined;
   return {
     ...prepareHumanAssembly(source),

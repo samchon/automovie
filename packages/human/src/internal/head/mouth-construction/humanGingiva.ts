@@ -48,7 +48,11 @@ export function humanGingiva(
 
   // The axis's points, each end carried past its last molar by half its width.
   const points: AutoMovieVector3Tuple[] = arch.map(centre);
-  function past(end: AutoMovieVector3Tuple, inner: AutoMovieVector3Tuple, reach: number): AutoMovieVector3Tuple {
+  function past(
+    end: AutoMovieVector3Tuple,
+    inner: AutoMovieVector3Tuple,
+    reach: number,
+  ): AutoMovieVector3Tuple {
     const d: AutoMovieVector3Tuple = AutoMovieCoreSolidVector.unit(
       AutoMovieCoreSolidVector.sub(end, inner),
     )!;
@@ -79,7 +83,10 @@ export function humanGingiva(
 
   // Sections `(station, reach up, reach down, outward, inward)`.
   const held: [number, number, number, number, number][] = arch.map(
-    (t: IAutoMovieHumanToothPlacement, i: number): [number, number, number, number, number] => [
+    (
+      t: IAutoMovieHumanToothPlacement,
+      i: number,
+    ): [number, number, number, number, number] => [
       stations[i + 1]!,
       height / 2,
       height / 2,
@@ -96,7 +103,9 @@ export function humanGingiva(
     [end, 0, 0, 0, 0],
   ];
   const name: string = `mouth.gum.${jaw}`;
-  function outline(read: (row: [number, number, number, number, number]) => number): IAutoMovieViewPart.IOutline {
+  function outline(
+    read: (row: [number, number, number, number, number]) => number,
+  ): IAutoMovieViewPart.IOutline {
     return {
       knots: rows.map(
         (row, i: number): IAutoMovieViewPart.IKnot => ({

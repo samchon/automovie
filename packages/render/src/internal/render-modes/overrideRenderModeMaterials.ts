@@ -74,14 +74,16 @@ export function overrideRenderModeMaterials(
       function slot(source: THREE.Material): THREE.Material {
         const material: THREE.Material = make(source);
         overrides.add(material);
-        if (mode !== "beauty" && mode !== "albedo") applyGuideCoverage(source, material);
+        if (mode !== "beauty" && mode !== "albedo")
+          applyGuideCoverage(source, material);
         if (cycle !== null) applyFormationCycleMaterial(material, cycle);
         if (eight) applyEightSlotSkinning(material, dual);
         else if (dual) applyDualQuaternionSkinning(material);
         if (sparse) applySparseMorphMaterial(material);
         return material;
       }
-      mesh.material = Array.isArray(original) ? original.map(slot) : slot(original);
+      mesh.material =
+        Array.isArray(original) ? original.map(slot) : slot(original);
     }
   } catch (error) {
     guardRenderModeRetirement(scene, {

@@ -14,7 +14,9 @@ import { gridSolidMeshRegular } from "./gridSolidMeshRegular";
 export function gridSolidMeshCopy(
   jet: IAutoMovieSolidSurface.IJet,
 ): IAutoMovieResult<IAutoMovieSolidSurface.IJet, IAutoMovieGeometryError, null> {
-  const error: ReturnType<typeof gridSolidMeshRegular> = gridSolidMeshRegular(jet);
+  const error: ReturnType<typeof gridSolidMeshRegular> = gridSolidMeshRegular(
+    jet,
+  );
   if (error) return error;
   function copy(value: AutoMovieVector3Tuple): AutoMovieVector3Tuple {
     return [value[0], value[1], value[2]];

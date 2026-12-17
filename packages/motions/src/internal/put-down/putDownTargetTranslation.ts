@@ -13,9 +13,9 @@ import { readHumanPropBinding } from "../human-performance-reading/readHumanProp
 import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 import type { IPutDownTargetTrack } from "./IPutDownTargetTrack";
 import { admitPutDownRigidFrame } from "./admitPutDownRigidFrame";
+import { putDownTargetTrack } from "./putDownTargetTrack";
 import { readPutDownTargetSocketFrame } from "./readPutDownTargetSocketFrame";
 import { readPutDownTargetWorldSocket } from "./readPutDownTargetWorldSocket";
-import { putDownTargetTrack } from "./putDownTargetTrack";
 
 /**
  * Admit horizontal translation of a directly placed rigid receiver. The
@@ -103,7 +103,8 @@ export function putDownTargetTranslation(
       : index === samples
         ? finished
         : socket(filmTime);
-    if (index > 0 && index < samples) warnings.push(...(sampled.warnings ?? []));
+    if (index > 0 && index < samples)
+      warnings.push(...(sampled.warnings ?? []));
     if (!sampled.success) return { ...sampled, warnings };
     const frame: IAutoMovieRigidTransform = sampled.value;
     const expected: IAutoMovieVector3 = AutoMovieCoreVector3.add(
@@ -163,7 +164,8 @@ export function putDownTargetTranslation(
         ) <= 1e-6;
     }
   }
-  if (!moving) return { success: true, value: undefined, ...(warnings.length === 0 ? {} : { warnings }) };
+  if (!moving)
+    return { success: true, value: undefined, ...(warnings.length === 0 ? {} : { warnings }) };
   if (
     aperture !== undefined ||
     carrier === undefined ||
@@ -181,7 +183,9 @@ export function putDownTargetTranslation(
         "the moving socket requires direct placement on a rigid receiver carried by an authored track",
       fix: "use a rigid tracked receiver for direct placement, or keep the socket static until withdrawal",
     }, context.offset), warnings };
-  const value: (t: number) => IAutoMovieVector3 = (t: number): IAutoMovieVector3 =>
+  const value: (t: number) => IAutoMovieVector3 = (
+    t: number,
+  ): IAutoMovieVector3 =>
     AutoMovieCoreVector3.scale(velocity, t);
   return {
     success: true,

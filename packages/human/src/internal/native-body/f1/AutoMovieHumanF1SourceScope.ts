@@ -56,7 +56,10 @@ export namespace AutoMovieHumanF1SourceScope {
   }
 
   /** Resolve the same cap/kept-wall request for the source producer and its independent reader. */
-  export function resolve(family: IAutoMovieHumanConicLoft.IFamily, scope: Scope): IResult {
+  export function resolve(
+    family: IAutoMovieHumanConicLoft.IFamily,
+    scope: Scope,
+  ): IResult {
     return humanF1SourceScopeResolve(family, scope);
   }
 }

@@ -8,7 +8,10 @@ async function main(): Promise<void> {
   const result = await build({
     stdin: {
       contents: `import { run } from "./run"; run();`,
-      resolveDir: join(__dirname, "../../../../packages/human/src/internal/test/preparation-trace"),
+      resolveDir: join(
+        __dirname,
+        "../../../../packages/human/src/internal/test/preparation-trace",
+      ),
     },
     bundle: true,
     platform: "node",

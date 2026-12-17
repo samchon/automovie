@@ -34,7 +34,11 @@ export function garmentWearerRows(
       throw new RangeError("Invalid wearer seam reference.");
     references.push(ref);
     rows.push(i);
-    points.push(positions[3 * i]!, positions[3 * i + 1]!, positions[3 * i + 2]!);
+    points.push(
+      positions[3 * i]!,
+      positions[3 * i + 1]!,
+      positions[3 * i + 2]!,
+    );
   }
   if (rows.length === 0) return undefined;
   const physical: IAutoMovieResolvedPhysicalVertices =

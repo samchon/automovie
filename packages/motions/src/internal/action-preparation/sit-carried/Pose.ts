@@ -1,4 +1,7 @@
-import type { IAutoMovieMotionHumanPosture, IAutoMovieRigidTransform } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanPosture,
+  IAutoMovieRigidTransform,
+} from "@automovie/interface";
 
 /**
  * Place one authored posture at a local second.

@@ -35,9 +35,12 @@ export function feasibleMotionKeyTangent(
     if (index < 0) continue;
     const signed: IMotionKeyFraction = lane.slopes[index]!;
     const negative: boolean = signed.numerator < 0n;
-    const held: IMotionKeyFraction = toMotionKeyFraction(negative ? -opposite! : opposite!);
+    const held: IMotionKeyFraction = toMotionKeyFraction(
+      negative ? -opposite! : opposite!,
+    );
     if (held.numerator < 0n) return null;
-    const rise: bigint = (negative ? -signed.numerator : signed.numerator) * held.denominator;
+    const rise: bigint = (negative ? -signed.numerator : signed.numerator) *
+      held.denominator;
     const rate: bigint = held.numerator * signed.denominator;
     if (rate > 4n * rise) return null;
 
@@ -49,8 +52,13 @@ export function feasibleMotionKeyTangent(
     // inward without losing a single representable candidate.
     const shift: bigint = rate === 0n || rate === 4n * rise ? 0n : 1074n;
     const center: bigint = (6n * rise - rate) << shift;
-    const radius: bigint = integerSqrt((3n * rate * (4n * rise - rate)) << (2n * shift));
-    const denominator: bigint = (signed.denominator * held.denominator) << (shift + 1n);
+    const radius: bigint = integerSqrt(
+      (3n * rate * (4n * rise - rate)) << (2n * shift),
+    );
+    const denominator: bigint = (signed.denominator *
+      held.denominator) <<
+      (shift +
+      1n);
     const from: bigint = rate > 3n * rise ? center - radius : 0n;
     const to: bigint = center + radius;
     low = Math.max(low, roundMotionKeyFraction({

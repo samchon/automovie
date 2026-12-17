@@ -327,7 +327,11 @@ export namespace AutoMovieArchetypeSkirt {
   }
 
   /** Settle on a prescribed envelope. The skin can remain unloaded or unresolved. */
-  export function fit(cut: ICut, support: ISupport, settings: ISettings | IMaterialSettings): Result<IFit> {
+  export function fit(
+    cut: ICut,
+    support: ISupport,
+    settings: ISettings | IMaterialSettings,
+  ): Result<IFit> {
     return fitSkirt(cut, support, settings);
   }
 

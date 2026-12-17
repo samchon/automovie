@@ -10,5 +10,9 @@ export interface IAutoMovieMotionPreparedClock {
   time(film: number): number;
 
   /** Bind a direction for readers that also consume the side or derivative. */
-  read(side: AutoMovieMotionSampleSide): (film: number) => IAutoMovieMotionClockSample;
+  read(
+    side: AutoMovieMotionSampleSide,
+  ): (
+    film: number,
+  ) => IAutoMovieMotionClockSample;
 }

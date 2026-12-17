@@ -23,7 +23,10 @@ export function prepareHumanReachNeckLoop<Instant extends string>(
   const placed: number = props.phases.time(props.times.placed);
   const release: number = props.phases.time(props.times.release);
   if (
-    lifted <= 0 || placed <= lifted || release < placed || release > props.phases.end
+    lifted <= 0 ||
+      placed <= lifted ||
+      release < placed ||
+      release > props.phases.end
   )
     return refuseHumanMotion({
       kind: "parameter",

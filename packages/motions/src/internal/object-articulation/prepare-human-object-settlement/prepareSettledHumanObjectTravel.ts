@@ -18,7 +18,11 @@ export function prepareSettledHumanObjectTravel(
     else same.push(writer);
   }
   const read: readonly ((t: number) => IHumanObjectWriter | undefined)[] = histories.map(
-    (history: readonly IHumanObjectWriter[]): ((t: number) => IHumanObjectWriter | undefined) => {
+    (
+      history: readonly IHumanObjectWriter[],
+    ): ((
+      t: number,
+    ) => IHumanObjectWriter | undefined) => {
       const after: (t: number) => number =
         AutoMovieCoreKeyframeSearch.prepareFirstAfter(
           history.length,

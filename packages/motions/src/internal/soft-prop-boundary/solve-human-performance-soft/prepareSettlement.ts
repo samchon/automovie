@@ -109,7 +109,9 @@ export function prepareSettlement(
           const { particle, person, side }: IHumanSoftGripAnchor | IAutoMovieMotionHumanPerformanceSoft.IHandAnchor = i < active.length
             ? active[i]!
             : held[i - active.length]!;
-          if (handoff !== undefined && index >= handoff.step && handoff.targets.has(particle))
+          if (
+            handoff !== undefined && index >= handoff.step && handoff.targets.has(particle)
+          )
             continue;
           const force: IAutoMovieVector3 | undefined = borne[particle];
           if (force === undefined) continue;
@@ -182,7 +184,12 @@ export function prepareSettlement(
       );
       // Accepted hands normally retain the declared slot order. Only a
       // rejected grip or replaced pin can require compacting the history.
-      if (indices.length === possible.length && indices.every((slot: number, i: number): boolean => slot === i))
+      if (
+        indices.length === possible.length && indices.every((
+        slot: number,
+        i: number,
+      ): boolean => slot === i)
+      )
         return { hands: bearing, steps, loads };
       for (let k: number = 1; k < loads.length; ++k) {
         const before: (IAutoMovieVector3 | undefined)[] = loads[k]!;

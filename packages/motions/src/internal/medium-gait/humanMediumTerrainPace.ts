@@ -13,7 +13,11 @@ import { TERRAIN } from "./human-medium-walk-data/TERRAIN";
  * @param depth How deep the feet sink, metres.
  * @returns The pace share, 1 or less.
  */
-export function humanMediumTerrainPace(kind: "snow" | "sand" | "mud" | "ice", depth: number): number {
+export function humanMediumTerrainPace(
+  kind: "snow" | "sand" | "mud" | "ice",
+  depth: number,
+): number {
   if (kind === "ice") return 1;
-  return 1 / Math.sqrt(kind === "snow" ? 1 + SNOW_PER_METRE * depth : TERRAIN[kind]);
+  return 1 /
+    Math.sqrt(kind === "snow" ? 1 + SNOW_PER_METRE * depth : TERRAIN[kind]);
 }

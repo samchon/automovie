@@ -229,7 +229,10 @@ export function prepare(
       opposite = AutoMovieCoreVector3.add(index.frame.translation, initial);
       indexSite = index.id;
     }
-    if (AutoMovieCoreVector3.dot(worldDirection(normal), AutoMovieCoreVector3.subtract(wrist, world(first))) <= touch)
+    if (
+      AutoMovieCoreVector3.dot(worldDirection(normal), AutoMovieCoreVector3.subtract(wrist, world(first))) <=
+      touch
+    )
       return fastenAffordance(axis, thumb.id, "the button's working face points away from the approaching hand", "move the hand to the +Y side of the face", film);
   }
   const value: IPrepareHumanFastenGeometryHumanFastenGeometry = {

@@ -27,7 +27,8 @@ export function cableCar<Link extends string>(
   props: AutoMovieMotionRail.ICableCar<Link>,
 ): IAutoMovieResult<IAutoMovieMotionEntityPlan<Link>, IAutoMovieCoreKernelError<AutoMovieCoreMotionProfile.ProfileRefusal | "head">, null> {
   const refused: IAutoMovieCoreKernelError<"head"> | null = tripRange(props, 0);
-  if (refused !== null) return { success: false, value: null, errors: [refused] };
+  if (refused !== null)
+    return { success: false, value: null, errors: [refused] };
   const { entity, mount, path, run } = props;
   const prepared: ReturnType<typeof AutoMovieCoreMotionProfile.prepare> =
     AutoMovieCoreMotionProfile.prepare({ ...run, type: "jerk-limited" });

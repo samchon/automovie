@@ -1,7 +1,7 @@
-import type { IPublishRenderAttemptPaths } from "./IPublishRenderAttemptPaths";
 import * as fs from "node:fs/promises";
 
 import { readErrorCode } from "../file/readErrorCode";
+import type { IPublishRenderAttemptPaths } from "./IPublishRenderAttemptPaths";
 
 /**
  * Installs the approved film, its control channels when the attempt drew them,

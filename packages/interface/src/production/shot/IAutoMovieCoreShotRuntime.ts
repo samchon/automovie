@@ -17,8 +17,8 @@ import type { IAutoMovieFormationDesign } from "../formation/IAutoMovieFormation
 import type { IAutoMovieFormationMotion } from "../formation/IAutoMovieFormationMotion";
 import type { IAutoMoviePracticalLightBinding } from "../scene/IAutoMoviePracticalLightBinding";
 import type { IAutoMovieProductionDesign } from "../scene/IAutoMovieProductionDesign";
-import type { IAutoMovieShotPhysicsAdvice } from "./IAutoMovieShotPhysicsAdvice";
 import type { IAutoMovieWorldDesign } from "../scene/IAutoMovieWorldDesign";
+import type { IAutoMovieShotPhysicsAdvice } from "./IAutoMovieShotPhysicsAdvice";
 
 /**
  * Host-owned capabilities and compiled facts `compileDefinedShot` needs to turn

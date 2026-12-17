@@ -47,7 +47,8 @@ export function prepareReactionSourceAt(
   from: IAutoMovieMotionTarget | undefined,
   place: IAutoMovieMotionHumanTarget.IDefault,
 ): ReturnType<typeof prepareResolveHumanTarget> {
-  if (from?.kind !== "person") return prepareResolveHumanTarget(context, from, place);
+  if (from?.kind !== "person")
+    return prepareResolveHumanTarget(context, from, place);
   const other: IAutoMovieMotionHumanPerformerReader = context.performer(
     from.subject,
   );
@@ -58,7 +59,9 @@ export function prepareReactionSourceAt(
     prepareStrikingRegionPlacement(frame);
   const bones: ReturnType<IAutoMovieMotionHumanPerformerReader["prepareBones"]> =
     other.prepareBones(requested);
-  return (t: number): ReturnType<ReturnType<typeof prepareResolveHumanTarget>> => ({
+  return (
+    t: number,
+  ): ReturnType<ReturnType<typeof prepareResolveHumanTarget>> => ({
     success: true,
     value: { ...read(bones(t)), solid: true },
   });

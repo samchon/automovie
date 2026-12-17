@@ -14,7 +14,11 @@ export function compileArchetypePlan<I, O>(
 ): IArchetypePlan<I, O> {
   const owner: symbol = Symbol();
   const operations: readonly IArchetypeOperation<I, O>[] = declarations.map(
-    (op) => ({ ...op, inputs: [...op.inputs], dependencies: [...op.dependencies] }),
+    (op) => ({
+      ...op,
+      inputs: [...op.inputs],
+      dependencies: [...op.dependencies],
+    }),
   );
   const indices: Map<keyof O, number> = new Map();
   const errors: string[] = [];
@@ -27,7 +31,8 @@ export function compileArchetypePlan<I, O>(
     AutoMovieCoreDependency.prepare(operations.map((op) =>
       op.dependencies.map((key) => {
         const index: number | undefined = indices.get(key);
-        if (index === undefined) errors.push(`${op.source}: missing ${String(key)}`);
+        if (index === undefined)
+          errors.push(`${op.source}: missing ${String(key)}`);
         return index ?? -1;
       }),
     ));
@@ -44,7 +49,8 @@ export function compileArchetypePlan<I, O>(
     const saved: readonly number[] | undefined = schedules.get(key);
     if (saved !== undefined) return saved;
     const index: number | undefined = indices.get(key);
-    if (index === undefined) throw new Error(`Unknown construction result ${String(key)}`);
+    if (index === undefined)
+      throw new Error(`Unknown construction result ${String(key)}`);
     const selected: ReturnType<typeof select> = select([index]);
     if (!selected.success) throw new Error(selected.errors[0]!.reason);
     schedules.set(key, selected.value);
@@ -72,7 +78,10 @@ export function compileArchetypePlan<I, O>(
           for (const index of schedule(key)) {
             const op: IArchetypeOperation<I, O> = operations[index]!;
             if (slots.has(op.id)) continue;
-            function operand<P extends keyof O>(id: P, source: ReadonlyMap<keyof O, O[keyof O]>): O[P] {
+            function operand<P extends keyof O>(
+              id: P,
+              source: ReadonlyMap<keyof O, O[keyof O]>,
+            ): O[P] {
               if (!op.dependencies.includes(id) || !source.has(id))
                 throw new Error(`${op.source}: undeclared dependency ${String(id)}`);
               return source.get(id) as O[P];
@@ -121,7 +130,8 @@ export function compileArchetypePlan<I, O>(
             // can still prove equality. Never retain an entire prior plan.
             const previous: Map<keyof O, O[keyof O]> = new Map();
             previous.set(op.id, prior.slots.get(op.id)!);
-            for (const key of op.dependencies) previous.set(key, prior.slots.get(key)!);
+            for (const key of op.dependencies)
+              previous.set(key, prior.slots.get(key)!);
             (witnesses ??= new Map()).set(op.id, previous);
           }
         }

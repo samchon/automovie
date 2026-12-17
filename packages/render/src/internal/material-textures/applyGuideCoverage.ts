@@ -23,25 +23,33 @@ export function applyGuideCoverage(
   const map: THREE.Texture | null = source.map ?? null;
   const alphaMap: THREE.Texture | null = source.alphaMap ?? null;
   Object.assign(target, {
-    map, alphaMap, opacity: source.opacity, alphaTest: source.alphaTest,
+    map,
+    alphaMap,
+    opacity: source.opacity,
+    alphaTest: source.alphaTest,
     vertexColors: source.vertexColors,
   });
   if (isMeshNormalMaterial(target)) {
     addRenderShaderPatch(target, {
       key: "automovie-normal-mask",
-      apply: (shader: IAutoMovieRenderMaterialShaderSource): void => applyMaskCoverage(shader, "normal"),
+      apply: (shader: IAutoMovieRenderMaterialShaderSource): void =>
+        applyMaskCoverage(shader, "normal"),
     });
   } else if (isShaderMaterial(target)) {
     // Three refreshes common uniforms for built-ins only. Depth and shell
     // programs borrow the matrices, including user-supplied static matrices.
     Object.assign(target.uniforms, {
-      opacity: { value: source.opacity }, alphaTest: { value: source.alphaTest },
-      map: { value: map }, mapTransform: { value: map?.matrix },
-      alphaMap: { value: alphaMap }, alphaMapTransform: { value: alphaMap?.matrix },
+      opacity: { value: source.opacity },
+      alphaTest: { value: source.alphaTest },
+      map: { value: map },
+      mapTransform: { value: map?.matrix },
+      alphaMap: { value: alphaMap },
+      alphaMapTransform: { value: alphaMap?.matrix },
     });
     target.onBeforeRender = (): void => {
       if (map?.matrixAutoUpdate) map.updateMatrix();
-      if (alphaMap !== map && alphaMap?.matrixAutoUpdate) alphaMap.updateMatrix();
+      if (alphaMap !== map && alphaMap?.matrixAutoUpdate)
+        alphaMap.updateMatrix();
     };
     target.vertexShader = target.vertexShader
       .replace("#include <common>", "#include <common>\n#include <batching_pars_vertex>\n#include <uv_pars_vertex>")

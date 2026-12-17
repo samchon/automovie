@@ -6,6 +6,10 @@
  * @param share Share of the span, 0 at the crotch and 1 at cervicale.
  * @returns The height, mm.
  */
-export function humanTrunkLandmarksAt(crotch: number, cervicale: number, share: number): number {
+export function humanTrunkLandmarksAt(
+  crotch: number,
+  cervicale: number,
+  share: number,
+): number {
   return crotch + share * (cervicale - crotch);
 }

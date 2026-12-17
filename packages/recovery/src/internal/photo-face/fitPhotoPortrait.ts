@@ -67,8 +67,12 @@ export function fitPhotoPortrait(
   const cheeks: number = chord(234, 454) / transverse;
   const implied: number = head.faceWidth / cheeks;
   const scale: IPhotoFaceScale | null = mmPerPixel !== undefined
-    ? mmPerPixel > 0 && Number.isFinite(mmPerPixel) ? { type: "measured", mmPerPixel } : null
-    : implied > 0 && Number.isFinite(implied) ? { type: "assumed", faceWidth: head.faceWidth, mmPerPixel: implied } : null;
+    ? mmPerPixel > 0 && Number.isFinite(mmPerPixel)
+      ? { type: "measured", mmPerPixel }
+      : null
+    : implied > 0 && Number.isFinite(implied)
+      ? { type: "assumed", faceWidth: head.faceWidth, mmPerPixel: implied }
+      : null;
 
   const estimates: IPhotoFaceEstimate[] = [];
   const omissions: IPhotoFaceOmission[] = [];
@@ -83,14 +87,25 @@ export function fitPhotoPortrait(
   }
 
   // Every model input conditions on the closed mouth, so the model runs only after all its checks pass.
-  const corrections: (number | null)[] | null = model && blocked(true) === null ? predictFaceFit(model, face) : null;
-  function correction(index: number, min: number, max: number): number | undefined {
+  const corrections: (number | null)[] | null = model && blocked(true) === null
+    ? predictFaceFit(model, face)
+    : null;
+  function correction(
+    index: number,
+    min: number,
+    max: number,
+  ): number | undefined {
     const pixels: number | null | undefined = corrections?.[index];
     if (pixels === undefined || pixels === null) return undefined;
-    const value: number = pixels * scale!.mmPerPixel / (index < 2 ? transverse : 1);
+    const value: number = pixels * scale!.mmPerPixel /
+      (index < 2 ? transverse : 1);
     return value >= min && value <= max ? value : undefined;
   }
-  function learned(index: number, min: number, max: number): number | undefined {
+  function learned(
+    index: number,
+    min: number,
+    max: number,
+  ): number | undefined {
     if (!model?.enabled[index]) return undefined;
     const field: string = FACE_AXES[index]!;
     const reason: PhotoFaceOmissionReason | null = blocked(true);
@@ -117,7 +132,10 @@ export function fitPhotoPortrait(
     estimates.push({ field, value });
     return value;
   }
-  function alare(outline: readonly number[], side: number): IPhotoFacePoint | undefined {
+  function alare(
+    outline: readonly number[],
+    side: number,
+  ): IPhotoFacePoint | undefined {
     let best: IPhotoFacePoint | undefined;
     let extent: number = -Infinity;
     for (const index of outline) {
@@ -134,33 +152,88 @@ export function fitPhotoPortrait(
     return best;
   }
   function alarWidth(): number {
-    const right: IPhotoFacePoint | undefined = alare(PHOTO_ALAR_OUTLINES[0], -1);
+    const right: IPhotoFacePoint | undefined = alare(
+      PHOTO_ALAR_OUTLINES[0],
+      -1,
+    );
     const left: IPhotoFacePoint | undefined = alare(PHOTO_ALAR_OUTLINES[1], 1);
-    return right && left ? Math.hypot(right.x - left.x, right.y - left.y) / transverse : NaN;
+    return right && left
+      ? Math.hypot(right.x - left.x, right.y - left.y) / transverse
+      : NaN;
   }
 
   const faceWidth: number | undefined =
-    mmPerPixel === undefined ? undefined : span("faceWidth", false, () => cheeks, 50, 200);
+    mmPerPixel === undefined
+      ? undefined
+      : span("faceWidth", false, () => cheeks, 50, 200);
   const mandibularWidth: number | undefined =
     span("mandibularWidth", false, () => chord(172, 397) / transverse, 40, 180);
   const upperLipHeight: number | undefined = learned(4, 8, 40);
   const upperFacialHeight: number | undefined = learned(5, 40, 120);
   const intercanthalWidth: number | undefined =
-    span("face.intercanthalWidth", false, () => chord(133, 362) / transverse, 10, 60);
-  const leftLength: number | undefined = span("face.eyePair.left.palpebralFissureLength", false,
-    () => chord(362, 263) / transverse, 10, 50, correction(0, 10, 50));
+    span(
+      "face.intercanthalWidth",
+      false,
+      () => chord(133, 362) / transverse,
+      10,
+      60,
+    );
+  const leftLength: number | undefined = span(
+    "face.eyePair.left.palpebralFissureLength",
+    false,
+    () => chord(362, 263) / transverse,
+    10,
+    50,
+    correction(0, 10, 50),
+  );
   const leftHeight: number | undefined =
-    span("face.eyePair.left.palpebralFissureHeight", true, () => chord(386, 374), 3, 20);
-  const rightLength: number | undefined = span("face.eyePair.right.palpebralFissureLength", false,
-    () => chord(133, 33) / transverse, 10, 50, correction(1, 10, 50));
+    span(
+      "face.eyePair.left.palpebralFissureHeight",
+      true,
+      () => chord(386, 374),
+      3,
+      20,
+    );
+  const rightLength: number | undefined = span(
+    "face.eyePair.right.palpebralFissureLength",
+    false,
+    () => chord(133, 33) / transverse,
+    10,
+    50,
+    correction(1, 10, 50),
+  );
   const rightHeight: number | undefined =
-    span("face.eyePair.right.palpebralFissureHeight", true, () => chord(159, 145), 3, 20);
-  const noseWidth: number | undefined = span("face.nose.width", true, alarWidth, 10, 70);
+    span(
+      "face.eyePair.right.palpebralFissureHeight",
+      true,
+      () => chord(159, 145),
+      3,
+      20,
+    );
+  const noseWidth: number | undefined = span(
+    "face.nose.width",
+    true,
+    alarWidth,
+    10,
+    70,
+  );
   const noseHeight: number | undefined = learned(3, 15, 90);
-  const mouthWidth: number | undefined = span("face.mouth.width", true, () => chord(61, 291) / transverse, 15, 90);
+  const mouthWidth: number | undefined = span(
+    "face.mouth.width",
+    true,
+    () => chord(61, 291) / transverse,
+    15,
+    90,
+  );
   omit("face.mouth.upperVermilionHeight", "depth");
-  const lowerVermilionHeight: number | undefined = span("face.mouth.lowerVermilionHeight", true,
-    () => chord(14, 17), 1, 25, correction(2, 1, 25));
+  const lowerVermilionHeight: number | undefined = span(
+    "face.mouth.lowerVermilionHeight",
+    true,
+    () => chord(14, 17),
+    1,
+    25,
+    correction(2, 1, 25),
+  );
 
   const { eyePair, mouth, nose } = head.face;
   return {
@@ -183,7 +256,11 @@ export function fitPhotoPortrait(
             palpebralFissureHeight: rightHeight ?? eyePair.right.palpebralFissureHeight,
           },
         },
-        nose: { ...nose, width: noseWidth ?? nose.width, height: noseHeight ?? nose.height },
+        nose: {
+          ...nose,
+          width: noseWidth ?? nose.width,
+          height: noseHeight ?? nose.height,
+        },
         mouth: {
           width: mouthWidth ?? mouth.width,
           upperVermilionHeight: mouth.upperVermilionHeight,

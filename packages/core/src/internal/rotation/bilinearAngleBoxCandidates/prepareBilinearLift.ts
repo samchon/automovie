@@ -8,7 +8,11 @@ import { narrowBilinearRange } from "./narrowBilinearRange";
  * Prepare one axis, then one clipped reference coordinate on it, for the
  * aliases nearest that coordinate.
  */
-export function prepareBilinearLift(range: IAutoMovieAngleRange): (anchor: number) => IBilinearLift {
+export function prepareBilinearLift(
+  range: IAutoMovieAngleRange,
+): (
+  anchor: number,
+) => IBilinearLift {
   const tight: boolean = narrowBilinearRange(range);
   const bounded: boolean =
     Math.abs(range.min) <= Number.MAX_SAFE_INTEGER &&

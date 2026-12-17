@@ -29,7 +29,9 @@ export function prepareHumanArmMotionBoundStates(
   waypoints: readonly IHumanArmMotionBoundWaypoint[],
 ): {
   read: (state: IHumanArmMotionBoundState) => IHumanArmMotionBoundRead | null;
-  compared: (state: IHumanArmMotionBoundState) => IHumanArmMotionBoundComparison;
+  compared: (
+    state: IHumanArmMotionBoundState,
+  ) => IHumanArmMotionBoundComparison;
 } {
   const resolveChains: ReturnType<typeof prepareChains> = prepareChains(c);
   const coordinates: readonly ReturnType<
@@ -42,7 +44,9 @@ export function prepareHumanArmMotionBoundStates(
       prepareHumanArmCoordinateExcess(c, a),
   );
   return {
-    read: (state: IHumanArmMotionBoundState): IHumanArmMotionBoundRead | null => {
+    read: (
+      state: IHumanArmMotionBoundState,
+    ): IHumanArmMotionBoundRead | null => {
       const excess: IHumanArmExcess = createHumanArmExcess();
       const { approach, hold }: IHumanArmMotionBoundWaypoint = waypoints[state.k]!;
       const { chains } = (state.tasks ? hold : approach)(
@@ -53,7 +57,9 @@ export function prepareHumanArmMotionBoundStates(
       if (chains === undefined) return null;
       return { k: state.k, chains, margins: readHumanArmMotionBoundMargins(excess) };
     },
-    compared: (state: IHumanArmMotionBoundState): IHumanArmMotionBoundComparison => ({
+    compared: (
+      state: IHumanArmMotionBoundState,
+    ): IHumanArmMotionBoundComparison => ({
       ...state,
       chains: resolveChains(state),
       ranged: state.q.every((v: readonly number[], a: number): boolean =>

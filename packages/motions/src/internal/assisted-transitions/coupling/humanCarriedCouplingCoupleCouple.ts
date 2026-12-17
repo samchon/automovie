@@ -478,11 +478,14 @@ export function humanCarriedCouplingCoupleCouple(
   if (errors.length !== 0) return { success: false, value: null, errors };
   return { ...admitted, value: coupling };
 
-  function choose(read: ReturnType<typeof prepareReadHumanCarriedCouplingFit>): IAutoMovieResult<IGripFit, IAutoMovieMotionError, null> {
+  function choose(
+    read: ReturnType<typeof prepareReadHumanCarriedCouplingFit>,
+  ): IAutoMovieResult<IGripFit, IAutoMovieMotionError, null> {
     const errors: IAutoMovieMotionError[] = [];
     for (const grip of grips) {
       const tried: ReturnType<typeof read> = read(grip);
-      if (tried.success) return { ...tried, value: { read: tried.value, held: grip } };
+      if (tried.success)
+        return { ...tried, value: { read: tried.value, held: grip } };
       errors.push(...tried.errors);
     }
     return errors.length !== 0

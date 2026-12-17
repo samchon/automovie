@@ -6,7 +6,9 @@ import type {
 import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
 
 /** Refuse a descent whose feet do not share an actual branch of the named tree. */
-export function enteredBranchRefusal(filmTime: number): IAutoMovieResult.IFailure<null, IAutoMovieMotionError> {
+export function enteredBranchRefusal(
+  filmTime: number,
+): IAutoMovieResult.IFailure<null, IAutoMovieMotionError> {
   return refuseHumanMotion({
     kind: "affordance",
     axis: "route.to",

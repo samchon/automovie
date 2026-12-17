@@ -11,9 +11,6 @@ import type { IMeasureRenderMorphsResult } from "./IMeasureRenderMorphsResult";
 import type { IPreparedMeshBuffers } from "./IPreparedMeshBuffers";
 import { readPreparedMeshBuffers } from "./readPreparedMeshBuffers";
 
-const MAX_MORPH_TEXTURE_WIDTH: number = 16384;
-const MAX_SPARSE_MORPH_TARGETS: number = 256;
-
 /**
  * Measure the runtime GPU texture count and uncompressed resident bytes of
  * every drawn model's CSR sparse morph layouts in pure arithmetic (#5149).
@@ -92,6 +89,9 @@ export function measureRenderMorphs(
 
   return { textures: totalTextures, bytes: totalBytes };
 }
+const MAX_MORPH_TEXTURE_WIDTH: number = 16384;
+
+const MAX_SPARSE_MORPH_TARGETS: number = 256;
 
 function measureWholeMesh(
   vertexCount: number,

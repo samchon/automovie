@@ -29,7 +29,10 @@ export function integrate(
 ): AutoMovieVector3Tuple {
   const sum: AutoMovieVector3Tuple = [0, 0, 0];
   const { axis, angle, half }: IAutoMovieViewJointedPath.ITurn = turn;
-  const perpendicular: AutoMovieVector3Tuple = AutoMovieCoreSolidVector.cross(axis, tangent);
+  const perpendicular: AutoMovieVector3Tuple = AutoMovieCoreSolidVector.cross(
+    axis,
+    tangent,
+  );
   const projection: number = AutoMovieCoreSolidVector.dot(axis, tangent);
   const span: number = 2 * half;
   const width: number = length / PANELS;

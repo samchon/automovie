@@ -15,8 +15,20 @@ export const prepareStrideRelease: ReturnType<typeof AutoMovieMotionCompiler.hum
       timing: { type: "prepared", index: 0 },
       base: { type: "prepared", index: 0 },
       parts: [
-        { type: "input", operation: "reachStrike", index: 0, over: [0], stopOnRefusal: true },
-        { type: "input", operation: "custodyLaunch", index: 1, over: [0, 1], stopOnRefusal: true },
+        {
+          type: "input",
+          operation: "reachStrike",
+          index: 0,
+          over: [0],
+          stopOnRefusal: true,
+        },
+        {
+          type: "input",
+          operation: "custodyLaunch",
+          index: 1,
+          over: [0, 1],
+          stopOnRefusal: true,
+        },
         { type: "input", operation: "handShape", index: 2 },
       ],
       policy: { decisive: "release" },

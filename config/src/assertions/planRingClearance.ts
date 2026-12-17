@@ -1,8 +1,3 @@
-interface IPlanPoint {
-  readonly x: number;
-  readonly z: number;
-}
-
 /**
  * The least plan (XZ) distance from segment a-b to any edge of a closed ring,
  * zero when they cross. Used to check that a planned route keeps its radius off
@@ -27,6 +22,11 @@ export function planRingClearance(
     );
   }
   return least;
+}
+
+interface IPlanPoint {
+  readonly x: number;
+  readonly z: number;
 }
 
 function pointSegment(

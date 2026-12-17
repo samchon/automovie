@@ -1,7 +1,9 @@
 import type { IAutoMovieMotionHumanCustody } from "../human/custody/IAutoMovieMotionHumanCustody";
 
 /** Offer a held prop to the other performer. */
-export interface IAutoMovieMotionHumanPartCustodyGive<Instant extends string = string> {
+export interface IAutoMovieMotionHumanPartCustodyGive<
+  Instant extends string = string,
+> {
   /** Bind this operation after the preceding commands have run. */
   readonly type: "custodyGive";
 

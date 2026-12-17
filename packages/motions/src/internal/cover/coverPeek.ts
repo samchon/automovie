@@ -10,13 +10,13 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanAuthoring } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanAuthoring";
-import { AutoMovieMotionHumanBase } from "../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
-import { AutoMovieMotionHumanDefaults } from "../../primitives/human/authoring/variation/AutoMovieMotionHumanDefaults";
-import { AutoMovieMotionHumanFrame } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanFrame";
 import { AutoMovieMotionHumanLook } from "../../primitives/human/authoring/gaze/AutoMovieMotionHumanLook";
-import { AutoMovieMotionHumanPhases } from "../../primitives/human/authoring/timing/AutoMovieMotionHumanPhases";
+import { AutoMovieMotionHumanBase } from "../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
+import { AutoMovieMotionHumanAuthoring } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanAuthoring";
+import { AutoMovieMotionHumanFrame } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanFrame";
 import { AutoMovieMotionHumanTrunk } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanTrunk";
+import { AutoMovieMotionHumanPhases } from "../../primitives/human/authoring/timing/AutoMovieMotionHumanPhases";
+import { AutoMovieMotionHumanDefaults } from "../../primitives/human/authoring/variation/AutoMovieMotionHumanDefaults";
 import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
 import { humanValidationFailure } from "../human-refusal-diagnostics/humanValidationFailure";
 import { withContactWarnings } from "../partner-contact/withContactWarnings";
@@ -69,7 +69,9 @@ export function coverPeek(
     face.center,
     AutoMovieCoreVector3.scale(out, face.half),
   );
-  function entered(link: string): ReturnType<ReturnType<typeof AutoMovieMotionHumanFrame.prepareAt>> {
+  function entered(
+    link: string,
+  ): ReturnType<ReturnType<typeof AutoMovieMotionHumanFrame.prepareAt>> {
     return AutoMovieMotionHumanFrame.prepareAt(context, {
       target: { type: "link", link },
     })(0);
@@ -110,7 +112,8 @@ export function coverPeek(
   const left: ReturnType<typeof entered> = entered("leftUpperLeg");
   if (!left.success) return withContactWarnings(left, { warnings }, crown);
   const right: ReturnType<typeof entered> = entered("rightUpperLeg");
-  if (!right.success) return withContactWarnings(right, { warnings }, crown, left);
+  if (!right.success)
+    return withContactWarnings(right, { warnings }, crown, left);
   warnings.push(
     ...(crown.warnings ?? []),
     ...(left.warnings ?? []),

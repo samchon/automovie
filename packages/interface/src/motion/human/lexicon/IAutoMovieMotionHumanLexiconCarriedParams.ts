@@ -1,5 +1,5 @@
-import type { IAutoMovieMotionHumanCarried } from "../templates/interaction/IAutoMovieMotionHumanCarried";
 import type { IAutoMovieMotionHumanSpacecraftGlide } from "../templates/carrier/IAutoMovieMotionHumanSpacecraftGlide";
+import type { IAutoMovieMotionHumanCarried } from "../templates/interaction/IAutoMovieMotionHumanCarried";
 
 /**
  * Open parameters of the carried lexicon family, keyed by each runtime export

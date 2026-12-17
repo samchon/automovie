@@ -36,7 +36,11 @@ export function measureGarmentNormals(
     }
   }
   for (let i: number = 0; i < normals.length; i += 3) {
-    const length: number = Math.hypot(normals[i]!, normals[i + 1]!, normals[i + 2]!);
+    const length: number = Math.hypot(
+      normals[i]!,
+      normals[i + 1]!,
+      normals[i + 2]!,
+    );
     if (!(length > 0)) continue;
     normals[i]! /= length;
     normals[i + 1]! /= length;

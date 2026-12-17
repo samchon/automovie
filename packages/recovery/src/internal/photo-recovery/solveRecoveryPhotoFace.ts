@@ -21,13 +21,15 @@ export function solveRecoveryPhotoFace(
 ): IRecoveryPhotoFace {
   const free: number[] = [];
   const fixed: number[] = [];
-  for (const [k, constrained] of active.entries()) (constrained ? fixed : free).push(k);
+  for (const [k, constrained] of active.entries())
+    (constrained ? fixed : free).push(k);
   const candidate: number[] = [...current];
   const residual: number[] = rows.map((row: IRecoveryPhotoRow): number => {
     let value: number = row.target;
     for (const k of fixed) {
       value += row.nuisance[k]! * current[k]!;
-      if (AutoMovieCoreMath.overflowsBinary64(value)) throw recoveryPhotoNumericalError("photo-face: target overflow");
+      if (AutoMovieCoreMath.overflowsBinary64(value))
+        throw recoveryPhotoNumericalError("photo-face: target overflow");
     }
     return value;
   });
@@ -41,33 +43,49 @@ export function solveRecoveryPhotoFace(
   for (const [index, k] of free.entries()) {
     let scale: number = 0;
     for (const row of normalized) scale = Math.hypot(scale, row[index]!);
-    if (AutoMovieCoreMath.overflowsBinary64(scale)) throw recoveryPhotoNumericalError("photo-face: column norm overflow");
+    if (AutoMovieCoreMath.overflowsBinary64(scale))
+      throw recoveryPhotoNumericalError("photo-face: column norm overflow");
     candidate[k] = 0;
     scales.push(scale);
     if (scale === 0) continue;
     nonzero++;
     for (const row of normalized) row[index] = row[index]! / scale;
   }
-  const factors: IAutoMovieSingularDecomposition = AutoMovieCoreMath.decomposeSingularMatrix(normalized, budget);
+  const factors: IAutoMovieSingularDecomposition = AutoMovieCoreMath.decomposeSingularMatrix(
+    normalized,
+    budget,
+  );
   const leading: number = factors.singularValues[0]!;
   // The normalized matrix has Frobenius norm sqrt(nonzero) in real arithmetic.
   const relativeCutoff: number = Math.max(
     factors.relativeNullCutoff,
-    leading === 0 ? 0 : factors.relativeReconstructionResidual * Math.sqrt(nonzero) / leading,
+    leading === 0
+      ? 0
+      : factors.relativeReconstructionResidual * Math.sqrt(nonzero) / leading,
   );
   let targetScale: number = 0;
-  for (const value of residual) targetScale = Math.max(targetScale, Math.abs(value));
+  for (const value of residual)
+    targetScale =
+    Math.max(targetScale, Math.abs(value));
   if (targetScale > 0)
-    for (let i: number = 0; i < rows.length; i++) residual[i] = residual[i]! / targetScale;
+    for (let i: number = 0; i < rows.length; i++)
+      residual[i] = residual[i]! / targetScale;
   let rank: number = 0;
-  while (rank < factors.numericalRank && factors.singularValues[rank]! > relativeCutoff * leading) {
+  while (
+    rank < factors.numericalRank &&
+    factors.singularValues[rank]! > relativeCutoff * leading
+  ) {
     const left: number[] = factors.leftColumns[rank]!;
     const right: number[] = factors.rightColumns[rank]!;
     let projection: number = 0;
-    for (let i: number = 0; i < rows.length; i++) projection += left[i]! * residual[i]!;
-    for (let i: number = 0; i < rows.length; i++) residual[i] = residual[i]! - projection * left[i]!;
+    for (let i: number = 0; i < rows.length; i++)
+      projection += left[i]! * residual[i]!;
+    for (let i: number = 0; i < rows.length; i++)
+      residual[i] = residual[i]! - projection * left[i]!;
     const coefficient: number = projection / factors.singularValues[rank]!;
-    for (const [index, k] of free.entries()) candidate[k] = candidate[k]! - coefficient * right[index]!;
+    for (const [index, k] of free.entries())
+      candidate[k] =
+      candidate[k]! - coefficient * right[index]!;
     rank++;
   }
   const omitted: number[][] = [];
@@ -93,10 +111,15 @@ export function solveRecoveryPhotoFace(
   }
   for (let i: number = 0; i < rows.length; i++) {
     residual[i] = residual[i]! * targetScale;
-    if (AutoMovieCoreMath.overflowsBinary64(residual[i]!)) throw recoveryPhotoNumericalError("photo-face: residual overflow");
+    if (AutoMovieCoreMath.overflowsBinary64(residual[i]!))
+      throw recoveryPhotoNumericalError("photo-face: residual overflow");
   }
   return {
-    candidate, residual, omitted, rank, relativeCutoff,
+    candidate,
+    residual,
+    omitted,
+    rank,
+    relativeCutoff,
     singularValues: factors.singularValues,
     reconstructionError: factors.relativeReconstructionResidual,
   };

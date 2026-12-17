@@ -25,7 +25,8 @@ export function decodeHumanBodyWeightSource(source: IHumanBodyWeightSource): {
     decodeBase64Bytes(source.indices).buffer,
   );
   const indices: number[] = new Array<number>(u16Indices.length);
-  for (let i: number = 0; i < u16Indices.length; ++i) indices[i] = u16Indices[i]!;
+  for (let i: number = 0; i < u16Indices.length; ++i)
+    indices[i] = u16Indices[i]!;
   cached = {
     positions: new Float32Array(decodeBase64Bytes(source.positions).buffer),
     indices,

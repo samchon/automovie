@@ -21,10 +21,12 @@ export function climbCourse(
   return withContactWarnings(
     compileClimbCourse(context, {
       clocks: [clock.value],
-      operands: [{
-        type: "climb",
-        props: { route, start: "start", end: "end" },
-      }],
+      operands: [
+        {
+          type: "climb",
+          props: { route, start: "start", end: "end" },
+        },
+      ],
     }),
     clock,
   );

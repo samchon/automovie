@@ -22,8 +22,11 @@ export function checkHumanSublabialRelief(
         throw new Error(`Mouth relief asymmetry at row ${r}, column ${c}`);
     if (r >= first && r < last) {
       const slope: number =
-        Math.abs(heights[start + columns + mid]! - heights[start + mid]!) / step;
-      if (!(slope <= 1)) throw new Error(`Sublabial slope ${slope} at row ${r}`);
+        Math.abs(heights[start + columns + mid]! - heights[start + mid]!) /
+          step;
+      if (!(slope <=
+        1))
+        throw new Error(`Sublabial slope ${slope} at row ${r}`);
     }
   }
 }

@@ -6,9 +6,9 @@ import type {
 } from "@automovie/interface";
 import * as THREE from "three";
 
-import type { IAutoMovieRenderModelObject } from "../../scene/mesh/IAutoMovieRenderModelObject";
 import type { IAutoMovieRenderSceneObject } from "../../scene/assembly/IAutoMovieRenderSceneObject";
 import type { IAutoMovieRenderSceneSoftProps } from "../../scene/assembly/IAutoMovieRenderSceneSoftProps";
+import type { IAutoMovieRenderModelObject } from "../../scene/mesh/IAutoMovieRenderModelObject";
 import { applySceneEnvironment } from "../environment-lighting/applySceneEnvironment";
 import { applySceneFog } from "../environment-lighting/applySceneFog";
 import { applyShadowParticipation } from "../environment-lighting/applyShadowParticipation";

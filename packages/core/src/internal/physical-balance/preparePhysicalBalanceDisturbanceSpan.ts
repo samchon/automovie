@@ -155,7 +155,8 @@ export function preparePhysicalBalanceDisturbanceSpan(
             omega,
           ),
         ];
-  const last: AutoMovieCorePhysicalDisturbanceFollow.IPreparedPiece = pieces[pieces.length - 1]!;
+  const last: AutoMovieCorePhysicalDisturbanceFollow.IPreparedPiece = pieces[pieces.length -
+    1]!;
   const residual: number = last.errors.reduce(
     (sum: number, error): number => sum + Math.hypot(error.b.x, error.b.z),
     0,
@@ -187,7 +188,9 @@ export function preparePhysicalBalanceDisturbanceSpan(
         const { origin } = foot.frame;
         // The foot leaves its stand after its first swing starts.
         const leaving: number =
-          swings.find((swing: AutoMovieCorePhysicalDisturbanceFollow.ISwing): boolean => swing.limb === place)
+          swings.find((
+            swing: AutoMovieCorePhysicalDisturbanceFollow.ISwing,
+          ): boolean => swing.limb === place)
             ?.start ?? Number.POSITIVE_INFINITY;
         const swingAt: ReturnType<
           typeof AutoMovieCorePhysicalDisturbanceFollow.prepareSwingAt

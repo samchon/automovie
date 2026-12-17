@@ -1,5 +1,5 @@
-import { compileSelfContact } from "./compileSelfContact";
 import type { SelfContactPlan } from "./SelfContactPlan";
+import { compileSelfContact } from "./compileSelfContact";
 
 /**
  * Each pose's support, then the quadriceps pose's closed hand on its calf.

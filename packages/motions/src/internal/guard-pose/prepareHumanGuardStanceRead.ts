@@ -9,8 +9,10 @@ export function prepareHumanGuardStanceRead(
 ): (t: number) => IAutoMovieMotionHumanPosture {
   const entry: IAutoMovieMotionHumanPosture = stood.entry;
   const sink: number = Math.abs(Math.min(0, stood.height - entry.root.y));
-  const neck: readonly [number, number, number] = entry.joints.neck ?? [0, 0, 0];
-  const head: readonly [number, number, number] = entry.joints.head ?? [0, 0, 0];
+  const neck: readonly [number, number, number] = entry.joints.neck ??
+    [0, 0, 0];
+  const head: readonly [number, number, number] = entry.joints.head ??
+    [0, 0, 0];
   const { share } = AutoMovieCoreMotionSampling.prepareMinimumJerk();
   return (t: number): IAutoMovieMotionHumanPosture => {
     const s: number = share(

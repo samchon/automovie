@@ -14,7 +14,8 @@ export function measurePhotoMarks(
 ): IAutoMovieResult<IAutoMovieRecoveryHumanPhotoMeasurement, IAutoMovieRecoveryError.IAdmission, null> {
   const errors: IAutoMovieRecoveryError.IAdmission[] = [];
   const result = measureRecoveryHumanPhoto({
-    views: views.map((view, index) => photoView(view, index, errors)), stature,
+    views: views.map((view, index) => photoView(view, index, errors)),
+    stature,
   });
   if (!errors.length) return result;
   if (!result.success) errors.push(...result.errors);

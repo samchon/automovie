@@ -18,6 +18,10 @@ export function handClose<Instant extends string>(
   props: IAutoMovieMotionHumanHand.IClose<Instant>,
   approach: IAutoMovieMotionHumanHand.IAperture | undefined,
 ): IAutoMovieResult<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError, null> {
-  const result: ReturnType<typeof prepareHandClosure> = prepareHandClosure(context, props, approach);
+  const result: ReturnType<typeof prepareHandClosure> = prepareHandClosure(
+    context,
+    props,
+    approach,
+  );
   return result.success ? { ...result, value: result.value.part } : result;
 }

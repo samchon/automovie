@@ -101,10 +101,20 @@ export function planCalibratedPickUpGrasp(
   // A round grip can share an axis with narrower sections. Keep the named
   // band's aperture and position. Every section still obstructs the digits.
   if (compound) {
-    const axis = AutoMovieCoreQuaternion.rotateVector(aperture.frame.rotation, { x: 1, y: 0, z: 0 });
+    const axis = AutoMovieCoreQuaternion.rotateVector(aperture.frame.rotation, {
+      x: 1,
+      y: 0,
+      z: 0,
+    });
     for (const shape of prop.shapes) {
-      const direction = AutoMovieCoreQuaternion.rotateVector(shape.transform.rotation, { x: 0, y: 1, z: 0 });
-      const delta = AutoMovieCoreVector3.subtract(shape.transform.position, aperture.frame.translation);
+      const direction = AutoMovieCoreQuaternion.rotateVector(
+        shape.transform.rotation,
+        { x: 0, y: 1, z: 0 },
+      );
+      const delta = AutoMovieCoreVector3.subtract(
+        shape.transform.position,
+        aperture.frame.translation,
+      );
       if (shape.kind !== "capsule" || 2 * shape.radius > target.value.width + 1e-8 ||
           AutoMovieCoreVector3.length(AutoMovieCoreVector3.cross(direction, axis)) >= 1e-8 ||
           AutoMovieCoreVector3.length(AutoMovieCoreVector3.cross(delta, axis)) >= 1e-8)
@@ -113,7 +123,13 @@ export function planCalibratedPickUpGrasp(
   }
   // A retry keeps the arm out of the body, from the stances admitted in turn.
   const plan: ReturnType<typeof planPickUpGrasp> = retry === undefined
-    ? planPickUpGrasp(context, side, lift, { type: "stationary", target: target.value }, compound)
+    ? planPickUpGrasp(
+        context,
+        side,
+        lift,
+        { type: "stationary", target: target.value },
+        compound,
+      )
     : planClearedPickUpGrasp(context, side, lift, target.value, settle);
   return warnings.length === 0
     ? plan

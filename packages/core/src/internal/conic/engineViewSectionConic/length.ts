@@ -7,31 +7,6 @@ import { endLength } from "./endLength";
 const MAX_DEPTH: number = 24;
 const STACK_SLOTS: number = MAX_DEPTH + 1;
 
-/** Evaluate one 8-point Gauss-Legendre panel directly on scalar conic velocity (0-ULP identical to `panel(speed, a, b)`). */
-function conicSpeedPanel(
-  aCoeff: number,
-  bCoeff: number,
-  w: number,
-  a: number,
-  b: number,
-): number {
-  const half: number = (b - a) / 2;
-  const middle: number = (a + b) / 2;
-  let sum: number = 0;
-  for (let i: number = 0; i < GAUSS_LEGENDRE_8_NODES.length; ++i) {
-    const t: number = middle + GAUSS_LEGENDRE_8_NODES[i]! * half;
-    const s: number = 1 - t;
-    const mid: number = 2 * w * t * s;
-    const denominator: number = s * s + mid + t * t;
-    const vx: number =
-      ((2 * aCoeff * t * (s + w * t)) / denominator) / denominator;
-    const vy: number =
-      ((2 * bCoeff * s * (t + w * s)) / denominator) / denominator;
-    sum += GAUSS_LEGENDRE_8_WEIGHTS[i]! * Math.hypot(vx, vy);
-  }
-  return half * sum;
-}
-
 /** Measure native-piece arclength in an optional diagonal axis-scale metric. */
 export function length(
   section: Pick<IAutoMovieViewSection.ISection, "conics">,
@@ -91,9 +66,12 @@ export function length(
         if (t > lo && t < 0.5) anchors.push(t);
       }
       if (anchors.length > 2) {
-        const interior: number[] = anchors.slice(1).sort((x: number, y: number): number => x - y);
+        const interior: number[] = anchors.slice(1).sort(
+          (x: number, y: number): number => x - y,
+        );
         anchors.length = 1;
-        for (let k: number = 0; k < interior.length; ++k) anchors.push(interior[k]!);
+        for (let k: number = 0; k < interior.length; ++k)
+          anchors.push(interior[k]!);
       }
       anchors.push(0.5);
       domainAnchors.push(anchors);
@@ -192,4 +170,29 @@ export function length(
     if (terms !== undefined) costs[dIdx] = visits - before;
   }
   return total > 0 ? total : null;
+}
+
+/** Evaluate one 8-point Gauss-Legendre panel directly on scalar conic velocity (0-ULP identical to `panel(speed, a, b)`). */
+function conicSpeedPanel(
+  aCoeff: number,
+  bCoeff: number,
+  w: number,
+  a: number,
+  b: number,
+): number {
+  const half: number = (b - a) / 2;
+  const middle: number = (a + b) / 2;
+  let sum: number = 0;
+  for (let i: number = 0; i < GAUSS_LEGENDRE_8_NODES.length; ++i) {
+    const t: number = middle + GAUSS_LEGENDRE_8_NODES[i]! * half;
+    const s: number = 1 - t;
+    const mid: number = 2 * w * t * s;
+    const denominator: number = s * s + mid + t * t;
+    const vx: number =
+      ((2 * aCoeff * t * (s + w * t)) / denominator) / denominator;
+    const vy: number =
+      ((2 * bCoeff * s * (t + w * s)) / denominator) / denominator;
+    sum += GAUSS_LEGENDRE_8_WEIGHTS[i]! * Math.hypot(vx, vy);
+  }
+  return half * sum;
 }

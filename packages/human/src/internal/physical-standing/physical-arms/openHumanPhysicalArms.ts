@@ -170,7 +170,9 @@ function openArm(
       (candidate: IAutoMoviePhysicalJoint): boolean => candidate.child === lower,
     )!.childFrame.position,
   );
-  function elbow(turned: Readonly<Record<string, IAutoMovieRigidTransform>>): number {
+  function elbow(
+    turned: Readonly<Record<string, IAutoMovieRigidTransform>>,
+  ): number {
     const at: IAutoMovieVector3 = elbowPoint(turned[lower]!);
     return Math.hypot(
       at.x - poses.hips!.position.x,

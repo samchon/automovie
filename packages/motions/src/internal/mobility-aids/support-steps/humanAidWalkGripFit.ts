@@ -116,7 +116,13 @@ export function humanAidWalkGripFit(
         const findings: IAutoMovieMotionError[] = [];
         const limit: number = best?.worst ?? GRIP_GAP;
         let worst: number = 0;
-        const grip = prepareHumanAidWalkGripTarget(affordance, offset, angle, measured, side);
+        const grip = prepareHumanAidWalkGripTarget(
+          affordance,
+          offset,
+          angle,
+          measured,
+          side,
+        );
         // Keep refusal evidence in author order until one grip qualifies.
         // Then the last limiting station can eliminate another candidate
         // alone. A surviving grip still visits every station once, and
@@ -126,7 +132,10 @@ export function humanAidWalkGripFit(
         for (let k = 0; k < walk.length; k++) {
           const index = k === 0 ? first : k <= first ? k - 1 : k;
           const { station, distance } = walk[index]!;
-          const wrist = placePalm(station.body, hold(station.body, grip(station.frame)));
+          const wrist = placePalm(
+            station.body,
+            hold(station.body, grip(station.frame)),
+          );
           if (!wrist.success) {
             critical = index;
             rejected ??= withContactWarnings(wrist, { warnings: findings });

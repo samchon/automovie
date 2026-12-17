@@ -72,19 +72,22 @@ export function custodyWristRelease(
       bones[AutoMovieCoreBoneIndex[hand]]!.worldPosition,
       wrist,
     );
-    forward = AutoMovieCoreQuaternion.rotateVector(heading, { x: 0, y: 0, z: 1 });
+    forward =
+      AutoMovieCoreQuaternion.rotateVector(heading, { x: 0, y: 0, z: 1 });
   } else {
     const shown: typeof context.entry.posture = posture!.value;
     const shoulderFrame: ReturnType<IHumanFrameReader["at"]> = prepareHumanFrame(context, {
       type: "link",
       link: shoulder,
     })((): typeof shown => shown).at(time);
-    if (!shoulderFrame.success) return withContactWarnings(shoulderFrame, posture, held);
+    if (!shoulderFrame.success)
+      return withContactWarnings(shoulderFrame, posture, held);
     const handFrame: ReturnType<IHumanFrameReader["at"]> = prepareHumanFrame(context, {
       type: "link",
       link: hand,
     })((): typeof shown => shown).at(time);
-    if (!handFrame.success) return withContactWarnings(handFrame, posture, held, shoulderFrame);
+    if (!handFrame.success)
+      return withContactWarnings(handFrame, posture, held, shoulderFrame);
     warnings.push(
       ...(shoulderFrame.warnings ?? []),
       ...(handFrame.warnings ?? []),
@@ -93,7 +96,8 @@ export function custodyWristRelease(
       shoulderFrame.value.position,
       context.entry.posture.yaw,
     );
-    release = translatedGrip(held.value, handFrame.value.position, floor.point(local));
+    release =
+      translatedGrip(held.value, handFrame.value.position, floor.point(local));
     forward = floor.forward;
   }
   return {

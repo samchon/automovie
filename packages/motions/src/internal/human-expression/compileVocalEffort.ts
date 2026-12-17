@@ -1,9 +1,12 @@
-import type { IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanPart } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanPart,
+} from "@automovie/interface";
 
 import { AutoMovieMotionCompiler } from "../../primitives/compiler/AutoMovieMotionCompiler";
-import { prepareBuiltinMotion } from "../motion-compiler/prepareBuiltinMotion";
 import type { AutoMovieMotionHumanAuthoring } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanAuthoring";
 import type { AutoMovieMotionHumanExpression } from "../../templates/everyday/tasks/AutoMovieMotionHumanExpression";
+import { prepareBuiltinMotion } from "../motion-compiler/prepareBuiltinMotion";
 import type { IHumanVocalEffort } from "./IHumanVocalEffort";
 import { RECOVERY_CUTS } from "./RECOVERY_CUTS";
 import { VOCAL_RECOVERY } from "./VOCAL_RECOVERY";

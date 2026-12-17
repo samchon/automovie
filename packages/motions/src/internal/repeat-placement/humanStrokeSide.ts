@@ -17,7 +17,8 @@ export function humanStrokeSide(
   effector: IAutoMovieMotionHumanEffector | undefined,
   time: number = 0,
 ): ReturnType<typeof humanStrokeSideOf> {
-  if (stroke.type === "between") return humanStrokeSideOf(context, stroke.from.effector, time);
+  if (stroke.type === "between")
+    return humanStrokeSideOf(context, stroke.from.effector, time);
   const point: ReturnType<typeof humanStrokeNeeded> = humanStrokeNeeded(
     effector === undefined ? {} : { effector },
     stroke,

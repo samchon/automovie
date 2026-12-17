@@ -1,7 +1,7 @@
-import type { IAutoMovieCaptureCellRecord } from "./IAutoMovieCaptureCellRecord";
+import type { IAutoMovieCaptureFindingDiff } from "../inspection/IAutoMovieCaptureFindingDiff";
 import type { IAutoMovieInspectionDiagnostics } from "../inspection/IAutoMovieInspectionDiagnostics";
 import type { IAutoMovieCaptureCellComparison } from "./IAutoMovieCaptureCellComparison";
-import type { IAutoMovieCaptureFindingDiff } from "../inspection/IAutoMovieCaptureFindingDiff";
+import type { IAutoMovieCaptureCellRecord } from "./IAutoMovieCaptureCellRecord";
 
 /**
  * How one capture compared against an earlier round, cell by cell and finding

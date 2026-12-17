@@ -1,4 +1,8 @@
-import { AutoMovieCoreBoneIndex, AutoMovieCoreQuaternion, AutoMovieCoreVector3 } from "@automovie/core";
+import {
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanLimb,
   AutoMovieHumanoidBone,
@@ -61,7 +65,8 @@ export function prepareAdmitHumanLimbReach(
   ): IAutoMovieResult<IAutoMovieHumanLimbGoal, IAutoMovieMotionError, null> => {
     if (goal.reach !== "exact") return { success: true, value: goal };
     const bones: IAutoMovieResolvedBones = read(
-      pose, goal.on !== undefined && !demanded.includes(goal.on) ? goal.on : undefined,
+      pose,
+      goal.on !== undefined && !demanded.includes(goal.on) ? goal.on : undefined,
     );
     const root: IAutoMovieVector3 = bones[upper]!.worldPosition;
     const middle: IAutoMovieVector3 = bones[lower]!.worldPosition;
@@ -81,7 +86,9 @@ export function prepareAdmitHumanLimbReach(
       // The closest wrist maximizes (site - root) dot R contact.
       const axis: IAutoMovieVector3 = goal.freedom.axis;
       const radial: IAutoMovieVector3 = AutoMovieCoreVector3.addScaled(
-        goal.contact, axis, -AutoMovieCoreVector3.dot(goal.contact, axis),
+        goal.contact,
+        axis,
+        -AutoMovieCoreVector3.dot(goal.contact, axis),
       );
       const toward: IAutoMovieVector3 = AutoMovieCoreVector3.add(
         goal.contact,
@@ -91,7 +98,8 @@ export function prepareAdmitHumanLimbReach(
         ),
       );
       const sine: number = AutoMovieCoreVector3.dot(
-        AutoMovieCoreVector3.cross(axis, radial), toward,
+        AutoMovieCoreVector3.cross(axis, radial),
+        toward,
       );
       const cosine: number = AutoMovieCoreVector3.dot(radial, toward);
       if (sine !== 0 || cosine !== 0) {

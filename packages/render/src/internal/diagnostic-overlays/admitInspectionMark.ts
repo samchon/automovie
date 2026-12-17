@@ -5,7 +5,9 @@ import type { IBuildInspectionMarksCount } from "./IBuildInspectionMarksCount";
 /**
  * The line segments and dots a mark draws, after refusing a malformed mark.
  */
-export function admitInspectionMark(mark: IAutoMovieMark): IBuildInspectionMarksCount {
+export function admitInspectionMark(
+  mark: IAutoMovieMark,
+): IBuildInspectionMarksCount {
   function refuse(problem: string): never {
     throw new Error(`Mark "${mark.path}" of kind ${mark.kind} ${problem}`);
   }

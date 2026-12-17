@@ -46,7 +46,9 @@ export function standingExerciseLunge(
       ...standingExerciseFeet(
         context,
         stride.lead,
-        reps.map((n: number): IAutoMovieMotionHumanFoot.IPatternWindow<string> => ({
+        reps.map((
+          n: number,
+        ): IAutoMovieMotionHumanFoot.IPatternWindow<string> => ({
           leave: `eccentricStart${n}`,
           time: `top${n}`,
         })),

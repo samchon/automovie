@@ -1,9 +1,9 @@
 import type { IAutoMovieGeometryError } from "../../errors/IAutoMovieGeometryError";
 import type { IAutoMovieResult } from "../../errors/IAutoMovieResult";
+import type { IAutoMovieVector3 } from "../primitive/IAutoMovieVector3";
 import type { IAutoMovieMeshSeparationOptions } from "./IAutoMovieMeshSeparationOptions";
 import type { IAutoMovieMeshSeparationResult } from "./IAutoMovieMeshSeparationResult";
 import type { IAutoMovieMeshSeparationVerdict } from "./IAutoMovieMeshSeparationVerdict";
-import type { IAutoMovieVector3 } from "../primitive/IAutoMovieVector3";
 
 /**
  * A compiled resident-surface separation query, returned by

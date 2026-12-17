@@ -62,7 +62,9 @@ export function buildHumanUnderwearMatrix(
     add("athletic-sprint-compound", 5);
   }
 
-  if (protocol !== "dressed") instance.model.object.traverse((object: THREE.Object3D): void => {
+  if (protocol !== "dressed") instance.model.object.traverse((
+    object: THREE.Object3D,
+  ): void => {
     if (!(object instanceof THREE.Mesh)) return;
     const material: unknown = object.material;
     if (!(material instanceof THREE.MeshStandardMaterial))
@@ -73,7 +75,8 @@ export function buildHumanUnderwearMatrix(
     material.roughness = 1;
     material.metalness = 0;
     material.map = null;
-    if (material instanceof THREE.MeshPhysicalMaterial) material.transmission = 0;
+    if (material instanceof THREE.MeshPhysicalMaterial)
+      material.transmission = 0;
     material.needsUpdate = true;
   });
   const garment: ReturnType<typeof mount> = mount(prepared, instance, {
@@ -86,7 +89,9 @@ export function buildHumanUnderwearMatrix(
       throw new Error("The garment requires body vertices in model space.");
     garment.update();
     for (const name of ["underwear.bra", "underwear.boxerBriefs"]) {
-      const piece: THREE.Object3D | undefined = instance.model.object.getObjectByName(name);
+      const piece: THREE.Object3D | undefined = instance.model.object.getObjectByName(
+        name,
+      );
       if (!(piece instanceof THREE.Mesh) || !piece.visible ||
           !(piece.material instanceof THREE.Material) ||
           !piece.material.visible || piece.material.transparent || piece.material.opacity !== 1 ||
@@ -97,7 +102,13 @@ export function buildHumanUnderwearMatrix(
   try {
     const matrix: IHumanCaptureActionScene = protocol === "underwear"
       ? buildHumanCaptureBodyMatrix(input, { frames, onPlaced }, centre, size)
-      : buildHumanCaptureActionMatrix({ ...input, mouth: prepared.mouth }, "report", centre, size, onPlaced);
+      : buildHumanCaptureActionMatrix(
+          { ...input, mouth: prepared.mouth },
+          "report",
+          centre,
+          size,
+          onPlaced,
+        );
     let disposed: boolean = false;
     return {
       ...matrix,

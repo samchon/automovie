@@ -12,7 +12,10 @@ export function portRecords(
 ): Map<string, IAutoMovieServicePort> {
   return indexServicePorts(
     network,
-    (_node: IAutoMovieServiceNode, port: IAutoMovieServicePort): IAutoMovieServicePort =>
+    (
+      _node: IAutoMovieServiceNode,
+      port: IAutoMovieServicePort,
+    ): IAutoMovieServicePort =>
       port,
   );
 }

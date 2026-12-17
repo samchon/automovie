@@ -85,7 +85,9 @@ export function selectFilmSubject<VerdictSource>(
             playbackDiagnostics = {
               findings,
               coverage: findings.map(
-                ({ check, key, paths }): IAutoMovieInspectionDiagnostics.ICoverage =>
+                (
+                  { check, key, paths },
+                ): IAutoMovieInspectionDiagnostics.ICoverage =>
                   ({ check, key, paths, required: true, success: true }),
               ),
             };
@@ -123,7 +125,9 @@ export function selectFilmSubject<VerdictSource>(
       const previewMotion: ReturnType<typeof projectMotionDiagnostics> | undefined =
         readPerformance === undefined || readPreparedMotion === undefined
           ? undefined
-          : (filmTime: number): ReturnType<ReturnType<typeof projectMotionDiagnostics>> =>
+          : (
+            filmTime: number,
+          ): ReturnType<ReturnType<typeof projectMotionDiagnostics>> =>
               (previewFindings ??= projectMotionDiagnostics(
                 readPreparedMotion(source(readPerformance)),
                 film.fps,

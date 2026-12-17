@@ -21,7 +21,6 @@ import {
   prepareHumanArmTrajectoryWaypoint,
 } from "../../internal/arm-trajectory/kinematics/prepareHumanArmTrajectoryWaypoint";
 import { HumanArmTrajectoryAllowances } from "../../internal/arm-trajectory/solver/HumanArmTrajectoryAllowances";
-import { prepareHumanArmCoordinateBoxes } from "./prepareHumanArmCoordinateBoxes";
 import type {
   IHumanArmTrajectoryAllowancesReaders,
 } from "../../internal/arm-trajectory/solver/IHumanArmTrajectoryAllowancesReaders";
@@ -37,6 +36,7 @@ import type { ISite as IHumanArmTrajectoryModelSite } from "./human-arm-trajecto
 import type { IHumanArmHeld } from "./kinematics/IHumanArmHeld";
 import { prepareHumanArmHeld } from "./kinematics/prepareHumanArmHeld";
 import { prepareHumanArmTrajectoryLinks } from "./kinematics/prepareHumanArmTrajectoryLinks";
+import { prepareHumanArmCoordinateBoxes } from "./prepareHumanArmCoordinateBoxes";
 
 /**
  * The contexts of one body's arms' problems: each arm's setup, frames and

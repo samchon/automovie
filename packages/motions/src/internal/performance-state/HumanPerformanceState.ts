@@ -302,7 +302,9 @@ export class HumanPerformanceState implements IHumanPerformanceState {
           sharedCarry: [],
           driven: prepareHumanDrivenProp(prop.subject),
           tethered: incoming[index]!,
-          writers: (refuseTrack): readonly IAutoMovieMotionHumanPerformanceState.IWriter[] =>
+          writers: (
+            refuseTrack,
+          ): readonly IAutoMovieMotionHumanPerformanceState.IWriter[] =>
             collectHumanObjectWriters(this, prop, refuseTrack),
           travel: (t: number): Record<string, number> | undefined =>
             readProvisionalHumanObjectTravel(state.writers(), t),
@@ -326,10 +328,13 @@ export class HumanPerformanceState implements IHumanPerformanceState {
     for (const state of this.props) {
       if (state.prop.tethers === undefined) continue;
       state.lines = state.prop.tethers.map(
-        (tether: IAutoMovieMotionHumanTether): ReturnType<typeof prepareHumanTetherLine> => {
+        (
+          tether: IAutoMovieMotionHumanTether,
+        ): ReturnType<typeof prepareHumanTetherLine> => {
           const line: ReturnType<typeof prepareHumanTetherLine> = prepareHumanTetherLine(this, state, tether);
           this.diagnostics.push(...(line.warnings ?? []));
-          if (line.success) incoming[indexed.props.get(tether.to.prop)!]!.push(line.value);
+          if (line.success)
+            incoming[indexed.props.get(tether.to.prop)!]!.push(line.value);
           else this.diagnostics.push(...line.errors);
           return line;
         },
@@ -398,9 +403,12 @@ export class HumanPerformanceState implements IHumanPerformanceState {
         ? prepareHumanGroupContacts(people, input.groupContacts)
         : undefined;
     if (stagedGroups !== undefined) {
-      for (const warning of stagedGroups.warnings ?? []) recordHumanMotionFinding(this, warning);
+      for (const warning of stagedGroups.warnings ??
+        [])
+        recordHumanMotionFinding(this, warning);
       if (!stagedGroups.success)
-        for (const error of stagedGroups.errors) recordHumanMotionFinding(this, error);
+        for (const error of stagedGroups.errors)
+          recordHumanMotionFinding(this, error);
     }
     // Listed before anything is placed, so a law that reads another
     // person's path can tell a finished chain from one still to be placed,
@@ -415,7 +423,8 @@ export class HumanPerformanceState implements IHumanPerformanceState {
         if (person === undefined)
           throw refuseMissingHumanPerformer(this, node.intent.subject)
             .locate(readHumanPerformanceWhere(this, node.intent));
-        if (node.intent.parameters?.over !== true) person.intended.push(node.intent);
+        if (node.intent.parameters?.over !== true)
+          person.intended.push(node.intent);
       }
     };
     list(composition);
@@ -453,7 +462,8 @@ export class HumanPerformanceState implements IHumanPerformanceState {
     } finally {
       this.placement = undefined;
     }
-    for (const person of this.people) humanPerformanceOverlaysValidate(person, this);
+    for (const person of this.people)
+      humanPerformanceOverlaysValidate(person, this);
     // A production's rules (a sport's fouls, a scene's constraints) judge the
     // placed schedule before any contact is resolved: an illegal performance is
     // refused outright, the way an undeclared cut is, instead of being shown.
@@ -537,21 +547,30 @@ export class HumanPerformanceState implements IHumanPerformanceState {
     this.settle = (): void => {
       for (const state of this.props) {
         const admission: IAutoMovieResult<null, IAutoMovieMotionError> | undefined = state.driven?.admit();
-        for (const warning of admission?.warnings ?? []) recordHumanMotionFinding(this, warning);
+        for (const warning of admission?.warnings ??
+          [])
+          recordHumanMotionFinding(this, warning);
         if (admission?.success === false)
-          for (const finding of admission.errors) recordHumanMotionFinding(this, finding);
+          for (const finding of admission.errors)
+            recordHumanMotionFinding(this, finding);
       }
       // Every action ends where it is placed, so the props' drives are known.
       const settlement: ReturnType<typeof prepareHumanObjectSettlement> = prepareHumanObjectSettlement(this);
-      for (const warning of settlement.warnings ?? []) recordHumanMotionFinding(this, warning);
+      for (const warning of settlement.warnings ??
+        [])
+        recordHumanMotionFinding(this, warning);
       if (!settlement.success)
-        for (const finding of settlement.errors) recordHumanMotionFinding(this, finding);
+        for (const finding of settlement.errors)
+          recordHumanMotionFinding(this, finding);
       settlement.value();
       const sharedCarry: ReturnType<typeof admitHumanSharedCarry> =
         admitHumanSharedCarry(this);
-      for (const warning of sharedCarry.warnings ?? []) recordHumanMotionFinding(this, warning);
+      for (const warning of sharedCarry.warnings ??
+        [])
+        recordHumanMotionFinding(this, warning);
       if (!sharedCarry.success)
-        for (const error of sharedCarry.errors) recordHumanMotionFinding(this, error);
+        for (const error of sharedCarry.errors)
+          recordHumanMotionFinding(this, error);
 
       // Everything is resolved: every record a read evaluates is solved once
       // here, so every later read is a pure function of its film second.
@@ -564,9 +583,12 @@ export class HumanPerformanceState implements IHumanPerformanceState {
       }
       if (stagedGroups !== undefined) {
         const placed: ReturnType<typeof stagedGroups.value> = stagedGroups.value();
-        for (const warning of placed.warnings ?? []) recordHumanMotionFinding(this, warning);
+        for (const warning of placed.warnings ??
+          [])
+          recordHumanMotionFinding(this, warning);
         if (!placed.success)
-          for (const error of placed.errors) recordHumanMotionFinding(this, error);
+          for (const error of placed.errors)
+            recordHumanMotionFinding(this, error);
         this.groupContacts = placed.value;
       }
     };

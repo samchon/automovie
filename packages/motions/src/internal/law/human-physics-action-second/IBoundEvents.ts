@@ -14,5 +14,7 @@ export interface IBoundEvents {
   /**
    * Resolve the occurrence against the local named events in order.
    */
-  read(events: readonly IAutoMovieMotionEvent[]): IAutoMovieResult<number, IAutoMovieMotionError, null>;
+  read(
+    events: readonly IAutoMovieMotionEvent[],
+  ): IAutoMovieResult<number, IAutoMovieMotionError, null>;
 }

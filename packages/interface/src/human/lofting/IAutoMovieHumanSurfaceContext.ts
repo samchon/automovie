@@ -1,6 +1,6 @@
 import type { IAutoMovieLoftChain } from "../../construction/assembly/IAutoMovieLoftChain";
-import type { IAutoMovieHumanBodyApertures } from "./IAutoMovieHumanBodyApertures";
 import type { IAutoMovieHumanBranchEvent } from "../construction/IAutoMovieHumanBranchEvent";
+import type { IAutoMovieHumanBodyApertures } from "./IAutoMovieHumanBodyApertures";
 import type { IAutoMovieHumanLoftMesh } from "./IAutoMovieHumanLoftMesh";
 import type { IAutoMovieHumanSurfaceAppendage } from "./IAutoMovieHumanSurfaceAppendage";
 import type { IAutoMovieHumanSurfaceBoundary } from "./IAutoMovieHumanSurfaceBoundary";

@@ -17,12 +17,12 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanChain } from "../../primitives/human/chain/AutoMovieMotionHumanChain";
-import { AutoMovieMotionHumanEveryday } from "../../templates/everyday/tasks/AutoMovieMotionHumanEveryday";
 import { modifiers as humanEffortModifiers } from "../../internal/human-effort/human-effort/modifiers";
 import { prepareSurfaceSwim } from "../../internal/surface-swim/prepareSurfaceSwim";
-import { AutoMovieMotionHumanGait } from "../../templates/locomotion/walking/AutoMovieMotionHumanGait";
+import { AutoMovieMotionHumanChain } from "../../primitives/human/chain/AutoMovieMotionHumanChain";
 import { AutoMovieMotionHumanPerformance } from "../../primitives/human/perform/AutoMovieMotionHumanPerformance";
+import { AutoMovieMotionHumanEveryday } from "../../templates/everyday/tasks/AutoMovieMotionHumanEveryday";
+import { AutoMovieMotionHumanGait } from "../../templates/locomotion/walking/AutoMovieMotionHumanGait";
 import type { IMotionCaptureCase } from "../internal/IMotionCaptureCase";
 import { FamilyCaseKit } from "./FamilyCaseKit";
 import { TouchVerdicts } from "./TouchVerdicts";
@@ -68,7 +68,9 @@ export function* motionDiversityCases(
     template: AutoMovieMotionHumanEveryday.stand,
     params: { hold: 2 },
   }).node;
-  function walk(params: IAutoMovieMotionHumanWalkParams): IAutoMovieComposition {
+  function walk(
+    params: IAutoMovieMotionHumanWalkParams,
+  ): IAutoMovieComposition {
     return AutoMovieMotionHumanChain.subject(actor).play({
       name: "walk",
       template: AutoMovieMotionHumanGait.walk,

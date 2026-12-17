@@ -89,7 +89,11 @@ export function prepareHumanAuditQuarter(
         dz[3]! - 3 * dz[2]! + 3 * dz[1]! - dz[0]!,
       );
       if (jerk < limit) continue;
-      if (parent !== undefined && HUMAN_AUDIT_QUARTER_RICHARDSON * jerk <= parent[b]!) continue;
+      if (
+        parent !== undefined &&
+        HUMAN_AUDIT_QUARTER_RICHARDSON * jerk <= parent[b]!
+      )
+        continue;
       stepping[b] = jerk;
 
       // Which part holds the step: each part's departure from the line through

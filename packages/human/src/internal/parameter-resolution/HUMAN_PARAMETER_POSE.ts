@@ -1,4 +1,7 @@
-import type { IAutoMovieHumanJawPose, IAutoMovieHumanTonguePose } from "@automovie/interface";
+import type {
+  IAutoMovieHumanJawPose,
+  IAutoMovieHumanTonguePose,
+} from "@automovie/interface";
 
 import { HUMAN_RIG_CONTROLS_ANGLES } from "../kinematics/rig-controls/HUMAN_RIG_CONTROLS_ANGLES";
 import type { IHumanParameterGroup } from "./IHumanParameterGroup";

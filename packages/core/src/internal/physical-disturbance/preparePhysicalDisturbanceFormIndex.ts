@@ -2,7 +2,11 @@ import type { AutoMovieCorePhysicalDisturbanceForm } from "../../physics/dynamic
 import { prepareFirstAfter } from "../keyframes/keyframeSearch/prepareFirstAfter";
 
 /** Prepare the index of a reference's form in force at a time. */
-export function preparePhysicalDisturbanceFormIndex(reference: AutoMovieCorePhysicalDisturbanceForm.IReference): (t: number) => number {
+export function preparePhysicalDisturbanceFormIndex(
+  reference: AutoMovieCorePhysicalDisturbanceForm.IReference,
+): (
+  t: number,
+) => number {
   const after: (t: number) => number =
     prepareFirstAfter(
       reference.length,

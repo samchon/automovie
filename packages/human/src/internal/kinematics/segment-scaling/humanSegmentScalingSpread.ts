@@ -5,8 +5,20 @@ import type { AutoMovieVector3Tuple } from "@automovie/interface";
  * A local vector scaled along the unit `a` by `along` and along the unit `b`, square to `a`, by `across`; the third direction kept.
  * Equal ratios of one return the vector itself.
  */
-export function humanSegmentScalingSpread(a: AutoMovieVector3Tuple, b: AutoMovieVector3Tuple, along: number, across: number): (p: AutoMovieVector3Tuple) => AutoMovieVector3Tuple {
-  if (!(along > 0 && across > 0 && Number.isFinite(along) && Number.isFinite(across)))
+export function humanSegmentScalingSpread(
+  a: AutoMovieVector3Tuple,
+  b: AutoMovieVector3Tuple,
+  along: number,
+  across: number,
+): (
+  p: AutoMovieVector3Tuple,
+) => AutoMovieVector3Tuple {
+  if (
+    !(along > 0 &&
+    across > 0 &&
+    Number.isFinite(along) &&
+    Number.isFinite(across))
+  )
     throw new Error("segment scaling ratios must be positive and finite");
   if (!(
     Math.abs(AutoMovieCoreSolidVector.dot(a, a) - 1) <= 1e-9 &&

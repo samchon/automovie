@@ -135,7 +135,9 @@ export function prepareHumanCarriedNeckClear(
   // with a backward shift at the slope of the contact normal on that
   // direction, not one for one: one more distance at the overlap's own
   // depth gives the slope, and the shift is the overlap over it.
-    const yaw: number = (humanFrameHeading(chest.worldRotation) * Math.PI) / 180;
+    const yaw: number = (humanFrameHeading(chest.worldRotation) *
+      Math.PI) /
+      180;
     const backward: IAutoMovieVector3 = {
       x: -Math.sin(yaw),
       y: 0,

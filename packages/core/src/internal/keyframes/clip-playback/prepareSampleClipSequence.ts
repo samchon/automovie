@@ -47,7 +47,8 @@ export function prepareSampleClipSequence(
           const clip: IPreparedTracks = prepared[winner.clip]!;
           const time: number = (times[winner.clip] ??= clip.normalize(t));
           const { channel, clock, read } = winner.track;
-          if (clock < 0) return { channel: { ...channel }, value: read(time, 0) };
+          if (clock < 0)
+            return { channel: { ...channel }, value: read(time, 0) };
           const place: number = clocks[winner.clip]![clock]!;
           if (searched[place] !== time) {
             searched[place] = time;

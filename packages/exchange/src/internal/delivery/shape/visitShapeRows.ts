@@ -1,6 +1,6 @@
 import type { AutoMovieExport } from "../../../export";
-import { findShapeRow } from "./findShapeRow";
 import type { IShapeSupport } from "./IShapeSupport";
+import { findShapeRow } from "./findShapeRow";
 
 /** Visit projected sparse rows in ascending part vertex order, even across seams. */
 export function visitShapeRows(

@@ -10,7 +10,11 @@ import { finiteBinary64Grid } from "../binary64/finiteBinary64Grid";
  * -2 b3 / (3 b4). Clear its positive denominator and check its sign
  * on the exact dyadic coefficient grid.
  */
-export function landingClearanceSign(b1: number, b3: number, b4: number): -1 | 0 | 1 {
+export function landingClearanceSign(
+  b1: number,
+  b3: number,
+  b4: number,
+): -1 | 0 | 1 {
   if (b1 === 0) {
     const start: number = b3 + b4;
     if (b3 < 0 || start < 0) return -1;

@@ -97,8 +97,14 @@ export function borne(
     return carried(bearer(film), second?.(film));
   }
   const lifting: ReturnType<typeof prepareLift> | undefined = at.reach < at.start
-    ? prepareLift(context, props, coupling, at,
-        coupling.bearer === "second" ? members.second!.reader! : first, ridden)
+    ? prepareLift(
+        context,
+        props,
+        coupling,
+        at,
+        coupling.bearer === "second" ? members.second!.reader! : first,
+        ridden,
+      )
     : undefined;
   if (lifting?.success === false) return lifting;
   const lift: ILift | undefined = lifting?.value;
@@ -157,6 +163,7 @@ export function borne(
         : {}),
     },
   };
-  if (lowering?.success === false) return withContactWarnings({ ...lowering, value }, lifting);
+  if (lowering?.success === false)
+    return withContactWarnings({ ...lowering, value }, lifting);
   return withContactWarnings({ success: true, value }, lifting, lowering);
 }

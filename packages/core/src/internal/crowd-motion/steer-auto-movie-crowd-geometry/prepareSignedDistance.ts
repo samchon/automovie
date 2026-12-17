@@ -10,7 +10,11 @@ import type { SignedDistance as SteerAutoMovieCrowdGeometrySignedDistance } from
 export function prepareSignedDistance(
   edges: readonly ISteerAutoMovieCrowdGeometryEdge[],
 ): SteerAutoMovieCrowdGeometrySignedDistance {
-  return (px: number, pz: number, normal?: ISteerAutoMovieCrowdGeometryFloorDirection): number => {
+  return (
+    px: number,
+    pz: number,
+    normal?: ISteerAutoMovieCrowdGeometryFloorDirection,
+  ): number => {
     let outside: number = -Infinity;
     let nearest: number = Infinity;
     let faceX: number = 0;

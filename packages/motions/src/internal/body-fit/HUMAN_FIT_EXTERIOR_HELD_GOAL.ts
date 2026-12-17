@@ -3,4 +3,5 @@ import { HUMAN_BODY_FIT_REQUIRED_TOLERANCE } from "./HUMAN_BODY_FIT_REQUIRED_TOL
 /**
  * The midpoint of the accepted nonpenetrating contact interval, metres.
  */
-export const HUMAN_FIT_EXTERIOR_HELD_GOAL: number = HUMAN_BODY_FIT_REQUIRED_TOLERANCE / 2;
+export const HUMAN_FIT_EXTERIOR_HELD_GOAL: number = HUMAN_BODY_FIT_REQUIRED_TOLERANCE /
+  2;

@@ -10,14 +10,14 @@ import { supportPhysicalDisturbanceResponseOf } from "../../internal/physical-di
 import { targetPhysicalDisturbanceResponse } from "../../internal/physical-disturbance/targetPhysicalDisturbanceResponse";
 import { testPhysicalDisturbanceResponse } from "../../internal/physical-disturbance/testPhysicalDisturbanceResponse";
 import { withPhysicalDisturbanceResponseReference } from "../../internal/physical-disturbance/withPhysicalDisturbanceResponseReference";
+import type { AutoMovieCorePhysicalPlanarPolygon } from "../collision/AutoMovieCorePhysicalPlanarPolygon";
+import type { AutoMovieCorePhysicalSupportSpanContacts } from "../contact/AutoMovieCorePhysicalSupportSpanContacts";
+import type { AutoMovieCorePhysicalIcpPlanner } from "../solver/AutoMovieCorePhysicalIcpPlanner";
+import type { AutoMovieCorePhysicalIcpPlannerTools } from "../solver/AutoMovieCorePhysicalIcpPlannerTools";
 import type { AutoMovieCorePhysicalBalanceTypes } from "./AutoMovieCorePhysicalBalanceTypes";
 import type { AutoMovieCorePhysicalDisturbanceFollow } from "./AutoMovieCorePhysicalDisturbanceFollow";
 import type { AutoMovieCorePhysicalDisturbanceForm } from "./AutoMovieCorePhysicalDisturbanceForm";
-import type { AutoMovieCorePhysicalIcpPlanner } from "../solver/AutoMovieCorePhysicalIcpPlanner";
-import type { AutoMovieCorePhysicalIcpPlannerTools } from "../solver/AutoMovieCorePhysicalIcpPlannerTools";
-import type { AutoMovieCorePhysicalPlanarPolygon } from "../collision/AutoMovieCorePhysicalPlanarPolygon";
 import type { AutoMovieCorePhysicalPushRecovery } from "./AutoMovieCorePhysicalPushRecovery";
-import type { AutoMovieCorePhysicalSupportSpanContacts } from "../contact/AutoMovieCorePhysicalSupportSpanContacts";
 
 /**
  * A disturbance response while it is laid.
@@ -324,7 +324,9 @@ export namespace AutoMovieCorePhysicalDisturbanceResponse {
   }
 
   /** The authored capture point until a step fixes the new standing target. */
-  export function target(scope: IResponse): AutoMovieCorePhysicalIcpPlannerTools.IState {
+  export function target(
+    scope: IResponse,
+  ): AutoMovieCorePhysicalIcpPlannerTools.IState {
     return targetPhysicalDisturbanceResponse(scope);
   }
 

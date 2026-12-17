@@ -13,7 +13,8 @@ export function preparePhysicalDisturbanceFollowSwingAt(
   const after: (t: number) => number =
     prepareFirstAfter(own.length, (index: number): number => own[index]!.start);
   return (t: number): AutoMovieCorePhysicalIcpPlannerTools.IState => {
-    const swing: AutoMovieCorePhysicalDisturbanceFollow.ISwing | undefined = own[after(t) - 1];
+    const swing: AutoMovieCorePhysicalDisturbanceFollow.ISwing | undefined = own[after(t) -
+      1];
     if (swing === undefined) throw new Error(`No swing of ${bone}.`);
     return swing.at(t);
   };

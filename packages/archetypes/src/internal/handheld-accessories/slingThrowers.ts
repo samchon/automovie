@@ -14,7 +14,10 @@ import type { ThrowersBuilder } from "./ThrowersBuilder";
  * @param builder The tool under construction.
  * @param d The sling's drawn dimensions.
  */
-export function slingThrowers(builder: ThrowersBuilder, d: SlingThrowersDrawn): void {
+export function slingThrowers(
+  builder: ThrowersBuilder,
+  d: SlingThrowersDrawn,
+): void {
   const pouch: number = d.pouchLength;
   const cord: number = (d.length - pouch) / 2;
   // The hand above the pouch's middle, each cord's read share running straight from a pouch end to it.

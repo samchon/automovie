@@ -135,7 +135,8 @@ export function plan(
   if (clock === undefined) {
     manner = readMotionManner(context, context.params.manner);
     if (!manner.success) return manner;
-    clock = stepOverPathMeasure(context.body.measure.hipHeight, manner.value.tempo);
+    clock =
+      stepOverPathMeasure(context.body.measure.hipHeight, manner.value.tempo);
   }
   if (obstacle === undefined) {
     prepared = prepareHumanObstacle(context, context.params.obstacle);
@@ -361,7 +362,11 @@ export function plan(
     const at = { left: lift.left.at, right: lift.right.at };
     let missedSide: AutoMovieHumanSide | undefined;
     let missedTime: number = 0;
-    function missed(side: AutoMovieHumanSide, time: number, deficit: number): void {
+    function missed(
+      side: AutoMovieHumanSide,
+      time: number,
+      deficit: number,
+    ): void {
       if (source.miss !== undefined) return;
       missedSide = side;
       missedTime = time;
@@ -393,7 +398,8 @@ export function plan(
       refine(): boolean {
         if (missedSide === undefined) return false;
         const side: AutoMovieHumanSide = missedSide;
-        if (!lift[side].include(missedTime, repair[side](missedTime).lift)) return false;
+        if (!lift[side].include(missedTime, repair[side](missedTime).lift))
+          return false;
         missedSide = undefined;
         delete source.miss;
         source.changed = side;
@@ -427,7 +433,9 @@ export function plan(
     };
     return source;
 
-    function prepareLift(side: AutoMovieHumanSide): ReturnType<typeof prepareStepOverClearance> {
+    function prepareLift(
+      side: AutoMovieHumanSide,
+    ): ReturnType<typeof prepareStepOverClearance> {
       const probe = prepareProbe(side);
       return prepareStepOverClearance(
         windows[side],

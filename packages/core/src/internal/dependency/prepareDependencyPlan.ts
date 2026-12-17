@@ -34,25 +34,42 @@ export function prepareDependencyPlan(
         row,
         (slot: number, j: number): void => {
           if (!Number.isInteger(slot) || slot < 0 || slot >= count) {
-            errors.push(dependencyReferenceError(`$input.prerequisites[${i}][${j}]`, slot, count, i));
+            errors.push(
+              dependencyReferenceError(
+                `$input.prerequisites[${i}][${j}]`,
+                slot,
+                count,
+                i,
+              ),
+            );
             return;
           }
           owned[j] = slot;
           if (slot >= i) ordered = false;
         },
         (first: number, last: number): void => {
-          errors.push(dependencyReferenceError(
-            `$input.prerequisites[${i}][${first}]`, undefined, count, i,
-            last === first ? undefined : `$input.prerequisites[${i}][${last}]`,
-          ));
+          errors.push(
+            dependencyReferenceError(
+              `$input.prerequisites[${i}][${first}]`,
+              undefined,
+              count,
+              i,
+              last === first ? undefined : `$input.prerequisites[${i}][${last}]`,
+            ),
+          );
         },
       );
     },
     (first: number, last: number): void => {
-      errors.push(dependencyReferenceError(
-        `$input.prerequisites[${first}]`, undefined, count, first,
-        last === first ? undefined : `$input.prerequisites[${last}]`,
-      ));
+      errors.push(
+        dependencyReferenceError(
+          `$input.prerequisites[${first}]`,
+          undefined,
+          count,
+          first,
+          last === first ? undefined : `$input.prerequisites[${last}]`,
+        ),
+      );
     },
     count,
   );
@@ -64,16 +81,24 @@ export function prepareDependencyPlan(
     };
   let rank: Uint32Array | undefined;
   if (!ordered || priority === "fifo") {
-    const order: ReturnType<typeof orderDependencySlots> = orderDependencySlots(inputs, reverse(), priority);
+    const order: ReturnType<typeof orderDependencySlots> = orderDependencySlots(
+      inputs,
+      reverse(),
+      priority,
+    );
     if (!order.success) return order;
     rank = order.value;
   }
   return {
     success: true,
     value: {
-      select: (roots: readonly number[]): ReturnType<typeof reachDependencySlots> =>
+      select: (
+        roots: readonly number[],
+      ): ReturnType<typeof reachDependencySlots> =>
         reachDependencySlots(roots, "roots", inputs, rank),
-      affected: (changed: readonly number[]): ReturnType<typeof reachDependencySlots> =>
+      affected: (
+        changed: readonly number[],
+      ): ReturnType<typeof reachDependencySlots> =>
         reachDependencySlots(changed, "changed", inputs, rank, reverse),
     },
   };

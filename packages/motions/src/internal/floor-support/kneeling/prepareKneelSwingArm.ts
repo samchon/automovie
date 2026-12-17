@@ -27,7 +27,8 @@ export function prepareKneelSwingArm(
   duration: number,
 ): IAutoMovieMotionHumanPrimitive | undefined {
   const bone: "leftUpperArm" | "rightUpperArm" = `${side}UpperArm`;
-  const initial: readonly [number, number, number] = entry.joints[bone] ?? [0, 0, 0];
+  const initial: readonly [number, number, number] = entry.joints[bone] ??
+    [0, 0, 0];
   // An arm already raised forward or abducted wide clears the stepping thigh on its own.
   if (Math.abs(initial[0]) >= 35 || initial[1] >= 12) return undefined;
   const { share }: ReturnType<
@@ -36,9 +37,16 @@ export function prepareKneelSwingArm(
   const clearDeg: number = 12 - initial[1];
   const channel: "leftArm" | "rightArm" = `${side}Arm`;
 
-  function pulse(t: number, start: number, peakStart: number, peakEnd: number, end: number): number {
+  function pulse(
+    t: number,
+    start: number,
+    peakStart: number,
+    peakEnd: number,
+    end: number,
+  ): number {
     if (t <= start || t >= end) return 0;
-    if (t < peakStart) return share((t - start) / Math.max(1e-9, peakStart - start));
+    if (t < peakStart)
+      return share((t - start) / Math.max(1e-9, peakStart - start));
     if (t <= peakEnd) return 1;
     return 1 - share((t - peakEnd) / Math.max(1e-9, end - peakEnd));
   }

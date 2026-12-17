@@ -18,9 +18,14 @@ import { listHumanHairFrames } from "./listHumanHairFrames";
 import { prepareHumanAppearanceMount } from "./prepareHumanAppearanceMount";
 
 /** Compare one immutable prepared shape with its own private render template. */
-export function buildHumanCaptureHairMatrix(input: IHumanVisemeScene): IHumanCaptureActionScene {
+export function buildHumanCaptureHairMatrix(
+  input: IHumanVisemeScene,
+): IHumanCaptureActionScene {
   const { prepared, instance, root, scene, camera }: IHumanVisemeScene = input;
-  const head: THREE.Object3D = requireHumanCaptureJoint(instance.model.bones, "head");
+  const head: THREE.Object3D = requireHumanCaptureJoint(
+    instance.model.bones,
+    "head",
+  );
   // A fixed eye-height aim retains the crown and does not follow a blink.
   const aim: THREE.Vector3 = head.getWorldPosition(new THREE.Vector3());
   const eye: THREE.Vector3 = new THREE.Vector3();
@@ -28,12 +33,20 @@ export function buildHumanCaptureHairMatrix(input: IHumanVisemeScene): IHumanCap
     requireHumanCaptureJoint(instance.model.bones, "leftEye").getWorldPosition(eye).y +
     requireHumanCaptureJoint(instance.model.bones, "rightEye").getWorldPosition(eye).y
   ) / 2;
-  const place: ReturnType<typeof prepareHumanCaptureCamera> = prepareHumanCaptureCamera(camera);
+  const place: ReturnType<typeof prepareHumanCaptureCamera> = prepareHumanCaptureCamera(
+    camera,
+  );
   const frames: IHumanHairFrame[] = listHumanHairFrames(prepared.skeleton.id);
   const samples: Map<IHumanCaptureAction, IAutoMovieMotionSample> = prepareHumanCaptureSamples(
-    prepared, [...new Set(frames.map((frame: IHumanHairFrame): IHumanCaptureAction => frame.action))],
+    prepared,
+    [
+      ...new Set(frames.map((frame: IHumanHairFrame): IHumanCaptureAction => frame.action)),
+    ],
   );
-  const appearance: IHumanAppearanceMount = prepareHumanAppearanceMount(prepared, instance);
+  const appearance: IHumanAppearanceMount = prepareHumanAppearanceMount(
+    prepared,
+    instance,
+  );
   const fps: number = 10;
   let placed: IHumanCaptureAction | undefined;
   let reference: THREE.Mesh<THREE.SphereGeometry, THREE.MeshLambertMaterial> | undefined;
@@ -42,7 +55,10 @@ export function buildHumanCaptureHairMatrix(input: IHumanVisemeScene): IHumanCap
     scene, camera, frames, samples, fps,
     width: input.raster, height: input.raster,
     durationSeconds: frames.length / fps,
-    instants: frames.map((frame: IHumanHairFrame, index: number): IAutoMovieCaptureInstant => ({
+    instants: frames.map((
+      frame: IHumanHairFrame,
+      index: number,
+    ): IAutoMovieCaptureInstant => ({
       seconds: index / fps,
       label: [frame.name, frame.representation, frame.action.name, frame.view.name, frame.distance].join(" | "),
     })),

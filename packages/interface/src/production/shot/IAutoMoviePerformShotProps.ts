@@ -21,8 +21,8 @@ import type { IAutoMovieFontSource } from "../../typography/IAutoMovieFontSource
 import type { IAutoMovieCompiledFormation } from "../formation/IAutoMovieCompiledFormation";
 import type { IAutoMovieFormationMotion } from "../formation/IAutoMovieFormationMotion";
 import type { IAutoMoviePracticalLightBinding } from "../scene/IAutoMoviePracticalLightBinding";
-import type { IAutoMovieProductionFrameRate } from "../timeline/IAutoMovieProductionFrameRate";
 import type { IAutoMovieStagedSet } from "../scene/IAutoMovieStagedSet";
+import type { IAutoMovieProductionFrameRate } from "../timeline/IAutoMovieProductionFrameRate";
 
 /**
  * The inputs of {@link performShot}: the script, the staged world and the beat's

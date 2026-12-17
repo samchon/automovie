@@ -8,7 +8,11 @@ export function readPianoKeyboard(
   params: Piano.IParams = {},
   seed?: number,
 ): AutoMovieArchetype.IAdmission<Piano.IKeyboard> {
-  const admitted: ReturnType<typeof drawInstrument> = drawInstrument("uprightPiano", params, seed);
+  const admitted: ReturnType<typeof drawInstrument> = drawInstrument(
+    "uprightPiano",
+    params,
+    seed,
+  );
   if (!admitted.success) return admitted;
   const { keybed, dip } = layoutPianoKeyboard(admitted.value.dimensions);
   return { success: true, value: { keybed, dip } };

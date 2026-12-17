@@ -37,10 +37,14 @@ export function fitFootCommand(
   if (result.success) return result;
   return {
     ...result,
-    errors: result.errors.flatMap((error: IAutoMovieMotionError): readonly IAutoMovieMotionError[] => {
+    errors: result.errors.flatMap((
+      error: IAutoMovieMotionError,
+    ): readonly IAutoMovieMotionError[] => {
       if (error.kind !== "reach") return [error];
       if (typeof distance === "function")
-        return distance().errors.map((finding: IAutoMovieMotionError): IAutoMovieMotionError => ({ ...finding, source: error }));
+        return distance().errors.map((
+          finding: IAutoMovieMotionError,
+        ): IAutoMovieMotionError => ({ ...finding, source: error }));
       return [toHumanMotionError({
         kind: "reach",
         performer: context.subject,

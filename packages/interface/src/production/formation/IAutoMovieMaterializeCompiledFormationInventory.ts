@@ -1,6 +1,6 @@
 import type { IAutoMovieModel } from "../../model/IAutoMovieModel";
-import type { IAutoMovieFormationDesign } from "./IAutoMovieFormationDesign";
 import type { IAutoMovieWorldSurface } from "../scene/IAutoMovieWorldSurface";
+import type { IAutoMovieFormationDesign } from "./IAutoMovieFormationDesign";
 
 /**
  * Data and callback contracts shared by the

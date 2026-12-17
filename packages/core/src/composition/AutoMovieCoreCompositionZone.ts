@@ -29,7 +29,8 @@ export namespace AutoMovieCoreCompositionZone {
     );
     if (zone === undefined)
       return refuse("type", "$input.id", id, `Unknown AutoMovie zone ${id}`, "Choose a zone declared by the set.");
-    if (where === undefined) return { success: true, value: { ...zone.center } };
+    if (where === undefined)
+      return { success: true, value: { ...zone.center } };
     if (typeof where === "string") {
       const landmarks: IAutoMovieZone["landmarks"] = zone.landmarks;
       const landmark: IAutoMovieVector3 | undefined = landmarks !== undefined && Object.hasOwn(landmarks, where)

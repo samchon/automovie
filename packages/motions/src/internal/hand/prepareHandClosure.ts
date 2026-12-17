@@ -27,11 +27,6 @@ import { prepareSolidsAt } from "./prepareSolidsAt";
 import { prepareWristAt } from "./prepareWristAt";
 import { vector } from "./vector";
 
-interface IClosure {
-  part: IAutoMovieMotionHumanPreparedPart;
-  fingers: IAutoMovieMotionHumanPosture["joints"];
-}
-
 /** Return the actual closure with the tracks that display it. A pinned
  * paired wrist already has a material solution including its partner. */
 export function prepareHandClosure<Instant extends string>(
@@ -207,5 +202,14 @@ export function prepareHandClosure<Instant extends string>(
       ...(preshape === undefined ? [] : [preshape.use]),
     ],
   });
-  return { success: true, value: { part: value, fingers: target }, ...metadata };
+  return {
+    success: true,
+    value: { part: value, fingers: target },
+    ...metadata,
+  };
+}
+
+interface IClosure {
+  part: IAutoMovieMotionHumanPreparedPart;
+  fingers: IAutoMovieMotionHumanPosture["joints"];
 }

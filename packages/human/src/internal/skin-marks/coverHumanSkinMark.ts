@@ -29,8 +29,12 @@ export function coverHumanSkinMark(
   const d2: number = distance * distance;
   const r2: number = radius * radius;
   const k2: number = kernel * kernel;
-  const alpha: number = Math.acos(clamp((d2 + r2 - k2) / (2 * distance * radius)));
-  const beta: number = Math.acos(clamp((d2 + k2 - r2) / (2 * distance * kernel)));
+  const alpha: number = Math.acos(
+    clamp((d2 + r2 - k2) / (2 * distance * radius)),
+  );
+  const beta: number = Math.acos(
+    clamp((d2 + k2 - r2) / (2 * distance * kernel)),
+  );
   const product: number =
     (-distance + radius + kernel) *
     (distance + radius - kernel) *

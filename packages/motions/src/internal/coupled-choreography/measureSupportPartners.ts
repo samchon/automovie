@@ -1,25 +1,25 @@
 import type {
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanCoupled,
   IAutoMovieMotionHumanPrepared,
   IAutoMovieMotionHumanPreparedCurve,
-  IAutoMovieMotionError,
 } from "@automovie/interface";
 
-import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
-import { withContactWarnings } from "../partner-contact/withContactWarnings";
-import type { HumanCoupledSupportWalkRole } from "./HumanCoupledSupportWalkRole";
-import { measureSupportRoute } from "./measureSupportRoute";
+import { AutoMovieMotionHumanPhases } from "../../primitives/human/authoring/timing/AutoMovieMotionHumanPhases";
 import { prepareAssembleHumanPosture } from "../body-kinematics/prepareAssembleHumanPosture";
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
-import { prepareHumanBeneathObservation } from "../reference-frames/prepareHumanBeneathObservation";
+import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 import { prepareHumanMeetingLink } from "../meeting-contacts/prepareHumanMeetingLink";
-import { AutoMovieMotionHumanPhases } from "../../primitives/human/authoring/timing/AutoMovieMotionHumanPhases";
-import { prepareSupportingDrape } from "./prepareSupportingDrape";
+import { withContactWarnings } from "../partner-contact/withContactWarnings";
+import { prepareHumanBeneathObservation } from "../reference-frames/prepareHumanBeneathObservation";
+import type { HumanCoupledSupportWalkRole } from "./HumanCoupledSupportWalkRole";
 import { SUPPORT_WALK_DURATION } from "./SUPPORT_WALK_DURATION";
-import { prepareSupportTranslation } from "./prepareSupportTranslation";
-import { supportWalkHolds } from "./supportWalkHolds";
 import { humanCoupledSupportedWalk } from "./humanCoupledSupportedWalk";
+import { measureSupportRoute } from "./measureSupportRoute";
+import { prepareSupportTranslation } from "./prepareSupportTranslation";
+import { prepareSupportingDrape } from "./prepareSupportingDrape";
+import { supportWalkHolds } from "./supportWalkHolds";
 
 /** Admit the full cast and measure each pending performer's own route and arms. */
 export function measureSupportPartners(
@@ -28,7 +28,9 @@ export function measureSupportPartners(
   partners: readonly IAutoMovieMotionHumanActionContext.IPartner[],
   capture: (curve: IAutoMovieMotionHumanPreparedCurve) => void,
 ): IAutoMovieMotionHumanActionContext.IJointGroup {
-  const cast = new Map(partners.map((partner) => [partner.role, partner.subject]));
+  const cast = new Map(
+    partners.map((partner) => [partner.role, partner.subject]),
+  );
   cast.set(role, context.subject);
   return {
     action: (partner) => partner.role === "helped" ? "supportedWalk" : "supportingWalk",
@@ -90,16 +92,19 @@ export function measureSupportPartners(
         const route = measureSupportRoute(helper);
         if (!route.success) return withContactWarnings(route, { warnings });
         const walk = route.value.walk;
-        if (!walk.success) return withContactWarnings({ ...walk, value: null }, { warnings }, route);
+        if (!walk.success)
+          return withContactWarnings({ ...walk, value: null }, { warnings }, route);
         const clock = AutoMovieMotionHumanPhases.sequenceResult(helper, {
           phases: [
             { name: "drape", length: start, fixed: true },
             { name: "walk", length: walk.value.end, fixed: true },
           ],
         });
-        if (!clock.success) return withContactWarnings(clock, { warnings }, route, walk);
+        if (!clock.success)
+          return withContactWarnings(clock, { warnings }, route, walk);
         const gait = route.value.place({ phases: clock.value, start: "walk", end: "end" });
-        if (!gait.success) return withContactWarnings({ ...gait, value: null }, { warnings }, route, walk, clock);
+        if (!gait.success)
+          return withContactWarnings({ ...gait, value: null }, { warnings }, route, walk, clock);
         roots.push(gait.value.tracks.filter((track) => track.type === "root").at(-1)!.position);
         const frozen: typeof helper = {
           ...helper,
@@ -111,10 +116,12 @@ export function measureSupportPartners(
           partner: aided.subject, phases: clock.value, role: "lead",
           holds: supportWalkHolds(helper.params.side), start: "walk",
         });
-        if (!link.success) return withContactWarnings({ ...link, value: null }, { warnings }, route, walk, clock);
+        if (!link.success)
+          return withContactWarnings({ ...link, value: null }, { warnings }, route, walk, clock);
         const motion: IAutoMovieMotionHumanPrepared = { ...link.value, end: clock.value.end, interrupts: {} };
         const drape = prepareSupportingDrape(frozen, motion, start, "measure");
-        if (!drape.success) return withContactWarnings(drape, { warnings }, route, walk, clock, link);
+        if (!drape.success)
+          return withContactWarnings(drape, { warnings }, route, walk, clock, link);
         warnings.push(...(route.warnings ?? []), ...(walk.warnings ?? []),
           ...(clock.warnings ?? []), ...(link.warnings ?? []), ...(drape.warnings ?? []));
         demands.push({

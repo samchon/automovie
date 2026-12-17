@@ -1,5 +1,11 @@
-import { AutoMovieCoreModelValidation, AutoMovieCoreSequence } from "@automovie/core";
-import { AutoMovieExport, AutoMovieIngestExternalModel } from "@automovie/exchange";
+import {
+  AutoMovieCoreModelValidation,
+  AutoMovieCoreSequence,
+} from "@automovie/core";
+import {
+  AutoMovieExport,
+  AutoMovieIngestExternalModel,
+} from "@automovie/exchange";
 import {
   AutoMovieHumanCanonicalBody,
   AutoMovieHumanParameters,
@@ -148,24 +154,32 @@ export async function test_sdk_human_export(): Promise<void> {
   const values: number[] = [];
   for (let frame: number = 0; frame <= intervals; ++frame) {
     const seconds: number = duration * (frame / intervals);
-    const position: IAutoMovieVector3 | undefined = pose(seconds).root?.translation;
+    const position: IAutoMovieVector3 | undefined = pose(
+      seconds,
+    ).root?.translation;
     assert.ok(position);
     times.push(seconds);
     values.push(position.x, position.y, position.z);
   }
-  assert.ok(Math.hypot(values[3 * intervals]!, values[3 * intervals + 2]! - 2) < 0.2);
-  const path: AutoMovieCoreSequence.ISampleClip = AutoMovieCoreSequence.prepareSampleClip({
-    id: "walk",
-    name: "walk",
-    duration,
-    loop: "none",
-    tracks: [{
-      channel: { kind: "node", node: subject, path: "translation" },
-      times,
-      values,
-      interpolation: "linear",
-    }],
-  });
+  assert.ok(
+    Math.hypot(values[3 * intervals]!, values[3 * intervals + 2]! - 2) < 0.2,
+  );
+  const path: AutoMovieCoreSequence.ISampleClip = AutoMovieCoreSequence.prepareSampleClip(
+    {
+      id: "walk",
+      name: "walk",
+      duration,
+      loop: "none",
+      tracks: [
+        {
+          channel: { kind: "node", node: subject, path: "translation" },
+          times,
+          values,
+          interpolation: "linear",
+        },
+      ],
+    },
+  );
 
   const model: IAutoMovieModel = {
     id: subject,
@@ -182,7 +196,10 @@ export async function test_sdk_human_export(): Promise<void> {
         attachedBone: bone,
         material: null,
         transform: null,
-        geometry: { type: "primitive", shape: { type: "sphere", radius: 0.002 } },
+        geometry: {
+          type: "primitive",
+          shape: { type: "sphere", radius: 0.002 },
+        },
       }),
     ),
   };
@@ -194,13 +211,35 @@ export async function test_sdk_human_export(): Promise<void> {
     type: "model",
     model: subject,
     revision: "edited-walk",
-    evaluation: { type: "clips", clips: [{ id: "walk", start: 0, end: duration }] },
-    target: { format: "glb", recipient: "glTF 2.0", extensions: [], influences: 8 },
-    limits: { captureBytes: 1024 * 1024, outputBytes: 1024 * 1024, samples: calls },
+    evaluation: {
+      type: "clips",
+      clips: [{ id: "walk", start: 0, end: duration }],
+    },
+    target: {
+      format: "glb",
+      recipient: "glTF 2.0",
+      extensions: [],
+      influences: 8,
+    },
+    limits: {
+      captureBytes: 1024 * 1024,
+      outputBytes: 1024 * 1024,
+      samples: calls,
+    },
     required: ["hierarchy", "geometry", "animation", "timing"],
     budgets: [
-      { feature: "animation", metric: "position-m", maximum: 0.0001, coverage: "sampled" },
-      { feature: "timing", metric: "time-s", maximum: duration * 2 ** -23, coverage: "continuous" },
+      {
+        feature: "animation",
+        metric: "position-m",
+        maximum: 0.0001,
+        coverage: "sampled",
+      },
+      {
+        feature: "timing",
+        metric: "time-s",
+        maximum: duration * 2 ** -23,
+        coverage: "continuous",
+      },
     ],
     allow: [
       { feature: "timing", loss: "approximated", source: null },
@@ -220,20 +259,24 @@ export async function test_sdk_human_export(): Promise<void> {
       models: [model],
       scenes: [],
       production: null,
-      clips: [{
-        id: "walk",
-        duration,
-        channels: [{
-          source: ["model", subject],
-          path: "translation",
-          interpolation: "LINEAR",
-          times,
-        }],
-        sample(seconds: number): readonly number[][] {
-          ++samples;
-          return [path.sample(seconds)[0]!.value];
+      clips: [
+        {
+          id: "walk",
+          duration,
+          channels: [
+            {
+              source: ["model", subject],
+              path: "translation",
+              interpolation: "LINEAR",
+              times,
+            },
+          ],
+          sample(seconds: number): readonly number[][] {
+            ++samples;
+            return [path.sample(seconds)[0]!.value];
+          },
         },
-      }],
+      ],
       resources: [],
       outcomes: [],
       release: (): void => {
@@ -259,10 +302,12 @@ export async function test_sdk_human_export(): Promise<void> {
   assert.equal(missing.errors[0].value, "absent");
   assert.equal(releases, 1);
   for (const budget of [times.length, calls - 1]) {
-    const limited: ReturnType<typeof AutoMovieExport.admit> = AutoMovieExport.admit({
-      request: { ...request, limits: { ...request.limits, samples: budget } },
-      source,
-    });
+    const limited: ReturnType<typeof AutoMovieExport.admit> = AutoMovieExport.admit(
+      {
+        request: { ...request, limits: { ...request.limits, samples: budget } },
+        source,
+      },
+    );
     assert.ok(limited.success);
     const blocked: Awaited<ReturnType<IAutoMovieExportAdmission["prepare"]>> =
       await limited.value.prepare();
@@ -304,7 +349,9 @@ export async function test_sdk_human_export(): Promise<void> {
       assert.equal(decoded.tracks.length, 1);
       const track: IAutoMovieTrack = decoded.tracks[0]!;
       assert.equal(track.interpolation, "linear");
-      assert.ok(track.channel.kind === "node" && track.channel.path === "translation");
+      assert.ok(
+        track.channel.kind === "node" && track.channel.path === "translation",
+      );
       const root: string = track.channel.node;
       const target: IAutoMovieExternalMotionNodeInspection | undefined =
         inspection.motion?.nodes.find(

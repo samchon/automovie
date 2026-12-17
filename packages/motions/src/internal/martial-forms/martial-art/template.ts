@@ -8,8 +8,8 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanAuthoring } from "../../../primitives/human/authoring/pose/AutoMovieMotionHumanAuthoring";
-import { AutoMovieMotionHumanPhases } from "../../../primitives/human/authoring/timing/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanReach } from "../../../primitives/human/authoring/reach/AutoMovieMotionHumanReach";
+import { AutoMovieMotionHumanPhases } from "../../../primitives/human/authoring/timing/AutoMovieMotionHumanPhases";
 import { placeHumanActionResult } from "../../action-preparation/placeHumanActionResult";
 import { prepareHumanPlan } from "../../action-preparation/prepareHumanPlan";
 import { noHumanMotionValue } from "../../human-refusal-diagnostics/noHumanMotionValue";
@@ -118,7 +118,9 @@ export function template(
     arms === undefined
       ? []
       : SIDES.map(
-          (side: AutoMovieHumanSide): ReturnType<typeof AutoMovieMotionHumanReach.arm> =>
+          (
+            side: AutoMovieHumanSide,
+          ): ReturnType<typeof AutoMovieMotionHumanReach.arm> =>
             AutoMovieMotionHumanReach.arm(stance, {
               phases,
               side,

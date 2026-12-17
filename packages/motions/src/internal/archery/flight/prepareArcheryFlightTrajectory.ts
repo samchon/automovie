@@ -40,7 +40,8 @@ export function prepareArcheryFlightTrajectory(
     floor,
     targets = [],
   }: IArcheryFlightTrajectoryInput = input;
-  const gravity: IAutoMovieVector3 = input.gravity ?? AutoMovieCoreGravity.down();
+  const gravity: IAutoMovieVector3 = input.gravity ??
+    AutoMovieCoreGravity.down();
   const length: number = input.length ?? 0;
   const embed: number =
     input.embed ?? Math.min(ARROW_DEFAULT_EMBED, length);
@@ -147,7 +148,11 @@ export function prepareArcheryFlightTrajectory(
 
   let earliest: IArcheryFlightImpactCandidate | null = null;
   const consider = (found: IArcheryFlightImpactCandidate | null): void => {
-    if (found !== null && (earliest === null || found.elapsed < earliest.elapsed))
+    if (
+      found !== null &&
+      (earliest === null ||
+      found.elapsed < earliest.elapsed)
+    )
       earliest = found;
   };
 

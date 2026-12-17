@@ -1,7 +1,10 @@
 import type { GlanceAversion } from "./GlanceAversion";
 
 /** The unit turn, left and up, of a look away. */
-export function glanceAwayTurn(direction: GlanceAversion, side: number): readonly [number, number] {
+export function glanceAwayTurn(
+  direction: GlanceAversion,
+  side: number,
+): readonly [number, number] {
   switch (direction) {
     case "right":
       return [-1, 0];

@@ -47,7 +47,9 @@ export function prepareHeldToolWritingAction(
     ),
   ];
   const errors: IAutoMovieMotionError[] = admitted.flatMap(
-    (finding: IAutoMovieResult<number, IAutoMovieMotionError, null>): readonly IAutoMovieMotionError[] =>
+    (
+      finding: IAutoMovieResult<number, IAutoMovieMotionError, null>,
+    ): readonly IAutoMovieMotionError[] =>
       finding.success ? [] : finding.errors,
   );
   if (errors.length !== 0) return { success: false, value: null, errors };
@@ -106,7 +108,9 @@ export function prepareHeldToolWritingAction(
               points: [
                 ready,
                 { ...first, y: 0 },
-                ...segments.map(({ point }: AutoMovieMotionHumanHeldTool.IWriteSegment): IAutoMovieVector3 => ({
+                ...segments.map((
+                  { point }: AutoMovieMotionHumanHeldTool.IWriteSegment,
+                ): IAutoMovieVector3 => ({
                   ...point,
                   y: 0,
                 })),

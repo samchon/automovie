@@ -1,7 +1,9 @@
 import type { IAutoMovieMotionHumanReach } from "../human/reach/IAutoMovieMotionHumanReach";
 
 /** Prepare a staged arm trajectory and its supporting body motion on the active clock. */
-export interface IAutoMovieMotionHumanPartReachArm<Instant extends string = string> {
+export interface IAutoMovieMotionHumanPartReachArm<
+  Instant extends string = string,
+> {
   /** Operation requested by a reached input. */
   readonly type: "reachArm";
 

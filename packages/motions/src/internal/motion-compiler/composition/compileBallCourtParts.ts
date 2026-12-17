@@ -45,17 +45,22 @@ export const compileBallCourtParts = () => {
   ): ReturnType<typeof prepareHumanAuthoringResult> {
     const parts: Outcome[] = [];
     for (const side of hands) {
-      reach ??= compileHumanPart<BallCourtInstant>({ type: "input", operation: "reachArm", index: 0, at: "beforeBase" });
+      reach ??=
+        compileHumanPart<BallCourtInstant>({ type: "input", operation: "reachArm", index: 0, at: "beforeBase" });
       parts.push(reach(context, phases, { operands: [{
         type: "reachArm", projection: "arm",
         props: { side, stages: requests.arms[side], back: "end", shape: "flat", recourse: [] },
       }] }, undefined, [])!);
     }
-    bend ??= compileHumanPart<BallCourtInstant>({ type: "input", operation: "trunkCrouch", index: 0, at: "beforeBase" });
-    parts.unshift(bend(context, phases, { operands: [{ type: "trunkCrouch", props: requests.crouch }] }, undefined, [])!);
+    bend ??=
+      compileHumanPart<BallCourtInstant>({ type: "input", operation: "trunkCrouch", index: 0, at: "beforeBase" });
+    parts.unshift(
+      bend(context, phases, { operands: [{ type: "trunkCrouch", props: requests.crouch }] }, undefined, [])!,
+    );
     const target: IAutoMovieVector3 | undefined = requests.target;
     if (target !== undefined) {
-      watch ??= compileHumanPart<BallCourtInstant>({ type: "input", operation: "lookAt", index: 0, at: "beforeBase" });
+      watch ??=
+        compileHumanPart<BallCourtInstant>({ type: "input", operation: "lookAt", index: 0, at: "beforeBase" });
       parts.push(watch(context, phases, { operands: [{
         type: "lookAt", props: {
           start: "start", end: "end", target: { type: "world", transform: { position: target, rotation: IDENTITY } },
@@ -63,22 +68,56 @@ export const compileBallCourtParts = () => {
         },
       }] }, undefined, [])!);
     }
-    if (parts.every((part: Outcome): boolean => !("success" in part) || part.success)) {
-      const shot: ReturnType<typeof aim> = aim(context, requests.ball, requests.kind, requests.row, target, requests.entry);
+    if (
+      parts.every(
+        (part: Outcome): boolean => !("success" in part) || part.success,
+      )
+    ) {
+      const shot: ReturnType<typeof aim> = aim(
+        context,
+        requests.ball,
+        requests.kind,
+        requests.row,
+        target,
+        requests.entry,
+      );
       if (!shot.success) parts.push(shot);
       else {
-        launch ??= compileHumanPart<BallCourtInstant>({ type: "input", operation: "custodyLaunch", index: 0, at: "beforeBase" });
-        const released: Outcome = launch(context, phases, { operands: [{
-          type: "custodyLaunch", props: { prop: requests.prop, sides: requests.carriers, time: "stroke", aim: shot.value },
-        }] }, undefined, [])!;
-        if (!("success" in released)) throw new Error("A ball launch must report its outcome.");
+        launch ??=
+          compileHumanPart<BallCourtInstant>({ type: "input", operation: "custodyLaunch", index: 0, at: "beforeBase" });
+        const released: Outcome = launch(
+          context,
+          phases,
+          {
+            operands: [
+              {
+                type: "custodyLaunch",
+                props: {
+                  prop: requests.prop,
+                  sides: requests.carriers,
+                  time: "stroke",
+                  aim: shot.value,
+                },
+              },
+            ],
+          },
+          undefined,
+          [],
+        )!;
+        if (!("success" in
+          released))
+          throw new Error("A ball launch must report its outcome.");
         parts.push(withContactWarnings(released, shot));
       }
     }
-    enter ??= compileHumanPart<BallCourtInstant>({ type: "entered", props: {} });
+    enter ??=
+      compileHumanPart<BallCourtInstant>({ type: "entered", props: {} });
     return prepareHumanAuthoringResult(context, {
-      phases, base: enter(context, phases, undefined, undefined, [])!, parts,
-      decisive: "stroke", interrupts: requests.interrupts,
+      phases,
+      base: enter(context, phases, undefined, undefined, [])!,
+      parts,
+      decisive: "stroke",
+      interrupts: requests.interrupts,
     });
   };
 };

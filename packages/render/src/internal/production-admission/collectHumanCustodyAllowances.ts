@@ -48,7 +48,12 @@ export function collectHumanCustodyAllowances(
   root: Object3D,
   source: unknown,
 ): readonly IAutoMovieSceneCollision.IAllowance[] {
-  if (source === null || typeof source !== "object" || !("performance" in source))
+  if (
+    source === null ||
+    typeof source !== "object" ||
+    !("performance" in
+    source)
+  )
     return [];
   const perf: IPerformanceLike | undefined =
     source.performance !== null && typeof source.performance === "object"
@@ -82,10 +87,12 @@ export function collectHumanCustodyAllowances(
     if (!current.visible || readCollisionIntangible(current)) continue;
     if (current.name.startsWith("prop.")) {
       const propId: string = current.name.slice(5);
-      if (propId.length > 0 && !propsById.has(propId)) propsById.set(propId, current);
+      if (propId.length > 0 && !propsById.has(propId))
+        propsById.set(propId, current);
     } else if (current.name.startsWith("actor.")) {
       const actorId: string = current.name.slice(6);
-      if (actorId.length > 0 && !actorsById.has(actorId)) actorsById.set(actorId, current);
+      if (actorId.length > 0 && !actorsById.has(actorId))
+        actorsById.set(actorId, current);
     }
     if (current.name.length > 0) {
       const p: string = readRenderInspectionEntityPath({
@@ -100,7 +107,8 @@ export function collectHumanCustodyAllowances(
   }
   for (const [id, entityPath] of Object.entries(pathMap)) {
     if (typeof entityPath !== "string") continue;
-    const node: Object3D | undefined = objectByPath.get(entityPath) ?? root.getObjectByName(entityPath);
+    const node: Object3D | undefined = objectByPath.get(entityPath) ??
+      root.getObjectByName(entityPath);
     if (node === undefined) continue;
     if (performerIds.has(id)) actorsById.set(id, node);
     else if (!propsById.has(id)) propsById.set(id, node);
@@ -108,7 +116,10 @@ export function collectHumanCustodyAllowances(
   if (propsById.size === 0) return [];
 
   const handCache: Map<string, readonly IHandPart[]> = new Map();
-  function handPartsOf(subject: string, side: "left" | "right"): readonly IHandPart[] {
+  function handPartsOf(
+    subject: string,
+    side: "left" | "right",
+  ): readonly IHandPart[] {
     const cacheKey: string = `${subject}\u0000${side}`;
     const existing: readonly IHandPart[] | undefined = handCache.get(cacheKey);
     if (existing !== undefined) return existing;
@@ -128,12 +139,20 @@ export function collectHumanCustodyAllowances(
       if (!node.visible || readCollisionIntangible(node)) continue;
       if (pattern.test(node.name)) {
         const direct: Mesh | undefined = POLYGON_CONTACT_PARTS.get(node);
-        if (direct !== undefined && !isInstancedMesh(direct) && isDisplayed(root, direct) && !seen.has(direct)) {
+        if (
+          direct !== undefined &&
+          !isInstancedMesh(direct) &&
+          isDisplayed(root, direct) &&
+          !seen.has(direct)
+        ) {
           seen.add(direct);
           parts.push({ mesh: direct });
           continue;
         }
-        for (const mesh of resolveContactMeshes(root, undefined, node, undefined))
+        for (
+          const mesh of
+          resolveContactMeshes(root, undefined, node, undefined)
+        )
           if (!seen.has(mesh)) {
             seen.add(mesh);
             parts.push({ mesh });

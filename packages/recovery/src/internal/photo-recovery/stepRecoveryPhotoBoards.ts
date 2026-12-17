@@ -18,19 +18,31 @@ export function stepRecoveryPhotoBoards(
     matrix[1] = matrix[1]! + step[2]!;
     matrix[2] = matrix[2]! + step[3]!;
     matrix[5] = matrix[5]! + step[4]!;
-    if (!matrix.every(Number.isFinite) || matrix[0]! <= 0 || matrix[4]! <= 0) return null;
-    const distortion: [number, number, number, number] | null = lens.distortion === null ? null : [
-      lens.distortion[0] + step[5]!, lens.distortion[1] + step[6]!,
-      lens.distortion[2] + step[7]!, lens.distortion[3] + step[8]!,
-    ];
+    if (!matrix.every(Number.isFinite) || matrix[0]! <= 0 || matrix[4]! <= 0)
+      return null;
+    const distortion: [number, number, number, number] | null = lens.distortion === null
+      ? null
+      : [
+          lens.distortion[0] + step[5]!,
+          lens.distortion[1] + step[6]!,
+          lens.distortion[2] + step[7]!,
+          lens.distortion[3] + step[8]!,
+        ];
     if (distortion !== null && !distortion.every(Number.isFinite)) return null;
     lens = { matrix, distortion };
   }
   const poses: IAutoMovieRecoveryMapPose[] = [];
   for (const [i, pose] of state.poses.entries()) {
     const offset: number = shared + i * 6;
-    const trial: IAutoMovieRecoveryMapPose = stepRecoveryMapPose(pose, step.slice(offset, offset + 6));
-    if (!trial.rotation.every(Number.isFinite) || !trial.translation.every(Number.isFinite)) return null;
+    const trial: IAutoMovieRecoveryMapPose = stepRecoveryMapPose(
+      pose,
+      step.slice(offset, offset + 6),
+    );
+    if (
+      !trial.rotation.every(Number.isFinite) ||
+      !trial.translation.every(Number.isFinite)
+    )
+      return null;
     poses.push(trial);
   }
   return { lens, poses };

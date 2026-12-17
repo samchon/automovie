@@ -39,7 +39,9 @@ export function prepareHumanLivingIdle(
       start: entryTime,
       end,
     })),
-    ...person.layers.flatMap(({ part, start, end }): IAutoMovieMotionInterval[] =>
+    ...person.layers.flatMap((
+      { part, start, end },
+    ): IAutoMovieMotionInterval[] =>
       part.tracks
         .filter((track): boolean =>
           humanTrackChannels(track).some((channel): boolean => tidal.has(channel)),
@@ -59,7 +61,9 @@ export function prepareHumanLivingIdle(
         ("sway" in params && params.sway === 0)) continue;
     const contacts = motion.contacts.filter(({ start, end: stop }) =>
       offset + start * motion.end <= end && end <= offset + stop * motion.end);
-    if (contacts.some((contact: IAutoMovieMotionHumanPreparedContact): boolean => {
+    if (contacts.some((
+      contact: IAutoMovieMotionHumanPreparedContact,
+    ): boolean => {
       if (contact.kind === "strike") return false;
       const limb: AutoMovieHumanLimb | undefined = findHumanContactLimb(contact.part);
       return limb === "leftArm" || limb === "rightArm" ||
@@ -67,7 +71,11 @@ export function prepareHumanLivingIdle(
     })) continue;
     let free: readonly IAutoMovieMotionInterval[] = [{ start: end, end: next }];
     for (const blocked of occupied) {
-      if (blocked.start < blocked.end && blocked.start < next && blocked.end > end)
+      if (
+        blocked.start < blocked.end &&
+        blocked.start < next &&
+        blocked.end > end
+      )
         free = subtractHumanAuditInterval(free, blocked);
     }
     if (free.length > 0) spans.set(end, free);

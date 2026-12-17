@@ -67,7 +67,7 @@ export function humanBodySurfacePhasesWebPhases(
         const q: [number, number, number] = after.value;
         const speed: number =
           Math.hypot(q[0] - p[0], q[1] - p[1], q[2] - p[2]) / 2e-4;
-        for (let k: number = 1; ; k++) {
+        for (let k: number = 1;; k++) {
           const d: number = HUMAN_BODY_SURFACE_PHASES_WEB_REFINE * k * k * rho;
           if (d > 0.75 * spacing * speed) break;
           for (const sign of [-1, 1]) {

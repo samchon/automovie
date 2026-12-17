@@ -23,14 +23,20 @@ export function constructionSplitRealizeEnds(
     band: {
       exact: {
         count,
-        across: (_: number, v: number): ReturnType<IAutoMovieSolidCycle.IExact["across"]> =>
+        across: (
+          _: number,
+          v: number,
+        ): ReturnType<IAutoMovieSolidCycle.IExact["across"]> =>
           edge.rail(v),
       },
     },
     child: {
       exact: {
         count,
-        across: (_: number, v: number): ReturnType<IAutoMovieSolidCycle.IExact["across"]> => ({
+        across: (
+          _: number,
+          v: number,
+        ): ReturnType<IAutoMovieSolidCycle.IExact["across"]> => ({
           success: true,
           value: { u: length, v: edge.clock(v) },
         }),

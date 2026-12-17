@@ -120,7 +120,10 @@ function captured(
   const fitted: IAutoMovieSeededChainFit = fit(
     point,
     continued,
-    (rotation: IAutoMovieQuaternion, position: () => IAutoMovieVector3): void => {
+    (
+      rotation: IAutoMovieQuaternion,
+      position: () => IAutoMovieVector3,
+    ): void => {
       frame = { rotation, position };
     },
   );
@@ -193,7 +196,8 @@ function prepareContacted(
     let seed: IAutoMovieSwivelNear | undefined;
     function continuation(): IAutoMovieSwivelNear | undefined {
       if (firstSeed === null) return undefined;
-      seed ??= { ...firstSeed, tolerance: AutoMovieCoreHingedArmSwivel.RESOLUTION };
+      seed ??=
+        { ...firstSeed, tolerance: AutoMovieCoreHingedArmSwivel.RESOLUTION };
       return seed;
     }
     let point: IAutoMovieVector3 = start;
@@ -258,15 +262,22 @@ function prepareContacted(
       shown: IAutoMovieQuaternion | undefined,
     ): IAutoMovieSeededChainFit {
       const rotation: IAutoMovieQuaternion = goal.freedom === undefined
-        ? shown ?? fitter.rotation(winner.pose)
+        ? (shown ?? fitter.rotation(winner.pose))
         : asked;
       // The material anchor is fixed. Invert the chosen local offset at
       // its replay rotation before projecting the seed onto the new axis.
       const target: IAutoMovieVector3 = rotation === asked
         ? goal.point
-        : AutoMovieCoreVector3.subtract(anchor, AutoMovieCoreQuaternion.rotateVector(rotation, contact));
+        : AutoMovieCoreVector3.subtract(
+            anchor,
+            AutoMovieCoreQuaternion.rotateVector(rotation, contact),
+          );
       const replay: IAutoMovieSeededChainFit =
-        replayHumanLimbAlternative(fitter, target, winner, { anchor, contact, rotation });
+        replayHumanLimbAlternative(fitter, target, winner, {
+          anchor,
+          contact,
+          rotation,
+        });
       if (leg && replay.seed !== null) {
         nearestPoint = target;
         nearestRotation = fitter.rotation(replay.pose);

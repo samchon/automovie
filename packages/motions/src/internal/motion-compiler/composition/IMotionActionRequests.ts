@@ -4,13 +4,12 @@ import type {
   IAutoMovieMotionHumanSurface,
 } from "@automovie/interface";
 
-import type { custodyPreparePutDown } from "../../custody/custodyPreparePutDown";
-import type { custodyPreparePutDownAperture } from "../../custody/custodyPreparePutDownAperture";
-import type { prepareHumanTouchAction } from "../../touch-contact/prepareHumanTouchAction";
-import type { prepareHumanKissAction } from "../../kiss/prepareHumanKissAction";
 import type { humanCarriedActBearing } from "../../assisted-transitions/humanCarriedActBearing";
 import type { humanCarriedActBorne } from "../../assisted-transitions/humanCarriedActBorne";
-
+import type { custodyPreparePutDown } from "../../custody/custodyPreparePutDown";
+import type { custodyPreparePutDownAperture } from "../../custody/custodyPreparePutDownAperture";
+import type { prepareHumanKissAction } from "../../kiss/prepareHumanKissAction";
+import type { prepareHumanTouchAction } from "../../touch-contact/prepareHumanTouchAction";
 import type { ActionOptions } from "./ActionOptions";
 
 /** Correlated source contexts and live parameters for actions which resolve their own layers. */

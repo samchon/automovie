@@ -1,5 +1,5 @@
-import type { IAutoMovieMotionHumanContactWindow } from "./IAutoMovieMotionHumanContactWindow";
 import type { IAutoMovieMotionHumanFoot } from "../foot/IAutoMovieMotionHumanFoot";
+import type { IAutoMovieMotionHumanContactWindow } from "./IAutoMovieMotionHumanContactWindow";
 
 /** A held point named as one of the foot's sole sockets. */
 export interface IAutoMovieMotionHumanContactWindowNamedSocket

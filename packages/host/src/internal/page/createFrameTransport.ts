@@ -64,7 +64,8 @@ export function createFrameTransport(
       return;
     }
 
-    let buffer: Buffer | undefined = slot?.acquire(transfer.length) ?? Buffer.allocUnsafe(transfer.length);
+    let buffer: Buffer | undefined = slot?.acquire(transfer.length) ??
+      Buffer.allocUnsafe(transfer.length);
     let offset: number = 0;
     const finish: (status: number, reason?: string) => void =
       (status: number, reason?: string): void => {

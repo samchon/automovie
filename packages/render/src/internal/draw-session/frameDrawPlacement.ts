@@ -78,7 +78,8 @@ export async function frameDrawPlacement(
     bounds: union,
   };
   if (call.framing?.type === "prepare")
-    placement.previewFraming = { view: call.view, clock: call.framing.clock, framing };
+    placement.previewFraming =
+      { view: call.view, clock: call.framing.clock, framing };
   else {
     if (view.follow) framings.length = 0;
     framings.push(framing);

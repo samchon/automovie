@@ -24,7 +24,8 @@ export function prepareHumanPerformanceHand(
 ): NonNullable<IAutoMovieMotionHumanPerformanceState.IGrip["hand"]> {
   const person: IAutoMovieMotionHumanSegment.IPerson | undefined =
     findHumanPerson(self, subject);
-  if (person === undefined) return prepareMissingHumanPerformanceRead(self, subject);
+  if (person === undefined)
+    return prepareMissingHumanPerformanceRead(self, subject);
   const { body }: IAutoMovieMotionHumanPerformer = person.performer;
   const { gripLeft, gripRight } = body.surfaces.sockets;
   const bones: (t: number) => IAutoMovieResolvedBones = preparePlacedHumanPerformanceBones(

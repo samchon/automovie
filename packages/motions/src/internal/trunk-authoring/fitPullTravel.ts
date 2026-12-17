@@ -14,15 +14,13 @@ import { prepareHumanCollidersPlaced } from "../collider-placement/prepareHumanC
 import type { IHumanChangeKey } from "../prepared-tracks/IHumanChangeKey";
 
 const torso: readonly AutoMovieHumanoidBone[] = [
-  "hips", "spine", "chest", "upperChest", "neck", "head",
+  "hips",
+  "spine",
+  "chest",
+  "upperChest",
+  "neck",
+  "head",
 ];
-
-function profile(body: IAutoMovieMotionHumanBody) {
-  const parts = body.tangle.parts.filter(({ bone }) => torso.includes(bone));
-  const frame = prepareEnteringParts(parts);
-  const place = prepareHumanCollidersPlaced(body, torso);
-  return { model: { ...body.tangle, parts }, at: (bones: IAutoMovieResolvedBones) => frame(place(bones)) };
-}
 
 /**
  * A pull can spend only the space between the two torsos. Keep the angle,
@@ -47,10 +45,14 @@ export function fitPullTravel(
   const forward = prepareEnteringReadings(own.model, other.model);
   const reverse = prepareEnteringReadings(other.model, own.model);
   const samples = Array.from(trials, ([i, project]) => ({
-    key: keys[i]!, project, frame: other.at(read(context.offset + keys[i]!.time)),
+    key: keys[i]!,
+    project,
+    frame: other.at(read(context.offset + keys[i]!.time)),
   }));
   const { SELF, REFINEMENT } = AutoMovieCoreFilmTolerance;
-  function attempt(distance?: number): IAutoMovieMotionHumanPosture[] | undefined {
+  function attempt(
+    distance?: number,
+  ): IAutoMovieMotionHumanPosture[] | undefined {
     const limit = distance === undefined ? SELF : SELF - REFINEMENT;
     const trial: IAutoMovieMotionHumanPosture[] = [];
     for (const { key, frame, project } of samples) {
@@ -79,4 +81,14 @@ export function fitPullTravel(
     } else high = middle;
   }
   for (const [i, { key }] of samples.entries()) key.changed = best[i]!;
+}
+
+function profile(body: IAutoMovieMotionHumanBody) {
+  const parts = body.tangle.parts.filter(({ bone }) => torso.includes(bone));
+  const frame = prepareEnteringParts(parts);
+  const place = prepareHumanCollidersPlaced(body, torso);
+  return {
+    model: { ...body.tangle, parts },
+    at: (bones: IAutoMovieResolvedBones) => frame(place(bones)),
+  };
 }

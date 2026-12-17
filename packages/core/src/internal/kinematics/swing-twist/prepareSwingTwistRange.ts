@@ -34,7 +34,11 @@ export function prepareSwingTwistRange(
     frame,
     swing: swing ?? shared?.swing ?? swingTwistBasisOf(axes),
   };
-  if (canonical !== undefined && (bone === "leftUpperArm" || bone === "rightUpperArm")) {
+  if (
+    canonical !== undefined &&
+    (bone === "leftUpperArm" ||
+    bone === "rightUpperArm")
+  ) {
     const matches = (a: IAutoMovieVector3, b: IAutoMovieVector3): boolean =>
       dot(a, b) >= 1 - 32 * Number.EPSILON;
     const basis = canonical.swing;
@@ -77,7 +81,10 @@ function sameShoulderDirectionLimit(
   given: IAutoMovieJointConstraint,
   canonical: IAutoMovieJointConstraint,
 ): boolean {
-  const same = (a: IAutoMovieAngleRange | null, b: IAutoMovieAngleRange | null): boolean =>
+  const same = (
+    a: IAutoMovieAngleRange | null,
+    b: IAutoMovieAngleRange | null,
+  ): boolean =>
     a === b || (a !== null && b !== null && a.min === b.min && a.max === b.max);
   return given.swingTwist !== null &&
     given.swingTwist !== undefined &&

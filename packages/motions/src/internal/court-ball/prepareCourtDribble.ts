@@ -10,10 +10,10 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanAuthoring } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanAuthoring";
-import { AutoMovieMotionHumanDominance } from "../../primitives/human/authoring/variation/AutoMovieMotionHumanDominance";
 import { AutoMovieMotionHumanEntry } from "../../primitives/human/authoring/navigation/AutoMovieMotionHumanEntry";
+import { AutoMovieMotionHumanAuthoring } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanPhases } from "../../primitives/human/authoring/timing/AutoMovieMotionHumanPhases";
+import { AutoMovieMotionHumanDominance } from "../../primitives/human/authoring/variation/AutoMovieMotionHumanDominance";
 import { defineHumanCuts } from "../action-cuts/defineHumanCuts";
 import { admitHumanEntryBase } from "../action-entry/admitHumanEntryBase";
 import { admitHumanEntryHeld } from "../action-entry/admitHumanEntryHeld";
@@ -173,7 +173,9 @@ export function prepareCourtDribble(
     {
       get stages(): IAutoMovieMotionHumanReach.IStage<string>[] {
         return [
-          ...pushes.flatMap((i: number): IAutoMovieMotionHumanReach.IStage<string>[] => [
+          ...pushes.flatMap((
+            i: number,
+          ): IAutoMovieMotionHumanReach.IStage<string>[] => [
             { type: "goal", goal: palm(0), start: `push${i}` },
             { type: "goal", goal: palm(stroke), start: `release${i}` },
           ]),

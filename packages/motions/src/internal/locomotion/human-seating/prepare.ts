@@ -243,7 +243,8 @@ export function prepare(
   const admit: ReturnType<typeof sitPlacePrepareReach> =
     sitPlacePrepareReach(body);
   const footReach = admit(seat, goal, feet, final.pitch);
-  if (!footReach.success) return { ...footReach, value: adjusted?.prefix ?? null };
+  if (!footReach.success)
+    return { ...footReach, value: adjusted?.prefix ?? null };
 
   const r: number = seatedRatio(body, seat, under);
   const prefix: number = adjusted?.prefix.end ?? 0;
@@ -269,7 +270,8 @@ export function prepare(
       unit: "s",
       open: "minimum",
     });
-    if (!duration.success) return { ...duration, value: adjusted?.prefix ?? null };
+    if (!duration.success)
+      return { ...duration, value: adjusted?.prefix ?? null };
     const bearingTime = admitHumanNumericRange("seatContact", contact, {
       kind: "range",
       minimum: 0,
@@ -277,10 +279,12 @@ export function prepare(
       unit: "s",
       open: "minimum",
     });
-    if (!bearingTime.success) return { ...bearingTime, value: adjusted?.prefix ?? null };
+    if (!bearingTime.success)
+      return { ...bearingTime, value: adjusted?.prefix ?? null };
     if (timing.commit !== undefined) {
       const commit = humanSeatingAdmitCommit(contact + prefix, timing.commit);
-      if (!commit.success) return { ...commit, value: adjusted?.prefix ?? null };
+      if (!commit.success)
+        return { ...commit, value: adjusted?.prefix ?? null };
     }
   }
   const across: number = HUMAN_SEATING_ACROSS * descent;
@@ -310,7 +314,8 @@ export function prepare(
       maximum: null,
       unit: "s",
     });
-    if (!crossingTime.success) return { ...crossingTime, value: adjusted?.prefix ?? null };
+    if (!crossingTime.success)
+      return { ...crossingTime, value: adjusted?.prefix ?? null };
   }
   const apart: number = Math.abs(
     body.rest[AutoMovieCoreBoneIndex.leftFoot]!.x - body.rest[AutoMovieCoreBoneIndex.rightFoot]!.x,
@@ -341,7 +346,9 @@ export function prepare(
   // A shrug changes the shoulder joint above the arm chain. Preserve that
   // frame at the cut and let it settle with the trunk's forward flexion.
   type Shoulder = ReturnType<ReturnType<typeof prepareBlendHumanJointBetween>>;
-  function shoulder(bone: "leftShoulder" | "rightShoulder"): Shoulder | undefined {
+  function shoulder(
+    bone: "leftShoulder" | "rightShoulder",
+  ): Shoulder | undefined {
     const from: readonly [number, number, number] = humanJointTriple(
       context.entry.pose.joints.find((joint: IAutoMovieJointPose): boolean =>
         joint.bone === bone,
@@ -356,7 +363,8 @@ export function prepare(
   }
   const leftShoulder: Shoulder | undefined = shoulder("leftShoulder");
   const rightShoulder: Shoulder | undefined = shoulder("rightShoulder");
-  const releasing: boolean = leftShoulder !== undefined || rightShoulder !== undefined;
+  const releasing: boolean = leftShoulder !== undefined ||
+    rightShoulder !== undefined;
   function legsAt(
     posture: IAutoMovieMotionHumanPosture,
     t: number,
@@ -364,8 +372,10 @@ export function prepare(
     if (releasing && t < flexed) {
       posture = { ...posture, joints: { ...posture.joints } };
       const weight: number = share(t / flexed);
-      if (leftShoulder !== undefined) posture.joints.leftShoulder = leftShoulder(weight);
-      if (rightShoulder !== undefined) posture.joints.rightShoulder = rightShoulder(weight);
+      if (leftShoulder !== undefined)
+        posture.joints.leftShoulder = leftShoulder(weight);
+      if (rightShoulder !== undefined)
+        posture.joints.rightShoulder = rightShoulder(weight);
     }
     const supported: IAutoMovieMotionHumanPosture = write === undefined
       ? {
@@ -405,7 +415,8 @@ export function prepare(
     context,
     seat,
   );
-  if (!received.success) return { ...received, value: adjusted?.prefix ?? null };
+  if (!received.success)
+    return { ...received, value: adjusted?.prefix ?? null };
   const warnings: IAutoMovieMotionError[] = [...(received.warnings ?? [])];
   function interrupted(
     failure: IAutoMovieResult.IFailure<unknown, IAutoMovieMotionError>,
@@ -422,9 +433,13 @@ export function prepare(
     // Bound after narrowing: the hoisted `trial` below reads it.
     const bearingSeat: IPrepareSeatedMaterialSeat = named;
     // Fit the terminal posture and its bearing before preparing descent.
-    function fit(pose: typeof final): IAutoMovieResult<IHumanSeatingPlanFit, IAutoMovieMotionError, null> {
+    function fit(
+      pose: typeof final,
+    ): IAutoMovieResult<IHumanSeatingPlanFit, IAutoMovieMotionError, null> {
       const read: ReturnType<typeof lower> = lower(pose);
-      function trial(y: number): IAutoMovieResult<IHumanSeatingPlanTrialResult, IAutoMovieMotionError, null> {
+      function trial(
+        y: number,
+      ): IAutoMovieResult<IHumanSeatingPlanTrialResult, IAutoMovieMotionError, null> {
         const posture: IAutoMovieMotionHumanPosture = read.terminal({
           ...nominal,
           y,
@@ -508,7 +523,9 @@ export function prepare(
         return interrupted(refuseHumanMotion(prepareSeatedMaterialRefusal("back", seat.backrest ?? "back"), context.offset + prefix + contact, seatFit.goal));
       const backrest: NonNullable<IPrepareSeatedMaterialSeat["back"]> =
         named.back;
-      function fitBack(lean: number): IAutoMovieResult<IHumanSeatingBackFit, IAutoMovieMotionError, null> {
+      function fitBack(
+        lean: number,
+      ): IAutoMovieResult<IHumanSeatingBackFit, IAutoMovieMotionError, null> {
         const tilted = fit({ ...final, pitch: -lean });
         if (!tilted.success) return tilted;
         return {
@@ -646,7 +663,10 @@ export function prepare(
   // After the hands have arrived and any ankle crossing has completed,
   // the planted lower body is the delivered seat key for the entire hold.
   function settled(t: number): boolean {
-    return t >= descent && (!crossed || (t - descent) / HUMAN_SEATING_CROSS >= 1);
+    return t >= descent &&
+      (!crossed ||
+      (t -
+      descent) / HUMAN_SEATING_CROSS >= 1);
   }
   const seatedKey: IAutoMovieMotionHumanPosture | undefined = settled(duration)
     ? lowered(duration, 1)
@@ -1117,7 +1137,9 @@ export function prepare(
       adjusted === undefined
         ? composed.value
         : prepareSitWorkingFeetPrepend(adjusted.prefix, composed.value),
-      (plan: IAutoMovieMotionHumanActionPlan): IAutoMovieMotionHumanActionPlan =>
+      (
+        plan: IAutoMovieMotionHumanActionPlan,
+      ): IAutoMovieMotionHumanActionPlan =>
         ({ ...plan, base, ...physics }),
     ),
   );

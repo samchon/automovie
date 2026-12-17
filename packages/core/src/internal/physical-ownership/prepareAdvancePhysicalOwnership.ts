@@ -8,14 +8,14 @@ import type {
 } from "@automovie/interface";
 
 import type {
+  IAutoMovieCorePhysicalBinding,
+} from "../../physics/constraint/IAutoMovieCorePhysicalBinding";
+import type {
   AutoMovieCorePhysics,
 } from "../../physics/dynamics/AutoMovieCorePhysics";
 import type {
   AutoMovieCoreXpbdBody,
 } from "../../physics/solver/AutoMovieCoreXpbdBody";
-import type {
-  IAutoMovieCorePhysicalBinding,
-} from "../../physics/constraint/IAutoMovieCorePhysicalBinding";
 import { powBinary64 } from "../binary64/binary64Operations";
 import { rotationVectorDerivative } from "../physical-rotation-vector/rotationVectorDerivative";
 import { rotationVectorExp } from "../physical-rotation-vector/rotationVectorExp";

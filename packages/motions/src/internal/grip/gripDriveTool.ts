@@ -44,7 +44,9 @@ export function gripDriveTool<Instant extends string>(
     holds: [humanHeldHold(context, grip.value)],
   });
   const warnings: IAutoMovieMotionError[] = [...(grip.warnings ?? [])];
-  function decline(failure: IAutoMovieResult.IFailure<null, IAutoMovieMotionError>): IAutoMovieResult.IFailure<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError> {
+  function decline(
+    failure: IAutoMovieResult.IFailure<null, IAutoMovieMotionError>,
+  ): IAutoMovieResult.IFailure<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError> {
     const carried: readonly IAutoMovieMotionError[] = [
       ...warnings,
       ...(failure.warnings ?? []),

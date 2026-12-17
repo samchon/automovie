@@ -6,7 +6,9 @@ import type { IAutoMovieHumanDigitTipCap } from "@automovie/interface";
  *
  * @param input The cap's inputs.
  */
-export function humanDigitTipCapStart(input: IAutoMovieHumanDigitTipCap.IInput): number {
+export function humanDigitTipCapStart(
+  input: IAutoMovieHumanDigitTipCap.IInput,
+): number {
   for (let s: number = input.from + 1; s < input.length; s += STEP)
     if (input.radius(s) >= input.length - s) return s;
   return input.length - 1;

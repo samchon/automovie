@@ -142,7 +142,8 @@ export function solidMeshConstraintsSplit(
     );
     const ordered: ISolidMeshConstraintsCut[] = [];
     for (const cut of cuts) {
-      const previous: ISolidMeshConstraintsCut | undefined = ordered[ordered.length - 1];
+      const previous: ISolidMeshConstraintsCut | undefined = ordered[ordered.length -
+        1];
       if (
         previous !== undefined &&
         previous.point[0] === cut.point[0] &&
@@ -174,7 +175,9 @@ export function solidMeshConstraintsSplit(
   // only touch imply an endpoint or a collinear pair. A vertical segment
   // inside a wider span still needs the exact orientation tests.
   const prepared: ISolidMeshConstraintsPreparedSubconstraint[] = edges.map(
-    (edge: IAutoMovieSolidMeshConstraints.IEdge): ISolidMeshConstraintsPreparedSubconstraint => {
+    (
+      edge: IAutoMovieSolidMeshConstraints.IEdge,
+    ): ISolidMeshConstraintsPreparedSubconstraint => {
       const a: Readonly<AutoMovieVector2Tuple> = vertices.get(edge.a)!;
       const target: Readonly<AutoMovieVector2Tuple> = vertices.get(edge.b)!;
       const b: Readonly<AutoMovieVector2Tuple> = [

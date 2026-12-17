@@ -11,9 +11,9 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieMotionHumanAuthoring } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanAuthoring";
-import { AutoMovieMotionHumanDefaults } from "../../primitives/human/authoring/variation/AutoMovieMotionHumanDefaults";
-import { AutoMovieMotionHumanPhases } from "../../primitives/human/authoring/timing/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanReach } from "../../primitives/human/authoring/reach/AutoMovieMotionHumanReach";
+import { AutoMovieMotionHumanPhases } from "../../primitives/human/authoring/timing/AutoMovieMotionHumanPhases";
+import { AutoMovieMotionHumanDefaults } from "../../primitives/human/authoring/variation/AutoMovieMotionHumanDefaults";
 import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import { selectHeldPropHand } from "../prop-custody/selectHeldPropHand";
 import { oppositeSide } from "./dress/oppositeSide";
@@ -53,7 +53,8 @@ export function dress(
 ): ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> {
   const params: IAutoMovieMotionHumanDress.IParams = context.params;
   const holder: AutoMovieHumanSide =
-    params.hand ?? selectHeldPropHand(context.entry.holds, params.prop, undefined);
+    params.hand ??
+      selectHeldPropHand(context.entry.holds, params.prop, undefined);
   const other: AutoMovieHumanSide = holder === "left" ? "right" : "left";
   const Other: "Left" | "Right" = other === "left" ? "Left" : "Right";
   // The head region the item is worn on: a hat on the crown, glasses on the
@@ -191,17 +192,20 @@ export function dress(
       })
     : prepareDressGrip(context, {
         clocks: [phases],
-        operands: [placed, {
-          type: "gripOn",
-          props: {
-            target: { type: "site", entity: params.prop, site: opposite },
-            side: other,
-            time: "strokeStart",
-            release: "stroke",
-            back: "end",
-            take: false,
+        operands: [
+          placed,
+          {
+            type: "gripOn",
+            props: {
+              target: { type: "site", entity: params.prop, site: opposite },
+              side: other,
+              time: "strokeStart",
+              release: "stroke",
+              back: "end",
+              take: false,
+            },
           },
-        }],
+        ],
       });
   return withContactWarnings(prepared, opposing, measured, timed);
 }

@@ -44,7 +44,10 @@ export function prepareHumanHandTraceElbow(
   side: AutoMovieHumanSide,
   surface: IAutoMovieMotionHumanHand.Surface,
   rule: IAutoMovieMotionHumanReach.IElbow,
-): (posture: IAutoMovieMotionHumanPosture, time: number) => IAutoMovieResult<ITraceElbowAt, IAutoMovieMotionError, null> {
+): (
+  posture: IAutoMovieMotionHumanPosture,
+  time: number,
+) => IAutoMovieResult<ITraceElbowAt, IAutoMovieMotionError, null> {
   const { body } = context;
   const limb = `${side}Arm` as const;
   const chain = body.chains[limb]!.chain;
@@ -104,7 +107,9 @@ export function prepareHumanHandTraceElbow(
     const rank: ReturnType<NonNullable<typeof strain>> | undefined = strain?.({
       posture,
     });
-    function bend({ position, rotation }: IAutoMovieRigidTransform): ReturnType<typeof locateHumanBend> {
+    function bend(
+      { position, rotation }: IAutoMovieRigidTransform,
+    ): ReturnType<typeof locateHumanBend> {
       if (hint !== undefined) return { success: true, value: hint };
       return locateHumanBend(rank?.({ point: position, rotation }) ??
         level!({ posture, point: position, rotation }), context, time, position);
@@ -120,20 +125,24 @@ export function prepareHumanHandTraceElbow(
         const desired: IAutoMovieResult<IAutoMovieVector3, IAutoMovieMotionError, null> = bend(wrist);
         if (!desired.success) return desired;
         const trial: ReturnType<typeof at> = at(desired.value);
-        if (!trial.success || hint !== undefined) return withContactWarnings(trial, desired);
+        if (!trial.success || hint !== undefined)
+          return withContactWarnings(trial, desired);
         // A projected hand can give way in rotation. Refit the elbow under
         // the attained turn before the caller measures the material point.
         const reached: IAutoMovieResult<IAutoMovieVector3, IAutoMovieMotionError, null> = bend({
           position: wrist.position,
           rotation: trial.value.shown.wrist.rotation,
         });
-        if (!reached.success) return withContactWarnings(reached, desired, trial);
+        if (!reached.success)
+          return withContactWarnings(reached, desired, trial);
         return AutoMovieCoreVector3.distance(desired.value, reached.value) >
           AutoMovieCoreFilmTolerance.REFINEMENT / 2
           ? withContactWarnings(at(reached.value), desired, trial, reached)
           : withContactWarnings({ success: true, value: trial.value }, desired, trial, reached);
 
-        function at(bend: IAutoMovieVector3): IAutoMovieResult<ITraceArmTrial, IAutoMovieMotionError, null> {
+        function at(
+          bend: IAutoMovieVector3,
+        ): IAutoMovieResult<ITraceArmTrial, IAutoMovieMotionError, null> {
           context.work?.({
             kind: "fit",
             operation: "fitHumanLimb",
@@ -178,7 +187,10 @@ export function prepareHumanHandTraceElbow(
         else {
           const placed: IAutoMovieResult<IAutoMovieVector3, IAutoMovieMotionError, null> = bend(wrist);
           if (!placed.success) {
-            if (placed.errors.some(({ kind }: IAutoMovieMotionError): boolean => kind !== "reach")) return placed;
+            if (
+              placed.errors.some(({ kind }: IAutoMovieMotionError): boolean => kind !== "reach")
+            )
+              return placed;
             // The caller can refine an intermediate pose before refusing the course.
             return withContactWarnings({ success: true, value: placed.errors }, placed);
           }
@@ -187,7 +199,8 @@ export function prepareHumanHandTraceElbow(
         }
         if (gap > AutoMovieCoreFilmTolerance.REFINEMENT)
           return { success: true, value: `the displayed elbow misses the ${rule.type} rule by ${(gap * 1000).toFixed(3)} mm`, ...(warnings === undefined ? {} : { warnings }) };
-        if (tangle(bones) > 0) return { success: true, value: "the displayed arm crosses the body's clearance", ...(warnings === undefined ? {} : { warnings }) };
+        if (tangle(bones) > 0)
+          return { success: true, value: "the displayed arm crosses the body's clearance", ...(warnings === undefined ? {} : { warnings }) };
         return { success: true, value: undefined, ...(warnings === undefined ? {} : { warnings }) };
       },
     } };
@@ -209,7 +222,10 @@ interface ITraceElbowAt {
     lay: (seed: IAutoMovieSwivelSeed) => IAutoMovieMotionHumanPosture,
   ) => IAutoMovieResult<ITraceArmTrial, IAutoMovieMotionError, null>;
   read: (laid: IAutoMovieMotionHumanPosture) => ITraceArmRead;
-  problem: (laid: IAutoMovieMotionHumanPosture, shown: ITraceArmRead) => IAutoMovieResult<string | readonly IAutoMovieMotionError[] | undefined, IAutoMovieMotionError, null>;
+  problem: (
+    laid: IAutoMovieMotionHumanPosture,
+    shown: ITraceArmRead,
+  ) => IAutoMovieResult<string | readonly IAutoMovieMotionError[] | undefined, IAutoMovieMotionError, null>;
 }
 
 interface ITraceArmTrial {

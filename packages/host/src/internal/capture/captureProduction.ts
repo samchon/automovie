@@ -1,19 +1,19 @@
 import type {
-  IAutoMovieVideoEncodingError,
-  IAutoMovieInspectionViewError,
-  IAutoMovieConstraintError,
   IAutoMovieCaptureAdmissionError,
-  IAutoMovieResult,
   IAutoMovieCaptureCompleteRecord,
   IAutoMovieCaptureStorage,
   IAutoMovieCaptureVideoSource,
+  IAutoMovieConstraintError,
+  IAutoMovieInspectionViewError,
+  IAutoMovieResult,
+  IAutoMovieVideoEncodingError,
 } from "@automovie/interface";
 import type * as Render from "@automovie/render";
 import * as fs from "node:fs/promises";
 import * as path from "node:path";
 
-import { AutoMovieHostCaptureSession } from "../../capture/AutoMovieHostCaptureSession";
 import type { AutoMovieHostCapture } from "../../capture/AutoMovieHostCapture";
+import { AutoMovieHostCaptureSession } from "../../capture/AutoMovieHostCaptureSession";
 import { resolveFfmpeg } from "../ffmpeg/resolveFfmpeg";
 import { runFfmpeg } from "../ffmpeg/runFfmpeg";
 import { hashFile } from "../file/hashFile";

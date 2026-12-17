@@ -20,8 +20,14 @@ import { pointTriangleSquaredDistance } from "./pointTriangleSquaredDistance";
  * in contact return 0. `x` holds a point and triangle corners, or two edges'
  * endpoints, in XYZ order. Overwrites both arrays.
  */
-export function additiveImpact(x: Float64Array, dx: Float64Array, edges: boolean): number {
-  let squared: number = edges ? edgeEdgeSquaredDistance(x) : pointTriangleSquaredDistance(x);
+export function additiveImpact(
+  x: Float64Array,
+  dx: Float64Array,
+  edges: boolean,
+): number {
+  let squared: number = edges
+    ? edgeEdgeSquaredDistance(x)
+    : pointTriangleSquaredDistance(x);
   if (!(squared > 0)) return 0;
   for (let k: number = 0; k < 3; ++k) {
     const mean: number = (dx[k]! + dx[k + 3]! + dx[k + 6]! + dx[k + 9]!) / 4;
@@ -30,7 +36,9 @@ export function additiveImpact(x: Float64Array, dx: Float64Array, edges: boolean
   const first: number = dx[0]! * dx[0]! + dx[1]! * dx[1]! + dx[2]! * dx[2]!;
   const second: number = dx[3]! * dx[3]! + dx[4]! * dx[4]! + dx[5]! * dx[5]!;
   const third: number = dx[6]! * dx[6]! + dx[7]! * dx[7]! + dx[8]! * dx[8]!;
-  const fourth: number = dx[9]! * dx[9]! + dx[10]! * dx[10]! + dx[11]! * dx[11]!;
+  const fourth: number = dx[9]! * dx[9]! +
+    dx[10]! * dx[10]! +
+    dx[11]! * dx[11]!;
   const length: number = edges
     ? Math.sqrt(Math.max(first, second)) + Math.sqrt(Math.max(third, fourth))
     : Math.sqrt(first) + Math.sqrt(Math.max(second, third, fourth));
@@ -44,7 +52,8 @@ export function additiveImpact(x: Float64Array, dx: Float64Array, edges: boolean
     const rest: number = 1 - time;
     const step: number = Math.min(0.9 * distance / length, rest);
     for (let i: number = 0; i < 12; ++i) x[i]! += step * dx[i]!;
-    squared = edges ? edgeEdgeSquaredDistance(x) : pointTriangleSquaredDistance(x);
+    squared =
+      edges ? edgeEdgeSquaredDistance(x) : pointTriangleSquaredDistance(x);
     // A zero edge distance can only be a line distance between nearly
     // parallel edges, since steps stop short of contact; measure endpoints.
     if (edges && !(squared > 0))
@@ -87,7 +96,12 @@ function separated(
     const ax: number = x[0]! - x[6]!;
     const ay: number = x[1]! - x[7]!;
     const az: number = x[2]! - x[8]!;
-    const along: number = (ax * ux + ay * uy + az * uz) / (ux * ux + uy * uy + uz * uz);
+    const along: number = (ax * ux +
+      ay * uy +
+      az * uz) /
+      (ux * ux +
+      uy * uy +
+      uz * uz);
     nx = ax - along * ux;
     ny = ay - along * uy;
     nz = az - along * uz;
@@ -98,13 +112,17 @@ function separated(
     const ex: number = x[b]! - x[a]!;
     const ey: number = x[b + 1]! - x[a + 1]!;
     const ez: number = x[b + 2]! - x[a + 2]!;
-    if (clears(x, dx, edges, gap, ey * nz - ez * ny, ez * nx - ex * nz, ex * ny - ey * nx))
+    if (
+      clears(x, dx, edges, gap, ey * nz - ez * ny, ez * nx - ex * nz, ex * ny - ey * nx)
+    )
       return true;
   }
   const split: number = edges ? 6 : 3;
   for (let a: number = 0; a < split; a += 3)
     for (let b: number = split; b < 12; b += 3)
-      if (clears(x, dx, edges, gap, x[a]! - x[b]!, x[a + 1]! - x[b + 1]!, x[a + 2]! - x[b + 2]!))
+      if (
+        clears(x, dx, edges, gap, x[a]! - x[b]!, x[a + 1]! - x[b + 1]!, x[a + 2]! - x[b + 2]!)
+      )
         return true;
   return false;
 }
@@ -138,8 +156,16 @@ function clears(
       const start: number = px + py + pz;
       if (sign === 0) sign = Math.sign(start);
       const error: number = 16 * Number.EPSILON *
-        (Math.abs(px) + Math.abs(py) + Math.abs(pz) + Math.abs(tx) + Math.abs(ty) + Math.abs(tz));
-      if (!(sign * start + Math.min(0, sign * (tx + ty + tz)) > threshold + error))
+        (Math.abs(px) +
+          Math.abs(py) +
+          Math.abs(pz) +
+          Math.abs(tx) +
+          Math.abs(ty) +
+          Math.abs(tz));
+      if (
+        !(sign * start + Math.min(0, sign * (tx + ty + tz)) >
+        threshold + error)
+      )
         return false;
     }
   return true;

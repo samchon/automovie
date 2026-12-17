@@ -44,9 +44,16 @@ export function skirtPlanes(
   // Sample the whole hanging span independently of tessellation, as in
   // Humanoit's skirt guide. Keep every mesh station and use all clipped
   // skin vertices below to certify extrema between the sampled planes.
-  const guides = contours ? Array.from({ length: 31 }, (_, i) => drops.at(-1)! * (i+1) / 32) : [];
+  const guides = contours
+    ? Array.from({ length: 31 }, (_, i) => drops.at(-1)! * (i + 1) / 32)
+    : [];
   const sections: IAutoMovieVector2[][] | null =
-    skirtSections(wearer, waist, [...drops, ...guides, floor, -clearance], points);
+    skirtSections(
+      wearer,
+      waist,
+      [...drops, ...guides, floor, -clearance],
+      points,
+    );
   if (!sections) return null;
   const top: IAutoMovieVector2[] = sections.pop()!;
   const bottom: IAutoMovieVector2[] = sections.pop()!;
@@ -74,17 +81,24 @@ export function skirtPlanes(
       const b: number = (row - 1) * columns + (j + 1) % columns;
       const corners: number[] = [a, b, a + columns, b + columns];
       // Horizontal normal to the average of the two oriented row chords.
-      const dx: number = p[3 * b]! - p[3 * a]! + p[3 * (b + columns)]! - p[3 * (a + columns)]!;
+      const dx: number = p[3 *
+        b]! - p[3 *
+        a]! + p[3 *
+        (b +
+        columns)]! -
+        p[3 *
+        (a +
+        columns)]!;
       const dz: number = p[3 * b + 2]! - p[3 * a + 2]! +
         p[3 * (b + columns) + 2]! - p[3 * (a + columns) + 2]!;
       const chord: number = Math.hypot(dx, dz);
       const nx: number = -dz / chord;
       const nz: number = dx / chord;
       function radius(section: readonly IAutoMovieVector2[]): number {
-        let r: number = -Infinity;
-        for (const p of section) r = Math.max(r, nx * p.x + nz * p.y);
-        return r;
-      }
+      let r: number = -Infinity;
+      for (const p of section) r = Math.max(r, nx * p.x + nz * p.y);
+      return r;
+    }
       let low: number = drops[row - 1]!;
       let high: number = drops[row]!;
       const target: number = (low + high) / 2;
@@ -104,7 +118,11 @@ export function skirtPlanes(
         offset = -Infinity;
         let selected: number = -1;
         for (let k: number = 0; k < points.length; k += 3) {
-          const projection: number = nx * points[k]! + slope * points[k + 1]! + nz * points[k + 2]!;
+          const projection: number = nx * points[k]! +
+            slope * points[k +
+            1]! +
+            nz * points[k +
+            2]!;
           if (projection > offset) {
             offset = projection;
             selected = k;
@@ -114,7 +132,9 @@ export function skirtPlanes(
         const depth: number = -points[selected + 1]!;
         if (!Number.isFinite(lower) || !Number.isFinite(upper) || depth === target ||
             depth === low || depth === high) break;
-        const value: number = nx * points[selected]! + nz * points[selected + 2]!;
+        const value: number = nx * points[selected]! +
+          nz * points[selected +
+          2]!;
         // A comparison against both endpoints in binary64 may repeat
         // a collinear pivot. Discard the refinement, never the bound.
         const scale: number = Math.abs(lower) + Math.abs(upper) +

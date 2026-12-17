@@ -13,5 +13,6 @@ import { HUMAN_STERNAL_NOTCH_PROFILE_UPPER } from "./HUMAN_STERNAL_NOTCH_PROFILE
  * @returns The height over the wall, mm; negative (a hollow).
  */
 export function humanSternalNotchProfileHeight(u: number, v: number): number {
-  return -HUMAN_STERNAL_NOTCH_PROFILE_DEPTH * humanTrunkFeatureProfileBump(humanTrunkFeatureProfileRho(u, v, HUMAN_STERNAL_NOTCH_PROFILE_HALF, HUMAN_STERNAL_NOTCH_PROFILE_LOWER, HUMAN_STERNAL_NOTCH_PROFILE_UPPER));
+  return -HUMAN_STERNAL_NOTCH_PROFILE_DEPTH *
+    humanTrunkFeatureProfileBump(humanTrunkFeatureProfileRho(u, v, HUMAN_STERNAL_NOTCH_PROFILE_HALF, HUMAN_STERNAL_NOTCH_PROFILE_LOWER, HUMAN_STERNAL_NOTCH_PROFILE_UPPER));
 }

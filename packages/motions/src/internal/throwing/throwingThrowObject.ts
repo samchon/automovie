@@ -54,7 +54,10 @@ export function throwingThrowObject(
     ? admitHumanEntryFreeHand(context, { side, axis: "side" })
     : admitHumanEntryHeld(context, { prop: ball, side, axis: "ball" });
   if (!hand.success) return hand;
-  if (ball !== undefined && AutoMovieMotionHumanEntry.holding(context, ball).length > 1)
+  if (
+    ball !== undefined &&
+    AutoMovieMotionHumanEntry.holding(context, ball).length > 1
+  )
       return refuseHumanMotion({
         kind: "affordance",
         axis: "ball",

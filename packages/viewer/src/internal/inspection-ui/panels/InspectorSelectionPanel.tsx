@@ -123,7 +123,10 @@ const DISCLOSURE: number = 16;
 /**
  * Whether a node or any node under it matches the filter.
  */
-function shown(node: IAutoMovieViewerInspectorPathNode, needle: string): boolean {
+function shown(
+  node: IAutoMovieViewerInspectorPathNode,
+  needle: string,
+): boolean {
   return (
     needle === "" ||
     node.path.toLowerCase().includes(needle) ||

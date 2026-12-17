@@ -24,7 +24,9 @@ export function prepareArcRotation(
   start: number,
   end: number,
   heading: IAutoMovieQuaternion,
-  beneath: (t: number) => IAutoMovieResult<IAutoMovieMotionHumanPosture, IAutoMovieMotionError, null>,
+  beneath: (
+    t: number,
+  ) => IAutoMovieResult<IAutoMovieMotionHumanPosture, IAutoMovieMotionError, null>,
   parts: readonly IAutoMovieMotionHumanPreparedPart[],
 ): IAutoMovieResult<IAutoMovieMotionHumanPreparedCurve, IAutoMovieMotionError, IAutoMovieMotionHumanPreparedCurve | null> {
   // At the end the arc stops writing. Use its side of any change there.
@@ -32,7 +34,9 @@ export function prepareArcRotation(
     end === Infinity
       ? Number.MAX_VALUE
       : AutoMovieCoreMath.adjacentFloat64(end, false);
-  function at(t: number): IAutoMovieResult<IAutoMovieQuaternion, IAutoMovieMotionError, null> {
+  function at(
+    t: number,
+  ): IAutoMovieResult<IAutoMovieQuaternion, IAutoMovieMotionError, null> {
     if (t === start) return { success: true, value: heading };
     const pose: ReturnType<typeof beneath> = beneath(t === end ? insideEnd : t);
     return pose.success
@@ -71,7 +75,10 @@ export function prepareArcRotation(
     times: instants.filter(
       (time: number, i: number): boolean => time !== instants[i - 1],
     ),
-    error: (keys: readonly IAutoMovieQuaternion[], times: readonly number[]): HumanFittedKeyProbe<IAutoMovieQuaternion> => {
+    error: (
+      keys: readonly IAutoMovieQuaternion[],
+      times: readonly number[],
+    ): HumanFittedKeyProbe<IAutoMovieQuaternion> => {
       rotation = prepareHumanCurve({
         type: "rotation",
         keys: times.map(
@@ -81,7 +88,9 @@ export function prepareArcRotation(
       });
       const read: (t: number) => IAutoMovieQuaternion =
         prepareReadPreparedRotation(rotation);
-      return (t: number): ReturnType<HumanFittedKeyProbe<IAutoMovieQuaternion>> => {
+      return (
+        t: number,
+      ): ReturnType<HumanFittedKeyProbe<IAutoMovieQuaternion>> => {
         const actual: ReturnType<typeof at> = at(t);
         if (!actual.success) return actual;
         const key: IAutoMovieQuaternion = actual.value;
@@ -93,6 +102,7 @@ export function prepareArcRotation(
       };
     },
   });
-  if (!fitted.success && fitted.value === null) return { ...fitted, value: null };
+  if (!fitted.success && fitted.value === null)
+    return { ...fitted, value: null };
   return { ...fitted, value: rotation };
 }

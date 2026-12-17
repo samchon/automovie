@@ -1,7 +1,10 @@
 import type { ISkirtPlane } from "./ISkirtPlane";
 
 /** Smallest signed separating-plane distance over the sewn triangles. */
-export function skirtGap(planes: readonly ISkirtPlane[], p: Float64Array): number | null {
+export function skirtGap(
+  planes: readonly ISkirtPlane[],
+  p: Float64Array,
+): number | null {
   if (!planes.length) return null;
   let gap: number = Infinity;
   for (const { x, y, z, offset, corners, weights } of planes) {

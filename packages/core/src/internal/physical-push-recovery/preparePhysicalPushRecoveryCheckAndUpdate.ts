@@ -1,6 +1,6 @@
+import type { AutoMovieCorePhysicalPlanarPolygon } from "../../physics/collision/AutoMovieCorePhysicalPlanarPolygon";
 import type { AutoMovieCorePhysicalFootstepAdjustor } from "../../physics/dynamics/AutoMovieCorePhysicalFootstepAdjustor";
 import type { AutoMovieCorePhysicalOneStepCaptureRegion } from "../../physics/dynamics/AutoMovieCorePhysicalOneStepCaptureRegion";
-import type { AutoMovieCorePhysicalPlanarPolygon } from "../../physics/collision/AutoMovieCorePhysicalPlanarPolygon";
 import type { AutoMovieCorePhysicalPushRecovery } from "../../physics/dynamics/AutoMovieCorePhysicalPushRecovery";
 import { advanceGlitchFilter } from "../glitch-filter/advanceGlitchFilter";
 import { glitchFilterTicks } from "../glitch-filter/glitchFilterTicks";
@@ -18,7 +18,9 @@ export function preparePhysicalPushRecoveryCheckAndUpdate(
   region: AutoMovieCorePhysicalOneStepCaptureRegion.IPrepareInput,
 ): (
   foot: readonly AutoMovieCorePhysicalPlanarPolygon.IPoint[],
-) => (input: AutoMovieCorePhysicalPushRecovery.ICheckAndUpdateInput) => AutoMovieCorePhysicalPushRecovery.ICheckAndUpdateResult {
+) => (
+  input: AutoMovieCorePhysicalPushRecovery.ICheckAndUpdateInput,
+) => AutoMovieCorePhysicalPushRecovery.ICheckAndUpdateResult {
   const window: number = glitchFilterTicks(
     PHYSICAL_PUSH_RECOVERY_SAFE_WINDOW,
     periods.period,
@@ -34,7 +36,9 @@ export function preparePhysicalPushRecoveryCheckAndUpdate(
     const at = prepareFoot(foot);
     const support: AutoMovieCorePhysicalPlanarPolygon.IPoint =
       planarPolygonCentroid(foot);
-    return (input: AutoMovieCorePhysicalPushRecovery.ICheckAndUpdateInput): AutoMovieCorePhysicalPushRecovery.ICheckAndUpdateResult => {
+    return (
+      input: AutoMovieCorePhysicalPushRecovery.ICheckAndUpdateInput,
+    ): AutoMovieCorePhysicalPushRecovery.ICheckAndUpdateResult => {
       const { capture, omega }: AutoMovieCorePhysicalPushRecovery.ICheckAndUpdateInput = input;
       const remaining: number = input.remaining ?? 1.0;
       const compute = at({ capture, omega });
@@ -47,7 +51,9 @@ export function preparePhysicalPushRecoveryCheckAndUpdate(
       );
       const region: AutoMovieCorePhysicalPlanarPolygon.IPoint[] =
         preferred.region ?? compute(preferred.time);
-      function kept(state: AutoMovieCorePhysicalPushRecovery.IState): AutoMovieCorePhysicalPushRecovery.ICheckAndUpdateResult {
+      function kept(
+        state: AutoMovieCorePhysicalPushRecovery.IState,
+      ): AutoMovieCorePhysicalPushRecovery.ICheckAndUpdateResult {
         return {
           state,
           position: { ...input.position },
@@ -64,7 +70,8 @@ export function preparePhysicalPushRecoveryCheckAndUpdate(
             window,
           }),
         });
-      if (remaining < PHYSICAL_PUSH_RECOVERY_MINIMUM_TIME_TO_REPLAN) return kept({ ...input.state });
+      if (remaining < PHYSICAL_PUSH_RECOVERY_MINIMUM_TIME_TO_REPLAN)
+        return kept({ ...input.state });
       if (input.state.recovering) return kept({ ...input.state });
       const adjusted: AutoMovieCorePhysicalFootstepAdjustor.IResult =
         preparePhysicalFootstepAdjustorAdjust({

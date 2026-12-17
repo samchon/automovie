@@ -1,9 +1,12 @@
-import type { IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanKneel } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanKneel,
+} from "@automovie/interface";
 
 import { UPPER_BODY_YIELDS } from "../entry-support/UPPER_BODY_YIELDS";
-import { compileEverydayKneel } from "./compileEverydayKneel";
 import { KNEEL_BALANCE } from "./KNEEL_BALANCE";
 import { KNEEL_INTERRUPTS } from "./KNEEL_INTERRUPTS";
+import { compileEverydayKneel } from "./compileEverydayKneel";
 
 /**
  * Lower onto the requested knee support, hold, and rise if requested.

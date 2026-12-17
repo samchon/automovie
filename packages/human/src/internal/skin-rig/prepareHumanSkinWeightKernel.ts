@@ -133,7 +133,9 @@ export function prepareHumanSkinWeightKernel(
     height,
   );
   const left = rig.bilateral
-    ? prepareCanonicalSide((joint: AutoMovieSkinJoint): AutoMovieVector3Tuple => {
+    ? prepareCanonicalSide((
+      joint: AutoMovieSkinJoint,
+    ): AutoMovieVector3Tuple => {
         const point: AutoMovieVector3Tuple = rig.jointPositions.get(swapSkinJointSide(joint))!;
         return [point[0], point[1], -point[2]];
       }, height)
@@ -297,7 +299,9 @@ function prepareCanonicalSide(
   const distal: ReturnType<typeof prepareHumanSkinProjection>[] = [];
   for (const [s0, s1, s2] of DIGIT_SLOTS) {
     const middle: AutoMovieVector3Tuple = pos(CANONICAL_JOINTS[s1]!);
-    proximal.push(prepareHumanSkinProjection(pos(CANONICAL_JOINTS[s0]!), middle));
+    proximal.push(
+      prepareHumanSkinProjection(pos(CANONICAL_JOINTS[s0]!), middle),
+    );
     distal.push(prepareHumanSkinProjection(middle, pos(CANONICAL_JOINTS[s2]!)));
   }
 
@@ -440,10 +444,7 @@ function prepareCanonicalSide(
     );
     addRight(J_RIGHT_LOWER_ARM, armShare * wLaTotal * laTwistDistal);
 
-    addRight(
-      J_RIGHT_HAND,
-      armShare * distalArmShare * pastElbow * pastWrist,
-    );
+    addRight(J_RIGHT_HAND, armShare * distalArmShare * pastElbow * pastWrist);
   }
 
   function hipLegShare(px: number, py: number, pz: number): number {
@@ -615,17 +616,10 @@ function prepareCanonicalSide(
       py > upperArm[1] - 0.3 * humerusLen && py < neck[1] + 0.08
         ? trunkRem * shoulderGirdleShare(py, pz)
         : 0;
-    addAxialWeights(
-      px,
-      py,
-      pz,
-      trunkRem - girdle,
-      kind === KIND_TRUNK_LINING,
-    );
+    addAxialWeights(px, py, pz, trunkRem - girdle, kind === KIND_TRUNK_LINING);
     addRight(J_RIGHT_SHOULDER, girdle);
     addArmWeights(py, pz, armW);
-    if (legW > 1e-9)
-      addLegWeights(px, py, pz, legW, projectThigh(px, py, pz));
+    if (legW > 1e-9) addLegWeights(px, py, pz, legW, projectThigh(px, py, pz));
   }
 
   return {
@@ -658,8 +652,7 @@ function classifyOwner(owner: string, bilateral: boolean): number {
     kind = KIND_DIGIT_INDEX;
   else if (low.includes("middle") && !low.includes("toe"))
     kind = KIND_DIGIT_MIDDLE;
-  else if (low.includes("ring") && !low.includes("toe"))
-    kind = KIND_DIGIT_RING;
+  else if (low.includes("ring") && !low.includes("toe")) kind = KIND_DIGIT_RING;
   else if (
     (low.includes("pinky") || low.includes("little")) &&
     !low.includes("toe")
@@ -695,7 +688,9 @@ function classifyOwner(owner: string, bilateral: boolean): number {
   // attached to the same skeleton branch on either side of that plane.
   const side: number = isMirror || (bilateral && /(?:^|\.)left(?:\.|$)/u.test(low))
     ? 1
-    : bilateral && /(?:^|\.)right(?:\.|$)/u.test(low) ? 2 : 0;
+    : bilateral && /(?:^|\.)right(?:\.|$)/u.test(low)
+      ? 2
+      : 0;
   return (kind << 2) | side;
 }
 

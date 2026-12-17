@@ -11,8 +11,8 @@ import {
   AutoMovieMotionHumanPhases,
 } from "../../primitives/human/authoring";
 import type { AutoMovieMotionHumanTasks } from "../../templates/everyday/tasks/AutoMovieMotionHumanTasks";
-import { humanStrokeSideOf } from "../repeat-placement/humanStrokeSideOf";
 import { prepareHumanEnteredWithTail } from "../part-composition/prepareHumanEnteredWithTail";
+import { humanStrokeSideOf } from "../repeat-placement/humanStrokeSideOf";
 import { PAINT_STROKE } from "./PAINT_STROKE";
 import type { PaintStrokePhase } from "./PaintStrokePhase";
 
@@ -51,7 +51,12 @@ export function prepareHumanPaintStroke(
     operands: [
       {
         type: "custodyCarry",
-        props: { prop: brush, sides: [holder.value], start: "start", end: "end" },
+        props: {
+          prop: brush,
+          sides: [holder.value],
+          start: "start",
+          end: "end",
+        },
       },
       {
         type: "traceAlong",

@@ -96,43 +96,55 @@ export function prepareHumanKissHand(
         decisive: "contact",
         parts: [
           kisses
-            ? prepareHumanOperand(context, phases, "trunkHead", {
-                type: "trunkHead",
-                props: {
-                  goal: {
-                    effector: { type: "head", point: "mouth" },
-                    target,
-                    align: "contact",
-                  },
-                  start: "start",
-                  time: "contact",
-                  holdEnd: "part",
-                  end: "end",
-                  lean: true,
-                  ...(turn === 0 ? {} : { turn }),
-                },
-              }, 0)
-            : prepareHumanOperand(context, phases, "reachArm", {
-                type: "reachArm",
-                props: {
-                  side,
-                  stages: [
-                    {
-                      type: "goal",
-                      goal: {
-                        effector: { type: "hand", side, surface: "handBack" },
-                        target,
-                        align: "frame",
-                      },
-                      start: "contact",
-                      end: "part",
-                      touch: true,
+            ? prepareHumanOperand(
+                context,
+                phases,
+                "trunkHead",
+                {
+                  type: "trunkHead",
+                  props: {
+                    goal: {
+                      effector: { type: "head", point: "mouth" },
+                      target,
+                      align: "contact",
                     },
-                  ],
-                  back: "end",
-                  shape: "flat",
+                    start: "start",
+                    time: "contact",
+                    holdEnd: "part",
+                    end: "end",
+                    lean: true,
+                    ...(turn === 0 ? {} : { turn }),
+                  },
                 },
-              }, 0),
+                0,
+              )
+            : prepareHumanOperand(
+                context,
+                phases,
+                "reachArm",
+                {
+                  type: "reachArm",
+                  props: {
+                    side,
+                    stages: [
+                      {
+                        type: "goal",
+                        goal: {
+                          effector: { type: "hand", side, surface: "handBack" },
+                          target,
+                          align: "frame",
+                        },
+                        start: "contact",
+                        end: "part",
+                        touch: true,
+                      },
+                    ],
+                    back: "end",
+                    shape: "flat",
+                  },
+                },
+                0,
+              ),
         ],
       },
     },

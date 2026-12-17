@@ -10,7 +10,10 @@ import { refuseHumanMotion } from "../../../human-refusal-diagnostics/refuseHuma
 import { toHumanMotionError } from "../../../human-refusal-diagnostics/toHumanMotionError";
 
 /** Read the instrument prop, or refuse a missing one. */
-export function instrumentProp(context: IAutoMovieMotionHumanActionContext, subject: string): IAutoMovieResult<IAutoMovieMotionHumanPropReader, IAutoMovieMotionError, null> {
+export function instrumentProp(
+  context: IAutoMovieMotionHumanActionContext,
+  subject: string,
+): IAutoMovieResult<IAutoMovieMotionHumanPropReader, IAutoMovieMotionError, null> {
   try {
     return { success: true, value: context.prop(subject) };
   } catch (error: unknown) {

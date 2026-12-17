@@ -32,7 +32,8 @@ export function humanNativeScaleProfileCentre(
   function read(k: 0 | 1, station: number): [number, number, number] {
     const end: number | null =
       station < first ? first : station > last ? last : null;
-    if (end === null) return AutoMovieCoreNaturalSpline.read(splines[k]!, station);
+    if (end === null)
+      return AutoMovieCoreNaturalSpline.read(splines[k]!, station);
     const [value, slope]: [number, number, number] =
       AutoMovieCoreNaturalSpline.read(splines[k]!, end);
     return [value + slope * (station - end), slope, 0];

@@ -6,6 +6,9 @@ import { humanPathRunsIdentity } from "../../kinematics/path-runs/humanPathRunsI
 /**
  * Whether a family's runs at the person are the reference's, number for number: its path is then the placed path itself.
  */
-export function humanF1NativePathUnchanged(prior: IAutoMovieHumanConicLoft.IFamily, placed: IAutoMovieHumanConicLoft.IFamily): boolean {
+export function humanF1NativePathUnchanged(
+  prior: IAutoMovieHumanConicLoft.IFamily,
+  placed: IAutoMovieHumanConicLoft.IFamily,
+): boolean {
   return humanMaterialPathMap(prior, placed) === humanPathRunsIdentity;
 }

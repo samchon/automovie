@@ -45,7 +45,10 @@ export function verifyGltfObservations(
   if (observations) {
     const value: number[] = new Array<number>(width);
     for (let row: number = 0; row < track.observed!; row += width + 1) {
-      for (let i: number = 0; i < width; ++i) value[i] = observations[row + 1 + i]!;
+      for (let i: number = 0; i < width; ++i)
+        value[i] = observations[row +
+        1 +
+        i]!;
       check(observations[row]!, value);
     }
   } else if (samples) {
@@ -58,9 +61,16 @@ export function verifyGltfObservations(
       evidence: [{ ...evidence, maximum,
         witness: ["observed-curve", channel.interpolation, "local-second", String(witness), "keys", String(times.length)] }],
     };
-  return contradiction === undefined ? null :
-    exportError("binding", JSON.stringify(outcome.source), contradiction, "A consistent " + channel.interpolation + " channel",
-      "An observed value contradicts the declared interpolation.", "Declare all keys or use an accurate sampled evaluator.");
+  return contradiction === undefined
+    ? null
+    : exportError(
+        "binding",
+        JSON.stringify(outcome.source),
+        contradiction,
+        "A consistent " + channel.interpolation + " channel",
+        "An observed value contradicts the declared interpolation.",
+        "Declare all keys or use an accurate sampled evaluator.",
+      );
 
   function check(time: number, observed: number[]): void {
     const seconds: number = time - start;
@@ -72,7 +82,9 @@ export function verifyGltfObservations(
     if (channel.interpolation === "STEP") {
       const held: number[] = track.keys.get(ordered[left]!)!;
       if (gltfTrackError(track, held, observed) !== 0) contradiction ??= time;
-      for (let k: number = 0; k < width; ++k) actual[k] = data[width * left + k]!;
+      for (let k: number = 0; k < width; ++k)
+        actual[k] = data[width * left +
+        k]!;
     } else if (channel.interpolation === "CUBICSPLINE") {
       // Cubic admission requires exact FLOAT times, values and tangents.
       const a: number = width * (3 * left + 1);
@@ -83,8 +95,14 @@ export function verifyGltfObservations(
         const y: number = data[b + k]!;
         const m: number = duration * data[a + width + k]!;
         const n: number = duration * data[b - width + k]!;
-        scale = Math.max(scale, Math.abs(x) + Math.abs(y) + Math.abs(m) + Math.abs(n));
-        const value: number = v * v * ((1 + 2 * u) * x + u * m) + u * u * ((1 + 2 * v) * y - v * n);
+        scale =
+          Math.max(scale, Math.abs(x) + Math.abs(y) + Math.abs(m) + Math.abs(n));
+        const value: number = v * v * ((1 +
+          2 * u) * x +
+          u * m) +
+          u * u * ((1 +
+          2 * v) * y -
+          v * n);
         actual[k] = value;
         declared[k] = value;
       }
@@ -95,8 +113,17 @@ export function verifyGltfObservations(
         const hi: number = Math.min(lo + 1, ordered.length - 1);
         const a: number[] = track.keys.get(ordered[lo]!)!;
         const b: number[] = track.keys.get(ordered[hi]!)!;
-        interpolate(declared, a, 0, b, 0, lo, lo === hi ? 0 : (time - ordered[lo]!) / (ordered[hi]! - ordered[lo]!));
-        for (let k: number = 0; k < width; ++k) scale = Math.max(scale, Math.abs(a[k]!) + Math.abs(b[k]!));
+        interpolate(
+          declared,
+          a,
+          0,
+          b,
+          0,
+          lo,
+          lo === hi ? 0 : (time - ordered[lo]!) / (ordered[hi]! - ordered[lo]!),
+        );
+        for (let k: number = 0; k < width; ++k)
+          scale = Math.max(scale, Math.abs(a[k]!) + Math.abs(b[k]!));
       }
     }
     // Use the two source evaluations' arithmetic scale to distinguish
@@ -133,7 +160,9 @@ export function verifyGltfObservations(
     target: number[], a: ArrayLike<number>, x: number, b: ArrayLike<number>, y: number, interval: number, u: number,
   ): void {
     if (channel.path === "rotation") {
-      const arcs: Map<number, Arc> = target === actual ? (packedArcs ??= new Map()) : (sourceArcs ??= new Map());
+      const arcs: Map<number, Arc> = target === actual
+        ? (packedArcs ??= new Map())
+        : (sourceArcs ??= new Map());
       let arc: Arc | undefined = arcs.get(interval);
       if (!arc) {
         arc = prepareGltfArc(quaternion(a, x), quaternion(b, y));
@@ -149,9 +178,15 @@ export function verifyGltfObservations(
         target[k] = a[x + k]! + u * (b[y + k]! - a[x + k]!);
   }
 
-  function quaternion(values: ArrayLike<number>, offset: number): IAutoMovieQuaternion {
+  function quaternion(
+    values: ArrayLike<number>,
+    offset: number,
+  ): IAutoMovieQuaternion {
     return AutoMovieCoreQuaternion.normalize({
-      x: values[offset]!, y: values[offset + 1]!, z: values[offset + 2]!, w: values[offset + 3]!,
+      x: values[offset]!,
+      y: values[offset + 1]!,
+      z: values[offset + 2]!,
+      w: values[offset + 3]!,
     });
   }
 

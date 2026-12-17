@@ -14,11 +14,11 @@ import type {
 } from "@automovie/interface";
 
 import type {
-  AutoMovieCorePhysics,
-} from "../../physics/dynamics/AutoMovieCorePhysics";
-import type {
   IAutoMovieCorePhysicalBinding,
 } from "../../physics/constraint/IAutoMovieCorePhysicalBinding";
+import type {
+  AutoMovieCorePhysics,
+} from "../../physics/dynamics/AutoMovieCorePhysics";
 import {
   preparePhysicalContactBindingAdmission,
 } from "../physical-contact-targets/preparePhysicalContactBindingAdmission";
@@ -192,7 +192,8 @@ export function prepareBindPhysicalKinematicFrame(
           },
           t,
         );
-        if (!fitted.success) return { ...fitted, value: { frame, contacts: [] } };
+        if (!fitted.success)
+          return { ...fitted, value: { frame, contacts: [] } };
         fits!.push(fitted.value);
       }
 
@@ -228,7 +229,9 @@ export function prepareBindPhysicalKinematicFrame(
           return {
             ...outcome,
             value: { frame, contacts: [] },
-            errors: outcome.errors.map((error): IAutoMoviePhysicalSimulationError => ({
+            errors: outcome.errors.map((
+              error,
+            ): IAutoMoviePhysicalSimulationError => ({
               ...error,
               location: { ...error.location, subject: body.id, filmTime: t },
             })),
@@ -257,7 +260,10 @@ export function prepareBindPhysicalKinematicFrame(
           bodies[target.body]![target.bone]!,
           frame.time,
         );
-        if (receipt && !contacts.some((found): boolean => found.id === receipt.id))
+        if (
+          receipt &&
+          !contacts.some((found): boolean => found.id === receipt.id)
+        )
           contacts.push(receipt);
       }
     return {

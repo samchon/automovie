@@ -46,12 +46,17 @@ export function buildHumanMeasuredAuricle(
   if (!(intervals >= 8 && rows * columns < limit))
     throw new Error("The measured auricle cannot be sampled at its fold pitch");
   const normal: AutoMovieVector3Tuple = [0, 0, sign];
-  function net(suffix: string, axis: AutoMovieVector3Tuple): IAutoMovieLoftRelief {
+  function net(
+    suffix: string,
+    axis: AutoMovieVector3Tuple,
+  ): IAutoMovieLoftRelief {
     return {
       name: name + suffix,
       stations: { start: -4 * ds, end: pole + 4 * ds },
       phases: { start: 0, end: 2 * Math.PI },
-      axis, rows, columns,
+      axis,
+      rows,
+      columns,
       heights: new Array<number>(rows * columns).fill(0),
     };
   }
@@ -86,9 +91,15 @@ export function buildHumanMeasuredAuricle(
       } else if (station < rim) {
         const angle = Math.PI * (station - back) / (rim - back);
         radial = cut.crest + cut.roll * Math.sin(angle);
-        axial = edge + slope * radial - plateThickness * (1 + Math.cos(angle)) / 2;
+        axial =
+          edge + slope * radial - plateThickness * (1 +
+          Math.cos(angle)) / 2;
       } else {
-        radial = capRadius + (cut.crest - capRadius) * (last - station) / (last - rim);
+        radial =
+          capRadius + (cut.crest -
+          capRadius) * (last -
+          station) / (last -
+          rim);
         axial = cut.height(radial) + slope * radial;
       }
       const index = row * columns + column;
@@ -102,8 +113,8 @@ export function buildHumanMeasuredAuricle(
   }
   const blend = pole - 6 * ds;
   const knots = [0, back, rim, blend, last];
-  const values = [1, 0, 0, 1, -1, 0, 0, -1].map(
-    (direction) => knots.map((t) => direction * reference(t)),
+  const values = [1, 0, 0, 1, -1, 0, 0, -1].map((direction) =>
+    knots.map((t) => direction * reference(t)),
   );
   for (let i = 0; i < 4; i++) values.push(knots.map(() => Math.SQRT2 - 1));
   const family = buildHumanAuricleFamily({
@@ -112,8 +123,14 @@ export function buildHumanMeasuredAuricle(
       [seat.x, seat.y, sign * (seat.floor - pole)],
       [seat.x, seat.y, sign * seat.floor],
     ],
-    up: seat.along, knots, values, pitch, turn: pitch / major,
-    radiusRelief: radius, heightRelief: height, poleAxis: normal,
+    up: seat.along,
+    knots,
+    values,
+    pitch,
+    turn: pitch / major,
+    radiusRelief: radius,
+    heightRelief: height,
+    poleAxis: normal,
     conchaFloor: {
       poleStationMm: pole,
       capLengthMm: capLength,
@@ -128,13 +145,22 @@ export function buildHumanMeasuredAuricle(
     },
   });
   // The conic cap inserts its exact starting station.
-  const stations = Array.from({ length: intervals }, (_, i) => i * last / intervals);
+  const stations = Array.from(
+    { length: intervals },
+    (_, i) => i * last / intervals,
+  );
   return {
     part: humanConicLoftPart(family, stations),
     parent: mass.name,
     join: {
       type: "port",
-      loop: buildHumanPortLoopFromOutline(outline, count, plateThickness, Math.abs(seat.seat[2]), -1),
+      loop: buildHumanPortLoopFromOutline(
+        outline,
+        count,
+        plateThickness,
+        Math.abs(seat.seat[2]),
+        -1,
+      ),
       rail: plateThickness / 1000,
       count,
       rows: Math.ceil(plateThickness / pitch),

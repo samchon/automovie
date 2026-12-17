@@ -7,15 +7,16 @@ import type { SlipRingPhase } from "./SlipRingPhase";
  * the entered support on the measured clock.
  */
 export const prepareSlipRingWear: ReturnType<typeof AutoMovieMotionCompiler.human<SlipRingPhase, "ready">> =
-  prepareBuiltinMotion<SlipRingPhase, "ready">((): ReturnType<typeof AutoMovieMotionCompiler.human<SlipRingPhase, "ready">> =>
-    AutoMovieMotionCompiler.human<SlipRingPhase, "ready">({
-      type: "human",
-      timing: { type: "prepared", index: 0 },
-      base: { type: "entered", props: {} },
-      parts: [
-        { type: "input", operation: "reachArm", index: 0 },
-        { type: "input", operation: "custodyPlace", index: 1 },
-      ],
-      policy: { family: "slipRing", interrupts: {}, decisive: "strokeEnd" },
-    }),
+  prepareBuiltinMotion<SlipRingPhase, "ready">(
+    (): ReturnType<typeof AutoMovieMotionCompiler.human<SlipRingPhase, "ready">> =>
+      AutoMovieMotionCompiler.human<SlipRingPhase, "ready">({
+        type: "human",
+        timing: { type: "prepared", index: 0 },
+        base: { type: "entered", props: {} },
+        parts: [
+          { type: "input", operation: "reachArm", index: 0 },
+          { type: "input", operation: "custodyPlace", index: 1 },
+        ],
+        policy: { family: "slipRing", interrupts: {}, decisive: "strokeEnd" },
+      }),
   );

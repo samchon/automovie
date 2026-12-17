@@ -2,7 +2,10 @@ import {
   AutoMovieCoreViewOutline,
   AutoMovieCoreViewOutlineRead,
 } from "@automovie/core";
-import type { IAutoMovieViewOutline, IAutoMovieViewPart } from "@automovie/interface";
+import type {
+  IAutoMovieViewOutline,
+  IAutoMovieViewPart,
+} from "@automovie/interface";
 
 import { humanResultReason } from "../../result/humanResultReason";
 
@@ -21,10 +24,15 @@ export function transformHumanNativeSourceAngle(
   if (a === b) return source;
   const preparedResult: IAutoMovieViewOutline.IResult =
     AutoMovieCoreViewOutline.create(source);
-  if (!preparedResult.success) throw new Error(humanResultReason(preparedResult));
+  if (!preparedResult.success)
+    throw new Error(humanResultReason(preparedResult));
   const prepared: IAutoMovieViewOutline.IOutline = preparedResult.value;
   const span: number = prepared.spline.xs.at(-1)! - prepared.spline.xs[0]!;
-  function transform(theta: number, c: number = Math.cos(theta), s: number = Math.sin(theta)): number {
+  function transform(
+    theta: number,
+    c: number = Math.cos(theta),
+    s: number = Math.sin(theta),
+  ): number {
     const raw: number = Math.atan2(b * s, a * c);
     return raw + 2 * Math.PI * Math.round((theta - raw) / (2 * Math.PI));
   }
@@ -50,7 +58,9 @@ export function transformHumanNativeSourceAngle(
             first * read.parameterJet[1]) *
           span *
           span;
-        if (!Number.isFinite(value) || !Number.isFinite(d1) || !Number.isFinite(d2))
+        if (
+          !Number.isFinite(value) || !Number.isFinite(d1) || !Number.isFinite(d2)
+        )
           throw new Error("native transformed angle2 is not representable");
         return { ...k, value, jet: { first: d1, second: d2 } };
       },

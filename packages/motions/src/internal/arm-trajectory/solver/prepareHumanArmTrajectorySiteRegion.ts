@@ -19,7 +19,9 @@ export function prepareHumanArmTrajectorySiteRegion(
   radius: number,
   key: string,
   first: number,
-): (error: IHumanArmTrajectorySiteLinearisation) => IAutoMovieMotionHumanQuadraticProgram.IRow[] {
+): (
+  error: IHumanArmTrajectorySiteLinearisation,
+) => IAutoMovieMotionHumanQuadraticProgram.IRow[] {
   return (
     error: IHumanArmTrajectorySiteLinearisation,
   ): IAutoMovieMotionHumanQuadraticProgram.IRow[] => {

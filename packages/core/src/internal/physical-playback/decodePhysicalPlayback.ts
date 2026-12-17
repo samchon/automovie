@@ -60,9 +60,12 @@ export async function decodePhysicalPlayback(
     return refuse("integrity", "bytes", undefined, "Damaged physical playback archive");
   let parsed: unknown;
   try {
-    parsed = JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(bytes.subarray(8, 8 + length)));
+    parsed =
+      JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(bytes.subarray(8, 8 + length)));
   } catch (error) {
-    if (!(error instanceof SyntaxError || error instanceof TypeError)) throw error;
+    if (!(error instanceof SyntaxError ||
+      error instanceof TypeError))
+      throw error;
     return refuse(
       "metadata",
       "header",
@@ -70,7 +73,13 @@ export async function decodePhysicalPlayback(
       "Malformed UTF-8 or JSON in physical playback metadata",
     );
   }
-  if (parsed === null || typeof parsed !== "object" || !("format" in parsed) || parsed.format !== 3)
+  if (
+    parsed === null ||
+    typeof parsed !== "object" ||
+    !("format" in
+    parsed) ||
+    parsed.format !== 3
+  )
     return refuse("format", "header.format", undefined, "Unsupported physical playback format");
   const archive: IPhysicalPlaybackArchiveHeader = parsed as IPhysicalPlaybackArchiveHeader;
   if (archive.protocol !== AutoMovieCorePhysicsCache.protocol)
@@ -97,13 +106,17 @@ export async function decodePhysicalPlayback(
     !Number.isSafeInteger(archive.rate) ||
     archive.rate <= 0 ||
     archive.end <= 0 ||
-    (archive.end * archive.rate !== steps && archive.end !== steps / archive.rate) ||
+    (archive.end * archive.rate !== steps &&
+      archive.end !== steps / archive.rate) ||
     !Number.isSafeInteger(frames) ||
     archive.segments.length === 0 ||
     !Number.isSafeInteger(frames * archive.segments.length)
   )
     return refuse("metadata", "header", undefined, "Incompatible or malformed physical playback metadata");
-  if (frames > budget.maximumFrames || archive.segments.length > budget.maximumSegments)
+  if (
+    frames > budget.maximumFrames ||
+    archive.segments.length > budget.maximumSegments
+  )
     return refusePhysicalPlayback(
       "budget", frames > budget.maximumFrames ? "maximumFrames" : "maximumSegments",
       frames > budget.maximumFrames ? frames : archive.segments.length,

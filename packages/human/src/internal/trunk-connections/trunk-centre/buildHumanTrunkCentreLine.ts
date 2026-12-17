@@ -34,7 +34,10 @@ export function buildHumanTrunkCentreLine(
 ): IAutoMovieHumanConicRecentre.ILine {
   if (params.scaleShare < 0)
     throw new Error("trunk centre: the smoothing share must be nonnegative");
-  if (!Number.isInteger(params.quadraturePhases) || params.quadraturePhases < 16)
+  if (
+    !Number.isInteger(params.quadraturePhases) ||
+    params.quadraturePhases < 16
+  )
     throw new Error("trunk centre quadraturePhases must be an integer >= 16");
   if (params.quantizationStepMm < 0)
     throw new Error("trunk centre quantizationStepMm must be non-negative");

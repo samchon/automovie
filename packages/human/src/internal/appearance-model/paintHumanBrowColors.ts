@@ -36,10 +36,16 @@ export function paintHumanBrowColors(
   const painted: Float64Array = Float64Array.from(factors);
   const most: [number, number, number] = [1, 1, 1];
   for (let drawn: number = 0; drawn < painted.length / 3; ++drawn) {
-    const paint: ReturnType<typeof shares.get> = shares.get(sources === null ? drawn : sources[drawn]!);
+    const paint: ReturnType<typeof shares.get> = shares.get(
+      sources === null ? drawn : sources[drawn]!,
+    );
     if (paint === undefined) continue;
     for (let k: number = 0; k < 3; ++k) {
-      const value: number = (1 - paint.share) * painted[3 * drawn + k]! + (paint.share * paint.color[k]!) / base[k]!;
+      const value: number = (1 -
+        paint.share) * painted[3 * drawn +
+        k]! +
+        (paint.share *
+        paint.color[k]!) / base[k]!;
       painted[3 * drawn + k] = value;
       most[k] = Math.max(most[k]!, value);
     }
@@ -47,6 +53,9 @@ export function paintHumanBrowColors(
   return {
     // A drawn colour never passes one, so only rounding can.
     base: [Math.min(1, base[0] * most[0]), Math.min(1, base[1] * most[1]), Math.min(1, base[2] * most[2])],
-    factors: Float32Array.from(painted, (value: number, index: number): number => value / most[index % 3]!),
+    factors: Float32Array.from(painted, (
+      value: number,
+      index: number,
+    ): number => value / most[index % 3]!),
   };
 }

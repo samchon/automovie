@@ -72,7 +72,13 @@ export function solveClosestSegmentParameters(
     if (E > 0) {
       const t0: number = clampUnitInterval(F / E);
       const d0: number = residualNorm(rx - vx * t0, ry - vy * t0, rz - vz * t0);
-      if (d0 < bestDist || (d0 === bestDist && (0 < bestS || (0 === bestS && t0 < bestT)))) {
+      if (
+        d0 < bestDist ||
+        (d0 === bestDist &&
+        (0 < bestS ||
+        (0 === bestS &&
+        t0 < bestT)))
+      ) {
         bestS = 0;
         bestT = t0;
         bestDist = d0;
@@ -83,7 +89,13 @@ export function solveClosestSegmentParameters(
         ry + uy - vy * t1,
         rz + uz - vz * t1,
       );
-      if (d1 < bestDist || (d1 === bestDist && (1 < bestS || (1 === bestS && t1 < bestT)))) {
+      if (
+        d1 < bestDist ||
+        (d1 === bestDist &&
+        (1 < bestS ||
+        (1 === bestS &&
+        t1 < bestT)))
+      ) {
         bestS = 1;
         bestT = t1;
         bestDist = d1;
@@ -92,7 +104,13 @@ export function solveClosestSegmentParameters(
     if (A > 0) {
       const s0: number = clampUnitInterval(-C / A);
       const d2: number = residualNorm(rx + ux * s0, ry + uy * s0, rz + uz * s0);
-      if (d2 < bestDist || (d2 === bestDist && (s0 < bestS || (s0 === bestS && 0 < bestT)))) {
+      if (
+        d2 < bestDist ||
+        (d2 === bestDist &&
+        (s0 < bestS ||
+        (s0 === bestS &&
+        0 < bestT)))
+      ) {
         bestS = s0;
         bestT = 0;
         bestDist = d2;
@@ -103,7 +121,13 @@ export function solveClosestSegmentParameters(
         ry + uy * s1 - vy,
         rz + uz * s1 - vz,
       );
-      if (d3 < bestDist || (d3 === bestDist && (s1 < bestS || (s1 === bestS && 1 < bestT)))) {
+      if (
+        d3 < bestDist ||
+        (d3 === bestDist &&
+        (s1 < bestS ||
+        (s1 === bestS &&
+        1 < bestT)))
+      ) {
         bestS = s1;
         bestT = 1;
         bestDist = d3;
@@ -118,7 +142,13 @@ export function solveClosestSegmentParameters(
           ry + uy * sc - vy * tc,
           rz + uz * sc - vz * tc,
         );
-        if (dc < bestDist || (dc === bestDist && (sc < bestS || (sc === bestS && tc < bestT)))) {
+        if (
+          dc < bestDist ||
+          (dc === bestDist &&
+          (sc < bestS ||
+          (sc === bestS &&
+          tc < bestT)))
+        ) {
           bestS = sc;
           bestT = tc;
           bestDist = dc;
@@ -154,7 +184,13 @@ export function solveClosestSegmentParameters(
               ry + uy * sc - vy * tc,
               rz + uz * sc - vz * tc,
             );
-            if (dc < bestDist || (dc === bestDist && (sc < bestS || (sc === bestS && tc < bestT)))) {
+            if (
+              dc < bestDist ||
+              (dc === bestDist &&
+              (sc < bestS ||
+              (sc === bestS &&
+              tc < bestT)))
+            ) {
               bestS = sc;
               bestT = tc;
               bestDist = dc;

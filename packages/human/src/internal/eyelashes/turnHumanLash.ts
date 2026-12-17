@@ -12,6 +12,11 @@
  * @param x Fraction of the shaft from the root.
  * @returns Direction at `x`, radians from the outward axis towards the away axis.
  */
-export function turnHumanLash(lift: number, curl: number, ratio: number, x: number): number {
+export function turnHumanLash(
+  lift: number,
+  curl: number,
+  ratio: number,
+  x: number,
+): number {
   return lift + (curl * x * (2 - (1 - ratio) * x)) / (1 + ratio);
 }

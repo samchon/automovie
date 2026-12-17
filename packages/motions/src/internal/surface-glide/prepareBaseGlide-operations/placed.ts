@@ -8,7 +8,10 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-export function placed(site: IAutoMovieRigidTransform, socket: IAutoMovieVector3): IAutoMovieMotionHumanFoot.IPlacement {
+export function placed(
+  site: IAutoMovieRigidTransform,
+  socket: IAutoMovieVector3,
+): IAutoMovieMotionHumanFoot.IPlacement {
   return {
     ankle: Vector.subtract(
       site.position,

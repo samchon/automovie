@@ -23,7 +23,8 @@ export function enclosePeriodicCubicSpan(
   divisor: number,
   domain: IOutwardInterval,
 ): IOutwardInterval {
-  for (const value of [y, slope, a, delta, divisor]) pointOutwardInterval(value);
+  for (const value of [y, slope, a, delta, divisor])
+    pointOutwardInterval(value);
   if (divisor <= 0) throw new Error("literal cubic divisor is not positive");
 
   // This is a literal constant expression, not an assumed flat control net.

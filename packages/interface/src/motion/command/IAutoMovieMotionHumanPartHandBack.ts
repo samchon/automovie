@@ -1,7 +1,9 @@
 import type { IAutoMovieMotionHumanGrip } from "../human/hand/IAutoMovieMotionHumanGrip";
 
 /** Rest the back of an open hand on a body site. */
-export interface IAutoMovieMotionHumanPartHandBack<Instant extends string = string> {
+export interface IAutoMovieMotionHumanPartHandBack<
+  Instant extends string = string,
+> {
   /** Operation requested by a reached input. */
   readonly type: "handBack";
 

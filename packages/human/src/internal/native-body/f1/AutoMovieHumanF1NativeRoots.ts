@@ -1,6 +1,6 @@
+import { buildHumanF1NativeRoots } from "../../root-attachment/f1-native-roots/buildHumanF1NativeRoots";
 import type { IHumanNativeBuildParams } from "../native-scaling/IHumanNativeBuildParams";
 import { HUMAN_F1_NATIVE_BUILD_PARAMS } from "./HUMAN_F1_NATIVE_BUILD_PARAMS";
-import { buildHumanF1NativeRoots } from "../../root-attachment/f1-native-roots/buildHumanF1NativeRoots";
 
 /** F1 entry to the native root builder shared by full and tape requests. */
 export namespace AutoMovieHumanF1NativeRoots {

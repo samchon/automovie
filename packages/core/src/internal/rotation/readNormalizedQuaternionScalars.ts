@@ -22,7 +22,10 @@ export function readNormalizedQuaternionScalars<Result, Context>(
   let c: number = z;
   let d: number = w;
   let squared: number = x * x + y * y + z * z + w * w;
-  if (squared < ORDINARY_QUATERNION_SQUARED_MIN || squared > ORDINARY_QUATERNION_SQUARED_MAX) {
+  if (
+    squared < ORDINARY_QUATERNION_SQUARED_MIN ||
+    squared > ORDINARY_QUATERNION_SQUARED_MAX
+  ) {
     const divisor: number = quaternionNormalizationDivisor(x, y, z, w);
     if (divisor !== 1) {
       a = x / divisor;

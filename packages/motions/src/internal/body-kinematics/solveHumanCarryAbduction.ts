@@ -73,7 +73,10 @@ export function solveHumanCarryAbduction(
   const demand: AutoMovieHumanoidBone[] = [...trunk, forearm];
   const resolve: ReturnType<typeof prepareResolveHumanPosture> =
     prepareResolveHumanPosture(body, demand);
-  const posed: ReturnType<typeof preparePoseBones> = preparePoseBones(body, demand);
+  const posed: ReturnType<typeof preparePoseBones> = preparePoseBones(
+    body,
+    demand,
+  );
   const upperArm: AutoMovieHumanoidBone = left
     ? "leftUpperArm"
     : "rightUpperArm";

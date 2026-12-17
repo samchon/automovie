@@ -15,6 +15,8 @@ import { prepareExternalHumanFrame } from "../reference-frames/prepareExternalHu
 export function framePrepareSample(
   context: IAutoMovieMotionHumanActionContext,
   props: Pick<IAutoMovieMotionHumanFrame.IAt, "target" | "delay">,
-): (t: number) => IAutoMovieResult<IAutoMovieMotionFrameSample, IAutoMovieMotionError, null> {
+): (
+  t: number,
+) => IAutoMovieResult<IAutoMovieMotionFrameSample, IAutoMovieMotionError, null> {
   return prepareExternalHumanFrame(context, props.target, props.delay).sample;
 }

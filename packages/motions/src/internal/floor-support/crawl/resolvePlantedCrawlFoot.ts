@@ -3,11 +3,11 @@ import type {
   AutoMovieHumanSide,
   IAutoMovieHumanLimbGoal,
   IAutoMovieMotionError,
-  IAutoMovieResult,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanFoot,
   IAutoMovieMotionHumanFrame,
   IAutoMovieMotionHumanPosture,
+  IAutoMovieResult,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -103,17 +103,20 @@ export function resolvePlantedCrawlFoot(
       reason: "the tucked ankle cannot reach the knee at this floor height",
       fix: "start with both feet bearing on the crawl plane",
     }, undefined, point(!left ? knees.left : knees.right));
-  return { success: true, value: {
-    frame: {
-      origin: AutoMovieCoreVector3.add(
-        measured.origin,
-        AutoMovieCoreVector3.scale(
-          forward,
-          (left.along + right.along) / 2 - ahead,
+  return {
+    success: true,
+    value: {
+      frame: {
+        origin: AutoMovieCoreVector3.add(
+          measured.origin,
+          AutoMovieCoreVector3.scale(
+            forward,
+            (left.along + right.along) / 2 - ahead,
+          ),
         ),
-      ),
-      yaw: measured.yaw,
+        yaw: measured.yaw,
+      },
+      tucks: { left: left.tuck, right: right.tuck },
     },
-    tucks: { left: left.tuck, right: right.tuck },
-  } };
+  };
 }

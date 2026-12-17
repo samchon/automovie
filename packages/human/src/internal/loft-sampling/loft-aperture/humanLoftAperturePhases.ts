@@ -1,9 +1,14 @@
 /** Split each landmark interval without increasing the previous angular pitch. */
-export function humanLoftAperturePhases(samples: number, landmarks: readonly number[] = [], multiple: number = 1): number[] {
+export function humanLoftAperturePhases(
+  samples: number,
+  landmarks: readonly number[] = [],
+  multiple: number = 1,
+): number[] {
   const turn: number = 2 * Math.PI;
   const cuts = new Set<number>([0, turn]);
   for (const phase of landmarks) {
-    if (!Number.isFinite(phase)) throw new Error("Lid landmark phases must be finite");
+    if (!Number.isFinite(phase))
+      throw new Error("Lid landmark phases must be finite");
     const remainder: number = phase % turn;
     cuts.add(remainder < 0 ? remainder + turn : remainder);
   }
@@ -18,7 +23,9 @@ export function humanLoftAperturePhases(samples: number, landmarks: readonly num
   const count: number = spans.reduce((total, arc) => total + arc.count, 0);
   const target: number = Math.ceil(count / multiple) * multiple;
   for (let i: number = count; i < target; i++) {
-    const longest = spans.reduce((a, b) => a.span / a.count >= b.span / b.count ? a : b);
+    const longest = spans.reduce((a, b) =>
+      a.span / a.count >= b.span / b.count ? a : b,
+    );
     longest.count++;
   }
   return spans.flatMap(({ start, span, count }) =>

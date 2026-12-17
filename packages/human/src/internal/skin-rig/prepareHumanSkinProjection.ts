@@ -21,19 +21,30 @@ export function prepareHumanSkinProjection(
   const dz: number = b[2] - az;
   const squared: number = dx * dx + dy * dy + dz * dz;
   if (Math.sqrt(squared) <= 1e-9)
-    return (px: number, py: number, pz: number, distance?: Float64Array): number => {
-      if (distance !== undefined)
+    return (
+      px: number,
+      py: number,
+      pz: number,
+      distance?: Float64Array,
+    ): number => {
+    if (distance !== undefined)
         distance[0] = Math.hypot(px - ax, py - ay, pz - az);
-      return 0;
-    };
-  return (px: number, py: number, pz: number, distance?: Float64Array): number => {
+    return 0;
+  };
+  return (
+    px: number,
+    py: number,
+    pz: number,
+    distance?: Float64Array,
+  ): number => {
     const x: number = px - ax;
     const y: number = py - ay;
     const z: number = pz - az;
     const t: number = (x * dx + y * dy + z * dz) / squared;
     if (distance !== undefined) {
       const clamped: number = t < 0 ? 0 : t > 1 ? 1 : t;
-      distance[0] = Math.hypot(x - clamped * dx, y - clamped * dy, z - clamped * dz);
+      distance[0] =
+        Math.hypot(x - clamped * dx, y - clamped * dy, z - clamped * dz);
     }
     return t;
   };

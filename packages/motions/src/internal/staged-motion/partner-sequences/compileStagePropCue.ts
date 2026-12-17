@@ -15,7 +15,11 @@ export const compileStagePropCue: ReturnType<typeof AutoMovieMotionCompiler.huma
           decisive: "accent",
           interrupts: {
             any: [
-              { window: { start: "restore", end: 1 }, kind: "inertialize", entry: 0 },
+              {
+                window: { start: "restore", end: 1 },
+                kind: "inertialize",
+                entry: 0,
+              },
             ],
           },
         },

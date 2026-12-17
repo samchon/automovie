@@ -98,7 +98,10 @@ export function prepareSeed(
     },
   );
   const variables: IVariable[] = constraints.flatMap(
-    (constraint: IAutoMovieJointConstraint | null, digit: number): IVariable[] =>
+    (
+      constraint: IAutoMovieJointConstraint | null,
+      digit: number,
+    ): IVariable[] =>
       AXES.filter(
         (axis: AutoMovieClinicalAxis): boolean =>
           constraint === null || constraint[axis] !== null,

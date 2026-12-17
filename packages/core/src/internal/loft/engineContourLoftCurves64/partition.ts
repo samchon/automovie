@@ -31,7 +31,9 @@ export function partition(
     );
   if (
     leaf.original !== undefined &&
-    (leaf.path === undefined || leaf.path < 0 || leaf.path >= powBinary64(2, leaf.depth))
+    (leaf.path === undefined ||
+      leaf.path < 0 ||
+      leaf.path >= powBinary64(2, leaf.depth))
   )
     throw new Error("Source half-path metadata is unresolved");
   const result: IAutoMovieContourLoftCurves64.ILeaf[] = [];

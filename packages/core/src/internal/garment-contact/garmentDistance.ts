@@ -17,7 +17,10 @@ export function garmentDistance(a: Vector[], b: Vector[]): IGarmentDistance {
       prepareSegmentTriangleDistance(edgeOn === "cloth" ? b : a);
     for (let edge: number = 0; edge < 3; ++edge) {
       const end: Vector = edges[(edge + 1) % 3]!;
-      const distance: number = measure(prepareClosestSegment(edges[edge]!, end), end);
+      const distance: number = measure(
+        prepareClosestSegment(edges[edge]!, end),
+        end,
+      );
       if (!Number.isFinite(distance) || distance < best.distance)
         best = { distance, edge, edgeOn };
       if (!Number.isFinite(distance) || distance === 0) return best;

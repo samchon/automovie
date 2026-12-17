@@ -1,7 +1,9 @@
 import type { IAutoMovieMotionHumanHand } from "../human/hand/IAutoMovieMotionHumanHand";
 
 /** An ordered sequence of finger poses on the enclosing clock. */
-export interface IAutoMovieMotionHumanPartHandSequence<Instant extends string = string> {
+export interface IAutoMovieMotionHumanPartHandSequence<
+  Instant extends string = string,
+> {
   /** Prepare the finger poses as a single part. */
   readonly type: "handSequence";
 

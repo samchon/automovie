@@ -6,7 +6,9 @@ import type { HumanRigControlsCompiledChannel } from "./HumanRigControlsCompiled
  */
 export const HUMAN_RIG_CONTROLS_CATALOGUE: readonly HumanRigControlsCompiledChannel[] =
   HUMAN_POSE_CHANNELS.flatMap(
-    (row: (typeof HUMAN_POSE_CHANNELS)[number]): HumanRigControlsCompiledChannel[] => {
+    (
+      row: (typeof HUMAN_POSE_CHANNELS)[number],
+    ): HumanRigControlsCompiledChannel[] => {
       const sides: readonly string[] = row[0].includes("<side>")
         ? ["left", "right"]
         : [""];

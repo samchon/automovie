@@ -117,7 +117,10 @@ export function placeHumanFittedKeys<K>(
     ({ times, keys } = refined.value);
   }
 
-  function prepareProbe(fitted: readonly K[], seconds: readonly number[]): IAutoMovieResult<IProbe<K>, IAutoMovieMotionError, null> {
+  function prepareProbe(
+    fitted: readonly K[],
+    seconds: readonly number[],
+  ): IAutoMovieResult<IProbe<K>, IAutoMovieMotionError, null> {
     const result: ReturnType<typeof props.error> = props.error(fitted, seconds);
     if (typeof result === "function") return { success: true, value: result };
     warnings.push(...(result.warnings ?? []));
@@ -133,7 +136,10 @@ export function placeHumanFittedKeys<K>(
     return observed.success ? observed.value : observed;
   }
 
-  function place(seconds: readonly number[], inserted: readonly IInserted[]): IAutoMovieResult<IHumanFittedKeys<K>, IAutoMovieMotionError, IHumanFittedKeys<K> | null> {
+  function place(
+    seconds: readonly number[],
+    inserted: readonly IInserted[],
+  ): IAutoMovieResult<IHumanFittedKeys<K>, IAutoMovieMotionError, IHumanFittedKeys<K> | null> {
     const placed: K[] = [];
     let promoted: number = 0;
     let kept: number = 0;

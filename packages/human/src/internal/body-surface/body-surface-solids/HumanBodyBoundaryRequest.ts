@@ -1,4 +1,7 @@
-import type { IAutoMovieHumanBodyTree, IAutoMovieSolidBody } from "@automovie/interface";
+import type {
+  IAutoMovieHumanBodyTree,
+  IAutoMovieSolidBody,
+} from "@automovie/interface";
 
 /**
  * A raw boundary point or face-local traversal of one immutable publication.

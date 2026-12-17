@@ -24,13 +24,21 @@ export function linearizeRecoveryPhotoBoards(
   let at: number = 0;
   for (const [index, group] of trial.rays.entries())
     for (const ray of group) {
-      const p: IRecoveryPhotoBoardProjection | null = projectRecoveryBoardCorner(ray, lens, freeLens);
+      const p: IRecoveryPhotoBoardProjection | null = projectRecoveryBoardCorner(
+        ray,
+        lens,
+        freeLens,
+      );
       if (p === null) return null;
       const weight: number = 1 / Math.sqrt(1 + trial.residuals[at + 2]!);
       for (const axis of [0, 1] as const) {
         const row: number[] = new Array<number>(width).fill(0);
-        for (let k: number = 0; k < shared; k++) row[k] = p.lens[axis][k]! * weight;
-        for (let k: number = 0; k < 6; k++) row[shared + 6 * index + k] = p.pose[axis][k]! * weight;
+        for (let k: number = 0; k < shared; k++)
+          row[k] = p.lens[axis][k]! * weight;
+        for (let k: number = 0; k < 6; k++)
+          row[shared +
+          6 * index +
+          k] = p.pose[axis][k]! * weight;
         rows.push(row);
         right.push(trial.residuals[at + axis]! * weight);
       }

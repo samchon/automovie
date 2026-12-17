@@ -20,15 +20,24 @@ export function visitPropInteractions(
   own?: Pick<IAutoMovieMotionHumanSegment, "motion" | "offset" | "entryTime">,
 ): boolean {
   if (reads.length === 0) return true;
-  const only: (typeof reads)[number] | undefined = reads.length === 1 ? reads[0] : undefined;
-  const indices: Map<string, number> | undefined = only === undefined ? new Map() : undefined;
+  const only: (typeof reads)[number] | undefined = reads.length === 1
+    ? reads[0]
+    : undefined;
+  const indices: Map<string, number> | undefined = only === undefined
+    ? new Map()
+    : undefined;
   if (indices !== undefined) {
-    for (let i: number = 0; i < reads.length; ++i) indices.set(reads[i]!.subject, i);
+    for (let i: number = 0; i < reads.length; ++i)
+      indices.set(reads[i]!.subject, i);
     // The context normally merges all reads of a subject before this sweep.
     if (indices.size !== reads.length) return false;
   }
   function index(subject: string): number | undefined {
-    return only === undefined ? indices!.get(subject) : only.subject === subject ? 0 : undefined;
+    return only === undefined
+      ? indices!.get(subject)
+      : only.subject === subject
+        ? 0
+        : undefined;
   }
 
   // The action under construction can see its own future hand motion, but
@@ -36,7 +45,8 @@ export function visitPropInteractions(
   if (own !== undefined) {
     const { motion, offset } = own;
     for (const track of motion.tracks)
-      if (track.type === "prop" && index(track.prop) !== undefined) return false;
+      if (track.type === "prop" && index(track.prop) !== undefined)
+        return false;
     for (const contact of motion.contacts) {
       if (contact.kind !== "grip" || contact.support.kind !== "prop") continue;
       const i: number | undefined = index(contact.support.subject);
@@ -47,7 +57,8 @@ export function visitPropInteractions(
     for (const hold of motion.holds) {
       const i: number | undefined = index(hold.prop);
       if (i !== undefined &&
-          (hold.caught?.at ?? offset + gripSecond(motion, hold.start)) < reads[i]!.maxFrameTime)
+          (hold.caught?.at ??
+            offset + gripSecond(motion, hold.start)) < reads[i]!.maxFrameTime)
         return false;
     }
     if (opaque(motion)) return false;
@@ -86,11 +97,15 @@ export function visitPropInteractions(
             return false;
         }
         for (const contact of motion.contacts) {
-          if (contact.kind !== "grip" || contact.support.kind !== "prop") continue;
+          if (contact.kind !== "grip" || contact.support.kind !== "prop")
+            continue;
           const i: number | undefined = index(contact.support.subject);
           if (i === undefined || last[i] === ordinal) continue;
           const read: (typeof reads)[number] = reads[i]!;
-          const close: number = Math.max(segment.entryTime, offset + gripSecond(motion, contact.start));
+          const close: number = Math.max(
+            segment.entryTime,
+            offset + gripSecond(motion, contact.start),
+          );
           if (close < read.maxFrameTime || close <= read.maxStateTime) {
             last[i] = ordinal;
             if (!grip(i, person, segment)) return false;
@@ -100,7 +115,8 @@ export function visitPropInteractions(
           const i: number | undefined = index(hold.prop);
           if (i === undefined || last[i] === ordinal) continue;
           const read: (typeof reads)[number] = reads[i]!;
-          const close: number = hold.caught?.at ?? offset + gripSecond(motion, hold.start);
+          const close: number = hold.caught?.at ??
+            offset + gripSecond(motion, hold.start);
           if (close < read.maxFrameTime || close <= read.maxStateTime) {
             last[i] = ordinal;
             if (!grip(i, person, segment)) return false;

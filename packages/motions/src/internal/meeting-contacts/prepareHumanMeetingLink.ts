@@ -16,8 +16,8 @@ import type {
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanDefaults } from "../../primitives/human/authoring/variation/AutoMovieMotionHumanDefaults";
 import { AutoMovieMotionHumanHand } from "../../primitives/human/authoring/hand/AutoMovieMotionHumanHand";
+import { AutoMovieMotionHumanDefaults } from "../../primitives/human/authoring/variation/AutoMovieMotionHumanDefaults";
 import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
 import { prepareAssembleHumanPosture } from "../body-kinematics/prepareAssembleHumanPosture";
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
@@ -98,14 +98,17 @@ export function prepareHumanMeetingLink<Instant extends string>(
   const other: IAutoMovieMotionHumanPerformerReader = partnerRead.value;
   const first: IAutoMovieMotionHumanMeeting.ILinkHold = holds[0]!;
   if (
-    (first.effector.type === "elbow" || first.effector.type === "forearm" || first.effector.type === "chest") &&
+    (first.effector.type === "elbow" ||
+      first.effector.type === "forearm" ||
+      first.effector.type === "chest") &&
     partnerEvents.length === 0
   )
     return withContactWarnings(prepareHumanMeetingBearing(context, props, first, first.effector, other, start, end), partnerRead);
   const following: ReturnType<typeof prepareHumanMeetingLinkedFollow<Instant>> | undefined = props.role === "follow"
     ? prepareHumanMeetingLinkedFollow(context, props, start, end)
     : undefined;
-  if (following?.success === false) return withContactWarnings(following, partnerRead);
+  if (following?.success === false)
+    return withContactWarnings(following, partnerRead);
   const follow: IHumanMeetingLinkedFollow | undefined = following?.value;
   const seen: Set<IHumanMeetingLinkHand["bone"]> = new Set();
   const errors: IAutoMovieMotionError[] = [];
@@ -182,7 +185,9 @@ export function prepareHumanMeetingLink<Instant extends string>(
     ),
   );
   const requested: readonly AutoMovieHumanoidBone[] = [
-    ...new Set(admitted.map(({ surface }: IHumanMeetingLinkHand): AutoMovieHumanoidBone => surface.bone)),
+    ...new Set(admitted.map((
+      { surface }: IHumanMeetingLinkHand,
+    ): AutoMovieHumanoidBone => surface.bone)),
   ];
   const receiving: ReturnType<NonNullable<typeof observe>> = observe === undefined
     ? placedBones(other.prepareBones(requested))
@@ -190,7 +195,9 @@ export function prepareHumanMeetingLink<Instant extends string>(
   function placedBones(
     read: (film: number) => IAutoMovieResolvedBones,
   ): ReturnType<NonNullable<typeof observe>> {
-    return (film: number): IAutoMovieResult<IAutoMovieResolvedBones, IAutoMovieMotionError, null> =>
+    return (
+      film: number,
+    ): IAutoMovieResult<IAutoMovieResolvedBones, IAutoMovieMotionError, null> =>
       ({ success: true, value: read(film) });
   }
   const sites: readonly IHumanMeetingLinkSite[] = admitted.map(
@@ -317,7 +324,9 @@ export function prepareHumanMeetingLink<Instant extends string>(
       }
     : failed(parts.length > beforeHolds ? joinHumanParts(parts) : undefined);
 
-  function failed(prepared?: IAutoMovieMotionHumanPreparedPart): IAutoMovieResult.IFailure<IAutoMovieMotionHumanPreparedPart | null, IAutoMovieMotionError> {
+  function failed(
+    prepared?: IAutoMovieMotionHumanPreparedPart,
+  ): IAutoMovieResult.IFailure<IAutoMovieMotionHumanPreparedPart | null, IAutoMovieMotionError> {
     return {
       success: false,
       value: prepared ?? follow?.part ?? null,

@@ -67,7 +67,9 @@ export function buildTextGeometry(
         if (triangulated.success) shape.push(triangulated.value);
         else {
           const path: string = `$input.font.glyphs[${props.font.glyphs.indexOf(glyph)}].contours`;
-          errors.push(...triangulated.errors.map((error): IAutoMovieGeometryError => ({
+          errors.push(...triangulated.errors.map((
+            error,
+          ): IAutoMovieGeometryError => ({
             ...error, path,
             value: { glyph: glyph.codePoint, outline: error.value },
           })));

@@ -29,14 +29,24 @@ export function estimateHumanBody(
   const external: boolean = envelope !== undefined;
   const path: string = external ? "$.observed" : "$.body.anatomy";
   const observed: IAutoMovieHumanBodyAnatomy = readHumanParameterGroup(
-    standard, group.fields, path, external, errors, group.check,
+    standard,
+    group.fields,
+    path,
+    external,
+    errors,
+    group.check,
   );
-  const covariates: IAutoMovieHumanSurveyPrior | null = readHumanSurveyPrior(prior, external, errors);
+  const covariates: IAutoMovieHumanSurveyPrior | null = readHumanSurveyPrior(
+    prior,
+    external,
+    errors,
+  );
   if (envelope !== undefined)
     humanParameterExtraFields(envelope, {
       schema: true, policy: true, observed: true, prior: true, inferred: true, missing: true,
     }, "$", errors);
-  if (errors.length !== 0 || covariates === null) return { success: false, value: null, errors };
+  if (errors.length !== 0 || covariates === null)
+    return { success: false, value: null, errors };
 
   return inferHumanBody(observed, covariates, path);
 }

@@ -1,4 +1,7 @@
-import type { AutoMovieHumanHairColor, IAutoMovieMesh } from "@automovie/interface";
+import type {
+  AutoMovieHumanHairColor,
+  IAutoMovieMesh,
+} from "@automovie/interface";
 
 /** Sparse skin paint. Unlisted vertices keep their original surface colour. */
 export interface IHumanBrowPaint {

@@ -45,7 +45,11 @@ export function prepareBaseTumble<Instant extends string>(
       reason: "the spin needs a nonempty window inside the action",
       fix: "order start and end within the phases",
     }, context.offset, entry.posture.root);
-  if (axis !== "vertical" || props.posture !== undefined || props.slope !== undefined)
+  if (
+    axis !== "vertical" ||
+    props.posture !== undefined ||
+    props.slope !== undefined
+  )
     return refuseHumanMotion({
       kind: "affordance", axis: "axis", value: axis,
       reason: "only a vertical spin inherits one invariant exterior pivot",
@@ -58,11 +62,14 @@ export function prepareBaseTumble<Instant extends string>(
       fix: "enter lying on the named pivot",
     }, context.offset, entry.posture.root);
   const bearing: IAutoMovieMotionHumanEntryState.ISupport | undefined =
-    entry.supports.find((contact: IAutoMovieMotionHumanEntryState.ISupport): boolean =>
+    entry.supports.find((
+      contact: IAutoMovieMotionHumanEntryState.ISupport,
+    ): boolean =>
       contact.support.kind === "ground" &&
       (props.on === undefined ? contact.part === "back" : contact.region === props.on),
     );
-  if (bearing === undefined || bearing.support.kind !== "ground") return refusePivot();
+  if (bearing === undefined || bearing.support.kind !== "ground")
+    return refusePivot();
   const height: number = bearing.support.height ?? 0;
   const entered: ReturnType<ReturnType<typeof prepareHumanBeneathObservation>> = prepareHumanBeneathObservation(context)(
     0,
@@ -77,7 +84,10 @@ export function prepareBaseTumble<Instant extends string>(
         : ["spine", "chest", "upperChest"];
   const material: IAutoMovieMotionHumanContactWindow.IMaterial | undefined =
     prepareHumanMaterialContactFloor(body, bones)(pose, height);
-  if (material === undefined || Math.abs(material.clearance) > AutoMovieCoreFilmTolerance.SITE)
+  if (
+    material === undefined ||
+    Math.abs(material.clearance) > AutoMovieCoreFilmTolerance.SITE
+  )
     return withContactWarnings(refusePivot(), entered);
   const about: IAutoMovieVector3 = { ...material.point, y: height };
   const progress: (time: number) => number =

@@ -71,8 +71,12 @@ export function prepareHumanLidSeam(
         const vertex: number = arc[k]!;
         const point: IHumanLidPoint = points.get(vertex)!;
         const f: number = span > 0 ? (t[k]! - t[start]!) / span : 1;
-        point.spread = lastLatitude + f * (latitude - lastLatitude) - point.latitude;
-        point.turn = lastElevation + f * (elevation - lastElevation) - point.elevation;
+        point.spread =
+          lastLatitude + f * (latitude -
+          lastLatitude) - point.latitude;
+        point.turn =
+          lastElevation + f * (elevation -
+          lastElevation) - point.elevation;
         if (k === stop) point.lift = gap - point.gap;
         else splits.push([vertex, arc[start]!, arc[stop]!, f]);
         opening.set(vertex, sign * (lastOpening + f * (width - lastOpening)));

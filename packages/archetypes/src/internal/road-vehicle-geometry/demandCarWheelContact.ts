@@ -1,4 +1,7 @@
-import type { IAutoMovieAffordance, IAutoMovieAffordanceCoupling } from "@automovie/interface";
+import type {
+  IAutoMovieAffordance,
+  IAutoMovieAffordanceCoupling,
+} from "@automovie/interface";
 
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import type { AutoMovieArchetypeCar } from "../../vehicles/land/AutoMovieArchetypeCar";
@@ -7,8 +10,8 @@ import type { ICarWheelFacts } from "./ICarWheelFacts";
 import type { ICarWheelStation } from "./ICarWheelStation";
 import { carWheelAffordance } from "./carWheelAffordance";
 import { carWheelSite } from "./carWheelSite";
-import { demandCarWheelCentre } from "./demandCarWheelCentre";
 import { demandCarSteeringRows } from "./demandCarSteeringRows";
+import { demandCarWheelCentre } from "./demandCarWheelCentre";
 
 /**
  * Emit one declared road-wheel contact from the lazily demanded layout. A site
@@ -23,14 +26,20 @@ export function demandCarWheelContact(
   geometryOnly: boolean,
 ): IAutoMovieAffordance<AutoMovieArchetypeCar.Affordance> {
   const { name } = station;
-  const centre: ReturnType<typeof demandCarWheelCentre> = demandCarWheelCentre(d, facts, station);
+  const centre: ReturnType<typeof demandCarWheelCentre> = demandCarWheelCentre(
+    d,
+    facts,
+    station,
+  );
   let rows: IAutoMovieAffordanceCoupling.IPoint[] | undefined;
   if (!geometryOnly && station.steer === id) {
-    rows = demandCarSteeringRows(d, facts, name, centre.x).map((point) => ({ ...point }));
+    rows =
+      demandCarSteeringRows(d, facts, name, centre.x).map((point) => ({ ...point }));
   }
   const value: IAutoMovieAffordance<AutoMovieArchetypeCar.Affordance> = geometryOnly
     ? carWheelSite(station, centre, id)
     : carWheelAffordance(d, station, centre, id, rows);
-  value.frame = AutoMovieArchetypeFrame.move(AutoMovieArchetypeFrame.STILL, value.frame);
+  value.frame =
+    AutoMovieArchetypeFrame.move(AutoMovieArchetypeFrame.STILL, value.frame);
   return value;
 }

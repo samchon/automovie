@@ -87,7 +87,9 @@ export function prepareModelArticulation(
           };
     return { a, own, carrier, spindle, follows };
   });
-  const project = (state: ReadonlyMap<string, number>): AutoMovieArchetype.IAdmission<IArticulationPosedState> => {
+  const project = (
+    state: ReadonlyMap<string, number>,
+  ): AutoMovieArchetype.IAdmission<IArticulationPosedState> => {
     // Input refusals precede the follower traversal, which keeps drive order.
     const admitted = admit(state);
     if (!admitted.success) return admitted;

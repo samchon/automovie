@@ -4,7 +4,10 @@ import { AutoMovieCoreText } from "../../text/AutoMovieCoreText";
  * Pure AST equality ignores omitted optional undefined properties, preserving
  * array order and every actual scalar value.
  */
-export function constructionProfileRealizeEqual(a: unknown, b: unknown): boolean {
+export function constructionProfileRealizeEqual(
+  a: unknown,
+  b: unknown,
+): boolean {
   if (a === b) return true;
   if (
     a === null ||

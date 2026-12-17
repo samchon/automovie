@@ -18,11 +18,11 @@ import { transferPhysicalDisturbanceForm } from "../../internal/physical-disturb
 import { PHYSICAL_SUPPORT_SPAN_CONTACTS_WORLD } from "../../internal/physical-support/PHYSICAL_SUPPORT_SPAN_CONTACTS_WORLD";
 import { toPhysicalSupportSpanContactsLocal } from "../../internal/physical-support/toPhysicalSupportSpanContactsLocal";
 import { toPhysicalSupportSpanContactsWorld } from "../../internal/physical-support/toPhysicalSupportSpanContactsWorld";
-import type { AutoMovieCorePhysicalBalanceTypes } from "./AutoMovieCorePhysicalBalanceTypes";
-import type { AutoMovieCorePhysicalIcpPlanner } from "../solver/AutoMovieCorePhysicalIcpPlanner";
-import type { AutoMovieCorePhysicalIcpPlannerTools } from "../solver/AutoMovieCorePhysicalIcpPlannerTools";
 import type { AutoMovieCorePhysicalPlanarPolygon } from "../collision/AutoMovieCorePhysicalPlanarPolygon";
 import type { AutoMovieCorePhysicalSupportSpanContacts } from "../contact/AutoMovieCorePhysicalSupportSpanContacts";
+import type { AutoMovieCorePhysicalIcpPlanner } from "../solver/AutoMovieCorePhysicalIcpPlanner";
+import type { AutoMovieCorePhysicalIcpPlannerTools } from "../solver/AutoMovieCorePhysicalIcpPlannerTools";
+import type { AutoMovieCorePhysicalBalanceTypes } from "./AutoMovieCorePhysicalBalanceTypes";
 
 /**
  * The closed forms a disturbance response is laid from.
@@ -117,12 +117,16 @@ export namespace AutoMovieCorePhysicalDisturbanceForm {
     toPhysicalSupportSpanContactsWorld;
 
   /** A foot's outline on the floor. */
-  export function outline(foot: Foot): AutoMovieCorePhysicalIcpPlannerTools.IFloor[] {
+  export function outline(
+    foot: Foot,
+  ): AutoMovieCorePhysicalIcpPlannerTools.IFloor[] {
     return outlinePhysicalDisturbanceForm(foot);
   }
 
   /** A foot as a planted contact: its outline's points on the floor. */
-  export function contact(foot: Foot): AutoMovieCorePhysicalSupportSpanContacts.IContact {
+  export function contact(
+    foot: Foot,
+  ): AutoMovieCorePhysicalSupportSpanContacts.IContact {
     return contactPhysicalDisturbanceForm(foot);
   }
 
@@ -136,12 +140,18 @@ export namespace AutoMovieCorePhysicalDisturbanceForm {
   }
 
   /** K p. */
-  export function scaled(p: AutoMovieCorePhysicalIcpPlannerTools.IFloor, k: number): AutoMovieCorePhysicalIcpPlannerTools.IFloor {
+  export function scaled(
+    p: AutoMovieCorePhysicalIcpPlannerTools.IFloor,
+    k: number,
+  ): AutoMovieCorePhysicalIcpPlannerTools.IFloor {
     return scaledPhysicalDisturbanceForm(p, k);
   }
 
   /** A capture point at rest at a point from a time. */
-  export function constant(start: number, p: AutoMovieCorePhysicalIcpPlannerTools.IFloor): IForm[] {
+  export function constant(
+    start: number,
+    p: AutoMovieCorePhysicalIcpPlannerTools.IFloor,
+  ): IForm[] {
     return constantPhysicalDisturbanceForm(start, p);
   }
 

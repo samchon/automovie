@@ -1,6 +1,6 @@
 import type { IAutoMovieVector3 } from "../../../../geometry/primitive/IAutoMovieVector3";
-import type { IAutoMovieMotionHumanCrossing } from "../locomotion/IAutoMovieMotionHumanCrossing";
 import type { IAutoMovieMotionTarget } from "../../../target/IAutoMovieMotionTarget";
+import type { IAutoMovieMotionHumanCrossing } from "../locomotion/IAutoMovieMotionHumanCrossing";
 
 /**
  * Authoring parameters for bathing compositions: getting into and out of a

@@ -89,7 +89,8 @@ export function walkLocomote(
   const stationed: ReturnType<typeof walkStationResolve<typeof given.params>> = drill === undefined
     ? walkStationResolve(given)
     : { success: true, value: { context: given, station: drill.station } };
-  if (!stationed.success && stationed.value === null) return { ...stationed, value: null };
+  if (!stationed.success && stationed.value === null)
+    return { ...stationed, value: null };
   const { context: resolved, station }: NonNullable<typeof stationed.value> = stationed.value!;
   const span: number | undefined = station === undefined
     ? undefined
@@ -105,7 +106,8 @@ export function walkLocomote(
     resolved,
     resolved.params.manner,
   );
-  if (!timingManner.success) return finishWalkStation(stationed, span, timingManner);
+  if (!timingManner.success)
+    return finishWalkStation(stationed, span, timingManner);
   const manner: IAutoMovieMotionManner.IModifiers = timingManner.value;
   const speed: number =
     Math.sqrt(froude * AutoMovieCoreGravity.STANDARD * l) / manner.tempo;
@@ -113,8 +115,13 @@ export function walkLocomote(
     resolved.params.avoid === undefined
       ? undefined
       : prepareHumanTravelAvoidance(resolved, speed);
-  if (avoidance?.success === false) return finishWalkStation(stationed, span, avoidance);
-  const prepare: (context: typeof resolved) => IAutoMovieResult<IWalkStationPlan, IAutoMovieMotionError, IWalkStationPlan | null> = (context: typeof resolved): IAutoMovieResult<IWalkStationPlan, IAutoMovieMotionError, IWalkStationPlan | null> =>
+  if (avoidance?.success === false)
+    return finishWalkStation(stationed, span, avoidance);
+  const prepare: (
+    context: typeof resolved,
+  ) => IAutoMovieResult<IWalkStationPlan, IAutoMovieMotionError, IWalkStationPlan | null> = (
+    context: typeof resolved,
+  ): IAutoMovieResult<IWalkStationPlan, IAutoMovieMotionError, IWalkStationPlan | null> =>
     planWalk(context, gait, lead, manner, speed, station, drill);
   return finishWalkStation(stationed, span, withContactWarnings(avoidance?.value === undefined
     ? prepare(resolved)

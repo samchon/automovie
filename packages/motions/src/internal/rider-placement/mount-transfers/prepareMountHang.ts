@@ -69,20 +69,33 @@ export function prepareMountHang(
     return (nominal ??= prepareResolveHumanPosture(body)(preferred).pose);
   }
   const feet: Partial<Record<AutoMovieHumanSide, ReturnType<typeof preparePrepareCoupledMountFoothold>>> = {};
-  function foothold(side: AutoMovieHumanSide, material: IPrepareMountMaterialSeatContext): ITread | undefined {
-    const read = (feet[side] ??= preparePrepareCoupledMountFoothold(body, source(), side));
+  function foothold(
+    side: AutoMovieHumanSide,
+    material: IPrepareMountMaterialSeatContext,
+  ): ITread | undefined {
+    const read = (feet[side] ??=
+      preparePrepareCoupledMountFoothold(body, source(), side));
     return read(material);
   }
   const earlier: IMountAdmission | undefined = handover?.mount;
   if (handover !== undefined) handover.mount = undefined;
   // An admitted seated key already proved both feet bear on this exact
   // material. The other iron can move between probes, so compare each scene.
-  function bearsFoot(side: AutoMovieHumanSide, material: IPrepareMountMaterialSeatContext): boolean {
-    return (earlier !== undefined && sameMountInputs(earlier, body, frame, material)) ||
+  function bearsFoot(
+    side: AutoMovieHumanSide,
+    material: IPrepareMountMaterialSeatContext,
+  ): boolean {
+    return (earlier !== undefined &&
+      sameMountInputs(earlier, body, frame, material)) ||
       foothold(side, material) !== undefined;
   }
-  function fit(material: IPrepareMountMaterialSeatContext): IPrepareCoupledMountResult {
-    if (earlier !== undefined && sameMountInputs(earlier, body, frame, material)) {
+  function fit(
+    material: IPrepareMountMaterialSeatContext,
+  ): IPrepareCoupledMountResult {
+    if (
+      earlier !== undefined &&
+      sameMountInputs(earlier, body, frame, material)
+    ) {
       if (handover !== undefined) handover.mount = earlier;
       return { success: true, value: earlier.key };
     }
@@ -259,7 +272,8 @@ export function prepareMountHang(
     );
     if (errors.length === before) state[swing.id] = travel;
   }
-  if (errors.length !== 0) return { success: false, value: null, errors, warnings };
+  if (errors.length !== 0)
+    return { success: false, value: null, errors, warnings };
   const observed: ReturnType<typeof rebind> = rebind(state);
   warnings.push(...(observed.warnings ?? []));
   if (!observed.success) return { ...observed, warnings };

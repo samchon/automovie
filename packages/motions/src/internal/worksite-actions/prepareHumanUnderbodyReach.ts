@@ -39,10 +39,7 @@ export function prepareHumanUnderbodyReach(
   if (!clock.success) return clock;
   const phases: IAutoMovieMotionHumanPhases<"start" | UnderbodyReachPhase | "end"> = clock.value;
   const base: IAutoMovieResult<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError, null> =
-    withContactWarnings(
-      compileMotionFoundation("lie")(context, phases),
-      clock,
-    );
+    withContactWarnings(compileMotionFoundation("lie")(context, phases), clock);
   if (!base.success) return base;
   const free: ReturnType<typeof admitHumanEntryFreeHand> = admitHumanEntryFreeHand(
     context,
@@ -74,5 +71,9 @@ export function prepareHumanUnderbodyReach(
       };
     },
   };
-  return prepareUnderbodyReach(context,{ clocks: [phases], parts: [base], operands: [arm] });
+  return prepareUnderbodyReach(context, {
+    clocks: [phases],
+    parts: [base],
+    operands: [arm],
+  });
 }

@@ -120,7 +120,7 @@ export function prepareStretchLimit(
         let target: number = 0;
         let energy: number = 0;
         let iteration: number = 0;
-        for (let pass: number = 0; ; ++pass) {
+        for (let pass: number = 0;; ++pass) {
           violated = false;
           energy = 0;
           const end: number = count;
@@ -174,7 +174,9 @@ export function prepareStretchLimit(
                 ? shift[index]! - (step[i]! * rhs[index]! +
                     coupling[i]! * rhs[3 * mate[i]! + d]!) / divisor
                 : shift[index]!;
-              const result: number = value + momentum * (value - previous[last]!);
+              const result: number = value +
+                momentum * (value -
+                previous[last]!);
               if (result !== shift[index]) changed = true;
               shift[index] = result;
               previous[last] = value;
@@ -293,11 +295,31 @@ export function prepareStretchLimit(
           const base: Float64Array = page ?? edges;
           const e: number = page ? offset + 6 : 6 * f;
           const x: number = base[e]! + (shift[3 * b]! - shift[3 * a]!);
-          const y: number = base[e + 1]! + (shift[3 * b + 1]! - shift[3 * a + 1]!);
-          const z: number = base[e + 2]! + (shift[3 * b + 2]! - shift[3 * a + 2]!);
+          const y: number = base[e +
+            1]! +
+            (shift[3 * b +
+            1]! -
+            shift[3 * a +
+            1]!);
+          const z: number = base[e +
+            2]! +
+            (shift[3 * b +
+            2]! -
+            shift[3 * a +
+            2]!);
           const u: number = base[e + 3]! + (shift[3 * c]! - shift[3 * a]!);
-          const v: number = base[e + 4]! + (shift[3 * c + 1]! - shift[3 * a + 1]!);
-          const w: number = base[e + 5]! + (shift[3 * c + 2]! - shift[3 * a + 2]!);
+          const v: number = base[e +
+            4]! +
+            (shift[3 * c +
+            1]! -
+            shift[3 * a +
+            1]!);
+          const w: number = base[e +
+            5]! +
+            (shift[3 * c +
+            2]! -
+            shift[3 * a +
+            2]!);
           const h: number = page ? page[offset + 3]! : inverse[t]!;
           const q: number = page ? page[offset + 4]! : inverse[t + 1]!;
           const r: number = page ? page[offset + 5]! : inverse[t + 2]!;
@@ -403,7 +425,13 @@ export function prepareStretchLimit(
           }
         }
 
-        function add(index: number, share: number, dx: number, dy: number, dz: number): void {
+        function add(
+          index: number,
+          share: number,
+          dx: number,
+          dy: number,
+          dz: number,
+        ): void {
           if (!step[index] || !share) return;
           const base: number = 3 * index;
           activate(index);
@@ -412,7 +440,12 @@ export function prepareStretchLimit(
           rhs[base + 2] = rhs[base + 2]! + share * dz;
         }
 
-        function apply(index: number, first: number, second: number, weight: number): void {
+        function apply(
+          index: number,
+          first: number,
+          second: number,
+          weight: number,
+        ): void {
           if (!step[index]) return;
           activate(index);
           for (let d: number = 0; d < 3; ++d) {

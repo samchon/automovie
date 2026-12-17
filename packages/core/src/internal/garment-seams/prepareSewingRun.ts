@@ -28,8 +28,16 @@ export function prepareSewingRun(
         path: `${path}[${i}]`, value: span,
       }).errors);
     }
-    const edge: ISewingEdge | undefined = panels.get(span.panel)?.get(span.edge);
-    if (!edge || !(span.from >= 0 && span.from <= 1 && span.to >= 0 && span.to <= 1)) {
+    const edge: ISewingEdge | undefined = panels.get(span.panel)?.get(
+      span.edge,
+    );
+    if (
+      !edge ||
+      !(span.from >= 0 &&
+      span.from <= 1 &&
+      span.to >= 0 &&
+      span.to <= 1)
+    ) {
       reject("Unknown edge or invalid span interval");
       continue;
     }
@@ -45,7 +53,9 @@ export function prepareSewingRun(
     const prior: ISewingEdge | undefined = edges[i - 1];
     if (previous && prior) {
       const adjacent: boolean = previous.panel === span.panel &&
-        (prior.index + (forward ? 1 : -1) + edge.count) % edge.count === edge.index &&
+        (prior.index +
+          (forward ? 1 : -1) +
+          edge.count) % edge.count === edge.index &&
         previous.to === (forward ? 1 : 0) && from === (forward ? 0 : 1);
       if (forward !== (previous.to > previous.from) ||
           (!adjacent && !(prior === edge && previous.to === span.from)))
@@ -60,7 +70,8 @@ export function prepareSewingRun(
     const length: number = edge.length;
     distances.push(offset + Math.abs(to - from) * length);
     for (const at of edge.stations.keys())
-      if (at >= lo && at <= hi) samples.set(offset + Math.abs(at - from) * length, [edge, at]);
+      if (at >= lo && at <= hi)
+        samples.set(offset + Math.abs(at - from) * length, [edge, at]);
     for (const mark of edge.source.notches ?? []) {
       const at: number = snapSewingStation(edge.fractions, mark.at);
       if (at < lo || at > hi) continue;
@@ -75,6 +86,8 @@ export function prepareSewingRun(
   if (!Number.isFinite(distances.at(-1)))
     errors.push(...refuseGeometry("mesh", "Unrepresentable run length", { path }).errors);
   if (errors.length !== start) return null;
-  const breaks: number[] = [...samples.keys()].sort((a: number, b: number): number => a - b);
+  const breaks: number[] = [...samples.keys()].sort(
+    (a: number, b: number): number => a - b,
+  );
   return { spans, edges, distances, breaks, anchors, samples };
 }

@@ -27,9 +27,11 @@ import { prepareCartoonFaceChannels } from "./prepareCartoonFaceChannels";
 export function prepareCartoonFaceDriver(
   props: AutoMovieRenderHumanCartoon.IFaceDriverProps,
 ): IAutoMovieResult<AutoMovieRenderHumanCartoon.FaceDriver, IAutoMovieMotionError, AutoMovieRenderHumanCartoon.FaceDriver | null> {
-  const mode: NonNullable<AutoMovieRenderHumanCartoon.IFaceDriverProps["blink"]> = props.blink ?? "none";
+  const mode: NonNullable<AutoMovieRenderHumanCartoon.IFaceDriverProps["blink"]> = props.blink ??
+    "none";
   const gazeAt: AutoMovieRenderHumanCartoon.IFaceDriverProps["gazeAt"] = props.gazeAt;
-  const authored: readonly AutoMovieRenderHumanCartoon.IFaceCue[] = props.cues ?? [];
+  const authored: readonly AutoMovieRenderHumanCartoon.IFaceCue[] = props.cues ??
+    [];
   const cues: Required<Pick<AutoMovieRenderHumanCartoon.IFaceCue, "at" | "ease">>[] = [];
   const channels: ICartoonFaceChannels[] = [];
   const errors: IAutoMovieMotionError[] = [];
@@ -46,11 +48,17 @@ export function prepareCartoonFaceDriver(
         feasible: { kind: "range", minimum: 0, maximum: null, unit: "s" },
       }, cue.at));
     }
-    const prior: AutoMovieRenderHumanCartoon.IFaceCue | undefined = authored[index - 1];
+    const prior: AutoMovieRenderHumanCartoon.IFaceCue | undefined = authored[index -
+      1];
     if (prior !== undefined && cue.at >= 0) {
       const end: number = prior.at + (prior.ease ?? 0);
       const overlaps: boolean = cue.at < end + (prior.hold ?? 0);
-      if (cue.at <= prior.at || cue.at < end || (overlaps && props.overlap === "refuse"))
+      if (
+        cue.at <= prior.at ||
+        cue.at < end ||
+        (overlaps &&
+        props.overlap === "refuse")
+      )
         errors.push(cartoonCueFinding({
           kind: "cut", axis: "at", path: `${path}.at`, value: cue.at,
           expected: "An increasing cue time after the preceding hold and transition.",
@@ -85,9 +93,17 @@ export function prepareCartoonFaceDriver(
     warnings.length === 0 ? {} : { warnings };
   if (warnings.length !== 0 || errors.length !== 0) {
     const host: IAutoMoviePreparationHost = globalThis as IAutoMoviePreparationHost;
-    host.__automovieMotionProgress?.({ type: "findings", errors: [...errors, ...warnings] });
+    host.__automovieMotionProgress?.({
+      type: "findings",
+      errors: [...errors, ...warnings],
+    });
   }
-  if (errors.length !== 0 && cues.length === 0 && mode === "none" && gazeAt === undefined)
+  if (
+    errors.length !== 0 &&
+    cues.length === 0 &&
+    mode === "none" &&
+    gazeAt === undefined
+  )
     return { success: false, value: null, errors, ...notices };
 
   const period: number = mode === "none" ? Infinity : 60 / (
@@ -100,7 +116,10 @@ export function prepareCartoonFaceDriver(
     units: new Map(),
     jaw: { opening: 0, protrusion: 0, lateralExcursion: 0 },
   };
-  function sample(filmTime: number, head: IAutoMovieRigidTransform): AutoMovieRenderHumanCartoon.IFaceSample {
+  function sample(
+    filmTime: number,
+    head: IAutoMovieRigidTransform,
+  ): AutoMovieRenderHumanCartoon.IFaceSample {
     let first: number = 0;
     let last: number = cues.length;
     while (first < last) {
@@ -118,7 +137,9 @@ export function prepareCartoonFaceDriver(
     let blink: number = 0;
     if (mode !== "none" && filmTime >= 0) {
       const interval: number = Math.floor(filmTime / period);
-      const onset: number = interval * period + random.float(interval) * (period - 0.24);
+      const onset: number = interval * period +
+        random.float(interval) * (period -
+        0.24);
       const elapsed: number = filmTime - onset;
       blink = elapsed < 0.08
         ? MathUtils.smoothstep(elapsed, 0, 0.08)

@@ -10,14 +10,18 @@ import { HUMAN_WARP_STEP } from "./HUMAN_WARP_STEP";
 
 /** Measure path length only on accepted lower-track samples. */
 export function prepareHumanWarpSkew(
-  path: (t: number) => IAutoMovieResult<IAutoMovieVector3, IAutoMovieMotionError, null>,
+  path: (
+    t: number,
+  ) => IAutoMovieResult<IAutoMovieVector3, IAutoMovieMotionError, null>,
   start: number,
   end: number,
   offset: number,
 ): IAutoMovieResult<(t: number) => number, IAutoMovieMotionError, null> {
   const prepared: ReturnType<typeof AutoMovieCoreMotionWarp.prepareSkew<IAutoMovieMotionError>> =
     AutoMovieCoreMotionWarp.prepareSkew(path, start, end, HUMAN_WARP_STEP);
-  function finding(error: IAutoMovieMotionError | AutoMovieCoreMotionWarp.ISkewError): IAutoMovieMotionError {
+  function finding(
+    error: IAutoMovieMotionError | AutoMovieCoreMotionWarp.ISkewError,
+  ): IAutoMovieMotionError {
     return error.domain === "motion"
       ? error
       : toHumanMotionError(

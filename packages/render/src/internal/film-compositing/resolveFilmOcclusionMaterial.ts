@@ -1,7 +1,7 @@
 import * as THREE from "three";
 
-import type { IAutoMovieRenderMaterialShaderSource } from "../../scene/material/IAutoMovieRenderMaterialShaderSource";
 import type { IAutoMovieRenderFormationCycle } from "../../scene/formation/IAutoMovieRenderFormationCycle";
+import type { IAutoMovieRenderMaterialShaderSource } from "../../scene/material/IAutoMovieRenderMaterialShaderSource";
 import { applyFormationCycleMaterial } from "../formation-instancing/applyFormationCycleMaterial";
 import { addRenderShaderPatch } from "../material-textures/addRenderShaderPatch";
 import { applyMaskCoverage } from "../material-textures/applyMaskCoverage";
@@ -30,9 +30,7 @@ export function resolveFilmOcclusionMaterial(
   masks: FilmMaskSlots,
 ): THREE.MeshNormalMaterial {
   const mask: THREE.MeshStandardMaterial | undefined =
-    source.alphaTest > 0
-      ? source as THREE.MeshStandardMaterial
-      : undefined;
+    source.alphaTest > 0 ? source as THREE.MeshStandardMaterial : undefined;
   if (cycle === null && !dual && !eight && !sparse && mask === undefined)
     return stage.normal;
   let byMode: Map<string, THREE.MeshNormalMaterial> | undefined =
@@ -44,10 +42,17 @@ export function resolveFilmOcclusionMaterial(
   let key: string = `${dual}:${eight}:${sparse}`;
   let slots: Map<THREE.Material, THREE.MeshNormalMaterial> | undefined;
   if (mask !== undefined) {
-    key += `:${mask.map?.channel}:${mask.alphaMap?.channel}:${mask.vertexColors}`;
-    if (mask.map !== null && mask.map !== undefined && "isVideoTexture" in mask.map)
+    key +=
+      `:${mask.map?.channel}:${mask.alphaMap?.channel}:${mask.vertexColors}`;
+    if (
+      mask.map !== null &&
+      mask.map !== undefined &&
+      "isVideoTexture" in mask.map
+    )
       key += `:video:${mask.map.colorSpace}`;
-    let layouts: Map<string, Map<THREE.Material, THREE.MeshNormalMaterial>> | undefined = masks.get(cycle);
+    let layouts: Map<string, Map<THREE.Material, THREE.MeshNormalMaterial>> | undefined = masks.get(
+      cycle,
+    );
     if (layouts === undefined) {
       layouts = new Map();
       masks.set(cycle, layouts);

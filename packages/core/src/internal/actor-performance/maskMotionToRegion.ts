@@ -48,7 +48,8 @@ export function maskMotionToRegion(
   function maskKeyframe(keyframe: IAutoMovieKeyframe): IMaskedKeyframe {
     const source: IAutoMoviePose = keyframe.pose;
     if (!keepRoot && source.root !== null) droppedRoot = true;
-    if (!keepExpression && keyframe.expression !== null) droppedExpression = true;
+    if (!keepExpression && keyframe.expression !== null)
+      droppedExpression = true;
     let joints: IAutoMovieJointPose[] | undefined = cycleJoints?.get(source);
     if (joints === undefined) {
       joints = filterJoints(source);

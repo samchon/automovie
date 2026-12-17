@@ -6,6 +6,8 @@ import type { IAutoMovieHumanBodyMeasures } from "@automovie/interface";
  *
  * @param measures The person's resolved measures.
  */
-export function humanBodyAnatomySexCoordinate(measures: IAutoMovieHumanBodyMeasures): number {
+export function humanBodyAnatomySexCoordinate(
+  measures: IAutoMovieHumanBodyMeasures,
+): number {
   return measures.sex === "female" ? 1 : -1;
 }

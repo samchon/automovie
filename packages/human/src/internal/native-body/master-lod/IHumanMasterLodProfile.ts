@@ -1,8 +1,8 @@
 import type { IAutoMovieConstructionRealization } from "@automovie/interface";
 
 import type { IHumanBodyConstructionParams } from "../construction-params/IHumanBodyConstructionParams";
-import type { IHumanMasterLodMouthProfile } from "./IHumanMasterLodMouthProfile";
 import type { IHumanMasterLodGrid } from "./IHumanMasterLodGrid";
+import type { IHumanMasterLodMouthProfile } from "./IHumanMasterLodMouthProfile";
 
 /**
  * Complete fixed-topology master LOD profile pairing construction band

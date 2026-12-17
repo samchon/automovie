@@ -1,6 +1,6 @@
-import type { IAutoMovieBicubicAtlas64 } from "./IAutoMovieBicubicAtlas64";
 import type { IAutoMovieBicubicAtlasTessellation64 } from "../mesh/IAutoMovieBicubicAtlasTessellation64";
 import type { IAutoMovieCanonicalBoundaryPhase64 } from "../primitive/IAutoMovieCanonicalBoundaryPhase64";
+import type { IAutoMovieBicubicAtlas64 } from "./IAutoMovieBicubicAtlas64";
 
 /** Shared corner/edge incidence and mutable totals for one atlas emission. */
 export namespace IAutoMovieBicubicAtlasRegistry64 {

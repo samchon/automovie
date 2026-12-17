@@ -11,9 +11,6 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanBody } from "../../primitives/human/body/AutoMovieMotionHumanBody";
-import { AutoMovieMotionHumanChain } from "../../primitives/human/chain/AutoMovieMotionHumanChain";
-import { AutoMovieMotionHumanEveryday } from "../../templates/everyday/tasks/AutoMovieMotionHumanEveryday";
 import { prepareFrame as humanHandPrepareFrame } from "../../internal/hand-placement/human-hand/prepareFrame";
 import { humanTimingTransport } from "../../internal/partner-contact/humanTimingTransport";
 import { HUMAN_TARGET_DEFAULTS } from "../../internal/reference-frames/HUMAN_TARGET_DEFAULTS";
@@ -23,6 +20,9 @@ import { motionHumanVariation } from "../../internal/seeded-variation/motionHuma
 import { prepareVaryHumanVariationPlace } from "../../internal/seeded-variation/prepareVaryHumanVariationPlace";
 import { resolve as humanSkillResolve } from "../../internal/striking-timing/human-skill/resolve";
 import { series as humanSkillSeries } from "../../internal/striking-timing/human-skill/series";
+import { AutoMovieMotionHumanBody } from "../../primitives/human/body/AutoMovieMotionHumanBody";
+import { AutoMovieMotionHumanChain } from "../../primitives/human/chain/AutoMovieMotionHumanChain";
+import { AutoMovieMotionHumanEveryday } from "../../templates/everyday/tasks/AutoMovieMotionHumanEveryday";
 import type { IMotionCaptureCase } from "../internal/IMotionCaptureCase";
 import { MotionBodies } from "../internal/MotionBodies";
 import type { humanPolygonMan } from "../internal/humanPolygonMan";
@@ -251,7 +251,9 @@ function build(name: string, who: string): IMotionCaptureCase {
 
   // A reach to `ahead`, read from the owner on this body.
   const reachedAt: ReturnType<typeof prepareReached> = prepareReached(body);
-  function reach(variation: number): IAutoMovieResult<number, IAutoMovieMotionError, null> {
+  function reach(
+    variation: number,
+  ): IAutoMovieResult<number, IAutoMovieMotionError, null> {
     const points: IAutoMovieVector3[] = [];
     for (let i: number = 0; i < VariationSeries.REPEATS; i++) {
       const reached: ReturnType<typeof reachedAt> = reachedAt(i, variation);
@@ -404,7 +406,10 @@ function gestures(
  */
 function prepareReached(
   body: IAutoMovieMotionHumanBody,
-): (index: number, variation: number) => IAutoMovieResult<IAutoMovieVector3, IAutoMovieMotionError, null> {
+): (
+  index: number,
+  variation: number,
+) => IAutoMovieResult<IAutoMovieVector3, IAutoMovieMotionError, null> {
   const posture = { root: { x: 0, y: 0, z: 0 }, yaw: 0 };
   const record: IAutoMovieMotionHumanTarget.IDefault =
     HUMAN_TARGET_DEFAULTS.ahead;
@@ -424,7 +429,10 @@ function prepareReached(
     "variation",
   );
   const duration: number = humanTimingTransport(distance);
-  return (index: number, variation: number): IAutoMovieResult<IAutoMovieVector3, IAutoMovieMotionError, null> => {
+  return (
+    index: number,
+    variation: number,
+  ): IAutoMovieResult<IAutoMovieVector3, IAutoMovieMotionError, null> => {
     const source: ReturnType<typeof motionHumanVariation> =
       motionHumanVariation(
         {

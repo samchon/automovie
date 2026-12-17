@@ -15,7 +15,9 @@ import { prepareShotObjects } from "./prepareShotObjects";
 export function prepareActorSpatialReader(
   actor: IAutoMovieGeometryActorReader.ICompiledActor,
 ): {
-  sample: (t: number) => IAutoMovieResult<IAutoMovieGeometryActorReader.ISpatialSample, IAutoMovieGeometryError, null>;
+  sample: (
+    t: number,
+  ) => IAutoMovieResult<IAutoMovieGeometryActorReader.ISpatialSample, IAutoMovieGeometryError, null>;
   held: boolean;
 } {
   const rows: IObjectRows = prepareObjectRows(

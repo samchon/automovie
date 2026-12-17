@@ -13,8 +13,8 @@ import type {
 } from "../../templates/locomotion/walking/AutoMovieMotionHumanLocomotion";
 import { admitHumanNumericRange } from "../human-refusal-diagnostics/admitHumanNumericRange";
 import { withContactWarnings } from "../partner-contact/withContactWarnings";
-import { prepareRetainedTravelStance } from "./prepareRetainedTravelStance";
 import { TRAVEL_STAND_AT_END } from "./TRAVEL_STAND_AT_END";
+import { prepareRetainedTravelStance } from "./prepareRetainedTravelStance";
 
 /** Plan both route legs and hold the intermediate stance until departure. */
 export function prepareHumanRouteWithStop(
@@ -57,17 +57,19 @@ export function prepareHumanRouteWithStop(
   if (!clock.success) return withContactWarnings(clock, first, second);
   return prepareRetainedTravelStance(context, {
     clocks: [clock.value],
-    operands: [{
-      type: "travel",
-      props: {
-        ...route,
-        start: "start",
-        end: "end",
-        pass: { target: stop, time: "resume" },
+    operands: [
+      {
+        type: "travel",
+        props: {
+          ...route,
+          start: "start",
+          end: "end",
+          pass: { target: stop, time: "resume" },
+        },
+        retain: "trackEnd",
+        prior: [first, second, clock],
       },
-      retain: "trackEnd",
-      prior: [first, second, clock],
-    }],
+    ],
     decisive: "arrive",
     interrupts: TRAVEL_STAND_AT_END,
   });

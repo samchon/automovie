@@ -1,13 +1,13 @@
 import type { IAutoMovieGeometryError } from "../../errors/IAutoMovieGeometryError";
 import type { IAutoMovieResult } from "../../errors/IAutoMovieResult";
 import type { AutoMovieVector3Tuple } from "../../geometry/primitive/AutoMovieVector3Tuple";
+import type { IAutoMovieLoftChain } from "../assembly/IAutoMovieLoftChain";
 import type { IAutoMovieBlendColumn } from "../blend/IAutoMovieBlendColumn";
+import type { IAutoMovieSolidSurface } from "../solid/IAutoMovieSolidSurface";
 import type { IAutoMovieConstructionSplit } from "./IAutoMovieConstructionSplit";
 import type { IAutoMovieConstructionSplitBandStretchArc } from "./IAutoMovieConstructionSplitBandStretchArc";
 import type { IAutoMovieConstructionSplitBandStretchSeam } from "./IAutoMovieConstructionSplitBandStretchSeam";
 import type { IAutoMovieConstructionSplitSeam } from "./IAutoMovieConstructionSplitSeam";
-import type { IAutoMovieLoftChain } from "../assembly/IAutoMovieLoftChain";
-import type { IAutoMovieSolidSurface } from "../solid/IAutoMovieSolidSurface";
 
 /**
  * Borrowed rail inputs and published strips for continuation, split and port
@@ -37,7 +37,9 @@ export namespace IAutoMovieConstructionSplitBand {
      * returns the station or the findings at that phase. Keep the callback
      * and source surface stable during a build.
      */
-    along?: (psi: number) => IAutoMovieResult<number, IAutoMovieGeometryError, null>;
+    along?: (
+      psi: number,
+    ) => IAutoMovieResult<number, IAutoMovieGeometryError, null>;
   }
 
   /** What one band is built from. */

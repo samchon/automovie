@@ -5,8 +5,8 @@ import {
 } from "@automovie/core";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeEquineStanceCue } from "../../animals/equine/AutoMovieArchetypeEquineStanceCue";
 import type { AutoMovieArchetypeQuadrupedBody } from "../../animals/domestic/AutoMovieArchetypeQuadrupedBody";
+import type { AutoMovieArchetypeEquineStanceCue } from "../../animals/equine/AutoMovieArchetypeEquineStanceCue";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import type { IEquineBodyPoseGoal } from "../equine-body-placement/IEquineBodyPoseGoal";
 import type { IEquineBodyPosePrepared } from "../equine-body-placement/IEquineBodyPosePrepared";
@@ -124,7 +124,12 @@ export function spinEquineStanceMoves<Id extends string, D extends string>(
   const settle: ReturnType<typeof prepareBlendEquineStanceSupport> =
     prepareBlendEquineStanceSupport(states.at(-1)!.trunk, end.trunk);
   const arcs: readonly ((share: number) => IAutoMovieVector3)[] = states.slice(0, -1).map(
-    (before: IEquineStanceRowsState, index: number): (share: number) => IAutoMovieVector3 => {
+    (
+      before: IEquineStanceRowsState,
+      index: number,
+    ): (
+      share: number,
+    ) => IAutoMovieVector3 => {
       const limb: AutoMovieArchetypeQuadrupedBody.Limb =
         order[index % order.length]!;
       return prepareArcEquineStanceSupport(

@@ -1,8 +1,8 @@
 import type { IAutoMovieViewPart } from "@automovie/interface";
 
-import type { IAutoMovieHumanF1NativeRoot } from "../f1-contracts/IAutoMovieHumanF1NativeRoot";
 import type { IHumanF1RootContact } from "../../root-attachment/f1-native-root-contact/IHumanF1RootContact";
 import { prepareHumanF1RootContact } from "../../root-attachment/f1-native-root-contact/prepareHumanF1RootContact";
+import type { IAutoMovieHumanF1NativeRoot } from "../f1-contracts/IAutoMovieHumanF1NativeRoot";
 
 /** Original or transported cutter seeds on a native host surface. */
 export namespace AutoMovieHumanF1NativeRootContact {
@@ -18,6 +18,13 @@ export namespace AutoMovieHumanF1NativeRootContact {
     hostFace: string,
     host: IAutoMovieViewPart,
   ): IResult {
-    return prepareHumanF1RootContact(spec, before, current, old, hostFace, host);
+    return prepareHumanF1RootContact(
+      spec,
+      before,
+      current,
+      old,
+      hostFace,
+      host,
+    );
   }
 }

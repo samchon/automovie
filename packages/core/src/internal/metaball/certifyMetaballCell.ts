@@ -11,7 +11,11 @@ export function certifyMetaballCell(
   low: AutoMovieVector3Tuple,
   high: AutoMovieVector3Tuple,
   domain: "inside" | "outside" | "bridge",
-  bounds: (a: AutoMovieVector3Tuple, b: AutoMovieVector3Tuple, segment: boolean) => [number, number],
+  bounds: (
+    a: AutoMovieVector3Tuple,
+    b: AutoMovieVector3Tuple,
+    segment: boolean,
+  ) => [number, number],
   depth: number = 0,
   interval: [number, number] = bounds(low, high, domain === "bridge"),
 ): boolean {

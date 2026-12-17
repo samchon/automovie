@@ -12,10 +12,10 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieMotionHumanAuthoring } from "../../../primitives/human/authoring/pose/AutoMovieMotionHumanAuthoring";
+import { AutoMovieMotionHumanReach } from "../../../primitives/human/authoring/reach/AutoMovieMotionHumanReach";
+import { AutoMovieMotionHumanPhases } from "../../../primitives/human/authoring/timing/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanDefaults } from "../../../primitives/human/authoring/variation/AutoMovieMotionHumanDefaults";
 import { AutoMovieMotionHumanDominance } from "../../../primitives/human/authoring/variation/AutoMovieMotionHumanDominance";
-import { AutoMovieMotionHumanPhases } from "../../../primitives/human/authoring/timing/AutoMovieMotionHumanPhases";
-import { AutoMovieMotionHumanReach } from "../../../primitives/human/authoring/reach/AutoMovieMotionHumanReach";
 import { AutoMovieMotionHumanVariation } from "../../../primitives/human/authoring/variation/AutoMovieMotionHumanVariation";
 import { withContactWarnings } from "../../partner-contact/withContactWarnings";
 import { locatePhaseFailure } from "../../phase-clock/locatePhaseFailure";
@@ -59,7 +59,8 @@ export function raiseSelfAction(
     if (measured.success) travel = Math.max(travel, measured.value.travel);
     else errors.push(...measured.errors);
   }
-  if (errors.length !== 0) return { success: false, value: null, errors, warnings };
+  if (errors.length !== 0)
+    return { success: false, value: null, errors, warnings };
   const travelled: ReturnType<typeof AutoMovieMotionHumanVariation.transport> =
     AutoMovieMotionHumanVariation.transport(context, {
       distance: travel,
@@ -123,7 +124,8 @@ export function raiseSelfAction(
       },
       manner,
     );
-  if (!timed.success) return withContactWarnings(timed, { warnings }, travelled);
+  if (!timed.success)
+    return withContactWarnings(timed, { warnings }, travelled);
   const phases: IAutoMovieMotionHumanPhases<RaiseInstant> = timed.value;
   const drop: number = 0.2 * manner.value.extent;
   const arm = (
@@ -184,7 +186,9 @@ export function raiseSelfAction(
           ...part,
           defaults: [
             ...part.defaults,
-            ...yawn.map((valued: IAutoMovieMotionHumanDefault.IValued): IAutoMovieMotionHumanDefault.IValued["use"] => valued.use),
+            ...yawn.map((
+              valued: IAutoMovieMotionHumanDefault.IValued,
+            ): IAutoMovieMotionHumanDefault.IValued["use"] => valued.use),
           ],
           variations: [...part.variations, ...rise.uses],
         },

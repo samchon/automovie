@@ -129,7 +129,10 @@ export namespace AutoMovieHumanLegLaw {
    */
   export function preparePoints(
     family: IAutoMovieHumanLegLaw.IFamily,
-  ): (s: number, frame: IAutoMovieHumanLegAxis.IFrame | null) => AutoMovieVector3Tuple[] {
+  ): (
+    s: number,
+    frame: IAutoMovieHumanLegAxis.IFrame | null,
+  ) => AutoMovieVector3Tuple[] {
     return humanLegLawPreparePoints(family);
   }
 }

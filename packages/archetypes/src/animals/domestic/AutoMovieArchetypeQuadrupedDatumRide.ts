@@ -136,7 +136,9 @@ function quadrupedDatumRide<Affordance extends string, D extends string>(
     ? { success: true, value }
     : { success: true, value, warnings };
 
-  function readWorld(seconds: number): AutoMovieArchetypeRide.IReading<Affordance, Dimension> {
+  function readWorld(
+    seconds: number,
+  ): AutoMovieArchetypeRide.IReading<Affordance, Dimension> {
     const reading: AutoMovieArchetypeRide.IReading<Affordance, Dimension> = ride.read!(
       seconds,
     );

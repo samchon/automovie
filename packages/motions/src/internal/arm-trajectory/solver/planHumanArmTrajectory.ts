@@ -70,12 +70,16 @@ export function planHumanArmTrajectory(
   told: IHumanArmTrajectoryMirrorTold,
 ): IAutoMovieResult<IHumanArmTrajectorySolved, IAutoMovieMotionError, null> {
   let warnings: readonly IAutoMovieMotionError[] | undefined;
-  function solved(value: IHumanArmTrajectorySolved): IAutoMovieResult.ISuccess<IHumanArmTrajectorySolved, IAutoMovieMotionError> {
+  function solved(
+    value: IHumanArmTrajectorySolved,
+  ): IAutoMovieResult.ISuccess<IHumanArmTrajectorySolved, IAutoMovieMotionError> {
     return warnings === undefined
       ? { success: true, value }
       : { success: true, value, warnings };
   }
-  function refused(error: IAutoMovieMotionError): IAutoMovieResult.IFailure<null, IAutoMovieMotionError> {
+  function refused(
+    error: IAutoMovieMotionError,
+  ): IAutoMovieResult.IFailure<null, IAutoMovieMotionError> {
     return {
       success: false,
       value: null,
@@ -93,7 +97,8 @@ export function planHumanArmTrajectory(
       const middle: number = time + (next - time) / 2;
       return middle > time && middle < next ? [time, middle] : [time];
     });
-  const authored: IHumanArmTrajectoryProblem = trajectory?.read.problem ?? read(grid);
+  const authored: IHumanArmTrajectoryProblem = trajectory?.read.problem ??
+    read(grid);
   const flip: boolean = trajectory === undefined
     ? isHumanArmMirrorLeftFirst(authored)
     : trajectory.read.mirrored === true;
@@ -113,7 +118,8 @@ export function planHumanArmTrajectory(
         (arm: IHumanArmTrajectoryArm): AutoMovieHumanSide => arm.side,
       ),
     );
-  const context: IHumanArmTrajectoryModelContext = trajectory?.read.context ?? contextOf(problem);
+  const context: IHumanArmTrajectoryModelContext = trajectory?.read.context ??
+    contextOf(problem);
   // The span's first instant is fixed: the arm the trajectory leaves from, as
   // the action is entered, which no solve moves. A rest inside a body is
   // refused at once, naming the instant: no path leaves it clear.
@@ -130,7 +136,8 @@ export function planHumanArmTrajectory(
   };
   function prepareSeed(): Seed | undefined {
     const state: Seed["state"] | undefined = readWarm?.();
-    if (state === undefined || state.x.length !== problem.arms.length) return undefined;
+    if (state === undefined || state.x.length !== problem.arms.length)
+      return undefined;
     return { state, curves: state.x.map(prepareHumanArmHermite(state.times)) };
   }
   const hasLayout: boolean = trajectory !== undefined;
@@ -247,7 +254,9 @@ export function planHumanArmTrajectory(
   }
 
   const laidTrajectory: IAdmittedHumanArmTrajectory = trajectory;
-  function playRepaired(path: IHumanArmTrajectoryReading): IHumanArmTrajectorySolved {
+  function playRepaired(
+    path: IHumanArmTrajectoryReading,
+  ): IHumanArmTrajectorySolved {
     const rates = path.evaluation.materialRates ?? bounded(path.x);
     return repairHumanArmFreeTiming(laidTrajectory.read, path, rates, bounded) ??
       solvedAt(path.x, rates);
@@ -345,7 +354,11 @@ export function planHumanArmTrajectory(
   // choice independent of the prior solution used to seed an unlaid path.
   const evaluation: IHumanArmTrajectoryModelEvaluation = trajectory.read.evaluation!;
   if (hasLayout && evaluation.placement.value > HUMAN_ARM_TRAJECTORY_TOLERANCE) {
-    const steady = solveStationaryHumanArmHold(trajectory.read, bounded, solvedAt);
+    const steady = solveStationaryHumanArmHold(
+      trajectory.read,
+      bounded,
+      solvedAt,
+    );
     if (steady !== undefined) return solved(steady);
   }
 

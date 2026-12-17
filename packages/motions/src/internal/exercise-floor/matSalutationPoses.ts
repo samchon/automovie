@@ -47,10 +47,16 @@ export function matSalutationPoses(
   limits: IAutoMovieMotionHumanLimits,
 ): IAutoMovieResult<IMatSalutationPoses, IAutoMovieMotionError, null> {
   const errors: IAutoMovieMotionError[] = [];
-  function end(bone: AutoMovieHumanoidBone, side: "maximum" | "minimum"): number | undefined {
+  function end(
+    bone: AutoMovieHumanoidBone,
+    side: "maximum" | "minimum",
+  ): number | undefined {
     const value: number | undefined = limits.joints[bone]?.flexion[side];
     // A free flexion range has no endpoint in the requested direction.
-    if (value === undefined || value === (side === "maximum" ? Infinity : -Infinity)) {
+    if (
+      value === undefined ||
+      value === (side === "maximum" ? Infinity : -Infinity)
+    ) {
       errors.push(toHumanMotionError({
         kind: "parameter",
         axis: "body",

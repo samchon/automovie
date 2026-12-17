@@ -90,7 +90,8 @@ export function verify(
     window: IAutoMovieMotionInterval,
     anchor?: string,
   ): IAutoMovieMotionHumanPreparedPosture.IRigidTranslation | undefined {
-    if (anchor === undefined) return prepareHumanBearingDisplay(person, segment, window);
+    if (anchor === undefined)
+      return prepareHumanBearingDisplay(person, segment, window);
     const placed: ReturnType<typeof findHumanAnchor> = findHumanAnchor(
       self,
       anchor,

@@ -10,8 +10,11 @@ const HIGH_SCALE: number = powBinary64(2, 511);
 const SMALL_SIMPLEX = powBinary64(2, -160);
 const LARGE_SIMPLEX = powBinary64(2, 160);
 const OTHER_AXES: readonly IAutoMovieVector3[] = [
-  { x: 0, y: 1, z: 0 }, { x: 0, y: 0, z: 1 },
-  { x: -1, y: 0, z: 0 }, { x: 0, y: -1, z: 0 }, { x: 0, y: 0, z: -1 },
+  { x: 0, y: 1, z: 0 },
+  { x: 0, y: 0, z: 1 },
+  { x: -1, y: 0, z: 0 },
+  { x: 0, y: -1, z: 0 },
+  { x: 0, y: 0, z: -1 },
 ];
 
 function vecLen(x: number, y: number, z: number): number {
@@ -78,7 +81,8 @@ export function physicalShapePenetration(
       const { p } = support(axis);
       span = Math.max(span, Math.abs(p.x), Math.abs(p.y), Math.abs(p.z));
     }
-    unit = powBinary64(2, Math.max(-1022, Math.min(1023, Math.floor(Math.log2(span)))));
+    unit =
+      powBinary64(2, Math.max(-1022, Math.min(1023, Math.floor(Math.log2(span)))));
     first.p.x /= unit;
     first.p.y /= unit;
     first.p.z /= unit;
@@ -384,7 +388,10 @@ function enclose(
   direction: IAutoMovieVector3,
   first: IVertex,
 ): IVertex[] | null | undefined {
-  if (first.p.x * direction.x + first.p.y * direction.y + first.p.z * direction.z <= 0)
+  if (
+    first.p.x * direction.x + first.p.y * direction.y + first.p.z * direction.z <=
+    0
+  )
     return null;
   const simplex: IVertex[] = [first];
   direction.x = -first.p.x;

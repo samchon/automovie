@@ -19,7 +19,9 @@ export function humanTrunkFeaturesPhaseAt(
   side: IAutoMovieHumanTrunkQuadrant.Side,
   z: number,
 ): number {
-  const widest: number = humanTrunkQuadrantPhase(HUMAN_TRUNK_GUIDES_KNOT.midAxillary);
+  const widest: number = humanTrunkQuadrantPhase(
+    HUMAN_TRUNK_GUIDES_KNOT.midAxillary,
+  );
   let lo: number = side === "front" ? 0 : widest;
   let hi: number = side === "front" ? widest : Math.PI;
 

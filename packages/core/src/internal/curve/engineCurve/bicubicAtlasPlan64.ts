@@ -71,7 +71,10 @@ export function bicubicAtlasPlan64(
   > = new Map();
   let allocated: number = Math.min(input.maxCells, input.patches.length);
   const plans: IAutoMovieBicubicAtlas64.IPlan[] = input.patches.map(
-    (patch: IAutoMovieBicubicAtlas64.IPatch, p: number): IAutoMovieBicubicAtlas64.IPlan => {
+    (
+      patch: IAutoMovieBicubicAtlas64.IPatch,
+      p: number,
+    ): IAutoMovieBicubicAtlas64.IPlan => {
       const grid: AutoMovieBernsteinGrid64 = Array.from(
         { length: 4 },
         (_: unknown, r: number): AutoMovieBernsteinPolynomial64 =>

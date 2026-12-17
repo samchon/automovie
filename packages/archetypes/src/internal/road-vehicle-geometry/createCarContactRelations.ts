@@ -12,7 +12,13 @@ export function createCarContactRelations(): Readonly<Record<
     return { a, b, surface: "collider", type: "join", inset: 0 };
   }
   function clearance(a: string, b: string): IAssemblyContactRelation {
-    return { a: `wheel-${a}`, b: `wheel-${b}`, surface: "collider", type: "clearance", minimum: 0 };
+    return {
+      a: `wheel-${a}`,
+      b: `wheel-${b}`,
+      surface: "collider",
+      type: "clearance",
+      minimum: 0,
+    };
   }
   const open: readonly IAssemblyContactRelation[] = [
     ...CAR_WHEEL_STATIONS.map(({ name }): IAssemblyContactRelation =>
@@ -25,7 +31,9 @@ export function createCarContactRelations(): Readonly<Record<
     join("roof", "pillar-front-right"),
   ];
   const closed: readonly IAssemblyContactRelation[] = [
-    ...open, join("roof", "pillar-rear-left"), join("roof", "pillar-rear-right"),
+    ...open,
+    join("roof", "pillar-rear-left"),
+    join("roof", "pillar-rear-right"),
   ];
   return { sedan: closed, hatchback: closed, van: open, pickup: open };
 }

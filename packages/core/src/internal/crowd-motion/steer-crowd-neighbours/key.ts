@@ -8,5 +8,9 @@ import { OFFSET as STEER_CROWD_NEIGHBOURS_OFFSET } from "./OFFSET";
  * Returns: The key.
  */
 export function key(ix: number, iz: number): number {
-  return (ix + STEER_CROWD_NEIGHBOURS_OFFSET) * (2 * STEER_CROWD_NEIGHBOURS_OFFSET) + (iz + STEER_CROWD_NEIGHBOURS_OFFSET);
+  return (ix +
+    STEER_CROWD_NEIGHBOURS_OFFSET) * (2 *
+    STEER_CROWD_NEIGHBOURS_OFFSET) +
+    (iz +
+    STEER_CROWD_NEIGHBOURS_OFFSET);
 }

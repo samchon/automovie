@@ -6,7 +6,11 @@ import { samplePoint } from "./samplePoint";
 /**
  * Enclose an affine read once for both endpoints of each segment.
  */
-export function sample(first: IAutoMovieSweptCapsuleCollision.ISpan, second: IAutoMovieSweptCapsuleCollision.ISpan, at: number): ISweepSample {
+export function sample(
+  first: IAutoMovieSweptCapsuleCollision.ISpan,
+  second: IAutoMovieSweptCapsuleCollision.ISpan,
+  at: number,
+): ISweepSample {
   return {
     at,
     first: [

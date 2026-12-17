@@ -63,7 +63,10 @@ export function attachHumanEyelidPort(
   hostSurface?: IAutoMovieSolidSurface,
   lofts?: Map<IAutoMovieViewPart, IAutoMovieViewLoft.IResult>,
 ): IAutoMovieConstructionNode {
-  if (!(params.referenceCanthalSpanMm > 0 && Number.isFinite(params.referenceCanthalSpanMm)))
+  if (
+    !(params.referenceCanthalSpanMm > 0 &&
+    Number.isFinite(params.referenceCanthalSpanMm))
+  )
     throw new Error("eyelid port requires positive referenceCanthalSpanMm");
   if (!Number.isInteger(params.columns) || params.columns < 3)
     throw new Error("eyelid port requires an integer columns count of at least 3");

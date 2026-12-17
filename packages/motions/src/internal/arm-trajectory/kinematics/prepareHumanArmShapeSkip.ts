@@ -1,13 +1,5 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-/** Adjacent collider shapes stay in their original witness order. */
-const GROUP: number = 8;
-
-interface IObstacle {
-  readonly index: number;
-  readonly shape: { readonly centre: IAutoMovieVector3; readonly radius: number };
-}
-
 /**
  * The end of the next group proven outside a link's reach, or the
  * starting index when it still needs individual sphere checks.
@@ -19,7 +11,12 @@ interface IObstacle {
 export function prepareHumanArmShapeSkip(
   obstacles: readonly IObstacle[],
   travel?: Float64Array,
-): (first: number, centre: IAutoMovieVector3, radius: number, reach: number) => number {
+): (
+  first: number,
+  centre: IAutoMovieVector3,
+  radius: number,
+  reach: number,
+) => number {
   const end: number = obstacles.length - obstacles.length % GROUP;
   const bounds: Float64Array = new Float64Array(end);
   for (let first: number = 0; first < end; first += GROUP) {
@@ -53,19 +50,44 @@ export function prepareHumanArmShapeSkip(
     bounds[first + 7] = Math.max(-minX, -minY, -minZ, maxX, maxY, maxZ) < 1e150
       ? moved : Infinity;
   }
-  return (first: number, centre: IAutoMovieVector3, radius: number, reach: number): number => {
+  return (
+    first: number,
+    centre: IAutoMovieVector3,
+    radius: number,
+    reach: number,
+  ): number => {
     if (first >= end || first % GROUP !== 0) return first;
     const { x, y, z }: IAutoMovieVector3 = centre;
-    if (!(Math.max(Math.abs(x), Math.abs(y), Math.abs(z)) < 1e150)) return first;
+    if (!(Math.max(Math.abs(x), Math.abs(y), Math.abs(z)) <
+      1e150))
+      return first;
     while (first < end) {
       const gap: number = Math.max(
-        0, bounds[first]! - x, bounds[first + 1]! - y, bounds[first + 2]! - z,
-        x - bounds[first + 3]!, y - bounds[first + 4]!, z - bounds[first + 5]!,
+        0,
+        bounds[first]! - x,
+        bounds[first + 1]! - y,
+        bounds[first + 2]! - z,
+        x - bounds[first + 3]!,
+        y - bounds[first + 4]!,
+        z - bounds[first + 5]!,
       );
-      if (!(Math.sqrt(gap * gap) - radius - bounds[first + 6]! >= reach + bounds[first + 7]!))
+      if (
+        !(Math.sqrt(gap * gap) - radius - bounds[first +
+        6]! >=
+        reach + bounds[first +
+        7]!)
+      )
         break;
       first += GROUP;
     }
     return first;
   };
+}
+
+/** Adjacent collider shapes stay in their original witness order. */
+const GROUP: number = 8;
+
+interface IObstacle {
+  readonly index: number;
+  readonly shape: { readonly centre: IAutoMovieVector3; readonly radius: number };
 }

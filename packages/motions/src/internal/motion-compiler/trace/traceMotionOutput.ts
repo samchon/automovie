@@ -6,8 +6,8 @@ import type {
   IAutoMovieMotionTrack,
 } from "@automovie/interface";
 
-import { countMotionWork } from "./countMotionWork";
 import type { MotionTrace } from "./MotionTrace";
+import { countMotionWork } from "./countMotionWork";
 
 /**
  * Instrument published readers after the last call returns. Shared transforms
@@ -19,7 +19,11 @@ export function traceMotionOutput(
   output: IAutoMovieMotionOutput,
 ): IAutoMovieMotionOutput {
   const { root, path, iterations }: IAutoMovieMotionOccurrence = output.occurrence;
-  const occurrence: IAutoMovieMotionOccurrence = { root, path: [...path], iterations: [...iterations] };
+  const occurrence: IAutoMovieMotionOccurrence = {
+    root,
+    path: [...path],
+    iterations: [...iterations],
+  };
   function sample<T>(read: (time: number) => T): (time: number) => T {
     return (time: number): T => {
       countMotionWork(trace, generation, occurrence, "sample");
@@ -30,11 +34,28 @@ export function traceMotionOutput(
     case "track": {
       const track: IAutoMovieMotionTrack = output.value;
       switch (track.type) {
-        case "scalar": return { ...output, value: { ...track, at: sample(track.at) } };
-        case "joint": return { ...output, value: { ...track, at: sample(track.at) } };
-        case "position": return { ...output, value: { ...track, at: sample(track.at) } };
-        case "rotation": return { ...output, value: { ...track, at: sample(track.at) } };
-        case "transform": return output;
+        case "scalar":
+          return {
+            ...output,
+            value: { ...track, at: sample(track.at) },
+          };
+        case "joint":
+          return {
+            ...output,
+            value: { ...track, at: sample(track.at) },
+          };
+        case "position":
+          return {
+            ...output,
+            value: { ...track, at: sample(track.at) },
+          };
+        case "rotation":
+          return {
+            ...output,
+            value: { ...track, at: sample(track.at) },
+          };
+        case "transform":
+          return output;
       }
       break;
     }
@@ -42,20 +63,36 @@ export function traceMotionOutput(
       const clock: typeof output.value = output.value;
       return { ...output, value: {
         projected: clock.projected, time: sample(clock.time.bind(clock)),
-        read: (side: AutoMovieMotionSampleSide): ((film: number) => IAutoMovieMotionClockSample) =>
+        read: (
+          side: AutoMovieMotionSampleSide,
+        ): ((
+          film: number,
+        ) => IAutoMovieMotionClockSample) =>
           sample(clock.read(side)),
       } };
     }
     case "flightLaunch":
       if (output.value.success) {
         const flight: typeof output.value.value = output.value.value;
-        return { ...output, value: { ...output.value, value: { ...flight, at: sample(flight.at.bind(flight)) } } };
+        return {
+          ...output,
+          value: {
+            ...output.value,
+            value: { ...flight, at: sample(flight.at.bind(flight)) },
+          },
+        };
       }
       break;
     case "flightContinuation":
       if (output.value.success && output.value.value !== null) {
         const arc: typeof output.value.value = output.value.value;
-        return { ...output, value: { ...output.value, value: { ...arc, at: sample(arc.at.bind(arc)) } } };
+        return {
+          ...output,
+          value: {
+            ...output.value,
+            value: { ...arc, at: sample(arc.at.bind(arc)) },
+          },
+        };
       }
       break;
     case "frame":

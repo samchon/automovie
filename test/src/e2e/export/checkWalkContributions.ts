@@ -9,13 +9,19 @@ export function checkWalkContributions(
   source: ReturnType<typeof createExportWalker>, received: Awaited<ReturnType<typeof readExportWalk>>,
 ): number {
   const { bones } = source.skeleton;
-  const parents = bones.map(({ parent }) => parent ? bones.findIndex(({ bone }) => bone === parent) + 1 : 0);
-  const lengths = bones.map(({ rest }) => new THREE.Vector3().copy(rest.translation).length());
+  const parents = bones.map(({ parent }) =>
+    parent ? bones.findIndex(({ bone }) => bone === parent) + 1 : 0,
+  );
+  const lengths = bones.map(({ rest }) =>
+    new THREE.Vector3().copy(rest.translation).length(),
+  );
   const original = source.eyes.map((p) => new THREE.Vector3(...p));
   const gap = original[0]!.distanceTo(original[1]!) + 0.004;
   for (const [i, point] of original.entries()) {
     point.x += i === 0 ? 0.002 : -0.002;
-    assert.ok(new THREE.Vector3().fromArray(received.restEyes, 3 * i).distanceTo(point) <= 1e-6);
+    assert.ok(
+      new THREE.Vector3().fromArray(received.restEyes, 3 * i).distanceTo(point) <= 1e-6,
+    );
   }
   assert.equal(received.frames.length, source.frames.length);
   let maximum = 0;
@@ -31,7 +37,9 @@ export function checkWalkContributions(
     // Each ancestor's rotation error displaces the next rigid edge by
     // at most its length times the accumulated unit-radius chord. Carry
     // this to each module's farthest vertex, including the distal offset.
-    const offsets = [new THREE.Vector3().fromArray(position).distanceTo(root.translation)];
+    const offsets = [
+      new THREE.Vector3().fromArray(position).distanceTo(root.translation),
+    ];
     const turns = [chord(rotations[0]!, root.rotation)];
     for (const [k, { bone }] of bones.entries()) {
       const parent = parents[k]!;
@@ -52,6 +60,11 @@ function chord(values: number[], local: THREE.QuaternionLike): number {
   const a = new THREE.Quaternion().fromArray(values).normalize();
   const b = new THREE.Quaternion().copy(local).normalize();
   const sign = a.dot(b) < 0 ? -1 : 1;
-  const d = Math.hypot(a.x - sign * b.x, a.y - sign * b.y, a.z - sign * b.z, a.w - sign * b.w);
+  const d = Math.hypot(
+    a.x - sign * b.x,
+    a.y - sign * b.y,
+    a.z - sign * b.z,
+    a.w - sign * b.w,
+  );
   return 2 * d * Math.sqrt(1 - d * d / 4);
 }

@@ -25,10 +25,16 @@ export function createMotionScope<P extends Factory.IParameters, Scope extends s
   const commands: IAutoMovieMotionSolve[] = [];
   const slots: WeakMap<ISlot, number> = new WeakMap();
 
-  function ordinal(slot: ISlot, field: string | number, source?: string): number {
+  function ordinal(
+    slot: ISlot,
+    field: string | number,
+    source?: string,
+  ): number {
     const index: number | undefined = slots.get(slot);
     if (index === undefined) {
-      const path: string = typeof field === "number" ? `outputs[${field}]` : field;
+      const path: string = typeof field === "number"
+        ? `outputs[${field}]`
+        : field;
       throw new TypeError(
         `${name}${source === undefined ? "" : ` / ${source}`} / ${path} requires a result from this scope.`,
       );
@@ -49,37 +55,47 @@ export function createMotionScope<P extends Factory.IParameters, Scope extends s
         value = { type: "pickUp", lift: ordinal(law.lift, "law.lift", source) };
         break;
       case "ackermannDrive":
-        value = { type: "ackermannDrive", vehicle: law.vehicle, course: law.course };
+        value =
+          { type: "ackermannDrive", vehicle: law.vehicle, course: law.course };
         break;
       case "flightLaunch":
         value = { type: "flightLaunch", launch: law.launch };
         break;
       case "flightImpact":
-        value = { type: "flightImpact", flight: ordinal(law.flight, "law.flight", source), plane: law.plane };
+        value =
+          { type: "flightImpact", flight: ordinal(law.flight, "law.flight", source), plane: law.plane };
         break;
       case "flightContinuation":
-        value = { type: "flightContinuation", impact: ordinal(law.impact, "law.impact", source), bounce: law.bounce };
+        value =
+          { type: "flightContinuation", impact: ordinal(law.impact, "law.impact", source), bounce: law.bounce };
         break;
       case "leggedTiming":
         value = { type: "leggedTiming", timing: law.timing };
         break;
       case "leggedFootfalls":
-        value = { type: "leggedFootfalls", timing: ordinal(law.timing, "law.timing", source) };
+        value =
+          { type: "leggedFootfalls", timing: ordinal(law.timing, "law.timing", source) };
         break;
       case "leggedMove":
-        value = { type: "leggedMove", timing: ordinal(law.timing, "law.timing", source), support: law.support };
+        value =
+          { type: "leggedMove", timing: ordinal(law.timing, "law.timing", source), support: law.support };
         break;
       case "animalDraft":
-        value = { type: "animalDraft", movement: ordinal(law.movement, "law.movement", source), cart: law.cart };
+        value =
+          { type: "animalDraft", movement: ordinal(law.movement, "law.movement", source), cart: law.cart };
         break;
       default:
-        throw new TypeError(`${name} / ${source} / law.type is unknown.`, { cause: law satisfies never });
+        throw new TypeError(`${name} / ${source} / law.type is unknown.`, {
+          cause: law satisfies never,
+        });
     }
     // Only this scope can issue the nominal reference registered below.
     const slot: Factory.ISlot<L["type"], Scope> =
       Object.freeze({ type: value.type }) as Factory.ISlot<L["type"], Scope>;
     slots.set(slot, commands.length);
-    commands.push(Object.freeze({ type: "solve", source, law: Object.freeze(value) }));
+    commands.push(
+      Object.freeze({ type: "solve", source, law: Object.freeze(value) }),
+    );
     return slot;
   }
 

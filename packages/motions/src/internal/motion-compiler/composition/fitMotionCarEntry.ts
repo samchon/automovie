@@ -15,7 +15,10 @@ export function fitMotionCarEntry(
   request: IFittedStepRequests["carEntry"],
   cuts: Pick<IAutoMovieMotionHumanBinding, "interrupts" | "yields" | "balance">,
 ): ReturnType<typeof compose> {
-  const entry: ReturnType<typeof prepareBaseCarEntry> = prepareBaseCarEntry(context, request);
+  const entry: ReturnType<typeof prepareBaseCarEntry> = prepareBaseCarEntry(
+    context,
+    request,
+  );
   if (!entry.success) return entry.value === null
     ? { ...entry, value: null }
     : prepareHumanBaseSummary(context, {
@@ -23,6 +26,8 @@ export function fitMotionCarEntry(
         parts: [{ ...entry, value: entry.value.base }],
       });
   return compose(context, {
-    clocks: [entry.value.phases], parts: [{ ...entry, value: entry.value.base }], ...cuts,
+    clocks: [entry.value.phases],
+    parts: [{ ...entry, value: entry.value.base }],
+    ...cuts,
   });
 }

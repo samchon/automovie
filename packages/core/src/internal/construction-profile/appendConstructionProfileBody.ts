@@ -129,7 +129,9 @@ export function appendConstructionProfileBody(
               vertex(i, row, column),
           ),
           chart: boundary.map(
-            ({ row, column }: IConstructionProfileGridIndex): AutoMovieVector2Tuple => [
+            (
+              { row, column }: IConstructionProfileGridIndex,
+            ): AutoMovieVector2Tuple => [
               grid.stations[row]!,
               phases[column]!,
             ],

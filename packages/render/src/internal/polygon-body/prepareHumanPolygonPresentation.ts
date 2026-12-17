@@ -24,7 +24,10 @@ export function prepareHumanPolygonPresentation(
   bones: ReadonlyMap<string, IAutoMovieHumanBindBone>,
   emitted: Pick<ReadonlySet<string>, "has">,
 ): IAutoMovieResult<
-  (seconds: number, actorWorld?: IHumanPolygonActorFrame) => IAutoMovieResult<IHumanPolygonPosed, IAutoMovieMotionError, IHumanPolygonPosed | null>,
+  (
+    seconds: number,
+    actorWorld?: IHumanPolygonActorFrame,
+  ) => IAutoMovieResult<IHumanPolygonPosed, IAutoMovieMotionError, IHumanPolygonPosed | null>,
   IAutoMovieMotionError
 > {
   const {
@@ -79,7 +82,8 @@ export function prepareHumanPolygonPresentation(
     for (const bone of subtree) {
       hasEmittedPart ||= emitted.has(bone);
       for (const child of children.get(bone) ?? []) {
-        if (selected.has(child)) throw new Error(`Cyclic polygon skeleton branch: ${child}`);
+        if (selected.has(child))
+          throw new Error(`Cyclic polygon skeleton branch: ${child}`);
         selected.add(child);
         subtree.push(child);
       }
@@ -166,7 +170,11 @@ export function prepareHumanPolygonPresentation(
       const origin: IHumanPolygonActorFrame | undefined = released.get(
         cue.bone,
       );
-      if (duplicate !== undefined || origin === undefined || released.size !== subtree.length) {
+      if (
+        duplicate !== undefined ||
+        origin === undefined ||
+        released.size !== subtree.length
+      ) {
         errors.push(polygonCueFinding(cue, index, {
           kind: "base", axis: "bone",
           value: duplicate ?? subtree.find((bone: string): boolean => !released.has(bone)) ?? cue.bone,

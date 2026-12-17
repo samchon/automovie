@@ -11,11 +11,14 @@ export function anglesBoatBlade(
   recoveredHalf: number = half,
 ): IBoatBladeAngles {
   // At working depth the upper root corner is the highest submerged corner.
-  const working: number = -Math.asin(pivot / Math.hypot(root, half)) - Math.atan2(half, root);
+  const working: number = -Math.asin(pivot / Math.hypot(root, half)) -
+    Math.atan2(half, root);
   function angle(height: number, edge: number): number {
     const tipRadius: number = Math.hypot(outboard, edge);
     const crest: number = Math.atan2(edge, outboard);
-    return (Math.asin((height - pivot) / tipRadius) + crest) / AutoMovieArchetypeUnits.DEGREE;
+    return (Math.asin((height - pivot) / tipRadius) +
+      crest) /
+      AutoMovieArchetypeUnits.DEGREE;
   }
   return {
     working: working / AutoMovieArchetypeUnits.DEGREE,

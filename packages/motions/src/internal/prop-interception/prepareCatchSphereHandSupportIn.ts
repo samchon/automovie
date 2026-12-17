@@ -37,7 +37,8 @@ export function prepareCatchSphereHandSupportIn(
     body,
     side,
   );
-  if (!hasCatchSpherePalmCollider(body, socket)) return (): undefined => undefined;
+  if (!hasCatchSpherePalmCollider(body, socket))
+    return (): undefined => undefined;
   const joints: IAutoMovieJointPose[] = Object.entries(
     HumanHandShape(side, shape),
   ).map(

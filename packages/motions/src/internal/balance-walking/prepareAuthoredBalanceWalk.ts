@@ -50,7 +50,9 @@ export function prepareAuthoredBalanceWalk(
             ends: "standing",
             keys: params.keys,
             contacts: params.contacts.map(
-              ({ target, ...contact }): IAutoMovieMotionHumanBase.ISupportContact<string> => ({
+              (
+                { target, ...contact },
+              ): IAutoMovieMotionHumanBase.ISupportContact<string> => ({
                 ...contact,
                 target: { type: "offset", of: on, transform: target },
               }),
@@ -87,5 +89,8 @@ export function prepareAuthoredBalanceWalk(
   });
   return clock.warnings === undefined
     ? prepared
-    : { ...prepared, warnings: [...clock.warnings, ...(prepared.warnings ?? [])] };
+    : {
+        ...prepared,
+        warnings: [...clock.warnings, ...(prepared.warnings ?? [])],
+      };
 }

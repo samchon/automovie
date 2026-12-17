@@ -1,8 +1,8 @@
 import type { IAutoMovieRigidTransform } from "@automovie/interface";
 
+import type { IAutoMovieCorePhysicalBinding } from "../../physics/constraint/IAutoMovieCorePhysicalBinding";
 import type { AutoMovieCorePhysicalSpanPose } from "../../physics/dynamics/AutoMovieCorePhysicalSpanPose";
 import type { AutoMovieCoreXpbdBody } from "../../physics/solver/AutoMovieCoreXpbdBody";
-import type { IAutoMovieCorePhysicalBinding } from "../../physics/constraint/IAutoMovieCorePhysicalBinding";
 import { preparePhysicalSpanPoseAdmissible } from "./preparePhysicalSpanPoseAdmissible";
 
 /** Prepare the body's actual poses to be judged by `prepareAdmissible`. */

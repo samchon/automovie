@@ -71,7 +71,11 @@ export function estimateRecoveryCameraMap(
       ),
     };
     admitted = true;
-    function checkpoint(phase: string, completed: number, total: number): AutoMovieRecoveryBudgetCallback.ICheckpointStatus {
+    function checkpoint(
+      phase: string,
+      completed: number,
+      total: number,
+    ): AutoMovieRecoveryBudgetCallback.ICheckpointStatus {
       if (pollRecoveryCancellation(polling)) return recoveryCancellation(phase);
       callback = true;
       options.onProgress?.(phase, completed, total);
@@ -86,12 +90,17 @@ export function estimateRecoveryCameraMap(
         stable.seedPolicy,
         stable.seedBudget,
         stable.budget.maxDescriptorPairs,
-        (phase: string, completed: number, total: number): AutoMovieRecoveryBudgetCallback.ICheckpointStatus =>
+        (
+          phase: string,
+          completed: number,
+          total: number,
+        ): AutoMovieRecoveryBudgetCallback.ICheckpointStatus =>
           checkpoint(`map-${phase}`, completed, total),
         "$input.seedBudget",
         "$input.budget.maxDescriptorPairs",
       );
-    if (!observation.success) return interruptedRecovery(operator, { ...observation, value: null });
+    if (!observation.success)
+      return interruptedRecovery(operator, { ...observation, value: null });
     const observed: IAutoMovieRecoveryCameraSetObservation = observation.value;
     const mapped: ReturnType<typeof createRecoveryCameraMap> = createRecoveryCameraMap(
       stable,

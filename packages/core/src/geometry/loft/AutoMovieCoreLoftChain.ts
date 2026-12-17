@@ -111,10 +111,7 @@ export namespace AutoMovieCoreLoftChain {
       IAutoMovieLoftSectionFrame,
       IAutoMovieGeometryError,
       null
-    > = implementation.frame(
-      chain,
-      s,
-    );
+    > = implementation.frame(chain, s);
     if (!frame.success) throw new Error(readGeometryFailureReason(frame));
     return frame.value;
   }
@@ -141,10 +138,7 @@ export namespace AutoMovieCoreLoftChain {
       AutoMovieVector3Tuple,
       IAutoMovieGeometryError,
       null
-    > = implementation.axis(
-      chain,
-      s,
-    );
+    > = implementation.axis(chain, s);
     if (!axis.success) throw new Error(readGeometryFailureReason(axis));
     return axis.value;
   }

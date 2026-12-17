@@ -25,6 +25,9 @@ export function buildNativeArchetype<Id extends string, D extends string>(
   // before binding the retained contact laws to this publication.
   checkArchetypeIds(props.archetype, props.parts, props.affordances);
   return new AutoMovieArchetype<Id, D>(
-    props, undefined, readShapes, preparePoseArchetype(props, undefined, undefined, articulation),
+    props,
+    undefined,
+    readShapes,
+    preparePoseArchetype(props, undefined, undefined, articulation),
   );
 }

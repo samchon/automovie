@@ -23,8 +23,8 @@ import { occluded as occludedInternal } from "../../internal/skeletal-pose/occlu
 import { prepareSceneObjectMotion } from "../../internal/skeletal-pose/prepareSceneObjectMotion";
 import { prepareSceneObjectMotions } from "../../internal/skeletal-pose/prepareSceneObjectMotions";
 import { readSceneExpressionChannels } from "../../internal/skeletal-pose/readSceneExpressionChannels";
-import type { IAutoMovieRenderExpressionReadiness } from "../skeletal/IAutoMovieRenderExpressionReadiness";
 import type { IAutoMovieRenderModelObject } from "../mesh/IAutoMovieRenderModelObject";
+import type { IAutoMovieRenderExpressionReadiness } from "../skeletal/IAutoMovieRenderExpressionReadiness";
 
 /** Public operations for Auto Movie Render Scene Motion. */
 export namespace AutoMovieRenderSceneMotion {

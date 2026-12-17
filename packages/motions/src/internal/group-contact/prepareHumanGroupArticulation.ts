@@ -75,7 +75,11 @@ export function prepareHumanGroupArticulation(
           humanGroupLength(centre),
         ],
       );
-      if (extent === undefined || !include(bone as AutoMovieHumanoidBone, extent)) return HUMAN_GROUP_RIG_REFUSAL;
+      if (
+        extent === undefined ||
+        !include(bone as AutoMovieHumanoidBone, extent)
+      )
+        return HUMAN_GROUP_RIG_REFUSAL;
     }
   }
   for (const { bone, point } of sites)

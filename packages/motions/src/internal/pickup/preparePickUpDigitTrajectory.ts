@@ -52,16 +52,23 @@ export function preparePickUpDigitTrajectory(
     axis: "flexion" | "abduction" | "twist" = "flexion",
   ): readonly [number, number] {
     const constraint = AutoMovieCoreKinematics.getConstraint(
-      bone, body.bones[AutoMovieCoreBoneIndex[bone]]?.constraint ?? null,
+      bone,
+      body.bones[AutoMovieCoreBoneIndex[bone]]?.constraint ?? null,
     )?.[axis];
     return constraint === null || constraint === undefined
       ? [0, 0]
       : [constraint.min, constraint.max];
   }
   const limits: readonly (readonly [number, number])[] = [
-    range(thumb[0]), range(thumb[0], "abduction"), range(thumb[0], "twist"),
-    range(thumb[1]), range(thumb[2]), range(index[0]), range(index[0], "abduction"),
-    range(index[1]), range(index[2]),
+    range(thumb[0]),
+    range(thumb[0], "abduction"),
+    range(thumb[0], "twist"),
+    range(thumb[1]),
+    range(thumb[2]),
+    range(index[0]),
+    range(index[0], "abduction"),
+    range(index[1]),
+    range(index[2]),
   ];
   const others = (["Middle", "Ring", "Little"] as const).map((d) => bonesOf(d));
   // No bone twice: `humanGripBones` names a digit's three bones by that
@@ -141,7 +148,10 @@ export function preparePickUpDigitTrajectory(
     bones: readonly AutoMovieHumanoidBone[],
     bind: typeof bindMoving,
   ): Layer {
-    return bind(normalized(joints, bones))({ skeleton: body.skeleton.id, root: null });
+    return bind(normalized(joints, bones))({
+      skeleton: body.skeleton.id,
+      root: null,
+    });
   }
   const rest = body.poseResolution.prepareTuples([hand])({})({
     skeleton: body.skeleton.id,
@@ -204,21 +214,20 @@ export function preparePickUpDigitTrajectory(
       rest.worldRotation,
       AutoMovieCoreQuaternion.inverse(wrist.rotation),
     );
-    const distance = nearest(parts.map(({ distance: bind, frame }) =>
-      bind({
-        position: AutoMovieCoreVector3.add(
-          rest.worldPosition,
-          AutoMovieCoreQuaternion.rotateVector(
-            rotation,
-            AutoMovieCoreVector3.subtract(frame.position, wrist.point),
+    const distance = nearest(
+      parts.map(({ distance: bind, frame }) =>
+        bind({
+          position: AutoMovieCoreVector3.add(
+            rest.worldPosition,
+            AutoMovieCoreQuaternion.rotateVector(
+              rotation,
+              AutoMovieCoreVector3.subtract(frame.position, wrist.point),
+            ),
           ),
-        ),
-        rotation: AutoMovieCoreQuaternion.multiply(
-          rotation,
-          frame.rotation,
-        ),
-      }),
-    ));
+          rotation: AutoMovieCoreQuaternion.multiply(rotation, frame.rotation),
+        }),
+      ),
+    );
     // The three neighbours keep the reference angles over every finite
     // difference and projection step for this wrist.
     const frames = resolve(reference, fixed, bindFixed);
@@ -334,7 +343,8 @@ export function preparePickUpDigitTrajectory(
   ): (caps: readonly ICapsuleCore[]) => boolean {
     if (floor === undefined) return () => true;
     const rotation = AutoMovieCoreQuaternion.multiply(
-      wrist.rotation, AutoMovieCoreQuaternion.inverse(rest.worldRotation),
+      wrist.rotation,
+      AutoMovieCoreQuaternion.inverse(rest.worldRotation),
     );
     function height(point: IAutoMovieVector3): number {
       return wrist.point.y + AutoMovieCoreQuaternion.rotateVector(
@@ -342,9 +352,16 @@ export function preparePickUpDigitTrajectory(
       ).y;
     }
     return (caps: readonly ICapsuleCore[]): boolean =>
-      caps.every(([a, b, radius]) => Math.min(height(a), height(b)) - radius >= floor);
+      caps.every(
+        ([a, b, radius]) => Math.min(height(a), height(b)) - radius >= floor,
+      );
   }
-  function prepareFloor(closed: IShape, floor: number): (wrist: IAutoMovieMotionHumanHand.IWrist) => boolean {
+  function prepareFloor(
+    closed: IShape,
+    floor: number,
+  ): (
+    wrist: IAutoMovieMotionHumanHand.IWrist,
+  ) => boolean {
     const cores: ICapsuleCore[] = [
       ...capsules(resolve(closed, moving, bindMoving), moving),
       ...capsules(resolve(closed, fixed, bindFixed), others.flat()),
@@ -526,9 +543,14 @@ export function preparePickUpDigitTrajectory(
         const pad = CONTACT_MARGIN * Math.min(1, (1 - u) / 0.035);
         const lower = [pad, pad, -0.00025, -0.00025, -0.00025];
         let candidate = pickUpDigitProjection(
-          readAt, wanted, lower, guide,
+          readAt,
+          wanted,
+          lower,
+          guide,
           limits,
-          samples === undefined ? undefined : { angles: samples(u), tolerance: FIT },
+          samples === undefined
+            ? undefined
+            : { angles: samples(u), tolerance: FIT },
         );
         for (const alternative of [
           values.at(-1)!,
@@ -537,7 +559,13 @@ export function preparePickUpDigitTrajectory(
           [-25, 20, -8.5, 0, -5, ...ref.slice(5)],
         ]) {
           if (candidate.error <= FIT) break;
-          const fit = pickUpDigitProjection(readAt, wanted, lower, alternative, limits);
+          const fit = pickUpDigitProjection(
+            readAt,
+            wanted,
+            lower,
+            alternative,
+            limits,
+          );
           if (fit.error < candidate.error) candidate = fit;
         }
         if (candidate.error > FIT) return undefined;
@@ -582,7 +610,12 @@ export function preparePickUpDigitTrajectory(
 
 /** Bind thumb and index to one admitted pickup. */
 interface IPickUpDigitModel {
-  prepareFloor(closed: IShape, floor: number): (wrist: IAutoMovieMotionHumanHand.IWrist) => boolean;
+  prepareFloor(
+    closed: IShape,
+    floor: number,
+  ): (
+    wrist: IAutoMovieMotionHumanHand.IWrist,
+  ) => boolean;
   aperture(joints: IShape): number;
   close(
     wrist: IAutoMovieMotionHumanHand.IWrist,

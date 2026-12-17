@@ -14,8 +14,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanDefaults } from "../../primitives/human/authoring/variation/AutoMovieMotionHumanDefaults";
 import { AutoMovieMotionHumanLimits } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanLimits";
+import { AutoMovieMotionHumanDefaults } from "../../primitives/human/authoring/variation/AutoMovieMotionHumanDefaults";
 import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
 import { prepareReadHumanStanceObservation } from "../foot-support/prepareReadHumanStanceObservation";
 import { readHumanHeadTargetTolerance } from "../head-placement/readHumanHeadTargetTolerance";
@@ -71,7 +71,8 @@ export function prepareHumanTrunkWithinReach(
   context: IAutoMovieMotionHumanActionContext,
   props: IAutoMovieMotionHumanTrunk.IWithin,
 ): IAutoMovieResult<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError, null> {
-  if (props.leans.length === 0) return { success: true, value: prepareHumanPart({}) };
+  if (props.leans.length === 0)
+    return { success: true, value: prepareHumanPart({}) };
   for (const [i, lean] of props.leans.entries()) {
     const type: IAutoMovieMotionHumanEffector["type"] =
       lean.goal.effector.type;
@@ -205,7 +206,9 @@ export function prepareHumanTrunkWithinReach(
   // lean holds the hinge read at `time` while it rises and the one at
   // `readEnd` after it.
   const keys: readonly IInfluenceKeyTime[] = props.leans
-    .flatMap((lean: IAutoMovieMotionHumanTrunk.IWithinLean): IInfluenceKeyTime[] =>
+    .flatMap((
+      lean: IAutoMovieMotionHumanTrunk.IWithinLean,
+    ): IInfluenceKeyTime[] =>
       influenceKeyTimes(
         {
           start: lean.start,
@@ -236,13 +239,18 @@ export function prepareHumanTrunkWithinReach(
     );
   const leaning: ReturnType<typeof prepareHumanTrunkPoseLean> =
     prepareHumanTrunkPoseLean(context.body);
-  function holds(lean: IAutoMovieMotionHumanTrunk.IWithinLean, time: number): boolean {
+  function holds(
+    lean: IAutoMovieMotionHumanTrunk.IWithinLean,
+    time: number,
+  ): boolean {
     return time >= lean.time && time <= (lean.holdEnd ?? lean.end);
   }
   function fit(
     key: IInfluenceKeyTime,
   ): IAutoMovieResult<IHumanTrunkWithinHingeKey, IAutoMovieMotionError, null> {
-    const readers: (((posture: IAutoMovieMotionHumanPosture) => IHumanTrunkPoseWrist) | undefined)[] = [];
+    const readers: (((
+      posture: IAutoMovieMotionHumanPosture,
+    ) => IHumanTrunkPoseWrist) | undefined)[] = [];
     for (const { lean, wrist } of hinges) {
       if (!holds(lean, key.time)) {
         readers.push(undefined);
@@ -263,7 +271,10 @@ export function prepareHumanTrunkWithinReach(
     // its tolerance, tucks the neck and head first, since no hinge brings
     // the point nearer that axis.
     const carried: IAutoMovieMotionHumanPosture = headGoals.reduce(
-      (posture: IAutoMovieMotionHumanPosture, i: number): IAutoMovieMotionHumanPosture => {
+      (
+        posture: IAutoMovieMotionHumanPosture,
+        i: number,
+      ): IAutoMovieMotionHumanPosture => {
         const wrist: typeof readers[number] = readers[i];
         if (wrist === undefined) return posture;
         const read: IHumanTrunkPoseWrist = wrist(posture);
@@ -312,7 +323,9 @@ export function prepareHumanTrunkWithinReach(
   // the root, so each lean's ramps are keyed finely enough for the root to
   // follow that arc (`influenceArcKeyTimes`) through the larger of the hinges
   // it ramps up to and down from.
-  const opening: IAutoMovieMotionHumanPosture = stops.get(keys[0]!.time)!.beneath;
+  const opening: IAutoMovieMotionHumanPosture = stops.get(
+    keys[0]!.time,
+  )!.beneath;
   const radius: number = AutoMovieCoreVector3.distance(
     opening.root,
     prepareHumanTrunkPoseAxis(context.body)(opening).point,
@@ -351,7 +364,9 @@ export function prepareHumanTrunkWithinReach(
     fitted.push(result.value);
   }
   const changes: readonly IHumanChangeKey[] = fitted.map(
-    ({ key, beneath, carried, held, low, high }: IHumanTrunkWithinHingeKey): IHumanChangeKey => {
+    (
+      { key, beneath, carried, held, low, high }: IHumanTrunkWithinHingeKey,
+    ): IHumanChangeKey => {
       let pitch: number = clampClosestTrunkHinge([low, high]);
       for (const [i, lean] of props.leans.entries()) {
       if (held[i] !== undefined) continue;

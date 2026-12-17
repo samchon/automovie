@@ -46,7 +46,10 @@ export function prepareHumanWebSection(
   const beyond: IHumanWebSection["point"] = deep.value;
   function read(t: number, jet: true): ReturnType<IHumanWebSection["sample"]>;
   function read(t: number, jet: false): ReturnType<IHumanWebSection["tangent"]>;
-  function read(t: number, jet: boolean): ReturnType<IHumanWebSection["tangent"]> | ReturnType<IHumanWebSection["sample"]> {
+  function read(
+    t: number,
+    jet: boolean,
+  ): ReturnType<IHumanWebSection["tangent"]> | ReturnType<IHumanWebSection["sample"]> {
     const a: ReturnType<typeof point> = point(t);
     if (!a.success) return a;
     const b: ReturnType<typeof inside> = inside(t);

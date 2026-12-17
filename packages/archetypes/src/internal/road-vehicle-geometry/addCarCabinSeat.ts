@@ -46,8 +46,12 @@ export function addCarCabinSeat(
   handholds?: IAutoMovieAffordance["handholds"],
   emission: CarEmission = "both",
 ): void {
-  const parts: typeof builder | undefined = emission === "contacts" ? undefined : builder;
-  const contacts: typeof builder | undefined = emission === "parts" ? undefined : builder;
+  const parts: typeof builder | undefined = emission === "contacts"
+    ? undefined
+    : builder;
+  const contacts: typeof builder | undefined = emission === "parts"
+    ? undefined
+    : builder;
   const depth: number = 0.48;
   const rear: number = reference.z - CAR_RECIPE_BACK_OFFSET;
   parts?.box(
@@ -62,7 +66,11 @@ export function addCarCabinSeat(
   );
   parts?.box(
     `backrest-${name}`,
-    AutoMovieCoreVector3.create(width, CAR_RECIPE_BACK_HEIGHT, CAR_RECIPE_BACK_DEPTH),
+    AutoMovieCoreVector3.create(
+      width,
+      CAR_RECIPE_BACK_HEIGHT,
+      CAR_RECIPE_BACK_DEPTH,
+    ),
     AutoMovieCoreVector3.create(
       reference.x,
       reference.y + CAR_RECIPE_BACK_HEIGHT / 2,

@@ -73,7 +73,7 @@ export function humanLoftApertureSigned(
     Math.max(0, Math.floor((v - g.origin[1]) / g.size)),
   );
   let nearest: number = Infinity;
-  for (let r: number = 0; ; r++) {
+  for (let r: number = 0;; r++) {
     for (let w: number = cv - r; w <= cv + r; w++) {
       if (w < 0 || w >= g.rows) continue;
       const edge: boolean = w === cv - r || w === cv + r;

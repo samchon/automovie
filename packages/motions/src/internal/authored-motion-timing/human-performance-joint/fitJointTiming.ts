@@ -1,8 +1,8 @@
 import type { IAutoMovieMotionJointTiming } from "@automovie/interface";
 
 import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
-import type { agreeMotionJointTiming } from "../agreeMotionJointTiming";
 import { MOTION_TIME_RESOLUTION } from "../MOTION_TIME_RESOLUTION";
+import type { agreeMotionJointTiming } from "../agreeMotionJointTiming";
 
 /** Check each role against the remaining phase time on placement and settlement. */
 export function fitJointTiming(

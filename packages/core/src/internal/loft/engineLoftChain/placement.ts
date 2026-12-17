@@ -26,7 +26,10 @@ export function placement(
 ): IAutoMovieResult<IAutoMovieLoftChain.IPlacement, IAutoMovieGeometryError, null> {
   // A retained cap has a frame but no principal coefficient span. Admit
   // that shared domain before any frame, coefficient or lift evaluation.
-  const admitted: ReturnType<typeof admitLayerStation> = admitLayerStation(chain, station);
+  const admitted: ReturnType<typeof admitLayerStation> = admitLayerStation(
+    chain,
+    station,
+  );
   if (!admitted.success) return admitted;
   const s: number = admitted.value;
   const bracket: [number, number] = locateLayerBracket(chain.layers, s);

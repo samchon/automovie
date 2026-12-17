@@ -42,8 +42,10 @@ export function readHumanFrameBeyond(
     const findings: IHumanMotionAbortProps[] = [];
     if (departure === undefined)
       findings.push(missingHumanFrameBeyond("obstacle", obstacle));
-    if (clearance < 0) findings.push(badHumanFrameBeyondClearance(clearance, null));
-    if (departure === undefined) return humanValidationFailure(context, findings);
+    if (clearance < 0)
+      findings.push(badHumanFrameBeyondClearance(clearance, null));
+    if (departure === undefined)
+      return humanValidationFailure(context, findings);
     const placed: IAutoMovieRigidTransform = departure.frame(context.offset);
     const local: IAutoMovieRigidTransform =
       AutoMovieCoreRigidTransform.prepareRelative({
@@ -106,7 +108,8 @@ export function readHumanFrameBeyond(
     : landingDeck.far - landingDeck.near - foot;
   const findings: IHumanMotionAbortProps[] = [];
   if (departureDeck !== null && landingDeck !== null &&
-    (departureDeck.far >= landingDeck.near - HUMAN_FRAME_BEYOND_GAP || landingDeck.near <= 0))
+    (departureDeck.far >= landingDeck.near - HUMAN_FRAME_BEYOND_GAP ||
+      landingDeck.near <= 0))
     findings.push({
       kind: "reach",
       axis: "landing",
@@ -127,8 +130,10 @@ export function readHumanFrameBeyond(
       reason: `the landing is narrower than the ${2 * margin} m stance margin`,
       fix: "use a wider landing deck",
     });
-  if (findings.length !== 0) errors.push(...humanValidationFailure(context, findings).errors);
-  if (!from.success || !to.success || errors.length !== 0) return { success: false, value: null, errors };
+  if (findings.length !== 0)
+    errors.push(...humanValidationFailure(context, findings).errors);
+  if (!from.success || !to.success || errors.length !== 0)
+    return { success: false, value: null, errors };
   if (landingDeck === null || departureDeck === null)
     throw new Error("Admitted crossing decks must provide their surface extents.");
   const lane: number = Math.max(

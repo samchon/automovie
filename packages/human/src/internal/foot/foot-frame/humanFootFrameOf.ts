@@ -23,12 +23,19 @@ export function humanFootFrameOf(
   const yaw: number = d.yaw ?? HUMAN_FOOT_PRIOR_PRIOR.yaw;
   const [heel, inside]: readonly [number, number] =
     d.ankleSite ?? HUMAN_FOOT_PRIOR_PRIOR.ankle;
-  if (!Number.isFinite(yaw) || !(heel >= 0 && heel <= 1 && inside >= 0 && inside <= 1))
+  if (
+    !Number.isFinite(yaw) ||
+    !(heel >= 0 &&
+    heel <= 1 &&
+    inside >= 0 &&
+    inside <= 1)
+  )
     throw new Error("A foot needs a finite yaw and an ankle inside the plan");
   const c: number = Math.cos(yaw);
   const s: number = Math.sin(yaw);
   const ring: number = HUMAN_FOOT_PRIOR_PRIOR.ring * ankle;
-  if (!Number.isFinite(ring)) throw new Error("Foot ring height must be finite");
+  if (!Number.isFinite(ring))
+    throw new Error("Foot ring height must be finite");
 
   // The plan point of the foot's own coordinates, turned out by the yaw
   // about the ankle's centre.

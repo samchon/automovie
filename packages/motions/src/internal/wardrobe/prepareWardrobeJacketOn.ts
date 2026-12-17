@@ -22,21 +22,30 @@ import { METADATA } from "./wardrobe/METADATA";
 export function prepareWardrobeJacketOn(
   context: IAutoMovieMotionHumanActionContext<AutoMovieMotionHumanWardrobe.IJacketOn>,
 ): IAutoMovieResult<IAutoMovieMotionHumanPrepared, IAutoMovieMotionError, IAutoMovieMotionHumanPrepared | null> {
-  const admitted: ReturnType<typeof admitWardrobeJacketSeat> = admitWardrobeJacketSeat(context, context.params);
+  const admitted: ReturnType<typeof admitWardrobeJacketSeat> = admitWardrobeJacketSeat(
+    context,
+    context.params,
+  );
   if (!admitted.success) return admitted;
   const seat: IWardrobeJacketSeat = admitted.value;
   const timing: IAutoMovieResult<IAutoMovieMotionHumanPhases<WardrobeJacketOnInstant>, IAutoMovieMotionError, null> =
-    AutoMovieMotionHumanPhases.sequenceResult<WardrobeJacketOnPhase, "relax">(context, {
-      phases: [
-        {
-          name: "approach",
-          length: { type: "transport", reach: seat.reach },
-          event: false,
-        },
-        { name: "jacketWorn", length: { type: "transport", reach: seat.reach } },
-      ],
-      names: { end: "relax" },
-    });
+    AutoMovieMotionHumanPhases.sequenceResult<WardrobeJacketOnPhase, "relax">(
+      context,
+      {
+        phases: [
+          {
+            name: "approach",
+            length: { type: "transport", reach: seat.reach },
+            event: false,
+          },
+          {
+            name: "jacketWorn",
+            length: { type: "transport", reach: seat.reach },
+          },
+        ],
+        names: { end: "relax" },
+      },
+    );
   if (!timing.success) return withContactWarnings(timing, admitted);
   const phases: IAutoMovieMotionHumanPhases<WardrobeJacketOnInstant> = timing.value;
   const place: IAutoMovieMotionHumanPartCustodyPlace<WardrobeJacketOnInstant> = {
@@ -45,11 +54,14 @@ export function prepareWardrobeJacketOn(
       return seat.props<WardrobeJacketOnInstant>("start", "jacketWorn", "end");
     },
   };
-  const prepared: ReturnType<typeof prepareWardrobeJacketSeating> = prepareWardrobeJacketSeating(context, {
-    clocks: [phases],
-    operands: [place],
-    accepts: METADATA.accepts,
-    interrupts: WARDROBE_RECOVERY_CUTS,
-  });
+  const prepared: ReturnType<typeof prepareWardrobeJacketSeating> = prepareWardrobeJacketSeating(
+    context,
+    {
+      clocks: [phases],
+      operands: [place],
+      accepts: METADATA.accepts,
+      interrupts: WARDROBE_RECOVERY_CUTS,
+    },
+  );
   return withContactWarnings(prepared, admitted, timing);
 }

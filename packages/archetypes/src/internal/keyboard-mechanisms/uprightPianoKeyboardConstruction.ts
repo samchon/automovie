@@ -24,7 +24,10 @@ import { pedalPianoConstruction } from "./pedalPianoConstruction";
  * @param builder The builder to fill.
  * @param d The drawn dimensions.
  */
-export function uprightPianoKeyboardConstruction(builder: UprightPianoKeyboardBuilder, d: UprightPianoKeyboardDrawn): void {
+export function uprightPianoKeyboardConstruction(
+  builder: UprightPianoKeyboardBuilder,
+  d: UprightPianoKeyboardDrawn,
+): void {
   const height: number = d.height!;
   const width: number = d.width!;
   const { back, keybed, dip } = layoutPianoKeyboard(d);

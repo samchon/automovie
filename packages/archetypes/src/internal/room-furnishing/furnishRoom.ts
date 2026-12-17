@@ -132,7 +132,10 @@ export function furnishRoom(
 }
 
 /** Fit the complete room before any room props are realized. */
-function planRoom(id: string, params: IFurnishRoomParams): IAutoMovieResult<IFurnishRoomPlan, IAutoMovieArchetypeError, null> {
+function planRoom(
+  id: string,
+  params: IFurnishRoomParams,
+): IAutoMovieResult<IFurnishRoomPlan, IAutoMovieArchetypeError, null> {
   const { layout, grid } = params;
   const { aisle, room } = layout;
   const blocked: Map<string, IFurnishingRectRect> = new Map(layout.keepClear);
@@ -151,7 +154,8 @@ function planRoom(id: string, params: IFurnishRoomParams): IAutoMovieResult<IFur
   const parts: Map<string, IFurnishRoomGroupPart> | undefined = layout.overrideEntries.length === 0
     ? undefined
     : new Map(prototype.map((part) => [part.role, part]));
-  const pieces: Readonly<Record<string, IResolveFurnishingPiecesPiece>> = params.pieces ?? {};
+  const pieces: Readonly<Record<string, IResolveFurnishingPiecesPiece>> = params.pieces ??
+    {};
   const overrides: Map<string, IFurnishingRectPlacement> = new Map();
   for (const { role, override } of layout.overrideEntries) {
     if (Object.hasOwn(pieces, role)) continue;
@@ -199,7 +203,8 @@ function planRoom(id: string, params: IFurnishRoomParams): IAutoMovieResult<IFur
     blocked,
   });
   if (!related.success) return related;
-  if (grid === undefined) return { success: true, value: { related: related.value, gridPlaced: overrides } };
+  if (grid === undefined)
+    return { success: true, value: { related: related.value, gridPlaced: overrides } };
   const gridPlaced = placeFurnishRoomGrid(
     id,
     grid,
@@ -217,7 +222,8 @@ function planRoom(id: string, params: IFurnishRoomParams): IAutoMovieResult<IFur
     : gridPlaced;
 
   function groupPart(role: string): IFurnishRoomGroupPart | undefined {
-    if (grid === undefined || !role.startsWith(`${grid.prefix}-`)) return undefined;
+    if (grid === undefined || !role.startsWith(`${grid.prefix}-`))
+      return undefined;
     const suffix: string = role.slice(grid.prefix.length + 1);
     const slash: number = suffix.indexOf("/");
     const ordinal: string = slash === -1 ? suffix : suffix.slice(0, slash);

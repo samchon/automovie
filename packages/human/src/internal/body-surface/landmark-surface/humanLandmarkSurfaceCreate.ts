@@ -12,14 +12,22 @@ import type { IHumanLandmarkSurfacePolar } from "./IHumanLandmarkSurfacePolar";
  * @param landmarks At least three points of the surface, mm, not collinear and at distinct phases about the centre.
  * @param toward A point on the far side, mm.
  */
-export function humanLandmarkSurfaceCreate(centre: HumanLandmarkSurfaceV, landmarks: readonly HumanLandmarkSurfaceV[], toward: HumanLandmarkSurfaceV): AutoMovieHumanLandmarkSurface.ISurface {
-  if (landmarks.length < 3) throw new Error("landmark surface needs at least three landmarks");
+export function humanLandmarkSurfaceCreate(
+  centre: HumanLandmarkSurfaceV,
+  landmarks: readonly HumanLandmarkSurfaceV[],
+  toward: HumanLandmarkSurfaceV,
+): AutoMovieHumanLandmarkSurface.ISurface {
+  if (landmarks.length < 3)
+    throw new Error("landmark surface needs at least three landmarks");
   function wrap(a: number): number {
     return a - 2 * Math.PI * Math.floor(a / (2 * Math.PI));
   }
 
   const mean: [number, number, number] = [0, 1, 2].map(
-    (k: number): number => landmarks.reduce((sum: number, p: HumanLandmarkSurfaceV): number => sum + p[k]!, 0) / landmarks.length,
+    (k: number): number => landmarks.reduce((
+      sum: number,
+      p: HumanLandmarkSurfaceV,
+    ): number => sum + p[k]!, 0) / landmarks.length,
   ) as [number, number, number];
   const S: number[][] = [
     [0, 0, 0],
@@ -28,12 +36,20 @@ export function humanLandmarkSurfaceCreate(centre: HumanLandmarkSurfaceV, landma
   ];
   for (const p of landmarks) {
     const q: [number, number, number] = AutoMovieCoreSolidVector.sub(p, mean);
-    for (let i: number = 0; i < 3; ++i) for (let j: number = 0; j < 3; ++j) S[i]![j] = S[i]![j]! + q[i]! * q[j]!;
+    for (let i: number = 0; i < 3; ++i)
+      for (let j: number = 0; j < 3; ++j) S[i]![j] = S[i]![j]! + q[i]! * q[j]!;
   }
   const trace: number = S[0]![0]! + S[1]![1]! + S[2]![2]!;
   let n: [number, number, number] = [0, 0, 1];
-  for (let k: number = 0; k < 200; ++k) n = unit([0, 1, 2].map((i: number): number => trace * n[i]! - (S[i]![0]! * n[0] + S[i]![1]! * n[1] + S[i]![2]! * n[2])));
-  if (AutoMovieCoreSolidVector.dot(n, AutoMovieCoreSolidVector.sub(toward, mean)) < 0) n = [-n[0], -n[1], -n[2]];
+  for (let k: number = 0; k < 200; ++k)
+    n = unit([0, 1, 2].map((
+    i: number,
+  ): number => trace * n[i]! - (S[i]![0]! * n[0] + S[i]![1]! * n[1] + S[i]![2]! * n[2])));
+  if (
+    AutoMovieCoreSolidVector.dot(n, AutoMovieCoreSolidVector.sub(toward, mean)) <
+    0
+  )
+    n = [-n[0], -n[1], -n[2]];
 
   // The plane's chart: `pu` level where the normal is not upright, as the fit's.
   const pu: [number, number, number] = unit(
@@ -63,13 +79,15 @@ export function humanLandmarkSurfaceCreate(centre: HumanLandmarkSurfaceV, landma
     (a: { theta: number }, b: { theta: number }): number => a.theta - b.theta,
   );
   const K: number = knots.length;
-  if (knots.some((k: { r: number }): boolean => k.r <= 0)) throw new Error("landmark surface: the centre stands on a landmark");
+  if (knots.some((k: { r: number }): boolean => k.r <= 0))
+    throw new Error("landmark surface: the centre stands on a landmark");
   const h: number[] = knots.map(
     (k: { theta: number }, i: number): number => (i + 1 < K
       ? knots[i + 1]!.theta - k.theta
       : knots[0]!.theta + 2 * Math.PI - k.theta),
   );
-  if (h.some((step: number): boolean => step <= 0)) throw new Error("landmark surface: two landmarks stand at one phase about the centre");
+  if (h.some((step: number): boolean => step <= 0))
+    throw new Error("landmark surface: two landmarks stand at one phase about the centre");
 
   // The periodic natural cubic's second derivatives: one cyclic tridiagonal system, by elimination.
   const G: number[][] = knots.map((_: unknown, i: number): number[] => {
@@ -83,7 +101,13 @@ export function humanLandmarkSurfaceCreate(centre: HumanLandmarkSurfaceV, landma
   });
   for (let c: number = 0; c < K; ++c) {
     let pivot: number = c;
-    for (let r: number = c + 1; r < K; ++r) if (Math.abs(G[r]![c]!) > Math.abs(G[pivot]![c]!)) pivot = r;
+    for (let r: number = c +
+      1; r < K; ++r)
+      if (
+      Math.abs(G[r]![c]!) >
+      Math.abs(G[pivot]![c]!)
+    )
+      pivot = r;
     [G[c], G[pivot]] = [G[pivot]!, G[c]!];
     for (let r: number = 0; r < K; ++r) {
       if (r === c) continue;
@@ -101,7 +125,16 @@ export function humanLandmarkSurfaceCreate(centre: HumanLandmarkSurfaceV, landma
     let x: number = t - knots[i]!.theta;
     if (x < 0) x += 2 * Math.PI;
     const [after, step]: [number, number] = [(i + 1) % K, h[i]!];
-    return (M[i]! * AutoMovieCoreMath.pow(step - x, 3) + M[after]! * AutoMovieCoreMath.pow(x, 3)) / (6 * step) + (knots[i]!.off / step - (M[i]! * step) / 6) * (step - x) + (knots[after]!.off / step - (M[after]! * step) / 6) * x;
+    return (M[i]! * AutoMovieCoreMath.pow(step - x, 3) +
+      M[after]! * AutoMovieCoreMath.pow(x, 3)) / (6 *
+      step) +
+      (knots[i]!.off / step -
+      (M[i]! *
+      step) / 6) * (step -
+      x) +
+      (knots[after]!.off / step -
+      (M[after]! *
+      step) / 6) * x;
   }
   return {
     origin,

@@ -48,7 +48,10 @@ export function lowerWetZoneDrainage(
 
   const errors: IAutoMovieConstraintError[] = [];
   const cells: Map<number, ICellOfResult | null> = new Map();
-  function readCell(nodeIndex: number, node: IAutoMovieServiceNode): ICellOfResult | null {
+  function readCell(
+    nodeIndex: number,
+    node: IAutoMovieServiceNode,
+  ): ICellOfResult | null {
     const cached: ICellOfResult | null | undefined = cells.get(nodeIndex);
     if (cached !== undefined) return cached;
     const located: ReturnType<typeof cellOf> = cellOf(
@@ -71,7 +74,8 @@ export function lowerWetZoneDrainage(
         port.system,
       );
       if (system === undefined || system.discipline !== "plumbing") continue;
-      const invalidSystemUnit: boolean = system.unit !== "cubic-meter-per-second";
+      const invalidSystemUnit: boolean = system.unit !==
+        "cubic-meter-per-second";
       const invalidPortUnit: boolean = port.unit !== "cubic-meter-per-second";
       if (invalidSystemUnit || invalidPortUnit) {
         const finding: Omit<IAutoMovieConstraintError, "path" | "value"> = {

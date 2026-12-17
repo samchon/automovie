@@ -28,11 +28,11 @@ import { prepareHumanColliderPlacement } from "../collider-placement/prepareHuma
 import { toHumanMotionError } from "../human-refusal-diagnostics/toHumanMotionError";
 import { humanOutgoingTrackSecond } from "../prepared-track-sampling/humanOutgoingTrackSecond";
 import { prepareHumanBeneathProjection } from "../reference-frames/prepareHumanBeneathProjection";
+import type { IPickUpLoadHit } from "./IPickUpLoadHit";
 import type { IPickUpSweepRun } from "./IPickUpSweepRun";
 import type { IPickUpSweepUnread } from "./IPickUpSweepUnread";
 import { preparePickUpChecks } from "./preparePickUpChecks";
 import { preparePickUpLeftover } from "./preparePickUpLeftover";
-import type { IPickUpLoadHit } from "./IPickUpLoadHit";
 import type { preparePickUpLoad } from "./preparePickUpLoad";
 import { preparePickUpRates } from "./preparePickUpRates";
 import { preparePickUpSweep } from "./preparePickUpSweep";
@@ -67,29 +67,51 @@ export function preparePickUpClearance(
 ) {
   const { body, subject, offset, entry: { posture } } = context;
   const tangle: ReturnType<typeof prepareArm> = prepareArm(
-    body, side, undefined, AutoMovieCoreFilmTolerance.SELF,
+    body,
+    side,
+    undefined,
+    AutoMovieCoreFilmTolerance.SELF,
   );
-  const place: ReturnType<typeof prepareHumanColliderPlacement> = prepareHumanColliderPlacement(body);
+  const place: ReturnType<typeof prepareHumanColliderPlacement> = prepareHumanColliderPlacement(
+    body,
+  );
   const times: number[] = [...new Set([
     closed / 4, closed / 2, 3 * closed / 4, closed, off, lifted, end,
   ])].sort((a: number, b: number): number => a - b);
   // The instants every reading of the arm divides into its grid.
   const instants: number[] = [0, ...times];
   // A reading within one film refinement of the skin allowance is near.
-  const sweep: ReturnType<typeof preparePickUpSweep> = preparePickUpSweep(tangle, prepareArm(
-    body, side, undefined, AutoMovieCoreFilmTolerance.SELF - AutoMovieCoreFilmTolerance.REFINEMENT,
-  ), place);
+  const sweep: ReturnType<typeof preparePickUpSweep> = preparePickUpSweep(
+    tangle,
+    prepareArm(
+      body,
+      side,
+      undefined,
+      AutoMovieCoreFilmTolerance.SELF - AutoMovieCoreFilmTolerance.REFINEMENT,
+    ),
+    place,
+  );
   function positive(degrees: number): boolean {
     return degrees > 0;
   }
-  function collision(bones: IAutoMovieResolvedBones, time: number, film: number, phase: number): IHit | undefined {
+  function collision(
+    bones: IAutoMovieResolvedBones,
+    time: number,
+    film: number,
+    phase: number,
+  ): IHit | undefined {
     let hit: IHit | undefined;
     // The audit only reports the pair that stopped the scan. Locate the
     // first maximizer with the same poses and threshold as the fit.
     const placed: ReturnType<typeof place> = place(bones);
     const degrees: number = tangle(bones, placed);
     if (degrees === 0) return undefined;
-    tangle(bones, placed, (value: number): boolean => value >= degrees, (probe, solid, base, excess): void => {
+    tangle(bones, placed, (value: number): boolean => value >= degrees, (
+      probe,
+      solid,
+      base,
+      excess,
+    ): void => {
       const stage: string = phase < closed ? "approach" : phase === closed ? "closure"
         : phase < off ? "load" : phase <= lifted ? "lift" : "carry";
       const mine: boolean = body.tangle.parts.some((part, i): boolean =>
@@ -103,7 +125,11 @@ export function preparePickUpClearance(
     });
     return hit;
   }
-  function finding(hit: IHit, film: number, cause?: string): IAutoMovieMotionError {
+  function finding(
+    hit: IHit,
+    film: number,
+    cause?: string,
+  ): IAutoMovieMotionError {
     return toHumanMotionError({
       performer: subject,
       kind: "reach",
@@ -138,12 +164,17 @@ export function preparePickUpClearance(
     const first: number = from - offset;
     const last: number = to - offset;
     function film(time: number): number {
-      return time === first ? from : time === last ? to : Math.min(to, Math.max(from, offset + time));
+      return time === first
+        ? from
+        : time === last
+          ? to
+          : Math.min(to, Math.max(from, offset + time));
     }
     const check = carried?.();
     const run: IPickUpSweepRun | IPickUpSweepUnread | undefined = sweep(
       instants,
-      (time: number): IAutoMovieResolvedBones => read(humanOutgoingTrackSecond(film(time), interval.end)),
+      (time: number): IAutoMovieResolvedBones =>
+        read(humanOutgoingTrackSecond(film(time), interval.end)),
       undefined,
       first,
       last,
@@ -154,33 +185,55 @@ export function preparePickUpClearance(
     const at: number = humanOutgoingTrackSecond(film(run.time), interval.end);
     // Name the stage by the action instant itself where the run peaks on one.
     const phase: number = times.includes(run.time) ? run.time : at - offset;
-    return [finding(collision(run.bones, at - offset, at, phase)!, at, "after composition")];
+    return [
+      finding(
+        collision(run.bones, at - offset, at, phase)!,
+        at,
+        "after composition",
+      ),
+    ];
   };
   function admit(
     base: IAutoMovieMotionHumanPreparedPart,
     original: IAutoMovieMotionHumanPreparedPart,
     replan?: "paced" | ((duration: number) => void),
-    blockedCarry?: (wrist: IAutoMovieResolvedBone, obstacle: AutoMovieHumanoidBone, bones: IAutoMovieResolvedBones) => void,
+    blockedCarry?: (
+      wrist: IAutoMovieResolvedBone,
+      obstacle: AutoMovieHumanoidBone,
+      bones: IAutoMovieResolvedBones,
+    ) => void,
   ): IAutoMovieResult<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError, null> {
-    const assemble: ReturnType<typeof prepareAssembleHumanPosture> = prepareAssembleHumanPosture(body);
+    const assemble: ReturnType<typeof prepareAssembleHumanPosture> = prepareAssembleHumanPosture(
+      body,
+    );
     const resolve: ReturnType<typeof preparePoseBones> = preparePoseBones(body);
     // Only the internally generated base and grip can be read out of order.
     // Inspect the joined inputs at binding so a live source is never read twice.
     // A custom clamp can observe each sample. Use the same standard rig
     // check as preparePlantPreparedPosture before changing the visit order.
-    let independent: boolean = body.projection.joints.values === body.projection.values;
+    let independent: boolean = body.projection.joints.values ===
+      body.projection.values;
     function local(track: IAutoMovieMotionHumanPreparedTrack): boolean {
       return track.source === undefined && (track.type === "joint" ||
         (track.type === "root" && track.input === undefined) ||
         (track.type === "limb" && track.on === undefined &&
           track.input === undefined && track.inputFollow === undefined));
     }
-    function identity(value: IAutoMovieMotionHumanPosture): IAutoMovieMotionHumanPosture {
+    function identity(
+      value: IAutoMovieMotionHumanPosture,
+    ): IAutoMovieMotionHumanPosture {
       return value;
     }
-    function reader(part: IAutoMovieMotionHumanPreparedPart): ReturnType<typeof prepareHumanBeneathProjection<IAutoMovieMotionHumanPosture>> {
-      const view: IAutoMovieMotionHumanActionContext = AutoMovieMotionHumanAuthoring.over(context, [base, part]);
-      return prepareHumanBeneathProjection(view, (inputs: readonly IAutoMovieMotionHumanPreparedInput[]): typeof identity => {
+    function reader(
+      part: IAutoMovieMotionHumanPreparedPart,
+    ): ReturnType<typeof prepareHumanBeneathProjection<IAutoMovieMotionHumanPosture>> {
+      const view: IAutoMovieMotionHumanActionContext = AutoMovieMotionHumanAuthoring.over(
+        context,
+        [base, part],
+      );
+      return prepareHumanBeneathProjection(view, (
+        inputs: readonly IAutoMovieMotionHumanPreparedInput[],
+      ): typeof identity => {
         // Subsequent trials only replace the world-space limb's curves.
         if (inputs.length || view.beneath?.length !== 2 ||
             (part === original && (!base.tracks.every(local) || !part.tracks.every(local))))
@@ -191,8 +244,12 @@ export function preparePickUpClearance(
     let part: IAutoMovieMotionHumanPreparedPart = original;
     const baseline: ReturnType<typeof reader> = reader(original);
     let sample: ReturnType<typeof reader> = baseline;
-    const checks: ReturnType<typeof preparePickUpChecks> = preparePickUpChecks(times);
-    const effector: AutoMovieHumanoidBone = side === "left" ? "leftHand" : "rightHand";
+    const checks: ReturnType<typeof preparePickUpChecks> = preparePickUpChecks(
+      times,
+    );
+    const effector: AutoMovieHumanoidBone = side === "left"
+      ? "leftHand"
+      : "rightHand";
     const hand: number = AutoMovieCoreBoneIndex[effector];
     let resolveHand: ReturnType<typeof preparePoseBones> | undefined;
     const inspected: Map<number, IAutoMovieResolvedBone> = new Map();
@@ -200,12 +257,18 @@ export function preparePickUpClearance(
     let encode: ReturnType<typeof prepareEncodeHumanArm> | undefined;
     const failures: IAutoMovieMotionError[] = [];
     function coordinates(
-      read: (time: number, armOnly?: boolean) => ReturnType<ReturnType<typeof reader>>,
+      read: (
+        time: number,
+        armOnly?: boolean,
+      ) => ReturnType<ReturnType<typeof reader>>,
     ): (second: number) => number[] | undefined {
       const arm: ReturnType<typeof prepareEncodeHumanArm> =
         encode ??= prepareEncodeHumanArm(prepareHumanArmSetup(body, side));
       return (second: number): number[] | undefined => {
-        const result: ReturnType<typeof read> = read(humanOutgoingTrackSecond(second, end), true);
+        const result: ReturnType<typeof read> = read(
+          humanOutgoingTrackSecond(second, end),
+          true,
+        );
         if (!result.success) {
           if (failures.length === 0) failures.push(...result.errors);
           return undefined;
@@ -218,22 +281,38 @@ export function preparePickUpClearance(
         });
       };
     }
-    function inspect(time: number): IAutoMovieResult<IProbe, IAutoMovieMotionError, null> {
+    function inspect(
+      time: number,
+    ): IAutoMovieResult<IProbe, IAutoMovieMotionError, null> {
       const at: number = humanOutgoingTrackSecond(time, end);
       const observed: ReturnType<typeof sample> = sample(at);
       if (!observed.success) return observed;
-      const bones: IAutoMovieResolvedBones = resolve(assemble(observed.value).pose);
-      if (time >= closed && sample === baseline) reference.set(time, bones[hand]!);
+      const bones: IAutoMovieResolvedBones = resolve(
+        assemble(observed.value).pose,
+      );
+      if (time >= closed && sample === baseline)
+        reference.set(time, bones[hand]!);
       const hit: IHit | undefined = collision(bones, at, offset + at, time);
       if (hit === undefined) inspected.set(time, bones[hand]!);
-      return { success: true, value: { time, at, posture: observed.value, bones, hit } };
+      return {
+        success: true,
+        value: { time, at, posture: observed.value, bones, hit },
+      };
     }
     let bound: IAutoMovieMotionHumanPreparedLimb | undefined;
     let trials: ReturnType<typeof preparePickUpTrials>;
-    function bonesOf(read: ReturnType<typeof reader>): (time: number) => IAutoMovieResolvedBones | undefined {
+    function bonesOf(
+      read: ReturnType<typeof reader>,
+    ): (
+      time: number,
+    ) => IAutoMovieResolvedBones | undefined {
       return (time: number): IAutoMovieResolvedBones | undefined => {
-        const observed: ReturnType<typeof read> = read(humanOutgoingTrackSecond(time, end));
-        return observed.success ? resolve(assemble(observed.value).pose) : undefined;
+        const observed: ReturnType<typeof read> = read(
+          humanOutgoingTrackSecond(time, end),
+        );
+        return observed.success
+          ? resolve(assemble(observed.value).pose)
+          : undefined;
       };
     }
     function obstruct(
@@ -248,7 +327,9 @@ export function preparePickUpClearance(
       let start: number = check.start;
       let until: number = check.end;
       const track: IAutoMovieMotionHumanPreparedLimb | undefined = part.tracks.find(
-        (item: IAutoMovieMotionHumanPreparedTrack): item is IAutoMovieMotionHumanPreparedLimb =>
+        (
+          item: IAutoMovieMotionHumanPreparedTrack,
+        ): item is IAutoMovieMotionHumanPreparedLimb =>
           item.type === "limb" && item.limb === `${side}Arm` && item.start <= first.at && first.at < item.end,
       );
       if (track === undefined || check.tried || track.weight || track.mask ||
@@ -256,16 +337,25 @@ export function preparePickUpClearance(
         return { success: false, value: null, errors: [finding(hit, offset + peak.at,
           check.tried ? "still blocked after repair" : "no independent world-space arm track")] };
       if (first.time < closed && !pinned) {
-        const span: ReturnType<typeof checks.approach> = checks.approach(track, closed, first.time);
+        const span: ReturnType<typeof checks.approach> = checks.approach(
+          track,
+          closed,
+          first.time,
+        );
         start = span.start;
         until = span.end;
         // Find the deepest sample of this connected obstruction. A clear
         // neighbour bounds the search for a peak, not the time to move.
         // The sweep's obstruction may lie between two sites.
         let index: number = 0;
-        while (index < span.sites.length && span.sites[index]! < first.time) ++index;
+        while (index < span.sites.length && span.sites[index]! < first.time)
+          ++index;
         for (const step of [-1, 1]) {
-          const from: number = step < 0 ? index - 1 : span.sites[index] === first.time ? index + 1 : index;
+          const from: number = step < 0
+            ? index - 1
+            : span.sites[index] === first.time
+              ? index + 1
+              : index;
           for (let i: number = from; i >= 0 && i < span.sites.length; i += step) {
             const site: number = span.sites[i]!;
             if (site <= start || site >= until || inspected.has(site)) break;
@@ -293,7 +383,8 @@ export function preparePickUpClearance(
               // The deepest read need not be a feasible control key. A
               // neighbouring planner key can leave more braking room.
               // Retain it on the same unmodified span until a fit commits.
-              alternate = { probe: peak, hit, span: { start, end: until, tried: false } };
+              alternate =
+                { probe: peak, hit, span: { start, end: until, tried: false } };
               peak = next.value;
               hit = next.value.hit;
             }
@@ -301,11 +392,23 @@ export function preparePickUpClearance(
         }
       }
       const { time, at, posture: shown, bones } = peak;
-      const rejected = { bounds: 0, reach: 0, collision: 0, speed: 0, prior: 0, playback: 0, interval: 0 };
-      const unrepaired: (second: number) => IAutoMovieResolvedBones | undefined = bonesOf(sample);
+      const rejected = {
+        bounds: 0,
+        reach: 0,
+        collision: 0,
+        speed: 0,
+        prior: 0,
+        playback: 0,
+        interval: 0,
+      };
+      const unrepaired: (second: number) => IAutoMovieResolvedBones | undefined = bonesOf(
+        sample,
+      );
       const leftover: ReturnType<typeof preparePickUpLeftover> = preparePickUpLeftover(
         (second: number): number => {
-          const already: IAutoMovieResolvedBones | undefined = unrepaired(second);
+          const already: IAutoMovieResolvedBones | undefined = unrepaired(
+            second,
+          );
           return already === undefined ? 0 : tangle(already);
         },
         hit.degrees,
@@ -319,19 +422,27 @@ export function preparePickUpClearance(
       const rates: Map<string, ReturnType<typeof preparePickUpRates>> = new Map();
       let recheck: number[] = [];
       failures.length = 0;
-      function replace(trial: IAutoMovieMotionHumanPreparedLimb): IAutoMovieMotionHumanPreparedPart {
+      function replace(
+        trial: IAutoMovieMotionHumanPreparedLimb,
+      ): IAutoMovieMotionHumanPreparedPart {
         return {
           ...part,
           tracks: part.tracks.map((item) => item === track ? trial : item),
         };
       }
-      function trialReader(trial: IAutoMovieMotionHumanPreparedLimb): ReturnType<typeof reader> {
-        return trials === undefined ? reader(replace(trial)) : trials.probe(trial);
+      function trialReader(
+        trial: IAutoMovieMotionHumanPreparedLimb,
+      ): ReturnType<typeof reader> {
+        return trials === undefined
+          ? reader(replace(trial))
+          : trials.probe(trial);
       }
       function admitTrial(
         trial: IAutoMovieMotionHumanPreparedLimb,
         summit: number,
-        observe?: (excess: (probe: IAutoMovieMotionHumanPreparedLimb) => number) => void,
+        observe?: (
+          excess: (probe: IAutoMovieMotionHumanPreparedLimb) => number,
+        ) => void,
       ): boolean {
         // A different arm interval changes which surrounding tracks are fixed.
         if (bound !== track) {
@@ -341,19 +452,30 @@ export function preparePickUpClearance(
             ? preparePickUpTrials(context, base, part, track!, end)
             : undefined;
         }
-        const next: IAutoMovieMotionHumanPreparedPart | undefined = trials === undefined ? replace(trial) : undefined;
-        const read: ReturnType<typeof reader> = next === undefined ? trials!.bind(trial) : reader(next);
+        const next: IAutoMovieMotionHumanPreparedPart | undefined = trials === undefined
+          ? replace(trial)
+          : undefined;
+        const read: ReturnType<typeof reader> = next === undefined
+          ? trials!.bind(trial)
+          : reader(next);
         // A correction across a previous peak must keep every such peak
         // clear. Reject it here so the fit can try another direction.
-        const anchors: number[] = summit === time ? recheck : [...recheck, summit];
+        const anchors: number[] = summit === time
+          ? recheck
+          : [...recheck, summit];
         // Fit both flanks against the approaching fingers as well as
         // the peak. The final check still covers the whole changed grid.
         const left: number = start + (time - start) / 2;
         const right: number = time + (until - time) / 2;
-        const probes: number[] = observe === undefined ? anchors : [...anchors, left, right];
+        const probes: number[] = observe === undefined
+          ? anchors
+          : [...anchors, left, right];
         for (const key of probes) {
           const prior: ReturnType<typeof read> = read(key);
-          if (!prior.success || tangle(resolve(assemble(prior.value).pose), undefined, positive) > 0) {
+          if (
+            !prior.success ||
+            tangle(resolve(assemble(prior.value).pose), undefined, positive) > 0
+          ) {
             if (prior.success)
               observe?.((probe): number => {
                 const result: ReturnType<typeof read> = trialReader(probe)(key);
@@ -365,12 +487,18 @@ export function preparePickUpClearance(
         }
         // Every read of the changed span, not only the keys, must read clear
         // or leave no more than the correction may.
-        const shownTrial: (second: number) => IAutoMovieResolvedBones | undefined = bonesOf(read);
+        const shownTrial: (
+          second: number,
+        ) => IAutoMovieResolvedBones | undefined = bonesOf(read);
         function intervene(second: number): false {
           hint = second;
           observe?.((probe): number => {
-            const result: IAutoMovieResolvedBones | undefined = bonesOf(trialReader(probe))(second);
-            return result === undefined ? Infinity : leftover(second, tangle(result));
+            const result: IAutoMovieResolvedBones | undefined = bonesOf(trialReader(probe))(
+              second,
+            );
+            return result === undefined
+              ? Infinity
+              : leftover(second, tangle(result));
           });
           ++rejected.interval;
           return false;
@@ -384,15 +512,28 @@ export function preparePickUpClearance(
         // Each nonzero flank excursion introduces a new polynomial join.
         // Reuse the original windows for trials without either excursion.
         const keys: readonly number[] = trial.swivel.times;
-        const grid: string = [summit, keys.includes(left), keys.includes(right)].join("/");
-        let withinRates: ReturnType<typeof preparePickUpRates> | undefined = rates.get(grid);
+        const grid: string = [summit, keys.includes(left), keys.includes(right)].join(
+          "/",
+        );
+        let withinRates: ReturnType<typeof preparePickUpRates> | undefined = rates.get(
+          grid,
+        );
         if (withinRates === undefined) {
-          withinRates = preparePickUpRates(start, time, until, originalArm, trial, summit);
+          withinRates =
+            preparePickUpRates(start, time, until, originalArm, trial, summit);
           rates.set(grid, withinRates);
         }
-        if (!withinRates(coordinates(read), observe === undefined ? undefined : (excess): void => {
-          observe((probe): number => excess(coordinates(trialReader(probe))));
-        }, independent)) {
+        if (!withinRates(
+          coordinates(read),
+          observe === undefined
+            ? undefined
+            : (excess): void => {
+                observe((probe): number =>
+                  excess(coordinates(trialReader(probe))),
+                );
+              },
+          independent,
+        )) {
           ++rejected.playback;
           return false;
         }
@@ -407,8 +548,21 @@ export function preparePickUpClearance(
       }
       const repair = (): IAutoMovieMotionHumanPreparedLimb | undefined =>
         repairPickUpLimb(
-          context, side, track, shown, bones, hit.obstacle, hit.segment,
-          start, time, until, closed, tangle, admitTrial, rejected, independent,
+          context,
+          side,
+          track,
+          shown,
+          bones,
+          hit.obstacle,
+          hit.segment,
+          start,
+          time,
+          until,
+          closed,
+          tangle,
+          admitTrial,
+          rejected,
+          independent,
         );
       let changed: IAutoMovieMotionHumanPreparedLimb | undefined = repair();
       if (changed === undefined && time < closed) {
@@ -427,7 +581,11 @@ export function preparePickUpClearance(
       if (changed === undefined) {
         if (alternate !== undefined && independent && failures.length === 0)
           return obstruct(alternate.probe, alternate.hit, alternate.span, true);
-        if (time > lifted && failures.length === 0 && blockedCarry !== undefined) {
+        if (
+          time > lifted &&
+          failures.length === 0 &&
+          blockedCarry !== undefined
+        ) {
           const wrist = inspected.get(closed);
           if (wrist !== undefined) blockedCarry(wrist, hit.obstacle, bones);
         }
@@ -438,10 +596,23 @@ export function preparePickUpClearance(
           if (duration !== undefined && duration > closed) replan(duration);
         }
         const reason: string = rejected.playback > 0
-          ? "no candidate passed playback and joint rate checks" : "clearance candidates exhausted";
-        const counts: string = Object.entries(rejected).map(([key, count]) => key + "=" + count).join(", ");
-        return { success: false, value: null, errors: [finding(hit, offset + at,
-          `${reason}, rejected trials over [${start}, ${until}] s including local attempts, ${counts}`), ...failures] };
+          ? "no candidate passed playback and joint rate checks"
+          : "clearance candidates exhausted";
+        const counts: string = Object.entries(rejected).map(([key, count]) => key + "=" + count).join(
+          ", ",
+        );
+        return {
+          success: false,
+          value: null,
+          errors: [
+            finding(
+              hit,
+              offset + at,
+              `${reason}, rejected trials over [${start}, ${until}] s including local attempts, ${counts}`,
+            ),
+            ...failures,
+          ],
+        };
       }
       for (const key of inspected.keys())
         if ((start < key && key < until) || key === time) inspected.delete(key);
@@ -452,13 +623,19 @@ export function preparePickUpClearance(
     const swept: Set<number> = new Set();
     let carried: ReturnType<NonNullable<typeof load>["bind"]> | undefined;
     for (;;) {
-      for (let check: ReturnType<typeof checks.nextWithRepairs> = checks.nextWithRepairs(closed);
+      for (let check: ReturnType<typeof checks.nextWithRepairs> = checks.nextWithRepairs(
+        closed,
+      );
         check !== undefined; check = checks.nextWithRepairs(closed)) {
         if (inspected.has(check.time)) continue;
         const first: ReturnType<typeof inspect> = inspect(check.time);
         if (!first.success) return first;
         if (first.value.hit === undefined) continue;
-        const refused: ReturnType<typeof obstruct> = obstruct(first.value, first.value.hit, check);
+        const refused: ReturnType<typeof obstruct> = obstruct(
+          first.value,
+          first.value.hit,
+          check,
+        );
         if (refused !== undefined) return refused;
       }
       // The checks pace the repairs. Read every instant between them too.
@@ -470,7 +647,9 @@ export function preparePickUpClearance(
       const run: IPickUpSweepRun | IPickUpSweepUnread | undefined = sweep(
         instants,
         (time: number): IAutoMovieResolvedBones | undefined => {
-          const observed: ReturnType<typeof sample> = sample(humanOutgoingTrackSecond(time, end));
+          const observed: ReturnType<typeof sample> = sample(
+            humanOutgoingTrackSecond(time, end),
+          );
           if (!observed.success) {
             unread.push(observed);
             return undefined;
@@ -478,11 +657,15 @@ export function preparePickUpClearance(
           postures.set(time, observed.value);
           return resolve(assemble(observed.value).pose);
         },
-        undefined, 0, end, check?.nearby,
+        undefined,
+        0,
+        end,
+        check?.nearby,
       );
       if (check?.hit !== undefined) {
         const hit = check.hit;
-        if (hit.time > lifted && wrist !== undefined) blockedCarry?.(wrist, hit.bone, hit.bones);
+        if (hit.time > lifted && wrist !== undefined)
+          blockedCarry?.(wrist, hit.bone, hit.bones);
         return { success: false, value: null, errors: [material(hit)] };
       }
       if (run === undefined) break;
@@ -499,7 +682,13 @@ export function preparePickUpClearance(
           break;
         }
       const refused: ReturnType<typeof obstruct> = obstruct(
-        { time: run.time, at, posture: postures.get(run.time)!, bones: run.bones, hit },
+        {
+          time: run.time,
+          at,
+          posture: postures.get(run.time)!,
+          bones: run.bones,
+          hit,
+        },
         hit,
         { start: below, end: above, tried: swept.has(run.time) },
       );
@@ -515,7 +704,8 @@ export function preparePickUpClearance(
       );
       const required: number | undefined = arm === undefined ? undefined :
         preparePickUpRates(0, closed, closed, coordinates(sample), arm).minimumDuration();
-      if (failures.length > 0) return { success: false, value: null, errors: failures };
+      if (failures.length > 0)
+        return { success: false, value: null, errors: failures };
       if (required === undefined || required > closed)
         return { success: false, value: null, errors: [toHumanMotionError({
           performer: subject,
@@ -550,12 +740,21 @@ export function preparePickUpClearance(
       success: true,
       value: {
         ...part,
-        tracks: [...part.tracks, {
-          type: "posture", name: `pickup.${side}.clearance`, slot: 0, over: true,
-          channels: [], driven: [], start: closed, end: closed,
-          read: () => posture,
-          verifyDisplayed: prepareDisplayed(carried),
-        }],
+        tracks: [
+          ...part.tracks,
+          {
+            type: "posture",
+            name: `pickup.${side}.clearance`,
+            slot: 0,
+            over: true,
+            channels: [],
+            driven: [],
+            start: closed,
+            end: closed,
+            read: () => posture,
+            verifyDisplayed: prepareDisplayed(carried),
+          },
+        ],
       },
     };
   }

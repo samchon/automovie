@@ -3,10 +3,10 @@ import type {
   IAutoMovieMotionHumanPhases,
 } from "@automovie/interface";
 
-import { fitCarrierRide } from "./fitCarrierRide";
-import { fitCarrierBoard } from "./fitCarrierBoard";
 import type { prepareStepBoard } from "../../prepared-tracks/prepareStepBoard";
 import type { ICarrierStanceRequest } from "./ICarrierStanceRequest";
+import { fitCarrierBoard } from "./fitCarrierBoard";
+import { fitCarrierRide } from "./fitCarrierRide";
 
 /** Use the admitted standing entry directly. Boarding owns its independent support checks. */
 export const carrierStanceFits: {

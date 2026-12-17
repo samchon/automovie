@@ -35,12 +35,25 @@ export function prepareHumanAnatomicalSkin(
     const source: IHumanAnatomicalSource = request.source;
     const path: string = `requests[${rows.length}]`;
     const raw: number = request.raw;
-    if (request.generation !== build.generation || build.sources[source.ordinal] !== source)
+    if (
+      request.generation !== build.generation ||
+      build.sources[source.ordinal] !== source
+    )
       return humanResultFailure("Stale anatomical source.", path, source.ordinal, "this definition and trim generation");
-    for (let item: IHumanAnatomicalSource | null = source; item !== null; item = item.ancestor) {
+    for (
+      let item: IHumanAnatomicalSource | null = source;
+      item !== null;
+      item = item.ancestor
+    ) {
       if (checked.has(item)) break;
-      const frame: IAutoMovieHumanSegmentFrame | undefined = frames.get(item.segment);
-      if (frame === undefined || !item.matches(frame) || build.sources[item.ordinal] !== item)
+      const frame: IAutoMovieHumanSegmentFrame | undefined = frames.get(
+        item.segment,
+      );
+      if (
+        frame === undefined ||
+        !item.matches(frame) ||
+        build.sources[item.ordinal] !== item
+      )
         return humanResultFailure("Changed attachment frame.", path, item.segment, "the declared rest frame");
       checked.add(item);
     }
@@ -57,15 +70,26 @@ export function prepareHumanAnatomicalSkin(
         return humanResultFailure("Changed mouth part.", path, owner, "the registered part occurrence");
       // Both the registered clinical point and the ready skin refer to
       // the same binary32 vertex in figure metres.
-      const rest: AutoMovieVector3Tuple = source.figure([...source.domain.local]);
+      const rest: AutoMovieVector3Tuple = source.figure([
+        ...source.domain.local,
+      ]);
       for (let axis: number = 0; axis < 3; ++axis)
-        if (Math.fround(rest[axis]! / 1000) !== Math.fround(piece.positions[3 * raw + axis]!))
+        if (
+          Math.fround(rest[axis]! / 1000) !==
+          Math.fround(piece.positions[3 * raw + axis]!)
+        )
           return humanResultFailure("Changed oral landmark.", path, raw, "the declared rest position");
       if (pieces.some((item: typeof piece, index: number): boolean =>
         index !== owner && item.name === piece.name,
       ))
         return humanResultFailure("Ambiguous part reader.", path, owner, "a unique prepared mouth part");
-      rows.push({ ...request, owner, vertex: raw, part: piece.name, chart: null });
+      rows.push({
+        ...request,
+        owner,
+        vertex: raw,
+        part: piece.name,
+        chart: null,
+      });
     } else {
       const offset: number = 3 * raw;
       const owner: number | undefined = build.mesh.coordinates[offset];
@@ -79,9 +103,19 @@ export function prepareHumanAnatomicalSkin(
           emitted.position.some((x: number, axis: number): boolean => x !== build.mesh.positions[offset + axis]))
         return humanResultFailure("Changed material point.", path, raw, "the emitted chart and position");
       const station: readonly [number, number] = source.domain.station;
-      if (!(station[0] <= a && a <= station[1] && humanAnatomicalPhaseContains(source.domain, b)))
+      if (
+        !(station[0] <= a &&
+        a <= station[1] &&
+        humanAnatomicalPhaseContains(source.domain, b))
+      )
         return humanResultFailure("Point outside its chart.", path, raw, "a station and phase in the declared domain");
-      rows.push({ ...request, owner, vertex: raw, part: null, chart: Object.freeze([a, b] as const) });
+      rows.push({
+        ...request,
+        owner,
+        vertex: raw,
+        part: null,
+        chart: Object.freeze([a, b] as const),
+      });
     }
   }
   let missing: number = -1;
@@ -106,11 +140,17 @@ export function prepareHumanAnatomicalSkin(
   if (missing >= 0)
     return humanResultFailure("Trimmed source point.", `requests[${missing}]`, rows[missing]!.raw, "a retained vertex");
   for (const row of rows) {
-    if (row.part !== null && skin.mouthMeshes[row.owner]?.bone !== row.source.joint)
+    if (
+      row.part !== null &&
+      skin.mouthMeshes[row.owner]?.bone !== row.source.joint
+    )
       return humanResultFailure("Changed oral attachment.", "joint", row.source.joint, "the prepared part joint");
     Object.freeze(row);
   }
-  return { success: true, value: { skin, rows: Object.freeze(rows), position } };
+  return {
+    success: true,
+    value: { skin, rows: Object.freeze(rows), position },
+  };
 
   /** A skin instance owns reusable arrays. Return a detached sample. */
   function position(
@@ -124,6 +164,9 @@ export function prepareHumanAnatomicalSkin(
       ? instance.positions()
       : instance.partPositions(row.part);
     const start: number = 3 * row.vertex;
-    return { success: true, value: [xyz[start]!, xyz[start + 1]!, xyz[start + 2]!] };
+    return {
+      success: true,
+      value: [xyz[start]!, xyz[start + 1]!, xyz[start + 2]!],
+    };
   }
 }

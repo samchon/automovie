@@ -53,7 +53,9 @@ export function select(
       );
   }
 
-  function appendValidation(findings: readonly IAutoMovieError[] | undefined): void {
+  function appendValidation(
+    findings: readonly IAutoMovieError[] | undefined,
+  ): void {
     for (const { domain, location, severity } of findings ?? []) {
       const motion: boolean = domain === "motion" || domain === "route";
       if (

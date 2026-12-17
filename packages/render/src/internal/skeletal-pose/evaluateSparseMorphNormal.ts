@@ -22,7 +22,9 @@ export function evaluateSparseMorphNormal(
   let dz: number = 0;
   for (let e: number = start; e < end; ++e) {
     const src: number = e * 4;
-    const t: number = Math.round(THREE.DataUtils.fromHalfFloat(entries[src + 3]!));
+    const t: number = Math.round(
+      THREE.DataUtils.fromHalfFloat(entries[src + 3]!),
+    );
     const weight: number = influences[t] ?? 0;
     if (weight === 0) continue;
     dx += weight * THREE.DataUtils.fromHalfFloat(entries[src]!);

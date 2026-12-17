@@ -1,4 +1,7 @@
-import { AutoMovieCoreSolidTrim, AutoMovieCoreSolidVector as V } from "@automovie/core";
+import {
+  AutoMovieCoreSolidTrim,
+  AutoMovieCoreSolidVector as V,
+} from "@automovie/core";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieConstructionNode,
@@ -25,14 +28,19 @@ export function finishHumanOrbitalTrim(
   const trims: IAutoMovieConstructionTrim[] = [];
   let root: IAutoMovieConstructionNode = openings.construction.root;
   for (let i: number = lids.length - 1; i >= 0; i--) {
-    if (root.type !== "trim" || root.name !== lids[i]!.name || root.face !== face)
+    if (
+      root.type !== "trim" ||
+      root.name !== lids[i]!.name ||
+      root.face !== face
+    )
       throw new Error("Lid construction no longer matches the prepared cuts");
     trims.unshift(root);
     root = root.host;
   }
   const host = result.surfaces.find((surface) => surface.name === face);
   const wall = result.body.faces.find((item) => item.chain === face);
-  if (host === undefined || wall === undefined) throw new Error("Missing orbital wall");
+  if (host === undefined || wall === undefined)
+    throw new Error("Missing orbital wall");
   const { mesh } = result;
   const owners = mesh.owners.slice();
   const positions = mesh.positions.slice();
@@ -55,17 +63,22 @@ export function finishHumanOrbitalTrim(
   for (const [i, lid] of lids.entries()) {
     const trim = trims[i]!;
     const ring = wall.cycles.find(({ chart }) =>
-      chart.length === lid.columns.length && trim.guesses.every(({ station, phase }, j) => {
+      chart.length === lid.columns.length && trim.guesses.every((
+        { station, phase },
+        j,
+      ) => {
         const point = chart[j * AutoMovieCoreSolidTrim.DENSITY];
         return point !== undefined && same(point[0], station * 1000) && same(point[1], phase);
       }),
     );
-    if (ring === undefined) throw new Error(`Missing orbital boundary ${lid.name}`);
+    if (ring === undefined)
+      throw new Error(`Missing orbital boundary ${lid.name}`);
     const profile = humanEyelidProfilePrepareProfile(lid.globe, "contact");
     const vertices: number[] = [];
     const columns = ring.chart.map(([u, v], k): AutoMovieVector3Tuple[] => {
       const vertex = lookup.get(u)?.get(v);
-      if (vertex === undefined) throw new Error(`Missing shared vertex on ${lid.name}`);
+      if (vertex === undefined)
+        throw new Error(`Missing shared vertex on ${lid.name}`);
       if (k % AutoMovieCoreSolidTrim.DENSITY === 0) {
         const knot = trim.landmarks[k / AutoMovieCoreSolidTrim.DENSITY]!;
         if (!same(positions[3 * vertex]!, knot.x) || !same(positions[3 * vertex + 1]!, knot.y)
@@ -91,12 +104,21 @@ export function finishHumanOrbitalTrim(
       const s: number = d[1] / du[1];
       const t: number = (d[2] - s * du[2]) / dv[2];
       const slope: number = (du[0] * s + dv[0] * t) / band;
-      if (!Number.isFinite(slope)) throw new Error(`Singular ocular chart on ${lid.name}`);
+      if (!Number.isFinite(slope))
+        throw new Error(`Singular ocular chart on ${lid.name}`);
       const skin = { x: p[0] - lid.globe.centre[0], k: slope };
       return [p, ...profile({ ...sample, outward: [0, d[1] / band, d[2] / band] }, band, skin)];
     });
-    supportHumanOrbitalBand(lid.globe, columns, HUMAN_EYELID_SURFACE_ROWS.length);
-    const centre: AutoMovieVector3Tuple = [lid.globe.centre[0], height, lid.globe.centre[2]];
+    supportHumanOrbitalBand(
+      lid.globe,
+      columns,
+      HUMAN_EYELID_SURFACE_ROWS.length,
+    );
+    const centre: AutoMovieVector3Tuple = [
+      lid.globe.centre[0],
+      height,
+      lid.globe.centre[2],
+    ];
     // Keep the reference meridian pitch even on a coarser margin. A
     // long chord behind the contact can otherwise intersect the globe.
     const pitch: number = AutoMovieCoreSolidTrim.DENSITY;
@@ -121,7 +143,11 @@ export function finishHumanOrbitalTrim(
     }
     // The second of the four quadratic round-over samples lies at t = 1/2.
     // Store its station and the actual last point before the pocket starts.
-    onMargin?.(lid.name, stations[HUMAN_EYELID_SURFACE_ROWS.length + 2]!, stations[contact]!);
+    onMargin?.(
+      lid.name,
+      stations[HUMAN_EYELID_SURFACE_ROWS.length + 2]!,
+      stations[contact]!,
+    );
     const pole: number = positions.length / 3;
     positions.push(tip[0] / 1000, tip[1] / 1000, tip[2] / 1000);
     coordinates.push(owner, stations[end]!, 0);
@@ -147,5 +173,6 @@ export function finishHumanOrbitalTrim(
 
 // Allow roundoff from the mm/metre conversion and knot evaluation only.
 function same(a: number, b: number): boolean {
-  return Math.abs(a - b) <= 32 * Number.EPSILON * Math.max(1, Math.abs(a), Math.abs(b));
+  return Math.abs(a - b) <=
+    32 * Number.EPSILON * Math.max(1, Math.abs(a), Math.abs(b));
 }

@@ -179,7 +179,10 @@ export function prepareHumanMountReachReach(
       });
       }
       const neutral: boolean = least <= 0 && most >= 0;
-      if (neutral && arms.every((arm: IHumanMountReachArc): boolean => arm.k + arm.cos <= 0))
+      if (
+        neutral &&
+        arms.every((arm: IHumanMountReachArc): boolean => arm.k + arm.cos <= 0)
+      )
       return 0;
       const candidates: number[] = neutral ? [0, least, most] : [least, most];
     // The maximum of the two excesses can turn only at a stationary

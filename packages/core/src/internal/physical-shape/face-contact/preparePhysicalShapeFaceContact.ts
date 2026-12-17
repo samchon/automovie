@@ -10,8 +10,8 @@ import type {
 
 import { AutoMovieCoreDrawing } from "../../../drawing/AutoMovieCoreDrawing";
 import { AutoMovieCoreRigidTransform } from "../../../math/algebra/AutoMovieCoreRigidTransform";
-import type { AutoMovieCorePhysicsFaceContactTypes } from "../../../physics/contact/AutoMovieCorePhysicsFaceContactTypes";
 import type { AutoMovieCorePhysicsGjkTypes } from "../../../physics/collision/AutoMovieCorePhysicsGjkTypes";
+import type { AutoMovieCorePhysicsFaceContactTypes } from "../../../physics/contact/AutoMovieCorePhysicsFaceContactTypes";
 import { powBinary64 } from "../../binary64/binary64Operations";
 import { readPhysicalShapeHull } from "../../convex-hull/physical-hull/readPhysicalShapeHull";
 import { inverse as inverseQuaternion } from "../../rotation/quaternion/inverse";
@@ -44,7 +44,8 @@ export function preparePhysicalShapeFaceContact(
   const partitioned = partition(outline);
   if (!partitioned.success) return partitioned;
   const pieces: readonly (readonly ISide[])[] = partitioned.value;
-  if (pieces.length === 0) return { ...partitioned, value: () => () => undefined };
+  if (pieces.length === 0)
+    return { ...partitioned, value: () => () => undefined };
   const inverse: IAutoMovieQuaternion = inverseQuaternion(face.rotation);
   const axis: IAutoMovieVector3 = scaleVector3(column, 1 / column.y);
   const orthogonal: boolean = axis.x === 0 && axis.z === 0;
@@ -367,7 +368,9 @@ function preparePolytope(
       }
     }
     if (best === undefined) return undefined;
-    const tolerance: number = 64 * Number.EPSILON * Math.max(1, Math.abs(best.y));
+    const tolerance: number = 64 *
+      Number.EPSILON *
+      Math.max(1, Math.abs(best.y));
     const coincident = preparePatchCoincidence(tolerance);
     const patch: IAutoMovieVector3[] = [];
     for (const candidate of candidates)
@@ -383,7 +386,10 @@ function preparePolytope(
     if (patch.length <= 1) return { point: project(best), clearance: best.y };
     const centre: IAutoMovieVector3 = scaleVector3(
       patch.reduce(
-        (total: IAutoMovieVector3, point: IAutoMovieVector3): IAutoMovieVector3 =>
+        (
+          total: IAutoMovieVector3,
+          point: IAutoMovieVector3,
+        ): IAutoMovieVector3 =>
           addVector3(total, point),
         { x: 0, y: 0, z: 0 },
       ),

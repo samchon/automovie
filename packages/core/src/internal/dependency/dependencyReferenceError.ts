@@ -19,7 +19,9 @@ export function dependencyReferenceError(
     value: slot,
     expected: slot === undefined
       ? "an own data entry at every index"
-      : count === 0 ? "no references" : `an integer slot in [0, ${count})`,
+      : count === 0
+        ? "no references"
+        : `an integer slot in [0, ${count})`,
     reason: slot === undefined
       ? lastPath === undefined
         ? "The entry is absent or supplied by a live accessor."

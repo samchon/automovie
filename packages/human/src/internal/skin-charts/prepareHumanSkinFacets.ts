@@ -25,15 +25,17 @@ export function prepareHumanSkinFacets(
   const areas: Float64Array = new Float64Array(size);
   const lengths: Float64Array = new Float64Array(3 * size);
   for (let t: number = 0; t < size; ++t) {
-    const edges: [number, number, number][] = [0, 1, 2].map((k: number): [number, number, number] => {
-      const a: number = 3 * corners[3 * t + k]!;
-      const b: number = 3 * corners[3 * t + ((k + 1) % 3)]!;
-      return [
-        positions[b]! - positions[a]!,
-        positions[b + 1]! - positions[a + 1]!,
-        positions[b + 2]! - positions[a + 2]!,
-      ];
-    });
+    const edges: [number, number, number][] = [0, 1, 2].map(
+      (k: number): [number, number, number] => {
+        const a: number = 3 * corners[3 * t + k]!;
+        const b: number = 3 * corners[3 * t + ((k + 1) % 3)]!;
+        return [
+          positions[b]! - positions[a]!,
+          positions[b + 1]! - positions[a + 1]!,
+          positions[b + 2]! - positions[a + 2]!,
+        ];
+      },
+    );
     edges.forEach((edge: [number, number, number], k: number): void => {
       lengths[3 * t + k] = Math.hypot(edge[0], edge[1], edge[2]);
     });
@@ -44,7 +46,11 @@ export function prepareHumanSkinFacets(
       u![0] * v![1] - u![1] * v![0],
     ];
     const double: number = Math.hypot(n[0], n[1], n[2]);
-    const longest: number = Math.max(lengths[3 * t]!, lengths[3 * t + 1]!, lengths[3 * t + 2]!);
+    const longest: number = Math.max(
+      lengths[3 * t]!,
+      lengths[3 * t + 1]!,
+      lengths[3 * t + 2]!,
+    );
     // Rounding alone can leave a collinear triangle a normal in any direction.
     if (!(double > 1e-9 * longest * longest)) continue;
     areas[t] = double / 2;
@@ -68,7 +74,11 @@ export function prepareHumanSkinFacets(
         const t: number = (pair / 3) | 0;
         if (facet[t]! >= 0) continue;
         const facing: number = faces[3 * t]! * faces[3 * seed]! +
-          faces[3 * t + 1]! * faces[3 * seed + 1]! + faces[3 * t + 2]! * faces[3 * seed + 2]!;
+          faces[3 * t +
+            1]! * faces[3 * seed +
+            1]! + faces[3 * t +
+            2]! * faces[3 * seed +
+            2]!;
         if (1 - facing > DEVIATION) continue;
         facet[t] = id;
         triangles.push(t);
@@ -88,7 +98,11 @@ export function prepareHumanSkinFacets(
       for (let k: number = 0; k < 3; ++k) {
         normals[3 * f + k]! += areas[t]! * faces[3 * t + k]!;
         const p: number = 3 * corners[3 * t + k]!;
-        const [x, y, z]: [number, number, number] = [positions[p]!, positions[p + 1]!, positions[p + 2]!];
+        const [x, y, z]: [number, number, number] = [
+          positions[p]!,
+          positions[p + 1]!,
+          positions[p + 2]!,
+        ];
         [1, x, y, z, x * x, x * y, x * z, y * y, y * z, z * z].forEach(
           (value: number, m: number): void => {
             moments[10 * f + m]! += value;
@@ -96,15 +110,28 @@ export function prepareHumanSkinFacets(
         );
       }
     }
-    const length: number = Math.hypot(normals[3 * f]!, normals[3 * f + 1]!, normals[3 * f + 2]!);
+    const length: number = Math.hypot(
+      normals[3 * f]!,
+      normals[3 * f + 1]!,
+      normals[3 * f + 2]!,
+    );
     for (let k: number = 0; k < 3; ++k) {
       normals[3 * f + k]! /= length;
       centroids[3 * f + k] = moments[10 * f + 1 + k]! / moments[10 * f]!;
     }
   }
   return {
-    count, facet, offsets: Int32Array.from(offsets), triangles: Int32Array.from(triangles),
-    area, normals, centroids, moments, faces, opposite, lengths,
+    count,
+    facet,
+    offsets: Int32Array.from(offsets),
+    triangles: Int32Array.from(triangles),
+    area,
+    normals,
+    centroids,
+    moments,
+    faces,
+    opposite,
+    lengths,
   };
 }
 
@@ -123,7 +150,8 @@ function pairEdges(
   areas: Float64Array,
 ): Int32Array {
   let span: number = 0;
-  for (let v: number = 0; v < physical.length; ++v) span = Math.max(span, physical[v]! + 1);
+  for (let v: number = 0; v < physical.length; ++v)
+    span = Math.max(span, physical[v]! + 1);
   const opposite: Int32Array = new Int32Array(corners.length).fill(-1);
   const directed: Map<number, number> = new Map();
 
@@ -144,7 +172,10 @@ function pairEdges(
     const t: number = (edge / 3) | 0;
     if (areas[t] === 0 || directed.get(key(edge, false)) !== edge) continue;
     const pair: number = directed.get(key(edge, true)) ?? -1;
-    if (pair >= 0 && groups[(pair / 3) | 0] === groups[t]) opposite[edge] = pair;
+    if (pair >= 0 && groups[(pair /
+      3) |
+      0] === groups[t])
+      opposite[edge] = pair;
   }
   return opposite;
 }

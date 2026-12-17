@@ -31,8 +31,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanDefaults } from "../../primitives/human/authoring/variation/AutoMovieMotionHumanDefaults";
 import { AutoMovieMotionHumanFrame } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanFrame";
+import { AutoMovieMotionHumanDefaults } from "../../primitives/human/authoring/variation/AutoMovieMotionHumanDefaults";
 import { readPreparedHumanPlan } from "../action-preparation/readPreparedHumanPlan";
 import { prepareHumanArmAnglesAngles } from "../arm-placement/prepareHumanArmAnglesAngles";
 import { trajectoryArmGoal } from "../arm-placement/trajectoryArmGoal";
@@ -58,6 +58,7 @@ import { readPrehensionDuration } from "../prehension/readPrehensionDuration";
 import { readPrehensionPeak } from "../prehension/readPrehensionPeak";
 import { STRIKING_ROLL_LIMITS } from "../striking-held/STRIKING_ROLL_LIMITS";
 import { prepareHumanTrunkResolve } from "../trunk-pose/prepareHumanTrunkResolve";
+import type { IPickUpInterceptResult } from "./IPickUpInterceptResult";
 import type { IPickUpLift } from "./IPickUpLift";
 import type { IPlanted as IPickUpAdjustPlanted } from "./pick-up-adjust/IPlanted";
 import { STEPPED as PICK_UP_ADJUST_STEPPED } from "./pick-up-adjust/STEPPED";
@@ -71,7 +72,6 @@ import type { IStance as IPickUpPostureStance } from "./pick-up-posture/IStance"
 import { prepareReachable } from "./pick-up-posture/prepareReachable";
 import type { ISearched as IPickUpSearchSearched } from "./pick-up-search/ISearched";
 import type { IChosen as IPickUpStanceChosen } from "./pick-up-stance/IChosen";
-import type { IPickUpInterceptResult } from "./IPickUpInterceptResult";
 import { pickUpStance } from "./pickUpStance";
 import { prepareHumanGripBones } from "./prepareHumanGripBones";
 import { preparePickUpArmTime } from "./preparePickUpArmTime";
@@ -129,13 +129,18 @@ export function planPickUpGrasp(
   if (!initial.success) return initial;
   const original: IPickUpStanceChosen = initial.value;
   const warnings: IAutoMovieMotionError[] = [...(initial.warnings ?? [])];
-  function accepted(value: IAutoMovieMotionHumanActionPlan | undefined): IAutoMovieResult.ISuccess<IAutoMovieMotionHumanActionPlan | undefined, IAutoMovieMotionError> {
+  function accepted(
+    value: IAutoMovieMotionHumanActionPlan | undefined,
+  ): IAutoMovieResult.ISuccess<IAutoMovieMotionHumanActionPlan | undefined, IAutoMovieMotionError> {
     return warnings.length === 0
       ? { success: true, value }
       : { success: true, value, warnings };
   }
-  const compound = options.type === "stationary" && authored.colliders.length > 1;
-  const collider = authored.colliders.length === 1 || compound ? authored.colliders[0] : undefined;
+  const compound = options.type === "stationary" &&
+    authored.colliders.length > 1;
+  const collider = authored.colliders.length === 1 || compound
+    ? authored.colliders[0]
+    : undefined;
   const close: ReturnType<typeof prepareCloseHumanGrip> = prepareCloseHumanGrip(
     body,
     side,
@@ -178,7 +183,13 @@ export function planPickUpGrasp(
       return warnings.length === 0 ? adjusted : { ...adjusted, warnings: [...warnings, ...(adjusted.warnings ?? [])] };
     warnings.push(...(adjusted.warnings ?? []));
     const settled: IPickUpStanceChosen = adjusted.value;
-    const held = close(settled.found.chosen.shown, authored.colliders, undefined, undefined, "projection");
+    const held = close(
+      settled.found.chosen.shown,
+      authored.colliders,
+      undefined,
+      undefined,
+      "projection",
+    );
     const corrected = candidate.close(
       settled.found.chosen.shown,
       held.joints,
@@ -192,8 +203,14 @@ export function planPickUpGrasp(
   }
   // A replacement sphere reach must verify the displayed digits even when
   // its first closure already cleared the surface and needed no correction.
-  if (clearSelf && collider !== undefined && (compound || collider.shape.kind === "sphere"))
-    preparedDigits ??= candidate ?? preparePickUpDigitTrajectory(body, side, collider, authored.colliders);
+  if (
+    clearSelf &&
+    collider !== undefined &&
+    (compound ||
+    collider.shape.kind === "sphere")
+  )
+    preparedDigits ??=
+      candidate ?? preparePickUpDigitTrajectory(body, side, collider, authored.colliders);
   if (interception === undefined && preparedDigits === undefined && !clearSelf)
     return accepted(undefined);
   const { found, lowered, raise }: IPickUpStanceChosen = chosenStance;
@@ -315,7 +332,7 @@ export function planPickUpGrasp(
 
   // A stationary grasp can slow every transport together. The preload is
   // a physical hold and a moving target keeps its interception clock.
-  const tempo: number = interception === undefined ? context.tempo ?? 1 : 1;
+  const tempo: number = interception === undefined ? (context.tempo ?? 1) : 1;
   const rest: IAutoMovieMotionHumanArmAngles.IAngles =
     prepareHumanArmAnglesAngles(side)(context.entry.pose);
   // The whole body's reach takes as long as the slowest of its parts: the
@@ -756,25 +773,39 @@ export function planPickUpGrasp(
   // fingers, so this pass applies only to the planner's own finger tracks.
   if (clearSelf && preparedDigits === undefined && context.settled === true &&
       (context.stops === undefined || context.stops.length === 0)) {
-    const clearance = preparePickUpClearance(context, side, reach, liftOff, end, duration);
+    const clearance = preparePickUpClearance(
+      context,
+      side,
+      reach,
+      liftOff,
+      end,
+      duration,
+    );
     const resolve = prepareResolveHumanPosture(body);
     const read = preparePoseBones(body);
     const keys: number[] = [];
     let candidatePlan: IAutoMovieMotionHumanActionPlan = traced;
     for (;;) {
-      const result: ReturnType<typeof readPreparedHumanPlan> = readPreparedHumanPlan(candidatePlan);
+      const result: ReturnType<typeof readPreparedHumanPlan> = readPreparedHumanPlan(
+        candidatePlan,
+      );
       if (!result.success)
         return { ...result, value: null, warnings: [...warnings, ...(result.warnings ?? [])] };
       const { prepare: _prepare, ...prepared } = result.value;
-      const crossing: ReturnType<typeof clearance.approach> = clearance.approach((time: number) =>
-        read(resolve(prepared.posture(time)).pose),
+      const crossing: ReturnType<typeof clearance.approach> = clearance.approach(
+        (time: number) => read(resolve(prepared.posture(time)).pose),
       );
       if (crossing === undefined) {
         warnings.push(...(result.warnings ?? []));
         return accepted(prepared);
       }
       const key: number = crossing.time;
-      if (key <= 0 || key >= reach || keys.includes(key) || keys.length >= HUMAN_CLEARANCE_ROUNDS)
+      if (
+        key <= 0 ||
+        key >= reach ||
+        keys.includes(key) ||
+        keys.length >= HUMAN_CLEARANCE_ROUNDS
+      )
         return {
           success: false, value: null, errors: [crossing.error()],
           warnings: [...warnings, ...(result.warnings ?? [])],
@@ -783,7 +814,8 @@ export function planPickUpGrasp(
       candidatePlan = traceGrasp(false, keys.slice().sort((a, b) => a - b));
     }
   }
-  if (preparedDigits === undefined || opening === undefined) return accepted(traced);
+  if (preparedDigits === undefined || opening === undefined)
+    return accepted(traced);
   const fit = preparedDigits;
   const initialOpening: number = opening;
   const handBone: AutoMovieHumanoidBone = `${side}Hand`;
@@ -866,7 +898,8 @@ export function planPickUpGrasp(
       } {
     const fitted: ReturnType<typeof readPreparedHumanPlan> =
       readPreparedHumanPlan(candidatePlan);
-    const stepWarnings: readonly IAutoMovieMotionError[] = fitted.warnings ?? [];
+    const stepWarnings: readonly IAutoMovieMotionError[] = fitted.warnings ??
+      [];
     if (!fitted.success) return { ok: false, fitted, warnings: stepWarnings };
     const { prepare: _prepare, ...prepared }: IAutoMovieMotionHumanActionPlan =
       fitted.value;
@@ -890,7 +923,12 @@ export function planPickUpGrasp(
     const seated: IAutoMovieMotionHumanPosture["joints"] | undefined =
       arrival === undefined
         ? closed
-        : fit.close(arrival, close(arrival, target.colliders, undefined, undefined, "projection").joints, aperture, sphere?.floor);
+        : fit.close(
+            arrival,
+            close(arrival, target.colliders, undefined, undefined, "projection").joints,
+            aperture,
+            sphere?.floor,
+          );
     if (seated === undefined) return { ok: false, warnings: stepWarnings };
     const displayShape: ReturnType<typeof preparePrehensionShape> = spread
       ? preparePrehensionShape({ ...shapes, closed: seated }, peak)
@@ -922,10 +960,14 @@ export function planPickUpGrasp(
   }
   let settledDisplayed = settleDisplayed(traced);
   if (!settledDisplayed.ok && spread && !compound)
-    settledDisplayed = selectPickUpApproach(settledDisplayed, settleDisplayed(traceGrasp(true)));
+    settledDisplayed =
+      selectPickUpApproach(settledDisplayed, settleDisplayed(traceGrasp(true)));
   warnings.push(...settledDisplayed.warnings);
   if (!settledDisplayed.ok) {
-    if (settledDisplayed.fitted !== undefined && !settledDisplayed.fitted.success)
+    if (
+      settledDisplayed.fitted !== undefined &&
+      !settledDisplayed.fitted.success
+    )
       return { ...settledDisplayed.fitted, value: null, warnings };
     const failure: ReturnType<typeof refuseHumanMotion> = refuseHumanMotion(
       cannotGrip(),

@@ -68,7 +68,11 @@ export function measureRecoveryHumanPhoto(
   }
   if (errors.length !== 0) return { success: false, value: null, errors };
 
-  const { statures, stature, corrected } = readPhotoStatures(photos, input.stature, errors);
+  const { statures, stature, corrected } = readPhotoStatures(
+    photos,
+    input.stature,
+    errors,
+  );
   if (errors.length !== 0) return { success: false, value: null, errors };
 
   const values: Map<AutoMovieRecoveryHumanPhotoField, IRecoveryHumanPhotoValue[]> =
@@ -103,7 +107,9 @@ export function measureRecoveryHumanPhoto(
           value,
           source: adjusted ? "corrected" : mark.source,
         };
-        const known: IRecoveryHumanPhotoValue[] | undefined = values.get(mark.field);
+        const known: IRecoveryHumanPhotoValue[] | undefined = values.get(
+          mark.field,
+        );
         if (known === undefined) values.set(mark.field, [reading]);
         else known.push(reading);
       } else if (photo.span !== null) {
@@ -115,7 +121,10 @@ export function measureRecoveryHumanPhoto(
         const entry: IAutoMovieRecoveryHumanPhotoRatio = {
           view,
           ratio,
-          source: combineRecoveryHumanPhotoSource(mark.source, photo.span.source),
+          source: combineRecoveryHumanPhotoSource(
+            mark.source,
+            photo.span.source,
+          ),
         };
         const known: IAutoMovieRecoveryHumanPhotoRatio[] | undefined =
           ratios.get(mark.field);

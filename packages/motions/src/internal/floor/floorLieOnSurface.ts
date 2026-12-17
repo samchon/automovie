@@ -57,19 +57,24 @@ export function floorLieOnSurface(
   );
   if (!clock.success) return clock;
   // The clock's warnings precede the base's, which precede composition's own.
-  return withContactWarnings(compileFloorLieOnSurface(context, {
-    clocks: [clock.value],
-    operands: [{
-      type: "lieOn",
-      props: {
-        start: from,
-        times: viaSide ? ["lateral", end] : [end],
-        prop: p.prop,
-        edge: p.edge,
-        ...(p.surface === undefined ? {} : { surface: p.surface }),
-        ...(p.position === undefined ? {} : { position: p.position }),
-        ...(p.rise === undefined ? {} : { rise: p.rise }),
-      },
-    }],
-  }), clock);
+  return withContactWarnings(
+    compileFloorLieOnSurface(context, {
+      clocks: [clock.value],
+      operands: [
+        {
+          type: "lieOn",
+          props: {
+            start: from,
+            times: viaSide ? ["lateral", end] : [end],
+            prop: p.prop,
+            edge: p.edge,
+            ...(p.surface === undefined ? {} : { surface: p.surface }),
+            ...(p.position === undefined ? {} : { position: p.position }),
+            ...(p.rise === undefined ? {} : { rise: p.rise }),
+          },
+        },
+      ],
+    }),
+    clock,
+  );
 }

@@ -6,7 +6,10 @@ import { CONTROLS } from "./tensor/dimensions";
 import { PHOTO_FIT_LEVELS } from "./PHOTO_FIT_LEVELS";
 
 /** Validate both the regression and the feature order before applying it. */
-export function readPhotoFit(data: unknown, stage: "preview" | "release"): IPhotoFit {
+export function readPhotoFit(
+  data: unknown,
+  stage: "preview" | "release",
+): IPhotoFit {
   if (data && typeof data === "object" &&
       "version" in data && data.version === 1 &&
       "stage" in data && data.stage === stage &&

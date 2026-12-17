@@ -13,8 +13,11 @@ import { preparePlanarPolygonInside } from "./preparePlanarPolygonInside";
  */
 export function preparePlanarPolygonIntersect(
   second: readonly AutoMovieCorePhysicalPlanarPolygon.IPoint[],
-): (first: readonly AutoMovieCorePhysicalPlanarPolygon.IPoint[]) => AutoMovieCorePhysicalPlanarPolygon.IPoint[] {
-  if (second.length === 0) return (): AutoMovieCorePhysicalPlanarPolygon.IPoint[] => [];
+): (
+  first: readonly AutoMovieCorePhysicalPlanarPolygon.IPoint[],
+) => AutoMovieCorePhysicalPlanarPolygon.IPoint[] {
+  if (second.length === 0)
+    return (): AutoMovieCorePhysicalPlanarPolygon.IPoint[] => [];
   if (second.length < 3)
     return (first): AutoMovieCorePhysicalPlanarPolygon.IPoint[] => {
     if (first.length === 0) return [];
@@ -24,7 +27,12 @@ export function preparePlanarPolygonIntersect(
     return planarPolygonHull(second.filter(inside));
   };
   const sides: ((point: AutoMovieCorePhysicalPlanarPolygon.IPoint) => number)[] = second.map(
-    (a: AutoMovieCorePhysicalPlanarPolygon.IPoint, i: number): ((point: AutoMovieCorePhysicalPlanarPolygon.IPoint) => number) => {
+    (
+      a: AutoMovieCorePhysicalPlanarPolygon.IPoint,
+      i: number,
+    ): ((
+      point: AutoMovieCorePhysicalPlanarPolygon.IPoint,
+    ) => number) => {
       const cross: (b: AutoMovieCorePhysicalPlanarPolygon.IPoint) => number = prepareCross(
         a,
         second[(i + 1) % second.length]!,

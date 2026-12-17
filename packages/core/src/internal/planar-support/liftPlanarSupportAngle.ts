@@ -7,6 +7,7 @@ export function liftPlanarSupportAngle(
   roundoff: number,
 ): number | undefined {
   const turn: number = 2 * Math.PI;
-  const lifted: number = angle + turn * Math.ceil((bounds.minimum - angle - roundoff) / turn);
+  const lifted: number = angle +
+    turn * Math.ceil((bounds.minimum - angle - roundoff) / turn);
   return lifted <= bounds.maximum + roundoff ? lifted : undefined;
 }

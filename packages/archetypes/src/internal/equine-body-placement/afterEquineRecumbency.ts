@@ -127,7 +127,10 @@ export function afterEquineRecumbency<Id extends string, D extends string>(
       { time: down, label: "lie:down" },
       { time: rise, label: "lie:rise" },
       { time: end, label: "lie:standing" },
-    ].sort((p: AutoMovieArchetypeRide.IRideInstant, q: AutoMovieArchetypeRide.IRideInstant): number => p.time - q.time),
+    ].sort((
+      p: AutoMovieArchetypeRide.IRideInstant,
+      q: AutoMovieArchetypeRide.IRideInstant,
+    ): number => p.time - q.time),
     at,
     frame: (id: Id, t: number): IAutoMovieTransform => {
       const sample: AutoMovieArchetypeRide.ISample<Id, D> = at(t);

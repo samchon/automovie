@@ -7,7 +7,11 @@ import type { IAutoMovieQuaternion } from "@automovie/interface";
 import type { HumanGroupWorldAxis } from "./HumanGroupWorldAxis";
 
 /** The displayed quaternion is neutral with either sign. */
-export function isHumanGroupNeutral(origin: IAutoMovieQuaternion, axis: HumanGroupWorldAxis, value: number): boolean {
+export function isHumanGroupNeutral(
+  origin: IAutoMovieQuaternion,
+  axis: HumanGroupWorldAxis,
+  value: number,
+): boolean {
   const rotation: IAutoMovieQuaternion = AutoMovieCoreQuaternion.multiply(
     origin,
     AutoMovieCorePhysicalRotationVector.exp({

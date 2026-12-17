@@ -1,5 +1,5 @@
-import type { IAutoMovieDialogueSpeakerBinding } from "../timeline/IAutoMovieDialogueSpeakerBinding";
 import type { IAutoMovieProductionRoomTone } from "../scene/IAutoMovieProductionRoomTone";
+import type { IAutoMovieDialogueSpeakerBinding } from "../timeline/IAutoMovieDialogueSpeakerBinding";
 import type { IAutoMovieProductionSoundCue } from "./IAutoMovieProductionSoundCue";
 import type { IAutoMovieProductionSoundPlan } from "./IAutoMovieProductionSoundPlan";
 

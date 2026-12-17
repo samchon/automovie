@@ -1,4 +1,7 @@
-import { AutoMovieCoreFilmTolerance, AutoMovieCoreVector3 as V } from "@automovie/core";
+import {
+  AutoMovieCoreFilmTolerance,
+  AutoMovieCoreVector3 as V,
+} from "@automovie/core";
 import type {
   IAutoMovieConstraintError,
   IAutoMovieResult,
@@ -35,7 +38,11 @@ export function closureState(
     if (!positions.every(Number.isFinite))
       return closureError("positions", input, "finite world coordinates");
     function point(index: number): IAutoMovieVector3 {
-      return V.create(positions[3 * index]!, positions[3 * index + 1]!, positions[3 * index + 2]!);
+      return V.create(
+        positions[3 * index]!,
+        positions[3 * index + 1]!,
+        positions[3 * index + 2]!,
+      );
     }
     function slider(at: number): IAutoMovieVector3 {
       const i: number = track.findIndex((pair) => pair.distance >= at);
@@ -46,16 +53,32 @@ export function closureState(
       if (at === b.distance) return middle(b);
       const a: IClosurePair = track[i - 1]!;
       const start: IAutoMovieVector3 = middle(a);
-      return V.addScaled(start, V.subtract(middle(b), start), (at - a.distance) / (b.distance - a.distance));
+      return V.addScaled(
+        start,
+        V.subtract(middle(b), start),
+        (at - a.distance) / (b.distance - a.distance),
+      );
     }
     const active: Set<string> = new Set(held);
     let target: number = travel;
     if (command.type === "button") {
-      const pair: IClosurePair | undefined = track.find((item) => item.id === command.id);
-      if (mechanism.type !== "buttons" || !pair || command.close === held.has(pair.id))
+      const pair: IClosurePair | undefined = track.find(
+        (item) => item.id === command.id,
+      );
+      if (
+        mechanism.type !== "buttons" ||
+        !pair ||
+        command.close === held.has(pair.id)
+      )
         return closureError("button", command.id, "an existing button in the opposite state");
       const centre: IAutoMovieVector3 = point(pair.right);
-      const missed = buttonPassage(pair, point, centre, command, mechanism.radius);
+      const missed = buttonPassage(
+        pair,
+        point,
+        centre,
+        command,
+        mechanism.radius,
+      );
       if (missed === "contact")
         return closureError("contact", command, "grip on the button and support on the opening");
       if (missed === "passage")
@@ -79,23 +102,39 @@ export function closureState(
       const b: IAutoMovieVector3 = point(pair.right);
       if (mechanism.type === "zipper" &&
           (held.has(pair.id) || active.has(pair.id) ||
-            (command.type === "zip" && (i === 0 || track[i - 1]!.distance < Math.max(target, travel)))) &&
+            (command.type === "zip" &&
+              (i === 0 ||
+              track[i -
+              1]!.distance < Math.max(target, travel)))) &&
           !(V.distance(a, b) <= mechanism.width))
         return closureError("track", pair.id, "attached teeth within the slider width");
       if (!active.has(pair.id)) continue;
       // Müller et al., Position Based Dynamics (2007), distance constraint
       // with zero rest length. Disjoint pairs need exactly one projection.
-      const correction: IAutoMovieVector3 = V.scale(V.subtract(b, a), pair.share);
+      const correction: IAutoMovieVector3 = V.scale(
+        V.subtract(b, a),
+        pair.share,
+      );
       const joint: IAutoMovieVector3 = V.add(a, correction);
-      const impulse: IAutoMovieVector3 = V.scale(correction, pair.mass / duration);
-      if (![joint.x, joint.y, joint.z, impulse.x, impulse.y, impulse.z].every(Number.isFinite))
+      const impulse: IAutoMovieVector3 = V.scale(
+        correction,
+        pair.mass / duration,
+      );
+      if (
+        ![joint.x, joint.y, joint.z, impulse.x, impulse.y, impulse.z].every(Number.isFinite)
+      )
         return closureError("projection", pair.id, "finite reactions and particle positions");
       for (const index of [pair.left, pair.right])
         positions.set([joint.x, joint.y, joint.z], 3 * index);
       reactions.push({ id: pair.id, impulse });
     }
-    const location: IAutoMovieVector3 | null = mechanism.type === "zipper" ? slider(target) : null;
-    if (location && ![location.x, location.y, location.z].every(Number.isFinite))
+    const location: IAutoMovieVector3 | null = mechanism.type === "zipper"
+      ? slider(target)
+      : null;
+    if (
+      location &&
+      ![location.x, location.y, location.z].every(Number.isFinite)
+    )
       return closureError("slider", target, "a finite slider position");
     return {
       success: true,
@@ -103,7 +142,9 @@ export function closureState(
         positions,
         slider: location,
         reactions,
-        next: command.type === "release" ? state : closureState(track, mechanism, size, active, target),
+        next: command.type === "release"
+          ? state
+          : closureState(track, mechanism, size, active, target),
       },
     };
   }

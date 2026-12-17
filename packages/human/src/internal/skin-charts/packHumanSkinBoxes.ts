@@ -21,8 +21,13 @@ export function packHumanSkinBoxes(
     area += widths[i]! * heights[i]!;
     widest = Math.max(widest, widths[i]!);
   }
-  const order: number[] = Array.from({ length: widths.length }, (_: unknown, i: number): number => i);
-  order.sort((a: number, b: number): number => heights[b]! - heights[a]! || a - b);
+  const order: number[] = Array.from(
+    { length: widths.length },
+    (_: unknown, i: number): number => i,
+  );
+  order.sort(
+    (a: number, b: number): number => heights[b]! - heights[a]! || a - b,
+  );
   // Aim for a square container at slightly less than full use.
   const start: number = Math.max(Math.ceil(Math.sqrt(area / 0.95)), widest);
   const spaces: ISpace[] = [{ x: 0, y: 0, w: start, h: Infinity }];

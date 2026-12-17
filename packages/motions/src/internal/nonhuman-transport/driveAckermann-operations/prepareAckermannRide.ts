@@ -14,13 +14,9 @@ import type {
   IAutoMovieVehicleAckermann,
 } from "@automovie/interface";
 
-import type { IAxle } from "./IAxle";
-import type { IAckermannLayout } from "./IAckermannLayout";
-import type { IAckermannRide } from "./IAckermannRide";
-import { prepareAckermannLayout } from "./prepareAckermannLayout";
-import type { ISlides } from "../prepareVehicleSlides-operations/ISlides";
-import type { IFrame } from "../prepareVehicleSlides-operations/IFrame";
 import type { VehicleDriveRefusal } from "../VehicleDriveRefusal";
+import type { IFrame } from "../prepareVehicleSlides-operations/IFrame";
+import type { ISlides } from "../prepareVehicleSlides-operations/ISlides";
 import {
   prepareVehicleRideSpring,
   readVehicleFittedRide,
@@ -30,6 +26,10 @@ import {
   prepareVehicleWheels,
   type IPreparedVehicleWheels,
 } from "../vehicleWheels";
+import type { IAckermannLayout } from "./IAckermannLayout";
+import type { IAckermannRide } from "./IAckermannRide";
+import type { IAxle } from "./IAxle";
+import { prepareAckermannLayout } from "./prepareAckermannLayout";
 
 /** Prepare wheel travel, support and pose on the admitted course and slide windows. */
 export function prepareAckermannRide<Link extends string>(
@@ -86,7 +86,8 @@ export function prepareAckermannRide<Link extends string>(
     let slide: IFrame | undefined = steeringSlide;
     if (slides !== undefined) {
       const distance: number = state.distance;
-      if (!Object.is(distance, steeringDistance)) slide = slides.frame(distance);
+      if (!Object.is(distance, steeringDistance))
+        slide = slides.frame(distance);
     }
     const base: IAutoMovieRigidTransform = {
       position: placement.translation,

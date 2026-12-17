@@ -1,7 +1,9 @@
 import type { IAutoMovieMotionHumanStep } from "../human/foot/IAutoMovieMotionHumanStep";
 
 /** Shift the feet over the declared shuffle interval. */
-export interface IAutoMovieMotionHumanPartStepShuffle<Instant extends string = string> {
+export interface IAutoMovieMotionHumanPartStepShuffle<
+  Instant extends string = string,
+> {
   /** Native operation selected by the declaration. */
   readonly type: "stepShuffle";
 

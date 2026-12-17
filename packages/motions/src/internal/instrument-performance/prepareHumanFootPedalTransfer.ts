@@ -33,11 +33,18 @@ export function prepareHumanFootPedalTransfer(
   toes: number,
 ): IAutoMovieResult<IHumanFootPedalTransfer, IAutoMovieMotionError, null> {
   const entry: IAutoMovieMotionHumanFoot.IPlacement = context.entry.feet[side];
-  const plant: IAutoMovieMotionHumanEntryState.ISupport | undefined = context.entry.supports.find(({ part, kind, support: frame }): boolean =>
+  const plant: IAutoMovieMotionHumanEntryState.ISupport | undefined = context.entry.supports.find((
+    { part, kind, support: frame },
+  ): boolean =>
     part === `${side}Foot` && kind === "plant" && frame.kind === "ground",
   );
   const support: IAutoMovieMotionHumanEntryState.ISupport["support"] | undefined = plant?.support;
-  if (!context.entry.feet[side].planted || context.carrier !== undefined || plant === undefined || support?.kind !== "ground")
+  if (
+    !context.entry.feet[side].planted ||
+    context.carrier !== undefined ||
+    plant === undefined ||
+    support?.kind !== "ground"
+  )
     return declined("the foot needs a stationary ground plant for its transfer");
   const offsets: IAutoMovieVector3[] = HUMAN_FOOT_PEDAL_SOLE.map(
     (point): IAutoMovieVector3 =>
@@ -46,14 +53,19 @@ export function prepareHumanFootPedalTransfer(
   const heel: IAutoMovieVector3 = offsets[0]!;
   const ball: IAutoMovieVector3 = offsets[1]!;
   const floor: number = support.height ?? 0;
-  if (offsets.some((point): boolean => Math.abs(readHumanFootSocketHeight(entry, point) - floor) > HUMAN_FOOT_BEARING))
+  if (
+    offsets.some((point): boolean => Math.abs(readHumanFootSocketHeight(entry, point) - floor) > HUMAN_FOOT_BEARING)
+  )
     return declined("the entry sole needs to lie flat on the ground");
   const placed: ReturnType<typeof placeRest> = staging.at === undefined
     ? placeRest()
     : { success: true, value: staging.at };
   if (!placed.success) return placed;
   const rest: IAutoMovieMotionHumanFoot.IPlacement = placed.value;
-  if (pivot === "heel" && Math.abs(readHumanFootSocketHeight(rest, heel) - floor) > AutoMovieCoreFilmTolerance.RIGID)
+  if (
+    pivot === "heel" &&
+    Math.abs(readHumanFootSocketHeight(rest, heel) - floor) > AutoMovieCoreFilmTolerance.RIGID
+  )
     return declined("the staged heel needs to sit on the ground");
   const center: IAutoMovieVector3 = AutoMovieCoreVector3.prepareLerp(entry.ankle, rest.ankle)(
     0.5,
@@ -66,7 +78,11 @@ export function prepareHumanFootPedalTransfer(
   };
   return { ...placed, value: { entry, rest, apex, support, plant, admit } };
 
-  function declined(reason: string, filmTime: number = context.offset + staging.start): ReturnType<typeof refuseHumanFootPedalTransfer> {
+  function declined(
+    reason: string,
+    filmTime: number = context.offset +
+    staging.start,
+  ): ReturnType<typeof refuseHumanFootPedalTransfer> {
     return refuseHumanFootPedalTransfer(reason, context.subject, filmTime);
   }
 
@@ -88,7 +104,9 @@ export function prepareHumanFootPedalTransfer(
       { x: 0, y: 0, z: -1 },
     );
     const heading: number = Math.atan2(forward.x, forward.z) * 180 / Math.PI;
-    const pitch: number = (Math.asin(lift / radius) - Math.atan2(span.y, span.z)) * 180 / Math.PI;
+    const pitch: number = (Math.asin(lift / radius) -
+      Math.atan2(span.y, span.z)) * 180 /
+      Math.PI;
     const rotation: IAutoMovieRigidTransform["rotation"] = HumanFootRotation(
       heading,
       pitch,
@@ -111,13 +129,18 @@ export function prepareHumanFootPedalTransfer(
   }
 
   /** Check the displayed sole during the transfer. */
-  function admit(displayed: IAutoMovieRigidTransform, target?: IAutoMovieMotionHumanFoot.IPlacement, filmTime?: number): ReturnType<IHumanFootPedalTransfer["admit"]> {
+  function admit(
+    displayed: IAutoMovieRigidTransform,
+    target?: IAutoMovieMotionHumanFoot.IPlacement,
+    filmTime?: number,
+  ): ReturnType<IHumanFootPedalTransfer["admit"]> {
     const placement: IAutoMovieMotionHumanFoot.IPlacement = {
       ankle: displayed.position,
       rotation: displayed.rotation,
     };
     if (offsets.some((point): boolean => readHumanFootSocketHeight(placement, point) < floor - AutoMovieCoreFilmTolerance.RIGID) ||
-        (target !== undefined && AutoMovieCoreVector3.distance(placement.ankle, target.ankle) > AutoMovieCoreFilmTolerance.RIGID))
+        (target !== undefined &&
+          AutoMovieCoreVector3.distance(placement.ankle, target.ankle) > AutoMovieCoreFilmTolerance.RIGID))
       return declined("the displayed foot cannot reach the transfer keys while clearing the ground", filmTime);
     return { success: true, value: undefined };
   }

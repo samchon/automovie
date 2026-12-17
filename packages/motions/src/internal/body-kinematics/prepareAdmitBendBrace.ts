@@ -38,7 +38,10 @@ export function prepareAdmitBendBrace(
   body: IAutoMovieMotionHumanBody,
   trajectory: IAutoMovieMotionHumanActionPlan,
   free: AutoMovieHumanSide,
-): (t: number, filmTime?: number) => IAutoMovieResult<IAutoMovieMotionHumanPosture, IAutoMovieMotionError, null> {
+): (
+  t: number,
+  filmTime?: number,
+) => IAutoMovieResult<IAutoMovieMotionHumanPosture, IAutoMovieMotionError, null> {
   const knees: number = KNEE[free];
   const hips: number = THIGH[free];
   const resolved: ReturnType<typeof prepareResolveHumanPosture> =
@@ -48,7 +51,10 @@ export function prepareAdmitBendBrace(
     humanHandPrepareFrame(body, free, "palm", "flat");
   const margin: number =
     body.measure.hand / 2 - AutoMovieCoreFilmTolerance.SELF;
-  return (t: number, filmTime?: number): IAutoMovieResult<IAutoMovieMotionHumanPosture, IAutoMovieMotionError, null> => {
+  return (
+    t: number,
+    filmTime?: number,
+  ): IAutoMovieResult<IAutoMovieMotionHumanPosture, IAutoMovieMotionError, null> => {
     const held: IAutoMovieMotionHumanPosture = trajectory.posture(t);
     const shown: IAutoMovieResolvedBones = posed(resolved(held).pose);
     const knee: IAutoMovieVector3 = shown[knees]!.worldPosition;

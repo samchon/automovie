@@ -25,7 +25,11 @@ export function prepareEquinePackLoadArchetype(
   load: AutoMovieArchetypeEquinePackLoad.ILoad,
 ): AutoMovieArchetype.IAdmission<AutoMovieArchetypeEquinePackLoad.IPrepared> {
   type LoadModel = AutoMovieArchetype<"base", never>;
-  function refuse(axis: string, value: unknown, reason: string): ReturnType<typeof refuseArchetypeOperation> {
+  function refuse(
+    axis: string,
+    value: unknown,
+    reason: string,
+  ): ReturnType<typeof refuseArchetypeOperation> {
     return refuseArchetypeOperation({
       kind: "parameter",
       archetype: horse.archetype,
@@ -37,7 +41,8 @@ export function prepareEquinePackLoadArchetype(
     });
   }
   for (const key of ["length", "height", "thickness", "mass"] as const)
-    if (load[key] <= 0) return refuse(`load.${key}`, load[key], "must be positive");
+    if (load[key] <= 0)
+      return refuse(`load.${key}`, load[key], "must be positive");
   const left: AutoMovieArchetype.IAdmission<LoadModel> = box("leftLoad");
   if (!left.success) return left;
   const right: AutoMovieArchetype.IAdmission<LoadModel> = box("rightLoad");

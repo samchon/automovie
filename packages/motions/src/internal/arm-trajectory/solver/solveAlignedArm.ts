@@ -9,23 +9,6 @@ import { prepareReadHumanArmTrajectoryAdmission } from "./prepareReadHumanArmTra
 import { readHumanArmRestInside } from "./readHumanArmRestInside";
 import { sameArmTrial } from "./sameArmTrial";
 
-// A single arm has no grasp or crossed-arm allowance reading problem.ratio.
-// With the original full grid and no warm seed, no extra layout is requested.
-function inputs(read: IHumanArmLaidTrajectoryRead, stretches: boolean) {
-  const { times, bases, arms } = read.problem;
-  return {
-    stretches,
-    mirrored: read.mirrored,
-    pace: read.pace,
-    times,
-    bases,
-    arms,
-    x: read.x,
-    worst: read.evaluation?.worst,
-    placement: read.evaluation?.placement,
-  };
-}
-
 /**
  * Retain successive solutions of one native trial's arm group. Rebuild its
  * complete constraints and re-admit the original interpolant before use.
@@ -100,8 +83,26 @@ export function solveAlignedArm(
     if (!sameArmTrial(rates, current)) return undefined;
     const admit = prepareReadHumanArmTrajectoryAdmission(next.context, next.context.times, next.evaluate);
     const checked = admit(x, current);
-    if (!(checked.evaluation.worst.value <= HUMAN_ARM_TRAJECTORY_TOLERANCE)) return undefined;
+    if (!(checked.evaluation.worst.value <= HUMAN_ARM_TRAJECTORY_TOLERANCE))
+      return undefined;
     return prepareHumanArmTrajectorySolved(next.context, bounded)(x, current);
   });
   return result;
+}
+
+// A single arm has no grasp or crossed-arm allowance reading problem.ratio.
+// With the original full grid and no warm seed, no extra layout is requested.
+function inputs(read: IHumanArmLaidTrajectoryRead, stretches: boolean) {
+  const { times, bases, arms } = read.problem;
+  return {
+    stretches,
+    mirrored: read.mirrored,
+    pace: read.pace,
+    times,
+    bases,
+    arms,
+    x: read.x,
+    worst: read.evaluation?.worst,
+    placement: read.evaluation?.placement,
+  };
 }

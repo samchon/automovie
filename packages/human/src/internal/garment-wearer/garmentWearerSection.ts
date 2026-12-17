@@ -1,5 +1,9 @@
 import { AutoMovieCoreGarmentWearer } from "@automovie/core";
-import type { IAutoMovieGarmentSection, IAutoMovieGarmentWearer, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieGarmentSection,
+  IAutoMovieGarmentWearer,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import type { AutoMovieHumanGarmentWearer as Wearer } from "../../generation/body/measurement/AutoMovieHumanGarmentWearer";
 
@@ -14,6 +18,15 @@ export function garmentWearerSection(
     const result = cut(center);
     if (!result.success) return result;
     const { frontLeft, frontRight, backLeft, backRight } = result.value;
-    return { ...result, value: { center: result.value.center, frontLeft, frontRight, backLeft, backRight } };
+    return {
+      ...result,
+      value: {
+        center: result.value.center,
+        frontLeft,
+        frontRight,
+        backLeft,
+        backRight,
+      },
+    };
   };
 }

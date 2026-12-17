@@ -5,10 +5,10 @@ import type {
   IAutoMovieMotionLegged,
 } from "@automovie/interface";
 
+import type { IMotionPoseProjection } from "../../motion-compiler/IMotionPoseProjection";
 import type { ILeggedMovePreparation } from "../ILeggedMovePreparation";
 import type { ILeggedPlanAdmitted } from "../ILeggedPlanAdmitted";
 import type { ILeggedRefusal } from "../ILeggedRefusal";
-import type { IMotionPoseProjection } from "../../motion-compiler/IMotionPoseProjection";
 import { planLeggedPose } from "../leggedPose-operations/planLeggedPose";
 import { type ILeggedTableReading } from "../leggedTable-operations/ILeggedTableReading";
 
@@ -47,18 +47,21 @@ export function placeLeggedMove<
   }
   const posed:
     | IAutoMovieMotionEntityPlan<Link>
-    | ILeggedRefusal = planLeggedPose({
-      reading,
-      footfalls: planned.value,
-      trajectory: timing.trajectory,
-      entity: props.entity,
-      prepared,
-      neck: props.neck,
-      ground: props.ground,
-      withers: timing.body.withers,
-      lean: props.lean ?? false,
-      tail: props.tail,
-    }, receive);
+    | ILeggedRefusal = planLeggedPose(
+      {
+        reading,
+        footfalls: planned.value,
+        trajectory: timing.trajectory,
+        entity: props.entity,
+        prepared,
+        neck: props.neck,
+        ground: props.ground,
+        withers: timing.body.withers,
+        lean: props.lean ?? false,
+        tail: props.tail,
+      },
+      receive,
+    );
   if ("success" in posed) return posed;
   return { success: true, footfalls: planned.value, plan: posed };
 }

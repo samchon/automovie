@@ -244,7 +244,9 @@ export function motionActionContext<P extends object>(
     },
     offset,
     prepareAim,
-    action: (anchor: string): ReturnType<IAutoMovieMotionHumanActionContext["action"]> => {
+    action: (
+      anchor: string,
+    ): ReturnType<IAutoMovieMotionHumanActionContext["action"]> => {
       const value: IAutoMovieMotionHumanPlacedAction | undefined = options.actions?.[anchor];
       if (value !== undefined) return { success: true, value };
       return {

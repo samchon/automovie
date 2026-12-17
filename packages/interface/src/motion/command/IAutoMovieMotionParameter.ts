@@ -1,5 +1,5 @@
-import type { IAutoMovieMotionReceive } from "./IAutoMovieMotionReceive";
 import type { IAutoMovieMotionBinding } from "./IAutoMovieMotionBinding";
+import type { IAutoMovieMotionReceive } from "./IAutoMovieMotionReceive";
 
 /** One required local binding. The type restricts its consumers. */
 export interface IAutoMovieMotionParameter {

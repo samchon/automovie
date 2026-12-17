@@ -57,7 +57,9 @@ export function prepareClose(
     requested,
   );
   if (!swapped)
-    return (choice: IHumanClaspChoice): IAutoMovieMotionHumanPosture["joints"] =>
+    return (
+      choice: IHumanClaspChoice,
+    ): IAutoMovieMotionHumanPosture["joints"] =>
       closeOne(
         choice.mine.shown,
         collidersTwo(readTwo(choice.theirs.pose)),
@@ -72,7 +74,9 @@ export function prepareClose(
     one.body,
     requested,
   );
-  return (choice: IHumanClaspChoice): IAutoMovieMotionHumanPosture["joints"] => {
+  return (
+    choice: IHumanClaspChoice,
+  ): IAutoMovieMotionHumanPosture["joints"] => {
     const a: IAutoMovieMotionHumanGrasp.IReach = choice.theirs;
     const b: IAutoMovieMotionHumanGrasp.IReach = choice.mine;
     const first: IAutoMovieMotionHumanPosture["joints"] = closeOne(

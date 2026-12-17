@@ -9,7 +9,10 @@ import { STILL } from "./is-kneel-foot-still/STILL";
  * Parameter to: The foot in the second key.
  * Returns: Whether the toe joint stays within `STILL` of its place.
  */
-export function isKneelFootStill(from: IKneelFootKey, to: IKneelFootKey): boolean {
+export function isKneelFootStill(
+  from: IKneelFootKey,
+  to: IKneelFootKey,
+): boolean {
   return (
     AutoMovieCoreVector3.length(
       AutoMovieCoreVector3.subtract(from.at, to.at),

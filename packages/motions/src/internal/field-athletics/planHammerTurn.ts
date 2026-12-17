@@ -84,7 +84,9 @@ export function planHammerTurn(
   }
   const beats: (readonly [string, number])[] = [
     ["windup", p.windup.seconds],
-    ...course.flatMap(({ turn, heel, ball, plant }): (readonly [string, number])[] => [
+    ...course.flatMap((
+      { turn, heel, ball, plant },
+    ): (readonly [string, number])[] => [
       [heel, turn.heel.seconds],
       [ball, turn.ball.seconds],
       [plant, turn.plant.seconds],
@@ -216,9 +218,14 @@ export function planHammerTurn(
     support: {
       phases,
       contacts: [
-        ...SIDES.map((side: AutoMovieHumanSide): IAutoMovieMotionHumanBase.ISupportContact<string> =>
+        ...SIDES.map((
+          side: AutoMovieHumanSide,
+        ): IAutoMovieMotionHumanBase.ISupportContact<string> =>
           ({ ...AutoMovieMotionHumanFoot.entryContact(context, side), end: "heel" })),
-        ...course.flatMap(({ heel, ball, plant, end }: IHammerTurnBeat, index: number): IAutoMovieMotionHumanBase.ISupportContact<string>[] => {
+        ...course.flatMap((
+          { heel, ball, plant, end }: IHammerTurnBeat,
+          index: number,
+        ): IAutoMovieMotionHumanBase.ISupportContact<string>[] => {
           const placed = targets[index]!;
           return [
             { effector: { type: "foot", side: pivot, point: "heel" }, target: placed.heel, kind: "pivot", start: heel, end: ball },
@@ -229,7 +236,9 @@ export function planHammerTurn(
       ],
       keys: [
         { time: "heel", posture: p.windup.posture },
-        ...course.flatMap(({ turn, ball, plant, end }): IAutoMovieMotionHumanBase.ISupportKey<string>[] => [
+        ...course.flatMap((
+          { turn, ball, plant, end },
+        ): IAutoMovieMotionHumanBase.ISupportKey<string>[] => [
           { time: ball, posture: turn.heel.posture, stop: false },
           { time: plant, posture: turn.ball.posture, stop: false },
           { time: end, posture: turn.plant.posture, stop: false },

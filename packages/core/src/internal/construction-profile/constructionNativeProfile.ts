@@ -95,11 +95,15 @@ export function constructionNativeProfile(
    * Caller lifetime bounds reuse to the latest immutable station only.
    */
   let latest: IConstructionNativeProfileStation | undefined;
-  function vector(value: AutoMovieVector2Tuple): IAutoMovieConstructionProfileSource.ILocalVector {
+  function vector(
+    value: AutoMovieVector2Tuple,
+  ): IAutoMovieConstructionProfileSource.ILocalVector {
     return { u: value[0], v: value[1] };
   }
 
-  function at(station: number): IAutoMovieResult<IConstructionNativeProfileStation, IAutoMovieGeometryError, null> {
+  function at(
+    station: number,
+  ): IAutoMovieResult<IConstructionNativeProfileStation, IAutoMovieGeometryError, null> {
     if (station < source.domain[0] || station > source.domain[1])
       return refuseGeometry(
         "surface",
@@ -123,10 +127,14 @@ export function constructionNativeProfile(
     domain: { start: source.domain[0], end: source.domain[1] },
     clock: { start: 0, end: 2 * Math.PI },
     period: 2 * Math.PI,
-    point: (station: number, phase: number): IAutoMovieResult<IAutoMovieConstructionProfileSource.ILocalVector, IAutoMovieGeometryError, null> => {
+    point: (
+      station: number,
+      phase: number,
+    ): IAutoMovieResult<IAutoMovieConstructionProfileSource.ILocalVector, IAutoMovieGeometryError, null> => {
       const current = at(station);
       if (!current.success) return current;
-      if (current.value.collapsed) return { success: true, value: { u: 0, v: 0 } };
+      if (current.value.collapsed)
+        return { success: true, value: { u: 0, v: 0 } };
       const point = current.value.point ??=
         AutoMovieCoreLoftSectionNative.point(current.value.values);
       if (!point.success) return point;

@@ -13,7 +13,9 @@ import { prepareJumpPushArm } from "./prepareJumpPushArm";
  * Parameter scope: What the push builds its arm tracks from.
  * Returns: The arm readers.
  */
-export function prepareJumpPushArms(scope: IJumpPushArmsScope): IJumpPushArmsArms {
+export function prepareJumpPushArms(
+  scope: IJumpPushArmsScope,
+): IJumpPushArmsArms {
   const { entry }: IJumpPushArmsScope = scope;
   const joints: IAutoMovieMotionHumanEntryState["posture"]["joints"] =
     entry.posture.joints;

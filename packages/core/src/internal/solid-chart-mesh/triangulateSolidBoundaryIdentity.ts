@@ -4,7 +4,10 @@ import type { ITriangulateSolidBoundaryCorner } from "./ITriangulateSolidBoundar
  * A straight global mesh edge cannot represent two different periodic
  * homotopies.
  */
-export function triangulateSolidBoundaryIdentity(a: ITriangulateSolidBoundaryCorner, b: ITriangulateSolidBoundaryCorner): [string, number] {
+export function triangulateSolidBoundaryIdentity(
+  a: ITriangulateSolidBoundaryCorner,
+  b: ITriangulateSolidBoundaryCorner,
+): [string, number] {
   return a.id === b.id
     ? [`${a.id}/${b.id}`, Math.abs(b.lift - a.lift)]
     : a.id < b.id

@@ -40,7 +40,10 @@ export namespace AutoMovieHumanNativeGirthClosure {
    * @param values The section's field vector.
    * @param layout Its layout.
    */
-  export function tape(values: readonly number[], layout: IAutoMovieHumanConicSection.ILayout): number {
+  export function tape(
+    values: readonly number[],
+    layout: IAutoMovieHumanConicSection.ILayout,
+  ): number {
     return humanNativeGirthClosureTape(values, layout);
   }
 
@@ -51,7 +54,11 @@ export namespace AutoMovieHumanNativeGirthClosure {
    * @param layout Its layout.
    * @param fullness The scalar added to each share's logit; zero returns a copy of the given numbers.
    */
-  export function shift(values: readonly number[], layout: IAutoMovieHumanConicSection.ILayout, fullness: number): number[] {
+  export function shift(
+    values: readonly number[],
+    layout: IAutoMovieHumanConicSection.ILayout,
+    fullness: number,
+  ): number[] {
     return humanNativeGirthClosureShift(values, layout, fullness);
   }
 
@@ -64,7 +71,11 @@ export namespace AutoMovieHumanNativeGirthClosure {
    * @throws Error for invalid geometry, an unreachable girth or failure to
    *   verify the convex solution.
    */
-  export function solve(values: readonly number[], layout: IAutoMovieHumanConicSection.ILayout, girth: number): IClosed {
+  export function solve(
+    values: readonly number[],
+    layout: IAutoMovieHumanConicSection.ILayout,
+    girth: number,
+  ): IClosed {
     return humanNativeGirthClosureSolve(values, layout, girth);
   }
 }

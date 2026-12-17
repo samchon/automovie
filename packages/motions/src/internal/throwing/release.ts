@@ -8,9 +8,9 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieMotionHumanAuthoring } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanAuthoring";
-import { AutoMovieMotionHumanDominance } from "../../primitives/human/authoring/variation/AutoMovieMotionHumanDominance";
 import { AutoMovieMotionHumanFrame } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanFrame";
 import { AutoMovieMotionHumanPhases } from "../../primitives/human/authoring/timing/AutoMovieMotionHumanPhases";
+import { AutoMovieMotionHumanDominance } from "../../primitives/human/authoring/variation/AutoMovieMotionHumanDominance";
 import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import { prepareReleaseLaunch } from "./prepareReleaseLaunch";
@@ -117,7 +117,9 @@ export function release(
   // A sampled hand launches its held prop, and a launcher looses its own.
   const prepare: typeof prepareReleaseLaunch = sample === undefined
     ? prepareReleaseLoose
-    : launch === undefined ? prepareReleaseLaunch : prepareReleaseLaunchLoose;
+    : launch === undefined
+      ? prepareReleaseLaunch
+      : prepareReleaseLaunchLoose;
   // The velocity sample's findings precede the launch it aims.
   return withContactWarnings(
     prepare(context, {

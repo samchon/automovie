@@ -36,7 +36,9 @@ export function prepareHumanSupportPatch(
       : undefined;
   if (
     contact.region === undefined &&
-    (material === undefined || (support.kind === "ground" && fixed === undefined)) &&
+    (material === undefined ||
+      (support.kind === "ground" &&
+      fixed === undefined)) &&
     (part === "leftFoot" || part === "rightFoot")
   ) {
     const side: "left" | "right" = part === "leftFoot" ? "left" : "right";

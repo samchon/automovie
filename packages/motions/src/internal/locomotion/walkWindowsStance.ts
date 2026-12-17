@@ -22,7 +22,10 @@ export function walkWindowsStance(
   const duration: number = steps.end;
   const part: "leftFoot" | "rightFoot" =
     side === "left" ? "leftFoot" : "rightFoot";
-  function spins(t: number, foot: IAutoMovieMotionHumanWalkFoot.IScheduled): boolean {
+  function spins(
+    t: number,
+    foot: IAutoMovieMotionHumanWalkFoot.IScheduled,
+  ): boolean {
     return walkReachFootPivot(steps.yaw(t), foot) !== 0;
   }
   function window(

@@ -11,8 +11,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieArchetypeEquineScramble } from "../../animals/equine/AutoMovieArchetypeEquineScramble";
 import type { AutoMovieArchetypeQuadrupedFooting } from "../../animals/domestic/AutoMovieArchetypeQuadrupedFooting";
+import { AutoMovieArchetypeEquineScramble } from "../../animals/equine/AutoMovieArchetypeEquineScramble";
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import type { EquineFootworkLimbGoal } from "../equine-footing/EquineFootworkLimbGoal";
 import type { EquineScrambleReadLanding } from "./EquineScrambleReadLanding";
@@ -39,7 +39,8 @@ export function prepareGoalEquineScrambleArchetype(
   if (windows.length === 0 || footing === undefined)
     return (_t, value): ReturnType<EquineFootworkLimbGoal> => ({ success: true, value });
   const ground: AutoMovieArchetypeQuadrupedFooting.IPlan = footing;
-  const height: number = (fore ? AutoMovieArchetypeEquineScramble.REACH : AutoMovieArchetypeEquineScramble.PUSH) * length;
+  const height: number = (fore ? AutoMovieArchetypeEquineScramble.REACH : AutoMovieArchetypeEquineScramble.PUSH) *
+    length;
   const spans: readonly IEquineScrambleSpan[] = windows.map(
     (window: AutoMovieArchetypeEquineScramble.IWindow): IEquineScrambleSpan => ({
       start: window.from,
@@ -78,7 +79,8 @@ export function prepareGoalEquineScrambleArchetype(
   ): ReturnType<EquineFootworkLimbGoal> => {
     // A window holds the seconds strictly inside both of its ends.
     const span: IEquineScrambleSpan | undefined = holding(t);
-    if (span === undefined || t <= span.start) return { success: true, value: goal };
+    if (span === undefined || t <= span.start)
+      return { success: true, value: goal };
     const window: AutoMovieArchetypeEquineScramble.IWindow = span.window;
     const amount: number = share(
       Math.min(
@@ -188,7 +190,8 @@ export function prepareGoalEquineScrambleArchetype(
           ...advisory,
         };
       const first: AutoMovieArchetypeQuadrupedFooting.ILanding = opening.value;
-      const last: AutoMovieArchetypeQuadrupedFooting.ILanding = closing?.value ?? first;
+      const last: AutoMovieArchetypeQuadrupedFooting.ILanding = closing?.value ??
+        first;
       const value: IEquineScramblePath = {
         point: AutoMovieCoreVector3.prepareLerp(first.point, last.point),
         normal: AutoMovieCoreVector3.prepareLerp(first.normal, last.normal),

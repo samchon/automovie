@@ -31,10 +31,17 @@ export function preparePreparedLimbMiddle(
     lower: IAutoMovieJointPose,
   ): IAutoMovieQuaternion => {
     const uq: IAutoMovieQuaternion = jointAdmit(upper);
-    const ax: number = root.w * uq.x + root.x * uq.w + root.y * uq.z - root.z * uq.y;
-    const ay: number = root.w * uq.y - root.x * uq.z + root.y * uq.w + root.z * uq.x;
-    const az: number = root.w * uq.z + root.x * uq.y - root.y * uq.x + root.z * uq.w;
-    const aw: number = root.w * uq.w - root.x * uq.x - root.y * uq.y - root.z * uq.z;
+    const ax: number = root.w * uq.x + root.x * uq.w + root.y * uq.z -
+      root.z * uq.y;
+    const ay: number = root.w * uq.y - root.x * uq.z +
+      root.y * uq.w +
+      root.z * uq.x;
+    const az: number = root.w * uq.z + root.x * uq.y - root.y * uq.x +
+      root.z * uq.w;
+    const aw: number = root.w * uq.w -
+      root.x * uq.x -
+      root.y * uq.y -
+      root.z * uq.z;
     const bx: number = aw * lrx + ax * lrw + ay * lrz - az * lry;
     const by: number = aw * lry - ax * lrz + ay * lrw + az * lrx;
     const bz: number = aw * lrz + ax * lry - ay * lrx + az * lrw;

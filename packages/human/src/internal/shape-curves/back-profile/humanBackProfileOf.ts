@@ -37,7 +37,12 @@ export function humanBackProfileOf(
   // thoracic and lumbar columns' lengths; with R1 = 1 the C7 to PSIS chord
   // is (dx, dy), and R1 scales it to the person's trunk length.
   const ratio: number =
-    (HUMAN_BACK_PROFILE_COLUMN.lumbar / HUMAN_BACK_PROFILE_COLUMN.thoracic) * ((alpha + beta) / (beta + gamma));
+    (HUMAN_BACK_PROFILE_COLUMN.lumbar /
+      HUMAN_BACK_PROFILE_COLUMN.thoracic) *
+      ((alpha +
+      beta) /
+      (beta +
+      gamma));
   const dx: number =
     Math.cos(alpha) -
     Math.cos(beta) +

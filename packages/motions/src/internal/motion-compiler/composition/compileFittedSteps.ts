@@ -4,11 +4,11 @@ import type {
   IAutoMovieMotionHumanComposition,
 } from "@automovie/interface";
 
-import { compileFittedPublication } from "./compileFittedPublication";
-import { fittedStepOwners } from "./fittedStepOwners";
 import type { IFittedStepCuts } from "./IFittedStepCuts";
 import type { IFittedStepRequests } from "./IFittedStepRequests";
 import type { IHumanCompositionPlan } from "./IHumanCompositionPlan";
+import { compileFittedPublication } from "./compileFittedPublication";
+import { fittedStepOwners } from "./fittedStepOwners";
 
 /**
  * Select the native source once. A fit without a playable result cannot
@@ -33,7 +33,8 @@ export function compileFittedSteps<Kind extends keyof IFittedStepRequests>(
       binding?: IAutoMovieMotionHumanBinding,
     ): ReturnType<typeof compose> => {
       if (receiver.carrier === undefined) return compose(receiver, binding);
-      overlay ??= compileFittedPublication(timing, tail, { ...policy, overlay: true });
+      overlay ??=
+        compileFittedPublication(timing, tail, { ...policy, overlay: true });
       return overlay(receiver, binding);
     };
     return (

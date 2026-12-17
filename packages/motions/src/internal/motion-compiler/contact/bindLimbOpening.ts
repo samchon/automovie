@@ -1,4 +1,7 @@
-import type { AutoMovieHumanLimb, IAutoMovieMotionHumanBody } from "@automovie/interface";
+import type {
+  AutoMovieHumanLimb,
+  IAutoMovieMotionHumanBody,
+} from "@automovie/interface";
 
 import type { IHumanLimbKey } from "../../prepared-tracks/IHumanLimbKey";
 import type { IHumanLimbTrackKeys } from "../../prepared-tracks/IHumanLimbTrackKeys";

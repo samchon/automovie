@@ -22,7 +22,12 @@ import { quotientArchetypeMassArithmetic } from "./quotientArchetypeMassArithmet
  *   result.
  * @throws {Error} For invalid scalar premises.
  */
-export function ratioArchetypeMassArithmetic(a: number, b: number, c: number, d: number): number {
+export function ratioArchetypeMassArithmetic(
+  a: number,
+  b: number,
+  c: number,
+  d: number,
+): number {
   if (a < 0 || b < 0 || c <= 0 || d <= 0)
     throw new Error(
       "Mass ratios need nonnegative numerators and positive denominators",

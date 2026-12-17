@@ -59,7 +59,11 @@ export function measureRidePalmDepthHandles(
   const depths: Partial<Record<AutoMovieHumanSide, number>> = {};
   for (const side of rounded) {
     const depth: number = measureRidePalmDepth(
-      body, side, surfaces, capsule(handles[side]!.affordance!, prop), handles[side]!.cross,
+      body,
+      side,
+      surfaces,
+      capsule(handles[side]!.affordance!, prop),
+      handles[side]!.cross,
     );
     if (side === "left") depths.left = depth;
     else depths.right = depth;
@@ -73,18 +77,30 @@ function capsule(
   site: IAutoMovieAffordance,
   prop: IAutoMovieMotionHumanProp | undefined,
 ): IAutoMoviePhysicalShapeCapsule | undefined {
-  const parts = prop?.affordances?.find((entry) => entry.id === site.rides)?.parts;
+  const parts = prop?.affordances?.find(
+    (entry) => entry.id === site.rides,
+  )?.parts;
   if (parts === undefined || prop?.shapes === undefined) return undefined;
   const centre: IAutoMovieVector3 = site.frame.translation;
-  const axis: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(site.frame.rotation, { x: 1, y: 0, z: 0 });
-  const rounding: number = Number.EPSILON * Math.max(1, AutoMovieCoreVector3.length(centre));
+  const axis: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
+    site.frame.rotation,
+    { x: 1, y: 0, z: 0 },
+  );
+  const rounding: number = Number.EPSILON *
+    Math.max(1, AutoMovieCoreVector3.length(centre));
   for (const shape of prop.shapes) {
     if (shape.kind !== "capsule" || !parts.includes(shape.id) ||
         shape.radius * 2 !== site.aperture ||
         AutoMovieCoreVector3.distance(centre, shape.transform.position) > rounding)
       continue;
-    const along: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(shape.transform.rotation, { x: 0, y: 1, z: 0 });
-    if (AutoMovieCoreVector3.length(AutoMovieCoreVector3.cross(axis, along)) * shape.halfLength <= rounding)
+    const along: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
+      shape.transform.rotation,
+      { x: 0, y: 1, z: 0 },
+    );
+    if (
+      AutoMovieCoreVector3.length(AutoMovieCoreVector3.cross(axis, along)) * shape.halfLength <=
+      rounding
+    )
       return shape;
   }
   return undefined;

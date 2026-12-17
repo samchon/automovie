@@ -22,19 +22,27 @@ export function inspectSkirtStrain(
     const p: Float64Array = positions.slice();
     for (let i: number = 0; i < p.length; i += 3) {
       p[i]! -= waist.x;
-      p[i+1]! -= waist.y;
-      p[i+2]! -= waist.z;
+      p[i + 1]! -= waist.y;
+      p[i + 2]! -= waist.z;
     }
     // A later, incomplete solve may have replaced the earlier loads.
     const measured = settings.potential.evaluate(p, gradient);
     if (!measured.success) return undefined;
-    for (let i: number = 0; i < masses.length; ++i) gradient[3*i+1]! += masses[i]! * 9.80665;
+    for (let i: number = 0; i < masses.length; ++i)
+      gradient[3 * i + 1]! += masses[i]! * 9.80665;
   }
   // External load in newtons required to balance elastic forces and gravity.
   const required = [edge.a, edge.b].map((i) => ({
-    vertex: i, pin: i < rims[0]!.particles.length,
-    x: gradient[3*i]!, y: gradient[3*i+1]!, z: gradient[3*i+2]!,
+    vertex: i,
+    pin: i < rims[0]!.particles.length,
+    x: gradient[3 * i]!,
+    y: gradient[3 * i + 1]!,
+    z: gradient[3 * i + 2]!,
   }));
-  if (!strain.faces.length || !required.every(({ x, y, z }) => [x, y, z].every(Number.isFinite))) return undefined;
+  if (
+    !strain.faces.length ||
+    !required.every(({ x, y, z }) => [x, y, z].every(Number.isFinite))
+  )
+    return undefined;
   return { ...strain, required };
 }

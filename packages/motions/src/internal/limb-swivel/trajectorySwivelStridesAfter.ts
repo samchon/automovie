@@ -12,7 +12,11 @@ import { TRAJECTORY_SWIVEL_STRIDES_ACCEPT } from "./TRAJECTORY_SWIVEL_STRIDES_AC
  * is being refused.
  * Returns: The next stride, grid frames.
  */
-export function trajectorySwivelStridesAfter(m: number, miss: number, refused: boolean): number {
+export function trajectorySwivelStridesAfter(
+  m: number,
+  miss: number,
+  refused: boolean,
+): number {
   const most: number = refused ? 1 : TRAJECTORY_SWIVEL_STRIDES_GROWTH;
   const factor: number =
     miss === 0

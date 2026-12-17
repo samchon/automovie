@@ -30,7 +30,9 @@ export function admitHumanSharedCarry(
   const segments: IAutoMovieMotionHumanSegment[] = [
     ...self.people,
   ].flatMap(
-    (person: IAutoMovieMotionHumanSegment.IPerson): IAutoMovieMotionHumanSegment[] => [
+    (
+      person: IAutoMovieMotionHumanSegment.IPerson,
+    ): IAutoMovieMotionHumanSegment[] => [
       ...person.segments,
       ...person.overlays,
     ],
@@ -67,7 +69,10 @@ export function admitHumanSharedCarry(
     ? { success: true, value: undefined }
     : { success: false, value: null, errors };
 
-  function admit(episode: IAutoMovieMotionHumanSharedCarry.IPreparedEpisode, point: IAutoMovieVector3): IAutoMovieResult<undefined, IAutoMovieMotionError, null> {
+  function admit(
+    episode: IAutoMovieMotionHumanSharedCarry.IPreparedEpisode,
+    point: IAutoMovieVector3,
+  ): IAutoMovieResult<undefined, IAutoMovieMotionError, null> {
     const grips: readonly IAutoMovieMotionHumanPerformanceState.IGrip[] =
         prepareReadHumanGrips(self, episode.prop)();
     if (

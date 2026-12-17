@@ -26,12 +26,27 @@ export function prepareHumanSkinRelief(
   face: IHumanFaceLandmarks,
   wrinkles: number,
   seed: number,
-): (x: number, y: number, z: number, facing: number, vermilion: number) => number {
+): (
+  x: number,
+  y: number,
+  z: number,
+  facing: number,
+  vermilion: number,
+) => number {
   if (!(wrinkles >= 0 && wrinkles <= 1))
     throw new RangeError("Skin wrinkles outside the appearance contract");
-  const lines: ReturnType<typeof prepareHumanWrinkles> = prepareHumanWrinkles(face, seed);
+  const lines: ReturnType<typeof prepareHumanWrinkles> = prepareHumanWrinkles(
+    face,
+    seed,
+  );
   const depth: number = YOUNG + (1 - YOUNG) * wrinkles;
-  return (x: number, y: number, z: number, facing: number, vermilion: number): number => {
+  return (
+    x: number,
+    y: number,
+    z: number,
+    facing: number,
+    vermilion: number,
+  ): number => {
     const weight: number = weighHumanFaceSkin(face, 1000 * y, facing);
     if (weight <= 0) return 0;
     return (

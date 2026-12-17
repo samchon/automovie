@@ -40,7 +40,8 @@ export function pointTriangleSquaredDistance(x: ArrayLike<number>): number {
     const c: number = ox * ox + oy * oy + oz * oz;
     const along: number = a > 0 ? (ex * dx + ey * dy + ez * dz) / a : 0;
     const off: number = c > 0 ? (ox * dx + oy * dy + oz * dz) / c : 0;
-    if (along > 0 && along < 1 && off >= 0) return pointLineSquaredDistance(x, 0, s, t);
+    if (along > 0 && along < 1 && off >= 0)
+      return pointLineSquaredDistance(x, 0, s, t);
     if (k === 0) first = along;
     else if (k === 1) second = along;
     else third = along;
@@ -55,6 +56,11 @@ export function pointTriangleSquaredDistance(x: ArrayLike<number>): number {
     const dz: number = x[2]! - x[corner + 2]!;
     return dx * dx + dy * dy + dz * dz;
   }
-  const height: number = (x[0]! - x[3]!) * nx + (x[1]! - x[4]!) * ny + (x[2]! - x[5]!) * nz;
+  const height: number = (x[0]! -
+    x[3]!) * nx +
+    (x[1]! -
+    x[4]!) * ny +
+    (x[2]! -
+    x[5]!) * nz;
   return height * height / (nx * nx + ny * ny + nz * nz);
 }

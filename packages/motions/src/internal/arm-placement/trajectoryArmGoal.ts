@@ -488,8 +488,11 @@ function lay(
     },
   );
   if (!composition.success) {
-    const kept: IAutoMovieMotionHumanActionPlan = composition.value ?? props.base ?? plan;
-    const readOutgoing: IAutoMovieMotionHumanActionPlan.Read = composition.value?.prepareOutgoing() ?? kept.posture;
+    const kept: IAutoMovieMotionHumanActionPlan = composition.value ??
+      props.base ??
+      plan;
+    const readOutgoing: IAutoMovieMotionHumanActionPlan.Read = composition.value?.prepareOutgoing() ??
+      kept.posture;
     const value: IArmTrajectoryPlan | null = composition.value === null
       ? null
       : { ...composition.value, prepare: undefined, readOutgoing };

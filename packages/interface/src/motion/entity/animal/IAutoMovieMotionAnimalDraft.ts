@@ -1,8 +1,8 @@
 import type { IAutoMovieMotionError } from "../../../errors/IAutoMovieMotionError";
 import type { IAutoMovieResult } from "../../../errors/IAutoMovieResult";
-import type { IAutoMovieMotionEntityPlan } from "../prop/IAutoMovieMotionEntityPlan";
 import type { IAutoMovieMotionLegged } from "../legged/IAutoMovieMotionLegged";
 import type { IAutoMovieMotionLeggedMoved } from "../legged/IAutoMovieMotionLeggedMoved";
+import type { IAutoMovieMotionEntityPlan } from "../prop/IAutoMovieMotionEntityPlan";
 import type { IAutoMovieMotionVehicleDrive } from "../vehicle/IAutoMovieMotionVehicleDrive";
 
 /** One legged entity drawing one vehicle from a posed hitch. */

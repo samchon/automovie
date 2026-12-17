@@ -16,7 +16,11 @@ export function fitHumanSkinPlane(
   toward: ArrayLike<number>,
 ): [number, number, number] | null {
   const n: number = moments[0]!;
-  const [x, y, z]: [number, number, number] = [moments[1]!, moments[2]!, moments[3]!];
+  const [x, y, z]: [number, number, number] = [
+    moments[1]!,
+    moments[2]!,
+    moments[3]!,
+  ];
   const xx: number = moments[4]! - (x * x) / n;
   const xy: number = moments[5]! - (x * y) / n;
   const xz: number = moments[6]! - (x * z) / n;
@@ -36,7 +40,10 @@ export function fitHumanSkinPlane(
       : largest === detY
         ? [xz * yz - xy * zz, detY, xy * xz - yz * xx]
         : [xy * yz - xz * yy, xy * xz - yz * xx, detZ];
-  const facing: number = normal[0] * toward[0]! + normal[1] * toward[1]! + normal[2] * toward[2]!;
-  const length: number = (facing < 0 ? -1 : 1) * Math.hypot(normal[0], normal[1], normal[2]);
+  const facing: number = normal[0] * toward[0]! +
+    normal[1] * toward[1]! +
+    normal[2] * toward[2]!;
+  const length: number = (facing < 0 ? -1 : 1) *
+    Math.hypot(normal[0], normal[1], normal[2]);
   return [normal[0] / length, normal[1] / length, normal[2] / length];
 }

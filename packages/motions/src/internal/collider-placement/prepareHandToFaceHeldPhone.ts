@@ -74,7 +74,8 @@ export function prepareHandToFaceHeldPhone(
     screen.frame.rotation,
     { x: 0, y: 1, z: 0 },
   );
-  if (!onHeldPhoneBoxFace(box, screen.frame.translation, normal)) return { success: true, value: undefined };
+  if (!onHeldPhoneBoxFace(box, screen.frame.translation, normal))
+    return { success: true, value: undefined };
 
   const held: ReturnType<typeof readMotionHumanHeld> = readMotionHumanHeld(
     context,

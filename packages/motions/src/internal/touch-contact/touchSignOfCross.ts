@@ -11,8 +11,8 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanFrame } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanFrame";
-import { AutoMovieMotionHumanPhases } from "../../primitives/human/authoring/timing/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanReach } from "../../primitives/human/authoring/reach/AutoMovieMotionHumanReach";
+import { AutoMovieMotionHumanPhases } from "../../primitives/human/authoring/timing/AutoMovieMotionHumanPhases";
 import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import type { CrossInstant } from "./CrossInstant";
 import type { CrossPhase } from "./CrossPhase";
@@ -37,7 +37,9 @@ export function touchSignOfCross(
     side: hand,
     surface: "middlePad",
   };
-  function travel(region: IAutoMovieMotionHumanRitual.ICrossRegion): ReturnType<ReturnType<typeof AutoMovieMotionHumanReach.prepareMeasure>> {
+  function travel(
+    region: IAutoMovieMotionHumanRitual.ICrossRegion,
+  ): ReturnType<ReturnType<typeof AutoMovieMotionHumanReach.prepareMeasure>> {
     return AutoMovieMotionHumanReach.prepareMeasure(context, {
       limb: hand === "left" ? "leftArm" : "rightArm",
       side: hand,
@@ -45,7 +47,8 @@ export function touchSignOfCross(
       effector,
     })(0);
   }
-  const last: IAutoMovieMotionHumanRitual.ICrossRegion = regions[regions.length - 1]!;
+  const last: IAutoMovieMotionHumanRitual.ICrossRegion = regions[regions.length -
+    1]!;
   const points: IAutoMovieVector3[] = [];
   const errors: IAutoMovieMotionError[] = [];
   const warnings: IAutoMovieMotionError[] = [];

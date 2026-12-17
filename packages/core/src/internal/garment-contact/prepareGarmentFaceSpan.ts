@@ -21,13 +21,15 @@ export function prepareGarmentFaceSpan(
   const normal = cross(subtract(b, a), subtract(c, a));
   const size: number = Math.hypot(normal.x, normal.y, normal.z);
   // Subnormal lengths cannot certify a unit projection.
-  if (!(size >= Number.MIN_VALUE / Number.EPSILON && Number.isFinite(size))) return null;
+  if (!(size >= Number.MIN_VALUE / Number.EPSILON &&
+    Number.isFinite(size)))
+    return null;
   const x: number = normal.x / size;
   const y: number = normal.y / size;
   const z: number = normal.z / size;
   function project(p: Float64Array, vertex: number): number {
     const i: number = 3 * vertex;
-    return x * (p[i]! - a.x) + y * (p[i+1]! - a.y) + z * (p[i+2]! - a.z);
+    return x * (p[i]! - a.x) + y * (p[i + 1]! - a.y) + z * (p[i + 2]! - a.z);
   }
   let low: number = 0;
   let high: number = 0;
@@ -42,7 +44,10 @@ export function prepareGarmentFaceSpan(
   return (skin: readonly number[]): boolean => {
     const first: number = project(predicted, skin[0]!);
     if (first > high)
-      return project(predicted, skin[1]!) > high && project(predicted, skin[2]!) > high;
-    return first < low && project(predicted, skin[1]!) < low && project(predicted, skin[2]!) < low;
+      return project(predicted, skin[1]!) > high &&
+        project(predicted, skin[2]!) > high;
+    return first < low &&
+      project(predicted, skin[1]!) < low &&
+      project(predicted, skin[2]!) < low;
   };
 }

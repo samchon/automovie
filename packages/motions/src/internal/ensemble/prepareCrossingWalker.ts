@@ -43,9 +43,9 @@ export function prepareCrossingWalker(
     );
     if (!slot.success) return withContactWarnings(slot, admitted);
     const read: typeof slot.value = slot.value;
-    const where: (t: number) => IAutoMovieVector3 = (t: number): IAutoMovieVector3 => read(
-      at + t,
-    ).at;
+    const where: (t: number) => IAutoMovieVector3 = (
+      t: number,
+    ): IAutoMovieVector3 => read(at + t).at;
     const value: ICrossingWalker = {
       member,
       where,
@@ -79,7 +79,9 @@ export function prepareCrossingWalker(
     arcs.length,
     (index: number): number => arcs[index]!,
   );
-  const where: (t: number) => IAutoMovieVector3 = (t: number): IAutoMovieVector3 => {
+  const where: (t: number) => IAutoMovieVector3 = (
+    t: number,
+  ): IAutoMovieVector3 => {
     if (part.via.length === 1) return part.via[0]!;
     const s: number = Math.max(0, (t - part.delay) * speed);
     // The last stretch that has started at the arc distance, so a corner

@@ -9,8 +9,8 @@ import type {
 } from "@automovie/interface";
 
 import {
-  type AutoMovieMotionHumanAuthoring,
   AutoMovieMotionHumanPhases,
+  type AutoMovieMotionHumanAuthoring,
 } from "../../primitives/human/authoring/index";
 import type { AutoMovieMotionHumanVehicleCabin } from "../../templates/carrier/AutoMovieMotionHumanVehicleCabin";
 import { admitHumanEntryBase } from "../action-entry/admitHumanEntryBase";
@@ -67,7 +67,8 @@ export function prepare(
     context,
     { phases: timings },
   );
-  if (!timing.success) return withContactWarnings(timing, entered, primary, operating);
+  if (!timing.success)
+    return withContactWarnings(timing, entered, primary, operating);
   return withContactWarnings(
     prepareCabinControls(context, {
       clocks: [timing.value],

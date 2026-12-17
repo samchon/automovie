@@ -15,8 +15,12 @@ export function planWalkDescent(need: (u: number) => number): IWalkDescentPlan {
   // starts a quarter into the second half and runs to the strike.
   let end: number = 1;
   let most: number = need(1);
-  for (let k: number = WALK_DESCENT_SAMPLES / 4; k < WALK_DESCENT_SAMPLES; k++) {
-    const u: number = WALK_DESCENT_START + ((1 - WALK_DESCENT_START) * k) / WALK_DESCENT_SAMPLES;
+  for (let k: number = WALK_DESCENT_SAMPLES /
+    4; k < WALK_DESCENT_SAMPLES; k++) {
+    const u: number = WALK_DESCENT_START +
+      ((1 -
+      WALK_DESCENT_START) *
+      k) / WALK_DESCENT_SAMPLES;
     const value: number = need(u);
     if (value > most) {
       most = value;

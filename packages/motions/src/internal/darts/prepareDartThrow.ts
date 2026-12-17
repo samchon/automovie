@@ -57,45 +57,48 @@ export function prepareDartThrow(
     ...context.entry.posture,
     limbs: {},
   };
-  return withContactWarnings(prepareDartRelease(context, {
-    clocks: [phases],
-    operands: [
-      {
-        type: "poseKeys",
-        props: {
-          channels: [`${side}Arm`],
-          keys: [
-            { time: "start", posture: entry },
-            {
-              time: "ready",
-              posture: { ...entry, joints: { ...entry.joints, ...ready } },
-            },
-            {
-              time: "release",
-              posture: { ...entry, joints: { ...entry.joints, ...released } },
-            },
-            {
-              time: "relax",
-              posture: { ...entry, joints: { ...entry.joints, ...followed } },
-            },
-            { time: "end", posture: entry },
-          ],
+  return withContactWarnings(
+    prepareDartRelease(context, {
+      clocks: [phases],
+      operands: [
+        {
+          type: "poseKeys",
+          props: {
+            channels: [`${side}Arm`],
+            keys: [
+              { time: "start", posture: entry },
+              {
+                time: "ready",
+                posture: { ...entry, joints: { ...entry.joints, ...ready } },
+              },
+              {
+                time: "release",
+                posture: { ...entry, joints: { ...entry.joints, ...released } },
+              },
+              {
+                time: "relax",
+                posture: { ...entry, joints: { ...entry.joints, ...followed } },
+              },
+              { time: "end", posture: entry },
+            ],
+          },
         },
-      },
-      {
-        type: "custodyLaunch",
-        props: {
-          prop: dart,
-          sides: [side],
-          time: "release",
-          aim: { type: "target", target: board, duration: flight },
+        {
+          type: "custodyLaunch",
+          props: {
+            prop: dart,
+            sides: [side],
+            time: "release",
+            aim: { type: "target", target: board, duration: flight },
+          },
         },
-      },
-      {
-        type: "handShape",
-        props: { side, shape: "flat", start: "release", end: "relax" },
-      },
-    ],
-    interrupts: DARTS_CUTS,
-  }), clock);
+        {
+          type: "handShape",
+          props: { side, shape: "flat", start: "release", end: "relax" },
+        },
+      ],
+      interrupts: DARTS_CUTS,
+    }),
+    clock,
+  );
 }

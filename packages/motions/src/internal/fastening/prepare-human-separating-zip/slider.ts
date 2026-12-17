@@ -12,7 +12,11 @@ import { fastenSite } from "../prepare-human-fasten-geometry/fastenSite";
 import type { IZipSlider } from "./IZipSlider";
 
 /** Read a named part's independent rigid slider and its world travel axis. */
-export function slider(reader: IAutoMovieMotionHumanPropReader, id: string, filmTime?: number): IAutoMovieResult<IZipSlider, IAutoMovieMotionError, null> {
+export function slider(
+  reader: IAutoMovieMotionHumanPropReader,
+  id: string,
+  filmTime?: number,
+): IAutoMovieResult<IZipSlider, IAutoMovieMotionError, null> {
   const found: ReturnType<typeof fastenSite> = fastenSite(
     reader,
     id,

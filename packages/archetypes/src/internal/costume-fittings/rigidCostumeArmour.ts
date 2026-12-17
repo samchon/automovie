@@ -6,6 +6,8 @@ import type {
 /**
  * A unit-scale frame as the rigid offset the worn record takes.
  */
-export function rigidCostumeArmour(frame: IAutoMovieTransform): IAutoMovieRigidTransform {
+export function rigidCostumeArmour(
+  frame: IAutoMovieTransform,
+): IAutoMovieRigidTransform {
   return { position: frame.translation, rotation: frame.rotation };
 }

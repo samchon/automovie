@@ -8,6 +8,8 @@ import { inspectionPathOfImplementation } from "./inspectionPathOfImplementation
  *
  * @throws {Error} When the object is not the root or beneath it.
  */
-export function readRenderInspectionPath(props: AutoMovieRenderInspectionPath.IPathOfProps): string {
+export function readRenderInspectionPath(
+  props: AutoMovieRenderInspectionPath.IPathOfProps,
+): string {
   return inspectionPathOfImplementation(props.root, props.object);
 }

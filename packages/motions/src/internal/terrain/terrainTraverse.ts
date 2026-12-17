@@ -22,7 +22,8 @@ export function terrainTraverse(
   const { steps, settle, lift, on }: AutoMovieMotionHumanTerrain.ITraverse = context.params;
   if (!(settle > 0)) return refuseDuration("settle", settle);
   for (const [index, step] of steps.entries())
-    if (step.seconds <= 0) return refuseDuration(`steps[${index}].seconds`, step.seconds);
+    if (step.seconds <= 0)
+      return refuseDuration(`steps[${index}].seconds`, step.seconds);
 
   const movement: readonly IAutoMovieMotionHumanPhases.IPhase[] = steps.map(
     (
@@ -73,7 +74,10 @@ export function terrainTraverse(
     clock,
   );
 
-  function refuseDuration(axis: string, value: number): IAutoMovieResult.IFailure<null, IAutoMovieMotionError> {
+  function refuseDuration(
+    axis: string,
+    value: number,
+  ): IAutoMovieResult.IFailure<null, IAutoMovieMotionError> {
     return refuseHumanMotion(
       {
         kind: "parameter",

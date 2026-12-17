@@ -13,7 +13,9 @@ export function readFramedSubjects(
   const errors: IAutoMovieMotionError[] = [];
   const warnings: IAutoMovieMotionError[] = [];
   const value: IFramedSubjects = framed.map(
-    (frame: IHumanClearanceFramedReader | undefined): IFramedSubjects[number] => {
+    (
+      frame: IHumanClearanceFramedReader | undefined,
+    ): IFramedSubjects[number] => {
       if (frame === undefined) return undefined;
       const result: ReturnType<typeof frame.read> = frame.read(film);
       if (!result.success) errors.push(...result.errors);

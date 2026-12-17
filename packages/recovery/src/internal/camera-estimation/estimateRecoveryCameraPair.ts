@@ -75,7 +75,11 @@ export function estimateRecoveryCameraPair(
       ),
     };
     admitted = true;
-    function checkpoint(phase: string, completed: number, total: number): AutoMovieRecoveryBudgetCallback.ICheckpointStatus {
+    function checkpoint(
+      phase: string,
+      completed: number,
+      total: number,
+    ): AutoMovieRecoveryBudgetCallback.ICheckpointStatus {
       if (pollRecoveryCancellation(polling)) return recoveryCancellation(phase);
       callback = true;
       options.onProgress?.(phase, completed, total);
@@ -101,14 +105,16 @@ export function estimateRecoveryCameraPair(
         features.length,
         2,
       );
-      if (polled?.success === false) return interruptedRecovery(operator, polled);
+      if (polled?.success === false)
+        return interruptedRecovery(operator, polled);
     }
     const matching: ReturnType<typeof checkpoint> = checkpoint(
       "descriptor-matching",
       0,
       1,
     );
-    if (matching?.success === false) return interruptedRecovery(operator, matching);
+    if (matching?.success === false)
+      return interruptedRecovery(operator, matching);
     const matches: ReturnType<typeof matchRecoveryImageFeatures> =
       matchRecoveryImageFeatures(
         features[0]!.points,

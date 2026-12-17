@@ -15,7 +15,8 @@ export function readWardrobeHoldingHand(
 ): IAutoMovieResult<AutoMovieHumanSide, IAutoMovieMotionError, null> {
   const holding = AutoMovieMotionHumanEntry.holding(context, props.prop);
   const side = props.side ?? holding.at(-1);
-  if (side !== undefined && holding.includes(side)) return { success: true, value: side };
+  if (side !== undefined && holding.includes(side))
+    return { success: true, value: side };
   return refuseHumanMotion({
     kind: "affordance",
     axis: props.axis,

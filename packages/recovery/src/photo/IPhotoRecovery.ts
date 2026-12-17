@@ -1,4 +1,8 @@
-import type { IAutoMovieHumanParameters, IAutoMovieRecoveryHumanPhotoMeasurement } from "@automovie/interface";
+import type {
+  IAutoMovieHumanParameters,
+  IAutoMovieRecoveryHumanPhotoMeasurement,
+} from "@automovie/interface";
+
 import type { IPhotoFaceEstimate, IPhotoFaceFindings } from "./fit";
 import type { IPhotoMarks } from "./photoMarks";
 

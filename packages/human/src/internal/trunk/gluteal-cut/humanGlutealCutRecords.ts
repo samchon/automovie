@@ -65,7 +65,11 @@ export function humanGlutealCutRecords(
     if (!partitionResult.success) return partitionResult;
     let partitions: number[] = partitionResult.value;
     const cache: Map<number, IAutoMovieResult<Station, IAutoMovieGeometryError, null>> = new Map();
-    function at(s: number, phi: number, grid: boolean = false): IAutoMovieResult<Reading, IAutoMovieGeometryError, null> {
+    function at(
+      s: number,
+      phi: number,
+      grid: boolean = false,
+    ): IAutoMovieResult<Reading, IAutoMovieGeometryError, null> {
       let cached: IAutoMovieResult<Station, IAutoMovieGeometryError, null> | undefined = cache.get(
         s,
       );
@@ -76,7 +80,9 @@ export function humanGlutealCutRecords(
         const frame: Station["frame"] = part.axis.at(s);
         let point: Station["point"] = null;
         let side: number = 0;
-        if (!values.value.extents.every((value: number): boolean => value === 0)) {
+        if (
+          !values.value.extents.every((value: number): boolean => value === 0)
+        ) {
           if (grid) {
             const preparedGrid: ReturnType<typeof AutoMovieCoreLoftSectionNative.pointGrid> =
               AutoMovieCoreLoftSectionNative.pointGrid(values.value, count);
@@ -84,9 +90,14 @@ export function humanGlutealCutRecords(
             point = { success: true, value: preparedGrid.value.point };
             const bounds: AutoMovieVector2Tuple | null = preparedGrid.value.bounds;
             if (bounds !== null) {
-              const radius: number = Math.abs(frame.u[1]) * bounds[0] + Math.abs(frame.v[1]) * bounds[1];
+              const radius: number = Math.abs(frame.u[1]) * bounds[0] +
+                Math.abs(frame.v[1]) * bounds[1];
               const offset: number = frame.origin[1] - y;
-              const roundoff: number = 16 * Number.EPSILON * (Math.abs(frame.origin[1]) + Math.abs(y) + radius);
+              const roundoff: number = 16 *
+                Number.EPSILON *
+                (Math.abs(frame.origin[1]) +
+                Math.abs(y) +
+                radius);
               if (Math.abs(offset) > radius + roundoff + TOLERANCE)
                 side = Math.sign(offset);
             }
@@ -133,7 +144,8 @@ export function humanGlutealCutRecords(
           phi,
           k === 0,
         );
-        if (!reading.success) return humanResultContext(reading, `${part.name}`);
+        if (!reading.success)
+          return humanResultContext(reading, `${part.name}`);
         const value: Reading = reading.value;
         const residual: number = value.point[1] - y;
         if (Math.abs(residual) === Infinity)
@@ -187,7 +199,9 @@ export function humanGlutealCutRecords(
         // Phase zero prepared every original station. Only omit interior
         // samples of strictly same-side runs. Their end stations retain the
         // exact original crossing brackets, including near-tangent cases.
-        const sides: number[] = partitions.map((s: number): number => cache.get(s)?.value?.side ?? 0);
+        const sides: number[] = partitions.map(
+          (s: number): number => cache.get(s)?.value?.side ?? 0,
+        );
         partitions = partitions.filter(
           (_: number, i: number): boolean =>
             sides[i] === 0 || sides[i] !== sides[i - 1] || sides[i] !== sides[i + 1],

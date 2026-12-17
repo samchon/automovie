@@ -11,9 +11,6 @@ import { createSkinReadbackPiece } from "./createSkinReadbackPiece";
 import { readSparseMorphUniforms } from "./readSparseMorphUniforms";
 import { syncSparseMorphUniforms } from "./syncSparseMorphUniforms";
 
-/** Largest exact consecutive integer in IEEE-754 binary32 (`2^24 - 1`). */
-const MAX_READBACK_SENTINEL: number = 16777215;
-
 /** Share one floating-point draw target across all skinning inspections. */
 export function prepareSkinReadback(
   model: IAutoMovieRenderModelObject,
@@ -154,13 +151,21 @@ export function prepareSkinReadback(
   return {
     read(
       renderer: THREE.WebGLRenderer,
-      visit: (part: string, mesh: THREE.SkinnedMesh, positions: Float32Array) => void,
+      visit: (
+        part: string,
+        mesh: THREE.SkinnedMesh,
+        positions: Float32Array,
+      ) => void,
     ): void {
       readChannel(renderer, 0, visit);
     },
     readNormals(
       renderer: THREE.WebGLRenderer,
-      visit: (part: string, mesh: THREE.SkinnedMesh, normals: Float32Array) => void,
+      visit: (
+        part: string,
+        mesh: THREE.SkinnedMesh,
+        normals: Float32Array,
+      ) => void,
     ): void {
       readChannel(renderer, 1, visit);
     },
@@ -172,3 +177,6 @@ export function prepareSkinReadback(
     },
   };
 }
+
+/** Largest exact consecutive integer in IEEE-754 binary32 (`2^24 - 1`). */
+const MAX_READBACK_SENTINEL: number = 16777215;

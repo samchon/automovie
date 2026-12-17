@@ -38,7 +38,11 @@ export function solidMeshPlanProbeInsert(
     return null;
   const uMin: number = pa[0] < pb[0] ? pa[0] : pb[0];
   const uMax: number = pa[0] > pb[0] ? pa[0] : pb[0];
-  if (!Number.isFinite(uMin) || !indexed(edge.a, pa[0]) || !indexed(edge.b, pb[0]))
+  if (
+    !Number.isFinite(uMin) ||
+    !indexed(edge.a, pa[0]) ||
+    !indexed(edge.b, pb[0])
+  )
     return null;
   const count: number = index.edgeCount;
   for (let i: number = 0; i < count; ++i)
@@ -53,7 +57,9 @@ export function solidMeshPlanProbeInsert(
   const at: number = lo;
   const edgeUMax: Float64Array = float64(index.edgeUMax, uMax);
   const blockSize: number = index.blockSize;
-  const blockMaxU: Float64Array = new Float64Array(Math.ceil((count + 1) / blockSize));
+  const blockMaxU: Float64Array = new Float64Array(
+    Math.ceil((count + 1) / blockSize),
+  );
   for (let b: number = 0; b < blockMaxU.length; ++b) blockMaxU[b] = -Infinity;
   for (let i: number = 0; i <= count; ++i) {
     const block: number = (i / blockSize) | 0;
@@ -87,7 +93,11 @@ export function solidMeshPlanProbeInsert(
       if (index.vertexU[mid]! < u) low = mid + 1;
       else high = mid;
     }
-    for (let i: number = low; i < index.vertexCount && index.vertexU[i] === u; ++i)
+    for (
+      let i: number = low;
+      i < index.vertexCount && index.vertexU[i] === u;
+      ++i
+    )
       if (index.vertexIds[i] === id) return true;
     return false;
   }

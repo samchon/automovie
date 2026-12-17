@@ -8,7 +8,10 @@ import type { IQuadrupedBarrelSection } from "./IQuadrupedBarrelSection";
  * @param rise The height from the axis, metres; either sign.
  * @returns The half-width there, zero beyond the back or the belly.
  */
-export function acrossQuadrupedBarrel(section: IQuadrupedBarrelSection, rise: number): number {
+export function acrossQuadrupedBarrel(
+  section: IQuadrupedBarrelSection,
+  rise: number,
+): number {
   const share: number = rise / section.halfDepth;
   return share * share >= 1
     ? 0

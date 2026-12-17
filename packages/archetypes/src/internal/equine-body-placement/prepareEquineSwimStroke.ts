@@ -38,7 +38,11 @@ import { wrapEquineSwimStroke } from "./wrapEquineSwimStroke";
  * @returns The three included angles of that end's measured joints and the
  * slope of its upper bone, degrees.
  */
-export function prepareEquineSwimStroke(end: EquineSwimStrokeEnd): (phase: number) => IEquineSwimStrokeAngles {
+export function prepareEquineSwimStroke(
+  end: EquineSwimStrokeEnd,
+): (
+  phase: number,
+) => IEquineSwimStrokeAngles {
   const events: IEquineSwimStrokeEnd = EQUINE_SWIM_STROKE_EVENTS[end];
   const { share }: AutoMovieCoreMotionSampling.IMinimumJerk =
     AutoMovieCoreMotionSampling.prepareMinimumJerk();

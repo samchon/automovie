@@ -55,8 +55,6 @@ import { HUMAN_MOUNT_SWING_REACH } from "./HUMAN_MOUNT_SWING_REACH";
 import { HUMAN_MOUNT_TOE_ROLL } from "./HUMAN_MOUNT_TOE_ROLL";
 import type { IPlanContext } from "./HumanMountOnPlan-operations/IPlanContext";
 import type { PlanPart } from "./HumanMountOnPlan-operations/PlanPart";
-import type { IMountFixedPlans } from "./IMountFixedPlans";
-import type { IMountPalmPlacement } from "./IMountPalmPlacement";
 import { admitContactTime } from "./HumanMountOnPlan-operations/admitContactTime";
 import { HumanMountOnTrajectories } from "./HumanMountOnTrajectories";
 import { HumanMountPlace } from "./HumanMountPlace";
@@ -68,6 +66,8 @@ import type { IHumanMountPlacePlace } from "./IHumanMountPlacePlace";
 import type { IHumanMountPushRoll } from "./IHumanMountPushRoll";
 import type { IHumanSwungLegKeys } from "./IHumanSwungLegKeys";
 import type { IHumanSwungLegSwing } from "./IHumanSwungLegSwing";
+import type { IMountFixedPlans } from "./IMountFixedPlans";
+import type { IMountPalmPlacement } from "./IMountPalmPlacement";
 import type { IPrepareCoupledMountKey } from "./IPrepareCoupledMountKey";
 import type { IPrepareMountHangHung } from "./IPrepareMountHangHung";
 import type { IPrepareMountHangResult } from "./IPrepareMountHangResult";
@@ -174,7 +174,9 @@ export function HumanMountOnPlan(
   if (!(hold >= 0))
     return withContactWarnings(createHumanRangeRefusal(
       "hold", hold, { kind: "range", minimum: 0, maximum: null, unit: "s" },
-      (props: Parameters<typeof refuseHumanMotion>[0]): ReturnType<typeof refuseHumanMotion> => refuseHumanMotion(props, context.offset),
+      (
+        props: Parameters<typeof refuseHumanMotion>[0],
+      ): ReturnType<typeof refuseHumanMotion> => refuseHumanMotion(props, context.offset),
     ), seatGoal);
 
   // A body already on the seat, as when getting off was broken off, only settles: no climb and no hop. It is on it when nearer its place than a hop rises, so a climb would overshoot its own seat.
@@ -240,7 +242,9 @@ export function HumanMountOnPlan(
     return {
       ...seating,
       warnings: [...(seatGoal.warnings ?? []), ...(manner?.warnings ?? []), ...(seating.warnings ?? [])],
-      errors: seating.errors.map((error: IAutoMovieMotionError): IAutoMovieMotionError => ({
+      errors: seating.errors.map((
+        error: IAutoMovieMotionError,
+      ): IAutoMovieMotionError => ({
         ...error,
         location: { filmTime: context.offset, ...error.location },
       })),
@@ -256,7 +260,9 @@ export function HumanMountOnPlan(
             AutoMovieCoreVector3.subtract(seatedKey.posture.root, end.root),
           ),
         );
-  const pitchChange: number = (seatedKey?.posture.pitch ?? end.pitch) - end.pitch;
+  const pitchChange: number = (seatedKey?.posture.pitch ??
+    end.pitch) -
+    end.pitch;
   // A fitted saddle can require a different trunk inclination. Carry
   // its flexion change in with the pelvic tilt so the seated key joins
   // the moving torso without a jump.
@@ -275,7 +281,8 @@ export function HumanMountOnPlan(
     const joints: IAutoMovieMotionHumanPosture["joints"] = { ...at.joints };
     for (const bone of ["spine", "chest"] as const) {
       if (flexion[bone] === 0) continue;
-      const [x, y, z]: readonly [number, number, number] = joints[bone] ?? [0, 0, 0];
+      const [x, y, z]: readonly [number, number, number] = joints[bone] ??
+        [0, 0, 0];
       joints[bone] = [x + flexion[bone] * u, y, z];
     }
     return { ...at, pitch: at.pitch + pitchChange * u, joints };
@@ -300,7 +307,9 @@ export function HumanMountOnPlan(
     hipsOf(seatedFrame);
   // The seated pelvis's pitch, which the hip's flexion to a rest is read off.
   const seatedPitch: number = seatedFrame.pitch;
-  function place(side: AutoMovieHumanSide): IAutoMovieResult<IHumanMountPlacePlace, IAutoMovieMotionError, null> {
+  function place(
+    side: AutoMovieHumanSide,
+  ): IAutoMovieResult<IHumanMountPlacePlace, IAutoMovieMotionError, null> {
     const held: IAutoMovieHumanLimbGoal | undefined = seatedKey?.feet[side];
     if (held !== undefined) {
       const rotation: NonNullable<IAutoMovieHumanLimbGoal["rotation"]> = held.rotation!;
@@ -537,7 +546,8 @@ export function HumanMountOnPlan(
     : undefined;
   warnings.push(...(transferred?.warnings ?? []));
   if (transferred?.success === false) return { ...transferred, warnings };
-  const frameAt: (t: number) => IHumanMountOnFrameFrame = transferred?.value ?? authoredFrame;
+  const frameAt: (t: number) => IHumanMountOnFrameFrame = transferred?.value ??
+    authoredFrame;
   const roll: ReturnType<typeof prepareHumanMountPushRoll> =
     prepareHumanMountPushRoll(body, push);
   // The pushing leg extends as it pushes: as the pelvis rises its knee straightens and its heel rolls up over the ball, by as much as the shank, in the knee's own plane, would bend the flat foot's ankle past what an unloaded ankle holds. The foot leaves when the extended leg's toes leave: when even the rolled foot's ankle is past the leg's reach, or the toes are extended as far as they go.
@@ -943,7 +953,8 @@ export function HumanMountOnPlan(
     material?.reader.prepareSite === undefined ? undefined : held,
   );
   const siteAt: ReturnType<typeof prepareCarriedSite> = material === undefined
-    ? undefined : prepareCarriedSite(material.reader, material.seat.affordance.id);
+    ? undefined
+    : prepareCarriedSite(material.reader, material.seat.affordance.id);
   const seatedSite: ReturnType<NonNullable<typeof siteAt>> | undefined =
     seatedKey === undefined ? undefined : siteAt?.(context.offset + climb);
   if (seatedSite?.success === false)
@@ -952,13 +963,20 @@ export function HumanMountOnPlan(
   // At the apex the crossing key omits the leading leg while the swivel
   // fit omits the pushing leg. Only the carrier frame is common to both.
   const apex: number | undefined = crossingSwing === null
-    ? undefined : (crossingSwing[0] + crossingSwing[1]) / 2;
-  let crossingCarrier: Parameters<SitCarriedPose>[2] = apex === undefined ? undefined : {};
+    ? undefined
+    : (crossingSwing[0] + crossingSwing[1]) / 2;
+  let crossingCarrier: Parameters<SitCarriedPose>[2] = apex === undefined
+    ? undefined
+    : {};
   function placed(
     t: number,
     without?: AutoMovieHumanSide,
   ): IAutoMovieMotionHumanPosture {
-    return carry(lower(t, without), t, t === apex ? crossingCarrier : undefined);
+    return carry(
+      lower(t, without),
+      t,
+      t === apex ? crossingCarrier : undefined,
+    );
   }
   // Establish the far foot's first supported branch on its own tread.
   const landing: number | undefined = crossingSwing?.[1];
@@ -1032,7 +1050,10 @@ export function HumanMountOnPlan(
     const posture: IAutoMovieMotionHumanPosture = carry(held!, t, sample);
     const site: IAutoMovieRigidTransform | null = t === climb && seatedSite !== undefined
       ? seatedSite.value
-      : readSupportObservation(context, siteAt(context.offset + t, sample.frame));
+      : readSupportObservation(
+          context,
+          siteAt(context.offset + t, sample.frame),
+        );
     if (site === null) return posture;
     const carried: IAutoMovieRigidTransform =
       AutoMovieCoreRigidTransform.prepareCompose(site)(localHeld);
@@ -1130,7 +1151,11 @@ export function HumanMountOnPlan(
     placement = undefined;
   const palms: ReturnType<typeof prepareSeatedPalms> =
     placement?.palms ?? prepareSeatedPalms(body, entry.posture);
-  if (fixed !== undefined && seat.carrier !== undefined && handover?.placing === true) {
+  if (
+    fixed !== undefined &&
+    seat.carrier !== undefined &&
+    handover?.placing === true
+  ) {
     placement = { body, entry: entry.posture, palms, stations: new Map() };
     fixed.mountPalms = placement;
   }

@@ -26,7 +26,9 @@ export function prepareMovingFrame(
   try {
     return bind(context, support);
   } catch (error: unknown) {
-    if (!isHumanMissing(error, support.kind === "prop" ? "prop" : "performer", support.subject))
+    if (
+      !isHumanMissing(error, support.kind === "prop" ? "prop" : "performer", support.subject)
+    )
       throw error;
     return (t: number): Frame => refuseHumanMotion(error, t);
   }
@@ -50,7 +52,9 @@ function bind(
     const siteAt: ReturnType<NonNullable<typeof reader.prepareSite>> | undefined =
       point === undefined ? undefined : reader.prepareSite?.(point);
     if (siteAt !== undefined) return siteAt;
-    return (t: number): IAutoMovieResult.ISuccess<IAutoMovieRigidTransform, IAutoMovieMotionError> =>
+    return (
+      t: number,
+    ): IAutoMovieResult.ISuccess<IAutoMovieRigidTransform, IAutoMovieMotionError> =>
       ({ success: true, value: reader.frame(t) });
   }
   const other: ReturnType<IHumanSupportFrameAtContext["performer"]> =
@@ -63,7 +67,9 @@ function bind(
       : other.body.surfaces.regions[destination.region].bone;
   const index: number = AutoMovieCoreBoneIndex[bone];
   const bones: (t: number) => IAutoMovieResolvedBones = other.prepareBones();
-  return (t: number): IAutoMovieResult.ISuccess<IAutoMovieRigidTransform, IAutoMovieMotionError> => {
+  return (
+    t: number,
+  ): IAutoMovieResult.ISuccess<IAutoMovieRigidTransform, IAutoMovieMotionError> => {
     const posed: IAutoMovieResolvedBone = bones(t)[index]!;
     return { success: true, value: AutoMovieCoreRigidTransform.bone(posed) };
   };

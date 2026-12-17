@@ -112,7 +112,10 @@ export function prepareHumanArmCarryTrajectoryArms(
           arm,
           (ratio: number): IAutoMoviePose =>
             beside.reduce(
-              (pose: IAutoMoviePose, { posed, read }: IBeside): IAutoMoviePose =>
+              (
+                pose: IAutoMoviePose,
+                { posed, read }: IBeside,
+              ): IAutoMoviePose =>
                 posed(pose, read(ratio)),
               planning,
             ),

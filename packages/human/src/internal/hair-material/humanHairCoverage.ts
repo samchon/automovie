@@ -27,22 +27,26 @@ export function humanHairCoverage(
   const width: number = 24 * HUMAN_HAIR_STROKES.length;
   const height: number = 256;
   const pixels: Uint8Array = new Uint8Array(width * height * 4);
-  HUMAN_HAIR_STROKES.forEach((stroke: (typeof HUMAN_HAIR_STROKES)[number], index: number): void => {
-    const hex: string = mixture[index % 4 < 2 ? 0 : 1];
-    const rgb: number[] = [1, 3, 5].map((at: number): number => parseInt(hex.slice(at, at + 2), 16));
-    const left: number = Math.round(width * stroke.left);
-    const right: number = Math.round(width * stroke.right);
-    const half: number = (right - left) / 2;
-    const rows: number = height * stroke.tip;
-    for (let y: number = 0; y < height; ++y) {
-      const inset: number = half * Math.min(1, (y + 0.5) / rows);
-      for (let x: number = left - 1; x <= right; ++x) {
-        const i: number = 4 * (y * width + x);
-        const overlap: number = Math.min(x + 1, right - inset) - Math.max(x, left + inset);
-        pixels.set(rgb, i);
-        pixels[i + 3] = Math.round(255 * Math.max(0, overlap));
+  HUMAN_HAIR_STROKES.forEach(
+    (stroke: (typeof HUMAN_HAIR_STROKES)[number], index: number): void => {
+      const hex: string = mixture[index % 4 < 2 ? 0 : 1];
+      const rgb: number[] = [1, 3, 5].map((at: number): number =>
+        parseInt(hex.slice(at, at + 2), 16),
+      );
+      const left: number = Math.round(width * stroke.left);
+      const right: number = Math.round(width * stroke.right);
+      const half: number = (right - left) / 2;
+      const rows: number = height * stroke.tip;
+      for (let y: number = 0; y < height; ++y) {
+        const inset: number = half * Math.min(1, (y + 0.5) / rows);
+        for (let x: number = left - 1; x <= right; ++x) {
+          const i: number = 4 * (y * width + x);
+          const overlap: number = Math.min(x + 1, right - inset) - Math.max(x, left + inset);
+          pixels.set(rgb, i);
+          pixels[i + 3] = Math.round(255 * Math.max(0, overlap));
+        }
       }
-    }
-  });
+    },
+  );
   return { width, height, channels: 4, pixels };
 }

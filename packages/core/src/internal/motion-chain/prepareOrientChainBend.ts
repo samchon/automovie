@@ -32,7 +32,8 @@ export function prepareOrientChainBend(
     capture?: AutoMovieCoreMotionKinematics.IChainEffectorReading,
   ): IAutoMovieSeededChainFit => {
     const pose: IAutoMoviePose = chain.orient(bend.pose, near, capture);
-    if (bend.seed === null) return pose === bend.pose ? bend : { ...bend, pose };
+    if (bend.seed === null)
+      return pose === bend.pose ? bend : { ...bend, pose };
     return {
       pose,
       seed: seedTwist(bend.seed, pose),

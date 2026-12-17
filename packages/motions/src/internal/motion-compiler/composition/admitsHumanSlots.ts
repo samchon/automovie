@@ -12,7 +12,9 @@ export function admitsHumanSlots(
   for (const slot of slots) {
     const required: IAutoMovieMotionHumanAuthoring.IPartOutcome | undefined =
       slot === 0 ? base : parts[slot - 1];
-    if (required === undefined || ("success" in required && !required.success)) return false;
+    if (required === undefined || ("success" in required &&
+      !required.success))
+      return false;
   }
   return true;
 }

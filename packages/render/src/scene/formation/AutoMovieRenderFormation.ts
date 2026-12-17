@@ -1,4 +1,7 @@
-import type { IAutoMovieConstraintError, IAutoMovieResult } from "@automovie/interface";
+import type {
+  IAutoMovieConstraintError,
+  IAutoMovieResult,
+} from "@automovie/interface";
 
 import { buildInstancedFormation as buildInstancedFormationInternal } from "../../internal/formation-instancing/buildInstancedFormation";
 import type { IAutoMovieRenderBuildInstancedFormationProps } from "./IAutoMovieRenderBuildInstancedFormationProps";

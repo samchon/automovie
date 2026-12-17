@@ -1,10 +1,10 @@
+import type { IAutoMovieInspectionDiagnostics } from "../inspection/IAutoMovieInspectionDiagnostics";
+import type { IAutoMovieCaptureRecordDrawnCell } from "../viewer/IAutoMovieCaptureRecordDrawnCell";
 import type { IAutoMovieCaptureCellRecord } from "./IAutoMovieCaptureCellRecord";
 import type { IAutoMovieCaptureCompleteRecord } from "./IAutoMovieCaptureCompleteRecord";
-import type { IAutoMovieCaptureRecordDrawnCell } from "../viewer/IAutoMovieCaptureRecordDrawnCell";
 import type { IAutoMovieCaptureRecordFailedCell } from "./IAutoMovieCaptureRecordFailedCell";
 import type { IAutoMovieCaptureRecordRunning } from "./IAutoMovieCaptureRecordRunning";
 import type { IAutoMovieCaptureTime } from "./IAutoMovieCaptureTime";
-import type { IAutoMovieInspectionDiagnostics } from "../inspection/IAutoMovieInspectionDiagnostics";
 
 /**
  * The `record.json` a capture writes in its folder. It holds enough to repeat

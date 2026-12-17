@@ -28,7 +28,8 @@ export function preparePhaseTimingAnchor(
   axis: IPhaseTimingAxis,
 ): IAutoMovieResult<IPhaseTimingAnchor | undefined, IAutoMovieMotionError, null> {
   const length: IAutoMovieMotionHumanPhases.Length = axis.length;
-  if (typeof length !== "object" || length === null) return { success: true, value: undefined };
+  if (typeof length !== "object" || length === null)
+    return { success: true, value: undefined };
   if (length.type === "cycle") {
     const cycle: ReturnType<typeof readPhaseCycle> = readPhaseCycle(
       context,
@@ -55,7 +56,9 @@ export function preparePhaseTimingAnchor(
       success: true,
       value: {
       pin: length,
-      measure: (opening: number): IAutoMovieResult<number, IAutoMovieMotionError, null> =>
+      measure: (
+        opening: number,
+      ): IAutoMovieResult<number, IAutoMovieMotionError, null> =>
         ({ success: true, value: Math.max(0, length.time - opening) }),
       check: (opening: number): IAutoMovieMotionError | undefined => {
         if (length.time < opening - 1e-9)

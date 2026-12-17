@@ -116,7 +116,8 @@ export function humanLegProximalCreate(
     );
   const contactPoint: AutoMovieVector3Tuple = point(phase);
   const station: number =
-    thigh + AutoMovieCoreSolidVector.dot(AutoMovieCoreSolidVector.sub(contactPoint, reference.origin), advance);
+    thigh +
+      AutoMovieCoreSolidVector.dot(AutoMovieCoreSolidVector.sub(contactPoint, reference.origin), advance);
   const childFrame: IAutoMovieHumanLegProximal.FrameJet | null =
     child.axis.jet?.(station) ?? null;
   const parentFrame: IAutoMovieHumanLegProximal.FrameJet | null =
@@ -149,7 +150,8 @@ export function humanLegProximalCreate(
       outward === 1 ? child.side.positive : child.side.negative,
       { bottom: child.stations[0]!, top: child.stations.at(-1)! },
     );
-  if (!originalResult.success) throw new Error(humanResultReason(originalResult));
+  if (!originalResult.success)
+    throw new Error(humanResultReason(originalResult));
   const original: IAutoMovieViewOutline.IOutline = originalResult.value;
   if (
     original.knots.some(
@@ -208,7 +210,8 @@ export function humanLegProximalCreate(
       original,
       knot.station,
     );
-    if (!readingResult.success) throw new Error(humanResultReason(readingResult));
+    if (!readingResult.success)
+      throw new Error(humanResultReason(readingResult));
     const reading = readingResult.value;
     knots.push({
       ...knot,

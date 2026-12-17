@@ -1,4 +1,7 @@
-import { AutoMovieCoreMatrix4, AutoMovieCoreRigidTransform } from "@automovie/core";
+import {
+  AutoMovieCoreMatrix4,
+  AutoMovieCoreRigidTransform,
+} from "@automovie/core";
 import type {
   IAutoMovieExportError,
   IAutoMovieExportObservation,
@@ -13,8 +16,8 @@ import { exportError } from "../admission/exportError";
 import type { IGltfAsset } from "./IGltfAsset";
 import type { IGltfGeometry } from "./IGltfGeometry";
 import type { IGltfInfluencePlan } from "./IGltfInfluencePlan";
-import type { IGltfReduction } from "./IGltfReduction";
 import type { IGltfJoint } from "./IGltfJoint";
+import type { IGltfReduction } from "./IGltfReduction";
 import type { IGltfRig } from "./IGltfRig";
 import { prepareGltfWeightDifferences } from "./prepareGltfWeightDifferences";
 
@@ -63,8 +66,11 @@ export function bindGltfSkin(
       const bind: IAutoMovieTransform | undefined = skin.binds[i];
       if (node === undefined || !bind) return missing(name);
       joints.push(node);
-      const frame: IAutoMovieRigidTransform = AutoMovieCoreRigidTransform.inverse({ position: bind.translation, rotation: bind.rotation });
-      inverse = AutoMovieCoreMatrix4.compose(frame.position, frame.rotation, { x: 1, y: 1, z: 1 });
+      const frame: IAutoMovieRigidTransform = AutoMovieCoreRigidTransform.inverse(
+        { position: bind.translation, rotation: bind.rotation },
+      );
+      inverse =
+        AutoMovieCoreMatrix4.compose(frame.position, frame.rotation, { x: 1, y: 1, z: 1 });
       // Inverse of T R S is S^-1 R^-1 T^-1. Scale rows, including translation.
       for (let col: number = 0; col < 16; col += 4) {
         inverse[col] = inverse[col]! / bind.scale.x;
@@ -72,11 +78,15 @@ export function bindGltfSkin(
         inverse[col + 2] = inverse[col + 2]! / bind.scale.z;
       }
     } else {
-      const joint: IGltfJoint | undefined = helpers.get(name) ?? rig.bones.get(name);
+      const joint: IGltfJoint | undefined = helpers.get(name) ??
+        rig.bones.get(name);
       if (!joint) return missing(name);
       if (!joint.inverse) {
-        const frame: IAutoMovieRigidTransform = AutoMovieCoreRigidTransform.inverse(joint.bind);
-        joint.inverse = AutoMovieCoreMatrix4.compose(frame.position, frame.rotation, { x: 1, y: 1, z: 1 });
+        const frame: IAutoMovieRigidTransform = AutoMovieCoreRigidTransform.inverse(
+          joint.bind,
+        );
+        joint.inverse =
+          AutoMovieCoreMatrix4.compose(frame.position, frame.rotation, { x: 1, y: 1, z: 1 });
       }
       // Stretch applies only to this palette entry. Rigid descendants follow
       // the original joint node and cannot inherit the deforming scale.
@@ -85,15 +95,25 @@ export function bindGltfSkin(
         (asset.nodes[joint.index]!.children ??= []).push(joint.deform);
         asset.nodes.push({ name: `p${joint.deform}` });
         outcomes.push({
-          source: [...source.slice(0, -2), "stretch", name], feature: "hierarchy", status: "preserved",
+          source: [...source.slice(0, -2), "stretch", name],
+          feature: "hierarchy",
+          status: "preserved",
           destination: { file, pointer: `/nodes/${joint.deform}` },
-          evidence: [{ type: "unknown", metric: null, reason: "Independent local-scale channel." }],
+          evidence: [
+            {
+              type: "unknown",
+              metric: null,
+              reason: "Independent local-scale channel.",
+            },
+          ],
         });
       }
       joints.push(joint.deform ?? joint.index);
       inverse = joint.inverse;
     }
-    const transform: number[] = matrix ? AutoMovieCoreMatrix4.multiply(inverse, matrix) : inverse;
+    const transform: number[] = matrix
+      ? AutoMovieCoreMatrix4.multiply(inverse, matrix)
+      : inverse;
     values.set(transform, 16 * i);
     for (let j: number = 0; j < 16; ++j) {
       const value: number = values[16 * i + j]!;
@@ -103,31 +123,84 @@ export function bindGltfSkin(
   }
   if (new Set(joints).size !== count) return missing("duplicate");
   const accessor: number = buffer.accessors.length;
-  buffer.accessors.push({ bufferView: buffer.views.length, componentType: 5126, type: "MAT4", count });
-  buffer.views.push({ buffer: 0, byteOffset: offset, byteLength: values.byteLength });
+  buffer.accessors.push({
+    bufferView: buffer.views.length,
+    componentType: 5126,
+    type: "MAT4",
+    count,
+  });
+  buffer.views.push({
+    buffer: 0,
+    byteOffset: offset,
+    byteLength: values.byteLength,
+  });
   buffer.streams.push({ offset, values, component: 5126 });
   buffer.length = offset + values.byteLength;
   const index: number = asset.skins.length;
   asset.skins.push({ skeleton: root, joints, inverseBindMatrices: accessor });
-  const destination: IAutoMovieExportOutcome.IDestination = { file, pointer: `/skins/${index}` };
+  const destination: IAutoMovieExportOutcome.IDestination = {
+    file,
+    pointer: `/skins/${index}`,
+  };
   const weights: IGltfInfluencePlan = geometry.influences!;
-  const evidence: IAutoMovieExportObservation[] = [weights.coefficient, weights.discarded];
+  const evidence: IAutoMovieExportObservation[] = [
+    weights.coefficient,
+    weights.discarded,
+  ];
   const outcome: IAutoMovieExportOutcome = {
-    source, destination, feature: "influences", status: weights.coefficient.maximum ? "approximated" : "preserved",
+    source,
+    destination,
+    feature: "influences",
+    status: weights.coefficient.maximum ? "approximated" : "preserved",
     evidence,
   };
-  if (posed && (weights.discarded.maximum > 0 || (requireSpatial && weights.coefficient.maximum > 0))) {
-    const differences: Float64Array = weights.differences ??= prepareGltfWeightDifferences(skin, weights);
-    studies.push({ geometry, joints, inverse: values, source: skin, node: asset.nodes.length, evidence, differences });
+  if (
+    posed &&
+    (weights.discarded.maximum > 0 ||
+    (requireSpatial &&
+    weights.coefficient.maximum > 0))
+  ) {
+    const differences: Float64Array = weights.differences ??=
+      prepareGltfWeightDifferences(skin, weights);
+    studies.push({
+      geometry,
+      joints,
+      inverse: values,
+      source: skin,
+      node: asset.nodes.length,
+      evidence,
+      differences,
+    });
   } else if (requireSpatial && weights.coefficient.maximum === 0)
     evidence.push({ type: "measured", metric: "position-m", maximum: 0, bound: 0, witness: ["unchanged-weights"] });
-  outcomes.push({
-    source, destination, feature: "skin", status: changed ? "approximated" : "preserved",
-    evidence: [{ type: "unknown", metric: "position-m", reason: "No posed spatial bound from bind precision alone." }],
-  }, !posed && weights.coefficient.maximum > 0 ? {
-    ...outcome, evidence: [...evidence, { type: "unknown", metric: "position-m",
-      reason: "At bind the joint transforms cancel. A posed surface is required to measure the displacement." }],
-  } : outcome);
+  outcomes.push(
+    {
+      source,
+      destination,
+      feature: "skin",
+      status: changed ? "approximated" : "preserved",
+      evidence: [
+        {
+          type: "unknown",
+          metric: "position-m",
+          reason: "No posed spatial bound from bind precision alone.",
+        },
+      ],
+    },
+    !posed && weights.coefficient.maximum > 0
+      ? {
+          ...outcome,
+          evidence: [
+            ...evidence,
+            {
+              type: "unknown",
+              metric: "position-m",
+              reason: "At bind the joint transforms cancel. A posed surface is required to measure the displacement.",
+            },
+          ],
+        }
+      : outcome,
+  );
   if (skin.method === "dual-quaternion")
     outcomes.push({
       source, destination, feature: "dual-quaternion", status: "approximated",
@@ -141,7 +214,13 @@ export function bindGltfSkin(
   return index;
 
   function missing(id: string): IAutoMovieExportError {
-    return exportError("binding", JSON.stringify(source), id, "A unique joint with a representable bind",
-      "A palette entry cannot be bound.", "Supply all joint frames and binds in palette order.");
+    return exportError(
+      "binding",
+      JSON.stringify(source),
+      id,
+      "A unique joint with a representable bind",
+      "A palette entry cannot be bound.",
+      "Supply all joint frames and binds in palette order.",
+    );
   }
 }

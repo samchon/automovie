@@ -21,7 +21,9 @@ export function prepareXpbdPositionalCorrection(
   const tilde: number = alpha / (h * h);
   return (first, second, n, c, armA, armB, lambda) => {
     const total: number =
-      readXpbdConstraintWeight(first, n, armA) + readXpbdConstraintWeight(second, n, armB) + tilde;
+      readXpbdConstraintWeight(first, n, armA) +
+        readXpbdConstraintWeight(second, n, armB) +
+        tilde;
     if (total <= 0) return 0;
     const delta: number = (c - tilde * lambda) / total;
     applyXpbdPositionPair(first, second, scaleVector3(n, delta), armA, armB);

@@ -17,7 +17,10 @@ import { writeSkinStretch } from "./writeSkinStretch";
  * skeleton may move in different frames. A changed joint drops the posed
  * cache and the joint-only sphere.
  */
-export function refreshSkinPosePalette(pose: ISkinPose, used: Int32Array): void {
+export function refreshSkinPosePalette(
+  pose: ISkinPose,
+  used: Int32Array,
+): void {
   const mesh: ISkinPoseMesh = pose.mesh;
   const skeleton: THREE.Skeleton = mesh.skeleton;
   const size: number = skeleton.bones.length * SKIN_JOINT_STRIDE;

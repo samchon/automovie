@@ -91,7 +91,12 @@ export function prepareCheckedPlaybackTimeline(
       report("range", `${path}.playbackRate`, rate, "A positive rate with a representable output span",
         `sequence.shots[${index}].playbackRate must be positive and produce a representable output span`,
         "Choose a playback rate and trim that occupy a positive span on the output clock.");
-    if (invalidOpening || invalidRate || found === undefined || ambiguous.has(entry.shot)) {
+    if (
+      invalidOpening ||
+      invalidRate ||
+      found === undefined ||
+      ambiguous.has(entry.shot)
+    ) {
       if (start !== null) cueEnd = Math.min(prefixEnd, start);
       cursor = null;
       continue;

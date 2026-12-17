@@ -22,7 +22,10 @@ export function readLeggedTablePairs<Gait extends string, Effector extends strin
     (fore: IAutoMovieGaitTable.ILimb<Effector, string>, i: number): void => {
       if (fore.pair !== "fore") return;
       limbs.forEach(
-        (hind: IAutoMovieGaitTable.ILimb<Effector, string>, j: number): void => {
+        (
+          hind: IAutoMovieGaitTable.ILimb<Effector, string>,
+          j: number,
+        ): void => {
           if (hind.pair !== "hind") return;
           const apart: number = wrapLeggedTablePhase(
             slots[j]!.touchdown - slots[i]!.touchdown,

@@ -32,7 +32,8 @@ export function hammock<Link extends string>(
       "",
       Number.isSafeInteger(props.halves) && props.halves >= 0,
     );
-  if (refusal !== null) return refuseFixture(props, "hammock", props.epoch, refusal);
+  if (refusal !== null)
+    return refuseFixture(props, "hammock", props.epoch, refusal);
   const sway: IAutoMovieMotionFixture.IResult<Link> = swing({
     ...props,
     pumps: 0,

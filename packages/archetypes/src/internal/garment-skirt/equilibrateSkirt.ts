@@ -23,11 +23,30 @@ export function equilibrateSkirt(
   loads?: Float64Array,
   prediction?: ISkirtPrediction,
 ): Skirt.Result<ISkirtRefresh | ISkirtRest | ISkirtRestart> {
-  return AutoMovieCoreGarmentEquilibrium.solve(cut.topology, cut.drops.at(-1)!, support.waist,
-    support.clearance, settings, p, columns, planes, guard, loads, prediction, {
-      project: planes[0]?.weights ? undefined :
-        prepareSkirtContact(cut.topology.masses.length, columns, planes, support.clearance, guard),
+  return AutoMovieCoreGarmentEquilibrium.solve(
+    cut.topology,
+    cut.drops.at(-1)!,
+    support.waist,
+    support.clearance,
+    settings,
+    p,
+    columns,
+    planes,
+    guard,
+    loads,
+    prediction,
+    {
+      project: planes[0]?.weights
+        ? undefined
+        : prepareSkirtContact(
+            cut.topology.masses.length,
+            columns,
+            planes,
+            support.clearance,
+            guard,
+          ),
       inspect: (next) => inspectSkirt(cut.topology, next),
       gap: (next) => skirtGap(planes, next),
-    });
+    },
+  );
 }

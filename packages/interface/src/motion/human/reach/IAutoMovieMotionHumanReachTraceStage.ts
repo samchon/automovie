@@ -2,8 +2,8 @@ import type { IAutoMovieMotionContactFreedom } from "../../contact/IAutoMovieMot
 import type { IAutoMovieMotionFrameTarget } from "../../frame/IAutoMovieMotionFrameTarget";
 import type { IAutoMovieMotionHumanEffector } from "../templates/interaction/IAutoMovieMotionHumanEffector";
 import type { IAutoMovieMotionHumanEffectorGoal } from "../templates/interaction/IAutoMovieMotionHumanEffectorGoal";
-import type { IAutoMovieMotionHumanPhases } from "../timing/IAutoMovieMotionHumanPhases";
 import type { IAutoMovieMotionHumanTrace } from "../templates/interaction/IAutoMovieMotionHumanTrace";
+import type { IAutoMovieMotionHumanPhases } from "../timing/IAutoMovieMotionHumanPhases";
 
 /** A path traced between two instants, joined to the stages around it. */
 export interface IAutoMovieMotionHumanReachTraceStage<

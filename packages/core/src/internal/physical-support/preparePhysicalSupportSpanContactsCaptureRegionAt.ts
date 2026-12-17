@@ -31,7 +31,8 @@ export function preparePhysicalSupportSpanContactsCaptureRegionAt<State>(
         clip: preparePlanarPolygonIntersect(vertices),
       };
     }
-    if (typeof center === "function") return (state: State) => place(center(state));
+    if (typeof center === "function")
+      return (state: State) => place(center(state));
     const fixed = place(center);
     return (): typeof fixed => fixed;
   });

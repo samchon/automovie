@@ -14,5 +14,11 @@ export interface IGarmentRing {
    */
   readonly cross: (direction: Point, positive: boolean) => number | null;
   /** Walk from one arc length to another through the side the predicate accepts. */
-  readonly between: (from: number, to: number, side: (p: Point) => boolean) => (t: number) => Point;
+  readonly between: (
+    from: number,
+    to: number,
+    side: (p: Point) => boolean,
+  ) => (
+    t: number,
+  ) => Point;
 }

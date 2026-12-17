@@ -13,36 +13,36 @@ import type {
   IAutoMovieViewPart,
 } from "@automovie/interface";
 
+import { AutoMovieHumanRootMerge } from "../../../generation/anatomy/AutoMovieHumanRootMerge";
 import type { IHumanConicLoftResolver } from "../../conic/conic-loft/IHumanConicLoftResolver";
+import { canShareHumanConicLoftResolver } from "../../conic/conic-loft/canShareHumanConicLoftResolver";
+import type { IHumanConstructionClusterCache } from "../../construction-cache/IHumanConstructionClusterCache";
+import type { IHumanConstructionPhaseTimer } from "../../construction-cache/IHumanConstructionPhaseTimer";
+import { createHumanConstructionPhaseTimer } from "../../construction-cache/createHumanConstructionPhaseTimer";
+import type { IHumanConstructionProfile } from "../../construction-profile/IHumanConstructionProfile";
+import type { IHumanEyeConstructionParams } from "../../head/eye-construction/IHumanEyeConstructionParams";
+import { cutHumanEyeOrbit } from "../../head/eye-construction/cutHumanEyeOrbit";
+import type { IHumanMouthConstructionParams } from "../../head/mouth-construction/IHumanMouthConstructionParams";
+import { cutHumanMouth } from "../../head/mouth-construction/cutHumanMouth";
+import { prepareHumanArmJoin } from "../../limbs/arm-root-chords/prepareHumanArmJoin";
+import { compileHumanDigitRegistrations } from "../../limbs/digit-roots/compileHumanDigitRegistrations";
 import type { IHumanDigitNailResult } from "../../limbs/nails/IHumanDigitNailResult";
 import type { IHumanResolvedDigitNailParams } from "../../limbs/nails/IHumanResolvedDigitNailParams";
 import { applyHumanNailBed } from "../../limbs/nails/applyHumanNailBed";
 import { buildHumanDigitNail } from "../../limbs/nails/buildHumanDigitNail";
 import { resolveHumanDigitNailParams } from "../../limbs/nails/resolveHumanDigitNailParams";
-import type { IHumanEyeConstructionParams } from "../../head/eye-construction/IHumanEyeConstructionParams";
-import type { IHumanMouthConstructionParams } from "../../head/mouth-construction/IHumanMouthConstructionParams";
+import { buildHumanBreastFanFill } from "../../trunk-connections/breast-projection/buildHumanBreastFanFill";
+import { buildHumanCrotchHostCut } from "../../trunk-connections/crotch-split/buildHumanCrotchHostCut";
+import { separateHumanThighSections } from "../../trunk-connections/thigh-separation/separateHumanThighSections";
 import type { IHumanBodyConstructionParams } from "../construction-params/IHumanBodyConstructionParams";
+import { createHumanAssemblyChart } from "../placement/createHumanAssemblyChart";
+import type { placeHumanAssembly } from "../placement/placeHumanAssembly";
+import { resolveHumanPlacementFrame } from "../placement/resolveHumanPlacementFrame";
 import { computeHumanNosePortRetreat } from "../port-loop/computeHumanNosePortRetreat";
 import { retractHumanSectionExtremes } from "../section-offset/retractHumanSectionExtremes";
 import { stretchHumanCutterMouth } from "../section-offset/stretchHumanCutterMouth";
-import { buildHumanBreastFanFill } from "../../trunk-connections/breast-projection/buildHumanBreastFanFill";
-import { buildHumanCrotchHostCut } from "../../trunk-connections/crotch-split/buildHumanCrotchHostCut";
-import { AutoMovieHumanRootMerge } from "../../../generation/anatomy/AutoMovieHumanRootMerge";
-import type { IHumanConstructionClusterCache } from "../../construction-cache/IHumanConstructionClusterCache";
-import type { IHumanConstructionPhaseTimer } from "../../construction-cache/IHumanConstructionPhaseTimer";
-import type { IHumanConstructionProfile } from "../../construction-profile/IHumanConstructionProfile";
-import { canShareHumanConicLoftResolver } from "../../conic/conic-loft/canShareHumanConicLoftResolver";
-import { createHumanConstructionPhaseTimer } from "../../construction-cache/createHumanConstructionPhaseTimer";
-import { prepareHumanArmJoin } from "../../limbs/arm-root-chords/prepareHumanArmJoin";
-import { compileHumanDigitRegistrations } from "../../limbs/digit-roots/compileHumanDigitRegistrations";
-import { separateHumanThighSections } from "../../trunk-connections/thigh-separation/separateHumanThighSections";
-import type { placeHumanAssembly } from "../placement/placeHumanAssembly";
-import { createHumanAssemblyChart } from "../placement/createHumanAssemblyChart";
-import { cutHumanEyeOrbit } from "../../head/eye-construction/cutHumanEyeOrbit";
-import { cutHumanMouth } from "../../head/mouth-construction/cutHumanMouth";
-import { resolveHumanPlacementFrame } from "../placement/resolveHumanPlacementFrame";
-import type { IHumanConstructionTopology } from "./IHumanConstructionTopology";
 import type { IHumanConstructionLeaves } from "./IHumanConstructionLeaves";
+import type { IHumanConstructionTopology } from "./IHumanConstructionTopology";
 import { prepareHumanConstructionLeaves } from "./prepareHumanConstructionLeaves";
 import { resolveHumanBodyScope } from "./resolveHumanBodyScope";
 
@@ -100,7 +100,13 @@ export function buildHumanBodyConstruction(
   const { sampling, bands, nostril: nostrilParams, crotch }: IHumanBodyConstructionParams =
     params;
   const leaves: IHumanConstructionLeaves = prepareHumanConstructionLeaves(
-    placed, sampling, layer, phaseTimer, profile, overriddenPhaseFaces, clusterCache,
+    placed,
+    sampling,
+    layer,
+    phaseTimer,
+    profile,
+    overriddenPhaseFaces,
+    clusterCache,
   );
   const { sources, lofts, resolvers, resolverFor, leaf, twin }: IHumanConstructionLeaves = leaves;
   const digits: Map<string, IAutoMovieHumanConicLoft.IFamily> = new Map();
@@ -279,7 +285,9 @@ export function buildHumanBodyConstruction(
     which: "arm" | "leg",
     side: 1 | -1,
   ): { node: IAutoMovieConstructionNode; face: string } {
-    const scope: ReturnType<typeof resolveHumanBodyScope> = which === "arm" ? handScope : legScope;
+    const scope: ReturnType<typeof resolveHumanBodyScope> = which === "arm"
+      ? handScope
+      : legScope;
     const family: IAutoMovieHumanConicLoft.IFamily =
       side > 0 ? scope.family : twin(scope.family);
     let node: IAutoMovieConstructionNode = leaf(
@@ -363,9 +371,7 @@ export function buildHumanBodyConstruction(
       const digitBand:
         | { readonly columns: number; readonly rows: number }
         | undefined =
-        which === "arm"
-          ? bands.digitRoot?.finger
-          : bands.digitRoot?.toe;
+        which === "arm" ? bands.digitRoot?.finger : bands.digitRoot?.toe;
       node = AutoMovieHumanRootMerge.merge({
         name: "root." + part.name,
         host: node,

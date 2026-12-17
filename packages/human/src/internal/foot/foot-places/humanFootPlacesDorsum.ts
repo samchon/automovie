@@ -9,8 +9,13 @@ import { HUMAN_FOOT_PLACES_FOREFOOT } from "./HUMAN_FOOT_PLACES_FOREFOOT";
  * @param share Source projected-span share from the heel, 0.6 to 0.9.
  * @returns Height above the floor, mm.
  */
-export function humanFootPlacesDorsum(footLength: number, share: number): number {
-  if (share <= HUMAN_FOOT_PLACES_FOREFOOT[0]!.share) return HUMAN_FOOT_PLACES_FOREFOOT[0]!.height * footLength;
+export function humanFootPlacesDorsum(
+  footLength: number,
+  share: number,
+): number {
+  if (share <= HUMAN_FOOT_PLACES_FOREFOOT[0]!.share)
+    return HUMAN_FOOT_PLACES_FOREFOOT[0]!.height *
+    footLength;
   for (let i: number = 0; i + 1 < HUMAN_FOOT_PLACES_FOREFOOT.length; i++) {
     const a: { readonly share: number; readonly height: number } =
       HUMAN_FOOT_PLACES_FOREFOOT[i]!;
@@ -23,5 +28,7 @@ export function humanFootPlacesDorsum(footLength: number, share: number): number
         footLength
       );
   }
-  return HUMAN_FOOT_PLACES_FOREFOOT[HUMAN_FOOT_PLACES_FOREFOOT.length - 1]!.height * footLength;
+  return HUMAN_FOOT_PLACES_FOREFOOT[HUMAN_FOOT_PLACES_FOREFOOT.length -
+    1]!.height *
+    footLength;
 }

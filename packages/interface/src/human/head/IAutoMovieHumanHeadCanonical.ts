@@ -2,12 +2,12 @@ import type { IAutoMovieViewCurves } from "../../construction/chart/IAutoMovieVi
 import type { IAutoMovieViewPart } from "../../construction/chart/IAutoMovieViewPart";
 import type { IAutoMovieGeometryError } from "../../errors/IAutoMovieGeometryError";
 import type { IAutoMovieResult } from "../../errors/IAutoMovieResult";
+import type { IAutoMovieHumanNeckConstruction } from "../construction/IAutoMovieHumanNeckConstruction";
+import type { IAutoMovieHumanNeckSource } from "../construction/IAutoMovieHumanNeckSource";
 import type { IAutoMovieHumanHeadCanonicalClosureUnrequested } from "./IAutoMovieHumanHeadCanonicalClosureUnrequested";
 import type { IAutoMovieHumanHeadLayout } from "./IAutoMovieHumanHeadLayout";
 import type { IAutoMovieHumanHeadNeckLayout } from "./IAutoMovieHumanHeadNeckLayout";
 import type { IAutoMovieHumanHeadTape } from "./IAutoMovieHumanHeadTape";
-import type { IAutoMovieHumanNeckConstruction } from "../construction/IAutoMovieHumanNeckConstruction";
-import type { IAutoMovieHumanNeckSource } from "../construction/IAutoMovieHumanNeckSource";
 
 /**
  * Type contracts exchanged by AutoMovieHumanHeadCanonical; runtime evaluation

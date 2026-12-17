@@ -11,7 +11,8 @@ export function findHumanCompositionIssues<Phase extends string, Alias extends s
 ): IHumanMotionFinding[] {
   const issues: IHumanMotionFinding[] = [];
   const names: Set<string> = new Set(["start", "end"]);
-  if (program.timing.type !== "sequence") checkIndex(program.timing.index, "timing.index");
+  if (program.timing.type !== "sequence")
+    checkIndex(program.timing.index, "timing.index");
   else {
     const { phases, names: aliases }: typeof program.timing.props = program.timing.props;
     for (const [i, phase] of phases.entries()) {
@@ -60,7 +61,10 @@ export function findHumanCompositionIssues<Phase extends string, Alias extends s
       fix: "declare a stand input and its base refusal projection",
     });
   const prefix: number | undefined = program.independentPrefix;
-  const sized: boolean = prefix !== undefined && Number.isSafeInteger(prefix) && prefix > 0 && prefix <= program.parts.length;
+  const sized: boolean = prefix !== undefined &&
+    Number.isSafeInteger(prefix) &&
+    prefix > 0 &&
+    prefix <= program.parts.length;
   if (prefix !== undefined && (!sized || program.timing.type !== "prepared" || program.stages?.length ||
       program.each?.at === "beforeBase"))
     issues.push({
@@ -69,7 +73,9 @@ export function findHumanCompositionIssues<Phase extends string, Alias extends s
       fix: "bind a prepared clock, omit stages and early rows, and count the opening parts",
     });
   for (const [ordinal, part] of operands.entries()) {
-    const index: number = ordinal === 0 ? 0 : ordinal + (program.stages?.length ?? 0);
+    const index: number = ordinal === 0
+      ? 0
+      : ordinal + (program.stages?.length ?? 0);
     const path: string = ordinal === 0 ? "base" : `parts[${ordinal - 1}]`;
     if (sized && ordinal !== 0 && (ordinal <= prefix!
       ? part.type === "slot" || (part.type === "prepared" && part.requires?.length) || (part.type === "input" &&
@@ -80,7 +86,11 @@ export function findHumanCompositionIssues<Phase extends string, Alias extends s
         reason: "the opening parts must run independently before the suffix",
         fix: "move dependent inputs after the prefix and omit early evaluation",
       });
-    if (program.timing.type === "summary" && part.type !== "prepared" && part.type !== "slot")
+    if (
+      program.timing.type === "summary" &&
+      part.type !== "prepared" &&
+      part.type !== "slot"
+    )
       issues.push({
         kind: "parameter", axis: `${path}.type`, value: part.type,
         reason: "a reduced clock has no named phase solver",
@@ -98,7 +108,9 @@ export function findHumanCompositionIssues<Phase extends string, Alias extends s
           (ordinal !== 1 || part.operation !== "trunkTurn" || part.at !== undefined || part.stopOnRefusal ||
             program.base.type !== "entered" || program.timing.type !== "prepared" || program.stages?.length ||
             prefix !== undefined || program.each?.at === "beforeBase" ||
-            program.parts.some((other: (typeof program.parts)[number]): boolean =>
+            program.parts.some((
+              other: (typeof program.parts)[number],
+            ): boolean =>
               other.type === "input" && other.at === "beforeBase")))
         issues.push({
           kind: "parameter", axis: `${path}.abortOnRefusal`, value: true,
@@ -107,7 +119,10 @@ export function findHumanCompositionIssues<Phase extends string, Alias extends s
         });
       if (part.type === "input" && part.stopOnRefusal && (ordinal === 0 || (part.at === "beforeBase" &&
           (ordinal !== 1 || program.stages?.length || program.each?.at === "beforeBase" ||
-            program.parts.some((other: (typeof program.parts)[number], i: number): boolean =>
+            program.parts.some((
+              other: (typeof program.parts)[number],
+              i: number,
+            ): boolean =>
               i !== 0 && other.type === "input" && other.at === "beforeBase")))))
         issues.push({
           kind: "parameter", axis: `${path}.stopOnRefusal`, value: part.stopOnRefusal,
@@ -115,13 +130,17 @@ export function findHumanCompositionIssues<Phase extends string, Alias extends s
           fix: ordinal === 0 ? "use the clock's base failure policy" : "move the stopping part after the base",
         });
       if (part.type === "input" && part.skipEmpty &&
-          (part.operation !== "handSequence" || ordinal === 0 || part.at === "beforeBase"))
+          (part.operation !== "handSequence" ||
+            ordinal === 0 ||
+            part.at === "beforeBase"))
         issues.push({
           kind: "parameter", axis: `${path}.skipEmpty`, value: part.skipEmpty,
           reason: "only a hand sequence following the base can omit an empty finger track",
           fix: "omit skipEmpty or use it on a hand sequence after the base",
         });
-      const available: number = part.type === "input" && part.at === "beforeBase" ? 0 : index;
+      const available: number = part.type === "input" && part.at === "beforeBase"
+        ? 0
+        : index;
       if (part.type === "input" && part.context !== undefined)
         checkIndex(part.context, `${path}.context`);
       if (part.requires !== undefined)
@@ -135,22 +154,25 @@ export function findHumanCompositionIssues<Phase extends string, Alias extends s
       if (part.requires !== undefined)
         for (const [i, slot] of part.requires.entries())
           checkSlot(slot, index, `${path}.requires[${i}]`);
-    }
-    else if (part.type !== "entered" && part.type !== "enteredStanding" && part.type !== "lie" &&
+    } else if (part.type !== "entered" && part.type !== "enteredStanding" && part.type !== "lie" &&
         program.timing.type === "sequence") {
       if (part.type === "handSequence") {
         for (const [i, key] of part.props.keys.entries())
           checkName(key.time, `${path}.props.keys[${i}].time`);
-        if (part.props.start !== undefined) checkName(part.props.start, `${path}.props.start`);
-        if (part.props.back !== undefined) checkName(part.props.back, `${path}.props.back`);
+        if (part.props.start !== undefined)
+          checkName(part.props.start, `${path}.props.start`);
+        if (part.props.back !== undefined)
+          checkName(part.props.back, `${path}.props.back`);
       } else for (const key of ["start", "end"] as const) {
         const name: string = part.props[key];
-        if (part.type === "claim" && key === "end" && name === "after") continue;
+        if (part.type === "claim" && key === "end" && name === "after")
+          continue;
         checkName(name, `${path}.props.${key}`);
       }
     }
     if (ordinal === 0 && program.onBaseFailure !== undefined &&
-        (program.timing.type === "supported" || program.timing.type === "summary"))
+        (program.timing.type === "supported" ||
+          program.timing.type === "summary"))
       issues.push({
         kind: "parameter", axis: "onBaseFailure", value: program.timing.type,
         reason: "this clock already defines what a refused base retains",

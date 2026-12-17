@@ -42,7 +42,8 @@ export function prepareHeight(
       );
       const apart: number = AutoMovieCoreVector3.horizontalDistance(hip, ankle);
       return (
-        ankle.y + Math.sqrt(Math.max(0, reach * reach - apart * apart)) - hipHeight
+        ankle.y + Math.sqrt(Math.max(0, reach * reach - apart * apart)) -
+          hipHeight
       );
     };
   }

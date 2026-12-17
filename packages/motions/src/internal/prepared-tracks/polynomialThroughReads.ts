@@ -1,5 +1,5 @@
-import { advanceNewtonBasis } from "./advanceNewtonBasis";
 import { NEWTON_BASIS } from "./NEWTON_BASIS";
+import { advanceNewtonBasis } from "./advanceNewtonBasis";
 
 /**
  * Recover ascending polynomial coefficients from equally spaced reads.
@@ -23,7 +23,9 @@ export function polynomialThroughReads(
   // The falling factorial x (x - 1) ... (x - k + 1) over k!, by ascending power.
   let scratch: number[] | undefined;
   for (let k: number = 0; k <= degree; ++k) {
-    const factorial: readonly number[] = scratch === undefined ? NEWTON_BASIS[k]! : scratch;
+    const factorial: readonly number[] = scratch === undefined
+      ? NEWTON_BASIS[k]!
+      : scratch;
     const difference: number = differences[0]!;
     for (let p: number = 0; p <= k; ++p)
       coefficients[p]! += difference * factorial[p]!;
@@ -43,7 +45,8 @@ export function polynomialThroughReads(
     if (Number.isFinite(factor) && factor >= 2 ** -1022) value *= factor;
     else
       for (let i: number = 0; i < power; ++i)
-        value = Number.isFinite(scale) ? value * scale : (value / span) * degree;
+        value =
+          Number.isFinite(scale) ? value * scale : (value / span) * degree;
     coefficients[power] = value;
   }
   return coefficients;

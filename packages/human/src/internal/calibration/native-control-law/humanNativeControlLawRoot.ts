@@ -32,7 +32,9 @@ export function humanNativeControlLawRoot(
     b: IAutoMovieLoftSectionFrame,
   ): void {
     if (
-      ![...a.origin, ...b.origin, ...a.u, ...a.v, ...b.u, ...b.v].every((value: number): boolean => Math.abs(value) !== Infinity) ||
+      ![...a.origin, ...b.origin, ...a.u, ...a.v, ...b.u, ...b.v].every((
+        value: number,
+      ): boolean => Math.abs(value) !== Infinity) ||
       ![0, 1, 2].every(
         (k: number): boolean =>
           Math.abs(a.u[k]! - b.u[k]!) <= 64 * Number.EPSILON &&

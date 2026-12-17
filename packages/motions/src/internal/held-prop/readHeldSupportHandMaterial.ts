@@ -23,7 +23,9 @@ export function readHeldSupportHandMaterial(
       (segment: IAutoMovieMotionHumanColliders.IPlaced): boolean =>
         autoMovieMotionHumanAuditTangleModelGroup(segment.bone) === hand,
     )
-    .flatMap((segment: IAutoMovieMotionHumanColliders.IPlaced): IHeldSupportMaterial[] =>
+    .flatMap((
+      segment: IAutoMovieMotionHumanColliders.IPlaced,
+    ): IHeldSupportMaterial[] =>
       segment.shapes.map(
         (shape: IAutoMoviePhysicalShape): IHeldSupportMaterial => ({
           shape,

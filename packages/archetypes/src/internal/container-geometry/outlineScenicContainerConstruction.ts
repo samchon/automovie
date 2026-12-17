@@ -6,7 +6,11 @@ import { SCENIC_CONTAINER_CONSTRUCTION_OCTAGON } from "./SCENIC_CONTAINER_CONSTR
 /**
  * Points on one horizontal polygon at the given height and full diameters.
  */
-export function outlineScenicContainerConstruction(width: number, depth: number, y: number): IAutoMovieVector3[] {
+export function outlineScenicContainerConstruction(
+  width: number,
+  depth: number,
+  y: number,
+): IAutoMovieVector3[] {
   return SCENIC_CONTAINER_CONSTRUCTION_OCTAGON.map(
     ([x, z]: readonly [number, number]): IAutoMovieVector3 =>
       AutoMovieCoreVector3.create((x * width) / 2, y, (z * depth) / 2),

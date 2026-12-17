@@ -19,9 +19,13 @@ export function humanParameterExtraFields(
   for (const key of extra) {
     const pose: boolean = neutral && key === "pose";
     if (pose && source[key] === undefined) continue;
-    errors.push(humanParameterError(
-      "syntax", `${path}.${key}`, "only declared fields",
-      pose ? "Pose belongs to the observation." : "Undeclared field.",
-    ));
+    errors.push(
+      humanParameterError(
+        "syntax",
+        `${path}.${key}`,
+        "only declared fields",
+        pose ? "Pose belongs to the observation." : "Undeclared field.",
+      ),
+    );
   }
 }

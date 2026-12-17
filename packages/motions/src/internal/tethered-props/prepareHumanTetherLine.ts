@@ -43,7 +43,12 @@ export function prepareHumanTetherLine(
         findHumanProp(self, length.articulation.prop),
         length.articulation.prop,
       );
-  if (!near.success || !far.success || !out.success || driver?.success === false)
+  if (
+    !near.success ||
+    !far.success ||
+    !out.success ||
+    driver?.success === false
+  )
     return {
       success: false, value: null,
       errors: [
@@ -62,11 +67,14 @@ export function prepareHumanTetherLine(
     begin: length.kind === "free"
       ? (): number => Infinity
       : prepareBeginHumanTether(self, driver!.value, length.articulation.point),
-    fromFrame: (...args: Parameters<IAutoMovieMotionHumanPerformanceState.IPropFrame>): IAutoMovieRigidTransform =>
+    fromFrame: (
+      ...args: Parameters<IAutoMovieMotionHumanPerformanceState.IPropFrame>
+    ): IAutoMovieRigidTransform =>
       source.display!.frame(...args),
     toFrame: (t: number): IAutoMovieRigidTransform => target!.display!.frame(t),
   };
   if (length.kind === "driven")
-    tied.paid = prepareHumanTetherPaid(self, length, tied, driver!.value, tied.begin);
+    tied.paid =
+      prepareHumanTetherPaid(self, length, tied, driver!.value, tied.begin);
   return { success: true, value: tied };
 }

@@ -211,7 +211,13 @@ function buildStaticFaceUnitsSubdivision(
       const share: number = 1 / (fEnd - fStart);
       for (let q: number = fStart; q < fEnd; ++q) {
         const v: number = faceCorners[q]!;
-        accumulateRange(curSources, curWeights, curStarts[v]!, curStarts[v + 1]!, share);
+        accumulateRange(
+          curSources,
+          curWeights,
+          curStarts[v]!,
+          curStarts[v + 1]!,
+          share,
+        );
       }
       if (touchedLen > 1) sortTouched(touched, touchedLen);
       const need: number = fpLen + touchedLen;
@@ -373,9 +379,27 @@ function buildStaticFaceUnitsSubdivision(
         }
       }
       if (rimCount === 2) {
-        accumulateRange(curSources, curWeights, curStarts[v]!, curStarts[v + 1]!, 0.75);
-        accumulateRange(curSources, curWeights, curStarts[rim0]!, curStarts[rim0 + 1]!, 0.125);
-        accumulateRange(curSources, curWeights, curStarts[rim1]!, curStarts[rim1 + 1]!, 0.125);
+        accumulateRange(
+          curSources,
+          curWeights,
+          curStarts[v]!,
+          curStarts[v + 1]!,
+          0.75,
+        );
+        accumulateRange(
+          curSources,
+          curWeights,
+          curStarts[rim0]!,
+          curStarts[rim0 + 1]!,
+          0.125,
+        );
+        accumulateRange(
+          curSources,
+          curWeights,
+          curStarts[rim1]!,
+          curStarts[rim1 + 1]!,
+          0.125,
+        );
         flushTouched(v);
       } else if (rimCount > 0) {
         const ownStart: number = curStarts[v]!;
@@ -400,17 +424,35 @@ function buildStaticFaceUnitsSubdivision(
         const fStart: number = vFaceStarts[v]!;
         const fEnd: number = vFaceStarts[v + 1]!;
         const m: number = fEnd - fStart;
-        accumulateRange(curSources, curWeights, curStarts[v]!, curStarts[v + 1]!, (n - 2) / n);
+        accumulateRange(
+          curSources,
+          curWeights,
+          curStarts[v]!,
+          curStarts[v + 1]!,
+          (n - 2) / n,
+        );
         const edgeShare: number = 1 / (n * n);
         for (let ei: number = eStart; ei < eEnd; ++ei) {
           const e: number = vEdges[ei]!;
           const other: number = edgeA[e] === v ? edgeB[e]! : edgeA[e]!;
-          accumulateRange(curSources, curWeights, curStarts[other]!, curStarts[other + 1]!, edgeShare);
+          accumulateRange(
+            curSources,
+            curWeights,
+            curStarts[other]!,
+            curStarts[other + 1]!,
+            edgeShare,
+          );
         }
         const faceShare: number = 1 / (n * m);
         for (let fi: number = fStart; fi < fEnd; ++fi) {
           const f: number = vFaces[fi]!;
-          accumulateRange(fpSources, fpWeights, fpStarts[f]!, fpStarts[f + 1]!, faceShare);
+          accumulateRange(
+            fpSources,
+            fpWeights,
+            fpStarts[f]!,
+            fpStarts[f + 1]!,
+            faceShare,
+          );
         }
         flushTouched(v);
       }
@@ -422,15 +464,51 @@ function buildStaticFaceUnitsSubdivision(
       const a: number = edgeA[e]!;
       const b: number = edgeB[e]!;
       if (edgeFaceCount[e] !== 2) {
-        accumulateRange(curSources, curWeights, curStarts[a]!, curStarts[a + 1]!, 0.5);
-        accumulateRange(curSources, curWeights, curStarts[b]!, curStarts[b + 1]!, 0.5);
+        accumulateRange(
+          curSources,
+          curWeights,
+          curStarts[a]!,
+          curStarts[a + 1]!,
+          0.5,
+        );
+        accumulateRange(
+          curSources,
+          curWeights,
+          curStarts[b]!,
+          curStarts[b + 1]!,
+          0.5,
+        );
       } else {
         const f0: number = edgeF0[e]!;
         const f1: number = edgeF1[e]!;
-        accumulateRange(curSources, curWeights, curStarts[a]!, curStarts[a + 1]!, 0.25);
-        accumulateRange(curSources, curWeights, curStarts[b]!, curStarts[b + 1]!, 0.25);
-        accumulateRange(fpSources, fpWeights, fpStarts[f0]!, fpStarts[f0 + 1]!, 0.25);
-        accumulateRange(fpSources, fpWeights, fpStarts[f1]!, fpStarts[f1 + 1]!, 0.25);
+        accumulateRange(
+          curSources,
+          curWeights,
+          curStarts[a]!,
+          curStarts[a + 1]!,
+          0.25,
+        );
+        accumulateRange(
+          curSources,
+          curWeights,
+          curStarts[b]!,
+          curStarts[b + 1]!,
+          0.25,
+        );
+        accumulateRange(
+          fpSources,
+          fpWeights,
+          fpStarts[f0]!,
+          fpStarts[f0 + 1]!,
+          0.25,
+        );
+        accumulateRange(
+          fpSources,
+          fpWeights,
+          fpStarts[f1]!,
+          fpStarts[f1 + 1]!,
+          0.25,
+        );
       }
       flushTouched(edgeBase + e);
     }

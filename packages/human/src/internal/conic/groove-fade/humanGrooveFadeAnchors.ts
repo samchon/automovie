@@ -7,9 +7,13 @@ import { humanGrooveFadeAdmit } from "./humanGrooveFadeAdmit";
  * @param groove The groove.
  * @param back The crests' reach along `-u`, mm.
  */
-export function humanGrooveFadeAnchors(groove: AutoMovieHumanGrooveFade.IGroove, back: number): IAnchors {
+export function humanGrooveFadeAnchors(
+  groove: AutoMovieHumanGrooveFade.IGroove,
+  back: number,
+): IAnchors {
   humanGrooveFadeAdmit(groove);
-  if (back <= groove.depth) throw new Error("groove fade: the groove is deeper than its section's reach");
+  if (back <= groove.depth)
+    throw new Error("groove fade: the groove is deeper than its section's reach");
   return {
     crest: [-back, groove.half],
     inflection: [-back + groove.depth / 2, groove.half / 2],

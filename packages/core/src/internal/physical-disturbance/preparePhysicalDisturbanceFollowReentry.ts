@@ -1,7 +1,7 @@
+import type { AutoMovieCorePhysicalPlanarPolygon } from "../../physics/collision/AutoMovieCorePhysicalPlanarPolygon";
 import type { AutoMovieCorePhysicalDisturbanceFollow } from "../../physics/dynamics/AutoMovieCorePhysicalDisturbanceFollow";
 import type { AutoMovieCorePhysicalDisturbanceForm } from "../../physics/dynamics/AutoMovieCorePhysicalDisturbanceForm";
 import type { AutoMovieCorePhysicalIcpPlannerTools } from "../../physics/solver/AutoMovieCorePhysicalIcpPlannerTools";
-import type { AutoMovieCorePhysicalPlanarPolygon } from "../../physics/collision/AutoMovieCorePhysicalPlanarPolygon";
 import { toPhysicalSupportSpanContactsLocal } from "../physical-support/toPhysicalSupportSpanContactsLocal";
 import { planarPolygonCentroid } from "../planar-polygon/planarPolygonCentroid";
 import type { IPhysicalDisturbanceFollowReentryEdge } from "./IPhysicalDisturbanceFollowReentryEdge";
@@ -22,7 +22,10 @@ export function preparePhysicalDisturbanceFollowReentry(
     [...support],
   );
   const edges: IPhysicalDisturbanceFollowReentryEdge[] = support.map(
-    (a: AutoMovieCorePhysicalPlanarPolygon.IPoint, i: number): IPhysicalDisturbanceFollowReentryEdge => {
+    (
+      a: AutoMovieCorePhysicalPlanarPolygon.IPoint,
+      i: number,
+    ): IPhysicalDisturbanceFollowReentryEdge => {
       const b: AutoMovieCorePhysicalPlanarPolygon.IPoint = support[(i + 1) % support.length]!;
       const x: number = b.x - a.x;
       const y: number = b.y - a.y;
@@ -48,14 +51,19 @@ export function preparePhysicalDisturbanceFollowReentry(
       u: scaledPhysicalDisturbanceForm(term.b, 1 / Math.hypot(term.b.x, term.b.z)),
       k: 1 + term.gain,
     }));
-    function gain(v: AutoMovieCorePhysicalIcpPlannerTools.IFloor): AutoMovieCorePhysicalIcpPlannerTools.IFloor {
+    function gain(
+      v: AutoMovieCorePhysicalIcpPlannerTools.IFloor,
+    ): AutoMovieCorePhysicalIcpPlannerTools.IFloor {
       return split.length === 1 || units.length < 2
       ? scaledPhysicalDisturbanceForm(
           v,
           1 + (split[0]?.gain ?? 0),
         )
       : units.reduce(
-          (sum: AutoMovieCorePhysicalIcpPlannerTools.IFloor, unit): AutoMovieCorePhysicalIcpPlannerTools.IFloor =>
+          (
+            sum: AutoMovieCorePhysicalIcpPlannerTools.IFloor,
+            unit,
+          ): AutoMovieCorePhysicalIcpPlannerTools.IFloor =>
             addPhysicalDisturbanceForm(
               sum,
               unit.u,

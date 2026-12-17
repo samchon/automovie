@@ -11,7 +11,10 @@ import { prepareHumanCurve } from "./prepareHumanCurve";
  */
 export function prepareHumanDriveCurve(
   keys: readonly AutoMovieCoreMotionKeyCurve.IKey[],
-  curve: IAutoMovieMotionHumanPreparedCurve = prepareHumanCurve({ type: "scalar", keys }),
+  curve: IAutoMovieMotionHumanPreparedCurve = prepareHumanCurve({
+    type: "scalar",
+    keys,
+  }),
 ): IAutoMovieMotionHumanPreparedCurve {
   if (keys.length < 2 || keys.some(({ type }) => type !== "stop")) return curve;
   const stops: [number, number, ...number[]] = [keys[0]!.value, keys[1]!.value];

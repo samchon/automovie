@@ -42,7 +42,10 @@ export function preparePhysicalContactBindingAdmissionBody(
     ? preparePhysicalContactBindingAdmissionCoordinates(body, hasSelf)
     : undefined;
   const maximum: number = body.maximumBindings ?? 16;
-  return (authoredBindings, authoredBounds): IAutoMovieResult<null, IAutoMoviePhysicalSimulationError> => {
+  return (
+    authoredBindings,
+    authoredBounds,
+  ): IAutoMovieResult<null, IAutoMoviePhysicalSimulationError> => {
     const bindings: IAutoMoviePhysicalContactBinding[] = authoredBindings ?? [];
     const pointBounds: IAutoMoviePhysicalPointBound[] = authoredBounds ?? [];
     if (bindings.length + pointBounds.length > maximum)
@@ -114,8 +117,10 @@ export function preparePhysicalContactBindingAdmissionBody(
     if (!hasSelf && bindings.length + pointBounds.length === 0)
       return PHYSICAL_SIMULATION_ADMITTED;
     // A live coupled member may supply rows not present in its stored targets.
-    fixedRows ??= deferPhysicalContactPreparation(() => witnessPhysicalContactBindingAdmissionRows(body, hasSelf));
-    coordinates ??= preparePhysicalContactBindingAdmissionCoordinates(body, hasSelf);
+    fixedRows ??=
+      deferPhysicalContactPreparation(() => witnessPhysicalContactBindingAdmissionRows(body, hasSelf));
+    coordinates ??=
+      preparePhysicalContactBindingAdmissionCoordinates(body, hasSelf);
 
     const rows: number =
       fixedRows() +
@@ -139,7 +144,11 @@ export function preparePhysicalContactBindingAdmissionBody(
     return PHYSICAL_SIMULATION_ADMITTED;
   };
 
-  function budget(value: number, limit: number, unit: string): IAutoMovieResult.IFailure<null, IAutoMoviePhysicalSimulationError> {
+  function budget(
+    value: number,
+    limit: number,
+    unit: string,
+  ): IAutoMovieResult.IFailure<null, IAutoMoviePhysicalSimulationError> {
     return refusePhysicalSimulation({
       kind: "budget",
       path: "$input.bindings",

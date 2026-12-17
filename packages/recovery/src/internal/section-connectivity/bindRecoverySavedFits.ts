@@ -87,7 +87,9 @@ export function bindRecoverySavedFits(
       let replayFitQualification:
         | Omit<IAutoMoviePolylineFit, "curve">
         | undefined;
-      function unavailable(findings: readonly IAutoMovieRecoveryError[]): IAutoMovieRecoverySavedCurveBinding {
+      function unavailable(
+        findings: readonly IAutoMovieRecoveryError[],
+      ): IAutoMovieRecoverySavedCurveBinding {
         errors.push(...findings);
         return {
           ...base,
@@ -98,7 +100,13 @@ export function bindRecoverySavedFits(
           ...(completedStages.includes("replay-fit") ? { historicalAcceptedTraceVerified: false as const } : {}),
         };
       }
-      function refuse(field: string, observed: unknown, expected: string, reason: string, fix: string): IAutoMovieRecoverySavedCurveBinding {
+      function refuse(
+        field: string,
+        observed: unknown,
+        expected: string,
+        reason: string,
+        fix: string,
+      ): IAutoMovieRecoverySavedCurveBinding {
         return unavailable(refuseRecoveryAdmission(`$input.targets[${index}].${field}`, observed, expected, reason, fix).errors);
       }
       try {
@@ -245,7 +253,9 @@ export function bindRecoverySavedFits(
             (s: Trace["spans"][number], i: number): boolean => s.span !== i,
           )
         )
-          return refuse("curve.spans", { traced: trace.spans.map(({ span }): number => span), saved: target.curve.spans.length },
+          return refuse("curve.spans", { traced: trace.spans.map((
+            { span },
+          ): number => span), saved: target.curve.spans.length },
             "One accepted trace per saved span in its original order.",
             "Accepted trace does not cover every saved span in order", "Restore the qualified saved span sequence.");
         const starts: number[] = [0];
@@ -394,5 +404,6 @@ function coordinates(
  * @returns Whether every entry is `===` its counterpart.
  */
 function sameNumbers(a: readonly number[], b: readonly number[]): boolean {
-  return a.length === b.length && a.every((value: number, i: number): boolean => value === b[i]);
+  return a.length === b.length &&
+    a.every((value: number, i: number): boolean => value === b[i]);
 }

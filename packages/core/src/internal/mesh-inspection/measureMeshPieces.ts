@@ -18,7 +18,9 @@ export function measureMeshPieces(
   welded?: IWeldMeshCornersResult | "exact-position",
 ): IAutoMovieMeshPiece[] {
   const { indices, corners, identities }: IWeldMeshCornersResult =
-    typeof welded === "object" ? welded : weldMeshCorners(mesh, "mesh topology", welded);
+    typeof welded === "object"
+      ? welded
+      : weldMeshCorners(mesh, "mesh topology", welded);
   const triangles: number = indices.length / 3;
   function live(triangle: number): boolean {
     return corners[triangle * 3]! >= 0;

@@ -1,5 +1,5 @@
-import type { IAutoMovieMotionHumanSeated } from "./IAutoMovieMotionHumanSeated";
 import type { IAutoMovieMotionObstacleAperture } from "../../../schedule/IAutoMovieMotionObstacleAperture";
+import type { IAutoMovieMotionHumanSeated } from "./IAutoMovieMotionHumanSeated";
 
 /**
  * Parameters of the opt-in get-out-of-a-car law for a stationary car

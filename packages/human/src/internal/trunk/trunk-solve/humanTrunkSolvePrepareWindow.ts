@@ -9,7 +9,12 @@ import { AutoMovieCoreMotionSampling } from "@automovie/core";
  * @param to Where it has ended.
  * @returns The window's weight at a position in millimetres.
  */
-export function humanTrunkSolvePrepareWindow(from: number, to: number): (z: number) => number {
+export function humanTrunkSolvePrepareWindow(
+  from: number,
+  to: number,
+): (
+  z: number,
+) => number {
   const span: number = to - from;
   const smoother: (ratio: number) => number =
     AutoMovieCoreMotionSampling.prepareMinimumJerk().share;

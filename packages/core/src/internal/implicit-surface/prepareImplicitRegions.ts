@@ -472,7 +472,9 @@ export function prepareImplicitRegions(
                 : fieldDistance(peak, other[0]!, other[1]!, other[2]!);
               if (!(seamDistance < clearance)) continue;
               cached = restCache.get(cacheKey);
-              if (cached !== undefined && !(seamDistance < cached[1]!)) continue;
+              if (cached !== undefined && !(seamDistance <
+                cached[1]!))
+                continue;
             }
             if (!refitted[r]) {
               surface.refit(positions);
@@ -546,7 +548,8 @@ export function prepareImplicitRegions(
                   distance = fieldDistance(fp, other[0]!, other[1]!, other[2]!);
                 }
               }
-              const fieldDepth: number = Math.min(clearance, cached[1]!) - distance;
+              const fieldDepth: number = Math.min(clearance, cached[1]!) -
+                distance;
               localBudget = Math.min(localBudget, fieldDepth, seamBudget);
             }
             if (!(localBudget > 0)) continue;
@@ -679,7 +682,15 @@ export function prepareImplicitRegions(
           }
           if (x === x0 && y === y0 && z === z0) continue;
           if (input.indices === undefined || input.indices === null) {
-            visit(v, x - x0, y - y0, z - z0, self, entry.budget, candidates[self]!);
+            visit(
+              v,
+              x - x0,
+              y - y0,
+              z - z0,
+              self,
+              entry.budget,
+              candidates[self]!,
+            );
             continue;
           }
           entryByVert.set(v, moves.length);
@@ -711,10 +722,13 @@ export function prepareImplicitRegions(
     ): AutoMovieCoreImplicitSkinning.IProjection {
       const moved: number[] = [];
       const displacement: number[] = [];
-      forEachShift(positions, (v: number, dx: number, dy: number, dz: number): void => {
-        moved.push(v);
-        displacement.push(dx, dy, dz);
-      });
+      forEachShift(
+        positions,
+        (v: number, dx: number, dy: number, dz: number): void => {
+          moved.push(v);
+          displacement.push(dx, dy, dz);
+        },
+      );
       return packImplicitProjection(moved, displacement);
     }
     return { place, needed, forEachShift, project };
@@ -729,7 +743,9 @@ export function prepareImplicitRegions(
     const length: number = Math.hypot(gx, gy, gz);
     return length > 1e-12
       ? (0.5 - value) / length
-      : value >= 0.5 ? -Infinity : Infinity;
+      : value >= 0.5
+        ? -Infinity
+        : Infinity;
   }
 
   function contains(

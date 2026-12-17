@@ -27,7 +27,10 @@ export function prepareRangesOf(
   const variables: readonly IHumanArmOptimiserVariable[] = c.times.flatMap(
     (_: number, k: number): IHumanArmOptimiserVariable[] =>
       inner(k)
-        ? c.free.flatMap((free: readonly number[], a: number): IHumanArmOptimiserVariable[] =>
+        ? c.free.flatMap((
+          free: readonly number[],
+          a: number,
+        ): IHumanArmOptimiserVariable[] =>
             free.map(
               (d: number, f: number): IHumanArmOptimiserVariable => ({
                 base: (k - 1) * stride + c.offset[a]! + f,
@@ -45,7 +48,10 @@ export function prepareRangesOf(
           )
         : [],
   );
-  return (it: IHumanArmOptimiserIterate, n: number): IHumanArmOptimiserRange[] => {
+  return (
+    it: IHumanArmOptimiserIterate,
+    n: number,
+  ): IHumanArmOptimiserRange[] => {
     const out: IHumanArmOptimiserRange[] = Array.from(
       { length: n },
       (): IHumanArmOptimiserRange => ({

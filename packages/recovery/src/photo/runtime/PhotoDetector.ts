@@ -15,12 +15,22 @@ export namespace PhotoDetector {
     backend: PhotoDetectorBackend = "cpu",
     signal?: AbortSignal,
   ): Promise<IPhotoDetectorResult<IPhotoDetectorSession>> {
-    return openPhotoDetector((stop: AbortSignal) => {
-      const url: URL = photoRuntimeUrl(models, "PhotoWorker.js");
-      return openPhotoWorker(new Worker(url, { type: "module" }), {
-        type: "open", models: new URL(".", url).href, backend,
-      }, stop);
-    }, signal, backend);
+    return openPhotoDetector(
+      (stop: AbortSignal) => {
+        const url: URL = photoRuntimeUrl(models, "PhotoWorker.js");
+        return openPhotoWorker(
+          new Worker(url, { type: "module" }),
+          {
+            type: "open",
+            models: new URL(".", url).href,
+            backend,
+          },
+          stop,
+        );
+      },
+      signal,
+      backend,
+    );
   }
 
   /** Segment a 512 by 512 still. A null reading means no opaque hair was found. */

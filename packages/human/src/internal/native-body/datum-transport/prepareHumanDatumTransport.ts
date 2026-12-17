@@ -32,27 +32,35 @@ export function prepareHumanDatumTransport(
       if (carry === undefined) carry = wall.prepare(chain);
       return carry === null ? base : carry(base);
     }
-    let shift: [string, AutoMovieVector3Tuple | null] | undefined = shifts?.get(anchor);
+    let shift: [string, AutoMovieVector3Tuple | null] | undefined = shifts?.get(
+      anchor,
+    );
     if (shift === undefined) {
       const own: IAutoMovieHumanSegmentJoint | undefined = chain.find(
         (joint: IAutoMovieHumanSegmentJoint): boolean => joint.name === anchor,
       );
       const stored: IAutoMovieHumanSegmentJoint | undefined = chain === reference.chain
         ? own
-        : reference.chain.find((joint: IAutoMovieHumanSegmentJoint): boolean => joint.name === anchor);
+        : reference.chain.find(
+            (joint: IAutoMovieHumanSegmentJoint): boolean => joint.name === anchor,
+          );
       if (own === undefined || stored === undefined)
         throw new Error("the chain has no joint " + anchor);
       if (own.parent !== frame || stored.parent !== frame)
         throw new Error("the anchor " + anchor + " does not stand in the frame of " + name);
       const delta: AutoMovieVector3Tuple | null =
-        own.offset.every((x: number, k: number): boolean => Object.is(x, stored.offset[k]))
-        ? null
-        : AutoMovieCoreSolidVector.sub(own.offset, stored.offset);
+        own.offset.every((x: number, k: number): boolean =>
+          Object.is(x, stored.offset[k]),
+        )
+          ? null
+          : AutoMovieCoreSolidVector.sub(own.offset, stored.offset);
       shift = [frame, delta];
       (shifts ??= new Map()).set(anchor, shift);
     }
     if (shift[0] !== frame)
       throw new Error("the anchor " + anchor + " does not stand in the frame of " + name);
-    return shift[1] === null ? base : AutoMovieCoreSolidVector.add(base, shift[1]);
+    return shift[1] === null
+      ? base
+      : AutoMovieCoreSolidVector.add(base, shift[1]);
   };
 }

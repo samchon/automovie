@@ -12,8 +12,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieCoreDefaultJointAxes } from "../../../kinematics/joint/AutoMovieCoreDefaultJointAxes";
 import { AutoMovieCoreHingedArmSwivel } from "../../../kinematics/inverse/AutoMovieCoreHingedArmSwivel";
+import { AutoMovieCoreDefaultJointAxes } from "../../../kinematics/joint/AutoMovieCoreDefaultJointAxes";
 import { AutoMovieCoreKinematicsJointRotation } from "../../../kinematics/joint/AutoMovieCoreKinematicsJointRotation";
 import { AutoMovieCoreMath } from "../../../math/algebra/AutoMovieCoreMath";
 import { AutoMovieCoreQuaternion } from "../../../math/algebra/AutoMovieCoreQuaternion";
@@ -125,7 +125,9 @@ export function prepareContinueHingedOrientation(
   const wanted: IAutoMovieQuaternion = AutoMovieCoreQuaternion.normalize(
     props.effectorRotation,
   );
-  const frames: (joints: readonly IAutoMovieJointPose[]) => IPrepareResolvePreparedChainFramesFrames =
+  const frames: (
+    joints: readonly IAutoMovieJointPose[],
+  ) => IPrepareResolvePreparedChainFramesFrames =
     prepareResolvePreparedChainFrames({
       prepared,
       jointAxes: props.jointAxes,

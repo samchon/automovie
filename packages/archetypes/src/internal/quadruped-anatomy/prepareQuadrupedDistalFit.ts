@@ -1,4 +1,7 @@
-import type { IAutoMovieAngleRange, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieAngleRange,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
 import type { IQuadrupedRootCircle } from "./IQuadrupedRootCircle";
@@ -30,8 +33,8 @@ export function prepareQuadrupedDistalFit(
   const planeRoundoff: number = 64 * Number.EPSILON * Math.max(
     a, b, c, length(3), Math.abs(rest[0]!.x),
   );
-  const neutral: readonly number[] = rest.slice(1).map(
-    (_, i: number): number => angle(rest, i),
+  const neutral: readonly number[] = rest.slice(1).map((_, i: number): number =>
+    angle(rest, i),
   );
   const ranges = neutral.map((direction: number, i: number) => {
     const range: IAutoMovieAngleRange | undefined = limits[i];
@@ -48,7 +51,10 @@ export function prepareQuadrupedDistalFit(
     };
   });
   const [upper, middle, lower, terminal] = ranges;
-  const interior: number = Math.min(64 * Number.EPSILON * (a + b), Math.min(a, b));
+  const interior: number = Math.min(
+    64 * Number.EPSILON * (a + b),
+    Math.min(a, b),
+  );
   const radii: number[] = [a + b - interior, Math.abs(a - b) + interior];
   const offsets: { length: number; angle: number }[] = [];
   for (const bend of [middle!.low, middle!.high])
@@ -56,17 +62,30 @@ export function prepareQuadrupedDistalFit(
   // A nonzero minimum elbow or stifle bend limits extension before
   // the straight two-bar radius.
   const canLock: boolean = middle!.low <= 0 && middle!.high >= 0;
-  const extension: number = middle!.low > 0 ? radii[2]!
-    : middle!.high < 0 ? radii[3]! : radii[0]!;
+  const extension: number = middle!.low > 0
+    ? radii[2]!
+    : middle!.high < 0
+      ? radii[3]!
+      : radii[0]!;
   const folded: number = middle!.low > -Math.PI && middle!.high < Math.PI
-    ? Math.min(radii[2]!, radii[3]!) : radii[1]!;
+    ? Math.min(radii[2]!, radii[3]!)
+    : radii[1]!;
   for (const bend of [lower!.low, lower!.high]) {
     const down: number = c + b * Math.cos(bend);
     const forward: number = -b * Math.sin(bend);
-    offsets.push({ length: Math.hypot(down, forward), angle: Math.atan2(forward, down) });
+    offsets.push({
+      length: Math.hypot(down, forward),
+      angle: Math.atan2(forward, down),
+    });
   }
-  const bearing: number = Math.atan2(rest[3]!.z - rest[0]!.z, rest[0]!.y - rest[3]!.y);
-  const neutralReach: number = Math.hypot(rest[2]!.z - rest[0]!.z, rest[0]!.y - rest[2]!.y);
+  const bearing: number = Math.atan2(
+    rest[3]!.z - rest[0]!.z,
+    rest[0]!.y - rest[3]!.y,
+  );
+  const neutralReach: number = Math.hypot(
+    rest[2]!.z - rest[0]!.z,
+    rest[0]!.y - rest[2]!.y,
+  );
   return { fit, project, support, vertical };
 
   /**
@@ -82,7 +101,9 @@ export function prepareQuadrupedDistalFit(
     shift: number,
   ) {
     const joint = target.scapula ?? target.pelvis;
-    const origin = joint === undefined ? target.attachment : glenoidQuadrupedScapula(joint, turn);
+    const origin = joint === undefined
+      ? target.attachment
+      : glenoidQuadrupedScapula(joint, turn);
     const x: number = target.goal.z + shift - origin.z - c * Math.sin(cannon);
     const y: number = target.goal.y - origin.y + c * Math.cos(cannon);
     // The inverse derivative also diverges on a loaded leg. Keep the
@@ -103,7 +124,12 @@ export function prepareQuadrupedDistalFit(
       const span: number = x - b * Math.sin(distal);
       const rise: number = Math.sqrt(Math.max(0, (a - span) * (a + span)));
       const wrist: number = y + b * Math.cos(distal);
-      if (Math.abs(span) <= a && branch * (Math.atan2(span, rise) - distal) > 0 && wrist + rise < maximum) {
+      if (
+        Math.abs(span) <= a &&
+        branch * (Math.atan2(span, rise) -
+        distal) > 0 &&
+        wrist + rise < maximum
+      ) {
         maximum = wrist + rise;
         outer = { y: wrist, z: span, radius: a };
       }
@@ -111,7 +137,12 @@ export function prepareQuadrupedDistalFit(
       const reach: number = x - a * Math.sin(proximal);
       const down: number = Math.sqrt(Math.max(0, (b - reach) * (b + reach)));
       const elbow: number = y + a * Math.cos(proximal);
-      if (Math.abs(reach) <= b && branch * (proximal - Math.atan2(reach, down)) > 0 && elbow + down < maximum) {
+      if (
+        Math.abs(reach) <= b &&
+        branch * (proximal -
+        Math.atan2(reach, down)) > 0 &&
+        elbow + down < maximum
+      ) {
         maximum = elbow + down;
         outer = { y: elbow, z: reach, radius: b };
       }
@@ -123,14 +154,17 @@ export function prepareQuadrupedDistalFit(
       : -Infinity;
     // A planted wrist also has an inner radius. Past it the stifle
     // would fold beyond its clinical limit even though both bars reach.
-    const inner: number = free || Math.abs(x) > folded ? -Infinity
+    const inner: number = free || Math.abs(x) > folded
+      ? -Infinity
       : y + Math.sqrt((folded - x) * (folded + x));
     return {
       minimum: Math.max(minimum, inner),
       maximum,
-      lower: free ? undefined : minimum > inner
-        ? { y: y + a * Math.cos(low), z: offset, radius: b }
-        : { y, z: x, radius: folded },
+      lower: free
+        ? undefined
+        : minimum > inner
+          ? { y: y + a * Math.cos(low), z: offset, radius: b }
+          : { y, z: x, radius: folded },
       upper: outer,
     };
   }
@@ -147,16 +181,25 @@ export function prepareQuadrupedDistalFit(
     free: boolean,
   ) {
     const { goal, attachment, scapula } = target;
-    const delta: number = Math.atan2(goal.z - attachment.z, attachment.y - goal.y) - bearing;
+    const delta: number = Math.atan2(goal.z - attachment.z, attachment.y - goal.y) -
+      bearing;
     const bound: number = QUADRUPED_SCAPULA_RANGE * degree / 2;
     // One unturned pelvis is shared by the two hips. If this support
     // cannot close at rest, the key's full solve can rotate the pelvis.
-    const turn: number = scapula === undefined ? 0 : Math.max(-bound, Math.min(bound, -delta));
-    const joint = scapula === undefined ? attachment : glenoidQuadrupedScapula(scapula, turn);
+    const turn: number = scapula === undefined
+      ? 0
+      : Math.max(-bound, Math.min(bound, -delta));
+    const joint = scapula === undefined
+      ? attachment
+      : glenoidQuadrupedScapula(scapula, turn);
     const sole: number = Math.atan2(tip.z - goal.z, goal.y - tip.y);
-    const cannon: number = Math.max(sole - terminal!.high, Math.min(
-      sole - terminal!.low, neutral[2]! + delta + branch * (target.fold ?? 0) * degree,
-    ));
+    const cannon: number = Math.max(
+      sole - terminal!.high,
+      Math.min(
+        sole - terminal!.low,
+        neutral[2]! + delta + branch * (target.fold ?? 0) * degree,
+      ),
+    );
     const y: number = goal.y - joint.y + c * Math.cos(cannon);
     const z: number = goal.z - joint.z - c * Math.sin(cannon);
     const circles: IQuadrupedRootCircle[] = [];
@@ -176,7 +219,10 @@ export function prepareQuadrupedDistalFit(
     // when expressing the same wrist in root and joint coordinates.
     // The clinical limits and the bend reserve still belong to read().
     const reach: number = a + b + planeRoundoff + Number.EPSILON * (
-      Math.abs(goal.z) + Math.abs(goal.y) + Math.abs(joint.z) + Math.abs(joint.y)
+      Math.abs(goal.z) +
+        Math.abs(goal.y) +
+        Math.abs(joint.z) +
+        Math.abs(joint.y)
     );
     const squared: number = reach * reach;
     return { circles, free, read, within };
@@ -189,13 +235,25 @@ export function prepareQuadrupedDistalFit(
     }
 
     function read(height: number, shift: number, preserve: boolean) {
-      if (preserve && canLock && !free && Math.hypot(height - y, z - shift) > neutralReach + planeRoundoff)
+      if (
+        preserve &&
+        canLock &&
+        !free &&
+        Math.hypot(height - y, z - shift) > neutralReach + planeRoundoff
+      )
         return undefined;
       const points = project(
         { x: joint.x, y: joint.y + height, z: joint.z + shift },
-        goal, tip, turn, cannon, free, true,
+        goal,
+        tip,
+        turn,
+        cannon,
+        free,
+        true,
       );
-      return points === undefined ? undefined : { turn, cannon, offset: points[3]!.z - goal.z };
+      return points === undefined
+        ? undefined
+        : { turn, cannon, offset: points[3]!.z - goal.z };
     }
   }
 
@@ -204,7 +262,10 @@ export function prepareQuadrupedDistalFit(
   }
 
   function angle(chain: readonly IAutoMovieVector3[], i: number): number {
-    return Math.atan2(chain[i + 1]!.z - chain[i]!.z, chain[i]!.y - chain[i + 1]!.y);
+    return Math.atan2(
+      chain[i + 1]!.z - chain[i]!.z,
+      chain[i]!.y - chain[i + 1]!.y,
+    );
   }
 
   function inside(i: number, angle: number): boolean {
@@ -263,7 +324,10 @@ export function prepareQuadrupedDistalFit(
         // matching both slopes, so the permitted half-width closes
         // linearly. Use only the available cannon rise and bend reserve.
         const gap: number = extension - drop;
-        const width: number = Math.min(c * (1 - Math.cos(preferred)), extension - neutralReach);
+        const width: number = Math.min(
+          c * (1 - Math.cos(preferred)),
+          extension - neutralReach,
+        );
         const wrist: number = z - forward;
         if (Math.abs(gap) < width && Math.hypot(wrist, drop) > extension) {
           const rise: number = (gap + width) ** 2 / (4 * width);
@@ -271,7 +335,9 @@ export function prepareQuadrupedDistalFit(
           const x: number = Math.max(-half, Math.min(half, wrist));
           // Keep the ankle height exact. The wrist stays on the clinical
           // reach circle, and the free cannon supplies the remaining drop.
-          const cosine: number = (down - Math.sqrt((extension - x) * (extension + x))) / c;
+          const cosine: number = (down -
+            Math.sqrt((extension - x) * (extension + x))) /
+            c;
           if (Math.abs(cosine) <= 1) {
             const angle: number = Math.sign(preferred) * Math.acos(cosine);
             admit(angle, x + c * Math.sin(angle) - z);
@@ -283,20 +349,29 @@ export function prepareQuadrupedDistalFit(
       // are disconnected. Keep wrist Z, place it on the lower arc, and
       // rotate the cannon to recover the requested lift. This joins both
       // ends of the gap without changing the sign of the elbow bend.
-      if (!canLock && fixedCannon === "guided" && drop > extension && down <= extension + c) {
+      if (
+        !canLock &&
+        fixedCannon === "guided" &&
+        drop > extension &&
+        down <= extension + c
+      ) {
         // A fixed clinical bend bounds the drop. Rotate the free cannon
         // toward vertical from its current side, keeping the lift and
         // placing the wrist directly beneath the attachment.
-        const angle: number = Math.sign(preferred) * Math.acos((down - extension) / c);
+        const angle: number = Math.sign(preferred) *
+          Math.acos((down - extension) / c);
         admit(angle, c * Math.sin(angle) - z);
         if (best !== undefined) return best;
       }
       const stop: number = upper!.low - parent;
       const span: number = z - forward - a * Math.sin(stop);
       if (fore && fixedCannon !== true && Math.abs(span) < b) {
-        const remaining: number = down - a * Math.cos(stop) - Math.sqrt((b - span) * (b + span));
+        const remaining: number = down -
+          a * Math.cos(stop) -
+          Math.sqrt((b - span) * (b + span));
         if (remaining >= -c && remaining <= c * Math.cos(preferred)) {
-          const direction: number = Math.sign(preferred || 1) * Math.acos(remaining / c);
+          const direction: number = Math.sign(preferred || 1) *
+            Math.acos(remaining / c);
           admit(direction, c * Math.sin(direction) - forward, stop);
           if (best !== undefined) return best;
         }
@@ -330,7 +405,8 @@ export function prepareQuadrupedDistalFit(
         }
       }
       if (best !== undefined) return best;
-      if (reserve) return project(root, ankle, tip, parent, preferred, free, fixedCannon, false);
+      if (reserve)
+        return project(root, ankle, tip, parent, preferred, free, fixedCannon, false);
     }
     if (fixedCannon) return undefined;
     // Fixing the sole's relative angle fixes the cannon outright.
@@ -342,14 +418,22 @@ export function prepareQuadrupedDistalFit(
     for (const limit of [upper!.low, upper!.high])
       crossings(z - a * Math.sin(limit - parent), down - a * Math.cos(limit - parent), c, b, 0);
     // At a fixed carpal angle the two lower bars rotate as one.
-    for (const offset of offsets) crossings(z, down, offset.length, a, offset.angle);
+    for (const offset of offsets)
+      crossings(z, down, offset.length, a, offset.angle);
     return best;
 
-    function crossings(x: number, y: number, orbit: number, radius: number, offset: number): void {
+    function crossings(
+      x: number,
+      y: number,
+      orbit: number,
+      radius: number,
+      offset: number,
+    ): void {
       const length: number = Math.hypot(x, y);
       const inner: number = Math.abs(length - orbit);
       const outer: number = length + orbit;
-      if (length === 0 || orbit === 0 || radius < inner || radius > outer) return;
+      if (length === 0 || orbit === 0 || radius < inner || radius > outer)
+        return;
       const centre: number = Math.atan2(x, y) - offset;
       const spread: number = 2 * Math.atan2(
         Math.sqrt((radius - inner) * (radius + inner)),
@@ -361,7 +445,9 @@ export function prepareQuadrupedDistalFit(
 
     function admit(direction: number, shift: number = 0, known?: number): void {
       const delta: number = direction - preferred;
-      const change: number = shift === 0 ? Math.abs(Math.atan2(Math.sin(delta), Math.cos(delta))) : Math.abs(shift);
+      const change: number = shift === 0
+        ? Math.abs(Math.atan2(Math.sin(delta), Math.cos(delta)))
+        : Math.abs(shift);
       if (change >= distance || !inside(3, sole - direction)) return;
       const x: number = z + shift - c * Math.sin(direction);
       const y: number = down - c * Math.cos(direction);
@@ -369,7 +455,9 @@ export function prepareQuadrupedDistalFit(
       if (reserve && reach > neutralReach + planeRoundoff) return;
       if (reach === 0 || reach > a + b || reach < Math.abs(a - b)) return;
       const cosine: number = (a * a + reach * reach - b * b) / (2 * a * reach);
-      const first: number = known ?? (Math.atan2(x, y) + branch * Math.acos(Math.max(-1, Math.min(1, cosine))));
+      const first: number = known ??
+        (Math.atan2(x, y) +
+        branch * Math.acos(Math.max(-1, Math.min(1, cosine))));
       if (!inside(0, first + parent)) return;
       const forward: number = a * Math.sin(first);
       const drop: number = a * Math.cos(first);

@@ -22,7 +22,8 @@ export function requireYielded(
   span: IAutoMovieMotionInterval,
 ): readonly IAutoMovieMotionError[] {
   if (span.end <= span.start) return [];
-  const offered: readonly AutoMovieMotionHumanChannelClaim[] = carrier.motion.yields ?? [];
+  const offered: readonly AutoMovieMotionHumanChannelClaim[] = carrier.motion.yields ??
+    [];
   let first: number = channels.some(
     (channel) => !humanChannelClaims(offered, channel),
   )
@@ -30,7 +31,11 @@ export function requireYielded(
     : Infinity;
   const support: AutoMovieMotionHumanChannelClaim[] = [];
   for (const contact of carrier.motion.contacts) {
-    if (contact.load === 0 || contact.kind === "grip" || contact.kind === "strike")
+    if (
+      contact.load === 0 ||
+      contact.kind === "grip" ||
+      contact.kind === "strike"
+    )
       continue;
     const limb: AutoMovieHumanLimb | undefined =
       findHumanContactLimb(contact.part);
@@ -47,7 +52,10 @@ export function requireYielded(
     const claims: AutoMovieMotionHumanChannelClaim[] =
       [limb, limb === "leftArm" ? "leftHand" : "rightHand"];
     support.push(...claims);
-    if (start < first && channels.some((channel) => humanChannelClaims(claims, channel)))
+    if (
+      start < first &&
+      channels.some((channel) => humanChannelClaims(claims, channel))
+    )
       first = start;
   }
   if (first === Infinity) return [];

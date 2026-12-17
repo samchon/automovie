@@ -10,14 +10,14 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { requireArchetypeFixture } from "../../internal/object-affordances/requireArchetypeFixture";
+import { prepareHumanObstacle } from "../../internal/obstacle-clearance/prepareHumanObstacle";
 import { AutoMovieMotionHumanStep } from "../../primitives/human/authoring/foot/AutoMovieMotionHumanStep";
 import { AutoMovieMotionHumanChain } from "../../primitives/human/chain/AutoMovieMotionHumanChain";
+import { AutoMovieMotionHumanObject } from "../../primitives/human/perform/AutoMovieMotionHumanObject";
 import { AutoMovieMotionHumanEveryday } from "../../templates/everyday/tasks/AutoMovieMotionHumanEveryday";
 import { AutoMovieMotionHumanSeatedTransitions } from "../../templates/everyday/tasks/AutoMovieMotionHumanSeatedTransitions";
 import { AutoMovieMotionHumanStandingTransitions } from "../../templates/everyday/tasks/AutoMovieMotionHumanStandingTransitions";
-import { requireArchetypeFixture } from "../../internal/object-affordances/requireArchetypeFixture";
-import { prepareHumanObstacle } from "../../internal/obstacle-clearance/prepareHumanObstacle";
-import { AutoMovieMotionHumanObject } from "../../primitives/human/perform/AutoMovieMotionHumanObject";
 import type { IMotionCaptureCase } from "../internal/IMotionCaptureCase";
 import { FamilyCaseKit } from "./FamilyCaseKit";
 import { everydayCaseKit } from "./internal/everydayCaseKit";
@@ -158,7 +158,8 @@ function step(c: everydayCaseKit.IContext, out: IMotionCaptureCase[]): void {
       }).node,
       [kerb],
     );
-    if (entry === undefined) throw new Error("The standing probe did not stage its crossing entry");
+    if (entry === undefined)
+      throw new Error("The standing probe did not stage its crossing entry");
     return entry;
   });
   if (measured === null) return;

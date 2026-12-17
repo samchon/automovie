@@ -80,13 +80,20 @@ export function sewMesh(
     const cycle: number[] = [];
     let at: number = start;
     do {
-      if (!next.has(at)) return refuseGeometry("mesh", "Broken rim cycle", { value: at });
+      if (!next.has(at))
+        return refuseGeometry("mesh", "Broken rim cycle", { value: at });
       cycle.push(at);
       const current: number = at;
       at = next.get(at)!;
       next.delete(current);
     } while (at !== start);
-    rims.push({ particles: cycle, names: cycle.map((v: number): string => names.get(v)!) });
+    rims.push({
+      particles: cycle,
+      names: cycle.map((v: number): string => names.get(v)!),
+    });
   }
-  return { success: true, value: { flat, panels, particles, indices, masses, seams, rims } };
+  return {
+    success: true,
+    value: { flat, panels, particles, indices, masses, seams, rims },
+  };
 }

@@ -1,9 +1,9 @@
 import type { AutoMovieHumanSide } from "../../../../human/anatomy/AutoMovieHumanSide";
 import type { AutoMovieMotionHumanActionKey } from "../../action/AutoMovieMotionHumanActionKey";
 import type { IAutoMovieMotionHumanActionContext } from "../../action/IAutoMovieMotionHumanActionContext";
-import type { IAutoMovieMotionHumanHandToFace } from "../../hand/IAutoMovieMotionHumanHandToFace";
 import type { IAutoMovieMotionHumanTemplate } from "../../action/IAutoMovieMotionHumanTemplate";
 import type { IAutoMovieMotionHumanVariation } from "../../authoring/IAutoMovieMotionHumanVariation";
+import type { IAutoMovieMotionHumanHandToFace } from "../../hand/IAutoMovieMotionHumanHandToFace";
 
 /**
  * One playing of a template in a chain: the template function itself, its

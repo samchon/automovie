@@ -1,5 +1,5 @@
-import type { IAutoMovieConstructionOutlineParameter } from "./IAutoMovieConstructionOutlineParameter";
 import type { IAutoMovieStationHermite } from "../chart/IAutoMovieStationHermite";
+import type { IAutoMovieConstructionOutlineParameter } from "./IAutoMovieConstructionOutlineParameter";
 
 /** Data and callback contracts shared by the LoftCoefficientSource operations. */
 export namespace IAutoMovieLoftCoefficientSource {

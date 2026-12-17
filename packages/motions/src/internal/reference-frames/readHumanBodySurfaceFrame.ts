@@ -12,6 +12,7 @@ export function readHumanBodySurfaceFrame(
 ): IAutoMovieHumanoidSurfaces.IFrame {
   const found: ReturnType<typeof findHumanBodySurfaceFrame> =
     findHumanBodySurfaceFrame(body, site);
-  if (!found.success) throw new Error(found.errors[0]!.reason, { cause: found });
+  if (!found.success)
+    throw new Error(found.errors[0]!.reason, { cause: found });
   return found.value;
 }

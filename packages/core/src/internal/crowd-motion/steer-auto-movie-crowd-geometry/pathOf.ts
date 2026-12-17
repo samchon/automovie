@@ -8,7 +8,9 @@ import type { IPathSegment as ISteerAutoMovieCrowdGeometryPathSegment } from "./
 /**
  * Prepare the arc and directions from an agent's start through its goals.
  */
-export function pathOf(agent: ISteerAutoMovieCrowdGeometryAgent): ISteerAutoMovieCrowdGeometryPath {
+export function pathOf(
+  agent: ISteerAutoMovieCrowdGeometryAgent,
+): ISteerAutoMovieCrowdGeometryPath {
   const segments: ISteerAutoMovieCrowdGeometryPathSegment[] = [];
   const stretches: ISteerAutoMovieCrowdGeometryPathSegment[] = [];
   let a: IAutoMovieVector3 = agent.at;

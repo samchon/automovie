@@ -1,7 +1,10 @@
 import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 
 /** A prescribed hinge or a feint reach has no superposed strike delivery. */
-export function trackingRefusal(path: "head strike" | "feint", filmTime: number): ReturnType<typeof refuseHumanMotion> {
+export function trackingRefusal(
+  path: "head strike" | "feint",
+  filmTime: number,
+): ReturnType<typeof refuseHumanMotion> {
   return refuseHumanMotion({
     kind: "parameter",
     axis: "tracking",

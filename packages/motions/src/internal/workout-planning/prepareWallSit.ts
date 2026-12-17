@@ -12,8 +12,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import type { AutoMovieMotionHumanAuthoring } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanFoot } from "../../primitives/human/authoring/foot/AutoMovieMotionHumanFoot";
+import type { AutoMovieMotionHumanAuthoring } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanFrame } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanFrame";
 import { AutoMovieMotionHumanPhases } from "../../primitives/human/authoring/timing/AutoMovieMotionHumanPhases";
 import type { AutoMovieMotionHumanWorkout } from "../../templates/activity/exercise/AutoMovieMotionHumanWorkout";
@@ -22,10 +22,10 @@ import { admitHumanEntryPlanted } from "../action-entry/admitHumanEntryPlanted";
 import { admitHumanNumericRange } from "../human-refusal-diagnostics/admitHumanNumericRange";
 import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 import { withContactWarnings } from "../partner-contact/withContactWarnings";
+import { WALL_SIT_SUPPORT } from "./WALL_SIT_SUPPORT";
 import { STANDING_WORKOUT_CUTS } from "./standing-workout/STANDING_WORKOUT_CUTS";
 import { standingWorkoutArms } from "./standing-workout/standingWorkoutArms";
 import { standingWorkoutUpright } from "./standing-workout/standingWorkoutUpright";
-import { WALL_SIT_SUPPORT } from "./WALL_SIT_SUPPORT";
 
 /**
  * Plan a wall sit: from standing on planted feet with an upright wall behind,
@@ -75,12 +75,14 @@ export function prepareWallSit(
     context,
     { target: on },
   );
-  if (!targetFrame.success) return withContactWarnings(targetFrame, entered, planted, hold);
+  if (!targetFrame.success)
+    return withContactWarnings(targetFrame, entered, planted, hold);
   const wall: IAutoMovieMotionFrameTarget = targetFrame.value;
   const faceFrame: ReturnType<ReturnType<typeof AutoMovieMotionHumanFrame.prepareAt>> = AutoMovieMotionHumanFrame.prepareAt(context, { target: wall })(
     0,
   );
-  if (!faceFrame.success) return withContactWarnings(faceFrame, entered, planted, hold, targetFrame);
+  if (!faceFrame.success)
+    return withContactWarnings(faceFrame, entered, planted, hold, targetFrame);
   const face: IAutoMovieRigidTransform = faceFrame.value;
   const normal: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
     face.rotation,
@@ -92,7 +94,10 @@ export function prepareWallSit(
     y: 0,
     z: Math.cos(yaw),
   };
-  if (Math.abs(normal.y) > UPRIGHT || AutoMovieCoreVector3.dot(normal, forward) < FACING)
+  if (
+    Math.abs(normal.y) > UPRIGHT ||
+    AutoMovieCoreVector3.dot(normal, forward) < FACING
+  )
     return withContactWarnings(refuseHumanMotion({
       kind: "affordance",
       axis: "on",
@@ -105,7 +110,8 @@ export function prepareWallSit(
   const backFrame: ReturnType<ReturnType<typeof AutoMovieMotionHumanFrame.prepareAt>> = AutoMovieMotionHumanFrame.prepareAt(context, {
     target: { type: "site", site: "lowerBack" },
   })(0);
-  if (!backFrame.success) return withContactWarnings(backFrame, entered, planted, hold, targetFrame, faceFrame);
+  if (!backFrame.success)
+    return withContactWarnings(backFrame, entered, planted, hold, targetFrame, faceFrame);
   const back: IAutoMovieVector3 = backFrame.value.position;
   const seat: IAutoMovieVector3 = {
     ...back,
@@ -122,7 +128,8 @@ export function prepareWallSit(
     },
     axis: "on",
   });
-  if (!patch.success) return withContactWarnings(patch, entered, planted, hold, targetFrame, faceFrame, backFrame);
+  if (!patch.success)
+    return withContactWarnings(patch, entered, planted, hold, targetFrame, faceFrame, backFrame);
   const target: IAutoMovieMotionFrameTarget = patch.value;
   const clock: ReturnType<typeof AutoMovieMotionHumanPhases.sequenceResult<"enter" | "seated" | "release", "relax">> = AutoMovieMotionHumanPhases.sequenceResult<
     "enter" | "seated" | "release",
@@ -136,7 +143,8 @@ export function prepareWallSit(
       { name: "release", length: MOVE },
     ],
   });
-  if (!clock.success) return withContactWarnings(clock, entered, planted, hold, targetFrame, faceFrame, backFrame, patch);
+  if (!clock.success)
+    return withContactWarnings(clock, entered, planted, hold, targetFrame, faceFrame, backFrame, patch);
   const phases: IAutoMovieMotionHumanPhases<WallSitInstant> = clock.value;
   const seated: IAutoMovieMotionHumanExerciseKey.IKey = standingWorkoutUpright({
     ...ARMS,

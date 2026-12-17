@@ -10,16 +10,16 @@ import type {
   IAutoMovieMotionHumanStretch,
 } from "@automovie/interface";
 
-import type { AutoMovieMotionHumanAuthoring } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanFoot } from "../../primitives/human/authoring/foot/AutoMovieMotionHumanFoot";
+import type { AutoMovieMotionHumanAuthoring } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanPhases } from "../../primitives/human/authoring/timing/AutoMovieMotionHumanPhases";
 import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
 import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 import { withContactWarnings } from "../partner-contact/withContactWarnings";
-import { prepareStretchSelfContactPose } from "./prepareStretchSelfContactPose";
-import { prepareStretchStandingShift } from "./prepareStretchStandingShift";
 import { SELF_CONTACTS } from "./SELF_CONTACTS";
 import type { SelfContactInstant } from "./SelfContactInstant";
+import { prepareStretchSelfContactPose } from "./prepareStretchSelfContactPose";
+import { prepareStretchStandingShift } from "./prepareStretchStandingShift";
 
 /** Hold own-body material points in the same solve as the bearing soles. */
 export function stretchSelfContact(
@@ -34,7 +34,11 @@ export function stretchSelfContact(
   },
 ): ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> {
   const { entry }: typeof context = context;
-  if (entry.base.kind !== "standing" || !entry.feet.left.planted || !entry.feet.right.planted)
+  if (
+    entry.base.kind !== "standing" ||
+    !entry.feet.left.planted ||
+    !entry.feet.right.planted
+  )
     return refuseHumanMotion({
       kind: "base",
       axis: "entry",
@@ -112,7 +116,9 @@ export function stretchSelfContact(
         ? [{ ...lifted, end: "lift" as const }, { ...lifted, start: "returned" as const }]
         : [lifted]),
     ],
-    selfContacts: pose.contacts.map((contact: (typeof pose.contacts)[number]): NonNullable<IAutoMovieMotionHumanBase.ISupport<SelfContactInstant>["selfContacts"]>[number] => ({ ...contact, start: "reachEnd", end: "release" })),
+    selfContacts: pose.contacts.map((
+      contact: (typeof pose.contacts)[number],
+    ): NonNullable<IAutoMovieMotionHumanBase.ISupport<SelfContactInstant>["selfContacts"]>[number] => ({ ...contact, start: "reachEnd", end: "release" })),
     keys,
     balance: "static",
     ends: "standing",

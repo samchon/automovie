@@ -184,12 +184,19 @@ export function preparePutDownPlan(
     const candidate = refit(posture);
     if (!candidate.success) return false;
     const { chosen: wrist, offset, bend } = candidate.value;
-    const { shown } = (fit ??= prepareFit(body, side))({ posture, wrist, bend }, undefined, false);
+    const { shown } = (fit ??= prepareFit(body, side))(
+      { posture, wrist, bend },
+      undefined,
+      false,
+    );
     const origin = AutoMovieCoreVector3.add(
       shown.point,
       AutoMovieCoreQuaternion.rotateVector(shown.rotation, offset.position),
     );
-    if (1000 * AutoMovieCoreVector3.distance(origin, destination!) > HUMAN_ARM_TRAJECTORY_TOUCH)
+    if (
+      1000 * AutoMovieCoreVector3.distance(origin, destination!) >
+      HUMAN_ARM_TRAJECTORY_TOUCH
+    )
       return false;
     measured = { posture, fit: candidate };
     return true;
@@ -205,14 +212,18 @@ export function preparePutDownPlan(
         )
       : undefined;
   warnings.push(...(based?.warnings ?? []));
-  if (based?.success === false) return warnings.length === 0 ? based : { ...based, warnings };
+  if (based?.success === false)
+    return warnings.length === 0 ? based : { ...based, warnings };
   const stance: IPickUpPostureStance | null = based?.value ?? null;
   const bottom: IAutoMovieMotionHumanPosture = stance?.posture ?? held;
   const refitted: ReturnType<typeof refit> | undefined = stance === null
     ? undefined
-    : measured?.posture === bottom ? measured.fit : refit(bottom);
+    : measured?.posture === bottom
+      ? measured.fit
+      : refit(bottom);
   warnings.push(...(refitted?.warnings ?? []));
-  if (refitted?.success === false) return warnings.length === 0 ? refitted : { ...refitted, warnings };
+  if (refitted?.success === false)
+    return warnings.length === 0 ? refitted : { ...refitted, warnings };
   const primary: IPutDownWrist = refitted?.value ?? first;
   // The arm keeps the configuration it carried the prop in.
   const reference: IAutoMovieHumanLimbReference = prepareHumanLimbReference(
@@ -249,7 +260,8 @@ export function preparePutDownPlan(
   // clock for each candidate and keep findings from the accepted plan alone.
   for (const chosen of primary.alternatives) {
     const candidate: ReturnType<typeof planAt> = planAt(
-      { ...primary, chosen }, [...warnings],
+      { ...primary, chosen },
+      [...warnings],
     );
     if (candidate.success) return candidate;
   }
@@ -275,14 +287,16 @@ export function preparePutDownPlan(
         context.params.prop,
       );
       warnings.push(...(grip.warnings ?? []));
-      if (!grip.success) return warnings.length === 0 ? grip : { ...grip, warnings };
+      if (!grip.success)
+        return warnings.length === 0 ? grip : { ...grip, warnings };
       const point: ReturnType<typeof readStrikingHeldFrame> = readStrikingHeldFrame(
         grip.value,
         { tip: onto.via },
         context.offset,
       );
       warnings.push(...(point.warnings ?? []));
-      if (!point.success) return warnings.length === 0 ? point : { ...point, warnings };
+      if (!point.success)
+        return warnings.length === 0 ? point : { ...point, warnings };
       tool = point.value;
     }
     const frame: IAutoMovieMotionHumanStrikingHeld.IHandFrame = {
@@ -356,7 +370,8 @@ export function preparePutDownPlan(
             "take the prop by a grasp that aligns with the aperture",
           );
     for (const [index, target] of targets.entries()) {
-      const film: number = context.offset + (travel.stops === undefined ? free : travel.stops[index]!);
+      const film: number = context.offset +
+        (travel.stops === undefined ? free : travel.stops[index]!);
       const reached: ReturnType<typeof reaches> = reaches(
         AutoMovieCoreVector3.add(place, target),
         film,
@@ -385,7 +400,9 @@ export function preparePutDownPlan(
     if (riding?.success === false) return { ...riding, warnings };
     const ridden: boolean = riding?.value !== undefined;
     const routeResult: ReturnType<typeof putDownTargetTranslation> | undefined =
-      ridden ? undefined : putDownTargetTranslation(context, duration, aperture);
+      ridden
+        ? undefined
+        : putDownTargetTranslation(context, duration, aperture);
     warnings.push(...(routeResult?.warnings ?? []));
     if (routeResult?.success === false) return { ...routeResult, warnings };
     const displacement: ((seconds: number) => IAutoMovieVector3) | undefined = routeResult?.value;
@@ -475,7 +492,9 @@ export function preparePutDownPlan(
                 s.part === "leftLowerLeg" || s.part === "rightLowerLeg" ||
                 s.part === "leftFoot" || s.part === "rightFoot",
               )
-              .map((s: IAutoMovieMotionHumanEntryState.ISupport): IAutoMovieMotionHumanContactWindow =>
+              .map((
+                s: IAutoMovieMotionHumanEntryState.ISupport,
+              ): IAutoMovieMotionHumanContactWindow =>
                 ({ ...s, start: 0, end: 1 }),
               )
           : stance === null
@@ -639,7 +658,9 @@ export function preparePutDownPlan(
         ...admitted,
         value: null,
         warnings,
-        errors: admitted.errors.map((error: IAutoMovieMotionError): IAutoMovieMotionError => ({
+        errors: admitted.errors.map((
+          error: IAutoMovieMotionError,
+        ): IAutoMovieMotionError => ({
           ...error,
           reason: `${error.reason} (placement ${down} s, release ${opened} s, return ${duration} s)`,
         })),
@@ -679,7 +700,9 @@ export function preparePutDownPlan(
       ));
     return finish(plan);
 
-    function finish(value: IAutoMovieMotionHumanActionPlan): IAutoMovieResult.ISuccess<IAutoMovieMotionHumanActionPlan, IAutoMovieMotionError> {
+    function finish(
+      value: IAutoMovieMotionHumanActionPlan,
+    ): IAutoMovieResult.ISuccess<IAutoMovieMotionHumanActionPlan, IAutoMovieMotionError> {
       return {
         success: true,
         value,

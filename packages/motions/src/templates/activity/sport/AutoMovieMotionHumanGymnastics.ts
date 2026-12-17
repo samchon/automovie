@@ -6,11 +6,11 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
+import { defineHumanCuts } from "../../../internal/action-cuts/defineHumanCuts";
 import { prepareHandstand } from "../../../internal/gymnastics/prepareHandstand";
 import { prepareTumblingCourse } from "../../../internal/gymnastics/prepareTumblingCourse";
 import { admitHumanNumericRange } from "../../../internal/human-refusal-diagnostics/admitHumanNumericRange";
 import { refuseHumanMotion } from "../../../internal/human-refusal-diagnostics/refuseHumanMotion";
-import { defineHumanCuts } from "../../../internal/action-cuts/defineHumanCuts";
 import { compileFittedSteps } from "../../../internal/motion-compiler/composition/compileFittedSteps";
 
 /**
@@ -129,7 +129,8 @@ export namespace AutoMovieMotionHumanGymnastics {
 /** Swing on the placed pendulum, decisive at the first bottom. */
 const prepareBarSwing: ReturnType<typeof compileFittedSteps<"barSwing">> =
   compileFittedSteps("barSwing", {
-    family: "barSwing", decisive: "bottom1",
+    family: "barSwing",
+    decisive: "bottom1",
     interrupts: defineHumanCuts({
       rows: [{ target: "barSwing", window: "fromRelax", blend: "smooth" }],
     }),

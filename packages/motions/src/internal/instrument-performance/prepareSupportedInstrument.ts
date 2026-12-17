@@ -69,7 +69,9 @@ export function prepareSupportedInstrument(
       film,
     );
   }
-  function exactWear(reader: IAutoMovieMotionHumanPropReader): ReturnType<typeof refuse> | undefined {
+  function exactWear(
+    reader: IAutoMovieMotionHumanPropReader,
+  ): ReturnType<typeof refuse> | undefined {
     const wear: ReturnType<NonNullable<IAutoMovieMotionHumanPropReader["wearerAt"]>> = reader.wearerAt === undefined
       ? reader.prop.worn
       : reader.wearerAt(film);
@@ -104,12 +106,20 @@ export function prepareSupportedInstrument(
     const worn: ReturnType<typeof exactWear> = exactWear(bearing);
     if (worn !== undefined) return withContactWarnings(worn, anchor);
     const [a, b]: typeof support.anchors = support.anchors;
-    if (bearing.prop.subject === instrument.prop.subject || a.instrument === b.instrument || a.strap === b.strap)
+    if (
+      bearing.prop.subject === instrument.prop.subject ||
+      a.instrument === b.instrument ||
+      a.strap === b.strap
+    )
       return withContactWarnings(refuse("support.anchors", support.anchors, "the strap and instrument need two distinct connections", "name a separate strap and the two modeled ends of each object"), anchor);
     bearingFrame = bearing.frame(film);
     for (const [index, joint] of support.anchors.entries()) {
       const axis: string = `support.anchors[${index}]`;
-      function end(reader: IAutoMovieMotionHumanPropReader, frame: IAutoMovieRigidTransform, id: string): IAutoMovieResult<IAutoMovieVector3, IAutoMovieMotionError, null> {
+      function end(
+        reader: IAutoMovieMotionHumanPropReader,
+        frame: IAutoMovieRigidTransform,
+        id: string,
+      ): IAutoMovieResult<IAutoMovieVector3, IAutoMovieMotionError, null> {
         const named: IAutoMovieAffordance | undefined = reader.prop.affordances?.find(
           ({ id: name }: IAutoMovieAffordance): boolean => name === id,
         );
@@ -158,7 +168,8 @@ export function prepareSupportedInstrument(
     return withContactWarnings(refuse("support", bearingSite, "the bearing site has no finite material face", "name a sized face on the guitar rim or shoulder strap"), anchor);
   const resolved: (typeof context.body.surfaces.regions)[typeof region] = context.body.surfaces.regions[region];
   const opening: ReturnType<typeof face.opening> = face.opening();
-  if (!opening.success) return withContactWarnings({ ...opening, value: null }, anchor);
+  if (!opening.success)
+    return withContactWarnings({ ...opening, value: null }, anchor);
   const shown: IAutoMovieRigidTransform = opening.value.frame;
   const bones: IAutoMovieResolvedBones = preparePoseBones(context.body, [resolved.bone])(
     context.entry.pose,
@@ -178,7 +189,11 @@ export function prepareSupportedInstrument(
     shown.rotation,
     UP,
   );
-  if (material === undefined || Math.abs(material.clearance) > tolerance || normal.y >= 0)
+  if (
+    material === undefined ||
+    Math.abs(material.clearance) > tolerance ||
+    normal.y >= 0
+  )
     return withContactWarnings(refuse("support", material?.clearance ?? bearingSite, "the bearing face must meet the upper exterior of the player without a gap or penetration", "align the actual rim or strap face against the player's supporting surface"), anchor, opening, contact);
   return withContactWarnings(
     {

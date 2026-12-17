@@ -8,8 +8,8 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieMotionHumanAuthoring } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanAuthoring";
-import { prepareHumanAuthoringResult } from "../part-composition/prepareHumanAuthoringResult";
 import { readHumanValidation } from "../human-refusal-diagnostics/readHumanValidation";
+import { prepareHumanAuthoringResult } from "../part-composition/prepareHumanAuthoringResult";
 
 /** Build dependent action parts only after support is admitted. */
 export function prepareHumanSupportedAction(

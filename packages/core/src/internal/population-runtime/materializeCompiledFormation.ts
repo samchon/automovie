@@ -41,7 +41,9 @@ export function materializeCompiledFormation(
       position,
     );
   const chunks: IAutoMovieFormationChunk[] = measured.chunks.map(
-    (chunk: IAutoMovieSummarizeCompiledSlotChunks.IResultChunk): IAutoMovieFormationChunk => {
+    (
+      chunk: IAutoMovieSummarizeCompiledSlotChunks.IResultChunk,
+    ): IAutoMovieFormationChunk => {
       const { start, count }: { start: number; count: number } = chunk;
       let anonymousCount: number = count;
       for (const slot of heroes)
@@ -102,7 +104,9 @@ export function materializeCompiledFormation(
         ): number => left.slot - right.slot,
       )
       .map(
-        (hero: { slot: number; actor: string }): IAutoMovieCompiledFormationHero => ({
+        (
+          hero: { slot: number; actor: string },
+        ): IAutoMovieCompiledFormationHero => ({
           slot: hero.slot,
           actor: hero.actor,
           transform: of(position(hero.slot), { ...yaw }),

@@ -29,11 +29,15 @@ export function prepareCarrier(
   const name: AutoMovieMotionHumanActionKey = intent.capability;
   const entered: ReturnType<
     typeof prepareFindEnteredHumanSegment<IAutoMovieMotionHumanSegment>
-  > | undefined = over ? prepareFindEnteredHumanSegment(person.segments) : undefined;
+  > | undefined = over
+    ? prepareFindEnteredHumanSegment(person.segments)
+    : undefined;
   let placed: number = -1;
   let before: IAutoMovieScheduleEntry | undefined;
   let saved: ICarrier | undefined;
-  return (start: number): IAutoMovieResult<ICarrier, IAutoMovieMotionError, null> => {
+  return (
+    start: number,
+  ): IAutoMovieResult<ICarrier, IAutoMovieMotionError, null> => {
     // Alignment can walk backwards across a carrier or place a dependency.
     // Share only the reader for the current segment and committed prefix.
     let previous: IAutoMovieMotionHumanSegment | undefined;
@@ -47,7 +51,10 @@ export function prepareCarrier(
       before = undefined;
       for (let i: number = count - 1; i >= 0; --i) {
         const entry: IAutoMovieScheduleEntry = entries[i]!;
-        if (entry.subject !== intent.subject || self.riding[entry.index] === true)
+        if (
+          entry.subject !== intent.subject ||
+          self.riding[entry.index] === true
+        )
           continue;
         before = entry;
         break;

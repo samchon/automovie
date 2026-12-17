@@ -18,7 +18,13 @@ export function admitHumanParameters(
 ): IAutoMovieResult<AutoMovieHumanParameters.IAdmission, IAutoMovieHumanError, null> {
   const errors: IAutoMovieHumanError[] = [];
   const path: string = envelope === undefined ? "$" : "$.parameters";
-  const record: unknown = readHumanParameterGroup(input, HUMAN_PARAMETER_FIELDS, path, external, errors);
+  const record: unknown = readHumanParameterGroup(
+    input,
+    HUMAN_PARAMETER_FIELDS,
+    path,
+    external,
+    errors,
+  );
   if (envelope !== undefined)
     humanParameterExtraFields(envelope, { schema: true, parameters: true }, "$", errors);
   if (errors.length !== 0) return { success: false, value: null, errors };

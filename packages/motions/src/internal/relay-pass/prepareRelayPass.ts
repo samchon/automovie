@@ -12,10 +12,10 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanDefaults } from "../../primitives/human/authoring/variation/AutoMovieMotionHumanDefaults";
 import { AutoMovieMotionHumanFrame } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanFrame";
-import { AutoMovieMotionHumanPhases } from "../../primitives/human/authoring/timing/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanReach } from "../../primitives/human/authoring/reach/AutoMovieMotionHumanReach";
+import { AutoMovieMotionHumanPhases } from "../../primitives/human/authoring/timing/AutoMovieMotionHumanPhases";
+import { AutoMovieMotionHumanDefaults } from "../../primitives/human/authoring/variation/AutoMovieMotionHumanDefaults";
 import { AutoMovieMotionHumanVariation } from "../../primitives/human/authoring/variation/AutoMovieMotionHumanVariation";
 import { humanValidationFailure } from "../human-refusal-diagnostics/humanValidationFailure";
 import type { RelayPassPhase } from "./RelayPassPhase";
@@ -210,7 +210,9 @@ export function prepareRelayPass(
     const warnings: readonly IAutoMovieMotionError[] = [
       ...(measured.warnings ?? []),
       ...(transported.warnings ?? []),
-      ...results.flatMap((result: Pick<ReturnType<typeof prepareRelayPass>, "warnings"> | undefined): readonly IAutoMovieMotionError[] => result?.warnings ?? []),
+      ...results.flatMap((
+        result: Pick<ReturnType<typeof prepareRelayPass>, "warnings"> | undefined,
+      ): readonly IAutoMovieMotionError[] => result?.warnings ?? []),
     ];
     return warnings.length === 0 ? {} : { warnings };
   }

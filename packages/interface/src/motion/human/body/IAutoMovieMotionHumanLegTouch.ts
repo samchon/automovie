@@ -1,5 +1,5 @@
-import type { IAutoMovieMotionHumanBalance } from "../balance/IAutoMovieMotionHumanBalance";
 import type { IAutoMovieMotionTarget } from "../../target/IAutoMovieMotionTarget";
+import type { IAutoMovieMotionHumanBalance } from "../balance/IAutoMovieMotionHumanBalance";
 
 /**
  * A touch with the leg while standing (effectors below the hip): the toes, the

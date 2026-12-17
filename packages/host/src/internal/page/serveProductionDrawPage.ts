@@ -1,13 +1,13 @@
-import type { IHumanSkinCachePlugin } from "./IHumanSkinCachePlugin";
-import type { IViteClientEnvironment } from "./IViteClientEnvironment";
-import type { AutoMovieHostProductionPage } from "../../production/AutoMovieHostProductionPage";
 import type { IncomingMessage, ServerResponse } from "node:http";
 import * as path from "node:path";
 
 import type { AutoMovieHostPage } from "../../page/AutoMovieHostPage";
+import type { AutoMovieHostProductionPage } from "../../production/AutoMovieHostProductionPage";
 import type { IFrameBufferSlot } from "./IFrameBufferSlot";
 import type { IFrameTransport } from "./IFrameTransport";
+import type { IHumanSkinCachePlugin } from "./IHumanSkinCachePlugin";
 import type { IHumanSkinMemoryStore } from "./IHumanSkinMemoryStore";
+import type { IViteClientEnvironment } from "./IViteClientEnvironment";
 import { createFrameTransport } from "./createFrameTransport";
 import { createHumanSkinCachePlugin } from "./createHumanSkinCachePlugin";
 import { createHumanSkinMemoryStore } from "./createHumanSkinMemoryStore";
@@ -129,7 +129,10 @@ export async function serveProductionDrawPage(
     try {
       await close();
     } catch (cleanup) {
-      throw new AggregateError([error, cleanup], "Page startup and cleanup failed.");
+      throw new AggregateError(
+        [error, cleanup],
+        "Page startup and cleanup failed.",
+      );
     }
     throw error;
   }

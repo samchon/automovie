@@ -4,9 +4,9 @@ import type { IAutoMovieMotionFrameTarget } from "../../../frame/IAutoMovieMotio
 import type {
   IAutoMovieMotionFrameTargetSite,
 } from "../../../frame/IAutoMovieMotionFrameTargetSite";
-import type { IAutoMovieMotionHumanEffector } from "./IAutoMovieMotionHumanEffector";
-import type { IAutoMovieMotionHumanPhases } from "../../timing/IAutoMovieMotionHumanPhases";
 import type { IAutoMovieMotionHumanReach } from "../../reach/IAutoMovieMotionHumanReach";
+import type { IAutoMovieMotionHumanPhases } from "../../timing/IAutoMovieMotionHumanPhases";
+import type { IAutoMovieMotionHumanEffector } from "./IAutoMovieMotionHumanEffector";
 import type { IAutoMovieMotionHumanTraceCircle } from "./IAutoMovieMotionHumanTraceCircle";
 import type { IAutoMovieMotionHumanTracePolyline } from "./IAutoMovieMotionHumanTracePolyline";
 

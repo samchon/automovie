@@ -48,7 +48,14 @@ export function prepareHumanArmTrajectoryDeepestStep(
   k: number,
   shape: number,
   refuseAboveMm?: number,
-): (g0: number, g1: number, carry0: Carry, carry1: Carry, point0?: Point, point1?: Point) => IStep {
+): (
+  g0: number,
+  g1: number,
+  carry0: Carry,
+  carry1: Carry,
+  point0?: Point,
+  point1?: Point,
+) => IStep {
   const s: IAutoMovieMotionHumanArmGeometry.IShape =
     c.frames[a]![k]!.shapes[shape]!;
   const sphere: ReturnType<typeof prepareHumanArmSweepHalfStepSphere> =

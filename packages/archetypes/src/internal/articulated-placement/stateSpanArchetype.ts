@@ -37,7 +37,12 @@ export function stateSpanArchetype(
   );
   const fromExtension = overhang(archetype, span.id, span.from);
   const toExtension = overhang(archetype, span.id, span.to);
-  if (!anchoredStart.success || !anchoredEnd.success || !fromExtension.success || !toExtension.success)
+  if (
+    !anchoredStart.success ||
+    !anchoredEnd.success ||
+    !fromExtension.success ||
+    !toExtension.success
+  )
     return {
       success: false,
       value: null,
@@ -52,7 +57,9 @@ export function stateSpanArchetype(
   const distance: number = Math.hypot(offset.x, offset.y, offset.z);
   if (
     !Number.isFinite(span.radius) || span.radius <= 0 ||
-    (span.length !== null && (!Number.isFinite(span.length) || span.length < 0)) ||
+    (span.length !== null &&
+      (!Number.isFinite(span.length) ||
+      span.length < 0)) ||
     distance === 0 ||
     !Number.isFinite(distance)
   )
@@ -104,7 +111,11 @@ export function stateSpanArchetype(
 /**
    * A held extension is a physical length, never a missing or negative anchor.
    */
-function overhang(archetype: string, id: string, end: AutoMovieArchetypeSpan.IEnd): AutoMovieArchetype.IAdmission<number> {
+function overhang(
+  archetype: string,
+  id: string,
+  end: AutoMovieArchetypeSpan.IEnd,
+): AutoMovieArchetype.IAdmission<number> {
   const value: number = end.overhang === undefined ? 0 : end.overhang;
   if (
     !Number.isFinite(value) || value < 0 ||

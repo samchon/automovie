@@ -34,7 +34,9 @@ export function verifyPickUpRepair(
     baseline: boolean,
   ) => IAutoMovieResult<IAutoMovieResolvedBone, IAutoMovieMotionError, null>,
 ): readonly IAutoMovieMotionError[] | undefined {
-  for (const time of [...probes].sort((a: number, b: number): number => a - b)) {
+  for (const time of [...probes].sort(
+    (a: number, b: number): number => a - b,
+  )) {
     const at: number = humanOutgoingTrackSecond(time, end);
     const actual: ReturnType<typeof read> = read(time, at, false);
     if (!actual.success) return actual.errors;
@@ -42,12 +44,16 @@ export function verifyPickUpRepair(
     const expected: ReturnType<typeof read> = read(time, at, true);
     if (!expected.success) return expected.errors;
     const distance: number = AutoMovieCoreVector3.distance(
-      expected.value.worldPosition, actual.value.worldPosition,
+      expected.value.worldPosition,
+      actual.value.worldPosition,
     );
     const angle: number = AutoMovieCoreQuaternion.angle(
       expected.value.worldRotation, actual.value.worldRotation,
     ) * 180 / Math.PI;
-    if (distance > AutoMovieCoreFilmTolerance.REFINEMENT || angle > AutoMovieCoreRomTolerance)
+    if (
+      distance > AutoMovieCoreFilmTolerance.REFINEMENT ||
+      angle > AutoMovieCoreRomTolerance
+    )
       return [toHumanMotionError({
         performer: subject, kind: "reach", axis: "arm",
         value: distance > AutoMovieCoreFilmTolerance.REFINEMENT ? distance : angle,

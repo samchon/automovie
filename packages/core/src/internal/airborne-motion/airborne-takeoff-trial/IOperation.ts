@@ -37,7 +37,10 @@ export interface IOperation {
   /**
    * Change only the target subtracted from an unchanged physical endpoint.
    */
-  retarget(point: IAirborneTakeoffTrialPoint, target: readonly number[]): IAirborneTakeoffTrialPoint;
+  retarget(
+    point: IAirborneTakeoffTrialPoint,
+    target: readonly number[],
+  ): IAirborneTakeoffTrialPoint;
   /**
    * Release any operation-owned temporal partition on success or failure.
    */

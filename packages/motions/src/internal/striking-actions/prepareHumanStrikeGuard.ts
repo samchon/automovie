@@ -9,20 +9,20 @@ import type {
 } from "@automovie/interface";
 
 import {
-  AutoMovieMotionHumanAuthoring,
-} from "../../primitives/human/authoring/pose/AutoMovieMotionHumanAuthoring";
-import {
-  AutoMovieMotionHumanBase,
-} from "../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
-import {
-  AutoMovieMotionHumanFrame,
-} from "../../primitives/human/authoring/pose/AutoMovieMotionHumanFrame";
-import {
   AutoMovieMotionHumanGuard,
 } from "../../primitives/human/authoring/gesture/AutoMovieMotionHumanGuard";
 import {
   AutoMovieMotionHumanHand,
 } from "../../primitives/human/authoring/hand/AutoMovieMotionHumanHand";
+import {
+  AutoMovieMotionHumanBase,
+} from "../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
+import {
+  AutoMovieMotionHumanAuthoring,
+} from "../../primitives/human/authoring/pose/AutoMovieMotionHumanAuthoring";
+import {
+  AutoMovieMotionHumanFrame,
+} from "../../primitives/human/authoring/pose/AutoMovieMotionHumanFrame";
 import {
   AutoMovieMotionHumanPhases,
 } from "../../primitives/human/authoring/timing/AutoMovieMotionHumanPhases";
@@ -83,7 +83,8 @@ export function prepareHumanStrikeGuard(
     },
   );
   if (!prepared.success) {
-    if (prepared.value === null) return withContactWarnings({ ...prepared, value: null }, clock, facing);
+    if (prepared.value === null)
+      return withContactWarnings({ ...prepared, value: null }, clock, facing);
     const available: ReturnType<typeof AutoMovieMotionHumanPhases.sequenceResult<"form">> = AutoMovieMotionHumanPhases.sequenceResult<"form">(
       context,
       {
@@ -97,7 +98,8 @@ export function prepareHumanStrikeGuard(
         ],
       },
     );
-    if (!available.success) return withContactWarnings({ ...available, errors: [...prepared.errors, ...available.errors] }, clock, facing, prepared);
+    if (!available.success)
+      return withContactWarnings({ ...available, errors: [...prepared.errors, ...available.errors] }, clock, facing, prepared);
     const prefix: IAutoMovieMotionHumanPhases<"form" | "start" | "end"> = {
       ...available.value,
       events: (): [] => [],

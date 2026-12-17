@@ -15,10 +15,17 @@ export function selectTableTopFace(
 ): AutoMovieArchetype.IAdmission<ITableTopFace> {
   let errors: IAutoMovieArchetypeError[] | undefined;
   function report(part: string, path: string, reason: string): void {
-    (errors ??= []).push(createArchetypeError({
-      kind: "affordance", archetype: "table", axis: "top.upper", value: part,
-      path, reason, fix: "declare unique part IDs and bind top.upper to one slab",
-    }));
+    (errors ??= []).push(
+      createArchetypeError({
+        kind: "affordance",
+        archetype: "table",
+        axis: "top.upper",
+        value: part,
+        path,
+        reason,
+        fix: "declare unique part IDs and bind top.upper to one slab",
+      }),
+    );
   }
   let selected: ITableSlab | undefined;
   let matches: number = 0;
@@ -29,7 +36,11 @@ export function selectTableTopFace(
     const id: string = solid.part;
     for (let j: number = 0; j < i; ++j)
       if (solids[j]!.part === id) {
-        report(id, `solids[${i}].part`, `duplicate part ${id} also declared at solids[${j}]`);
+        report(
+          id,
+          `solids[${i}].part`,
+          `duplicate part ${id} also declared at solids[${j}]`,
+        );
         break;
       }
     if (id !== "top") continue;
@@ -43,8 +54,12 @@ export function selectTableTopFace(
   return {
     success: true,
     value: {
-      solids, part: "top", height: table.height, length: table.length,
-      depth: table.depth, slab: selected!.thickness,
+      solids,
+      part: "top",
+      height: table.height,
+      length: table.length,
+      depth: table.depth,
+      slab: selected!.thickness,
     },
   };
 }

@@ -11,8 +11,8 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanAuthoring } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanHand } from "../../primitives/human/authoring/hand/AutoMovieMotionHumanHand";
+import { AutoMovieMotionHumanAuthoring } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanAuthoring";
 import { describeHumanRefusalFeasible } from "../human-refusal-diagnostics/describeHumanRefusalFeasible";
 import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 import { joinHumanParts } from "../part-composition/joinHumanParts";
@@ -76,7 +76,8 @@ export function custodyToss<Instant extends string>(
     context,
     { phases: props.phases, side, shape: "flat", start: props.time },
   );
-  if (!opened.success) return withContactWarnings({ ...opened, value: arm }, findings);
+  if (!opened.success)
+    return withContactWarnings({ ...opened, value: arm }, findings);
   const part: IAutoMovieMotionHumanPreparedPart = joinHumanParts([
     arm,
     flight.value,

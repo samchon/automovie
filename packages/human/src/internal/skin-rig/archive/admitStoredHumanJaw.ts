@@ -28,7 +28,9 @@ export function admitStoredHumanJaw(jaw: IAutoMovieHumanPreparedSkinJaw): void {
   const angle: number = jaw.flexionLimit * (Math.PI / 180);
   // Both endpoint lengths are independently derived from the same rotation.
   // Account for binary64 roundoff in the projected radii, atan2 and half-angle.
-  const precision: number = 128 * Number.EPSILON * Math.max(jaw.reach, jaw.diameter, jaw.maximum);
+  const precision: number = 128 *
+    Number.EPSILON *
+    Math.max(jaw.reach, jaw.diameter, jaw.maximum);
   if (!(angle > jaw.phase && angle - jaw.phase <= Math.PI &&
         Math.abs(humanJawCircleDistance(jaw, 0) - jaw.neutral) <= precision &&
         Math.abs(humanJawCircleDistance(jaw, angle) - jaw.maximum) <= precision &&

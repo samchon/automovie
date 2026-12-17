@@ -1,7 +1,3 @@
-import type { IAutoMovieHumanF1 } from "../f1-contracts/IAutoMovieHumanF1";
-import type { IAutoMovieHumanF1NativeLaw } from "../f1-contracts/IAutoMovieHumanF1NativeLaw";
-import type { IAutoMovieHumanF1NativeRoot } from "../f1-contracts/IAutoMovieHumanF1NativeRoot";
-import type { IHumanNativeBuildParams } from "../native-scaling/IHumanNativeBuildParams";
 import { AutoMovieCoreSolidVector } from "@automovie/core";
 import type {
   AutoMovieVector2Tuple,
@@ -16,52 +12,53 @@ import type {
   IAutoMovieViewPart,
 } from "@automovie/interface";
 
-import type { IHumanBreastProjectionParams } from "../../trunk-connections/breast-projection/IHumanBreastProjectionParams";
-import type { IHumanBreastProjectionPrepared } from "../../trunk-connections/breast-projection/IHumanBreastProjectionPrepared";
 import type { AutoMovieHumanNativeFamily } from "../../../generation/body/surface/AutoMovieHumanNativeFamily";
 import type { AutoMovieHumanNativeScaleProfile } from "../../../generation/body/surface/AutoMovieHumanNativeScaleProfile";
 import type { AutoMovieHumanPathRuns } from "../../../generation/body/surface/AutoMovieHumanPathRuns";
-
-import { humanCaliperRatios } from "../native-scaling/humanCaliperRatios";
 import { humanF1NativeCalibrationSame } from "../../calibration/f1-native-calibration/humanF1NativeCalibrationSame";
-import { translateHumanViewAxis } from "../native-scaling/translateHumanViewAxis";
-import { readHumanExtremityAxes } from "../segment-lengths/readHumanExtremityAxes";
 import { humanNativeFeatureLawResolve } from "../../calibration/native-feature-law/humanNativeFeatureLawResolve";
-import { planHumanBreastAttachment } from "../../trunk-connections/breast-projection/planHumanBreastAttachment";
-import { placeHumanBreastMound } from "../../trunk-connections/breast-projection/placeHumanBreastMound";
-import { buildHumanBreastProjectionReliefs } from "../../trunk-connections/breast-projection/buildHumanBreastProjectionReliefs";
 import { humanConicLoftAxis } from "../../conic/conic-loft/humanConicLoftAxis";
 import { humanConicLoftMirror } from "../../conic/conic-loft/humanConicLoftMirror";
 import { humanConicLoftSource } from "../../conic/conic-loft/humanConicLoftSource";
 import { humanNativeFamilyCreate } from "../../conic/native-family/humanNativeFamilyCreate";
 import { humanNativeSourceLawCreate } from "../../conic/native-source-law/humanNativeSourceLawCreate";
 import type { IHumanEyeConstructionParams } from "../../head/eye-construction/IHumanEyeConstructionParams";
+import { humanMaterialPathCreate } from "../../kinematics/material-path/humanMaterialPathCreate";
 import { humanPathRunsIdentity } from "../../kinematics/path-runs/humanPathRunsIdentity";
 import { humanSegmentFrameUnit } from "../../kinematics/segment-frame/humanSegmentFrameUnit";
 import { buildHumanF1NativeRoots } from "../../root-attachment/f1-native-roots/buildHumanF1NativeRoots";
 import { humanNativeScaleProfileCreate } from "../../shape-curves/native-scale-profile/humanNativeScaleProfileCreate";
-import { resolveHumanTrunkReliefs } from "../../trunk/trunk-relief-net/resolveHumanTrunkReliefs";
+import type { IHumanBreastProjectionParams } from "../../trunk-connections/breast-projection/IHumanBreastProjectionParams";
+import type { IHumanBreastProjectionPrepared } from "../../trunk-connections/breast-projection/IHumanBreastProjectionPrepared";
+import { buildHumanBreastProjectionReliefs } from "../../trunk-connections/breast-projection/buildHumanBreastProjectionReliefs";
+import { placeHumanBreastMound } from "../../trunk-connections/breast-projection/placeHumanBreastMound";
+import { planHumanBreastAttachment } from "../../trunk-connections/breast-projection/planHumanBreastAttachment";
 import { scaleHumanCrotchProfile } from "../../trunk-connections/crotch-split/scaleHumanCrotchProfile";
-import type { IHumanF1TrunkLengthReading } from "../../trunk/f1-trunk-length/IHumanF1TrunkLengthReading";
-import { invertHumanTrunkLengthMap } from "../../trunk-connections/trunk-length/invertHumanTrunkLengthMap";
-import { humanF1TrunkLengthReading } from "../../trunk/f1-trunk-length/humanF1TrunkLengthReading";
 import { buildHumanNeckLengthReliefs } from "../../trunk-connections/trunk-length/buildHumanNeckLengthReliefs";
 import { buildHumanTrunkLengthMap } from "../../trunk-connections/trunk-length/buildHumanTrunkLengthMap";
-
-import { mapHumanMaterialAxis } from "../native-scaling/mapHumanMaterialAxis";
-import { humanMaterialPathCreate } from "../../kinematics/material-path/humanMaterialPathCreate";
-import { resolveHumanPlacementFrame } from "../placement/resolveHumanPlacementFrame";
-
+import { invertHumanTrunkLengthMap } from "../../trunk-connections/trunk-length/invertHumanTrunkLengthMap";
+import type { IHumanF1TrunkLengthReading } from "../../trunk/f1-trunk-length/IHumanF1TrunkLengthReading";
+import { humanF1TrunkLengthReading } from "../../trunk/f1-trunk-length/humanF1TrunkLengthReading";
+import { resolveHumanTrunkReliefs } from "../../trunk/trunk-relief-net/resolveHumanTrunkReliefs";
+import type { IAutoMovieHumanF1 } from "../f1-contracts/IAutoMovieHumanF1";
+import type { IAutoMovieHumanF1NativeLaw } from "../f1-contracts/IAutoMovieHumanF1NativeLaw";
+import type { IAutoMovieHumanF1NativeRoot } from "../f1-contracts/IAutoMovieHumanF1NativeRoot";
+import type { IHumanNativeBuildParams } from "../native-scaling/IHumanNativeBuildParams";
 import { buildHumanWallScaleProfile } from "../native-scaling/buildHumanWallScaleProfile";
 import { carryHumanToeCalipers } from "../native-scaling/carryHumanToeCalipers";
+import { humanCaliperRatios } from "../native-scaling/humanCaliperRatios";
 import { humanHandScaleSites } from "../native-scaling/humanHandScaleSites";
-import { validateHumanNativeCalipers } from "../native-scaling/validateHumanNativeCalipers";
+import { mapHumanMaterialAxis } from "../native-scaling/mapHumanMaterialAxis";
 import { measureHumanShoulderReach } from "../native-scaling/measureHumanShoulderReach";
 import { placeHumanHeadAttachments } from "../native-scaling/placeHumanHeadAttachments";
 import { prepareHumanWallPoint } from "../native-scaling/prepareHumanWallPoint";
 import { reflectHumanViewAxis } from "../native-scaling/reflectHumanViewAxis";
+import { translateHumanViewAxis } from "../native-scaling/translateHumanViewAxis";
+import { validateHumanNativeCalipers } from "../native-scaling/validateHumanNativeCalipers";
 import type { IHumanNostrilAdvanceParams } from "../nostril-advance/IHumanNostrilAdvanceParams";
 import { humanNostrilAdvanceMm } from "../nostril-advance/humanNostrilAdvanceMm";
+import { resolveHumanPlacementFrame } from "../placement/resolveHumanPlacementFrame";
+import { readHumanExtremityAxes } from "../segment-lengths/readHumanExtremityAxes";
 import type { HumanF1NativeBuildRequest } from "./HumanF1NativeBuildRequest";
 import type { HumanF1NativeBuildResult } from "./HumanF1NativeBuildResult";
 
@@ -150,7 +147,11 @@ export function buildHumanF1Native(
           type: "placed",
           distanceAtZero: trunkMap(0),
           preimage: (distance: number): number =>
-            invertHumanTrunkLengthMap(trunkMap, distance, preset.trunk.endStationMm),
+            invertHumanTrunkLengthMap(
+              trunkMap,
+              distance,
+              preset.trunk.endStationMm,
+            ),
         });
   const maps: Map<string, ICreateMapsEntry> = new Map();
   function identity(s: number): number {
@@ -326,22 +327,25 @@ export function buildHumanF1Native(
     nativeSeed,
     seedControls,
   }: ReturnType<typeof buildHumanF1NativeRoots> =
-    buildHumanF1NativeRoots({
-      request,
-      original,
-      bone,
-      originals,
-      zero,
-      rootCalibrations,
-      projectionOwner,
-      breastProjection,
-      family,
-      maps,
-      generated,
-      rootMove,
-      targets,
-      measured,
-    }, preset);
+    buildHumanF1NativeRoots(
+      {
+        request,
+        original,
+        bone,
+        originals,
+        zero,
+        rootCalibrations,
+        projectionOwner,
+        breastProjection,
+        family,
+        maps,
+        generated,
+        rootMove,
+        targets,
+        measured,
+      },
+      preset,
+    );
   if (request.scope === "tapes")
     return {
       scope: "tapes",
@@ -451,10 +455,7 @@ export function buildHumanF1Native(
       original.body.ear,
       bone.body.ear,
       (): AutoMovieVector2Tuple => headScale,
-      translateHumanViewAxis(
-        humanConicLoftAxis(bone.body.ear),
-        earShift,
-      ),
+      translateHumanViewAxis(humanConicLoftAxis(bone.body.ear), earShift),
     ),
   );
   const nostrilScale: AutoMovieVector2Tuple =
@@ -600,7 +601,8 @@ export function buildHumanF1Native(
       point: (name: string): AutoMovieVector3Tuple => {
         const point: AutoMovieVector3Tuple = bone.point(name);
         const owner: string | undefined = preset.placing.points[name]?.frame;
-        if (owner === "ear") return AutoMovieCoreSolidVector.add(point, earShift);
+        if (owner === "ear")
+          return AutoMovieCoreSolidVector.add(point, earShift);
         if (owner === "eye")
           return AutoMovieCoreSolidVector.add(point, eyeShift);
         return name === "armpit" || name === "breastFan"

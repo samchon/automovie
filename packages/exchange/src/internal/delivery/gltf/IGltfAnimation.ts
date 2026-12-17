@@ -1,5 +1,5 @@
-import type { IGltfChannel } from "./IGltfChannel";
 import type { IGltfAnimationSampler } from "./IGltfAnimationSampler";
+import type { IGltfChannel } from "./IGltfChannel";
 
 /** Independent clip in seconds from zero. */
 export interface IGltfAnimation {

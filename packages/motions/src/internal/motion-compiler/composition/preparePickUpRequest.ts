@@ -39,10 +39,20 @@ export function preparePickUpRequest(
       if (named === undefined) fields?.add("dominance");
       return named;
     },
-    get prop() { return prop(); },
-    get lift() { return lift(); },
-    get handle() { return handle(); },
-    get along() { return along(); },
-    get use() { return use(); },
+    get prop() {
+      return prop();
+    },
+    get lift() {
+      return lift();
+    },
+    get handle() {
+      return handle();
+    },
+    get along() {
+      return along();
+    },
+    get use() {
+      return use();
+    },
   };
 }

@@ -23,7 +23,10 @@ import { prepareHumanFrame } from "../reference-frames/prepareHumanFrame";
 export function prepareHumanTrunkTargetDirection(
   context: IAutoMovieMotionHumanActionContext,
   target: IAutoMovieMotionHumanTrunkTarget,
-): (posture: IAutoMovieMotionHumanPosture, t: number) => IAutoMovieResult<IAutoMovieVector3, IAutoMovieMotionError, null> {
+): (
+  posture: IAutoMovieMotionHumanPosture,
+  t: number,
+) => IAutoMovieResult<IAutoMovieVector3, IAutoMovieMotionError, null> {
   const frame: ReturnType<ReturnType<typeof prepareHumanFrame>>["at"] = prepareHumanFrame(
     context,
     target.target,

@@ -87,7 +87,10 @@ export function buildHumanCaptureBodyMatrix(
     camera,
     durationSeconds: frames.length,
     instants: source.map(
-      (frame: IHumanCaptureBodyFrame, seconds: number): IAutoMovieCaptureInstant => ({
+      (
+        frame: IHumanCaptureBodyFrame,
+        seconds: number,
+      ): IAutoMovieCaptureInstant => ({
         seconds,
         label: `${frame.entry.name} | ${frame.region?.name ?? "body"} | ${frame.view.name}`,
       }),

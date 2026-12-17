@@ -58,7 +58,12 @@ export function prepareStandClearArms(
     sinks: (abduction: number) => boolean,
   ): IArmResult<number | undefined> {
     if (!sinks(start)) return { success: true, value: undefined };
-    if (range === null || range === undefined || range.max < start || sinks(range.max))
+    if (
+      range === null ||
+      range === undefined ||
+      range.max < start ||
+      sinks(range.max)
+    )
       return refuseHumanMotion({
         kind: "reach",
         axis: `${side}UpperArm.abduction`,
@@ -81,7 +86,9 @@ export function prepareStandClearArms(
       ),
     };
   }
-  return (stances: readonly IAutoMovieMotionHumanPosture[]): IArmResult<IAutoMovieMotionHumanPosture["joints"]> => {
+  return (
+    stances: readonly IAutoMovieMotionHumanPosture[],
+  ): IArmResult<IAutoMovieMotionHumanPosture["joints"]> => {
     const readers: readonly ISinks[] = stances.map(sinking);
     const left: IArmResult<number | undefined> = clear(
       "left",

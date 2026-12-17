@@ -5,12 +5,6 @@ import type { Vite, Vitest } from "vitest/node";
 import type { IBundledTests } from "./IBundledTests";
 import { bundleTests } from "./bundleTests";
 
-/** A test file that replaces modules, which only Vitest's own loader can do. */
-const MOCKING: RegExp = /\bvi\s*\.\s*(?:mock|doMock|importActual|importMock|resetModules)\b/u;
-
-/** The folder of one run's bundle, named by its process. */
-const RUN: RegExp = /^bundle-(\d+)-/u;
-
 /**
  * Serve each selected test file from one bundle built for the run.
  *
@@ -38,11 +32,13 @@ export function bundledTests(): Vite.Plugin<IBundledTests> {
     );
     if (added.length === 0) return;
     fs.mkdirSync(cacheDir, { recursive: true });
-    const outdir: string = fs.mkdtempSync(path.join(cacheDir, `bundle-${process.pid}-`));
+    const outdir: string = fs.mkdtempSync(
+      path.join(cacheDir, `bundle-${process.pid}-`),
+    );
     vitest.onClose((): Promise<void> => remove(outdir));
     // Record the build before waiting, so a file loaded meanwhile shares it.
-    const built: Promise<Map<string, string>> = removeAbandoned(cacheDir).then(() =>
-      bundleTests(root, added, outdir),
+    const built: Promise<Map<string, string>> = removeAbandoned(cacheDir).then(
+      () => bundleTests(root, added, outdir),
     );
     for (const file of added)
       entries.set(file, built.then((all: Map<string, string>): string => all.get(file)!));
@@ -69,18 +65,29 @@ export function bundledTests(): Vite.Plugin<IBundledTests> {
   };
 }
 
+/** A test file that replaces modules, which only Vitest's own loader can do. */
+const MOCKING: RegExp = /\bvi\s*\.\s*(?:mock|doMock|importActual|importMock|resetModules)\b/u;
+
+/** The folder of one run's bundle, named by its process. */
+const RUN: RegExp = /^bundle-(\d+)-/u;
+
 /** Remove the bundles of runs whose process died before closing. */
 async function removeAbandoned(cacheDir: string): Promise<void> {
   if (!fs.existsSync(cacheDir)) return;
   for (const name of await fs.promises.readdir(cacheDir)) {
     const pid: string | undefined = RUN.exec(name)?.[1];
-    if (pid !== undefined && !alive(Number(pid))) await remove(path.join(cacheDir, name));
+    if (pid !== undefined && !alive(Number(pid)))
+      await remove(path.join(cacheDir, name));
   }
 }
 
 /** Remove a run's folder, which a scanner may still hold open for a moment. */
 function remove(folder: string): Promise<void> {
-  return fs.promises.rm(folder, { recursive: true, force: true, maxRetries: 3 });
+  return fs.promises.rm(folder, {
+    recursive: true,
+    force: true,
+    maxRetries: 3,
+  });
 }
 
 /** Whether a process of this machine is still running. */

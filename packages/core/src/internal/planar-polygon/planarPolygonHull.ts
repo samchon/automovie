@@ -12,7 +12,10 @@ export function planarPolygonHull(
   points: readonly AutoMovieCorePhysicalPlanarPolygon.IPoint[],
 ): AutoMovieCorePhysicalPlanarPolygon.IPoint[] {
   const sorted: AutoMovieCorePhysicalPlanarPolygon.IPoint[] = [...points].sort(
-    (a: AutoMovieCorePhysicalPlanarPolygon.IPoint, b: AutoMovieCorePhysicalPlanarPolygon.IPoint): number => a.x - b.x || a.y - b.y,
+    (
+      a: AutoMovieCorePhysicalPlanarPolygon.IPoint,
+      b: AutoMovieCorePhysicalPlanarPolygon.IPoint,
+    ): number => a.x - b.x || a.y - b.y,
   );
   const unique: AutoMovieCorePhysicalPlanarPolygon.IPoint[] = [];
   for (const p of sorted)

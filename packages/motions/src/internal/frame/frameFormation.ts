@@ -15,7 +15,9 @@ import { humanFrameTurn } from "../reference-frames/humanFrameTurn";
  * arc or a grid of `count` places around a centre, each place's +Z its
  * facing.
  */
-export function frameFormation(props: IAutoMovieMotionHumanFrame.IFormation): IAutoMovieResult<IAutoMovieRigidTransform[], IAutoMovieMotionError, null> {
+export function frameFormation(
+  props: IAutoMovieMotionHumanFrame.IFormation,
+): IAutoMovieResult<IAutoMovieRigidTransform[], IAutoMovieMotionError, null> {
   const size: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange(
     "count",
     props.count,
@@ -65,7 +67,10 @@ export function frameFormation(props: IAutoMovieMotionHumanFrame.IFormation): IA
     const step: number = span / gaps;
     const radius: number =
       props.radius ?? spacing / ((step * Math.PI) / 180);
-    return { success: true, value: Array.from({ length: count }, (_: unknown, i: number): IAutoMovieRigidTransform => {
+    return { success: true, value: Array.from({ length: count }, (
+      _: unknown,
+      i: number,
+    ): IAutoMovieRigidTransform => {
       const angle: number =
         props.shape === "circle"
           ? step * i

@@ -11,7 +11,9 @@ import { prepareHumanReachMeasurementFrame } from "./prepareHumanReachMeasuremen
 export function prepareHumanReachMeasurement(
   context: IAutoMovieMotionHumanActionContext,
   props: Omit<IAutoMovieMotionHumanReach.IMeasure, "time">,
-): (t: number) => IAutoMovieResult<IAutoMovieMotionHumanReach.IMeasured, IAutoMovieMotionError, null> {
+): (
+  t: number,
+) => IAutoMovieResult<IAutoMovieMotionHumanReach.IMeasured, IAutoMovieMotionError, null> {
   type IMeasuredResult = IAutoMovieResult<IAutoMovieMotionHumanReach.IMeasured, IAutoMovieMotionError, null>;
   const read: ReturnType<typeof prepareHumanReachMeasurementFrame> =
     prepareHumanReachMeasurementFrame(context, props);

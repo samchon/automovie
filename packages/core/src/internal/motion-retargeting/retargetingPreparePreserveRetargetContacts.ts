@@ -58,7 +58,9 @@ export function retargetingPreparePreserveRetargetContacts(
       : undefined;
   const tolerance: number = contacts.tolerance ?? DEFAULT_CONTACT_TOLERANCE;
   // UE 5.8.1 CL 56057345, SpeedPlantingOp.h, SpeedThreshold in cm/s.
-  const speed: number = contacts.plants === undefined ? contacts.plantSpeed ?? 0.15 : 0;
+  const speed: number = contacts.plants === undefined
+    ? (contacts.plantSpeed ?? 0.15)
+    : 0;
 
   const sourceTopology: IAutoMovieSkeletonTopology =
     indexSkeletonTopology(props.source);
@@ -75,7 +77,9 @@ export function retargetingPreparePreserveRetargetContacts(
         window: null,
       }),
     ) : contacts.plants.map(
-      ({ foot, start, release }: IAutoMovieRetargetPlant): IAutoMovieContactWindow => ({
+      (
+        { foot, start, release }: IAutoMovieRetargetPlant,
+      ): IAutoMovieContactWindow => ({
         chain: AutoMovieCoreHumanoidLegChains.find(
           (chain: IAutoMoviePlantChain): boolean => chain.effector === foot,
         )!,
@@ -126,7 +130,9 @@ export function retargetingPreparePreserveRetargetContacts(
   const resolveSource: ReturnType<typeof prepareContactSources> =
     prepareContactSources(
       windows,
-      (requested: AutoMovieHumanoidBone[]): ReturnType<typeof prepareEffectors> =>
+      (
+        requested: AutoMovieHumanoidBone[],
+      ): ReturnType<typeof prepareEffectors> =>
         prepareEffectors(
           props.source,
           sourceTopology,
@@ -169,7 +175,11 @@ export function retargetingPreparePreserveRetargetContacts(
           if (opening === range[1])
             throw new RangeError("A foot plant must start at an authored key.");
           const held: IFramePin = mapped(opening, place);
-          for (let i: number = opening; i < frames.length && frames[i]!.time < window!.end; ++i)
+          for (
+            let i: number = opening;
+            i < frames.length && frames[i]!.time < window!.end;
+            ++i
+          )
             pins[i]!.push(held);
           continue;
         }
@@ -211,7 +221,11 @@ export function retargetingPreparePreserveRetargetContacts(
         ),
       };
     }
-    function pin(index: number, place: number, entry: IFramePin = mapped(index, place)): void {
+    function pin(
+      index: number,
+      place: number,
+      entry: IFramePin = mapped(index, place),
+    ): void {
       const pinned: IFramePin[] = pins[index]!;
       const at: number | undefined = pinAt[index]![place];
       if (at === undefined) {

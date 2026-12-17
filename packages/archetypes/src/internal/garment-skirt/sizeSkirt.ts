@@ -1,4 +1,7 @@
-import type { IAutoMovieArchetypeError, IAutoMovieGarmentSection } from "@automovie/interface";
+import type {
+  IAutoMovieArchetypeError,
+  IAutoMovieGarmentSection,
+} from "@automovie/interface";
 
 import type { AutoMovieArchetypeSkirt as Skirt } from "../../garment/AutoMovieArchetypeSkirt";
 import { draftSkirt } from "./draftSkirt";
@@ -12,7 +15,10 @@ export function sizeSkirt(
 ): Skirt.Result<Skirt.ICut> {
   const errors: IAutoMovieArchetypeError[] = [];
   const hipDrop = waist.center.y - hip.center.y;
-  for (const name of ["frontLeft", "frontRight", "backLeft", "backRight"] as const) {
+  for (
+    const name of
+    ["frontLeft", "frontRight", "backLeft", "backRight"] as const
+  ) {
     for (const [level, section] of [["waist", waist], ["hip", hip]] as const)
       if (!(section[name] > 0 && Number.isFinite(section[name])))
         errors.push(skirtError(level + "." + name, section[name], "a positive measured arc"));
@@ -27,7 +33,9 @@ export function sizeSkirt(
     }
   }
   if (errors.length) return { success: false, value: null, errors };
-  function quarter(name: "frontLeft" | "frontRight" | "backLeft" | "backRight"): Skirt.IQuarter {
+  function quarter(
+    name: "frontLeft" | "frontRight" | "backLeft" | "backRight",
+  ): Skirt.IQuarter {
     const { centre, depth, waistEase, hipEase } = style[name];
     const band = waist[name] + waistEase;
     let width = hip[name] + hipEase;
@@ -36,22 +44,31 @@ export function sizeSkirt(
       // Below the apex the whole intake is open. The side seam sets
       // the additional width at each station relative to the hip.
       if (drop >= depth)
-        width = Math.max(width, section[name] + ease[name] + style.flare * (1 - drop / hipDrop));
+        width =
+          Math.max(width, section[name] + ease[name] + style.flare * (1 - drop / hipDrop));
     }
     // Near the waist an arbitrarily small drop cannot identify a hip
     // width. Check the prescribed dart instead of amplifying the error.
     for (const [i, { section, ease }] of (style.profile ?? []).entries()) {
       const drop = waist.center.y - section.center.y;
       if (drop >= depth) continue;
-      const sewn = band + style.flare * drop / hipDrop + (width - band - style.flare) * drop / depth;
+      const sewn = band +
+        style.flare * drop / hipDrop +
+        (width -
+        band -
+        style.flare) * drop / depth;
       const required = section[name] + ease[name];
       if (sewn < required) errors.push(skirtError("profile[" + i + "]." + name,
         { drop, sewn, required }, "a dart depth and intake that admit this eased arc"));
     }
     return { centre, depth, waist: band, hip: width };
   }
-  const quarters = { frontLeft: quarter("frontLeft"), frontRight: quarter("frontRight"),
-    backLeft: quarter("backLeft"), backRight: quarter("backRight") };
+  const quarters = {
+    frontLeft: quarter("frontLeft"),
+    frontRight: quarter("frontRight"),
+    backLeft: quarter("backLeft"),
+    backRight: quarter("backRight"),
+  };
   if (errors.length) return { success: false, value: null, errors };
   return draftSkirt({ ...style, hipDrop, ...quarters });
 }

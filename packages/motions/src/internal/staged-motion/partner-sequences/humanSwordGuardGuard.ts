@@ -155,7 +155,9 @@ export const humanSwordGuardGuard: IStagedBladeLaw<IAutoMovieMotionHumanSwordGua
                 unit: "m",
               },
             ],
-            path: (values: readonly number[]): (() => IAutoMovieMotionHumanStrikingHeld.IHandFrame) => {
+            path: (
+              values: readonly number[],
+            ): (() => IAutoMovieMotionHumanStrikingHeld.IHandFrame) => {
               const stood: IAutoMovieMotionHumanStrikingHeld.IHandFrame =
                 posed(values[0]!);
               return (): IAutoMovieMotionHumanStrikingHeld.IHandFrame =>

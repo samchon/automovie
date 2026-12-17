@@ -1,6 +1,5 @@
-import type { IAutoMovieExportOutcome } from "@automovie/interface";
-
 import { AutoMovieCoreText } from "@automovie/core";
+import type { IAutoMovieExportOutcome } from "@automovie/interface";
 
 /** Order addresses by their original components, never by an escaped path. */
 export function compareExportOutcomes(

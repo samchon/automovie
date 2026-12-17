@@ -20,7 +20,9 @@ import { humanResultReason } from "../../result/humanResultReason";
  *   query point.
  * @returns Native transverse radius in calibration mm.
  */
-export function humanHeadDomeHostRadius(host: IAutoMovieHumanHeadDomeHost.IHost): number {
+export function humanHeadDomeHostRadius(
+  host: IAutoMovieHumanHeadDomeHost.IHost,
+): number {
   const inputsResult = AutoMovieCoreLoftViewRead.values(
     host.source,
     host.station,

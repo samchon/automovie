@@ -62,7 +62,8 @@ export function createRecoveryCameraMap(
       [charts[0]!, charts[1]!],
       checkpoint,
     );
-  if (!seeded.success && seeded.value === null) return { ...seeded, value: null };
+  if (!seeded.success && seeded.value === null)
+    return { ...seeded, value: null };
   const seed: IAutoMovieRecoveryCameraPairEstimate = seeded.value!;
   const linkage: ReturnType<typeof linkRecoveryCameraTracks> = linkRecoveryCameraTracks(
     features,

@@ -16,6 +16,7 @@ import { refuseGeometry } from "../geometry-result/refuseGeometry";
 import { carrySolidBlendRail } from "../solid-blending/carrySolidBlendRail";
 import { raiseSolidBlendGuide } from "../solid-blending/raiseSolidBlendGuide";
 import type { ISolidGridReadings } from "../solid-chart-mesh/ISolidGridReadings";
+import type { IRealizationProfiler } from "../solid-construction/IRealizationProfiler";
 import { solidCycleCopy } from "../solid-cycle/solidCycleCopy";
 import type { ISolidJoinComposeScope } from "../solid-join/ISolidJoinComposeScope";
 import { solidBlendChainOf } from "../solid-join/solidBlendChainOf";
@@ -25,10 +26,9 @@ import { solidJoinCreate } from "../solid-join/solidJoinCreate";
 import { solidMergeCreate } from "../solid-join/solidMergeCreate";
 import { solidMeshWriteOwner } from "../solid-mesh/solidMeshWriteOwner";
 import { solidMeshWriteVertex } from "../solid-mesh/solidMeshWriteVertex";
-import { solidSurfacePoint } from "../solid-trace/solidSurfacePoint";
 import { solidClipRail } from "../solid-rail/solidClipRail";
 import { solidClipTrim } from "../solid-rail/solidClipTrim";
-import type { IRealizationProfiler } from "../solid-construction/IRealizationProfiler";
+import { solidSurfacePoint } from "../solid-trace/solidSurfacePoint";
 import type { IPreparedSolidBodyBand } from "./IPreparedSolidBodyBand";
 import { solidBodyMergeAtlas } from "./solidBodyMergeAtlas";
 import { solidBodyMergeReverses } from "./solidBodyMergeReverses";
@@ -197,7 +197,9 @@ export function solidBodyMergeMerge(
      * Accepted join whose original callbacks supply the rails.
      */
     join = created.join;
-    function prepareBand(join: IAutoMovieSolidJoin.IJoin): IAutoMovieResult<IPreparedSolidBodyBand, IAutoMovieGeometryError, null> {
+    function prepareBand(
+      join: IAutoMovieSolidJoin.IJoin,
+    ): IAutoMovieResult<IPreparedSolidBodyBand, IAutoMovieGeometryError, null> {
       const blend = solidBlendChainOf(input.name, join, input.count);
       if (blend === null)
         return refuseGeometry("construction", "a column of the blend has no rail", {
@@ -210,8 +212,10 @@ export function solidBodyMergeMerge(
         input.kind === "merge" && blend.parameter === "arc"
           ? carrySolidBlendRail(blendSurface, blend, host.faces, partSurface)
           : null;
-      if (carriedResult !== null && !carriedResult.success) return carriedResult;
-      const carried: IPreparedSolidBodyBand["carried"] = carriedResult?.value ?? null;
+      if (carriedResult !== null && !carriedResult.success)
+        return carriedResult;
+      const carried: IPreparedSolidBodyBand["carried"] = carriedResult?.value ??
+        null;
       const registered = carried?.surface ?? blendSurface;
       const guide =
         input.interiorGuide === undefined
@@ -239,7 +243,8 @@ export function solidBodyMergeMerge(
             op,
             (): ReturnType<typeof prepareBand> => prepareBand(join),
           );
-    if (!prepared.success) return fail("blend surface", readGeometryFailureReason(prepared), prepared);
+    if (!prepared.success)
+      return fail("blend surface", readGeometryFailureReason(prepared), prepared);
     band = prepared.value;
     // The co-normal repair can fold after the original column check. Try the
     // same contact with the lean in its receiving chart. The sampled normals
@@ -250,7 +255,8 @@ export function solidBodyMergeMerge(
       joinInput.parameter.lean === true &&
       band.carried?.minimumRows !== undefined
     ) {
-      if (profiler !== undefined) profiler.record.counters.mergeReverseChecks += 1;
+      if (profiler !== undefined)
+        profiler.record.counters.mergeReverseChecks += 1;
       const reversed =
         profiler === undefined
           ? solidBodyMergeReverses(
@@ -273,7 +279,8 @@ export function solidBodyMergeMerge(
                   readings,
                 ),
             );
-      if (!reversed.success) return fail("blend surface", readGeometryFailureReason(reversed), reversed);
+      if (!reversed.success)
+        return fail("blend surface", readGeometryFailureReason(reversed), reversed);
       if (reversed.value) {
         if (profiler !== undefined)
           profiler.record.counters.mergeReverseRetries += 1;
@@ -520,7 +527,9 @@ export function solidBodyMergeMerge(
     kind: blend.part.kind,
     ...(carried === null ? {} : { exact: carried.end.owner }),
     vertices: partVertices,
-    chart: blend.part.chart.map((c: AutoMovieVector2Tuple): AutoMovieVector2Tuple => [
+    chart: blend.part.chart.map((
+      c: AutoMovieVector2Tuple,
+    ): AutoMovieVector2Tuple => [
       c[0],
       c[1],
     ]),
@@ -564,7 +573,8 @@ export function solidBodyMergeMerge(
               carried?.start.owner,
             ),
         );
-  if (!clipped.success) return fail("trim", readGeometryFailureReason(clipped), clipped);
+  if (!clipped.success)
+    return fail("trim", readGeometryFailureReason(clipped), clipped);
   const published: IAutoMovieSolidBlendChain.IBlend =
     guidedSurface === blendSurface
       ? blend

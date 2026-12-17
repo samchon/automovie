@@ -16,7 +16,9 @@ export function collectRequiredBones(
   unseen.delete("hips");
   if (props.contacts?.enabled !== false && props.contacts?.plants?.length)
     for (const chain of AutoMovieCoreHumanoidLegChains)
-      if (props.contacts.plants.some(({ foot }): boolean => foot === chain.effector)) {
+      if (
+        props.contacts.plants.some(({ foot }): boolean => foot === chain.effector)
+      ) {
         unseen.delete(chain.upper);
         unseen.delete(chain.lower);
         unseen.delete(chain.effector);

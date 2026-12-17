@@ -6,7 +6,9 @@ import type {
 import type { IFlightLaunch } from "./IFlightLaunch";
 
 /** Place an elapsed leg on the film clock while preserving both endpoint rates. */
-export function projectFlightLaunch(leg: IFlightLaunch): IAutoMovieMotionFlightReader {
+export function projectFlightLaunch(
+  leg: IFlightLaunch,
+): IAutoMovieMotionFlightReader {
   const start: number = leg.placement.offset;
   const end: number = leg.closing;
   return {

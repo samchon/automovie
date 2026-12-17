@@ -34,11 +34,17 @@ export function boundRotatedPhysicalBox(
   const wy: number = 2 * qw * qy;
   const wz: number = 2 * qw * qz;
   const ex: number =
-    Math.abs(1 - yy - zz) * hx + Math.abs(xy - wz) * hy + Math.abs(xz + wy) * hz;
+    Math.abs(1 - yy - zz) * hx +
+      Math.abs(xy - wz) * hy +
+      Math.abs(xz + wy) * hz;
   const ey: number =
-    Math.abs(xy + wz) * hx + Math.abs(1 - xx - zz) * hy + Math.abs(yz - wx) * hz;
+    Math.abs(xy + wz) * hx +
+      Math.abs(1 - xx - zz) * hy +
+      Math.abs(yz - wx) * hz;
   const ez: number =
-    Math.abs(xz - wy) * hx + Math.abs(yz + wx) * hy + Math.abs(1 - xx - yy) * hz;
+    Math.abs(xz - wy) * hx +
+      Math.abs(yz + wx) * hy +
+      Math.abs(1 - xx - yy) * hz;
   if (ex < Infinity && ey < Infinity && ez < Infinity) {
     const cx: number = center.x;
     const cy: number = center.y;

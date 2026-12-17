@@ -34,8 +34,8 @@ export async function sealWorldRoot(
     path.relative(root, path.resolve(root, file)).split(path.sep).join("/"),
   );
   const before: string[] = await Promise.all(
-    names.map(
-      (name: string): Promise<string> => hashFile(path.join(root, name)),
+    names.map((name: string): Promise<string> =>
+      hashFile(path.join(root, name)),
     ),
   );
   const manifestFile: string = path.join(root, "package.json");

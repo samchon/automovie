@@ -42,7 +42,9 @@ export function extendHumanLidShares(
     side.vertices.forEach((v: number, i: number): void => {
       const node: number = coincident[v]!;
       const owner: string = owners[coordinates[3 * v]!]!;
-      if ((owner === "trunk" || owner === "head.mass") && side.gaps[i]! > side.marginGap && mesh.indices.length !== 0) {
+      if (
+        (owner === "trunk" || owner === "head.mass") && side.gaps[i]! > side.marginGap && mesh.indices.length !== 0
+      ) {
         face.push(v);
         free[node] = 1;
       } else if (!fixed.has(node)) fixed.set(node, v);

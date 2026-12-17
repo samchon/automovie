@@ -7,8 +7,12 @@ import type {
 import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 
 /** Read the subject named by a gripped site. */
-export function propOf(target: IAutoMovieMotionFrameTargetSite, filmTime?: number): IAutoMovieResult<string, IAutoMovieMotionError, null> {
-  if (target.entity !== undefined) return { success: true, value: target.entity };
+export function propOf(
+  target: IAutoMovieMotionFrameTargetSite,
+  filmTime?: number,
+): IAutoMovieResult<string, IAutoMovieMotionError, null> {
+  if (target.entity !== undefined)
+    return { success: true, value: target.entity };
   return refuseHumanMotion(
     {
       kind: "reach",

@@ -63,14 +63,7 @@ export function prepareHumanArmOvershoot(
     rival?: IAutoMovieVector3,
     hint?: IAutoMovieVector3,
   ): ((elbow: IAutoMovieVector3, wrist: IAutoMovieVector3) => number) =>
-    prepareCandidates(
-      radius,
-      upperArm,
-      goal,
-      roomOf(shapes),
-      rival,
-      hint,
-    );
+    prepareCandidates(radius, upperArm, goal, roomOf(shapes), rival, hint);
 }
 
 /**
@@ -121,7 +114,10 @@ function prepareCandidates(
   // A nested query must not overwrite the near list of its caller.
   const sharedNear: IShapeReader[] = new Array<IShapeReader>(shapeCount);
   const taper: readonly [number, number] = [radius, 0];
-  const crossover: number = Math.min(1, AutoMovieCoreFilmTolerance.SELF / radius);
+  const crossover: number = Math.min(
+    1,
+    AutoMovieCoreFilmTolerance.SELF / radius,
+  );
   let busy: boolean = false;
   return (elbow: IAutoMovieVector3, wrist: IAutoMovieVector3): number => {
     const ownShared: boolean = !busy;
@@ -206,7 +202,8 @@ function prepareCandidates(
         for (let i: number = 0; i < nearCount; ++i) {
           const { shape, distance, beyond }: IShapeReader = near[i]!;
           const mayGraze: boolean = !shape.free && !beyond(wrist, MARGIN);
-          const mayRest: boolean = shape.rest && !beyond(wrist, pressed + MARGIN);
+          const mayRest: boolean = shape.rest &&
+            !beyond(wrist, pressed + MARGIN);
           if (!mayGraze && !mayRest) continue;
           const clearance: number = distance(wrist, wrist);
           if (mayGraze && clearance < grazing) grazing = clearance;
@@ -222,7 +219,11 @@ function prepareCandidates(
       const reach: number = Math.sqrt(segLenSq) * crossover;
       for (let i: number = 0; i < nearCount; ++i) {
         const { shape, distance, beyond }: IShapeReader = near[i]!;
-        const allowance: number = shape.rest ? resting : shape.free ? 0 : grazing;
+        const allowance: number = shape.rest
+          ? resting
+          : shape.free
+            ? 0
+            : grazing;
         if (pressed > 0) {
           const shaft: number = allowance === 0
             ? pressed - distance(elbow, wrist)

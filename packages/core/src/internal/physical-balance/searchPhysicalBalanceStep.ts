@@ -16,7 +16,8 @@ export function searchPhysicalBalanceStep(
   if (preparePhysicalBalanceExcess(after(longest))(xi) > 0) return longest;
   while (far - near > PHYSICAL_BALANCE_SETTLED_DISTANCE) {
     const middle: number = (near + far) / 2;
-    if (preparePhysicalBalanceExcess(after(step(middle)))(xi) <= 0) far = middle;
+    if (preparePhysicalBalanceExcess(after(step(middle)))(xi) <= 0)
+      far = middle;
     else near = middle;
   }
   return step(far);

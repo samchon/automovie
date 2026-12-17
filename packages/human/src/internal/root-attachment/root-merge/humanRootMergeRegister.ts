@@ -5,11 +5,12 @@ import type {
   IAutoMovieLoftSectionFrame,
   IAutoMovieViewAxis,
 } from "@automovie/interface";
-import type { IHumanConicLoftResolver } from "../../conic/conic-loft/IHumanConicLoftResolver";
+
+import type { AutoMovieHumanRootMerge } from "../../../generation/anatomy/AutoMovieHumanRootMerge";
 import { AutoMovieHumanConicLoft } from "../../../generation/body/surface/AutoMovieHumanConicLoft";
 import { AutoMovieHumanConicSection } from "../../../generation/body/surface/AutoMovieHumanConicSection";
+import type { IHumanConicLoftResolver } from "../../conic/conic-loft/IHumanConicLoftResolver";
 import type { IHumanConstructionPhaseTimer } from "../../construction-cache/IHumanConstructionPhaseTimer";
-import type { AutoMovieHumanRootMerge } from "../../../generation/anatomy/AutoMovieHumanRootMerge";
 import type { HumanRootCast } from "./HumanRootCast";
 import { prepareHumanRootCast } from "./prepareHumanRootCast";
 import { solveHumanRootShoulder } from "./solveHumanRootShoulder";
@@ -40,7 +41,9 @@ export function humanRootMergeRegister(
   const offsets: IAutoMovieHumanConicSection.IOffsetsResult =
     AutoMovieHumanConicSection.offsets(child.layout);
   let section: ReturnType<typeof AutoMovieHumanConicSection.prepare> | undefined;
-  function resolve(fields: readonly number[]): IAutoMovieHumanConicSection.IChain {
+  function resolve(
+    fields: readonly number[],
+  ): IAutoMovieHumanConicSection.IChain {
     section ??= AutoMovieHumanConicSection.prepare(child.layout);
     return section(fields);
   }

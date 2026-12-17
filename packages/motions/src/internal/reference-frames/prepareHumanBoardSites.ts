@@ -16,7 +16,9 @@ export function prepareHumanBoardSites(
   first: string,
   second: string,
   missing?: string[],
-): ((film: number) => IAutoMovieResult<IHumanBoardSites, IAutoMovieMotionError, null>) | undefined {
+): ((
+  film: number,
+) => IAutoMovieResult<IHumanBoardSites, IAutoMovieMotionError, null>) | undefined {
   type IBoardSites = IAutoMovieResult<IHumanBoardSites, IAutoMovieMotionError, null>;
   const sites: readonly IAutoMovieAffordance[] = board.prop.affordances ?? [];
   const a: IAutoMovieAffordance | undefined = sites.find(

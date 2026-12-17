@@ -1,16 +1,16 @@
-import type { IAutoMovieMotionHumanClinch } from "../templates/interaction/IAutoMovieMotionHumanClinch";
+import type { IAutoMovieMotionHumanStep } from "../foot/IAutoMovieMotionHumanStep";
 import type { IAutoMovieMotionHumanCloseStrike } from "../templates/activity/IAutoMovieMotionHumanCloseStrike";
+import type { IAutoMovieMotionHumanLungeGrab } from "../templates/activity/IAutoMovieMotionHumanLungeGrab";
+import type { IAutoMovieMotionHumanPunch } from "../templates/activity/IAutoMovieMotionHumanPunch";
+import type { IAutoMovieMotionHumanStageProp } from "../templates/activity/IAutoMovieMotionHumanStageProp";
+import type { IAutoMovieMotionHumanStagger } from "../templates/expression/IAutoMovieMotionHumanStagger";
+import type { IAutoMovieMotionHumanClinch } from "../templates/interaction/IAutoMovieMotionHumanClinch";
 import type { IAutoMovieMotionHumanCrouch } from "../templates/interaction/IAutoMovieMotionHumanCrouch";
 import type { IAutoMovieMotionHumanDisarm } from "../templates/interaction/IAutoMovieMotionHumanDisarm";
 import type { IAutoMovieMotionHumanGive } from "../templates/interaction/IAutoMovieMotionHumanGive";
 import type { IAutoMovieMotionHumanGrapple } from "../templates/interaction/IAutoMovieMotionHumanGrapple";
 import type { IAutoMovieMotionHumanHostageHold } from "../templates/interaction/IAutoMovieMotionHumanHostageHold";
 import type { IAutoMovieMotionHumanLieDown } from "../templates/interaction/IAutoMovieMotionHumanLieDown";
-import type { IAutoMovieMotionHumanLungeGrab } from "../templates/activity/IAutoMovieMotionHumanLungeGrab";
-import type { IAutoMovieMotionHumanPunch } from "../templates/activity/IAutoMovieMotionHumanPunch";
-import type { IAutoMovieMotionHumanStageProp } from "../templates/activity/IAutoMovieMotionHumanStageProp";
-import type { IAutoMovieMotionHumanStagger } from "../templates/expression/IAutoMovieMotionHumanStagger";
-import type { IAutoMovieMotionHumanStep } from "../foot/IAutoMovieMotionHumanStep";
 import type { IAutoMovieMotionHumanTouch } from "../templates/interaction/IAutoMovieMotionHumanTouch";
 
 /**

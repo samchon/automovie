@@ -9,8 +9,8 @@ import type {
 
 import { prepareHumanArmAnglesAngles } from "../arm-placement/prepareHumanArmAnglesAngles";
 import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "../body-kinematics/HUMAN_ARM_TRAJECTORY_TOLERANCE";
-import { prepareFit } from "../body-kinematics/prepare-human-grasp-search/prepareFit";
 import type { GraspTrial } from "../body-kinematics/prepare-human-grasp-search/GraspTrial";
+import { prepareFit } from "../body-kinematics/prepare-human-grasp-search/prepareFit";
 import { HUMAN_CONTACT_TURN_STEP } from "../contact-freedom/HUMAN_CONTACT_TURN_STEP";
 import { humanFreedomChoiceTurns } from "../contact-freedom/humanFreedomChoiceTurns";
 import type { IGraspDemand } from "../grasp/IGraspDemand";
@@ -53,7 +53,10 @@ export function prepareStirTurn(
   left: IAutoMovieVector3;
   inward: IAutoMovieVector3;
 }) => { pose: IToolWork; demands: IGraspDemand[]; error: number; roll: number } {
-  const key: ReturnType<typeof prepareGraspDemandKey> = prepareGraspDemandKey(body, side);
+  const key: ReturnType<typeof prepareGraspDemandKey> = prepareGraspDemandKey(
+    body,
+    side,
+  );
   let fit: ReturnType<typeof prepareFit> | undefined;
   const down: IAutoMovieVector3 = { x: 0, y: -1, z: 0 };
   const around = AutoMovieCoreQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 });
@@ -64,7 +67,8 @@ export function prepareStirTurn(
   const bound: number = HUMAN_ARM_TRAJECTORY_TOLERANCE / 1000;
   return (stir) => {
     const { posture, tool, work, forward, left, inward } = stir;
-    const retain = stir.trial && prepareGraspTrial(body, side, posture, stir.trial);
+    const retain = stir.trial &&
+      prepareGraspTrial(body, side, posture, stir.trial);
     const posed: ReturnType<typeof prepareToolPosed> = prepareToolPosed({
       line: tool.axis,
       guide: toolTangent(PALM, tool.axis, FORWARD),
@@ -72,35 +76,44 @@ export function prepareStirTurn(
       on: work.on,
       forward,
     });
-    function knots(turned: IAutoMovieVector3): { pose: IToolWork; demands: IGraspDemand[] } {
+    function knots(
+      turned: IAutoMovieVector3,
+    ): { pose: IToolWork; demands: IGraspDemand[] } {
       const pose: IToolWork = posed(down, turned);
-      const cycle: ReturnType<typeof prepareUseToolCycle> = prepareUseToolCycle({
-        kind: "stir",
-        turn: undefined,
-        pose,
-        m: body.measure,
-        work,
-        forward,
-        left,
-      });
+      const cycle: ReturnType<typeof prepareUseToolCycle> = prepareUseToolCycle(
+        {
+          kind: "stir",
+          turn: undefined,
+          pose,
+          m: body.measure,
+          work,
+          forward,
+          left,
+        },
+      );
       return {
         pose,
-        demands: Array.from({ length: KNOTS }, (_: unknown, index: number): IGraspDemand => {
-          const at = cycle(index / KNOTS);
-          return {
-            posture,
-            tool,
-            frame: { point: at.grip, rotation: at.rotation },
-            back: 0,
-            bound,
-          };
-        }),
+        demands: Array.from(
+          { length: KNOTS },
+          (_: unknown, index: number): IGraspDemand => {
+            const at = cycle(index / KNOTS);
+            return {
+              posture,
+              tool,
+              frame: { point: at.grip, rotation: at.rotation },
+              back: 0,
+              bound,
+            };
+          },
+        ),
       };
     }
     let least = Infinity;
     let best: (ReturnType<typeof knots> & { error: number; roll: number }) | undefined;
     for (const roll of turns) {
-      const attempt = knots(AutoMovieCoreQuaternion.rotateVector(around(roll), inward));
+      const attempt = knots(
+        AutoMovieCoreQuaternion.rotateVector(around(roll), inward),
+      );
       let error = 0;
       let wrist = 0;
       for (const demand of attempt.demands) {
@@ -108,7 +121,8 @@ export function prepareStirTurn(
         const result = stir.trial !== undefined
           ? stir.trial(goal)
           : (fit ??= prepareFit(body, side))(goal, undefined, false, true);
-        error = Number.isFinite(result.judged) ? Math.max(error, result.judged) : Infinity;
+        error =
+          Number.isFinite(result.judged) ? Math.max(error, result.judged) : Infinity;
         if (best && error > bound && error >= best.error) break;
         wrist = Math.max(wrist, Math.hypot(...angles(result.pose).hand));
         if (!Number.isFinite(wrist)) {

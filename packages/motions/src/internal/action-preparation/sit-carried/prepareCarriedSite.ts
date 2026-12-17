@@ -8,8 +8,13 @@ import type { prepareHumanPropSite } from "../../object-articulation/prepareHuma
 export function prepareCarriedSite(
   reader: IHumanPerformancePropMaterialReader,
   id: string,
-): ((film: number, carrier?: IAutoMovieRigidTransform) => ReturnType<ReturnType<typeof prepareHumanPropSite>>) | undefined {
-  const site: ReturnType<typeof prepareHumanPropSite> | undefined = reader.prepareSite?.(id);
+): ((
+  film: number,
+  carrier?: IAutoMovieRigidTransform,
+) => ReturnType<ReturnType<typeof prepareHumanPropSite>>) | undefined {
+  const site: ReturnType<typeof prepareHumanPropSite> | undefined = reader.prepareSite?.(
+    id,
+  );
   if (site === undefined) return undefined;
   // A custom site reader owns its entire sample and accepts only the clock.
   if (reader[HUMAN_PERFORMANCE_PROP_MATERIAL] === undefined)

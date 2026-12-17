@@ -10,7 +10,8 @@ export function ballisticPrepareDragCoast(
   speed: number,
   k: number,
 ): (t: number) => AutoMovieCoreMotionBallistic.ICoast {
-  if (k === 0) return (t: number): AutoMovieCoreMotionBallistic.ICoast => ({ speed, distance: speed * t });
+  if (k === 0)
+    return (t: number): AutoMovieCoreMotionBallistic.ICoast => ({ speed, distance: speed * t });
   const rate: number = k * speed;
   return (t: number): AutoMovieCoreMotionBallistic.ICoast => {
     const spread: number = 1 + rate * t;

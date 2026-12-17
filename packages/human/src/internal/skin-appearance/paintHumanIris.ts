@@ -25,15 +25,24 @@ export function paintHumanIris(
 ): Float32Array {
   let equator: number = 0;
   for (let v: number = 0; v < positions.length; v += 3)
-    equator = Math.max(equator, Math.hypot(positions[v + 1]!, positions[v + 2]!));
-  if (!(equator > 0)) throw new RangeError("An iris needs a globe with a positive radius.");
+    equator =
+      Math.max(equator, Math.hypot(positions[v + 1]!, positions[v + 2]!));
+  if (!(equator >
+    0))
+    throw new RangeError("An iris needs a globe with a positive radius.");
   const limbus: number =
-    (humanEyeGlobeDimensions.limbusRadius * equator) / humanEyeGlobeDimensions.radial;
+    (humanEyeGlobeDimensions.limbusRadius *
+      equator) /
+      humanEyeGlobeDimensions.radial;
   const pupil: number =
     humanEyeGlobeDimensions.pupilRadius / humanEyeGlobeDimensions.limbusRadius;
   let inside: number = 0;
   for (let v: number = 0; v < positions.length; v += 3)
-    if (positions[v]! > 0 && Math.hypot(positions[v + 1]!, positions[v + 2]!) < limbus) ++inside;
+    if (
+      positions[v]! > 0 &&
+      Math.hypot(positions[v + 1]!, positions[v + 2]!) < limbus
+    )
+      ++inside;
   // Each vertex stands for an equal share of the unit iris disc.
   const pixel: number = Math.sqrt(Math.PI / Math.max(1, inside));
   const factors: Float32Array = new Float32Array(positions.length).fill(1);

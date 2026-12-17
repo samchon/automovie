@@ -8,12 +8,16 @@ import { profileEquineEarProfiles } from "./profileEquineEarProfiles";
  * breadth.
  */
 export function horseEquineEarProfiles(): AutoMovieArchetypeQuadrupedEars.IProfile {
-  const count: number = EQUINE_EAR_PROFILES_HORSE.males + EQUINE_EAR_PROFILES_HORSE.females;
+  const count: number = EQUINE_EAR_PROFILES_HORSE.males +
+    EQUINE_EAR_PROFILES_HORSE.females;
   const height: number =
-    (EQUINE_EAR_PROFILES_HORSE.males * EQUINE_EAR_PROFILES_HORSE.withers[0] + EQUINE_EAR_PROFILES_HORSE.females * EQUINE_EAR_PROFILES_HORSE.withers[1]) /
+    (EQUINE_EAR_PROFILES_HORSE.males * EQUINE_EAR_PROFILES_HORSE.withers[0] +
+      EQUINE_EAR_PROFILES_HORSE.females * EQUINE_EAR_PROFILES_HORSE.withers[1]) /
     count;
   const length: number =
-    (EQUINE_EAR_PROFILES_HORSE.males * EQUINE_EAR_PROFILES_HORSE.length[0] + EQUINE_EAR_PROFILES_HORSE.females * EQUINE_EAR_PROFILES_HORSE.length[1]) / count;
+    (EQUINE_EAR_PROFILES_HORSE.males * EQUINE_EAR_PROFILES_HORSE.length[0] +
+      EQUINE_EAR_PROFILES_HORSE.females * EQUINE_EAR_PROFILES_HORSE.length[1]) /
+      count;
   return profileEquineEarProfiles(
     height,
     length,

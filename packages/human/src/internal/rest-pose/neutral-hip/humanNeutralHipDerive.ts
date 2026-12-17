@@ -55,7 +55,11 @@ export function humanNeutralHipDerive(
 
   // The bind's own abduction in the frontal plane bounds the scan.
   const limit: number = (Math.atan2(s * bind[2], -bind[1]) * 180) / Math.PI;
-  for (let degrees: number = 0; degrees < limit; degrees += HUMAN_NEUTRAL_HIP_STEP) {
+  for (
+    let degrees: number = 0;
+    degrees < limit;
+    degrees += HUMAN_NEUTRAL_HIP_STEP
+  ) {
     const turn: AutoMovieQuaternionTuple = humanNeutralTurnArc(
       bind,
       target(degrees),

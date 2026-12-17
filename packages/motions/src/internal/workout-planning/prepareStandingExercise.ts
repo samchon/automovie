@@ -74,7 +74,8 @@ export function prepareStandingExercise(
   if (!repetitions.success) return repetitions;
   const count: number = repetitions.value;
   const pace: IStandingExerciseTempo = STANDING_EXERCISE_TEMPI[params.kind];
-  const tempo: IAutoMovieMotionHumanExercise.ITempo = params.tempo ?? pace.tempo;
+  const tempo: IAutoMovieMotionHumanExercise.ITempo = params.tempo ??
+    pace.tempo;
   for (const [axis, value] of Object.entries(tempo)) {
     const span: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange(
       `tempo.${axis}`,
@@ -115,16 +116,23 @@ export function prepareStandingExercise(
   const alternate: IStandingExerciseRow["alternate"] = row.alternate;
   // The cues of the even repetitions, where an alternating row mirrors.
   const even: ReadonlySet<string> = new Set(
-    Array.from({ length: Math.floor(count / 2) }, (_: unknown, i: number): number => 2 * (i + 1))
+    Array.from({ length: Math.floor(count / 2) }, (
+      _: unknown,
+      i: number,
+    ): number => 2 * (i + 1))
       .flatMap((n: number): string[] =>
-        row.steps.flatMap(({ leave, arrive }: IStandingExerciseRow.Step): string[] => [`${leave}${n}`, `${arrive}${n}`]),
+        row.steps.flatMap((
+          { leave, arrive }: IStandingExerciseRow.Step,
+        ): string[] => [`${leave}${n}`, `${arrive}${n}`]),
       ),
   );
   // The body moves through a take-off and a landing, and stops at every
   // other key.
   const moving: ReadonlySet<string> = new Set(
     (row.flights ?? []).flatMap(
-      ({ start, end }: IAutoMovieMotionHumanBase.ISupportFlight<string>): string[] => [
+      (
+        { start, end }: IAutoMovieMotionHumanBase.ISupportFlight<string>,
+      ): string[] => [
         start,
         end,
       ],
@@ -137,7 +145,8 @@ export function prepareStandingExercise(
       const timed: ReturnType<typeof value> = value(phases, time);
       if (!timed.success) return withContactWarnings(timed, repeated);
       posture = timed.value;
-    } else posture = alternate !== undefined && even.has(time) ? alternate(value) : value;
+    } else posture =
+      alternate !== undefined && even.has(time) ? alternate(value) : value;
     postures.push({ time, posture, stop: !moving.has(time) });
   }
   return withContactWarnings(prepareStandingExerciseSupport(context, {
@@ -148,7 +157,9 @@ export function prepareStandingExercise(
         // A foot that leaves its place as the act opens, or regains it as the
         // next repetition leaves, bears there for no time.
         contacts: row.contacts.filter(
-          ({ start = "start", end = "end" }: IAutoMovieMotionHumanBase.ISupportContact<string>): boolean =>
+          (
+            { start = "start", end = "end" }: IAutoMovieMotionHumanBase.ISupportContact<string>,
+          ): boolean =>
             phases.time(end) > phases.time(start),
         ),
         keys: postures,

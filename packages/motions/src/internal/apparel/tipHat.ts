@@ -12,10 +12,10 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanFrame } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanFrame";
 import { AutoMovieMotionHumanGrip } from "../../primitives/human/authoring/custody/AutoMovieMotionHumanGrip";
-import { AutoMovieMotionHumanPhases } from "../../primitives/human/authoring/timing/AutoMovieMotionHumanPhases";
+import { AutoMovieMotionHumanFrame } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanFrame";
 import { AutoMovieMotionHumanReach } from "../../primitives/human/authoring/reach/AutoMovieMotionHumanReach";
+import { AutoMovieMotionHumanPhases } from "../../primitives/human/authoring/timing/AutoMovieMotionHumanPhases";
 import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import { prepareHatGrip } from "./prepareHatGrip";
@@ -91,7 +91,8 @@ export function tipHat(
     side,
     target: brim,
   })(0);
-  if (!measured.success) return withContactWarnings(measured, admitted, opening);
+  if (!measured.success)
+    return withContactWarnings(measured, admitted, opening);
   const reach: number = measured.value.travel;
   const width: ReturnType<typeof AutoMovieMotionHumanGrip.width> = AutoMovieMotionHumanGrip.width(
     context,
@@ -100,7 +101,8 @@ export function tipHat(
       side,
     },
   );
-  if (!width.success) return withContactWarnings(width, admitted, opening, measured);
+  if (!width.success)
+    return withContactWarnings(width, admitted, opening, measured);
   const timed: ReturnType<typeof AutoMovieMotionHumanPhases.sequenceResult<string, string>> =
     AutoMovieMotionHumanPhases.sequenceResult(context, {
       phases: [
@@ -117,7 +119,8 @@ export function tipHat(
       ],
       names: { relax: "strokeEnd" },
     });
-  if (!timed.success) return withContactWarnings(timed, admitted, opening, measured, width);
+  if (!timed.success)
+    return withContactWarnings(timed, admitted, opening, measured, width);
   const prepared: ReturnType<typeof prepareHatGrip> = prepareHatGrip(context, {
     clocks: [timed.value],
     interrupts: {
@@ -171,5 +174,12 @@ export function tipHat(
       },
     ],
   });
-  return withContactWarnings(prepared, admitted, opening, measured, width, timed);
+  return withContactWarnings(
+    prepared,
+    admitted,
+    opening,
+    measured,
+    width,
+    timed,
+  );
 }

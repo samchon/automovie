@@ -49,8 +49,14 @@ export function fishBasket(
     undefined,
     { color: "#806342" },
   );
-  for (let index: number = 0; index < SCENIC_CONTAINER_CONSTRUCTION_OCTAGON.length; index++) {
-    const next: number = (index + 1) % SCENIC_CONTAINER_CONSTRUCTION_OCTAGON.length;
+  for (
+    let index: number = 0;
+    index < SCENIC_CONTAINER_CONSTRUCTION_OCTAGON.length;
+    index++
+  ) {
+    const next: number = (index +
+      1) %
+      SCENIC_CONTAINER_CONSTRUCTION_OCTAGON.length;
     builder.convex(
       `willow-panel-${index}`,
       [

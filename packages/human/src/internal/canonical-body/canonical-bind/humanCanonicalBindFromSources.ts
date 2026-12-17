@@ -43,7 +43,9 @@ import { humanNeckSourceOf } from "../../neck/neck-source/humanNeckSourceOf";
 export function humanCanonicalBindFromSources(
   original: IAutoMovieHumanBodySources.IOriginal,
 ): AutoMovieHumanCanonicalBind.IOutput {
-  const sex: AutoMovieHumanSex = original.trunkInputs.female ? "female" : "male";
+  const sex: AutoMovieHumanSex = original.trunkInputs.female
+    ? "female"
+    : "male";
   const stature: number = original.stature;
 
   // The neck's axis and the head's landmarks, before any neck or head curve.

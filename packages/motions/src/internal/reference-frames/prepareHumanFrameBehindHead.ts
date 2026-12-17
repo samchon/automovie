@@ -49,7 +49,9 @@ export function prepareHumanFrameBehindHead(
   context: IAutoMovieMotionHumanActionContext,
   side: AutoMovieHumanSide,
   turn: number,
-): (posture: IAutoMovieMotionHumanPosture) => IAutoMovieResult<IAutoMovieRigidTransform, IAutoMovieMotionError, null> {
+): (
+  posture: IAutoMovieMotionHumanPosture,
+) => IAutoMovieResult<IAutoMovieRigidTransform, IAutoMovieMotionError, null> {
   const body: IAutoMovieMotionHumanBody = context.body;
   const region: IAutoMovieHumanoidSurfaces.IFrame = readHumanBodySurfaceFrame(
     body,
@@ -81,7 +83,9 @@ export function prepareHumanFrameBehindHead(
     head: IAutoMovieResolvedBone["worldRotation"],
   ) => (normal: IAutoMovieVector3) => IAutoMovieVector3 =
     prepareFingersHumanBehindHead(side);
-  return (posture: IAutoMovieMotionHumanPosture): IAutoMovieResult<IAutoMovieRigidTransform, IAutoMovieMotionError, null> => {
+  return (
+    posture: IAutoMovieMotionHumanPosture,
+  ): IAutoMovieResult<IAutoMovieRigidTransform, IAutoMovieMotionError, null> => {
     const bones: IAutoMovieResolvedBones = posed(posture);
     const nape: IAutoMovieRigidTransform = back(bones[regionIndex]!);
     const head: IAutoMovieResolvedBone = bones[headIndex]!;

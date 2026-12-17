@@ -125,7 +125,9 @@ export function planHeader(
   );
   if (!direction.success) return withContactWarnings(direction, read, clock);
   const line: IAutoMovieVector3 = direction.value;
-  const behind: (distance: number) => IAutoMovieMotionFrameTarget = (distance: number): IAutoMovieMotionFrameTarget => ({
+  const behind: (distance: number) => IAutoMovieMotionFrameTarget = (
+    distance: number,
+  ): IAutoMovieMotionFrameTarget => ({
     type: "offset",
     of: centre,
     transform: {

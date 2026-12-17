@@ -34,7 +34,9 @@ export function prepareHumanLashMesh(
   const normals: Float32Array = new Float32Array(3 * vertexCount);
   const uvs: Float32Array = new Float32Array(2 * vertexCount);
   const bands: number = corners - 1;
-  const indices: Uint32Array = new Uint32Array(6 * set.count * segments * bands);
+  const indices: Uint32Array = new Uint32Array(
+    6 * set.count * segments * bands,
+  );
   let triangle: number = 0;
   for (let lash: number = 0; lash < set.count; ++lash) {
     const base: number = lash * perLash;
@@ -58,7 +60,9 @@ export function prepareHumanLashMesh(
   const cosines: Float64Array = new Float64Array(corners);
   const sines: Float64Array = new Float64Array(corners);
   for (let j: number = 0; j < corners; ++j) {
-    const angle: number = representation === "tube" ? (2 * Math.PI * j) / SIDES : 0;
+    const angle: number = representation === "tube"
+      ? (2 * Math.PI * j) / SIDES
+      : 0;
     cosines[j] = Math.cos(angle);
     sines[j] = representation === "tube" ? Math.sin(angle) : 2 * j - 1;
   }
@@ -70,9 +74,13 @@ export function prepareHumanLashMesh(
     for (const root of row.roots) {
       for (let k: number = 0; k < rings; ++k) {
         const x: number = k / segments;
-        const fall: number = x <= taperStart ? 0 : (x - taperStart) / (1 - taperStart);
+        const fall: number = x <= taperStart
+          ? 0
+          : (x - taperStart) / (1 - taperStart);
         radii[lash * rings + k] = root.radius * (1 - (1 - taper) * fall);
-        turns[lash * rings + k] = turnHumanLash(root.lift, root.curl, curvatureRatio, x);
+        turns[lash * rings +
+          k] =
+          turnHumanLash(root.lift, root.curl, curvatureRatio, x);
       }
       ++lash;
     }
@@ -85,7 +93,9 @@ export function prepareHumanLashMesh(
     indices,
     write(shafts: IHumanLashShafts): void {
       const { points, planes }: IHumanLashShafts = shafts;
-      if (points.length !== 3 * set.count * rings || planes.length !== 6 * set.count)
+      if (
+        points.length !== 3 * set.count * rings || planes.length !== 6 * set.count
+      )
         throw new RangeError("Lash shafts do not match the mesh");
       for (let index: number = 0; index < set.count; ++index) {
         const gx: number = planes[6 * index]!;

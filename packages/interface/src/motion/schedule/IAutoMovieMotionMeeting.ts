@@ -3,8 +3,8 @@ import type { IAutoMovieResult } from "../../errors/IAutoMovieResult";
 import type { IAutoMovieRigidTransform } from "../../geometry/primitive/IAutoMovieRigidTransform";
 import type { IAutoMovieVector3 } from "../../geometry/primitive/IAutoMovieVector3";
 import type { IAutoMoviePose } from "../../pose/IAutoMoviePose";
-import type { IAutoMovieMotionCoupling } from "./IAutoMovieMotionCoupling";
 import type { IAutoMovieMotionHumanFrame } from "../human/templates/interaction/IAutoMovieMotionHumanFrame";
+import type { IAutoMovieMotionCoupling } from "./IAutoMovieMotionCoupling";
 import type { IAutoMovieMotionMeetingRole } from "./IAutoMovieMotionMeetingRole";
 import type { IAutoMovieMotionMeetingTiming } from "./IAutoMovieMotionMeetingTiming";
 

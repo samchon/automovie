@@ -9,7 +9,9 @@ import type { IHumanGroupTranslationCell as ITranslationCell } from "./IHumanGro
  * Split a prepared translation curve into its polynomial cells; outside its
  * keys a member does not translate.
  */
-export function prepareHumanGroupCurveCells(curve: IAutoMovieMotionHumanPreparedCurve): ICurveCells {
+export function prepareHumanGroupCurveCells(
+  curve: IAutoMovieMotionHumanPreparedCurve,
+): ICurveCells {
   const find: (time: number) => number = prepareFindPreparedSegment(curve);
   const { times, degree, coefficients } = curve;
   const stride: number = degree + 1;

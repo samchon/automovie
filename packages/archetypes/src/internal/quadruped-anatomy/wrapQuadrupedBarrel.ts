@@ -12,7 +12,11 @@ import type { IQuadrupedBarrelWrap } from "./IQuadrupedBarrelWrap";
  * @param by The offset outside the surface, metres.
  * @returns The point's lateral and second coordinates about the centre.
  */
-export function wrapQuadrupedBarrel(section: IQuadrupedBarrelSection, angle: number, by: number): IQuadrupedBarrelWrap {
+export function wrapQuadrupedBarrel(
+  section: IQuadrupedBarrelSection,
+  angle: number,
+  by: number,
+): IQuadrupedBarrelWrap {
   const c: number = Math.cos(angle);
   const s: number = Math.sin(angle);
   const nx: number = section.halfDepth * c;

@@ -1,4 +1,7 @@
-import { AutoMovieCoreLoftSectionNative, AutoMovieCoreMath } from "@automovie/core";
+import {
+  AutoMovieCoreLoftSectionNative,
+  AutoMovieCoreMath,
+} from "@automovie/core";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieGeometryError,
@@ -73,7 +76,9 @@ export function humanGlutealConnectionCreate(
     });
   if (!section.success) return section;
   const read: typeof section.value = section.value;
-  function chordAt(phi: number): IAutoMovieResult<FootprintContact, IAutoMovieGeometryError, null> {
+  function chordAt(
+    phi: number,
+  ): IAutoMovieResult<FootprintContact, IAutoMovieGeometryError, null> {
     const sample: ReturnType<typeof read> = read(phi);
     if (!sample.success) return sample;
     const local: typeof sample.value = sample.value;
@@ -156,7 +161,11 @@ export function humanGlutealConnectionCreate(
         if (failure !== undefined) return failure;
       }
     }
-    if (Math.abs(lower) === Infinity || Math.abs(upper) === Infinity || upper <= lower)
+    if (
+      Math.abs(lower) === Infinity ||
+      Math.abs(upper) === Infinity ||
+      upper <= lower
+    )
       return humanResultFailure(
         `Gluteal footprint has no common internal AP root interval: [${lower}, ${upper}] mm.`,
         "$input.footprint",

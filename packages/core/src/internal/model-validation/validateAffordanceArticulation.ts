@@ -47,7 +47,9 @@ export function validateAffordanceArticulation(
 
     // Parts move only with a kind that travels, exist in the model and ride one articulation.
     if (affordance.parts !== undefined) {
-      if (!ARTICULATION_KINDS.includes(affordance.kind) && affordance.parts.length > 0)
+      if (
+        !ARTICULATION_KINDS.includes(affordance.kind) && affordance.parts.length > 0
+      )
         collector.push(
           "type",
           `${ap}.parts`,

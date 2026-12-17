@@ -1,8 +1,8 @@
+import type { IAutoMovieVector3 } from "../primitive/IAutoMovieVector3";
 import type { IAutoMovieSweep } from "./IAutoMovieSweep";
 import type { IAutoMovieSweepFrame } from "./IAutoMovieSweepFrame";
 import type { IAutoMovieSweepPath } from "./IAutoMovieSweepPath";
 import type { IAutoMovieSweepSection } from "./IAutoMovieSweepSection";
-import type { IAutoMovieVector3 } from "../primitive/IAutoMovieVector3";
 
 /**
  * A sweep compiled for evaluation, from `compileSweep`.

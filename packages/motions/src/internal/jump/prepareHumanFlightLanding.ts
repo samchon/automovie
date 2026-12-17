@@ -73,12 +73,19 @@ export function prepareHumanFlightLanding<Instant extends string>(
   const plane: number = support.value;
   if (props.on !== undefined && target !== undefined)
     for (const site of [target.left, target.right])
-      if (site?.type === "world" && Math.abs(site.transform.position.y - plane) > AutoMovieCoreFilmTolerance.SITE)
+      if (
+        site?.type === "world" &&
+        Math.abs(site.transform.position.y - plane) > AutoMovieCoreFilmTolerance.SITE
+      )
         return withContactWarnings(refuseFlightLanding("target", site, "the sole target must be on the named landing surface", context.offset + start), support);
   if (feet === "left" || feet === "right") {
     const other: AutoMovieHumanSide = feet === "left" ? "right" : "left";
     const site: IAutoMovieMotionHumanBase.IFootTargets[AutoMovieHumanSide] | undefined = target?.[feet];
-    if (target?.[other] !== undefined || (site !== undefined && site.type !== "world"))
+    if (
+      target?.[other] !== undefined ||
+      (site !== undefined &&
+      site.type !== "world")
+    )
       return refuseFlightLanding("target", target, "only the landing sole can have a fixed world target", context.offset + start);
     return withContactWarnings(
       prepareHumanFlightOneFootSupport(context, {
@@ -111,14 +118,17 @@ export function prepareHumanFlightLanding<Instant extends string>(
   const bones: IAutoMovieResolvedBones = preparePoseBones(body, [
     "leftFoot",
     "rightFoot",
-    ...(["ballLeft", "ballRight", "heelLeft", "heelRight"] as const).map((socket) => body.surfaces.sockets[socket].bone),
+    ...(["ballLeft", "ballRight", "heelLeft", "heelRight"] as const).map((
+      socket,
+    ) => body.surfaces.sockets[socket].bone),
   ])(
     prepareAssembleHumanPosture(body)(posture).pose,
   );
   const leftReading = foot("left");
   if (!leftReading.success) return withContactWarnings(leftReading, incoming);
   const rightReading = foot("right");
-  if (!rightReading.success) return withContactWarnings(rightReading, incoming, leftReading);
+  if (!rightReading.success)
+    return withContactWarnings(rightReading, incoming, leftReading);
   const left = leftReading.value;
   const right = rightReading.value;
   if (Math.abs(left.height - right.height) > AutoMovieCoreFilmTolerance.SITE)
@@ -139,7 +149,9 @@ export function prepareHumanFlightLanding<Instant extends string>(
     rightReading,
   );
 
-  function foot(side: AutoMovieHumanSide): IAutoMovieResult<IFlightLandingFoot, IAutoMovieMotionError, null> {
+  function foot(
+    side: AutoMovieHumanSide,
+  ): IAutoMovieResult<IFlightLandingFoot, IAutoMovieMotionError, null> {
     const bone: IAutoMovieResolvedBone = bones[AutoMovieCoreBoneIndex[`${side}Foot`]]!;
     const offset: IAutoMovieVector3 = prepareHumanFootOffset(body, side, "sole")();
     const shown: IAutoMovieVector3 = AutoMovieCoreVector3.add(
@@ -152,7 +164,10 @@ export function prepareHumanFlightLanding<Instant extends string>(
     const frame: IAutoMovieRigidTransform = site === undefined
       ? { position: { ...shown, y: plane }, rotation: bone.worldRotation }
       : site.transform;
-    if (isLevelFlightSupport(frame) && AutoMovieCoreVector3.distance(shown, frame.position) <= AutoMovieCoreFilmTolerance.SITE)
+    if (
+      isLevelFlightSupport(frame) &&
+      AutoMovieCoreVector3.distance(shown, frame.position) <= AutoMovieCoreFilmTolerance.SITE
+    )
       return { success: true, value: {
         ankle: AutoMovieCoreVector3.subtract(
           frame.position,
@@ -210,7 +225,9 @@ export function prepareHumanFlightLanding<Instant extends string>(
     };
   }
 
-  function point(socket: `${"ball" | "heel"}${"Left" | "Right"}`): IAutoMovieVector3 {
+  function point(
+    socket: `${"ball" | "heel"}${"Left" | "Right"}`,
+  ): IAutoMovieVector3 {
     const frame: IAutoMovieHumanoidSurfaces.IFrame = body.surfaces.sockets[socket];
     return AutoMovieCoreKinematics.prepareResolveAutoMovieHumanoidSurfacePoint(frame)(
       bones[AutoMovieCoreBoneIndex[frame.bone]]!,

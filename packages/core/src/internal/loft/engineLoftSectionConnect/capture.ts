@@ -34,7 +34,9 @@ export function capture(
   if (!admitted.success)
     return {
       ...admitted,
-      errors: admitted.errors.map((error: IAutoMovieGeometryError): IAutoMovieGeometryError => ({
+      errors: admitted.errors.map((
+        error: IAutoMovieGeometryError,
+      ): IAutoMovieGeometryError => ({
         ...error,
         reason: `Boundary of ${chain.name} at ${station} mm: ${error.reason}`,
       })),

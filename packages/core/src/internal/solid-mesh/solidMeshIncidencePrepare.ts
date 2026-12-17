@@ -105,7 +105,9 @@ export function solidMeshIncidencePrepare(
       positions.set(outgoing[k]!, k);
     }
   }
-  const next: number[] = halves.map((edge: ISolidMeshIncidenceHalfedge): number => {
+  const next: number[] = halves.map((
+    edge: ISolidMeshIncidenceHalfedge,
+  ): number => {
     const outgoing: number[] = around.get(edge.to)!;
     return outgoing[
       (positions.get(edge.twin)! + outgoing.length - 1) % outgoing.length

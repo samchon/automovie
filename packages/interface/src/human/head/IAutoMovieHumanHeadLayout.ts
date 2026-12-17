@@ -1,6 +1,6 @@
 import type { IAutoMovieNaturalCubicSpline } from "../../construction/assembly/IAutoMovieNaturalCubicSpline";
-import type { IAutoMovieHumanHeadEyeOpening } from "../face/IAutoMovieHumanHeadEyeOpening";
 import type { IAutoMovieHumanHeadLandmarks } from "../anthropometry/IAutoMovieHumanHeadLandmarks";
+import type { IAutoMovieHumanHeadEyeOpening } from "../face/IAutoMovieHumanHeadEyeOpening";
 import type { IAutoMovieHumanHeadMandible } from "./IAutoMovieHumanHeadMandible";
 import type { IAutoMovieHumanHeadNeck } from "./IAutoMovieHumanHeadNeck";
 

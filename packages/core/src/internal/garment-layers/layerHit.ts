@@ -6,7 +6,12 @@ import type { ILayerContact } from "./ILayerContact";
 import type { ILayerHit } from "./ILayerHit";
 
 /** Orthogonal barycentrics as in Ericson, Real-Time Collision Detection, 3.4. */
-export function layerHit(contact: ILayerContact, surface: Float64Array): (point: Vector) => ILayerHit | null | undefined {
+export function layerHit(
+  contact: ILayerContact,
+  surface: Float64Array,
+): (
+  point: Vector,
+) => ILayerHit | null | undefined {
   const faces: ((point: Vector) => ILayerHit | null | undefined)[] = [];
   for (let i: number = 0; i < contact.triangles.length; i += 3) {
     const ids: readonly number[] = contact.triangles.slice(i, i + 3);
@@ -28,7 +33,12 @@ export function layerHit(contact: ILayerContact, surface: Float64Array): (point:
       if (s < 0 || t < 0 || s + t > 1) return undefined;
       const distance: number = v.dot(ap, normal);
       if (!Number.isFinite(distance)) return null;
-      return { normal, gap: distance - contact.distance, ids, weights: [1 - s - t, s, t] };
+      return {
+        normal,
+        gap: distance - contact.distance,
+        ids,
+        weights: [1 - s - t, s, t],
+      };
     });
   }
   return (point: Vector): ILayerHit | null | undefined => {

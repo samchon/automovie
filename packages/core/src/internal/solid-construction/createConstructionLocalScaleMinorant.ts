@@ -63,7 +63,8 @@ export function createConstructionLocalScaleMinorant(
   // actual geometry before using its numeric constraint as a certificate.
   for (const cap of forwardCaps) {
     const reason: string | null = certifyColumn(cap.index, cap.factor, true);
-    if (reason !== null) return createConstructionLocalScaleMinorantRefuse("held-certificate", cap.index, reason, cap.factor);
+    if (reason !== null)
+      return createConstructionLocalScaleMinorantRefuse("held-certificate", cap.index, reason, cap.factor);
   }
   let ratio: number = 1;
   let violated: boolean = false;

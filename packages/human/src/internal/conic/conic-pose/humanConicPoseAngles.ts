@@ -1,7 +1,9 @@
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
 /** The turn angle at each interior centre, radians, as the engine reads it: `atan2(|a x b|, a . b)` of the neighbouring unit directions. */
-export function humanConicPoseAngles(centres: readonly AutoMovieVector3Tuple[]): number[] {
+export function humanConicPoseAngles(
+  centres: readonly AutoMovieVector3Tuple[],
+): number[] {
   const directions: AutoMovieVector3Tuple[] = centres
     .slice(1)
     .map((p: AutoMovieVector3Tuple, i: number): AutoMovieVector3Tuple => {

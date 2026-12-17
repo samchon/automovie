@@ -117,8 +117,10 @@ export function prepareMotionSpeedProfile(
     const rises: boolean = v < cap;
     const falls: boolean = end < cap;
     // A rate the stretch does not use still labels its empty phase when given, so a profile with both rates lays as it always has.
-    if (rises && props.acceleration === undefined) return missingRate("acceleration", k);
-    if (falls && props.deceleration === undefined) return missingRate("deceleration", k);
+    if (rises && props.acceleration === undefined)
+      return missingRate("acceleration", k);
+    if (falls && props.deceleration === undefined)
+      return missingRate("deceleration", k);
     const a: number = props.acceleration ?? 0;
     const b: number = props.deceleration ?? 0;
     const highest: number = rises ? Math.sqrt(v * v + 2 * a * length) : v;

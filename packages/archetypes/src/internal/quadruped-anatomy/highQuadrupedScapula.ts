@@ -34,7 +34,8 @@ export function highQuadrupedScapula(
   const along: number = goal.z - joint.pivot.z;
   const span: number = planar + radius;
   if (Math.abs(along) > span) return -Infinity;
-  const lift: number = goal.y - joint.pivot.y + legQuadrupedScapula(span, along);
+  const lift: number = goal.y - joint.pivot.y +
+    legQuadrupedScapula(span, along);
   const angle: number = clampQuadrupedScapula(
     turnQuadrupedScapula(joint, { y: goal.y - joint.pivot.y - lift, z: along }),
     range,

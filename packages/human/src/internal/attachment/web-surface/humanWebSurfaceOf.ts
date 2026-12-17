@@ -60,7 +60,11 @@ export function humanWebSurfaceOf(
 
   // A margin's lip at a depth past the ring, as a share of its radius; past
   // the pinch above the ring for a share below zero.
-  function lip(web: IAutoMovieHumanWeb, side: number, share: number): AutoMovieVector3Tuple {
+  function lip(
+    web: IAutoMovieHumanWeb,
+    side: number,
+    share: number,
+  ): AutoMovieVector3Tuple {
     const theta: number = Math.asin(Math.min(1, Math.max(-1, share)));
     return AutoMovieCoreSolidVector.add(
       AutoMovieCoreSolidVector.scale(
@@ -124,7 +128,11 @@ export function humanWebSurfaceOf(
 
   // A column away from the webs: the Hermite from the parent's surface to
   // the child's, its rows at the same depths as the chart's levels.
-  function plainAt(col: IAutoMovieHumanWebColumnPlain): (r: number) => AutoMovieVector3Tuple {
+  function plainAt(
+    col: IAutoMovieHumanWebColumnPlain,
+  ): (
+    r: number,
+  ) => AutoMovieVector3Tuple {
     const L: number = AutoMovieCoreSolidVector.norm(
       AutoMovieCoreSolidVector.sub(col.q, col.p),
     );

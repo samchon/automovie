@@ -45,12 +45,15 @@ export function readInspectionSurface(
     vertices,
     materials,
     mirrored: world.determinant() < 0,
-    caster: AutoMovieCoreGeometry.createMeshRayCaster({
-      positions,
-      normals: null,
-      uvs: null,
-      indices: null,
-      skin: null,
-    }, singleRay ? "linear" : "indexed"),
+    caster: AutoMovieCoreGeometry.createMeshRayCaster(
+      {
+        positions,
+        normals: null,
+        uvs: null,
+        indices: null,
+        skin: null,
+      },
+      singleRay ? "linear" : "indexed",
+    ),
   };
 }

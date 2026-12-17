@@ -18,7 +18,9 @@ import { prepareXpbdJointAnchorArm } from "./prepareXpbdJointAnchorArm";
 /**
  * Prepare the block correction of a joint outside the forest.
  */
-export function prepareXpbdJointPositionsPosition(joint: AutoMovieCoreXpbdJoint): () => void {
+export function prepareXpbdJointPositionsPosition(
+  joint: AutoMovieCoreXpbdJoint,
+): () => void {
   const { parent, child } = joint;
   const armOfParent: () => IAutoMovieVector3 = prepareXpbdJointAnchorArm(
     parent,

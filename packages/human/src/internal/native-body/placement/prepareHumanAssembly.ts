@@ -15,7 +15,9 @@ import { refitHumanAssemblyRoots } from "./refitHumanAssemblyRoots";
  * The arm extension adds a buried knot. The port rails still measure from
  * the exposed arm in the supplied reference, before that extension.
  */
-export function prepareHumanAssembly(input: IHumanAssemblySource): IHumanBodyAssembly {
+export function prepareHumanAssembly(
+  input: IHumanAssemblySource,
+): IHumanBodyAssembly {
   const { reference }: IHumanAssemblySource = input;
   const neutral: IHumanNeutralAssembly = {
     ...reference,
@@ -41,7 +43,9 @@ export function prepareHumanAssembly(input: IHumanAssemblySource): IHumanBodyAss
           pose,
           chain,
           undefined,
-          (placed: ReturnType<typeof placeHumanAssembly>): IHumanNeutralAssembly["roots"] =>
+          (
+            placed: ReturnType<typeof placeHumanAssembly>,
+          ): IHumanNeutralAssembly["roots"] =>
             refitHumanAssemblyRoots(input, placed, params),
         );
       } finally {

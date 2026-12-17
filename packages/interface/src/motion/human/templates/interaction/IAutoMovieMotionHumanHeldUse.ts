@@ -1,7 +1,7 @@
 import type { AutoMovieHumanSide } from "../../../../human/anatomy/AutoMovieHumanSide";
-import type { IAutoMovieHumanLimbGoal } from "../../body/IAutoMovieHumanLimbGoal";
 import type { IAutoMovieMotionClock } from "../../../schedule/IAutoMovieMotionClock";
 import type { IAutoMovieMotionHumanActionContext } from "../../action/IAutoMovieMotionHumanActionContext";
+import type { IAutoMovieHumanLimbGoal } from "../../body/IAutoMovieHumanLimbGoal";
 import type { IAutoMovieMotionHumanGrasp } from "../../hand/IAutoMovieMotionHumanGrasp";
 import type { IAutoMovieMotionHumanGraspUse } from "../../hand/IAutoMovieMotionHumanGraspUse";
 import type { IAutoMovieMotionHumanPosture } from "../../posture/IAutoMovieMotionHumanPosture";

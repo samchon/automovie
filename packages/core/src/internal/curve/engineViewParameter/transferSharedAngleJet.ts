@@ -19,7 +19,10 @@ export function transferSharedAngleJet(
   const root: number = Math.sqrt(other);
   if (!dividesBinary64(Math.sqrt(reach), root)) return null;
   if (common === 0) return [Math.sqrt(reach) / root, 0];
-  if (!dividesBinary64(shift, other) || !dividesBinary64(Math.sqrt(common), root))
+  if (
+    !dividesBinary64(shift, other) ||
+    !dividesBinary64(Math.sqrt(common), root)
+  )
     return null;
   const ratio: number = shift / other / 2;
   const roots: number = Math.sqrt(common) / root;

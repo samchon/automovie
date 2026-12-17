@@ -14,7 +14,12 @@ export function subtractGarmentPanel(
   maximum: number,
   budget: number,
 ): number[][][] | null {
-  function crossing(a: number[], b: number[], da: number, db: number): number[] | undefined {
+  function crossing(
+    a: number[],
+    b: number[],
+    da: number,
+    db: number,
+  ): number[] | undefined {
     if (da === 0 || db === 0) return undefined;
     // Adjacent triangles traverse the same edge in opposite directions.
     // Evaluate a shared crossing from the same endpoint in both charts.
@@ -23,8 +28,18 @@ export function subtractGarmentPanel(
     return a.map((x: number, i: number): number => x + t * (b[i]! - x));
   }
   if (!(orient2d(panel[0]!, panel[1]!, panel[2]!) > 0)) return gaps;
-  const above = clipPlanarPolygonEdge(panel, (p) => p[2]! - minimum, 0, crossing);
-  const outline = clipPlanarPolygonEdge(above, (p) => maximum - p[2]!, 0, crossing);
+  const above = clipPlanarPolygonEdge(
+    panel,
+    (p) => p[2]! - minimum,
+    0,
+    crossing,
+  );
+  const outline = clipPlanarPolygonEdge(
+    above,
+    (p) => maximum - p[2]!,
+    0,
+    crossing,
+  );
   if (outline.length < 3) return gaps;
   const remaining: number[][][] = [];
   for (const gap of gaps) {
@@ -33,12 +48,21 @@ export function subtractGarmentPanel(
       const a: number[] = outline[i]!;
       const b: number[] = outline[(i + 1) % outline.length]!;
       if (a[0] === b[0] && a[1] === b[1]) continue;
-      const outside = clipPlanarPolygonEdge(inside, (p) => -orient2d(a, b, p), 0, crossing);
-      if (outside.length >= 3 && outside.some((p, j) => j >= 2 && orient2d(outside[0]!, outside[j-1]!, p) !== 0)) {
+      const outside = clipPlanarPolygonEdge(
+        inside,
+        (p) => -orient2d(a, b, p),
+        0,
+        crossing,
+      );
+      if (
+        outside.length >= 3 &&
+        outside.some((p, j) => j >= 2 && orient2d(outside[0]!, outside[j - 1]!, p) !== 0)
+      ) {
         if (remaining.length >= budget) return null;
         remaining.push(outside);
       }
-      inside = clipPlanarPolygonEdge(inside, (p) => orient2d(a, b, p), 0, crossing);
+      inside =
+        clipPlanarPolygonEdge(inside, (p) => orient2d(a, b, p), 0, crossing);
       if (inside.length < 3) break;
     }
   }

@@ -8,9 +8,6 @@ import { installedPackages } from "./installedPackages";
 import { locatedSources } from "./locatedSources";
 import { rewrittenSources } from "./rewrittenSources";
 
-type BuildOptions = NonNullable<Parameters<Esbuild["build"]>[0]>;
-type Message = Awaited<ReturnType<Esbuild["build"]>>["errors"][number];
-
 /**
  * Bundle the selected test files and the workspace sources they reach.
  *
@@ -58,11 +55,15 @@ export async function bundleTests(
     logLevel: "silent",
   };
   while (true) {
-    const plugins = [rewrittenSources(broken, located), installedPackages(root)];
+    const plugins = [
+      rewrittenSources(broken, located),
+      installedPackages(root),
+    ];
     try {
       await build({ ...options, plugins });
     } catch (error) {
-      if (!report((error as { errors?: Message[] }).errors ?? [], root, broken)) throw error;
+      if (!report((error as { errors?: Message[] }).errors ?? [], root, broken))
+        throw error;
       continue;
     }
     // Few sources read their own location, so only a bundle that holds one is
@@ -79,13 +80,20 @@ export async function bundleTests(
     ]),
   );
 }
+type BuildOptions = NonNullable<Parameters<Esbuild["build"]>[0]>;
+
+type Message = Awaited<ReturnType<Esbuild["build"]>>["errors"][number];
 
 /**
  * Record the sources a failed build names.
  *
  * @returns Whether the build named a source it had not named before.
  */
-function report(errors: readonly Message[], root: string, broken: Map<string, string[]>): boolean {
+function report(
+  errors: readonly Message[],
+  root: string,
+  broken: Map<string, string[]>,
+): boolean {
   const found: Map<string, string[]> = new Map();
   for (const { location, text } of errors) {
     if (location === null) continue;
@@ -100,7 +108,9 @@ function report(errors: readonly Message[], root: string, broken: Map<string, st
 
 /** Load the esbuild that the tested package's Vitest transforms with. */
 function loadEsbuild(root: string): Esbuild {
-  const from = (file: string): NodeJS.Require => createRequire(fs.realpathSync(file));
+  const from = (file: string): NodeJS.Require => createRequire(
+    fs.realpathSync(file),
+  );
   const tested: NodeJS.Require = createRequire(path.join(root, "package.json"));
   const vitest: NodeJS.Require = from(tested.resolve("vitest/package.json"));
   return from(vitest.resolve("vite/package.json"))("esbuild");

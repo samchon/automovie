@@ -1,7 +1,7 @@
 import * as THREE from "three";
 
-import { createScreenPlane } from "../raster-processing/createScreenPlane";
 import { FILM_RESPONSE_SHADERS } from "../film-compositing/FILM_RESPONSE_SHADERS";
+import { createScreenPlane } from "../raster-processing/createScreenPlane";
 import type { IFilmMediumPass } from "./IFilmMediumPass";
 
 /**

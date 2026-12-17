@@ -71,7 +71,9 @@ export namespace AutoMovieMotionHumanPosture {
    */
   export function prepareColliderPlacement(
     body: IAutoMovieMotionHumanBody,
-  ): (bones: IAutoMovieResolvedBones) => IAutoMovieMotionHumanColliders.IPlaced[] {
+  ): (
+    bones: IAutoMovieResolvedBones,
+  ) => IAutoMovieMotionHumanColliders.IPlaced[] {
     return prepareHumanColliderPlacement(body);
   }
 
@@ -89,7 +91,10 @@ export namespace AutoMovieMotionHumanPosture {
     body: IAutoMovieMotionHumanBody,
   ): (
     bones: IAutoMovieResolvedBones,
-  ) => (a: IAutoMovieVector3, b: IAutoMovieVector3) => IAutoMovieMotionHumanColliders.IDistance {
+  ) => (
+    a: IAutoMovieVector3,
+    b: IAutoMovieVector3,
+  ) => IAutoMovieMotionHumanColliders.IDistance {
     return prepareHumanColliderDistanceBody(body);
   }
 }

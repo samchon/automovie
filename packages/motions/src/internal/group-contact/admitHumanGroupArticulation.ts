@@ -31,7 +31,8 @@ export function admitHumanGroupArticulation(
   const joints: IAutoMovieMotionHumanPreparedJoint[] = motion.tracks
     .filter((track) => track.type === "joint")
     .filter(({ angles }) => !isHumanGroupCurveConstant(angles));
-  if (turn === undefined && joints.length === 0) return { success: true, value: undefined };
+  if (turn === undefined && joints.length === 0)
+    return { success: true, value: undefined };
   if (
     roots.length > 1 ||
     to > segment.offset + segment.motion.end ||

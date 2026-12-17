@@ -5,9 +5,9 @@ import type {
 
 import { recoveryFinding } from "../operation-results/recoveryFinding";
 import { refuseRecoveryCameraBudget } from "../operation-results/refuseRecoveryCameraBudget";
+import type { IRecoveryPhotoBudget } from "./IRecoveryPhotoBudget";
 import type { IRecoveryPhotoRow } from "./IRecoveryPhotoRow";
 import type { IRecoveryPhotoSensitivity } from "./IRecoveryPhotoSensitivity";
-import type { IRecoveryPhotoBudget } from "./IRecoveryPhotoBudget";
 import { fitRecoveryPhotoBox } from "./fitRecoveryPhotoBox";
 import { isRecoveryPhotoNumericalError } from "./isRecoveryPhotoNumericalError";
 
@@ -43,7 +43,8 @@ export function measureRecoveryPhotoSensitivity(
     ![budget.maxFaceSolves, budget.maxSweeps, budget.maxEntries].every(
       (count: number): boolean => Number.isSafeInteger(count) && count > 0,
     ) ||
-    !(budget.orthogonalityTolerance >= 64 * Number.EPSILON && budget.orthogonalityTolerance <= 0.01) ||
+    !(budget.orthogonalityTolerance >= 64 * Number.EPSILON &&
+      budget.orthogonalityTolerance <= 0.01) ||
     (threshold !== null && !(Number.isFinite(threshold) && threshold > 0)) ||
     radii.some((radius: number | null): boolean => radius !== null && !(radius > 0))
   )
@@ -57,17 +58,28 @@ export function measureRecoveryPhotoSensitivity(
         throw new Error("photo-recovery: finite measurement derivatives required");
       height++;
     }
-  const required: number = height === 0 ? width : Math.max(height * Math.max(1, width), width * width);
+  const required: number = height === 0
+    ? width
+    : Math.max(height * Math.max(1, width), width * width);
   if (required > budget.maxEntries)
     return refuseRecoveryCameraBudget(
       "$input.budget.maxEntries", required, budget.maxEntries,
       "The sensitivity design or its right singular basis exceeds the entry budget.",
     );
-  const rows: IRecoveryPhotoRow[] = design.filter((row: IRecoveryPhotoRow): boolean => row.source === "measurement");
+  const rows: IRecoveryPhotoRow[] = design.filter(
+    (row: IRecoveryPhotoRow): boolean => row.source === "measurement",
+  );
   try {
-    return { success: true, value: fitRecoveryPhotoBox(rows, radii, threshold, budget) };
+    return {
+      success: true,
+      value: fitRecoveryPhotoBox(rows, radii, threshold, budget),
+    };
   } catch (error) {
     if (!isRecoveryPhotoNumericalError(error)) throw error;
-    return { success: false, value: null, errors: [recoveryFinding("$input.design", "refused", error.message)] };
+    return {
+      success: false,
+      value: null,
+      errors: [recoveryFinding("$input.design", "refused", error.message)],
+    };
   }
 }

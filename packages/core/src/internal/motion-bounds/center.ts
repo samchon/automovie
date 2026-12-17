@@ -24,7 +24,11 @@ export function center(
   offset: FractionVector,
 ): FractionVector | undefined {
   const q: IAutoMovieQuaternion = pose.rotation;
-  if (vectorOverflows(pose.position) || vectorOverflows(q) || Math.abs(q.w) === Infinity)
+  if (
+    vectorOverflows(pose.position) ||
+    vectorOverflows(q) ||
+    Math.abs(q.w) === Infinity
+  )
     return undefined;
   const u: FractionVector = vector(q);
   const w: Scalar = toMotionKeyFraction(q.w);

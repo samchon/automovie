@@ -1,11 +1,14 @@
 import { AutoMovieCoreVector3 } from "@automovie/core";
-import type { IAutoMoviePrimitiveShape, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMoviePrimitiveShape,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import type { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { primitiveMassArchetype } from "../physical-properties/primitiveMassArchetype";
 import { weightOfMass } from "../physical-properties/weightOfMass";
-import type { ITableTopFace } from "./ITableTopFace";
 import type { ITableMassLayout } from "./ITableMassLayout";
+import type { ITableTopFace } from "./ITableTopFace";
 import { emitTableSolids } from "./emitTableSolids";
 
 /** Admit the same local solids as the builder without optical materials, pose or colliders. */
@@ -24,14 +27,22 @@ export function tableMassLayout(top: ITableTopFace): ITableMassLayout {
     style: AutoMovieArchetypeBuilder.IOptions | undefined,
   ): void {
     const density: number | undefined = style?.density;
-    const local: ReturnType<typeof primitiveMassArchetype> = primitiveMassArchetype(shape);
-    if (local === null) throw new Error(`Table part "${id}" has no solid volume`);
+    const local: ReturnType<typeof primitiveMassArchetype> = primitiveMassArchetype(
+      shape,
+    );
+    if (local === null)
+      throw new Error(`Table part "${id}" has no solid volume`);
     names.push(id);
     shapes.push(shape);
     options.push(style);
-    weights.push(weightOfMass(
-      id, local.volume, density === undefined ? empty : { [id]: density }, empty,
-    ));
+    weights.push(
+      weightOfMass(
+        id,
+        local.volume,
+        density === undefined ? empty : { [id]: density },
+        empty,
+      ),
+    );
     centres.push(centre);
     units.push(local.unit);
   }

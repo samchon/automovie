@@ -10,13 +10,19 @@ import type { AutoMovieRenderHumanPolygon } from "../../scene/skeletal/AutoMovie
 export function buildHumanPolygonHair(
   bounds: THREE.Box3,
   hair: AutoMovieRenderHumanPolygon.IHair,
-  attach: (bone: string, object: THREE.Object3D, release: () => void) => () => void,
+  attach: (
+    bone: string,
+    object: THREE.Object3D,
+    release: () => void,
+  ) => () => void,
 ): () => void {
   const size: THREE.Vector3 = bounds.getSize(new THREE.Vector3());
   const centre: THREE.Vector3 = bounds.getCenter(new THREE.Vector3());
   const geometry: THREE.SphereGeometry = new THREE.SphereGeometry(1, 12, 8);
   const material: THREE.MeshStandardMaterial = new THREE.MeshStandardMaterial({
-    color: hair.color, flatShading: true, roughness: 0.9,
+    color: hair.color,
+    flatShading: true,
+    roughness: 0.9,
   });
   const group: THREE.Group = new THREE.Group();
   group.name = "human.polygon.hair";

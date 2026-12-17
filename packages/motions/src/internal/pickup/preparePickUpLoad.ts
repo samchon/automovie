@@ -30,7 +30,9 @@ export function preparePickUpLoad(
       reader.launchAt?.(context.offset)) return undefined;
   const shapes: readonly IAutoMoviePhysicalShape[] = prop.shapes;
   const frame = reader.frame(context.offset);
-  const hand: number = side === "left" ? AutoMovieCoreBoneIndex.leftHand : AutoMovieCoreBoneIndex.rightHand;
+  const hand: number = side === "left"
+    ? AutoMovieCoreBoneIndex.leftHand
+    : AutoMovieCoreBoneIndex.rightHand;
   const pairs = new Map(context.body.colliders.segments
     .filter(({ bone }) => /^(left|right)(UpperLeg|LowerLeg|Foot|Toes)$/.test(bone))
     .map((part) => [part.shapes, part.shapes.flatMap((shape) =>
@@ -46,7 +48,9 @@ export function preparePickUpLoad(
       AutoMovieCoreRigidTransform.bone(wrist),
     )(frame);
     return () => {
-      const result: { hit?: IPickUpLoadHit; nearby: typeof nearby } = { nearby };
+      const result: { hit?: IPickUpLoadHit; nearby: typeof nearby } = {
+        nearby,
+      };
       function nearby(
         time: number,
         bones: IAutoMovieResolvedBones,

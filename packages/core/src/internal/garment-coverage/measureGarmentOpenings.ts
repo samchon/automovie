@@ -19,7 +19,8 @@ export function measureGarmentOpenings(
   let uncovered: number = 0;
   let unresolved: number = 0;
   let width: number = 0;
-  if (certifyGarmentInterior(patch, panels, minimum, maximum)) return { uncovered, unresolved, width };
+  if (certifyGarmentInterior(patch, panels, minimum, maximum))
+    return { uncovered, unresolved, width };
   const pending = [patch];
   while (pending.length) {
     const triangle = pending.pop()!;
@@ -32,7 +33,7 @@ export function measureGarmentOpenings(
       for (const gap of gaps)
         for (let i: number = 2; i < gap.length; ++i) {
           const a = gap[0]!;
-          const b = gap[i-1]!;
+          const b = gap[i - 1]!;
           const c = gap[i]!;
           const twice = Math.abs(orient2d(a, b, c));
           uncovered += twice / 2;
@@ -56,7 +57,11 @@ export function measureGarmentOpenings(
     const ca = midpoint(c, a);
     pending.push([a, ab, ca], [ab, b, bc], [ca, bc, c], [ab, bc, ca]);
   }
-  if (uncovered && !unresolved && certifyGarmentProjection(patch, panels, minimum, maximum, budget))
+  if (
+    uncovered &&
+    !unresolved &&
+    certifyGarmentProjection(patch, panels, minimum, maximum, budget)
+  )
     return { uncovered: 0, unresolved: 0, width: 0 };
   return { uncovered, unresolved, width };
 }

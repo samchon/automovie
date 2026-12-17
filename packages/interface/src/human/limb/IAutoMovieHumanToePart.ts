@@ -3,9 +3,9 @@ import type { IAutoMovieViewParallelAxis } from "../../construction/chart/IAutoM
 import type { IAutoMovieGeometryError } from "../../errors/IAutoMovieGeometryError";
 import type { IAutoMovieResult } from "../../errors/IAutoMovieResult";
 import type { AutoMovieVector3Tuple } from "../../geometry/primitive/AutoMovieVector3Tuple";
-import type { IAutoMovieHumanDigitWalk } from "./IAutoMovieHumanDigitWalk";
 import type { IAutoMovieHumanSectionSource } from "../construction/IAutoMovieHumanSectionSource";
 import type { IAutoMovieHumanSourceDefinition } from "../construction/IAutoMovieHumanSourceDefinition";
+import type { IAutoMovieHumanDigitWalk } from "./IAutoMovieHumanDigitWalk";
 import type { IAutoMovieHumanToeVertical } from "./IAutoMovieHumanToeVertical";
 
 /**

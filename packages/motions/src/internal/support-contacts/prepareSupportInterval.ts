@@ -76,8 +76,14 @@ export function prepareSupportInterval(
   floor: Floor = prepareHumanFloorRestHeight(body),
   station?: ReturnType<typeof prepareSupportStationInterval>,
   keys?: readonly IKey[],
-  floorShapes: ReturnType<typeof prepareBodyFloorShapes> = prepareBodyFloorShapes(body),
-): (a: IKey, b: IKey, place: SupportContactPlace) => IAutoMovieResult<ISupportInterval, IAutoMovieMotionError, null> {
+  floorShapes: ReturnType<typeof prepareBodyFloorShapes> = prepareBodyFloorShapes(
+    body,
+  ),
+): (
+  a: IKey,
+  b: IKey,
+  place: SupportContactPlace,
+) => IAutoMovieResult<ISupportInterval, IAutoMovieMotionError, null> {
   const demand: Set<AutoMovieHumanLimb> = new Set<AutoMovieHumanLimb>();
   // The plan fixes the chain sets up front. A standalone interval can
   // instead select its single reader directly from the actual held frames.
@@ -91,7 +97,11 @@ export function prepareSupportInterval(
         );
       let mask: number = 0;
       for (const { part, identity, limb } of keys[i]!.contacts)
-        if (next[identity] !== undefined && (part.endsWith("Foot") || part.endsWith("Hand"))) {
+        if (
+          next[identity] !== undefined &&
+          (part.endsWith("Foot") ||
+          part.endsWith("Hand"))
+        ) {
           const chain: AutoMovieHumanLimb = PREPARE_SUPPORT_HELD_FRAMES_LIMBS[limb]!.limb;
           demand.add(chain);
           if (chain === "leftLeg") mask |= 1;
@@ -113,7 +123,9 @@ export function prepareSupportInterval(
       socket,
       keys === undefined ? undefined : demand,
     );
-  function legsOf(frames: readonly IPrepareSupportHeldFramesHeldFrames[]): IPrepareSupportHeldLegsReader | null {
+  function legsOf(
+    frames: readonly IPrepareSupportHeldFramesHeldFrames[],
+  ): IPrepareSupportHeldLegsReader | null {
     let mask: number = 0;
     for (const { limb } of frames)
       if (limb.limb === "leftLeg") mask |= 1;
@@ -129,7 +141,11 @@ export function prepareSupportInterval(
   const segBoneIndices: readonly number[] = floorShapes.segments.map(
     ({ bone }): number => AutoMovieCoreBoneIndex[bone],
   );
-  function segmentMinY(segIdx: number, bones: IAutoMovieResolvedBones, limit: number): number {
+  function segmentMinY(
+    segIdx: number,
+    bones: IAutoMovieResolvedBones,
+    limit: number,
+  ): number {
     const bone: IAutoMovieResolvedBone | undefined = bones[segBoneIndices[segIdx]!];
     if (bone === undefined) return Infinity;
     const py: number = bone.worldPosition.y;
@@ -159,7 +175,12 @@ export function prepareSupportInterval(
         const m11: number = 1 - 2 * (qx * qx + qz * qz);
         const m12: number = 2 * (qy * qz - qw * qx);
         for (let k: number = 0; k < coords.length; k += 3) {
-          const y: number = cy + m10 * coords[k]! + m11 * coords[k + 1]! + m12 * coords[k + 2]!;
+          const y: number = cy +
+            m10 * coords[k]! +
+            m11 * coords[k +
+            1]! +
+            m12 * coords[k +
+            2]!;
           if (y < minY) minY = y;
         }
       } else {
@@ -192,7 +213,9 @@ export function prepareSupportInterval(
     if (known !== undefined) return known;
     const direct: ReturnType<typeof prepareDirectPostureBones> =
       prepareDirectPostureBones(body, requested);
-    function read(posture: IAutoMovieMotionHumanPosture): IAutoMovieResolvedBones {
+    function read(
+      posture: IAutoMovieMotionHumanPosture,
+    ): IAutoMovieResolvedBones {
       const cleared: IAutoMovieMotionHumanPosture = { ...posture, limbs: {} };
       return posture.digits === undefined
         ? direct(cleared)
@@ -271,7 +294,11 @@ export function prepareSupportInterval(
     interval: ISupportInterval;
   }> = [];
 
-  return (a: IKey, b: IKey, place: SupportContactPlace): IAutoMovieResult<ISupportInterval, IAutoMovieMotionError, null> => {
+  return (
+    a: IKey,
+    b: IKey,
+    place: SupportContactPlace,
+  ): IAutoMovieResult<ISupportInterval, IAutoMovieMotionError, null> => {
     const arriving: ReturnType<typeof supportContactsByIdentity> =
       supportContactsByIdentity(b.contacts);
     const common: readonly ISupportContactPlaced[] = a.contacts.filter(
@@ -323,7 +350,9 @@ export function prepareSupportInterval(
         };
       };
       const height = prepareSupportCurve(
-        (w: number): readonly number[] => [exact(w, a.time + w * span, project).root.y],
+        (w: number): readonly number[] => [
+          exact(w, a.time + w * span, project).root.y,
+        ],
         AutoMovieCoreFilmTolerance.REFINEMENT / 2,
         span,
       );
@@ -351,7 +380,8 @@ export function prepareSupportInterval(
         (entry): boolean =>
           entry.a === a.posture && entry.b === b.posture && entry.signature === repeatSignature,
       );
-      if (existing !== undefined) return { success: true, value: existing.interval };
+      if (existing !== undefined)
+        return { success: true, value: existing.interval };
     }
 
     const blend: (w: number) => IAutoMovieMotionHumanPosture =
@@ -389,7 +419,8 @@ export function prepareSupportInterval(
       ),
     );
     // The moving-material fallback uses the arm planner's own clock.
-    const step: number = HUMAN_ARM_TRAJECTORY_STEP / Math.max(span, HUMAN_ARM_TRAJECTORY_STEP);
+    const step: number = HUMAN_ARM_TRAJECTORY_STEP /
+      Math.max(span, HUMAN_ARM_TRAJECTORY_STEP);
 
     // Prepare stationary root and lift residuals independently of the film rate.
     if (!pinned.material && pinned.sample !== undefined) {
@@ -399,11 +430,14 @@ export function prepareSupportInterval(
         const exact: ISupportInterval["write"] = (w, t) => {
           const p = pinned.placed(w, t, project);
           const rise: number = pinned.lift?.(w, p) ?? 0;
-          return rise === 0 ? p : { ...p, root: { ...p.root, y: p.root.y + rise } };
+          return rise === 0
+            ? p
+            : { ...p, root: { ...p.root, y: p.root.y + rise } };
         };
         const result = station(a, b, common, place, exact);
         if (!result.success) return result;
-        if (result.value !== exact) return { ...result, value: resting(a, b, result.value) };
+        if (result.value !== exact)
+          return { ...result, value: resting(a, b, result.value) };
       }
       const sampleAt = pinned.sample;
       const curveTolerance: number =
@@ -423,16 +457,20 @@ export function prepareSupportInterval(
       if (!rootFit.success) return rootFit;
       const rootCurve = rootFit.value;
       const lift = pinned.lift;
-      const liftFit = lift === undefined ? undefined : prepareSupportCurve(
-        (w: number): readonly number[] => {
-          const root = rootCurve(w);
-          return [lift(w, sampleAt(w, { x: root[0]!, y: root[1]!, z: root[2]! }))];
-        },
-        curveTolerance,
-        span,
-        [0],
-        [0],
-      );
+      const liftFit = lift === undefined
+        ? undefined
+        : prepareSupportCurve(
+            (w: number): readonly number[] => {
+              const root = rootCurve(w);
+              return [
+                lift(w, sampleAt(w, { x: root[0]!, y: root[1]!, z: root[2]! })),
+              ];
+            },
+            curveTolerance,
+            span,
+            [0],
+            [0],
+          );
       if (liftFit !== undefined && !liftFit.success) return liftFit;
       const liftCurve = liftFit?.value;
       let fallbackLifts: IPrepareSupportLiftTrajectoryTrajectory | undefined;

@@ -1,4 +1,8 @@
-import { AutoMovieCoreMotionSampling, AutoMovieCoreQuaternion, AutoMovieCoreVector3 } from "@automovie/core";
+import {
+  AutoMovieCoreMotionSampling,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   AutoMovieMotionHumanChannel,
@@ -38,8 +42,8 @@ import { prepareHumanArmContinuousDuration } from "../arm-trajectory/timing/prep
 import { prepareHumanArmKnotRates } from "../arm-trajectory/timing/prepareHumanArmKnotRates";
 import { prepareMotionHumanTiming } from "../authored-motion-timing/prepareMotionHumanTiming";
 import { prepareHumanBendTrunk } from "../bend-search/prepareHumanBendTrunk";
-import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "../body-kinematics/HUMAN_ARM_TRAJECTORY_TOLERANCE";
+import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import { readMotionHumanHeld } from "../compose/readMotionHumanHeld";
 import { prepareOffset as humanHandPrepareOffset } from "../hand-placement/human-hand/prepareOffset";
 import {
@@ -72,6 +76,7 @@ import { TOOL_TURN } from "./TOOL_TURN";
 import { admitHumanToolCycleCount } from "./admitHumanToolCycleCount";
 import type { IPlanFace } from "./motion-human-tool-cycles/IPlanFace";
 import { prepareSameFrame } from "./prepare-tool-playback/prepareSameFrame";
+import { KNOTS } from "./prepare-use-tool-target/KNOTS";
 import { prepareHumanToolTurn } from "./prepareHumanToolTurn";
 import { prepareHumanToolWork } from "./prepareHumanToolWork";
 import { prepareStirTurn } from "./prepareStirTurn";
@@ -80,7 +85,6 @@ import { prepareToolKnots } from "./prepareToolKnots";
 import { prepareToolPlayback } from "./prepareToolPlayback";
 import { prepareToolPosed } from "./prepareToolPosed";
 import { prepareToolWorkPhase } from "./prepareToolWorkPhase";
-import { KNOTS } from "./prepare-use-tool-target/KNOTS";
 import { prepareUseToolCycle } from "./prepareUseToolCycle";
 import { prepareUseToolTarget } from "./prepareUseToolTarget";
 import { toolTangent } from "./toolTangent";
@@ -96,7 +100,8 @@ export function motionHumanToolCycles(
   const kind: IAutoMovieMotionHumanToolWork.Kind = context.params.tool;
   const subject: string = context.params.prop;
   const side: AutoMovieHumanSide =
-    context.params.hand ?? selectHeldPropHand(context.entry.holds, subject, undefined);
+    context.params.hand ??
+      selectHeldPropHand(context.entry.holds, subject, undefined);
   // Four cycles when the author names none, the contract's default
   // (`IAutoMovieMotionHumanUseTool.IParams.cycles`).
   const admitted: ReturnType<typeof admitHumanToolCycleCount> = admitHumanToolCycleCount(
@@ -168,7 +173,8 @@ export function motionHumanToolCycles(
       length,
     },
   );
-  if (!task.success) return withContactWarnings(task, admitted, manner, custody, faceSite, gripSite);
+  if (!task.success)
+    return withContactWarnings(task, admitted, manner, custody, faceSite, gripSite);
   const work: IHumanToolWork = task.value;
   const on: IAutoMovieVector3 = work.on;
   const gripOffset: IAutoMovieVector3 = humanHandPrepareOffset(
@@ -303,8 +309,12 @@ export function motionHumanToolCycles(
       turns.set(key, accepted);
       return accepted;
     }
-    for (const roll of [0, 30, -30, 60, -60, 90, -90, 120, -120, 150, -150, 180]) {
-      if (!fits(roll) || !fits(roll - TOOL_TURN) || !fits(roll + TOOL_TURN)) continue;
+    for (
+      const roll of
+      [0, 30, -30, 60, -60, 90, -90, 120, -120, 150, -150, 180]
+    ) {
+      if (!fits(roll) || !fits(roll - TOOL_TURN) || !fits(roll + TOOL_TURN))
+        continue;
       if (roll !== 0) pose = { ...rotate(roll), axis: neutral.axis };
       break;
     }
@@ -341,7 +351,11 @@ export function motionHumanToolCycles(
   });
   const knotBend: ReturnType<typeof prepareToolKnotBend> =
     prepareToolKnotBend(goalAt, bendOf, sawFit);
-  const { knots, bends, edge } = prepareToolKnots(cycle, knotBend, kind === "hammer");
+  const { knots, bends, edge } = prepareToolKnots(
+    cycle,
+    knotBend,
+    kind === "hammer",
+  );
 
   // The clock: reach, the cycles, return.
   const origin: IAutoMovieMotionHumanArmTarget.IOrigin =
@@ -379,7 +393,9 @@ export function motionHumanToolCycles(
   let travel: number = aimed;
   let minimumPeriod: number | undefined;
   // The endpoint Hermite half-strokes peak at 4/3 of the uniform speed.
-  const phaseRate: number = kind === "stir" || kind === "screwdriver" ? 4 / 3 : 1;
+  const phaseRate: number = kind === "stir" || kind === "screwdriver"
+    ? 4 / 3
+    : 1;
   if (kind === "stir" || kind === "screwdriver") {
     const entry: IAutoMovieQuaternion = AutoMovieCoreQuaternion.multiply(
       humanFrameTurn(yaw),
@@ -396,9 +412,14 @@ export function motionHumanToolCycles(
     // fixing the contact instants. The placed path still checks each span.
     const project: ReturnType<typeof prepareProjectHumanLimb> =
       prepareProjectHumanLimb(body, side === "left" ? "leftArm" : "rightArm");
-    const angles: ReturnType<typeof prepareHumanArmAnglesAngles> = prepareHumanArmAnglesAngles(side);
+    const angles: ReturnType<typeof prepareHumanArmAnglesAngles> = prepareHumanArmAnglesAngles(
+      side,
+    );
     const arms: IAutoMovieMotionHumanArmClearance.IArm[] = knots.map(
-      (at: IToolGripPose, index: number): IAutoMovieMotionHumanArmClearance.IArm =>
+      (
+        at: IToolGripPose,
+        index: number,
+      ): IAutoMovieMotionHumanArmClearance.IArm =>
         angles(project(context.entry.pose, {
           ...placed(at.grip, at.rotation),
           bend: bends[index]!,
@@ -411,7 +432,11 @@ export function motionHumanToolCycles(
       from: IAutoMovieMotionHumanArmClearance.IArm,
       to: IAutoMovieMotionHumanArmClearance.IArm,
     ): number {
-      const { peak, tip }: ReturnType<typeof arcs> = arcs(context.entry.pose, from, to);
+      const { peak, tip }: ReturnType<typeof arcs> = arcs(
+        context.entry.pose,
+        from,
+        to,
+      );
       return Math.max(peak, UNIT * tip) / ENVELOPE;
     }
     // The wrist follows a translated and rotated socket, so a single
@@ -433,7 +458,8 @@ export function motionHumanToolCycles(
         contact: gripOffset,
       }, ["left", "right"]).pose);
       const { elbow, wrist, tip } = arcs(context.entry.pose, previous, next);
-      transport = Math.max(transport, KNOTS * Math.max(elbow, wrist, tip) / ENVELOPE);
+      transport =
+        Math.max(transport, KNOTS * Math.max(elbow, wrist, tip) / ENVELOPE);
       approach.push(next);
       previous = next;
     }
@@ -473,7 +499,8 @@ export function motionHumanToolCycles(
     },
     context.offset,
   );
-  if (!timed.success) return withContactWarnings(timed, admitted, manner, custody, faceSite, gripSite, task);
+  if (!timed.success)
+    return withContactWarnings(timed, admitted, manner, custody, faceSite, gripSite, task);
   const clock: IAutoMovieMotionClock = timed.value;
   const duration: number = clock.end;
   const ready: number = clock.time("ready");
@@ -577,8 +604,16 @@ export function motionHumanToolCycles(
   );
   const fixed: IAutoMovieMotionHumanArmTarget.ITarget | undefined =
     context.carrier === undefined ? target(entry, ready) : undefined;
-  function frame(posture: IAutoMovieMotionHumanPosture, t: number): IAutoMovieMotionHumanArmTarget.ITarget {
-    if (fixed === undefined || (ready < t && t < recover) || !sameFrame(posture))
+  function frame(
+    posture: IAutoMovieMotionHumanPosture,
+    t: number,
+  ): IAutoMovieMotionHumanArmTarget.ITarget {
+    if (
+      fixed === undefined ||
+      (ready < t &&
+      t < recover) ||
+      !sameFrame(posture)
+    )
       return target(posture, t);
     return {
       ...fixed,
@@ -628,8 +663,10 @@ export function motionHumanToolCycles(
     read: IAutoMovieMotionHumanActionPlan.Read,
     channels?: readonly AutoMovieMotionHumanChannel[],
   ): IAutoMovieMotionHumanActionPlan.Read {
-    const arm: boolean = channels === undefined || channels.includes(armChannel);
-    const hand: boolean = channels === undefined || channels.includes(handChannel);
+    const arm: boolean = channels === undefined ||
+      channels.includes(armChannel);
+    const hand: boolean = channels === undefined ||
+      channels.includes(handChannel);
     if (!arm && !hand) return read;
     return (...args) => {
       const posture: IAutoMovieMotionHumanPosture = read(...args);
@@ -651,7 +688,9 @@ export function motionHumanToolCycles(
   }
   const grip: ReturnType<typeof humanHeldGrip> = humanHeldGrip(held);
   const hold: ReturnType<typeof humanHeldHold> = humanHeldHold(context, held);
-  function preparedPlan(source: IAutoMovieMotionHumanActionPlan): IAutoMovieMotionHumanUseTool.IPlan {
+  function preparedPlan(
+    source: IAutoMovieMotionHumanActionPlan,
+  ): IAutoMovieMotionHumanUseTool.IPlan {
     const { prepare: _prepare, preparePosture, ...prepared } =
       source;
     return {

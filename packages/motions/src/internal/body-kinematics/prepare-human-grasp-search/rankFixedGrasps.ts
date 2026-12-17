@@ -40,7 +40,12 @@ export function* rankFixedGrasps(
     }
     order[parent] = index;
   }
-  for (let parent: number = Math.floor(order.length / 2) - 1; parent >= 0; --parent)
+  for (
+    let parent: number = Math.floor(order.length / 2) -
+    1;
+    parent >= 0;
+    --parent
+  )
     sink(parent);
   while (order.length > 0) {
     const index: number = order[0]!;

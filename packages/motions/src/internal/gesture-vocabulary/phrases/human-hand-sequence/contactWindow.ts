@@ -41,9 +41,14 @@ export function contactWindow(
   }
   const held: boolean = target.type === "held" &&
     (target.prop === context.entry.holds[side] ||
-      (riding !== undefined && target.prop === riding.prop && start >= riding.start && end <= riding.end)) &&
+      (riding !== undefined &&
+        target.prop === riding.prop &&
+        start >= riding.start &&
+        end <= riding.end)) &&
     frames.every((frame: IAutoMovieMotionFrameTarget): boolean => frame.type === "offset" && frame.axes !== "world");
-  const still: boolean = context.carrier === undefined && (context.beneath?.length ?? 0) === 0;
+  const still: boolean = context.carrier === undefined &&
+    (context.beneath?.length ??
+    0) === 0;
   const warnings: IAutoMovieMotionError[] = [];
   let support: IAutoMovieMotionHumanContactWindow.ISupport;
   let local: IAutoMovieRigidTransform;
@@ -55,11 +60,14 @@ export function contactWindow(
       );
     if (!placed.success) return placed;
     warnings.push(...(placed.warnings ?? []));
-    local = AutoMovieCoreRigidTransform.prepareRelative(placed.value)(contact.frame);
+    local =
+      AutoMovieCoreRigidTransform.prepareRelative(placed.value)(contact.frame);
   } else if (still && (target.type === "world" || target.type === "surface")) {
     support = { kind: "ground", height: contact.frame.position.y };
-    local = { position: { ...contact.frame.position, y: 0 }, rotation: contact.frame.rotation };
-  } else if (still && (target.type === "site" || target.type === "root") && target.entity !== undefined &&
+    local =
+      { position: { ...contact.frame.position, y: 0 }, rotation: contact.frame.rotation };
+  } else if (still && (target.type === "site" ||
+    target.type === "root") && target.entity !== undefined &&
     context.prop(target.entity).restsThrough?.(context.offset + end) === true) {
     support = {
       kind: "prop", subject: target.entity, carries: false,
@@ -72,7 +80,8 @@ export function contactWindow(
         prepareHumanFrame(context, target)().at(start);
       if (!placed.success) return placed;
       warnings.push(...(placed.warnings ?? []));
-      local = AutoMovieCoreRigidTransform.prepareRelative(placed.value)(contact.frame);
+      local =
+        AutoMovieCoreRigidTransform.prepareRelative(placed.value)(contact.frame);
     }
   } else
     return refuseHumanMotion({

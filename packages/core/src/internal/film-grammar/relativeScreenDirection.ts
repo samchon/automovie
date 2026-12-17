@@ -31,7 +31,10 @@ export function relativeScreenDirection(
     halfY,
     camera.aspect,
   );
-  if (from.depth <= AutoMovieCoreGrammarEpsilon || to.depth <= AutoMovieCoreGrammarEpsilon)
+  if (
+    from.depth <= AutoMovieCoreGrammarEpsilon ||
+    to.depth <= AutoMovieCoreGrammarEpsilon
+  )
     return { horizontal: 0, vertical: 0 };
   return {
     horizontal: sign(to.ndcX - from.ndcX),

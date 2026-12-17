@@ -5,4 +5,6 @@ import { compileSeparatingZip } from "./compileSeparatingZip";
 
 /** Close the zip to its seated stop. */
 export const SEPARATING_ZIP_CLOSE: ReturnType<typeof AutoMovieMotionCompiler.human<SeparatingZipPhase, "relax">> =
-  prepareBuiltinMotion<SeparatingZipPhase, "relax">(() => compileSeparatingZip("zipClosed"));
+  prepareBuiltinMotion<SeparatingZipPhase, "relax">(() =>
+    compileSeparatingZip("zipClosed"),
+  );

@@ -1,9 +1,9 @@
+import type { IAutoMovieHumanHeadIdentity } from "../head/IAutoMovieHumanHeadIdentity";
+import type { IAutoMovieHumanExtremityDimensions } from "../limb/IAutoMovieHumanExtremityDimensions";
+import type { IAutoMovieHumanPose } from "../rig/IAutoMovieHumanPose";
+import type { IAutoMovieHumanPigmentation } from "../skin/IAutoMovieHumanPigmentation";
 import type { IAutoMovieHumanAppearance } from "./IAutoMovieHumanAppearance";
 import type { IAutoMovieHumanBodyParameters } from "./IAutoMovieHumanBodyParameters";
-import type { IAutoMovieHumanExtremityDimensions } from "../limb/IAutoMovieHumanExtremityDimensions";
-import type { IAutoMovieHumanHeadIdentity } from "../head/IAutoMovieHumanHeadIdentity";
-import type { IAutoMovieHumanPigmentation } from "../skin/IAutoMovieHumanPigmentation";
-import type { IAutoMovieHumanPose } from "../rig/IAutoMovieHumanPose";
 
 /**
  * A person's observations and an optional pose.

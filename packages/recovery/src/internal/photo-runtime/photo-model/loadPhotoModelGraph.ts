@@ -29,7 +29,8 @@ export async function loadPhotoModelGraph(
   async function read(file: IPhotoModelFile): Promise<ArrayBuffer> {
     const path: string = `${graph.folder}/${file.name}`;
     const url: URL | null = resolvePhotoModelUrl(models, path, base);
-    if (url === null) throw new Error(`The model file ${path} is off the page's origin`);
+    if (url === null)
+      throw new Error(`The model file ${path} is off the page's origin`);
     const response: Response = await fetch(url, { redirect: "error", signal });
     if (!response.ok)
       throw new Error(`The model file ${path} answered ${response.status}`);

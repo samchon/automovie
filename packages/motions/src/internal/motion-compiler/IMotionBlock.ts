@@ -1,8 +1,11 @@
-import type { IMotionOrder } from "./IMotionOrder";
-import type { IAutoMovieDependencyPlan, IAutoMovieMotionDefinition } from "@automovie/interface";
+import type {
+  IAutoMovieDependencyPlan,
+  IAutoMovieMotionDefinition,
+} from "@automovie/interface";
 
-import type { IHumanCompositionPlan } from "./composition/IHumanCompositionPlan";
+import type { IMotionOrder } from "./IMotionOrder";
 import type { IMotionSignature } from "./IMotionSignature";
+import type { IHumanCompositionPlan } from "./composition/IHumanCompositionPlan";
 
 /** One scoped definition. The caller selects the output or effects-only order. */
 export interface IMotionBlock extends IMotionOrder {

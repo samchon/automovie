@@ -9,7 +9,10 @@ import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotio
 /**
  * A pull's direction on the floor, unit; refused with no horizontal part.
  */
-export function normalizeHumanHorizontalPull(direction: IAutoMovieVector3, filmTime?: number): IAutoMovieResult<IAutoMovieVector3, IAutoMovieMotionError, null> {
+export function normalizeHumanHorizontalPull(
+  direction: IAutoMovieVector3,
+  filmTime?: number,
+): IAutoMovieResult<IAutoMovieVector3, IAutoMovieMotionError, null> {
   const length: number = Math.hypot(direction.x, direction.z);
   if (length <= 0)
     return refuseHumanMotion({

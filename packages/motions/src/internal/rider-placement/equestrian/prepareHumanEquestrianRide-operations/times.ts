@@ -9,7 +9,10 @@ import type { Context } from "./Context";
 /**
  * Read unique, finite local seconds once from an authored cue track.
  */
-export function times(context: Context, id: string): IAutoMovieResult<readonly number[], IAutoMovieMotionError, null> {
+export function times(
+  context: Context,
+  id: string,
+): IAutoMovieResult<readonly number[], IAutoMovieMotionError, null> {
   const track = context.cue(id);
   if (!track.success) return track;
   const value: readonly number[] = track.value

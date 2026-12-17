@@ -31,7 +31,8 @@ export function readHumanRegionTangent(
 ): IAutoMovieResult<IAutoMovieHumanoidSurfaces.IFrame | undefined, IAutoMovieMotionError, null> {
   const own: IAutoMovieHumanoidSurfaces.IFrame | undefined =
     body.surfaces.regions[region];
-  if (tangent === undefined || own === undefined) return { success: true, value: own };
+  if (tangent === undefined || own === undefined)
+    return { success: true, value: own };
   // A socket's point or a phalanx's line is not a surface an offset is laid
   // across; the engine places only a region defined by a ray exit.
   if (!AutoMovieCoreKinematics.resolveAutoMovieHumanoidSurfaceRayed(region))

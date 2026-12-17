@@ -17,5 +17,7 @@ export interface IWipeStroke {
   support: IAutoMovieMotionHumanContactWindow["support"];
   defaults: readonly IAutoMovieMotionHumanDefault.IUse[];
   warnings: readonly IAutoMovieMotionError[];
-  transport(goal: IAutoMovieMotionHumanReach.ITracedGoal): IAutoMovieResult<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError>;
+  transport(
+    goal: IAutoMovieMotionHumanReach.ITracedGoal,
+  ): IAutoMovieResult<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError>;
 }

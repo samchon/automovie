@@ -7,8 +7,8 @@ import type {
   IAutoMovieMotionHumanPreparedCuts,
 } from "@automovie/interface";
 
-import { withContactWarnings } from "../../partner-contact/withContactWarnings";
 import { prepareHumanAuthoringResult } from "../../part-composition/prepareHumanAuthoringResult";
+import { withContactWarnings } from "../../partner-contact/withContactWarnings";
 import { compileHumanPart } from "./compileHumanPart";
 
 /** Place the prepared bearing on the admitted base, retaining its exact identity and ordered findings. */
@@ -23,9 +23,18 @@ export const compileStationaryPress = () => {
     interrupts: IAutoMovieMotionHumanPreparedCuts,
   ): ReturnType<typeof prepareHumanAuthoringResult> {
     enter ??= compileHumanPart<Instant>({ type: "enteredStanding", props: {} });
-    const entered: IAutoMovieMotionHumanAuthoring.IPartOutcome = enter(context, phases, undefined, undefined, [])!;
-    if (!("success" in entered)) throw new Error("Standing admission must report its outcome.");
-    if (!entered.success) return withContactWarnings({ ...entered, value: null }, ...earlier);
+    const entered: IAutoMovieMotionHumanAuthoring.IPartOutcome = enter(
+      context,
+      phases,
+      undefined,
+      undefined,
+      [],
+    )!;
+    if (!("success" in
+      entered))
+      throw new Error("Standing admission must report its outcome.");
+    if (!entered.success)
+      return withContactWarnings({ ...entered, value: null }, ...earlier);
     const base: typeof entered.value = entered.value;
     return prepareHumanAuthoringResult(context, {
       phases,

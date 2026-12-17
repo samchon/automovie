@@ -166,7 +166,9 @@ export function humanWebColumnsOf(
           : turned[0]! + sense * HUMAN_HAND_VECTOR_TWO_PI;
       while ((to - from) * sense <= 0) to += sense * HUMAN_HAND_VECTOR_TWO_PI;
       const web: IAutoMovieHumanWeb = sequence[a]!.web!;
-      function level(theta: number): IAutoMovieResult<number, IAutoMovieGeometryError, null> {
+      function level(
+        theta: number,
+      ): IAutoMovieResult<number, IAutoMovieGeometryError, null> {
         const point: ReturnType<typeof onChild> = onChild(phaseOf(theta));
         if (point.warnings !== undefined) warnings.push(...point.warnings);
         if (!point.success) return { ...point, warnings };
@@ -250,7 +252,11 @@ export function humanWebColumnsOf(
           Math.max(0, lengths.findIndex((l: number): boolean => l >= s) - 1),
         );
         const t0: number = input.phase.get(arc[i]!)!;
-        const f: number = (s - lengths[i]!) / (lengths[i + 1]! - lengths[i]! || 1);
+        const f: number = (s -
+          lengths[i]!) /
+          (lengths[i +
+          1]! - lengths[i]! ||
+          1);
         return t0 + f * wrapPi(input.phase.get(arc[i + 1]!)! - t0);
       }
       function law(

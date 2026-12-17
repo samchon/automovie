@@ -1,10 +1,10 @@
 import type {
+  IAutoMovieError,
   IAutoMovieGarmentClosure,
   IAutoMovieGarmentPattern,
   IAutoMovieGarmentSeam,
   IAutoMovieGarmentTopology,
   IAutoMovieResult,
-  IAutoMovieError,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -134,7 +134,9 @@ export namespace AutoMovieArchetypeShirt {
     /** Initial XYZ triples in physical particle order, +Y up and +Z forward. */
     readonly positions: Float64Array;
     /** Kinematic starting placement for contact and drape, without collision resolution. */
-    readonly pose: (arms: IPose) => IAutoMovieResult<Float64Array, IAutoMovieError, null>;
+    readonly pose: (
+      arms: IPose,
+    ) => IAutoMovieResult<Float64Array, IAutoMovieError, null>;
   }
 
   /**
@@ -144,7 +146,9 @@ export namespace AutoMovieArchetypeShirt {
    * both faces share one run between consecutive levels. The two sleeve halves split the biceps so each cap matches
    * its own armhole and the sleeve seam runs agree.
    */
-  export function draft(params: IParams): IAutoMovieResult<IDraft, IAutoMovieError, null> {
+  export function draft(
+    params: IParams,
+  ): IAutoMovieResult<IDraft, IAutoMovieError, null> {
     const drafted = draftShirt(params);
     if (!drafted.success) return drafted;
     const { pattern, seams, closures } = drafted.value;
@@ -152,7 +156,10 @@ export namespace AutoMovieArchetypeShirt {
   }
 
   /** Sew and place the shirt for one pair of arm poses. */
-  export function prepare(params: IParams, arms: IPose): IAutoMovieResult<IPrepared, IAutoMovieError, null> {
+  export function prepare(
+    params: IParams,
+    arms: IPose,
+  ): IAutoMovieResult<IPrepared, IAutoMovieError, null> {
     return prepareShirt(params, arms);
   }
 }

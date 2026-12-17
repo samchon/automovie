@@ -3,9 +3,9 @@ import type {
   IAutoMovieMotionHumanBinding,
 } from "@automovie/interface";
 
-import { fitHumanSeating } from "./fitHumanSeating";
 import type { IFittedStepRequests } from "./IFittedStepRequests";
 import type { IHumanCompositionPlan } from "./IHumanCompositionPlan";
+import { fitHumanSeating } from "./fitHumanSeating";
 
 /** Bind the sit result and its own clock to the admitted publication path. */
 export function fitMotionSit(

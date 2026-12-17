@@ -46,7 +46,9 @@ export function prepareHumanMeetingKindDeclared(
   return {
     name,
     site: false,
-    pivot: ({ body, bones }: IAutoMovieMotionMeetingRole): IHumanMeetingKindPivot => ({
+    pivot: (
+      { body, bones }: IAutoMovieMotionMeetingRole,
+    ): IHumanMeetingKindPivot => ({
       point: bones[shoulder]!.worldPosition,
       radius:
         body.measure.upperArm + body.measure.forearm + body.measure.hand / 2,

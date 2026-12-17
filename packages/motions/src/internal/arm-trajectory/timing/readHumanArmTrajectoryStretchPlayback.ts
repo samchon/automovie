@@ -10,7 +10,9 @@ import { prepareHumanArmTrajectoryPlayback } from "./prepareHumanArmTrajectoryPl
  * Parameter solved: The solve's end.
  * Returns: Each arm's reader, in the problem's order, and the solution.
  */
-export function readHumanArmTrajectoryStretchPlayback(solved: IHumanArmTrajectoryStretchSolution): IHumanArmTrajectorySolved {
+export function readHumanArmTrajectoryStretchPlayback(
+  solved: IHumanArmTrajectoryStretchSolution,
+): IHumanArmTrajectorySolved {
   const rates: IHumanArmTrajectoryKnotRates =
     solved.rates ??
     prepareBoundedHumanArmKnotRates(solved.context)(solved.x);

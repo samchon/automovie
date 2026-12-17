@@ -113,12 +113,18 @@ export function certifyGjkDistance<Point>(
       axis = direction;
     }
   }
-  function pair(first: IGjkEnclosedVector, second: IGjkEnclosedVector): IGjkProofPair {
+  function pair(
+    first: IGjkEnclosedVector,
+    second: IGjkEnclosedVector,
+  ): IGjkProofPair {
     const difference: IGjkEnclosedVector = arithmetic.difference(first, second);
     retainUpper(arithmetic.normUpper(difference));
     return { first, second, difference };
   }
-  function support(direction: IAutoMovieVector3, length: number): IGjkProofPair {
+  function support(
+    direction: IAutoMovieVector3,
+    length: number,
+  ): IGjkProofPair {
     negDir.x = -direction.x;
     negDir.y = -direction.y;
     negDir.z = -direction.z;
@@ -297,7 +303,10 @@ function feasibleUpper(simplex: IGjkSimplex, arithmetic: GjkEnclosure): number {
 }
 
 /** Verify an origin membership independently of the rounded reducer. */
-function containsOrigin(simplex: IGjkSimplex, arithmetic: GjkEnclosure): boolean {
+function containsOrigin(
+  simplex: IGjkSimplex,
+  arithmetic: GjkEnclosure,
+): boolean {
   const points: IGjkEnclosedVector[] = [];
   for (let i: number = 0; i < simplex.count; ++i) {
     const point: IGjkEnclosedVector = simplex.proof!.pairs[i]!.difference;
@@ -307,7 +316,9 @@ function containsOrigin(simplex: IGjkSimplex, arithmetic: GjkEnclosure): boolean
   const [a, b, c, d] = points;
   if (b === undefined) return false;
   const ab: IGjkEnclosedVector = arithmetic.cross(a!, b);
-  if (c === undefined) return ab.every(isGjkZeroInterval) && arithmetic.dot(a!, b)[1] <= 0;
+  if (c === undefined)
+    return ab.every(isGjkZeroInterval) &&
+    arithmetic.dot(a!, b)[1] <= 0;
   if (d === undefined) {
     const normal: IGjkEnclosedVector = arithmetic.cross(
       arithmetic.difference(b, a!),
@@ -483,7 +494,8 @@ function certifyExactCoords(
 
   const borrowed: IExactCertifyWorkspace | undefined = sharedExactWork;
   sharedExactWork = undefined;
-  const work: IExactCertifyWorkspace = borrowed ?? createExactCertifyWorkspace();
+  const work: IExactCertifyWorkspace = borrowed ??
+    createExactCertifyWorkspace();
   const simplex: IGjkSimplex = work.simplex;
   const probeA: Float64Array = work.probeA;
   const probeB: Float64Array = work.probeB;
@@ -679,7 +691,8 @@ function certifyExactCoords(
             feasibleUpperCoords(simplex.count, weights, coords, arithmetic),
             -radiusLo,
           );
-          if (Number.isFinite(feasUpper) && feasUpper < upper) upper = feasUpper;
+          if (Number.isFinite(feasUpper) && feasUpper < upper)
+            upper = feasUpper;
         }
         break;
       }

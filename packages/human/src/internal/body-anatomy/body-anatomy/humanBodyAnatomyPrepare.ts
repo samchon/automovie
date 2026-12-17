@@ -84,7 +84,8 @@ export function humanBodyAnatomyPrepare(
   // top hip girth, which no survey takes, lies at ISO 8559-1 5.3.12's level
   // midway between the waist and hip levels and takes the girths' mean.
   function tape(name: IAutoMovieHumanBodyAnthropometry.TapeControl): number {
-    return given[HUMAN_BODY_ANATOMY_TAPE_FIELD[name]] ?? line(HUMAN_BODY_ANATOMY_TAPE_ON_STATURE[name], stature);
+    return given[HUMAN_BODY_ANATOMY_TAPE_FIELD[name]] ??
+      line(HUMAN_BODY_ANATOMY_TAPE_ON_STATURE[name], stature);
   }
   const sections = { chest: false, waist: false, hip: false };
   const measuredWaistHeight: number | undefined = given.waistHeight;
@@ -149,7 +150,8 @@ export function humanBodyAnatomyPrepare(
   const wristGirth: number | undefined = given.wristCircumference;
   let perimeter: number | undefined;
   function wristPerimeter(): number {
-    perimeter ??= AutoMovieCoreGeometry.ellipsePerimeterRamanujan1(1, circularity);
+    perimeter ??=
+      AutoMovieCoreGeometry.ellipsePerimeterRamanujan1(1, circularity);
     return perimeter;
   }
   const wrist: IAutoMovieHumanBodyBox.IPlaceResult = humanBodyBoxPlace(
@@ -188,21 +190,26 @@ export function humanBodyAnatomyPrepare(
     calf: tape("calf"),
   };
   const biacromialBreadth: number =
-    given.biacromialBreadth ?? line(HUMAN_BODY_ANATOMY_BIACROMIAL_ON_STATURE, stature);
+    given.biacromialBreadth ??
+      line(HUMAN_BODY_ANATOMY_BIACROMIAL_ON_STATURE, stature);
 
   // The natural waist stands at its surveyed share of the span from
   // trochanterion (on stature) to the person's cervicale.
   const cervicale: number =
-    given.cervicaleHeight ?? line(HUMAN_BODY_ANATOMY_CERVICALE_HEIGHT_ON_STATURE, stature);
+    given.cervicaleHeight ??
+      line(HUMAN_BODY_ANATOMY_CERVICALE_HEIGHT_ON_STATURE, stature);
   const acromialHeight: number =
-    given.acromialHeight ?? line(HUMAN_BODY_ANATOMY_ACROMIAL_HEIGHT_ON_STATURE, stature);
+    given.acromialHeight ??
+      line(HUMAN_BODY_ANATOMY_ACROMIAL_HEIGHT_ON_STATURE, stature);
   function waistHeight(): number {
     const trochanterion: number = line(
       HUMAN_BODY_ANATOMY_TROCHANTERION_HEIGHT_ON_STATURE,
       stature,
     );
     return (
-      trochanterion + HUMAN_BODY_ANATOMY_WAIST_HEIGHT_SHARE[k] * (cervicale - trochanterion)
+      trochanterion +
+        HUMAN_BODY_ANATOMY_WAIST_HEIGHT_SHARE[k] * (cervicale -
+        trochanterion)
     );
   }
 

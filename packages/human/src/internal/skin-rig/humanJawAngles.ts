@@ -1,5 +1,8 @@
 import { AutoMovieCoreSolidVector } from "@automovie/core";
-import type { AutoMovieQuaternionTuple, AutoMovieVector3Tuple } from "@automovie/interface";
+import type {
+  AutoMovieQuaternionTuple,
+  AutoMovieVector3Tuple,
+} from "@automovie/interface";
 
 /**
  * Split a jaw's turn into its clinical angles in the engine's order, twist
@@ -17,9 +20,15 @@ export function humanJawAngles(
 ): [flexion: number, abduction: number, twist: number] {
   // Conjugating a unit quaternion into the jaw basis rotates only its vector part.
   const vector: AutoMovieVector3Tuple = [rotation[0], rotation[1], rotation[2]];
-  const x: number = axes ? AutoMovieCoreSolidVector.dot(axes[0], vector) : vector[0];
-  const y: number = axes ? AutoMovieCoreSolidVector.dot(axes[1], vector) : vector[1];
-  const z: number = axes ? AutoMovieCoreSolidVector.dot(axes[2], vector) : vector[2];
+  const x: number = axes
+    ? AutoMovieCoreSolidVector.dot(axes[0], vector)
+    : vector[0];
+  const y: number = axes
+    ? AutoMovieCoreSolidVector.dot(axes[1], vector)
+    : vector[1];
+  const z: number = axes
+    ? AutoMovieCoreSolidVector.dot(axes[2], vector)
+    : vector[2];
   const w: number = rotation[3];
   const r00: number = 1 - 2 * (y * y + z * z);
   const r01: number = 2 * (x * y - z * w);

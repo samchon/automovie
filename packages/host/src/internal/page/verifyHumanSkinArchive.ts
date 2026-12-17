@@ -49,7 +49,8 @@ export async function verifyHumanSkinArchive(
   if (header?.[0] !== 0x7b) throw invalid("Invalid skin archive header");
   let decoded: Record<string, unknown>;
   try {
-    decoded = JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(header));
+    decoded =
+      JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(header));
   } catch {
     throw invalid("Invalid skin archive header");
   }

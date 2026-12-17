@@ -6,10 +6,10 @@ import type { IRecoveryPhotoRow } from "./IRecoveryPhotoRow";
 import type { IRecoveryPhotoSensitivity } from "./IRecoveryPhotoSensitivity";
 import { boundRecoveryPhotoSignal } from "./boundRecoveryPhotoSignal";
 import { probeRecoveryPhotoDirection } from "./probeRecoveryPhotoDirection";
+import { recoveryPhotoNumericalError } from "./recoveryPhotoNumericalError";
 import { releaseRecoveryPhotoBound } from "./releaseRecoveryPhotoBound";
 import { solveRecoveryPhotoFace } from "./solveRecoveryPhotoFace";
 import { upperRecoveryPhotoSignal } from "./upperRecoveryPhotoSignal";
-import { recoveryPhotoNumericalError } from "./recoveryPhotoNumericalError";
 
 /**
  * Find a feasible response and a separating direction by bounded least squares.
@@ -30,7 +30,12 @@ export function fitRecoveryPhotoBox(
 ): IRecoveryPhotoSensitivity {
   let current: number[] = new Array<number>(radii.length).fill(0);
   const active: boolean[] = new Array<boolean>(radii.length).fill(false);
-  const initial: IRecoveryPhotoFace = solveRecoveryPhotoFace(rows, current, active, budget);
+  const initial: IRecoveryPhotoFace = solveRecoveryPhotoFace(
+    rows,
+    current,
+    active,
+    budget,
+  );
   let face: IRecoveryPhotoFace = initial;
   let faceSolves: number = 1;
   let limited: boolean = false;
@@ -40,13 +45,18 @@ export function fitRecoveryPhotoBox(
   function certify(vector: readonly number[]): number {
     let norm: number = 0;
     for (const value of vector) norm = Math.hypot(norm, value);
-    if (AutoMovieCoreMath.overflowsBinary64(norm)) throw recoveryPhotoNumericalError("photo-face: residual norm overflow");
+    if (AutoMovieCoreMath.overflowsBinary64(norm))
+      throw recoveryPhotoNumericalError("photo-face: residual norm overflow");
     if (norm > 0) {
       const exponent: number = Math.ceil(Math.log2(norm));
       const direction: number[] = vector.map((value: number): number =>
         exponent > 0 ? value * 2 ** -exponent : value / 2 ** exponent,
       );
-      const floor: number | null = boundRecoveryPhotoSignal(rows, radii, direction);
+      const floor: number | null = boundRecoveryPhotoSignal(
+        rows,
+        radii,
+        direction,
+      );
       if (floor === null) unbounded = true;
       else lowerBound = Math.max(lowerBound, floor);
     }
@@ -62,7 +72,8 @@ export function fitRecoveryPhotoBox(
       if (active[k] || radius === null || Math.abs(value) <= radius) continue;
       const bound: number = Math.sign(value) * radius;
       const distance: number = value - current[k]!;
-      if (AutoMovieCoreMath.overflowsBinary64(distance)) throw recoveryPhotoNumericalError("photo-face: step overflow");
+      if (AutoMovieCoreMath.overflowsBinary64(distance))
+        throw recoveryPhotoNumericalError("photo-face: step overflow");
       const alpha: number = (bound - current[k]!) / distance;
       if (blocker < 0 || alpha < fraction) {
         fraction = alpha;
@@ -73,9 +84,13 @@ export function fitRecoveryPhotoBox(
     for (const [k, radius] of radii.entries()) {
       if (active[k]) continue;
       const value: number = face.candidate[k]!;
-      const next: number = blocker < 0 ? value : (1 - fraction) * current[k]! + fraction * value;
-      if (AutoMovieCoreMath.overflowsBinary64(next)) throw recoveryPhotoNumericalError("photo-face: interpolation overflow");
-      current[k] = radius === null ? next : Math.max(-radius, Math.min(radius, next));
+      const next: number = blocker < 0
+        ? value
+        : (1 - fraction) * current[k]! + fraction * value;
+      if (AutoMovieCoreMath.overflowsBinary64(next))
+        throw recoveryPhotoNumericalError("photo-face: interpolation overflow");
+      current[k] =
+        radius === null ? next : Math.max(-radius, Math.min(radius, next));
     }
     if (blocker >= 0) {
       // BVLS can immediately re-block a newly released coordinate
@@ -102,7 +117,8 @@ export function fitRecoveryPhotoBox(
       let value: number = row.target;
       for (let k: number = 0; k < change.length; k++) {
         value += row.nuisance[k]! * change[k]!;
-        if (!Number.isFinite(value)) throw recoveryPhotoNumericalError("photo-face: feasible residual overflow");
+        if (!Number.isFinite(value))
+          throw recoveryPhotoNumericalError("photo-face: feasible residual overflow");
       }
       return value;
     });
@@ -110,9 +126,20 @@ export function fitRecoveryPhotoBox(
   let feasible: number[] = evaluate(current);
   let feasibleResidual: number = certify(feasible);
   let upperBound: number = upperRecoveryPhotoSignal(rows, current);
-  if (threshold !== null && lowerBound <= threshold && upperBound > threshold && !limited) {
+  if (
+    threshold !== null &&
+    lowerBound <= threshold &&
+    upperBound > threshold &&
+    !limited
+  ) {
     for (const direction of face.omitted) {
-      const trial: number[] | null = probeRecoveryPhotoDirection(rows, radii, current, feasible, direction);
+      const trial: number[] | null = probeRecoveryPhotoDirection(
+        rows,
+        radii,
+        current,
+        feasible,
+        direction,
+      );
       if (trial === null) continue;
       const upper: number = upperRecoveryPhotoSignal(rows, trial);
       if (upper >= upperBound) continue;
@@ -124,13 +151,21 @@ export function fitRecoveryPhotoBox(
     }
   }
   const decision: IRecoveryPhotoSensitivity["decision"] =
-    rows.length === 0 ? "no-measurements" :
-    threshold === null ? "unknown-precision" :
-    lowerBound > threshold ? "separated" :
-    upperBound <= threshold ? "within-threshold" :
-    limited ? "work-limit" :
-    unbounded ? "unbounded-direction" :
-    face.omitted.length > 0 ? "truncated-direction" : "inconclusive";
+    rows.length === 0
+      ? "no-measurements"
+      : threshold === null
+        ? "unknown-precision"
+        : lowerBound > threshold
+          ? "separated"
+          : upperBound <= threshold
+            ? "within-threshold"
+            : limited
+              ? "work-limit"
+              : unbounded
+                ? "unbounded-direction"
+                : face.omitted.length > 0
+                  ? "truncated-direction"
+                  : "inconclusive";
   return {
     measurements: rows.length,
     nuisanceRank: initial.rank,

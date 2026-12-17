@@ -4,11 +4,11 @@ import type {
   IAutoMovieMotionHumanMeeting,
 } from "@automovie/interface";
 
-import type { AutoMovieMotionHumanAuthoring } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanAuthoring";
-import { AutoMovieMotionHumanDominance } from "../../primitives/human/authoring/variation/AutoMovieMotionHumanDominance";
 import { AutoMovieMotionHumanMeeting } from "../../primitives/human/authoring/group/AutoMovieMotionHumanMeeting";
-import { AutoMovieMotionHumanPhases } from "../../primitives/human/authoring/timing/AutoMovieMotionHumanPhases";
+import type { AutoMovieMotionHumanAuthoring } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanReach } from "../../primitives/human/authoring/reach/AutoMovieMotionHumanReach";
+import { AutoMovieMotionHumanPhases } from "../../primitives/human/authoring/timing/AutoMovieMotionHumanPhases";
+import { AutoMovieMotionHumanDominance } from "../../primitives/human/authoring/variation/AutoMovieMotionHumanDominance";
 import type { AutoMovieMotionHumanExchange } from "../../templates/interaction/handling/AutoMovieMotionHumanExchange";
 import { readHumanPerformerBinding } from "../human-performance-reading/readHumanPerformerBinding";
 import { withContactWarnings } from "../partner-contact/withContactWarnings";
@@ -73,7 +73,10 @@ export function prepareDeclinedHandshake(
     : undefined;
   // The offering arm takes over its entry bearings when it has tracks to play.
   const prepared: ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> = offered === undefined
-    ? HANDSHAKE_STILL(context, { clocks: [phases], interrupts: HANDSHAKE_INTERRUPTS })
+    ? HANDSHAKE_STILL(context, {
+        clocks: [phases],
+        interrupts: HANDSHAKE_INTERRUPTS,
+      })
     : HANDSHAKE_OFFERS[offered.value === null ? "kept" : side](context, {
         clocks: [phases],
         interrupts: HANDSHAKE_INTERRUPTS,

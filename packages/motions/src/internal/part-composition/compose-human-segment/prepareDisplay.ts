@@ -160,7 +160,8 @@ export function prepareDisplay(
       const offset: IAutoMovieMotionHumanSegment.ITransition["offset"] =
         transition?.kind === "redirect" ? undefined : transition?.offset;
       if (offset !== undefined && !bearingPrepared) {
-        bearing = prepareBearingFootPlants(body, segment.motion, segment.offset);
+        bearing =
+          prepareBearingFootPlants(body, segment.motion, segment.offset);
         gripping = prepareGripPlants(body, segment.motion, segment.offset);
         bearingPrepared = true;
       }
@@ -181,28 +182,31 @@ export function prepareDisplay(
         const carried: readonly IAutoMovieMotionHumanSegment.IHeld[] = holding
           ? borne(t)
           : EMPTY_HELD;
-        const anchor: IContactAnchors | undefined = near === undefined ? anchors?.(t) : undefined;
-        const built: IBuilt = build(
-          t,
-          carried,
-          near,
-          entering,
-          anchor,
-        );
+        const anchor: IContactAnchors | undefined = near === undefined
+          ? anchors?.(t)
+          : undefined;
+        const built: IBuilt = build(t, carried, near, entering, anchor);
         if (none(built.contacts))
           return { ...built, carried, contact: undefined };
         const stage: ICarryStage | undefined = near?.fits;
         const seeds: IAutoMovieMotionHumanResolveHumanPosture.INear =
-          near === undefined ? anchor?.contact ?? {} : continued(near.fits.contact, near.tolerance);
+          near === undefined
+            ? (anchor?.contact ?? {})
+            : continued(near.fits.contact, near.tolerance);
         const arm: AutoMovieHumanLimb | undefined = stage?.prescribeContact;
         const fitted: ReturnType<typeof refit.result> = refit.result(
           posed(built.posture),
           built.contacts,
-          arm === undefined ? seeds : { ...seeds, [arm]: placedAt(stage!.contact!, arm) },
+          arm === undefined
+            ? seeds
+            : { ...seeds, [arm]: placedAt(stage!.contact!, arm) },
         );
         const result = admitted(built.fits, fitted);
         const fits: ICarryStage = anchor === undefined
-          ? { ...result, contactPose: { ...built.posture, limbs: built.contacts } }
+          ? {
+              ...result,
+              contactPose: { ...built.posture, limbs: built.contacts },
+            }
           : result;
         return {
           ...built,
@@ -210,7 +214,9 @@ export function prepareDisplay(
           fits,
           posture: fitted.value === null ? built.posture : written(built.posture, fitted.value.pose),
           contacts: fitted.success ? built.contacts : Object.fromEntries(
-            Object.entries(built.contacts).filter(([limb]: [string, IAutoMovieHumanLimbGoal]): boolean =>
+            Object.entries(built.contacts).filter((
+              [limb]: [string, IAutoMovieHumanLimbGoal],
+            ): boolean =>
               fitted.value !== null && limb in fitted.value.seeds,
             ),
           ),
@@ -246,12 +252,18 @@ export function prepareDisplay(
             (unladen || (borne(t).length === 0 &&
               !stops.some((stop): boolean => t > stop.time) &&
               !overlays.some(({ runs }: IDisplayOverlay): boolean => runs(t, entering)))) &&
-            (!goals || channels.every((channel: AutoMovieMotionHumanChannel): boolean =>
+            (!goals || channels.every((
+              channel: AutoMovieMotionHumanChannel,
+            ): boolean =>
               channel === "root" || channel === "trunk" || channel === "head",
             ))
           ) {
             const { posture } = evaluate(t, channels, near);
-            if (channels.every((channel: AutoMovieMotionHumanChannel): boolean => channel === "root"))
+            if (
+              channels.every((
+              channel: AutoMovieMotionHumanChannel,
+            ): boolean => channel === "root")
+            )
               return { posture, fits: { leaf: [], carried: {} } };
             const last: ReturnType<typeof plant> = plant(posture, [], unoverlaid);
             const fits: IAutoMovieMotionHumanComposed.IFits = { leaf: [], carried: {} };
@@ -331,7 +343,8 @@ export function prepareDisplay(
             const armLimb: AutoMovieHumanLimb = ARM[held.side];
             const carriedSeed: IAutoMovieSwivelSeed | null | undefined =
               leaf.carried[armLimb];
-            if (carriedSeed === undefined && leaf.admission?.success === false) continue;
+            if (carriedSeed === undefined && leaf.admission?.success === false)
+              continue;
             extra[armLimb] = humanCarriedGoal(held.carry);
             added = true;
             if (carriedSeed !== undefined && carriedSeed !== null) {

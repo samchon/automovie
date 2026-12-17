@@ -92,7 +92,8 @@ export namespace AutoMovieCorePerformance {
       t: number,
     ) => IAutoMovieActorWorldFrame | null,
   ): IAutoMovieActionSynthesizer {
-    for (const [actor, ctx] of contexts) assertUniqueActorGaits(actor, ctx.gaits);
+    for (const [actor, ctx] of contexts)
+      assertUniqueActorGaits(actor, ctx.gaits);
     function synthesize(
       action: IAutoMovieActionCall,
       actor: string,
@@ -110,7 +111,11 @@ export namespace AutoMovieCorePerformance {
     }
     function bindPrevious(
       previous: IAutoMovieBeatEndState | null | undefined,
-      report?: (action: IAutoMovieActionCall, actor: string, finding: IAutoMovieConstraintError) => void,
+      report?: (
+        action: IAutoMovieActionCall,
+        actor: string,
+        finding: IAutoMovieConstraintError,
+      ) => void,
     ): IAutoMovieActionSynthesizer {
       const prior: ReadonlyMap<string, IAutoMovieBeatEndActorState> | undefined =
         indexPreviousActorSynthesis(previous);
@@ -126,7 +131,11 @@ export namespace AutoMovieCorePerformance {
       actor: string,
       context: IAutoMovieActorContext,
       prior: ReadonlyMap<string, IAutoMovieBeatEndActorState> | undefined,
-      report?: (action: IAutoMovieActionCall, actor: string, finding: IAutoMovieConstraintError) => void,
+      report?: (
+        action: IAutoMovieActionCall,
+        actor: string,
+        finding: IAutoMovieConstraintError,
+      ) => void,
     ): IAutoMovieMotion | null {
       const previousActor: IAutoMovieBeatEndActorState | undefined = prior?.get(
         actor,
@@ -151,7 +160,9 @@ export namespace AutoMovieCorePerformance {
         if (target.kind === "bone")
           return (t: number): IAutoMovieVector3 | null =>
             boneTargetAt?.(target, t) ?? null;
-        const point: IAutoMovieVector3 | null = readTargetPoint(target, (node) => {
+        const point: IAutoMovieVector3 | null = readTargetPoint(target, (
+          node,
+        ) => {
           const placed: IAutoMovieVector3 | undefined = placements.get(node);
           if (placed === undefined) return undefined;
           const previousNode: IAutoMovieBeatEndActorState | undefined =
@@ -225,7 +236,9 @@ export namespace AutoMovieCorePerformance {
             action.faceTravel === true,
           );
         if (report !== undefined) {
-          for (const warning of travel.warnings ?? []) report(action, actor, warning);
+          for (const warning of travel.warnings ??
+            [])
+            report(action, actor, warning);
           if (!travel.success)
             for (const error of travel.errors) report(action, actor, error);
         }
@@ -616,7 +629,8 @@ export namespace AutoMovieCorePerformance {
       throw new RangeError(
         "A launch's onHit requires a targetNode identifying the struck actor; point and group aims identify no actor to recoil.",
       );
-    const gravity: IAutoMovieVector3 = props.gravity ?? AutoMovieCoreGravity.down();
+    const gravity: IAutoMovieVector3 = props.gravity ??
+      AutoMovieCoreGravity.down();
     const arc: "direct" | "high" = props.arc ?? "direct";
     const targetAt: ((t: number) => IAutoMovieVector3) | undefined =
       props.targetAt;

@@ -4,7 +4,9 @@ import { humanPostureHeadingAngles } from "../../body-kinematics/humanPostureHea
 import { turnHumanPosture } from "../../body-kinematics/turnHumanPosture";
 
 /** Fold a fixed turn into the direct shape before a world translation. */
-export function fixedShape(key: IAutoMovieMotionHumanPosture): IAutoMovieMotionHumanPosture {
+export function fixedShape(
+  key: IAutoMovieMotionHumanPosture,
+): IAutoMovieMotionHumanPosture {
   // Only the top-level angles, root and turn change, so a shallow copy keeps
   // the key intact; a deep copy cannot carry a goal family's readers.
   const posture: IAutoMovieMotionHumanPosture = { ...key };

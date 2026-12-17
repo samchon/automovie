@@ -22,7 +22,11 @@ import { fitRecoveryChartLeaf } from "./fitRecoveryChartLeaf";
 export function fitRecoveryChartSurface(
   input: IAutoMovieRecoveryChartSurface.IFitInput,
 ): IAutoMovieResult<IAutoMovieRecoveryChartSurface.IFitResult, IAutoMovieRecoveryError, IAutoMovieRecoveryChartSurface.IFitResult | null> {
-  function refuse(path: string, value: unknown, reason: string): IAutoMovieResult.IFailure<null, IAutoMovieRecoveryError.IAdmission> {
+  function refuse(
+    path: string,
+    value: unknown,
+    reason: string,
+  ): IAutoMovieResult.IFailure<null, IAutoMovieRecoveryError.IAdmission> {
     return refuseRecoveryAdmission(
       path,
       value,
@@ -117,7 +121,9 @@ export function fitRecoveryChartSurface(
       return {
         ...boundaryFit,
         value: null,
-        errors: boundaryFit.errors.map((finding): IAutoMovieRecoveryError.IAdmission => ({
+        errors: boundaryFit.errors.map((
+          finding,
+        ): IAutoMovieRecoveryError.IAdmission => ({
           ...finding,
           path: finding.path.replace(/^\$input\.pointsMm/, `$input.sides[${side}]`),
         })),
@@ -204,7 +210,8 @@ export function fitRecoveryChartSurface(
     maxRefinements: maximumRefinements,
     physicalGradientLengthMm: input.physicalGradientLengthMm,
   });
-  if (!fitted.success && fitted.value === null) return { ...fitted, value: null };
+  if (!fitted.success && fitted.value === null)
+    return { ...fitted, value: null };
   const value: IAutoMovieRecoveryChartSurface.IFitResult = {
     ...fitted.value!,
     boundary: curves,

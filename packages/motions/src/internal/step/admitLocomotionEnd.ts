@@ -9,17 +9,24 @@ export function admitLocomotionEnd(
   end: number,
   arrival: number,
 ): ReturnType<typeof admitHumanNumericRange> {
-  const result: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange("end", end, {
-    kind: "range",
-    minimum: arrival,
-    maximum: null,
-    unit: "s",
-  });
+  const result: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange(
+    "end",
+    end,
+    {
+      kind: "range",
+      minimum: arrival,
+      maximum: null,
+      unit: "s",
+    },
+  );
   if (result.success || end !== start) return result;
   return {
     ...result,
-    errors: result.errors.map((error: IAutoMovieMotionError): IAutoMovieMotionError => ({
-      ...error, fix: PHASE_END_HINT,
-    })),
+    errors: result.errors.map(
+      (error: IAutoMovieMotionError): IAutoMovieMotionError => ({
+        ...error,
+        fix: PHASE_END_HINT,
+      }),
+    ),
   };
 }

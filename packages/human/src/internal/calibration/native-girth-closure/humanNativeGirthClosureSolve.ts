@@ -21,16 +21,26 @@ import { humanNativeGirthClosureTape } from "./humanNativeGirthClosureTape";
  * @param layout Its layout.
  * @param girth The published girth at the site, a taut tape's length, mm.
  */
-export function humanNativeGirthClosureSolve(values: readonly number[], layout: IAutoMovieHumanConicSection.ILayout, girth: number): IClosed {
-  if (!(girth > 0)) throw new Error("girth closure: the girth must be positive");
+export function humanNativeGirthClosureSolve(
+  values: readonly number[],
+  layout: IAutoMovieHumanConicSection.ILayout,
+  girth: number,
+): IClosed {
+  if (!(girth >
+    0))
+    throw new Error("girth closure: the girth must be positive");
   // Past this shift every share stands at one of the model's bounds, whatever it was: the bracket holds every reachable section.
   const edge: number = humanConicSectionClamp(0);
   const limit: number = 2 * Math.log((1 - edge) / edge);
   if (isHumanMeasuredSection(layout)) {
-    const prepare: (fields: readonly number[]) => IAutoMovieHumanConicSection.IChain =
+    const prepare: (
+      fields: readonly number[],
+    ) => IAutoMovieHumanConicSection.IChain =
       humanConicSectionPrepare(layout);
     let fields: readonly number[] = values;
-    let section: IAutoMovieViewChain.ISection = AutoMovieCoreViewChain.of(prepare(fields).input);
+    let section: IAutoMovieViewChain.ISection = AutoMovieCoreViewChain.of(
+      prepare(fields).input,
+    );
     let tape: number = measure();
     const initial: number = tape - girth;
     if (Math.abs(initial) <= 64 * Number.EPSILON * tape) return finish(0);
@@ -66,7 +76,10 @@ export function humanNativeGirthClosureSolve(values: readonly number[], layout: 
     );
     if (root.success) return finish(root.value);
     const boundary: number = AutoMovieCoreMath.bracketedBisection(
-      (x: number): boolean => read(x) < 0, left, right, tolerance,
+      (x: number): boolean => read(x) < 0,
+      left,
+      right,
+      tolerance,
     );
     read(boundary);
     return finish(boundary);
@@ -107,7 +120,11 @@ export function humanNativeGirthClosureSolve(values: readonly number[], layout: 
   for (let k: number = 0; k < MAX_READS; ++k) {
     const middle: number = (low + high) / 2;
     if (middle === low || middle === high) break;
-    const trial: number[] = humanNativeGirthClosureShift(values, layout, middle);
+    const trial: number[] = humanNativeGirthClosureShift(
+      values,
+      layout,
+      middle,
+    );
     const tape: number = humanNativeGirthClosureTape(trial, layout);
     if (tape < girth) low = middle;
     else high = middle;
@@ -118,7 +135,11 @@ export function humanNativeGirthClosureSolve(values: readonly number[], layout: 
     layout,
     fullness,
   );
-  return { fullness, values: closed, tape: humanNativeGirthClosureTape(closed, layout) };
+  return {
+    fullness,
+    values: closed,
+    tape: humanNativeGirthClosureTape(closed, layout),
+  };
 }
 
 type IClosed = AutoMovieHumanNativeGirthClosure.IClosed;

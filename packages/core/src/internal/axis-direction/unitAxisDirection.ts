@@ -17,7 +17,10 @@ export function unitAxisDirection(
   // A component past half the largest double overflows the norm, which is
   // then measured on the scaled vector.
   const magnitude: number = Math.max(...vector.map(Math.abs));
-  if (norm >= AXIS_DIRECTION_MINIMUM_NORMAL && magnitude <= Number.MAX_VALUE / 2)
+  if (
+    norm >= AXIS_DIRECTION_MINIMUM_NORMAL &&
+    magnitude <= Number.MAX_VALUE / 2
+  )
     return AutoMovieCoreSolidVector.scale(vector, 1 / norm);
   if (magnitude <= 0) return vector;
   const scaled: AutoMovieVector3Tuple = vector.map(

@@ -43,7 +43,8 @@ export function environmentModel(
     const anchors: Array<readonly [string, IAutoMovieTransform]> = [];
     for (const [name, local] of localAnchors) {
       const error: string | undefined = invalidAnchors.get(name);
-      if (error === undefined) anchors.push([name, AutoMovieArchetypeFrame.compose(frame, local)]);
+      if (error === undefined)
+        anchors.push([name, AutoMovieArchetypeFrame.compose(frame, local)]);
       else errors.push(createArchetypeError({
         kind: "parameter",
         archetype: id,

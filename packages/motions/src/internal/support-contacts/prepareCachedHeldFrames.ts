@@ -47,7 +47,8 @@ export function prepareCachedHeldFrames(
   b: IAutoMovieMotionHumanPosture,
   limbs: readonly IPrepareSupportHeldFramesHeld[],
 ) => IPrepareSupportHeldFramesHeldFrames[] {
-  if (demand?.size === 0) return (): IPrepareSupportHeldFramesHeldFrames[] => [];
+  if (demand?.size === 0)
+    return (): IPrepareSupportHeldFramesHeldFrames[] => [];
   const form: SupportContactForm = prepareSupportContactForm(body, false);
   const hold: ReturnType<typeof prepareHold> = prepareHold(form);
   const activeLimbs: readonly AutoMovieHumanLimb[] =

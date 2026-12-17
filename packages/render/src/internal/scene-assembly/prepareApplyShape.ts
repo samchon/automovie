@@ -9,9 +9,9 @@ import type {
 import * as THREE from "three";
 
 import type { IAutoMovieRenderDetachedGpuBytes } from "../../scene/assembly/IAutoMovieRenderDetachedGpuBytes";
+import type { IAutoMovieRenderShapeUpdate } from "../../scene/geometry/IAutoMovieRenderShapeUpdate";
 import type { IAutoMovieRenderShapeDiagnostics } from "../../scene/inspection/IAutoMovieRenderShapeDiagnostics";
 import type { IAutoMovieRenderShapeMorphDelta } from "../../scene/skeletal/IAutoMovieRenderShapeMorphDelta";
-import type { IAutoMovieRenderShapeUpdate } from "../../scene/geometry/IAutoMovieRenderShapeUpdate";
 import type { IRestBoneInversesWorkspace } from "../skeletal-pose/IRestBoneInversesWorkspace";
 import { invalidateSkinnedPose } from "../skeletal-pose/invalidateSkinnedPose";
 import { readHelperSkinBone } from "../skeletal-pose/readHelperSkinBone";
@@ -336,7 +336,9 @@ export function prepareApplyShape(
         const rest: IAutoMovieTransform | undefined = restTransforms[bone];
         if (rest === undefined) continue;
         const object: THREE.Bone = target.bones.get(bone)!;
-        const prevRest: IAutoMovieTransform | undefined = restLocals!.get(object);
+        const prevRest: IAutoMovieTransform | undefined = restLocals!.get(
+          object,
+        );
         if (prevRest !== undefined && sameRestTransform(prevRest, rest))
           continue;
         object.position.set(

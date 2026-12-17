@@ -59,7 +59,10 @@ export function planBuildingWallJoints(
   const hullOf: (points: readonly IAutoMovieVector3[]) => IAutoMovieVector3[] =
     AutoMovieCoreMath.prepareConvexHull2D();
   for (const { key, list } of ends) {
-    const sides = (end: IBuildingWallEnd, from: number): IAutoMovieVector3[] => {
+    const sides = (
+      end: IBuildingWallEnd,
+      from: number,
+    ): IAutoMovieVector3[] => {
       const center: IAutoMovieVector3 = AutoMovieCoreVector3.addScaled(
         end.point,
         end.along,

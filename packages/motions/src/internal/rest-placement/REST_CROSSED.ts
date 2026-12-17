@@ -16,7 +16,9 @@ export const REST_CROSSED: ReturnType<typeof AutoMovieMotionCompiler.human<RestL
       type: "human",
       timing: { type: "prepared", index: 0 },
       base: { type: "entered", props: {} },
-      parts: [{ type: "input", operation: "reachBoth", index: 0, at: "beforeBase" }],
+      parts: [
+        { type: "input", operation: "reachBoth", index: 0, at: "beforeBase" },
+      ],
       each: { index: 0, operations: ["handClose"], over: [0, 1] },
       policy: { decisive: "placed", overlay: true },
     }),

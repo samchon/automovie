@@ -1,5 +1,9 @@
 import { AutoMovieCoreMath, AutoMovieCoreMatrix3 } from "@automovie/core";
-import type { AutoMovieVector3Tuple, IAutoMovieRecoveryMapPose, IAutoMovieSingularDecomposition } from "@automovie/interface";
+import type {
+  AutoMovieVector3Tuple,
+  IAutoMovieRecoveryMapPose,
+  IAutoMovieSingularDecomposition,
+} from "@automovie/interface";
 
 import type { IRecoveryPhotoBoardFit } from "./IRecoveryPhotoBoardFit";
 import type { IRecoveryPhotoLens } from "./IRecoveryPhotoLens";
@@ -31,22 +35,36 @@ export function seedRecoveryBoardPose(
   const [x, y] = view.corners[0]!.site;
   const sign: number = Math.sign(a[2] * x + b[2] * y + translation[2]);
   const scale: number = 2 * sign / (Math.hypot(...a) + Math.hypot(...b));
-  if (!Number.isFinite(scale) || scale === 0) throw recoveryPhotoNumericalError("photo-board: unresolved board distance");
+  if (!Number.isFinite(scale) || scale === 0)
+    throw recoveryPhotoNumericalError("photo-board: unresolved board distance");
   for (const vector of [a, b, translation]) {
     for (let i: number = 0; i < 3; i++) vector[i] = vector[i]! * scale;
-    if (!vector.every(Number.isFinite)) throw recoveryPhotoNumericalError("photo-board: unrepresentable board frame");
+    if (!vector.every(Number.isFinite))
+      throw recoveryPhotoNumericalError("photo-board: unrepresentable board frame");
   }
-  const c: AutoMovieVector3Tuple = AutoMovieCoreMatrix3.apply(AutoMovieCoreMatrix3.skew(a), b);
-  const factor: IAutoMovieSingularDecomposition = AutoMovieCoreMath.decomposeSingularMatrix([a, b, c], {
-    maxEntries: 9, maxSweeps, orthogonalityTolerance: 64 * Number.EPSILON,
-  });
-  if (factor.numericalRank < 3) throw recoveryPhotoNumericalError("photo-board: unresolved pose orientation");
+  const c: AutoMovieVector3Tuple = AutoMovieCoreMatrix3.apply(
+    AutoMovieCoreMatrix3.skew(a),
+    b,
+  );
+  const factor: IAutoMovieSingularDecomposition = AutoMovieCoreMath.decomposeSingularMatrix(
+    [a, b, c],
+    {
+      maxEntries: 9,
+      maxSweeps,
+      orthogonalityTolerance: 64 * Number.EPSILON,
+    },
+  );
+  if (factor.numericalRank < 3)
+    throw recoveryPhotoNumericalError("photo-board: unresolved pose orientation");
   // [a, b, c] stores the target basis transposed, hence V Uᵀ.
   const rotation: number[] = new Array<number>(9).fill(0);
   for (let i: number = 0; i < 3; i++)
     for (let j: number = 0; j < 3; j++)
       for (let l: number = 0; l < 3; l++)
-        rotation[i * 3 + j] = rotation[i * 3 + j]! + factor.rightColumns[l]![i]! * factor.leftColumns[l]![j]!;
+        rotation[i * 3 +
+          j] =
+          rotation[i * 3 +
+          j]! + factor.rightColumns[l]![i]! * factor.leftColumns[l]![j]!;
   for (const { site } of view.corners)
     if (!(rotation[6]! * site[0] + rotation[7]! * site[1] + translation[2] > 0))
       throw recoveryPhotoNumericalError("photo-board: board crosses the camera plane");

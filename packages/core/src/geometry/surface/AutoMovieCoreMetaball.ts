@@ -39,7 +39,9 @@ export namespace AutoMovieCoreMetaball {
      * A failure can retain an inspectable mesh when coverage is uncertain.
      * Sampling cannot certify the topology of the continuous level set.
      */
-    extract(options: IOptions): IAutoMovieResult<IAutoMovieMesh, IError, IAutoMovieMesh | null>;
+    extract(
+      options: IOptions,
+    ): IAutoMovieResult<IAutoMovieMesh, IError, IAutoMovieMesh | null>;
   }
 
   /** Density and its first derivative in the part's frame. */

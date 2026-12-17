@@ -31,7 +31,12 @@ export function prepareHumanCurve(
     channel.type === "scalar" ? 1 : channel.type === "vector" ? 3 : 4;
   if (width !== 4 && read.rate !== undefined) {
     const curve: IAutoMovieMotionHumanPreparedCurve | null = encodeHumanPolynomial(
-      times, keys, width, read.at, read.rate, rootStops,
+      times,
+      keys,
+      width,
+      read.at,
+      read.rate,
+      rootStops,
     );
     if (curve === null)
       throw new Error(`Unrepresentable generated ${channel.type} polynomial`);

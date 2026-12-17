@@ -5,12 +5,12 @@ import type { IArchetypeBuilderParts } from "../model-assembly/IArchetypeBuilder
 import { addArchetypeBuilderPart } from "../model-assembly/addArchetypeBuilderPart";
 import { buildArchetypeModel } from "../model-assembly/buildArchetypeModel";
 import { createArchetypeBuilderParts } from "../model-assembly/createArchetypeBuilderParts";
-import type { readTableMass } from "./readTableMass";
 import type { ITableDraw } from "./ITableDraw";
+import type { ITableTopFace } from "./ITableTopFace";
 import { TABLE_AFFORDANCES } from "./TABLE_AFFORDANCES";
 import { TABLE_NAMES } from "./TABLE_NAMES";
 import { emitTableSolids } from "./emitTableSolids";
-import type { ITableTopFace } from "./ITableTopFace";
+import type { readTableMass } from "./readTableMass";
 import { tableAffordance } from "./tableAffordance";
 
 /** Publish all solids and contacts of an admitted table in declaration order. */
@@ -30,7 +30,9 @@ export function buildTableArchetype(
   };
   if (prepared !== undefined) {
     const { layout } = prepared;
-    const inventory: IArchetypeBuilderParts = createArchetypeBuilderParts(draw.archetype);
+    const inventory: IArchetypeBuilderParts = createArchetypeBuilderParts(
+      draw.archetype,
+    );
     // Upright rods and axis-aligned boxes have the same identity rotation.
     // The builder copies centres and materials. Each shape is a scalar record.
     for (const [i, name] of layout.names.entries())
@@ -39,8 +41,15 @@ export function buildTableArchetype(
         layout.centres[i]!, undefined, layout.options[i],
       );
     return buildArchetypeModel(
-      props, inventory, TABLE_AFFORDANCES.map((site) => tableAffordance(top, site)),
-      [], [], undefined, table.mass, undefined, prepared.resolved(),
+      props,
+      inventory,
+      TABLE_AFFORDANCES.map((site) => tableAffordance(top, site)),
+      [],
+      [],
+      undefined,
+      table.mass,
+      undefined,
+      prepared.resolved(),
     );
   }
   const builder: AutoMovieArchetypeBuilder<

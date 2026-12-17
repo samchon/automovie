@@ -83,7 +83,11 @@ export function prepareProjectHumanLimb(
     const seed: IAutoMovieSwivelSeed | null = readSeed(fitted.pose);
     if (seed === null) return fitted;
     const continued: IAutoMovieSeededChainFit = solve({
-      pose, goal: attached, placed, rival, trials: shared,
+      pose,
+      goal: attached,
+      placed,
+      rival,
+      trials: shared,
       near: { ...seed, tolerance: AutoMovieCoreRomTolerance },
     });
     if (continued.seed === null || continued.seed.branch !== seed.branch ||
@@ -93,7 +97,8 @@ export function prepareProjectHumanLimb(
     // The replay needs the lower joint, effector and placed obstacles.
     // Include the fitted arm itself if the caller explicitly listed it.
     const { upper, lower, effector } = body.chains[limb]!.chain;
-    readReplay ??= preparePoseBones(body, [...body.reads[limb][1].requested, upper, lower]);
+    readReplay ??=
+      preparePoseBones(body, [...body.reads[limb][1].requested, upper, lower]);
     const shown: IAutoMovieResolvedBones = readReplay(continued.pose);
     const end: IAutoMovieResolvedBone = shown[AutoMovieCoreBoneIndex[effector]]!;
     if (AutoMovieCoreVector3.distance(end.worldPosition, attached.point) >
@@ -107,7 +112,10 @@ export function prepareProjectHumanLimb(
       const obstacles = prepareHumanArmObstacles(body, placed)(shown);
       overshoot ??= prepareHumanArmOvershoot(body, side);
       const room = overshoot(obstacles, rival, attached.bend);
-      if (room(shown[AutoMovieCoreBoneIndex[lower]]!.worldPosition, end.worldPosition) > 0)
+      if (
+        room(shown[AutoMovieCoreBoneIndex[lower]]!.worldPosition, end.worldPosition) >
+        0
+      )
         return fitted;
     }
     return continued;
@@ -142,7 +150,8 @@ export function prepareProjectHumanLimb(
     function unavailable(fit: IAutoMovieSeededChainFit): boolean {
       return fit.seed?.unreached === true ||
         (cylinder && policy === "key" &&
-          (fit.seed === null || (fit.value?.error ?? 0) > AutoMovieCoreRomTolerance ||
+          (fit.seed === null || (fit.value?.error ??
+            0) > AutoMovieCoreRomTolerance ||
             (fit.value?.overshoot ?? 0) > 0)) ||
         (policy === "key" && fit.unseeded === "alternative");
     }
@@ -156,7 +165,9 @@ export function prepareProjectHumanLimb(
       axis: IAutoMovieVector3,
     ): (turn: number) => IAutoMovieHumanLimbGoal {
       if (attached.contact !== undefined &&
-          (cylinder || attached.freedom?.type === "slab" || attached.freedom?.type === "cone"))
+          (cylinder ||
+            attached.freedom?.type === "slab" ||
+            attached.freedom?.type === "cone"))
         return prepareCylinderWrist(attached, rotation, attached.contact, axis);
       return turnGoal(rotation, AutoMovieCoreQuaternion.prepareAxisAngle(axis));
     }
@@ -168,7 +179,8 @@ export function prepareProjectHumanLimb(
     }
     const first: IAutoMovieSeededChainFit = run(attached);
     if (!unavailable(first)) return first;
-    const roll: ReturnType<typeof prepareRoll> = rolledGoal ?? prepareRoll(asked, free.axis);
+    const roll: ReturnType<typeof prepareRoll> = rolledGoal ??
+      prepareRoll(asked, free.axis);
     function turnGoal(
       rotation: IAutoMovieQuaternion,
       about: (degrees: number) => IAutoMovieQuaternion,

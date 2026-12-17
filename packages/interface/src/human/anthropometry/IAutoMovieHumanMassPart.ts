@@ -1,9 +1,9 @@
 import type { IAutoMovieLoftViewSource } from "../../construction/chart/IAutoMovieLoftViewSource";
-import type { IAutoMovieSolidSurface } from "../../construction/solid/IAutoMovieSolidSurface";
 import type { IAutoMovieViewPart } from "../../construction/chart/IAutoMovieViewPart";
+import type { IAutoMovieSolidSurface } from "../../construction/solid/IAutoMovieSolidSurface";
 import type { AutoMovieVector3Tuple } from "../../geometry/primitive/AutoMovieVector3Tuple";
-import type { IAutoMovieHumanMassSource } from "./IAutoMovieHumanMassSource";
 import type { IAutoMovieHumanSourceDefinition } from "../construction/IAutoMovieHumanSourceDefinition";
+import type { IAutoMovieHumanMassSource } from "./IAutoMovieHumanMassSource";
 
 /**
  * Mass footprint/profile inputs, original parent placement and retained

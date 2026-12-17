@@ -15,21 +15,6 @@ import { integrate } from "./integrate";
 
 const smoothstep: (ratio: number) => number = prepareMinimumJerk().share;
 
-interface IPreparedJointedTurn {
-  readonly turn: IAutoMovieViewJointedPath.ITurn;
-  readonly full: number;
-  readonly startPoint: AutoMovieVector3Tuple;
-  readonly startU: AutoMovieVector3Tuple;
-  readonly startTangent: AutoMovieVector3Tuple;
-  readonly endAt: number;
-  readonly endPoint: AutoMovieVector3Tuple;
-  readonly endU: AutoMovieVector3Tuple;
-  readonly endTangent: AutoMovieVector3Tuple;
-  readonly endV: AutoMovieVector3Tuple;
-  lastShare?: number;
-  displacement?: AutoMovieVector3Tuple;
-}
-
 /** Evaluate an admitted path from its first origin, tangent and chart axis. */
 export function create(
   origin: AutoMovieVector3Tuple,
@@ -227,10 +212,7 @@ export function create(
         value: {
           origin: AutoMovieCoreSolidVector.add(
             midPoint,
-            AutoMovieCoreSolidVector.scale(
-              entry.startTangent,
-              station - midAt,
-            ),
+            AutoMovieCoreSolidVector.scale(entry.startTangent, station - midAt),
           ),
           u: [entry.startU[0], entry.startU[1], entry.startU[2]],
           v: curV,
@@ -307,4 +289,19 @@ export function create(
       );
     },
   };
+}
+
+interface IPreparedJointedTurn {
+  readonly turn: IAutoMovieViewJointedPath.ITurn;
+  readonly full: number;
+  readonly startPoint: AutoMovieVector3Tuple;
+  readonly startU: AutoMovieVector3Tuple;
+  readonly startTangent: AutoMovieVector3Tuple;
+  readonly endAt: number;
+  readonly endPoint: AutoMovieVector3Tuple;
+  readonly endU: AutoMovieVector3Tuple;
+  readonly endTangent: AutoMovieVector3Tuple;
+  readonly endV: AutoMovieVector3Tuple;
+  lastShare?: number;
+  displacement?: AutoMovieVector3Tuple;
 }

@@ -117,14 +117,16 @@ export function prepareOperatePlan(
           operateDriveAmount(mechanism),
           mechanism.kind,
         );
-  if (drive?.success === false) return withContactWarnings(drive, route, styled, aimed);
+  if (drive?.success === false)
+    return withContactWarnings(drive, route, styled, aimed);
   const part: IOperateDrivePart | undefined = drive?.value;
 
   const hinged: ReturnType<typeof operateDriveHinge> | undefined =
     mechanism.kind === "hinge"
       ? operateDriveHinge(context, mechanism, part)
       : undefined;
-  if (hinged?.success === false) return withContactWarnings(hinged, route, styled, aimed, drive);
+  if (hinged?.success === false)
+    return withContactWarnings(hinged, route, styled, aimed, drive);
   const hinge: IAutoMovieMotionHumanOperateDrive.IHinge | undefined = hinged?.value;
   const radius: number =
     hinge === undefined ? 0 : operateDriveRadius(hinge, place.point);
@@ -162,7 +164,8 @@ export function prepareOperatePlan(
           context.offset,
         )
       : undefined;
-  if (timed?.success === false) return withContactWarnings(timed, route, styled, aimed, drive, hinged);
+  if (timed?.success === false)
+    return withContactWarnings(timed, route, styled, aimed, drive, hinged);
   const minimum: number = timed?.value ?? 0;
   // The force bound is in film seconds, after the manner stretches the stroke.
   const operating: number = Math.max(
@@ -221,7 +224,8 @@ export function prepareOperatePlan(
     },
     context.offset,
   );
-  if (!phrase.success) return withContactWarnings(phrase, route, styled, aimed, drive, hinged, timed);
+  if (!phrase.success)
+    return withContactWarnings(phrase, route, styled, aimed, drive, hinged, timed);
   const clock: IAutoMovieMotionClock = motionMannerTime(
     phrase.value,
     modifiers,
@@ -239,7 +243,8 @@ export function prepareOperatePlan(
       inserted,
       upright: HUMAN_OPERATE_UPRIGHT,
     });
-    if (!preparedHand.success) return withContactWarnings(preparedHand, route, styled, aimed, drive, hinged, timed, phrase);
+    if (!preparedHand.success)
+      return withContactWarnings(preparedHand, route, styled, aimed, drive, hinged, timed, phrase);
     const hand: typeof preparedHand.value = preparedHand.value;
     const target: typeof hand.target = hand.target;
 
@@ -353,7 +358,8 @@ export function prepareOperatePlan(
       { success: false, value: null, errors: pitchErrors },
       route, styled, aimed, drive, hinged, timed, phrase, preparedHand, { warnings: pitchWarnings },
     );
-    const adjusted: IAutoMovieMotionHumanPrimitive | undefined = correction?.value ?? reachLean;
+    const adjusted: IAutoMovieMotionHumanPrimitive | undefined = correction?.value ??
+      reachLean;
     const envelope: (t: number) => number = clock.envelope(
       ["start", "ready"],
       ["relax", "end"],
@@ -433,7 +439,8 @@ export function prepareOperatePlan(
       success: false, value: null,
       errors: [...pitchErrors, ...(composed.success ? [] : composed.errors)],
     }, route, styled, aimed, drive, hinged, timed, phrase, preparedHand, { warnings: pitchWarnings }, composed);
-    if (!composed.success) return withContactWarnings(composed, route, styled, aimed, drive, hinged, timed, phrase, preparedHand, { warnings: pitchWarnings });
+    if (!composed.success)
+      return withContactWarnings(composed, route, styled, aimed, drive, hinged, timed, phrase, preparedHand, { warnings: pitchWarnings });
     const declared: Pick<
       IAutoMovieMotionHumanActionPlan, "balanceWindow" | "variations" | "drives"
     > = {
@@ -451,7 +458,9 @@ export function prepareOperatePlan(
         ? {}
         : {
             prepare: (): ReturnType<typeof mapPreparedHumanPlan> =>
-              mapPreparedHumanPlan(motion, (prepared: IAutoMovieMotionHumanActionPlan): IAutoMovieMotionHumanActionPlan => ({
+              mapPreparedHumanPlan(motion, (
+                prepared: IAutoMovieMotionHumanActionPlan,
+              ): IAutoMovieMotionHumanActionPlan => ({
                 ...prepared,
                 ...declared,
               })),

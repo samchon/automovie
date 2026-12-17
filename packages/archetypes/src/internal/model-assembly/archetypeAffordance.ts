@@ -16,6 +16,9 @@ export function archetypeAffordance(
   );
   if (found !== undefined) return { success: true, value: found };
   return refuseArchetypeAffordance(
-    archetype, model.name ?? model.id, id, model.affordances.map((a) => a.id),
+    archetype,
+    model.name ?? model.id,
+    id,
+    model.affordances.map((a) => a.id),
   );
 }

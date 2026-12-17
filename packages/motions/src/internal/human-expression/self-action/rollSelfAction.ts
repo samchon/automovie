@@ -44,16 +44,18 @@ export function rollSelfAction(
   return withContactWarnings(
     ROLL_PLAN(context, {
       clocks: [phases],
-      operands: [{
-        type: "of",
-        props: {
-          count,
-          start: "strokeStart",
-          end: "strokeEnd",
-          events: "rollPeak",
-          stroke: orbit.value,
+      operands: [
+        {
+          type: "of",
+          props: {
+            count,
+            start: "strokeStart",
+            end: "strokeEnd",
+            events: "rollPeak",
+            stroke: orbit.value,
+          },
         },
-      }],
+      ],
       interrupts: RECOVERY_CUTS,
     }),
     timed,

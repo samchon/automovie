@@ -1,6 +1,6 @@
-import type { AutoMovieHumanPoseProjectionEvaluator } from "./AutoMovieHumanPoseProjectionEvaluator";
 import type { IAutoMovieHumanParameters } from "../parameters/IAutoMovieHumanParameters";
 import type { IAutoMovieHumanSkeleton } from "../skeleton/IAutoMovieHumanSkeleton";
+import type { AutoMovieHumanPoseProjectionEvaluator } from "./AutoMovieHumanPoseProjectionEvaluator";
 
 /**
  * One body's clinical evaluator. Each full evaluation owns fresh bone,

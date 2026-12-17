@@ -1,7 +1,7 @@
-import type { AutoMovieArchetypeEquineExpressionCue } from "./AutoMovieArchetypeEquineExpressionCue";
-import type { AutoMovieArchetypeEquineStanceCue } from "./AutoMovieArchetypeEquineStanceCue";
 import type { AutoMovieArchetypeQuadrupedLateralRestPlan } from "../domestic/AutoMovieArchetypeQuadrupedLateralRestPlan";
 import type { AutoMovieArchetypeQuadrupedRestPlan } from "../domestic/AutoMovieArchetypeQuadrupedRestPlan";
+import type { AutoMovieArchetypeEquineExpressionCue } from "./AutoMovieArchetypeEquineExpressionCue";
+import type { AutoMovieArchetypeEquineStanceCue } from "./AutoMovieArchetypeEquineStanceCue";
 
 /**
  * A trained horse's liberty cue poses and its trained fall.

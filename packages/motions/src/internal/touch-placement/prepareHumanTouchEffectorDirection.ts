@@ -36,7 +36,8 @@ export function prepareHumanTouchEffectorDirection(
   ): IAutoMovieResult<IAutoMovieVector3, IAutoMovieMotionError, null> => {
     const mode: IAutoMovieMotionHumanTouchEffectorDirectionChoice =
       readDirection(direction);
-    if (mode.type === "axis") return { success: true, value: axisOf(mode.axis) };
+    if (mode.type === "axis")
+      return { success: true, value: axisOf(mode.axis) };
     const { weights } = mode;
     const sum: IAutoMovieVector3 = AutoMovieCoreVector3.add(
       AutoMovieCoreVector3.add(

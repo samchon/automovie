@@ -39,7 +39,8 @@ export function prepareLaidOnBones(
       ) => (t: number) => IAutoMovieResolvedBones)
     | undefined;
   return () => {
-    if (prepare !== undefined || person.segments.length <= placed) return prepare;
+    if (prepare !== undefined || person.segments.length <= placed)
+      return prepare;
     const segments: IHumanFrameSegment[] = person.segments.slice(0, placed);
     if (tail !== undefined && end !== undefined && segments.at(-1) === tail)
       segments[placed - 1] = {

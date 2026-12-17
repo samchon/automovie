@@ -3,8 +3,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import type { AutoMovieCorePhysicalIcpController } from "../../physics/solver/AutoMovieCorePhysicalIcpController";
 import type { AutoMovieCorePhysicalRootDemand } from "../../physics/dynamics/AutoMovieCorePhysicalRootDemand";
+import type { AutoMovieCorePhysicalIcpController } from "../../physics/solver/AutoMovieCorePhysicalIcpController";
 import type { AutoMovieCorePhysicalRootServo } from "../../physics/solver/AutoMovieCorePhysicalRootServo";
 import type { AutoMovieCorePhysicalRootTracking } from "../../physics/solver/AutoMovieCorePhysicalRootTracking";
 import type { AutoMovieCoreXpbdBody } from "../../physics/solver/AutoMovieCoreXpbdBody";

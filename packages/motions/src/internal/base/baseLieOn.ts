@@ -20,7 +20,8 @@ export function baseLieOn<Instant extends string>(
     context,
     props,
   );
-  if (planned.success) return { ...planned, value: prepareHumanPlan(planned.value) };
+  if (planned.success)
+    return { ...planned, value: prepareHumanPlan(planned.value) };
   return {
     ...planned,
     value: planned.value === null

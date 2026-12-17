@@ -12,5 +12,9 @@ export interface InteractionMeshEvaluate {
     stiffness: number,
     near: readonly (number | undefined)[],
   ) => IInteractionMeshEvaluation;
-  model: (x: Float64Array, penalty: number, stiffness: number) => IInteractionMeshModel;
+  model: (
+    x: Float64Array,
+    penalty: number,
+    stiffness: number,
+  ) => IInteractionMeshModel;
 }

@@ -15,7 +15,10 @@ import { ROWS as HUMAN_TYPING_PASSAGE_ROWS } from "./ROWS";
  * @param filmTime The action's position when the key is requested.
  * @returns The centre and pressing hand, or the unsupported key finding.
  */
-export function key(letter: string, filmTime?: number): IAutoMovieResult<IAutoMovieMotionHumanTypeText.IKeyResult, IAutoMovieMotionError, null> {
+export function key(
+  letter: string,
+  filmTime?: number,
+): IAutoMovieResult<IAutoMovieMotionHumanTypeText.IKeyResult, IAutoMovieMotionError, null> {
   const k: string = letter.toLowerCase();
   if (k === " ")
     return { success: true, value: { at: { x: -1.5 * HUMAN_TYPING_PASSAGE_PITCH, y: 0, z: -2 * HUMAN_TYPING_PASSAGE_PITCH }, side: "right" } };
@@ -24,7 +27,9 @@ export function key(letter: string, filmTime?: number): IAutoMovieResult<IAutoMo
     if (col < 0) continue;
 
     // The home row's ten keys, `a` to `;`, centre between columns 4 and 5.
-    const x: number = -((col + HUMAN_TYPING_PASSAGE_ROWS[row]!.stagger - 4.5) * HUMAN_TYPING_PASSAGE_PITCH);
+    const x: number = -((col + HUMAN_TYPING_PASSAGE_ROWS[row]!.stagger -
+      4.5) *
+      HUMAN_TYPING_PASSAGE_PITCH);
     return {
       success: true,
       value: {

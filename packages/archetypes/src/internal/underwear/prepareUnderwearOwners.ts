@@ -7,7 +7,10 @@
  * increasing direction or, on a cut, by its only one. The masks depend on
  * the triangles alone.
  */
-export function prepareUnderwearOwners(indices: ArrayLike<number>, count: number): Uint8Array {
+export function prepareUnderwearOwners(
+  indices: ArrayLike<number>,
+  count: number,
+): Uint8Array {
   const faces: number = indices.length / 3;
   const owners: Uint8Array = new Uint8Array(faces);
   const used: Uint8Array = new Uint8Array(count);

@@ -25,7 +25,9 @@ import { bindHand } from "./bindHand";
 export function prepareSharedShaft({
   context, setup, props, bindings, hands, prepareKeys,
 }: IShareRecourse): ReturnType<typeof hands> | undefined {
-  if (setup.local.length !== 2 || setup.local.some(({ startsHeld, freedom, site }) =>
+  if (setup.local.length !== 2 || setup.local.some((
+    { startsHeld, freedom, site },
+  ) =>
     startsHeld || freedom !== undefined || site.symmetry !== "round" ||
     (site.grip ?? "power") !== "power",
   )) return undefined;
@@ -34,22 +36,31 @@ export function prepareSharedShaft({
   // bindHand closes the fingers anew against the actual shaft and fittings.
   const opposite = setup.local.map((holder) => {
     const { site } = holder;
-    const rotation = AutoMovieCoreQuaternion.multiply(
-      site.frame.rotation,
-      { x: 1, y: 0, z: 0, w: 0 },
-    );
+    const rotation = AutoMovieCoreQuaternion.multiply(site.frame.rotation, {
+      x: 1,
+      y: 0,
+      z: 0,
+      w: 0,
+    });
     const turned = { ...site, frame: { ...site.frame, rotation } };
     const prop = setup.model.prop;
-    return bindHand(context, {
-      ...setup,
-      model: {
-        ...setup.model,
-        prop: {
-          ...prop,
-          affordances: prop.affordances!.map((a) => a.id === site.id ? turned : a),
+    return bindHand(
+      context,
+      {
+        ...setup,
+        model: {
+          ...setup.model,
+          prop: {
+            ...prop,
+            affordances: prop.affordances!.map((a) =>
+              a.id === site.id ? turned : a,
+            ),
+          },
         },
       },
-    }, { ...holder, site: turned }, context.entry.holds[holder.side]);
+      { ...holder, site: turned },
+      context.entry.holds[holder.side],
+    );
   });
   const choices = [3, 1, 2, 0].flatMap((mask) => {
     const grips: IShareBinding[] = [...bindings];
@@ -88,16 +99,30 @@ export function prepareSharedShaft({
   const step: number = 8 * AutoMovieCoreFilmTolerance.SITE;
   for (let level: number = 0; level <= Math.ceil(maximum / step); ++level) {
     const depth: number = Math.min(maximum, level * step);
-    for (let pitch: number = 0; pitch <= incline; pitch += 2 * AutoMovieCoreFilmTolerance.SITE_ATTITUDE) {
+    for (
+      let pitch: number = 0;
+      pitch <= incline;
+      pitch += 2 * AutoMovieCoreFilmTolerance.SITE_ATTITUDE
+    ) {
       const trial = prepareHumanTrunkCrouchCandidate(context, {
-        phases: props.phases, start: "start", end: "end",
-        rise: setup.local[0]!.start, fall: 0, depth, pitch,
+        phases: props.phases,
+        start: "start",
+        end: "end",
+        rise: setup.local[0]!.start,
+        fall: 0,
+        depth,
+        pitch,
       });
       if (!trial.success) continue;
-      const keys = (part: IAutoMovieMotionHumanPreparedPart): ReturnType<typeof prepareKeys> =>
-        prepareKeys(prepareHumanBeneathObservation(
-          AutoMovieMotionHumanAuthoring.over(context, [part]), props.phases.end,
-        ));
+      const keys = (
+        part: IAutoMovieMotionHumanPreparedPart,
+      ): ReturnType<typeof prepareKeys> =>
+        prepareKeys(
+          prepareHumanBeneathObservation(
+            AutoMovieMotionHumanAuthoring.over(context, [part]),
+            props.phases.end,
+          ),
+        );
       const base = keys(trial.value.trunk);
       if (!base.success) return base;
       // A posture key supplies both shoulders. Preserve the short circuit

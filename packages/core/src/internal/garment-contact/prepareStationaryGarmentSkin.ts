@@ -1,4 +1,7 @@
-import type { IAutoMovieGeometryError, IAutoMovieResult } from "@automovie/interface";
+import type {
+  IAutoMovieGeometryError,
+  IAutoMovieResult,
+} from "@automovie/interface";
 
 import type { AutoMovieCoreGarmentContact as Contact } from "../../garment/AutoMovieCoreGarmentContact";
 import { refuseGeometry } from "../geometry-result/refuseGeometry";
@@ -21,17 +24,29 @@ export function prepareStationaryGarmentSkin(
   const start: Float64Array = position.subarray(offset);
   const indices: Uint32Array = new Uint32Array(faces.length);
   const errors: IAutoMovieGeometryError[] = [];
-  const { scale } = readGarmentBank({ start, end: start, indices: faces, deviation: 0 },
-    "wearer", 0, true, (path, reason) => {
+  const { scale } = readGarmentBank(
+    { start, end: start, indices: faces, deviation: 0 },
+    "wearer",
+    0,
+    true,
+    (path, reason) => {
       errors.push(...refuseGeometry("mesh", reason, { path }).errors);
-    }, indices);
+    },
+    indices,
+  );
   if (errors.length) return { success: false, value: null, errors };
   const wearer: Contact.IMotion = { start, end: start, indices, deviation: 0 };
   // The stream can contain millions of skin triangles. Keep six bounds
   // per 32 consecutive faces, with no assumptions about spatial order.
   const stride: number = 3 * 32;
-  const boxes: Float64Array = new Float64Array(6 * Math.ceil(indices.length / stride));
-  for (let j: number = 0, b: number = 0; j < indices.length; j += stride, b += 6) {
+  const boxes: Float64Array = new Float64Array(
+    6 * Math.ceil(indices.length / stride),
+  );
+  for (
+    let j: number = 0, b: number = 0;
+    j < indices.length;
+    j += stride, b += 6
+  ) {
     const end: number = Math.min(j + stride, indices.length);
     for (let axis: number = 0; axis < 3; ++axis) {
       let low: number = Infinity;
@@ -45,28 +60,48 @@ export function prepareStationaryGarmentSkin(
       boxes[b + 3 + axis] = high;
     }
   }
-  function visit(end: Float64Array, margin: number, run: (from: number, to: number) => void): void {
+  function visit(
+    end: Float64Array,
+    margin: number,
+    run: (from: number, to: number) => void,
+  ): void {
     const low: number[] = [Infinity, Infinity, Infinity];
     const high: number[] = [-Infinity, -Infinity, -Infinity];
     for (let i: number = 0; i < offset; i += 3)
       for (let axis: number = 0; axis < 3; ++axis) {
-        low[axis] = Math.min(low[axis]!, position[i+axis]!, end[i+axis]!);
-        high[axis] = Math.max(high[axis]!, position[i+axis]!, end[i+axis]!);
+        low[axis] = Math.min(low[axis]!, position[i + axis]!, end[i + axis]!);
+        high[axis] = Math.max(high[axis]!, position[i + axis]!, end[i + axis]!);
       }
-    blocks: for (let j: number = 0, b: number = 0; j < indices.length; j += stride, b += 6) {
+    blocks: for (
+      let j: number = 0, b: number = 0;
+      j < indices.length;
+      j += stride, b += 6
+    ) {
       for (let axis: number = 0; axis < 3; ++axis)
-        if (boxes[b+axis]! > high[axis]! + margin || low[axis]! > boxes[b+3+axis]! + margin)
+        if (
+          boxes[b + axis]! > high[axis]! + margin ||
+          low[axis]! > boxes[b + 3 + axis]! + margin
+        )
           continue blocks;
       run(j, Math.min(j + stride, indices.length));
     }
   }
-  const skin: IStationaryGarmentSkin = { scale, position, predicted: position.slice(), visit };
+  const skin: IStationaryGarmentSkin = {
+    scale,
+    position,
+    predicted: position.slice(),
+    visit,
+  };
   let busy: boolean = false;
   function check(trial: Contact.ITrial & { wearer?: never }): Contact.Result {
     const input: Contact.ITrial = { ...trial, wearer };
     // Nested reads and different cloth sizes cannot share scratch storage.
     // Keep the ordinary cloth-first traversal when the wearer is smaller.
-    if (busy || trial.cloth.start.length !== offset || trial.cloth.indices.length >= indices.length)
+    if (
+      busy ||
+      trial.cloth.start.length !== offset ||
+      trial.cloth.indices.length >= indices.length
+    )
       return garmentContact(input);
     busy = true;
     try {

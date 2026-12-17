@@ -218,7 +218,10 @@ export namespace AutoMovieArchetypeMaterial {
    * @returns The physical material or, for a missing or unknown name,
    *   the finding with the available material names.
    */
-  export function admit(material: Kind | undefined, archetype: string): AutoMovieArchetype.IAdmission<Kind> {
+  export function admit(
+    material: Kind | undefined,
+    archetype: string,
+  ): AutoMovieArchetype.IAdmission<Kind> {
     return admitMaterialArchetype(material, archetype);
   }
 
@@ -293,7 +296,11 @@ export namespace AutoMovieArchetypeMaterial {
    * @returns The borrowed immutable coefficients and their source conditions.
    * The failure reports these input findings. When the catalogue lacks that pair.
    */
-  export function friction(a: Kind, b: Kind, archetype: string): AutoMovieArchetype.IAdmission<IFriction> {
+  export function friction(
+    a: Kind,
+    b: Kind,
+    archetype: string,
+  ): AutoMovieArchetype.IAdmission<IFriction> {
     return frictionMaterialArchetype(a, b, archetype);
   }
 

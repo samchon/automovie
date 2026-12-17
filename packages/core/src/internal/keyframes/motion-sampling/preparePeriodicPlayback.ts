@@ -64,7 +64,11 @@ export function preparePeriodicPlayback<T>(
         return reversed ? reversedEnd : start;
       if (rate > 0 ? time >= to : time <= to)
         return reversed ? reversedStart : end;
-      return project(time, reversed ? reverseSide : forwardSide, reversed ? -rate : rate);
+      return project(
+        time,
+        reversed ? reverseSide : forwardSide,
+        reversed ? -rate : rate,
+      );
     }
     return (t: number): T => {
       if (t === first) return forwardJoin;

@@ -6,7 +6,11 @@ import type { PrepareSplitForkSkinPair } from "./PrepareSplitForkSkinPair";
 import { prepareSplitForkSkinDot } from "./prepareSplitForkSkinDot";
 import { prepareSplitForkSkinWindow } from "./prepareSplitForkSkinWindow";
 
-export function prepareSplitForkSkinPlaneWindow(chart: IPrepareSplitForkSkinFork, jet: PrepareSplitForkSkinJet, radius: number): PrepareSplitForkSkinField {
+export function prepareSplitForkSkinPlaneWindow(
+  chart: IPrepareSplitForkSkinFork,
+  jet: PrepareSplitForkSkinJet,
+  radius: number,
+): PrepareSplitForkSkinField {
   const p: PrepareSplitForkSkinPair = chart.plane(V.sub(jet.p, chart.origin));
   const square: number = prepareSplitForkSkinDot(p, p);
   const [w, first, second]: [number, number, number] = prepareSplitForkSkinWindow(

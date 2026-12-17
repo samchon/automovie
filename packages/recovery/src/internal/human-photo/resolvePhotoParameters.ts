@@ -15,7 +15,9 @@ export function resolvePhotoParameters<Estimate>(
   if (typeof input === "string")
     checked = human.AutoMovieHumanParameters.decode(input, "auto");
   else {
-    const parameters: IAutoMovieHumanParameters = assemblePhotoParameters(input);
+    const parameters: IAutoMovieHumanParameters = assemblePhotoParameters(
+      input,
+    );
     if (input.prior !== undefined)
       return human.AutoMovieHumanParameters.resolve(parameters, input.prior);
     checked = human.AutoMovieHumanParameters.admit(parameters);

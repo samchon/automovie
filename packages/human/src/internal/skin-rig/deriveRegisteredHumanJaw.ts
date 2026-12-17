@@ -41,30 +41,57 @@ export function deriveRegisteredHumanJaw(
   for (const tooth of mouth.teeth) {
     let bit: number;
     switch (tooth.name) {
-      case "upper.left.centralIncisor": bit = 1; break;
-      case "upper.right.centralIncisor": bit = 2; break;
-      case "lower.left.centralIncisor": bit = 4; break;
-      case "lower.right.centralIncisor": bit = 8; break;
-      default: continue;
+      case "upper.left.centralIncisor":
+        bit = 1;
+        break;
+      case "upper.right.centralIncisor":
+        bit = 2;
+        break;
+      case "lower.left.centralIncisor":
+        bit = 4;
+        break;
+      case "lower.right.centralIncisor":
+        bit = 8;
+        break;
+      default:
+        continue;
     }
-    if ((seen & bit) || tooth.jaw !== (bit < 4 ? "upper" : "lower") || tooth.crown.kind !== "incisor")
+    if (
+      (seen &
+      bit) ||
+      tooth.jaw !== (bit < 4 ? "upper" : "lower") ||
+      tooth.crown.kind !== "incisor"
+    )
       throw new Error(`Expected exactly one registered ${tooth.name}.`);
     seen |= bit;
     const edge: AutoMovieVector3Tuple = bit < 4 ? upper : lower;
     for (let i: number = 0; i < 3; ++i)
-      edge[i] = edge[i]! + 0.5 * (tooth.neck[i]! + tooth.axis[i]! * tooth.crown.height);
+      edge[i] =
+        edge[i]! + 0.5 * (tooth.neck[i]! +
+        tooth.axis[i]! * tooth.crown.height);
   }
   if (seen !== 15) {
-    const name: string = !(seen & 1) ? "upper.left" : !(seen & 2) ? "upper.right"
-      : !(seen & 4) ? "lower.left" : "lower.right";
+    const name: string = !(seen & 1)
+      ? "upper.left"
+      : !(seen & 2)
+        ? "upper.right"
+        : !(seen & 4)
+          ? "lower.left"
+          : "lower.right";
     throw new Error(`Expected exactly one registered ${name}.centralIncisor.`);
   }
   const neutral: number = V.distance(upper, lower);
   if (!(maximum > neutral))
     throw new RangeError("Maximum incisal separation must exceed rest separation.");
-  const centre: AutoMovieVector3Tuple = V.scale(V.add(leftCondyle, rightCondyle), 0.5);
-  const right: AutoMovieVector3Tuple | null = V.unit(V.sub(rightCondyle, leftCondyle));
-  const up: AutoMovieVector3Tuple | null = right && V.unit(V.cross(right, occlusalForward));
+  const centre: AutoMovieVector3Tuple = V.scale(
+    V.add(leftCondyle, rightCondyle),
+    0.5,
+  );
+  const right: AutoMovieVector3Tuple | null = V.unit(
+    V.sub(rightCondyle, leftCondyle),
+  );
+  const up: AutoMovieVector3Tuple | null = right &&
+    V.unit(V.cross(right, occlusalForward));
   // The sagittal intersection divides by right.z. Bound the amplification
   // of roundoff to retain at least half the binary64 significand.
   if (!right || !up || !(right[2] > Math.sqrt(Number.EPSILON) && up[1] > 0))
@@ -75,7 +102,10 @@ export function deriveRegisteredHumanJaw(
     [forward, up, right];
   const arm: AutoMovieVector3Tuple = V.sub(lower, centre);
   const [dx, dy]: typeof opening.slide = opening.slide;
-  const slide: AutoMovieVector3Tuple = V.combine([[dx, forward], [dy, up]]);
+  const slide: AutoMovieVector3Tuple = V.combine([
+    [dx, forward],
+    [dy, up],
+  ]);
   const angle: number = humanJawFlexion(
     humanJawCircle(axes, arm, V.sub(upper, V.add(centre, slide))),
     maximum,
@@ -94,19 +124,24 @@ export function deriveRegisteredHumanJaw(
   const flexionLimit: number = angle * (180 / Math.PI);
   const rotation: AutoMovieQuaternionTuple =
     humanSkeletonMathFromAxisAngle(V.scale(right, -1), flexionLimit);
-  const opened: AutoMovieVector3Tuple = V.add(pivot, humanSkeletonMathRotate(rotation, lever));
+  const opened: AutoMovieVector3Tuple = V.add(
+    pivot,
+    humanSkeletonMathRotate(rotation, lever),
+  );
   if (!(angle > metric.phase && angle - metric.phase <= Math.PI &&
         V.dot(V.sub(upper, opened), up) > 0))
     throw new RangeError("Opening must finish below the upper incisors on the increasing branch.");
-  const channels: IHumanJawRig.IChannel[] = [{
-    channel: "jawOpen",
-    flexion: flexionLimit,
-    abduction: 0,
-    twist: 0,
-    rotation,
-    residual: [0, 0, 0],
-    incisorShift: V.scale(V.sub(opened, lower), 0.001),
-  }];
+  const channels: IHumanJawRig.IChannel[] = [
+    {
+      channel: "jawOpen",
+      flexion: flexionLimit,
+      abduction: 0,
+      twist: 0,
+      rotation,
+      residual: [0, 0, 0],
+      incisorShift: V.scale(V.sub(opened, lower), 0.001),
+    },
+  ];
 
   // A displacement limit alone cannot identify condylar or incisal
   // guidance. Only the observed rigid channels are available.
@@ -117,7 +152,10 @@ export function deriveRegisteredHumanJaw(
     const q: AutoMovieQuaternionTuple = endpoint.rotation;
     if (!(Math.abs(Math.hypot(...q) - 1) <= 64 * Number.EPSILON))
       throw new RangeError("A jaw excursion needs a unit rotation.");
-    const [flexion, abduction, twist]: ReturnType<typeof humanJawAngles> = humanJawAngles(q, axes);
+    const [flexion, abduction, twist]: ReturnType<typeof humanJawAngles> = humanJawAngles(
+      q,
+      axes,
+    );
     if (channel !== "jawForward" &&
         !((channel === "jawLeft" ? -abduction : abduction) > 0))
       throw new RangeError("A lateral excursion needs a guided condylar turn.");
@@ -144,16 +182,24 @@ export function deriveRegisteredHumanJaw(
       // clearance at the upper edge, including arbitrarily small turns.
       const rest: AutoMovieVector3Tuple = V.sub(upper, lower);
       const overjet: number = V.dot(rest, axes[0]);
-      const w: number = (flexion + Math.abs(abduction) + Math.abs(twist)) * (Math.PI / 180);
+      const w: number = (flexion +
+        Math.abs(abduction) +
+        Math.abs(twist)) *
+        (Math.PI /
+        180);
       const d: number = V.norm(residual);
       const error: number = w * (w * (V.norm(lever) + d) + 2 * d) / 8;
       const rise: number = V.dot(shift, axes[1]);
       if (overjet >= -error && overjet <= distance + error &&
-          !(rise * overjet + error * Math.hypot(rise, distance) <= V.dot(rest, axes[1]) * distance))
+          !(rise * overjet + error * Math.hypot(rise, distance) <=
+            V.dot(rest, axes[1]) * distance))
         throw new RangeError("Protrusion crosses the upper incisal edge without clearance.");
     }
     channels.push({
-      channel, flexion, abduction, twist,
+      channel,
+      flexion,
+      abduction,
+      twist,
       rotation: [...q],
       residual: V.scale(residual, 0.001),
       incisorShift: V.scale(shift, 0.001),
@@ -166,13 +212,17 @@ export function deriveRegisteredHumanJaw(
     left = excursion("jawLeft", registration.lateral.left);
     rightward = excursion("jawRight", registration.lateral.right);
     const precision: number = 128 * Number.EPSILON * V.norm(arm);
-    if (!(lateral > 0 && Math.abs(Math.max(left, rightward) - lateral) <= precision))
+    if (
+      !(lateral > 0 &&
+      Math.abs(Math.max(left, rightward) - lateral) <= precision)
+    )
       throw new RangeError("The lateral endpoints must agree with the registered limit.");
     if (Math.abs(left - lateral) <= precision) left = lateral;
     if (Math.abs(rightward - lateral) <= precision) rightward = lateral;
   }
   const protrusion: number = registration.protrusion
-    ? excursion("jawForward", registration.protrusion) : 0;
+    ? excursion("jawForward", registration.protrusion)
+    : 0;
   return {
     pivot: V.scale(pivot, 0.001),
     incisor: V.scale(lower, 0.001),

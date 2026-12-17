@@ -3,7 +3,9 @@ import type { IAutoMovieHumanConicSection } from "@automovie/interface";
 import { humanConicSectionNest } from "./humanConicSectionNest";
 
 /** The limb layout: four extremes, each quarter halved `depth` times by nested medians (4, 8 or 16 conics). */
-export function humanConicSectionLimb(depth: number): IAutoMovieHumanConicSection.ILayout {
+export function humanConicSectionLimb(
+  depth: number,
+): IAutoMovieHumanConicSection.ILayout {
   return {
     mirror: false,
     anchors: humanConicSectionNest(

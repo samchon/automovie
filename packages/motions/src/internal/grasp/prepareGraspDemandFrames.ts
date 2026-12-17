@@ -47,7 +47,9 @@ export function prepareGraspDemandFrames(
   return (
     demand: Omit<IGraspDemand, "frame">,
     bend: IAutoMovieVector3,
-  ): ((frame: IAutoMovieMotionHumanStrikingHeld.IHandFrame) => IAutoMovieMotionHumanGrasp.IKey) => {
+  ): ((
+    frame: IAutoMovieMotionHumanStrikingHeld.IHandFrame,
+  ) => IAutoMovieMotionHumanGrasp.IKey) => {
     const goal: ReturnType<typeof prepareStrikingHeldGoal> =
       prepareStrikingHeldGoal({ body }, demand.tool, demand.back);
     const strayed: ReturnType<typeof prepareStrikingHeldDeviation> =

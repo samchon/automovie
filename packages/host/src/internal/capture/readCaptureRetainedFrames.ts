@@ -1,9 +1,9 @@
 import type { AutoMovieCoreCaptureRecord } from "@automovie/core";
 import type {
-  IAutoMovieRetainedFrameError,
-  IAutoMovieResult,
   IAutoMovieCapturePlanRequest,
   IAutoMovieDeliveryContentAudit,
+  IAutoMovieResult,
+  IAutoMovieRetainedFrameError,
 } from "@automovie/interface";
 import * as fs from "node:fs/promises";
 import * as path from "node:path";

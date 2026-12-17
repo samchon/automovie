@@ -131,10 +131,14 @@ export namespace AutoMovieHumanBodyLaw {
   export function prepareSections(): (
     params: IAutoMovieHumanParameters,
   ) => IAutoMovieResult<AutoMovieCoreMeshExtract.IUpright, IAutoMovieGeometryError, null> {
-    return prepareHumanMeasurementReader<AutoMovieCoreMeshExtract.IUpright>((params) => {
+    return prepareHumanMeasurementReader<AutoMovieCoreMeshExtract.IUpright>((
+      params,
+    ) => {
       const result: ReturnType<typeof humanBodyLawRealize> = humanBodyLawRealize(params);
       if (!result.success) return result;
-      const sections = AutoMovieCoreMeshExtract.prepareUpright(result.value, (owner) =>
+      const sections = AutoMovieCoreMeshExtract.prepareUpright(result.value, (
+        owner,
+      ) =>
         owner === "trunk" || /^(?:blend\.)?(?:breast|gluteal)\.(?:left|right)(?:\.trunk)?$/u.test(owner));
       return { ...result, value: sections };
     }, (reader) => ({ ...reader }));
@@ -147,7 +151,9 @@ export namespace AutoMovieHumanBodyLaw {
   export function calibrate(
     params: IAutoMovieHumanParameters,
   ): IAutoMovieResult<IAutoMovieHumanBodyLaw.IOutput, IAutoMovieGeometryError, null> {
-    return humanBodyLawCalibrate(humanBodyLawStart(humanBodyAnatomyPrepare(params)));
+    return humanBodyLawCalibrate(
+      humanBodyLawStart(humanBodyAnatomyPrepare(params)),
+    );
   }
 
   /**

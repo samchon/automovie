@@ -65,16 +65,19 @@ export function prepareFlightLandingPart(
   let sink: number;
   if (depth === undefined) {
     // jumpLanding's ordinary absorption sits 0.12 hip heights below stance.
-    sink = speed === 0 ? 0 : posture.root.y - standing.y + 0.12 * body.measure.hipHeight;
+    sink =
+      speed === 0 ? 0 : posture.root.y - standing.y + 0.12 * body.measure.hipHeight;
   } else {
     const short: ReturnType<ReturnType<typeof prepareHumanPostureShort>> = prepareHumanPostureShort(body)(
       depth,
     );
-    sink = Math.max(short(hip.left, feet.left.ankle), short(hip.right, feet.right.ankle));
+    sink =
+      Math.max(short(hip.left, feet.left.ankle), short(hip.right, feet.right.ankle));
   }
   if (speed > 0 && sink <= 0)
     return refuseFlightLanding("depth", depth ?? sink, "the descent needs positive room to absorb touchdown", context.offset + start, posture.root);
-  if (sink < 0) return refuseFlightLanding("depth", depth, "touchdown is already deeper than the requested knee flexion", context.offset + start, posture.root);
+  if (sink < 0)
+    return refuseFlightLanding("depth", depth, "touchdown is already deeper than the requested knee flexion", context.offset + start, posture.root);
   const compression: number = speed === 0
     ? sink === 0
       ? 0
@@ -153,7 +156,10 @@ export function prepareFlightLandingPart(
   const rollRate: number = 1 / roll;
   const rolling = (
     side: "left" | "right",
-  ): ((posture: IAutoMovieMotionHumanPosture, t: number) => IAutoMovieHumanLimbGoal) | undefined => {
+  ): ((
+    posture: IAutoMovieMotionHumanPosture,
+    t: number,
+  ) => IAutoMovieHumanLimbGoal) | undefined => {
     const touch: IFlightLanding["feet"]["left"]["touch"] = feet[side].touch;
     if (touch === undefined) return undefined;
     const turn: ReturnType<typeof AutoMovieCoreQuaternion.prepareSlerp> =
@@ -164,7 +170,10 @@ export function prepareFlightLandingPart(
       feet[side].rotation,
       true,
     );
-    return (posed: IAutoMovieMotionHumanPosture, t: number): IAutoMovieHumanLimbGoal => {
+    return (
+      posed: IAutoMovieMotionHumanPosture,
+      t: number,
+    ): IAutoMovieHumanLimbGoal => {
       const rotation: IAutoMovieQuaternion = turn(
         share((t - start) * rollRate),
       );
@@ -193,8 +202,14 @@ export function prepareFlightLandingPart(
   const leftToes: readonly [number, number, number] | undefined = posture.joints.leftToes;
   const rightToes: readonly [number, number, number] | undefined = posture.joints.rightToes;
   const relaxToes: boolean =
-    (leftToes !== undefined && (leftToes[0] !== 0 || leftToes[1] !== 0 || leftToes[2] !== 0)) ||
-    (rightToes !== undefined && (rightToes[0] !== 0 || rightToes[1] !== 0 || rightToes[2] !== 0));
+    (leftToes !== undefined &&
+      (leftToes[0] !== 0 ||
+      leftToes[1] !== 0 ||
+      leftToes[2] !== 0)) ||
+    (rightToes !== undefined &&
+      (rightToes[0] !== 0 ||
+      rightToes[1] !== 0 ||
+      rightToes[2] !== 0));
   const neutralToes: readonly [number, number, number] = [0, 0, 0];
   const touchdownJoints: IAutoMovieMotionHumanPosture["joints"] = {
     ...body.relaxed,

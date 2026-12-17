@@ -70,7 +70,9 @@ export function bindWings<Link extends string>(
           frequency: stroke.frequency,
         })
       : undefined;
-  for (const warning of cycle?.warnings ?? []) warnings.push(locateClockFinding(warning));
+  for (const warning of cycle?.warnings ??
+    [])
+    warnings.push(locateClockFinding(warning));
   const advisory: Pick<AutoMovieMotionBird.IBindingResult<Link>, "warnings"> =
     warnings.length === 0 ? {} : { warnings };
   if (cycle?.success === false)

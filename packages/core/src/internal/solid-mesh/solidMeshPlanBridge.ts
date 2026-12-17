@@ -54,7 +54,9 @@ export function solidMeshPlanBridge(
   const selectedU: Float64Array = new Float64Array(selectedVerts.length);
   const selectedV: Float64Array = new Float64Array(selectedVerts.length);
   for (let i: number = 0; i < selectedVerts.length; ++i) {
-    const pt: Readonly<AutoMovieVector2Tuple> = vertices.get(selectedVerts[i]!)!;
+    const pt: Readonly<AutoMovieVector2Tuple> = vertices.get(
+      selectedVerts[i]!,
+    )!;
     selectedU[i] = pt[0];
     selectedV[i] = pt[1];
   }
@@ -111,8 +113,13 @@ export function solidMeshPlanBridge(
             continue;
           const dv: number = scale * (phase - firstV);
           const length: number = duSq + dv * dv;
-          if (limit !== undefined && !sooner(a, b, turn, length, limit)) continue;
-          if (shorter !== undefined && best?.candidate.b === b && best.candidate.turn === turn)
+          if (limit !== undefined && !sooner(a, b, turn, length, limit))
+            continue;
+          if (
+            shorter !== undefined &&
+            best?.candidate.b === b &&
+            best.candidate.turn === turn
+          )
             continue;
           if (taken(a, b)) continue;
           const ranked: Ranked = { candidate: { a, b, turn }, length };
@@ -152,7 +159,9 @@ export function solidMeshPlanBridge(
    *
    * Null lets the search try another list when this one has none.
    */
-  function admit(list: Ranked[]): IAutoMovieResult<Ranked | null, IAutoMovieGeometryError, null> {
+  function admit(
+    list: Ranked[],
+  ): IAutoMovieResult<Ranked | null, IAutoMovieGeometryError, null> {
     list.sort(before);
     for (const ranked of list) {
       const candidate: IAutoMovieSolidMeshConstraints.ISegment = ranked.candidate;

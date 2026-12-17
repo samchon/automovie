@@ -68,7 +68,9 @@ export function prepareFixedToolCourse(
     true,
   );
   let index: number = 0;
-  function key(time: number): IAutoMovieResult<IHumanLimbKey, IAutoMovieMotionError, null> {
+  function key(
+    time: number,
+  ): IAutoMovieResult<IHumanLimbKey, IAutoMovieMotionError, null> {
     // The fitter admits the required keys in order before inserting any.
     const source: IHumanLimbKey = props.keys[index] ?? {
       ...opening,

@@ -69,7 +69,9 @@ export function solidMeshTessellateSeam(
       solidMeshTessellatePoint(surface, u, v);
     if (result.warnings !== undefined)
       for (const warning of result.warnings) (warnings ??= []).push(warning);
-    return result.success || warnings === undefined ? result : { ...result, warnings };
+    return result.success || warnings === undefined
+      ? result
+      : { ...result, warnings };
   }
   try {
     const hostOwner: number = solidMeshWriteOwner(mesh, seam.host);
@@ -80,7 +82,11 @@ export function solidMeshTessellateSeam(
       const phase: number = phases[k]!;
       const host: AutoMovieVector2Tuple = seam.hostLoop.chart[k]!;
       const part: AutoMovieVector2Tuple = seam.partLoop.chart[k]!;
-      const hostPoint: ReturnType<typeof sample> = sample(seam.host, host[0], host[1]);
+      const hostPoint: ReturnType<typeof sample> = sample(
+        seam.host,
+        host[0],
+        host[1],
+      );
       if (!hostPoint.success) return hostPoint;
       const ids: number[] = [
           solidMeshWriteVertex(
@@ -93,13 +99,21 @@ export function solidMeshTessellateSeam(
         ];
       for (let i: number = 1; i < seam.rows; i++) {
         const station: number = (seam.length * i) / seam.rows;
-        const blend: ReturnType<typeof sample> = sample(seam.blend, station, phase);
+        const blend: ReturnType<typeof sample> = sample(
+          seam.blend,
+          station,
+          phase,
+        );
         if (!blend.success) return blend;
         ids.push(
           solidMeshWriteVertex(mesh, blend.value, blendOwner, station, phase),
         );
       }
-      const partPoint: ReturnType<typeof sample> = sample(seam.part, part[0], part[1]);
+      const partPoint: ReturnType<typeof sample> = sample(
+        seam.part,
+        part[0],
+        part[1],
+      );
       if (!partPoint.success) return partPoint;
       ids.push(
           solidMeshWriteVertex(

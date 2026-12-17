@@ -24,7 +24,9 @@ export function prepareMotionTravel(
 ): IMotionTravel {
   type Walk = ReturnType<ReturnType<typeof prepareRoutedHumanTravel>>;
   const read: IAutoMovieResult<Walk, IAutoMovieMotionError, null> =
-    readHumanValidation(context, (): Walk => prepareRoutedHumanTravel(context, route)(0));
+    readHumanValidation(context, (): Walk =>
+      prepareRoutedHumanTravel(context, route)(0),
+    );
   const walked: Walk = read.success ? read.value : read;
   // Live frames, moving supports and formations are read at placement.
   const fixed: boolean = walked.value !== null && isFixedWorldFrameTarget(route.target) &&

@@ -60,7 +60,7 @@ export function prepareHumanObjectAffordance(
         for (const warning of result.warnings ?? []) report(warning);
         if (!result.success) for (const error of result.errors) report(error);
       }
-      return site === undefined ? posed(model!.value.affordances) : site.value ?? undefined;
+      return site === undefined ? posed(model!.value.affordances) : (site.value ?? undefined);
     },
   };
 }

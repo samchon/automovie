@@ -14,7 +14,9 @@ export function readVideoFrameRate(
   fps: number,
   path: string = "$input.fps",
 ): IAutoMovieResult<IAutoMovieProductionFrameRate, IAutoMovieVideoEncodingError, null> {
-  function unavailable(reason: string): IAutoMovieResult.IFailure<null, IAutoMovieVideoEncodingError> {
+  function unavailable(
+    reason: string,
+  ): IAutoMovieResult.IFailure<null, IAutoMovieVideoEncodingError> {
     return refuseVideoEncoding(
       "frame-rate",
       path,

@@ -4,8 +4,8 @@ import type {
   IAutoMovieTransform,
 } from "@automovie/interface";
 
-import type { IHumanTangentFrameTargetDelta } from "./IHumanTangentFrameTargetDelta";
 import type { IHumanNativeEditCoverage } from "./IHumanNativeEditCoverage";
+import type { IHumanTangentFrameTargetDelta } from "./IHumanTangentFrameTargetDelta";
 
 /**
  * One evaluated interactive parametric frame ready to feed into

@@ -1,4 +1,7 @@
-import type { AutoMovieVector3Tuple, IAutoMovieHumanSkinPoint } from "@automovie/interface";
+import type {
+  AutoMovieVector3Tuple,
+  IAutoMovieHumanSkinPoint,
+} from "@automovie/interface";
 
 import type { IHumanScalpSample } from "./IHumanScalpSample";
 import type { IHumanScalpSurface } from "./IHumanScalpSurface";

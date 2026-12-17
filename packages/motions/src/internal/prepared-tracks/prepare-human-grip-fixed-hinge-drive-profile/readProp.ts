@@ -9,7 +9,11 @@ import { isHumanMissing } from "../../human-performance-reading/isHumanMissing";
 import { hingeTarget } from "./hingeTarget";
 
 /** Read only a prop's placed capability. */
-export function readProp(context: IAutoMovieMotionHumanActionContext, subject: string, filmTime: number): IAutoMovieResult<IAutoMovieMotionHumanPropReader, IAutoMovieMotionError, null> {
+export function readProp(
+  context: IAutoMovieMotionHumanActionContext,
+  subject: string,
+  filmTime: number,
+): IAutoMovieResult<IAutoMovieMotionHumanPropReader, IAutoMovieMotionError, null> {
   try {
     return { success: true, value: context.prop(subject) };
   } catch (error: unknown) {

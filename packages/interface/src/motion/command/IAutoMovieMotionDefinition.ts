@@ -1,5 +1,5 @@
-import type { IAutoMovieMotionParameter } from "./IAutoMovieMotionParameter";
 import type { IAutoMovieMotionCommand } from "./IAutoMovieMotionCommand";
+import type { IAutoMovieMotionParameter } from "./IAutoMovieMotionParameter";
 
 /** Named local inputs, ordered commands and selected results. */
 export interface IAutoMovieMotionDefinition {

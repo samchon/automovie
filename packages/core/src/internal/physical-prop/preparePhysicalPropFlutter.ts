@@ -56,7 +56,8 @@ export function preparePhysicalPropFlutter(
       ],
     };
   }
-  if (chord <= 0) return refuse(refuseKernel("size", "chord", chord, "give a positive chord"));
+  if (chord <= 0)
+    return refuse(refuseKernel("size", "chord", chord, "give a positive chord"));
   if (thickness <= 0 || thickness >= chord)
     return refuse(refuseKernel(
       "size",
@@ -70,7 +71,8 @@ export function preparePhysicalPropFlutter(
     props.from.rotation,
     PHYSICAL_PROP_FLUTTER_Z,
   );
-  const spanTilt: number = Math.asin(Math.min(1, Math.abs(rawSpan.y))) / Quaternion.DEG2RAD;
+  const spanTilt: number = Math.asin(Math.min(1, Math.abs(rawSpan.y))) /
+    Quaternion.DEG2RAD;
   if (spanTilt > FILM_REFINEMENT_ANGLE)
     return refuse(refuseKernel(
       "tilt",
@@ -93,7 +95,9 @@ export function preparePhysicalPropFlutter(
   const origin: IAutoMovieVector3 = { ...props.from.position };
   const height: number = origin.y - ground;
   function clearance(y: number, pitch: number): number {
-    return y - (chord * Math.abs(Math.sin(pitch)) + thickness * Math.abs(Math.cos(pitch))) / 2;
+    return y -
+      (chord * Math.abs(Math.sin(pitch)) +
+      thickness * Math.abs(Math.cos(pitch))) / 2;
   }
   const gap: number = clearance(height, angle);
   if (gap <= 0)
@@ -157,7 +161,10 @@ export function preparePhysicalPropFlutter(
             clearance(x[1]!, x[4]!),
         },
       ],
-      f: (t: number, x: readonly number[]): IAutoMovieIntegrateMotionTrajectory.IRate => {
+      f: (
+        t: number,
+        x: readonly number[],
+      ): IAutoMovieIntegrateMotionTrajectory.IRate => {
         const weather: IAutoMovieVector3 =
           wind?.(position(t, x[0]!, x[1]!), start + t) ?? ZERO;
         const rate: IPhysicalPropFlutterAcceleration = acceleration(

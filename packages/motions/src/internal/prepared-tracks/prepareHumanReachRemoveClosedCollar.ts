@@ -85,7 +85,9 @@ export function prepareHumanReachRemoveClosedCollar<Instant extends string>(
     ...grip,
     tracks,
     contacts: grip.contacts.map(
-      (contact: IAutoMovieMotionHumanPreparedContact): IAutoMovieMotionHumanPreparedContact =>
+      (
+        contact: IAutoMovieMotionHumanPreparedContact,
+      ): IAutoMovieMotionHumanPreparedContact =>
         contact.kind === "grip" && contact.support.kind === "prop" && contact.support.subject === garment
           ? {
               ...contact,

@@ -69,7 +69,8 @@ export function prepareHumanSkinAppearance(
   ): IHumanSkinPaint | undefined => {
     if (skin.revision !== revision || skin.bodyMesh !== bodyMesh)
       throw new Error("Stale skin appearance generation");
-    if (pigmentation === undefined && appearance === undefined) return undefined;
+    if (pigmentation === undefined && appearance === undefined)
+      return undefined;
     let oil: number | null = null;
     if (appearance !== undefined) {
       const oiliness: number = appearance.oiliness;
@@ -96,9 +97,14 @@ export function prepareHumanSkinAppearance(
       throw new RangeError("Iris colour outside the pigmentation contract");
     // The spectrum multiplies both melanin species by the total fraction.
     if (tone === undefined || pigment === undefined || pigment.melanin !== melanin ||
-        (melanin !== 0 && pigment.eumelaninShare !== eumelaninShare) || pigment.haemoglobin !== haemoglobin) {
+        (melanin !== 0 &&
+          pigment.eumelaninShare !== eumelaninShare) || pigment.haemoglobin !== haemoglobin) {
       rows ??= prepareRows(skin, profile);
-      const input: Parameters<typeof prepareHumanSkinTone>[0] = { melanin, eumelaninShare, haemoglobin };
+      const input: Parameters<typeof prepareHumanSkinTone>[0] = {
+        melanin,
+        eumelaninShare,
+        haemoglobin,
+      };
       const next: IHumanSkinTone = prepareHumanSkinTone(input);
       factors = paintRows(rows, next);
       tone = next;
@@ -107,7 +113,9 @@ export function prepareHumanSkinAppearance(
     }
     if (iris !== color) {
       const palette: IHumanIrisPalette = HUMAN_IRIS_PALETTE[color];
-      eyes = skin.eyeMeshes.map((eye: IAutoMovieHumanPreparedSkinEye): IHumanIrisPaint => ({
+      eyes = skin.eyeMeshes.map((
+        eye: IAutoMovieHumanPreparedSkinEye,
+      ): IHumanIrisPaint => ({
         name: eye.name,
         factors: paintHumanIris(readPreparedMeshBuffers(eye.mesh)?.positions ?? eye.mesh.positions, palette),
       }));
@@ -169,7 +177,8 @@ function prepareRows(
   const material: IAutoMovieMaterial | undefined = skin.model.materials.find(
     (entry: IAutoMovieMaterial): boolean => entry.id === "human.skin",
   );
-  if (material === undefined) throw new Error("Missing the prepared skin material.");
+  if (material === undefined)
+    throw new Error("Missing the prepared skin material.");
   const prepared: ArrayLike<number> | undefined =
     readPreparedMeshBuffers(skin.bodyMesh)?.colors ?? skin.bodyMesh.colors;
   const count: number = skin.coordinates.length / 3;
@@ -189,7 +198,11 @@ function prepareRows(
   for (let v: number = 0; v < count; ++v) if (flags[v] === 1) vertices.push(v);
   const inLining: Uint8Array = new Uint8Array(count);
   for (const v of regions.lining) inLining[v] = 1;
-  const base: readonly number[] = [material.baseColor.r, material.baseColor.g, material.baseColor.b];
+  const base: readonly number[] = [
+    material.baseColor.r,
+    material.baseColor.g,
+    material.baseColor.b,
+  ];
   const rows: IRows = {
     vertices: Uint32Array.from(vertices),
     lip: new Float32Array(vertices.length),

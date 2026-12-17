@@ -46,7 +46,9 @@ export function prepareSeededAt(
     const place: ReturnType<typeof at> = at(
       pose,
       goal,
-      (workspace: AutoMovieCoreMotionKinematics.ISeededChainFitWorkspace): void => {
+      (
+        workspace: AutoMovieCoreMotionKinematics.ISeededChainFitWorkspace,
+      ): void => {
         source = workspace;
       },
     );

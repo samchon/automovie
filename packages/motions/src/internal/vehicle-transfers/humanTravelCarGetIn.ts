@@ -37,6 +37,7 @@ import { prepareResolveHumanPosture } from "../body-kinematics/prepareResolveHum
 import { prepareOffset as humanHandPrepareOffset } from "../hand-placement/human-hand/prepareOffset";
 import { humanValidationFailure } from "../human-refusal-diagnostics/humanValidationFailure";
 import { standQuietKey } from "../locomotion/standQuietKey";
+import { prepareHumanRangeLimit } from "../reach-range/prepareHumanRangeLimit";
 import { FORWARD } from "../reference-frames/FORWARD";
 import { LEFT } from "../reference-frames/LEFT";
 import { UP } from "../reference-frames/UP";
@@ -44,7 +45,6 @@ import { prepareHumanFramePoint } from "../reference-frames/prepareHumanFramePoi
 import { prepareHumanMountRiderGrip } from "../rider-placement/mount-transfers/prepareHumanMountRiderGrip";
 import { point as seatedPoint } from "../seated-placement/seated/point";
 import { prepareRoot as seatedPrepareRoot } from "../seated-placement/seated/prepareRoot";
-import { prepareHumanRangeLimit } from "../reach-range/prepareHumanRangeLimit";
 import type { ISupportTrajectoryTrajectory } from "../support-contacts/ISupportTrajectoryTrajectory";
 import { planSupport } from "../support-contacts/planSupport";
 import { prepareSupportContactOnFloors } from "../support-contacts/prepareSupportContactOnFloors";
@@ -61,8 +61,8 @@ import { HUMAN_TRAVEL_CAR_SILL } from "./HUMAN_TRAVEL_CAR_SILL";
 import { HUMAN_TRAVEL_CAR_STAND } from "./HUMAN_TRAVEL_CAR_STAND";
 import { HUMAN_TRAVEL_CAR_STEP } from "./HUMAN_TRAVEL_CAR_STEP";
 import { HUMAN_TRAVEL_CAR_SWING } from "./HUMAN_TRAVEL_CAR_SWING";
-import { BACKS as SIT_PLACE_BACKS } from "./sit-place/BACKS";
 import { prepareSteeringArm } from "./prepareSteeringArm";
+import { BACKS as SIT_PLACE_BACKS } from "./sit-place/BACKS";
 
 /**
  * Get into a car seat through its door leg first: the nearer leg in, the
@@ -405,9 +405,9 @@ export const humanTravelCarGetIn =
       // Recover the support key before comparing event seconds. Dividing
       // by the duration and multiplying back can move a boundary by one ulp.
       const firstGrip: number = holding === undefined ? 0 :
-        entered.events.find((event: IAutoMovieMotionEvent): boolean =>
+        (entered.events.find((event: IAutoMovieMotionEvent): boolean =>
           event.time / end === holding.start,
-        )?.time ?? holding.start * end;
+        )?.time ?? holding.start * end);
       const reaches: number =
         holding === undefined
           ? 0
@@ -646,7 +646,10 @@ export const humanTravelCarGetIn =
           lead: HUMAN_TRAVEL_CAR_LEAD,
           read: adjusted(supportAt),
           bow: bowed,
-          refuse: (t: number, excess: number): ReturnType<typeof humanValidationFailure> =>
+          refuse: (
+            t: number,
+            excess: number,
+          ): ReturnType<typeof humanValidationFailure> =>
             humanValidationFailure(context, [{
               kind: "reach",
               axis: "aperture",
@@ -687,7 +690,9 @@ export const humanTravelCarGetIn =
           ...(support.warnings ?? []),
           ...(duck.warnings ?? []),
         ];
-        if (handWindow === undefined || steeringContext === undefined || steeringGrip === undefined)
+        if (
+          handWindow === undefined || steeringContext === undefined || steeringGrip === undefined
+        )
           return { ...support, value: plan, warnings };
         const steering: ReturnType<typeof prepareSteeringArm> =
           prepareSteeringArm(

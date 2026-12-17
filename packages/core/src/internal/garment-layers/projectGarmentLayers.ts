@@ -1,4 +1,8 @@
-import type { IAutoMovieGeometryError, IAutoMovieResult, IAutoMovieVector3 as Vector } from "@automovie/interface";
+import type {
+  IAutoMovieGeometryError,
+  IAutoMovieResult,
+  IAutoMovieVector3 as Vector,
+} from "@automovie/interface";
 
 import type { AutoMovieCoreGarmentLayers as Layers } from "../../garment/AutoMovieCoreGarmentLayers";
 import { AutoMovieCoreVector3 as v } from "../../math/algebra/AutoMovieCoreVector3";
@@ -25,11 +29,18 @@ export function projectGarmentLayers(
     for (const [id, values] of input) {
       const layer: Layers.ILayer | undefined = layers.get(id);
       if (!layer || values.length !== layer.count * 3) {
-        errors.push(layerError(id, values.length, "Supply one XYZ triple per known particle."));
+        errors.push(
+          layerError(
+            id,
+            values.length,
+            "Supply one XYZ triple per known particle.",
+          ),
+        );
         continue;
       }
       const buffer: Float64Array = Float64Array.from(values);
-      if (!buffer.every(Number.isFinite)) errors.push(layerError(id, values, "Supply finite positions."));
+      if (!buffer.every(Number.isFinite))
+        errors.push(layerError(id, values, "Supply finite positions."));
       data.set(id, buffer);
     }
     return data;
@@ -56,23 +67,44 @@ export function projectGarmentLayers(
     for (const id of pair.particles) {
       const p: Vector = point(cloth, id);
       const held: boolean = pair.held.has(id);
-      const prior: Vector | undefined = oldCloth && oldSurface ? point(oldCloth, id) : undefined;
+      const prior: Vector | undefined = oldCloth && oldSurface
+        ? point(oldCloth, id)
+        : undefined;
       const hit: ILayerHit | undefined | null = probe(p);
-      const old: ILayerHit | undefined | null = prior ? previousProbe!(prior) : undefined;
+      const old: ILayerHit | undefined | null = prior
+        ? previousProbe!(prior)
+        : undefined;
       if (hit === null || old === null || (held && !(prior ? old : hit))) {
-        errors.push(layerError(pair.driven, id, "Use regular triangles and keep attachments on the supplied patch."));
+        errors.push(
+          layerError(
+            pair.driven,
+            id,
+            "Use regular triangles and keep attachments on the supplied patch.",
+          ),
+        );
         continue;
       }
       const start: ILayerHit | undefined = prior ? old : hit;
-      if (start && !(start.gap >= -FILM_REFINEMENT && start.gap + pair.distance >= 0)) {
-        errors.push(layerError(pair.driven, id, "A layer started trapped beneath its required offset."));
+      if (
+        start &&
+        !(start.gap >= -FILM_REFINEMENT &&
+        start.gap + pair.distance >= 0)
+      ) {
+        errors.push(
+          layerError(
+            pair.driven,
+            id,
+            "A layer started trapped beneath its required offset.",
+          ),
+        );
         continue;
       }
       if (!prior || (!held && (!hit || hit.gap > 0))) continue;
       const basis: ILayerHit = held ? old! : hit!;
       let motion: Vector = { x: 0, y: 0, z: 0 };
       for (const [index, vertex] of basis.ids.entries())
-        motion = v.addScaled(motion, v.subtract(point(surface, vertex), point(oldSurface!, vertex)), basis.weights[index]!);
+        motion =
+          v.addScaled(motion, v.subtract(point(surface, vertex), point(oldSurface!, vertex)), basis.weights[index]!);
       let normal: Vector = basis.normal;
       if (held) {
         const a: Vector = point(surface, basis.ids[0]!);
@@ -81,21 +113,39 @@ export function projectGarmentLayers(
           v.subtract(point(surface, basis.ids[2]!), a),
         )), pair.sign);
         // Transport the normal offset as well as the barycentric foot.
-        motion = v.addScaled(motion, v.subtract(normal, basis.normal), basis.gap + pair.distance);
+        motion =
+          v.addScaled(motion, v.subtract(normal, basis.normal), basis.gap + pair.distance);
       }
       const relative: Vector = v.subtract(v.subtract(p, prior), motion);
-      const slide: Vector = v.addScaled(relative, normal, -v.dot(relative, normal));
+      const slide: Vector = v.addScaled(
+        relative,
+        normal,
+        -v.dot(relative, normal),
+      );
       const length: number = v.length(slide);
-      const pull: number = held ? length : Math.min(length, pair.friction * -basis.gap);
+      const pull: number = held
+        ? length
+        : Math.min(length, pair.friction * -basis.gap);
       const result: Vector = held
         ? v.add(prior, motion)
-        : v.addScaled(v.addScaled(p, normal, -basis.gap), slide, length > 0 ? -pull / length : 0);
+        : v.addScaled(
+            v.addScaled(p, normal, -basis.gap),
+            slide,
+            length > 0 ? -pull / length : 0,
+          );
       cloth.set([result.x, result.y, result.z], 3 * id);
       drag = Math.max(drag, pull);
       slip = Math.max(slip, length - pull);
       ++contacts;
     }
-    observations.push({ inner: pair.inner, outer: pair.outer, gap: null, drag, slip, contacts });
+    observations.push({
+      inner: pair.inner,
+      outer: pair.outer,
+      gap: null,
+      drag,
+      slip,
+      contacts,
+    });
   }
   // Later patches can invalidate a contact. Measure only the final geometry.
   let index: number = 0;
@@ -105,14 +155,24 @@ export function projectGarmentLayers(
     if (!surface || !cloth) continue;
     let gap: number | null = null;
     for (const id of pair.particles) {
-      const hit: ILayerHit | null | undefined = probes[index]!(point(cloth, id));
-      if (hit === null || (hit && !(hit.gap >= -FILM_REFINEMENT && hit.gap + pair.distance >= 0)) || (!hit && pair.held.has(id)))
+      const hit: ILayerHit | null | undefined = probes[index]!(
+        point(cloth, id),
+      );
+      if (
+        hit === null ||
+        (hit &&
+        !(hit.gap >= -FILM_REFINEMENT &&
+        hit.gap + pair.distance >= 0)) ||
+        (!hit &&
+        pair.held.has(id))
+      )
         errors.push(layerError(pair.driven, id, "The resolved layer contact must retain its prescribed order."));
       if (hit) gap = Math.min(gap ?? Infinity, hit.gap);
     }
     observations[index] = { ...observations[index]!, gap };
     ++index;
   }
-  return errors.length ? { success: false, value: null, errors }
+  return errors.length
+    ? { success: false, value: null, errors }
     : { success: true, value: { positions, observations } };
 }

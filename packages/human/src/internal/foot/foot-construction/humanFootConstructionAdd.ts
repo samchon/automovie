@@ -168,7 +168,10 @@ function foot(
       }),
     ),
     nails: toes.map(
-      (t: IAutoMovieHumanFootToeSpan.IToe, i: number): IAutoMovieHumanNailWindow =>
+      (
+        t: IAutoMovieHumanFootToeSpan.IToe,
+        i: number,
+      ): IAutoMovieHumanNailWindow =>
         humanFootToeChainNail(t, name(t.name), sign, axes[i]![0]),
     ),
   };

@@ -14,6 +14,9 @@ export function humanBodyPreparationOf(
   input: IAutoMovieHumanBodySources.IInput,
 ): IAutoMovieResult<IAutoMovieHumanBodyPreparation.IOutput, IAutoMovieGeometryError, null> {
   return humanBodyPreparationComplete(
-    humanBodyPreparationPrepareSources(humanBodyAnatomyPrepare(input.params), () => input),
+    humanBodyPreparationPrepareSources(
+      humanBodyAnatomyPrepare(input.params),
+      () => input,
+    ),
   );
 }

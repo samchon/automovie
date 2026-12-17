@@ -35,15 +35,30 @@ export const compileLoadedCarry = () => {
       readonly yields: AutoMovieMotionHumanChannelClaim[];
     },
   ): ReturnType<typeof prepareHumanAuthoringResult> {
-    fit ??= compileHumanPart<Instant>({ type: "input", operation: "balanceLeanInto", index: 0 });
-    const leaned: Outcome = fit(walking, phases, { operands: [{
-      type: "balanceLeanInto", props: { force, start: "start", end: "end", by: "trunk" },
-    }] }, base, [])!;
-    if (!("success" in leaned)) throw new Error("Load compensation must report its outcome.");
+    fit ??=
+      compileHumanPart<Instant>({ type: "input", operation: "balanceLeanInto", index: 0 });
+    const leaned: Outcome = fit(
+      walking,
+      phases,
+      {
+        operands: [
+          {
+            type: "balanceLeanInto",
+            props: { force, start: "start", end: "end", by: "trunk" },
+          },
+        ],
+      },
+      base,
+      [],
+    )!;
+    if (!("success" in
+      leaned))
+      throw new Error("Load compensation must report its outcome.");
     const parts: Outcome[] = [];
     if (leaned.success) {
       const lean: IAutoMovieMotionHumanPreparedPart = {
-        ...leaned.value, tracks: leaned.value.tracks.filter((track) => track.type !== "limb"),
+        ...leaned.value,
+        tracks: leaned.value.tracks.filter((track) => track.type !== "limb"),
       };
       const reach: Outcome = arms.length === 2
         ? (pair ??= compileHumanPart<Instant>({ type: "input", operation: "reachBoth", index: 0, over: [1] }))(
@@ -55,6 +70,12 @@ export const compileLoadedCarry = () => {
       parts.push(reach, { ...leaned, value: lean });
     } else parts.push(leaned);
     parts.push(prepareHumanPart({ defaults: policy.defaults }));
-    return prepareHumanAuthoringResult(context, { phases, base, parts, interrupts: policy.interrupts, yields: policy.yields });
+    return prepareHumanAuthoringResult(context, {
+      phases,
+      base,
+      parts,
+      interrupts: policy.interrupts,
+      yields: policy.yields,
+    });
   };
 };

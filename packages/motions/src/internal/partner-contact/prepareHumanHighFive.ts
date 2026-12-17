@@ -11,11 +11,11 @@ import type {
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
+import { AutoMovieMotionHumanMeeting } from "../../primitives/human/authoring/group/AutoMovieMotionHumanMeeting";
 import { AutoMovieMotionHumanAuthoring } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanFrame } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanFrame";
-import { AutoMovieMotionHumanMeeting } from "../../primitives/human/authoring/group/AutoMovieMotionHumanMeeting";
-import { AutoMovieMotionHumanPhases } from "../../primitives/human/authoring/timing/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanReach } from "../../primitives/human/authoring/reach/AutoMovieMotionHumanReach";
+import { AutoMovieMotionHumanPhases } from "../../primitives/human/authoring/timing/AutoMovieMotionHumanPhases";
 import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
 import { readMotionHumanHeld } from "../compose/readMotionHumanHeld";
 import { handShape } from "../hand/handShape";
@@ -119,7 +119,8 @@ export function prepareHumanHighFive(
   const prop: string | undefined = params.prop;
   const glass: ReturnType<typeof readMotionHumanHeld> | undefined =
     prop === undefined ? undefined : readMotionHumanHeld(context, side, prop);
-  if (glass?.success === false) return withContactWarnings(glass, result, travel, clock);
+  if (glass?.success === false)
+    return withContactWarnings(glass, result, travel, clock);
   const held: IAutoMovieMotionHumanHeld.IHeld | undefined = glass?.value;
   // An upright open palm never carries a prop, so it takes no grip.
   if (upright)

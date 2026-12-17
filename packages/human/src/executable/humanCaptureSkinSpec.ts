@@ -1,7 +1,7 @@
-import { readHumanCapturePerson } from "./capture/readHumanCapturePerson";
-import { serializeHumanMasterLodProfile } from "./serializeHumanMasterLodProfile";
 import type { IHumanSkinPreparationSpec } from "../internal/skin-rig/archive/IHumanSkinPreparationSpec";
 import { humanCaptureSkinOptions } from "./capture/humanCaptureSkinOptions";
+import { readHumanCapturePerson } from "./capture/readHumanCapturePerson";
+import { serializeHumanMasterLodProfile } from "./serializeHumanMasterLodProfile";
 
 /**
  * Keep posed captures and archive lookups at the reference resolution.

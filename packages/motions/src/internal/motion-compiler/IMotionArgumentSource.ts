@@ -1,9 +1,9 @@
 import type { IAutoMovieMotionAckermannDriveOutput } from "@automovie/interface";
 
-import type { ILeggedSupportGeneration } from "./transport/ILeggedSupportGeneration";
 import type { IMotionScope } from "./IMotionScope";
-import type { IMotionObservation } from "./resources/IMotionObservation";
 import type { IMotionTask } from "./IMotionTask";
+import type { IMotionObservation } from "./resources/IMotionObservation";
+import type { ILeggedSupportGeneration } from "./transport/ILeggedSupportGeneration";
 
 /** A lazy reference to a scalar, movement or projected instant in an ancestor frame. */
 export interface IMotionArgumentSource {

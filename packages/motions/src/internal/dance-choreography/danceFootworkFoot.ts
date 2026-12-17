@@ -92,7 +92,8 @@ export function danceFootworkFoot(
   // is read at it.
   function holds(i: number, t: number): boolean {
     const key: IAutoMovieMotionHumanDanceFootKey = keys[i]!;
-    return key.time <= t && (i + 1 === keys.length ? t <= key.leave : t < key.leave);
+    return key.time <= t &&
+      (i + 1 === keys.length ? t <= key.leave : t < key.leave);
   }
   function gesturing(i: number, t: number): boolean {
     const key: IAutoMovieMotionHumanDanceFootKey = keys[i]!;

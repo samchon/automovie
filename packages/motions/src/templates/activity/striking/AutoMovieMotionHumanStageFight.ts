@@ -11,11 +11,11 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
+import { HumanStageProp } from "../../../internal/motion-vocabulary/choreography/HumanStageProp";
+import { stagePropCue } from "../../../internal/staged-motion/partner-sequences/stagePropCue";
 import { HUMAN_STAGE_TOUCH } from "../../../internal/touch-contact/HUMAN_STAGE_TOUCH";
 import { AutoMovieMotionHumanDominance } from "../../../primitives/human/authoring/variation/AutoMovieMotionHumanDominance";
 import { AutoMovieMotionHumanVariation } from "../../../primitives/human/authoring/variation/AutoMovieMotionHumanVariation";
-import { HumanStageProp } from "../../../internal/motion-vocabulary/choreography/HumanStageProp";
-import { stagePropCue } from "../../../internal/staged-motion/partner-sequences/stagePropCue";
 import { AutoMovieMotionHumanTouch } from "../../interaction/touch/AutoMovieMotionHumanTouch";
 import { AutoMovieMotionHumanStrike } from "./AutoMovieMotionHumanStrike";
 
@@ -316,16 +316,14 @@ export namespace AutoMovieMotionHumanStageFight {
       IAutoMovieMotionHumanPrepared,
       IAutoMovieMotionError,
       IAutoMovieMotionHumanPrepared | null
-    > = AutoMovieMotionHumanTouch.touch(
-      {
-        ...context,
-        params: {
-          ...params,
-          target: aimed.value,
-          hand: AutoMovieMotionHumanDominance.hand(context, params.hand),
-        },
+    > = AutoMovieMotionHumanTouch.touch({
+      ...context,
+      params: {
+        ...params,
+        target: aimed.value,
+        hand: AutoMovieMotionHumanDominance.hand(context, params.hand),
       },
-    );
+    });
     return aimed.warnings === undefined
       ? prepared
       : {
@@ -347,7 +345,8 @@ export namespace AutoMovieMotionHumanStageFight {
     key: string,
   ): IAutoMovieResult<IAutoMovieMotionTarget, IAutoMovieMotionError, null> {
     const variation: number = context.params.manner?.variation ?? 0;
-    if (target.kind !== "person" || variation <= 0) return { success: true, value: target };
+    if (target.kind !== "person" || variation <= 0)
+      return { success: true, value: target };
     const spread: IAutoMovieResult<
       IAutoMovieMotionHumanVariation.ITangent,
       IAutoMovieMotionError,

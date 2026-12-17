@@ -6,5 +6,7 @@ import type {
 /** A wear socket bound to the entry body before testing candidate wrists. */
 export interface IWornGraspUseGeometry {
   type: "worn";
-  key: (wrist: IAutoMovieMotionHumanHand.IWrist) => IAutoMovieMotionHumanGrasp.IKey;
+  key: (
+    wrist: IAutoMovieMotionHumanHand.IWrist,
+  ) => IAutoMovieMotionHumanGrasp.IKey;
 }

@@ -38,9 +38,13 @@ export function measureHumanAuditPlantedTravel(
     const part: string = window.contact.part;
     const surface: IAutoMovieMotionHumanContactWindow.ISupport =
       window.contact.support;
-    const inclined: boolean = surface.kind === "ground" && surface.frame !== undefined;
+    const inclined: boolean = surface.kind === "ground" &&
+      surface.frame !== undefined;
     if (
-      (window.contact.kind !== "plant" && !(height && inclined && window.contact.kind === "pivot")) ||
+      (window.contact.kind !== "plant" &&
+        !(height &&
+        inclined &&
+        window.contact.kind === "pivot")) ||
       (part !== "leftFoot" && part !== "rightFoot")
     )
       continue;

@@ -1,9 +1,13 @@
-import type { IAutoMovieDeliveryContentAudit, IAutoMoviePlaybackTimeline, IAutoMovieProductionFrameRate } from "@automovie/interface";
+import type {
+  IAutoMovieDeliveryContentAudit,
+  IAutoMoviePlaybackTimeline,
+  IAutoMovieProductionFrameRate,
+} from "@automovie/interface";
 
-import { preparePlaybackClock } from "../../internal/production-clock/preparePlaybackClock";
 import { boundary as boundaryImplementation } from "../../internal/film-shared/boundary";
 import { isRatio as isRatioImplementation } from "../../internal/film-shared/isRatio";
 import { ticksPerFrame as ticksPerFrameImplementation } from "../../internal/film-shared/ticksPerFrame";
+import { preparePlaybackClock } from "../../internal/production-clock/preparePlaybackClock";
 
 /** Exact integer ticks for a constant-rate frame grid on a native clock. */
 export namespace AutoMovieCoreFrameClock {

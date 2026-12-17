@@ -1,7 +1,7 @@
 import type {
   AutoMovieVector3Tuple,
-  IAutoMovieConstructionRealization,
   IAutoMovieConstructionProfileSource,
+  IAutoMovieConstructionRealization,
   IAutoMovieGeometryError,
   IAutoMovieMeshExtract,
   IAutoMovieMeshSectionChain,
@@ -59,55 +59,19 @@ export namespace AutoMovieCoreMeshExtract {
     include?: (owner: string) => boolean,
   ): IUpright {
     const positions = new Float64Array(mesh.positions.length);
-    for (let i = 0; i < positions.length; ++i) positions[i] = mesh.positions[i]! * 1000;
+    for (let i = 0; i < positions.length; ++i)
+      positions[i] = mesh.positions[i]! * 1000;
     const indices = Uint32Array.from(mesh.indices);
-    const selected = include === undefined ? undefined : mesh.owners?.map(include);
+    const selected = include === undefined
+      ? undefined
+      : mesh.owners?.map(include);
     const mask = selected === undefined || mesh.coordinates === undefined
-      ? undefined : new Uint8Array(positions.length / 3);
+      ? undefined
+      : new Uint8Array(positions.length / 3);
     if (mask !== undefined)
       for (let i = 0; i < mask.length; ++i)
         mask[i] = selected![mesh.coordinates![3 * i]!] ? 1 : 0;
     return upright(positions, indices, mask);
-  }
-
-  function upright(positions: Float64Array, indices: Uint32Array, mask?: Uint8Array): IUpright {
-    let floor: number = Infinity;
-    let crown: number = -Infinity;
-    for (const index of indices) {
-      const y: number = positions[3 * index + 1]!;
-      if (y < floor) floor = y;
-      if (y > crown) crown = y;
-    }
-    const frame: IAutoMovieMeshSectionFrame = {
-      origin: [0, floor, 0],
-      axes: [[1, 0, 0], [0, 1, 0], [0, 0, 1]],
-    };
-    let heights: Float64Array | undefined;
-    let subset: number[] | undefined;
-    const last: (IAutoMovieMeshSectionCut | undefined)[] = [];
-    function cut(height: number, selected: boolean): IAutoMovieMeshSectionCut {
-      const slot: number = selected && mask !== undefined ? 1 : 0;
-      const prior: IAutoMovieMeshSectionCut | undefined = last[slot];
-      if (prior !== undefined && Object.is(height, prior.station)) return structuredClone(prior);
-      if (heights === undefined) {
-        heights = new Float64Array(positions.length / 3);
-        for (let i = 0; i < heights.length; ++i) heights[i] = positions[3 * i + 1]! - floor;
-      }
-      if (selected && mask !== undefined && subset === undefined) {
-        subset = [];
-        for (let i = 0; i < indices.length; i += 3) {
-          const a: number = indices[i]!, b: number = indices[i + 1]!, c: number = indices[i + 2]!;
-          if (mask[a] && mask[b] && mask[c]) subset.push(a, b, c);
-        }
-      }
-      const result: IAutoMovieMeshSectionCut = outlineWithHeights(
-        { positions, indices: selected && subset !== undefined ? subset : indices },
-        frame, [height], 1, heights, 0.5, 0,
-      )[0]!;
-      last[slot] = result;
-      return structuredClone(result);
-    }
-    return { floor, crown, cut };
   }
 
   /**
@@ -619,6 +583,67 @@ export namespace AutoMovieCoreMeshExtract {
     const h: number = s1 - s0;
     const [h00, h10, h01, h11] = basis((s - s0) / h);
     return h00 * v0 + h10 * h * m0 + h01 * v1 + h11 * h * m1;
+  }
+
+  function upright(
+    positions: Float64Array,
+    indices: Uint32Array,
+    mask?: Uint8Array,
+  ): IUpright {
+    let floor: number = Infinity;
+    let crown: number = -Infinity;
+    for (const index of indices) {
+      const y: number = positions[3 * index + 1]!;
+      if (y < floor) floor = y;
+      if (y > crown) crown = y;
+    }
+    const frame: IAutoMovieMeshSectionFrame = {
+      origin: [0, floor, 0],
+      axes: [
+        [1, 0, 0],
+        [0, 1, 0],
+        [0, 0, 1],
+      ],
+    };
+    let heights: Float64Array | undefined;
+    let subset: number[] | undefined;
+    const last: (IAutoMovieMeshSectionCut | undefined)[] = [];
+    function cut(height: number, selected: boolean): IAutoMovieMeshSectionCut {
+      const slot: number = selected && mask !== undefined ? 1 : 0;
+      const prior: IAutoMovieMeshSectionCut | undefined = last[slot];
+      if (prior !== undefined && Object.is(height, prior.station))
+        return structuredClone(prior);
+      if (heights === undefined) {
+        heights = new Float64Array(positions.length / 3);
+        for (let i = 0; i < heights.length; ++i)
+          heights[i] = positions[3 * i +
+          1]! - floor;
+      }
+      if (selected && mask !== undefined && subset === undefined) {
+        subset = [];
+        for (let i = 0; i < indices.length; i += 3) {
+          const a: number = indices[i]!, b: number = indices[i +
+            1]!, c: number = indices[i +
+            2]!;
+          if (mask[a] && mask[b] && mask[c]) subset.push(a, b, c);
+        }
+      }
+      const result: IAutoMovieMeshSectionCut = outlineWithHeights(
+        {
+          positions,
+          indices: selected && subset !== undefined ? subset : indices,
+        },
+        frame,
+        [height],
+        1,
+        heights,
+        0.5,
+        0,
+      )[0]!;
+      last[slot] = result;
+      return structuredClone(result);
+    }
+    return { floor, crown, cut };
   }
 
   /** Cut a station list using its frame's prepared vertex heights. */

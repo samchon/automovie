@@ -1,8 +1,8 @@
 import type { IAutoMovieVector3 } from "../../geometry/primitive/IAutoMovieVector3";
+import type { IAutoMovieModelLod } from "../subject/IAutoMovieModelLod";
 import type { AutoMovieFormationCapability } from "./AutoMovieFormationCapability";
 import type { IAutoMovieFormationBlock } from "./IAutoMovieFormationBlock";
 import type { IAutoMovieFormationLayout } from "./IAutoMovieFormationLayout";
-import type { IAutoMovieModelLod } from "../subject/IAutoMovieModelLod";
 
 /** A unit-level formation whose members are deterministic derived slots. */
 export interface IAutoMovieFormationDesign {

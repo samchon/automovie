@@ -14,7 +14,9 @@ import { inspectHumanVerdictReport } from "./inspectHumanVerdictReport";
 import { readPreparedHumanMotion } from "./readPreparedHumanMotion";
 
 /** Read only the displayed film window and preserve authored performer paths. */
-export function readHumanVerdictInspection(source: IAutoMovieMotionHumanVerdicts.ISource): Packet {
+export function readHumanVerdictInspection(
+  source: IAutoMovieMotionHumanVerdicts.ISource,
+): Packet {
   const start: number = source.start ?? 0;
   const { performance } = source;
   const end: number = source.end ?? performance.end;

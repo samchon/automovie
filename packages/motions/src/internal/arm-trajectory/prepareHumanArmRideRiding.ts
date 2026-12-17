@@ -77,7 +77,8 @@ export function prepareHumanArmRideRiding(
       );
       if (d < least) {
         least = d;
-        normal = AutoMovieCorePhysics.preparePhysicalShapeNormal(shape)(segment!.pose)(point, normal);
+        normal =
+          AutoMovieCorePhysics.preparePhysicalShapeNormal(shape)(segment!.pose)(point, normal);
       }
     }
     return {

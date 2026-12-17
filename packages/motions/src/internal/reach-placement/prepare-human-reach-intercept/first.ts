@@ -19,7 +19,8 @@ export function first(
   function probe(t: number): ReturnType<typeof first> {
     const result: ReturnType<typeof candidates> = candidates(t);
     warnings.push(...(result.warnings ?? []));
-    if (!result.success) return { ...result, ...(warnings.length === 0 ? {} : { warnings }) };
+    if (!result.success)
+      return { ...result, ...(warnings.length === 0 ? {} : { warnings }) };
     let chosen: ICandidate | undefined;
     for (const hand of result.value)
       if (meets(hand.reading, t) &&

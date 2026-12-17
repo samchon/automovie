@@ -24,11 +24,11 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanAuthoring } from "../../../primitives/human/authoring/pose/AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanBalance } from "../../../primitives/human/authoring/balance/AutoMovieMotionHumanBalance";
-import { AutoMovieMotionHumanBearing } from "../../../primitives/human/authoring/navigation/AutoMovieMotionHumanBearing";
-import { AutoMovieMotionHumanFrame } from "../../../primitives/human/authoring/pose/AutoMovieMotionHumanFrame";
 import { AutoMovieMotionHumanHandFrame } from "../../../primitives/human/authoring/hand/AutoMovieMotionHumanHandFrame";
+import { AutoMovieMotionHumanBearing } from "../../../primitives/human/authoring/navigation/AutoMovieMotionHumanBearing";
+import { AutoMovieMotionHumanAuthoring } from "../../../primitives/human/authoring/pose/AutoMovieMotionHumanAuthoring";
+import { AutoMovieMotionHumanFrame } from "../../../primitives/human/authoring/pose/AutoMovieMotionHumanFrame";
 import { AutoMovieMotionHumanPosture } from "../../../primitives/human/posture/AutoMovieMotionHumanPosture";
 import { HUMAN_ARM_CLEARANCE_DIGITS } from "../../arm-clearance/HumanArmClearance";
 import { prepareHandReach } from "../../body-kinematics/prepareHandReach";
@@ -195,7 +195,9 @@ export function prepareBaseBracePalms<Instant extends string>(
     }
   }
 
-  function bind(side: AutoMovieHumanSide): IAutoMovieResult<IBracePalm, IAutoMovieMotionError, null> {
+  function bind(
+    side: AutoMovieHumanSide,
+  ): IAutoMovieResult<IBracePalm, IAutoMovieMotionError, null> {
     const pad: IAutoMovieMotionHumanBase.IBracePad = pads[side];
     const axis: string = `palms.${side}`;
     const prop: IAutoMovieMotionHumanPropReader | undefined =

@@ -31,7 +31,9 @@ export function controls(
     (p: Readonly<AutoMovieVector3Tuple>): AutoMovieVector3Tuple => clone(p),
   );
   for (let level: number = leaf.depth - 1; level >= 0; level--)
-    net = AutoMovieCoreBernsteinSubdivision64.split(net, 0.5)[Math.floor(path / powBinary64(2, level)) % 2];
+    net =
+      AutoMovieCoreBernsteinSubdivision64.split(net, 0.5)[Math.floor(path / powBinary64(2, level)) %
+      2];
   leaf.net = net;
   return net;
 }

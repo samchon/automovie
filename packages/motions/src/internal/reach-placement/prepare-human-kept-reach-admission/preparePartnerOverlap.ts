@@ -1,4 +1,8 @@
-import { AutoMovieCoreFilmTolerance, AutoMovieCorePhysics, AutoMovieCoreVector3 } from "@automovie/core";
+import {
+  AutoMovieCoreFilmTolerance,
+  AutoMovieCorePhysics,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
@@ -39,10 +43,20 @@ export function preparePartnerOverlap(
   const parts: Part[] = body.tangle.parts.filter(
     (_part: Part, i: number): boolean => arm[i]!,
   );
-  const requested: AutoMovieHumanoidBone[] = parts.map((part: Part): AutoMovieHumanoidBone => part.bone);
-  const bones: ReturnType<typeof prepareDirectPostureBones> = prepareDirectPostureBones(body, requested);
-  const place: ReturnType<typeof prepareHumanCollidersPlaced> = prepareHumanCollidersPlaced(body, requested);
-  const entering: ReturnType<typeof prepareEnteringParts> = prepareEnteringParts(parts);
+  const requested: AutoMovieHumanoidBone[] = parts.map(
+    (part: Part): AutoMovieHumanoidBone => part.bone,
+  );
+  const bones: ReturnType<typeof prepareDirectPostureBones> = prepareDirectPostureBones(
+    body,
+    requested,
+  );
+  const place: ReturnType<typeof prepareHumanCollidersPlaced> = prepareHumanCollidersPlaced(
+    body,
+    requested,
+  );
+  const entering: ReturnType<typeof prepareEnteringParts> = prepareEnteringParts(
+    parts,
+  );
   interface ITarget {
     limit: number;
     bind: Depths;
@@ -102,7 +116,8 @@ export function preparePartnerOverlap(
           (distances ??= new Map()).set(key, readers);
         }
         for (const distance of readers) {
-          const short: number = clearance - distance(mine.placed[i]!.pose, other.placed[j]!.pose, clearance - depth);
+          const short: number = clearance -
+            distance(mine.placed[i]!.pose, other.placed[j]!.pose, clearance - depth);
           if (!(short > depth)) continue;
           depth = short;
           performer = i;
@@ -119,10 +134,20 @@ export function preparePartnerOverlap(
         const j: number = both ? k : receivers[k]!;
         const partnerTarget: ITarget | undefined = their[j];
         const forward: ITarget | undefined =
-          partnerTarget !== undefined && partnerTarget.limit >= depth ? partnerTarget : undefined;
-        if (forward === undefined && (armTarget === undefined || armTarget.limit < depth)) continue;
+          partnerTarget !== undefined && partnerTarget.limit >= depth
+            ? partnerTarget
+            : undefined;
+        if (
+          forward === undefined &&
+          (armTarget === undefined ||
+          armTarget.limit < depth)
+        )
+          continue;
         const b: Part = partner.parts[j]!;
-        if (AutoMovieCoreVector3.distance(mine.centres[i]!, other.centres[j]!) >= a.radius + b.radius)
+        if (
+          AutoMovieCoreVector3.distance(mine.centres[i]!, other.centres[j]!) >=
+          a.radius + b.radius
+        )
           continue;
         // Ties keep the original order: all arm probes in i,j order,
         // followed by all partner probes in j,i order.
@@ -139,7 +164,12 @@ export function preparePartnerOverlap(
         if (armTarget === undefined || armTarget.limit < depth) continue;
         target ??= armTarget.bind(mine.placed[i]!);
         const intoArm: number = target(b.probes, other.placed[j]!, depth);
-        if (intoArm > depth || (intoArm === depth && reverse && j < partnerPart)) {
+        if (
+          intoArm > depth ||
+          (intoArm === depth &&
+          reverse &&
+          j < partnerPart)
+        ) {
           depth = intoArm;
           performer = i;
           partnerPart = j;
@@ -151,7 +181,9 @@ export function preparePartnerOverlap(
     const a: AutoMovieHumanoidBone = parts[performer]!.bone;
     const b: AutoMovieHumanoidBone = partner.parts[partnerPart]!.bone;
     return {
-      time, depth, partnerPart,
+      time,
+      depth,
+      partnerPart,
       from: reverse ? "partner" : "performer",
       pair: { a: reverse ? b : a, b: reverse ? a : b, depth, time: 0 },
     };

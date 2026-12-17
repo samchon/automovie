@@ -1,5 +1,9 @@
 /** Compile the inspection path glob once and apply it to the current path. */
-export function prepareInspectionPathMatcher(pattern: string): (path: string) => boolean {
+export function prepareInspectionPathMatcher(
+  pattern: string,
+): (
+  path: string,
+) => boolean {
   if (pattern === "") throw new Error("An inspection pattern cannot be empty");
   const written: string[] = pattern.split("/");
   const segments: string[] =

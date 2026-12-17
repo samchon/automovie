@@ -91,7 +91,8 @@ export function recordContact(
         const previous: number = soft.appliedImpulse.a + soft.appliedImpulse.b;
         const added: number = appliedImpulse.a + appliedImpulse.b;
         if (added > 0) {
-          soft.point = blendContactPoints(soft.point, previous, input.point, added);
+          soft.point =
+            blendContactPoints(soft.point, previous, input.point, added);
           if (previous === 0) soft.normal = normal;
         }
         soft.separation = Math.min(soft.separation, input.separation);

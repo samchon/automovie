@@ -50,7 +50,8 @@ export function prepareHumanFitExteriorRow(
       pair.contact;
     const target: number = humanFitExteriorGoal(pair);
     const lower: number =
-      (target === 0 ? (distance === 0 ? 0 : -distance) : target - distance) * mm;
+      (target === 0 ? (distance === 0 ? 0 : -distance) : target - distance) *
+        mm;
     const velocity: ReturnType<typeof prepareHumanJacobianVelocity>[] =
       velocities[pair.segment]!;
     return {

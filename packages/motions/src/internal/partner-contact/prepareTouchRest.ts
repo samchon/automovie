@@ -45,7 +45,8 @@ export function prepareTouchRest(
     const parent = readHumanBone(partner, bone)?.parent;
     for (const one of partner.skeleton.bones)
       if (one.parent === bone || one.bone === parent)
-        neighbors[AutoMovieCoreBoneIndex[one.bone as AutoMovieHumanoidBone]] = true;
+        neighbors[AutoMovieCoreBoneIndex[one.bone as AutoMovieHumanoidBone]] =
+          true;
   }
   const index: number | undefined =
     bone === undefined ? undefined : AutoMovieCoreBoneIndex[bone];
@@ -69,7 +70,8 @@ export function prepareTouchRest(
       if (segment.bone === bone) return true;
       if (at === undefined || !neighbors[AutoMovieCoreBoneIndex[segment.bone]])
         return false;
-      return shapes?.some((query) => query(segment.pose)(at, at) <= hand) === true;
+      return shapes?.some((query) => query(segment.pose)(at, at) <= hand) ===
+        true;
     };
   }
   return { neighbors, at };

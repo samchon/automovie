@@ -59,7 +59,11 @@ export function prepareHumanKeptReach(
     subject === undefined
       ? undefined
       : humanClearanceSubjectsPerformerOf(context, subject);
-  if (subject !== undefined && (performer === undefined || performer.body.colliders.segments.length === 0))
+  if (
+    subject !== undefined &&
+    (performer === undefined ||
+    performer.body.colliders.segments.length === 0)
+  )
     return prepareHumanClearanceSubjectsEntityMissing(subject, context.subject, context.offset + span.start);
   const partner: ReturnType<typeof prepareHumanReachPartnerClearance> | undefined =
     performer === undefined
@@ -74,7 +78,8 @@ export function prepareHumanKeptReach(
     const measured: Goal = observeStrokeGoal(props.goal, posture, t);
     if (!measured.success) return measured;
     const goal: IAutoMovieHumanLimbGoal = measured.value;
-    if (partner === undefined) return withContactWarnings(keep(goal, t), measured);
+    if (partner === undefined)
+      return withContactWarnings(keep(goal, t), measured);
     const { clear, rests }: ReturnType<typeof partner.at> = partner.at(t);
     if (clear.length === 0 && rests.length === 0)
       return withContactWarnings(
@@ -129,19 +134,31 @@ export function prepareHumanKeptReach(
       (a.from === "performer" ? a.pair.a : a.pair.b) ===
       (b.from === "performer" ? b.pair.a : b.pair.b);
   }
-  function constrained(goal: IAutoMovieHumanLimbGoal, t: number): IAutoMovieHumanLimbGoal {
+  function constrained(
+    goal: IAutoMovieHumanLimbGoal,
+    t: number,
+  ): IAutoMovieHumanLimbGoal {
     const pairs: IPartnerOverlap[] | undefined = constraints?.get(t);
     if (partner === undefined) return goal;
     if (repeated.length !== 0 && t >= span.ready && t <= span.relax) {
-      const extra = pairs?.filter((hit) => !repeated.some((prior) => samePair(prior, hit)));
-      return partner.refine(goal, extra?.length ? [...repeated, ...extra] : repeated, t);
+      const extra = pairs?.filter(
+        (hit) => !repeated.some((prior) => samePair(prior, hit)),
+      );
+      return partner.refine(
+        goal,
+        extra?.length ? [...repeated, ...extra] : repeated,
+        t,
+      );
     }
     return pairs === undefined ? goal : partner.refine(goal, pairs);
   }
   const arm: IAutoMovieMotionHumanArmPlanned.IPlanned = {
     side,
     rest: prepareHumanArmAnglesAngles(side)(context.entry.pose),
-    goal: (posture: IAutoMovieMotionHumanPosture, t: number): IAutoMovieHumanLimbGoal => {
+    goal: (
+      posture: IAutoMovieMotionHumanPosture,
+      t: number,
+    ): IAutoMovieHumanLimbGoal => {
       if (steady || refusal !== undefined) return target.value;
       if (t === span.ready) return constrained(target.value, t);
       const measured: Goal = checked(posture, t);
@@ -151,7 +168,8 @@ export function prepareHumanKeptReach(
       return target.value;
     },
     weight: (t: number): number => {
-      if (t < span.ready) return rise((t - span.start) / (span.ready - span.start));
+      if (t < span.ready)
+        return rise((t - span.start) / (span.ready - span.start));
       if (t <= span.relax) return 1;
       return 1 - share((t - span.relax) / (span.end - span.relax));
     },
@@ -176,7 +194,8 @@ export function prepareHumanKeptReach(
         // follow a live frame, even on this stationary base.
         ...(context.beneath?.length ? {} : { prefix }),
       });
-    if (refusal === undefined && result.warnings !== undefined) warnings.push(...result.warnings);
+    if (refusal === undefined && result.warnings !== undefined)
+      warnings.push(...result.warnings);
     const outcome: typeof result = refusal ?? result;
     return warnings.length === 0 ? outcome : { ...outcome, warnings };
   }
@@ -188,7 +207,7 @@ export function prepareHumanKeptReach(
   let played: IAutoMovieMotionHumanArmTrajectory.Played = planned.value[0]!;
   if (partner !== undefined) {
     const admit: ReturnType<typeof partner.admission> = partner.admission(side);
-    for (let attempt = 0; ; ++attempt) {
+    for (let attempt = 0;; ++attempt) {
       const admitted: ReturnType<typeof admit> = admit(
         refined,
         (t: number): Observation => {
@@ -217,7 +236,11 @@ export function prepareHumanKeptReach(
         // If the same two parts sink into each other on separate runs,
         // one cut at the crest of either run can just move the penetration.
         // Keep that pair clear over the contact, on each station's own body.
-        if (onPartner !== undefined && hit.time >= span.ready && hit.time <= span.relax) {
+        if (
+          onPartner !== undefined &&
+          hit.time >= span.ready &&
+          hit.time <= span.relax
+        ) {
           if (!seen.some((prior) => samePair(prior, hit))) seen.push(hit);
           else if (!repeated.some((prior) => samePair(prior, hit))) {
             repeated.push(hit);

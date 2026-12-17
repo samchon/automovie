@@ -41,8 +41,12 @@ export function copyHumanSkinSurface(
       ++used;
     }
   }
-  const minimum: Float64Array = new Float64Array(source.owners.length).fill(Infinity);
-  const maximum: Float64Array = new Float64Array(source.owners.length).fill(-Infinity);
+  const minimum: Float64Array = new Float64Array(source.owners.length).fill(
+    Infinity,
+  );
+  const maximum: Float64Array = new Float64Array(source.owners.length).fill(
+    -Infinity,
+  );
   function measure(owner: number, station: number, phase: number): void {
     if (!Number.isSafeInteger(owner) || owner < 0 || owner >= minimum.length ||
         !Number.isFinite(station) || !Number.isFinite(phase))

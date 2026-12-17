@@ -16,5 +16,7 @@ export interface IFittedHumanLimbKey extends NonNullable<IHumanLimbKey["fitted"]
     adjacent: NonNullable<IFittedHumanLimbKey["shin"]>,
   ) => IAutoMovieResult<IFittedHumanLimbKey, IAutoMovieMotionError, null> | undefined;
   /** Refit a straight key toward its neighbours' swivel, in degrees. */
-  continueSwivel?: (swivel: number) => IAutoMovieResult<IFittedHumanLimbKey, IAutoMovieMotionError, null>;
+  continueSwivel?: (
+    swivel: number,
+  ) => IAutoMovieResult<IFittedHumanLimbKey, IAutoMovieMotionError, null>;
 }

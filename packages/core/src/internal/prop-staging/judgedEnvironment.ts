@@ -23,7 +23,8 @@ export function judgedEnvironment(
   const cited: string[] = [];
   for (const relation of relations)
     if (relation.target.kind !== "prop-affordance")
-      if (!cited.includes(relation.target.environment)) cited.push(relation.target.environment);
+      if (!cited.includes(relation.target.environment))
+        cited.push(relation.target.environment);
   if (cited.length !== 1) return null;
   return environments.get([...cited][0]!) ?? null;
 }

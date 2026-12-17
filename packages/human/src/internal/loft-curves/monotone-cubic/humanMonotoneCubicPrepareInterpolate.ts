@@ -30,9 +30,7 @@ export function humanMonotoneCubicPrepareInterpolate(
     for (let idx: number = 0; idx < inputCount; ++idx) order[idx] = idx;
     const unsortedX: Float64Array = sortedX;
     const unsortedY: Float64Array = sortedY;
-    order.sort(
-      (a: number, b: number): number => unsortedX[a]! - unsortedX[b]!,
-    );
+    order.sort((a: number, b: number): number => unsortedX[a]! - unsortedX[b]!);
     sortedX = new Float64Array(inputCount);
     sortedY = new Float64Array(inputCount);
     for (let idx: number = 0; idx < inputCount; ++idx) {

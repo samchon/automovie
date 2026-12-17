@@ -4,7 +4,9 @@ import { prepareBuiltinMotion } from "../motion-compiler/prepareBuiltinMotion";
 import type { SelfContactInstant } from "./SelfContactInstant";
 import type { SelfContactPlan } from "./SelfContactPlan";
 
-export function compileSelfContact(kind: "crossBody" | "quadriceps" | "tree"): SelfContactPlan {
+export function compileSelfContact(
+  kind: "crossBody" | "quadriceps" | "tree",
+): SelfContactPlan {
   const single: boolean = kind !== "crossBody";
   return prepareBuiltinMotion<SelfContactInstant>(() =>
     AutoMovieMotionCompiler.human<SelfContactInstant>({

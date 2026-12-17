@@ -1,9 +1,9 @@
-import type { AutoMovieGrammarStyleIntent } from "./AutoMovieGrammarStyleIntent";
+import type { IAutoMovieShotReviewFrame } from "../capture/IAutoMovieShotReviewFrame";
 import type { IAutoMovieNamedState } from "../scene/IAutoMovieNamedState";
 import type { IAutoMovieSceneEvidence } from "../scene/IAutoMovieSceneEvidence";
+import type { AutoMovieGrammarStyleIntent } from "./AutoMovieGrammarStyleIntent";
 import type { IAutoMovieShotEventContract } from "./IAutoMovieShotEventContract";
 import type { IAutoMovieShotParticipant } from "./IAutoMovieShotParticipant";
-import type { IAutoMovieShotReviewFrame } from "../capture/IAutoMovieShotReviewFrame";
 import type { IAutoMovieShotStoryTime } from "./IAutoMovieShotStoryTime";
 
 /**

@@ -4,6 +4,8 @@ import type { Results as StationarySeatAdmissionResults } from "../stationary-se
 /**
  * The admissions this occurrence recorded for the next one, if any.
  */
-export function results(handover: IStationarySeatAdmissionHandover): StationarySeatAdmissionResults | undefined {
+export function results(
+  handover: IStationarySeatAdmissionHandover,
+): StationarySeatAdmissionResults | undefined {
   return handover.seating?.last;
 }

@@ -345,7 +345,8 @@ function accumulateFlockInfluences(
         if (secondSees) other.aligned = V.add(other.aligned ?? zero, heading);
       } else {
         if (firstSees) sum.toward = V.add(sum.toward ?? zero, direction);
-        if (secondSees) other.toward = V.subtract(other.toward ?? zero, direction);
+        if (secondSees)
+          other.toward = V.subtract(other.toward ?? zero, direction);
       }
     }
   }

@@ -6,26 +6,26 @@ import type { IAutoMovieVector3 } from "../../../../geometry/primitive/IAutoMovi
 import type { AutoMovieGripKind } from "../../../../model/AutoMovieGripKind";
 import type { IAutoMoviePose } from "../../../../pose/IAutoMoviePose";
 import type { AutoMovieHumanoidBone } from "../../../../skeleton/AutoMovieHumanoidBone";
-import type { AutoMovieHumanLimb } from "../../body/AutoMovieHumanLimb";
+import type { IAutoMovieMotionWeaponContact } from "../../../contact/IAutoMovieMotionWeaponContact";
+import type { IAutoMovieMotionPropHold } from "../../../entity/prop/IAutoMovieMotionPropHold";
+import type { IAutoMovieMotionPropLaunch } from "../../../entity/prop/IAutoMovieMotionPropLaunch";
+import type { IAutoMovieIntent } from "../../../schedule/IAutoMovieIntent";
 import type { AutoMovieMotionHumanActionKey } from "../../action/AutoMovieMotionHumanActionKey";
-import type { AutoMovieMotionHumanChannelClaim } from "../../performance/AutoMovieMotionHumanChannelClaim";
+import type { IAutoMovieMotionHumanActionContext } from "../../action/IAutoMovieMotionHumanActionContext";
+import type { IAutoMovieMotionHumanDominance } from "../../authoring/IAutoMovieMotionHumanDominance";
+import type { AutoMovieHumanLimb } from "../../body/AutoMovieHumanLimb";
 import type { IAutoMovieHumanLimbGoal } from "../../body/IAutoMovieHumanLimbGoal";
 import type { IAutoMovieHumanLimbReference } from "../../body/IAutoMovieHumanLimbReference";
-import type { IAutoMovieIntent } from "../../../schedule/IAutoMovieIntent";
-import type { IAutoMovieMotionHumanActionContext } from "../../action/IAutoMovieMotionHumanActionContext";
 import type { IAutoMovieMotionHumanComposed } from "../../grammar/IAutoMovieMotionHumanComposed";
-import type { IAutoMovieMotionHumanDominance } from "../../authoring/IAutoMovieMotionHumanDominance";
 import type { IAutoMovieMotionHumanGraspUse } from "../../hand/IAutoMovieMotionHumanGraspUse";
-import type { IAutoMovieMotionHumanInterruptRow } from "./IAutoMovieMotionHumanInterruptRow";
-import type { IAutoMovieMotionHumanLayer } from "./IAutoMovieMotionHumanLayer";
-import type { IAutoMovieMotionHumanPerformer } from "./IAutoMovieMotionHumanPerformer";
-import type { IAutoMovieMotionHumanPosture } from "../../posture/IAutoMovieMotionHumanPosture";
+import type { AutoMovieMotionHumanChannelClaim } from "../../performance/AutoMovieMotionHumanChannelClaim";
 import type { IAutoMovieMotionHumanPrepared } from "../../performance/IAutoMovieMotionHumanPrepared";
 import type { IAutoMovieMotionHumanPreparedPart } from "../../performance/IAutoMovieMotionHumanPreparedPart";
 import type { IAutoMovieMotionHumanSkill } from "../../performance/IAutoMovieMotionHumanSkill";
-import type { IAutoMovieMotionPropHold } from "../../../entity/prop/IAutoMovieMotionPropHold";
-import type { IAutoMovieMotionPropLaunch } from "../../../entity/prop/IAutoMovieMotionPropLaunch";
-import type { IAutoMovieMotionWeaponContact } from "../../../contact/IAutoMovieMotionWeaponContact";
+import type { IAutoMovieMotionHumanPosture } from "../../posture/IAutoMovieMotionHumanPosture";
+import type { IAutoMovieMotionHumanInterruptRow } from "./IAutoMovieMotionHumanInterruptRow";
+import type { IAutoMovieMotionHumanLayer } from "./IAutoMovieMotionHumanLayer";
+import type { IAutoMovieMotionHumanPerformer } from "./IAutoMovieMotionHumanPerformer";
 
 /**
  * One scheduled and planned human action with its law, context, film placement
@@ -199,7 +199,10 @@ export namespace IAutoMovieMotionHumanSegment {
     moves(start: number, end: number): boolean;
 
     /** Apply the sample while retaining the posture's support frame. */
-    add(posture: IAutoMovieMotionHumanPosture, sample: IIdleSample): IAutoMovieMotionHumanPosture;
+    add(
+      posture: IAutoMovieMotionHumanPosture,
+      sample: IIdleSample,
+    ): IAutoMovieMotionHumanPosture;
   }
 
   /** Sampled contribution to the held trunk. */

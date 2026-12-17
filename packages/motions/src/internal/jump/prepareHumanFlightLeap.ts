@@ -65,7 +65,10 @@ export function prepareHumanFlightLeap<Instant extends string>(
   if (!measured.success) return measured;
   const leap: ISeatedLeap = measured.value;
   const expected: number = start + leap.measure.duration;
-  if (Math.abs(time - expected) > 16 * Number.EPSILON * Math.max(1, time, expected))
+  if (
+    Math.abs(time - expected) >
+    16 * Number.EPSILON * Math.max(1, time, expected)
+  )
     return withContactWarnings(refuseHumanMotion({
       kind: "parameter", axis: "time", value: time,
       feasible: { kind: "range", minimum: expected, maximum: expected, unit: "s" },
@@ -126,7 +129,8 @@ export function prepareHumanFlightLeap<Instant extends string>(
     ...posture.joints,
   };
   for (const joint of fitted.value.joints)
-    joints[joint.bone] = [joint.flexion ?? 0, joint.abduction ?? 0, joint.twist ?? 0];
+    joints[joint.bone] =
+      [joint.flexion ?? 0, joint.abduction ?? 0, joint.twist ?? 0];
   const landing = prepareFlightLandingPart(context, {
     start: time,
     end,

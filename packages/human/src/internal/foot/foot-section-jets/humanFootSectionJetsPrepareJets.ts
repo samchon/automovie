@@ -11,10 +11,14 @@ import { humanFootJunctionCurvature } from "../foot-junction/humanFootJunctionCu
 /** Prepare the heel corner before reading the jets of a section's five points. */
 export function humanFootSectionJetsPrepareJets(
   corner: number,
-): (input: IAutoMovieHumanFootSectionJets.IInput) => IAutoMovieHumanFootSectionJets.IJets {
+): (
+  input: IAutoMovieHumanFootSectionJets.IInput,
+) => IAutoMovieHumanFootSectionJets.IJets {
   const weight: (height: number) => number =
     humanFootEdgeHandoverPrepareCorner(corner);
-  return (input: IAutoMovieHumanFootSectionJets.IInput): IAutoMovieHumanFootSectionJets.IJets =>
+  return (
+    input: IAutoMovieHumanFootSectionJets.IInput,
+  ): IAutoMovieHumanFootSectionJets.IJets =>
     readJets(input, weight);
 }
 

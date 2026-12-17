@@ -12,9 +12,9 @@ import type {
   IAutoMovieTransform,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanAuthoring } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanGrip } from "../../primitives/human/authoring/custody/AutoMovieMotionHumanGrip";
 import { AutoMovieMotionHumanHand } from "../../primitives/human/authoring/hand/AutoMovieMotionHumanHand";
+import { AutoMovieMotionHumanAuthoring } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanReach } from "../../primitives/human/authoring/reach/AutoMovieMotionHumanReach";
 import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
 import { readMotionHumanHeld } from "../compose/readMotionHumanHeld";
@@ -134,7 +134,9 @@ export function custodyPlace<Instant extends string>(
       fix: "give the allowable turn in nonnegative degrees",
     }], end);
   const fixed: boolean = rest && goal.freedom?.type === "fixed";
-  function fitBearing(pin: boolean): IAutoMovieResult<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError, null> {
+  function fitBearing(
+    pin: boolean,
+  ): IAutoMovieResult<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError, null> {
     const reached: ReturnType<typeof AutoMovieMotionHumanReach.prepareArm> = AutoMovieMotionHumanReach.prepareArm(context, {
       phases: props.phases,
       side: props.side,
@@ -183,7 +185,8 @@ export function custodyPlace<Instant extends string>(
   }
   if (!fitted.success) return fitted;
   const reach: IAutoMovieMotionHumanPreparedPart = fitted.value;
-  const reachedWarnings: readonly IAutoMovieMotionError[] = fitted.warnings ?? [];
+  const reachedWarnings: readonly IAutoMovieMotionError[] = fitted.warnings ??
+    [];
   const placed: ReturnType<typeof prepareHumanCustodyPlaced> = prepareHumanCustodyPlaced(
     context,
     props.prop,

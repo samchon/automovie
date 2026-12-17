@@ -82,7 +82,11 @@ export function prepareLocated(
       };
       if (!slides) return (): IHumanArmTrajectoryPairsLocated => fixed;
       const point: ReturnType<typeof prepareHumanContactFreedomPoint> =
-        prepareHumanContactFreedomPoint(site.point, site.rotation, site.freedom);
+        prepareHumanContactFreedomPoint(
+          site.point,
+          site.rotation,
+          site.freedom,
+        );
       const padOf: ReturnType<typeof humanArmTrajectoryPairsPreparePad> =
         humanArmTrajectoryPairsPreparePad(site.contact);
       return (placed: LocatedPlaced): IHumanArmTrajectoryPairsLocated => {

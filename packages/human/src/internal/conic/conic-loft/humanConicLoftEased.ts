@@ -111,11 +111,7 @@ export function humanConicLoftEased(
     const x: number = station - knotTable[i]!;
     if (x < a) {
       const u: number = x / a;
-      return [
-        from + startLifts[i]! * lift(u),
-        m * step(u),
-        (m * rate(u)) / a,
-      ];
+      return [from + startLifts[i]! * lift(u), m * step(u), (m * rate(u)) / a];
     }
     if (x <= endStarts[i]!) return [from + m * (x - halfStarts[i]!), m, 0];
     const b: number = easeTable[i + 1]!;

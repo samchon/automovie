@@ -5,11 +5,11 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import type { AutoMovieCorePhysicalBalance } from "../../physics/dynamics/AutoMovieCorePhysicalBalance";
 import type {
   AutoMovieCorePhysicalPlanarPolygon,
 } from "../../physics/collision/AutoMovieCorePhysicalPlanarPolygon";
 import type { AutoMovieCorePhysicalSupportSpanContacts } from "../../physics/contact/AutoMovieCorePhysicalSupportSpanContacts";
+import type { AutoMovieCorePhysicalBalance } from "../../physics/dynamics/AutoMovieCorePhysicalBalance";
 import { PHYSICAL_SUPPORT_SPAN_CONTACTS_WORLD } from "../physical-support/PHYSICAL_SUPPORT_SPAN_CONTACTS_WORLD";
 import { hullPhysicalSupportSpanContacts } from "../physical-support/hullPhysicalSupportSpanContacts";
 import { preparePlanarPolygonLocal } from "../planar-polygon/preparePlanarPolygonLocal";
@@ -45,7 +45,9 @@ export function preparePhysicalBalancePlanImplementation(
     };
     const hull: AutoMovieCorePhysicalPlanarPolygon.IPoint[] = hullPhysicalSupportSpanContacts(
       stance.planted.map(
-        (patch: IAutoMoviePhysicalSupportPatch): AutoMovieCorePhysicalSupportSpanContacts.IContact => ({
+        (
+          patch: IAutoMoviePhysicalSupportPatch,
+        ): AutoMovieCorePhysicalSupportSpanContacts.IContact => ({
           bone: patch.bone,
           points: patch.points.map((p: IAutoMovieVector3) => ({
             x: p.x,

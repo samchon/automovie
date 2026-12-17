@@ -13,9 +13,13 @@ export function prepareHumanAnchoredLocals(
   chain: readonly IAutoMovieHumanSegmentJoint[],
   local: (name: string) => AutoMovieVector3Tuple,
 ): (name: string) => AutoMovieVector3Tuple {
-  return prepareHumanDatumTransport({
-    reference: HUMAN_F1_PLACING_TABLE,
-    anchors: HUMAN_F1_CENTRES_ANCHORS,
-    wall: { frame: "thorax", prepare: prepareHumanF1TrunkCarry },
-  }, chain, local);
+  return prepareHumanDatumTransport(
+    {
+      reference: HUMAN_F1_PLACING_TABLE,
+      anchors: HUMAN_F1_CENTRES_ANCHORS,
+      wall: { frame: "thorax", prepare: prepareHumanF1TrunkCarry },
+    },
+    chain,
+    local,
+  );
 }

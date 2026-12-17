@@ -1,4 +1,7 @@
-import type { AutoMovieHumanHairColor, IAutoMovieMaterial } from "@automovie/interface";
+import type {
+  AutoMovieHumanHairColor,
+  IAutoMovieMaterial,
+} from "@automovie/interface";
 
 import { HUMAN_HAIR_MIXTURES } from "./HUMAN_HAIR_MIXTURES";
 import { humanHairTint } from "./humanHairTint";
@@ -28,7 +31,9 @@ export function humanHairMaterial(
   return {
     id: masked ? "hair.card" : "hair.ribbon",
     name: null,
-    baseColor: mixed ? { r: 1, g: 1, b: 1, a: 1, hex: null } : humanHairTint(color),
+    baseColor: mixed
+      ? { r: 1, g: 1, b: 1, a: 1, hex: null }
+      : humanHairTint(color),
     metallic: 0,
     roughness: 0.5,
     emissive: null,
@@ -38,16 +43,18 @@ export function humanHairMaterial(
     anisotropy: { strength: 0.5, rotationDeg: 90, texture: null },
     alphaMode: masked ? "mask" : "opaque",
     ...(masked ? { alphaCutoff: 0.5 } : {}),
-    baseColorTexture: masked || mixed ? {
-      asset: mixed ? "hair." + color : "hair.coverage",
-      colorSpace: "srgb",
-      texCoord: 0,
-      sampler: {
-        wrapS: "clamp",
-        wrapT: "clamp",
-        minFilter: "linear",
-        magFilter: "linear",
-      },
-    } : null,
+    baseColorTexture: masked || mixed
+      ? {
+          asset: mixed ? "hair." + color : "hair.coverage",
+          colorSpace: "srgb",
+          texCoord: 0,
+          sampler: {
+            wrapS: "clamp",
+            wrapT: "clamp",
+            minFilter: "linear",
+            magFilter: "linear",
+          },
+        }
+      : null,
   };
 }

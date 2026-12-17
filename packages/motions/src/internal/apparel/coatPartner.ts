@@ -13,8 +13,8 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanFrame } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanFrame";
-import { AutoMovieMotionHumanPhases } from "../../primitives/human/authoring/timing/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanReach } from "../../primitives/human/authoring/reach/AutoMovieMotionHumanReach";
+import { AutoMovieMotionHumanPhases } from "../../primitives/human/authoring/timing/AutoMovieMotionHumanPhases";
 import { admitHumanNumericRange } from "../human-refusal-diagnostics/admitHumanNumericRange";
 import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 import { withContactWarnings } from "../partner-contact/withContactWarnings";
@@ -90,23 +90,27 @@ export function coatPartner(
   if (!measured.success) return withContactWarnings(measured, collarAt, offset);
   const reach: number = measured.value.travel;
   const timed: ReturnType<typeof AutoMovieMotionHumanPhases.sequenceResult<CoatPartnerPhase, "relax">> =
-    AutoMovieMotionHumanPhases.sequenceResult<CoatPartnerPhase, "relax">(context, {
-      phases: [
-        {
-          name: "approach",
-          length: { type: "transport", reach },
-          event: false,
-        },
-        {
-          name: "collarReady",
-          length: params.hold + COAT_PARTNER_SETTLE,
-          fixed: true,
-        },
-        { name: "jacketWorn", length: { type: "transport", reach } },
-      ],
-      names: { end: "relax" },
-    });
-  if (!timed.success) return withContactWarnings(timed, collarAt, offset, measured);
+    AutoMovieMotionHumanPhases.sequenceResult<CoatPartnerPhase, "relax">(
+      context,
+      {
+        phases: [
+          {
+            name: "approach",
+            length: { type: "transport", reach },
+            event: false,
+          },
+          {
+            name: "collarReady",
+            length: params.hold + COAT_PARTNER_SETTLE,
+            fixed: true,
+          },
+          { name: "jacketWorn", length: { type: "transport", reach } },
+        ],
+        names: { end: "relax" },
+      },
+    );
+  if (!timed.success)
+    return withContactWarnings(timed, collarAt, offset, measured);
   const phases: IAutoMovieMotionHumanPhases<CoatPartnerPhase | "relax" | "start" | "end"> = timed.value;
   const place: IAutoMovieMotionHumanPartCustodyPlace<CoatPartnerPhase | "relax" | "start" | "end"> = {
     type: "custodyPlace",
@@ -131,7 +135,7 @@ export function coatPartner(
     },
   };
   return withContactWarnings(
-    prepareCoatPartnerJacket(context,{ clocks: [phases], operands: [place] }),
+    prepareCoatPartnerJacket(context, { clocks: [phases], operands: [place] }),
     collarAt,
     offset,
     measured,

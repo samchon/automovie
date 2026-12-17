@@ -14,7 +14,11 @@ export function logRoll(
     get interrupts(): IAutoMovieMotionHumanPreparedCuts {
       return {
         any: [
-          { window: { start: "settled", end: 1 }, kind: "inertialize", entry: 0 },
+          {
+            window: { start: "settled", end: 1 },
+            kind: "inertialize",
+            entry: 0,
+          },
         ],
       };
     },

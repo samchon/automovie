@@ -48,7 +48,9 @@ export function jet(
       return mapGeometryFailureReason(read, (reason: string): string => `Native split-quarter chain: ${reason}`);
     return {
       ...read,
-      value(phi: number): IAutoMovieResult<IAutoMovieLoftSectionJet, IAutoMovieGeometryError, null> {
+      value(
+        phi: number,
+      ): IAutoMovieResult<IAutoMovieLoftSectionJet, IAutoMovieGeometryError, null> {
         const at: IAutoMovieResult<IAutoMovieViewChain.IReading, IAutoMovieGeometryError, null> = met(
           read.value,
           phi,
@@ -76,13 +78,16 @@ export function jet(
   let verified: boolean = false;
   return {
     ...prepared,
-    value(phi: number): IAutoMovieResult<IAutoMovieLoftSectionJet, IAutoMovieGeometryError, null> {
+    value(
+      phi: number,
+    ): IAutoMovieResult<IAutoMovieLoftSectionJet, IAutoMovieGeometryError, null> {
       const ray: IAutoMovieResult<IAutoMovieViewConic.IRay, IAutoMovieGeometryError, null> = locate(source.geometry, phi);
       if (!ray.success) return ray;
       const fault: string | null = verified
         ? null
         : AutoMovieCoreViewSectionReading.validate(source);
-      if (fault !== null) return refuseGeometry("surface", `Native physical source2: ${fault}`);
+      if (fault !== null)
+        return refuseGeometry("surface", `Native physical source2: ${fault}`);
       verified = true;
       const radial: IAutoMovieViewSectionField.IRead =
         AutoMovieCoreViewSectionReading.evaluate(source, ray.value);

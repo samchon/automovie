@@ -33,7 +33,10 @@ export function writeHumanSweptCut(
   if (!(minimumRise > 0 && minimumRise <= rise &&
         Number.isFinite(turn) && spread >= 0 && spread <= Math.PI))
     throw new RangeError("Invalid scalp flow angles.");
-  visitHumanScalpSites(surface, frames.length / 12, sectors, boundary, (site: IHumanScalpSite, i: number): void => {
+  visitHumanScalpSites(surface, frames.length / 12, sectors, boundary, (
+    site: IHumanScalpSite,
+    i: number,
+  ): void => {
     const { azimuth, polar, radius, sample }: IHumanScalpSite = site;
     const n: AutoMovieVector3Tuple = sample.normal;
     const root: IHumanScalpCutRoot = style === "short"

@@ -8,8 +8,8 @@ import type { IAutoMovieRestFrame } from "../../pose/IAutoMovieRestFrame";
 import type { AutoMovieHumanoidBone } from "../../skeleton/AutoMovieHumanoidBone";
 import type { IAutoMovieBone } from "../../skeleton/IAutoMovieBone";
 import type { IAutoMovieJointAxes } from "../../skeleton/IAutoMovieJointAxes";
-import type { IAutoMoviePrepareJointRotationProjection } from "./IAutoMoviePrepareJointRotationProjection";
 import type { IAutoMovieSolveDistalTwist } from "../schedule/IAutoMovieSolveDistalTwist";
+import type { IAutoMoviePrepareJointRotationProjection } from "./IAutoMoviePrepareJointRotationProjection";
 
 /**
  * Contracts of `prepareChainFit`: the fixed per-rig readers a chain fit

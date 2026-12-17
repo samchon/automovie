@@ -24,10 +24,16 @@ export function resolveGltfOptics(
   if (path === "yfov" && camera !== undefined) {
     const { aspectRatio, znear, zfar } = asset.cameras[camera]!.perspective;
     return {
-      pointer: `/cameras/${camera}/perspective/yfov`, metric: "angle-rad", width: 1,
-      prepare: (value: number[]): boolean => fitsGltfProjection(
-        Math.fround(value[0]!), Math.fround(aspectRatio), Math.fround(znear), Math.fround(zfar),
-      ),
+      pointer: `/cameras/${camera}/perspective/yfov`,
+      metric: "angle-rad",
+      width: 1,
+      prepare: (value: number[]): boolean =>
+        fitsGltfProjection(
+          Math.fround(value[0]!),
+          Math.fround(aspectRatio),
+          Math.fround(znear),
+          Math.fround(zfar),
+        ),
       apply: (value: number[]): void => {
         const current: IGltfCamera = asset.cameras[camera]!;
         asset.cameras[camera] = { ...current, perspective: { ...current.perspective, yfov: value[0]! } };
@@ -61,10 +67,17 @@ export function resolveGltfOptics(
       asset.lights[index] = { ...asset.lights[index]!, color: value };
     },
   };
-  if (path !== "intensity" && !(path === "range" && light.range !== undefined)) return undefined;
+  if (path !== "intensity" && !(path === "range" &&
+    light.range !== undefined))
+    return undefined;
   return {
-    pointer: prefix + path, width: 1,
-    metric: path === "range" ? "position-m" : light.type === "directional" ? "illuminance-lux" : "intensity-cd",
+    pointer: prefix + path,
+    width: 1,
+    metric: path === "range"
+      ? "position-m"
+      : light.type === "directional"
+        ? "illuminance-lux"
+        : "intensity-cd",
     prepare: (value: number[]): boolean => (path === "intensity" && value[0] === 0) || Math.fround(value[0]!) > 0,
     apply: (value: number[]): void => {
       asset.lights[index] = { ...asset.lights[index]!, [path]: value[0]! };

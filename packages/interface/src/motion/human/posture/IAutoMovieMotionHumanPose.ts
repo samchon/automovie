@@ -2,9 +2,12 @@ import type { IAutoMovieRigidTransform } from "../../../geometry/primitive/IAuto
 import type { IAutoMovieVector3 } from "../../../geometry/primitive/IAutoMovieVector3";
 import type { AutoMovieHumanSide } from "../../../human/anatomy/AutoMovieHumanSide";
 import type { AutoMovieHumanoidBone } from "../../../skeleton/AutoMovieHumanoidBone";
-import type { AutoMovieMotionHumanChannel } from "../performance/AutoMovieMotionHumanChannel";
 import type { IAutoMovieMotionFrameTarget } from "../../frame/IAutoMovieMotionFrameTarget";
+import type { IAutoMovieMotionPhases } from "../../schedule/IAutoMovieMotionPhases";
 import type { IAutoMovieMotionHumanBase } from "../authoring/IAutoMovieMotionHumanBase";
+import type { IAutoMovieMotionHumanVariation } from "../authoring/IAutoMovieMotionHumanVariation";
+import type { IAutoMovieMotionHumanHand } from "../hand/IAutoMovieMotionHumanHand";
+import type { AutoMovieMotionHumanChannel } from "../performance/AutoMovieMotionHumanChannel";
 import type {
   IAutoMovieMotionHumanEffectorFoot,
 } from "../templates/interaction/IAutoMovieMotionHumanEffectorFoot";
@@ -15,11 +18,8 @@ import type {
   IAutoMovieMotionHumanEffectorKnee,
 } from "../templates/interaction/IAutoMovieMotionHumanEffectorKnee";
 import type { IAutoMovieMotionHumanFitGoals } from "../templates/interaction/IAutoMovieMotionHumanFitGoals";
-import type { IAutoMovieMotionHumanHand } from "../hand/IAutoMovieMotionHumanHand";
 import type { IAutoMovieMotionHumanPhases } from "../timing/IAutoMovieMotionHumanPhases";
 import type { IAutoMovieMotionHumanPosture } from "./IAutoMovieMotionHumanPosture";
-import type { IAutoMovieMotionHumanVariation } from "../authoring/IAutoMovieMotionHumanVariation";
-import type { IAutoMovieMotionPhases } from "../../schedule/IAutoMovieMotionPhases";
 
 /**
  * Pose commands: whole-body key postures on the act's clock, angles added over the

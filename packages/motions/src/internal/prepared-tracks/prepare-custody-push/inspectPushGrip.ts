@@ -35,15 +35,27 @@ export function inspectPushGrip(
   const lever = track.pivot === undefined
     ? AutoMovieCoreVector3.length(grip.contact)
     : AutoMovieCoreVector3.distance(grip.contact, track.pivot);
-  const target = prepareHumanContactFreedomPoint(grip.point, grip.rotation, freedom);
+  const target = prepareHumanContactFreedomPoint(
+    grip.point,
+    grip.rotation,
+    freedom,
+  );
   const held = prepareHumanContactFreedomHeld(freedom);
   const { SITE, SITE_ATTITUDE } = AutoMovieCoreFilmTolerance;
   const scale = SITE / (SITE_ATTITUDE * Math.PI / 180);
   function room(time: number): number {
     const wrist = read(time);
-    const socket = AutoMovieCoreRigidTransform.preparePoint(wrist)(grip.contact);
-    const gap = AutoMovieCoreVector3.distance(socket, target(socket, wrist.rotation));
-    const angle = AutoMovieCoreQuaternion.angle(wrist.rotation, held(grip.rotation, wrist.rotation));
+    const socket = AutoMovieCoreRigidTransform.preparePoint(wrist)(
+      grip.contact,
+    );
+    const gap = AutoMovieCoreVector3.distance(
+      socket,
+      target(socket, wrist.rotation),
+    );
+    const angle = AutoMovieCoreQuaternion.angle(
+      wrist.rotation,
+      held(grip.rotation, wrist.rotation),
+    );
     return SITE - Math.max(gap, angle * scale);
   }
   function travel(a: number, b: number): number {

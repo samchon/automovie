@@ -8,7 +8,11 @@ export function photoRuntimeUrl(
   page: string = location.href,
   base: string = globalThis.document?.baseURI ?? page,
 ): URL {
-  const url: URL | null = resolvePhotoModelUrl(photoModelRoot(models, base), filename, page);
+  const url: URL | null = resolvePhotoModelUrl(
+    photoModelRoot(models, base),
+    filename,
+    page,
+  );
   if (!url || (url.protocol !== "http:" && url.protocol !== "https:") ||
     url.search || url.hash || url.username || url.password)
     throw new Error("Invalid photo model directory");

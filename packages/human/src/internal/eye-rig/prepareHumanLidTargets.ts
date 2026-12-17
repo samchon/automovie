@@ -214,7 +214,9 @@ export function prepareHumanLidTargets(
     // Pre-allocate reusable per-eye sample objects and Map so `store()` avoids
     // reallocating thousands of `{ point, posed }` objects on every pose key.
     const samples: Map<number, IHumanLidSample> = new Map();
-    const nearSamples: IHumanLidSample[] = new Array<IHumanLidSample>(nearCount);
+    const nearSamples: IHumanLidSample[] = new Array<IHumanLidSample>(
+      nearCount,
+    );
     for (let ni: number = 0; ni < nearCount; ++ni) {
       const v: number = nearVerts[ni]!;
       const sSlot: number = shareSlot[v]!;
@@ -371,7 +373,8 @@ export function prepareHumanLidTargets(
       for (let u: number = 0; u < uniqueCount; ++u) {
         pairScratch[0] = uniqueUpper[u]!;
         pairScratch[1] = uniqueLower[u]!;
-        uniqueBlends[u] = blendHumanSkinMotions(motions, pairScratch, input.method);
+        uniqueBlends[u] =
+          blendHumanSkinMotions(motions, pairScratch, input.method);
       }
       function blendAt(v: number): ReturnType<typeof blendHumanSkinMotions> {
         const slot: number = shareSlot[v]!;
@@ -400,8 +403,16 @@ export function prepareHumanLidTargets(
           priorPos[vOff + 1] = priorPos[vOff + 1]! + weight * tPos[rOff + 1]!;
           priorPos[vOff + 2] = priorPos[vOff + 2]! + weight * tPos[rOff + 2]!;
           priorNorm[vOff] = priorNorm[vOff]! + weight * tNorm[rOff]!;
-          priorNorm[vOff + 1] = priorNorm[vOff + 1]! + weight * tNorm[rOff + 1]!;
-          priorNorm[vOff + 2] = priorNorm[vOff + 2]! + weight * tNorm[rOff + 2]!;
+          priorNorm[vOff +
+            1] =
+            priorNorm[vOff +
+            1]! + weight * tNorm[rOff +
+            1]!;
+          priorNorm[vOff +
+            2] =
+            priorNorm[vOff +
+            2]! + weight * tNorm[rOff +
+            2]!;
         }
       }
       // Named facial targets are independent of the driven residual. Their
@@ -533,7 +544,11 @@ export function prepareHumanLidTargets(
         }
         // Keep the projected contact of the lining to a nanometre. The
         // carried face outside the band uses MPFB2's sparse cutoff.
-        if (Math.hypot(back[0]!, back[1]!, back[2]!) <= (sample.conform === 1 ? 1e-9 : SIGNIFICANT_SHIFT)) continue;
+        if (
+          Math.hypot(back[0]!, back[1]!, back[2]!) <=
+          (sample.conform === 1 ? 1e-9 : SIGNIFICANT_SHIFT)
+        )
+          continue;
         const vOff: number = 3 * v;
         shift[vOff] = back[0]!;
         shift[vOff + 1] = back[1]!;
@@ -635,7 +650,8 @@ export function prepareHumanLidTargets(
       if (surface !== undefined && field.size !== 0) {
         if (onSubStage !== undefined) ++surfaceExtends;
         for (const [v, delta] of surface.extend(field)) {
-          if (Math.hypot(delta[0], delta[1], delta[2]) > SIGNIFICANT_SHIFT) field.set(v, delta);
+          if (Math.hypot(delta[0], delta[1], delta[2]) > SIGNIFICANT_SHIFT)
+            field.set(v, delta);
         }
       }
       const moved: number[] = [];
@@ -835,7 +851,11 @@ function angle(pose: IAutoMoviePose, bone: AutoMovieSkinJoint): number {
 }
 
 /** A key's driver: zero at its neighbours, one at it, the last key holding. */
-function hat(angles: readonly number[], n: number, start: number = 0): IAutoMovieDrivenCurve {
+function hat(
+  angles: readonly number[],
+  n: number,
+  start: number = 0,
+): IAutoMovieDrivenCurve {
   const before: number = n === 0 ? start : angles[n - 1]!;
   const points: IAutoMovieDrivenCurvePoint[] = [
     { source: before, output: 0 },
@@ -886,7 +906,11 @@ function motionOf(
 }
 
 /** Turn a vector by a unit quaternion into `out`. */
-function rotate(q: IAutoMovieQuaternion, p: readonly number[], out: number[]): void {
+function rotate(
+  q: IAutoMovieQuaternion,
+  p: readonly number[],
+  out: number[],
+): void {
   const tx: number = 2 * (q.y * p[2]! - q.z * p[1]!);
   const ty: number = 2 * (q.z * p[0]! - q.x * p[2]!);
   const tz: number = 2 * (q.x * p[1]! - q.y * p[0]!);
@@ -895,7 +919,10 @@ function rotate(q: IAutoMovieQuaternion, p: readonly number[], out: number[]): v
   out[2] = p[2]! + q.w * tz + (q.x * ty - q.y * tx);
 }
 
-function multiply(a: IAutoMovieQuaternion, b: IAutoMovieQuaternion): IAutoMovieQuaternion {
+function multiply(
+  a: IAutoMovieQuaternion,
+  b: IAutoMovieQuaternion,
+): IAutoMovieQuaternion {
   return {
     x: a.w * b.x + a.x * b.w + a.y * b.z - a.z * b.y,
     y: a.w * b.y - a.x * b.z + a.y * b.w + a.z * b.x,

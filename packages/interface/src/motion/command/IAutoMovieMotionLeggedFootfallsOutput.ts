@@ -1,5 +1,5 @@
-import type { IAutoMovieMotionOccurrence } from "./IAutoMovieMotionOccurrence";
 import type { IAutoMovieMotionLegged } from "../entity/legged/IAutoMovieMotionLegged";
+import type { IAutoMovieMotionOccurrence } from "./IAutoMovieMotionOccurrence";
 
 /** The requested leggedFootfalls result of one command. */
 export interface IAutoMovieMotionLeggedFootfallsOutput {

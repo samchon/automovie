@@ -1,5 +1,9 @@
 import { AutoMovieCoreMath, AutoMovieCoreViewSection } from "@automovie/core";
-import type { IAutoMovieViewCurves, IAutoMovieViewOutline, IAutoMovieViewPart } from "@automovie/interface";
+import type {
+  IAutoMovieViewCurves,
+  IAutoMovieViewOutline,
+  IAutoMovieViewPart,
+} from "@automovie/interface";
 
 import type { IHumanHeadMassPartFrontReadingResult } from "./IHumanHeadMassPartFrontReadingResult";
 import { humanHeadMassPartSectionAt } from "./humanHeadMassPartSectionAt";

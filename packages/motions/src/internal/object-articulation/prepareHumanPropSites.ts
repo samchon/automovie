@@ -55,9 +55,12 @@ export function prepareHumanPropSites(
           (t: number): ReturnType<typeof state.travel> => state.travel(t),
         )
       : undefined;
-  return (t: number): ReturnType<ReturnType<NonNullable<IAutoMovieMotionHumanPropReader["prepareSites"]>>> => {
+  return (
+    t: number,
+  ): ReturnType<ReturnType<NonNullable<IAutoMovieMotionHumanPropReader["prepareSites"]>>> => {
     const sample: IHumanPerformancePropSnapshot | undefined = snapshot?.(t);
-    const world: IAutoMovieRigidTransform | undefined = sample?.frame ?? (sites.length > 0 ? frame(t) : undefined);
+    const world: IAutoMovieRigidTransform | undefined = sample?.frame ??
+      (sites.length > 0 ? frame(t) : undefined);
     const frames: IAutoMovieRigidTransform[] = [];
     const errors: IAutoMovieMotionError[] = [];
     const warnings: IAutoMovieMotionError[] = [];

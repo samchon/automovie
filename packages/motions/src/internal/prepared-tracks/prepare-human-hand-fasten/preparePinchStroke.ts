@@ -80,17 +80,28 @@ export function preparePinchStroke(
     pinch.contact,
   );
   const warnings: IAutoMovieMotionError[] = [];
-  function stop({ shoulder, ...key }: IHumanPinchKey): (rotation: IAutoMovieQuaternion, shift: IAutoMovieVector3) => IHumanLimbKey | undefined {
+  function stop(
+    { shoulder, ...key }: IHumanPinchKey,
+  ): (
+    rotation: IAutoMovieQuaternion,
+    shift: IAutoMovieVector3,
+  ) => IHumanLimbKey | undefined {
     const centre: IAutoMovieVector3 = AutoMovieCoreVector3.add(
       key.goal.point,
       offset,
     );
-    return (rotation: IAutoMovieQuaternion, shift: IAutoMovieVector3): IHumanLimbKey | undefined => {
+    return (
+      rotation: IAutoMovieQuaternion,
+      shift: IAutoMovieVector3,
+    ): IHumanLimbKey | undefined => {
       const point: IAutoMovieVector3 = AutoMovieCoreVector3.add(
         key.goal.point,
         shift,
       );
-      if (AutoMovieCoreVector3.distance(shoulder, point) > reach + AutoMovieCoreFilmTolerance.REFINEMENT)
+      if (
+        AutoMovieCoreVector3.distance(shoulder, point) >
+        reach + AutoMovieCoreFilmTolerance.REFINEMENT
+      )
         return undefined;
       const goal: IHumanLimbKey["goal"] = { ...key.goal, point, rotation };
       context.work?.({
@@ -131,7 +142,10 @@ export function preparePinchStroke(
         gap,
       );
       for (const sign of [-0.5, 0.5])
-        if (AutoMovieCoreVector3.length(AutoMovieCoreVector3.addScaled(error, spread, sign)) > AutoMovieCoreFilmTolerance.SITE)
+        if (
+          AutoMovieCoreVector3.length(AutoMovieCoreVector3.addScaled(error, spread, sign)) >
+          AutoMovieCoreFilmTolerance.SITE
+        )
           return undefined;
       // Reserve the arm trajectory's interpolation margin on the approach
       // and release. The deepest contact can occur just outside the hold.
@@ -176,7 +190,8 @@ export function preparePinchStroke(
     const step: number = AutoMovieCoreHingedArmSwivel.STEP;
     for (let turn: number = step; turn <= 180; turn += step) {
       yield AutoMovieCoreQuaternion.multiply(spin(turn), closest);
-      if (turn < 180) yield AutoMovieCoreQuaternion.multiply(spin(-turn), closest);
+      if (turn < 180)
+        yield AutoMovieCoreQuaternion.multiply(spin(-turn), closest);
     }
   }
 }

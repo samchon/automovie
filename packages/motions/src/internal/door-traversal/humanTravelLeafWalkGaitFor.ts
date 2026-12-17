@@ -29,7 +29,10 @@ import type { IHumanTravelLeafWalkPaced } from "./IHumanTravelLeafWalkPaced";
  * Parameter speed: The stance's mean speed while the leaf swings, m/s.
  * Returns: The gait and its hurry.
  */
-export function humanTravelLeafWalkGaitFor(body: IAutoMovieMotionHumanBody, speed: number): IHumanTravelLeafWalkPaced {
+export function humanTravelLeafWalkGaitFor(
+  body: IAutoMovieMotionHumanBody,
+  speed: number,
+): IHumanTravelLeafWalkPaced {
   const normal: IAutoMovieMotionHumanWalkGait = walkWalking(WALK_FROUDE.normal);
   const l: number = body.measure.hipHeight;
   const g: number = AutoMovieCoreGravity.STANDARD;
@@ -47,7 +50,10 @@ export function humanTravelLeafWalkGaitFor(body: IAutoMovieMotionHumanBody, spee
   const normalStep: number = normal.step(normal.froude);
   const longestStep: number = walkLongestStep();
   function stepOf(fr: number): number {
-    return normalStep * (fr / normal.froude) ** (HUMAN_TRAVEL_LEAF_WALK_STEP_POWER / 2);
+    return normalStep *
+      (fr /
+      normal.froude) ** (HUMAN_TRAVEL_LEAF_WALK_STEP_POWER /
+      2);
   }
   function periodOf(fr: number, step: number): number {
     return (step * l) / Math.sqrt(fr * g * l);

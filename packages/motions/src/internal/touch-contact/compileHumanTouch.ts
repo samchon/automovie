@@ -7,4 +7,10 @@ import { HUMAN_TOUCH_OVERLAY } from "./HUMAN_TOUCH_OVERLAY";
  * Each occurrence binds its own repetition seconds.
  */
 export const compileHumanTouch: ReturnType<typeof compileMotionAction<"touch">> =
-  compileMotionAction("touch", compileMotionSummary("tail", { family: "touch", overlay: HUMAN_TOUCH_OVERLAY }));
+  compileMotionAction(
+    "touch",
+    compileMotionSummary("tail", {
+      family: "touch",
+      overlay: HUMAN_TOUCH_OVERLAY,
+    }),
+  );

@@ -44,7 +44,8 @@ export function preparePhysicalPropRoll(
   if (normal.y <= 0)
     return refuseKernel("surface", "surface.normal", normal.y, "use a plane with upward support");
   const support: number = STANDARD_GRAVITY * normal.y;
-  const gap: number = Vector.dot(Vector.subtract(props.from.position, surface.point), normal) - radius;
+  const gap: number = Vector.dot(Vector.subtract(props.from.position, surface.point), normal) -
+    radius;
   const tolerance: number = FILM_REFINEMENT;
   if (Math.abs(gap) > tolerance)
     return refuseKernel("apart", "from", gap, "place the centre one radius above the plane", {
@@ -80,7 +81,8 @@ export function preparePhysicalPropRoll(
       props.from.rotation,
       Vector.normalize(props.axis),
     );
-    const elevation: number = Math.asin(Math.min(1, Math.abs(Vector.dot(axle, normal)))) / Quaternion.DEG2RAD;
+    const elevation: number = Math.asin(Math.min(1, Math.abs(Vector.dot(axle, normal)))) /
+      Quaternion.DEG2RAD;
     if (Vector.length(axle) === 0 || elevation > FILM_REFINEMENT_ANGLE)
       return refuseKernel("tilt", "axis", elevation, "use a nonzero axle in the support plane");
     const forward: IAutoMovieVector3 = Vector.normalize(
@@ -175,8 +177,10 @@ export function preparePhysicalPropRoll(
       rest,
       instants,
       at: (t: number): IAutoMovieMotionFrameSample => {
-        if (t < start) return holdPhysicalProp(initial.transform.position, initial.transform.rotation);
-        if (t >= last) return holdPhysicalProp(stopped.transform.position, stopped.transform.rotation);
+        if (t < start)
+          return holdPhysicalProp(initial.transform.position, initial.transform.rotation);
+        if (t >= last)
+          return holdPhysicalProp(stopped.transform.position, stopped.transform.rotation);
         return t < rolling || roll === null
           ? skid!(t - start)
           : roll(t - rolling);

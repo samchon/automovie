@@ -18,7 +18,9 @@ export function prepareNearestOnSegment(
   const dx: number = b.x - x;
   const dy: number = b.y - y;
   const length2: number = dx * dx + dy * dy;
-  return (point): AutoMovieCorePhysicalPlanarPolygonEdges.INearestOnSegmentResult => {
+  return (
+    point,
+  ): AutoMovieCorePhysicalPlanarPolygonEdges.INearestOnSegmentResult => {
     const u: number =
       length2 > 0
         ? Math.max(

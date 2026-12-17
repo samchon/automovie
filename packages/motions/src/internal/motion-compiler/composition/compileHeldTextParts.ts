@@ -26,18 +26,37 @@ export const compileHeldTextParts = () => {
     const { phases, prop, typing }: typeof wrist = wrist;
     const parts: Outcome[] = [];
     if (move !== undefined) {
-      shift ??= compileHumanPart<string>({ type: "input", operation: "custodyMove", index: 0 });
-      const carry: Outcome = shift(context, phases, { operands: [{
-        type: "custodyMove", props: {
-          prop, lead: wrist.holding, frame: move.frame,
-          path: [{ time: bound.at(-1)!.landed, pose: move.pose }], recourse: [],
+      shift ??=
+        compileHumanPart<string>({ type: "input", operation: "custodyMove", index: 0 });
+      const carry: Outcome = shift(
+        context,
+        phases,
+        {
+          operands: [
+            {
+              type: "custodyMove",
+              props: {
+                prop,
+                lead: wrist.holding,
+                frame: move.frame,
+                path: [{ time: bound.at(-1)!.landed, pose: move.pose }],
+                recourse: [],
+              },
+            },
+          ],
         },
-      }] }, undefined, [])!;
+        undefined,
+        [],
+      )!;
       parts.push(carry);
       if ("success" in carry && !carry.success) return parts;
-      context = extendHumanAuthoringContext(context, ["success" in carry ? carry.value : carry]);
+      context =
+        extendHumanAuthoringContext(context, ["success" in carry ? carry.value : carry]);
     }
-    const arm: ReturnType<typeof prepareHeldTextWrist> = prepareHeldTextWrist(context, wrist);
+    const arm: ReturnType<typeof prepareHeldTextWrist> = prepareHeldTextWrist(
+      context,
+      wrist,
+    );
     parts.push(arm);
     if (arm.success)
       parts.push(prepareHumanHandSequence(
@@ -47,4 +66,4 @@ export const compileHeldTextParts = () => {
       ));
     return parts;
   };
-}
+};

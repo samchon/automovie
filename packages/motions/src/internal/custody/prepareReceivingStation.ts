@@ -18,9 +18,9 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { HUMAN_ARM_CLEARANCE_DIGITS } from "../arm-clearance/HUMAN_ARM_CLEARANCE_DIGITS";
 import { prepareHumanColliderPlacementPlace } from "../collider-placement/prepareHumanColliderPlacementPlace";
 import { halfBreadth } from "../hand-placement/human-hand/halfBreadth";
-import { HUMAN_ARM_CLEARANCE_DIGITS } from "../arm-clearance/HUMAN_ARM_CLEARANCE_DIGITS";
 
 /**
  * Project the whole giving hand onto the handle. Rank both ends of the
@@ -41,11 +41,16 @@ export function prepareReceivingStation(
       handle.length === undefined || !(handle.length > 0) || !context.settled)
     return undefined;
   const at: number = context.offset + time;
-  const owner: IAutoMovieMotionHumanPropReader.IHolder | undefined = reader.holderAt?.(at);
-  if (owner === undefined || owner.subject === context.subject) return undefined;
+  const owner: IAutoMovieMotionHumanPropReader.IHolder | undefined = reader.holderAt?.(
+    at,
+  );
+  if (owner === undefined || owner.subject === context.subject)
+    return undefined;
   const breadth: number | undefined = halfBreadth(context.body, side);
   if (breadth === undefined) return undefined;
-  const other: IAutoMovieMotionHumanPerformerReader = context.performer(owner.subject);
+  const other: IAutoMovieMotionHumanPerformerReader = context.performer(
+    owner.subject,
+  );
   const segments = other.body.colliders.segments.filter(({ bone }) =>
     bone === `${owner.side}LowerArm` || bone === `${owner.side}Hand` ||
     (bone.startsWith(owner.side) && HUMAN_ARM_CLEARANCE_DIGITS.test(bone)),
@@ -68,19 +73,28 @@ export function prepareReceivingStation(
   const placed = prepareHumanColliderPlacementPlace(segments)(bones);
   for (const { bone, shapes, pose } of placed)
     for (const shape of shapes) {
-      others.push({ shape, frame: pose, clearance: AutoMovieCoreFilmTolerance.RIGID });
+      others.push({
+        shape,
+        frame: pose,
+        clearance: AutoMovieCoreFilmTolerance.RIGID,
+      });
       // The forearm obstructs the approach but does not wrap the handle.
       if (bone === `${owner.side}LowerArm`) continue;
       const support = AutoMovieCorePhysics.preparePhysicalShapeSupport(shape);
       const along = (direction: IAutoMovieVector3): number => AutoMovieCoreVector3.dot(
-        AutoMovieCoreVector3.subtract(support(pose, direction), point), axis,
+        AutoMovieCoreVector3.subtract(support(pose, direction), point),
+        axis,
       );
       low = Math.min(low, along(back));
       high = Math.max(high, along(axis));
     }
   const inset: number = Math.min(0.5, breadth / handle.length);
   return {
-    along: inset === 0.5 ? [inset] : high <= -low ? [1 - inset, inset] : [inset, 1 - inset],
+    along: inset === 0.5
+      ? [inset]
+      : high <= -low
+        ? [1 - inset, inset]
+        : [inset, 1 - inset],
     others,
   };
 }

@@ -132,7 +132,8 @@ export function planHumanWalk(
     ? undefined
     : entrainedTiming(located, props.entrain, count + 1);
   if (entrained?.success === false) return entrained;
-  const timing: IHumanWalkTiming = entrained?.value ?? ownTiming(context, period, count + 1);
+  const timing: IHumanWalkTiming = entrained?.value ??
+    ownTiming(context, period, count + 1);
   const way: (along: number) => number = prepareWay(
     context,
     props.facing,
@@ -229,7 +230,8 @@ export function planHumanWalk(
   const notes: Pick<IAutoMovieResult<unknown, IAutoMovieMotionError>, "warnings"> = warnings.length === 0
     ? {}
     : { warnings };
-  if (errors.length > 0) return { success: false, value: null, errors, ...notes };
+  if (errors.length > 0)
+    return { success: false, value: null, errors, ...notes };
   return {
     success: true,
     value: {

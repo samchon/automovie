@@ -1,7 +1,9 @@
 import type { IAutoMovieMotionHumanFoot } from "../human/foot/IAutoMovieMotionHumanFoot";
 
 /** Bounce the heel about the supported forefoot on a measured or counted rhythm. */
-export interface IAutoMovieMotionHumanPartFootBounce<Instant extends string = string> {
+export interface IAutoMovieMotionHumanPartFootBounce<
+  Instant extends string = string,
+> {
   /** The reached foot action. */
   readonly type: "footBounce";
 

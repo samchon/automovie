@@ -19,5 +19,8 @@ export interface IWardrobeFootPassageSetup {
    * Plan the passage of one presentation, its heel turned by `yaw` degrees
    * about the heel seat.
    */
-  at(presentation: IWardrobeFootPresentation, yaw?: number): IAutoMovieResult<IWardrobeFootPassage, IAutoMovieMotionError, null>;
+  at(
+    presentation: IWardrobeFootPresentation,
+    yaw?: number,
+  ): IAutoMovieResult<IWardrobeFootPassage, IAutoMovieMotionError, null>;
 }

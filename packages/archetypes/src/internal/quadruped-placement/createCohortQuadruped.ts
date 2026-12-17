@@ -43,7 +43,8 @@ export function createCohortQuadruped<Cohort extends string>(
       errors,
     );
   draw.dimensions({ tempo: CREATE_COHORT_QUADRUPED_TEMPO });
-  if (props.params.mass !== undefined) positive("mass", props.params.mass, "kg");
+  if (props.params.mass !== undefined)
+    positive("mass", props.params.mass, "kg");
 
   // An omitted cohort has one authored choice domain, independent of seed.
   const supplied: Cohort | undefined = props.cohort;
@@ -110,7 +111,9 @@ export function createCohortQuadruped<Cohort extends string>(
       equipment,
     );
     for (const error of equipment)
-      if (!errors.some((retained: IAutoMovieArchetypeError): boolean => retained.axis === error.axis))
+      if (
+        !errors.some((retained: IAutoMovieArchetypeError): boolean => retained.axis === error.axis)
+      )
         errors.push(
           supplied !== undefined || candidates.length === 1
             ? error
@@ -128,8 +131,10 @@ export function createCohortQuadruped<Cohort extends string>(
   }
   if (errors.length > 0)
     return { ...refusedArchetypeConstruction(errors, (path: string): string => {
-      if (path.startsWith("collar.")) return `lead.${path.slice("collar.".length)}`;
-      if (path.startsWith("yoke.") || path.startsWith("pack.")) return `equipment.${path}`;
+      if (path.startsWith("collar."))
+        return `lead.${path.slice("collar.".length)}`;
+      if (path.startsWith("yoke.") || path.startsWith("pack."))
+        return `equipment.${path}`;
       return path;
     }), warnings };
 

@@ -23,6 +23,62 @@ const SPARSE_MORPH_RADII: WeakMap<ISparseMorphLayout, ISparseMorphRadiusCache> =
 const STOCK_MORPH_RADII: WeakMap<SkinPoseAttribute, IStockMorphRadiusCache> =
   new WeakMap();
 
+/**
+ * Compute an exact conservative upper bound `sum_t |w_t| * max_v ||delta_{t,v}||`
+ * on the local morph displacement of any vertex in `geometry` (metres), in
+ * `O(T_active)` time using cached per-target maxima.
+ *
+ * Returns `0` when no morph target is active. Returns `null` when a non-finite
+ * influence is present or when active stock morph targets are absolute
+ * (`geometry.morphTargetsRelative === false`), signalling the caller to fall
+ * back to exact CPU evaluation.
+ */
+export function computeMorphDisplacementBound(
+  geometry: THREE.BufferGeometry,
+  influences: readonly number[] | undefined,
+): number | null {
+  if (
+    influences === undefined ||
+    !hasGeometryMorphTargets(geometry) ||
+    !influences.some(isNonzeroInfluence)
+  )
+    return 0;
+
+  const sparseLayout: ISparseMorphLayout | undefined =
+    readSparseMorphLayout(geometry);
+  if (sparseLayout !== undefined) {
+    const radii: Float64Array = readSparseMorphRadii(sparseLayout);
+    let margin: number = 0;
+    const count: number = Math.min(sparseLayout.targetCount, influences.length);
+    for (let t: number = 0; t < count; ++t) {
+      const weight: number = influences[t]!;
+      if (weight === 0) continue;
+      const radius: number = radii[t]!;
+      if (!Number.isFinite(weight) || !Number.isFinite(radius)) return null;
+      margin += Math.abs(weight) * radius;
+    }
+    return margin;
+  }
+
+  // Absolute stock morph targets (`p' = p * (1 - sum w) + sum w * target`)
+  // depend on the rest position per vertex; defer those to exact evaluation.
+  if (!geometry.morphTargetsRelative) return null;
+
+  const targets: readonly SkinPoseAttribute[] | undefined =
+    geometry.morphAttributes.position;
+  if (targets === undefined || targets.length === 0) return 0;
+  let margin: number = 0;
+  const count: number = Math.min(targets.length, influences.length);
+  for (let t: number = 0; t < count; ++t) {
+    const weight: number = influences[t]!;
+    if (weight === 0) continue;
+    const radius: number = readStockMorphRadius(targets[t]!);
+    if (!Number.isFinite(weight) || !Number.isFinite(radius)) return null;
+    margin += Math.abs(weight) * radius;
+  }
+  return margin;
+}
+
 function readSparseMorphRadii(layout: ISparseMorphLayout): Float64Array {
   const cached: ISparseMorphRadiusCache | undefined =
     SPARSE_MORPH_RADII.get(layout);
@@ -95,60 +151,4 @@ function readStockMorphRadius(attribute: SkinPoseAttribute): number {
       : 0;
   STOCK_MORPH_RADII.set(attribute, { version, radius });
   return radius;
-}
-
-/**
- * Compute an exact conservative upper bound `sum_t |w_t| * max_v ||delta_{t,v}||`
- * on the local morph displacement of any vertex in `geometry` (metres), in
- * `O(T_active)` time using cached per-target maxima.
- *
- * Returns `0` when no morph target is active. Returns `null` when a non-finite
- * influence is present or when active stock morph targets are absolute
- * (`geometry.morphTargetsRelative === false`), signalling the caller to fall
- * back to exact CPU evaluation.
- */
-export function computeMorphDisplacementBound(
-  geometry: THREE.BufferGeometry,
-  influences: readonly number[] | undefined,
-): number | null {
-  if (
-    influences === undefined ||
-    !hasGeometryMorphTargets(geometry) ||
-    !influences.some(isNonzeroInfluence)
-  )
-    return 0;
-
-  const sparseLayout: ISparseMorphLayout | undefined =
-    readSparseMorphLayout(geometry);
-  if (sparseLayout !== undefined) {
-    const radii: Float64Array = readSparseMorphRadii(sparseLayout);
-    let margin: number = 0;
-    const count: number = Math.min(sparseLayout.targetCount, influences.length);
-    for (let t: number = 0; t < count; ++t) {
-      const weight: number = influences[t]!;
-      if (weight === 0) continue;
-      const radius: number = radii[t]!;
-      if (!Number.isFinite(weight) || !Number.isFinite(radius)) return null;
-      margin += Math.abs(weight) * radius;
-    }
-    return margin;
-  }
-
-  // Absolute stock morph targets (`p' = p * (1 - sum w) + sum w * target`)
-  // depend on the rest position per vertex; defer those to exact evaluation.
-  if (!geometry.morphTargetsRelative) return null;
-
-  const targets: readonly SkinPoseAttribute[] | undefined =
-    geometry.morphAttributes.position;
-  if (targets === undefined || targets.length === 0) return 0;
-  let margin: number = 0;
-  const count: number = Math.min(targets.length, influences.length);
-  for (let t: number = 0; t < count; ++t) {
-    const weight: number = influences[t]!;
-    if (weight === 0) continue;
-    const radius: number = readStockMorphRadius(targets[t]!);
-    if (!Number.isFinite(weight) || !Number.isFinite(radius)) return null;
-    margin += Math.abs(weight) * radius;
-  }
-  return margin;
 }

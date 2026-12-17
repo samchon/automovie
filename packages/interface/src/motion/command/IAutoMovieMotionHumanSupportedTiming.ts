@@ -1,8 +1,10 @@
 import type { IAutoMovieMotionHumanPreparedTiming } from "./IAutoMovieMotionHumanPreparedTiming";
 
 /** A prepared clock whose support must succeed before dependent parts can run. */
-export interface IAutoMovieMotionHumanSupportedTiming
-  extends Pick<IAutoMovieMotionHumanPreparedTiming, "index"> {
+export interface IAutoMovieMotionHumanSupportedTiming extends Pick<
+  IAutoMovieMotionHumanPreparedTiming,
+  "index"
+> {
   /**
    * On support failure, retain any playable base to its realized end with
    * empty planned events. Apply the same fallback to a failed continuation

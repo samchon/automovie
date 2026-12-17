@@ -50,7 +50,10 @@ export function prepareHumanWarpRootRootAt(
           ? [
               {
                 track,
-                read: (_: number, posture: IAutoMovieMotionHumanPosture): IAutoMovieRigidTransform =>
+                read: (
+                  _: number,
+                  posture: IAutoMovieMotionHumanPosture,
+                ): IAutoMovieRigidTransform =>
                   readHumanPostureRootFrame(posture),
               },
             ]
@@ -73,7 +76,10 @@ export function prepareHumanWarpRootRootAt(
       }
       if (input === undefined) return [{ track, read: local }];
       // The lower evaluator has already applied the delayed input at this key.
-      return [{ track, read: (_: number, posture: IAutoMovieMotionHumanPosture): IAutoMovieRigidTransform =>
+      return [{ track, read: (
+        _: number,
+        posture: IAutoMovieMotionHumanPosture,
+      ): IAutoMovieRigidTransform =>
         readHumanPostureRootFrame(posture) }];
     });
   // The track that places the body at the action's last instant.
@@ -95,7 +101,10 @@ export function prepareHumanWarpRootRootAt(
         );
   }
   return {
-    at: (t: number, posture: IAutoMovieMotionHumanPosture): IAutoMovieRigidTransform =>
+    at: (
+      t: number,
+      posture: IAutoMovieMotionHumanPosture,
+    ): IAutoMovieRigidTransform =>
       last(t)?.read(t, posture) ?? entered,
     times: (t: number): readonly number[] => {
       const track: IRootTrack["track"] | undefined = last(t)?.track;

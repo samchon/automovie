@@ -14,7 +14,11 @@ export const FASTEN: ReturnType<typeof AutoMovieMotionCompiler.human<FastenPhase
         family: "fasten",
         interrupts: {
           any: [
-            { window: { start: "relax", end: 1 }, kind: "inertialize", entry: 0 },
+            {
+              window: { start: "relax", end: 1 },
+              kind: "inertialize",
+              entry: 0,
+            },
           ],
         },
         decisive: "fastened",

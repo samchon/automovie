@@ -65,7 +65,10 @@ export function approximateRecoveryCompactCurve(
     maximumArcs: options.maximumPieces,
     maximumDepth: options.maximumDepth,
   });
-  if (!Number.isSafeInteger(options.maximumQueries) || options.maximumQueries < 1)
+  if (
+    !Number.isSafeInteger(options.maximumQueries) ||
+    options.maximumQueries < 1
+  )
     diagnostics.push("A query budget of at least one is required.");
   if (
     curve.knots.some(
@@ -138,7 +141,9 @@ export function approximateRecoveryCompactCurve(
       order === undefined
         ? curve.evaluate(t)
         : curve.derivative(t, order, side);
-    const p: Readonly<AutoMovieVector2Tuple> = snapshotRecoveryPlanarPoint(borrowed);
+    const p: Readonly<AutoMovieVector2Tuple> = snapshotRecoveryPlanarPoint(
+      borrowed,
+    );
     if (order === undefined) observations.set(t, p);
     return p;
   }
@@ -359,7 +364,8 @@ export function approximateRecoveryCompactCurve(
       const u: number | null = radial(t);
       if (u === null || u < previous || u < 0 || u > 1) return Infinity;
       previous = u;
-      maximum = Math.max(maximum, measureRecoveryConicDistance(observe(t), evaluateRecoveryCompactCurve(piece, u)));
+      maximum =
+        Math.max(maximum, measureRecoveryConicDistance(observe(t), evaluateRecoveryCompactCurve(piece, u)));
     }
     for (let i: number = 0; i < 33; ++i) {
       const u: number = (i + 0.5) / 33;

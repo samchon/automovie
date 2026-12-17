@@ -52,8 +52,20 @@ export function measureGarmentShell(
     const q: number = 3 * physical[partners[k]!]!;
     const b: number = blends[k]!;
     const dx: number = layer[3 * k]! - (skin[s]! * (1 - b) + skin[t]! * b);
-    const dy: number = layer[3 * k + 1]! - (skin[s + 1]! * (1 - b) + skin[t + 1]! * b);
-    const dz: number = layer[3 * k + 2]! - (skin[s + 2]! * (1 - b) + skin[t + 2]! * b);
+    const dy: number = layer[3 * k +
+      1]! -
+      (skin[s +
+      1]! * (1 -
+      b) +
+      skin[t +
+      1]! * b);
+    const dz: number = layer[3 * k +
+      2]! -
+      (skin[s +
+      2]! * (1 -
+      b) +
+      skin[t +
+      2]! * b);
     const nx: number = normals[p]! * (1 - b) + normals[q]! * b;
     const ny: number = normals[p + 1]! * (1 - b) + normals[q + 1]! * b;
     const nz: number = normals[p + 2]! * (1 - b) + normals[q + 2]! * b;

@@ -6,11 +6,11 @@ import type {
   IAutoMovieMotionHumanPhases,
 } from "@automovie/interface";
 
-import type { AutoMovieMotionHumanAuthoring } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanBase } from "../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
+import type { AutoMovieMotionHumanAuthoring } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanPhases } from "../../primitives/human/authoring/timing/AutoMovieMotionHumanPhases";
-import { humanValidationFailure } from "../human-refusal-diagnostics/humanValidationFailure";
 import type { IHumanMotionAbortProps } from "../human-refusal-diagnostics/IHumanMotionAbortProps";
+import { humanValidationFailure } from "../human-refusal-diagnostics/humanValidationFailure";
 import type { HandlesInstant } from "./HandlesInstant";
 import { prepareHandleGrips } from "./prepareHandleGrips";
 
@@ -43,7 +43,8 @@ export function HumanHoldHandles(
     transition,
   }: IAutoMovieMotionHumanHoldHandles = context.params;
   const validDuration: boolean = Number.isFinite(duration) && duration > 0;
-  const validTransition: boolean = Number.isFinite(transition) && transition > 0;
+  const validTransition: boolean = Number.isFinite(transition) &&
+    transition > 0;
   if (!validDuration) {
     const findings: IHumanMotionAbortProps[] = [];
     for (const axis of ["duration", "transition"] as const) {
@@ -52,7 +53,13 @@ export function HumanHoldHandles(
         kind: "parameter",
         axis,
         value: axis === "duration" ? duration : transition,
-        feasible: { kind: "range", minimum: 0, maximum: null, unit: "s", open: "minimum" },
+        feasible: {
+          kind: "range",
+          minimum: 0,
+          maximum: null,
+          unit: "s",
+          open: "minimum",
+        },
         reason: "each handle interval needs a finite positive duration",
         fix: "supply a finite number of seconds above zero",
       });
@@ -95,23 +102,29 @@ export function HumanHoldHandles(
   const phases: IAutoMovieMotionHumanPhases<HandlesInstant> = clock.value;
   return prepareHandleGrips(context, {
     clocks: [phases],
-    parts: [{
-      ...clock,
-      value: AutoMovieMotionHumanBase.entered(context, { phases }),
-    }],
-    operands: (["left", "right"] as const).map((side: AutoMovieHumanSide): IAutoMovieMotionHumanPartGripOn<HandlesInstant> => ({
-      type: "gripOn",
-      props: {
-        target: {
-          type: "site",
-          entity: on,
-          site: side === "left" ? left : right,
-        },
-        side,
-        time: "held",
-        release: "letGo",
-        back: "end",
+    parts: [
+      {
+        ...clock,
+        value: AutoMovieMotionHumanBase.entered(context, { phases }),
       },
-    })),
+    ],
+    operands: (["left", "right"] as const).map(
+      (
+        side: AutoMovieHumanSide,
+      ): IAutoMovieMotionHumanPartGripOn<HandlesInstant> => ({
+        type: "gripOn",
+        props: {
+          target: {
+            type: "site",
+            entity: on,
+            site: side === "left" ? left : right,
+          },
+          side,
+          time: "held",
+          release: "letGo",
+          back: "end",
+        },
+      }),
+    ),
   });
 }

@@ -5,7 +5,12 @@ import type { IndexedClothStencil } from "./IndexedClothStencil";
 import { indexedClothSegmentFraction } from "./indexedClothSegmentFraction";
 
 /** Edge-edge contact weights from the closest points of two segments. */
-export function indexedClothEdgeWeights(a: Vector, b: Vector, c: Vector, d: Vector): IndexedClothStencil {
+export function indexedClothEdgeWeights(
+  a: Vector,
+  b: Vector,
+  c: Vector,
+  d: Vector,
+): IndexedClothStencil {
   const pair: ReturnType<typeof closestPointsBetweenSegments> =
     closestPointsBetweenSegments(a, b, c, d);
   const s: number = indexedClothSegmentFraction(a, b, pair.pointA);

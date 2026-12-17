@@ -85,7 +85,10 @@ export function humanTrunkClosureTapes(
     h.bust,
     chest,
   );
-  if (inputs.female && inputs.chest > humanTrunkClosureGirthAt(ctx, st, h.bust, chest))
+  if (
+    inputs.female &&
+    inputs.chest > humanTrunkClosureGirthAt(ctx, st, h.bust, chest)
+  )
     st.projection = humanTrunkSolveBisect(
       0,
       inputs.chest / (2 * Math.PI),

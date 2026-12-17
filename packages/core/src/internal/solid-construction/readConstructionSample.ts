@@ -4,15 +4,15 @@ import { refuseGeometry } from "../geometry-result/refuseGeometry";
 import { bounds } from "../loft/engineLoftCapSource/bounds";
 import { ring } from "../loft/engineLoftChain/ring";
 import { solidSurfacePoint } from "../solid-trace/solidSurfacePoint";
-import { detachConstructionFinding } from "./detachConstructionFinding";
-import { detachConstructionSample } from "./detachConstructionSample";
 import type { IConstructionAnswer } from "./IConstructionAnswer";
 import type { IConstructionSample } from "./IConstructionSample";
-import type { IRealizationProfiler } from "./IRealizationProfiler";
-import { resolveConstructionLoft } from "./resolveConstructionLoft";
 import type { IConstructionSourceSlot } from "./IConstructionSourceSlot";
+import type { IRealizationProfiler } from "./IRealizationProfiler";
 import type { IRealizeConstructionProps } from "./IRealizeConstructionProps";
+import { detachConstructionFinding } from "./detachConstructionFinding";
+import { detachConstructionSample } from "./detachConstructionSample";
 import { partConstructionViews } from "./partConstructionViews";
+import { resolveConstructionLoft } from "./resolveConstructionLoft";
 
 /** Resolve the generating loft only for a declared, requested chart. */
 export function readConstructionSample(
@@ -36,7 +36,10 @@ export function readConstructionSample(
       });
     else {
       try {
-        const part: ReturnType<typeof partConstructionViews> = partConstructionViews(source, props.sources);
+        const part: ReturnType<typeof partConstructionViews> = partConstructionViews(
+          source,
+          props.sources,
+        );
         slot.result = part.success
           ? { success: true, value: resolveConstructionLoft(source.name, part.value, props, profiler) }
           : part;
@@ -65,9 +68,12 @@ export function readConstructionSample(
   const domain: IAutoMovieSolidSurface["domain"] = surface?.domain;
   const interval: [number, number] | undefined =
     chain !== null && (request.type === "section" || domain === undefined)
-      ? bounds(chain) : undefined;
+      ? bounds(chain)
+      : undefined;
   if ((domain !== undefined && (station < domain[0] || station > domain[1])) ||
-    (interval !== undefined && (station < interval[0] || station > interval[1])))
+    (interval !== undefined &&
+      (station < interval[0] ||
+      station > interval[1])))
     return {
       ...base, type: request.type,
       result: refuseGeometry("surface", "The source has no surface at this station", { value: station }),
@@ -77,7 +83,9 @@ export function readConstructionSample(
       ...base, type: "section",
       result: chain === null
         ? refuseGeometry("surface", "The source has no admitted chain", { value: source.name })
-        : detachConstructionSample(ring(chain, station, request.phases), (points) =>
+        : detachConstructionSample(ring(chain, station, request.phases), (
+          points,
+        ) =>
             points.map((point) => [...point]),
           ),
     };
@@ -90,13 +98,24 @@ export function readConstructionSample(
     ? {
         ...base,
         type: "point",
-        result: detachConstructionSample(solidSurfacePoint(surface, station, request.phase), (point) => [...point]),
+        result: detachConstructionSample(
+          solidSurfacePoint(surface, station, request.phase),
+          (point) => [...point],
+        ),
       }
     : {
         ...base,
         type: "jet",
-        result: detachConstructionSample(surface.jet(station, request.phase), ({ p, u, v, uu, uv, vv }) => ({
-          p: [...p], u: [...u], v: [...v], uu: [...uu], uv: [...uv], vv: [...vv],
-        })),
+        result: detachConstructionSample(
+          surface.jet(station, request.phase),
+          ({ p, u, v, uu, uv, vv }) => ({
+            p: [...p],
+            u: [...u],
+            v: [...v],
+            uu: [...uu],
+            uv: [...uv],
+            vv: [...vv],
+          }),
+        ),
       };
 }

@@ -41,7 +41,12 @@ export function prepareRecoveryPhotoCorrection(
   const k: readonly number[] = lens.matrix;
   if (
     k.length !== 9 || !k.every(Number.isFinite) ||
-    !(k[0]! > 0 && k[4]! > 0 && k[3] === 0 && k[6] === 0 && k[7] === 0 && k[8] === 1) ||
+    !(k[0]! > 0 &&
+      k[4]! > 0 &&
+      k[3] === 0 &&
+      k[6] === 0 &&
+      k[7] === 0 &&
+      k[8] === 1) ||
     !(Number.isFinite(tolerancePx) && tolerancePx > 0) ||
     !(Number.isSafeInteger(maxIterations) && maxIterations > 0)
   ) return null;
@@ -63,7 +68,9 @@ export function prepareRecoveryPhotoCorrection(
   // and chart conversion. Always recheck the actual returned ray.
   const inside: number = radius * (1 - 8 * Number.EPSILON);
   const scratch: IRecoveryPhotoLensSample = sampleRecoveryPhotoLens(0, 0, lens);
-  return function correct(pixel: Readonly<AutoMovieVector2Tuple>): AutoMovieVector2Tuple | null {
+  return function correct(
+    pixel: Readonly<AutoMovieVector2Tuple>,
+  ): AutoMovieVector2Tuple | null {
     const v: number = (pixel[1] - k[5]!) / k[4]!;
     const u: number = (pixel[0] - k[2]! - k[1]! * v) / k[0]!;
     let x: number = u;
@@ -90,7 +97,10 @@ export function prepareRecoveryPhotoCorrection(
         continue;
       }
       sampleRecoveryPhotoLens(x, y, lens, scratch);
-      const error: number = Math.hypot(scratch.pixel[0] - pixel[0], scratch.pixel[1] - pixel[1]);
+      const error: number = Math.hypot(
+        scratch.pixel[0] - pixel[0],
+        scratch.pixel[1] - pixel[1],
+      );
       if (!Number.isFinite(error)) return null;
       if (error <= limit) return [px, py];
       x = u - (scratch.u - x);

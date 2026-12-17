@@ -51,7 +51,9 @@ export function operateInsertRoute(
       : undefined;
   if (declared?.success === false) return declared;
   const depth: number | undefined = mechanism.depth ?? (into.kind === "prop"
-    ? declared?.value.prop.affordances?.find((a: IAutoMovieAffordance): boolean => a.id === into.point)?.depth
+    ? declared?.value.prop.affordances?.find((
+      a: IAutoMovieAffordance,
+    ): boolean => a.id === into.point)?.depth
     : undefined);
   if (depth === undefined)
     return withContactWarnings(refuseHumanMotion({

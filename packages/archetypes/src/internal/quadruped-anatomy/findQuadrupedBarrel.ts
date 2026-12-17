@@ -16,7 +16,10 @@ import { publishedQuadrupedBarrel } from "./publishedQuadrupedBarrel";
  * @throws {IAutoMovieArchetypeError} When the animal is no quadruped's.
  * @throws {RangeError} When the barrel's part is not transformed.
  */
-export function findQuadrupedBarrel(animal: IQuadrupedBarrelAnimal, id: string): IQuadrupedBarrelBar | undefined {
+export function findQuadrupedBarrel(
+  animal: IQuadrupedBarrelAnimal,
+  id: string,
+): IQuadrupedBarrelBar | undefined {
   const barrel: AutoMovieArchetypeQuadrupedBody.IBarrel =
     QuadrupedRecord(animal).barrel;
   return publishedQuadrupedBarrel(barrel, id)

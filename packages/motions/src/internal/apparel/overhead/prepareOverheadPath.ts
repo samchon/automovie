@@ -43,7 +43,9 @@ import { settledFall } from "./prepare-overhead-path/settledFall";
  * presentation and the hand clearances. As in Godot's skeleton binding,
  * the reference geometry is resolved before the varying transforms.
  */
-export function prepareOverheadPath(props: IOverheadPathProps): IAutoMovieResult<IOverheadPlacement, IAutoMovieMotionError, null> {
+export function prepareOverheadPath(
+  props: IOverheadPathProps,
+): IAutoMovieResult<IOverheadPlacement, IAutoMovieMotionError, null> {
   function region(
     name: AutoMovieHumanoidRegion,
   ): IAutoMovieMotionHumanStrikingBody.IRegionResult {
@@ -175,7 +177,10 @@ export function prepareOverheadPath(props: IOverheadPathProps): IAutoMovieResult
   };
   return { success: true, value };
 
-  function path(start: IAutoMovieRigidTransform, handGap?: IOverheadHandGap): IAutoMovieResult<IOverheadPath, IAutoMovieMotionError, null> {
+  function path(
+    start: IAutoMovieRigidTransform,
+    handGap?: IOverheadHandGap,
+  ): IAutoMovieResult<IOverheadPath, IAutoMovieMotionError, null> {
     const selected: IAutoMovieResult<ICourse, IAutoMovieMotionError, null> =
       choose<ICourse>(
         start,
@@ -254,7 +259,12 @@ export function prepareOverheadPath(props: IOverheadPathProps): IAutoMovieResult
     // releases the assistant after clearance and omits that stop.
     const assisted: IAutoMovieResult<T, IAutoMovieMotionError, null> | undefined =
       settled === undefined ? undefined : complete(settled, neckLevel, false);
-    if (assisted?.success || assisted?.errors.some((error: IAutoMovieMotionError): boolean => error.kind !== "reach"))
+    if (
+      assisted?.success ||
+      assisted?.errors.some((
+      error: IAutoMovieMotionError,
+    ): boolean => error.kind !== "reach")
+    )
       return assisted;
     const spare: number = props.halfBreadth - props.body.measure.headRadius;
     const behind: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(

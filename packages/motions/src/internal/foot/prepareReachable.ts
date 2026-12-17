@@ -18,7 +18,10 @@ import { humanValidationFailure } from "../human-refusal-diagnostics/humanValida
 export function prepareReachable(
   context: IAutoMovieMotionHumanActionContext,
   side: AutoMovieHumanSide,
-): (ankle: IAutoMovieVector3, time?: number) => IAutoMovieResult<undefined, IAutoMovieMotionError, null> {
+): (
+  ankle: IAutoMovieVector3,
+  time?: number,
+) => IAutoMovieResult<undefined, IAutoMovieMotionError, null> {
   const upper: number =
     side === "left"
       ? AutoMovieCoreBoneIndex.leftUpperLeg
@@ -34,7 +37,10 @@ export function prepareReachable(
     context.body.rest[upper]!,
     context.body.rest[foot]!,
   );
-  return (ankle: IAutoMovieVector3, time: number = 0): IAutoMovieResult<undefined, IAutoMovieMotionError, null> => {
+  return (
+    ankle: IAutoMovieVector3,
+    time: number = 0,
+  ): IAutoMovieResult<undefined, IAutoMovieMotionError, null> => {
     const distance: number = AutoMovieCoreVector3.distance(hip, ankle);
     if (distance > length)
       return humanValidationFailure(context, [{

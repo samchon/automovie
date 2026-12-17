@@ -1,4 +1,7 @@
-import type { IAutoMovieConstraintError, IAutoMovieResult } from "@automovie/interface";
+import type {
+  IAutoMovieConstraintError,
+  IAutoMovieResult,
+} from "@automovie/interface";
 
 /** Leave the previous contacts untouched on a missed event. */
 export function closureError(
@@ -7,15 +10,17 @@ export function closureError(
   return {
     success: false,
     value: null,
-    errors: [{
-      domain: "constraint",
-      severity: "error",
-      kind: "physics",
-      path,
-      value,
-      expected,
-      reason: "The closure cannot engage or release at this material site.",
-      fix: `Provide ${expected}.`,
-    }],
+    errors: [
+      {
+        domain: "constraint",
+        severity: "error",
+        kind: "physics",
+        path,
+        value,
+        expected,
+        reason: "The closure cannot engage or release at this material site.",
+        fix: `Provide ${expected}.`,
+      },
+    ],
   };
 }

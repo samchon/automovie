@@ -29,7 +29,10 @@ export function readAimedRollSeeds(
   const a = AutoMovieCoreVector3.distance(shoulder, elbow);
   const b = AutoMovieCoreVector3.distance(elbow, wrist);
   const bands = prepareAimedRollBand(
-    shoulder, (angle) => family.at([angle]).point, Math.abs(a - b), a + b,
+    shoulder,
+    (angle) => family.at([angle]).point,
+    Math.abs(a - b),
+    a + b,
   );
   // When the shell admits the entire circle its centre is already the
   // preferred roll. A narrow band may lie between all coarse probes.

@@ -7,10 +7,10 @@ import type {
 
 import { refuseGeometry } from "../geometry-result/refuseGeometry";
 import { solidSurfacePoint } from "../solid-trace/solidSurfacePoint";
-import { detachConstructionFinding } from "./detachConstructionFinding";
 import type { IConstructionBoundary } from "./IConstructionBoundary";
 import type { IConstructionBoundaryFact } from "./IConstructionBoundaryFact";
 import type { IConstructionBoundaryReader } from "./IConstructionBoundaryReader";
+import { detachConstructionFinding } from "./detachConstructionFinding";
 import { indexConstructionSurfaces } from "./indexConstructionSurfaces";
 
 /**
@@ -35,7 +35,9 @@ export function prepareConstructionBoundary(): IConstructionBoundaryReader {
       samples.set(fact.surface, stations);
     }
     const address: number = key(fact.u);
-    let phases: Map<number, IConstructionBoundaryFact> | undefined = stations.get(address);
+    let phases: Map<number, IConstructionBoundaryFact> | undefined = stations.get(
+      address,
+    );
     if (phases === undefined) {
       phases = new Map();
       stations.set(address, phases);
@@ -57,7 +59,9 @@ export function prepareConstructionBoundary(): IConstructionBoundaryReader {
     const before: typeof prior = prior;
     const current: IConstructionBoundary["surfaces"] = publication.surfaces;
     const surfaces: ReturnType<typeof indexConstructionSurfaces> =
-      current === roster && authorities !== undefined ? authorities : indexConstructionSurfaces(current);
+      current === roster && authorities !== undefined
+        ? authorities
+        : indexConstructionSurfaces(current);
     const points: IAutoMovieSolidBody.IPublishedPoint[] = publication.body.points;
     const positions: AutoMovieVector3Tuple[] = [];
     const errors: IAutoMovieGeometryError[] = [];
@@ -66,14 +70,18 @@ export function prepareConstructionBoundary(): IConstructionBoundaryReader {
     let known: Samples | undefined;
     for (const index of indices) {
       const point: IAutoMovieSolidBody.IPublishedPoint | undefined =
-        Number.isSafeInteger(index) && index >= 0 && index < points.length ? points[index] : undefined;
+        Number.isSafeInteger(index) && index >= 0 && index < points.length
+          ? points[index]
+          : undefined;
       if (point === undefined) {
         errors.push(...refuseGeometry("construction", "No such boundary point", {
           path: "$input.body.points", value: index,
         }).errors);
         continue;
       }
-      const surface: IAutoMovieSolidSurface | null | undefined = surfaces.get(point.chain);
+      const surface: IAutoMovieSolidSurface | null | undefined = surfaces.get(
+        point.chain,
+      );
       if (surface === undefined || surface === null) {
         errors.push(...refuseGeometry("construction", surface === null
           ? "Ambiguous boundary authority" : "Missing boundary authority", {
@@ -93,7 +101,11 @@ export function prepareConstructionBoundary(): IConstructionBoundaryReader {
         // A camera edit usually preserves traversal. Build the lookup for
         // arbitrary trims only on the first mismatch in certified samples.
         let fact: IConstructionBoundaryFact | undefined = before[next.length];
-        if (fact?.surface !== surface || !Object.is(fact.u, u) || !Object.is(fact.v, v)) {
+        if (
+          fact?.surface !== surface ||
+          !Object.is(fact.u, u) ||
+          !Object.is(fact.v, v)
+        ) {
           if (known === undefined) {
             known = new Map();
             for (const entry of before) retain(known, entry);
@@ -106,7 +118,11 @@ export function prepareConstructionBoundary(): IConstructionBoundaryReader {
           continue;
         }
       }
-      const sampled: ReturnType<typeof solidSurfacePoint> = solidSurfacePoint(surface, u, v);
+      const sampled: ReturnType<typeof solidSurfacePoint> = solidSurfacePoint(
+        surface,
+        u,
+        v,
+      );
       if (sampled.warnings !== undefined)
         (warnings ??= []).push(...sampled.warnings.map(detachConstructionFinding));
       if (!sampled.success) {
@@ -122,7 +138,12 @@ export function prepareConstructionBoundary(): IConstructionBoundaryReader {
       positions.push([...sampled.value]);
       // Unknown callbacks and warning-bearing samples must run at each occurrence.
       if (pure && sampled.warnings === undefined) {
-        const fact: IConstructionBoundaryFact = { surface, u, v, position: [...sampled.value] };
+        const fact: IConstructionBoundaryFact = {
+          surface,
+          u,
+          v,
+          position: [...sampled.value],
+        };
         retain(known ??= new Map(), fact);
         next.push(fact);
       }
@@ -135,6 +156,10 @@ export function prepareConstructionBoundary(): IConstructionBoundaryReader {
       prior = next;
       accepted = ordinal;
     }
-    return { success: true, value: positions, ...(warnings === undefined ? {} : { warnings }) };
+    return {
+      success: true,
+      value: positions,
+      ...(warnings === undefined ? {} : { warnings }),
+    };
   };
 }

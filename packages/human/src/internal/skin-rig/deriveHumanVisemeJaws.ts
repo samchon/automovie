@@ -42,7 +42,9 @@ export function deriveHumanVisemeJaws(
 ): IHumanJawRig.IMotion[] {
   const p: AutoMovieVector3Tuple = jaw.pivot;
   const lever: AutoMovieVector3Tuple = [
-    jaw.incisor[0] - p[0], jaw.incisor[1] - p[1], jaw.incisor[2] - p[2],
+    jaw.incisor[0] - p[0],
+    jaw.incisor[1] - p[1],
+    jaw.incisor[2] - p[2],
   ];
   const motions: IHumanJawRig.IMotion[] = [];
   for (const viseme of HUMAN_SPOKEN_VISEMES) {
@@ -54,15 +56,24 @@ export function deriveHumanVisemeJaws(
     const sign: number = motion.rotation[3] < 0 ? -1 : 1;
     let rotation: AutoMovieQuaternionTuple = motion.rotation;
     const residual: AutoMovieVector3Tuple = [0, 0, 0];
-    let [flexion, abduction, twist] = humanJawAngles(rotation, jaw.registration?.axes);
+    let [flexion, abduction, twist] = humanJawAngles(
+      rotation,
+      jaw.registration?.axes,
+    );
     if (jaw.registration) {
-      flexion = Math.max(0, Math.min(flexion, jaw.registration.metric.flexionLimit));
+      flexion =
+        Math.max(0, Math.min(flexion, jaw.registration.metric.flexionLimit));
       abduction = 0;
       twist = 0;
-      rotation = humanSkeletonMathFromAxisAngle(jaw.registration.axes[2], -flexion);
+      rotation =
+        humanSkeletonMathFromAxisAngle(jaw.registration.axes[2], -flexion);
     } else {
-      rotation = rotation.map((c: number): number => sign * c) as AutoMovieQuaternionTuple;
-      const turned: AutoMovieVector3Tuple = humanSkeletonMathRotate(rotation, p);
+      rotation =
+        rotation.map((c: number): number => sign * c) as AutoMovieQuaternionTuple;
+      const turned: AutoMovieVector3Tuple = humanSkeletonMathRotate(
+        rotation,
+        p,
+      );
       for (let i: number = 0; i < 3; ++i)
         residual[i] = motion.translation[i]! - (p[i]! - turned[i]!);
     }

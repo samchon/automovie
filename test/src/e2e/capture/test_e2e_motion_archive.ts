@@ -67,10 +67,8 @@ export async function test_e2e_motion_archive(): Promise<void> {
       const browser: Browser = await chromium.launch();
       try {
         const page: Page = await browser.newPage();
-        await page.route(
-          host.url,
-          (route: Route): Promise<void> =>
-            route.fulfill({ contentType: "text/html", body: "<html></html>" }),
+        await page.route(host.url, (route: Route): Promise<void> =>
+          route.fulfill({ contentType: "text/html", body: "<html></html>" }),
         );
         await page.goto(host.url);
         await page.addScriptTag({ content: script });

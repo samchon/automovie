@@ -1,4 +1,7 @@
-import type { AutoMovieVector3Tuple, IAutoMovieHumanSegmentJoint } from "@automovie/interface";
+import type {
+  AutoMovieVector3Tuple,
+  IAutoMovieHumanSegmentJoint,
+} from "@automovie/interface";
 
 /** Material wall transport in the named segment's local millimetre frame. */
 export interface IHumanDatumWall {

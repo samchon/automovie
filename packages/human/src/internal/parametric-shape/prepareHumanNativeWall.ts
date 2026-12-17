@@ -10,20 +10,20 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieHumanPathRuns } from "../../generation/body/surface/AutoMovieHumanPathRuns";
-import { humanCaliperRatios } from "../native-body/native-scaling/humanCaliperRatios";
 import { humanConicLoftAxis } from "../conic/conic-loft/humanConicLoftAxis";
+import { humanMaterialPathCreate } from "../kinematics/material-path/humanMaterialPathCreate";
 import { humanPathRunsIdentity } from "../kinematics/path-runs/humanPathRunsIdentity";
 import { humanSegmentFrameUnit } from "../kinematics/segment-frame/humanSegmentFrameUnit";
-import { humanMaterialPathCreate } from "../kinematics/material-path/humanMaterialPathCreate";
-import { resolveHumanPlacementFrame } from "../native-body/placement/resolveHumanPlacementFrame";
 import { buildHumanWallScaleProfile } from "../native-body/native-scaling/buildHumanWallScaleProfile";
+import { humanCaliperRatios } from "../native-body/native-scaling/humanCaliperRatios";
 import { placeHumanHeadAttachments } from "../native-body/native-scaling/placeHumanHeadAttachments";
 import { prepareHumanWallPoint } from "../native-body/native-scaling/prepareHumanWallPoint";
+import { resolveHumanPlacementFrame } from "../native-body/placement/resolveHumanPlacementFrame";
 import { humanNativeScaleProfileConstant } from "../shape-curves/native-scale-profile/humanNativeScaleProfileConstant";
 import type { IHumanModeAOwnerUpdate } from "./IHumanModeAOwnerUpdate";
 import type { IHumanNativeShapeProvider } from "./IHumanNativeShapeProvider";
-import type { IHumanNativeSkeletonRest } from "./IHumanNativeSkeletonRest";
 import type { IHumanNativeSkeletonReference } from "./IHumanNativeSkeletonReference";
+import type { IHumanNativeSkeletonRest } from "./IHumanNativeSkeletonRest";
 
 /** Prepare the reference section once for both wall deformation and attachments. */
 export function prepareHumanNativeWall(
@@ -74,10 +74,7 @@ export function prepareHumanNativeWall(
             wallSites.map(
               ([name, station]): readonly [number, AutoMovieVector2Tuple] => [
                 station,
-                humanCaliperRatios(
-                  fields.wall[name],
-                  zero.wall[name],
-                ),
+                humanCaliperRatios(fields.wall[name], zero.wall[name]),
               ],
             ),
             shoulderStation,
@@ -86,7 +83,12 @@ export function prepareHumanNativeWall(
 
     // A wall edit can move either the orbital chamber or tragion.
     let frames: ReadonlyMap<string, IAutoMovieHumanSegmentFrame> = boneFrames;
-    if ((!wallSame || shoulderRatio !== 1) && boneFrames.has("eye") && boneFrames.has("head")) {
+    if (
+      (!wallSame ||
+      shoulderRatio !== 1) &&
+      boneFrames.has("eye") &&
+      boneFrames.has("head")
+    ) {
       const personSkinPoint: (
         point: AutoMovieVector3Tuple,
       ) => AutoMovieVector3Tuple =
@@ -102,7 +104,8 @@ export function prepareHumanNativeWall(
               preimage: (distance: number): number =>
                 provider.trunkPreimage(trunkMap, distance),
             });
-      frames = placeHumanHeadAttachments(boneFrames, eyeParams, personSkinPoint).frames;
+      frames =
+        placeHumanHeadAttachments(boneFrames, eyeParams, personSkinPoint).frames;
     }
     return { axis: trunkAxis, scale: trunkScale, frames };
   }

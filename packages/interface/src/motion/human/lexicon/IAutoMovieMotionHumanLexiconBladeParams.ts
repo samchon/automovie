@@ -1,5 +1,5 @@
-import type { IAutoMovieMotionHumanStageBladeFootwork } from "../templates/activity/IAutoMovieMotionHumanStageBladeFootwork";
 import type { IAutoMovieMotionHumanStep } from "../foot/IAutoMovieMotionHumanStep";
+import type { IAutoMovieMotionHumanStageBladeFootwork } from "../templates/activity/IAutoMovieMotionHumanStageBladeFootwork";
 import type { IAutoMovieMotionHumanSword } from "../templates/activity/IAutoMovieMotionHumanSword";
 import type { IAutoMovieMotionHumanSwordGuard } from "../templates/activity/IAutoMovieMotionHumanSwordGuard";
 import type { IAutoMovieMotionHumanSwordParry } from "../templates/activity/IAutoMovieMotionHumanSwordParry";

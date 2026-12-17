@@ -46,7 +46,6 @@ import { preparePoseBones } from "../../body-kinematics/preparePoseBones";
 import { prepareResolveHumanPosture } from "../../body-kinematics/prepareResolveHumanPosture";
 import { readHumanBone } from "../../body-kinematics/readHumanBone";
 import { prepareHumanContactFreedomCone } from "../../contact-freedom/prepareHumanContactFreedomCone";
-import { prepareMotionClock } from "../../phase-clock/prepareMotionClock";
 import { prepareHumanHandTarget } from "../../hand-kinematics/prepareHumanHandTarget";
 import { halfBreadth as humanHandHalfBreadth } from "../../hand-placement/human-hand/halfBreadth";
 import { prepareOffset as humanHandPrepareOffset } from "../../hand-placement/human-hand/prepareOffset";
@@ -54,6 +53,7 @@ import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMo
 import { humanBaseUnder } from "../../partner-contact/humanBaseUnder";
 import { withContactWarnings } from "../../partner-contact/withContactWarnings";
 import { composeMotionHumanAction } from "../../phase-clock/composeMotionHumanAction";
+import { prepareMotionClock } from "../../phase-clock/prepareMotionClock";
 import { LEFT } from "../../reference-frames/LEFT";
 import { ZERO } from "../../reference-frames/ZERO";
 import { prepareHumanFramePoint } from "../../reference-frames/prepareHumanFramePoint";
@@ -74,6 +74,7 @@ import { CATCH_ROLLS } from "./CATCH_ROLLS";
 import type { ICatchGrip } from "./ICatchGrip";
 import type { ICatchPreferredPalm } from "./ICatchPreferredPalm";
 import type { ICatchReceivePalm } from "./ICatchReceivePalm";
+import { catchGloveOrigin } from "./catchGloveOrigin";
 import { prepareCatchBall } from "./prepareCatchBall";
 import { prepareCatchCarried } from "./prepareCatchCarried";
 import { prepareCatchCarry } from "./prepareCatchCarry";
@@ -81,7 +82,6 @@ import { prepareCatchChestward } from "./prepareCatchChestward";
 import { prepareCatchClock } from "./prepareCatchClock";
 import { prepareCatchGave } from "./prepareCatchGave";
 import { prepareCatchPocketPoint } from "./prepareCatchPocketPoint";
-import { catchGloveOrigin } from "./catchGloveOrigin";
 
 /**
  * Prepare a fitted reception and carry the ball into the hold.
@@ -254,7 +254,8 @@ export function planCatchObject(
     context.params.glove === undefined
       ? undefined
       : prepareCatchGlovePocket(context, context.params.glove, sides);
-  if (pocketRead?.success === false) return withContactWarnings(pocketRead, { warnings });
+  if (pocketRead?.success === false)
+    return withContactWarnings(pocketRead, { warnings });
   const pocket: IAutoMovieVector3 | undefined = pocketRead?.value;
   // Time the longer approach in the carrier frame. The arm already has
   // a displayed pose at entry, often well below the receiving shoulder.
@@ -509,7 +510,8 @@ export function planCatchObject(
     if (wristDistAt(currentAngle) <= maxArm) return nominal;
     const solveAngle = (targetArm: number): number => {
       const cosDelta: number =
-        (distance * distance + wristRadius * wristRadius - targetArm * targetArm) /
+        (distance * distance + wristRadius * wristRadius -
+          targetArm * targetArm) /
         (2 * distance * wristRadius);
       const delta: number =
         cosDelta >= 1 ? 0 : cosDelta <= -1 ? Math.PI : Math.acos(cosDelta);
@@ -730,7 +732,9 @@ export function planCatchObject(
       );
       const target: IAutoMovieMotionHumanArmTarget.ITarget =
         rotation === undefined ? placed : { ...placed, rotation };
-      return pocketOffset === undefined ? target : { ...target, offset: pocketOffset };
+      return pocketOffset === undefined
+        ? target
+        : { ...target, offset: pocketOffset };
     };
   }
   // A hand's move at the family's values. The chest-catch finish of two
@@ -815,7 +819,9 @@ export function planCatchObject(
     const palm: IAutoMovieVector3 = humanHandPrepareOffset(body, side, "palm", "relaxed")().point;
     return {
       hand: AutoMovieCoreBoneIndex[`${side}Hand`],
-      offset: pocket === undefined ? palm : AutoMovieCoreVector3.add(palm, pocket),
+      offset: pocket === undefined
+        ? palm
+        : AutoMovieCoreVector3.add(palm, pocket),
       target: at.point,
     };
   });
@@ -840,12 +846,15 @@ export function planCatchObject(
   const travel: number = travelAt(0, context.entry.posture, entryHands);
   const sharedWarnings: readonly IAutoMovieMotionError[] = warnings;
   const planned: ReturnType<typeof planCatchObject> = trace(travel, true);
-  if (planned.success || !spherical || moving !== undefined)
-    return planned;
+  if (planned.success || !spherical || moving !== undefined) return planned;
   // Keep the flight and give fixed. As well as reserving the approach
   // lead, change the paired rotation during the carry. An earlier reach
   // by itself cannot change a failure after the ball has been secured.
-  const early: ReturnType<typeof planCatchObject> = trace(travel, false, "prepare");
+  const early: ReturnType<typeof planCatchObject> = trace(
+    travel,
+    false,
+    "prepare",
+  );
   if (early.success) return early;
   // Preserve the original preview and both sets of findings.
   return { ...planned, errors: [...planned.errors, ...early.errors] };
@@ -866,7 +875,9 @@ export function planCatchObject(
     );
     if (!timed.success) return withContactWarnings({
       ...timed,
-      errors: timed.errors.map((error: IAutoMovieMotionError): IAutoMovieMotionError => ({
+      errors: timed.errors.map((
+        error: IAutoMovieMotionError,
+      ): IAutoMovieMotionError => ({
         ...error, location: { ...error.location, filmTime: context.offset + contact, point: meet },
       })),
     }, { warnings });
@@ -893,7 +904,8 @@ export function planCatchObject(
     // its trunk.
     const through = prepareMotionClock(clock, "contact", "secured").linear;
     const carry = arrive === "prepare" ? prepareCatchCarry(clock) : undefined;
-    const carrying = carry?.progress ?? prepareMotionClock(clock, "secured", "held").progress;
+    const carrying = carry?.progress ??
+      prepareMotionClock(clock, "secured", "held").progress;
     function throughGive(t: number): IAutoMovieVector3 {
       if (t < contact) return timing.before(t);
       if (t === contact) return meet;
@@ -912,9 +924,13 @@ export function planCatchObject(
     }
 
     const reachingFrom: IAutoMovieMotionHumanPosture | undefined =
-      reach <= 0 ? undefined : prepared === undefined
-        ? spherical ? moving?.posture(reach) : undefined
-        : (entryTimes.has(reach) ? entered : heldRead.value).get(reach)!;
+      reach <= 0
+        ? undefined
+        : prepared === undefined
+          ? spherical
+            ? moving?.posture(reach)
+            : undefined
+          : (entryTimes.has(reach) ? entered : heldRead.value).get(reach)!;
     const reachPose: IAutoMovieMotionHumanEntryState["pose"] =
       reachingFrom === undefined
         ? context.entry.pose
@@ -951,9 +967,11 @@ export function planCatchObject(
     // spread the turn across the give and carry. Otherwise let both
     // hands cushion first and then rotate with the chestward stroke.
     const pairedTurn: ((t: number) => number) | undefined =
-      arrive !== "prepare" ? undefined : reachLimited
-        ? prepareMotionClock(clock, "contact", "held").progress
-        : carrying;
+      arrive !== "prepare"
+        ? undefined
+        : reachLimited
+          ? prepareMotionClock(clock, "contact", "held").progress
+          : carrying;
     const jerk = AutoMovieCoreMotionSampling.prepareMinimumJerk().share;
     function weight(t: number): number {
       return jerk(reaching(t));
@@ -974,7 +992,10 @@ export function planCatchObject(
           origin: (reachingFrom ?? context.entry.posture).root,
           yaw: (reachingFrom ?? context.entry.posture).yaw,
         });
-      const origin: IAutoMovieMotionHumanArmTarget.IOrigin = catchGloveOrigin(palm, pocket);
+      const origin: IAutoMovieMotionHumanArmTarget.IOrigin = catchGloveOrigin(
+        palm,
+        pocket,
+      );
       return (values: readonly number[]): IAutoMovieMotionHumanPrimitive => {
         const held: ICatchGrip = grip(values);
         const aimed = prepareAimed(held);
@@ -1262,7 +1283,8 @@ export function planCatchObject(
       // Each arm's move owns its hand channel and shapes its palm.
       primitives: palms.map(hand),
     });
-    if (!assembled.success) return withContactWarnings(assembled, { warnings }, pocketRead);
+    if (!assembled.success)
+      return withContactWarnings(assembled, { warnings }, pocketRead);
     const goals: IAutoMovieMotionHumanActionPlan = assembled.value;
     let composed: IAutoMovieMotionHumanActionPlan = goals;
     const traces: readonly AutoMovieHumanSide[] = spherical ? ["left"] : sides;
@@ -1283,13 +1305,20 @@ export function planCatchObject(
         if (!traced.success) {
           const timing: string =
             `catch reach at ${reach.toFixed(3)} s, contact at ${contact.toFixed(3)} s, secured at ${secured.toFixed(3)} s`;
-          return withContactWarnings({
-            ...traced,
-            errors: traced.errors.map((error: IAutoMovieMotionError): IAutoMovieMotionError => ({
-              ...error,
-              reason: `${error.reason} (${timing})`,
-            })),
-          }, { warnings }, pocketRead, assembled);
+          return withContactWarnings(
+            {
+              ...traced,
+              errors: traced.errors.map(
+                (error: IAutoMovieMotionError): IAutoMovieMotionError => ({
+                  ...error,
+                  reason: `${error.reason} (${timing})`,
+                }),
+              ),
+            },
+            { warnings },
+            pocketRead,
+            assembled,
+          );
         }
         throw new Error(
           "An admitted catch trajectory must retain its contact event.",
@@ -1312,6 +1341,10 @@ export function planCatchObject(
       variations: [...(composed.variations ?? []), giveLength.use, giveTime.use],
       object: path,
     };
-    return withContactWarnings({ ...assembled, value }, { warnings }, pocketRead);
+    return withContactWarnings(
+      { ...assembled, value },
+      { warnings },
+      pocketRead,
+    );
   }
 }

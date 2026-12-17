@@ -4,9 +4,9 @@ import type { AutoMovieArchetypeCar as Car } from "../../vehicles/land/AutoMovie
 import { detachArchetypeContacts } from "../model-assembly/detachArchetypeContacts";
 import { refuseArchetypeAffordance } from "../model-assembly/refuseArchetypeAffordance";
 import { CAR_WHEEL_SOURCE } from "./CAR_WHEEL_SOURCE";
+import type { CarPlanBinding } from "./CarPlanBinding";
 import type { ICarPlanOutputs } from "./ICarPlanOutputs";
 import type { ICarSnapshot } from "./ICarSnapshot";
-import type { CarPlanBinding } from "./CarPlanBinding";
 import { prepareCarPlan } from "./prepareCarPlan";
 
 /** Select one rest contact. A miss lists alternatives in the direct model's order. */
@@ -34,11 +34,16 @@ export function readCarPlanContact(
   const key: ReturnType<typeof group> = group();
   const previous: CarPlanBinding | undefined = snapshot.plan;
   let binding: CarPlanBinding = prepareCarPlan(snapshot, "contact", key);
-  const contact: Car.IOutputs["affordance"] | undefined = binding.read(key).find((value) => value.id === id);
+  const contact: Car.IOutputs["affordance"] | undefined = binding.read(key).find(
+    (value) => value.id === id,
+  );
   if (contact !== undefined) {
     const value: Car.IOutputs["affordance"] = {
       ...contact,
-      frame: AutoMovieArchetypeFrame.move(AutoMovieArchetypeFrame.STILL, contact.frame),
+      frame: AutoMovieArchetypeFrame.move(
+        AutoMovieArchetypeFrame.STILL,
+        contact.frame,
+      ),
     };
     detachArchetypeContacts([value]);
     return { success: true, value };

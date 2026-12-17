@@ -16,9 +16,13 @@ export function admitHumanNumericRange(
   const { minimum, maximum, open, whole }: IAutoMovieErrorRange = feasible;
   const excludesMinimum: boolean = open === "minimum" || open === "both";
   const excludesMaximum: boolean = open === "maximum" || open === "both";
-  const above: boolean = minimum === null || (excludesMinimum ? value > minimum : value >= minimum);
-  const below: boolean = maximum === null || (excludesMaximum ? value < maximum : value <= maximum);
-  if (above && below && (!whole || Number.isInteger(value))) return { success: true, value };
+  const above: boolean = minimum === null ||
+    (excludesMinimum ? value > minimum : value >= minimum);
+  const below: boolean = maximum === null ||
+    (excludesMaximum ? value < maximum : value <= maximum);
+  if (above && below && (!whole ||
+    Number.isInteger(value)))
+    return { success: true, value };
   return {
     success: false,
     value: null,

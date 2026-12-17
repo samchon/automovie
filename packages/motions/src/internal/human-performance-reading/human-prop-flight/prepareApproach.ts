@@ -74,7 +74,8 @@ export function prepareApproach(
     const active: IAutoMovieMotionHumanPropFlight.IFlight | undefined =
       prepareSelectHumanFlight(swept.value)(t);
     const selected: IAutoMovieMotionHumanPropFlight.IFlight | undefined =
-      active ?? (reserved.length === 0 ? undefined : incomingAt(swept.value, t, reserved));
+      active ??
+        (reserved.length === 0 ? undefined : incomingAt(swept.value, t, reserved));
     return { ...swept, value: sample(selected, t, before) };
   };
 
@@ -107,7 +108,9 @@ export function prepareApproach(
       grips[0]?.caught;
     return receipt?.launch === incoming.published &&
       grips.length === reserved.length &&
-      reserved.every(({ subject, side, end }: IHumanPropCatchHandsApproach): boolean =>
+      reserved.every((
+        { subject, side, end }: IHumanPropCatchHandsApproach,
+      ): boolean =>
         end === t &&
         grips.some(
           (grip: IAutoMovieMotionHumanPerformanceState.IGrip): boolean =>

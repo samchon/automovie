@@ -59,7 +59,11 @@ export function createDeckArchetype(
       reason: `a deck of ${length} m has no length`,
       fix: "give the stretch of deck's length in metres",
     }));
-  if (!Number.isFinite(beam) || (Number.isFinite(d.breadth) && beam <= 2 * d.breadth))
+  if (
+    !Number.isFinite(beam) ||
+    (Number.isFinite(d.breadth) &&
+    beam <= 2 * d.breadth)
+  )
     errors.push(createArchetypeError({
       kind: "parameter",
       archetype: "deck",

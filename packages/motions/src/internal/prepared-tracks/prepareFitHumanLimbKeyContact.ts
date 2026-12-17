@@ -47,13 +47,20 @@ export function prepareFitHumanLimbKeyContact(
 ) => IAutoMovieSeededChainFit {
   const limb: AutoMovieHumanLimb = `${side}Arm`;
   const chain: IAutoMoviePlantChain = body.chains[limb]!.chain;
-  const bones: AutoMovieHumanoidBone[] = [chain.upper, chain.lower, chain.effector];
+  const bones: AutoMovieHumanoidBone[] = [
+    chain.upper,
+    chain.lower,
+    chain.effector,
+  ];
   const joints: ReadonlySet<AutoMovieHumanoidBone> = new Set(bones);
   const readSeed: ReturnType<typeof prepareReadHumanLimbSeed> =
     prepareReadHumanLimbSeed(body, limb);
   const elbow: number = AutoMovieCoreBoneIndex[chain.lower];
   const wrist: number = AutoMovieCoreBoneIndex[chain.effector];
-  const room: ReturnType<typeof prepareHumanArmOvershoot> = prepareHumanArmOvershoot(body, side);
+  const room: ReturnType<typeof prepareHumanArmOvershoot> = prepareHumanArmOvershoot(
+    body,
+    side,
+  );
   interface IPlacement {
     read: ReturnType<typeof preparePoseBones>;
     obstacles: ReturnType<typeof prepareHumanArmObstacles>;
@@ -67,7 +74,10 @@ export function prepareFitHumanLimbKeyContact(
   // Bind the anatomy and material point only. The core reader takes a new
   // pose and target for each descent and owns scratch during that call.
   let available: ISocket | undefined;
-  function prepareSocket(point: IAutoMovieVector3, pointTolerance?: number): ISocket {
+  function prepareSocket(
+    point: IAutoMovieVector3,
+    pointTolerance?: number,
+  ): ISocket {
     const local: IAutoMovieVector3 = { x: point.x, y: point.y, z: point.z };
     return {
       point: local,
@@ -95,7 +105,8 @@ export function prepareFitHumanLimbKeyContact(
     anchor?: IAutoMovieVector3,
     capture?: (frame: IAutoMovieRigidTransform) => void,
   ): IAutoMovieSeededChainFit => {
-    if (goal.contact === undefined || goal.rotation === undefined) return fitted;
+    if (goal.contact === undefined || goal.rotation === undefined)
+      return fitted;
     const point: IAutoMovieVector3 = goal.contact;
     const target: IAutoMovieVector3 = anchor ?? AutoMovieCoreRigidTransform.preparePoint({
       position: goal.point,
@@ -110,9 +121,17 @@ export function prepareFitHumanLimbKeyContact(
     // The hinged wrist fit can lose the contact if the preferred hand turn
     // has no reachable wrist. Prioritize the actual hand point over its turn.
     available = undefined;
-    const closed: IAutoMovieFitDigitToTarget.IResult = socket.fit(fitted.pose, target);
+    const closed: IAutoMovieFitDigitToTarget.IResult = socket.fit(
+      fitted.pose,
+      target,
+    );
     available = socket;
-    if (closed.residual > (pointTolerance ?? AutoMovieCoreFilmTolerance.REFINEMENT)) return fitted;
+    if (
+      closed.residual >
+      (pointTolerance ??
+      AutoMovieCoreFilmTolerance.REFINEMENT)
+    )
+      return fitted;
     const candidate: IAutoMoviePose = {
       ...fitted.pose,
       joints: [
@@ -122,7 +141,9 @@ export function prepareFitHumanLimbKeyContact(
     };
     // The four obstacle subsets are canonical. The elbow and wrist also
     // need displayed frames even when this arm is absent from the subset.
-    const names: readonly AutoMovieHumanoidBone[] = readHumanArmObstacleBones(placed);
+    const names: readonly AutoMovieHumanoidBone[] = readHumanArmObstacleBones(
+      placed,
+    );
     let placement: IPlacement | undefined = placements.get(names);
     if (placement === undefined) {
       placement = {

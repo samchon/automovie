@@ -65,7 +65,9 @@ export function prepareSupportKeySolved(
   braced: boolean = false,
   fixedStation?: (contact: ISupportContactPlaced) => boolean,
   occurrence?: Pick<IAutoMovieMotionHumanActionContext, "subject" | "offset">,
-  bodyShapes: ReturnType<typeof prepareBodyFloorShapes> = prepareBodyFloorShapes(body),
+  bodyShapes: ReturnType<typeof prepareBodyFloorShapes> = prepareBodyFloorShapes(
+    body,
+  ),
   retainBall: boolean = false,
 ): SupportKeySolve {
   const heels: ReturnType<typeof prepareSupportKeyHeels> =
@@ -82,7 +84,9 @@ export function prepareSupportKeySolved(
   function bears(pattern: RegExp): boolean {
     // Stateful expressions supplied by a custom form consume lastIndex.
     const stable: boolean = !pattern.global && !pattern.sticky;
-    const known: boolean | undefined = stable ? displayed.get(pattern) : undefined;
+    const known: boolean | undefined = stable
+      ? displayed.get(pattern)
+      : undefined;
     if (known !== undefined) return known;
     const found: boolean = body.colliders.segments.some(
       ({ bone, shapes }: typeof body.colliders.segments[number]): boolean =>
@@ -138,7 +142,10 @@ export function prepareSupportKeySolved(
         return missing(contacts[k]!, points[k]!);
       floors.push(bearing === undefined ? undefined : floorIndex++);
     }
-    function missing(contact: ISupportContactPlaced, point: ContactPoint): IAutoMovieResult.IFailure<null, IAutoMovieMotionError> {
+    function missing(
+      contact: ISupportContactPlaced,
+      point: ContactPoint,
+    ): IAutoMovieResult.IFailure<null, IAutoMovieMotionError> {
       return refuseHumanMotion({
         kind: "base",
         axis: "stances",
@@ -425,7 +432,10 @@ export function prepareSupportKeySolved(
         return gap === null || gap > miss;
       });
     }
-    function measured(r: IAutoMovieMotionHumanBodyFitTypes.IResult, k: number): number | null {
+    function measured(
+      r: IAutoMovieMotionHumanBodyFitTypes.IResult,
+      k: number,
+    ): number | null {
       const floor: number | undefined = floors[k];
       const height: number | null = floor === undefined
         ? 0
@@ -496,7 +506,10 @@ export function prepareSupportKeySolved(
       // in the floor plane. A tighter station alone needs only its own lock.
       const angles: IAutoMovieMotionHumanBodyFitTypes.ITarget[] = [];
       const locked: IAutoMovieMotionHumanBodyFitTypes.ITarget[] = holding.map(
-        (target: IAutoMovieMotionHumanBodyFitTypes.ITarget, k: number): IAutoMovieMotionHumanBodyFitTypes.ITarget => {
+        (
+          target: IAutoMovieMotionHumanBodyFitTypes.ITarget,
+          k: number,
+        ): IAutoMovieMotionHumanBodyFitTypes.ITarget => {
           if (stations?.[k] !== true &&
             (!missedPoint || k >= points.length || points[k] === null)) return target;
           const { normal, rotation, ...point } = target;

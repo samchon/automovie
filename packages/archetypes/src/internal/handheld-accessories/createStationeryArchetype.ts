@@ -14,7 +14,11 @@ export function createStationeryArchetype(
   AutoMovieArchetypeStationery.Dimension
 > {
   const kind: AutoMovieArchetypeStationery.Kind = params.kind;
-  if (kind !== "paper" && kind !== "map" && !Object.hasOwn(STATIONERY_PRODUCERS, kind))
+  if (
+    kind !== "paper" &&
+    kind !== "map" &&
+    !Object.hasOwn(STATIONERY_PRODUCERS, kind)
+  )
     return refuseArchetypeVariant("stationery", "kind", kind, { ...STATIONERY_PRODUCERS, ...STATIONERY_PRODUCER_VARIANTS });
   if (kind === "paper" || kind === "map")
     return createPaperArchetype(

@@ -21,10 +21,10 @@ import { AutoMovieArchetypeMarks } from "../core/AutoMovieArchetypeMarks";
 import { requireArchetypeFixture } from "../internal/seeded-parameters/requireArchetypeFixture";
 import { archetypeCaptureCatalog } from "./internal/archetypeCaptureCatalog";
 import { archetypeQuadrupedMarks } from "./internal/archetypeQuadrupedMarks";
-import { inspectArchetypeContacts } from "./internal/inspectArchetypeContacts";
 import type { ArchetypeCaptureSubjectFactory } from "./internal/capture-subjects/ArchetypeCaptureSubjectFactory";
 import type { IArchetypeCaptureMember } from "./internal/capture-subjects/IArchetypeCaptureMember";
 import type { IArchetypeCaptureSubject } from "./internal/capture-subjects/IArchetypeCaptureSubject";
+import { inspectArchetypeContacts } from "./internal/inspectArchetypeContacts";
 
 /**
  * The archetypes as the subjects a draw-only page offers, for `automovie
@@ -152,7 +152,9 @@ function build(
   set.name = "set";
   scene.add(set);
   const contacts: ReturnType<typeof inspectArchetypeContacts> | undefined =
-    name === "furniture" || name === "vehicles" ? inspectArchetypeContacts(name) : undefined;
+    name === "furniture" || name === "vehicles"
+      ? inspectArchetypeContacts(name)
+      : undefined;
 
   // Each member's bounds at its first second, and the largest diagonal, which scales the gap, the margin and the grid.
   const boxes: THREE.Box3[] = entry.members.map(
@@ -339,7 +341,9 @@ function build(
     })),
     marks: (): readonly IAutoMovieMark[] => marks,
     ...(contacts === undefined ? {} : {
-      inspectPlaced: (sample: IAutoMovieRenderDrawScene.IPlacedSample): IAutoMovieInspectionDiagnostics =>
+      inspectPlaced: (
+        sample: IAutoMovieRenderDrawScene.IPlacedSample,
+      ): IAutoMovieInspectionDiagnostics =>
         contacts.read(sample.time, sample.mode === "capture"
           ? JSON.stringify([
               ambient.color.toArray(), ambient.intensity, key.color.toArray(), key.intensity,
@@ -348,7 +352,9 @@ function build(
           : undefined),
     }),
     ...(geometry === undefined ? {} : {
-      inspectPlaced: (sample: IAutoMovieRenderDrawScene.IPlacedSample): IAutoMovieInspectionDiagnostics => ({
+      inspectPlaced: (
+        sample: IAutoMovieRenderDrawScene.IPlacedSample,
+      ): IAutoMovieInspectionDiagnostics => ({
         scope: name,
         time: sample.time,
         ...AutoMovieRenderInspection.observePlacedSceneCollisions({

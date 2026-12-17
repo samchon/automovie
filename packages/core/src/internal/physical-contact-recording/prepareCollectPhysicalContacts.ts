@@ -6,11 +6,11 @@ import type {
 } from "@automovie/interface";
 
 import type {
-  AutoMovieCoreXpbdWorld,
-} from "../../physics/solver/AutoMovieCoreXpbdWorld";
-import type {
   IAutoMovieCorePhysicalBinding,
 } from "../../physics/constraint/IAutoMovieCorePhysicalBinding";
+import type {
+  AutoMovieCoreXpbdWorld,
+} from "../../physics/solver/AutoMovieCoreXpbdWorld";
 import { scale } from "../vectors/vector3";
 import { prepareRecordPhysicalContact } from "./prepareRecordPhysicalContact";
 
@@ -51,7 +51,8 @@ export function prepareCollectPhysicalContacts(
       const b: IAutoMovieContactReceipt["a"] | undefined = bound.colliders[
         manifold.b.handle
       ];
-      if (!a || !b || a.body === b.body || manifold.points.length === 0) continue;
+      if (!a || !b || a.body === b.body || manifold.points.length === 0)
+        continue;
       let impulse: number = 0;
       let separation: number = Infinity;
       for (const point of manifold.points) {

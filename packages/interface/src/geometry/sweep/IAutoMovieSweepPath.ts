@@ -1,5 +1,5 @@
-import type { IAutoMovieSweepFrame } from "./IAutoMovieSweepFrame";
 import type { IAutoMovieVector3 } from "../primitive/IAutoMovieVector3";
+import type { IAutoMovieSweepFrame } from "./IAutoMovieSweepFrame";
 
 /**
  * A spine path's point, unit tangent and rotation-minimizing frame under

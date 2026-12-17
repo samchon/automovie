@@ -13,7 +13,11 @@ import type { IDoubleScullShellSection } from "./IDoubleScullShellSection";
  * Loft thin polygonal walls along one shared section family, with deck caps
  * outside the two footwells.
  */
-export function shellDoubleScull(builder: DoubleScullBuilder, length: number, beam: number): void {
+export function shellDoubleScull(
+  builder: DoubleScullBuilder,
+  length: number,
+  beam: number,
+): void {
   const sections: readonly IDoubleScullShellSection[] = [
     { z: -length / 2, width: 0.008, bottom: 0.072 },
     { z: -length * 0.37, width: beam * 0.38, bottom: -0.055 },

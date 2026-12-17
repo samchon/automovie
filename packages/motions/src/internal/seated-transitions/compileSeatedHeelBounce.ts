@@ -8,7 +8,9 @@ export const compileSeatedHeelBounce: ReturnType<typeof AutoMovieMotionCompiler.
       type: "human",
       timing: { type: "prepared", index: 0 },
       base: { type: "entered", props: {}, bindEnds: true },
-      parts: [{ type: "input", operation: "footBounce", index: 0, at: "beforeBase" }],
+      parts: [
+        { type: "input", operation: "footBounce", index: 0, at: "beforeBase" },
+      ],
       policy: { family: "seatedHeelBounce" },
     }),
   );

@@ -13,5 +13,6 @@ export function humanHeadVaultCranialBack(
   plan: IAutoMovieHumanHeadLayout,
   y: number,
 ): number {
-  return plan.centre - humanHeadBackProfileAt(humanHeadVaultBackProfile(plan), y);
+  return plan.centre -
+    humanHeadBackProfileAt(humanHeadVaultBackProfile(plan), y);
 }

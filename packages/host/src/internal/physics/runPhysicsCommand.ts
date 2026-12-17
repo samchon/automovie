@@ -1,10 +1,11 @@
 import type {
+  IAutoMoviePhysicalCoupledTargetError,
+  IAutoMoviePhysicalPlaybackError,
   IAutoMoviePhysicalSimulation,
   IAutoMoviePhysicalSimulationError,
-  IAutoMoviePhysicalPlaybackError,
-  IAutoMoviePhysicalCoupledTargetError,
   IAutoMovieResult,
 } from "@automovie/interface";
+
 import { AutoMovieHostPhysics } from "../../physics/AutoMovieHostPhysics";
 
 export async function runPhysicsCommand(

@@ -16,7 +16,9 @@ export function sameSwivelFitSnapshot(
     );
   const other = b as Extract<SwivelFitSnapshot, { kind: "local" }>;
   if (!Object.is(a.compression, other.compression)) return false;
-  if (!sameTuples(a.jointKeys, a.jointValues, other.jointKeys, other.jointValues))
+  if (
+    !sameTuples(a.jointKeys, a.jointValues, other.jointKeys, other.jointValues)
+  )
     return false;
   for (let i: number = 0; i < a.limbs.length; ++i) {
     const la = a.limbs[i];

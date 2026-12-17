@@ -60,13 +60,17 @@ export function layerEquineLine<Id extends string, D extends string>(
         fix: "name one of the spans this archetype declares",
         location: { filmTime: seconds },
       })]);
-    if (!resting.affordances.some((each: IAutoMovieAffordance): boolean => each.id === lead))
+    if (
+      !resting.affordances.some((each: IAutoMovieAffordance): boolean => each.id === lead)
+    )
       return reportArchetypeRideArticulation(base, resting, [createArchetypeError({
         kind: "affordance",
         archetype: resting.archetype,
         axis: "affordance",
         value: lead,
-        feasible: { kind: "alternatives", values: resting.affordances.map((each) => each.id) },
+        feasible: { kind: "alternatives", values: resting.affordances.map((
+          each,
+        ) => each.id) },
         reason: `${label} has no affordance "${lead}"`,
         fix: "name one of the affordances this archetype declares",
         location: { filmTime: seconds },
@@ -97,7 +101,9 @@ export function layerEquineLine<Id extends string, D extends string>(
         contacts,
       );
     if (!laid.success)
-      return reportArchetypeRideArticulation(base, resting, laid.errors.map((finding) => ({
+      return reportArchetypeRideArticulation(base, resting, laid.errors.map((
+        finding,
+      ) => ({
         ...finding,
         location: { filmTime: seconds, ...finding.location },
       })));
@@ -127,7 +133,8 @@ export function layerEquineLine<Id extends string, D extends string>(
         fix: "Keep the tied head within the tether's reach of the ring, or tie a longer tether.",
         location: { filmTime: seconds },
       }));
-    if (limits.length !== 0) return reportArchetypeRideArticulation(base, resting, limits);
+    if (limits.length !== 0)
+      return reportArchetypeRideArticulation(base, resting, limits);
     const posed: AutoMovieArchetype<Id, D> = resting.reposed(
       resting.parts,
       contacts.map(

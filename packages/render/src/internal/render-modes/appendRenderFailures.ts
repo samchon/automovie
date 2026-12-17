@@ -4,7 +4,10 @@ import type { IFailureVisit } from "./IFailureVisit";
  * Append leaf failures in reporting order. An empty aggregate or a cycle
  * ends that branch. A shared cause can occur in several independent steps.
  */
-export function appendRenderFailures(failures: unknown[], error: unknown): void {
+export function appendRenderFailures(
+  failures: unknown[],
+  error: unknown,
+): void {
   const active: Set<unknown> = new Set();
   const pending: IFailureVisit[] = [{ error, leave: false }];
   for (

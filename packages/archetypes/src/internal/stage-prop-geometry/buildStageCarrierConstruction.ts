@@ -58,7 +58,10 @@ export function buildStageCarrierConstruction(
   const capacity: number | undefined = slotted?.capacity;
   const slots: number = params.slots ?? slotted?.slots ?? 0;
   if (params.slots !== undefined &&
-      (capacity === undefined || !Number.isInteger(slots) || slots < 1 || slots > capacity))
+      (capacity === undefined ||
+        !Number.isInteger(slots) ||
+        slots < 1 ||
+        slots > capacity))
     errors.push(createArchetypeError({
       kind: "parameter",
       archetype: "holster",

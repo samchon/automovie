@@ -8,9 +8,9 @@ import type {
 
 import type { AutoMovieMotionHumanSeatedTransitions } from "../../templates/everyday/tasks/AutoMovieMotionHumanSeatedTransitions";
 import { withContactWarnings } from "../partner-contact/withContactWarnings";
-import { compileSeatedRise } from "./compileSeatedRise";
 import { RISE_CUTS } from "./RISE_CUTS";
 import type { SeatCue } from "./SeatCue";
+import { compileSeatedRise } from "./compileSeatedRise";
 import { seatPhases } from "./seatPhases";
 
 /**
@@ -27,13 +27,15 @@ export function seatedTransitionsRise(
   return withContactWarnings(
     compileSeatedRise(context, {
       clocks: [phases],
-      operands: [{
-        type: "standUp",
-        props: {
-          times: { seatOff: "seatOff", standing: "standing" },
-          ...(push === undefined ? {} : { push }),
+      operands: [
+        {
+          type: "standUp",
+          props: {
+            times: { seatOff: "seatOff", standing: "standing" },
+            ...(push === undefined ? {} : { push }),
+          },
         },
-      }],
+      ],
       interrupts: RISE_CUTS,
     }),
     clock,

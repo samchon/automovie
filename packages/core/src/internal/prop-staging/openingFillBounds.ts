@@ -36,7 +36,8 @@ export function openingFillBounds(
             candidate.id === element.model,
         );
   if (model === undefined) return null;
-  const matrix: number[] | null = resolveBuiltElementRestMatrices(environment, [fill])[0] ?? null;
+  const matrix: number[] | null = resolveBuiltElementRestMatrices(environment, [fill])[0] ??
+    null;
   return matrix === null
     ? null
     : unionSubjectBoxes(placedPartBoxes(model, matrix));

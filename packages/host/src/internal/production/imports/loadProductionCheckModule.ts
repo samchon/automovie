@@ -1,4 +1,3 @@
-import type { AutoMovieHostProduction } from "../../../production/AutoMovieHostProduction";
 import { importProductionCheckEntry } from "#production-check-entry";
 import { AutoMovieCoreText } from "@automovie/core";
 import { createHash } from "node:crypto";
@@ -7,15 +6,16 @@ import {
   createRequire,
   findPackageJSON,
   registerHooks,
+  type LoadFnOutput,
   type LoadHookSync,
   type ModuleHooks,
-  type LoadFnOutput,
   type ResolveFnOutput,
   type ResolveHookSync,
 } from "node:module";
 import * as path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
+import type { AutoMovieHostProduction } from "../../../production/AutoMovieHostProduction";
 import { createProductionCheckInputScope } from "../check/createProductionCheckInputScope";
 import { isProductionCheckPathWithin } from "./isProductionCheckPathWithin";
 import { readProductionModuleFormat } from "./readProductionModuleFormat";

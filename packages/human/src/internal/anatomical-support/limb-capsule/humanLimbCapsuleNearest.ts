@@ -17,6 +17,8 @@ export function humanLimbCapsuleNearest(
   limbs: readonly IAutoMovieHumanBindingLimb[],
 ): number {
   let best: number = Infinity;
-  for (const limb of limbs) best = Math.min(best, humanLimbCapsuleHeight(p, limb));
+  for (const limb of limbs)
+    best =
+    Math.min(best, humanLimbCapsuleHeight(p, limb));
   return best;
 }

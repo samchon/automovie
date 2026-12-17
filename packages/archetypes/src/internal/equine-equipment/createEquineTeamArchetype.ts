@@ -10,10 +10,10 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { AutoMovieArchetypeQuadruped } from "../../animals/domestic/AutoMovieArchetypeQuadruped";
 import { AutoMovieArchetypeEquine } from "../../animals/equine/AutoMovieArchetypeEquine";
 import type { AutoMovieArchetypeEquineDraftPlan } from "../../animals/equine/AutoMovieArchetypeEquineDraftPlan";
 import type { AutoMovieArchetypeEquineTeamPlan } from "../../animals/equine/AutoMovieArchetypeEquineTeamPlan";
-import { AutoMovieArchetypeQuadruped } from "../../animals/domestic/AutoMovieArchetypeQuadruped";
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
@@ -78,7 +78,8 @@ export function createEquineTeamArchetype(
     "rate",
     "trace",
   ] as const)
-    if (params[key] <= 0) errors.push(refuse(key, params[key], "must be positive"));
+    if (params[key] <= 0)
+      errors.push(refuse(key, params[key], "must be positive"));
   const layout: readonly AutoMovieArchetypeEquineTeamPlan.IPlace[] = places();
   if (horses.length !== layout.length)
     errors.push(refuse(
@@ -171,7 +172,8 @@ export function createEquineTeamArchetype(
     ));
   const warnings: IAutoMovieArchetypeError[] = [];
   turns(placed);
-  if (errors.length !== 0) return { success: false, value: null, errors, warnings };
+  if (errors.length !== 0)
+    return { success: false, value: null, errors, warnings };
 
   const rides: AutoMovieArchetypeRide.IRide<
     AutoMovieArchetypeEquine.Affordance,
@@ -187,7 +189,8 @@ export function createEquineTeamArchetype(
     if (planned.success) rides.push(planned.value);
     else errors.push(...planned.errors);
   }
-  if (errors.length !== 0) return { success: false, value: null, errors, warnings };
+  if (errors.length !== 0)
+    return { success: false, value: null, errors, warnings };
   const plannedHead = AutoMovieArchetypeRide.along(
       new AutoMovieArchetypeBuilder<"hitch", never>({
         material: "steel",
@@ -389,7 +392,8 @@ export function createEquineTeamArchetype(
           const to: IAutoMovieVector3 = moved.value;
           const posed = lay(from, to);
           warnings.push(...(posed.warnings ?? []).map(locate));
-          if (posed.success) lines.push({ id, radius: AutoMovieArchetypeCart.TRACE, points: posed.value });
+          if (posed.success)
+            lines.push({ id, radius: AutoMovieArchetypeCart.TRACE, points: posed.value });
           else errors.push(...posed.errors.map(locate));
           const rear: IAutoMovieVector3 = AutoMovieArchetypeFrame.point(coupling, base);
           if (AutoMovieCoreVector3.distance(rear, to) > 0)
@@ -399,7 +403,9 @@ export function createEquineTeamArchetype(
               points: [rear, to],
             });
 
-          function locate(finding: AutoMovieArchetypeEquineDraftPlan.ITraceError): AutoMovieArchetypeEquineDraftPlan.ITraceError {
+          function locate(
+            finding: AutoMovieArchetypeEquineDraftPlan.ITraceError,
+          ): AutoMovieArchetypeEquineDraftPlan.ITraceError {
             return { ...finding, location: { filmTime: seconds, subject: id, ...finding.location } };
           }
         }

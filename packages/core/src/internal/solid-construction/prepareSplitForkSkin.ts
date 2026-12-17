@@ -60,7 +60,10 @@ export function prepareSplitForkSkin(
     ): IAutoMovieSolidSurface {
       const arc: PrepareSplitForkSkinPair = reverse ? [phases[1], phases[0] + PREPARE_SPLIT_FORK_SKIN_TURN] : phases;
       const limit: number = Math.min(1.65 * radius, length);
-      const jet = (u: number, v: number): ReturnType<IAutoMovieSolidSurface["jet"]> => {
+      const jet = (
+        u: number,
+        v: number,
+      ): ReturnType<IAutoMovieSolidSurface["jet"]> => {
         const sampled = surface.jet(u, v);
         if (!sampled.success || u < 0 || u >= limit) return sampled;
         const stock: PrepareSplitForkSkinJet = sampled.value;
@@ -87,7 +90,10 @@ export function prepareSplitForkSkin(
             d[4] - h2 * s[1] * s[2] - h1 * s[4],
             d[5] - h2 * s[2] * s[2] - h1 * s[5],
           ]);
-          const move = (p: PrepareSplitForkSkinVec, amount: number): PrepareSplitForkSkinVec =>
+          const move = (
+            p: PrepareSplitForkSkinVec,
+            amount: number,
+          ): PrepareSplitForkSkinVec =>
             V.add(p, V.scale(chart.normal, amount));
           return { ...sampled, value: {
             p: u === 0 ? stock.p : move(stock.p, lift[0]),
@@ -131,5 +137,9 @@ export function prepareSplitForkSkin(
 }
 
 interface IPreparedSplitForkSkin {
-  carry(surface: IAutoMovieSolidSurface, length: number, reverse: boolean): IAutoMovieSolidSurface;
+  carry(
+    surface: IAutoMovieSolidSurface,
+    length: number,
+    reverse: boolean,
+  ): IAutoMovieSolidSurface;
 }

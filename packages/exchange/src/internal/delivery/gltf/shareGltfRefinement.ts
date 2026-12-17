@@ -1,5 +1,8 @@
 import { AutoMovieCoreQuaternion } from "@automovie/core";
-import type { IAutoMovieExportError, IAutoMovieQuaternion } from "@automovie/interface";
+import type {
+  IAutoMovieExportError,
+  IAutoMovieQuaternion,
+} from "@automovie/interface";
 
 import type { IGltfTrack } from "./IGltfTrack";
 import { gltfTrackError } from "./gltfTrackError";
@@ -18,14 +21,21 @@ export function shareGltfRefinement(
   samples: ReadonlyMap<number, number[][]>,
   splits: ReadonlyMap<number, ReadonlyMap<number, number>>,
   cuts: readonly number[],
-  verify: (slot: number, interval: readonly [number, number, number, boolean]) => IAutoMovieExportError | null,
+  verify: (
+    slot: number,
+    interval: readonly [number, number, number, boolean],
+  ) => IAutoMovieExportError | null,
   dirty: ReadonlySet<number> | undefined,
 ): IAutoMovieExportError | null {
-  const grid: number[] = Array.from(samples.keys()).sort((a: number, b: number): number => a - b);
+  const grid: number[] = Array.from(samples.keys()).sort(
+    (a: number, b: number): number => a - b,
+  );
   const mandatory: Set<number> = new Set(cuts);
   for (const [slot, track] of tracks.entries()) {
     if (dirty && !dirty.has(slot)) continue;
-    const keys: number[] = Array.from(track.keys.keys()).sort((a: number, b: number): number => a - b);
+    const keys: number[] = Array.from(track.keys.keys()).sort(
+      (a: number, b: number): number => a - b,
+    );
     const estimate: number[] = new Array<number>(track.width);
     let cursor: number = 0;
     for (let i: number = 1; i < keys.length; ++i) {
@@ -40,7 +50,8 @@ export function shareGltfRefinement(
       const lo: number = Math.fround(left - start);
       const hi: number = Math.fround(right - start);
       const turn: ReturnType<typeof prepareGltfArc> | null = track.channel.path === "rotation"
-        ? prepareGltfArc(rotation(a), rotation(b)) : null;
+        ? prepareGltfArc(rotation(a), rotation(b))
+        : null;
       let previous: boolean = false;
       for (; cursor < grid.length && grid[cursor]! < right; ++cursor) {
         const t: number = grid[cursor]!;
@@ -56,7 +67,10 @@ export function shareGltfRefinement(
           const x: number = Math.fround(a[k]!);
           estimate[k] = x + u * (Math.fround(b[k]!) - x);
         }
-        if (gltfTrackError(track, estimate, samples.get(t)![slot]!) <= track.tolerance!) {
+        if (
+          gltfTrackError(track, estimate, samples.get(t)![slot]!) <=
+          track.tolerance!
+        ) {
           previous = false;
           continue;
         }
@@ -72,8 +86,14 @@ export function shareGltfRefinement(
         delete track.residual;
         delete track.witness;
         const dyadic: boolean = middle !== undefined || !mandatory.has(t);
-        const pivot: number = middle ?? (dyadic ? left + (right - left) / 2 : t);
-        const failure: IAutoMovieExportError | null = verify(slot, [left, pivot, right, dyadic]);
+        const pivot: number = middle ??
+          (dyadic ? left + (right - left) / 2 : t);
+        const failure: IAutoMovieExportError | null = verify(slot, [
+          left,
+          pivot,
+          right,
+          dyadic,
+        ]);
         if (failure) return failure;
         break;
       }
@@ -83,7 +103,10 @@ export function shareGltfRefinement(
 
   function rotation(value: number[]): IAutoMovieQuaternion {
     return AutoMovieCoreQuaternion.normalize({
-      x: Math.fround(value[0]!), y: Math.fround(value[1]!), z: Math.fround(value[2]!), w: Math.fround(value[3]!),
+      x: Math.fround(value[0]!),
+      y: Math.fround(value[1]!),
+      z: Math.fround(value[2]!),
+      w: Math.fround(value[3]!),
     });
   }
 }

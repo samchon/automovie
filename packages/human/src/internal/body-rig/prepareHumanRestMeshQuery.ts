@@ -305,9 +305,21 @@ export function prepareHumanRestMeshQuery(
     const hx: number = nodeBounds[bo + 3]!;
     const hy: number = nodeBounds[bo + 4]!;
     const hz: number = nodeBounds[bo + 5]!;
-    const ex: number = RELEPS * (Math.abs(lx) + Math.abs(hx) + (hx - lx)) + TINY;
-    const ey: number = RELEPS * (Math.abs(ly) + Math.abs(hy) + (hy - ly)) + TINY;
-    const ez: number = RELEPS * (Math.abs(lz) + Math.abs(hz) + (hz - lz)) + TINY;
+    const ex: number = RELEPS * (Math.abs(lx) +
+      Math.abs(hx) +
+      (hx -
+      lx)) +
+      TINY;
+    const ey: number = RELEPS * (Math.abs(ly) +
+      Math.abs(hy) +
+      (hy -
+      ly)) +
+      TINY;
+    const ez: number = RELEPS * (Math.abs(lz) +
+      Math.abs(hz) +
+      (hz -
+      lz)) +
+      TINY;
     const t0x: number = lx - ex - ox;
     const t1x: number = hx + ex - ox;
     const t0y: number = ly - ey - oy;
@@ -346,7 +358,11 @@ export function prepareHumanRestMeshQuery(
     // X axis
     const lx: number = nodeBounds[bo]!;
     const hx: number = nodeBounds[bo + 3]!;
-    const ex: number = RELEPS * (Math.abs(lx) + Math.abs(hx) + (hx - lx)) + TINY;
+    const ex: number = RELEPS * (Math.abs(lx) +
+      Math.abs(hx) +
+      (hx -
+      lx)) +
+      TINY;
     const Lx: number = lx - ex;
     const Hx: number = hx + ex;
     if (dx === 0) {
@@ -371,7 +387,11 @@ export function prepareHumanRestMeshQuery(
     // Y axis
     const ly: number = nodeBounds[bo + 1]!;
     const hy: number = nodeBounds[bo + 4]!;
-    const ey: number = RELEPS * (Math.abs(ly) + Math.abs(hy) + (hy - ly)) + TINY;
+    const ey: number = RELEPS * (Math.abs(ly) +
+      Math.abs(hy) +
+      (hy -
+      ly)) +
+      TINY;
     const Ly: number = ly - ey;
     const Hy: number = hy + ey;
     if (dy === 0) {
@@ -396,7 +416,11 @@ export function prepareHumanRestMeshQuery(
     // Z axis
     const lz: number = nodeBounds[bo + 2]!;
     const hz: number = nodeBounds[bo + 5]!;
-    const ez: number = RELEPS * (Math.abs(lz) + Math.abs(hz) + (hz - lz)) + TINY;
+    const ez: number = RELEPS * (Math.abs(lz) +
+      Math.abs(hz) +
+      (hz -
+      lz)) +
+      TINY;
     const Lz: number = lz - ez;
     const Hz: number = hz + ez;
     if (dz === 0) {

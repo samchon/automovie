@@ -11,9 +11,9 @@ import { massEquineArchetype } from "../../internal/equine-body-placement/massEq
 import { equidEquineArchetype } from "../../internal/equine-equipment/equidEquineArchetype";
 import { HORSE_JENSEN_MEANS } from "../../internal/quadruped-anatomy/HORSE_JENSEN_MEANS";
 import { rigEquineArchetype } from "../../internal/quadruped-anatomy/rigEquineArchetype";
-import type { AutoMovieArchetypeEquineGaitedProfile } from "./AutoMovieArchetypeEquineGaitedProfile";
 import { AutoMovieArchetypeQuadrupedBody } from "../domestic/AutoMovieArchetypeQuadrupedBody";
 import type { AutoMovieArchetypeQuadrupedGait } from "../domestic/AutoMovieArchetypeQuadrupedGait";
+import type { AutoMovieArchetypeEquineGaitedProfile } from "./AutoMovieArchetypeEquineGaitedProfile";
 
 /**
  * The equid model `AutoMovieArchetypeHorse`, `AutoMovieArchetypePony`,

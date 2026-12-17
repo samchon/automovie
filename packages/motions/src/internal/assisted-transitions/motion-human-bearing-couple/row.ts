@@ -13,7 +13,9 @@ import { seated } from "./seated";
 export function row(
   key: IAutoMovieMotionHumanBearing.ICoupleKey,
 ): IAutoMovieMotionHumanCarried.IRow {
-  function hold(h: IAutoMovieMotionHumanBearing.ICoupleHold | null): IAutoMovieMotionHumanCarried.IHold | null {
+  function hold(
+    h: IAutoMovieMotionHumanBearing.ICoupleHold | null,
+  ): IAutoMovieMotionHumanCarried.IHold | null {
     return h === null
       ? null
       : {

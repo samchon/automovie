@@ -28,7 +28,10 @@ export function convertHumanMeasurements(
     const value: IAutoMovieHumanMeasurements[Key] = measurements[key];
     if (value !== undefined) observed[key] = value;
   }
-  for (const key of Object.keys(HUMAN_MEASUREMENT_FIELDS) as (keyof IAutoMovieHumanMeasurements)[])
+  for (
+    const key of
+    Object.keys(HUMAN_MEASUREMENT_FIELDS) as (keyof IAutoMovieHumanMeasurements)[]
+  )
     copy(key);
 
   return resolveHumanParameters({ body: { anatomy: observed }, head }, prior);

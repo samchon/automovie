@@ -1,4 +1,3 @@
-
 /**
  * The options `automovie render` takes for itself, written `--<name>`; of the
  * capture request grammar the command takes only `subject`, the subject

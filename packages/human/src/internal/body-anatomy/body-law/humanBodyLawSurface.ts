@@ -6,19 +6,23 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieHumanHeadEyeMargin } from "../../../generation/head/eye/AutoMovieHumanHeadEyeMargin";
-import { finishHumanOrbitalTrim } from "../../head/eyelid/finishHumanOrbitalTrim";
 import { HUMAN_CONSTRUCTION_VIEW_METRES } from "../../construction/construction-view/HUMAN_CONSTRUCTION_VIEW_METRES";
+import { finishHumanOrbitalTrim } from "../../head/eyelid/finishHumanOrbitalTrim";
 import { humanBodyMasterGrid } from "./humanBodyMasterGrid";
 
 /** Realize the calibrated sources and seal both orbital trims on their original host. */
 export function humanBodyLawSurface(
   body: IAutoMovieHumanBodyLaw.IDefinition,
   detail: "reference" | "master" = "reference",
-  plan: IAutoMovieHumanEyelid.IBodyOpenings = AutoMovieHumanHeadEyeMargin.prepareBody(body, detail),
+  plan: IAutoMovieHumanEyelid.IBodyOpenings = AutoMovieHumanHeadEyeMargin.prepareBody(
+    body,
+    detail,
+  ),
   onMargin?: (owner: string, anterior: number, posterior: number) => void,
 ): IAutoMovieConstructionRealization.IMesh {
   const chord: number = detail === "master"
-    ? 0.0006 : body.lane.limits.gap * HUMAN_CONSTRUCTION_VIEW_METRES;
+    ? 0.0006
+    : body.lane.limits.gap * HUMAN_CONSTRUCTION_VIEW_METRES;
   const host: IAutoMovieConstructionRealization.IRealization =
     AutoMovieCoreConstruction.realize(plan.construction, {
       chord,

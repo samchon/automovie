@@ -13,24 +13,6 @@ import { width } from "../engineLoftRelief/width";
 import { wrap } from "../engineLoftRelief/wrap";
 import { admitPole } from "./admitPole";
 
-function evalNet0(
-  net: readonly number[],
-  columns: number,
-  iu: number,
-  wu: readonly number[],
-  iv: number,
-  wv: readonly number[],
-): number {
-  let sum: number = 0;
-  for (let a: number = 0; a < 4; ++a) {
-    const rowOffset: number = (iu + a) * columns + iv;
-    const wua: number = wu[a]!;
-    for (let b: number = 0; b < 4; ++b)
-      sum += wua * wv[b]! * net[rowOffset + b]!;
-  }
-  return sum;
-}
-
 /**
  * Prepare a station-scoped relief displacement applicator for point evaluation.
  *
@@ -170,10 +152,7 @@ export function prepareReliefPointStation(
         dt = j[2]!;
       }
       if (collapsed) {
-        const pole: ReturnType<typeof admitPole> = admitPole(
-          [d, ds, dt],
-          true,
-        );
+        const pole: ReturnType<typeof admitPole> = admitPole([d, ds, dt], true);
         if (!pole.success) return pole;
       }
       if (d === 0) continue;
@@ -247,6 +226,24 @@ export function prepareReliefPointStation(
     }
     return { success: true, value: null };
   };
+}
+
+function evalNet0(
+  net: readonly number[],
+  columns: number,
+  iu: number,
+  wu: readonly number[],
+  iv: number,
+  wv: readonly number[],
+): number {
+  let sum: number = 0;
+  for (let a: number = 0; a < 4; ++a) {
+    const rowOffset: number = (iu + a) * columns + iv;
+    const wua: number = wu[a]!;
+    for (let b: number = 0; b < 4; ++b)
+      sum += wua * wv[b]! * net[rowOffset + b]!;
+  }
+  return sum;
 }
 
 interface IPreparedPointRelief {

@@ -23,7 +23,9 @@ export function prepareHumanArmTransportChoice<
 >(
   families: readonly IAutoMovieHumanLimbGoal.IFamily[],
   spans: number,
-  bind: (values: readonly (readonly number[])[]) => PrepareSpan<Prepared, Playback>,
+  bind: (
+    values: readonly (readonly number[])[],
+  ) => PrepareSpan<Prepared, Playback>,
   firstSpanByFamily?: readonly number[],
 ): Transport<Prepared> {
   let finishPreferred: (() => Transport<Prepared>) | undefined;

@@ -13,7 +13,11 @@ import type { IPreparedHumanFrameReader } from "./IPreparedHumanFrameReader";
 /** Measure a moving target at the center and both derivative samples. */
 export function prepareHumanFrameDifference(
   offset: number,
-  at: (film: number, t: number, input?: HumanPostureAt) => ReturnType<HumanFrameAtResult>,
+  at: (
+    film: number,
+    t: number,
+    input?: HumanPostureAt,
+  ) => ReturnType<HumanFrameAtResult>,
 ): IPreparedHumanFrameReader["sample"] {
   const step: number = AutoMovieCoreMotionFrame.STEP;
   const difference: ReturnType<typeof AutoMovieCoreMotionFrame.prepareDifference> =
@@ -25,7 +29,10 @@ export function prepareHumanFrameDifference(
       rotation: AutoMovieCoreQuaternion.copy(frame.rotation),
     };
   }
-  return (t: number, input?: HumanPostureAt): ReturnType<IPreparedHumanFrameReader["sample"]> => {
+  return (
+    t: number,
+    input?: HumanPostureAt,
+  ): ReturnType<IPreparedHumanFrameReader["sample"]> => {
     const film: number = offset + t;
     const center: ReturnType<HumanFrameAtResult> = at(film, t, input);
     if (!center.success) return center;

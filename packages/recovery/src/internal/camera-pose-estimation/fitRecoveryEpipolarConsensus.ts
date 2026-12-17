@@ -44,7 +44,10 @@ export function fitRecoveryEpipolarConsensus(
   second: IAutoMovieRecoveryCameraChartCreation.IResult,
   policy: IAutoMovieRecoveryCameraPairInput["policy"],
   budget: IAutoMovieRecoveryCameraPairInput["budget"],
-  checkpoint: (completed: number, total: number) => AutoMovieRecoveryBudgetCallback.ICheckpointStatus,
+  checkpoint: (
+    completed: number,
+    total: number,
+  ) => AutoMovieRecoveryBudgetCallback.ICheckpointStatus,
 ): IAutoMovieResult<IAutoMovieRecoveryEpipolarConsensusFitting.IResult, IAutoMovieRecoveryError.IInterruption, null> {
   if (firstPoints.length !== secondPoints.length || firstPoints.length < 8)
     throw new Error("camera-design: at least eight tentative pairs required");

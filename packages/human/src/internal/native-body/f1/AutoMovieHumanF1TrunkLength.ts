@@ -4,7 +4,7 @@ import type {
   IAutoMovieLoftRelief,
 } from "@automovie/interface";
 
-import type { IAutoMovieHumanF1Placement } from "../f1-contracts/IAutoMovieHumanF1Placement";
+import type { AutoMovieHumanPathRuns } from "../../../generation/body/surface/AutoMovieHumanPathRuns";
 import type { IHumanTrunkLengthParams } from "../../trunk-connections/trunk-length/IHumanTrunkLengthParams";
 import { HUMAN_F1_TRUNK_LENGTH_NECK } from "../../trunk/f1-trunk-length/HUMAN_F1_TRUNK_LENGTH_NECK";
 import { humanF1TrunkLengthCarry } from "../../trunk/f1-trunk-length/humanF1TrunkLengthCarry";
@@ -13,7 +13,7 @@ import { humanF1TrunkLengthMap } from "../../trunk/f1-trunk-length/humanF1TrunkL
 import { humanF1TrunkLengthOffset } from "../../trunk/f1-trunk-length/humanF1TrunkLengthOffset";
 import { humanF1TrunkLengthPreimage } from "../../trunk/f1-trunk-length/humanF1TrunkLengthPreimage";
 import { humanF1TrunkLengthReliefs } from "../../trunk/f1-trunk-length/humanF1TrunkLengthReliefs";
-import type { AutoMovieHumanPathRuns } from "../../../generation/body/surface/AutoMovieHumanPathRuns";
+import type { IAutoMovieHumanF1Placement } from "../f1-contracts/IAutoMovieHumanF1Placement";
 import { HUMAN_F1_TRUNK_LENGTH_PARAMS } from "./HUMAN_F1_TRUNK_LENGTH_PARAMS";
 
 /**
@@ -225,7 +225,10 @@ export namespace AutoMovieHumanF1TrunkLength {
    * @param station A station on the person's path, mm.
    * @returns F1's station that the map carries there, mm, within 1e-9 mm.
    */
-  export function preimage(m: AutoMovieHumanPathRuns.IMap, station: number): number {
+  export function preimage(
+    m: AutoMovieHumanPathRuns.IMap,
+    station: number,
+  ): number {
     return humanF1TrunkLengthPreimage(m, station);
   }
 

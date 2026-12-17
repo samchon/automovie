@@ -1,5 +1,5 @@
-import type { IAutoMovieProfilePoint } from "./IAutoMovieProfilePoint";
 import type { IAutoMovieRegionRing } from "../loft/IAutoMovieRegionRing";
+import type { IAutoMovieProfilePoint } from "./IAutoMovieProfilePoint";
 
 /**
  * Canonical planar points, ring spans and counterclockwise triangles, with

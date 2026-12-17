@@ -1,15 +1,14 @@
 import type { IAutoMovieMotionHumanPreparedCurve } from "@automovie/interface";
 
-type Curve = IAutoMovieMotionHumanPreparedCurve;
-type Excess = (curve: Curve) => number;
-
 /**
  * One direct excursion has one original peak, limit and time scale.
  * Repeated rejections of this channel impose the same constraint. In
  * a finite difference only changes to its own offset change this curve.
  * All probes are private to one projection and consumed read-only.
  */
-export function preparePickUpProbeChannel(bend: (change: readonly number[]) => Curve) {
+export function preparePickUpProbeChannel(
+  bend: (change: readonly number[]) => Curve,
+) {
   let constraint: Excess | undefined;
   let offset: readonly number[] | undefined;
   let bent: Curve | undefined;
@@ -41,3 +40,6 @@ export function preparePickUpProbeChannel(bend: (change: readonly number[]) => C
     },
   };
 }
+type Curve = IAutoMovieMotionHumanPreparedCurve;
+
+type Excess = (curve: Curve) => number;

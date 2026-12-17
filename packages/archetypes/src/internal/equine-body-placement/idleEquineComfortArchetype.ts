@@ -1,8 +1,8 @@
 import { AutoMovieCoreMath } from "@automovie/core";
 
+import { AutoMovieArchetypeQuadrupedBody } from "../../animals/domestic/AutoMovieArchetypeQuadrupedBody";
 import type { AutoMovieArchetypeEquineComfortCue } from "../../animals/equine/AutoMovieArchetypeEquineComfortCue";
 import type { AutoMovieArchetypeEquineExpressionCue } from "../../animals/equine/AutoMovieArchetypeEquineExpressionCue";
-import { AutoMovieArchetypeQuadrupedBody } from "../../animals/domestic/AutoMovieArchetypeQuadrupedBody";
 import { EQUINE_COMFORT_IDLE_GAP } from "./EQUINE_COMFORT_IDLE_GAP";
 import { EQUINE_COMFORT_IDLE_KINDS } from "./EQUINE_COMFORT_IDLE_KINDS";
 import { EQUINE_COMFORT_IDLE_REGIONS } from "./EQUINE_COMFORT_IDLE_REGIONS";
@@ -30,7 +30,7 @@ export function idleEquineComfortArchetype(
   let side: AutoMovieArchetypeEquineExpressionCue.Side =
     draw(0, 0) < 0.5 ? "left" : "right";
   let at: number = from;
-  for (let slot: number = 1; ; slot++) {
+  for (let slot: number = 1;; slot++) {
     const start: number =
       at + withinEquineComfortIdle(EQUINE_COMFORT_IDLE_GAP, draw(slot, 1));
     const kind: EquineComfortIdleKind =

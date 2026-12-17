@@ -144,9 +144,13 @@ export function wardrobeFootPassage(
   const readFootprint: ReturnType<typeof prepareReadFootBones> =
     prepareReadFootBones(body, footBones);
   const slide = remove ? undefined : material?.slide;
-  const moving = slide === undefined ? undefined : prepareHumanColliderPlacementPlace(
-    body.colliders.segments.filter(({ bone }) => bone === part || bone === `${side}Toes`),
-  );
+  const moving = slide === undefined
+    ? undefined
+    : prepareHumanColliderPlacementPlace(
+        body.colliders.segments.filter(
+          ({ bone }) => bone === part || bone === `${side}Toes`,
+        ),
+      );
   const { share }: ReturnType<
     typeof AutoMovieCoreMotionSampling.prepareMinimumJerk
   > = AutoMovieCoreMotionSampling.prepareMinimumJerk();
@@ -439,7 +443,8 @@ export function wardrobeFootPassage(
       originalHand;
     const rolled: boolean = seatedHand !== originalHand;
     const pulled: number =
-      Math.max(pullHeight, fingerHeight(placed, seatedHand, rolled)) - seatHeight;
+      Math.max(pullHeight, fingerHeight(placed, seatedHand, rolled)) -
+        seatHeight;
 
     // The hover: the foot turned heel up about its toe tip by the least angle
     // whose heel clears the pull and its gripping fingers by the air once
@@ -496,9 +501,18 @@ export function wardrobeFootPassage(
     const outward: number =
       AutoMovieCoreVector3.dot(across, workingSide) >= 0 ? 1 : -1;
     const hovered: IFootPose = hover(1, 1);
-    const hovering: IAutoMovieMotionHumanPosture = withFoot(upright, hovered, bend);
-    const direction: IAutoMovieVector3 = AutoMovieCoreVector3.scale(across, outward);
-    const fittedSlide = slide?.(placed, direction, opening.width!, () => moving!(readFootprint(hovering)));
+    const hovering: IAutoMovieMotionHumanPosture = withFoot(
+      upright,
+      hovered,
+      bend,
+    );
+    const direction: IAutoMovieVector3 = AutoMovieCoreVector3.scale(
+      across,
+      outward,
+    );
+    const fittedSlide = slide?.(placed, direction, opening.width!, () =>
+      moving!(readFootprint(hovering)),
+    );
     // A blocked nominal path can still determine the heel yaw or the
     // supported height of a clear one. Only the certified path may play.
     const beside: IAutoMovieRigidTransform = fittedSlide ?? {
@@ -526,7 +540,10 @@ export function wardrobeFootPassage(
         )
       : besideGrip.value.wrist.point;
     const toesPlanted = withFoot(upright, hover(0, 1), bend);
-    if (legFeasible !== undefined && ![wearing, toesPlanted, hovering].every(legFeasible))
+    if (
+      legFeasible !== undefined &&
+      ![wearing, toesPlanted, hovering].every(legFeasible)
+    )
       return { ...legRefusal(), ...findings };
     const pelvisRoom: number = Math.min(
       hingeRoom(withFoot(upright, plantFoot, bend)),
@@ -552,7 +569,8 @@ export function wardrobeFootPassage(
       if (outboard === undefined) return crossBend;
       const known = bends.get(pitch);
       if (known !== undefined) return known;
-      const bend = toward * wardrobeFootSideBend(requiredOffset, sideRoom, lateralOffset(pitch, pelvisRoom));
+      const bend = toward *
+        wardrobeFootSideBend(requiredOffset, sideRoom, lateralOffset(pitch, pelvisRoom));
       bends.set(pitch, bend);
       return bend;
     }
@@ -638,7 +656,8 @@ export function wardrobeFootPassage(
     let warnings: typeof prepared.warnings = prepared.warnings;
     let exchangeHeight: number = 0;
     if (presentation.raised === true) {
-      const heights: Map<number, ReturnType<typeof footing>> = heightsByFooting.get(at) ?? new Map<number, ReturnType<typeof footing>>([[0, prepared]]);
+      const heights: Map<number, ReturnType<typeof footing>> = heightsByFooting.get(at) ??
+        new Map<number, ReturnType<typeof footing>>([[0, prepared]]);
       heightsByFooting.set(at, heights);
       function readHeight(height: number): ReturnType<typeof footing> {
         const known: ReturnType<typeof heights.get> = heights.get(height);

@@ -5,18 +5,18 @@ import type { IAutoMovieResolvedBones } from "../../../../pose/IAutoMovieResolve
 import type { AutoMovieHumanoidBone } from "../../../../skeleton/AutoMovieHumanoidBone";
 import type { IAutoMovieMotionFrameTargetSite } from "../../../frame/IAutoMovieMotionFrameTargetSite";
 import type { IAutoMovieMotionFrameTargetWorld } from "../../../frame/IAutoMovieMotionFrameTargetWorld";
+import type { IAutoMovieMotionMeeting } from "../../../schedule/IAutoMovieMotionMeeting";
 import type { IAutoMovieMotionHumanActionContext } from "../../action/IAutoMovieMotionHumanActionContext";
+import type { IAutoMovieMotionHumanVariation } from "../../authoring/IAutoMovieMotionHumanVariation";
 import type { IAutoMovieMotionHumanArmWrestle } from "../../body/IAutoMovieMotionHumanArmWrestle";
 import type { IAutoMovieMotionHumanBody } from "../../body/IAutoMovieMotionHumanBody";
-import type { IAutoMovieMotionHumanEffector } from "./IAutoMovieMotionHumanEffector";
 import type { IAutoMovieMotionHumanGrasp } from "../../hand/IAutoMovieMotionHumanGrasp";
-import type { IAutoMovieMotionHumanMeetingKindHand } from "./IAutoMovieMotionHumanMeetingKindHand";
-import type { IAutoMovieMotionHumanMeetingKindSite } from "../locomotion/IAutoMovieMotionHumanMeetingKindSite";
-import type { IAutoMovieMotionHumanPhases } from "../../timing/IAutoMovieMotionHumanPhases";
-import type { IAutoMovieMotionHumanPosture } from "../../posture/IAutoMovieMotionHumanPosture";
 import type { IAutoMovieMotionHumanPreparedPart } from "../../performance/IAutoMovieMotionHumanPreparedPart";
-import type { IAutoMovieMotionHumanVariation } from "../../authoring/IAutoMovieMotionHumanVariation";
-import type { IAutoMovieMotionMeeting } from "../../../schedule/IAutoMovieMotionMeeting";
+import type { IAutoMovieMotionHumanPosture } from "../../posture/IAutoMovieMotionHumanPosture";
+import type { IAutoMovieMotionHumanPhases } from "../../timing/IAutoMovieMotionHumanPhases";
+import type { IAutoMovieMotionHumanMeetingKindSite } from "../locomotion/IAutoMovieMotionHumanMeetingKindSite";
+import type { IAutoMovieMotionHumanEffector } from "./IAutoMovieMotionHumanEffector";
+import type { IAutoMovieMotionHumanMeetingKindHand } from "./IAutoMovieMotionHumanMeetingKindHand";
 
 /**
  * The props and records of `AutoMovieMotionHumanMeeting`: what performers of a

@@ -27,7 +27,11 @@ export function dressedFormationPoint(
 ): ILocalFormationPoint {
   const dressing: IFormationDressingRatios | undefined = layout.dressing;
   if (dressing === undefined) return point;
-  function deviation(salt: number, bound: number, ratio: number | undefined): number {
+  function deviation(
+    salt: number,
+    bound: number,
+    ratio: number | undefined,
+  ): number {
     return bound === 0
       ? 0
       : (ratio ?? (seededValue(formation.seed, slot, salt) * 2 - 1)) * bound;

@@ -37,7 +37,9 @@ export function oppositeSide(
   })(0);
   if (!hand.success) return hand;
   const origin: typeof hand.value.position = hand.value.position;
-  function far(site: string): IAutoMovieResult<number, IAutoMovieMotionError, null> {
+  function far(
+    site: string,
+  ): IAutoMovieResult<number, IAutoMovieMotionError, null> {
     const target: ReturnType<ReturnType<typeof AutoMovieMotionHumanFrame.prepareAt>> = AutoMovieMotionHumanFrame.prepareAt(context, {
       target: { type: "site", entity: prop, site },
     })(0);

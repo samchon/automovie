@@ -31,7 +31,10 @@ export function prepareVehicleRollGrid(
       end,
       straight: true,
       pieces: [],
-      sample(t: number, state?: IAutoMovieMotionTrajectory.IState): IVehicleRollSample {
+      sample(
+        t: number,
+        state?: IAutoMovieMotionTrajectory.IState,
+      ): IVehicleRollSample {
         const clamped: number = Math.min(end, Math.max(start, t));
         const { distance, progress } = state ?? trajectory.at(clamped);
         return {

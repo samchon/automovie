@@ -154,7 +154,9 @@ export function createDeliveryVideoLog(): IDeliveryVideoLog {
       );
     const observations:
       | IAutoMovieDeliveryContentAudit.IObservation[]
-      | undefined = continuous ? readDeliveryVideoMarkers(markers, frames, timeBase) : [];
+      | undefined = continuous
+        ? readDeliveryVideoMarkers(markers, frames, timeBase)
+        : [];
     if (observations === undefined)
       return {
         video: {

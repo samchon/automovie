@@ -67,7 +67,9 @@ export function prepareBranchSway(
   // and distribute the declared leaf area over the same span.
   const drag: number = 0.5 * AIR_DENSITY * (radius + tip + leaves / length);
   const loadToSlope: number = drag * powBinary64(length, 3) / (6 * rigidity);
-  const loadToTip: number = drag * powBinary64(length, 4) * tipShape / (2 * rigidity);
+  const loadToTip: number = drag * powBinary64(length, 4) * tipShape /
+    (2 *
+    rigidity);
 
   const bend = (
     across: IAutoMovieVector3,
@@ -137,11 +139,16 @@ export function prepareBranchSway(
   }
   // One lumped mode, using the tapered beam's tip stiffness under a point load
   // and the frustum mass in Habel et al., equation 16.
-  const mass: number = density * Math.PI * length * (radius * radius + radius * tip + tip * tip) / 3;
+  const mass: number = density * Math.PI * length * (radius * radius +
+    radius * tip +
+    tip * tip) /
+    3;
   const omega: number = Math.sqrt(
     (3 * rigidity * taper) / (mass * powBinary64(length, 3)),
   );
-  const modes: IWindSpectrum["harmonics"][number][] = spectrum.harmonics.map(({ amplitude, rate, phase }) => {
+  const modes: IWindSpectrum["harmonics"][number][] = spectrum.harmonics.map((
+    { amplitude, rate, phase },
+  ) => {
     const relative: number = rate / omega;
     const inPhase: number = 1 - relative * relative;
     const outOfPhase: number = 2 * damping * relative;

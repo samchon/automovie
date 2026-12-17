@@ -41,7 +41,8 @@ export function planHumanTravelPassing<Instant extends string>(
   })(start, (): number => at - start);
   if (!walks.success && walks.value === null) return { ...walks, value: null };
   const [firstLeg, secondLeg] = walks.value!;
-  if (firstLeg === undefined) throw new Error("A prepared passing route must retain its first leg.");
+  if (firstLeg === undefined)
+    throw new Error("A prepared passing route must retain its first leg.");
   const first: IHumanPlan = firstLeg.plan;
   const one: number = first.end;
   const duration: number = props.phases.end;
@@ -57,7 +58,8 @@ export function planHumanTravelPassing<Instant extends string>(
     return failed(null, timing.errors);
   }
   if (secondLeg === undefined) {
-    if (walks.success) throw new Error("An admitted passing route must have both legs.");
+    if (walks.success)
+      throw new Error("An admitted passing route must have both legs.");
     const placed: ReturnType<typeof placeHumanTravelLeg> =
       placeHumanTravelLeg(
         context,
@@ -105,7 +107,8 @@ export function planHumanTravelPassing<Instant extends string>(
           params: {},
         })(rest)
       : undefined;
-  const settled: IAutoMovieMotionHumanActionPlan | undefined = rested?.value ?? undefined;
+  const settled: IAutoMovieMotionHumanActionPlan | undefined = rested?.value ??
+    undefined;
   const admitted: number =
     secondLeg.complete && rested?.success !== false ? duration : arrival;
   // A leg's ratio as a ratio of the act.
@@ -203,7 +206,8 @@ export function planHumanTravelPassing<Instant extends string>(
         : { start: arrival, end: duration, plan: settled },
     ),
   };
-  if (rested?.success === false) return failed(value, rested.errors, rested.warnings);
+  if (rested?.success === false)
+    return failed(value, rested.errors, rested.warnings);
   return {
     ...walks,
     value,

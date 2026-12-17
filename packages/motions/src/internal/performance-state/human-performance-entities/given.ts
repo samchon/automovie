@@ -18,7 +18,8 @@ import type { IGiven } from "./IGiven";
 export function given(
   input: IAutoMovieMotionHumanPerformance.IInput,
   state: IHumanPerformanceState,
-  entities: readonly IAutoMovieMotionHumanPerformance.IEntity[] = input.entities ?? [],
+  entities: readonly IAutoMovieMotionHumanPerformance.IEntity[] = input.entities ??
+    [],
 ): readonly IGiven[] {
   const placed: string[] = [
     ...input.performers.map(

@@ -37,7 +37,8 @@ export function humanCoupledSupportedWalk(
     ],
     drape.value.duration,
   );
-  if (!support.success && support.value === null) return withContactWarnings({ ...support, value: null }, drape);
+  if (!support.success && support.value === null)
+    return withContactWarnings({ ...support, value: null }, drape);
   const { phases, walk }: NonNullable<typeof support.value> = support.value!;
   if (!support.success)
     return withContactWarnings(prepareHumanBaseOnly(context, {
@@ -55,16 +56,21 @@ export function humanCoupledSupportedWalk(
       recourse: [],
     };
   }
-  const composed: ReturnType<typeof compileHumanCoupledSupportedWalk> = compileHumanCoupledSupportedWalk(context, {
-    clocks: [phases],
-    parts: [walk],
-    operands: [{
-      type: "reachBoth",
-      props: {
-        left: arm("left", drape.value.left),
-        right: arm("right", drape.value.right),
-      },
-    }],
-  });
+  const composed: ReturnType<typeof compileHumanCoupledSupportedWalk> = compileHumanCoupledSupportedWalk(
+    context,
+    {
+      clocks: [phases],
+      parts: [walk],
+      operands: [
+        {
+          type: "reachBoth",
+          props: {
+            left: arm("left", drape.value.left),
+            right: arm("right", drape.value.right),
+          },
+        },
+      ],
+    },
+  );
   return withContactWarnings(composed, drape, support);
 }

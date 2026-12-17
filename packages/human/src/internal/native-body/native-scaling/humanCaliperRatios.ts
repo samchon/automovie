@@ -7,6 +7,9 @@ import type {
  * Independent dimensionless depth/breadth ratios; the caller owns positive
  * input admission.
  */
-export function humanCaliperRatios(a: IAutoMovieHumanNativeFields.ISize, b: IAutoMovieHumanNativeFields.ISize): AutoMovieVector2Tuple {
+export function humanCaliperRatios(
+  a: IAutoMovieHumanNativeFields.ISize,
+  b: IAutoMovieHumanNativeFields.ISize,
+): AutoMovieVector2Tuple {
   return [a.depth / b.depth, a.breadth / b.breadth];
 }

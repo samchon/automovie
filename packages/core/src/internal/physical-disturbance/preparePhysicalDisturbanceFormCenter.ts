@@ -16,7 +16,9 @@ export function preparePhysicalDisturbanceFormCenter(
   );
   const { start }: AutoMovieCorePhysicalDisturbanceForm.IPiece = piece;
   const errors: readonly IPhysicalDisturbanceFormCenterError[] = piece.errors.map(
-    (error: AutoMovieCorePhysicalDisturbanceForm.IPieceError): IPhysicalDisturbanceFormCenterError => ({
+    (
+      error: AutoMovieCorePhysicalDisturbanceForm.IPieceError,
+    ): IPhysicalDisturbanceFormCenterError => ({
       b: error.b,
       rate: error.rate,
       gain: omega / (omega - error.rate),
@@ -25,7 +27,8 @@ export function preparePhysicalDisturbanceFormCenter(
   function at(u: number): AutoMovieCorePhysicalIcpPlannerTools.IFloor {
     let c: AutoMovieCorePhysicalIcpPlannerTools.IFloor = particular(start + u);
     for (const error of errors)
-      c = addPhysicalDisturbanceForm(c, error.b, error.gain * Math.exp(-error.rate * u));
+      c =
+        addPhysicalDisturbanceForm(c, error.b, error.gain * Math.exp(-error.rate * u));
     return c;
   }
   const homogeneous: AutoMovieCorePhysicalIcpPlannerTools.IFloor = addPhysicalDisturbanceForm(

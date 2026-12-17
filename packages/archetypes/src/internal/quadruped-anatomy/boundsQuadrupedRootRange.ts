@@ -30,7 +30,12 @@ export function boundsQuadrupedRootRange(
   let leftCap: number = Infinity;
   let rightCap: number = Infinity;
   for (const limb of AutoMovieArchetypeQuadrupedBody.LIMBS) {
-    if ((limb === "leftFore" || limb === "rightFore") && freeFore?.has(limb) === true) continue;
+    if (
+      (limb === "leftFore" ||
+      limb === "rightFore") &&
+      freeFore?.has(limb) === true
+    )
+      continue;
     const [low, high] = limbBoundsQuadrupedRootRange(limb, constraints[limb]);
     // The planted hooves set the body's height and a swinging hoof adapts: the less a hoof bears, the less its reach caps the root.
     const capped: number = slackQuadrupedRootRange(high, constraints[limb]);

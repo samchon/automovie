@@ -187,7 +187,10 @@ interface IBuilder {
 }
 
 /** Project a world joint into pixel coordinates; null behind the camera. */
-function project(point: THREE.Vector3 | null, builder: IBuilder): IPixel | null {
+function project(
+  point: THREE.Vector3 | null,
+  builder: IBuilder,
+): IPixel | null {
   if (point === null) return null;
   const v: THREE.Vector4 = builder.ndc
     .set(point.x, point.y, point.z, 1)
@@ -249,8 +252,12 @@ function stick(
     const angle: number = (i / STICK_SEGMENTS) * Math.PI * 2;
     const cos: number = Math.cos(angle);
     const sin: number = Math.sin(angle);
-    const qx: number = mx + ux * cos * half + vx * sin * POSE_COCO18_STICK_WIDTH;
-    const qy: number = my + uy * cos * half + vy * sin * POSE_COCO18_STICK_WIDTH;
+    const qx: number = mx +
+      ux * cos * half +
+      vx * sin * POSE_COCO18_STICK_WIDTH;
+    const qy: number = my +
+      uy * cos * half +
+      vy * sin * POSE_COCO18_STICK_WIDTH;
     triangle(builder, mx, my, px, py, qx, qy, color);
     px = qx;
     py = qy;

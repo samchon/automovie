@@ -21,7 +21,9 @@ export function preparePhysicalSupportCollectorCollect(
   t: number,
 ) => IAutoMovieCollectPhysicalSupports.ISupport[] {
   const limbs: readonly IPhysicalSupportCollectorCollectLimb[] = input.pattern.limbs.map(
-    (limb: IAutoMovieFootfallPattern.ILimb): IPhysicalSupportCollectorCollectLimb => ({
+    (
+      limb: IAutoMovieFootfallPattern.ILimb,
+    ): IPhysicalSupportCollectorCollectLimb => ({
       limb,
       patches: new Set(limb.contacts ?? [limb.bone]),
       rigid: input.segments[physicalSegmentIndex(input.profile, limb.bone)]!,

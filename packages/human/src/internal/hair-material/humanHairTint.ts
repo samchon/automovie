@@ -1,5 +1,8 @@
 import { AutoMovieCoreMath } from "@automovie/core";
-import type { AutoMovieHumanHairColor, IAutoMovieColor } from "@automovie/interface";
+import type {
+  AutoMovieHumanHairColor,
+  IAutoMovieColor,
+} from "@automovie/interface";
 
 import { HUMAN_HAIR_SWATCHES } from "./HUMAN_HAIR_SWATCHES";
 

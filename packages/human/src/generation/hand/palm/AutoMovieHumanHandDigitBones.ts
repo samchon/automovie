@@ -45,7 +45,14 @@ export namespace AutoMovieHumanHandDigitBones {
     nail?: IHumanNailPlateParams,
   ): IAutoMovieHumanHandFinger {
     return humanHandDigitBonesOnBones(
-      d, start, legs, rootAt, joints, hand, across, nail,
+      d,
+      start,
+      legs,
+      rootAt,
+      joints,
+      hand,
+      across,
+      nail,
     );
   }
 }

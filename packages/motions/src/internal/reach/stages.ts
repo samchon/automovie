@@ -38,10 +38,10 @@ import { prepareHumanTraceContacts } from "../trace-placement/prepareHumanTraceC
 import type { IHumanTracePathSpan } from "../trace-timing/IHumanTracePathSpan";
 import type { IHumanTraceTimed } from "../trace-timing/IHumanTraceTimed";
 import { prepareHumanTraceSurfaceSpans } from "../trace-timing/prepareHumanTraceSurfaceSpans";
-import { HUMAN_REACH_WITHDRAWAL } from "./HUMAN_REACH_WITHDRAWAL";
-import { HUMAN_REACH_APPROACH_SCALE } from "./HUMAN_REACH_APPROACH_SCALE";
 import { prepareHumanTraceTimed } from "../trace-timing/prepareHumanTraceTimed";
 import { readHumanTraceSurfaceStops } from "../trace-timing/readHumanTraceSurfaceStops";
+import { HUMAN_REACH_APPROACH_SCALE } from "./HUMAN_REACH_APPROACH_SCALE";
+import { HUMAN_REACH_WITHDRAWAL } from "./HUMAN_REACH_WITHDRAWAL";
 import type { IStageLeft } from "./IStageLeft";
 import type { ITrajectory } from "./ITrajectory";
 import type { ITrajectoryKey } from "./ITrajectoryKey";
@@ -87,7 +87,9 @@ export function stages(
   let contactKeys: Set<number> | undefined;
   let fixedWristKeys: Set<number> | undefined;
   const warnings: IAutoMovieMotionError[] = [];
-  function prepareGoal(goal: Omit<IHumanReachTrajectoryGoal, "bend">): ReturnType<typeof reader> {
+  function prepareGoal(
+    goal: Omit<IHumanReachTrajectoryGoal, "bend">,
+  ): ReturnType<typeof reader> {
     const prepared: ReturnType<typeof reader> = reader(goal);
     warnings.push(...(prepared.warnings ?? []));
     return prepared;
@@ -451,7 +453,8 @@ export function stages(
       }
       if (touch) {
         (contactKeys ??= new Set()).add(reachTime);
-        if (stage.goal.effector.type === "hand" || seated) contactKeys.add(leaveTime);
+        if (stage.goal.effector.type === "hand" || seated)
+          contactKeys.add(leaveTime);
       }
       if (touch)
         uses.push(
@@ -467,9 +470,11 @@ export function stages(
             to: arrival,
             channel: `${side}/${i}`,
           });
-      if (scattered?.warnings !== undefined) warnings.push(...scattered.warnings);
+      if (scattered?.warnings !== undefined)
+        warnings.push(...scattered.warnings);
       if (scattered?.success === false) return scattered;
-      if (scattered !== undefined) variations.push(...scattered.value.variations);
+      if (scattered !== undefined)
+        variations.push(...scattered.value.variations);
       const shift: IAutoMovieVector3 = scattered?.value.offset ?? { x: 0, y: 0, z: 0 };
       const aimed: ReturnType<typeof prepareHumanReachVariationAimed> =
         prepareHumanReachVariationAimed(context, {
@@ -485,7 +490,10 @@ export function stages(
       uses.push(...aimed.value.uses);
       variations.push(...aimed.value.variations);
       const progress: (ratio: number) => number = aimed.value.progress;
-      function adjust(placed: IAutoMovieHumanLimbGoal, t: number): IAutoMovieHumanLimbGoal {
+      function adjust(
+        placed: IAutoMovieHumanLimbGoal,
+        t: number,
+      ): IAutoMovieHumanLimbGoal {
         if (touch) return t === reachTime || (seated && t === leaveTime)
           ? { ...placed, touch: true }
           : placed;
@@ -495,11 +503,19 @@ export function stages(
           bend: AutoMovieCoreVector3.add(placed.bend, shift),
         };
       }
-      function adjusted(source: HumanReachTrajectoryRead): HumanReachTrajectoryRead {
-        function read(now: IAutoMovieMotionHumanPosture, t: number): IAutoMovieHumanLimbGoal {
+      function adjusted(
+        source: HumanReachTrajectoryRead,
+      ): HumanReachTrajectoryRead {
+        function read(
+          now: IAutoMovieMotionHumanPosture,
+          t: number,
+        ): IAutoMovieHumanLimbGoal {
           return adjust(source(now, t), t);
         }
-        function observe(now: IAutoMovieMotionHumanPosture, t: number): IGoalRead {
+        function observe(
+          now: IAutoMovieMotionHumanPosture,
+          t: number,
+        ): IGoalRead {
           const result: IGoalRead = observeHumanReach(source, now, t);
           return result.success ? { ...result, value: adjust(result.value, t) } : result;
         }
@@ -565,7 +581,9 @@ export function stages(
     // Each stage is reached and left at rest, so its ends are stops.
     keys: [
       ...new Set([
-        ...holds.flatMap(({ start, end }: IHumanReachTrajectoryHold): number[] => [
+        ...holds.flatMap((
+          { start, end }: IHumanReachTrajectoryHold,
+        ): number[] => [
           start,
           end,
         ]),

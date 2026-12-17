@@ -525,7 +525,8 @@ export namespace AutoMovieCoreCompositionContact {
         marks.push(body.allocated(wrench.origin, allocated));
 
       // Shortfall beyond the allocator's admitted optimisation error.
-        const admitted: number = 1e-6 * Math.max(1, norm(wrench.requested.force));
+        const admitted: number = 1e-6 *
+          Math.max(1, norm(wrench.requested.force));
         if (norm(wrench.residual.force) > admitted)
         marks.push(body.shortfall(tip, wrench.residual.force));
       }
@@ -540,7 +541,12 @@ export namespace AutoMovieCoreCompositionContact {
     IAutoMovieMark[] | null
   >;
 
-  function markRange(path: string, value: number, reason: string, fix: string): IAutoMovieConstraintError {
+  function markRange(
+    path: string,
+    value: number,
+    reason: string,
+    fix: string,
+  ): IAutoMovieConstraintError {
     return {
       domain: "constraint",
       kind: "range",
@@ -632,7 +638,8 @@ export namespace AutoMovieCoreCompositionContact {
     );
     return (t: number): boolean => {
       let kind: IAutoMoviePhysicalOwnershipEvent["kind"] | undefined;
-      for (const event of history) if (event.time <= t + 1e-9) kind = event.kind;
+      for (const event of history)
+        if (event.time <= t + 1e-9) kind = event.kind;
       return kind === "dynamic";
     };
   }

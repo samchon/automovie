@@ -75,7 +75,10 @@ export function prepareThighMeetsTrunk(
         const bound = HumanColliderBound(shape);
         const centre = AutoMovieCoreVector3.add(
           shape.transform.position,
-          AutoMovieCoreQuaternion.rotateVector(shape.transform.rotation, bound.centre),
+          AutoMovieCoreQuaternion.rotateVector(
+            shape.transform.rotation,
+            bound.centre,
+          ),
         );
         const arm = AutoMovieCoreVector3.add(
           AutoMovieCoreVector3.subtract(segment.pose.position, hip),
@@ -112,7 +115,8 @@ export function prepareThighMeetsTrunk(
           ),
         };
         for (const pair of segment.pairs) {
-          const gap: number = pair.contact(pose, pair.pose).distance + AutoMovieCoreFilmTolerance.SELF;
+          const gap: number = pair.contact(pose, pair.pose).distance +
+            AutoMovieCoreFilmTolerance.SELF;
           if (!(gap > 0)) return 0;
           safe = Math.min(safe, gap / pair.speed);
         }
@@ -124,7 +128,10 @@ export function prepareThighMeetsTrunk(
       let step: number = advance(angle);
       while (angle < range) {
         if (step >= range - angle) return range;
-        const next: number = Math.min(range, angle + Math.max(step, CRAWL_CHAIN_RESOLUTION));
+        const next: number = Math.min(
+          range,
+          angle + Math.max(step, CRAWL_CHAIN_RESOLUTION),
+        );
         if (next <= angle) return angle;
         const back: number = advance(next);
         // The two clear neighbourhoods must meet. A positive reading

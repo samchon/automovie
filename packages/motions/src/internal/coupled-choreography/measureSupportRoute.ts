@@ -12,11 +12,10 @@ import { admitHumanNumericRange } from "../human-refusal-diagnostics/admitHumanN
 import type { IMotionLocomotion } from "../motion-compiler/composition/IMotionLocomotion";
 import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import { IDENTITY } from "../reference-frames/IDENTITY";
-import { locomoteSupportWalk } from "./locomoteSupportWalk";
 import { SUPPORT_WALK_DURATION } from "./SUPPORT_WALK_DURATION";
-import { supportWalkCadence } from "./supportWalkCadence";
 import { SUPPORT_WALK_SPEED } from "./SUPPORT_WALK_SPEED";
-
+import { locomoteSupportWalk } from "./locomoteSupportWalk";
+import { supportWalkCadence } from "./supportWalkCadence";
 
 /** Measure the entry's straight route without placing it on a clock. */
 export function measureSupportRoute(
@@ -47,10 +46,12 @@ export function measureSupportRoute(
   const floorFrame: ReturnType<ReturnType<typeof AutoMovieMotionHumanFrame.prepareAt>> = AutoMovieMotionHumanFrame.prepareAt(context, {
     target: { type: "site", site: "soleLeft" },
   })(0);
-  if (!floorFrame.success) return withContactWarnings(floorFrame, duration, aheadFrame);
+  if (!floorFrame.success)
+    return withContactWarnings(floorFrame, duration, aheadFrame);
   const floor: number = floorFrame.value.position.y;
   const cadence = supportWalkCadence(context, duration.value);
-  if (!cadence.success) return withContactWarnings(cadence, duration, aheadFrame, floorFrame);
+  if (!cadence.success)
+    return withContactWarnings(cadence, duration, aheadFrame, floorFrame);
   const route: IAutoMovieMotionHumanStep.IMeasureLocomote = {
     ...cadence.value,
     mode: "walk",
@@ -58,7 +59,13 @@ export function measureSupportRoute(
     speed: SUPPORT_WALK_SPEED,
     armSwing: 0,
   };
-  return withContactWarnings({
-    success: true, value: locomoteSupportWalk(context, route),
-  }, duration, aheadFrame, floorFrame);
+  return withContactWarnings(
+    {
+      success: true,
+      value: locomoteSupportWalk(context, route),
+    },
+    duration,
+    aheadFrame,
+    floorFrame,
+  );
 }

@@ -14,7 +14,9 @@ import type {
   IAutoMovieRestFrame,
 } from "@automovie/interface";
 
-type ClampPreparedJoint = (rotation: IAutoMovieQuaternion) => IAutoMovieJointPose;
+type ClampPreparedJoint = (
+  rotation: IAutoMovieQuaternion,
+) => IAutoMovieJointPose;
 
 interface IBodyClampCache {
   readonly poseResolution: IAutoMovieMotionHumanBody["poseResolution"];

@@ -7,7 +7,9 @@ import type { AutoMovieHumanNativeScaleProfile } from "../../../generation/body/
  *
  * @param scale Any `(station) => [a, b]` scale.
  */
-export function humanNativeScaleProfileOf(scale: (station: number) => AutoMovieVector2Tuple): AutoMovieHumanNativeScaleProfile.IScale | null {
+export function humanNativeScaleProfileOf(
+  scale: (station: number) => AutoMovieVector2Tuple,
+): AutoMovieHumanNativeScaleProfile.IScale | null {
   const carried: Partial<AutoMovieHumanNativeScaleProfile.IScale> = scale as Partial<AutoMovieHumanNativeScaleProfile.IScale>;
   return typeof carried.jet === "function" &&
     Array.isArray(carried.breaks) &&

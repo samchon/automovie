@@ -197,7 +197,11 @@ export function createConstructionProfile(
     faces: records.map(
       (record: ICreateConstructionProfilePiece): IAutoMovieSolidSurface => record.surface,
     ),
-    kept: (face: number, u: number, v: number): ReturnType<IAutoMovieSolidAtlas["kept"]> => {
+    kept: (
+      face: number,
+      u: number,
+      v: number,
+    ): ReturnType<IAutoMovieSolidAtlas["kept"]> => {
       const current: ICreateConstructionProfilePiece | undefined = records[face];
       return {
         success: true,
@@ -238,7 +242,9 @@ export function createConstructionProfile(
     surfaces,
     originals,
     phase: createConstructionProfilePhase(source, definition),
-    section: (station: number): IAutoMovieResult<readonly string[], IAutoMovieGeometryError, null> => {
+    section: (
+      station: number,
+    ): IAutoMovieResult<readonly string[], IAutoMovieGeometryError, null> => {
       if (
         station < 1000 * definition.domain.start ||
         station > 1000 * definition.domain.end

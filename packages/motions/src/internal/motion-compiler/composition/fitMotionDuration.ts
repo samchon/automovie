@@ -47,7 +47,9 @@ export function fitMotionDuration<Value extends object>(
   const { base, ...options }: IFittedStepBinding = bind(fit.value);
   const result: ReturnType<typeof compose> = compose(context, {
     clocks: [clock.value],
-    parts: [fit.success ? base : { success: false, value: base, errors: fit.errors }],
+    parts: [
+      fit.success ? base : { success: false, value: base, errors: fit.errors },
+    ],
     ...options,
   });
   const warnings: typeof fit.warnings = fit.warnings;

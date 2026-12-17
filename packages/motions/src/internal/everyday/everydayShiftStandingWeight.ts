@@ -6,8 +6,8 @@ import type {
   IAutoMovieMotionHumanShiftStandingWeight,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanAuthoring } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanBalance } from "../../primitives/human/authoring/balance/AutoMovieMotionHumanBalance";
+import { AutoMovieMotionHumanAuthoring } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanPhases } from "../../primitives/human/authoring/timing/AutoMovieMotionHumanPhases";
 import { admitHumanNumericRange } from "../human-refusal-diagnostics/admitHumanNumericRange";
 import { humanValidationFailure } from "../human-refusal-diagnostics/humanValidationFailure";
@@ -42,7 +42,8 @@ export function everydayShiftStandingWeight(
         ...(axis === "hold" ? {} : { open: "minimum" as const }),
       },
     );
-    if (!admitted.success) return humanValidationFailure(context, admitted.errors);
+    if (!admitted.success)
+      return humanValidationFailure(context, admitted.errors);
   }
   const shift: ReturnType<typeof AutoMovieMotionHumanBalance.lateralShift> =
     AutoMovieMotionHumanBalance.lateralShift(context, by);

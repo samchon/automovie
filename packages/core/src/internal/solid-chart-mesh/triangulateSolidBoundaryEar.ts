@@ -21,7 +21,9 @@ export function triangulateSolidBoundaryEar(
   const a: ITriangulateSolidBoundaryCorner =
     corners[working[(at + working.length - 1) % working.length]!]!;
   const b: ITriangulateSolidBoundaryCorner = corners[working[at]!]!;
-  const c: ITriangulateSolidBoundaryCorner = corners[working[(at + 1) % working.length]!]!;
+  const c: ITriangulateSolidBoundaryCorner = corners[working[(at +
+    1) %
+    working.length]!]!;
   if (
     a.id === b.id ||
     b.id === c.id ||
@@ -67,7 +69,10 @@ export function triangulateSolidBoundaryEar(
       orientSolidChart(a.point, b.point, candidate.point) < 0 ||
       orientSolidChart(b.point, c.point, candidate.point) < 0 ||
       orientSolidChart(c.point, a.point, candidate.point) < 0;
-    if (!outside || !triangulateSolidBoundarySeparable(a, c, candidate, period, indexed, phaseLimit))
+    if (
+      !outside ||
+      !triangulateSolidBoundarySeparable(a, c, candidate, period, indexed, phaseLimit)
+    )
       return false;
   }
   return true;

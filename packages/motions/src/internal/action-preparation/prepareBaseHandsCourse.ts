@@ -87,11 +87,13 @@ export function prepareBaseHandsCourse(
     if (held.success) holds.push(held.value);
     else errors.push(...held.errors);
   }
-  if (errors.length > 0) return { success: false, value: null, errors, warnings };
+  if (errors.length > 0)
+    return { success: false, value: null, errors, warnings };
   const { body, entry }: IAutoMovieMotionHumanActionContext = context;
   const enteredPose: ReturnType<ReturnType<typeof prepareHumanBeneathObservation>> =
     prepareHumanBeneathObservation(context)(0);
-  if (!enteredPose.success) return withContactWarnings(enteredPose, { warnings });
+  if (!enteredPose.success)
+    return withContactWarnings(enteredPose, { warnings });
   warnings.push(...(enteredPose.warnings ?? []));
   const pose: IAutoMovieMotionHumanPosture = enteredPose.value;
   const bones: IAutoMovieResolvedBones = preparePoseBones(body)(entry.pose);
@@ -168,7 +170,8 @@ export function prepareBaseHandsCourse(
       admitStationary(context, subject, reader, horizon ?? clock.end);
     if (!fixed.success) errors.push(...fixed.errors);
   }
-  if (errors.length > 0) return { success: false, value: null, errors, warnings };
+  if (errors.length > 0)
+    return { success: false, value: null, errors, warnings };
 
   const setHand: ReturnType<typeof prepareHangHands> = prepareHangHands(body);
   const grips: readonly IAutoMovieHumanLimbGoal[] = holds.map(
@@ -195,7 +198,9 @@ export function prepareBaseHandsCourse(
     0,
     -1,
   );
-  const shifts: readonly IShift[] = windows.map(({ hold, start, end }): IShift => {
+  const shifts: readonly IShift[] = windows.map((
+    { hold, start, end },
+  ): IShift => {
     const from: IAutoMovieHumanLimbGoal = hold === 0 ? initial[spare] : grips[hold - 1]!;
     const into: IAutoMovieHumanLimbGoal = grips[hold + 1]!;
     const point: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(into.point, from.point);
@@ -321,7 +326,11 @@ function bindHold(
   target: IAutoMovieMotionFrameTarget,
   i: number,
 ): IAutoMovieResult<IHandhold, IAutoMovieMotionError, null> {
-  if (target.type === "site" && target.entity !== undefined && target.entity !== context.subject) {
+  if (
+    target.type === "site" &&
+    target.entity !== undefined &&
+    target.entity !== context.subject
+  ) {
     const read: IAutoMovieMotionHumanPropReader | undefined =
       readers.get(target.entity) ?? readHumanFrameProp(context, target.entity);
     if (
@@ -361,7 +370,8 @@ function admitStationary(
   const fixed: boolean = reader.restsThrough?.(context.offset + end) ?? (
     motion === undefined && point === undefined && poseAt === undefined &&
     mounted === undefined && worn === undefined && held === undefined && soft === undefined &&
-    tracks === undefined && (articulate === undefined || hasArticulations === false)
+    tracks === undefined && (articulate === undefined ||
+      hasArticulations === false)
   );
   if (fixed) return { success: true, value: undefined };
   return humanValidationFailure(context, [
@@ -384,7 +394,9 @@ function firstHand(
     context,
   );
   for (const side of ["left", "right"] as const) {
-    if (entered(side, ({ subject, point }: IAutoMovieMotionHumanContactWindowPropSupport): boolean =>
+    if (entered(side, (
+      { subject, point }: IAutoMovieMotionHumanContactWindowPropSupport,
+    ): boolean =>
       subject === first.subject && point === first.site,
     )) return { success: true, value: side };
   }

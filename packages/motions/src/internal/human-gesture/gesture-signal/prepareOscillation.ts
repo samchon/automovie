@@ -22,6 +22,7 @@ export function prepareOscillation(cycles: number): (u: number) => number {
   > = AutoMovieCoreMotionSampling.prepareMinimumJerk();
   return (u: number): number => {
     if (u <= 0 || u >= 1) return 0;
-    return Math.sin(turn * u) * Math.min(share(u / 0.15), share((1 - u) / 0.15));
+    return Math.sin(turn * u) *
+      Math.min(share(u / 0.15), share((1 - u) / 0.15));
   };
 }

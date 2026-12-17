@@ -193,7 +193,8 @@ export function prepareSoftBodyIntegrator(
     declaredState ? state : null,
   );
   const anchoredMass: Float64Array<ArrayBuffer> = new Float64Array(count);
-  const declared: IAutoMovieSoftCompliance | null = lattice?.solver.compliance ?? null;
+  const declared: IAutoMovieSoftCompliance | null = lattice?.solver.compliance ??
+    null;
   const valence: Int32Array<ArrayBuffer> | null =
     lattice === null || declared !== null ? null : new Int32Array(count);
   const restLength: Float64Array<ArrayBuffer> | null = lattice === null
@@ -277,7 +278,9 @@ export function prepareSoftBodyIntegrator(
     | null = tethers === null
       ? null
       : prepareSoftBodyTethers(lattice!, tethers);
-  function buildTethers(mass: Float64Array<ArrayBufferLike>): ISoftBodyTethered {
+  function buildTethers(
+    mass: Float64Array<ArrayBufferLike>,
+  ): ISoftBodyTethered {
     const { root, length }: ISoftBodyTetherState = tether!(mass);
     return { root, project: prepareProjectSoftBodyTethers(root, length) };
   }
@@ -334,7 +337,12 @@ export function prepareSoftBodyIntegrator(
       };
     }
     const open: ReturnType<typeof prepareIndexedClothSelfContact> = topology === null
-      ? prepareSoftClothSelfContact({ columns, rows, thickness: contact.thickness, friction })
+      ? prepareSoftClothSelfContact({
+          columns,
+          rows,
+          thickness: contact.thickness,
+          friction,
+        })
       : prepareIndexedClothSelfContact({
           count,
           triangles: topology.triangles,
@@ -344,7 +352,10 @@ export function prepareSoftBodyIntegrator(
           thickness: contact.thickness,
           friction,
         });
-    return (moment: IndexedClothMoment) => prepareClothContactSweep(open(), moment);
+    return (moment: IndexedClothMoment) => prepareClothContactSweep(
+      open(),
+      moment,
+    );
   }
   const projectContacts: ReturnType<typeof prepareSoftBodyContactProjection> =
     prepareSoftBodyContactProjection(domain.colliders);
@@ -420,7 +431,9 @@ export function prepareSoftBodyIntegrator(
         ),
       );
 
-  return (first: IAutoMovieSoftBodyBoundarySample | null): ISoftBodyIntegrator => {
+  return (
+    first: IAutoMovieSoftBodyBoundarySample | null,
+  ): ISoftBodyIntegrator => {
     if (!declaredState) throw undeclaredSoftBodyState(domain, state);
     if (skinned !== null && first === null)
     throw new Error(

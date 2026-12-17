@@ -1,5 +1,5 @@
-import type { IHumanConstructionPhaseTimer } from "./IHumanConstructionPhaseTimer";
 import type { IHumanConstructionProfile } from "../construction-profile/IHumanConstructionProfile";
+import type { IHumanConstructionPhaseTimer } from "./IHumanConstructionPhaseTimer";
 
 /**
  * Create a lightweight stack-based exclusive phase timer bound to an optional

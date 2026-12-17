@@ -31,7 +31,12 @@ export function unwrapHumanSkin(
   size: number,
   texel: number,
 ): IHumanSkinUnwrap {
-  const charts: IHumanSkinCharts = segmentHumanSkinCharts(positions, corners, physical, groups);
+  const charts: IHumanSkinCharts = segmentHumanSkinCharts(
+    positions,
+    corners,
+    physical,
+    groups,
+  );
   const { count, chart, frames }: IHumanSkinCharts = charts;
   const fine: Uint8Array = new Uint8Array(count);
   const low: Float64Array = new Float64Array(2 * count).fill(Infinity);
@@ -39,7 +44,10 @@ export function unwrapHumanSkin(
 
   function place(v: number, c: number, axis: number): number {
     const at: number = 9 * c + 3 * axis;
-    return positions[3 * v]! * frames[at]! + positions[3 * v + 1]! * frames[at + 1]! +
+    return positions[3 *
+      v]! * frames[at]! + positions[3 * v +
+      1]! * frames[at +
+      1]! +
       positions[3 * v + 2]! * frames[at + 2]!;
   }
 
@@ -63,10 +71,16 @@ export function unwrapHumanSkin(
   function fits(coarse: number): boolean {
     for (let c: number = 0; c < count; ++c) {
       density[c] = fine[c] === 1 ? 1 / texel : coarse;
-      widths[c] = Math.ceil((high[2 * c]! - low[2 * c]!) * density[c]!) + 2 * GUTTER;
-      heights[c] = Math.ceil((high[2 * c + 1]! - low[2 * c + 1]!) * density[c]!) + 2 * GUTTER;
+      widths[c] =
+        Math.ceil((high[2 * c]! - low[2 * c]!) * density[c]!) + 2 * GUTTER;
+      heights[c] =
+        Math.ceil((high[2 * c + 1]! - low[2 * c + 1]!) * density[c]!) + 2 * GUTTER;
     }
-    const [width, height]: [number, number] = packHumanSkinBoxes(widths, heights, places);
+    const [width, height]: [number, number] = packHumanSkinBoxes(
+      widths,
+      heights,
+      places,
+    );
     return width <= size && height <= size;
   }
 
@@ -88,7 +102,10 @@ export function unwrapHumanSkin(
     origins[i] = places[i]! + GUTTER - low[i]! * density[i >> 1]!;
 
   const total: number = positions.length / 3;
-  const sources: number[] = Array.from({ length: total }, (_: unknown, v: number): number => v);
+  const sources: number[] = Array.from(
+    { length: total },
+    (_: unknown, v: number): number => v,
+  );
   const uvs: number[] = new Array<number>(2 * total).fill(0);
   const home: Int32Array = new Int32Array(total).fill(-1);
   const copies: Map<number, number> = new Map();
@@ -110,11 +127,20 @@ export function unwrapHumanSkin(
     }
     indices[i] = split;
     for (let axis: number = 0; axis < 2; ++axis)
-      uvs[2 * split + axis] = (origins[2 * c + axis]! + place(v, c, axis) * density[c]!) / size;
+      uvs[2 * split +
+        axis] =
+        (origins[2 * c +
+        axis]! +
+        place(v, c, axis) * density[c]!) / size;
   }
   return {
-    size, charts, sources: Int32Array.from(sources), indices,
-    uvs: Float32Array.from(uvs), density, origins,
+    size,
+    charts,
+    sources: Int32Array.from(sources),
+    indices,
+    uvs: Float32Array.from(uvs),
+    density,
+    origins,
   };
 }
 

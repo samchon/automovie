@@ -30,7 +30,8 @@ export function prepareHumanoidSurfaceRayExit(
   centre.x = parentPosition.x + centre.x;
   centre.y = parentPosition.y + centre.y;
   centre.z = parentPosition.z + centre.z;
-  if (shape.kind === "sphere") return prepareHumanoidSurfaceSphereExit(centre, shape.radius);
+  if (shape.kind === "sphere")
+    return prepareHumanoidSurfaceSphereExit(centre, shape.radius);
   const rotation: IAutoMovieQuaternion = multiply(
     frame.rotation,
     shape.transform.rotation,

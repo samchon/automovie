@@ -115,7 +115,9 @@ export function humanHeadInnerPartsOf(
     // Locate the aperture along the exposed wing. Its medial limit is the
     // original dorsal wall at this level, not the sagittal midline.
     const contact: number = ala[0]?.contact ?? 0;
-    const lateral: number = contact + f.nostrilCentre[1]! * (plan.noseWidth - contact);
+    const lateral: number = contact +
+      f.nostrilCentre[1]! * (plan.noseWidth -
+      contact);
     const nostril: [number, number, number] = [
       medial[0] + (centre[0] - medial[0]) * lateral / plan.noseWidth,
       m.subnasale[1],

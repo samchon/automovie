@@ -28,7 +28,11 @@ export function readRingFrameTargetOffset(
   const angle: number = 2 * Math.PI * share.value;
   const centre: typeof target.of = target.of;
   let site: IAutoMovieAffordance | undefined;
-  if (target.radius === undefined && centre.type === "site" && centre.entity !== undefined) {
+  if (
+    target.radius === undefined &&
+    centre.type === "site" &&
+    centre.entity !== undefined
+  ) {
     const bound: ReturnType<typeof readHumanPropBinding> =
       readHumanPropBinding({ prop: context.prop }, centre.entity);
     if (!bound.success) return bound;

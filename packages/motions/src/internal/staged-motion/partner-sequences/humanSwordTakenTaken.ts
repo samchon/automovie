@@ -127,7 +127,8 @@ export const humanSwordTakenTaken: IStagedBladeLaw<IAutoMovieMotionHumanSwordPar
         hold: end,
         retract: 0,
       }, context.offset);
-      if (!phrase.success) return withContactWarnings(phrase, placed, ending, binding);
+      if (!phrase.success)
+        return withContactWarnings(phrase, placed, ending, binding);
       const planned: ReturnType<typeof planStrikingBlade> = planStrikingBlade(
         context,
         {

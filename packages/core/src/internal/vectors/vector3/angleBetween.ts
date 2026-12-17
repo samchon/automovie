@@ -15,6 +15,9 @@ import { length } from "./length";
  *
  * Port of Godot `Vector3::angle_to` (MIT, `core/math/vector3.h`, 8bcb7986fa).
  */
-export function angleBetween(a: IAutoMovieVector3, b: IAutoMovieVector3): number {
+export function angleBetween(
+  a: IAutoMovieVector3,
+  b: IAutoMovieVector3,
+): number {
   return Math.atan2(length(cross(a, b)), dot(a, b));
 }

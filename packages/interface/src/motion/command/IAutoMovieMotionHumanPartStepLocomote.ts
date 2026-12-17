@@ -2,7 +2,9 @@ import type { IAutoMovieMotionError } from "../../errors/IAutoMovieMotionError";
 import type { IAutoMovieMotionHumanStep } from "../human/foot/IAutoMovieMotionHumanStep";
 
 /** Fit steps to an admitted travel window and retain any playable stance on refusal. */
-export interface IAutoMovieMotionHumanPartStepLocomote<Instant extends string = string> {
+export interface IAutoMovieMotionHumanPartStepLocomote<
+  Instant extends string = string,
+> {
   /** Fit the requested gait on the reached action. */
   readonly type: "stepLocomote";
 

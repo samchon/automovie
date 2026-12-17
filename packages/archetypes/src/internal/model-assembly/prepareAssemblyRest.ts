@@ -71,7 +71,9 @@ export function prepareAssemblyRest<M extends Readonly<Record<string, AutoMovieA
   const surfaces: Record<string, AutoMovieArchetypeFriction.Material> = {};
   // One member at a time, through its own key, so the key and its ids stay
   // correlated in `Ids<M>`.
-  function absorb<K extends keyof M & string>(key: K): AutoMovieArchetype.IAdmission<null> {
+  function absorb<K extends keyof M & string>(
+    key: K,
+  ): AutoMovieArchetype.IAdmission<null> {
     const member: M[K] = members[key];
     const placement: IAutoMovieTransform = member.placement;
     if (key.length === 0 || key.includes("/"))

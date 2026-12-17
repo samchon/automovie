@@ -10,7 +10,9 @@ import { humanBodyLawSurface } from "./humanBodyLawSurface";
 export function humanBodyLawRealize(
   params: IAutoMovieHumanParameters,
 ): ReturnType<HumanSurfaceReader> {
-  const definition: ReturnType<typeof humanBodyLawDefine> = humanBodyLawDefine(params);
+  const definition: ReturnType<typeof humanBodyLawDefine> = humanBodyLawDefine(
+    params,
+  );
   if (!definition.success) return definition;
   return { ...definition, value: humanBodyLawSurface(definition.value) };
 }

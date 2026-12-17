@@ -1,4 +1,3 @@
-
 /**
  * The options `automovie check` admits, written `--<name>`, as `parseArgs`
  * reads them; the command takes no other. Every text option is read as a

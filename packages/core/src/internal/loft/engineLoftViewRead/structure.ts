@@ -10,7 +10,9 @@ const OK_STRUCTURE: IAutoMovieResult<null, IAutoMovieGeometryError> =
   Object.freeze({ success: true, value: null });
 
 /** Admit the declared station domain and its cap supports. */
-export function structure(source: IAutoMovieLoftViewSource.ISource): IAutoMovieResult<null, IAutoMovieGeometryError> {
+export function structure(
+  source: IAutoMovieLoftViewSource.ISource,
+): IAutoMovieResult<null, IAutoMovieGeometryError> {
   const d0: number = source.domain[0];
   const d1: number = source.domain[1];
   const caps: IAutoMovieLoftViewSource.ISource["caps"] = source.caps;
@@ -35,7 +37,10 @@ export function structure(source: IAutoMovieLoftViewSource.ISource): IAutoMovieR
         return refuseGeometry("surface", "A present cap has no unique declared domain endpoint.");
       seenUpper = true;
     } else {
-      return refuseGeometry("surface", "A present cap has no unique declared domain endpoint.");
+      return refuseGeometry(
+        "surface",
+        "A present cap has no unique declared domain endpoint.",
+      );
     }
     if (entry.span === null) {
       if (entry.near !== null)

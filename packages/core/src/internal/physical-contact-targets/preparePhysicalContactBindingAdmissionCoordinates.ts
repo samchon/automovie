@@ -7,7 +7,10 @@ import { preparePhysicalContactTargetBones } from "./preparePhysicalContactTarge
  * A row selects the chains that can move its relationships. Their joint-axis
  * counts are fixed, and self-avoidance selects all of them unconditionally.
  */
-export function preparePhysicalContactBindingAdmissionCoordinates(body: PhysicalContactBindingAdmissionBody, hasSelf: boolean): PhysicalContactBindingAdmissionCoordinates {
+export function preparePhysicalContactBindingAdmissionCoordinates(
+  body: PhysicalContactBindingAdmissionBody,
+  hasSelf: boolean,
+): PhysicalContactBindingAdmissionCoordinates {
   const joints = deferPhysicalContactPreparation(() =>
     body.profile.joints.map((joint) => ({
       child: joint.child,

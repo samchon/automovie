@@ -35,9 +35,13 @@ export function prepareSupportTranslation(
     const displacement: Partial<IAutoMovieVector3> = {};
     const all: readonly ("x" | "y" | "z")[] = ["x", "y", "z"];
     function accept(axis: "x" | "y" | "z", amount: number): boolean {
-      if (index[axis] === undefined) return Math.abs(amount) <= HUMAN_BODY_FIT_BAND;
+      if (index[axis] === undefined)
+        return Math.abs(amount) <=
+        HUMAN_BODY_FIT_BAND;
       const earlier: number | undefined = displacement[axis];
-      if (earlier !== undefined) return Math.abs(earlier - amount) <= HUMAN_BODY_FIT_BAND;
+      if (earlier !== undefined)
+        return Math.abs(earlier - amount) <=
+        HUMAN_BODY_FIT_BAND;
       displacement[axis] = amount;
       return true;
     }
@@ -45,11 +49,16 @@ export function prepareSupportTranslation(
       const error: readonly number[] = opening.misses.goals[k]!;
       const axes: readonly ("x" | "y" | "z")[] = target.axes ?? all;
       if (target.bound !== undefined) return undefined;
-      for (let j: number = target.on === undefined ? axes.length : 0; j < error.length; ++j)
+      for (
+        let j: number = target.on === undefined ? axes.length : 0;
+        j < error.length;
+        ++j
+      )
         if (Math.abs(error[j]!) > HUMAN_BODY_FIT_BAND) return undefined;
       if (target.on !== undefined || axes.length === 0) continue;
       if (target.frame === undefined) {
-        for (const [j, axis] of axes.entries()) if (!accept(axis, -error[j]!)) return undefined;
+        for (const [j, axis] of axes.entries())
+          if (!accept(axis, -error[j]!)) return undefined;
       } else {
         if (axes.length !== 3 || new Set(axes).size !== 3) return undefined;
         const local: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
@@ -58,7 +67,8 @@ export function prepareSupportTranslation(
           target.frame.rotation,
           local,
         );
-        for (const axis of all) if (!accept(axis, world[axis])) return undefined;
+        for (const axis of all)
+          if (!accept(axis, world[axis])) return undefined;
       }
     }
     if (opening.touching.length !== 0)

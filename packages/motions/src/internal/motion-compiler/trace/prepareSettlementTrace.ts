@@ -16,12 +16,20 @@ export function prepareSettlementTrace(
   { trace, address, slot, generation, nextSettlement, causes }: IMotionSettlementBinding,
   start: number,
   end: number,
-): (skipped: boolean, settlementCause?: MotionSettlementCause) => IMotionSettlementReport {
+): (
+  skipped: boolean,
+  settlementCause?: MotionSettlementCause,
+) => IMotionSettlementReport {
   const interval: readonly [number, number] = [start, end];
   let attempt: number = 0;
-  return (skipped: boolean, settlementCause?: MotionSettlementCause): IMotionSettlementReport => {
+  return (
+    skipped: boolean,
+    settlementCause?: MotionSettlementCause,
+  ): IMotionSettlementReport => {
     const execution: IMotionAddress = {
-      ...address, stage: "settlement", placementAttempt: address.attempt,
+      ...address,
+      stage: "settlement",
+      placementAttempt: address.attempt,
       attempt: nextSettlement?.() ?? attempt++,
     };
     const result: IMotionExecution = { execution, slot, generation, interval };
@@ -47,7 +55,10 @@ export function prepareSettlementTrace(
       filtered(time: number): void {
         observeMotionTrace(trace, { ...result, type: "filtered", ordinal: sourceOrdinal++, filmTime: time, interval });
       },
-      errors(errors: readonly IAutoMovieMotionError[], previewDuration?: number): void {
+      errors(
+        errors: readonly IAutoMovieMotionError[],
+        previewDuration?: number,
+      ): void {
         const previewEnd: number | undefined = previewDuration !== undefined &&
           Number.isFinite(previewDuration) && previewDuration > 0 && end > start
           ? Math.min(end, start + previewDuration)

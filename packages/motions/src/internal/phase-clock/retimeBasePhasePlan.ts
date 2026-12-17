@@ -41,7 +41,9 @@ export function retimeBasePhasePlan(
   const opening: IBasePhaseKey = keys[0]!;
   const closing: IBasePhaseKey = keys[keys.length - 1]!;
   const contacts: IAutoMovieMotionHumanContactWindow[] = plan.contacts.map(
-    (contact: IAutoMovieMotionHumanContactWindow): IAutoMovieMotionHumanContactWindow => ({
+    (
+      contact: IAutoMovieMotionHumanContactWindow,
+    ): IAutoMovieMotionHumanContactWindow => ({
       ...contact,
       start: toShare(contact.start, true),
       end: toShare(contact.end, false),
@@ -81,7 +83,9 @@ export function retimeBasePhasePlan(
   function retime(
     read: IAutoMovieMotionHumanActionPlan.Read,
   ): IAutoMovieMotionHumanActionPlan.Read {
-    return (...[t, projection, evaluation]: Parameters<IAutoMovieMotionHumanActionPlan.Read>): ReturnType<IAutoMovieMotionHumanActionPlan.Read> =>
+    return (
+      ...[t, projection, evaluation]: Parameters<IAutoMovieMotionHumanActionPlan.Read>
+    ): ReturnType<IAutoMovieMotionHumanActionPlan.Read> =>
       read(clock.at(t), projection, evaluation);
   }
 

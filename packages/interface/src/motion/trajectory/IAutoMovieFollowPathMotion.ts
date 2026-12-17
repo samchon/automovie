@@ -1,6 +1,6 @@
 import type { IAutoMovieVector3 } from "../../geometry/primitive/IAutoMovieVector3";
-import type { AutoMoviePathGround } from "./AutoMoviePathGround";
 import type { IAutoMovieMotion } from "../schedule/IAutoMovieMotion";
+import type { AutoMoviePathGround } from "./AutoMoviePathGround";
 
 /** Data and callback contracts shared by the FollowPathMotion operations. */
 export namespace IAutoMovieFollowPathMotion {

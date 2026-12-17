@@ -1,4 +1,7 @@
-import type { IAutoMovieGarmentFabric, IAutoMovieGeometryError } from "@automovie/interface";
+import type {
+  IAutoMovieGarmentFabric,
+  IAutoMovieGeometryError,
+} from "@automovie/interface";
 
 import type { AutoMovieCoreGarmentRetention as Retention } from "../../garment/AutoMovieCoreGarmentRetention";
 import { validateGarmentFabric } from "../garment-fabric/validateGarmentFabric";
@@ -11,7 +14,17 @@ export function prepareGarmentRetention(
   band: Retention.IBand,
 ): Retention.Result<Retention.IPrepared> {
   const errors: IAutoMovieGeometryError[] = validateGarmentFabric(fabric);
-  for (const key of ["length", "width", "radius", "maxStrain", "maxClearance", "segments"] as const) {
+  for (
+    const key of
+    [
+      "length",
+      "width",
+      "radius",
+      "maxStrain",
+      "maxClearance",
+      "segments",
+    ] as const
+  ) {
     const value: number = band[key];
     if (!(Number.isFinite(value) && (key === "segments" ? Number.isSafeInteger(value) && value >= 3 :
         key === "maxStrain" || key === "maxClearance" ? value >= 0 : value > 0)))
@@ -33,14 +46,19 @@ export function prepareGarmentRetention(
   // The resultant on one arc is the difference of its two tangent forces.
   // Its magnitude approaches tension times angle under refinement. The
   // vector sum around the cylinder is zero even under positive pressure.
-  const tension: number = width * stretch * yarnStress(fabric[band.direction], stretch ** 2);
+  const tension: number = width *
+    stretch *
+    yarnStress(fabric[band.direction], stretch ** 2);
   const radial: number = 2 * segments * tension * Math.sin(Math.PI / segments);
   const pressure: number = tension / (radius * width);
   if (!(mass > 0 && [mass, tension, radial, pressure].every(Number.isFinite)))
     return refuseGeometry("measurement", "Unrepresentable band mass or load");
   return { success: true, value: {
     material: fabric.id, mass, strain, clearance, tension, radial, pressure,
-    advance: (state: Retention.IState, interval: Retention.IInterval): Retention.Result<Retention.IObservation> =>
+    advance: (
+      state: Retention.IState,
+      interval: Retention.IInterval,
+    ): Retention.Result<Retention.IObservation> =>
       advanceBand(mass, width, radial, state, interval),
   } };
 }

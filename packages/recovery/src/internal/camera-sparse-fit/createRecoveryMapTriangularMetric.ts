@@ -85,7 +85,10 @@ export function createRecoveryMapTriangularMetric(
         for (let previous: number = 0; previous < axis; previous++)
           value -= triangular[previous]![axis]! * right[previous]!;
         right[axis] = value / triangular[axis]![axis]!;
-        if (triangular[axis]![axis] === 0 || isRecoveryCameraArithmeticOverflow(right[axis]!))
+        if (
+          triangular[axis]![axis] === 0 ||
+          isRecoveryCameraArithmeticOverflow(right[axis]!)
+        )
           return null;
       }
       for (let column: number = 0; column < cameraWidth; column++)
@@ -97,7 +100,10 @@ export function createRecoveryMapTriangularMetric(
       for (let previous: number = 0; previous < axis; previous++)
         value -= camera[previous]![axis]! * cameraRight[previous]!;
       cameraRight[axis] = value / camera[axis]![axis]!;
-      if (camera[axis]![axis] === 0 || isRecoveryCameraArithmeticOverflow(cameraRight[axis]!))
+      if (
+        camera[axis]![axis] === 0 ||
+        isRecoveryCameraArithmeticOverflow(cameraRight[axis]!)
+      )
         return null;
     }
     const indices: number[] = Array.from(

@@ -18,5 +18,8 @@ export function motionMannerTimeResult(
   if (fixed !== undefined) for (const name of fixed) clock.time(name);
   if (modifiers.tempo === 1 && modifiers.hold === 1)
     return { success: true, value: clock };
-  return motionClockStretch(clock, prepareMotionMannerSpanFactor(modifiers, spans));
+  return motionClockStretch(
+    clock,
+    prepareMotionMannerSpanFactor(modifiers, spans),
+  );
 }

@@ -72,7 +72,11 @@ export function prepareTether(
       reason: "the prepared cord accepts vertical motion only",
       fix: "use a vertical root velocity",
     }, context.offset + start, entry.root), entered, pivot);
-  if (velocity.y > 0 && velocity.y ** 2 / (2 * AutoMovieCoreGravity.STANDARD) > anchor.y - entry.root.y)
+  if (
+    velocity.y > 0 &&
+    velocity.y ** 2 / (2 *
+    AutoMovieCoreGravity.STANDARD) > anchor.y - entry.root.y
+  )
     return withContactWarnings(refuseHumanMotion({
       kind: "reach", axis: "anchor", value: props.anchor,
       reason: "the rising virtual root crosses above the anchor",
@@ -149,7 +153,9 @@ export function prepareTether(
   }
   return withContactWarnings({ ...pivot, value: prepared }, entered);
 
-  function elastic(state: IPrepareHumanFlightTetherState): IPrepareHumanFlightTetherElastic {
+  function elastic(
+    state: IPrepareHumanFlightTetherState,
+  ): IPrepareHumanFlightTetherElastic {
     const advance: ReturnType<typeof AutoMovieCoreMotionOscillator.prepareAdvance> =
       AutoMovieCoreMotionOscillator.prepareAdvance({
         frequency,
@@ -164,7 +170,8 @@ export function prepareTether(
       return { extension: equilibrium + value.y, speed: rate.y };
     }
     const tension: number = state.extension + drag * state.speed;
-    const acceleration: number = AutoMovieCoreGravity.STANDARD - omegaSquared * tension;
+    const acceleration: number = AutoMovieCoreGravity.STANDARD -
+      omegaSquared * tension;
     const lowest: number = crossing(state.speed, acceleration, -1);
     return { read, lowest, release };
 
@@ -193,9 +200,20 @@ export function prepareTether(
   function recapture(leaving: IPrepareHumanFlightTetherState): number {
     // In free flight x + (c/k)v is a parabola starting at its zero.
     // The cord can pull again only on the extended side of its slack length.
-    const next: number = (-2 * (leaving.speed + drag * AutoMovieCoreGravity.STANDARD)) / AutoMovieCoreGravity.STANDARD;
-    if (leaving.extension + next * (leaving.speed + (AutoMovieCoreGravity.STANDARD / 2) * next) >= 0) return next;
-    return (Math.sqrt(Math.max(0, leaving.speed ** 2 - 2 * AutoMovieCoreGravity.STANDARD * leaving.extension)) - leaving.speed) / AutoMovieCoreGravity.STANDARD;
+    const next: number = (-2 *
+      (leaving.speed +
+      drag * AutoMovieCoreGravity.STANDARD)) /
+      AutoMovieCoreGravity.STANDARD;
+    if (
+      leaving.extension + next * (leaving.speed +
+      (AutoMovieCoreGravity.STANDARD /
+      2) * next) >=
+      0
+    )
+      return next;
+    return (Math.sqrt(Math.max(0, leaving.speed ** 2 - 2 * AutoMovieCoreGravity.STANDARD * leaving.extension)) -
+      leaving.speed) /
+      AutoMovieCoreGravity.STANDARD;
   }
 
   function crossing(value: number, rate: number, direction: -1 | 1): number {
@@ -206,7 +224,11 @@ export function prepareTether(
       return t > 0 && direction * slope > 0 ? t : Infinity;
     }
     const phase: number = Math.atan2(rate + decay * value, damped * value);
-    const angle: number = (phase - direction * (Math.PI / 2) + 2 * Math.PI) % (2 * Math.PI);
+    const angle: number = (phase - direction * (Math.PI /
+      2) +
+      2 * Math.PI) %
+      (2 *
+      Math.PI);
     return (angle === 0 ? 2 * Math.PI : angle) / damped;
   }
 }

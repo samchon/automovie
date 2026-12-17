@@ -2,7 +2,9 @@ import type { IAutoMovieMotionError } from "../../errors/IAutoMovieMotionError";
 import type { IAutoMovieMotionHumanBase } from "../human/authoring/IAutoMovieMotionHumanBase";
 
 /** Fit the rider to a moving deck or a runner trajectory. */
-export interface IAutoMovieMotionHumanPartGlide<Instant extends string = string> {
+export interface IAutoMovieMotionHumanPartGlide<
+  Instant extends string = string,
+> {
   /** Bind the path only when the glide is reached. */
   readonly type: "glide";
 

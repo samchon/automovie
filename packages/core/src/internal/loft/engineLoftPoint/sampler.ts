@@ -34,7 +34,9 @@ export function sampler(
     const surface: IAutoMovieSolidSurface = solid.surface;
     return {
       success: true,
-      value(t: number): IAutoMovieResult<AutoMovieVector3Tuple, IAutoMovieGeometryError, null> {
+      value(
+        t: number,
+      ): IAutoMovieResult<AutoMovieVector3Tuple, IAutoMovieGeometryError, null> {
         if (!Number.isFinite(t)) return refuseLoftPhase(t);
         // A borrowed solid point can be overwritten by the next phase.
         // Keep the same per-sample ownership as native loft readers.
@@ -43,6 +45,7 @@ export function sampler(
       },
     };
   }
-  if (chain.basis !== "spline" || present(chain)) return whole(chain, s, phaseWeights);
+  if (chain.basis !== "spline" || present(chain))
+    return whole(chain, s, phaseWeights);
   return lazy(chain, s, phaseWeights);
 }

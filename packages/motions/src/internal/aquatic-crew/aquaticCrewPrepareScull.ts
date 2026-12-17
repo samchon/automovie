@@ -188,7 +188,9 @@ export function aquaticCrewPrepareScull<Link extends string>(
       values,
       order,
     );
-    function locate(error: IAutoMovieConstraintError): IAutoMovieConstraintError {
+    function locate(
+      error: IAutoMovieConstraintError,
+    ): IAutoMovieConstraintError {
       return {
         ...error,
         location: { ...error.location, subject: hull.entity.id, filmTime },

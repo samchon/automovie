@@ -31,7 +31,9 @@ export function preparePhysicalContactTargetRowsSelf(
   const pairs: BindSelfRow[] = [];
   if (!fixed.selfAvoidance) return { shapeCount: shapes.length, pairs };
   const prepared: (ReturnType<typeof preparePhysicalGeometryShape> | undefined)[] = [];
-  function geometryAt(index: number): ReturnType<typeof preparePhysicalGeometryShape> {
+  function geometryAt(
+    index: number,
+  ): ReturnType<typeof preparePhysicalGeometryShape> {
     prepared[index] ??= preparePhysicalGeometryShape(fixed.geometry, {
       body: fixed.body,
       ...shapes[index]!,
@@ -66,7 +68,9 @@ export function preparePhysicalContactTargetRowsSelf(
               contact(poses[left]!, poses[right]!, 0)?.separation ?? 0,
             ),
           ],
-          linearize: (poses: IAutoMoviePoses): PhysicalContactTargetRowsPoseRead<number[]> => {
+          linearize: (
+            poses: IAutoMoviePoses,
+          ): PhysicalContactTargetRowsPoseRead<number[]> => {
             const firstPose: IAutoMovieRigidTransform = poses[left]!;
             const secondPose: IAutoMovieRigidTransform = poses[right]!;
             const model = linearize(

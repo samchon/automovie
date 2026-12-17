@@ -24,9 +24,27 @@ export function readHumanLashFrame(
   if (!readHumanLashTangent(positions, root.edge, root.weight, out)) return 0;
   const [p, q]: readonly [number, number] = root.posterior;
   const w: number = root.posteriorWeight;
-  const vx: number = out[0]! - (positions[3 * p]! + w * (positions[3 * q]! - positions[3 * p]!));
-  const vy: number = out[1]! - (positions[3 * p + 1]! + w * (positions[3 * q + 1]! - positions[3 * p + 1]!));
-  const vz: number = out[2]! - (positions[3 * p + 2]! + w * (positions[3 * q + 2]! - positions[3 * p + 2]!));
+  const vx: number = out[0]! -
+    (positions[3 *
+    p]! +
+    w * (positions[3 *
+    q]! -
+    positions[3 *
+    p]!));
+  const vy: number = out[1]! -
+    (positions[3 * p +
+    1]! +
+    w * (positions[3 * q +
+    1]! -
+    positions[3 * p +
+    1]!));
+  const vz: number = out[2]! -
+    (positions[3 * p +
+    2]! +
+    w * (positions[3 * q +
+    2]! -
+    positions[3 * p +
+    2]!));
   const tx: number = out[3]!;
   const ty: number = out[4]!;
   const tz: number = out[5]!;

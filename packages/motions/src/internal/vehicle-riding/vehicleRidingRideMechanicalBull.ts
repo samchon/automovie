@@ -39,7 +39,11 @@ export function vehicleRidingRideMechanicalBull(
       clocks: [clock.value],
       operands: [
         { type: "ride", props: { ...seat, posture: "astride" } },
-        { type: "gripOn", beneath: true, props: { target: handle, side: hand, time: "handleHeld", take: false } },
+        {
+          type: "gripOn",
+          beneath: true,
+          props: { target: handle, side: hand, time: "handleHeld", take: false },
+        },
       ],
     }),
     clock,

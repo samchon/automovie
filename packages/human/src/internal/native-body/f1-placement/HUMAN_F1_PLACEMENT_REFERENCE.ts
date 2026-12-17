@@ -1,6 +1,5 @@
-
-import type { IAutoMovieHumanF1Placement } from "../f1-contracts/IAutoMovieHumanF1Placement";
 import { humanSegmentFrameWorld } from "../../kinematics/segment-frame/humanSegmentFrameWorld";
+import type { IAutoMovieHumanF1Placement } from "../f1-contracts/IAutoMovieHumanF1Placement";
 import { HUMAN_F1_PLACING_CHAIN } from "../f1-placing/HUMAN_F1_PLACING_CHAIN";
 
 /** The frames of the reference pose: the chain at its own rotations. */

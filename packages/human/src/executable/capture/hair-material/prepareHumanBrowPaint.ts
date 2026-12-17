@@ -1,12 +1,14 @@
-import type { IAutoMovieColor, IAutoMovieHumanPreparedSkin } from "@automovie/interface";
+import type {
+  IAutoMovieColor,
+  IAutoMovieHumanPreparedSkin,
+} from "@automovie/interface";
 import type { IAutoMovieRenderModelInstance } from "@automovie/render";
 import * as THREE from "three";
-
-import { prepareHumanDrawSource } from "../prepareHumanDrawSource";
 
 import type { IHumanBrowPaint } from "../../../internal/brow-appearance/IHumanBrowPaint";
 import { humanHairTint } from "../../../internal/hair-material/humanHairTint";
 import { readPreparedMeshBuffers } from "../../../internal/skin-rig/archive/readPreparedMeshBuffers";
+import { prepareHumanDrawSource } from "../prepareHumanDrawSource";
 import type { IHumanBrowBinding } from "./IHumanBrowBinding";
 import type { IHumanBrowPainter } from "./IHumanBrowPainter";
 import type { IHumanBrowPiece } from "./IHumanBrowPiece";
@@ -37,18 +39,28 @@ export function prepareHumanBrowPaint(
 
   function collect(): void {
     const body: THREE.Object3D | undefined = instance.model.parts.get("body");
-    if (!(body instanceof THREE.Mesh)) throw new Error("Missing drawn body for brow paint.");
+    if (!(body instanceof
+      THREE.Mesh))
+      throw new Error("Missing drawn body for brow paint.");
     const found: IHumanBrowPiece[] = [];
     for (const mesh of [body, ...body.children]) {
-      if (mesh !== body && mesh.userData.automovieMorphRegion !== true) continue;
-      if (!(mesh instanceof THREE.Mesh) || !(mesh.material instanceof THREE.MeshStandardMaterial))
+      if (mesh !== body && mesh.userData.automovieMorphRegion !== true)
+        continue;
+      if (
+        !(mesh instanceof
+        THREE.Mesh) ||
+        !(mesh.material instanceof
+        THREE.MeshStandardMaterial)
+      )
         throw new Error("Brow paint requires a single physical skin surface.");
       const base: THREE.Color = mesh.material.color;
       const source: unknown = readSource(mesh.geometry);
       const attribute: THREE.BufferAttribute | THREE.InterleavedBufferAttribute =
         mesh.geometry.getAttribute("color");
-      if (!mesh.material.vertexColors || !(attribute instanceof THREE.BufferAttribute)
-        || attribute.itemSize !== 3 || !(attribute.array instanceof Float32Array)
+      if (!mesh.material.vertexColors || !(attribute instanceof
+        THREE.BufferAttribute)
+        || attribute.itemSize !== 3 || !(attribute.array instanceof
+          Float32Array)
         || !(base.r > 0 && base.g > 0 && base.b > 0))
         throw new Error("Brow paint requires linear RGB skin factors with a positive base.");
       if (source !== undefined && !(source instanceof Int32Array))
@@ -70,8 +82,15 @@ export function prepareHumanBrowPaint(
       const prior: IHumanBrowBinding | undefined = active.find(
         (entry: IHumanBrowBinding): boolean => entry.paint.side === paint.side,
       );
-      if (prior?.paint.vertices === paint.vertices && prior.paint.coverage === paint.coverage) {
-        result.push(prior.paint.color === paint.color ? prior : { paint, slots: prior.slots });
+      if (
+        prior?.paint.vertices === paint.vertices &&
+        prior.paint.coverage === paint.coverage
+      ) {
+        result.push(
+          prior.paint.color === paint.color
+            ? prior
+            : { paint, slots: prior.slots },
+        );
         continue;
       }
       if (paint.coverage.length !== paint.vertices.length)
@@ -82,12 +101,16 @@ export function prepareHumanBrowPaint(
       for (let i: number = 0; i < paint.vertices.length; ++i) {
         const vertex: number = paint.vertices[i]!;
         if (!same) {
-          count ??= (readPreparedMeshBuffers(prepared.bodyMesh)?.positions ?? prepared.bodyMesh.positions).length / 3;
+          count ??=
+            (readPreparedMeshBuffers(prepared.bodyMesh)?.positions ??
+            prepared.bodyMesh.positions).length / 3;
           if (vertex >= count || (i > 0 && vertex <= paint.vertices[i - 1]!))
             throw new RangeError("Invalid sparse brow vertex order.");
         }
         const amount: number = paint.coverage[i]!;
-        if (!(amount >= 0 && amount <= 1)) throw new RangeError("Invalid brow coverage.");
+        if (!(amount >= 0 &&
+          amount <= 1))
+          throw new RangeError("Invalid brow coverage.");
         visible ||= amount > 0;
       }
       if (same && prior !== undefined && prior.slots.length > 0) {
@@ -106,7 +129,8 @@ export function prepareHumanBrowPaint(
       let j: number = 0;
       for (const vertex of left) {
         while (j < right.length && right[j]! < vertex) ++j;
-        if (right[j] === vertex) throw new RangeError("Overlapping brow paint.");
+        if (right[j] === vertex)
+          throw new RangeError("Overlapping brow paint.");
       }
     }
     if (pending.size === 0) return result;
@@ -122,13 +146,16 @@ export function prepareHumanBrowPaint(
         }
       } else for (let local: number = 0; local < piece.source.length; ++local) {
         const vertex: number = piece.source[local]!;
-        const row: [IHumanBrowBinding, number] | undefined = pending.get(vertex);
+        const row: [IHumanBrowBinding, number] | undefined = pending.get(
+          vertex,
+        );
         if (row === undefined) continue;
         row[0].slots.push([piece, local, row[1]]);
         seen.add(vertex);
       }
     }
-    if (seen.size !== pending.size) throw new RangeError("A brow vertex has no drawn skin.");
+    if (seen.size !== pending.size)
+      throw new RangeError("A brow vertex has no drawn skin.");
     return result;
   }
 
@@ -145,9 +172,19 @@ export function prepareHumanBrowPaint(
         output[offset + 1] = input[offset + 1]!;
         output[offset + 2] = input[offset + 2]!;
       } else {
-        output[offset] = (1 - alpha) * input[offset]! + alpha * tint.r / piece.base.r;
-        output[offset + 1] = (1 - alpha) * input[offset + 1]! + alpha * tint.g / piece.base.g;
-        output[offset + 2] = (1 - alpha) * input[offset + 2]! + alpha * tint.b / piece.base.b;
+        output[offset] =
+          (1 -
+          alpha) * input[offset]! + alpha * tint.r / piece.base.r;
+        output[offset +
+          1] =
+          (1 -
+          alpha) * input[offset +
+          1]! + alpha * tint.g / piece.base.g;
+        output[offset +
+          2] =
+          (1 -
+          alpha) * input[offset +
+          2]! + alpha * tint.b / piece.base.b;
       }
       // One bounded pending interval even if several edits precede a draw.
       const attribute: THREE.BufferAttribute = piece.attribute;
@@ -168,15 +205,21 @@ export function prepareHumanBrowPaint(
 
   return {
     apply(paints: readonly IHumanBrowPaint[]): void {
-      if (disposed || instance.disposed) throw new Error("Brow paint is no longer active.");
-      if (paints.length > 2 || (paints.length === 2 && paints[0]!.side === paints[1]!.side))
+      if (disposed || instance.disposed)
+        throw new Error("Brow paint is no longer active.");
+      if (
+        paints.length > 2 || (paints.length === 2 && paints[0]!.side === paints[1]!.side)
+      )
         throw new RangeError("Expected at most one paint per brow.");
       const next: IHumanBrowBinding[] = bind(paints);
       for (const entry of active)
-        if (!next.some((value: IHumanBrowBinding): boolean => value.slots === entry.slots))
+        if (
+          !next.some((value: IHumanBrowBinding): boolean => value.slots === entry.slots)
+        )
           write(entry, null);
       for (const entry of next)
-        if (!active.includes(entry) && entry.slots.length > 0) write(entry, humanHairTint(entry.paint.color));
+        if (!active.includes(entry) && entry.slots.length > 0)
+          write(entry, humanHairTint(entry.paint.color));
       active = next;
     },
     dispose(): void {

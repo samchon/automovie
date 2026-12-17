@@ -65,7 +65,9 @@ export function prepareHumanWalkGround(
     value: { height, left: left.value, right: right.value },
   };
 
-  function prepareSide(side: AutoMovieHumanSide): IAutoMovieResult<IHumanWalkGroundFoot, IAutoMovieMotionError, null> {
+  function prepareSide(
+    side: AutoMovieHumanSide,
+  ): IAutoMovieResult<IHumanWalkGroundFoot, IAutoMovieMotionError, null> {
     const { body, entry }: IAutoMovieMotionHumanActionContext = context;
     const { ankle, rotation, planted } = entry.feet[side];
     if (!planted)
@@ -103,7 +105,11 @@ export function prepareHumanWalkGround(
       value: { place },
     };
 
-    function place(near: IAutoMovieVector3, yaw: number, time: number): IAutoMovieResult<Omit<IHumanWalkPrint, "side" | "yaw">, IAutoMovieMotionError, null> {
+    function place(
+      near: IAutoMovieVector3,
+      yaw: number,
+      time: number,
+    ): IAutoMovieResult<Omit<IHumanWalkPrint, "side" | "yaw">, IAutoMovieMotionError, null> {
       const fit: ReturnType<typeof AutoMovieCoreMotionFoothold.find> =
         AutoMovieCoreMotionFoothold.find({
           near,
@@ -112,7 +118,11 @@ export function prepareHumanWalkGround(
           ground: support,
           radius: 0,
         });
-      const report: (finding: NonNullable<typeof fit.warnings>[number]) => IAutoMovieMotionError = (finding: NonNullable<typeof fit.warnings>[number]): IAutoMovieMotionError =>
+      const report: (
+        finding: NonNullable<typeof fit.warnings>[number],
+      ) => IAutoMovieMotionError = (
+        finding: NonNullable<typeof fit.warnings>[number],
+      ): IAutoMovieMotionError =>
         toHumanMotionError({
           kind: "affordance",
           axis: "ground",

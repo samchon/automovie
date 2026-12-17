@@ -18,7 +18,10 @@ export function prepareHumanCurveResult(
   context?: Pick<IAutoMovieMotionHumanActionContext, "subject" | "offset">,
   rootStops: boolean = false,
 ): IAutoMovieResult<IAutoMovieMotionHumanPreparedCurve, IAutoMovieMotionError, null> {
-  const read: ReturnType<typeof prepareHumanKeyReader> = prepareHumanKeyReader(channel, context);
+  const read: ReturnType<typeof prepareHumanKeyReader> = prepareHumanKeyReader(
+    channel,
+    context,
+  );
   if (!read.success) return read;
   const curve: IAutoMovieMotionHumanPreparedCurve | null =
     channel.type === "rotation"

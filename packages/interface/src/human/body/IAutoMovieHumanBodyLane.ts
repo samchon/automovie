@@ -1,25 +1,25 @@
 import type { IAutoMovieConstructionNode } from "../../construction/assembly/IAutoMovieConstructionNode";
 import type { IAutoMovieLoftChain } from "../../construction/assembly/IAutoMovieLoftChain";
 import type { IAutoMovieLoftContract } from "../../construction/assembly/IAutoMovieLoftContract";
-import type { IAutoMovieSolidBody } from "../../construction/solid/IAutoMovieSolidBody";
 import type { IAutoMovieViewPart } from "../../construction/chart/IAutoMovieViewPart";
+import type { IAutoMovieSolidBody } from "../../construction/solid/IAutoMovieSolidBody";
 import type { IAutoMovieGeometryError } from "../../errors/IAutoMovieGeometryError";
 import type { IAutoMovieResult } from "../../errors/IAutoMovieResult";
 import type { AutoMovieVector3Tuple } from "../../geometry/primitive/AutoMovieVector3Tuple";
-import type { IAutoMovieHumanArmBones } from "../skeleton/IAutoMovieHumanArmBones";
-import type { IAutoMovieHumanArmWalk } from "../limb/IAutoMovieHumanArmWalk";
-import type { IAutoMovieHumanBodyTree } from "./IAutoMovieHumanBodyTree";
-import type { IAutoMovieHumanDigitWalk } from "../limb/IAutoMovieHumanDigitWalk";
-import type { IAutoMovieHumanFootPart } from "../limb/IAutoMovieHumanFootPart";
 import type { IAutoMovieHumanHandAttachment } from "../construction/IAutoMovieHumanHandAttachment";
-import type { IAutoMovieHumanHeadLane } from "../head/IAutoMovieHumanHeadLane";
-import type { IAutoMovieHumanLegBones } from "../skeleton/IAutoMovieHumanLegBones";
-import type { IAutoMovieHumanLegWalk } from "../limb/IAutoMovieHumanLegWalk";
 import type { IAutoMovieHumanNamedSource } from "../construction/IAutoMovieHumanNamedSource";
 import type { IAutoMovieHumanSourceDefinition } from "../construction/IAutoMovieHumanSourceDefinition";
 import type { IAutoMovieHumanSourceRealization } from "../construction/IAutoMovieHumanSourceRealization";
+import type { IAutoMovieHumanHeadLane } from "../head/IAutoMovieHumanHeadLane";
+import type { IAutoMovieHumanArmWalk } from "../limb/IAutoMovieHumanArmWalk";
+import type { IAutoMovieHumanDigitWalk } from "../limb/IAutoMovieHumanDigitWalk";
+import type { IAutoMovieHumanFootPart } from "../limb/IAutoMovieHumanFootPart";
+import type { IAutoMovieHumanLegWalk } from "../limb/IAutoMovieHumanLegWalk";
 import type { IAutoMovieHumanToePart } from "../limb/IAutoMovieHumanToePart";
 import type { IAutoMovieHumanTrunkBuild } from "../parameters/IAutoMovieHumanTrunkBuild";
+import type { IAutoMovieHumanArmBones } from "../skeleton/IAutoMovieHumanArmBones";
+import type { IAutoMovieHumanLegBones } from "../skeleton/IAutoMovieHumanLegBones";
+import type { IAutoMovieHumanBodyTree } from "./IAutoMovieHumanBodyTree";
 
 /**
  * Original limb/head inputs, attachment folds and production-tree results,
@@ -89,7 +89,9 @@ export namespace IAutoMovieHumanBodyLane {
     /** Actual digit factory keys; enumeration does not evaluate their geometry. */
     digitNames: readonly string[];
     /** Prepare just this actual digit original; other digits are not evaluated. */
-    digit(name: string): IAutoMovieResult<IDigit | undefined, IAutoMovieGeometryError, null>;
+    digit(
+      name: string,
+    ): IAutoMovieResult<IDigit | undefined, IAutoMovieGeometryError, null>;
 
     /** The toes, each with its web's fold onto the forefoot. */
     toes: IToe[];

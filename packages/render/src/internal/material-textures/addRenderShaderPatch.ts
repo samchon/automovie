@@ -29,17 +29,27 @@ export function addRenderShaderPatch(
   for (const binding of SHADER_BINDINGS.get(material) ?? []) {
     const uniforms: IAutoMovieRenderMaterialShaderSource["uniforms"] | undefined =
       binding.uniforms.deref();
-    if (uniforms === undefined || binding.renderer.deref() === undefined) continue;
-    const staged: IAutoMovieRenderMaterialShaderSource["uniforms"] = { ...uniforms };
+    if (uniforms === undefined || binding.renderer.deref() === undefined)
+      continue;
+    const staged: IAutoMovieRenderMaterialShaderSource["uniforms"] = {
+      ...uniforms,
+    };
     for (const name of binding.added) delete staged[name];
     // Isolate writes to existing cells without cloning textures or other GPU resources.
-    for (const [name, cell] of Object.entries(staged)) staged[name] = { ...cell };
-    const retained: IAutoMovieRenderMaterialShaderSource["uniforms"] = { ...staged };
-    const added: string[] = bindShaderUniforms({
-      vertexShader: binding.vertexShader,
-      fragmentShader: binding.fragmentShader,
-      uniforms: staged,
-    }, patches);
+    for (const [name, cell] of Object.entries(staged))
+      staged[name] =
+      { ...cell };
+    const retained: IAutoMovieRenderMaterialShaderSource["uniforms"] = {
+      ...staged,
+    };
+    const added: string[] = bindShaderUniforms(
+      {
+        vertexShader: binding.vertexShader,
+        fragmentShader: binding.fragmentShader,
+        uniforms: staged,
+      },
+      patches,
+    );
     publish.push((): void => {
       for (const name of Object.keys(uniforms))
         if (!Object.hasOwn(staged, name)) delete uniforms[name];

@@ -1,7 +1,9 @@
 import type { IAutoMovieMotionHumanTrace } from "../human/templates/interaction/IAutoMovieMotionHumanTrace";
 
 /** Follow a path through the requested contact window. */
-export interface IAutoMovieMotionHumanPartTraceAlong<Instant extends string = string> {
+export interface IAutoMovieMotionHumanPartTraceAlong<
+  Instant extends string = string,
+> {
   /** Bind the native operation when this instruction is reached. */
   readonly type: "traceAlong";
 

@@ -46,10 +46,20 @@ export function prepareGarmentSectionRanges(
       const base: number = 6 * node;
       if (bounds[base] === Infinity) return;
       const low: number = up.x * (bounds[base + x]! - center.x) +
-        up.y * (bounds[base + 1 + y]! - center.y) + up.z * (bounds[base + 2 + z]! - center.z);
+        up.y * (bounds[base +
+          1 +
+          y]! -
+          center.y) + up.z * (bounds[base +
+          2 +
+          z]! -
+          center.z);
       if (low > 0) return;
       const high: number = up.x * (bounds[base + 3 - x]! - center.x) +
-        up.y * (bounds[base + 4 - y]! - center.y) + up.z * (bounds[base + 5 - z]! - center.z);
+        up.y * (bounds[base + 4 -
+          y]! -
+          center.y) + up.z * (bounds[base + 5 -
+          z]! -
+          center.z);
       if (high <= 0) return;
       if (node >= leaves) {
         const start: number = (node - leaves) * size;

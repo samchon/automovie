@@ -1,11 +1,5 @@
 import type { IHumanHairDetail } from "./IHumanHairDetail";
 
-/** Distances in metres over which detail falls, and the guides and width left. */
-const START: number = 1;
-const END: number = 5;
-const DENSITY: number = 0.5;
-const WIDTH: number = 2;
-
 /**
  * Read a cut's level of detail at a camera distance.
  *
@@ -20,7 +14,18 @@ const WIDTH: number = 2;
  * @param distance Camera distance, metres.
  */
 export function readHumanHairDetail(distance: number): IHumanHairDetail {
-  if (!(distance >= 0)) throw new RangeError(`Expected a camera distance, got ${distance}.`);
-  const ratio: number = Math.min(1, Math.max(0, (distance - START) / (END - START)));
+  if (!(distance >=
+    0))
+    throw new RangeError(`Expected a camera distance, got ${distance}.`);
+  const ratio: number = Math.min(
+    1,
+    Math.max(0, (distance - START) / (END - START)),
+  );
   return { density: 1 + ratio * (DENSITY - 1), width: 1 + ratio * (WIDTH - 1) };
 }
+/** Distances in metres over which detail falls, and the guides and width left. */
+const START: number = 1;
+const END: number = 5;
+const DENSITY: number = 0.5;
+
+const WIDTH: number = 2;

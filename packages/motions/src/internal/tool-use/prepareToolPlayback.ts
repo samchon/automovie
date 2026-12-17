@@ -22,7 +22,9 @@ export function prepareToolPlayback<Plan extends IAutoMovieMotionHumanActionPlan
     ...props.plan,
     prepare: (): ReturnType<typeof mapPreparedHumanPlan> => mapPreparedHumanPlan(
       props.plan,
-      (prepared: IAutoMovieMotionHumanActionPlan): IAutoMovieMotionHumanActionPlan => ({
+      (
+        prepared: IAutoMovieMotionHumanActionPlan,
+      ): IAutoMovieMotionHumanActionPlan => ({
         ...prepared,
         preparePlaced: (
           person: IAutoMovieMotionHumanSegment.IPerson,

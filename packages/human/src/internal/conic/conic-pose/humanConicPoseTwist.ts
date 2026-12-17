@@ -29,9 +29,19 @@ import { humanConicPosePath } from "./humanConicPosePath";
  * @param carried A direction of the reference pose on run `k`, as that run's segment carries it to the pose.
  * @param stiff Whether run `k`'s segment has no axial turn on the run before it.
  */
-export function humanConicPoseTwist(reference: IAutoMovieHumanConicLoft.IFamily, posed: Pick<IAutoMovieHumanConicLoft.IFamily, "centres" | "halves" | "up">, carried: (run: number, direction: AutoMovieVector3Tuple) => AutoMovieVector3Tuple, stiff: (run: number) => boolean = (): boolean => false): IAutoMovieHumanConicLoft.IRoll | undefined {
+export function humanConicPoseTwist(
+  reference: IAutoMovieHumanConicLoft.IFamily,
+  posed: Pick<IAutoMovieHumanConicLoft.IFamily, "centres" | "halves" | "up">,
+  carried: (
+    run: number,
+    direction: AutoMovieVector3Tuple,
+  ) => AutoMovieVector3Tuple,
+  stiff: (run: number) => boolean = (): boolean => false,
+): IAutoMovieHumanConicLoft.IRoll | undefined {
   // A posed path the engine does not admit has no chart to read; the family is refused with the engine's own rule when it is lofted.
-  if (!AutoMovieCoreViewJointedPath.prepare(posed.centres, posed.halves).success)
+  if (
+    !AutoMovieCoreViewJointedPath.prepare(posed.centres, posed.halves).success
+  )
     return undefined;
   const [from, to]: IAutoMovieHumanConicPose.IPath[] = [
     humanConicPosePath(reference.centres, reference.halves),
@@ -69,11 +79,16 @@ export function humanConicPoseTwist(reference: IAutoMovieHumanConicLoft.IFamily,
       target[0] * frame.u[0] + target[1] * frame.u[1] + target[2] * frame.u[2],
     );
     const before: number = turned.at(-1) ?? 0;
-    const branch: number = angle + 2 * Math.PI * Math.round((before - angle) / (2 * Math.PI));
+    const branch: number = angle +
+      2 * Math.PI * Math.round((before - angle) / (2 * Math.PI));
     turned.push(Math.abs(branch) < NO_TWIST ? 0 : branch);
   }
   if (turned.every((angle: number): boolean => angle === 0)) return undefined;
-  for (let k: number = turned.length - 1; k > 0; --k) if (stiff(k)) turned[k - 1] = turned[k]!;
+  for (let k: number = turned.length -
+    1; k > 0; --k)
+    if (stiff(k))
+    turned[k -
+    1] = turned[k]!;
   const knots: number[] = [];
   const values: number[] = [];
   const eases: number[] = [];

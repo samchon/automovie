@@ -22,10 +22,36 @@ export function transportSkinFrame(
   for (let row: number = 0; row < 3; ++row) {
     const i: number = 3 * row;
     const x: number = jacobian[a + i]! + jacobian[b + i]! + jacobian[c + i]!;
-    const y: number = jacobian[a + i + 1]! + jacobian[b + i + 1]! + jacobian[c + i + 1]!;
-    const z: number = jacobian[a + i + 2]! + jacobian[b + i + 2]! + jacobian[c + i + 2]!;
-    frames[o + row] = x * tangent[p]! + y * tangent[p + 1]! + z * tangent[p + 2]!;
-    frames[o + 3 + row] = x * tangent[p + 3]! + y * tangent[p + 4]! + z * tangent[p + 5]!;
+    const y: number = jacobian[a +
+      i +
+      1]! +
+      jacobian[b +
+      i +
+      1]! +
+      jacobian[c +
+      i +
+      1]!;
+    const z: number = jacobian[a +
+      i +
+      2]! +
+      jacobian[b +
+      i +
+      2]! +
+      jacobian[c +
+      i +
+      2]!;
+    frames[o +
+      row] =
+      x * tangent[p]! + y * tangent[p +
+      1]! + z * tangent[p +
+      2]!;
+    frames[o +
+      3 +
+      row] =
+      x * tangent[p +
+      3]! + y * tangent[p +
+      4]! + z * tangent[p +
+      5]!;
   }
   const x: number = frames[o]!;
   const y: number = frames[o + 1]!;

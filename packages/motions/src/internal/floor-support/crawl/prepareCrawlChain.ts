@@ -299,7 +299,8 @@ export function prepareCrawlChain(
         Math.min(1, (l * l + thigh * thigh - shank * shank) / (2 * l * thigh)),
       ),
     ) * DEG;
-  const range: number = prepareHumanRangeLimit("leftUpperLeg")("flexion") ?? 120;
+  const range: number = prepareHumanRangeLimit("leftUpperLeg")("flexion") ??
+    120;
   const meets: (side: AutoMovieHumanSide) => (range: number) => number =
     prepareThighMeetsTrunk(body, upright, forward);
   const fold: number =

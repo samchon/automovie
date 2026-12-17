@@ -22,7 +22,11 @@ export function preparePnfHamstring(
     ["lying"],
   );
   if (!lying.success) return lying;
-  if (!context.entry.supports.some(({ part }: (typeof context.entry.supports)[number]): boolean => part === "back"))
+  if (
+    !context.entry.supports.some((
+    { part }: (typeof context.entry.supports)[number],
+  ): boolean => part === "back")
+  )
     return refuseHumanMotion({
       kind: "base", axis: "base", value: context.entry.base,
       reason: "the contract-relax stretch starts with the back supported",
@@ -83,20 +87,22 @@ export function preparePnfHamstring(
   return withContactWarnings(
     preparePnf(context, {
       clocks: [phases],
-      operands: [{
-        type: "poseKeys",
-        props: {
-          channels: [`${side}Leg`],
-          keys: [
-            { time: "start", posture },
-            { time: "reachEnd1", posture: isometric, stop: true },
-            { time: "relax", posture: isometric, stop: true },
-            { time: "reachEnd2", posture: final, stop: true },
-            { time: "release", posture: final, stop: true },
-            { time: "end", posture },
-          ],
+      operands: [
+        {
+          type: "poseKeys",
+          props: {
+            channels: [`${side}Leg`],
+            keys: [
+              { time: "start", posture },
+              { time: "reachEnd1", posture: isometric, stop: true },
+              { time: "relax", posture: isometric, stop: true },
+              { time: "reachEnd2", posture: final, stop: true },
+              { time: "release", posture: final, stop: true },
+              { time: "end", posture },
+            ],
+          },
         },
-      }],
+      ],
     }),
     clock,
   );

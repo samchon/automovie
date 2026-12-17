@@ -46,7 +46,9 @@ export function prepareSwungArms(
   );
   return mapHumanActionPlan(
     plan,
-    (source: IAutoMovieMotionHumanActionPlan): IAutoMovieMotionHumanActionPlan => {
+    (
+      source: IAutoMovieMotionHumanActionPlan,
+    ): IAutoMovieMotionHumanActionPlan => {
       const read: IAutoMovieMotionHumanActionPlan.Read = source.posture;
       const posture: IAutoMovieMotionHumanActionPlan.Read = (
         t: number,

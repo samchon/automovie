@@ -3,7 +3,11 @@ import type { IAutoMovieMotionHumanPerformanceState } from "@automovie/interface
 import type { IHumanCustody } from "./IHumanCustody";
 
 /** A second hand steadies the active holder. A new grip can take it over. */
-export function carrySelectedHumanCustodyGrip(has: IHumanCustody, grip: IAutoMovieMotionHumanPerformanceState.IGrip, place: number): void {
+export function carrySelectedHumanCustodyGrip(
+  has: IHumanCustody,
+  grip: IAutoMovieMotionHumanPerformanceState.IGrip,
+  place: number,
+): void {
   const { active, places } = has;
   if (
     active !== undefined &&

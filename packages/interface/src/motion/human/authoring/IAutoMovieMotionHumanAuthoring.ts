@@ -1,16 +1,16 @@
 import type { IAutoMovieMotionError } from "../../../errors/IAutoMovieMotionError";
 import type { IAutoMovieResult } from "../../../errors/IAutoMovieResult";
 import type { AutoMovieHumanoidBone } from "../../../skeleton/AutoMovieHumanoidBone";
+import type { IAutoMovieMotionHumanLimits } from "../law/IAutoMovieMotionHumanLimits";
+import type { IAutoMovieMotionHumanPrepared } from "../performance/IAutoMovieMotionHumanPrepared";
+import type { IAutoMovieMotionHumanPreparedPart } from "../performance/IAutoMovieMotionHumanPreparedPart";
+import type { IAutoMovieMotionHumanPhases } from "../timing/IAutoMovieMotionHumanPhases";
 import type { IAutoMovieMotionHumanAuthoringDrive } from "./IAutoMovieMotionHumanAuthoringDrive";
 import type { IAutoMovieMotionHumanAuthoringHold } from "./IAutoMovieMotionHumanAuthoringHold";
 import type { IAutoMovieMotionHumanAuthoringLaunch } from "./IAutoMovieMotionHumanAuthoringLaunch";
 import type { IAutoMovieMotionHumanAuthoringMount } from "./IAutoMovieMotionHumanAuthoringMount";
 import type { IAutoMovieMotionHumanAuthoringTool } from "./IAutoMovieMotionHumanAuthoringTool";
 import type { IAutoMovieMotionHumanAuthoringWear } from "./IAutoMovieMotionHumanAuthoringWear";
-import type { IAutoMovieMotionHumanLimits } from "../law/IAutoMovieMotionHumanLimits";
-import type { IAutoMovieMotionHumanPhases } from "../timing/IAutoMovieMotionHumanPhases";
-import type { IAutoMovieMotionHumanPrepared } from "../performance/IAutoMovieMotionHumanPrepared";
-import type { IAutoMovieMotionHumanPreparedPart } from "../performance/IAutoMovieMotionHumanPreparedPart";
 
 /**
  * Contracts for composing prepared human motion.

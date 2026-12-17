@@ -60,7 +60,10 @@ export namespace AutoMovieHumanDigitProfile {
     input: IAutoMovieHumanDigitProfile.IInput,
     params?: IHumanNailPlateParams,
   ): IAutoMovieHumanDigitProfile.IWindow[] {
-    return humanDigitProfileWindows(input, humanDigitProfilePlateOf(input, params));
+    return humanDigitProfileWindows(
+      input,
+      humanDigitProfilePlateOf(input, params),
+    );
   }
 
   /**
@@ -74,7 +77,10 @@ export namespace AutoMovieHumanDigitProfile {
     input: IAutoMovieHumanDigitProfile.IInput,
     params?: IHumanNailPlateParams,
   ): IAutoMovieHumanDigitProfile.INailResult {
-    return humanDigitProfileNail(input, humanDigitProfilePlateOf(input, params));
+    return humanDigitProfileNail(
+      input,
+      humanDigitProfilePlateOf(input, params),
+    );
   }
 
   /**

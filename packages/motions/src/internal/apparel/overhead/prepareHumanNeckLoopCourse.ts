@@ -73,7 +73,9 @@ function course<T>(
   const reader: IAutoMovieMotionHumanPropReader = context.prop(props.prop);
   const shapes: readonly IAutoMoviePhysicalShape[] = reader.prop.shapes ?? [];
   if (
-    shapes.length === 0 || reader.prop.hasArticulations === true || reader.prop.soft !== undefined
+    shapes.length === 0 ||
+      reader.prop.hasArticulations === true ||
+      reader.prop.soft !== undefined
   )
     return refuseHumanMotion(wardrobeFinding("opening", props.prop, "the loop needs collision shapes and a fixed aperture"));
   if (context.beneath?.length)
@@ -133,7 +135,8 @@ function course<T>(
     entry,
   );
   const carried: ReturnType<typeof wrist> = wrist(context, side);
-  if (!carried.success) return { ...carried, warnings: [...(retained.warnings ?? []), ...(carried.warnings ?? [])] };
+  if (!carried.success)
+    return { ...carried, warnings: [...(retained.warnings ?? []), ...(carried.warnings ?? [])] };
   const carrying: IAutoMovieRigidTransform = relative(carried.value);
   const assisted: ReturnType<typeof AutoMovieMotionHumanGrip.prepareAt> | undefined = bothHeld
     ? undefined
@@ -150,7 +153,8 @@ function course<T>(
           target: { type: "site", entity: props.prop, site: brace.id },
         },
       );
-  if (assisted?.success === false) return { ...assisted, warnings: [...(retained.warnings ?? []), ...(carried.warnings ?? []), ...(assisted.warnings ?? [])] };
+  if (assisted?.success === false)
+    return { ...assisted, warnings: [...(retained.warnings ?? []), ...(carried.warnings ?? []), ...(assisted.warnings ?? [])] };
   const sampled: IAutoMovieResult<IAutoMovieMotionHumanGrip.IHeld, IAutoMovieMotionError, null> | undefined =
     assisted === undefined ? undefined : assisted.value(0);
   const bracing: ReturnType<typeof wrist> | undefined = bothHeld
@@ -208,7 +212,11 @@ function course<T>(
     carriedSeat: sweeps.carried,
   };
   const admit: AdmitOverheadSpan = (phase, from, to, onRefusal): boolean => {
-    function clears(surface: string, sweep: IOverheadSweep, minimum: number): boolean {
+    function clears(
+      surface: string,
+      sweep: IOverheadSweep,
+      minimum: number,
+    ): boolean {
       return clearsOverheadOriginSpan(
         from,
         to,
@@ -232,7 +240,8 @@ function course<T>(
       clearance,
     },
   );
-  if (!placement.success) return { ...placement, warnings: [...warnings, ...(placement.warnings ?? [])] };
+  if (!placement.success)
+    return { ...placement, warnings: [...warnings, ...(placement.warnings ?? [])] };
   const stopped: IAutoMovieResult<T, IAutoMovieMotionError, null> =
     placement.value.stops(entry, handGap, admit, (path: IOverheadStops) =>
       fit({

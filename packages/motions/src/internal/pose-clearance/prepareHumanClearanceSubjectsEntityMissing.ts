@@ -1,6 +1,10 @@
 import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 
-export function prepareHumanClearanceSubjectsEntityMissing(id: string, performer: string, film: number): ReturnType<typeof refuseHumanMotion> {
+export function prepareHumanClearanceSubjectsEntityMissing(
+  id: string,
+  performer: string,
+  film: number,
+): ReturnType<typeof refuseHumanMotion> {
   return refuseHumanMotion({
     performer,
     kind: "participant",

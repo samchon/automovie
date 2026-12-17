@@ -31,7 +31,9 @@ export function prepareResolvePreparedChainFrames(
   const effectorOf: (lower: IAutoMovieChainBone) => IAutoMovieVector3 =
     AutoMovieCoreMotionPlanting.prepareResolvePreparedChainEffector(prepared);
   return {
-    frames: (joints: readonly IAutoMovieJointPose[]): IPrepareResolvePreparedChainFramesFrames => {
+    frames: (
+      joints: readonly IAutoMovieJointPose[],
+    ): IPrepareResolvePreparedChainFramesFrames => {
       const reading: IReading = read(joints);
       return {
         lower: reading.lower,

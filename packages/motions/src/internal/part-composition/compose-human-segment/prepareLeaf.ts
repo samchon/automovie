@@ -132,7 +132,8 @@ export function prepareLeaf(
     const seeds: Partial<
       Record<AutoMovieHumanLimb, IAutoMovieSwivelSeed | null>
     > = {};
-    const settledPlayback: boolean = near === undefined && anchors !== undefined;
+    const settledPlayback: boolean = near === undefined &&
+      anchors !== undefined;
     const carriedGoals: IAutoMovieMotionHumanPosture["limbs"] | undefined =
       settledPlayback ? undefined : {};
     const baked: IBakedCarry | undefined = settledPlayback

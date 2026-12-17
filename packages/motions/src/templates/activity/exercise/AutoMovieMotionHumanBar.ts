@@ -12,8 +12,6 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import type { AutoMovieMotionHumanBase } from "../../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
-import { AutoMovieMotionHumanFrame } from "../../../primitives/human/authoring/pose/AutoMovieMotionHumanFrame";
 import { BAR_HANG } from "../../../internal/exercise-bar/BAR_HANG";
 import { BAR_POSES } from "../../../internal/exercise-bar/BAR_POSES";
 import type { IBarRepetition } from "../../../internal/exercise-bar/IBarRepetition";
@@ -22,6 +20,8 @@ import { barStances } from "../../../internal/exercise-bar/barStances";
 import { admitHumanNumericRange } from "../../../internal/human-refusal-diagnostics/admitHumanNumericRange";
 import { compileMotionSequence } from "../../../internal/motion-compiler/composition/compileMotionSequence";
 import { withContactWarnings } from "../../../internal/partner-contact/withContactWarnings";
+import type { AutoMovieMotionHumanBase } from "../../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
+import { AutoMovieMotionHumanFrame } from "../../../primitives/human/authoring/pose/AutoMovieMotionHumanFrame";
 
 /**
  * Bar exercises over the hang planner ({@link AutoMovieMotionHumanBase.hang}):
@@ -358,7 +358,9 @@ export namespace AutoMovieMotionHumanBar {
     if (held && stay === true) return undefined;
     const feet: IAutoMovieResult<[IAutoMovieVector3, IAutoMovieVector3], IAutoMovieMotionError, null> =
       sole(context);
-    return feet.success ? { ...feet, value: barStances.feet(feet.value) } : feet;
+    return feet.success
+      ? { ...feet, value: barStances.feet(feet.value) }
+      : feet;
   }
 
   /** Both soles where the entry stands them, world metres. */
@@ -416,7 +418,10 @@ export namespace AutoMovieMotionHumanBar {
     > = prepareBarHang(context, {
       phases: [
         { name: "approach", length: stances[0]!.seconds, event: false, fixed: true },
-        ...stances.map(({ event }: IBarStance, i: number): IAutoMovieMotionHumanPhases.IPhase => ({
+        ...stances.map((
+          { event }: IBarStance,
+          i: number,
+        ): IAutoMovieMotionHumanPhases.IPhase => ({
           name: event,
           length: stances[i + 1]?.seconds ?? 0,
           fixed: true,
@@ -427,7 +432,9 @@ export namespace AutoMovieMotionHumanBar {
         type: "hang",
         props: {
           stances: stances.map(
-            ({ event, stance }: IBarStance): IAutoMovieMotionHumanBase.IHangStance<string> => ({
+            (
+              { event, stance }: IBarStance,
+            ): IAutoMovieMotionHumanBase.IHangStance<string> => ({
               ...stance,
               time: event,
             }),

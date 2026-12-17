@@ -30,7 +30,9 @@ import { humanLimbChain } from "./humanLimbChain";
 export function prepareHumanLimbPlacer(
   body: IAutoMovieMotionHumanBody,
   limb: AutoMovieHumanLimb,
-): (read: IHumanLimbRead) => AutoMovieCoreMotionKinematics.ISeededChainFitWorkspace {
+): (
+  read: IHumanLimbRead,
+) => AutoMovieCoreMotionKinematics.ISeededChainFitWorkspace {
   const fit: ReturnType<
     typeof AutoMovieCoreMotionKinematics.prepareSeededChainFitLimb
   > = AutoMovieCoreMotionKinematics.prepareSeededChainFitLimb(

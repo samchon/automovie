@@ -1,7 +1,7 @@
 import type {
-  IAutoMovieConstructionRealization as Realization,
   IAutoMovieSolidBody,
   IAutoMovieSolidSurface,
+  IAutoMovieConstructionRealization as Realization,
 } from "@automovie/interface";
 
 import type { IConstructionVertexTrace } from "./IConstructionVertexTrace";
@@ -22,12 +22,19 @@ export function prepareConstructionVertexReader(
   const faces: Map<string, number | null> = new Map();
   for (const [ordinal, face] of body.faces.entries())
     faces.set(face.chain, faces.has(face.chain) ? null : ordinal);
-  const authorities: ReturnType<typeof indexConstructionSurfaces> = indexConstructionSurfaces(surfaces);
+  const authorities: ReturnType<typeof indexConstructionSurfaces> = indexConstructionSurfaces(
+    surfaces,
+  );
   type Binding = Pick<Realization.IVertex, "owner" | "face" | "declaration" | "orientation">;
-  const owners: (Binding | null)[] = mesh.owners.map((name: string, owner: number): Binding | null => {
+  const owners: (Binding | null)[] = mesh.owners.map((
+    name: string,
+    owner: number,
+  ): Binding | null => {
     const face: number | null | undefined = faces.get(name);
     const authority: IAutoMovieSolidSurface | null | undefined = authorities.get(name);
-    if (face === undefined || face === null || !authority || trace.authorities[owner] !== authority)
+    if (
+      face === undefined || face === null || !authority || trace.authorities[owner] !== authority
+    )
       return null;
     return {
       owner, face, declaration: trace.sources.get(authority) ?? null,
@@ -37,14 +44,25 @@ export function prepareConstructionVertexReader(
     };
   });
   return (raw: number): Realization.IVertex | null => {
-    if (!Number.isSafeInteger(raw) || raw < 0 || raw >= mesh.positions.length / 3) return null;
+    if (
+      !Number.isSafeInteger(raw) ||
+      raw < 0 ||
+      raw >= mesh.positions.length / 3
+    )
+      return null;
     const start: number = 3 * raw;
     const bound: Binding | null | undefined = owners[mesh.coordinates[start]!];
     if (!bound) return null;
     return {
-      generation, raw, ...bound,
+      generation,
+      raw,
+      ...bound,
       chart: [mesh.coordinates[start + 1]!, mesh.coordinates[start + 2]!],
-      position: [mesh.positions[start]!, mesh.positions[start + 1]!, mesh.positions[start + 2]!],
+      position: [
+        mesh.positions[start]!,
+        mesh.positions[start + 1]!,
+        mesh.positions[start + 2]!,
+      ],
     };
   };
 }

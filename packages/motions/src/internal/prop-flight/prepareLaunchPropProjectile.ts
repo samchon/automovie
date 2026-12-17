@@ -32,7 +32,10 @@ export function prepareLaunchPropProjectile(
   drag: IAutoMovieProjectile.IDrag | undefined,
   filmTime?: number,
 ): IAutoMovieResult<
-  (origin: IAutoMovieVector3, rotation: IAutoMovieQuaternion) => IAutoMovieResult<IAutoMovieProjectile, IAutoMovieMotionError, null>,
+  (
+    origin: IAutoMovieVector3,
+    rotation: IAutoMovieQuaternion,
+  ) => IAutoMovieResult<IAutoMovieProjectile, IAutoMovieMotionError, null>,
   IAutoMovieMotionError,
   null
 > {

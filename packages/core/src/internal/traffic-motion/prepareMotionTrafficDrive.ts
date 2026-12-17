@@ -5,13 +5,13 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieCoreKeyframeSearch } from "../../math/optimization/AutoMovieCoreKeyframeSearch";
 import { AutoMovieCoreMath } from "../../math/algebra/AutoMovieCoreMath";
 import { AutoMovieCoreQuaternion as Q } from "../../math/algebra/AutoMovieCoreQuaternion";
 import { AutoMovieCoreVector3 as V } from "../../math/algebra/AutoMovieCoreVector3";
-import type { AutoMovieCoreMotionPath as Path } from "../../motion/trajectory/AutoMovieCoreMotionPath";
+import { AutoMovieCoreKeyframeSearch } from "../../math/optimization/AutoMovieCoreKeyframeSearch";
 import { AutoMovieCoreMotionSampling } from "../../motion/interpolation/AutoMovieCoreMotionSampling";
 import type { AutoMovieCoreMotionTraffic as Traffic } from "../../motion/schedule/AutoMovieCoreMotionTraffic";
+import type { AutoMovieCoreMotionPath as Path } from "../../motion/trajectory/AutoMovieCoreMotionPath";
 import type { ITrafficChange as IPrepareMotionTrafficDriveTrafficChange } from "./prepare-motion-traffic-drive/ITrafficChange";
 import type { ITrafficKey as IPrepareMotionTrafficDriveTrafficKey } from "./prepare-motion-traffic-drive/ITrafficKey";
 
@@ -34,10 +34,16 @@ export function prepareMotionTrafficDrive(
   function keyAt(t: number): IPrepareMotionTrafficDriveTrafficKey {
     return keys[Math.max(0, after(t) - 1)]!;
   }
-  function elapsed(key: IPrepareMotionTrafficDriveTrafficKey, t: number): number {
+  function elapsed(
+    key: IPrepareMotionTrafficDriveTrafficKey,
+    t: number,
+  ): number {
     return Math.max(0, Math.min(end, t) - key.time);
   }
-  function travel(key: IPrepareMotionTrafficDriveTrafficKey, t: number): number {
+  function travel(
+    key: IPrepareMotionTrafficDriveTrafficKey,
+    t: number,
+  ): number {
     return key.distance + key.speed * elapsed(key, t);
   }
 

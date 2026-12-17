@@ -55,7 +55,8 @@ export function planHumanHang(
     }, context.offset, context.entry.posture.root);
   const opening: IStationaryHangOpening | undefined =
     typeof fixedStations === "object" ? fixedStations : undefined;
-  const ordinary: boolean = stationaryHandWaypoints === undefined && !fixedStations;
+  const ordinary: boolean = stationaryHandWaypoints === undefined &&
+    !fixedStations;
   const paired: IHangParentRead | undefined =
     ordinary && props.braced !== true
       ? prepareHangParentRead(context, props.stances)
@@ -85,7 +86,8 @@ export function planHumanHang(
     ? {}
     : { warnings };
   if (supported.success) return { ...checked, ...notices };
-  if (checked.success) return { ...supported, value: checked.value, ...notices };
+  if (checked.success)
+    return { ...supported, value: checked.value, ...notices };
   return {
     ...supported,
     value: checked.value,
@@ -105,19 +107,25 @@ export function planHumanHang(
     if (!ordinary)
       for (const place of places) {
         const reading: ReturnType<IHangStaged["frame"]> = place.frame(0);
-        if (!reading.success) return withContactWarnings(reading, { warnings: observations });
+        if (!reading.success)
+          return withContactWarnings(reading, { warnings: observations });
         observations.push(...(reading.warnings ?? []));
         fixed.set(place, reading.value);
       }
     // A rigid frame braced by both hands and both feet in every stance is
     // planned in closed form; any other hang by the support law's keys.
-    if (props.braced === true && stationaryHandWaypoints === undefined && !fixedStations) {
+    if (
+      props.braced === true &&
+      stationaryHandWaypoints === undefined &&
+      !fixedStations
+    ) {
       const braced: ReturnType<typeof bracedHangStances> = bracedHangStances(
         context,
         props,
         places,
       );
-      if (!braced.success) return withContactWarnings(braced, { warnings: observations });
+      if (!braced.success)
+        return withContactWarnings(braced, { warnings: observations });
       observations.push(...(braced.warnings ?? []));
       if (braced.value !== null)
         return withContactWarnings({ success: true, value: planHangBraced(context, props.phases.clock, braced.value) }, { warnings: observations });
@@ -132,7 +140,9 @@ export function planHumanHang(
       : {
           ...(fixedStations
             ? {
-                fixedStation: (contact: IAutoMovieMotionHumanSupport.IContact): boolean =>
+                fixedStation: (
+                  contact: IAutoMovieMotionHumanSupport.IContact,
+                ): boolean =>
                   contact.target !== "on" && contact.target?.kind === "prop",
                 ...(opening === undefined ? {} : { openingStance: true }),
               }
@@ -160,7 +170,9 @@ export function planHumanHang(
         const place: IHangStaged | undefined = hangStagedAt(places, target.subject, target.point);
         if (place === undefined) return context.prepareAim(target);
         const stationary: IAutoMovieRigidTransform | undefined = fixed.get(place);
-        return (t: number): ReturnType<ReturnType<typeof context.prepareAim>> => {
+        return (
+          t: number,
+        ): ReturnType<ReturnType<typeof context.prepareAim>> => {
           const reading: ReturnType<IHangStaged["frame"]> = stationary === undefined
             ? place.frame(t - context.offset)
             : { success: true, value: stationary };

@@ -1,11 +1,11 @@
 import type { IAutoMovieVector3 } from "../../../../geometry/primitive/IAutoMovieVector3";
-import type { AutoMovieMotionHumanActionKey } from "../../action/AutoMovieMotionHumanActionKey";
-import type { AutoMovieMotionHumanReadyStance } from "./AutoMovieMotionHumanReadyStance";
-import type { IAutoMovieMotionHumanAttribute } from "../../law/IAutoMovieMotionHumanAttribute";
-import type { IAutoMovieMotionHumanBody } from "../../body/IAutoMovieMotionHumanBody";
-import type { IAutoMovieMotionHumanDominance } from "../../authoring/IAutoMovieMotionHumanDominance";
-import type { IAutoMovieMotionHumanStyle } from "../../performance/IAutoMovieMotionHumanStyle";
 import type { IAutoMovieProficiency } from "../../../profile/IAutoMovieProficiency";
+import type { AutoMovieMotionHumanActionKey } from "../../action/AutoMovieMotionHumanActionKey";
+import type { IAutoMovieMotionHumanDominance } from "../../authoring/IAutoMovieMotionHumanDominance";
+import type { IAutoMovieMotionHumanBody } from "../../body/IAutoMovieMotionHumanBody";
+import type { IAutoMovieMotionHumanAttribute } from "../../law/IAutoMovieMotionHumanAttribute";
+import type { IAutoMovieMotionHumanStyle } from "../../performance/IAutoMovieMotionHumanStyle";
+import type { AutoMovieMotionHumanReadyStance } from "./AutoMovieMotionHumanReadyStance";
 
 /**
  * One person in a performance: whose body, where and facing which way they

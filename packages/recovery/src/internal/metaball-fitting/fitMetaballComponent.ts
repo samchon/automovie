@@ -1,8 +1,8 @@
 import { AutoMovieCoreSolidVector as V } from "@automovie/core";
 import type {
-  AutoMovieVector3Tuple as Point,
-  IAutoMovieMetaball,
   IAutoMovieRecoveryMetaball as Artifact,
+  IAutoMovieMetaball,
+  AutoMovieVector3Tuple as Point,
 } from "@automovie/interface";
 
 import type { IMetaballEvaluation } from "./IMetaballEvaluation";
@@ -24,19 +24,31 @@ export function fitMetaballComponent(
   cancelled: () => boolean,
 ): Artifact.IPart {
   const tolerance: number = policy.toleranceMm / 1000;
-  const samples: IMetaballProbe[] = sampleMetaballSurface(surface, tolerance, policy.maxSamples);
+  const samples: IMetaballProbe[] = sampleMetaballSurface(
+    surface,
+    tolerance,
+    policy.maxSamples,
+  );
   const field: IAutoMovieMetaball = { version: 1, balls: [] };
   const minRadius: number = Number.EPSILON * surface.diameter;
   const maxRadius: number = Math.SQRT2 * surface.diameter;
   function seed(center: Point): IAutoMovieMetaball.IBall | null {
     if (!surface.inside(center)) return null;
     const radius: number = Math.SQRT2 * surface.distance(center);
-    return radius > minRadius ? {
-      id: id + "/" + field.balls.length, center, radius, strength: 8,
-    } : null;
+    return radius > minRadius
+      ? {
+          id: id + "/" + field.balls.length,
+          center,
+          radius,
+          strength: 8,
+        }
+      : null;
   }
   function inward(probe: IMetaballProbe, fraction: number): Point {
-    return V.sub(probe.centroid, V.scale(probe.normal, probe.thickness * fraction));
+    return V.sub(
+      probe.centroid,
+      V.scale(probe.normal, probe.thickness * fraction),
+    );
   }
   const first: IAutoMovieMetaball.IBall | null =
     seed(surface.center) ?? seed(inward(samples[0]!, 0.5));
@@ -50,11 +62,19 @@ export function fitMetaballComponent(
   }
   let evaluation: IMetaballEvaluation = metaballResiduals(field, samples);
   let loss: number = objective(evaluation.values);
-  function accept(index: number, ball: IAutoMovieMetaball.IBall | null): boolean {
-    if (ball === null || !(ball.radius > minRadius && ball.radius <= maxRadius)) return false;
+  function accept(
+    index: number,
+    ball: IAutoMovieMetaball.IBall | null,
+  ): boolean {
+    if (ball === null || !(ball.radius > minRadius &&
+      ball.radius <= maxRadius))
+      return false;
     const balls: IAutoMovieMetaball.IBall[] = field.balls.slice();
     balls[index] = ball;
-    const trial: IMetaballEvaluation = metaballResiduals({ version: 1, balls }, samples);
+    const trial: IMetaballEvaluation = metaballResiduals(
+      { version: 1, balls },
+      samples,
+    );
     const score: number = objective(trial.values);
     if (!(score < loss)) return false;
     evaluation = trial;
@@ -96,7 +116,12 @@ export function fitMetaballComponent(
   summarize();
   function finish(termination: Artifact.Termination): Artifact.IPart {
     return {
-      id, field, termination, iterations, coverage, residual: rms,
+      id,
+      field,
+      termination,
+      iterations,
+      coverage,
+      residual: rms,
       diagnostics: termination === "tolerance" ? [] : [termination],
     };
   }

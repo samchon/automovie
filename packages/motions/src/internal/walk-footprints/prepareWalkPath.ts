@@ -10,7 +10,9 @@ import type { IWalkPathSegment } from "./IWalkPathSegment";
  * unchanged while the path is read.
  * Returns: The path.
  */
-export function prepareWalkPath(points: readonly IAutoMovieVector3[]): IWalkPath {
+export function prepareWalkPath(
+  points: readonly IAutoMovieVector3[],
+): IWalkPath {
   const cumulative: number[] = [0];
   for (let i: number = 1; i < points.length; i++)
     cumulative.push(

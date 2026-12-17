@@ -18,7 +18,10 @@ export class AutoMovieRecoveryPhotoSession {
    */
   public constructor(
     private readonly models: string = "/models/photo",
-    private readonly budget: IPhotoDetectorBudget = { bytes: 32 * 1024 * 1024, pixels: 2 * 1024 * 1024 },
+    private readonly budget: IPhotoDetectorBudget = {
+      bytes: 32 * 1024 * 1024,
+      pixels: 2 * 1024 * 1024,
+    },
   ) {}
 
   /** Abort an outstanding read and release the detectors before changing subjects. */
@@ -35,12 +38,15 @@ export class AutoMovieRecoveryPhotoSession {
     external?: AbortSignal,
   ): Promise<IPhotoDetectorResult<IPhotoDetection>> {
     external?.throwIfAborted();
-    if (this.pending) throw new Error("Await the previous photo read or close the session.");
+    if (this.pending)
+      throw new Error("Await the previous photo read or close the session.");
     if (file.size > this.budget.bytes)
       return { success: false, reason: "budget", message: "Choose a file within the detection byte budget." };
     const current: AbortController = new AbortController();
     this.pending = current;
-    const signal: AbortSignal = external ? AbortSignal.any([external, current.signal]) : current.signal;
+    const signal: AbortSignal = external
+      ? AbortSignal.any([external, current.signal])
+      : current.signal;
     const release = (): void => this.release();
     signal.addEventListener("abort", release, { once: true });
     try {
@@ -51,7 +57,10 @@ export class AutoMovieRecoveryPhotoSession {
           if (signal.aborted && opened.success) opened.value.close();
           signal.throwIfAborted();
           if (!opened.success) {
-            if (this.backend === "cpu" || !["backend", "detector"].includes(opened.reason))
+            if (
+              this.backend === "cpu" ||
+              !["backend", "detector"].includes(opened.reason)
+            )
               return opened;
             this.backend = "cpu";
             continue;
@@ -61,7 +70,11 @@ export class AutoMovieRecoveryPhotoSession {
         const result: IPhotoDetectorResult<IPhotoDetection> =
           await this.session.detect(file, this.budget, face, signal);
         signal.throwIfAborted();
-        if (result.success || (result.reason !== "backend" && result.reason !== "detector"))
+        if (
+          result.success ||
+          (result.reason !== "backend" &&
+          result.reason !== "detector")
+        )
           return result;
         this.release();
         if (this.backend === "cpu") return result;

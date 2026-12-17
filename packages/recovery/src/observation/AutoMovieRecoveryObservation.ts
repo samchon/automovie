@@ -245,11 +245,11 @@ import { observeRecoverySlabs } from "../internal/mesh-observations/observeRecov
 import {
   prepareRecoveryMeshInput,
 } from "../internal/mesh-observations/prepareRecoveryMeshInput";
-import { observeMetaballs as fitMetaballs } from "../internal/metaball-fitting/observeMetaballs";
-import { registerMetaballMesh } from "../internal/metaball-fitting/registerMetaballMesh";
 import {
   resumeRecoveryContours,
 } from "../internal/mesh-observations/resumeRecoveryContours";
+import { observeMetaballs as fitMetaballs } from "../internal/metaball-fitting/observeMetaballs";
+import { registerMetaballMesh } from "../internal/metaball-fitting/registerMetaballMesh";
 import {
   observeRecoveryPolyline,
 } from "../internal/polyline-fitting/observeRecoveryPolyline";

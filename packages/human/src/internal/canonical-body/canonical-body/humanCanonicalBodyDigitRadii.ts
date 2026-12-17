@@ -16,13 +16,20 @@ export function humanCanonicalBodyDigitRadii(
 ): Readonly<Record<string, number>> {
   const radii: Record<string, number> = {};
   for (const [digit, name] of [
-    [1, "Thumb"], [2, "Index"], [3, "Middle"], [4, "Ring"], [5, "Little"],
+    [1, "Thumb"],
+    [2, "Index"],
+    [3, "Middle"],
+    [4, "Ring"],
+    [5, "Little"],
   ] as const) {
     const near = humanDigitJointsAt(sex, handLength, digit, 2).girth;
     const far = humanDigitJointsAt(sex, handLength, digit, 1).girth;
     const radius = 1 / (2 * Math.PI * 1000);
     radii[name + (digit === 1 ? "Metacarpal" : "Proximal")] = near * radius;
-    radii[name + (digit === 1 ? "Proximal" : "Intermediate")] = (near + far) / 2 * radius;
+    radii[name +
+      (digit === 1 ? "Proximal" : "Intermediate")] =
+      (near +
+      far) / 2 * radius;
     radii[name + "Distal"] = far * radius;
   }
   return radii;

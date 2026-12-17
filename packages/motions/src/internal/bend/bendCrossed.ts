@@ -81,14 +81,20 @@ export function bendCrossed(
   }
   const leftPlace: (elbow: IAutoMovieVector3) => IPlace = preparePlace(
     left,
-    { ...right, radius: armBearingRadius(body, "right", ALONG * right.upper - shift) },
+    {
+      ...right,
+      radius: armBearingRadius(body, "right", ALONG * right.upper - shift),
+    },
     right.shoulder,
     -shift,
     pad("left", left),
   );
   const rightPlace: (elbow: IAutoMovieVector3) => IPlace = preparePlace(
     right,
-    { ...left, radius: armBearingRadius(body, "left", ALONG * left.upper + shift) },
+    {
+      ...left,
+      radius: armBearingRadius(body, "left", ALONG * left.upper + shift),
+    },
     left.shoulder,
     shift,
     pad("right", right),

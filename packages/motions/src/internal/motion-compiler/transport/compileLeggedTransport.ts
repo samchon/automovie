@@ -5,12 +5,12 @@ import type {
 
 import type { ILeggedPlanAdmitted } from "../../nonhuman-locomotion/ILeggedPlanAdmitted";
 import type { ILeggedRefusal } from "../../nonhuman-locomotion/ILeggedRefusal";
-import type { IMotionPoseProjection } from "../IMotionPoseProjection";
 import { placeLeggedMove } from "../../nonhuman-locomotion/legged-motion/placeLeggedMove";
 import { planFootfalls } from "../../nonhuman-locomotion/legged-motion/planFootfalls";
 import type { ILeggedTableReading } from "../../nonhuman-locomotion/leggedTable-operations/ILeggedTableReading";
 import { prepareLeggedTableReading } from "../../nonhuman-locomotion/leggedTable-operations/prepareLeggedTableReading";
 import { validateLeggedPreparation } from "../../nonhuman-locomotion/validateLeggedPreparation";
+import type { IMotionPoseProjection } from "../IMotionPoseProjection";
 import type { ILeggedTransport } from "./ILeggedTransport";
 import { freezeLeggedSchedule } from "./freezeLeggedSchedule";
 
@@ -60,7 +60,9 @@ export function compileLeggedTransport<
     ): IAutoMovieMotionLegged.IMoveResult<Gait, Effector, Link> {
       return validateLeggedPreparation(
         placeLeggedMove(timing, support, reading, planned, receive),
-        ({ plan, footfalls }): IAutoMovieMotionLeggedMoved<Gait, Effector, Link> => ({
+        (
+          { plan, footfalls },
+        ): IAutoMovieMotionLeggedMoved<Gait, Effector, Link> => ({
           plan,
           footfalls,
         }),

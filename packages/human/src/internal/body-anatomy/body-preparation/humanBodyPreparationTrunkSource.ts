@@ -16,7 +16,8 @@ export function humanBodyPreparationTrunkSource(
   context: IAutoMovieHumanBodySources.IOriginal,
   input?: IAutoMovieHumanBodyLane.IInput,
 ): IAutoMovieResult<IAutoMovieHumanTrunkBuild.IOutput, IAutoMovieGeometryError, null> {
-  if (context.trunk !== undefined) return { success: true, value: context.trunk };
+  if (context.trunk !== undefined)
+    return { success: true, value: context.trunk };
   const admitted: ReturnType<typeof humanBodyPreparationBodyInput> =
     input === undefined
       ? humanBodyPreparationBodyInput(context)

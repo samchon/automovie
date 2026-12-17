@@ -1,4 +1,8 @@
-import type { AutoMovieHumanHairColor, IAutoMovieColor, IAutoMovieEncodePng } from "@automovie/interface";
+import type {
+  AutoMovieHumanHairColor,
+  IAutoMovieColor,
+  IAutoMovieEncodePng,
+} from "@automovie/interface";
 import { AutoMovieRenderMaterial } from "@automovie/render";
 import * as THREE from "three";
 
@@ -31,7 +35,9 @@ export function prepareHumanHairMaterials(): IHumanHairMaterials {
       const pair: (typeof HUMAN_HAIR_MIXTURES)[AutoMovieHumanHairColor] =
         mixture === null ? undefined : HUMAN_HAIR_MIXTURES[mixture];
       const image: IAutoMovieEncodePng.IProps = humanHairCoverage(
-        pair === undefined ? undefined : [HUMAN_HAIR_SWATCHES[pair[0]], HUMAN_HAIR_SWATCHES[pair[1]]],
+        pair === undefined
+          ? undefined
+          : [HUMAN_HAIR_SWATCHES[pair[0]], HUMAN_HAIR_SWATCHES[pair[1]]],
       );
       texture = new THREE.DataTexture(image.pixels, image.width, image.height);
       atlases.set(mixture, texture);
@@ -40,14 +46,21 @@ export function prepareHumanHairMaterials(): IHumanHairMaterials {
     return texture;
   }
 
-  function get(color: AutoMovieHumanHairColor, masked: boolean): THREE.MeshPhysicalMaterial {
+  function get(
+    color: AutoMovieHumanHairColor,
+    masked: boolean,
+  ): THREE.MeshPhysicalMaterial {
     if (disposed) throw new Error("The hair materials have been disposed.");
     const surfaces: typeof cards = masked ? cards : ribbons;
     const found: THREE.MeshPhysicalMaterial | undefined = surfaces.get(color);
     if (found !== undefined) return found;
-    const mixture: AutoMovieHumanHairColor | null = HUMAN_HAIR_MIXTURES[color] === undefined ? null : color;
+    const mixture: AutoMovieHumanHairColor | null = HUMAN_HAIR_MIXTURES[color] === undefined
+      ? null
+      : color;
     const first: THREE.MeshPhysicalMaterial | undefined = mixture !== null ? undefined :
-      [...surfaces].find(([dye]: [AutoMovieHumanHairColor, THREE.MeshPhysicalMaterial]): boolean =>
+      [...surfaces].find((
+        [dye]: [AutoMovieHumanHairColor, THREE.MeshPhysicalMaterial],
+      ): boolean =>
         HUMAN_HAIR_MIXTURES[dye] === undefined)?.[1];
     let material: THREE.MeshPhysicalMaterial;
     if (first === undefined) {
@@ -77,7 +90,8 @@ export function prepareHumanHairMaterials(): IHumanHairMaterials {
     },
     get textureBytes(): number {
       let bytes: number = 0;
-      for (const texture of atlases.values()) bytes += texture.image.data?.byteLength ?? 0;
+      for (const texture of atlases.values())
+        bytes += texture.image.data?.byteLength ?? 0;
       return bytes;
     },
     get materialCount(): number { return cards.size + ribbons.size + shafts.size; },
@@ -88,12 +102,12 @@ export function prepareHumanHairMaterials(): IHumanHairMaterials {
       const failures: unknown[] = [];
       for (const resources of [cards, ribbons, shafts, atlases]) {
         for (const resource of resources.values()) {
-          try { resource.dispose(); }
-          catch (error) { failures.push(error); }
+          try { resource.dispose(); } catch (error) { failures.push(error); }
         }
         resources.clear();
       }
-      if (failures.length) throw new AggregateError(failures, "Hair resource disposal failed.");
+      if (failures.length)
+        throw new AggregateError(failures, "Hair resource disposal failed.");
     },
   };
 }

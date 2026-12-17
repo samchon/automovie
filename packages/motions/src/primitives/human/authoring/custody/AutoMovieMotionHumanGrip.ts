@@ -14,20 +14,20 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareGripDrive } from "../../../../internal/grip/prepareGripDrive";
 import { gripDriveTool } from "../../../../internal/grip/gripDriveTool";
 import { gripDuration } from "../../../../internal/grip/gripDuration";
 import { gripFreedom } from "../../../../internal/grip/gripFreedom";
 import { gripHandBack } from "../../../../internal/grip/gripHandBack";
 import { gripMeasureSlide } from "../../../../internal/grip/gripMeasureSlide";
 import { gripOn } from "../../../../internal/grip/gripOn";
-import { prepareGripOperate } from "../../../../internal/grip/prepareGripOperate";
-import { prepareGripAt } from "../../../../internal/grip/prepareGripAt";
 import { gripPrepareCylinder } from "../../../../internal/grip/gripPrepareCylinder";
 import { gripSoft } from "../../../../internal/grip/gripSoft";
 import { gripTogether } from "../../../../internal/grip/gripTogether";
 import { gripWidth } from "../../../../internal/grip/gripWidth";
 import { planGrip } from "../../../../internal/grip/planGrip";
+import { prepareGripAt } from "../../../../internal/grip/prepareGripAt";
+import { prepareGripDrive } from "../../../../internal/grip/prepareGripDrive";
+import { prepareGripOperate } from "../../../../internal/grip/prepareGripOperate";
 import { preparePickUp as preparePickupMotion } from "../../../../internal/pickup/preparePickUp";
 
 /**
@@ -355,7 +355,9 @@ export namespace AutoMovieMotionHumanGrip {
     context: IAutoMovieMotionHumanActionContext,
     props: Pick<IAutoMovieMotionHumanGrip.IAt, "target" | "side" | "grip">,
   ): IAutoMovieResult<
-    (t: number) => IAutoMovieResult<IAutoMovieMotionHumanGrip.IHeld, IAutoMovieMotionError, null>,
+    (
+      t: number,
+    ) => IAutoMovieResult<IAutoMovieMotionHumanGrip.IHeld, IAutoMovieMotionError, null>,
     IAutoMovieMotionError,
     null
   > {

@@ -9,8 +9,8 @@ import type { AutoMovieMotionHumanAuthoring } from "../../primitives/human/autho
 import { AutoMovieMotionHumanPhases } from "../../primitives/human/authoring/timing/AutoMovieMotionHumanPhases";
 import type { AutoMovieMotionHumanApparatus } from "../../templates/activity/exercise/AutoMovieMotionHumanApparatus";
 import { withContactWarnings } from "../partner-contact/withContactWarnings";
-import { prepareRopeSwing } from "./prepareRopeSwing";
 import { ROPE_LANDING_CUTS } from "./ROPE_LANDING_CUTS";
+import { prepareRopeSwing } from "./prepareRopeSwing";
 
 /**
  * Swing from both entered rope grips, let go and land.
@@ -43,15 +43,17 @@ export function apparatusRopeSwing(
     prepareRopeSwing(context, {
       clocks: [phases],
       interrupts: ROPE_LANDING_CUTS,
-      operands: [{
-        type: "flightSwing",
-        props: {
-          ...rope,
-          start: "start",
-          release: "release",
-          end: "end",
+      operands: [
+        {
+          type: "flightSwing",
+          props: {
+            ...rope,
+            start: "start",
+            release: "release",
+            end: "end",
+          },
         },
-      }],
+      ],
     }),
     timing,
   );

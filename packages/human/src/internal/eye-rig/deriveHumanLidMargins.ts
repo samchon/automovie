@@ -1,5 +1,5 @@
-import type { IPrepareHumanSkinOptions } from "../skin-rig/IPrepareHumanSkinOptions";
 import { humanEyelidPortBand } from "../head/eyelid-port/humanEyelidPortBand";
+import type { IPrepareHumanSkinOptions } from "../skin-rig/IPrepareHumanSkinOptions";
 import type { IHumanLidBoundaries } from "./IHumanLidBoundaries";
 
 /**
@@ -51,7 +51,11 @@ export function deriveHumanLidMargins(
   function type(v: number): number {
     const owner: number = coordinates[3 * v]!;
     const limit: number | undefined = limits.get(owner);
-    return limit === undefined ? kind[owner]! : coordinates[3 * v + 1]! >= limit ? 1 : 2;
+    return limit === undefined
+      ? kind[owner]!
+      : coordinates[3 * v + 1]! >= limit
+        ? 1
+        : 2;
   }
   for (let i: number = 0; i < indices.length; i += 3) {
     const a: number = indices[i]!;
@@ -103,13 +107,15 @@ export function deriveHumanLidMargins(
       return arc;
     }
     const edges: number[] = links.get(start)!;
-    if (edges.length !== 2) throw new Error("The eyelid port has no canthal pair");
+    if (edges.length !== 2)
+      throw new Error("The eyelid port has no canthal pair");
     const a: number[] = path(edges[0]!);
     const b: number[] = path(edges[1]!);
     if (a.length + b.length !== cycle.length + 2)
       throw new Error("The eyelid port has disconnected posterior edges");
     paths.set(sign, [a, b]);
   }
-  if (paths.size < limits.size) throw new Error("Missing posterior eyelid boundary");
+  if (paths.size < limits.size)
+    throw new Error("Missing posterior eyelid boundary");
   return boundaries;
 }

@@ -93,7 +93,9 @@ export function snapshotInspectionSurfaces(
     );
     // Only the unbudgeted point picker can stream managed copies directly.
     // All other queries keep the original admission and budget semantics.
-    if (query.type === "pick" && displaced.length === 0 && isInstancedMesh(object)) {
+    if (
+      query.type === "pick" && displaced.length === 0 && isInstancedMesh(object)
+    ) {
       const state: ReturnType<typeof query.consume> = query.consume(object, ranges);
       if (state === "visited") return;
       if (state === "stale") {
@@ -142,7 +144,10 @@ export function snapshotInspectionSurfaces(
     if (admit === undefined && isAutoMovieSkinnedMesh(object))
       object.computeBoundingBox();
     const surface: IInspectionSurface | null = readInspectionSurface(
-      scene, entry, point, query.type === "pick",
+      scene,
+      entry,
+      point,
+      query.type === "pick",
     );
     if (surface !== null) surfaces.push(surface);
   }

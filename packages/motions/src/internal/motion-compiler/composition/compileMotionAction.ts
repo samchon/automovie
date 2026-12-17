@@ -1,4 +1,8 @@
-import type { IAutoMovieMotionError, IAutoMovieMotionHumanPreparedCuts, IAutoMovieResult } from "@automovie/interface";
+import type {
+  IAutoMovieMotionError,
+  IAutoMovieMotionHumanPreparedCuts,
+  IAutoMovieResult,
+} from "@automovie/interface";
 
 import { noHumanMotionValue } from "../../human-refusal-diagnostics/noHumanMotionValue";
 import { withContactWarnings } from "../../partner-contact/withContactWarnings";
@@ -30,20 +34,31 @@ export function compileMotionAction<K extends keyof IMotionActionRequests>(
     if (source.value === null) return noHumanMotionValue(source);
     const { phases, base, parts }: typeof source.value = source.value;
     const interrupts: IAutoMovieMotionHumanPreparedCuts | undefined =
-      owner.interrupts === "source" ? source.value.interrupts : options.interrupts;
-    const decisive: string | undefined = owner.decisive === "source" ? source.value.decisive : undefined;
+      owner.interrupts === "source"
+        ? source.value.interrupts
+        : options.interrupts;
+    const decisive: string | undefined = owner.decisive === "source"
+      ? source.value.decisive
+      : undefined;
     const yields: IMotionActionRequests[K][1]["yields"] = options.yields;
-    const result: ReturnType<typeof compose> = withContactWarnings(compose(context, {
-      summaries: [phases], parts: [base], tails: [parts ?? []],
-      ...(interrupts !== undefined && { interrupts }),
-      ...(decisive !== undefined && { decisive }),
-      ...(yields !== undefined && { yields }),
-    }), source);
+    const result: ReturnType<typeof compose> = withContactWarnings(
+      compose(context, {
+        summaries: [phases],
+        parts: [base],
+        tails: [parts ?? []],
+        ...(interrupts !== undefined && { interrupts }),
+        ...(decisive !== undefined && { decisive }),
+        ...(yields !== undefined && { yields }),
+      }),
+      source,
+    );
     if (source.success) return result;
     return {
       ...result,
       success: false,
-      errors: result.success ? source.errors : [...source.errors, ...result.errors],
+      errors: result.success
+        ? source.errors
+        : [...source.errors, ...result.errors],
     };
   };
 }

@@ -18,7 +18,10 @@ export function orderHumanHairGuides(count: number): Uint32Array {
   const random: IAutoMovieRandom = AutoMovieCoreRandom.createRandom(
     AutoMovieCoreRandom.deriveSeed("scalp-hair", "detail"),
   );
-  const order: Uint32Array = Uint32Array.from({ length: count }, (_: unknown, i: number): number => i);
+  const order: Uint32Array = Uint32Array.from(
+    { length: count },
+    (_: unknown, i: number): number => i,
+  );
   for (let i: number = count - 1; i > 0; --i) {
     const j: number = Math.floor(random.float(i) * (i + 1));
     const held: number = order[i]!;

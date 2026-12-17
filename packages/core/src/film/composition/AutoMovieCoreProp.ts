@@ -378,7 +378,8 @@ export namespace AutoMovieCoreProp {
     const matrix: number[] = AutoMovieCoreStaging.setPieceMatrix(props.piece);
     const footprint: IAutoMoviePropBox | null =
       props.prop.placement?.footprint ?? null;
-    if (footprint !== null) return AutoMovieCoreMath.prepareTransformedBoxBounds(footprint)(matrix);
+    if (footprint !== null)
+      return AutoMovieCoreMath.prepareTransformedBoxBounds(footprint)(matrix);
     return AutoMovieCoreFraming.unionSubjectBoxes(
       AutoMovieCoreBuiltEnvironment.placedPartBoxes(props.prop.model, matrix),
     )!;
@@ -420,7 +421,8 @@ export namespace AutoMovieCoreProp {
     const subtree: IAutoMovieBuiltSpace[] = props.environment.spaces.filter(
       (space: IAutoMovieBuiltSpace): boolean => included.includes(space.id),
     );
-    if (!subtree.some(AutoMovieCoreBuiltEnvironment.spaceStatesVolume)) return true;
+    if (!subtree.some(AutoMovieCoreBuiltEnvironment.spaceStatesVolume))
+      return true;
     const contains = subtree.map((space) => {
       let read: ((point: IAutoMovieVector3) => boolean) | undefined;
       return (point: IAutoMovieVector3): boolean =>
@@ -480,14 +482,17 @@ export namespace AutoMovieCoreProp {
         );
       const entry: IAutoMovieBuiltEnvironment["surfaces"][number] | undefined =
         environment?.surfaces.find(
-          (candidate: IAutoMovieBuiltEnvironment["surfaces"][number]): boolean =>
+          (
+            candidate: IAutoMovieBuiltEnvironment["surfaces"][number],
+          ): boolean =>
             candidate.surface.id === target.surface,
         );
       if (entry === undefined) return null;
       const polygon: IAutoMovieFootprint = AutoMovieCoreSpace.surfaceFootprint(
         entry.surface,
       );
-      if (AutoMovieCoreSpace.footprintConvexPieces(polygon).length === 0) return null;
+      if (AutoMovieCoreSpace.footprintConvexPieces(polygon).length === 0)
+        return null;
       return { polygon, height: entry.surface };
     }
     const spec: IAutoMoviePropSpec | undefined = (props.props ?? []).find(
@@ -672,7 +677,9 @@ export namespace AutoMovieCoreProp {
             `prop "${prop.node}" needs one staged set placement`,
             prop.node,
           );
-        else if (pieces.length === 1 && pieces[0]!.value.model !== prop.model.id)
+        else if (
+          pieces.length === 1 && pieces[0]!.value.model !== prop.model.id
+        )
           out.push(
             "type",
             `$input.set[${pieces[0]!.index}].model`,

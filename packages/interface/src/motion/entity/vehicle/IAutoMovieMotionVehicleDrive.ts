@@ -3,10 +3,10 @@ import type { IAutoMovieVehicle } from "../../../entity/IAutoMovieVehicle";
 import type { IAutoMovieConstraintError } from "../../../errors/IAutoMovieConstraintError";
 import type { IAutoMovieErrorRange } from "../../../errors/IAutoMovieErrorRange";
 import type { IAutoMovieResult } from "../../../errors/IAutoMovieResult";
-import type { IAutoMovieMotionEntityPlan } from "../prop/IAutoMovieMotionEntityPlan";
-import type { IAutoMovieMotionEntityReader } from "../prop/IAutoMovieMotionEntityReader";
 import type { IAutoMovieMotionGround } from "../../trajectory/IAutoMovieMotionGround";
 import type { IAutoMovieMotionTrajectory } from "../../trajectory/IAutoMovieMotionTrajectory";
+import type { IAutoMovieMotionEntityPlan } from "../prop/IAutoMovieMotionEntityPlan";
+import type { IAutoMovieMotionEntityReader } from "../prop/IAutoMovieMotionEntityReader";
 
 /**
  * Data and callback contracts of a vehicle's planned ride: what

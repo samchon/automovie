@@ -55,10 +55,16 @@ export function humanArmShoulderGlenohumeral(
   function top(x: number, z: number, from: number): number {
     let a: number = Math.max(lo, from);
     let b: number = hi;
-    if (!inside(humanCalibratedValue(AutoMovieCoreLoftChain.ring(upper, a, PHASES)), x, z)) return a;
+    if (
+      !inside(humanCalibratedValue(AutoMovieCoreLoftChain.ring(upper, a, PHASES)), x, z)
+    )
+      return a;
     for (let i: number = 0; i < STEPS; i++) {
       const m: number = (a + b) / 2;
-      if (inside(humanCalibratedValue(AutoMovieCoreLoftChain.ring(upper, m, PHASES)), x, z)) a = m;
+      if (
+        inside(humanCalibratedValue(AutoMovieCoreLoftChain.ring(upper, m, PHASES)), x, z)
+      )
+        a = m;
       else b = m;
     }
     return (a + b) / 2;

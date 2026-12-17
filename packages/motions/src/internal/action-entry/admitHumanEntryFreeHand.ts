@@ -25,7 +25,8 @@ export function admitHumanEntryFreeHand(
     context,
     `${props.side}Hand`,
   );
-  if (prop === undefined && borne === null) return { success: true, value: props.side };
+  if (prop === undefined && borne === null)
+    return { success: true, value: props.side };
   return refuseHumanMotion({
     kind: "affordance",
     axis: props.axis,

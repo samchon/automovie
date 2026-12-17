@@ -1,3 +1,7 @@
+import {
+  AutoMovieCoreMotionRootNodeId,
+  AutoMovieCoreResolve,
+} from "@automovie/core";
 import type {
   IAutoMovieExportError,
   IAutoMovieExportOutcome,
@@ -11,9 +15,8 @@ import type {
   IAutoMovieSceneNode,
 } from "@automovie/interface";
 
-import { AutoMovieCoreMotionRootNodeId, AutoMovieCoreResolve } from "@automovie/core";
-import type { IExportSelection } from "./IExportSelection";
 import type { IExportCatalog } from "./IExportCatalog";
+import type { IExportSelection } from "./IExportSelection";
 import { collectExportResources } from "./collectExportResources";
 import { exportError } from "./exportError";
 import { indexExportRecords } from "./indexExportRecords";
@@ -27,23 +30,40 @@ export function inspectExportSubjects(
   catalog: IExportCatalog,
 ): IAutoMovieExportResource[] {
   const props: Map<string, IAutoMoviePropSpec> = indexExportRecords(
-    generation.props ?? [], (prop: IAutoMoviePropSpec): string => prop.model.id, "props", errors,
+    generation.props ?? [],
+    (prop: IAutoMoviePropSpec): string => prop.model.id,
+    "props",
+    errors,
   );
   const models: Map<string, IAutoMovieModel> = indexExportRecords(
-    [...generation.models, ...Array.from(props.values(), (prop: IAutoMoviePropSpec): IAutoMovieModel => prop.model)],
-    (model: IAutoMovieModel): string => model.id, "models", errors, catalog.models,
+    [
+      ...generation.models,
+      ...Array.from(props.values(), (
+        prop: IAutoMoviePropSpec,
+      ): IAutoMovieModel => prop.model),
+    ],
+    (model: IAutoMovieModel): string => model.id,
+    "models",
+    errors,
+    catalog.models,
   );
   const scenes: Map<string, IAutoMovieScene> = indexExportRecords(
-    generation.scenes, (scene: IAutoMovieScene): string => scene.id, "scenes", errors, catalog.scenes,
+    generation.scenes,
+    (scene: IAutoMovieScene): string => scene.id,
+    "scenes",
+    errors,
+    catalog.scenes,
   );
   const selected: Map<IAutoMovieModel, IExportSelection> = new Map();
   const external: Set<string> = new Set();
   if (request.type === "model") select(request.model, null);
   else {
     const ids: Set<string> = request.type === "production"
-      ? new Set(generation.production?.segments.map(
-          (segment: IAutoMovieExportSource.ISegment): string => segment.scene,
-        ))
+      ? new Set(
+          generation.production?.segments.map(
+            (segment: IAutoMovieExportSource.ISegment): string => segment.scene,
+          ),
+        )
       : new Set([request.scene]);
     for (const id of ids) {
       const scene: IAutoMovieScene | undefined = scenes.get(id);
@@ -59,11 +79,16 @@ export function inspectExportSubjects(
         nodes.set(node.id, node);
         for (const joint of props.get(node.model)?.articulation?.nodes ?? [])
           claim(AutoMovieCoreResolve.placementNodePrefix(node.id) + joint.id, "prop joint of " + node.id);
-        const skeleton: IAutoMovieModel["skeleton"] | undefined = models.get(node.model)?.skeleton;
+        const skeleton: IAutoMovieModel["skeleton"] | undefined = models.get(
+          node.model,
+        )?.skeleton;
         if (skeleton !== undefined && skeleton !== null) {
-          const prefix: string = AutoMovieCoreResolve.placementNodePrefix(node.id);
+          const prefix: string = AutoMovieCoreResolve.placementNodePrefix(
+            node.id,
+          );
           claim(prefix + AutoMovieCoreMotionRootNodeId, "root of " + node.id);
-          for (const bone of skeleton.bones) claim(prefix + bone.bone, "bone of " + node.id);
+          for (const bone of skeleton.bones)
+            claim(prefix + bone.bone, "bone of " + node.id);
           for (const helper of skeleton.helpers ?? [])
             claim(prefix + helper.bone, "helper of " + node.id);
         }
@@ -98,7 +123,10 @@ export function inspectExportSubjects(
         else owners.set(key, owner);
       }
 
-      function visit(node: IAutoMovieSceneNode, parts: readonly string[] | null): void {
+      function visit(
+        node: IAutoMovieSceneNode,
+        parts: readonly string[] | null,
+      ): void {
         if (node.pose !== null && node.motion !== null)
           errors.push(exportError("binding", path + ".nodes", node.id, "Either a pose or motion",
             "Choosing motion would silently discard a held pose.", "Clear one of the bindings."));
@@ -106,11 +134,26 @@ export function inspectExportSubjects(
       }
     }
   }
-  return collectExportResources(selected, props, external, generation.resources, errors, catalog);
+  return collectExportResources(
+    selected,
+    props,
+    external,
+    generation.resources,
+    errors,
+    catalog,
+  );
 
   function missing(path: string, id: string): void {
-    errors.push(exportError("binding", path, id, "An existing nonempty selection",
-      "The requested record is absent or ambiguous.", "Bind the requested ID in this generation."));
+    errors.push(
+      exportError(
+        "binding",
+        path,
+        id,
+        "An existing nonempty selection",
+        "The requested record is absent or ambiguous.",
+        "Bind the requested ID in this generation.",
+      ),
+    );
   }
 
   function select(id: string, parts: readonly string[] | null): void {
@@ -132,7 +175,8 @@ export function inspectExportSubjects(
       return;
     }
     for (const part of parts) {
-      if (!entry.parts.has(part)) missing(JSON.stringify(["model", id, "parts"]), part);
+      if (!entry.parts.has(part))
+        missing(JSON.stringify(["model", id, "parts"]), part);
       else entry.selection?.add(part);
     }
   }

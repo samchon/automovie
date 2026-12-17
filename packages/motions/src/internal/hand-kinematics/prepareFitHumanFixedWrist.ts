@@ -80,7 +80,10 @@ export function prepareFitHumanFixedWrist(
     if (!result.success) return result;
     function measure(fitted: IAutoMovieSeededChainFit): IFixedWrist {
       const wrist: IAutoMovieResolvedBone = read(fitted.pose)[bone]!;
-      const miss: number = AutoMovieCoreVector3.distance(wristGoal.point, wrist.worldPosition);
+      const miss: number = AutoMovieCoreVector3.distance(
+        wristGoal.point,
+        wrist.worldPosition,
+      );
       const degrees: number = wristGoal.rotation === undefined
         ? Infinity
         : AutoMovieCoreQuaternion.angle(wristGoal.rotation, wrist.worldRotation) * 180 / Math.PI;
@@ -116,7 +119,10 @@ export function prepareFitHumanFixedWrist(
     if (seed !== null) {
       for (const offset of [0, -step, step]) {
         const trial: ReturnType<typeof fit> = fit(
-          pose, wristGoal, placed, undefined,
+          pose,
+          wristGoal,
+          placed,
+          undefined,
           {
             branch: seed.branch,
             swivel: seed.swivel + offset,
@@ -135,7 +141,13 @@ export function prepareFitHumanFixedWrist(
     // existing strain solver for the legal pose with least turn error.
     if (wristGoal.elbow === undefined) {
       const ranked: ReturnType<typeof fit> = fit(
-        pose, { ...wristGoal, elbow: "strain" }, placed, undefined, undefined, filmTime, trials,
+        pose,
+        { ...wristGoal, elbow: "strain" },
+        placed,
+        undefined,
+        undefined,
+        filmTime,
+        trials,
       );
       if (ranked.success) {
         const checked: IFixedWrist = measure(ranked.value);

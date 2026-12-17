@@ -1,10 +1,10 @@
-import type { IReadCheckOptionsResult } from "./IReadCheckOptionsResult";
-import { AutoMovieHostProduction } from "../../../production/AutoMovieHostProduction";
 import type { IAutoMovieProductionCheck } from "@automovie/interface";
-import { runCaptureCommand } from "../../capture/runCaptureCommand";
 import { statSync } from "node:fs";
 import * as path from "node:path";
 
+import { AutoMovieHostProduction } from "../../../production/AutoMovieHostProduction";
+import { runCaptureCommand } from "../../capture/runCaptureCommand";
+import type { IReadCheckOptionsResult } from "./IReadCheckOptionsResult";
 import { readCheckOptions } from "./readCheckOptions";
 
 /**

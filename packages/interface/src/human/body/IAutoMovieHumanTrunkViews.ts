@@ -1,7 +1,7 @@
 import type { IAutoMovieViewSection } from "../../construction/chart/IAutoMovieViewSection";
+import type { IAutoMovieHumanTrunkConnection } from "../construction/IAutoMovieHumanTrunkConnection";
 import type { IAutoMovieHumanSectionSiteGirth } from "../lofting/IAutoMovieHumanSectionSiteGirth";
 import type { IAutoMovieHumanSectionSiteShoulder } from "../lofting/IAutoMovieHumanSectionSiteShoulder";
-import type { IAutoMovieHumanTrunkConnection } from "../construction/IAutoMovieHumanTrunkConnection";
 
 /**
  * The trunk as its views draw it: the input of the trunk's view part

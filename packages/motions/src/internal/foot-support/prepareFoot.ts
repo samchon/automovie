@@ -138,7 +138,9 @@ export function prepareFoot(
     }
     const speed: number = forward(entry.velocity.linear);
     const support: number = forward(other.ankle);
-    const carried: number = forward(entry.posture.root) + rest.z + speed * duration / 2;
+    const carried: number = forward(entry.posture.root) +
+      rest.z +
+      speed * duration / 2;
     const reach: number = forward(swing.ankle);
     const target: number = speed < 0
       ? Math.min(support, carried, reach)

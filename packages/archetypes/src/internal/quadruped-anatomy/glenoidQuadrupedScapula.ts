@@ -8,7 +8,10 @@ import type { IQuadrupedScapulaJoint } from "./IQuadrupedScapulaJoint";
  * @param angle The turn, radians, right-handed about +X.
  * @returns The moved shoulder joint.
  */
-export function glenoidQuadrupedScapula(joint: IQuadrupedScapulaJoint, angle: number): IAutoMovieVector3 {
+export function glenoidQuadrupedScapula(
+  joint: IQuadrupedScapulaJoint,
+  angle: number,
+): IAutoMovieVector3 {
   const y: number = joint.glenoid.y - joint.pivot.y;
   const z: number = joint.glenoid.z - joint.pivot.z;
   const c: number = Math.cos(angle);

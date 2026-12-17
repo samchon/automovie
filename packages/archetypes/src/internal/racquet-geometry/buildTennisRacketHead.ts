@@ -59,10 +59,17 @@ export function buildTennisRacketHead(
       y: (y * length) / 2,
     };
     const fromBottom: number = Math.abs(i - TENNIS_RACKET_HEAD_BOTTOM_STATION);
-    if (i === TENNIS_RACKET_HEAD_BOTTOM_STATION - TENNIS_RACKET_HEAD_SHOULDER_OFFSET)
+    if (
+      i ===
+      TENNIS_RACKET_HEAD_BOTTOM_STATION - TENNIS_RACKET_HEAD_SHOULDER_OFFSET
+    )
       shoulderOuter = point;
-    if (i === TENNIS_RACKET_HEAD_BOTTOM_STATION - TENNIS_RACKET_HEAD_SHOULDER_OFFSET / 2)
-      shoulderInner = { x: point.x, y: point.y - TENNIS_RACKET_HEAD_RIM_WIDTH / 2 };
+    if (
+      i ===
+      TENNIS_RACKET_HEAD_BOTTOM_STATION - TENNIS_RACKET_HEAD_SHOULDER_OFFSET / 2
+    )
+      shoulderInner =
+        { x: point.x, y: point.y - TENNIS_RACKET_HEAD_RIM_WIDTH / 2 };
     if (fromBottom >= TENNIS_RACKET_HEAD_SHOULDER_OFFSET) outer.push(point);
     if (i === TENNIS_RACKET_HEAD_BOTTOM_STATION)
       outer.push(
@@ -119,7 +126,10 @@ export function buildTennisRacketHead(
     const positions: number[] = bed.positions;
     for (let vertex: number = start; vertex < positions.length; vertex += 3)
       if (Math.abs(positions[vertex]!) === x)
-        positions[vertex + 2] = positions[vertex + 2]! - TENNIS_RACKET_HEAD_STRING_SEAT_DEPTH;
+        positions[vertex +
+          2] =
+          positions[vertex +
+          2]! - TENNIS_RACKET_HEAD_STRING_SEAT_DEPTH;
   }
   return {
     success: true,
@@ -152,8 +162,16 @@ export function buildTennisRacketHead(
     };
 
     function cross(y: number): ITennisRacketThroatSection {
-      const left: number = neckOuter.x + (outer.x - neckOuter.x) * (y - neckOuter.y) / (outer.y - neckOuter.y);
-      const right: number = neckInner.x + (inner.x - neckInner.x) * (y - neckInner.y) / (inner.y - neckInner.y);
+      const left: number = neckOuter.x +
+        (outer.x -
+        neckOuter.x) * (y -
+        neckOuter.y) / (outer.y -
+        neckOuter.y);
+      const right: number = neckInner.x +
+        (inner.x -
+        neckInner.x) * (y -
+        neckInner.y) / (inner.y -
+        neckInner.y);
       return { point: { x: (left + right) / 2, y }, width: right - left };
     }
   }

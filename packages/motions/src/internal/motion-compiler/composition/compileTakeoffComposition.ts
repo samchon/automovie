@@ -62,7 +62,9 @@ export function compileTakeoffComposition(
       const input: readonly IAutoMovieMotionHumanPreparedContact[] = source.contacts;
       if (duration === end || input.length === 0) return input;
       return input.flatMap(
-        (contact: IAutoMovieMotionHumanPreparedContact): IAutoMovieMotionHumanPreparedContact[] => {
+        (
+          contact: IAutoMovieMotionHumanPreparedContact,
+        ): IAutoMovieMotionHumanPreparedContact[] => {
           const start: number = contact.start * duration;
           if (start >= end) return [];
           return [
@@ -78,7 +80,9 @@ export function compileTakeoffComposition(
     const base: IAutoMovieMotionHumanPreparedPart = end === original ? part : {
       ...part,
       tracks: part.tracks.flatMap(
-        (track: IAutoMovieMotionHumanPreparedTrack): IAutoMovieMotionHumanPreparedTrack[] =>
+        (
+          track: IAutoMovieMotionHumanPreparedTrack,
+        ): IAutoMovieMotionHumanPreparedTrack[] =>
           track.start < release ? [track] : end === release ? [] : [{ ...track, end }],
       ),
       contacts: contacts(part, original),
@@ -88,8 +92,11 @@ export function compileTakeoffComposition(
       phases: end === phases.end ? phases : { ...phases, end },
       base: { ...accepted, value: base },
       parts: end === phases.end ? parts : parts.map(
-        (outcome: IAutoMovieMotionHumanAuthoring.IPartOutcome): IAutoMovieMotionHumanAuthoring.IPartOutcome => {
-          if (!("success" in outcome)) return { ...outcome, contacts: contacts(outcome, phases.end) };
+        (
+          outcome: IAutoMovieMotionHumanAuthoring.IPartOutcome,
+        ): IAutoMovieMotionHumanAuthoring.IPartOutcome => {
+          if (!("success" in outcome))
+            return { ...outcome, contacts: contacts(outcome, phases.end) };
           // An interrupted part already reports shares of its own prefix.
           if (!outcome.success) return outcome;
           return { ...outcome, value: { ...outcome.value, contacts: contacts(outcome.value, phases.end) } };
@@ -99,7 +106,9 @@ export function compileTakeoffComposition(
     // A slide can reach the ground without reaching a resting base. Only
     // contacts retained by composition can supersede the takeoff's end.
     if (!result.success && result.value?.ends?.kind === "airborne" &&
-      result.value.contacts.some((contact: IAutoMovieMotionHumanPreparedContact): boolean =>
+      result.value.contacts.some((
+        contact: IAutoMovieMotionHumanPreparedContact,
+      ): boolean =>
         contact.kind === "bear" && contact.end === 1 && contact.start * end >= release,
       )) {
       const { ends: _airborne, ...grounded }: NonNullable<typeof result.value> = result.value;

@@ -5,9 +5,9 @@ import type {
 } from "@automovie/interface";
 
 import { basePrepareSeating } from "../../base/basePrepareSeating";
-import { fitMotionDuration } from "./fitMotionDuration";
 import type { IFittedStepBinding } from "./IFittedStepBinding";
 import type { IHumanCompositionPlan } from "./IHumanCompositionPlan";
+import { fitMotionDuration } from "./fitMotionDuration";
 
 /** A refused seat transition keeps only the channels the retained support yields. */
 export function fitHumanSeating(
@@ -17,8 +17,16 @@ export function fitHumanSeating(
   request: IAutoMovieMotionHumanSit.IParams,
   cuts: Pick<IAutoMovieMotionHumanBinding, "interrupts" | "yields" | "balance">,
 ): ReturnType<typeof compose> {
-  const fit: ReturnType<typeof basePrepareSeating> = basePrepareSeating(context, request, undefined);
-  return fitMotionDuration<NonNullable<typeof fit.value>>(compose, context, "sit", fit,
+  const fit: ReturnType<typeof basePrepareSeating> = basePrepareSeating(
+    context,
+    request,
+    undefined,
+  );
+  return fitMotionDuration<NonNullable<typeof fit.value>>(
+    compose,
+    context,
+    "sit",
+    fit,
     (value: NonNullable<typeof fit.value>): number => value.end,
     (value: NonNullable<typeof fit.value>): IFittedStepBinding => ({
       base: value.part,

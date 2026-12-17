@@ -1,34 +1,34 @@
 import type { IAutoMovieMotionHumanActionContext } from "@automovie/interface";
 
-import { fitMotionKneelTransition } from "./fitMotionKneelTransition";
-import { fitMotionTyping } from "./fitMotionTyping";
 import { prepareTimedCrabWalk } from "../../floor-support/travel/prepareTimedCrabWalk";
-import { fitMotionImmersed } from "./fitMotionImmersed";
-import { fitMotionLogRoll } from "./fitMotionLogRoll";
-import { fitMotionBarSwing } from "./fitMotionBarSwing";
-import { fitMotionStanceDuration } from "./fitMotionStanceDuration";
-import { fitMotionGetUp } from "./fitMotionGetUp";
-import { fitMotionDrivenRide } from "./fitMotionDrivenRide";
-import { fitMotionCatch } from "./fitMotionCatch";
-import { fitMotionSurfaceSwim } from "./fitMotionSurfaceSwim";
-import { fitMotionFall } from "./fitMotionFall";
 import { prepareBaseRopeTraverse } from "../../jump-rope/prepareBaseRopeTraverse";
-import { upright } from "../../rope/rope-support/upright";
-import { compileFittedCourse } from "./compileFittedCourse";
-import { prepareBaseSeatedRide } from "../../rider-placement/riding/prepareBaseSeatedRide";
-import { fitMotionCarEntry } from "./fitMotionCarEntry";
-import { fitMotionOperate } from "./fitMotionOperate";
-import { fitMotionSit } from "./fitMotionSit";
-import { fitMotionSeatTransition } from "./fitMotionSeatTransition";
-import { fitMotionCrawl } from "./fitMotionCrawl";
-import { stepPrepareWalk } from "../../step/stepPrepareWalk";
 import { prepareStepDock } from "../../prepared-tracks/prepareStepDock";
-import { fitMotionApproach } from "./fitMotionApproach";
-import { fitMotionLocomote } from "./fitMotionLocomote";
-import { fitMotionSupport } from "./fitMotionSupport";
+import { prepareBaseSeatedRide } from "../../rider-placement/riding/prepareBaseSeatedRide";
+import { upright } from "../../rope/rope-support/upright";
+import { stepPrepareWalk } from "../../step/stepPrepareWalk";
 import type { IFittedStepCuts } from "./IFittedStepCuts";
 import type { IFittedStepRequests } from "./IFittedStepRequests";
 import type { IHumanCompositionPlan } from "./IHumanCompositionPlan";
+import { compileFittedCourse } from "./compileFittedCourse";
+import { fitMotionApproach } from "./fitMotionApproach";
+import { fitMotionBarSwing } from "./fitMotionBarSwing";
+import { fitMotionCarEntry } from "./fitMotionCarEntry";
+import { fitMotionCatch } from "./fitMotionCatch";
+import { fitMotionCrawl } from "./fitMotionCrawl";
+import { fitMotionDrivenRide } from "./fitMotionDrivenRide";
+import { fitMotionFall } from "./fitMotionFall";
+import { fitMotionGetUp } from "./fitMotionGetUp";
+import { fitMotionImmersed } from "./fitMotionImmersed";
+import { fitMotionKneelTransition } from "./fitMotionKneelTransition";
+import { fitMotionLocomote } from "./fitMotionLocomote";
+import { fitMotionLogRoll } from "./fitMotionLogRoll";
+import { fitMotionOperate } from "./fitMotionOperate";
+import { fitMotionSeatTransition } from "./fitMotionSeatTransition";
+import { fitMotionSit } from "./fitMotionSit";
+import { fitMotionStanceDuration } from "./fitMotionStanceDuration";
+import { fitMotionSupport } from "./fitMotionSupport";
+import { fitMotionSurfaceSwim } from "./fitMotionSurfaceSwim";
+import { fitMotionTyping } from "./fitMotionTyping";
 
 /** Bind an admitted fit to the common composer at its native warning and refusal boundary. */
 export const fittedStepOwners: {

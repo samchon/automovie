@@ -39,10 +39,10 @@ import { params as humanPerformanceStyleParams } from "../human-performance-read
 import { prepareHeld } from "../human-performance-reading/prepare-read-human-entry/prepareHeld";
 import { prepareReadHumanEntry } from "../human-performance-reading/prepareReadHumanEntry";
 import { readHumanPerformancePerson } from "../human-performance-reading/readHumanPerformancePerson";
-import type { IHumanMotionAbortPlace } from "../human-refusal-diagnostics/IHumanMotionAbortPlace";
 import { HUMAN_HOLD_FAILURES } from "../human-refusal-diagnostics/HUMAN_HOLD_FAILURES";
-import { isHumanMotionAbort } from "../human-refusal-diagnostics/isHumanMotionAbort";
 import type { HumanMotionAbort } from "../human-refusal-diagnostics/HumanMotionAbort";
+import type { IHumanMotionAbortPlace } from "../human-refusal-diagnostics/IHumanMotionAbortPlace";
+import { isHumanMotionAbort } from "../human-refusal-diagnostics/isHumanMotionAbort";
 import { noHumanMotionValue } from "../human-refusal-diagnostics/noHumanMotionValue";
 import { recordHumanMotionFinding } from "../human-refusal-diagnostics/recordHumanMotionFinding";
 import { toHumanMotionError } from "../human-refusal-diagnostics/toHumanMotionError";
@@ -54,8 +54,8 @@ import { PLANNED_EVENTS_ON_REFUSAL } from "../part-composition/PLANNED_EVENTS_ON
 import { prepareComposeHumanSegment } from "../part-composition/prepareComposeHumanSegment";
 import { DISPLAY_ON_REFUSAL } from "../performance-cues/DISPLAY_ON_REFUSAL";
 import { admitHumanEvents } from "../performance-cues/admitHumanEvents";
-import { prepareHumanPlacedTiming } from "../performance-schedule/prepareHumanPlacedTiming";
 import type { IAlignedArmSlot } from "../performance-schedule/IAlignedArmSlot";
+import { prepareHumanPlacedTiming } from "../performance-schedule/prepareHumanPlacedTiming";
 import type { IHumanPerformanceState } from "../performance-state/IHumanPerformanceState";
 import type { IHumanPlacementDependency } from "../performance-state/IHumanPlacementDependency";
 import type { IHumanPlacementSession } from "../performance-state/IHumanPlacementSession";
@@ -208,7 +208,9 @@ export function preparePlaceHumanIntent(
     const { before, previous, admit, entry }: ICarrier = carried.value;
     const admitted = admit(start);
     if (!admitted.success) return incomplete(entryPoint(), admitted.errors);
-    function contextAt(entered: IAutoMovieMotionHumanEntryState): IPrepareHumanContextResult {
+    function contextAt(
+      entered: IAutoMovieMotionHumanEntryState,
+    ): IPrepareHumanContextResult {
       return prepareHumanContext(self, {
         intent,
         person,
@@ -257,7 +259,9 @@ export function preparePlaceHumanIntent(
                       duration: number,
                       fit: (borrowed: () => boolean) => T,
                     ): T =>
-                      rawBasis(basisContext, duration, (borrowed: () => boolean): T => {
+                      rawBasis(basisContext, duration, (
+                        borrowed: () => boolean,
+                      ): T => {
                         try {
                           return fit(borrowed);
                         } finally {
@@ -375,7 +379,8 @@ export function preparePlaceHumanIntent(
     const initial: ReturnType<typeof humanSegmentCutProvisional> | undefined = over
       ? undefined
       : humanSegmentCutProvisional(entering({}));
-    if (initial?.success === false) return incomplete(entryPoint(), initial.errors, initial.warnings);
+    if (initial?.success === false)
+      return incomplete(entryPoint(), initial.errors, initial.warnings);
     const asked: number | undefined = over
       ? undefined
       : (initial?.value?.blend ?? BLEND);
@@ -401,15 +406,18 @@ export function preparePlaceHumanIntent(
       const checkedReuse: ReturnType<typeof humanSegmentCutRow> = humanSegmentCutRow(
         entering(saved.motion),
       );
-      if (!checkedReuse.success) return incomplete(entryPoint(), checkedReuse.errors, checkedReuse.warnings);
-      const reusedCut: IAutoMovieMotionHumanInterruptRow | undefined = checkedReuse.value ?? undefined;
+      if (!checkedReuse.success)
+        return incomplete(entryPoint(), checkedReuse.errors, checkedReuse.warnings);
+      const reusedCut: IAutoMovieMotionHumanInterruptRow | undefined = checkedReuse.value ??
+        undefined;
       if (
         reusedCut?.kind === saved.cut?.kind &&
         reusedCut?.blend === saved.cut?.blend
       ) {
         const occurrence = readHumanPerformanceWhere(self, intent);
         const accepted = admitCut?.(saved.timing);
-        if (accepted?.success === false) return incomplete(entryPoint(), accepted.errors);
+        if (accepted?.success === false)
+          return incomplete(entryPoint(), accepted.errors);
         const length: number = accepted?.value ?? saved.timing.duration;
         const truncated: boolean =
           previous !== undefined && start < previous.end - 1e-9;
@@ -447,7 +455,8 @@ export function preparePlaceHumanIntent(
         const placedRef: { segment?: IAutoMovieMotionHumanSegment } = {};
         let canSkipSettle: (() => boolean) | undefined;
         const independent: boolean = saved.baseIndependent;
-        const eligible: boolean = independent && Object.is(origin, placedContext.offset);
+        const eligible: boolean = independent &&
+          Object.is(origin, placedContext.offset);
         if (eligible) {
           const propBaseline = preparePropSettleBaseline(
             self,
@@ -498,8 +507,13 @@ export function preparePlaceHumanIntent(
             placedMotion,
             saved.warnings,
             settlementTrace,
-            !independent ? "savedPlacement" : !eligible ? "offset" :
-              canSkipSettle === undefined ? "propBaseline" : "propRecheck",
+            !independent
+              ? "savedPlacement"
+              : !eligible
+                ? "offset"
+                : canSkipSettle === undefined
+                  ? "propBaseline"
+                  : "propRecheck",
           ),
         };
         const custody: ReturnType<typeof humanPerformanceContactsHold> =
@@ -509,12 +523,14 @@ export function preparePlaceHumanIntent(
             false,
             truncated ? previous?.entry : undefined,
           );
-        if (!custody.success) return incomplete(placedContext.entry.posture.root, custody.errors, custody.warnings);
+        if (!custody.success)
+          return incomplete(placedContext.entry.posture.root, custody.errors, custody.warnings);
         const driven: ReturnType<typeof placeHumanDrivenProps> = placeHumanDrivenProps(
           self,
           bare,
         );
-        if (!driven.success) return incomplete(placedContext.entry.posture.root, driven.errors, driven.warnings);
+        if (!driven.success)
+          return incomplete(placedContext.entry.posture.root, driven.errors, driven.warnings);
         for (const warning of driven.warnings ?? [])
           reportNotice(warning, occurrence, bare.end, placedContext.entry.posture.root);
         if (truncated && previous !== undefined) {
@@ -630,7 +646,8 @@ export function preparePlaceHumanIntent(
         return incomplete(first.context.entry.posture.root, first.motion.errors);
       if (first.motion.success && cut !== undefined) {
         const entered = humanSegmentCutEntry(first.motion.value, cut);
-        if (!entered.success) return incomplete(first.context.entry.posture.root, entered.errors);
+        if (!entered.success)
+          return incomplete(first.context.entry.posture.root, entered.errors);
         firstEntry = entered.value;
       }
       // A cut that enters within the action puts its time zero before the cut, and
@@ -696,9 +713,14 @@ export function preparePlaceHumanIntent(
       return incomplete(context.entry.posture.root, [], authored.warnings);
     }
     let entrySecond: number = firstEntry;
-    if (refusals.length === 0 && proposed !== first.motion.value && cut !== undefined) {
+    if (
+      refusals.length === 0 &&
+      proposed !== first.motion.value &&
+      cut !== undefined
+    ) {
       const entered = humanSegmentCutEntry(proposed, cut);
-      if (!entered.success) return incomplete(context.entry.posture.root, entered.errors);
+      if (!entered.success)
+        return incomplete(context.entry.posture.root, entered.errors);
       entrySecond = entered.value;
     }
     const attempted: boolean = !authored.success || !admittedEvents.success;
@@ -735,7 +757,8 @@ export function preparePlaceHumanIntent(
       return realized;
     }
     const accepted = attempted ? undefined : admitCut?.(timing);
-    if (accepted?.success === false) return incomplete(context.entry.posture.root, accepted.errors);
+    if (accepted?.success === false)
+      return incomplete(context.entry.posture.root, accepted.errors);
     const end: number = start + (accepted?.value ?? timing.duration);
     const carrier: IAutoMovieMotionHumanSegment | undefined = over
       ? previous
@@ -764,7 +787,8 @@ export function preparePlaceHumanIntent(
             end: Math.min(end, overlay.end),
           }));
     }
-    if (conflicts.length !== 0) return incomplete(context.entry.posture.root, conflicts);
+    if (conflicts.length !== 0)
+      return incomplete(context.entry.posture.root, conflicts);
     const noticePlace: IHumanMotionAbortPlace = where;
     // An action aligned into its performer's previous one ends that one where
     // it starts, as the cut the motions just allowed.
@@ -793,29 +817,51 @@ export function preparePlaceHumanIntent(
     // Record the first failed guard where it is evaluated. Replaying checks
     // for a trace could observe a different live dependency.
     const blocked: MotionSettlementCause | undefined =
-      attempted && originalErrors === undefined ? "attempted" :
-      settledRead ? "settledRead" :
-      first.basisRead() ? "basis" :
-      results.dependent === true ? "dependentPlan" :
-      !Object.is(origin, context.offset) ? "offset" : undefined;
-    const eligible: boolean = blocked === undefined && motion.weapons.length === 0;
-    const dependency: MotionSettlementCause | undefined = eligible ? first.settlementDependency() : blocked;
+      attempted && originalErrors === undefined
+        ? "attempted"
+        : settledRead
+          ? "settledRead"
+          : first.basisRead()
+            ? "basis"
+            : results.dependent === true
+              ? "dependentPlan"
+              : !Object.is(origin, context.offset)
+                ? "offset"
+                : undefined;
+    const eligible: boolean = blocked === undefined &&
+      motion.weapons.length === 0;
+    const dependency: MotionSettlementCause | undefined = eligible
+      ? first.settlementDependency()
+      : blocked;
     const independent: boolean = eligible && dependency === undefined;
     const admissions: (() => boolean) | undefined =
-      independent && !over ? prepareHumanPropAdmissions(propReads, motion) : undefined;
+      independent && !over
+        ? prepareHumanPropAdmissions(propReads, motion)
+        : undefined;
     // A transform of fixed world frames remains fixed. A reach on the performer's own skeleton
     // follows its sampled bones, without consulting another placed action.
     // An overlay can read its carrier, so retain its stricter input gate.
     const fixedInputs: boolean =
       independent &&
-      (motion.inputs.length === 0 || (!over && motion.inputs.every(({ target }): boolean =>
+      (motion.inputs.length === 0 || (!over && motion.inputs.every((
+        { target },
+      ): boolean =>
         isFixedWorldFrameTarget(target) ||
         (target.type === "link" && (target.entity === undefined || target.entity === intent.subject)),
       )));
-    const baseIndependent: boolean = fixedInputs && propReads.every((read): boolean => read.admissions === undefined);
-    let cause: MotionSettlementCause | undefined = !independent ? dependency :
-      admissions !== undefined ? "admissionRecheck" : !fixedInputs ? "liveInput" :
-      !baseIndependent ? "propAdmission" : "propBaseline";
+    const baseIndependent: boolean = fixedInputs &&
+      propReads.every((
+      read,
+    ): boolean => read.admissions === undefined);
+    let cause: MotionSettlementCause | undefined = !independent
+      ? dependency
+      : admissions !== undefined
+        ? "admissionRecheck"
+        : !fixedInputs
+          ? "liveInput"
+          : !baseIndependent
+            ? "propAdmission"
+            : "propBaseline";
     const placedRef: { segment?: IAutoMovieMotionHumanSegment } = {};
     let canSkipSettle: (() => boolean) | undefined = admissions;
     if (baseIndependent) {
@@ -886,7 +932,11 @@ export function preparePlaceHumanIntent(
     // A placement can replace the person's hold array after an earlier
     // refusal. Reconstruct both hands at this entry, including grip, roll
     // and intended use. Later acquisitions outside the entry do not matter.
-    if ((heldFrames || originalErrors !== undefined) && canSkipSettle !== undefined) {
+    if (
+      (heldFrames ||
+      originalErrors !== undefined) &&
+      canSkipSettle !== undefined
+    ) {
       const verify = canSkipSettle;
       const { holds, holdSites, uses } = placedContext.entry;
       canSkipSettle = (): boolean => {
@@ -935,14 +985,18 @@ export function preparePlaceHumanIntent(
         over,
         truncated ? previous?.entry : undefined,
       );
-    if (!custody.success) return incomplete(placedContext.entry.posture.root, custody.errors, custody.warnings);
+    if (!custody.success)
+      return incomplete(placedContext.entry.posture.root, custody.errors, custody.warnings);
     if (!attempted) {
       const driven: ReturnType<typeof placeHumanDrivenProps> = placeHumanDrivenProps(
         self,
         bare,
       );
-      if (!driven.success) return incomplete(placedContext.entry.posture.root, driven.errors, driven.warnings);
-      for (const warning of driven.warnings ?? []) (notices ??= new Set()).add(warning);
+      if (!driven.success)
+        return incomplete(placedContext.entry.posture.root, driven.errors, driven.warnings);
+      for (const warning of driven.warnings ??
+        [])
+        (notices ??= new Set()).add(warning);
     }
     if (tracking !== undefined && session?.recorded !== undefined) {
       if (attempted || session.recorded.has(intent) || notices !== undefined)

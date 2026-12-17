@@ -22,28 +22,6 @@ export namespace AutoMovieCoreDependency {
     return captureValue(input, prior) as Readonly<T>;
   }
 
-  function captureValue(input: unknown, prior: unknown): unknown {
-    if (typeof input !== "object" || input === null) return input;
-    const array: boolean = Array.isArray(input);
-    if (!array && Object.getPrototypeOf(input) !== Object.prototype)
-      throw new TypeError("Expected plain dependency inputs");
-    const before = typeof prior === "object" && prior !== null && Object.isFrozen(prior) &&
-      Array.isArray(prior) === array ? prior : undefined;
-    const keys: string[] = Object.keys(input);
-    let same: boolean = before !== undefined && keys.length === Object.keys(before).length &&
-      (!array || (input as unknown[]).length === (before as unknown[]).length);
-    const next: object = array ? new Array((input as unknown[]).length) : {};
-    for (const key of keys) {
-      const old: unknown = before === undefined ? undefined : Reflect.get(before, key);
-      const value: unknown = captureValue(Reflect.get(input, key), old);
-      if (same && (!Object.hasOwn(before!, key) || !Object.is(old, value))) same = false;
-      if (key === "__proto__")
-        Object.defineProperty(next, key, { value, enumerable: true });
-      else Reflect.set(next, key, value);
-    }
-    return same ? before : Object.freeze(next);
-  }
-
   /**
    * Prepare an order for one graph of required results.
    *
@@ -68,5 +46,31 @@ export namespace AutoMovieCoreDependency {
     priority: "declaration" | "fifo" = "declaration",
   ): IAutoMovieResult<IAutoMovieDependencyPlan, IAutoMovieDependencyError, null> {
     return prepareDependencyPlan(prerequisites, priority);
+  }
+
+  function captureValue(input: unknown, prior: unknown): unknown {
+    if (typeof input !== "object" || input === null) return input;
+    const array: boolean = Array.isArray(input);
+    if (!array && Object.getPrototypeOf(input) !== Object.prototype)
+      throw new TypeError("Expected plain dependency inputs");
+    const before = typeof prior === "object" && prior !== null && Object.isFrozen(prior) &&
+      Array.isArray(prior) === array ? prior : undefined;
+    const keys: string[] = Object.keys(input);
+    let same: boolean = before !== undefined && keys.length === Object.keys(before).length &&
+      (!array || (input as unknown[]).length === (before as unknown[]).length);
+    const next: object = array ? new Array((input as unknown[]).length) : {};
+    for (const key of keys) {
+      const old: unknown = before === undefined
+        ? undefined
+        : Reflect.get(before, key);
+      const value: unknown = captureValue(Reflect.get(input, key), old);
+      if (same && (!Object.hasOwn(before!, key) ||
+        !Object.is(old, value)))
+        same = false;
+      if (key === "__proto__")
+        Object.defineProperty(next, key, { value, enumerable: true });
+      else Reflect.set(next, key, value);
+    }
+    return same ? before : Object.freeze(next);
   }
 }

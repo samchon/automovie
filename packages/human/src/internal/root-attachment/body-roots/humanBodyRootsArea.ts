@@ -15,7 +15,11 @@ export function humanBodyRootsArea(root: readonly number[]): number {
     const s: number = root[i]! - root[0]!;
     for (let d: number = 1; d <= 3; ++d) {
       const j: number = (i + d) % n;
-      const cross: number = t * (root[j]! - root[0]!) - s * (root[n + j]! - root[n]!);
+      const cross: number = t * (root[j]! -
+        root[0]!) -
+        s * (root[n +
+        j]! -
+        root[n]!);
       sum += (d === 1 ? 245 : d === 2 ? 56 : 1) * cross;
     }
   }

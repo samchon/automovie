@@ -1,4 +1,7 @@
-import type { IAutoMovieHumanPreparedSkin, IAutoMovieHumanScalpHair } from "@automovie/interface";
+import type {
+  IAutoMovieHumanPreparedSkin,
+  IAutoMovieHumanScalpHair,
+} from "@automovie/interface";
 
 import type { IHumanHairCranium } from "../hair-surface/IHumanHairCranium";
 import type { IHumanScalpBinding } from "../hair-surface/IHumanScalpBinding";
@@ -38,27 +41,47 @@ export function prepareHumanHeadHair(
   const refusals: string[] = listHumanScalpHairRefusals(hair);
   if (refusals.length !== 0) throw new RangeError(refusals.join(" "));
   if (hair.length === 0) return null;
-  if (!isHumanHairlineShaped(hair.hairline)) throw new Error("Expected an admitted hairline.");
+  if (!isHumanHairlineShaped(hair.hairline))
+    throw new Error("Expected an admitted hairline.");
   // The round planar cuts read no cranium, so index it on first use.
   let solid: IHumanHairCranium | undefined;
   function cranium(): IHumanHairCranium {
     solid ??= prepareHumanHairCranium(skin);
     return solid;
   }
-  const line: typeof boundary = hair.hairline === "round" ? boundary :
-    shapeHumanHairline(hair.hairline, boundary, cranium().height);
-  let surface: IHumanScalpBinding | undefined = prepareHumanScalpSurface(skin, line);
+  const line: typeof boundary = hair.hairline === "round"
+    ? boundary
+    : shapeHumanHairline(hair.hairline, boundary, cranium().height);
+  let surface: IHumanScalpBinding | undefined = prepareHumanScalpSurface(
+    skin,
+    line,
+  );
   const short: boolean = hair.style === "short";
   const layout: IHumanScalpLayout = {
-    rings: 24, sectors: 128, width: 0.018, rise: (short ? 20 : 25) * DEGREE,
+    rings: 24,
+    sectors: 128,
+    width: 0.018,
+    rise: (short ? 20 : 25) * DEGREE,
     sweep: {
-      boundary: line, minimumRise: 4 * DEGREE, turn: (short ? 0 : 30) * DEGREE, spread: (short ? 15 : 50) * DEGREE,
+      boundary: line,
+      minimumRise: 4 * DEGREE,
+      turn: (short ? 0 : 30) * DEGREE,
+      spread: (short ? 15 : 50) * DEGREE,
     },
   };
-  const result: IHumanScalpHair | null = prepareHumanScalpHair({
-    generation: surface.generation,
-    sample: (a: number, t: number): ReturnType<IHumanScalpBinding["sample"]> => surface!.sample(a, t),
-  }, hair, layout, cranium);
+  const result: IHumanScalpHair | null = prepareHumanScalpHair(
+    {
+      generation: surface.generation,
+      sample: (
+        a: number,
+        t: number,
+      ): ReturnType<IHumanScalpBinding["sample"]> =>
+        surface!.sample(a, t),
+    },
+    hair,
+    layout,
+    cranium,
+  );
   surface = undefined;
   solid = undefined;
   return result;

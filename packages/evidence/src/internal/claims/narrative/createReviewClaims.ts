@@ -1,4 +1,7 @@
-import type { IEvidenceClaim, IEvidenceMarkdownReference } from "@wrtnlabs/evidence";
+import type {
+  IEvidenceClaim,
+  IEvidenceMarkdownReference,
+} from "@wrtnlabs/evidence";
 import fs from "node:fs";
 import path from "node:path";
 

@@ -5,7 +5,9 @@ import type { IAutoMovieProductionFrameRate } from "@automovie/interface";
  * Continued-fraction convergents only propose integer terms. A quotient must
  * reproduce every bit of fps. A scalar alone never certifies a native tick rate.
  */
-export function identifyPlaybackRate(fps: number): IAutoMovieProductionFrameRate | null {
+export function identifyPlaybackRate(
+  fps: number,
+): IAutoMovieProductionFrameRate | null {
   if (!(fps > 0 && Number.isFinite(fps))) return null;
   // For two distinct fractions a/b and c/d with all terms below 2^26,
   // their relative gap |ad-bc|/(ad) exceeds 2^-52. They cannot share

@@ -8,7 +8,11 @@ import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotio
 /**
  * Refuse a value that is not positive.
  */
-export function positive(axis: string, value: number, unit: string): IAutoMovieResult<number, IAutoMovieMotionError, null> {
+export function positive(
+  axis: string,
+  value: number,
+  unit: string,
+): IAutoMovieResult<number, IAutoMovieMotionError, null> {
   if (value <= 0)
     return refuseHumanMotion({
       kind: "parameter",

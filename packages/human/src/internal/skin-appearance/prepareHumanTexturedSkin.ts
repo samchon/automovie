@@ -1,4 +1,8 @@
-import { AutoMovieCoreMath, AutoMovieCorePicture, AutoMovieCoreRandom } from "@automovie/core";
+import {
+  AutoMovieCoreMath,
+  AutoMovieCorePicture,
+  AutoMovieCoreRandom,
+} from "@automovie/core";
 import type {
   IAutoMovieHumanParameters,
   IAutoMovieHumanPreparedSkin,
@@ -86,7 +90,10 @@ export function prepareHumanTexturedSkin(
       id,
       mimeType: "image/png",
       data: AutoMovieCorePicture.encodeAutoMoviePng({
-        width: edge, height: edge, channels: 3, pixels,
+        width: edge,
+        height: edge,
+        channels: 3,
+        pixels,
       }),
     });
     return {
@@ -94,15 +101,23 @@ export function prepareHumanTexturedSkin(
       texCoord: 0,
       colorSpace,
       sampler: {
-        wrapS: "clamp", wrapT: "clamp", minFilter: "linearMipmapLinear", magFilter: "linear",
+        wrapS: "clamp",
+        wrapT: "clamp",
+        minFilter: "linearMipmapLinear",
+        magFilter: "linear",
       },
     };
   }
 
   const drawn: IDrawn = finish === undefined
     ? {
-        mesh: Object.assign(copyMesh(bodyMesh), { colors: Array.from(tone.factors) }),
-        sources: Int32Array.from({ length: tone.factors.length / 3 }, (_: unknown, v: number): number => v),
+        mesh: Object.assign(copyMesh(bodyMesh), {
+          colors: Array.from(tone.factors),
+        }),
+        sources: Int32Array.from(
+          { length: tone.factors.length / 3 },
+          (_: unknown, v: number): number => v,
+        ),
         skin: {},
       }
     : drawSkin(prepared, finish, tone, size, carry);
@@ -118,8 +133,11 @@ export function prepareHumanTexturedSkin(
     model: {
       ...model,
       images,
-      parts: model.parts.map((part: IAutoMovieModelPart): IAutoMovieModelPart => {
-        if (part.id === "body") return { ...part, geometry: { type: "mesh", mesh: drawn.mesh } };
+      parts: model.parts.map((
+        part: IAutoMovieModelPart,
+      ): IAutoMovieModelPart => {
+        if (part.id === "body")
+          return { ...part, geometry: { type: "mesh", mesh: drawn.mesh } };
         const eye: IAutoMovieHumanPreparedSkinEye | undefined = iris === null
           ? undefined
           : prepared.eyeMeshes.find(
@@ -129,7 +147,9 @@ export function prepareHumanTexturedSkin(
           ? part
           : { ...part, geometry: { type: "mesh", mesh: layGlobe(eye.mesh) } };
       }),
-      materials: model.materials.map((entry: IAutoMovieMaterial): IAutoMovieMaterial => {
+      materials: model.materials.map((
+        entry: IAutoMovieMaterial,
+      ): IAutoMovieMaterial => {
         if (entry.id === "human.skin")
           return {
             ...entry,
@@ -182,7 +202,8 @@ function material(model: IAutoMovieModel, id: string): IAutoMovieMaterial {
   const found: IAutoMovieMaterial | undefined = model.materials.find(
     (entry: IAutoMovieMaterial): boolean => entry.id === id,
   );
-  if (found === undefined) throw new Error(`Missing the prepared material ${id}.`);
+  if (found === undefined)
+    throw new Error(`Missing the prepared material ${id}.`);
   return found;
 }
 
@@ -192,7 +213,9 @@ function rgb(entry: IAutoMovieMaterial): [number, number, number] {
 
 /** A copy whose typed arrays move over unread, leaving the prepared mesh's own. */
 function copyMesh(mesh: IAutoMovieMesh): IAutoMovieMesh {
-  const buffers: IPreparedMeshBuffers | undefined = readPreparedMeshBuffers(mesh);
+  const buffers: IPreparedMeshBuffers | undefined = readPreparedMeshBuffers(
+    mesh,
+  );
   const out: IAutoMovieMesh = {
     positions: buffers?.positions === undefined ? mesh.positions : [],
     normals: buffers?.normals === undefined ? mesh.normals : null,
@@ -229,22 +252,27 @@ function layTone(
   skin: IAutoMovieMaterial,
   paint: IHumanSkinPaint | undefined,
 ): ITone {
-  const buffers: IPreparedMeshBuffers | undefined = readPreparedMeshBuffers(mesh);
+  const buffers: IPreparedMeshBuffers | undefined = readPreparedMeshBuffers(
+    mesh,
+  );
   const own: ArrayLike<number> | undefined = buffers?.colors ?? mesh.colors;
   const length: number = (buffers?.positions ?? mesh.positions).length;
   const factors: Float32Array = own === undefined
     ? new Float32Array(length).fill(1)
     : Float32Array.from(own);
   paint?.vertices.forEach((v: number, row: number): void => {
-    for (let c: number = 0; c < 3; ++c) factors[3 * v + c] = paint.factors[3 * row + c]!;
+    for (let c: number = 0; c < 3; ++c)
+      factors[3 * v + c] = paint.factors[3 * row + c]!;
   });
   const base: [number, number, number] = [...(paint?.base ?? rgb(skin))];
   for (let c: number = 0; c < 3; ++c) {
     let most: number = 0;
-    for (let i: number = c; i < length; i += 3) most = Math.max(most, factors[i]!);
+    for (let i: number = c; i < length; i += 3)
+      most = Math.max(most, factors[i]!);
     if (!(most > 1)) continue;
     base[c] = Math.min(1, base[c]! * most);
-    for (let i: number = c; i < length; i += 3) factors[i] = Math.min(1, factors[i]! / most);
+    for (let i: number = c; i < length; i += 3)
+      factors[i] = Math.min(1, factors[i]! / most);
   }
   return { base, factors };
 }
@@ -260,7 +288,9 @@ function drawSkin(
   ) => IAutoMovieTextureReference,
 ): IDrawn {
   const mesh: IAutoMovieMesh = prepared.bodyMesh;
-  const buffers: IPreparedMeshBuffers | undefined = readPreparedMeshBuffers(mesh);
+  const buffers: IPreparedMeshBuffers | undefined = readPreparedMeshBuffers(
+    mesh,
+  );
   const positions: number[] = buffers?.positions === undefined
     ? mesh.positions
     : Array.from(buffers.positions);
@@ -270,7 +300,11 @@ function drawSkin(
     throw new Error("Textured skin needs an indexed surface with normals.");
   const seed: number = finish.seed ?? 0;
   const face: IHumanFaceLandmarks | null = locateHumanFaceLandmarks(prepared);
-  const sites: IHumanSkinSites = weighHumanSkinSites(prepared, prepareHumanSkinRegions(prepared), face);
+  const sites: IHumanSkinSites = weighHumanSkinSites(
+    prepared,
+    prepareHumanSkinRegions(prepared),
+    face,
+  );
   const active: Uint8Array = new Uint8Array(corners.length / 3);
   for (let i: number = 0; i < corners.length; ++i)
     if (sites.face[corners[i]!]! > 0) active[(i / 3) | 0] = 1;
@@ -312,7 +346,9 @@ function drawSkin(
     acneWeights: sites.acne,
     appearance: finish,
     // A disc of one texel's area on the chart each triangle lies in.
-    filterRadiusMm: Float64Array.from(unwrap.charts.chart, (chart: number): number =>
+    filterRadiusMm: Float64Array.from(unwrap.charts.chart, (
+      chart: number,
+    ): number =>
       1000 / (unwrap.density[chart]! * Math.sqrt(Math.PI)),
     ),
   });

@@ -5,7 +5,10 @@
  * as absent, as JSON serialization drops it, so `{ a: undefined }` equals `{}`.
  * Primitive values compare with `===`.
  */
-export function sameRenderMaterialRecord(left: unknown, right: unknown): boolean {
+export function sameRenderMaterialRecord(
+  left: unknown,
+  right: unknown,
+): boolean {
   if (
     left === null ||
     right === null ||

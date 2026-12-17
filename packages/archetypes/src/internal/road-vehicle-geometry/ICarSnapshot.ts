@@ -1,8 +1,8 @@
 import type { AutoMovieArchetypeMass } from "../../core/AutoMovieArchetypeMass";
+import type { CarPlanBinding } from "./CarPlanBinding";
 import type { ICarDraw } from "./ICarDraw";
 import type { ICarShell } from "./ICarShell";
 import type { ICarWheelFacts } from "./ICarWheelFacts";
-import type { CarPlanBinding } from "./CarPlanBinding";
 
 /** Private immutable facts retained for one successfully read car edit. */
 export interface ICarSnapshot extends ICarWheelFacts {

@@ -15,5 +15,7 @@ export interface IHumanKeyPlacement {
    * The curve the evaluator reads through keys at these seconds, as its error
    * at a second in shares of its bound; 1 or less is within it.
    */
-  error(times: readonly number[]): ReturnType<IHumanFittedKeyPath<number>["error"]>;
+  error(
+    times: readonly number[],
+  ): ReturnType<IHumanFittedKeyPath<number>["error"]>;
 }

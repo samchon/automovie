@@ -21,19 +21,30 @@ export function paintHumanAppearanceBody(
   sources: Int32Array | null,
   brows: readonly IHumanBrowPaint[],
 ): { readonly mesh: IAutoMovieMesh; readonly material: IAutoMovieMaterial } {
-  const buffers: ReturnType<typeof readPreparedMeshBuffers> = readPreparedMeshBuffers(body);
+  const buffers: ReturnType<typeof readPreparedMeshBuffers> = readPreparedMeshBuffers(
+    body,
+  );
   const length: number = (buffers?.positions ?? body.positions).length;
   if (sources !== null && 3 * sources.length !== length)
     throw new RangeError("The drawn body does not match its vertex map.");
   const { r, g, b, a }: IAutoMovieMaterial["baseColor"] = material.baseColor;
   const painted: ReturnType<typeof paintHumanBrowColors> = paintHumanBrowColors(
-    [r, g, b], buffers?.colors ?? body.colors ?? new Float32Array(length).fill(1), sources, brows,
+    [r, g, b],
+    buffers?.colors ?? body.colors ?? new Float32Array(length).fill(1),
+    sources,
+    brows,
   );
   return {
     mesh: colorHumanMesh(body, painted.factors),
     material: {
       ...material,
-      baseColor: { r: painted.base[0], g: painted.base[1], b: painted.base[2], a, hex: null },
+      baseColor: {
+        r: painted.base[0],
+        g: painted.base[1],
+        b: painted.base[2],
+        a,
+        hex: null,
+      },
     },
   };
 }

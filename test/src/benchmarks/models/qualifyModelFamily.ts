@@ -4,8 +4,8 @@ import assert from "node:assert/strict";
 import type { IModelTrial } from "./IModelTrial";
 import { compareModelTrials } from "./compareModelTrials";
 import { modelTrial } from "./modelTrial";
-import { verifyModelTrials } from "./verifyModelTrials";
 import { verifyModelReuse } from "./verifyModelReuse";
+import { verifyModelTrials } from "./verifyModelTrials";
 
 /**
  * Alternate independent scopes, extremes and rejected edits before timing.
@@ -43,33 +43,91 @@ export function qualifyModelFamily<P, A extends string, D extends string>(
       const direct: Model = create(input, seed);
       assert.ok(direct.success, label);
       const view: View = reader.edit(input, seed);
-      const projected: ReturnType<typeof direct.value.siteResult> = view.read({ type: "site", id: site });
-      assert.deepEqual(projected, direct.value.siteResult(site), `${label} site`);
-      const part: string = direct.value.parts[seed % direct.value.parts.length]!.id;
-      assert.deepEqual(view.read({ type: "partMass", part }),
-        { success: true, value: direct.value.masses[part] }, `${label} selected mass of ${part}`);
-      assert.deepEqual(view.read({ type: "centerOfMass" }),
-        { success: true, value: direct.value.properties.centerOfMass }, `${label} centre`);
+      const projected: ReturnType<typeof direct.value.siteResult> = view.read({
+        type: "site",
+        id: site,
+      });
+      assert.deepEqual(
+        projected,
+        direct.value.siteResult(site),
+        `${label} site`,
+      );
+      const part: string = direct.value.parts[seed %
+        direct.value.parts.length]!.id;
+      assert.deepEqual(
+        view.read({ type: "partMass", part }),
+        { success: true, value: direct.value.masses[part] },
+        `${label} selected mass of ${part}`,
+      );
+      assert.deepEqual(
+        view.read({ type: "centerOfMass" }),
+        { success: true, value: direct.value.properties.centerOfMass },
+        `${label} centre`,
+      );
       const planned: Model = view.read({ type: "model" });
       assert.ok(planned.success, label);
       assert.deepEqual(planned, direct, `${label} model`);
-      assert.deepEqual(planned.value.provenance, direct.value.provenance, `${label} draw`);
-      assert.deepEqual(planned.value.dimensions, direct.value.dimensions, `${label} dimensions`);
-      assert.deepEqual(planned.value.record, direct.value.record, `${label} record`);
-      assert.deepEqual(planned.value.convexCells, direct.value.convexCells, `${label} cells`);
-      assert.deepEqual(planned.value.spans, direct.value.spans, `${label} spans`);
-      assert.deepEqual(planned.value.masses, direct.value.masses, `${label} masses`);
-      assert.deepEqual(planned.value.properties, direct.value.properties, `${label} inertia`);
-      assert.deepEqual(planned.value.shapes(), direct.value.shapes(), `${label} colliders`);
+      assert.deepEqual(
+        planned.value.provenance,
+        direct.value.provenance,
+        `${label} draw`,
+      );
+      assert.deepEqual(
+        planned.value.dimensions,
+        direct.value.dimensions,
+        `${label} dimensions`,
+      );
+      assert.deepEqual(
+        planned.value.record,
+        direct.value.record,
+        `${label} record`,
+      );
+      assert.deepEqual(
+        planned.value.convexCells,
+        direct.value.convexCells,
+        `${label} cells`,
+      );
+      assert.deepEqual(
+        planned.value.spans,
+        direct.value.spans,
+        `${label} spans`,
+      );
+      assert.deepEqual(
+        planned.value.masses,
+        direct.value.masses,
+        `${label} masses`,
+      );
+      assert.deepEqual(
+        planned.value.properties,
+        direct.value.properties,
+        `${label} inertia`,
+      );
+      assert.deepEqual(
+        planned.value.shapes(),
+        direct.value.shapes(),
+        `${label} colliders`,
+      );
       assert.notEqual(planned.value.parts, direct.value.parts);
       if (seed === 0) {
         // Compare two genuinely cold requests. The retained edit above
         // establishes numerical parity separately from this timing gate.
-        const fresh: Model = prepare().edit(input, seed).read({ type: "model" });
+        const fresh: Model = prepare().edit(input, seed).read({
+          type: "model",
+        });
         assert.ok(fresh.success);
         assert.deepEqual(fresh, direct, label);
-        const baseline: IModelTrial = modelTrial(revision, { input, seed }, direct.value, direct.warnings);
-        const candidate: IModelTrial = modelTrial(revision, { input, seed }, fresh.value, fresh.warnings);
+        const baseline: IModelTrial = modelTrial(
+          revision,
+          { input, seed },
+          direct.value,
+          direct.warnings,
+        );
+        const candidate: IModelTrial = modelTrial(
+          revision,
+          { input, seed },
+          fresh.value,
+          fresh.warnings,
+        );
         verifyModelTrials(baseline);
         assert.deepEqual(compareModelTrials(baseline, candidate), [], label);
         console.log(JSON.stringify({ baseline, candidate: candidate.output }));
@@ -77,10 +135,16 @@ export function qualifyModelFamily<P, A extends string, D extends string>(
       const first: NonNullable<typeof planned.value.parts[number]["transform"]> | null =
         planned.value.parts[0]!.transform;
       if (first !== null) first.translation.x += 1;
-      assert.deepEqual(view.read({ type: "model" }), direct, `${label} isolation`);
+      assert.deepEqual(
+        view.read({ type: "model" }),
+        direct,
+        `${label} isolation`,
+      );
       ++accepted;
     }
     assert.deepEqual(old.read({ type: "model" }), create(inputs[0]!, seed));
   }
-  console.log(JSON.stringify({ site, accepted, refused, readers: readers.length }));
+  console.log(
+    JSON.stringify({ site, accepted, refused, readers: readers.length }),
+  );
 }

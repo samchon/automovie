@@ -129,7 +129,9 @@ export function humanArmPlannedPlanned(
     body,
     span,
     arms: carries.map(
-      (carry: IAutoMovieMotionHumanArmPlanned.IPlanned): IHumanArmPlannedReadsArm => ({
+      (
+        carry: IAutoMovieMotionHumanArmPlanned.IPlanned,
+      ): IHumanArmPlannedReadsArm => ({
         carry,
         place: -1,
       }),
@@ -200,7 +202,9 @@ export function humanArmPlannedPlanned(
     prepareHumanArmTrajectoryContext(
       body,
       carries.map(
-        ({ side }: IAutoMovieMotionHumanArmPlanned.IPlanned): AutoMovieHumanSide =>
+        (
+          { side }: IAutoMovieMotionHumanArmPlanned.IPlanned,
+        ): AutoMovieHumanSide =>
           still === true || carries[0]!.side === "right"
             ? side
             : side === "left"
@@ -269,7 +273,9 @@ export function humanArmPlannedPlanned(
   // The still problem is read of this body and these carries' sides, which
   // are the sides the context is prepared for, so the prepared setups, bounds
   // and tangle model serve every problem it is given.
-  function stands(chosen: IChosen): ReturnType<ReturnType<typeof humanArmSeedPrepareHeld>> {
+  function stands(
+    chosen: IChosen,
+  ): ReturnType<ReturnType<typeof humanArmSeedPrepareHeld>> {
     const read: IHumanArmTrajectoryProblem = chosen.readers.problem(instants);
     const context: IHumanArmTrajectoryModelContext = trajectoryContext(read);
     return humanArmSeedPrepareHeld(
@@ -360,8 +366,10 @@ export function humanArmPlannedPlanned(
   }
   if (families.length === 0) {
     const taken: ITrial = trial();
-    if (taken.errors !== undefined) return withContactWarnings({ success: false, value: null, errors: taken.errors }, { warnings });
-    if (still === true) return withContactWarnings({ success: true, value: [] }, { warnings });
+    if (taken.errors !== undefined)
+      return withContactWarnings({ success: false, value: null, errors: taken.errors }, { warnings });
+    if (still === true)
+      return withContactWarnings({ success: true, value: [] }, { warnings });
     ({ chosen, laid } = taken);
   } else {
     // The trajectory is admitted where it is laid admitted, or where its
@@ -422,7 +430,9 @@ export function humanArmPlannedPlanned(
         const attempt: Result = solve(
           preferred.chosen,
           preferred.laid,
-          (publish: () => readonly IAutoMovieMotionError[]): void => { fallback = publish; },
+          (publish: () => readonly IAutoMovieMotionError[]): void => {
+            fallback = publish;
+          },
         );
         if (attempt.success) return withContactWarnings(attempt, { warnings });
         if (attempt.warnings !== undefined) warnings.push(...attempt.warnings);
@@ -437,12 +447,15 @@ export function humanArmPlannedPlanned(
       let nearest: ITrial | undefined;
       let excess = Infinity;
       const screened = seeds === undefined ? undefined : new Set<number>([0]);
-      function screen(values: readonly (readonly number[])[]): ITrial | undefined {
+      function screen(
+        values: readonly (readonly number[])[],
+      ): ITrial | undefined {
         screened?.add(values[0]![0]!);
         const tried = trial(values);
         if (admitted(tried)) return tried;
         if (screened !== undefined) {
-          const placement = tried.laid?.read.evaluation?.placement.value ?? Infinity;
+          const placement = tried.laid?.read.evaluation?.placement.value ??
+            Infinity;
           if (placement < excess) {
             nearest = tried;
             excess = placement;
@@ -468,7 +481,8 @@ export function humanArmPlannedPlanned(
           // A failed refinement must not replace the preferred refusal,
           // its timing handover or the warnings visible to the caller.
           const attempt = solve(nearest.chosen, nearest.laid, () => {});
-          if (attempt.success) return withContactWarnings(attempt, { warnings });
+          if (attempt.success)
+            return withContactWarnings(attempt, { warnings });
         }
       }
       for (const [place, family] of families.entries())
@@ -502,7 +516,8 @@ export function humanArmPlannedPlanned(
           "the trajectory laid at the plan's choice of its goals is not admitted",
         fix: "choose the plan's goals elsewhere in their families",
       })] }, { warnings });
-    if (still === true) return withContactWarnings({ success: true, value: [] }, { warnings });
+    if (still === true)
+      return withContactWarnings({ success: true, value: [] }, { warnings });
     chosen = taken.chosen;
     laid = taken.laid;
   }

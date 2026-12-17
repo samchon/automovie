@@ -7,8 +7,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import type { AutoMovieCorePhysics } from "../../../physics/dynamics/AutoMovieCorePhysics";
 import type { AutoMovieCorePhysicsPairDistanceTypes } from "../../../physics/collision/AutoMovieCorePhysicsPairDistanceTypes";
+import type { AutoMovieCorePhysics } from "../../../physics/dynamics/AutoMovieCorePhysics";
 import { powBinary64 } from "../../binary64/binary64Operations";
 import type { IHullSegmentSimplex } from "../../convex-hull/physical-hull/hullSegment/IHullSegmentSimplex";
 import type { IHullSegmentVertex } from "../../convex-hull/physical-hull/hullSegment/IHullSegmentVertex";
@@ -589,7 +589,13 @@ function readSide(
     let dy: number;
     let dz: number;
     if (lenSq > 0) {
-      let t: number = ((mx - fx) * ex + (my - fy) * ey + (mz - fz) * ez) / lenSq;
+      let t: number = ((mx -
+        fx) * ex +
+        (my -
+        fy) * ey +
+        (mz -
+        fz) * ez) /
+        lenSq;
       if (t < 0) t = 0;
       else if (t > 1) t = 1;
       dx = mx - (fx + ex * t);

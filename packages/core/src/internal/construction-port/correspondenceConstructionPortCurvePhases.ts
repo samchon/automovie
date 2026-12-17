@@ -30,7 +30,9 @@ export function correspondenceConstructionPortCurvePhases(
 
   // The ring's centroid and its Newell normal (the polygon's area vector).
   let centre: AutoMovieVector3Tuple = [0, 0, 0];
-  for (const q of ring) centre = AutoMovieCoreSolidVector.add(centre, AutoMovieCoreSolidVector.scale(q, 1 / samples));
+  for (const q of ring)
+    centre =
+    AutoMovieCoreSolidVector.add(centre, AutoMovieCoreSolidVector.scale(q, 1 / samples));
   let area: AutoMovieVector3Tuple = [0, 0, 0];
   ring.forEach((q: AutoMovieVector3Tuple, j: number): void => {
     area = AutoMovieCoreSolidVector.add(
@@ -119,7 +121,8 @@ export function correspondenceConstructionPortCurvePhases(
       const mid: number = (lo + hi) / 2;
       const point: ReturnType<typeof at> = at(mid);
       if (!point.success) return point;
-      const reading: number = rim.angles[j]! + wrap(angle(point.value) - rim.angles[j]!);
+      const reading: number = rim.angles[j]! +
+        wrap(angle(point.value) - rim.angles[j]!);
       if (rim.sense * (reading - x) < 0) lo = mid;
       else hi = mid;
     }

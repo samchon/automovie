@@ -46,7 +46,8 @@ export function prepareEvaluateShotPredicate(
     actual: null,
     passed: false,
   };
-  if (!measurement.success) return () => ({ ...measurement, value: unresolved });
+  if (!measurement.success)
+    return () => ({ ...measurement, value: unresolved });
   return (t) => {
     const actual: number = measurement.value(t);
     return {

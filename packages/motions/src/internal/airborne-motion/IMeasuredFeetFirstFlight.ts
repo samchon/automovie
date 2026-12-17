@@ -15,6 +15,12 @@ export interface IMeasuredFeetFirstFlight {
   };
   takeoff: IAutoMovieMotionHumanPosture;
   highestGap: number;
-  admitPatch(root: IAutoMovieVector3, time: number): IAutoMovieResult.IFailure<null, IAutoMovieMotionError> | undefined;
-  certifyLineup(hips: IAutoMovieVector3, time: number): IAutoMovieResult.IFailure<null, IAutoMovieMotionError> | undefined;
+  admitPatch(
+    root: IAutoMovieVector3,
+    time: number,
+  ): IAutoMovieResult.IFailure<null, IAutoMovieMotionError> | undefined;
+  certifyLineup(
+    hips: IAutoMovieVector3,
+    time: number,
+  ): IAutoMovieResult.IFailure<null, IAutoMovieMotionError> | undefined;
 }

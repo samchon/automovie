@@ -2,7 +2,13 @@
  * The first station of `from + k step` (k = 0, 1, ...) not past `to` at which `read` is greatest (`pick` 1) or least (`pick` -1); a
  * later equal value does not replace an earlier one. A sampled definition of a site such as the widest calf girth.
  */
-export function humanPathRunsExtreme(read: (s: number) => number | null, from: number, to: number, step: number, pick: 1 | -1): number {
+export function humanPathRunsExtreme(
+  read: (s: number) => number | null,
+  from: number,
+  to: number,
+  step: number,
+  pick: 1 | -1,
+): number {
   if (step <= 0 || to < from)
     throw new Error("extreme needs an ordered window and a positive step");
   let best: number | null = null;

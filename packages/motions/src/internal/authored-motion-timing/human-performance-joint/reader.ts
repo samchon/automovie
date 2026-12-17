@@ -99,7 +99,8 @@ export function reader(
         : undefined;
     }
     const early: IAutoMovieMotionJointTiming | undefined = agreed();
-    if (early !== undefined) return fitJointTiming(early, subject, act, start, needs);
+    if (early !== undefined)
+      return fitJointTiming(early, subject, act, start, needs);
 
     // State this role's needs: beside the other roles' stated so far, or
     // alone where a record is already agreed (this role's own earlier
@@ -125,7 +126,9 @@ export function reader(
     const planned: IAutoMovieMotionJointTiming | undefined = agreed();
     if (planned !== undefined) {
       const result = fitJointTiming(planned, subject, act, start, needs);
-      return placed.warnings === undefined ? result : { ...result, warnings: placed.warnings };
+      return placed.warnings === undefined
+        ? result
+        : { ...result, warnings: placed.warnings };
     }
 
     const all = [...(latest()?.roles ?? stated)];
@@ -135,8 +138,10 @@ export function reader(
     for (const [index, role] of all.entries()) {
       const of: string = role.subject;
       let demand = role.needs;
-      if (demand === undefined || (measure !== undefined && "group" in measure)) {
-        const at: number = demand?.start ?? humanPerformanceMeetingPrepareSetsOut(self, of)(start);
+      if (demand === undefined || (measure !== undefined &&
+        "group" in measure)) {
+        const at: number = demand?.start ??
+          humanPerformanceMeetingPrepareSetsOut(self, of)(start);
         if (measure === undefined) demand = { start: at, needs: [] };
         else {
           const other: IPartner = of === subject
@@ -163,7 +168,9 @@ export function reader(
       const measured = measure.group(entries);
       warnings.push(...(measured.warnings ?? []));
       if (!measured.success) return { ...measured, warnings };
-      const bySubject = new Map(measured.value.map((item) => [item.subject, item.needs]));
+      const bySubject = new Map(
+        measured.value.map((item) => [item.subject, item.needs]),
+      );
       for (const [index, role] of roles.entries()) {
         const required = bySubject.get(role.subject);
         if (required === undefined || measured.value.length !== roles.length) {
@@ -180,7 +187,9 @@ export function reader(
         roles[index] = { subject: role.subject, ...demand };
       }
     }
-    const record: ReturnType<typeof agreeMotionJointTiming> = agreeMotionJointTiming(roles);
+    const record: ReturnType<typeof agreeMotionJointTiming> = agreeMotionJointTiming(
+      roles,
+    );
     if (record.success) {
       // A group can measure a shared path, but cannot silently drop a
       // constraint already stated by a role before the placement recursion.
@@ -188,12 +197,18 @@ export function reader(
         for (const role of stated) {
           if (role.needs === undefined) continue;
           const check = fitJointTiming(
-            record.value, role.subject, act, role.needs.start, role.needs.needs,
+            record.value,
+            role.subject,
+            act,
+            role.needs.start,
+            role.needs.needs,
           );
           if (!check.success) return { ...check, warnings };
         }
       self.timings.push({ act, roles: all, agreed: record.value, by: subject });
     }
-    return warnings.length === 0 ? record : { ...record, warnings: [...warnings, ...(record.warnings ?? [])] };
+    return warnings.length === 0
+      ? record
+      : { ...record, warnings: [...warnings, ...(record.warnings ?? [])] };
   };
 }

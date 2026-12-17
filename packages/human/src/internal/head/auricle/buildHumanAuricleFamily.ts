@@ -172,7 +172,11 @@ function firstAffectedStation(
     Math.max(0, Math.floor(uPole)),
   );
   const uUnaffected: number = Math.max(0, firstZeroRow - 3);
-  const sUnaffected: number = s0 + (uUnaffected / (relief.rows - 3)) * (s1 - s0);
+  const sUnaffected: number = s0 +
+    (uUnaffected /
+    (relief.rows -
+    3)) * (s1 -
+    s0);
   // Leave a 3-row entry margin before the first affected station.
   return Math.min(blendStartStationMm, Math.max(s0, sUnaffected - 0.1));
 }

@@ -69,7 +69,9 @@ export function humanBiteClearance(
       // The Minkowski difference is convex. On the vertical ray from an
       // occupied point it ends once, no later than separated height ranges.
       let low: number = drop;
-      let high: number = b.maxY - a.minY + 2 * (a.solid.radius + b.solid.radius);
+      let high: number = b.maxY - a.minY +
+        2 * (a.solid.radius +
+        b.solid.radius);
       while (high - low > a.solid.radius) {
         const middle: number = (low + high) / 2;
         if (clear(middle)) high = middle;

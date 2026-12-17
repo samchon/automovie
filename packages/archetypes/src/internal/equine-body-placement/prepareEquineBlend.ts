@@ -41,7 +41,8 @@ export function prepareEquineBlend<Id extends string, D extends string>(
   const parts: readonly (Track | undefined)[] = to.parts.map(
     (part: IAutoMovieModelPart, index: number): Track | undefined => {
       // Skin stays in bind space. Its joint parts carry the deformation.
-      if (part.transform === null || skinnedArchetypePart(part)) return undefined;
+      if (part.transform === null || skinnedArchetypePart(part))
+        return undefined;
       const start: IAutoMovieTransform | null | undefined = from.parts[index]?.transform;
       const end: IAutoMovieTransform = AutoMovieArchetypeFrame.compose(
         toPlacement, part.transform,
@@ -69,7 +70,8 @@ export function prepareEquineBlend<Id extends string, D extends string>(
     const scale: (u: number) => IAutoMovieVector3 =
       AutoMovieCoreVector3.prepareLerp(a.scale, b.scale);
     return (u: number): IAutoMovieTransform => {
-      if (u === 0 || u === 1) return AutoMovieArchetypeFrame.copy(u === 0 ? a : b);
+      if (u === 0 || u === 1)
+        return AutoMovieArchetypeFrame.copy(u === 0 ? a : b);
       return { rotation: rotate(u), translation: move(u), scale: scale(u) };
     };
   }
@@ -77,7 +79,10 @@ export function prepareEquineBlend<Id extends string, D extends string>(
   function blend(u: number): AutoMovieArchetype<Id, D> {
     let lowest: number = 0;
     const world: (IAutoMovieTransform | undefined)[] = parts.map(
-      (read: Track | undefined, index: number): IAutoMovieTransform | undefined => {
+      (
+        read: Track | undefined,
+        index: number,
+      ): IAutoMovieTransform | undefined => {
         if (!read) return undefined;
         const frame: IAutoMovieTransform = read(u);
         lowest = Math.min(lowest, floors[index]!(to.parts[index]!, frame));

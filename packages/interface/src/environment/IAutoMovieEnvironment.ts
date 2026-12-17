@@ -1,8 +1,8 @@
 import type { IAutoMovieBuiltEnvironment } from "../architecture/IAutoMovieBuiltEnvironment";
 import type { IAutoMovieStage } from "../authoring/IAutoMovieStage";
 import type { IAutoMovieTransform } from "../geometry/primitive/IAutoMovieTransform";
-import type { IAutoMovieCoreShotRuntime } from "../production/shot/IAutoMovieCoreShotRuntime";
 import type { IAutoMovieWorldDesign } from "../production/scene/IAutoMovieWorldDesign";
+import type { IAutoMovieCoreShotRuntime } from "../production/shot/IAutoMovieCoreShotRuntime";
 import type { IAutoMovieOpeningClearance } from "./IAutoMovieOpeningClearance";
 import type { IAutoMovieSetPieceSupport } from "./IAutoMovieSetPieceSupport";
 

@@ -35,7 +35,9 @@ export function applyMaskCoverage(
     ].join("\n"),
   );
   if (pass !== "shadow") {
-    const anchor: string = pass === "guide" ? "#include <clipping_planes_fragment>" : "#include <normal_fragment_begin>";
+    const anchor: string = pass === "guide"
+      ? "#include <clipping_planes_fragment>"
+      : "#include <normal_fragment_begin>";
     shader.fragmentShader = shader.fragmentShader.replace(
       anchor,
       [

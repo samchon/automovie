@@ -120,7 +120,8 @@ export function read(
     start,
     end,
   }: IFlightWindow): IApproach {
-    return reader.flightApproach?.(film(end), film(start)) ?? { success: true, value: undefined };
+    return reader.flightApproach?.(film(end), film(start)) ??
+      { success: true, value: undefined };
   }
   const ownership: IHumanPropFlightOwnership | undefined =
     reader[HUMAN_PERFORMANCE_PROP_FLIGHT]?.();

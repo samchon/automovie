@@ -92,7 +92,11 @@ function framed(
         free,
         rest,
         framed: model.frame(pose),
-        distance: (a: IAutoMovieVector3, b: IAutoMovieVector3, taper?: readonly [number, number]): number =>
+        distance: (
+          a: IAutoMovieVector3,
+          b: IAutoMovieVector3,
+          taper?: readonly [number, number],
+        ): number =>
           (bound ??= model.distance(pose))(a, b, taper),
       });
     }

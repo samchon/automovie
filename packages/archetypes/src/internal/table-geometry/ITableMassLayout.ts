@@ -1,4 +1,7 @@
-import type { IAutoMoviePrimitiveShape, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMoviePrimitiveShape,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import type { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 

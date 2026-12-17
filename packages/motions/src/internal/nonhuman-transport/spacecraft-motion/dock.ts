@@ -8,7 +8,9 @@ import { bindSpacecraftCourse } from "./bindSpacecraftCourse";
  *
  * @see AutoMovieCoreMotionOrbit.dock
  */
-export function dock<Link extends string>(props: AutoMovieMotionSpacecraft.IDock<Link>): AutoMovieMotionSpacecraft.IResult<Link> {
+export function dock<Link extends string>(
+  props: AutoMovieMotionSpacecraft.IDock<Link>,
+): AutoMovieMotionSpacecraft.IResult<Link> {
   const course: ReturnType<typeof AutoMovieCoreMotionOrbit.dock> =
     AutoMovieCoreMotionOrbit.dock(props.course);
   const { from, start, attitude } = props.course;

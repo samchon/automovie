@@ -30,7 +30,8 @@ export function humanBodySurfacePolesDomeBase(
   target: IAutoMovieLoftChain,
   end: "top" | "bottom",
 ): IAutoMovieResult<number | null, IAutoMovieGeometryError, null> {
-  if (humanBodySurfaceReadCapHeight(target, end) !== null) return { success: true, value: null };
+  if (humanBodySurfaceReadCapHeight(target, end) !== null)
+    return { success: true, value: null };
   const calibrated: IAutoMovieHumanSurfacePole | undefined =
     context.poles.get(target.name + ":" + end);
   if (calibrated?.critical !== true) return { success: true, value: null };
@@ -70,15 +71,20 @@ export function humanBodySurfacePolesDomeBase(
   const sorted: number[] = [...radii].sort(
     (a: number, b: number): number => a - b,
   );
-  const floor: number = HUMAN_BODY_SURFACE_POLES_FLOOR * sorted[sorted.length >> 1]!;
+  const floor: number = HUMAN_BODY_SURFACE_POLES_FLOOR *
+    sorted[sorted.length >>
+    1]!;
   const order: number[] = layers.map((_: unknown, k: number): number =>
     end === "bottom" ? k : layers.length - 1 - k,
   );
-  if (radii[order[0]!]! >= floor) return { success: true, value: null, warnings };
+  if (radii[order[0]!]! >= floor)
+    return { success: true, value: null, warnings };
   const k: number | undefined = order.find(
     (i: number): boolean => radii[i]! >= floor,
   );
-  if (k === undefined || k === order[order.length - 1]) return { success: true, value: null, warnings };
+  if (k === undefined || k === order[order.length -
+    1])
+    return { success: true, value: null, warnings };
   const radius: number = radii[k]!;
   const centre: [number, number, number] = centres[k]!;
   const apex: number = Math.hypot(

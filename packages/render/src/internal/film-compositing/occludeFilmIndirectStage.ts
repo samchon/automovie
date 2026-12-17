@@ -1,8 +1,8 @@
 import type { IAutoMovieFilmShading } from "@automovie/interface";
 import type * as THREE from "three";
 
-import type { IAutoMovieRenderFilmIndirectRenderer } from "../../scene/lighting/IAutoMovieRenderFilmIndirectRenderer";
 import type { IAutoMovieRenderFormationCycle } from "../../scene/formation/IAutoMovieRenderFormationCycle";
+import type { IAutoMovieRenderFilmIndirectRenderer } from "../../scene/lighting/IAutoMovieRenderFilmIndirectRenderer";
 import { readBoundFormationCycle } from "../formation-instancing/readBoundFormationCycle";
 import type { IMaterialSwap } from "../render-modes/IMaterialSwap";
 import { restoreRenderModeState } from "../render-modes/restoreRenderModeState";
@@ -73,10 +73,17 @@ export function occludeFilmIndirectStage(
       function project(source: THREE.Material): THREE.Material {
         if (!source.visible) return source;
         const normal: THREE.MeshNormalMaterial = resolveFilmOcclusionMaterial(
-          stage, cycle, dual, eight, sparse, source, masks,
+          stage,
+          cycle,
+          dual,
+          eight,
+          sparse,
+          source,
+          masks,
         );
         if (normal !== stage.normal) {
-          if (repeatedSample && !stage.lastNormalVariants.has(normal)) repeatedSample = false;
+          if (repeatedSample && !stage.lastNormalVariants.has(normal))
+            repeatedSample = false;
           live.add(normal);
         }
         return normal;
@@ -156,10 +163,16 @@ export function occludeFilmIndirectStage(
     for (const [object, mask] of overlays)
       cleanup.push((): void => { object.layers.mask = mask; });
     cleanup.push(
-      (): void => { scene.overrideMaterial = override; },
-      (): void => { scene.background = background; },
+      (): void => {
+        scene.overrideMaterial = override;
+      },
+      (): void => {
+        scene.background = background;
+      },
       (): void => renderer.setRenderTarget(priorTarget),
-      (): void => { renderer.autoClear = priorClear; },
+      (): void => {
+        renderer.autoClear = priorClear;
+      },
     );
     restoreRenderModeState(cleanup, { error });
   }

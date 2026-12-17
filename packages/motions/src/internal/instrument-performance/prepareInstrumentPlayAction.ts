@@ -63,7 +63,8 @@ export function prepareInstrumentPlayAction(
     AutoMovieMotionHumanFrame.prepareAt(context, {
       target: { type: "site", entity: instrument.prop, site: first.site },
     })(0);
-  if (!site.success) return withContactWarnings({ ...site, value: null }, supported, hand);
+  if (!site.success)
+    return withContactWarnings({ ...site, value: null }, supported, hand);
   const clock: ReturnType<typeof AutoMovieMotionHumanPhases.sequenceResult<"approach" | "play" | "recover">> = AutoMovieMotionHumanPhases.sequenceResult(context, {
     phases: [
       {

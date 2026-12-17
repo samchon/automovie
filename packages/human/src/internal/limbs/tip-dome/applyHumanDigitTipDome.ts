@@ -42,7 +42,8 @@ export function applyHumanDigitTipDome(
     throw new Error("digit tip dome leastShoulder must lie in (0, 1)");
   if (
     params.corneredPhaseTurnRad !== undefined &&
-    (!Number.isFinite(params.corneredPhaseTurnRad) || params.corneredPhaseTurnRad <= 0)
+    (!Number.isFinite(params.corneredPhaseTurnRad) ||
+      params.corneredPhaseTurnRad <= 0)
   )
     throw new Error(
       "digit tip dome corneredPhaseTurnRad must be strictly positive",

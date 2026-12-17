@@ -9,8 +9,8 @@ import type {
 } from "@automovie/interface";
 
 import {
-  type AutoMovieMotionHumanAuthoring,
   AutoMovieMotionHumanPhases,
+  type AutoMovieMotionHumanAuthoring,
 } from "../../primitives/human/authoring";
 import type { AutoMovieMotionHumanTasks } from "../../templates/everyday/tasks/AutoMovieMotionHumanTasks";
 import { compileMotionFoundation } from "../motion-compiler/composition/compileMotionFoundation";
@@ -60,7 +60,12 @@ export function prepareHumanBandageWrap(
       {
         type: "custodyCarry",
         get props(): IAutoMovieMotionHumanPartCustodyCarry<"start" | "wrap" | "wrapped" | "end">["props"] {
-          return { prop: roll, sides: [holder.value], start: "start", end: "end" };
+          return {
+            prop: roll,
+            sides: [holder.value],
+            start: "start",
+            end: "end",
+          };
         },
       },
       {

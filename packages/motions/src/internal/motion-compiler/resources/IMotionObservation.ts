@@ -1,4 +1,7 @@
-import type { IAutoMovieMotionInterval, IAutoMovieMotionTransformChannel } from "@automovie/interface";
+import type {
+  IAutoMovieMotionInterval,
+  IAutoMovieMotionTransformChannel,
+} from "@automovie/interface";
 
 /**
  * Evidence supplied by the owner after activation. A version is meaningful

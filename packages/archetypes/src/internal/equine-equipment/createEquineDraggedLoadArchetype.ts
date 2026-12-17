@@ -13,9 +13,9 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import type { AutoMovieArchetypeQuadrupedFooting } from "../../animals/domestic/AutoMovieArchetypeQuadrupedFooting";
 import { type AutoMovieArchetypeEquine } from "../../animals/equine/AutoMovieArchetypeEquine";
 import type { AutoMovieArchetypeEquineDraggedLoad } from "../../animals/equine/AutoMovieArchetypeEquineDraggedLoad";
-import type { AutoMovieArchetypeQuadrupedFooting } from "../../animals/domestic/AutoMovieArchetypeQuadrupedFooting";
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import type { AutoMovieArchetypeRide } from "../../core/AutoMovieArchetypeRide";
@@ -190,7 +190,9 @@ export function createEquineDraggedLoadArchetype(
   /**
    * The load, its placement, the traces and the share's depth at a film second.
    */
-  function at(t: number): AutoMovieArchetype.IAdmission<AutoMovieArchetypeEquineDraggedLoad.ISample> {
+  function at(
+    t: number,
+  ): AutoMovieArchetype.IAdmission<AutoMovieArchetypeEquineDraggedLoad.ISample> {
     const ridden: number = Math.min(Math.max(t, 0), ride.duration);
     const x: readonly number[] = path.at(ridden).x;
     const h: IAutoMovieVector3 = pull(ridden);
@@ -205,7 +207,8 @@ export function createEquineDraggedLoadArchetype(
           location: { filmTime: ridden, point, ...error.location },
         })),
       };
-    const plane: AutoMovieArchetypeQuadrupedFooting.ISurface = landing?.value ?? { point: ZERO, normal: UP };
+    const plane: AutoMovieArchetypeQuadrupedFooting.ISurface = landing?.value ??
+      { point: ZERO, normal: UP };
     const ground: number =
       plane.point.y -
       (plane.normal.x * (x[0]! - plane.point.x) +

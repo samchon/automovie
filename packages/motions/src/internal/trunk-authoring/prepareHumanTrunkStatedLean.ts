@@ -17,13 +17,13 @@ import { prepareHumanTrunkChange } from "../prepared-tracks/prepareHumanTrunkCha
 import type { IAuthoredHumanTrunkDirection } from "./IAuthoredHumanTrunkDirection";
 import type { IAuthoredHumanTrunkLean } from "./IAuthoredHumanTrunkLean";
 import { admitHumanTrunkLean } from "./admitHumanTrunkLean";
+import { fitPullTravel } from "./fitPullTravel";
 import { influenceArcKeyTimes } from "./influenceArcKeyTimes";
 import { influenceKeyTimes } from "./influenceKeyTimes";
 import { prepareAuthoredHumanTrunkDirection } from "./prepareAuthoredHumanTrunkDirection";
 import { prepareHumanTrunkAnkleMidpoint } from "./prepareHumanTrunkAnkleMidpoint";
 import { prepareHumanTrunkLeanedPose } from "./prepareHumanTrunkLeanedPose";
 import { prepareInfluenceKeyWeight } from "./prepareInfluenceKeyWeight";
-import { fitPullTravel } from "./fitPullTravel";
 
 /**
  * A stated lean's primitive: the direction and angle shared as the share says,
@@ -71,7 +71,8 @@ export function prepareHumanTrunkStatedLean(
     first.value,
     context.offset + influence.start,
   );
-  if (!admission.success) return withContactWarnings(admission, initial, oriented, first);
+  if (!admission.success)
+    return withContactWarnings(admission, initial, oriented, first);
   const warnings: IAutoMovieMotionError[] = [
     ...(initial.warnings ?? []),
     ...(oriented.warnings ?? []),
@@ -81,18 +82,18 @@ export function prepareHumanTrunkStatedLean(
   // A tip about the ankles turns about the feet where the posture at the
   // window's opening plants them, so a lean after a step tips about the feet
   // that step left.
-  const pivot: IAutoMovieVector3 = prepareHumanTrunkAnkleMidpoint(context)(opening);
-  const leaned = prepareHumanTrunkLeanedPose(
-    context,
-    props,
-    pivot,
+  const pivot: IAutoMovieVector3 = prepareHumanTrunkAnkleMidpoint(context)(
+    opening,
   );
+  const leaned = prepareHumanTrunkLeanedPose(context, props, pivot);
   const radius: number =
     props.share === "ankles"
       ? AutoMovieCoreVector3.distance(opening.root, pivot)
       : props.share === "spine"
         ? 0
-        : AutoMovieCoreVector3.length(context.body.rest[AutoMovieCoreBoneIndex.hips]!);
+        : AutoMovieCoreVector3.length(
+            context.body.rest[AutoMovieCoreBoneIndex.hips]!,
+          );
   const weight: (t: number) => number =
     prepareInfluenceKeyWeight(influence);
   const keys: IHumanChangeKey[] = [];
@@ -119,8 +120,14 @@ export function prepareHumanTrunkStatedLean(
     keys.push({
       ...key,
       beneath,
-      changed: leaned(beneath, azimuth, weight(key.time),
-        trials === undefined ? undefined : (project) => trials.set(keys.length, project)),
+      changed: leaned(
+        beneath,
+        azimuth,
+        weight(key.time),
+        trials === undefined
+          ? undefined
+          : (project) => trials.set(keys.length, project),
+      ),
     });
   }
   if (pullPartner !== undefined && trials?.size && props.shift > 0)

@@ -17,7 +17,9 @@ import { inverseRightJacobian } from "./prepareLeggedArticulation-operations/inv
 import { readLeggedArticulationExp } from "./readLeggedArticulationExp";
 import { readLeggedArticulationLog } from "./readLeggedArticulationLog";
 
-export function prepareLeggedArticulation(keys: readonly ILeggedArticulationKey[]): LeggedArticulationGuide {
+export function prepareLeggedArticulation(
+  keys: readonly ILeggedArticulationKey[],
+): LeggedArticulationGuide {
   const times: readonly number[] = keys.map(
     (key: ILeggedArticulationKey): number => key.time,
   );

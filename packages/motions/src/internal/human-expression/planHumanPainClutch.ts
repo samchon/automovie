@@ -8,9 +8,9 @@ import type { AutoMovieMotionHumanAuthoring } from "../../primitives/human/autho
 import type { AutoMovieMotionHumanExpression } from "../../templates/everyday/tasks/AutoMovieMotionHumanExpression";
 import { admitHumanEntryFreeHand } from "../action-entry/admitHumanEntryFreeHand";
 import { withContactWarnings } from "../partner-contact/withContactWarnings";
+import { PAIN_PROGRAMS } from "./PAIN_PROGRAMS";
 import { RELEASE_CUTS } from "./RELEASE_CUTS";
 import type { PainInstant } from "./pain-clutch/PainInstant";
-import { PAIN_PROGRAMS } from "./PAIN_PROGRAMS";
 import { preparePainContact } from "./preparePainContact";
 
 /**
@@ -40,11 +40,14 @@ export function planHumanPainClutch(
     admitHumanEntryFreeHand(context, { side: hand, axis: "hand" });
   if (!admitted.success) return admitted;
   const side: AutoMovieHumanSide = admitted.value;
-  return withContactWarnings(PAIN_PROGRAMS[site](context, {
-    lengths: hold === undefined ? undefined : { clutch: hold },
-    get operands(): readonly IAutoMovieMotionHumanOperand<PainInstant>[] {
-      return [preparePainContact(site, side)];
-    },
-    interrupts: RELEASE_CUTS,
-  }), admitted);
+  return withContactWarnings(
+    PAIN_PROGRAMS[site](context, {
+      lengths: hold === undefined ? undefined : { clutch: hold },
+      get operands(): readonly IAutoMovieMotionHumanOperand<PainInstant>[] {
+        return [preparePainContact(site, side)];
+      },
+      interrupts: RELEASE_CUTS,
+    }),
+    admitted,
+  );
 }

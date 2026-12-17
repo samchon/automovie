@@ -97,9 +97,11 @@ export function walkClockSteps(
       },
       drill,
     );
-    if (!entrained.success) return withContactWarnings({ ...entrained, value: { plan, clock: null } }, { warnings });
+    if (!entrained.success)
+      return withContactWarnings({ ...entrained, value: { plan, clock: null } }, { warnings });
     const clock: typeof entrained.value = entrained.value;
-    if (clock === null) return withContactWarnings({ ...entrained, value: { plan, clock } }, { warnings });
+    if (clock === null)
+      return withContactWarnings({ ...entrained, value: { plan, clock } }, { warnings });
     warnings.push(...(entrained.warnings ?? []));
 
     // Footprints and pelvis both read the station in film seconds. Fit

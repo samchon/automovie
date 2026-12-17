@@ -86,7 +86,10 @@ export function createConstructionComposedEnd(
   );
 
   /** Whether a point lies inside a polygon, by crossing parity. */
-  function inside(q: CreateConstructionComposedEndV2[], p: CreateConstructionComposedEndV2): boolean {
+  function inside(
+    q: CreateConstructionComposedEndV2[],
+    p: CreateConstructionComposedEndV2,
+  ): boolean {
     let odd: boolean = false;
     for (let k: number = 0; k < q.length; ++k) {
       const a: CreateConstructionComposedEndV2 = q[k]!;
@@ -301,7 +304,9 @@ export function createConstructionComposedEnd(
       );
     const out: ILobe[] = [];
     for (const [k, from] of cuts.entries()) {
-      const next: ICreateConstructionComposedEndNext = cuts[(k + 1) % cuts.length]!;
+      const next: ICreateConstructionComposedEndNext = cuts[(k +
+        1) %
+        cuts.length]!;
       const to: number =
             k + 1 < cuts.length ? next.phase : next.phase + turn;
       const sampled = s.at((from.phase + to) / 2);
@@ -397,13 +402,17 @@ export function createConstructionComposedEnd(
     ),
     outline: {
       pieces,
-      at(t: number): ReturnType<IAutoMovieConstructionComposedEnd.IOutline["at"]> {
+      at(
+        t: number,
+      ): ReturnType<IAutoMovieConstructionComposedEnd.IOutline["at"]> {
         const x: number =
           ((t % pieces.length) + pieces.length) % pieces.length;
         const i: number = Math.min(pieces.length - 1, Math.floor(x));
         return read(pieces[i]!, x - i);
       },
-      distance(point: AutoMovieVector3Tuple): ReturnType<IAutoMovieConstructionComposedEnd.IOutline["distance"]> {
+      distance(
+        point: AutoMovieVector3Tuple,
+      ): ReturnType<IAutoMovieConstructionComposedEnd.IOutline["distance"]> {
         const q: CreateConstructionComposedEndV2 = flat(point);
         // Each piece's nearest sample; then, on the two pieces whose samples stand nearest, the foot on the section itself: each
         // step moves the share by the gap's part along the tangent over the tangent's length, held inside the piece, until it
@@ -415,7 +424,10 @@ export function createConstructionComposedEnd(
               i: number,
             ): ICreateConstructionComposedEndNearestItem => {
               let [share, least]: [number, number] = [0, Infinity];
-              list.forEach((p: CreateConstructionComposedEndV2, k: number): void => {
+              list.forEach((
+                p: CreateConstructionComposedEndV2,
+                k: number,
+              ): void => {
                 const d: number = Math.hypot(p[0] - q[0], p[1] - q[1]);
                 if (d < least) [least, share] = [d, k / m];
               });

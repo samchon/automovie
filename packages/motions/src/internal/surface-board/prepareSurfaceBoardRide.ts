@@ -98,7 +98,8 @@ export function prepareSurfaceBoardRide(
     },
   );
 
-  if (errors.length !== 0) return { success: false, value: null, errors, warnings };
+  if (errors.length !== 0)
+    return { success: false, value: null, errors, warnings };
   const placed: IAutoMovieMotionHumanPosture = entry.posture;
   const knee: IAutoMovieMotionHumanPosture["limbs"] = prepareStandingLegs(body)(
     placed.yaw,

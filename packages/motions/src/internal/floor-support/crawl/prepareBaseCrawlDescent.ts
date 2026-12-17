@@ -217,7 +217,8 @@ export function prepareBaseCrawlDescent<Instant extends string>(
     plan,
     context,
   );
-  if (!placed.success) return withContactWarnings({ ...placed, value: null }, opening);
+  if (!placed.success)
+    return withContactWarnings({ ...placed, value: null }, opening);
   const retimed: ReturnType<typeof prepareBasePhasePlan> = prepareBasePhasePlan(
     placed.value,
     [

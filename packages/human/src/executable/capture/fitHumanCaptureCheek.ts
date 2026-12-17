@@ -37,14 +37,23 @@ export function fitHumanCaptureCheek(
 ): IAutoMovieJointPose[] {
   const { skeleton, jointAxes, restFrames, bodyMesh } = prepared;
   const bases: AutoMovieHumanoidBone[] = [
-    "rightThumbMetacarpal", "rightIndexProximal", "rightMiddleProximal",
-    "rightRingProximal", "rightLittleProximal",
+    "rightThumbMetacarpal",
+    "rightIndexProximal",
+    "rightMiddleProximal",
+    "rightRingProximal",
+    "rightLittleProximal",
   ];
   const resolve: ReturnType<typeof AutoMovieCoreKinematics.prepareResolvePose> =
-    AutoMovieCoreKinematics.prepareResolvePose(skeleton, jointAxes, restFrames, topology);
+    AutoMovieCoreKinematics.prepareResolvePose(
+      skeleton,
+      jointAxes,
+      restFrames,
+      topology,
+    );
   function joints(values: readonly number[]): IAutoMovieJointPose[] {
-    return bases.map((bone: AutoMovieHumanoidBone, i: number): IAutoMovieJointPose =>
-      captureJointPose(bone, values[i]!, i === 0 ? values[5]! : null),
+    return bases.map(
+      (bone: AutoMovieHumanoidBone, i: number): IAutoMovieJointPose =>
+        captureJointPose(bone, values[i]!, i === 0 ? values[5]! : null),
     );
   }
   const start: number[] = bases.map((bone: AutoMovieHumanoidBone): number =>
@@ -65,7 +74,10 @@ export function fitHumanCaptureCheek(
       },
       read: (values: readonly number[]): IAutoMovieFitDigitDescent.IReading => {
         const primary: number[] = [];
-        for (const bone of resolve({ skeleton: skeleton.id, root: null, joints: joints(values) }))
+        for (
+          const bone of
+          resolve({ skeleton: skeleton.id, root: null, joints: joints(values) })
+        )
           if (/^right(Thumb|Index|Middle|Ring|Little)Distal$/.test(bone.bone))
             primary.push(Math.max(0, new THREE.Vector3().copy(bone.worldPosition)
               .sub(palm).dot(palmar)));
@@ -97,7 +109,8 @@ export function fitHumanCaptureCheek(
   let outside: number = 0;
   for (let v: number = 0; v < vertexRegions.length; ++v) {
     if (onHand[vertexRegions[v]!]) hand.push(v);
-    if (onHead[vertexRegions[v]!]) outside = Math.max(outside, positions[3 * v + 2]!);
+    if (onHead[vertexRegions[v]!])
+      outside = Math.max(outside, positions[3 * v + 2]!);
   }
   for (let i: number = 0; i < indices.length; i += 3)
     if (onHead[vertexRegions[indices[i]!]!])
@@ -105,17 +118,27 @@ export function fitHumanCaptureCheek(
   if (!head.length || !hand.length) return digits;
   const rays: ReturnType<typeof AutoMovieCoreGeometry.createMeshRayCaster> =
     AutoMovieCoreGeometry.createMeshRayCaster({
-      positions, indices: head, normals: null, uvs: null, skin: null,
+      positions,
+      indices: head,
+      normals: null,
+      uvs: null,
+      skin: null,
     });
   const posed: IAutoMovieResolvedBone[] = resolve({
-    skeleton: skeleton.id, root: null, joints: digits,
+    skeleton: skeleton.id,
+    root: null,
+    joints: digits,
   });
   const stride: number = skin.influences ?? 4;
   const weights: Float32Array = new Float32Array(hand.length * stride);
   const boneIndices: Uint16Array = new Uint16Array(weights.length);
   const points: number[] = [];
   for (const [i, v] of hand.entries()) {
-    points.push(positions[3 * v]!, positions[3 * v + 1]!, positions[3 * v + 2]!);
+    points.push(
+      positions[3 * v]!,
+      positions[3 * v + 1]!,
+      positions[3 * v + 2]!,
+    );
     for (let k: number = 0; k < stride; ++k) {
       weights[i * stride + k] = skin.weights[v * stride + k]!;
       boneIndices[i * stride + k] = skin.boneIndices[v * stride + k]!;
@@ -139,8 +162,14 @@ export function fitHumanCaptureCheek(
     let forward: number = Infinity;
     let thumb: boolean = false;
     for (const [i, v] of hand.entries()) {
-      point.fromArray(opened, 3 * i).sub(palm).applyQuaternion(rotation).add(target);
-      const travel: number | null = rays.nearest([point.x, point.y, outside], inward, outside);
+      point.fromArray(opened, 3 * i).sub(palm).applyQuaternion(rotation).add(
+        target,
+      );
+      const travel: number | null = rays.nearest(
+        [point.x, point.y, outside],
+        inward,
+        outside,
+      );
       if (travel === null) continue;
       const distance: number = point.z - (outside - travel);
       if (point.x < target.x) {
@@ -160,7 +189,8 @@ export function fitHumanCaptureCheek(
     if (turn && thumb && rear < forward && Number.isFinite(forward)) {
       const dx: number = front.x - back.x;
       const dz: number = front.z - back.z;
-      const yaw: number = Math.atan2(dz, dx) - Math.atan2(dz + rear - forward, dx);
+      const yaw: number = Math.atan2(dz, dx) -
+        Math.atan2(dz + rear - forward, dx);
       rotation.premultiply(new THREE.Quaternion().setFromAxisAngle(
         new THREE.Vector3(0, 1, 0), yaw,
       ));

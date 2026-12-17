@@ -15,7 +15,10 @@ export function prepareWardrobeJacketSeat(
   context: IAutoMovieMotionHumanActionContext,
   props: AutoMovieMotionHumanWardrobe.IJacketOn,
 ): IAutoMovieResult<AutoMovieMotionHumanWardrobe.IPreparedJacketSeat, IAutoMovieMotionError, null> {
-  const admitted: ReturnType<typeof admitWardrobeJacketSeat> = admitWardrobeJacketSeat(context, props);
+  const admitted: ReturnType<typeof admitWardrobeJacketSeat> = admitWardrobeJacketSeat(
+    context,
+    props,
+  );
   if (!admitted.success) return admitted;
   const seat: IWardrobeJacketSeat = admitted.value;
   return { ...admitted, value: {

@@ -146,7 +146,10 @@ export namespace AutoMovieCoreSolidCycle {
     cycle: Pick<IAutoMovieSolidCycle.ICycle, "kind" | "chart" | "along">,
     period: number | undefined,
   ): IAutoMovieResult<
-    (u: number, v: number) => IAutoMovieResult<boolean, IAutoMovieGeometryError, null>,
+    (
+      u: number,
+      v: number,
+    ) => IAutoMovieResult<boolean, IAutoMovieGeometryError, null>,
     IAutoMovieGeometryError,
     null
   > {

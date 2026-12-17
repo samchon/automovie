@@ -1,6 +1,6 @@
+import type { IAutoMovieLoftViewSource } from "../chart/IAutoMovieLoftViewSource";
 import type { IAutoMovieLoftSectionSourceBinding } from "./IAutoMovieLoftSectionSourceBinding";
 import type { IAutoMovieLoftSectionSourceFamily } from "./IAutoMovieLoftSectionSourceFamily";
-import type { IAutoMovieLoftViewSource } from "../chart/IAutoMovieLoftViewSource";
 
 /** Data and callback contracts shared by the LoftSectionSource operations. */
 export namespace IAutoMovieLoftSectionSource {

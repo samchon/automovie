@@ -56,11 +56,13 @@ export function humanTrunkMassPlacementOf(
       "an admitted original trunk source",
       "construction",
     );
-  if (!prepared.success) return humanResultContext(prepared, "mass wall source failed");
+  if (!prepared.success)
+    return humanResultContext(prepared, "mass wall source failed");
   const warnings: IAutoMovieGeometryError[] = [...(prepared.warnings ?? [])];
   const valuesResult: ReturnType<typeof AutoMovieCoreLoftViewRead.values> =
     AutoMovieCoreLoftViewRead.values(prepared.value, y);
-  if (valuesResult.warnings !== undefined) warnings.push(...valuesResult.warnings);
+  if (valuesResult.warnings !== undefined)
+    warnings.push(...valuesResult.warnings);
   if (!valuesResult.success) return { ...valuesResult, warnings };
   const values: typeof valuesResult.value = valuesResult.value;
   const across: number = target[2] - frame.origin[2];

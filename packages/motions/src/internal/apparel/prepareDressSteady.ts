@@ -16,6 +16,11 @@ export const prepareDressSteady: ReturnType<typeof AutoMovieMotionCompiler.human
         { type: "input", operation: "custodyPlace", index: 0 },
         { type: "input", operation: "reachArm", index: 1 },
       ],
-      policy: { family: "dress", overlay: true, decisive: "stroke", interrupts: DRESS_INTERRUPTS },
+      policy: {
+        family: "dress",
+        overlay: true,
+        decisive: "stroke",
+        interrupts: DRESS_INTERRUPTS,
+      },
     }),
   );

@@ -26,9 +26,15 @@ export function prepareImplementHit(
   const plan: IImplementHitPlan = planned.value;
   const { phases, turns }: IImplementHitPlan = plan;
   // The entered stance is independent of the crouch depth.
-  const base: IAutoMovieMotionHumanPreparedPart = compileMotionFoundation("entered")(context, phases);
+  const base: IAutoMovieMotionHumanPreparedPart = compileMotionFoundation("entered")(
+    context,
+    phases,
+  );
   // Keep the planted stroke's existing 32 cm maximum drop.
-  const prepared: ReturnType<typeof fit> = AutoMovieMotionHumanTrunk.fitCrouch(0.32, fit);
+  const prepared: ReturnType<typeof fit> = AutoMovieMotionHumanTrunk.fitCrouch(
+    0.32,
+    fit,
+  );
   return planned.warnings === undefined
     ? prepared
     : {
@@ -66,7 +72,9 @@ export function prepareImplementHit(
               },
             }
           : undefined;
-    const operands: IAutoMovieMotionHumanOperand<string>[] = lead === undefined ? [] : [lead];
+    const operands: IAutoMovieMotionHumanOperand<string>[] = lead === undefined
+      ? []
+      : [lead];
     if (!turns.success)
       return prepareHit(lead?.type, undefined)(context, {
         clocks: [phases],
@@ -74,7 +82,8 @@ export function prepareImplementHit(
         operands,
         family: p.kind,
       });
-    for (const turn of turns.value) operands.push({ type: "trunkTurn", props: turn });
+    for (const turn of turns.value)
+      operands.push({ type: "trunkTurn", props: turn });
     operands.push(
       { type: "reachStrike", props: plan.reach },
       { type: "gripOn", props: plan.grip },

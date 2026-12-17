@@ -9,9 +9,6 @@ import type { IShapeRestWriteStats } from "./IShapeRestWriteStats";
 import type { IShapeRestWriteWorkspace } from "./IShapeRestWriteWorkspace";
 import { readBufferAttribute } from "./readBufferAttribute";
 
-/** Maximum queued VBO `addUpdateRange` spans before falling back to full upload. */
-const MAX_VBO_UPDATE_RANGES: number = 32;
-
 /**
  * Rewrite one part's rest positions and normals in place for one instance
  * (#5154).
@@ -114,6 +111,9 @@ export function writeRestShapeGeometry(
   if (workspace !== undefined) workspace.lastChanged = anyPieceChanged;
   return resolved;
 }
+
+/** Maximum queued VBO `addUpdateRange` spans before falling back to full upload. */
+const MAX_VBO_UPDATE_RANGES: number = 32;
 
 function ensureAttributeUploadState(
   attribute: THREE.BufferAttribute,

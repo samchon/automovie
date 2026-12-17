@@ -65,9 +65,16 @@ export function sampleHumanLashShafts(
     const piece: number = root.length / segments;
     let from: number = turnHumanLash(root.lift, root.curl, ratio, 0);
     for (let k: number = 1; k <= segments; ++k) {
-      const to: number = turnHumanLash(root.lift, root.curl, ratio, k / segments);
+      const to: number = turnHumanLash(
+        root.lift,
+        root.curl,
+        ratio,
+        k / segments,
+      );
       const half: number = (to - from) / 2;
-      const chord: number = half === 0 ? piece : (piece * Math.sin(half)) / half;
+      const chord: number = half === 0
+        ? piece
+        : (piece * Math.sin(half)) / half;
       const c: number = chord * Math.cos(from + half);
       const s: number = chord * Math.sin(from + half);
       points[offset + 3] = points[offset]! + c * gx + s * ax;

@@ -20,7 +20,9 @@ export function prepareHumanPosturePreparationTurned(
   body: IAutoMovieMotionHumanBody,
 ): (
   placed: IHumanPosturePreparationPlaced,
-) => (rotation: IAutoMovieHumanPostureRotation) => IHumanPosturePreparationPlaced {
+) => (
+  rotation: IAutoMovieHumanPostureRotation,
+) => IHumanPosturePreparationPlaced {
   const resolve: ReturnType<typeof prepareResolveHumanPosture> =
     prepareResolveHumanPosture(body);
   return (

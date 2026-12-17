@@ -1,4 +1,8 @@
-import { AutoMovieCoreMath, AutoMovieCoreQuaternion, AutoMovieCoreVector3 } from "@automovie/core";
+import {
+  AutoMovieCoreMath,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanBody,
@@ -55,7 +59,8 @@ export function prepareKneelTrailingFoot(
     forward: IAutoMovieVector3,
   ): IKneelFootKey | null => {
     const floor: number =
-      foot.at.y - toe * Math.sin((Math.max(0, -foot.pitch - extension) * Math.PI) / 180);
+      foot.at.y -
+        toe * Math.sin((Math.max(0, -foot.pitch - extension) * Math.PI) / 180);
     function raised(rise: number): IKneelFootKey {
       return {
         ...foot,
@@ -90,7 +95,10 @@ export function prepareKneelTrailingFoot(
         forward,
         AutoMovieCoreVector3.scale(u, AutoMovieCoreVector3.dot(forward, u)),
       );
-      const a: number = (m.thigh * m.thigh - m.shank * m.shank + d * d) / (2 * d);
+      const a: number = (m.thigh * m.thigh - m.shank * m.shank +
+        d * d) /
+        (2 *
+        d);
       if (AutoMovieCoreVector3.length(pole) === 0 && Math.abs(a) < m.thigh)
         return null;
       const knee: IAutoMovieVector3 = AutoMovieCoreVector3.add(

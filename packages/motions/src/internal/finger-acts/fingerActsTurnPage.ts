@@ -25,23 +25,28 @@ export function fingerActsTurnPage(
     },
   );
   if (!clock.success) return clock;
-  const prepared: ReturnType<typeof preparePageDrive> = preparePageDrive(context, {
-    clocks: [clock.value],
-    operands: [{
-      type: "gripDrive",
-      props: {
-        target: { type: "site", entity: book, site: "page-edge" },
-        effector: { type: "hand", side, surface: "grip" },
-        mechanism: { type: "swing", angle },
-        time: "pageHeld",
-        holdEnd: "pageTurned",
-        end: "end",
+  const prepared: ReturnType<typeof preparePageDrive> = preparePageDrive(
+    context,
+    {
+      clocks: [clock.value],
+      operands: [
+        {
+          type: "gripDrive",
+          props: {
+            target: { type: "site", entity: book, site: "page-edge" },
+            effector: { type: "hand", side, surface: "grip" },
+            mechanism: { type: "swing", angle },
+            time: "pageHeld",
+            holdEnd: "pageTurned",
+            end: "end",
+          },
+        },
+      ],
+      get interrupts(): ReturnType<typeof recoveredCuts> {
+        return recoveredCuts("pageTurned");
       },
-    }],
-    get interrupts(): ReturnType<typeof recoveredCuts> {
-      return recoveredCuts("pageTurned");
     },
-  });
+  );
   return clock.warnings === undefined
     ? prepared
     : {

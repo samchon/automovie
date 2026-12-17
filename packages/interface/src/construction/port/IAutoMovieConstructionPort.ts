@@ -1,6 +1,6 @@
 import type { AutoMovieVector3Tuple } from "../../geometry/primitive/AutoMovieVector3Tuple";
-import type { IAutoMovieConstructionBandProfile } from "./IAutoMovieConstructionBandProfile";
 import type { IAutoMovieConstructionNode } from "../assembly/IAutoMovieConstructionNode";
+import type { IAutoMovieConstructionBandProfile } from "./IAutoMovieConstructionBandProfile";
 import type { IAutoMovieConstructionPortLoop } from "./IAutoMovieConstructionPortLoop";
 
 /**

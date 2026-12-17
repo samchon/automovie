@@ -21,14 +21,22 @@ export function compileAddress(
 ): ReturnType<typeof AutoMovieMotionCompiler.human<string>> {
   // The lean extends the hands' context, otherwise they layer on the stance.
   const first: number = leaning ? 2 : 1;
-  const layer: Pick<Extract<IAutoMovieMotionHumanPart, { type: "input" }>, "over"> = leaning ? {} : { over: [0] };
+  const layer: Pick<Extract<IAutoMovieMotionHumanPart, { type: "input" }>, "over"> = leaning
+    ? {}
+    : { over: [0] };
   // The lean's published slot precedes the hands.
   const left: number = leaning ? 3 : 1;
   const hands: IAutoMovieMotionHumanPart[] =
     mode === "rehearse"
       ? [
           { type: "input", operation: "reachArm", index: first, ...layer },
-          { type: "input", operation: "reachArm", index: first + 1, requires: [left], ...layer },
+          {
+            type: "input",
+            operation: "reachArm",
+            index: first + 1,
+            requires: [left],
+            ...layer,
+          },
         ]
       : mode === "move"
         ? [{ type: "input", operation: "moveHeld", index: first, ...layer }]
@@ -38,7 +46,10 @@ export function compileAddress(
     timing: { type: "supported", index: 0 },
     base: { type: "input", operation: "footwork", index: 0 },
     ...(leaning ? { stages: [{ operation: "trunkLean", index: 1, over: [0], extend: [0, 1] } satisfies IAutoMovieMotionHumanStage] } : {}),
-    parts: [...(leaning ? [{ type: "slot", slot: 1 } satisfies IAutoMovieMotionHumanPart] : []), ...hands],
+    parts: [
+      ...(leaning ? [{ type: "slot", slot: 1 } satisfies IAutoMovieMotionHumanPart] : []),
+      ...hands,
+    ],
     policy: {
       family,
       decisive: "ready",

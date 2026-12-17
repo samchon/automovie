@@ -75,7 +75,8 @@ export function carrierPush(
       names: params.retain ? {} : { end: "release" },
     },
   );
-  if (!timing.success) return withContactWarnings({ ...timing, errors: walk.success ? timing.errors : [...walk.errors, ...timing.errors] }, { warnings });
+  if (!timing.success)
+    return withContactWarnings({ ...timing, errors: walk.success ? timing.errors : [...walk.errors, ...timing.errors] }, { warnings });
   const phases: IAutoMovieMotionHumanPhases<
     "start" | "roll" | "stop" | "release" | "end"
   > = timing.value;

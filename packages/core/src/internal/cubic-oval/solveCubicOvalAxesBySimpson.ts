@@ -16,7 +16,8 @@ export function solveCubicOvalAxesBySimpson(
   // representable aspect ratio cannot overflow its derivative accumulation.
   const breadth: number = breadthOverDepth >= 1 ? 1 : breadthOverDepth;
   const depth: number = breadthOverDepth >= 1 ? 1 / breadthOverDepth : 1;
-  const ratio: number = girthMm / measureCubicOvalPerimeterBySimpson(breadth, depth);
+  const ratio: number = girthMm /
+    measureCubicOvalPerimeterBySimpson(breadth, depth);
   const breadthMm: number = breadth * ratio;
   const depthMm: number = depth * ratio;
   if (![breadthMm, depthMm].every((value: number): boolean => value > 0))

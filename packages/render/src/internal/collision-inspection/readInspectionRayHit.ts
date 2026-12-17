@@ -1,4 +1,7 @@
-import type { IAutoMovieDetailedMeshRayHit, IAutoMovieInspectionRayHit } from "@automovie/interface";
+import type {
+  IAutoMovieDetailedMeshRayHit,
+  IAutoMovieInspectionRayHit,
+} from "@automovie/interface";
 import * as THREE from "three";
 
 import type { IInspectionRayMaterial } from "./IInspectionRayMaterial";
@@ -10,9 +13,18 @@ export function readInspectionRayHit(
   hit: IAutoMovieDetailedMeshRayHit,
 ): IAutoMovieInspectionRayHit {
   const start: number = 3 * hit.triangle;
-  const a: THREE.Vector3 = new THREE.Vector3().fromArray(surface.positions, 3 * start);
-  const b: THREE.Vector3 = new THREE.Vector3().fromArray(surface.positions, 3 * start + 3);
-  const c: THREE.Vector3 = new THREE.Vector3().fromArray(surface.positions, 3 * start + 6);
+  const a: THREE.Vector3 = new THREE.Vector3().fromArray(
+    surface.positions,
+    3 * start,
+  );
+  const b: THREE.Vector3 = new THREE.Vector3().fromArray(
+    surface.positions,
+    3 * start + 3,
+  );
+  const c: THREE.Vector3 = new THREE.Vector3().fromArray(
+    surface.positions,
+    3 * start + 6,
+  );
   const normal: THREE.Vector3 = new THREE.Vector3().subVectors(b, a)
     .cross(new THREE.Vector3().subVectors(c, a));
   // A representable cross product can overflow when squared.
@@ -21,7 +33,10 @@ export function readInspectionRayHit(
     throw new Error("The hit triangle has no representable world normal.");
   normal.divideScalar(length);
   const [u, v, w] = hit.barycentric;
-  const point: THREE.Vector3 = a.multiplyScalar(u).addScaledVector(b, v).addScaledVector(c, w);
+  const point: THREE.Vector3 = a.multiplyScalar(u).addScaledVector(b, v).addScaledVector(
+    c,
+    w,
+  );
   const material: IInspectionRayMaterial = surface.materials[hit.triangle]!;
   return {
     ...hit,

@@ -39,14 +39,19 @@ export function trajectoryHumanElbowPathLaid<Knot>(
   );
   const out: Knot[] = [];
   const warnings: IAutoMovieMotionError[] = [];
-  function admit(knot: Knot, previous?: Knot): IAutoMovieResult<Knot, IAutoMovieMotionError, null> {
+  function admit(
+    knot: Knot,
+    previous?: Knot,
+  ): IAutoMovieResult<Knot, IAutoMovieMotionError, null> {
     const result: ReturnType<NonNullable<typeof trajectory.admission>> =
       knot === previous ? undefined : trajectory.admission?.(knot);
     if (result === undefined) return { success: true, value: knot };
     return result.success ? { ...result, value: knot } : result;
   }
   for (let i: number = 0; i < times.length; ++i) {
-    const knot: Knot = i === 0 ? trajectory.first() : trajectory.next(i, out[i - 1]!);
+    const knot: Knot = i === 0
+      ? trajectory.first()
+      : trajectory.next(i, out[i - 1]!);
     const fit: ReturnType<typeof admit> = admit(knot, out[i - 1]);
     if (fit.success) {
       if (fit.warnings !== undefined) warnings.push(...fit.warnings);
@@ -56,15 +61,20 @@ export function trajectoryHumanElbowPathLaid<Knot>(
         success: false,
         value: out,
         errors: fit.errors,
-        warnings: fit.warnings === undefined ? warnings : [...warnings, ...fit.warnings],
+        warnings: fit.warnings === undefined
+          ? warnings
+          : [...warnings, ...fit.warnings],
       });
       const error: IAutoMovieMotionError | undefined = fit.errors[0];
       if (i === 0 || fit.errors.length !== 1 || error?.kind !== "reach" ||
-          error.axis !== "rotation" || (error.value !== "leftArm" && error.value !== "rightArm"))
+          error.axis !== "rotation" || (error.value !== "leftArm" &&
+            error.value !== "rightArm"))
         return refusal();
       const limb: TrajectoryHumanElbowPathLimb = error.value;
       const path: ReturnType<NonNullable<typeof trajectory.recovery>> =
-        trajectory.recovery === undefined ? trajectory : trajectory.recovery(knot, limb);
+        trajectory.recovery === undefined
+          ? trajectory
+          : trajectory.recovery(knot, limb);
       if (path === undefined) return refusal();
       const held = (k: number): boolean =>
         path.posture(times[k]!).limbs[limb] !== undefined;
@@ -108,8 +118,10 @@ export function trajectoryHumanElbowPathLaid<Knot>(
           path.planned(k, out[k - 1]!, limb, played.value(times[k]!)),
           out[k - 1],
         );
-        if (replacement.warnings !== undefined) warnings.push(...replacement.warnings);
-        if (!replacement.success) return { ...replacement, value: out, warnings };
+        if (replacement.warnings !== undefined)
+          warnings.push(...replacement.warnings);
+        if (!replacement.success)
+          return { ...replacement, value: out, warnings };
         out.push(replacement.value);
       }
       i = to;

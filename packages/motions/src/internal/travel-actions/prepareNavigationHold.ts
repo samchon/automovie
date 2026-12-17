@@ -8,12 +8,13 @@ import { prepareBuiltinMotion } from "../motion-compiler/prepareBuiltinMotion";
  * occurrence binds the travel cuts.
  */
 export const prepareNavigationHold: ReturnType<typeof AutoMovieMotionCompiler.human<string>> =
-  prepareBuiltinMotion<string>((): ReturnType<typeof AutoMovieMotionCompiler.human<string>> =>
-    AutoMovieMotionCompiler.human<string>({
-      type: "human",
-      timing: { type: "prepared", index: 0, events: "omit" },
-      base: { type: "enteredStanding", props: {} },
-      parts: [],
-      policy: {},
-    }),
+  prepareBuiltinMotion<string>(
+    (): ReturnType<typeof AutoMovieMotionCompiler.human<string>> =>
+      AutoMovieMotionCompiler.human<string>({
+        type: "human",
+        timing: { type: "prepared", index: 0, events: "omit" },
+        base: { type: "enteredStanding", props: {} },
+        parts: [],
+        policy: {},
+      }),
   );

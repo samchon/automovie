@@ -31,19 +31,24 @@ export function prepareRollProfile(
   const turn: number = 2 * Math.PI;
   function part(bone: AutoMovieHumanoidBone): Part {
     switch (bone) {
-      case "hips": return "seat";
+      case "hips":
+        return "seat";
       case "spine":
       case "chest":
       case "upperChest":
       case "leftShoulder":
-      case "rightShoulder": return "back";
+      case "rightShoulder":
+        return "back";
       case "neck":
       case "jaw":
       case "leftEye":
       case "rightEye":
-      case "head": return "head";
-      case "leftToes": return "leftFoot";
-      case "rightToes": return "rightFoot";
+      case "head":
+        return "head";
+      case "leftToes":
+        return "leftFoot";
+      case "rightToes":
+        return "rightFoot";
       case "leftUpperLeg":
       case "rightUpperLeg":
       case "leftLowerLeg":
@@ -53,7 +58,8 @@ export function prepareRollProfile(
       case "leftLowerArm":
       case "rightLowerArm":
       case "leftFoot":
-      case "rightFoot": return bone;
+      case "rightFoot":
+        return bone;
       case "leftHand":
       case "leftThumbMetacarpal":
       case "leftThumbProximal":
@@ -94,7 +100,8 @@ export function prepareRollProfile(
     return s.cosine * Math.cos(angle) + s.sine * Math.sin(angle) + s.radius;
   }
   function integral(s: ISupport, angle: number): number {
-    return s.cosine * Math.sin(angle) - s.sine * Math.cos(angle) + s.radius * angle;
+    return s.cosine * Math.sin(angle) - s.sine * Math.cos(angle) +
+      s.radius * angle;
   }
   // A sphere supports at its centre projection plus its radius. A capsule
   // contributes both caps and a polytope contributes each of its vertices.
@@ -128,8 +135,12 @@ export function prepareRollProfile(
         // In an internal tangency the midpoint can be the only equality
         // in a full turn. The enclosing surface bears throughout.
         const winner: ISupport = Math.abs(r) >= length
-          ? r < 0 ? next : support
-          : height(next, mid) > height(support, mid) ? next : support;
+          ? r < 0
+            ? next
+            : support
+          : height(next, mid) > height(support, mid)
+            ? next
+            : support;
         const last: ISpan | undefined = out[out.length - 1];
         if (last?.support === winner) last.end = to;
         else out.push({ start: from, end: to, support: winner });
@@ -138,7 +149,10 @@ export function prepareRollProfile(
     }
     spans = out;
   }
-  function place(transform: IAutoMovieRigidTransform, point: IAutoMovieVector3): IAutoMovieVector3 {
+  function place(
+    transform: IAutoMovieRigidTransform,
+    point: IAutoMovieVector3,
+  ): IAutoMovieVector3 {
     return AutoMovieCoreVector3.add(
       transform.position,
       AutoMovieCoreQuaternion.rotateVector(transform.rotation, point),
@@ -148,14 +162,17 @@ export function prepareRollProfile(
     for (const shape of segment.shapes) {
       const owner: Part = part(segment.bone);
       const add = (local: IAutoMovieVector3, radius: number): void => {
-        const point: IAutoMovieVector3 = place(segment.pose, place(shape.transform, local));
-        include({
-          part: owner,
-          cosine: -point.y,
-          sine: AutoMovieCoreVector3.dot(point, forward),
-          radius,
-        });
-      };
+      const point: IAutoMovieVector3 = place(
+        segment.pose,
+        place(shape.transform, local),
+      );
+      include({
+        part: owner,
+        cosine: -point.y,
+        sine: AutoMovieCoreVector3.dot(point, forward),
+        radius,
+      });
+    };
       switch (shape.kind) {
         case "sphere":
           add({ x: 0, y: 0, z: 0 }, shape.radius);
@@ -198,7 +215,10 @@ export function prepareRollProfile(
       const angle: number = share * turn;
       const i: number = Math.min(spans.length - 1, after(angle));
       const s: ISupport = spans[i]!.support;
-      return { height: height(s, angle), travel: offsets[i]! + integral(s, angle) };
+      return {
+        height: height(s, angle),
+        travel: offsets[i]! + integral(s, angle),
+      };
     },
   };
 }

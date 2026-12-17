@@ -33,8 +33,8 @@ import { withContactWarnings } from "../../partner-contact/withContactWarnings";
 import { SIDES } from "../../reference-frames/SIDES";
 import { UP } from "../../reference-frames/UP";
 import { standingWorkoutUpright } from "../standing-workout/standingWorkoutUpright";
-import { standingExerciseFeet } from "./standingExerciseFeet";
 import { prepareRopeGrips } from "./prepareRopeGrips";
+import { standingExerciseFeet } from "./standingExerciseFeet";
 
 /** Synchronize the cable's measured underpass and the simultaneous-foot ballistic hop. */
 export function prepareRopeTurns(
@@ -99,13 +99,20 @@ export function prepareRopeTurns(
   const rest: IAutoMovieAffordance | undefined = rope.prop.affordances?.find(
     ({ id }: IAutoMovieAffordance): boolean => id === cord,
   );
-  if (rope.prop.fixed !== true || crank?.kind !== "crank" || crank.radius === undefined || rest?.rides !== rotation)
+  if (
+    rope.prop.fixed !== true ||
+    crank?.kind !== "crank" ||
+    crank.radius === undefined ||
+    rest?.rides !== rotation
+  )
     return refuseHumanMotion({
       kind: "affordance", axis: "rope", value: prop,
       reason: "the cable must turn on a fixed handle axle and declare the crown riding that axle",
       fix: "stage the swing profile of a rope with both grips on its axis",
     });
-  function frame(site: string): ReturnType<ReturnType<typeof AutoMovieMotionHumanFrame.prepareAt>> {
+  function frame(
+    site: string,
+  ): ReturnType<ReturnType<typeof AutoMovieMotionHumanFrame.prepareAt>> {
     return AutoMovieMotionHumanFrame.prepareAt(context, { target: { type: "site", entity: prop, site } })(
       0,
     );
@@ -169,7 +176,8 @@ export function prepareRopeTurns(
   if (!clock.success) return withContactWarnings(clock, pivot, arc, contact);
   const phases: IAutoMovieMotionHumanPhases<string> = clock.value;
   const depth: number = AutoMovieCoreGravity.STANDARD * flight * ground / 4;
-  const bend: number = 2 * Math.acos(1 - depth / (context.body.measure.thigh + context.body.measure.shank)) * 180 / Math.PI;
+  const bend: number = 2 * Math.acos(1 - depth / (context.body.measure.thigh + context.body.measure.shank)) * 180 /
+    Math.PI;
   const tall: ReturnType<typeof standingWorkoutUpright> = standingWorkoutUpright(
     context.entry.posture.joints,
   );
@@ -205,7 +213,9 @@ export function prepareRopeTurns(
         type: "support",
         props: {
           contacts, ends: "standing", balance: "free",
-          keys: reps.flatMap((n: number): IAutoMovieMotionHumanBase.ISupportKey<string>[] => [
+          keys: reps.flatMap((
+            n: number,
+          ): IAutoMovieMotionHumanBase.ISupportKey<string>[] => [
             { time: `turn${n}`, posture: tall },
             { time: `dip${n}`, posture: low },
             { time: `takeoff${n}`, posture: tall },
@@ -213,10 +223,14 @@ export function prepareRopeTurns(
             { time: `absorbed${n}`, posture: low },
             ...(n === count ? [{ time: "release", posture: tall }] : []),
           ]),
-          flights: reps.map((n: number): IAutoMovieMotionHumanBase.ISupportFlight<string> => ({ start: `takeoff${n}`, end: `landed${n}` })),
+          flights: reps.map((
+            n: number,
+          ): IAutoMovieMotionHumanBase.ISupportFlight<string> => ({ start: `takeoff${n}`, end: `landed${n}` })),
         },
       },
-      ...SIDES.map((side: AutoMovieHumanSide): IAutoMovieMotionHumanPartGripOn => ({
+      ...SIDES.map((
+        side: AutoMovieHumanSide,
+      ): IAutoMovieMotionHumanPartGripOn => ({
         type: "gripOn",
         props: {
           side, time: "turn1", release: "release",

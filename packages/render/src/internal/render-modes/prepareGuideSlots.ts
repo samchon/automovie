@@ -22,15 +22,24 @@ export function prepareGuideSlots<Color extends string | number>(
   shell: boolean = false,
 ): (mesh: THREE.Mesh, color: Color) => THREE.Material | THREE.Material[] {
   const materials: Map<string, Map<IAutoMovieRenderFormationCycle | null, THREE.Material>> = new Map();
-  return (mesh: THREE.Mesh, color: Color): THREE.Material | THREE.Material[] => {
-    const cycle: IAutoMovieRenderFormationCycle | null = readBoundFormationCycle(mesh);
+  return (
+    mesh: THREE.Mesh,
+    color: Color,
+  ): THREE.Material | THREE.Material[] => {
+    const cycle: IAutoMovieRenderFormationCycle | null = readBoundFormationCycle(
+      mesh,
+    );
     const dual: boolean = readDualQuaternionSkinning(mesh);
     const eight: boolean = readEightSlotSkinning(mesh);
     const sparse: boolean = readSparseMorphMesh(mesh);
     function slot(source: THREE.Material): THREE.Material {
-      const coverage: string = source.alphaTest > 0 ? String(source.id) : `${source.side}:${source.visible}`;
+      const coverage: string = source.alphaTest > 0
+        ? String(source.id)
+        : `${source.side}:${source.visible}`;
       const key: string = `${dual}:${eight}:${sparse}:${color}:${coverage}`;
-      let byCycle: Map<IAutoMovieRenderFormationCycle | null, THREE.Material> | undefined = materials.get(key);
+      let byCycle: Map<IAutoMovieRenderFormationCycle | null, THREE.Material> | undefined = materials.get(
+        key,
+      );
       if (byCycle === undefined) {
         byCycle = new Map();
         materials.set(key, byCycle);
@@ -47,6 +56,8 @@ export function prepareGuideSlots<Color extends string | number>(
       byCycle.set(cycle, material);
       return material;
     }
-    return Array.isArray(mesh.material) ? mesh.material.map(slot) : slot(mesh.material);
+    return Array.isArray(mesh.material)
+      ? mesh.material.map(slot)
+      : slot(mesh.material);
   };
 }

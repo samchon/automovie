@@ -101,7 +101,9 @@ export function humanHeadEarRidgeAxisOf(
     };
   function readPath(station: number): IAutoMovieViewOutline.IReading[] {
     return coordinates.map(
-      (outline: IAutoMovieViewOutline.IOutline): IAutoMovieViewOutline.IReading => {
+      (
+        outline: IAutoMovieViewOutline.IOutline,
+      ): IAutoMovieViewOutline.IReading => {
         const read = AutoMovieCoreViewOutlineRead.at(outline, station);
         if (!read.success || read.value.stationJet === null)
           throw new Error(`Ear source ${name} has no regular path frame`);
@@ -165,7 +167,9 @@ export function humanHeadEarRidgeAxisOf(
       // The frame depends on the path tangent. Its second derivative
       // therefore needs the third derivative of the active quintic span.
       const rows: [number, number, number, number][] = curves.map(
-        (curve: IAutoMovieViewHermite.ICurve): [number, number, number, number] =>
+        (
+          curve: IAutoMovieViewHermite.ICurve,
+        ): [number, number, number, number] =>
           AutoMovieCoreViewHermite.readThroughThird(curve, station),
       );
       const origin: AutoMovieVector3Jet2 = rows.map(

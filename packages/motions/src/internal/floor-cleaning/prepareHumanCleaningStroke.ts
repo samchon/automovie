@@ -71,11 +71,14 @@ export function prepareHumanCleaningStroke(
       };
     },
   };
-  return withContactWarnings(prepareCleaningStroke(context, {
-    clocks: [timed.value],
-    operands: [share],
-    decisive: turn,
-    family,
-    interrupts: prepareRepeatGripCut(family),
-  }), timed);
+  return withContactWarnings(
+    prepareCleaningStroke(context, {
+      clocks: [timed.value],
+      operands: [share],
+      decisive: turn,
+      family,
+      interrupts: prepareRepeatGripCut(family),
+    }),
+    timed,
+  );
 }

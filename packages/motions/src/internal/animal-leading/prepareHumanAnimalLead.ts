@@ -61,34 +61,43 @@ export function prepareHumanAnimalLead(
   if (errors.length !== 0)
     return withContactWarnings({ success: false, value: null, errors }, animal);
   const clock: ReturnType<typeof AutoMovieMotionHumanPhases.sequenceResult<"approach" | "hold" | "letGo">> =
-    AutoMovieMotionHumanPhases.sequenceResult<"approach" | "hold" | "letGo">(context, {
-      phases: [
-        { name: "approach", length: transition, fixed: true, event: false },
-        {
-          name: "hold",
-          length: duration - 2 * transition,
-          fixed: true,
-          event: false,
-        },
-        { name: "letGo", length: transition, fixed: true, event: false },
-      ],
-    });
+    AutoMovieMotionHumanPhases.sequenceResult<"approach" | "hold" | "letGo">(
+      context,
+      {
+        phases: [
+          { name: "approach", length: transition, fixed: true, event: false },
+          {
+            name: "hold",
+            length: duration - 2 * transition,
+            fixed: true,
+            event: false,
+          },
+          { name: "letGo", length: transition, fixed: true, event: false },
+        ],
+      },
+    );
   if (!clock.success) return withContactWarnings(clock, animal);
   const phases: IAutoMovieMotionHumanPhases<"approach" | "hold" | "letGo" | "start" | "end"> = clock.value;
-  return withContactWarnings(prepareAnimalLeadGrip(context, {
-    clocks: [phases],
-    operands: [{
-      type: "gripOn",
-      beneath: true,
-      props: {
-        target: { type: "site", entity: on, site },
-        side: hand,
-        time: "hold",
-        release: "letGo",
-        back: "end",
-        take: false,
-        recourse: [],
-      },
-    }],
-  }), animal, clock);
+  return withContactWarnings(
+    prepareAnimalLeadGrip(context, {
+      clocks: [phases],
+      operands: [
+        {
+          type: "gripOn",
+          beneath: true,
+          props: {
+            target: { type: "site", entity: on, site },
+            side: hand,
+            time: "hold",
+            release: "letGo",
+            back: "end",
+            take: false,
+            recourse: [],
+          },
+        },
+      ],
+    }),
+    animal,
+    clock,
+  );
 }

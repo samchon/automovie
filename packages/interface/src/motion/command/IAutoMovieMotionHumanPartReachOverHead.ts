@@ -2,7 +2,9 @@ import type { IAutoMovieMotionHumanReach } from "../human/reach/IAutoMovieMotion
 import type { IAutoMovieMotionHumanPlaceOverHead } from "../human/templates/interaction/IAutoMovieMotionHumanPlaceOverHead";
 
 /** Place or remove a shell, or lower a neck loop onto another performer. */
-export interface IAutoMovieMotionHumanPartReachOverHead<Instant extends string = string> {
+export interface IAutoMovieMotionHumanPartReachOverHead<
+  Instant extends string = string,
+> {
   /** Bind the native operation on the reached action. */
   readonly type: "reachOverHead";
 

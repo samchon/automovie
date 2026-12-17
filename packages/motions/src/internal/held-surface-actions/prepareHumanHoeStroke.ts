@@ -12,8 +12,8 @@ import {
   AutoMovieMotionHumanPhases,
 } from "../../primitives/human/authoring";
 import type { AutoMovieMotionHumanTasks } from "../../templates/everyday/tasks/AutoMovieMotionHumanTasks";
-import { humanStrokeSideOf } from "../repeat-placement/humanStrokeSideOf";
 import { prepareHumanEnteredWithTail } from "../part-composition/prepareHumanEnteredWithTail";
+import { humanStrokeSideOf } from "../repeat-placement/humanStrokeSideOf";
 import { HOE_STROKE } from "./HOE_STROKE";
 import type { HoeStrokePhase } from "./HoeStrokePhase";
 

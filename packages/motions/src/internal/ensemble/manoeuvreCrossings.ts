@@ -36,7 +36,8 @@ export function manoeuvreCrossings(
       at,
     );
     warnings.push(...(prepared.warnings ?? []));
-    if (!prepared.success) return warnings.length === 0 ? prepared : { ...prepared, warnings };
+    if (!prepared.success)
+      return warnings.length === 0 ? prepared : { ...prepared, warnings };
     walkers.push(prepared.value);
   }
   const end: number = Math.max(

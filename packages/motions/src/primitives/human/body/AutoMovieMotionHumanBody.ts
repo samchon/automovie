@@ -47,12 +47,7 @@ export namespace AutoMovieMotionHumanBody {
       IAutoMovieMotionHumanBody,
       IAutoMovieMotionError,
       null
-    > = createResult(
-      skeleton,
-      profile,
-      anthropometry,
-      sex,
-    );
+    > = createResult(skeleton, profile, anthropometry, sex);
     if (!prepared.success)
       throw new RangeError(prepared.errors[0]?.reason ?? "The shoulders cannot support the relaxed stance");
     return prepared.value;

@@ -48,13 +48,21 @@ export function advanceBand(
         remaining = 0;
       }
     }
-    if (remaining > 0) slide(-Math.sign(drive) * Math.min(Math.abs(drive), limit), remaining);
+    if (remaining > 0)
+      slide(-Math.sign(drive) * Math.min(Math.abs(drive), limit), remaining);
   }
   const mean: number = impulse / duration;
   if (![slip, velocity, travel, mean].every(Number.isFinite))
     return refuseGeometry("measurement", "Unrepresentable migration or contact impulse");
-  return { success: true, value: {
-    slip, velocity, travel, friction: mean, support: pinned ? -drive : 0,
-    coverage: Math.max(0, 1 - Math.abs(slip) / width),
-  } };
+  return {
+    success: true,
+    value: {
+      slip,
+      velocity,
+      travel,
+      friction: mean,
+      support: pinned ? -drive : 0,
+      coverage: Math.max(0, 1 - Math.abs(slip) / width),
+    },
+  };
 }

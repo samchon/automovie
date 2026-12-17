@@ -1,4 +1,7 @@
-import type { IAutoMovieMotionBinding, IAutoMovieMotionHumanInput } from "@automovie/interface";
+import type {
+  IAutoMovieMotionBinding,
+  IAutoMovieMotionHumanInput,
+} from "@automovie/interface";
 
 /** A data-only bind fixture and its ordered observations. Live handles require a host fixture. */
 export interface IMotionReplay {

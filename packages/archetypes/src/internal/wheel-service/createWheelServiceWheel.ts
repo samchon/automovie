@@ -8,7 +8,9 @@ import { newWheelServiceBuilder } from "./newWheelServiceBuilder";
 import { wheelServiceAxleFrame } from "./wheelServiceAxleFrame";
 
 /** Build an independently carried wheel with a clear axial bore. */
-export function createWheelServiceWheel(id: string | undefined): AutoMovieArchetype<AutoMovieArchetypeWheelService.WheelAffordance, "mass"> {
+export function createWheelServiceWheel(
+  id: string | undefined,
+): AutoMovieArchetype<AutoMovieArchetypeWheelService.WheelAffordance, "mass"> {
   const size: typeof WHEEL_SERVICE_SIZE = WHEEL_SERVICE_SIZE;
   const mass: number = 18;
   const builder: AutoMovieArchetypeBuilder<AutoMovieArchetypeWheelService.WheelAffordance, "mass"> =

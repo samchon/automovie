@@ -1,5 +1,12 @@
-import { AutoMovieCoreGarmentWearer, AutoMovieCorePlanarHull } from "@automovie/core";
-import type { IAutoMovieGarmentWearer, IAutoMovieVector2, IAutoMovieVector3 } from "@automovie/interface";
+import {
+  AutoMovieCoreGarmentWearer,
+  AutoMovieCorePlanarHull,
+} from "@automovie/core";
+import type {
+  IAutoMovieGarmentWearer,
+  IAutoMovieVector2,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 /**
  * Intersect the selected stationary triangles with horizontal planes.
@@ -24,7 +31,8 @@ export function skirtSections(
   }
   let rows: Uint32Array | undefined;
   try {
-    rows = AutoMovieCoreGarmentWearer.rows(wearer, (i: number): boolean => active[i] === 1);
+    rows =
+      AutoMovieCoreGarmentWearer.rows(wearer, (i: number): boolean => active[i] === 1);
   } catch {
     return null;
   }
@@ -34,7 +42,9 @@ export function skirtSections(
   // Compute a single plane in the skin frame. Subtracting the waist
   // from each vertex instead can miss a station coincident with a ring,
   // leaving nearly duplicate crossings on the incident diagonals.
-  const heights: number[] = levels.map((drop: number): number => waist.y - drop);
+  const heights: number[] = levels.map(
+    (drop: number): number => waist.y - drop,
+  );
   const ceiling: number = -levels.at(-1)!;
   const floor: number = -levels.at(-2)!;
   const edges: Set<number> = new Set();
@@ -75,5 +85,7 @@ export function skirtSections(
     }
   }
   const hull = AutoMovieCorePlanarHull.prepareVertices("y", "x");
-  return cuts.map((points: IAutoMovieVector2[]): IAutoMovieVector2[] => hull(points));
+  return cuts.map((points: IAutoMovieVector2[]): IAutoMovieVector2[] =>
+    hull(points),
+  );
 }

@@ -25,7 +25,11 @@ export function prepareAim(
     AutoMovieCoreQuaternion.rotateVector(point.rotation, axis),
   );
   const along = AutoMovieCoreVector3.dot(point.position, forward);
-  const perpendicular = AutoMovieCoreVector3.addScaled(point.position, forward, -along);
+  const perpendicular = AutoMovieCoreVector3.addScaled(
+    point.position,
+    forward,
+    -along,
+  );
   const minimum = AutoMovieCoreVector3.length(perpendicular);
   return (goal, target) => {
     const offset = AutoMovieCoreVector3.subtract(target, goal.point);
@@ -34,10 +38,12 @@ export function prepareAim(
     const projection = Math.sqrt((radius - minimum) * (radius + minimum));
     if (!(projection > along)) return undefined;
     const rotation = goal.rotation ?? AutoMovieCoreQuaternion.identity();
-    const source = AutoMovieCoreVector3.normalize(AutoMovieCoreQuaternion.rotateVector(
-      rotation,
-      AutoMovieCoreVector3.addScaled(perpendicular, forward, projection),
-    ));
+    const source = AutoMovieCoreVector3.normalize(
+      AutoMovieCoreQuaternion.rotateVector(
+        rotation,
+        AutoMovieCoreVector3.addScaled(perpendicular, forward, projection),
+      ),
+    );
     const destination = AutoMovieCoreVector3.normalize(offset);
     const cross = AutoMovieCoreVector3.cross(source, destination);
     const sine = AutoMovieCoreVector3.length(cross);
@@ -49,15 +55,29 @@ export function prepareAim(
     const normal = sine === 0
       ? pole(AutoMovieCoreQuaternion.multiply(rotation, point.rotation), source)
       : AutoMovieCoreVector3.normalize(cross);
-    return turned(goal, goal.point, AutoMovieCoreQuaternion.prepareAxisAngle(normal)(
-      Math.atan2(sine, cosine) * 180 / Math.PI,
-    ));
+    return turned(
+      goal,
+      goal.point,
+      AutoMovieCoreQuaternion.prepareAxisAngle(normal)(
+        Math.atan2(sine, cosine) * 180 / Math.PI,
+      ),
+    );
   };
 }
 
-function pole(rotation: IAutoMovieQuaternion, source: IAutoMovieVector3): IAutoMovieVector3 {
-  const up = AutoMovieCoreQuaternion.rotateVector(rotation, { x: 0, y: 1, z: 0 });
-  const orthogonal = AutoMovieCoreVector3.cross(source, AutoMovieCoreVector3.cross(up, source));
+function pole(
+  rotation: IAutoMovieQuaternion,
+  source: IAutoMovieVector3,
+): IAutoMovieVector3 {
+  const up = AutoMovieCoreQuaternion.rotateVector(rotation, {
+    x: 0,
+    y: 1,
+    z: 0,
+  });
+  const orthogonal = AutoMovieCoreVector3.cross(
+    source,
+    AutoMovieCoreVector3.cross(up, source),
+  );
   return AutoMovieCoreVector3.length(orthogonal) > 0
     ? AutoMovieCoreVector3.normalize(orthogonal)
     : AutoMovieCoreQuaternion.rotateVector(rotation, { x: 1, y: 0, z: 0 });

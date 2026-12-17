@@ -13,7 +13,11 @@ export interface IHumanArmSweepStepTravel {
   /**
    * Include each nonidentity carry while preparing the interval.
    */
-  include(index: number, next: IAutoMovieVector3, turn: IAutoMovieQuaternion): void;
+  include(
+    index: number,
+    next: IAutoMovieVector3,
+    turn: IAutoMovieQuaternion,
+  ): void;
 
   /**
    * Probe displacement plus the probe side of the rotational lever, in metres.

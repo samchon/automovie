@@ -34,7 +34,8 @@ export function chooseInspectionMarks(
         throw new Error(
           `Mark "${mark.path}" follows "${mark.anchor}", which no object of the scene is`,
         );
-      if (!isObjectVisibleInHierarchy(anchor) || props.hidden(mark.anchor)) continue;
+      if (!isObjectVisibleInHierarchy(anchor) || props.hidden(mark.anchor))
+        continue;
     }
     marks.push(mark);
     const set: IAutoMovieMark[] = sets.get(anchor) ?? [];

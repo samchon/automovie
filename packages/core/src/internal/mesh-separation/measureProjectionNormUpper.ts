@@ -3,7 +3,9 @@ import type { IAutoMovieVector3 } from "@automovie/interface";
 import { adjacentFloat64 } from "../binary64/binary64Operations/adjacentFloat64";
 
 /** Enclose the norm of a nonzero scaled direction from above. */
-export function measureProjectionNormUpper(direction: IAutoMovieVector3): number {
+export function measureProjectionNormUpper(
+  direction: IAutoMovieVector3,
+): number {
   let norm2: number = 0;
   for (const value of [direction.x, direction.y, direction.z])
     norm2 = adjacentFloat64(

@@ -15,10 +15,16 @@ import { floorEquineFlightClock } from "./floorEquineFlightClock";
  * space so the displayed hoof stays above it as the body turns.
  */
 export function prepareSwingEquineFlightClock(
-  aim: (state: AutoMovieArchetypeTrajectory.IState, amount: number) => IEquineFlightClockAim,
+  aim: (
+    state: AutoMovieArchetypeTrajectory.IState,
+    amount: number,
+  ) => IEquineFlightClockAim,
   lifted: AutoMovieArchetypeTrajectory.IState,
   landed: AutoMovieArchetypeTrajectory.IState,
-): (current: AutoMovieArchetypeTrajectory.IState, along: number) => IEquineFlightClockAim {
+): (
+  current: AutoMovieArchetypeTrajectory.IState,
+  along: number,
+) => IEquineFlightClockAim {
   const opening: IEquineFlightClockAim = aim(lifted, 0);
   const closing: IEquineFlightClockAim = aim(landed, 1);
   const from: AutoMovieArchetypeQuadrupedFooting.ISurface =
@@ -61,7 +67,10 @@ export function prepareSwingEquineFlightClock(
       closing.orientation ?? AutoMovieCoreQuaternion.identity(),
     );
   const lateral: boolean = opening.x !== undefined && closing.x !== undefined;
-  return (current: AutoMovieArchetypeTrajectory.IState, along: number): IEquineFlightClockAim => {
+  return (
+    current: AutoMovieArchetypeTrajectory.IState,
+    along: number,
+  ): IEquineFlightClockAim => {
     const carried: IAutoMovieVector3 = carriedAt(along);
     const inverse: IAutoMovieQuaternion = AutoMovieCoreQuaternion.inverse(
       current.placement.rotation,

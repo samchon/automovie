@@ -7,7 +7,11 @@
  * before zero gives frame zero. The film count caps the estimated frame before
  * correction, so a large second cannot make the correction step stall.
  */
-export function firstFrameAtOrAfter(seconds: number, fps: number, end: number): number {
+export function firstFrameAtOrAfter(
+  seconds: number,
+  fps: number,
+  end: number,
+): number {
   if (seconds <= 0) return 0;
   let frame: number = Math.min(end, Math.ceil(seconds * fps));
   while (frame > 0 && (frame - 1) / fps >= seconds) --frame;

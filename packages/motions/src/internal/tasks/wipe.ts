@@ -12,13 +12,13 @@ import type {
   IAutoMovieMotionHumanWipe,
 } from "@automovie/interface";
 
+import { AutoMovieMotionHumanTrace } from "../../primitives/human/authoring/contact/AutoMovieMotionHumanTrace";
 import { AutoMovieMotionHumanAuthoring } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanAuthoring";
+import { AutoMovieMotionHumanFrame } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanFrame";
+import { AutoMovieMotionHumanReach } from "../../primitives/human/authoring/reach/AutoMovieMotionHumanReach";
+import { AutoMovieMotionHumanPhases } from "../../primitives/human/authoring/timing/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanDefaults } from "../../primitives/human/authoring/variation/AutoMovieMotionHumanDefaults";
 import { AutoMovieMotionHumanDominance } from "../../primitives/human/authoring/variation/AutoMovieMotionHumanDominance";
-import { AutoMovieMotionHumanFrame } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanFrame";
-import { AutoMovieMotionHumanPhases } from "../../primitives/human/authoring/timing/AutoMovieMotionHumanPhases";
-import { AutoMovieMotionHumanReach } from "../../primitives/human/authoring/reach/AutoMovieMotionHumanReach";
-import { AutoMovieMotionHumanTrace } from "../../primitives/human/authoring/contact/AutoMovieMotionHumanTrace";
 import { admitHumanNumericRange } from "../human-refusal-diagnostics/admitHumanNumericRange";
 import { humanValidationFailure } from "../human-refusal-diagnostics/humanValidationFailure";
 import { withContactWarnings } from "../partner-contact/withContactWarnings";
@@ -115,7 +115,8 @@ export function wipe(
       target: start,
       effector: palm,
     })(0);
-  if (!measured.success) return withContactWarnings(measured, point, placement, opening);
+  if (!measured.success)
+    return withContactWarnings(measured, point, placement, opening);
   const travel: number = measured.value.travel;
   const speed: IAutoMovieMotionHumanDefault.INumbered =
     defaulted("repeat.speed");
@@ -123,7 +124,8 @@ export function wipe(
     context,
     { path, frame, speed: speed.value },
   );
-  if (!length.success) return withContactWarnings(length, point, placement, opening, measured);
+  if (!length.success)
+    return withContactWarnings(length, point, placement, opening, measured);
   const duration: number = length.value;
   const support: IAutoMovieMotionHumanContactWindow["support"] =
     params.on.kind === "prop"
@@ -153,7 +155,8 @@ export function wipe(
         ],
         names: { strokeStart: "ready", strokeEnd: "relax" },
       });
-    if (!timed.success) return withContactWarnings(timed, point, placement, opening, measured, length);
+    if (!timed.success)
+      return withContactWarnings(timed, point, placement, opening, measured, length);
     const phases: IAutoMovieMotionHumanPhases<string> = timed.value;
     // The arm joins its body recourse beneath the traced palm.
     const stroke: ReturnType<typeof AutoMovieMotionHumanReach.arm> = AutoMovieMotionHumanReach.arm(
@@ -183,7 +186,8 @@ export function wipe(
       },
     );
     const preparedWarnings: readonly IAutoMovieMotionError[] =
-      withContactWarnings(stroke, point, placement, opening, measured, length, timed).warnings ?? [];
+      withContactWarnings(stroke, point, placement, opening, measured, length, timed).warnings ??
+        [];
     if (!stroke.success)
       return prepareWipeRefusal(context, {
         clocks: [phases],
@@ -200,7 +204,9 @@ export function wipe(
         speed.use,
       ],
       warnings: preparedWarnings,
-      transport: (goal: IAutoMovieMotionHumanReach.ITracedGoal): ReturnType<typeof AutoMovieMotionHumanReach.trajectory> =>
+      transport: (
+        goal: IAutoMovieMotionHumanReach.ITracedGoal,
+      ): ReturnType<typeof AutoMovieMotionHumanReach.trajectory> =>
         AutoMovieMotionHumanReach.trajectory(context, goal),
     });
   }

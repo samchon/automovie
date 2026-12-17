@@ -14,11 +14,13 @@ export function prepareRayRefitTopology(
   const dense: Uint32Array | undefined =
     vertices <= corners.length ? new Uint32Array(vertices) : undefined;
   const sparse: Map<number, number> | undefined = dense ? undefined : new Map();
-  const sources: Uint32Array = new Uint32Array(Math.min(vertices, corners.length));
+  const sources: Uint32Array = new Uint32Array(
+    Math.min(vertices, corners.length),
+  );
   let count: number = 0;
   for (let i: number = 0; i < corners.length; ++i) {
     const vertex: number = corners[i]!;
-    let slot: number = dense ? dense[vertex]! : sparse!.get(vertex) ?? 0;
+    let slot: number = dense ? dense[vertex]! : (sparse!.get(vertex) ?? 0);
     if (slot === 0) {
       sources[count] = vertex;
       slot = ++count;
@@ -27,5 +29,13 @@ export function prepareRayRefitTopology(
     }
     indices[i] = slot - 1;
   }
-  return { leftChild, rightChild, first, span, order, indices, sources: sources.subarray(0, count) };
+  return {
+    leftChild,
+    rightChild,
+    first,
+    span,
+    order,
+    indices,
+    sources: sources.subarray(0, count),
+  };
 }

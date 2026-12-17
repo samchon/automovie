@@ -12,7 +12,8 @@ export function drawingPartDemand(
 ): (model: IAutoMovieModel, part: IAutoMovieModelPart) => boolean {
   const modelsByElement: Map<string, string | null> = new Map();
   for (const element of environment.elements)
-    if (!modelsByElement.has(element.id)) modelsByElement.set(element.id, element.model);
+    if (!modelsByElement.has(element.id))
+      modelsByElement.set(element.id, element.model);
   const whole: Set<string | null | undefined> = new Set(
     wholeElements.map((id: string): string | null | undefined =>
       modelsByElement.get(id),
@@ -32,5 +33,6 @@ export function drawingPartDemand(
       else own.add(feature.part);
     }
   }
-  return (model: IAutoMovieModel, part: IAutoMovieModelPart): boolean => whole.has(model.id) || parts.get(model.id)?.has(part.id) === true;
+  return (model: IAutoMovieModel, part: IAutoMovieModelPart): boolean => whole.has(model.id) ||
+    parts.get(model.id)?.has(part.id) === true;
 }

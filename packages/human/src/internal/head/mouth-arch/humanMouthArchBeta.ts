@@ -13,5 +13,7 @@ export function humanMouthArchBeta(
   a: IAutoMovieHumanMouthArch.IArch,
   lateral: number,
 ): number {
-  return HUMAN_MOUTH_ARCH_BETA * a.depth * humanMouthArchShape(lateral / a.width);
+  return HUMAN_MOUTH_ARCH_BETA *
+    a.depth *
+    humanMouthArchShape(lateral / a.width);
 }

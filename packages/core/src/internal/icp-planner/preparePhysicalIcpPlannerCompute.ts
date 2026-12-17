@@ -5,7 +5,10 @@ import { preparePhysicalIcpPlannerTransfer } from "./preparePhysicalIcpPlannerTr
 
 export function preparePhysicalIcpPlannerCompute(
   plan: AutoMovieCorePhysicalIcpPlanner.IPlan,
-): (t: number, soles: AutoMovieCorePhysicalIcpPlanner.ISoles) => AutoMovieCorePhysicalIcpPlanner.IOutput {
+): (
+  t: number,
+  soles: AutoMovieCorePhysicalIcpPlanner.ISoles,
+) => AutoMovieCorePhysicalIcpPlanner.IOutput {
   const { duration, decay }: AutoMovieCorePhysicalIcpPlanner.IPlan = plan;
   const read: (
     t: number,
@@ -14,7 +17,10 @@ export function preparePhysicalIcpPlannerCompute(
     plan.kind === "single"
       ? preparePhysicalIcpPlannerSingle(plan)
       : preparePhysicalIcpPlannerTransfer(plan);
-  return (t: number, soles: AutoMovieCorePhysicalIcpPlanner.ISoles): AutoMovieCorePhysicalIcpPlanner.IOutput => {
+  return (
+    t: number,
+    soles: AutoMovieCorePhysicalIcpPlanner.ISoles,
+  ): AutoMovieCorePhysicalIcpPlanner.IOutput => {
     const output: AutoMovieCorePhysicalIcpPlannerTools.IState = read(t, soles);
     const remaining: number = duration - t;
 

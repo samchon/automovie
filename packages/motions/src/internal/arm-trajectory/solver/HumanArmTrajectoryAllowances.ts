@@ -17,8 +17,8 @@ import { reference as autoMovieMotionHumanAuditTangleModelReference } from "../.
 import type { IContext as IHumanArmTrajectoryModelContext } from "../human-arm-trajectory-model/IContext";
 import type { IRest as IHumanArmTrajectoryModelRest } from "../human-arm-trajectory-model/IRest";
 import type { Segment as HumanArmTrajectoryModelSegment } from "../human-arm-trajectory-model/Segment";
-import type { IHumanArmTrajectoryContextProblem } from "../kinematics/IHumanArmTrajectoryContextProblem";
 import type { IHumanArmPartnerFrame } from "../kinematics/IHumanArmPartnerFrame";
+import type { IHumanArmTrajectoryContextProblem } from "../kinematics/IHumanArmTrajectoryContextProblem";
 import type { IHumanArmTrajectoryWaypoint } from "../kinematics/IHumanArmTrajectoryWaypoint";
 import { HUMAN_ARM_HELD_DEPTH } from "./HUMAN_ARM_HELD_DEPTH";
 import type { IHumanArmTrajectoryAllowancesReaders } from "./IHumanArmTrajectoryAllowancesReaders";
@@ -109,7 +109,9 @@ export function HumanArmTrajectoryAllowances(
   const modelPartsLength: number = model.parts.length;
   // A held collider follows the body and obstacle parts in prepareHumanArmFrame.
   // Keep tighter explicit contact constraints when limiting its compression.
-  const carrying: readonly boolean[] = problem.arms.map((arm: Arm): boolean => arm.held !== undefined);
+  const carrying: readonly boolean[] = problem.arms.map(
+    (arm: Arm): boolean => arm.held !== undefined,
+  );
   function limitHeld(
     a: number,
     surface: IAutoMovieMotionHumanArmGeometry.IFrame["surface"],
@@ -204,7 +206,10 @@ export function HumanArmTrajectoryAllowances(
         const kept: readonly number[] =
           readDeclared || frame.resting.length !== 0
             ? SEGMENTS.map(
-                (own: HumanArmTrajectoryModelSegment, segment: number): number =>
+                (
+                  own: HumanArmTrajectoryModelSegment,
+                  segment: number,
+                ): number =>
                   humanArmContactSkin(
                     frame,
                     own,
@@ -250,7 +255,9 @@ export function HumanArmTrajectoryAllowances(
           if (entry.segment < modelPartsLength) {
             if (entry.segment !== cachedSegment) {
               cachedSegment = entry.segment;
-              cachedRef = modelBaseline[cachedSegment * modelPartsLength + sPart];
+              cachedRef =
+                modelBaseline[cachedSegment * modelPartsLength +
+                sPart];
             }
             refDepth = -cachedRef![entry.corner]!;
           }
@@ -339,7 +346,9 @@ export function HumanArmTrajectoryAllowances(
           if (inModel && entry.segment < modelPartsLength) {
             if (entry.segment !== cachedSegment) {
               cachedSegment = entry.segment;
-              cachedRef = modelBaseline[cachedSegment * modelPartsLength + sPart];
+              cachedRef =
+                modelBaseline[cachedSegment * modelPartsLength +
+                sPart];
             }
             refDepth = -cachedRef![entry.corner]!;
           }
@@ -352,7 +361,12 @@ export function HumanArmTrajectoryAllowances(
       if (carrying[1 - a])
         for (let j: number = 0; j < theirsLength; ++j) {
           if (theirs[j]!.part < modelPartsLength) continue;
-          for (let i: number = HUMAN_ARM_SURFACE_PROBE * theirsLength + j; i < out.length; i += theirsLength)
+          for (
+            let i: number = HUMAN_ARM_SURFACE_PROBE * theirsLength +
+            j;
+            i < out.length;
+            i += theirsLength
+          )
             out[i] = Math.max(out[i]!, -HUMAN_ARM_HELD_DEPTH);
         }
       row[a] = out;
@@ -428,7 +442,9 @@ export function HumanArmTrajectoryAllowances(
         const slack: readonly number[] | undefined =
           skins[col.owner === "upper" ? 0 : col.owner === "lower" ? 1 : 2];
         const colInModel: boolean = col.part < modelPartsLength;
-        const limit: number = !colInModel && carrying[a] ? HUMAN_ARM_HELD_DEPTH : skin;
+        const limit: number = !colInModel && carrying[a]
+          ? HUMAN_ARM_HELD_DEPTH
+          : skin;
         for (let i: number = 0; i < corners; ++i) {
           const bodyEntry: IAutoMovieMotionHumanArmGeometry.IFrame["body"][number] =
             frame.body[i]!;
@@ -558,7 +574,10 @@ export function HumanArmTrajectoryAllowances(
           const distances: readonly AutoMovieCorePhysics.SegmentDistance[] = theirs.map(
             ({ shape, pose }) => AutoMovieCorePhysics.preparePhysicalShapeSegmentDistance(shape)(pose),
           );
-          return meeting[a]!.map((meets: boolean, own: number): Float64Array | undefined =>
+          return meeting[a]!.map((
+            meets: boolean,
+            own: number,
+          ): Float64Array | undefined =>
             meets
               ? Float64Array.from(
                   distances,

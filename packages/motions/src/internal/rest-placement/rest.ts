@@ -16,10 +16,10 @@ import type {
 
 import { AutoMovieMotionHumanAuthoring } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanBend } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanBend";
-import { AutoMovieMotionHumanDefaults } from "../../primitives/human/authoring/variation/AutoMovieMotionHumanDefaults";
 import { AutoMovieMotionHumanFrame } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanFrame";
-import { AutoMovieMotionHumanPhases } from "../../primitives/human/authoring/timing/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanReach } from "../../primitives/human/authoring/reach/AutoMovieMotionHumanReach";
+import { AutoMovieMotionHumanPhases } from "../../primitives/human/authoring/timing/AutoMovieMotionHumanPhases";
+import { AutoMovieMotionHumanDefaults } from "../../primitives/human/authoring/variation/AutoMovieMotionHumanDefaults";
 import { HumanHandShape } from "../hand-kinematics/presets/HumanHandShape";
 import { prepareOffset } from "../hand-placement/human-hand/prepareOffset";
 import { admitHumanNumericRange } from "../human-refusal-diagnostics/admitHumanNumericRange";
@@ -27,9 +27,9 @@ import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import { reportHumanVariations } from "../seeded-variation/reportHumanVariations";
 import type { IMove } from "./IMove";
 import { INTERRUPTS } from "./INTERRUPTS";
+import type { Moved } from "./Moved";
 import { REST_CROSSED } from "./REST_CROSSED";
 import { REST_REACHES } from "./REST_REACHES";
-import type { Moved } from "./Moved";
 import type { RestInstant } from "./RestInstant";
 import { admit } from "./admit";
 import { akimboDrop } from "./akimboDrop";
@@ -181,7 +181,8 @@ export function rest(
         target: first.target,
         effector: first.effector,
       })(0);
-    if (!result.success) return withContactWarnings(result, admitted, held, { warnings });
+    if (!result.success)
+      return withContactWarnings(result, admitted, held, { warnings });
     warnings.push(...(result.warnings ?? []));
     const measured: IAutoMovieMotionHumanReach.IMeasuredFrame = result.value;
     reach = Math.max(reach, measured.measured.travel);
@@ -190,7 +191,8 @@ export function rest(
         AutoMovieMotionHumanFrame.prepareAt(context, { target: goal.target })(
           0,
         );
-      if (!placement.success) return withContactWarnings(placement, admitted, held, { warnings });
+      if (!placement.success)
+        return withContactWarnings(placement, admitted, held, { warnings });
       warnings.push(...(placement.warnings ?? []));
       const placed: IAutoMovieRigidTransform = placement.value;
       fold = Math.max(
@@ -233,7 +235,8 @@ export function rest(
             ]),
       ],
     });
-  if (!timed.success) return withContactWarnings(timed, admitted, held, { warnings });
+  if (!timed.success)
+    return withContactWarnings(timed, admitted, held, { warnings });
   const phases: IAutoMovieMotionHumanPhases<RestInstant> = timed.value;
   function armOf({
     side,
@@ -345,7 +348,9 @@ export function rest(
       clocks: [phases],
       operands: [{ type: "reachBoth", props: { left: arms[0]!, right: arms[1]! } }],
       get groups(): [IAutoMovieMotionHumanPartHandClose<RestInstant>[]] {
-        return [moving.map(({ side }: IMove): IAutoMovieMotionHumanPartHandClose<RestInstant> => {
+        return [moving.map((
+          { side }: IMove,
+        ): IAutoMovieMotionHumanPartHandClose<RestInstant> => {
           const props: IAutoMovieMotionHumanPartHandClose<RestInstant>["props"] = {
             side,
             target: {

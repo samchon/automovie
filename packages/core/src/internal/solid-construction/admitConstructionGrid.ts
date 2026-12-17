@@ -24,8 +24,13 @@ export function admitConstructionGrid(
       { path, value },
     ).errors);
   }
-  function positive(path: string, value: number | undefined, label: string): boolean {
-    if (value === undefined || !Number.isFinite(value)) report(path, value, `${label} is not finite`);
+  function positive(
+    path: string,
+    value: number | undefined,
+    label: string,
+  ): boolean {
+    if (value === undefined || !Number.isFinite(value))
+      report(path, value, `${label} is not finite`);
     else if (value <= 0) report(path, value, `${label} is not positive`);
     else return true;
     return false;
@@ -36,8 +41,10 @@ export function admitConstructionGrid(
     label: string,
   ): void {
     const { start, end } = window;
-    if (!Number.isFinite(start)) report(`${path}.start`, start, `${label} start is not finite`);
-    if (!Number.isFinite(end)) report(`${path}.end`, end, `${label} end is not finite`);
+    if (!Number.isFinite(start))
+      report(`${path}.start`, start, `${label} start is not finite`);
+    if (!Number.isFinite(end))
+      report(`${path}.end`, end, `${label} end is not finite`);
     if (Number.isFinite(start) && Number.isFinite(end) && end <= start)
       report(path, window, `${label} requires end > start`);
   }
@@ -51,13 +58,21 @@ export function admitConstructionGrid(
     const { stationChord, minStationStep: low, maxStationStep: high } = spec;
     if (stationChord !== undefined || index !== undefined) {
       (probes ??= new Set()).add(face);
-      positive(`${path}.stationChord`, stationChord, `${label} stationChord ${stationChord} m for face ${face}`);
+      positive(
+        `${path}.stationChord`,
+        stationChord,
+        `${label} stationChord ${stationChord} m for face ${face}`,
+      );
     }
     const validLow: number | undefined = low !== undefined &&
       positive(`${path}.minStationStep`, low, `${label} minStationStep ${low} m for face ${face}`) ? low : undefined;
     const validHigh: number | undefined = high !== undefined &&
       positive(`${path}.maxStationStep`, high, `${label} maxStationStep ${high} m for face ${face}`) ? high : undefined;
-    if (validLow !== undefined && validHigh !== undefined && validLow > validHigh)
+    if (
+      validLow !== undefined &&
+      validHigh !== undefined &&
+      validLow > validHigh
+    )
       report(
         path,
         index === undefined ? { minStationStep: low, maxStationStep: high } : spec,
@@ -85,7 +100,10 @@ export function admitConstructionGrid(
           if (!Number.isFinite(v))
             report(`${path}.requiredPhases[${i}]`, v, `grid meridian ${i} on face ${face} is not finite`);
       if (phases !== undefined && (
-        !Number.isInteger(phases) || phases < 12 || phases > 16384 || phases % 4 !== 0
+        !Number.isInteger(phases) ||
+          phases < 12 ||
+          phases > 16384 ||
+          phases % 4 !== 0
       ))
         report(
           `${path}.phases`, phases,
@@ -102,7 +120,11 @@ export function admitConstructionGrid(
           const key: string = `${path}.phaseWindows[${i}]`;
           interval(key, window, `grid phaseWindow ${i} on face ${face}`);
           const weight: number = window.weight;
-          positive(`${key}.weight`, weight, `grid phaseWindow ${i} weight ${weight} on face ${face}`);
+          positive(
+            `${key}.weight`,
+            weight,
+            `grid phaseWindow ${i} weight ${weight} on face ${face}`,
+          );
         }
     }
   return errors.length === 0

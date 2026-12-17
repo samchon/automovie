@@ -2,8 +2,8 @@ import {
   AutoMovieCoreFilmTolerance,
   AutoMovieCoreMath,
   AutoMovieCorePhysics,
-  type AutoMovieCorePhysicsGjkTypes,
   AutoMovieCoreVector3,
+  type AutoMovieCorePhysicsGjkTypes,
 } from "@automovie/core";
 import type {
   IAutoMovieMotionHumanColliders,
@@ -26,7 +26,9 @@ export function prepareWardrobeFootSlide(
 ) => IAutoMovieRigidTransform | undefined {
   const read = AutoMovieCorePhysics.preparePhysicalShapeGjkSolid;
   const shell = shapes.map(read);
-  const obstacles = plant.flatMap(({ pose, shapes }) => shapes.map((shape) => read(shape)(pose)));
+  const obstacles = plant.flatMap(({ pose, shapes }) =>
+    shapes.map((shape) => read(shape)(pose)),
+  );
   const gap = AutoMovieCorePhysics.preparePhysicalShapeGjk(0);
   const air = AutoMovieCorePhysics.preparePhysicalShapeGjk(WARDROBE_FOOT_AIR);
   return (seated, outward, width, hovering) => {
@@ -42,7 +44,9 @@ export function prepareWardrobeFootSlide(
     const checks: ((pose: IAutoMovieRigidTransform) => boolean)[] = [];
     for (const solid of shell) {
       const start = solid(seated);
-      const cast = (pose: IAutoMovieRigidTransform): AutoMovieCorePhysicsGjkTypes.ISolid =>
+      const cast = (
+        pose: IAutoMovieRigidTransform,
+      ): AutoMovieCorePhysicsGjkTypes.ISolid =>
         AutoMovieCorePhysics.physicalShapeGjkCast(start, solid(pose), 0);
       const full = cast(requested);
       const near = obstacles.filter((other) => gap(full, other).lower < 0);
@@ -71,7 +75,9 @@ export function prepareWardrobeFootSlide(
     );
     // Preserve the working foot's actual rim clearance when the distance
     // between the two openings had to shrink.
-    const foot = hovering().flatMap(({ pose, shapes }) => shapes.map((shape) => read(shape)(pose)));
+    const foot = hovering().flatMap(({ pose, shapes }) =>
+      shapes.map((shape) => read(shape)(pose)),
+    );
     for (const solid of shell) {
       const placed = solid(beside);
       if (foot.some((other) => air(placed, other).lower < WARDROBE_FOOT_AIR))

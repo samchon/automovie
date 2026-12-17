@@ -49,7 +49,10 @@ import { measureHumanArmSegmentMotions } from "./measureHumanArmSegmentMotions";
 export function prepareHumanArmMotionDisplacement(
   reach: IHumanArmMotionBoundReach,
 ): (from: IHumanArmMotionBoundChain, to: IHumanArmMotionBoundChain) => number {
-  return (from: IHumanArmMotionBoundChain, to: IHumanArmMotionBoundChain): number => {
+  return (
+    from: IHumanArmMotionBoundChain,
+    to: IHumanArmMotionBoundChain,
+  ): number => {
     const [upper, lower, hand]: [IHumanArmSegmentMotion, IHumanArmSegmentMotion, IHumanArmSegmentMotion] = measureHumanArmSegmentMotions(
       from,
       to,

@@ -117,7 +117,11 @@ export function prepareMeshSelfContact(
     const flatThere: Float64Array = new Float64Array(9);
     const crossings: IAutoMovieMeshCrossing[] = [];
     const facing: IAutoMovieMeshFacingPair[] = [];
-    function load(triangle: number, corners: number[][], flat: Float64Array): void {
+    function load(
+      triangle: number,
+      corners: number[][],
+      flat: Float64Array,
+    ): void {
       for (let k: number = 0; k < 3; ++k) {
         const v: number = 3 * indices[3 * triangle + k]!;
         const corner: number[] = corners[k]!;

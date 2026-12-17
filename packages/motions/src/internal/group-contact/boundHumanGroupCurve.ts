@@ -17,7 +17,8 @@ export function boundHumanGroupCurve(
   for (const [axis, values] of left.axes.entries()) {
     const other: readonly number[] = right.axes[axis]!;
     let rate: number = 0;
-    for (let p: number = Math.max(values.length, other.length) - 1; p > 0; --p) {
+    for (let p: number = Math.max(values.length, other.length) -
+      1; p > 0; --p) {
       const own: number = values[p] ?? 0;
       const opposite: number = other[p] ?? 0;
       const next: number | undefined = AutoMovieCoreMotionBound.chainSpeed(

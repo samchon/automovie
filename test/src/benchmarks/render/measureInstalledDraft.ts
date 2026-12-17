@@ -82,7 +82,8 @@ function main(): void {
     );
     assert.ifError(result.error);
     assert.equal(result.status, refusal === undefined ? 0 : 1, result.stderr);
-    if (refusal !== undefined) assert.ok(result.stderr.includes(refusal), result.stderr);
+    if (refusal !== undefined)
+      assert.ok(result.stderr.includes(refusal), result.stderr);
   }
 
   function published(): string[] {

@@ -169,7 +169,9 @@ export function prepareHumanImplicitContact(input: {
   const restByBone: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =
     new Map(
       restBones.map(
-        (b: IAutoMovieResolvedBone): [AutoMovieHumanoidBone, IAutoMovieResolvedBone] => [
+        (
+          b: IAutoMovieResolvedBone,
+        ): [AutoMovieHumanoidBone, IAutoMovieResolvedBone] => [
           b.bone,
           b,
         ],
@@ -292,9 +294,7 @@ export function prepareHumanImplicitContact(input: {
   const evaluateSample: (
     jobIndex: number,
     angle: number,
-  ) => IHumanContactSampleResult = createHumanContactBakeEvaluator(
-    bakeContext,
-  );
+  ) => IHumanContactSampleResult = createHumanContactBakeEvaluator(bakeContext);
   const reported: Uint8Array = new Uint8Array(jobs.length);
   const reportJob = (jobIndex: number): void => {
     if (reported[jobIndex] === 1) return;
@@ -324,10 +324,7 @@ export function prepareHumanImplicitContact(input: {
     (<T, U>(items: readonly T[], run: (item: T, index: number) => U): U[] =>
       items.map((item: T, index: number): U => run(item, index)));
   for (const jobIndex of independentIndices) reportJob(jobIndex);
-  const bakedResults: IBakedSample[][] = batchMap(
-    independentIndices,
-    bakeJob,
-  );
+  const bakedResults: IBakedSample[][] = batchMap(independentIndices, bakeJob);
   for (let at: number = 0; at < independentIndices.length; ++at)
     keptByJoint[jobs[independentIndices[at]!]!.joint] = bakedResults[at]!;
   for (let jobIndex: number = 0; jobIndex < jobs.length; ++jobIndex) {

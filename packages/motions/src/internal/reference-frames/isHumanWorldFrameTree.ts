@@ -28,9 +28,13 @@ function isWorldTree(target: IAutoMovieMotionFrameTarget): boolean {
         isWorldTree(target.to)
       );
     case "between":
-      return target.axes !== "root" && isWorldTree(target.a) && isWorldTree(target.b);
+      return target.axes !== "root" &&
+        isWorldTree(target.a) &&
+        isWorldTree(target.b);
     case "aimed":
-      return isWorldTree(target.at) && isWorldTree(target.toward) && isWorldTree(target.roll);
+      return isWorldTree(target.at) &&
+        isWorldTree(target.toward) &&
+        isWorldTree(target.roll);
     case "held":
     case "link":
     case "place":

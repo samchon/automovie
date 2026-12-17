@@ -1,4 +1,7 @@
-import { AutoMovieCoreAffordanceArticulation, AutoMovieCoreQuaternion } from "@automovie/core";
+import {
+  AutoMovieCoreAffordanceArticulation,
+  AutoMovieCoreQuaternion,
+} from "@automovie/core";
 import type {
   AutoMovieAffordanceKind,
   IAutoMovieAffordance,
@@ -69,7 +72,8 @@ export function preparePart(
   );
   if (!binding.success) return binding;
   const held: IAutoMovieMotionHumanPropReader = binding.value;
-  if (held.prop.articulate === undefined) return { ...binding, value: undefined };
+  if (held.prop.articulate === undefined)
+    return { ...binding, value: undefined };
   const sites: readonly IAutoMovieAffordance[] = held.prop.affordances ?? [];
   const contactSite: ReturnType<
     typeof prepareHumanObjectAffordance
@@ -140,14 +144,25 @@ export function preparePart(
   // The ids of a state that follow a degree this stroke moves: the declared
   // contacts and the moving degrees themselves, judged once.
   const followers: string[] = [];
-  for (const id of [...sites.map((a: IAutoMovieAffordance): string => a.id), ...moving])
+  for (
+    const id of
+    [...sites.map((a: IAutoMovieAffordance): string => a.id), ...moving]
+  )
     if (moving.includes(leading(id))) followers.push(id);
   type SiteResult = IAutoMovieResult<IAutoMovieAffordance, IAutoMovieMotionError, IAutoMovieAffordance | null>;
   function prepareSite(
     id: string,
     site: ReturnType<typeof prepareHumanObjectAffordance>,
-  ): (state: Readonly<Record<string, number>>, shown: IAutoMovieRigidTransform, time: number) => SiteResult {
-    return (state: Readonly<Record<string, number>>, shown: IAutoMovieRigidTransform, time: number): SiteResult => {
+  ): (
+    state: Readonly<Record<string, number>>,
+    shown: IAutoMovieRigidTransform,
+    time: number,
+  ) => SiteResult {
+    return (
+      state: Readonly<Record<string, number>>,
+      shown: IAutoMovieRigidTransform,
+      time: number,
+    ): SiteResult => {
       const nearby: IAutoMovieAffordance | undefined = narrow?.(id, state);
       if (nearby !== undefined) return { success: true, value: nearby };
       const posed: ReturnType<typeof readHumanObjectArticulation> = readHumanObjectArticulation(
@@ -208,7 +223,10 @@ export function preparePart(
     );
     line = { point: placed.point, axis: placed.normal };
   }
-  function read(ratio: number, t?: number): ReturnType<IOperateDrivePart["frame"]> {
+  function read(
+    ratio: number,
+    t?: number,
+  ): ReturnType<IOperateDrivePart["frame"]> {
     const shown: IAutoMovieRigidTransform =
       t === undefined ? frame : held.frame(t);
     const state: Record<string, number> = {
@@ -233,7 +251,10 @@ export function preparePart(
     };
   }
   function placement(normal: IAutoMovieVector3): IOperateDrivePart["place"] {
-    return (ratio: number, t?: number): ReturnType<IOperateDrivePart["place"]> => {
+    return (
+      ratio: number,
+      t?: number,
+    ): ReturnType<IOperateDrivePart["place"]> => {
       const current: ReturnType<typeof read> = read(ratio, t);
       if (!current.success)
         return { ...current, value: current.value === null ? null : operateDriveSurface(current.value, normal) };

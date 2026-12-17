@@ -25,7 +25,8 @@ export function freezeHumanReachTargets<Instant extends string>(
   type Stage = IAutoMovieMotionHumanReach.IStage<Instant>;
   type Goal = IAutoMovieMotionHumanEffectorGoal;
   function frozen(goal: Goal): boolean {
-    return goal.track === "frozen" && humanReachTrajectoryOwn(context, goal.target) !== undefined;
+    return goal.track === "frozen" &&
+      humanReachTrajectoryOwn(context, goal.target) !== undefined;
   }
   function binds(stage: Stage): boolean {
     return stage.type === "goal" ? frozen(stage.goal) :
@@ -47,7 +48,9 @@ export function freezeHumanReachTargets<Instant extends string>(
     if (!opening.success) return withContactWarnings(opening, { warnings });
     warnings.push(...(opening.warnings ?? []));
     const posture: IAutoMovieMotionHumanPosture = opening.value;
-    function bind(goal: Goal): IAutoMovieResult<Goal, IAutoMovieMotionError, null> {
+    function bind(
+      goal: Goal,
+    ): IAutoMovieResult<Goal, IAutoMovieMotionError, null> {
       if (!frozen(goal)) return { success: true, value: goal };
       const frame: ReturnType<ReturnType<ReturnType<typeof prepareHumanFrame>>["at"]> =
         prepareHumanFrame(context, goal.target)((): IAutoMovieMotionHumanPosture => posture).at(

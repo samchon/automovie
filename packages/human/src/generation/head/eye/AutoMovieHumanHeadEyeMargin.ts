@@ -2,11 +2,11 @@ import type {
   IAutoMovieConstructionNode,
   IAutoMovieConstructionRealization,
   IAutoMovieHumanBodyLaw,
-  IAutoMovieHumanEyelid,
   IAutoMovieHumanEyeSeat,
+  IAutoMovieHumanEyelid,
   IAutoMovieHumanHeadComposer,
-  IAutoMovieHumanHeadLane,
   IAutoMovieHumanHeadEyeOpening,
+  IAutoMovieHumanHeadLane,
   IAutoMovieHumanHeadLayout,
   IAutoMovieHumanHeadPrior,
   IAutoMovieHumanLoftAperture,
@@ -63,7 +63,9 @@ export namespace AutoMovieHumanHeadEyeMargin {
       if (lane.sourceParts.get(name) !== part)
         throw new Error(`Body and head have different source parts for ${name}`);
     const openings = prepare(prepared.head, head.source.definition, detail);
-    function replaceHead(node: IAutoMovieConstructionNode): IAutoMovieConstructionNode {
+    function replaceHead(
+      node: IAutoMovieConstructionNode,
+    ): IAutoMovieConstructionNode {
       if (node.type === "continue" && node.part === head.root)
         return { ...node, part: openings.construction.root };
       if ("host" in node) return { ...node, host: replaceHead(node.host) };

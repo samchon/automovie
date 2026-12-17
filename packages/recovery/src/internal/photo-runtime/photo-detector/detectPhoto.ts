@@ -9,9 +9,9 @@ import type { IPhotoPerson } from "../../../photo/runtime/structures/IPhotoPerso
 import type { IPhotoPose } from "../../../photo/runtime/structures/IPhotoPose";
 import type { IPhotoRegion } from "../../../photo/runtime/structures/IPhotoRegion";
 import type { IPhotoSilhouette } from "../../../photo/runtime/structures/IPhotoSilhouette";
+import type { IPhotoSize } from "../photo-image/IPhotoSize";
 import { drawPhotoRegion } from "../photo-image/drawPhotoRegion";
 import { fitPhotoWorkingSize } from "../photo-image/fitPhotoWorkingSize";
-import type { IPhotoSize } from "../photo-image/IPhotoSize";
 import { readPhotoFace } from "../photo-pose/readPhotoFace";
 import { readPhotoMask } from "../photo-pose/readPhotoMask";
 import { readPhotoPose } from "../photo-pose/readPhotoPose";
@@ -51,7 +51,11 @@ export async function detectPhoto(
   try {
     bitmap = await createImageBitmap(image, { imageOrientation: "from-image" });
   } catch {
-    return { success: false, reason: "decode", message: "The photo could not be decoded" };
+    return {
+      success: false,
+      reason: "decode",
+      message: "The photo could not be decoded",
+    };
   }
   try {
     const width: number = bitmap.width;
@@ -69,7 +73,11 @@ export async function detectPhoto(
         message: "The face region does not lie inside the photo",
       };
 
-    const working: IPhotoSize = fitPhotoWorkingSize(width, height, budget.pixels);
+    const working: IPhotoSize = fitPhotoWorkingSize(
+      width,
+      height,
+      budget.pixels,
+    );
     const whole: IPhotoRegion = { left: 0, top: 0, width, height };
     detectors.pose.reset();
     const poses: Pose[] = await detectors.pose.estimatePoses(

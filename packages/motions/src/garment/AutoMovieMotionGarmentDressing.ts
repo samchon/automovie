@@ -1,5 +1,8 @@
 import type {
-  IAutoMovieGarmentTopology, IAutoMovieMotionError, IAutoMovieResult, IAutoMovieVector3,
+  IAutoMovieGarmentTopology,
+  IAutoMovieMotionError,
+  IAutoMovieResult,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { prepareGarmentDressing } from "../internal/garment-dressing/prepareGarmentDressing";
@@ -77,7 +80,9 @@ export namespace AutoMovieMotionGarmentDressing {
    * Cuff checks cover displayed envelopes at those keys. Keep the limb
    * threading command's wall and entry checks for the rest of the passage.
    */
-  export function prepare(params: IParams): IAutoMovieResult<IPrepared, IAutoMovieMotionError, null> {
+  export function prepare(
+    params: IParams,
+  ): IAutoMovieResult<IPrepared, IAutoMovieMotionError, null> {
     return prepareGarmentDressing(params);
   }
 }

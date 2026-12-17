@@ -17,11 +17,21 @@ export function prepareClothContactSweep(
   let clear: boolean = false;
   function same(values: Float64Array, offset: number): boolean {
     for (let i: number = 0; i < values.length; ++i)
-      if (!Object.is(values[i], saved![offset + i]) || !Number.isFinite(values[i])) return false;
+      if (
+        !Object.is(values[i], saved![offset + i]) ||
+        !Number.isFinite(values[i])
+      )
+        return false;
     return true;
   }
   return (): void => {
-    if (clear && same(predicted, 0) && same(position, predicted.length) && same(inverseMass, massOffset)) return;
+    if (
+      clear &&
+      same(predicted, 0) &&
+      same(position, predicted.length) &&
+      same(inverseMass, massOffset)
+    )
+      return;
     clear = false;
     const result = project(moment);
     if (result.faces || result.edges || result.swept) return;

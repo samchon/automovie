@@ -29,27 +29,30 @@ export function everydaySwipeTouchscreen(
   );
   if (!clock.success) return clock;
   const phases: typeof clock.value = clock.value;
-  const prepared: ReturnType<typeof prepareTouchscreenSwipe> = prepareTouchscreenSwipe(context, {
-    clocks: [phases],
-    operands: [
-      {
-        type: "traceSwipe",
-        props: {
-          at: ["touchIn", "touchOut"],
-          travel: ["approach", "withdrawn"],
-          side: hand,
-          screen: { type: "site", entity: prop, site: screen },
-          from,
-          to,
+  const prepared: ReturnType<typeof prepareTouchscreenSwipe> = prepareTouchscreenSwipe(
+    context,
+    {
+      clocks: [phases],
+      operands: [
+        {
+          type: "traceSwipe",
+          props: {
+            at: ["touchIn", "touchOut"],
+            travel: ["approach", "withdrawn"],
+            side: hand,
+            screen: { type: "site", entity: prop, site: screen },
+            from,
+            to,
+          },
         },
+      ],
+      get interrupts(): ReturnType<typeof defineHumanCuts> {
+        return defineHumanCuts({
+          rows: [{ target: "any", window: { start: "withdrawn", end: 1 } }],
+        });
       },
-    ],
-    get interrupts(): ReturnType<typeof defineHumanCuts> {
-      return defineHumanCuts({
-        rows: [{ target: "any", window: { start: "withdrawn", end: 1 } }],
-      });
     },
-  });
+  );
   return clock.warnings === undefined
     ? prepared
     : {

@@ -79,7 +79,9 @@ export function prepareHumanBodyFitMerit(
     prepareHumanFitVariablesWritten(variables, posture);
   const floored: ReturnType<typeof prepareHumanFloorReading> =
     prepareHumanFloorReading(body, bearing, targets);
-  const floorAt: (posture: IAutoMovieMotionHumanPosture) => IHumanFloorReadingReading =
+  const floorAt: (
+    posture: IAutoMovieMotionHumanPosture,
+  ) => IHumanFloorReadingReading =
     floored.read;
   const lowestAt: ReturnType<typeof prepareHumanBodyFitLowest> =
     prepareHumanBodyFitLowest(floored.members);
@@ -327,7 +329,10 @@ export function prepareHumanBodyFitMerit(
       all(m.pairs, inside) &&
       all(m.angles, closeAngle) &&
       all(m.centre, close) &&
-      goals.every(({ bounded, pointCount, tolerance, angleTolerance: turnTolerance }: IGoal, k: number): boolean =>
+      goals.every((
+        { bounded, pointCount, tolerance, angleTolerance: turnTolerance }: IGoal,
+        k: number,
+      ): boolean =>
         m.goals[k]!.every((d: number, j: number): boolean =>
           bounded && j === 0
             ? d <= 0

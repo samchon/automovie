@@ -41,7 +41,8 @@ export function unreachable(
     );
   for (const node of nodes)
     if (settled[node.place]) reachedSpace[spaceAt(node.floor.space)] = true;
-  const reached = (space: string): boolean => reachedSpace[spaceAt(space)] === true;
+  const reached = (space: string): boolean => reachedSpace[spaceAt(space)] ===
+    true;
   /**
    * Does the connector lead from a reached space to an unreached one?
    */

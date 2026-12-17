@@ -3,10 +3,10 @@ import type { AutoMovieHumanSide } from "../../../../human/anatomy/AutoMovieHuma
 import type { IAutoMoviePose } from "../../../../pose/IAutoMoviePose";
 import type { IAutoMovieMotionHumanArmAngles } from "../../body/IAutoMovieMotionHumanArmAngles";
 import type { IAutoMovieMotionHumanArmPlanned } from "../../body/IAutoMovieMotionHumanArmPlanned";
-import type { IAutoMovieMotionHumanBend } from "./IAutoMovieMotionHumanBend";
 import type { IAutoMovieMotionHumanBody } from "../../body/IAutoMovieMotionHumanBody";
 import type { IAutoMovieMotionHumanHand } from "../../hand/IAutoMovieMotionHumanHand";
 import type { IAutoMovieMotionHumanPosture } from "../../posture/IAutoMovieMotionHumanPosture";
+import type { IAutoMovieMotionHumanBend } from "./IAutoMovieMotionHumanBend";
 
 /**
  * An arm carried to a place of the air: the hand surface laid on a point with a

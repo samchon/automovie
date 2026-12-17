@@ -5,9 +5,9 @@ import type {
 } from "@automovie/interface";
 
 import { preparePhysicalSpanContactsRecord } from "../../internal/physical-span/preparePhysicalSpanContactsRecord";
+import type { IAutoMovieCorePhysicalBinding } from "../constraint/IAutoMovieCorePhysicalBinding";
 import type { AutoMovieCorePhysicalSpanPose } from "../dynamics/AutoMovieCorePhysicalSpanPose";
 import { AutoMovieCorePhysics } from "../dynamics/AutoMovieCorePhysics";
-import type { IAutoMovieCorePhysicalBinding } from "../constraint/IAutoMovieCorePhysicalBinding";
 
 /** Records the contacts imposed by the body's disturbance response. */
 export namespace AutoMovieCorePhysicalSpanContacts {

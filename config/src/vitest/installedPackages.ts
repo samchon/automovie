@@ -5,10 +5,6 @@ import { pathToFileURL } from "node:url";
 import type { EsbuildPlugin } from "./EsbuildPlugin";
 import type { EsbuildPluginBuild } from "./EsbuildPluginBuild";
 
-type OnResolve = Parameters<EsbuildPluginBuild["onResolve"]>[1];
-type ResolveArgs = Parameters<OnResolve>[0];
-type ResolveResult = Exclude<Awaited<ReturnType<OnResolve>>, null | undefined>;
-
 /**
  * Leave installed packages to Node.
  *
@@ -44,6 +40,10 @@ export function installedPackages(root: string): EsbuildPlugin {
     },
   };
 }
+type OnResolve = Parameters<EsbuildPluginBuild["onResolve"]>[1];
+type ResolveArgs = Parameters<OnResolve>[0];
+
+type ResolveResult = Exclude<Awaited<ReturnType<OnResolve>>, null | undefined>;
 
 /** Resolve one import as its source would. */
 async function resolve(
@@ -62,7 +62,11 @@ async function resolve(
     return { path: found.path, external: found.external };
   // Node evaluates an import whatever its package's `sideEffects` says, so the
   // hint is left out: a TensorFlow backend registers itself by being imported.
-  return { path: pathToFileURL(found.path).href, external: true, sideEffects: true };
+  return {
+    path: pathToFileURL(found.path).href,
+    external: true,
+    sideEffects: true,
+  };
 }
 
 /**
@@ -81,7 +85,13 @@ function specifiers(root: string): RegExp {
     const manifest: IManifest = JSON.parse(
       fs.readFileSync(path.join(folder, "package.json"), "utf8"),
     );
-    for (const name of Object.keys({ ...manifest.dependencies, ...manifest.devDependencies })) {
+    for (
+      const name of
+      Object.keys({
+        ...manifest.dependencies,
+        ...manifest.devDependencies,
+      })
+    ) {
       const link: string = path.join(folder, "node_modules", name);
       if (!fs.existsSync(link)) continue;
       const real: string = fs.realpathSync(link);

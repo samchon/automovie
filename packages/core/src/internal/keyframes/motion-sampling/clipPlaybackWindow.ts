@@ -19,13 +19,10 @@ export function clipPlaybackWindow<T>(
   }
   // An unbounded side of the window has no boundary.
   const opening: IPlaybackBoundary<T> | undefined =
-    start === -Infinity
-      ? undefined
-      : boundary(clock.bind("after")(start));
+    start === -Infinity ? undefined : boundary(clock.bind("after")(start));
   const closing: IPlaybackBoundary<T> | undefined =
     end === Infinity ? undefined : boundary(clock.bind("before")(end));
-  if (opening === undefined && closing === undefined)
-    return clock.bind;
+  if (opening === undefined && closing === undefined) return clock.bind;
   return (side: AutoMovieMotionSampleSide): ProjectedRead<T> => {
     const read: ProjectedRead<T> = clock.bind(side);
     const atStart: T | undefined =

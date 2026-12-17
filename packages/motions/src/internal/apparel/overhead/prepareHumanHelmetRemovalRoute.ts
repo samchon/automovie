@@ -42,7 +42,10 @@ function prepareRoute(
     return refuse("participant", "partner", props.partner, "this removal requires the wearer to take the helmet");
   if (context.carrier !== undefined || (context.beneath?.length ?? 0) !== 0)
     return refuse("base", "base", context.subject, "the head and upper body must stay in the displayed entry pose");
-  if (context.entry.holds.left !== undefined || context.entry.holds.right !== undefined)
+  if (
+    context.entry.holds.left !== undefined ||
+    context.entry.holds.right !== undefined
+  )
     return refuse("affordance", "prop", props.prop, "both hands need to be free at entry");
 
   const model: IAutoMovieMotionHumanPropReader = context.prop(props.prop);

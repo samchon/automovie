@@ -14,7 +14,9 @@ import { humanJointTriple } from "./humanJointTriple";
  * Parameter placed: The placed posture and its solve.
  * Returns: A fresh joints-only posture.
  */
-export function humanPosturePreparationArticulated(placed: IHumanPosturePreparationPlaced): IAutoMovieMotionHumanPosture {
+export function humanPosturePreparationArticulated(
+  placed: IHumanPosturePreparationPlaced,
+): IAutoMovieMotionHumanPosture {
   const solved: IAutoMovieMotionHumanResolveHumanPosture.ISeeded =
     placed.solved;
   const joints: IAutoMovieMotionHumanPosture["joints"] = Object.fromEntries(

@@ -65,7 +65,9 @@ export function prepareArchetypeReader<Params, Fields, Snapshot extends object, 
             if (!admitted.success) {
               // Untyped callers can supply executable or mutable evidence.
               // It has no immutable scalar identity and cannot be retained.
-              if (admitted.warnings !== undefined || admitted.errors.some(({ source, location, value }) =>
+              if (admitted.warnings !== undefined || admitted.errors.some((
+                { source, location, value },
+              ) =>
                 source !== undefined || location !== undefined || (value !== null &&
                   (typeof value === "object" || typeof value === "function" || typeof value === "symbol"))))
                 return admitted;
@@ -83,7 +85,9 @@ export function prepareArchetypeReader<Params, Fields, Snapshot extends object, 
             const value: number | undefined = parts?.get(part);
             if (value !== undefined) return { success: true, value };
             const result = resolve(part);
-            if (result.success && result.warnings === undefined && typeof part === "string")
+            if (
+              result.success && result.warnings === undefined && typeof part === "string"
+            )
               staged = { part, value: result.value };
             return result;
           };

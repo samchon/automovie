@@ -1,3 +1,4 @@
+import { AutoMovieCorePicture } from "@automovie/core";
 import type {
   AutoMovieExportFeature,
   IAutoMovieExportAdmission,
@@ -13,9 +14,8 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import { AutoMovieCorePicture } from "@automovie/core";
-import type { IExportPolicy } from "../admission/IExportPolicy";
 import type { IExportCatalog } from "../admission/IExportCatalog";
+import type { IExportPolicy } from "../admission/IExportPolicy";
 import { checkExportPolicy } from "../admission/checkExportPolicy";
 import { compareExportOutcomes } from "../admission/compareExportOutcomes";
 import { exportError } from "../admission/exportError";
@@ -73,14 +73,24 @@ export function createExportAdmission(
       if (interrupted()) return failure(errors);
       const outcomes: IAutoMovieExportOutcome[] = [];
       const batch: ReturnType<typeof prepareGltfBatch> = prepareGltfBatch(
-        report, generation, pending, outcomes, errors, catalog, policy, interruption,
+        report,
+        generation,
+        pending,
+        outcomes,
+        errors,
+        catalog,
+        policy,
+        interruption,
       );
       clearCatalog();
       if (interrupted()) return failure(errors);
       if (report.request.required.length) {
-        const missing: Set<AutoMovieExportFeature> = new Set(report.request.required);
+        const missing: Set<AutoMovieExportFeature> = new Set(
+          report.request.required,
+        );
         for (const item of outcomes) {
-          if (item.destination !== null && item.status !== "unsupported") missing.delete(item.feature);
+          if (item.destination !== null && item.status !== "unsupported")
+            missing.delete(item.feature);
           if (missing.size === 0) break;
         }
         for (const feature of missing)
@@ -97,25 +107,36 @@ export function createExportAdmission(
         outcomes.length += report.outcomes.length;
         while (upstream >= 0) {
           const item: IAutoMovieExportOutcome = report.outcomes[upstream]!;
-          outcomes[local + upstream + 1] = local >= 0 && compareExportOutcomes(outcomes[local]!, item) > 0
+          outcomes[local +
+            upstream +
+            1] = local >= 0 && compareExportOutcomes(outcomes[local]!, item) > 0
             ? outcomes[local--]! : report.outcomes[upstream--]!;
         }
       }
-      audit = { ...report, activeCamera: report.request.type === "production" ? undefined : batch.documents[0]?.value.activeCamera, outcomes };
+      audit =
+        { ...report, activeCamera: report.request.type === "production" ? undefined : batch.documents[0]?.value.activeCamera, outcomes };
       if (errors.length > 0) return failure(errors);
       for (const resource of report.resources) {
-        const bindings: ((bytes: Uint8Array<ArrayBuffer>) => void)[] | undefined = pending.get(resource.id);
+        const bindings: ((bytes: Uint8Array<ArrayBuffer>) => void)[] | undefined = pending.get(
+          resource.id,
+        );
         if (bindings === undefined) continue;
         if (interrupted()) return failure(errors);
         let bytes: Uint8Array | null;
         try {
-          bytes = resolve === undefined ? null : await resolve(structuredClone(resource));
+          bytes =
+            resolve === undefined ? null : await resolve(structuredClone(resource));
         } catch {
           bytes = null;
         }
         if (interrupted()) return failure(errors);
-        const owned: Uint8Array<ArrayBuffer> | null = bytes !== null && bytes.length === resource.bytes ? new Uint8Array(bytes) : null;
-        if (owned === null || AutoMovieCorePicture.digestAutoMovieBytes(owned) !== resource.digest)
+        const owned: Uint8Array<ArrayBuffer> | null = bytes !== null && bytes.length === resource.bytes
+          ? new Uint8Array(bytes)
+          : null;
+        if (
+          owned === null ||
+          AutoMovieCorePicture.digestAutoMovieBytes(owned) !== resource.digest
+        )
           errors.push(exportError("resource", "resources", resource.id, "The captured bytes",
             "The resource is unavailable or its length or digest changed.",
             "Resolve the admitted resource revision."));
@@ -130,7 +151,11 @@ export function createExportAdmission(
       const documents: IGltfBatch<IGltfLayout>["documents"] = [];
       for (const { prefix, value } of batch.documents) {
         if (interrupted()) return failure(errors);
-        const plan: IGltfLayout | IAutoMovieExportError = planGltfLayout(value, report.request.target.format, report.request.limits.outputBytes - total);
+        const plan: IGltfLayout | IAutoMovieExportError = planGltfLayout(
+          value,
+          report.request.target.format,
+          report.request.limits.outputBytes - total,
+        );
         if ("domain" in plan) {
           errors.push(plan);
           return failure(errors);
@@ -179,15 +204,28 @@ export function createExportAdmission(
         for (const file of emitted) {
           if (!prefix) files.push(file);
           else {
-            const duplicate: boolean = file.mimeType.startsWith("image/") && transferredImages.has(file.bytes);
-            if (file.mimeType.startsWith("image/")) transferredImages.add(file.bytes);
-            files.push({ ...file, name: prefix + file.name, bytes: duplicate ? file.bytes.slice() : file.bytes });
+            const duplicate: boolean = file.mimeType.startsWith("image/") &&
+              transferredImages.has(file.bytes);
+            if (file.mimeType.startsWith("image/"))
+              transferredImages.add(file.bytes);
+            files.push({
+              ...file,
+              name: prefix + file.name,
+              bytes: duplicate ? file.bytes.slice() : file.bytes,
+            });
           }
         }
       }
       if (plan.manifest) files.push(plan.manifest);
       releaseSafely(errors);
-      return { success: true, value: { report: structuredClone(audit), files, cleanupError: errors[0] } };
+      return {
+        success: true,
+        value: {
+          report: structuredClone(audit),
+          files,
+          cleanupError: errors[0],
+        },
+      };
     } catch (cause) {
       return rethrowAfterRelease(cause);
     } finally {
@@ -196,12 +234,19 @@ export function createExportAdmission(
   }
 
   function active(): boolean {
-    return generation !== null && generation.revision === report.request.revision;
+    return generation !== null &&
+      generation.revision === report.request.revision;
   }
 
   function expired(): IAutoMovieExportError {
-    return exportError("revision", "revision", report.request.revision, "An unused pinned generation",
-      "The operation has ended or its generation changed.", "Admit the requested generation again.");
+    return exportError(
+      "revision",
+      "revision",
+      report.request.revision,
+      "An unused pinned generation",
+      "The operation has ended or its generation changed.",
+      "Admit the requested generation again.",
+    );
   }
 
   function failure(errors: IAutoMovieExportError[]): IAutoMovieResult.IFailure<
@@ -230,8 +275,16 @@ export function createExportAdmission(
     try {
       dispose();
     } catch {
-      errors.push(exportError("resource", "source.release", null, "A nonthrowing release",
-        "The provider failed to release the capture.", "Repair the provider's cleanup operation."));
+      errors.push(
+        exportError(
+          "resource",
+          "source.release",
+          null,
+          "A nonthrowing release",
+          "The provider failed to release the capture.",
+          "Repair the provider's cleanup operation.",
+        ),
+      );
     }
   }
 
@@ -239,7 +292,11 @@ export function createExportAdmission(
     try {
       dispose();
     } catch (cleanup) {
-      throw new AggregateError([cause, cleanup], "Export and source release both failed.", { cause });
+      throw new AggregateError(
+        [cause, cleanup],
+        "Export and source release both failed.",
+        { cause },
+      );
     }
     throw cause;
   }

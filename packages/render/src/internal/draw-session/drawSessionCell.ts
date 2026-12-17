@@ -7,8 +7,8 @@ import type {
 
 import { formatInspectionCameraView } from "../camera-inspection/formatInspectionCameraView";
 import { stampDrawLegend } from "../raster-processing/stampDrawLegend";
-import type { IInstanceInspection } from "./IInstanceInspection";
 import type { IDrawSession } from "./IDrawSession";
+import type { IInstanceInspection } from "./IInstanceInspection";
 import { drawSessionCall } from "./drawSessionCall";
 import { planDrawCall } from "./planDrawCall";
 

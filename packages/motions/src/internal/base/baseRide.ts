@@ -29,7 +29,8 @@ export function baseRide(
   const plan: ReturnType<typeof planHumanRide> = planHumanRide(context, props);
   if (!plan.success)
     return { ...plan, value: plan.value === null ? null : prepareHumanPlan(plan.value) };
-  if (props.posture !== "seat") return { ...plan, value: prepareHumanPlan(plan.value) };
+  if (props.posture !== "seat")
+    return { ...plan, value: prepareHumanPlan(plan.value) };
   const seated: ReturnType<typeof prepareBaseSeatRide> = prepareBaseSeatRide(
     context,
     plan.value,

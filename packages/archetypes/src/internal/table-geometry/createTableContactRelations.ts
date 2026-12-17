@@ -1,11 +1,10 @@
 import type { IAssemblyContactRelation } from "../model-assembly/IAssemblyContactRelation";
 import { TABLE_ALTAR_PEDESTAL } from "./TABLE_ALTAR_PEDESTAL";
 import { TABLE_BANDS } from "./TABLE_BANDS";
+import { TABLE_LEGS } from "./TABLE_LEGS";
 import { TABLE_LEG_INSET } from "./TABLE_LEG_INSET";
 import { TABLE_LEG_RADIUS } from "./TABLE_LEG_RADIUS";
 import type { TABLE_SOLIDS } from "./TABLE_SOLIDS";
-
-import { TABLE_LEGS } from "./TABLE_LEGS";
 
 /** Leg ends touch the slab on their capsule collider. Box supports use solid faces. */
 export function createTableContactRelations(): Readonly<Record<

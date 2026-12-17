@@ -1,4 +1,8 @@
-import type { IPhotoDetection, IPhotoDetectorResult, IPhotoRegion } from "./runtime";
+import type {
+  IPhotoDetection,
+  IPhotoDetectorResult,
+  IPhotoRegion,
+} from "./runtime";
 
 /** A caller-owned detector for a single subject. */
 export interface IPhotoReader {

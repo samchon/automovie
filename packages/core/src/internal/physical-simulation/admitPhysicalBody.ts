@@ -92,7 +92,8 @@ export function admitPhysicalBody(
     complianceDuration: body.complianceDuration,
   };
   for (const [field, value] of Object.entries(controller))
-    if (!nonnegative(value)) return invalid(field, value, "a nonnegative controller setting");
+    if (!nonnegative(value))
+      return invalid(field, value, "a nonnegative controller setting");
   if (!nonnegative(body.complianceStrength) || body.complianceStrength > 1)
     return invalid("complianceStrength", body.complianceStrength, "compliance strength in [0,1]");
   const count = Math.round(input.duration * input.rate) + 1;

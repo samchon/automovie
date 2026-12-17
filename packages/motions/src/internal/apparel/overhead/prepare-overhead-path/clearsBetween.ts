@@ -13,7 +13,11 @@ import { preparePivot } from "./preparePivot";
 /**
  * Check a translation of the pivot combined with the shortest rotation.
  */
-export function clearsBetween(a: IKey, b: IKey, sweep: IOverheadSweep): boolean {
+export function clearsBetween(
+  a: IKey,
+  b: IKey,
+  sweep: IOverheadSweep,
+): boolean {
   const pivotOf: ReturnType<typeof preparePivot> = preparePivot(a.pivot);
   const move: ReturnType<typeof prepareBetween> = prepareBetween(a, b);
   const travel: number =

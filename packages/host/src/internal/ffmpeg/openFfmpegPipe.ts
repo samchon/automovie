@@ -1,5 +1,5 @@
-import type { Writable } from "node:stream";
 import { spawn, type ChildProcess } from "node:child_process";
+import type { Writable } from "node:stream";
 
 import type { IFfmpegPipe } from "./IFfmpegPipe";
 import type { IFfmpegPipeLog } from "./IFfmpegPipeLog";

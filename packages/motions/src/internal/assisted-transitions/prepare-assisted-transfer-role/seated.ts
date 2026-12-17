@@ -41,7 +41,8 @@ export function seated(
     context,
     ref.prop,
   );
-  if (reader === undefined) return refuse(ref.prop, "the named seat carrier is absent");
+  if (reader === undefined)
+    return refuse(ref.prop, "the named seat carrier is absent");
   const affordances: IAutoMovieAffordance[] = [
     ...(reader.prop.affordances ?? []),
   ];
@@ -89,7 +90,9 @@ export function seated(
   if (!prepared.success)
     return withContactWarnings({
       ...prepared,
-      errors: prepared.errors.map((error: IAutoMovieMotionError): IAutoMovieMotionError => ({
+      errors: prepared.errors.map((
+        error: IAutoMovieMotionError,
+      ): IAutoMovieMotionError => ({
         ...error,
         location: { ...error.location, filmTime: context.offset, point: frame.position, subject: ref.prop },
       })),
@@ -123,7 +126,10 @@ export function seated(
     prepared,
   );
 
-  function refuse(value: unknown, reason: string): IAutoMovieResult.IFailure<null, IAutoMovieMotionError> {
+  function refuse(
+    value: unknown,
+    reason: string,
+  ): IAutoMovieResult.IFailure<null, IAutoMovieMotionError> {
     return {
       success: false,
       value: null,

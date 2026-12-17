@@ -1,8 +1,8 @@
 import type { IPhotoFitRequest } from "./IPhotoFitRequest";
-import type { IMarks } from "./photoMarks";
-import type { IPhotoDetection } from "./runtime";
 import type { IPhotoImage } from "./IPhotoImage";
 import type { IPhotoReader } from "./IPhotoReader";
+import type { IMarks } from "./photoMarks";
+import type { IPhotoDetection } from "./runtime";
 
 export interface IPhotoRequest extends Omit<IPhotoFitRequest, "views"> {
   images: readonly IPhotoImage[];

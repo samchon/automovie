@@ -14,7 +14,8 @@ export function preparePush(
     if (hit === null) return null;
     const { time, nx, nz, ux, uz }: ISteerAutoMovieCrowdGeometryHit = hit;
     // A present overlap is a time to collision of zero, the energy's singularity: the pair is pushed apart at the cap, as the power law's reference implementation treats a collision.
-    if (time === 0) return { x: AutoMovieCoreMotionCrowd.CAP * nx, z: AutoMovieCoreMotionCrowd.CAP * nz };
+    if (time === 0)
+      return { x: AutoMovieCoreMotionCrowd.CAP * nx, z: AutoMovieCoreMotionCrowd.CAP * nz };
     // The law is cut at its horizon: a contact predicted later than `horizon` pushes nothing.
     if (time > horizon) return null;
     const closing: number = -(nx * ux + nz * uz);

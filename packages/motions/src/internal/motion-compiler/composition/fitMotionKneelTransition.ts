@@ -15,7 +15,10 @@ export function fitMotionKneelTransition(
   request: IFittedStepRequests["kneelTransition"],
   cuts: Pick<IAutoMovieMotionHumanBinding, "interrupts" | "yields" | "balance">,
 ): ReturnType<typeof compose> {
-  const fit: ReturnType<typeof prepareKneelTransitionPart> = prepareKneelTransitionPart(context, request);
+  const fit: ReturnType<typeof prepareKneelTransitionPart> = prepareKneelTransitionPart(
+    context,
+    request,
+  );
   if (fit.value === null) return noHumanMotionValue(fit);
   const { phases, base, decisive, yields }: typeof fit.value = fit.value;
   return compose(context, {

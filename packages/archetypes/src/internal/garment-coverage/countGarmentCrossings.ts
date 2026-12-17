@@ -10,7 +10,9 @@ import type { IAutoMovieDetailedMeshRayHit } from "@automovie/interface";
  * nothing. Over closed skin wound outward, the total from a point is its
  * winding number whichever way the ray points.
  */
-export function countGarmentCrossings(hits: readonly IAutoMovieDetailedMeshRayHit[]): number {
+export function countGarmentCrossings(
+  hits: readonly IAutoMovieDetailedMeshRayHit[],
+): number {
   if (hits.length === 0) return 0;
   let total: number = 0;
   let end: number = hits[0]!.distance + 1e-9;

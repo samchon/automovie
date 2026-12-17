@@ -19,7 +19,13 @@ export function humanArmRootCut(
   const lateral: number = z / -y;
   const stretch: number = Math.hypot(1, lateral);
   const breadth: number = Math.hypot(1, forward);
-  if (!(y < 0) || !Number.isFinite(y) || !Number.isFinite(stretch) || !Number.isFinite(breadth))
+  if (
+    !(y <
+    0) ||
+    !Number.isFinite(y) ||
+    !Number.isFinite(stretch) ||
+    !Number.isFinite(breadth)
+  )
     throw new RangeError("A humerus needs a finite downward axis and finite horizontal drift");
   return {
     forward,

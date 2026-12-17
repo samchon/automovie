@@ -82,7 +82,8 @@ export function prepareProjectSoftCordSelfContact(
     // The grid: a cell the longest segment plus two radii wide.
     let longest: number = 0;
     for (let s: number = 0; s < segments; ++s)
-      longest = Math.max(longest, softCordParticleDistance(predicted, s, s + 1));
+      longest =
+        Math.max(longest, softCordParticleDistance(predicted, s, s + 1));
     const cell: number = longest + reach;
     const originX: number = cordGridOrigin(predicted[0]!, cell, segments);
     const originY: number = cordGridOrigin(predicted[1]!, cell, segments);

@@ -26,7 +26,11 @@ export function turnResolution(
   offset: number = 0,
 ): number {
   return (
-    ((HUMAN_ARM_TRAJECTORY_TOLERANCE / 1000 / (body.measure.hand + offset)) * 180) /
+    ((HUMAN_ARM_TRAJECTORY_TOLERANCE /
+      1000 /
+      (body.measure.hand +
+      offset)) *
+      180) /
     Math.PI
   );
 }

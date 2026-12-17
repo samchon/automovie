@@ -215,7 +215,9 @@ function checkCorners(bytes: Uint8Array, size: readonly number[]): void {
   );
   assert.equal(doc.asset.version, "2.0");
   const index: number = doc.meshes[0].primitives[0].attributes.POSITION;
-  assert.ok(Number.isSafeInteger(index) && index >= 0 && index < doc.accessors.length);
+  assert.ok(
+    Number.isSafeInteger(index) && index >= 0 && index < doc.accessors.length,
+  );
   const accessor: IBoxDocument["accessors"][number] = doc.accessors[index];
   assert.equal(accessor.componentType, 5126);
   assert.equal(accessor.type, "VEC3");

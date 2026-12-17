@@ -1,6 +1,6 @@
+import { applyCandidate } from "../internal/candidate/applyCandidate";
 import { rateCandidates } from "../internal/candidate/rateCandidates";
 import { readCandidateOutcome } from "../internal/candidate/readCandidateOutcome";
-import { applyCandidate } from "../internal/candidate/applyCandidate";
 import { updateCandidateRecord } from "../internal/candidate/updateCandidateRecord";
 import type { IAutoMovieHostCandidateChange } from "./IAutoMovieHostCandidateChange";
 import type { IAutoMovieHostCandidateRate } from "./IAutoMovieHostCandidateRate";

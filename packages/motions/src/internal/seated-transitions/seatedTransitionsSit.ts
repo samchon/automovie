@@ -1,4 +1,7 @@
-import type { IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanSit } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanSit,
+} from "@automovie/interface";
 
 import { defineHumanCuts } from "../action-cuts/defineHumanCuts";
 import { UPPER_BODY_YIELDS } from "../entry-support/UPPER_BODY_YIELDS";
@@ -14,8 +17,16 @@ export function seatedTransitionsSit(
     get interrupts(): ReturnType<typeof defineHumanCuts> {
       return defineHumanCuts({
         rows: [
-          { target: "stand", window: { start: 0, end: "commit" }, blend: "deliberate" },
-          { target: "rise", window: { start: "seatContact", end: 1 }, blend: "deliberate" },
+          {
+            target: "stand",
+            window: { start: 0, end: "commit" },
+            blend: "deliberate",
+          },
+          {
+            target: "rise",
+            window: { start: "seatContact", end: 1 },
+            blend: "deliberate",
+          },
           { target: "shift", window: { start: "seated", end: 1 } },
           { target: "any", window: { start: "seated", end: 1 } },
         ],

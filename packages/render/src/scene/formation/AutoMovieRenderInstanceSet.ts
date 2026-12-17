@@ -1,4 +1,7 @@
-import type { IAutoMovieConstraintError, IAutoMovieResult } from "@automovie/interface";
+import type {
+  IAutoMovieConstraintError,
+  IAutoMovieResult,
+} from "@automovie/interface";
 
 import { buildInstancedInstanceSet as buildInstancedInstanceSetInternal } from "../../internal/formation-instancing/buildInstancedInstanceSet";
 import { reportSceneRetirement } from "../../internal/scene-assembly/reportSceneRetirement";

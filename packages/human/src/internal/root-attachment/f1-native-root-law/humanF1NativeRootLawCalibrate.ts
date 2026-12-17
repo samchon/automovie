@@ -42,7 +42,9 @@ export function humanF1NativeRootLawCalibrate(
     surface: surface(input.child.name, childReader),
     station: input.rails[0]!,
     into: 1,
-    along: (phase: number): ReturnType<NonNullable<IAutoMovieConstructionSplitBand.ISide["along"]>> => ({
+    along: (
+      phase: number,
+    ): ReturnType<NonNullable<IAutoMovieConstructionSplitBand.ISide["along"]>> => ({
       success: true,
       value: childRail(phase),
     }),

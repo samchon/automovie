@@ -96,7 +96,11 @@ export function readHumanObjectOverSurface(
     target,
   );
 
-  function surfaceFailure(reason: string, fix: string, point?: IAutoMovieVector3): IAutoMovieResult<never, IAutoMovieMotionError, null> {
+  function surfaceFailure(
+    reason: string,
+    fix: string,
+    point?: IAutoMovieVector3,
+  ): IAutoMovieResult<never, IAutoMovieMotionError, null> {
     return withContactWarnings(
       refuseHumanMotion(
         {

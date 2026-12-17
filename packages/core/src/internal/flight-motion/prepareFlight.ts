@@ -2,9 +2,9 @@ import type {
   IAutoMovieMotionTrajectory,
 } from "@automovie/interface";
 
-import { AutoMovieCoreKeyframeSearch } from "../../math/optimization/AutoMovieCoreKeyframeSearch";
 import { AutoMovieCoreQuaternion as Q } from "../../math/algebra/AutoMovieCoreQuaternion";
 import { AutoMovieCoreVector3 as V } from "../../math/algebra/AutoMovieCoreVector3";
+import { AutoMovieCoreKeyframeSearch } from "../../math/optimization/AutoMovieCoreKeyframeSearch";
 import type { AutoMovieCoreMotionFlight as Flight } from "../../motion/trajectory/AutoMovieCoreMotionFlight";
 import { powBinary64 } from "../binary64/binary64Operations";
 import type { IKernelRefusal } from "../motion-validation/IKernelRefusal";
@@ -106,7 +106,10 @@ export function prepareFlight(
       const lift = STANDARD_GRAVITY * Math.cos(b) + velocity ** 2 * dc;
       const bank =
         (dh === 0 ? 0 : Math.atan2(lateral, lift) / DEG2RAD) + roll * share;
-      const nose = b + (initialTrim + (endTrim - initialTrim) * share) * DEG2RAD;
+      const nose = b +
+        (initialTrim +
+        (endTrim -
+        initialTrim) * share) * DEG2RAD;
       const rotation = orient({
         order: "YXZ",
         x: -nose / DEG2RAD,
@@ -118,7 +121,8 @@ export function prepareFlight(
         2 * velocity * accel * dh * Math.cos(b) -
         powBinary64(velocity, 3) * dh * dc * Math.sin(b);
       const liftRate =
-        -STANDARD_GRAVITY * Math.sin(b) * dc * velocity + 2 * velocity * accel * dc;
+        -STANDARD_GRAVITY * Math.sin(b) * dc * velocity +
+          2 * velocity * accel * dc;
       const bankRate =
         (roll * DEG2RAD * velocity) / length +
         (dh === 0
@@ -207,8 +211,13 @@ export function prepareFlight(
       if (barrel > 0 && Math.abs(roll) >= 180) {
         // Radial acceleration reverses its vertical component at half a turn.
         const radial = barrel * (twist * v) ** 2 / STANDARD_GRAVITY;
-        peak = Math.max(peak, Math.sqrt(1 + radial ** 2 + 2 * radial * Math.cos(c)));
-      } else if (dh === 0 && dc !== 0 && Math.abs(2 * accel) <= STANDARD_GRAVITY) {
+        peak =
+          Math.max(peak, Math.sqrt(1 + radial ** 2 + 2 * radial * Math.cos(c)));
+      } else if (
+        dh === 0 &&
+        dc !== 0 &&
+        Math.abs(2 * accel) <= STANDARD_GRAVITY
+      ) {
         // Signed normal load is cos(b) + dc * (v² + 2 a s) / g.
         // At each repeated stationary angle its values form an arithmetic
         // progression, so only its first and last occurrences can dominate.
@@ -220,13 +229,16 @@ export function prepareFlight(
           if (first > final) continue;
           for (const cycle of [first, final]) {
             const travel = (base + period * cycle - c) / dc;
-            const normal = Math.cos(base) + dc * (v ** 2 + 2 * accel * travel) / STANDARD_GRAVITY;
+            const normal = Math.cos(base) +
+              dc * (v ** 2 +
+              2 * accel * travel) / STANDARD_GRAVITY;
             peak = Math.max(peak, Math.abs(normal));
           }
         }
       }
       if (peak > props.load) {
-        failure = refuseKernel("load", axis, peak, "Slow down or widen the manoeuvre.");
+        failure =
+          refuseKernel("load", axis, peak, "Slow down or widen the manoeuvre.");
         return;
       }
     }

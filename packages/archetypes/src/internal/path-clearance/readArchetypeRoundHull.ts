@@ -32,17 +32,22 @@ export function readArchetypeRoundHull(
   // admitted rim or expose the private support planes to a public model.
   const retained: IArchetypeCylinderRim | undefined =
     key !== undefined && lowerRadius !== null && rim?.radius === radius && rim.height / 2 === top
-      ? rim : undefined;
+      ? rim
+      : undefined;
   const prior: IArchetypeRoundHull | undefined = retained !== undefined
     ? retained.prepared
-    : key === undefined ? undefined : pool?.get(key);
+    : key === undefined
+      ? undefined
+      : pool?.get(key);
   if (prior !== undefined)
     return {
       points: prior.points,
       hull: AutoMovieCorePhysicalHullFaces.copyHull(prior.hull),
     };
   const points: IAutoMovieVector3[] = new Array<IAutoMovieVector3>(
-    lowerRadius === null ? ARCHETYPE_SHAPES_SIDES + 1 : 2 * ARCHETYPE_SHAPES_SIDES,
+    lowerRadius === null
+      ? ARCHETYPE_SHAPES_SIDES + 1
+      : 2 * ARCHETYPE_SHAPES_SIDES,
   );
   for (let k: number = 0; k < ARCHETYPE_SHAPES_SIDES; ++k) {
     const angle: number = (2 * Math.PI * k) / ARCHETYPE_SHAPES_SIDES;
@@ -50,19 +55,26 @@ export function readArchetypeRoundHull(
     const z: number = Math.sin(angle);
     points[k] = { x: radius * x, y: top, z: radius * z };
     if (lowerRadius !== null)
-      points[k + ARCHETYPE_SHAPES_SIDES] = { x: lowerRadius * x, y: bottom, z: lowerRadius * z };
+      points[k +
+        ARCHETYPE_SHAPES_SIDES] =
+        { x: lowerRadius * x, y: bottom, z: lowerRadius * z };
   }
   if (lowerRadius === null)
     points[ARCHETYPE_SHAPES_SIDES] = { x: 0, y: bottom, z: 0 };
   const result: IArchetypeRoundHull = {
     points,
     hull: AutoMovieCorePhysicalHullFaces.build(
-      points.map((point: IAutoMovieVector3): IAutoMovieVector3 => ({ ...point })),
+      points.map(
+        (point: IAutoMovieVector3): IAutoMovieVector3 => ({ ...point }),
+      ),
     ),
   };
   if (retained !== undefined) {
     retained.prepared = result;
-    return { points, hull: AutoMovieCorePhysicalHullFaces.copyHull(result.hull) };
+    return {
+      points,
+      hull: AutoMovieCorePhysicalHullFaces.copyHull(result.hull),
+    };
   }
   if (key !== undefined) pool?.set(key, result);
   return result;

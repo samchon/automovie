@@ -1,5 +1,5 @@
-import type { AutoMovieVector3Tuple } from "./AutoMovieVector3Tuple";
 import type { IAutoMovieContourLoftCurves64 } from "../loft/IAutoMovieContourLoftCurves64";
+import type { AutoMovieVector3Tuple } from "./AutoMovieVector3Tuple";
 
 /** Source-curve split point and chord-qualified restrictions on both sides. */
 export namespace IAutoMovieSplitContourLeaf64 {

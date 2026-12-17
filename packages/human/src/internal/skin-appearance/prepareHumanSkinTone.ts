@@ -2,8 +2,8 @@ import type { IAutoMovieHumanPigmentation } from "@automovie/interface";
 
 import { HUMAN_LIP_REFLECTANCE } from "./HUMAN_LIP_REFLECTANCE";
 import { HUMAN_SKIN_REGION_PIGMENT } from "./HUMAN_SKIN_REGION_PIGMENT";
-import type { IHumanSkinRegionPigment } from "./IHumanSkinRegionPigment";
 import type { IHumanSkinReflectance } from "./IHumanSkinReflectance";
+import type { IHumanSkinRegionPigment } from "./IHumanSkinRegionPigment";
 import type { IHumanSkinTone } from "./IHumanSkinTone";
 import { humanSkinReflectance } from "./humanSkinReflectance";
 

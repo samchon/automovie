@@ -51,7 +51,11 @@ export namespace AutoMovieHumanNativeSiteReaches {
    * @param breadth Its whole extent along `v`, mm.
    * @param shares The split about the centre.
    */
-  export function split(depth: number, breadth: number, shares: IShares): IReaches {
+  export function split(
+    depth: number,
+    breadth: number,
+    shares: IShares,
+  ): IReaches {
     return humanNativeSiteReachesSplit(depth, breadth, shares);
   }
 
@@ -62,7 +66,11 @@ export namespace AutoMovieHumanNativeSiteReaches {
    * @param bone The bony part of each reach, mm, zero where no bony breadth is published and at most the reach.
    * @param ratio The tissue's ratio, 1 for none.
    */
-  export function tissue(reaches: IReaches, bone: IReaches, ratio: number): IReaches {
+  export function tissue(
+    reaches: IReaches,
+    bone: IReaches,
+    ratio: number,
+  ): IReaches {
     return humanNativeSiteReachesTissue(reaches, bone, ratio);
   }
 
@@ -75,7 +83,13 @@ export namespace AutoMovieHumanNativeSiteReaches {
    * @param from The reaches the extreme was laid at.
    * @param to The reaches it is carried to.
    */
-  export function extreme(point: AutoMovieVector2Tuple, kind: "u" | "v", centre: AutoMovieVector2Tuple, from: IReaches, to: IReaches): AutoMovieVector2Tuple {
+  export function extreme(
+    point: AutoMovieVector2Tuple,
+    kind: "u" | "v",
+    centre: AutoMovieVector2Tuple,
+    from: IReaches,
+    to: IReaches,
+  ): AutoMovieVector2Tuple {
     return humanNativeSiteReachesExtreme(point, kind, centre, from, to);
   }
 }

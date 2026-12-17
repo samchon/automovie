@@ -256,7 +256,9 @@ export function buildHumanPolygonModule(
         return [...edges.slice(first), ...edges.slice(0, first)];
       }
       const lower: IHumanPolygonRingVertex[] = walks[layer] ??= walk(layer);
-      const upper: IHumanPolygonRingVertex[] = walks[layer + 1] ??= walk(layer + 1);
+      const upper: IHumanPolygonRingVertex[] = walks[layer +
+        1] ??=
+        walk(layer + 1);
       let i: number = 0;
       let j: number = 0;
       while (i < sides || j < sides) {

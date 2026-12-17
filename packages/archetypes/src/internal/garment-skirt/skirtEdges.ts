@@ -1,4 +1,7 @@
-import type { IAutoMovieGarmentTopology, IAutoMovieVector2 } from "@automovie/interface";
+import type {
+  IAutoMovieGarmentTopology,
+  IAutoMovieVector2,
+} from "@automovie/interface";
 
 import type { ISkirtEdge } from "./ISkirtEdge";
 
@@ -30,8 +33,12 @@ export function skirtEdges(topology: IAutoMovieGarmentTopology): ISkirtEdge[] {
       seen.set(key, [particles[opposite]!, along, height]);
       edges.push({ a, b, rest, bend: false });
     } else {
-      edges.push({ a: other[0], b: particles[opposite]!, bend: true,
-        rest: Math.hypot(rest - along - other[1], height + other[2]) });
+      edges.push({
+        a: other[0],
+        b: particles[opposite]!,
+        bend: true,
+        rest: Math.hypot(rest - along - other[1], height + other[2]),
+      });
     }
   }
   return edges;

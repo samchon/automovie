@@ -1,7 +1,9 @@
 import type { IAutoMovieMotionHumanPreparedTrack } from "@automovie/interface";
 
 /** Bind refinement to the keys the incoming pose already declares. */
-export function custodyBendTrackTimes(track: IAutoMovieMotionHumanPreparedTrack): readonly number[] {
+export function custodyBendTrackTimes(
+  track: IAutoMovieMotionHumanPreparedTrack,
+): readonly number[] {
   switch (track.type) {
     case "root":
     case "limb":

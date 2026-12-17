@@ -42,7 +42,11 @@ export function admitRecoveryHumanPhotoView(
   const floor: number | null =
     view.floor === undefined
       ? null
-      : admitRecoveryHumanPhotoCoordinate(view.floor.y, path + ".floor.y", errors);
+      : admitRecoveryHumanPhotoCoordinate(
+          view.floor.y,
+          path + ".floor.y",
+          errors,
+        );
   const statures: IAutoMovieRecoveryHumanPhotoHeight[] = view.heights.filter(
     (height: IAutoMovieRecoveryHumanPhotoHeight): boolean =>
       height.field === "stature",
@@ -78,10 +82,14 @@ export function admitRecoveryHumanPhotoView(
   }
   if (view.inseam !== undefined) {
     const crotch: number | null = admitRecoveryHumanPhotoCoordinate(
-      view.inseam.crotch.y, path + ".inseam.crotch.y", errors,
+      view.inseam.crotch.y,
+      path + ".inseam.crotch.y",
+      errors,
     );
     const malleolus: number | null = admitRecoveryHumanPhotoCoordinate(
-      view.inseam.malleolus.y, path + ".inseam.malleolus.y", errors,
+      view.inseam.malleolus.y,
+      path + ".inseam.malleolus.y",
+      errors,
     );
     if (crotch !== null && malleolus !== null && crotch >= malleolus)
       errors.push(refuseRecoveryHumanPhoto(
@@ -101,10 +109,14 @@ export function admitRecoveryHumanPhotoView(
       ));
     widths.add(width.field);
     const left: number | null = admitRecoveryHumanPhotoCoordinate(
-      width.left, at + ".left", errors,
+      width.left,
+      at + ".left",
+      errors,
     );
     const right: number | null = admitRecoveryHumanPhotoCoordinate(
-      width.right, at + ".right", errors,
+      width.right,
+      at + ".right",
+      errors,
     );
     if (left !== null && right !== null && right <= left)
       errors.push(refuseRecoveryHumanPhoto(

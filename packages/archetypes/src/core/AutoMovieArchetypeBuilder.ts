@@ -12,8 +12,8 @@ import type {
 
 import { archetypeSpanAnchor } from "../internal/articulated-placement/archetypeSpanAnchor";
 import { stateSpanArchetype } from "../internal/articulated-placement/stateSpanArchetype";
-import type { IArchetypeBuilderParts } from "../internal/model-assembly/IArchetypeBuilderParts";
 import { BUILDER_INVENTORY } from "../internal/model-assembly/BUILDER_INVENTORY";
+import type { IArchetypeBuilderParts } from "../internal/model-assembly/IArchetypeBuilderParts";
 import type { IArchetypeBuilderTypesOptions } from "../internal/model-assembly/IArchetypeBuilderTypesOptions";
 import type { IArchetypeBuilderTypesProps } from "../internal/model-assembly/IArchetypeBuilderTypesProps";
 import { NEUTRAL_ARCHETYPE_COLOR } from "../internal/model-assembly/NEUTRAL_ARCHETYPE_COLOR";
@@ -313,7 +313,10 @@ export class AutoMovieArchetypeBuilder<
   }
 
   /** Bind an authored span endpoint and report the available carriers if it declines. */
-  public anchorResult(id: string, point: IAutoMovieVector3): AutoMovieArchetype.IAdmission<AutoMovieArchetypeSpan.IPartEnd> {
+  public anchorResult(
+    id: string,
+    point: IAutoMovieVector3,
+  ): AutoMovieArchetype.IAdmission<AutoMovieArchetypeSpan.IPartEnd> {
     return archetypeSpanAnchor(
       this.#props.draw.archetype,
       this.#inventory.parts,

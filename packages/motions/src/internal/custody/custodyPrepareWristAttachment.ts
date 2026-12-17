@@ -26,6 +26,8 @@ export function custodyPrepareWristAttachment(
   ]);
   const attach: ReturnType<typeof prepareHumanWristAttachment> =
     prepareHumanWristAttachment(body, side);
-  return (pose: IAutoMoviePose): IAutoMovieMotionHumanCustody.IWristAttachment =>
+  return (
+    pose: IAutoMoviePose,
+  ): IAutoMovieMotionHumanCustody.IWristAttachment =>
     attach(bones(pose));
 }

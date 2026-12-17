@@ -16,7 +16,9 @@ export function forLaunch(
 ): readonly IHumanPropCatchHandsApproach[] {
   if (capturedAt === undefined) return [];
   return grips.flatMap(
-    (grip: IAutoMovieMotionHumanPerformanceState.IGrip): IHumanPropCatchHandsApproach[] => {
+    (
+      grip: IAutoMovieMotionHumanPerformanceState.IGrip,
+    ): IHumanPropCatchHandsApproach[] => {
       const start: number | undefined = grip.caught?.handContactStart;
       if (grip.retained === undefined && grip.caught !== undefined && grips.some(
         (hold: IAutoMovieMotionHumanPerformanceState.IGrip): boolean =>

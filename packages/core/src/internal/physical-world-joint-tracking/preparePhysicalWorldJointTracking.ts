@@ -7,8 +7,8 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieCorePhysicalStanceJointTarget } from "../../physics/constraint/AutoMovieCorePhysicalStanceJointTarget";
-import type { AutoMovieCorePhysicalWorldJointTracking } from "../../physics/solver/AutoMovieCorePhysicalWorldJointTracking";
 import type { AutoMovieCorePhysics } from "../../physics/dynamics/AutoMovieCorePhysics";
+import type { AutoMovieCorePhysicalWorldJointTracking } from "../../physics/solver/AutoMovieCorePhysicalWorldJointTracking";
 import type { AutoMovieCoreXpbdJoint } from "../../physics/solver/AutoMovieCoreXpbdJoint";
 import { physicalJointEffort } from "../physical-joint-actuation/physicalJointEffort";
 import { prepareConfigurePhysicalJointMotor } from "../physical-joint-actuation/prepareConfigurePhysicalJointMotor";
@@ -25,7 +25,9 @@ import type { IPhysicalWorldJointTrackingRole } from "./IPhysicalWorldJointTrack
 /** Prepare a body's world-frame joint tracking of its sampled goals. */
 export function preparePhysicalWorldJointTracking(
   fixed: AutoMovieCorePhysicalWorldJointTracking.IFixed,
-): (scope: AutoMovieCorePhysicalWorldJointTracking.IScope) => IAutoMoviePhysicalSimulationInput.IDiagnostic[] {
+): (
+  scope: AutoMovieCorePhysicalWorldJointTracking.IScope,
+) => IAutoMoviePhysicalSimulationInput.IDiagnostic[] {
   const { world, input, bound, body }: AutoMovieCorePhysicalWorldJointTracking.IFixed = fixed;
   const { rate: frameRate } = input;
   const at: number = bound.ids.indexOf(body.id);

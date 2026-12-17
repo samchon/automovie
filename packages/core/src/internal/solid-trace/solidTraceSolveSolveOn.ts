@@ -261,7 +261,11 @@ export function solidTraceSolveSolveOn(
   let gap: number = size(r);
   holdSolidTraceMeeting(observation, gap, r, a, b, budget.left);
 
-  for (let step: number = 0; step < SOLID_TRACE_SOLVE_STEPS && gap > tolerance; step++) {
+  for (
+    let step: number = 0;
+    step < SOLID_TRACE_SOLVE_STEPS && gap > tolerance;
+    step++
+  ) {
     const J: number[][] = solidTraceSolveJacobian(a, b, law, t);
     const currentMeeting: AutoMovieCoreSolidTraceSolve.IObservation["meeting"] =
       observation.meeting;

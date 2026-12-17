@@ -37,7 +37,8 @@ export function deriveHumanBrowRidge(
     throw new Error(side + " brow needs one globe and eye frame");
   const centre: IAutoMovieVector3 = frames[0]!.worldPosition;
   const globe: ReadonlyArray<number> | Float32Array =
-    readPreparedMeshBuffers(eyes[0]!.mesh)?.positions ?? eyes[0]!.mesh.positions;
+    readPreparedMeshBuffers(eyes[0]!.mesh)?.positions ??
+      eyes[0]!.mesh.positions;
   let top: number = -Infinity;
   for (let j: number = 1; j < globe.length; j += 3)
     top = Math.max(top, globe[j]!);
@@ -66,13 +67,20 @@ export function deriveHumanBrowRidge(
     const a: number = 3 * indices[offset]!;
     const b: number = 3 * indices[offset + 1]!;
     const c: number = 3 * indices[offset + 2]!;
-    if (Math.max(positions[a + 1]!, positions[b + 1]!, positions[c + 1]!) <= floor)
+    if (
+      Math.max(positions[a + 1]!, positions[b + 1]!, positions[c + 1]!) <=
+      floor
+    )
       continue;
     const za: number = sign * positions[a + 2]!;
     const zb: number = sign * positions[b + 2]!;
     const zc: number = sign * positions[c + 2]!;
     if (Math.max(za, zb, zc) <= 0) continue;
-    if (!charts.has(coordinates[a]!) || !charts.has(coordinates[b]!) || !charts.has(coordinates[c]!))
+    if (
+      !charts.has(coordinates[a]!) ||
+      !charts.has(coordinates[b]!) ||
+      !charts.has(coordinates[c]!)
+    )
       continue;
     if (Math.max(positions[a]!, positions[b]!, positions[c]!) > centre.x) {
       triangles.push(offset);
@@ -112,8 +120,12 @@ export function deriveHumanBrowRidge(
   // their heights as knots also transfers individual mesh terraces into
   // the hairline. Interpolate only the landmarks and the final endpoint.
   if (tail !== lateral) anchors.push(tail);
-  const xs: number[] = anchors.map((point: IHumanBrowAnchor): number => point.lateral);
-  const ys: number[] = anchors.map((point: IHumanBrowAnchor): number => point.height);
+  const xs: number[] = anchors.map(
+    (point: IHumanBrowAnchor): number => point.lateral,
+  );
+  const ys: number[] = anchors.map(
+    (point: IHumanBrowAnchor): number => point.height,
+  );
   const slopes: number[] = AutoMovieCorePchip64.slopes(xs, ys);
   // The rounded head meets the measured medial station horizontally.
   slopes[0] = 0;
@@ -153,13 +165,20 @@ export function deriveHumanBrowRidge(
         const b: number = 3 * Math.max(first, second);
         const start: number = sign * positions[a + 2]!;
         const end: number = sign * positions[b + 2]!;
-        if (lateral < Math.min(start, end) || lateral > Math.max(start, end)) continue;
-        const endpoint: number = start === lateral ? a : end === lateral ? b : -1;
+        if (lateral < Math.min(start, end) || lateral > Math.max(start, end))
+          continue;
+        const endpoint: number = start === lateral
+          ? a
+          : end === lateral
+            ? b
+            : -1;
         const t: number = endpoint < 0 ? (lateral - start) / (end - start) : 0;
-        const y: number = endpoint >= 0 ? positions[endpoint + 1]! :
-          positions[a + 1]! + t * (positions[b + 1]! - positions[a + 1]!);
-        const x: number = endpoint >= 0 ? positions[endpoint]! :
-          positions[a]! + t * (positions[b]! - positions[a]!);
+        const y: number = endpoint >= 0
+          ? positions[endpoint + 1]!
+          : positions[a + 1]! + t * (positions[b + 1]! - positions[a + 1]!);
+        const x: number = endpoint >= 0
+          ? positions[endpoint]!
+          : positions[a]! + t * (positions[b]! - positions[a]!);
         if (y < floor || x <= centre.x) continue;
         low = Math.min(low, y);
         high = Math.max(high, y);

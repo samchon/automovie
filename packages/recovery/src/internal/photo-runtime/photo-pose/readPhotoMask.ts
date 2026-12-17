@@ -1,5 +1,5 @@
 import type { Pose } from "@tensorflow-models/pose-detection";
-import { slice, type Tensor, type Tensor3D, tidy } from "@tensorflow/tfjs-core";
+import { slice, tidy, type Tensor, type Tensor3D } from "@tensorflow/tfjs-core";
 
 import type { IPhotoSilhouette } from "../../../photo/runtime/structures/IPhotoSilhouette";
 
@@ -24,7 +24,9 @@ export async function readPhotoMask(
   const mask: Tensor3D = await segmentation.mask.toTensor();
   const rows: number = mask.shape[0];
   const columns: number = mask.shape[1];
-  const channel: Tensor = tidy((): Tensor => slice(mask, [0, 0, 0], [-1, -1, 1]));
+  const channel: Tensor = tidy((): Tensor =>
+    slice(mask, [0, 0, 0], [-1, -1, 1]),
+  );
   try {
     const values: Float32Array = await channel.data<"float32">();
     return {

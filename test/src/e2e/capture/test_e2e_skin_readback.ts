@@ -5,13 +5,10 @@ import { readFile } from "node:fs/promises";
 import * as path from "node:path";
 import { chromium, type Browser, type Page, type Route } from "playwright";
 
-import type { ISparseMorphWebGL2Report } from "../../internal/skin/ISparseMorphWebGL2Report";
 import { repositoryRoot } from "../../internal/evidence/repositoryRoot";
+import type { ISparseMorphWebGL2Report } from "../../internal/skin/ISparseMorphWebGL2Report";
 
 const WARM_MAX_ARCHIVE_BYTES: number = 15 * 1024 * 1024;
-const WARM_PAGE_URL: string = "http://127.0.0.1/__automovie_warm_skin.html";
-const WARM_ARCHIVE_URL: string = "http://127.0.0.1/__automovie_warm_skin.bin";
-
 /**
  * Read the WebGL2 skinning shader's float output for both blend methods and
  * verify multi-region CSR sparse morphs, normal deltas, shadow/wear/outline
@@ -224,3 +221,6 @@ export async function test_e2e_skin_readback(): Promise<void> {
     await browser.close();
   }
 }
+const WARM_PAGE_URL: string = "http://127.0.0.1/__automovie_warm_skin.html";
+
+const WARM_ARCHIVE_URL: string = "http://127.0.0.1/__automovie_warm_skin.bin";

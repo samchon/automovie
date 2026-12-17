@@ -55,7 +55,11 @@ export function shareHumanBodySkinWeights(props: {
   const slots: 4 | 8 = props.slots ?? 4;
   const outBoneIndices: number[] = props.outBoneIndices ?? boneIndices;
   const outWeights: number[] = props.outWeights ?? weights;
-  if (outWeights === outBoneIndices || outBoneIndices === weights || outWeights === boneIndices)
+  if (
+    outWeights === outBoneIndices ||
+    outBoneIndices === weights ||
+    outWeights === boneIndices
+  )
     throw new Error("Skin indices and weights require separate storage.");
   // Scatter seam copies in original order, after their representatives.
   // On expansion align the unread input to the end of the output. After
@@ -218,7 +222,9 @@ export function shareHumanBodySkinWeights(props: {
         for (let k: number = 0; k < inStride; ++k) {
           const w: number = weights[weightStart + inOff + k]!;
           if (w <= 0) continue;
-          const joint: AutoMovieSkinJoint = palette[boneIndices[boneStart + inOff + k]!]!;
+          const joint: AutoMovieSkinJoint = palette[boneIndices[boneStart +
+            inOff +
+            k]!]!;
           accumulated.set(joint, (accumulated.get(joint) ?? 0) + w);
         }
       }

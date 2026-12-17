@@ -1,8 +1,7 @@
-
-import type { IAutoMovieHumanF1Engineering } from "../f1-contracts/IAutoMovieHumanF1Engineering";
-import type { IAutoMovieHumanF1NativeLaw } from "../f1-contracts/IAutoMovieHumanF1NativeLaw";
 import type { IHumanEngineeringParams } from "../engineering-cases/IHumanEngineeringParams";
 import { resolveHumanEngineeringCases } from "../engineering-cases/resolveHumanEngineeringCases";
+import type { IAutoMovieHumanF1Engineering } from "../f1-contracts/IAutoMovieHumanF1Engineering";
+import type { IAutoMovieHumanF1NativeLaw } from "../f1-contracts/IAutoMovieHumanF1NativeLaw";
 import { HUMAN_F1_ENGINEERING_PARAMS } from "./HUMAN_F1_ENGINEERING_PARAMS";
 
 /** Shared source-field conversion for the campaign's explicit engineering falsifiers. */
@@ -19,10 +18,18 @@ export namespace AutoMovieHumanF1Engineering {
   export function resolve(
     base: IAutoMovieHumanF1NativeLaw.IFields,
     baseline: IAutoMovieHumanF1Engineering.IReading | null,
-    measure: (fields: IAutoMovieHumanF1NativeLaw.IFields) => IAutoMovieHumanF1Engineering.IReading,
+    measure: (
+      fields: IAutoMovieHumanF1NativeLaw.IFields,
+    ) => IAutoMovieHumanF1Engineering.IReading,
     tolerance: number,
     params: IHumanEngineeringParams = HUMAN_F1_ENGINEERING_PARAMS,
   ): IAutoMovieHumanF1Engineering.IResolvedCase[] {
-    return resolveHumanEngineeringCases(base, baseline, measure, tolerance, params);
+    return resolveHumanEngineeringCases(
+      base,
+      baseline,
+      measure,
+      tolerance,
+      params,
+    );
   }
 }

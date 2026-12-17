@@ -118,8 +118,10 @@ export function prepareVaultFit(
   const lean: number = -sign * Math.atan2(
     measure.shoulderHeight - measure.hipHeight, measure.shoulderHalfWidth,
   ) * 180 / Math.PI;
-  const spine: number = body.projection.values("spine", 0, lean, 0).abduction ?? 0;
-  const chest: number = body.projection.values("chest", 0, lean - spine, 0).abduction ?? 0;
+  const spine: number = body.projection.values("spine", 0, lean, 0).abduction ??
+    0;
+  const chest: number = body.projection.values("chest", 0, lean - spine, 0).abduction ??
+    0;
   const roll: number = lean - spine - chest;
   const origin: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
     humanPostureHeading({ yaw, pitch: 0, roll }),
@@ -147,12 +149,17 @@ export function prepareVaultFit(
 
   // At a folded key the thigh surfaces can cross above the joint-to-joint
   // capsules. Re-centre the same objective on the displayed collision.
-  function fit(input: Parameters<typeof initial>[0]): ReturnType<typeof initial> {
+  function fit(
+    input: Parameters<typeof initial>[0],
+  ): ReturnType<typeof initial> {
     const result: ReturnType<typeof initial> = initial(input);
-    if (clearance.intersection(display(result.posture)) === undefined) return result;
+    if (clearance.intersection(display(result.posture)) === undefined)
+      return result;
     repair ??= prepareHumanBodyFitFit({
       body,
-      pairs: clearance.pairs.map((pair: IHumanFitPairsPair): IHumanFitPairsPair =>
+      pairs: clearance.pairs.map((
+        pair: IHumanFitPairsPair,
+      ): IHumanFitPairsPair =>
         pair.a.bone.endsWith("UpperLeg") && pair.b.bone.endsWith("UpperLeg")
           ? { ...pair, probe: prepareHumanFitProbe(body, pair) }
           : pair,
@@ -171,7 +178,10 @@ export function prepareVaultFit(
       standing.rotation!,
       standing.contact!,
     );
-    return (hips: IAutoMovieVector3, toe: IAutoMovieVector3): IAutoMovieHumanLimbGoal =>
+    return (
+      hips: IAutoMovieVector3,
+      toe: IAutoMovieVector3,
+    ): IAutoMovieHumanLimbGoal =>
       reach(
         { root: hips, yaw },
         AutoMovieCoreVector3.subtract(toe, offset),
@@ -187,7 +197,9 @@ export function prepareVaultFit(
     return {
       ...posture, limbs: {},
       joints: Object.fromEntries(pose.joints.map(
-        (joint: IAutoMovieJointPose): [string, ReturnType<typeof humanJointTriple>] =>
+        (
+          joint: IAutoMovieJointPose,
+        ): [string, ReturnType<typeof humanJointTriple>] =>
           [joint.bone, humanJointTriple(joint)],
       )),
     };

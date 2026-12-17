@@ -1,6 +1,6 @@
-import type { AutoMovieHostCapture } from "../../capture/AutoMovieHostCapture";
 import type * as Playwright from "playwright-core";
 
+import type { AutoMovieHostCapture } from "../../capture/AutoMovieHostCapture";
 import type { AutoMovieHostCaptureSession } from "../../capture/AutoMovieHostCaptureSession";
 import type { IAutoMovieHostChromium } from "../../capture/IAutoMovieHostChromium";
 import type { AutoMovieHostPage } from "../../page/AutoMovieHostPage";
@@ -51,7 +51,9 @@ export async function openCaptureHost(
     launchedChromium?.();
     return {
       render,
-      backend: props.supersample === 1 ? `${launched.backend}; supersample 1` : launched.backend,
+      backend: props.supersample === 1
+        ? `${launched.backend}; supersample 1`
+        : launched.backend,
       ...(props.supersample === undefined ? {} : { supersample: props.supersample }),
       root: props.root,
       timeout,

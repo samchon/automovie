@@ -26,8 +26,12 @@ import { readHumanFrameProp } from "./readHumanFrameProp";
 export function prepareHumanOnTop(
   context: Pick<IAutoMovieMotionHumanActionContext, "offset" | "prop">,
   props: IAutoMovieMotionHumanFrame.IOnTopProps,
-): (query: IAutoMovieMotionHumanFrame.IOnTopQuery) => IAutoMovieResult<boolean, IAutoMovieMotionError, boolean | null> {
-  type Read = (query: IAutoMovieMotionHumanFrame.IOnTopQuery) => IAutoMovieResult<boolean, IAutoMovieMotionError, boolean | null>;
+): (
+  query: IAutoMovieMotionHumanFrame.IOnTopQuery,
+) => IAutoMovieResult<boolean, IAutoMovieMotionError, boolean | null> {
+  type Read = (
+    query: IAutoMovieMotionHumanFrame.IOnTopQuery,
+  ) => IAutoMovieResult<boolean, IAutoMovieMotionError, boolean | null>;
   const id: string = props.site ?? "surface";
   const bind: () => Read | undefined = prepareFirstHumanBinding((): Read | undefined => {
     const reader: IAutoMovieMotionHumanPropReader | undefined =
@@ -50,10 +54,13 @@ export function prepareHumanOnTop(
     const halfDepth: number = surface.depth === undefined
       ? Infinity
       : (surface.depth * surface.frame.scale.z) / 2;
-    return (query: IAutoMovieMotionHumanFrame.IOnTopQuery): ReturnType<Read> => {
+    return (
+      query: IAutoMovieMotionHumanFrame.IOnTopQuery,
+    ): ReturnType<Read> => {
       const film: number = context.offset + query.time;
       const placed: ReturnType<NonNullable<typeof frame>> | undefined = frame?.(film);
-      if (placed?.value === null && !placed.success) return { ...placed, value: null };
+      if (placed?.value === null && !placed.success)
+        return { ...placed, value: null };
       const top: IAutoMovieRigidTransform = placed?.value ??
         AutoMovieCoreRigidTransform.prepareCompose(reader.frame(film))(local);
       function contains(): boolean {
@@ -62,7 +69,8 @@ export function prepareHumanOnTop(
         const point: IAutoMovieVector3 = AutoMovieCoreRigidTransform.preparePoint(
           AutoMovieCoreRigidTransform.inverse(top),
         )(query.point);
-        if (Math.abs(point.y) > AutoMovieCoreFilmTolerance.REFINEMENT) return false;
+        if (Math.abs(point.y) > AutoMovieCoreFilmTolerance.REFINEMENT)
+          return false;
         return outline === undefined
           ? Math.abs(point.x) <= halfWidth && Math.abs(point.z) <= halfDepth
           : AutoMovieCorePlanarGeometry.pointInPolygon({ x: point.x, y: point.z }, outline);

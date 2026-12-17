@@ -54,6 +54,7 @@ export function computeDistalReach(
     }
   }
   const margin: number = 1 + 4 * Number.EPSILON;
-  for (let i: number = 0; i < distal.length; ++i) distal[i] = distal[i]! * margin;
+  for (let i: number = 0; i < distal.length; ++i)
+    distal[i] = distal[i]! * margin;
   return distal;
 }

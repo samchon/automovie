@@ -147,7 +147,8 @@ export function prepareMeasured(
             const bound: Pair | undefined = shape === fixed?.shape ? pairs.get(collider) : undefined;
             const distance: Pair = bound ?? AutoMovieCorePhysics.preparePhysicalShapePairDistance(collider, shape);
             // Zero is already an upper bound for the penetration test.
-            if (!(distance(part.pose, frame, 0) + depth >= -ROUNDING)) return false;
+            if (!(distance(part.pose, frame, 0) + depth >= -ROUNDING))
+              return false;
           }
         }
         return true;
@@ -217,7 +218,10 @@ function hasFace(
         AutoMovieCoreVector3.subtract(capsule.position, span),
         AutoMovieCoreVector3.add(capsule.position, span),
       );
-      if (nearest.distance > SELECTIVE_SET_DOWN_CONTACT || nearest.distance < -ROUNDING)
+      if (
+        nearest.distance > SELECTIVE_SET_DOWN_CONTACT ||
+        nearest.distance < -ROUNDING
+      )
         continue;
       if (AutoMovieCoreVector3.dot(nearest.normal, outward) > 1 - 1e-6)
         return {

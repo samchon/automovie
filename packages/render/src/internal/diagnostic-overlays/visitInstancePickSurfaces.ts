@@ -7,9 +7,9 @@ import { matchesTopologyInput } from "../collision-inspection/matchesTopologyInp
 import { readBoundCollisionInstances } from "../collision-inspection/readBoundCollisionInstances";
 import { readInspectionSurface } from "../collision-inspection/readInspectionSurface";
 import type { IInstancePickSource } from "../formation-instancing/IInstancePickSource";
+import { INSTANCE_PICK_SOURCES } from "../formation-instancing/INSTANCE_PICK_SOURCES";
 import type { IRigidPartRange } from "../formation-instancing/IRigidPartRange";
 import type { IRigidPartRanges } from "../formation-instancing/IRigidPartRanges";
-import { INSTANCE_PICK_SOURCES } from "../formation-instancing/INSTANCE_PICK_SOURCES";
 import { readInstancePlacement } from "../formation-instancing/readInstancePlacement";
 import { readRigidPickBounds } from "../formation-instancing/readRigidPickBounds";
 import { instanceSlotPath } from "../inspection-identity/instanceSlotPath";
@@ -26,14 +26,21 @@ export function visitInstancePickSurfaces(
   mesh: THREE.InstancedMesh,
   ranges: readonly IDrawnMaterialRange[],
   admit: (box: THREE.Box3) => boolean,
-  visit: (surface: IInspectionSurface, observation: IInstancePickObservation) => void,
+  visit: (
+    surface: IInspectionSurface,
+    observation: IInstancePickObservation,
+  ) => void,
   cache: Map<IRigidPartRanges, THREE.Box3 | null>,
 ): "visited" | "unbound" | "stale" {
-  const source: IInstancePickSource | undefined = INSTANCE_PICK_SOURCES.get(mesh);
+  const source: IInstancePickSource | undefined = INSTANCE_PICK_SOURCES.get(
+    mesh,
+  );
   if (source === undefined) return "unbound";
   const { geometry, parts, explicit } = source;
   const formation: AutoMovieRenderCollisionSource.IInstances | undefined =
-    source.prototype === undefined ? readBoundCollisionInstances(mesh) : undefined;
+    source.prototype === undefined
+      ? readBoundCollisionInstances(mesh)
+      : undefined;
   // Formation slots belong to the collision binding of the selected tier.
   // General sets already publish their slot order for the semantic mask.
   const slots: readonly number[] | undefined = source.prototype === undefined
@@ -58,9 +65,14 @@ export function visitInstancePickSurfaces(
   const names: string[] = [];
   let part: number = 0;
   for (const range of ranges) {
-    while (part < parts.ranges.length && parts.ranges[part]!.end <= range.start) ++part;
+    while (part < parts.ranges.length && parts.ranges[part]!.end <= range.start)
+      ++part;
     const original: IRigidPartRange | undefined = parts.ranges[part++];
-    if (original === undefined || range.start < original.start || range.end > original.end)
+    if (
+      original === undefined ||
+      range.start < original.start ||
+      range.end > original.end
+    )
       return "stale";
     names.push(original.id);
   }
@@ -70,7 +82,11 @@ export function visitInstancePickSurfaces(
     bounds = readRigidPickBounds(parts, geometry);
     cache.set(parts, bounds);
   }
-  if (bounds === null || geometry.boundingBox === null || !bounds.equals(geometry.boundingBox))
+  if (
+    bounds === null ||
+    geometry.boundingBox === null ||
+    !bounds.equals(geometry.boundingBox)
+  )
     return "stale";
   const root: string = formation?.id ?? source.root.name;
   const local: THREE.Matrix4 = new THREE.Matrix4();
@@ -99,7 +115,8 @@ export function visitInstancePickSurfaces(
         true,
         world,
       );
-      if (surface !== null) visit(surface, { source, mesh, index, start: range.start, world });
+      if (surface !== null)
+        visit(surface, { source, mesh, index, start: range.start, world });
     }
   }
   return "visited";

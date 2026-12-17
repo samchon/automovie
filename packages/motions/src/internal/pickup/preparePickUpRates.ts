@@ -6,9 +6,6 @@ import { derivative } from "../trace-timing/human-trace-keyed/derivative";
 import { peak as absolutePeak } from "../trace-timing/human-trace-keyed/peak";
 import { pickUpPeakAbove } from "./pickUpPeakAbove";
 
-type Read = (time: number) => readonly number[] | undefined;
-type Observe = (excess: (read: Read) => number) => void;
-
 /** Check displayed travel and the interior velocity peaks of local fits. */
 export function preparePickUpRates(
   start: number,
@@ -19,10 +16,15 @@ export function preparePickUpRates(
   summit: number = peak,
 ) {
   const knots: Set<number> = new Set([start, peak, end, summit]);
-  for (const curve of [track.position, track.rotation, track.swivel, track.twist, track.wrist])
+  for (
+    const curve of
+    [track.position, track.rotation, track.swivel, track.twist, track.wrist]
+  )
     for (const key of curve?.times ?? [])
       if (start < key && key < end) knots.add(key);
-  const ordered: number[] = [...knots].sort((a: number, b: number): number => a - b);
+  const ordered: number[] = [...knots].sort(
+    (a: number, b: number): number => a - b,
+  );
   // Keep the original secant rejection, including both sub-frame flanks.
   const times: number[] = readHumanArmFrameGrid(...[
     ...ordered, start + (peak - start) / 3, peak - (peak - start) / 3,
@@ -41,7 +43,11 @@ export function preparePickUpRates(
       else {
         const a: number = grid[j]!;
         const b: number = grid[last]!;
-        windows.push([a, ...[1, 2, 3, 4, 5].map((k: number): number => a + (b - a) * k / 6), b]);
+        windows.push([
+          a,
+          ...[1, 2, 3, 4, 5].map((k: number): number => a + (b - a) * k / 6),
+          b,
+        ]);
       }
     }
   }
@@ -65,7 +71,8 @@ export function preparePickUpRates(
       for (let axis: number = 0; axis < next.length; ++axis) {
         const bound: number = HUMAN_ARM_COORDINATE_RATES[axis]! * duration;
         if (bound === Infinity) continue;
-        scale = Math.max(scale, Math.abs(next[axis]! - previous[axis]!) / bound);
+        scale =
+          Math.max(scale, Math.abs(next[axis]! - previous[axis]!) / bound);
       }
       previous = next;
     }
@@ -83,7 +90,11 @@ export function preparePickUpRates(
   }
   return Object.assign(check, { minimumDuration });
 
-  function check(candidate: Read, observe?: Observe, independent: boolean = false): boolean {
+  function check(
+    candidate: Read,
+    observe?: Observe,
+    independent: boolean = false,
+  ): boolean {
     const reorder: boolean = independent && observe === undefined;
     const first: Hint | undefined = reorder ? hint : undefined;
     const read: Read = memoize(candidate);
@@ -95,14 +106,20 @@ export function preparePickUpRates(
     if (first?.kind === "secant") {
       const left: ReturnType<Read> = read(times[first.index - 1]!);
       const right: ReturnType<Read> = read(times[first.index]!);
-      if (!left || !right || !fitsSecant(first.index, left, right)) return false;
+      if (!left || !right || !fitsSecant(first.index, left, right))
+        return false;
     }
     let previous: ReturnType<Read> = read(start);
     if (previous === undefined) return false;
     for (let i: number = 1; i < times.length; ++i) {
       const next: ReturnType<Read> = read(times[i]!);
       if (next === undefined) return false;
-      if (!(first?.kind === "secant" && first.index === i) && !fitsSecant(i, previous, next)) return false;
+      if (
+        !(first?.kind === "secant" &&
+        first.index === i) &&
+        !fitsSecant(i, previous, next)
+      )
+        return false;
       previous = next;
     }
     for (let i: number = 0; i < windows.length; ++i) {
@@ -110,10 +127,16 @@ export function preparePickUpRates(
       if (!fitsWindow(i)) return false;
     }
     if (active.length === 0) return true;
-    observe!((probe: Read): number => Math.max(active[0]?.(probe) ?? 0, active[1]?.(probe) ?? 0));
+    observe!((probe: Read): number =>
+      Math.max(active[0]?.(probe) ?? 0, active[1]?.(probe) ?? 0),
+    );
     return false;
 
-    function fitsSecant(i: number, previous: readonly number[], next: readonly number[]): boolean {
+    function fitsSecant(
+      i: number,
+      previous: readonly number[],
+      next: readonly number[],
+    ): boolean {
       const duration: number = times[i]! - times[i - 1]!;
       for (let axis: number = 0; axis < next.length; ++axis) {
         if (HUMAN_ARM_COORDINATE_RATES[axis] === Infinity) continue;
@@ -123,7 +146,8 @@ export function preparePickUpRates(
         const b: ReturnType<Read> = prior(times[i]!);
         if (!a || !b) return false;
         const bound: number = Math.max(
-          HUMAN_ARM_COORDINATE_RATES[axis]! * duration, Math.abs(b[axis]! - a[axis]!),
+          HUMAN_ARM_COORDINATE_RATES[axis]! * duration,
+          Math.abs(b[axis]! - a[axis]!),
         );
         if (travel > bound) {
           if (observe === undefined) {
@@ -160,7 +184,10 @@ export function preparePickUpRates(
           if (!baseline) return false;
           limits[axis] = peakDerivative(baseline, axis);
         }
-        const bound: number = Math.max(HUMAN_ARM_COORDINATE_RATES[axis]! * duration, limits[axis]!);
+        const bound: number = Math.max(
+          HUMAN_ARM_COORDINATE_RATES[axis]! * duration,
+          limits[axis]!,
+        );
         if (travel > bound) {
           if (observe === undefined) {
             if (reorder) hint = { kind: "window", index: i };
@@ -180,6 +207,9 @@ export function preparePickUpRates(
     }
   }
 }
+type Read = (time: number) => readonly number[] | undefined;
+
+type Observe = (excess: (read: Read) => number) => void;
 
 function memoize(read: Read): Read {
   const cache: Map<number, readonly number[]> = new Map();
@@ -192,7 +222,10 @@ function memoize(read: Read): Read {
   };
 }
 
-function samples(times: readonly number[], read: Read): (readonly number[])[] | undefined {
+function samples(
+  times: readonly number[],
+  read: Read,
+): (readonly number[])[] | undefined {
   const values: (readonly number[])[] = [];
   for (const time of times) {
     const value: ReturnType<Read> = read(time);
@@ -207,8 +240,14 @@ function samples(times: readonly number[], read: Read): (readonly number[])[] | 
  * KroghInterpolator with distinct nodes. Differentiate the nested products
  * in the power basis. A nonlinear IK path is approximated only locally.
  */
-function peakDerivative(values: readonly (readonly number[])[], axis: number, limit?: number): number {
-  const differences: number[] = values.map((q: readonly number[]): number => q[axis]!);
+function peakDerivative(
+  values: readonly (readonly number[])[],
+  axis: number,
+  limit?: number,
+): number {
+  const differences: number[] = values.map(
+    (q: readonly number[]): number => q[axis]!,
+  );
   for (let order: number = 1; order <= 6; ++order)
     for (let j: number = 6; j >= order; --j)
       differences[j] = (differences[j]! - differences[j - 1]!) * 6 / order;
@@ -221,5 +260,7 @@ function peakDerivative(values: readonly (readonly number[])[], axis: number, li
     coefficients[0] = differences[j]! - j / 6 * coefficients[0]!;
   }
   const rate: number[] = derivative(coefficients);
-  return limit === undefined ? absolutePeak(rate) : (pickUpPeakAbove(rate, limit) ?? 0);
+  return limit === undefined
+    ? absolutePeak(rate)
+    : (pickUpPeakAbove(rate, limit) ?? 0);
 }

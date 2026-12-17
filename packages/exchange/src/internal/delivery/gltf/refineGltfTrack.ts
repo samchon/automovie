@@ -1,5 +1,8 @@
 import { AutoMovieCoreQuaternion } from "@automovie/core";
-import type { IAutoMovieExportError, IAutoMovieQuaternion } from "@automovie/interface";
+import type {
+  IAutoMovieExportError,
+  IAutoMovieQuaternion,
+} from "@automovie/interface";
 
 import { exportError } from "../admission/exportError";
 import type { IGltfTrack } from "./IGltfTrack";
@@ -37,9 +40,14 @@ export function refineGltfTrack(
     // The parent passed its own probes but failed a sibling's observation.
     // Reuse its original quarters as the children's exact midpoint clocks.
     const [left, middle, right, centered] = borrowed;
-    const first: number = centered ? left + 0.25 * (right - left) : left + (middle - left) / 2;
-    const last: number = centered ? left + 0.75 * (right - left) : middle + (right - middle) / 2;
-    const invalid: IAutoMovieExportError | null = grid(left, middle, first) ?? grid(middle, right, last);
+    const first: number = centered
+      ? left + 0.25 * (right - left)
+      : left + (middle - left) / 2;
+    const last: number = centered
+      ? left + 0.75 * (right - left)
+      : middle + (right - middle) / 2;
+    const invalid: IAutoMovieExportError | null = grid(left, middle, first) ??
+      grid(middle, right, last);
     if (invalid) return invalid;
     const key: number[] | IAutoMovieExportError = sample(middle);
     if (!Array.isArray(key)) return key;
@@ -61,15 +69,22 @@ export function refineGltfTrack(
     const [left, right, pivot, inherited] = stack.pop()!;
     const a: number[] = track.keys.get(left)!;
     const b: number[] = track.keys.get(right)!;
-    const invalid: IAutoMovieExportError | null = grid(left, right, inherited ? pivot : undefined);
+    const invalid: IAutoMovieExportError | null = grid(
+      left,
+      right,
+      inherited ? pivot : undefined,
+    );
     if (invalid) return invalid;
     const slerp: ReturnType<typeof prepareGltfArc> | null = track.channel.path === "rotation"
-      ? prepareGltfArc(quaternion(a), quaternion(b)) : null;
+      ? prepareGltfArc(quaternion(a), quaternion(b))
+      : null;
     let worst: number = 0;
     let witness: number = left;
     for (let i: number = 0; i < 3; ++i) {
       const time: number = points[i]!;
-      const value: number[] | IAutoMovieExportError = i === 1 && inherited !== undefined ? inherited : sample(time);
+      const value: number[] | IAutoMovieExportError = i === 1 && inherited !== undefined
+        ? inherited
+        : sample(time);
       if (!Array.isArray(value)) return value;
       rows[i] = value;
       const residual: number = error(ratios[i]!, value);
@@ -103,12 +118,18 @@ export function refineGltfTrack(
         // endpoint may erase the return to the original trajectory.
         const keys: number[] = [left, cut, right];
         if (worst <= tolerance) {
-          const index: number = points.findIndex((p: number): boolean => p > cut);
+          const index: number = points.findIndex(
+            (p: number): boolean => p > cut,
+          );
           if (index >= 0) keys.splice(2, 0, points[index]!);
-          if (index !== 0) keys.splice(1, 0, points[index < 0 ? 2 : index - 1]!);
+          if (index !== 0)
+            keys.splice(1, 0, points[index < 0 ? 2 : index - 1]!);
         }
         for (let i: number = keys.length - 1; i > 0; --i) {
-          const failure: IAutoMovieExportError | null = grid(keys[i - 1]!, keys[i]!);
+          const failure: IAutoMovieExportError | null = grid(
+            keys[i - 1]!,
+            keys[i]!,
+          );
           if (failure) return failure;
           if (i < keys.length - 1) {
             const value: number[] | IAutoMovieExportError = sample(keys[i]!);
@@ -125,7 +146,8 @@ export function refineGltfTrack(
           const reference: number[] | IAutoMovieExportError = sample(encoded);
           if (!Array.isArray(reference)) return reference;
           const key: number[] = track.keys.get(cut)!;
-          for (let i: number = 0; i < track.width; ++i) estimate[i] = Math.fround(key[i]!);
+          for (let i: number = 0; i < track.width; ++i)
+            estimate[i] = Math.fround(key[i]!);
           const distance: number = gltfTrackError(track, estimate, reference);
           if (distance > tolerance)
             return exportError("loss", address(), distance, `Sampled ${track.metric} at most ${tolerance}`,
@@ -153,7 +175,10 @@ export function refineGltfTrack(
       const middle: number = points[1]!;
       track.keys.set(middle, rows[1]!);
       split?.(left, right, middle);
-      stack.push([middle, right, points[2]!, rows[2]!], [left, middle, points[0]!, rows[0]!]);
+      stack.push(
+        [middle, right, points[2]!, rows[2]!],
+        [left, middle, points[0]!, rows[0]!],
+      );
     } else if (worst > (track.residual ?? 0)) {
       track.residual = worst;
       track.witness = witness;
@@ -161,7 +186,11 @@ export function refineGltfTrack(
   }
   return null;
 
-  function grid(left: number, right: number, pivot?: number): IAutoMovieExportError | null {
+  function grid(
+    left: number,
+    right: number,
+    pivot?: number,
+  ): IAutoMovieExportError | null {
     const first: number = Math.fround(left - start);
     const last: number = Math.fround(right - start);
     if (!Number.isFinite(last) || first >= last)
@@ -170,7 +199,9 @@ export function refineGltfTrack(
     // Establish that the entire verification grid is usable before asking
     // the provider for a pose. A shot evaluator can resolve many joints.
     for (let i: number = 0; i < 3; ++i) {
-      const time: number = i === 1 && pivot !== undefined ? pivot : left + (i + 1) * 0.25 * (right - left);
+      const time: number = i === 1 && pivot !== undefined
+        ? pivot
+        : left + (i + 1) * 0.25 * (right - left);
       if (!(time > left && time < right))
         return exportError("interval", address(), time, "Distinct verification instants",
           "The source clock cannot resolve this interval.", "Change the time origin.");
@@ -186,13 +217,20 @@ export function refineGltfTrack(
   }
 
   function address(): string {
-    return JSON.stringify(["clip", clip, ...track.channel.source, track.channel.path]);
+    return JSON.stringify([
+      "clip",
+      clip,
+      ...track.channel.source,
+      track.channel.path,
+    ]);
   }
 
   function quaternion(value: number[]): IAutoMovieQuaternion {
     return AutoMovieCoreQuaternion.normalize({
-      x: Math.fround(value[0]!), y: Math.fround(value[1]!),
-      z: Math.fround(value[2]!), w: Math.fround(value[3]!),
+      x: Math.fround(value[0]!),
+      y: Math.fround(value[1]!),
+      z: Math.fround(value[2]!),
+      w: Math.fround(value[3]!),
     });
   }
 }

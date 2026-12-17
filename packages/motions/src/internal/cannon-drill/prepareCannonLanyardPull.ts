@@ -23,7 +23,8 @@ export function prepareCannonLanyardPull(
       open: "minimum",
       unit: "m",
     });
-  if (!admitted.success) return humanValidationFailure(context, admitted.errors);
+  if (!admitted.success)
+    return humanValidationFailure(context, admitted.errors);
   return AutoMovieMotionHumanAffordance.operate({
     ...context,
     params: {

@@ -15,10 +15,14 @@ export function humanPalmFanNormal(
   const first: AutoMovieVector3Tuple = fan[0]!.centres[0]!;
   const last: AutoMovieVector3Tuple = fan.at(-1)!.centres[0]!;
   const a: AutoMovieVector3Tuple = [
-    first[0] - wrist[0]!, first[1] - wrist[1]!, first[2] - wrist[2]!,
+    first[0] - wrist[0]!,
+    first[1] - wrist[1]!,
+    first[2] - wrist[2]!,
   ];
   const b: AutoMovieVector3Tuple = [
-    last[0] - wrist[0]!, last[1] - wrist[1]!, last[2] - wrist[2]!,
+    last[0] - wrist[0]!,
+    last[1] - wrist[1]!,
+    last[2] - wrist[2]!,
   ];
   const normal: AutoMovieVector3Tuple = [
     a[1] * b[2] - a[2] * b[1],

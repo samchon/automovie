@@ -42,7 +42,9 @@ export function preparePoseArchetype<Id extends string>(
   const poseSpans = hasSpans
     ? (reusedSpans ?? preparePoseSpanArchetype(props.archetype, props.spans, props.parts))
     : undefined;
-  const pose = (travels: ReadonlyMap<string, number>): AutoMovieArchetype.IAdmission<IArchetypePose<Id>> => {
+  const pose = (
+    travels: ReadonlyMap<string, number>,
+  ): AutoMovieArchetype.IAdmission<IArchetypePose<Id>> => {
     const result = articulate(travels);
     if (!result.success) return result;
     const posed: AutoMovieArchetypeArticulation.IResult = result.value;

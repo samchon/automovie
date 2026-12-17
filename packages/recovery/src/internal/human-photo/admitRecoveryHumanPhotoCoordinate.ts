@@ -12,10 +12,13 @@ export function admitRecoveryHumanPhotoCoordinate(
   errors: IAutoMovieRecoveryError.IAdmission[],
 ): number | null {
   if (Number.isFinite(value)) return value;
-  errors.push(refuseRecoveryHumanPhoto(
-    path, value,
-    "a finite pixel coordinate",
-    "Place the observation on the photo or omit it.",
-  ));
+  errors.push(
+    refuseRecoveryHumanPhoto(
+      path,
+      value,
+      "a finite pixel coordinate",
+      "Place the observation on the photo or omit it.",
+    ),
+  );
   return null;
 }

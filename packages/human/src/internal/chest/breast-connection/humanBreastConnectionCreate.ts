@@ -75,7 +75,9 @@ export function humanBreastConnectionCreate(
     });
   if (!shape.success) return shape;
   const phase: typeof shape.value = shape.value;
-  function read(phi: number): IAutoMovieResult<IHumanBreastConnectionContact, IAutoMovieGeometryError, null> {
+  function read(
+    phi: number,
+  ): IAutoMovieResult<IHumanBreastConnectionContact, IAutoMovieGeometryError, null> {
     const sampled: ReturnType<typeof phase> = phase(phi);
     if (!sampled.success) return sampled;
     const local: typeof sampled.value.p = sampled.value.p;
@@ -106,7 +108,11 @@ export function humanBreastConnectionCreate(
       lower = Math.max(lower, contact.value.chord.back.x);
       upper = Math.min(upper, contact.value.chord.front.x);
     }
-    if (Math.abs(lower) === Infinity || Math.abs(upper) === Infinity || upper <= lower)
+    if (
+      Math.abs(lower) === Infinity ||
+      Math.abs(upper) === Infinity ||
+      upper <= lower
+    )
       return humanResultFailure(
         `Breast footprint has no common internal AP interval [${lower},${upper}]`,
         "$input.footprint",

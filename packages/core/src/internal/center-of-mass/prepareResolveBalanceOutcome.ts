@@ -22,7 +22,9 @@ import { resolveCenterOfMassFrequency } from "./resolveCenterOfMassFrequency";
 
 export function prepareResolveBalanceOutcome(
   props: Omit<IAutoMovieResolveBalanceOutcome.IProps, keyof IAutoMovieResolveBalanceOutcome.IMoment>,
-): (moment: IAutoMovieResolveBalanceOutcome.IMoment) => IAutoMovieResult<IAutoMovieResolveBalanceOutcome.IOutcome, IAutoMovieConstraintError, null> {
+): (
+  moment: IAutoMovieResolveBalanceOutcome.IMoment,
+) => IAutoMovieResult<IAutoMovieResolveBalanceOutcome.IOutcome, IAutoMovieConstraintError, null> {
   const { mass, length, reach, step } = props;
   const invalid = (["mass", "length", "reach", "step"] as const)
     .find((axis): boolean => props[axis] <= 0);
@@ -127,7 +129,8 @@ export function prepareResolveBalanceOutcome(
     distance > 0 ? scale(away, 1 / distance) : direction;
     const rim: number = exit(centre, along);
     let left: number = Math.max(0, distance - rim) * diverged;
-    if (left >= capturable) return { success: true, value: { ...base, outcome: "fall", steps: [] } };
+    if (left >= capturable)
+      return { success: true, value: { ...base, outcome: "fall", steps: [] } };
     const steps: IAutoMovieVector3[] = [];
     let from: IAutoMovieVector3 = add(centre, scale(along, rim));
     for (;;) {
@@ -143,7 +146,8 @@ export function prepareResolveBalanceOutcome(
     // passes. Either way no representable number of steps catches the body:
     // the fixed point's own outcome, a fall.
       const next: number = (left - caught) * a;
-      if (next >= left) return { success: true, value: { ...base, outcome: "fall", steps: [] } };
+      if (next >= left)
+        return { success: true, value: { ...base, outcome: "fall", steps: [] } };
       steps.push(add(from, scale(along, reach)));
       from = add(
       from,

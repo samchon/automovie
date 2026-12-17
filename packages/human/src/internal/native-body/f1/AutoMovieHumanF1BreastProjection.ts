@@ -80,12 +80,7 @@ export namespace AutoMovieHumanF1BreastProjection {
       "margin" | "netStationMm" | "netPhaseRad" | "attachment"
     > = HUMAN_F1_BREAST_PROJECTION_PARAMS,
   ): ReturnType<typeof planHumanBreastAttachment> {
-    return planHumanBreastAttachment(
-      original,
-      current,
-      underbust,
-      params,
-    );
+    return planHumanBreastAttachment(original, current, underbust, params);
   }
 
   /** Carry the native mound, including its sampled and reflected sources. */

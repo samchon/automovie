@@ -39,6 +39,7 @@ export function humanHeadMassPartCervical(
     determinant;
   const gn: [number, number] = [m.pogonion[0] + t * dx, m.pogonion[1] + t * dy];
   const depth: number =
-    Math.hypot(m.subnasale[0] - gn[0], m.subnasale[1] - gn[1]) / HUMAN_HEAD_MASS_PART_HEIGHT_DEPTH;
+    Math.hypot(m.subnasale[0] - gn[0], m.subnasale[1] - gn[1]) /
+      HUMAN_HEAD_MASS_PART_HEIGHT_DEPTH;
   return [gn[0] + depth * ux, gn[1] + depth * uy];
 }

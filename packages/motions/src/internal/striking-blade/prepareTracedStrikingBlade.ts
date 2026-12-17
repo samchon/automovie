@@ -58,7 +58,10 @@ export function prepareTracedStrikingBlade(
   // paths keep their continuous trace.
   const passage: number = soloArc ? clock.time("stroke") : ready;
   const finish: number = soloArc ? clock.time("strokeEnd") : end;
-  const keyed: boolean = soloArc && passage > ready && finish > passage && end > finish;
+  const keyed: boolean = soloArc &&
+    passage > ready &&
+    finish > passage &&
+    end > finish;
   const value: IAutoMovieMotionHumanActionPlan = trajectoryArmGoal({
     context,
     side: tool.side,

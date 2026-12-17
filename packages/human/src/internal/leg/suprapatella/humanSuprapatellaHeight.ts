@@ -10,7 +10,9 @@ import { HUMAN_SUPRAPATELLA_PATELLA_LENGTH } from "./HUMAN_SUPRAPATELLA_PATELLA_
  * @param measures A person's resolved measures, for stature and sex.
  * @returns Height, mm.
  */
-export function humanSuprapatellaHeight(measures: IAutoMovieHumanBodyMeasures): number {
+export function humanSuprapatellaHeight(
+  measures: IAutoMovieHumanBodyMeasures,
+): number {
   return (
     HUMAN_SUPRAPATELLA_MIDPATELLA[measures.sex === AutoMovieHumanSex.Female ? 0 : 1] *
       measures.stature +

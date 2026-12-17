@@ -50,7 +50,10 @@ export interface IWalkFootSwing {
   clearance?: number;
 
   /** Vertical clearance of the sole from its terrain while preparing a swing. */
-  clearanceAt?: (foot: IAutoMovieMotionHumanFoot.IPlacement, toes: number) => number;
+  clearanceAt?: (
+    foot: IAutoMovieMotionHumanFoot.IPlacement,
+    toes: number,
+  ) => number;
 
   /**
    * How far the ankle bows out horizontally at the middle of its travel,

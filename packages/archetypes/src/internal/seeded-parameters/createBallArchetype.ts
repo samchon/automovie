@@ -1,7 +1,7 @@
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import { AutoMovieArchetypePuck } from "../../sport/ball/AutoMovieArchetypePuck";
 import { AutoMovieArchetypeBall } from "../../sport/equipment/AutoMovieArchetypeBall";
 import { AutoMovieArchetypeOvalBall } from "../../sport/equipment/AutoMovieArchetypeOvalBall";
-import { AutoMovieArchetypePuck } from "../../sport/ball/AutoMovieArchetypePuck";
 import { AutoMovieArchetypeSphericalBall } from "../../sport/equipment/AutoMovieArchetypeSphericalBall";
 import type { IArchetypeDispatch } from "./IArchetypeDispatch";
 import { refuseArchetypeVariant } from "./refuseArchetypeVariant";

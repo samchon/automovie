@@ -1,8 +1,8 @@
 import type { EquineHobbleCueRow } from "../../internal/equine-equipment/EquineHobbleCueRow";
 import type { EquineStanceExtrasRow } from "../../internal/equine-footing/EquineStanceExtrasRow";
+import type { AutoMovieArchetypeQuadrupedBody } from "../domestic/AutoMovieArchetypeQuadrupedBody";
 import type { AutoMovieArchetypeEquineExpressionCue } from "./AutoMovieArchetypeEquineExpressionCue";
 import type { AutoMovieArchetypeEquineLibertyCue } from "./AutoMovieArchetypeEquineLibertyCue";
-import type { AutoMovieArchetypeQuadrupedBody } from "../domestic/AutoMovieArchetypeQuadrupedBody";
 
 /**
  * The authored whole-body responses of a halted equid: a weight shift, a

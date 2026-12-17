@@ -28,14 +28,22 @@ export function prepareShirtPose(
   // Each face's width from its centre line along the side seam, which
   // runs straight between consecutive levels from the hem to the armhole base.
   const pit: number = p.torso - p.depth;
-  const outlines: IShirtSide.ILevel[][] = draft.sides.map((m: IShirtSide): IShirtSide.ILevel[] => [
-    { height: 0, ...m.hem }, ...m.levels, { height: pit, ...m.chest },
-  ]);
+  const outlines: IShirtSide.ILevel[][] = draft.sides.map(
+    (m: IShirtSide): IShirtSide.ILevel[] => [
+      { height: 0, ...m.hem },
+      ...m.levels,
+      { height: pit, ...m.chest },
+    ],
+  );
   function width(side: 0 | 1, face: "front" | "back", y: number): number {
     const outline: IShirtSide.ILevel[] = outlines[side]!;
-    const k: number = outline.findIndex((_, i: number): boolean => i === outline.length - 2 || y <= outline[i + 1]!.height);
+    const k: number = outline.findIndex(
+      (_, i: number): boolean => i === outline.length - 2 || y <= outline[i + 1]!.height,
+    );
     const [a, b] = [outline[k]!, outline[k + 1]!];
-    return a[face] + (b[face] - a[face]) * Math.min(1, Math.max(0, (y - a.height) / (b.height - a.height)));
+    return a[face] +
+      (b[face] -
+      a[face]) * Math.min(1, Math.max(0, (y - a.height) / (b.height - a.height)));
   }
   const readers = (["left", "right"] as const).map((side, index: number) => {
     const sign: number = side === "left" ? 1 : -1;
@@ -89,7 +97,10 @@ export function prepareShirtPose(
         });
       }
 
-    return (arm: Shirt.IArm, positions: Float64Array): IAutoMovieArchetypeError | null => {
+    return (
+      arm: Shirt.IArm,
+      positions: Float64Array,
+    ): IAutoMovieArchetypeError | null => {
       for (const key of ["upper", "lower"] as const) {
         const length: number = V.length(arm[key]);
         if (!(Number.isFinite(length) && length > 0))
@@ -119,11 +130,16 @@ export function prepareShirtPose(
     const value: Float64Array = fixed.slice();
     const errors: IAutoMovieArchetypeError[] = [];
     for (const [i, side] of (["left", "right"] as const).entries()) {
-      const error: IAutoMovieArchetypeError | null = readers[i]!(arms[side], value);
+      const error: IAutoMovieArchetypeError | null = readers[i]!(
+        arms[side],
+        value,
+      );
       if (error) errors.push(error);
     }
     if (!errors.length && !value.every(Number.isFinite))
       errors.push(shirtError("positions", arms, "finite world coordinates"));
-    return errors.length ? { success: false, errors, value: null } : { success: true, value };
+    return errors.length
+      ? { success: false, errors, value: null }
+      : { success: true, value };
   };
 }

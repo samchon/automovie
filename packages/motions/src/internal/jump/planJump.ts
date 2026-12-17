@@ -242,7 +242,9 @@ export function planJump(
   if (!captured.success)
     return {
       ...captured,
-      errors: captured.errors.map((error: IAutoMovieMotionError): IAutoMovieMotionError => ({
+      errors: captured.errors.map((
+        error: IAutoMovieMotionError,
+      ): IAutoMovieMotionError => ({
         ...error,
         performer: context.subject,
         location: {

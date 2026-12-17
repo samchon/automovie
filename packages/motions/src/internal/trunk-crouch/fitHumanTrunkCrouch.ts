@@ -1,10 +1,15 @@
 import { AutoMovieCoreFilmTolerance, AutoMovieCoreMath } from "@automovie/core";
-import type { IAutoMovieMotionError, IAutoMovieResult } from "@automovie/interface";
+import type {
+  IAutoMovieMotionError,
+  IAutoMovieResult,
+} from "@automovie/interface";
 
 /** Fit all reach constraints against one planted crouch at preparation. */
 export function fitHumanTrunkCrouch<T, Fallback>(
   maximum: number,
-  prepare: (depth?: number) => IAutoMovieResult<T, IAutoMovieMotionError, Fallback>,
+  prepare: (
+    depth?: number,
+  ) => IAutoMovieResult<T, IAutoMovieMotionError, Fallback>,
 ): IAutoMovieResult<T, IAutoMovieMotionError, Fallback> {
   type Result = IAutoMovieResult<T, IAutoMovieMotionError, Fallback>;
   const entered: Result = prepare();

@@ -1,7 +1,7 @@
 import type { IAutoMovieEntity } from "../../../entity/IAutoMovieEntity";
 import type { IAutoMovieRigidTransform } from "../../../geometry/primitive/IAutoMovieRigidTransform";
-import type { IAutoMovieMotionCycle } from "../../schedule/IAutoMovieMotionCycle";
 import type { IAutoMovieMotionFrameSample } from "../../frame/IAutoMovieMotionFrameSample";
+import type { IAutoMovieMotionCycle } from "../../schedule/IAutoMovieMotionCycle";
 import type { IAutoMovieMotionPose } from "../../schedule/IAutoMovieMotionPose";
 
 /**

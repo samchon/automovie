@@ -67,7 +67,8 @@ export function point(
 ): IAutoMovieVector3 {
   const socket: IAutoMovieVector3 = seatedOffset(body);
   const hipJoint: IAutoMovieVector3 = body.rest[AutoMovieCoreBoneIndex.leftUpperLeg]!;
-  let back: number = body.measure.thigh - SEATED_KNEE_CLEAR + hipJoint.z - socket.z;
+  let back: number = body.measure.thigh - SEATED_KNEE_CLEAR + hipJoint.z -
+    socket.z;
   if (seat.depth !== undefined)
     back = Math.min(back, seat.depth - SEATED_DEPTH_CLEAR);
   const lift: number = Math.max(

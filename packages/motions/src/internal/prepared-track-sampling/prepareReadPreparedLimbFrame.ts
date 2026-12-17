@@ -14,7 +14,10 @@ import { prepareReadPreparedVector } from "./prepareReadPreparedVector";
 export function prepareReadPreparedLimbFrame(
   { position, rotation, pivot }: IAutoMovieMotionHumanPreparedLimb,
 ): (t: number) => IAutoMovieRigidTransform {
-  const shared: ((t: number) => number) | undefined = sharedSegment(position, rotation);
+  const shared: ((t: number) => number) | undefined = sharedSegment(
+    position,
+    rotation,
+  );
   const point: (t: number) => IAutoMovieVector3 =
     prepareReadPreparedVector(position, shared);
   const turn: (t: number) => IAutoMovieQuaternion =

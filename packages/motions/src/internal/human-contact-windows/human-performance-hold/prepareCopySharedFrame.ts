@@ -10,8 +10,12 @@ import { sharedCarryFailure } from "../../assisted-transitions/sharedCarryFailur
 /** A fresh reader result cannot change the stored settled frame. */
 export function prepareCopySharedFrame(
   episode: IAutoMovieMotionHumanSharedCarry.IPreparedEpisode,
-): (t: number) => IAutoMovieResult<IAutoMovieRigidTransform, IAutoMovieMotionError, null> {
-  return (t: number): IAutoMovieResult<IAutoMovieRigidTransform, IAutoMovieMotionError, null> => {
+): (
+  t: number,
+) => IAutoMovieResult<IAutoMovieRigidTransform, IAutoMovieMotionError, null> {
+  return (
+    t: number,
+  ): IAutoMovieResult<IAutoMovieRigidTransform, IAutoMovieMotionError, null> => {
     const { position, rotation }: IAutoMovieRigidTransform = episode.frame(t);
     if (
       Math.abs(Math.hypot(rotation.x, rotation.y, rotation.z, rotation.w) - 1) >

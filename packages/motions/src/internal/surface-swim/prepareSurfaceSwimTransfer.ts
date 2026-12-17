@@ -99,7 +99,8 @@ export function prepareSurfaceSwimTransfer(
   const mouth: ReturnType<typeof prepareHumanTrunkRegion> =
     prepareHumanTrunkRegion({ body, region: "mouth" });
   const level: number = mouth(start).point.y;
-  const reversing: boolean = SURFACE_SWIM_PITCH[mode] * SURFACE_SWIM_PITCH[params.kind] < 0;
+  const reversing: boolean = SURFACE_SWIM_PITCH[mode] * SURFACE_SWIM_PITCH[params.kind] <
+    0;
   const turn = AutoMovieCoreQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 });
   // Opposite horizontal headings turn on the surface and roll into the next stroke.
   const along: IAutoMovieQuaternion = reversing

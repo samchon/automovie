@@ -18,8 +18,10 @@ export function drivenDriverFindings(
   if (driver.curve !== null && driver.curve !== undefined)
     errors.push(...drivenCurveFindings(driver.curve, `${path}.curve`));
   else {
-    if (driver.inRange === undefined) errors.push(missingDrivenRange(`${path}.inRange`));
-    if (driver.outRange === undefined) errors.push(missingDrivenRange(`${path}.outRange`));
+    if (driver.inRange === undefined)
+      errors.push(missingDrivenRange(`${path}.inRange`));
+    if (driver.outRange === undefined)
+      errors.push(missingDrivenRange(`${path}.outRange`));
   }
   return errors;
 }

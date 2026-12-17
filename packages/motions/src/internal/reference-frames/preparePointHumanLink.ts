@@ -48,7 +48,10 @@ export function preparePointHumanLink(
   face: IAutoMovieMotionFrameTargetSegment["face"],
 ) => IAutoMovieResult<IAutoMovieRigidTransform, IAutoMovieMotionError, null> {
   const index: number = AutoMovieCoreBoneIndex[link];
-  if (!Object.hasOwn(AutoMovieCoreBoneIndex, link) || body.bones[index] === undefined) {
+  if (
+    !Object.hasOwn(AutoMovieCoreBoneIndex, link) ||
+    body.bones[index] === undefined
+  ) {
     const missing: ReturnType<typeof refuseHumanMotion> = refuseHumanMotion({
       kind: "parameter",
       axis: "target.link",

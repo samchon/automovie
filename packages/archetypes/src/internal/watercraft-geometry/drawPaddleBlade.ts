@@ -28,7 +28,11 @@ export function drawPaddleBlade<Id extends string, Dimension extends string>(
     { u: 1, radius: width * 0.33, rise: ridge * 0.18 },
   ];
   stations.reduce(
-    (from: IPaddleBladeStation, to: IPaddleBladeStation, i: number): IPaddleBladeStation => {
+    (
+      from: IPaddleBladeStation,
+      to: IPaddleBladeStation,
+      i: number,
+    ): IPaddleBladeStation => {
       for (const side of [-1, 1])
         builder.convex(
           `${name}-${i - 1}-${side}`,

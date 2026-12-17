@@ -63,7 +63,10 @@ export function supportTransition(
     prior.prefer === stance.prefer && prior.turn === stance.turn &&
     prior.shoulders === stance.shoulders && previous.length === prior.contacts.length &&
     previous.length === stance.contacts.length &&
-    stance.contacts.every((contact: ISupportContactPlaced, k: number): boolean =>
+    stance.contacts.every((
+      contact: ISupportContactPlaced,
+      k: number,
+    ): boolean =>
       contact.identity === previous[k]!.identity &&
       (contact.target === undefined ||
        (contact.target !== "on" && contact.target.kind === "point" && contact.target.frame === "world")),

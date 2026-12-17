@@ -211,7 +211,8 @@ export function approximateRecoveryConicsAhn(
         const offset: Readonly<AutoMovieVector2Tuple> = minus(p, p0);
         const along: number =
           (offset[0] * chord[0] + offset[1] * chord[1]) / chordSquared;
-        maximum = Math.max(maximum, Math.abs(crossRecoveryConicDirections(offset, chord)) / length);
+        maximum =
+          Math.max(maximum, Math.abs(crossRecoveryConicDirections(offset, chord)) / length);
         if (
           along < previous ||
           along < 0 ||
@@ -254,7 +255,8 @@ export function approximateRecoveryConicsAhn(
         const offset: Readonly<AutoMovieVector2Tuple> = minus(p, p0);
         const along: number =
           (offset[0] * chord[0] + offset[1] * chord[1]) / chordSquared;
-        maximum = Math.max(maximum, Math.abs(crossRecoveryConicDirections(offset, chord)) / length);
+        maximum =
+          Math.max(maximum, Math.abs(crossRecoveryConicDirections(offset, chord)) / length);
         if (along < previous || along < 0 || along > 1 || maximum > allowance)
           return straight();
         previous = along;
@@ -269,8 +271,10 @@ export function approximateRecoveryConicsAhn(
 
     // Endpoint tangents must meet forward from the start and backward from
     // the end, otherwise positive-weight coefficients cannot follow the arc.
-    const startScale: number = crossRecoveryConicDirections(chord, last) / determinant;
-    const endScale: number = crossRecoveryConicDirections(chord, first) / determinant;
+    const startScale: number = crossRecoveryConicDirections(chord, last) /
+      determinant;
+    const endScale: number = crossRecoveryConicDirections(chord, first) /
+      determinant;
     if (startScale <= 0 || endScale >= 0) return straight();
     const p1: Readonly<AutoMovieVector2Tuple> = [
       p0[0] + startScale * first[0],

@@ -1,4 +1,7 @@
-import type { IAutoMovieExportError, IAutoMovieExportObservation } from "@automovie/interface";
+import type {
+  IAutoMovieExportError,
+  IAutoMovieExportObservation,
+} from "@automovie/interface";
 
 import { exportError } from "../admission/exportError";
 import type { IGltfAccessor } from "./IGltfAccessor";
@@ -24,7 +27,13 @@ export function planGltfAttribute(
 ): number | IAutoMovieExportError {
   const indices: boolean = semantic === "indices";
   const position: boolean = semantic === "POSITION";
-  const width: number = indices ? 1 : semantic === "TEXCOORD_0" ? 2 : semantic === "TANGENT" ? 4 : 3;
+  const width: number = indices
+    ? 1
+    : semantic === "TEXCOORD_0"
+      ? 2
+      : semantic === "TANGENT"
+        ? 4
+        : 3;
   const count: number = values.length / width;
   if (!Number.isSafeInteger(vertices) || vertices <= 0
     || !Number.isSafeInteger(values.length) || values.length <= 0
@@ -35,7 +44,9 @@ export function planGltfAttribute(
   const offset: number = 4 * Math.ceil(buffer.length / 4);
   const remaining: number = buffer.limit - offset;
   if (values.length > remaining / (indices ? 1 : 4)) return capacity();
-  const positions: Float32Array | undefined = position ? new Float32Array(values.length) : undefined;
+  const positions: Float32Array | undefined = position
+    ? new Float32Array(values.length)
+    : undefined;
   const min: number[] = [Infinity, Infinity, Infinity];
   const max: number[] = [-Infinity, -Infinity, -Infinity];
   let largest: number = 0;
@@ -46,7 +57,12 @@ export function planGltfAttribute(
   for (let i: number = 0; i < values.length; ++i) {
     const value: number = values[i]!;
     if (indices) {
-      if (!Number.isInteger(value) || value < 0 || value >= vertices || value >= 0xffffffff)
+      if (
+        !Number.isInteger(value) ||
+        value < 0 ||
+        value >= vertices ||
+        value >= 0xffffffff
+      )
         return exportError("binding", path, i, "An addressable vertex index",
           "An index falls outside the vertex stream or uses the restart code.",
           "Remap the triangle to a valid vertex or split the primitive.");
@@ -87,8 +103,17 @@ export function planGltfAttribute(
     }
   }
   const componentType: IGltfAccessor["componentType"] = !indices
-    ? 5126 : largest < 255 ? 5121 : largest < 65535 ? 5123 : 5125;
-  const bytes: number = componentType === 5121 ? 1 : componentType === 5123 ? 2 : 4;
+    ? 5126
+    : largest < 255
+      ? 5121
+      : largest < 65535
+        ? 5123
+        : 5125;
+  const bytes: number = componentType === 5121
+    ? 1
+    : componentType === 5123
+      ? 2
+      : 4;
   if (values.length > remaining / bytes) return capacity();
   const byteLength: number = values.length * bytes;
   const accessor: number = buffer.accessors.length;
@@ -96,11 +121,27 @@ export function planGltfAttribute(
     bufferView: buffer.views.length,
     componentType,
     count,
-    type: indices ? "SCALAR" : width === 2 ? "VEC2" : width === 3 ? "VEC3" : "VEC4",
+    type: indices
+      ? "SCALAR"
+      : width === 2
+        ? "VEC2"
+        : width === 3
+          ? "VEC3"
+          : "VEC4",
     ...(position ? { min, max } : {}),
   });
-  buffer.views.push({ buffer: 0, byteOffset: offset, byteLength, target: indices ? 34963 : 34962 });
-  buffer.streams.push({ offset, component: componentType, values: positions ?? values, exactPositions });
+  buffer.views.push({
+    buffer: 0,
+    byteOffset: offset,
+    byteLength,
+    target: indices ? 34963 : 34962,
+  });
+  buffer.streams.push({
+    offset,
+    component: componentType,
+    values: positions ?? values,
+    exactPositions,
+  });
   buffer.length = offset + byteLength;
   if (!position && !indices && semantic !== "TANGENT")
     evidence?.push({
@@ -111,8 +152,13 @@ export function planGltfAttribute(
   return accessor;
 
   function capacity(): IAutoMovieExportError {
-    return exportError("capacity", path, values.length, "A stream inside the binary budget",
+    return exportError(
+      "capacity",
+      path,
+      values.length,
+      "A stream inside the binary budget",
       "The stream would exceed the available buffer size.",
-      "Reduce the selection or provide sufficient byte capacity.");
+      "Reduce the selection or provide sufficient byte capacity.",
+    );
   }
 }

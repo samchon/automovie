@@ -2,7 +2,11 @@
  * Prepare a direction for the double next to a finite `x` toward positive (`1`)
  * or negative (`-1`) infinity, by its bit pattern.
  */
-export function prepareFirstProjectileContactAdjacent(direction: 1 | -1): (x: number) => number {
+export function prepareFirstProjectileContactAdjacent(
+  direction: 1 | -1,
+): (
+  x: number,
+) => number {
   const smallest: number =
     direction > 0 ? Number.MIN_VALUE : -Number.MIN_VALUE;
   return (x: number): number => {

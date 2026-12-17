@@ -30,7 +30,10 @@ export namespace AutoMovieCoreMotionAudit {
    */
   export function prepareAdmitFrame(
     bodies: readonly IAutoMovieMotionAudit.IBody[],
-  ): (frame: IAutoMoviePhysicalFrame, t: number) => IAutoMovieResult<null, IAutoMovieConstraintError> {
+  ): (
+    frame: IAutoMoviePhysicalFrame,
+    t: number,
+  ) => IAutoMovieResult<null, IAutoMovieConstraintError> {
     const carriers: readonly IAdmitFrameBody[] = bodies.map(
       (body): IAdmitFrameBody => {
         const geometry: IAutoMovieMotionGeometry =
@@ -51,7 +54,10 @@ export namespace AutoMovieCoreMotionAudit {
      * Refuse consumer frames off the sampled clock, missing a carrier, or with a
      * rotation off unit length before geometry, speed and angular comparisons.
      */
-    return (frame: IAutoMoviePhysicalFrame, t: number): IAutoMovieResult<null, IAutoMovieConstraintError> => {
+    return (
+      frame: IAutoMoviePhysicalFrame,
+      t: number,
+    ): IAutoMovieResult<null, IAutoMovieConstraintError> => {
       if (
         Math.abs(frame.time - t) >
         64 * Number.EPSILON * Math.max(1, Math.abs(t))

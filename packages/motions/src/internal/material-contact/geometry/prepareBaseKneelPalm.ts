@@ -29,11 +29,11 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanAuthoring } from "../../../primitives/human/authoring/pose/AutoMovieMotionHumanAuthoring";
-import { AutoMovieMotionHumanDefaults } from "../../../primitives/human/authoring/variation/AutoMovieMotionHumanDefaults";
-import { AutoMovieMotionHumanFrame } from "../../../primitives/human/authoring/pose/AutoMovieMotionHumanFrame";
 import { AutoMovieMotionHumanHandFrame } from "../../../primitives/human/authoring/hand/AutoMovieMotionHumanHandFrame";
+import { AutoMovieMotionHumanAuthoring } from "../../../primitives/human/authoring/pose/AutoMovieMotionHumanAuthoring";
+import { AutoMovieMotionHumanFrame } from "../../../primitives/human/authoring/pose/AutoMovieMotionHumanFrame";
 import { AutoMovieMotionHumanReach } from "../../../primitives/human/authoring/reach/AutoMovieMotionHumanReach";
+import { AutoMovieMotionHumanDefaults } from "../../../primitives/human/authoring/variation/AutoMovieMotionHumanDefaults";
 import { AutoMovieMotionHumanPosture } from "../../../primitives/human/posture/AutoMovieMotionHumanPosture";
 import { prepareHumanPart } from "../../action-preparation/prepareHumanPart";
 import { HUMAN_ARM_CLEARANCE_DIGITS } from "../../arm-clearance/HumanArmClearance";
@@ -108,7 +108,10 @@ export function prepareBaseKneelPalm<Instant extends string>(
     AutoMovieMotionHumanFrame.prepareFace(context, pad)(arrival);
   if (!opening.success) return opening;
   const received: IAutoMovieMotionHumanFrame.IFace | null = opening.value;
-  if (received === null || AutoMovieCoreMath.prepareConvexHull2D()(received.outline).length < 3)
+  if (
+    received === null ||
+    AutoMovieCoreMath.prepareConvexHull2D()(received.outline).length < 3
+  )
     return withContactWarnings(refusal("affordance", "palm.site", pad.site,
       "the palm site has no finite receiving face",
       "give the surface a finite outline or positive width and depth"), opening);
@@ -213,7 +216,9 @@ export function prepareBaseKneelPalm<Instant extends string>(
   function place(
     descent: IAutoMovieMotionHumanPreparedPart,
   ): IAutoMovieResult<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError, IAutoMovieMotionHumanPreparedPart> {
-    if (!LEGS.every((bone): boolean => descent.contacts.some((window): boolean =>
+    if (!LEGS.every((bone): boolean => descent.contacts.some((
+      window,
+    ): boolean =>
       window.part === bone && window.end === 1 && window.start <= rested / end &&
       (bone.endsWith("Foot") ? window.kind === "plant" : window.kind === "bear" && window.material !== undefined),
     )))

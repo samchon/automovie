@@ -118,7 +118,8 @@ export function prepareBaseSwimPath(
     return outside(hips, "the displayed hips must enter at the stroke's surface depth");
   let preceding: number = 0;
   for (const [index, point] of path.entries()) {
-    const time: number = Math.hypot(point.x - hips.x, point.z - hips.z) * secondsPerMetre;
+    const time: number = Math.hypot(point.x - hips.x, point.z - hips.z) *
+      secondsPerMetre;
     if (!planned.success && time > motion.end) break;
     if (
       preceding >= time ||
@@ -157,7 +158,10 @@ export function prepareBaseSwimPath(
     };
   }
 
-  function refuse(value: unknown, reason: string): IAutoMovieResult.IFailure<null, IAutoMovieMotionError> {
+  function refuse(
+    value: unknown,
+    reason: string,
+  ): IAutoMovieResult.IFailure<null, IAutoMovieMotionError> {
     return refuseHumanMotion({
       kind: "parameter",
       performer: context.subject,

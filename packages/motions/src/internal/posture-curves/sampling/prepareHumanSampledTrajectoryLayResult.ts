@@ -20,21 +20,26 @@ export function prepareHumanSampledTrajectoryLayResult(
 ): IAutoMovieResult.ISuccess<(t: number) => number[], IAutoMovieMotionError>;
 export function prepareHumanSampledTrajectoryLayResult(
   props: Omit<IPrepareHumanSampledTrajectoryProps, "sample"> & {
-    sample(t: number): readonly number[] | IAutoMovieResult<readonly number[], IAutoMovieMotionError, null>;
+    sample(
+      t: number,
+    ): readonly number[] | IAutoMovieResult<readonly number[], IAutoMovieMotionError, null>;
   },
   clock: HumanSampledTrajectorySpans,
   fixed?: readonly (readonly (readonly number[])[])[],
 ): IAutoMovieResult<(t: number) => number[], IAutoMovieMotionError, null>;
 export function prepareHumanSampledTrajectoryLayResult(
   props: Omit<IPrepareHumanSampledTrajectoryProps, "sample"> & {
-    sample(t: number): readonly number[] | IAutoMovieResult<readonly number[], IAutoMovieMotionError, null>;
+    sample(
+      t: number,
+    ): readonly number[] | IAutoMovieResult<readonly number[], IAutoMovieMotionError, null>;
   },
   clock: HumanSampledTrajectorySpans,
   fixed?: readonly (readonly (readonly number[])[])[],
 ): IAutoMovieResult<(t: number) => number[], IAutoMovieMotionError, null> {
   const { start, end }: typeof props = props;
   if (clock[0]!.length === 1) {
-    const sampled: ReturnType<typeof props.sample> = fixed?.[0]?.[0] ?? props.sample(start);
+    const sampled: ReturnType<typeof props.sample> = fixed?.[0]?.[0] ??
+      props.sample(start);
     if ("success" in sampled && !sampled.success) return sampled;
     const held: readonly number[] = [
       ...("success" in sampled ? sampled.value : sampled),
@@ -69,7 +74,8 @@ export function prepareHumanSampledTrajectoryLayResult(
         },
       );
       warnings.push(...(placed.warnings ?? []));
-      if (!placed.success) return { ...placed, ...(warnings.length === 0 ? {} : { warnings }) };
+      if (!placed.success)
+        return { ...placed, ...(warnings.length === 0 ? {} : { warnings }) };
       const fitted: typeof placed.value = placed.value;
       previous = fitted.values.at(-1)!;
       for (let k: number = j === 0 ? 0 : 1; k < fitted.times.length; ++k)

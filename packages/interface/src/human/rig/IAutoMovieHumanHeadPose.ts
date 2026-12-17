@@ -1,6 +1,6 @@
+import type { IAutoMovieHumanPair } from "../anatomy/IAutoMovieHumanPair";
 import type { IAutoMovieHumanEyePose } from "./IAutoMovieHumanEyePose";
 import type { IAutoMovieHumanJawPose } from "./IAutoMovieHumanJawPose";
-import type { IAutoMovieHumanPair } from "../anatomy/IAutoMovieHumanPair";
 import type { IAutoMovieHumanTonguePose } from "./IAutoMovieHumanTonguePose";
 
 /**

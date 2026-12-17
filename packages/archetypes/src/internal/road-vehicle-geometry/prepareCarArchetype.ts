@@ -1,5 +1,5 @@
-import { prepareArchetypeReader } from "../model-assembly/prepareArchetypeReader";
 import type { AutoMovieArchetypeCar as Car } from "../../vehicles/land/AutoMovieArchetypeCar";
+import { prepareArchetypeReader } from "../model-assembly/prepareArchetypeReader";
 import { CAR_RECIPE_DIMENSIONS } from "./CAR_RECIPE_DIMENSIONS";
 import type { ICarDraw } from "./ICarDraw";
 import type { ICarSnapshot } from "./ICarSnapshot";

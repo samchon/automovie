@@ -22,7 +22,9 @@ export function readHumanPropReferenceConditions(
     const held = reader.holderAt === undefined
       ? Object.values(context.entry.holds).includes(props.prop)
       : reader.holderAt(film)?.subject === context.subject;
-    const ball = held && prop.soft === undefined && portableHumanPropSphere(prop) !== undefined;
+    const ball = held &&
+      prop.soft === undefined &&
+      portableHumanPropSphere(prop) !== undefined;
     if (ball !== props.ball) return false;
   }
   const sites = prop.affordances ?? [];
@@ -34,7 +36,9 @@ export function readHumanPropReferenceConditions(
     const site = sites.find((candidate) => candidate.id === id);
     if (site === undefined) return false;
     const angular = ["hinge", "knob", "wheel", "crank"].includes(site.kind);
-    if (!angular && !["slider", "button", "pedal", "trigger"].includes(site.kind))
+    if (
+      !angular && !["slider", "button", "pedal", "trigger"].includes(site.kind)
+    )
       return false;
     const tolerance = angular ? AutoMovieCoreFilmTolerance.REFINEMENT_ANGLE
       : AutoMovieCoreFilmTolerance.REFINEMENT;

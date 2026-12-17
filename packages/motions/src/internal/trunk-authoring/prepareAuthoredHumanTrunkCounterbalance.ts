@@ -54,7 +54,8 @@ export function prepareAuthoredHumanTrunkCounterbalance<Instant extends string>(
       extended.value,
       context.offset + time,
     );
-  if (!shifted.success) return withContactWarnings(shifted, timed, instant, extended);
+  if (!shifted.success)
+    return withContactWarnings(shifted, timed, instant, extended);
   const back: number = shifted.value;
   if (
     Math.abs(back * influence.peak) <= AutoMovieCoreFilmTolerance.REFINEMENT
@@ -68,13 +69,17 @@ export function prepareAuthoredHumanTrunkCounterbalance<Instant extends string>(
       stance,
       time,
       extended.value,
-      (beneath: IAutoMovieMotionHumanPosture, t: number): IAutoMovieMotionHumanPosture =>
+      (
+        beneath: IAutoMovieMotionHumanPosture,
+        t: number,
+      ): IAutoMovieMotionHumanPosture =>
         placeHumanRoot(beneath, {
           point: { x: 0, y: 0, z: -back * weighted(t) },
           yaw: 0,
         }),
     );
-  if (!keys.success) return withContactWarnings(keys, timed, instant, extended, shifted);
+  if (!keys.success)
+    return withContactWarnings(keys, timed, instant, extended, shifted);
   const value: IAutoMovieMotionHumanPreparedPart = prepareHumanPart({
     tracks: prepareHumanChange(
       context,

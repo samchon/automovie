@@ -39,7 +39,8 @@ export function custodyPreparePutDownAperture(
     if (read.success) positions.set(site, read.value.position);
     else errors.push(...read.errors);
   }
-  if (errors.length > 0) return { success: false, value: null, errors, warnings };
+  if (errors.length > 0)
+    return { success: false, value: null, errors, warnings };
   const seat: IAutoMovieVector3 = positions.get(onto.point)!;
   function offset(site: string): IAutoMovieVector3 {
     return AutoMovieCoreVector3.subtract(positions.get(site)!, seat);

@@ -7,7 +7,10 @@ import type { AutoMovieVector3Tuple } from "@automovie/interface";
  * @param skin Skin samples, metres, three numbers each.
  * @returns The distance, metres; infinity for no sample.
  */
-export function humanLimbCapsuleDepth(p: AutoMovieVector3Tuple, skin: Float64Array): number {
+export function humanLimbCapsuleDepth(
+  p: AutoMovieVector3Tuple,
+  skin: Float64Array,
+): number {
   let best: number = Infinity;
   for (let i: number = 0; i < skin.length; i += 3) {
     const x: number = skin[i]! - p[0];

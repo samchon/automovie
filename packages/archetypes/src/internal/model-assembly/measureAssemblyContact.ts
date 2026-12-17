@@ -13,9 +13,12 @@ export function measureAssemblyContact(
   b: IAssemblyContactPlaced,
 ): IAssemblyContactEvidence | undefined {
   const gap: number = Math.max(
-    a.bounds.min.x - b.bounds.max.x, b.bounds.min.x - a.bounds.max.x,
-    a.bounds.min.y - b.bounds.max.y, b.bounds.min.y - a.bounds.max.y,
-    a.bounds.min.z - b.bounds.max.z, b.bounds.min.z - a.bounds.max.z,
+    a.bounds.min.x - b.bounds.max.x,
+    b.bounds.min.x - a.bounds.max.x,
+    a.bounds.min.y - b.bounds.max.y,
+    b.bounds.min.y - a.bounds.max.y,
+    a.bounds.min.z - b.bounds.max.z,
+    b.bounds.min.z - a.bounds.max.z,
   );
   if (!Number.isFinite(gap)) return undefined;
   // Each represented endpoint has a spacing at most epsilon times its
@@ -26,7 +29,11 @@ export function measureAssemblyContact(
     ));
   }
   const contact: IAutoMoviePhysicalShapePairContact = AutoMovieCorePhysics.readShapePairContact(
-    a.kernel.contact, b.kernel.contact, a.pose, b.pose, [a.bounds, b.bounds],
+    a.kernel.contact,
+    b.kernel.contact,
+    a.pose,
+    b.pose,
+    [a.bounds, b.bounds],
   );
   const { normal, pointA, pointB, distance } = contact;
   if (![distance, normal.x, normal.y, normal.z, pointA.x, pointA.y, pointA.z,

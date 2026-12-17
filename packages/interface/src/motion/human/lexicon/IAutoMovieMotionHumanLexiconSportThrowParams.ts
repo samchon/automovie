@@ -1,11 +1,11 @@
+import type { IAutoMovieMotionHumanKickBall } from "../templates/activity/IAutoMovieMotionHumanKickBall";
+import type { IAutoMovieMotionHumanSalto } from "../templates/activity/IAutoMovieMotionHumanSalto";
+import type { IAutoMovieMotionHumanThrowObjectParams } from "../templates/activity/IAutoMovieMotionHumanThrowObjectParams";
 import type { IAutoMovieMotionHumanBowlingSlide } from "../templates/interaction/IAutoMovieMotionHumanBowlingSlide";
 import type { IAutoMovieMotionHumanCartwheel } from "../templates/interaction/IAutoMovieMotionHumanCartwheel";
 import type { IAutoMovieMotionHumanCatchObject } from "../templates/interaction/IAutoMovieMotionHumanCatchObject";
 import type { IAutoMovieMotionHumanJump } from "../templates/locomotion/IAutoMovieMotionHumanJump";
-import type { IAutoMovieMotionHumanKickBall } from "../templates/activity/IAutoMovieMotionHumanKickBall";
 import type { IAutoMovieMotionHumanRun } from "../templates/locomotion/IAutoMovieMotionHumanRun";
-import type { IAutoMovieMotionHumanSalto } from "../templates/activity/IAutoMovieMotionHumanSalto";
-import type { IAutoMovieMotionHumanThrowObjectParams } from "../templates/activity/IAutoMovieMotionHumanThrowObjectParams";
 
 /**
  * Open parameters of the sportThrow lexicon family, keyed by each runtime

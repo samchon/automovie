@@ -4,8 +4,8 @@ import {
 } from "@automovie/core";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-import { AutoMovieArchetypeEquineHobble } from "../../animals/equine/AutoMovieArchetypeEquineHobble";
 import type { AutoMovieArchetypeQuadrupedBody } from "../../animals/domestic/AutoMovieArchetypeQuadrupedBody";
+import { AutoMovieArchetypeEquineHobble } from "../../animals/equine/AutoMovieArchetypeEquineHobble";
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import type { IEquineBodyPoseGoal } from "../equine-body-placement/IEquineBodyPoseGoal";
@@ -135,7 +135,10 @@ export function planEquineHobbleRows<Id extends string, D extends string>(
   const heading: ReturnType<typeof headingEquineStanceSupport> =
     headingEquineStanceSupport(start.trunk);
   const fores: readonly (IEquineHobbleRowsForeHop | undefined)[] = states.slice(0, -1).map(
-    (before: IEquineStanceRowsState, index: number): IEquineHobbleRowsForeHop | undefined => {
+    (
+      before: IEquineStanceRowsState,
+      index: number,
+    ): IEquineHobbleRowsForeHop | undefined => {
       if (index % EQUINE_HOBBLE_PIECES !== 0) return undefined;
       const after: IEquineStanceRowsState = states[index + 1]!;
       const pivot: IAutoMovieVector3 = AutoMovieCoreVector3.prepareLerp(

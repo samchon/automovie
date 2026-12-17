@@ -39,7 +39,11 @@ export function createCellFrontArchetype(
   // round section and then one centre per further bar.
   const width: number = params.width;
   const narrowest: number = d.spacing + d.diameter;
-  if (!Number.isFinite(width) || (Number.isFinite(narrowest) && width < narrowest))
+  if (
+    !Number.isFinite(width) ||
+    (Number.isFinite(narrowest) &&
+    width < narrowest)
+  )
     errors.push(createArchetypeError({
       kind: "parameter",
       archetype: "cellFront",

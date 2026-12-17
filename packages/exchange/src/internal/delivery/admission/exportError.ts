@@ -9,5 +9,14 @@ export function exportError(
   reason: string,
   fix: string,
 ): IAutoMovieExportError {
-  return { domain: "export", kind, severity: "error", path, value, expected, reason, fix };
+  return {
+    domain: "export",
+    kind,
+    severity: "error",
+    path,
+    value,
+    expected,
+    reason,
+    fix,
+  };
 }

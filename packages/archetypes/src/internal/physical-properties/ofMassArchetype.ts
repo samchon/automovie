@@ -28,5 +28,8 @@ export function ofMassArchetype(
   entries?: [string, number][],
 ): AutoMovieArchetypeMass.IProperties {
   massArchetypeMassRecord(mass);
-  return reducePlacedArchetypeSolids(mass, preparePlacedArchetypeSolids(parts, density, shares, cells, entries));
+  return reducePlacedArchetypeSolids(
+    mass,
+    preparePlacedArchetypeSolids(parts, density, shares, cells, entries),
+  );
 }

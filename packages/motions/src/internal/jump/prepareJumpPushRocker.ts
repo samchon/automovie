@@ -81,7 +81,11 @@ export function prepareJumpPushRocker(
   const heelContact: IAutoMovieVector3 | undefined =
     lowered > 0 ? prepareHumanFootOffset(body, takeoff, "heel")() : undefined;
   const ballContact: IAutoMovieVector3 = prepareHumanFootOffset(body, takeoff, "mtp")();
-  const heelRise: (hip: IAutoMovieVector3, pitch: number, dorsalAt?: number) => number =
+  const heelRise: (
+    hip: IAutoMovieVector3,
+    pitch: number,
+    dorsalAt?: number,
+  ) => number =
     prepareWalkLegHeelRise(body, takeoff)(
       ball,
       supportHeading,
@@ -124,7 +128,8 @@ export function prepareJumpPushRocker(
   const met: number = ruled(lowered);
   const excess: number =
     (supportPitch > 0 ? 0 : rolling) -
-    (-3 * met + 4 * ruled(lowered + JUMP_PUSH_ROCKER_STEP) - ruled(lowered + 2 * JUMP_PUSH_ROCKER_STEP)) /
+    (-3 * met + 4 * ruled(lowered + JUMP_PUSH_ROCKER_STEP) -
+      ruled(lowered + 2 * JUMP_PUSH_ROCKER_STEP)) /
       (2 * JUMP_PUSH_ROCKER_STEP);
   // The rule's heel-rise search, solved at knots AutoKnots places over the
   // rise (Vitenti et al. 2024, arXiv:2412.13423) and read between them from

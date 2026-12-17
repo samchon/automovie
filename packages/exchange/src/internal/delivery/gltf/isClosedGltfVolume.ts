@@ -1,6 +1,5 @@
-import type { IAutoMovieMesh, IAutoMovieMeshPiece } from "@automovie/interface";
-
 import { AutoMovieCoreGeometry } from "@automovie/core";
+import type { IAutoMovieMesh, IAutoMovieMeshPiece } from "@automovie/interface";
 
 /**
  * Check the actual delivered shell. Join exactly coincident float32 seams.
@@ -8,8 +7,14 @@ import { AutoMovieCoreGeometry } from "@automovie/core";
  * Require one outward-oriented closed component. This topology check cannot
  * certify a surface against self-intersections or a renderer's optical law.
  */
-export function isClosedGltfVolume(mesh: IAutoMovieMesh, positions: Float32Array): boolean {
-  const indices: number[] = AutoMovieCoreGeometry.triangleIndicesOf(mesh, "volume");
+export function isClosedGltfVolume(
+  mesh: IAutoMovieMesh,
+  positions: Float32Array,
+): boolean {
+  const indices: number[] = AutoMovieCoreGeometry.triangleIndicesOf(
+    mesh,
+    "volume",
+  );
   // Use a nearby reference point for the signed tetrahedral volume sum.
   const origin: number = 3 * indices[0]!;
   let sixVolume: number = 0;
@@ -33,7 +38,9 @@ export function isClosedGltfVolume(mesh: IAutoMovieMesh, positions: Float32Array
   }
   if (!(sixVolume > 0 && Number.isFinite(sixVolume))) return false;
   const pieces: IAutoMovieMeshPiece[] = AutoMovieCoreGeometry.measureMeshPieces(
-    { ...mesh, indices, positions: Array.from(positions) }, false, "exact-position",
+    { ...mesh, indices, positions: Array.from(positions) },
+    false,
+    "exact-position",
   );
   return pieces.length === 1 && pieces[0]!.manifold && pieces[0]!.faces >= 4
     && pieces[0]!.consistentlyWound && pieces[0]!.boundaryLoops === 0;

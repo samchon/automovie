@@ -71,7 +71,11 @@ export namespace AutoMovieHumanFeatureLaws {
    * @param datums Its landmarks and directions in its segment's frame.
    * @param scale The person's length the law names, mm.
    */
-  export function template(law: ILaw, datums: IDatums, scale: number): AutoMovieHumanFeatureTemplate.ITemplate {
+  export function template(
+    law: ILaw,
+    datums: IDatums,
+    scale: number,
+  ): AutoMovieHumanFeatureTemplate.ITemplate {
     return humanFeatureLawsTemplate(law, datums, scale);
   }
 }

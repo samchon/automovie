@@ -98,7 +98,10 @@ export function humanFitExteriorPrepare(
         ? undefined
         : bindContacts(scene, contacts, posed);
     const held: IHeld | undefined = binding?.value;
-    const moving: IMovingShape[][] = segments.map((segment: (typeof segments)[number], s: number): IMovingShape[] => {
+    const moving: IMovingShape[][] = segments.map((
+      segment: (typeof segments)[number],
+      s: number,
+    ): IMovingShape[] => {
       const selected: readonly IHeldMember[] =
         held?.members.filter(
           (member: IHeldMember): boolean => member.bone === segment.bone,
@@ -117,11 +120,15 @@ export function humanFitExteriorPrepare(
         (shape: IAutoMoviePhysicalShape, i: number): IMovingShape => ({
           bounds: AutoMovieCorePhysics.preparePhysicalShapeBounds(shape),
           solid: AutoMovieCorePhysics.preparePhysicalShapeGjkSolid(shape),
-          held: selected.map(({ groups, obstacle }: IHeldMember): IMovingShape["held"][number] => ({
+          held: selected.map((
+            { groups, obstacle }: IHeldMember,
+          ): IMovingShape["held"][number] => ({
             groups,
             measure: prepareMeasurePair(segment.bone, shape, s, i, obstacle),
           })),
-          ordinary: ordinary.map((obstacle: IObstacle): IMovingShape["ordinary"][number] => ({
+          ordinary: ordinary.map((
+            obstacle: IObstacle,
+          ): IMovingShape["ordinary"][number] => ({
             obstacle,
             measure: prepareMeasurePair(
               segment.bone,

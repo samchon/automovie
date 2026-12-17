@@ -1,7 +1,9 @@
 import type { IAutoMovieMotionHumanReach } from "../human/reach/IAutoMovieMotionHumanReach";
 
 /** Aim the index finger and optionally relax it on the action clock. */
-export interface IAutoMovieMotionHumanPartReachPoint<Instant extends string = string> {
+export interface IAutoMovieMotionHumanPartReachPoint<
+  Instant extends string = string,
+> {
   /** Bind this operation after its prerequisites have run. */
   readonly type: "reachPoint";
 

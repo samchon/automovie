@@ -25,7 +25,8 @@ export function prepareHumanWaveFlag(
   );
   if (!binding.success) return binding;
   const domain: typeof binding.value.prop.soft = binding.value.prop.soft;
-  if (domain === undefined || !("lattice" in domain) || domain.lattice.columns < 2 ||
+  if (domain === undefined || !("lattice" in
+    domain) || domain.lattice.columns < 2 ||
       domain.anchors.filter(({ particle, binding }) => particle < domain.lattice.columns &&
         binding?.kind === "node" && binding.node === staff).length !== domain.lattice.columns)
     return refuseHumanMotion({

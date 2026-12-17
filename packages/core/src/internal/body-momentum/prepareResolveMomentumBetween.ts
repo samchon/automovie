@@ -45,9 +45,15 @@ export function prepareResolveMomentumBetween(
       const p1: IAutoMovieCombinePhysicalMassProperties.IPart = after.parts[i]!;
 
     // Retain mean-then-offset and chord-then-reciprocal association.
-      const x: number = (p0.centerOfMass.x + p1.centerOfMass.x) * 0.5 - centre.x;
-      const y: number = (p0.centerOfMass.y + p1.centerOfMass.y) * 0.5 - centre.y;
-      const z: number = (p0.centerOfMass.z + p1.centerOfMass.z) * 0.5 - centre.z;
+      const x: number = (p0.centerOfMass.x +
+        p1.centerOfMass.x) * 0.5 -
+        centre.x;
+      const y: number = (p0.centerOfMass.y +
+        p1.centerOfMass.y) * 0.5 -
+        centre.y;
+      const z: number = (p0.centerOfMass.z +
+        p1.centerOfMass.z) * 0.5 -
+        centre.z;
       const vx: number = (p1.centerOfMass.x - p0.centerOfMass.x) * reciprocal;
       const vy: number = (p1.centerOfMass.y - p0.centerOfMass.y) * reciprocal;
       const vz: number = (p1.centerOfMass.z - p0.centerOfMass.z) * reciprocal;

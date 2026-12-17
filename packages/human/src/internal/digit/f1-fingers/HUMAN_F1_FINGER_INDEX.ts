@@ -4,8 +4,8 @@ import { humanF1JointsIndex1 } from "../../kinematics/f1-joints/humanF1JointsInd
 import { humanF1JointsIndex2 } from "../../kinematics/f1-joints/humanF1JointsIndex2";
 import { humanF1JointsIndex3 } from "../../kinematics/f1-joints/humanF1JointsIndex3";
 import { humanF1JointsIndexEnd } from "../../kinematics/f1-joints/humanF1JointsIndexEnd";
-import { humanF1PlacementDirection } from "../../native-body/f1-placement/humanF1PlacementDirection";
 import { buildHumanDigitWall } from "../../limbs/distal-wall/buildHumanDigitWall";
+import { humanF1PlacementDirection } from "../../native-body/f1-placement/humanF1PlacementDirection";
 
 /**
  * f1's finger.index tape wall on the +Z side; the other side is its mirror image in the median plane z = 0, which f1's reference satisfies exactly.

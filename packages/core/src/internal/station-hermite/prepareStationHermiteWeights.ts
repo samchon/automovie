@@ -18,7 +18,12 @@ export function prepareStationHermiteWeights(
         ? (u: number): number[] => {
             const u2: number = u ** 2;
             const u3: number = powBinary64(u, 3);
-            return [2 * u3 - 3 * u2 + 1, u3 - 2 * u2 + u, -2 * u3 + 3 * u2, u3 - u2];
+            return [
+              2 * u3 - 3 * u2 + 1,
+              u3 - 2 * u2 + u,
+              -2 * u3 + 3 * u2,
+              u3 - u2,
+            ];
           }
         : order === 1
           ? (u: number): number[] => {

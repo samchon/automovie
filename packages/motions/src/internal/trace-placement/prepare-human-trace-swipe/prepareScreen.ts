@@ -96,7 +96,8 @@ export function prepareScreen(
       unit: "m",
     },
   );
-  if (!extent.success) return humanValidationFailure(context, extent.errors, props.start);
+  if (!extent.success)
+    return humanValidationFailure(context, extent.errors, props.start);
   const distance: number = extent.value;
   const frame: IAutoMovieRigidTransform =
     AutoMovieCoreRigidTransform.prepareCompose(

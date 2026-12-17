@@ -4,8 +4,8 @@ import {
   prepare as prepareImplementation,
   type IReadValues,
 } from "../../internal/keyframes/prepareMotionKeyChannels";
-import type { AutoMovieCoreMotionKeyCurve as Curve } from "./AutoMovieCoreMotionKeyCurve";
 import type { IAutoMovieCoreKernelError } from "../evaluation/IAutoMovieCoreKernelError";
+import type { AutoMovieCoreMotionKeyCurve as Curve } from "./AutoMovieCoreMotionKeyCurve";
 import type {
   IAutoMovieCoreMotionKeyChannelRotation,
 } from "./IAutoMovieCoreMotionKeyChannelRotation";

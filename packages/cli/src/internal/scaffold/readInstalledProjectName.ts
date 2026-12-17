@@ -13,7 +13,9 @@ import * as path from "node:path";
  * @throws If `package.json` exists but cannot be read as JSON, naming the
  *   file.
  */
-export function readInstalledProjectName(directory: string): string | undefined {
+export function readInstalledProjectName(
+  directory: string,
+): string | undefined {
   const file: string = path.join(directory, "package.json");
   if (!fs.existsSync(file)) return undefined;
   const text: string = fs.readFileSync(file, "utf8");

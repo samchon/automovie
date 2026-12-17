@@ -60,7 +60,11 @@ export function standingExerciseJumpingJack(
   // The sink after a landing and the push into the next take-off reach one
   // depth, `v t / 2` each, so they share the floor span inversely to their
   // flights' rates, which grow with the flights' seconds.
-  const share = (span: number, landing: number, takeoff: number): { sink: number; push: number } => ({
+  const share = (
+    span: number,
+    landing: number,
+    takeoff: number,
+  ): { sink: number; push: number } => ({
     sink: (span * takeoff) / (landing + takeoff),
     push: (span * landing) / (landing + takeoff),
   });
@@ -73,7 +77,10 @@ export function standingExerciseJumpingJack(
   const { shoulderHalfWidth, hipHalfWidth, thigh, shank } = context.body.measure;
   // Each foot moves out from under its hip to 1.5 half shoulder widths from
   // the midline, in the pattern's shoulder widths.
-  const spacing: number = (1.5 * shoulderHalfWidth - hipHalfWidth) / (2 * shoulderHalfWidth);
+  const spacing: number = (1.5 * shoulderHalfWidth -
+    hipHalfWidth) /
+    (2 *
+    shoulderHalfWidth);
   const footprints: readonly IAutoMovieMotionHumanBase.IFootfall<string>[] =
     AutoMovieMotionHumanFoot.pattern<string>(context, {
       lead: "right",
@@ -95,12 +102,17 @@ export function standingExerciseJumpingJack(
   // flexion, the ankle half of it.
   const joints = AutoMovieMotionHumanLimits.of(context).joints;
   const deepest: number = Math.min(
-    ...STANDING_WORKOUT_BOTH_FEET.flatMap((side: AutoMovieHumanSide): number[] => [
+    ...STANDING_WORKOUT_BOTH_FEET.flatMap((
+      side: AutoMovieHumanSide,
+    ): number[] => [
       joints[`${side}LowerLeg`]?.flexion.maximum ?? Infinity,
       2 * (joints[`${side}Foot`]?.flexion.maximum ?? Infinity),
     ]),
   );
-  const pose = (open: boolean, knee: number): IAutoMovieMotionHumanExerciseKey.IKey =>
+  const pose = (
+    open: boolean,
+    knee: number,
+  ): IAutoMovieMotionHumanExerciseKey.IKey =>
     standingWorkoutUpright({
       ...standingWorkoutArms(open ? [0, 170, 0] : [0, 10, 0], 10),
       ...bend(open ? OPEN : 0, knee),
@@ -123,7 +135,9 @@ export function standingExerciseJumpingJack(
     );
     // Thigh and shank leaning alike by half the knee's bend lower the hips by
     // their straight height times one less the half bend's cosine.
-    const knee: number = (2 * Math.acos(1 - depth / (leg * Math.cos((open ? OPEN : 0) * RADIAN)))) / RADIAN;
+    const knee: number = (2 *
+      Math.acos(1 - depth / (leg * Math.cos((open ? OPEN : 0) * RADIAN)))) /
+      RADIAN;
     if (!(knee <= deepest))
       return refuseHumanMotion({
         kind: "parameter",
@@ -146,7 +160,10 @@ export function standingExerciseJumpingJack(
     // The act opens with a dip from the stand into the first take-off.
     enter: {
       seconds: together.sink,
-      key: (phases: IAutoMovieMotionHumanPhases<string>, time: string): ReturnType<typeof dip> =>
+      key: (
+        phases: IAutoMovieMotionHumanPhases<string>,
+        time: string,
+      ): ReturnType<typeof dip> =>
         dip(false, phases, [{ flight: ["eccentricStart1", "bottom1"], floor: [time, "eccentricStart1"] }]),
     },
     steps: [
@@ -156,7 +173,10 @@ export function standingExerciseJumpingJack(
         leave: "sinkApart",
         arrive: "dipApart",
         seconds: apart.sink,
-        key: (phases: IAutoMovieMotionHumanPhases<string>, time: string): ReturnType<typeof dip> => {
+        key: (
+          phases: IAutoMovieMotionHumanPhases<string>,
+          time: string,
+        ): ReturnType<typeof dip> => {
           const n: number = rep(time, "dipApart");
           return dip(true, phases, [
             { flight: [`eccentricStart${n}`, `bottom${n}`], floor: [`bottom${n}`, time] },
@@ -170,7 +190,10 @@ export function standingExerciseJumpingJack(
         leave: "sinkTogether",
         arrive: "dipTogether",
         seconds: together.sink,
-        key: (phases: IAutoMovieMotionHumanPhases<string>, time: string): ReturnType<typeof dip> => {
+        key: (
+          phases: IAutoMovieMotionHumanPhases<string>,
+          time: string,
+        ): ReturnType<typeof dip> => {
           const n: number = rep(time, "dipTogether");
           const halves: IBounceHalf[] = [
             { flight: [`concentricStart${n}`, `top${n}`], floor: [`top${n}`, time] },
@@ -184,12 +207,16 @@ export function standingExerciseJumpingJack(
     ],
     // The act closes by rising out of the last dip and standing a pause.
     release: { type: "step", seconds: together.push, key: straight.closed, settle: top },
-    contacts: STANDING_WORKOUT_BOTH_FEET.flatMap((side: AutoMovieHumanSide): IAutoMovieMotionHumanBase.ISupportContact<string>[] => {
+    contacts: STANDING_WORKOUT_BOTH_FEET.flatMap((
+      side: AutoMovieHumanSide,
+    ): IAutoMovieMotionHumanBase.ISupportContact<string>[] => {
       const bounces: IAutoMovieMotionHumanBase.ISupportContact<string>[] =
         standingExerciseFeet(
           context,
           side,
-          reps.map((n: number): IAutoMovieMotionHumanFoot.IPatternWindow<string> => ({
+          reps.map((
+            n: number,
+          ): IAutoMovieMotionHumanFoot.IPatternWindow<string> => ({
             leave: `eccentricStart${n}`,
             time: `top${n}`,
           })),
@@ -229,7 +256,9 @@ export function standingExerciseJumpingJack(
       ];
     }),
     // Out from the feet together to the feet apart, then back in.
-    flights: reps.flatMap((n: number): IAutoMovieMotionHumanBase.ISupportFlight<string>[] => [
+    flights: reps.flatMap((
+      n: number,
+    ): IAutoMovieMotionHumanBase.ISupportFlight<string>[] => [
       { start: `eccentricStart${n}`, end: `bottom${n}` },
       { start: `concentricStart${n}`, end: `top${n}` },
     ]),
@@ -250,7 +279,10 @@ interface IBounceHalf {
  * Both legs at a hip abduction, bent at the knee with the thigh and the shank
  * leaning alike, so the hip stays over the ankle and the foot keeps its pitch.
  */
-function bend(abduction: number, knee: number): IAutoMovieMotionHumanJoints.Angles {
+function bend(
+  abduction: number,
+  knee: number,
+): IAutoMovieMotionHumanJoints.Angles {
   return {
     leftUpperLeg: [knee / 2, abduction, 0],
     rightUpperLeg: [knee / 2, abduction, 0],

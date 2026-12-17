@@ -15,9 +15,12 @@ import {
 } from "@automovie/render";
 import * as THREE from "three";
 
+import type { IHumanContactSource } from "../internal/self-contact/IHumanContactSource";
 import type { IHumanTexturedSkin } from "../internal/skin-appearance/IHumanTexturedSkin";
+import { readPreparedMeshBuffers } from "../internal/skin-rig/archive/readPreparedMeshBuffers";
 import { HUMAN_CAPTURE_CLOSEUPS } from "./capture/HUMAN_CAPTURE_CLOSEUPS";
 import { HUMAN_CAPTURE_POSE_MATRIX } from "./capture/HUMAN_CAPTURE_POSE_MATRIX";
+import { HUMAN_CAPTURE_RASTER as RASTER } from "./capture/HUMAN_CAPTURE_RASTER";
 import type { IHumanCaptureCloseupEntry } from "./capture/IHumanCaptureCloseupEntry";
 import type { IHumanCapturePieceReport } from "./capture/IHumanCapturePieceReport";
 import { buildHumanCaptureActionMatrix } from "./capture/buildHumanCaptureActionMatrix";
@@ -27,53 +30,12 @@ import { buildHumanCaptureVisemeMatrix } from "./capture/buildHumanCaptureViseme
 import { prepareHumanLashMount } from "./capture/eyelashes/prepareHumanLashMount";
 import { buildHumanCaptureHairMatrix } from "./capture/hair/buildHumanCaptureHairMatrix";
 import { prepareHumanAppearanceMount } from "./capture/hair/prepareHumanAppearanceMount";
+import { humanCaptureSphereDistance } from "./capture/humanCaptureSphereDistance";
+import { poseFromCaptureMatrix } from "./capture/poseFromCaptureMatrix";
 import { prepareHumanSkinPaint } from "./capture/skin-appearance/prepareHumanSkinPaint";
 import { buildHumanDressedMatrix } from "./capture/underwear/buildHumanDressedMatrix";
 import { buildHumanUnderwearMatrix } from "./capture/underwear/buildHumanUnderwearMatrix";
 import { prepareHumanUnderwearMount } from "./capture/underwear/prepareHumanUnderwearMount";
-import { humanCaptureSphereDistance } from "./capture/humanCaptureSphereDistance";
-import { poseFromCaptureMatrix } from "./capture/poseFromCaptureMatrix";
-import type { IHumanContactSource } from "../internal/self-contact/IHumanContactSource";
-import { readPreparedMeshBuffers } from "../internal/skin-rig/archive/readPreparedMeshBuffers";
-import { HUMAN_CAPTURE_RASTER as RASTER } from "./capture/HUMAN_CAPTURE_RASTER";
-
-/**
- * Report the construction the resolved skin came from: the realization's
- * geometry diagnostics and each declared piece's admission. A failed source
- * can leave a drawable host without the missing anatomy, and a cache hit
- * must report the same omissions as a cold preparation.
- */
-function reportSkinGeometry(prepared: IAutoMovieHumanPreparedSkin): void {
-  console.info("human.skin.stage " + JSON.stringify({
-    phase: "geometry",
-    diagnostics: prepared.constructionDiagnostics,
-    pieces: [
-      ...prepared.eyeMeshes.map(
-        (eye): IHumanCapturePieceReport => pieceReport(prepared, eye.name, eye.mesh),
-      ),
-      ...prepared.mouthMeshes.map(
-        (part): IHumanCapturePieceReport => pieceReport(prepared, part.name, part.mesh),
-      ),
-    ],
-  }));
-}
-
-/** One piece's report line: name, triangle count and admission diagnostics. */
-function pieceReport(
-  prepared: IAutoMovieHumanPreparedSkin,
-  name: string,
-  mesh: IAutoMovieMesh,
-): IHumanCapturePieceReport {
-  // Preparation always indexes the declared pieces; read private typed
-  // buffers first so warm cache loads never box triangle indices here.
-  const indices: ArrayLike<number> | null =
-    readPreparedMeshBuffers(mesh)?.indices ?? mesh.indices;
-  return {
-    name,
-    triangles: indices!.length / 3,
-    diagnostics: prepared.pieceDiagnostics[name] ?? [],
-  };
-}
 
 /** Draw a prepared publication through the capture subject's actual framing and rig. */
 export function buildPreparedPoseMatrix(
@@ -94,7 +56,10 @@ export function buildPreparedPoseMatrix(
   const mouth: IAutoMovieHumanOralAnatomy = prepared.mouth;
   phase("render");
   const template: IAutoMovieRenderPreparedModel =
-    AutoMovieRenderPreparedModel.prepare(appearance?.textured.model ?? prepared.model, appearance?.resolve);
+    AutoMovieRenderPreparedModel.prepare(
+      appearance?.textured.model ?? prepared.model,
+      appearance?.resolve,
+    );
   phase("instance");
   let instance: IAutoMovieRenderModelInstance;
   try {
@@ -187,7 +152,13 @@ export function buildPreparedPoseMatrix(
         return buildHumanCaptureBodyMatrix(
           input, pose === "body-matrix" ? "matrix" : "closeups", centre, size,
         );
-      if (pose === "report" || pose === "tongue-matrix" || pose === "expression-matrix" || pose === "mouth-matrix" || pose === "combined-matrix")
+      if (
+        pose === "report" ||
+        pose === "tongue-matrix" ||
+        pose === "expression-matrix" ||
+        pose === "mouth-matrix" ||
+        pose === "combined-matrix"
+      )
         return buildHumanCaptureActionMatrix({ ...input, mouth }, pose, centre, size);
       const neutralDistance: number = humanCaptureSphereDistance(size / 2);
       return pose === "viseme-matrix"
@@ -195,7 +166,12 @@ export function buildPreparedPoseMatrix(
             { ...input, mouth },
             { centre, distance: neutralDistance },
           )
-        : buildHumanCaptureContactMatrix({ ...input, centre, neutralDistance, source });
+        : buildHumanCaptureContactMatrix({
+            ...input,
+            centre,
+            neutralDistance,
+            source,
+          });
     } catch (error) {
       dispose();
       throw error;
@@ -220,7 +196,10 @@ export function buildPreparedPoseMatrix(
     camera,
     durationSeconds: selection.length,
     instants: selection.map(
-      ({ name }: (typeof selection)[number], seconds: number): IAutoMovieCaptureInstant => ({ label: name, seconds }),
+      (
+        { name }: (typeof selection)[number],
+        seconds: number,
+      ): IAutoMovieCaptureInstant => ({ label: name, seconds }),
     ),
     fps: 1,
     width: RASTER,
@@ -243,5 +222,43 @@ export function buildPreparedPoseMatrix(
       }
     },
     dispose,
+  };
+}
+
+/**
+ * Report the construction the resolved skin came from: the realization's
+ * geometry diagnostics and each declared piece's admission. A failed source
+ * can leave a drawable host without the missing anatomy, and a cache hit
+ * must report the same omissions as a cold preparation.
+ */
+function reportSkinGeometry(prepared: IAutoMovieHumanPreparedSkin): void {
+  console.info("human.skin.stage " + JSON.stringify({
+    phase: "geometry",
+    diagnostics: prepared.constructionDiagnostics,
+    pieces: [
+      ...prepared.eyeMeshes.map(
+        (eye): IHumanCapturePieceReport => pieceReport(prepared, eye.name, eye.mesh),
+      ),
+      ...prepared.mouthMeshes.map(
+        (part): IHumanCapturePieceReport => pieceReport(prepared, part.name, part.mesh),
+      ),
+    ],
+  }));
+}
+
+/** One piece's report line: name, triangle count and admission diagnostics. */
+function pieceReport(
+  prepared: IAutoMovieHumanPreparedSkin,
+  name: string,
+  mesh: IAutoMovieMesh,
+): IHumanCapturePieceReport {
+  // Preparation always indexes the declared pieces; read private typed
+  // buffers first so warm cache loads never box triangle indices here.
+  const indices: ArrayLike<number> | null =
+    readPreparedMeshBuffers(mesh)?.indices ?? mesh.indices;
+  return {
+    name,
+    triangles: indices!.length / 3,
+    diagnostics: prepared.pieceDiagnostics[name] ?? [],
   };
 }

@@ -4,7 +4,9 @@ import type { ITriangulateSolidBoundaryCorner } from "./ITriangulateSolidBoundar
  * Two adjacent supplied primitives define sampling locality without moving
  * points or inventing a length tolerance.
  */
-export function triangulateSolidBoundaryLocality(corners: readonly ITriangulateSolidBoundaryCorner[]): number {
+export function triangulateSolidBoundaryLocality(
+  corners: readonly ITriangulateSolidBoundaryCorner[],
+): number {
   let limit: number = 0;
   for (let k: number = 0; k < corners.length; k++) {
     const a: number = corners[k]!.point[1];

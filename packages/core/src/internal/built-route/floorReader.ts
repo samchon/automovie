@@ -48,7 +48,8 @@ export function floorReader(
   const obstaclesBySpace = new Map<string, (readonly IAutoMovieVector3[])[]>();
   for (const obstacle of props.obstacles ?? []) {
     const own = obstaclesBySpace.get(obstacle.space);
-    if (own === undefined) obstaclesBySpace.set(obstacle.space, [obstacle.footprint]);
+    if (own === undefined)
+      obstaclesBySpace.set(obstacle.space, [obstacle.footprint]);
     else own.push(obstacle.footprint);
   }
   const connectorsBySpace = new Map<string, IConnectorGeometry[]>();
@@ -68,9 +69,12 @@ export function floorReader(
     const surfaces = surfacesBySpace.get(space);
     if (surfaces === undefined) return floors;
     let contains: ReturnType<typeof prepareBuiltSpaceContainment> | false | undefined;
-    const obstacles: (readonly IAutoMovieVector3[])[] = obstaclesBySpace.get(space) ?? [];
+    const obstacles: (readonly IAutoMovieVector3[])[] = obstaclesBySpace.get(space) ??
+      [];
     const serving: IConnectorGeometry[] = connectorsBySpace.get(space) ?? [];
-    function raisedRuns(ground: (x: number, z: number) => number): IAutoMovieVector3[][] {
+    function raisedRuns(
+      ground: (x: number, z: number) => number,
+    ): IAutoMovieVector3[][] {
       return serving.flatMap(
         (route: IConnectorGeometry): IAutoMovieVector3[][] =>
           flights(route, ground),
@@ -104,7 +108,8 @@ export function floorReader(
       }
 
       const containsPoint: ReturnType<typeof prepareBuiltSpaceContainment> | false =
-        contains ??= builtSpaceStatesVolume(record) && prepareBuiltSpaceContainment(record);
+        contains ??=
+          builtSpaceStatesVolume(record) && prepareBuiltSpaceContainment(record);
       const ground: (x: number, z: number) => number =
         prepareSurfaceGround(surface);
       const floor: IBuiltRouteFloor = prepareBuiltRouteFloor({

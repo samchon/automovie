@@ -10,8 +10,8 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanCut } from "../../primitives/human/authoring/timing/AutoMovieMotionHumanCut";
 import { AutoMovieMotionHumanFrame } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanFrame";
+import { AutoMovieMotionHumanCut } from "../../primitives/human/authoring/timing/AutoMovieMotionHumanCut";
 import { prepareFieldingAction } from "../motion-compiler/composition/prepareFieldingAction";
 import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import type { IBaseballStance } from "./IBaseballStance";
@@ -57,7 +57,10 @@ export function prepareBaseballPosition(
     if (stance.value === null) return { ...stance, value: null };
     const { phases, base }: NonNullable<typeof stance.value> = stance.value;
     return prepareFieldingAction(context, {
-      type: "stopped", phases, base, parts: [{ ...stance, value: null }],
+      type: "stopped",
+      phases,
+      base,
+      parts: [{ ...stance, value: null }],
     });
   }
   const {
@@ -83,9 +86,14 @@ export function prepareBaseballPosition(
       stance.value,
       params.grounder,
     );
-    return withStanceWarnings(prepareFieldingAction(context, {
-      type: "grounder", stance: stance.value, request, interrupts: baseballInterrupts,
-    }));
+    return withStanceWarnings(
+      prepareFieldingAction(context, {
+        type: "grounder",
+        stance: stance.value,
+        request,
+        interrupts: baseballInterrupts,
+      }),
+    );
   }
   // The catcher's target stays where it is set as the action begins: from
   // the standing pelvis along the root frame (the rig origin's frame, its
@@ -147,13 +155,19 @@ export function prepareBaseballPosition(
       };
   return withContactWarnings(
     prepareFieldingAction(context, {
-      type: "reach", stance: stance.value, glove, bare, interrupts: baseballInterrupts,
+      type: "reach",
+      stance: stance.value,
+      glove,
+      bare,
+      interrupts: baseballInterrupts,
     }),
     stance,
     presented,
   );
 
-  function withStanceWarnings(result: ReturnType<typeof prepareFieldingAction>): ReturnType<typeof prepareFieldingAction> {
+  function withStanceWarnings(
+    result: ReturnType<typeof prepareFieldingAction>,
+  ): ReturnType<typeof prepareFieldingAction> {
     return stance.warnings === undefined
       ? result
       : {

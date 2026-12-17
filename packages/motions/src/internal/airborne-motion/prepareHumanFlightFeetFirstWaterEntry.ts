@@ -103,7 +103,8 @@ export function prepareHumanFlightFeetFirstWaterEntry(
   const { rotation }: ReturnType<typeof turnHumanPosture> = turnHumanPosture(
     direct,
   );
-  if (direct.rotation !== undefined) Object.assign(direct, humanPostureHeadingAngles(rotation));
+  if (direct.rotation !== undefined)
+    Object.assign(direct, humanPostureHeadingAngles(rotation));
   delete direct.rotation;
   direct.root = { x: 0, y: 0, z: 0 };
   const atShape: IAutoMovieResolvedBones = bonesAt(assemble(direct).pose);
@@ -163,7 +164,8 @@ export function prepareHumanFlightFeetFirstWaterEntry(
     ],
   };
   const boundary = admitPatch(delta, path.time);
-  if (boundary !== undefined) return withContactWarnings(boundary, releasePose, solved);
+  if (boundary !== undefined)
+    return withContactWarnings(boundary, releasePose, solved);
 
   const foot: "leftFoot" | "rightFoot" = lowest < FEET_FIRST_WATER_FEET.length / 2
     ? "leftFoot"
@@ -221,13 +223,24 @@ export function prepareHumanFlightFeetFirstWaterEntry(
     );
   }
 
-  function admitPatch(root: IAutoMovieVector3, time: number): ReturnType<typeof feetFirstWaterRefusal> | undefined {
-    if (root.x < shift.x[0] || root.x > shift.x[1] || root.z < shift.z[0] || root.z > shift.z[1])
+  function admitPatch(
+    root: IAutoMovieVector3,
+    time: number,
+  ): ReturnType<typeof feetFirstWaterRefusal> | undefined {
+    if (
+      root.x < shift.x[0] ||
+      root.x > shift.x[1] ||
+      root.z < shift.z[0] ||
+      root.z > shift.z[1]
+    )
       return feetFirstWaterRefusal("reach", "water", { time, point: root }, "the displayed entry markers leave the horizontal water patch", context.offset + time, root);
     return undefined;
   }
 
-  function certifyLineup(hips: IAutoMovieVector3, time: number): ReturnType<typeof feetFirstWaterRefusal> | undefined {
+  function certifyLineup(
+    hips: IAutoMovieVector3,
+    time: number,
+  ): ReturnType<typeof feetFirstWaterRefusal> | undefined {
     // Under downward gravity the smallest hip height on the dry span is at
     // one of its ends (OpenStax University Physics Vol. 1, §4.3). The sum of
     // the rigid link lengths bounds each marker for every joint projection.

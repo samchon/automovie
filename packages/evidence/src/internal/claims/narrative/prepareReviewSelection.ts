@@ -19,7 +19,9 @@ export function prepareReviewSelection(
       .replaceAll("\\", "/")
       .replace(/^(?:\.\/)+/u, "")
       .replace(/^\/+|\/+$/gu, "");
-    const segments: string[] = path === "" || path === "." ? [] : path.split("/");
+    const segments: string[] = path === "" || path === "."
+      ? []
+      : path.split("/");
     let selected: boolean = false;
     let descendant: boolean = false;
     for (const pattern of patterns) {

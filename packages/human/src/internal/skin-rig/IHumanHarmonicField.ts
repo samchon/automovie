@@ -7,7 +7,9 @@ export interface IHumanHarmonicField {
   nodes: readonly number[];
 
   /** Visit edges from free nodes to fixed canonical vertices. */
-  boundary: (visit: (i: number, vertex: number, weight: number) => void) => void;
+  boundary: (
+    visit: (i: number, vertex: number, weight: number) => void,
+  ) => void;
 
   /** Extend one weighted boundary sum to the free nodes. */
   solve: (rhs: Float64Array) => Float64Array;

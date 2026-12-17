@@ -18,7 +18,10 @@ function prepareDistance(
 ): IDistance {
   return prepareHumanPlacedColliderDistance(
     placements,
-    (metres: number, bone: IAutoMovieMotionHumanColliders.IPlaced["bone"]): IAutoMovieMotionHumanColliders.IDistance => ({
+    (
+      metres: number,
+      bone: IAutoMovieMotionHumanColliders.IPlaced["bone"],
+    ): IAutoMovieMotionHumanColliders.IDistance => ({
       distance: metres,
       bone,
     }),

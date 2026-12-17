@@ -8,7 +8,9 @@ import { readQuadrupedTailBars } from "../quadruped-anatomy/readQuadrupedTailBar
  * The rigid tail of a neutral model: the lower of its dock and its far end,
  * its caudal bars lying on one line from the dock out, and their radius.
  */
-export function tailEquineBankArchetype(parts: readonly IAutoMovieModelPart[]): AutoMovieArchetypeEquineBank.ITail {
+export function tailEquineBankArchetype(
+  parts: readonly IAutoMovieModelPart[],
+): AutoMovieArchetypeEquineBank.ITail {
   const bars: IQuadrupedTailBar[] | undefined = readQuadrupedTailBars(parts)?.(
     parts,
   );

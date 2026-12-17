@@ -27,7 +27,10 @@ export function readHumanMeetingWaitSecond(
     props.partner,
   );
   if (!placed.success) {
-    if (context.entity === undefined || placed.errors.some((error): boolean => error.source !== undefined))
+    if (
+      context.entity === undefined ||
+      placed.errors.some((error): boolean => error.source !== undefined)
+    )
       return placed;
     const time: number | undefined = context.entity(props.partner).instant(
       props.event,

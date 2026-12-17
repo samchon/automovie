@@ -6,7 +6,9 @@ import type { IEdge as ISteerAutoMovieCrowdGeometryEdge } from "./IEdge";
  * A convex polygon's edges that have a length, each with its outward normal,
  * turned away from the centroid.
  */
-export function edgesOf(corners: readonly IAutoMovieVector3[]): ISteerAutoMovieCrowdGeometryEdge[] {
+export function edgesOf(
+  corners: readonly IAutoMovieVector3[],
+): ISteerAutoMovieCrowdGeometryEdge[] {
   const m: number = corners.length;
   const cx: number =
     corners.reduce((s: number, c: IAutoMovieVector3): number => s + c.x, 0) /

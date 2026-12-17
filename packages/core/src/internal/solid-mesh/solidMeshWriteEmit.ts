@@ -28,7 +28,8 @@ export function solidMeshWriteEmit(
         }
       },
     );
-    flip = best >= 0 && AutoMovieCoreSolidVector.dot(solidMeshWriteNormal(mesh, triangles[best]!), sign(best)) < 0;
+    flip =
+      best >= 0 && AutoMovieCoreSolidVector.dot(solidMeshWriteNormal(mesh, triangles[best]!), sign(best)) < 0;
   }
   if (flip) {
     for (const triangle of triangles)

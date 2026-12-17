@@ -37,7 +37,9 @@ export function prepareHumanAheadDemands(
     if (uses?.has(prop)) return uses.get(prop);
     uses ??= new Map();
     for (let i: number = ordinal + 1; i < intents.length; ++i) {
-      const playing: IAutoMovieMotionHumanPlaying = readHumanPlaying(intents[i]!);
+      const playing: IAutoMovieMotionHumanPlaying = readHumanPlaying(
+        intents[i]!,
+      );
       if (
         playing.presentation?.prop === prop ||
         playing.demands?.some((demand) => demand.prop === prop) ||
@@ -54,7 +56,10 @@ export function prepareHumanAheadDemands(
     (prop, side) => {
       const readers: IAutoMovieMotionHumanActionContext.Demands[] = [];
       for (const demand of first(prop)?.demands ?? [])
-        if (demand.prop === prop && AutoMovieMotionHumanDominance.hand(context, demand.side) === side) {
+        if (
+          demand.prop === prop &&
+          AutoMovieMotionHumanDominance.hand(context, demand.side) === side
+        ) {
           onPrepare?.();
           const read = demand.prepare(context);
           if (read !== undefined) readers.push(read);

@@ -16,18 +16,18 @@ import type {
   IAutoMovieViewPart,
 } from "@automovie/interface";
 
-import type { IHumanConicLoftResolver } from "../../conic/conic-loft/IHumanConicLoftResolver";
-import { humanConicLoftResolver } from "../../conic/conic-loft/humanConicLoftResolver";
-import type { IHumanBodyConstructionParams } from "../construction-params/IHumanBodyConstructionParams";
-import { humanCalibratedSection } from "../../result/humanCalibratedSection";
 import { AutoMovieHumanConicLoft } from "../../../generation/body/surface/AutoMovieHumanConicLoft";
-import type { IHumanConstructionClusterCache } from "../../construction-cache/IHumanConstructionClusterCache";
-import type { IHumanConstructionPhaseTimer } from "../../construction-cache/IHumanConstructionPhaseTimer";
-import type { IHumanConstructionProfile } from "../../construction-profile/IHumanConstructionProfile";
+import type { IHumanConicLoftResolver } from "../../conic/conic-loft/IHumanConicLoftResolver";
 import type { IHumanSplineRingSampler } from "../../conic/conic-loft/IHumanSplineRingSampler";
+import { humanConicLoftResolver } from "../../conic/conic-loft/humanConicLoftResolver";
 import { prepareHumanSplineRingSampler } from "../../conic/conic-loft/prepareHumanSplineRingSampler";
 import { sampleHumanConicRing } from "../../conic/conic-loft/sampleHumanConicRing";
 import { sliceHumanDomedStations } from "../../conic/conic-loft/sliceHumanDomedStations";
+import type { IHumanConstructionClusterCache } from "../../construction-cache/IHumanConstructionClusterCache";
+import type { IHumanConstructionPhaseTimer } from "../../construction-cache/IHumanConstructionPhaseTimer";
+import type { IHumanConstructionProfile } from "../../construction-profile/IHumanConstructionProfile";
+import { humanCalibratedSection } from "../../result/humanCalibratedSection";
+import type { IHumanBodyConstructionParams } from "../construction-params/IHumanBodyConstructionParams";
 import type { placeHumanAssembly } from "../placement/placeHumanAssembly";
 import type { IHumanConstructionLeaves } from "./IHumanConstructionLeaves";
 
@@ -273,13 +273,7 @@ export function prepareHumanConstructionLeaves(
     } = phaseTimer.measure(
       "leaf.domed",
       (): { readonly stations: number[]; readonly loftBuilt: boolean } =>
-        domed(
-          family,
-          sweptResult.stations,
-          dome,
-          resolver,
-          reusedSweptForDome,
-        ),
+        domed(family, sweptResult.stations, dome, resolver, reusedSweptForDome),
     );
     const domedStations: number[] = domedResult.stations;
     const domedMs: number =
@@ -316,14 +310,12 @@ export function prepareHumanConstructionLeaves(
       profile === undefined ? 0 : performance.now();
     const builtPart: IAutoMovieViewPart = reusedProbePart
       ? foldedResult.probePart!
-      : phaseTimer.measure(
-          "leaf.partBuild",
-          (): IAutoMovieViewPart =>
-            AutoMovieHumanConicLoft.part(
-              partFamily,
-              foldedResult.stations,
-              resolver,
-            ),
+      : phaseTimer.measure("leaf.partBuild", (): IAutoMovieViewPart =>
+          AutoMovieHumanConicLoft.part(
+            partFamily,
+            foldedResult.stations,
+            resolver,
+          ),
         );
     const partMs: number =
       profile === undefined ? 0 : performance.now() - partStart;
@@ -764,7 +756,8 @@ export function prepareHumanConstructionLeaves(
         unchanged: true,
         loftBuilt: false,
       };
-    const windows: [number, number][] = cachedWindows ?? creaseWindowsFor(family);
+    const windows: [number, number][] = cachedWindows ??
+      creaseWindowsFor(family);
     const originFamilyName: string | undefined = twinOrigins.get(family);
     if (windows.length === 0 && originFamilyName !== undefined) {
       const mirroredCache:
@@ -818,9 +811,7 @@ export function prepareHumanConstructionLeaves(
       directSource = directProbe.value;
       const firstS: number = stations[0]!;
       const lastS: number = stations[stations.length - 1]!;
-      const zeroCoef: number[] = new Array<number>(2 * probePart.order).fill(
-        0,
-      );
+      const zeroCoef: number[] = new Array<number>(2 * probePart.order).fill(0);
       let lightChain: IAutoMovieLoftChain = {
         name: probePart.name,
         basis: "spline",

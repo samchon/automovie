@@ -81,7 +81,9 @@ export function prepareHumanBodyFitFit(
   mode: "nearest" | "support" = "nearest",
 ): (
   props: Omit<IAutoMovieMotionHumanBodyFitTypes.IProps, Fixed | "exterior" | "bearing"> & { bearing?: readonly HumanFloorBearing[] },
-  balancePoints?: (bones: IAutoMovieResolvedBones) => readonly IAutoMovieVector3[],
+  balancePoints?: (
+    bones: IAutoMovieResolvedBones,
+  ) => readonly IAutoMovieVector3[],
   opening?: IHumanSupportOpening,
 ) => IAutoMovieMotionHumanBodyFitTypes.IResult {
   const { body }: typeof fixed = fixed;
@@ -164,7 +166,9 @@ export function prepareHumanBodyFitFit(
   }
   return (
     props: Omit<IAutoMovieMotionHumanBodyFitTypes.IProps, Fixed | "exterior" | "bearing"> & { bearing?: readonly HumanFloorBearing[] },
-    balancePoints?: (bones: IAutoMovieResolvedBones) => readonly IAutoMovieVector3[],
+    balancePoints?: (
+      bones: IAutoMovieResolvedBones,
+    ) => readonly IAutoMovieVector3[],
     opening?: IHumanSupportOpening,
   ): IAutoMovieMotionHumanBodyFitTypes.IResult => {
     const { posture }: typeof props = props;
@@ -202,7 +206,9 @@ export function prepareHumanBodyFitFit(
     const activePairs: readonly IHumanFitPairsPair[] = hasSelfContact
       ? pairs.filter(
           (pair: IHumanFitPairsPair): boolean =>
-            !targets.some((t: IAutoMovieMotionHumanBodyFitTypes.ITarget): boolean => {
+            !targets.some((
+              t: IAutoMovieMotionHumanBodyFitTypes.ITarget,
+            ): boolean => {
               if (t.on === undefined) return false;
               const distal: string | undefined =
                 t.bone === "leftFoot"
@@ -227,7 +233,9 @@ export function prepareHumanBodyFitFit(
       activePairs.length === pairs.length
         ? pairRows
         : activePairs.map(
-            (pair: IHumanFitPairsPair): ReturnType<typeof prepareHumanFitPairRow> =>
+            (
+              pair: IHumanFitPairsPair,
+            ): ReturnType<typeof prepareHumanFitPairRow> =>
               pairRows[pairs.indexOf(pair)]!,
           );
     const merit: IHumanBodyFitMeritMerit = opening?.merit ?? prepareHumanBodyFitMerit({
@@ -372,7 +380,8 @@ export function prepareHumanBodyFitFit(
           );
 
     if (floorSimultaneous && initial !== undefined && admitted === undefined) {
-      admitted = support?.(merit, key, stepRows, targets, initial, activeLimits);
+      admitted =
+        support?.(merit, key, stepRows, targets, initial, activeLimits);
       if (admitted === undefined && activeMask !== undefined)
         admitted = support?.(merit, key, stepRows, targets, initial, limits);
     }
@@ -394,7 +403,10 @@ export function prepareHumanBodyFitFit(
     }
 
     const previous: IHumanQuadraticPreparationOwner = {};
-    function linearise(x: Float64Array, e: IEvaluation): ILinearisation["atPrice"] {
+    function linearise(
+      x: Float64Array,
+      e: IEvaluation,
+    ): ILinearisation["atPrice"] {
       // SciPy e29dcb65, optimize/_lsq/lsq_linear.py, lsq_linear. Test the
       // unconstrained minimum first. At the preferred pose the pull is
       // zero. Nonnegative penalties cannot improve on zero violation.
@@ -501,7 +513,9 @@ export function prepareHumanBodyFitFit(
           p: curvature,
           q,
           rows: rows.map(
-            (row: IAutoMovieMotionHumanQuadraticProgram.IRow): IAutoMovieMotionHumanQuadraticProgram.IRow =>
+            (
+              row: IAutoMovieMotionHumanQuadraticProgram.IRow,
+            ): IAutoMovieMotionHumanQuadraticProgram.IRow =>
               row.weight === undefined
                 ? row
                 : {
@@ -633,7 +647,9 @@ export function prepareHumanBodyFitFit(
         closest = pair;
     }
     const feasible: boolean =
-    recovered !== undefined || (exteriorClear && merit.holds(solved.evaluation.misses));
+    recovered !== undefined ||
+      (exteriorClear &&
+      merit.holds(solved.evaluation.misses));
     return {
     posture: r.written,
     ...(bearing.length === 0 ? {} : {

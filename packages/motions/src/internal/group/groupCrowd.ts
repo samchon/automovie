@@ -90,9 +90,12 @@ export function groupCrowd(
           fix: minimumOpen ? "give a positive speed" : "give a nonnegative coefficient",
         });
     }
-  if (diagnostics.length !== 0) return { success: false, value: null, errors: diagnostics };
+  if (diagnostics.length !== 0)
+    return { success: false, value: null, errors: diagnostics };
   const request: IAutoMovieMotionHumanCrowd.IRequest = {
-    goals: (member: IAutoMovieMotionHumanEnsemble.IMember): readonly IAutoMovieVector3[] =>
+    goals: (
+      member: IAutoMovieMotionHumanEnsemble.IMember,
+    ): readonly IAutoMovieVector3[] =>
       props.goals[member.index]!,
     gait: props.gait,
     start: props.start,

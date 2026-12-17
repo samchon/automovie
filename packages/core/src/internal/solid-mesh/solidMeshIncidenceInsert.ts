@@ -29,8 +29,12 @@ export function solidMeshIncidenceInsert(
   segment: IAutoMovieSolidMeshConstraints.ISegment,
   period?: number,
 ): ISolidMeshIncidenceState | null {
-  const a: Readonly<AutoMovieVector2Tuple> | undefined = vertices.get(segment.a);
-  const b: Readonly<AutoMovieVector2Tuple> | undefined = vertices.get(segment.b);
+  const a: Readonly<AutoMovieVector2Tuple> | undefined = vertices.get(
+    segment.a,
+  );
+  const b: Readonly<AutoMovieVector2Tuple> | undefined = vertices.get(
+    segment.b,
+  );
   if (
     a === undefined ||
     b === undefined ||
@@ -54,8 +58,20 @@ export function solidMeshIncidenceInsert(
   const { halves, around, next }: ISolidMeshIncidenceState = state;
   const index: number = halves.length;
   const added: ISolidMeshIncidenceHalfedge[] = [
-    { from: segment.a, to: segment.b, turn: segment.turn, twin: index + 1, end: forward },
-    { from: segment.b, to: segment.a, turn: -segment.turn, twin: index, end: reverse },
+    {
+      from: segment.a,
+      to: segment.b,
+      turn: segment.turn,
+      twin: index + 1,
+      end: forward,
+    },
+    {
+      from: segment.b,
+      to: segment.a,
+      turn: -segment.turn,
+      twin: index,
+      end: reverse,
+    },
   ];
   const ends: [number, Readonly<AutoMovieVector2Tuple>, number][] = [
     [segment.a, a, index],
@@ -74,7 +90,10 @@ export function solidMeshIncidenceInsert(
         solidMeshIncidenceOrder(origin, end(x), end(y)) || x - y,
     );
     for (let k: number = 1; k < list.length; k++)
-      if (solidMeshIncidenceOrder(origin, end(list[k - 1]!), end(list[k]!)) === 0)
+      if (
+        solidMeshIncidenceOrder(origin, end(list[k - 1]!), end(list[k]!)) ===
+        0
+      )
         return null;
     lists.push(list);
   }

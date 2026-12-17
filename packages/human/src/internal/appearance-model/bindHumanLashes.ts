@@ -1,4 +1,8 @@
-import type { IAutoMovieMesh, IAutoMovieMeshMorphTarget, IAutoMovieMeshSkin } from "@automovie/interface";
+import type {
+  IAutoMovieMesh,
+  IAutoMovieMeshMorphTarget,
+  IAutoMovieMeshSkin,
+} from "@automovie/interface";
 
 import type { IHumanLashMesh } from "../eyelashes/IHumanLashMesh";
 import type { IHumanLashSet } from "../eyelashes/IHumanLashSet";
@@ -29,7 +33,10 @@ import type { IHumanLashPart } from "./IHumanLashPart";
  * @param set Lashes of one side.
  * @throws {Error} If the body has no skin.
  */
-export function bindHumanLashes(body: IAutoMovieMesh, set: IHumanLashSet): IHumanLashPart {
+export function bindHumanLashes(
+  body: IAutoMovieMesh,
+  set: IHumanLashSet,
+): IHumanLashPart {
   const skin: IAutoMovieMeshSkin | null = body.skin;
   if (skin === null) throw new Error("Lashes need a skinned body.");
   const current: Float64Array = Float64Array.from(
@@ -62,10 +69,22 @@ export function bindHumanLashes(body: IAutoMovieMesh, set: IHumanLashSet): IHuma
         (a: [number, number], b: [number, number]): number => b[1] - a[1] || a[0] - b[0],
       );
       const kept: [number, number][] = order.slice(0, stride);
-      const total: number = kept.reduce((sum: number, [, weight]: [number, number]): number => sum + weight, 0);
+      const total: number = kept.reduce(
+        (sum: number, [, weight]: [number, number]): number => sum + weight,
+        0,
+      );
       dropped = Math.max(dropped, 1 - total);
-      for (let vertex: number = perLash * lash; vertex < perLash * (lash + 1); ++vertex)
-        kept.forEach(([joint, weight]: [number, number], slot: number): void => {
+      for (
+        let vertex: number = perLash *
+        lash;
+        vertex < perLash * (lash +
+        1);
+        ++vertex
+      )
+        kept.forEach((
+          [joint, weight]: [number, number],
+          slot: number,
+        ): void => {
           boneIndices[stride * vertex + slot] = joint;
           weights[stride * vertex + slot] = weight / total;
         });

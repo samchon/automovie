@@ -59,7 +59,10 @@ export function prepareHumanEyelashes(
       throw new Error("Stale lash skin generation");
     const diagnostics: IHumanLashDiagnostic[] = [];
     const value: IHumanLashSet[] = [];
-    for (const set of [left(pair.left, diagnostics), right(pair.right, diagnostics)])
+    for (
+      const set of
+      [left(pair.left, diagnostics), right(pair.right, diagnostics)]
+    )
       if (set !== undefined) value.push(set);
     return diagnostics.length === 0
       ? { success: true, value }
@@ -68,9 +71,13 @@ export function prepareHumanEyelashes(
 
   function read(): IHumanLashSurface {
     if (surface !== undefined) return surface;
-    const buffers: IPreparedMeshBuffers | undefined = readPreparedMeshBuffers(bodyMesh);
-    const positions: ArrayLike<number> = buffers?.positions ?? bodyMesh.positions;
-    const indices: ArrayLike<number> | null = buffers?.indices ?? bodyMesh.indices;
+    const buffers: IPreparedMeshBuffers | undefined = readPreparedMeshBuffers(
+      bodyMesh,
+    );
+    const positions: ArrayLike<number> = buffers?.positions ??
+      bodyMesh.positions;
+    const indices: ArrayLike<number> | null = buffers?.indices ??
+      bodyMesh.indices;
     if (!indices || indices.length % 3 !== 0 || positions.length % 3 !== 0 ||
         positions.length !== skin.coordinates.length)
       throw new Error("Lash attachment needs an indexed skin with aligned charts");
@@ -81,13 +88,22 @@ export function prepareHumanEyelashes(
 
   function prepare(
     side: "left" | "right",
-  ): (lash: IAutoMovieHumanEyelash, diagnostics: IHumanLashDiagnostic[]) => IHumanLashSet | undefined {
+  ): (
+    lash: IAutoMovieHumanEyelash,
+    diagnostics: IHumanLashDiagnostic[],
+  ) => IHumanLashSet | undefined {
     let placed: IPlaced | IUnplaced | undefined;
     let set: IHumanLashSet | undefined;
-    return (lash: IAutoMovieHumanEyelash, diagnostics: IHumanLashDiagnostic[]): IHumanLashSet | undefined => {
+    return (
+      lash: IAutoMovieHumanEyelash,
+      diagnostics: IHumanLashDiagnostic[],
+    ): IHumanLashSet | undefined => {
       if (!(lash.length >= 0 && lash.length <= 15)) {
         diagnostics.push({
-          side, row: null, path: `$input.lashPair.${side}.length`, vertex: null,
+          side,
+          row: null,
+          path: `$input.lashPair.${side}.length`,
+          vertex: null,
           reason: "the longest lash must be a length from 0 to 15 mm",
         });
         return undefined;
@@ -121,16 +137,31 @@ export function prepareHumanEyelashes(
   function place(side: "left" | "right", length: number): IPlaced | IUnplaced {
     const { positions }: IHumanLashSurface = read();
     if (margins === undefined) {
-      margins = deriveHumanLashMargins(read(), { left: centre("leftEye"), right: centre("rightEye") });
+      margins =
+        deriveHumanLashMargins(read(), { left: centre("leftEye"), right: centre("rightEye") });
       if (profile) ++profile.margins;
     }
     const eye: IHumanLashMargins.ISide = margins[side];
-    if (!eye.success) return { success: false, length, diagnostics: eye.diagnostics };
+    if (!eye.success)
+      return { success: false, length, diagnostics: eye.diagnostics };
     const faults: IHumanLashDiagnostic[] = [];
-    const upper: IHumanLashRow | null = prepareHumanLashRow(eye.upper, positions, law, length / 1000, faults);
-    const lower: IHumanLashRow | null = prepareHumanLashRow(eye.lower, positions, law, length / 1000, faults);
+    const upper: IHumanLashRow | null = prepareHumanLashRow(
+      eye.upper,
+      positions,
+      law,
+      length / 1000,
+      faults,
+    );
+    const lower: IHumanLashRow | null = prepareHumanLashRow(
+      eye.lower,
+      positions,
+      law,
+      length / 1000,
+      faults,
+    );
     if (profile) profile.rows += 2;
-    if (upper === null || lower === null) return { success: false, length, diagnostics: faults };
+    if (upper === null || lower === null)
+      return { success: false, length, diagnostics: faults };
     const rows: readonly [IHumanLashRow, IHumanLashRow] = [upper, lower];
     const all: readonly IHumanLashRoot[] = [...upper.roots, ...lower.roots];
     const used: Set<number> = new Set();
@@ -147,14 +178,19 @@ export function prepareHumanEyelashes(
       rows,
       count: all.length,
       vertices: Uint32Array.from(used).sort((a: number, b: number): number => a - b),
-      sample(current: ArrayLike<number>, out?: IHumanLashShafts): IHumanLashShafts {
+      sample(
+        current: ArrayLike<number>,
+        out?: IHumanLashShafts,
+      ): IHumanLashShafts {
         if (current.length !== positions.length)
           throw new Error("Lash sampling needs the skin generation it was bound to");
         const shafts: IHumanLashShafts = out ?? {
           points: new Float64Array(points),
           planes: new Float64Array(6 * all.length),
         };
-        if (shafts.points.length !== points || shafts.planes.length !== 6 * all.length)
+        if (
+          shafts.points.length !== points || shafts.planes.length !== 6 * all.length
+        )
           throw new RangeError("Lash buffers do not match the set");
         sampleHumanLashShafts(rows, segments, current, shafts);
         return shafts;
@@ -162,7 +198,9 @@ export function prepareHumanEyelashes(
     };
   }
 
-  function centre(bone: "leftEye" | "rightEye"): AutoMovieVector3Tuple | undefined {
+  function centre(
+    bone: "leftEye" | "rightEye",
+  ): AutoMovieVector3Tuple | undefined {
     const frames: IAutoMovieResolvedBone[] = skin.restBones.filter(
       (frame: IAutoMovieResolvedBone): boolean => frame.bone === bone,
     );

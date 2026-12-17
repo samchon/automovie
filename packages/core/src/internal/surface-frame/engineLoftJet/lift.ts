@@ -3,8 +3,8 @@ import type {
   IAutoMovieLoftSurfaceJet,
 } from "@automovie/interface";
 
-import { AutoMovieCoreSolidVector } from "../../../geometry/solid/AutoMovieCoreSolidVector";
 import { AutoMovieCoreSplineCurve } from "../../../geometry/curve/AutoMovieCoreSplineCurve";
+import { AutoMovieCoreSolidVector } from "../../../geometry/solid/AutoMovieCoreSolidVector";
 import type { ILift } from "./ILift";
 import type { SectionJetRow } from "./SectionJetRow";
 import { applyLiftFirstOrder } from "./applyLiftFirstOrder";
@@ -42,5 +42,6 @@ export function lift(
     AutoMovieCoreSolidVector.scale(w0, h[1]![2]),
     AutoMovieCoreSolidVector.scale(w1, h[0]![2]),
   );
-  jet.tt = AutoMovieCoreSolidVector.sum(jet.tt, AutoMovieCoreSolidVector.scale(w0, h[0]![4]));
+  jet.tt =
+    AutoMovieCoreSolidVector.sum(jet.tt, AutoMovieCoreSolidVector.scale(w0, h[0]![4]));
 }

@@ -1,8 +1,8 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import type { IAssemblyContactEvidence } from "./IAssemblyContactEvidence";
-import type { IAssemblyContactRelation } from "./IAssemblyContactRelation";
 import type { IAssemblyContactMeasurement } from "./IAssemblyContactMeasurement";
+import type { IAssemblyContactRelation } from "./IAssemblyContactRelation";
 
 /** Return owned witnesses in declaration order, including for reverse requests. */
 export function reportAssemblyContact(
@@ -14,8 +14,10 @@ export function reportAssemblyContact(
   const { contact, gap, features, resolution } = evidence;
   const { distance, normal, pointA, pointB } = contact;
   const margin: number = relation.type === "join"
-    ? distance + relation.inset : distance - relation.minimum;
-  const ambiguous: boolean = (distance !== 0 && Math.abs(distance) <= resolution) ||
+    ? distance + relation.inset
+    : distance - relation.minimum;
+  const ambiguous: boolean = (distance !== 0 &&
+    Math.abs(distance) <= resolution) ||
     (margin !== 0 && Math.abs(margin) <= resolution);
   function copy(p: IAutoMovieVector3): IAutoMovieVector3 {
     return { ...p };
@@ -24,13 +26,25 @@ export function reportAssemblyContact(
     relation,
     status: "measured",
     resolution,
-    verdict: ambiguous ? "ambiguous" : relation.type === "join"
-      ? distance > 0 ? "missing" : distance < -relation.inset ? "overlap" : "join"
-      : distance < 0 ? "overlap" : distance < relation.minimum ? "shortfall" : "clear",
+    verdict: ambiguous
+      ? "ambiguous"
+      : relation.type === "join"
+        ? distance > 0
+          ? "missing"
+          : distance < -relation.inset
+            ? "overlap"
+            : "join"
+        : distance < 0
+          ? "overlap"
+          : distance < relation.minimum
+            ? "shortfall"
+            : "clear",
     candidate: gap <= (relation.type === "join" ? 0 : relation.minimum),
     contact: {
       distance,
-      normal: reversed ? { x: -normal.x, y: -normal.y, z: -normal.z } : copy(normal),
+      normal: reversed
+        ? { x: -normal.x, y: -normal.y, z: -normal.z }
+        : copy(normal),
       pointA: copy(reversed ? pointB : pointA),
       pointB: copy(reversed ? pointA : pointB),
     },

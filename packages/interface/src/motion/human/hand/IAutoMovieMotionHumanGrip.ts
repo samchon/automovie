@@ -3,25 +3,25 @@ import type { IAutoMovieVector3 } from "../../../geometry/primitive/IAutoMovieVe
 import type { AutoMovieHumanSide } from "../../../human/anatomy/AutoMovieHumanSide";
 import type { AutoMovieGripKind } from "../../../model/AutoMovieGripKind";
 import type { AutoMovieHumanoidRegion } from "../../../skeleton/AutoMovieHumanoidRegion";
-import type { IAutoMovieHumanLimbGoal } from "../body/IAutoMovieHumanLimbGoal";
 import type { IAutoMovieMotionContactFreedom } from "../../contact/IAutoMovieMotionContactFreedom";
 import type { IAutoMovieMotionContactFreedomCylinder } from "../../contact/IAutoMovieMotionContactFreedomCylinder";
 import type { IAutoMovieMotionFrameTarget } from "../../frame/IAutoMovieMotionFrameTarget";
 import type { IAutoMovieMotionFrameTargetSite } from "../../frame/IAutoMovieMotionFrameTargetSite";
 import type { IAutoMovieMotionFrameTargetSurfacePatch } from "../../frame/IAutoMovieMotionFrameTargetSurfacePatch";
-import type { IAutoMovieMotionHumanCustody } from "../custody/IAutoMovieMotionHumanCustody";
+import type { IAutoMovieMotionProfile } from "../../profile/IAutoMovieMotionProfile";
 import type { IAutoMovieMotionHumanDefault } from "../authoring/IAutoMovieMotionHumanDefault";
+import type { IAutoMovieHumanLimbGoal } from "../body/IAutoMovieHumanLimbGoal";
+import type { IAutoMovieMotionHumanCustody } from "../custody/IAutoMovieMotionHumanCustody";
+import type { IAutoMovieMotionHumanPreparedPart } from "../performance/IAutoMovieMotionHumanPreparedPart";
+import type { IAutoMovieMotionHumanPosture } from "../posture/IAutoMovieMotionHumanPosture";
+import type { IAutoMovieMotionHumanReach } from "../reach/IAutoMovieMotionHumanReach";
 import type { IAutoMovieMotionHumanEffectorHand } from "../templates/interaction/IAutoMovieMotionHumanEffectorHand";
+import type { IAutoMovieMotionHumanPhases } from "../timing/IAutoMovieMotionHumanPhases";
 import type { IAutoMovieMotionHumanGraspUse } from "./IAutoMovieMotionHumanGraspUse";
 import type { IAutoMovieMotionHumanGripPress } from "./IAutoMovieMotionHumanGripPress";
 import type { IAutoMovieMotionHumanGripSlide } from "./IAutoMovieMotionHumanGripSlide";
 import type { IAutoMovieMotionHumanGripSwing } from "./IAutoMovieMotionHumanGripSwing";
 import type { IAutoMovieMotionHumanGripTurn } from "./IAutoMovieMotionHumanGripTurn";
-import type { IAutoMovieMotionHumanPhases } from "../timing/IAutoMovieMotionHumanPhases";
-import type { IAutoMovieMotionHumanPosture } from "../posture/IAutoMovieMotionHumanPosture";
-import type { IAutoMovieMotionHumanPreparedPart } from "../performance/IAutoMovieMotionHumanPreparedPart";
-import type { IAutoMovieMotionHumanReach } from "../reach/IAutoMovieMotionHumanReach";
-import type { IAutoMovieMotionProfile } from "../../profile/IAutoMovieMotionProfile";
 
 /**
  * A hand gripping a site and closing on it: which digits close for a grip kind,

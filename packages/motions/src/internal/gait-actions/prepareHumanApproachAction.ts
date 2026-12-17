@@ -14,5 +14,8 @@ import { prepareApproach } from "./prepareApproach";
 export function prepareHumanApproachAction(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanApproach.IParams>,
 ): IAutoMovieResult<IAutoMovieMotionHumanPrepared, IAutoMovieMotionError, IAutoMovieMotionHumanPrepared | null> {
-  return prepareApproach(context, context.params, { interrupts: walkCuts, yields: GAIT_YIELDS });
+  return prepareApproach(context, context.params, {
+    interrupts: walkCuts,
+    yields: GAIT_YIELDS,
+  });
 }

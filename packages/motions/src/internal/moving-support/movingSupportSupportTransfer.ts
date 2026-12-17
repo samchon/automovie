@@ -9,8 +9,8 @@ import type {
 import { AutoMovieMotionHumanPhases } from "../../primitives/human/authoring/index";
 import type { AutoMovieMotionHumanMovingSupport } from "../../templates/carrier/AutoMovieMotionHumanMovingSupport";
 import { admitHumanNumericRange } from "../human-refusal-diagnostics/admitHumanNumericRange";
-import { prepareSupportTransfer } from "./prepareSupportTransfer";
 import { TRANSFER_CUTS } from "./TRANSFER_CUTS";
+import { prepareSupportTransfer } from "./prepareSupportTransfer";
 
 /**
  * Step onto or off a moving deck while remaining upright.

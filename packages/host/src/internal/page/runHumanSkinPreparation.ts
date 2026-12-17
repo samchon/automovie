@@ -1,14 +1,13 @@
+import { AutoMovieCoreSha256DigestPattern } from "@automovie/core";
 import { spawn, type ChildProcess } from "node:child_process";
-import { addAbortListener } from "node:events";
 import { randomUUID } from "node:crypto";
+import { addAbortListener } from "node:events";
 import { mkdir, rm, writeFile } from "node:fs/promises";
 import * as path from "node:path";
 
-import { AutoMovieCoreSha256DigestPattern } from "@automovie/core";
-
-import { abortedHumanSkinPreparation } from "./abortedHumanSkinPreparation";
-import type { IHumanSkinPrepareOutcome } from "./IHumanSkinPrepareOutcome";
 import type { IHumanSkinPreparationProps } from "./IHumanSkinPreparationProps";
+import type { IHumanSkinPrepareOutcome } from "./IHumanSkinPrepareOutcome";
+import { abortedHumanSkinPreparation } from "./abortedHumanSkinPreparation";
 
 /**
  * Prepare one skin archive in a child process, outside the CLI host.
@@ -79,9 +78,7 @@ async function run(
   // The child may hold the whole skin in memory; cap its heap at the memory
   // free when it starts, falling back to Node's default below 512 MiB so a
   // tight environment does not crash V8 on startup.
-  const freeMiB: number = Math.floor(
-    process.availableMemory() / (1024 * 1024),
-  );
+  const freeMiB: number = Math.floor(process.availableMemory() / (1024 * 1024));
   const childArgs: string[] =
     freeMiB >= 512 ? [`--max-old-space-size=${freeMiB}`, bundle] : [bundle];
   // Encode before spawning so an unserializable input cannot orphan a child.
@@ -104,7 +101,9 @@ async function run(
       const stop = (reason: IHumanSkinPrepareOutcome): void => {
         if (failure !== undefined) return;
         failure = reason;
-        if (child.exitCode === null && child.signalCode === null && child.pid !== undefined)
+        if (
+          child.exitCode === null && child.signalCode === null && child.pid !== undefined
+        )
           child.kill("SIGKILL");
         // A descendant can keep inherited pipes open after the child exits.
         child.stdin!.destroy();

@@ -3,7 +3,9 @@ import type { IArchetypeMassArithmeticDyadic } from "./IArchetypeMassArithmeticD
 /**
  * Exact aligned sum; zero terms do not enlarge the alignment span.
  */
-export function addArchetypeMassArithmetic(terms: readonly IArchetypeMassArithmeticDyadic[]): IArchetypeMassArithmeticDyadic {
+export function addArchetypeMassArithmetic(
+  terms: readonly IArchetypeMassArithmeticDyadic[],
+): IArchetypeMassArithmeticDyadic {
   const nonzero: IArchetypeMassArithmeticDyadic[] = terms.filter(
     (term: IArchetypeMassArithmeticDyadic): boolean => term.significand !== 0n,
   );

@@ -17,7 +17,9 @@ import { prepareSelectHumanCustody } from "./prepareSelectHumanCustody";
  * wins ties. A prefix maximum of the ends skips grips that have all let go;
  * the remaining candidates are folded in film order even when they overlap.
  */
-export function prepareSelectFixedHumanCustody(grips: readonly IAutoMovieMotionHumanPerformanceState.IGrip[]): Read {
+export function prepareSelectFixedHumanCustody(
+  grips: readonly IAutoMovieMotionHumanPerformanceState.IGrip[],
+): Read {
   if (grips.length < 2) return prepareSelectHumanCustody(grips);
   const starts: number[] = [];
   const lastEnds: number[] = [];

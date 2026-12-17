@@ -36,7 +36,8 @@ export function prepareHumanBalancePoise(
   );
   if (!atStart.success) return atStart;
   const first: IHumanBalancePoiseSample = atStart.value;
-  if (first.distance === 0) return { success: true, value: { share: first.share, posture: first.posture } };
+  if (first.distance === 0)
+    return { success: true, value: { share: first.share, posture: first.posture } };
   // The engine's Illinois search (Dowell and Jarratt 1971) stops on the
   // residual, a tenth of a millimetre along the axis here, or after a fixed
   // budget, so the result depends only on the family. Each reading solves a
@@ -60,7 +61,11 @@ export function prepareHumanBalancePoise(
   if (!search.success) return search;
   const found: IAutoMovieRootSearch = search.value;
   const argument: IAutoMovieRootSearch["value"] = found.value;
-  if (!found.success && typeof argument !== "number" && argument.type === "bracket")
+  if (
+    !found.success &&
+    typeof argument !== "number" &&
+    argument.type === "bracket"
+  )
     return refuseHumanMotion({
       kind: "base",
       axis: "posture",
@@ -71,7 +76,11 @@ export function prepareHumanBalancePoise(
     }, context.offset);
   const trial: IHumanBalancePoiseSample =
     !found.success || Object.is(argument, latest.share) ? latest : first;
-  if (!found.success || typeof argument !== "number" || Math.abs(trial.distance) > HUMAN_BALANCE_POISE_TOLERANCE)
+  if (
+    !found.success ||
+    typeof argument !== "number" ||
+    Math.abs(trial.distance) > HUMAN_BALANCE_POISE_TOLERANCE
+  )
     return refuseHumanMotion({
       kind: "base",
       axis: "posture",

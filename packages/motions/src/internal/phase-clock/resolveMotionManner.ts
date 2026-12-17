@@ -75,8 +75,16 @@ export function resolveMotionManner(
       random,
       0,
     );
-  const hold: number = tempo * (1 + MOTION_MANNER_HOLD * (manner.effort?.flow ?? 0));
-  if (!(tempo > 0 && Number.isFinite(tempo) && hold > 0 && Number.isFinite(hold)))
+  const hold: number = tempo *
+    (1 +
+    MOTION_MANNER_HOLD * (manner.effort?.flow ??
+    0));
+  if (
+    !(tempo > 0 &&
+    Number.isFinite(tempo) &&
+    hold > 0 &&
+    Number.isFinite(hold))
+  )
     return {
       ...refuseHumanMotion({
         kind: "parameter",

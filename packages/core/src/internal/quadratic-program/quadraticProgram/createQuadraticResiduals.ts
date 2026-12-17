@@ -2,7 +2,9 @@ import type { IQuadraticResiduals } from "./IQuadraticResiduals";
 import type { QuadraticData } from "./QuadraticData";
 
 /** Allocate the residual buffers of a program's sizes. */
-export function createQuadraticResiduals({ n, m }: QuadraticData): IQuadraticResiduals {
+export function createQuadraticResiduals(
+  { n, m }: QuadraticData,
+): IQuadraticResiduals {
   return {
     gradient: new Float64Array(2 * n),
     constraints: new Float64Array(2 * m),

@@ -10,7 +10,9 @@ import { preparePhysicalShapeBoundsLowest } from "../physical-bounds/preparePhys
 
 export function preparePhysicalSwingReferenceHang(
   fixed: Pick<AutoMovieCorePhysicalSwingReference.IHangInput, "profile" | "carriers">,
-): (moment: Omit<AutoMovieCorePhysicalSwingReference.IHangInput, "profile" | "carriers">) => number {
+): (
+  moment: Omit<AutoMovieCorePhysicalSwingReference.IHangInput, "profile" | "carriers">,
+) => number {
   // Each carrier's shapes' lowest points; none for one that is no segment.
   const carriers: ((pose: IAutoMovieRigidTransform) => number)[][] =
     fixed.carriers.map(
@@ -45,7 +47,9 @@ export function preparePhysicalSwingReferenceHang(
     }
     return lowest === Infinity ? 0 : endpoint.y - lowest;
   }
-  return (moment: Omit<AutoMovieCorePhysicalSwingReference.IHangInput, "profile" | "carriers">): number =>
+  return (
+    moment: Omit<AutoMovieCorePhysicalSwingReference.IHangInput, "profile" | "carriers">,
+  ): number =>
     Math.max(
       0,
       below(moment.planned, moment.endpoint) -

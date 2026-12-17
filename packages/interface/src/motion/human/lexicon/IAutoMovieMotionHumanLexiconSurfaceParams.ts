@@ -1,6 +1,6 @@
 import type { IAutoMovieMotionHumanMedium } from "../templates/interaction/IAutoMovieMotionHumanMedium";
-import type { IAutoMovieMotionHumanPlayground } from "../templates/performance/IAutoMovieMotionHumanPlayground";
 import type { IAutoMovieMotionHumanSurface } from "../templates/interaction/IAutoMovieMotionHumanSurface";
+import type { IAutoMovieMotionHumanPlayground } from "../templates/performance/IAutoMovieMotionHumanPlayground";
 
 /**
  * Open inputs for the ice, snow, board, playground and medium-walk laws in the

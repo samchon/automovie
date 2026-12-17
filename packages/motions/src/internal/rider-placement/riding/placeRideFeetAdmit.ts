@@ -43,7 +43,11 @@ export function placeRideFeetAdmit(
   for (let index: number = 0; index <= sampleCount; ++index) {
     const t: number = start + (length * index) / sampleCount;
     const sample: IRideFootSample = read(t);
-    const placed: readonly IAutoMovieRigidTransform[] = frames.read(index, t, sample.posture);
+    const placed: readonly IAutoMovieRigidTransform[] = frames.read(
+      index,
+      t,
+      sample.posture,
+    );
     const filmT: number = context.offset + t;
     for (const [slot, { foot, socket }] of supports.entries()) {
       const bone: IAutoMovieRigidTransform = placed[slot]!;

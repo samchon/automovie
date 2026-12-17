@@ -11,5 +11,7 @@ export interface IFootCommandFrame {
   support: IAutoMovieMotionHumanContactWindow.ISupport;
   input?: IAutoMovieMotionHumanPreparedInput;
   opening?: IAutoMovieRigidTransform;
-  at?(t: number): IAutoMovieResult<IAutoMovieRigidTransform, IAutoMovieMotionError, null>;
+  at?(
+    t: number,
+  ): IAutoMovieResult<IAutoMovieRigidTransform, IAutoMovieMotionError, null>;
 }

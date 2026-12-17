@@ -51,7 +51,13 @@ export namespace AutoMovieHumanNativeRadialContact {
   /**
    * The seed of a cutter line `line(s)`, s from `from` to `to` in material mm, entering `host`, scanned at `samples` equal steps.
    */
-  export function seed(line: (s: number) => readonly number[], from: number, to: number, host: IHost, samples: number | undefined = undefined): IResult {
+  export function seed(
+    line: (s: number) => readonly number[],
+    from: number,
+    to: number,
+    host: IHost,
+    samples: number | undefined = undefined,
+  ): IResult {
     return humanNativeRadialContactSeed(line, from, to, host, samples);
   }
 }

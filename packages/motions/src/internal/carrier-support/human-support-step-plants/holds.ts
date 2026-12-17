@@ -10,7 +10,10 @@ import { local as humanSupportStepPlantsLocal } from "./local";
  * Parameter point: The point.
  * Returns: Whether it bears it.
  */
-export function holds(surface: IHumanSupportStepPlantsSurface, point: IAutoMovieVector3): boolean {
+export function holds(
+  surface: IHumanSupportStepPlantsSurface,
+  point: IAutoMovieVector3,
+): boolean {
   const at: IAutoMovieVector3 = humanSupportStepPlantsLocal(surface, point);
   return (
     Math.abs(at.x) <= surface.width / 2 &&

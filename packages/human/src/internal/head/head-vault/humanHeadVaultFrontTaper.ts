@@ -18,7 +18,9 @@ import type {
  *   skull's centre, length and breadth, the vault exponent and the frontal width.
  * @returns `k`, held so the front half's width stays at least a fifth of the vault's.
  */
-export function humanHeadVaultFrontTaper(plan: IAutoMovieHumanHeadLayout): number {
+export function humanHeadVaultFrontTaper(
+  plan: IAutoMovieHumanHeadLayout,
+): number {
   const m: IAutoMovieHumanHeadLandmarks = plan.landmarks;
 
   // At the glabella's height the front apex is the glabella and the axis the

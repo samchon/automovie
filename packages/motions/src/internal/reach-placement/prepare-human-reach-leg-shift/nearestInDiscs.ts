@@ -14,7 +14,11 @@ export function nearestInDiscs(
   const discs: IReachDisc[] = [first, second, ...others];
   let best: IAutoMovieVector3 | undefined;
   let distance: number = Infinity;
-  function consider(point: IAutoMovieVector3, a: IReachDisc, b?: IReachDisc): void {
+  function consider(
+    point: IAutoMovieVector3,
+    a: IReachDisc,
+    b?: IReachDisc,
+  ): void {
     const norm: number = AutoMovieCoreVector3.length(point);
     if (norm >= distance) return;
     for (const disc of discs)

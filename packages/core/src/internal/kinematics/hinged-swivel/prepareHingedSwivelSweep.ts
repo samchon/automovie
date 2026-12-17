@@ -23,9 +23,13 @@ import type { IHingedSwivelSweptBranch } from "./IHingedSwivelSweptBranch";
  */
 export function prepareHingedSwivelSweep<T>(
   fixed: IHingedSwivelSweepFixed<T>,
-): (branches: readonly IHingedSwivelSweptBranch<T>[]) => IHingedSwivelSweepResult<T> {
+): (
+  branches: readonly IHingedSwivelSweptBranch<T>[],
+) => IHingedSwivelSweepResult<T> {
   const { better, refine, certified }: IHingedSwivelSweepFixed<T> = fixed;
-  return (branches: readonly IHingedSwivelSweptBranch<T>[]): IHingedSwivelSweepResult<T> => {
+  return (
+    branches: readonly IHingedSwivelSweptBranch<T>[],
+  ): IHingedSwivelSweepResult<T> => {
     let chosen: T | null = null;
     let skipped: boolean = false;
     let opening: boolean = true;
@@ -70,7 +74,8 @@ export function prepareHingedSwivelSweep<T>(
         if (better(before, at) || better(after, at)) continue;
         if (!better(at, before) && !better(at, after)) continue;
         const least: T =
-          branch.refined[step] ?? refine(branch.probe, step * HINGED_SWIVEL_SWEEP_STEP);
+          branch.refined[step] ??
+            refine(branch.probe, step * HINGED_SWIVEL_SWEEP_STEP);
         branch.refined[step] = least;
         if (better(least, chosen)) chosen = least;
       }

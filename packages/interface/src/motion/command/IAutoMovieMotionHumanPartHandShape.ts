@@ -1,7 +1,9 @@
 import type { IAutoMovieMotionHumanHand } from "../human/hand/IAutoMovieMotionHumanHand";
 
 /** Shape a hand over the specified part of the action. */
-export interface IAutoMovieMotionHumanPartHandShape<Instant extends string = string> {
+export interface IAutoMovieMotionHumanPartHandShape<
+  Instant extends string = string,
+> {
   /** Bind this operation after the preceding commands have run. */
   readonly type: "handShape";
 

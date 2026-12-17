@@ -14,8 +14,10 @@ export function holdingSide(
   context: IAutoMovieMotionHumanActionContext,
   prop: string,
 ): IAutoMovieResult<AutoMovieHumanSide, IAutoMovieMotionError, null> {
-  if (context.entry.holds.left === prop) return { success: true, value: "left" };
-  if (context.entry.holds.right === prop) return { success: true, value: "right" };
+  if (context.entry.holds.left === prop)
+    return { success: true, value: "left" };
+  if (context.entry.holds.right === prop)
+    return { success: true, value: "right" };
   return refuseHumanMotion(
     {
       kind: "affordance",

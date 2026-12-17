@@ -43,40 +43,48 @@ export function ledgeShimmy(
   );
   if (!clock.success) return clock;
   const phases: IAutoMovieMotionHumanPhases<ShimmyInstant> = clock.value;
-  const prepared: ReturnType<typeof prepareLedgeShimmy> = prepareLedgeShimmy(context, {
-    clocks: [phases],
-    operands: [{ type: "support", props: {
-      contacts: [
+  const prepared: ReturnType<typeof prepareLedgeShimmy> = prepareLedgeShimmy(
+    context,
+    {
+      clocks: [phases],
+      operands: [
         {
-          effector: GRIP[lead],
-          target: grips[lead],
-          kind: "grip",
-          end: "leadRelease",
-        },
-        {
-          effector: GRIP[follow],
-          target: grips[follow],
-          kind: "grip",
-          end: "followRelease",
-        },
-        {
-          effector: GRIP[lead],
-          target: next[lead],
-          kind: "grip",
-          start: "leadGrip",
-        },
-        {
-          effector: GRIP[follow],
-          target: next[follow],
-          kind: "grip",
-          start: "arrived",
+          type: "support",
+          props: {
+            contacts: [
+              {
+                effector: GRIP[lead],
+                target: grips[lead],
+                kind: "grip",
+                end: "leadRelease",
+              },
+              {
+                effector: GRIP[follow],
+                target: grips[follow],
+                kind: "grip",
+                end: "followRelease",
+              },
+              {
+                effector: GRIP[lead],
+                target: next[lead],
+                kind: "grip",
+                start: "leadGrip",
+              },
+              {
+                effector: GRIP[follow],
+                target: next[follow],
+                kind: "grip",
+                start: "arrived",
+              },
+            ],
+            balance: "free",
+            ends: "hanging",
+          },
         },
       ],
-      balance: "free",
-      ends: "hanging",
-    } }],
-    interrupts: LEDGE_SHIMMY_CUTS,
-  });
+      interrupts: LEDGE_SHIMMY_CUTS,
+    },
+  );
   return clock.warnings === undefined
     ? prepared
     : {

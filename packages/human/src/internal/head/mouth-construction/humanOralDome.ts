@@ -29,7 +29,9 @@ export function humanOralDome(
   const lowerFornix: number = centre - down - mucosa;
   const upperEdge: number = upper.neck[1] + upper.axis[1] * upper.crown.height;
   const top: number =
-    Math.max(labialAt(upper, upperFornix), labialAt(upper, upperEdge)) + mucosa + clearance;
+    Math.max(labialAt(upper, upperFornix), labialAt(upper, upperEdge)) +
+      mucosa +
+      clearance;
   return {
     top,
     middle: centre + (up - down) / 2,

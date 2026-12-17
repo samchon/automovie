@@ -33,8 +33,12 @@ export function prepareSoftBodySurfaceGeometry(
 ): (
   state: IAutoMovieSoftBodySurfaceGeometry.IProps["state"],
 ) => IAutoMovieSoftBodySurface {
-  const count: number = "particles" in domain ? domain.masses.length : softBodyParticleCount(domain);
-  const draw: number[] | null = "particles" in domain ? domain.particles.slice() : null;
+  const count: number = "particles" in domain
+    ? domain.masses.length
+    : softBodyParticleCount(domain);
+  const draw: number[] | null = "particles" in domain
+    ? domain.particles.slice()
+    : null;
   const id: string = domain.id;
   let uvs: number[];
   let indices: number[];
@@ -56,7 +60,9 @@ export function prepareSoftBodySurfaceGeometry(
     indices = domain.indices.slice();
   }
   // Shared particles contribute one normal across distinct UV charts.
-  const physical: number[] = draw ? indices.map((i: number): number => draw[i]!) : indices;
+  const physical: number[] = draw
+    ? indices.map((i: number): number => draw[i]!)
+    : indices;
   const triangles: [number, number, number][] = [];
   for (let at: number = 0; at < indices.length; at += 3)
     triangles.push([
@@ -71,14 +77,17 @@ export function prepareSoftBodySurfaceGeometry(
   function expand(values: number[]): number[] {
     if (draw === null) return values;
     const out: number[] = [];
-    for (const p of draw) out.push(values[3 * p]!, values[3 * p + 1]!, values[3 * p + 2]!);
+    for (const p of draw)
+      out.push(values[3 * p]!, values[3 * p + 1]!, values[3 * p + 2]!);
     return out;
   }
 
   return (
     state: IAutoMovieSoftBodySurfaceGeometry.IProps["state"],
   ): IAutoMovieSoftBodySurface => {
-    const positions: number[] = draw ? state.positions : state.positions.slice();
+    const positions: number[] = draw
+      ? state.positions
+      : state.positions.slice();
     const accumulated: Float64Array<ArrayBuffer> = new Float64Array(count * 3);
     for (const triangle of triangles) {
       const [a, b, c]: [number, number, number] = triangle;
@@ -137,7 +146,10 @@ export function prepareSoftBodySurfaceGeometry(
         normals: expand(normals),
         ...(draw ? {
           physicalVertices: {
-            sources: Array.from({ length: count }, (_: unknown, particle: number): IAutoMovieMeshPhysicalSource =>
+            sources: Array.from({ length: count }, (
+              _: unknown,
+              particle: number,
+            ): IAutoMovieMeshPhysicalSource =>
               ({ domain: id, id: particle })),
             vertices: draw.slice(),
           },

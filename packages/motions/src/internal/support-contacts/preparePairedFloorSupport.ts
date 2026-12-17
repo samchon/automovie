@@ -39,7 +39,9 @@ export function preparePairedFloorSupport(
   const vector: ReturnType<typeof prepareHumanFitVariablesVector> =
     prepareHumanFitVariablesVector(HUMAN_FIT_VARIABLES_BODY);
   const halfFits: Map<number, ReturnType<typeof prepareHumanBodyFitFit>> = new Map();
-  function halfFitFor(forward: IAutoMovieVector3): ReturnType<typeof prepareHumanBodyFitFit> {
+  function halfFitFor(
+    forward: IAutoMovieVector3,
+  ): ReturnType<typeof prepareHumanBodyFitFit> {
     const mask: number = (forward.x !== 0 ? 1 : 0) | (forward.z !== 0 ? 2 : 0);
     let fit: ReturnType<typeof prepareHumanBodyFitFit> | undefined = halfFits.get(
       mask,
@@ -65,7 +67,10 @@ export function preparePairedFloorSupport(
   }
   return (preferred, from, contacts, targets, bearing, merit) => {
     const placed: readonly IPlacedContact[] = contacts.map(
-      (contact: IAutoMovieMotionHumanSupport.IContact, i: number): IPlacedContact => ({
+      (
+        contact: IAutoMovieMotionHumanSupport.IContact,
+        i: number,
+      ): IPlacedContact => ({
         contact,
         target: targets[i]!,
       }),

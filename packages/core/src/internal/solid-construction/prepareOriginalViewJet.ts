@@ -18,13 +18,6 @@ import { refuseGeometry } from "../geometry-result/refuseGeometry";
 import { loftWorldJet } from "../view-loft-inputs/loftWorldJet";
 import { readOriginalViewJetFrameRows } from "./readOriginalViewJetFrameRows";
 
-interface IPreparedOriginalViewStation {
-  readonly rows: number[][];
-  readonly sampler: IAutoMovieLoftSectionNative.Reader<IAutoMovieLoftSectionJet>;
-}
-
-const STATION_CACHE_LIMIT: number = 8;
-
 /**
  * Bind an immutable original source and axis to a world jet reader that caches
  * station-level view reads, axis frames, and native section samplers across
@@ -179,3 +172,10 @@ export function prepareOriginalViewJet(
     };
   };
 }
+
+interface IPreparedOriginalViewStation {
+  readonly rows: number[][];
+  readonly sampler: IAutoMovieLoftSectionNative.Reader<IAutoMovieLoftSectionJet>;
+}
+
+const STATION_CACHE_LIMIT: number = 8;

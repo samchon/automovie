@@ -44,5 +44,8 @@ export interface IPrepareHumanClearanceCrownOpeningProps {
   ) => (ratio: number) => IAutoMovieMotionHumanPosture;
 
   /** Refuse a sample even a whole bow leaves over the top by `excess`. */
-  refuse: (t: number, excess: number) => IAutoMovieResult.IFailure<null, IAutoMovieMotionError>;
+  refuse: (
+    t: number,
+    excess: number,
+  ) => IAutoMovieResult.IFailure<null, IAutoMovieMotionError>;
 }

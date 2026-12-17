@@ -98,7 +98,8 @@ export function crossingEquineLateral(
     const share: number = span.entered(middle);
     const pair: IEquineLateralPair = front ? fore : hind;
     const lateral: number =
-      Math.abs(travel) * Math.sin(Math.abs(window.yaw * share) / DEGREES_PER_RADIAN);
+      Math.abs(travel) *
+        Math.sin(Math.abs(window.yaw * share) / DEGREES_PER_RADIAN);
     return {
       toward: window.yaw < 0 ? 1 : -1,
       shift: share * Math.max(0, pair.width - lateral + 2 * pair.radius),

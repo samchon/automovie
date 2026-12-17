@@ -260,7 +260,8 @@ export function prepareArmWrestleRole(
     const grip = share((t - atSet) / timing.ready) * (1 - back);
     const joints = { ...posed.joints };
     for (const { bone, from, change } of digits)
-      joints[bone] = [from[0] + grip * change.x, from[1] + grip * change.y, from[2] + grip * change.z];
+      joints[bone] =
+        [from[0] + grip * change.x, from[1] + grip * change.y, from[2] + grip * change.z];
     const arm = t < atSet
       ? {
           point: t < atSet / 2
@@ -308,9 +309,16 @@ export function prepareArmWrestleRole(
         reason: "the asked turn moves the displayed elbow off its planted table support",
         fix: "reduce the pin angle or bring the seated arms nearer the support faces",
       }, filmTime, reached));
-    const distance: number = AutoMovieCoreVector3.distance(hand.worldPosition, wristGoal.point);
-    const attitude: number = AutoMovieCoreQuaternion.angle(hand.worldRotation, wristGoal.rotation) * 180 / Math.PI;
-    if (distance > AutoMovieCoreFilmTolerance.SITE || attitude > AutoMovieCoreFilmTolerance.SITE_ATTITUDE)
+    const distance: number = AutoMovieCoreVector3.distance(
+      hand.worldPosition,
+      wristGoal.point,
+    );
+    const attitude: number = AutoMovieCoreQuaternion.angle(hand.worldRotation, wristGoal.rotation) * 180 /
+      Math.PI;
+    if (
+      distance > AutoMovieCoreFilmTolerance.SITE ||
+      attitude > AutoMovieCoreFilmTolerance.SITE_ATTITUDE
+    )
       findings.push(finding({
         kind: "reach", axis: "clasp", value: partner,
         reason: `the displayed hand misses the paired clasp by ${distance} m and ${attitude} degrees`,
@@ -323,7 +331,8 @@ export function prepareArmWrestleRole(
     (key: number): IAutoMovieMotionError[] =>
       verify(read(resolve(posture(key)).pose), key, context.offset + key),
   );
-  if (refused.length > 0) return withContactWarnings({ success: false, value: null, errors: refused }, met, clock);
+  if (refused.length > 0)
+    return withContactWarnings({ success: false, value: null, errors: refused }, met, clock);
   const plan: IAutoMovieMotionHumanActionPlan = {
     base: context.entry.base,
     end,
@@ -338,12 +347,16 @@ export function prepareArmWrestleRole(
         start: go / end, end: release / end },
     ],
     posture,
-    verifyDisplayed: (prepare, interval = { start: context.offset, end: context.offset + end }): IAutoMovieMotionError[] => {
+    verifyDisplayed: (
+      prepare,
+      interval = { start: context.offset, end: context.offset + end },
+    ): IAutoMovieMotionError[] => {
       const displayed = prepare(["rightLowerArm", "rightHand"]);
       const findings: IAutoMovieMotionError[] = [];
       for (const key of keys) {
         const at = interval.start + key;
-        if (at <= interval.end) findings.push(...verify(displayed(at), key, at));
+        if (at <= interval.end)
+          findings.push(...verify(displayed(at), key, at));
       }
       return findings;
     },
@@ -370,7 +383,9 @@ export function prepareArmWrestleRole(
     );
   }
 
-  function refuse(props: IHumanMotionAbortProps): IAutoMovieResult.IFailure<null, IAutoMovieMotionError> {
+  function refuse(
+    props: IHumanMotionAbortProps,
+  ): IAutoMovieResult.IFailure<null, IAutoMovieMotionError> {
     return { success: false, value: null, errors: [finding(props)] };
   }
 
@@ -391,5 +406,7 @@ export function prepareArmWrestleRole(
 }
 
 function isRightHand(bone: AutoMovieHumanoidBone): boolean {
-  return bone === "rightHand" || (bone.startsWith("right") && HUMAN_ARM_CLEARANCE_DIGITS.test(bone));
+  return bone === "rightHand" ||
+    (bone.startsWith("right") &&
+    HUMAN_ARM_CLEARANCE_DIGITS.test(bone));
 }

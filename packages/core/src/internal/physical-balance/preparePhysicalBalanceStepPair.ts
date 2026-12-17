@@ -76,7 +76,11 @@ export function preparePhysicalBalanceStepPair(
         z: xi.z - lead.position.z,
       };
       const gap: number = Math.hypot(aim.x, aim.z);
-      if (gap <= input.maximumStep && preparePhysicalBalanceExcess(after(aim))(xi) <= 0) return aim;
+      if (
+        gap <= input.maximumStep &&
+        preparePhysicalBalanceExcess(after(aim))(xi) <= 0
+      )
+        return aim;
       const toward: IAutoMovieVector3 =
         gap > 0
           ? { x: aim.x / gap, y: 0, z: aim.z / gap }
@@ -100,7 +104,10 @@ export function preparePhysicalBalanceStepPair(
       landing = diverge(omega * until(distance));
       travel = place(landing);
       distance = Math.hypot(travel.x, travel.z);
-      if (Math.hypot(travel.x - before.x, travel.z - before.z) <= PHYSICAL_BALANCE_SETTLED_DISTANCE)
+      if (
+        Math.hypot(travel.x - before.x, travel.z - before.z) <=
+        PHYSICAL_BALANCE_SETTLED_DISTANCE
+      )
         break;
     }
     const violation: number = preparePhysicalBalanceExcess(after(travel))(

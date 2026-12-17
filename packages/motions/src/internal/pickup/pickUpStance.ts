@@ -69,7 +69,8 @@ export function pickUpStance(
   // lowering's own reach (`pickUpPosture`), turned toward the grasp the
   // stance finds, or, standing, stepped one step toward it.
   const standing: boolean = context.entry.base.kind === "standing";
-  const arm: number = context.body.measure.upperArm + context.body.measure.forearm;
+  const arm: number = context.body.measure.upperArm +
+    context.body.measure.forearm;
   const entry: IPickUpPostureStance = humanReachStanceEntered(
     context.entry.posture,
   );
@@ -78,23 +79,19 @@ export function pickUpStance(
     ? preparePickUpStanceArm(context, side, authored, lift)
     : undefined;
   return settle(
-    humanReachStanceChoose<IPickUpSearchSearched>(
-      context,
-      side,
-      {
-        lower: authored.point,
-        nearer: [undefined],
-        get wristReaches(): readonly number[] | undefined {
-          if (!standing || closure !== undefined) return undefined;
-          return NEARER.map((ratio: number): number => ratio * arm);
-        },
-        entry: { stance: entry, result: entered },
-        probe: seek,
-        toward: (found): IAutoMovieVector3 => found.chosen.wrist.point,
-        reaches: (found: IPickUpSearchSearched): boolean => found.withinReach,
-        ...(admit === undefined ? {} : { admit, stagger: arm }),
+    humanReachStanceChoose<IPickUpSearchSearched>(context, side, {
+      lower: authored.point,
+      nearer: [undefined],
+      get wristReaches(): readonly number[] | undefined {
+        if (!standing || closure !== undefined) return undefined;
+        return NEARER.map((ratio: number): number => ratio * arm);
       },
-    ),
+      entry: { stance: entry, result: entered },
+      probe: seek,
+      toward: (found): IAutoMovieVector3 => found.chosen.wrist.point,
+      reaches: (found: IPickUpSearchSearched): boolean => found.withinReach,
+      ...(admit === undefined ? {} : { admit, stagger: arm }),
+    }),
   );
 
   /**
@@ -126,7 +123,8 @@ export function pickUpStance(
         : { success: true, value: offered, warnings };
     }
     const lowered: IPickUpPostureStance | null = chosen.stance;
-    const found: IPickUpSearchSearched = chosen.tested ?? seek(lowered!, chosen.before);
+    const found: IPickUpSearchSearched = chosen.tested ??
+      seek(lowered!, chosen.before);
 
     // Where the lift is still out of reach of every freedom of the body, the
     // step is taken for the grasp and the lift together.
@@ -205,6 +203,9 @@ export function pickUpStance(
       last = whole;
       source = whole.found;
     }
-    return accepted({ ...(last ?? { found, lowered }), raise: PICK_UP_LIFT_ARM });
+    return accepted({
+      ...(last ?? { found, lowered }),
+      raise: PICK_UP_LIFT_ARM,
+    });
   }
 }

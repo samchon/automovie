@@ -43,8 +43,6 @@ import { HUMAN_FOOT_SOCKETS } from "../foot-support/HUMAN_FOOT_SOCKETS";
 import { humanFootHeading } from "../foot-support/humanFootHeading";
 import { humanFootHeadingPitch } from "../foot-support/humanFootHeadingPitch";
 import { humanFootRoll } from "../foot-support/humanFootRoll";
-import { compileMotionTranslation } from "../motion-compiler/demand/compileMotionTranslation";
-import type { IMotionDemand } from "../motion-compiler/demand/IMotionDemand";
 import { prepareHumanFootLowest } from "../foot-support/prepareHumanFootLowest";
 import { prepareHumanFootRotation } from "../foot-support/prepareHumanFootRotation";
 import { prepareHumanFootSwing } from "../foot-support/prepareHumanFootSwing";
@@ -58,6 +56,8 @@ import { WALK_REACH_FADE } from "../locomotion/WALK_REACH_FADE";
 import { WALK_REACH_SHORT_KNEE } from "../locomotion/WALK_REACH_SHORT_KNEE";
 import { prepareWalkLegLean } from "../locomotion/prepareWalkLegLean";
 import { prepareWalkReachShort } from "../locomotion/prepareWalkReachShort";
+import type { IMotionDemand } from "../motion-compiler/demand/IMotionDemand";
+import { compileMotionTranslation } from "../motion-compiler/demand/compileMotionTranslation";
 import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import {
   prepareLiveHumanLegGoal as prepareHumanLegGoal,
@@ -109,9 +109,13 @@ export function prepareHumanFootwork<Instant extends string>(
       fix: "plant both feet before opening the footwork",
     }, context.offset + start, entry.posture.root);
 
-  function enteredTracks(through: number): IAutoMovieMotionHumanPreparedTrack[] {
+  function enteredTracks(
+    through: number,
+  ): IAutoMovieMotionHumanPreparedTrack[] {
     return entered.tracks.map(
-      (track: IAutoMovieMotionHumanPreparedTrack): IAutoMovieMotionHumanPreparedTrack =>
+      (
+        track: IAutoMovieMotionHumanPreparedTrack,
+      ): IAutoMovieMotionHumanPreparedTrack =>
         through >= track.end ? track : { ...track, end: through },
     );
   }
@@ -143,11 +147,13 @@ export function prepareHumanFootwork<Instant extends string>(
     start,
     end,
   );
-  if (!shifting.success) return withContactWarnings({ ...shifting, value: entryAt }, depthReader);
+  if (!shifting.success)
+    return withContactWarnings({ ...shifting, value: entryAt }, depthReader);
   const weight: readonly AutoMovieCoreMotionKeyCurve.IKey[] = shifting.value;
   const shareReader: ReturnType<typeof prepareHumanKeyReader> =
     prepareHumanKeyReader({ type: "scalar", keys: weight }, context);
-  if (!shareReader.success) return withContactWarnings({ ...shareReader, value: entryAt }, depthReader);
+  if (!shareReader.success)
+    return withContactWarnings({ ...shareReader, value: entryAt }, depthReader);
   const shareAt: (t: number) => readonly number[] = shareReader.value.at;
   const times: readonly number[] = [...new Set([
     start, end,
@@ -174,7 +180,8 @@ export function prepareHumanFootwork<Instant extends string>(
     const sampled: IAutoMovieResult<IAutoMovieRigidTransform, IAutoMovieMotionError, null> = frame === undefined
       ? { success: true, value: WORLD }
       : frame.at(time);
-    if (!sampled.success) return withContactWarnings({ ...sampled, value: entryAt }, { warnings });
+    if (!sampled.success)
+      return withContactWarnings({ ...sampled, value: entryAt }, { warnings });
     warnings.push(...(sampled.warnings ?? []));
     frames.set(time, sampled.value);
   }
@@ -199,9 +206,11 @@ export function prepareHumanFootwork<Instant extends string>(
     return { ...parameter("lift", clearance, "a swing needs positive sole clearance", "give the swing positive clearance or author a slide"), value: entryAt };
 
   const left: ReturnType<typeof prepareFoot> = prepareFoot("left");
-  if (!left.success) return withContactWarnings({ ...left, value: entryAt }, { warnings });
+  if (!left.success)
+    return withContactWarnings({ ...left, value: entryAt }, { warnings });
   const right: ReturnType<typeof prepareFoot> = prepareFoot("right");
-  if (!right.success) return withContactWarnings({ ...right, value: entryAt }, { warnings });
+  if (!right.success)
+    return withContactWarnings({ ...right, value: entryAt }, { warnings });
   const feet: Record<AutoMovieHumanSide, IFoot> = {
     left: left.value,
     right: right.value,
@@ -249,9 +258,12 @@ export function prepareHumanFootwork<Instant extends string>(
       if (position.length < 2)
         return withContactWarnings({ ...key, value: entryAt }, { warnings });
       errors.push(...key.errors);
-      const last: AutoMovieCoreMotionKeyCurve.IVectorKey = position[position.length - 1]!;
+      const last: AutoMovieCoreMotionKeyCurve.IVectorKey = position[position.length -
+        1]!;
       window.end = last.time;
-      position[position.length - 1] = { type: "stop", time: last.time, value: last.value };
+      position[position.length -
+        1] =
+        { type: "stop", time: last.time, value: last.value };
       break;
     }
     position.push(key.value);
@@ -264,9 +276,13 @@ export function prepareHumanFootwork<Instant extends string>(
     },
   );
   const rootAt: (time: number) => IAutoMovieVector3 =
-    demand.sample({ type: "owned", read: prepareReadPreparedVector(rootTrack.position) }).read;
+    demand.sample({
+      type: "owned",
+      read: prepareReadPreparedVector(rootTrack.position),
+    }).read;
   const compose: ReturnType<typeof compileMotionTranslation> = compileMotionTranslation(
-    root.rotation, frame === undefined ? { type: "fixed", frame: WORLD } : { type: "live" },
+    root.rotation,
+    frame === undefined ? { type: "fixed", frame: WORLD } : { type: "live" },
   );
   const stance: IAutoMovieMotionHumanPreparedContact["support"] =
     on === undefined ? { kind: "ground" } : { kind: "prop", subject: on };
@@ -282,25 +298,34 @@ export function prepareHumanFootwork<Instant extends string>(
   const notices: Pick<ReturnType<typeof prepareLeg>, "warnings"> = warnings.length === 0
     ? {}
     : { warnings };
-  if (errors.length > 0 && through <= start) return { success: false, value: entryAt, errors, ...notices };
+  if (errors.length > 0 && through <= start)
+    return { success: false, value: entryAt, errors, ...notices };
   const { ends: _ends, ...openingPart }: IAutoMovieMotionHumanPreparedPart = entered;
   const value: IAutoMovieMotionHumanPreparedPart = prepareHumanPart({
     ...openingPart,
     tracks: [
       ...enteredTracks(through),
       { ...rootTrack, end: through },
-      ...legs.map((leg: IAutoMovieMotionHumanPreparedLimb): IAutoMovieMotionHumanPreparedLimb => ({ ...leg, end: through })),
+      ...legs.map((
+        leg: IAutoMovieMotionHumanPreparedLimb,
+      ): IAutoMovieMotionHumanPreparedLimb => ({ ...leg, end: through })),
       ...SIDES.flatMap(toeTracks),
     ],
     inputs: support === undefined ? entered.inputs : [...entered.inputs, { name: INPUT, target: support }],
     contacts: [
-      ...entered.contacts.flatMap((contact: IAutoMovieMotionHumanPreparedContact): IAutoMovieMotionHumanPreparedContact[] =>
+      ...entered.contacts.flatMap((
+        contact: IAutoMovieMotionHumanPreparedContact,
+      ): IAutoMovieMotionHumanPreparedContact[] =>
         contact.part !== "leftFoot" && contact.part !== "rightFoot" ? [contact]
           : start === 0 ? [] : [{ ...contact, end: start / through }],
       ),
-      ...SIDES.flatMap((side: AutoMovieHumanSide): IAutoMovieMotionHumanPreparedContact[] => contactWindows(feet[side].moves, side, start, through, stance)),
+      ...SIDES.flatMap((
+        side: AutoMovieHumanSide,
+      ): IAutoMovieMotionHumanPreparedContact[] => contactWindows(feet[side].moves, side, start, through, stance)),
     ],
-    events: steps.filter((step: IStep): boolean => step.end <= through).map((step: IStep): IAutoMovieMotionEvent => ({ name: `footfall${step.index + 1}`, time: step.end })),
+    events: steps.filter((step: IStep): boolean => step.end <= through).map((
+      step: IStep,
+    ): IAutoMovieMotionEvent => ({ name: `footfall${step.index + 1}`, time: step.end })),
     defaults: lift === undefined ? entered.defaults : [...entered.defaults, lift.use],
     ...(errors.length === 0 ? { ends: entry.base } : {}),
   });
@@ -311,7 +336,9 @@ export function prepareHumanFootwork<Instant extends string>(
   // The ball of the foot stays put. The toe joint above it drops from h
   // to h cos(pitch), so the toe tip must turn up slightly more than the
   // foot turns down. Release that extension over the swing.
-  function toeTracks(side: AutoMovieHumanSide): IAutoMovieMotionHumanPreparedTrack[] {
+  function toeTracks(
+    side: AutoMovieHumanSide,
+  ): IAutoMovieMotionHumanPreparedTrack[] {
     if (!feet[side].moves.some((move: IMove): boolean =>
       move.rise !== undefined && move.rise < through,
     )) return [];
@@ -325,7 +352,8 @@ export function prepareHumanFootwork<Instant extends string>(
     const pitch: number = FOREFOOT_PUSH * Math.PI / 180;
     const height: number = drop - h * (1 - Math.cos(pitch));
     const extension: number = FOREFOOT_PUSH +
-      (Math.atan2(drop, reach) - Math.asin(height / Math.hypot(drop, reach))) * 180 / Math.PI;
+      (Math.atan2(drop, reach) -
+        Math.asin(height / Math.hypot(drop, reach))) * 180 / Math.PI;
     for (const move of feet[side].moves) {
       if (move.rise === undefined || move.rise >= through) continue;
       if (angles.at(-1)?.time !== move.rise)
@@ -346,11 +374,18 @@ export function prepareHumanFootwork<Instant extends string>(
     ];
   }
 
-  function atEntry(side: AutoMovieHumanSide, placement: IAutoMovieMotionHumanFoot.IPlacement): boolean {
-    return AutoMovieCoreVector3.distance(placement.ankle, standing[side].ankle) <= AutoMovieCoreFilmTolerance.RIGID;
+  function atEntry(
+    side: AutoMovieHumanSide,
+    placement: IAutoMovieMotionHumanFoot.IPlacement,
+  ): boolean {
+    return AutoMovieCoreVector3.distance(placement.ankle, standing[side].ankle) <=
+      AutoMovieCoreFilmTolerance.RIGID;
   }
 
-  function rootKey(time: number, index: number): IAutoMovieResult<AutoMovieCoreMotionKeyCurve.IVectorKey, IAutoMovieMotionError, null> {
+  function rootKey(
+    time: number,
+    index: number,
+  ): IAutoMovieResult<AutoMovieCoreMotionKeyCurve.IVectorKey, IAutoMovieMotionError, null> {
     const left: IAutoMovieMotionHumanFoot.IPlacement = feet.left.at(time);
     const right: IAutoMovieMotionHumanFoot.IPlacement = feet.right.at(time);
     const resting: IAutoMovieVector3 = feetCentre(left, right);
@@ -378,7 +413,8 @@ export function prepareHumanFootwork<Instant extends string>(
       { ...requested, y: height },
       hips,
     );
-    const unreachable: ReturnType<typeof admitReach> = admitReach("left", time, point, left.ankle) ?? admitReach("right", time, point, right.ankle);
+    const unreachable: ReturnType<typeof admitReach> = admitReach("left", time, point, left.ankle) ??
+      admitReach("right", time, point, right.ankle);
     if (unreachable !== undefined) return unreachable;
     const boundariesAtTime: readonly ISwingBoundary[] | undefined = boundaries.get(
       time,
@@ -398,7 +434,11 @@ export function prepareHumanFootwork<Instant extends string>(
     };
   }
 
-  function registerSwingBoundary(move: IMove, time: number, foot: IAutoMovieMotionHumanFoot.IPlacement): void {
+  function registerSwingBoundary(
+    move: IMove,
+    time: number,
+    foot: IAutoMovieMotionHumanFoot.IPlacement,
+  ): void {
     if (time === start) return;
     const { heading, pitch }: ReturnType<typeof humanFootHeadingPitch> =
       humanFootHeadingPitch(foot.rotation);
@@ -475,7 +515,8 @@ export function prepareHumanFootwork<Instant extends string>(
       AutoMovieCoreVector3.add(point, hipOffsets[side]),
       ankle,
     );
-    if (distance <= length + AutoMovieCoreFilmTolerance.REFINEMENT) return undefined;
+    if (distance <= length + AutoMovieCoreFilmTolerance.REFINEMENT)
+      return undefined;
     const move: IMove | undefined = feet[side].moves.find(
       (move: IMove): boolean => move.start <= time && time <= move.end,
     );
@@ -493,7 +534,9 @@ export function prepareHumanFootwork<Instant extends string>(
     );
   }
 
-  function prepareLeg(side: AutoMovieHumanSide): IAutoMovieResult<IAutoMovieMotionHumanPreparedLimb, IAutoMovieMotionError, IAutoMovieMotionHumanPreparedLimb | null> {
+  function prepareLeg(
+    side: AutoMovieHumanSide,
+  ): IAutoMovieResult<IAutoMovieMotionHumanPreparedLimb, IAutoMovieMotionError, IAutoMovieMotionHumanPreparedLimb | null> {
     const { moves }: IFoot = feet[side];
     const goal: ReturnType<typeof prepareHumanLegGoal> = prepareHumanLegGoal(
       body,
@@ -571,7 +614,9 @@ export function prepareHumanFootwork<Instant extends string>(
         );
         if (!placed.success) finding = {
           ...placed,
-          errors: placed.errors.map((error: IAutoMovieMotionError): IAutoMovieMotionError => {
+          errors: placed.errors.map((
+            error: IAutoMovieMotionError,
+          ): IAutoMovieMotionError => {
             const time: number = typeof error.value === "number" ? error.value : move.start;
             const observed: IAutoMovieResult<IAutoMovieRigidTransform, IAutoMovieMotionError, null> = frame === undefined
               ? { success: true, value: WORLD }
@@ -599,7 +644,8 @@ export function prepareHumanFootwork<Instant extends string>(
               ? { success: true, value: WORLD }
               : frame.at(time);
           if (!sampled.success) {
-            finding = finding === undefined ? sampled : { ...finding, errors: [...finding.errors, ...sampled.errors] };
+            finding =
+              finding === undefined ? sampled : { ...finding, errors: [...finding.errors, ...sampled.errors] };
             break;
           }
           warnings.push(...(sampled.warnings ?? []));
@@ -623,11 +669,13 @@ export function prepareHumanFootwork<Instant extends string>(
           const final: IAutoMovieRigidTransform = path(stop);
           held = { ankle: final.position, rotation: final.rotation };
         }
-      } else if (stop < move.end) held = move.travel((stop - move.start) / (move.end - move.start));
+      } else if (stop < move.end)
+        held = move.travel((stop - move.start) / (move.end - move.start));
       keys.push(key(stop, "stop", held));
     }
     if (finding === undefined) holdThrough(Math.min(end, window.end), held);
-    if (finding !== undefined && keys.at(-1)!.time <= start) return { ...finding, value: null };
+    if (finding !== undefined && keys.at(-1)!.time <= start)
+      return { ...finding, value: null };
     const fitted: ReturnType<typeof prepareHumanLimbTrackResult> = prepareHumanLimbTrackResult(
       {
         ...window,
@@ -652,9 +700,15 @@ export function prepareHumanFootwork<Instant extends string>(
     );
 
     // Fit the knee as the pelvis moves over an unchanged held ankle.
-    function holdThrough(time: number, foot: IAutoMovieMotionHumanFoot.IPlacement): void {
+    function holdThrough(
+      time: number,
+      foot: IAutoMovieMotionHumanFoot.IPlacement,
+    ): void {
       const last: number = keys[keys.length - 1]!.time;
-      for (; nextRootKey < times.length && times[nextRootKey]! <= time; ++nextRootKey) {
+      for (;
+        nextRootKey < times.length && times[nextRootKey]! <= time;
+        ++nextRootKey
+      ) {
         const held: number = times[nextRootKey]!;
         if (last < held) keys.push(key(held, "stop", foot));
       }
@@ -683,17 +737,22 @@ export function prepareHumanFootwork<Instant extends string>(
     }
   }
 
-  function prepareFoot(side: AutoMovieHumanSide): IAutoMovieResult<IFoot, IAutoMovieMotionError, null> {
+  function prepareFoot(
+    side: AutoMovieHumanSide,
+  ): IAutoMovieResult<IFoot, IAutoMovieMotionError, null> {
     const own: readonly IStep[] = steps.filter(
       (step: IStep): boolean => step.side === side,
     );
-    if (own.length === 0) return { success: true, value: { moves: [], at: (): IAutoMovieMotionHumanFoot.IPlacement => standing[side] } };
+    if (own.length === 0)
+      return { success: true, value: { moves: [], at: (): IAutoMovieMotionHumanFoot.IPlacement => standing[side] } };
     const toes: number = entry.posture.joints[`${side}Toes`]?.[0] ?? 0;
     const points: ReadonlySet<IStep["point"]> = new Set(
       own.map((step: IStep): IStep["point"] => step.point),
     );
     const offsets: ReadonlyMap<IStep["point"], IAutoMovieVector3> = new Map(
-      [...points].map((point: IStep["point"]): [IStep["point"], IAutoMovieVector3] =>
+      [...points].map((
+        point: IStep["point"],
+      ): [IStep["point"], IAutoMovieVector3] =>
         [point, prepareHumanFootOffset(body, side, point)(toes)],
       ),
     );
@@ -743,15 +802,25 @@ export function prepareHumanFootwork<Instant extends string>(
       const travel: IMove["travel"] = step.slide
         ? prepareSlide(previous, next)
         : prepareHumanFootSwing(
-            body, side, previous, next, clearance, 0, demand,
+            body,
+            side,
+            previous,
+            next,
+            clearance,
+            0,
+            demand,
             step.rise === undefined
               ? undefined
-              : (foot: IAutoMovieMotionHumanFoot.IPlacement, share: number): IAutoMovieMotionHumanFoot.IPlacement =>
+              : (
+                foot: IAutoMovieMotionHumanFoot.IPlacement,
+                share: number,
+              ): IAutoMovieMotionHumanFoot.IPlacement =>
                   rocker!(foot, FOREFOOT_PUSH * (1 - share)),
           );
       const flat: IAutoMovieMotionHumanFoot.IPlacement = previous;
       let move: IMove;
-      if (step.rise === undefined) move = { ...step, from: flat, to: next, travel };
+      if (step.rise === undefined)
+        move = { ...step, from: flat, to: next, travel };
       else {
         const rise: number = step.rise;
         const span: number = step.start - rise;
@@ -812,7 +881,9 @@ function placeSwingKeys(
     },
   });
   if (placed.success || latestError === undefined) return placed;
-  return { ...placed, errors: placed.errors.map((error: IAutoMovieMotionError): IAutoMovieMotionError => {
+  return { ...placed, errors: placed.errors.map((
+    error: IAutoMovieMotionError,
+  ): IAutoMovieMotionError => {
     if (
       error.kind !== "parameter" ||
       error.axis !== "to" ||
@@ -885,7 +956,8 @@ function prepareSwingPath(
     HUMAN_FOOT_SOCKETS.map((socket) =>
       prepareHumanFootPoint(body, side, socket)(toes),
     );
-  const limit: number = AutoMovieCoreAnkleDorsiflexion.unloaded - WALK_LEG_ANKLE;
+  const limit: number = AutoMovieCoreAnkleDorsiflexion.unloaded -
+    WALK_LEG_ANKLE;
   const { share }: AutoMovieCoreMotionSampling.IMinimumJerk =
     AutoMovieCoreMotionSampling.prepareMinimumJerk();
   const round: (a: number, b: number) => number =
@@ -937,12 +1009,12 @@ function prepareSwingPath(
     );
     const openWidth: number = Math.min(WALK_LEG_ANKLE, Math.max(0, opening));
     const closeWidth: number = Math.min(WALK_LEG_ANKLE, Math.max(0, closing));
-    const startSocket: (foot: IAutoMovieMotionHumanFoot.IPlacement) => IAutoMovieVector3 = anchorAt(
-      move.from,
-    );
-    const endSocket: (foot: IAutoMovieMotionHumanFoot.IPlacement) => IAutoMovieVector3 = anchorAt(
-      move.to,
-    );
+    const startSocket: (
+      foot: IAutoMovieMotionHumanFoot.IPlacement,
+    ) => IAutoMovieVector3 = anchorAt(move.from);
+    const endSocket: (
+      foot: IAutoMovieMotionHumanFoot.IPlacement,
+    ) => IAutoMovieVector3 = anchorAt(move.to);
     const forward: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
       to.rotation,
       { x: 0, y: 0, z: 1 },
@@ -973,9 +1045,12 @@ function prepareSwingPath(
       const lean: ReturnType<typeof leanOf> = leanOf(heading);
       const departure: number = 1 - share(Math.min(1, u / WALK_REACH_FADE));
       const arrival: number = 1 - share(Math.min(1, (1 - u) / WALK_REACH_FADE));
-      const allowance: number = startAllowance * departure + endAllowance * arrival;
+      const allowance: number = startAllowance * departure +
+        endAllowance * arrival;
       const ceiling: number =
-        limit - Math.min(0, opening) * departure - Math.min(0, closing) * arrival;
+        limit -
+          Math.min(0, opening) * departure -
+          Math.min(0, closing) * arrival;
       // Round the onset of the range correction so it has a continuous
       // rate. Narrow the blend to the available room at each exact socket.
       const width: number =
@@ -1019,7 +1094,8 @@ function prepareSwingPath(
           ankle: foot.ankle,
           rotation,
         };
-        position = { ...foot.ankle, y: foot.ankle.y + Math.max(0, target - lowest(ranged)) };
+        position =
+          { ...foot.ankle, y: foot.ankle.y + Math.max(0, target - lowest(ranged)) };
         if (scheduled !== undefined) {
           const reached: IAutoMovieVector3 = socket(ranged);
           position.x += (scheduled.x - reached.x) * anchor;
@@ -1085,7 +1161,11 @@ function prepareSwingPath(
     };
   };
 
-  function anchorAt(foot: IAutoMovieMotionHumanFoot.IPlacement): (foot: IAutoMovieMotionHumanFoot.IPlacement) => IAutoMovieVector3 {
+  function anchorAt(
+    foot: IAutoMovieMotionHumanFoot.IPlacement,
+  ): (
+    foot: IAutoMovieMotionHumanFoot.IPlacement,
+  ) => IAutoMovieVector3 {
     let anchor: (typeof soles)[number] = soles[0]!;
     let height: number = anchor(foot).y;
     for (const socket of soles.slice(1)) {
@@ -1097,7 +1177,10 @@ function prepareSwingPath(
     return anchor;
   }
 
-  function headroom(hip: IAutoMovieVector3, foot: IAutoMovieMotionHumanFoot.IPlacement): number {
+  function headroom(
+    hip: IAutoMovieVector3,
+    foot: IAutoMovieMotionHumanFoot.IPlacement,
+  ): number {
     const { heading, pitch }: ReturnType<typeof humanFootHeadingPitch> =
       humanFootHeadingPitch(foot.rotation);
     return limit - pitch - leanOf(heading)(hip, foot.ankle);
@@ -1205,8 +1288,14 @@ function contactWindows(
   const contacts: IAutoMovieMotionHumanPreparedContact[] = [];
   let from: number = start;
   let held: IStep["point"] | undefined;
-  function push(kind: "plant" | "bear", a: number, b: number, socket?: IStep["point"]): void {
-    if (a < Math.min(b, total)) contacts.push({ part: `${side}Foot`, kind, start: a / total, end: Math.min(b, total) / total, support, ...(socket === undefined || socket === "sole" ? {} : { socket }) });
+  function push(
+    kind: "plant" | "bear",
+    a: number,
+    b: number,
+    socket?: IStep["point"],
+  ): void {
+    if (a < Math.min(b, total))
+      contacts.push({ part: `${side}Foot`, kind, start: a / total, end: Math.min(b, total) / total, support, ...(socket === undefined || socket === "sole" ? {} : { socket }) });
   }
   for (const step of steps) {
     push("plant", from, step.rise ?? step.start, held);
@@ -1219,7 +1308,10 @@ function contactWindows(
   return contacts;
 }
 
-function feetCentre(left: IAutoMovieMotionHumanFoot.IPlacement, right: IAutoMovieMotionHumanFoot.IPlacement): IAutoMovieVector3 {
+function feetCentre(
+  left: IAutoMovieMotionHumanFoot.IPlacement,
+  right: IAutoMovieMotionHumanFoot.IPlacement,
+): IAutoMovieVector3 {
   return {
     x: (left.ankle.x + right.ankle.x) / 2,
     y: Math.min(left.ankle.y, right.ankle.y),
@@ -1238,7 +1330,12 @@ function inFrame(
   return { ankle: read.position, rotation: read.rotation };
 }
 
-function parameter(axis: string, value: number, reason: string, fix: string): ReturnType<typeof refuseHumanMotion> {
+function parameter(
+  axis: string,
+  value: number,
+  reason: string,
+  fix: string,
+): ReturnType<typeof refuseHumanMotion> {
   return refuseHumanMotion({
     kind: "parameter",
     axis,

@@ -1,13 +1,13 @@
-import type { IAutoMovieHumanF1 } from "../f1-contracts/IAutoMovieHumanF1";
-import type { IAutoMovieHumanF1NativeLaw } from "../f1-contracts/IAutoMovieHumanF1NativeLaw";
-import type { IHumanNativeBuildParams } from "../native-scaling/IHumanNativeBuildParams";
 import type { IAutoMovieViewPart } from "@automovie/interface";
 
 import type { IHumanEyeConstructionParams } from "../../head/eye-construction/IHumanEyeConstructionParams";
 import type { IHumanBreastProjectionParams } from "../../trunk-connections/breast-projection/IHumanBreastProjectionParams";
+import type { IAutoMovieHumanF1 } from "../f1-contracts/IAutoMovieHumanF1";
+import type { IAutoMovieHumanF1NativeLaw } from "../f1-contracts/IAutoMovieHumanF1NativeLaw";
 import { humanF1NativeLawApply } from "../f1-native-law/humanF1NativeLawApply";
 import { humanF1NativeLawPrepare } from "../f1-native-law/humanF1NativeLawPrepare";
 import { humanF1NativeLawTapeFamilies } from "../f1-native-law/humanF1NativeLawTapeFamilies";
+import type { IHumanNativeBuildParams } from "../native-scaling/IHumanNativeBuildParams";
 import type { IHumanNostrilAdvanceParams } from "../nostril-advance/IHumanNostrilAdvanceParams";
 
 /** Public qualified F1 field/calibration/native-source entries, sharing one original invocation. */

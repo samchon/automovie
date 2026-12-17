@@ -111,7 +111,11 @@ export async function bakeHumanSimulationWindow(
       const handoff = soft !== undefined && !("lattice" in soft)
         ? soft.cuffHandoff
         : undefined;
-      if (handoff?.motion !== "constant-velocity" || !subjects.includes(handoff.wearer)) continue;
+      if (
+        handoff?.motion !== "constant-velocity" ||
+        !subjects.includes(handoff.wearer)
+      )
+        continue;
       const start = readHumanPerformanceInstant(state, handoff.at);
       if (!start.success) {
         errors.push(...start.errors);
@@ -278,7 +282,8 @@ export async function bakeHumanSimulationWindow(
             location: { ...error.location, filmTime: window.start + filmTime },
           };
     });
-    if (prefix === null || prefix.frames.length === 0) return { ...baked, value: null, errors };
+    if (prefix === null || prefix.frames.length === 0)
+      return { ...baked, value: null, errors };
     const after = AutoMovieCoreKeyframeSearch.prepareFirstAfter(
       prefix.frames.length,
       (index: number): number => prefix.frames[index]!.time,
@@ -322,7 +327,11 @@ export async function bakeHumanSimulationWindow(
   };
 
   function performersFor(
-    prepareFrame: (subject: string) => (time: number) => IAutoMoviePhysicalFrame["bodies"][string],
+    prepareFrame: (
+      subject: string,
+    ) => (
+      time: number,
+    ) => IAutoMoviePhysicalFrame["bodies"][string],
   ): readonly IHumanSimulatedPerformer[] {
     return members.map(
       ({ subject, body, profile }): IHumanSimulatedPerformer => ({

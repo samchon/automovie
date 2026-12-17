@@ -4,10 +4,6 @@ import type { EsbuildPlugin } from "./EsbuildPlugin";
 import type { EsbuildPluginBuild } from "./EsbuildPluginBuild";
 import { sourceLocation } from "./sourceLocation";
 
-type OnLoad = Parameters<EsbuildPluginBuild["onLoad"]>[1];
-type LoadArgs = Parameters<OnLoad>[0];
-type LoadResult = Exclude<Awaited<ReturnType<OnLoad>>, null | undefined>;
-
 /**
  * Load the few sources a bundle cannot take as they are.
  *
@@ -22,7 +18,9 @@ export function rewrittenSources(
   return {
     name: "automovie:rewritten-sources",
     setup(build: EsbuildPluginBuild): void {
-      const files: string[] = [...broken.keys(), ...located].map((file: string): string =>
+      const files: string[] = [...broken.keys(), ...located].map((
+        file: string,
+      ): string =>
         file.replace(/[.*+?^${}()|[\]\\/]/gu, "\\$&"),
       );
       if (files.length === 0) return;
@@ -42,3 +40,7 @@ export function rewrittenSources(
     },
   };
 }
+type OnLoad = Parameters<EsbuildPluginBuild["onLoad"]>[1];
+type LoadArgs = Parameters<OnLoad>[0];
+
+type LoadResult = Exclude<Awaited<ReturnType<OnLoad>>, null | undefined>;

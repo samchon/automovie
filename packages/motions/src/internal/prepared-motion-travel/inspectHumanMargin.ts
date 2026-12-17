@@ -25,11 +25,19 @@ export function inspectHumanMargin(
     const bound: number = travel(span.start, span.end);
     if (bound >= 0 && bound <= span.left + span.right) continue;
     const time: number = span.start + (span.end - span.start) / 2;
-    if (!(span.start < time && time < span.end) || !Number.isFinite(bound) || bound < 0) {
+    if (
+      !(span.start < time &&
+      time < span.end) ||
+      !Number.isFinite(bound) ||
+      bound < 0
+    ) {
       uncertain ??= { time: span.start, margin: span.left, uncertain: true };
       continue;
     }
-    const middle: number = margin(time, Math.max(time - span.start, span.end - time));
+    const middle: number = margin(
+      time,
+      Math.max(time - span.start, span.end - time),
+    );
     if (!(middle >= 0)) return witness(time, middle);
     if (bound <= resolution) {
       uncertain ??= { time, margin: middle, uncertain: true };

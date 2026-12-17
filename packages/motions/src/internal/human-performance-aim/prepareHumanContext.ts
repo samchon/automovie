@@ -1,15 +1,15 @@
 import type {
   AutoMovieHumanoidBone,
-  IAutoMovieIntent,
-  IAutoMovieMotionHumanPlaying,
   AutoMovieMotionHumanActionKey,
   AutoMovieMotionHumanScheduledInstant,
+  IAutoMovieIntent,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanComposed,
   IAutoMovieMotionHumanForce,
   IAutoMovieMotionHumanObstacle,
   IAutoMovieMotionHumanPerformanceAim,
+  IAutoMovieMotionHumanPlaying,
   IAutoMovieMotionHumanSegment,
   IAutoMovieMotionTarget,
   IAutoMovieResolvedBones,
@@ -18,8 +18,8 @@ import type {
 import { countPlacedHumanActionOccurrences } from "../action-placement";
 import { HUMAN_PROP_ADMISSION } from "../action-placement/HUMAN_PROP_ADMISSION";
 import type { IHumanAdmissionReader } from "../action-placement/IHumanAdmissionReader";
-import { prepareHumanAheadDemands } from "../action-placement/prepareHumanAheadDemands";
 import { prepareCarrier } from "../action-placement/prepareCarrier";
+import { prepareHumanAheadDemands } from "../action-placement/prepareHumanAheadDemands";
 import { readHumanAheadCut } from "../action-placement/readHumanAheadCut";
 import { reader as humanPerformanceJointReader } from "../authored-motion-timing/human-performance-joint/reader";
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
@@ -28,8 +28,8 @@ import { HumanPerformancePlaceAction } from "../human-performance-reading/HumanP
 import { HumanPerformancePlacePerformer } from "../human-performance-reading/HumanPerformancePlacePerformer";
 import { HumanPerformancePlaceProp } from "../human-performance-reading/HumanPerformancePlaceProp";
 import { reader as humanPerformanceMeetingReader } from "../human-performance-reading/human-performance-meeting/reader";
-import { skill as humanPerformanceStyleSkill } from "../human-performance-reading/human-performance-style/skill";
 import { params as humanPerformanceStyleParams } from "../human-performance-reading/human-performance-style/params";
+import { skill as humanPerformanceStyleSkill } from "../human-performance-reading/human-performance-style/skill";
 import { readHumanPerformancePerson } from "../human-performance-reading/readHumanPerformancePerson";
 import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 import { readHumanPlaying } from "../instrument-performance/readHumanPlaying";
@@ -124,7 +124,10 @@ export function prepareHumanContext(
   function prepareForces(
     offset: number,
   ): NonNullable<IAutoMovieMotionHumanActionContext["forces"]> {
-    return (start: number, end: number): readonly IAutoMovieMotionHumanForce[] => {
+    return (
+      start: number,
+      end: number,
+    ): readonly IAutoMovieMotionHumanForce[] => {
       depend("forces");
       if (dependency !== undefined) dependency.readForces = true;
       return within(offset + start, offset + end);
@@ -274,7 +277,9 @@ export function prepareHumanContext(
     // reader's proof. Keep it off spreads and off overlay-specific readers.
     if (collecting)
       Object.defineProperty(tracked, HUMAN_PROP_ADMISSION, {
-        value: (check: Parameters<NonNullable<IHumanAdmissionReader[typeof HUMAN_PROP_ADMISSION]>>[0]): number | undefined => {
+        value: (
+          check: Parameters<NonNullable<IHumanAdmissionReader[typeof HUMAN_PROP_ADMISSION]>>[0],
+        ): number | undefined => {
           const failure: number | undefined = check(reader);
           if (!collecting) return failure;
           if (failure === undefined)
@@ -338,7 +343,11 @@ export function prepareHumanContext(
       intent.anchor,
     );
   const rawTiming: ReturnType<typeof humanPerformanceJointReader> =
-    humanPerformanceJointReader(self, intent.subject, origin, (partner, start, measure) => {
+    humanPerformanceJointReader(self, intent.subject, origin, (
+      partner,
+      start,
+      measure,
+    ) => {
       if (partner.subject === intent.subject)
         return { success: true, value: context };
       const person: IAutoMovieMotionHumanSegment.IPerson =
@@ -407,7 +416,8 @@ export function prepareHumanContext(
       target: IAutoMovieMotionTarget,
     ): ReturnType<IAutoMovieMotionHumanActionContext["prepareAim"]> => {
       if (target.kind === "prop") depend("propAim");
-      else if (target.kind === "person" && target.subject !== intent.subject) depend("personAim");
+      else if (target.kind === "person" && target.subject !== intent.subject)
+        depend("personAim");
       if (dependency !== undefined) dependency.readOpaque = true;
       const read: ReturnType<typeof prepareHumanAimTarget> =
         prepareHumanAimTarget(self, target, aiming, meetings);
@@ -449,7 +459,10 @@ export function prepareHumanContext(
             return peers;
           },
         }),
-    performer(this: IAutoMovieMotionHumanActionContext | undefined, subject: string): ReturnType<typeof rawPerformer> {
+    performer(
+      this: IAutoMovieMotionHumanActionContext | undefined,
+      subject: string,
+    ): ReturnType<typeof rawPerformer> {
       const reader: ReturnType<typeof rawPerformer> = rawPerformer(subject, this?.notice);
       if (subject !== intent.subject) {
         depend("performer");
@@ -527,10 +540,15 @@ export function prepareHumanContext(
   const rawDemands: ReturnType<typeof prepareHumanAheadDemands> | undefined =
     over
       ? undefined
-      : prepareHumanAheadDemands(self, riding, person.segments.length, (): void => {
-          depend("aheadDemand");
-          if (dependency !== undefined) dependency.readOpaque = true;
-        });
+      : prepareHumanAheadDemands(
+          self,
+          riding,
+          person.segments.length,
+          (): void => {
+            depend("aheadDemand");
+            if (dependency !== undefined) dependency.readOpaque = true;
+          },
+        );
   const context: IAutoMovieMotionHumanActionContext = {
     ...riding,
     // The declaration is fixed. Only a live target read through this
@@ -540,7 +558,10 @@ export function prepareHumanContext(
       presentation: rawDemands.presentation,
     }),
     ...(cut === undefined ? {} : { cut }),
-    entity: prepareEntity(self, playing, riding, (id: string, planned: boolean): void => {
+    entity: prepareEntity(self, playing, riding, (
+      id: string,
+      planned: boolean,
+    ): void => {
       // A declared plan is pure over film time for this build. Replanning
       // propagates its cue changes before the next placement pass. A frame
       // resolved from live people or props has no such guarantee.

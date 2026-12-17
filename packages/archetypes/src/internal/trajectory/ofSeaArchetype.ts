@@ -7,7 +7,9 @@ import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
 import { refuseArchetypeOperation } from "../seeded-parameters/refuseArchetypeOperation";
 
 /** A sea from its significant height, heading and seed. */
-export function ofSeaArchetype(options: AutoMovieArchetypeSea.IOptions): AutoMovieArchetype.IAdmission<AutoMovieArchetypeSea.ISea> {
+export function ofSeaArchetype(
+  options: AutoMovieArchetypeSea.IOptions,
+): AutoMovieArchetype.IAdmission<AutoMovieArchetypeSea.ISea> {
   const height: number = options.height;
   if (height < 0)
     return refuseArchetypeOperation({
@@ -32,7 +34,9 @@ export function ofSeaArchetype(options: AutoMovieArchetypeSea.IOptions): AutoMov
       (0.877 * AutoMovieCoreGravity.STANDARD * Math.sqrt(0.0246)) /
       (2 * Math.PI * 1.075 * Math.sqrt(height));
     const { minimum, maximum } = AutoMovieArchetypeSea.BAND;
-    const width: number = (maximum - minimum) / AutoMovieArchetypeSea.COMPONENTS;
+    const width: number = (maximum -
+      minimum) /
+      AutoMovieArchetypeSea.COMPONENTS;
     const scale: number =
       (1.075 * 1.075) / (0.0246 * AutoMovieCoreGravity.STANDARD);
 

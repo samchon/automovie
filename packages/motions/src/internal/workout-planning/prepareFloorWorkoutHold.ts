@@ -57,27 +57,32 @@ export function prepareFloorWorkoutHold(
   return withContactWarnings(
     prepareFloorHoldSupport(context, {
       clocks: [phases],
-      operands: [{
-        type: "support",
-        props: {
-          contacts: [
-            {
-              effector: { type: "hand", side: "left", surface: "palm" },
-              target: palms.left,
-            },
-            {
-              effector: { type: "hand", side: "right", surface: "palm" },
-              target: palms.right,
-            },
-            { effector: { type: "foot", side: "left", point }, target: feet.left },
-            {
-              effector: { type: "foot", side: "right", point },
-              target: feet.right,
-            },
-          ],
-          ends: "leaning",
+      operands: [
+        {
+          type: "support",
+          props: {
+            contacts: [
+              {
+                effector: { type: "hand", side: "left", surface: "palm" },
+                target: palms.left,
+              },
+              {
+                effector: { type: "hand", side: "right", surface: "palm" },
+                target: palms.right,
+              },
+              {
+                effector: { type: "foot", side: "left", point },
+                target: feet.left,
+              },
+              {
+                effector: { type: "foot", side: "right", point },
+                target: feet.right,
+              },
+            ],
+            ends: "leaning",
+          },
         },
-      }],
+      ],
     }),
     clock,
   );

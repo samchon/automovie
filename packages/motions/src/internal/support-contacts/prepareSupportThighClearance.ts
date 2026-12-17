@@ -21,19 +21,24 @@ export function prepareSupportThighClearance(body: IAutoMovieMotionHumanBody) {
   const thighs = ["leftUpperLeg", "rightUpperLeg"] as const;
   const model = body.tangle;
   const indices = model.parts.flatMap(({ bone }, i) =>
-    bone === thighs[0] || bone === thighs[1] ? [i] : []);
-  const audit = prepareWithin({
-    parts: indices.map((i) => model.parts[i]!),
-    rest: indices.map((i) => model.rest[i]!),
-    stance: indices.map((i) => model.stance[i]!),
-    related: indices.map((i) => indices.map((j) => model.related[i]![j]!)),
-    arms: {
-      left: indices.map((i) => model.arms.left[i]!),
-      right: indices.map((i) => model.arms.right[i]!),
+    bone === thighs[0] || bone === thighs[1] ? [i] : [],
+  );
+  const audit = prepareWithin(
+    {
+      parts: indices.map((i) => model.parts[i]!),
+      rest: indices.map((i) => model.rest[i]!),
+      stance: indices.map((i) => model.stance[i]!),
+      related: indices.map((i) => indices.map((j) => model.related[i]![j]!)),
+      arms: {
+        left: indices.map((i) => model.arms.left[i]!),
+        right: indices.map((i) => model.arms.right[i]!),
+      },
+      baseline: indices.flatMap((i) =>
+        indices.map((j) => model.baseline[i * model.parts.length + j]!),
+      ),
     },
-    baseline: indices.flatMap((i) =>
-      indices.map((j) => model.baseline[i * model.parts.length + j]!)),
-  }, []);
+    [],
+  );
   const place = prepareHumanCollidersPlaced(body, thighs);
   const bones = preparePoseBones(body, thighs);
   const resolve = prepareResolveHumanPosture(body, thighs);
@@ -56,7 +61,7 @@ export function prepareSupportThighClearance(body: IAutoMovieMotionHumanBody) {
     // assume monotonic clearance or interpolate between solved postures.
     const extent = Math.abs(posture.roll);
     const step = AutoMovieCoreFilmTolerance.REFINEMENT_ANGLE;
-    for (let correction = step; ; correction += step) {
+    for (let correction = step;; correction += step) {
       const roll = Math.sign(posture.roll) * Math.max(0, extent - correction);
       const trial = fit({
         ...goals,

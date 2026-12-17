@@ -1,4 +1,7 @@
-import type { IAutoMovieRecoveryError, IAutoMovieResult } from "@automovie/interface";
+import type {
+  IAutoMovieRecoveryError,
+  IAutoMovieResult,
+} from "@automovie/interface";
 
 import { recoveryFinding } from "../operation-results/recoveryFinding";
 import { refuseRecoveryCameraBudget } from "../operation-results/refuseRecoveryCameraBudget";
@@ -28,12 +31,21 @@ export function measureRecoveryPhotoRatio(
   threshold: number | null,
   budget: IRecoveryPhotoBudget,
 ): IAutoMovieResult<IRecoveryPhotoSensitivity, IAutoMovieRecoveryError, null> {
-  function refuse(reason: string): IAutoMovieResult.IFailure<null, IAutoMovieRecoveryError.IDiagnostic> {
-    return { success: false, value: null, errors: [recoveryFinding("$input.ratio", "refused", reason)] };
+  function refuse(
+    reason: string,
+  ): IAutoMovieResult.IFailure<null, IAutoMovieRecoveryError.IDiagnostic> {
+    return {
+      success: false,
+      value: null,
+      errors: [recoveryFinding("$input.ratio", "refused", reason)],
+    };
   }
   const { numerator, reference, increment, referenceRadius } = ratio;
   if (
-    !(numerator > 0 && reference > 0 && referenceRadius > 0 && referenceRadius < 1) ||
+    !(numerator > 0 &&
+      reference > 0 &&
+      referenceRadius > 0 &&
+      referenceRadius < 1) ||
     ![numerator, reference, increment].every(Number.isFinite) ||
     increment === 0
   )
@@ -53,7 +65,9 @@ export function measureRecoveryPhotoRatio(
   let height: number = 0;
   for (const row of design) if (row.source === "measurement") height++;
   const width: number = 1 + radii.length;
-  const required: number = height === 0 ? width : Math.max(height * width, width * width);
+  const required: number = height === 0
+    ? width
+    : Math.max(height * width, width * width);
   if (required > budget.maxEntries)
     return refuseRecoveryCameraBudget(
       "$input.budget.maxEntries", required, budget.maxEntries,
@@ -63,10 +77,25 @@ export function measureRecoveryPhotoRatio(
   for (const row of design) {
     if (row.source !== "measurement") continue;
     const target: number = row.numerator * change;
-    const dilation: number = row.numerator * numerator + row.reference * reference;
-    if (!Number.isFinite(target) || !Number.isFinite(dilation) || (target === 0 && row.numerator !== 0))
+    const dilation: number = row.numerator * numerator +
+      row.reference * reference;
+    if (
+      !Number.isFinite(target) ||
+      !Number.isFinite(dilation) ||
+      (target === 0 &&
+      row.numerator !== 0)
+    )
       return refuse("A ratio derivative exceeds the representable range.");
-    rows.push({ source: row.source, target, nuisance: [dilation, ...row.nuisance] });
+    rows.push({
+      source: row.source,
+      target,
+      nuisance: [dilation, ...row.nuisance],
+    });
   }
-  return measureRecoveryPhotoSensitivity(rows, [referenceRadius, ...radii], threshold, budget);
+  return measureRecoveryPhotoSensitivity(
+    rows,
+    [referenceRadius, ...radii],
+    threshold,
+    budget,
+  );
 }

@@ -37,8 +37,14 @@ export function prepareRecoveryPlanarSource(
     const span: IRecoveryPlanarSpan = spans[lo]!;
     const stop: number = spans[lo + 1]?.start ?? end;
     const local: number = t === stop ? 1 : (t - span.start) / span.width;
-    const x: number = AutoMovieCoreBernsteinAlgebra64.scalar(span.u[order]!, local);
-    const y: number = AutoMovieCoreBernsteinAlgebra64.scalar(span.v[order]!, local);
+    const x: number = AutoMovieCoreBernsteinAlgebra64.scalar(
+      span.u[order]!,
+      local,
+    );
+    const y: number = AutoMovieCoreBernsteinAlgebra64.scalar(
+      span.v[order]!,
+      local,
+    );
     if (!Number.isFinite(x) || !Number.isFinite(y))
       throw new RangeError("Section evaluation exceeds the representable range.");
     return [x, y];

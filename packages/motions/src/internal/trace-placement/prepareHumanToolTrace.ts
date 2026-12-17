@@ -153,7 +153,8 @@ export function prepareHumanToolTrace(
   const first: ReturnType<typeof beneath> = beneath(start);
   if (!first.success) return withContactWarnings(first, tip);
   const posture: IAutoMovieMotionHumanPosture = first.value;
-  const openingPose: IAutoMoviePose = assemble?.(posture).pose ?? context.entry.pose;
+  const openingPose: IAutoMoviePose = assemble?.(posture).pose ??
+    context.entry.pose;
   const openingBones: IAutoMovieResolvedBones =
     assemble === undefined ? entryBones : posed(openingPose);
   const placed: ReturnType<typeof readFrame.at> =
@@ -188,8 +189,10 @@ export function prepareHumanToolTrace(
     const targetResult: IAutoMovieResult<IAutoMovieRigidTransform, IAutoMovieMotionError, null> = i === 0
       ? placed
       : readFrame.at((): IAutoMovieMotionHumanPosture => under, time);
-    if (!targetResult.success) return withContactWarnings(targetResult, { warnings });
-    if (targetResult.warnings !== undefined) warnings.push(...targetResult.warnings);
+    if (!targetResult.success)
+      return withContactWarnings(targetResult, { warnings });
+    if (targetResult.warnings !== undefined)
+      warnings.push(...targetResult.warnings);
     const target: IAutoMovieRigidTransform = targetResult.value;
     const goal: IToolTraceGoal = {
       point: AutoMovieCoreVector3.subtract(tip, lever),

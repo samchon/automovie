@@ -1,4 +1,8 @@
-import { AutoMovieCoreLoftPoint, AutoMovieCoreMath, AutoMovieCoreNaturalSpline } from "@automovie/core";
+import {
+  AutoMovieCoreLoftPoint,
+  AutoMovieCoreMath,
+  AutoMovieCoreNaturalSpline,
+} from "@automovie/core";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieConstructionPortLoop,
@@ -13,9 +17,9 @@ import { humanCalibratedValue } from "../../result/humanCalibratedValue";
 import type { IHumanBodyConstructionParams } from "../construction-params/IHumanBodyConstructionParams";
 import type { IHumanTrunkChartPoint } from "../port-loop/IHumanTrunkChartPoint";
 import { buildHumanPortLoopFromOutline } from "../port-loop/buildHumanPortLoopFromOutline";
-import { createHumanAssemblyChart } from "./createHumanAssemblyChart";
 import type { IHumanAssemblySource } from "./IHumanAssemblySource";
 import type { IHumanNeutralAssembly } from "./IHumanNeutralAssembly";
+import { createHumanAssemblyChart } from "./createHumanAssemblyChart";
 import type { placeHumanAssembly } from "./placeHumanAssembly";
 import { resolveHumanPlacementFrame } from "./resolveHumanPlacementFrame";
 
@@ -76,9 +80,7 @@ export function refitHumanAssemblyRoots(
     const chain: NonNullable<IAutoMovieViewLoft.IResult["chain"]> = loft.chain;
     const behind: (psi: number) => number =
       AutoMovieCoreNaturalSpline.periodic(
-        rails.map(
-          (mm: number): number => (landing - mm) / (landing - nearest),
-        ),
+        rails.map((mm: number): number => (landing - mm) / (landing - nearest)),
       );
     const columns: number = params.bands.shoulderColumns;
     const {

@@ -1,6 +1,6 @@
 import type { IAutoMovieMotionFrameTarget } from "../../../frame/IAutoMovieMotionFrameTarget";
-import type { IAutoMovieMotionHumanFlight } from "../locomotion/IAutoMovieMotionHumanFlight";
 import type { IAutoMovieMotionHumanPosture } from "../../posture/IAutoMovieMotionHumanPosture";
+import type { IAutoMovieMotionHumanFlight } from "../locomotion/IAutoMovieMotionHumanFlight";
 
 /**
  * A hands-first dive from a platform or springboard into water

@@ -7,7 +7,11 @@ import { AutoMovieCoreEnvelope } from "@automovie/core";
  * @param corner The heel's posterior corner's height, mm.
  * @returns The share at an edge height over the floor, in millimetres.
  */
-export function humanFootEdgeHandoverPrepareCorner(corner: number): (height: number) => number {
+export function humanFootEdgeHandoverPrepareCorner(
+  corner: number,
+): (
+  height: number,
+) => number {
   const smooth: (ratio: number) => number =
     AutoMovieCoreEnvelope.prepareSmooth();
   return (height: number): number => smooth(height / corner);

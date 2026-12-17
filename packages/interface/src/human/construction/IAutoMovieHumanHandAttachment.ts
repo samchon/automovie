@@ -5,8 +5,8 @@ import type { IAutoMovieViewPart } from "../../construction/chart/IAutoMovieView
 import type { IAutoMovieGeometryError } from "../../errors/IAutoMovieGeometryError";
 import type { IAutoMovieResult } from "../../errors/IAutoMovieResult";
 import type { AutoMovieVector3Tuple } from "../../geometry/primitive/AutoMovieVector3Tuple";
-import type { IAutoMovieHumanDigitWalk } from "../limb/IAutoMovieHumanDigitWalk";
 import type { IAutoMovieHumanHandParent } from "../hand/IAutoMovieHumanHandParent";
+import type { IAutoMovieHumanDigitWalk } from "../limb/IAutoMovieHumanDigitWalk";
 
 /**
  * Original parent section contacts, local material transfer and independently

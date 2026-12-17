@@ -33,7 +33,10 @@ export function gateAuthoredObjectMotions(
 
   const registry: Record<string, IAutoMoviePropSpec> = Object.create(null);
   for (const spec of gate.props ?? [])
-    if (registry[spec.node] === undefined && AutoMovieCoreProp.forgeProp(spec).success)
+    if (
+      registry[spec.node] === undefined &&
+      AutoMovieCoreProp.forgeProp(spec).success
+    )
       registry[spec.node] = spec;
 
   const placements: string[] = gate.scene.nodes.map((node): string => node.id).filter(
@@ -197,7 +200,10 @@ export function gateAuthoredObjectMotions(
     for (const violation of violations) {
       // One channel, one refusal: a hinge held past its travel breaches at
       // every sampled key, and the author corrects one number.
-      if (!driven.includes(violation.channel) || reported.includes(violation.channel))
+      if (
+        !driven.includes(violation.channel) ||
+        reported.includes(violation.channel)
+      )
         continue;
       reported.push(violation.channel);
       out.push(

@@ -28,7 +28,10 @@ export function prepareReadsPreparedTrack(
       : AutoMovieCoreMotionSampling.prepareContains(track);
   if (track.type === "root") return contains;
   if (track.type === "goals")
-    return (t: number, channels: readonly AutoMovieMotionHumanChannel[] | undefined): boolean =>
+    return (
+      t: number,
+      channels: readonly AutoMovieMotionHumanChannel[] | undefined,
+    ): boolean =>
       contains(t) && (channels === undefined || channels.some(
         (channel: AutoMovieMotionHumanChannel): boolean =>
           channel !== "root" && channel !== "trunk" && channel !== "head",
@@ -36,7 +39,10 @@ export function prepareReadsPreparedTrack(
   if (track.type === "posture") {
     if (track.channels.includes("root")) return contains;
     const trunk: boolean = track.channels.includes("trunk");
-    return (t: number, channels: readonly AutoMovieMotionHumanChannel[] | undefined): boolean =>
+    return (
+      t: number,
+      channels: readonly AutoMovieMotionHumanChannel[] | undefined,
+    ): boolean =>
       contains(t) && (channels === undefined || channels.some(
         (channel: AutoMovieMotionHumanChannel): boolean =>
           (trunk && channel !== "root") || track.channels.includes(channel),
@@ -45,7 +51,9 @@ export function prepareReadsPreparedTrack(
   const written: readonly AutoMovieMotionHumanChannel[] =
     track.type === "aim"
       ? track.chain.map(
-          ({ bone }: IAutoMovieMotionHumanPreparedAim.ILink): AutoMovieMotionHumanChannel =>
+          (
+            { bone }: IAutoMovieMotionHumanPreparedAim.ILink,
+          ): AutoMovieMotionHumanChannel =>
             motionHumanChannel(bone),
         )
       : [

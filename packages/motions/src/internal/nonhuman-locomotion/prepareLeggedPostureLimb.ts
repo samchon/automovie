@@ -165,7 +165,9 @@ export function prepareLeggedPostureLimb<
           ? undefined
           : { bend: direction, distal: undefined },
       );
-      function measure(turns: readonly IAutoMovieQuaternion[]): Readonly<Partial<Record<Link, IAutoMovieRigidTransform>>> {
+      function measure(
+        turns: readonly IAutoMovieQuaternion[],
+      ): Readonly<Partial<Record<Link, IAutoMovieRigidTransform>>> {
         const placed: Partial<Record<Link, IAutoMovieQuaternion>> = {
           ...key.pose.links,
         };

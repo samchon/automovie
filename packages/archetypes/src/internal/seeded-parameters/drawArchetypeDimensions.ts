@@ -19,7 +19,12 @@ export function drawArchetypeDimensions<Dimension extends string, Drawn extends 
     let reported: Set<string> | undefined;
     for (const variant of Object.values(family))
       for (const name of Object.keys(variant))
-        if (given[name] !== undefined && !Object.hasOwn(state.figures, name) && !Object.hasOwn(bands, name) && reported?.has(name) !== true) {
+        if (
+          given[name] !== undefined &&
+          !Object.hasOwn(state.figures, name) &&
+          !Object.hasOwn(bands, name) &&
+          reported?.has(name) !== true
+        ) {
           if (state.errors !== undefined) (reported ??= new Set()).add(name);
           reportArchetypeDrawError(
             state.errors,
@@ -50,7 +55,11 @@ export function drawArchetypeDimensions<Dimension extends string, Drawn extends 
       ? undefined
       : state.fixed[name];
     if (fixed !== undefined) {
-      if (!Number.isFinite(fixed) || fixed < band.minimum || fixed > band.maximum) {
+      if (
+        !Number.isFinite(fixed) ||
+        fixed < band.minimum ||
+        fixed > band.maximum
+      ) {
         reportArchetypeDrawError(
           state.errors,
           createArchetypeError({

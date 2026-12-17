@@ -6,9 +6,9 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { AutoMovieCoreXpbdCollider } from "../../physics/collision/AutoMovieCoreXpbdCollider";
 import type { AutoMovieCoreXpbdArticulation } from "../../physics/solver/AutoMovieCoreXpbdArticulation";
 import { AutoMovieCoreXpbdBody } from "../../physics/solver/AutoMovieCoreXpbdBody";
-import { AutoMovieCoreXpbdCollider } from "../../physics/collision/AutoMovieCoreXpbdCollider";
 import { AutoMovieCoreXpbdJoint } from "../../physics/solver/AutoMovieCoreXpbdJoint";
 import type { AutoMovieCoreXpbdWorld } from "../../physics/solver/AutoMovieCoreXpbdWorld";
 import { readXpbdManifolds } from "../physical-contact-recording/readXpbdManifolds";
@@ -124,7 +124,9 @@ export class XpbdWorldRuntime {
     filter?: AutoMovieCoreXpbdWorld.Filter,
     substeps: number = 1,
   ): (
-    predicted?: (boxes: readonly IAutoMoviePhysicalShapeBounds.IResult[]) => void,
+    predicted?: (
+      boxes: readonly IAutoMoviePhysicalShapeBounds.IResult[],
+    ) => void,
   ) => void {
     return prepareXpbdWorldStep({
       timestep: this.owner.timestep,

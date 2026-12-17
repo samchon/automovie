@@ -18,10 +18,18 @@ export function humanBodyParameterConstraints(
   path: string,
   errors: IAutoMovieHumanError[],
 ): void {
-  section("waistCircumference", body.waistBreadth, body.waistDepth,
-    "waistBreadth and waistDepth at the natural waist");
-  section("wristCircumference", body.wristSkinBreadth, body.wristDepth,
-    "wristSkinBreadth and wristDepth over stylion");
+  section(
+    "waistCircumference",
+    body.waistBreadth,
+    body.waistDepth,
+    "waistBreadth and waistDepth at the natural waist",
+  );
+  section(
+    "wristCircumference",
+    body.wristSkinBreadth,
+    body.wristDepth,
+    "wristSkinBreadth and wristDepth over stylion",
+  );
   if (
     body.crotchLength !== undefined &&
     body.posteriorCrotchLength !== undefined &&
@@ -43,9 +51,14 @@ export function humanBodyParameterConstraints(
     protocol: string,
   ): void {
     const girth: number | undefined = body[key];
-    if (girth === undefined || (width === undefined && depth === undefined)) return;
+    if (girth === undefined || (width === undefined &&
+      depth === undefined))
+      return;
     const complete: boolean = width !== undefined && depth !== undefined;
-    const [min, max]: ReturnType<typeof humanBodyBoxRange> = humanBodyBoxRange(width ?? 0, depth ?? 0);
+    const [min, max]: ReturnType<typeof humanBodyBoxRange> = humanBodyBoxRange(
+      width ?? 0,
+      depth ?? 0,
+    );
     if (complete ? girth < min || girth > max : girth <= min)
       errors.push(humanParameterError(
         "constraint",

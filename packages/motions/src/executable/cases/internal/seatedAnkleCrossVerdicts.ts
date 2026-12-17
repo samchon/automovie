@@ -53,8 +53,10 @@ export function seatedAnkleCrossVerdicts(
   const bones = performance.bones(subject);
   const chairAt = performance.prop(chair.subject);
   const clamp = AutoMovieCoreKinematics.prepareClampPose(body.skeleton).joints;
-  const contact = segment.offset + segment.motion.events.find(({ name }) => name === "ankleContact")!.time;
-  const release = segment.offset + segment.motion.events.find(({ name }) => name === "ankleRelease")!.time;
+  const contact = segment.offset +
+    segment.motion.events.find(({ name }) => name === "ankleContact")!.time;
+  const release = segment.offset +
+    segment.motion.events.find(({ name }) => name === "ankleRelease")!.time;
   const times = new Set([
     segment.offset,
     segment.end,
@@ -63,7 +65,11 @@ export function seatedAnkleCrossVerdicts(
     release,
   ]);
   // Sample the whole sweep, plus the exact contact and return cues.
-  for (let tick = Math.ceil(segment.offset * 120); tick / 120 < segment.end; ++tick)
+  for (
+    let tick = Math.ceil(segment.offset * 120);
+    tick / 120 < segment.end;
+    ++tick
+  )
     times.add(tick / 120);
   let legGap: number = Infinity;
   let chairGap: number = Infinity;
@@ -84,22 +90,29 @@ export function seatedAnkleCrossVerdicts(
           moving.pose,
         );
         legGap = Math.min(legGap, gap);
-        if (support.bone === thigh && (moving.bone === ankle || moving.bone === shin))
+        if (
+          support.bone === thigh &&
+          (moving.bone === ankle ||
+          moving.bone === shin)
+        )
           contactGap = Math.min(contactGap, gap);
       }
       for (const pair of furniture)
-        chairGap = Math.min(chairGap, pair[moving.slot]!(chairFrame, moving.pose));
+        chairGap =
+          Math.min(chairGap, pair[moving.slot]!(chairFrame, moving.pose));
     }
     if (contact <= time && time <= release) {
       holdGap = Math.max(holdGap, Math.abs(contactGap));
       const point = frames[AutoMovieCoreBoneIndex[ankle]]!.worldPosition;
       const station = frames[AutoMovieCoreBoneIndex[knee]]!.worldPosition;
-      bearingMiss = Math.max(bearingMiss, Math.hypot(point.x - station.x, point.z - station.z));
+      bearingMiss =
+        Math.max(bearingMiss, Math.hypot(point.x - station.x, point.z - station.z));
     }
     const activeHip = pose(time).joints.find(({ bone }) => bone === hip)!;
     const bounded = clamp(activeHip);
     for (const angle of ["flexion", "abduction", "twist"] as const)
-      rom = Math.max(rom, Math.abs((activeHip[angle] ?? 0) - (bounded[angle] ?? 0)));
+      rom =
+        Math.max(rom, Math.abs((activeHip[angle] ?? 0) - (bounded[angle] ?? 0)));
   }
   const mm = (distance: number): string => `${(distance * 1000).toFixed(2)} mm`;
   return [

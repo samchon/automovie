@@ -30,7 +30,8 @@ export function prepareFabricCurvature(
     const l: number = neighbor ? (length + neighbor.length) / 2 : length;
     const k: number = neighbor?.height ?? h;
     const s: number = along * (l / length);
-    const t: number = l - (neighbor ? neighbor.along * (l / neighbor.length) : s);
+    const t: number = l -
+      (neighbor ? neighbor.along * (l / neighbor.length) : s);
     const a: number = s * (s - l) / (2 * h) + t * (t - l) / (2 * k);
     const b: number = s - t;
     const c: number = (h + k) / 2;
@@ -40,7 +41,11 @@ export function prepareFabricCurvature(
       a * y * y + b * x * y + c * x * x,
     ]);
   }
-  const column = (i: number): AutoMovieVector3Tuple => [rows[0]![i]!, rows[1]![i]!, rows[2]![i]!];
+  const column = (i: number): AutoMovieVector3Tuple => [
+    rows[0]![i]!,
+    rows[1]![i]!,
+    rows[2]![i]!,
+  ];
   const xx = column(0);
   const xy = column(1);
   const yy = column(2);
@@ -73,8 +78,16 @@ export function prepareFabricCurvature(
       const row = rows[i]!;
       for (const stencil of interior)
         for (const { bend, xx, xy, yy } of stencil) {
-          const jump: number = (row[0] * xx + row[1] * xy + row[2] * yy) / interior.length;
-          weights.push({ bend, xx: jump * w[0], xy: jump * w[1], yy: jump * w[2] });
+          const jump: number = (row[0] * xx +
+            row[1] * xy +
+            row[2] * yy) /
+            interior.length;
+          weights.push({
+            bend,
+            xx: jump * w[0],
+            xy: jump * w[1],
+            yy: jump * w[2],
+          });
         }
     }
   }
@@ -82,8 +95,12 @@ export function prepareFabricCurvature(
   const combined: Map<number, IFabricCurvature> = new Map();
   for (const { bend, xx, xy, yy } of weights) {
     const prior: IFabricCurvature | undefined = combined.get(bend);
-    combined.set(bend, { bend, xx: (prior?.xx ?? 0) + xx, xy: (prior?.xy ?? 0) + xy,
-      yy: (prior?.yy ?? 0) + yy });
+    combined.set(bend, {
+      bend,
+      xx: (prior?.xx ?? 0) + xx,
+      xy: (prior?.xy ?? 0) + xy,
+      yy: (prior?.yy ?? 0) + yy,
+    });
   }
   return [...combined.values()];
 }

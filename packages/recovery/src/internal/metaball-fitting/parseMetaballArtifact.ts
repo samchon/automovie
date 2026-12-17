@@ -1,6 +1,6 @@
 import type {
-  IAutoMovieMetaball,
   IAutoMovieRecoveryMetaball as Artifact,
+  IAutoMovieMetaball,
   IAutoMovieRecoveryRegistration,
 } from "@automovie/interface";
 
@@ -16,13 +16,16 @@ export function parseMetaballArtifact(json: string): Artifact {
     return typeof value === "object" && value !== null && !Array.isArray(value);
   }
   function strings(value: unknown): value is string[] {
-    return Array.isArray(value) && value.every((s: unknown): boolean => typeof s === "string");
+    return Array.isArray(value) &&
+      value.every((s: unknown): boolean => typeof s === "string");
   }
   function numbers(value: unknown, length: number): boolean {
     return Array.isArray(value) && value.length === length &&
       value.every((n: unknown): boolean => typeof n === "number");
   }
-  function registration(value: unknown): value is IAutoMovieRecoveryRegistration {
+  function registration(
+    value: unknown,
+  ): value is IAutoMovieRecoveryRegistration {
     return record(value) && value.units === "mm" && value.handedness === "right-handed" &&
       value.componentPolicy === "all-evaluated" && typeof value.frame === "string" &&
       typeof value.evaluatedPose === "string" && numbers(value.sourceToRegistered, 16) &&
@@ -57,7 +60,8 @@ export function parseMetaballArtifact(json: string): Artifact {
     if (!reason(termination) || typeof iterations !== "number" || !Number.isSafeInteger(iterations) ||
         iterations < 0 || iterations > policy.maxIterations ||
         typeof coverage !== "number" || coverage < 0 || coverage > 1 ||
-        !strings(diagnostics) || (residual !== null && typeof residual !== "number") ||
+        !strings(diagnostics) || (residual !== null &&
+          typeof residual !== "number") ||
         (termination === "tolerance" && coverage !== 1) ||
         (termination === "invalid" && field !== null) ||
         (field === null
@@ -66,7 +70,12 @@ export function parseMetaballArtifact(json: string): Artifact {
       throw new RangeError("Malformed fit diagnostics for " + id);
     let model: IAutoMovieMetaball | null = null;
     if (field !== null) {
-      if (!record(field) || field.version !== 1 || !Array.isArray(field.balls) || !field.balls.length)
+      if (
+        !record(field) ||
+        field.version !== 1 ||
+        !Array.isArray(field.balls) ||
+        !field.balls.length
+      )
         throw new RangeError("Invalid kernel version or empty field for " + id);
       const ids: Set<string> = new Set();
       model = { version: 1, balls: [] };
@@ -75,16 +84,34 @@ export function parseMetaballArtifact(json: string): Artifact {
             ball.radius <= 0 || ball.strength <= 0)
           throw new RangeError("Invalid or duplicate element in " + id);
         ids.add(ball.id);
-        model.balls.push({ id: ball.id, center: ball.center,
-          radius: ball.radius, strength: ball.strength });
+        model.balls.push({
+          id: ball.id,
+          center: ball.center,
+          radius: ball.radius,
+          strength: ball.strength,
+        });
       }
     }
-    parts.push({ id, field: model, iterations, coverage, termination, diagnostics, residual });
+    parts.push({
+      id,
+      field: model,
+      iterations,
+      coverage,
+      termination,
+      diagnostics,
+      residual,
+    });
   }
   return {
-    version: 1, units: "m", source: data.source, policy, parts,
+    version: 1,
+    units: "m",
+    source: data.source,
+    policy,
+    parts,
     registration: admitMetaballRegistration(
-      data.source, data.registration, parts.map((part: Artifact.IPart): string => part.id),
+      data.source,
+      data.registration,
+      parts.map((part: Artifact.IPart): string => part.id),
     ),
   };
 }

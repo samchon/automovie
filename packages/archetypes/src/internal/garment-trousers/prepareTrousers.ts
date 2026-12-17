@@ -19,12 +19,18 @@ import { wearTrousers } from "./wearTrousers";
  * interior tessellation by aligned sections through the fork and knees.
  * Each triangle contributes one third of its flat mass to each corner.
  */
-export function prepareTrousers(p: Trousers.IParams): IAutoMovieResult<Trousers.IPrepared, IAutoMovieError, null> {
+export function prepareTrousers(
+  p: Trousers.IParams,
+): IAutoMovieResult<Trousers.IPrepared, IAutoMovieError, null> {
   const draft: ReturnType<typeof draftTrousers> = draftTrousers(p);
   if (!draft.success) return draft;
   const { quarters, pattern, seams, forks } = draft.value;
   const density: number = p.density ?? 1;
-  const sewn: ReturnType<typeof AutoMovieCoreGarmentSeams.compile> = AutoMovieCoreGarmentSeams.compile(pattern, seams, density);
+  const sewn: ReturnType<typeof AutoMovieCoreGarmentSeams.compile> = AutoMovieCoreGarmentSeams.compile(
+    pattern,
+    seams,
+    density,
+  );
   if (!sewn.success) return sewn;
   const source: IAutoMovieGarmentTopology = sewn.value;
   const flat: Point[] = [];
@@ -41,10 +47,14 @@ export function prepareTrousers(p: Trousers.IParams): IAutoMovieResult<Trousers.
   // legs. Its sewn span excludes the open run between them.
   const split = (row: readonly Point[]): boolean => row.length === n + 2;
   const span = (row: readonly Point[], dart: number | null = null): number =>
-    Math.abs(row.at(-1)!.x - row[0]!.x) - (dart !== null && split(row) ? Math.abs(row[dart + 1]!.x - row[dart]!.x) : 0);
+    Math.abs(row.at(-1)!.x - row[0]!.x) -
+      (dart !== null && split(row) ? Math.abs(row[dart + 1]!.x - row[dart]!.x) : 0);
   // Each body level is one closed section of the four quarters. Below the
   // fork each leg is the front and back quarter of its own side.
-  const girth = (j: number): number => quarters.reduce((sum: number, q): number => sum + span(q.rows[j]!, q.dart), 0);
+  const girth = (j: number): number => quarters.reduce(
+    (sum: number, q): number => sum + span(q.rows[j]!, q.dart),
+    0,
+  );
   // Every quarter has the same rows above the fork.
   const seat: number = quarters[0]!.seat;
   const seatRadius: number = girth(seat) / (2 * Math.PI);
@@ -54,7 +64,13 @@ export function prepareTrousers(p: Trousers.IParams): IAutoMovieResult<Trousers.
     const u: Point = flat[a]!;
     const v: Point = flat[b]!;
     const w: Point = flat[c]!;
-    const share: number = density * ((v.x - u.x) * (w.y - u.y) - (v.y - u.y) * (w.x - u.x)) / 6;
+    const share: number = density * ((v.x -
+      u.x) * (w.y -
+      u.y) -
+      (v.y -
+      u.y) * (w.x -
+      u.x)) /
+      6;
     indices.push(a, b, c);
     for (const draw of [a, b, c]) {
       const id: number = particles[draw]!;
@@ -67,10 +83,12 @@ export function prepareTrousers(p: Trousers.IParams): IAutoMovieResult<Trousers.
     const partner = quarters.find((q) => q.side === side && q.face !== face)!;
     const radius: number = forks[side] / (2 * Math.PI);
     const radii: number[] = rows.map((row, j: number): number =>
-      j > fork ? (span(row) + span(partner.rows[j]!)) / (2 * Math.PI) : radius);
+      j > fork ? (span(row) + span(partner.rows[j]!)) / (2 * Math.PI) : radius,
+    );
     // The apothem is the nearest point on each chord to the leg axis.
     const skin: [number, number, string][] = [[radius, leg.thigh, "thigh"]];
-    if (leg.knee < leg.inseam) skin.push([radii[fork + 1]!, leg.kneeGirth, "kneeGirth"]);
+    if (leg.knee < leg.inseam)
+      skin.push([radii[fork + 1]!, leg.kneeGirth, "kneeGirth"]);
     for (const [r, measured, key] of skin)
       if (!(r * Math.cos(Math.PI / (2 * n)) > measured / (2 * Math.PI)))
         return { success: false, value: null, errors: [trouserError(`${side}.${key}`, measured, "Increase ease or resolution to clear the leg between vertices.")] };
@@ -94,28 +112,43 @@ export function prepareTrousers(p: Trousers.IParams): IAutoMovieResult<Trousers.
       // A cubic with horizontal end tangents keeps the adjoining seat
       // and leg from changing the first derivative at the fork.
       const height: number = row[0]!.y;
-      const t: number = Math.min(1, Math.max(0, 1 - height / (p.rise - p.depth)));
+      const t: number = Math.min(
+        1,
+        Math.max(0, 1 - height / (p.rise - p.depth)),
+      );
       const blend: number = t * t * (3 - 2 * t);
       // The four panels have one centre rise on each face. Apply the
       // common seam displacement at the inside, fading to zero at the side.
       const distance: number = Math.abs(row[0]!.x - tip);
       const inner: number = turn(distance, width, radius);
-      const shared: number = commonRadius * Math.sin(turn(distance, commonWidth, commonRadius));
+      const shared: number = commonRadius *
+        Math.sin(turn(distance, commonWidth, commonRadius));
       const shiftX: number = 1 - Math.cos(inner);
       const shiftZ: number = shared - radius * Math.sin(inner);
       for (const [i, point] of row.entries()) {
         const c: number = column(i);
-        const edge: boolean = j === 0 || j === rows.length - 1 || i === 0 || i === row.length - 1;
-        const original: number | undefined = edge ? chart.get(`${point.x},${point.y}`) : undefined;
+        const edge: boolean = j === 0 ||
+          j === rows.length - 1 ||
+          i === 0 ||
+          i === row.length - 1;
+        const original: number | undefined = edge
+          ? chart.get(`${point.x},${point.y}`)
+          : undefined;
         if (edge && original === undefined)
           return { success: false, value: null, errors: [trouserError(id, point, "The sewn panel lost a section endpoint.")] };
         const draw: number = flat.length;
         if (original !== undefined) drawn.set(original, draw);
-        const old: number | undefined = original === undefined ? undefined : source.particles[original];
+        const old: number | undefined = original === undefined
+          ? undefined
+          : source.particles[original];
         // The closed dart sews its right leg onto the left leg's particle.
         let particle: number | undefined = halves && i === dart! + 1
-          ? particles[draw - 1]! : old === undefined ? undefined : physical.get(old);
-        if (particle !== undefined && old !== undefined) physical.set(old, particle);
+          ? particles[draw - 1]!
+          : old === undefined
+            ? undefined
+            : physical.get(old);
+        if (particle !== undefined && old !== undefined)
+          physical.set(old, particle);
         if (particle === undefined) {
           particle = stations.length;
           if (old !== undefined) physical.set(old, particle);
@@ -123,20 +156,30 @@ export function prepareTrousers(p: Trousers.IParams): IAutoMovieResult<Trousers.
           // The rise ends horizontally. Its last interval widens by a
           // large part of the tip but drops one row. Following the column
           // index there would shear that strip. Use the material abscissa.
-          const arc: number = height < 0 ? angle : turn(Math.abs(point.x - tip), width, radius);
+          const arc: number = height < 0
+            ? angle
+            : turn(Math.abs(point.x - tip), width, radius);
           const share: number = 1 - c / n;
           // Below the fork each leg section has its own finished girth.
           const lower: boolean = height < 0;
           // The open wedge of a split row lies between its two legs.
-          const along: number = Math.abs(point.x - row[0]!.x) - (halves && i > dart! ? Math.abs(row[dart! + 1]!.x - row[dart!]!.x) : 0);
+          const along: number = Math.abs(point.x - row[0]!.x) -
+            (halves && i > dart! ? Math.abs(row[dart! + 1]!.x - row[dart!]!.x) : 0);
           stations.push({
-            side, face, row: j, height: point.y, blend,
-            arc: along, abscissa: along + distance,
+            side,
+            face,
+            row: j,
+            height: point.y,
+            blend,
+            arc: along,
+            abscissa: along + distance,
             width: span(row, dart),
             seatX: sign * r * Math.sin(angle / 2),
             seatZ: c === n ? 0 : face * r * Math.cos(angle / 2),
             legX: -sign * (lower ? local * Math.cos(arc) : radius * (c === 0 ? 1 : Math.cos(arc) + share * shiftX)),
-            legZ: c === n ? 0 : face * (lower ? local * Math.sin(arc) : c === 0 ? shared : radius * Math.sin(arc) + share * shiftZ),
+            legZ: c === n
+              ? 0
+              : face * (lower ? local * Math.sin(arc) : c === 0 ? shared : radius * Math.sin(arc) + share * shiftZ),
           });
           masses.push(0);
         }
@@ -144,8 +187,13 @@ export function prepareTrousers(p: Trousers.IParams): IAutoMovieResult<Trousers.
         panels.push(id);
         particles.push(particle);
       }
-      const at = (c: number): number => first + (halves && c > dart! ? c + 1 : c);
-      const current = { at, left: at(dart ?? 0), right: first + (halves ? dart! + 1 : dart ?? 0) };
+      const at = (c: number): number => first +
+        (halves && c > dart! ? c + 1 : c);
+      const current = {
+        at,
+        left: at(dart ?? 0),
+        right: first + (halves ? dart! + 1 : (dart ?? 0)),
+      };
       if (halves) legs.push([current.left, current.right]);
       if (previous !== null) {
         const above = previous;
@@ -153,7 +201,11 @@ export function prepareTrousers(p: Trousers.IParams): IAutoMovieResult<Trousers.
         // copy as a right end and its right copy as a left end, so no
         // triangle crosses the open wedge.
         for (let c: number = 1; c <= n; ++c) {
-          const end = (row: typeof current, k: number, right: boolean): number =>
+          const end = (
+            row: typeof current,
+            k: number,
+            right: boolean,
+          ): number =>
             k === dart ? (right ? row.left : row.right) : row.at(k);
           const a: number = end(above, c - 1, false);
           const b: number = end(current, c - 1, false);
@@ -170,8 +222,12 @@ export function prepareTrousers(p: Trousers.IParams): IAutoMovieResult<Trousers.
         // The folded wedge between the legs loads its sewn leg. Integrate
         // its linear width against the two linear shape functions.
         if (dart !== null) {
-          const w = (row: typeof current): number => Math.abs(flat[row.right]!.x - flat[row.left]!.x);
-          const h: number = Math.abs(flat[above.left]!.y - flat[current.left]!.y);
+          const w = (row: typeof current): number => Math.abs(
+            flat[row.right]!.x - flat[row.left]!.x,
+          );
+          const h: number = Math.abs(
+            flat[above.left]!.y - flat[current.left]!.y,
+          );
           const [u, v] = [w(above), w(current)];
           masses[particles[above.left]!]! += density * h * (2 * u + v) / 6;
           masses[particles[current.left]!]! += density * h * (u + 2 * v) / 6;
@@ -191,7 +247,9 @@ export function prepareTrousers(p: Trousers.IParams): IAutoMovieResult<Trousers.
   const remap = (i: number): number => drawn.get(i)!;
   const topology: IAutoMovieGarmentTopology = {
     flat, panels, particles, indices, masses,
-    seams: [...source.seams.map((s: IAutoMovieGarmentStitch): IAutoMovieGarmentStitch =>
+    seams: [...source.seams.map((
+      s: IAutoMovieGarmentStitch,
+    ): IAutoMovieGarmentStitch =>
       ({ ...s, a: s.a.map(remap), b: s.b.map(remap) })), ...stitches],
     // Both mouth vertices of a closed dart are one particle on the rim.
     rims: source.rims.map((rim) => {

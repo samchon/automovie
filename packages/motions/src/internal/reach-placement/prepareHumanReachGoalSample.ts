@@ -63,14 +63,18 @@ export function prepareHumanReachGoalSample<Hint>(
       },
     };
   }
-  function read(posture: IAutoMovieMotionHumanPosture, time: number): IAutoMovieHumanLimbGoal {
+  function read(
+    posture: IAutoMovieMotionHumanPosture,
+    time: number,
+  ): IAutoMovieHumanLimbGoal {
     const admitted: ReturnType<typeof goal> = place(
       posture,
       time,
       frame(posture, time),
       hint(posture, time),
     );
-    if (!admitted.success) throw new Error("Playback requested a reach goal outside its admitted trajectory.");
+    if (!admitted.success)
+      throw new Error("Playback requested a reach goal outside its admitted trajectory.");
     return admitted.value;
   }
   function observe(

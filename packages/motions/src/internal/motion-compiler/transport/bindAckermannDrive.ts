@@ -35,7 +35,10 @@ export function bindAckermannDrive(
   ) return previous;
   const { entity, vehicle: sheet }: typeof vehicle.value = vehicle.value;
   if (!same) {
-    const refusal: ReturnType<typeof admitVehicleLinks> = admitVehicleLinks(entity, vehicleRoles(sheet));
+    const refusal: ReturnType<typeof admitVehicleLinks> = admitVehicleLinks(
+      entity,
+      vehicleRoles(sheet),
+    );
     if (refusal !== null) return { vehicle, course, result: refusal };
   }
   const road: typeof course.value = course.value;
@@ -43,12 +46,23 @@ export function bindAckermannDrive(
     entity,
     vehicle: sheet,
     trajectory: road.trajectory,
-    get slips(): typeof road.slips { return road.slips; },
-    get surface(): typeof road.surface { return road.surface; },
+    get slips(): typeof road.slips {
+      return road.slips;
+    },
+    get surface(): typeof road.surface {
+      return road.surface;
+    },
   };
-  const ride: ReturnType<typeof driveAckermann<string>> = driveAckermann(props, sheet, same ? previous?.layout : undefined);
+  const ride: ReturnType<typeof driveAckermann<string>> = driveAckermann(
+    props,
+    sheet,
+    same ? previous?.layout : undefined,
+  );
   if ("success" in ride) return { vehicle, course, result: ride };
-  const result: IAutoMovieMotionVehicleDrive.IResult<string> = publishVehicleDrive(props, ride);
+  const result: IAutoMovieMotionVehicleDrive.IResult<string> = publishVehicleDrive(
+    props,
+    ride,
+  );
   if (result.success) {
     const plan: IAutoMovieMotionEntityPlan = result.value;
     for (const instant of plan.instants) Object.freeze(instant);

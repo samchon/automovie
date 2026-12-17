@@ -11,15 +11,15 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { AutoMovieMotionHumanStep } from "../../primitives/human/authoring/foot/AutoMovieMotionHumanStep";
+import { AutoMovieMotionHumanBase } from "../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
 import {
   AutoMovieMotionHumanAuthoring,
 } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanAuthoring";
-import { AutoMovieMotionHumanBase } from "../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
+import { AutoMovieMotionHumanPhases } from "../../primitives/human/authoring/timing/AutoMovieMotionHumanPhases";
 import {
   AutoMovieMotionHumanDefaults,
 } from "../../primitives/human/authoring/variation/AutoMovieMotionHumanDefaults";
-import { AutoMovieMotionHumanPhases } from "../../primitives/human/authoring/timing/AutoMovieMotionHumanPhases";
-import { AutoMovieMotionHumanStep } from "../../primitives/human/authoring/foot/AutoMovieMotionHumanStep";
 import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
 import { prepareHumanGuardHold } from "../guard-pose/prepareHumanGuardHold";
 import { readHumanGuardForm } from "../guard-pose/readHumanGuardForm";
@@ -65,7 +65,8 @@ export function prepareHumanGuardStep(
       unit: "deg",
     },
   );
-  if (!rotation.success) return humanValidationFailure(context, rotation.errors);
+  if (!rotation.success)
+    return humanValidationFailure(context, rotation.errors);
   const stood: IAutoMovieMotionHumanGuard.IStance = readHumanGuardStance(
     context,
   );

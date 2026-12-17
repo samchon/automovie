@@ -73,7 +73,11 @@ export function prepareHumanFaceUnitRegion(input: {
   ) {
     const { globe, endocanthion, exocanthion } = eye;
     const distance = (corner: typeof globe): number =>
-      Math.hypot(corner[0] - globe[0], corner[1] - globe[1], corner[2] - globe[2]);
+      Math.hypot(
+        corner[0] - globe[0],
+        corner[1] - globe[1],
+        corner[2] - globe[2],
+      );
     return {
       globe: metres(globe, side),
       en: metres(endocanthion, side),
@@ -82,7 +86,9 @@ export function prepareHumanFaceUnitRegion(input: {
     };
   }
   const right = registerEye(l, 1);
-  const left = l.leftEye === undefined ? registerEye(l, -1) : registerEye(l.leftEye, 1);
+  const left = l.leftEye === undefined
+    ? registerEye(l, -1)
+    : registerEye(l.leftEye, 1);
   const pairs: [string, number[]][] = [
     ["nasion", metres(l.nasion, 1)],
     ["pronasale", metres(l.pronasale, 1)],

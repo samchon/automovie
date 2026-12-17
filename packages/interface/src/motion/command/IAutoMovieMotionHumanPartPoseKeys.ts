@@ -1,7 +1,9 @@
 import type { IAutoMovieMotionHumanPose } from "../human/posture/IAutoMovieMotionHumanPose";
 
 /** Prepare keyed joint channels on the enclosing clock. */
-export interface IAutoMovieMotionHumanPartPoseKeys<Instant extends string = string> {
+export interface IAutoMovieMotionHumanPartPoseKeys<
+  Instant extends string = string,
+> {
   /** Bind the native poseKeys operation after timing succeeds. */
   readonly type: "poseKeys";
 

@@ -9,11 +9,11 @@ import { preparePhysicalDisturbanceFollowSupportFollow } from "../../internal/ph
 import { preparePhysicalDisturbanceFollowSwing } from "../../internal/physical-disturbance/preparePhysicalDisturbanceFollowSwing";
 import { preparePhysicalDisturbanceFollowSwingAt } from "../../internal/physical-disturbance/preparePhysicalDisturbanceFollowSwingAt";
 import { preparePlanarPolygonInside } from "../../internal/planar-polygon/preparePlanarPolygonInside";
-import type { AutoMovieCorePhysicalBalanceTypes } from "./AutoMovieCorePhysicalBalanceTypes";
-import type { AutoMovieCorePhysicalDisturbanceForm } from "./AutoMovieCorePhysicalDisturbanceForm";
-import type { AutoMovieCorePhysicalIcpPlannerTools } from "../solver/AutoMovieCorePhysicalIcpPlannerTools";
 import type { AutoMovieCorePhysicalPlanarPolygon } from "../collision/AutoMovieCorePhysicalPlanarPolygon";
 import type { AutoMovieCorePhysicalSupportSpanContacts } from "../contact/AutoMovieCorePhysicalSupportSpanContacts";
+import type { AutoMovieCorePhysicalIcpPlannerTools } from "../solver/AutoMovieCorePhysicalIcpPlannerTools";
+import type { AutoMovieCorePhysicalBalanceTypes } from "./AutoMovieCorePhysicalBalanceTypes";
+import type { AutoMovieCorePhysicalDisturbanceForm } from "./AutoMovieCorePhysicalDisturbanceForm";
 
 /**
  * A disturbance response followed piece by piece.
@@ -44,7 +44,9 @@ export namespace AutoMovieCorePhysicalDisturbanceFollow {
     support: readonly AutoMovieCorePhysicalPlanarPolygon.IPoint[],
     omega: number,
     inside = preparePlanarPolygonInside(support),
-  ): (reference: AutoMovieCorePhysicalDisturbanceForm.IReference) => IPreparedFollow {
+  ): (
+    reference: AutoMovieCorePhysicalDisturbanceForm.IReference,
+  ) => IPreparedFollow {
     return preparePhysicalDisturbanceFollowSupportFollow(
       support,
       omega,

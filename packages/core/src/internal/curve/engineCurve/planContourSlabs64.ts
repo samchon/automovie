@@ -43,7 +43,10 @@ export function planContourSlabs64(
         AutoMovieCoreContourLoftCurves64.curve(b.points),
         16,
       );
-    function directed(p: AutoMovieVector3Tuple[], q: AutoMovieVector3Tuple[]): number {
+    function directed(
+      p: AutoMovieVector3Tuple[],
+      q: AutoMovieVector3Tuple[],
+    ): number {
       return (
         p.reduce(
           (sum: number, v: AutoMovieVector3Tuple): number =>

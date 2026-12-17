@@ -178,7 +178,12 @@ export function witnessSolidChartTriangle(
     );
     if (c0 === undefined || storedD === undefined)
       return refuseGeometry("mesh", "probe constraint has an unavailable original endpoint");
-    if ((c0[0] < left && storedD[0] < left) || (c0[0] > right && storedD[0] > right))
+    if (
+      (c0[0] < left &&
+      storedD[0] < left) ||
+      (c0[0] > right &&
+      storedD[0] > right)
+    )
       continue;
     const end: number = storedD[1] + boundary.turn * stride;
     const centre: number = c0[1] === end ? c0[1] : c0[1] / 2 + end / 2;
@@ -188,7 +193,10 @@ export function witnessSolidChartTriangle(
       const dy: number = lift === 0
         ? end
         : storedD[1] + (lift + boundary.turn) * stride;
-      if ((cy < minimum && dy < minimum) || (cy > maximum && dy > maximum)) continue;
+      if ((cy < minimum &&
+        dy < minimum) || (cy > maximum &&
+        dy > maximum))
+        continue;
       const c: Readonly<AutoMovieVector2Tuple> = [c0[0], cy];
       const d: Readonly<AutoMovieVector2Tuple> = [storedD[0], dy];
       if (

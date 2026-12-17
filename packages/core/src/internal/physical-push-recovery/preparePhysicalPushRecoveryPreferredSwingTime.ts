@@ -1,5 +1,5 @@
-import type { AutoMovieCorePhysicalOneStepCaptureRegion } from "../../physics/dynamics/AutoMovieCorePhysicalOneStepCaptureRegion";
 import type { AutoMovieCorePhysicalPlanarPolygon } from "../../physics/collision/AutoMovieCorePhysicalPlanarPolygon";
+import type { AutoMovieCorePhysicalOneStepCaptureRegion } from "../../physics/dynamics/AutoMovieCorePhysicalOneStepCaptureRegion";
 import { physicalPushRecoverySelectSwingTime } from "./physicalPushRecoverySelectSwingTime";
 import { physicalPushRecoverySwingTimes } from "./physicalPushRecoverySwingTimes";
 

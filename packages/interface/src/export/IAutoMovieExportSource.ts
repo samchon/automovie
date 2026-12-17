@@ -167,7 +167,10 @@ export namespace IAutoMovieExportSource {
      * to seconds in this clip, after all retiming and chain-rule factors.
      * The incoming and outgoing rates can differ at the same key.
      */
-    readonly derivative?: (seconds: number, side: "before" | "after") => ArrayLike<number>;
+    readonly derivative?: (
+      seconds: number,
+      side: "before" | "after",
+    ) => ArrayLike<number>;
 
     /**
      * Strictly increasing source seconds. Include every change of law, cut,

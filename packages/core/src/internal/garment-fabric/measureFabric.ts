@@ -26,15 +26,19 @@ export function measureFabric(
   const xyz: Float64Array = new Float64Array(count * 3);
   const gradient: Float64Array = new Float64Array(count * 3);
   for (const [i, p] of positions.entries()) {
-    xyz[3*i] = p.x;
-    xyz[3*i+1] = p.y;
-    xyz[3*i+2] = p.z;
+    xyz[3 * i] = p.x;
+    xyz[3 * i + 1] = p.y;
+    xyz[3 * i + 2] = p.z;
   }
   const result = prepareFabricPotential(fabric, count, elements, bends, curvature, boundary,
     { normals, metrics }).evaluate(xyz, gradient);
   if (!result.success) return result;
-  const reactions = positions.map((_, i): IAutoMovieVector3 => ({
-    x: gradient[3*i]!, y: gradient[3*i+1]!, z: gradient[3*i+2]!,
-  }));
+  const reactions = positions.map(
+    (_, i): IAutoMovieVector3 => ({
+      x: gradient[3 * i]!,
+      y: gradient[3 * i + 1]!,
+      z: gradient[3 * i + 2]!,
+    }),
+  );
   return { success: true, value: { ...result.value, metrics, reactions } };
 }

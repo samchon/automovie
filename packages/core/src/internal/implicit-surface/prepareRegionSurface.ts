@@ -574,7 +574,9 @@ function prepareTriangleSurface(
             for (let k: number = first; k < first + c; ++k) {
               const corner: number = 3 * bvh.order[k]!;
               changed = moved[localSlots[corner]!]! |
-                moved[localSlots[corner + 1]!]! | moved[localSlots[corner + 2]!]!;
+                moved[localSlots[corner +
+                  1]!]! | moved[localSlots[corner +
+                  2]!]!;
               if (changed !== 0) break;
             }
           } else changed = dirty[bvh.left[i]!]! | dirty[bvh.right[i]!]!;

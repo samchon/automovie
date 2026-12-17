@@ -12,7 +12,11 @@ export function prepareSkirtEnergy(
   settings: Skirt.ISettings | Skirt.IMaterialSettings,
   edges: readonly ISkirtEdge[],
 ): Skirt.Result<Skirt.ISettings | ISkirtEnergy> {
-  if ("compliance" in settings && (!settings.compliance || !settings.bendCompliance))
+  if (
+    "compliance" in settings &&
+    (!settings.compliance ||
+    !settings.bendCompliance)
+  )
     return { success: true, value: settings };
   const { masses, rims } = cut.topology;
   const columns: number = rims[0]!.particles.length;
@@ -23,7 +27,11 @@ export function prepareSkirtEnergy(
     const prepared = Fabric.prepare(cut.topology, cut.pattern, settings.fabric);
     if (!prepared.success) return prepared;
     const { unresolvedFaces, averagedFaces } = prepared.value;
-    if (settings.fabric.bending && (unresolvedFaces.length || averagedFaces.length))
+    if (
+      settings.fabric.bending &&
+      (unresolvedFaces.length ||
+      averagedFaces.length)
+    )
       return { success: false, value: null, errors: [skirtError("curvature",
         { unresolvedFaces, averagedFaces }, "a resolved bending stencil on each sewn face")] };
     potential = prepared.value.potential();

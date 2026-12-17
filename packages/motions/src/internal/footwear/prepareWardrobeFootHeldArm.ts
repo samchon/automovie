@@ -79,12 +79,14 @@ export function prepareWardrobeFootHeldArm(
       body,
       times: [0, 1, 2],
       bases: [base, base, base],
-      arms: [{
-        side: hand,
-        rest,
-        sites: [undefined, site, undefined],
-        ...(attachment === undefined ? {} : { held: attachment }),
-      }],
+      arms: [
+        {
+          side: hand,
+          rest,
+          sites: [undefined, site, undefined],
+          ...(attachment === undefined ? {} : { held: attachment }),
+        },
+      ],
       ratio: () => 1,
     };
     const c = context({
@@ -98,7 +100,9 @@ export function prepareWardrobeFootHeldArm(
       : prepareEncodeHumanArm(setup)(previous);
     const decode = prepareDecodeHumanArm(setup);
     const retained = pose.joints.filter(({ bone }) => !arm.includes(bone));
-    function write(angles: IAutoMovieMotionHumanArmClearance.IArm): IAutoMoviePose {
+    function write(
+      angles: IAutoMovieMotionHumanArmClearance.IArm,
+    ): IAutoMoviePose {
       return {
         ...pose,
         joints: [

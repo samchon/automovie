@@ -12,7 +12,9 @@ export function solidMeshPlanRefused(
 ): IAutoMovieResult.IFailure<null, IAutoMovieSolidMeshPlanConstructionError> {
   const result: IAutoMovieResult.IFailure<null, IAutoMovieGeometryError> =
     typeof failure === "string" ? refuseGeometry("mesh", failure) : failure;
-  const tag = (error: IAutoMovieGeometryError): IAutoMovieSolidMeshPlanConstructionError => ({
+  const tag = (
+    error: IAutoMovieGeometryError,
+  ): IAutoMovieSolidMeshPlanConstructionError => ({
     ...error,
     type: "construction",
   });

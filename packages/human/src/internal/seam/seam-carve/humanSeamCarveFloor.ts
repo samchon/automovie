@@ -9,7 +9,11 @@
  * @returns Carved radial distance, mm, at most `min(base, bottom)` and at
  *   least that less `width / 6`.
  */
-export function humanSeamCarveFloor(base: number, bottom: number, width: number): number {
+export function humanSeamCarveFloor(
+  base: number,
+  bottom: number,
+  width: number,
+): number {
   const k: number = Math.max(0, width - Math.abs(base - bottom)) / width;
   return Math.min(base, bottom) - (width * k * k * k) / 6;
 }

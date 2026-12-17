@@ -28,9 +28,9 @@ import { preparePoseBones } from "../../body-kinematics/preparePoseBones";
 import { prepareResolveHumanPosture } from "../../body-kinematics/prepareResolveHumanPosture";
 import { readSupportObservation } from "../../carrier-support/readSupportObservation";
 import { HUMAN_FOOT_BEARING } from "../../foot-support/HUMAN_FOOT_BEARING";
+import { readHumanPropBinding } from "../../human-performance-reading/readHumanPropBinding";
 import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
 import { toHumanMotionError } from "../../human-refusal-diagnostics/toHumanMotionError";
-import { readHumanPropBinding } from "../../human-performance-reading/readHumanPropBinding";
 import { HUMAN_MATERIAL_CONTACT_NORMAL } from "../../material-contact/geometry/HUMAN_MATERIAL_CONTACT_NORMAL";
 import type { IHumanMaterialContactFace } from "../../material-contact/geometry/IHumanMaterialContactFace";
 import type { IHumanMaterialContactSite } from "../../material-contact/geometry/IHumanMaterialContactSite";
@@ -154,8 +154,12 @@ export function prepareDryKneeSupport(
   );
   const notices: Pick<ReturnType<typeof prepareDryKneeSupport>, "warnings"> =
     warnings.length === 0 ? {} : { warnings };
-  if (errors.length !== 0) return { success: false, value: null, errors, ...notices };
-  return withContactWarnings(correctKnees(context, plan, candidates, still), notices);
+  if (errors.length !== 0)
+    return { success: false, value: null, errors, ...notices };
+  return withContactWarnings(
+    correctKnees(context, plan, candidates, still),
+    notices,
+  );
 }
 
 /** Reuse admitted faces when the source plan binds its final posture. */
@@ -315,7 +319,8 @@ function correctKnees(
         (offset === 0 || Math.abs(proposal - offset) >= (high - low) / 8)
         ? proposal
         : (low + high) / 2;
-      if (!(low < next && next < high) || high - low <= Number.EPSILON * radius) {
+      if (!(low < next &&
+        next < high) || high - low <= Number.EPSILON * radius) {
         failures.push(...refuseHumanMotion({
           kind: "reach", axis: "knees", value: { offset, delta, radius },
           reason: "the shin surface cannot settle within the pelvis correction range",
@@ -361,22 +366,32 @@ function correctKnees(
   for (let i: number = 1; i < boundaries.length; ++i) {
     const a: number = boundaries[i - 1]!;
     const b: number = boundaries[i]!;
-    if (b - a <= 0.1 || contacts.some((c) => c.start < b && c.end > a)) continue;
+    if (b - a <= 0.1 || contacts.some((c) => c.start < b && c.end > a))
+      continue;
     markSet.add(a + 0.1);
     markSet.add(b - 0.1);
   }
   if (still !== undefined) {
-    if (still.start > startSpan && still.start < endSpan) markSet.add(still.start);
+    if (still.start > startSpan && still.start < endSpan)
+      markSet.add(still.start);
     if (still.end > startSpan && still.end < endSpan) markSet.add(still.end);
   }
   for (const event of plan.events ?? [])
     if (event.time > startSpan && event.time < endSpan) markSet.add(event.time);
   const sortedMarks: number[] = [...markSet].sort((a, b) => a - b);
-  const offsets = prepareKneeOffsetCurve(sortedMarks, sampleOffset, context.offset);
-  if (failures.length > 0) return { success: false, value: null, errors: failures };
+  const offsets = prepareKneeOffsetCurve(
+    sortedMarks,
+    sampleOffset,
+    context.offset,
+  );
+  if (failures.length > 0)
+    return { success: false, value: null, errors: failures };
   if (!offsets.success) return offsets;
   const { heightAt, knots } = offsets.value;
-  function posedSide(t: number, side: AutoMovieHumanSide): IAutoMovieMotionHumanPosture {
+  function posedSide(
+    t: number,
+    side: AutoMovieHumanSide,
+  ): IAutoMovieMotionHumanPosture {
     return translate(sideLegOnly(knees(t), side), heightAt(t));
   }
   // Only a proved constant pose and correction have zero relative travel.
@@ -529,7 +544,8 @@ function correctKnees(
       );
     },
   );
-  if (failures.length > 0) return { success: false, value: null, errors: failures, warnings };
+  if (failures.length > 0)
+    return { success: false, value: null, errors: failures, warnings };
   const carrier: IHumanMaterialContactSite | undefined = contacts[0]?.site;
   const origin: IAutoMovieRigidTransform | undefined = contacts[0]?.origin;
   const carry: ReturnType<typeof prepareCarryHumanPosture> | undefined = origin === undefined
@@ -568,5 +584,9 @@ function correctKnees(
             prepareCorrected(plan.preparePosture!(channels)),
         }),
   };
-  return { success: true, value, ...(warnings.length === 0 ? {} : { warnings }) };
+  return {
+    success: true,
+    value,
+    ...(warnings.length === 0 ? {} : { warnings }),
+  };
 }

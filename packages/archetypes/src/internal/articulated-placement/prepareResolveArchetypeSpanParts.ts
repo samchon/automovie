@@ -37,7 +37,12 @@ export function prepareResolveArchetypeSpanParts(
     const id: string = part.id;
     if (partIndices.has(id)) {
       (rejected ??= new Set()).add(id);
-      report(index, id, `parts[${index}].id`, "a span carrier must have a unique part id");
+      report(
+        index,
+        id,
+        `parts[${index}].id`,
+        "a span carrier must have a unique part id",
+      );
     } else partIndices.set(id, index);
   }
   const places: number[] = [];
@@ -46,7 +51,12 @@ export function prepareResolveArchetypeSpanParts(
     const path: string = `spans[${index}]`;
     if (indices.has(span.id)) {
       (rejected ??= new Set()).add(span.id);
-      report(slot(index), span.id, `${path}.id`, "a span id must be declared only once");
+      report(
+        slot(index),
+        span.id,
+        `${path}.id`,
+        "a span id must be declared only once",
+      );
     } else indices.set(span.id, index);
     const partIndex: number | undefined = partIndices.get(span.id);
     const part: IAutoMovieModelPart | undefined =
@@ -56,7 +66,12 @@ export function prepareResolveArchetypeSpanParts(
       part.geometry.shape.type !== "cylinder"
     ) {
       (rejected ??= new Set()).add(span.id);
-      report(slot(index), span.id, `${path}.id`, "a declared span requires its actual cylinder part");
+      report(
+        slot(index),
+        span.id,
+        `${path}.id`,
+        "a declared span requires its actual cylinder part",
+      );
     } else places[index] = partIndex!;
     for (const side of ["from", "to"] as const) {
       const carrier: string | undefined = span[side].part;
@@ -72,15 +87,18 @@ export function prepareResolveArchetypeSpanParts(
   }
   // Never use an ambiguous or unbound cylinder as an operation or a carrier.
   // An invalid endpoint elsewhere must not mask a real, independent cycle.
-  if (rejected !== undefined)
-    for (const id of rejected) indices.delete(id);
+  if (rejected !== undefined) for (const id of rejected) indices.delete(id);
   // Independent lines need only their original declaration order.
   let edges: number[][] | undefined;
   for (let index: number = 0; index < spans.length; index++) {
     if (rejected?.has(spans[index]!.id)) continue;
     const { from, to } = spans[index]!;
-    const a: number | undefined = from.part === undefined ? undefined : indices.get(from.part);
-    const b: number | undefined = to.part === undefined ? undefined : indices.get(to.part);
+    const a: number | undefined = from.part === undefined
+      ? undefined
+      : indices.get(from.part);
+    const b: number | undefined = to.part === undefined
+      ? undefined
+      : indices.get(to.part);
     if (a !== undefined || b !== undefined) {
       edges ??= spans.map((): number[] => []);
       if (a !== undefined) edges[index]!.push(a);
@@ -92,17 +110,25 @@ export function prepareResolveArchetypeSpanParts(
     const plan: ReturnType<typeof AutoMovieCoreDependency.prepare> =
       AutoMovieCoreDependency.prepare(edges, "fifo");
     if (plan.success && errors.length === 0) {
-      const all: ReturnType<typeof plan.value.select> = plan.value.select([...edges.keys()]);
+      const all: ReturnType<typeof plan.value.select> = plan.value.select([
+        ...edges.keys(),
+      ]);
       if (!all.success) throw new Error("Invalid generated span ordinals");
       ready = all.value;
     } else if (!plan.success) {
       for (const error of plan.errors) {
         const index: number = error.witness.at(-2)!;
         const carrier: string = spans[error.witness.at(-1)!]!.id;
-        const side: "from" | "to" = spans[index]!.from.part === carrier ? "from" : "to";
-        report(slot(index, side),
-          "span", `spans[${index}].${side}.part`,
-          "cyclic span attachments have no independent current-frame solution", carrier);
+        const side: "from" | "to" = spans[index]!.from.part === carrier
+          ? "from"
+          : "to";
+        report(
+          slot(index, side),
+          "span",
+          `spans[${index}].${side}.part`,
+          "cyclic span attachments have no independent current-frame solution",
+          carrier,
+        );
       }
     }
   }
@@ -111,12 +137,15 @@ export function prepareResolveArchetypeSpanParts(
     parts: IAutoMovieModelPart[],
     read: Parameters<ResolveArchetypeSpanParts>[1],
   ): ReturnType<ResolveArchetypeSpanParts> => {
-    if (places.length === 0) return { success: true, value: { parts: [...parts], states: [] } };
+    if (places.length === 0)
+      return { success: true, value: { parts: [...parts], states: [] } };
     const current: IAutoMovieModelPart[] = [];
     const states: AutoMovieArchetypeSpan.IState[] = [];
     // An output can stay in place while its carrier moves or becomes
     // ambiguous. Check all live names while copying, before reading any end.
-    let rebound: Map<string, number> | undefined = parts.length === partIndices.size ? undefined : new Map();
+    let rebound: Map<string, number> | undefined = parts.length === partIndices.size
+      ? undefined
+      : new Map();
     for (const part of parts) {
       const i: number = current.length;
       const id: string = part.id;
@@ -129,7 +158,8 @@ export function prepareResolveArchetypeSpanParts(
         }
       }
       if (rebound !== undefined) {
-        if (rebound.has(id)) return refuse(id, "a span carrier must have a unique part id");
+        if (rebound.has(id))
+          return refuse(id, "a span carrier must have a unique part id");
         rebound.set(id, i);
       }
       current.push(part);
@@ -138,8 +168,12 @@ export function prepareResolveArchetypeSpanParts(
       const index: number = ready === undefined ? cursor : ready[cursor]!;
       const span: AutoMovieArchetypeSpan.ISpan = spans[index]!;
       const place: number = places[index]!;
-      const partIndex: number | undefined = rebound === undefined ? place : rebound.get(span.id);
-      const part: IAutoMovieModelPart | undefined = partIndex === undefined ? undefined : current[partIndex];
+      const partIndex: number | undefined = rebound === undefined
+        ? place
+        : rebound.get(span.id);
+      const part: IAutoMovieModelPart | undefined = partIndex === undefined
+        ? undefined
+        : current[partIndex];
       if (
         partIndex === undefined ||
         part?.geometry.type !== "primitive" ||
@@ -149,7 +183,11 @@ export function prepareResolveArchetypeSpanParts(
           span.id,
           "the line's admitted primitive was lost during dependency resolution",
         );
-      const outcome: ReturnType<typeof read> = read(span, current, rebound ?? partIndices);
+      const outcome: ReturnType<typeof read> = read(
+        span,
+        current,
+        rebound ?? partIndices,
+      );
       if (!outcome.success) return outcome;
       const state: AutoMovieArchetypeSpan.IState = outcome.value;
       const from: IAutoMovieVector3 = state.from;
@@ -189,14 +227,22 @@ export function prepareResolveArchetypeSpanParts(
 
   /** Each span has three structural sources after the rest part declarations. */
   function slot(index: number, side?: "from" | "to"): number {
-    return rest.length + 3 * index + (side === undefined ? 0 : side === "from" ? 1 : 2);
+    return rest.length +
+      3 * index +
+      (side === undefined ? 0 : side === "from" ? 1 : 2);
   }
 
   function record(place: number, error: IAutoMovieArchetypeError): void {
     (errors[place] ??= []).push(error);
   }
 
-  function report(place: number, axis: string, path: string, reason: string, input: string = axis): void {
+  function report(
+    place: number,
+    axis: string,
+    path: string,
+    reason: string,
+    input: string = axis,
+  ): void {
     record(place, createArchetypeError({
       kind: "parameter", archetype, axis, value: input, path, reason,
       fix: "declare unique cylinder spans with existing carriers and an acyclic attachment graph",
@@ -217,7 +263,10 @@ export function prepareResolveArchetypeSpanParts(
    * A malformed physical dependency is a producer/request error, never a
    * fallback pose.
    */
-  function refuse(id: string, reason: string): ReturnType<typeof refuseArchetypeOperation> {
+  function refuse(
+    id: string,
+    reason: string,
+  ): ReturnType<typeof refuseArchetypeOperation> {
     return refuseArchetypeOperation({
       kind: "parameter",
       archetype,

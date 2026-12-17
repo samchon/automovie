@@ -24,7 +24,10 @@ export function preparePiece(
   );
   const pieces: readonly IMotionCycleDistanceAffine[] = strides
     .slice(0, -1)
-    .map((p: IAutoMovieMotionCycle.IStride, k: number): IMotionCycleDistanceAffine => {
+    .map((
+      p: IAutoMovieMotionCycle.IStride,
+      k: number,
+    ): IMotionCycleDistanceAffine => {
       const q: IAutoMovieMotionCycle.IStride = strides[k + 1]!;
       const slope: number = (q.length - p.length) / (q.speed - p.speed);
       return { base: p.length - slope * p.speed, slope };

@@ -18,8 +18,8 @@ import type {
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanAuthoring } from "../../../primitives/human/authoring/pose/AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanFoot } from "../../../primitives/human/authoring/foot/AutoMovieMotionHumanFoot";
+import { AutoMovieMotionHumanAuthoring } from "../../../primitives/human/authoring/pose/AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanPhases } from "../../../primitives/human/authoring/timing/AutoMovieMotionHumanPhases";
 import { admitHumanEntryBase } from "../../action-entry/admitHumanEntryBase";
 import { admitHumanEntryFreeHand } from "../../action-entry/admitHumanEntryFreeHand";
@@ -130,16 +130,22 @@ export function prepareBenchPress(
     context,
     {
       phases, ends: "lying", balance: "free",
-      contacts: [...SIDES.map((side: AutoMovieHumanSide): ReturnType<typeof AutoMovieMotionHumanFoot.entryContact<string>> => AutoMovieMotionHumanFoot.entryContact<string>(context, side)), target],
+      contacts: [...SIDES.map((
+        side: AutoMovieHumanSide,
+      ): ReturnType<typeof AutoMovieMotionHumanFoot.entryContact<string>> => AutoMovieMotionHumanFoot.entryContact<string>(context, side)), target],
       keys: [
         { time: "lower1", posture: lying },
         { time: "end", posture: lying },
       ],
     },
-    (base: IAutoMovieMotionHumanPreparedPart): ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> => {
+    (
+      base: IAutoMovieMotionHumanPreparedPart,
+    ): ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> => {
       const laid: IAutoMovieMotionHumanActionContext = AutoMovieMotionHumanAuthoring.over(context, [base]);
       const time: number = phases.time("lower1");
-      const bar: IAutoMovieAffordance | undefined = context.prop(prop).prop.affordances?.find(({ id }: IAutoMovieAffordance): boolean => id === supportGrip);
+      const bar: IAutoMovieAffordance | undefined = context.prop(prop).prop.affordances?.find((
+        { id }: IAutoMovieAffordance,
+      ): boolean => id === supportGrip);
       if (bar?.aperture === undefined) {
         const refused: ReturnType<typeof refuseHumanMotion> = refuseHumanMotion({
           kind: "affordance", axis: "supportGrip", value: supportGrip,
@@ -157,14 +163,17 @@ export function prepareBenchPress(
         prepareHumanFrame(laid, frame)(beneath).at(time);
       if (!localFrame.success) return withContactWarnings(localFrame, posture);
       const chestFrame: ReturnType<ReturnType<ReturnType<typeof prepareHumanFrame>>["at"]> = prepareHumanFrame(laid, { type: "site", site: "sternum" })(beneath).at(time);
-      if (!chestFrame.success) return withContactWarnings(chestFrame, posture, localFrame);
+      if (!chestFrame.success)
+        return withContactWarnings(chestFrame, posture, localFrame);
       const local: IAutoMovieRigidTransform = localFrame.value;
       const breast: IAutoMovieRigidTransform = chestFrame.value;
       const outward: ReturnType<typeof AutoMovieCoreQuaternion.rotateVector> = AutoMovieCoreQuaternion.rotateVector(breast.rotation, UP);
       const compose: ReturnType<typeof AutoMovieCoreRigidTransform.prepareCompose> = AutoMovieCoreRigidTransform.prepareCompose(local);
       const guess: IAutoMovieRigidTransform = compose(chest);
       const shaft: ReturnType<typeof AutoMovieCoreQuaternion.rotateVector> = AutoMovieCoreQuaternion.rotateVector(guess.rotation, AutoMovieCoreQuaternion.rotateVector(bar.frame.rotation, LEFT));
-      if (Math.abs(AutoMovieCoreVector3.dot(shaft, outward)) > AutoMovieCoreFilmTolerance.SITE) {
+      if (
+        Math.abs(AutoMovieCoreVector3.dot(shaft, outward)) > AutoMovieCoreFilmTolerance.SITE
+      ) {
         const refused: ReturnType<typeof refuseHumanMotion> = refuseHumanMotion({
           kind: "reach", axis: "chest.rotation", value: chest.rotation,
           reason: "the shaft must run along the sternum's contact plane",
@@ -219,7 +228,9 @@ export function prepareBenchPress(
         const rolledUp: IAutoMovieRigidTransform = spinAboutShaft(up, rollDegrees);
         const path: readonly IAutoMovieMotionHumanCustody.IKey<string>[] = [
           { time: "lower1", pose: rolledUp },
-          ...reps.flatMap((n: number): IAutoMovieMotionHumanCustody.IKey<string>[] => [
+          ...reps.flatMap((
+            n: number,
+          ): IAutoMovieMotionHumanCustody.IKey<string>[] => [
             { time: `chest${n}`, pose: rolledDown },
             { time: `press${n}`, pose: rolledDown },
             { time: n === count ? "locked" : `lower${n + 1}`, pose: rolledUp },

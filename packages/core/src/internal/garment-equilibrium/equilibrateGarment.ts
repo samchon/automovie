@@ -1,4 +1,7 @@
-import type { IAutoMovieGarmentTopology, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieGarmentTopology,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import type { AutoMovieCoreGarmentEquilibrium as Equilibrium } from "../../garment/AutoMovieCoreGarmentEquilibrium";
 import { refuseGeometry } from "../geometry-result/refuseGeometry";
@@ -35,7 +38,11 @@ export function equilibrateGarment(
   },
 ): Equilibrium.Result<Equilibrium.IOutcome> {
   function failure(path: string, value: unknown, expected: string) {
-    return refuseGeometry("measurement", "The sheet needs " + expected + ".", { path, value, expected }).errors[0]!;
+    return refuseGeometry("measurement", "The sheet needs " + expected + ".", {
+      path,
+      value,
+      expected,
+    }).errors[0]!;
   }
   const { masses } = topology;
   const { steps, iterations, speed } = settings;
@@ -44,7 +51,9 @@ export function equilibrateGarment(
   const free: number = columns * 3;
   const { potential, springs, inertia, friction } = settings;
   function inertialForce(i: number): number {
-    return inertia ? inertia.stiffness[Math.floor(i/3)]! * (trial[i]! - inertia.predicted[i]!) : 0;
+    return inertia
+      ? inertia.stiffness[Math.floor(i / 3)]! * (trial[i]! - inertia.predicted[i]!)
+      : 0;
   }
   function external(i: number): number {
     return inertialForce(i) + (friction?.gradient[i] ?? 0);
@@ -52,22 +61,40 @@ export function equilibrateGarment(
   // A free dart can fold behind the waist tangent on either support.
   // Certify local winding and self-contact before publishing any path.
   const indices = settings.sweep;
-  if ((!indices && !envelope) || (indices && !(settings.thickness && settings.thickness > 0)))
+  if (
+    (!indices &&
+    !envelope) ||
+    (indices &&
+    !(settings.thickness &&
+    settings.thickness > 0))
+  )
     return refuseGeometry("measurement", "Supply a swept sheet with thickness or a placement constraint.",
       { path: "sweep" });
   const sweep = indices && prepareGarmentSweep(indices, p, settings.thickness!);
   // Backtracking changes the metric only for the current contact solve.
   const inverse: Float64Array = settings.inverse.slice();
   const forces: Float64Array = new Float64Array(p.length);
-  const origin: Float64Array | undefined = planes[0]?.weights ? p.slice() : undefined;
-  const region: number[] = origin ? [...new Set(planes.flatMap((plane) => plane.corners))] : [];
+  const origin: Float64Array | undefined = planes[0]?.weights
+    ? p.slice()
+    : undefined;
+  const region: number[] = origin
+    ? [...new Set(planes.flatMap((plane) => plane.corners))]
+    : [];
   const trial: Float64Array = prediction?.trial ?? p.slice();
   const next: Float64Array = p.slice();
   const project = planes[0]?.weights
-    ? prepareGarmentProjection(masses.length, columns, planes, clearance + guard,
-      guard, inverse, clearance / iterations)
+    ? prepareGarmentProjection(
+        masses.length,
+        columns,
+        planes,
+        clearance + guard,
+        guard,
+        inverse,
+        clearance / iterations,
+      )
     : envelope?.project;
-  const before: Float64Array | undefined = project && new Float64Array(p.length);
+  const before: Float64Array | undefined = project &&
+    new Float64Array(p.length);
   let t: number = prediction?.order ?? 1;
   let drift: number = Infinity;
   // Recheck a carried pose before introducing any numerical drift. A
@@ -96,39 +123,52 @@ export function equilibrateGarment(
       }
       energy = response.value.membrane + response.value.bending;
     } else forces.fill(0);
-    for (let i: number = 0; i < masses.length; ++i) forces[3*i+1]! += gravity * masses[i]!;
-    if (inertia) for (let i: number = 0; i < p.length; ++i) forces[i]! += external(i);
+    for (let i: number = 0; i < masses.length; ++i)
+      forces[3 * i + 1]! += gravity * masses[i]!;
+    if (inertia)
+      for (let i: number = 0; i < p.length; ++i) forces[i]! += external(i);
     for (const { a, b, rest, stiffness } of springs) {
       const x: number = trial[a]! - trial[b]!;
-      const y: number = trial[a+1]! - trial[b+1]!;
-      const z: number = trial[a+2]! - trial[b+2]!;
-      const scale: number = stiffness * (1 - rest / Math.sqrt(x*x + y*y + z*z));
-      forces[a]! += scale*x;
-      forces[a+1]! += scale*y;
-      forces[a+2]! += scale*z;
-      forces[b]! -= scale*x;
-      forces[b+1]! -= scale*y;
-      forces[b+2]! -= scale*z;
+      const y: number = trial[a + 1]! - trial[b + 1]!;
+      const z: number = trial[a + 2]! - trial[b + 2]!;
+      const scale: number = stiffness *
+        (1 -
+        rest / Math.sqrt(x * x + y * y + z * z));
+      forces[a]! += scale * x;
+      forces[a + 1]! += scale * y;
+      forces[a + 2]! += scale * z;
+      forces[b]! -= scale * x;
+      forces[b + 1]! -= scale * y;
+      forces[b + 2]! -= scale * z;
     }
     for (let i: number = free; i < p.length; ++i)
-      next[i] = trial[i]! - inverse[Math.floor(i/3)]! * forces[i]!;
+      next[i] = trial[i]! - inverse[Math.floor(i / 3)]! * forces[i]!;
     let contactReaction: number = 0;
     before?.set(next);
-    const constrain = (q: Float64Array): boolean | null => project ? project(q, verify ? p : undefined) : true;
+    const constrain = (q: Float64Array): boolean | null => project
+      ? project(q, verify ? p : undefined)
+      : true;
     // A descent direction may be inexact. Reconcile every active load
     // before accepting either the position or the force certificate.
-    const projected = settings.projectStretch?.(next, inverse, constrain, refine ? iterations : 1);
+    const projected = settings.projectStretch?.(
+      next,
+      inverse,
+      constrain,
+      refine ? iterations : 1,
+    );
     const tension = projected?.loads;
     if (before && tension)
       for (let i: number = free; i < p.length; ++i)
-        before[i]! -= inverse[Math.floor(i/3)]! * tension[i]!;
+        before[i]! -= inverse[Math.floor(i / 3)]! * tension[i]!;
     const active = projected ? projected.active : constrain(next);
     if (active === null)
       return { success: false, value: null, errors: [failure("contact", n, "a feasible contact manifold")] };
     // As in Codim-IPC's shell line search, reject an invalid trial before
     // committing any motion. In particular a momentum overshoot need not
     // invalidate a physically feasible drape.
-    const face: number | null = indices ? inspectGarmentStep(indices, p, next) : envelope!.inspect(next);
+    const face: number | null = indices
+      ? inspectGarmentStep(indices, p, next)
+      : envelope!.inspect(next);
     if (face !== null) {
       // The extrapolation across a support change can enter a fold
       // that ordinary descent cannot leave. First restart momentum and
@@ -140,7 +180,7 @@ export function equilibrateGarment(
         for (let j: number = 3 * face; j < 3 * face + 3; ++j) {
           const i: number = 3 * particles[indices[j]!]!;
           movement = Math.max(movement, Math.hypot(next[i]! - p[i]!,
-            next[i+1]! - p[i+1]!, next[i+2]! - p[i+2]!));
+            next[i + 1]! - p[i + 1]!, next[i + 2]! - p[i + 2]!));
         }
         if (movement <= guard)
           return { success: true, value: { type: "restart", face, steps: Math.ceil(n / iterations) } };
@@ -155,22 +195,28 @@ export function equilibrateGarment(
       let bound: number = 0;
       for (let i: number = free; i < p.length; ++i) {
         const d: number = next[i]! - trial[i]!;
-        const particle = Math.floor(i/3);
+        const particle = Math.floor(i / 3);
         const g = forces[i]! - (i % 3 === 1 ? gravity * masses[particle]! : 0);
         // Remove the exact quadratic inertial increment from both sides
         // before comparing the material energy to its local majorant.
         bound += d * (g + 0.5 * d / inverse[particle]!);
-        if (inertia) bound -= d * (external(i) + 0.5 * d * inertia.stiffness[particle]!);
+        if (inertia)
+          bound -= d * (external(i) +
+          0.5 * d * inertia.stiffness[particle]!);
       }
       const candidate = potential.energy(next);
-      if (!candidate.success || candidate.value.membrane + candidate.value.bending > energy + bound) {
+      if (
+        !candidate.success ||
+        candidate.value.membrane + candidate.value.bending > energy + bound
+      ) {
         backtrack();
         continue;
       }
     }
     // The constitutive limit produces internal forces, distinct from
     // skin reactions. Include it only after the elastic majorant check.
-    if (tension) for (let i: number = 0; i < p.length; ++i) forces[i]! += tension[i]!;
+    if (tension)
+      for (let i: number = 0; i < p.length; ++i) forces[i]! += tension[i]!;
     if (verify) loads?.set(forces);
     let restart: number = 0;
     let peak: number = 0;
@@ -195,7 +241,11 @@ export function equilibrateGarment(
     drift = Math.sqrt(peak) * period;
     // With no displacement in either the plain step or its prediction,
     // extrapolating again would repeat the same unresolved load.
-    if (!accelerated && drift > speed && next.every((value, i) => value === p[i] && value === trial[i]))
+    if (
+      !accelerated &&
+      drift > speed &&
+      next.every((value, i) => value === p[i] && value === trial[i])
+    )
       return { success: false, value: null, errors: [failure("steps", { steps: Math.ceil(n / iterations), drift },
         "a representable descent step under the residual load")] };
     if (!Number.isFinite(drift))
@@ -221,24 +271,29 @@ export function equilibrateGarment(
         for (let i: number = 0; i < p.length; i += 3) {
           const mass: number = masses[i / 3]!;
           const weight: number = inverse[i / 3]!;
-          const x: number = (i < free ? forces[i]! : before ? (next[i]! - before[i]!) / weight : 0) - external(i);
-          const y: number = (i < free ? forces[i+1]! :
-            before ? (next[i+1]! - before[i+1]!) / weight : 0) - mass * gravity - external(i+1);
-          const z: number = (i < free ? forces[i+2]! : before ? (next[i+2]! - before[i+2]!) / weight : 0) - external(i+2);
-          if (i < free) reaction += forces[i+1]!;
+          const x: number = (i < free ? forces[i]! : before ? (next[i]! - before[i]!) / weight : 0) -
+            external(i);
+          const y: number = (i < free ? forces[i + 1]! :
+            before ? (next[i + 1]! - before[i + 1]!) / weight : 0) - mass * gravity - external(i + 1);
+          const z: number = (i < free ? forces[i + 2]! : before ? (next[i + 2]! - before[i + 2]!) / weight : 0) -
+            external(i + 2);
+          if (i < free) reaction += forces[i + 1]!;
           else {
             allowed += mass * speed / period;
-            momentBound += Math.hypot(p[i]!, p[i+1]!, p[i+2]!) * mass * speed / period;
+            momentBound +=
+              Math.hypot(p[i]!, p[i + 1]!, p[i + 2]!) * mass * speed / period;
           }
           fx += x;
           fy += y;
           fz += z;
-          tx += p[i+1]! * z - p[i+2]! * y;
-          ty += p[i+2]! * x - p[i]! * z;
-          tz += p[i]! * y - p[i+1]! * x;
+          tx += p[i + 1]! * z - p[i + 2]! * y;
+          ty += p[i + 2]! * x - p[i]! * z;
+          tz += p[i]! * y - p[i + 1]! * x;
         }
         const balance: { force: number; moment: number; acceleration: number } = {
-          force: Math.hypot(fx, fy, fz), moment: Math.hypot(tx, ty, tz), acceleration: Math.sqrt(peak),
+          force: Math.hypot(fx, fy, fz),
+          moment: Math.hypot(tx, ty, tz),
+          acceleration: Math.sqrt(peak),
         };
         if (!(balance.force <= allowed && balance.moment <= momentBound))
           return { success: false, value: null, errors: [failure("support", balance, "balanced force and moment")] };
@@ -246,15 +301,24 @@ export function equilibrateGarment(
           backtrack();
           continue;
         }
-        return { success: true, value: { type: "rest", reaction, contactReaction, speed: drift,
-          balance, steps: Math.ceil(n / iterations) } };
+        return {
+          success: true,
+          value: {
+            type: "rest",
+            reaction,
+            contactReaction,
+            speed: drift,
+            balance,
+            steps: Math.ceil(n / iterations),
+          },
+        };
       }
       // Re-evaluate the actual delivered positions after world translation,
       // without extrapolation. Never report loads from a trial pose.
       for (let i: number = 0; i < p.length; i += 3) {
         next[i] = next[i]! + center.x - center.x;
-        next[i+1] = next[i+1]! + center.y - center.y;
-        next[i+2] = next[i+2]! + center.z - center.z;
+        next[i + 1] = next[i + 1]! + center.y - center.y;
+        next[i + 2] = next[i + 2]! + center.z - center.z;
       }
       if (indices && inspectGarmentStep(indices, p, next) !== null)
         return { success: false, value: null, errors: [failure("waist", center, "a resolved world placement")] };
@@ -269,7 +333,7 @@ export function equilibrateGarment(
       accelerated = false;
       continue;
     }
-    const nextT: number = restart > 0 ? 1 : (1 + Math.sqrt(1 + 4*t*t)) / 2;
+    const nextT: number = restart > 0 ? 1 : (1 + Math.sqrt(1 + 4 * t * t)) / 2;
     const momentum: number = restart > 0 ? 0 : (t - 1) / nextT;
     for (let j: number = free; j < p.length; ++j)
       trial[j] = next[j]! + momentum * (next[j]! - p[j]!);
@@ -281,9 +345,9 @@ export function equilibrateGarment(
       for (const vertex of region) {
         const i: number = vertex * 3;
         const x: number = next[i]! - origin[i]!;
-        const y: number = next[i+1]! - origin[i+1]!;
-        const z: number = next[i+2]! - origin[i+2]!;
-        if (x*x + y*y + z*z < clearance ** 2) continue;
+        const y: number = next[i + 1]! - origin[i + 1]!;
+        const z: number = next[i + 2]! - origin[i + 2]!;
+        if (x * x + y * y + z * z < clearance ** 2) continue;
         if (sweep?.(next, true, p)) {
           backtrack();
           continue descent;
@@ -292,16 +356,23 @@ export function equilibrateGarment(
         const positions: Float64Array = next;
         for (let j: number = 0; j < p.length; j += 3) {
           positions[j]! += center.x;
-          positions[j+1]! += center.y;
-          positions[j+2]! += center.z;
+          positions[j + 1]! += center.y;
+          positions[j + 2]! += center.z;
         }
-        return { success: true, value: { type: "refresh", positions,
-          prediction: { order: nextT, trial }, steps: Math.ceil(n / iterations) } };
+        return {
+          success: true,
+          value: {
+            type: "refresh",
+            positions,
+            prediction: { order: nextT, trial },
+            steps: Math.ceil(n / iterations),
+          },
+        };
       }
     verify = false;
     // The barycentric projector already certifies every row, including
     // the inactive ones. The delivered pose is measured independently.
-    const gap: number | null = origin ? null : envelope?.gap(next) ?? null;
+    const gap: number | null = origin ? null : (envelope?.gap(next) ?? null);
     if (gap !== null && !(gap >= clearance))
       return { success: false, value: null, errors: [failure("clearance", [n, gap], "skin separation")] };
     accelerated = momentum !== 0;
@@ -312,6 +383,15 @@ export function equilibrateGarment(
     p.set(next);
     t = nextT;
   }
-  return { success: false, value: null, errors: [failure("steps", { steps, drift },
-    "force balance within the requested step budget")] };
+  return {
+    success: false,
+    value: null,
+    errors: [
+      failure(
+        "steps",
+        { steps, drift },
+        "force balance within the requested step budget",
+      ),
+    ],
+  };
 }

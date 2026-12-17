@@ -4,8 +4,8 @@ import type {
   IAutoMovieMotionHumanPhases,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanPhases } from "../../primitives/human/authoring/timing/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanTrunk } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanTrunk";
+import { AutoMovieMotionHumanPhases } from "../../primitives/human/authoring/timing/AutoMovieMotionHumanPhases";
 import type { AutoMovieMotionHumanEveryday } from "../../templates/everyday/tasks/AutoMovieMotionHumanEveryday";
 import { defineHumanCuts } from "../action-cuts/defineHumanCuts";
 import { admitHumanEntryBase } from "../action-entry/admitHumanEntryBase";
@@ -100,39 +100,44 @@ export function everydayLeanOn(
       direction: effector.type === "back" ? "backward" : "forward",
       degrees: angle,
     });
-  return withContactWarnings(prepareLeanSupport(context, {
-    clocks: [phases],
-    operands: [
-      {
-        type: "support",
-        props: {
-          contacts: [
-            left.value,
-            right.value,
-            { effector, target, start: "contact", end: "release" },
-          ],
-          keys: [
-            { time: "start", posture: stood, stop: true },
-            { time: "contact", posture: leaned, stop: true },
-            { time: "release", posture: leaned, stop: true },
-            { time: "end", posture: stood, stop: true },
-          ],
-          balance: "static",
-          ends: "standing",
-        },
-      },
-    ],
-    get interrupts(): ReturnType<typeof defineHumanCuts> {
-      return defineHumanCuts({
-        rows: [
-          {
-            target: "stand",
-            window: { start: 1, end: 1 },
-            keep: ["stanceFoot"],
-            blend: "deliberate",
+  return withContactWarnings(
+    prepareLeanSupport(context, {
+      clocks: [phases],
+      operands: [
+        {
+          type: "support",
+          props: {
+            contacts: [
+              left.value,
+              right.value,
+              { effector, target, start: "contact", end: "release" },
+            ],
+            keys: [
+              { time: "start", posture: stood, stop: true },
+              { time: "contact", posture: leaned, stop: true },
+              { time: "release", posture: leaned, stop: true },
+              { time: "end", posture: stood, stop: true },
+            ],
+            balance: "static",
+            ends: "standing",
           },
-        ],
-      });
-    },
-  }), clock, left, right);
+        },
+      ],
+      get interrupts(): ReturnType<typeof defineHumanCuts> {
+        return defineHumanCuts({
+          rows: [
+            {
+              target: "stand",
+              window: { start: 1, end: 1 },
+              keep: ["stanceFoot"],
+              blend: "deliberate",
+            },
+          ],
+        });
+      },
+    }),
+    clock,
+    left,
+    right,
+  );
 }

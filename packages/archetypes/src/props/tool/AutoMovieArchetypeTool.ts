@@ -19,13 +19,13 @@ import type { IHandToolDrawKindModels } from "../../internal/hand-tool-geometry/
 import type { IHandToolDrawParams } from "../../internal/hand-tool-geometry/IHandToolDrawParams";
 import type { IHandToolDrawTines } from "../../internal/hand-tool-geometry/IHandToolDrawTines";
 import { createToolArchetype } from "../../internal/hand-tool-geometry/createToolArchetype";
+import { AutoMovieArchetypeStagePrimingWire } from "../equipment/AutoMovieArchetypeStagePrimingWire";
 import { AutoMovieArchetypeFork } from "../household/AutoMovieArchetypeFork";
+import { AutoMovieArchetypeLadle } from "../household/AutoMovieArchetypeLadle";
+import { AutoMovieArchetypeSpoon } from "../household/AutoMovieArchetypeSpoon";
 import { AutoMovieArchetypeHammer } from "./AutoMovieArchetypeHammer";
 import { AutoMovieArchetypeHandSaw } from "./AutoMovieArchetypeHandSaw";
-import { AutoMovieArchetypeLadle } from "../household/AutoMovieArchetypeLadle";
 import { AutoMovieArchetypeScrewdriver } from "./AutoMovieArchetypeScrewdriver";
-import { AutoMovieArchetypeSpoon } from "../household/AutoMovieArchetypeSpoon";
-import { AutoMovieArchetypeStagePrimingWire } from "../equipment/AutoMovieArchetypeStagePrimingWire";
 import { AutoMovieArchetypeTableKnife } from "./AutoMovieArchetypeTableKnife";
 
 /** Constructs the tool archetype from its recipe. */

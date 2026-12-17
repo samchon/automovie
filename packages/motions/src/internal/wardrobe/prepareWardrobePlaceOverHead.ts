@@ -7,9 +7,9 @@ import type {
 
 import type { AutoMovieMotionHumanWardrobe } from "../../templates/everyday/dressing/AutoMovieMotionHumanWardrobe";
 import { withContactWarnings } from "../partner-contact/withContactWarnings";
+import { WARDROBE_RECOVERY_CUTS } from "./WARDROBE_RECOVERY_CUTS";
 import { prepareWardrobeOverheadDress } from "./prepareWardrobeOverheadDress";
 import { prepareWardrobeOverheadPhases } from "./prepareWardrobeOverheadPhases";
-import { WARDROBE_RECOVERY_CUTS } from "./WARDROBE_RECOVERY_CUTS";
 
 /** Guide the neck loop above the stationary recipient before releasing it. */
 export function prepareWardrobePlaceOverHead(
@@ -25,16 +25,18 @@ export function prepareWardrobePlaceOverHead(
   return withContactWarnings(
     prepareWardrobeOverheadDress(context, {
       clocks: [phases],
-      operands: [{
-        type: "reachOverHead",
-        props: {
-          type: "neckLoop",
-          prop,
-          partner,
-          ...(side === undefined ? {} : { side }),
-          times: { lifted: "lifted", placed: "placed", release: "release" },
+      operands: [
+        {
+          type: "reachOverHead",
+          props: {
+            type: "neckLoop",
+            prop,
+            partner,
+            ...(side === undefined ? {} : { side }),
+            times: { lifted: "lifted", placed: "placed", release: "release" },
+          },
         },
-      }],
+      ],
       interrupts: WARDROBE_RECOVERY_CUTS,
     }),
     timing,

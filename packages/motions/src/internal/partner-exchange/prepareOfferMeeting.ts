@@ -3,8 +3,8 @@ import type {
   IAutoMovieMotionHumanMeeting,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanFrame } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanFrame";
 import { AutoMovieMotionHumanMeeting } from "../../primitives/human/authoring/group/AutoMovieMotionHumanMeeting";
+import { AutoMovieMotionHumanFrame } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanFrame";
 import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 
 /** Validate the named free grip and resolve both roles' waist-height meeting. */
@@ -15,7 +15,9 @@ export function prepareOfferMeeting(
   giver: IAutoMovieMotionHumanMeeting.IShareRole,
   receiver: IAutoMovieMotionHumanMeeting.IShareRole,
 ): ReturnType<typeof AutoMovieMotionHumanMeeting.share> {
-  if (!AutoMovieMotionHumanFrame.affords(context, { prop, sites: [handle], time: 0 }))
+  if (
+    !AutoMovieMotionHumanFrame.affords(context, { prop, sites: [handle], time: 0 })
+  )
     return refuseHumanMotion({
       kind: "affordance",
       axis: "handle",

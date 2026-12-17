@@ -1,5 +1,5 @@
-import type { AutoMovieCorePhysicalOneStepCaptureRegion } from "../../physics/dynamics/AutoMovieCorePhysicalOneStepCaptureRegion";
 import type { AutoMovieCorePhysicalPlanarPolygon } from "../../physics/collision/AutoMovieCorePhysicalPlanarPolygon";
+import type { AutoMovieCorePhysicalOneStepCaptureRegion } from "../../physics/dynamics/AutoMovieCorePhysicalOneStepCaptureRegion";
 import { preparePlanarPolygonIntersect } from "../planar-polygon/preparePlanarPolygonIntersect";
 import { physicalCaptureRegionReachable } from "./physicalCaptureRegionReachable";
 import { preparePhysicalCaptureRegionRawAt } from "./preparePhysicalCaptureRegionRawAt";
@@ -8,7 +8,11 @@ export function preparePhysicalCaptureRegionComputeAt(
   prepared: AutoMovieCorePhysicalOneStepCaptureRegion.IPrepareInput,
 ): (
   foot: readonly AutoMovieCorePhysicalPlanarPolygon.IPoint[],
-) => (input: AutoMovieCorePhysicalOneStepCaptureRegion.ICapture) => (remaining: number) => AutoMovieCorePhysicalPlanarPolygon.IPoint[] {
+) => (
+  input: AutoMovieCorePhysicalOneStepCaptureRegion.ICapture,
+) => (
+  remaining: number,
+) => AutoMovieCorePhysicalPlanarPolygon.IPoint[] {
   const reachable: AutoMovieCorePhysicalPlanarPolygon.IPoint[] =
     physicalCaptureRegionReachable(
       prepared.support,

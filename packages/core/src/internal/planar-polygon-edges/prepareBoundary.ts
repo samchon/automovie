@@ -13,7 +13,9 @@ import { prepareNearestOnSegment } from "./prepareNearestOnSegment";
  */
 export function prepareBoundary(
   polygon: readonly AutoMovieCorePhysicalPlanarPolygon.IPoint[],
-): (point: AutoMovieCorePhysicalPlanarPolygon.IPoint) => AutoMovieCorePhysicalPlanarPolygonEdges.IBoundaryResult {
+): (
+  point: AutoMovieCorePhysicalPlanarPolygon.IPoint,
+) => AutoMovieCorePhysicalPlanarPolygonEdges.IBoundaryResult {
   if (polygon.length === 1) {
     const first: AutoMovieCorePhysicalPlanarPolygon.IPoint = polygon[0]!;
     return (point): AutoMovieCorePhysicalPlanarPolygonEdges.IBoundaryResult => ({

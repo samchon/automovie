@@ -1,15 +1,19 @@
-import type { AutoMovieCorePhysicalIcpPlannerTools } from "../../physics/solver/AutoMovieCorePhysicalIcpPlannerTools";
 import type { AutoMovieCorePhysicalStanceBalance } from "../../physics/dynamics/AutoMovieCorePhysicalStanceBalance";
+import type { AutoMovieCorePhysicalIcpPlannerTools } from "../../physics/solver/AutoMovieCorePhysicalIcpPlannerTools";
 import { PHYSICAL_STANCE_BALANCE_INTEGRAL } from "./PHYSICAL_STANCE_BALANCE_INTEGRAL";
 import { PHYSICAL_STANCE_BALANCE_LOAD_SECONDS } from "./PHYSICAL_STANCE_BALANCE_LOAD_SECONDS";
 import { PHYSICAL_STANCE_BALANCE_MARGIN } from "./PHYSICAL_STANCE_BALANCE_MARGIN";
 
 export function preparePhysicalStanceBalanceIntegrate(
   dt: number,
-): (input: AutoMovieCorePhysicalStanceBalance.IIntegrateInput) => AutoMovieCorePhysicalStanceBalance.IIntegral {
+): (
+  input: AutoMovieCorePhysicalStanceBalance.IIntegrateInput,
+) => AutoMovieCorePhysicalStanceBalance.IIntegral {
   const share: number = Math.min(1, dt / PHYSICAL_STANCE_BALANCE_LOAD_SECONDS);
   const gain: number = PHYSICAL_STANCE_BALANCE_INTEGRAL * share;
-  return (input: AutoMovieCorePhysicalStanceBalance.IIntegrateInput): AutoMovieCorePhysicalStanceBalance.IIntegral => {
+  return (
+    input: AutoMovieCorePhysicalStanceBalance.IIntegrateInput,
+  ): AutoMovieCorePhysicalStanceBalance.IIntegral => {
     const { state, result } = input;
     const last: AutoMovieCorePhysicalIcpPlannerTools.IFloor | undefined =
       state.velocity;

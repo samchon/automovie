@@ -101,7 +101,8 @@ export function admitGuide<Instant extends string>(
   )
     return fastenAffordance("seat", props.seat, "the pin must travel inward toward a seat below the mouth", "align the pin slider with the fixed guide and its bottom", filmTime);
   const shapes: readonly IAutoMoviePhysicalShape[] =
-    reader.prop.shapes?.filter(({ id }) => insert.site.parts!.includes(id)) ?? [];
+    reader.prop.shapes?.filter(({ id }) => insert.site.parts!.includes(id)) ??
+      [];
   const shape: IAutoMoviePhysicalShape | undefined = shapes.length === 1
     ? shapes[0]
     : undefined;

@@ -45,7 +45,8 @@ export function sampleContourRing64(
         unsupported =
           "Generating closed curve has no noncollapsed two-dimensional sampled boundary";
     } catch (failure: unknown) {
-      unsupported = `Generating curve rank unresolved: ${failure instanceof Error ? failure.message : String(failure)}`;
+      unsupported =
+        `Generating curve rank unresolved: ${failure instanceof Error ? failure.message : String(failure)}`;
     }
     return {
       name,

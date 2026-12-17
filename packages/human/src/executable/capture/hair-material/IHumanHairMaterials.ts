@@ -4,7 +4,10 @@ import type * as THREE from "three";
 /** One capture's immutable borrowed surfaces and resident base-level pixel storage. */
 export interface IHumanHairMaterials {
   /** Borrow a surface until disposal. Omit the call for shaved or absent hair. */
-  get(color: AutoMovieHumanHairColor, masked: boolean): THREE.MeshPhysicalMaterial;
+  get(
+    color: AutoMovieHumanHairColor,
+    masked: boolean,
+  ): THREE.MeshPhysicalMaterial;
 
   /**
    * Borrow the opaque surface of one modelled strand, such as a lash. It is the

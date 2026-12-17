@@ -1,6 +1,6 @@
+import type { IAutoMovieHumanPair } from "../anatomy/IAutoMovieHumanPair";
 import type { IAutoMovieHumanBrowAppearance } from "../face/IAutoMovieHumanBrowAppearance";
 import type { IAutoMovieHumanEyelash } from "../face/IAutoMovieHumanEyelash";
-import type { IAutoMovieHumanPair } from "../anatomy/IAutoMovieHumanPair";
 import type { IAutoMovieHumanScalpHair } from "../skin/IAutoMovieHumanScalpHair";
 import type { IAutoMovieHumanSkinAppearance } from "../skin/IAutoMovieHumanSkinAppearance";
 import type { IAutoMovieHumanUnderwear } from "../skin/IAutoMovieHumanUnderwear";

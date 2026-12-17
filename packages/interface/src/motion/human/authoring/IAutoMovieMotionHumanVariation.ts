@@ -1,9 +1,9 @@
-import type { IAutoMovieMotionHumanActionContext } from "../action/IAutoMovieMotionHumanActionContext";
-import type { IAutoMovieMotionHumanDefault } from "./IAutoMovieMotionHumanDefault";
-import type { IAutoMovieMotionHumanPreparedPart } from "../performance/IAutoMovieMotionHumanPreparedPart";
-import type { IAutoMovieMotionHumanSkill } from "../performance/IAutoMovieMotionHumanSkill";
 import type { IAutoMovieMotionManner } from "../../profile/IAutoMovieMotionManner";
 import type { IAutoMovieProficiency } from "../../profile/IAutoMovieProficiency";
+import type { IAutoMovieMotionHumanActionContext } from "../action/IAutoMovieMotionHumanActionContext";
+import type { IAutoMovieMotionHumanPreparedPart } from "../performance/IAutoMovieMotionHumanPreparedPart";
+import type { IAutoMovieMotionHumanSkill } from "../performance/IAutoMovieMotionHumanSkill";
+import type { IAutoMovieMotionHumanDefault } from "./IAutoMovieMotionHumanDefault";
 
 /**
  * How skill, style and chance shape a performer's movements: a law's declared

@@ -53,12 +53,17 @@ export function prepareHumanPlaybackState(
   explanation?: IMotionScheduleBinding,
 ): IHumanPerformanceState {
   const aligned: ReturnType<typeof prepareHumanPairAlignments> | undefined =
-    authored.pairAlignments?.length ? prepareHumanPairAlignments(authored) : undefined;
-  const input: IAutoMovieMotionHumanPerformance.IInput = aligned?.value ?? authored;
+    authored.pairAlignments?.length
+      ? prepareHumanPairAlignments(authored)
+      : undefined;
+  const input: IAutoMovieMotionHumanPerformance.IInput = aligned?.value ??
+    authored;
   let pass: number = 0;
   const rawEntities: readonly IAutoMovieMotionHumanPerformance.IEntity[] =
     input.entities ?? [];
-  const custody: IInitialHumanPropCustody = prepareInitialHumanPropCustody(input);
+  const custody: IInitialHumanPropCustody = prepareInitialHumanPropCustody(
+    input,
+  );
   const initialProps: IInitialHumanPropCustody = aligned?.success === false
     ? { ...custody, diagnostics: [...aligned.errors, ...custody.diagnostics] }
     : custody;

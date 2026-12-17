@@ -103,10 +103,12 @@ export function kind(side: AutoMovieHumanSide): IAutoMovieMotionMeetingKind {
       });
       if (!prepared.success) return failed("seat", prepared.errors, { take });
       const sittingGoal = prepared.value(shoulder(sitting), hold);
-      if (!sittingGoal.success) return failed("seat", sittingGoal.errors, { take });
+      if (!sittingGoal.success)
+        return failed("seat", sittingGoal.errors, { take });
       const seated = { take, seat: sittingGoal.value.point };
       const liftingGoal = prepared.value(shoulder(prepareSquat(helped.body, entry)(sitting)), hold);
-      if (!liftingGoal.success) return failed("lift", liftingGoal.errors, seated);
+      if (!liftingGoal.success)
+        return failed("lift", liftingGoal.errors, seated);
       return { success: true, value: { ...seated, lift: liftingGoal.value.point } };
     },
   };

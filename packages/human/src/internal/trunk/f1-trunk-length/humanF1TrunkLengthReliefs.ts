@@ -3,8 +3,8 @@ import type { IAutoMovieLoftRelief } from "@automovie/interface";
 import type {
   IAutoMovieHumanF1Placement,
 } from "../../native-body/f1-contracts/IAutoMovieHumanF1Placement";
-import { HUMAN_F1_TRUNK_LENGTH_PARAMS } from "../../native-body/f1/HUMAN_F1_TRUNK_LENGTH_PARAMS";
 import { HUMAN_F1_PLACEMENT_REFERENCE } from "../../native-body/f1-placement/HUMAN_F1_PLACEMENT_REFERENCE";
+import { HUMAN_F1_TRUNK_LENGTH_PARAMS } from "../../native-body/f1/HUMAN_F1_TRUNK_LENGTH_PARAMS";
 import type { IHumanTrunkLengthParams } from "../../trunk-connections/trunk-length/IHumanTrunkLengthParams";
 import { buildHumanNeckLengthReliefs } from "../../trunk-connections/trunk-length/buildHumanNeckLengthReliefs";
 import type { IHumanF1TrunkLengthReading } from "./IHumanF1TrunkLengthReading";

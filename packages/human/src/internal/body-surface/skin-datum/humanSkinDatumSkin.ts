@@ -7,7 +7,10 @@ import type { AutoMovieHumanSkinDatum } from "../../../generation/body/surface/A
  * A skin datum on a scaled wall: its in-plane offset from the path point at its own station scaled by the ratio there. A ratio of
  * exactly one returns the point itself.
  */
-export function humanSkinDatumSkin(point: AutoMovieVector3Tuple, wall: AutoMovieHumanSkinDatum.IWall): AutoMovieVector3Tuple {
+export function humanSkinDatumSkin(
+  point: AutoMovieVector3Tuple,
+  wall: AutoMovieHumanSkinDatum.IWall,
+): AutoMovieVector3Tuple {
   const station: number = wall.station(point);
   const [a, b]: readonly [number, number] = wall.ratio(station);
   if (a <= 0 || b <= 0) throw new Error("skin datum ratios must be positive");

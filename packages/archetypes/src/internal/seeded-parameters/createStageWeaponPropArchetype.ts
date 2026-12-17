@@ -1,10 +1,10 @@
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import { AutoMovieArchetypeStageHammerProp } from "../../props/tool/AutoMovieArchetypeStageHammerProp";
 import { AutoMovieArchetypeStageLinkedProp } from "../../props/equipment/AutoMovieArchetypeStageLinkedProp";
 import { AutoMovieArchetypeStageMaceProp } from "../../props/equipment/AutoMovieArchetypeStageMaceProp";
 import { AutoMovieArchetypeStagePoleBladeProp } from "../../props/equipment/AutoMovieArchetypeStagePoleBladeProp";
 import { AutoMovieArchetypeStageShaftProp } from "../../props/equipment/AutoMovieArchetypeStageShaftProp";
 import { AutoMovieArchetypeStageWeaponProp } from "../../props/equipment/AutoMovieArchetypeStageWeaponProp";
+import { AutoMovieArchetypeStageHammerProp } from "../../props/tool/AutoMovieArchetypeStageHammerProp";
 import type { IArchetypeDispatch } from "./IArchetypeDispatch";
 import { refuseArchetypeVariant } from "./refuseArchetypeVariant";
 

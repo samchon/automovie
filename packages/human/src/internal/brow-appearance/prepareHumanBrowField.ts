@@ -1,4 +1,7 @@
-import type { AutoMovieVector3Tuple, IAutoMovieMesh } from "@automovie/interface";
+import type {
+  AutoMovieVector3Tuple,
+  IAutoMovieMesh,
+} from "@automovie/interface";
 
 import type { IHumanBrowField } from "./IHumanBrowField";
 import type { IHumanBrowRidge } from "./IHumanBrowRidge";
@@ -29,8 +32,20 @@ export function prepareHumanBrowField(
     const a: number = 3 * indices[offset]!;
     const b: number = 3 * indices[offset + 1]!;
     const c: number = 3 * indices[offset + 2]!;
-    return (positions[b + 1]! - positions[a + 1]!) * (positions[c + 2]! - positions[a + 2]!) -
-      (positions[c + 1]! - positions[a + 1]!) * (positions[b + 2]! - positions[a + 2]!);
+    return (positions[b +
+      1]! -
+      positions[a +
+      1]!) * (positions[c +
+      2]! -
+      positions[a +
+      2]!) -
+      (positions[c +
+        1]! -
+        positions[a +
+        1]!) * (positions[b +
+        2]! -
+        positions[a +
+        2]!);
   }
   for (const offset of triangles) {
     const projected: number = area(offset);
@@ -42,24 +57,32 @@ export function prepareHumanBrowField(
       if (z <= start || z >= tail.lateral ||
           positions[i]! <= front || positions[i + 1]! <= floor) continue;
       const prior: number | undefined = support.get(vertex);
-      if (prior === undefined || area(prior) < projected) support.set(vertex, offset);
+      if (prior === undefined || area(prior) < projected)
+        support.set(vertex, offset);
     }
   }
   const rows: number[] = [];
   const mask: number[] = [];
   const corners: number[] = [];
   const derivatives: number[] = [];
-  for (const vertex of [...support.keys()].sort((a: number, b: number): number => a - b)) {
+  for (
+    const vertex of
+    [...support.keys()].sort((a: number, b: number): number => a - b)
+  ) {
     const z: number = sign * positions[3 * vertex + 2]!;
     const first: boolean = z < centre.lateral;
     const a: number = first ? start : centre.lateral;
     const b: number = first ? centre.lateral : tail.lateral;
     const t: number = (z - a) / (b - a);
-    const height: number = z < medial.lateral ? medial.height : ridge.height.at(z);
+    const height: number = z < medial.lateral
+      ? medial.height
+      : ridge.height.at(z);
     // IAutoMovieHumanBrowAppearance documents 9 mm at the medial
     // canthus and 2 mm at the tail. Linear taper over the measured
     // support is a pilot convention.
-    const span: number = Math.max(0, z - medial.lateral) / (tail.lateral - medial.lateral);
+    const span: number = Math.max(0, z - medial.lateral) /
+      (tail.lateral -
+      medial.lateral);
     const width: number = (0.009 * (1 - span) + 0.002 * span) * thickness;
     const v: number = (positions[3 * vertex + 1]! - height) / (width / 2);
     const head: number = z < medial.lateral ? (medial.lateral - z) / cap : 0;
@@ -79,7 +102,9 @@ export function prepareHumanBrowField(
     // the chart offset from the local growth line. At the middle of
     // the centreline the brush has unit opacity.
     const cross: number = v * outward;
-    const fade: number = first ? 1 - reach * reach : Math.sqrt(1 - reach * reach);
+    const fade: number = first
+      ? 1 - reach * reach
+      : Math.sqrt(1 - reach * reach);
     const opacity: number = fade * Math.sqrt(1 - radius2) *
       (1 - cross * cross / (outward * outward + up * up));
     const offset: number = support.get(vertex)!;
@@ -96,7 +121,8 @@ export function prepareHumanBrowField(
       (dz * (positions[j + 1]! - positions[i + 1]!) - up * (positions[j + 2]! - positions[i + 2]!)) / determinant,
     );
   }
-  if (rows.length === 0) throw new Error(side + " brow has no supported skin samples");
+  if (rows.length === 0)
+    throw new Error(side + " brow has no supported skin samples");
   const revision: string = skin.revision;
   const owner: IAutoMovieMesh = skin.bodyMesh;
   const count: number = positions.length;
@@ -105,8 +131,14 @@ export function prepareHumanBrowField(
   return {
     vertices: Uint32Array.from(rows),
     envelope: Float64Array.from(mask),
-    direction(current: IHumanBrowSkin, posed: ArrayLike<number>, row: number): AutoMovieVector3Tuple {
-      if (current !== skin || current.bodyMesh !== owner || current.revision !== revision || posed.length !== count)
+    direction(
+      current: IHumanBrowSkin,
+      posed: ArrayLike<number>,
+      row: number,
+    ): AutoMovieVector3Tuple {
+      if (
+        current !== skin || current.bodyMesh !== owner || current.revision !== revision || posed.length !== count
+      )
         throw new Error("Brow direction needs its original skin generation");
       if (!Number.isInteger(row) || row < 0 || 3 * row >= faces.length)
         throw new RangeError("Invalid brow paint row");

@@ -5,8 +5,8 @@ import type {
   IAutoMovieMotionHumanVariation,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanAuthoring } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanBase } from "../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
+import { AutoMovieMotionHumanAuthoring } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanPhases } from "../../primitives/human/authoring/timing/AutoMovieMotionHumanPhases";
 import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import { compileFloorRoll } from "./compileFloorRoll";
@@ -30,10 +30,7 @@ export function floorRoll(
     axis: "timing",
     scatter: [0.12, 0.05],
   };
-  const [half] = AutoMovieMotionHumanPhases.partition(
-    figures.TURN,
-    [0.5],
-  );
+  const [half] = AutoMovieMotionHumanPhases.partition(figures.TURN, [0.5]);
   const turn: IAutoMovieMotionHumanVariation.IRange = {
     key: "roll.turn",
     novice: half,

@@ -14,7 +14,9 @@ import * as THREE from "three";
  *
  * @param geometry The owned clone to prepare.
  */
-export function floatTransformedAttributes(geometry: THREE.BufferGeometry): void {
+export function floatTransformedAttributes(
+  geometry: THREE.BufferGeometry,
+): void {
   for (const name of ["position", "normal", "tangent"] as const) {
     const attribute: THREE.BufferAttribute | THREE.InterleavedBufferAttribute | undefined =
       geometry.getAttribute(name);
@@ -36,6 +38,9 @@ export function floatTransformedAttributes(geometry: THREE.BufferGeometry): void
               : channel === 2
                 ? attribute.getZ(vertex)
                 : attribute.getW(vertex);
-    geometry.setAttribute(name, new THREE.BufferAttribute(values, attribute.itemSize));
+    geometry.setAttribute(
+      name,
+      new THREE.BufferAttribute(values, attribute.itemSize),
+    );
   }
 }

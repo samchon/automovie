@@ -127,7 +127,8 @@ export function HumanPerformancePlaceProp(
     // until another performer's grip takes it after the entry. The
     // performer's own grips, holds and wears from the entry on are the
     // action's own, which carry the prop on the posture it is solving.
-    const held: boolean = entry.holds.left === subject || entry.holds.right === subject;
+    const held: boolean = entry.holds.left === subject ||
+      entry.holds.right === subject;
     let worn: boolean | undefined;
     function before(index: number): IAutoMovieResolvedBones {
       const read: () => IAutoMovieResolvedBones =
@@ -203,7 +204,8 @@ export function HumanPerformancePlaceProp(
       if (errors.length !== 0) return {
         success: false, value: null, errors, ...(warnings.length === 0 ? {} : { warnings }),
       };
-      if (caught.length === 0) return withContactWarnings(approach(t, before), { warnings });
+      if (caught.length === 0)
+        return withContactWarnings(approach(t, before), { warnings });
       return withContactWarnings(
         approach(
           t,
@@ -239,7 +241,9 @@ export function HumanPerformancePlaceProp(
         prepareSite,
       },
       prepareSite,
-      prepareSites: (ids: readonly string[]): ReturnType<typeof prepareHumanPropSites> =>
+      prepareSites: (
+        ids: readonly string[],
+      ): ReturnType<typeof prepareHumanPropSites> =>
         prepareHumanPropSites(state, frame, ids),
       restsThrough: prepareHumanPerformanceRest(self, subject),
       launchAt: (t: number): IAutoMovieMotionPropLaunch | undefined =>

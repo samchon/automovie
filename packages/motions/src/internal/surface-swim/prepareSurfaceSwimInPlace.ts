@@ -33,10 +33,17 @@ export function prepareSurfaceSwimInPlace(
   return withContactWarnings(
     compileSurfaceSwimInPlace(context, {
       lengths: { surface: measured.value.duration },
-      operands: [{
-        type: "swim",
-        props: { ...request, cycles: measured.value.cycles, start: "start", end: "end" },
-      }],
+      operands: [
+        {
+          type: "swim",
+          props: {
+            ...request,
+            cycles: measured.value.cycles,
+            start: "start",
+            end: "end",
+          },
+        },
+      ],
       interrupts: SURFACE_SWIM_CUTS,
     }),
     entered,

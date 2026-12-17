@@ -72,7 +72,9 @@ export function prepareHandToFaceVessel(
     // (`chooseHumanTouchStance`).
     return chooseHumanTouchStance<ICandidate, IHandToFaceVesselVessel>({
       candidates,
-      reach: ({ effector, drinking }: ICandidate): IAutoMovieResult<IHandToFaceVesselVessel, IAutoMovieMotionError, null> => {
+      reach: (
+        { effector, drinking }: ICandidate,
+      ): IAutoMovieResult<IHandToFaceVesselVessel, IAutoMovieMotionError, null> => {
         const searched: ReturnType<typeof drinking> = drinking(
           posture,
           place,

@@ -32,15 +32,22 @@ export function prepareHumanSegmentScale(
   const k: ReturnType<typeof computeHumanSegmentLengthRatios> =
     computeHumanSegmentLengthRatios(fields, reference, spec.fingers);
   const hand: ReturnType<typeof humanSegmentScalingSpread> = humanSegmentScalingSpread(
-    axes.hand[0], axes.hand[1], k.handLength, k.handBreadth,
+    axes.hand[0],
+    axes.hand[1],
+    k.handLength,
+    k.handBreadth,
   );
   const foot: ReturnType<typeof humanSegmentScalingSpread> = humanSegmentScalingSpread(
-    axes.foot[0], axes.foot[1], k.footLength, k.footBreadth,
+    axes.foot[0],
+    axes.foot[1],
+    k.footLength,
+    k.footBreadth,
   );
 
   function local(name: string): AutoMovieVector3Tuple {
     const placed: IAutoMovieHumanSegmentLengthSpec.IPlaced | undefined = spec.points[name];
-    if (placed === undefined) throw new Error("segment lengths: no datum " + name);
+    if (placed === undefined)
+      throw new Error("segment lengths: no datum " + name);
     if (placed.frame === "hand") return hand(placed.local);
     if (placed.frame === "foot") return foot(placed.local);
     if (name === "axisCrown")

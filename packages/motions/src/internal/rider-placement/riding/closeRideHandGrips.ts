@@ -94,7 +94,9 @@ export function closeRideHandGrips(
         : undefined;
     const shapes: readonly IAutoMoviePhysicalShape[] = support.prop.shapes!;
     const carried: IAutoMoviePhysicalShape[] | undefined =
-      parts === undefined ? undefined : shapes.filter((shape) => parts.includes(shape.id));
+      parts === undefined
+        ? undefined
+        : shapes.filter((shape) => parts.includes(shape.id));
     const closed: IAutoMovieMotionHumanPosture["joints"] =
       prepareHumanMountRiderClosed(
         body,

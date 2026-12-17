@@ -3,7 +3,11 @@ import { AutoMovieCoreMotionSampling } from "@automovie/core";
 /**
  * How far a prop is lowered to a plant at a second.
  */
-export function prepareWalkPoleCarriageWriteDropped(time: number): (t: number) => number {
+export function prepareWalkPoleCarriageWriteDropped(
+  time: number,
+): (
+  t: number,
+) => number {
   const { share }: AutoMovieCoreMotionSampling.IMinimumJerk =
     AutoMovieCoreMotionSampling.prepareMinimumJerk();
   return (t: number): number =>

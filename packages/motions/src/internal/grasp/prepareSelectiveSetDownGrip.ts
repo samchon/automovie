@@ -424,8 +424,10 @@ export function prepareSelectiveSetDownGrip(
       AutoMovieCoreVector3.distance(palm.point, bases),
     unit: "share",
   };
-  const found: ReturnType<typeof gripAt> = gripAt(depth.from) ?? searchHumanArmPlannedAxis(depth, gripAt).trial;
+  const found: ReturnType<typeof gripAt> = gripAt(depth.from) ??
+    searchHumanArmPlannedAxis(depth, gripAt).trial;
   warnings.push(...(found?.warnings ?? []));
-  const result: ReturnType<typeof storedAt> = found ?? { success: true, value: undefined };
+  const result: ReturnType<typeof storedAt> = found ??
+    { success: true, value: undefined };
   return warnings.length === 0 ? result : { ...result, warnings };
 }

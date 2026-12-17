@@ -1,6 +1,6 @@
 import type { IAutoMovieMesh } from "../../model/IAutoMovieMesh";
-import type { AutoMovieVector3Tuple } from "../primitive/AutoMovieVector3Tuple";
 import type { IAutoMovieCubicBezierCurve64 } from "../curve/IAutoMovieCubicBezierCurve64";
+import type { AutoMovieVector3Tuple } from "../primitive/AutoMovieVector3Tuple";
 
 /**
  * Oriented cubic section curves and explicit contour incidence in one physical

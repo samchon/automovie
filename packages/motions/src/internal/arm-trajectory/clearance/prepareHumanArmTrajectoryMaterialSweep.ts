@@ -84,7 +84,10 @@ export function prepareHumanArmTrajectoryMaterialSweep(
   // first corner of each corner's part.
   const firsts: number[] = [];
   frame.surface.forEach(
-    ({ segment }: IAutoMovieMotionHumanArmGeometry.IFrameProbe, i: number): void => {
+    (
+      { segment }: IAutoMovieMotionHumanArmGeometry.IFrameProbe,
+      i: number,
+    ): void => {
       firsts.push(
         i > 0 && frame.surface[i - 1]!.segment === segment ? firsts[i - 1]! : i,
       );

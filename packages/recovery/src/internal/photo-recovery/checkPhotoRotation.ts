@@ -7,11 +7,17 @@ export function checkPhotoRotation(rotation: readonly number[]): string | null {
   // Each three-term dot of unit rows has at most five rounded
   // operations. Allow one additional rounded input per product.
   const precision: number = 8 * Number.EPSILON;
-  const gram: number[] = AutoMovieCoreMatrix3.multiply(rotation, AutoMovieCoreMatrix3.transpose(rotation));
+  const gram: number[] = AutoMovieCoreMatrix3.multiply(
+    rotation,
+    AutoMovieCoreMatrix3.transpose(rotation),
+  );
   if (gram.some((value: number, i: number): boolean =>
     !(Math.abs(value - (i % 4 === 0 ? 1 : 0)) <= precision)))
     return "The camera rotation must have orthonormal rows.";
-  if (!(AutoMovieCoreMatrix3.determinantOfRows([rotation.slice(0, 3), rotation.slice(3, 6), rotation.slice(6)]) > 0))
+  if (
+    !(AutoMovieCoreMatrix3.determinantOfRows([rotation.slice(0, 3), rotation.slice(3, 6), rotation.slice(6)]) >
+    0)
+  )
     return "The camera rotation must preserve orientation.";
   return null;
 }

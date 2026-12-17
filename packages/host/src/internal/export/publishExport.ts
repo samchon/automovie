@@ -29,29 +29,38 @@ export async function publishExport(
       key += "/" + part.normalize("NFC").toUpperCase();
       if (names.has(key)) throw new Error("Duplicate export path.");
       if (index + 1 < parts.length) directories.add(key);
-      else if (directories.has(key)) throw new Error("File and directory collision.");
+      else if (directories.has(key))
+        throw new Error("File and directory collision.");
     }
     names.add(key);
   }
   signal.throwIfAborted();
   const target: string = await resolveExportOutput(root, out);
   signal.throwIfAborted();
-  const stage: string = await fs.mkdtemp(path.join(path.dirname(target), ".export-"));
+  const stage: string = await fs.mkdtemp(
+    path.join(path.dirname(target), ".export-"),
+  );
   try {
     for (const file of files) {
       signal.throwIfAborted();
       const location: string = path.join(stage, file.name);
-      if (path.dirname(location) !== stage) await fs.mkdir(path.dirname(location), { recursive: true });
+      if (path.dirname(location) !== stage)
+        await fs.mkdir(path.dirname(location), { recursive: true });
       await fs.writeFile(location, file.bytes, { flag: "wx", signal });
     }
-    if (await resolveExportOutput(root, out) !== target) throw new Error("The destination changed.");
+    if (await resolveExportOutput(root, out) !== target)
+      throw new Error("The destination changed.");
     signal.throwIfAborted();
     await fs.rename(stage, target);
   } catch (cause) {
     try {
       await fs.rm(stage, { recursive: true });
     } catch (cleanup) {
-      throw new AggregateError([cause, cleanup], "Export failed and staging cleanup did not complete.", { cause });
+      throw new AggregateError(
+        [cause, cleanup],
+        "Export failed and staging cleanup did not complete.",
+        { cause },
+      );
     }
     throw cause;
   }

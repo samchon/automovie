@@ -9,8 +9,8 @@ import type {
 } from "@automovie/interface";
 
 import { isHumanMissing } from "../human-performance-reading/isHumanMissing";
-import { isHumanMotionAbort } from "../human-refusal-diagnostics/isHumanMotionAbort";
 import { humanValidationFailure } from "../human-refusal-diagnostics/humanValidationFailure";
+import { isHumanMotionAbort } from "../human-refusal-diagnostics/isHumanMotionAbort";
 import { readHumanValidation } from "../human-refusal-diagnostics/readHumanValidation";
 import type { EntityStage } from "./EntityStage";
 import type { HumanFrameAtResult } from "./HumanFrameAtResult";
@@ -51,7 +51,10 @@ export function prepareHumanFrameReader(
     );
     // Lookup distinguishes a missing performance subject from structural
     // corruption. Locate a missing subject at the requested film second.
-    function observe<T>(t: number, get: () => T): IAutoMovieResult<T, IAutoMovieMotionError, null> {
+    function observe<T>(
+      t: number,
+      get: () => T,
+    ): IAutoMovieResult<T, IAutoMovieMotionError, null> {
       try {
         return readHumanValidation(context, get, t);
       } catch (error: unknown) {
@@ -60,7 +63,11 @@ export function prepareHumanFrameReader(
         return humanValidationFailure(context, [error], t);
       }
     }
-    function atFilm(film: number, t: number, input?: HumanPostureAt): ReturnType<HumanFrameAtResult> {
+    function atFilm(
+      film: number,
+      t: number,
+      input?: HumanPostureAt,
+    ): ReturnType<HumanFrameAtResult> {
       const placed: ReturnType<typeof observe<ReturnType<HumanFrameAtResult>>> =
         observe(t, (): ReturnType<HumanFrameAtResult> => at()(film, input));
       return placed.success ? placed.value : placed;
@@ -74,7 +81,10 @@ export function prepareHumanFrameReader(
               read.fixed!,
             ),
           );
-          return (t: number, input?: HumanPostureAt): ReturnType<IPreparedHumanFrameReader["sample"]> =>
+          return (
+            t: number,
+            input?: HumanPostureAt,
+          ): ReturnType<IPreparedHumanFrameReader["sample"]> =>
             observe(t, (): IAutoMovieMotionFrameSample =>
               fixed()(offset + t, input),
             );
@@ -90,7 +100,10 @@ export function prepareHumanFrameReader(
       },
       at: (t: number, input?: HumanPostureAt): ReturnType<HumanFrameAtResult> =>
         atFilm(offset + t, t, input),
-      sample: (t: number, input?: HumanPostureAt): ReturnType<IPreparedHumanFrameReader["sample"]> =>
+      sample: (
+        t: number,
+        input?: HumanPostureAt,
+      ): ReturnType<IPreparedHumanFrameReader["sample"]> =>
         sample()(t, input),
     };
   };

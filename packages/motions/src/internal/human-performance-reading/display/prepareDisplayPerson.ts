@@ -41,7 +41,9 @@ export function prepareDisplayPerson(
   const required: AutoMovieHumanoidBone[] = [...(demand.bones ?? [])];
   const hands:
     | readonly ReturnType<typeof prepareFrameRead>[]
-    | undefined = demand.hands?.flatMap(({ side, surface }: Hand): ReturnType<typeof prepareFrameRead>[] => {
+    | undefined = demand.hands?.flatMap((
+      { side, surface }: Hand,
+    ): ReturnType<typeof prepareFrameRead>[] => {
     try {
       const hand: ReturnType<typeof prepareFrameRead> = prepareFrameRead(body, side, surface, "relaxed");
       const bones: readonly AutoMovieHumanoidBone[] = hand.requiredBones();
@@ -93,7 +95,10 @@ export function prepareDisplayPerson(
   const apply: Show | undefined =
     demand.pose || contactBones !== undefined ? show(subject) : undefined;
   const demandOnly: boolean =
-    apply === undefined && !demand.pose && !demand.posture && carrierBones.length === 0;
+    apply === undefined &&
+      !demand.pose &&
+      !demand.posture &&
+      carrierBones.length === 0;
   const direct = !demandOnly || bones === undefined
     ? undefined
     : prepareReadHumanBones(

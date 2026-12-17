@@ -17,6 +17,7 @@ export function prepareNativePlaybackTime(
       },
       scalarSecond,
     );
-  if (!prepared.success) throw new Error(prepared.errors.map(({ fix }) => fix).join(" "));
+  if (!prepared.success)
+    throw new Error(prepared.errors.map(({ fix }) => fix).join(" "));
   return prepared.value.bind("after");
 }

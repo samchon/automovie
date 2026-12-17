@@ -6,7 +6,12 @@
  * Toolkit (MIT, commit 3a040dd2062cdbf06ca916b76843f6bc2ccd7c22,
  * `src/ipc/distance/point_line.hpp`). A degenerate line has no distance.
  */
-export function pointLineSquaredDistance(x: ArrayLike<number>, p: number, a: number, b: number): number {
+export function pointLineSquaredDistance(
+  x: ArrayLike<number>,
+  p: number,
+  a: number,
+  b: number,
+): number {
   const ux: number = x[a]! - x[p]!;
   const uy: number = x[a + 1]! - x[p + 1]!;
   const uz: number = x[a + 2]! - x[p + 2]!;

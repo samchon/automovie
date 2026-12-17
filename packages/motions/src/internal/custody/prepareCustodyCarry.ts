@@ -39,7 +39,8 @@ export function prepareCustodyCarry<Instant extends string>(
   }
   const metadata: Pick<IAutoMovieResult.ISuccess<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError>, "warnings"> =
     warnings.length === 0 ? {} : { warnings };
-  if (errors.length !== 0) return { success: false, value: null, errors, ...metadata };
+  if (errors.length !== 0)
+    return { success: false, value: null, errors, ...metadata };
   const value: ReturnType<typeof prepareHumanPart> = prepareHumanPart({
     tracks: props.orientation === "upright"
       ? helds.map((held) =>
@@ -56,7 +57,9 @@ export function prepareCustodyCarry<Instant extends string>(
         )
       : [],
     contacts: helds.map(
-      (held: IAutoMovieMotionHumanHeld.IHeld): IAutoMovieMotionHumanPreparedContact =>
+      (
+        held: IAutoMovieMotionHumanHeld.IHeld,
+      ): IAutoMovieMotionHumanPreparedContact =>
         humanCustodyGrip(
           held.side,
           props.prop,
@@ -65,7 +68,9 @@ export function prepareCustodyCarry<Instant extends string>(
         ),
     ),
     holds: helds.map(
-      (held: IAutoMovieMotionHumanHeld.IHeld): IAutoMovieMotionHumanPreparedHold => ({
+      (
+        held: IAutoMovieMotionHumanHeld.IHeld,
+      ): IAutoMovieMotionHumanPreparedHold => ({
         ...humanHeldHold(context, held),
         start: start / motionEnd,
       }),

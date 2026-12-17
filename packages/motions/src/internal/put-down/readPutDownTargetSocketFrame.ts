@@ -16,7 +16,9 @@ import { admitPutDownRigidFrame } from "./admitPutDownRigidFrame";
 export function readPutDownTargetSocketFrame(
   reader: IAutoMovieMotionHumanPropReader,
   id: string,
-): (t: number) => IAutoMovieResult<IAutoMovieRigidTransform, IAutoMovieMotionError, null> {
+): (
+  t: number,
+) => IAutoMovieResult<IAutoMovieRigidTransform, IAutoMovieMotionError, null> {
   const { prop } = reader;
   const subject: string = prop.subject;
   // The contact's place in the prop's own list, which each posed list keeps
@@ -74,7 +76,8 @@ export function readPutDownTargetSocketFrame(
     const warnings: IAutoMovieMotionError[] = (result.warnings ?? []).map(
       findings,
     );
-    if (!result.success) return { success: false, value: null, errors: result.errors.map(findings), warnings };
+    if (!result.success)
+      return { success: false, value: null, errors: result.errors.map(findings), warnings };
     const contacts: readonly IAutoMovieAffordance[] = result.value.affordances;
     const frame: ReturnType<typeof framed> = framed(
       contacts[place],

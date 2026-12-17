@@ -40,13 +40,25 @@ export function prepareHumanScalpSurface(
   const left: IAutoMovieVector3 = joint("leftEye");
   const right: IAutoMovieVector3 = joint("rightEye");
   const origin: AutoMovieVector3Tuple = [
-    head.x, (left.y + right.y) / 2, (left.z + right.z) / 2,
+    head.x,
+    (left.y + right.y) / 2,
+    (left.z + right.z) / 2,
   ];
-  if (!origin.every(Number.isFinite) || !(left.z < right.z && floor < origin[1]))
+  if (
+    !origin.every(Number.isFinite) ||
+    !(left.z < right.z &&
+    floor < origin[1])
+  )
     throw new Error("Expected a neutral upright head with separate eye centres.");
   const charts: ReadonlySet<number> = resolveHumanHeadCharts(skin.owners);
-  const { positions, indices }: ReturnType<typeof viewPreparedMesh> = viewPreparedMesh(skin.bodyMesh);
-  if (!indices || skin.coordinates.length !== positions.length || indices.length % 3 !== 0)
+  const { positions, indices }: ReturnType<typeof viewPreparedMesh> = viewPreparedMesh(
+    skin.bodyMesh,
+  );
+  if (
+    !indices ||
+    skin.coordinates.length !== positions.length ||
+    indices.length % 3 !== 0
+  )
     throw new Error("Scalp requires indexed skin and material coordinates.");
 
   // Keep complete triangles intersecting the head half-space. A compact
@@ -61,7 +73,11 @@ export function prepareHumanScalpSurface(
       id = vertices.length;
       vertices.push(raw);
       compact.set(raw, id);
-      xyz.push(positions[3 * raw]!, positions[3 * raw + 1]!, positions[3 * raw + 2]!);
+      xyz.push(
+        positions[3 * raw]!,
+        positions[3 * raw + 1]!,
+        positions[3 * raw + 2]!,
+      );
     }
     return id;
   }
@@ -77,22 +93,34 @@ export function prepareHumanScalpSurface(
         positions[3 * c + 1]! < floor) continue;
     faces.push(corner(a), corner(b), corner(c));
   }
-  if (faces.length === 0) throw new Error("Scalp has no eligible head triangles.");
-  const caster: IAutoMovieDetailedMeshRayCaster = AutoMovieCoreGeometry.createMeshRayCaster({
-    positions: xyz, indices: faces, skin: null, normals: null, uvs: null,
-  });
+  if (faces.length === 0)
+    throw new Error("Scalp has no eligible head triangles.");
+  const caster: IAutoMovieDetailedMeshRayCaster = AutoMovieCoreGeometry.createMeshRayCaster(
+    {
+      positions: xyz,
+      indices: faces,
+      skin: null,
+      normals: null,
+      uvs: null,
+    },
+  );
   function point(index: number): AutoMovieVector3Tuple {
     return [xyz[3 * index]!, xyz[3 * index + 1]!, xyz[3 * index + 2]!];
   }
   return { generation: {}, origin: [...origin], sample };
 
-  function sample(azimuth: number, fraction: number): ReturnType<IHumanScalpBinding["sample"]> {
+  function sample(
+    azimuth: number,
+    fraction: number,
+  ): ReturnType<IHumanScalpBinding["sample"]> {
     if (!Number.isFinite(azimuth) || !(fraction >= 0 && fraction <= 1))
       throw new RangeError("Expected a finite azimuth and a hairline-to-crown fraction.");
     const turn: number = 2 * Math.PI;
     const remainder: number = azimuth % turn;
     const positive: number = remainder < 0 ? remainder + turn : remainder;
-    const angle: number = fraction === 1 || positive === turn || positive === 0 ? 0 : positive;
+    const angle: number = fraction === 1 || positive === turn || positive === 0
+      ? 0
+      : positive;
     const limit: number = boundary(angle);
     if (!(limit > 0 && limit < Math.PI))
       throw new RangeError("Expected a hairline between the polar singularities.");
@@ -114,23 +142,36 @@ export function prepareHumanScalpSurface(
     const q: AutoMovieVector3Tuple = point(b);
     const r: AutoMovieVector3Tuple = point(c);
     const [u, v, w]: AutoMovieVector3Tuple = hit.barycentric;
-    const position: AutoMovieVector3Tuple = Vector.combine([[u, p], [v, q], [w, r]]);
-    const n: AutoMovieVector3Tuple | null = Vector.unit(Vector.cross(Vector.sub(q, p), Vector.sub(r, p)));
+    const position: AutoMovieVector3Tuple = Vector.combine([
+      [u, p],
+      [v, q],
+      [w, r],
+    ]);
+    const n: AutoMovieVector3Tuple | null = Vector.unit(
+      Vector.cross(Vector.sub(q, p), Vector.sub(r, p)),
+    );
     if (n === null || position[1] < floor)
       throw new Error("Invalid cranial contact.");
-    const normal: AutoMovieVector3Tuple = hit.frontFacing ? Vector.scale(n, -1) : n;
+    const normal: AutoMovieVector3Tuple = hit.frontFacing
+      ? Vector.scale(n, -1)
+      : n;
     // Differentiate p = origin + distance * direction on the triangle
     // plane. Eliminate the unknown distance derivative using n dot dp = 0.
     const d: AutoMovieVector3Tuple = [-cosine * x, sine, -cosine * z];
     const incidence: number = Vector.dot(normal, direction);
     if (!(incidence > 0)) throw new Error("Grazing scalp contact.");
-    const tangent: AutoMovieVector3Tuple | null = Vector.unit(Vector.sub(
-      d, Vector.scale(direction, Vector.dot(normal, d) / incidence),
-    ));
+    const tangent: AutoMovieVector3Tuple | null = Vector.unit(
+      Vector.sub(d, Vector.scale(direction, Vector.dot(normal, d) / incidence)),
+    );
     if (tangent === null) throw new Error("Undefined scalp meridian.");
     return {
-      position, normal, tangent,
-      contact: { vertices: [vertices[a]!, vertices[b]!, vertices[c]!], weights: hit.barycentric },
+      position,
+      normal,
+      tangent,
+      contact: {
+        vertices: [vertices[a]!, vertices[b]!, vertices[c]!],
+        weights: hit.barycentric,
+      },
     };
   }
 }

@@ -6,16 +6,16 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import { MOTION_TIME_RESOLUTION } from "../authored-motion-timing/MOTION_TIME_RESOLUTION";
-import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
-import { HUMAN_ARM_COORDINATE_ACCELERATIONS } from "../arm-trajectory/timing/HUMAN_ARM_COORDINATE_ACCELERATIONS";
-import { HUMAN_ARM_COORDINATE_RATES } from "../arm-trajectory/timing/HUMAN_ARM_COORDINATE_RATES";
-import { withContactWarnings } from "../partner-contact/withContactWarnings";
-import { prepareHumanArmSetup } from "../arm-trajectory/kinematics/prepareHumanArmSetup";
 import { prepareEncodeHumanArm } from "../arm-placement/prepareEncodeHumanArm";
 import { prepareHumanArmAnglesAngles } from "../arm-placement/prepareHumanArmAnglesAngles";
+import { prepareHumanArmSetup } from "../arm-trajectory/kinematics/prepareHumanArmSetup";
+import { HUMAN_ARM_COORDINATE_ACCELERATIONS } from "../arm-trajectory/timing/HUMAN_ARM_COORDINATE_ACCELERATIONS";
+import { HUMAN_ARM_COORDINATE_RATES } from "../arm-trajectory/timing/HUMAN_ARM_COORDINATE_RATES";
 import { prepareHumanArmTrajectoryPlayback } from "../arm-trajectory/timing/prepareHumanArmTrajectoryPlayback";
+import { MOTION_TIME_RESOLUTION } from "../authored-motion-timing/MOTION_TIME_RESOLUTION";
 import { prepareAssembleHumanPosture } from "../body-kinematics/prepareAssembleHumanPosture";
+import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
+import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import { prepareHumanBeneathObservation } from "../reference-frames/prepareHumanBeneathObservation";
 
 /** Approach the joints displayed by the first held frame, including its elbow branch. */
@@ -28,7 +28,10 @@ export function prepareSupportingDrape(
   duration: number;
   tracks: IAutoMovieMotionHumanPreparedPosture[];
 }, IAutoMovieMotionError, null> {
-  const observe = prepareHumanBeneathObservation({ ...context, beneath: [motion] }, motion.end);
+  const observe = prepareHumanBeneathObservation(
+    { ...context, beneath: [motion] },
+    motion.end,
+  );
   // A zero-length authored approach must not use the linked pose as its
   // own entry. Compare the held joints with the actual initial posture.
   const from: ReturnType<typeof observe> = at === 0
@@ -67,14 +70,26 @@ export function prepareSupportingDrape(
       }, context.offset), from, to);
     if (at === 0) continue;
     const zero = start.map(() => 0);
-    const play = prepareHumanArmTrajectoryPlayback([setup], [0, at], [[start, end]], 0, {
-      velocities: [[zero, zero]], accelerations: [[zero, zero]],
-    });
+    const play = prepareHumanArmTrajectoryPlayback(
+      [setup],
+      [0, at],
+      [[start, end]],
+      0,
+      {
+        velocities: [[zero, zero]],
+        accelerations: [[zero, zero]],
+      },
+    );
     const base = from.value;
     tracks.push({
-      type: "posture", start: 0, end: at, over: true, slot: tracks.length,
+      type: "posture",
+      start: 0,
+      end: at,
+      over: true,
+      slot: tracks.length,
       name: `support.drape.${side}`,
-      channels: [`${side}Arm`], driven: [`${side}Arm`],
+      channels: [`${side}Arm`],
+      driven: [`${side}Arm`],
       read: (t) => {
         const arm = play(t);
         return {
@@ -88,5 +103,9 @@ export function prepareSupportingDrape(
       },
     });
   }
-  return withContactWarnings({ success: true, value: { duration, tracks } }, from, to);
+  return withContactWarnings(
+    { success: true, value: { duration, tracks } },
+    from,
+    to,
+  );
 }

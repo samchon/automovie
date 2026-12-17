@@ -24,7 +24,8 @@ export function listHumanCaptureActionFrames(
       (view: IHumanCaptureBodyView): boolean => view.name === "front" || view.name === "above",
     );
     for (const action of actions)
-      for (const view of cameras) frames.push({ action, view, focus: "tongue" });
+      for (const view of cameras)
+        frames.push({ action, view, focus: "tongue" });
     return { frames, sweep: [] };
   }
   if (kind !== "combined-matrix") {

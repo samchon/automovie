@@ -39,7 +39,10 @@ test("inspects SDK code separately from published authoring guides", () => {
   const files = [...manifest.files, "AGENTS.md", ".agents/skills/**/*.md"];
   const exports = { ...manifest.publishConfig.exports, ...guides };
   for (const built of [false, true]) {
-    const read = (entries: ISdkManifest["publishConfig"]["exports"], shipped = files) =>
+    const read = (
+      entries: ISdkManifest["publishConfig"]["exports"],
+      shipped = files,
+    ) =>
       readSdkPackage("unit", built, JSON.stringify({
         ...manifest, files: shipped, publishConfig: { ...manifest.publishConfig, exports: entries },
       }));

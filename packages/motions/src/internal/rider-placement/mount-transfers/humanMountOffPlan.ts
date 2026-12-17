@@ -187,7 +187,8 @@ export function humanMountOffPlan(
     sat?.astride === true && seat?.support.kind === "prop"
       ? readHumanPropBinding(context, seat.support.subject)
       : undefined;
-  const reader: IAutoMovieMotionHumanPropReader | undefined = binding?.value ?? undefined;
+  const reader: IAutoMovieMotionHumanPropReader | undefined = binding?.value ??
+    undefined;
   const seatSupport: ReturnType<typeof prepareHumanMountOffSupportsMaterial> | undefined =
     reader !== undefined && seat?.support.kind === "prop"
       ? prepareHumanMountOffSupportsMaterial(
@@ -212,7 +213,11 @@ export function humanMountOffPlan(
     ...(seatSupport?.warnings ?? []),
     ...(footSupport?.warnings ?? []),
   ];
-  if (binding?.success === false || seatSupport?.success === false || footSupport?.success === false)
+  if (
+    binding?.success === false ||
+    seatSupport?.success === false ||
+    footSupport?.success === false
+  )
     return {
       success: false, value: null, warnings,
       errors: [
@@ -771,7 +776,8 @@ export function humanMountOffPlan(
             (carriedFeet[side] !== undefined && clamped <= off)
           ) {
             const limb: "leftLeg" | "rightLeg" = side === "left" ? "leftLeg" : "rightLeg";
-            if (at.limbs[limb] !== undefined) traced.limbs[limb] = at.limbs[limb];
+            if (at.limbs[limb] !== undefined)
+              traced.limbs[limb] = at.limbs[limb];
             else if (clamped < off) delete traced.limbs[limb];
           }
         }
@@ -832,7 +838,9 @@ export function humanMountOffPlan(
   // The hands' goals over the release: eased from the palms on the thighs
   // to the hanging hands, met at its end (`humanHangingGoals`), hanging
   // after.
-  function prepareReleased(read: IAutoMovieMotionHumanActionPlan.Read): IAutoMovieMotionHumanActionPlan.Read {
+  function prepareReleased(
+    read: IAutoMovieMotionHumanActionPlan.Read,
+  ): IAutoMovieMotionHumanActionPlan.Read {
     return (
       t: number,
       projection?: IAutoMovieMotionHumanPosture.Projection,
@@ -851,7 +859,9 @@ export function humanMountOffPlan(
   const released: IAutoMovieMotionHumanActionPlan = {
     ...swung,
     posture: prepareReleased(swung.posture),
-    preparePosture: (channels: Parameters<NonNullable<IAutoMovieMotionHumanActionPlan["preparePosture"]>>[0]): IAutoMovieMotionHumanActionPlan.Read =>
+    preparePosture: (
+      channels: Parameters<NonNullable<IAutoMovieMotionHumanActionPlan["preparePosture"]>>[0],
+    ): IAutoMovieMotionHumanActionPlan.Read =>
       prepareReleased(swung.preparePosture?.(channels) ?? swung.posture),
   };
   // Both hands leave the arms the entry shows (the grips a ride ends on)

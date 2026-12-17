@@ -25,10 +25,14 @@ export function compileGaitComposition(
   binding: Pick<IAutoMovieMotionHumanBinding<"travel">, "interrupts" | "yields">,
 ) => ReturnType<ReturnType<typeof compileHumanComposition<"travel">>> {
   const prepare: ReturnType<typeof compileHumanComposition<"travel">> = prepareBuiltinMotion<"travel">(
-    (): ReturnType<typeof compileHumanComposition<"travel">> => compileHumanComposition<"travel">({
-      type: "human", timing: { type: "supported", index: 0 },
-      base: { type: "prepared", index: 0 }, parts: [], policy,
-    }),
+    (): ReturnType<typeof compileHumanComposition<"travel">> =>
+      compileHumanComposition<"travel">({
+        type: "human",
+        timing: { type: "supported", index: 0 },
+        base: { type: "prepared", index: 0 },
+        parts: [],
+        policy,
+      }),
   );
   return function activate(
     context: Parameters<typeof stepGait>[0],
@@ -39,7 +43,9 @@ export function compileGaitComposition(
     if (!gait.success && gait.value === null) return { ...gait, value: null };
     const clock: ReturnType<typeof prepareAuthoredHumanPhaseSequenceResult<"travel">> =
       prepareAuthoredHumanPhaseSequenceResult<"travel">(context, {
-        phases: [{ name: "travel", length: gait.value!.end, fixed: true, event: false }],
+        phases: [
+          { name: "travel", length: gait.value!.end, fixed: true, event: false },
+        ],
       });
     if (!clock.success)
       return withContactWarnings({
@@ -48,11 +54,17 @@ export function compileGaitComposition(
       }, gait);
     return prepare(context, {
       clocks: [clock.value],
-      parts: [clock.warnings === undefined
-        ? gait
-        : withContactWarnings({ ...gait, warnings: clock.warnings }, gait)],
-      get interrupts(): typeof binding.interrupts { return binding.interrupts; },
-      get yields(): typeof binding.yields { return binding.yields; },
+      parts: [
+        clock.warnings === undefined
+          ? gait
+          : withContactWarnings({ ...gait, warnings: clock.warnings }, gait),
+      ],
+      get interrupts(): typeof binding.interrupts {
+        return binding.interrupts;
+      },
+      get yields(): typeof binding.yields {
+        return binding.yields;
+      },
     });
   };
 }

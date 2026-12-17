@@ -6,15 +6,15 @@ import type { ArchetypePartMassReader } from "../model-assembly/ArchetypePartMas
 import { refuseArchetypeOperation } from "../seeded-parameters/refuseArchetypeOperation";
 import { refuseArchetypeVariant } from "../seeded-parameters/refuseArchetypeVariant";
 import type { ITableDraw } from "./ITableDraw";
-import type { ITableTopFace } from "./ITableTopFace";
-import { tableSolidSources } from "./tableSolidSources";
 import type { ITableSnapshot } from "./ITableSnapshot";
+import type { ITableTopFace } from "./ITableTopFace";
 import { TABLE_AFFORDANCES } from "./TABLE_AFFORDANCES";
 import { TABLE_NAMES } from "./TABLE_NAMES";
 import { buildTableArchetype } from "./buildTableArchetype";
 import { readTableMass } from "./readTableMass";
 import { selectTableTopFace } from "./selectTableTopFace";
 import { tableAffordance } from "./tableAffordance";
+import { tableSolidSources } from "./tableSolidSources";
 
 /** Evaluate a typed request after the selected catalogue and bands succeeded. */
 export function readTableOutput<K extends keyof Table.IOutputs>(
@@ -46,24 +46,43 @@ export function readTableOutput<K extends keyof Table.IOutputs>(
   } = {
     model: () => ({
       success: true,
-      value: buildTableArchetype(table, top!, fields.id, readTableMass(candidate, top!)),
+      value: buildTableArchetype(
+        table,
+        top!,
+        fields.id,
+        readTableMass(candidate, top!),
+      ),
     }),
     totalMass: () => ({ success: true, value: table.mass }),
     projection: ({ state }) => {
       const travels = AutoMovieArchetypeArticulation.travels(state);
-      const affordances = TABLE_AFFORDANCES.map((site) => tableAffordance(top!, site));
-      return AutoMovieArchetypeArticulation.preparePose("table", { parts: [], affordances }).project(travels);
+      const affordances = TABLE_AFFORDANCES.map((site) =>
+        tableAffordance(top!, site),
+      );
+      return AutoMovieArchetypeArticulation.preparePose("table", { parts: [], affordances }).project(
+        travels,
+      );
     },
-    properties: () => ({ success: true, value: readTableMass(candidate, top!).properties() }),
-    centerOfMass: () => ({ success: true, value: readTableMass(candidate, top!).centre() }),
-    partMass: ({ part }) => partMass === undefined || candidate.binding?.slots.has("resolved")
-      ? selectedMass(part) : partMass(part, selectedMass),
-    affordance: ({ id: site }) => TABLE_AFFORDANCES.includes(site)
-      ? { success: true, value: tableAffordance(top!, site) }
-      : missing(site),
-    site: ({ id: site, u, v }) => TABLE_AFFORDANCES.includes(site)
-      ? AutoMovieArchetypeSite.at("table", tableAffordance(top!, site), u, v)
-      : missing(site),
+    properties: () => ({
+      success: true,
+      value: readTableMass(candidate, top!).properties(),
+    }),
+    centerOfMass: () => ({
+      success: true,
+      value: readTableMass(candidate, top!).centre(),
+    }),
+    partMass: ({ part }) =>
+      partMass === undefined || candidate.binding?.slots.has("resolved")
+        ? selectedMass(part)
+        : partMass(part, selectedMass),
+    affordance: ({ id: site }) =>
+      TABLE_AFFORDANCES.includes(site)
+        ? { success: true, value: tableAffordance(top!, site) }
+        : missing(site),
+    site: ({ id: site, u, v }) =>
+      TABLE_AFFORDANCES.includes(site)
+        ? AutoMovieArchetypeSite.at("table", tableAffordance(top!, site), u, v)
+        : missing(site),
   };
   if (typeof type !== "string" || !Object.hasOwn(handlers, type))
     return refuseArchetypeVariant("table", "request.type", type, handlers);

@@ -4,11 +4,11 @@ import type {
   IAutoMovieHumanSegmentJoint,
 } from "@automovie/interface";
 
+import type { AutoMovieHumanSkinDatum } from "../../../generation/body/surface/AutoMovieHumanSkinDatum";
 import { HUMAN_F1_DATUMS_SKIN } from "../f1-datums/HUMAN_F1_DATUMS_SKIN";
 import { humanF1DatumsEar } from "../f1-datums/humanF1DatumsEar";
 import { humanF1DatumsLegOrigin } from "../f1-datums/humanF1DatumsLegOrigin";
 import { humanF1DatumsPoint } from "../f1-datums/humanF1DatumsPoint";
-import type { AutoMovieHumanSkinDatum } from "../../../generation/body/surface/AutoMovieHumanSkinDatum";
 
 /**
  * f1's datums that the native path moved by the trunk's tissue field, each declared as a bone
@@ -29,14 +29,20 @@ export namespace AutoMovieHumanF1Datums {
   /**
    * The leg's path origin: the hip joint centre, the femur's frame origin at the person's chain and pose.
    */
-  export function legOrigin(frames: ReadonlyMap<string, IAutoMovieHumanSegmentFrame>): AutoMovieVector3Tuple {
+  export function legOrigin(
+    frames: ReadonlyMap<string, IAutoMovieHumanSegmentFrame>,
+  ): AutoMovieVector3Tuple {
     return humanF1DatumsLegOrigin(frames);
   }
 
   /**
    * The chain with the ear re-attached at tragion on the scaled head wall. At a ratio of one the stored chain is returned.
    */
-  export function ear(chain: readonly IAutoMovieHumanSegmentJoint[], frames: ReadonlyMap<string, IAutoMovieHumanSegmentFrame>, wall: AutoMovieHumanSkinDatum.IWall): readonly IAutoMovieHumanSegmentJoint[] {
+  export function ear(
+    chain: readonly IAutoMovieHumanSegmentJoint[],
+    frames: ReadonlyMap<string, IAutoMovieHumanSegmentFrame>,
+    wall: AutoMovieHumanSkinDatum.IWall,
+  ): readonly IAutoMovieHumanSegmentJoint[] {
     return humanF1DatumsEar(chain, frames, wall);
   }
 
@@ -50,7 +56,11 @@ export namespace AutoMovieHumanF1Datums {
   /**
    * A stored datum at a person: a declared skin datum (`SKIN`) on the scaled trunk wall at its own station, any other datum as given.
    */
-  export function point(name: string, placed: AutoMovieVector3Tuple, wall: AutoMovieHumanSkinDatum.IWall): AutoMovieVector3Tuple {
+  export function point(
+    name: string,
+    placed: AutoMovieVector3Tuple,
+    wall: AutoMovieHumanSkinDatum.IWall,
+  ): AutoMovieVector3Tuple {
     return humanF1DatumsPoint(name, placed, wall);
   }
 }

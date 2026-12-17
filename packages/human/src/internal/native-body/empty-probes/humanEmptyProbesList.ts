@@ -15,7 +15,9 @@ import { humanEmptyProbesSplit } from "./humanEmptyProbesSplit";
  * @returns The probes, cutters first, then the legs, then the fingers of the
  *   stored hand and of its twin.
  */
-export function humanEmptyProbesList(listing: IListing): AutoMovieHumanEmptyProbes.IProbe[] {
+export function humanEmptyProbesList(
+  listing: IListing,
+): AutoMovieHumanEmptyProbes.IProbe[] {
   const probes: AutoMovieHumanEmptyProbes.IProbe[] = [];
   for (const cutter of listing.cutters) {
     const probe: AutoMovieHumanEmptyProbes.IProbe = humanEmptyProbesMiddle(

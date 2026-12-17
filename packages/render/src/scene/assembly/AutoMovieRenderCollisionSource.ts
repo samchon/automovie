@@ -3,8 +3,8 @@ import type * as THREE from "three";
 
 import { bindCollisionAssembly } from "../../internal/collision-inspection/bindCollisionAssembly";
 import { bindCollisionCord } from "../../internal/collision-inspection/bindCollisionCord";
-import { bindCollisionIntangible } from "../../internal/collision-inspection/bindCollisionIntangible";
 import { bindCollisionInstances } from "../../internal/collision-inspection/bindCollisionInstances";
+import { bindCollisionIntangible } from "../../internal/collision-inspection/bindCollisionIntangible";
 import { bindCollisionJointedBody } from "../../internal/collision-inspection/bindCollisionJointedBody";
 import { buildCollisionAssemblySource } from "../../internal/collision-inspection/buildCollisionAssemblySource";
 import { readBoundCollisionCord } from "../../internal/collision-inspection/readBoundCollisionCord";

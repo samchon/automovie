@@ -13,7 +13,8 @@ export function createRecoveryChartDistanceHeap(
   ): boolean {
     return (
       a.distance < b.distance ||
-      (a.distance === b.distance && vertexKeys[a.vertex]! < vertexKeys[b.vertex]!)
+      (a.distance === b.distance &&
+        vertexKeys[a.vertex]! < vertexKeys[b.vertex]!)
     );
   }
   function push(vertex: number, distance: number): void {

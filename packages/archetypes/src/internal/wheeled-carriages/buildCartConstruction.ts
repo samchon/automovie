@@ -20,7 +20,9 @@ export function buildCartConstruction(
   params: Omit<AutoMovieArchetypeCart.IParams, "kind">,
   seed: number | undefined,
   build: CartBuild,
-  fit?: (draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeCart.Dimension>) => void,
+  fit?: (
+    draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeCart.Dimension>,
+  ) => void,
 ): AutoMovieArchetype.IConstruction<
   AutoMovieArchetypeCart.Affordance,
   AutoMovieArchetypeCart.Dimension

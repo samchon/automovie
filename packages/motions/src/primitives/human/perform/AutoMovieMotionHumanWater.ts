@@ -79,7 +79,9 @@ export namespace AutoMovieMotionHumanWater {
   export function prepareFloat(
     body: IAutoMovieMotionHumanBody,
     water: IAutoMovieMotionHumanWater,
-  ): (bones: IAutoMovieResolvedBones) => IAutoMovieResult<number, IAutoMovieMotionError, null> {
+  ): (
+    bones: IAutoMovieResolvedBones,
+  ) => IAutoMovieResult<number, IAutoMovieMotionError, null> {
     return humanWaterPrepareFloat(body, water);
   }
 

@@ -110,7 +110,8 @@ export function bindHumanFaceUnits(
   const movingVertex: Uint8Array = new Uint8Array(units.vertexCount);
   for (const target of units.targets) {
     const indices: Uint16Array = target.indices;
-    for (let i: number = 0; i < indices.length; ++i) movingVertex[indices[i]!] = 1;
+    for (let i: number = 0; i < indices.length; ++i)
+      movingVertex[indices[i]!] = 1;
   }
   const {
     positions: warped,

@@ -33,10 +33,15 @@ export function prepareHumanAidWalkGripTarget(
   // A longitudinal rail has two transverse approaches. Choose the one
   // with fingers pointing inward and keep it through every turn. Choosing
   // against the walker's current heading can flip the grip at a right angle.
-  const across = side === undefined ? undefined
+  const across = side === undefined
+    ? undefined
     : Math.abs(axis.z) > Math.abs(axis.x)
-      ? (axis.z > 0) === (side === "left") ? 1 : -1
-      : axis.x >= 0 ? 1 : -1;
+      ? (axis.z > 0) === (side === "left")
+        ? 1
+        : -1
+      : axis.x >= 0
+        ? 1
+        : -1;
   const station: IAutoMovieVector3 =
     AutoMovieCoreVector3.addScaled(contact.frame.translation, axis, offset);
   const normal: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(

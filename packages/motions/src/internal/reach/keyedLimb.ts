@@ -110,9 +110,14 @@ export function keyedLimb(
     prepareHumanReachTrajectoryBlend();
   const rise: (ratio: number) => number = trajectory.rise ?? share;
   type IGoalRead = IAutoMovieResult<IAutoMovieHumanLimbGoal, IAutoMovieMotionError, null>;
-  function goalAt(posture: IAutoMovieMotionHumanPosture, time: number): IGoalRead {
-    if (time === trajectory.start || time === trajectory.end) return { success: true, value: entry };
-    const retreat: boolean = trajectory.end !== undefined && time > trajectory.relax;
+  function goalAt(
+    posture: IAutoMovieMotionHumanPosture,
+    time: number,
+  ): IGoalRead {
+    if (time === trajectory.start || time === trajectory.end)
+      return { success: true, value: entry };
+    const retreat: boolean = trajectory.end !== undefined &&
+      time > trajectory.relax;
     const requested: number = time < trajectory.ready
       ? trajectory.ready
       : retreat

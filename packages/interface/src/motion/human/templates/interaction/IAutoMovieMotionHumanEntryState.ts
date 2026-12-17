@@ -2,13 +2,13 @@ import type { IAutoMovieQuaternion } from "../../../../geometry/primitive/IAutoM
 import type { IAutoMovieVector3 } from "../../../../geometry/primitive/IAutoMovieVector3";
 import type { AutoMovieGripKind } from "../../../../model/AutoMovieGripKind";
 import type { IAutoMoviePose } from "../../../../pose/IAutoMoviePose";
+import type { IAutoMoviePoseVelocity } from "../../../schedule/IAutoMoviePoseVelocity";
 import type { AutoMovieMotionHumanActionKey } from "../../action/AutoMovieMotionHumanActionKey";
 import type { IAutoMovieMotionHumanBase } from "../../authoring/IAutoMovieMotionHumanBase";
 import type { IAutoMovieMotionHumanContactWindow } from "../../contact/IAutoMovieMotionHumanContactWindow";
 import type { IAutoMovieMotionHumanGraspUse } from "../../hand/IAutoMovieMotionHumanGraspUse";
-import type { IAutoMovieMotionHumanPosture } from "../../posture/IAutoMovieMotionHumanPosture";
 import type { IAutoMovieMotionHumanPrepared } from "../../performance/IAutoMovieMotionHumanPrepared";
-import type { IAutoMoviePoseVelocity } from "../../../schedule/IAutoMoviePoseVelocity";
+import type { IAutoMovieMotionHumanPosture } from "../../posture/IAutoMovieMotionHumanPosture";
 
 /**
  * The displayed state an action is entered from: the pose and its velocity at

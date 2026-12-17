@@ -28,7 +28,9 @@ export function humanBodyLawCompose(
   const context = admission.value;
   const head = humanHeadLaneCreate(
     context.headInputs,
-    request.type === "generated" ? request.definition.measures.sex : humanBodyAnatomySexOf(request.params),
+    request.type === "generated"
+      ? request.definition.measures.sex
+      : humanBodyAnatomySexOf(request.params),
     context.neckSource,
     context.head,
   );

@@ -28,7 +28,8 @@ export function photoCoefficientReader<T>(
           const response: Response = await fetch(models.replace(/\/+$/u, "") + "/" + key, {
             mode: "same-origin", redirect: "error", cache: "no-cache", signal: AbortSignal.timeout(30_000),
           });
-          if (!response.ok) throw new Error(`Photo model request failed (${response.status}).`);
+          if (!response.ok)
+            throw new Error(`Photo model request failed (${response.status}).`);
           bytes = await response.arrayBuffer();
         }
         if (!(await verifyPhotoModelFile(pin, bytes)))

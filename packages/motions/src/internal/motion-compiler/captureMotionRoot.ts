@@ -21,11 +21,16 @@ export function captureMotionRoot(
   const position: IAutoMovieRigidTransform["position"] = { ...frame.position };
   const rotation: IAutoMovieRigidTransform["rotation"] = { ...frame.rotation };
   if (!Number.isFinite(position.x) || !Number.isFinite(position.y) || !Number.isFinite(position.z) ||
-      !(Math.abs(Math.hypot(rotation.x, rotation.y, rotation.z, rotation.w) - 1) <= 1e-6)) return undefined;
+      !(Math.abs(Math.hypot(rotation.x, rotation.y, rotation.z, rotation.w) - 1) <=
+        1e-6)) return undefined;
   return {
-    type: "transform", channel: { ...command.channel }, start, end,
+    type: "transform",
+    channel: { ...command.channel },
+    start,
+    end,
     at(time: number): IAutoMovieRigidTransform {
-      if (!Number.isFinite(time)) throw new RangeError("A frame sample requires finite film seconds.");
+      if (!Number.isFinite(time))
+        throw new RangeError("A frame sample requires finite film seconds.");
       return { position: { ...position }, rotation: { ...rotation } };
     },
   };

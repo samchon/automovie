@@ -8,6 +8,75 @@ import type {
 
 import { humanMouthVestibuleWall } from "../mouth/humanMouthVestibuleWall";
 
+/**
+ * Where the mouth's band meets the sac, at even phases round the sac: the
+ * station at which the sac reaches back to the vestibule's front wall
+ * (`humanMouthVestibuleWall`), found by safeguarded Brent root
+ * finding between the frontmost cavity section and the front pole.
+ *
+ * @param surface The sac's surface, station mm and phase radians.
+ * @param mouth The mouth.
+ * @param back The frontmost cavity section's station, mm.
+ * @param front The front pole's station, mm.
+ * @param count Rails round the sac.
+ * @returns Each rail's distance back from the front pole, metres.
+ */
+export function humanOralSacRails(
+  surface: IAutoMovieSolidSurface,
+  mouth: IAutoMovieHumanOralAnatomy,
+  back: number,
+  front: number,
+  count: number,
+): number[] {
+  const limit: number = front - 1e-6;
+  const out: number[] = new Array<number>(count);
+
+  for (let k: number = 0; k < count; ++k) {
+    const phase: number = (2 * Math.PI * k) / count;
+    function ahead(station: number): number {
+      let p: readonly [number, number, number];
+      if (surface.point !== undefined) {
+        const sampled: IAutoMovieResult<
+          AutoMovieVector3Tuple,
+          IAutoMovieGeometryError,
+          null
+        > = surface.point(station, phase);
+        if (!sampled.success)
+          throw new Error(
+            `oral sac rail sample failed at (${station}, ${phase}): ${sampled.errors.map((err: IAutoMovieGeometryError): string => err.reason).join("; ")}`,
+          );
+        p = sampled.value;
+      } else {
+        const sampled: IAutoMovieResult<
+          IAutoMovieSolidSurface.IJet,
+          IAutoMovieGeometryError,
+          null
+        > = surface.jet(station, phase);
+        if (!sampled.success)
+          throw new Error(
+            `oral sac rail sample failed at (${station}, ${phase}): ${sampled.errors.map((err: IAutoMovieGeometryError): string => err.reason).join("; ")}`,
+          );
+        p = sampled.value.p;
+      }
+      return p[0] - humanMouthVestibuleWall(mouth, p[2]);
+    }
+
+    // The sac can cross the vestibule wall more than once. A bracket from
+    // the preceding phase biases the selected root by traversal direction,
+    // so mirrored sections must start from the same anatomical interval.
+    const fLow: number = ahead(back);
+    const fHigh: number = ahead(limit);
+    const root: number =
+      fLow >= 0
+        ? back
+        : fHigh <= 0
+          ? limit
+          : solveBracketedRoot(ahead, back, fLow, limit, fHigh);
+    out[k] = (front - root) / 1000;
+  }
+  return out;
+}
+
 /** Bracket width tolerance (mm) matching the original bisection stopping rule. */
 const ORAL_SAC_RAIL_TOLERANCE_MM: number = 1e-9;
 
@@ -131,73 +200,4 @@ function solveBracketedRoot(
     fb = ahead(b);
   }
   return (b + c) / 2;
-}
-
-/**
- * Where the mouth's band meets the sac, at even phases round the sac: the
- * station at which the sac reaches back to the vestibule's front wall
- * (`humanMouthVestibuleWall`), found by safeguarded Brent root
- * finding between the frontmost cavity section and the front pole.
- *
- * @param surface The sac's surface, station mm and phase radians.
- * @param mouth The mouth.
- * @param back The frontmost cavity section's station, mm.
- * @param front The front pole's station, mm.
- * @param count Rails round the sac.
- * @returns Each rail's distance back from the front pole, metres.
- */
-export function humanOralSacRails(
-  surface: IAutoMovieSolidSurface,
-  mouth: IAutoMovieHumanOralAnatomy,
-  back: number,
-  front: number,
-  count: number,
-): number[] {
-  const limit: number = front - 1e-6;
-  const out: number[] = new Array<number>(count);
-
-  for (let k: number = 0; k < count; ++k) {
-    const phase: number = (2 * Math.PI * k) / count;
-    function ahead(station: number): number {
-      let p: readonly [number, number, number];
-      if (surface.point !== undefined) {
-        const sampled: IAutoMovieResult<
-          AutoMovieVector3Tuple,
-          IAutoMovieGeometryError,
-          null
-        > = surface.point(station, phase);
-        if (!sampled.success)
-          throw new Error(
-            `oral sac rail sample failed at (${station}, ${phase}): ${sampled.errors.map((err: IAutoMovieGeometryError): string => err.reason).join("; ")}`,
-          );
-        p = sampled.value;
-      } else {
-        const sampled: IAutoMovieResult<
-          IAutoMovieSolidSurface.IJet,
-          IAutoMovieGeometryError,
-          null
-        > = surface.jet(station, phase);
-        if (!sampled.success)
-          throw new Error(
-            `oral sac rail sample failed at (${station}, ${phase}): ${sampled.errors.map((err: IAutoMovieGeometryError): string => err.reason).join("; ")}`,
-          );
-        p = sampled.value.p;
-      }
-      return p[0] - humanMouthVestibuleWall(mouth, p[2]);
-    }
-
-    // The sac can cross the vestibule wall more than once. A bracket from
-    // the preceding phase biases the selected root by traversal direction,
-    // so mirrored sections must start from the same anatomical interval.
-    const fLow: number = ahead(back);
-    const fHigh: number = ahead(limit);
-    const root: number =
-      fLow >= 0
-        ? back
-        : fHigh <= 0
-          ? limit
-          : solveBracketedRoot(ahead, back, fLow, limit, fHigh);
-    out[k] = (front - root) / 1000;
-  }
-  return out;
 }

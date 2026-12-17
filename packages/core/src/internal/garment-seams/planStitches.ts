@@ -17,11 +17,23 @@ export function planStitches(
 ): IStitchPlan | null {
   const path: string = `seams[${seam.id}]`;
   function reject(reason: string): null {
-    errors.push(...refuseGeometry("mesh", reason, { path, value: seam }).errors);
+    errors.push(
+      ...refuseGeometry("mesh", reason, { path, value: seam }).errors,
+    );
     return null;
   }
-  const a: ISewingRun | null = prepareSewingRun(panels, seam.a, path + ".a", errors);
-  const b: ISewingRun | null = prepareSewingRun(panels, seam.b, path + ".b", errors);
+  const a: ISewingRun | null = prepareSewingRun(
+    panels,
+    seam.a,
+    path + ".a",
+    errors,
+  );
+  const b: ISewingRun | null = prepareSewingRun(
+    panels,
+    seam.b,
+    path + ".b",
+    errors,
+  );
   if (!a || !b) return null;
   if ((seam.a[0]!.from < seam.a[0]!.to) === (seam.b[0]!.from < seam.b[0]!.to))
     return reject("Stitch runs need opposite winding");
@@ -47,7 +59,13 @@ export function planStitches(
   const cursors: number[] = [0, 0];
   const segments: number[] = [0, 0];
   const source: number[] = [0, 0];
-  function collect(run: ISewingRun, side: number, start: number, end: number, fractions: number[]): void {
+  function collect(
+    run: ISewingRun,
+    side: number,
+    start: number,
+    end: number,
+    fractions: number[],
+  ): void {
     let cursor: number = cursors[side]!;
     while (cursor < run.breaks.length && run.breaks[cursor]! <= end) {
       const d: number = run.breaks[cursor++]!;
@@ -55,12 +73,18 @@ export function planStitches(
     }
     cursors[side] = cursor;
   }
-  function locate(run: ISewingRun, side: number, d: number): [ISewingEdge, number] {
+  function locate(
+    run: ISewingRun,
+    side: number,
+    d: number,
+  ): [ISewingEdge, number] {
     let cursor: number = source[side]!;
-    while (cursor < run.breaks.length && run.breaks[cursor]! < d - tolerance) ++cursor;
+    while (cursor < run.breaks.length && run.breaks[cursor]! < d - tolerance)
+      ++cursor;
     source[side] = cursor;
     const known: number | undefined = run.breaks[cursor];
-    if (known !== undefined && Math.abs(known - d) <= tolerance) return run.samples.get(known)!;
+    if (known !== undefined && Math.abs(known - d) <= tolerance)
+      return run.samples.get(known)!;
     let k: number = segments[side]!;
     while (k + 1 < run.edges.length && d > run.distances[k + 1]!) ++k;
     segments[side] = k;
@@ -76,7 +100,12 @@ export function planStitches(
     const y: number = right[i - 1]!;
     const dx: number = left[i]! - x;
     const dy: number = right[i]! - y;
-    if ((ease >= 0 && dx < dy - tolerance) || (ease <= 0 && dy < dx - tolerance))
+    if (
+      (ease >= 0 &&
+      dx < dy - tolerance) ||
+      (ease <= 0 &&
+      dy < dx - tolerance)
+    )
       return reject("Notch interval contradicts seam ease");
     const fractions: number[] = [0, 1];
     collect(a, 0, x, left[i]!, fractions);

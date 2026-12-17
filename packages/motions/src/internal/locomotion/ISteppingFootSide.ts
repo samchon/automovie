@@ -16,7 +16,9 @@ export interface ISteppingFootSide {
   toes: (
     posture: IAutoMovieMotionHumanPosture,
   ) => readonly [number, number, number] | undefined;
-  hip: (hips: ReturnType<ReturnType<typeof prepareHipJoints>>) => IAutoMovieVector3;
+  hip: (
+    hips: ReturnType<ReturnType<typeof prepareHipJoints>>,
+  ) => IAutoMovieVector3;
   written: (
     posture: IAutoMovieMotionHumanPosture,
     toes: readonly [number, number, number],

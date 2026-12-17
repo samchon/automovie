@@ -81,7 +81,9 @@ export function prepareTrunkHeadHangingArms(
   );
   return (before, after): IAutoMovieMotionHumanPosture => {
     if (before === after) return after;
-    const free: readonly IHangingArm[] = arms.filter(({ side }: IHangingArm): boolean =>
+    const free: readonly IHangingArm[] = arms.filter((
+      { side }: IHangingArm,
+    ): boolean =>
       before.limbs[`${side}Arm`] === undefined && after.limbs[`${side}Arm`] === undefined,
     );
     if (free.length === 0) return after;

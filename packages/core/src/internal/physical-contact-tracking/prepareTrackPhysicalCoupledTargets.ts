@@ -5,9 +5,9 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
+import type { IAutoMovieCorePhysicalBinding } from "../../physics/constraint/IAutoMovieCorePhysicalBinding";
 import type { AutoMovieCorePhysicalTracking } from "../../physics/solver/AutoMovieCorePhysicalTracking";
 import type { AutoMovieCorePhysicsTrackingTypes } from "../../physics/solver/AutoMovieCorePhysicsTrackingTypes";
-import type { IAutoMovieCorePhysicalBinding } from "../../physics/constraint/IAutoMovieCorePhysicalBinding";
 import { preparePhysicalContactBindingAdmission } from "../physical-contact-targets/preparePhysicalContactBindingAdmission";
 import { reportPhysicalCoupledTargetError } from "../physical-coupled-targets-error/reportPhysicalCoupledTargetError";
 import { planPhysicalTargetInterval } from "../physical-target-interval/planPhysicalTargetInterval";
@@ -29,7 +29,10 @@ export function prepareTrackPhysicalCoupledTargets(
   input: IAutoMoviePhysicalSimulationInput.IInput,
   bound: IAutoMovieCorePhysicalBinding,
   preparedBodies: readonly IPhysicalContactTrackingBody[],
-): (bodyIndex: number, moment: AutoMovieCorePhysicsTrackingTypes.ICoupledTargetsMoment) => IAutoMovieResult<null, IAutoMoviePhysicalCoupledTargetError> {
+): (
+  bodyIndex: number,
+  moment: AutoMovieCorePhysicsTrackingTypes.ICoupledTargetsMoment,
+) => IAutoMovieResult<null, IAutoMoviePhysicalCoupledTargetError> {
   const nativeRate: number = input.rate * input.substeps!;
   const floor: number = input.floor - input.contactTolerance!;
   const schedule: IAutoMovieCorePhysicalBinding.ICoupledTargetSchedule =
@@ -63,7 +66,10 @@ export function prepareTrackPhysicalCoupledTargets(
     success: true,
     value: null,
   };
-  return (bodyIndex, moment): IAutoMovieResult<null, IAutoMoviePhysicalCoupledTargetError> => {
+  return (
+    bodyIndex,
+    moment,
+  ): IAutoMovieResult<null, IAutoMoviePhysicalCoupledTargetError> => {
     const { step, t } = moment;
     const body = input.bodies[bodyIndex]!;
     const label: string = moment.target.coupledGroup!;
@@ -161,7 +167,8 @@ export function prepareTrackPhysicalCoupledTargets(
         },
         previous?.sample,
       );
-      bound.contactTargets[at] = preparePhysicalTargetInterval(next, input.rate);
+      bound.contactTargets[at] =
+        preparePhysicalTargetInterval(next, input.rate);
     }
     const { fits } = bound.coupling!;
     if (fits[step] === undefined) fits[step] = [];

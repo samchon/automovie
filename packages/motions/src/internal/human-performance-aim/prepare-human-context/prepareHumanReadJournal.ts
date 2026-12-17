@@ -10,9 +10,9 @@ import type {
 } from "@automovie/interface";
 
 import { same } from "../../arm-trajectory/clearance/human-arm-seed/same";
-import { isHumanMotionAbort } from "../../human-refusal-diagnostics/isHumanMotionAbort";
 import type { IPlacedHumanPerformerReader } from "../../human-performance-reading/IPlacedHumanPerformerReader";
 import { preparePlacedHumanBoneDemand } from "../../human-performance-reading/preparePlacedHumanBoneDemand";
+import { isHumanMotionAbort } from "../../human-refusal-diagnostics/isHumanMotionAbort";
 import type { IHumanPerformanceState } from "../../performance-state/IHumanPerformanceState";
 import { HUMAN_READ_JOURNAL_LIMIT } from "./HUMAN_READ_JOURNAL_LIMIT";
 import type { IHumanReadJournal } from "./IHumanReadJournal";
@@ -77,7 +77,10 @@ export function prepareHumanReadJournal(
     reads = undefined;
     demands.clear();
   }
-  function keep<Value>(again: (source: ISource) => unknown, read: () => Value): Value {
+  function keep<Value>(
+    again: (source: ISource) => unknown,
+    read: () => Value,
+  ): Value {
     let value: Value;
     try {
       value = read();
@@ -90,7 +93,11 @@ export function prepareHumanReadJournal(
       else forgo();
     return value;
   }
-  function opaque(read: (...args: never[]) => unknown): (...args: never[]) => unknown {
+  function opaque(
+    read: (...args: never[]) => unknown,
+  ): (
+    ...args: never[]
+  ) => unknown {
     return (...args: never[]): unknown => {
       forgo();
       return read(...args);
@@ -181,7 +188,8 @@ export function prepareHumanReadJournal(
         const source: ISource = {
           performer: (subject: string): IPlacedHumanPerformerReader => {
             let reader: IPlacedHumanPerformerReader | undefined = performers.get(subject);
-            if (reader === undefined) performers.set(subject, (reader = performer(subject, notice)));
+            if (reader === undefined)
+              performers.set(subject, (reader = performer(subject, notice)));
             return reader;
           },
           bones: (
@@ -189,12 +197,14 @@ export function prepareHumanReadJournal(
             demand: IDemand,
           ): ((t: number) => IAutoMovieResolvedBones) => {
             let read: ((t: number) => IAutoMovieResolvedBones) | undefined = bones.get(demand);
-            if (read === undefined) bones.set(demand, (read = source.performer(subject).prepareBones(demand.requested, demand.bind)));
+            if (read === undefined)
+              bones.set(demand, (read = source.performer(subject).prepareBones(demand.requested, demand.bind)));
             return read;
           },
           prop: (subject: string): IAutoMovieMotionHumanPropReader => {
             let reader: IAutoMovieMotionHumanPropReader | undefined = props.get(subject);
-            if (reader === undefined) props.set(subject, (reader = prop(subject)));
+            if (reader === undefined)
+              props.set(subject, (reader = prop(subject)));
             return reader;
           },
         };
@@ -212,7 +222,8 @@ export function prepareHumanReadJournal(
         } finally {
           // A refusal the check met is the settlement's own to report, in
           // the order its preparation meets it.
-          if (findings !== undefined && findings.length > before) findings.length = before;
+          if (findings !== undefined && findings.length > before)
+            findings.length = before;
         }
       };
     },

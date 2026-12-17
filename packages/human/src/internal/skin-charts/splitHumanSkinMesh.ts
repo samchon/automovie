@@ -1,4 +1,7 @@
-import type { IAutoMovieMesh, IAutoMovieMeshMorphTarget } from "@automovie/interface";
+import type {
+  IAutoMovieMesh,
+  IAutoMovieMeshMorphTarget,
+} from "@automovie/interface";
 
 import type { IPreparedMeshBuffers } from "../skin-rig/archive/IPreparedMeshBuffers";
 import { attachPreparedMeshBuffers } from "../skin-rig/archive/attachPreparedMeshBuffers";
@@ -22,20 +25,33 @@ export function splitHumanSkinMesh(
   unwrap: Pick<IHumanSkinUnwrap, "sources" | "indices" | "uvs">,
   colors: Float32Array,
 ): IAutoMovieMesh {
-  const buffers: IPreparedMeshBuffers | undefined = readPreparedMeshBuffers(mesh);
+  const buffers: IPreparedMeshBuffers | undefined = readPreparedMeshBuffers(
+    mesh,
+  );
   const { sources }: typeof unwrap = unwrap;
-  const positions: number[] | Float32Array = buffers?.positions ?? mesh.positions;
-  const normals: number[] | Float32Array | null = buffers?.normals ?? mesh.normals;
-  const relief: number[] | Float32Array | undefined = buffers?.reliefWeights ?? mesh.reliefWeights;
+  const positions: number[] | Float32Array = buffers?.positions ??
+    mesh.positions;
+  const normals: number[] | Float32Array | null = buffers?.normals ??
+    mesh.normals;
+  const relief: number[] | Float32Array | undefined = buffers?.reliefWeights ??
+    mesh.reliefWeights;
   const count: number = positions.length / 3;
   const row: Int32Array = new Int32Array(count).fill(-1);
 
-  function gather<T extends number[] | Float32Array | Uint16Array | Int8Array>(values: T, stride: number): T {
+  function gather<T extends number[] | Float32Array | Uint16Array | Int8Array>(
+    values: T,
+    stride: number,
+  ): T {
     const out: T = (Array.isArray(values)
       ? new Array<number>(stride * sources.length)
-      : new (values.constructor as new (length: number) => T)(stride * sources.length)) as T;
+      : new (values.constructor as new (length: number) => T)(
+          stride * sources.length,
+        )) as T;
     for (let v: number = 0; v < sources.length; ++v)
-      for (let k: number = 0; k < stride; ++k) out[stride * v + k] = values[stride * sources[v]! + k]!;
+      for (let k: number = 0; k < stride; ++k)
+        out[stride * v +
+        k] = values[stride * sources[v]! +
+        k]!;
     return out;
   }
 
@@ -61,7 +77,8 @@ export function splitHumanSkinMesh(
         ? new Array<number>(3 * rows.length)
         : new Float32Array(3 * rows.length)) as T;
       rows.forEach((from: number, i: number): void => {
-        for (let k: number = 0; k < 3; ++k) out[3 * i + k] = values[3 * from + k]!;
+        for (let k: number = 0; k < 3; ++k)
+          out[3 * i + k] = values[3 * from + k]!;
       });
       return out;
     }
@@ -74,7 +91,9 @@ export function splitHumanSkinMesh(
   }
 
   const placed: number[] | Float32Array = gather(positions, 3);
-  const turned: number[] | Float32Array | null = normals === null ? null : gather(normals, 3);
+  const turned: number[] | Float32Array | null = normals === null
+    ? null
+    : gather(normals, 3);
   const scaled: number[] | Float32Array | undefined =
     relief === undefined ? undefined : gather(relief, 1);
   const split: IAutoMovieMesh = {

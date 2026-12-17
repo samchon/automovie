@@ -1,7 +1,9 @@
 import type { IAutoMovieMotionHumanGrip } from "../human/hand/IAutoMovieMotionHumanGrip";
 
 /** Drive a tool about the axis of a fastener. */
-export interface IAutoMovieMotionHumanPartGripDriveTool<Instant extends string = string> {
+export interface IAutoMovieMotionHumanPartGripDriveTool<
+  Instant extends string = string,
+> {
   /** Operation requested by a reached input. */
   readonly type: "gripDriveTool";
 

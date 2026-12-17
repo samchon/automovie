@@ -33,17 +33,25 @@ export function locateHumanFaceLandmarks(
     >;
   },
 ): IHumanFaceLandmarks | null {
-  const buffers: IPreparedMeshBuffers | undefined = readPreparedMeshBuffers(skin.bodyMesh);
-  const positions: ArrayLike<number> = buffers?.positions ?? skin.bodyMesh.positions;
-  const indices: ArrayLike<number> | null = buffers?.indices ?? skin.bodyMesh.indices;
+  const buffers: IPreparedMeshBuffers | undefined = readPreparedMeshBuffers(
+    skin.bodyMesh,
+  );
+  const positions: ArrayLike<number> = buffers?.positions ??
+    skin.bodyMesh.positions;
+  const indices: ArrayLike<number> | null = buffers?.indices ??
+    skin.bodyMesh.indices;
   const eyes: IAutoMovieResolvedBone[] = skin.restBones.filter(
     (bone: IAutoMovieResolvedBone): boolean => bone.bone === "leftEye" || bone.bone === "rightEye",
   );
   if (indices === null || eyes.length !== 2) return null;
   const corners: ArrayLike<number> = indices;
   const eyeX: number =
-    500 * (Math.abs(eyes[0]!.worldPosition.z) + Math.abs(eyes[1]!.worldPosition.z));
-  const eyeY: number = 500 * (eyes[0]!.worldPosition.y + eyes[1]!.worldPosition.y);
+    500 *
+      (Math.abs(eyes[0]!.worldPosition.z) +
+      Math.abs(eyes[1]!.worldPosition.z));
+  const eyeY: number = 500 *
+    (eyes[0]!.worldPosition.y +
+    eyes[1]!.worldPosition.y);
   const { stomion, width, upper, lower, subnasale, menton }: typeof skin.mouth = skin.mouth;
   const scale: number = (eyeY - stomion) / (UMA.eye[1] - UMA.mouthLine);
   if (!(scale > 0)) return null;
@@ -96,7 +104,10 @@ export function locateHumanFaceLandmarks(
     eye: resolve(eyeX, eyeY),
     eyeOuter: resolve(eyeX + scale * (UMA.eyeOuter - UMA.eye[0]), eyeY),
     eyeRadius: [scale * UMA.eyeRadius[0], scale * UMA.eyeRadius[1]],
-    browPeak: resolve(eyeX + scale * (UMA.browPeak[0] - UMA.eye[0]), height(UMA.browPeak[1])),
+    browPeak: resolve(
+      eyeX + scale * (UMA.browPeak[0] - UMA.eye[0]),
+      height(UMA.browPeak[1]),
+    ),
     noseRoot: [0, height(UMA.noseRoot)],
     noseWing: resolve(scale * UMA.noseWing[0], height(UMA.noseWing[1])),
     mouthCorner: resolve(width, height(UMA.mouthCorner)),

@@ -151,7 +151,8 @@ export function buildCartCarriage(
 
   // The seat across the body's back, and the driver's box over the front axle.
   const seat: number =
-    AutoMovieArchetypeCart.CARRIAGE.floor + AutoMovieArchetypeCart.CARRIAGE.seat;
+    AutoMovieArchetypeCart.CARRIAGE.floor +
+      AutoMovieArchetypeCart.CARRIAGE.seat;
   builder.box(
     "seat",
     AutoMovieCoreVector3.create(

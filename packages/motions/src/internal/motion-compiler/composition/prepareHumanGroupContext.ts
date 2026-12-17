@@ -13,8 +13,11 @@ export function prepareHumanGroupContext(
   parts: readonly (IAutoMovieMotionHumanAuthoring.IPartOutcome | undefined)[],
   over: readonly number[],
 ): IAutoMovieMotionHumanActionContext {
-  return extendHumanAuthoringContext(context, over.map((slot: number): IAutoMovieMotionHumanPreparedPart => {
-    const item: typeof base = slot === 0 ? base : parts[slot - 1]!;
-    return "success" in item ? item.value! : item;
-  }));
+  return extendHumanAuthoringContext(
+    context,
+    over.map((slot: number): IAutoMovieMotionHumanPreparedPart => {
+      const item: typeof base = slot === 0 ? base : parts[slot - 1]!;
+      return "success" in item ? item.value! : item;
+    }),
+  );
 }

@@ -1,7 +1,7 @@
 import type { AutoMovieVector3Tuple } from "../../geometry/primitive/AutoMovieVector3Tuple";
 import type { IAutoMovieConstructionOutlineParameter } from "../assembly/IAutoMovieConstructionOutlineParameter";
-import type { IAutoMovieConstructionParallelAxis } from "./IAutoMovieConstructionParallelAxis";
 import type { IAutoMovieLoftSectionFrame } from "../assembly/IAutoMovieLoftSectionFrame";
+import type { IAutoMovieConstructionParallelAxis } from "./IAutoMovieConstructionParallelAxis";
 import type { IAutoMovieViewAxisJet } from "./IAutoMovieViewAxisJet";
 
 /** Data and callback contracts shared by the ViewAxis operations. */

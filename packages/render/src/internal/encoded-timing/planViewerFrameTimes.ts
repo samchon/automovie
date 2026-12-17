@@ -64,7 +64,7 @@ export function planViewerFrameTimes(
     for (let index: number = first; index <= last; index += interval)
       frames.push(index);
   } else if (step !== undefined) {
-    for (let sample: number = 0; ; sample++) {
+    for (let sample: number = 0;; sample++) {
       const index: number = Math.round((from + sample * step) * fps);
       if (index > last) break;
       if (index >= first && frames.at(-1) !== index) frames.push(index);

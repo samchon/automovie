@@ -16,7 +16,9 @@ import { prepareWeightAt } from "./prepareWeightAt";
  * Returns: Whether its balance is judged at a film second.
  * As `shift` does.
  */
-export function prepareJudged(span: IAutoMovieMotionHumanAuditMotion.ISpan): IHumanPhysicsJudged {
+export function prepareJudged(
+  span: IAutoMovieMotionHumanAuditMotion.ISpan,
+): IHumanPhysicsJudged {
   const { entryTime, end, offset, physical: judged } = span;
   const physical: IAutoMovieMotionHumanActionPlan["physicalWindow"] =
     span.plan.physicalWindow;

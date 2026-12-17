@@ -25,7 +25,10 @@ export function prepareCrowdPlacement(
 ): IAutoMovieResult<ICrowdPlacement, IAutoMovieMotionError, null> {
   const at: IAutoMovieVector3 = AutoMovieCoreVector3.scale(
     members.reduce(
-      (sum: IAutoMovieVector3, member: IAutoMovieMotionHumanEnsemble.IMember): IAutoMovieVector3 =>
+      (
+        sum: IAutoMovieVector3,
+        member: IAutoMovieMotionHumanEnsemble.IMember,
+      ): IAutoMovieVector3 =>
         AutoMovieCoreVector3.add(sum, member.place.at),
       AutoMovieCoreVector3.create(),
     ),

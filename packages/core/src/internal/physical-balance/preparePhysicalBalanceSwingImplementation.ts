@@ -23,7 +23,9 @@ export function preparePhysicalBalanceSwingImplementation(
   input: AutoMovieCorePhysicalBalance.ISwingInput,
 ) => AutoMovieCorePhysicalBalance.ISwingResult {
   const limbs: IPhysicalBalanceSwingImplementationSwingLimb[] = fixed.limbs.map(
-    (limb: AutoMovieCorePhysicalBalanceTypes.ILimb): IPhysicalBalanceSwingImplementationSwingLimb => ({
+    (
+      limb: AutoMovieCorePhysicalBalanceTypes.ILimb,
+    ): IPhysicalBalanceSwingImplementationSwingLimb => ({
       read: preparePhysicalStanceSwingLeg(fixed.profile, limb),
       rigid: fixed.segments[physicalSegmentIndex(fixed.profile, limb.bone)]!,
     }),

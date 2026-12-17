@@ -17,7 +17,9 @@ export function prepareTravelPeers(
   subject: string,
 ): NonNullable<IAutoMovieMotionHumanActionContext["prepareTravelPeers"]> {
   let prepared: Map<string, IAutoMovieMotionHumanActionContext.ITravelPeer | null> | undefined;
-  return (asked: readonly string[] | "all"): readonly IAutoMovieMotionHumanActionContext.ITravelPeer[] => {
+  return (
+    asked: readonly string[] | "all",
+  ): readonly IAutoMovieMotionHumanActionContext.ITravelPeer[] => {
     const names: readonly string[] = asked === "all"
       ? self.people.map(
           ({ performer }: IAutoMovieMotionHumanSegment.IPerson): string => performer.subject,
@@ -41,7 +43,9 @@ export function prepareTravelPeers(
         throw refuseHumanMissing(
           "performer",
           name,
-          self.people.map(({ performer }: IAutoMovieMotionHumanSegment.IPerson): string => performer.subject),
+          self.people.map((
+            { performer }: IAutoMovieMotionHumanSegment.IPerson,
+          ): string => performer.subject),
           "avoid.subjects",
         );
       const person: IAutoMovieMotionHumanSegment.IPerson = self.people[index]!;
@@ -54,7 +58,9 @@ export function prepareTravelPeers(
       const read: (t: number) => IAutoMovieMotionHumanActionContext.IRoot = prepareReadHumanDisplay({
         ...person,
         segments: person.segments.map(
-          (segment: IAutoMovieMotionHumanSegment): IAutoMovieMotionHumanSegment => ({ ...segment }),
+          (
+            segment: IAutoMovieMotionHumanSegment,
+          ): IAutoMovieMotionHumanSegment => ({ ...segment }),
         ),
         ready: undefined,
         entered: undefined,

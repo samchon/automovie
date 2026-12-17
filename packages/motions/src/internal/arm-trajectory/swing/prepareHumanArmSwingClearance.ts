@@ -79,7 +79,9 @@ export function prepareHumanArmSwingClearance(
     body,
   );
   const precision: number = humanArmSwingPrecision(body);
-  return (sides: readonly AutoMovieHumanSide[]): ReturnType<ReturnType<typeof prepareHumanArmSwingClearance>> => {
+  return (
+    sides: readonly AutoMovieHumanSide[],
+  ): ReturnType<ReturnType<typeof prepareHumanArmSwingClearance>> => {
     const prepared: Partial<Record<AutoMovieHumanSide, ISwungArm>> = {};
     if (sides.length !== 0) {
       // A narrowed rig shares the source audit, but its own joint limits
@@ -145,7 +147,10 @@ export function prepareHumanArmSwingClearance(
         for (let index: number = 0; index < arms.length; index++) {
           const side: ISwungArm = arms[index]!;
           const { left, upper, lower, hand, read, posed, roomed }: ISwungArm = side;
-          if ((left ? posture.limbs.leftArm : posture.limbs.rightArm) !== undefined)
+          if (
+            (left ? posture.limbs.leftArm : posture.limbs.rightArm) !==
+            undefined
+          )
             continue;
           const arm: IAutoMovieMotionHumanArmClearance.IArm = read(pose);
           // A later arm measures its room against the earlier arm's exact pose.
@@ -175,7 +180,8 @@ export function prepareHumanArmSwingClearance(
                 );
           function wins(added: number): boolean {
             return (
-              maximum === undefined || baseAbduction + added - original > maximum
+              maximum === undefined ||
+                baseAbduction + added - original > maximum
             );
           }
           const canWin: boolean = wins(span);
@@ -370,7 +376,10 @@ function armMatchesPose(
 const HUMAN_ARM_SWING_TOLERANCE: number = 0.05;
 
 /** An arm handed on lying deeper may stay as deep as it entered. */
-function deeper({ left, quiet }: ISwungArm, entered?: HumanArmSwingEntered): Baseline {
+function deeper(
+  { left, quiet }: ISwungArm,
+  entered?: HumanArmSwingEntered,
+): Baseline {
   const handed: Baseline | undefined = left ? entered?.left : entered?.right;
   return handed === undefined
     ? quiet
@@ -617,12 +626,20 @@ function filterNearObstacles(
     }
     if (allKept && shapeCount > 0) {
       out.push(segment);
-      if (segment === upperChest || (upperChest === undefined && segment === lowerChest))
+      if (
+        segment === upperChest ||
+        (upperChest === undefined &&
+        segment === lowerChest)
+      )
         keptChest = true;
       if (bone === otherUpper || bone === otherLower) keptOtherArm = true;
     } else if (keptShapes !== undefined && keptShapes.length > 0) {
       out.push({ bone, pose, shapes: keptShapes });
-      if (segment === upperChest || (upperChest === undefined && segment === lowerChest))
+      if (
+        segment === upperChest ||
+        (upperChest === undefined &&
+        segment === lowerChest)
+      )
         keptChest = true;
       if (bone === otherUpper || bone === otherLower) keptOtherArm = true;
     }
@@ -646,7 +663,8 @@ function hintedAngle(
   span: number,
 ): number {
   if (hint !== undefined && hint > 0) {
-    const unit: number = span / 2 ** Math.max(0, Math.ceil(Math.log2(span / precision)));
+    const unit: number = span /
+      2 ** Math.max(0, Math.ceil(Math.log2(span / precision)));
     const high: number = Math.min(
       span,
       Math.max(unit, Math.round(hint / unit) * unit),

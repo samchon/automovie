@@ -5,7 +5,9 @@ import type {
 import type { JSX } from "react";
 
 /** Read the selected trail at the exact second of the painted picture. */
-export function InspectorMotionTrailPanel(props: IInspectorMotionTrailPanelProps): JSX.Element | null {
+export function InspectorMotionTrailPanel(
+  props: IInspectorMotionTrailPanelProps,
+): JSX.Element | null {
   const rows: JSX.Element[] = [];
   for (const trail of props.trails) {
     const at: number = trail.times.indexOf(props.seconds);

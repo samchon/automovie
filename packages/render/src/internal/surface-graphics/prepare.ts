@@ -20,9 +20,9 @@ import type {
 import * as THREE from "three";
 
 import type { IAutoMovieRenderFilmResponseRenderer } from "../../scene/lighting/IAutoMovieRenderFilmResponseRenderer";
-import type { IAutoMovieRenderModelObject } from "../../scene/mesh/IAutoMovieRenderModelObject";
 import type { IAutoMovieRenderPrepareSurfaceGraphicsProps } from "../../scene/material/IAutoMovieRenderPrepareSurfaceGraphicsProps";
 import type { IAutoMovieRenderSurfaceGraphicsObject } from "../../scene/material/IAutoMovieRenderSurfaceGraphicsObject";
+import type { IAutoMovieRenderModelObject } from "../../scene/mesh/IAutoMovieRenderModelObject";
 import { createFilmResponseStage } from "../film-compositing/createFilmResponseStage";
 import { disposeFilmResponseStage } from "../film-compositing/disposeFilmResponseStage";
 import { drawFilmResponseStage } from "../film-compositing/drawFilmResponseStage";
@@ -215,7 +215,10 @@ export async function prepare(
       lifted.position.y = SURFACE_GRAPHIC_LIFT;
       root.add(lifted);
       const groups: THREE.Group[] = track.keys.map(
-        (key: IAutoMovieSurfaceGraphicTrack["keys"][number], keyIndex: number): THREE.Group => {
+        (
+          key: IAutoMovieSurfaceGraphicTrack["keys"][number],
+          keyIndex: number,
+        ): THREE.Group => {
           const made: ISurfaceGraphicFeed[] = [];
           const meshes: THREE.Mesh<THREE.BufferGeometry, THREE.Material>[] = [];
           const built: ReturnType<typeof buildSurfaceGraphicKey> = buildSurfaceGraphicKey({

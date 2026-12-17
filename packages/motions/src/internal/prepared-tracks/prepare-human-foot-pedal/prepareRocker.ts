@@ -66,7 +66,8 @@ export function prepareRocker(
     Math.hypot(span.y, span.z),
   );
   const step: number =
-    4 * Math.asin(Math.sqrt(Math.min(1, AutoMovieCoreFilmTolerance.REFINEMENT / (2 * radius))));
+    4 *
+      Math.asin(Math.sqrt(Math.min(1, AutoMovieCoreFilmTolerance.REFINEMENT / (2 * radius))));
   const entered: ReturnType<IRocker["admit"]> = admit(
     foot.ankle,
     foot.rotation,
@@ -93,7 +94,8 @@ export function prepareRocker(
     if (Math.abs(height) >= radius)
       return humanValidationFailure(context, [pedalReach(plate.site, "the pedal plane lies outside the ball's rocker arc")], time, frame.point);
     const angle: number = Math.asin(height / radius);
-    const raw: number = (slope > 0 ? angle : Math.PI - angle) - Math.atan2(y, z);
+    const raw: number = (slope > 0 ? angle : Math.PI - angle) -
+      Math.atan2(y, z);
     const pitch: number = Math.atan2(Math.sin(raw), Math.cos(raw));
     const rotation: IAutoMovieQuaternion = AutoMovieCoreQuaternion.multiply(
       foot.rotation,

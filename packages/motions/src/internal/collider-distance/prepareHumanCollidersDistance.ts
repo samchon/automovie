@@ -24,7 +24,9 @@ export function prepareHumanCollidersDistance(
     prepareHumanCollidersDistanceToSegment(body);
   return (bones: IAutoMovieResolvedBones) => {
     const distance: ReturnType<typeof segment> = segment(bones);
-    return (point: IAutoMovieVector3): IAutoMovieMotionHumanColliders.IDistance =>
+    return (
+      point: IAutoMovieVector3,
+    ): IAutoMovieMotionHumanColliders.IDistance =>
       distance(point, point);
   };
 }

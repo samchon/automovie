@@ -22,7 +22,10 @@ import { rectangleApplianceConstruction } from "./rectangleApplianceConstruction
  * @param builder The builder to fill.
  * @param d The drawn dimensions.
  */
-export function cookerApplianceConstruction(builder: ApplianceConstructionBuilder, d: ApplianceConstructionDrawn): void {
+export function cookerApplianceConstruction(
+  builder: ApplianceConstructionBuilder,
+  d: ApplianceConstructionDrawn,
+): void {
   const height: number = d.height!;
   const width: number = d.width!;
   const depth: number = d.depth!;
@@ -63,7 +66,9 @@ export function cookerApplianceConstruction(builder: ApplianceConstructionBuilde
     ),
     { color: APPLIANCE_CONSTRUCTION_DARK },
   );
-  const door: number = height - APPLIANCE_CONSTRUCTION_ESTIMATES.fascia - APPLIANCE_CONSTRUCTION_ESTIMATES.plinth;
+  const door: number = height -
+    APPLIANCE_CONSTRUCTION_ESTIMATES.fascia -
+    APPLIANCE_CONSTRUCTION_ESTIMATES.plinth;
   builder.box(
     "oven-door",
     AutoMovieCoreVector3.create(

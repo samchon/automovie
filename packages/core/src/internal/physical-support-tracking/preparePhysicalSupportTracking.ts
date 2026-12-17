@@ -53,7 +53,10 @@ export function preparePhysicalSupportTracking(
   return (
     input: AutoMovieCorePhysicalSupportTracking.IInput,
   ): void => {
-    for (const { limb, index, localPoint, matchesFloor, point, accumulate } of limbs) {
+    for (
+      const { limb, index, localPoint, matchesFloor, point, accumulate } of
+      limbs
+    ) {
       const strength: number =
       input.target.strength *
       (input.target.supportStrength &&
@@ -171,16 +174,22 @@ export function preparePhysicalSupportTracking(
         >,
       ): boolean =>
         points.every(
-          ({ bone, point, minimum }: IPhysicalSupportTrackingFloorPoint): boolean => {
+          (
+            { bone, point, minimum }: IPhysicalSupportTrackingFloorPoint,
+          ): boolean => {
             const clearance: number = point(goals[bone]!.pose).y - floor;
             return (clearance <= tolerance && clearance >= minimum);
           },
         );
     }
     const shapes: readonly IPhysicalSupportTrackingFloorShape[] = parts.flatMap(
-      (segment: IAutoMoviePhysicalSegment): IPhysicalSupportTrackingFloorShape[] =>
+      (
+        segment: IAutoMoviePhysicalSegment,
+      ): IPhysicalSupportTrackingFloorShape[] =>
         segment.shapes.map(
-          (shape: IAutoMoviePhysicalShape): IPhysicalSupportTrackingFloorShape => ({
+          (
+            shape: IAutoMoviePhysicalShape,
+          ): IPhysicalSupportTrackingFloorShape => ({
             bone: segment.bone,
             lowest: preparePhysicalShapeBoundsLowest(shape),
             compression: compressionOf(shape),
@@ -192,13 +201,18 @@ export function preparePhysicalSupportTracking(
     ): boolean => {
       const lowest: IPhysicalSupportTrackingLowest = shapes
         .map(
-          ({ bone, lowest, compression }: IPhysicalSupportTrackingFloorShape): IPhysicalSupportTrackingLowest => ({
+          (
+            { bone, lowest, compression }: IPhysicalSupportTrackingFloorShape,
+          ): IPhysicalSupportTrackingLowest => ({
             height: lowest(goals[bone]!.pose),
             compression,
           }),
         )
         .reduce(
-          (minimum: IPhysicalSupportTrackingLowest, candidate: IPhysicalSupportTrackingLowest): IPhysicalSupportTrackingLowest =>
+          (
+            minimum: IPhysicalSupportTrackingLowest,
+            candidate: IPhysicalSupportTrackingLowest,
+          ): IPhysicalSupportTrackingLowest =>
             candidate.height < minimum.height ? candidate : minimum,
           { height: Infinity, compression: 0 },
         );

@@ -37,7 +37,8 @@ export function humanVisemeTongueLandmarks(
   function roofAt(x: number): number {
     if (x <= roof[0]![0]) return roof[0]![1];
     if (x >= roof.at(-1)![0]) return roof.at(-1)![1];
-    const k: number = roof.findIndex((p: [number, number]): boolean => p[0] > x) - 1;
+    const k: number = roof.findIndex((p: [number, number]): boolean => p[0] > x) -
+      1;
     const [x0, y0] = roof[k]!;
     const [x1, y1] = roof[k + 1]!;
     return y0 + ((y1 - y0) * (x - x0)) / (x1 - x0);

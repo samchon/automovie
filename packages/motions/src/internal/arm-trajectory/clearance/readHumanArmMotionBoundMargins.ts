@@ -15,7 +15,9 @@ import type { IHumanArmExcess } from "../solver/IHumanArmExcess";
  *   stopped at a witness.
  * @returns The margins.
  */
-export function readHumanArmMotionBoundMargins(excess: IHumanArmExcess): number[] {
+export function readHumanArmMotionBoundMargins(
+  excess: IHumanArmExcess,
+): number[] {
   return excess.values.map(
     (value: number): number => HUMAN_ARM_TRAJECTORY_TOLERANCE + HUMAN_ARM_TRAJECTORY_SKIN - value,
   );

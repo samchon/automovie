@@ -2,7 +2,9 @@ import type { IAutoMovieMotionError } from "../../errors/IAutoMovieMotionError";
 import type { IAutoMovieMotionHumanBase } from "../human/authoring/IAutoMovieMotionHumanBase";
 
 /** Walk or run a route with an optional intermediate stop. */
-export interface IAutoMovieMotionHumanPartTravel<Instant extends string = string> {
+export interface IAutoMovieMotionHumanPartTravel<
+  Instant extends string = string,
+> {
   /** Prepare the route between two action instants. */
   readonly type: "travel";
 

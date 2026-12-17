@@ -1,8 +1,8 @@
 import type { IAutoMovieViewPart } from "../../construction/chart/IAutoMovieViewPart";
 import type { AutoMovieVector3Tuple } from "../../geometry/primitive/AutoMovieVector3Tuple";
 import type { IAutoMovieHumanHandAttachment } from "../construction/IAutoMovieHumanHandAttachment";
-import type { IAutoMovieHumanSectionSite } from "../lofting/IAutoMovieHumanSectionSite";
 import type { IAutoMovieHumanSectionSource } from "../construction/IAutoMovieHumanSectionSource";
+import type { IAutoMovieHumanSectionSite } from "../lofting/IAutoMovieHumanSectionSite";
 
 /**
  * Digit joint-path inputs, named site laws and original parent material

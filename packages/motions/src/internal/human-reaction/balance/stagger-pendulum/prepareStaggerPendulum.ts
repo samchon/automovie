@@ -102,7 +102,9 @@ export function prepareStaggerPendulum(
         )
       : last.p;
   }
-  function prepareHeld({ p, s, v }: IStaggerRecoveryPhaseState): IStaggerRecoveryPhase["read"] {
+  function prepareHeld(
+    { p, s, v }: IStaggerRecoveryPhaseState,
+  ): IStaggerRecoveryPhase["read"] {
     const offset: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(s, p);
     return (t: number): IStaggerRecoveryPhaseState => {
       const ch: number = Math.cosh(w * t);

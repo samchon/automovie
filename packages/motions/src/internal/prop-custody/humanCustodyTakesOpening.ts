@@ -7,6 +7,7 @@ export function humanCustodyTakesOpening(
   takeHand: boolean,
 ): boolean {
   return (
-    grip.bone !== undefined || (grip.mount === undefined ? takeHand : takeSocket)
+    grip.bone !== undefined ||
+      (grip.mount === undefined ? takeHand : takeSocket)
   );
 }

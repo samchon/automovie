@@ -6,10 +6,10 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import { comparePhotoMarks } from "./comparePhotoMarks";
-import { refuseRecoveryHumanPhoto } from "./refuseRecoveryHumanPhoto";
 import type { IPhotoComparison } from "../../photo/IPhotoComparison";
 import type { IPhotoMarks } from "../../photo/IPhotoMarks";
+import { comparePhotoMarks } from "./comparePhotoMarks";
+import { refuseRecoveryHumanPhoto } from "./refuseRecoveryHumanPhoto";
 
 export function comparePhotoSurface(
   views: readonly IPhotoMarks[],
@@ -21,16 +21,22 @@ export function comparePhotoSurface(
   const { indices, positions } = mesh;
   let floor: number = Infinity;
   let crown: number = -Infinity;
-  function invalid(path: string, value: number): IAutoMovieResult.IFailure<null, IAutoMovieRecoveryError.IAdmission> {
+  function invalid(
+    path: string,
+    value: number,
+  ): IAutoMovieResult.IFailure<null, IAutoMovieRecoveryError.IAdmission> {
     return { success: false, value: null, errors: [refuseRecoveryHumanPhoto(
       "$input.mesh." + path, value, "finite indexed triangles with positive height",
       "Supply the upright mesh in metres with complete position and index triples.",
     )] };
   }
-  if (positions.length % 3 !== 0) return invalid("positions.length", positions.length);
-  if (!indices.length || indices.length % 3 !== 0) return invalid("indices.length", indices.length);
+  if (positions.length % 3 !== 0)
+    return invalid("positions.length", positions.length);
+  if (!indices.length || indices.length % 3 !== 0)
+    return invalid("indices.length", indices.length);
   for (let i = 0; i < positions.length; ++i) {
-    if (!Number.isFinite(positions[i]! * 1000)) return invalid(`positions[${i}]`, mesh.positions[i]!);
+    if (!Number.isFinite(positions[i]! * 1000))
+      return invalid(`positions[${i}]`, mesh.positions[i]!);
   }
   const { coordinates, owners } = mesh;
   if ((coordinates === undefined) !== (owners === undefined) ||
@@ -50,16 +56,26 @@ export function comparePhotoSurface(
     crown = Math.max(crown, y);
   }
   const stature = (crown - floor) * 1000;
-  if (!(stature > 0 && Number.isFinite(stature))) return invalid("positions", stature);
+  if (!(stature > 0 &&
+    Number.isFinite(stature)))
+    return invalid("positions", stature);
   return compare(AutoMovieCoreMeshExtract.prepareUpright(mesh, (owner) =>
     owner === "trunk" || /^(?:blend\.)?(?:breast|gluteal)\.(?:left|right)(?:\.trunk)?$/u.test(owner)));
 
-  function compare(body: AutoMovieCoreMeshExtract.IUpright): ReturnType<typeof comparePhotoMarks> {
+  function compare(
+    body: AutoMovieCoreMeshExtract.IUpright,
+  ): ReturnType<typeof comparePhotoMarks> {
     const stature = body.crown - body.floor;
-    if (!(stature > 0 && Number.isFinite(stature))) return invalid("positions", stature);
+    if (!(stature > 0 &&
+      Number.isFinite(stature)))
+      return invalid("positions", stature);
     const whole = new Map<number, IAutoMovieMeshSectionCut["extremes"]>();
     const torso = new Map<number, IAutoMovieMeshSectionCut["extremes"]>();
-    return comparePhotoMarks(views, { stature }, observedStature, (height, view, field) => {
+    return comparePhotoMarks(views, { stature }, observedStature, (
+      height,
+      view,
+      field,
+    ) => {
       if (height <= 0 || height > stature) return undefined;
       const restricted = field !== "bideltoidBreadth";
       const cuts = restricted ? torso : whole;

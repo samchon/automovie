@@ -2,8 +2,6 @@ import type { IPhotoModel } from "./IPhotoModel";
 import { CONTROLS, FEATURES, LEVELS } from "./dimensions";
 import { solveWeights } from "./solveWeights";
 
-type Weights = number[][] | null;
-
 /** Retain only the two complete view projections, never a photo or its partial mask. */
 export function preparePhotoPredictor(
   model: IPhotoModel,
@@ -12,21 +10,26 @@ export function preparePhotoPredictor(
   let paired: Weights | undefined;
   const bias = model.intercept.map(Math.fround);
   return (inputs: (number | null)[][]): Promise<(number[] | null)[]> =>
-    Promise.resolve(project(model, inputs, bias, (columns: number[]): Weights => {
-      if (columns.length === FEATURES) {
-        if (paired === undefined) paired = projection(model, columns);
-        return paired;
-      }
-      if (columns.length === LEVELS && columns[LEVELS - 1] === LEVELS - 1) {
-        if (front === undefined) front = projection(model, columns);
-        return front;
-      }
-      return projection(model, columns);
-    }));
+    Promise.resolve(
+      project(model, inputs, bias, (columns: number[]): Weights => {
+        if (columns.length === FEATURES) {
+          if (paired === undefined) paired = projection(model, columns);
+          return paired;
+        }
+        if (columns.length === LEVELS && columns[LEVELS - 1] === LEVELS - 1) {
+          if (front === undefined) front = projection(model, columns);
+          return front;
+        }
+        return projection(model, columns);
+      }),
+    );
 }
 
+type Weights = number[][] | null;
+
 function projection(model: IPhotoModel, columns: number[]): Weights {
-  return solveWeights(model, columns)?.map(axis => axis.map(Math.fround)) ?? null;
+  return solveWeights(model, columns)?.map((axis) => axis.map(Math.fround)) ??
+    null;
 }
 
 function project(
@@ -73,7 +76,7 @@ function project(
       return Math.fround(Math.fround(sum) + bias[j]);
     });
     if (fitted.every(Number.isFinite))
-      result[i] = fitted.map(value => Math.max(0, Math.min(1, value)));
+      result[i] = fitted.map((value) => Math.max(0, Math.min(1, value)));
   }
   return result;
 }

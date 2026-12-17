@@ -13,8 +13,10 @@ export function holdingSide(
   context: IAutoMovieMotionHumanActionContext,
   effector: IAutoMovieMotionHumanEffectorHeld,
 ): IAutoMovieResult<AutoMovieHumanSide, IAutoMovieMotionError, null> {
-  if (context.entry.holds.left === effector.prop) return { success: true, value: "left" };
-  if (context.entry.holds.right === effector.prop) return { success: true, value: "right" };
+  if (context.entry.holds.left === effector.prop)
+    return { success: true, value: "left" };
+  if (context.entry.holds.right === effector.prop)
+    return { success: true, value: "right" };
   return refuseHumanMotion(
     {
       kind: "participant",

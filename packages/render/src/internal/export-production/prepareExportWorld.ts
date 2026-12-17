@@ -68,7 +68,10 @@ export function prepareExportWorld(
           if (!affine(base))
             return exportFrameError("world." + parent, time, "a finite affine parent");
           const inverse: THREE.Matrix4 = new THREE.Matrix4().fromArray(base).invert();
-          if (inverse.elements[15] === 0 || !inverse.elements.every(Number.isFinite))
+          if (
+            inverse.elements[15] === 0 ||
+            !inverse.elements.every(Number.isFinite)
+          )
             return exportFrameError("world." + parent, time, "an invertible parent transform");
           basis = [base, inverse];
           bases.set(parent, basis);
@@ -92,7 +95,8 @@ export function prepareExportWorld(
       }
       for (const slot of slots) {
         const path: AutoMovieRenderExport.IResolvedChannel["path"] = channels[slot]!.path;
-        values[slot] = path === "translation" ? t.toArray() : path === "rotation" ? q.toArray() : s.toArray();
+        values[slot] =
+          path === "translation" ? t.toArray() : path === "rotation" ? q.toArray() : s.toArray();
       }
     }
     return values;
@@ -111,7 +115,10 @@ export function prepareExportWorld(
         const limit: number = 64 * Number.EPSILON * s.getComponent(column);
         for (let row: number = 0; row < 3; ++row) {
           const index: number = 4 * column + row;
-          if (!(Math.abs(restored.elements[index]! - local.elements[index]!) <= limit))
+          if (
+            !(Math.abs(restored.elements[index]! - local.elements[index]!) <=
+            limit)
+          )
             return false;
         }
       }

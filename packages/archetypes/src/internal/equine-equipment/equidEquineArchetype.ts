@@ -65,7 +65,11 @@ export function equidEquineArchetype(
     ...profile?.figures,
   };
   if (errors.length > 0) return refusedArchetypeConstruction(errors);
-  if (profile === undefined || seatSize === undefined || reinWidth === undefined)
+  if (
+    profile === undefined ||
+    seatSize === undefined ||
+    reinWidth === undefined
+  )
     throw new Error(`${draw.archetype}: the admitted equid recipe has no profile, seat or rein figure`);
   function need(name: AutoMovieArchetypeEquine.Free): number {
     const value: number | undefined = drawn[name];

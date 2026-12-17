@@ -42,17 +42,24 @@ export function prepareEncodeHumanArm(
   function encode(arm: IAutoMovieMotionHumanArmClearance.IArm): number[] {
     return coordinates(arm.upper, lower(arm.lower), hand(arm.hand));
   }
-  function prepareSwivel(reference: readonly number[], angle: number): EncodeShoulder {
+  function prepareSwivel(
+    reference: readonly number[],
+    angle: number,
+  ): EncodeShoulder {
     const elbow: number[] = lower([angle, reference[4]!, reference[5]!]);
     const wrist: number[] = hand([reference[6]!, reference[7]!, reference[8]!]);
-    return (angles: IAutoMovieMotionHumanArmClearance.IArm["upper"]): number[] =>
+    return (
+      angles: IAutoMovieMotionHumanArmClearance.IArm["upper"],
+    ): number[] =>
       coordinates(angles, elbow, wrist);
   }
   return Object.assign(encode, { prepareSwivel });
 }
 
 /** Only the shoulder angles change along a swivel branch. */
-type EncodeShoulder = (angles: IAutoMovieMotionHumanArmClearance.IArm["upper"]) => number[];
+type EncodeShoulder = (
+  angles: IAutoMovieMotionHumanArmClearance.IArm["upper"],
+) => number[];
 
 interface IEncode {
   (arm: IAutoMovieMotionHumanArmClearance.IArm): number[];

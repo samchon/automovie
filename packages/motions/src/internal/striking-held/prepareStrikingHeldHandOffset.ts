@@ -33,7 +33,9 @@ export function prepareStrikingHeldHandOffset(
       rotation,
       local,
     );
-    return (at: IAutoMovieVector3): IAutoMovieMotionHumanStrikingHeld.IHandFrame => ({
+    return (
+      at: IAutoMovieVector3,
+    ): IAutoMovieMotionHumanStrikingHeld.IHandFrame => ({
       rotation: { ...rotation },
       point: AutoMovieCoreVector3.subtract(at, offset),
     });

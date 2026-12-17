@@ -50,7 +50,9 @@ export function motionHumanArmPlannedReads(
   }: IHumanArmPlannedReadsScope = scope;
   const carries: readonly IAutoMovieMotionHumanArmPlanned.IPlanned[] =
     members.map(
-      ({ carry }: IHumanArmPlannedReadsArm): IAutoMovieMotionHumanArmPlanned.IPlanned =>
+      (
+        { carry }: IHumanArmPlannedReadsArm,
+      ): IAutoMovieMotionHumanArmPlanned.IPlanned =>
         carry,
     );
   const { resolve, fits }: IPreparedArmReads = prepared;
@@ -105,7 +107,8 @@ export function motionHumanArmPlannedReads(
   function at(t: number): IHumanArmPlannedAtResult {
     let found: IHumanArmPlannedReadEntry | undefined = indexed.get(t);
     if (found === undefined) {
-      const posture: IAutoMovieMotionHumanPosture = fixed?.posture ?? before(t, projection);
+      const posture: IAutoMovieMotionHumanPosture = fixed?.posture ??
+        before(t, projection);
       let pose: IAutoMoviePose;
       if (fixed !== undefined) pose = fixed.pose;
       else {
@@ -245,7 +248,10 @@ export function motionHumanArmPlannedReads(
               t >= span.start - 1e-9 && t < own.ready,
       // Travel and the initial guess share only completed fits of the same
       // cached endpoint inputs.
-      fitted: (t: number, pose?: IAutoMoviePose): IAutoMovieMotionHumanArmAngles.IAngles => {
+      fitted: (
+        t: number,
+        pose?: IAutoMoviePose,
+      ): IAutoMovieMotionHumanArmAngles.IAngles => {
         const sampled: IHumanArmPlannedInstant = instant(prepared.steady ? span.ready : t);
         const known: IAutoMovieMotionHumanArmAngles.IAngles | undefined =
           sampled.fits[a];
@@ -354,7 +360,9 @@ export function motionHumanArmPlannedReads(
       );
       const key: object = goals[0]?.clear ?? goals[1]?.clear ?? poseAt;
       const slot: number = heldMask | (reachingMask << arms.length);
-      let candidates: (ICachedBase | undefined)[] | undefined = cachedBases.get(key);
+      let candidates: (ICachedBase | undefined)[] | undefined = cachedBases.get(
+        key,
+      );
       if (candidates === undefined) {
         candidates = [];
         cachedBases.set(key, candidates);
@@ -437,7 +445,9 @@ export function motionHumanArmPlannedReads(
     read,
     at,
     aimed,
-    fitted: (a: number): ((t: number) => IAutoMovieMotionHumanArmAngles.IAngles) =>
+    fitted: (
+      a: number,
+    ): ((t: number) => IAutoMovieMotionHumanArmAngles.IAngles) =>
       arms[a]!.fitted,
     travel,
     instants,
@@ -518,7 +528,10 @@ interface IArm {
   /**
    * Its own fit of its goal.
    */
-  fitted: (t: number, pose?: IAutoMoviePose) => IAutoMovieMotionHumanArmAngles.IAngles;
+  fitted: (
+    t: number,
+    pose?: IAutoMoviePose,
+  ) => IAutoMovieMotionHumanArmAngles.IAngles;
 }
 
 /**

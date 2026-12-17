@@ -29,7 +29,9 @@ export function garmentSeams(
   function reject(path: string, reason: string): void {
     errors.push(...refuseGeometry("mesh", reason, { path }).errors);
   }
-  if (!(density > 0 && Number.isFinite(density))) reject("density", "Invalid areal density");
+  if (!(density > 0 &&
+    Number.isFinite(density)))
+    reject("density", "Invalid areal density");
   const panels: Map<string, Map<string, ISewingEdge>> = new Map();
   if (!pattern.panels.length) reject("panels", "Missing panels");
   for (const panel of pattern.panels) {
@@ -40,7 +42,8 @@ export function garmentSeams(
   const ids: Set<string> = new Set();
   const plans: IStitchPlan[] = [];
   for (const seam of seams) {
-    if (!seam.id || ids.has(seam.id)) reject(`seams[${seam.id}]`, "Invalid or repeated seam");
+    if (!seam.id || ids.has(seam.id))
+      reject(`seams[${seam.id}]`, "Invalid or repeated seam");
     ids.add(seam.id);
     const plan: IStitchPlan | null = planStitches(panels, seam, errors);
     if (plan) plans.push(plan);
@@ -53,17 +56,24 @@ export function garmentSeams(
       }
       let end: number = 0;
       for (const [lo, hi] of edge.claims.sort(([a], [b]): number => a - b)) {
-        if (lo !== end) reject(edge.path, lo < end ? "Duplicate seam ownership" : "Gap in seam coverage");
+        if (lo !== end)
+          reject(edge.path, lo < end ? "Duplicate seam ownership" : "Gap in seam coverage");
         end = Math.max(end, hi);
       }
       if (end !== 1) reject(edge.path, "Incomplete seam coverage");
     }
   if (errors.length) return { success: false, value: null, errors };
-  const mesh: ISewingMesh = { flat: [], panels: [], openings: new Map(), indices: [] };
+  const mesh: ISewingMesh = {
+    flat: [],
+    panels: [],
+    openings: new Map(),
+    indices: [],
+  };
   const charts: Map<string, number[][]> = new Map();
   for (const panel of pattern.panels) {
     const pieces: number[][] = samplePanel(panel, panels.get(panel.id)!, mesh);
-    if (!pieces.length) reject(`panels[${panel.id}]`, "Overlapping dart mouths");
+    if (!pieces.length)
+      reject(`panels[${panel.id}]`, "Overlapping dart mouths");
     charts.set(panel.id, pieces);
   }
   if (errors.length) return { success: false, value: null, errors };
@@ -72,12 +82,16 @@ export function garmentSeams(
   }
   const stitches: IAutoMovieGarmentStitch[] = plans.map(
     (plan: IStitchPlan): IAutoMovieGarmentStitch => ({
-      id: plan.id, a: plan.a.map(draw), b: plan.b.map(draw), notches: plan.notches,
+      id: plan.id,
+      a: plan.a.map(draw),
+      b: plan.b.map(draw),
+      notches: plan.notches,
     }),
   );
   const parent: number[] = createDisjointSet(mesh.flat.length);
   for (const seam of stitches)
-    for (const [i, a] of seam.a.entries()) joinDisjointSet(parent, a, seam.b[i]!);
+    for (const [i, a] of seam.a.entries())
+      joinDisjointSet(parent, a, seam.b[i]!);
   const roots: Map<number, number> = new Map();
   const particles: number[] = parent.map((_: number, i: number): number => {
     const root: number = findDisjointSet(parent, i);
@@ -86,9 +100,11 @@ export function garmentSeams(
   });
   const boundary: number = particles.length;
   for (const [id, pieces] of charts)
-    for (const piece of pieces) triangulatePanel(mesh, id, piece, particles, errors);
+    for (const piece of pieces)
+      triangulatePanel(mesh, id, piece, particles, errors);
   if (errors.length) return { success: false, value: null, errors };
   let count: number = roots.size;
-  for (let i: number = boundary; i < mesh.flat.length; ++i) particles.push(count++);
+  for (let i: number = boundary; i < mesh.flat.length; ++i)
+    particles.push(count++);
   return sewMesh(mesh, stitches, particles, count, density);
 }

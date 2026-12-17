@@ -3,8 +3,8 @@ import type { IAutoMovieRestFrame } from "../../pose/IAutoMovieRestFrame";
 import type { AutoMovieHumanoidBone } from "../../skeleton/AutoMovieHumanoidBone";
 import type { IAutoMovieJointAxes } from "../../skeleton/IAutoMovieJointAxes";
 import type { IAutoMovieSkeleton } from "../../skeleton/IAutoMovieSkeleton";
-import type { IAutoMovieMotion } from "./IAutoMovieMotion";
 import type { IAutoMovieMotionEntityPlan } from "../entity/prop/IAutoMovieMotionEntityPlan";
+import type { IAutoMovieMotion } from "./IAutoMovieMotion";
 import type { IAutoMovieMotionKeyTolerance } from "./IAutoMovieMotionKeyTolerance";
 
 /** Data and callback contracts shared by the MotionToClip operations. */

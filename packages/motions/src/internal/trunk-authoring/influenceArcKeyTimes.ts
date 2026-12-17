@@ -32,9 +32,13 @@ export function influenceArcKeyTimes(
   radius: number,
 ): IInfluenceKeyTime[] {
   const sweep: number = Math.abs(degrees * influence.peak);
-  if (sweep === 0 || radius <= AutoMovieCoreFilmTolerance.REFINEMENT / 2) return [...times];
+  if (sweep === 0 || radius <= AutoMovieCoreFilmTolerance.REFINEMENT / 2)
+    return [...times];
   const step: number =
-    (2 * Math.acos(1 - AutoMovieCoreFilmTolerance.REFINEMENT / radius) * 180) / Math.PI;
+    (2 *
+      Math.acos(1 - AutoMovieCoreFilmTolerance.REFINEMENT / radius) *
+      180) /
+      Math.PI;
   const count: number = Math.ceil((15 / 8) * sweep / step);
   const { start, end, rise, fall }: IAutoMovieMotionInfluence = influence;
   const passes: IInfluenceKeyTime[] = [
@@ -57,7 +61,11 @@ export function influenceArcKeyTimes(
         a.time - b.time || Number(b.type === "stop") - Number(a.type === "stop"),
     )
     .filter(
-      (key: IInfluenceKeyTime, i: number, all: readonly IInfluenceKeyTime[]): boolean =>
+      (
+        key: IInfluenceKeyTime,
+        i: number,
+        all: readonly IInfluenceKeyTime[],
+      ): boolean =>
         i === 0 || key.time > all[i - 1]!.time,
     );
 }

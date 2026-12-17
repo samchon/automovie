@@ -48,7 +48,9 @@ export function HumanPhysicsActionSecond(
     return { success: true, value: { kind: "second", value: timing.end + delay } };
   return { success: true, value: {
     kind: "events",
-    read: (events: readonly IAutoMovieMotionEvent[]): IAutoMovieResult<number, IAutoMovieMotionError, null> => {
+    read: (
+      events: readonly IAutoMovieMotionEvent[],
+    ): IAutoMovieResult<number, IAutoMovieMotionError, null> => {
       let occurrence: number = 0;
       for (const event of events)
         if (event.name === bound.event && occurrence++ === index)

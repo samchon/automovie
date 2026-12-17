@@ -13,7 +13,15 @@ export function admitPickUpLift(
   params: IAutoMovieMotionPickUpBinding["context"]["params"] = context.params,
   onOffset?: () => void,
 ): IAutoMovieMotionPickUpLiftOutput["value"] {
-  const side: AutoMovieHumanSide = AutoMovieMotionHumanDominance.hand(context, params.hand);
-  const lift: ReturnType<typeof resolvePickUpLift> = resolvePickUpLift(context, side, params, onOffset);
+  const side: AutoMovieHumanSide = AutoMovieMotionHumanDominance.hand(
+    context,
+    params.hand,
+  );
+  const lift: ReturnType<typeof resolvePickUpLift> = resolvePickUpLift(
+    context,
+    side,
+    params,
+    onOffset,
+  );
   return lift.success ? { ...lift, value: { ...lift.value, side } } : lift;
 }

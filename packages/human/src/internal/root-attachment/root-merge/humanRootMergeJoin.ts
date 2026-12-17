@@ -2,10 +2,13 @@ import type {
   IAutoMovieConstructionJoin,
   IAutoMovieConstructionWidth,
 } from "@automovie/interface";
+
 import type { AutoMovieHumanRootMerge } from "../../../generation/anatomy/AutoMovieHumanRootMerge";
 
 /** Join the child and parent along their crossing. */
-export function humanRootMergeJoin(props: AutoMovieHumanRootMerge.IMerge): IAutoMovieConstructionJoin {
+export function humanRootMergeJoin(
+  props: AutoMovieHumanRootMerge.IMerge,
+): IAutoMovieConstructionJoin {
   /** Columns and rows of a blend. */
   const COLUMNS: number = 144;
   const ROWS: number = 8;

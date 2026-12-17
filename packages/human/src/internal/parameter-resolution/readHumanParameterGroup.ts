@@ -1,9 +1,9 @@
 import type { IAutoMovieHumanError } from "@automovie/interface";
 
-import { humanParameterError } from "./humanParameterError";
-import { humanParameterExtraFields } from "./humanParameterExtraFields";
 import type { IHumanParameterGroup } from "./IHumanParameterGroup";
 import type { IHumanParameterRule } from "./IHumanParameterRule";
+import { humanParameterError } from "./humanParameterError";
+import { humanParameterExtraFields } from "./humanParameterExtraFields";
 
 /**
  * Copy fields in declaration order and freeze each group independently.
@@ -24,7 +24,14 @@ export function readHumanParameterGroup(
     external &&
     (input === null || typeof input !== "object" || Array.isArray(input))
   ) {
-    errors.push(humanParameterError("syntax", path, "an object", "Expected a measurement group."));
+    errors.push(
+      humanParameterError(
+        "syntax",
+        path,
+        "an object",
+        "Expected a measurement group.",
+      ),
+    );
     return result;
   }
   const source: Record<string, unknown> = input as Record<string, unknown>;
@@ -41,15 +48,28 @@ export function readHumanParameterGroup(
     }
     switch (rule.type) {
       case "group":
-        result[key] = readHumanParameterGroup(value, rule.fields, field, external, errors, rule.check);
+        result[key] =
+          readHumanParameterGroup(value, rule.fields, field, external, errors, rule.check);
         break;
       case "range": {
         if (external && typeof value !== "number") {
-          errors.push(humanParameterError("syntax", field, "a number", "Invalid numeric field."));
+          errors.push(
+            humanParameterError(
+              "syntax",
+              field,
+              "a number",
+              "Invalid numeric field.",
+            ),
+          );
           break;
         }
         const number: number = value as number;
-        if (!(number >= rule.min && number <= rule.max) || (rule.integer && !Number.isInteger(number)))
+        if (
+          !(number >= rule.min &&
+          number <= rule.max) ||
+          (rule.integer &&
+          !Number.isInteger(number))
+        )
           errors.push(humanParameterError(
             "measurement",
             field,
@@ -61,12 +81,20 @@ export function readHumanParameterGroup(
         break;
       }
       case "choice":
-        if (external && (typeof value !== "string" || !Object.hasOwn(rule.values, value)))
+        if (
+          external &&
+          (typeof value !== "string" ||
+          !Object.hasOwn(rule.values, value))
+        )
           errors.push(humanParameterError("syntax", field, Object.keys(rule.values).join(" or "), "Unknown category."));
         else result[key] = value;
         break;
       case "color":
-        if ((external && typeof value !== "string") || !/^#[0-9A-Fa-f]{6}$/.test(value as string))
+        if (
+          (external &&
+          typeof value !== "string") ||
+          !/^#[0-9A-Fa-f]{6}$/.test(value as string)
+        )
           errors.push(humanParameterError("syntax", field, "an sRGB #RRGGBB colour", "Invalid colour."));
         else result[key] = value;
         break;
@@ -82,7 +110,9 @@ export function readHumanParameterGroup(
       function fieldIndex(error: IAutoMovieHumanError): number {
         const offset: number = path.length + 1;
         const end: number = error.path.indexOf(".", offset);
-        return keys.indexOf(error.path.slice(offset, end < 0 ? undefined : end));
+        return keys.indexOf(
+          error.path.slice(offset, end < 0 ? undefined : end),
+        );
       }
       local.sort((a: IAutoMovieHumanError, b: IAutoMovieHumanError): number =>
         fieldIndex(a) - fieldIndex(b),
@@ -90,6 +120,12 @@ export function readHumanParameterGroup(
       for (const error of local) errors.push(error);
     }
   }
-  humanParameterExtraFields(source, fields, path, errors, path === "$" || path === "$.parameters");
+  humanParameterExtraFields(
+    source,
+    fields,
+    path,
+    errors,
+    path === "$" || path === "$.parameters",
+  );
   return Object.freeze(result);
 }

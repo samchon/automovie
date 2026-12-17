@@ -1,4 +1,7 @@
-import type { IAutoMovieMotionEvent, IAutoMovieMotionHumanBase } from "@automovie/interface";
+import type {
+  IAutoMovieMotionEvent,
+  IAutoMovieMotionHumanBase,
+} from "@automovie/interface";
 
 import type { IHumanPlan } from "../action-preparation/IHumanPlan";
 import { WALK_LANDING_EVENT } from "../walk-step-schedule/WALK_LANDING_EVENT";

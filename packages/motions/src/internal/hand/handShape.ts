@@ -38,15 +38,17 @@ export function handShape<Instant extends string>(
         }
       : props.phases.influence({ start: props.start, end: props.end });
   if (!influence.success) return influence;
-  const window: IHumanTrackKeys = humanInfluenceKeys(windowKind === "gesture"
-    ? influence.value
-    : {
-        start: 0,
-        end: props.phases.end,
-        rise: influence.value.start,
-        fall: props.phases.end - influence.value.end,
-        peak: 1,
-      });
+  const window: IHumanTrackKeys = humanInfluenceKeys(
+    windowKind === "gesture"
+      ? influence.value
+      : {
+          start: 0,
+          end: props.phases.end,
+          rise: influence.value.start,
+          fall: props.phases.end - influence.value.end,
+          peak: 1,
+        },
+  );
   // A copy: the curl replaces entries of the shape's own table.
   const target: IAutoMovieMotionHumanPosture["joints"] = {
     ...HumanHandShape(props.side, props.shape),
@@ -57,7 +59,8 @@ export function handShape<Instant extends string>(
       for (const bone of AutoMovieCoreKinematics.humanoidDigitBones(
         `${props.side}${digit}`,
       )) {
-        const [flexion, abduction, twist]: NonNullable<typeof target[typeof bone]> = target[bone] ?? [0, 0, 0];
+        const [flexion, abduction, twist]: NonNullable<typeof target[typeof bone]> = target[bone] ??
+          [0, 0, 0];
         target[bone] = [flexion + curl, abduction, twist];
       }
   const bones: readonly AutoMovieHumanoidBone[] = Object.keys(

@@ -15,7 +15,9 @@ export function admitHumanKeyCurve<T>(
   result: IAutoMovieResult<T, IAutoMovieCoreKernelError<Channels.RefusalKind | "channel">, null>,
   context?: Pick<IAutoMovieMotionHumanActionContext, "subject" | "offset">,
 ): IAutoMovieResult<T, IAutoMovieMotionError, null> {
-  function locate(error: IAutoMovieCoreKernelError<Channels.RefusalKind | "channel">): IAutoMovieMotionError {
+  function locate(
+    error: IAutoMovieCoreKernelError<Channels.RefusalKind | "channel">,
+  ): IAutoMovieMotionError {
     return toHumanMotionError({
       kind: "parameter",
       ...(context === undefined ? {} : { performer: context.subject }),

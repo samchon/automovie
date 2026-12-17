@@ -44,7 +44,9 @@ export function prepareFollowPathMotion(
   if (prepared.value === null) return { ...prepared, value: null };
   return bake(prepared.value);
 
-  function bake(segments: readonly IFollowPathSegment[]): ReturnType<typeof prepareFollowPathMotion> {
+  function bake(
+    segments: readonly IFollowPathSegment[],
+  ): ReturnType<typeof prepareFollowPathMotion> {
     const last: IFollowPathSegment = segments[segments.length - 1]!;
     const length: number = last.from + last.length;
     const cycles: number = Math.max(

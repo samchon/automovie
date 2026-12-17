@@ -4,15 +4,6 @@ import { prepareUnderwearOwners } from "./prepareUnderwearOwners";
 import { redirectUnderwear } from "./redirectUnderwear";
 import { separateUnderwear } from "./separateUnderwear";
 
-/** Design distance from each anchor. */
-const DISTANCE: number = 0.002;
-
-/**
- * The nearest the layer may stand, the minimum standoff of the underwear
- * coverage check, which keeps an opaque layer depth-separable from skin.
- */
-const MINIMUM: number = 0.0005;
-
 /**
  * Move a fitted layer 2 mm from its anchors, or less where the skin turns
  * concave too sharply for that distance or facing skin walls stand closer
@@ -46,7 +37,10 @@ export function offsetUnderwear(
   const work: Float64Array = workspace ?? new Float64Array(5 * count);
   const unrelaxed: Float64Array = work.subarray(0, p.length);
   const next: Float64Array = work.subarray(p.length, p.length + count);
-  const scale: Float64Array = work.subarray(p.length + count, p.length + 2 * count);
+  const scale: Float64Array = work.subarray(
+    p.length + count,
+    p.length + 2 * count,
+  );
   if (outward) outward(normals);
   else
     for (let i = 0; i < indices.length; i += 3) {
@@ -70,15 +64,21 @@ export function offsetUnderwear(
       }
     }
   function normalize(i: number): void {
-    const length: number = Math.hypot(normals[i]!, normals[i + 1]!, normals[i + 2]!);
-    if (!Number.isFinite(length)) throw new Error("Nonfinite garment geometry.");
+    const length: number = Math.hypot(
+      normals[i]!,
+      normals[i + 1]!,
+      normals[i + 2]!,
+    );
+    if (!Number.isFinite(length))
+      throw new Error("Nonfinite garment geometry.");
     if (length === 0) return;
     const factor: number = DISTANCE / length;
     for (let j: number = i; j < i + 3; ++j) normals[j]! *= factor;
   }
   for (let i: number = 0; i < p.length; i += 3) {
     normalize(i);
-    for (let j: number = i; j < i + 3; ++j) unrelaxed[j] = normals[j]! / DISTANCE;
+    for (let j: number = i; j < i + 3; ++j)
+      unrelaxed[j] = normals[j]! / DISTANCE;
   }
 
   // Across a concavity the normal offset can contract an edge past zero.
@@ -125,15 +125,30 @@ export function offsetUnderwear(
   // the binary64 rounding of this offset and of the check.
   function minimum(i: number): number {
     return MINIMUM +
-      2 ** -23 * (Math.abs(p[i]!) + Math.abs(p[i + 1]!) + Math.abs(p[i + 2]!) + 3 * DISTANCE);
+      2 ** -23 * (Math.abs(p[i]!) +
+        Math.abs(p[i + 1]!) +
+        Math.abs(p[i + 2]!) +
+        3 * DISTANCE);
   }
   // Until the floors are set, each course's lowest reachable cosine.
   const lowest: Float64Array = scale.fill(Infinity);
   const missing = new Set<number>();
-  function reach(i: number, x: number, y: number, z: number, length: number): void {
-    const cos: number = (normals[i]! * x + normals[i + 1]! * y + normals[i + 2]! * z) /
+  function reach(
+    i: number,
+    x: number,
+    y: number,
+    z: number,
+    length: number,
+  ): void {
+    const cos: number = (normals[i]! * x +
+      normals[i +
+      1]! * y +
+      normals[i +
+      2]! * z) /
       (length * DISTANCE);
-    if (cos * DISTANCE > minimum(i)) lowest[i / 3] = Math.min(lowest[i / 3]!, cos);
+    if (cos * DISTANCE > minimum(i))
+      lowest[i /
+      3] = Math.min(lowest[i / 3]!, cos);
     else missing.add(i);
   }
   function visit(emit: UnderwearPlane): void {
@@ -161,13 +176,16 @@ export function offsetUnderwear(
     incident?.(emit);
   }
   visit(reach);
-  if (missing.size) redirectUnderwear(missing, visit, normals, lowest, DISTANCE, minimum);
+  if (missing.size)
+    redirectUnderwear(missing, visit, normals, lowest, DISTANCE, minimum);
   // Each vertex then starts at its floor, with the excess beyond it to go.
   const start: Float64Array = unrelaxed;
   const excess: Float64Array = normals;
   for (let v: number = 0; v < count; ++v) {
     const i: number = 3 * v;
-    const fraction: number = lowest[v]! < Infinity ? minimum(i) / lowest[v]! / DISTANCE : 1;
+    const fraction: number = lowest[v]! < Infinity
+      ? minimum(i) / lowest[v]! / DISTANCE
+      : 1;
     for (let j: number = i; j < i + 3; ++j) {
       start[j] = p[j]! + fraction * normals[j]!;
       excess[j] = (1 - fraction) * normals[j]!;
@@ -215,14 +233,18 @@ export function offsetUnderwear(
     const gx: number = sc * excess[c]! - sa * excess[a]!;
     const gy: number = sc * excess[c + 1]! - sa * excess[a + 1]!;
     const gz: number = sc * excess[c + 2]! - sa * excess[a + 2]!;
-    const constant: number = nx * (ey * fz - ez * fy) + ny * (ez * fx - ex * fz) +
+    const constant: number = nx * (ey * fz -
+      ez * fy) + ny * (ez * fx -
+      ex * fz) +
       nz * (ex * fy - ey * fx);
     if (!(constant > 0)) return false;
     const linear: number =
       nx * (ey * gz - ez * gy + dy * fz - dz * fy) +
       ny * (ez * gx - ex * gz + dz * fx - dx * fz) +
       nz * (ex * gy - ey * gx + dx * fy - dy * fx);
-    const quadratic: number = nx * (dy * gz - dz * gy) + ny * (dz * gx - dx * gz) +
+    const quadratic: number = nx * (dy * gz -
+      dz * gy) + ny * (dz * gx -
+      dx * gz) +
       nz * (dx * gy - dy * gx);
     let root: number = Infinity;
     if (quadratic === 0) {
@@ -231,7 +253,9 @@ export function offsetUnderwear(
       const discriminant: number = linear * linear - 4 * quadratic * constant;
       if (discriminant >= 0) {
         // The stable pair of roots q / quadratic and constant / q.
-        const q: number = -(linear + (linear < 0 ? -1 : 1) * Math.sqrt(discriminant)) / 2;
+        const q: number = -(linear +
+          (linear < 0 ? -1 : 1) * Math.sqrt(discriminant)) /
+          2;
         const first: number = q / quadratic;
         const second: number = constant / q;
         if (first > 0) root = first;
@@ -266,8 +290,27 @@ export function offsetUnderwear(
     }
   }
   settle();
-  separateUnderwear(p, start, excess, scale, next, indices,
-    owners ?? prepareUnderwearOwners(indices, count), settle);
+  separateUnderwear(
+    p,
+    start,
+    excess,
+    scale,
+    next,
+    indices,
+    owners ?? prepareUnderwearOwners(indices, count),
+    settle,
+  );
   for (let v: number = 0; v < count; ++v)
-    for (let i: number = 3 * v; i < 3 * v + 3; ++i) p[i] = start[i]! + scale[v]! * excess[i]!;
+    for (let i: number = 3 *
+      v; i < 3 * v + 3; ++i)
+      p[i] = start[i]! + scale[v]! * excess[i]!;
 }
+
+/** Design distance from each anchor. */
+const DISTANCE: number = 0.002;
+
+/**
+ * The nearest the layer may stand, the minimum standoff of the underwear
+ * coverage check, which keeps an opaque layer depth-separable from skin.
+ */
+const MINIMUM: number = 0.0005;

@@ -1,4 +1,7 @@
-import type { IAutoMovieHumanHeadLayout, IAutoMovieHumanHeadPrior } from "@automovie/interface";
+import type {
+  IAutoMovieHumanHeadLayout,
+  IAutoMovieHumanHeadPrior,
+} from "@automovie/interface";
 
 import type { IHumanTragionFrame } from "./IHumanTragionFrame";
 

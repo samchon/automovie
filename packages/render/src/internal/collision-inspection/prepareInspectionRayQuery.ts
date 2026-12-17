@@ -1,4 +1,7 @@
-import type { IAutoMovieInspectionRayError, IAutoMovieResult } from "@automovie/interface";
+import type {
+  IAutoMovieInspectionRayError,
+  IAutoMovieResult,
+} from "@automovie/interface";
 import type * as THREE from "three";
 
 import type { AutoMovieRenderInspection } from "../../scene/inspection/AutoMovieRenderInspection";
@@ -19,7 +22,10 @@ export function prepareInspectionRayQuery(
   const snapshot: InspectionSurfacesResult | null =
     Number.isSafeInteger(triangleBudget) && triangleBudget >= 0
       ? snapshotInspectionSurfaces({
-          scene, camera, opaqueOnly, query: { type: "budget", triangleBudget },
+          scene,
+          camera,
+          opaqueOnly,
+          query: { type: "budget", triangleBudget },
         })
       : null;
   if (snapshot === null || !snapshot.success)
@@ -55,15 +61,26 @@ export function prepareInspectionRayQuery(
   const surfaces: IInspectionRaySurface[] = snapshot.value.surfaces.map(
     (surface: IInspectionSurface): IInspectionRaySurface => {
       const { path, node, positions, vertices, caster, mirrored } = surface;
-      const materials: IInspectionRayMaterial[] = surface.materials.map(freezeMaterial);
+      const materials: IInspectionRayMaterial[] = surface.materials.map(
+        freezeMaterial,
+      );
       return {
-        path, node, positions, vertices, caster, materials,
+        path,
+        node,
+        positions,
+        vertices,
+        caster,
+        materials,
         options: inspectionRayOptions(materials, mirrored),
       };
     },
   );
   return {
     success: true,
-    value: bindInspectionRayQuery(surfaces, snapshot.value.triangles, snapshot.value.skipped),
+    value: bindInspectionRayQuery(
+      surfaces,
+      snapshot.value.triangles,
+      snapshot.value.skipped,
+    ),
   };
 }

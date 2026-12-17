@@ -1,5 +1,5 @@
-import type { IAutoMovieRecoveryOpenArcAddress } from "./IAutoMovieRecoveryOpenArcAddress";
 import type { IAutoMovieRecoveryOpenContinuationEdge } from "../geometry/IAutoMovieRecoveryOpenContinuationEdge";
+import type { IAutoMovieRecoveryOpenArcAddress } from "./IAutoMovieRecoveryOpenArcAddress";
 
 /**
  * Prepare immutable saved open-arc continuation maps before local surface

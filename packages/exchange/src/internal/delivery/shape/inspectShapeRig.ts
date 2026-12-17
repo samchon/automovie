@@ -1,4 +1,7 @@
-import { AutoMovieCoreValidation, AutoMovieCoreViolationCollector } from "@automovie/core";
+import {
+  AutoMovieCoreValidation,
+  AutoMovieCoreViolationCollector,
+} from "@automovie/core";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieAxisFrame,
@@ -20,12 +23,17 @@ export function inspectShapeRig(
 ): number {
   if (!frame.restFrames && !frame.restTransforms) return 0;
   const bones: Set<AutoMovieHumanoidBone> = new Set(
-    skeleton?.bones.map((bone: IAutoMovieBone): AutoMovieHumanoidBone => bone.bone),
+    skeleton?.bones.map(
+      (bone: IAutoMovieBone): AutoMovieHumanoidBone => bone.bone,
+    ),
   );
   let bytes: number = 0;
   const collector: AutoMovieCoreViolationCollector = new AutoMovieCoreViolationCollector();
   if (frame.restTransforms)
-    for (const bone of Object.keys(frame.restTransforms) as AutoMovieHumanoidBone[]) {
+    for (
+      const bone of
+      Object.keys(frame.restTransforms) as AutoMovieHumanoidBone[]
+    ) {
       const rest: IAutoMovieTransform | undefined = frame.restTransforms[bone];
       if (!rest || !bones.has(bone)) {
         invalid("restTransforms", bone);
@@ -33,7 +41,12 @@ export function inspectShapeRig(
       }
       const { translation: p, rotation: q, scale: s }: IAutoMovieTransform = rest;
       const before: number = collector.items.length;
-      AutoMovieCoreValidation.validateTransformScalars({ transform: rest, path: bone, label: "Rest", collector });
+      AutoMovieCoreValidation.validateTransformScalars({
+        transform: rest,
+        path: bone,
+        label: "Rest",
+        collector,
+      });
       if (collector.items.length !== before ||
           ![p.x, p.y, p.z, q.x, q.y, q.z, q.w].every((value: number): boolean => Number.isFinite(Math.fround(value))) ||
           ![s.x, s.y, s.z].every(Number.isFinite))
@@ -50,7 +63,11 @@ export function inspectShapeRig(
       for (const key of ["flexion", "abduction", "twist"] as const) {
         const axis: IAutoMovieAxisFrame | undefined = rest[key];
         if (!axis) continue;
-        if ((axis.sign !== 1 && axis.sign !== -1) || !Number.isFinite(axis.neutral))
+        if (
+          (axis.sign !== 1 &&
+          axis.sign !== -1) ||
+          !Number.isFinite(axis.neutral)
+        )
           invalid("restFrames", bone);
         bytes += 16;
       }
@@ -58,7 +75,15 @@ export function inspectShapeRig(
   return bytes;
 
   function invalid(field: string, bone: string): void {
-    errors.push(exportError("binding", "frame." + field, bone, "An existing joint and a finite rest frame",
-      "The edit cannot bind to the template skeleton.", "Synchronize the master rig before capture."));
+    errors.push(
+      exportError(
+        "binding",
+        "frame." + field,
+        bone,
+        "An existing joint and a finite rest frame",
+        "The edit cannot bind to the template skeleton.",
+        "Synchronize the master rig before capture.",
+      ),
+    );
   }
 }

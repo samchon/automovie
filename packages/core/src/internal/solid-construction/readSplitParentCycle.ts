@@ -19,7 +19,10 @@ export function readSplitParentCycle(
   /**
    * Locate the arc segment containing the phase, including the closing edge.
    */
-  function foot(u: number, v: number): ReturnType<NonNullable<IAutoMovieSolidCycle.IExact["foot"]>> {
+  function foot(
+    u: number,
+    v: number,
+  ): ReturnType<NonNullable<IAutoMovieSolidCycle.IExact["foot"]>> {
     const station = cut.at(v);
     if (!station.success) return station;
     const phase: number = v - turn * Math.floor((v - first) / turn);
@@ -46,7 +49,10 @@ export function readSplitParentCycle(
     along: cut.at,
     exact: {
       count,
-      kept(u: number, v: number): ReturnType<NonNullable<IAutoMovieSolidCycle.IExact["kept"]>> {
+      kept(
+        u: number,
+        v: number,
+      ): ReturnType<NonNullable<IAutoMovieSolidCycle.IExact["kept"]>> {
         const at = cut.at(v);
         return at.success ? { ...at, value: cut.out * (u - at.value) <= 0 } : at;
       },

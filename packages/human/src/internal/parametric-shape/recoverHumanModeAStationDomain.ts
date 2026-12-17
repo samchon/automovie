@@ -6,21 +6,6 @@ import type {
 import type { IHumanModeAMaster } from "./IHumanModeAMaster";
 import type { IHumanModeAStationDomain } from "./IHumanModeAStationDomain";
 
-/** Number of coarse bracketing samples across the analytic search span. */
-const COARSE_SAMPLES: number = 64;
-
-/** Maximum number of stratified vertices projected per owner for domain fit. */
-const MAX_RECOVERY_SAMPLES: number = 64;
-
-/** Tolerance on bracketed station refinement in millimetres. */
-const STATION_TOLERANCE_MM: number = 1e-11;
-
-/** Maximum iterations for bracketed secant-bisection refinement. */
-const MAX_REFINE_STEPS: number = 44;
-
-/** Minimum normalized-station span separating non-degenerate owners from flat rings. */
-const DEGENERATE_SPAN_EPSILON: number = 1e-9;
-
 /**
  * Recover an owner's observed millimetre station domain `[minimum, maximum]`
  * directly from normalized `[0, 1]` skin coordinates, realized vertex
@@ -165,7 +150,11 @@ export function recoverHumanModeAStationDomain(
   // Fit s = a + b * u with two trimmed-inlier passes so boundary f_w outliers
   // cannot bias the recovered endpoints.
   let mask: Uint8Array = new Uint8Array(sampled.length).fill(1);
-  let fit: { intercept: number; slope: number } = fitAffine(uValues, sValues, mask);
+  let fit: { intercept: number; slope: number } = fitAffine(
+    uValues,
+    sValues,
+    mask,
+  );
   for (let pass: number = 0; pass < 2; ++pass) {
     const residuals: Float64Array = new Float64Array(sampled.length);
     for (let i: number = 0; i < sampled.length; ++i)
@@ -196,6 +185,21 @@ export function recoverHumanModeAStationDomain(
   const maximum: number = fit.intercept + Math.max(0, fit.slope);
   return { minimum, maximum };
 }
+
+/** Number of coarse bracketing samples across the analytic search span. */
+const COARSE_SAMPLES: number = 64;
+
+/** Maximum number of stratified vertices projected per owner for domain fit. */
+const MAX_RECOVERY_SAMPLES: number = 64;
+
+/** Tolerance on bracketed station refinement in millimetres. */
+const STATION_TOLERANCE_MM: number = 1e-11;
+
+/** Maximum iterations for bracketed secant-bisection refinement. */
+const MAX_REFINE_STEPS: number = 44;
+
+/** Minimum normalized-station span separating non-degenerate owners from flat rings. */
+const DEGENERATE_SPAN_EPSILON: number = 1e-9;
 
 function sectionResidual(
   px: number,
@@ -257,7 +261,9 @@ function projectPointOntoAxis(
       dx * coarseTangents[o]! +
       dy * coarseTangents[o + 1]! +
       dz * coarseTangents[o + 2]!;
-    if (prevG === 0 || g === 0 || (prevG < 0 && g > 0) || (prevG > 0 && g < 0)) {
+    if (prevG === 0 || g === 0 || (prevG < 0 &&
+      g > 0) || (prevG > 0 &&
+      g < 0)) {
       const po: number = 3 * (k - 1);
       const mx: number = px - 0.5 * (coarseOrigins[po]! + coarseOrigins[o]!);
       const my: number =

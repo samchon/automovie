@@ -18,7 +18,10 @@ export function prepareRetainedPoint(
   if (material === undefined)
     return AutoMovieCoreVector3.prepareLerp(points[0], points[1]);
   const { index } = material;
-  const read: (frame: IAutoMovieRigidTransform, ratio: number) => IAutoMovieVector3 =
+  const read: (
+    frame: IAutoMovieRigidTransform,
+    ratio: number,
+  ) => IAutoMovieVector3 =
     prepareSupportIntervalMaterialPoint(material.endpoints, points);
   return (ratio, sites) => read(sites[index]!, ratio);
 }

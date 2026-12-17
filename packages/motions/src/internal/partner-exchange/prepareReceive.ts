@@ -67,7 +67,8 @@ export function prepareReceive(
   const contact: number = phases.time("contact");
   const bound: ReturnType<typeof readHumanPropBinding> | undefined =
     transfers ? readHumanPropBinding(context, prop, contact) : undefined;
-  if (bound?.success === false) return withContactWarnings(bound, result, clock);
+  if (bound?.success === false)
+    return withContactWarnings(bound, result, clock);
   const offered: ReturnType<typeof readHumanValidation<IAutoMovieRigidTransform>> | undefined = bound === undefined
     ? undefined
     : readHumanValidation(
@@ -76,7 +77,8 @@ export function prepareReceive(
           bound.value.frame(context.offset + contact),
         contact,
       );
-  if (offered?.success === false) return withContactWarnings(offered, result, clock);
+  if (offered?.success === false)
+    return withContactWarnings(offered, result, clock);
   const prepared: ReturnType<typeof compileReceive> = compileReceive(context, {
     clocks: [phases],
     interrupts: transfers ? RECEIVE_TAKEN_CUTS : RECEIVE_INTERRUPTS,

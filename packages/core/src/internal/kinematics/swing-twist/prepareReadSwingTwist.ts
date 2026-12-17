@@ -26,7 +26,9 @@ export function prepareReadSwingTwist(
     prepareSwingTwistAzimuth(basis);
   const clinical: (rig: number | null) => number | null =
     prepareToClinicalAngle(joint.frame?.twist);
-  const component: (rotation: IAutoMovieQuaternion) => IAutoMovieQuaternion | null =
+  const component: (
+    rotation: IAutoMovieQuaternion,
+  ) => IAutoMovieQuaternion | null =
     prepareSwingTwistProjection(basis.u);
   return (q: IAutoMovieQuaternion): IAutoMovieSwingTwistRange.IReading => {
     const unit: IAutoMovieQuaternion = normalize(q);

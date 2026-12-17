@@ -27,7 +27,9 @@ export function planHumanTravel<Instant extends string>(
   const end: number = props.phases.time(props.end);
   // The bound route was measured at the action's opening. A later departure
   // reads all target and support frames again at the actual step time.
-  const prior: IHumanTravelOpening | undefined = start === 0 ? opening : undefined;
+  const prior: IHumanTravelOpening | undefined = start === 0
+    ? opening
+    : undefined;
   let errors: readonly IAutoMovieMotionError[] | undefined;
   let warnings: readonly IAutoMovieMotionError[] | undefined;
   let plan: IHumanPlan;
@@ -36,11 +38,14 @@ export function planHumanTravel<Instant extends string>(
     plan = prior.fixed.plan;
     complete = prior.fixed.complete;
   } else {
-    const walked: ReturnType<ReturnType<typeof prepareRouted>> = prepareRouted(context, props)(start);
+    const walked: ReturnType<ReturnType<typeof prepareRouted>> = prepareRouted(context, props)(
+      start,
+    );
     if (walked.warnings?.length)
       warnings = newTravelFindings(walked.warnings, prior?.measured.warnings);
     if (!walked.success) {
-      errors = newTravelFindings(walked.errors, prior?.measured.success === false ? prior.measured.errors : undefined);
+      errors =
+        newTravelFindings(walked.errors, prior?.measured.success === false ? prior.measured.errors : undefined);
       if (walked.value === null)
         return { success: false, value: null, errors, ...(warnings?.length && { warnings }) };
     }

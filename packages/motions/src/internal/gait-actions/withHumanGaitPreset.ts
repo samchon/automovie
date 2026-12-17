@@ -7,5 +7,8 @@ export function withHumanGaitPreset<Params extends object, Preset extends object
   context: IAutoMovieMotionHumanActionContext<Params>,
   preset: Preset,
 ): IAutoMovieMotionHumanActionContext<Omit<Params, keyof Preset> & Preset> {
-  return preserveHumanSettlement(context, { ...context, params: { ...context.params, ...preset } });
+  return preserveHumanSettlement(context, {
+    ...context,
+    params: { ...context.params, ...preset },
+  });
 }

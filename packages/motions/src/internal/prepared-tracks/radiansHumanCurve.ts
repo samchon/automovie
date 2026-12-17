@@ -8,7 +8,10 @@ import { encodeHumanRadians } from "./encodeHumanRadians";
 export function radiansHumanCurve(
   curve: IAutoMovieMotionHumanPreparedCurve,
 ): IAutoMovieMotionHumanPreparedCurve {
-  const encoded: IAutoMovieMotionHumanPreparedCurve | null = encodeHumanRadians(curve);
-  if (encoded === null) throw new Error("Unrepresentable generated radian curve");
+  const encoded: IAutoMovieMotionHumanPreparedCurve | null = encodeHumanRadians(
+    curve,
+  );
+  if (encoded === null)
+    throw new Error("Unrepresentable generated radian curve");
   return encoded;
 }

@@ -1,6 +1,9 @@
 import type { PrepareSplitForkSkinField } from "./PrepareSplitForkSkinField";
 
-export function prepareSplitForkSkinMultiply(a: PrepareSplitForkSkinField, b: PrepareSplitForkSkinField): PrepareSplitForkSkinField {
+export function prepareSplitForkSkinMultiply(
+  a: PrepareSplitForkSkinField,
+  b: PrepareSplitForkSkinField,
+): PrepareSplitForkSkinField {
   return [
     a[0] * b[0],
     a[0] * b[1] + a[1] * b[0],

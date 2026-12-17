@@ -20,7 +20,9 @@ export function supportWalkCadence(
   duration: number,
 ): IAutoMovieResult<Pick<IAutoMovieMotionHumanStep.IMeasureLocomote, "stride" | "entrain" | "lead">, IAutoMovieMotionError, null> {
   const params = context.params as IAutoMovieMotionHumanCoupled.ISupportedWalk | IAutoMovieMotionHumanCoupled.ISupportingWalk;
-  const subjects = "of" in params ? [params.of, params.beside] : [params.helper, params.second];
+  const subjects = "of" in params
+    ? [params.of, params.beside]
+    : [params.helper, params.second];
   const own = context.body.measure.hipHeight;
   const hips: number[] = [own];
   for (const subject of subjects) {
@@ -30,7 +32,9 @@ export function supportWalkCadence(
   }
   const distance: number = SUPPORT_WALK_SPEED * duration;
   function nominal(hip: number): number {
-    const froude = SUPPORT_WALK_SPEED ** 2 / (AutoMovieCoreGravity.STANDARD * hip);
+    const froude = SUPPORT_WALK_SPEED ** 2 /
+      (AutoMovieCoreGravity.STANDARD *
+      hip);
     return hip * walkWalking(froude).step(froude);
   }
   const count = Math.max(1, ...hips.map((hip) =>

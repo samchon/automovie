@@ -25,7 +25,10 @@ export function prepareHumanObjectPoint(
   const articulated: IHumanObjectPointReader["articulated"] =
     read === undefined
       ? undefined
-      : (travel: Readonly<Record<string, number>>, report?: (finding: IAutoMovieArchetypeError) => void): IHumanObjectPointResult => {
+      : (
+        travel: Readonly<Record<string, number>>,
+        report?: (finding: IAutoMovieArchetypeError) => void,
+      ): IHumanObjectPointResult => {
           const found: IAutoMovieAffordance | undefined = read(travel, report);
           if (found === undefined) return rest;
           return {

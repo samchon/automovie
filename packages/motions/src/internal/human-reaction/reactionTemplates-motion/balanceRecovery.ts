@@ -8,9 +8,9 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
+import { AutoMovieMotionHumanStep } from "../../../primitives/human/authoring/foot/AutoMovieMotionHumanStep";
 import type { AutoMovieMotionHumanAuthoring } from "../../../primitives/human/authoring/pose/AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanPhases } from "../../../primitives/human/authoring/timing/AutoMovieMotionHumanPhases";
-import { AutoMovieMotionHumanStep } from "../../../primitives/human/authoring/foot/AutoMovieMotionHumanStep";
 import type {
   AutoMovieMotionHumanReaction,
 } from "../../../templates/expression/reaction/AutoMovieMotionHumanReaction";
@@ -18,9 +18,9 @@ import { defineHumanCuts } from "../../action-cuts/defineHumanCuts";
 import { admitHumanEntryBase } from "../../action-entry/admitHumanEntryBase";
 import { admitHumanEntryPlanted } from "../../action-entry/admitHumanEntryPlanted";
 import { admitHumanNumericRange } from "../../human-refusal-diagnostics/admitHumanNumericRange";
+import { prepareHumanEnteredWithTail } from "../../part-composition/prepareHumanEnteredWithTail";
 import { withContactWarnings } from "../../partner-contact/withContactWarnings";
 import { BALANCE_RECOVERY } from "./BALANCE_RECOVERY";
-import { prepareHumanEnteredWithTail } from "../../part-composition/prepareHumanEnteredWithTail";
 import type { BalanceRecoveryInstant } from "./BalanceRecoveryInstant";
 
 /**
@@ -99,7 +99,8 @@ export function balanceRecovery(
   }
   const captured: typeof capture.value = capture.value;
   const end: number = captured?.events.at(-1)?.time ?? phases.time("disturbed");
-  if (end <= 0) return withContactWarnings({ ...capture, value: null }, schedule);
+  if (end <= 0)
+    return withContactWarnings({ ...capture, value: null }, schedule);
   const prefix: typeof phases = {
     ...phases,
     end,
@@ -114,7 +115,9 @@ export function balanceRecovery(
         {
           ...captured,
           contacts: captured.contacts.map(
-            (contact: IAutoMovieMotionHumanPreparedContact): IAutoMovieMotionHumanPreparedContact => ({
+            (
+              contact: IAutoMovieMotionHumanPreparedContact,
+            ): IAutoMovieMotionHumanPreparedContact => ({
               ...contact,
               start: (contact.start * phases.end) / end,
               end: (contact.end * phases.end) / end,

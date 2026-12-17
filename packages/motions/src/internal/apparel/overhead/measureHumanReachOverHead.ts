@@ -19,7 +19,8 @@ export function measureHumanReachOverHead(
   props: HumanOverHeadInput,
 ): IAutoMovieResult<IAutoMovieMotionHumanReach.IOverHeadMeasure, IAutoMovieMotionError, null> {
   if ("type" in props) return measureHumanReachNeckLoop(context, props);
-  if (props.direction === "off") return measureHumanReachRemoveHelmet(context, props);
+  if (props.direction === "off")
+    return measureHumanReachRemoveHelmet(context, props);
   const prepared: ReturnType<typeof prepareRoute> = prepareRoute(
     context,
     props,

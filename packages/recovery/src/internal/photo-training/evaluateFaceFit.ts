@@ -1,4 +1,7 @@
-import { correctFaceSpans, type IFaceModel } from "../photo-runtime/face-fit/faceModel";
+import {
+  correctFaceSpans,
+  type IFaceModel,
+} from "../photo-runtime/face-fit/faceModel";
 import { FACE_AXES } from "../photo-runtime/face-fit/faceProjection";
 import type { IFaceSample } from "./IFaceSample";
 
@@ -20,7 +23,10 @@ export function evaluateFaceFit(model: IFaceModel, samples: IFaceSample[]) {
   }
   const mm = (total: number): number => 1000 * total / samples.length;
   return {
-    count: samples.length, applied, projected: projected.map(mm),
-    average: average.map(mm), fitted: fitted.map(mm),
+    count: samples.length,
+    applied,
+    projected: projected.map(mm),
+    average: average.map(mm),
+    fitted: fitted.map(mm),
   };
 }

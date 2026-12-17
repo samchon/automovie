@@ -72,7 +72,10 @@ export function draftDrawingLines(
   // last one drafted stands for them.
   const lines: IAutoMovieDrawingLine[] = [];
   for (const line of drafted.sort(compareLines))
-    if (lines.length !== 0 && compareLines(lines[lines.length - 1]!, line) === 0)
+    if (
+      lines.length !== 0 &&
+      compareLines(lines[lines.length - 1]!, line) === 0
+    )
       lines[lines.length - 1] = line;
     else lines.push(line);
   return {

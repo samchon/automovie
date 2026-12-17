@@ -4,8 +4,8 @@ import type {
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
-import { countMotionWork } from "./countMotionWork";
 import type { MotionTrace } from "./MotionTrace";
+import { countMotionWork } from "./countMotionWork";
 
 /** Attribute every transform evaluation, including an internal composition read, to its producer. */
 export function traceMotionFrame(

@@ -1,6 +1,6 @@
 import type { IAutoMovieVector3 } from "../../../geometry/primitive/IAutoMovieVector3";
-import type { AutoMovieHumanSex } from "../../../human/parameters/AutoMovieHumanSex";
 import type { AutoMovieHumanSide } from "../../../human/anatomy/AutoMovieHumanSide";
+import type { AutoMovieHumanSex } from "../../../human/parameters/AutoMovieHumanSex";
 import type { IAutoMoviePhysicalProfile } from "../../../physics/IAutoMoviePhysicalProfile";
 import type { IAutoMovieClampPose } from "../../../pose/IAutoMovieClampPose";
 import type { IAutoMovieHumanoidSurfaces } from "../../../pose/IAutoMovieHumanoidSurfaces";
@@ -12,11 +12,11 @@ import type { AutoMovieHumanoidBone } from "../../../skeleton/AutoMovieHumanoidB
 import type { IAutoMovieBodyMeasure } from "../../../skeleton/IAutoMovieBodyMeasure";
 import type { IAutoMovieBone } from "../../../skeleton/IAutoMovieBone";
 import type { IAutoMovieSkeleton } from "../../../skeleton/IAutoMovieSkeleton";
+import type { IAutoMoviePrepareChainConstants } from "../../chain/IAutoMoviePrepareChainConstants";
 import type { IAutoMovieMotionHumanAuditTangleModel } from "../audit/IAutoMovieMotionHumanAuditTangleModel";
 import type { IAutoMovieMotionHumanColliders } from "../templates/interaction/IAutoMovieMotionHumanColliders";
-import type { IAutoMovieMotionHumanLimbReads } from "./IAutoMovieMotionHumanLimbReads";
 import type { IAutoMovieMotionHumanStandUpright } from "../templates/locomotion/IAutoMovieMotionHumanStandUpright";
-import type { IAutoMoviePrepareChainConstants } from "../../chain/IAutoMoviePrepareChainConstants";
+import type { IAutoMovieMotionHumanLimbReads } from "./IAutoMovieMotionHumanLimbReads";
 
 /**
  * A performer's body as motion laws read it: the canonical VRM rig and its

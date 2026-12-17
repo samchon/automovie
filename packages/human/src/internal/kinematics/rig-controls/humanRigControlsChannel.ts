@@ -7,7 +7,9 @@ import { humanRigControlsIsChannel } from "./humanRigControlsIsChannel";
  * clinical degrees. Use millimetreBounds for the separate jaw distances.
  * Throws for an unregistered angular path.
  */
-export function humanRigControlsChannel(value: string): AutoMovieHumanPoseDegreeChannel {
+export function humanRigControlsChannel(
+  value: string,
+): AutoMovieHumanPoseDegreeChannel {
   if (!humanRigControlsIsChannel(value))
     throw new Error(`Unknown Human degree channel: ${value}`);
   return value;

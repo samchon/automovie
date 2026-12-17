@@ -109,7 +109,8 @@ export function prepareHumanArmTrajectoryWaypoint(
           const dy: number = py - shape.centre.y;
           const dz: number = pz - shape.centre.z;
           const limit: number = shape.radius + cutoff;
-          if (limit >= 0 && dx * dx + dy * dy + dz * dz > limit * limit) continue;
+          if (limit >= 0 && dx * dx + dy * dy + dz * dz > limit * limit)
+            continue;
           const d: number = AutoMovieCorePhysics.preparePhysicalShapeSegmentDistance(
             shape.shape,
           )(shape.pose)(site.point, site.point);

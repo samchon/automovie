@@ -17,7 +17,9 @@ export function prepareHumanRangeLean(): (
   const end: number = HUMAN_REACH_LEAN_LIMIT;
   const check: ReturnType<typeof prepareHumanRangeChecked> =
     prepareHumanRangeChecked(end, "the trunk's lean");
-  return (input: IAutoMovieMotionHumanRange.Amount): ReturnType<typeof humanRangeShareOf> => {
+  return (
+    input: IAutoMovieMotionHumanRange.Amount,
+  ): ReturnType<typeof humanRangeShareOf> => {
     const amount: IAutoMovieMotionHumanRange.IAmountSource =
       humanRangeAdmitAmount(input);
     if (amount.type === "explicit") return check(amount);

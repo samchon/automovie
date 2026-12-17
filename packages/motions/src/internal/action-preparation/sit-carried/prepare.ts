@@ -62,9 +62,15 @@ export function prepare(
     film: number,
     carrier: IAutoMovieRigidTransform,
   ) => IAutoMovieRigidTransform | undefined {
-    const site: ReturnType<typeof prepareCarriedSite> = prepareCarriedSite(read, id);
+    const site: ReturnType<typeof prepareCarriedSite> = prepareCarriedSite(
+      read,
+      id,
+    );
     if (site !== undefined)
-      return (film: number, carrier: IAutoMovieRigidTransform): IAutoMovieRigidTransform | undefined =>
+      return (
+        film: number,
+        carrier: IAutoMovieRigidTransform,
+      ): IAutoMovieRigidTransform | undefined =>
         readSupportObservation(context, site(film, carrier)) ?? undefined;
     const at:
       | ReturnType<NonNullable<IAutoMovieMotionHumanProp["point"]>>
@@ -79,7 +85,10 @@ export function prepare(
       );
       return point === undefined
         ? undefined
-        : { position: point.point, rotation: point.rotation ?? carrier.rotation };
+        : {
+            position: point.point,
+            rotation: point.rotation ?? carrier.rotation,
+          };
     };
   }
   const seatId: string | undefined = seat.point;
@@ -149,7 +158,9 @@ export function prepare(
       ? read.frame(film)
       : (sample.frame ??= read.frame(film));
     const posture: IAutoMovieMotionHumanPosture =
-      source === anchored && held !== undefined ? held(now) : carry(source)(now);
+      source === anchored && held !== undefined
+        ? held(now)
+        : carry(source)(now);
     for (const { side, grounded, part } of feet) {
       const left: boolean = side === "left";
       const raw: IAutoMovieHumanLimbGoal | undefined = left
@@ -165,10 +176,7 @@ export function prepare(
         continue;
       }
       if (part === undefined || clamped < part.release) continue;
-      const target: IAutoMovieRigidTransform | undefined = part.at(
-        film,
-        now,
-      );
+      const target: IAutoMovieRigidTransform | undefined = part.at(film, now);
       if (target === undefined) continue;
       const bearing: boolean = clamped >= part.bearing;
       const fromWorld: boolean = part.fromFloor && !bearing;

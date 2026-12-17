@@ -119,7 +119,9 @@ export function planClearedPickUpGrasp(
   const later: IAutoMovieMotionError[] = attempts
     .slice(1)
     .flatMap(
-      (attempt: ReturnType<typeof planPickUpGrasp>): readonly IAutoMovieMotionError[] =>
+      (
+        attempt: ReturnType<typeof planPickUpGrasp>,
+      ): readonly IAutoMovieMotionError[] =>
         attempt.success ? [] : attempt.errors,
     );
   return later.length === 0

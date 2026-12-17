@@ -218,7 +218,9 @@ export namespace AutoMovieMotionHumanFoot {
    * @param rotation The foot's world rotation from rest.
    * @returns Its heading, pitch and roll, degrees.
    */
-  export function attitude(rotation: IAutoMovieQuaternion): IAutoMovieMotionHumanFoot.IAttitude {
+  export function attitude(
+    rotation: IAutoMovieQuaternion,
+  ): IAutoMovieMotionHumanFoot.IAttitude {
     return footAttitude(rotation);
   }
 

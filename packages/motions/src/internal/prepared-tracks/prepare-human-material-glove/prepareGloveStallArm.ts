@@ -19,7 +19,9 @@ export function prepareGloveStallArm(
 ): IAutoMovieMotionHumanPreparedJoint[] {
   const { upper, lower, effector } = body.chains[track.limb]!.chain;
   const poses: IAutoMovieMotionHumanPosture[] = times.map(read);
-  return [upper, lower, effector].map((bone): IAutoMovieMotionHumanPreparedJoint =>
+  return [upper, lower, effector].map((
+    bone,
+  ): IAutoMovieMotionHumanPreparedJoint =>
     prepareHumanJointTrack({
       bone, start: 0, end, blend: "replace",
       angles: times.map((time, index): AutoMovieCoreMotionKeyCurve.IVectorKey =>

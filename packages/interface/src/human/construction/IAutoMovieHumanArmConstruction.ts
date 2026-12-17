@@ -1,6 +1,6 @@
 import type { AutoMovieVector3Tuple } from "../../geometry/primitive/AutoMovieVector3Tuple";
-import type { IAutoMovieHumanDigitCentreLine } from "../limb/IAutoMovieHumanDigitCentreLine";
 import type { IAutoMovieHumanHandMeasures } from "../anthropometry/IAutoMovieHumanHandMeasures";
+import type { IAutoMovieHumanDigitCentreLine } from "../limb/IAutoMovieHumanDigitCentreLine";
 
 /** Arm construction inputs and the bones an arm is built on. */
 export namespace IAutoMovieHumanArmConstruction {

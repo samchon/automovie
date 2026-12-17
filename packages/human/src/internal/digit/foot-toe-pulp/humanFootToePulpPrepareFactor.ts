@@ -7,7 +7,11 @@ import { humanMonotoneCubicPrepareInterpolate } from "../../loft-curves/monotone
  * @param index Which toe, 0 for the hallux.
  * @returns The factor by ratio along the line from the metatarsal head.
  */
-export function humanFootToePulpPrepareFactor(index: number): (ratio: number) => number {
+export function humanFootToePulpPrepareFactor(
+  index: number,
+): (
+  ratio: number,
+) => number {
   const pulp: number = HUMAN_FOOT_PRIOR_PRIOR.toes[index]!.pulp;
 
   return humanMonotoneCubicPrepareInterpolate([

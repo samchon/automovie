@@ -71,13 +71,17 @@ export function stretchSelfContactVerdicts(
     const bones: IAutoMovieResolvedBones = shown.bones!;
     const position = (bone: AutoMovieHumanoidBone): IAutoMovieVector3 => bones[AutoMovieCoreBoneIndex[bone]]!.worldPosition;
     if (kind === "crossBody") {
-      separation = Math.max(separation, AutoMovieCoreVector3.distance(leftPalm(bones).point, elbow(bones).point));
-      reach = Math.min(reach, position("rightHand").x - position("leftUpperArm").x);
+      separation =
+        Math.max(separation, AutoMovieCoreVector3.distance(leftPalm(bones).point, elbow(bones).point));
+      reach =
+        Math.min(reach, position("rightHand").x - position("leftUpperArm").x);
       continue;
     }
     const right = rightPalm(bones);
     const contact = kind === "tree" ? sole(bones) : right;
-    const distance: number = Math.min(...colliders(bones).flatMap(({ pose, prepared }) =>
+    const distance: number = Math.min(...colliders(bones).flatMap((
+      { pose, prepared },
+    ) =>
       prepared.map((bind) => bind(pose)(contact.point, contact.point)),
     ));
     separation = Math.max(separation, Math.abs(distance));
@@ -92,19 +96,25 @@ export function stretchSelfContactVerdicts(
         ankle,
         knee,
       );
-      ankleDistance = Math.max(ankleDistance, AutoMovieCoreVector3.distance(contact.point, ankle));
-      reach = Math.min(reach, 180 - AutoMovieCoreVector3.angleBetween(thigh, shank) * 180 / Math.PI);
+      ankleDistance =
+        Math.max(ankleDistance, AutoMovieCoreVector3.distance(contact.point, ankle));
+      reach =
+        Math.min(reach, 180 - AutoMovieCoreVector3.angleBetween(thigh, shank) * 180 / Math.PI);
       continue;
     }
     const medial: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
       bones[AutoMovieCoreBoneIndex.leftLowerLeg]!.worldRotation,
       { x: -1, y: 0, z: 0 },
     );
-    angle = Math.max(angle, 180 - AutoMovieCoreVector3.angleBetween(contact.normal, medial) * 180 / Math.PI);
-    palms = Math.max(palms, AutoMovieCoreVector3.distance(leftPalm(bones).point, right.point));
+    angle =
+      Math.max(angle, 180 - AutoMovieCoreVector3.angleBetween(contact.normal, medial) * 180 / Math.PI);
+    palms =
+      Math.max(palms, AutoMovieCoreVector3.distance(leftPalm(bones).point, right.point));
     const chest = sternum(bones);
-    reach = Math.min(reach, AutoMovieCoreVector3.dot(AutoMovieCoreVector3.subtract(right.point, chest.point), chest.normal));
-    outward = Math.min(outward, position("rightUpperLeg").x - position("rightLowerLeg").x);
+    reach =
+      Math.min(reach, AutoMovieCoreVector3.dot(AutoMovieCoreVector3.subtract(right.point, chest.point), chest.normal));
+    outward =
+      Math.min(outward, position("rightUpperLeg").x - position("rightLowerLeg").x);
   }
   const site: number = AutoMovieCoreFilmTolerance.SITE;
   if (kind === "crossBody") return { ...displayed, value: [

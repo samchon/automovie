@@ -179,7 +179,12 @@ export function createAircraft(
   }
   const noseFloor: number =
     bottom +
-    ((axis - COWL_HALF_HEIGHT - bottom) * (WHEELBASE - firewall)) / (propeller - firewall);
+    ((axis -
+      COWL_HALF_HEIGHT -
+      bottom) *
+      (WHEELBASE -
+      firewall)) / (propeller -
+      firewall);
   builder.rod(
     "nose-gear-leg",
     GEAR_LEG_RADIUS,

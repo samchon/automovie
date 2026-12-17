@@ -7,12 +7,14 @@ import type {
 
 import { powBinary64 } from "../binary64/binary64Operations";
 import type { IRayHierarchy } from "../spatial-search/IRayHierarchy";
-import { assertRayTrial } from "./assertRayTrial";
 import type { IPreparedBoxRay } from "./IPreparedBoxRay";
+import { assertRayTrial } from "./assertRayTrial";
 import { prepareBoxRay } from "./prepareBoxRay";
 
 /** Share leaf tests across visibility, nearest and exhaustive queries. */
-export function castRayHierarchy(tree: IRayHierarchy): IAutoMovieDetailedMeshRayCaster {
+export function castRayHierarchy(
+  tree: IRayHierarchy,
+): IAutoMovieDetailedMeshRayCaster {
   const count: number = tree.order.length;
   const { box, leftChild, rightChild, first, span, order, corner, indices } = tree;
   // A median split halves the range rounded up. Depth-first traversal needs
@@ -28,13 +30,22 @@ export function castRayHierarchy(tree: IRayHierarchy): IAutoMovieDetailedMeshRay
     hits?: IAutoMovieDetailedMeshRayHit[],
   ): IAutoMovieMeshRayHit | IAutoMovieDetailedMeshRayHit | null {
     const minimumTravel: number = minimum === undefined ? 0 : minimum;
-    const ray: IPreparedBoxRay = prepareBoxRay(origin, direction, maximum, minimum);
+    const ray: IPreparedBoxRay = prepareBoxRay(
+      origin,
+      direction,
+      maximum,
+      minimum,
+    );
     const { dx, dy, dz, entry }: IPreparedBoxRay = ray;
     const excluded: ReadonlySet<number> | undefined =
       options?.excludedTriangles;
     if (excluded !== undefined)
       for (const triangle of excluded)
-        if (!Number.isSafeInteger(triangle) || triangle < 0 || triangle >= count)
+        if (
+          !Number.isSafeInteger(triangle) ||
+          triangle < 0 ||
+          triangle >= count
+        )
           throw new Error(
             "Ray exclusions must address original triangles of this mesh.",
           );
@@ -47,8 +58,12 @@ export function castRayHierarchy(tree: IRayHierarchy): IAutoMovieDetailedMeshRay
     // evaluate a common edge with the same products in opposite order.
     // https://github.com/mmp/pbrt-v3/blob/13d871faae88/src/shapes/triangle.cpp#L198-L250
     const z: number = Math.abs(dx) > Math.abs(dy)
-      ? Math.abs(dx) > Math.abs(dz) ? 0 : 2
-      : Math.abs(dy) > Math.abs(dz) ? 1 : 2;
+      ? Math.abs(dx) > Math.abs(dz)
+        ? 0
+        : 2
+      : Math.abs(dy) > Math.abs(dz)
+        ? 1
+        : 2;
     const x: number = (z + 1) % 3;
     const y: number = (z + 2) % 3;
     const ox: number = x === 0 ? ray.ox : x === 1 ? ray.oy : ray.oz;
@@ -229,7 +244,10 @@ export function castRayHierarchy(tree: IRayHierarchy): IAutoMovieDetailedMeshRay
       const hits: IAutoMovieDetailedMeshRayHit[] = [];
       cast(origin, direction, maximum, minimum, "all", options, hits);
       return hits.sort(
-        (a: IAutoMovieDetailedMeshRayHit, b: IAutoMovieDetailedMeshRayHit): number =>
+        (
+          a: IAutoMovieDetailedMeshRayHit,
+          b: IAutoMovieDetailedMeshRayHit,
+        ): number =>
           a.distance - b.distance || a.triangle - b.triangle,
       );
     },

@@ -50,5 +50,7 @@ export function exactSignedVolume(
     (twiceRemainder === denominator && leading % 2n !== 0n)
   )
     leading++;
-  return (sum < 0n ? -1 : 1) * Number(leading) * powBinary64(2, PRODUCT_GRID + shift);
+  return (sum < 0n ? -1 : 1) *
+    Number(leading) *
+    powBinary64(2, PRODUCT_GRID + shift);
 }

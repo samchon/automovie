@@ -78,10 +78,12 @@ export function prepareHeldThrow(
       },
       point,
     });
-  if (!wrist.success) return withContactWarnings(wrist, tilted, accurate, shifted);
+  if (!wrist.success)
+    return withContactWarnings(wrist, tilted, accurate, shifted);
   const { release, centre }: IAutoMovieMotionHumanCustody.IWristReleaseFrame = wrist.value;
   const aimed: ReturnType<IHeldThrow["target"]> = props.target(deliver.value);
-  if (!aimed.success) return withContactWarnings(aimed, tilted, accurate, shifted, wrist);
+  if (!aimed.success)
+    return withContactWarnings(aimed, tilted, accurate, shifted, wrist);
   const target: IAutoMovieVector3 = aimed.value;
   // The nominal angle clears the line to the target by more than the
   // offset's bound, so the varied angle reaches wherever the nominal does.

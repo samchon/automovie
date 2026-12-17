@@ -1,7 +1,9 @@
 import type { IAutoMovieMotionHumanReach } from "../human/reach/IAutoMovieMotionHumanReach";
 
 /** Fit an arm through a specified contact instant. */
-export interface IAutoMovieMotionHumanPartReachStrike<Instant extends string = string> {
+export interface IAutoMovieMotionHumanPartReachStrike<
+  Instant extends string = string,
+> {
   /** Native operation selected by the declaration. */
   readonly type: "reachStrike";
 

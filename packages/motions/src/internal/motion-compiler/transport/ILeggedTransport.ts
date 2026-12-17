@@ -3,7 +3,10 @@ import type { IAutoMovieMotionLegged } from "@automovie/interface";
 import type { IMotionPoseProjection } from "../IMotionPoseProjection";
 
 /** Private readers of one immutable footfall generation. */
-export interface ILeggedTransport<Gait extends string, Effector extends string> {
+export interface ILeggedTransport<
+  Gait extends string,
+  Effector extends string,
+> {
   /** Read the timing result with the plan operation's diagnostic address. */
   footfalls(): IAutoMovieMotionLegged.IPlanResult<Gait, Effector>;
 

@@ -205,7 +205,11 @@ export function prepareHumanTrunkCrouchCandidate<Instant extends string>(
   const times: IInfluenceKeyTime[] = [...influenceKeyTimes(influence, false), ...early]
     .sort((a: IInfluenceKeyTime, b: IInfluenceKeyTime): number => a.time - b.time)
     .filter(
-      (key: IInfluenceKeyTime, i: number, all: readonly IInfluenceKeyTime[]): boolean =>
+      (
+        key: IInfluenceKeyTime,
+        i: number,
+        all: readonly IInfluenceKeyTime[],
+      ): boolean =>
         i === 0 || key.time > all[i - 1]!.time,
     );
   let keys: ReturnType<typeof prepareHumanTrunkStanceKeys> =
@@ -223,15 +227,24 @@ export function prepareHumanTrunkCrouchCandidate<Instant extends string>(
     // that key's inclination.
     const roomOf: ReturnType<typeof prepareHumanTrunkCrouchRoom> =
       prepareHumanTrunkCrouchRoom(context.body, legs);
-    const weightOf: (t: number) => number = prepareInfluenceKeyWeight(influence);
+    const weightOf: (t: number) => number = prepareInfluenceKeyWeight(
+      influence,
+    );
     function worstOf(
       fit: IHumanTrunkPoseCrouchFit,
       read: readonly IHumanChangeKey[],
     ): { time: number; room: IHumanTrunkCrouchRoom } | undefined {
       let found: { time: number; room: IHumanTrunkCrouchRoom } | undefined;
       for (const key of read) {
-        const room: IHumanTrunkCrouchRoom | undefined = roomOf(key.changed, fit.feet);
-        if (room !== undefined && (found === undefined || room.drop < found.room.drop))
+        const room: IHumanTrunkCrouchRoom | undefined = roomOf(
+          key.changed,
+          fit.feet,
+        );
+        if (
+          room !== undefined &&
+          (found === undefined ||
+          room.drop < found.room.drop)
+        )
           found = { time: key.time, room };
       }
       return found;
@@ -275,7 +288,10 @@ export function prepareHumanTrunkCrouchCandidate<Instant extends string>(
         worst = worstOf(metric, keys.value);
       }
     }
-    if (worst !== undefined && worst.room.drop < -AutoMovieCoreFilmTolerance.REFINEMENT) {
+    if (
+      worst !== undefined &&
+      worst.room.drop < -AutoMovieCoreFilmTolerance.REFINEMENT
+    ) {
       const { depth }: IHumanTrunkPoseCrouchFit = metric;
       const weight: number = weightOf(worst.time);
       const maximum: number = weight > 0

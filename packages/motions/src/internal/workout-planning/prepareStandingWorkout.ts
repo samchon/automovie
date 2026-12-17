@@ -87,11 +87,15 @@ export function prepareStandingWorkout(
           get props(): IAutoMovieMotionHumanPartSupport<string>["props"] {
             return {
               contacts: feet.map(
-                (side: AutoMovieHumanSide): IAutoMovieMotionHumanBase.ISupportContact<string> =>
+                (
+                  side: AutoMovieHumanSide,
+                ): IAutoMovieMotionHumanBase.ISupportContact<string> =>
                   AutoMovieMotionHumanFoot.entryContact(context, side, row.point),
               ),
               keys: keys.map(
-                ({ time, value }: IAutoMovieMotionHumanPhases.IRepeatedKey<IAutoMovieMotionHumanExerciseKey.IKey>): IAutoMovieMotionHumanBase.ISupportKey<string> => ({
+                (
+                  { time, value }: IAutoMovieMotionHumanPhases.IRepeatedKey<IAutoMovieMotionHumanExerciseKey.IKey>,
+                ): IAutoMovieMotionHumanBase.ISupportKey<string> => ({
                   time,
                   posture: value,
                   stop: true,

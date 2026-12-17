@@ -19,7 +19,9 @@ export function alongGrip<Instant extends string>(
   context: IAutoMovieMotionHumanActionContext,
   props: IAutoMovieMotionHumanGrip.IOn<Instant>,
   affordance: IAutoMovieAffordance,
-  frame: (time: number) => IAutoMovieResult<IAutoMovieRigidTransform, IAutoMovieMotionError, null>,
+  frame: (
+    time: number,
+  ) => IAutoMovieResult<IAutoMovieRigidTransform, IAutoMovieMotionError, null>,
   start: number,
   along: number | "nearest",
 ): IAutoMovieResult<number, IAutoMovieMotionError, null> {

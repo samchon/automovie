@@ -73,7 +73,10 @@ export function certifyHumanHandSequence(
   if (pairs.length === 0) return { success: true, value: undefined };
 
   const selected: readonly IAutoMovieMotionHumanColliders.ISegment[] = segments.filter(
-    (_segment: IAutoMovieMotionHumanColliders.ISegment, index: number): boolean => held[index]!,
+    (
+      _segment: IAutoMovieMotionHumanColliders.ISegment,
+      index: number,
+    ): boolean => held[index]!,
   );
   const place: ReturnType<typeof prepareHumanColliderPlacementPlace> = prepareHumanColliderPlacementPlace(
     selected,
@@ -86,7 +89,8 @@ export function certifyHumanHandSequence(
     held,
     rooms: (pose: IAutoMoviePose): number[] => {
       const frames: Partial<Record<AutoMovieHumanoidBone, IAutoMovieRigidTransform>> = {};
-      for (const placed of place(bones(pose))) frames[placed.bone] = placed.pose;
+      for (const placed of place(bones(pose)))
+        frames[placed.bone] = placed.pose;
       return pairs.map(({ part, other, distances }: IPair): number => {
         const a: IAutoMovieRigidTransform = frames[segments[part]!.bone as AutoMovieHumanoidBone]!;
         const b: IAutoMovieRigidTransform = frames[segments[other]!.bone as AutoMovieHumanoidBone]!;

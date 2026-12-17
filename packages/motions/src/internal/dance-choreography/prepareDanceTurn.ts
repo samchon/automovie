@@ -8,21 +8,21 @@ import type {
   IAutoMovieMotionHumanPosture,
 } from "@automovie/interface";
 
+import { AutoMovieMotionHumanGesture } from "../../primitives/human/authoring/gesture/AutoMovieMotionHumanGesture";
 import { AutoMovieMotionHumanAuthoring } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanAuthoring";
+import { AutoMovieMotionHumanPhases } from "../../primitives/human/authoring/timing/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanDefaults } from "../../primitives/human/authoring/variation/AutoMovieMotionHumanDefaults";
 import { AutoMovieMotionHumanDominance } from "../../primitives/human/authoring/variation/AutoMovieMotionHumanDominance";
-import { AutoMovieMotionHumanGesture } from "../../primitives/human/authoring/gesture/AutoMovieMotionHumanGesture";
-import { AutoMovieMotionHumanPhases } from "../../primitives/human/authoring/timing/AutoMovieMotionHumanPhases";
 import type { AutoMovieMotionHumanWorkout } from "../../templates/activity/exercise/AutoMovieMotionHumanWorkout";
 import { defineHumanCuts } from "../action-cuts/defineHumanCuts";
 import { admitHumanEntryBase } from "../action-entry/admitHumanEntryBase";
 import { admitHumanEntryPlanted } from "../action-entry/admitHumanEntryPlanted";
 import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 import { withContactWarnings } from "../partner-contact/withContactWarnings";
-import type { SpinInstant } from "./SpinInstant";
-import type { UnderarmInstant } from "./UnderarmInstant";
 import { REST } from "./REST";
 import { STILL } from "./STILL";
+import type { SpinInstant } from "./SpinInstant";
+import type { UnderarmInstant } from "./UnderarmInstant";
 import { prepareSpin } from "./prepareSpin";
 import { prepareUnderarm } from "./prepareUnderarm";
 
@@ -103,7 +103,9 @@ export function prepareDanceTurn(
   // toward the right pivot is negative.
   const turn: number = (pivot === "right" ? -360 : 360) / count;
   const uses: IAutoMovieMotionHumanDefault.IUse[] = [];
-  function read(key: IAutoMovieMotionHumanDefault.INumericValue["key"]): number {
+  function read(
+    key: IAutoMovieMotionHumanDefault.INumericValue["key"],
+  ): number {
     const numbered: IAutoMovieMotionHumanDefault.INumbered =
       AutoMovieMotionHumanDefaults.number(context, { key });
     uses.push(numbered.use);
@@ -115,7 +117,9 @@ export function prepareDanceTurn(
   const abduction: number = read("dance.carriageAbduction");
   const elbow: number = read("dance.carriageElbow");
   const entry: IAutoMovieMotionHumanPosture["joints"] = context.entry.posture.joints;
-  function carried(sides: readonly AutoMovieHumanSide[]): IAutoMovieMotionHumanPose.Angles {
+  function carried(
+    sides: readonly AutoMovieHumanSide[],
+  ): IAutoMovieMotionHumanPose.Angles {
     const angles: IAutoMovieMotionHumanPose.Angles = {};
     for (const side of sides) {
       const upper: `${AutoMovieHumanSide}UpperArm` = `${side}UpperArm`;
@@ -146,16 +150,36 @@ export function prepareDanceTurn(
         operands: [
           {
             type: "stepShuffle",
-            props: { travel: STILL, first, start: "pivot", end: "turning", count, turn, pivot },
+            props: {
+              travel: STILL,
+              first,
+              start: "pivot",
+              end: "turning",
+              count,
+              turn,
+              pivot,
+            },
           },
           {
             type: "add",
             defaults: uses,
-            props: { start: "start", end: "end", rise: beat, fall: beat, angles: carried(["left", "right"]) },
+            props: {
+              start: "start",
+              end: "end",
+              rise: beat,
+              fall: beat,
+              angles: carried(["left", "right"]),
+            },
           },
           {
             type: "add",
-            props: { start: "start", end: "turned", rise: beat, fall: beat, angles: ahead },
+            props: {
+              start: "start",
+              end: "turned",
+              rise: beat,
+              fall: beat,
+              angles: ahead,
+            },
           },
         ],
         interrupts: defineHumanCuts({
@@ -181,7 +205,8 @@ export function prepareDanceTurn(
       hand: pivot,
       hold: count * beat,
     });
-  if (!prepared.success) return withContactWarnings(prepared, standing, planted);
+  if (!prepared.success)
+    return withContactWarnings(prepared, standing, planted);
   const stroke: IAutoMovieMotionHumanGesture.IPreparedStroke = prepared.value;
   const natural: IAutoMovieMotionHumanPhases<IAutoMovieMotionHumanGesture.Instant> =
     stroke.phases;
@@ -205,7 +230,8 @@ export function prepareDanceTurn(
         { name: "retract", length: span("retract", "end"), fixed: true },
       ],
     });
-  if (!clock.success) return withContactWarnings(clock, standing, planted, prepared);
+  if (!clock.success)
+    return withContactWarnings(clock, standing, planted, prepared);
   const phases: IAutoMovieMotionHumanPhases<UnderarmInstant> = clock.value;
   const value: ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> = prepareUnderarm(context, {
     clocks: [phases],

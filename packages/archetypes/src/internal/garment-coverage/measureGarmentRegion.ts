@@ -41,7 +41,8 @@ export function measureGarmentRegion(
     const vx: number = skin[c]! - skin[a]!;
     const vy: number = skin[c + 1]! - skin[a + 1]!;
     const vz: number = skin[c + 2]! - skin[a + 2]!;
-    return Math.hypot(uy * vz - uz * vy, uz * vx - ux * vz, ux * vy - uy * vx) / 2;
+    return Math.hypot(uy * vz - uz * vy, uz * vx - ux * vz, ux * vy - uy * vx) /
+      2;
   }
   function sum(pairs: readonly number[]): number {
     let total: number = 0;
@@ -68,19 +69,33 @@ export function measureGarmentRegion(
     const hit: IGarmentWitnessHit = hits.get(triangle)!;
     const distance: number | null = hit.distance;
     if (hit.degenerate || distance === null) {
-      failures.push({ triangle, type: hit.degenerate ? "unresolved" : "uncovered", distance: null });
+      failures.push({
+        triangle,
+        type: hit.degenerate ? "unresolved" : "uncovered",
+        distance: null,
+      });
       continue;
     }
     const kinds: Set<GarmentWitnessFailure | "covered" | "concealed"> = new Set();
     hit.owners.forEach((owner: number, j: number): void => {
       const front: boolean = hit.fronts[j]!;
-      kinds.add(owner < 0
-        ? front ? "obstructed" : "concealed"
-        : !listed.has(owner) ? "foreign"
-        : !hit.aligned[j] ? "reversed"
-        : front ? "crossed"
-        : hit.enclosed ? "buried"
-        : distance < minimum ? "tight" : "covered");
+      kinds.add(
+        owner < 0
+          ? front
+            ? "obstructed"
+            : "concealed"
+          : !listed.has(owner)
+            ? "foreign"
+            : !hit.aligned[j]
+              ? "reversed"
+              : front
+                ? "crossed"
+                : hit.enclosed
+                  ? "buried"
+                  : distance < minimum
+                    ? "tight"
+                    : "covered",
+      );
     });
     const kind: GarmentWitnessFailure | "covered" | "concealed" =
       kinds.size === 1 ? [...kinds][0]! : "unresolved";
@@ -108,7 +123,9 @@ export function measureGarmentRegion(
     requiredArea,
     coveredArea,
     uncovered: [...plan.uncovered],
-    openings: plan.openings.map((opening: IGarmentOpening): IGarmentOpening => ({ ...opening })),
+    openings: plan.openings.map(
+      (opening: IGarmentOpening): IGarmentOpening => ({ ...opening }),
+    ),
     witnesses: {
       count: plan.witnesses.length,
       covered,

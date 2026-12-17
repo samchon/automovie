@@ -82,7 +82,9 @@ export function preparePlanPhysicalContactTargets(
     });
     return mapAvailableResult(
       result,
-      (fitted: IAutoMovieSolvePhysicalArticulationTargets.IResult): IAutoMoviePlanPhysicalContactTargets.IResult => {
+      (
+        fitted: IAutoMovieSolvePhysicalArticulationTargets.IResult,
+      ): IAutoMoviePlanPhysicalContactTargets.IResult => {
         const residuals: Map<string, number> = new Map();
         for (const entry of [...prepared.bindings, ...prepared.points])
           residuals.set(entry.id, Math.hypot(...entry.rows.measure(fitted.targets)));

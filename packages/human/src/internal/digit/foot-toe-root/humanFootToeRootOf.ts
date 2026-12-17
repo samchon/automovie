@@ -28,7 +28,10 @@ export function humanFootToeRootOf(
   );
   // Reserve a blend on each side of the first section. If the web reaches
   // the cap, bound its run by the local fillet, never a fixed length in mm.
-  const blend: number = humanSeamUnionWidth(depth(parting), breadth.half(parting));
+  const blend: number = humanSeamUnionWidth(
+    depth(parting),
+    breadth.half(parting),
+  );
   if (!Number.isFinite(cap) || cap <= 0 || !Number.isFinite(parting + blend))
     throw new Error("Toe root requires a finite cleft and positive cap");
   return Math.min(parting + blend, cap - Math.min(blend, cap / 2));

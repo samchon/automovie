@@ -1,5 +1,5 @@
-import type { IAutoMovieMotionOccurrence } from "./IAutoMovieMotionOccurrence";
 import type { IAutoMovieMotionAnimalDraft } from "../entity/animal/IAutoMovieMotionAnimalDraft";
+import type { IAutoMovieMotionOccurrence } from "./IAutoMovieMotionOccurrence";
 
 /** The requested animalDraft result of one command. */
 export interface IAutoMovieMotionAnimalDraftOutput {

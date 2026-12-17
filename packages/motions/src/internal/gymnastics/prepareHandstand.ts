@@ -9,9 +9,9 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanDefaults } from "../../primitives/human/authoring/variation/AutoMovieMotionHumanDefaults";
-import { AutoMovieMotionHumanPhases } from "../../primitives/human/authoring/timing/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanPose } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanPose";
+import { AutoMovieMotionHumanPhases } from "../../primitives/human/authoring/timing/AutoMovieMotionHumanPhases";
+import { AutoMovieMotionHumanDefaults } from "../../primitives/human/authoring/variation/AutoMovieMotionHumanDefaults";
 import { admitHumanNumericRange } from "../human-refusal-diagnostics/admitHumanNumericRange";
 import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import { FEET } from "./FEET";
@@ -124,12 +124,17 @@ export function prepareHandstand(
       prefer: stood,
     },
   ];
-  return withContactWarnings(prepareHandstandSupport(context, {
-    clocks: [phases],
-    operands: [{
-      type: "stanceSupport",
-      props: { stances, ends: { kind: "standing" } },
-      defaults: [entry.use, fold.use],
-    }],
-  }), clock);
+  return withContactWarnings(
+    prepareHandstandSupport(context, {
+      clocks: [phases],
+      operands: [
+        {
+          type: "stanceSupport",
+          props: { stances, ends: { kind: "standing" } },
+          defaults: [entry.use, fold.use],
+        },
+      ],
+    }),
+    clock,
+  );
 }

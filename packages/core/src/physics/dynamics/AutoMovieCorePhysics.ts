@@ -474,8 +474,11 @@ import {
   prepareTrackPhysicalRootSupportTargets as prepareTrackPhysicalRootSupportTargetsInternal,
 } from "../../internal/physical-target-tracking/prepareTrackPhysicalRootSupportTargets";
 import type {
-  AutoMovieCorePhysicalBalanceTypes,
-} from "./AutoMovieCorePhysicalBalanceTypes";
+  AutoMovieCorePhysicsGjkTypes,
+} from "../collision/AutoMovieCorePhysicsGjkTypes";
+import type {
+  AutoMovieCorePhysicsPairDistanceTypes,
+} from "../collision/AutoMovieCorePhysicsPairDistanceTypes";
 import type {
   AutoMovieCorePhysicalJointChart,
 } from "../constraint/AutoMovieCorePhysicalJointChart";
@@ -483,17 +486,14 @@ import type {
   AutoMovieCorePhysicalTargetInterval,
 } from "../constraint/AutoMovieCorePhysicalTargetInterval";
 import type {
+  IAutoMovieCorePhysicalBinding,
+} from "../constraint/IAutoMovieCorePhysicalBinding";
+import type {
   AutoMovieCorePhysicsContactTypes,
 } from "../contact/AutoMovieCorePhysicsContactTypes";
 import type {
   AutoMovieCorePhysicsFaceContactTypes,
 } from "../contact/AutoMovieCorePhysicsFaceContactTypes";
-import type {
-  AutoMovieCorePhysicsGjkTypes,
-} from "../collision/AutoMovieCorePhysicsGjkTypes";
-import type {
-  AutoMovieCorePhysicsPairDistanceTypes,
-} from "../collision/AutoMovieCorePhysicsPairDistanceTypes";
 import type {
   AutoMovieCorePhysicsTrackingTypes,
 } from "../solver/AutoMovieCorePhysicsTrackingTypes";
@@ -501,8 +501,8 @@ import type { AutoMovieCoreXpbdBody } from "../solver/AutoMovieCoreXpbdBody";
 import type { AutoMovieCoreXpbdJoint } from "../solver/AutoMovieCoreXpbdJoint";
 import type { AutoMovieCoreXpbdWorld } from "../solver/AutoMovieCoreXpbdWorld";
 import type {
-  IAutoMovieCorePhysicalBinding,
-} from "../constraint/IAutoMovieCorePhysicalBinding";
+  AutoMovieCorePhysicalBalanceTypes,
+} from "./AutoMovieCorePhysicalBalanceTypes";
 
 /** Neutral contact, mass and support geometry operations. */
 export namespace AutoMovieCorePhysics {

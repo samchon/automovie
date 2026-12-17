@@ -72,7 +72,10 @@ export function readSolidFoldContactChords(
 
   // Both outward normals read in the plane square to the curve: a curve that lies on one wall and within a tolerance of the other is
   // tangent to the second only to that tolerance, and the section's two circles must lie in one plane to meet.
-    function inPlane(n: AutoMovieVector3Tuple, sign: number): AutoMovieVector3Tuple | null {
+    function inPlane(
+      n: AutoMovieVector3Tuple,
+      sign: number,
+    ): AutoMovieVector3Tuple | null {
       return AutoMovieCoreSolidVector.unit(
         AutoMovieCoreSolidVector.scale(
           AutoMovieCoreSolidVector.sub(
@@ -97,7 +100,11 @@ export function readSolidFoldContactChords(
    * One wall in the section: its kept direction, toward the other wall's
    * outward normal, and its curvature toward its own.
    */
-    function wall(j: IAutoMovieSolidSurface.IJet, own: AutoMovieVector3Tuple, other: AutoMovieVector3Tuple): IReadSolidFoldContactChordsChordsWall | null {
+    function wall(
+      j: IAutoMovieSolidSurface.IJet,
+      own: AutoMovieVector3Tuple,
+      other: AutoMovieVector3Tuple,
+    ): IReadSolidFoldContactChordsChordsWall | null {
       const square: AutoMovieVector3Tuple | null = AutoMovieCoreSolidVector.unit(
         AutoMovieCoreSolidVector.cross(own, along),
       );
@@ -175,7 +182,11 @@ export function readSolidFoldContactChords(
     );
     let uh: number = radius * Math.tan(beta / 2);
     let up: number = uh;
-    for (let step: number = 0; step < READ_SOLID_FOLD_CONTACT_CHORDS_STEPS; ++step) {
+    for (
+      let step: number = 0;
+      step < READ_SOLID_FOLD_CONTACT_CHORDS_STEPS;
+      ++step
+    ) {
       const h: { point: AutoMovieVector3Tuple; centre: AutoMovieVector3Tuple; rate: AutoMovieVector3Tuple } = section(
         host,
         uh,
@@ -188,7 +199,10 @@ export function readSolidFoldContactChords(
         h.centre,
         m.centre,
       );
-      if (AutoMovieCoreSolidVector.norm(gap) <= READ_SOLID_FOLD_CONTACT_CHORDS_ROUNDING * radius)
+      if (
+        AutoMovieCoreSolidVector.norm(gap) <=
+        READ_SOLID_FOLD_CONTACT_CHORDS_ROUNDING * radius
+      )
       return uh > 0 && up > 0
         ? { host: AutoMovieCoreSolidVector.norm(h.point), part: AutoMovieCoreSolidVector.norm(m.point) }
         : null;

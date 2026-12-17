@@ -5,10 +5,10 @@ import { preparePhysicalIcpPlannerToStandingDone } from "../../internal/icp-plan
 import { singlePhysicalIcpPlannerSupport } from "../../internal/icp-planner/singlePhysicalIcpPlannerSupport";
 import { standingPhysicalIcpPlanner } from "../../internal/icp-planner/standingPhysicalIcpPlanner";
 import { toPhysicalIcpPlannerStanding } from "../../internal/icp-planner/toPhysicalIcpPlannerStanding";
+import type { AutoMovieCorePhysicalPlanarPolygon } from "../collision/AutoMovieCorePhysicalPlanarPolygon";
 import type { AutoMovieCorePhysicalIcpPlannerCmps } from "./AutoMovieCorePhysicalIcpPlannerCmps";
 import type { AutoMovieCorePhysicalIcpPlannerSegments } from "./AutoMovieCorePhysicalIcpPlannerSegments";
 import type { AutoMovieCorePhysicalIcpPlannerTools } from "./AutoMovieCorePhysicalIcpPlannerTools";
-import type { AutoMovieCorePhysicalPlanarPolygon } from "../collision/AutoMovieCorePhysicalPlanarPolygon";
 
 /**
  * The planner's plans, parameters and builders.

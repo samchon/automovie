@@ -73,7 +73,9 @@ export function validateBuiltConnectorOperation(
           `carriage element "${carriage.element}" does not resolve`,
           carriage.element,
         );
-      else if (connector.elements.length !== 0 && !owned.includes(carriage.element))
+      else if (
+        connector.elements.length !== 0 && !owned.includes(carriage.element)
+      )
         collector.push(
           "type",
           `${carriagePath}.element`,

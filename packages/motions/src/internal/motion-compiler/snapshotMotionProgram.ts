@@ -1,7 +1,10 @@
-import type { IAutoMovieMotionProgram, IAutoMovieMotionProgramError } from "@automovie/interface";
+import type {
+  IAutoMovieMotionProgram,
+  IAutoMovieMotionProgramError,
+} from "@automovie/interface";
 
-import { motionProgramError } from "./motionProgramError";
 import type { IMotionSourceScope } from "./IMotionSourceScope";
+import { motionProgramError } from "./motionProgramError";
 
 /**
  * Copy owned declaration data iteratively, preserving aliases and recursion.
@@ -29,25 +32,50 @@ export function snapshotMotionProgram(
     function gap(last: number): void {
       if (last >= next) {
         incomplete.add(target);
-        errors.push(motionProgramError(
-          `${path}[${next}]`, "", last, `Missing declaration entries ${next} through ${last}.`,
-          "Supply a dense list of declarations.",
-        ));
+        errors.push(
+          motionProgramError(
+            `${path}[${next}]`,
+            "",
+            last,
+            `Missing declaration entries ${next} through ${last}.`,
+            "Supply a dense list of declarations.",
+          ),
+        );
       }
     }
     for (const key of Object.keys(source)) {
       if (array) {
         const index: number = Number(key);
-        if (!Number.isInteger(index) || index < 0 || index >= 0xffffffff || String(index) !== key) continue;
+        if (
+          !Number.isInteger(index) ||
+          index < 0 ||
+          index >= 0xffffffff ||
+          String(index) !== key
+        )
+          continue;
         gap(index - 1);
         next = index + 1;
       }
-      const field: string = array ? `${path}[${key}]` : path.length === 0 ? key : `${path}.${key}`;
-      const entry: PropertyDescriptor = Object.getOwnPropertyDescriptor(source, key)!;
+      const field: string = array
+        ? `${path}[${key}]`
+        : path.length === 0
+          ? key
+          : `${path}.${key}`;
+      const entry: PropertyDescriptor = Object.getOwnPropertyDescriptor(
+        source,
+        key,
+      )!;
       if (!("value" in entry) || typeof entry.value === "function") {
         incomplete.add(target);
-        errors.push(motionProgramError(field, "", key, "This member is a live observation.",
-          "Supply plain data here and bind live inputs separately."));
+        errors.push(
+          motionProgramError(
+            field,
+            "",
+            key,
+            "This member is a live observation.",
+            "Supply plain data here and bind live inputs separately.",
+          ),
+        );
         continue;
       }
       const value: unknown = entry.value;
@@ -57,15 +85,21 @@ export function snapshotMotionProgram(
         if (nested === undefined) {
           const target: object = Array.isArray(value)
             ? []
-            : Object.getPrototypeOf(value) === null ? Object.create(null) : {};
-          if (scope !== undefined && value === scope.source) scope.owned = target;
+            : Object.getPrototypeOf(value) === null
+              ? Object.create(null)
+              : {};
+          if (scope !== undefined && value === scope.source)
+            scope.owned = target;
           nested = { target, path: target === scope?.owned ? "" : field };
           copies.set(value, nested);
         }
         owned = nested.target;
       }
       Object.defineProperty(target, key, {
-        value: owned, configurable: true, enumerable: true, writable: true,
+        value: owned,
+        configurable: true,
+        enumerable: true,
+        writable: true,
       });
     }
     if (Array.isArray(source)) gap(source.length - 1);

@@ -23,7 +23,10 @@ export function prepareHumanReachPartnerClearance(
   context: IAutoMovieMotionHumanActionContext,
   partner: IAutoMovieMotionHumanPerformerReader,
   target: IAutoMovieMotionTargetPerson | undefined,
-  shared?: (time: number, frame: IAutoMovieResolvedBones) => IHumanReachPartnerStation,
+  shared?: (
+    time: number,
+    frame: IAutoMovieResolvedBones,
+  ) => IHumanReachPartnerStation,
 ): IHumanReachPartnerClearance {
   const offset: number = context.offset;
   const read: ReturnType<typeof partner.prepareBones> = partner.prepareBones(
@@ -49,12 +52,18 @@ export function prepareHumanReachPartnerClearance(
     const station: IHumanReachPartnerStation | undefined = stations.get(t);
     if (station?.entering !== undefined) return station.entering;
     entering ??= prepareEnteringFrame(partner.body.tangle);
-    if (station !== undefined) return (station.entering = entering(station.profile));
+    if (station !== undefined)
+      return (station.entering =
+      entering(station.profile));
     placeProbe ??= prepareHumanColliderPlacement(partner.body);
     return entering(placeProbe(read(offset + t)));
   }
   return {
-    refine(goal: IAutoMovieHumanLimbGoal, pairs: readonly IPartnerOverlap[], time?: number): IAutoMovieHumanLimbGoal {
+    refine(
+      goal: IAutoMovieHumanLimbGoal,
+      pairs: readonly IPartnerOverlap[],
+      time?: number,
+    ): IAutoMovieHumanLimbGoal {
       // The already checked goal carries this station's original objects.
       // Never change a placement shared by another clock or elbow trial.
       const head: IPartnerOverlap | undefined = pairs[0];

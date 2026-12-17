@@ -8,7 +8,6 @@ import type {
 
 import { AutoMovieHumanHeadEyeMargin } from "../../generation/head/eye/AutoMovieHumanHeadEyeMargin";
 import { humanBodyLawSurface } from "../../internal/body-anatomy/body-law/humanBodyLawSurface";
-import { registerHumanBodyEyes } from "../../internal/skin-rig/registerHumanBodyEyes";
 import type { IHumanSkinSubStageProfile } from "../../internal/skin-rig/IHumanSkinSubStageProfile";
 import type { IPrepareHumanSkinOptions } from "../../internal/skin-rig/IPrepareHumanSkinOptions";
 import type { IHumanSkinDecodeOptions } from "../../internal/skin-rig/archive/IHumanSkinDecodeOptions";
@@ -20,6 +19,7 @@ import { digestHumanSkin } from "../../internal/skin-rig/archive/digestHumanSkin
 import { digestHumanSkinSpec } from "../../internal/skin-rig/archive/digestHumanSkinSpec";
 import { encodeHumanSkin } from "../../internal/skin-rig/archive/encodeHumanSkin";
 import { prepareHumanSkin } from "../../internal/skin-rig/prepareHumanSkin";
+import { registerHumanBodyEyes } from "../../internal/skin-rig/registerHumanBodyEyes";
 import { registerHumanBodyFace } from "../../internal/skin-rig/registerHumanBodyFace";
 import { registerHumanBodyFrames } from "../../internal/skin-rig/registerHumanBodyFrames";
 import { registerHumanBodyMesh } from "../../internal/skin-rig/registerHumanBodyMesh";
@@ -62,12 +62,18 @@ export namespace AutoMovieHumanPreparedSkin {
   } {
     const plan = AutoMovieHumanHeadEyeMargin.prepareBody(body, detail);
     const lidMargins: Record<string, { anterior: number; posterior: number }> = {};
-    const mesh = bodyMesh(humanBodyLawSurface(body, detail, plan, (owner, anterior, posterior) => {
-      lidMargins[owner] = { anterior, posterior };
-    }));
+    const mesh = bodyMesh(
+      humanBodyLawSurface(body, detail, plan, (owner, anterior, posterior) => {
+        lidMargins[owner] = { anterior, posterior };
+      }),
+    );
     const { frames, leftFrames } = bodyFrames(body.prepared);
     const eyePieces = registerHumanBodyEyes(plan.openings.lids, detail);
-    return { mesh, frames, options: { leftFrames, eyePieces, lidMargins, ...bodyFace(body.prepared) } };
+    return {
+      mesh,
+      frames,
+      options: { leftFrames, eyePieces, lidMargins, ...bodyFace(body.prepared) },
+    };
   }
 
   /**

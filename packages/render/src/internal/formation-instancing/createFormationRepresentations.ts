@@ -52,7 +52,9 @@ export function createFormationRepresentations(
         });
         continue;
       }
-      const reused: IFormationTierRepresentation | undefined = prepared.get(model);
+      const reused: IFormationTierRepresentation | undefined = prepared.get(
+        model,
+      );
       if (reused !== undefined) {
         representations.set(lod.tier, reused);
         continue;

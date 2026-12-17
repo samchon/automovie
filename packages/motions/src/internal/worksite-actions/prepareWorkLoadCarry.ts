@@ -11,5 +11,8 @@ export const prepareWorkLoadCarry: Record<
   ReturnType<typeof AutoMovieMotionCompiler.human<"carry" | "carried">>
 > = {
   entered: compileWorkLoadCarry({ type: "entered", props: {} }, 0),
-  travel: compileWorkLoadCarry({ type: "input", operation: "travel", index: 0 }, 1),
+  travel: compileWorkLoadCarry(
+    { type: "input", operation: "travel", index: 0 },
+    1,
+  ),
 };

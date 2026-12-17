@@ -85,8 +85,13 @@ export function prepareHumanKeyedSelfSupportSeed(
         },
       }).pose;
       for (const joint of pose.joints)
-        if (joint.bone === chain.upper || joint.bone === chain.lower || joint.bone === chain.effector)
-          joints[joint.bone] = [joint.flexion ?? 0, joint.abduction ?? 0, joint.twist ?? 0];
+        if (
+          joint.bone === chain.upper ||
+          joint.bone === chain.lower ||
+          joint.bone === chain.effector
+        )
+          joints[joint.bone] =
+            [joint.flexion ?? 0, joint.abduction ?? 0, joint.twist ?? 0];
     }
     return posture;
   };

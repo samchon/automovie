@@ -23,7 +23,8 @@ export function prepareHumanSurfacePatchTarget(
       ? of
       : { type: "surfacePatch", of, placement: coordinates };
   }
-  if (placement.type === "offset") return { success: true, value: offset(placement) };
+  if (placement.type === "offset")
+    return { success: true, value: offset(placement) };
   const admitted: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange(
     props.axis ?? "placement.radius",
     placement.radius,

@@ -7,7 +7,9 @@ import type { IHumanFastenGeometry as IPrepareHumanFastenGeometryHumanFastenGeom
 import type { IHumanTurningButton as IPrepareHumanHandTurningButtonHumanTurningButton } from "../../fastening/prepare-human-hand-turning-button/IHumanTurningButton";
 
 /** The common pinch geometry at the beginning of a turning stroke. */
-export function turningStroke(turning: IPrepareHumanHandTurningButtonHumanTurningButton): IPrepareHumanFastenGeometryHumanFastenGeometry {
+export function turningStroke(
+  turning: IPrepareHumanHandTurningButtonHumanTurningButton,
+): IPrepareHumanFastenGeometryHumanFastenGeometry {
   return {
     subject: turning.subject,
     articulation: turning.slider,

@@ -48,11 +48,17 @@ export function buildHumanWallScaleProfile(
   }
   const index: number = next < 0 ? sites.length : next;
   const before: AutoMovieVector2Tuple = sites[Math.max(0, index - 1)]![1];
-  const after: AutoMovieVector2Tuple = sites[Math.min(index, sites.length - 1)]![1];
+  const after: AutoMovieVector2Tuple = sites[Math.min(
+    index,
+    sites.length - 1,
+  )]![1];
   if (before[1] === shoulderBreadthRatio && after[1] === shoulderBreadthRatio)
     return depth;
   const anchors: (readonly [number, AutoMovieVector2Tuple])[] = [...sites];
-  anchors.splice(index, 0, [shoulderStationMm, [before[0], shoulderBreadthRatio]]);
+  anchors.splice(index, 0, [
+    shoulderStationMm,
+    [before[0], shoulderBreadthRatio],
+  ]);
   const breadth: AutoMovieHumanNativeScaleProfile.IScale =
     humanNativeScaleProfileCreate(anchors);
   if (before[0] === after[0]) return breadth;

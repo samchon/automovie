@@ -65,7 +65,10 @@ export function prepareFitHumanLimbKey(
   serves: readonly Pick<IHumanLimbKey, "fitted" | "fixedWrist" | "retainFittedWrist" | "freeAnkle">[],
   continueStraight: boolean = false,
   project: typeof prepareProjectHumanLimb = prepareProjectHumanLimb,
-): (key: IHumanLimbKey, index: number) => IAutoMovieResult<IFittedHumanLimbKey, IAutoMovieMotionError, null> {
+): (
+  key: IHumanLimbKey,
+  index: number,
+) => IAutoMovieResult<IFittedHumanLimbKey, IAutoMovieMotionError, null> {
   const { input, limb, body, command }: typeof props = props;
   let refusalGeometry: {
     length: number;
@@ -107,7 +110,11 @@ export function prepareFitHumanLimbKey(
     retaining && side === undefined ? body.chains[limb]!.chain : undefined;
   const leg: ReturnType<typeof preparePoseBones> | undefined = legChain === undefined
     ? undefined
-    : preparePoseBones(body, [legChain.upper, legChain.lower, legChain.effector]);
+    : preparePoseBones(body, [
+        legChain.upper,
+        legChain.lower,
+        legChain.effector,
+      ]);
   const wrist: ReturnType<typeof prepareFrameHumanBone> | undefined = retaining && side !== undefined
     ? prepareFrameHumanBone(body, body.chains[limb]!.chain.effector)
     : undefined;
@@ -118,7 +125,10 @@ export function prepareFitHumanLimbKey(
     continueStraight && ordinary.some(
       (key): boolean => key.retainFittedWrist !== true && key.freeAnkle !== true,
     ) ? prepareStraightLimbSwivel(props) : undefined;
-  return (key: IHumanLimbKey, index: number): IAutoMovieResult<IFittedHumanLimbKey, IAutoMovieMotionError, null> => {
+  return (
+    key: IHumanLimbKey,
+    index: number,
+  ): IAutoMovieResult<IFittedHumanLimbKey, IAutoMovieMotionError, null> => {
     if (input !== undefined && key.frame === undefined)
       return refuseHumanMotion({
         kind: "parameter",
@@ -139,7 +149,9 @@ export function prepareFitHumanLimbKey(
       ? { ...requested, rotation: undefined }
       : requested;
     props.work?.({ kind: "fit", operation: "fitHumanLimb", command });
-    function declined(failure: IAutoMovieResult.IFailure<null, IAutoMovieMotionError>): IAutoMovieResult.IFailure<null, IAutoMovieMotionError> {
+    function declined(
+      failure: IAutoMovieResult.IFailure<null, IAutoMovieMotionError>,
+    ): IAutoMovieResult.IFailure<null, IAutoMovieMotionError> {
       return {
         ...failure,
         errors: failure.errors.map(
@@ -226,10 +238,14 @@ export function prepareFitHumanLimbKey(
       if (seed !== null) {
         props.work?.({ kind: "fit", operation: "fitHumanLimb", command });
         const continued: ReturnType<NonNullable<typeof fit>> = fit!(
-          key.pose, goal, key.placed ?? [], undefined,
+          key.pose,
+          goal,
+          key.placed ?? [],
+          undefined,
           { ...seed, tolerance: AutoMovieCoreRomTolerance },
         );
-        if (!continued.success) return declined(withContactWarnings(continued, tested));
+        if (!continued.success)
+          return declined(withContactWarnings(continued, tested));
         tested = withContactWarnings(continued, tested);
         let candidate: IAutoMovieSeededChainFit = continued.value;
         const anchor: IAutoMovieVector3 = AutoMovieCoreRigidTransform.preparePoint({
@@ -243,11 +259,15 @@ export function prepareFitHumanLimbKey(
             goal.on === undefined && goal.family === undefined) {
           const { rotation } = wrist(body.poseResolution.read(fitted.pose));
           const point: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
-            anchor, AutoMovieCoreQuaternion.rotateVector(rotation, goal.contact),
+            anchor,
+            AutoMovieCoreQuaternion.rotateVector(rotation, goal.contact),
           );
           props.work?.({ kind: "fit", operation: "fitHumanLimb", command });
           const pivot: ReturnType<NonNullable<typeof fit>> = fit!(
-            key.pose, { ...goal, point, rotation }, key.placed ?? [], undefined,
+            key.pose,
+            { ...goal, point, rotation },
+            key.placed ?? [],
+            undefined,
             { ...seed, tolerance: AutoMovieCoreRomTolerance },
           );
           if (pivot.success && pivot.value.seed !== null &&
@@ -260,7 +280,9 @@ export function prepareFitHumanLimbKey(
         }
         if (candidate.seed !== null) {
           const frame = wrist(body.poseResolution.read(candidate.pose));
-          const point = AutoMovieCoreRigidTransform.preparePoint(frame)(goal.contact);
+          const point = AutoMovieCoreRigidTransform.preparePoint(frame)(
+            goal.contact,
+          );
           if (AutoMovieCoreVector3.distance(anchor, point) <=
               (key.contactTolerance ?? AutoMovieCoreFilmTolerance.REFINEMENT)) {
             fitted = candidate;
@@ -281,7 +303,9 @@ export function prepareFitHumanLimbKey(
           ...tested,
           value: {
             ...seed,
-            continueSwivel: (swivel: number): IAutoMovieResult<IFittedHumanLimbKey, IAutoMovieMotionError, null> => {
+            continueSwivel: (
+              swivel: number,
+            ): IAutoMovieResult<IFittedHumanLimbKey, IAutoMovieMotionError, null> => {
               const near: IAutoMovieSwivelNear | undefined = continued(swivel);
               if (near === undefined) return { success: true, value: seed };
               props.work?.({ kind: "fit", operation: "fitHumanLimb", command });
@@ -311,25 +335,40 @@ export function prepareFitHumanLimbKey(
         let continueShin: IFittedHumanLimbKey["continueShin"];
         if (key.shinShare !== undefined) {
           const share: number = key.shinShare;
-          const mark: IAutoMovieVector3 = readHumanLimbPoint(goal.bend, goal.point, share);
+          const mark: IAutoMovieVector3 = readHumanLimbPoint(
+            goal.bend,
+            goal.point,
+            share,
+          );
           function miss(bones: IAutoMovieResolvedBones): number {
-            return AutoMovieCoreVector3.distance(mark, readHumanLimbPoint(
-              bones[lower]!.worldPosition, bones[end]!.worldPosition, share,
-            ));
+            return AutoMovieCoreVector3.distance(
+              mark,
+              readHumanLimbPoint(
+                bones[lower]!.worldPosition,
+                bones[end]!.worldPosition,
+                share,
+              ),
+            );
           }
           const gap: number = miss(shown);
           if (gap > AutoMovieCoreFilmTolerance.REFINEMENT) {
             let remaining: number = gap;
             const hip: IAutoMovieVector3 = shown[AutoMovieCoreBoneIndex[legChain.upper]]!.worldPosition;
             const candidate: IAutoMovieHumanLimbGoal | undefined = projectHumanShin(
-              goal, hip, mark, shown[lower]!.worldPosition, share,
+              goal,
+              hip,
+              mark,
+              shown[lower]!.worldPosition,
+              share,
             );
             if (candidate !== undefined) {
               props.work?.({ kind: "fit", operation: "fitHumanLimb", command });
               const retry: ReturnType<NonNullable<typeof fit>> =
                 fit!(key.pose, candidate, key.placed ?? []);
               if (retry.success && retry.value.seed !== null) {
-                const alternative: IAutoMovieResolvedBones = leg(retry.value.pose);
+                const alternative: IAutoMovieResolvedBones = leg(
+                  retry.value.pose,
+                );
                 const residual: number = miss(alternative);
                 if (residual < gap) {
                   remaining = residual;
@@ -339,7 +378,10 @@ export function prepareFitHumanLimbKey(
                 }
               }
             }
-            if (key.frame === undefined && remaining > AutoMovieCoreFilmTolerance.REFINEMENT) {
+            if (
+              key.frame === undefined &&
+              remaining > AutoMovieCoreFilmTolerance.REFINEMENT
+            ) {
               continueShin = (
                 adjacent: NonNullable<IFittedHumanLimbKey["shin"]>,
               ): ReturnType<NonNullable<IFittedHumanLimbKey["continueShin"]>> => {
@@ -354,7 +396,8 @@ export function prepareFitHumanLimbKey(
                 if (!continued.success) return undefined;
                 const trial: IAutoMovieSeededChainFit = continued.value;
                 if (trial.seed === null || trial.seed.branch !== adjacent.seed.branch ||
-                    trial.seed.vanished || trial.seed.unreached || (trial.value?.overshoot ?? 0) > 0)
+                    trial.seed.vanished || trial.seed.unreached || (trial.value?.overshoot ??
+                      0) > 0)
                   return undefined;
                 const actual: IAutoMovieResolvedBones = leg(trial.pose);
                 if (miss(actual) >= remaining) return undefined;
@@ -371,7 +414,9 @@ export function prepareFitHumanLimbKey(
           }
         }
         const knee: IAutoMovieVector3 = shown[lower]!.worldPosition;
-        const ankle: IAutoMovieRigidTransform = AutoMovieCoreRigidTransform.bone(shown[end]!);
+        const ankle: IAutoMovieRigidTransform = AutoMovieCoreRigidTransform.bone(
+          shown[end]!,
+        );
         // Both frame conversions use the same inverse after the final
         // fit callback. The next key may carry a different live frame.
         const frame: IAutoMovieRigidTransform | undefined = key.frame;
@@ -486,7 +531,9 @@ export function prepareFitHumanLimbKey(
       };
     }
     const { length, upper }: typeof refusalGeometry = refusalGeometry;
-    const root: IAutoMovieVector3 = upper(body.poseResolution.read(key.pose)).position;
+    const root: IAutoMovieVector3 = upper(
+      body.poseResolution.read(key.pose),
+    ).position;
     const apart: number = AutoMovieCoreVector3.distance(root, goal.point);
     const axis: string = `keys[${index}].goal`;
     if (apart > length + AutoMovieCoreFilmTolerance.REFINEMENT)

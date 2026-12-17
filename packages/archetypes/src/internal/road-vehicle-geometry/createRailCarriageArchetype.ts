@@ -61,7 +61,10 @@ export function createRailCarriageArchetype(
   const ceiling: number = floor + 86 * AutoMovieArchetypeUnits.INCH;
   const roof: number = 130 * AutoMovieArchetypeUnits.INCH;
   const seatWidth: number = 22 * AutoMovieArchetypeUnits.INCH;
-  const aisle: number = 2 * (half - RAIL_CARRIAGE_ESTIMATES.wall - 2 * seatWidth);
+  const aisle: number = 2 *
+    (half -
+    RAIL_CARRIAGE_ESTIMATES.wall -
+    2 * seatWidth);
 
   builder.box(
     "cabin-floor",

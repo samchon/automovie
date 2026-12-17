@@ -71,7 +71,8 @@ export function createConstructionWidthsToward(
   if (speed <= 0) return { success: true, value: 0 };
 
   // The curve's curvature vector: the second derivative less its tangential part, over the squared speed.
-  const along: number = AutoMovieCoreSolidVector.dot(p.second, p.tangent) / speed;
+  const along: number = AutoMovieCoreSolidVector.dot(p.second, p.tangent) /
+    speed;
   const k: AutoMovieVector3Tuple = AutoMovieCoreSolidVector.scale(
     [
       p.second[0] - along * p.tangent[0],

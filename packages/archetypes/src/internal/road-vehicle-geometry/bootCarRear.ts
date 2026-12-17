@@ -20,8 +20,12 @@ export function bootCarRear(
   l: Pick<ICarBodyLayout, "d" | "back" | "rear" | "kind" | "belt" | "top" | "floor" | "half">,
   emission: CarEmission = "both",
 ): void {
-  const parts: typeof builder | undefined = emission === "contacts" ? undefined : builder;
-  const contacts: typeof builder | undefined = emission === "parts" ? undefined : builder;
+  const parts: typeof builder | undefined = emission === "contacts"
+    ? undefined
+    : builder;
+  const contacts: typeof builder | undefined = emission === "parts"
+    ? undefined
+    : builder;
   const width: number = l.d.width!;
   const length: number = l.back - l.rear;
   const middle: number = (l.back + l.rear) / 2;

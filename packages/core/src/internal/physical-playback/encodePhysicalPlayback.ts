@@ -51,7 +51,9 @@ export async function encodePhysicalPlayback(
     cache.frames[0]!.bodies,
   ).flatMap(
     ([body, bones]): IAutoMoviePhysicalPlayback.ISegment[] =>
-      Object.keys(bones).map((bone: string): IAutoMoviePhysicalPlayback.ISegment => ({ body, bone })),
+      Object.keys(bones).map((
+        bone: string,
+      ): IAutoMoviePhysicalPlayback.ISegment => ({ body, bone })),
   );
   if (!segments.length)
     return refusePhysicalPlayback(
@@ -111,7 +113,8 @@ export async function encodePhysicalPlayback(
   const serialized: string = JSON.stringify(
     header,
     (key: string, value: unknown): unknown => {
-      if (typeof value === "number" && Math.abs(value) === Infinity) overflow ??= key;
+      if (typeof value === "number" && Math.abs(value) === Infinity)
+        overflow ??= key;
       return value;
     },
   );
@@ -186,7 +189,10 @@ function admitRecord(record: readonly number[]): void {
   // An overflowed state is the simulation's own arithmetic failure.
   if (record.some((value: number): boolean => Math.abs(value) === Infinity))
     throw new Error("Overflowed physical playback segment record");
-  if (Math.abs(Math.hypot(record[3]!, record[4]!, record[5]!, record[6]!) - 1) > 1e-5)
+  if (
+    Math.abs(Math.hypot(record[3]!, record[4]!, record[5]!, record[6]!) - 1) >
+    1e-5
+  )
     throw new Error("Invalid physical playback rotation");
 }
 

@@ -16,7 +16,13 @@ export const prepareBallThrow: ReturnType<typeof AutoMovieMotionCompiler.human<"
       base: { type: "entered", props: {} },
       parts: [
         { type: "input", operation: "reachStrike", index: 0, over: [0] },
-        { type: "input", operation: "custodyLaunch", index: 1, over: [0, 1], stopOnRefusal: true },
+        {
+          type: "input",
+          operation: "custodyLaunch",
+          index: 1,
+          over: [0, 1],
+          stopOnRefusal: true,
+        },
         { type: "input", operation: "handShape", index: 2 },
       ],
       tail: { type: "prepared", index: 0 },

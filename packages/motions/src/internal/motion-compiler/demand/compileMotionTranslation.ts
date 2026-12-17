@@ -1,5 +1,12 @@
-import { AutoMovieCoreQuaternion, AutoMovieCoreRigidTransform } from "@automovie/core";
-import type { IAutoMovieQuaternion, IAutoMovieRigidTransform, IAutoMovieVector3 } from "@automovie/interface";
+import {
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreRigidTransform,
+} from "@automovie/core";
+import type {
+  IAutoMovieQuaternion,
+  IAutoMovieRigidTransform,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 /**
  * Compose a translation track whose local orientation is invariant. A fixed
@@ -9,9 +16,15 @@ import type { IAutoMovieQuaternion, IAutoMovieRigidTransform, IAutoMovieVector3 
 export function compileMotionTranslation(
   rotation: IAutoMovieQuaternion,
   parent: { type: "fixed"; frame: IAutoMovieRigidTransform } | { type: "live" },
-): (position: IAutoMovieVector3, frame: IAutoMovieRigidTransform) => IAutoMovieRigidTransform {
+): (
+  position: IAutoMovieVector3,
+  frame: IAutoMovieRigidTransform,
+) => IAutoMovieRigidTransform {
   if (parent.type === "live")
-    return (position: IAutoMovieVector3, frame: IAutoMovieRigidTransform): IAutoMovieRigidTransform =>
+    return (
+      position: IAutoMovieVector3,
+      frame: IAutoMovieRigidTransform,
+    ): IAutoMovieRigidTransform =>
       AutoMovieCoreRigidTransform.prepareCompose(frame)({ position, rotation });
   let fixed: IAutoMovieRigidTransform | undefined;
   let point: ReturnType<typeof AutoMovieCoreRigidTransform.preparePoint> | undefined;

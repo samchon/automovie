@@ -25,7 +25,10 @@ export function coverTravel(
   route: IAutoMovieMotionHumanBase.IRoute,
   defaults: readonly IAutoMovieMotionHumanDefault.IUse[],
 ): ReturnType<typeof prepareHumanSupportedAction> {
-  const travel: ReturnType<typeof prepareMotionTravel> = prepareMotionTravel(context, route);
+  const travel: ReturnType<typeof prepareMotionTravel> = prepareMotionTravel(
+    context,
+    route,
+  );
   const measured: typeof travel.measured = travel.measured;
   if (measured.value === null) return noHumanMotionValue(measured);
   const { duration: seconds }: typeof measured.value = measured.value;
@@ -35,16 +38,24 @@ export function coverTravel(
       phases: [{ name: "move", length: seconds, fixed: true, event: false }],
     },
   );
-  if (!timing.success) return withContactWarnings({ ...timing, errors: measured.success ? timing.errors : [...measured.errors, ...timing.errors] }, measured);
+  if (!timing.success)
+    return withContactWarnings({ ...timing, errors: measured.success ? timing.errors : [...measured.errors, ...timing.errors] }, measured);
   const phases: IAutoMovieMotionHumanPhases<"move" | "start" | "end"> = timing.value;
-  const support: ReturnType<typeof travel.place> = travel.place({
-    phases, start: "start", end: "end",
-  }, timing);
+  const support: ReturnType<typeof travel.place> = travel.place(
+    {
+      phases,
+      start: "start",
+      end: "end",
+    },
+    timing,
+  );
   return prepareHumanSupportedAction(
     context,
     phases,
     support,
-    (base: IAutoMovieMotionHumanPreparedPart): ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> =>
+    (
+      base: IAutoMovieMotionHumanPreparedPart,
+    ): ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> =>
       AutoMovieMotionHumanAuthoring.prepareResult(context, {
         yields: [],
         phases,

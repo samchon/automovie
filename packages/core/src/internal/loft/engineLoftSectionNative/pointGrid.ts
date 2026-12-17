@@ -15,15 +15,21 @@ export function pointGrid(
   count: number,
 ): IAutoMovieResult<IAutoMovieLoftSectionNative.IPointGrid, IAutoMovieGeometryError, null> {
   let bounds: AutoMovieVector2Tuple | null = null;
-  const reader: ReturnType<typeof point> = point(inputs, (curve: IAutoMovieViewConic.ICurve): void => {
+  const reader: ReturnType<typeof point> = point(inputs, (
+    curve: IAutoMovieViewConic.ICurve,
+  ): void => {
     // Powers of two preserve the axis phases exactly. Leave room for rounding
     // in 2πk/count and subtraction of the quarter origin at interior samples.
-    if (!Number.isInteger(count) || count < 4 || count > 0x40000000 || (count & (count - 1)) !== 0) return;
+    if (
+      !Number.isInteger(count) || count < 4 || count > 0x40000000 || (count & (count - 1)) !== 0
+    )
+      return;
     const gap: number = (2 * Math.PI) / count - 16 * Number.EPSILON;
     let u: number = 0;
     let v: number = 0;
     for (const [i, arc] of curve.quarters.entries()) {
-      if ((arc.start?.angle ?? 0) >= gap || (arc.end?.angle ?? 0) >= gap) return;
+      if ((arc.start?.angle ?? 0) >= gap || (arc.end?.angle ?? 0) >= gap)
+        return;
       // The conic ray is a positive rational combination of the endpoints
       // and their box corner. Keep extreme scales on the checked reader.
       const [a, b] = arc.extents;

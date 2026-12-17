@@ -1,10 +1,12 @@
-import type { AutoMovieCorePhysicalIcpPlanner } from "../../physics/solver/AutoMovieCorePhysicalIcpPlanner";
 import type { AutoMovieCorePhysicalPlanarPolygon } from "../../physics/collision/AutoMovieCorePhysicalPlanarPolygon";
+import type { AutoMovieCorePhysicalIcpPlanner } from "../../physics/solver/AutoMovieCorePhysicalIcpPlanner";
 import { PHYSICAL_ICP_PLANNER_DEFAULTS } from "./PHYSICAL_ICP_PLANNER_DEFAULTS";
 import { midPhysicalIcpPlannerToolsFeet } from "./midPhysicalIcpPlannerToolsFeet";
 import { transferPhysicalIcpPlanner } from "./transferPhysicalIcpPlanner";
 
-export function standingPhysicalIcpPlanner(input: AutoMovieCorePhysicalIcpPlanner.IStandingInput): AutoMovieCorePhysicalIcpPlanner.ITransferPlan {
+export function standingPhysicalIcpPlanner(
+  input: AutoMovieCorePhysicalIcpPlanner.IStandingInput,
+): AutoMovieCorePhysicalIcpPlanner.ITransferPlan {
   const p: AutoMovieCorePhysicalIcpPlanner.IParameters = {
     ...PHYSICAL_ICP_PLANNER_DEFAULTS,
     ...input.parameters,

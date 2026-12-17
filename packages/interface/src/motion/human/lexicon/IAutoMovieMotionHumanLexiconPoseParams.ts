@@ -1,11 +1,11 @@
 import type { IAutoMovieMotionHumanBrace } from "../balance/IAutoMovieMotionHumanBrace";
+import type { IAutoMovieMotionHumanFlinch } from "../templates/expression/IAutoMovieMotionHumanFlinch";
+import type { IAutoMovieMotionHumanStagger } from "../templates/expression/IAutoMovieMotionHumanStagger";
 import type { IAutoMovieMotionHumanCrossAnkleOverKnee } from "../templates/interaction/IAutoMovieMotionHumanCrossAnkleOverKnee";
 import type { IAutoMovieMotionHumanCrouch } from "../templates/interaction/IAutoMovieMotionHumanCrouch";
-import type { IAutoMovieMotionHumanFlinch } from "../templates/expression/IAutoMovieMotionHumanFlinch";
-import type { IAutoMovieMotionHumanKneel } from "../templates/locomotion/IAutoMovieMotionHumanKneel";
 import type { IAutoMovieMotionHumanLieDown } from "../templates/interaction/IAutoMovieMotionHumanLieDown";
+import type { IAutoMovieMotionHumanKneel } from "../templates/locomotion/IAutoMovieMotionHumanKneel";
 import type { IAutoMovieMotionHumanShiftStandingWeight } from "../templates/locomotion/IAutoMovieMotionHumanShiftStandingWeight";
-import type { IAutoMovieMotionHumanStagger } from "../templates/expression/IAutoMovieMotionHumanStagger";
 
 /**
  * Open parameters of the pose lexicon family, keyed by each runtime export

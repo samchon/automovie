@@ -60,7 +60,9 @@ export function preparePinned(
 ): IPinned {
   const project: IAutoMovieMotionHumanPosture.Projection = body.projection;
   const pinKey: string = `${pin.identity}|${aimed === null ? "" : `${aimed.x},${aimed.y},${aimed.z}`}`;
-  function readPinFloor(posture: IAutoMovieMotionHumanPosture): ISupportPinFloor {
+  function readPinFloor(
+    posture: IAutoMovieMotionHumanPosture,
+  ): ISupportPinFloor {
     if (pinFloorCache === undefined) return pinFloor(posture);
     let byPosture: Map<IAutoMovieMotionHumanPosture, ISupportPinFloor> | undefined =
       pinFloorCache.get(pinKey);

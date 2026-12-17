@@ -26,9 +26,12 @@ export function measureCustodyPace(
 ): IAutoMovieResult<IAutoMovieMotionHumanCustodyPaced, IAutoMovieMotionError, null> {
   const findings: IHumanMotionAbortProps[] = [];
   if (load < 0) findings.push(invalid("load", load, 0, null, "kg"));
-  if (speed <= 0) findings.push(invalid("speed", speed, 0, null, "m/s", "minimum"));
-  if (grade < 0 || grade > 25) findings.push(invalid("grade", grade, 0, 25, "%"));
-  if (findings.length !== 0) return humanValidationFailure(context, findings, 0, root);
+  if (speed <= 0)
+    findings.push(invalid("speed", speed, 0, null, "m/s", "minimum"));
+  if (grade < 0 || grade > 25)
+    findings.push(invalid("grade", grade, 0, 25, "%"));
+  if (findings.length !== 0)
+    return humanValidationFailure(context, findings, 0, root);
   if (load === 0) return { success: true, value: { speed, share: 1 } };
 
   const slope: number = 0.35 * grade;
@@ -51,7 +54,10 @@ export function measureCustodyPace(
     );
   }
   // Rationalizing the positive root avoids cancellation near the load limit.
-  const paced: number = (2 * moving) / (slope + Math.sqrt(slope * slope + 6 * moving));
+  const paced: number = (2 *
+    moving) /
+    (slope +
+    Math.sqrt(slope * slope + 6 * moving));
   return { success: true, value: { speed: paced, share: paced / speed } };
 }
 

@@ -12,7 +12,8 @@ import { toHumanMotionError } from "../human-refusal-diagnostics/toHumanMotionEr
 export function prepareHumanPerformanceSoftRims(
   domain: IAutoMovieMotionHumanProp.ISoftDomain,
 ): IAutoMovieResult<ReadonlyMap<string, readonly number[]> | undefined, IAutoMovieMotionError, ReadonlyMap<string, readonly number[]> | null> {
-  if ("lattice" in domain || domain.rims === undefined) return { success: true, value: undefined };
+  if ("lattice" in domain || domain.rims === undefined)
+    return { success: true, value: undefined };
   const named: [string, number][] = Object.entries(domain.rims);
   if (named.length === 0) return { success: true, value: undefined };
   const markers: ReadonlySet<number> = new Set(

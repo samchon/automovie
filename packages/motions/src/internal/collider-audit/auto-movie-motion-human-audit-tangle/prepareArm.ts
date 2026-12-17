@@ -64,7 +64,12 @@ export function prepareArm(
   bones: IAutoMovieResolvedBones,
   placed?: readonly IAutoMovieMotionHumanColliders.IPlaced[],
   exceeded?: (degrees: number) => boolean,
-  report?: (probe: AutoMovieHumanoidBone, solid: AutoMovieHumanoidBone, baseline: number, excess: number) => void,
+  report?: (
+    probe: AutoMovieHumanoidBone,
+    solid: AutoMovieHumanoidBone,
+    baseline: number,
+    excess: number,
+  ) => void,
   contacts?: Map<number, number>,
 ) => number {
   const allowance: number = among?.allowance ?? unfilteredAllowance;
@@ -103,7 +108,12 @@ export function prepareArm(
     bones: IAutoMovieResolvedBones,
     placement?: readonly IAutoMovieMotionHumanColliders.IPlaced[],
     exceeded?: (degrees: number) => boolean,
-    report?: (probe: AutoMovieHumanoidBone, solid: AutoMovieHumanoidBone, baseline: number, excess: number) => void,
+    report?: (
+      probe: AutoMovieHumanoidBone,
+      solid: AutoMovieHumanoidBone,
+      baseline: number,
+      excess: number,
+    ) => void,
     contacts?: Map<number, number>,
   ): number => {
     if (pairs.length === 0) return 0;
@@ -212,7 +222,12 @@ export function prepareArm(
           work,
         );
         if (work.stopped) {
-          report?.(m.parts[i]!.bone, m.parts[j]!.bone, work.baseline, work.excess);
+          report?.(
+            m.parts[i]!.bone,
+            m.parts[j]!.bone,
+            work.baseline,
+            work.excess,
+          );
           return worst;
         }
 
@@ -246,7 +261,12 @@ export function prepareArm(
           work,
         );
         if (work.stopped) {
-          report?.(m.parts[j]!.bone, m.parts[i]!.bone, work.baseline, work.excess);
+          report?.(
+            m.parts[j]!.bone,
+            m.parts[i]!.bone,
+            work.baseline,
+            work.excess,
+          );
           return worst;
         }
         if (contacts !== undefined) {
@@ -430,7 +450,11 @@ function scoreDirection(
     const ady: number = fcy < minY ? minY - fcy : fcy > maxY ? fcy - maxY : 0;
     const adz: number = fcz < minZ ? minZ - fcz : fcz > maxZ ? fcz - maxZ : 0;
     const asq: number = adx * adx + ady * ady + adz * adz;
-    if (asq >= ORDINARY_MIN && asq <= ORDINARY_MAX && Math.sqrt(asq) >= fromRadius)
+    if (
+      asq >= ORDINARY_MIN &&
+      asq <= ORDINARY_MAX &&
+      Math.sqrt(asq) >= fromRadius
+    )
       continue;
     if (minX < uMinX) uMinX = minX;
     if (minY < uMinY) uMinY = minY;

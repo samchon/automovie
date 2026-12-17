@@ -30,6 +30,8 @@ export function prepareCarriedHoldGeometry(
     prepareHumanColliderPlacement(borne);
   const key: ReturnType<typeof prepareHumanCarriedCouplingPoseKey> =
     prepareHumanCarriedCouplingPoseKey(row);
-  return (role: string): IAutoMovieMotionHumanCarriedCouplingPose.IHoldsResult =>
+  return (
+    role: string,
+  ): IAutoMovieMotionHumanCarriedCouplingPose.IHoldsResult =>
     held(borne, coupling, row, placement, role, key);
 }

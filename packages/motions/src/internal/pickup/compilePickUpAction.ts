@@ -17,21 +17,43 @@ export function compilePickUpAction(
   options: Pick<IAutoMovieMotionPickUpBinding, "interrupts">,
 ): IAutoMovieMotionHumanOutput["value"] {
   if (plan === undefined) {
-    const compiled: ReturnType<typeof compileMotionProgram> = compileMotionProgram({ roots: [{
-      name: "pickUp", parameters: [{ type: "pickUp", name: "action" }],
-      commands: [
-        { type: "solve", source: "admit lift", law: { type: "pickUpLift", action: "action" } },
-        { type: "solve", source: "grasp and lift", law: { type: "pickUp", lift: 0 } },
-      ],
-      outputs: [1],
-    }] });
-    if (!compiled.success) throw new Error("Invalid built-in pickup.", { cause: compiled.errors });
+    const compiled: ReturnType<typeof compileMotionProgram> = compileMotionProgram(
+      {
+        roots: [
+          {
+            name: "pickUp",
+            parameters: [{ type: "pickUp", name: "action" }],
+            commands: [
+              {
+                type: "solve",
+                source: "admit lift",
+                law: { type: "pickUpLift", action: "action" },
+              },
+              {
+                type: "solve",
+                source: "grasp and lift",
+                law: { type: "pickUp", lift: 0 },
+              },
+            ],
+            outputs: [1],
+          },
+        ],
+      },
+    );
+    if (!compiled.success)
+      throw new Error("Invalid built-in pickup.", { cause: compiled.errors });
     plan = compiled.value;
   }
-  const bound: ReturnType<typeof plan.bind> = plan.bind([{
-    type: "pickUp", name: "action", context,
-    get interrupts() { return options.interrupts; },
-  }]);
+  const bound: ReturnType<typeof plan.bind> = plan.bind([
+    {
+      type: "pickUp",
+      name: "action",
+      context,
+      get interrupts() {
+        return options.interrupts;
+      },
+    },
+  ]);
   if (!bound.success || bound.value[0]?.type !== "human")
     throw new Error("The built-in pickup lost its action.", { cause: bound });
   return bound.value[0].value;

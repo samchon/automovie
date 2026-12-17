@@ -9,5 +9,7 @@ export interface IPrepareStandReading {
   stand: IHumanStandSettle;
   settle: number;
   posture: IAutoMovieMotionHumanActionPlan.Read;
-  preparePosture(channels: readonly AutoMovieMotionHumanChannel[]): IAutoMovieMotionHumanActionPlan.Read;
+  preparePosture(
+    channels: readonly AutoMovieMotionHumanChannel[],
+  ): IAutoMovieMotionHumanActionPlan.Read;
 }

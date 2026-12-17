@@ -1,4 +1,10 @@
-import type { IAutoMovieMotionCall, IAutoMovieMotionCommand, IAutoMovieMotionDefinition, IAutoMovieMotionOperand, IAutoMovieMotionParameter } from "@automovie/interface";
+import type {
+  IAutoMovieMotionCall,
+  IAutoMovieMotionCommand,
+  IAutoMovieMotionDefinition,
+  IAutoMovieMotionOperand,
+  IAutoMovieMotionParameter,
+} from "@automovie/interface";
 
 import type { IMotionBlock } from "./IMotionBlock";
 import type { IMotionSignature } from "./IMotionSignature";
@@ -23,18 +29,24 @@ export function motionScalarGroups(
   function callKey(call: IAutoMovieMotionCall): string | undefined {
     if (call.port === undefined) return undefined;
     const body: IMotionBlock = blocks.get(call.definition)!;
-    if (body.effects.order.length !== 0 || body.observed !== undefined) return undefined;
+    if (body.effects.order.length !== 0 || body.observed !== undefined)
+      return undefined;
     // Every parameter must be bound to a prior scalar occurrence. A live
     // parameter cannot be read twice by inspecting its object identity.
     const slots: Map<string, number> = new Map();
     for (const argument of call.bindings) {
-      if (argument.type !== "slot" || signatures[argument.slot]!.result !== "scalar") return undefined;
+      if (
+        argument.type !== "slot" ||
+        signatures[argument.slot]!.result !== "scalar"
+      )
+        return undefined;
       // A computed argument can itself be a pure arithmetic or call alias.
       // Key by its proven equivalence class without demanding the first member.
       slots.set(argument.target, groups?.[argument.slot] ?? argument.slot);
     }
     definitions ??= new Map();
-    const identity: number = definitions.get(call.definition) ?? definitions.size;
+    const identity: number = definitions.get(call.definition) ??
+      definitions.size;
     definitions.set(call.definition, identity);
     const operands: number[] = call.definition.parameters.map(
       (parameter: IAutoMovieMotionParameter): number => slots.get(parameter.name)!,
@@ -42,13 +54,16 @@ export function motionScalarGroups(
     return `call ${identity} ${call.port} ${operands.join(",")}`;
   }
   function key(operand: IAutoMovieMotionOperand): string {
-    if (operand.type === "slot") return `s${groups?.[operand.slot] ?? operand.slot}`;
+    if (operand.type === "slot")
+      return `s${groups?.[operand.slot] ?? operand.slot}`;
     return Object.is(operand.value, -0) ? "-0" : String(operand.value);
   }
   for (const [slot, command] of commands.entries()) {
     const id: string | undefined = command.type === "compute"
       ? `${command.operator} ${key(command.left)} ${key(command.right)}`
-      : command.type === "call" ? callKey(command) : undefined;
+      : command.type === "call"
+        ? callKey(command)
+        : undefined;
     if (id === undefined) {
       if (expressions !== undefined && expressions.size !== 0) {
         const signature: IMotionSignature = signatures[slot]!;

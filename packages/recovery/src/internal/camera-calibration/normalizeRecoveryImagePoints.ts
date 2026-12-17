@@ -21,7 +21,10 @@ export function normalizeRecoveryImagePoints(
   points: readonly (readonly [number, number])[],
   path: string = "$input.points",
 ): IAutoMovieResult<IAutoMovieRecoveryImagePointsNormalization.IResult, IAutoMovieRecoveryError.IAdmission, null> {
-  function refuse(value: unknown, reason: string): IAutoMovieResult.IFailure<null, IAutoMovieRecoveryError.IAdmission> {
+  function refuse(
+    value: unknown,
+    reason: string,
+  ): IAutoMovieResult.IFailure<null, IAutoMovieRecoveryError.IAdmission> {
     return refuseRecoveryAdmission(
       path,
       value,
@@ -73,7 +76,10 @@ export function normalizeRecoveryImagePoints(
     0,
     1,
   ];
-  if (Math.abs(transform[2]!) === Infinity || Math.abs(transform[5]!) === Infinity)
+  if (
+    Math.abs(transform[2]!) === Infinity ||
+    Math.abs(transform[5]!) === Infinity
+  )
     return refuse({ centre: [cx, cy], scale }, "camera-design: coincident or unrepresentable normalization");
   return { success: true, value: { points: normalized, transform } };
 }

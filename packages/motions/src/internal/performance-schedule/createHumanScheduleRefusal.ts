@@ -35,7 +35,8 @@ export function createHumanScheduleRefusal(
   switch (error.kind) {
     case "anchor": {
       const cause = missing?.get(String(error.value));
-      if (cause !== undefined) return droppedHumanAnchor(String(error.value), cause, where);
+      if (cause !== undefined)
+        return droppedHumanAnchor(String(error.value), cause, where);
       return toHumanMotionError({
         ...where,
         kind: "participant",

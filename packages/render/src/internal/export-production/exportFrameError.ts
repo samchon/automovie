@@ -7,7 +7,12 @@ export function exportFrameError(
   expected: string,
 ): IAutoMovieExportError {
   return {
-    domain: "export", severity: "error", kind: "binding", path, value, expected,
+    domain: "export",
+    severity: "error",
+    kind: "binding",
+    path,
+    value,
+    expected,
     reason: "The selected frame cannot supply " + expected + ".",
     fix: "Bind the final evaluated hierarchy on the requested clock or split the occurrence.",
   };

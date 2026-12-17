@@ -16,10 +16,18 @@ export function prepareHand(
   body: IAutoMovieMotionHumanBody,
   side: ISide,
   normals: boolean,
-): (c: IAutoMovieMotionHumanSupport.IContact) => (aimed: IAimed) => ISupportContactForm {
+): (
+  c: IAutoMovieMotionHumanSupport.IContact,
+) => (
+  aimed: IAimed,
+) => ISupportContactForm {
   type Surface = "flat" | "grip" | "palm";
   const frames: Partial<Record<Surface, IAutoMovieMotionHumanHand.IFrame>> = {};
-  return (c: IAutoMovieMotionHumanSupport.IContact): ((aimed: IAimed) => ISupportContactForm) => {
+  return (
+    c: IAutoMovieMotionHumanSupport.IContact,
+  ): ((
+    aimed: IAimed,
+  ) => ISupportContactForm) => {
     // A palm-to-palm clasp fixes the exposed palm surface on both bodies.
     const clasp: boolean =
       c.target !== "on" &&

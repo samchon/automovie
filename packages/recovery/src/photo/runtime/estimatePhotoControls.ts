@@ -17,6 +17,8 @@ export async function estimatePhotoControls(
   const fit = await coefficients(models);
   const [controls] = await fit.predict([profile]);
   if (!controls) return null;
-  const paired: boolean = profile.slice(PHOTO_FIT_LEVELS.length).some((x: number | null): boolean => x !== null);
+  const paired: boolean = profile.slice(PHOTO_FIT_LEVELS.length).some(
+    (x: number | null): boolean => x !== null,
+  );
   return { controls, errors: (paired ? fit.paired : fit.front).slice() };
 }

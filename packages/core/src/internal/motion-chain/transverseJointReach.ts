@@ -25,9 +25,19 @@ export function transverseJointReach(
   // F = (p1 − q1 τ)(1 + τ² + g0²) − (p0 − q0 τ)(1 + τ² + g1²), ascending.
   const f0: number = p1 * (1 + q0 * q0) - p0 * (1 + q1 * q1);
   const f1: number =
-    2 * p1 * p0 * q0 - q1 * (1 + q0 * q0) - (2 * p0 * p1 * q1 - q0 * (1 + q1 * q1));
+    2 * p1 * p0 * q0 -
+      q1 * (1 +
+      q0 * q0) -
+      (2 * p0 * p1 * q1 -
+      q0 * (1 +
+      q1 * q1));
   const f2: number =
-    p1 * (1 + p0 * p0) - 2 * q1 * p0 * q0 - (p0 * (1 + p1 * p1) - 2 * q0 * p1 * q1);
+    p1 * (1 +
+      p0 * p0) -
+      2 * q1 * p0 * q0 -
+      (p0 * (1 +
+      p1 * p1) -
+      2 * q0 * p1 * q1);
   const f3: number = q0 * (1 + p1 * p1) - q1 * (1 + p0 * p0);
   const phases: number[] = [0, Math.PI / 2];
   for (const u of polynomialUnitRoots([f0, f1, f2, f3]))

@@ -28,12 +28,12 @@ import { ZERO } from "../reference-frames/ZERO";
 import { prepareHumanFramePoint } from "../reference-frames/prepareHumanFramePoint";
 import { ankleMiddle } from "../walk-footprints/plan-human-walk/ankleMiddle";
 import type { HumanTravelClock } from "./HumanTravelClock";
+import { TRAVEL_STAND_AT_END } from "./TRAVEL_STAND_AT_END";
 import { locomoteNavigatedTravel } from "./locomoteNavigatedTravel";
 import { prepareHumanTravelClock } from "./prepareHumanTravelClock";
 import { prepareNavigationHold } from "./prepareNavigationHold";
 import { prepareNavigationPrefix } from "./prepareNavigationPrefix";
 import { prepareNavigationRefusal } from "./prepareNavigationRefusal";
-import { TRAVEL_STAND_AT_END } from "./TRAVEL_STAND_AT_END";
 
 /** Query the prepared floor mesh and walk its one continuous route. */
 export function prepareHumanNavigatedTravel(
@@ -74,7 +74,9 @@ export function prepareHumanNavigatedTravel(
     read.value === null || read.value.type === "unavailable"
       ? undefined
       : read.value.route;
-  function report(error: AutoMovieMotionHumanNavigation.PathError): IAutoMovieMotionError {
+  function report(
+    error: AutoMovieMotionHumanNavigation.PathError,
+  ): IAutoMovieMotionError {
     const axis: string = error.path.replace(/^\$input\./, "");
     return {
       ...toHumanMotionError({
@@ -95,7 +97,10 @@ export function prepareHumanNavigatedTravel(
     ? []
     : read.errors.map(report);
   if (path === undefined) return failed(holdEntry());
-  if (AutoMovieCoreVector3.distance(floor, path.origin) > AutoMovieCoreFilmTolerance.SITE) {
+  if (
+    AutoMovieCoreVector3.distance(floor, path.origin) >
+    AutoMovieCoreFilmTolerance.SITE
+  ) {
     errors.push(toHumanMotionError({
       kind: "reach",
       axis: "from",
@@ -110,7 +115,8 @@ export function prepareHumanNavigatedTravel(
     source: IAutoMovieMotionHumanActionContext = context,
   ): IMotionLocomotion {
     const [first, ...remaining] = path;
-    if (first === undefined) throw new Error("A planned walk must retain its first waypoint.");
+    if (first === undefined)
+      throw new Error("A planned walk must retain its first waypoint.");
     return locomoteNavigatedTravel(
       source,
       { ...window, mode: "walk", path: [first, ...remaining] },
@@ -151,8 +157,15 @@ export function prepareHumanNavigatedTravel(
   warnings.push(...(placed.warnings ?? []));
   if (placed.value === null) return failed(holdEntry());
   const motion: ReturnType<typeof prepareHumanBaseOnly> = errors.length === 0
-    ? prepareHumanBaseOnly(context, { clocks: [phases], parts: [placed.value], interrupts: TRAVEL_STAND_AT_END })
-    : prepareNavigationRefusal(context, { clocks: [phases], parts: [placed.value] });
+    ? prepareHumanBaseOnly(context, {
+        clocks: [phases],
+        parts: [placed.value],
+        interrupts: TRAVEL_STAND_AT_END,
+      })
+    : prepareNavigationRefusal(context, {
+        clocks: [phases],
+        parts: [placed.value],
+      });
   warnings.push(...(motion.warnings ?? []));
   if (!motion.success) errors.push(...motion.errors);
   if (motion.success && errors.length === 0)
@@ -163,7 +176,9 @@ export function prepareHumanNavigatedTravel(
     ...value,
     ...(value.decisive === "arrive" ? { decisive: "routeLimit" } : {}),
     events: value.events.map(
-      (event: IAutoMovieMotionEvent): IAutoMovieMotionEvent & { [DISPLAY_ON_REFUSAL]?: true } =>
+      (
+        event: IAutoMovieMotionEvent,
+      ): IAutoMovieMotionEvent & { [DISPLAY_ON_REFUSAL]?: true } =>
         event.name === "arrive"
           ? { ...event, name: "routeLimit", [DISPLAY_ON_REFUSAL]: true }
           : event,
@@ -182,10 +197,13 @@ export function prepareHumanNavigatedTravel(
   }
 
   function holdEntry(): IAutoMovieMotionHumanPrepared | null {
-    const held: ReturnType<typeof prepareNavigationHold> = prepareNavigationHold(context, {
-      clocks: [phases],
-      interrupts: TRAVEL_STAND_AT_END,
-    });
+    const held: ReturnType<typeof prepareNavigationHold> = prepareNavigationHold(
+      context,
+      {
+        clocks: [phases],
+        interrupts: TRAVEL_STAND_AT_END,
+      },
+    );
     warnings.push(...(held.warnings ?? []));
     if (!held.success) errors.push(...held.errors);
     return held.value;

@@ -9,8 +9,8 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieCoreConstructionRelativeTolerance } from "../../../geometry/construction/AutoMovieCoreConstructionRelativeTolerance";
-import { AutoMovieCoreLoftContract } from "../../../geometry/loft/AutoMovieCoreLoftContract";
 import { AutoMovieCoreNaturalSpline } from "../../../geometry/curve/AutoMovieCoreNaturalSpline";
+import { AutoMovieCoreLoftContract } from "../../../geometry/loft/AutoMovieCoreLoftContract";
 import { AutoMovieCoreMath } from "../../../math/algebra/AutoMovieCoreMath";
 import { create as createViewHermite } from "../engineViewHermite/create";
 import { at as atViewParameter } from "../engineViewParameter/at";
@@ -74,7 +74,8 @@ export function create(
     ends.top <= ends.bottom
   )
     poleErrors.push(readViewOutlineError("pole knot", "$input.ends", ends, "the top pole does not stand above the bottom pole"));
-  if (poleErrors.length !== 0) return { success: false, value: null, errors: poleErrors };
+  if (poleErrors.length !== 0)
+    return { success: false, value: null, errors: poleErrors };
   const inferred: IAutoMovieConstructionOutlineParameter | undefined =
     ends.bottom !== undefined && ends.top !== undefined
       ? { type: "angle", bottom: ends.bottom, top: ends.top }
@@ -191,11 +192,15 @@ export function create(
     };
   }
 
-  function retainWarnings(source: readonly IAutoMovieGeometryError[] | undefined): void {
+  function retainWarnings(
+    source: readonly IAutoMovieGeometryError[] | undefined,
+  ): void {
     if (source !== undefined) warnings.push(...source.map(outlineFinding));
   }
 
-  function outlineFinding(error: IAutoMovieGeometryError): IAutoMovieViewOutline.IError {
+  function outlineFinding(
+    error: IAutoMovieGeometryError,
+  ): IAutoMovieViewOutline.IError {
     return { ...error, contract: "outline" };
   }
 }

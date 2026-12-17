@@ -43,7 +43,9 @@ export function prepareHumanBalanceReadingPlacement(
           body.massModel,
         )
       : mass.place;
-  return (posture: IAutoMovieMotionHumanPosture): IHumanBalanceReadingPlaced => {
+  return (
+    posture: IAutoMovieMotionHumanPosture,
+  ): IHumanBalanceReadingPlaced => {
     const solved: IAutoMovieMotionHumanResolveHumanPosture.ISeeded = resolve(
       posture,
     );

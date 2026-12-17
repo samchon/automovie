@@ -62,7 +62,9 @@ export function humanTrunkClosurePaths(
       const reliefs: IAutoMovieLoftRelief[] = humanTrunkClosureOptional(
         "trunk.breast",
         (): IAutoMovieLoftRelief[] =>
-          humanTrunkFeaturesBreasts(col, humanTrunkKeysSites(ctx, st, col), (z: number): void => {
+          humanTrunkFeaturesBreasts(col, humanTrunkKeysSites(ctx, st, col), (
+            z: number,
+          ): void => {
             lateral = z;
           }),
       );

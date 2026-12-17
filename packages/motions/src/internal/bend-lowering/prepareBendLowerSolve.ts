@@ -75,7 +75,8 @@ export function prepareBendLowerSolve(
     );
     if (!first.success) return first;
     const deg: number = first.value;
-    if (balance === undefined) return { success: true, value: { strategy, lean, pitch: deg } };
+    if (balance === undefined)
+      return { success: true, value: { strategy, lean, pitch: deg } };
     const window: IAutoMovieMotionHumanBalance.Window = humanPhysicsPrepare(
       { balance },
       {},
@@ -84,7 +85,8 @@ export function prepareBendLowerSolve(
       instant?.instant,
     );
     const weight: number = prepareWeightAt(window)(instant?.seconds ?? 0);
-    if (window === null || weight === 0) return { success: true, value: { strategy, lean, pitch: deg } };
+    if (window === null || weight === 0)
+      return { success: true, value: { strategy, lean, pitch: deg } };
     if (window.by !== "hips")
       return refuseHumanMotion({
         kind: "parameter",

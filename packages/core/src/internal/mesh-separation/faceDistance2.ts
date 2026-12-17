@@ -3,7 +3,11 @@
  * `t`, or Infinity when the point does not project inside it or the triangle
  * has no area; its edges answer those cases.
  */
-export function faceDistance2(p: Float64Array, at: number, t: Float64Array): number {
+export function faceDistance2(
+  p: Float64Array,
+  at: number,
+  t: Float64Array,
+): number {
   const abx: number = t[3]! - t[0]!;
   const aby: number = t[4]! - t[1]!;
   const abz: number = t[5]! - t[2]!;

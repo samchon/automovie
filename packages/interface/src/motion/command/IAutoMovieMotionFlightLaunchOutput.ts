@@ -1,7 +1,7 @@
 import type { IAutoMovieResult } from "../../errors/IAutoMovieResult";
-import type { IAutoMovieMotionProgramError } from "./IAutoMovieMotionProgramError";
-import type { IAutoMovieMotionOccurrence } from "./IAutoMovieMotionOccurrence";
 import type { IAutoMovieMotionFlightReader } from "./IAutoMovieMotionFlightReader";
+import type { IAutoMovieMotionOccurrence } from "./IAutoMovieMotionOccurrence";
+import type { IAutoMovieMotionProgramError } from "./IAutoMovieMotionProgramError";
 
 /** The requested flightLaunch result of one command. */
 export interface IAutoMovieMotionFlightLaunchOutput {

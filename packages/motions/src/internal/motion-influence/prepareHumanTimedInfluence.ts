@@ -85,7 +85,8 @@ export function prepareHumanTimedInfluence<Instant extends string>(
   }
   if (window > 0) {
     fall = check("fall", fall, window);
-    rise = check("rise", rise, fall >= 0 && fall <= window ? window - fall : window);
+    rise =
+      check("rise", rise, fall >= 0 && fall <= window ? window - fall : window);
   }
   const peak: number = spec.peak ?? 1;
   if (!(peak >= 0 && peak <= 1))

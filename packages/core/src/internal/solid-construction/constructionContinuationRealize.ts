@@ -91,7 +91,10 @@ export function constructionContinuationRealize(
   /*
    * Keep the diagnostic while discarding every post-checkpoint part effect.
    */
-  function fail(detail: string, findings?: readonly IAutoMovieGeometryError[]): void {
+  function fail(
+    detail: string,
+    findings?: readonly IAutoMovieGeometryError[],
+  ): void {
     report(node.name, "shared end", detail, findings);
     restoreConstructionState(body, state, snapshot);
   }
@@ -123,7 +126,8 @@ export function constructionContinuationRealize(
       count: hostChain.samples,
       sign: signConstructionContinuation(node.hostEnd, node.partEnd),
     });
-    if (!ring.success) return fail(readGeometryFailureReason(ring), ring.errors);
+    if (!ring.success)
+      return fail(readGeometryFailureReason(ring), ring.errors);
   } catch (error: unknown) {
     restoreConstructionState(body, state, snapshot);
     throw error;

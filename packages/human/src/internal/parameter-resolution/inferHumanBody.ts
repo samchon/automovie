@@ -27,12 +27,17 @@ export function inferHumanBody(
   const age: number = covariates.ageYears;
   const mass: number | undefined = covariates.type === "mass"
     ? covariates.massKg
-    : stature === undefined ? undefined : covariates.bmi * (stature / 1000) * (stature / 1000);
+    : stature === undefined
+      ? undefined
+      : covariates.bmi * (stature / 1000) * (stature / 1000);
   const anatomy: IAutoMovieHumanBodyAnatomy = { ...observed };
   const inferred: AutoMovieHumanParameters.IPrediction[] = [];
   const missing: AutoMovieHumanParameters.IUnresolved[] = [];
   const support: Map<IHumanSurveySupport, "age" | "size" | "supported"> = new Map();
-  for (const key of Object.keys(group.fields) as (keyof IAutoMovieHumanBodyAnatomy)[]) {
+  for (
+    const key of
+    Object.keys(group.fields) as (keyof IAutoMovieHumanBodyAnatomy)[]
+  ) {
     if (observed[key] !== undefined) continue;
     const model: IHumanSurveyModel | undefined = HUMAN_SURVEY_MODELS[key];
     if (key === "sex" || key === "stature" || model === undefined) {
@@ -44,10 +49,14 @@ export function inferHumanBody(
       continue;
     }
     const population: IHumanSurveySupport = HUMAN_SURVEY_SUPPORT[model.survey][sex];
-    let status: "age" | "size" | "supported" | undefined = support.get(population);
+    let status: "age" | "size" | "supported" | undefined = support.get(
+      population,
+    );
     if (status === undefined) {
       const delta: number = stature - population.stature;
-      const residual: number = mass - population.mass - population.slope * delta;
+      const residual: number = mass -
+        population.mass -
+        population.slope * delta;
       status = age < population.age[0] || age > population.age[1] || population.excluded?.includes(age)
         ? "age"
         : Math.hypot(delta / population.statureRms, residual / population.residualRms) <= population.radius
@@ -64,10 +73,18 @@ export function inferHumanBody(
     // On each fixed survey disk, the complete affine image fits the field
     // domain. The interval regression test verifies all models together.
     anatomy[key] = value;
-    inferred.push(Object.freeze({
-      key, value, survey: model.survey, column: model.column,
-      samples: population.samples, validation: population.validation, rmseMm, p95Mm,
-    }));
+    inferred.push(
+      Object.freeze({
+        key,
+        value,
+        survey: model.survey,
+        column: model.column,
+        samples: population.samples,
+        validation: population.validation,
+        rmseMm,
+        p95Mm,
+      }),
+    );
   }
 
   // Only independent observations can disprove a trial estimate. Never move
@@ -81,7 +98,10 @@ export function inferHumanBody(
         (conflict.path === `${path}.posteriorCrotchLength` && item.key === "crotchLength"),
     );
     if (index < 0) return { success: false, value: null, errors: conflicts };
-    const removed: AutoMovieHumanParameters.IPrediction = inferred.splice(index, 1)[0]!;
+    const removed: AutoMovieHumanParameters.IPrediction = inferred.splice(
+      index,
+      1,
+    )[0]!;
     delete anatomy[removed.key];
     missing.push({ key: removed.key, reason: "conflict" });
   }

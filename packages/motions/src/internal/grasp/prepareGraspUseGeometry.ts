@@ -90,7 +90,11 @@ export function prepareGraspUseGeometry(
     }, context.offset);
 
   const at: AutoMovieHumanoidRegion | undefined = graspUseRegion(props.use.at);
-  if (props.use.line === "worn" && at !== undefined && context.body.surfaces.regions[at] !== undefined) {
+  if (
+    props.use.line === "worn" &&
+    at !== undefined &&
+    context.body.surfaces.regions[at] !== undefined
+  ) {
     const key: ReturnType<typeof prepareWornGraspKey> = prepareWornGraspKey({
       context,
       held,

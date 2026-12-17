@@ -195,9 +195,18 @@ export function prepareHumanTongueLiningQuery(
       const invBC: number = 1 / Math.sqrt(len2BC);
       const abbc: number = abx * bcx + aby * bcy + abz * bcz;
       const acbc: number = acx * bcx + acy * bcy + acz * bcz;
-      const angle0: number = Math.atan2(nLen * invAB * invAC, abac * invAB * invAC);
-      const angle1: number = Math.atan2(nLen * invBC * invAB, -abbc * invBC * invAB);
-      const angle2: number = Math.atan2(nLen * invAC * invBC, acbc * invAC * invBC);
+      const angle0: number = Math.atan2(
+        nLen * invAB * invAC,
+        abac * invAB * invAC,
+      );
+      const angle1: number = Math.atan2(
+        nLen * invBC * invAB,
+        -abbc * invBC * invAB,
+      );
+      const angle2: number = Math.atan2(
+        nLen * invAC * invBC,
+        acbc * invAC * invBC,
+      );
 
       const w0Off: number = 3 * triWelded[base]!;
       vertexNormalRaw[w0Off] = vertexNormalRaw[w0Off]! + nx * angle0;
@@ -336,7 +345,12 @@ export function prepareHumanTongueLiningQuery(
   let bestNz: number = 0;
   let hasBest: boolean = false;
 
-  function considerTriangle(t: number, px: number, py: number, pz: number): void {
+  function considerTriangle(
+    t: number,
+    px: number,
+    py: number,
+    pz: number,
+  ): void {
     const dOff: number = TRI_STRIDE * t;
     const ax: number = triData[dOff]!;
     const ay: number = triData[dOff + 1]!;
@@ -597,7 +611,11 @@ export function prepareHumanTongueLiningQuery(
           (py - bestPy) * bestNy +
           (pz - bestPz) * bestNz,
       ) * distance;
-    if (!hasBest || !Number.isFinite(distance) || !Number.isFinite(signedDistance))
+    if (
+      !hasBest ||
+      !Number.isFinite(distance) ||
+      !Number.isFinite(signedDistance)
+    )
       throw new Error("Signed mesh query arithmetic must remain finite.");
 
     recentTri = bestTri;
@@ -631,7 +649,11 @@ export function prepareHumanTongueLiningQuery(
           (py - bestPy) * bestNy +
           (pz - bestPz) * bestNz,
       ) * distance;
-    if (!hasBest || !Number.isFinite(distance) || !Number.isFinite(signedDistance))
+    if (
+      !hasBest ||
+      !Number.isFinite(distance) ||
+      !Number.isFinite(signedDistance)
+    )
       throw new Error("Signed mesh query arithmetic must remain finite.");
     recentTri = bestTri;
     return bestBoundary || signedDistance >= clearance;
@@ -794,7 +816,8 @@ function buildOpenSheetTopology(
   const i32View: Int32Array = new Int32Array(f64View.buffer);
   function hashDouble(v: number): number {
     f64View[0] = v === 0 ? 0 : v;
-    return Math.imul(i32View[0]!, 0x9e3779b1) ^ Math.imul(i32View[1]!, 0x85ebca6b);
+    return Math.imul(i32View[0]!, 0x9e3779b1) ^
+      Math.imul(i32View[1]!, 0x85ebca6b);
   }
   function hashPoint(x: number, y: number, z: number): number {
     return (

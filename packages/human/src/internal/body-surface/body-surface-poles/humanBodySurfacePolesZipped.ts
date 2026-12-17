@@ -50,7 +50,8 @@ export function humanBodySurfacePolesZipped(
       (v: number): [number, number] => charts.get(v)!,
     );
     const key: string | null = holed(corners);
-    if (key !== null) humanBodySurfacePolesLeave(context, target, key, triangle, corners);
+    if (key !== null)
+      humanBodySurfacePolesLeave(context, target, key, triangle, corners);
     else context.mesh.indices.push(...triangle);
   }
 }

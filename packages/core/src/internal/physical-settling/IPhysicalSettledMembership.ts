@@ -9,5 +9,8 @@ export interface IPhysicalSettledMembership {
   owners(): readonly number[];
 
   /** Write a body's held pose, or clear it with `undefined`. */
-  write(at: number, held: IAutoMovieCorePhysicalBinding["settled"][number]): void;
+  write(
+    at: number,
+    held: IAutoMovieCorePhysicalBinding["settled"][number],
+  ): void;
 }

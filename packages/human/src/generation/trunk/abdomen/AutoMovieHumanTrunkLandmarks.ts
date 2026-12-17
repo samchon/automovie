@@ -107,7 +107,9 @@ export namespace AutoMovieHumanTrunkLandmarks {
    * @param p A point `[x, y, z]`, mm.
    * @returns The point with z negated.
    */
-  export function mirror(p: Readonly< AutoMovieVector3Tuple>): AutoMovieVector3Tuple {
+  export function mirror(
+    p: Readonly< AutoMovieVector3Tuple>,
+  ): AutoMovieVector3Tuple {
     return humanTrunkLandmarksMirror(p);
   }
 
@@ -119,7 +121,10 @@ export namespace AutoMovieHumanTrunkLandmarks {
    * @param y Height, mm.
    * @returns The axis point `[x, y, 0]`, mm.
    */
-  export function axisAt(landmarks: Pick<IAutoMovieHumanTrunkLandmarks, "axis">, y: number): AutoMovieVector3Tuple {
+  export function axisAt(
+    landmarks: Pick<IAutoMovieHumanTrunkLandmarks, "axis">,
+    y: number,
+  ): AutoMovieVector3Tuple {
     return humanTrunkLandmarksAxisAt(landmarks, y);
   }
 }

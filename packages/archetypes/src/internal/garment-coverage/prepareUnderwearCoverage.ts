@@ -61,11 +61,14 @@ export function prepareUnderwearCoverage(
   const mx: number = (shoulderLeft.x + shoulderRight.x) / 2 - hx;
   const mz: number = (shoulderLeft.z + shoulderRight.z) / 2 - hz;
   const shoulders: number =
-    Math.hypot(shoulderRight.x - shoulderLeft.x, shoulderRight.z - shoulderLeft.z) / 2;
+    Math.hypot(shoulderRight.x - shoulderLeft.x, shoulderRight.z - shoulderLeft.z) /
+      2;
   const tx: number = (shoulderRight.x - shoulderLeft.x) / (2 * shoulders);
   const tz: number = (shoulderRight.z - shoulderLeft.z) / (2 * shoulders);
   const leg: number = hy - (kneeLeft.y + kneeRight.y) / 2;
-  if (![span, torso, shoulders, leg].every((x: number): boolean => Number.isFinite(x) && x > 0))
+  if (
+    ![span, torso, shoulders, leg].every((x: number): boolean => Number.isFinite(x) && x > 0)
+  )
     throw new Error("Invalid coverage proportions.");
   if (positions.length % 3 !== 0)
     throw new Error("Wearer positions need three coordinates each.");
@@ -93,13 +96,24 @@ export function prepareUnderwearCoverage(
       Math.min(strip - across, height + crotch, waist - height),
     );
     const rise: number = height / torso;
-    const side: number = Math.abs((x - hx - rise * mx) * tx + (z - hz - rise * mz) * tz);
-    chest[v] = Math.min(height - 0.62 * torso, 0.8 * torso - height, 0.75 * shoulders - side);
+    const side: number = Math.abs(
+      (x - hx - rise * mx) * tx + (z - hz - rise * mz) * tz,
+    );
+    chest[v] =
+      Math.min(height - 0.62 * torso, 0.8 * torso - height, 0.75 * shoulders - side);
   }
   return {
     requirements: [
-      { name: "chest", panels: choices.top === "none" ? [] : [choices.top], inside: chest },
-      { name: "pelvis", panels: choices.bottom === "none" ? [] : [choices.bottom], inside: pelvis },
+      {
+        name: "chest",
+        panels: choices.top === "none" ? [] : [choices.top],
+        inside: chest,
+      },
+      {
+        name: "pelvis",
+        panels: choices.bottom === "none" ? [] : [choices.bottom],
+        inside: pelvis,
+      },
     ],
     standoff: { minimum: 0.0005, maximum: 0.005 },
   };

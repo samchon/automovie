@@ -21,10 +21,12 @@ const source: string = buildSync({
   target: "es2022",
   write: false,
 }).outputFiles[0]!.text;
-console.info(JSON.stringify({
-  bundle: createHash("sha256").update(source).digest("hex"),
-  node: process.version,
-}));
+console.info(
+  JSON.stringify({
+    bundle: createHash("sha256").update(source).digest("hex"),
+    node: process.version,
+  }),
+);
 // Release the native bundler before retaining the two skin publications.
 stop().then((): void => {
   compileFunction(source, ["require"])(require);

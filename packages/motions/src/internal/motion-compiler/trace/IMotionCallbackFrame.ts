@@ -1,4 +1,7 @@
-import type { IAutoMovieScheduleCallbackError, IAutoMovieScheduleSite } from "@automovie/interface";
+import type {
+  IAutoMovieScheduleCallbackError,
+  IAutoMovieScheduleSite,
+} from "@automovie/interface";
 
 import type { IMotionSettlementBinding } from "./IMotionSettlementBinding";
 

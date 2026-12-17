@@ -1,9 +1,9 @@
 import type { AutoMovieCoreMeshExtract } from "@automovie/core";
 import type {
   AutoMovieHumanSex,
-  IAutoMovieConstructionRealization,
   AutoMovieVector2Tuple,
   AutoMovieVector3Tuple,
+  IAutoMovieConstructionRealization,
   IAutoMovieHumanAppearance,
   IAutoMovieHumanBodyMeasures,
   IAutoMovieHumanError,
@@ -18,15 +18,15 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import type { IPhotoMarks } from "./IPhotoMarks";
-import type { IPhotoComparison } from "./IPhotoComparison";
-import type { IPhotoFaceFit, PhotoFaceOmissionReason } from "./fit";
-import { photoPortraitEvidence } from "../internal/human-photo/photoPortraitEvidence";
-import { comparePhotoSurface } from "../internal/human-photo/comparePhotoSurface";
 import { assemblePhotoParameters } from "../internal/human-photo/assemblePhotoParameters";
+import { comparePhotoSurface } from "../internal/human-photo/comparePhotoSurface";
+import { measureRecoveryHumanPhoto } from "../internal/human-photo/measureRecoveryHumanPhoto";
+import { photoPortraitEvidence } from "../internal/human-photo/photoPortraitEvidence";
 import { projectHumanPhoto } from "../internal/human-photo/projectHumanPhoto";
 import { resolvePhotoParameters } from "../internal/human-photo/resolvePhotoParameters";
-import { measureRecoveryHumanPhoto } from "../internal/human-photo/measureRecoveryHumanPhoto";
+import type { IPhotoComparison } from "./IPhotoComparison";
+import type { IPhotoMarks } from "./IPhotoMarks";
+import type { IPhotoFaceFit, PhotoFaceOmissionReason } from "./fit";
 
 /** Editable human body measures read from front and side photos. */
 export namespace AutoMovieRecoveryHumanPhoto {
@@ -211,8 +211,13 @@ export namespace AutoMovieRecoveryHumanPhoto {
   /** Supply the exports of @automovie/human to admit, decode or estimate. */
   export interface IHuman<Estimate> {
     AutoMovieHumanParameters: {
-      admit(input: IAutoMovieHumanParameters): IAutoMovieResult<IAdmission, IAutoMovieHumanError, null>;
-      decode(text: string, format?: "auto"): IAutoMovieResult<IAdmission, IAutoMovieHumanError, null>;
+      admit(
+        input: IAutoMovieHumanParameters,
+      ): IAutoMovieResult<IAdmission, IAutoMovieHumanError, null>;
+      decode(
+        text: string,
+        format?: "auto",
+      ): IAutoMovieResult<IAdmission, IAutoMovieHumanError, null>;
       /** Preserve author identity when resolving the full neutral record. */
       resolve(
         parameters: IAutoMovieHumanParameters,

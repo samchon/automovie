@@ -77,14 +77,18 @@ export function compilePerformShotCameras(
     format,
   );
   if (!delivery.success) context.out.items.push(...delivery.errors);
-  if (delivery.warnings !== undefined) context.out.items.push(...delivery.warnings);
+  if (delivery.warnings !== undefined)
+    context.out.items.push(...delivery.warnings);
   const frameRate: IAutoMovieProductionFrameRate | undefined =
     delivery.success ? delivery.value : undefined;
   const hero: IAutoMovieCamera = context.staged.scene.cameras.find(
     (camera: IAutoMovieCamera): boolean => camera.id === props.liveCamera,
   )!;
   let subjectFramer: ReturnType<typeof createPerformShotSubjectFramer> | undefined;
-  function frame(on: IAutoMovieActionTarget, start?: number): IAutoMovieFramedSubject {
+  function frame(
+    on: IAutoMovieActionTarget,
+    start?: number,
+  ): IAutoMovieFramedSubject {
     subjectFramer ??= createPerformShotSubjectFramer(context, props);
     return subjectFramer(on, start);
   }

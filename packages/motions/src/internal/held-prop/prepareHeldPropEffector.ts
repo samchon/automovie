@@ -114,7 +114,8 @@ export function prepareHeldPropEffector(
       const facing: ReturnType<typeof direction> = direction(
         row.effector.facing ?? "palm",
       );
-      if (!facing.success) return withContactWarnings(facing, pointResult, heading);
+      if (!facing.success)
+        return withContactWarnings(facing, pointResult, heading);
       toward = across(axisOf, normal, facing.value);
     }
     ring = {

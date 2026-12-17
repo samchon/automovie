@@ -2,7 +2,6 @@ import { AutoMovieCoreMath } from "@automovie/core";
 import type { IAutoMovieGarmentWearer } from "@automovie/interface";
 
 import type { IUnderwearShell } from "../underwear/IUnderwearShell";
-import { bindGarmentShell } from "./bindGarmentShell";
 import type { IGarmentCoverageReport } from "./IGarmentCoverageReport";
 import type { IGarmentCoverageRequirement } from "./IGarmentCoverageRequirement";
 import type { IGarmentCoverageSpecification } from "./IGarmentCoverageSpecification";
@@ -12,6 +11,7 @@ import type { IGarmentShellBinding } from "./IGarmentShellBinding";
 import type { IGarmentShellReport } from "./IGarmentShellReport";
 import type { IGarmentWearerTopology } from "./IGarmentWearerTopology";
 import type { IGarmentWitnessHit } from "./IGarmentWitnessHit";
+import { bindGarmentShell } from "./bindGarmentShell";
 import { isGarmentShellBound } from "./isGarmentShellBound";
 import { measureGarmentNormals } from "./measureGarmentNormals";
 import { measureGarmentRegion } from "./measureGarmentRegion";
@@ -60,7 +60,10 @@ export function prepareGarmentCoverage(
   wearer: IAutoMovieGarmentWearer,
   shells: readonly IUnderwearShell[],
   specification: IGarmentCoverageSpecification,
-): (skin: ArrayLike<number>, layers: readonly ArrayLike<number>[]) => IGarmentCoverageReport {
+): (
+  skin: ArrayLike<number>,
+  layers: readonly ArrayLike<number>[],
+) => IGarmentCoverageReport {
   const { positions, indices, physicalVertices }: IAutoMovieGarmentWearer = wearer;
   const topology: IGarmentWearerTopology =
     prepareGarmentWearerTopology(positions, indices, physicalVertices);
@@ -75,25 +78,35 @@ export function prepareGarmentCoverage(
   if (!(Number.isFinite(standoff.maximum) && standoff.minimum >= 0 &&
       standoff.minimum < standoff.maximum))
     throw new Error("Garment standoff needs 0 <= minimum < maximum < infinity.");
-  const names: string[] = shells.map((shell: IUnderwearShell): string => shell.name);
+  const names: string[] = shells.map(
+    (shell: IUnderwearShell): string => shell.name,
+  );
   const bindings: IGarmentShellBinding[] = shells.map(
-    (shell: IUnderwearShell): IGarmentShellBinding => bindGarmentShell(shell, topology));
+    (shell: IUnderwearShell): IGarmentShellBinding =>
+      bindGarmentShell(shell, topology),
+  );
   const plans: IGarmentRegionPlan[] = requirements.map(
     (requirement: IGarmentCoverageRequirement): IGarmentRegionPlan =>
-      planGarmentRegion(requirement, names, bindings, topology));
+      planGarmentRegion(requirement, names, bindings, topology),
+  );
   const labels: string[] = requirements.map(
-    (requirement: IGarmentCoverageRequirement): string => requirement.name);
+    (requirement: IGarmentCoverageRequirement): string => requirement.name,
+  );
   const samples: number[] = [
     ...new Set(plans.flatMap((plan: IGarmentRegionPlan): number[] => plan.witnesses)),
   ].sort((a: number, b: number): number => a - b);
   const cast: ReturnType<typeof prepareGarmentWitnesses> =
     prepareGarmentWitnesses(topology, positions, samples, standoff.maximum);
 
-  return (skin: ArrayLike<number>, layers: readonly ArrayLike<number>[]): IGarmentCoverageReport => {
+  return (
+    skin: ArrayLike<number>,
+    layers: readonly ArrayLike<number>[],
+  ): IGarmentCoverageReport => {
     if (skin.length !== 3 * vertices)
       throw new Error("Measured skin needs the prepared vertex count.");
     for (let i: number = 0; i < skin.length; ++i)
-      if (!Number.isFinite(skin[i])) throw new Error("Nonfinite measured skin position.");
+      if (!Number.isFinite(skin[i]))
+        throw new Error("Nonfinite measured skin position.");
     if (layers.length !== bindings.length)
       throw new Error("Measure one position list per prepared shell.");
     // The neutral fan is valid only while each declared split still
@@ -101,23 +114,50 @@ export function prepareGarmentCoverage(
     for (let i: number = 0; i < copies.length; i += 2) {
       const a: number = copies[i]!;
       const b: number = copies[i + 1]!;
-      if (skin[a] === skin[b] && skin[a + 1] === skin[b + 1] && skin[a + 2] === skin[b + 2])
+      if (
+        skin[a] === skin[b] &&
+        skin[a +
+        1] === skin[b +
+        1] &&
+        skin[a +
+        2] === skin[b +
+        2]
+      )
         continue;
       const cells: readonly number[] = AutoMovieCoreMath.weldMeshVertices([
-        skin[a]!, skin[a + 1]!, skin[a + 2]!,
-        skin[b]!, skin[b + 1]!, skin[b + 2]!,
+        skin[a]!,
+        skin[a + 1]!,
+        skin[a + 2]!,
+        skin[b]!,
+        skin[b + 1]!,
+        skin[b + 2]!,
       ]).vertices;
-      if (cells[0] !== cells[1]) throw new Error("Posed garment seam aliases disagree.");
+      if (cells[0] !== cells[1])
+        throw new Error("Posed garment seam aliases disagree.");
     }
     const normals: Float64Array = measureGarmentNormals(skin, topology);
     const reports: IGarmentShellReport[] = bindings.map(
-      (binding: IGarmentShellBinding, shell: number): IGarmentShellReport => measureGarmentShell(
-        binding, names[shell]!, skin, physical, normals, layers[shell]!, standoff));
+      (binding: IGarmentShellBinding, shell: number): IGarmentShellReport =>
+        measureGarmentShell(
+          binding,
+          names[shell]!,
+          skin,
+          physical,
+          normals,
+          layers[shell]!,
+          standoff,
+        ),
+    );
     const found: IGarmentWitnessHit[] = cast(
       skin,
       normals,
-      bindings.map((binding: IGarmentShellBinding, shell: number): IGarmentShellBinding | null =>
-        reports[shell]!.malformed ? null : binding),
+      bindings.map(
+        (
+          binding: IGarmentShellBinding,
+          shell: number,
+        ): IGarmentShellBinding | null =>
+          reports[shell]!.malformed ? null : binding,
+      ),
       layers,
     );
     const hits: Map<number, IGarmentWitnessHit> = new Map(
@@ -125,7 +165,16 @@ export function prepareGarmentCoverage(
         [triangle, found[i]!]));
     const regions: IGarmentRegionReport[] = plans.map(
       (plan: IGarmentRegionPlan, region: number): IGarmentRegionReport =>
-        measureGarmentRegion(labels[region]!, plan, reports, hits, skin, corners, standoff.minimum));
+        measureGarmentRegion(
+          labels[region]!,
+          plan,
+          reports,
+          hits,
+          skin,
+          corners,
+          standoff.minimum,
+        ),
+    );
     return {
       success: regions.length > 0 &&
         regions.every((region: IGarmentRegionReport): boolean => region.success) &&

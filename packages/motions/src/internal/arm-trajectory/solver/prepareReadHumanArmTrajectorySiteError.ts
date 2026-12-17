@@ -59,12 +59,16 @@ export function prepareReadHumanArmTrajectorySiteError(
     const riding: number | undefined = site.on?.arm;
     const arms: number[] =
       riding !== undefined && riding !== a ? [a, riding] : [a];
-    const variables: IVariables[] = arms.map((arm: number): IVariables => ({
-      arm,
-      coordinates: c.free[arm]!,
-      indices: c.free[arm]!.map((_: number, f: number): number => index(arm, k, f)),
-      resolve: prepareResolveHumanArmChain(c.setups[arm]!)(c.frames[arm]![k]!),
-    }));
+    const variables: IVariables[] = arms.map(
+      (arm: number): IVariables => ({
+        arm,
+        coordinates: c.free[arm]!,
+        indices: c.free[arm]!.map((_: number, f: number): number =>
+          index(arm, k, f),
+        ),
+        resolve: prepareResolveHumanArmChain(c.setups[arm]!)(c.frames[arm]![k]!),
+      }),
+    );
     return (
       placed: IHumanArmTrajectoryModelEvaluation["placed"],
       x: readonly (readonly (readonly number[])[])[],
@@ -77,7 +81,11 @@ export function prepareReadHumanArmTrajectorySiteError(
         const move: ReturnType<typeof resolve.prepareDifference> =
           resolve.prepareDifference(x[arm]![k]!, placed[arm]![k]!);
         for (let f: number = 0; f < coordinates.length; ++f) {
-          const moved: IValue = value(placed, arm, move(coordinates[f]!, EPSILON));
+          const moved: IValue = value(
+            placed,
+            arm,
+            move(coordinates[f]!, EPSILON),
+          );
           idx.push(indices[f]!);
           excessRow.push((moved.excess - base.excess) / EPSILON);
           for (let i: number = 0; i < moved.offsets.length; ++i)
@@ -154,16 +162,16 @@ function prepareValue(
     const fixedNormal: IAutoMovieVector3 | undefined =
       site.on === undefined ? c.normals[a]![k] : undefined;
     const fixedAxes: readonly IAutoMovieVector3[] | undefined =
-      fixedNormal === undefined ? undefined : humanArmTrajectoryPairsTangents(fixedNormal);
+      fixedNormal === undefined
+        ? undefined
+        : humanArmTrajectoryPairsTangents(fixedNormal);
     return (
       placed: IHumanArmTrajectoryModelEvaluation["placed"],
       arm?: number,
       moved?: IAutoMovieMotionHumanArmJacobian.IChain,
     ): IValue => {
       function read(b: number): IAutoMovieMotionHumanArmJacobian.IChain {
-        return b === arm && moved !== undefined
-          ? moved
-          : placed[b]![k]!;
+        return b === arm && moved !== undefined ? moved : placed[b]![k]!;
       }
       const at: IHumanArmTrajectoryPairsLocated = located(read);
       const contact: IAutoMovieVector3 = at.pad ?? pad(read(a));

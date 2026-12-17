@@ -3,8 +3,8 @@ import type { IAutoMovieResult } from "../../../../errors/IAutoMovieResult";
 import type { IAutoMoviePose } from "../../../../pose/IAutoMoviePose";
 import type { IAutoMovieSwivelNear } from "../../../../pose/IAutoMovieSwivelNear";
 import type { IAutoMovieSwivelSeed } from "../../../../pose/IAutoMovieSwivelSeed";
-import type { AutoMovieHumanLimb } from "../../body/AutoMovieHumanLimb";
 import type { IAutoMovieSeededChainFit } from "../../../chain/IAutoMovieSeededChainFit";
+import type { AutoMovieHumanLimb } from "../../body/AutoMovieHumanLimb";
 
 /** Companion helpers of the human posture resolution. */
 export namespace IAutoMovieMotionHumanResolveHumanPosture {

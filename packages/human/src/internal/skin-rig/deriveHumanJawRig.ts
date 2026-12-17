@@ -60,7 +60,10 @@ export function deriveHumanJawRig(
   const centrals: IAutoMovieHumanToothPlacement[] = mouth.teeth
     .filter((t: IAutoMovieHumanToothPlacement): boolean => t.jaw === "lower")
     .sort(
-      (a: IAutoMovieHumanToothPlacement, b: IAutoMovieHumanToothPlacement): number =>
+      (
+        a: IAutoMovieHumanToothPlacement,
+        b: IAutoMovieHumanToothPlacement,
+      ): number =>
         Math.abs(a.neck[2]) - Math.abs(b.neck[2]),
     )
     .slice(0, 2);

@@ -27,8 +27,13 @@ export function measureStepStance(
     key: "step.length",
   }).value;
   function covers(position: IAutoMovieVector3): boolean {
-    const move: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(position, root);
-    return AutoMovieCoreVector3.length(move) <= longest && needs.every((need: INeed): boolean => {
+    const move: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
+      position,
+      root,
+    );
+    return AutoMovieCoreVector3.length(move) <= longest && needs.every((
+      need: INeed,
+    ): boolean => {
       const joint = need.carried ? need.root : AutoMovieCoreVector3.add(need.root, move);
       const delta = AutoMovieCoreVector3.subtract(joint, need.target);
       const squared = AutoMovieCoreVector3.dot(delta, delta);
@@ -60,12 +65,14 @@ export function measureStepStance(
       ...needs.map((need: INeed): number =>
         Math.max(Math.abs(need.root.x), Math.abs(need.root.z), need.reach)));
     for (const inset of [0, 4 * Number.EPSILON * scale]) {
-      const adjusted = inset === 0 ? discs : discs.map(
-        (disc: IReachDisc): IReachDisc => ({
-          center: disc.center,
-          radius: Math.max(0, disc.radius - inset),
-        }),
-      );
+      const adjusted = inset === 0
+        ? discs
+        : discs.map(
+            (disc: IReachDisc): IReachDisc => ({
+              center: disc.center,
+              radius: Math.max(0, disc.radius - inset),
+            }),
+          );
       const shift: IAutoMovieVector3 | undefined = adjusted.length === 1
         ? nearestInDisc(adjusted[0]!)
         : nearestInDiscs(adjusted[0]!, adjusted[1]!, ...adjusted.slice(2));
@@ -77,12 +84,17 @@ export function measureStepStance(
   }
   const position: IAutoMovieVector3 | undefined = covers(root)
     ? root
-    : candidates.includes("step") ? nearest() : undefined;
+    : candidates.includes("step")
+      ? nearest()
+      : undefined;
   if (position !== undefined)
     for (const candidate of candidates) {
       if (candidate === "stay" && position !== root) continue;
       const rotation = AutoMovieCoreQuaternion.prepareAxisAngle(UP)(yaw);
-      return { success: true, value: { candidate, root: { position, rotation } } };
+      return {
+        success: true,
+        value: { candidate, root: { position, rotation } },
+      };
     }
   return humanValidationFailure(context, [{
     kind: "reach",

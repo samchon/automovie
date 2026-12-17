@@ -104,7 +104,10 @@ export function prepareHumanHelmetApproach(
           },
         },
       ],
-      fingers: (bone, closed): readonly AutoMovieCoreMotionKeyCurve.IVectorKey[] => [
+      fingers: (
+        bone,
+        closed,
+      ): readonly AutoMovieCoreMotionKeyCurve.IVectorKey[] => [
         digitKey(0, entered[bone] ?? STILL_FINGERS),
         digitKey(ready, open[bone] ?? STILL_FINGERS),
         digitKey(capture, closed),

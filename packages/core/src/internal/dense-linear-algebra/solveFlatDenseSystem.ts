@@ -26,7 +26,9 @@ export function solveFlatDenseSystem(
       let pivot: number = column;
       let pivotAbs: number = Math.abs(matrix[rowOffsets[column]! + column]!);
       for (let row: number = column + 1; row < size; ++row) {
-        const candidateAbs: number = Math.abs(matrix[rowOffsets[row]! + column]!);
+        const candidateAbs: number = Math.abs(
+          matrix[rowOffsets[row]! + column]!,
+        );
         if (candidateAbs > pivotAbs) {
           pivot = row;
           pivotAbs = candidateAbs;
@@ -47,7 +49,11 @@ export function solveFlatDenseSystem(
         const factor: number = matrix[pivotBase + j]!;
         const prior: number = rowOffsets[j]!;
         for (let k: number = end; k < stride; ++k)
-          matrix[pivotBase + k] = matrix[pivotBase + k]! - factor * matrix[prior + k]!;
+          matrix[pivotBase +
+            k] =
+            matrix[pivotBase +
+            k]! - factor * matrix[prior +
+            k]!;
       }
       for (let row: number = column + 1; row < size; ++row) {
         const r: number = rowOffsets[row]!;
@@ -91,10 +97,22 @@ export function solveFlatDenseSystem(
         const b: number = matrix[p1 + k]!;
         const c: number = matrix[p2 + k]!;
         const d: number = matrix[p3 + k]!;
-        matrix[r0 + k] = matrix[r0 + k]! - f00 * a - f01 * b - f02 * c - f03 * d;
-        matrix[r1 + k] = matrix[r1 + k]! - f10 * a - f11 * b - f12 * c - f13 * d;
-        matrix[r2 + k] = matrix[r2 + k]! - f20 * a - f21 * b - f22 * c - f23 * d;
-        matrix[r3 + k] = matrix[r3 + k]! - f30 * a - f31 * b - f32 * c - f33 * d;
+        matrix[r0 +
+          k] =
+          matrix[r0 +
+          k]! - f00 * a - f01 * b - f02 * c - f03 * d;
+        matrix[r1 +
+          k] =
+          matrix[r1 +
+          k]! - f10 * a - f11 * b - f12 * c - f13 * d;
+        matrix[r2 +
+          k] =
+          matrix[r2 +
+          k]! - f20 * a - f21 * b - f22 * c - f23 * d;
+        matrix[r3 +
+          k] =
+          matrix[r3 +
+          k]! - f30 * a - f31 * b - f32 * c - f33 * d;
       }
     }
     for (; row < size; ++row) {
@@ -104,7 +122,11 @@ export function solveFlatDenseSystem(
       const c: number = matrix[r + base + 2]!;
       const d: number = matrix[r + base + 3]!;
       for (let k: number = end; k < stride; ++k)
-        matrix[r + k] = matrix[r + k]! - a * matrix[p0 + k]! - b * matrix[p1 + k]!
+        matrix[r +
+          k] = matrix[r +
+          k]! - a * matrix[p0 +
+          k]! - b * matrix[p1 +
+          k]!
           - c * matrix[p2 + k]! - d * matrix[p3 + k]!;
     }
   }

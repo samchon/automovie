@@ -38,14 +38,14 @@ export function checkSkinReadback(): number[] {
         const boneIndices: number[] = influences === 4
           ? [1, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0]
           : [
-              1, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0,
-              1, 0, 0,
+              1, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 1,
+              0, 0,
             ];
         const weights: number[] = influences === 4
           ? [1, 0, 0, 0, 1, 0, 0, 0, 0.25, 0.75, 0, 0]
           : [
-              0.6, 0, 0, 0, 0.4, 0, 0, 0, 0.5, 0, 0, 0, 0.5, 0, 0, 0, 0.1,
-              0.35, 0, 0, 0.15, 0.4, 0, 0,
+              0.6, 0, 0, 0, 0.4, 0, 0, 0, 0.5, 0, 0, 0, 0.5, 0, 0, 0, 0.1, 0.35,
+              0, 0, 0.15, 0.4, 0, 0,
             ];
         const mesh: IAutoMovieMesh = {
           positions: [0.5, 2, 0, 0.25, 1.75, 0.25, 0.5, 1.75, 0.25],
@@ -184,7 +184,11 @@ export function checkSkinReadback(): number[] {
               "skin",
             ) as THREE.SkinnedMesh;
             part.morphTargetInfluences![0] = 0.5;
-            reader.read(renderer, (_id: string, piece: THREE.SkinnedMesh, xyz: Float32Array): void => {
+            reader.read(renderer, (
+              _id: string,
+              piece: THREE.SkinnedMesh,
+              xyz: Float32Array,
+            ): void => {
             for (let i: number = 0; i < xyz.length / 3; ++i) {
               const gpu: THREE.Vector3 = new THREE.Vector3().fromArray(xyz, 3 * i);
               const cpu: THREE.Vector3 = piece.getVertexPosition(i, new THREE.Vector3());

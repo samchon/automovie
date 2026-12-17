@@ -4,8 +4,8 @@ import type {
 } from "@automovie/interface";
 
 import { prepareHumanPairedIntercept } from "../../action-preparation/prepareHumanPairedIntercept";
-import { interceptPrepareSingle } from "../../intercept/interceptPrepareSingle";
 import { noHumanMotionValue } from "../../human-refusal-diagnostics/noHumanMotionValue";
+import { interceptPrepareSingle } from "../../intercept/interceptPrepareSingle";
 import { withContactWarnings } from "../../partner-contact/withContactWarnings";
 import type { IFittedStepRequests } from "./IFittedStepRequests";
 import type { IHumanCompositionPlan } from "./IHumanCompositionPlan";
@@ -24,7 +24,11 @@ export function fitMotionCatch(
   const { phases, base }: typeof received.value = received.value;
   const part: IAutoMovieMotionHumanAuthoring.IPartOutcome = received.success
     ? received.value.part
-    : { success: false, value: "part" in received.value ? received.value.part : null, errors: received.errors };
+    : {
+        success: false,
+        value: "part" in received.value ? received.value.part : null,
+        errors: received.errors,
+      };
   return withContactWarnings(compose(context, {
     clocks: [phases], parts: [base], tails: [[part]],
     ...(received.success && { interrupts: request.interrupts, accepts: request.accepts }),

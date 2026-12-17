@@ -207,7 +207,11 @@ export function buildHumanNail(
     const prev: number = base + (top === 0 ? ringCount - 1 : top - 1);
     const next: number = base + (top + 1 === ringCount ? 0 : top + 1);
     const before: number = sign * (ringZ[prev]! * c - ringY[prev]! * s);
-    const here: number = sign * (ringZ[base + top]! * c - ringY[base + top]! * s);
+    const here: number = sign *
+      (ringZ[base +
+      top]! * c -
+      ringY[base +
+      top]! * s);
     const after: number = sign * (ringZ[next]! * c - ringY[next]! * s);
     const bend: number = before - 2 * here + after;
     return sign * (bend < 0 ? here - (after - before) ** 2 / (8 * bend) : here);
@@ -926,7 +930,10 @@ export function buildHumanNail(
       interpolateSection(x);
     } else {
       interpolateSection(x);
-      const roomVal: number = Math.max(proportions.thickness, curReach - curEdge);
+      const roomVal: number = Math.max(
+        proportions.thickness,
+        curReach - curEdge,
+      );
       share = humanNailStep(1 + (curEdge - absZ) / roomVal);
       limit = curEdge;
     }
@@ -1044,9 +1051,7 @@ export function buildHumanNail(
         const px: number = fillX[j]!;
         const pz: number = fillZ[j]!;
         const d: number =
-          j < loCol || j > hiCol
-            ? 0
-            : lowering(px, fillY[j]!, pz, sharp);
+          j < loCol || j > hiCol ? 0 : lowering(px, fillY[j]!, pz, sharp);
         const outer: boolean = outerRow || j < 3 || j >= columns - 3;
         if (outer && Math.abs(d) > clipped) {
           clipped = Math.abs(d);
@@ -1311,9 +1316,13 @@ function createReader(
   // projected from world space into (x, y, z) at most once per reader, with
   // exact global monotonicity recorded so binary search runs only on proven
   // monotone convex combinations and non-monotone columns fall back cleanly.
-  const gNet: Float64Array | null = usableGrid !== undefined ? usableGrid.net : null;
+  const gNet: Float64Array | null = usableGrid !== undefined
+    ? usableGrid.net
+    : null;
   const gRows: number = usableGrid !== undefined ? usableGrid.rows : 0;
-  const gPhases: number = usableGrid !== undefined ? usableGrid.phaseSamples : 0;
+  const gPhases: number = usableGrid !== undefined
+    ? usableGrid.phaseSamples
+    : 0;
   const gFirst: number = usableGrid !== undefined ? usableGrid.first : 0;
   const gPitch: number = usableGrid !== undefined ? usableGrid.pitch : 1;
   const colReady: Uint8Array | null =
@@ -1615,9 +1624,30 @@ function createReader(
       if (phaseT !== 0) ensureColumn(phaseJNext);
       decodeStationRow(stationValue);
       return [
-        sampleCachedColumn(colX!, solvedRow, solvedFrac, phaseJ, phaseJNext, phaseT),
-        sampleCachedColumn(colY!, solvedRow, solvedFrac, phaseJ, phaseJNext, phaseT),
-        sampleCachedColumn(colZ!, solvedRow, solvedFrac, phaseJ, phaseJNext, phaseT),
+        sampleCachedColumn(
+          colX!,
+          solvedRow,
+          solvedFrac,
+          phaseJ,
+          phaseJNext,
+          phaseT,
+        ),
+        sampleCachedColumn(
+          colY!,
+          solvedRow,
+          solvedFrac,
+          phaseJ,
+          phaseJNext,
+          phaseT,
+        ),
+        sampleCachedColumn(
+          colZ!,
+          solvedRow,
+          solvedFrac,
+          phaseJ,
+          phaseJNext,
+          phaseT,
+        ),
       ];
     }
     return skinPoint(stationValue, phase);
@@ -1648,9 +1678,30 @@ function createReader(
       decodePhase(phase);
       if (solveMonotoneGridRow(x, phaseJ, phaseJNext, phaseT)) {
         return [
-          sampleCachedColumn(colX!, solvedRow, solvedFrac, phaseJ, phaseJNext, phaseT),
-          sampleCachedColumn(colY!, solvedRow, solvedFrac, phaseJ, phaseJNext, phaseT),
-          sampleCachedColumn(colZ!, solvedRow, solvedFrac, phaseJ, phaseJNext, phaseT),
+          sampleCachedColumn(
+            colX!,
+            solvedRow,
+            solvedFrac,
+            phaseJ,
+            phaseJNext,
+            phaseT,
+          ),
+          sampleCachedColumn(
+            colY!,
+            solvedRow,
+            solvedFrac,
+            phaseJ,
+            phaseJNext,
+            phaseT,
+          ),
+          sampleCachedColumn(
+            colZ!,
+            solvedRow,
+            solvedFrac,
+            phaseJ,
+            phaseJNext,
+            phaseT,
+          ),
         ];
       }
     }
@@ -1851,7 +1902,10 @@ function createReader(
           );
         } else {
           const phase: number = (twoPi * k) / ringCount;
-          const pt: AutoMovieVector3Tuple = skinPoint(stationBisect(x, phase), phase);
+          const pt: AutoMovieVector3Tuple = skinPoint(
+            stationBisect(x, phase),
+            phase,
+          );
           outY[offset + k] = pt[1];
           outZ[offset + k] = pt[2];
         }

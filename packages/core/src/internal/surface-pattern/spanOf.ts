@@ -5,7 +5,9 @@ import type { IPatternSpan } from "./IPatternSpan";
 /*
  * The extent of a non-empty outline on both face-local axes.
  */
-export function spanOf(polygon: readonly IAutoMoviePatternPoint[]): IPatternSpan {
+export function spanOf(
+  polygon: readonly IAutoMoviePatternPoint[],
+): IPatternSpan {
   const span: IPatternSpan = {
     minU: Infinity,
     maxU: -Infinity,

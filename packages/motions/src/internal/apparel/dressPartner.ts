@@ -36,12 +36,15 @@ export function dressPartner(
 ): IAutoMovieResult<IAutoMovieMotionHumanPrepared, IAutoMovieMotionError, IAutoMovieMotionHumanPrepared | null> {
   const planned = planDressPartner(context);
   if (!planned.success) return planned;
-  const prepared: ReturnType<typeof prepareDressPartner> = prepareDressPartner(context, {
-    clocks: [planned.value.phases],
-    operands: [{ type: "custodyPlace", props: planned.value.place }],
-    family: "dressPartner",
-    interrupts: {},
-  });
+  const prepared: ReturnType<typeof prepareDressPartner> = prepareDressPartner(
+    context,
+    {
+      clocks: [planned.value.phases],
+      operands: [{ type: "custodyPlace", props: planned.value.place }],
+      family: "dressPartner",
+      interrupts: {},
+    },
+  );
   return planned.warnings === undefined
     ? prepared
     : {

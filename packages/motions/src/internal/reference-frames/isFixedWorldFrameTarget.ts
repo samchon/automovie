@@ -11,7 +11,8 @@ export function isFixedWorldFrameTarget(
       return isFixedWorldFrameTarget(target.of);
     case "mirror":
       return (
-        isFixedWorldFrameTarget(target.of) && isFixedWorldFrameTarget(target.plane)
+        isFixedWorldFrameTarget(target.of) &&
+          isFixedWorldFrameTarget(target.plane)
       );
     case "turn":
       return (

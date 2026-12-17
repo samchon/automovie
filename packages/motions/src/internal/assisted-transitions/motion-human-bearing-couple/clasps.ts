@@ -37,7 +37,9 @@ export function clasps(
         }, filmTime);
       continue;
     }
-    if (hold.grips.type !== "bearer" || (paired && hold.grips.role !== own)) continue;
+    if (hold.grips.type !== "bearer" || (paired &&
+      hold.grips.role !== own))
+      continue;
     return refuseHumanMotion(
       {
         kind: "parameter",

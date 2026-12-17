@@ -16,6 +16,7 @@ export function prepareShotSynthesis(
 ): IShotSynthesisTable {
   const table: IShotSynthesisTable = new Map();
   for (const action of actions)
-    if (action.verb !== "frame") synthesizeShotAction(table, action, synthesize);
+    if (action.verb !== "frame")
+      synthesizeShotAction(table, action, synthesize);
   return table;
 }

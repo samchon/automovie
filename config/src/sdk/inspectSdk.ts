@@ -3,8 +3,8 @@ import * as ts from "typescript/unstable/ast";
 import {
   SymbolFlags,
   type Checker,
-  type Project,
   type Symbol as ExportedSymbol,
+  type Project,
 } from "typescript/unstable/sync";
 
 import type { ISdkInventory } from "./ISdkInventory.ts";
@@ -72,13 +72,16 @@ export function inspectSdk(
     const source: ts.SourceFile | undefined = project.program.getSourceFile(
       path.join(directory, entry),
     );
-    const symbol: ExportedSymbol | undefined = source && checker.getSymbolAtLocation(source);
+    const symbol: ExportedSymbol | undefined = source &&
+      checker.getSymbolAtLocation(source);
     if (!symbol) {
       result.errors.push(`Missing module ${entry}`);
       continue;
     }
     if (entry === root) {
-      const members: readonly ExportedSymbol[] = checker.getExportsOfModule(symbol);
+      const members: readonly ExportedSymbol[] = checker.getExportsOfModule(
+        symbol,
+      );
       result.rootExports = members.length;
       for (const member of members) visit(member);
     }
@@ -87,7 +90,11 @@ export function inspectSdk(
     const relative: string = relativePath(directory, file);
     if (relative.startsWith("../") || path.isAbsolute(relative)) continue;
     if (!shipped(files, prefix + relative)) continue;
-    if (isTest(relative) || relative.startsWith("executable/") || bins.includes(relative)) {
+    if (
+      isTest(relative) ||
+      relative.startsWith("executable/") ||
+      bins.includes(relative)
+    ) {
       if (declarations && !entries.includes(relative))
         result.errors.push(`Unexpected declaration ${relative}`);
       continue;
@@ -105,10 +112,13 @@ export function inspectSdk(
         references.push(reference);
     if (relative.startsWith("internal/")) continue;
     publicFiles.push(source);
-    for (const statement of source.statements) collectNames(statement, localNames);
+    for (const statement of source.statements)
+      collectNames(statement, localNames);
   }
   // A missing star export contributes no symbols to getExportsOfModule.
-  const modules: (ExportedSymbol | undefined)[] = checker.getSymbolAtLocation(references);
+  const modules: (ExportedSymbol | undefined)[] = checker.getSymbolAtLocation(
+    references,
+  );
   for (const [index, reference] of references.entries()) {
     const target: string | undefined = modules[index]?.declarations[0]?.path;
     if (!target || !shipped(files, prefix + relativePath(directory, target)))
@@ -121,7 +131,10 @@ export function inspectSdk(
       const target: ExportedSymbol = resolve(member);
       if (checker.isUnknownSymbol(target)) {
         const alias: ts.Node | undefined = member.declarations[0]?.resolve();
-        if (alias && alias.getSourceFile().path === symbol.declarations[0]?.path)
+        if (
+          alias &&
+          alias.getSourceFile().path === symbol.declarations[0]?.path
+        )
           result.errors.push(`${location(directory, alias)} cannot resolve ${member.name}`);
         continue;
       }
@@ -130,20 +143,31 @@ export function inspectSdk(
       if (!reachable.has(target.id)) {
         const source: string = target.declarations[0]?.resolve()?.getSourceFile().fileName
           ?? symbol.declarations[0]!.path;
-        result.errors.push(`${relativePath(directory, source)} exports ${member.name} outside the root`);
+        result.errors.push(
+          `${relativePath(directory, source)} exports ${member.name} outside the root`,
+        );
       }
     }
   }
-  const symbols: (ExportedSymbol | undefined)[] = checker.getSymbolAtLocation(localNames);
+  const symbols: (ExportedSymbol | undefined)[] = checker.getSymbolAtLocation(
+    localNames,
+  );
   for (const [index, name] of localNames.entries()) {
     const symbol: ExportedSymbol | undefined = symbols[index];
-    if (!symbol || reachable.has(symbol.id) || exported.has(symbol.id)) continue;
+    if (!symbol || reachable.has(symbol.id) || exported.has(symbol.id))
+      continue;
     const parent: ts.Node = ts.isVariableDeclaration(name.parent)
       ? name.parent.parent.parent
       : name.parent;
-    if ("modifierFlags" in parent && (Number(parent.modifierFlags) & ts.ModifierFlags.Export))
+    if (
+      "modifierFlags" in parent &&
+      (Number(parent.modifierFlags) &
+      ts.ModifierFlags.Export)
+    )
       continue;
-    result.privateDeclarations.push(location(directory, name) + " " + name.getText());
+    result.privateDeclarations.push(
+      location(directory, name) + " " + name.getText(),
+    );
   }
   return result;
 }
@@ -177,5 +201,6 @@ function collectBinding(name: ts.BindingName, names: ts.Node[]): void {
 }
 
 function isTest(file: string): boolean {
-  return file.startsWith("internal/test/") || /\.test\.(?:d\.)?[cm]?tsx?$/u.test(file);
+  return file.startsWith("internal/test/") ||
+    /\.test\.(?:d\.)?[cm]?tsx?$/u.test(file);
 }

@@ -10,9 +10,5 @@ export function humanJetVmul(
   a: AutoMovieVector3Jet2,
   s: AutoMovieScalarJet2,
 ): AutoMovieVector3Jet2 {
-  return [
-    humanJetMul(a[0], s),
-    humanJetMul(a[1], s),
-    humanJetMul(a[2], s),
-  ];
+  return [humanJetMul(a[0], s), humanJetMul(a[1], s), humanJetMul(a[2], s)];
 }

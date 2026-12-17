@@ -1,11 +1,11 @@
-import type { IDeliveryAudioScan } from "./IDeliveryAudioScan";
-import type { IDeliveryAudioLog } from "./IDeliveryAudioLog";
 import type {
   IAutoMovieDeliveryContentAudit,
   IAutoMovieLoudnessMeter,
 } from "@automovie/interface";
 
 import { runFfmpeg } from "../ffmpeg/runFfmpeg";
+import type { IDeliveryAudioLog } from "./IDeliveryAudioLog";
+import type { IDeliveryAudioScan } from "./IDeliveryAudioScan";
 import type { IDeliveryAudioTiming } from "./IDeliveryAudioTiming";
 import { createDeliveryAudioLog } from "./createDeliveryAudioLog";
 import { createDeliveryAudioScan } from "./createDeliveryAudioScan";

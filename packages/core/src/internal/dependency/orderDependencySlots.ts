@@ -3,8 +3,8 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import { createBinaryMinHeap } from "../priority-queue/createBinaryMinHeap";
 import type { IBinaryMinHeap } from "../priority-queue/IBinaryMinHeap";
+import { createBinaryMinHeap } from "../priority-queue/createBinaryMinHeap";
 import { dependencyCycleErrors } from "./dependencyCycleErrors";
 
 /**

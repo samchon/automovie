@@ -1,4 +1,7 @@
-import type { IAutoMovieAffordanceCoupling, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieAffordanceCoupling,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import type { ICarWheelStation } from "./ICarWheelStation";
 

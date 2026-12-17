@@ -26,7 +26,11 @@ export function prepareReadPreparedScalar(
     const times: readonly number[] = curve.times;
     const { share } = AutoMovieCoreMotionSampling.prepareMinimumJerk();
     const first: (t: number) => number = prepareStopSpan(
-      times[i - 1]!, times[i]!, held, to, share,
+      times[i - 1]!,
+      times[i]!,
+      held,
+      to,
+      share,
     );
     if (count === 2) return first;
     const spans: ((t: number) => number)[] = new Array(count - 1);
@@ -37,7 +41,9 @@ export function prepareReadPreparedScalar(
       to = stops[i]!;
       spans[i - 1] = prepareStopSpan(times[i - 1]!, times[i]!, from, to, share);
     }
-    const segment: (t: number) => number = prepareFindPreparedSegment({ times });
+    const segment: (t: number) => number = prepareFindPreparedSegment({
+      times,
+    });
     return (t: number): number => spans[segment(t)]!(t);
   }
   const segment: (t: number) => number = prepareFindPreparedSegment(curve);

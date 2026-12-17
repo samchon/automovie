@@ -219,7 +219,11 @@ export function afterEquineStanceArchetype<Id extends string, D extends string>(
     time?: number,
   ): IAutoMovieResult.IFailure<AutoMovieArchetypeRide.IRide<Id, D>, IAutoMovieArchetypeError> {
     const tail: IEquineStanceArchetypeSpan<Id, D> | undefined = spans.at(-1);
-    if (tail !== undefined && tail.stood === undefined && tail.plan.end !== rest)
+    if (
+      tail !== undefined &&
+      tail.stood === undefined &&
+      tail.plan.end !== rest
+    )
       tail.stood = prepareStanding(tail.plan.end);
     return {
       success: false,
@@ -251,7 +255,8 @@ export function afterEquineStanceArchetype<Id extends string, D extends string>(
       const span: IEquineStanceArchetypeSpan<Id, D> | undefined = spans[index];
       if (span === undefined || t < span.plan.cue.from) {
         // Between responses the stance stands where the last one ended.
-        const stood: IEquineStanceArchetypeSpan<Id, D>["stood"] = spans[index - 1]?.stood;
+        const stood: IEquineStanceArchetypeSpan<Id, D>["stood"] = spans[index -
+          1]?.stood;
         return stood === undefined
           ? ride.at(t)
           : sample(
@@ -317,7 +322,9 @@ export function afterEquineStanceArchetype<Id extends string, D extends string>(
     }
     const instants: AutoMovieArchetypeRide.IRideInstant[] = [
       ...ride.instants,
-      ...spans.flatMap(({ plan, held, settle, end }: IEquineStanceArchetypeSpan<Id, D>): AutoMovieArchetypeRide.IRideInstant[] => {
+      ...spans.flatMap((
+        { plan, held, settle, end }: IEquineStanceArchetypeSpan<Id, D>,
+      ): AutoMovieArchetypeRide.IRideInstant[] => {
         const cue: AutoMovieArchetypeEquineStanceCue.Cue = plan.cue;
         return [
           { time: cue.from, label: `${cue.kind}:entry` },
@@ -359,7 +366,9 @@ export function afterEquineStanceArchetype<Id extends string, D extends string>(
     };
   }
 
-  function prepareStanding(state: IEquineStanceRowsState): IEquineStanceArchetypeSpan<Id, D>["stood"] {
+  function prepareStanding(
+    state: IEquineStanceRowsState,
+  ): IEquineStanceArchetypeSpan<Id, D>["stood"] {
     return body.solve(stillEquineStanceSupport(state), halt.placement);
   }
 }

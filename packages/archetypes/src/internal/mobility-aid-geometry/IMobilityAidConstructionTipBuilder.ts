@@ -2,5 +2,7 @@ import type { MobilityAidConstructionBuilder } from "./MobilityAidConstructionBu
 
 /** Builder operation used to place a mobility aid's tip contact. */
 export interface IMobilityAidConstructionTipBuilder {
-  affordance(contact: Parameters<MobilityAidConstructionBuilder<"tip">["affordance"]>[0]): void;
+  affordance(
+    contact: Parameters<MobilityAidConstructionBuilder<"tip">["affordance"]>[0],
+  ): void;
 }

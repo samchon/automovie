@@ -12,7 +12,10 @@ import { digestSkinArgument } from "./digestSkinArgument";
  */
 export function digestHumanSkinSpec(spec: IHumanSkinPreparationSpec): string {
   const specimenDigest: string = spec.specimenDigest;
-  if (typeof specimenDigest !== "string" || !/^sha256:[0-9a-f]{64}$/u.test(specimenDigest))
+  if (
+    typeof specimenDigest !== "string" ||
+    !/^sha256:[0-9a-f]{64}$/u.test(specimenDigest)
+  )
     throw new Error("A skin spec requires the assembly source digest");
   return digestSkinArgument({
     builder: "AutoMovieHumanPreparedSkin.prepareSpec",

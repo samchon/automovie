@@ -63,7 +63,8 @@ export function prepareBendLowerPitch(
   // The palm's reach, read only for a caller that gives none.
   let palmed: number | undefined;
   function palmReach(): number {
-    palmed ??= BEND_LOWER_REACH * (body.measure.upperArm + body.measure.forearm) +
+    palmed ??= BEND_LOWER_REACH * (body.measure.upperArm +
+      body.measure.forearm) +
       AutoMovieCoreVector3.length(humanHandPrepareOffset(body, side, "palm")().point);
     return palmed;
   }

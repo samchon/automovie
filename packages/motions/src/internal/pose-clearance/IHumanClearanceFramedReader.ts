@@ -10,5 +10,7 @@ import {
 
 export interface IHumanClearanceFramedReader {
   profile: () => IHumanClearanceSubjectReader["profile"];
-  read: (t: number) => IAutoMovieResult<readonly IHumanClearanceFramed[], IAutoMovieMotionError, readonly IHumanClearanceFramed[] | null>;
+  read: (
+    t: number,
+  ) => IAutoMovieResult<readonly IHumanClearanceFramed[], IAutoMovieMotionError, readonly IHumanClearanceFramed[] | null>;
 }

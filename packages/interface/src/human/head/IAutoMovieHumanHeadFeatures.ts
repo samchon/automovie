@@ -1,6 +1,6 @@
 import type { IAutoMovieConstructionView } from "../../construction/chart/IAutoMovieConstructionView";
-import type { IAutoMovieConstructionPort } from "../../construction/port/IAutoMovieConstructionPort";
 import type { IAutoMovieViewPart } from "../../construction/chart/IAutoMovieViewPart";
+import type { IAutoMovieConstructionPort } from "../../construction/port/IAutoMovieConstructionPort";
 import type { IAutoMovieHumanHeadDomeHost } from "./IAutoMovieHumanHeadDomeHost";
 
 /**

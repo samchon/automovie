@@ -19,7 +19,12 @@ export function prepareSplitForkSkinExtend(
   if (!a.success) return a;
   const b = host.jet(station - 2 * s, c);
   if (!b.success) return b;
-  const sample = (key: keyof PrepareSplitForkSkinJet, x: number, y: number, z: number): PrepareSplitForkSkinVec =>
+  const sample = (
+    key: keyof PrepareSplitForkSkinJet,
+    x: number,
+    y: number,
+    z: number,
+  ): PrepareSplitForkSkinVec =>
     V.combine([
       [x, edge.value[key]],
       [y, a.value[key]],

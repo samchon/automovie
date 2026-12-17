@@ -98,7 +98,11 @@ export function prepareWalkReachSwing(
     prepareWalkLegBehind(body);
   const heel: (foot: IAutoMovieMotionHumanFoot.IPlacement) => number =
     prepareHumanFootHeight(body, side, "heel");
-  const toeAt: (toes: number) => (foot: IAutoMovieMotionHumanFoot.IPlacement) => number =
+  const toeAt: (
+    toes: number,
+  ) => (
+    foot: IAutoMovieMotionHumanFoot.IPlacement,
+  ) => number =
     prepareHumanArticulatedFootHeight(body, side, "toe");
   const rangeOf: ReturnType<typeof prepareWalkLegAnkleRange> =
     prepareWalkLegAnkleRange(body);

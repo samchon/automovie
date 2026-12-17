@@ -14,10 +14,16 @@ import { humanFeatureTemplateBetween } from "../feature-template/humanFeatureTem
  * @param datums Its landmarks and directions in its segment's frame.
  * @param scale The person's length the law names, mm.
  */
-export function humanFeatureLawsTemplate(law: AutoMovieHumanFeatureLaws.ILaw, datums: AutoMovieHumanFeatureLaws.IDatums, scale: number): AutoMovieHumanFeatureTemplate.ITemplate {
-  if (scale <= 0) throw new Error("feature law: the length of " + law.name + " must be positive");
+export function humanFeatureLawsTemplate(
+  law: AutoMovieHumanFeatureLaws.ILaw,
+  datums: AutoMovieHumanFeatureLaws.IDatums,
+  scale: number,
+): AutoMovieHumanFeatureTemplate.ITemplate {
+  if (scale <= 0)
+    throw new Error("feature law: the length of " + law.name + " must be positive");
   if (law.landmarks.length === 2) {
-    if (datums.to === undefined) throw new Error("feature law: " + law.name + " runs between two landmarks and was given one");
+    if (datums.to === undefined)
+      throw new Error("feature law: " + law.name + " runs between two landmarks and was given one");
     return humanFeatureTemplateBetween(datums.from, datums.to, {
       name: law.name,
       class: law.class,
@@ -27,7 +33,8 @@ export function humanFeatureLawsTemplate(law: AutoMovieHumanFeatureLaws.ILaw, da
       height: law.height * scale,
     });
   }
-  if (datums.along === undefined || law.along === undefined) throw new Error("feature law: " + law.name + " has one landmark and needs a long direction and a share along it");
+  if (datums.along === undefined || law.along === undefined)
+    throw new Error("feature law: " + law.name + " has one landmark and needs a long direction and a share along it");
   const outward: AutoMovieVector3Tuple = humanSegmentFrameUnit(datums.outward);
   const along: AutoMovieVector3Tuple = humanSegmentFramePerpendicular(
     datums.along,

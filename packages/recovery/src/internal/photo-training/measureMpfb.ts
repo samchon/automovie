@@ -1,32 +1,5 @@
 import { centralProfileWidth } from "../photo-runtime/photo-fit/centralProfileWidth";
 
-interface IRun {
-  left: number;
-  right: number;
-}
-
-/** Merge one projected segment into the sorted, disjoint foreground runs. */
-function project(runs: IRun[], a: number, b: number): void {
-  if (!Number.isFinite(a) || !Number.isFinite(b))
-    throw new Error("Non-finite MPFB section crossing");
-  if (a === b) return;
-  const left: number = Math.min(a, b);
-  const right: number = Math.max(a, b);
-  let i: number = 0;
-  while (i < runs.length && runs[i]!.right < left) ++i;
-  const run: IRun | undefined = runs[i];
-  if (!run || right < run.left) {
-    runs.splice(i, 0, { left, right });
-    return;
-  }
-  run.left = Math.min(run.left, left);
-  run.right = Math.max(run.right, right);
-  while (i + 1 < runs.length && runs[i + 1]!.left <= run.right) {
-    run.right = Math.max(run.right, runs[i + 1]!.right);
-    runs.splice(i + 1, 1);
-  }
-}
-
 /**
  * Measure orthographic silhouette runs as fractions of standing height.
  *
@@ -78,12 +51,16 @@ export function measureMpfb(
     }
     bins[v] = lo;
   }
-  const rows: IRun[][] = Array.from({ length: 2 * cuts.length }, (): IRun[] => []);
+  const rows: IRun[][] = Array.from(
+    { length: 2 * cuts.length },
+    (): IRun[] => [],
+  );
   for (const face of faces) {
     if (face.length !== 3 && face.length !== 4)
       throw new Error("Expected MPFB triangles or quads");
     for (const v of face)
-      if (bins[v] === undefined) throw new Error("Invalid MPFB body vertex index");
+      if (bins[v] === undefined)
+        throw new Error("Invalid MPFB body vertex index");
     triangle(face[0]!, face[1]!, face[2]!);
     if (face.length === 4) triangle(face[0]!, face[2]!, face[3]!);
   }
@@ -109,17 +86,58 @@ export function measureMpfb(
       const high: number = 3 * c;
       const from: number = i < bins[b]! ? low : 3 * b;
       const to: number = i < bins[b]! ? 3 * b : high;
-      const t: number = (z - vertices[low + 2]!) / (vertices[high + 2]! - vertices[low + 2]!);
-      const u: number = (z - vertices[from + 2]!) / (vertices[to + 2]! - vertices[from + 2]!);
+      const t: number = (z -
+        vertices[low +
+        2]!) /
+        (vertices[high +
+        2]! -
+        vertices[low +
+        2]!);
+      const u: number = (z -
+        vertices[from +
+        2]!) /
+        (vertices[to +
+        2]! -
+        vertices[from +
+        2]!);
       for (let axis: number = 0; axis < 2; ++axis) {
         const x: number = vertices[low + axis]!;
         const y: number = vertices[from + axis]!;
         project(
           rows[i + axis * cuts.length]!,
-          t === 1 ? vertices[high + axis]! : x + t * (vertices[high + axis]! - x),
+          t === 1
+            ? vertices[high + axis]!
+            : x + t * (vertices[high + axis]! - x),
           u === 1 ? vertices[to + axis]! : y + u * (vertices[to + axis]! - y),
         );
       }
     }
+  }
+}
+
+interface IRun {
+  left: number;
+  right: number;
+}
+
+/** Merge one projected segment into the sorted, disjoint foreground runs. */
+function project(runs: IRun[], a: number, b: number): void {
+  if (!Number.isFinite(a) || !Number.isFinite(b))
+    throw new Error("Non-finite MPFB section crossing");
+  if (a === b) return;
+  const left: number = Math.min(a, b);
+  const right: number = Math.max(a, b);
+  let i: number = 0;
+  while (i < runs.length && runs[i]!.right < left) ++i;
+  const run: IRun | undefined = runs[i];
+  if (!run || right < run.left) {
+    runs.splice(i, 0, { left, right });
+    return;
+  }
+  run.left = Math.min(run.left, left);
+  run.right = Math.max(run.right, right);
+  while (i + 1 < runs.length && runs[i + 1]!.left <= run.right) {
+    run.right = Math.max(run.right, runs[i + 1]!.right);
+    runs.splice(i + 1, 1);
   }
 }

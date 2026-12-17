@@ -1,7 +1,9 @@
 import type { IAutoMovieMotionHumanCustody } from "../human/custody/IAutoMovieMotionHumanCustody";
 
 /** Change a held grip while maintaining the declared support. */
-export interface IAutoMovieMotionHumanPartCustodyRegrip<Instant extends string = string> {
+export interface IAutoMovieMotionHumanPartCustodyRegrip<
+  Instant extends string = string,
+> {
   /** Operation requested by a reached input. */
   readonly type: "custodyRegrip";
 

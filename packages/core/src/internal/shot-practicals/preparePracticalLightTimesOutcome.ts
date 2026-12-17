@@ -31,7 +31,8 @@ export function preparePracticalLightTimesOutcome(
       "coverage",
     );
 
-  const invalid = input.sampleTimes?.findIndex((time) => 0 > time || time > duration) ?? -1;
+  const invalid = input.sampleTimes?.findIndex((time) => 0 > time || time > duration) ??
+    -1;
   if (invalid >= 0)
     return refused(
       `$input.sampleTimes[${invalid}]`,

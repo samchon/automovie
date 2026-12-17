@@ -18,7 +18,10 @@ export function prepareLeanEquinePitch(): (
     yaw: number,
     tilt: IEquinePitchTilt | undefined,
   ) => IAutoMovieTransform = preparePlaceEquinePitch();
-  return (placement: IAutoMovieTransform, degrees: number): IAutoMovieTransform =>
+  return (
+    placement: IAutoMovieTransform,
+    degrees: number,
+  ): IAutoMovieTransform =>
     degrees === 0
       ? placement
       : place(

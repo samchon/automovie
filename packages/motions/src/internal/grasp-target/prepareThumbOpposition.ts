@@ -41,7 +41,10 @@ export function prepareThumbOpposition(
       body.rest[AutoMovieCoreBoneIndex[chain.bones[i]!]]!,
     );
   const arc = length * AutoMovieCoreRomTolerance * Math.PI / 180;
-  const clamp = AutoMovieCoreKinematics.prepareClampJointToSkeletonOf(bone, body.skeleton);
+  const clamp = AutoMovieCoreKinematics.prepareClampJointToSkeletonOf(
+    bone,
+    body.skeleton,
+  );
   const spread = range?.abduction;
   const twist = range?.twist;
   const turns = twist ? [twist.min, twist.max] : [];
@@ -54,21 +57,30 @@ export function prepareThumbOpposition(
     }
   // The final pad, rather than the whole extended digit, sets the
   // resolution for seating a thumb already curled around a ball.
-  const padArc = AutoMovieCoreVector3.length(chain.tip) * AutoMovieCoreRomTolerance * Math.PI / 180;
+  const padArc = AutoMovieCoreVector3.length(chain.tip) * AutoMovieCoreRomTolerance * Math.PI /
+    180;
   return (close, sphere = false) => {
     for (const [abduction, twist] of directions) {
       const extent = Math.max(Math.abs(abduction), Math.abs(twist));
       if (extent === 0) continue;
       const read = (fraction: number): IContact | undefined => {
-        const result = close(clamp({
-          bone,
-          flexion: sphere ? 0 : flexion,
-          abduction: fraction * abduction,
-          twist: fraction * twist,
-        }), sphere ? padArc : arc);
+        const result = close(
+          clamp({
+            bone,
+            flexion: sphere ? 0 : flexion,
+            abduction: fraction * abduction,
+            twist: fraction * twist,
+          }),
+          sphere ? padArc : arc,
+        );
         if (!result) return undefined;
         const at = result.joints[bone]!;
-        const projected = clamp({ bone, flexion: at[0], abduction: at[1], twist: at[2] });
+        const projected = clamp({
+          bone,
+          flexion: at[0],
+          abduction: at[1],
+          twist: at[2],
+        });
         return Math.max(
           Math.abs((projected.flexion ?? 0) - at[0]),
           Math.abs((projected.abduction ?? 0) - at[1]),

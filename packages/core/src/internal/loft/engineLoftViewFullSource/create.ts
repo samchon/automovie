@@ -21,8 +21,6 @@ import { values as readValues } from "../engineLoftViewRead/values";
 import { create as createViewSource } from "../engineLoftViewSource/create";
 import { withSectionReading } from "../withSectionReading";
 
-const STATION_CACHE_LIMIT: number = 8;
-
 export function create(
   input: IAutoMovieLoftViewFullSource.IInput,
 ): IAutoMovieResult<IAutoMovieLoftViewFullSource.IReader, IAutoMovieGeometryError, null> {
@@ -106,7 +104,9 @@ export function create(
   /**
    * Value preparation requests no physical-station derivatives.
    */
-  function pointAt(s: number): IAutoMovieResult<IAutoMovieLoftSectionNative.Reader<AutoMovieVector3Tuple>, IAutoMovieGeometryError, null> {
+  function pointAt(
+    s: number,
+  ): IAutoMovieResult<IAutoMovieLoftSectionNative.Reader<AutoMovieVector3Tuple>, IAutoMovieGeometryError, null> {
     const admitted: ReturnType<typeof admit> = admit(s);
     if (!admitted.success) return admitted;
     const reading: IAutoMovieResult<IAutoMovieLoftViewRead.IValues, IAutoMovieGeometryError, null> =
@@ -138,7 +138,9 @@ export function create(
       prepareReliefPointStation(reliefs, s, read === null);
     return {
       ...reading,
-      value(t: number): IAutoMovieResult<AutoMovieVector3Tuple, IAutoMovieGeometryError, null> {
+      value(
+        t: number,
+      ): IAutoMovieResult<AutoMovieVector3Tuple, IAutoMovieGeometryError, null> {
         const local: ReturnType<IAutoMovieLoftSectionNative.Reader<[number, number]>> | null =
           read === null ? null : read.value(t);
         if (local?.success === false) return local;
@@ -157,7 +159,10 @@ export function create(
   return { ...prepared, value: {
     domain,
     pointAt,
-    point: (s: number, t: number): IAutoMovieResult<AutoMovieVector3Tuple, IAutoMovieGeometryError, null> =>
+    point: (
+      s: number,
+      t: number,
+    ): IAutoMovieResult<AutoMovieVector3Tuple, IAutoMovieGeometryError, null> =>
       withSectionReading(
         lookupCache(
           pointStations,
@@ -174,7 +179,10 @@ export function create(
         ),
         (read: IAutoMovieLoftSectionNative.Reader<AutoMovieVector3Tuple>) => read(t),
       ),
-    jet: (s: number, t: number): IAutoMovieResult<IAutoMovieSolidSurface.IJet, IAutoMovieGeometryError, null> => {
+    jet: (
+      s: number,
+      t: number,
+    ): IAutoMovieResult<IAutoMovieSolidSurface.IJet, IAutoMovieGeometryError, null> => {
       const admitted: ReturnType<typeof admit> = admit(s);
       if (!admitted.success) return admitted;
       if (
@@ -224,3 +232,5 @@ export function create(
     },
   } };
 }
+
+const STATION_CACHE_LIMIT: number = 8;

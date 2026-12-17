@@ -5,6 +5,7 @@ import type {
   IAutoMovieHumanSegmentFrame,
 } from "@automovie/interface";
 
+import type { AutoMovieHumanPathRuns } from "../../../generation/body/surface/AutoMovieHumanPathRuns";
 import { HUMAN_F1_NATIVE_SITES_F1 } from "../../calibration/f1-native-sites/HUMAN_F1_NATIVE_SITES_F1";
 import { HUMAN_F1_NATIVE_SITES_REFERENCE } from "../../calibration/f1-native-sites/HUMAN_F1_NATIVE_SITES_REFERENCE";
 import { humanF1NativeSitesCarry } from "../../calibration/f1-native-sites/humanF1NativeSitesCarry";
@@ -13,7 +14,6 @@ import { humanF1NativeSitesMaps } from "../../calibration/f1-native-sites/humanF
 import { humanF1NativeSitesResolve } from "../../calibration/f1-native-sites/humanF1NativeSitesResolve";
 import { humanF1NativeSitesRuns } from "../../calibration/f1-native-sites/humanF1NativeSitesRuns";
 import { humanF1NativeSitesWindows } from "../../calibration/f1-native-sites/humanF1NativeSitesWindows";
-import type { AutoMovieHumanPathRuns } from "../../../generation/body/surface/AutoMovieHumanPathRuns";
 
 /**
  * The one owner of the native path's measurement sites: where each tissue field is read on its family's path, by the site's published
@@ -163,7 +163,10 @@ export namespace AutoMovieHumanF1NativeSites {
    * with it keeps its own continuity. A station inside a window is carried by the blended map; outside the windows by its run's ratio. A
    * person whose run ends are the reference's numbers gets the shared identity, which returns its input bit for bit.
    */
-  export function maps(reference: ISites, person: IInput): Record<keyof ISites["runs"], AutoMovieHumanPathRuns.IMap> {
+  export function maps(
+    reference: ISites,
+    person: IInput,
+  ): Record<keyof ISites["runs"], AutoMovieHumanPathRuns.IMap> {
     return humanF1NativeSitesMaps(reference, person);
   }
 

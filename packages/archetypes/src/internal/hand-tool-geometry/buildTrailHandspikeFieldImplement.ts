@@ -23,8 +23,12 @@ export function buildTrailHandspikeFieldImplement(
   >,
   length: number,
 ): void {
-  const foot: number = (FIELD_IMPLEMENTS_HANDSPIKE.lower + FIELD_IMPLEMENTS_HANDSPIKE.largest) / 4;
-  const lever: number = (FIELD_IMPLEMENTS_HANDSPIKE.largest + FIELD_IMPLEMENTS_HANDSPIKE.upper) / 4;
+  const foot: number = (FIELD_IMPLEMENTS_HANDSPIKE.lower +
+    FIELD_IMPLEMENTS_HANDSPIKE.largest) /
+    4;
+  const lever: number = (FIELD_IMPLEMENTS_HANDSPIKE.largest +
+    FIELD_IMPLEMENTS_HANDSPIKE.upper) /
+    4;
   builder.rod(
     "foot",
     foot,

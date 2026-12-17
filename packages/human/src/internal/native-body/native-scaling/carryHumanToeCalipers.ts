@@ -26,7 +26,9 @@ export function carryHumanToeCalipers(
 ): AutoMovieVector2Tuple {
   const station: number | undefined = toe.knots[1] ?? toe.knots[0];
   if (station === undefined) throw new Error("missing toe section " + toe.name);
-  const section: IAutoMovieLoftSectionFrame = humanConicLoftAxis(toe).at(station);
+  const section: IAutoMovieLoftSectionFrame = humanConicLoftAxis(toe).at(
+    station,
+  );
   function carried(direction: AutoMovieVector3Tuple): number {
     return stretchHumanFootDirection(
       fields,

@@ -5,9 +5,9 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanBend } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanBend";
+import { GRASP_TRIAL } from "./GRASP_TRIAL";
 import type { IGraspDemand } from "./IGraspDemand";
 import { prepareGraspDemandFrames } from "./prepareGraspDemandFrames";
-import { GRASP_TRIAL } from "./GRASP_TRIAL";
 
 /** Bind the hand once and read each action's own tool, posture and frame. */
 export function prepareGraspDemandKey(

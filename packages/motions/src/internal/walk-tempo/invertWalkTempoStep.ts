@@ -2,7 +2,10 @@ import type { IWalkTempoClockStep as IMakeClockStepsItem } from "./IWalkTempoClo
 import { WALK_TEMPO_TIME_RESOLUTION } from "./WALK_TEMPO_TIME_RESOLUTION";
 
 /** The film seconds elapsed at a plan second strictly between two strikes. */
-export function invertWalkTempoStep(step: IMakeClockStepsItem, elapsed: number): number {
+export function invertWalkTempoStep(
+  step: IMakeClockStepsItem,
+  elapsed: number,
+): number {
   const { amplitude, halfPlan, midRate, lasts }: IMakeClockStepsItem = step;
   if (amplitude === 0) return elapsed;
   const target: number = (elapsed - halfPlan) / lasts;
@@ -19,7 +22,11 @@ export function invertWalkTempoStep(step: IMakeClockStepsItem, elapsed: number):
     // Center the integral at its midpoint so an almost stationary step
     // can resolve nearby times without subtracting two half-step values.
     const gone: number =
-      midRate * u - (amplitude / 2) * (u - Math.sin(2 * Math.PI * u) / (2 * Math.PI));
+      midRate * u -
+        (amplitude /
+        2) * (u -
+        Math.sin(2 * Math.PI * u) / (2 *
+        Math.PI));
     const residual: number = gone - target;
     // A positive lower bound on the rate converts plan residual to film error.
     if (Math.abs(residual) <= minimumRate * tolerance) return (u + 0.5) * lasts;

@@ -1,4 +1,6 @@
-export function prepareOutside(c: readonly number[]): (value: number) => number {
+export function prepareOutside(
+  c: readonly number[],
+): (value: number) => number {
   const b0: number = c[0]!;
   const b1: number = b0 + c[1]! / 3;
   const b2: number = b1 + (c[1]! + c[2]!) / 3;

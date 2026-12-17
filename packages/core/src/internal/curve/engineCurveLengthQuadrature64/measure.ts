@@ -88,7 +88,9 @@ export function measure<ErrorT extends IAutoMovieError>(
    * Keep local [0,1] cubic arithmetic and accumulation unchanged, including
    * underflow observations.
    */
-  function integral(count: number): number | IAutoMovieResult.IFailure<null, ErrorT> {
+  function integral(
+    count: number,
+  ): number | IAutoMovieResult.IFailure<null, ErrorT> {
     let length: number = 0;
     for (const piece of pieces) {
       const {

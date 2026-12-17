@@ -12,7 +12,8 @@ import { continueSeamStations } from "../seam-station/continueSeamStations";
 export function solidChainFramed(
   chain: IAutoMovieLoftChain,
 ): IAutoMovieResult<IAutoMovieLoftChain, IAutoMovieGeometryError, null> {
-  if (AutoMovieCoreLoftJet.carries(chain)) return { success: true, value: chain };
+  if (AutoMovieCoreLoftJet.carries(chain))
+    return { success: true, value: chain };
   const local: boolean = AutoMovieCoreLoftSection.regular(chain);
   const exact: boolean = chain.layers.every(
     (l: IAutoMovieLoftChain.ILayer): boolean =>

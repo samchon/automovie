@@ -34,13 +34,17 @@ export function prepareHumanTetherPull(
     // is the line let out, which a cast only pays out further. Read first, it
     // spares the near prop's frame for every read of a prop no line pulls.
     const pulling: readonly IHumanPullingTether[] = tied.flatMap(
-      (line: IAutoMovieMotionHumanPerformanceState.ITethered): readonly IHumanPullingTether[] => {
+      (
+        line: IAutoMovieMotionHumanPerformanceState.ITethered,
+      ): readonly IHumanPullingTether[] => {
         const paid: number | undefined = line.paid?.(t);
         return paid === undefined || paid > 0 ? [{ line, paid }] : [];
       },
     );
     if (pulling.length === 0 || held(t)) return rested;
-    if (path.some((visit) => visit.subject === target.subject && visit.time === t))
+    if (
+      path.some((visit) => visit.subject === target.subject && visit.time === t)
+    )
       throw createHumanMotionAbort({
         structural: true,
         kind: "parameter",

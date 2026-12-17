@@ -30,7 +30,11 @@ import { readHumanTrunkWithinArmSide } from "./readHumanTrunkWithinArmSide";
 export function prepareHumanTrunkWithinWrist(
   context: IAutoMovieMotionHumanActionContext,
   goal: IHumanTrunkWithinWristGoal,
-): (t: number) => IAutoMovieResult<(posture: IAutoMovieMotionHumanPosture) => IHumanTrunkPoseWrist, IAutoMovieMotionError, null> {
+): (
+  t: number,
+) => IAutoMovieResult<(
+  posture: IAutoMovieMotionHumanPosture,
+) => IHumanTrunkPoseWrist, IAutoMovieMotionError, null> {
   const { lean, reach, held } = goal;
   const effector: IAutoMovieMotionHumanEffectorGoal["effector"] =
     lean.goal.effector;
@@ -52,7 +56,11 @@ export function prepareHumanTrunkWithinWrist(
         : undefined;
   const approach: IAutoMovieVector3 | undefined = lean.goal.approach;
   const offset: IAutoMovieVector3 | undefined = lean.goal.offset?.position;
-  return (t: number): IAutoMovieResult<(posture: IAutoMovieMotionHumanPosture) => IHumanTrunkPoseWrist, IAutoMovieMotionError, null> => {
+  return (
+    t: number,
+  ): IAutoMovieResult<(
+    posture: IAutoMovieMotionHumanPosture,
+  ) => IHumanTrunkPoseWrist, IAutoMovieMotionError, null> => {
     const target: ReturnType<typeof frame> = frame(t);
     if (!target.success) return target;
     const { position, rotation }: IAutoMovieRigidTransform = target.value;

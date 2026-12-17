@@ -26,7 +26,8 @@ export function createHumanPreparationTrace(
     const dependencies: IHumanPreparationPayload[] = inputs.map(
       (name: string): IHumanPreparationPayload => {
         const value: IHumanPreparationPayload | undefined = payloads.get(name);
-        if (value === undefined) throw new Error("Unknown preparation input " + name);
+        if (value === undefined)
+          throw new Error("Unknown preparation input " + name);
         return value;
       },
     );
@@ -56,7 +57,9 @@ export function createHumanPreparationTrace(
     });
   }
 
-  function finish(outcome: IHumanPreparationReport["outcome"]): IHumanPreparationReport {
+  function finish(
+    outcome: IHumanPreparationReport["outcome"],
+  ): IHumanPreparationReport {
     lap(outcome);
     closed = true;
     const delta: Float64Array = new Float64Array(intervals.length + 1);

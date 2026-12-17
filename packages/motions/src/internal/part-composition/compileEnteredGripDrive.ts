@@ -6,11 +6,13 @@ export function compileEnteredGripDrive<Phase extends string>(
   family: string,
   decisive: Phase,
 ): ReturnType<typeof AutoMovieMotionCompiler.human<Phase>> {
-  return prepareBuiltinMotion<Phase>(() => AutoMovieMotionCompiler.human<Phase>({
-    type: "human",
-    timing: { type: "prepared", index: 0 },
-    base: { type: "entered", props: {} },
-    parts: [{ type: "input", operation: "gripDrive", index: 0 }],
-    policy: { family, decisive },
-  }));
+  return prepareBuiltinMotion<Phase>(() =>
+    AutoMovieMotionCompiler.human<Phase>({
+      type: "human",
+      timing: { type: "prepared", index: 0 },
+      base: { type: "entered", props: {} },
+      parts: [{ type: "input", operation: "gripDrive", index: 0 }],
+      policy: { family, decisive },
+    }),
+  );
 }

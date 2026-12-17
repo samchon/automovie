@@ -1,7 +1,9 @@
 import type { IAutoMovieMotionHumanGrip } from "../human/hand/IAutoMovieMotionHumanGrip";
 
 /** Maintain the grip while driving an articulation. */
-export interface IAutoMovieMotionHumanPartGripDrive<Instant extends string = string> {
+export interface IAutoMovieMotionHumanPartGripDrive<
+  Instant extends string = string,
+> {
   /** Operation requested by a reached input. */
   readonly type: "gripDrive";
 

@@ -33,13 +33,20 @@ export function prepareHumanLegReader(
   const y: number = fixed.y;
   const z: number = fixed.z;
   const w: number = fixed.w;
-  const forward: IAutoMovieVector3 = readHumanReachForward(humanFootHeading(fixed));
+  const forward: IAutoMovieVector3 = readHumanReachForward(
+    humanFootHeading(fixed),
+  );
   const source: IAutoMovieVector3 = body.rest[AutoMovieCoreBoneIndex[`${side}LowerLeg`]]!;
   const rest: IAutoMovieVector3 = { ...source };
   const contact: IAutoMovieVector3 | undefined = mayPlant
     ? prepareHumanFootOffset(body, side, "mtp")()
     : undefined;
-  const knee: ReturnType<typeof bendPrepareKnee> = bendPrepareKnee(body, side, 0, source);
+  const knee: ReturnType<typeof bendPrepareKnee> = bendPrepareKnee(
+    body,
+    side,
+    0,
+    source,
+  );
   return (
     posture: Pick<IAutoMovieMotionHumanPosture, "root" | "yaw">,
     point: IAutoMovieVector3,

@@ -66,7 +66,10 @@ export function prepareHumanGripMaterial(
       guard: thumb || index ? HUMAN_GRIP_PAD : -rigid,
       obstacles: shapes.flatMap((shape) =>
         others.map(({ shape: solid, frame, clearance = 0 }) => ({
-          distance: AutoMovieCorePhysics.preparePhysicalShapePairDistance(shape, solid),
+          distance: AutoMovieCorePhysics.preparePhysicalShapePairDistance(
+            shape,
+            solid,
+          ),
           frame,
           clearance,
         })),
@@ -82,8 +85,14 @@ export function prepareHumanGripMaterial(
       ),
     };
   }
-  const palm = prepareHumanColliderPlacementPlace(segments.filter(({ bone }) => bone === hand), prepare);
-  const fingers = prepareHumanColliderPlacementPlace(segments.filter(({ bone }) => bone !== hand), prepare);
+  const palm = prepareHumanColliderPlacementPlace(
+    segments.filter(({ bone }) => bone === hand),
+    prepare,
+  );
+  const fingers = prepareHumanColliderPlacementPlace(
+    segments.filter(({ bone }) => bone !== hand),
+    prepare,
+  );
   let readPalm: ReturnType<typeof preparePoseBones> | undefined;
   function clearPalm(bones: ReturnType<typeof read>): boolean {
     for (const { pose, prepared } of palm(bones)) {
@@ -99,7 +108,11 @@ export function prepareHumanGripMaterial(
       position: wrist.point,
       rotation: wrist.rotation,
     });
-    const root = { translation: position, rotation, scale: { x: 1, y: 1, z: 1 } };
+    const root = {
+      translation: position,
+      rotation,
+      scale: { x: 1, y: 1, z: 1 },
+    };
     if (typeof source === "function") {
       readPalm ??= preparePoseBones(body, [hand]);
       if (!clearPalm(readPalm({ ...neutral, root }))) return false;

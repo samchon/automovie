@@ -52,7 +52,8 @@ import { preparePush } from "./preparePush";
 export function crowdSteer(
   props: IAutoMovieSteerCrowd.IProps,
 ): IAutoMovieSteerCrowd.IResult {
-  const tau: number = props.law?.relaxation ?? AutoMovieCoreMotionCrowd.RELAXATION;
+  const tau: number = props.law?.relaxation ??
+    AutoMovieCoreMotionCrowd.RELAXATION;
   const t0: number = props.law?.horizon ?? AutoMovieCoreMotionCrowd.HORIZON;
   const h: number =
     props.step ?? MOTION_TRAJECTORY_INTEGRATION_STEP;
@@ -238,7 +239,8 @@ export function crowdSteer(
         let weight: number = 0;
         for (const j of reach) {
           const d: number =
-            Math.hypot(x[4 * j]! - px, x[4 * j + 1]! - pz) / AutoMovieCoreMotionCrowd.NEIGHBOURHOOD;
+            Math.hypot(x[4 * j]! - px, x[4 * j + 1]! - pz) /
+              AutoMovieCoreMotionCrowd.NEIGHBOURHOOD;
           if (d >= 1) continue;
           const w: number = (1 - d * d) ** 2;
           mx += w * x[4 * j + 2]!;
@@ -464,7 +466,8 @@ export function crowdSteer(
       Infinity,
     );
     let previous = trajectory.times.length - 1;
-    while (previous >= 0 && trajectory.times[previous]! >= firstOverlap) --previous;
+    while (previous >= 0 && trajectory.times[previous]! >= firstOverlap)
+      --previous;
     overlapPrefixEnd = trajectory.times[previous] ?? null;
   }
 

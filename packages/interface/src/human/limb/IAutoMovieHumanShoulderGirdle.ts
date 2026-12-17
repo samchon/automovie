@@ -1,5 +1,5 @@
-import type { IAutoMovieHumanShoulderOutline } from "./IAutoMovieHumanShoulderOutline";
 import type { IAutoMovieHumanTrunkColumn } from "../body/IAutoMovieHumanTrunkColumn";
+import type { IAutoMovieHumanShoulderOutline } from "./IAutoMovieHumanShoulderOutline";
 
 /**
  * The torso column and trapezius outline consumed by shoulder-girdle

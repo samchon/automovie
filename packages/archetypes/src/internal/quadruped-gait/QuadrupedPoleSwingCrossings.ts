@@ -18,4 +18,8 @@ import type { QuadrupedPoleSwingAim } from "./QuadrupedPoleSwingAim";
  * its gait's apex.
  */
 /** Solve the extra clearance a particular swing needs above the poles. */
-export type QuadrupedPoleSwingCrossings = (aim: QuadrupedPoleSwingAim, off: number, on: number) => () => number;
+export type QuadrupedPoleSwingCrossings = (
+  aim: QuadrupedPoleSwingAim,
+  off: number,
+  on: number,
+) => () => number;

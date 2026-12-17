@@ -124,7 +124,9 @@ export function createPolearmArchetype(
       { color: "#c9ccd1", share },
     );
   const top: ReturnType<typeof AutoMovieArchetypeFrame.upright> =
-    AutoMovieArchetypeFrame.upright(AutoMovieCoreVector3.create(0, length + head, 0));
+    AutoMovieArchetypeFrame.upright(
+      AutoMovieCoreVector3.create(0, length + head, 0),
+    );
   for (const id of ["tip", "point"] as const)
     builder.affordance({
       id,

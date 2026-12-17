@@ -181,7 +181,8 @@ export function prepareInchwormCrawlPose(
         hasRemaining = true;
       }
     }
-    if (!hasRemaining) return { pitch: posture.pitch, roll: 0, joints: directJoints };
+    if (!hasRemaining)
+      return { pitch: posture.pitch, roll: 0, joints: directJoints };
     const joints: IAutoMovieMotionHumanLieDown.IPose["joints"] = {};
     for (const j of (resolve ??= prepareResolveHumanPosture(body))({
       ...placed,

@@ -22,7 +22,8 @@ export function humanArmRootOvalAt(
   cut: IHumanArmRootCut = humanArmRootCut(input.humerus),
 ): IAutoMovieHumanDeltoidCap.IOval | null {
   const [x, gy, gz]: readonly [number, number, number] = input.glenohumeral;
-  if (!Number.isFinite(y)) throw new RangeError("Arm section height must be finite");
+  if (!Number.isFinite(y))
+    throw new RangeError("Arm section height must be finite");
   if (y >= input.cap.to) return null;
   if (y <= gy)
     return humanArmRootSection(
@@ -32,7 +33,11 @@ export function humanArmRootOvalAt(
       input.radius,
     );
   return humanDeltoidCapAt(
-    { glenohumeral: input.glenohumeral, outline: input.cap, humerus: input.humerus },
+    {
+      glenohumeral: input.glenohumeral,
+      outline: input.cap,
+      humerus: input.humerus,
+    },
     y,
     cut,
   );

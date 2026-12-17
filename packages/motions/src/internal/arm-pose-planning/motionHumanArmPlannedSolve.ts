@@ -87,7 +87,11 @@ export function motionHumanArmPlannedSolve(
       function publish(): readonly IAutoMovieMotionError[] {
         if (state !== undefined) keep(state);
         const error: IAutoMovieMotionError = errors[0]!;
-        plan?.[HUMAN_ARM_PREPARATION_ABORT]?.(key, error, plan.stretches === true);
+        plan?.[HUMAN_ARM_PREPARATION_ABORT]?.(
+          key,
+          error,
+          plan.stretches === true,
+        );
         const refused: IHumanArmPlannedRefusal | undefined = refusal();
         if (refused !== undefined) {
           refused.group = key;
@@ -178,7 +182,8 @@ export function motionHumanArmPlannedSolve(
                 span.ready <= span.start ? c.rest : fitted(a)(span.ready),
               )
             : undefined;
-        const times: readonly number[] = laid?.read.context.times ?? waypoints();
+        const times: readonly number[] = laid?.read.context.times ??
+          waypoints();
         // Keep the laid workspace out of the lexical environment shared
         // with playback. Only a trial needs a deferred solve.
         const args: Parameters<typeof humanArmTrajectorySolve> = [
@@ -226,7 +231,10 @@ export function motionHumanArmPlannedSolve(
   );
   const arms: readonly IAutoMovieMotionHumanArmTrajectory.Trajectory[] = solved ??
     repairHumanArmFreeTiming(admitted!.read)?.trajectories ?? admitted!.trajectories;
-  const value = arms.map((arm, a: number): IAutoMovieMotionHumanArmTrajectory.Played => {
+  const value = arms.map((
+    arm,
+    a: number,
+  ): IAutoMovieMotionHumanArmTrajectory.Played => {
     const digits: ReturnType<typeof prepareHumanArmPlayed> =
       prepareHumanArmPlayed(
         times,

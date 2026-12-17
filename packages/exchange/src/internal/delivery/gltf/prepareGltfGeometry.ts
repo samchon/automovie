@@ -32,7 +32,10 @@ export function prepareGltfGeometry(
     return refuse("The surface could not be tessellated completely.");
   // A prepared template's public getters would box its views and retire them
   // for every other reader of the same model, Render's upload included.
-  const mesh: IAutoMovieMesh = detachShapeMesh(result.value.mesh, readShapeBuffers(result.value.mesh));
+  const mesh: IAutoMovieMesh = detachShapeMesh(
+    result.value.mesh,
+    readShapeBuffers(result.value.mesh),
+  );
   if (mesh.skin && mesh.partSkin)
     return refuse("The part cannot use skeletal and part skinning together.");
   const attributes: Record<string, number> = {};
@@ -42,22 +45,44 @@ export function prepareGltfGeometry(
   if (mesh.reliefWeights && (mesh.reliefWeights.length !== count ||
     mesh.reliefWeights.some((weight: number): boolean => !Number.isFinite(weight) || weight < 0)))
     return refuse("Relief requires a finite nonnegative slope factor per vertex.");
-  if (mesh.contact && (!mesh.skin || mesh.contact.vertexRegions.length !== count))
+  if (
+    mesh.contact &&
+    (!mesh.skin ||
+    mesh.contact.vertexRegions.length !== count)
+  )
     return refuse("Contact requires a skeletal skin and matching per-vertex region slots.");
   if (mesh.indices === null && count % 3 !== 0)
     return refuse("The unindexed mesh has a partial triangle.");
   const position: number | IAutoMovieExportError =
-    planGltfAttribute(buffer, "POSITION", mesh.positions, count, address, evidence);
+    planGltfAttribute(
+      buffer,
+      "POSITION",
+      mesh.positions,
+      count,
+      address,
+      evidence,
+    );
   if (typeof position !== "number") return position;
   attributes.POSITION = position;
   const stream: IGltfStream = buffer.streams.at(-1)!;
   const positions: ArrayLike<number> = stream.values;
-  if (!(positions instanceof Float32Array)) return refuse("A position stream is required.");
+  if (!(positions instanceof
+    Float32Array))
+    return refuse("A position stream is required.");
   for (const [key, values] of [
-    ["indices", mesh.indices], ["TEXCOORD_0", mesh.uvs], ["COLOR_0", mesh.colors],
+    ["indices", mesh.indices],
+    ["TEXCOORD_0", mesh.uvs],
+    ["COLOR_0", mesh.colors],
   ] as const) {
     if (values === null || values === undefined) continue;
-    const index: number | IAutoMovieExportError = planGltfAttribute(buffer, key, values, count, address, evidence);
+    const index: number | IAutoMovieExportError = planGltfAttribute(
+      buffer,
+      key,
+      values,
+      count,
+      address,
+      evidence,
+    );
     if (typeof index !== "number") return index;
     if (key === "indices") indices = index;
     else attributes[key] = index;
@@ -66,26 +91,50 @@ export function prepareGltfGeometry(
     return exportError("capacity", address, count, "Space for the vertex normals",
       "Normal vectors exceed the remaining output limit.", "Increase the limit or narrow the selection.");
   const normals: Float32Array | null = prepareGltfNormals(mesh, positions);
-  if (!normals) return refuse("A referenced normal has no finite direction after realization.");
+  if (!normals)
+    return refuse("A referenced normal has no finite direction after realization.");
   const normal: number | IAutoMovieExportError = planGltfAttribute(
-    buffer, "NORMAL", normals, count, address, evidence, mesh.normals ?? normals,
+    buffer,
+    "NORMAL",
+    normals,
+    count,
+    address,
+    evidence,
+    mesh.normals ?? normals,
   );
   if (typeof normal !== "number") return normal;
   attributes.NORMAL = normal;
-  const skin: IAutoMovieMeshSkin | IAutoMovieMeshPartSkin | undefined = mesh.skin ?? mesh.partSkin;
+  const skin: IAutoMovieMeshSkin | IAutoMovieMeshPartSkin | undefined = mesh.skin ??
+    mesh.partSkin;
   const influences: ReturnType<typeof planGltfInfluences> | undefined = skin
-    ? planGltfInfluences(buffer, attributes, skin, count, slots, address) : undefined;
+    ? planGltfInfluences(buffer, attributes, skin, count, slots, address)
+    : undefined;
   if (influences && "domain" in influences) return influences;
   const morphs: ReturnType<typeof planGltfMorphs> | undefined = mesh.targets?.length
-    ? planGltfMorphs(buffer, mesh.targets, count, address) : undefined;
+    ? planGltfMorphs(buffer, mesh.targets, count, address)
+    : undefined;
   if (morphs && "domain" in morphs) return morphs;
   return {
-    source: mesh, normals, evidence, attributes, indices, meshes: new Map(),
-    exactPositions: stream.exactPositions === true, positions, influences, morphs,
+    source: mesh,
+    normals,
+    evidence,
+    attributes,
+    indices,
+    meshes: new Map(),
+    exactPositions: stream.exactPositions === true,
+    positions,
+    influences,
+    morphs,
   };
 
   function refuse(reason: string): IAutoMovieExportError {
-    return exportError("binding", address, null, "A supported rest model", reason,
-      "Choose a delivery that represents the selected features.");
+    return exportError(
+      "binding",
+      address,
+      null,
+      "A supported rest model",
+      reason,
+      "Choose a delivery that represents the selected features.",
+    );
   }
 }

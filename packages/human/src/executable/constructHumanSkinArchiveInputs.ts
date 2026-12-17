@@ -5,14 +5,14 @@ import type {
   IAutoMovieHumanSkinPreparationStage,
 } from "@automovie/interface";
 
-import type { IHumanCaptureSkinFallback } from "./capture/IHumanCaptureSkinFallback";
-import type { IHumanAssemblyProvider } from "../internal/native-body/placement/IHumanAssemblyProvider";
-import { resolveHumanMasterLodGrid } from "../internal/native-body/master-lod/resolveHumanMasterLodGrid";
 import type { IHumanConstructionProfile } from "../internal/construction-profile/IHumanConstructionProfile";
+import { realizeHumanEyePieces } from "../internal/head/eye-construction/realizeHumanEyePieces";
+import { humanEyelidPortBand } from "../internal/head/eyelid-port/humanEyelidPortBand";
+import { resolveHumanMasterLodGrid } from "../internal/native-body/master-lod/resolveHumanMasterLodGrid";
+import type { IHumanAssemblyProvider } from "../internal/native-body/placement/IHumanAssemblyProvider";
 import type { IHumanSkinSubStageProfile } from "../internal/skin-rig/IHumanSkinSubStageProfile";
 import type { IHumanSkinPreparationSpec } from "../internal/skin-rig/archive/IHumanSkinPreparationSpec";
-import { humanEyelidPortBand } from "../internal/head/eyelid-port/humanEyelidPortBand";
-import { realizeHumanEyePieces } from "../internal/head/eye-construction/realizeHumanEyePieces";
+import type { IHumanCaptureSkinFallback } from "./capture/IHumanCaptureSkinFallback";
 import { hydrateHumanSkinMouthLod } from "./hydrateHumanSkinMouthLod";
 
 /**
@@ -81,7 +81,12 @@ export function constructHumanSkinArchiveInputs(
     | undefined =
     spec.grid === undefined
       ? undefined
-      : resolveHumanMasterLodGrid(spec.grid, placed.body.trunk.name, placed.station, declared.root);
+      : resolveHumanMasterLodGrid(
+          spec.grid,
+          placed.body.trunk.name,
+          placed.station,
+          declared.root,
+        );
   if (declared.mouth === undefined)
     throw new Error(`${person} declares no mouth to prepare its skin with`);
   const mouth: IAutoMovieHumanOralAnatomy = declared.mouth.mouth;

@@ -57,7 +57,9 @@ export function supports(
   const relative: ReturnType<typeof AutoMovieCoreRigidTransform.prepareRelative> =
     AutoMovieCoreRigidTransform.prepareRelative(pelvisFrame);
   const pelvis: IPrepareMountSeatSolid[] = hips.flatMap(
-    (part: IAutoMovieMotionHumanColliders.IPlaced): IPrepareMountSeatSolid[] => {
+    (
+      part: IAutoMovieMotionHumanColliders.IPlaced,
+    ): IPrepareMountSeatSolid[] => {
       const pose: IAutoMovieRigidTransform = relative(part.pose);
       return part.shapes.map(
         (shape: IAutoMoviePhysicalShape): IPrepareMountSeatSolid => ({

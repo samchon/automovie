@@ -41,9 +41,7 @@ export function extractHumanModeAStationDomains(
     const maximum: number = maxByOwner[oi]!;
     domains.set(
       owners[oi]!,
-      minimum <= maximum
-        ? { minimum, maximum }
-        : { minimum: 0, maximum: 0 },
+      minimum <= maximum ? { minimum, maximum } : { minimum: 0, maximum: 0 },
     );
   }
   return domains;

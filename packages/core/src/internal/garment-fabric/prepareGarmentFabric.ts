@@ -29,7 +29,9 @@ export function prepareGarmentFabric(
 ): Fabric.Result<Fabric.IPrepared> {
   const errors: IAutoMovieGeometryError[] = validateGarmentFabric(fabric);
   function reject(path: string, reason: string, value: unknown): void {
-    errors.push(...refuseGeometry("measurement", reason, { path, value }).errors);
+    errors.push(
+      ...refuseGeometry("measurement", reason, { path, value }).errors,
+    );
   }
   const grains: Map<string, IAutoMovieVector2> = new Map();
   for (const { id, grain } of pattern.panels) {
@@ -55,7 +57,9 @@ export function prepareGarmentFabric(
     const id: string = panels[draw[0]!]!;
     const grain: IAutoMovieVector2 | undefined = grains.get(id);
     const vertices: [number, number, number] = [
-      particles[draw[0]!]!, particles[draw[1]!]!, particles[draw[2]!]!,
+      particles[draw[0]!]!,
+      particles[draw[1]!]!,
+      particles[draw[2]!]!,
     ];
     if (!a || !b || !c || !grain || draw.some((j: number): boolean => panels[j] !== id) ||
         new Set(vertices).size !== 3 ||
@@ -75,10 +79,14 @@ export function prepareGarmentFabric(
       continue;
     }
     // Dm^-1 times each grain axis gives the two coefficients of F = Ds Dm^-1.
-    const warp: [number, number] = [(v * grain.x - u * grain.y) / det,
-      (x * grain.y - y * grain.x) / det];
-    const weft: [number, number] = [(-v * grain.y - u * grain.x) / det,
-      (x * grain.x + y * grain.y) / det];
+    const warp: [number, number] = [
+      (v * grain.x - u * grain.y) / det,
+      (x * grain.y - y * grain.x) / det,
+    ];
+    const weft: [number, number] = [
+      (-v * grain.y - u * grain.x) / det,
+      (x * grain.x + y * grain.y) / det,
+    ];
     const area: number = det / 2;
     if (![...warp, ...weft].every(Number.isFinite) || !(area > 0)) {
       reject(path, "Unrepresentable shape gradients", draw);
@@ -105,7 +113,11 @@ export function prepareGarmentFabric(
       const tx: number = (to.x - from.x) / length;
       const ty: number = (to.y - from.y) / length;
       const side: IFabricSide = {
-        opposite, length, x: tx, y: ty, height: det / length,
+        opposite,
+        length,
+        x: tx,
+        y: ty,
+        height: det / length,
         along: (point.x - from.x) * tx + (point.y - from.y) * ty,
       };
       sides.set(`${p}:${q}`, side);
@@ -118,23 +130,34 @@ export function prepareGarmentFabric(
       bends.push({
         vertices: [p, q, opposite, other.opposite],
         angle: prepareSoftBodyDihedralAngle(p, q, opposite, other.opposite),
-        gradient: prepareSoftBodyDihedralGradient(p, q, opposite, other.opposite),
+        gradient: prepareSoftBodyDihedralGradient(
+          p,
+          q,
+          opposite,
+          other.opposite,
+        ),
       });
     }
   }
   if (errors.length) return { success: false, errors, value: null };
-  if (!(mass > 0 && Number.isFinite(mass))) return refuseGeometry("measurement", "Invalid fabric mass");
+  if (!(mass > 0 &&
+    Number.isFinite(mass)))
+    return refuseGeometry("measurement", "Invalid fabric mass");
   const averagedFaces: number[] = [];
   const unresolvedFaces: number[] = [];
-  const boundary: boolean[] = stencils.map((stencil) => stencil.some((s) => !s.neighbor));
+  const boundary: boolean[] = stencils.map((stencil) =>
+    stencil.some((s) => !s.neighbor),
+  );
   const curvature: IFabricCurvature[][] = stencils.map((stencil, i) =>
-    boundary[i] ? [] : prepareFabricCurvature(stencil, i, averagedFaces));
+    boundary[i] ? [] : prepareFabricCurvature(stencil, i, averagedFaces),
+  );
   // Chart indices instead of sewn particles prevent transporting a
   // directional tensor across a seam into a different material frame.
   const inside: Map<number, Set<number>> = new Map();
   for (let i: number = 0; i < indices.length; ++i) {
     const vertex: number = indices[i]!;
-    if (boundary[Math.floor(i / 3)] && !inside.has(vertex)) inside.set(vertex, new Set());
+    if (boundary[Math.floor(i / 3)] && !inside.has(vertex))
+      inside.set(vertex, new Set());
   }
   for (let i: number = 0; i < indices.length; ++i) {
     const face: number = Math.floor(i / 3);
@@ -145,7 +168,9 @@ export function prepareGarmentFabric(
     if (!boundary[i]) continue;
     const neighbors: Set<number> = new Set();
     for (let j: number = 0; j < 3; ++j)
-      for (const face of inside.get(indices[3*i+j]!) ?? []) neighbors.add(face);
+      for (const face of inside.get(indices[3 * i + j]!) ??
+        [])
+        neighbors.add(face);
     if (!neighbors.size) unresolvedFaces.push(i);
     curvature[i] = prepareFabricCurvature(stencil, i, averagedFaces,
       Array.from(neighbors, (face) => curvature[face]!));
@@ -159,7 +184,10 @@ export function prepareGarmentFabric(
   return { success: true, value: {
     fabric: material, mass, averagedFaces, unresolvedFaces,
     potential: (): Fabric.IPotential => prepareFabricPotential(material, count, elements, bends, curvature, boundary),
-    measure: (positions: readonly IAutoMovieVector3[], normals: readonly IAutoMovieVector3[]): Fabric.Result<Fabric.IMeasurement> =>
+    measure: (
+      positions: readonly IAutoMovieVector3[],
+      normals: readonly IAutoMovieVector3[],
+    ): Fabric.Result<Fabric.IMeasurement> =>
       measureFabric(material, count, elements, bends, curvature, boundary, positions, normals),
     step: (step: Fabric.IStep): Fabric.Result<Fabric.IResponse> => stepFabricCoupon(material, step),
     cantilever: (length: number, acceleration: number): Fabric.Result<number> =>

@@ -57,7 +57,10 @@ export function humanApertureSpanNearest(
     const g1: number = least;
     const g2: number = cost(after.value);
     const slope: number = (g2 - g0) / (2 * HUMAN_APERTURE_SPAN_TURN);
-    const bend: number = (g2 - 2 * g1 + g0) / (HUMAN_APERTURE_SPAN_TURN * HUMAN_APERTURE_SPAN_TURN);
+    const bend: number = (g2 - 2 * g1 +
+      g0) /
+      (HUMAN_APERTURE_SPAN_TURN *
+      HUMAN_APERTURE_SPAN_TURN);
     if (bend <= 0) break;
     const step: number = Math.max(-0.05, Math.min(0.05, slope / bend));
     t -= step;

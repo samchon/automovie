@@ -79,10 +79,13 @@ export function humanHeadEarFrameOf(
   const conchaEstimate: number = ear.length * (27 / 64.5);
   const lobuleLength: number = ear.lobuleLength ?? lobuleEstimate;
   const conchaLength: number = ear.conchaLength ?? conchaEstimate;
-  const conchaBreadth: number = ear.conchaBreadth ?? ear.breadth * (18.2 / 27.5);
+  const conchaBreadth: number = ear.conchaBreadth ??
+    ear.breadth * (18.2 /
+    27.5);
   // Geometric assumption: seat the ascending helix at the top of the
   // expected concha. A bowl edit alone cannot move this scalp landmark.
-  const attachmentDrop: number = ear.attachmentDrop ?? ear.length - lobuleEstimate - conchaEstimate;
+  const attachmentDrop: number = ear.attachmentDrop ??
+    ear.length - lobuleEstimate - conchaEstimate;
   if (!(attachmentDrop > 0 && attachmentDrop < ear.length &&
     lobuleLength + conchaLength < ear.length))
     throw new Error("Concha, lobule and attachment must fit the auricle");

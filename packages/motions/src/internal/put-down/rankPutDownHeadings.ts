@@ -1,6 +1,6 @@
-import type { IHumanGraspPlacement } from "../grasp/IHumanGraspPlacement";
 import type { ICandidate } from "../body-kinematics/prepare-human-grasp-search/ICandidate";
 import type { IFitted } from "../body-kinematics/prepare-human-grasp-search/IFitted";
+import type { IHumanGraspPlacement } from "../grasp/IHumanGraspPlacement";
 
 /** Rank material placements at one stance, fitting each arm at most once. */
 export function* rankPutDownHeadings(

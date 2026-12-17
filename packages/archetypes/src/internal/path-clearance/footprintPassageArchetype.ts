@@ -12,7 +12,9 @@ import { refuseArchetypeOperation } from "../seeded-parameters/refuseArchetypeOp
  * A model's footprint: the floor rectangle of its rest-pose extent, everything
  * its portable parts draw, carried equipment included.
  */
-export function footprintPassageArchetype(model: IAutoMovieModel): AutoMovieArchetype.IAdmission<AutoMovieArchetypePassage.IFootprint> {
+export function footprintPassageArchetype(
+  model: IAutoMovieModel,
+): AutoMovieArchetype.IAdmission<AutoMovieArchetypePassage.IFootprint> {
   const extent: IAutoMovieComputeModelRestExtent.IResult =
     AutoMovieCoreFraming.computeModelRestExtent(model);
   if (extent === null)

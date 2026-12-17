@@ -11,7 +11,8 @@ export function sharesSample(
   episode: IAutoMovieInspectionDiagnostics.IEpisode,
 ): boolean {
   return (
-    (episode.firstSample ?? episode.first.time).filmTime <= range.last.filmTime &&
+    (episode.firstSample ??
+      episode.first.time).filmTime <= range.last.filmTime &&
     episode.last.filmTime >= range.first.filmTime
   );
 }

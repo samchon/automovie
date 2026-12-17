@@ -1,7 +1,12 @@
 // Solve resolvent equation of corresponding Quartic equation
 // The input x must be of length 3
 // Number of zeros are returned
-export function solveMotionTransferResolvent(x: number[], a: number, b: number, c: number): number {
+export function solveMotionTransferResolvent(
+  x: number[],
+  a: number,
+  b: number,
+  c: number,
+): number {
   const cos120 = -0.50;
   const sin120 = 0.8660254037844386;
 

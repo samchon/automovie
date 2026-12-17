@@ -17,7 +17,9 @@ import { stopInspectorTime } from "../inspection/stopInspectorTime";
  *
  * Moving the slider seeks to a regular frame or the exact end and dispatches the second as a `time` edit. Without a frame rate, the slider seeks directly in seconds. A pause or playback reaching the end also dispatches its second, so the request names the picture left on screen. The slider announces its second and, when available, its frame number.
  */
-export function InspectorTimeReadout(props: IInspectorTimeReadoutProps): JSX.Element {
+export function InspectorTimeReadout(
+  props: IInspectorTimeReadoutProps,
+): JSX.Element {
   const snapshot: AutoMovieViewerInspectorPlayhead.ISnapshot = useSyncExternalStore(
     props.playhead.subscribe,
     props.playhead.getSnapshot,

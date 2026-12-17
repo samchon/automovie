@@ -1,5 +1,5 @@
-import type { AutoMovieHumanF1NativeSites } from "../../native-body/f1/AutoMovieHumanF1NativeSites";
 import { HUMAN_F1_PLACING_PATHS } from "../../native-body/f1-placing/HUMAN_F1_PLACING_PATHS";
+import type { AutoMovieHumanF1NativeSites } from "../../native-body/f1/AutoMovieHumanF1NativeSites";
 
 /**
  * The names of each path's run ends: the trunk's two path centres around the three segment origins that divide it, and each limb's

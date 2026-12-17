@@ -80,7 +80,10 @@ export namespace AutoMovieRecoveryPhotoCalibration {
       capture: ICapture, pixel: Readonly<AutoMovieVector2Tuple>,
     ): IAutoMovieResult<AutoMovieVector2Tuple, IAutoMovieRecoveryError, null>;
     /** Resample categorical labels from the capture. Unverified pixels become 255. */
-    mask(capture: ICapture, labels: Uint8Array): IAutoMovieResult<Uint8Array, IAutoMovieRecoveryError, null>;
+    mask(
+      capture: ICapture,
+      labels: Uint8Array,
+    ): IAutoMovieResult<Uint8Array, IAutoMovieRecoveryError, null>;
   }
 
   /**
@@ -89,7 +92,9 @@ export namespace AutoMovieRecoveryPhotoCalibration {
    * AutoMovieRecoveryHumanPhoto.project. This does not determine the size
    * of the subject, its pose or its distance from the camera.
    */
-  export function prepare(input: IInput): IAutoMovieResult<IPrepared, IAutoMovieRecoveryError, null> {
+  export function prepare(
+    input: IInput,
+  ): IAutoMovieResult<IPrepared, IAutoMovieRecoveryError, null> {
     return preparePhotoCalibration(input);
   }
 
@@ -115,7 +120,9 @@ export namespace AutoMovieRecoveryPhotoCalibration {
    * another site off this line before returning the conditional translation.
    * Reserve further sites for evaluating the regenerated subject.
    */
-  export function locate(input: ILocation): IAutoMovieResult<ISeed, IAutoMovieRecoveryError, null> {
+  export function locate(
+    input: ILocation,
+  ): IAutoMovieResult<ISeed, IAutoMovieRecoveryError, null> {
     return locatePhotoCamera(input);
   }
 

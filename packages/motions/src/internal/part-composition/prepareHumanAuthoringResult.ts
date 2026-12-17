@@ -11,8 +11,8 @@ import type {
 
 import { toHumanMotionError } from "../human-refusal-diagnostics/toHumanMotionError";
 import { PLANNED_EVENTS_ON_REFUSAL } from "./PLANNED_EVENTS_ON_REFUSAL";
-import { composeHumanPreparation } from "./composeHumanPreparation";
 import { admitHumanParts } from "./admitHumanParts";
+import { composeHumanPreparation } from "./composeHumanPreparation";
 
 /** Return a composed action or its independently admitted parts and findings. */
 export function prepareHumanAuthoringResult(
@@ -41,18 +41,28 @@ export function prepareHumanAuthoringResult(
   const metadata: Pick<ReturnType<typeof prepareHumanAuthoringResult>, "warnings"> =
     warnings.length === 0 ? {} : { warnings };
   const [base, ...parts]: readonly IAutoMovieMotionHumanPreparedPart[] = kept;
-  if (base === undefined) return { success: false, value: null, errors, ...metadata };
+  if (base === undefined)
+    return { success: false, value: null, errors, ...metadata };
   const admitted: ReturnType<typeof admitHumanParts> =
     admitHumanParts(context, { phases: props.phases, base, parts });
   if (keeping && admitted.success) {
     const override: string | undefined = binding?.decisive;
-    const value: IAutoMovieMotionHumanPrepared = composeHumanPreparation({
-      ...props,
-      ...(override === undefined ? {} : { decisive: override }),
-      base,
-      parts,
-    }, binding, true, publish);
-    if ((override ?? props.decisive) === undefined || value.decisive !== undefined)
+    const value: IAutoMovieMotionHumanPrepared = composeHumanPreparation(
+      {
+        ...props,
+        ...(override === undefined ? {} : { decisive: override }),
+        base,
+        parts,
+      },
+      binding,
+      true,
+      publish,
+    );
+    if (
+      (override ??
+      props.decisive) === undefined ||
+      value.decisive !== undefined
+    )
       return { success: true, value, ...metadata };
     return {
       success: false,
@@ -84,12 +94,17 @@ export function prepareHumanAuthoringResult(
   const [keptBase, ...keptParts]: readonly [
     IAutoMovieMotionHumanPreparedPart, ...IAutoMovieMotionHumanPreparedPart[],
   ] = admitted.value;
-  const value: IAutoMovieMotionHumanPrepared = composeHumanPreparation({
-    ...retained,
-    phases: { end: props.phases.end, events: (): [] => [] },
-    base: keptBase,
-    parts: keptParts,
-  }, binding, false, publish);
+  const value: IAutoMovieMotionHumanPrepared = composeHumanPreparation(
+    {
+      ...retained,
+      phases: { end: props.phases.end, events: (): [] => [] },
+      base: keptBase,
+      parts: keptParts,
+    },
+    binding,
+    false,
+    publish,
+  );
   Object.defineProperty(value, PLANNED_EVENTS_ON_REFUSAL, {
     value: props.phases.events(),
   });

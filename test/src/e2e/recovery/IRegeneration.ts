@@ -1,4 +1,8 @@
-import type { AutoMovieHumanoidBone, IAutoMovieHumanParameters, IAutoMovieSkeleton } from "@automovie/interface";
+import type {
+  AutoMovieHumanoidBone,
+  IAutoMovieHumanParameters,
+  IAutoMovieSkeleton,
+} from "@automovie/interface";
 
 /** Editable measurements and the geometry regenerated from them. */
 export interface IRegeneration {

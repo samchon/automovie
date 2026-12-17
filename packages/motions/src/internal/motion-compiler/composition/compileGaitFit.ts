@@ -1,8 +1,8 @@
 import type { IAutoMovieMotionHumanPreparedPart } from "@automovie/interface";
 
 import { stepGait } from "../../step/stepGait";
-import { holdMotionGait } from "./holdMotionGait";
 import type { IMotionGaitFit } from "./IMotionGaitFit";
+import { holdMotionGait } from "./holdMotionGait";
 
 /** Fit the route once. Only an admitted host clock may request an extended stance. */
 export function compileGaitFit(): (
@@ -17,7 +17,9 @@ export function compileGaitFit(): (
     return {
       gait,
       hold(duration: number): IAutoMovieMotionHumanPreparedPart | undefined {
-        return gait.value === null ? undefined : holdMotionGait(gait.value, duration);
+        return gait.value === null
+          ? undefined
+          : holdMotionGait(gait.value, duration);
       },
     };
   };

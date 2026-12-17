@@ -28,4 +28,5 @@ import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "../body-kinematics/HUMAN_ARM_TRA
  */
 
 /** How deep a closing digit may end in the object, metres: the arm solver's tolerance. */
-export const HUMAN_GRIP_CANDIDATES_CONTACT: number = HUMAN_ARM_TRAJECTORY_TOLERANCE / 1000;
+export const HUMAN_GRIP_CANDIDATES_CONTACT: number = HUMAN_ARM_TRAJECTORY_TOLERANCE /
+  1000;

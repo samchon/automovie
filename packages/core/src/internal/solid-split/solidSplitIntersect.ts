@@ -13,7 +13,10 @@ import type { ISolidSplitVertex } from "./ISolidSplitVertex";
 import type { SolidSplitScalar } from "./SolidSplitScalar";
 
 /** Share an exact intersection position and preserve each render edge's data. */
-export function solidSplitIntersect(a: ISolidSplitVertex, b: ISolidSplitVertex): ISolidSplitVertex {
+export function solidSplitIntersect(
+  a: ISolidSplitVertex,
+  b: ISolidSplitVertex,
+): ISolidSplitVertex {
   const fraction: SolidSplitScalar = divideMotionKeyFractions(
     a.distance,
     subtractMotionKeyFractions(a.distance, b.distance),
@@ -34,7 +37,10 @@ export function solidSplitIntersect(a: ISolidSplitVertex, b: ISolidSplitVertex):
   function blend(a: number, b: number): number {
     return (1 - share) * a + share * b;
   }
-  function vector(a: IAutoMovieVector3, b: IAutoMovieVector3): IAutoMovieVector3 {
+  function vector(
+    a: IAutoMovieVector3,
+    b: IAutoMovieVector3,
+  ): IAutoMovieVector3 {
     return { x: blend(a.x, b.x), y: blend(a.y, b.y), z: blend(a.z, b.z) };
   }
   return {

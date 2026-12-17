@@ -40,7 +40,8 @@ export function handPalmSupport(
   const site: IAutoMovieAffordance | undefined = reader.prop.affordances?.find(
     ({ id }: IAutoMovieAffordance): boolean => id === target.site,
   );
-  if (site === undefined) return refuse("the prop declares no such material site");
+  if (site === undefined)
+    return refuse("the prop declares no such material site");
   const sampled: ReturnType<ReturnType<NonNullable<typeof reader.prepareSite>>> | undefined =
     reader.prepareSite?.(target.site)(context.offset);
   if (sampled?.success === false) return { ...sampled, value: null };

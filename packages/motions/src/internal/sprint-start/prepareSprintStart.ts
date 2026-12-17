@@ -14,8 +14,8 @@ import { AutoMovieMotionHumanPhases } from "../../primitives/human/authoring/tim
 import { placeHumanActionResult } from "../action-preparation/placeHumanActionResult";
 import { prepareActionSummary } from "../action-preparation/prepareActionSummary";
 import { prepareHumanPlan } from "../action-preparation/prepareHumanPlan";
-import { prepareHumanOperand } from "../motion-compiler/composition/prepareHumanOperand";
 import { noHumanMotionValue } from "../human-refusal-diagnostics/noHumanMotionValue";
+import { prepareHumanOperand } from "../motion-compiler/composition/prepareHumanOperand";
 import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import { SIDES } from "../reference-frames/SIDES";
 import { handEffectorFrame } from "../striking-body/handEffectorFrame";
@@ -54,7 +54,9 @@ export function prepareSprintStart(
     return {
       ...base,
       events: [],
-      contacts: base.contacts.filter(({ part }: IAutoMovieMotionHumanPreparedPart["contacts"][number]): boolean =>
+      contacts: base.contacts.filter((
+        { part }: IAutoMovieMotionHumanPreparedPart["contacts"][number],
+      ): boolean =>
         part !== "leftHand" && part !== "rightHand"),
     };
   }
@@ -126,13 +128,17 @@ export function prepareSprintStart(
       }, index);
     },
   );
-  const complete: boolean = arms.every((arm: Arm): boolean => !("success" in arm) || arm.success);
+  const complete: boolean = arms.every(
+    (arm: Arm): boolean => !("success" in arm) || arm.success,
+  );
   return prepareActionSummary(context, {
     summaries: [{ ...phases, events: (): IAutoMovieMotionEvent[] => [] }],
-    parts: [withContactWarnings(
-      { ...timing, value: complete ? base : partial() },
-      placed,
-    )],
+    parts: [
+      withContactWarnings(
+        { ...timing, value: complete ? base : partial() },
+        placed,
+      ),
+    ],
     tails: [arms],
     family: ATHLETICS_ACTION_NAME,
     ...(complete ? { interrupts: SPRINT_START_INTERRUPTS } : {}),

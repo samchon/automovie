@@ -18,12 +18,16 @@ import { isHumanMeasuredSection } from "../../conic/measured-section/isHumanMeas
  * @param values The section's field vector.
  * @param layout Its layout.
  */
-export function humanNativeGirthClosureTape(values: readonly number[], layout: IAutoMovieHumanConicSection.ILayout): number {
+export function humanNativeGirthClosureTape(
+  values: readonly number[],
+  layout: IAutoMovieHumanConicSection.ILayout,
+): number {
   const section: IAutoMovieViewChain.ISection = humanConicSectionChain(
     values,
     layout,
   );
-  if (section.fault !== null) throw new Error("girth closure: the section is not admitted: " + section.fault);
+  if (section.fault !== null)
+    throw new Error("girth closure: the section is not admitted: " + section.fault);
   if (isHumanMeasuredSection(layout)) return humanMeasuredSectionTape(section);
   const points: AutoMovieVector2Tuple[] = Array.from(
     { length: PHASES },

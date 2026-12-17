@@ -48,7 +48,10 @@ export function transferJet(
     if (other <= 0) return null;
     const root: number = Math.sqrt(other);
     const coordinate: number = at(target, station);
-    if (!dividesBinary64(2, root) || !dividesBinary64(2 * coordinate, other * root))
+    if (
+      !dividesBinary64(2, root) ||
+      !dividesBinary64(2 * coordinate, other * root)
+    )
       return null;
     return [2 / root, (2 * coordinate) / other / root];
   }
@@ -70,7 +73,10 @@ export function transferJet(
   }
   const inverse: [number, number] | null = inverseJet(target, station);
   if (inverse === null) return null;
-  const terms: ReturnType<typeof parameterJetTerms> = parameterJetTerms(source, station);
+  const terms: ReturnType<typeof parameterJetTerms> = parameterJetTerms(
+    source,
+    station,
+  );
   const forward: [number, number] | null = jet(source, station, terms);
   if (
     forward === null ||

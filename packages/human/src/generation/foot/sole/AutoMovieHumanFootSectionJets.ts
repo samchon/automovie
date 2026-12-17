@@ -18,7 +18,9 @@ export namespace AutoMovieHumanFootSectionJets {
   /** Prepare the heel corner before reading the jets of a section's five points. */
   export function prepareJets(
     corner: number,
-  ): (input: IAutoMovieHumanFootSectionJets.IInput) => IAutoMovieHumanFootSectionJets.IJets {
+  ): (
+    input: IAutoMovieHumanFootSectionJets.IInput,
+  ) => IAutoMovieHumanFootSectionJets.IJets {
     return humanFootSectionJetsPrepareJets(corner);
   }
 }

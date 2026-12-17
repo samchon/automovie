@@ -359,7 +359,7 @@ export function prepareHumanArmTrajectoryConvexification(
             (b: number): IAutoMovieMotionHumanArmGeometry.IPlaced =>
               at0.placed[b]![k]!,
           );
-            const contact0: IAutoMovieVector3 = located.pad ?? pad(placedK);
+          const contact0: IAutoMovieVector3 = located.pad ?? pad(placedK);
           // The contact's motion, less the riding segment's motion at it: the
           // relative contact; a site that rides nothing has none.
           function relative(dir: IAutoMovieVector3): ILinear {

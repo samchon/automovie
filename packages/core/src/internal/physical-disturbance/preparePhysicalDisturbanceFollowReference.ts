@@ -1,7 +1,7 @@
+import type { AutoMovieCorePhysicalPlanarPolygon } from "../../physics/collision/AutoMovieCorePhysicalPlanarPolygon";
 import type { AutoMovieCorePhysicalDisturbanceFollow } from "../../physics/dynamics/AutoMovieCorePhysicalDisturbanceFollow";
 import type { AutoMovieCorePhysicalDisturbanceForm } from "../../physics/dynamics/AutoMovieCorePhysicalDisturbanceForm";
 import type { AutoMovieCorePhysicalIcpPlannerTools } from "../../physics/solver/AutoMovieCorePhysicalIcpPlannerTools";
-import type { AutoMovieCorePhysicalPlanarPolygon } from "../../physics/collision/AutoMovieCorePhysicalPlanarPolygon";
 import { prepareFirstAfter } from "../keyframes/keyframeSearch/prepareFirstAfter";
 import { toPhysicalSupportSpanContactsLocal } from "../physical-support/toPhysicalSupportSpanContactsLocal";
 import { toPhysicalSupportSpanContactsWorld } from "../physical-support/toPhysicalSupportSpanContactsWorld";
@@ -24,7 +24,9 @@ export function preparePhysicalDisturbanceFollowReference(
   hold: IPhysicalDisturbanceFollowHold | undefined,
 ): AutoMovieCorePhysicalDisturbanceFollow.IPreparedFollow {
   const forms: IPhysicalDisturbanceFollowForm[] = reference.map(
-    (form: AutoMovieCorePhysicalDisturbanceForm.IForm): IPhysicalDisturbanceFollowForm => {
+    (
+      form: AutoMovieCorePhysicalDisturbanceForm.IForm,
+    ): IPhysicalDisturbanceFollowForm => {
       const value: (t: number) => AutoMovieCorePhysicalIcpPlannerTools.IState =
         preparePhysicalDisturbanceFormValue(form, omega);
       return {
@@ -44,7 +46,9 @@ export function preparePhysicalDisturbanceFollowReference(
   function at(t: number): AutoMovieCorePhysicalIcpPlannerTools.IState {
     return forms[Math.max(0, after(t) - 1)]!.value(t);
   }
-  function follow(input: IPhysicalDisturbanceFollowState): AutoMovieCorePhysicalDisturbanceFollow.IFollowResult {
+  function follow(
+    input: IPhysicalDisturbanceFollowState,
+  ): AutoMovieCorePhysicalDisturbanceFollow.IFollowResult {
     const pieces: AutoMovieCorePhysicalDisturbanceFollow.IPreparedPiece[] = [];
     let t: number = input.start;
     let state: AutoMovieCorePhysicalDisturbanceForm.IState = {
@@ -64,7 +68,10 @@ export function preparePhysicalDisturbanceFollowReference(
         omega,
       );
       const unconstrained: AutoMovieCorePhysicalIcpPlannerTools.IFloor = split.reduce(
-        (sum: AutoMovieCorePhysicalIcpPlannerTools.IFloor, term): AutoMovieCorePhysicalIcpPlannerTools.IFloor =>
+        (
+          sum: AutoMovieCorePhysicalIcpPlannerTools.IFloor,
+          term,
+        ): AutoMovieCorePhysicalIcpPlannerTools.IFloor =>
           addPhysicalDisturbanceForm(sum, term.b, 1 + term.gain),
         addPhysicalDisturbanceForm(
           desired.position,

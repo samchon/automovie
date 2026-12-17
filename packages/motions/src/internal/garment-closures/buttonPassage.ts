@@ -1,4 +1,7 @@
-import { AutoMovieCoreFilmTolerance, AutoMovieCoreVector3 as V } from "@automovie/core";
+import {
+  AutoMovieCoreFilmTolerance,
+  AutoMovieCoreVector3 as V,
+} from "@automovie/core";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import type { AutoMovieMotionGarmentClosures as Closures } from "../../garment/AutoMovieMotionGarmentClosures";
@@ -21,14 +24,21 @@ export function buttonPassage(
   command: Closures.IButton,
   radius: number,
 ): "contact" | "passage" | null {
-  if (!(Number.isFinite(command.aperture) && command.aperture >= radius)) return "passage";
+  if (!(Number.isFinite(command.aperture) &&
+    command.aperture >= radius))
+    return "passage";
   let sum: IAutoMovieVector3 = V.create(0, 0, 0);
   for (const [i, j] of pair.fan)
-    sum = V.add(sum, V.cross(V.subtract(point(i), centre), V.subtract(point(j), centre)));
+    sum =
+      V.add(sum, V.cross(V.subtract(point(i), centre), V.subtract(point(j), centre)));
   const normal: IAutoMovieVector3 = V.normalize(sum);
   // The shank is attached to the left facing. Its spherical head starts
   // tangent to the fabric on the side opposite the stroke destination.
-  const head: IAutoMovieVector3 = V.addScaled(point(pair.left), normal, command.close ? -radius : radius);
+  const head: IAutoMovieVector3 = V.addScaled(
+    point(pair.left),
+    normal,
+    command.close ? -radius : radius,
+  );
   if (!(V.distance(command.grip, head) <= AutoMovieCoreFilmTolerance.SLIP &&
         V.distance(command.brace, centre) <= AutoMovieCoreFilmTolerance.SLIP))
     return "contact";
@@ -36,7 +46,10 @@ export function buttonPassage(
   const end: IAutoMovieVector3 = V.subtract(command.end, centre);
   const a: number = V.dot(start, normal);
   const b: number = V.dot(end, normal);
-  if (!(Number.isFinite(b - a) && (command.close ? a <= -radius && b >= radius : a >= radius && b <= -radius)))
+  if (
+    !(Number.isFinite(b - a) &&
+    (command.close ? a <= -radius && b >= radius : a >= radius && b <= -radius))
+  )
     return "passage";
   const delta: IAutoMovieVector3 = V.subtract(end, start);
   const crossing: IAutoMovieVector3 = V.addScaled(start, delta, -a / (b - a));

@@ -29,7 +29,9 @@ export function wardrobeCollar(
     target: { type: "link", entity, link: "rightUpperArm" },
   })(0);
   const errors: IAutoMovieMotionError[] = [root, left, right].flatMap(
-    (frame: ReturnType<ReturnType<typeof AutoMovieMotionHumanFrame.prepareAt>>): readonly IAutoMovieMotionError[] =>
+    (
+      frame: ReturnType<ReturnType<typeof AutoMovieMotionHumanFrame.prepareAt>>,
+    ): readonly IAutoMovieMotionError[] =>
       frame.success ? [] : frame.errors,
   );
   if (!root.success || !left.success || !right.success)

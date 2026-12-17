@@ -30,4 +30,5 @@ import { AutoMovieCoreRomTolerance } from "@automovie/core";
  * (`AutoMovieCoreRomTolerance`), so the knots strode over stay within that
  * resolution of the dense trajectory.
  */
-export const TRAJECTORY_SWIVEL_STRIDES_ACCEPT: number = 4 * AutoMovieCoreRomTolerance;
+export const TRAJECTORY_SWIVEL_STRIDES_ACCEPT: number = 4 *
+  AutoMovieCoreRomTolerance;

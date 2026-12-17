@@ -6,7 +6,9 @@ import type { IHumanMersenneTwisterState } from "./IHumanMersenneTwisterState";
  * Parameter seed: The seed, a 32-bit unsigned integer.
  * Returns: The generator's state.
  */
-export function humanMersenneTwisterCreate(seed: number): IHumanMersenneTwisterState {
+export function humanMersenneTwisterCreate(
+  seed: number,
+): IHumanMersenneTwisterState {
   const words: Uint32Array = new Uint32Array(HUMAN_MERSENNE_TWISTER_N);
   words[0] = seed >>> 0;
   for (let i: number = 1; i < HUMAN_MERSENNE_TWISTER_N; ++i) {

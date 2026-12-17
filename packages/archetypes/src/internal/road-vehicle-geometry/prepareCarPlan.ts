@@ -1,9 +1,9 @@
 import { CAR_RECIPE_WINDOW } from "./CAR_RECIPE_WINDOW";
 import { CAR_WHEEL_SOURCE } from "./CAR_WHEEL_SOURCE";
+import type { CarPlanBinding } from "./CarPlanBinding";
 import type { ICarPlanOutputs } from "./ICarPlanOutputs";
 import type { ICarSnapshot } from "./ICarSnapshot";
 import { carPlanFor } from "./carPlanFor";
-import type { CarPlanBinding } from "./CarPlanBinding";
 import { demandCarSteeringRows } from "./demandCarSteeringRows";
 import { demandCarWheelCentre } from "./demandCarWheelCentre";
 import { layoutCarShell } from "./layoutCarShell";
@@ -26,7 +26,11 @@ export function prepareCarPlan(
     return previous;
   if (demand !== "contact")
     for (const { station } of CAR_WHEEL_SOURCE) {
-      const centre: ReturnType<typeof demandCarWheelCentre> = demandCarWheelCentre(d, snapshot, station);
+      const centre: ReturnType<typeof demandCarWheelCentre> = demandCarWheelCentre(
+        d,
+        snapshot,
+        station,
+      );
       if (demand !== "mass" && station.steer !== null)
         demandCarSteeringRows(d, snapshot, station.name, centre.x);
     }

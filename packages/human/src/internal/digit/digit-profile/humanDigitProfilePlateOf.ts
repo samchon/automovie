@@ -13,8 +13,11 @@ export function humanDigitProfilePlateOf(
   input: IAutoMovieHumanDigitProfile.IInput,
   params?: IHumanNailPlateParams,
 ): IAutoMovieHumanNailPlate.ISize {
-  return humanNailPlateSize({
-    phalanx: input.length - input.joints[1],
-    width: (length: number): number => 2 * input.base(input.cap - length)[0],
-  }, params);
+  return humanNailPlateSize(
+    {
+      phalanx: input.length - input.joints[1],
+      width: (length: number): number => 2 * input.base(input.cap - length)[0],
+    },
+    params,
+  );
 }

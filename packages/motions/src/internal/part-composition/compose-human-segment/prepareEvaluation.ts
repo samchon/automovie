@@ -42,7 +42,11 @@ export function prepareEvaluation(
 ): Evaluate {
   const used: Set<number> = new Set();
   for (const track of motion.tracks)
-    if (track.type !== "prop" && track.source !== undefined && track.source >= 0)
+    if (
+      track.type !== "prop" &&
+      track.source !== undefined &&
+      track.source >= 0
+    )
       used.add(track.source);
   const whole: ReturnType<typeof prepareTracks> = prepareTracks(
     body,
@@ -70,7 +74,10 @@ export function prepareEvaluation(
       prepareLiveHumanFrame(context, target, delay);
     inputs[slot] = {
       own,
-      sample: (t: number, before?: (time: number) => IAutoMovieMotionHumanPosture): IAutoMovieMotionFrameSample =>
+      sample: (
+        t: number,
+        before?: (time: number) => IAutoMovieMotionHumanPosture,
+      ): IAutoMovieMotionFrameSample =>
         poseInput(frame.pose(before!, t)),
     };
   }
@@ -110,7 +117,8 @@ export function prepareEvaluation(
       batch(start + actionTime, slots, frames);
       for (const slot of slots) {
         const input: IInput = inputs[slot]!;
-        if (!input.own && frames[slot] === undefined) frames[slot] = input.sample(actionTime);
+        if (!input.own && frames[slot] === undefined)
+          frames[slot] = input.sample(actionTime);
       }
       if (hasSelf)
         for (const slot of slots) {
@@ -140,7 +148,9 @@ function fits(
   near: IAutoMovieMotionHumanComposed.INear | undefined,
 ): Parameters<ReturnType<typeof prepareTracks>>[4] {
   return near?.fits.leaf.map(
-    (seeds: IAutoMovieMotionHumanComposed.Seeds | undefined): IAutoMovieMotionHumanResolveHumanPosture.INear =>
+    (
+      seeds: IAutoMovieMotionHumanComposed.Seeds | undefined,
+    ): IAutoMovieMotionHumanResolveHumanPosture.INear =>
       continued(seeds, near.tolerance),
   );
 }

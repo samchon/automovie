@@ -22,7 +22,8 @@ export function boxSiegeClearance(
     for (const z of [-1, 1] as const) {
       const cosine: number = at.y + (y * size.y) / 2 - height;
       const sine: number = at.z + (z * size.z) / 2;
-      low = Math.min(low, minimumSiegeClearance(height, cosine, sine, first, last));
+      low =
+        Math.min(low, minimumSiegeClearance(height, cosine, sine, first, last));
       criticalSiegeClearance(candidates, cosine, sine, first, last);
     }
   for (const angle of neighboursSiegeClearance(candidates, first, last)) {

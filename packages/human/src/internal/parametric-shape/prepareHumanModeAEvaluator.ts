@@ -19,51 +19,6 @@ import { recoverHumanModeAStationDomain } from "./recoverHumanModeAStationDomain
 /** One full turn in radians. */
 const TURN: number = 2 * Math.PI;
 
-/** Admission slack around the normalized station interval [0, 1]. */
-const STATION_EPSILON: number = 1e-9;
-
-/** Wrap an angle into [0, one turn). */
-function wrapTurn(angle: number): number {
-  const rest: number = angle % TURN;
-  return rest < 0 ? rest + TURN : rest;
-}
-
-/**
- * Window membership under the relief convention: the phase width is the
- * wrapped endpoint difference, with equal endpoints or a whole-turn
- * difference selecting the full turn. Stations compare in millimetres. The
- * relief height and its first two partials vanish at the window edge, so a
- * vertex exactly on the boundary is served equally by either classification.
- */
-function insideWindow(
-  station: number,
-  phase: number,
-  window: Pick<IAutoMovieLoftRelief, "stations" | "phases">,
-): boolean {
-  if (station < window.stations.start || station > window.stations.end)
-    return false;
-  const width: number = wrapTurn(window.phases.end - window.phases.start);
-  return width === 0 || wrapTurn(phase - window.phases.start) <= width;
-}
-
-function readMasterStationDomain(
-  domains: IHumanModeAMaster["stationDomains"],
-  name: string,
-): IHumanModeAStationDomain | undefined {
-  if (domains === undefined) return undefined;
-  if (domains instanceof Map) return domains.get(name);
-  return (domains as Readonly<Record<string, IHumanModeAStationDomain>>)[name];
-}
-
-function validateDomain(
-  domain: IHumanModeAStationDomain,
-  name: string,
-): IHumanModeAStationDomain {
-  if (domain.maximum < domain.minimum)
-    throw new Error("mode-a owner has an inverted domain: " + name);
-  return domain;
-}
-
 /**
  * Prepare the Mode-A analytic material-coordinate evaluator over one fixed
  * master topology: bake each covered vertex's section coordinates once, then
@@ -307,7 +262,9 @@ export function prepareHumanModeAEvaluator(
   // (non-verbatim) owners and skip verbatim owners completely.
   const slotVertexStarts: Uint32Array = new Uint32Array(slotCount + 1);
   for (let slot: number = 0; slot < slotCount; ++slot)
-    slotVertexStarts[slot + 1] = slotVertexStarts[slot]! + slotVertexCounts[slot]!;
+    slotVertexStarts[slot +
+      1] =
+      slotVertexStarts[slot]! + slotVertexCounts[slot]!;
   const slotCoveredIndices: Uint32Array = new Uint32Array(coveredCount);
   const slotVertexCursor: Uint32Array = new Uint32Array(
     slotVertexStarts.subarray(0, slotCount),
@@ -603,4 +560,49 @@ export function prepareHumanModeAEvaluator(
     evaluate,
     evaluateActive,
   };
+}
+
+/** Admission slack around the normalized station interval [0, 1]. */
+const STATION_EPSILON: number = 1e-9;
+
+/** Wrap an angle into [0, one turn). */
+function wrapTurn(angle: number): number {
+  const rest: number = angle % TURN;
+  return rest < 0 ? rest + TURN : rest;
+}
+
+/**
+ * Window membership under the relief convention: the phase width is the
+ * wrapped endpoint difference, with equal endpoints or a whole-turn
+ * difference selecting the full turn. Stations compare in millimetres. The
+ * relief height and its first two partials vanish at the window edge, so a
+ * vertex exactly on the boundary is served equally by either classification.
+ */
+function insideWindow(
+  station: number,
+  phase: number,
+  window: Pick<IAutoMovieLoftRelief, "stations" | "phases">,
+): boolean {
+  if (station < window.stations.start || station > window.stations.end)
+    return false;
+  const width: number = wrapTurn(window.phases.end - window.phases.start);
+  return width === 0 || wrapTurn(phase - window.phases.start) <= width;
+}
+
+function readMasterStationDomain(
+  domains: IHumanModeAMaster["stationDomains"],
+  name: string,
+): IHumanModeAStationDomain | undefined {
+  if (domains === undefined) return undefined;
+  if (domains instanceof Map) return domains.get(name);
+  return (domains as Readonly<Record<string, IHumanModeAStationDomain>>)[name];
+}
+
+function validateDomain(
+  domain: IHumanModeAStationDomain,
+  name: string,
+): IHumanModeAStationDomain {
+  if (domain.maximum < domain.minimum)
+    throw new Error("mode-a owner has an inverted domain: " + name);
+  return domain;
 }

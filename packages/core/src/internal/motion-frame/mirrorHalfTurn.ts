@@ -9,7 +9,9 @@ import { AutoMovieCoreVector3 } from "../../math/algebra/AutoMovieCoreVector3";
 /**
  * The mirror plane's world +Y normal as a half-turn quaternion.
  */
-export function mirrorHalfTurn(frame: IAutoMovieRigidTransform): IAutoMovieQuaternion {
+export function mirrorHalfTurn(
+  frame: IAutoMovieRigidTransform,
+): IAutoMovieQuaternion {
   const normal = AutoMovieCoreVector3.normalize(
     AutoMovieCoreQuaternion.rotateVector(frame.rotation, {
       x: 0,

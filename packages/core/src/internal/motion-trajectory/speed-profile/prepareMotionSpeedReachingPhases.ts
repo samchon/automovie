@@ -5,7 +5,9 @@ import type { IMotionSpeedReaching } from "./IMotionSpeedReaching";
  * endpoint, and roundoff can make a nominally empty cruise end before its
  * acceleration phase.
  */
-export function prepareMotionSpeedReachingPhases(all: readonly number[]): IMotionSpeedReaching {
+export function prepareMotionSpeedReachingPhases(
+  all: readonly number[],
+): IMotionSpeedReaching {
   const ends: number[] = [];
   const phases: number[] = [];
   for (const [index, end] of all.entries()) {

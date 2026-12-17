@@ -9,11 +9,11 @@ import type {
 
 import { prepareBoneDemands } from "../body-kinematics/prepareBoneDemands";
 import type { preparePoseBones } from "../body-kinematics/preparePoseBones";
-import type { IHumanPerformanceState } from "../performance-state/IHumanPerformanceState";
 import { prepareReadHumanBones } from "../frame-composition/prepareReadHumanBones";
 import {
   prepareHumanPerformancePoseOf,
 } from "../human-performance-reading/prepareHumanPerformancePoseOf";
+import type { IHumanPerformanceState } from "../performance-state/IHumanPerformanceState";
 import type { IHumanSimulationReading } from "../simulation-playback/IHumanSimulationReading";
 import { prepareShownHumanPlaybackPose } from "./prepareShownHumanPlaybackPose";
 
@@ -24,7 +24,8 @@ export function prepareHumanPlaybackBoneDemand(
   windows: readonly IHumanSimulationReading[],
 ): IAutoMovieMotionHumanPerformance.IDisplayedPerformer["prepareBones"] {
   const { body, subject }: IAutoMovieMotionHumanPerformer = person.performer;
-  const bind: typeof preparePoseBones = state.displayBones ??= prepareBoneDemands();
+  const bind: typeof preparePoseBones = state.displayBones ??=
+    prepareBoneDemands();
   const shown: ReturnType<typeof prepareShownHumanPlaybackPose> =
     prepareShownHumanPlaybackPose(windows, subject);
   if (shown === undefined)
@@ -32,10 +33,7 @@ export function prepareHumanPlaybackBoneDemand(
   const base: (t: number) => IAutoMoviePose =
     prepareHumanPerformancePoseOf(person);
   return (requested?: readonly AutoMovieHumanoidBone[]) => {
-    const bones: ReturnType<typeof preparePoseBones> = bind(
-      body,
-      requested,
-    );
+    const bones: ReturnType<typeof preparePoseBones> = bind(body, requested);
     return (t: number): IAutoMovieResolvedBones => bones(shown(t, base(t)));
   };
 }

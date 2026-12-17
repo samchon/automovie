@@ -72,7 +72,9 @@ export function preparePaceHumanMotion<Motion, Fallback = Motion>(
       earlier: IPreparePaceHumanMotionResults | undefined,
     ): IPreparePaceHumanMotionPaced<Outcome> {
       const paced: IAutoMovieMotionHumanActionContext =
-        tempo === first ? context : preserveHumanSettlement(context, { ...context, tempo });
+        tempo === first
+          ? context
+          : preserveHumanSettlement(context, { ...context, tempo });
       let refused: IRefusedGroup | undefined;
       const handover: IPreparePaceHumanMotionHandover =
         preparePaceHumanMotionHandover(
@@ -95,7 +97,9 @@ export function preparePaceHumanMotion<Motion, Fallback = Motion>(
       function finish(result: Outcome): IPreparePaceHumanMotionPaced<Outcome> {
         for (const finding of notices ?? [])
           if (finding.severity === "warning") paced.notice?.(finding);
-        const results: IPreparePaceHumanMotionResults = preparePaceHumanMotionResults(handover);
+        const results: IPreparePaceHumanMotionResults = preparePaceHumanMotionResults(
+          handover,
+        );
         // The arm group reports every failure, including geometric misses.
         // Only duration findings can change the pace. Retain no refusal if
         // settlement would inherit a seed, clock, fit or deferred admission.
@@ -138,16 +142,27 @@ export function preparePaceHumanMotion<Motion, Fallback = Motion>(
         );
       const clock: IAutoMovieMotionHumanArmPlanned.ISpan | undefined = warm?.span;
       const trial: Trial = {
-        group, replans: replans + 1, tempo, had: read.had, needs: read.needs,
-        clock, previous: last,
+        group,
+        replans: replans + 1,
+        tempo,
+        had: read.had,
+        needs: read.needs,
+        clock,
+        previous: last,
       };
       if (replans >= REPLANS) {
         const history: string[] = [];
-        for (let step: Trial | undefined = trial; step !== undefined; step = step.previous) {
+        for (
+          let step: Trial | undefined = trial;
+          step !== undefined;
+          step = step.previous
+        ) {
           const phases: typeof clock = step.clock;
           const intervals: string = phases === undefined ? "" :
             ` (reach ${phases.ready - phases.start} s, hold ${phases.relax - phases.ready} s, return ${phases.end - phases.relax} s)`;
-          history.unshift(`tempo ${step.tempo}, had ${step.had} s, needed ${step.needs} s${intervals}`);
+          history.unshift(
+            `tempo ${step.tempo}, had ${step.had} s, needed ${step.needs} s${intervals}`,
+          );
         }
         const total: number = (tempo / first) * factor;
         const fix: string = last !== undefined && read.had <= last.had
@@ -168,7 +183,8 @@ export function preparePaceHumanMotion<Motion, Fallback = Motion>(
       }
       // Ask for at most the extrapolation of two measured factor steps.
       const measured: number = tempo * factor;
-      if (!Number.isFinite(measured) || measured <= tempo) return finish(motion);
+      if (!Number.isFinite(measured) || measured <= tempo)
+        return finish(motion);
       const deficit: number = read.needs - read.had;
       const grown: number =
         last === undefined || tempo <= last.tempo || read.had <= last.had
@@ -184,28 +200,33 @@ export function preparePaceHumanMotion<Motion, Fallback = Motion>(
       const transport: number = moving > 0 && moving < read.had
         ? tempo + (deficit * tempo) / moving
         : measured;
-      const closed: number = grown > 0 ? (last!.needs - last!.had) - deficit : 0;
+      const closed: number = grown > 0
+        ? (last!.needs - last!.had) - deficit
+        : 0;
       const secant: number =
-        closed > 0
-          ? tempo + (deficit * (tempo - last!.tempo)) / closed
-          : 0;
+        closed > 0 ? tempo + (deficit * (tempo - last!.tempo)) / closed : 0;
       // Cover rounding at the root without crossing the two-step bound.
       let nextTempo: number = measured;
       const forecast: number = Math.max(
         transport / measured <= factor ? transport : measured,
         secant / measured <= factor ? secant : measured,
       );
-      if (Number.isFinite(forecast) && forecast > measured && forecast / measured <= factor) {
-        const outward: number = AutoMovieCoreMath.adjacentFloat64(forecast, true);
+      if (
+        Number.isFinite(forecast) &&
+        forecast > measured &&
+        forecast / measured <= factor
+      ) {
+        const outward: number = AutoMovieCoreMath.adjacentFloat64(
+          forecast,
+          true,
+        );
         nextTempo = outward / measured <= factor ? outward : forecast;
       }
-      if (!Number.isFinite(nextTempo) || nextTempo <= tempo) return finish(motion);
+      if (!Number.isFinite(nextTempo) || nextTempo <= tempo)
+        return finish(motion);
       return attempt(
         nextTempo,
-        [
-          ...sources.filter((source: Trial): boolean => source !== last),
-          trial,
-        ],
+        [...sources.filter((source: Trial): boolean => source !== last), trial],
         preparePaceHumanMotionResults(handover),
       );
     }

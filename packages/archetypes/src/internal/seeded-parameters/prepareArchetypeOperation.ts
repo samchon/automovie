@@ -3,7 +3,9 @@ import { isArchetypeError } from "./isArchetypeError";
 import { refusedArchetypeConstruction } from "./refusedArchetypeConstruction";
 
 /** Report a prepared value or its recoverable archetype finding. */
-export function prepareArchetypeOperation<Value>(prepare: () => Value): AutoMovieArchetype.IAdmission<Value> {
+export function prepareArchetypeOperation<Value>(
+  prepare: () => Value,
+): AutoMovieArchetype.IAdmission<Value> {
   try {
     return { success: true, value: prepare() };
   } catch (error) {

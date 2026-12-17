@@ -85,8 +85,13 @@ interface ICompilableModule extends NodeJS.Module {
 
 interface IEsbuild {
   version: string;
-  transformSync(content: string, options: { format: "cjs"; loader: "ts" | "tsx"; sourcefile: string; target: string }): { code: string };
-  build(options: { absWorkingDir: string; entryPoints: string[]; bundle: boolean; platform: "browser"; target: string; write: false }): Promise<{ outputFiles: { text: string }[] }>;
+  transformSync(
+    content: string,
+    options: { format: "cjs"; loader: "ts" | "tsx"; sourcefile: string; target: string },
+  ): { code: string };
+  build(
+    options: { absWorkingDir: string; entryPoints: string[]; bundle: boolean; platform: "browser"; target: string; write: false },
+  ): Promise<{ outputFiles: { text: string }[] }>;
 }
 
 interface ITiming {
@@ -225,7 +230,9 @@ interface ICollisionSyncSource {
       params: IAutoMovieHumanParameters,
       options: IAutoMovieHumanCanonicalBody.IPrepareOptions,
     ): IAutoMovieHumanCanonicalBody.IBody;
-    prepareDisplay(body: IAutoMovieHumanCanonicalBody.IBody): IAutoMovieHumanCanonicalBody.IDisplay;
+    prepareDisplay(
+      body: IAutoMovieHumanCanonicalBody.IBody,
+    ): IAutoMovieHumanCanonicalBody.IDisplay;
     REFLECTION: readonly number[];
   };
   person: { params: IAutoMovieHumanParameters; mass: number };
@@ -355,13 +362,17 @@ function loadSources(observe?: SourceProbe): (name: string) => unknown {
   ];
   const isWithin = (base: string, target: string): boolean => {
     const rel = path.relative(base, target);
-    return rel === "" || (!rel.startsWith(`..${path.sep}`) && !path.isAbsolute(rel));
+    return rel === "" ||
+      (!rel.startsWith(`..${path.sep}`) &&
+      !path.isAbsolute(rel));
   };
   const resolveHeadFallback = (virtualTarget: string): string | undefined => {
     const rel = path.relative(root, virtualTarget);
-    if (rel.startsWith(`..${path.sep}`) || path.isAbsolute(rel)) return undefined;
+    if (rel.startsWith(`..${path.sep}`) || path.isAbsolute(rel))
+      return undefined;
     const candidateBase = path.join(benchmarkRoot, rel);
-    if (!headVirtualRoots.some((dir) => isWithin(dir, candidateBase))) return undefined;
+    if (!headVirtualRoots.some((dir) => isWithin(dir, candidateBase)))
+      return undefined;
     for (const suffix of [
       "",
       ".ts",
@@ -425,7 +436,10 @@ function loadSources(observe?: SourceProbe): (name: string) => unknown {
   }
   for (const extension of [".ts", ".tsx"]) {
     const native = require.extensions[extension];
-    require.extensions[extension] = (module: NodeJS.Module, file: string): void => {
+    require.extensions[extension] = (
+      module: NodeJS.Module,
+      file: string,
+    ): void => {
       const relative = path.relative(root, file);
       if (
         relative.startsWith(`..${path.sep}`) || path.isAbsolute(relative) ||
@@ -435,7 +449,11 @@ function loadSources(observe?: SourceProbe): (name: string) => unknown {
         return native(module, file);
       }
       let content: string;
-      if (root !== benchmarkRoot && file === virtualGalleryEntry && !fs.existsSync(file)) {
+      if (
+        root !== benchmarkRoot &&
+        file === virtualGalleryEntry &&
+        !fs.existsSync(file)
+      ) {
         // Older baselines predate the root gallery package and keep these modules under website/.
         content = legacyGalleryModules
           .map((segments) => path.join(root, ...segments))
@@ -490,10 +508,12 @@ function normalizeProfileUrl(rawUrl: string): { file: string; bucket: string } {
   let candidate = rawUrl;
   if (candidate.startsWith("file:///")) {
     candidate = decodeURIComponent(candidate.slice("file:///".length));
-    if (process.platform !== "win32" && !candidate.startsWith("/")) candidate = `/${candidate}`;
+    if (process.platform !== "win32" && !candidate.startsWith("/"))
+      candidate = `/${candidate}`;
   }
   const normalized = candidate.replaceAll("\\", "/");
-  if (normalized.startsWith("node:")) return { file: normalized, bucket: "node:internal" };
+  if (normalized.startsWith("node:"))
+    return { file: normalized, bucket: "node:internal" };
   const roots = [
     root.replaceAll("\\", "/"),
     benchmarkRoot.replaceAll("\\", "/"),
@@ -502,9 +522,15 @@ function normalizeProfileUrl(rawUrl: string): { file: string; bucket: string } {
     const prefix = base.endsWith("/") ? base : `${base}/`;
     if (normalized.toLowerCase().startsWith(prefix.toLowerCase())) {
       const rel = normalized.slice(prefix.length);
-      if (rel.startsWith("node_modules/")) return { file: rel, bucket: "node_modules" };
+      if (rel.startsWith("node_modules/"))
+        return { file: rel, bucket: "node_modules" };
       const parts = rel.split("/");
-      if ((parts[0] === "packages" || parts[0] === "gallery" || parts[0] === "test") && parts.length >= 2)
+      if (
+        (parts[0] === "packages" ||
+        parts[0] === "gallery" ||
+        parts[0] === "test") &&
+        parts.length >= 2
+      )
         return { file: rel, bucket: `${parts[0]}/${parts[1]}` };
       return { file: rel, bucket: parts[0] ?? "other" };
     }
@@ -516,7 +542,11 @@ function normalizeProfileUrl(rawUrl: string): { file: string; bucket: string } {
   return { file: normalized, bucket: "other" };
 }
 
-function summarizeCpuProfile(workload: string, profile: ICpuProfile, timing: ITiming): void {
+function summarizeCpuProfile(
+  workload: string,
+  profile: ICpuProfile,
+  timing: ITiming,
+): void {
   const nodes = new Map<number, ICpuProfileNode>();
   for (const node of profile.nodes) nodes.set(node.id, node);
   const selfUs = new Map<number, number>();
@@ -573,7 +603,9 @@ function summarizeCpuProfile(workload: string, profile: ICpuProfile, timing: ITi
     });
   }
   const denomUs = activeUs > 0 ? activeUs : 1;
-  for (const spot of hotspots) spot.selfPct = Number(((spot.selfMs * 1000 * 100) / denomUs).toFixed(2));
+  for (const spot of hotspots)
+    spot.selfPct =
+    Number(((spot.selfMs * 1000 * 100) / denomUs).toFixed(2));
   hotspots.sort((a, b) => b.selfMs - a.selfMs);
   const byPackage: Record<string, { selfMs: number; pct: number }> = {};
   for (const [bucket, us] of [...bucketUs.entries()].sort(
@@ -597,7 +629,11 @@ function summarizeCpuProfile(workload: string, profile: ICpuProfile, timing: ITi
   });
 }
 
-async function withCpuProfile<Value>(workload: string, enabled: boolean, fn: () => Promise<Value>): Promise<Value> {
+async function withCpuProfile<Value>(
+  workload: string,
+  enabled: boolean,
+  fn: () => Promise<Value>,
+): Promise<Value> {
   if (!enabled) return fn();
   const inspector: typeof import("node:inspector/promises") = require(
     "node:inspector/promises",
@@ -663,7 +699,10 @@ function isGalleryWorkload(workload: string): workload is GalleryWorkload {
 }
 
 // Both arms run the head's workload against their own packages.
-function loadTestFixture(workload: TestWorkload, benchmark: (name: string) => unknown): ITestFixture {
+function loadTestFixture(
+  workload: TestWorkload,
+  benchmark: (name: string) => unknown,
+): ITestFixture {
   const name = testFixtures[workload];
   const file = `workloads/${name}.ts`;
   return {
@@ -677,10 +716,16 @@ function loadTestFixture(workload: TestWorkload, benchmark: (name: string) => un
   };
 }
 
-async function measureTestFixture(workload: TestWorkload, { fixture, motions }: { fixture: ITestFixture; motions: typeof Motions }): Promise<void> {
+async function measureTestFixture(
+  workload: TestWorkload,
+  { fixture, motions }: { fixture: ITestFixture; motions: typeof Motions },
+): Promise<void> {
   const methods = ["pose", "bones", "prop", "site", "segments"] as const;
   type Method = typeof methods[number];
-  type Reader = (this: Motions.AutoMovieMotionHumanPerformance, ...args: unknown[]) => unknown;
+  type Reader = (
+    this: Motions.AutoMovieMotionHumanPerformance,
+    ...args: unknown[]
+  ) => unknown;
   const prototype = motions.AutoMovieMotionHumanPerformance.prototype as unknown as Record<Method, Reader>;
   const originals = methods.map((method) => prototype[method]);
   const values = new Map(
@@ -734,7 +779,9 @@ async function measureTestFixture(workload: TestWorkload, { fixture, motions }: 
       wallMs: performance.now() - before,
       cpuMs: (used.user + used.system) / 1000,
     };
-    for (const [index, method] of methods.entries()) prototype[method] = originals[index];
+    for (const [index, method] of methods.entries())
+      prototype[method] =
+      originals[index];
     const observations = [...values].map(([method, { count, digest }]) => ({
       method,
       count,
@@ -759,7 +806,10 @@ function frames(duration: number): number[] {
   return times;
 }
 
-function measureFrames(read: (time: number) => void, times: readonly number[]): IFrameTiming {
+function measureFrames(
+  read: (time: number) => void,
+  times: readonly number[],
+): IFrameTiming {
   for (const time of times.slice(0, 12)) read(time);
   const frameWall = new Float64Array(times.length);
   const heapUsedBeforeBytes = process.memoryUsage().heapUsed;
@@ -785,7 +835,13 @@ function measureFrames(read: (time: number) => void, times: readonly number[]): 
   };
 }
 
-function verifySeekOrder(read: (time: number) => string, duration: number, boundaries: readonly number[], seed: number, seededValue: typeof Engine.AutoMovieCoreMath.seededValue): string {
+function verifySeekOrder(
+  read: (time: number) => string,
+  duration: number,
+  boundaries: readonly number[],
+  seed: number,
+  seededValue: typeof Engine.AutoMovieCoreMath.seededValue,
+): string {
   const times = [...new Set([
     0, duration / 4, duration / 2, 3 * duration / 4, duration,
     ...boundaries.filter((time) => time > 0 && time < duration),
@@ -797,7 +853,8 @@ function verifySeekOrder(read: (time: number) => string, duration: number, bound
     order: seededValue(seed, index),
   }));
   shuffled.sort((a, b) => a.order - b.order);
-  for (const { time, index } of shuffled) assert.equal(read(time), expected[index]);
+  for (const { time, index } of shuffled)
+    assert.equal(read(time), expected[index]);
   for (let index = times.length - 1; index >= 0; --index) {
     assert.equal(read(times[index]), expected[index]);
     assert.equal(read(times[index]), expected[index]);
@@ -886,7 +943,9 @@ function measureHuman(
     for (const read of bind.value) read(time);
   }, times);
   const slots = bones.map((bone) => engine.AutoMovieCoreBoneIndex[bone]);
-  const featured = workload === "contact" || workload === "office" || workload === "office-40";
+  const featured = workload === "contact" ||
+    workload === "office" ||
+    workload === "office-40";
   const subjects = featured
     ? composition.performers
     : composition.performers.slice(0, 1);
@@ -969,7 +1028,10 @@ function measureHuman(
 }
 
 /** Expose preparation findings and mark the workload as refused. */
-function recordMeasurementRefusal(workload: string, result: IAutoMovieResult<null, IAutoMovieError>): void {
+function recordMeasurementRefusal(
+  workload: string,
+  result: IAutoMovieResult<null, IAutoMovieError>,
+): void {
   if (result.success) return;
   print("refusal", {
     workload,
@@ -979,12 +1041,17 @@ function recordMeasurementRefusal(workload: string, result: IAutoMovieResult<nul
   process.exitCode = 1;
 }
 
-function measureOfficeControl(seed: number, source: IOfficeControlSource): void {
+function measureOfficeControl(
+  seed: number,
+  source: IOfficeControlSource,
+): void {
   const { motions, PlaygroundBodies } = source;
   const subject = "reader";
   const performers = [{ subject, body: "m1" }];
   const input = { seed: String(seed), performers, actions: 40, spanSeconds: 1 };
-  function stand(context: IAutoMovieMotionHumanActionContext): ReturnType<typeof motions.AutoMovieMotionHumanAuthoring.prepareResult> {
+  function stand(
+    context: IAutoMovieMotionHumanActionContext,
+  ): ReturnType<typeof motions.AutoMovieMotionHumanAuthoring.prepareResult> {
     const clock: ReturnType<typeof motions.AutoMovieMotionHumanPhases.sequenceResult<"opening" | "middle">> =
       motions.AutoMovieMotionHumanPhases.sequenceResult(context, {
         phases: [
@@ -1019,7 +1086,8 @@ function measureOfficeControl(seed: number, source: IOfficeControlSource): void 
   }
   const prepare = () => {
     let chain = motions.AutoMovieMotionHumanChain.subject(subject);
-    for (let i = 0; i < input.actions; ++i) chain = chain.play({ name: "stand", template: stand, params: {} });
+    for (let i = 0; i < input.actions; ++i)
+      chain = chain.play({ name: "stand", template: stand, params: {} });
     return motions.AutoMovieMotionHumanPerformance.prepare({
       seed: input.seed,
       performers: [
@@ -1044,7 +1112,11 @@ function isInstanceMesh(child: THREE.Object3D): child is THREE.InstancedMesh {
   return "isInstancedMesh" in child && child.isInstancedMesh === true;
 }
 
-function measureFormation(count: number, seed: number, { engine, render, archetypes, THREE }: IFormationSource): void {
+function measureFormation(
+  count: number,
+  seed: number,
+  { engine, render, archetypes, THREE }: IFormationSource,
+): void {
   const workload = "formations";
   const fixture = measure(() =>
     archetypes.AutoMovieArchetypeBox.create({ id: "crowd-proxy" }, seed),
@@ -1168,7 +1240,10 @@ function measureFormation(count: number, seed: number, { engine, render, archety
   }
 }
 
-function scalePolygonSkeleton(base: PolygonFixtureSkeleton, scale: number): PolygonFixtureSkeleton {
+function scalePolygonSkeleton(
+  base: PolygonFixtureSkeleton,
+  scale: number,
+): PolygonFixtureSkeleton {
   if (scale === 1) return base;
   return {
     bones: base.bones.map(
@@ -1269,7 +1344,11 @@ function buildSyntheticActorTrack(
   };
 }
 
-function measureInstancedTracks(count: number, seed: number, source: IInstancedTracksSource): void {
+function measureInstancedTracks(
+  count: number,
+  seed: number,
+  source: IInstancedTracksSource,
+): void {
   const workload = "instanced-tracks";
   const polygonNamespace = source.render.AutoMovieRenderHumanPolygon as unknown as Partial<IInstancedTracksApi>;
   const cohorts = ["uniform", "heterogeneous"] as const;
@@ -1463,13 +1542,20 @@ const PACKED_BODY_BONES: readonly AutoMovieHumanoidBone[] = [
   "rightFoot",
 ];
 
-function measurePackedDisplay(count: number, seed: number, source: IPackedDisplaySource): void {
+function measurePackedDisplay(
+  count: number,
+  seed: number,
+  source: IPackedDisplaySource,
+): void {
   const workload = "packed-display";
   const modes = [
     { name: "full-f32", precision: "float32" as const, useFull: true },
     { name: "body-f32", precision: "float32" as const, useFull: false },
   ];
-  if (source.HumanPerformanceState === undefined || source.preparePackedHumanDisplay === undefined) {
+  if (
+    source.HumanPerformanceState === undefined ||
+    source.preparePackedHumanDisplay === undefined
+  ) {
     for (const mode of modes) {
       print("unsupported", {
         workload,
@@ -1489,7 +1575,9 @@ function measurePackedDisplay(count: number, seed: number, source: IPackedDispla
   const fullBones = Object.keys(
     engine.AutoMovieCoreBoneIndex,
   ) as AutoMovieHumanoidBone[];
-  function slideTemplate(context: IAutoMovieMotionHumanActionContext): ReturnType<typeof motions.AutoMovieMotionHumanAuthoring.prepareResult> {
+  function slideTemplate(
+    context: IAutoMovieMotionHumanActionContext,
+  ): ReturnType<typeof motions.AutoMovieMotionHumanAuthoring.prepareResult> {
     const clock: ReturnType<typeof motions.AutoMovieMotionHumanPhases.sequenceResult<"move">> =
       motions.AutoMovieMotionHumanPhases.sequenceResult(context, {
         phases: [{ name: "move", length: duration, fixed: true, event: false }],
@@ -1519,7 +1607,9 @@ function measurePackedDisplay(count: number, seed: number, source: IPackedDispla
       ? plan
       : { ...plan, warnings: [...clock.warnings, ...(plan.warnings ?? [])] };
   }
-  function standTemplate(context: IAutoMovieMotionHumanActionContext): ReturnType<typeof motions.AutoMovieMotionHumanAuthoring.prepareResult> {
+  function standTemplate(
+    context: IAutoMovieMotionHumanActionContext,
+  ): ReturnType<typeof motions.AutoMovieMotionHumanAuthoring.prepareResult> {
     const clock: ReturnType<typeof motions.AutoMovieMotionHumanPhases.sequenceResult<"held">> =
       motions.AutoMovieMotionHumanPhases.sequenceResult(context, {
         phases: [{ name: "held", length: duration, fixed: true, event: false }],
@@ -1665,7 +1755,11 @@ function measurePackedDisplay(count: number, seed: number, source: IPackedDispla
   }
 }
 
-function measureStrikeContacts(count: number, seed: number, engine: typeof Engine): void {
+function measureStrikeContacts(
+  count: number,
+  seed: number,
+  engine: typeof Engine,
+): void {
   const workload = "strike-contacts";
   const modes = [
     {
@@ -1757,7 +1851,10 @@ function measureStrikeContacts(count: number, seed: number, engine: typeof Engin
             return { x: startX + (endX - startX) * u, y: by, z: bz };
           },
           speed: () => () => weaponSpeed,
-          bounds: (from: number, to: number): IAutoMovieResolveContactEvents.IBounds => {
+          bounds: (
+            from: number,
+            to: number,
+          ): IAutoMovieResolveContactEvents.IBounds => {
             const u0 = Math.max(0, Math.min(1, from / duration));
             const u1 = Math.max(0, Math.min(1, to / duration));
             const x0 = startX + (endX - startX) * u0;
@@ -1831,7 +1928,11 @@ function measureStrikeContacts(count: number, seed: number, engine: typeof Engin
  * inspects each placed frame in `capture` mode with no `inspectionLayers`,
  * the persistent-world path of the film host's inspection (#4981).
  */
-async function measureCollisionSync(count: number, seed: number, source: ICollisionSyncSource): Promise<void> {
+async function measureCollisionSync(
+  count: number,
+  seed: number,
+  source: ICollisionSyncSource,
+): Promise<void> {
   const workload = "collision-sync";
   const frameCount = 40;
   const filmFps = 30;
@@ -1969,7 +2070,9 @@ async function measureCollisionSync(count: number, seed: number, source: ICollis
       const sorted = [...values].sort((a, b) => a - b);
       return sorted[Math.ceil(sorted.length * fraction) - 1]!;
     };
-    const summary = (pick: (row: ICollisionSyncFrame & { inspectMs: number }) => number) => {
+    const summary = (
+      pick: (row: ICollisionSyncFrame & { inspectMs: number }) => number,
+    ) => {
       const values = incremental.map(pick);
       return {
         p50: percentile(values, 0.5),
@@ -1996,7 +2099,11 @@ async function measureCollisionSync(count: number, seed: number, source: ICollis
   }
 }
 
-function measureXpbdSettle(count: number, seed: number, engine: typeof Engine): void {
+function measureXpbdSettle(
+  count: number,
+  seed: number,
+  engine: typeof Engine,
+): void {
   const workload = "xpbd-settle";
   const settleSteps = 120;
   const wakeSteps = 60;
@@ -2080,7 +2187,8 @@ function measureXpbdSettle(count: number, seed: number, engine: typeof Engine): 
   });
   const heapUsedAfterBytes = process.memoryUsage().heapUsed;
   frameWall.sort();
-  const percentile = (fraction: number): number => frameWall[Math.ceil(frameWall.length * fraction) - 1]!;
+  const percentile = (fraction: number): number => frameWall[Math.ceil(frameWall.length * fraction) -
+    1]!;
   const sample: IFrameTiming = {
     wallMs: settle.timing.wallMs + wake.timing.wallMs,
     cpuMs: settle.timing.cpuMs + wake.timing.cpuMs,
@@ -2209,7 +2317,8 @@ function measureOffice(
   const { PlaygroundChain } = source.galleryCompute;
   let result: ReturnType<typeof measureComposition>;
   try {
-    result = measureComposition(composition.value, "office", seed, source, inputHash);
+    result =
+      measureComposition(composition.value, "office", seed, source, inputHash);
   } catch (error: unknown) {
     // Earlier benchmark arms expose the missing binding as this exception.
     const legacy = "MissingAction" in PlaygroundChain
@@ -2217,7 +2326,9 @@ function measureOffice(
       : undefined;
     if (
       typeof legacy !== "function" || !(error instanceof legacy) ||
-      !(error instanceof Error) || !("action" in error) || typeof error.action !== "string"
+      !(error instanceof
+        Error) || !("action" in
+        error) || typeof error.action !== "string"
     ) throw error;
     print("office-refusal", {
       job,
@@ -2242,10 +2353,15 @@ function measureOffice(
     });
     return false;
   }
-  return !verifyGallery || measureGallery("office", source.gallery, source.galleryCompute, galleryChecks, [{ job, composition, inputHash }]);
+  return !verifyGallery ||
+    measureGallery("office", source.gallery, source.galleryCompute, galleryChecks, [{ job, composition, inputHash }]);
 }
 
-function measureStagedCrowd(specification: StagedCrowdScenario.IStagedCrowdSpecification, representation: Representation, source: IStagedSource): void {
+function measureStagedCrowd(
+  specification: StagedCrowdScenario.IStagedCrowdSpecification,
+  representation: Representation,
+  source: IStagedSource,
+): void {
   const { engine, stagedCrowd } = source;
   const inputHash = hash(JSON.stringify(specification));
   print("start", {
@@ -2420,7 +2536,11 @@ function measureStagedCrowd(specification: StagedCrowdScenario.IStagedCrowdSpeci
   }
 }
 
-function verifyStagedFormations(specification: StagedCrowdScenario.IStagedCrowdSpecification, source: IStagedSource, inputHash: string): void {
+function verifyStagedFormations(
+  specification: StagedCrowdScenario.IStagedCrowdSpecification,
+  source: IStagedSource,
+  inputHash: string,
+): void {
   const { stagedCrowd, THREE } = source;
   const built = measure(() => stagedCrowd.buildStagedFormations(specification));
   const camera = new THREE.PerspectiveCamera(45, 16 / 9, 0.1, 150);
@@ -2447,7 +2567,8 @@ function verifyStagedFormations(specification: StagedCrowdScenario.IStagedCrowdS
         assert.equal(culled + removed + visible.hero + visible.near + visible.far, counts[index]);
         digest.update(JSON.stringify(runtime.stats));
       }
-      for (const { array } of matrices) digest.update(Buffer.from(array.buffer, array.byteOffset, array.byteLength));
+      for (const { array } of matrices)
+        digest.update(Buffer.from(array.buffer, array.byteOffset, array.byteLength));
       return digest.digest("hex");
     }, specification.duration, [0, 4, 8], specification.seed, source.engine.AutoMovieCoreMath.seededValue));
     const versions = () => matrices.reduce(
@@ -2532,7 +2653,9 @@ async function playStagedCrowds(
             await page.addScriptTag({ content: bundle.outputFiles[0].text });
             const evaluate = () => page.evaluate(
               (options: IPlaybackOptions): Promise<IPlaybackSummary> => (globalThis as typeof globalThis & {
-                playStagedCrowdBenchmark(input: IPlaybackOptions): Promise<IPlaybackSummary>;
+                playStagedCrowdBenchmark(
+                  input: IPlaybackOptions,
+                ): Promise<IPlaybackSummary>;
               }).playStagedCrowdBenchmark(options),
               { count, seed, density, groupMaterial, representation, view, warmup: 120 },
             );
@@ -2546,7 +2669,8 @@ async function playStagedCrowds(
               view,
               browser: browser.version(),
             };
-            if (!trace || onlyView === undefined) print("browser", { ...input, ...await evaluate() });
+            if (!trace || onlyView === undefined)
+              print("browser", { ...input, ...await evaluate() });
             if (trace) {
               const { measurePresentation }: IPresentationTools = require(
                 "./presentation.cts",
@@ -2555,7 +2679,8 @@ async function playStagedCrowds(
                 page,
                 evaluate,
               );
-              if (onlyView !== undefined) print("browser", { ...input, traced: true, ...playback });
+              if (onlyView !== undefined)
+                print("browser", { ...input, traced: true, ...playback });
               const { renderer, softwareRenderer } = playback;
               print("browser-presentation", {
                 ...input,
@@ -2633,7 +2758,13 @@ async function main(): Promise<void> {
     /^\d+$/.test(values.seed) && Number.isSafeInteger(seed) && seed <= 0xffffffff,
     "Expected an unsigned 32-bit seed",
   );
-  const populations = workload === "formations" || workload === "staged-crowd" || workload === "instanced-tracks" || workload === "packed-display" || workload === "strike-contacts" || workload === "xpbd-settle" || workload === "collision-sync";
+  const populations = workload === "formations" ||
+    workload === "staged-crowd" ||
+    workload === "instanced-tracks" ||
+    workload === "packed-display" ||
+    workload === "strike-contacts" ||
+    workload === "xpbd-settle" ||
+    workload === "collision-sync";
   const defaultActors = workload === "strike-contacts"
     ? "2,8,100,300"
     : workload === "xpbd-settle"
@@ -2682,7 +2813,8 @@ async function main(): Promise<void> {
   const diagnostics: IOwnerCounters | undefined = values["owner-counts"] || workload === "collision-sync"
     ? require("./ownerCounters.cts").prepareOwnerCounters(workload)
     : undefined;
-  const profileEnabled = values.profile || process.env.AUTOMOVIE_TEST_PROFILE === "1";
+  const profileEnabled = values.profile ||
+    process.env.AUTOMOVIE_TEST_PROFILE === "1";
   try {
     await runWorkload(
       {
@@ -2699,11 +2831,18 @@ async function main(): Promise<void> {
       diagnostics,
     );
   } finally {
-    if (diagnostics !== undefined) print("owner-counts", { workload, ...diagnostics.result() });
+    if (diagnostics !== undefined)
+      print("owner-counts", { workload, ...diagnostics.result() });
   }
 }
 
-async function runWorkload(values: IWorkloadOptions, workload: string, seed: number, counts: readonly number[], diagnostics?: IOwnerCounters): Promise<void> {
+async function runWorkload(
+  values: IWorkloadOptions,
+  workload: string,
+  seed: number,
+  counts: readonly number[],
+  diagnostics?: IOwnerCounters,
+): Promise<void> {
   const observe: SourceProbe | undefined = diagnostics?.source;
   const load = measure(() => {
     const benchmark = loadSources(observe);
@@ -2779,7 +2918,8 @@ async function runWorkload(values: IWorkloadOptions, workload: string, seed: num
           preparePackedHumanDisplay: IPackedDisplaySource["preparePackedHumanDisplay"];
         }).preparePackedHumanDisplay;
       } catch (error: unknown) {
-        if ((error as NodeJS.ErrnoException).code !== "MODULE_NOT_FOUND") throw error;
+        if ((error as NodeJS.ErrnoException).code !== "MODULE_NOT_FOUND")
+          throw error;
       }
       return {
         kind: "packed-display" as const,
@@ -2863,11 +3003,13 @@ async function runWorkload(values: IWorkloadOptions, workload: string, seed: num
     } else if (source.kind === "packed-display") {
       for (const count of counts) measurePackedDisplay(count, seed, source);
     } else if (source.kind === "strike-contacts") {
-      for (const count of counts) measureStrikeContacts(count, seed, source.engine);
+      for (const count of counts)
+        measureStrikeContacts(count, seed, source.engine);
     } else if (source.kind === "xpbd-settle") {
       for (const count of counts) measureXpbdSettle(count, seed, source.engine);
     } else if (source.kind === "collision-sync") {
-      for (const count of counts) await measureCollisionSync(count, seed, source);
+      for (const count of counts)
+        await measureCollisionSync(count, seed, source);
     } else if (source.kind === "test") {
       await measureTestFixture(source.workload, source);
     } else if (source.kind === "office-control") {
@@ -2881,7 +3023,10 @@ async function runWorkload(values: IWorkloadOptions, workload: string, seed: num
         const takes = jobs.map((job) => ({
           job, composition: measure(() => takeSource.compose(job)),
         }));
-        if (!measureGallery(workload, source.gallery, source.galleryCompute, galleryChecks, takes)) process.exitCode = 1;
+        if (
+          !measureGallery(workload, source.gallery, source.galleryCompute, galleryChecks, takes)
+        )
+          process.exitCode = 1;
       } else if (workload === "office") {
         if (!measureOffice(source, galleryChecks, seed, observe === undefined))
           process.exitCode = 1;

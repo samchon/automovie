@@ -60,7 +60,9 @@ export function point(
         if (offset < 0) offset += twoPi;
         const p: number = firstPhase + offset;
         cursor = locateCompiledArc(spanStart, arcCount, p, cursor);
-        if (!solveCompiledArcRay(compiled, cursor, p, Math.cos(p), Math.sin(p), true))
+        if (
+          !solveCompiledArcRay(compiled, cursor, p, Math.cos(p), Math.sin(p), true)
+        )
           return refuseGeometry(
             "surface",
             "The split-quarter chain has no admitted phase reading.",

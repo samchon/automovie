@@ -3,8 +3,8 @@ import type {
   IAutoMoviePhysicsCache,
 } from "@automovie/interface";
 
-import type { AutoMovieCoreXpbdWorld } from "../solver/AutoMovieCoreXpbdWorld";
 import type { IAutoMovieCorePhysicalBinding } from "../constraint/IAutoMovieCorePhysicalBinding";
+import type { AutoMovieCoreXpbdWorld } from "../solver/AutoMovieCoreXpbdWorld";
 
 /** The data the solver keeps at one completed fixed step. */
 export interface IAutoMovieCorePhysicalSimulationCheckpointCapture {

@@ -33,7 +33,8 @@ export function placeHumanTravelLeg(
           params: {},
         })(rest)
       : undefined;
-  const settled: IAutoMovieMotionHumanActionPlan | undefined = rested?.value ?? undefined;
+  const settled: IAutoMovieMotionHumanActionPlan | undefined = rested?.value ??
+    undefined;
   // Contacts use the enclosing phase clock even when a leg ends early.
   const end: number = arrived && rested?.success !== false
     ? duration
@@ -56,7 +57,9 @@ export function placeHumanTravelLeg(
         time: start + event.time,
       })),
     contacts: walked.contacts.map(
-      (window: IAutoMovieMotionHumanContactWindow): IAutoMovieMotionHumanContactWindow => ({
+      (
+        window: IAutoMovieMotionHumanContactWindow,
+      ): IAutoMovieMotionHumanContactWindow => ({
         ...window,
         start: window.start <= 0 ? 0 : shifted(window.start),
         end: complete && window.end >= 1 ? end / duration : shifted(window.end),

@@ -1,7 +1,10 @@
 import { powBinary64 } from "../binary64/binary64Operations";
 
 /** The positive deficit and its two derivatives through the soft onset. */
-export function raiseSolidBlendGuidePositive(deficit: number, width: number): [number, number, number] {
+export function raiseSolidBlendGuidePositive(
+  deficit: number,
+  width: number,
+): [number, number, number] {
   if (deficit >= width) return [deficit, 1, 0];
   const t: number = deficit / width;
   const weight: number = powBinary64(t, 3) * (10 - 15 * t + 6 * t * t);

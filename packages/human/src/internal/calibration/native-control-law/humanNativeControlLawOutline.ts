@@ -170,7 +170,9 @@ export function humanNativeControlLawOutline(
         (read.parameterJet[1] * a * a + read.parameterJet[0] * b) *
         span *
         span;
-      if (![read.value, first, second].every((value: number): boolean => Math.abs(value) !== Infinity))
+      if (
+        ![read.value, first, second].every((value: number): boolean => Math.abs(value) !== Infinity)
+      )
         throw new Error("protected source normalized2 is not representable");
       return {
         site: (keep ? "held." : "new.") + station,

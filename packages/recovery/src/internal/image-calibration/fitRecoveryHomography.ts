@@ -23,7 +23,10 @@ export function fitRecoveryHomography(
   minimumRatio: number,
   maxSweeps: number,
 ): IAutoMovieResult<IAutoMovieRecoveryHomographyFitting.IResult, IAutoMovieRecoveryError.IAdmission, null> {
-  function refuse(value: unknown, reason: string): IAutoMovieResult.IFailure<null, IAutoMovieRecoveryError.IAdmission> {
+  function refuse(
+    value: unknown,
+    reason: string,
+  ): IAutoMovieResult.IFailure<null, IAutoMovieRecoveryError.IAdmission> {
     return refuseRecoveryAdmission(
       "$input",
       value,
@@ -86,14 +89,16 @@ export function fitRecoveryHomography(
     AutoMovieCoreMatrix3.multiply(factors.rightColumns[8]!, a.transform),
   );
   const norm: number = Math.hypot(...raw);
-  if (norm <= 0 || norm === Infinity) return refuse(norm, "camera-homography: nonrepresentable map");
+  if (norm <= 0 || norm === Infinity)
+    return refuse(norm, "camera-homography: nonrepresentable map");
   const matrix: number[] = raw.map((value: number): number => value / norm);
   const singular: IAutoMovieSingularDecomposition =
     AutoMovieCoreMath.decomposeSingularMatrix(
       [matrix.slice(0, 3), matrix.slice(3, 6), matrix.slice(6, 9)],
       options,
     );
-  const inverseRatio: number = singular.singularValues[2]! / singular.singularValues[0]!;
+  const inverseRatio: number = singular.singularValues[2]! /
+    singular.singularValues[0]!;
   if (inverseRatio <= singular.relativeNullCutoff)
     return refuse({ inverseRatio, cutoff: singular.relativeNullCutoff }, "camera-homography: unresolved inverse");
   const inverse: number[] = new Array<number>(9).fill(0);

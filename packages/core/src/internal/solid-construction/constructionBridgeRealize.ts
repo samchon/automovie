@@ -25,7 +25,12 @@ export function constructionBridgeRealize(
   body: IAutoMovieSolidBody.IBody,
   state: IAutoMovieConstructionState.IState,
   walk: (node: IAutoMovieConstructionNode) => void,
-  report: (node: string, contract: string, detail: string, findings?: readonly IAutoMovieGeometryError[]) => void,
+  report: (
+    node: string,
+    contract: string,
+    detail: string,
+    findings?: readonly IAutoMovieGeometryError[],
+  ) => void,
 ): void {
   walk(node.host);
   const hostIndex: number | undefined = state.faces.get(node.hostFace);
@@ -53,7 +58,10 @@ export function constructionBridgeRealize(
     );
   const snapshot: IAutoMovieConstructionState.ISnapshot =
     snapConstructionState(body, state);
-  function fail(detail: string, findings?: readonly IAutoMovieGeometryError[]): void {
+  function fail(
+    detail: string,
+    findings?: readonly IAutoMovieGeometryError[],
+  ): void {
     report(node.name, "band", detail, findings);
     restoreConstructionState(body, state, snapshot);
   }
@@ -112,7 +120,8 @@ export function constructionBridgeRealize(
       },
       n,
     );
-    if (!bandResult.success) return fail(readGeometryFailureReason(bandResult), bandResult.errors);
+    if (!bandResult.success)
+      return fail(readGeometryFailureReason(bandResult), bandResult.errors);
     const band: IAutoMovieConstructionSplitBand.IFan = bandResult.value;
     // The one arc covers every column, so every column reads its host phase.
     const phases: number[] = band.phases.map((phi: number | null): number => {
@@ -127,7 +136,8 @@ export function constructionBridgeRealize(
     const ring: number[] = [];
     for (const phi of phases) {
       const sampled = host.jet(hostStation, phi);
-      if (!sampled.success) return fail(readGeometryFailureReason(sampled), sampled.errors);
+      if (!sampled.success)
+        return fail(readGeometryFailureReason(sampled), sampled.errors);
       ring.push(
         AutoMovieCoreSolidMeshWrite.vertex(
           mesh,
@@ -142,7 +152,8 @@ export function constructionBridgeRealize(
     const rails: number[] = [];
     for (const psi of band.childPhases) {
       const sampled = part.jet(rail, psi);
-      if (!sampled.success) return fail(readGeometryFailureReason(sampled), sampled.errors);
+      if (!sampled.success)
+        return fail(readGeometryFailureReason(sampled), sampled.errors);
       rails.push(
         AutoMovieCoreSolidMeshWrite.vertex(
           mesh,

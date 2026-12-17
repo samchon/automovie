@@ -73,7 +73,9 @@ export function carryHang(
     interrupts: INTERRUPTS,
     // Each hand's reach, then its custody, read only once the support is entered.
     groups: [sides.flatMap(
-      (side: AutoMovieHumanSide): IAutoMovieMotionHumanOperand<CarryInstant>[] => [
+      (
+        side: AutoMovieHumanSide,
+      ): IAutoMovieMotionHumanOperand<CarryInstant>[] => [
         {
           type: "reachArm",
           get props(): IAutoMovieMotionHumanPartReachArm<CarryInstant>["props"] {

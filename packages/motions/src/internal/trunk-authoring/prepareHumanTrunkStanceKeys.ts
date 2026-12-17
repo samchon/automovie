@@ -17,7 +17,10 @@ export function prepareHumanTrunkStanceKeys(
   stance: ReturnType<typeof prepareReadHumanStanceObservation>,
   measuredAt: number,
   measured: IAutoMovieMotionHumanPosture,
-  change: (beneath: IAutoMovieMotionHumanPosture, t: number) => IAutoMovieMotionHumanPosture,
+  change: (
+    beneath: IAutoMovieMotionHumanPosture,
+    t: number,
+  ) => IAutoMovieMotionHumanPosture,
 ): IAutoMovieResult<IHumanChangeKey[], IAutoMovieMotionError, null> {
   const warnings: IAutoMovieMotionError[] = [];
   const errors: IAutoMovieMotionError[] = [];

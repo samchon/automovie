@@ -149,7 +149,12 @@ export function admitMotionGeometry(
   }
   return { success: true, value: null };
 
-  function invalid(path: string, value: unknown, expected: string, reason: string): IAutoMovieResult.IFailure<null, IAutoMovieConstraintError> {
+  function invalid(
+    path: string,
+    value: unknown,
+    expected: string,
+    reason: string,
+  ): IAutoMovieResult.IFailure<null, IAutoMovieConstraintError> {
     return {
       success: false,
       value: null,

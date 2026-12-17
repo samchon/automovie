@@ -65,7 +65,9 @@ export function prepareHumanRepeatedArm<Instant extends string>(
     ...(props.envelope === undefined ? {} : { envelope: props.envelope }),
     ...(props.events === undefined ? {} : { events: props.events }),
     base: held,
-    reader: (goal: IAutoMovieMotionHumanEffectorGoal): ReturnType<typeof prepareHumanReachTrajectoryArmResult> =>
+    reader: (
+      goal: IAutoMovieMotionHumanEffectorGoal,
+    ): ReturnType<typeof prepareHumanReachTrajectoryArmResult> =>
       prepareHumanReachTrajectoryArmResult(context, {
         side,
         goal,
@@ -91,7 +93,9 @@ export function prepareHumanRepeatedArm<Instant extends string>(
     frame: IAutoMovieRigidTransform;
   }
   const stopped: ReadonlySet<number> = new Set(stroked.stops);
-  function observe(time: number): IAutoMovieResult<ISample, IAutoMovieMotionError, null> {
+  function observe(
+    time: number,
+  ): IAutoMovieResult<ISample, IAutoMovieMotionError, null> {
     const observed: ReturnType<typeof under> = under(time);
     if (!observed.success) return observed;
     const placed: ReturnType<typeof observeStrokeGoal> =
@@ -112,7 +116,10 @@ export function prepareHumanRepeatedArm<Instant extends string>(
         };
     return withContactWarnings({ ...placed, value }, observed);
   }
-  function displayed(pose: IAutoMoviePose, goal: IAutoMovieHumanLimbGoal): ISample {
+  function displayed(
+    pose: IAutoMoviePose,
+    goal: IAutoMovieHumanLimbGoal,
+  ): ISample {
     return {
       pose: (): IAutoMoviePose => pose,
       goal,

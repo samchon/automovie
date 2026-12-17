@@ -210,7 +210,9 @@ function firstShaftShare(input: IAutoMovieHumanDigitWalk.IInput): number {
   const joint: AutoMovieVector3Tuple = input.attachment.joint;
   const first: AutoMovieVector3Tuple = input.centres[1]!;
   return (
-    (AutoMovieCoreSolidVector.distance(joint, root) + AutoMovieCoreSolidVector.distance(first, joint) / 2) / AutoMovieCoreSolidVector.distance(first, root)
+    (AutoMovieCoreSolidVector.distance(joint, root) +
+      AutoMovieCoreSolidVector.distance(first, joint) / 2) /
+      AutoMovieCoreSolidVector.distance(first, root)
   );
 }
 

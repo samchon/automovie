@@ -69,7 +69,14 @@ export function fitRecoveryChartLeaf(
     );
   for (const [index, uv] of input.parameters.entries()) {
     const [u, v]: readonly number[] = uv;
-    if (u === undefined || v === undefined || !(u >= 0 && u <= 1 && v >= 0 && v <= 1))
+    if (
+      u === undefined ||
+      v === undefined ||
+      !(u >= 0 &&
+      u <= 1 &&
+      v >= 0 &&
+      v <= 1)
+    )
       return refuseRecoveryAdmission(
         `$input.parameters[${index}]`,
         uv,
@@ -87,7 +94,7 @@ export function fitRecoveryChartLeaf(
       ...(refinementWarnings.length === 0 ? {} : { warnings: refinementWarnings }),
     };
   }
-  for (let round: number = 0; ; round++) {
+  for (let round: number = 0;; round++) {
     const prepared: ReturnType<typeof prepareRecoveryChartCollar> = prepareRecoveryChartCollar(
       {
         knots: input.knots,
@@ -97,7 +104,9 @@ export function fitRecoveryChartLeaf(
     );
     if (!prepared.success) return retainFailure({
       ...prepared,
-      errors: prepared.errors.map((finding): IAutoMovieRecoveryError.IAdmission => ({
+      errors: prepared.errors.map((
+        finding,
+      ): IAutoMovieRecoveryError.IAdmission => ({
         ...finding,
         path: finding.path === "$input.maxLeaves" ? "$input.maxPatches" : finding.path,
       })),
@@ -249,7 +258,9 @@ export function fitRecoveryChartLeaf(
     const weights: Float64Array = new Float64Array(input.verticesMm.length);
     let sourceAreaMm2: number = 0;
     for (const [index, t] of input.triangles.entries()) {
-      if (t.some((id: number): boolean => !Number.isSafeInteger(id) || id < 0 || id >= input.verticesMm.length))
+      if (
+        t.some((id: number): boolean => !Number.isSafeInteger(id) || id < 0 || id >= input.verticesMm.length)
+      )
         return retainFailure(refuseRecoveryAdmission(
           `$input.triangles[${index}]`,
           t,
@@ -348,7 +359,8 @@ export function fitRecoveryChartLeaf(
       maxObservations: input.maxObservationRows,
       physicalGradientLengthMm: input.physicalGradientLengthMm,
     });
-    if (!quadrature.success && previous !== undefined) return retainFailure(quadrature, round);
+    if (!quadrature.success && previous !== undefined)
+      return retainFailure(quadrature, round);
     const area: IAutoMovieRecoveryChartAreaObservations.IResult | null = quadrature.success
       ? quadrature.value
       : null;
@@ -440,7 +452,8 @@ export function fitRecoveryChartLeaf(
         attemptedPatches: [...attemptedPatches],
       },
     };
-    if (!fitted.success) return { ...fitted, value: candidate, errors: [...findings, ...fitted.errors] };
+    if (!fitted.success)
+      return { ...fitted, value: candidate, errors: [...findings, ...fitted.errors] };
     if (!quadrature.success) return { ...quadrature, value: candidate };
     if (
       previous &&

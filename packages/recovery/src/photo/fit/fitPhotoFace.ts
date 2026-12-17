@@ -1,9 +1,8 @@
 import type { IAutoMovieHumanHeadIdentity } from "@automovie/interface";
 
-import type { IPhotoFace } from "../runtime/structures/IPhotoFace";
-import type { IFaceModel } from "../../internal/photo-runtime/face-fit/faceModel";
 import { fitPhotoPortrait } from "../../internal/photo-face/fitPhotoPortrait";
-
+import type { IFaceModel } from "../../internal/photo-runtime/face-fit/faceModel";
+import type { IPhotoFace } from "../runtime/structures/IPhotoFace";
 import type { IPhotoFaceFit } from "./IPhotoFaceFit";
 
 /**

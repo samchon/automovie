@@ -41,7 +41,9 @@ export interface ITrajectoryHumanElbowPathTrajectory<Knot> {
   first(): Knot;
 
   /** Findings carried by a displayable knot before it can seed the next fit. */
-  admission?(knot: Knot): IAutoMovieMotionHumanResolveHumanPosture.ISeeded["admission"];
+  admission?(
+    knot: Knot,
+  ): IAutoMovieMotionHumanResolveHumanPosture.ISeeded["admission"];
 
   /** Select the layer that lost its swivel. An absent layer cannot be replanned. */
   recovery?(

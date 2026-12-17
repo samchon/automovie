@@ -55,7 +55,9 @@ export function prepareHumanFollow(
   if (!first.success) return first;
   const opening: IAutoMovieSkeletonPoseResolution.IReading = first.value;
   const opened: IAutoMovieRigidTransform = frame(opening);
-  function driver(t: number): IAutoMovieResult<IAutoMovieTransform, IAutoMovieMotionError, null> {
+  function driver(
+    t: number,
+  ): IAutoMovieResult<IAutoMovieTransform, IAutoMovieMotionError, null> {
     const read: ReturnType<typeof place> = t === start ? first : place(t);
     if (!read.success) return read;
     const current: IAutoMovieRigidTransform = t === start
@@ -99,7 +101,9 @@ export function prepareHumanFollow(
     opened,
     links,
   );
-  function locate(source: IAutoMovieConstraintError | IAutoMovieMotionError): IAutoMovieMotionError {
+  function locate(
+    source: IAutoMovieConstraintError | IAutoMovieMotionError,
+  ): IAutoMovieMotionError {
     if (source.domain === "motion") return source;
     return toHumanMotionError(
       {
@@ -165,7 +169,8 @@ export function prepareHumanFollow(
   const notices: Pick<ReturnType<typeof prepareHumanFollow>, "warnings"> = warnings.length === 0
     ? {}
     : { warnings };
-  if (keys.length < 2) return { success: false, value: null, errors, ...notices };
+  if (keys.length < 2)
+    return { success: false, value: null, errors, ...notices };
   const last: number = keys.at(-1)!.time;
   const value: IAutoMovieMotionHumanPreparedTrack[] = props.chain.map(
     (

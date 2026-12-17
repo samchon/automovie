@@ -39,7 +39,9 @@ export function prepareEnteredBase(
     pose: left || right
       ? {
           ...pose,
-          joints: pose.joints.filter(({ bone }: IAutoMovieJointPose): boolean => {
+          joints: pose.joints.filter((
+            { bone }: IAutoMovieJointPose,
+          ): boolean => {
             const channel: AutoMovieMotionHumanChannel = motionHumanChannel(bone);
             return (
               !(left && (channel === "leftArm" || channel === "leftHand")) &&

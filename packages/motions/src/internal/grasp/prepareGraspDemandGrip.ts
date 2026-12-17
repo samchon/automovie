@@ -61,7 +61,8 @@ export function prepareGraspDemandGrip(
         readStrikingHeldFrame(grasped, points, context.offset),
       posture,
     };
-    if (trial !== undefined) Object.defineProperty(grip, GRASP_TRIAL, { value: trial });
+    if (trial !== undefined)
+      Object.defineProperty(grip, GRASP_TRIAL, { value: trial });
     return grip;
   };
 }

@@ -30,7 +30,8 @@ export function prepareDriverTowedCartDriverArchetype(
   >,
 ): AutoMovieArchetypeTowedCartDriver.IPrepared {
   const contacts: Map<string, AutoMovieArchetypeCart.Affordance> = new Map();
-  for (const affordance of cart.affordances) contacts.set(affordance.id, affordance.id);
+  for (const affordance of cart.affordances)
+    contacts.set(affordance.id, affordance.id);
   function lineOf(id: string): string | undefined {
     if (id === "leftLineGrip") return "line-left";
     if (id === "rightLineGrip") return "line-right";
@@ -46,7 +47,9 @@ export function prepareDriverTowedCartDriverArchetype(
         rotation: current.placement.rotation,
       };
     },
-    point(id: string): AutoMovieArchetype.IAdmission<AutoMovieArchetypeTowedCartDriver.Point> {
+    point(
+      id: string,
+    ): AutoMovieArchetype.IAdmission<AutoMovieArchetypeTowedCartDriver.Point> {
       const contact: AutoMovieArchetypeCart.Affordance | undefined = contacts.get(id);
       if (contact === undefined)
         return refuseArchetypeOperation({
@@ -75,7 +78,8 @@ export function prepareDriverTowedCartDriverArchetype(
           const current: ISample = ride.geometry(t);
           const tail: ReturnType<ISample["tail"]> | undefined =
             line === undefined ? undefined : current.tail(line);
-          if (tail?.success === false && tail.value === null) return { ...tail, value: null };
+          if (tail?.success === false && tail.value === null)
+            return { ...tail, value: null };
           const nominal: AutoMovieArchetype.IAdmission<IAutoMovieTransform> = prepareArchetypeOperation(
             (): IAutoMovieTransform => current.frame(contact),
           );
@@ -87,7 +91,9 @@ export function prepareDriverTowedCartDriverArchetype(
               ...nominal,
               errors: [
                 ...(tail?.success === false ? tail.errors : []),
-                ...nominal.errors.map((error: IAutoMovieArchetypeError): IAutoMovieArchetypeError => ({
+                ...nominal.errors.map((
+                  error: IAutoMovieArchetypeError,
+                ): IAutoMovieArchetypeError => ({
                   ...error, location: { filmTime: t, ...error.location },
                 })),
               ],

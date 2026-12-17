@@ -23,7 +23,9 @@ export function prepareHumanMeasuredSpan(
   ): (s: number) => number {
     const first: number = stations[0]![1][key];
     return humanMonotoneCubicPrepareInterpolate(
-      stations.map(([s, knot]: readonly [number, IAutoMovieHumanDigitSpan.IKnot]): [number, number] => {
+      stations.map((
+        [s, knot]: readonly [number, IAutoMovieHumanDigitSpan.IKnot],
+      ): [number, number] => {
         const value: number = initial * (knot[key] / first);
         if (!Number.isFinite(value) || value <= 0)
           throw new Error("Scaled calipers must be finite and positive");

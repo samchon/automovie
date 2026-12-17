@@ -114,7 +114,8 @@ export function reconstructRecoveryOpenRun(
         });
       if (!prepared.success) {
         record.findings = [...prepared.errors, ...(prepared.warnings ?? [])];
-        record.reason = prepared.errors.map(({ reason }): string => reason).join("\n");
+        record.reason =
+          prepared.errors.map(({ reason }): string => reason).join("\n");
         diagnostics.push(`${id}: open grid unresolved: ${record.reason}`);
         openReports.runs.push(record);
         continue;

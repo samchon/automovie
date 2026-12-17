@@ -13,7 +13,9 @@ export interface IPreparedSupportingGrip {
   target: IAutoMovieMotionFrameTarget;
 
   /** The closure on the fitted body, used by the grasp search. */
-  fit(time: number): IAutoMovieResult<IFittedSupportingGrip, IAutoMovieMotionError, null>;
+  fit(
+    time: number,
+  ): IAutoMovieResult<IFittedSupportingGrip, IAutoMovieMotionError, null>;
 }
 
 /** The fitted posture and posed grip and prop readers. */

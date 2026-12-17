@@ -1,5 +1,5 @@
-import type { AutoMovieRenderMetric } from "./AutoMovieRenderMetric";
 import type { IAutoMovieRenderObservationBreach } from "../scene/IAutoMovieRenderObservationBreach";
+import type { AutoMovieRenderMetric } from "./AutoMovieRenderMetric";
 
 /**
  * Comparison of submitted-work observations with a declared report.

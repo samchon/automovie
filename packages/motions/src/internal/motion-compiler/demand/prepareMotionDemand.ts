@@ -23,7 +23,9 @@ export function prepareMotionDemand(): IMotionDemand {
     channels.clear();
   }
 
-  function sample<Value>(operation: IMotionDemandOperation<Value>): IMotionDemandProjection<Value> {
+  function sample<Value>(
+    operation: IMotionDemandOperation<Value>,
+  ): IMotionDemandProjection<Value> {
     const { read }: IMotionDemandOperation<Value> = operation;
     if (!active || operation.type === "live") return { read, offer: ignore };
     const copy: ((value: Value) => Value) | undefined =

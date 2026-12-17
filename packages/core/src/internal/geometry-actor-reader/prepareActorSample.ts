@@ -58,7 +58,10 @@ export function prepareActorSample<State, Result>(
   const translationSlot: number = slots[0]!;
   const rotationSlot: number = slots[1]!;
   const scaleSlot: number = slots[2]!;
-  function sample(t: number, row: ObjectRowReader): IAutoMovieResult<Result, IAutoMovieGeometryError, null> {
+  function sample(
+    t: number,
+    row: ObjectRowReader,
+  ): IAutoMovieResult<Result, IAutoMovieGeometryError, null> {
     if (t < 0 || t > compiled.shot.duration)
       return refuseGeometry("measurement",
         `Actor sample time ${t} is outside shot "${compiled.shot.id}" duration 0..${compiled.shot.duration}. Choose a current in-range time.`,

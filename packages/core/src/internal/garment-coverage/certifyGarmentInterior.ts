@@ -12,8 +12,11 @@ export function certifyGarmentInterior(
   maximum: number,
 ): boolean {
   // Clipping an inset can move every corner away from the chart origin.
-  const sample = [0, 1].map((i) => (patch[0]![i]! + patch[1]![i]! + patch[2]![i]!) / 3);
-  if (patch.some((p, i) => side(p, patch[(i+1)%3]!, sample) !== 1)) return false;
+  const sample = [0, 1].map(
+    (i) => (patch[0]![i]! + patch[1]![i]! + patch[2]![i]!) / 3,
+  );
+  if (patch.some((p, i) => side(p, patch[(i + 1) % 3]!, sample) !== 1))
+    return false;
   let covered = false;
   const boundary = new Map<string, { a: number[]; b: number[]; count: number }>();
   for (const panel of panels) {
@@ -22,7 +25,7 @@ export function certifyGarmentInterior(
     let inside = true;
     for (let i: number = 0; i < 3; ++i) {
       const a = panel[i]!;
-      const b = panel[(i+1)%3]!;
+      const b = panel[(i + 1) % 3]!;
       if (side(a, b, sample) !== 1) inside = false;
       const opposite = boundary.get(b.join(",") + "/" + a.join(","));
       if (opposite?.count) --opposite.count;
@@ -42,7 +45,7 @@ export function certifyGarmentInterior(
     const direction = side(a, b, patch[0]!);
     if (direction && patch.every((p) => side(a, b, p) === direction)) continue;
     if (!patch.some((p, i) => {
-      const q = patch[(i+1)%3]!;
+      const q = patch[(i + 1) % 3]!;
       return side(p, q, a) < 0 && side(p, q, b) < 0;
     })) return false;
   }
@@ -53,6 +56,8 @@ export function certifyGarmentInterior(
 function side(a: number[], b: number[], c: number[]): number {
   const left = (b[0]! - a[0]!) * (c[1]! - a[1]!);
   const right = (b[1]! - a[1]!) * (c[0]! - a[0]!);
-  const bound = 8 * Number.EPSILON * (Math.abs(left) + Math.abs(right)) + 8 * Number.MIN_VALUE;
-  return Math.abs(left-right) > bound ? Math.sign(left-right) : 0;
+  const bound = 8 * Number.EPSILON * (Math.abs(left) +
+    Math.abs(right)) +
+    8 * Number.MIN_VALUE;
+  return Math.abs(left - right) > bound ? Math.sign(left - right) : 0;
 }

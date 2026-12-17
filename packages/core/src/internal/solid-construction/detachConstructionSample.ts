@@ -15,8 +15,14 @@ export function detachConstructionSample<T extends AutoMovieVector3Tuple | AutoM
   if (result.success && result.warnings === undefined)
     return { success: true, value: copy(result.value) };
   const warnings: Pick<typeof result, "warnings"> = result.warnings === undefined
-    ? {} : { warnings: result.warnings.map(detachConstructionFinding) };
+    ? {}
+    : { warnings: result.warnings.map(detachConstructionFinding) };
   return result.success
     ? { success: true, value: copy(result.value), ...warnings }
-    : { success: false, value: null, errors: result.errors.map(detachConstructionFinding), ...warnings };
+    : {
+        success: false,
+        value: null,
+        errors: result.errors.map(detachConstructionFinding),
+        ...warnings,
+      };
 }

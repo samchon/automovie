@@ -1,4 +1,7 @@
-import type { IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanTypeText } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanTypeText,
+} from "@automovie/interface";
 
 import { compileEverydayTypeText } from "./compileEverydayTypeText";
 

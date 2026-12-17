@@ -39,7 +39,10 @@ export function setGripArrival(
   const after: IAutoMovieVector3 = at(next);
   const errors: IHumanMotionAbortProps[] = [];
   for (const axis of ["x", "y", "z"] as const) {
-    const incoming: number = (contact[axis] - before[axis]) / (closed - previous);
+    const incoming: number = (contact[axis] -
+      before[axis]) /
+      (closed -
+      previous);
     const outgoing: number = (after[axis] - contact[axis]) / (next - closed);
     // Fritsch and Carlson (1980, Lemma 2): with the other endpoint at rest,
     // the tangent is between zero and three times the segment's slope.
@@ -61,7 +64,8 @@ export function setGripArrival(
         fix: "move the approach or braking key, or change the site's speed",
       });
   }
-  if (errors.length !== 0) return humanValidationFailure(context, errors, closed, contact);
+  if (errors.length !== 0)
+    return humanValidationFailure(context, errors, closed, contact);
   const spans: IAutoMovieMotionHumanPreparedCurve = prepareHumanCurve({
     type: "vector",
     keys: [

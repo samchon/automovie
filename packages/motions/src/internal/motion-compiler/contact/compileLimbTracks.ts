@@ -28,14 +28,18 @@ import { guardLimbData } from "./guardLimbData";
  * The preparation owns the readers. Its weak pose keys retain no abandoned
  * candidates, and no reader is published in the resulting curves.
  */
-export function compileLimbTracks(body: IAutoMovieMotionHumanBody): ICompiledLimbTracks {
+export function compileLimbTracks(
+  body: IAutoMovieMotionHumanBody,
+): ICompiledLimbTracks {
   type Project = ReturnType<typeof prepareProjectHumanLimb>;
   type Source = NonNullable<IHumanLimbTrials["source"]>;
   interface IGeometry {
     unchanged: () => boolean;
     data: Pick<Source, "view" | "image" | "others" | "authored" | "trunk">;
   }
-  const assemble: ReturnType<typeof prepareAssembleHumanPosture> = prepareAssembleHumanPosture(body);
+  const assemble: ReturnType<typeof prepareAssembleHumanPosture> = prepareAssembleHumanPosture(
+    body,
+  );
   const issued: WeakSet<IAutoMoviePose> = new WeakSet();
   const readers: Partial<Record<AutoMovieHumanLimb, Project>> = {};
   const opening: ReturnType<typeof bindLimbOpening> = bindLimbOpening(body);
@@ -46,7 +50,9 @@ export function compileLimbTracks(body: IAutoMovieMotionHumanBody): ICompiledLim
     return placed;
   }
 
-  function fit(track: IHumanLimbTrackKeys): ReturnType<typeof prepareHumanLimbTrackResult> {
+  function fit(
+    track: IHumanLimbTrackKeys,
+  ): ReturnType<typeof prepareHumanLimbTrackResult> {
     return prepareHumanLimbTrackResult(track, opening, projector);
   }
 
@@ -80,7 +86,8 @@ export function compileLimbTracks(body: IAutoMovieMotionHumanBody): ICompiledLim
       }
       const trials: IHumanLimbTrials = {};
       if (previous !== undefined)
-        trials.source = { ...previous.data, body, limb, pose: base, goal, placed, rival };
+        trials.source =
+          { ...previous.data, body, limb, pose: base, goal, placed, rival };
       const unchanged: (() => boolean) | undefined =
         previous === undefined ? guardLimbData(base) : undefined;
       const result: IAutoMovieSeededChainFit =
@@ -89,7 +96,13 @@ export function compileLimbTracks(body: IAutoMovieMotionHumanBody): ICompiledLim
         const { view, image, others, authored, trunk }: Source = trials.source;
         geometry.set(base, {
           unchanged,
-          data: { view, image, others, ...(authored && { authored }), ...(trunk && { trunk }) },
+          data: {
+            view,
+            image,
+            others,
+            ...(authored && { authored }),
+            ...(trunk && { trunk }),
+          },
         });
       }
       return result;

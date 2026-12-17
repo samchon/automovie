@@ -23,7 +23,13 @@ export function readHumanLashTangent(
   let x: number = 0;
   let y: number = 0;
   let z: number = 0;
-  for (const [from, to, share] of [[before, end, 1 - weight], [start, after, weight]] as const) {
+  for (
+    const [from, to, share] of
+    [
+      [before, end, 1 - weight],
+      [start, after, weight],
+    ] as const
+  ) {
     const dx: number = positions[3 * to]! - positions[3 * from]!;
     const dy: number = positions[3 * to + 1]! - positions[3 * from + 1]!;
     const dz: number = positions[3 * to + 2]! - positions[3 * from + 2]!;
@@ -36,7 +42,12 @@ export function readHumanLashTangent(
   const norm: number = Math.hypot(x, y, z);
   if (!(norm > 0 && Number.isFinite(norm))) return false;
   for (let k: number = 0; k < 3; ++k)
-    out[k] = positions[3 * start + k]! + weight * (positions[3 * end + k]! - positions[3 * start + k]!);
+    out[k] =
+      positions[3 * start +
+      k]! + weight * (positions[3 * end +
+      k]! -
+      positions[3 * start +
+      k]!);
   out[3] = x / norm;
   out[4] = y / norm;
   out[5] = z / norm;

@@ -1,7 +1,9 @@
 import type { IAutoMovieMotionHumanCustody } from "../human/custody/IAutoMovieMotionHumanCustody";
 
 /** Strike the staged object at the selected contact. */
-export interface IAutoMovieMotionHumanPartCustodyStrike<Instant extends string = string> {
+export interface IAutoMovieMotionHumanPartCustodyStrike<
+  Instant extends string = string,
+> {
   /** Operation requested by a reached input. */
   readonly type: "custodyStrike";
 

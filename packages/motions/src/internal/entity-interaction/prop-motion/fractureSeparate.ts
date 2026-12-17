@@ -35,7 +35,9 @@ export function fractureSeparate(
     };
   const { instant, scope, shards, floor, frame }: IFractureSupport = prepared.value;
   const { start, end }: typeof scope = scope;
-  function held(capture: IFractureCapture): AutoMovieMotionProp.IFractureSeparationPlan {
+  function held(
+    capture: IFractureCapture,
+  ): AutoMovieMotionProp.IFractureSeparationPlan {
     const { instant, frame, shards } = capture;
     return {
       instant,
@@ -67,9 +69,12 @@ export function fractureSeparate(
       { x, y: 0, z },
     );
     if (!flight.success)
-      return { success: false, value: held(prepared.value), errors: flight.errors.map((error) =>
+      return { success: false, value: held(prepared.value), errors: flight.errors.map((
+        error,
+      ) =>
         describePropMotionFinding("", "fractureSeparate", error.cause, error, { filmTime: start, point: frame.position })) };
-    if (flight.value === null) return { success: true, value: held(prepared.value) };
+    if (flight.value === null)
+      return { success: true, value: held(prepared.value) };
     flights.push(flight.value);
   }
   const clear: ReturnType<typeof checkFractureFloor> = checkFractureFloor(
@@ -77,14 +82,18 @@ export function fractureSeparate(
     floor,
   );
   if (!clear.success)
-    return { success: false, value: held(prepared.value), errors: clear.errors.map((error) =>
+    return { success: false, value: held(prepared.value), errors: clear.errors.map((
+      error,
+    ) =>
       describePropMotionFinding("", "fractureSeparate", error.cause, error, { filmTime: start, point: frame.position })) };
   const stop: number = clear.value === null ? end : start + clear.value.time;
   const elapsedLimit: number = clear.value?.time ?? flights[0]!.interval.end;
   const value: AutoMovieMotionProp.IFractureSeparationPlan = {
     instant,
     end: stop,
-    at: (t: number): readonly AutoMovieMotionProp.IFracturePiecePlacement[] | null => {
+    at: (
+      t: number,
+    ): readonly AutoMovieMotionProp.IFracturePiecePlacement[] | null => {
       if (t < start) return null;
       const elapsed: number = t >= stop ? elapsedLimit : t - start;
       return flights.map(

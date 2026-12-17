@@ -27,7 +27,9 @@ import type { IUncertain as IIInspectionUncertain } from "./i-inspection/IUncert
  * target's analytic speed bounds the residual. Subdivide only when the end
  * errors and that bound leave an interval undecided.
  */
-export function inspectHumanArmFaceTrajectory(props: IFaceTrajectory): IInspection {
+export function inspectHumanArmFaceTrajectory(
+  props: IFaceTrajectory,
+): IInspection {
   const { trajectory, rates, ready, recover, contact, target, targetSpeed } = props;
   const { context, x } = trajectory.read;
   const { times } = context;

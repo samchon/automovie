@@ -1,4 +1,8 @@
-import type { IAutoMovieMotionHumanBaseFailure, IAutoMovieMotionHumanOperand, IAutoMovieMotionHumanPart } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanBaseFailure,
+  IAutoMovieMotionHumanOperand,
+  IAutoMovieMotionHumanPart,
+} from "@automovie/interface";
 
 /** A local producer in execution order. Timing occupies zero, followed by any early row and support. */
 export interface IHumanCompositionSignature {

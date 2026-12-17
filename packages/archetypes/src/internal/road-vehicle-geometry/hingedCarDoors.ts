@@ -15,8 +15,22 @@ export function hingedCarDoors(
   emission: CarEmission = "both",
 ): void {
   for (const role of CAR_DOOR_ROLES) {
-    const station: ICarDoorStation | undefined = carDoorStation(l, l.kind, l.side, role);
+    const station: ICarDoorStation | undefined = carDoorStation(
+      l,
+      l.kind,
+      l.side,
+      role,
+    );
     if (station === undefined) continue;
-    addCarCabinDoor(builder, l, role, station.sign, station.hinge, station.end, station.pillar, emission);
+    addCarCabinDoor(
+      builder,
+      l,
+      role,
+      station.sign,
+      station.hinge,
+      station.end,
+      station.pillar,
+      emission,
+    );
   }
 }

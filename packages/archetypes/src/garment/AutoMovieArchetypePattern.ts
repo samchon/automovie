@@ -51,17 +51,26 @@ export namespace AutoMovieArchetypePattern {
   }
 
   /** Redraft each block from its own measurements. No existing size is scaled. */
-  export function draft(blocks: readonly IBlock[]): IAutoMovieResult<ILayout, IAutoMovieGeometryError, null> {
+  export function draft(
+    blocks: readonly IBlock[],
+  ): IAutoMovieResult<ILayout, IAutoMovieGeometryError, null> {
     return garmentTrapezoid(blocks);
   }
 
   /** Report panel, run and fold errors in input order before cutting. */
-  export function validate(pattern: IAutoMovieGarmentPattern): IAutoMovieResult<ILayout, IAutoMovieGeometryError, null> {
+  export function validate(
+    pattern: IAutoMovieGarmentPattern,
+  ): IAutoMovieResult<ILayout, IAutoMovieGeometryError, null> {
     return garmentPattern(pattern);
   }
 
   /** Sample a quadratic Bézier including both ends. Invalid controls or counts outside 1–4096 yield an empty run, rejected by validate. */
-  export function quadratic(start: IAutoMovieVector2, control: IAutoMovieVector2, end: IAutoMovieVector2, segments: number): readonly IAutoMovieVector2[] {
+  export function quadratic(
+    start: IAutoMovieVector2,
+    control: IAutoMovieVector2,
+    end: IAutoMovieVector2,
+    segments: number,
+  ): readonly IAutoMovieVector2[] {
     return garmentQuadratic(start, control, end, segments);
   }
 }

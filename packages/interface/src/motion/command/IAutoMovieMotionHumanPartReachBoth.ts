@@ -1,8 +1,10 @@
-import type { IAutoMovieMotionHumanPhases } from "../human/timing/IAutoMovieMotionHumanPhases";
 import type { IAutoMovieMotionHumanReach } from "../human/reach/IAutoMovieMotionHumanReach";
+import type { IAutoMovieMotionHumanPhases } from "../human/timing/IAutoMovieMotionHumanPhases";
 
 /** Fit both arms together on the same admitted clock. */
-export interface IAutoMovieMotionHumanPartReachBoth<Instant extends string = string> {
+export interface IAutoMovieMotionHumanPartReachBoth<
+  Instant extends string = string,
+> {
   /** Solve the pair as one reach. */
   readonly type: "reachBoth";
 

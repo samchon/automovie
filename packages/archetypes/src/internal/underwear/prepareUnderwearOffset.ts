@@ -18,7 +18,11 @@ export function prepareUnderwearOffset(
   wearer: IAutoMovieGarmentWearer,
   shells: readonly IUnderwearShell[],
   rows: Uint32Array | undefined,
-): (skin: ArrayLike<number>, shell: IUnderwearShell, scratch?: Float64Array) => void {
+): (
+  skin: ArrayLike<number>,
+  shell: IUnderwearShell,
+  scratch?: Float64Array,
+) => void {
   const length: number = wearer.positions.length;
   const slots: Uint32Array = new Uint32Array(length / 3);
   function row(i: number): number {
@@ -45,7 +49,10 @@ export function prepareUnderwearOffset(
       const a: number = row(indices[i]!);
       const b: number = row(indices[i + 1]!);
       const c: number = row(indices[i + 2]!);
-      if (a === b || a === c || b === c || !(slots[a] || slots[b] || slots[c])) continue;
+      if (a === b || a === c || b === c || !(slots[a] ||
+        slots[b] ||
+        slots[c]))
+        continue;
       corners.push(indices[i]!, indices[i + 1]!, indices[i + 2]!);
       faces.push(slots[a]!, slots[b]!, slots[c]!);
     }
@@ -65,21 +72,41 @@ export function prepareUnderwearOffset(
         const b: number = anchors[2 * i + 1]!;
         const t: number = blends[i]!;
         for (let k: number = 0; k < 3; ++k)
-          normals[3 * i + k] = (1 - t) * directions[a + k]! + t * directions[b + k]!;
+          normals[3 * i +
+            k] =
+            (1 -
+            t) * directions[a +
+            k]! + t * directions[b +
+            k]!;
       }
     }
     return { apply, visit: support.visit };
   }
-  const plans = new Map(shells.map((shell: IUnderwearShell) => [shell, bind(shell)] as const));
-  const owners: Map<IUnderwearShell, Uint8Array> = new Map(shells.map((shell: IUnderwearShell) =>
+  const plans = new Map(
+    shells.map((shell: IUnderwearShell) => [shell, bind(shell)] as const),
+  );
+  const owners: Map<IUnderwearShell, Uint8Array> = new Map(shells.map((
+    shell: IUnderwearShell,
+  ) =>
     [shell, prepareUnderwearOwners(shell.indices, shell.sources.length)] as const));
   const workspace: Float64Array = new Float64Array(Math.max(0, ...shells.map(
     (shell: IUnderwearShell): number => 5 * shell.sources.length,
   )));
-  return (skin: ArrayLike<number>, shell: IUnderwearShell, scratch?: Float64Array): void => {
+  return (
+    skin: ArrayLike<number>,
+    shell: IUnderwearShell,
+    scratch?: Float64Array,
+  ): void => {
     const plan = plans.get(shell);
-    if (!plan || skin.length !== length) throw new Error("Unexpected garment binding.");
-    offsetUnderwear(shell, scratch, (normals: Float64Array): void => plan.apply(skin, normals), workspace,
-      owners.get(shell), plan.visit);
+    if (!plan || skin.length !== length)
+      throw new Error("Unexpected garment binding.");
+    offsetUnderwear(
+      shell,
+      scratch,
+      (normals: Float64Array): void => plan.apply(skin, normals),
+      workspace,
+      owners.get(shell),
+      plan.visit,
+    );
   };
 }

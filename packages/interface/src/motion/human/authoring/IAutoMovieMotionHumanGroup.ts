@@ -1,13 +1,13 @@
 import type { IAutoMovieMotionError } from "../../../errors/IAutoMovieMotionError";
 import type { IAutoMovieResult } from "../../../errors/IAutoMovieResult";
 import type { IAutoMovieVector3 } from "../../../geometry/primitive/IAutoMovieVector3";
-import type { IAutoMovieMotionHumanCrowd } from "../templates/interaction/IAutoMovieMotionHumanCrowd";
-import type { IAutoMovieMotionHumanEnsemble } from "../performance/IAutoMovieMotionHumanEnsemble";
-import type { IAutoMovieMotionHumanFormation } from "../templates/interaction/IAutoMovieMotionHumanFormation";
-import type { IAutoMovieMotionHumanObstacle } from "../templates/locomotion/IAutoMovieMotionHumanObstacle";
-import type { IAutoMovieMotionHumanResponse } from "../templates/interaction/IAutoMovieMotionHumanResponse";
 import type { IAutoMovieMotionTarget } from "../../target/IAutoMovieMotionTarget";
 import type { IAutoMovieSteerCrowd } from "../../trajectory/IAutoMovieSteerCrowd";
+import type { IAutoMovieMotionHumanEnsemble } from "../performance/IAutoMovieMotionHumanEnsemble";
+import type { IAutoMovieMotionHumanCrowd } from "../templates/interaction/IAutoMovieMotionHumanCrowd";
+import type { IAutoMovieMotionHumanFormation } from "../templates/interaction/IAutoMovieMotionHumanFormation";
+import type { IAutoMovieMotionHumanResponse } from "../templates/interaction/IAutoMovieMotionHumanResponse";
+import type { IAutoMovieMotionHumanObstacle } from "../templates/locomotion/IAutoMovieMotionHumanObstacle";
 
 /** Contracts of the commands that move many people (`AutoMovieMotionHumanGroup`). */
 export namespace IAutoMovieMotionHumanGroup {

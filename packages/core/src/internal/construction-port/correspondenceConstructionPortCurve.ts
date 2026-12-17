@@ -24,7 +24,8 @@ export function correspondenceConstructionPortCurve(
     if (station.warnings !== undefined) warnings.push(...station.warnings);
     const point: ReturnType<typeof solidSurfacePoint> =
       solidSurfacePoint(child.surface, station.value, psi);
-    if (point.success && point.warnings !== undefined) warnings.push(...point.warnings);
+    if (point.success && point.warnings !== undefined)
+      warnings.push(...point.warnings);
     return point;
   }
   const result: IAutoMovieResult<number[], IAutoMovieGeometryError, null> =

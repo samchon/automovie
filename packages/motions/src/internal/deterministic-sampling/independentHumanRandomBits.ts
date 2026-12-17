@@ -8,7 +8,10 @@ import { drawHumanRandomBelow } from "./drawHumanRandomBelow";
  * 32-bit result of `w` bits: `n` draws of `w0` bits each (the last `n - n0`
  * of `w0 + 1`), each draw rejected above the largest multiple of its width.
  */
-export function independentHumanRandomBits(state: IHumanRandomSeedsState, w: number): IHumanRandomDrawn {
+export function independentHumanRandomBits(
+  state: IHumanRandomSeedsState,
+  w: number,
+): IHumanRandomDrawn {
   const rRange: number = HUMAN_RANDOM_TWO24;
   const m: number = 24;
   const wdt: number = 32;

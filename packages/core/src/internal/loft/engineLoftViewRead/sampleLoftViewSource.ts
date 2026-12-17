@@ -44,7 +44,8 @@ export function sampleLoftViewSource<T>(
     for (let index: number = 0; index < outlines.length; ++index) {
       const sampled: IAutoMovieResult<T, IAutoMovieGeometryError, null> =
         read(outlines[index]!, station, label, index);
-      if (sampled.success) values.push(map === undefined ? sampled.value : map(sampled.value, index));
+      if (sampled.success)
+        values.push(map === undefined ? sampled.value : map(sampled.value, index));
       else (errors ??= []).push(...mapGeometryFailureReason(sampled, describe).errors);
       if (sampled.warnings !== undefined)
         (warnings ??= []).push(...sampled.warnings);
@@ -60,7 +61,8 @@ export function sampleLoftViewSource<T>(
   const fullness: IAutoMovieLoftViewSource.ISource["fullness"] = source.fullness;
   let shoulders: T[];
   if (fullness.kind === "top")
-    shoulders = list(fullness.shoulders, (q: number): string => `top shoulder ${q}`);
+    shoulders =
+      list(fullness.shoulders, (q: number): string => `top shoulder ${q}`);
   else {
     const owner: T | undefined = list(
       [fullness.owner],
@@ -75,7 +77,9 @@ export function sampleLoftViewSource<T>(
   }
   // Chain shoulders keep their authored shape even inside an active cap.
   const w: CapReading | undefined =
-    source.caps.length === 0 || chained(source) ? undefined : cap(source.caps, station);
+    source.caps.length === 0 || chained(source)
+      ? undefined
+      : cap(source.caps, station);
   if (w?.active === true) {
     for (let q: number = 0; q < shoulders.length; ++q)
       shoulders[q] = blend(shoulders[q]!, w);
@@ -89,12 +93,21 @@ export function sampleLoftViewSource<T>(
     if (fullness.touch !== null)
       output.touch = list(fullness.touch, (q: number): string => `touch ${q}`);
     if (fullness.splits !== null)
-      output.splits = fullness.splits.map((split: readonly IAutoMovieViewOutline.IOutline[], q: number): T[] =>
+      output.splits = fullness.splits.map((
+        split: readonly IAutoMovieViewOutline.IOutline[],
+        q: number,
+      ): T[] =>
         list(split, (k: number): string => `split ${q} ${SPLIT[k]}`),
       );
     if (fullness.pieces !== null)
-      output.pieces = fullness.pieces.map((quarter: readonly (readonly IAutoMovieViewOutline.IOutline[])[], q: number): T[][] =>
-        quarter.map((split: readonly IAutoMovieViewOutline.IOutline[], j: number): T[] =>
+      output.pieces = fullness.pieces.map((
+        quarter: readonly (readonly IAutoMovieViewOutline.IOutline[])[],
+        q: number,
+      ): T[][] =>
+        quarter.map((
+          split: readonly IAutoMovieViewOutline.IOutline[],
+          j: number,
+        ): T[] =>
           list(split, (k: number): string => `quarter ${q} point ${j} ${SPLIT[k]}`),
         ),
       );

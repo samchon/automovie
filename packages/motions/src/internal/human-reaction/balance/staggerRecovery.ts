@@ -76,7 +76,8 @@ export function staggerRecovery(
     );
   if (!reading.success) return withContactWarnings(reading, manner, duration);
   const target: ReturnType<ReturnType<typeof prepareReactionSourceAt>> = reading.value;
-  if (!target.success) return withContactWarnings(target, manner, duration, reading);
+  if (!target.success)
+    return withContactWarnings(target, manner, duration, reading);
   const source: IAutoMovieVector3 = target.value.point;
   const away: IAutoMovieVector3 = {
     x: entry.root.x - source.x,

@@ -14,9 +14,9 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieCorePhysicalBalanceTypes } from "../dynamics/AutoMovieCorePhysicalBalanceTypes";
-import type { AutoMovieCorePhysicalTargetInterval } from "./AutoMovieCorePhysicalTargetInterval";
 import type { AutoMovieCoreXpbdBody } from "../solver/AutoMovieCoreXpbdBody";
 import type { AutoMovieCoreXpbdJoint } from "../solver/AutoMovieCoreXpbdJoint";
+import type { AutoMovieCorePhysicalTargetInterval } from "./AutoMovieCorePhysicalTargetInterval";
 
 /**
  * A simulation run's binding of scene bodies to transient solver handles.

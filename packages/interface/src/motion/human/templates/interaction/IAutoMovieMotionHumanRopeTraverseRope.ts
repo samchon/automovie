@@ -1,5 +1,5 @@
-import type { IAutoMovieMotionHumanRope } from "./IAutoMovieMotionHumanRope";
 import type { IAutoMovieMotionManner } from "../../../profile/IAutoMovieMotionManner";
+import type { IAutoMovieMotionHumanRope } from "./IAutoMovieMotionHumanRope";
 
 /** Cross a level rope hand over hand. */
 export interface IAutoMovieMotionHumanRopeTraverseRope {

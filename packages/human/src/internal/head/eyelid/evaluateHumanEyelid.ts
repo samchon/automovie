@@ -9,8 +9,8 @@ import type {
   IAutoMovieHumanLoftAperture,
 } from "@automovie/interface";
 
-import { humanLoftAperturePhases } from "../../loft-sampling/loft-aperture/humanLoftAperturePhases";
 import { humanLoftApertureEvaluate } from "../../loft-sampling/loft-aperture/humanLoftApertureEvaluate";
+import { humanLoftAperturePhases } from "../../loft-sampling/loft-aperture/humanLoftAperturePhases";
 import { humanEyeGlobeAnterior } from "../eye-globe/humanEyeGlobeAnterior";
 import { humanEyeGlobeDerive } from "../eye-globe/humanEyeGlobeDerive";
 import { humanEyeGlobeDimensions } from "../eye-globe/humanEyeGlobeDimensions";
@@ -28,7 +28,11 @@ export function evaluateHumanEyelid(
   angularSamples: number = HUMAN_EYELID_SAMPLES,
 ): Omit<IAutoMovieHumanEyelid.IColumns, "reaches"> {
   const globe: IAutoMovieHumanEyelid.IGlobe = humanEyelidSeat(aperture, eye);
-  const phases: number[] = humanLoftAperturePhases(angularSamples, fitted ? aperture.landmarkPhases : undefined, multiple);
+  const phases: number[] = humanLoftAperturePhases(
+    angularSamples,
+    fitted ? aperture.landmarkPhases : undefined,
+    multiple,
+  );
   const count: number = phases.length;
   const tangentAt: AutoMovieVector3Tuple[] = [];
   const raw: AutoMovieVector3Tuple[] = phases.map(

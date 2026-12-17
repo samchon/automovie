@@ -16,5 +16,7 @@ import { compileSurfaceSwim } from "./compileSurfaceSwim";
 export function prepareSurfaceSwim(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanSwim.IParams>,
 ): ReturnType<typeof compileSurfaceSwim> {
-  return compileSurfaceSwim(context, context, { interrupts: SURFACE_SWIM_CUTS });
+  return compileSurfaceSwim(context, context, {
+    interrupts: SURFACE_SWIM_CUTS,
+  });
 }

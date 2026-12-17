@@ -1,9 +1,8 @@
-import type { AutoMovieVector3Tuple, IAutoMovieHumanSegmentJoint } from "@automovie/interface";
-
-import type { IAutoMovieHumanF1NativeLaw } from "../f1-contracts/IAutoMovieHumanF1NativeLaw";
 import type {
-  IAutoMovieHumanF1SegmentLengths,
-} from "../f1-contracts/IAutoMovieHumanF1SegmentLengths";
+  AutoMovieVector3Tuple,
+  IAutoMovieHumanSegmentJoint,
+} from "@automovie/interface";
+
 import { HUMAN_F1_SEGMENT_LENGTHS_F1 } from "../../calibration/f1-segment-lengths/HUMAN_F1_SEGMENT_LENGTHS_F1";
 import { humanF1SegmentLengthsChain } from "../../calibration/f1-segment-lengths/humanF1SegmentLengthsChain";
 import { humanF1SegmentLengthsElbow } from "../../calibration/f1-segment-lengths/humanF1SegmentLengthsElbow";
@@ -13,6 +12,10 @@ import { humanF1SegmentLengthsStand } from "../../calibration/f1-segment-lengths
 import { humanF1SegmentLengthsStretch } from "../../calibration/f1-segment-lengths/humanF1SegmentLengthsStretch";
 import { AutoMovieHumanHipSupportPlacement } from "../../kinematics/hip-support/AutoMovieHumanHipSupportPlacement";
 import { prepareHumanAnchoredLocals } from "../f1-centres/prepareHumanAnchoredLocals";
+import type { IAutoMovieHumanF1NativeLaw } from "../f1-contracts/IAutoMovieHumanF1NativeLaw";
+import type {
+  IAutoMovieHumanF1SegmentLengths,
+} from "../f1-contracts/IAutoMovieHumanF1SegmentLengths";
 
 /**
  * f1's segment lengths as working fields (#3172) and the chain they make: each length moves the joint at its segment's far end, so the
@@ -107,7 +110,10 @@ export namespace AutoMovieHumanF1SegmentLengths {
    * @param direction The unit direction, in the foot's frame.
    * @returns The stretched direction's length; exactly one at f1's lengths.
    */
-  export function stretch(fields: IAutoMovieHumanF1SegmentLengths.IFields, direction: AutoMovieVector3Tuple): number {
+  export function stretch(
+    fields: IAutoMovieHumanF1SegmentLengths.IFields,
+    direction: AutoMovieVector3Tuple,
+  ): number {
     return humanF1SegmentLengthsStretch(fields, direction);
   }
 

@@ -60,18 +60,26 @@ export function readBvhMotion(
   const tracks: IAutoMovieTrack[] = [];
   let values: number = 0;
   let channels: number = 0;
-  function track(node: string, path: "translation" | "rotation"): IAutoMovieTrack {
+  function track(
+    node: string,
+    path: "translation" | "rotation",
+  ): IAutoMovieTrack {
     values += path === "rotation" ? 5 : 4;
     const result: IAutoMovieTrack = {
-      channel: { kind: "node", node, path }, interpolation: "linear", times: [], values: [],
+      channel: { kind: "node", node, path },
+      interpolation: "linear",
+      times: [],
+      values: [],
     };
     tracks.push(result);
     return result;
   }
   for (const joint of joints) {
     channels += joint.position.length + joint.rotation.length;
-    if (joint.position.length) joint.translationTrack = track(joint.node.id, "translation");
-    if (joint.rotation.length) joint.rotationTrack = track(joint.node.id, "rotation");
+    if (joint.position.length)
+      joint.translationTrack = track(joint.node.id, "translation");
+    if (joint.rotation.length)
+      joint.rotationTrack = track(joint.node.id, "rotation");
   }
   if (channels === 0 || frames * channels > bytes.byteLength)
     throw new Error("BVH frame and channel counts do not fit the input.");
@@ -109,9 +117,12 @@ export function readBvhMotion(
       }
     }
   }
-  if (!input.done()) throw new Error("BVH data follows the declared motion rows.");
+  if (!input.done())
+    throw new Error("BVH data follows the declared motion rows.");
   const nodes: IAutoMovieExternalMotionNodeInspection[] =
-    joints.map((joint: IBvhJoint): IAutoMovieExternalMotionNodeInspection => joint.node);
+    joints.map(
+      (joint: IBvhJoint): IAutoMovieExternalMotionNodeInspection => joint.node,
+    );
   return {
     nodes,
     mapping: motionNameMap(nodes),

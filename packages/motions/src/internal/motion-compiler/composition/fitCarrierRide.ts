@@ -1,4 +1,7 @@
-import type { IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanPhases } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanPhases,
+} from "@automovie/interface";
 
 import { prepareStandPart } from "../../foot-support/prepareStandPart";
 import type { ICarrierStanceRequest } from "./ICarrierStanceRequest";

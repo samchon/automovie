@@ -22,7 +22,11 @@ export function carWheelAffordance(
 ): IAutoMovieAffordance<AutoMovieArchetypeCar.Affordance> {
   const { name, steer } = station;
   const suspension: typeof CAR_WHEEL_SUSPENSIONS[typeof name] = CAR_WHEEL_SUSPENSIONS[name];
-  const site: ReturnType<typeof carWheelSite> = carWheelSite(station, centre, id);
+  const site: ReturnType<typeof carWheelSite> = carWheelSite(
+    station,
+    centre,
+    id,
+  );
   if (id === suspension)
     return {
       ...site,

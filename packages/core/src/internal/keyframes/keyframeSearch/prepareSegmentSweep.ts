@@ -13,7 +13,11 @@ export function prepareSegmentSweep(
   timeAt: (index: number) => number,
   exactKey: AutoMovieCoreKeyframeSearch.Tie,
 ): (t: number) => number {
-  const search: ReturnType<typeof prepareSegment> = prepareSegment(length, timeAt, exactKey);
+  const search: ReturnType<typeof prepareSegment> = prepareSegment(
+    length,
+    timeAt,
+    exactKey,
+  );
   const final: number = length - 2;
   const next: boolean = exactKey === "next";
   let hint: number | undefined;

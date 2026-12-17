@@ -29,8 +29,7 @@ export function read(
   const k: number = interval(curve.xs, x);
   const i: number = x === curve.xs[last]! ? last : k;
   const knot: boolean = x === curve.xs[i]!;
-  if (knot && !third)
-    return [curve.ys[i]!, curve.first[i]!, curve.second[i]!];
+  if (knot && !third) return [curve.ys[i]!, curve.first[i]!, curve.second[i]!];
   const h: number = curve.xs[k + 1]! - curve.xs[k]!;
   const t: number = (x - curve.xs[k]!) / h;
   const c: readonly number[] = curve.coefficients[k]!;

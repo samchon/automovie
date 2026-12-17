@@ -155,7 +155,11 @@ export function prepareSolveHumanPinch(
       );
     }
     let best: number = 0;
-    for (let degrees: number = HUMAN_PINCH_SCAN; degrees < 360; degrees += HUMAN_PINCH_SCAN)
+    for (
+      let degrees: number = HUMAN_PINCH_SCAN;
+      degrees < 360;
+      degrees += HUMAN_PINCH_SCAN
+    )
     if (lowest(direction(degrees)) > lowest(direction(best))) best = degrees;
     const turn: number = AutoMovieCoreMath.bracketedMinimum(
       (degrees: number): number => -lowest(direction(degrees)),

@@ -20,7 +20,9 @@ import type { IKey } from "../../prepared-tracks/prepare-human-curve/IKey";
  */
 export function compileHumanJointStops<Key extends IKey | { time: number; stop: boolean }>(
   staged: readonly Key[],
-): ((project: (key: Key) => IAutoMovieVector3) => IAutoMovieMotionHumanPreparedCurve | undefined) | undefined {
+): ((
+  project: (key: Key) => IAutoMovieVector3,
+) => IAutoMovieMotionHumanPreparedCurve | undefined) | undefined {
   if (staged.length === 0) return undefined;
   let shortest: number = Infinity;
   const times: number[] = [];
@@ -37,12 +39,15 @@ export function compileHumanJointStops<Key extends IKey | { time: number; stop: 
     times.push(time);
     keys.push({ type: "stop", time });
   }
-  return (project: (key: Key) => IAutoMovieVector3): IAutoMovieMotionHumanPreparedCurve | undefined => {
+  return (
+    project: (key: Key) => IAutoMovieVector3,
+  ): IAutoMovieMotionHumanPreparedCurve | undefined => {
     const values: number[][] = [];
     let maximum: number = 0;
     for (const key of staged) {
       const { x, y, z }: IAutoMovieVector3 = project(key);
-      if (!Number.isFinite(x) || !Number.isFinite(y) || !Number.isFinite(z)) return undefined;
+      if (!Number.isFinite(x) || !Number.isFinite(y) || !Number.isFinite(z))
+        return undefined;
       maximum = Math.max(maximum, Math.abs(x), Math.abs(y), Math.abs(z));
       values.push([x, y, z]);
     }

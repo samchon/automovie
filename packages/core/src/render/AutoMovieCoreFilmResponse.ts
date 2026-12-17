@@ -302,7 +302,10 @@ export namespace AutoMovieCoreFilmResponse {
   /*
    * The product of a row-major 3 × 3 matrix and a column vector.
    */
-  function multiplyVector(m: readonly number[], v: readonly number[]): number[] {
+  function multiplyVector(
+    m: readonly number[],
+    v: readonly number[],
+  ): number[] {
     return [0, 1, 2].map(
       (row: number): number =>
         m[row * 3]! * v[0]! + m[row * 3 + 1]! * v[1]! + m[row * 3 + 2]! * v[2]!,
@@ -384,7 +387,7 @@ export namespace AutoMovieCoreFilmResponse {
    */
   function coprimeNear(count: number, target: number): number {
     const centre: number = Math.min(count, Math.max(1, Math.round(target)));
-    for (let offset: number = 0; ; ++offset)
+    for (let offset: number = 0;; ++offset)
       for (const candidate of [centre - offset, centre + offset])
         if (candidate >= 1 && candidate <= count && gcd(candidate, count) === 1)
           return candidate;

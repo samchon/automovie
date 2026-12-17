@@ -21,7 +21,9 @@ export function preparePlantedPoses(
   state: IAutoMoviePhysicalRecoveryState | undefined,
 ) => Record<string, IAutoMovieRigidTransform> {
   const limbs: ITrackPhysicalWorldPlantedLimb[] = (body.balance?.pattern.limbs ?? []).map(
-    (limb: IAutoMovieFootfallPattern["limbs"][number]): ITrackPhysicalWorldPlantedLimb => ({
+    (
+      limb: IAutoMovieFootfallPattern["limbs"][number],
+    ): ITrackPhysicalWorldPlantedLimb => ({
       bone: limb.bone,
       carriers: limb.contacts ?? [limb.bone],
     }),

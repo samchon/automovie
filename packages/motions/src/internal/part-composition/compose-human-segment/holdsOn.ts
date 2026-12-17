@@ -19,7 +19,9 @@ export function holdsOn(
   side: AutoMovieHumanSide,
 ): boolean {
   return holds.some(
-    (held: Pick<IAutoMovieMotionHumanSegment.IHeld, "side" | "start" | "end">): boolean =>
+    (
+      held: Pick<IAutoMovieMotionHumanSegment.IHeld, "side" | "start" | "end">,
+    ): boolean =>
       held.side === side &&
       held.start <= end + HANDOFF &&
       held.end > end + HANDOFF,

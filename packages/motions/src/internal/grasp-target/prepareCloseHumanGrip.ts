@@ -33,10 +33,10 @@ import type { IHumanPoseBones } from "../../internal/body-kinematics/IHumanPoseB
 import { prepareHumanGripFrames } from "../../internal/body-kinematics/prepareHumanGripFrames";
 import { preparePoseBones } from "../../internal/body-kinematics/preparePoseBones";
 import { HUMAN_GRIP_CLOSING } from "../../internal/grasp/HUMAN_GRIP_CLOSING";
-import { HUMAN_GRIP_CANDIDATES_CONTACT } from "../grasp/HUMAN_GRIP_CANDIDATES_CONTACT";
 import { prepareHumanGripChain } from "../../internal/grasp/prepareHumanGripChain";
 import { prepareHumanGripRestOverlap } from "../../internal/grasp/prepareHumanGripRestOverlap";
 import { prepareHumanGripBones } from "../../internal/pickup/prepareHumanGripBones";
+import { HUMAN_GRIP_CANDIDATES_CONTACT } from "../grasp/HUMAN_GRIP_CANDIDATES_CONTACT";
 import { prepareOffset as humanHandPrepareOffset } from "../hand-placement/human-hand/prepareOffset";
 import { prepareCuppedFinger } from "./prepareCuppedFinger";
 import { prepareThumbOpposition } from "./prepareThumbOpposition";
@@ -216,8 +216,12 @@ export function prepareCloseHumanGrip(
     // on a neighbour, a far stop or the other hand, or curled to its range's
     // end, has not met the object, however near those it lies.
     const solids: AutoMovieCorePhysics.SegmentDistance[] = moved.map(
-      (c: IAutoMovieCurlChainUntilContact.ICollider): AutoMovieCorePhysics.SegmentDistance =>
-        AutoMovieCorePhysics.preparePhysicalShapeSegmentDistance(c.shape)(c.frame),
+      (
+        c: IAutoMovieCurlChainUntilContact.ICollider,
+      ): AutoMovieCorePhysics.SegmentDistance =>
+        AutoMovieCorePhysics.preparePhysicalShapeSegmentDistance(c.shape)(
+          c.frame,
+        ),
     );
     // A curl writes only its own chain. Previous digits keep their frames
     // throughout this closure, including any retry against the bar alone.
@@ -285,7 +289,10 @@ export function prepareCloseHumanGrip(
             row.chain.bones.every((bone) => from[bone] === undefined)) {
           const surfaces = sphere !== undefined ? solids
             : solids.filter((_, i) => barColliders.includes(moved[i]!));
-          const contact = (oppose ??= prepareThumbOpposition(body, row.chain))((start, arc) => {
+          const contact = (oppose ??= prepareThumbOpposition(body, row.chain))((
+            start,
+            arc,
+          ) => {
             const initial: IAutoMovieMotionHumanPosture["joints"] = {
               ...before,
               [start.bone]: [start.flexion ?? 0, start.abduction ?? 0, start.twist ?? 0],
@@ -721,7 +728,7 @@ function prepareSpreadHook(
     curl: Curl,
   ): IAutoMovieCurlChainUntilContact.IResult => {
     const [flexion, abduction, twist] = joints[bone] ?? [0, 0, 0];
-    for (let step: number = 1; ; ++step) {
+    for (let step: number = 1;; ++step) {
       const above: number = Math.min(max, abduction + step);
       const below: number = Math.max(min, abduction - step);
       for (const trial of [above, below]) {
@@ -1014,7 +1021,9 @@ function prepareKnuckles(
     normal,
     onPalm,
     fingers: WRAPPING.map(
-      (digit: IAutoMovieMotionHumanGrip.Digit): IKnuckles["fingers"][number] => {
+      (
+        digit: IAutoMovieMotionHumanGrip.Digit,
+      ): IKnuckles["fingers"][number] => {
         const bones: AutoMovieHumanoidBone[] = bonesOf(digit);
         return {
           bone: bones[0]!,
@@ -1203,7 +1212,9 @@ function prepareKnuckle(
       // One degree of abduction turns the finger this sense about the normal.
       let observed: number = turn(finger, onPalm(raw(at, at[1] + 1)), normal);
       const ambiguity: number = 8 * Number.EPSILON;
-      if (bound !== undefined && !(Math.abs(facing) > ambiguity && Math.abs(observed) > ambiguity)) {
+      if (
+        bound !== undefined && !(Math.abs(facing) > ambiguity && Math.abs(observed) > ambiguity)
+      ) {
         finger = onPalm(direction(at, at[1]));
         facing = AutoMovieCoreVector3.dot(finger, square);
         observed = turn(finger, onPalm(direction(at, at[1] + 1)), normal);
@@ -1249,7 +1260,9 @@ function prepareKnuckle(
         spread,
         -AutoMovieCoreVector3.dot(out, spread),
       );
-      if (AutoMovieCoreVector3.length(across) <= AutoMovieCoreFilmTolerance.SITE)
+      if (
+        AutoMovieCoreVector3.length(across) <= AutoMovieCoreFilmTolerance.SITE
+      )
         return kept;
       const facing: number = AutoMovieCoreVector3.dot(
         AutoMovieCoreVector3.cross(spread, bend),

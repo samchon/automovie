@@ -20,7 +20,10 @@ export function conveyorPrepare(
     return refuse(path.length, `a closed path needs two vertices, not ${path.length}`);
   const segments: ISegment[] = [];
   let length: number = 0;
-  const rotation: (step: IAutoMovieVector3, span: number) => IAutoMovieQuaternion =
+  const rotation: (
+    step: IAutoMovieVector3,
+    span: number,
+  ) => IAutoMovieQuaternion =
     prepareOrientation(props.orientation);
   for (let i: number = 0; i < path.length; ++i) {
     const a: IAutoMovieVector3 = path[i]!;
@@ -59,7 +62,10 @@ export function conveyorPrepare(
     },
   };
 
-  function refuse(value: number, reason: string): IAutoMovieMotionConveyor.IResult {
+  function refuse(
+    value: number,
+    reason: string,
+  ): IAutoMovieMotionConveyor.IResult {
     return {
       success: false,
       value: null,

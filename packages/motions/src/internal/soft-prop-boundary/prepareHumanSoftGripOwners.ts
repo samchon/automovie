@@ -46,7 +46,11 @@ export function prepareHumanSoftGripOwners(
       entries.push(grip);
       // The intervals whose first bound the grip holds: start <= bound < end.
       const last: number = firstAtOrAfter(grip.end);
-      for (let index: number = firstAtOrAfter(grip.start); index < last; ++index) {
+      for (
+        let index: number = firstAtOrAfter(grip.start);
+        index < last;
+        ++index
+      ) {
         const held: readonly IHumanSoftGripAnchor[] = owners[index]!;
         const previous: number = held.findIndex(
           ({ particle }: IHumanSoftGripAnchor): boolean =>

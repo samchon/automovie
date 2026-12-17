@@ -14,8 +14,8 @@ import {
 } from "../../primitives/human/authoring/index";
 import { admitHumanEntryBase } from "../action-entry/admitHumanEntryBase";
 import { admitHumanEntryPlanted } from "../action-entry/admitHumanEntryPlanted";
-import { compileSeatedHeelBounce } from "./compileSeatedHeelBounce";
 import { HEEL_BOUNCE_CUTS } from "./HEEL_BOUNCE_CUTS";
+import { compileSeatedHeelBounce } from "./compileSeatedHeelBounce";
 
 /**
  * Raise and return the heel for a stated number of beats while seated.
@@ -68,10 +68,12 @@ export function seatedTransitionsSeatedHeelBounce(
     compileSeatedHeelBounce(context, {
       clocks: [phases],
       ends: entered.value,
-      operands: [{
-        type: "footBounce",
-        props: { side, count, angle: amplitude, start: "start", end: "end" },
-      }],
+      operands: [
+        {
+          type: "footBounce",
+          props: { side, count, angle: amplitude, start: "start", end: "end" },
+        },
+      ],
       decisive: "heelDown",
       interrupts: HEEL_BOUNCE_CUTS,
     });

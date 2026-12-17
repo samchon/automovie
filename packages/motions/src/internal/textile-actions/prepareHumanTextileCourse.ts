@@ -16,10 +16,10 @@ import type { AutoMovieMotionHumanTextile } from "../../templates/everyday/tasks
 import { readHumanPropBinding } from "../human-performance-reading/readHumanPropBinding";
 import { admitHumanNumericRange } from "../human-refusal-diagnostics/admitHumanNumericRange";
 import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
+import { prepareHumanEnteredWithTail } from "../part-composition/prepareHumanEnteredWithTail";
 import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import type { IHumanTextileCourseKey } from "./IHumanTextileCourseKey";
 import { prepareHumanTextileCourseParts } from "./prepareHumanTextileCourseParts";
-import { prepareHumanEnteredWithTail } from "../part-composition/prepareHumanEnteredWithTail";
 
 /** Reach, hold selected material and move it through one course per arm. */
 export function prepareHumanTextileCourse(
@@ -30,7 +30,8 @@ export function prepareHumanTextileCourse(
 ): IAutoMovieResult<IAutoMovieMotionHumanPrepared, IAutoMovieMotionError, IAutoMovieMotionHumanPrepared | null> {
   const { prop, grasp, approach, hold, withdraw } = context.params;
   const final: IHumanTextileCourseKey | undefined = course.at(-1);
-  if (final === undefined) throw new Error("A textile course must contain its final material key.");
+  if (final === undefined)
+    throw new Error("A textile course must contain its final material key.");
   const binding: ReturnType<typeof readHumanPropBinding> = readHumanPropBinding(
     context,
     prop,
@@ -127,7 +128,8 @@ export function prepareHumanTextileCourse(
       ],
     },
   );
-  if (!timing.success) return withContactWarnings(timing, entered, held, withdrawn);
+  if (!timing.success)
+    return withContactWarnings(timing, entered, held, withdrawn);
   const phases: IAutoMovieMotionHumanPhases<string> = timing.value;
   return withContactWarnings(
     prepareHumanEnteredWithTail(context, {

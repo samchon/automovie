@@ -13,7 +13,10 @@ export function visitDependencyEntries<T>(
 ): void {
   let index: number = 0;
   while (index < length) {
-    const entry: PropertyDescriptor | undefined = Object.getOwnPropertyDescriptor(values, index);
+    const entry: PropertyDescriptor | undefined = Object.getOwnPropertyDescriptor(
+      values,
+      index,
+    );
     if (entry === undefined) break;
     if ("value" in entry) visit(entry.value, index);
     else missing(index, index);
@@ -22,10 +25,18 @@ export function visitDependencyEntries<T>(
   if (index === length) return;
   for (const key of Object.getOwnPropertyNames(values)) {
     const next: number = Number(key);
-    if (!Number.isInteger(next) || next < index || next >= length || String(next) !== key)
+    if (
+      !Number.isInteger(next) ||
+      next < index ||
+      next >= length ||
+      String(next) !== key
+    )
       continue;
     if (next > index) missing(index, next - 1);
-    const entry: PropertyDescriptor = Object.getOwnPropertyDescriptor(values, key)!;
+    const entry: PropertyDescriptor = Object.getOwnPropertyDescriptor(
+      values,
+      key,
+    )!;
     if ("value" in entry) visit(entry.value, next);
     else missing(next, next);
     index = next + 1;

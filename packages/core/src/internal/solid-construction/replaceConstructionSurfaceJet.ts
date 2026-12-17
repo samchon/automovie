@@ -12,8 +12,8 @@ export function replaceConstructionSurfaceJet(
     Object.hasOwn(result, "point") ? result.point : surface.point;
   if (point !== undefined)
     result.point = (u, v) => {
-      const sample: ReturnType<typeof jet> = jet(u, v);
-      return sample.success ? { ...sample, value: sample.value.p } : sample;
-    };
+    const sample: ReturnType<typeof jet> = jet(u, v);
+    return sample.success ? { ...sample, value: sample.value.p } : sample;
+  };
   return result;
 }

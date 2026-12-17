@@ -33,7 +33,8 @@ export function humanFootToeTaperPrepareTaper(
   const joints: readonly number[] = HUMAN_FOOT_PRIOR_PRIOR.toes[index]!.joints;
   const first: IAutoMovieHumanDigitSpan.IKnot = knots[0];
   // No exposed shaft remains if a terminal radius consumes the whole ray.
-  if (shaft >= length) return (): IAutoMovieHumanFootToeTaper.AtResult => [1, 1, 1];
+  if (shaft >= length)
+    return (): IAutoMovieHumanFootToeTaper.AtResult => [1, 1, 1];
   const cap: number = length - shaft;
 
   // Stations along the line with their knots: the web halfway along the
@@ -58,6 +59,7 @@ export function humanFootToeTaperPrepareTaper(
     (q: [number, IAutoMovieHumanDigitSpan.IKnot], i: number): boolean =>
       i === 0 || q[0] > stations[i - 1]![0],
   );
-  if (kept.length < 2) return (): IAutoMovieHumanFootToeTaper.AtResult => [1, 1, 1];
+  if (kept.length < 2)
+    return (): IAutoMovieHumanFootToeTaper.AtResult => [1, 1, 1];
   return prepareHumanMeasuredSpan(kept, [1, 1, 1]);
 }

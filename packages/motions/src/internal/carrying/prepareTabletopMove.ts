@@ -29,7 +29,9 @@ export function prepareTabletopMove(
   if (!entry.success) return entry;
   const timing: ReturnType<typeof AutoMovieMotionHumanPhases.sequenceResult<"travel", "arrive">> =
     AutoMovieMotionHumanPhases.sequenceResult(context, {
-      phases: [{ name: "travel", length: params.seconds, fixed: true, event: false }],
+      phases: [
+        { name: "travel", length: params.seconds, fixed: true, event: false },
+      ],
       names: { end: "arrive" },
     });
   if (!timing.success) return timing;
@@ -41,10 +43,23 @@ export function prepareTabletopMove(
   const origin: IAutoMovieRigidTransform = pose.value;
   if ("height" in params) {
     const height: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange(
-      "height", params.height,
+      "height",
+      params.height,
       direction === "lift"
-        ? { kind: "range", minimum: origin.position.y, maximum: null, open: "minimum", unit: "m" }
-        : { kind: "range", minimum: null, maximum: origin.position.y, open: "maximum", unit: "m" },
+        ? {
+            kind: "range",
+            minimum: origin.position.y,
+            maximum: null,
+            open: "minimum",
+            unit: "m",
+          }
+        : {
+            kind: "range",
+            minimum: null,
+            maximum: origin.position.y,
+            open: "maximum",
+            unit: "m",
+          },
     );
     if (!height.success) return withContactWarnings(height, timing, pose);
   }
@@ -75,9 +90,13 @@ export function prepareTabletopMove(
       };
     },
   };
-  return withContactWarnings(compileTabletopMove(context, {
-    clocks: [timing.value],
-    operands: [share],
-    ...(direction === "lower" ? {} : { interrupts: INTERRUPTS }),
-  }), timing, pose);
+  return withContactWarnings(
+    compileTabletopMove(context, {
+      clocks: [timing.value],
+      operands: [share],
+      ...(direction === "lower" ? {} : { interrupts: INTERRUPTS }),
+    }),
+    timing,
+    pose,
+  );
 }

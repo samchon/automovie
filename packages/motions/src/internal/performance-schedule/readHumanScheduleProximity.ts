@@ -62,7 +62,9 @@ export function readHumanScheduleProximity(
   }
   function target(t: number): IAutoMovieVector3 | undefined {
     const aimed: ReturnType<typeof aimCut> = aimCut(t);
-    for (const warning of aimed.warnings ?? []) recordHumanMotionFinding(self, warning);
+    for (const warning of aimed.warnings ??
+      [])
+      recordHumanMotionFinding(self, warning);
     if (aimed.success) return aimed.value.point;
     for (const error of aimed.errors) recordHumanMotionFinding(self, error);
     return undefined;
@@ -74,7 +76,8 @@ export function readHumanScheduleProximity(
       ? initial
       : target(t);
     if (point === undefined) return undefined;
-    return AutoMovieCoreVector3.length(AutoMovieCoreVector3.subtract(effector(t), point)) - cut.distance;
+    return AutoMovieCoreVector3.length(AutoMovieCoreVector3.subtract(effector(t), point)) -
+      cut.distance;
   }
   const end: number = placed.start + placed.duration;
   const precise: ReturnType<typeof prepareHumanProximityImpact> =

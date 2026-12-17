@@ -1,8 +1,8 @@
 import type { AutoMovieVector3Tuple } from "../../geometry/primitive/AutoMovieVector3Tuple";
-import type { IAutoMovieHumanArmBones } from "../skeleton/IAutoMovieHumanArmBones";
-import type { IAutoMovieHumanArmJointWindows } from "../construction/IAutoMovieHumanArmJointWindows";
-import type { IAutoMovieHumanArmWalk } from "./IAutoMovieHumanArmWalk";
 import type { IAutoMovieHumanWalkPart } from "../anatomy/IAutoMovieHumanWalkPart";
+import type { IAutoMovieHumanArmJointWindows } from "../construction/IAutoMovieHumanArmJointWindows";
+import type { IAutoMovieHumanArmBones } from "../skeleton/IAutoMovieHumanArmBones";
+import type { IAutoMovieHumanArmWalk } from "./IAutoMovieHumanArmWalk";
 
 /**
  * Type contracts exchanged by AutoMovieHumanArmFrame; runtime evaluation

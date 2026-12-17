@@ -1,7 +1,11 @@
 import { createHash } from "node:crypto";
 
 /** Validate the job and payload before reporting findings. Borrow the large JSON body. */
-export function decodeMotionArchive(key: string, archive: Buffer, write: (text: string) => void): Buffer | undefined {
+export function decodeMotionArchive(
+  key: string,
+  archive: Buffer,
+  write: (text: string) => void,
+): Buffer | undefined {
   if (archive.length <= 36) return undefined;
   const offset: number = 36 + archive.readUInt32BE(32);
   if (offset >= archive.length) return undefined;

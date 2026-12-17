@@ -119,7 +119,10 @@ export function prepareBeatSnapshot(
     },
   );
 
-  const nodes: IAutoMovieSceneNode[] = props.scene.nodes.filter((node, index) => {
+  const nodes: IAutoMovieSceneNode[] = props.scene.nodes.filter((
+    node,
+    index,
+  ) => {
     if (unresolvedNodes.has(node.id)) return false;
     const performed: IPerformanceEntry | undefined = performanceByNode.get(node.id);
     const motionId: string | null = performed === undefined
@@ -139,7 +142,11 @@ export function prepareBeatSnapshot(
     unresolvedNodes.add(node.id);
     return false;
   });
-  if (errors.length !== 0 && nodes.length === 0 && props.scene.nodes.length !== 0)
+  if (
+    errors.length !== 0 &&
+    nodes.length === 0 &&
+    props.scene.nodes.length !== 0
+  )
     return { success: false, value: null, errors };
 
   let objects: ISampleClipSequence | undefined;
@@ -155,7 +162,9 @@ export function prepareBeatSnapshot(
       let sampledChannels: ReturnType<typeof sequence.sample> = channels;
       if (actors === undefined) {
         const bakedNodes: ReadonlySet<string> = translatedNodes(props.shot.objectMotions);
-        actors = nodes.map((node: IAutoMovieSceneNode): ReturnType<typeof prepareActorAt> =>
+        actors = nodes.map((
+          node: IAutoMovieSceneNode,
+        ): ReturnType<typeof prepareActorAt> =>
           prepareActorAt({
             keys: sequence.keys, bakedNodes, motionById, performanceByNode,
             mountByNode, plantsByNode,
@@ -177,7 +186,9 @@ export function prepareBeatSnapshot(
         beat: props.beat,
         shot: props.shot.id,
         actors: actors.map(
-          (read: ReturnType<typeof prepareActorAt>): IAutoMovieBeatEndActorState => read(context),
+          (
+            read: ReturnType<typeof prepareActorAt>,
+          ): IAutoMovieBeatEndActorState => read(context),
         ),
       };
     },

@@ -115,7 +115,8 @@ export function prepareTrebuchetLaunch<
       { filmTime: releaseTime, point: placement.position },
     );
   }
-  if (cock !== undefined && (cock.end <= cock.start || cock.end > releaseTime)) {
+  if (cock !== undefined && (cock.end <= cock.start ||
+    cock.end > releaseTime)) {
     return refusePropMotion(
       trebuchet.id,
       "trebuchet",
@@ -136,7 +137,12 @@ export function prepareTrebuchetLaunch<
       { filmTime: cock.start, point: placement.position },
     );
   }
-  if (pin !== undefined && (pin.end <= pin.start || pin.end > releaseTime || pin.travel <= 0)) {
+  if (
+    pin !== undefined &&
+    (pin.end <= pin.start ||
+    pin.end > releaseTime ||
+    pin.travel <= 0)
+  ) {
     return refusePropMotion(trebuchet.id, "trebuchet", null, "span", {
       axis: "pin",
       value: pin,

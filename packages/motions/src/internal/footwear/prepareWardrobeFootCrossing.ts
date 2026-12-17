@@ -34,7 +34,10 @@ export function prepareWardrobeFootCrossing(
   const oppositeShoulder = preparePickUpPostureShoulder(context, other);
   const trunk: readonly AutoMovieHumanoidBone[] = ["hips", "spine", "chest"];
   const legs: readonly AutoMovieHumanoidBone[] = [
-    thigh, shank, `${other}UpperLeg`, `${other}LowerLeg`,
+    thigh,
+    shank,
+    `${other}UpperLeg`,
+    `${other}LowerLeg`,
   ];
   const obstacles: readonly AutoMovieHumanoidBone[] = [...legs, ...trunk];
   const segments = body.colliders.segments.filter(({ bone }) =>

@@ -75,7 +75,10 @@ export function humanFootConnectionChord(
             local.tt[0] * first * first +
             local.t[0] * second,
         ];
-        if (!jet.every((value: number): boolean => Math.abs(value) !== Infinity)) jet = null;
+        if (
+          !jet.every((value: number): boolean => Math.abs(value) !== Infinity)
+        )
+          jet = null;
       }
     }
     branches.push({ y, jet });

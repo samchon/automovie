@@ -4,7 +4,9 @@ import type { ViteUserConfig } from "vitest/config";
 import { bundledTests } from "./bundledTests";
 
 /** Build the Vitest configuration for the package at `root`. */
-export function createVitestConfig(root: string = process.cwd()): ViteUserConfig {
+export function createVitestConfig(
+  root: string = process.cwd(),
+): ViteUserConfig {
   return {
     root,
     plugins: [bundledTests()],

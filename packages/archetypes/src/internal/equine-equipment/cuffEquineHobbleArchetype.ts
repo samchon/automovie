@@ -5,8 +5,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieArchetypeEquineHobble } from "../../animals/equine/AutoMovieArchetypeEquineHobble";
 import { AutoMovieArchetypeQuadrupedBody } from "../../animals/domestic/AutoMovieArchetypeQuadrupedBody";
+import { AutoMovieArchetypeEquineHobble } from "../../animals/equine/AutoMovieArchetypeEquineHobble";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import type { AutoMovieArchetypeRide } from "../../core/AutoMovieArchetypeRide";
 import { EQUINE_HOBBLE_WORLD } from "./EQUINE_HOBBLE_WORLD";

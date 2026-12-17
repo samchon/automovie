@@ -11,17 +11,37 @@ export async function photoPortraitEvidence(
   function read(head: unknown, field: string): unknown {
     let current = head;
     for (const key of field.split(".")) {
-      if (!current || typeof current !== "object" || !Object.hasOwn(current, key)) return undefined;
+      if (
+        !current ||
+        typeof current !== "object" ||
+        !Object.hasOwn(current, key)
+      )
+        return undefined;
       current = Reflect.get(current, key);
     }
     return current;
   }
   const allowed = new Set<string>([
-    ...FACE_AXES, "faceWidth", "mandibularWidth", "face.intercanthalWidth",
-    "face.eyePair.left.palpebralFissureHeight", "face.eyePair.right.palpebralFissureHeight",
-    "face.nose.width", "face.mouth.width", "face.mouth.upperVermilionHeight",
+    ...FACE_AXES,
+    "faceWidth",
+    "mandibularWidth",
+    "face.intercanthalWidth",
+    "face.eyePair.left.palpebralFissureHeight",
+    "face.eyePair.right.palpebralFissureHeight",
+    "face.nose.width",
+    "face.mouth.width",
+    "face.mouth.upperVermilionHeight",
   ]);
-  const sources = new Set(["projection", "corrected", "depth", "view", "lips", "scale", "landmarks", "domain"]);
+  const sources = new Set([
+    "projection",
+    "corrected",
+    "depth",
+    "view",
+    "lips",
+    "scale",
+    "landmarks",
+    "domain",
+  ]);
   let scale: Photo.IPortraitEvidence["scale"];
   const fields: Photo.IPortraitEvidence["fields"] = [];
   if (typeof input === "string") {
@@ -32,12 +52,20 @@ export async function photoPortraitEvidence(
       return null;
     }
     if (!data || typeof data !== "object" || !("scale" in data) ||
-      !(data.scale === null || data.scale === "measured" || data.scale === "assumed") ||
-      !("fields" in data) || !Array.isArray(data.fields) || data.fields.length > allowed.size)
+      !(data.scale === null ||
+        data.scale === "measured" ||
+        data.scale === "assumed") ||
+      !("fields" in
+        data) || !Array.isArray(data.fields) || data.fields.length > allowed.size)
       return null;
     scale = data.scale;
     for (const row of data.fields) {
-      if (!row || typeof row !== "object" || !allowed.delete(row.field) || !sources.has(row.source))
+      if (
+        !row ||
+        typeof row !== "object" ||
+        !allowed.delete(row.field) ||
+        !sources.has(row.source)
+      )
         return null;
       fields.push({ field: row.field, source: row.source });
     }
@@ -45,12 +73,17 @@ export async function photoPortraitEvidence(
     scale = input.scale?.type ?? null;
     for (const { field, value, learned } of input.estimates) {
       if (!allowed.delete(field) || scale === null) return null;
-      if (read(author.parameters.head, field) !== value || read(input.head, field) !== value) return null;
+      if (
+        read(author.parameters.head, field) !== value ||
+        read(input.head, field) !== value
+      )
+        return null;
       fields.push({ field, source: learned ? "corrected" : "projection" });
     }
     for (const { field, reason } of input.omissions) {
       if (!allowed.delete(field) || !sources.has(reason)) return null;
-      if (read(author.parameters.head, field) !== read(input.head, field)) return null;
+      if (read(author.parameters.head, field) !== read(input.head, field))
+        return null;
       fields.push({ field, source: reason });
     }
   }
@@ -61,14 +94,22 @@ export async function photoPortraitEvidence(
       (byte) => byte.toString(16).padStart(2, "0")).join("");
     return JSON.stringify({ ...payload, digest });
   }
-  if (typeof input !== "string") return { scale, fields, document: await save(author.identity, fields) };
+  if (typeof input !== "string")
+    return { scale, fields, document: await save(author.identity, fields) };
   const prior = previous ?? author;
   if (await save(prior.identity, fields) !== input) return null;
-  if (prior.identity === author.identity) return { scale, fields, document: input };
+  if (prior.identity === author.identity)
+    return { scale, fields, document: input };
   const before = prior.parameters.head;
   const after = author.parameters.head;
   if (scale === "assumed" && before.faceWidth !== after.faceWidth) return null;
-  const retained = fields.filter(({ field }) => read(before, field) === read(after, field));
+  const retained = fields.filter(
+    ({ field }) => read(before, field) === read(after, field),
+  );
   if (!retained.length) return null;
-  return { scale, fields: retained, document: await save(author.identity, retained) };
+  return {
+    scale,
+    fields: retained,
+    document: await save(author.identity, retained),
+  };
 }

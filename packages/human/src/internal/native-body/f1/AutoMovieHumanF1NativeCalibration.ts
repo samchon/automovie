@@ -6,19 +6,19 @@ import type {
   IAutoMovieViewPart,
 } from "@automovie/interface";
 
-import type { IAutoMovieHumanF1 } from "../f1-contracts/IAutoMovieHumanF1";
-import type { IAutoMovieHumanF1NativeLaw } from "../f1-contracts/IAutoMovieHumanF1NativeLaw";
 import { HUMAN_F1_NATIVE_CALIBRATION_ARM } from "../../calibration/f1-native-calibration/HUMAN_F1_NATIVE_CALIBRATION_ARM";
 import { HUMAN_F1_NATIVE_CALIBRATION_EXTREMITIES } from "../../calibration/f1-native-calibration/HUMAN_F1_NATIVE_CALIBRATION_EXTREMITIES";
 import { HUMAN_F1_NATIVE_CALIBRATION_LEG } from "../../calibration/f1-native-calibration/HUMAN_F1_NATIVE_CALIBRATION_LEG";
 import { HUMAN_F1_NATIVE_CALIBRATION_RAIL } from "../../calibration/f1-native-calibration/HUMAN_F1_NATIVE_CALIBRATION_RAIL";
 import { HUMAN_F1_NATIVE_CALIBRATION_WALL } from "../../calibration/f1-native-calibration/HUMAN_F1_NATIVE_CALIBRATION_WALL";
-import { humanCaliperRatios } from "../native-scaling/humanCaliperRatios";
 import { humanF1NativeCalibrationReadReference } from "../../calibration/f1-native-calibration/humanF1NativeCalibrationReadReference";
 import { humanF1NativeCalibrationReference } from "../../calibration/f1-native-calibration/humanF1NativeCalibrationReference";
 import { humanF1NativeCalibrationSame } from "../../calibration/f1-native-calibration/humanF1NativeCalibrationSame";
-import { translateHumanViewAxis } from "../native-scaling/translateHumanViewAxis";
 import { humanNativeScaleProfileSmooth } from "../../shape-curves/native-scale-profile/humanNativeScaleProfileSmooth";
+import type { IAutoMovieHumanF1 } from "../f1-contracts/IAutoMovieHumanF1";
+import type { IAutoMovieHumanF1NativeLaw } from "../f1-contracts/IAutoMovieHumanF1NativeLaw";
+import { humanCaliperRatios } from "../native-scaling/humanCaliperRatios";
+import { translateHumanViewAxis } from "../native-scaling/translateHumanViewAxis";
 
 /**
  * F1's native calibration: the calipers of her stored families at the
@@ -89,7 +89,10 @@ export namespace AutoMovieHumanF1NativeCalibration {
    * Independent dimensionless depth/breadth ratios; the caller owns positive
    * input admission.
    */
-  export function ratio(a: IAutoMovieHumanF1NativeLaw.ISize, b: IAutoMovieHumanF1NativeLaw.ISize): AutoMovieVector2Tuple {
+  export function ratio(
+    a: IAutoMovieHumanF1NativeLaw.ISize,
+    b: IAutoMovieHumanF1NativeLaw.ISize,
+  ): AutoMovieVector2Tuple {
     return humanCaliperRatios(a, b);
   }
 
@@ -97,7 +100,10 @@ export namespace AutoMovieHumanF1NativeCalibration {
    * Exact zero-edit identity, preserving the native law's unchanged-control
    * branch.
    */
-  export function same(a: IAutoMovieHumanF1NativeLaw.ISize, b: IAutoMovieHumanF1NativeLaw.ISize): boolean {
+  export function same(
+    a: IAutoMovieHumanF1NativeLaw.ISize,
+    b: IAutoMovieHumanF1NativeLaw.ISize,
+  ): boolean {
     return humanF1NativeCalibrationSame(a, b);
   }
 

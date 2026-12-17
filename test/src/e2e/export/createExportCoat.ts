@@ -1,16 +1,16 @@
-import { AutoMovieArchetypeDog, AutoMovieArchetypeQuadruped } from "@automovie/archetypes";
+import {
+  AutoMovieArchetypeDog,
+  AutoMovieArchetypeQuadruped,
+} from "@automovie/archetypes";
 import { AutoMovieExport } from "@automovie/exchange";
-import type { IAutoMovieExportFile, IAutoMovieExportSource, IAutoMovieModel } from "@automovie/interface";
+import type {
+  IAutoMovieExportFile,
+  IAutoMovieExportSource,
+  IAutoMovieModel,
+} from "@automovie/interface";
 import { AutoMovieRenderPreparedModel } from "@automovie/render";
 import assert from "node:assert/strict";
 import * as THREE from "three";
-
-interface ICoat {
-  vertices: number[];
-  probes: number[];
-  moving: number[];
-  deliver(format: "glb" | "gltf", animated: boolean): Promise<readonly IAutoMovieExportFile[]>;
-}
 
 /** Prepare one ride for the static bind control and both animated deliveries. */
 export function createExportCoat(): ICoat {
@@ -18,10 +18,17 @@ export function createExportCoat(): ICoat {
     AutoMovieArchetypeDog.create({ ...AutoMovieArchetypeDog.REFERENCE }, 1);
   assert.ok(dog.success);
   const ride: ReturnType<typeof AutoMovieArchetypeQuadruped.ride<AutoMovieArchetypeDog.Affordance, never>> =
-    AutoMovieArchetypeQuadruped.ride<AutoMovieArchetypeDog.Affordance, never>(dog.value, {
-      start: { x: 0, z: 0, heading: 0 }, legs: [{ kind: "straight", length: 20 }],
-      cruise: 2.69, startSpeed: 2.69, endSpeed: 2.69,
-    }, "trot");
+    AutoMovieArchetypeQuadruped.ride<AutoMovieArchetypeDog.Affordance, never>(
+      dog.value,
+      {
+        start: { x: 0, z: 0, heading: 0 },
+        legs: [{ kind: "straight", length: 20 }],
+        cruise: 2.69,
+        startSpeed: 2.69,
+        endSpeed: 2.69,
+      },
+      "trot",
+    );
   assert.ok(ride.success);
   const path = ride.value;
   const rest = dog.value;
@@ -34,12 +41,16 @@ export function createExportCoat(): ICoat {
     ...path.instants.map(({ time }) => time).filter((t) => t > 0 && t < duration - Number.EPSILON * 2),
   ])).sort((a, b) => a - b);
   const poses = new Map<number, number[][]>();
-  const parts = rest.parts.map((part, index) => ({ part, index })).filter(({ part }) => part.id !== "skin");
+  const parts = rest.parts.map((part, index) => ({ part, index })).filter(
+    ({ part }) => part.id !== "skin",
+  );
   const clip: IAutoMovieExportSource.IClip = {
     id: "trot", duration,
     channels: [
       { source: ["model", rest.id], path: "translation", interpolation: "LINEAR", times: [0, duration] },
-      ...parts.flatMap(({ part }) => (["translation", "rotation"] as const).map((property): IAutoMovieExportSource.IChannel => ({
+      ...parts.flatMap(({ part }) => (["translation", "rotation"] as const).map((
+        property,
+      ): IAutoMovieExportSource.IChannel => ({
         source: ["model", rest.id, "part", part.id], path: property, interpolation: "sampled", times,
       }))),
     ],
@@ -47,7 +58,8 @@ export function createExportCoat(): ICoat {
       const known = poses.get(t);
       if (known) return known;
       const frame = path.at(t);
-      if (!frame.articulation?.success) assert.fail(JSON.stringify(frame.articulation?.errors));
+      if (!frame.articulation?.success)
+        assert.fail(JSON.stringify(frame.articulation?.errors));
       const model = frame.articulation.value;
       const { x, y, z } = frame.placement.translation;
       const row = [[x, y, z], ...parts.flatMap(({ index }) => {
@@ -61,15 +73,27 @@ export function createExportCoat(): ICoat {
   function posed(t: number) {
     // A refused ride can still return the unposed archetype.
     const { articulation, placement } = path.at(t);
-    if (!articulation?.success) assert.fail(JSON.stringify(articulation?.errors));
+    if (!articulation?.success)
+      assert.fail(JSON.stringify(articulation?.errors));
     return { model: articulation.value, placement };
   }
   const opening = posed(0);
   const vertices = measure(opening.model);
   // Keep former branch changes and add non-dyadic observations on each
   // support interval. The viewing clock never determines the writer grid.
-  const instants = new Set([...times, 0.33817297, 0.242773956, 0.212229744,
-    0.208525553, 0.15037, 0.087, 0.05, 0.28327054, 0.06244709, 0.01200508]);
+  const instants = new Set([
+    ...times,
+    0.33817297,
+    0.242773956,
+    0.212229744,
+    0.208525553,
+    0.15037,
+    0.087,
+    0.05,
+    0.28327054,
+    0.06244709,
+    0.01200508,
+  ]);
   for (let i = 1; i < times.length; ++i) {
     const a = times[i - 1]!;
     const b = times[i]!;
@@ -91,9 +115,22 @@ export function createExportCoat(): ICoat {
   probes.push(duration);
   moving.push(...moving.slice(0, vertices.length));
   return {
-    probes, moving, vertices,
-    deliver: (format, animated) => deliver(format, animated ? rest : opening.model, animated ? clip : null),
+    probes,
+    moving,
+    vertices,
+    deliver: (format, animated) =>
+      deliver(format, animated ? rest : opening.model, animated ? clip : null),
   };
+}
+
+interface ICoat {
+  vertices: number[];
+  probes: number[];
+  moving: number[];
+  deliver(
+    format: "glb" | "gltf",
+    animated: boolean,
+  ): Promise<readonly IAutoMovieExportFile[]>;
 }
 
 async function deliver(
@@ -142,13 +179,17 @@ async function deliver(
 }
 
 function measure(model: IAutoMovieModel, world?: THREE.Matrix4): number[] {
-  const template: ReturnType<typeof AutoMovieRenderPreparedModel.prepare> = AutoMovieRenderPreparedModel.prepare(model);
+  const template: ReturnType<typeof AutoMovieRenderPreparedModel.prepare> = AutoMovieRenderPreparedModel.prepare(
+    model,
+  );
   const instance: ReturnType<typeof template.instantiate> = template.instantiate();
   try {
     instance.model.object.updateMatrixWorld(true);
     const coat: THREE.Object3D | undefined = instance.model.parts.get("skin");
     assert.ok(coat instanceof THREE.SkinnedMesh);
-    const source: THREE.BufferAttribute | THREE.InterleavedBufferAttribute = coat.geometry.getAttribute("position");
+    const source: THREE.BufferAttribute | THREE.InterleavedBufferAttribute = coat.geometry.getAttribute(
+      "position",
+    );
     const vertices: number[] = [];
     const position: THREE.Vector3 = new THREE.Vector3();
     const rest: THREE.Vector3 = new THREE.Vector3();

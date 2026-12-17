@@ -178,7 +178,11 @@ const UPRIGHT: number = Math.cos((5 * Math.PI) / 180);
 /**
  * Admit the authored stages, tilt, gap and volumes.
  */
-function admit(p: IAutoMovieMotionHumanPour.IParams, tempo: number, filmTime: number): ReturnType<typeof refuseHumanMotion> | undefined {
+function admit(
+  p: IAutoMovieMotionHumanPour.IParams,
+  tempo: number,
+  filmTime: number,
+): ReturnType<typeof refuseHumanMotion> | undefined {
   const filled: ReturnType<typeof volumes> = volumes(p, filmTime);
   if (!filled.success) return filled;
   const stages: readonly number[] = [
@@ -236,7 +240,9 @@ function admit(p: IAutoMovieMotionHumanPour.IParams, tempo: number, filmTime: nu
 /**
  * Refuse an entry that does not stand on both feet.
  */
-function standing(context: IAutoMovieMotionHumanActionContext): ReturnType<typeof refuseHumanMotion> | undefined {
+function standing(
+  context: IAutoMovieMotionHumanActionContext,
+): ReturnType<typeof refuseHumanMotion> | undefined {
   const on = (part: string): boolean =>
     context.entry.supports.some(
       (support: IAutoMovieMotionHumanEntryState.ISupport): boolean =>
@@ -260,7 +266,10 @@ function standing(context: IAutoMovieMotionHumanActionContext): ReturnType<typeo
 /**
  * Refuse a source that is not a movable rigid vessel with a rim lip.
  */
-function movable(source: IAutoMovieMotionHumanProp, filmTime: number): ReturnType<typeof refuseHumanMotion> | undefined {
+function movable(
+  source: IAutoMovieMotionHumanProp,
+  filmTime: number,
+): ReturnType<typeof refuseHumanMotion> | undefined {
   if (
     source.fixed === true ||
     source.motion !== undefined ||

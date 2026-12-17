@@ -45,7 +45,9 @@ export function chainPrepareAim(
   const held: (
     base: readonly IAutoMovieQuaternion[],
   ) => IAutoMovieQuaternion[] = prepareHeld(links);
-  return (goal: AutoMovieCoreMotionChain.IAimGoal): IAutoMovieMotionChain.IAimResult => {
+  return (
+    goal: AutoMovieCoreMotionChain.IAimGoal,
+  ): IAutoMovieMotionChain.IAimResult => {
     // Start inside every limit, so the passes only ever move between
     // admitted rotations.
     const rotations: IAutoMovieQuaternion[] = held(goal.base);

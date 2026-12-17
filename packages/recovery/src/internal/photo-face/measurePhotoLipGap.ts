@@ -14,7 +14,9 @@ import { PHOTO_LIP_PAIRS } from "./PHOTO_LIP_PAIRS";
  * @returns Null when a landmark is missing or not finite, or the eye centres
  *   coincide.
  */
-export function measurePhotoLipGap(points: readonly IPhotoFacePoint[]): number | null {
+export function measurePhotoLipGap(
+  points: readonly IPhotoFacePoint[],
+): number | null {
   function distance(a: number, b: number): number {
     const p: IPhotoFacePoint | undefined = points[a];
     const q: IPhotoFacePoint | undefined = points[b];
@@ -23,7 +25,9 @@ export function measurePhotoLipGap(points: readonly IPhotoFacePoint[]): number |
   function centre(a: number, b: number): IPhotoFacePoint {
     const p: IPhotoFacePoint | undefined = points[a];
     const q: IPhotoFacePoint | undefined = points[b];
-    return p && q ? { x: (p.x + q.x) / 2, y: (p.y + q.y) / 2 } : { x: NaN, y: NaN };
+    return p && q
+      ? { x: (p.x + q.x) / 2, y: (p.y + q.y) / 2 }
+      : { x: NaN, y: NaN };
   }
   const right: IPhotoFacePoint = centre(33, 133);
   const left: IPhotoFacePoint = centre(263, 362);

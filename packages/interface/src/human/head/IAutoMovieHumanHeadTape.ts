@@ -1,6 +1,6 @@
 import type { IAutoMovieViewPart } from "../../construction/chart/IAutoMovieViewPart";
-import type { IAutoMovieHumanHeadLayout } from "./IAutoMovieHumanHeadLayout";
 import type { IAutoMovieHumanHeadTapeSource } from "../construction/IAutoMovieHumanHeadTapeSource";
+import type { IAutoMovieHumanHeadLayout } from "./IAutoMovieHumanHeadLayout";
 
 /**
  * Type contracts exchanged by AutoMovieHumanHeadTape; runtime evaluation

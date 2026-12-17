@@ -41,7 +41,9 @@ export function frictionalHang(
   props: IAutoMovieMotionHumanBase.IHang<string>,
   plan: IAutoMovieMotionHumanActionPlan,
 ): IAutoMovieResult<IHumanPlan, IAutoMovieMotionError, null> {
-  function place(warnings: readonly IAutoMovieMotionError[]): ReturnType<typeof frictionalHang> {
+  function place(
+    warnings: readonly IAutoMovieMotionError[],
+  ): ReturnType<typeof frictionalHang> {
     const placed: ReturnType<typeof readHumanActionPlan> = readHumanActionPlan(
       plan,
       context,
@@ -84,11 +86,15 @@ export function frictionalHang(
       const part: IHangRubbing["part"] = hangHoldPart(hold.effector);
       const name: string = supportContactWindow(part);
       const bone: number | undefined = hangFrictionBone(hold.effector);
-      if (hold.friction === undefined || bone === undefined) holds.set(name, null);
+      if (hold.friction === undefined || bone === undefined)
+        holds.set(name, null);
       else {
         holds.set(name, rubbing.length);
         rubbing.push({
-          part, bone, friction: hold.friction, target: hold.target,
+          part,
+          bone,
+          friction: hold.friction,
+          target: hold.target,
           axis: `stances[${i}].holds[${j}].friction`,
         });
       }
@@ -100,13 +106,19 @@ export function frictionalHang(
   for (const window of plan.contacts) {
     if (window.kind === "grip" || window.end <= window.start) continue;
     let first: number = 0;
-    while (first + 1 < instants.length && instants[first]! < window.start) ++first;
+    while (first + 1 < instants.length && instants[first]! < window.start)
+      ++first;
     let hold: number | null | undefined = stances[first]!.get(window.part);
     if (hold === undefined) continue;
     // A single window spanning both stance instants proves the limb stayed
     // on that contact. Split only where the next stance changes its cone.
     let from: number = window.start;
-    for (let i: number = first + 1; i < stances.length && instants[i]! <= window.end; ++i) {
+    for (
+      let i: number = first +
+      1;
+      i < stances.length && instants[i]! <= window.end;
+      ++i
+    ) {
       const next: number | null | undefined = stances[i]!.get(window.part);
       if (next === undefined) break;
       if (next === hold || (next !== null && hold !== null &&
@@ -124,9 +136,17 @@ export function frictionalHang(
       if (high <= low) return;
       let alone: (readonly [number, number])[] = [[low, high]];
       for (const other of plan.contacts) {
-        if (other === window || other.end <= other.start || other.end <= low || other.start >= high) continue;
+        if (
+          other === window ||
+          other.end <= other.start ||
+          other.end <= low ||
+          other.start >= high
+        )
+          continue;
         alone = alone.flatMap(
-          ([start, end]: readonly [number, number]): (readonly [number, number])[] =>
+          (
+            [start, end]: readonly [number, number],
+          ): (readonly [number, number])[] =>
             [
               [start, Math.min(end, other.start)] as const,
               [Math.max(start, other.end), end] as const,

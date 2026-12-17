@@ -26,7 +26,10 @@ export function readAssemblyContactPart(
       return `Unsupported scale on ${id}`;
     const { position: t, rotation: q } = pose;
     const norm: number = Math.hypot(q.x, q.y, q.z, q.w);
-    if (![t.x, t.y, t.z, norm].every(Number.isFinite) || Math.abs(norm - 1) > 64 * Number.EPSILON)
+    if (
+      ![t.x, t.y, t.z, norm].every(Number.isFinite) ||
+      Math.abs(norm - 1) > 64 * Number.EPSILON
+    )
       return `Invalid rigid frame on ${id}`;
   }
   const { geometry } = part;
@@ -45,7 +48,8 @@ export function readAssemblyContactPart(
   let shape: Exclude<IAutoMoviePrimitiveShape, { type: "plane" }>;
   switch (type) {
     case "box":
-      shape = { type: "box", width: input.width, height: input.height, depth: input.depth };
+      shape =
+        { type: "box", width: input.width, height: input.height, depth: input.depth };
       break;
     case "sphere":
       shape = { type: "sphere", radius: input.radius };
@@ -58,12 +62,19 @@ export function readAssemblyContactPart(
     case "plane":
       return `No closed solid on ${id}`;
   }
-  const sizes: number[] = shape.type === "box" ? [shape.width, shape.height, shape.depth]
-    : shape.type === "sphere" ? [shape.radius] : [shape.radius, shape.height];
+  const sizes: number[] = shape.type === "box"
+    ? [shape.width, shape.height, shape.depth]
+    : shape.type === "sphere"
+      ? [shape.radius]
+      : [shape.radius, shape.height];
   if (sizes.some((v: number): boolean => !Number.isFinite(v) || v <= 0))
     return `Invalid dimensions on ${id}`;
   return {
-    id, geometry: { type: "primitive", shape }, cell, generation: geometry, pose,
+    id,
+    geometry: { type: "primitive", shape },
+    cell,
+    generation: geometry,
+    pose,
     proxy: shape.type === "cone" || shape.type === "cylinder",
   };
 }

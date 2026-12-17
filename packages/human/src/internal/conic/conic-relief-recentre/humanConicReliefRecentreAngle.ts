@@ -9,7 +9,11 @@ import type { AutoMovieHumanConicReliefRecentre } from "../../../generation/body
 /**
  * The chart angle of a world point about a path's origin at a station, radians.
  */
-export function humanConicReliefRecentreAngle(axis: IAutoMovieViewAxis.IAxis, station: number, p: Readonly<AutoMovieVector3Tuple>): number {
+export function humanConicReliefRecentreAngle(
+  axis: IAutoMovieViewAxis.IAxis,
+  station: number,
+  p: Readonly<AutoMovieVector3Tuple>,
+): number {
   const frame = axis.at(station);
   const d: AutoMovieHumanConicReliefRecentre.V3 = AutoMovieCoreSolidVector.sub(
     p,

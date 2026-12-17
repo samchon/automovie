@@ -10,7 +10,11 @@ import { aboutEquinePitch } from "./aboutEquinePitch";
  * @returns The reader of the film second: the tilt; zero outside the
  * push-off, flight and landing stance.
  */
-export function prepareAtEquinePitch(pitch: IEquinePitchPlan): (t: number) => IEquinePitchTilt {
+export function prepareAtEquinePitch(
+  pitch: IEquinePitchPlan,
+): (
+  t: number,
+) => IEquinePitchTilt {
   const { push, takeoff, landing, absorb, centre, rise, turn, launch } =
     pitch;
   const flight: number = landing - takeoff;

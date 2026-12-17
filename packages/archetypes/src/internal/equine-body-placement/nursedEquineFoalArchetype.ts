@@ -7,10 +7,10 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieArchetypeEquineExpression } from "../../animals/equine/AutoMovieArchetypeEquineExpression";
-import { AutoMovieArchetypeEquineFoal } from "../../animals/equine/AutoMovieArchetypeEquineFoal";
 import { AutoMovieArchetypeQuadruped } from "../../animals/domestic/AutoMovieArchetypeQuadruped";
 import type { AutoMovieArchetypeQuadrupedBody } from "../../animals/domestic/AutoMovieArchetypeQuadrupedBody";
+import { AutoMovieArchetypeEquineExpression } from "../../animals/equine/AutoMovieArchetypeEquineExpression";
+import { AutoMovieArchetypeEquineFoal } from "../../animals/equine/AutoMovieArchetypeEquineFoal";
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import type { AutoMovieArchetypeRide } from "../../core/AutoMovieArchetypeRide";
@@ -138,7 +138,9 @@ export function nursedEquineFoalArchetype<Id extends string, D extends string>(
     instants: [
       ...born.instants,
       ...approach.instants.map(
-        (instant: AutoMovieArchetypeRide.IRideInstant): AutoMovieArchetypeRide.IRideInstant => ({
+        (
+          instant: AutoMovieArchetypeRide.IRideInstant,
+        ): AutoMovieArchetypeRide.IRideInstant => ({
           ...instant,
           time: instant.time + both,
         }),

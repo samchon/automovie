@@ -12,7 +12,9 @@ export function thumbKeys(
 ): readonly IAutoMovieMotionHumanHand.ISequenceKey<string>[] {
   return strokes
     .filter((stroke: IStroke): boolean => stroke.side === side)
-    .flatMap((stroke: IStroke): IAutoMovieMotionHumanHand.ISequenceKey<string>[] => [
+    .flatMap((
+      stroke: IStroke,
+    ): IAutoMovieMotionHumanHand.ISequenceKey<string>[] => [
       {
         time: stroke.landed,
         stop: true,

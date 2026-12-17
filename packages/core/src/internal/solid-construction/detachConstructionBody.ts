@@ -6,12 +6,16 @@ export function detachConstructionBody(body: Body.IPublished): Body.IPublished {
     return {
       kind: loop.kind,
       points: loop.points.slice(),
-      chart: loop.chart.map((pair: [number, number]): [number, number] => [...pair]),
+      chart: loop.chart.map((pair: [number, number]): [number, number] => [
+        ...pair,
+      ]),
     };
   }
   return {
     name: body.name,
-    points: body.points.map((point: Body.IPublishedPoint): Body.IPublishedPoint => ({
+    points: body.points.map((
+      point: Body.IPublishedPoint,
+    ): Body.IPublishedPoint => ({
       chain: point.chain,
       chart: [...point.chart],
     })),

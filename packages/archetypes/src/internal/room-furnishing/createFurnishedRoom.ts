@@ -35,7 +35,9 @@ export function createFurnishedRoom(
     params,
   );
   if (layout.refusals.length !== 0)
-    return (context: IAutoMovieEnvironmentModule.IContext): IAutoMovieEnvironmentModule.IResult =>
+    return (
+      context: IAutoMovieEnvironmentModule.IContext,
+    ): IAutoMovieEnvironmentModule.IResult =>
       refuseFurnishRoomLayout(context.id, layout.refusals);
   const bounds = new Map<IAutoMovieFurnishingPiece["model"], IResolveFurnishingPiecesPiece["bounds"]>();
   const pieces: Readonly<Record<string, IResolveFurnishingPiecesPiece>> = Object.fromEntries(
@@ -50,6 +52,8 @@ export function createFurnishedRoom(
       },
     ),
   );
-  return (context: IAutoMovieEnvironmentModule.IContext): IAutoMovieEnvironmentModule.IResult =>
+  return (
+    context: IAutoMovieEnvironmentModule.IContext,
+  ): IAutoMovieEnvironmentModule.IResult =>
     furnishRoom(context, { layout, pieces });
 }

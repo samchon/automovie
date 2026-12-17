@@ -34,7 +34,10 @@ export function prepareRecoveryHumanPhotoView(
       : view.reference.length / view.reference.pixels;
   if (reference !== null && !isRecoveryHumanPhotoRepresentable(reference))
     errors.push(refuseRecoveryHumanPhotoOverflow(path + ".reference", reference));
-  const marks: IRecoveryHumanPhotoMark[] = markRecoveryHumanPhotoView(view, path);
+  const marks: IRecoveryHumanPhotoMark[] = markRecoveryHumanPhotoView(
+    view,
+    path,
+  );
   for (const mark of marks)
     if (!isRecoveryHumanPhotoRepresentable(mark.pixels))
       errors.push(refuseRecoveryHumanPhotoOverflow(mark.path, mark.pixels));

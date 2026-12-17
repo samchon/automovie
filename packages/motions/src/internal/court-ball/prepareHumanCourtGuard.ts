@@ -30,14 +30,14 @@ import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotio
 import { GAIT_YIELDS } from "../locomotion/GAIT_YIELDS";
 import { walkCuts } from "../locomotion/walkCuts";
 import { walkWalking } from "../locomotion/walkWalking";
-import { compileMotionFoundation } from "../motion-compiler/composition/compileMotionFoundation";
 import type { IMotionGaitFit } from "../motion-compiler/composition/IMotionGaitFit";
+import { compileMotionFoundation } from "../motion-compiler/composition/compileMotionFoundation";
 import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import { IDENTITY } from "../reference-frames/IDENTITY";
 import { contestPalm } from "./prepare-high-hand-contest/contestPalm";
-import { fitGuardGait } from "./prepare-human-court-guard/fitGuardGait";
 import type { GuardInstant } from "./prepare-human-court-guard/GuardInstant";
 import type { GuardPhase } from "./prepare-human-court-guard/GuardPhase";
+import { fitGuardGait } from "./prepare-human-court-guard/fitGuardGait";
 import { prepareGuard } from "./prepare-human-court-guard/prepareGuard";
 
 /** Follow the delayed attacker-to-goal line with a crouched stepping plan. */
@@ -163,8 +163,10 @@ export function prepareHumanCourtGuard(
       z: attacker.z + forward,
     });
   }
-  if (refused !== undefined && samples.length < 2) return withContactWarnings(refused, { warnings });
-  const last: IAutoMovieMotionHumanFormation.ISample = samples[samples.length - 1]!;
+  if (refused !== undefined && samples.length < 2)
+    return withContactWarnings(refused, { warnings });
+  const last: IAutoMovieMotionHumanFormation.ISample = samples[samples.length -
+    1]!;
   const params: IAutoMovieMotionHumanWalkParams = {
     to: { x: last.x, y: last.y, z: last.z },
     facing: { type: "yaw", yaw: headings[0]!.yaw, keys: headings.slice(1) },
@@ -191,15 +193,20 @@ export function prepareHumanCourtGuard(
     WALK_FROUDE.normal,
   );
   const entry: IAutoMovieVector3 = context.entry.posture.root;
-  const planted: boolean = context.entry.feet.left.planted && context.entry.feet.right.planted;
-  const inPlace: boolean = planted && samples.every(({ x, z }: IAutoMovieMotionHumanFormation.ISample): boolean =>
+  const planted: boolean = context.entry.feet.left.planted &&
+    context.entry.feet.right.planted;
+  const inPlace: boolean = planted && samples.every((
+    { x, z }: IAutoMovieMotionHumanFormation.ISample,
+  ): boolean =>
     Math.hypot(x - entry.x, z - entry.z) <= AutoMovieCoreFilmTolerance.SITE,
   );
   if (inPlace) {
     const yaw: number = context.entry.posture.yaw;
     const limit: number = AutoMovieCoreFilmTolerance.SITE_ATTITUDE;
     const misaligned: IAutoMovieMotionHumanWalkFacingYaw.IKey | undefined =
-      headings.find((heading: IAutoMovieMotionHumanWalkFacingYaw.IKey): boolean =>
+      headings.find((
+        heading: IAutoMovieMotionHumanWalkFacingYaw.IKey,
+      ): boolean =>
         Math.abs(AutoMovieCoreMath.wrapDegrees(heading.yaw - yaw)) > limit);
     if (misaligned !== undefined) {
       const facing: ReturnType<typeof refuseHumanMotion> = refuseHumanMotion({
@@ -275,7 +282,8 @@ export function prepareHumanCourtGuard(
     ...(refused?.errors ?? []),
     ...(rejectedRoute?.errors ?? []),
   ];
-  if (rejectedRoute?.value === null) return { success: false, value: null, errors, ...(warnings.length === 0 ? {} : { warnings }) };
+  if (rejectedRoute?.value === null)
+    return { success: false, value: null, errors, ...(warnings.length === 0 ? {} : { warnings }) };
   const gait: NonNullable<IMotionGaitFit["gait"]["value"]> | undefined =
     route?.value ?? undefined;
   const requestedDuration: number = last.time - context.offset;
@@ -297,7 +305,9 @@ export function prepareHumanCourtGuard(
   // When the defensive footwork arrives before the requested guard window
   // ends, hold the settled crouched stance and its terminal foot plants for
   // the remainder of `seconds` instead of truncating the action early.
-  const heldGait: IAutoMovieMotionHumanPreparedPart | undefined = fit?.hold(duration);
+  const heldGait: IAutoMovieMotionHumanPreparedPart | undefined = fit?.hold(
+    duration,
+  );
   const placed: IAutoMovieResult<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError, null> = heldGait === undefined
     ? compileMotionFoundation("enteredStanding")(context, phases)
     : { success: true, value: heldGait };
@@ -309,7 +319,8 @@ export function prepareHumanCourtGuard(
     : { warnings };
   const base: IAutoMovieMotionHumanPreparedPart = placed.value;
   const crouching: boolean = gait === undefined;
-  const guard: (typeof prepareGuard)[number] = prepareGuard[(crouching ? 2 : 0) + contesting]!;
+  const guard: (typeof prepareGuard)[number] = prepareGuard[(crouching ? 2 : 0) +
+    contesting]!;
   if (errors.length > 0) return guard(context, {
     clocks: [phases],
     parts: [{ success: false, errors, value: base, ...notices }],

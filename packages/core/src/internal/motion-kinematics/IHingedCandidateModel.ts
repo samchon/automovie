@@ -27,7 +27,9 @@ export interface IHingedCandidateModel {
   readonly forward: 1 | -1;
   readonly distalAlongTwist: boolean;
   readonly upperRotated: boolean;
-  readonly scoreUpper: (q: IAutoMovieQuaternion) => AutoMovieCoreKinematicsJointRotation.IScore;
+  readonly scoreUpper: (
+    q: IAutoMovieQuaternion,
+  ) => AutoMovieCoreKinematicsJointRotation.IScore;
   readonly feasible: ReturnType<typeof prepareHingedSwivelFeasible>;
   readonly excluded: ReturnType<typeof prepareBoxExcludedSwivels>;
   readonly least: ReturnType<typeof prepareBoxLeastSwivels>;

@@ -26,7 +26,8 @@ export function minimumSiegeClearance(
     b - a >= turn ||
     Math.ceil((a - stationary) / turn) <= Math.floor((b - stationary) / turn)
   )
-    low = Math.min(low, downSiegeClearance(height - upSiegeClearance(Math.hypot(cosine, sine))));
+    low =
+      Math.min(low, downSiegeClearance(height - upSiegeClearance(Math.hypot(cosine, sine))));
   return low;
 
   /**

@@ -21,7 +21,10 @@ export function solidZipIncreasing(
   // Start at the least parameter reduced to one turn.
   let start: number = 0;
   for (let k: number = 1; k < n; k++)
-    if (solidCycleReduce(s.angles[order[k]!]!, SOLID_ZIP_TWO_PI) < solidCycleReduce(s.angles[order[start]!]!, SOLID_ZIP_TWO_PI))
+    if (
+      solidCycleReduce(s.angles[order[k]!]!, SOLID_ZIP_TWO_PI) <
+      solidCycleReduce(s.angles[order[start]!]!, SOLID_ZIP_TWO_PI)
+    )
       start = k;
   const vertices: number[] = [];
   const angles: number[] = [];

@@ -61,7 +61,9 @@ export function fingerActsText(
     held === undefined
       ? prepareTextThumbs(context, {
           clocks: [phases],
-          operands: SIDES.map((side: AutoMovieHumanSide): IAutoMovieMotionHumanPartHandSequence => ({
+          operands: SIDES.map((
+            side: AutoMovieHumanSide,
+          ): IAutoMovieMotionHumanPartHandSequence => ({
             type: "handSequence",
             get props(): IAutoMovieMotionHumanPartHandSequence["props"] {
               return { side, keys: thumbKeys(strokes, side), back: "end" };

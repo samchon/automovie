@@ -10,14 +10,20 @@ import { toHumanMotionError } from "../human-refusal-diagnostics/toHumanMotionEr
 /** Retain the first input admitted under each name for the current part sequence. */
 export function prepareAdmitHumanInputs(
   earlier: readonly IAutoMovieMotionHumanPreparedPart[] = [],
-): (name: string, part: IAutoMovieMotionHumanPreparedPart) => IAutoMovieMotionError | undefined {
+): (
+  name: string,
+  part: IAutoMovieMotionHumanPreparedPart,
+) => IAutoMovieMotionError | undefined {
   const named: Map<string, IAutoMovieMotionHumanPreparedInput> = new Map();
   for (const before of earlier)
     for (const input of before.inputs) {
       const key: string = input.name;
       if (!named.has(key)) named.set(key, input);
     }
-  return (name: string, part: IAutoMovieMotionHumanPreparedPart): IAutoMovieMotionError | undefined => {
+  return (
+    name: string,
+    part: IAutoMovieMotionHumanPreparedPart,
+  ): IAutoMovieMotionError | undefined => {
     const pending: Map<string, IAutoMovieMotionHumanPreparedInput> = new Map();
     for (const [j, input] of part.inputs.entries()) {
       const key: string = input.name;

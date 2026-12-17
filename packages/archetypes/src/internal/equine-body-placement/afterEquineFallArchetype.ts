@@ -11,10 +11,10 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeEquineLibertyCue } from "../../animals/equine/AutoMovieArchetypeEquineLibertyCue";
 import { AutoMovieArchetypeQuadruped } from "../../animals/domestic/AutoMovieArchetypeQuadruped";
 import type { AutoMovieArchetypeQuadrupedBody } from "../../animals/domestic/AutoMovieArchetypeQuadrupedBody";
 import type { AutoMovieArchetypeQuadrupedLateralRestPlan } from "../../animals/domestic/AutoMovieArchetypeQuadrupedLateralRestPlan";
+import type { AutoMovieArchetypeEquineLibertyCue } from "../../animals/equine/AutoMovieArchetypeEquineLibertyCue";
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import type { AutoMovieArchetypeRide } from "../../core/AutoMovieArchetypeRide";
@@ -166,12 +166,14 @@ export function afterEquineFallArchetype<Id extends string, D extends string>(
           },
           "walk",
         );
-  const away: AutoMovieArchetypeRide.IRide<Id, Dimension> | undefined = walk?.value ?? undefined;
+  const away: AutoMovieArchetypeRide.IRide<Id, Dimension> | undefined = walk?.value ??
+    undefined;
   const warnings: IAutoMovieArchetypeError[] = [
     ...(prepared.warnings ?? []),
     ...(walk?.warnings ?? []).map(placeWalkFinding),
   ];
-  if (walk?.success === false) errors.push(...walk.errors.map(placeWalkFinding));
+  if (walk?.success === false)
+    errors.push(...walk.errors.map(placeWalkFinding));
 
   const jerk: AutoMovieCoreMotionSampling.IMinimumJerk =
     AutoMovieCoreMotionSampling.prepareMinimumJerk();
@@ -225,19 +227,26 @@ export function afterEquineFallArchetype<Id extends string, D extends string>(
     ...Object.entries(clip.events)
       .filter(([, seconds]: [string, number]): boolean => seconds > down)
       .map(
-        ([label, seconds]: [string, number]): AutoMovieArchetypeRide.IRideInstant => ({
+        (
+          [label, seconds]: [string, number],
+        ): AutoMovieArchetypeRide.IRideInstant => ({
           label: `rest:${label}`,
           time: cue.from + stop + seconds - down,
         }),
       ),
-  ].sort((p: AutoMovieArchetypeRide.IRideInstant, q: AutoMovieArchetypeRide.IRideInstant): number => p.time - q.time);
+  ].sort((
+    p: AutoMovieArchetypeRide.IRideInstant,
+    q: AutoMovieArchetypeRide.IRideInstant,
+  ): number => p.time - q.time);
   const value: AutoMovieArchetypeRide.IRide<Id, Dimension> = {
     plan: ride.plan,
     duration: risen + (away?.duration ?? 0),
     instants: [
       ...instants,
       ...(away?.instants ?? []).map(
-        (instant: AutoMovieArchetypeRide.IRideInstant): AutoMovieArchetypeRide.IRideInstant => ({
+        (
+          instant: AutoMovieArchetypeRide.IRideInstant,
+        ): AutoMovieArchetypeRide.IRideInstant => ({
           ...instant,
           time: instant.time + risen,
         }),
@@ -257,7 +266,9 @@ export function afterEquineFallArchetype<Id extends string, D extends string>(
     ? { success: true, value, warnings }
     : { success: false, value, errors, warnings };
 
-  function placeWalkFinding(finding: IAutoMovieArchetypeError): IAutoMovieArchetypeError {
+  function placeWalkFinding(
+    finding: IAutoMovieArchetypeError,
+  ): IAutoMovieArchetypeError {
     return {
       ...finding,
       location: {

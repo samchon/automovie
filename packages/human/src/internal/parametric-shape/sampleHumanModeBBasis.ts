@@ -11,9 +11,6 @@ import type { IHumanModeBBasisEntry } from "./IHumanModeBBasisEntry";
 import type { IHumanModeBSampleOptions } from "./IHumanModeBSampleOptions";
 import type { IHumanModeBSampleVariant } from "./IHumanModeBSampleVariant";
 
-/** Default sparse delta cutoff in metres, matching MPFB2's 0.01 mm floor. */
-const DEFAULT_SHIFT_THRESHOLD_M: number = 1e-5;
-
 /**
  * Sample one or more realized variant surfaces onto a fixed master topology to
  * build a compact sparse Mode-B shape basis bank `B_k` (#5154).
@@ -74,12 +71,12 @@ export function sampleHumanModeBBasis(
     const locate:
       | ReturnType<typeof prepareLocateHumanSkinPoint>
       | undefined = direct
-      ? undefined
-      : prepareLocateHumanSkinPoint({
-          coordinates: variant.coordinates,
-          owners: variant.owners,
-          indices: variant.indices,
-        });
+        ? undefined
+        : prepareLocateHumanSkinPoint({
+            coordinates: variant.coordinates,
+            owners: variant.owners,
+            indices: variant.indices,
+          });
 
     const movedIndices: number[] = [];
     const movedDeltas: number[] = [];
@@ -135,9 +132,15 @@ export function sampleHumanModeBBasis(
         const nextFrame: IAutoMovieHumanSegmentFrame | undefined =
           variant.frames.get(name);
         if (nextFrame === undefined) continue;
-        const jx: number = (nextFrame.origin[0] - baseFrame.origin[0]) * invStep;
-        const jy: number = (nextFrame.origin[1] - baseFrame.origin[1]) * invStep;
-        const jz: number = (nextFrame.origin[2] - baseFrame.origin[2]) * invStep;
+        const jx: number = (nextFrame.origin[0] -
+          baseFrame.origin[0]) *
+          invStep;
+        const jy: number = (nextFrame.origin[1] -
+          baseFrame.origin[1]) *
+          invStep;
+        const jz: number = (nextFrame.origin[2] -
+          baseFrame.origin[2]) *
+          invStep;
         if (jx === 0 && jy === 0 && jz === 0) continue;
         jointDeltas ??= new Map();
         jointDeltas.set(name, [jx, jy, jz]);
@@ -154,6 +157,9 @@ export function sampleHumanModeBBasis(
 
   return { vertexCount, entries };
 }
+
+/** Default sparse delta cutoff in metres, matching MPFB2's 0.01 mm floor. */
+const DEFAULT_SHIFT_THRESHOLD_M: number = 1e-5;
 
 function hasIdenticalMaterialLayout(
   master: IHumanModeAMaster,

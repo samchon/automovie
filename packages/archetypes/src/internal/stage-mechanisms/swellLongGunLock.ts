@@ -23,5 +23,9 @@ import { pipeFrontLongGunLock } from "./pipeFrontLongGunLock";
 export function swellLongGunLock(d: LongGunLockDrawn): number {
   const breech: number = d.length! - d.barrel!;
   const front: number = pipeFrontLongGunLock(d);
-  return front - ((LONG_GUN_LOCK_PIPES - 1) * (front - breech)) / LONG_GUN_LOCK_PIPES;
+  return front -
+    ((LONG_GUN_LOCK_PIPES -
+    1) *
+    (front -
+    breech)) / LONG_GUN_LOCK_PIPES;
 }

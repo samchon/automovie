@@ -1,6 +1,10 @@
 import type { AutoMovieCoreGarmentBudget } from "@automovie/core";
 import type {
-  IAutoMovieError, IAutoMovieGarmentHistory, IAutoMovieGarmentTopology, IAutoMovieResult, IAutoMovieVector3,
+  IAutoMovieError,
+  IAutoMovieGarmentHistory,
+  IAutoMovieGarmentTopology,
+  IAutoMovieResult,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 
 import type { ICurvedTrack } from "../internal/garment-history/ICurvedTrack";
@@ -33,7 +37,9 @@ export namespace AutoMovieMotionGarmentPose {
     readonly boundaries: readonly IBoundary[];
     readonly limit: AutoMovieCoreGarmentBudget.ICost;
     /** Called once per visited boundary, in time order. */
-    readonly fit: (boundary: IBoundary) => IAutoMovieResult<IFit, IAutoMovieError, null>;
+    readonly fit: (
+      boundary: IBoundary,
+    ) => IAutoMovieResult<IFit, IAutoMovieError, null>;
     /**
      * Admit the entire linear interval against the performed pose, including
      * coverage, seam and clearance requirements. Return a finding if a new
@@ -78,7 +84,9 @@ export namespace AutoMovieMotionGarmentPose {
   }
 
   /** Compile support motion before fitting the fixed shape once at entry. */
-  export function carry(track: ICarry): IAutoMovieResult<ICarried, IAutoMovieError, null> {
+  export function carry(
+    track: ICarry,
+  ): IAutoMovieResult<ICarried, IAutoMovieError, null> {
     return prepareGarmentCarry(track);
   }
 }

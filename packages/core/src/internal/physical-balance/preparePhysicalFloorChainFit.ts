@@ -15,7 +15,9 @@ import type { PhysicalFloorChainFitMeasure } from "./PhysicalFloorChainFitMeasur
 
 export function preparePhysicalFloorChainFit(
   input: AutoMovieCorePhysicalFloorChainTarget.FixedInput,
-  minimum?: (poses: Readonly<Record<string, IAutoMovieRigidTransform>>) => number,
+  minimum?: (
+    poses: Readonly<Record<string, IAutoMovieRigidTransform>>,
+  ) => number,
 ): IPhysicalFloorChainFit {
   const invalid: string | undefined =
     input.iterations < 1 ||
@@ -102,7 +104,9 @@ export function preparePhysicalFloorChainFit(
   return {
     solve: fit,
     residual: (moment, clearance) => {
-      const absent = [endpointBone, ...(clearance === undefined ? input.contacts : []), ...floorPoints.map(({ bone }) => bone)]
+      const absent = [endpointBone, ...(clearance === undefined ? input.contacts : []), ...floorPoints.map((
+        { bone },
+      ) => bone)]
         .find((bone) => !Object.hasOwn(moment.targets, bone));
       if (absent !== undefined)
         return rejected(`The floor chain has no target pose for ${absent}.`).residual(moment);
@@ -152,7 +156,9 @@ export function preparePhysicalFloorChainFit(
       measuredClearance?: number,
     ): number[] => {
       const endpoint: IAutoMovieVector3 = placeEndpoint(poses[endpointBone]!);
-      const clearance: number = measuredClearance ?? (lowest(poses) - moment.floor);
+      const clearance: number = measuredClearance ??
+        (lowest(poses) -
+        moment.floor);
       const floor: number =
         !floorLowerBound || activeFloor === true
           ? clearance

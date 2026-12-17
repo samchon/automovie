@@ -22,7 +22,11 @@ export function integrate(
   const result: IRadialIntegral = { integral: 0, gradient: [0, 0] };
   if (q0 <= 0 || polygon.length < 3) return result;
   const support2: number = radius2 * q0;
-  const exterior: number = (radius2 * powBinary64(q0, power + 1)) / (2 * (power + 1));
+  const exterior: number = (radius2 *
+    powBinary64(q0, power + 1)) /
+    (2 *
+    (power +
+    1));
   for (let i: number = 0; i < polygon.length; ++i) {
     const original: Point = polygon[i]!;
     const next: Point = polygon[(i + 1) % polygon.length]!;

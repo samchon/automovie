@@ -32,7 +32,9 @@ export function resampleProductionAudio(
   // stretches the kernel and reduces its gain by the same factor.
   const scale: number = Math.min(1, to / from) * 0.9;
   const reach: number = Math.ceil(RESAMPLE_ZERO_CROSSINGS / scale);
-  const density: number = (RESAMPLE_KERNEL.length - 1) / RESAMPLE_ZERO_CROSSINGS;
+  const density: number = (RESAMPLE_KERNEL.length -
+    1) /
+    RESAMPLE_ZERO_CROSSINGS;
 
   /** Linearly interpolate within the windowed sinc's open support. */
   function kernelWeight(distance: number): number {

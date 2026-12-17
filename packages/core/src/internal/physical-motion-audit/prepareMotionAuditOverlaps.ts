@@ -65,7 +65,10 @@ export function prepareMotionAuditOverlaps(
         a.owner.overlapTolerance,
         b.owner.overlapTolerance,
       );
-      if (receipt && -receipt.separation - a.compression - b.compression > limit)
+      if (
+        receipt &&
+        -receipt.separation - a.compression - b.compression > limit
+      )
         findings.push({
           time: t,
           body: a.owner.id,

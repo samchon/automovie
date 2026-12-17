@@ -48,7 +48,8 @@ export function prepare<Instant extends string>(
     start,
     props.velocity,
   );
-  if (!tether.success && tether.value === null) return { ...tether, value: null };
+  if (!tether.success && tether.value === null)
+    return { ...tether, value: null };
   const prepared: IPrepareHumanFlightTetherTether = tether.value!;
   const { taut, lowest }: IAutoMovieMotionHumanFlightTethered = prepared.measure;
   let duration: number = Math.min(end - start, prepared.limit ?? Infinity);
@@ -108,7 +109,8 @@ export function prepare<Instant extends string>(
     };
   }
   const through = start + duration;
-  if (refused !== undefined && through <= start) return { ...refused, value: null };
+  if (refused !== undefined && through <= start)
+    return { ...refused, value: null };
   const value = prepareHumanPart({
     tracks: [{
       type: "posture", name: `flightTether:${start}:${end}`, slot: 0,

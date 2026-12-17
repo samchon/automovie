@@ -34,7 +34,11 @@ export function humanApertureSeamDrawn(
   }
   const warnings: IAutoMovieGeometryError[] = [];
   const drawn: IAutoMovieHumanApertureSpan.IPoint[] = [];
-  function sample(chain: IAutoMovieLoftChain, s: number, t: number): ReturnType<typeof AutoMovieCoreLoftPoint.point> {
+  function sample(
+    chain: IAutoMovieLoftChain,
+    s: number,
+    t: number,
+  ): ReturnType<typeof AutoMovieCoreLoftPoint.point> {
     const result: ReturnType<typeof AutoMovieCoreLoftPoint.point> = AutoMovieCoreLoftPoint.point(
       chain,
       s,

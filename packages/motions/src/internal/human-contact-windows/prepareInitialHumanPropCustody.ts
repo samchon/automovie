@@ -23,11 +23,15 @@ export function prepareInitialHumanPropCustody(
   if (!mounts.success) diagnostics.push(...mounts.errors);
   const props: readonly IAutoMovieMotionHumanProp[] = mounts.value;
   const holds: Map<string, readonly IHeld[]> = new Map();
-  if (!props.some(({ held }: IAutoMovieMotionHumanProp): boolean => held !== undefined))
+  if (
+    !props.some(({ held }: IAutoMovieMotionHumanProp): boolean => held !== undefined)
+  )
     return { props, holds, diagnostics };
   const people: ReadonlyMap<string, IAutoMovieMotionHumanPerformer> = new Map(
     input.performers.map(
-      (performer: IAutoMovieMotionHumanPerformer): [string, IAutoMovieMotionHumanPerformer] =>
+      (
+        performer: IAutoMovieMotionHumanPerformer,
+      ): [string, IAutoMovieMotionHumanPerformer] =>
         [performer.subject, performer],
     ),
   );

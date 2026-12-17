@@ -9,7 +9,10 @@ import { BEARING as HUMAN_SUPPORT_STEP_PLANTS_BEARING } from "../human-support-s
 /**
  * Require a rise within the walked step's bearing interval.
  */
-export function admitRise(rise: number, onto: string | undefined): IAutoMovieResult<undefined, IAutoMovieMotionError, null> {
+export function admitRise(
+  rise: number,
+  onto: string | undefined,
+): IAutoMovieResult<undefined, IAutoMovieMotionError, null> {
   if (Math.abs(rise) > HUMAN_SUPPORT_STEP_PLANTS_BEARING)
     return refuseHumanMotion({
       kind: "base",

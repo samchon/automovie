@@ -9,7 +9,9 @@ import {
 import type { IEvaluateProps } from "./IEvaluateProps";
 import { rankRenderTargetPasses } from "./rankRenderTargetPasses";
 
-export function evaluateRenderTargetBudget(props: IEvaluateProps): IAutoMovieRenderFinding {
+export function evaluateRenderTargetBudget(
+  props: IEvaluateProps,
+): IAutoMovieRenderFinding {
   const {
     metric,
     inventory,

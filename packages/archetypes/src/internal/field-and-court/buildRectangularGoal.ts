@@ -14,7 +14,11 @@ import { postsGoalBuild } from "./postsGoalBuild";
  * @param d The drawn dimensions.
  * @param round Whether the frame uses pipes.
  */
-export function buildRectangularGoal(builder: FieldGoalBuilder, d: FieldGoalDrawn, round: boolean): void {
+export function buildRectangularGoal(
+  builder: FieldGoalBuilder,
+  d: FieldGoalDrawn,
+  round: boolean,
+): void {
   const half: number = d.width! / 2;
   const height: number = d.height!;
   const bar: number = d.bar!;

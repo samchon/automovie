@@ -18,7 +18,9 @@ import type { IHumanProbeWall } from "./IHumanProbeWall";
  * section, read every millimetre over the family's domain. A family that
  * spaces its phases by turn takes at least as many phases.
  */
-export function prepareHumanProbeWall(family: IAutoMovieHumanConicLoft.IFamily): IHumanProbeWall {
+export function prepareHumanProbeWall(
+  family: IAutoMovieHumanConicLoft.IFamily,
+): IHumanProbeWall {
   const axis: IAutoMovieViewAxis.IAxis = humanConicLoftAxis(family);
   const read: (station: number) => number[] =
     humanConicLoftReader(family);

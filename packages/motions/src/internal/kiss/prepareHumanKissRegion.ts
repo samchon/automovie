@@ -39,7 +39,8 @@ export function prepareHumanKissRegion(
       ? HUMAN_KISS_TURN
       : -HUMAN_KISS_TURN
     : 0;
-  if (p.handRole !== undefined) return prepareHumanKissHand(context, hold, turn);
+  if (p.handRole !== undefined)
+    return prepareHumanKissHand(context, hold, turn);
   const target: IAutoMovieMotionFrameTarget = {
     type: "site",
     entity: p.partner,
@@ -83,23 +84,31 @@ export function prepareHumanKissRegion(
     target,
     align: "contact",
   };
-  const head: IAutoMovieMotionHumanAuthoring.IPartOutcome = prepareHumanOperand(context, phases, "trunkHead", {
-    type: "trunkHead",
-    props: {
-      goal,
-      start: "start",
-      time: "contact",
-      holdEnd: "part",
-      end: "end",
-      lean: true,
-      recourse,
-      ...(turn === 0 ? {} : { turn }),
+  const head: IAutoMovieMotionHumanAuthoring.IPartOutcome = prepareHumanOperand(
+    context,
+    phases,
+    "trunkHead",
+    {
+      type: "trunkHead",
+      props: {
+        goal,
+        start: "start",
+        time: "contact",
+        holdEnd: "part",
+        end: "end",
+        lean: true,
+        recourse,
+        ...(turn === 0 ? {} : { turn }),
+      },
     },
-  }, 0);
+    0,
+  );
   if ("success" in head && !head.success) return withContactWarnings({
     ...head,
     value: null,
-    errors: head.errors.map((error: IAutoMovieMotionError): IAutoMovieMotionError => kissRegionRefusal(error, p.region)),
+    errors: head.errors.map((
+      error: IAutoMovieMotionError,
+    ): IAutoMovieMotionError => kissRegionRefusal(error, p.region)),
   }, origin, destination, clock);
   return withContactWarnings(
     {

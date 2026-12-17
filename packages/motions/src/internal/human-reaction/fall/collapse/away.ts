@@ -18,7 +18,8 @@ import { withContactWarnings } from "../../../partner-contact/withContactWarning
 export function away(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanCollapse.IParams>,
 ): IAutoMovieResult<AutoMovieHumanSide, IAutoMovieMotionError, null> {
-  if (context.params.target === undefined) return { success: true, value: "left" };
+  if (context.params.target === undefined)
+    return { success: true, value: "left" };
   const target: ReturnType<typeof AutoMovieMotionHumanFrame.of> =
     AutoMovieMotionHumanFrame.of(context, { target: context.params.target });
   if (!target.success) return target;

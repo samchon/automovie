@@ -13,7 +13,11 @@ import { refuseRecoveryAdmission } from "../operation-results/refuseRecoveryAdmi
 export function createRecoveryChartLeafControls(
   input: IAutoMovieRecoveryChartLeafControls.IInput,
 ): IAutoMovieResult<IAutoMovieRecoveryChartLeafControls.IResult, IAutoMovieRecoveryError.IAdmission, null> {
-  function refuse(path: string, value: unknown, reason: string): IAutoMovieResult.IFailure<null, IAutoMovieRecoveryError.IAdmission> {
+  function refuse(
+    path: string,
+    value: unknown,
+    reason: string,
+  ): IAutoMovieResult.IFailure<null, IAutoMovieRecoveryError.IAdmission> {
     return refuseRecoveryAdmission(
       path,
       value,
@@ -175,7 +179,9 @@ export function createRecoveryChartLeafControls(
           return refuse("$input.maxControls", { required: controls, limit: input.maxControls }, "Leaf coefficient assembly exceeds maxControls");
       }
   // Each distinct interval has two handles, and each leaf has four interior controls.
-  const required: number = controls + 2 * intervalCount + 4 * input.leaves.length;
+  const required: number = controls +
+    2 * intervalCount +
+    4 * input.leaves.length;
   if (required > input.maxControls)
     return refuse("$input.maxControls", { required, limit: input.maxControls }, "Leaf coefficient assembly exceeds maxControls");
   const edges: IAutoMovieRecoveryChartLeafControls.IResult["edges"] = [];

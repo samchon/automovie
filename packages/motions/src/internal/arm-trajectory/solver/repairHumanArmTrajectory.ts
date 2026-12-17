@@ -104,7 +104,11 @@ export function repairHumanArmTrajectory(
       ? startEval.failing
       : startEval.placementFailing;
     for (const mode of modes) {
-      if (startEval === initialEvaluation && (fullAttempted || attempted.has(mode)))
+      if (
+        startEval === initialEvaluation &&
+        (fullAttempted ||
+        attempted.has(mode))
+      )
         continue;
       const windows: IWindow[] = [];
       if (mode === "span") {
@@ -288,7 +292,8 @@ export function repairHumanArmTrajectory(
     }
     if (spanWindows.length > 0) {
       const candidateX: number[][][] = trajectory.read.x.map(
-        (arm: number[][]): number[][] => arm.map((q: number[]): number[] => [...q]),
+        (arm: number[][]): number[][] =>
+          arm.map((q: number[]): number[] => [...q]),
       );
       const changed: boolean[] = new Array<boolean>(fine.n).fill(false);
       let anyImproved: boolean = false;
@@ -391,7 +396,10 @@ export function repairHumanArmTrajectory(
         for (const arc of candidates()) {
           // A detour changes the interior of one or more spans. The seed
           // already owns both endpoint placements and any untouched joins.
-          const laid: boolean[] | undefined = readHumanArmTrajectoryChanges(seed, arc);
+          const laid: boolean[] | undefined = readHumanArmTrajectoryChanges(
+            seed,
+            arc,
+          );
           const ev: IEvaluation = laid === undefined
             ? evalLocal(arc)
             : laid.some(Boolean)
@@ -445,12 +453,23 @@ export function repairHumanArmTrajectory(
                   ? seed
                   : undefined;
             if (primarySeed !== undefined) {
-              const optimiseSpan = prepareOptimise(local, undefined, undefined, false, evalLocal);
+              const optimiseSpan = prepareOptimise(
+                local,
+                undefined,
+                undefined,
+                false,
+                evalLocal,
+              );
               const tried = optimiseSpan(
-                primarySeed, undefined, undefined,
+                primarySeed,
+                undefined,
+                undefined,
                 primarySeed === seed ? seedEval : first!.evaluation,
               );
-              if (tried.evaluation.worst.value <= HUMAN_ARM_TRAJECTORY_TOLERANCE) {
+              if (
+                tried.evaluation.worst.value <=
+                HUMAN_ARM_TRAJECTORY_TOLERANCE
+              ) {
                 chosen = tried.x;
               } else {
                 quadratic ??= tried.quadratic;
@@ -461,20 +480,31 @@ export function repairHumanArmTrajectory(
                   (fallback.clearance <= HUMAN_ARM_TRAJECTORY_TOLERANCE ||
                     fallback.clearance < baseSpanClearance + 5)
                 ) {
-                  const tried2 = optimiseSpan(fallback.arc, undefined, undefined, fallback.evaluation);
-                  if (tried2.evaluation.worst.value <= HUMAN_ARM_TRAJECTORY_TOLERANCE) {
+                  const tried2 = optimiseSpan(
+                    fallback.arc,
+                    undefined,
+                    undefined,
+                    fallback.evaluation,
+                  );
+                  if (
+                    tried2.evaluation.worst.value <=
+                    HUMAN_ARM_TRAJECTORY_TOLERANCE
+                  ) {
                     chosen = tried2.x;
                   } else if (
-                    tried.evaluation.placement.value <= HUMAN_ARM_TRAJECTORY_TOLERANCE
+                    tried.evaluation.placement.value <=
+                      HUMAN_ARM_TRAJECTORY_TOLERANCE
                   ) {
                     chosen = tried.x;
                   } else if (
-                    tried2.evaluation.placement.value <= HUMAN_ARM_TRAJECTORY_TOLERANCE
+                    tried2.evaluation.placement.value <=
+                      HUMAN_ARM_TRAJECTORY_TOLERANCE
                   ) {
                     chosen = tried2.x;
                   }
                 } else if (
-                  tried.evaluation.placement.value <= HUMAN_ARM_TRAJECTORY_TOLERANCE
+                  tried.evaluation.placement.value <=
+                    HUMAN_ARM_TRAJECTORY_TOLERANCE
                 ) {
                   chosen = tried.x;
                 }

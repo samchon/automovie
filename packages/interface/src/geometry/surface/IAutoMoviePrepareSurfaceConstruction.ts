@@ -1,7 +1,7 @@
-import type { IAutoMovieSurfaceConstruction } from "./IAutoMovieSurfaceConstruction";
 import type { IAutoMovieSurfaceCurveRig } from "../curve/IAutoMovieSurfaceCurveRig";
-import type { IAutoMovieSurfaceNetwork } from "./IAutoMovieSurfaceNetwork";
 import type { IAutoMovieSweepRig } from "../sweep/IAutoMovieSweepRig";
+import type { IAutoMovieSurfaceConstruction } from "./IAutoMovieSurfaceConstruction";
+import type { IAutoMovieSurfaceNetwork } from "./IAutoMovieSurfaceNetwork";
 
 /**
  * Registration inputs for a one-use snapshot of the network's actual

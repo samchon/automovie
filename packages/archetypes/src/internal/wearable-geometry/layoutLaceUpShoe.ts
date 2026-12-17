@@ -15,11 +15,25 @@ export function layoutLaceUpShoe(
 ): AutoMovieArchetype.IAdmission<ILaceUpShoeLayout> {
   const errors: IAutoMovieArchetypeError[] = [];
   const draw = new AutoMovieArchetypeDrawSession<Shoe.Dimension>(
-    "laceUpShoe", { width: "m", length: "m" }, seed, params, errors,
+    "laceUpShoe",
+    { width: "m", length: "m" },
+    seed,
+    params,
+    errors,
   );
   const { length, width } = draw.dimensions({
-    length: AutoMovieArchetypeBand.metres(0.27, 0.31, "Coarse stage shoe footprint", true),
-    width: AutoMovieArchetypeBand.metres(0.104, 0.126, "Coarse stage shoe footprint", true),
+    length: AutoMovieArchetypeBand.metres(
+      0.27,
+      0.31,
+      "Coarse stage shoe footprint",
+      true,
+    ),
+    width: AutoMovieArchetypeBand.metres(
+      0.104,
+      0.126,
+      "Coarse stage shoe footprint",
+      true,
+    ),
   });
   if (errors.length > 0) return refusedArchetypeConstruction(errors);
   const xScale: number = width / 0.115;
@@ -31,7 +45,11 @@ export function layoutLaceUpShoe(
   return {
     success: true,
     value: {
-      draw, xScale, zScale, y, metal,
+      draw,
+      xScale,
+      zScale,
+      y,
+      metal,
       eyelets: {
         laceLeft: AutoMovieCoreVector3.create(x, y + metal, z),
         laceRight: AutoMovieCoreVector3.create(-x, y + metal, z),

@@ -28,7 +28,9 @@ export function prepareHumanArmSweepBound(
   // toward +infinity. A rounding tie must never skip contact.
   function upper(value: number): number {
     if (value === 0) return 0;
-    return value < Number.MAX_VALUE ? AutoMovieCoreMath.adjacentFloat64(value, true) : Infinity;
+    return value < Number.MAX_VALUE
+      ? AutoMovieCoreMath.adjacentFloat64(value, true)
+      : Infinity;
   }
   // An obstacle may first clear the arm late in the interval. Other
   // fixed obstacles can still reuse any chord already measured here.

@@ -14,5 +14,6 @@ export function observeHumanReach<T>(
   time: number,
   target?: (rotation: IAutoMovieQuaternion) => void,
 ): IAutoMovieResult<T, IAutoMovieMotionError, null> {
-  return read.observe?.(posture, time, target) ?? { success: true, value: read(posture, time) };
+  return read.observe?.(posture, time, target) ??
+    { success: true, value: read(posture, time) };
 }

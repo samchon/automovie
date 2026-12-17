@@ -12,7 +12,11 @@ export function matchInstant(
   actual: number | undefined,
   expected: number | undefined,
 ): IAutoMovieResult<undefined, IAutoMovieMotionError, null> {
-  if (actual !== undefined && expected !== undefined && sameInstant(actual, expected))
+  if (
+    actual !== undefined &&
+    expected !== undefined &&
+    sameInstant(actual, expected)
+  )
     return { success: true, value: undefined };
   return refuseHumanMotion({
     kind: "parameter",

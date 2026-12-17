@@ -41,7 +41,9 @@ export function prepareReferenceBoardBindings(
     const read: ReturnType<typeof prepareHumanBoardSites> = prepareHumanBoardSites(board, "frontBinding", "rearBinding", missing);
     if (read === undefined)
       return (t: number): IAutoMovieMotionHumanFrame.IBindingResult =>
-        humanValidationFailure(context, missing.map((site: string): IHumanMotionAbortProps => ({
+        humanValidationFailure(context, missing.map((
+          site: string,
+        ): IHumanMotionAbortProps => ({
           kind: "affordance",
           axis: `board.${site}`,
           value: props.board,
@@ -49,7 +51,8 @@ export function prepareReferenceBoardBindings(
           fix: `use a board with a ${site} site`,
         })), t);
     const entry: ReturnType<typeof read> = read(offset);
-    if (!entry.success) return (): IAutoMovieMotionHumanFrame.IBindingResult => entry;
+    if (!entry.success)
+      return (): IAutoMovieMotionHumanFrame.IBindingResult => entry;
     const feet: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
       context.entry.feet.left.ankle,
       context.entry.feet.right.ankle,

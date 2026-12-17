@@ -43,10 +43,16 @@ export function prepareOwnedSectionJet(
   const other: ReturnType<typeof otherJet> = otherJet(mixed, station);
   if (!other.success || (w[0] === 0 && w[2] === 0 && w[3] === 0)) return other;
   const native: ReturnType<typeof nativeJet> = nativeJet(mixed, station);
-  return withSectionReading(native, (on: IAutoMovieLoftSectionNative.Reader<IAutoMovieLoftSectionJet>) =>
-    withSectionReading(other, (off: IAutoMovieLoftSectionNative.Reader<IAutoMovieLoftSectionJet>) => ({
+  return withSectionReading(native, (
+    on: IAutoMovieLoftSectionNative.Reader<IAutoMovieLoftSectionJet>,
+  ) =>
+    withSectionReading(other, (
+      off: IAutoMovieLoftSectionNative.Reader<IAutoMovieLoftSectionJet>,
+    ) => ({
       success: true,
-      value: (phi: number): IAutoMovieResult<IAutoMovieLoftSectionJet, IAutoMovieGeometryError, null> =>
+      value: (
+        phi: number,
+      ): IAutoMovieResult<IAutoMovieLoftSectionJet, IAutoMovieGeometryError, null> =>
         withSectionReading(on(phi), (a: IAutoMovieLoftSectionJet) =>
           withSectionReading(off(phi), (b: IAutoMovieLoftSectionJet) => ({
             success: true,

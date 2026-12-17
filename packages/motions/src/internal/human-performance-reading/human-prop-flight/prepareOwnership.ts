@@ -40,7 +40,10 @@ export function prepareOwnership(
     state.grips ?? collectHumanGrips(self, prop.subject, prop);
   const handover: Handover = prepareHandover(grips);
   const history: readonly IFlightOwnership[] = launches.map(
-    ({ time, launch: published }: ILaunched, index: number): IFlightOwnership => {
+    (
+      { time, launch: published }: ILaunched,
+      index: number,
+    ): IFlightOwnership => {
       const supersededAt: number | undefined = handover(
         time,
         launches[index + 1]?.time,

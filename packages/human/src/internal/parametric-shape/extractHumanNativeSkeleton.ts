@@ -4,10 +4,9 @@ import type {
 } from "@automovie/interface";
 
 import { measureHumanShoulderReach } from "../native-body/native-scaling/measureHumanShoulderReach";
-import type { IHumanNativeSkeletonReference } from "./IHumanNativeSkeletonReference";
 import type { IHumanNativeShapeProvider } from "./IHumanNativeShapeProvider";
+import type { IHumanNativeSkeletonReference } from "./IHumanNativeSkeletonReference";
 import type { IHumanNativeSkeletonRest } from "./IHumanNativeSkeletonRest";
-
 import { prepareHumanNativeWall } from "./prepareHumanNativeWall";
 
 /** Extract bone frames. Supply a reference to include wall-driven eye and ear placement. */

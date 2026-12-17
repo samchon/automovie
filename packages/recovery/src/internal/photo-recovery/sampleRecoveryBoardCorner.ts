@@ -1,4 +1,7 @@
-import type { AutoMovieVector2Tuple, IAutoMovieRecoveryMapPose } from "@automovie/interface";
+import type {
+  AutoMovieVector2Tuple,
+  IAutoMovieRecoveryMapPose,
+} from "@automovie/interface";
 
 import { transformRecoveryMapPoint } from "../camera-calibration/transformRecoveryMapPoint";
 import type { IRecoveryPhotoBoardRay } from "./IRecoveryPhotoBoardRay";
@@ -11,7 +14,11 @@ export function sampleRecoveryBoardCorner(
   pose: IAutoMovieRecoveryMapPose,
   lens: IRecoveryPhotoLens,
 ): IRecoveryPhotoBoardRay | null {
-  const { rotated, camera } = transformRecoveryMapPoint(pose, [site[0], site[1], 0]);
+  const { rotated, camera } = transformRecoveryMapPoint(pose, [
+    site[0],
+    site[1],
+    0,
+  ]);
   const depth: number = camera[2];
   if (!(depth > 0 && Number.isFinite(depth))) return null;
   const x: number = camera[0] / depth;

@@ -162,7 +162,10 @@ export namespace IAutoMovieViewerInspectorScene {
     labels(placed: ILabels): void;
 
     /** Report a draw failure and clear it on the next successful draw. */
-    error(message: string | null, findings?: readonly IAutoMovieCaptureAdmissionError[]): void;
+    error(
+      message: string | null,
+      findings?: readonly IAutoMovieCaptureAdmissionError[],
+    ): void;
 
     /**
      * Findings and coverage of a painted production sample when the subject

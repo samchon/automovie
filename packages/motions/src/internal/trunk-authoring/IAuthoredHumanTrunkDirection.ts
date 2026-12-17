@@ -15,5 +15,8 @@ export interface IAuthoredHumanTrunkDirection {
    * The azimuth of the direction on a posture at a second, degrees about +Y
    * from the posture's facing, positive toward the performer's left.
    */
-  azimuth: (posture: IAutoMovieMotionHumanPosture, t: number) => IAutoMovieResult<number, IAutoMovieMotionError, null>;
+  azimuth: (
+    posture: IAutoMovieMotionHumanPosture,
+    t: number,
+  ) => IAutoMovieResult<number, IAutoMovieMotionError, null>;
 }

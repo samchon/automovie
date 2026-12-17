@@ -15,7 +15,9 @@ export function compileWorkLoadCarry(
         type: "human",
         timing: { type: "supported", index: 0 },
         base,
-        parts: [{ type: "input", operation: "custodyShare", index: share, over: [0] }],
+        parts: [
+          { type: "input", operation: "custodyShare", index: share, over: [0] },
+        ],
         policy: {
           decisive: "carried",
           family: "carryWorkLoad",

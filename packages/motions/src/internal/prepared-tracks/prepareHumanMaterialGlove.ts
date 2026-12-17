@@ -82,14 +82,22 @@ export function prepareHumanMaterialGlove<Instant extends string>(
       reason: "glove insertion requires both feet planted on the floor",
       fix: "enter from a stationary standing base",
     });
-  if (entry.holds[side] !== undefined || props.direction === "off" || props.held !== undefined)
+  if (
+    entry.holds[side] !== undefined ||
+    props.direction === "off" ||
+    props.held !== undefined
+  )
     return refuse("limb", limb, "don the glove with a free hand and the holder already placed");
   if (offset < 0 || offset + end > material.end)
     return refuse("times", end, "place the entire glove insertion inside the prepared film span", offset + end);
 
   const domain: IAutoMovieMotionHumanProp.ISoftDomain | undefined =
     context.prop(props.garment).prop.soft;
-  if (domain === undefined || "lattice" in domain || domain.rims?.[props.opening] === undefined)
+  if (
+    domain === undefined ||
+    "lattice" in domain ||
+    domain.rims?.[props.opening] === undefined
+  )
     return refuse("opening", props.opening, "name a cuff on the glove's indexed cloth");
   const marker: number = domain.rims[props.opening]!;
   if (!domain.anchors.some(({ particle, binding }): boolean =>
@@ -111,7 +119,12 @@ export function prepareHumanMaterialGlove<Instant extends string>(
     return refuse("opening", marker, "the glove needs one connected fabric chamber with the cuff as its sole opening");
   const times: Set<number> = new Set([0, ready, opening, clear, end]);
   const step: number = domain.solver.fixedStepDuration;
-  for (let k: number = Math.floor(offset / step) + 1; k * step < offset + end; ++k)
+  for (
+    let k: number = Math.floor(offset / step) +
+    1;
+    k * step < offset + end;
+    ++k
+  )
     if (k * step > offset) times.add(k * step - offset);
   const samples: IHumanGloveMaterialKey[] = [...times].sort((a, b) => a - b).map(
     (time: number): IHumanGloveMaterialKey => {
@@ -188,7 +201,8 @@ export function prepareHumanMaterialGlove<Instant extends string>(
         // At ready the reader selects the following segment. Hold the
         // exact ROM boundary instead of extrapolating the approach's
         // rounded endpoint throughout insertion.
-        if (ready < end) angles.push({ type: "stop", time: end, value: target });
+        if (ready < end)
+          angles.push({ type: "stop", time: end, value: target });
         return prepareHumanJointTrack({
           bone,
           start: 0,
@@ -244,9 +258,16 @@ export function prepareHumanMaterialGlove<Instant extends string>(
       lastCuff = Math.max(lastCuff, points[index]!.z);
     }
   }
-  if (firstCuff < -AutoMovieCoreFilmTolerance.SITE || lastCuff > AutoMovieCoreFilmTolerance.SITE)
+  if (
+    firstCuff < -AutoMovieCoreFilmTolerance.SITE ||
+    lastCuff > AutoMovieCoreFilmTolerance.SITE
+  )
     return finish(refuse("opening", lastCuff - firstCuff, "keep the flexing cuff within one passage plane", offset + opening, measured.centre));
-  if (stalls !== undefined && (context.beneath?.some((part): boolean => part.tracks.length !== 0) ?? false))
+  if (
+    stalls !== undefined &&
+    (context.beneath?.some((part): boolean => part.tracks.length !== 0) ??
+    false)
+  )
     return finish(refuse("opening", props.opening, "keep the body under a named-stall passage stationary"));
   const assignedRead = stalls === undefined
     ? undefined
@@ -273,8 +294,11 @@ export function prepareHumanMaterialGlove<Instant extends string>(
     : undefined;
   if (clothRead?.success === false) return finish(clothRead);
   warnings.push(...(clothRead?.warnings ?? []));
-  const rear: number = firstCuff - Math.max(...lengths) - 2 * AutoMovieCoreFilmTolerance.SITE;
-  const inside: number = lastCuff - Math.min(...lengths) + 2 * AutoMovieCoreFilmTolerance.SITE;
+  const rear: number = firstCuff -
+    Math.max(...lengths) -
+    2 * AutoMovieCoreFilmTolerance.SITE;
+  const inside: number = lastCuff - Math.min(...lengths) +
+    2 * AutoMovieCoreFilmTolerance.SITE;
   const outline: IAutoMovieVector3[] = rim.map(project);
   const widths: number[] = (["x", "y"] as const).map((coordinate): number => {
     const values: number[] = outline.map((point): number => point[coordinate]);
@@ -336,7 +360,9 @@ export function prepareHumanMaterialGlove<Instant extends string>(
       { time: opening, depth: 0 },
       { time: clear, depth },
     ];
-    const keys: IHumanLimbKey[] = [initial, ...targets.map(({ time, depth }): IHumanLimbKey => ({
+    const keys: IHumanLimbKey[] = [initial, ...targets.map((
+      { time, depth },
+    ): IHumanLimbKey => ({
       type: time === opening ? "pass" : "stop", time, pose: entry.pose,
       goal: {
         point: vector.subtract(vector.addScaled(measured.centre, axis, depth), handOffset),
@@ -358,7 +384,9 @@ export function prepareHumanMaterialGlove<Instant extends string>(
       );
       warnings.push(...(prepared.warnings ?? []));
       if (!prepared.success) {
-        if (prepared.errors.some((error: IAutoMovieMotionError): boolean => error.kind !== "reach"))
+        if (
+          prepared.errors.some((error: IAutoMovieMotionError): boolean => error.kind !== "reach")
+        )
           return { ...prepared, warnings };
         unreachable ??= prepared.errors;
         continue;
@@ -386,7 +414,8 @@ export function prepareHumanMaterialGlove<Instant extends string>(
         );
         const miss: number = vector.length(project(point));
         if (miss > AutoMovieCoreFilmTolerance.SITE) {
-          blockedStall ??= refuse("opening", miss, "land the palm centre on the measured cuff at the opening cue", offset + opening, point).errors;
+          blockedStall ??=
+            refuse("opening", miss, "land the palm centre on the measured cuff at the opening cue", offset + opening, point).errors;
           continue;
         }
         const outside: IAutoMovieMotionHumanPosture = read(ready);
@@ -397,12 +426,14 @@ export function prepareHumanMaterialGlove<Instant extends string>(
           if (!probe.digit) continue;
           const before = placeGloveProbe(outsideFrames, probe);
           if (probe.bounds(relative(before)).max.z >= firstCuff) {
-            blockedStall ??= refuse("opening", ready, "align the entire hand outside the material cuff before insertion", offset + ready, before.position).errors;
+            blockedStall ??=
+              refuse("opening", ready, "align the entire hand outside the material cuff before insertion", offset + ready, before.position).errors;
             continue insertion;
           }
           const after = placeGloveProbe(insideFrames, probe);
           if (probe.bounds(relative(after)).min.z <= lastCuff) {
-            blockedStall ??= refuse("opening", clear, "place the entire displayed hand past the material cuff at clear", offset + clear, after.position).errors;
+            blockedStall ??=
+              refuse("opening", clear, "place the entire displayed hand past the material cuff at clear", offset + clear, after.position).errors;
             continue insertion;
           }
         }
@@ -459,12 +490,15 @@ export function prepareHumanMaterialGlove<Instant extends string>(
       if (nearest === undefined || blocked.gap > nearest.gap) nearest = blocked;
     } catch (error) {
       if (!isHumanMotionAbort(error) || error.structural ||
-        (error.kind !== "reach" && (error.kind !== "affordance" || error.axis !== "opening")))
+        (error.kind !== "reach" &&
+          (error.kind !== "affordance" ||
+          error.axis !== "opening")))
         throw error;
       const errors: readonly IAutoMovieMotionError[] = error.findings?.map(
         ({ refusal, time, point }) => toHumanMotionError(refusal, time, point),
       ) ?? [error];
-      if (assigned !== undefined && error.kind === "affordance") blockedStall ??= errors;
+      if (assigned !== undefined && error.kind === "affordance")
+        blockedStall ??= errors;
       unreachable ??= errors;
     }
   }
@@ -478,7 +512,8 @@ export function prepareHumanMaterialGlove<Instant extends string>(
     ));
   }
   const errors = blockedPassage ?? blockedStall ?? unreachable;
-  if (errors !== undefined) return finish({ success: false, value: null, errors });
+  if (errors !== undefined)
+    return finish({ success: false, value: null, errors });
   return finish(
     refuse(
       "opening",

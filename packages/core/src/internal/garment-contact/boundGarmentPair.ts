@@ -9,12 +9,6 @@ import type { IGarmentDistance } from "./IGarmentDistance";
 import { garmentDistance } from "./garmentDistance";
 import { separateGarmentPair } from "./separateGarmentPair";
 
-function extent(motion: Contact.IMotion, face: readonly number[], offset: number): number {
-  const d = motion.vertexDeviations;
-  return d === undefined ? motion.deviation
-    : Math.max(d[face[0]! - offset]!, d[face[1]! - offset]!, d[face[2]! - offset]!);
-}
-
 /**
  * Interval inclusion as in Wang et al., A Large-scale Benchmark and an
  * Inclusion-based Algorithm for Continuous Collision Detection (2021).
@@ -33,9 +27,12 @@ export function boundGarmentPair(
   report: Contact.IReport,
 ): Contact.IReport {
   const ids: number[] = [...a, ...b];
-  const p: Vector[] = ids.map((i: number): Vector => readIndexedClothPoint(moment.position, i));
+  const p: Vector[] = ids.map((i: number): Vector =>
+    readIndexedClothPoint(moment.position, i),
+  );
   const v: Vector[] = ids.map((i: number, j: number): Vector =>
-    subtract(readIndexedClothPoint(moment.predicted, i), p[j]!));
+    subtract(readIndexedClothPoint(moment.predicted, i), p[j]!),
+  );
   const stationary: boolean = v.every((u: Vector): boolean =>
     u.x === v[0]!.x && u.y === v[0]!.y && u.z === v[0]!.z);
   // A triangle point is a convex combination. The same barycentric point
@@ -53,9 +50,16 @@ export function boundGarmentPair(
     from: number, to: number, time: number, hit: IGarmentDistance, overlap: boolean,
   ): Contact.IWitness {
     return {
-      kind: overlap ? "overlap" : "unresolved", pair: self ? "self" : "wearer",
-      clothFace, otherFace, from, to, time, gap: hit.distance - clearance,
-      edgeOn: hit.edgeOn, edge: hit.edge,
+      kind: overlap ? "overlap" : "unresolved",
+      pair: self ? "self" : "wearer",
+      clothFace,
+      otherFace,
+      from,
+      to,
+      time,
+      gap: hit.distance - clearance,
+      edgeOn: hit.edgeOn,
+      edge: hit.edge,
     };
   }
   function at(t: number): Vector[] {
@@ -68,11 +72,19 @@ export function boundGarmentPair(
     ++intervals;
     const mid: number = (from + to) / 2;
     const points: Vector[] = unresolved ?? at(mid);
-    if (unresolved === undefined && separateGarmentPair(points, v, (to - from) / 2, margin)) return null;
-    const hit: IGarmentDistance = garmentDistance(points.slice(0, 3), points.slice(3));
+    if (
+      unresolved === undefined &&
+      separateGarmentPair(points, v, (to - from) / 2, margin)
+    )
+      return null;
+    const hit: IGarmentDistance = garmentDistance(
+      points.slice(0, 3),
+      points.slice(3),
+    );
     if (to - from <= trial.timeTolerance || intervals >= trial.budget ||
         !(mid > from && mid < to) || stationary) {
-      if (hit.distance + deviation <= clearance) return witness(from, to, mid, hit, true);
+      if (hit.distance + deviation <= clearance)
+        return witness(from, to, mid, hit, true);
       if (right.distance + (to === 1 ? 0 : deviation) <= clearance)
         return witness(from, to, to, right, true);
       return witness(from, to, mid, hit, false);
@@ -89,7 +101,8 @@ export function boundGarmentPair(
   if (separateGarmentPair(centre, v, stationary ? 0 : 0.5, margin)) ++intervals;
   else {
     const initial: IGarmentDistance = sample(0);
-    if (initial.distance <= clearance) finding = witness(0, 0, 0, initial, true);
+    if (initial.distance <= clearance)
+      finding = witness(0, 0, 0, initial, true);
     else if (stationary) {
       ++intervals;
       finding = witness(0, 1, 0, initial, false);
@@ -100,7 +113,24 @@ export function boundGarmentPair(
     (finding.from === prior.from && finding.pair === prior.pair && finding.clothFace < prior.clothFace)))
     ? finding : prior;
   return {
-    first, candidates: report.candidates + 1, intervals: report.intervals + intervals,
+    first,
+    candidates: report.candidates + 1,
+    intervals: report.intervals + intervals,
     unresolved: report.unresolved + (finding?.kind === "unresolved" ? 1 : 0),
   };
+}
+
+function extent(
+  motion: Contact.IMotion,
+  face: readonly number[],
+  offset: number,
+): number {
+  const d = motion.vertexDeviations;
+  return d === undefined
+    ? motion.deviation
+    : Math.max(
+        d[face[0]! - offset]!,
+        d[face[1]! - offset]!,
+        d[face[2]! - offset]!,
+      );
 }

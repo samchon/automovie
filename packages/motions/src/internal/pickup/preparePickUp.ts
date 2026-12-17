@@ -1,7 +1,4 @@
-import {
-  AutoMovieCoreQuaternion,
-  AutoMovieCoreVector3,
-} from "@automovie/core";
+import { AutoMovieCoreQuaternion, AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionError,
@@ -21,22 +18,22 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanBase } from "../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
-import { AutoMovieMotionHumanDefaults } from "../../primitives/human/authoring/variation/AutoMovieMotionHumanDefaults";
 import { AutoMovieMotionHumanFrame } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanFrame";
-import { AutoMovieMotionHumanPhases } from "../../primitives/human/authoring/timing/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanReach } from "../../primitives/human/authoring/reach/AutoMovieMotionHumanReach";
+import { AutoMovieMotionHumanPhases } from "../../primitives/human/authoring/timing/AutoMovieMotionHumanPhases";
+import { AutoMovieMotionHumanDefaults } from "../../primitives/human/authoring/variation/AutoMovieMotionHumanDefaults";
+import { span } from "../action-placement/span";
 import { prepareHumanPlan } from "../action-preparation/prepareHumanPlan";
 import { readHumanActionPlan } from "../action-preparation/readHumanActionPlan";
-import { span } from "../action-placement/span";
 import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import { HUMAN_REACH_APPROACH_SCALE } from "../reach/HUMAN_REACH_APPROACH_SCALE";
 import type { IPickUpLift } from "./IPickUpLift";
-import { planCalibratedPickUpGrasp } from "./planCalibratedPickUpGrasp";
-import { preparePickUpClearance } from "./preparePickUpClearance";
-import { preparePickUpReplacement } from "./preparePickUpReplacement";
 import { admitPickUpLift } from "./admitPickUpLift";
+import { planCalibratedPickUpGrasp } from "./planCalibratedPickUpGrasp";
 import { prepareClearPickUpCarry } from "./prepareClearPickUpCarry";
+import { preparePickUpClearance } from "./preparePickUpClearance";
 import { preparePickUpLoad } from "./preparePickUpLoad";
+import { preparePickUpReplacement } from "./preparePickUpReplacement";
 
 /**
  * Reaching for a prop's grip, grasping it, lifting it clear and bringing it in
@@ -95,7 +92,8 @@ export function preparePickUp(
     ...(lifted.warnings ?? []),
     ...(calibrated.warnings ?? []),
   ];
-  if (!calibrated.success) return warnings.length === 0 ? calibrated : { ...calibrated, warnings };
+  if (!calibrated.success)
+    return warnings.length === 0 ? calibrated : { ...calibrated, warnings };
   function fromTrajectory(
     action: NonNullable<typeof calibrated.value>,
     previous: readonly IAutoMovieMotionError[],
@@ -110,7 +108,9 @@ export function preparePickUp(
     ];
     if (!placed.success) return { ...placed, value: null, warnings: findings };
     const plan: typeof placed.value = placed.value;
-    const closed: number | undefined = plan.events.find((event) => event.name === "gripClosed")?.time;
+    const closed: number | undefined = plan.events.find(
+      (event) => event.name === "gripClosed",
+    )?.time;
     const clearance: ReturnType<typeof preparePickUpClearance> | undefined =
       closed === undefined || closed <= 0 ? undefined : preparePickUpClearance(
         context, side, closed,
@@ -124,7 +124,8 @@ export function preparePickUp(
           { name: "pickup", length: plan.end, fixed: true, event: false },
         ],
       });
-    if (!pickup.success) return withContactWarnings(pickup, { warnings: findings });
+    if (!pickup.success)
+      return withContactWarnings(pickup, { warnings: findings });
     return withContactWarnings(
       {
         ...pickup,
@@ -171,7 +172,8 @@ export function preparePickUp(
     ...warnings,
     ...(opening.warnings ?? []),
   ];
-  if (!opening.success) return prefix.length === 0 ? opening : { ...opening, warnings: prefix };
+  if (!opening.success)
+    return prefix.length === 0 ? opening : { ...opening, warnings: prefix };
   const { measured, frame: taken }: IAutoMovieMotionHumanReach.IMeasuredFrame = opening.value;
   const reach: number = measured.travel;
   const width: ReturnType<typeof widthOf> = widthOf(context, {
@@ -182,14 +184,17 @@ export function preparePickUp(
     ...prefix,
     ...(width.warnings ?? []),
   ];
-  if (!width.success) return beforeCarry.length === 0 ? width : { ...width, warnings: beforeCarry };
+  if (!width.success)
+    return beforeCarry.length === 0 ? width : { ...width, warnings: beforeCarry };
   // Where the grip lies as the action enters, the lifted place straight above
   // it, and how far the carrying place lies from there.
-  const raised: IAutoMovieVector3 = lifting ? AutoMovieCoreVector3.add(taken.position, {
-    x: 0,
-    y: lift,
-    z: 0,
-  }) : taken.position;
+  const raised: IAutoMovieVector3 = lifting
+    ? AutoMovieCoreVector3.add(taken.position, {
+        x: 0,
+        y: lift,
+        z: 0,
+      })
+    : taken.position;
   const carry: IAutoMovieMotionFrameTarget = {
     type: "place",
     name: "carry",
@@ -203,7 +208,8 @@ export function preparePickUp(
     ...beforeCarry,
     ...(placement?.warnings ?? []),
   ];
-  if (placement?.success === false) return findings.length === 0 ? placement : { ...placement, warnings: findings };
+  if (placement?.success === false)
+    return findings.length === 0 ? placement : { ...placement, warnings: findings };
   const carrying: IAutoMovieRigidTransform | undefined = placement?.value;
   const stages: IAutoMovieMotionHumanReach.IStage<string>[] = carrying === undefined
     ? []
@@ -270,7 +276,9 @@ export function preparePickUp(
   // fails and the original joints already exceed their speed limits,
   // stretch only the free reach. Refit at its new event time and
   // admit the new plan on the same collision and rate checks.
-  function plan(duration?: { original: number; required: number }): ReturnType<typeof preparePickUp> {
+  function plan(
+    duration?: { original: number; required: number },
+  ): ReturnType<typeof preparePickUp> {
     let required: number | undefined;
     const clock: IAutoMovieResult<IAutoMovieMotionHumanPhases<string>, IAutoMovieMotionError, null> =
       AutoMovieMotionHumanPhases.sequenceResult(context, {
@@ -317,7 +325,8 @@ export function preparePickUp(
           ? { end: "upright" }
           : { gripClosed: "lifted", end: "upright" },
       });
-    if (!clock.success) return withContactWarnings(clock, { warnings: findings });
+    if (!clock.success)
+      return withContactWarnings(clock, { warnings: findings });
     const phases: IAutoMovieMotionHumanPhases<string> = clock.value;
     const base: IAutoMovieMotionHumanPreparedPart =
       AutoMovieMotionHumanBase.entered(context, { phases });
@@ -348,27 +357,37 @@ export function preparePickUp(
     if (
       gripped.success &&
       context.carrier === undefined &&
-      (context.entry.base.kind === "standing" || context.entry.base.kind === "seated")
+      (context.entry.base.kind === "standing" ||
+        context.entry.base.kind === "seated")
     ) {
       const closeAt: number = phases.time("gripClosed");
       if (closeAt > 0) {
         const load = lifting && context.entry.base.kind === "seated"
-          ? preparePickUpLoad(context, side, params.prop, closeAt) : undefined;
+          ? preparePickUpLoad(context, side, params.prop, closeAt)
+          : undefined;
         const clearance: ReturnType<typeof preparePickUpClearance> = preparePickUpClearance(
-          context, side, closeAt,
+          context,
+          side,
+          closeAt,
           lifting ? phases.time("liftOff") : closeAt,
           lifting ? phases.time("lifted") : closeAt,
           phases.end,
           load,
         );
         const pace = duration === undefined
-          ? (seconds: number): void => { required = seconds; }
+          ? (seconds: number): void => {
+              required = seconds;
+            }
           : "paced";
         let position: IAutoMovieVector3 | undefined;
         let direct: ReturnType<typeof gripOn> = clearance.admit(
           base, gripped.value,
           pace,
-          carrying === undefined || load === undefined ? undefined : (wrist, obstacle, bones): void => {
+          carrying === undefined || load === undefined ? undefined : (
+            wrist,
+            obstacle,
+            bones,
+          ): void => {
             position = prepareClearPickUpCarry(
               context, side, taken, carrying, wrist.worldPosition, obstacle, bones, load,
             );
@@ -377,20 +396,37 @@ export function preparePickUp(
         // Refit the transport with the load still upright. A local wrist
         // edit after closure would invalidate the grip and its clearance.
         const last = stages.at(-1);
-        if (!direct.success && position !== undefined && last?.type === "goal" && last.goal.offset !== undefined) {
-          const outward: ReturnType<typeof gripOn> = gripOn(context, {
-            ...request,
-            stages: [...stages.slice(0, -1), {
-              ...last,
-              goal: {
-                ...last.goal,
-                offset: { ...last.goal.offset, position },
-                freedom: { type: "fixed" },
-              },
-            }],
-          }, context.params.use === undefined, true);
+        if (
+          !direct.success &&
+          position !== undefined &&
+          last?.type === "goal" &&
+          last.goal.offset !== undefined
+        ) {
+          const outward: ReturnType<typeof gripOn> = gripOn(
+            context,
+            {
+              ...request,
+              stages: [
+                ...stages.slice(0, -1),
+                {
+                  ...last,
+                  goal: {
+                    ...last.goal,
+                    offset: { ...last.goal.offset, position },
+                    freedom: { type: "fixed" },
+                  },
+                },
+              ],
+            },
+            context.params.use === undefined,
+            true,
+          );
           if (outward.success) {
-            const cleared: ReturnType<typeof gripOn> = clearance.admit(base, outward.value, pace);
+            const cleared: ReturnType<typeof gripOn> = clearance.admit(
+              base,
+              outward.value,
+              pace,
+            );
             if (cleared.success) {
               gripped = outward;
               direct = cleared;
@@ -398,7 +434,9 @@ export function preparePickUp(
           }
         }
         if (!direct.success) {
-          if (!direct.errors.every((error: IAutoMovieMotionError): boolean => error.kind === "reach"))
+          if (
+            !direct.errors.every((error: IAutoMovieMotionError): boolean => error.kind === "reach")
+          )
             return withContactWarnings(direct, gripped, { warnings: findings });
           retry = "obstruction";
         }
@@ -411,8 +449,16 @@ export function preparePickUp(
       // Each stance's plan is resolved as it is planned, so a stance whose
       // trajectory its preparation refuses leaves the next one to try.
       const cleared: ReturnType<typeof preparePickUpReplacement> =
-        planCalibratedPickUpGrasp(context, side, liftPlan, retry, preparePickUpReplacement);
-      let rejected: readonly IAutoMovieMotionError[] = cleared.success ? [] : cleared.errors;
+        planCalibratedPickUpGrasp(
+          context,
+          side,
+          liftPlan,
+          retry,
+          preparePickUpReplacement,
+        );
+      let rejected: readonly IAutoMovieMotionError[] = cleared.success
+        ? []
+        : cleared.errors;
       if (cleared.success && cleared.value !== undefined) {
         const replacement: ReturnType<typeof preparePickUp> = fromTrajectory(
           cleared.value,
@@ -438,7 +484,9 @@ export function preparePickUp(
           ...gripped,
           errors: [
             ...gripped.errors,
-            ...rejected.map((error: IAutoMovieMotionError): IAutoMovieMotionError => ({
+            ...rejected.map((
+              error: IAutoMovieMotionError,
+            ): IAutoMovieMotionError => ({
               ...error, reason: `calibrated pickup retry: ${error.reason}`,
             })),
           ],

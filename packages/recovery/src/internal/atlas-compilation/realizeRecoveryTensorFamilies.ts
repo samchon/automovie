@@ -176,9 +176,11 @@ export function realizeRecoveryTensorFamilies(
     const realization: ReturnType<typeof AutoMovieCoreGeometry.realizeBicubicAtlas64> =
       AutoMovieCoreGeometry.realizeBicubicAtlas64(family.geometry);
     const generated: (typeof realization)["value"] = realization.value;
-    const delegated: boolean = realization.success && realization.value.complete;
+    const delegated: boolean = realization.success &&
+      realization.value.complete;
     if (!delegated)
-      for (const address of family.replacedGroups) replacements.delete(`${address.interval}:${address.group}`);
+      for (const address of family.replacedGroups)
+        replacements.delete(`${address.interval}:${address.group}`);
     if (delegated && generated?.mesh.indices?.length)
       parts.push({
         id: family.id,
@@ -206,7 +208,9 @@ export function realizeRecoveryTensorFamilies(
       approximationQualified: generated?.approximationQualified ?? false,
       counts: generated?.counts ?? null,
       primitiveRanges: generated?.primitiveRanges ?? [],
-      diagnostics: [...new Set([...(generated?.diagnostics ?? []), ...(!realization.success ? realization.errors.map(({ reason }): string => reason) : [])])],
+      diagnostics: [...new Set([...(generated?.diagnostics ?? []), ...(!realization.success ? realization.errors.map((
+        { reason },
+      ): string => reason) : [])])],
       realization,
     });
     const lines: Set<string> = new Set();

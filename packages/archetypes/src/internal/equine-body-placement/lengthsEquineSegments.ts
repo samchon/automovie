@@ -24,7 +24,9 @@ export function lengthsEquineSegments(
   breed: IEquineSegmentsBreed,
 ): Readonly<IQuadrupedProportionsLengths> {
   const reference: IEquineSegmentsBreed = EQUINE_SEGMENTS_BREEDS.thoroughbred;
-  function ratio(measure: keyof Omit<IEquineSegmentsBreed, "n" | "withers">): number {
+  function ratio(
+    measure: keyof Omit<IEquineSegmentsBreed, "n" | "withers">,
+  ): number {
     return (
       breed[measure] /
       breed.withers /

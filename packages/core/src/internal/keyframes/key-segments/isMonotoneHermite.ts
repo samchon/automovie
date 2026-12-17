@@ -22,6 +22,8 @@ export function isMonotoneHermite(
   if (start < 0n || end < 0n) return false;
   const x: bigint = start * m1.denominator * slope.denominator;
   const z: bigint = end * m0.denominator * slope.denominator;
-  const y: bigint = 3n * (rise < 0n ? -rise : rise) * m0.denominator * m1.denominator - x - z;
+  const y: bigint = 3n * (rise < 0n ? -rise : rise) * m0.denominator * m1.denominator -
+    x -
+    z;
   return y >= 0n || y * y <= x * z;
 }

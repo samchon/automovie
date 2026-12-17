@@ -10,7 +10,9 @@ import { humanBendStrainHalf } from "./humanBendStrainHalf";
  *
  * @returns Each axis's half width, degrees, or null.
  */
-export function humanBendStrainHalvesOf(range: IAutoMovieJointConstraint | null): IHumanBendStrainHalves {
+export function humanBendStrainHalvesOf(
+  range: IAutoMovieJointConstraint | null,
+): IHumanBendStrainHalves {
   return [
     humanBendStrainHalf(range?.flexion ?? null),
     humanBendStrainHalf(range?.abduction ?? null),

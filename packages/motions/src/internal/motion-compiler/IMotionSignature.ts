@@ -1,4 +1,7 @@
-import type { IAutoMovieMotionParameter, IAutoMovieMotionCall } from "@automovie/interface";
+import type {
+  IAutoMovieMotionCall,
+  IAutoMovieMotionParameter,
+} from "@automovie/interface";
 
 import type { IMotionResources } from "./resources/IMotionResources";
 

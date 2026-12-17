@@ -1,4 +1,4 @@
-import type {IAutoMovieDeliveryContentAudit} from "@automovie/interface";
+import type { IAutoMovieDeliveryContentAudit } from "@automovie/interface";
 
 export interface IDeliveryDecode {
   /**

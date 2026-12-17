@@ -1,6 +1,7 @@
 import type { IAutoMovieDeliveryContentAudit } from "@automovie/interface";
-import type { IDeliveryAudioTiming } from "./IDeliveryAudioTiming";
+
 import type { IDeliveryAudioScan } from "./IDeliveryAudioScan";
+import type { IDeliveryAudioTiming } from "./IDeliveryAudioTiming";
 /** Reconcile FFmpeg's frame log with the decoded PCM stream. */
 export interface IDeliveryAudioLog {
   push(line: string): void;

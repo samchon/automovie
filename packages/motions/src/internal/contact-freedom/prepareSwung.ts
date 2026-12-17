@@ -11,7 +11,10 @@ import type { Turned } from "./Turned";
  * The asked rotation swung, on the shortest arc, so its view of a hand-frame
  * direction turns toward the hand's, no further than a bound, degrees.
  */
-export function prepareSwung(direction: IAutoMovieVector3, bound: number): Turned {
+export function prepareSwung(
+  direction: IAutoMovieVector3,
+  bound: number,
+): Turned {
   const cone: ReturnType<typeof prepareHumanContactFreedomCone> =
     prepareHumanContactFreedomCone(bound);
   return (

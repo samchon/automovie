@@ -1,24 +1,24 @@
 import type {
   IAutoMovieDeliveryDecodeError,
-  IAutoMovieVideoEncodingError,
   IAutoMovieInspectionViewError,
   IAutoMovieResult,
+  IAutoMovieVideoEncodingError,
 } from "@automovie/interface";
 import type { AutoMovieRenderVideo } from "@automovie/render";
 import * as fs from "node:fs/promises";
 import * as path from "node:path";
 
+import type { IAutoMovieHostCaptureSessionInput } from "../../capture/IAutoMovieHostCaptureSessionInput";
+import type { AutoMovieHostRender } from "../../render/AutoMovieHostRender";
 import type { IOpenedCaptureHost } from "../capture/IOpenedCaptureHost";
 import { closeCaptureHost } from "../capture/closeCaptureHost";
 import { openCaptureHost } from "../capture/openCaptureHost";
 import { openCaptureSession } from "../capture/openCaptureSession";
-import type { IFrameBufferSlot } from "../page/IFrameBufferSlot";
-import { createFrameBufferSlot } from "../page/createFrameBufferSlot";
-import type { IAutoMovieHostCaptureSessionInput } from "../../capture/IAutoMovieHostCaptureSessionInput";
-import type { AutoMovieHostRender } from "../../render/AutoMovieHostRender";
 import { resolveFfmpeg } from "../ffmpeg/resolveFfmpeg";
 import { hashText } from "../file/hashText";
 import { parseJsonFile } from "../file/parseJsonFile";
+import type { IFrameBufferSlot } from "../page/IFrameBufferSlot";
+import { createFrameBufferSlot } from "../page/createFrameBufferSlot";
 import { loadProductionDependency } from "../production/imports/loadProductionDependency";
 import { readProductionSdkIdentity } from "../production/imports/readProductionSdkIdentity";
 import { assertRenderBackgroundPasses } from "./assertRenderBackgroundPasses";

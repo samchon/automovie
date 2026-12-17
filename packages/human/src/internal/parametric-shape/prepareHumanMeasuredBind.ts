@@ -22,14 +22,28 @@ export function prepareHumanMeasuredBind(
   spec: IAutoMovieHumanSegmentLengthSpec,
 ): IHumanNativeShapeProvider["extractSkeleton"] {
   const axes: IHumanExtremityAxes = readHumanExtremityAxes(
-    spec.chain, spec.points, spec.directions,
+    spec.chain,
+    spec.points,
+    spec.directions,
   );
   const reference: IAutoMovieHumanNativeFields["lengths"] =
-    readHumanSegmentLengths(spec.chain, spec.points, spec.directions, spec.fingers, axes);
+    readHumanSegmentLengths(
+      spec.chain,
+      spec.points,
+      spec.directions,
+      spec.fingers,
+      axes,
+    );
   return (fields: IAutoMovieHumanNativeFields) => {
     const scaled: ReturnType<typeof scaleHumanSegmentLengthChain> =
       scaleHumanSegmentLengthChain(
-        fields.lengths, reference, spec, spec.chain, undefined, undefined, axes,
+        fields.lengths,
+        reference,
+        spec,
+        spec.chain,
+        undefined,
+        undefined,
+        axes,
       );
     const chain: readonly IAutoMovieHumanSegmentJoint[] =
       AutoMovieHumanHipSupportPlacement.place(fields, scaled.chain, "femur");

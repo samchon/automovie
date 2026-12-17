@@ -5,7 +5,10 @@ import { humanSeamSub } from "./humanSeamSub";
 /**
  * Angle between two directions, accurate near 0 and pi.
  */
-export function humanSeamAngle(a: readonly number[], b: readonly number[]): number {
+export function humanSeamAngle(
+  a: readonly number[],
+  b: readonly number[],
+): number {
   const u: number[] = humanSeamScale(a, 1 / (humanSeamNorm(a) || 1));
   const v: number[] = humanSeamScale(b, 1 / (humanSeamNorm(b) || 1));
   return (

@@ -70,7 +70,9 @@ export function advanceHumanBreastMound(
         owner.pieces &&
         quarters(
           owner.pieces,
-          (pieces: readonly IAutoMovieViewPart.ISplit[]): IAutoMovieViewPart.ISplit[] =>
+          (
+            pieces: readonly IAutoMovieViewPart.ISplit[],
+          ): IAutoMovieViewPart.ISplit[] =>
             pieces.map(split),
         ),
     },

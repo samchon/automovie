@@ -12,8 +12,8 @@ import type { IAutoMoviePhysicalShape } from "../../../../physics/IAutoMoviePhys
 import type { AutoMovieHumanoidBone } from "../../../../skeleton/AutoMovieHumanoidBone";
 import type { IAutoMovieIndexedSoftCloth } from "../../../../soft/IAutoMovieIndexedSoftCloth";
 import type { IAutoMovieSoftBodyDomain } from "../../../../soft/IAutoMovieSoftBodyDomain";
-import type { AutoMovieMotionHumanScheduledInstant } from "./AutoMovieMotionHumanScheduledInstant";
 import type { IAutoMovieMotionHumanObject } from "../../performance/IAutoMovieMotionHumanObject";
+import type { AutoMovieMotionHumanScheduledInstant } from "./AutoMovieMotionHumanScheduledInstant";
 import type { IAutoMovieMotionHumanTether } from "./IAutoMovieMotionHumanTether";
 
 /**

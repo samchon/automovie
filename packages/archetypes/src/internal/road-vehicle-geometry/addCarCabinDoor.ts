@@ -41,8 +41,12 @@ export function addCarCabinDoor(
   pillar: boolean,
   emission: CarEmission = "both",
 ): void {
-  const parts: typeof builder | undefined = emission === "contacts" ? undefined : builder;
-  const contacts: typeof builder | undefined = emission === "parts" ? undefined : builder;
+  const parts: typeof builder | undefined = emission === "contacts"
+    ? undefined
+    : builder;
+  const contacts: typeof builder | undefined = emission === "parts"
+    ? undefined
+    : builder;
   const x: number = sign * l.half;
   const part: string = `door-${CAR_DOOR_PARTS[role]}`;
   const panel: number = 0.04;
@@ -53,7 +57,13 @@ export function addCarCabinDoor(
     AutoMovieCoreVector3.create(x, y, (hinge + end) / 2),
     { color: CAR_DOOR_PAINT },
   );
-  const grip: ReturnType<typeof carDoorHandle> = carDoorHandle(role, sign, x, l.belt, end);
+  const grip: ReturnType<typeof carDoorHandle> = carDoorHandle(
+    role,
+    sign,
+    x,
+    l.belt,
+    end,
+  );
   const handle: IAutoMovieVector3 = grip.frame.translation;
   parts?.rod(
     `door-handle-${CAR_DOOR_PARTS[role]}`,

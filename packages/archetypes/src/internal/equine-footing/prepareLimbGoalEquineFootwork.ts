@@ -41,7 +41,10 @@ export function prepareLimbGoalEquineFootwork(
     fixedFooting,
   );
   if (fore) {
-    const step: (t: number, goal: IQuadrupedRidePoseGoal) => IQuadrupedRidePoseGoal =
+    const step: (
+      t: number,
+      goal: IQuadrupedRidePoseGoal,
+    ) => IQuadrupedRidePoseGoal =
        prepareStepEquineBankArchetype(plan.bank);
     return (
       t: number,
@@ -54,7 +57,10 @@ export function prepareLimbGoalEquineFootwork(
         : result;
     };
   }
-  const slide: (t: number, goal: IQuadrupedRidePoseGoal) => IQuadrupedRidePoseGoal =
+  const slide: (
+    t: number,
+    goal: IQuadrupedRidePoseGoal,
+  ) => IQuadrupedRidePoseGoal =
      prepareSlideGoalEquineFootwork(plan.slide, neutral);
   const bank: EquineFootworkLimbGoal = prepareGoalEquineBankArchetype(
     plan.bank,

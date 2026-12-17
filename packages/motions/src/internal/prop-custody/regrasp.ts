@@ -9,8 +9,8 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import type { AutoMovieMotionHumanAuthoring } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanCustody } from "../../primitives/human/authoring/custody/AutoMovieMotionHumanCustody";
+import type { AutoMovieMotionHumanAuthoring } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanPhases } from "../../primitives/human/authoring/timing/AutoMovieMotionHumanPhases";
 import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 import { withContactWarnings } from "../partner-contact/withContactWarnings";
@@ -139,7 +139,11 @@ const QUARTER: number = 0.6;
 /**
  * A required input, refused when absent.
  */
-function need<T>(value: T | undefined, axis: string, filmTime: number): IAutoMovieResult<T, IAutoMovieMotionError, null> {
+function need<T>(
+  value: T | undefined,
+  axis: string,
+  filmTime: number,
+): IAutoMovieResult<T, IAutoMovieMotionError, null> {
   if (value === undefined)
     return refuseHumanMotion({
       kind: "parameter",

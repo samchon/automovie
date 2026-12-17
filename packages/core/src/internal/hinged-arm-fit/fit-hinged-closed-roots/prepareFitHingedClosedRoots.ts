@@ -5,8 +5,8 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieCoreHingedArmSwivel } from "../../../kinematics/inverse/AutoMovieCoreHingedArmSwivel";
-import { AutoMovieCoreKinematicsJointRotation } from "../../../kinematics/joint/AutoMovieCoreKinematicsJointRotation";
 import { AutoMovieCoreSwivelJointReadings } from "../../../kinematics/inverse/AutoMovieCoreSwivelJointReadings";
+import { AutoMovieCoreKinematicsJointRotation } from "../../../kinematics/joint/AutoMovieCoreKinematicsJointRotation";
 import { AutoMovieCoreQuaternion } from "../../../math/algebra/AutoMovieCoreQuaternion";
 import { AutoMovieCoreRomTolerance } from "../../../rom/AutoMovieCoreRomTolerance";
 import type { ICandidate } from "./ICandidate";
@@ -23,7 +23,9 @@ interface IClosedRootsEndCache {
   readonly basis: IFitHingedClosedRootsPropsEnd["basis"];
   readonly frame: IFitHingedClosedRootsPropsEnd["frame"];
   readonly rootsOf: (sampled: readonly IAutoMovieQuaternion[]) => number[];
-  readonly decompose: (q: IAutoMovieQuaternion) => IAutoMovieResolvedJointAngles;
+  readonly decompose: (
+    q: IAutoMovieQuaternion,
+  ) => IAutoMovieResolvedJointAngles;
   readonly holds: (read: IAutoMovieResolvedJointAngles) => boolean;
 }
 

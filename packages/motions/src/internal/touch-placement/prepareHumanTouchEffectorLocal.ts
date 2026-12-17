@@ -52,13 +52,17 @@ export function prepareHumanTouchEffectorLocal(
       );
     const errors: IAutoMovieMotionError[] = [];
     const warnings: IAutoMovieMotionError[] = [];
-    function direction(axis: "facing" | "along", own: IAutoMovieVector3): IAutoMovieVector3 {
+    function direction(
+      axis: "facing" | "along",
+      own: IAutoMovieVector3,
+    ): IAutoMovieVector3 {
       const input: typeof effector.facing = effector[axis];
       if (input === undefined) return own;
       const result: ReturnType<typeof directionOf> = directionOf(input);
       if (result.warnings !== undefined) warnings.push(...result.warnings);
       if (result.success) return result.value;
-      for (const error of result.errors) errors.push({ ...error, path: axis, axis });
+      for (const error of result.errors)
+        errors.push({ ...error, path: axis, axis });
       return own;
     }
     // A point or skin-depth read does not depend on either orientation.

@@ -1,9 +1,14 @@
-import type { IProjection } from "./IProjection";
 import type { IFaceModel } from "./IFaceModel";
+import type { IProjection } from "./IProjection";
 
 /** Estimate a length in the same units as its projected chord. */
-export function correctFaceSpans(model: IFaceModel, projection: IProjection): (number | null)[] {
-  const row = projection.inputs.map((value, j) => (value - model.mean[j]) / model.scale[j]);
+export function correctFaceSpans(
+  model: IFaceModel,
+  projection: IProjection,
+): (number | null)[] {
+  const row = projection.inputs.map(
+    (value, j) => (value - model.mean[j]) / model.scale[j],
+  );
   return model.weights.map((weights, i) => {
     if (!model.enabled[i]) return null;
     const missing = weights.reduce((sum, w, j) => sum + w * row[j], model.intercept[i]);

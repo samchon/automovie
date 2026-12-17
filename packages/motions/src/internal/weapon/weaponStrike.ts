@@ -27,9 +27,9 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanDefaults } from "../../primitives/human/authoring/variation/AutoMovieMotionHumanDefaults";
 import { AutoMovieMotionHumanFrame } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanFrame";
 import { AutoMovieMotionHumanReach } from "../../primitives/human/authoring/reach/AutoMovieMotionHumanReach";
+import { AutoMovieMotionHumanDefaults } from "../../primitives/human/authoring/variation/AutoMovieMotionHumanDefaults";
 import { AutoMovieMotionHumanVariation } from "../../primitives/human/authoring/variation/AutoMovieMotionHumanVariation";
 import { HUMAN_PATH_FINEST } from "../action-preparation/HUMAN_PATH_FINEST";
 import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
@@ -279,9 +279,12 @@ export function weaponStrike<Instant extends string>(
     : Infinity;
   // A virtual shin mark is placed before folding. Its original negative
   // slack cannot bound the duration of the resulting minimum-jerk curve.
-  const virtualShin: boolean = capped && effector.type === "shin" && outcome.type === "extend";
-  const room: number = virtualShin ? maxExtension :
-    measured.slack > 0
+  const virtualShin: boolean = capped &&
+    effector.type === "shin" &&
+    outcome.type === "extend";
+  const room: number = virtualShin
+    ? maxExtension
+    : measured.slack > 0
       ? Math.min(maxExtension, Math.max(measured.slack, tolerance!.value))
       : capped
         ? Math.min(maxExtension, tolerance!.value)
@@ -381,13 +384,19 @@ export function weaponStrike<Instant extends string>(
       })().at(time);
     warnings.push(...(frame.warnings ?? []));
     if (!frame.success) return { ...frame, ...notices() };
-    const posture: IAutoMovieMotionHumanPosture = prepareHumanBeneath(context)(time);
+    const posture: IAutoMovieMotionHumanPosture = prepareHumanBeneath(context)(
+      time,
+    );
     const point: IAutoMovieVector3 = frame.value.position;
     const { root }: IAutoMovieMotionHumanReach.ICheck =
       prepareCheckHumanReach(context.body, limb)(posture, point);
     const ray: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(point, root);
     const projected: IAutoMovieVector3 = projectVirtualShin(
-      context.body, side, readHumanReachDistalShare(effector)!, posture.pitch, ray,
+      context.body,
+      side,
+      readHumanReachDistalShare(effector)!,
+      posture.pitch,
+      ray,
       peak.value * impact * HUMAN_PATH_FINEST + tolerance!.value,
     );
     short = AutoMovieCoreQuaternion.rotateVector(
@@ -597,7 +606,8 @@ export function weaponStrike<Instant extends string>(
     );
   warnings.push(...(targetAt.warnings ?? []));
   if (!targetAt.success) return { ...targetAt, ...notices() };
-  const aimFrame: typeof targetAt.value = tracking?.target.transform ?? targetAt.value;
+  const aimFrame: typeof targetAt.value = tracking?.target.transform ??
+    targetAt.value;
   const aimedPoint: IAutoMovieVector3 = AutoMovieCoreRigidTransform.preparePoint(aimFrame)(
     aimed.transform.position,
   );

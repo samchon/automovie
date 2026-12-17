@@ -7,7 +7,12 @@ import type {
 import { refuseHumanMotion } from "../../../human-refusal-diagnostics/refuseHumanMotion";
 
 /** Locate the rejected velocity at the slip observation. */
-export function velocityRefusal(value: IAutoMovieVector3, reason: string, filmTime: number, point?: IAutoMovieVector3): IAutoMovieResult.IFailure<null, IAutoMovieMotionError> {
+export function velocityRefusal(
+  value: IAutoMovieVector3,
+  reason: string,
+  filmTime: number,
+  point?: IAutoMovieVector3,
+): IAutoMovieResult.IFailure<null, IAutoMovieMotionError> {
   return refuseHumanMotion({
     kind: "base",
     axis: "velocity",

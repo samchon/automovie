@@ -39,13 +39,18 @@ export function probeRecoveryPhotoDirection(
     product += scaled * residual[i]!;
     squared += scaled * scaled;
   }
-  const t: number = Math.max(lower, Math.min(upper, -product / squared / largest));
+  const t: number = Math.max(
+    lower,
+    Math.min(upper, -product / squared / largest),
+  );
   if (!Number.isFinite(t) || t === 0) return null;
   const trial: number[] = [];
   for (const [k, radius] of radii.entries()) {
     const value: number = current[k]! + t * direction[k]!;
     if (!Number.isFinite(value)) return null;
-    trial.push(radius === null ? value : Math.max(-radius, Math.min(radius, value)));
+    trial.push(
+      radius === null ? value : Math.max(-radius, Math.min(radius, value)),
+    );
   }
   return trial;
 }

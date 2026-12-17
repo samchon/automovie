@@ -1,5 +1,5 @@
-import type { IAutoMovieEffectRecipe } from "./IAutoMovieEffectRecipe";
 import type { IAutoMovieInstanceSetDesign } from "../subject/IAutoMovieInstanceSetDesign";
+import type { IAutoMovieEffectRecipe } from "./IAutoMovieEffectRecipe";
 import type { IAutoMovieWorldEffectZone } from "./IAutoMovieWorldEffectZone";
 import type { IAutoMovieWorldLandmark } from "./IAutoMovieWorldLandmark";
 import type { IAutoMovieWorldRoute } from "./IAutoMovieWorldRoute";

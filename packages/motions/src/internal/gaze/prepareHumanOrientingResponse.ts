@@ -13,8 +13,8 @@ import { AutoMovieMotionHumanVariation } from "../../primitives/human/authoring/
 import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
 import { admitHumanNumericRange } from "../human-refusal-diagnostics/admitHumanNumericRange";
 import { withContactWarnings } from "../partner-contact/withContactWarnings";
-import { prepareMeasureHumanGaze as prepareMeasure } from "./prepareMeasureHumanGaze";
 import { prepareHumanGazeRequest } from "./prepareHumanGazeRequest";
+import { prepareMeasureHumanGaze as prepareMeasure } from "./prepareMeasureHumanGaze";
 
 /** Bind reaction, turn and seeded dwell to the orienting clock. */
 export function prepareHumanOrientingResponse(

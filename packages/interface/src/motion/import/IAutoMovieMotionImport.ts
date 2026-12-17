@@ -41,7 +41,10 @@ export namespace IAutoMovieMotionImport {
   }
 
   /** An inspected source and an explicitly confirmed rig, node map and take. */
-  export interface ISelection extends Omit<IAutoMovieImportedNodeMotionProps, "clip"> {
+  export interface ISelection extends Omit<
+    IAutoMovieImportedNodeMotionProps,
+    "clip"
+  > {
     /** Borrow the unmodified result of inspection while converting the take. */
     source: Pick<IAutoMovieMotionImport, "nodes" | "takes">;
 

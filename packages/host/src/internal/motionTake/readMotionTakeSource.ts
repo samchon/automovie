@@ -1,5 +1,3 @@
-import type { IMotionTakeSourceRecord } from "./IMotionTakeSourceRecord";
-import type { IMotionTakeGraph } from "./IMotionTakeGraph";
 import { importProductionCheckEntry } from "#production-check-entry";
 import { AutoMovieCoreText } from "@automovie/core";
 import type {
@@ -12,6 +10,8 @@ import { pathToFileURL } from "node:url";
 import type { IAutoMovieHostMotionTakeSource } from "../../motionTake/IAutoMovieHostMotionTakeSource";
 import { hashFile } from "../file/hashFile";
 import { withProductionImports } from "../production/imports/withProductionImports";
+import type { IMotionTakeGraph } from "./IMotionTakeGraph";
+import type { IMotionTakeSourceRecord } from "./IMotionTakeSourceRecord";
 import { assertMotionTakeBindings } from "./assertMotionTakeBindings";
 import { collectMotionTakeFiles } from "./collectMotionTakeFiles";
 import { readMotionTakeInstalledLock } from "./readMotionTakeInstalledLock";

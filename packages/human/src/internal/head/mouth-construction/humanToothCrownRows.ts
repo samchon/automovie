@@ -17,7 +17,9 @@ export function humanToothCrownRows(
   return [
     ...crown.held,
     ...[...HUMAN_MOUTH_ROUNDED_END].reverse().map(
-      ([share, reach]: readonly [number, number]): [number, number, number, number] => [
+      (
+        [share, reach]: readonly [number, number],
+      ): [number, number, number, number] => [
         height - share * (height - above),
         half * reach,
         labial * reach,

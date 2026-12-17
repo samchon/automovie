@@ -11,7 +11,9 @@ import { humanMonotoneCubicPrepareInterpolate } from "../../loft-curves/monotone
 import { humanHandStarStarPoint } from "./humanHandStarStarPoint";
 
 /** Prepare the palm's knuckle line and its web valleys. */
-export function humanHandStarPreparePalm(field: IAutoMovieHumanHandStarField): IPalm {
+export function humanHandStarPreparePalm(
+  field: IAutoMovieHumanHandStarField,
+): IPalm {
   const prior: IAutoMovieHumanArmPrior.IHandPrior =
     HUMAN_ARM_PRIOR_PRIOR.hand;
   const knots: [number, number][] = [
@@ -36,7 +38,9 @@ export function humanHandStarPreparePalm(field: IAutoMovieHumanHandStarField): I
   function point(u: number, theta: number): AutoMovieVector3Tuple {
     let a: number = branch + u * span;
     for (let i: number = 0; i < 3; i++)
-      a = branch + u * (knuckle(humanHandStarStarPoint(field, a, theta)[0]) - branch);
+      a =
+        branch + u * (knuckle(humanHandStarStarPoint(field, a, theta)[0]) -
+        branch);
     return skin(a, theta);
   }
   return { span, skin, point };

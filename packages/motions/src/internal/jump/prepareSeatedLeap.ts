@@ -76,8 +76,11 @@ export function prepareSeatedLeap(
       ? carrier.at(first)
       : undefined;
   if (opening !== undefined) {
-    if (!opening.success) return withContactWarnings(opening, releasedAt, entered);
-    const place: (frame: IAutoMovieRigidTransform) => IAutoMovieMotionHumanPosture = prepareSeatedLeapCarriage(
+    if (!opening.success)
+      return withContactWarnings(opening, releasedAt, entered);
+    const place: (
+      frame: IAutoMovieRigidTransform,
+    ) => IAutoMovieMotionHumanPosture = prepareSeatedLeapCarriage(
       entry,
       opening.value,
     );

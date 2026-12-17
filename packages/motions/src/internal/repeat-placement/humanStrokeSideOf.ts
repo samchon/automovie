@@ -20,8 +20,10 @@ export function humanStrokeSideOf(
   if (effector.type === "hand" || effector.type === "foot")
     return { success: true, value: effector.side };
   if (effector.type === "held") {
-    if (context.entry.holds.left === effector.prop) return { success: true, value: "left" };
-    if (context.entry.holds.right === effector.prop) return { success: true, value: "right" };
+    if (context.entry.holds.left === effector.prop)
+      return { success: true, value: "left" };
+    if (context.entry.holds.right === effector.prop)
+      return { success: true, value: "right" };
     return refuseHumanMotion(
       {
         performer: context.subject,

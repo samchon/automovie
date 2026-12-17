@@ -131,7 +131,10 @@ export namespace AutoMovieArchetypeQuadrupedGait {
    * The failure reports these input findings. If the gait is absent. The refusal
    *   lists the automatic gait alternatives.
    */
-  export function of(species: ClockSource, gait: Gait): AutoMovieArchetype.IAdmission<IGait> {
+  export function of(
+    species: ClockSource,
+    gait: Gait,
+  ): AutoMovieArchetype.IAdmission<IGait> {
     return admitQuadrupedGaitArchetype(species, gait);
   }
 
@@ -202,7 +205,9 @@ export namespace AutoMovieArchetypeQuadrupedGait {
   }
 
   /** Read timing at a speed, reporting any violation of the prepared domain. */
-  export type TimingReader = (speed: number) => AutoMovieArchetype.IAdmission<ITiming>;
+  export type TimingReader = (
+    speed: number,
+  ) => AutoMovieArchetype.IAdmission<ITiming>;
 
   /** Bind a gait table and height once, retaining all preparation findings. */
   export function prepareTiming(

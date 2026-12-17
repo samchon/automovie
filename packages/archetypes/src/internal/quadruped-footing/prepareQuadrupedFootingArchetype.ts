@@ -69,8 +69,10 @@ export function prepareQuadrupedFootingArchetype(
   const surfaces: IQuadrupedFootingSurface[] = [];
   for (const [index, plane] of planes.entries()) {
     name(plane.id);
-    const ordered: boolean = orderedQuadrupedFootingInterval(plane.x) && orderedQuadrupedFootingInterval(plane.z);
-    if (!ordered) errors.push(refusal("A support plane needs ordered bounds.", plane.id));
+    const ordered: boolean = orderedQuadrupedFootingInterval(plane.x) &&
+      orderedQuadrupedFootingInterval(plane.z);
+    if (!ordered)
+      errors.push(refusal("A support plane needs ordered bounds.", plane.id));
     const invalidYield: boolean =
       plane.yield !== undefined &&
       (plane.yield.depth < 0 || plane.yield.source.length === 0);
@@ -85,7 +87,9 @@ export function prepareQuadrupedFootingArchetype(
     );
     const clearance = prepareQuadrupedFootingClip(plane, frame);
     const axis: string = `footing.planes[${index}]`;
-    function describe(source: IAutoMovieGeometryError): IAutoMovieArchetypeError {
+    function describe(
+      source: IAutoMovieGeometryError,
+    ): IAutoMovieArchetypeError {
       return {
         ...source,
         domain: "archetype",
@@ -97,7 +101,9 @@ export function prepareQuadrupedFootingArchetype(
         source,
       };
     }
-    for (const warning of clearance.warnings ?? []) warnings.push(describe(warning));
+    for (const warning of clearance.warnings ??
+      [])
+      warnings.push(describe(warning));
     if (!clearance.success) {
       for (const error of clearance.errors) errors.push(describe(error));
       continue;
@@ -120,7 +126,8 @@ export function prepareQuadrupedFootingArchetype(
         pole.id,
       ));
   }
-  if (errors.length !== 0) return { ...refusedArchetypeConstruction(errors), warnings };
+  if (errors.length !== 0)
+    return { ...refusedArchetypeConstruction(errors), warnings };
   const deepest: number = Math.max(
     0,
     ...surfaces.map(({ plane }): number => plane.yield?.depth ?? 0),
@@ -138,14 +145,19 @@ export function prepareQuadrupedFootingArchetype(
     surfaceAt,
     landing,
     verify: (animal, placement) => {
-      if (placement.scale.x !== 1 || placement.scale.y !== 1 || placement.scale.z !== 1)
+      if (
+        placement.scale.x !== 1 || placement.scale.y !== 1 || placement.scale.z !== 1
+      )
         return refusedArchetypeConstruction([refusal("Footing needs a rigid world placement.", placement.scale)]);
       return verifyModel(animal, placement);
     },
   };
   return { success: true, value, warnings };
 
-  function verify(animal: IQuadrupedFootingGeometry, placement: IAutoMovieTransform): AutoMovieArchetype.IAdmission<null> {
+  function verify(
+    animal: IQuadrupedFootingGeometry,
+    placement: IAutoMovieTransform,
+  ): AutoMovieArchetype.IAdmission<null> {
     const display: AutoMovieArchetypeQuadruped.IBreathingDisplay | undefined =
       equineBreathingDisplay(animal);
     let findings: IAutoMovieArchetypeError[] | undefined;
@@ -167,7 +179,9 @@ export function prepareQuadrupedFootingArchetype(
    * Rig poses preserve part order and geometry. A declared flexible span
    * alone supplies a live cylinder, whose length follows its two anchors.
    */
-  function prepareVerify(source: IQuadrupedFootingSource): AutoMovieArchetype.IAdmission<QuadrupedFootingVerify> {
+  function prepareVerify(
+    source: IQuadrupedFootingSource,
+  ): AutoMovieArchetype.IAdmission<QuadrupedFootingVerify> {
     const display: AutoMovieArchetypeQuadruped.IBreathingDisplay | undefined =
       equineBreathingDisplay(source);
     const flexible: ReadonlySet<string> = new Set(
@@ -198,7 +212,10 @@ export function prepareQuadrupedFootingArchetype(
         errors.push(missingSolid(part.id));
         continue;
       }
-      if (part.geometry.type === "primitive" && part.geometry.shape.type === "plane") {
+      if (
+        part.geometry.type === "primitive" &&
+        part.geometry.shape.type === "plane"
+      ) {
         checks.push((animal) =>
           animal.parts[index]!.transform === null
             ? missingSolid(part.id)
@@ -243,10 +260,15 @@ export function prepareQuadrupedFootingArchetype(
     if (displayQuadrupedFootingPart(part, cells, display?.ribcage)) return;
     if (
       part.transform === null ||
-      (part.geometry.type !== "primitive" && cells?.get(part.id)?.geometry !== part.geometry)
+      (part.geometry.type !== "primitive" &&
+        cells?.get(part.id)?.geometry !== part.geometry)
     )
       return missingSolid(part.id);
-    if (part.geometry.type === "primitive" && part.geometry.shape.type === "plane") return;
+    if (
+      part.geometry.type === "primitive" &&
+      part.geometry.shape.type === "plane"
+    )
+      return;
     const rigid: ReturnType<typeof prepareQuadrupedFootingPartFrame> =
       prepareQuadrupedFootingPartFrame(part, display);
     return prepareSolid(part, cells)(
@@ -270,20 +292,26 @@ export function prepareQuadrupedFootingArchetype(
     const solid: AutoMovieCorePhysicsFaceContactTypes.Shape | undefined =
       solidQuadrupedFootingClip(part, cells);
     const patches: readonly IQuadrupedFootingPatch[] = surfaces.map(
-      ({ plane, frame, clearance }: IQuadrupedFootingSurface): IQuadrupedFootingPatch => ({
+      (
+        { plane, frame, clearance }: IQuadrupedFootingSurface,
+      ): IQuadrupedFootingPatch => ({
         plane,
         frame,
         clearance: clearance(solid),
         depth: plane.yield?.depth ?? 0,
       }),
     );
-    const distanceAt: ((pose: IAutoMovieRigidTransform) => AutoMovieCorePhysics.SegmentDistance) | undefined =
+    const distanceAt: ((
+      pose: IAutoMovieRigidTransform,
+    ) => AutoMovieCorePhysics.SegmentDistance) | undefined =
       poles.length === 0
         ? undefined
         : AutoMovieCorePhysics.preparePhysicalShapeSegmentDistance(
             QuadrupedObstacleShape(part.id, solid),
           );
-    return (world: IAutoMovieTransform): IAutoMovieArchetypeError | undefined => {
+    return (
+      world: IAutoMovieTransform,
+    ): IAutoMovieArchetypeError | undefined => {
       const overlaps = prepareQuadrupedFootingOverlap(lowest, world);
       const pose: IAutoMovieRigidTransform = {
         position: world.translation,

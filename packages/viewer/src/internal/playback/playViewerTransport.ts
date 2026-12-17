@@ -10,7 +10,10 @@ export async function playViewerTransport(
   transport: IViewerTransportView,
 ): Promise<void> {
   pauseViewerTransport(state, transport);
-  if (transport.seconds < transport.interval.start || transport.seconds >= transport.interval.end)
+  if (
+    transport.seconds < transport.interval.start ||
+    transport.seconds >= transport.interval.end
+  )
     seekViewerTransport(state, transport, transport.interval.start);
   const generation: number = ++state.generation;
   transport.error = null;

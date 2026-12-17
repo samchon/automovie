@@ -44,10 +44,13 @@ export function humanMassSourceSeed(
     };
   }
   const outline: IAutoMovieViewOutline.IOutline = outlineResult.value;
-  function at(station: number): IAutoMovieResult<IGuideReading, IAutoMovieGeometryError, null> {
+  function at(
+    station: number,
+  ): IAutoMovieResult<IGuideReading, IAutoMovieGeometryError, null> {
     const edgeResult: ReturnType<typeof AutoMovieCoreViewOutlineRead.value> =
       AutoMovieCoreViewOutlineRead.value(outline, station);
-    if (edgeResult.warnings !== undefined) warnings.push(...edgeResult.warnings);
+    if (edgeResult.warnings !== undefined)
+      warnings.push(...edgeResult.warnings);
     if (!edgeResult.success) return { ...edgeResult, warnings };
     const edge: number = edgeResult.value;
     const frame: ReturnType<typeof part.axis.at> = part.axis.at(station);

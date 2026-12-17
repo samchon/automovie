@@ -35,7 +35,9 @@ export function prepareHumanFrameLimbPlace(
   );
   // The limb hangs by its joints alone: its goal, if the posture holds one,
   // is dropped.
-  const hung: (posture: IAutoMovieMotionHumanPosture) => IAutoMovieMotionHumanPosture =
+  const hung: (
+    posture: IAutoMovieMotionHumanPosture,
+  ) => IAutoMovieMotionHumanPosture =
     prepareHumanFrameLimbPlacePosture(context, name, side, limb, carried);
   return (posture: IAutoMovieMotionHumanPosture): IAutoMovieRigidTransform =>
     site(hung(posture));

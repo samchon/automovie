@@ -35,7 +35,10 @@ import { prepareSupportContactForm } from "./prepareSupportContactForm";
 export function prepareSupportContactPoints(
   body: IAutoMovieMotionHumanBody,
   contacts: readonly ISupportContactPoint[],
-): (posture: IAutoMovieMotionHumanPosture, displayed?: IAutoMoviePose) => IAutoMovieVector3[] {
+): (
+  posture: IAutoMovieMotionHumanPosture,
+  displayed?: IAutoMoviePose,
+) => IAutoMovieVector3[] {
   if (contacts.length === 0) return (): IAutoMovieVector3[] => [];
   const form: SupportContactForm = prepareSupportContactForm(body, false);
   const targets: readonly ITargetPoint[] = contacts.map(
@@ -57,7 +60,10 @@ export function prepareSupportContactPoints(
   const assemble: ReturnType<typeof prepareAssembleHumanPosture> =
     prepareAssembleHumanPosture(body);
   let resolve: ReturnType<typeof prepareResolveHumanPosture> | undefined;
-  return (posture: IAutoMovieMotionHumanPosture, displayed?: IAutoMoviePose): IAutoMovieVector3[] => {
+  return (
+    posture: IAutoMovieMotionHumanPosture,
+    displayed?: IAutoMoviePose,
+  ): IAutoMovieVector3[] => {
     const hasLimbs: boolean =
       posture.limbs.leftLeg !== undefined ||
       posture.limbs.rightLeg !== undefined ||

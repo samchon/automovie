@@ -1,4 +1,3 @@
-import type { AutoMovieHostRender } from "../../render/AutoMovieHostRender";
 import type {
   IAutoMovieCapturePlanRequest,
   IAutoMovieCaptureSamplingEven,
@@ -17,14 +16,15 @@ import type {
 import * as fs from "node:fs/promises";
 import * as path from "node:path";
 
+import type { AutoMovieHostRender } from "../../render/AutoMovieHostRender";
 import type { IOpenedCaptureHost } from "../capture/IOpenedCaptureHost";
 import { closeCaptureHost } from "../capture/closeCaptureHost";
 import { openCaptureHost } from "../capture/openCaptureHost";
 import { openCaptureSession } from "../capture/openCaptureSession";
-import type { IFrameBufferSlot } from "../page/IFrameBufferSlot";
-import { createFrameBufferSlot } from "../page/createFrameBufferSlot";
 import type { IFfmpegPipe } from "../ffmpeg/IFfmpegPipe";
 import { openFfmpegPipe } from "../ffmpeg/openFfmpegPipe";
+import type { IFrameBufferSlot } from "../page/IFrameBufferSlot";
+import { createFrameBufferSlot } from "../page/createFrameBufferSlot";
 import { PRODUCTION_RENDER_SPEC } from "./PRODUCTION_RENDER_SPEC";
 
 /** Stream a bounded review clip to its own file and release the draw host. */
@@ -114,10 +114,13 @@ export async function runRenderDraft(
       null
     >
   > {
-    const session: AutoMovieRenderDrawSession = await openCaptureSession(sessionHost, {
-      subject: request.subject,
-      props: props.data,
-    });
+    const session: AutoMovieRenderDrawSession = await openCaptureSession(
+      sessionHost,
+      {
+        subject: request.subject,
+        props: props.data,
+      },
+    );
     const folder: string = path.resolve(
       root,
       options.out ??
@@ -139,7 +142,10 @@ export async function runRenderDraft(
       ...options.draft,
       session: {
         subject: session.subject,
-        draw(call: IAutoMovieDrawCall, label: string): Promise<IAutoMovieDrawnPicture> {
+        draw(
+          call: IAutoMovieDrawCall,
+          label: string,
+        ): Promise<IAutoMovieDrawnPicture> {
           // Preview draws are serial. The previous write has completed and
           // Render has hashed that picture before asking for the next one.
           if (written !== undefined) slot.release(written);
@@ -217,14 +223,12 @@ export async function runRenderDraft(
   async function dispose(): Promise<void> {
     if (stage !== undefined) {
       const target: string = stage;
-      await retire(
-        "$input.stage",
-        (): Promise<void> => fs.rm(target, { recursive: true, force: true }),
+      await retire("$input.stage", (): Promise<void> =>
+        fs.rm(target, { recursive: true, force: true }),
       );
     }
-    await retire(
-      "$input.sessionHost.close",
-      (): Promise<void> => closeCaptureHost(sessionHost),
+    await retire("$input.sessionHost.close", (): Promise<void> =>
+      closeCaptureHost(sessionHost),
     );
   }
 }

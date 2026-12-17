@@ -10,7 +10,9 @@ import type {
  *
  * @param inputs The fixed inputs.
  */
-export function humanDeltoidSpanInsertion(inputs: IAutoMovieHumanArmPiece.IInputs): number {
+export function humanDeltoidSpanInsertion(
+  inputs: IAutoMovieHumanArmPiece.IInputs,
+): number {
   const bones: IAutoMovieHumanArmBones.IBones = inputs.bones;
   const distance: number = (bones.humerus - bones.acromionProjection) / 2;
 

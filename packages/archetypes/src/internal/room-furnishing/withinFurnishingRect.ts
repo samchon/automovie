@@ -4,7 +4,10 @@ import type { IFurnishingRectRect } from "./IFurnishingRectRect";
 /**
  * Whether the whole box lies inside the recipient bounds.
  */
-export function withinFurnishingRect(box: IFurnishingRectRect, room: IFurnishingRectRect): boolean {
+export function withinFurnishingRect(
+  box: IFurnishingRectRect,
+  room: IFurnishingRectRect,
+): boolean {
   return (
     box.minX >= room.minX - FURNISHING_RECT_EPSILON &&
     box.maxX <= room.maxX + FURNISHING_RECT_EPSILON &&

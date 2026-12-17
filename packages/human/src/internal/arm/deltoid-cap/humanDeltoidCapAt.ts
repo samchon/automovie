@@ -31,5 +31,10 @@ export function humanDeltoidCapAt(
   const z: number = gz + descent * cut.lateral;
   const rz: number = input.outline.at(y).value - z;
   if (rz <= 0) return null;
-  return humanArmRootSection(cut, x + descent * cut.forward, z, rz / cut.stretch);
+  return humanArmRootSection(
+    cut,
+    x + descent * cut.forward,
+    z,
+    rz / cut.stretch,
+  );
 }

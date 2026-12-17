@@ -9,7 +9,13 @@ import type {
 import { prepareSelectHumanPostureGoals } from "../../body-kinematics/prepareSelectHumanPostureGoals";
 import { guardLimbData } from "../../motion-compiler/contact/guardLimbData";
 
-const FIELDS: ReadonlySet<string> = new Set(["point", "bend", "rotation", "contact", "planted"]);
+const FIELDS: ReadonlySet<string> = new Set([
+  "point",
+  "bend",
+  "rotation",
+  "contact",
+  "planted",
+]);
 
 /**
  * The independent legs' two input views, including the root and all ancestors.
@@ -19,14 +25,23 @@ const FIELDS: ReadonlySet<string> = new Set(["point", "bend", "rotation", "conta
 export function prepareRideFootKey(
   body: IAutoMovieMotionHumanBody,
   requested: readonly AutoMovieHumanoidBone[],
-): (assembled: IAutoMovieMotionHumanPosture.IAssembled, time: number) => Float64Array | undefined {
-  const select: ReturnType<typeof prepareSelectHumanPostureGoals> = prepareSelectHumanPostureGoals(body, requested);
+): (
+  assembled: IAutoMovieMotionHumanPosture.IAssembled,
+  time: number,
+) => Float64Array | undefined {
+  const select: ReturnType<typeof prepareSelectHumanPostureGoals> = prepareSelectHumanPostureGoals(
+    body,
+    requested,
+  );
   const bones: Set<AutoMovieHumanoidBone> = new Set<AutoMovieHumanoidBone>([
     ...body.reads.leftLeg[0].bones,
     ...body.reads.rightLeg[0].bones,
   ]);
   if (!requested.every((bone) => bones.has(bone))) return () => undefined;
-  return ({ posture, pose }: IAutoMovieMotionHumanPosture.IAssembled, time: number): Float64Array | undefined => {
+  return (
+    { posture, pose }: IAutoMovieMotionHumanPosture.IAssembled,
+    time: number,
+  ): Float64Array | undefined => {
     if (guardLimbData(posture) === undefined || posture.rotation !== undefined ||
         posture.digits !== undefined || posture.compression !== undefined ||
         pose.root === null || pose.root === undefined) return undefined;
@@ -39,7 +54,11 @@ export function prepareRideFootKey(
     input.push(pose.root.rotation.w);
     for (const joint of pose.joints) {
       if (!bones.has(joint.bone)) continue;
-      if (joint.flexion === null || joint.abduction === null || joint.twist === null)
+      if (
+        joint.flexion === null ||
+        joint.abduction === null ||
+        joint.twist === null
+      )
         return undefined;
       input.push(joint.flexion, joint.abduction, joint.twist);
     }

@@ -304,7 +304,8 @@ export function supportPlan(
 
       const posed: IAutoMovieMotionHumanPosture = write(w, t, projection);
       const moving: IAutoMovieMotionHumanPosture = swing?.(posed, w) ?? posed;
-      const supported: IAutoMovieMotionHumanPosture = level?.(moving, 0) ?? moving;
+      const supported: IAutoMovieMotionHumanPosture = level?.(moving, 0) ??
+        moving;
       return followAt?.(supported, t) ?? supported;
     };
   }

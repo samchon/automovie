@@ -16,7 +16,10 @@ import { standardOrbitalAxes } from "./standardOrbitalAxes";
 
 export function prepareOrbitalElements(
   mu: number,
-): (position: IAutoMovieVector3, velocity: IAutoMovieVector3) => IOrbitalElements {
+): (
+  position: IAutoMovieVector3,
+  velocity: IAutoMovieVector3,
+) => IOrbitalElements {
   const tol: number = 1e-8;
   const inverse: number = 1 / mu;
   const turn: number = 2 * Math.PI;
@@ -49,7 +52,8 @@ export function prepareOrbitalElements(
     let nu: number;
     if (equatorial && !circular) {
       raan = 0;
-      argp = AutoMovieCoreMath.positiveModulo(Math.atan2(h.z < 0 ? -e.y : e.y, e.x), turn);
+      argp =
+        AutoMovieCoreMath.positiveModulo(Math.atan2(h.z < 0 ? -e.y : e.y, e.x), turn);
       nu = Math.atan2(
         AutoMovieCoreVector3.dot(h, AutoMovieCoreVector3.cross(e, r)) /
           hNorm,
@@ -66,7 +70,8 @@ export function prepareOrbitalElements(
     } else if (equatorial && circular) {
       raan = 0;
       argp = 0;
-      nu = AutoMovieCoreMath.positiveModulo(Math.atan2(h.z < 0 ? -r.y : r.y, r.x), turn);
+      nu =
+        AutoMovieCoreMath.positiveModulo(Math.atan2(h.z < 0 ? -r.y : r.y, r.x), turn);
     } else {
       const a: number = p / (1 - ecc * ecc);
       const ka: number = mu * a;

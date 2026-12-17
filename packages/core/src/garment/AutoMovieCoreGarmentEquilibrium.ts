@@ -1,6 +1,11 @@
 import type {
-  IAutoMovieGarmentFabric, IAutoMovieGarmentPattern, IAutoMovieGarmentTopology,
-  IAutoMovieGarmentWearer, IAutoMovieGeometryError, IAutoMovieResult, IAutoMovieVector3,
+  IAutoMovieGarmentFabric,
+  IAutoMovieGarmentPattern,
+  IAutoMovieGarmentTopology,
+  IAutoMovieGarmentWearer,
+  IAutoMovieGeometryError,
+  IAutoMovieResult,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 
 import type { IGarmentPlane } from "../internal/garment-equilibrium/IGarmentPlane";

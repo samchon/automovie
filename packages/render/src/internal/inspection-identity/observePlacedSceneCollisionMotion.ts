@@ -56,7 +56,8 @@ export function observePlacedSceneCollisionMotion(
   const endLayers: readonly AutoMovieRenderInspection.IPlacedSceneCollisionMotionLayer[] =
     props.layers(to);
   const required: Map<string, boolean> = new Map();
-  for (const layer of endLayers) required.set(layer.id, layer.required ?? false);
+  for (const layer of endLayers)
+    required.set(layer.id, layer.required ?? false);
   function row(
     key: string,
     layer: string,

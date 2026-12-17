@@ -7,8 +7,8 @@ import type {
   IAutoMovieStationHermite,
 } from "@automovie/interface";
 
-import { AutoMovieCoreSolidVector } from "../../../geometry/solid/AutoMovieCoreSolidVector";
 import { AutoMovieCoreStationHermite } from "../../../geometry/curve/AutoMovieCoreStationHermite";
+import { AutoMovieCoreSolidVector } from "../../../geometry/solid/AutoMovieCoreSolidVector";
 import { jet as readCapJet } from "../../loft/engineLoftCapRead/jet";
 import { jet1 as readCapJet1 } from "../../loft/engineLoftCapRead/jet1";
 import { controls } from "../../loft/engineLoftCoefficientSource/controls";
@@ -88,9 +88,11 @@ export function stationOf(
       ...frame, warnings: [...preparedWarnings, ...(frame.warnings ?? [])],
     };
   const actual: typeof frame.value = frame.value;
-  const w: number[][] = hasNative && actual !== null ? [] : orders.map((order: 0 | 1 | 2): number[] =>
-    AutoMovieCoreStationHermite.weights(u, H, order, true),
-  );
+  const w: number[][] = hasNative && actual !== null
+    ? []
+    : orders.map((order: 0 | 1 | 2): number[] =>
+        AutoMovieCoreStationHermite.weights(u, H, order, true),
+      );
 
   // Section coefficients and plane up to the requested station derivative order.
   const n: number = chain.order;
@@ -101,10 +103,10 @@ export function stationOf(
       controls(chain, s, bracket);
     const coefficientWeights: number[][] =
       source === null
-          ? w
-          : orders.map((order: 0 | 1 | 2): number[] =>
-              readCoefficientWeights(source, order),
-            );
+        ? w
+        : orders.map((order: 0 | 1 | 2): number[] =>
+            readCoefficientWeights(source, order),
+          );
     const ca: IAutoMovieStationHermite.IEnd = source?.a ?? {
       value: a.coefficients,
       slope: a.slopes,

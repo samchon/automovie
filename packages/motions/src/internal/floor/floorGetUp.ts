@@ -12,9 +12,9 @@ import type {
 import { AutoMovieMotionHumanBase } from "../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanPhases } from "../../primitives/human/authoring/timing/AutoMovieMotionHumanPhases";
 import { withContactWarnings } from "../partner-contact/withContactWarnings";
-import { compileFloorGetUp } from "./compileFloorGetUp";
 import type { IRiseStage as IRiseStageInternal } from "./IRiseStage";
 import { RISE_ROUTES } from "./RISE_ROUTES";
+import { compileFloorGetUp } from "./compileFloorGetUp";
 
 /**
  * Rise from the floor to standing.
@@ -47,7 +47,10 @@ export function floorGetUp(
       phases: [
         { name: "rising", length: route[0]!.length, event: false },
         ...route.slice(1).map(
-          (stage: IRiseStageInternal, index: number): IAutoMovieMotionHumanPhases.IPhase<string> => ({
+          (
+            stage: IRiseStageInternal,
+            index: number,
+          ): IAutoMovieMotionHumanPhases.IPhase<string> => ({
             name: route[index]!.event,
             length: stage.length,
           }),
@@ -61,7 +64,9 @@ export function floorGetUp(
       phases: timing.value,
       start: "rising",
       route: route.map(
-        ({ stage, event }: IRiseStageInternal): IAutoMovieMotionHumanBase.IRiseStage<string> => ({
+        (
+          { stage, event }: IRiseStageInternal,
+        ): IAutoMovieMotionHumanBase.IRiseStage<string> => ({
           stage,
           time: event,
         }),

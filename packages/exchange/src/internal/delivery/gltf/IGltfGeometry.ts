@@ -1,4 +1,8 @@
-import type { IAutoMovieExportObservation, IAutoMovieMesh } from "@automovie/interface";
+import type {
+  IAutoMovieExportObservation,
+  IAutoMovieMesh,
+} from "@automovie/interface";
+
 import type { IGltfInfluencePlan } from "./IGltfInfluencePlan";
 import type { IGltfMorphPlan } from "./IGltfMorphPlan";
 

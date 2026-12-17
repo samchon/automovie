@@ -82,7 +82,8 @@ export function prepareHumanOpenPalmReturn<Instant extends string>(
       unit: "m",
     },
   );
-  if (!distance.success) return humanValidationFailure(context, distance.errors, ready);
+  if (!distance.success)
+    return humanValidationFailure(context, distance.errors, ready);
   if (ready <= 0)
     return humanValidationFailure(context, [{
       kind: "parameter",
@@ -129,7 +130,8 @@ export function prepareHumanOpenPalmReturn<Instant extends string>(
         unit: "",
       },
     );
-    if (!count.success) return humanValidationFailure(context, count.errors, ready);
+    if (!count.success)
+      return humanValidationFailure(context, count.errors, ready);
     if (!Number.isInteger(pump.count))
       return humanValidationFailure(context, [{
         kind: "parameter",
@@ -149,7 +151,8 @@ export function prepareHumanOpenPalmReturn<Instant extends string>(
         open: "minimum",
       },
     );
-    if (!amplitude.success) return humanValidationFailure(context, amplitude.errors, ready);
+    if (!amplitude.success)
+      return humanValidationFailure(context, amplitude.errors, ready);
   }
 
   const beneath: ReturnType<typeof prepareHumanBeneathObservation> =
@@ -184,7 +187,10 @@ export function prepareHumanOpenPalmReturn<Instant extends string>(
     humanHandPreparePoint(body, side, "palm", contactShape);
   const flattened: IAutoMoviePose = assemble(flat).pose;
   /** The arm's angles with the open palm on a target, refused beyond reach. */
-  function fitAt(target: IAutoMovieRigidTransform, axis: string): IAutoMovieResult<Joints, IAutoMovieMotionError, null> {
+  function fitAt(
+    target: IAutoMovieRigidTransform,
+    axis: string,
+  ): IAutoMovieResult<Joints, IAutoMovieMotionError, null> {
     const planned: ReturnType<typeof prepareHumanReachTrajectoryArmResult> = prepareHumanReachTrajectoryArmResult(
       context,
       {
@@ -224,7 +230,8 @@ export function prepareHumanOpenPalmReturn<Instant extends string>(
       undefined,
       context.offset + ready,
     );
-    if (!fitted.success) return withContactWarnings(fitted, planned, targetGoal);
+    if (!fitted.success)
+      return withContactWarnings(fitted, planned, targetGoal);
     const pose: IAutoMoviePose = fitted.value.pose;
     const gap: number = AutoMovieCoreVector3.distance(
       palm(bones(pose)),
@@ -343,7 +350,9 @@ export function prepareHumanOpenPalmReturn<Instant extends string>(
         point(progress),
       );
       const angle: number = Math.min(maximum, flexion(radius, reach) / radians);
-      const turn: number = (bearing(angle * radians) - bearing(lower[0] * radians)) / radians;
+      const turn: number = (bearing(angle * radians) -
+        bearing(lower[0] * radians)) /
+        radians;
       return {
         ...joints,
         [`${side}UpperArm`]: [
@@ -363,7 +372,8 @@ export function prepareHumanOpenPalmReturn<Instant extends string>(
     let under: IAutoMovieMotionHumanPosture = entry;
     if (context.beneath?.length) {
       const sample: ReturnType<typeof beneath> = beneath(time);
-      if (sample.warnings !== undefined) transitWarnings.push(...sample.warnings);
+      if (sample.warnings !== undefined)
+        transitWarnings.push(...sample.warnings);
       if (sample.success) under = sample.value;
     }
     const progress: number = share(ratio);
@@ -385,7 +395,8 @@ export function prepareHumanOpenPalmReturn<Instant extends string>(
   const transit: IOfferKey[] = transitRatios.map((ratio: number): IOfferKey =>
     clearedTransitKey(ratio, ratio * before),
   );
-  if (strike !== undefined) transit.push({ time: before, type: "pass", joints: raised });
+  if (strike !== undefined)
+    transit.push({ time: before, type: "pass", joints: raised });
   const approach: readonly IOfferKey[] = [
     { time: 0, type: "stop", joints: from },
     ...transit,
@@ -440,7 +451,9 @@ export function prepareHumanOpenPalmReturn<Instant extends string>(
       "clasp.pump.amplitude",
     );
     if (plane.success) return plane;
-    return { ...plane, errors: plane.errors.map((error: IAutoMovieMotionError): IAutoMovieMotionError =>
+    return { ...plane, errors: plane.errors.map((
+      error: IAutoMovieMotionError,
+    ): IAutoMovieMotionError =>
       error.kind !== "reach" ? error : {
         ...error,
         axis: "clasp.pump.amplitude",
@@ -454,7 +467,10 @@ export function prepareHumanOpenPalmReturn<Instant extends string>(
       }) };
   }
 
-  function part(keys: readonly IOfferKey[], until: number): IAutoMovieMotionHumanPreparedPart {
+  function part(
+    keys: readonly IOfferKey[],
+    until: number,
+  ): IAutoMovieMotionHumanPreparedPart {
     return prepareHumanPart({
     tracks: (Object.keys(atPalm) as AutoMovieHumanoidBone[]).map(
       (bone: AutoMovieHumanoidBone): IAutoMovieMotionHumanPreparedJoint =>
@@ -464,7 +480,9 @@ export function prepareHumanOpenPalmReturn<Instant extends string>(
           bone,
           blend: "replace",
           angles: keys.map(
-            ({ time, type, joints }: IOfferKey): AutoMovieCoreMotionKeyCurve.IVectorKey => {
+            (
+              { time, type, joints }: IOfferKey,
+            ): AutoMovieCoreMotionKeyCurve.IVectorKey => {
               const [x, y, z] = joints[bone] ?? [0, 0, 0];
               return { type, time, value: { x, y, z } };
             },
@@ -487,7 +505,9 @@ function prepareClaspKeys(
   ready: number,
   relax: number,
   atPalm: Joints,
-  fitLifted: (lift: number) => IAutoMovieResult<Joints, IAutoMovieMotionError, null>,
+  fitLifted: (
+    lift: number,
+  ) => IAutoMovieResult<Joints, IAutoMovieMotionError, null>,
 ): IAutoMovieResult<readonly IOfferKey[], IAutoMovieMotionError, null> {
   const hold: number = relax - ready;
   const pump: IAutoMovieMotionHumanReach.IOpenPalmPump | undefined = clasp.pump;
@@ -534,7 +554,9 @@ function prepareClaspKeys(
       Math.sin((2 * Math.PI * k) / PUMP_KEYS) * Math.sin(Math.PI * ratio) ** 2;
     const t: number = start + ratio * span;
     // Explicit timing keeps the fingers closed throughout the pump.
-    const digits: boolean = timing !== undefined || (t >= ready + closing && t <= relax - closing);
+    const digits: boolean = timing !== undefined ||
+      (t >= ready + closing &&
+      t <= relax - closing);
     const arm: Joints = lift >= 0 ? up(lift) : down(-lift);
     keys.push({ time: t, type: "pass", joints: digits ? closed(arm) : arm });
   }

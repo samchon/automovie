@@ -22,7 +22,13 @@ export function readOrderedMonotoneInverses(
   narrow(first, last, start, end, 0);
   return times;
 
-  function narrow(first: number, last: number, low: number, high: number, step: number): void {
+  function narrow(
+    first: number,
+    last: number,
+    low: number,
+    high: number,
+    step: number,
+  ): void {
     // Follow the scalar inverse's midpoint and tie rule on every target's path.
     for (; step < 1100; ++step) {
       const middle: number = low + (high - low) / 2;

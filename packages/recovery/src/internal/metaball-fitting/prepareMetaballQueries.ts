@@ -1,7 +1,10 @@
-import { AutoMovieCoreGeometry, AutoMovieCoreSolidVector as V } from "@automovie/core";
+import {
+  AutoMovieCoreGeometry,
+  AutoMovieCoreSolidVector as V,
+} from "@automovie/core";
 import type {
-  AutoMovieVector3Tuple as Point,
   IAutoMovieMeshQueryHierarchy,
+  AutoMovieVector3Tuple as Point,
 } from "@automovie/interface";
 
 import type { IMetaballFace } from "./IMetaballFace";
@@ -39,15 +42,26 @@ export function prepareMetaballQueries(
     const bc: Point = V.sub(c, b);
     const ca: Point = V.sub(a, c);
     return {
-      face, a, b, c, normal: [...face.normal], ab, bc, ca,
-      ab2: V.dot(ab, ab), bc2: V.dot(bc, bc), ca2: V.dot(ca, ca),
+      face,
+      a,
+      b,
+      c,
+      normal: [...face.normal],
+      ab,
+      bc,
+      ca,
+      ab2: V.dot(ab, ab),
+      bc2: V.dot(bc, bc),
+      ca2: V.dot(ca, ca),
       centre: face.centroid,
       low: a.map((x: number, d: number): number => Math.min(x, b[d]!, c[d]!)),
       high: a.map((x: number, d: number): number => Math.max(x, b[d]!, c[d]!)),
     };
   });
   // The tree sorts its input. Keep solid-angle additions in original face order.
-  const root: INode = AutoMovieCoreGeometry.buildMeshQueryHierarchy(entries.slice());
+  const root: INode = AutoMovieCoreGeometry.buildMeshQueryHierarchy(
+    entries.slice(),
+  );
   const diameter: number = Math.hypot(...root.high.map(
     (x: number, d: number): number => x - root.low[d]!,
   ));
@@ -71,7 +85,11 @@ export function prepareMetaballQueries(
     function bound(node: INode): number {
       let sum: number = 0;
       for (let d: number = 0; d < 3; ++d) {
-        const gap: number = Math.max(0, node.low[d]! - p[d]!, p[d]! - node.high[d]!);
+        const gap: number = Math.max(
+          0,
+          node.low[d]! - p[d]!,
+          p[d]! - node.high[d]!,
+        );
         sum += gap * gap;
       }
       return sum;
@@ -125,7 +143,11 @@ export function prepareMetaballQueries(
         const dot: number = V.dot(f.normal, direction);
         if (dot === 0) continue;
         const t: number = V.dot(f.normal, V.sub(f.a, origin)) / dot;
-        if (t > 0 && t < best && projects(f, V.add(origin, V.scale(direction, t)), slack))
+        if (
+          t > 0 &&
+          t < best &&
+          projects(f, V.add(origin, V.scale(direction, t)), slack)
+        )
           best = t;
       }
     }

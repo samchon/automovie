@@ -12,7 +12,10 @@ import type { ThrowersBuilder } from "./ThrowersBuilder";
  * @param builder The tool under construction.
  * @param d The atlatl's drawn dimensions.
  */
-export function atlatlThrowers(builder: ThrowersBuilder, d: AtlatlThrowersDrawn): void {
+export function atlatlThrowers(
+  builder: ThrowersBuilder,
+  d: AtlatlThrowersDrawn,
+): void {
   const length: number = d.length;
   const grip: number = d.gripSetback;
   builder.box(

@@ -26,12 +26,12 @@ import { admitQuadrupedCarriage } from "../../internal/quadruped-placement/admit
 import { prepareBridgeQuadrupedWorldPose } from "../../internal/quadruped-placement/prepareBridgeQuadrupedWorldPose";
 import { createArchetypeError } from "../../internal/seeded-parameters/createArchetypeError";
 import { refusedArchetypeConstruction } from "../../internal/seeded-parameters/refusedArchetypeConstruction";
-import { AutoMovieArchetypeEquineFordPlan } from "./AutoMovieArchetypeEquineFordPlan";
 import { AutoMovieArchetypeQuadruped } from "../domestic/AutoMovieArchetypeQuadruped";
 import { AutoMovieArchetypeQuadrupedBody } from "../domestic/AutoMovieArchetypeQuadrupedBody";
 import { AutoMovieArchetypeQuadrupedDatumRide } from "../domestic/AutoMovieArchetypeQuadrupedDatumRide";
 import { AutoMovieArchetypeQuadrupedFooting } from "../domestic/AutoMovieArchetypeQuadrupedFooting";
 import { AutoMovieArchetypeQuadrupedSkeleton } from "../domestic/AutoMovieArchetypeQuadrupedSkeleton";
+import { AutoMovieArchetypeEquineFordPlan } from "./AutoMovieArchetypeEquineFordPlan";
 
 /** Operations for an equid crossing authored water and banks. */
 export namespace AutoMovieArchetypeEquineFord {
@@ -116,7 +116,11 @@ function equineFord<Id extends string, D extends string>(
   type Dimension = D | AutoMovieArchetypeQuadrupedBody.Dimension;
   type Sample = AutoMovieArchetypeEquineFordPlan.ISample<Id, Dimension>;
   const { water, transition, swim } = params;
-  function finding(axis: string, value: unknown, reason: string): IAutoMovieArchetypeError {
+  function finding(
+    axis: string,
+    value: unknown,
+    reason: string,
+  ): IAutoMovieArchetypeError {
     return createArchetypeError({
       kind: "parameter",
       archetype: animal.archetype,
@@ -135,7 +139,8 @@ function equineFord<Id extends string, D extends string>(
       "the cut's decay must be positive seconds",
     ));
   for (const key of ["length", "speed", "cycle"] as const)
-    if (swim[key] <= 0) errors.push(finding(`swim.${key}`, swim[key], "must be positive"));
+    if (swim[key] <= 0)
+      errors.push(finding(`swim.${key}`, swim[key], "must be positive"));
   if (errors.length !== 0) return refusedArchetypeConstruction(errors);
   if (swim.length / swim.speed < transition)
     return refusedArchetypeConstruction([finding(
@@ -430,7 +435,9 @@ function equineFord<Id extends string, D extends string>(
   /*
    * One stateless displayed second of the crossing.
    */
-  function sample(t: number): IAutoMovieResult<Sample, IAutoMovieArchetypeError> {
+  function sample(
+    t: number,
+  ): IAutoMovieResult<Sample, IAutoMovieArchetypeError> {
     if (t < float) {
       const grounded: AutoMovieArchetypeRide.ISample<Id, Dimension> =
         entry.at(t);

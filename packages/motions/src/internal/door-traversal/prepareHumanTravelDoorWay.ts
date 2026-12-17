@@ -65,7 +65,9 @@ export function prepareHumanTravelDoorWay(
       fix: "name an obstacle of the performance and one of its openings",
     }, offset);
   const { at, across }: IAutoMovieMotionObstacleAperture = opening;
-  return { success: true, value: (here: IAutoMovieVector3): IHumanTravelDoorWayWay => {
+  return { success: true, value: (
+    here: IAutoMovieVector3,
+  ): IHumanTravelDoorWayWay => {
     const side: number =
       (at.x - here.x) * -across.z + (at.z - here.z) * across.x >= 0 ? 1 : -1;
     const out: IAutoMovieVector3 = {

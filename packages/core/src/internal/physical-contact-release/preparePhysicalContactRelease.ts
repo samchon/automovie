@@ -10,7 +10,8 @@ export function preparePhysicalContactRelease(
   body: IAutoMoviePhysicalSimulationInput.IBody,
 ): IPhysicalContactRelease | undefined {
   const declared = body.releaseOnContact;
-  if (declared === undefined || body.mode.kind === "kinematic") return undefined;
+  if (declared === undefined || body.mode.kind === "kinematic")
+    return undefined;
   const policy = declared;
   function matches(
     own: IAutoMovieContactReceipt["a"],

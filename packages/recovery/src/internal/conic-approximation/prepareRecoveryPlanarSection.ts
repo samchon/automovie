@@ -34,7 +34,12 @@ export function prepareRecoveryPlanarSection(
   planeToleranceMm: number,
 ): IAutoMovieResult<IAutoMoviePiecewisePlanarCurveSource, IAutoMovieRecoveryError.IAdmission, null> {
   const errors: IAutoMovieRecoveryError.IAdmission[] = [];
-  function reject(path: string, value: unknown, expected: string, reason: string): void {
+  function reject(
+    path: string,
+    value: unknown,
+    expected: string,
+    reason: string,
+  ): void {
     errors.push(...refuseRecoveryAdmission(
       path, value, expected, reason, "Check the registered cubic, frame and plane in millimetres.",
     ).errors);
@@ -53,7 +58,8 @@ export function prepareRecoveryPlanarSection(
     !(Math.abs(AutoMovieCoreSolidVector.dot(v, v) - 1) <= epsilon) ||
     !(Math.abs(AutoMovieCoreSolidVector.dot(n, n) - 1) <= epsilon) ||
     !(Math.abs(AutoMovieCoreSolidVector.dot(u, v)) <= epsilon) ||
-    !(AutoMovieCoreSolidVector.distance(AutoMovieCoreSolidVector.cross(u, v), n) <= epsilon)
+    !(AutoMovieCoreSolidVector.distance(AutoMovieCoreSolidVector.cross(u, v), n) <=
+      epsilon)
   ) reject("$input.frame", frame, "A finite right-handed orthonormal frame.", "Invalid cutting frame.");
   if (!curve.name.trim())
     reject("$input.curve.name", curve.name, "A named cubic.", "Missing contour identity.");
@@ -70,9 +76,12 @@ export function prepareRecoveryPlanarSection(
   }
   if (errors.length) return { success: false, value: null, errors };
   const source: IAutoMovieCubicBezierCurve64 =
-    curve.type === "cubicBezier" ? curve : convertRecoveryCurve(curve, "bezier");
+    curve.type === "cubicBezier"
+      ? curve
+      : convertRecoveryCurve(curve, "bezier");
   const origin: AutoMovieVector3Tuple = AutoMovieCoreSolidVector.add(
-    originMm, AutoMovieCoreSolidVector.scale(n, coordinateMm),
+    originMm,
+    AutoMovieCoreSolidVector.scale(n, coordinateMm),
   );
   const spans: IRecoveryPlanarSpan[] = [];
   const breaks: Set<number> = new Set(seams.slice(1));
@@ -85,11 +94,19 @@ export function prepareRecoveryPlanarSection(
       reject(path, i, "Matching incident endpoints.", "A contour seam is disconnected.");
     const points: AutoMovieVector2Tuple[] = [];
     for (const [j, control] of controls.entries()) {
-      const delta: AutoMovieVector3Tuple = AutoMovieCoreSolidVector.sub(control, origin);
+      const delta: AutoMovieVector3Tuple = AutoMovieCoreSolidVector.sub(
+        control,
+        origin,
+      );
       const distance: number = Math.abs(AutoMovieCoreSolidVector.dot(delta, n));
       const x: number = AutoMovieCoreSolidVector.dot(delta, u);
       const y: number = AutoMovieCoreSolidVector.dot(delta, v);
-      if (!(distance <= planeToleranceMm) || !Number.isFinite(x) || !Number.isFinite(y))
+      if (
+        !(distance <=
+        planeToleranceMm) ||
+        !Number.isFinite(x) ||
+        !Number.isFinite(y)
+      )
         reject(`${path}[${j}]`, control, "A finite control inside the admitted plane band.", "Invalid section control.");
       else points.push([x, y]);
     }
@@ -97,7 +114,8 @@ export function prepareRecoveryPlanarSection(
     const start: number = seams[i]!;
     const width: number = source.phaseIntervals[i]!;
     const span: IRecoveryPlanarSpan = {
-      start, width,
+      start,
+      width,
       u: [points.map((p: AutoMovieVector2Tuple): number => p[0])],
       v: [points.map((p: AutoMovieVector2Tuple): number => p[1])],
     };
@@ -105,7 +123,10 @@ export function prepareRecoveryPlanarSection(
     let valid: boolean = true;
     for (const jets of [span.u, span.v]) {
       for (let order: number = 1; order <= 3; order++) {
-        const net: number[] = AutoMovieCoreBernsteinAlgebra64.dScalar(jets[order - 1]!, 1 / width);
+        const net: number[] = AutoMovieCoreBernsteinAlgebra64.dScalar(
+          jets[order - 1]!,
+          1 / width,
+        );
         if (!net.every(Number.isFinite)) {
           valid = false;
           break;
@@ -114,14 +135,24 @@ export function prepareRecoveryPlanarSection(
       }
     }
     if (!valid) {
-      reject(path, width, "Finite derivatives in the saved phase.", "Unrepresentable cubic derivative.");
+      reject(
+        path,
+        width,
+        "Finite derivatives in the saved phase.",
+        "Unrepresentable cubic derivative.",
+      );
       continue;
     }
     // Preserve genuine bends. Curvature sign changes cannot be represented
     // by one regular positive-weight rational quadratic.
-    const critical: IAutoMovieCubicCriticalParameters = findRecoveryCubicCriticalParameters({
-      start: points[0]!, firstControl: points[1]!, secondControl: points[2]!, end: points[3]!,
-    });
+    const critical: IAutoMovieCubicCriticalParameters = findRecoveryCubicCriticalParameters(
+      {
+        start: points[0]!,
+        firstControl: points[1]!,
+        secondControl: points[2]!,
+        end: points[3]!,
+      },
+    );
     const stop: number = seams[i + 1] ?? end;
     function remember(root: number, split: boolean): void {
       const phase: number = start + root * width;
@@ -137,7 +168,9 @@ export function prepareRecoveryPlanarSection(
     // The Bernstein hull then bounds every velocity by the same spread.
     // Keep those roots for observation, without forcing a zero-length
     // chord. Neither the measured controls nor the fit tolerance change.
-    const affine: boolean = [span.u, span.v].every((jets: number[][]): boolean => {
+    const affine: boolean = [span.u, span.v].every((
+      jets: number[][],
+    ): boolean => {
       const velocity: number[] = jets[1]!;
       const low: number = Math.min(...velocity);
       const high: number = Math.max(...velocity);
@@ -156,7 +189,10 @@ export function prepareRecoveryPlanarSection(
       const a: number = velocity[0]! / scale;
       const b: number = velocity[1]! / scale;
       const c: number = velocity[2]! / scale;
-      for (const root of AutoMovieCoreConstruction.rootsViewPolynomial([a, 2 * (b - a), a - 2 * b + c]))
+      for (
+        const root of
+        AutoMovieCoreConstruction.rootsViewPolynomial([a, 2 * (b - a), a - 2 * b + c])
+      )
         remember(root, true);
     }
     for (const root of critical.affineCritical) remember(root, false);
@@ -167,6 +203,12 @@ export function prepareRecoveryPlanarSection(
   }
   return {
     success: true,
-    value: prepareRecoveryPlanarSource(spans, end, source.closed, [...breaks].sort(sorted), [...knots].sort(sorted)),
+    value: prepareRecoveryPlanarSource(
+      spans,
+      end,
+      source.closed,
+      [...breaks].sort(sorted),
+      [...knots].sort(sorted),
+    ),
   };
 }

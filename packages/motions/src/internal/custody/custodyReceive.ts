@@ -6,8 +6,8 @@ import type {
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanFrame } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanFrame";
 import type { AutoMovieMotionHumanGrip } from "../../primitives/human/authoring/custody/AutoMovieMotionHumanGrip";
+import { AutoMovieMotionHumanFrame } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanFrame";
 import { AutoMovieMotionHumanReach } from "../../primitives/human/authoring/reach/AutoMovieMotionHumanReach";
 import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
 import { planGrip } from "../grip/planGrip";
@@ -48,7 +48,8 @@ export function custodyReceive<Instant extends string>(
   if (!timing.success) return timing;
   const frame: IAutoMovieRigidTransform = located.value;
   const at: number = timing.value;
-  if (outcome === "decline") return { success: true, value: prepareHumanPart({}) };
+  if (outcome === "decline")
+    return { success: true, value: prepareHumanPart({}) };
   if (outcome === "withdraw" || props.prop === undefined) {
     const short: IAutoMovieMotionHumanDefault.INumbered | undefined =
       outcome === "withdraw" ? defaulted(context, "place.setback") : undefined;
@@ -129,8 +130,17 @@ export function custodyReceive<Instant extends string>(
       reason: "the offered prop's own placement would override the receiving grip",
       fix: "offer a movable prop whose displayed frame can follow the receiving hand",
     }], at, frame.position);
-  const station = readHumanValidation(context, () =>
-    prepareReceivingStation(context, binding.value, props.site!, props.side, at), at,
+  const station = readHumanValidation(
+    context,
+    () =>
+      prepareReceivingStation(
+        context,
+        binding.value,
+        props.site!,
+        props.side,
+        at,
+      ),
+    at,
   );
   if (!station.success) return station;
   const site: string = props.site;

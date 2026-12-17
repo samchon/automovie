@@ -31,11 +31,15 @@ export function prepareKnots(
     const g: number = atOrAfter(time);
     if (grid.times[g] === time) contact[g] = true;
   }
-  const span: ReturnType<typeof prepareHumanArmKnotSpan> = prepareHumanArmKnotSpan(context.times);
+  const span: ReturnType<typeof prepareHumanArmKnotSpan> = prepareHumanArmKnotSpan(
+    context.times,
+  );
   let start: ReturnType<typeof prepareHumanArmKnotRates> | undefined;
   return {
     span,
-    startRates(x: Parameters<IHumanArmOptimiserKnots["startRates"]>[0]): IHumanArmTrajectoryKnotRates {
+    startRates(
+      x: Parameters<IHumanArmOptimiserKnots["startRates"]>[0],
+    ): IHumanArmTrajectoryKnotRates {
       start ??= prepareHumanArmKnotRates(context.times);
       return start(x);
     },

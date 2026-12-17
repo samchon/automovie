@@ -95,7 +95,9 @@ function readProfile(
   const m1: number = (x0 - edgeX) / span;
   const length: number = Math.hypot(band - endU, x0 - x1);
   const handle: number = length / (3 * Math.hypot(1, m0));
-  const start: number = tail.type === "contact" ? Math.min(handle, (band - endU) / 3) : handle;
+  const start: number = tail.type === "contact"
+    ? Math.min(handle, (band - endU) / 3)
+    : handle;
   const finish: number = length / (3 * Math.hypot(1, m1));
   const controls: [number, number][] = [
     [band, x0],
@@ -103,13 +105,18 @@ function readProfile(
     [endU + finish, x1 + finish * m1],
     [endU, x1],
   ];
-  const along: number = tail.type === "tuck" ? 0 : AutoMovieCoreSolidVector.dot(
-    AutoMovieCoreSolidVector.sub(s.contact, g.centre), s.outward,
-  );
+  const along: number = tail.type === "tuck"
+    ? 0
+    : AutoMovieCoreSolidVector.dot(
+        AutoMovieCoreSolidVector.sub(s.contact, g.centre),
+        s.outward,
+      );
   const support: number = tail.type === "contact" ? tail.support : 0;
   const squared: number = support ** 2 - s.rho ** 2 + along ** 2;
   const atEdge: number = squared - (endU + along) ** 2;
-  const lift: number = x0 >= 0 || atEdge < 0 ? 0 : Math.max(0, Math.sqrt(atEdge) - x1);
+  const lift: number = x0 >= 0 || atEdge < 0
+    ? 0
+    : Math.max(0, Math.sqrt(atEdge) - x1);
   const surface: [number, number][] = HUMAN_EYELID_SURFACE_ROWS.map(
     (f: number): [number, number] => {
       const t: number = f;

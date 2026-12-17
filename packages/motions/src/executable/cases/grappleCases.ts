@@ -12,11 +12,11 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { preparePlace as clinchPreparePlace } from "../../internal/phase-clock/clinch/preparePlace";
+import { regions as clinchRegions } from "../../internal/phase-clock/clinch/regions";
 import { AutoMovieMotionHumanChain } from "../../primitives/human/chain/AutoMovieMotionHumanChain";
 import { AutoMovieMotionHumanEveryday } from "../../templates/everyday/tasks/AutoMovieMotionHumanEveryday";
 import { AutoMovieMotionHumanGrappling } from "../../templates/interaction/grappling/AutoMovieMotionHumanGrappling";
-import { preparePlace as clinchPreparePlace } from "../../internal/phase-clock/clinch/preparePlace";
-import { regions as clinchRegions } from "../../internal/phase-clock/clinch/regions";
 import type { IMotionCaptureCase } from "../internal/IMotionCaptureCase";
 import { FamilyCaseKit } from "./FamilyCaseKit";
 import { everydayVerdicts } from "./internal/everydayVerdicts";

@@ -233,7 +233,8 @@ export function stepOverSwing(
       function place(point: IAutoMovieVector3): void {
         const turned: ISwingAttitude = point === start ? ranged : range(point);
         if (side === lead)
-          corrected.joints[leadToes] = [prescribedToe ?? turned.extension, 0, 0];
+          corrected.joints[leadToes] =
+            [prescribedToe ?? turned.extension, 0, 0];
         else if (onto > 0)
           corrected.joints[trailToes] = [
             toes[trail] * (1 - onto) + turned.extension * onto,
@@ -268,7 +269,8 @@ export function stepOverSwing(
         // Measure the vertical correction with the passive ankle and toes
         // following the fitted shank. The complete span's allowance then
         // keeps the horizontal swing on one course.
-        const target: number = limit - AutoMovieCoreFilmTolerance.REFINEMENT / 2;
+        const target: number = limit -
+          AutoMovieCoreFilmTolerance.REFINEMENT / 2;
         for (let pass = 0; pass < SWING_CLEARANCE_PASSES; ++pass) {
           const rise: number = -lesserLift(0, target - deficit);
           if (rise <= AutoMovieCoreFilmTolerance.REFINEMENT / 64) break;

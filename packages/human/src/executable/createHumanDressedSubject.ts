@@ -1,5 +1,8 @@
 import type { IAutoMovieHumanParameters } from "@automovie/interface";
-import { AutoMovieRenderTextureCache, type IAutoMovieRenderDrawSubject } from "@automovie/render";
+import {
+  AutoMovieRenderTextureCache,
+  type IAutoMovieRenderDrawSubject,
+} from "@automovie/render";
 
 import { AutoMovieHumanBodyLaw } from "../generation/anatomy/AutoMovieHumanBodyLaw";
 import { prepareHumanTexturedSkin } from "../internal/skin-appearance/prepareHumanTexturedSkin";
@@ -16,14 +19,17 @@ export function createHumanDressedSubject(
   return {
     create: async () => {
       const body = AutoMovieHumanBodyLaw.define(parameters);
-      if (!body.success) throw new Error("Invalid capture body.", { cause: body.errors });
+      if (!body.success)
+        throw new Error("Invalid capture body.", { cause: body.errors });
       const skin = AutoMovieHumanPreparedSkin;
       const { mesh, frames, options } = skin.bodyInputs(body.value, "master");
       const identity = skin.identity(mesh, frames, options);
       const bytes = skin.encode(skin.prepare(mesh, frames, options), identity, 15 * 1024 ** 2);
       const restored = skin.decode(bytes, identity, bytes.length);
       const phase = (name: string): void => console.info(name);
-      if (parameters.pigmentation === undefined && parameters.appearance?.skin === undefined)
+      if (
+        parameters.pigmentation === undefined && parameters.appearance?.skin === undefined
+      )
         return buildPreparedPoseMatrix("human", "dressed", restored, phase, undefined, parameters);
 
       const textured = prepareHumanTexturedSkin(restored, parameters);

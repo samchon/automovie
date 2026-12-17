@@ -13,7 +13,10 @@ import type { ITread } from "./ITread";
 /**
  * Recover the ankle from the real witness, which can belong to the toes.
  */
-export function prepareAnkle(tread: ITread, bones: IAutoMovieResolvedBones): IAnchor {
+export function prepareAnkle(
+  tread: ITread,
+  bones: IAutoMovieResolvedBones,
+): IAnchor {
   const { side, frame, candidate } = tread;
   const foot =
     bones[

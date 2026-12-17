@@ -1,4 +1,7 @@
-import type { IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanPhases } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanPhases,
+} from "@automovie/interface";
 
 import { prepareStepBoard } from "../../prepared-tracks/prepareStepBoard";
 import type { ICarrierStanceRequest } from "./ICarrierStanceRequest";

@@ -17,7 +17,9 @@ import { unresolvedOf } from "./unresolvedOf";
  * observations; a cached build audit needs renewal after relevant graph
  * changes.
  */
-export function auditSceneSemanticMask(props: AutoMovieRenderSemanticMask.IAuditSceneProps): IAutoMovieSemanticMaskCoverage {
+export function auditSceneSemanticMask(
+  props: AutoMovieRenderSemanticMask.IAuditSceneProps,
+): IAutoMovieSemanticMaskCoverage {
   const roots: ReturnType<typeof maskRoots> = maskRoots(props);
   let unaddressed: number = 0;
   props.scene.traverse((object: THREE.Object3D): void => {

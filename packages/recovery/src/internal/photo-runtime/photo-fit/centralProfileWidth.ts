@@ -8,7 +8,9 @@ import type { IPhotoSilhouetteRun } from "../../../photo/runtime/structures/IPho
  * Equal distances favour the wider run. A cropped edge hides the extent.
  * Clothing and arms that overlap the torso remain part of the projection.
  */
-export function centralProfileWidth(runs: readonly IPhotoSilhouetteRun[]): number | null {
+export function centralProfileWidth(
+  runs: readonly IPhotoSilhouetteRun[],
+): number | null {
   if (!runs.length) return null;
   const first: number | null = runs[0]!.left;
   const last: number | null = runs[runs.length - 1]!.right;
@@ -19,7 +21,11 @@ export function centralProfileWidth(runs: readonly IPhotoSilhouetteRun[]): numbe
   for (const { left, right } of runs) {
     if (left === null || right === null) return null;
     const distance: number = Math.max(left - centre, centre - right, 0);
-    if (distance < bestDistance || (distance === bestDistance && right - left > width)) {
+    if (
+      distance < bestDistance ||
+      (distance === bestDistance &&
+      right - left > width)
+    ) {
       bestDistance = distance;
       width = right - left;
     }

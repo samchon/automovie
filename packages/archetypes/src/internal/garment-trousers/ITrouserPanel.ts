@@ -1,4 +1,8 @@
-import type { AutoMovieHumanSide, IAutoMovieGarmentPanel, IAutoMovieVector2 } from "@automovie/interface";
+import type {
+  AutoMovieHumanSide,
+  IAutoMovieGarmentPanel,
+  IAutoMovieVector2,
+} from "@automovie/interface";
 
 export interface ITrouserPanel extends IAutoMovieGarmentPanel {
   readonly side: AutoMovieHumanSide;

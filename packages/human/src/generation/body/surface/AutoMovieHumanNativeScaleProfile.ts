@@ -55,7 +55,9 @@ export namespace AutoMovieHumanNativeScaleProfile {
    *
    * @param anchors Material stations in mm, strictly increasing, each with its positive depth and breadth ratio.
    */
-  export function create(anchors: readonly (readonly [number, AutoMovieVector2Tuple])[]): IScale {
+  export function create(
+    anchors: readonly (readonly [number, AutoMovieVector2Tuple])[],
+  ): IScale {
     return humanNativeScaleProfileCreate(anchors);
   }
 
@@ -120,7 +122,9 @@ export namespace AutoMovieHumanNativeScaleProfile {
    *
    * @param scale Any `(station) => [a, b]` scale.
    */
-  export function of(scale: (station: number) => AutoMovieVector2Tuple): IScale | null {
+  export function of(
+    scale: (station: number) => AutoMovieVector2Tuple,
+  ): IScale | null {
     return humanNativeScaleProfileOf(scale);
   }
 }

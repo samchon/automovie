@@ -10,8 +10,8 @@ import type { IAutoMovieRenderFormationCycle } from "../../scene/formation/IAuto
 import type { IAutoMovieRenderFormationCycleTake } from "../../scene/formation/IAutoMovieRenderFormationCycleTake";
 import { placeDisplayedBox } from "../displayed-geometry/placeDisplayedBox";
 import { readDisplayedBox } from "../displayed-geometry/readDisplayedBox";
-import { instanceSlotPath } from "../inspection-identity/instanceSlotPath";
 import { readInstancePlacement } from "../formation-instancing/readInstancePlacement";
+import { instanceSlotPath } from "../inspection-identity/instanceSlotPath";
 import type { AddCollisionPart } from "./AddCollisionPart";
 import type { ICollectCollisionPartsBudget } from "./ICollectCollisionPartsBudget";
 import type { ICollisionGeometryReadings } from "./ICollisionGeometryReadings";

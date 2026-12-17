@@ -11,10 +11,10 @@ import type { AutoMovieHumanoidBone } from "../../../skeleton/AutoMovieHumanoidB
 import type { IAutoMovieSoftCollider } from "../../../soft/IAutoMovieSoftCollider";
 import type { IAutoMovieSoftSolver } from "../../../soft/IAutoMovieSoftSolver";
 import type { IAutoMovieMotionFrameTarget } from "../../frame/IAutoMovieMotionFrameTarget";
-import type { IAutoMovieMotionHumanObjectLegacyPlacement } from "./IAutoMovieMotionHumanObjectLegacyPlacement";
-import type { IAutoMovieMotionHumanObjectPlacementSelection } from "./IAutoMovieMotionHumanObjectPlacementSelection";
 import type { IAutoMovieMotionHumanProp } from "../templates/interaction/IAutoMovieMotionHumanProp";
 import type { IAutoMovieMotionHumanSeated } from "../templates/locomotion/IAutoMovieMotionHumanSeated";
+import type { IAutoMovieMotionHumanObjectLegacyPlacement } from "./IAutoMovieMotionHumanObjectLegacyPlacement";
+import type { IAutoMovieMotionHumanObjectPlacementSelection } from "./IAutoMovieMotionHumanObjectPlacementSelection";
 
 /**
  * Attach actions to an object: an object says where a person meets it through
@@ -29,7 +29,9 @@ import type { IAutoMovieMotionHumanSeated } from "../templates/locomotion/IAutoM
  */
 export namespace IAutoMovieMotionHumanObject {
   /** Place a declared seat and its linked supports in world space. */
-  export type SeatReader = (placement: IPlacement) => IAutoMovieMotionHumanSeated.ISeat;
+  export type SeatReader = (
+    placement: IPlacement,
+  ) => IAutoMovieMotionHumanSeated.ISeat;
   /** Select the attachment frame for a held or worn prop. */
   export interface IGrip {
     /** Selects a grip socket when `bone` is omitted. */
@@ -92,7 +94,9 @@ export namespace IAutoMovieMotionHumanObject {
   }
 
   /** Read a declared span's endpoints or the model's placement findings. */
-  export type SpanReader = (id: string) => IAutoMovieResult<ISpanEnds, IAutoMovieArchetypeError, null>;
+  export type SpanReader = (
+    id: string,
+  ) => IAutoMovieResult<ISpanEnds, IAutoMovieArchetypeError, null>;
 
   /** The model's declared span geometry and its current endpoint reader. */
   export type ISpanModel = IModel &

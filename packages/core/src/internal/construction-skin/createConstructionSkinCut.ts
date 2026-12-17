@@ -40,14 +40,16 @@ export function createConstructionSkinCut(
   const px: Float64Array = new Float64Array(count);
   const py: Float64Array = new Float64Array(count);
   const pz: Float64Array = new Float64Array(count);
-  planes.forEach((plane: IAutoMovieConstructionSkinCut.IPlane, i: number): void => {
-    nx[i] = plane.normal[0];
-    ny[i] = plane.normal[1];
-    nz[i] = plane.normal[2];
-    px[i] = plane.point[0];
-    py[i] = plane.point[1];
-    pz[i] = plane.point[2];
-  });
+  planes.forEach(
+    (plane: IAutoMovieConstructionSkinCut.IPlane, i: number): void => {
+      nx[i] = plane.normal[0];
+      ny[i] = plane.normal[1];
+      nz[i] = plane.normal[2];
+      px[i] = plane.point[0];
+      py[i] = plane.point[1];
+      pz[i] = plane.point[2];
+    },
+  );
   const gRow: Float64Array = new Float64Array(count);
   const eRow: Float64Array = new Float64Array(count);
   const weightRow: number[] = new Array<number>(count).fill(0);
@@ -90,7 +92,10 @@ export function createConstructionSkinCut(
     return least - round * Math.log(sum);
   }
   /** Read the residual on the skin at a station and phase. */
-  function residual(u: number, psi: number): IAutoMovieResult<number, IAutoMovieGeometryError, null> {
+  function residual(
+    u: number,
+    psi: number,
+  ): IAutoMovieResult<number, IAutoMovieGeometryError, null> {
     const read = surface.jet(u, psi);
     return read.success ? { ...read, value: field(read.value.p) } : read;
   }
@@ -100,7 +105,10 @@ export function createConstructionSkinCut(
    *
    * The chart's jet is kept for the implicit derivatives at the root.
    */
-  function sample(u: number, psi: number): IAutoMovieResult<ICreateConstructionSkinCutSample, IAutoMovieGeometryError, null> {
+  function sample(
+    u: number,
+    psi: number,
+  ): IAutoMovieResult<ICreateConstructionSkinCutSample, IAutoMovieGeometryError, null> {
     const read = surface.jet(u, psi);
     if (!read.success) return read;
     const jet: IAutoMovieSolidSurface.IJet = read.value;
@@ -141,11 +149,15 @@ export function createConstructionSkinCut(
         sum += weights[i]! * AutoMovieCoreSolidVector.dot(plane.normal, a) * AutoMovieCoreSolidVector.dot(plane.normal, b);
       },
     );
-    return -(sum - AutoMovieCoreSolidVector.dot(gradient, a) * AutoMovieCoreSolidVector.dot(gradient, b)) / round;
+    return -(sum -
+      AutoMovieCoreSolidVector.dot(gradient, a) * AutoMovieCoreSolidVector.dot(gradient, b)) /
+      round;
   }
 
   /** Find the first root from the facing end by bracket and bisection. */
-  function bracketed(psi: number): IAutoMovieResult<number, IAutoMovieGeometryError, null> {
+  function bracketed(
+    psi: number,
+  ): IAutoMovieResult<number, IAutoMovieGeometryError, null> {
     let before: number = ordered[0]!;
     const initial = residual(before, psi);
     if (!initial.success) return initial;
@@ -192,7 +204,9 @@ export function createConstructionSkinCut(
   }
 
   /** Solve the root at a phase: Newton from admitted roots, else bracket. */
-  function solve(psi: number): IAutoMovieResult<ICreateConstructionSkinCutSample, IAutoMovieGeometryError, null> {
+  function solve(
+    psi: number,
+  ): IAutoMovieResult<ICreateConstructionSkinCutSample, IAutoMovieGeometryError, null> {
     const x: number = (((psi % turn) + turn) % turn) * (m / turn);
     const k: number = Math.min(m - 1, Math.floor(x));
     const f: number = x - k;
@@ -220,7 +234,9 @@ export function createConstructionSkinCut(
   }
   const value: IAutoMovieConstructionSkinCut.ICut = {
     reach: { minimum: Math.min(...table), maximum: Math.max(...table) },
-    at(psi: number): IAutoMovieResult<IAutoMovieConstructionSkinCut.IStationJet, IAutoMovieGeometryError, null> {
+    at(
+      psi: number,
+    ): IAutoMovieResult<IAutoMovieConstructionSkinCut.IStationJet, IAutoMovieGeometryError, null> {
       if (!Number.isFinite(psi))
         return refuseGeometry("construction", `${surface.name}'s cut requires a finite phase`, { path: "phase", value: psi });
       const solved = solve(psi);

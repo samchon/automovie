@@ -11,7 +11,8 @@ export function scaleMotionKeyFraction(
   d: bigint = 1n,
 ): IMotionKeyFraction {
   if (a.numerator === 0n || n === 0n) return MOTION_KEY_ZERO;
-  if (d !== 1n) return multiplyMotionKeyFractions(a, makeMotionKeyFraction(n, d));
+  if (d !== 1n)
+    return multiplyMotionKeyFractions(a, makeMotionKeyFraction(n, d));
   if (n === 1n) return a;
   if (n === -1n) return { numerator: -a.numerator, denominator: a.denominator };
   if (a.denominator === 1n)

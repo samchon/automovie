@@ -44,7 +44,8 @@ export function preparePhysicalReleaseReceiptIndex(
     const b: IPhysicalReleaseReceiptIndexIndexedRelease | undefined = entries.get(
       receipt.b.body,
     );
-    if (a === undefined && b === undefined) return PHYSICAL_RELEASE_RECEIPT_INDEX_NO_RELEASE;
+    if (a === undefined && b === undefined)
+      return PHYSICAL_RELEASE_RECEIPT_INDEX_NO_RELEASE;
     const active: IPhysicalReleaseReceiptIndexIndexedRelease[] = [];
     if (a?.policy.matches(receipt)) active.push(a);
     if (b !== a && b?.policy.matches(receipt)) active.push(b);

@@ -65,9 +65,7 @@ export function humanHandDigitChainFingerOf(
     : AutoMovieCoreVector3.normalizeTuple(
         AutoMovieCoreSolidVector.cross(rootNormal, across),
       );
-  const grid: IFingerOfGridItem[] = [
-    { s: root, n: rootNormal, u: rootAxis },
-  ];
+  const grid: IFingerOfGridItem[] = [{ s: root, n: rootNormal, u: rootAxis }];
   for (
     let s: number = root + DIGIT_CARRY;
     s < f.cap + DIGIT_CARRY;

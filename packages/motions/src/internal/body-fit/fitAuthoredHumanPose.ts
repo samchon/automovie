@@ -58,7 +58,8 @@ export function fitAuthoredHumanPose(
     if (target.success) targets.push(target.value);
     else errors.push(...target.errors);
   }
-  const seed: IAutoMovieMotionHumanPosture = props.seed ?? context.entry.posture;
+  const seed: IAutoMovieMotionHumanPosture = props.seed ??
+    context.entry.posture;
   const resolve: ReturnType<typeof prepareResolveHumanPosture> = prepareResolveHumanPosture(
     body,
   );
@@ -90,7 +91,8 @@ export function fitAuthoredHumanPose(
       : prepareHumanFrame(context, props.centre.of)().at(0);
   warnings.push(...(centre?.warnings ?? []));
   if (centre?.success === false) errors.push(...centre.errors);
-  const centreFrame: IAutoMovieRigidTransform | undefined = centre?.value ?? undefined;
+  const centreFrame: IAutoMovieRigidTransform | undefined = centre?.value ??
+    undefined;
   const ahead: IAutoMovieVector3 | undefined =
     centreFrame === undefined
       ? undefined
@@ -150,7 +152,9 @@ export function fitAuthoredHumanPose(
   }
   const steady: IAutoMovieMotionHumanVariation.IQuantified[] = [
     ...(props.angles ?? []).map(
-      (angle: IAutoMovieMotionHumanPose.IFitAngle): IAutoMovieMotionHumanVariation.IQuantified =>
+      (
+        angle: IAutoMovieMotionHumanPose.IFitAngle,
+      ): IAutoMovieMotionHumanVariation.IQuantified =>
         nominal(angle.degrees),
     ),
     ...(props.centre === undefined ? [] : [nominal(props.centre.behind)]),
@@ -177,7 +181,8 @@ export function fitAuthoredHumanPose(
     warnings.push(...(geometry.warnings ?? []));
     if (!geometry.success) errors.push(...geometry.errors);
   }
-  if (errors.length !== 0) return { success: false, value: null, errors, warnings };
+  if (errors.length !== 0)
+    return { success: false, value: null, errors, warnings };
   function values(
     quantities: readonly IAutoMovieMotionHumanVariation.IQuantified[],
   ): [number[], number | undefined] {
@@ -198,7 +203,9 @@ export function fitAuthoredHumanPose(
     return withContactWarnings(refuse(props, base, context.offset), { warnings });
   const drawn: IAutoMovieMotionHumanVariation.IQuantified[] = [
     ...(props.angles ?? []).map(
-      (angle: IAutoMovieMotionHumanPose.IFitAngle): IAutoMovieMotionHumanVariation.IQuantified =>
+      (
+        angle: IAutoMovieMotionHumanPose.IFitAngle,
+      ): IAutoMovieMotionHumanVariation.IQuantified =>
         AutoMovieMotionHumanVariation.quantity(context, { range: angle.degrees }),
     ),
     ...(props.centre === undefined
@@ -220,7 +227,9 @@ export function fitAuthoredHumanPose(
   const value: IAutoMovieMotionHumanPose.IFitted = {
     posture: { ...chosen[0].posture, limbs: {} },
     uses: chosen[1].map(
-      (q: IAutoMovieMotionHumanVariation.IQuantified): IAutoMovieMotionHumanVariation.IUse => q.use,
+      (
+        q: IAutoMovieMotionHumanVariation.IQuantified,
+      ): IAutoMovieMotionHumanVariation.IUse => q.use,
     ),
   };
   return withContactWarnings({ success: true, value }, { warnings });

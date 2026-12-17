@@ -10,7 +10,9 @@
  * @returns The owner indices of every present head chart.
  * @throws {Error} When no head chart exists or a name repeats.
  */
-export function resolveHumanHeadCharts(owners: readonly string[]): ReadonlySet<number> {
+export function resolveHumanHeadCharts(
+  owners: readonly string[],
+): ReadonlySet<number> {
   const charts: Set<number> = new Set();
   for (const name of ["trunk", "head.mass"]) {
     const chart: number = owners.indexOf(name);

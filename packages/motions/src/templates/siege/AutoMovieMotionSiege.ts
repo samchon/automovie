@@ -11,9 +11,9 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import type { AutoMovieMotionProp } from "../../primitives/entity/prop/AutoMovieMotionProp";
 import { prepareTrebuchetLaunch } from "../../internal/siege/prepareTrebuchetLaunch";
 import { prepareWallBreak } from "../../internal/siege/prepareWallBreak";
+import type { AutoMovieMotionProp } from "../../primitives/entity/prop/AutoMovieMotionProp";
 
 /**
  * Siege engine entity laws: counterweight trebuchet cock-release-launch with
@@ -253,7 +253,9 @@ export namespace AutoMovieMotionSiege {
     readonly contacts: readonly Readonly<IAutoMovieMotionEntityPlan.IInstant>[];
 
     /** Read shard placements at film second `t`, or null before `impact.time`. */
-    at(t: number): readonly AutoMovieMotionProp.IFracturePiecePlacement[] | null;
+    at(
+      t: number,
+    ): readonly AutoMovieMotionProp.IFracturePiecePlacement[] | null;
   }
 
   /**

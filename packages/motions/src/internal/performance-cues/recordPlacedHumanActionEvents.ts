@@ -18,7 +18,8 @@ export function recordPlacedHumanActionEvents(
   for (let index: number = person.segments.length - 1; index >= 0; --index) {
     const segment: IAutoMovieMotionHumanSegment = person.segments[index]!;
     if (segment.entry !== entry.index) continue;
-    self.placements[entry.index] = { entry, motion: segment.motion, start: segment.offset };
+    self.placements[entry.index] =
+      { entry, motion: segment.motion, start: segment.offset };
     return;
   }
 }

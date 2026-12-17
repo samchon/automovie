@@ -39,7 +39,9 @@ export function prepareMorphTargetWeights(
     return slot;
   }
   type Angles = Pick<IAutoMovieJointPose, AutoMovieClinicalAxis>;
-  const weights: ((angles: readonly (Angles | undefined)[]) => number | undefined)[] =
+  const weights: ((
+    angles: readonly (Angles | undefined)[],
+  ) => number | undefined)[] =
     targets.map(
       ({
         driver,
@@ -96,7 +98,8 @@ export function prepareMorphTargetWeights(
     if (helperSlots.size !== 0)
       for (const helper of pose.helpers ?? []) {
         const slot: number | undefined = helperSlots.get(helper.bone);
-        if (slot !== undefined) scratch[slot] = helper satisfies IAutoMovieHelperPose;
+        if (slot !== undefined)
+          scratch[slot] = helper satisfies IAutoMovieHelperPose;
       }
     const result: (number | undefined)[] = new Array<number | undefined>(
       weights.length,

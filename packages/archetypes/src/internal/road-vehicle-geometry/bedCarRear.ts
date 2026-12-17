@@ -9,8 +9,8 @@ import { CAR_RECIPE_HANDLE } from "./CAR_RECIPE_HANDLE";
 import { CAR_RECIPE_PARTITION } from "./CAR_RECIPE_PARTITION";
 import { CAR_RECIPE_REAR_PANEL } from "./CAR_RECIPE_REAR_PANEL";
 import { CAR_RECIPE_TAILGATE } from "./CAR_RECIPE_TAILGATE";
-import type { ICarBodyLayout } from "./ICarBodyLayout";
 import type { CarEmission } from "./CarEmission";
+import type { ICarBodyLayout } from "./ICarBodyLayout";
 
 /**
  * A pickup's bed behind its cab: the floor at the lift-in height, the sides
@@ -25,7 +25,9 @@ export function bedCarRear(
   l: Pick<ICarBodyLayout, "d" | "back" | "rear" | "floor" | "belt" | "top">,
   emission: CarEmission = "both",
 ): void {
-  const parts: typeof builder | undefined = emission === "contacts" ? undefined : builder;
+  const parts: typeof builder | undefined = emission === "contacts"
+    ? undefined
+    : builder;
   const inner: number = l.d.bedWidth!;
   const floor: number = l.d.bedFloor!;
   const length: number = l.d.bedLength!;
@@ -34,8 +36,16 @@ export function bedCarRear(
   const rail: number = l.belt;
   parts?.box(
     "cab-back",
-    AutoMovieCoreVector3.create(l.d.width!, l.top - l.floor, CAR_RECIPE_PARTITION),
-    AutoMovieCoreVector3.create(0, (l.top + l.floor) / 2, l.back + CAR_RECIPE_PARTITION / 2),
+    AutoMovieCoreVector3.create(
+      l.d.width!,
+      l.top - l.floor,
+      CAR_RECIPE_PARTITION,
+    ),
+    AutoMovieCoreVector3.create(
+      0,
+      (l.top + l.floor) / 2,
+      l.back + CAR_RECIPE_PARTITION / 2,
+    ),
     { color: CAR_BODY_PAINT },
   );
   parts?.box(
@@ -63,11 +73,7 @@ export function bedCarRear(
   parts?.box(
     "tailgate",
     AutoMovieCoreVector3.create(inner, rail - floor, CAR_RECIPE_REAR_PANEL),
-    AutoMovieCoreVector3.create(
-      0,
-      (rail + floor) / 2,
-      (l.rear + pivot) / 2,
-    ),
+    AutoMovieCoreVector3.create(0, (rail + floor) / 2, (l.rear + pivot) / 2),
     { color: CAR_BODY_PAINT },
   );
 

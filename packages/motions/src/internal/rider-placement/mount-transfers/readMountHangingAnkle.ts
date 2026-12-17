@@ -67,7 +67,8 @@ export function readMountHangingAnkle(
         tread.z - hip.worldPosition.z,
       );
       const straddledKneeY: number =
-        hip.worldPosition.y - Math.sqrt(Math.max(0, thigh * thigh - horiz * horiz));
+        hip.worldPosition.y -
+          Math.sqrt(Math.max(0, thigh * thigh - horiz * horiz));
       if (straddledKneeY > kneeY) kneeY = straddledKneeY;
     }
   }

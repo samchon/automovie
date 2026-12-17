@@ -15,7 +15,10 @@ export interface IQuadrupedPosePlanPrepared<
   /**
    * Preview current parent frames before limb IK; omitted inputs are neutral.
    */
-  read(root?: IAutoMovieTransform, axial?: QuadrupedPosePlanGoals): IQuadrupedPosePlanState;
+  read(
+    root?: IAutoMovieTransform,
+    axial?: QuadrupedPosePlanGoals,
+  ): IQuadrupedPosePlanState;
 
   /**
    * Measure exact lowest Y of all current parts except the sixteen limb bars.

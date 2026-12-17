@@ -1,7 +1,7 @@
 import type { AutoMovieHumanSex } from "@automovie/interface";
 
-import type { IHumanSurveySupport } from "./IHumanSurveySupport";
 import type { IHumanSurveyModel } from "./IHumanSurveyModel";
+import type { IHumanSurveySupport } from "./IHumanSurveySupport";
 
 /**
  * Empirical support by survey and sex from the four working files used by

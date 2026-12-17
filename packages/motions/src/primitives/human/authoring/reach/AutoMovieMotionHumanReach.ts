@@ -293,7 +293,10 @@ export namespace AutoMovieMotionHumanReach {
       projectFaceTask(context, action, motion);
     const value: Omit<IAutoMovieMotionHumanReach.IPreparedFaceTask, "decisive"> = {
       end: motion.end,
-      part: prepareHumanPlan(hands === undefined ? motion : { ...motion, hands }, over),
+      part: prepareHumanPlan(
+        hands === undefined ? motion : { ...motion, hands },
+        over,
+      ),
     };
     return prepared.success
       ? { ...prepared, value: { ...value, decisive: decisive ?? "ready" } }
@@ -897,7 +900,9 @@ export namespace AutoMovieMotionHumanReach {
   export function prepareMeasure(
     context: IAutoMovieMotionHumanActionContext,
     props: Omit<IAutoMovieMotionHumanReach.IMeasure, "time">,
-  ): (t: number) => IAutoMovieResult<IAutoMovieMotionHumanReach.IMeasured, IAutoMovieMotionError, null> {
+  ): (
+    t: number,
+  ) => IAutoMovieResult<IAutoMovieMotionHumanReach.IMeasured, IAutoMovieMotionError, null> {
     return prepareHumanReachMeasurement(context, props);
   }
 
@@ -912,7 +917,9 @@ export namespace AutoMovieMotionHumanReach {
   export function prepareMeasureFrame(
     context: IAutoMovieMotionHumanActionContext,
     props: Omit<IAutoMovieMotionHumanReach.IMeasure, "time">,
-  ): (t: number) => IAutoMovieResult<IAutoMovieMotionHumanReach.IMeasuredFrame, IAutoMovieMotionError, null> {
+  ): (
+    t: number,
+  ) => IAutoMovieResult<IAutoMovieMotionHumanReach.IMeasuredFrame, IAutoMovieMotionError, null> {
     return prepareHumanReachMeasurementFrame(context, props);
   }
 
@@ -928,7 +935,9 @@ export namespace AutoMovieMotionHumanReach {
   export function prepareMeasurePoint(
     context: IAutoMovieMotionHumanActionContext,
     props: Omit<IMeasuring, "align">,
-  ): (point: IAutoMovieVector3) => IAutoMovieResult<IAutoMovieMotionHumanReach.IMeasured, IAutoMovieMotionError, null> {
+  ): (
+    point: IAutoMovieVector3,
+  ) => IAutoMovieResult<IAutoMovieMotionHumanReach.IMeasured, IAutoMovieMotionError, null> {
     return prepareHumanReachPointMeasurement(context, props);
   }
 }

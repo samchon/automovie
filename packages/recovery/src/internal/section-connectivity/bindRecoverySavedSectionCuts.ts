@@ -14,7 +14,9 @@ import { collectRecoveryContourFaceSupport } from "./collectRecoveryContourFaceS
 export function bindRecoverySavedSectionCuts(
   input: IAutoMovieRecoverySavedSectionCutsBinding.IInput,
 ): IAutoMovieRecoverySavedSectionCutsBinding.IResult {
-  function refuse(reason: string): IAutoMovieRecoverySavedSectionCutsBinding.IResult {
+  function refuse(
+    reason: string,
+  ): IAutoMovieRecoverySavedSectionCutsBinding.IResult {
     return {
       success: false,
       value: null,

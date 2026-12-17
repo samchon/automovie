@@ -194,7 +194,10 @@ export namespace AutoMovieMotionHumanFrame {
    * @param yaw The heading, degrees about world +Y.
    * @returns The frame's readers.
    */
-  export function floor(origin: IAutoMovieVector3, yaw: number): IAutoMovieMotionHumanFrame.IFloor {
+  export function floor(
+    origin: IAutoMovieVector3,
+    yaw: number,
+  ): IAutoMovieMotionHumanFrame.IFloor {
     return prepareHumanReferenceFloor(origin, yaw);
   }
 
@@ -348,7 +351,9 @@ export namespace AutoMovieMotionHumanFrame {
   export function prepareFace(
     context: IAutoMovieMotionHumanActionContext,
     props: Pick<IAutoMovieMotionHumanFrame.IFaceProps, "prop" | "site">,
-  ): (t: number) => IAutoMovieResult<IAutoMovieMotionHumanFrame.IFace | null, IAutoMovieMotionError, null> {
+  ): (
+    t: number,
+  ) => IAutoMovieResult<IAutoMovieMotionHumanFrame.IFace | null, IAutoMovieMotionError, null> {
     return prepareHumanReferenceFace(context, props);
   }
 
@@ -385,7 +390,9 @@ export namespace AutoMovieMotionHumanFrame {
   export function prepareAt(
     context: IAutoMovieMotionHumanActionContext,
     props: Pick<IAutoMovieMotionHumanFrame.IAt, "target" | "delay">,
-  ): (t: number) => IAutoMovieResult<IAutoMovieRigidTransform, IAutoMovieMotionError, null> {
+  ): (
+    t: number,
+  ) => IAutoMovieResult<IAutoMovieRigidTransform, IAutoMovieMotionError, null> {
     return prepareReferenceFrameAt(context, props);
   }
 
@@ -412,7 +419,9 @@ export namespace AutoMovieMotionHumanFrame {
   export function prepareSample(
     context: IAutoMovieMotionHumanActionContext,
     props: Pick<IAutoMovieMotionHumanFrame.IAt, "target" | "delay">,
-  ): (t: number) => IAutoMovieResult<IAutoMovieMotionFrameSample, IAutoMovieMotionError, null> {
+  ): (
+    t: number,
+  ) => IAutoMovieResult<IAutoMovieMotionFrameSample, IAutoMovieMotionError, null> {
     return framePrepareSample(context, props);
   }
 
@@ -435,7 +444,9 @@ export namespace AutoMovieMotionHumanFrame {
   export function prepareRelative(
     context: IAutoMovieMotionHumanActionContext,
     props: Pick<IAutoMovieMotionHumanFrame.IRelative, "target" | "in">,
-  ): (t: number) => IAutoMovieResult<IAutoMovieRigidTransform, IAutoMovieMotionError, null> {
+  ): (
+    t: number,
+  ) => IAutoMovieResult<IAutoMovieRigidTransform, IAutoMovieMotionError, null> {
     return prepareRelativeReferenceFrame(context, props);
   }
 

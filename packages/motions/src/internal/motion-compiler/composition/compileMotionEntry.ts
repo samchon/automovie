@@ -17,5 +17,8 @@ export function compileMotionEntry(
   return (
     context: IAutoMovieMotionHumanActionContext,
     phases: IAutoMovieMotionHumanPhases<string>,
-  ): IAutoMovieMotionHumanPreparedPart => prepareEnteredBase(context, { ...props, phases });
+  ): IAutoMovieMotionHumanPreparedPart => prepareEnteredBase(context, {
+    ...props,
+    phases,
+  });
 }

@@ -29,6 +29,7 @@ import { prepareHumanFootSockets } from "../../foot-support/prepareHumanFootSock
 import { humanValidationFailure } from "../../human-refusal-diagnostics/humanValidationFailure";
 import { prepareHumanMaterialContactFloor } from "../../material-contact/posture/prepareHumanMaterialContactFloor";
 import type { IMotionIntervalPrepared } from "../../phase-clock/IMotionIntervalPrepared";
+import { prepareMotionClock } from "../../phase-clock/prepareMotionClock";
 import type { IPrepareHumanPostureTrajectoryKnot } from "../../posture-curves/IPrepareHumanPostureTrajectoryKnot";
 import { prepareHumanPostureTrajectory } from "../../posture-curves/prepareHumanPostureTrajectory";
 import { prepareSocket as prepareSeatSocket } from "../../seated-placement/seated/prepareSocket";
@@ -36,7 +37,6 @@ import { prepareStrikingTrunkBones } from "../../striking-body/prepareStrikingTr
 import type { FloorSeatKind } from "../FloorSeatKind";
 import type { IFloorEntryStart } from "../IFloorEntryStart";
 import type { IPrepareHumanFloorRestRest } from "../IPrepareHumanFloorRestRest";
-import { prepareMotionClock } from "../../phase-clock/prepareMotionClock";
 import { prepareFloorArmClearance } from "../prepareFloorArmClearance";
 import { prepareFloorArmSampleCount } from "../prepareFloorArmSampleCount";
 import { prepareFloorEntryReference } from "../prepareFloorEntryReference";
@@ -290,7 +290,9 @@ export function motionHumanLieDown<Instant extends string>(
         shift(pelvis(arrival, readFeet(arrival))),
         0,
       );
-      seatedAdjustment = -(seatMaterial(grounded, 0)?.clearance ?? prepareSeatSocket(body)(grounded).y);
+      seatedAdjustment =
+        -(seatMaterial(grounded, 0)?.clearance ??
+        prepareSeatSocket(body)(grounded).y);
     }
     return (ratio: number): IAutoMovieMotionHumanPosture => {
       if (ratio <= 0) return stoodPose;

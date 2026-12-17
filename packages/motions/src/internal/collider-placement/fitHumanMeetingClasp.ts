@@ -50,7 +50,8 @@ export function fitHumanMeetingClasp(
       const cost: number =
         Math.max(meetingClaspCost(x.reach, first), meetingClaspCost(y.reach, second)) +
         0.01 * (Math.abs(x.reach.turn) + Math.abs(y.reach.turn));
-      const comfortable: boolean = Math.max(x.elevation, y.elevation) <= HUMAN_MEETING_COMFORT;
+      const comfortable: boolean = Math.max(x.elevation, y.elevation) <=
+        HUMAN_MEETING_COMFORT;
       if (
         (band && !comfortable) || (comfortable === band && cost >= least) ||
         AutoMovieCoreVector3.distance(x.palm, y.palm) >
@@ -60,7 +61,8 @@ export function fitHumanMeetingClasp(
         continue;
       band = comfortable;
       least = cost;
-      best = { [first.role.name]: x.reach.turn, [second.role.name]: y.reach.turn };
+      best =
+        { [first.role.name]: x.reach.turn, [second.role.name]: y.reach.turn };
     }
   if (best !== undefined) return { success: true, value: best };
   return refuseHumanMotion({

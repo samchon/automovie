@@ -9,9 +9,9 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanCustody } from "../../primitives/human/authoring/custody/AutoMovieMotionHumanCustody";
+import { AutoMovieMotionHumanStep } from "../../primitives/human/authoring/foot/AutoMovieMotionHumanStep";
 import { AutoMovieMotionHumanFrame } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanFrame";
 import { AutoMovieMotionHumanPhases } from "../../primitives/human/authoring/timing/AutoMovieMotionHumanPhases";
-import { AutoMovieMotionHumanStep } from "../../primitives/human/authoring/foot/AutoMovieMotionHumanStep";
 import { admitHumanEntryBase } from "../action-entry/admitHumanEntryBase";
 import { admitHumanEntryPlanted } from "../action-entry/admitHumanEntryPlanted";
 import type { prepareHumanSupportedAction } from "../base/prepareHumanSupportedAction";
@@ -103,7 +103,13 @@ export function pushPull(
     const release: number = phases.time("release");
     if (!(phases.time("press") < release && release < phases.end))
       return withContactWarnings(indistinct(), timed, planned, stationary);
-    return prepareStationaryPress(context, phases, press, [timed, planned, stationary], releasedCuts);
+    return prepareStationaryPress(
+      context,
+      phases,
+      press,
+      [timed, planned, stationary],
+      releasedCuts,
+    );
   }
 
   const to: IAutoMovieVector3 | undefined = params.to;
@@ -153,14 +159,16 @@ export function pushPull(
         ? { facing: { type: "yaw", yaw: context.entry.posture.yaw } }
         : {}),
   });
-  if (planned.value === null) return withContactWarnings(noHumanMotionValue(planned), effort);
+  if (planned.value === null)
+    return withContactWarnings(noHumanMotionValue(planned), effort);
   const walk: typeof planned.value = planned.value;
   const clock: IAutoMovieResult<IAutoMovieMotionHumanPhases<"start" | "roll" | "release" | "end">, IAutoMovieMotionError, null> =
     AutoMovieMotionHumanPhases.sequenceResult(context, {
       phases: [{ name: "roll", length: walk.end, fixed: true }],
       names: { end: "release" },
     });
-  if (!clock.success) return { ...clock, errors: [...(planned.success ? [] : planned.errors), ...clock.errors], warnings: [...(effort.warnings ?? []), ...(planned.warnings ?? []), ...(clock.warnings ?? [])] };
+  if (!clock.success)
+    return { ...clock, errors: [...(planned.success ? [] : planned.errors), ...clock.errors], warnings: [...(effort.warnings ?? []), ...(planned.warnings ?? []), ...(clock.warnings ?? [])] };
   const phases: IAutoMovieMotionHumanPhases<"start" | "roll" | "release" | "end"> = clock.value;
   const placed = walk.place({
     phases,
@@ -189,7 +197,12 @@ export function pushPull(
       {
         type: "custodyPush",
         get props(): Omit<IAutoMovieMotionHumanCustody.IPush<"start" | "roll" | "release" | "end">, "phases"> {
-          return { ...measured, start: "roll", end: "release", release: "release" };
+          return {
+            ...measured,
+            start: "roll",
+            end: "release",
+            release: "release",
+          };
         },
       },
     ],

@@ -13,5 +13,7 @@ export interface IHumanGroupPlaced {
   pose: IGroupPose;
   translation: HumanGroupPreparedTranslation;
   articulation: IHumanGroupArticulation | undefined;
-  read: (time: number) => IAutoMovieResult<IGroupPose, IAutoMovieMotionError, null>;
+  read: (
+    time: number,
+  ) => IAutoMovieResult<IGroupPose, IAutoMovieMotionError, null>;
 }

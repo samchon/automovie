@@ -1,8 +1,8 @@
 import type { AutoMovieMotionHumanTimingPause } from "../../timing/AutoMovieMotionHumanTimingPause";
+import type { IAutoMovieMotionHumanDressPartner } from "../everyday/IAutoMovieMotionHumanDressPartner";
 import type { IAutoMovieMotionHumanBindPartnerLink } from "./IAutoMovieMotionHumanBindPartnerLink";
 import type { IAutoMovieMotionHumanBindPartnerSavedRegion } from "./IAutoMovieMotionHumanBindPartnerSavedRegion";
 import type { IAutoMovieMotionHumanBindPartnerSavedTarget } from "./IAutoMovieMotionHumanBindPartnerSavedTarget";
-import type { IAutoMovieMotionHumanDressPartner } from "../everyday/IAutoMovieMotionHumanDressPartner";
 
 /**
  * Bind another performer with a held restraint: handcuffs closed on a wrist and

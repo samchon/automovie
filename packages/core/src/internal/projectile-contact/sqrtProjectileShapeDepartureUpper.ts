@@ -8,7 +8,11 @@ export function sqrtProjectileShapeDepartureUpper(square: number): number {
   let root: number = Math.sqrt(square);
   while (root > 0 && root !== Infinity) {
     const squared: number = root * root;
-    if (squared === Infinity || lowerProjectileShapeDeparture(squared) >= square) break;
+    if (
+      squared === Infinity ||
+      lowerProjectileShapeDeparture(squared) >= square
+    )
+      break;
     root = upperProjectileShapeDeparture(root);
   }
   return root;

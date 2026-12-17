@@ -10,9 +10,9 @@ import type {
   IAutoMovieViewAxis,
 } from "@automovie/interface";
 
+import type { AutoMovieHumanEmptyProbes } from "../../generation/anatomy/AutoMovieHumanEmptyProbes";
 import { AutoMovieHumanConicLoft } from "../../generation/body/surface/AutoMovieHumanConicLoft";
 import { AutoMovieHumanConicSection } from "../../generation/body/surface/AutoMovieHumanConicSection";
-import type { AutoMovieHumanEmptyProbes } from "../../generation/anatomy/AutoMovieHumanEmptyProbes";
 
 /**
  * Builds empty-probe inspection marks for a Human capture figure.

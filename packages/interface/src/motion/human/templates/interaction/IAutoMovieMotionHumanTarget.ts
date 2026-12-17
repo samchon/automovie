@@ -1,6 +1,6 @@
 import type { IAutoMovieVector3 } from "../../../../geometry/primitive/IAutoMovieVector3";
-import type { IAutoMovieMotionHumanBend } from "./IAutoMovieMotionHumanBend";
 import type { IAutoMovieMotionHumanHand } from "../../hand/IAutoMovieMotionHumanHand";
+import type { IAutoMovieMotionHumanBend } from "./IAutoMovieMotionHumanBend";
 
 /**
  * Where an action is directed: a target resolved to a place, and a place turned

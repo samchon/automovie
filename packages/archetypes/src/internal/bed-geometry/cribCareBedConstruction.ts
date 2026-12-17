@@ -19,7 +19,10 @@ import type { CareBedConstructionDrawn } from "./CareBedConstructionDrawn";
  * @param builder The builder to fill.
  * @param d The drawn dimensions.
  */
-export function cribCareBedConstruction(builder: CareBedConstructionBuilder, d: CareBedConstructionDrawn): void {
+export function cribCareBedConstruction(
+  builder: CareBedConstructionBuilder,
+  d: CareBedConstructionDrawn,
+): void {
   const width: number = d.width!;
   const length: number = d.length!;
   const thick: number = d.thickness!;
@@ -85,7 +88,8 @@ export function cribCareBedConstruction(builder: CareBedConstructionBuilder, d: 
   }
 
   // Slats: the centre spacing never exceeds a slat plus the regulation's clear gap, so no gap between neighbours does.
-  const pitch: number = CARE_BED_CONSTRUCTION_SLAT_GAP + CARE_BED_CONSTRUCTION_ESTIMATES.slat;
+  const pitch: number = CARE_BED_CONSTRUCTION_SLAT_GAP +
+    CARE_BED_CONSTRUCTION_ESTIMATES.slat;
   const alongSide: number = Math.ceil(length / pitch);
   const acrossEnd: number = Math.ceil(width / pitch);
   for (const sign of [1, -1] as const) {

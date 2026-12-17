@@ -13,7 +13,9 @@ import type { IDistalEndSwivelReadings } from "./IDistalEndSwivelReadings";
 import type { IDistalEndSwivelReadingsProps } from "./IDistalEndSwivelReadingsProps";
 import { prepareAlong } from "./prepareAlong";
 
-export function prepareDistalEndSwivelReadings(props: IDistalEndSwivelReadingsProps): IDistalEndSwivelReader | null {
+export function prepareDistalEndSwivelReadings(
+  props: IDistalEndSwivelReadingsProps,
+): IDistalEndSwivelReader | null {
   const constraint: IAutoMovieJointConstraint | null = props.constraint;
   if (constraint === null) return null;
   if (constraint.swingTwist !== undefined && constraint.swingTwist !== null)
@@ -64,7 +66,9 @@ export function prepareDistalEndSwivelReadings(props: IDistalEndSwivelReadingsPr
     abduction,
     flexion,
     sense,
-    read: (direction: (swivel: number) => IAutoMovieVector3): IDistalEndSwivelReadings => {
+    read: (
+      direction: (swivel: number) => IAutoMovieVector3,
+    ): IDistalEndSwivelReadings => {
       // The direction's three components on the basis, each a sinusoid of the swivel.
       const zero: IAutoMovieVector3 = direction(0);
       const quarter: IAutoMovieVector3 = direction(90);

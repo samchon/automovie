@@ -16,7 +16,10 @@ import type { CannonPiecesDrawn } from "./CannonPiecesDrawn";
  * @param builder The cannon under construction.
  * @param d The cannon's dimensions.
  */
-export function swivelCannonPieces(builder: CannonPiecesBuilder, d: CannonPiecesDrawn): void {
+export function swivelCannonPieces(
+  builder: CannonPiecesBuilder,
+  d: CannonPiecesDrawn,
+): void {
   const e: typeof CANNON_PIECES_ESTIMATES.swivel = CANNON_PIECES_ESTIMATES.swivel;
   const iron: IArchetypeBuilderTypesOptions = { color: "#3f4246" };
   const length: number = d.length!;

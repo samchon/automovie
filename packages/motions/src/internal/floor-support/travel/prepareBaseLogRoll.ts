@@ -11,8 +11,8 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanFrame } from "../../../primitives/human/authoring/pose/AutoMovieMotionHumanFrame";
-import { AutoMovieMotionHumanPhases } from "../../../primitives/human/authoring/timing/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanPose } from "../../../primitives/human/authoring/pose/AutoMovieMotionHumanPose";
+import { AutoMovieMotionHumanPhases } from "../../../primitives/human/authoring/timing/AutoMovieMotionHumanPhases";
 import { prepareHeldBase } from "../../entry-support/prepareHeldBase";
 import { humanValidationFailure } from "../../human-refusal-diagnostics/humanValidationFailure";
 import { withContactWarnings } from "../../partner-contact/withContactWarnings";
@@ -142,7 +142,8 @@ export function prepareBaseLogRoll(
     { phases },
     "lying",
   );
-  if (!resting.success) return withContactWarnings(resting, frame, clock, rolled);
+  if (!resting.success)
+    return withContactWarnings(resting, frame, clock, rolled);
   const held: IAutoMovieMotionHumanLogRoll.IPrepared["base"] = resting.value;
   const warnings: readonly IAutoMovieMotionError[] = [
     ...(frame.warnings ?? []),

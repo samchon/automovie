@@ -45,7 +45,10 @@ export function roundSplitBandForks(
     first: Vector.sub(after.d1, before.d1),
     second: Vector.sub(after.d2, before.d2),
   }));
-  function jet(u: number, v: number): ReturnType<IAutoMovieSolidSurface["jet"]> {
+  function jet(
+    u: number,
+    v: number,
+  ): ReturnType<IAutoMovieSolidSurface["jet"]> {
     const sampled = surface.jet(u, v);
     if (!sampled.success || u <= 0 || u >= length) return sampled;
     const base = sampled.value;
@@ -67,7 +70,9 @@ export function roundSplitBandForks(
       const w: number = powBinary64(1 - s, 3) * (1 + 3 * s + 6 * s * s);
       const w1: number = (-30 * s * s * (1 - s) ** 2) / length;
       const w2: number = (-60 * s * (1 - s) * (1 - 2 * s)) / (length * length);
-      const carry = ([p, u, v, uu, uv, vv]: RoundSplitBandForksCoefficients): RoundSplitBandForksCoefficients => [
+      const carry = (
+        [p, u, v, uu, uv, vv]: RoundSplitBandForksCoefficients,
+      ): RoundSplitBandForksCoefficients => [
         w * p,
         w * u + w1 * p,
         w * v,
@@ -128,7 +133,10 @@ export function roundSplitBandForks(
         v: number,
       ) => IAutoMovieResult<ISolidSurfaceJet1, IAutoMovieGeometryError, null>)
     | undefined = solidSurfaceJet1.get(surface);
-  const roundedSurface: IAutoMovieSolidSurface = replaceConstructionSurfaceJet(surface, jet);
+  const roundedSurface: IAutoMovieSolidSurface = replaceConstructionSurfaceJet(
+    surface,
+    jet,
+  );
   solidSurfaceJet1.set(
     roundedSurface,
     (

@@ -11,7 +11,10 @@ import { refuseGeometry } from "../geometry-result/refuseGeometry";
 export function gridSolidMeshRegular(
   jet: Pick<IAutoMovieSolidSurface.IJet, "u" | "v">,
 ): IAutoMovieResult.IFailure<null, IAutoMovieGeometryError> | undefined {
-  if (AutoMovieCoreSolidVector.norm(AutoMovieCoreSolidVector.cross(jet.u, jet.v)) <= 0)
+  if (
+    AutoMovieCoreSolidVector.norm(AutoMovieCoreSolidVector.cross(jet.u, jet.v)) <=
+    0
+  )
     return refuseGeometry("mesh", "face grid needs regular representable chart jets; a contracted pole needs its closure owner");
   return undefined;
 }

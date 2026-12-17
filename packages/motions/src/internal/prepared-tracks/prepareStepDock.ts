@@ -147,7 +147,9 @@ export function prepareStepDock<Instant extends string>(
   )(0.5);
 
   /** Admit the whole sole at both ends of its swing. */
-  function land(side: AutoMovieHumanSide): IAutoMovieResult<IAutoMovieMotionHumanFoot.IPlacement, IAutoMovieMotionError, null> {
+  function land(
+    side: AutoMovieHumanSide,
+  ): IAutoMovieResult<IAutoMovieMotionHumanFoot.IPlacement, IAutoMovieMotionError, null> {
     const part: "leftFoot" | "rightFoot" = `${side}Foot`;
     const standing: IAutoMovieMotionHumanEntryState.IFoot = entry.feet[side];
     const support: IAutoMovieMotionHumanEntryState.ISupport | undefined =
@@ -241,7 +243,9 @@ export function prepareStepDock<Instant extends string>(
     ),
     { time: trailOn, ...touchdown },
   ];
-  const startLocal: (frame: IAutoMovieRigidTransform) => IAutoMovieRigidTransform =
+  const startLocal: (
+    frame: IAutoMovieRigidTransform,
+  ) => IAutoMovieRigidTransform =
     AutoMovieCoreRigidTransform.prepareRelative(from.propFrame);
   const endLocal: (frame: IAutoMovieRigidTransform) => IAutoMovieRigidTransform =
     AutoMovieCoreRigidTransform.prepareRelative(to.propFrame);
@@ -380,7 +384,9 @@ export function prepareStepDock<Instant extends string>(
     }),
   } };
 
-  function located(failure: IAutoMovieResult.IFailure<null, IAutoMovieMotionError>): IAutoMovieResult.IFailure<null, IAutoMovieMotionError> {
+  function located(
+    failure: IAutoMovieResult.IFailure<null, IAutoMovieMotionError>,
+  ): IAutoMovieResult.IFailure<null, IAutoMovieMotionError> {
     return {
       ...failure,
       errors: failure.errors.map(

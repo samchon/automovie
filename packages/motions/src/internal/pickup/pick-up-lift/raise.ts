@@ -166,7 +166,12 @@ export function raise(
     if (stance === null) continue;
     let before: number = 1;
     let reached: number | null = null;
-    for (let s: number = 1 - PICK_UP_LIFT_SCAN; s > floor - PICK_UP_LIFT_SCAN; s -= PICK_UP_LIFT_SCAN) {
+    for (
+      let s: number = 1 -
+      PICK_UP_LIFT_SCAN;
+      s > floor - PICK_UP_LIFT_SCAN;
+      s -= PICK_UP_LIFT_SCAN
+    ) {
       const ratio: number = Math.max(floor, s);
       if (far(stance.at(ratio)) <= reach) {
         reached = ratio;

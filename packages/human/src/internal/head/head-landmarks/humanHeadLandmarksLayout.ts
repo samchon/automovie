@@ -86,13 +86,20 @@ export function humanHeadLandmarksLayout(
   let measuredDrop: number | undefined;
   let measuredX: number | undefined;
   if (head.upperFacialHeight !== undefined && head.upperLipHeight !== undefined) {
-    const base: number = fix.subnasale === 0 ? NH : Math.hypot(nx - snx, nasalDy);
+    const base: number = fix.subnasale === 0
+      ? NH
+      : Math.hypot(nx - snx, nasalDy);
     const upper: number = head.upperFacialHeight * k;
     const lip: number = head.upperLipHeight * k;
     if (!(base > 0 && Math.abs(base - lip) <= upper && upper <= base + lip))
       throw new Error("The measured stomion chords cannot intersect");
-    const projection: number = (base * base + lip * lip - upper * upper) / (2 * base);
-    const anterior: number = Math.sqrt(Math.max(0, (lip - projection) * (lip + projection)));
+    const projection: number = (base * base + lip * lip -
+      upper * upper) /
+      (2 *
+      base);
+    const anterior: number = Math.sqrt(
+      Math.max(0, (lip - projection) * (lip + projection)),
+    );
     measuredDrop = (anterior * (nx - snx) - projection * nasalDy) / base;
     measuredX = snx + (projection * (nx - snx) + anterior * nasalDy) / base;
     if (!(measuredDrop > 0 && Number.isFinite(measuredX)))
@@ -102,9 +109,11 @@ export function humanHeadLandmarksLayout(
   // Pg and above Me. With a measured Pg height this sagitta is constant,
   // otherwise it varies linearly with the lower facial height.
   const turnHeight: number | undefined = head.pogonionAboveMenton === undefined
-    ? undefined : head.pogonionAboveMenton * k;
+    ? undefined
+    : head.pogonionAboveMenton * k;
   const chinShare: number = turnHeight === undefined
-    ? (1 - Math.SQRT1_2) * p.chin * (measuredDrop === undefined ? 1 - p.lip : 1) : 0;
+    ? (1 - Math.SQRT1_2) * p.chin * (measuredDrop === undefined ? 1 - p.lip : 1)
+    : 0;
   const sagitta: number = (1 - Math.SQRT1_2) *
     (turnHeight ?? -p.chin * (measuredDrop ?? 0));
   const offset: number = nx - pgx + sagitta;
@@ -126,7 +135,8 @@ export function humanHeadLandmarksLayout(
   const pg: number = menton + (turnHeight ?? p.chin * (sto - menton));
   const eye: number = n - fissure / 2;
   const browRise: number = head.glabellaAboveNasion === undefined
-    ? p.glabella * FH : head.glabellaAboveNasion * k;
+    ? p.glabella * FH
+    : head.glabellaAboveNasion * k;
   const g: number = n + browRise;
   if (!(g > n && vertex > g && L > browRise && pg >= menton && sto > pg))
     throw new Error("The sagittal profile requires ordered facial stations");
@@ -134,7 +144,8 @@ export function humanHeadLandmarksLayout(
   // The pronasale: the protrusion from the subnasale, its direction closing
   // the nasal triangle. A measured bridge replaces the prior ratio.
   const bridge: number = head.nasalBridgeLength === undefined
-    ? p.bridge * NH : head.nasalBridgeLength * k;
+    ? p.bridge * NH
+    : head.nasalBridgeLength * k;
   if (!(bridge > Math.abs(NH - NP) && bridge < NH + NP))
     throw new Error("The nasal bridge cannot form a nondegenerate nasal triangle");
   const apex: number = Math.acos(
@@ -158,14 +169,20 @@ export function humanHeadLandmarksLayout(
     );
   const span: number = Math.hypot(snx - pgx, sn - pg);
   const tangent: P2 = [(snx - pgx) / span, (sn - pg) / span];
-  const stoPoint: P2 = [measuredX ?? snx + ((pgx - snx) * (sn - sto)) / (sn - pg), sto];
-  const stoNormal: number = measuredX === undefined ? 0 :
-    (measuredX - snx) * tangent[1] - (sto - sn) * tangent[0];
+  const stoPoint: P2 = [
+    measuredX ?? snx + ((pgx - snx) * (sn - sto)) / (sn - pg),
+    sto,
+  ];
+  const stoNormal: number = measuredX === undefined
+    ? 0
+    : (measuredX - snx) * tangent[1] - (sto - sn) * tangent[0];
   // Derived: the change in signed distance from Sn-Pg consumes
   // one leg of the fixed vermilion chord. The other leg points toward the
   // corresponding border along Sn-Pg. Preserve the unobserved direction.
   function border(height: number, sign: 1 | -1, observed?: number): P2 {
-    const normal: number = observed === undefined ? 0 : observed * k - stoNormal;
+    const normal: number = observed === undefined
+      ? 0
+      : observed * k - stoNormal;
     if (!(Math.abs(normal) < height))
       throw new Error("Lip protrusion cannot span the vermilion chord");
     const along: number = sign * (normal === 0
@@ -247,7 +264,12 @@ export function humanHeadLandmarksLayout(
   const tragion: P2 = [nx - depth, tragionY];
   const zygion: P2 = [tragion[0] + fr.arch * depth, eye - fr.zygion * FH];
   const frontal: P2 = [gx - fr.frontal * L, g];
-  const gonion: P2 = humanHeadGonion([pgx - turn, menton], tragion, prior.mandible, inputs.sex);
+  const gonion: P2 = humanHeadGonion(
+    [pgx - turn, menton],
+    tragion,
+    prior.mandible,
+    inputs.sex,
+  );
 
   function opening(e: PublicEye): IAutoMovieHumanHeadEyeOpening {
     const inner: number = (head.face.intercanthalWidth * k) / 2;
@@ -395,12 +417,22 @@ function canthi(
   }
   // The grid separates the extrema. Solve the lateral derivative on the
   // neighbouring phases so the contacts lie on the continuous margin.
-  const dz: number[] = [z[1]!, -z[0]!, 2 * z[3]!, -2 * z[2]!, 3 * z[5]!, -3 * z[4]!];
+  const dz: number[] = [
+    z[1]!,
+    -z[0]!,
+    2 * z[3]!,
+    -2 * z[2]!,
+    3 * z[5]!,
+    -3 * z[4]!,
+  ];
   const tolerance: number = 32 * Number.EPSILON * (hi - lo);
   function stationary(t: number): number {
     const result: number | null = AutoMovieCoreIllinois.root(
       (phase: number): number => series(dz, phase),
-      t - step, t + step, tolerance, 64,
+      t - step,
+      t + step,
+      tolerance,
+      64,
     );
     if (result === null) throw new Error("Unresolved lateral lid extremum");
     return result;
@@ -419,25 +451,35 @@ function canthi(
   function crossing(a: number, b: number): number {
     const phase: number | null = AutoMovieCoreIllinois.root(
       (t: number): number => series(z, t),
-      a, b, tolerance, 64,
+      a,
+      b,
+      tolerance,
+      64,
     );
     if (phase === null) throw new Error("Unresolved pupil crossing");
     return phase;
   }
   const first: number = crossing(start, end);
   const second: number = crossing(end, start + 2 * Math.PI);
-  const opening: number = Math.abs(series(face.margin[1]!, first) - series(face.margin[1]!, second));
+  const opening: number = Math.abs(
+    series(face.margin[1]!, first) - series(face.margin[1]!, second),
+  );
   if (!(opening > 0))
     throw new Error("The lid margin has no vertical opening at the pupil");
-  const dx: number = plan.scale * (series(face.margin[0]!, outer) - series(face.margin[0]!, inner));
-  const dy: number = series(face.margin[1]!, outer) - series(face.margin[1]!, inner);
+  const dx: number = plan.scale *
+    (series(face.margin[0]!, outer) -
+    series(face.margin[0]!, inner));
+  const dy: number = series(face.margin[1]!, outer) -
+    series(face.margin[1]!, inner);
   for (const side of ["left", "right"] as const) {
     const eye: IAutoMovieHumanHeadEyeOpening = plan[side];
     eye.verticalSpan = eye.height / opening;
     const fixed: number = Math.hypot(dx, dy * eye.verticalSpan);
     if (!(eye.length > fixed && hi > lo))
       throw new Error("Fissure length cannot span the lid margin's fixed chord components");
-    eye.span = Math.sqrt((eye.length - fixed) * (eye.length + fixed)) / (hi - lo);
+    eye.span =
+      Math.sqrt((eye.length - fixed) * (eye.length + fixed)) / (hi -
+      lo);
     eye.place = eye.inner - lo * eye.span;
     eye.canthalPhases = side === "left" ? [inner, outer] : [-inner, -outer];
     eye.pupilPhases = side === "left" ? [first, second] : [-first, -second];

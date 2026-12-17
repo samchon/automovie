@@ -19,7 +19,11 @@ import type { IPrepareHumanKeyedSupportGoal as IGoal } from "./IPrepareHumanKeye
 /** Read the material patch borne by the lowest collider cores of a named bone. */
 export function prepareHumanKeyedSupportBearing(
   body: IAutoMovieMotionHumanBody,
-): (goal: IGoal) => (bones: IAutoMovieResolvedBones) => readonly IAutoMovieVector3[] {
+): (
+  goal: IGoal,
+) => (
+  bones: IAutoMovieResolvedBones,
+) => readonly IAutoMovieVector3[] {
   const readers: Map<AutoMovieHumanoidBone, readonly GjkSolid[]> = new Map();
   return ({ contact, frame }) => {
     const bone: AutoMovieHumanoidBone = contact.frame.bone;
@@ -30,7 +34,8 @@ export function prepareHumanKeyedSupportBearing(
       const segment: IAutoMoviePhysicalSegment | undefined = body.profile.segments.find(
         (entry) => entry.bone === bone,
       );
-      const prepared: readonly GjkSolid[] = segment?.shapes.map(AutoMovieCorePhysics.preparePhysicalShapeGjkSolid) ?? [];
+      const prepared: readonly GjkSolid[] = segment?.shapes.map(AutoMovieCorePhysics.preparePhysicalShapeGjkSolid) ??
+        [];
       readers.set(bone, prepared);
       return prepared;
     }

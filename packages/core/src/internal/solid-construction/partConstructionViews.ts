@@ -19,7 +19,9 @@ export function partConstructionViews(
 ): IAutoMovieResult<IAutoMovieViewPart, IAutoMovieGeometryError, null> {
   if (view.type === "source") {
     const key: string = view.source;
-    function missing(reason: string): IAutoMovieResult.IFailure<null, IAutoMovieGeometryError> {
+    function missing(
+      reason: string,
+    ): IAutoMovieResult.IFailure<null, IAutoMovieGeometryError> {
       return refuseGeometry("construction", reason, {
         path: "$input.source",
         value: key,

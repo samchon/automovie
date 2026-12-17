@@ -5,7 +5,11 @@
  * unit roundoff is EPSILON / 2. EPSILON bounds each error using its rounded
  * magnitude and leaves room for rounding in the bound and comparison.
  */
-export function displacementRoundoff(from: number, to: number, delta: number): number {
+export function displacementRoundoff(
+  from: number,
+  to: number,
+  delta: number,
+): number {
   return (
     Number.EPSILON * Math.abs(from) +
     Number.EPSILON * Math.abs(to) +

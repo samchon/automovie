@@ -74,7 +74,10 @@ export function cycleMetachronal(
       { minimum: 0, maximum: 1, unit: "stride" },
     );
   const footfalls: IAutoMovieMotionCycle.IFootfall[] = [];
-  props.pairs.forEach((pair: AutoMovieCoreMotionCycle.IMetachronalPair, index: number): void => {
+  props.pairs.forEach((
+    pair: AutoMovieCoreMotionCycle.IMetachronalPair,
+    index: number,
+  ): void => {
     // Wilson's wave runs from the hind pair forward: pair `index` lands
     // (count - 1 - index) lags after the hind pair.
     const left: number = AutoMovieCoreMath.positiveModulo(

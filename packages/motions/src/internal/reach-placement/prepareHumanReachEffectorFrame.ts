@@ -66,7 +66,10 @@ export function prepareHumanReachEffectorFrame(
   // The effector's own turn in the goal's frame, decided here once: a hand
   // on a body socket's surface frame takes its forward from the socket's +X
   // (`humanReachSocketTurn`), and a contact then turns it half a turn.
-  const socket: IAutoMovieQuaternion | undefined = humanReachSocketTurn(context, goal);
+  const socket: IAutoMovieQuaternion | undefined = humanReachSocketTurn(
+    context,
+    goal,
+  );
   const face: IAutoMovieQuaternion | undefined = contact
     ? socket === undefined
       ? HUMAN_REACH_OPPOSED
@@ -80,9 +83,13 @@ export function prepareHumanReachEffectorFrame(
         props.back,
       ),
     ),
-    rotation: face === undefined ? turn : AutoMovieCoreQuaternion.multiply(turn, face),
+    rotation: face === undefined
+      ? turn
+      : AutoMovieCoreQuaternion.multiply(turn, face),
   };
-  const faced: Pick<HumanReachEffectorFrame, "face"> = face === undefined ? {} : { face };
+  const faced: Pick<HumanReachEffectorFrame, "face"> = face === undefined
+    ? {}
+    : { face };
   const contactTime: number = context.offset + props.contact;
   const target: ReturnType<typeof prepareLiveHumanFrame> = prepareLiveHumanFrame(
     context,
@@ -120,7 +127,10 @@ export function prepareHumanReachEffectorFrame(
       // preparation without requesting a possibly different second reading.
       return Object.assign(
         (): never => {
-          throw new Error("An admitted frame lost its transform during playback.", { cause: sample });
+          throw new Error(
+            "An admitted frame lost its transform during playback.",
+            { cause: sample },
+          );
         },
         { observe: (): typeof sample => sample },
       );
@@ -132,7 +142,10 @@ export function prepareHumanReachEffectorFrame(
       // consumer writing through the returned transform may alter this key.
       const orientation: IAutoMovieQuaternion = { ...sample.value.rotation };
       function snapshot(): IAutoMovieRigidTransform {
-        return { position: { ...fixed.position }, rotation: { ...fixed.rotation } };
+        return {
+          position: { ...fixed.position },
+          rotation: { ...fixed.rotation },
+        };
       }
       return Object.assign(snapshot, {
         ...(warnings?.length ? {} : { fixed: snapshot() }),
@@ -152,7 +165,10 @@ export function prepareHumanReachEffectorFrame(
       });
     }
   }
-  function read(posture: IAutoMovieMotionHumanPosture, t: number): IAutoMovieRigidTransform {
+  function read(
+    posture: IAutoMovieMotionHumanPosture,
+    t: number,
+  ): IAutoMovieRigidTransform {
     return locate(
       target.pose(
         (): IAutoMovieMotionHumanPosture => posture,

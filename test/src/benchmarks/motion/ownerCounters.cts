@@ -92,7 +92,11 @@ function prepareOwnerCounters(workload: string): ownerCounters {
   }
   Object.assign(globalThis, { [Symbol.for(key)]: {
     count,
-    time<Arguments extends unknown[], Result>(name: "sync" | "create" | "observe", fn: (...args: Arguments) => Result, ...args: Arguments): Result {
+    time<Arguments extends unknown[], Result>(
+      name: "sync" | "create" | "observe",
+      fn: (...args: Arguments) => Result,
+      ...args: Arguments
+    ): Result {
       const world = args[0] as IObservedCollisionWorld;
       if (name === "observe") {
         collision.dirtyProxies = world.dirtyProxies.length;
@@ -107,7 +111,11 @@ function prepareOwnerCounters(workload: string): ownerCounters {
         if (name === "observe") collision.livePairs = world.pairCache.size;
       }
     },
-    call<Arguments extends unknown[], Result>(name: string, fn: (...args: Arguments) => Result, ...args: Arguments): Result {
+    call<Arguments extends unknown[], Result>(
+      name: string,
+      fn: (...args: Arguments) => Result,
+      ...args: Arguments
+    ): Result {
       const prior = scope;
       scope = name;
       try {
@@ -125,7 +133,9 @@ function prepareOwnerCounters(workload: string): ownerCounters {
     composed() {
       if (scope === "placementCompositions") count("placedSegmentsComposed");
     },
-    shapePair<Left, Right extends IPositionedShape, Best>(pair: (left: Left, right: Right, best: Best) => number) {
+    shapePair<Left, Right extends IPositionedShape, Best>(
+      pair: (left: Left, right: Right, best: Best) => number,
+    ) {
       if (scope !== "palmBrackets") return pair;
       count("palmPairPreparations");
       return (left: Left, right: Right, best: Best): number => {
@@ -140,7 +150,14 @@ function prepareOwnerCounters(workload: string): ownerCounters {
         return result;
       };
     },
-    station(offset: number, from: number, to: number, nominal: number, fitted: number, retried: boolean): void {
+    station(
+      offset: number,
+      from: number,
+      to: number,
+      nominal: number,
+      fitted: number,
+      retried: boolean,
+    ): void {
       count("correctedStationKnots");
       stations.add(JSON.stringify([offset, from, to]));
       if (retried) count("lockedStationRetries");
@@ -154,7 +171,8 @@ function prepareOwnerCounters(workload: string): ownerCounters {
     let observed = text;
     if (workload === "office" || workload === "office-40") {
       if (filename === "preparePlaceHumanIntent.ts")
-        observed = observed.replace(/(\n {4})composeHumanPerson\(/, '$1__bench.call("placementCompositions", composeHumanPerson, ');
+        observed =
+          observed.replace(/(\n {4})composeHumanPerson\(/, '$1__bench.call("placementCompositions", composeHumanPerson, ');
       if (filename === "composeHumanPerson.ts")
         observed = observed.replace(
           "segment.composed = composeHumanSegment(person, segment);",
@@ -190,13 +208,19 @@ function prepareOwnerCounters(workload: string): ownerCounters {
             },
           );
     }
-    if (workload === "collision-sync" && filename === "inspectFilmProduction.ts")
+    if (
+      workload === "collision-sync" &&
+      filename === "inspectFilmProduction.ts"
+    )
       for (const [site, pattern, replacement] of COLLISION_SYNC_SITES) {
         if (!pattern.test(observed))
           throw new Error(`The collision-sync probe finds no ${site} call in ${file}`);
         observed = observed.replace(pattern, replacement);
       }
-    if (workload === "monkey" && filename === "prepareSupportStationInterval.ts")
+    if (
+      workload === "monkey" &&
+      filename === "prepareSupportStationInterval.ts"
+    )
       observed = observed.replace(
         "const error: number = miss(placed);",
         "const error: number = miss(placed);\n      __bench.station(offset, a.time, b.time, sample.miss, error, result !== soft);",

@@ -19,8 +19,8 @@ import { toHumanMotionError } from "../human-refusal-diagnostics/toHumanMotionEr
 import type { IHumanPerformanceState } from "../performance-state/IHumanPerformanceState";
 import { HUMAN_SCHEDULE_CUT_TOLERANCE } from "./HUMAN_SCHEDULE_CUT_TOLERANCE";
 import type { IAlignedArmSlot } from "./IAlignedArmSlot";
-import { prepareContactClock } from "./prepare-human-schedule-alignment/prepareContactClock";
 import { predictContactStart } from "./prepare-human-schedule-alignment/predictContactStart";
+import { prepareContactClock } from "./prepare-human-schedule-alignment/prepareContactClock";
 import { prepareLead } from "./prepare-human-schedule-alignment/prepareLead";
 
 /**
@@ -35,7 +35,9 @@ export function prepareHumanScheduleAlignment(
   meetings: HumanMeetingIndex,
   prefixes: Map<IAutoMovieMotionHumanSegment.IPerson, IHumanPlacedPrefix>,
   arms?: IAlignedArmSlot,
-): (target: number) => IAutoMovieResult<number, IAutoMovieMotionError | IAutoMovieError.Mapper["schedule"], null> {
+): (
+  target: number,
+) => IAutoMovieResult<number, IAutoMovieMotionError | IAutoMovieError.Mapper["schedule"], null> {
   const person: IAutoMovieMotionHumanSegment.IPerson =
     readHumanPerformancePerson(self, intent.subject);
   const previous: IAutoMovieMotionHumanSegment | undefined =
@@ -56,7 +58,9 @@ export function prepareHumanScheduleAlignment(
       if (saved !== undefined) return saved;
       // Only a new start on the current placement prefix costs a trial.
       const finish = (globalThis as IAutoMoviePreparationHost).__automovieMotionPhase?.(
-        "alignmentTrial", intent.subject, intent.capability,
+        "alignmentTrial",
+        intent.subject,
+        intent.capability,
       );
       let lead: ReturnType<typeof leadAt>;
       try {
@@ -84,7 +88,8 @@ export function prepareHumanScheduleAlignment(
     // Start with the fixed point: try the target minus the lead the previous
     // plan gave. Keep a measured bracket within the legal starts.
     const rounds: number =
-      Math.ceil(Math.log2(Math.max(1, Math.abs(target - floor) / HUMAN_SCHEDULE_CUT_TOLERANCE))) + 1;
+      Math.ceil(Math.log2(Math.max(1, Math.abs(target - floor) / HUMAN_SCHEDULE_CUT_TOLERANCE))) +
+        1;
     const clock = departure === undefined && intent.parameters?.over !== true &&
       (instant === "ready" || instant === "impact")
       ? prepareContactClock(intent, self.people, instant)

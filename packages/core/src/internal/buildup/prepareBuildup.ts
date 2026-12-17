@@ -56,7 +56,9 @@ export function prepareBuildup(
     success: true,
     value: {
       positions,
-      at(stage: string): IAutoMovieResult<IAutoMovieBuildupState, IAutoMovieConstraintError, null> {
+      at(
+        stage: string,
+      ): IAutoMovieResult<IAutoMovieBuildupState, IAutoMovieConstraintError, null> {
         const index: number | undefined = positions.get(stage);
         if (index === undefined)
           return refuse(

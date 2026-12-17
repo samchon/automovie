@@ -23,7 +23,8 @@ export function projectHumanArmSwingTangents(
   // Balance second-order truncation against round-off on the chart disc.
   const step = HUMAN_ARM_CHART_SCALE * Math.cbrt(Number.EPSILON);
   for (const [a, setup] of context.setups.entries()) {
-    if (context.bounds[a]![0] !== null || context.bounds[a]![1] !== null) continue;
+    if (context.bounds[a]![0] !== null || context.bounds[a]![1] !== null)
+      continue;
     const shoulder = prepareSolveHumanArmShoulder(setup);
     const radius = AutoMovieCoreSwingTwistRange.prepareRadius(setup.joint);
     const read = AutoMovieCoreSwingTwistRange.prepareRead(setup.joint);
@@ -39,8 +40,10 @@ export function projectHumanArmSwingTangents(
       if (slack(point) > AutoMovieCoreRomTolerance) continue;
       const [u, w, twist] = point;
       // Only the direction matters, so omit the common 2h denominator.
-      const dx = slack([u! + step, w!, twist!]) - slack([u! - step, w!, twist!]);
-      const dy = slack([u!, w! + step, twist!]) - slack([u!, w! - step, twist!]);
+      const dx = slack([u! + step, w!, twist!]) -
+        slack([u! - step, w!, twist!]);
+      const dy = slack([u!, w! + step, twist!]) -
+        slack([u!, w! - step, twist!]);
       const length = Math.hypot(dx, dy);
       if (!(length > 0)) continue;
       const nx = dx / length;

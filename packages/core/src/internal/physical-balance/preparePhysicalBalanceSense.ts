@@ -54,7 +54,9 @@ export function preparePhysicalBalanceSense(
   const native: AutoMovieCorePhysicalBalanceTypes.PoseLookup =
     readNativePhysicalSupportPose(profile, segments);
   const carried: IPhysicalBalanceSenseLimb[] = limbs.map(
-    (limb: AutoMovieCorePhysicalBalanceTypes.ILimb): IPhysicalBalanceSenseLimb => {
+    (
+      limb: AutoMovieCorePhysicalBalanceTypes.ILimb,
+    ): IPhysicalBalanceSenseLimb => {
       const { bone } = limb;
       const index: number = physicalSegmentIndex(profile, bone);
       const segment: IAutoMoviePhysicalSegment | undefined =

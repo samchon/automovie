@@ -27,7 +27,8 @@ export function preparePlaybackOrdinals(
   return (leaf: number): readonly number[] => {
     let single: readonly number[] = empty;
     let merged: number[] | undefined;
-    for (let node: number = size + leaf; node > 0; node = Math.floor(node / 2)) {
+    for (let node: number = size +
+      leaf; node > 0; node = Math.floor(node / 2)) {
       const ordinals: number[] | undefined = nodes[node];
       if (ordinals === undefined) continue;
       if (single === empty) single = ordinals;

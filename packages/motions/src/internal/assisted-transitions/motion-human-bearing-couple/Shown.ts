@@ -5,4 +5,6 @@ import type {
 /**
  * A bearer as the borne body reads it at a film second.
  */
-export type Shown = (t: number) => IAutoMovieMotionHumanCarriedCouplingPose.IBearer;
+export type Shown = (
+  t: number,
+) => IAutoMovieMotionHumanCarriedCouplingPose.IBearer;

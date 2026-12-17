@@ -11,7 +11,8 @@ export function admitSeatTransitionTimes(
   second: number,
   end: number,
 ): IAutoMovieResult<number, IAutoMovieMotionError, null> {
-  if (0 < first && first < second && second < end) return { success: true, value: end };
+  if (0 < first && first < second && second < end)
+    return { success: true, value: end };
   return refuseHumanMotion({
     kind: "parameter",
     axis: "at",

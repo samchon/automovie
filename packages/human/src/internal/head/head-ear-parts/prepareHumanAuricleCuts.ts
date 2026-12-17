@@ -1,4 +1,7 @@
-import { AutoMovieCoreMath, AutoMovieCoreMotionSampling } from "@automovie/core";
+import {
+  AutoMovieCoreMath,
+  AutoMovieCoreMotionSampling,
+} from "@automovie/core";
 import type { IAutoMovieHumanHeadEarFrame } from "@automovie/interface";
 
 /**
@@ -62,7 +65,9 @@ export function prepareHumanAuricleCuts(
       ramp((end - angle) * outer / helixWidth);
     const main = Math.max(outer - helixWidth - scaphaWidth - half, bowl + half);
     const distance = (fork - angle) * bowl;
-    const branch = main + (bowl + half - main) * ramp(distance / antihelixWidth);
+    const branch = main +
+      (bowl + half -
+      main) * ramp(distance / antihelixWidth);
     const split = ramp(distance / half);
     function height(radius: number): number {
       const wall = f.conchaDepth * (1 - bump(radius / bowl));

@@ -48,7 +48,8 @@ export function humanBodySurfaceMesh(
     },
   );
   const poles: IAutoMovieHumanSurfaceContext["poles"] = new Map();
-  for (const pole of calibration.poles) poles.set(pole.chain + ":" + pole.end, pole);
+  for (const pole of calibration.poles)
+    poles.set(pole.chain + ":" + pole.end, pole);
   const context: IAutoMovieHumanSurfaceContext = {
     mesh: humanLoftMeshCreate(),
     chains,
@@ -71,7 +72,8 @@ export function humanBodySurfaceMesh(
   const errors: IAutoMovieSolidMesh.IError[] = [];
   const warnings: IAutoMovieSolidMesh.IError[] = [];
   for (const appendage of calibration.appendages ?? []) {
-    const list: IAutoMovieHumanSurfaceContext.IRootsEntryItem[] = context.roots.get(appendage.base) ?? [];
+    const list: IAutoMovieHumanSurfaceContext.IRootsEntryItem[] = context.roots.get(appendage.base) ??
+      [];
     list.push({
       appendage,
       loop: humanBodyRootsPolygon(
@@ -103,7 +105,8 @@ export function humanBodySurfaceMesh(
           : calibration.chains,
         calibration.events,
       );
-    if (spanResult.warnings !== undefined) warnings.push(...spanResult.warnings);
+    if (spanResult.warnings !== undefined)
+      warnings.push(...spanResult.warnings);
     if (!spanResult.success) {
       errors.push(...spanResult.errors);
       continue;
@@ -124,7 +127,8 @@ export function humanBodySurfaceMesh(
     }
     spans.push({ opening, span });
     for (const [name, loop] of span.loops) {
-      const list: IAutoMovieHumanSurfaceContext.IRootsEntryItem[] = context.roots.get(name) ?? [];
+      const list: IAutoMovieHumanSurfaceContext.IRootsEntryItem[] = context.roots.get(name) ??
+        [];
       list.push({
         opening,
         loop,
@@ -215,7 +219,8 @@ export function humanBodySurfaceMesh(
   }
   const construction: IAutoMovieHumanConstructionPath[] = [];
   for (const { opening, span } of spans) {
-    if (span.chains.some((name: string): boolean => missing.has(name))) continue;
+    if (span.chains.some((name: string): boolean => missing.has(name)))
+      continue;
     const opened: ReturnType<typeof humanBodySurfaceOpeningOpen> = humanBodySurfaceOpeningOpen(
       context,
       opening,

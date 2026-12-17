@@ -1,8 +1,11 @@
-import type { IAutoMovieHumanError, IAutoMovieResult } from "@automovie/interface";
+import type {
+  IAutoMovieHumanError,
+  IAutoMovieResult,
+} from "@automovie/interface";
 
 import type { AutoMovieHumanParameters } from "../../generation/anatomy/AutoMovieHumanParameters";
-import { admitHumanParameters } from "./admitHumanParameters";
 import { HUMAN_PARAMETER_SCHEMA_VERSION } from "./HUMAN_PARAMETER_SCHEMA_VERSION";
+import { admitHumanParameters } from "./admitHumanParameters";
 import { humanParameterError } from "./humanParameterError";
 
 /** Decode external JSON without attaching the source document to failures. */
@@ -18,7 +21,12 @@ export function decodeHumanParameters(
       success: false,
       value: null,
       errors: [
-        humanParameterError("syntax", "$", "neutral JSON", "Invalid JSON document."),
+        humanParameterError(
+          "syntax",
+          "$",
+          "neutral JSON",
+          "Invalid JSON document.",
+        ),
       ],
     };
   }

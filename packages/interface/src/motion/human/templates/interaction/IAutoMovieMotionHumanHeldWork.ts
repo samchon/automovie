@@ -1,10 +1,10 @@
 import type { AutoMovieHumanSide } from "../../../../human/anatomy/AutoMovieHumanSide";
+import type { IAutoMovieMotionHumanWrite } from "../everyday/IAutoMovieMotionHumanWrite";
 import type { IAutoMovieMotionHumanHeldWorkSavedDriven } from "./IAutoMovieMotionHumanHeldWorkSavedDriven";
 import type { IAutoMovieMotionHumanHeldWorkSavedPlaced } from "./IAutoMovieMotionHumanHeldWorkSavedPlaced";
 import type { IAutoMovieMotionHumanHeldWorkSavedPushed } from "./IAutoMovieMotionHumanHeldWorkSavedPushed";
 import type { IAutoMovieMotionHumanHeldWorkSavedTaken } from "./IAutoMovieMotionHumanHeldWorkSavedTaken";
 import type { IAutoMovieMotionHumanHeldWorkWork } from "./IAutoMovieMotionHumanHeldWorkWork";
-import type { IAutoMovieMotionHumanWrite } from "../everyday/IAutoMovieMotionHumanWrite";
 
 /**
  * Working a prop the hand already holds: its fingers drive the prop's own

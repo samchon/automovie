@@ -65,7 +65,9 @@ export namespace AutoMovieRenderSceneResource {
    */
   export function constructOwnedResources<Value>(
     construct: (
-      own: <Resource extends { dispose(): void }>(resource: Resource) => Resource,
+      own: <Resource extends { dispose(): void }>(
+        resource: Resource,
+      ) => Resource,
     ) => Value,
   ): Value {
     return constructOwnedSceneResources(construct);

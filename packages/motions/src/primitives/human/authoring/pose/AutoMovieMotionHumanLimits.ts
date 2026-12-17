@@ -43,7 +43,9 @@ export namespace AutoMovieMotionHumanLimits {
    * @returns The signed endpoint in degrees, or `null` if the bone has no
    *   default range, the axis is locked, or the endpoint is zero.
    */
-  export function limit(props: IAutoMovieMotionHumanRange.ILimit): number | null {
+  export function limit(
+    props: IAutoMovieMotionHumanRange.ILimit,
+  ): number | null {
     return prepareHumanRangeLimit(props.bone)(props.motion);
   }
 

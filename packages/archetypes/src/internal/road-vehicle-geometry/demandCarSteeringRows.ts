@@ -14,7 +14,10 @@ export function demandCarSteeringRows(
 ): IAutoMovieAffordanceCoupling.IPoint[] {
   const prior: IAutoMovieAffordanceCoupling.IPoint[] | undefined = facts.rows?.[name];
   if (prior !== undefined) return prior;
-  const rows: IAutoMovieAffordanceCoupling.IPoint[] = carSteeringRows(d, offset);
+  const rows: IAutoMovieAffordanceCoupling.IPoint[] = carSteeringRows(
+    d,
+    offset,
+  );
   facts.rows = { ...facts.rows, [name]: rows };
   return rows;
 }

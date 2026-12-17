@@ -281,7 +281,10 @@ export namespace AutoMovieRecoveryCameraGeometry {
     second: IAutoMovieRecoveryCameraChartCreation.IResult,
     policy: IAutoMovieRecoveryCameraPairInput["policy"],
     budget: IAutoMovieRecoveryCameraPairInput["budget"],
-    checkpoint: (completed: number, total: number) => AutoMovieRecoveryBudgetCallback.ICheckpointStatus,
+    checkpoint: (
+      completed: number,
+      total: number,
+    ) => AutoMovieRecoveryBudgetCallback.ICheckpointStatus,
   ): IAutoMovieResult<
     IAutoMovieRecoveryEpipolarConsensusFitting.IResult,
     IAutoMovieRecoveryError.IInterruption,
@@ -309,7 +312,10 @@ export namespace AutoMovieRecoveryCameraGeometry {
     second: readonly (readonly [number, number])[],
     policy: IAutoMovieRecoveryCameraPairInput["policy"],
     budget: IAutoMovieRecoveryCameraPairInput["budget"],
-    checkpoint: (completed: number, total: number) => AutoMovieRecoveryBudgetCallback.ICheckpointStatus,
+    checkpoint: (
+      completed: number,
+      total: number,
+    ) => AutoMovieRecoveryBudgetCallback.ICheckpointStatus,
   ): IAutoMovieResult<
     IAutoMovieRecoveryHomographyConsensusFitting.IResult,
     IAutoMovieRecoveryError.IInterruption,

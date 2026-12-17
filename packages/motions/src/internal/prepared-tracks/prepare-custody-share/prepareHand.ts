@@ -18,11 +18,11 @@ import type {
 
 import { AutoMovieMotionHumanContactFreedom } from "../../../primitives/human/authoring/contact/AutoMovieMotionHumanContactFreedom";
 import { prepareHumanPart } from "../../action-preparation/prepareHumanPart";
-import { humanContactFreedom } from "../../contact-freedom/humanContactFreedom";
 import type { IHelmetHandApproach } from "../../apparel/overhead/IHelmetHandApproach";
+import { humanContactFreedom } from "../../contact-freedom/humanContactFreedom";
 import { toHumanMotionError } from "../../human-refusal-diagnostics/toHumanMotionError";
-import { verifyHumanDrivenGripKeys } from "../../object-articulation/verifyHumanDrivenGripKeys";
 import type { ICompiledLimbTracks } from "../../motion-compiler/contact/ICompiledLimbTracks";
+import { verifyHumanDrivenGripKeys } from "../../object-articulation/verifyHumanDrivenGripKeys";
 import type { IHumanLimbKey } from "../IHumanLimbKey";
 import { prepareHumanJointTrack } from "../prepareHumanJointTrack";
 import { prepareHumanLimbTrackResult } from "../prepareHumanLimbTrackResult";
@@ -71,7 +71,8 @@ export function prepareHand<Instant extends string>(
       AutoMovieCoreRigidTransform.preparePoint(frame)(site.frame.translation),
       AutoMovieCoreQuaternion.multiply(frame.rotation, bound.wrist.rotation),
     );
-    if (resolved?.warnings !== undefined) warnings.push(...resolved.warnings.map(located));
+    if (resolved?.warnings !== undefined)
+      warnings.push(...resolved.warnings.map(located));
     if (resolved?.success === false) {
       errors.push(...resolved.errors.map(located));
       continue;
@@ -97,35 +98,38 @@ export function prepareHand<Instant extends string>(
       },
     });
   }
-  if (errors.length !== 0) return { success: false, value: null, errors, ...(warnings.length === 0 ? {} : { warnings }) };
+  if (errors.length !== 0)
+    return { success: false, value: null, errors, ...(warnings.length === 0 ? {} : { warnings }) };
   const tracks: IAutoMovieMotionHumanPreparedTrack[] = [];
-  const fittedTrack: ReturnType<typeof prepareHumanLimbTrackResult> = fit(
-    {
-      start: approach === undefined ? start : 0,
-      end,
-      body: context.body,
-      limb: arm,
-      input: setup.input.name,
-      keys: approach === undefined ? keys : [...approach.keys, ...keys],
-      command: "AutoMovieMotionHumanCustody.share",
-      ...(context.work === undefined ? {} : { work: context.work }),
-    },
-  );
+  const fittedTrack: ReturnType<typeof prepareHumanLimbTrackResult> = fit({
+    start: approach === undefined ? start : 0,
+    end,
+    body: context.body,
+    limb: arm,
+    input: setup.input.name,
+    keys: approach === undefined ? keys : [...approach.keys, ...keys],
+    command: "AutoMovieMotionHumanCustody.share",
+    ...(context.work === undefined ? {} : { work: context.work }),
+  });
   warnings.push(...(fittedTrack.warnings ?? []));
-  if (!fittedTrack.success) return { ...fittedTrack, errors: fittedTrack.errors.map(located), ...(warnings.length === 0 ? {} : { warnings }) };
+  if (!fittedTrack.success)
+    return { ...fittedTrack, errors: fittedTrack.errors.map(located), ...(warnings.length === 0 ? {} : { warnings }) };
   const track: IAutoMovieMotionHumanPreparedLimb = fittedTrack.value;
   const fitted: ReturnType<typeof verifyHumanDrivenGripKeys> = verifyHumanDrivenGripKeys({
     body: context.body,
     track,
     hand,
     keys: instants,
-    ...(freedom === undefined ? {} : { freedoms: keys.map((key: IHumanLimbKey): IHumanLimbKey["goal"]["freedom"] => key.goal.freedom) }),
+    ...(freedom === undefined ? {} : { freedoms: keys.map((
+      key: IHumanLimbKey,
+    ): IHumanLimbKey["goal"]["freedom"] => key.goal.freedom) }),
     point: site.frame.translation,
     contact: bound.contact,
     rotation: bound.wrist.rotation,
   }, context.offset);
   warnings.push(...(fitted.warnings ?? []));
-  if (!fitted.success) return { ...fitted, errors: fitted.errors.map(located), warnings };
+  if (!fitted.success)
+    return { ...fitted, errors: fitted.errors.map(located), warnings };
   if (setup.approach === undefined) tracks.push(track);
   else
     tracks.push(

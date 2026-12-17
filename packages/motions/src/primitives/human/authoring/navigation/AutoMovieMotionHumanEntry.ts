@@ -8,21 +8,21 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import {
-  readHumanEntryHoldingHands,
-} from "../../../../internal/action-entry/readHumanEntryHoldingHands";
-import { readHumanEntrySupport } from "../../../../internal/action-entry/readHumanEntrySupport";
 import { admitHumanEntryBase } from "../../../../internal/action-entry/admitHumanEntryBase";
 import {
   admitHumanEntryFreeHand,
 } from "../../../../internal/action-entry/admitHumanEntryFreeHand";
 import { admitHumanEntryHeld } from "../../../../internal/action-entry/admitHumanEntryHeld";
 import {
-  requireHumanEntryPartner,
-} from "../../../../internal/action-entry/requireHumanEntryPartner";
-import {
   admitHumanEntryPlanted,
 } from "../../../../internal/action-entry/admitHumanEntryPlanted";
+import {
+  readHumanEntryHoldingHands,
+} from "../../../../internal/action-entry/readHumanEntryHoldingHands";
+import { readHumanEntrySupport } from "../../../../internal/action-entry/readHumanEntrySupport";
+import {
+  requireHumanEntryPartner,
+} from "../../../../internal/action-entry/requireHumanEntryPartner";
 
 /**
  * Admit the state a performer enters an action in: the base it is on, the feet

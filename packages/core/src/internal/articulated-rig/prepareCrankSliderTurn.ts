@@ -20,7 +20,9 @@ export function prepareCrankSliderTurn(
   const far: number = Math.sqrt((l + r) * (l + r) - e * e);
   const near: number = Math.sqrt((l - r) * (l - r) - e * e) - far;
   const dead: number = Math.asin(e / (l + r));
-  return (slider: number): IAutoMovieResult<number, IAutoMovieConstraintError, null> => {
+  return (
+    slider: number,
+  ): IAutoMovieResult<number, IAutoMovieConstraintError, null> => {
     const x: number = slider + far;
     const d: number = Math.hypot(x, e);
     const cosine: number = (r * r + d * d - l * l) / (2 * r * d);

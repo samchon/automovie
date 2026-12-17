@@ -17,11 +17,20 @@ export function humanBodyLawLimbInputs(
   definition: IHumanBodyDefinition,
 ): IAutoMovieHumanBodyLaw.ILimbInputs {
   const { params, measures } = definition;
-  const legs: IAutoMovieHumanLegConstruction.IInputs = humanBodyLawTapes(measures);
-  const feet: IAutoMovieHumanFootConstruction.IInputs = humanBodyLawFeet(definition, legs);
+  const legs: IAutoMovieHumanLegConstruction.IInputs = humanBodyLawTapes(
+    measures,
+  );
+  const feet: IAutoMovieHumanFootConstruction.IInputs = humanBodyLawFeet(
+    definition,
+    legs,
+  );
   const hands: IAutoMovieHumanExtremityDimensions["hands"] = params.extremities?.hands;
   const left: IAutoMovieHumanHandMeasures = hands === undefined
-    ? humanArmConstructionExpected(measures.stature, measures.handCircumference, legs.scale)
+    ? humanArmConstructionExpected(
+        measures.stature,
+        measures.handCircumference,
+        legs.scale,
+      )
     : dimensions(hands.left);
   return {
     stature: measures.stature,

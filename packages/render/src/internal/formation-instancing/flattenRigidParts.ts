@@ -12,8 +12,8 @@ import { isInstancedMesh } from "../three-kinds/isInstancedMesh";
 import { isMaterial } from "../three-kinds/isMaterial";
 import { isSkinnedMesh } from "../three-kinds/isSkinnedMesh";
 import type { IInstancedGeometry } from "./IInstancedGeometry";
-import { floatTransformedAttributes } from "./floatTransformedAttributes";
 import type { IRigidPartRanges } from "./IRigidPartRanges";
+import { floatTransformedAttributes } from "./floatTransformedAttributes";
 import { readRigidPartRanges } from "./readRigidPartRanges";
 import { reverseWinding } from "./reverseWinding";
 import { trimDrawRange } from "./trimDrawRange";
@@ -43,7 +43,12 @@ export function flattenRigidParts(
   bindings?: ReadonlyMap<string, THREE.Object3D>,
 ): IAutoMovieResult<IInstancedGeometry, IAutoMovieConstraintError, null> {
   const errors: IAutoMovieConstraintError[] = [];
-  function refusal(path: string, value: unknown, reason: string, fix: string): void {
+  function refusal(
+    path: string,
+    value: unknown,
+    reason: string,
+    fix: string,
+  ): void {
     errors.push({
       domain: "constraint",
       kind: "type",
@@ -84,7 +89,8 @@ export function flattenRigidParts(
       refusal(`${part}.geometry.position`, mesh.name,
         `${owner} has a source mesh with no vertex positions.`,
         "Supply a rigid source mesh with its vertex positions.");
-    if (color !== undefined && ((color.itemSize !== 3 && color.itemSize !== 4) ||
+    if (color !== undefined && ((color.itemSize !== 3 &&
+      color.itemSize !== 4) ||
       (position !== undefined && color.count !== position.count)))
       refusal(`${part}.geometry.color`, { components: color.itemSize, vertices: color.count },
         `${owner} needs one RGB or RGBA colour per vertex.`,

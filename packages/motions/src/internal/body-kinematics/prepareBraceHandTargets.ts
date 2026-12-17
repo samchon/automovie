@@ -31,7 +31,9 @@ import { prepareResolveHumanPosture } from "./prepareResolveHumanPosture";
  */
 export function prepareBraceHandTargets(
   scope: IBraceHandTargets,
-): (posture: IAutoMovieMotionHumanPosture) => IAutoMovieMotionHumanArmTarget.ISided[] {
+): (
+  posture: IAutoMovieMotionHumanPosture,
+) => IAutoMovieMotionHumanArmTarget.ISided[] {
   const {
     body,
     m,

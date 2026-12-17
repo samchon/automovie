@@ -1,7 +1,10 @@
 import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
 
 /** Explain which ball the chest pass can deliver. */
-export function unsuitablePassBall(subject: string, time: number): ReturnType<typeof refuseHumanMotion> {
+export function unsuitablePassBall(
+  subject: string,
+  time: number,
+): ReturnType<typeof refuseHumanMotion> {
   return refuseHumanMotion({
     kind: "affordance",
     axis: "prop",

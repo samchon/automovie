@@ -32,7 +32,8 @@ export function prepareEquineDraftLink(
       AutoMovieCoreVector3.scale(axis, forward),
     );
     const lateral: number = AutoMovieCoreVector3.length(across);
-    if (lateral > length) return refuse(draft, rest, "the trace cannot span across the guide");
+    if (lateral > length)
+      return refuse(draft, rest, "the trace cannot span across the guide");
     const half: number = Math.sqrt((length - lateral) * (length + lateral));
     const near: number = forward - half;
     const far: number = forward + half;
@@ -51,7 +52,11 @@ export function prepareEquineDraftLink(
     };
   };
 
-  function refuse(draft: IAutoMovieVector3, rest: IAutoMovieVector3, reason: string): ReturnType<typeof refuseArchetypeOperation> {
+  function refuse(
+    draft: IAutoMovieVector3,
+    rest: IAutoMovieVector3,
+    reason: string,
+  ): ReturnType<typeof refuseArchetypeOperation> {
     return refuseArchetypeOperation({
       kind: "parameter",
       archetype: "horse",

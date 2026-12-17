@@ -9,7 +9,10 @@ import { prepareGroundedFormationPoint } from "./prepareGroundedFormationPoint";
 
 export function prepareFormationSlotPosition(
   formation: IAutoMovieFormationPlacement,
-): (slot: number, reform?: IAutoMovieFormationReform | null) => IAutoMovieVector3 {
+): (
+  slot: number,
+  reform?: IAutoMovieFormationReform | null,
+) => IAutoMovieVector3 {
   return prepareFormationPlacement(
     formation,
     prepareGroundedFormationPoint(formation),

@@ -13,9 +13,9 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import type { IAutoMovieCorePhysicalBinding } from "../constraint/IAutoMovieCorePhysicalBinding";
 import type { AutoMovieCoreXpbdBody } from "./AutoMovieCoreXpbdBody";
 import type { AutoMovieCoreXpbdWorld } from "./AutoMovieCoreXpbdWorld";
-import type { IAutoMovieCorePhysicalBinding } from "../constraint/IAutoMovieCorePhysicalBinding";
 
 /** Input and result types of the root and support tracking operations. */
 export namespace AutoMovieCorePhysicsTrackingTypes {

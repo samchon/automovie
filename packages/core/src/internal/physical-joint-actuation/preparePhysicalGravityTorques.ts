@@ -6,11 +6,11 @@ import type {
 } from "@automovie/interface";
 
 import type {
-  AutoMovieCoreXpbdBody,
-} from "../../physics/solver/AutoMovieCoreXpbdBody";
-import type {
   IAutoMovieCorePhysicalBinding,
 } from "../../physics/constraint/IAutoMovieCorePhysicalBinding";
+import type {
+  AutoMovieCoreXpbdBody,
+} from "../../physics/solver/AutoMovieCoreXpbdBody";
 import { inverse, multiply, rotateVector } from "../rotation/quaternion";
 import { add, cross, scale, subtract } from "../vectors/vector3";
 import type {
@@ -65,7 +65,10 @@ export function preparePhysicalGravityTorques(
       rotations[index] ??= segments[index]!.rotation();
       return rotations[index]!;
     }
-    for (const [place, { index, link, parentFrame, childFrame }] of joints.entries()) {
+    for (
+      const [place, { index, link, parentFrame, childFrame }] of
+      joints.entries()
+    ) {
       const child: AutoMovieCoreXpbdBody = segments[link.child]!;
       const mass: number = jointMasses[place]!;
       const point: IAutoMovieVector3 = add(

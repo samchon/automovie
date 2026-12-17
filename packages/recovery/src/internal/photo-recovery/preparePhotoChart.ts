@@ -13,12 +13,18 @@ export function preparePhotoChart(
   view: Calibration.IChart,
 ): IAutoMovieResult<IAutoMovieRecoveryCameraChartCreation.IResult, IAutoMovieRecoveryError, null> {
   const { width, height, camera } = view;
-  if (![width, height, width * height].every((n: number): boolean => Number.isSafeInteger(n) && n > 0))
+  if (
+    ![width, height, width * height].every((n: number): boolean => Number.isSafeInteger(n) && n > 0)
+  )
     return {
       success: false, value: null,
       errors: [recoveryFinding("$input.view", "refused", "Use a positive, representable image extent.")],
     };
-  if (camera.uncertaintyPx !== null && !(Number.isFinite(camera.uncertaintyPx) && camera.uncertaintyPx >= 0))
+  if (
+    camera.uncertaintyPx !== null &&
+    !(Number.isFinite(camera.uncertaintyPx) &&
+    camera.uncertaintyPx >= 0)
+  )
     return {
       success: false, value: null,
       errors: [recoveryFinding(

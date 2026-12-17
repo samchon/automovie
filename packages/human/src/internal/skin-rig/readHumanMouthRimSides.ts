@@ -65,7 +65,8 @@ export function readHumanMouthRimSides(
     const t: number = index - index % 3;
     const a: number = indices[t + (index + 1) % 3]!;
     const b: number = indices[t + (index + 2) % 3]!;
-    sides[v] = Math.sign(Math.cos(coordinates[3 * a + 2]!) + Math.cos(coordinates[3 * b + 2]!));
+    sides[v] =
+      Math.sign(Math.cos(coordinates[3 * a + 2]!) + Math.cos(coordinates[3 * b + 2]!));
   }
   // The port's two rings have one vertex per column. Walk the host from
   // the right corner, where the lower arc starts, in increasing band clock.
@@ -74,7 +75,8 @@ export function readHumanMouthRimSides(
     const columns: Map<number, number> = new Map();
     for (const v of ring) {
       const clock: number = coordinates[3 * v + 2]!;
-      const column: number = Math.round(clock / turn * ring.size) - Math.round(ring.size / 4);
+      const column: number = Math.round(clock / turn * ring.size) -
+        Math.round(ring.size / 4);
       columns.set(column - ring.size * Math.floor(column / ring.size), v);
     }
     if (columns.size !== ring.size) return sides;

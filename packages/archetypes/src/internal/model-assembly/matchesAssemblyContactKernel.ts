@@ -11,13 +11,19 @@ export function matchesAssemblyContactKernel(
   if (x.type !== y.type) return false;
   switch (x.type) {
     case "box":
-      return y.type === "box" && x.width === y.width && x.height === y.height && x.depth === y.depth;
+      return y.type === "box" &&
+        x.width === y.width &&
+        x.height === y.height &&
+        x.depth === y.depth;
     case "sphere":
       return y.type === "sphere" && x.radius === y.radius;
     case "capsule":
     case "cylinder":
     case "cone":
-      return "radius" in y && "height" in y && x.radius === y.radius && x.height === y.height;
+      return "radius" in y &&
+        "height" in y &&
+        x.radius === y.radius &&
+        x.height === y.height;
     case "plane":
       return false;
   }

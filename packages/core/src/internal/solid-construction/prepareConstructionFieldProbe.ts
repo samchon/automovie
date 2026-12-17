@@ -38,7 +38,10 @@ export function prepareConstructionFieldProbe(
     (axis: Readonly<AutoMovieVector3Tuple>): boolean => Math.abs(dot(axis, axis) - 1) <= tolerance,
   ) || Math.max(Math.abs(dot(x, y)), Math.abs(dot(y, z)), Math.abs(dot(z, x))) > tolerance)
     return refuseGeometry("measurement", "The field requires a finite orthonormal frame.");
-  function local(world: AutoMovieVector3Tuple, position: boolean): AutoMovieVector3Tuple {
+  function local(
+    world: AutoMovieVector3Tuple,
+    position: boolean,
+  ): AutoMovieVector3Tuple {
     const delta: AutoMovieVector3Tuple = [
       world[0] / CONSTRUCTION_VIEWS_SCALE - (position ? origin[0] : 0),
       world[1] / CONSTRUCTION_VIEWS_SCALE - (position ? origin[1] : 0),
@@ -46,18 +49,31 @@ export function prepareConstructionFieldProbe(
     ];
     return [dot(x, delta), dot(y, delta), dot(z, delta)];
   }
-  const point: Readonly<AutoMovieVector3Tuple> = Object.freeze(local(
-    answer.type === "point" ? answer.result.value : answer.result.value.p, true,
-  ));
+  const point: Readonly<AutoMovieVector3Tuple> = Object.freeze(
+    local(
+      answer.type === "point" ? answer.result.value : answer.result.value.p,
+      true,
+    ),
+  );
   if (!point.every(Number.isFinite))
     return refuseGeometry("measurement", "The chart position must be finite.");
-  const u: AutoMovieVector3Tuple | undefined = answer.type === "jet" ? local(answer.result.value.u, false) : undefined;
-  const v: AutoMovieVector3Tuple | undefined = answer.type === "jet" ? local(answer.result.value.v, false) : undefined;
-  if (u !== undefined && (!u.every(Number.isFinite) || !v!.every(Number.isFinite)))
+  const u: AutoMovieVector3Tuple | undefined = answer.type === "jet"
+    ? local(answer.result.value.u, false)
+    : undefined;
+  const v: AutoMovieVector3Tuple | undefined = answer.type === "jet"
+    ? local(answer.result.value.v, false)
+    : undefined;
+  if (
+    u !== undefined &&
+    (!u.every(Number.isFinite) ||
+    !v!.every(Number.isFinite))
+  )
     return refuseGeometry("measurement", "Chart derivatives must be finite.");
   return {
     ...answer.result,
-    value(input: IConstructionFieldRequest): ReturnType<IConstructionFieldProbe> {
+    value(
+      input: IConstructionFieldRequest,
+    ): ReturnType<IConstructionFieldProbe> {
       if (input.frame !== frame)
         return refuseGeometry("measurement", "Chart and density use different local frames.");
       const type: IConstructionFieldRequest["type"] = input.type;

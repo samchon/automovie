@@ -9,8 +9,8 @@ import type {
 
 import { readPreparedHumanPlan } from "../../action-preparation/readPreparedHumanPlan";
 import { trajectoryArmGoal } from "../../arm-placement/trajectoryArmGoal";
-import { humanArmPlannedTogether } from "../../arm-pose-planning/humanArmPlannedTogether";
 import type { ArmFitInput } from "../../arm-pose-planning/ArmFitInput";
+import { humanArmPlannedTogether } from "../../arm-pose-planning/humanArmPlannedTogether";
 import { captureHumanArmFitInput } from "../../arm-targeting/captureHumanArmFitInput";
 import { readHumanArmFrameGrid } from "../../arm-trajectory/readHumanArmFrameGrid";
 import { prepareHumanArmSwing } from "../../arm-trajectory/swing/prepareHumanArmSwing";
@@ -54,7 +54,11 @@ export function HumanMountOnTrajectories(
   // The climb writes its lower body from local time alone. The swing search,
   // wrist goals and arm bases can ask for the same stance independently.
   let lower: Map<number, IAutoMovieMotionHumanPosture> | undefined = new Map();
-  const posture: IAutoMovieMotionHumanActionPlan.Read = (t, projection, evaluation) => {
+  const posture: IAutoMovieMotionHumanActionPlan.Read = (
+    t,
+    projection,
+    evaluation,
+  ) => {
     if (lower === undefined)
       return props.plan.posture(t, projection, evaluation);
     const prior: IAutoMovieMotionHumanPosture | undefined = lower.get(t);
@@ -139,10 +143,14 @@ export function HumanMountOnTrajectories(
       prepareHumanArmSwing(body, [side])(flatten(frame, 1));
     const hand: "leftHand" | "rightHand" = `${side}Hand`;
     const free: IHumanMountRiderFree =
-      prepareHumanMountRiderFreeHands(body, [hand])(released)[AutoMovieCoreBoneIndex[hand]]!;
+      prepareHumanMountRiderFreeHands(body, [hand])(
+        released,
+      )[AutoMovieCoreBoneIndex[hand]]!;
     return { point: free.position, rotation: free.rotation, bend: free.pole! };
   }
-  const opened: IAutoMovieHumanLimbGoal | undefined = via === undefined ? undefined : open(via);
+  const opened: IAutoMovieHumanLimbGoal | undefined = via === undefined
+    ? undefined
+    : open(via);
   // The mount defines its lower body solely by local time. At each requested
   // station resolve both thighs once for the arm bases and their goals.
   let stations: Map<number, IAutoMovieMotionHumanPosture> | undefined = new Map();
@@ -156,9 +164,11 @@ export function HumanMountOnTrajectories(
       stations === undefined ? undefined : props.palmStations;
     const prior: IMountPalmStation | undefined = shared?.get(t);
     const input: ArmFitInput | undefined = shared === undefined
-      ? undefined : captureHumanArmFitInput(base, prior?.input);
+      ? undefined
+      : captureHumanArmFitInput(base, prior?.input);
     const seated: IAutoMovieMotionHumanPosture = prior !== undefined && input === prior.input
-      ? prior.seated : arms(base, 1);
+      ? prior.seated
+      : arms(base, 1);
     if (input !== undefined && prior === undefined)
       shared!.set(t, { input, seated });
     const result: IAutoMovieMotionHumanPosture = opened === undefined || t !== via
@@ -219,7 +229,9 @@ export function HumanMountOnTrajectories(
       },
     ],
   });
-  const result: ReturnType<typeof readPreparedHumanPlan> = readPreparedHumanPlan(planned);
+  const result: ReturnType<typeof readPreparedHumanPlan> = readPreparedHumanPlan(
+    planned,
+  );
   // Playback follows the current seat and stirrups, including after a refusal.
   stations = undefined;
   lower = undefined;

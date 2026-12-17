@@ -8,9 +8,7 @@ export const compileHumanCoupledSupportingWalk: ReturnType<typeof AutoMovieMotio
       type: "human",
       timing: { type: "prepared", index: 0 },
       base: { type: "prepared", index: 0 },
-      parts: [
-        { type: "input", index: 0, operation: "meetingLink", over: [0] },
-      ],
+      parts: [{ type: "input", index: 0, operation: "meetingLink", over: [0] }],
       policy: { interrupts: {} },
     }),
   );

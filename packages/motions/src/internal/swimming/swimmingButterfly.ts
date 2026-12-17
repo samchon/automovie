@@ -4,8 +4,8 @@ import type {
 } from "@automovie/interface";
 
 import {
-  type AutoMovieMotionHumanAuthoring,
   AutoMovieMotionHumanBase,
+  type AutoMovieMotionHumanAuthoring,
 } from "../../primitives/human/authoring/index";
 import type { AutoMovieMotionHumanSwimming } from "../../templates/activity/sport/AutoMovieMotionHumanSwimming";
 import { withContactWarnings } from "../partner-contact/withContactWarnings";
@@ -35,7 +35,9 @@ export function swimmingButterfly(
   return withContactWarnings(
     compileSwimmingButterfly(context, {
       lengths: { stroke: measured.value.duration },
-      operands: [{ type: "swim", props: { ...request, start: "start", end: "end" } }],
+      operands: [
+        { type: "swim", props: { ...request, start: "start", end: "end" } },
+      ],
       interrupts: SURFACE_SWIM_CUTS,
     }),
     entered,

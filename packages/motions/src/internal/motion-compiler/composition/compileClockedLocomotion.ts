@@ -30,7 +30,9 @@ export const compileClockedLocomotion = <Phase extends string, Alias extends str
     if (walk.value === null) return noHumanMotionValue(walk);
     const clock: ReturnType<typeof prepareAuthoredHumanPhaseSequenceResult<Phase, Alias>> =
       prepareAuthoredHumanPhaseSequenceResult<Phase, Alias>(context, {
-        phases: [{ name: phase, length: walk.value.end, fixed: true, event: false }],
+        phases: [
+          { name: phase, length: walk.value.end, fixed: true, event: false },
+        ],
         names,
       });
     if (!clock.success) return {

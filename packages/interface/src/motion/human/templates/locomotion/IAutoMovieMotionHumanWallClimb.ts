@@ -1,7 +1,7 @@
-import type { IAutoMovieMotionHumanClimbLadder } from "./IAutoMovieMotionHumanClimbLadder";
-import type { IAutoMovieMotionHumanSupport } from "../../support/IAutoMovieMotionHumanSupport";
-import type { IAutoMovieMotionTargetPoint } from "../../../target/IAutoMovieMotionTargetPoint";
 import type { IAutoMovieMotionTargetProp } from "../../../entity/prop/IAutoMovieMotionTargetProp";
+import type { IAutoMovieMotionTargetPoint } from "../../../target/IAutoMovieMotionTargetPoint";
+import type { IAutoMovieMotionHumanSupport } from "../../support/IAutoMovieMotionHumanSupport";
+import type { IAutoMovieMotionHumanClimbLadder } from "./IAutoMovieMotionHumanClimbLadder";
 
 /**
  * An authored wall-climbing route on fixed holds. The climber starts with a

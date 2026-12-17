@@ -59,7 +59,9 @@ export function buildSceneSoftProps(
         } else entry.projection.update(drawable);
 
         const material: THREE.Material | THREE.Material[] = entry.projection.object.material;
-        if ((frame.finish || entry.plain) && "isMeshStandardMaterial" in material) {
+        if (
+          (frame.finish || entry.plain) && "isMeshStandardMaterial" in material
+        ) {
           const standard: THREE.MeshStandardMaterial = material as THREE.MeshStandardMaterial;
           if (frame.finish) {
             entry.plain ??= {

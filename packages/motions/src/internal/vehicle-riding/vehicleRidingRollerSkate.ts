@@ -58,22 +58,24 @@ export function vehicleRidingRollerSkate(
   if (!clock.success) return clock;
   return prepareRollerGlide(context, {
     clocks: [clock.value],
-    operands: [{
-      type: "glide",
-      timing: clock,
-      props: {
-        on: {
-          type: "runner",
-          ...route,
-          start: "start",
-          end: "end",
-          strokes: [
-            { side: "left", start: "leftPush", end: "rightPush" },
-            { side: "right", start: "rightPush", end: "coast" },
-          ],
+    operands: [
+      {
+        type: "glide",
+        timing: clock,
+        props: {
+          on: {
+            type: "runner",
+            ...route,
+            start: "start",
+            end: "end",
+            strokes: [
+              { side: "left", start: "leftPush", end: "rightPush" },
+              { side: "right", start: "rightPush", end: "coast" },
+            ],
+          },
+          ...(crouch === undefined ? {} : { crouch }),
         },
-        ...(crouch === undefined ? {} : { crouch }),
       },
-    }],
+    ],
   });
 }

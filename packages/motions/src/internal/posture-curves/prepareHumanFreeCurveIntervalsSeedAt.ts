@@ -4,7 +4,11 @@ import type { PrepareHumanFreeCurveIntervalsSeeds as Seeds } from "./PrepareHuma
 /**
  * A named limb's seed among a fit's.
  */
-export function prepareHumanFreeCurveIntervalsSeedAt(limb: string): (seeds: Seeds) => Seed {
+export function prepareHumanFreeCurveIntervalsSeedAt(
+  limb: string,
+): (
+  seeds: Seeds,
+) => Seed {
   switch (limb) {
     case "leftArm":
       return (seeds: Seeds): Seed => seeds.leftArm;

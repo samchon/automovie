@@ -191,7 +191,8 @@ export function prepareHumanFlightTakeoff<Instant extends string>(
   const leftReading: ReturnType<typeof prepareFoot> = prepareFoot("left");
   if (!leftReading.success) return leftReading;
   const rightReading: ReturnType<typeof prepareFoot> = prepareFoot("right");
-  if (!rightReading.success) return withContactWarnings(rightReading, leftReading);
+  if (!rightReading.success)
+    return withContactWarnings(rightReading, leftReading);
   const left: IFlightTakeoffPushFoot = leftReading.value;
   const right: IFlightTakeoffPushFoot = rightReading.value;
   const shorten: ReturnType<typeof prepareHumanPostureShort> =
@@ -231,7 +232,9 @@ export function prepareHumanFlightTakeoff<Instant extends string>(
   if (!horizontal.success) return horizontal;
   const ahead: number = (level * propulsion) / JUMP_PUSH_SPEED_LIMIT;
   const raised: number = gain - (span - Math.sqrt(span * span - ahead * ahead));
-  const required: number = (velocity.y * propulsion) / JUMP_PUSH_SPEED_LIMIT - raised;
+  const required: number = (velocity.y *
+    propulsion) / JUMP_PUSH_SPEED_LIMIT -
+    raised;
   let lowered: number = drop;
   if (required > drop) {
     const deepest: ReturnType<typeof shorten> | undefined =
@@ -324,7 +327,8 @@ export function prepareHumanFlightTakeoff<Instant extends string>(
       ...launch.joints,
     };
     for (const joint of shown.joints)
-      joints[joint.bone] = [joint.flexion ?? 0, joint.abduction ?? 0, joint.twist ?? 0];
+      joints[joint.bone] =
+        [joint.flexion ?? 0, joint.abduction ?? 0, joint.twist ?? 0];
     const lifted: IAutoMovieMotionHumanPosture = {
       ...launch,
       joints,
@@ -384,7 +388,9 @@ export function prepareHumanFlightTakeoff<Instant extends string>(
     rightReading,
   );
 
-  function prepareFoot(side: AutoMovieHumanSide): IAutoMovieResult<IFlightTakeoffPushFoot, IAutoMovieMotionError, null> {
+  function prepareFoot(
+    side: AutoMovieHumanSide,
+  ): IAutoMovieResult<IFlightTakeoffPushFoot, IAutoMovieMotionError, null> {
     const support: ReturnType<typeof AutoMovieMotionHumanEntry.support> = AutoMovieMotionHumanEntry.support(
       context,
       `${side}Foot`,

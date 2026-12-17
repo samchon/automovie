@@ -16,12 +16,15 @@ export function prepareSewingEdges(
   for (const [index, source] of panel.edges.entries()) {
     const path: string = `panels[${panel.id}].edges[${source.id}]`;
     function reject(reason: string): void {
-      errors.push(...refuseGeometry("mesh", reason, { path, value: source }).errors);
+      errors.push(
+        ...refuseGeometry("mesh", reason, { path, value: source }).errors,
+      );
     }
     const points: readonly IAutoMovieVector2[] = source.points;
     const next: IAutoMovieVector2 | undefined =
       panel.edges[(index + 1) % panel.edges.length]!.points[0];
-    if (!source.id || edges.has(source.id)) reject("Invalid or repeated edge name");
+    if (!source.id || edges.has(source.id))
+      reject("Invalid or repeated edge name");
     if (source.opening === "") reject("Empty opening name");
     if (!next || points.at(-1)?.x !== next.x || points.at(-1)?.y !== next.y)
       reject("Gap between adjacent panel edges");
@@ -39,7 +42,9 @@ export function prepareSewingEdges(
     }
     if (points.length < 2) reject("Missing stitch line");
     if (distances.length !== points.length || !(length > 0)) continue;
-    const fractions: number[] = distances.map((d: number): number => d / length);
+    const fractions: number[] = distances.map(
+      (d: number): number => d / length,
+    );
     const stations: Map<number, number> = new Map();
     for (const at of fractions) stations.set(at, -1);
     for (const mark of source.notches ?? []) {
@@ -53,7 +58,13 @@ export function prepareSewingEdges(
       stations.set(2 / 3, -1);
     }
     edges.set(source.id, {
-      path, source, fractions, stations, length, claims: [], index,
+      path,
+      source,
+      fractions,
+      stations,
+      length,
+      claims: [],
+      index,
       count: panel.edges.length,
     });
   }

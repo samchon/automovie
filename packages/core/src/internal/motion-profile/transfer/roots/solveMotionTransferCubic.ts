@@ -1,7 +1,12 @@
 import { addPositiveMotionTransferRoot } from "./addPositiveMotionTransferRoot";
 
 /** Nonnegative real roots of a cubic, in ascending order. */
-export function solveMotionTransferCubic(a: number, b: number, c: number, d: number): number[] {
+export function solveMotionTransferCubic(
+  a: number,
+  b: number,
+  c: number,
+  d: number,
+): number[] {
   const roots: number[] = [];
 
   if (Math.abs(d) < Number.EPSILON) {
@@ -40,7 +45,10 @@ export function solveMotionTransferCubic(a: number, b: number, c: number, d: num
     const bb = b * b;
     const bover3a = b * inva / 3;
     const p = (a * c - bb / 3) * invaa;
-    const halfq = (2 * bb * b - 9 * a * b * c + 27 * a * a * d) / 54 * invaa * inva;
+    const halfq = (2 * bb * b - 9 * a * b * c +
+      27 * a * a * d) / 54 *
+      invaa *
+      inva;
     const yy = p * p * p / 27 + halfq * halfq;
 
     const cos120 = -0.50;

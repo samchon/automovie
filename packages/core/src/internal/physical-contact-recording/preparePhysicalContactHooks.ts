@@ -7,11 +7,11 @@ import type {
   AutoMovieCoreXpbdCollider,
 } from "../../physics/collision/AutoMovieCoreXpbdCollider";
 import type {
-  AutoMovieCoreXpbdWorld,
-} from "../../physics/solver/AutoMovieCoreXpbdWorld";
-import type {
   IAutoMovieCorePhysicalBinding,
 } from "../../physics/constraint/IAutoMovieCorePhysicalBinding";
+import type {
+  AutoMovieCoreXpbdWorld,
+} from "../../physics/solver/AutoMovieCoreXpbdWorld";
 import {
   prepareIsPhysicalPairExcluded,
 } from "../physical-profile/prepareIsPhysicalPairExcluded";

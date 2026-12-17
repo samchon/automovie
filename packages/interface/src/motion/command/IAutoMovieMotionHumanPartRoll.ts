@@ -1,7 +1,9 @@
 import type { IAutoMovieMotionHumanBase } from "../human/authoring/IAutoMovieMotionHumanBase";
 
 /** Roll the body on the supporting surface. */
-export interface IAutoMovieMotionHumanPartRoll<Instant extends string = string> {
+export interface IAutoMovieMotionHumanPartRoll<
+  Instant extends string = string,
+> {
   /** Operation requested by a reached input. */
   readonly type: "roll";
 

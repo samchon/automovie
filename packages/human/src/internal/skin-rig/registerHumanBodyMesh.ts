@@ -16,5 +16,10 @@ export function registerHumanBodyMesh(
     indices[b] = indices[b + 1]!;
     indices[b + 1] = value;
   }
-  return { positions, indices, owners: mesh.owners.slice(), coordinates: mesh.coordinates.slice() };
+  return {
+    positions,
+    indices,
+    owners: mesh.owners.slice(),
+    coordinates: mesh.coordinates.slice(),
+  };
 }

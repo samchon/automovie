@@ -15,7 +15,11 @@ export function prepareFixedHumanPlan<Result extends { success: boolean }>(
   inputs: object,
   solve: () => Result,
 ): Result {
-  if (slot === undefined || context.carrier !== undefined || context.stops !== undefined)
+  if (
+    slot === undefined ||
+    context.carrier !== undefined ||
+    context.stops !== undefined
+  )
     return solve();
   const { body, entry, offset, tempo }: IAutoMovieMotionHumanActionContext = context;
   const handover: IFixedHumanHandover | undefined =
@@ -35,6 +39,7 @@ export function prepareFixedHumanPlan<Result extends { success: boolean }>(
   }
   const result: Result = solve();
   if (result.success)
-    slot.placed = { body, entry, offset, ...(tempo === undefined ? {} : { tempo }), inputs, result };
+    slot.placed =
+      { body, entry, offset, ...(tempo === undefined ? {} : { tempo }), inputs, result };
   return result;
 }

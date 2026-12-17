@@ -36,7 +36,9 @@ export function humanHeadTapeBrowMaximum(
   symmetry: "none" | "sagittal" = "none",
 ): IAutoMovieHumanHeadTape.IPath {
   if (
-    reader.source.domain[0] > first || first >= brow || brow >= reader.source.domain[1]
+    reader.source.domain[0] > first ||
+      first >= brow ||
+      brow >= reader.source.domain[1]
   )
     throw new Error(
       "Head brow tape has no ordered regular upper-source interval",
@@ -183,7 +185,12 @@ export function humanHeadTapeBrowMaximum(
       const m: number = (a + b) / 2;
       if (Math.abs(x - m) <= 2 * tolerance - (b - a) / 2) return;
       let parabolic: boolean = false;
-      if (Math.abs(e) > tolerance && [gx, gw, gv].every((value: number): boolean => Math.abs(value) !== Infinity)) {
+      if (
+        Math.abs(e) > tolerance &&
+        [gx, gw, gv].every((
+        value: number,
+      ): boolean => Math.abs(value) !== Infinity)
+      ) {
         // Vertex of the parabola through (v, gv), (w, gw), (x, gx).
         const r: number = (x - w) * (gx - gv);
         let q: number = (x - v) * (gx - gw);

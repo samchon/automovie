@@ -148,7 +148,11 @@ export function prepareLeggedPosture<
       );
   const seatLinks: Link[] = [];
   if (pelvis !== undefined)
-    for (let link: Link | null = pelvis.link; link !== null; link = bones[link]!.parent)
+    for (
+      let link: Link | null = pelvis.link;
+      link !== null;
+      link = bones[link]!.parent
+    )
       seatLinks.push(link);
 
   const floor: number = Math.min(
@@ -225,7 +229,10 @@ export function prepareLeggedPosture<
     }
   }
 
-  function rootAt(rotation: IAutoMovieQuaternion, elevation: number): IAutoMovieRigidTransform {
+  function rootAt(
+    rotation: IAutoMovieQuaternion,
+    elevation: number,
+  ): IAutoMovieRigidTransform {
     const position: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
       pivot,
       AutoMovieCoreQuaternion.rotateVector(rotation, pivot),
@@ -253,7 +260,8 @@ export function prepareLeggedPosture<
           turn,
           "Turn a spherical link outside the pelvis support's carrier chain.",
         );
-      links[link] = toRotation({ x: turn[0], y: turn[1], z: turn[2], order: "XYZ" });
+      links[link] =
+        toRotation({ x: turn[0], y: turn[1], z: turn[2], order: "XYZ" });
       authored[link] = true;
     }
     const pose: IAutoMovieMotionPose<Link> = { root, links, travels: {} };
@@ -309,7 +317,11 @@ export function prepareLeggedPosture<
   }
   const supports: Link[] = [...seatLinks];
   for (const read of readers) {
-    for (let link: Link | null = read.parent; link !== null; link = bones[link]!.parent) {
+    for (
+      let link: Link | null = read.parent;
+      link !== null;
+      link = bones[link]!.parent
+    ) {
       if (moving.includes(link))
         return refuseLeggedPosture("entity.effectors", link, "Hang each planting foot from a body link outside the other chains.");
       if (!supports.includes(link)) supports.push(link);
@@ -320,7 +332,9 @@ export function prepareLeggedPosture<
   for (const link of Object.keys(authored) as Link[]) {
     if (moving.includes(link)) continue;
     const curve = AutoMovieCoreMotionKeyCurve.prepareRotation(samples.map(
-      (key: IPostureFootKey<Effector, Link>): AutoMovieCoreMotionKeyCurve.IRotationKey => ({
+      (
+        key: IPostureFootKey<Effector, Link>,
+      ): AutoMovieCoreMotionKeyCurve.IRotationKey => ({
         type: key.type,
         time: key.time,
         value: key.pose.links[link] ?? ORIGIN.rotation,
@@ -351,8 +365,11 @@ export function prepareLeggedPosture<
   if (!Array.isArray(shakes)) return shakes;
   const shakeReaders: readonly Shake<Link>[] = shakes;
   const needed: Link[] = readers.map((read): Link => read.parent);
-  const linksAt: (pose: IAutoMovieMotionPose<Link>) => Readonly<Partial<Record<Link, IAutoMovieRigidTransform>>> =
-    admitted.links?.(needed) ?? ((pose: IAutoMovieMotionPose<Link>) => admitted.pose(pose).links);
+  const linksAt: (
+    pose: IAutoMovieMotionPose<Link>,
+  ) => Readonly<Partial<Record<Link, IAutoMovieRigidTransform>>> =
+    admitted.links?.(needed) ??
+      ((pose: IAutoMovieMotionPose<Link>) => admitted.pose(pose).links);
 
   function pose(t: number): IAutoMovieMotionPose<Link> {
     const root: IAutoMovieRigidTransform = rootAt(rotationAt(t), levelAt(t));
@@ -381,7 +398,10 @@ export function prepareLeggedPosture<
       rate: (): null => null,
       cycles: [],
       instants: keys.map(
-        (key: IAutoMovieMotionLegged.IPoseKey<Effector, Link>, i: number): IAutoMovieMotionEntityPlan.IInstant =>
+        (
+          key: IAutoMovieMotionLegged.IPoseKey<Effector, Link>,
+          i: number,
+        ): IAutoMovieMotionEntityPlan.IInstant =>
           ({ name: `${key.posture}${i + 1}`, time: key.time }),
       ),
     },

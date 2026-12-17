@@ -24,7 +24,9 @@ export function planeFirstProjectilePlaneContactGap(
   const { x, y, z }: IFirstProjectilePlaneContactPlaneVector = planeFirstProjectilePlaneContactVector(
     plane.normal,
   );
-  function project(v: IFirstProjectilePlaneContactPlaneVector): IMotionKeyFraction {
+  function project(
+    v: IFirstProjectilePlaneContactPlaneVector,
+  ): IMotionKeyFraction {
     return addMotionKeyFractions(
       addMotionKeyFractions(
         multiplyMotionKeyFractions(x, v.x),

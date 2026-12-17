@@ -5,7 +5,9 @@ import type { IAutoMovieVector3 } from "@automovie/interface";
  * Parameter points: The via points.
  * Returns: The index.
  */
-export function humanTracePathRepeated(points: readonly IAutoMovieVector3[]): number {
+export function humanTracePathRepeated(
+  points: readonly IAutoMovieVector3[],
+): number {
   for (let k: number = 1; k < points.length; ++k) {
     const a: IAutoMovieVector3 = points[k - 1]!;
     const b: IAutoMovieVector3 = points[k]!;

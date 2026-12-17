@@ -18,15 +18,15 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { requireArchetypeFixture } from "../../internal/object-affordances/requireArchetypeFixture";
 import { AutoMovieMotionHumanChain } from "../../primitives/human/chain/AutoMovieMotionHumanChain";
+import { AutoMovieMotionHumanObject } from "../../primitives/human/perform/AutoMovieMotionHumanObject";
 import { AutoMovieMotionHumanEveryday } from "../../templates/everyday/tasks/AutoMovieMotionHumanEveryday";
 import { AutoMovieMotionHumanStandingTransitions } from "../../templates/everyday/tasks/AutoMovieMotionHumanStandingTransitions";
-import { AutoMovieMotionHumanFloor } from "../../templates/locomotion/floor/AutoMovieMotionHumanFloor";
-import { AutoMovieMotionHumanHandling } from "../../templates/interaction/handling/AutoMovieMotionHumanHandling";
-import { requireArchetypeFixture } from "../../internal/object-affordances/requireArchetypeFixture";
-import { AutoMovieMotionHumanGait } from "../../templates/locomotion/walking/AutoMovieMotionHumanGait";
-import { AutoMovieMotionHumanObject } from "../../primitives/human/perform/AutoMovieMotionHumanObject";
 import { AutoMovieMotionHumanTasks } from "../../templates/everyday/tasks/AutoMovieMotionHumanTasks";
+import { AutoMovieMotionHumanHandling } from "../../templates/interaction/handling/AutoMovieMotionHumanHandling";
+import { AutoMovieMotionHumanFloor } from "../../templates/locomotion/floor/AutoMovieMotionHumanFloor";
+import { AutoMovieMotionHumanGait } from "../../templates/locomotion/walking/AutoMovieMotionHumanGait";
 import type { IMotionCaptureCase } from "../internal/IMotionCaptureCase";
 import { FamilyCaseKit } from "./FamilyCaseKit";
 import { everydayVerdicts } from "./internal/everydayVerdicts";
@@ -73,7 +73,12 @@ export function* householdWorkCases(
       template: AutoMovieMotionHumanEveryday.stand,
       params: { hold: 0.3 },
     });
-  const take = (c: AutoMovieMotionHumanChain, prop: string, handle: string, hand: "left" | "right") =>
+  const take = (
+    c: AutoMovieMotionHumanChain,
+    prop: string,
+    handle: string,
+    hand: "left" | "right",
+  ) =>
     c.play({
       name: "pickUp",
       template: AutoMovieMotionHumanHandling.pickUp,
@@ -424,7 +429,9 @@ export function* householdWorkCases(
       name,
       times: FamilyCaseKit.times(performance, 0.25, []),
       performers: [FamilyCaseKit.figure(performance, who.man)],
-      solids: props.map((prop: IAutoMovieMotionHumanProp): IMotionCaptureCase.ISolid =>
+      solids: props.map((
+        prop: IAutoMovieMotionHumanProp,
+      ): IMotionCaptureCase.ISolid =>
         FamilyCaseKit.solid(performance, prop, prop.subject === "resting" ? 0x176fa8 : 0xb57020),
       ),
       trails: props
@@ -432,7 +439,8 @@ export function* householdWorkCases(
         .map((p) => {
           const frameOf = performance.prop(p.subject);
           const points: IAutoMovieVector3[] = [];
-          for (let t: number = 0; t <= performance.end + 1e-9; t += 1 / 24) points.push(frameOf(t).position);
+          for (let t: number = 0; t <= performance.end + 1e-9; t += 1 / 24)
+            points.push(frameOf(t).position);
           return { color: 0x40a040, points };
         }),
       verdicts: [
@@ -523,13 +531,17 @@ export function* householdWorkCases(
     const performance: IAutoMovieMotionHumanPerformance.IView | null = FamilyCaseKit.attempt(refusals, name, (): IAutoMovieMotionHumanPerformance.IView =>
       FamilyCaseKit.perform(
         "household",
-        carriers.map(([subject, x]: [string, number]): Parameters<typeof FamilyCaseKit.perform>[1][number] =>
+        carriers.map((
+          [subject, x]: [string, number],
+        ): Parameters<typeof FamilyCaseKit.perform>[1][number] =>
           ({ subject, body: who.body, at: { x, y: 0, z: 0 } }),
         ),
         {
           type: "parallel",
           parts: carriers.map(
-            ([subject, x]: [string, number]): AutoMovieMotionHumanChain["node"] =>
+            (
+              [subject, x]: [string, number],
+            ): AutoMovieMotionHumanChain["node"] =>
               AutoMovieMotionHumanChain.subject(subject).play({
                 name: "carryWorkLoad",
                 template: AutoMovieMotionHumanTasks.carryWorkLoad,
@@ -601,7 +613,8 @@ function hoeVerdicts(
         0,
         Math.min(1, AutoMovieCoreVector3.dot(offset, delta) / square),
       );
-      drift = Math.max(drift, AutoMovieCoreVector3.distance(offset, AutoMovieCoreVector3.scale(delta, u)));
+      drift =
+        Math.max(drift, AutoMovieCoreVector3.distance(offset, AutoMovieCoreVector3.scale(delta, u)));
     }
   }
   return [
@@ -699,14 +712,20 @@ const ALONG: IAutoMovieQuaternion = AutoMovieCoreQuaternion.prepareAxisAngle({ x
 );
 
 /* A prop site's rotation in the prop's frame. */
-function siteRotation(prop: IAutoMovieMotionHumanProp, id: string): IAutoMovieQuaternion {
+function siteRotation(
+  prop: IAutoMovieMotionHumanProp,
+  id: string,
+): IAutoMovieQuaternion {
   const site = prop.affordances?.find((a) => a.id === id);
   if (site === undefined) throw new Error(`${prop.subject} has no ${id}`);
   return site.frame.rotation;
 }
 
 /* A point offset from a prop's `tip`, in the prop's frame. */
-function near(prop: IAutoMovieMotionHumanProp, offset: IAutoMovieVector3): IAutoMovieVector3 {
+function near(
+  prop: IAutoMovieMotionHumanProp,
+  offset: IAutoMovieVector3,
+): IAutoMovieVector3 {
   const tip = prop.affordances?.find((a) => a.id === "tip");
   if (tip === undefined) throw new Error(`${prop.subject} has no tip`);
   const at: IAutoMovieVector3 = tip.frame.translation;
@@ -724,7 +743,11 @@ function aboveSternum(offset: IAutoMovieVector3): IAutoMovieMotionFrameTarget {
 }
 
 /* A level world frame. */
-function level(x: number, y: number, z: number): IAutoMovieMotionFrameTargetWorld {
+function level(
+  x: number,
+  y: number,
+  z: number,
+): IAutoMovieMotionFrameTargetWorld {
   return {
     type: "world",
     transform: { position: { x, y, z }, rotation: IDENTITY },
@@ -732,7 +755,11 @@ function level(x: number, y: number, z: number): IAutoMovieMotionFrameTargetWorl
 }
 
 /* A wall's frame ahead, its +Y toward the performer, its +Z up. */
-function wall(x: number, y: number, z: number): IAutoMovieMotionFrameTargetWorld {
+function wall(
+  x: number,
+  y: number,
+  z: number,
+): IAutoMovieMotionFrameTargetWorld {
   return {
     type: "world",
     transform: {

@@ -47,7 +47,9 @@ export function standingExerciseLegDrill(
     [`${first}LowerArm`]: [90, 0, 0],
   });
   // The leg of repetition n: the first side on odd repetitions.
-  function lifts(side: AutoMovieHumanSide): IAutoMovieMotionHumanFoot.IPatternWindow<string>[] {
+  function lifts(
+    side: AutoMovieHumanSide,
+  ): IAutoMovieMotionHumanFoot.IPatternWindow<string>[] {
     return Array.from({ length: count }, (_, i: number) => i + 1)
       .filter((n: number): boolean => (n % 2 === 1) === (side === first))
       .map((n: number): IAutoMovieMotionHumanFoot.IPatternWindow<string> => ({ leave: `eccentricStart${n}`, time: `top${n}` }));

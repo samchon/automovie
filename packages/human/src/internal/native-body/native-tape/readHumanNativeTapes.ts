@@ -56,9 +56,13 @@ export function readHumanNativeTapes(
   let pointCalls: number = 0;
   let stationPreparations: number = 0;
   try {
-    function requireValue<T>(result: IAutoMovieResult<T, IAutoMovieGeometryError, null>): T {
+    function requireValue<T>(
+      result: IAutoMovieResult<T, IAutoMovieGeometryError, null>,
+    ): T {
       if (!result.success)
-        throw new Error(result.errors.map((error: IAutoMovieGeometryError): string => error.reason).join("\n"));
+        throw new Error(result.errors.map((
+          error: IAutoMovieGeometryError,
+        ): string => error.reason).join("\n"));
       return result.value;
     }
     function prepare(

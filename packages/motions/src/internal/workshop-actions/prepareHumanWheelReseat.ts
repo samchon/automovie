@@ -39,7 +39,8 @@ export function prepareHumanWheelReseat(
       open: "minimum",
     },
   );
-  if (!distance.success) return humanValidationFailure(context, distance.errors);
+  if (!distance.success)
+    return humanValidationFailure(context, distance.errors);
   const clearance: number = distance.value;
   const clock: IAutoMovieMotionHumanPhases.IPhase<WheelReseatPhase>[] = [];
   for (const [name, axis] of [
@@ -121,10 +122,13 @@ export function prepareHumanWheelReseat(
       };
     },
   };
-  const prepared: ReturnType<typeof prepareWheelReseat> = prepareWheelReseat(context, {
-    clocks: [phases],
-    operands: [place],
-  });
+  const prepared: ReturnType<typeof prepareWheelReseat> = prepareWheelReseat(
+    context,
+    {
+      clocks: [phases],
+      operands: [place],
+    },
+  );
   const warnings: readonly IAutoMovieMotionError[] = [
     ...(timed.warnings ?? []),
     ...(prepared.warnings ?? []),

@@ -24,8 +24,13 @@ export function readFramePicks(
   points: readonly IAutoMovieInspectionPickPoint[],
   scope?: string,
 ): IFramePicks {
-  function pick(point: IAutoMovieInspectionPickPoint): IAutoMovieInspectionPick {
-    return pickInspection({ scene, camera, point }, scope ? observe : undefined);
+  function pick(
+    point: IAutoMovieInspectionPickPoint,
+  ): IAutoMovieInspectionPick {
+    return pickInspection(
+      { scene, camera, point },
+      scope ? observe : undefined,
+    );
   }
   if (!scope) return { picks: points.map(pick) };
 
@@ -33,9 +38,14 @@ export function readFramePicks(
   // Visible instances of one batch draw the same ranges and rest buffers.
   // Cache the digest only within this settled frame, never across edits.
   const rest: Map<THREE.BufferGeometry, Map<number, string>> = new Map();
-  function observe(surface: IInspectionSurface, instance?: IInstancePickObservation): void {
+  function observe(
+    surface: IInspectionSurface,
+    instance?: IInstancePickObservation,
+  ): void {
     const { path } = surface;
-    const previous: IObservedInstancePart | null | undefined = observed.get(path);
+    const previous: IObservedInstancePart | null | undefined = observed.get(
+      path,
+    );
     if (previous === null) return;
     if (instance === undefined) {
       observed.set(path, null);
@@ -43,7 +53,8 @@ export function readFramePicks(
     }
     const { mesh, source, index, world } = instance;
     if (previous !== undefined) {
-      if (previous.mesh !== mesh || previous.index !== index) observed.set(path, null);
+      if (previous.mesh !== mesh || previous.index !== index)
+        observed.set(path, null);
       return;
     }
     let ranges: Map<number, string> | undefined = rest.get(mesh.geometry);
@@ -73,11 +84,18 @@ export function readFramePicks(
   }
   const picks: IAutoMovieInspectionPick[] = points.map(pick);
   const parts: IAutoMovieInspectionDiagnostics.IPart[] = [];
-  for (const entry of observed.values()) if (entry !== null) parts.push(entry.part);
+  for (const entry of observed.values())
+    if (entry !== null) parts.push(entry.part);
   if (parts.length === 0) return { picks };
-  parts.sort((a: IAutoMovieInspectionDiagnostics.IPart, b: IAutoMovieInspectionDiagnostics.IPart): number =>
-    AutoMovieCoreText.compareCodeUnits(a.path, b.path),
+  parts.sort(
+    (
+      a: IAutoMovieInspectionDiagnostics.IPart,
+      b: IAutoMovieInspectionDiagnostics.IPart,
+    ): number =>
+      AutoMovieCoreText.compareCodeUnits(a.path, b.path),
   );
-  const pose: string = JSON.stringify(parts.map(({ path, inputs }) => [path, inputs.placement]));
+  const pose: string = JSON.stringify(
+    parts.map(({ path, inputs }) => [path, inputs.placement]),
+  );
   return { picks, instanceInspection: { scope, model: { pose, parts } } };
 }

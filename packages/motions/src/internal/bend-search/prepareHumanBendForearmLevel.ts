@@ -21,7 +21,9 @@ import {
 export function prepareHumanBendForearmLevel(
   props: IFixed,
   preparePreset: IHumanBendArmPreset,
-): (moment: IMoment) => IAutoMovieResult<IAutoMovieVector3, IAutoMovieMotionError, null> {
+): (
+  moment: IMoment,
+) => IAutoMovieResult<IAutoMovieVector3, IAutoMovieMotionError, null> {
   const outward: IAutoMovieVector3 = {
     x: props.side === "left" ? 1 : -1,
     y: 0,

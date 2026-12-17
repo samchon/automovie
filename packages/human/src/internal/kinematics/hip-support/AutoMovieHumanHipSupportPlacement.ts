@@ -32,7 +32,10 @@ export namespace AutoMovieHumanHipSupportPlacement {
     const original: IAutoMovieHumanSegmentJoint = chain[selected]!;
     if (original.offset[2] === half) return chain;
     return chain.map(
-      (entry: IAutoMovieHumanSegmentJoint, index: number): IAutoMovieHumanSegmentJoint =>
+      (
+        entry: IAutoMovieHumanSegmentJoint,
+        index: number,
+      ): IAutoMovieHumanSegmentJoint =>
         index === selected
           ? { ...entry, offset: [entry.offset[0], entry.offset[1], half] }
           : entry,

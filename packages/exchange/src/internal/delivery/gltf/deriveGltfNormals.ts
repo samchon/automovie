@@ -10,9 +10,14 @@ import type { IAutoMovieMesh } from "@automovie/interface";
  *
  * @see https://github.com/mrdoob/three.js/blob/r187/src/core/BufferGeometry.js
  */
-export function deriveGltfNormals(mesh: IAutoMovieMesh, points: Float32Array): Float32Array | null {
+export function deriveGltfNormals(
+  mesh: IAutoMovieMesh,
+  points: Float32Array,
+): Float32Array | null {
   const normals: Float32Array = new Float32Array(points.length);
-  const referenced: Uint8Array | null = mesh.indices ? new Uint8Array(points.length / 3) : null;
+  const referenced: Uint8Array | null = mesh.indices
+    ? new Uint8Array(points.length / 3)
+    : null;
   const count: number = mesh.indices?.length ?? points.length / 3;
   for (let i: number = 0; i < count; i += 3) {
     const a: number = 3 * (mesh.indices?.[i] ?? i);

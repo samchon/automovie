@@ -33,7 +33,9 @@ export function prepareAssemblyContacts(
   const paths: Map<string, IAssemblyContactKernel | undefined> = new Map();
   const pairs: Map<string, Map<string, number>> = new Map();
   let size: number = 0;
-  const plan: IAssemblyContactStep[] = relations.map((input: IAssemblyContactRelation): IAssemblyContactStep => {
+  const plan: IAssemblyContactStep[] = relations.map((
+    input: IAssemblyContactRelation,
+  ): IAssemblyContactStep => {
     const { type, surface, a, b } = input;
     const relation: IAssemblyContactRelation = type === "join"
       ? { type, surface, a, b, inset: input.inset }
@@ -55,7 +57,10 @@ export function prepareAssemblyContacts(
     return { relation, slot, reversed };
   });
   const kernels: WeakMap<object, IAssemblyContactKernel> = new WeakMap();
-  return (model: IAssemblyContactModel, maxPairs: number = Number.MAX_SAFE_INTEGER): ReturnType<IAssemblyContactReader> => {
+  return (
+    model: IAssemblyContactModel,
+    maxPairs: number = Number.MAX_SAFE_INTEGER,
+  ): ReturnType<IAssemblyContactReader> => {
     if (!Number.isSafeInteger(maxPairs) || maxPairs < 0)
       throw new RangeError("A contact budget must be a nonnegative safe integer");
     const producer: string = model.archetype;
@@ -76,22 +81,36 @@ export function prepareAssemblyContacts(
     let clean: boolean = true;
 
     function bind(path: string): IAssemblyContactPart | string {
-      const known: IAssemblyContactPart | string | undefined = selected.get(path);
+      const known: IAssemblyContactPart | string | undefined = selected.get(
+        path,
+      );
       if (known !== undefined) return known;
       const part: IAutoMovieModelPart | null | undefined = parts.get(path);
       if (part !== undefined && part !== null) cells ??= model.convexCells;
-      const owner: IAssemblyContactPart | string = readAssemblyContactPart(path, part, cells);
+      const owner: IAssemblyContactPart | string = readAssemblyContactPart(
+        path,
+        part,
+        cells,
+      );
       selected.set(path, owner);
       return owner;
     }
 
-    function place(part: IAssemblyContactPart): IAssemblyContactPlaced | undefined {
+    function place(
+      part: IAssemblyContactPart,
+    ): IAssemblyContactPlaced | undefined {
       const known: IAssemblyContactPlaced | undefined = placed.get(part.id);
       if (known !== undefined) return known;
       const primitive: boolean = part.geometry.type === "primitive";
-      const shared: IAssemblyContactKernel | undefined = kernels.get(part.generation);
-      let kernel: IAssemblyContactKernel | undefined = shared ?? (primitive ? paths.get(part.id) : undefined);
-      if (kernel === undefined || !matchesAssemblyContactKernel(kernel.geometry, part.geometry)) {
+      const shared: IAssemblyContactKernel | undefined = kernels.get(
+        part.generation,
+      );
+      let kernel: IAssemblyContactKernel | undefined = shared ??
+        (primitive ? paths.get(part.id) : undefined);
+      if (
+        kernel === undefined ||
+        !matchesAssemblyContactKernel(kernel.geometry, part.geometry)
+      ) {
         kernel = prepareAssemblyContactKernel(part, rims ??= new Map());
         if (kernel === undefined) return undefined;
         ++preparations;
@@ -99,7 +118,9 @@ export function prepareAssemblyContacts(
       if (shared !== kernel) kernels.set(part.generation, kernel);
       if (primitive) paths.set(part.id, kernel);
       const value: IAssemblyContactPlaced = {
-        kernel, pose: part.pose, bounds: kernel.contact.bounds(part.pose),
+        kernel,
+        pose: part.pose,
+        bounds: kernel.contact.bounds(part.pose),
       };
       placed.set(part.id, value);
       return value;
@@ -109,11 +130,17 @@ export function prepareAssemblyContacts(
       const relation: IAssemblyContactRelation = { ...step.relation };
       const { slot, reversed } = step;
       if (slot === null) {
-        results.push({ relation, status: "unsupported", reasons: ["Invalid contact relation"] });
+        results.push({
+          relation,
+          status: "unsupported",
+          reasons: ["Invalid contact relation"],
+        });
         complete = false;
         continue;
       }
-      let evidence: IAssemblyContactEvidence | null | undefined = measured.get(slot);
+      let evidence: IAssemblyContactEvidence | null | undefined = measured.get(
+        slot,
+      );
       if (evidence === undefined && measured.size >= maxPairs) {
         results.push({ relation, status: "skipped", reason: "limit" });
         complete = false;
@@ -127,18 +154,31 @@ export function prepareAssemblyContacts(
         if (typeof part === "string") reasons.push(part);
         else if (part.proxy) {
           proxies.push(part.id);
-          if (relation.surface === "solid") reasons.push(`Collider only on ${part.id}`);
+          if (relation.surface === "solid")
+            reasons.push(`Collider only on ${part.id}`);
         }
-      if (typeof a === "string" || typeof b === "string" || reasons.length !== 0) {
+      if (
+        typeof a === "string" ||
+        typeof b === "string" ||
+        reasons.length !== 0
+      ) {
         results.push({ relation, status: "unsupported", reasons });
         complete = false;
         continue;
       }
       if (evidence === undefined) {
-        const first: IAssemblyContactPlaced | undefined = place(reversed ? b : a);
-        const second: IAssemblyContactPlaced | undefined = place(reversed ? a : b);
+        const first: IAssemblyContactPlaced | undefined = place(
+          reversed ? b : a,
+        );
+        const second: IAssemblyContactPlaced | undefined = place(
+          reversed ? a : b,
+        );
         if (first === undefined || second === undefined) {
-          results.push({ relation, status: "unsupported", reasons: ["Degenerate collider"] });
+          results.push({
+            relation,
+            status: "unsupported",
+            reasons: ["Degenerate collider"],
+          });
           complete = false;
           continue;
         }
@@ -146,15 +186,27 @@ export function prepareAssemblyContacts(
         measured.set(slot, evidence);
       }
       if (evidence === null) {
-        results.push({ relation, status: "unsupported", reasons: ["Invalid contact measurement"] });
+        results.push({
+          relation,
+          status: "unsupported",
+          reasons: ["Invalid contact measurement"],
+        });
         complete = false;
         continue;
       }
       const result: ReturnType<typeof reportAssemblyContact> =
         reportAssemblyContact(relation, evidence, reversed, proxies);
-      if (result.verdict !== "clear" && result.verdict !== "join") clean = false;
+      if (result.verdict !== "clear" && result.verdict !== "join")
+        clean = false;
       results.push(result);
     }
-    return { producer, complete, clean: complete && clean, measurements: measured.size, preparations, results };
+    return {
+      producer,
+      complete,
+      clean: complete && clean,
+      measurements: measured.size,
+      preparations,
+      results,
+    };
   };
 }

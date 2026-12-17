@@ -5,7 +5,9 @@ import type { IAutoMovieMotionHumanCustody } from "../human/custody/IAutoMovieMo
  * Resolve the lead hand at entry only after the supporting stance is ready.
  * The opposite hand can then support the prop on the active body layers.
  */
-export interface IAutoMovieMotionHumanPartMoveHeld<Instant extends string = string> {
+export interface IAutoMovieMotionHumanPartMoveHeld<
+  Instant extends string = string,
+> {
   /** Admit the hold before reading the motion request. */
   readonly type: "moveHeld";
 

@@ -12,7 +12,8 @@ export function environmentSpaceFidelity(
   const included: string[] = builtSpaceSubtree(environment.spaces, spaceId);
   let stated: boolean = false;
   for (const space of environment.spaces) {
-    if (!included.includes(space.id) || !builtSpaceStatesVolume(space)) continue;
+    if (!included.includes(space.id) || !builtSpaceStatesVolume(space))
+      continue;
     if (space.fidelity === "faceted") return "faceted";
     stated = true;
   }

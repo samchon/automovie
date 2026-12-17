@@ -2,8 +2,8 @@ import type { IAutoMovieLoftChain } from "../../construction/assembly/IAutoMovie
 import type { IAutoMovieGeometryError } from "../../errors/IAutoMovieGeometryError";
 import type { IAutoMovieResult } from "../../errors/IAutoMovieResult";
 import type { IAutoMovieHumanBodyCalibration } from "../anthropometry/IAutoMovieHumanBodyCalibration";
-import type { IAutoMovieHumanTrunkNeckSeat } from "../head/IAutoMovieHumanTrunkNeckSeat";
 import type { IAutoMovieHumanTrunkSolution } from "../body/IAutoMovieHumanTrunkSolution";
+import type { IAutoMovieHumanTrunkNeckSeat } from "../head/IAutoMovieHumanTrunkNeckSeat";
 
 /**
  * Type contracts exchanged by AutoMovieHumanTrunkConstruction; runtime

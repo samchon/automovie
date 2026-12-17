@@ -70,7 +70,8 @@ export function readHumanGuardAdvance(
     share === undefined
       ? Math.min(judged.measured.reach, chord(context, leg, props.flexion ?? 0))
       : judged.measured.reach;
-  if (share !== 0 && square <= reach * reach) return { ...measured, value: { x: 0, y: 0, z: 0 } };
+  if (share !== 0 && square <= reach * reach)
+    return { ...measured, value: { x: 0, y: 0, z: 0 } };
   const discriminant: number = along * along - square + reach * reach;
   const root: number = discriminant < 0 ? 0 : Math.sqrt(discriminant);
   const travel: number =

@@ -5,8 +5,8 @@ import type {
 import { AutoMovieMotionHumanPhases } from "../../primitives/human/authoring/timing/AutoMovieMotionHumanPhases";
 import type { AutoMovieMotionHumanApparatus } from "../../templates/activity/exercise/AutoMovieMotionHumanApparatus";
 import { withContactWarnings } from "../partner-contact/withContactWarnings";
-import { prepareTraverse } from "./prepareTraverse";
 import { ROPE_TRAVERSE_CUTS } from "./ROPE_TRAVERSE_CUTS";
+import { prepareTraverse } from "./prepareTraverse";
 
 /**
  * Traverse a fixed rope or bar from a single entered grip.
@@ -27,10 +27,16 @@ export function apparatusRopeTraverse(
     prepareTraverse(context, {
       clocks: [clock.value],
       interrupts: ROPE_TRAVERSE_CUTS,
-      operands: [{
-        type: "climb",
-        props: { route: { ...course, type: "hands" }, start: "start", end: "settle" },
-      }],
+      operands: [
+        {
+          type: "climb",
+          props: {
+            route: { ...course, type: "hands" },
+            start: "start",
+            end: "settle",
+          },
+        },
+      ],
     }),
     clock,
   );

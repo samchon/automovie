@@ -20,7 +20,9 @@ export function humanTravelLeafWalkPlanOver(
   function share(was: number): number {
     return Math.min(1, was * scale);
   }
-  function prepareOver(read: IAutoMovieMotionHumanActionPlan.Read): IAutoMovieMotionHumanActionPlan.Read {
+  function prepareOver(
+    read: IAutoMovieMotionHumanActionPlan.Read,
+  ): IAutoMovieMotionHumanActionPlan.Read {
     return (t, projection, evaluation) => read(
       Math.min(t, paced.end),
       projection,

@@ -72,7 +72,8 @@ export function prepareHumanReachFace<Instant extends string>(
   const drink: boolean = contact === "drink";
   const phone: boolean = contact === "phone";
   const wipe: boolean = contact === "wipe";
-  const sameEar: boolean = region === (side === "left" ? "earLeft" : "earRight");
+  const sameEar: boolean = region ===
+    (side === "left" ? "earLeft" : "earRight");
   if (
     (bone !== "head" &&
       bone !== "jaw" &&
@@ -122,7 +123,9 @@ export function prepareHumanReachFace<Instant extends string>(
   const carrier: typeof context.carrier = layered ? undefined : context.carrier;
   const observe: ReturnType<typeof prepareHumanBeneathObservation> = carrier === undefined
     ? prepareHumanBeneathObservation(context)
-    : (t: number): ReturnType<ReturnType<typeof prepareHumanBeneathObservation>> =>
+    : (
+      t: number,
+    ): ReturnType<ReturnType<typeof prepareHumanBeneathObservation>> =>
         ({ success: true, value: carrier.posture(t) });
   const beneath: (t: number) => IAutoMovieMotionHumanPosture =
     carrier?.posture ?? readAdmittedHumanPosture(observe);
@@ -135,7 +138,8 @@ export function prepareHumanReachFace<Instant extends string>(
   const departing: ReturnType<typeof observe> | undefined = drink && ready < relax
     ? observe(relax)
     : undefined;
-  if (departing?.success === false) return withContactWarnings(departing, opening, arrived);
+  if (departing?.success === false)
+    return withContactWarnings(departing, opening, arrived);
   const entry: IAutoMovieMotionHumanPosture = opening.value;
   const at: IAutoMovieMotionHumanPosture = arrived?.value ?? entry;
   const heldPhone: boolean = phone && prop !== undefined;
@@ -162,7 +166,8 @@ export function prepareHumanReachFace<Instant extends string>(
   const carried: ReturnType<typeof readMotionHumanHeld> | undefined = prop === undefined
     ? undefined
     : readMotionHumanHeld(context, side, prop);
-  if (carried?.success === false) return withContactWarnings(carried, opening, arrived, departing);
+  if (carried?.success === false)
+    return withContactWarnings(carried, opening, arrived, departing);
   const prepared: ReturnType<typeof prepareHeldVessel> | undefined =
     drink && carried !== undefined
       ? prepareHeldVessel(
@@ -177,12 +182,14 @@ export function prepareHumanReachFace<Instant extends string>(
           relax,
         )
       : undefined;
-  if (prepared?.success === false) return withContactWarnings(locateHeldPropRefusal(prepared, context.offset + ready), opening, arrived, departing, carried);
+  if (prepared?.success === false)
+    return withContactWarnings(locateHeldPropRefusal(prepared, context.offset + ready), opening, arrived, departing, carried);
   const vessel: NonNullable<NonNullable<typeof prepared>["value"]> | undefined = prepared?.value;
   const heldSite: ReturnType<typeof facePropSite> | undefined = prop !== undefined && vessel === undefined && row.point === undefined
     ? facePropSite(context, props, prop)
     : undefined;
-  if (heldSite?.success === false) return withContactWarnings(heldSite, opening, arrived, departing, carried, prepared);
+  if (heldSite?.success === false)
+    return withContactWarnings(heldSite, opening, arrived, departing, carried, prepared);
   const heldEffector: ReturnType<typeof prepareHeldPropEffector> | undefined = carried !== undefined && vessel === undefined
     ? prepareHeldPropEffector(
         context,
@@ -294,7 +301,8 @@ export function prepareHumanReachFace<Instant extends string>(
       primitives: [...(row.head === 0 ? [] : [turn]), ...touch.value],
     },
   );
-  if (composed.value === null) return withContactWarnings(noHumanMotionValue(composed), { warnings });
+  if (composed.value === null)
+    return withContactWarnings(noHumanMotionValue(composed), { warnings });
   const plan: NonNullable<typeof composed.value> = composed.value;
   const kept: IAutoMovieMotionHumanActionPlan =
     carried === undefined || !composed.success
@@ -304,7 +312,8 @@ export function prepareHumanReachFace<Instant extends string>(
     composed.success && heldPhone && prop !== undefined && sameEar && body.profile.earRayOrigin !== undefined
       ? prepareHandToFaceHeldPhone(context, side, prop, clock)
       : undefined;
-  if (checked?.success === false) return withContactWarnings(checked, { warnings }, composed);
+  if (checked?.success === false)
+    return withContactWarnings(checked, { warnings }, composed);
   const placed: ReturnType<typeof placeHumanActionResult> = placeHumanActionResult(
     {
       ...composed,
@@ -313,7 +322,8 @@ export function prepareHumanReachFace<Instant extends string>(
     },
     context,
   );
-  if (placed.value === null) return withContactWarnings(noHumanMotionValue(placed), { warnings });
+  if (placed.value === null)
+    return withContactWarnings(noHumanMotionValue(placed), { warnings });
   const verify: IAutoMovieMotionHumanActionPlan["verifyDisplayed"] = checked?.value;
   const channels: AutoMovieMotionHumanChannel[] = [`${side}Arm`];
   if (prop === undefined) channels.push(`${side}Hand`);

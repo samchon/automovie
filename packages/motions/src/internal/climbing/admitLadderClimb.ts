@@ -9,8 +9,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanDefaults } from "../../primitives/human/authoring/variation/AutoMovieMotionHumanDefaults";
 import { AutoMovieMotionHumanFrame } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanFrame";
+import { AutoMovieMotionHumanDefaults } from "../../primitives/human/authoring/variation/AutoMovieMotionHumanDefaults";
 import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import { prepareHumanFrameLocal } from "../reference-frames/prepareHumanFrameLocal";
 import type { IAdmitted } from "./admit-ladder-climb/IAdmitted";
@@ -81,17 +81,20 @@ export function admitLadderClimb(
     near.value,
     "m",
   );
-  if (!toesCheck.success) return withContactWarnings(toesCheck, leftToe, rightToe);
+  if (!toesCheck.success)
+    return withContactWarnings(toesCheck, leftToe, rightToe);
   const leftFoot: ReturnType<ReturnType<typeof AutoMovieMotionHumanFrame.prepareAt>> =
     AutoMovieMotionHumanFrame.prepareAt(context, { target: { type: "link", link: "leftFoot" } })(
       0,
     );
-  if (!leftFoot.success) return withContactWarnings(leftFoot, leftToe, rightToe);
+  if (!leftFoot.success)
+    return withContactWarnings(leftFoot, leftToe, rightToe);
   const rightFoot: ReturnType<ReturnType<typeof AutoMovieMotionHumanFrame.prepareAt>> =
     AutoMovieMotionHumanFrame.prepareAt(context, { target: { type: "link", link: "rightFoot" } })(
       0,
     );
-  if (!rightFoot.success) return withContactWarnings(rightFoot, leftToe, rightToe, leftFoot);
+  if (!rightFoot.success)
+    return withContactWarnings(rightFoot, leftToe, rightToe, leftFoot);
   const feet: Record<AutoMovieHumanSide, number> = {
     left: local(leftFoot.value.position).x,
     right: local(rightFoot.value.position).x,
@@ -104,7 +107,8 @@ export function admitLadderClimb(
     ladder.width / 2,
     "m",
   );
-  if (!besideCheck.success) return withContactWarnings(besideCheck, leftToe, rightToe, leftFoot, rightFoot);
+  if (!besideCheck.success)
+    return withContactWarnings(besideCheck, leftToe, rightToe, leftFoot, rightFoot);
   const rungs: readonly IAutoMovieMotionHumanLadder.IRung[] = ladder.rungs!;
   const grip: number =
     body.measure.shoulderHeight - drop.value * body.measure.upperArm;
@@ -129,7 +133,8 @@ export function admitLadderClimb(
     ladder.count,
     "",
   );
-  if (!rungsCheck.success) return withContactWarnings(rungsCheck, leftToe, rightToe, leftFoot, rightFoot);
+  if (!rungsCheck.success)
+    return withContactWarnings(rungsCheck, leftToe, rightToe, leftFoot, rightFoot);
   for (const rung of rungs.slice(0, count))
     for (const side of ["left", "right"] as const) {
       const lane: ReturnType<typeof admitLadderRange> = admitLadderRange(
@@ -140,7 +145,8 @@ export function admitLadderClimb(
         rung.width / 2,
         "m",
       );
-      if (!lane.success) return withContactWarnings(lane, leftToe, rightToe, leftFoot, rightFoot);
+      if (!lane.success)
+        return withContactWarnings(lane, leftToe, rightToe, leftFoot, rightFoot);
     }
   const value: IAdmitted = {
     hands,

@@ -14,10 +14,10 @@ import { recoveryFinding } from "../operation-results/recoveryFinding";
 import { refuseRecoveryCameraBudget } from "../operation-results/refuseRecoveryCameraBudget";
 import type { IRecoveryPhotoAnchor } from "./IRecoveryPhotoAnchor";
 import type { IRecoveryPhotoLens } from "./IRecoveryPhotoLens";
-import { sampleRecoveryPhotoLens } from "./sampleRecoveryPhotoLens";
 import type { IRecoveryPhotoSeed } from "./IRecoveryPhotoSeed";
 import { checkPhotoRotation } from "./checkPhotoRotation";
 import { isRecoveryPhotoNumericalError } from "./isRecoveryPhotoNumericalError";
+import { sampleRecoveryPhotoLens } from "./sampleRecoveryPhotoLens";
 
 /**
  * Seed one oriented view from two posed sites, even on a planar subject.
@@ -64,8 +64,14 @@ export function seedRecoveryPhotoCamera(
       "$input.budget.maxLinearEntries", entries, budget.maxLinearEntries,
       "Insufficient workspace for two camera rays.",
     );
-  function refuse(reason: string): IAutoMovieResult.IFailure<null, IAutoMovieRecoveryError.IDiagnostic> {
-    return { success: false, value: null, errors: [recoveryFinding("$input.anchors", "refused", reason)] };
+  function refuse(
+    reason: string,
+  ): IAutoMovieResult.IFailure<null, IAutoMovieRecoveryError.IDiagnostic> {
+    return {
+      success: false,
+      value: null,
+      errors: [recoveryFinding("$input.anchors", "refused", reason)],
+    };
   }
   if (
     !rotation.every(Number.isFinite) ||
@@ -78,12 +84,25 @@ export function seedRecoveryPhotoCamera(
     const problem: string | null = checkPhotoRotation(rotation);
     if (problem) return refuse(problem);
     const [first, second] = anchors;
-    const r: AutoMovieVector3Tuple = AutoMovieCoreMatrix3.apply(chart.inverse, [...first.pixel, 1]);
-    const s: AutoMovieVector3Tuple = AutoMovieCoreMatrix3.apply(chart.inverse, [...second.pixel, 1]);
-    const p: AutoMovieVector3Tuple = AutoMovieCoreMatrix3.apply(rotation, first.site);
-    const q: AutoMovieVector3Tuple = AutoMovieCoreMatrix3.apply(rotation, second.site);
+    const r: AutoMovieVector3Tuple = AutoMovieCoreMatrix3.apply(chart.inverse, [
+      ...first.pixel,
+      1,
+    ]);
+    const s: AutoMovieVector3Tuple = AutoMovieCoreMatrix3.apply(chart.inverse, [
+      ...second.pixel,
+      1,
+    ]);
+    const p: AutoMovieVector3Tuple = AutoMovieCoreMatrix3.apply(
+      rotation,
+      first.site,
+    );
+    const q: AutoMovieVector3Tuple = AutoMovieCoreMatrix3.apply(
+      rotation,
+      second.site,
+    );
     const delta: number[] = p.map((v: number, i: number): number => v - q[i]!);
-    if (!delta.every(Number.isFinite)) return refuse("Unrepresentable anchor displacement.");
+    if (!delta.every(Number.isFinite))
+      return refuse("Unrepresentable anchor displacement.");
     const scale: number = Math.max(...delta.map(Math.abs));
     if (scale === 0) return refuse("The two anchor sites coincide.");
     const fit: IAutoMovieRecoveryMapDesignFit = solveRecoveryMapDesign(
@@ -98,7 +117,8 @@ export function seedRecoveryPhotoCamera(
     const e: number = fit.step[1]! * scale;
     if (!Number.isFinite(d) || !Number.isFinite(e))
       return refuse("Unrepresentable fitted depths.");
-    if (d <= 0 || e <= 0) return refuse("Both anchors must have positive fitted depth.");
+    if (d <= 0 || e <= 0)
+      return refuse("Both anchors must have positive fitted depth.");
     const translation: AutoMovieVector3Tuple = [0, 0, 0];
     for (let i: number = 0; i < 3; i++) {
       const a: number = d * r[i]! - p[i]!;
@@ -107,16 +127,25 @@ export function seedRecoveryPhotoCamera(
         return refuse("Unrepresentable anchor translation.");
       translation[i] = a / 2 + b / 2;
     }
-    const pose: IAutoMovieRecoveryMapPose = { rotation: [...rotation], translation };
+    const pose: IAutoMovieRecoveryMapPose = {
+      rotation: [...rotation],
+      translation,
+    };
     let maximumErrorPx: number = 0;
     // The rotated sites are already known. Only pixels enter this test.
     // A derivative in arbitrary site units can overflow at a finite pixel.
     const lens: IRecoveryPhotoLens = { matrix: chart.matrix, distortion: null };
-    for (const [anchor, point] of [[first, p], [second, q]] as const) {
+    for (const [anchor, point] of [
+      [first, p],
+      [second, q],
+    ] as const) {
       const depth: number = point[2] + translation[2];
-      if (!Number.isFinite(depth) || depth <= 0) return refuse("A seed anchor has invalid camera depth.");
+      if (!Number.isFinite(depth) || depth <= 0)
+        return refuse("A seed anchor has invalid camera depth.");
       const [x, y] = sampleRecoveryPhotoLens(
-        (point[0] + translation[0]) / depth, (point[1] + translation[1]) / depth, lens,
+        (point[0] + translation[0]) / depth,
+        (point[1] + translation[1]) / depth,
+        lens,
       ).pixel;
       const dx: number = x - anchor.pixel[0];
       const dy: number = y - anchor.pixel[1];
@@ -124,7 +153,10 @@ export function seedRecoveryPhotoCamera(
     }
     if (!Number.isFinite(maximumErrorPx) || maximumErrorPx > tolerancePx)
       return refuse("The seed misses an anchor beyond its pixel tolerance.");
-    return { success: true, value: { scaleSource, pose, designRatio: fit.designRatio, maximumErrorPx } };
+    return {
+      success: true,
+      value: { scaleSource, pose, designRatio: fit.designRatio, maximumErrorPx },
+    };
   } catch (error) {
     if (isRecoveryPhotoNumericalError(error)) return refuse(error.message);
     throw error;

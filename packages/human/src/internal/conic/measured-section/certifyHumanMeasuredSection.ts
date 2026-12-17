@@ -47,7 +47,8 @@ export function certifyHumanMeasuredSection(
     // Allocate the arc's budget by parameter width. The chord between its
     // endpoints is a lower bound on its length. Leave half for rounding,
     // and check the full perimeter against the original budget below.
-    const budget: number = Math.sqrt(Number.EPSILON) * norm(ux + vx, uy + vy) / 2;
+    const budget: number = Math.sqrt(Number.EPSILON) * norm(ux + vx, uy + vy) /
+      2;
     let step: number = 1;
     let chord: number = 0;
     let polygon: number = 0;
@@ -64,7 +65,8 @@ export function certifyHumanMeasuredSection(
       const end: number = t * t + 2 * w * t * v + v * v;
       const left: number = t * (v + w * t);
       const right: number = v * (t + w * v);
-      const next: number = norm(left * ux + right * vx, left * uy + right * vy) / end;
+      const next: number = norm(left * ux + right * vx, left * uy + right * vy) /
+        end;
       const p: number = cross + 2 * w * s * t;
       const q: number = cross + 2 * w * u * v;
       const x: number = p * ux + q * vx;
@@ -105,7 +107,12 @@ export function certifyHumanMeasuredSection(
     // Bound signed vector sums by the same coefficients on L1 leg
     // lengths. These integrate to a+b. Allow 64 rounding factors per
     // path, count additions and accumulation across the full chain.
-    const margin: number = (count + 64 + section.arcs.length) * Number.EPSILON * (a + b);
+    const margin: number = (count +
+      64 +
+      section.arcs.length) *
+      Number.EPSILON *
+      (a +
+      b);
     low += chord - margin;
     high += polygon + margin;
   }
@@ -122,7 +129,10 @@ export function certifyHumanMeasuredSection(
   }
 
   function checkTurn(ax: number, ay: number, bx: number, by: number): void {
-    const scale: number = (Math.abs(ax) + Math.abs(ay)) * (Math.abs(bx) + Math.abs(by));
+    const scale: number = (Math.abs(ax) +
+      Math.abs(ay)) *
+      (Math.abs(bx) +
+      Math.abs(by));
     if (!(ax * by - ay * bx > 64 * Number.EPSILON * scale))
       throw new Error("girth closure: cannot verify a convex turn");
   }

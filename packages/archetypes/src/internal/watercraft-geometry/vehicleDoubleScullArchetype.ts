@@ -23,7 +23,12 @@ export function vehicleDoubleScullArchetype(
   params: AutoMovieArchetypeDoubleScull.IRowing,
 ): AutoMovieArchetype.IAdmission<IAutoMovieVehicleHull<AutoMovieArchetypeDoubleScull.Affordance>> {
   const errors: IAutoMovieArchetypeError[] = [];
-  function refuse(axis: string, value: number, reason: string, fix: string): void {
+  function refuse(
+    axis: string,
+    value: number,
+    reason: string,
+    fix: string,
+  ): void {
     errors.push(
       createArchetypeError({
         kind: "parameter",
@@ -79,7 +84,8 @@ export function vehicleDoubleScullArchetype(
       handle.frame.translation,
       dip.frame.translation,
     ) * Math.cos(Math.max(dip.reverse!, dip.travel!) * AutoMovieArchetypeUnits.DEGREE);
-    const angle: number = Math.asin(handle.length! / (2 * lever)) / AutoMovieArchetypeUnits.DEGREE;
+    const angle: number = Math.asin(handle.length! / (2 * lever)) /
+      AutoMovieArchetypeUnits.DEGREE;
     oars.push({
       links: [`bow${side}Dip`, `stroke${side}Dip`],
       blade: {

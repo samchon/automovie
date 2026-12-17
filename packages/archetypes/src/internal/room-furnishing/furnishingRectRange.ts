@@ -8,6 +8,9 @@ import type { IAutoMovieErrorRange } from "@automovie/interface";
  * @param maximum The range's high end, metres.
  * @returns The range record.
  */
-export function furnishingRectRange(minimum: number, maximum: number): IAutoMovieErrorRange {
+export function furnishingRectRange(
+  minimum: number,
+  maximum: number,
+): IAutoMovieErrorRange {
   return { kind: "range", minimum, maximum, unit: "m" };
 }

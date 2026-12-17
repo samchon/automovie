@@ -60,7 +60,9 @@ export function familyPhase(
   };
   return {
     success: true,
-    value: (phi: number): IAutoMovieResult<IAutoMovieLoftSectionPhase, IAutoMovieGeometryError, null> =>
+    value: (
+      phi: number,
+    ): IAutoMovieResult<IAutoMovieLoftSectionPhase, IAutoMovieGeometryError, null> =>
       ({ success: true, value: legacyPhase(basis, phi) }),
   };
 }

@@ -23,17 +23,34 @@ export function preparePhotoFacePoseModel(
     centre[1] += weight * y;
     centre[2] += weight * z;
   }
-  const points: [number, number, number][] = basis.map(([, , x, y, z]): [number, number, number] =>
+  const points: [number, number, number][] = basis.map((
+    [, , x, y, z],
+  ): [number, number, number] =>
     [x - centre[0] / total, y - centre[1] / total, z - centre[2] / total]);
-  const gram: number[][] = [0, 1, 2].map((r: number): number[] => [0, 1, 2].map((c: number): number =>
-    points.reduce((sum: number, point: [number, number, number], i: number): number => sum + basis[i]![1] * point[r]! * point[c]!, 0)));
-  const solve: ((right: readonly number[]) => number[]) | null = AutoMovieCoreMath.prepareLinearSystem(gram);
+  const gram: number[][] = [0, 1, 2].map((r: number): number[] =>
+    [0, 1, 2].map((c: number): number =>
+      points.reduce(
+        (sum: number, point: [number, number, number], i: number): number => sum + basis[i]![1] * point[r]! * point[c]!,
+        0,
+      ),
+    ),
+  );
+  const solve: ((right: readonly number[]) => number[]) | null = AutoMovieCoreMath.prepareLinearSystem(
+    gram,
+  );
   if (solve === null) throw new Error("The pose basis spans no volume.");
   return {
     ids: basis.map(([id]): number => id),
-    coefficients: points.map((point: [number, number, number], i: number): [number, number, number] => {
-      const [a, b, c] = solve(point.map((value: number): number => basis[i]![1] * value));
-      return [a!, b!, c!];
-    }),
+    coefficients: points.map(
+      (
+        point: [number, number, number],
+        i: number,
+      ): [number, number, number] => {
+        const [a, b, c] = solve(
+          point.map((value: number): number => basis[i]![1] * value),
+        );
+        return [a!, b!, c!];
+      },
+    ),
   };
 }

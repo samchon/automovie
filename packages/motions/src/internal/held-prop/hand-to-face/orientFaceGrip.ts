@@ -3,7 +3,10 @@ import {
   AutoMovieCoreQuaternion,
   AutoMovieCoreVector3,
 } from "@automovie/core";
-import type { IAutoMovieQuaternion, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieQuaternion,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import { AIM_ROLL_SINE } from "../../reference-frames/AIM_ROLL_SINE";
 import { squareHumanFrameVector } from "../../reference-frames/squareHumanFrameVector";
@@ -46,8 +49,14 @@ export function orientFaceGrip(
         initial,
       ),
     );
-  const from: IAutoMovieVector3 = AutoMovieCoreVector3.scale(local, 1 / localRadius);
-  const to: IAutoMovieVector3 = AutoMovieCoreVector3.scale(world, 1 / worldRadius);
+  const from: IAutoMovieVector3 = AutoMovieCoreVector3.scale(
+    local,
+    1 / localRadius,
+  );
+  const to: IAutoMovieVector3 = AutoMovieCoreVector3.scale(
+    world,
+    1 / worldRadius,
+  );
   return AutoMovieCoreQuaternion.normalize(
     AutoMovieCoreQuaternion.multiply(
       AutoMovieCoreMath.quaternionFromBasis(

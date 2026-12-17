@@ -18,7 +18,11 @@ import type { IHumanProbeWallSide } from "./IHumanProbeWallSide";
  * Returns: The gap between the facing walls, the gap required, their midpoint
  * and `b`'s station.
  */
-export function readFacingHumanProbeWallGap(a: IHumanProbeWallSide, station: number, b: IHumanProbeWallSide): IHumanProbeWallGap {
+export function readFacingHumanProbeWallGap(
+  a: IHumanProbeWallSide,
+  station: number,
+  b: IHumanProbeWallSide,
+): IHumanProbeWallGap {
   const from: AutoMovieVector3Tuple = path(a, station);
   const other: number = nearest(b, from);
   const to: AutoMovieVector3Tuple = path(b, other);
@@ -37,7 +41,10 @@ export function readFacingHumanProbeWallGap(a: IHumanProbeWallSide, station: num
 }
 
 /** A side's path point at a station. */
-function path(side: IHumanProbeWallSide, station: number): AutoMovieVector3Tuple {
+function path(
+  side: IHumanProbeWallSide,
+  station: number,
+): AutoMovieVector3Tuple {
   const origin: readonly number[] = side.wall.axis.at(station).origin;
   return side.reflected
     ? [origin[0]!, origin[1]!, -origin[2]!]
@@ -87,7 +94,10 @@ function wall(
  * derivative, `(C(s) - p) . C'(s)`, by regula falsi on the grid steps either
  * side, which is exact on a straight path.
  */
-function nearest(side: IHumanProbeWallSide, point: AutoMovieVector3Tuple): number {
+function nearest(
+  side: IHumanProbeWallSide,
+  point: AutoMovieVector3Tuple,
+): number {
   const [first, last]: [number, number] = [
     side.wall.family.knots[0]!,
     side.wall.family.knots.at(-1)!,

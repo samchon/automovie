@@ -9,5 +9,7 @@ import type { Support } from "./Support";
 export interface IBoardFrame {
   input?: string;
   support: Support;
-  at(t: number): IAutoMovieResult<IAutoMovieMotionFrameSample, IAutoMovieMotionError, null>;
+  at(
+    t: number,
+  ): IAutoMovieResult<IAutoMovieMotionFrameSample, IAutoMovieMotionError, null>;
 }

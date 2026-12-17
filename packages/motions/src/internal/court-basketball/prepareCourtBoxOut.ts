@@ -132,7 +132,9 @@ export function prepareCourtBoxOut(
       },
     },
     ...SIDES.map(
-      (side: AutoMovieHumanSide): IAutoMovieMotionHumanPartReachArm<BoxOutInstant> => ({
+      (
+        side: AutoMovieHumanSide,
+      ): IAutoMovieMotionHumanPartReachArm<BoxOutInstant> => ({
         type: "reachArm",
         get props(): IAutoMovieMotionHumanPartReachArm<BoxOutInstant>["props"] {
           return {

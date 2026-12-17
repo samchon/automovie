@@ -119,7 +119,8 @@ export function prepareRenderContact(
   // that actually requires strain or encounters an overlapping contact pair.
   if (contact === undefined && !hasStrain)
     throw new Error("Mesh contact needs a mesh with contact or strain.");
-  if (source.skin === null) throw new Error("Mesh contact needs a skinned mesh.");
+  if (source.skin === null)
+    throw new Error("Mesh contact needs a skinned mesh.");
   if (contact !== undefined) {
     if (!(contact.clearance >= 0))
       throw new Error("Implicit contact needs a nonnegative clearance.");
@@ -525,7 +526,9 @@ export function prepareRenderContact(
           const updatedTargets:
             | readonly IAutoMovieMeshMorphTarget[]
             | undefined =
-            ownedTargets !== null ? ownedTargets.targets : templateContactTargets;
+            ownedTargets !== null
+              ? ownedTargets.targets
+              : templateContactTargets;
           const updatedContactSource: IAutoMovieMesh = {
             positions: restPositions,
             normals: restNormals,

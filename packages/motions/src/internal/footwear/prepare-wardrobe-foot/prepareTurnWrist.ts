@@ -34,7 +34,9 @@ export function prepareTurnWrist(
     return (time: number) => from.turn + short * share((time - from.time) * rate);
   });
   return (wrist, time) => {
-    if (time <= keys[0]!.time || keys[keys.length - 1]!.time <= time) return wrist;
+    if (time <= keys[0]!.time || keys[keys.length -
+      1]!.time <= time)
+      return wrist;
     const rotation = AutoMovieCoreQuaternion.multiply(
       wrist.rotation,
       turn(intervals[after(time) - 1]!(time)),

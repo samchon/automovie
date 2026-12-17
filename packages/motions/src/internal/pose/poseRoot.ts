@@ -47,7 +47,9 @@ export function poseRoot<Instant extends string>(
       : { position: ZERO_VECTOR, rotation: IDENTITY };
   // The keys in the world, fixed once.
   const placed: readonly IAutoMovieRigidTransform[] = props.keys.map(
-    (key: IAutoMovieMotionHumanPose.IRootKey<Instant>): IAutoMovieRigidTransform => ({
+    (
+      key: IAutoMovieMotionHumanPose.IRootKey<Instant>,
+    ): IAutoMovieRigidTransform => ({
       position: AutoMovieCoreVector3.add(
         base.position,
         AutoMovieCoreQuaternion.rotateVector(base.rotation, key.root.position),
@@ -101,7 +103,11 @@ export function poseRoot<Instant extends string>(
     ),
   };
   const position: ReturnType<typeof prepareHumanCurveResult> =
-    prepareHumanCurveResult({ type: "vector", keys: keys.position }, context, true);
+    prepareHumanCurveResult(
+      { type: "vector", keys: keys.position },
+      context,
+      true,
+    );
   if (!position.success) return position;
   const rotation: ReturnType<typeof prepareHumanKeyReader> =
     prepareHumanKeyReader({ type: "rotation", keys: keys.rotation }, context);

@@ -9,7 +9,10 @@ import { locateMotionTrajectoryPartitionLeaf } from "./locateMotionTrajectoryPar
  */
 export function prepareMotionTrajectoryPartitionSplit({
   leaves,
-}: IAutoMovieMotionTrajectoryPartition.IPartition): (start: number, maximumStep?: number) => boolean {
+}: IAutoMovieMotionTrajectoryPartition.IPartition): (
+  start: number,
+  maximumStep?: number,
+) => boolean {
   return (start: number, maximumStep?: number): boolean => {
     const index: number = locateMotionTrajectoryPartitionLeaf(leaves, start);
     const leaf: IAutoMovieMotionTrajectoryPartition.ILeaf | undefined =

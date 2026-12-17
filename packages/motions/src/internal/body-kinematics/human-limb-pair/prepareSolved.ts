@@ -151,8 +151,10 @@ export function prepareSolved(
 
   // Each arm's forearm against the other arm's segments alone.
     const bones: IAutoMovieResolvedBones = armBones(both);
-    const independent: boolean = !leftArm.meets(bones) && !rightArm.meets(bones);
-    if (independent && !assessing) return withContactWarnings<IAutoMovieResult.ISuccess<ISolved, IAutoMovieMotionError>>({ success: true, value: { coupled: false, fitted: standing } }, left, right);
+    const independent: boolean = !leftArm.meets(bones) &&
+      !rightArm.meets(bones);
+    if (independent && !assessing)
+      return withContactWarnings<IAutoMovieResult.ISuccess<ISolved, IAutoMovieMotionError>>({ success: true, value: { coupled: false, fitted: standing } }, left, right);
 
   // The arms meet: one still configuration of both, drawn to their fits,
   // each hand on its goal, the two arms' probes clear of each other.
@@ -238,7 +240,9 @@ export function prepareSolved(
     return withContactWarnings<IAutoMovieResult.ISuccess<ISolved, IAutoMovieMotionError>>({ success: true, value: {
       coupled: true,
       problem,
-      finish: (assess?: HumanLimbPairAssessment): IAutoMovieResult<IHumanLimbPairFitted, IAutoMovieMotionError, null> => {
+      finish: (
+        assess?: HumanLimbPairAssessment,
+      ): IAutoMovieResult<IHumanLimbPairFitted, IAutoMovieMotionError, null> => {
         const warnings: IAutoMovieMotionError[] = [];
       // A free elbow swivel can separate a pair with both hands already on
       // their sites. Keep one arm fixed, fit the other around its actual
@@ -256,8 +260,10 @@ export function prepareSolved(
                   tolerance: AutoMovieCoreHingedArmSwivel.RESOLUTION,
                 },
           );
-          if (!checkedFit.success) return withContactWarnings(checkedFit, { warnings });
-          if (checkedFit.warnings !== undefined) warnings.push(...checkedFit.warnings);
+          if (!checkedFit.success)
+            return withContactWarnings(checkedFit, { warnings });
+          if (checkedFit.warnings !== undefined)
+            warnings.push(...checkedFit.warnings);
           const fitted: IAutoMovieSeededChainFit = checkedFit.value;
           const candidate: number[][][] = start.map(
             (frames: number[][], a: number): number[][] =>

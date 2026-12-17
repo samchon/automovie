@@ -47,7 +47,8 @@ export function repairHumanArmTransport(
     velocities: select(rates.velocities, from),
     accelerations: select(rates.accelerations, from),
   });
-  if (answer.evaluation.worst.value > HUMAN_ARM_TRAJECTORY_TOLERANCE) return undefined;
+  if (answer.evaluation.worst.value > HUMAN_ARM_TRAJECTORY_TOLERANCE)
+    return undefined;
   // Knot clearance alone does not certify a moving obstacle between knots.
   const played: number[][][] = prepareReadHumanArmKnots(knots.times, local.times)(
     answer.x,

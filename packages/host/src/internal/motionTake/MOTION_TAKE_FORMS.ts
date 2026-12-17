@@ -1,4 +1,3 @@
-
 /**
  * The forms `automovie motion-take` admits, one per mode: `save` requires the
  * output second and takes an optional entry and side, while `open` and

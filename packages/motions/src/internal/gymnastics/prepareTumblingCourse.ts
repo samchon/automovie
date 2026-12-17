@@ -10,8 +10,8 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanFoot } from "../../primitives/human/authoring/foot/AutoMovieMotionHumanFoot";
-import { AutoMovieMotionHumanPhases } from "../../primitives/human/authoring/timing/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanPose } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanPose";
+import { AutoMovieMotionHumanPhases } from "../../primitives/human/authoring/timing/AutoMovieMotionHumanPhases";
 import { admitHumanEntryPlanted } from "../action-entry/admitHumanEntryPlanted";
 import { prepareHumanSupportedAction } from "../base/prepareHumanSupportedAction";
 import { admitHumanNumericRange } from "../human-refusal-diagnostics/admitHumanNumericRange";
@@ -139,7 +139,9 @@ export function prepareTumblingCourse(
         contacts,
         flights,
         keys: beats.map(
-          ([time, { posture }]: typeof beats[number]): IAutoMovieMotionHumanBase.ISupportKey<Cue> => ({
+          (
+            [time, { posture }]: typeof beats[number],
+          ): IAutoMovieMotionHumanBase.ISupportKey<Cue> => ({
             time,
             posture,
           }),

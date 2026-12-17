@@ -147,7 +147,8 @@ export function compile(
         (lane: ILaneSpan): IMotionKeyFraction =>
           scaleMotionKeyFraction(lane.rates[2]!, 3n, 8n),
       );
-      peak = sqrtMotionKeyFraction(dotMotionKeyFractions(midpoint, midpoint), 0);
+      peak =
+        sqrtMotionKeyFraction(dotMotionKeyFractions(midpoint, midpoint), 0);
     } else if (estimatePeak)
       peak = hermitePeak(
         compiled.map((lane: ILaneSpan, axis: number): IHermiteRate =>

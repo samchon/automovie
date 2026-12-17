@@ -10,16 +10,16 @@ import { readSubjectPoseFromHeading } from "../../internal/camera-inspection/rea
 import { updateSubjectComparisonCamera } from "../../internal/camera-inspection/updateSubjectComparisonCamera";
 import { viewerNamedViewpoints } from "../../internal/camera-inspection/viewerNamedViewpoints";
 import { viewerTurntableViewpoints } from "../../internal/camera-inspection/viewerTurntableViewpoints";
-import type { IAutoMovieRenderUpdateComparisonCameraProps } from "./IAutoMovieRenderUpdateComparisonCameraProps";
+import type { IAutoMovieRenderViewerSubjectPose } from "../skeletal/IAutoMovieRenderViewerSubjectPose";
 import type { IAutoMovieRenderViewerSnapshot } from "../viewer/IAutoMovieRenderViewerSnapshot";
 import type { IAutoMovieRenderViewerSnapshotOptions } from "../viewer/IAutoMovieRenderViewerSnapshotOptions";
 import type { IAutoMovieRenderViewerSnapshotRenderer } from "../viewer/IAutoMovieRenderViewerSnapshotRenderer";
 import type { IAutoMovieRenderViewerSubject } from "../viewer/IAutoMovieRenderViewerSubject";
 import type { IAutoMovieRenderViewerSubjectLens } from "../viewer/IAutoMovieRenderViewerSubjectLens";
-import type { IAutoMovieRenderViewerSubjectPose } from "../skeletal/IAutoMovieRenderViewerSubjectPose";
 import type { IAutoMovieRenderViewerSubjectView } from "../viewer/IAutoMovieRenderViewerSubjectView";
 import type { IAutoMovieRenderViewerSubjectViewRequest } from "../viewer/IAutoMovieRenderViewerSubjectViewRequest";
 import type { IAutoMovieRenderViewerTurntableOptions } from "../viewer/IAutoMovieRenderViewerTurntableOptions";
+import type { IAutoMovieRenderUpdateComparisonCameraProps } from "./IAutoMovieRenderUpdateComparisonCameraProps";
 import type { IAutoMovieRenderViewerViewpoint } from "./IAutoMovieRenderViewerViewpoint";
 
 /** Public operations for Auto Movie Render Subject Viewpoint. */

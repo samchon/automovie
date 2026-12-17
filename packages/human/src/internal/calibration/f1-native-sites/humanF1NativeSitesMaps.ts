@@ -1,7 +1,7 @@
-import type { AutoMovieHumanF1NativeSites } from "../../native-body/f1/AutoMovieHumanF1NativeSites";
-import "../../native-body/f1/AutoMovieHumanF1Placing";
 import type { AutoMovieHumanPathRuns } from "../../../generation/body/surface/AutoMovieHumanPathRuns";
 import { humanPathRunsSmooth } from "../../kinematics/path-runs/humanPathRunsSmooth";
+import type { AutoMovieHumanF1NativeSites } from "../../native-body/f1/AutoMovieHumanF1NativeSites";
+import "../../native-body/f1/AutoMovieHumanF1Placing";
 import { humanF1NativeSitesRuns } from "./humanF1NativeSitesRuns";
 
 /**
@@ -11,11 +11,16 @@ import { humanF1NativeSitesRuns } from "./humanF1NativeSitesRuns";
  * with it keeps its own continuity. A station inside a window is carried by the blended map; outside the windows by its run's ratio. A
  * person whose run ends are the reference's numbers gets the shared identity, which returns its input bit for bit.
  */
-export function humanF1NativeSitesMaps(reference: AutoMovieHumanF1NativeSites.ISites, person: AutoMovieHumanF1NativeSites.IInput): Record<keyof AutoMovieHumanF1NativeSites.ISites["runs"], AutoMovieHumanPathRuns.IMap> {
+export function humanF1NativeSitesMaps(
+  reference: AutoMovieHumanF1NativeSites.ISites,
+  person: AutoMovieHumanF1NativeSites.IInput,
+): Record<keyof AutoMovieHumanF1NativeSites.ISites["runs"], AutoMovieHumanPathRuns.IMap> {
   const own: AutoMovieHumanF1NativeSites.ISites["runs"] = humanF1NativeSitesRuns(
     person,
   );
-  function map(path: keyof AutoMovieHumanF1NativeSites.ISites["runs"]): AutoMovieHumanPathRuns.IMap {
+  function map(
+    path: keyof AutoMovieHumanF1NativeSites.ISites["runs"],
+  ): AutoMovieHumanPathRuns.IMap {
     return humanPathRunsSmooth(
       reference.runs[path],
       own[path],

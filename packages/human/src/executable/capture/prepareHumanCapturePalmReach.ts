@@ -19,8 +19,8 @@ import * as THREE from "three";
 
 import { humanHandJointsFrameOf } from "../../internal/hand/hand-joints/humanHandJointsFrameOf";
 import { captureJointPose } from "./captureJointPose";
-import { humanCaptureSkinIntersection } from "./humanCaptureSkinIntersection";
 import { fitHumanCaptureCheek } from "./fitHumanCaptureCheek";
+import { humanCaptureSkinIntersection } from "./humanCaptureSkinIntersection";
 
 /**
  * Place the right palm on the subject's cheek or opposite chest. As in
@@ -152,7 +152,15 @@ export function prepareHumanCapturePalmReach(
       basis(direction, normal.negate()).multiply(inverse),
     );
     const digits: IAutoMovieJointPose[] = face
-      ? fitHumanCaptureCheek(prepared, topology, clamp, wrist.clone().add(palm), palmar, rotation, target)
+      ? fitHumanCaptureCheek(
+          prepared,
+          topology,
+          clamp,
+          wrist.clone().add(palm),
+          palmar,
+          rotation,
+          target,
+        )
       : [];
     const goal: THREE.Vector3 = target.clone().sub(
       palm.clone().applyQuaternion(rotation),

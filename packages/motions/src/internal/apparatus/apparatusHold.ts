@@ -9,8 +9,8 @@ import type { AutoMovieMotionHumanApparatus } from "../../templates/activity/exe
 import { admitHumanNumericRange } from "../human-refusal-diagnostics/admitHumanNumericRange";
 import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import type { ISupport } from "./ISupport";
-import { prepareHold } from "./prepareHold";
 import { SUPPORT } from "./SUPPORT";
+import { prepareHold } from "./prepareHold";
 
 /**
  * Settle onto two fixed gymnastics contacts and retain them.
@@ -72,29 +72,31 @@ export function apparatusHold(
   return withContactWarnings(
     prepareHold(context, {
       clocks: [phases],
-      operands: [{
-        type: "hang",
-        props: {
-          stances: [
-            {
-              time: "supported",
-              holds: [
-                {
-                  effector: { type: support.effector, side: "left" },
-                  target: left,
-                  kind: support.kind,
-                },
-                {
-                  effector: { type: support.effector, side: "right" },
-                  target: right,
-                  kind: support.kind,
-                },
-              ],
-              ...(prefer === undefined ? {} : { prefer }),
-            },
-          ],
+      operands: [
+        {
+          type: "hang",
+          props: {
+            stances: [
+              {
+                time: "supported",
+                holds: [
+                  {
+                    effector: { type: support.effector, side: "left" },
+                    target: left,
+                    kind: support.kind,
+                  },
+                  {
+                    effector: { type: support.effector, side: "right" },
+                    target: right,
+                    kind: support.kind,
+                  },
+                ],
+                ...(prefer === undefined ? {} : { prefer }),
+              },
+            ],
+          },
         },
-      }],
+      ],
       interrupts: support.interrupts,
     }),
     admitted,

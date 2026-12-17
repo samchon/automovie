@@ -33,7 +33,9 @@ export function prepareClipSequenceSelections<Candidate extends ITimedClipCandid
   clocks = undefined;
   return { select, shared: shared !== 0 };
 
-  function bindSchedule(ordered: readonly Candidate[]): IClipStartSchedule<Candidate> {
+  function bindSchedule(
+    ordered: readonly Candidate[],
+  ): IClipStartSchedule<Candidate> {
     const lengths: Map<number, Map<number, IClipStartFamily<Candidate>>> =
       (clocks ??= new Map());
     let starts: Map<number, IClipStartFamily<Candidate>> | undefined =
@@ -78,7 +80,9 @@ export function prepareClipSequenceSelections<Candidate extends ITimedClipCandid
     return share(family);
   }
 
-  function share(schedule: IClipStartSchedule<Candidate>): IClipStartSchedule<Candidate> {
+  function share(
+    schedule: IClipStartSchedule<Candidate>,
+  ): IClipStartSchedule<Candidate> {
     if (!schedule.shared) {
       // AnimationAction evaluates its start before sampling all its tracks
       // (Three.js 7817146e973c, MIT, src/animation/AnimationAction.js).

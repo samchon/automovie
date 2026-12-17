@@ -58,7 +58,10 @@ export function footPattern<Instant extends string>(
   );
   const depth: Record<AutoMovieHumanSide, number> = { left: 0, right: 0 };
   const steps: IAutoMovieMotionHumanBase.IFootfall<Instant>[] = props.windows.map(
-    (window: IAutoMovieMotionHumanFoot.IPatternWindow<Instant>, index: number): IAutoMovieMotionHumanBase.IFootfall<Instant> => {
+    (
+      window: IAutoMovieMotionHumanFoot.IPatternWindow<Instant>,
+      index: number,
+    ): IAutoMovieMotionHumanBase.IFootfall<Instant> => {
       const row: number = index % cycle.length;
       const step: IFootPatternStep = cycle[row]!;
       const forward: number = used[row]![2];

@@ -65,7 +65,8 @@ export function localFormationPoint(
     );
   }
   const radius: number =
-    Math.sqrt(seededValue(formation.seed, layout.seed, slot, 0)) * layout.radius;
+    Math.sqrt(seededValue(formation.seed, layout.seed, slot, 0)) *
+      layout.radius;
   const angle: number =
     seededValue(formation.seed, layout.seed, slot, 1) * Math.PI * 2;
   return {

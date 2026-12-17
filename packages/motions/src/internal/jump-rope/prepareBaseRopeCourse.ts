@@ -24,9 +24,9 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanDefaults } from "../../primitives/human/authoring/variation/AutoMovieMotionHumanDefaults";
 import { AutoMovieMotionHumanEntry } from "../../primitives/human/authoring/navigation/AutoMovieMotionHumanEntry";
 import { AutoMovieMotionHumanFrame } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanFrame";
+import { AutoMovieMotionHumanDefaults } from "../../primitives/human/authoring/variation/AutoMovieMotionHumanDefaults";
 import { AutoMovieMotionHumanObject } from "../../primitives/human/perform/AutoMovieMotionHumanObject";
 import { admitHumanEntryFreeHand } from "../action-entry/admitHumanEntryFreeHand";
 import type { IHumanPlan } from "../action-preparation/IHumanPlan";
@@ -83,7 +83,13 @@ export function prepareBaseRopeCourse(
   const length: number = Math.abs(
     (bar?.length ?? 0) * (bar?.frame.scale.x ?? 1),
   );
-  if (reader === undefined || entity === undefined || length <= 0 || reader.prop.fixed !== true || reader.prop.soft !== undefined)
+  if (
+    reader === undefined ||
+    entity === undefined ||
+    length <= 0 ||
+    reader.prop.fixed !== true ||
+    reader.prop.soft !== undefined
+  )
     return ropeCourseRefusal(action, "affordance", "route.line", route.line, "a climb bears on a rigid fixture's bar", "name a rigid vertical rope or pole bar");
   const { prop } = reader;
   const velocity: IAutoMovieVector3 | undefined = prop.motion?.velocity;
@@ -122,7 +128,10 @@ export function prepareBaseRopeCourse(
     rotation,
     FORWARD,
   );
-  if (axis.y < Math.cos(AutoMovieCoreFilmTolerance.REFINEMENT_ANGLE * AutoMovieCoreQuaternion.DEG2RAD))
+  if (
+    axis.y <
+    Math.cos(AutoMovieCoreFilmTolerance.REFINEMENT_ANGLE * AutoMovieCoreQuaternion.DEG2RAD)
+  )
     return withContactWarnings(ropeCourseRefusal(action, "affordance", "route.line", route.line, "the named bar is not vertical", "turn the bar's length axis vertically"), placed);
   const normal: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
     rotation,
@@ -153,7 +162,9 @@ export function prepareBaseRopeCourse(
     context,
     { key: "rope.beat" },
   );
-  const upper: number = opening.position.y + body.measure.shoulderHeight + arm / 2;
+  const upper: number = opening.position.y +
+    body.measure.shoulderHeight +
+    arm / 2;
   const spacing: number = step.value * arm;
   const heights: Record<AutoMovieHumanSide, number> = {
     left: upper - spacing,
@@ -167,11 +178,15 @@ export function prepareBaseRopeCourse(
         admitHumanEntryFreeHand(context, { side, axis: "hands" });
       if (!free.success) return withContactWarnings(free, placed, preparedHold);
     } else {
-      if (!entered(side, onLine)) return withContactWarnings(refuseEntryHold(`${side}Hand`), placed, preparedHold);
+      if (!entered(side, onLine))
+        return withContactWarnings(refuseEntryHold(`${side}Hand`), placed, preparedHold);
       const grip: IAutoMovieVector3 = AutoMovieMotionHumanObject.prepareGrip(body, { side })(
         posed,
       ).position;
-      if (AutoMovieCoreVector3.distance(grip, atHeight(grip.y)) > AutoMovieCoreFilmTolerance.SITE)
+      if (
+        AutoMovieCoreVector3.distance(grip, atHeight(grip.y)) >
+        AutoMovieCoreFilmTolerance.SITE
+      )
         return withContactWarnings(ropeCourseRefusal(context, "reach", "route.line", grip, "the displayed entry grip misses the line", "enter holding this rope before changing stations"), placed, preparedHold);
       heights[side] = grip.y;
     }
@@ -204,12 +219,15 @@ export function prepareBaseRopeCourse(
       { key: "rope.split" },
     );
     defaults.push(lock.use, split.use);
-    const level: number = (paired ? low : upper - spacing) - lock.value * body.measure.hipHeight;
+    const level: number = (paired ? low : upper - spacing) -
+      lock.value * body.measure.hipHeight;
     const lateral: IAutoMovieVector3 = humanFrameForward(
       entry.posture.yaw + 90,
     );
-    feet.left = AutoMovieCoreVector3.addScaled(atHeight(level), lateral, split.value);
-    feet.right = AutoMovieCoreVector3.addScaled(atHeight(level), lateral, -split.value);
+    feet.left =
+      AutoMovieCoreVector3.addScaled(atHeight(level), lateral, split.value);
+    feet.right =
+      AutoMovieCoreVector3.addScaled(atHeight(level), lateral, -split.value);
   } else {
     for (const part of ["leftFoot", "rightFoot"] as const) {
       const contact: IAutoMovieMotionHumanEntryState.ISupport | null =
@@ -220,11 +238,17 @@ export function prepareBaseRopeCourse(
     const middle: IAutoMovieVector3 = AutoMovieCoreVector3.prepareLerp(feet.left, feet.right)(
       0.5,
     );
-    if (AutoMovieCoreVector3.distance(middle, atHeight(middle.y)) > AutoMovieCoreFilmTolerance.SITE)
+    if (
+      AutoMovieCoreVector3.distance(middle, atHeight(middle.y)) >
+      AutoMovieCoreFilmTolerance.SITE
+    )
       return withContactWarnings(ropeCourseRefusal(action, "reach", "route.feet", middle, "the displayed feet do not straddle the line", "enter with a seated foot lock on this rope"), placed, preparedHold);
   }
   const lowest: number = Math.min(low, feet.left.y, feet.right.y);
-  if (lowest + Math.min(0, rise) < minimum || high + Math.max(0, rise) > maximum)
+  if (
+    lowest + Math.min(0, rise) < minimum ||
+    high + Math.max(0, rise) > maximum
+  )
     return withContactWarnings(refuseHumanMotion({
       kind: "reach", axis: "route.rise", value: rise,
       feasible: { kind: "range", minimum: minimum - lowest, maximum: maximum - high, unit: "m" },
@@ -250,7 +274,10 @@ export function prepareBaseRopeCourse(
     right: hand("right", heights.right),
   };
   const stops: IStep[] = [];
-  const lockAt = (side: AutoMovieHumanSide, shift: number): IAutoMovieMotionHumanBase.IHold => ({
+  const lockAt = (
+    side: AutoMovieHumanSide,
+    shift: number,
+  ): IAutoMovieMotionHumanBase.IHold => ({
     effector: { type: "foot", side },
     target: held.at(
       AutoMovieCoreVector3.addScaled(feet[side], axis, shift / axis.y),
@@ -280,7 +307,8 @@ export function prepareBaseRopeCourse(
   if (paired) {
     const planned: ReturnType<typeof prepareBaseRopeStations> =
       prepareBaseRopeStations(high, high - low, rise);
-    if (!planned.success) return withContactWarnings(planned, placed, preparedHold);
+    if (!planned.success)
+      return withContactWarnings(planned, placed, preparedHold);
     stations = planned.value.map(
       ({ side, height }: IBaseRopeStation): IBaseRopeStation => ({
         side: side === "right" ? leading : trailing,
@@ -309,7 +337,8 @@ export function prepareBaseRopeCourse(
       (on) => grips[on],
     );
     add(`hand${stops.length}`, [...holding, ...locked], climbing);
-    if (!lockBeforeGrip) shiftLock((paired ? Math.min(heights.left, heights.right) : height) - low);
+    if (!lockBeforeGrip)
+      shiftLock((paired ? Math.min(heights.left, heights.right) : height) - low);
   }
   const timed: ReturnType<typeof ropeHoldsClock> =
     ropeHoldsClock(context, oneFootAtATime(stops), undefined);
@@ -317,7 +346,8 @@ export function prepareBaseRopeCourse(
   const clock: IClock = timed.value;
   const through: boolean = velocity !== undefined || (reader.restsThrough?.(context.offset + (horizon ?? clock.phases.end)) ??
     (reader.prop.motion === undefined && reader.prop.point === undefined && reader.prop.poseAt === undefined &&
-      reader.prop.tracks === undefined && (reader.prop.articulate === undefined || reader.prop.hasArticulations === false)));
+      reader.prop.tracks === undefined && (reader.prop.articulate === undefined ||
+        reader.prop.hasArticulations === false)));
   if (!through)
     return withContactWarnings(ropeCourseRefusal(action, "affordance", "route.line", route.line, "the line must remain stationary over the entire climb", "keep this bar fixed until the course ends"), placed, preparedHold, timed);
   const clearance: IAutoMovieMotionHumanDefault.INumbered = AutoMovieMotionHumanDefaults.number(
@@ -360,14 +390,21 @@ export function prepareBaseRopeCourse(
   };
   return { ...prepared, value };
 
-  function hand(side: AutoMovieHumanSide, height: number): IAutoMovieMotionHumanBase.IHold {
+  function hand(
+    side: AutoMovieHumanSide,
+    height: number,
+  ): IAutoMovieMotionHumanBase.IHold {
     return {
       effector: { type: "hand", side },
       target: held.at(atHeight(height), normal),
     };
   }
 
-  function add(time: string, holds: readonly IAutoMovieMotionHumanBase.IHold[], prefer?: IAutoMovieMotionHumanLieDown.IPose): void {
+  function add(
+    time: string,
+    holds: readonly IAutoMovieMotionHumanBase.IHold[],
+    prefer?: IAutoMovieMotionHumanLieDown.IPose,
+  ): void {
     stops.push({
       stance: { time, holds, ...(prefer === undefined ? {} : { prefer }) },
       duration: beat.value,
@@ -385,11 +422,17 @@ export function prepareBaseRopeCourse(
     );
   }
 
-  function onLine(support: IAutoMovieMotionHumanContactWindowPropSupport): boolean {
-    return support.subject === entity && (support.affordance === site || support.point === site);
+  function onLine(
+    support: IAutoMovieMotionHumanContactWindowPropSupport,
+  ): boolean {
+    return support.subject === entity &&
+      (support.affordance === site ||
+      support.point === site);
   }
 
-  function refuseEntryHold(part: IAutoMovieMotionHumanContactWindow["part"]): IAutoMovieResult.IFailure<null, IAutoMovieMotionError> {
+  function refuseEntryHold(
+    part: IAutoMovieMotionHumanContactWindow["part"],
+  ): IAutoMovieResult.IFailure<null, IAutoMovieMotionError> {
     return ropeCourseRefusal(
       context,
       "base",

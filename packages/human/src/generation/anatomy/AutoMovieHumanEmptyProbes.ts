@@ -90,7 +90,9 @@ export namespace AutoMovieHumanEmptyProbes {
     /** Also probe the reflection across the median plane. */
     readonly mirrored: boolean;
     /** Evaluate the same cutter that the host construction subtracts. */
-    readonly cut: (family: IAutoMovieHumanConicLoft.IFamily) => IAutoMovieHumanConicLoft.IFamily;
+    readonly cut: (
+      family: IAutoMovieHumanConicLoft.IFamily,
+    ) => IAutoMovieHumanConicLoft.IFamily;
   }
 
   /**

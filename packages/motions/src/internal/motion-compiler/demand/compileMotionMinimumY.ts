@@ -1,5 +1,8 @@
 import { AutoMovieCoreQuaternion } from "@automovie/core";
-import type { IAutoMovieQuaternion, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieQuaternion,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 /**
  * Project a cloud of local points onto the vertical axis of a materialized

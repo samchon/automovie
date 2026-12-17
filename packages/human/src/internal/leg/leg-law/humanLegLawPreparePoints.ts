@@ -20,7 +20,10 @@ import { humanLegLawPrepareBare } from "./humanLegLawPrepareBare";
  */
 export function humanLegLawPreparePoints(
   family: IAutoMovieHumanLegLaw.IFamily,
-): (s: number, frame: IAutoMovieHumanLegAxis.IFrame | null) => AutoMovieVector3Tuple[] {
+): (
+  s: number,
+  frame: IAutoMovieHumanLegAxis.IFrame | null,
+) => AutoMovieVector3Tuple[] {
   const bare = humanLegLawPrepareBare(family);
   const smooth: (ratio: number) => number =
     AutoMovieCoreEnvelope.prepareSmooth();

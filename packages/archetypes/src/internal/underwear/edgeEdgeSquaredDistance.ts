@@ -86,6 +86,11 @@ export function edgeEdgeSquaredDistance(x: ArrayLike<number>): number {
   }
   if (first >= 0) return pointLineSquaredDistance(x, first, 6, 9);
   if (second >= 0) return pointLineSquaredDistance(x, second, 0, 3);
-  const height: number = (x[6]! - x[0]!) * nx + (x[7]! - x[1]!) * ny + (x[8]! - x[2]!) * nz;
+  const height: number = (x[6]! -
+    x[0]!) * nx +
+    (x[7]! -
+    x[1]!) * ny +
+    (x[8]! -
+    x[2]!) * nz;
   return height * height / sine;
 }

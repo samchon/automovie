@@ -1,10 +1,10 @@
 import type { AutoMovieHumanSide } from "../../../human/anatomy/AutoMovieHumanSide";
 import type { IAutoMovieMotionFrameTarget } from "../../frame/IAutoMovieMotionFrameTarget";
+import type { IAutoMovieMotionManner } from "../../profile/IAutoMovieMotionManner";
+import type { IAutoMovieMotionHumanHeldUse } from "../templates/interaction/IAutoMovieMotionHumanHeldUse";
 import type { IAutoMovieMotionHumanHandToFaceHold } from "./IAutoMovieMotionHumanHandToFaceHold";
 import type { IAutoMovieMotionHumanHandToFaceRows } from "./IAutoMovieMotionHumanHandToFaceRows";
 import type { IAutoMovieMotionHumanHandToFaceTask } from "./IAutoMovieMotionHumanHandToFaceTask";
-import type { IAutoMovieMotionHumanHeldUse } from "../templates/interaction/IAutoMovieMotionHumanHeldUse";
-import type { IAutoMovieMotionManner } from "../../profile/IAutoMovieMotionManner";
 
 /**
  * A hand-to-face task of daily living while standing: drinking, sipping, eating

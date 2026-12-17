@@ -6,5 +6,8 @@ import type { IMotionActionRequests } from "./IMotionActionRequests";
 export function requestSnowGlide(
   context: IMotionActionRequests["snowGlide"][0],
 ): ReturnType<typeof planSnowGlide> {
-  return planSnowGlide({ ...context, params: normalizeSnowGlide(context.params) });
+  return planSnowGlide({
+    ...context,
+    params: normalizeSnowGlide(context.params),
+  });
 }

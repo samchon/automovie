@@ -37,13 +37,15 @@ export function createHobble(
 ): AutoMovieArchetype.IConstruction<never, never> {
   const errors: IAutoMovieArchetypeError[] = [];
   const validCannon = Number.isFinite(cannon) && cannon > 0;
-  if (!validCannon) errors.push(refuseEquipmentLength("hobble", "cannon", cannon, 0));
+  if (!validCannon)
+    errors.push(refuseEquipmentLength("hobble", "cannon", cannon, 0));
   const ring = validCannon ? cannon + EQUINE_HOBBLE_CUFF.thickness : 0;
   const minimum = 2 * ring;
   const strap: number | undefined = params?.strap;
   if (strap === undefined || !Number.isFinite(strap) || strap <= minimum)
     errors.push(refuseEquipmentLength("hobble", "strap", strap, minimum));
-  if (strap === undefined || errors.length > 0) return refusedArchetypeConstruction(errors);
+  if (strap === undefined || errors.length > 0)
+    return refusedArchetypeConstruction(errors);
   const draw: AutoMovieArchetypeDrawSession<never> =
     new AutoMovieArchetypeDrawSession<never>("hobble", {}, undefined, {});
   const builder: AutoMovieArchetypeBuilder<never, never> =

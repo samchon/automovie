@@ -21,8 +21,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanDefaults } from "../../primitives/human/authoring/variation/AutoMovieMotionHumanDefaults";
 import { AutoMovieMotionHumanHandFrame } from "../../primitives/human/authoring/hand/AutoMovieMotionHumanHandFrame";
+import { AutoMovieMotionHumanDefaults } from "../../primitives/human/authoring/variation/AutoMovieMotionHumanDefaults";
 import { AutoMovieMotionHumanEvaluator } from "../../primitives/human/perform/AutoMovieMotionHumanEvaluator";
 import { AutoMovieMotionHumanPosture } from "../../primitives/human/posture/AutoMovieMotionHumanPosture";
 import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
@@ -93,7 +93,9 @@ export function prepareHumanHandFasten<Instant extends string>(
   const lower: AutoMovieHumanoidBone = `${side}LowerArm`;
   const upper: AutoMovieHumanoidBone = `${side}UpperArm`;
   const arm: readonly AutoMovieHumanoidBone[] = [hand, lower, upper];
-  if (arm.some((bone: AutoMovieHumanoidBone): boolean => !context.body.topology.reachableBones.includes(bone)))
+  if (
+    arm.some((bone: AutoMovieHumanoidBone): boolean => !context.body.topology.reachableBones.includes(bone))
+  )
     return refuseHumanMotion({
       kind: "reach",
       axis: "fastener",
@@ -163,7 +165,8 @@ export function prepareHumanHandFasten<Instant extends string>(
       context.offset + at,
     ),
   );
-  if (!grasped.success) return withContactWarnings(grasped, opened, rotated, bound);
+  if (!grasped.success)
+    return withContactWarnings(grasped, opened, rotated, bound);
   const pinch: IAutoMovieMotionHumanHand.IPinched = grasped.value;
   const warnings: IAutoMovieMotionError[] = [
     ...(opened.warnings ?? []),
@@ -210,7 +213,8 @@ export function prepareHumanHandFasten<Instant extends string>(
     const bones: IAutoMovieResolvedBones = time === start
       ? startBones
       : bonesOf(base);
-    const shown: IAutoMovieRigidTransform = target ?? AutoMovieCoreRigidTransform.bone(bones[AutoMovieCoreBoneIndex[hand]]!);
+    const shown: IAutoMovieRigidTransform = target ??
+      AutoMovieCoreRigidTransform.bone(bones[AutoMovieCoreBoneIndex[hand]]!);
     const shoulder: IAutoMovieVector3 = bones[AutoMovieCoreBoneIndex[upper]]!.worldPosition;
     if (target !== undefined) {
       const distance: number = AutoMovieCoreVector3.distance(
@@ -419,7 +423,16 @@ export function prepareHumanHandFasten<Instant extends string>(
   });
   // A moving base or a second bracing hand needs its own composed reader.
   const part = grip?.success && !context.beneath?.length && props.steady === undefined
-    ? repairPinchTransport(context.body, side, opened.value, display, laid, stroke.value, at, until)
+    ? repairPinchTransport(
+        context.body,
+        side,
+        opened.value,
+        display,
+        laid,
+        stroke.value,
+        at,
+        until,
+      )
     : laid;
   const read: ReturnType<typeof AutoMovieMotionHumanEvaluator.prepareRead> =
     AutoMovieMotionHumanEvaluator.prepareRead(context.body, {
@@ -451,7 +464,8 @@ export function prepareHumanHandFasten<Instant extends string>(
           },
         ];
     const shown: IAutoMoviePose = display(read(time, inputs, undefined, base));
-    const thumbPoint: IAutoMovieVector3 = frame?.position ?? AutoMovieCoreVector3.addScaled(geometry.thumb, geometry.delta, share);
+    const thumbPoint: IAutoMovieVector3 = frame?.position ??
+      AutoMovieCoreVector3.addScaled(geometry.thumb, geometry.delta, share);
     const indexPoint: IAutoMovieVector3 = frame === undefined
       ? AutoMovieCoreVector3.addScaled(geometry.index, geometry.delta, share)
       : AutoMovieCoreRigidTransform.preparePoint(frame)(turning!.indexLocal);

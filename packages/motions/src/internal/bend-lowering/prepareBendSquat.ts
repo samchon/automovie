@@ -162,7 +162,9 @@ export function prepareBendSquat(
   })(wrist(nominal));
   const lean: number = Math.atan2(-local.x, -local.y) / RADIANS;
   const turn: number =
-    (Math.atan2(local.z, Math.abs(local.x)) / RADIANS) * (side === "left" ? -1 : 1);
+    (Math.atan2(local.z, Math.abs(local.x)) /
+      RADIANS) *
+      (side === "left" ? -1 : 1);
   const initial: Angles = [
     knee,
     strategy === "squat" ? hi[1] : BEND_LOWER_ANKLE,
@@ -409,7 +411,10 @@ export function prepareBendSquat(
       ((q[1]! + BEND_LOWER_HEEL[strategy]) * RADIANS - startShank) * ratio;
     const thigh =
       startThigh +
-      ((q[0]! - q[1]! - BEND_LOWER_HEEL[strategy]) * RADIANS - startThigh) * ratio;
+      ((q[0]! -
+        q[1]! -
+        BEND_LOWER_HEEL[strategy]) * RADIANS -
+        startThigh) * ratio;
     const aim = prepareHumanFramePoint({
       origin: currentAnkle,
       yaw: p.yaw,

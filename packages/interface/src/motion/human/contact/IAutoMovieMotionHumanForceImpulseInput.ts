@@ -1,5 +1,5 @@
-import type { IAutoMovieHumanForceSite } from "./IAutoMovieHumanForceSite";
 import type { IAutoMovieMotionHumanImpulse } from "../templates/interaction/IAutoMovieMotionHumanImpulse";
+import type { IAutoMovieHumanForceSite } from "./IAutoMovieHumanForceSite";
 
 /** An impulse as authored, its site in any accepted form. */
 export interface IAutoMovieMotionHumanForceImpulseInput extends Omit<

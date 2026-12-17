@@ -1,6 +1,6 @@
-import { createHumanRangeRefusal } from "./createHumanRangeRefusal";
-import { createHumanMotionAbort } from "./createHumanMotionAbort";
 import type { HumanMotionAbort } from "./HumanMotionAbort";
+import { createHumanMotionAbort } from "./createHumanMotionAbort";
+import { createHumanRangeRefusal } from "./createHumanRangeRefusal";
 
 /** Describe a rejected count as an integer range with no upper bound. */
 export function createHumanCountRefusal(

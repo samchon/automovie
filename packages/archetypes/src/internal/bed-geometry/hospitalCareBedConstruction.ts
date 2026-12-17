@@ -19,7 +19,10 @@ import { sidesCareBedConstruction } from "./sidesCareBedConstruction";
  * @param builder The builder to fill.
  * @param d The drawn dimensions.
  */
-export function hospitalCareBedConstruction(builder: CareBedConstructionBuilder, d: CareBedConstructionDrawn): void {
+export function hospitalCareBedConstruction(
+  builder: CareBedConstructionBuilder,
+  d: CareBedConstructionDrawn,
+): void {
   const width: number = d.width!;
   const length: number = d.length!;
   const litter: number = d.litter!;

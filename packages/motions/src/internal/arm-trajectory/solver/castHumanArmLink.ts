@@ -18,9 +18,13 @@ export function castHumanArmLink(
   through: number,
   whole?: readonly AutoMovieCorePhysicsGjkTypes.ISolid[],
 ): AutoMovieCorePhysicsGjkTypes.ISolid[] {
-  const first: readonly AutoMovieCorePhysicsGjkTypes.ISolid[] = steps[from] ?? [];
+  const first: readonly AutoMovieCorePhysicsGjkTypes.ISolid[] = steps[from] ??
+    [];
   return first.map(
-    (solid: AutoMovieCorePhysicsGjkTypes.ISolid, i: number): AutoMovieCorePhysicsGjkTypes.ISolid => {
+    (
+      solid: AutoMovieCorePhysicsGjkTypes.ISolid,
+      i: number,
+    ): AutoMovieCorePhysicsGjkTypes.ISolid => {
       if (whole !== undefined) {
         const width: number = solid.points.length;
         return {

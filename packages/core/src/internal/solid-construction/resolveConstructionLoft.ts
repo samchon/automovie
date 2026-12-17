@@ -1,4 +1,7 @@
-import type { IAutoMovieViewLoft, IAutoMovieViewPart } from "@automovie/interface";
+import type {
+  IAutoMovieViewLoft,
+  IAutoMovieViewPart,
+} from "@automovie/interface";
 
 import { AutoMovieCoreViewLoft } from "../../geometry/loft/AutoMovieCoreViewLoft";
 import type { IRealizationProfiler } from "./IRealizationProfiler";
@@ -22,7 +25,10 @@ export function resolveConstructionLoft(
   if (profiler === undefined) return AutoMovieCoreViewLoft.create(part);
   ++profiler.record.counters.loftsCreated;
   ++profiler.family(name, "leaf").loftsCreated;
-  return profiler.measure("leaf.loft", name, "leaf", (): IAutoMovieViewLoft.IResult =>
-    AutoMovieCoreViewLoft.create(part),
+  return profiler.measure(
+    "leaf.loft",
+    name,
+    "leaf",
+    (): IAutoMovieViewLoft.IResult => AutoMovieCoreViewLoft.create(part),
   );
 }

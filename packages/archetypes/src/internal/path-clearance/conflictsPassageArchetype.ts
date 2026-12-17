@@ -23,7 +23,8 @@ export function conflictsPassageArchetype(
 ): AutoMovieArchetype.IAdmission<AutoMovieArchetypePassage.IConflict[]> {
   const participants: readonly AutoMovieArchetypePassage.IParticipant[] = props.participants;
   if (participants.length === 0) return { success: true, value: [] };
-  const obstacles: readonly AutoMovieArchetypePassage.IObstacle[] = props.obstacles ?? [];
+  const obstacles: readonly AutoMovieArchetypePassage.IObstacle[] = props.obstacles ??
+    [];
   const from: number = props.from ?? 0;
   const to: number =
     props.to ??
@@ -68,14 +69,20 @@ export function conflictsPassageArchetype(
   const placed: IAutoMovieVector3[][][] = times.map(
     (seconds: number): IAutoMovieVector3[][] =>
       participants.map(
-        (participant: AutoMovieArchetypePassage.IParticipant, index: number): IAutoMovieVector3[] =>
+        (
+          participant: AutoMovieArchetypePassage.IParticipant,
+          index: number,
+        ): IAutoMovieVector3[] =>
           placePassageSearch(participant.plan, moving[index]!.points, seconds),
       ),
   );
 
   // Each pair measures from both bodies' placements at a second.
   const pairs: IPair[] = [];
-  participants.forEach((subject: AutoMovieArchetypePassage.IParticipant, i: number): void => {
+  participants.forEach((
+    subject: AutoMovieArchetypePassage.IParticipant,
+    i: number,
+  ): void => {
     for (let j: number = i + 1; j < participants.length; ++j)
       pairs.push({
         subject: subject.id,
@@ -134,7 +141,10 @@ export function conflictsPassageArchetype(
     .flatMap((pair: IPair): AutoMovieArchetypePassage.IConflict[] =>
       scanPassageSearch(pair, times),
     )
-    .sort((a: AutoMovieArchetypePassage.IConflict, b: AutoMovieArchetypePassage.IConflict): number => a.from - b.from);
+    .sort((
+      a: AutoMovieArchetypePassage.IConflict,
+      b: AutoMovieArchetypePassage.IConflict,
+    ): number => a.from - b.from);
   return { success: true, value: conflicts };
 }
 

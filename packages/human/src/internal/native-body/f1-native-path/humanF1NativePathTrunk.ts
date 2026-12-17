@@ -1,9 +1,12 @@
-import type { IAutoMovieHumanConicLoft, IAutoMovieViewAxis } from "@automovie/interface";
+import type {
+  IAutoMovieHumanConicLoft,
+  IAutoMovieViewAxis,
+} from "@automovie/interface";
 
-import type { IAutoMovieHumanF1Placement } from "../f1-contracts/IAutoMovieHumanF1Placement";
 import { humanConicLoftAxis } from "../../conic/conic-loft/humanConicLoftAxis";
 import { humanMaterialPathCreate } from "../../kinematics/material-path/humanMaterialPathCreate";
 import { humanF1TrunkLengthMap } from "../../trunk/f1-trunk-length/humanF1TrunkLengthMap";
+import type { IAutoMovieHumanF1Placement } from "../f1-contracts/IAutoMovieHumanF1Placement";
 
 /**
  * The trunk's path at the person in f1's material stations: the placed straight path read through the trunk's own map
@@ -15,7 +18,10 @@ import { humanF1TrunkLengthMap } from "../../trunk/f1-trunk-length/humanF1TrunkL
  * @param frames The person's segment frames.
  * @returns The path in material stations; the placed path itself at f1's trunk.
  */
-export function humanF1NativePathTrunk(placed: IAutoMovieHumanConicLoft.IFamily, frames: IAutoMovieHumanF1Placement.IFrames): IAutoMovieViewAxis.IAxis {
+export function humanF1NativePathTrunk(
+  placed: IAutoMovieHumanConicLoft.IFamily,
+  frames: IAutoMovieHumanF1Placement.IFrames,
+): IAutoMovieViewAxis.IAxis {
   return humanMaterialPathCreate(
     humanConicLoftAxis(placed),
     humanF1TrunkLengthMap(

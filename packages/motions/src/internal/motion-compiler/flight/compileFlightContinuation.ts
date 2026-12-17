@@ -50,7 +50,8 @@ export function compileFlightContinuation(
     };
   const launch: IFlightLaunch = impact[FLIGHT_CONTACT];
   const approach: number = AutoMovieCoreVector3.dot(
-    AutoMovieCoreVector3.subtract(before.velocity, surface), normal,
+    AutoMovieCoreVector3.subtract(before.velocity, surface),
+    normal,
   );
   if (impact.type === "overlap" || impact.type === "tangent" || !(approach < 0))
     return {
@@ -69,7 +70,8 @@ export function compileFlightContinuation(
 
   const velocity: IAutoMovieVector3 = segment.projectile.velocity;
   const opening: number = AutoMovieCoreVector3.dot(
-    AutoMovieCoreVector3.subtract(velocity, surface), normal,
+    AutoMovieCoreVector3.subtract(velocity, surface),
+    normal,
   );
   const pull: number = -AutoMovieCoreVector3.dot(launch.gravity, normal);
   // The signed separation after the impulse is s * (opening - pull * s / 2).

@@ -23,5 +23,8 @@ export function admitLayerStation(
         `Station ${station} is outside chain ${chain.name}`,
         { path: "$input.station", value: station },
       )
-    : { success: true, value: station < bottom ? bottom : station > top ? top : station };
+    : {
+        success: true,
+        value: station < bottom ? bottom : station > top ? top : station,
+      };
 }

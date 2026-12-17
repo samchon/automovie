@@ -9,13 +9,13 @@ import type {
 
 import type { IHumanContactAccumulator } from "./IHumanContactAccumulator";
 import type { IHumanContactFace } from "./IHumanContactFace";
+import type { IHumanContactFaceEvidence } from "./IHumanContactFaceEvidence";
 import type { IHumanSelfContactMeasurement } from "./IHumanSelfContactMeasurement";
 import type { IHumanSelfContactPair } from "./IHumanSelfContactPair";
-import type { IHumanSelfContactTopology } from "./IHumanSelfContactTopology";
 import type { IHumanSelfContactSurface } from "./IHumanSelfContactSurface";
 import type { IHumanSelfContactSurfaceQuery } from "./IHumanSelfContactSurfaceQuery";
+import type { IHumanSelfContactTopology } from "./IHumanSelfContactTopology";
 import { inspectHumanContactFace } from "./inspectHumanContactFace";
-import type { IHumanContactFaceEvidence } from "./IHumanContactFaceEvidence";
 import { prepareHumanSelfContactDepth } from "./prepareHumanSelfContactDepth";
 
 /**
@@ -129,15 +129,15 @@ export function prepareHumanSelfContactSurface(
     }
 
   const topology: IHumanSelfContactTopology = {
-      indices,
-      triangleRegions,
-      vertexRegions: surface.vertexRegions,
-      representatives,
-      regionalCopies,
-      offsets,
-      corners,
-      regionTriangles,
-    };
+    indices,
+    triangleRegions,
+    vertexRegions: surface.vertexRegions,
+    representatives,
+    regionalCopies,
+    offsets,
+    corners,
+    regionTriangles,
+  };
   const bindDepth: ReturnType<typeof prepareHumanSelfContactDepth> =
     prepareHumanSelfContactDepth(topology);
 
@@ -243,13 +243,19 @@ export function prepareHumanSelfContactSurface(
         )
         .map(
           (pair: IHumanContactAccumulator): IHumanSelfContactPair => {
-            const triangles: number[] = [...pair.crossing].sort((x: number, y: number): number => x - y);
+            const triangles: number[] = [...pair.crossing].sort((
+              x: number,
+              y: number,
+            ): number => x - y);
             return {
               regions: [regions[pair.low]!, regions[pair.high]!],
               crossings: pair.crossings.length / 2,
               crossingArea: sum(triangles),
               ...depthOf(pair.low, pair.high, pair.crossings),
-              contactArea: sum([...pair.touching].sort((x: number, y: number): number => x - y)) / 2,
+              contactArea: sum([...pair.touching].sort((
+                x: number,
+                y: number,
+              ): number => x - y)) / 2,
               triangles,
               witness: pair.witness!,
             };

@@ -10,7 +10,9 @@ import { readHumanArmFrameGrid } from "./readHumanArmFrameGrid";
  * Parameter span: The span, with its knots.
  * Returns: The grid, ascending, from the start to the end.
  */
-export function humanArmTrajectoryGrid(span: IAutoMovieMotionHumanArmPlanned.ISpan): number[] {
+export function humanArmTrajectoryGrid(
+  span: IAutoMovieMotionHumanArmPlanned.ISpan,
+): number[] {
   return readHumanArmFrameGrid(
     span.start,
     ...[span.ready, span.relax, ...(span.knots ?? []), span.end]

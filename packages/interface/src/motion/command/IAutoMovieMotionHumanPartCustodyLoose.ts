@@ -1,7 +1,9 @@
 import type { IAutoMovieMotionHumanCustody } from "../human/custody/IAutoMovieMotionHumanCustody";
 
 /** Release a held prop at the requested speed. */
-export interface IAutoMovieMotionHumanPartCustodyLoose<Instant extends string = string> {
+export interface IAutoMovieMotionHumanPartCustodyLoose<
+  Instant extends string = string,
+> {
   /** Native operation selected by the declaration. */
   readonly type: "custodyLoose";
 

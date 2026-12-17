@@ -1,13 +1,13 @@
+import type { IAutoMovieMotionHumanAuthoring } from "../human/authoring/IAutoMovieMotionHumanAuthoring";
 import type { IAutoMovieMotionHumanBaseFailure } from "./IAutoMovieMotionHumanBaseFailure";
 import type { IAutoMovieMotionHumanEach } from "./IAutoMovieMotionHumanEach";
-import type { IAutoMovieMotionHumanSupportedTiming } from "./IAutoMovieMotionHumanSupportedTiming";
-import type { IAutoMovieMotionHumanStage } from "./IAutoMovieMotionHumanStage";
-import type { IAutoMovieMotionHumanSummaryTiming } from "./IAutoMovieMotionHumanSummaryTiming";
-import type { IAutoMovieMotionHumanAuthoring } from "../human/authoring/IAutoMovieMotionHumanAuthoring";
 import type { IAutoMovieMotionHumanPart } from "./IAutoMovieMotionHumanPart";
 import type { IAutoMovieMotionHumanPartPrepared } from "./IAutoMovieMotionHumanPartPrepared";
 import type { IAutoMovieMotionHumanPreparedTiming } from "./IAutoMovieMotionHumanPreparedTiming";
 import type { IAutoMovieMotionHumanSequenceTiming } from "./IAutoMovieMotionHumanSequenceTiming";
+import type { IAutoMovieMotionHumanStage } from "./IAutoMovieMotionHumanStage";
+import type { IAutoMovieMotionHumanSummaryTiming } from "./IAutoMovieMotionHumanSummaryTiming";
+import type { IAutoMovieMotionHumanSupportedTiming } from "./IAutoMovieMotionHumanSupportedTiming";
 
 /** A human action with a shared clock and ordered part outcomes. */
 export interface IAutoMovieMotionHumanComposition<

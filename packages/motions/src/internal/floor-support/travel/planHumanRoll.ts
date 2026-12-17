@@ -23,10 +23,10 @@ import {
   prepareHumanFramePoint,
 } from "../../reference-frames/prepareHumanFramePoint";
 import { prepareFloorEntryFeetCheck } from "../prepareFloorEntryFeetCheck";
-import { prepareRollProfile } from "./prepareRollProfile";
 import { HUMAN_ROLL_TUCK } from "./HUMAN_ROLL_TUCK";
 import { prepareAnkleMid } from "./prepareAnkleMid";
 import { prepareHeight } from "./prepareHeight";
+import { prepareRollProfile } from "./prepareRollProfile";
 
 /**
  * Plan a roll.
@@ -97,7 +97,9 @@ export function planHumanRoll<Instant extends string>(
   }
   const resolve = prepareResolveHumanPosture(body);
   const bones = preparePoseBones(body);
-  const tuckedBones: IAutoMovieResolvedBones = bones(resolve(posed(tuckedJoints, 0)).pose);
+  const tuckedBones: IAutoMovieResolvedBones = bones(
+    resolve(posed(tuckedJoints, 0)).pose,
+  );
   const profile = prepareRollProfile(
     prepareHumanCollidersPlaced(body, body.colliders.bones)(tuckedBones),
     forward,

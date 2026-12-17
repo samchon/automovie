@@ -3,9 +3,9 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import type { AutoMovieCorePhysicalBalanceTypes } from "../../physics/dynamics/AutoMovieCorePhysicalBalanceTypes";
-import type { AutoMovieCorePhysicalSpanContacts } from "../../physics/contact/AutoMovieCorePhysicalSpanContacts";
 import type { IAutoMovieCorePhysicalBinding } from "../../physics/constraint/IAutoMovieCorePhysicalBinding";
+import type { AutoMovieCorePhysicalSpanContacts } from "../../physics/contact/AutoMovieCorePhysicalSpanContacts";
+import type { AutoMovieCorePhysicalBalanceTypes } from "../../physics/dynamics/AutoMovieCorePhysicalBalanceTypes";
 import { prepareRecordPhysicalContact } from "../physical-contact-recording/prepareRecordPhysicalContact";
 import { add, cross, scale, subtract } from "../vectors/vector3";
 import type { IPhysicalSpanContactsPlayedBody } from "./IPhysicalSpanContactsPlayedBody";
@@ -37,7 +37,10 @@ export function preparePhysicalSpanContactsRecord(
     if (!bones.has(bone)) bones.set(bone, handle);
   });
   const bodies: readonly IPhysicalSpanContactsPlayedBody[] = settings.bodies.flatMap(
-    (body: AutoMovieCorePhysicalSpanContacts.ISettingsBody, at: number): IPhysicalSpanContactsPlayedBody[] => {
+    (
+      body: AutoMovieCorePhysicalSpanContacts.ISettingsBody,
+      at: number,
+    ): IPhysicalSpanContactsPlayedBody[] => {
       if (body.mode.kind === "kinematic") return [];
       return [
         {

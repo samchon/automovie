@@ -23,9 +23,15 @@ export function bakeMotionTracks(
       throw new RangeError(`Motion sample ${time} s outside the displayed window`);
     const t: number = start + time;
     const samplePoses: Record<string, IAutoMoviePose> = Object.create(null);
-    const sampleProps: Record<string, IAutoMovieRigidTransform> = Object.create(null);
-    for (const [subject, read] of poses) samplePoses[subject] = structuredClone(read(t));
-    for (const [subject, read] of props) sampleProps[subject] = structuredClone(read(t));
+    const sampleProps: Record<string, IAutoMovieRigidTransform> = Object.create(
+      null,
+    );
+    for (const [subject, read] of poses)
+      samplePoses[subject] =
+      structuredClone(read(t));
+    for (const [subject, read] of props)
+      sampleProps[subject] =
+      structuredClone(read(t));
     samples.push({ time, poses: samplePoses, props: sampleProps });
   }
   return { samples, verdicts: readHumanVerdictInspection(input.source) };

@@ -18,7 +18,9 @@ export function prepareAuthoredHumanBalanceSupport(
 ): (
   props: IAutoMovieMotionHumanBalance.ISupportProps,
 ) => IAutoMovieMotionHumanBalance.IPolygon {
-  const read: (posture: IAutoMovieMotionHumanPosture) => IAuthoredHumanBalanceRead =
+  const read: (
+    posture: IAutoMovieMotionHumanPosture,
+  ) => IAuthoredHumanBalanceRead =
     prepareAuthoredHumanBalanceRead(context);
   return (
     props: IAutoMovieMotionHumanBalance.ISupportProps,

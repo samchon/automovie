@@ -17,11 +17,11 @@ import type { IRecoveryPhotoCorner } from "./IRecoveryPhotoCorner";
 import type { IRecoveryPhotoLens } from "./IRecoveryPhotoLens";
 import { fitRecoveryPhotoBoard } from "./fitRecoveryPhotoBoard";
 import { isRecoveryPhotoLensRegular } from "./isRecoveryPhotoLensRegular";
+import { isRecoveryPhotoNumericalError } from "./isRecoveryPhotoNumericalError";
 import { refineRecoveryPhotoBoards } from "./refineRecoveryPhotoBoards";
 import { sampleRecoveryPhotoLens } from "./sampleRecoveryPhotoLens";
 import { seedRecoveryBoardPose } from "./seedRecoveryBoardPose";
 import { seedRecoveryPhotoLens } from "./seedRecoveryPhotoLens";
-import { isRecoveryPhotoNumericalError } from "./isRecoveryPhotoNumericalError";
 
 /**
  * Fit one shared lens from a compact, independently split board sequence.
@@ -46,8 +46,15 @@ export function calibrateRecoveryPhotoBoards(
   policy: IRecoveryPhotoCalibrationPolicy,
   budget: IRecoveryPhotoBoardBudget,
 ): IAutoMovieResult<IRecoveryPhotoCalibration, IAutoMovieRecoveryError, null> {
-  function refuse(path: string, reason: string): IAutoMovieResult.IFailure<null, IAutoMovieRecoveryError.IDiagnostic> {
-    return { success: false, value: null, errors: [recoveryFinding(path, "refused", reason)] };
+  function refuse(
+    path: string,
+    reason: string,
+  ): IAutoMovieResult.IFailure<null, IAutoMovieRecoveryError.IDiagnostic> {
+    return {
+      success: false,
+      value: null,
+      errors: [recoveryFinding(path, "refused", reason)],
+    };
   }
   if (![width, height, budget.maxObservations, budget.maxLinearEntries,
     budget.maxResectionTrials, budget.maxRefinementIterations, budget.maxSingularSweeps]
@@ -87,33 +94,61 @@ export function calibrateRecoveryPhotoBoards(
     for (const set of [board.anchors, board.heldOut ?? []])
       for (const { site, pixel } of set) {
         const key: string = site.join(",");
-        if (sites.has(key)) return refuse(path, "A corner appears twice within the capture.");
+        if (sites.has(key))
+          return refuse(path, "A corner appears twice within the capture.");
         sites.add(key);
         if (!site.every(Number.isFinite) ||
-            !(pixel[0] >= -0.5 && pixel[0] < width - 0.5 && pixel[1] >= -0.5 && pixel[1] < height - 0.5))
+            !(pixel[0] >= -0.5 &&
+              pixel[0] < width - 0.5 &&
+              pixel[1] >= -0.5 &&
+              pixel[1] < height - 0.5))
           return refuse(path, "Board sites must be finite and pixels must lie inside the image.");
       }
   }
   if (trainingCount < 3 || trainingCount === boards.length)
     return refuse("$input.boards", "Supply three or more training orientations and at least one held-out capture.");
-  const columns: number = 6 * trainingCount + (policy.model === "brown" ? 9 : 5);
-  const entries: number = Math.max(81, 18 * largest, (2 * largest + 6) * 6, (2 * trainingCorners + columns) * columns);
+  const columns: number = 6 * trainingCount +
+    (policy.model === "brown" ? 9 : 5);
+  const entries: number = Math.max(
+    81,
+    18 * largest,
+    (2 * largest + 6) * 6,
+    (2 * trainingCorners + columns) * columns,
+  );
   if (entries > budget.maxLinearEntries)
     return refuseRecoveryCameraBudget("$input.budget.maxLinearEntries", entries, budget.maxLinearEntries, "Board design exceeds dense storage.");
   let path: string = "$input.boards";
   try {
-    const fits: IRecoveryPhotoBoardFit[] = boards.map((board: IRecoveryPhotoBoard, i: number): IRecoveryPhotoBoardFit => {
-      path = `$input.boards[${i}]`;
-      return fitRecoveryPhotoBoard(board.anchors, i, policy, budget);
-    });
-    const training: IRecoveryPhotoBoardFit[] = fits.filter((_, i: number): boolean => boards[i]!.heldOut === null);
+    const fits: IRecoveryPhotoBoardFit[] = boards.map(
+      (board: IRecoveryPhotoBoard, i: number): IRecoveryPhotoBoardFit => {
+        path = `$input.boards[${i}]`;
+        return fitRecoveryPhotoBoard(board.anchors, i, policy, budget);
+      },
+    );
+    const training: IRecoveryPhotoBoardFit[] = fits.filter(
+      (_, i: number): boolean => boards[i]!.heldOut === null,
+    );
     path = "$input.boards";
-    const lens: IRecoveryPhotoLens = seedRecoveryPhotoLens(training, width, height, policy, budget.maxSingularSweeps);
-    function initialize(view: IRecoveryPhotoBoardFit): IAutoMovieRecoveryMapPose {
+    const lens: IRecoveryPhotoLens = seedRecoveryPhotoLens(
+      training,
+      width,
+      height,
+      policy,
+      budget.maxSingularSweeps,
+    );
+    function initialize(
+      view: IRecoveryPhotoBoardFit,
+    ): IAutoMovieRecoveryMapPose {
       return seedRecoveryBoardPose(view, lens, budget.maxSingularSweeps);
     }
     const fitted: IRecoveryPhotoBoardSolution =
-      refineRecoveryPhotoBoards({ lens, poses: training.map(initialize) }, training, true, policy, budget);
+      refineRecoveryPhotoBoards(
+        { lens, poses: training.map(initialize) },
+        training,
+        true,
+        policy,
+        budget,
+      );
     let anchorErrorPx: number = fitted.maximumErrorPx;
     let heldOutErrorPx: number = 0;
     let radius: number = fitted.radius;
@@ -121,33 +156,60 @@ export function calibrateRecoveryPhotoBoards(
       const heldOut: readonly IRecoveryPhotoCorner[] | null = boards[i]!.heldOut;
       if (heldOut === null) continue;
       path = `$input.boards[${i}]`;
-      const validation: IRecoveryPhotoBoardSolution = refineRecoveryPhotoBoards({
-        lens: fitted.lens,
-        poses: [seedRecoveryBoardPose(fit, fitted.lens, budget.maxSingularSweeps)],
-      }, [fit], false, policy, budget);
+      const validation: IRecoveryPhotoBoardSolution = refineRecoveryPhotoBoards(
+        {
+          lens: fitted.lens,
+          poses: [
+            seedRecoveryBoardPose(fit, fitted.lens, budget.maxSingularSweeps),
+          ],
+        },
+        [fit],
+        false,
+        policy,
+        budget,
+      );
       anchorErrorPx = Math.max(anchorErrorPx, validation.maximumErrorPx);
       radius = Math.max(radius, validation.radius);
       for (const corner of heldOut) {
-        const [x, y, z] = transformRecoveryMapPoint(validation.poses[0]!, [...corner.site, 0]).camera;
-        if (!(Number.isFinite(z) && z > 0)) return refuse(path, "A validation corner has invalid depth.");
+        const [x, y, z] = transformRecoveryMapPoint(validation.poses[0]!, [
+          ...corner.site,
+          0,
+        ]).camera;
+        if (!(Number.isFinite(z) &&
+          z > 0))
+          return refuse(path, "A validation corner has invalid depth.");
         const u: number = x / z;
         const v: number = y / z;
         const [px, py] = sampleRecoveryPhotoLens(u, v, fitted.lens).pixel;
-        const error: number = Math.hypot(px - corner.pixel[0], py - corner.pixel[1]);
-        if (!Number.isFinite(error)) return refuse(path, "A validation corner is unrepresentable.");
+        const error: number = Math.hypot(
+          px - corner.pixel[0],
+          py - corner.pixel[1],
+        );
+        if (!Number.isFinite(error))
+          return refuse(path, "A validation corner is unrepresentable.");
         radius = Math.max(radius, Math.hypot(u, v));
         heldOutErrorPx = Math.max(heldOutErrorPx, error);
       }
-      if (heldOutErrorPx > policy.tolerancePx) return refuse(path, "Held-out reprojection exceeds tolerance.");
+      if (heldOutErrorPx > policy.tolerancePx)
+        return refuse(path, "Held-out reprojection exceeds tolerance.");
     }
     if (!isRecoveryPhotoLensRegular(fitted.lens, radius))
       return refuse("$input.boards", "Lens regularity is unresolved on the observed disk.");
-    return { success: true, value: {
-      lens: fitted.lens, radius, anchorErrorPx, heldOutErrorPx,
-      rejected: fits.map((fit: IRecoveryPhotoBoardFit): readonly number[] => fit.rejected),
-    } };
+    return {
+      success: true,
+      value: {
+        lens: fitted.lens,
+        radius,
+        anchorErrorPx,
+        heldOutErrorPx,
+        rejected: fits.map(
+          (fit: IRecoveryPhotoBoardFit): readonly number[] => fit.rejected,
+        ),
+      },
+    };
   } catch (error) {
-    if (isRecoveryPhotoNumericalError(error)) return refuse(path, error.message);
+    if (isRecoveryPhotoNumericalError(error))
+      return refuse(path, error.message);
     throw error;
   }
 }

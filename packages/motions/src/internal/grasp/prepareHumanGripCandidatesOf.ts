@@ -21,7 +21,10 @@ import { prepareHumanGripMaterial } from "./prepareHumanGripMaterial";
  * Parameter props: The target, the hand, the grip kind, the symmetry and the start.
  * Returns: The turns, the tilts and the closure each candidate is admitted by.
  */
-export function prepareHumanGripCandidatesOf(body: IAutoMovieMotionHumanBody, props: IHumanGripCandidatesOf): IHumanGripCandidatesFamily {
+export function prepareHumanGripCandidatesOf(
+  body: IAutoMovieMotionHumanBody,
+  props: IHumanGripCandidatesOf,
+): IHumanGripCandidatesFamily {
   const own: number[] =
     props.symmetry === "round" && props.grip === "power"
       ? humanGripCandidatesTilts(body, props.side)
@@ -33,8 +36,14 @@ export function prepareHumanGripCandidatesOf(body: IAutoMovieMotionHumanBody, pr
     props.side,
     props.grip,
   );
-  const clear = props.others === undefined ? undefined :
-    prepareHumanGripMaterial(body, props.side, props.target.colliders, props.others);
+  const clear = props.others === undefined
+    ? undefined
+    : prepareHumanGripMaterial(
+        body,
+        props.side,
+        props.target.colliders,
+        props.others,
+      );
   function admitted(
     wrist: IAutoMovieMotionHumanHand.IWrist,
   ): IAutoMovieMotionHumanGrip.ICloseResult | null {
@@ -60,8 +69,12 @@ export function prepareHumanGripCandidatesOf(body: IAutoMovieMotionHumanBody, pr
     other: bar ? own.map((tilt: number): number => tilt + 180) : [],
     admitted,
     accepts: (wrist: IAutoMovieMotionHumanHand.IWrist): boolean => admitted(wrist) !== null,
-    closed: (wrist: IAutoMovieMotionHumanHand.IWrist): IHumanGripCandidatesClosed | null => {
-      const result: IAutoMovieMotionHumanGrip.ICloseResult | null = admitted(wrist);
+    closed: (
+      wrist: IAutoMovieMotionHumanHand.IWrist,
+    ): IHumanGripCandidatesClosed | null => {
+      const result: IAutoMovieMotionHumanGrip.ICloseResult | null = admitted(
+        wrist,
+      );
       if (result === null) return null;
       const unturn: IAutoMovieQuaternion = AutoMovieCoreQuaternion.inverse(
         wrist.rotation,

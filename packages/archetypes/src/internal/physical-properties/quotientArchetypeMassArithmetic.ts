@@ -4,7 +4,10 @@ import type { IArchetypeMassArithmeticDyadic } from "./IArchetypeMassArithmeticD
  * Round an exact rational to nearest binary64, ties to even, including
  * subnormals.
  */
-export function quotientArchetypeMassArithmetic(numerator: IArchetypeMassArithmeticDyadic, denominator: IArchetypeMassArithmeticDyadic): number {
+export function quotientArchetypeMassArithmetic(
+  numerator: IArchetypeMassArithmeticDyadic,
+  denominator: IArchetypeMassArithmeticDyadic,
+): number {
   if (numerator.significand === 0n) return 0;
   const negative: boolean =
     numerator.significand < 0n !== denominator.significand < 0n;

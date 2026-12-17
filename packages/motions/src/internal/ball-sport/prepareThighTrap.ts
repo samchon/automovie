@@ -16,13 +16,16 @@ export function prepareThighTrap(
   if (!planned.success) return planned;
   const { phases, support, strike }: IThighTrapPlan = planned.value;
   // A refused support never reaches the strike.
-  const prepared: ReturnType<typeof prepareHumanSupportedAction> = THIGH_TRAP(context, {
-    clocks: [phases],
-    operands: [
-      { type: "support", props: support },
-      { type: "custodyStrike", props: strike },
-    ],
-  });
+  const prepared: ReturnType<typeof prepareHumanSupportedAction> = THIGH_TRAP(
+    context,
+    {
+      clocks: [phases],
+      operands: [
+        { type: "support", props: support },
+        { type: "custodyStrike", props: strike },
+      ],
+    },
+  );
   return planned.warnings === undefined
     ? prepared
     : {

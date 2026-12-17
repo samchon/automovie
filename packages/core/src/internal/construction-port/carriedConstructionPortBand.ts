@@ -45,7 +45,11 @@ export function carriedConstructionPortBand(
       const b = modified.value;
       const e = original.value;
       /** Sum `x + y - z`. */
-      function sum(x: AutoMovieVector3Tuple, y: AutoMovieVector3Tuple, z: AutoMovieVector3Tuple): AutoMovieVector3Tuple {
+      function sum(
+        x: AutoMovieVector3Tuple,
+        y: AutoMovieVector3Tuple,
+        z: AutoMovieVector3Tuple,
+      ): AutoMovieVector3Tuple {
         return AutoMovieCoreSolidVector.combine([
           [1, x],
           [1, y],

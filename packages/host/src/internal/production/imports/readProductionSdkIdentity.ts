@@ -1,4 +1,3 @@
-import type { IResolvedSdkPackage } from "./IResolvedSdkPackage";
 import { AutoMovieCoreText } from "@automovie/core";
 import { execFileSync } from "node:child_process";
 import { existsSync, type Dirent } from "node:fs";
@@ -8,6 +7,7 @@ import * as path from "node:path";
 import { hashPresentFile } from "../../file/hashPresentFile";
 import { hashText } from "../../file/hashText";
 import { readErrorCode } from "../../file/readErrorCode";
+import type { IResolvedSdkPackage } from "./IResolvedSdkPackage";
 import { readProductionSdkPackages } from "./readProductionSdkPackages";
 
 /**
@@ -106,7 +106,7 @@ async function readRuntimeArtifacts(
 
 /** Find the nearest Git worktree of a resolved link, if there is one. */
 function findCheckout(folder: string): string | null {
-  for (let current: string = folder; ; current = path.dirname(current)) {
+  for (let current: string = folder;; current = path.dirname(current)) {
     if (existsSync(path.join(current, ".git"))) return current;
     if (path.dirname(current) === current) return null;
   }

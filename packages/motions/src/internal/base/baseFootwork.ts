@@ -19,7 +19,12 @@ export function baseFootwork<Instant extends string>(
 ): ReturnType<typeof prepareHumanFootwork<Instant>> {
   const demand: ReturnType<typeof prepareMotionDemand> = prepareMotionDemand();
   try {
-    return prepareHumanFootwork(context, props, AutoMovieMotionHumanBase.entered(context, props), demand);
+    return prepareHumanFootwork(
+      context,
+      props,
+      AutoMovieMotionHumanBase.entered(context, props),
+      demand,
+    );
   } finally {
     demand.close();
   }

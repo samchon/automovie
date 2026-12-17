@@ -1,8 +1,8 @@
 import type { IAutoMovieMotionFrameTarget } from "../../frame/IAutoMovieMotionFrameTarget";
 import type { IAutoMovieMotionFrameTargetLink } from "../../frame/IAutoMovieMotionFrameTargetLink";
+import type { IAutoMovieMotionWarp } from "../../trajectory/IAutoMovieMotionWarp";
 import type { IAutoMovieMotionHumanEffector } from "../templates/interaction/IAutoMovieMotionHumanEffector";
 import type { IAutoMovieMotionHumanPhases } from "./IAutoMovieMotionHumanPhases";
-import type { IAutoMovieMotionWarp } from "../../trajectory/IAutoMovieMotionWarp";
 
 /**
  * Contracts of motion warping (`AutoMovieMotionHumanWarp`): an authored path

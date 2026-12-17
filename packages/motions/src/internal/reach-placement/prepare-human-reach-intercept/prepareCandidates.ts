@@ -22,8 +22,11 @@ export function prepareCandidates(
   props: IAutoMovieMotionHumanIntercept.ISolve,
   flight: IFlight,
   arms: readonly IArm[],
-): (t: number) => IAutoMovieResult<readonly ICandidate[], IAutoMovieMotionError, null> {
-  const placed: readonly IAutoMovieMotionHumanPreparedPart[] = context.beneath ?? [];
+): (
+  t: number,
+) => IAutoMovieResult<readonly ICandidate[], IAutoMovieMotionError, null> {
+  const placed: readonly IAutoMovieMotionHumanPreparedPart[] = context.beneath ??
+    [];
   const beneath: readonly IAutoMovieMotionHumanPreparedPart[] =
     props.beneath === undefined || placed.includes(props.beneath)
       ? placed
@@ -40,7 +43,9 @@ export function prepareCandidates(
           position: entry.root,
           rotation: humanPostureHeading(entry),
         });
-  return (t: number): IAutoMovieResult<readonly ICandidate[], IAutoMovieMotionError, null> => {
+  return (
+    t: number,
+  ): IAutoMovieResult<readonly ICandidate[], IAutoMovieMotionError, null> => {
     const observed: ReturnType<NonNullable<typeof posture>> | undefined = posture?.(
       t,
     );

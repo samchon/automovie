@@ -13,7 +13,8 @@ export function humanLegSectionProportionAt(
 ): IAutoMovieHumanLegSectionProportion.IAtResult {
   const first: IAutoMovieHumanLegSectionProportion.IRow = HUMAN_LEG_SECTION_PROPORTION_ROWS[0]!;
   const last: IAutoMovieHumanLegSectionProportion.IRow =
-    HUMAN_LEG_SECTION_PROPORTION_ROWS[HUMAN_LEG_SECTION_PROPORTION_ROWS.length - 1]!;
+    HUMAN_LEG_SECTION_PROPORTION_ROWS[HUMAN_LEG_SECTION_PROPORTION_ROWS.length -
+      1]!;
   if (share <= first.share)
     return { ratio: first.ratio, fullness: first.fullness };
   if (share >= last.share)
@@ -21,7 +22,8 @@ export function humanLegSectionProportionAt(
   let i: number = 0;
   while (HUMAN_LEG_SECTION_PROPORTION_ROWS[i + 1]!.share < share) i++;
   const a: IAutoMovieHumanLegSectionProportion.IRow = HUMAN_LEG_SECTION_PROPORTION_ROWS[i]!;
-  const b: IAutoMovieHumanLegSectionProportion.IRow = HUMAN_LEG_SECTION_PROPORTION_ROWS[i + 1]!;
+  const b: IAutoMovieHumanLegSectionProportion.IRow = HUMAN_LEG_SECTION_PROPORTION_ROWS[i +
+    1]!;
   const t: number = (share - a.share) / (b.share - a.share);
   return {
     ratio: a.ratio + t * (b.ratio - a.ratio),

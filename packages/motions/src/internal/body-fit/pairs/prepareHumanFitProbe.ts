@@ -35,7 +35,10 @@ export function prepareHumanFitProbe(
   ]);
   const forward = direction(i, j, 1);
   const backward = direction(j, i, -1);
-  return (bones: IAutoMovieResolvedBones, gap: IHumanFitPairsGap): IHumanFitPairsGap => {
+  return (
+    bones: IAutoMovieResolvedBones,
+    gap: IHumanFitPairsGap,
+  ): IHumanFitPairsGap => {
     const [a, b] = place(bones);
     return backward(b!.pose, a!.pose, forward(a!.pose, b!.pose, gap));
   };
@@ -59,10 +62,15 @@ export function prepareHumanFitProbe(
           AutoMovieCoreQuaternion.rotateVector(source.rotation, point),
         );
         for (const nearest of shapes) {
-          const hit: IAutoMoviePhysicalShapeNearest.IResult = nearest(target, at, at);
+          const hit: IAutoMoviePhysicalShapeNearest.IResult = nearest(
+            target,
+            at,
+            at,
+          );
           const distance: number = hit.distance + depth;
           if (distance < best.distance)
-            best = { distance, a: at, b: at, normal: AutoMovieCoreVector3.scale(hit.normal, sign) };
+            best =
+              { distance, a: at, b: at, normal: AutoMovieCoreVector3.scale(hit.normal, sign) };
         }
       }
       return best;

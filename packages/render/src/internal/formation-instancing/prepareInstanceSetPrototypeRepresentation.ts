@@ -109,7 +109,8 @@ export function prepareInstanceSetPrototypeRepresentation(
       }
       if (errors.length !== 0) return { success: false, value: null, errors };
       for (const [source, tier] of created) prepared.set(source, tier);
-      if (adjacent !== undefined && previous !== undefined) adjacent.current = previous;
+      if (adjacent !== undefined && previous !== undefined)
+        adjacent.current = previous;
       return { success: true, value: tiers };
     },
     (result): boolean => result.success,

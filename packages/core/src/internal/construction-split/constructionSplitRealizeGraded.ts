@@ -13,7 +13,11 @@ import { AutoMovieCoreSolidVector } from "../../geometry/solid/AutoMovieCoreSoli
  * band's first triangles across the fan, folded back between the host and the
  * seam (a quarter of a hand's finger forks stood as spikes).
  */
-export function constructionSplitRealizeGraded(length: number, rows: number, loop: readonly AutoMovieVector3Tuple[]): number[] {
+export function constructionSplitRealizeGraded(
+  length: number,
+  rows: number,
+  loop: readonly AutoMovieVector3Tuple[],
+): number[] {
   let perimeter: number = 0;
   loop.forEach((p: AutoMovieVector3Tuple, k: number): void => {
     perimeter += AutoMovieCoreSolidVector.norm(

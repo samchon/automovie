@@ -10,8 +10,8 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanAuthoring } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanGrip } from "../../primitives/human/authoring/custody/AutoMovieMotionHumanGrip";
+import { AutoMovieMotionHumanAuthoring } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanIntercept } from "../../primitives/human/authoring/reach/AutoMovieMotionHumanIntercept";
 import { prepareHumanInterceptCapture } from "../capture/prepareHumanInterceptCapture";
 import { readHumanPropBinding } from "../human-performance-reading/readHumanPropBinding";
@@ -149,7 +149,9 @@ export function interceptTake<Instant extends string>(
     ...part,
     events: [...grip.events, { name: "caught", time }, ...(response.value?.events ?? [])],
     holds: grip.holds.map(
-      (hold: IAutoMovieMotionHumanPreparedHold): IAutoMovieMotionHumanPreparedHold =>
+      (
+        hold: IAutoMovieMotionHumanPreparedHold,
+      ): IAutoMovieMotionHumanPreparedHold =>
         ({ ...hold, caught }),
     ),
   };

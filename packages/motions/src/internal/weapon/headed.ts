@@ -129,7 +129,8 @@ export function headed<Instant extends string>(
       fall: end - time,
       within: [goal],
     });
-  if (!leaned.success) return withContactWarnings(leaned, tracked, head, goalFrame);
+  if (!leaned.success)
+    return withContactWarnings(leaned, tracked, head, goalFrame);
   const value: IAutoMovieMotionHumanPreparedPart = joinHumanParts([
     leaned.value,
     prepareHumanPart({

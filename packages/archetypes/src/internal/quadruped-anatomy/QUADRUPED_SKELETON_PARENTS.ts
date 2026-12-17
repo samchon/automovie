@@ -17,10 +17,15 @@ export const QUADRUPED_SKELETON_PARENTS: Readonly<
   ["neck", "trunk"],
   ["head", "neck"],
   ...AutoMovieArchetypeQuadrupedBody.FACE.map(
-    (bone: AutoMovieArchetypeQuadrupedBody.Bone): [AutoMovieArchetypeQuadrupedBody.Bone, AutoMovieArchetypeQuadrupedBody.Bone] => [bone, "head"],
+    (
+      bone: AutoMovieArchetypeQuadrupedBody.Bone,
+    ): [AutoMovieArchetypeQuadrupedBody.Bone, AutoMovieArchetypeQuadrupedBody.Bone] => [bone, "head"],
   ),
   ...AutoMovieArchetypeQuadrupedBody.TAIL.map(
-    (bone: AutoMovieArchetypeQuadrupedBody.Bone, index: number): [AutoMovieArchetypeQuadrupedBody.Bone, AutoMovieArchetypeQuadrupedBody.Bone] => [
+    (
+      bone: AutoMovieArchetypeQuadrupedBody.Bone,
+      index: number,
+    ): [AutoMovieArchetypeQuadrupedBody.Bone, AutoMovieArchetypeQuadrupedBody.Bone] => [
       bone,
       index === 0 ? "hindquarters" : AutoMovieArchetypeQuadrupedBody.TAIL[index - 1]!,
     ],
@@ -28,9 +33,14 @@ export const QUADRUPED_SKELETON_PARENTS: Readonly<
   [QUADRUPED_SCAPULA_BONES.leftFore, "trunk"],
   [QUADRUPED_SCAPULA_BONES.rightFore, "trunk"],
   ...AutoMovieArchetypeQuadrupedBody.LIMBS.flatMap(
-    (limb: AutoMovieArchetypeQuadrupedBody.Limb): [AutoMovieArchetypeQuadrupedBody.Bone, AutoMovieArchetypeQuadrupedBody.Bone][] =>
+    (
+      limb: AutoMovieArchetypeQuadrupedBody.Limb,
+    ): [AutoMovieArchetypeQuadrupedBody.Bone, AutoMovieArchetypeQuadrupedBody.Bone][] =>
       AutoMovieArchetypeQuadrupedBody.BONES[limb].map(
-        (bone: AutoMovieArchetypeQuadrupedBody.Bone, index: number): [AutoMovieArchetypeQuadrupedBody.Bone, AutoMovieArchetypeQuadrupedBody.Bone] => [
+        (
+          bone: AutoMovieArchetypeQuadrupedBody.Bone,
+          index: number,
+        ): [AutoMovieArchetypeQuadrupedBody.Bone, AutoMovieArchetypeQuadrupedBody.Bone] => [
           bone,
           index > 0
             ? AutoMovieArchetypeQuadrupedBody.BONES[limb][index - 1]!

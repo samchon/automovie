@@ -1,5 +1,8 @@
 import { AutoMovieCoreMath } from "@automovie/core";
-import type { AutoMovieVector3Tuple, IAutoMovieSingularDecomposition } from "@automovie/interface";
+import type {
+  AutoMovieVector3Tuple,
+  IAutoMovieSingularDecomposition,
+} from "@automovie/interface";
 
 import type { IRecoveryPhotoBoardFit } from "./IRecoveryPhotoBoardFit";
 import type { IRecoveryPhotoCalibrationPolicy } from "./IRecoveryPhotoCalibrationPolicy";
@@ -25,24 +28,47 @@ export function seedRecoveryPhotoLens(
   const cy: number = (height - 1) / 2;
   const scale: number = Math.max(width, height);
   const rows: number[][] = [];
-  function form([x, y, z]: AutoMovieVector3Tuple, [u, v, w]: AutoMovieVector3Tuple): number[] {
+  function form(
+    [x, y, z]: AutoMovieVector3Tuple,
+    [u, v, w]: AutoMovieVector3Tuple,
+  ): number[] {
     return [x * u, x * v + y * u, y * v, x * w + z * u, y * w + z * v, z * w];
   }
   for (const { homography: h } of views) {
-    const first: AutoMovieVector3Tuple = [(h[0]! - cx * h[6]!) / scale, (h[3]! - cy * h[6]!) / scale, h[6]!];
-    const second: AutoMovieVector3Tuple = [(h[1]! - cx * h[7]!) / scale, (h[4]! - cy * h[7]!) / scale, h[7]!];
+    const first: AutoMovieVector3Tuple = [
+      (h[0]! - cx * h[6]!) / scale,
+      (h[3]! - cy * h[6]!) / scale,
+      h[6]!,
+    ];
+    const second: AutoMovieVector3Tuple = [
+      (h[1]! - cx * h[7]!) / scale,
+      (h[4]! - cy * h[7]!) / scale,
+      h[7]!,
+    ];
     const norm: number = Math.hypot(...first, ...second);
-    if (!(norm > 0 && Number.isFinite(norm))) throw recoveryPhotoNumericalError("photo-board: unresolved plane columns");
+    if (!(norm > 0 &&
+      Number.isFinite(norm)))
+      throw recoveryPhotoNumericalError("photo-board: unresolved plane columns");
     for (let i: number = 0; i < 3; i++) {
       first[i] = first[i]! / norm;
       second[i] = second[i]! / norm;
     }
     const other: number[] = form(second, second);
-    rows.push(form(first, second), form(first, first).map((value: number, i: number): number => value - other[i]!));
+    rows.push(
+      form(first, second),
+      form(first, first).map(
+        (value: number, i: number): number => value - other[i]!,
+      ),
+    );
   }
-  const factors: IAutoMovieSingularDecomposition = AutoMovieCoreMath.decomposeSingularMatrix(rows, {
-    maxEntries: Math.max(36, rows.length * 6), maxSweeps, orthogonalityTolerance: 64 * Number.EPSILON,
-  });
+  const factors: IAutoMovieSingularDecomposition = AutoMovieCoreMath.decomposeSingularMatrix(
+    rows,
+    {
+      maxEntries: Math.max(36, rows.length * 6),
+      maxSweeps,
+      orthogonalityTolerance: 64 * Number.EPSILON,
+    },
+  );
   const spectrum: number[] = factors.singularValues;
   if (
     factors.numericalRank < 5 ||
@@ -59,9 +85,15 @@ export function seedRecoveryPhotoLens(
   const e: number = (sign * formVector[4]! - b * c) / d;
   const f: number = Math.sqrt(sign * formVector[5]! - c * c - e * e);
   const matrix: number[] = [
-    scale * f / a, -scale * b * f / (a * d), cx + scale * (b * e - c * d) / (a * d),
-    0, scale * f / d, cy - scale * e / d,
-    0, 0, 1,
+    scale * f / a,
+    -scale * b * f / (a * d),
+    cx + scale * (b * e - c * d) / (a * d),
+    0,
+    scale * f / d,
+    cy - scale * e / d,
+    0,
+    0,
+    1,
   ];
   if (!matrix.every(Number.isFinite) || !(matrix[0]! > 0 && matrix[4]! > 0))
     throw recoveryPhotoNumericalError("photo-board: no positive definite camera metric");

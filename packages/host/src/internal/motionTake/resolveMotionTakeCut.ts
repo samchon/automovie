@@ -1,4 +1,3 @@
-import type { IMotionTakeSelection } from "./IMotionTakeSelection";
 import {
   AutoMovieCoreEditorial,
   AutoMovieCoreMotionTake,
@@ -6,12 +5,15 @@ import {
 } from "@automovie/core";
 import type {
   IAutoMovieConstraintError,
-  IAutoMovieCut, IAutoMovieMotionTakeAnchor, IAutoMoviePreparePlaybackTimeline,
+  IAutoMovieCut,
+  IAutoMovieMotionTakeAnchor,
+  IAutoMoviePreparePlaybackTimeline,
   IAutoMovieResult,
 } from "@automovie/interface";
 
 import type { AutoMovieHostMotionTake } from "../../motionTake/AutoMovieHostMotionTake";
 import type { IAutoMovieHostMotionTakeSource } from "../../motionTake/IAutoMovieHostMotionTakeSource";
+import type { IMotionTakeSelection } from "./IMotionTakeSelection";
 import type { IResolvedMotionTakeCut } from "./IResolvedMotionTakeCut";
 
 /**
@@ -31,7 +33,10 @@ export function resolveMotionTakeCut(
   ]);
   if (!cut.success) return cut;
   const { sequence }: IAutoMovieCut.IData = cut.value;
-  const prepared: IAutoMoviePreparePlaybackTimeline.IResult = AutoMovieCorePlayback.preparePlaybackTimeline(sequence, shots);
+  const prepared: IAutoMoviePreparePlaybackTimeline.IResult = AutoMovieCorePlayback.preparePlaybackTimeline(
+    sequence,
+    shots,
+  );
   const value: AutoMovieHostMotionTake.ICutTimeline = {
     sequence,
     shots,

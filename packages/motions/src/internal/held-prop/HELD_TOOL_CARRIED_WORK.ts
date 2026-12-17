@@ -5,4 +5,6 @@ import { compileHeldToolWork } from "./compileHeldToolWork";
 
 /** Carry the tool in place through the work. */
 export const HELD_TOOL_CARRIED_WORK: ReturnType<typeof AutoMovieMotionCompiler.human<HeldToolWorkPhase>> =
-  prepareBuiltinMotion<HeldToolWorkPhase>(() => compileHeldToolWork("custodyCarry"));
+  prepareBuiltinMotion<HeldToolWorkPhase>(() =>
+    compileHeldToolWork("custodyCarry"),
+  );

@@ -1,8 +1,8 @@
 import type { IAutoMovieVector3 } from "../../../../geometry/primitive/IAutoMovieVector3";
 import type { AutoMovieHumanSide } from "../../../../human/anatomy/AutoMovieHumanSide";
-import type { IAutoMovieMotionHumanCarryPlaceResultValue } from "./IAutoMovieMotionHumanCarryPlaceResultValue";
-import type { IAutoMovieMotionHumanGait } from "../../locomotion/IAutoMovieMotionHumanGait";
 import type { IAutoMovieMotionManner } from "../../../profile/IAutoMovieMotionManner";
+import type { IAutoMovieMotionHumanGait } from "../../locomotion/IAutoMovieMotionHumanGait";
+import type { IAutoMovieMotionHumanCarryPlaceResultValue } from "./IAutoMovieMotionHumanCarryPlaceResultValue";
 
 /**
  * Walking to a floor point while carrying a load or pushing a wheeled one: a

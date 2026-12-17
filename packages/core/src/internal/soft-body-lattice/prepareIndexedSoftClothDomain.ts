@@ -40,7 +40,8 @@ export function prepareIndexedSoftClothDomain(
     },
   );
   if (!validation.success) return validation;
-  if (indexed === undefined) throw new TypeError("Expected an indexed cloth domain");
+  if (indexed === undefined)
+    throw new TypeError("Expected an indexed cloth domain");
   return {
     success: true,
     ...(validation.warnings === undefined ? {} : { warnings: validation.warnings }),

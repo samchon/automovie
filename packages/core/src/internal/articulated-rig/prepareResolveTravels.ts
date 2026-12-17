@@ -122,7 +122,14 @@ export function prepareResolveTravels<Bone extends string>(
     return "$input.travels[" + JSON.stringify(names[at]) + "]";
   }
 
-  function refuse(at: number, value: unknown, kind: IAutoMovieConstraintError["kind"], reason: string, fix: string, feasible?: IAutoMovieErrorRange): IAutoMovieResult.IFailure<null, IAutoMovieConstraintError> {
+  function refuse(
+    at: number,
+    value: unknown,
+    kind: IAutoMovieConstraintError["kind"],
+    reason: string,
+    fix: string,
+    feasible?: IAutoMovieErrorRange,
+  ): IAutoMovieResult.IFailure<null, IAutoMovieConstraintError> {
     return {
       success: false,
       value: null,

@@ -62,7 +62,10 @@ export function prepareSoftBodyTethers(
   return (
     inverseMass: Float64Array<ArrayBufferLike>,
   ): ISoftBodyTetherState => {
-    const { root, distance } = shortestSoftTethers(edges, (i) => inverseMass[i] === 0);
+    const { root, distance } = shortestSoftTethers(
+      edges,
+      (i) => inverseMass[i] === 0,
+    );
     const length: Float64Array<ArrayBuffer> = new Float64Array(count);
     for (let particle: number = 0; particle < count; ++particle) {
       if (inverseMass[particle] === 0 || root[particle] < 0) {

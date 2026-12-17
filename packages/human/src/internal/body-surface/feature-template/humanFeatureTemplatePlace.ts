@@ -14,7 +14,10 @@ import { humanSegmentFrameToWorldDirection } from "../../kinematics/segment-fram
  * @param template The feature.
  * @param frame Its segment's frame in the figure's frame.
  */
-export function humanFeatureTemplatePlace(template: AutoMovieHumanFeatureTemplate.ITemplate, frame: IAutoMovieHumanSegmentFrame): IPlaced {
+export function humanFeatureTemplatePlace(
+  template: AutoMovieHumanFeatureTemplate.ITemplate,
+  frame: IAutoMovieHumanSegmentFrame,
+): IPlaced {
   const along: AutoMovieVector3Tuple = humanSegmentFrameToWorldDirection(
     frame,
     template.along,

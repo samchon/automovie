@@ -53,7 +53,13 @@ export function createHumanObjectTextile(
   const hoist: IPanel["hoist"] = material.kind === "cloth"
     ? material.hoist
     : null;
-  if ((hoist === null) !== (staff === undefined) || staff === prop.subject || staff === "")
+  if (
+    (hoist ===
+    null) !== (staff ===
+    undefined) ||
+    staff === prop.subject ||
+    staff === ""
+  )
     errors.push(finding("textile.staff", staff,
       "Name one separate rigid staff for a flag and omit it for a loose textile."));
   if (prop.fixed || prop.motion !== undefined)
@@ -155,7 +161,12 @@ export function createHumanObjectTextile(
   }
 
   /** Bind the cloth or cord's flat pattern to the placed world frame. */
-  function preparePattern(material: IPanel | ILine): (u: number, v: number) => IAutoMovieVector3 {
+  function preparePattern(
+    material: IPanel | ILine,
+  ): (
+    u: number,
+    v: number,
+  ) => IAutoMovieVector3 {
     if (material.kind === "cord") {
       const world: (point: IAutoMovieVector3) => IAutoMovieVector3 =
         AutoMovieCoreRigidTransform.preparePoint(prop.frame);
@@ -183,7 +194,11 @@ export function createHumanObjectTextile(
   }
 
   /** Locate the authored textile finding at its staged root. */
-  function finding(axis: string, value: unknown, reason: string): IAutoMovieMotionError {
+  function finding(
+    axis: string,
+    value: unknown,
+    reason: string,
+  ): IAutoMovieMotionError {
     return toHumanMotionError({
       kind: "parameter",
       performer: prop.subject,

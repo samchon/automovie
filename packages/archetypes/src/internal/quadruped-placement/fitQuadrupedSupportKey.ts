@@ -22,7 +22,9 @@ export function fitQuadrupedSupportKey(
   preferred: number,
   floor: number,
 ): IQuadrupedSupportKey | undefined {
-  const circles: IQuadrupedRootCircle[] = Object.values(limbs).flatMap((limb) => limb.circles);
+  const circles: IQuadrupedRootCircle[] = Object.values(limbs).flatMap(
+    (limb) => limb.circles,
+  );
   let best: IQuadrupedSupportKey | undefined;
   let closest: number = Infinity;
   let moved: number = Infinity;
@@ -34,9 +36,12 @@ export function fitQuadrupedSupportKey(
     for (const [index, first] of circles.entries()) {
       const { y, z, radius } = first;
       const d: number = Math.hypot(y - preferred, z);
-      if (d > 0) test(y + radius * (preferred - y) / d, z - radius * z / d, preserve);
+      if (d > 0)
+        test(y + radius * (preferred - y) / d, z - radius * z / d, preserve);
       if (Math.abs(floor - y) <= radius) {
-        const half: number = Math.sqrt((radius - (floor - y)) * (radius + (floor - y)));
+        const half: number = Math.sqrt(
+          (radius - (floor - y)) * (radius + (floor - y)),
+        );
         test(floor, z - half, preserve);
         test(floor, z + half, preserve);
       }
@@ -66,7 +71,11 @@ export function fitQuadrupedSupportKey(
     if (rightHind === undefined || (fixed && rightHind.offset !== 0)) return;
     const intact: boolean = leftFore.offset === 0 && rightFore.offset === 0 &&
       leftHind.offset === 0 && rightHind.offset === 0;
-    const key: IQuadrupedSupportKey = { height, shift, limbs: { leftFore, rightFore, leftHind, rightHind } };
+    const key: IQuadrupedSupportKey = {
+      height,
+      shift,
+      limbs: { leftFore, rightFore, leftHind, rightHind },
+    };
     if (intact) {
       exact = key;
       unchanged = distance;

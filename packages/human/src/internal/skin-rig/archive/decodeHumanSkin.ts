@@ -68,7 +68,10 @@ export function decodeHumanSkin(
   const metadata: Record<string, string> = header.__metadata__;
   if (metadata?.version !== String(PREPARED_SKIN_VERSION))
     throw new Error("Unsupported prepared skin version");
-  if (metadata.identity !== identity || !AutoMovieCoreSha256DigestPattern.test(identity))
+  if (
+    metadata.identity !== identity ||
+    !AutoMovieCoreSha256DigestPattern.test(identity)
+  )
     throw new Error("Incompatible prepared skin identity");
 
   // One bulk copy into owned, zero-based storage. Every tensor is padded to
@@ -80,7 +83,10 @@ export function decodeHumanSkin(
   const storeView: DataView = new DataView(store);
   let used: number = 0;
   let count: number = 0;
-  const stored: IHumanStoredSkin = JSON.parse(metadata.skin!, (key: string, value: unknown): unknown => {
+  const stored: IHumanStoredSkin = JSON.parse(metadata.skin!, (
+    key: string,
+    value: unknown,
+  ): unknown => {
     if (value === null || typeof value !== "object") return value;
     const record: Record<string, unknown> = value as Record<string, unknown>;
     if (record.negativeZero === true) return -0;
@@ -190,7 +196,10 @@ export function decodeHumanSkin(
   });
   if (used !== store.byteLength || count !== Object.keys(header).length - 1)
     throw new Error("Unconsumed prepared skin data");
-  if (stored.coordinates.length !== 0 && stored.coordinates.length !== stored.bodyMesh.positions.length)
+  if (
+    stored.coordinates.length !== 0 &&
+    stored.coordinates.length !== stored.bodyMesh.positions.length
+  )
     throw new Error("Prepared skin chart does not match the body");
   admitStoredHumanJaw(stored.jaw);
   // Attach decoded typed base attributes under PREPARED_MESH_BUFFERS with lazy
@@ -200,8 +209,12 @@ export function decodeHumanSkin(
   // IAutoMovieMeshMorphTarget and compactHumanSkin.
   const meshes: IAutoMovieMesh[] = [
     stored.bodyMesh,
-    ...stored.eyeMeshes.map((eye: IAutoMovieHumanPreparedSkinEye): IAutoMovieMesh => eye.mesh),
-    ...stored.mouthMeshes.map((part: IAutoMovieHumanPreparedSkinMouthPart): IAutoMovieMesh => part.mesh),
+    ...stored.eyeMeshes.map((
+      eye: IAutoMovieHumanPreparedSkinEye,
+    ): IAutoMovieMesh => eye.mesh),
+    ...stored.mouthMeshes.map((
+      part: IAutoMovieHumanPreparedSkinMouthPart,
+    ): IAutoMovieMesh => part.mesh),
   ];
   for (const mesh of meshes) prepareDecodedMesh(mesh);
   if (meshes.length !== stored.model.parts.length)
@@ -213,7 +226,10 @@ export function decodeHumanSkin(
       ...stored.model,
       skeleton: stored.skeleton,
       parts: stored.model.parts.map(
-        (part: Omit<IAutoMovieModelPart, "geometry">, i: number): IAutoMovieModelPart => ({
+        (
+          part: Omit<IAutoMovieModelPart, "geometry">,
+          i: number,
+        ): IAutoMovieModelPart => ({
           ...part,
           geometry: { type: "mesh", mesh: meshes[i]! },
         }),

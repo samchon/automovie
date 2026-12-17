@@ -23,7 +23,9 @@ export function armourMailWall(
   const widthRate: number = fitted ? 2 : 0;
   const depthRate: number = fitted ? 0 : -2;
   const frontHeight: number =
-    size.y * (1 - ARMOUR_PROFILE_TORSO.neckBreadthShare * ARMOUR_PROFILE_TORSO.neckHeightShare);
+    size.y *
+      (1 -
+      ARMOUR_PROFILE_TORSO.neckBreadthShare * ARMOUR_PROFILE_TORSO.neckHeightShare);
   const sideHeight: number =
     size.y * (1 - ARMOUR_PROFILE_TORSO.sleeveHeightShare);
   const a: number = 2 * breadth * frontHeight + 2 * sideHeight * depth;

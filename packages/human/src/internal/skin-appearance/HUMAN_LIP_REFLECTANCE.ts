@@ -7,4 +7,6 @@
  * state its illuminant, taken here as D65, and other populations were not
  * measured.
  */
-export const HUMAN_LIP_REFLECTANCE: readonly [number, number, number] = [0.769, 0.67, 0.773];
+export const HUMAN_LIP_REFLECTANCE: readonly [number, number, number] = [
+  0.769, 0.67, 0.773,
+];

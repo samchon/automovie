@@ -6,7 +6,9 @@ import type { IMobilityAidConstructionTipBuilder } from "./IMobilityAidConstruct
 /**
  * Put the downward floor reference under the model origin.
  */
-export function tipMobilityAidConstruction(builder: IMobilityAidConstructionTipBuilder): void {
+export function tipMobilityAidConstruction(
+  builder: IMobilityAidConstructionTipBuilder,
+): void {
   builder.affordance({
     id: "tip",
     kind: "surface",

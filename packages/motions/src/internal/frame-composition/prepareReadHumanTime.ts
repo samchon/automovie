@@ -13,9 +13,14 @@ import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotio
 export function prepareReadHumanTime(
   motion: Pick<IAutoMovieMotionHumanPrepared, "events" | "end">,
   filmTime?: number,
-): (instant: number | string) => IAutoMovieResult<number, IAutoMovieMotionError, null> {
-  return (instant: number | string): IAutoMovieResult<number, IAutoMovieMotionError, null> => {
-    if (typeof instant === "number") return { success: true, value: instant * motion.end };
+): (
+  instant: number | string,
+) => IAutoMovieResult<number, IAutoMovieMotionError, null> {
+  return (
+    instant: number | string,
+  ): IAutoMovieResult<number, IAutoMovieMotionError, null> => {
+    if (typeof instant === "number")
+      return { success: true, value: instant * motion.end };
     const event: IAutoMovieMotionEvent | undefined = motion.events.find(
       (each: IAutoMovieMotionEvent): boolean => each.name === instant,
     );

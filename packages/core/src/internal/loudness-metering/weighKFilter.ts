@@ -6,7 +6,11 @@ import { K_WEIGHTING_STAGE2_A } from "./K_WEIGHTING_STAGE2_A";
  * Run one sample of one channel through both K-weighting stages, in direct form
  * I, updating that channel's state.
  */
-export function weighKFilter(filter: Float64Array, channel: number, x: number): number {
+export function weighKFilter(
+  filter: Float64Array,
+  channel: number,
+  x: number,
+): number {
   const s: number = channel * 8;
   const y1: number =
     K_WEIGHTING_STAGE1_B[0] * x +

@@ -40,7 +40,8 @@ export function createSledgehammerArchetype(
       head: SLEDGEHAMMER_BANDS.head,
       headMass: SLEDGEHAMMER_BANDS.headMass,
     });
-  const kind: AutoMovieArchetypeSledgehammer.Kind = params.kind ?? "sledgehammer";
+  const kind: AutoMovieArchetypeSledgehammer.Kind = params.kind ??
+    "sledgehammer";
   if (kind !== "sledgehammer" && kind !== "pickaxe")
     errors.push(createArchetypeError({
       kind: "parameter",

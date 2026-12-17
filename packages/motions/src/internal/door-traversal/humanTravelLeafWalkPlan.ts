@@ -115,7 +115,8 @@ export function humanTravelLeafWalkPlan(
     const sampled: ReturnType<typeof site> | undefined = time <= take
       ? undefined
       : site(time);
-    if (sampled?.success === false) return withContactWarnings(sampled, { warnings: observations });
+    if (sampled?.success === false)
+      return withContactWarnings(sampled, { warnings: observations });
     observations.push(...(sampled?.warnings ?? []));
     const stance: IHumanTravelLeafWalkStance = asked(sampled?.value ?? taken);
     readings.push({
@@ -130,7 +131,11 @@ export function humanTravelLeafWalkPlan(
   }
   let rests: number = 0;
   for (let i: number = 1; i < readings.length; ++i)
-    if (AutoMovieCoreVector3.horizontalDistance(readings[i]!.at, readings[i - 1]!.at) > 1e-4) rests = i;
+    if (
+      AutoMovieCoreVector3.horizontalDistance(readings[i]!.at, readings[i - 1]!.at) >
+      1e-4
+    )
+      rests = i;
   const last: IHumanTravelLeafWalkReading = readings[rests]!;
   if (last.time <= take || Math.abs(last.turn) < HUMAN_TRAVEL_LEAF_WALK_TURN)
     return withContactWarnings({ success: true, value: null }, { warnings: observations });
@@ -146,8 +151,10 @@ export function humanTravelLeafWalkPlan(
       standing: props.standing,
     },
   );
-  if (!lost.success) return withContactWarnings(lost, { warnings: observations });
-  if (lost.value === undefined) return withContactWarnings({ ...lost, value: null }, { warnings: observations });
+  if (!lost.success)
+    return withContactWarnings(lost, { warnings: observations });
+  if (lost.value === undefined)
+    return withContactWarnings({ ...lost, value: null }, { warnings: observations });
 
   // The way, its points a spacing apart along the handle's path.
   const way: IAutoMovieVector3[] = [];
@@ -157,7 +164,11 @@ export function humanTravelLeafWalkPlan(
   );
   for (let i: number = every; i < rests; i += every) {
     const point: IAutoMovieVector3 = readings[i]!.at;
-    if (AutoMovieCoreVector3.horizontalDistance(point, way.at(-1) ?? start) > HUMAN_TRAVEL_LEAF_WALK_GAP) way.push(point);
+    if (
+      AutoMovieCoreVector3.horizontalDistance(point, way.at(-1) ?? start) >
+      HUMAN_TRAVEL_LEAF_WALK_GAP
+    )
+      way.push(point);
   }
 
   // The hinge: the centre the stance turns about, from the first stance

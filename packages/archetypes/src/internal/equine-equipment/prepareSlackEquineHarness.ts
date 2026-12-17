@@ -129,7 +129,8 @@ export function prepareSlackEquineHarness(
       const middle: number = start + arc / 2;
       if (middle === start || middle === end) return false;
       const point: IAutoMovieVector3 = curve.point(middle);
-      return append(start, middle, from, point) && append(middle, end, point, to);
+      return append(start, middle, from, point) &&
+        append(middle, end, point, to);
     }
   }
 }

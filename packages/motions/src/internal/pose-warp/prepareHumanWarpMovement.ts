@@ -14,7 +14,9 @@ import type { IPrepareHumanWarpMovementMoved as IMoved } from "./IPrepareHumanWa
  * the residual moved by the time share; from the landing instant on, moved by
  * the whole translation.
  */
-export function prepareHumanWarpMovement(props: IMoved): IHumanWarpMovementReader {
+export function prepareHumanWarpMovement(
+  props: IMoved,
+): IHumanWarpMovementReader {
   const { mode, opening, landing, skew, start, end } = props;
   const share: (t: number) => number = AutoMovieCoreMotionWarp.prepareShare(
     start,

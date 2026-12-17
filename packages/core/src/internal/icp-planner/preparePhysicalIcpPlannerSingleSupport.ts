@@ -22,7 +22,10 @@ export function preparePhysicalIcpPlannerSingleSupport(
   const { entry, exit: exitTo } =
     preparePhysicalIcpPlannerCmpsStep(input.support, p);
   const between = preparePhysicalIcpPlannerCmpsBetween(input.support, p);
-  return (footstep, swing = p.swing): AutoMovieCorePhysicalIcpPlanner.ISinglePlan => {
+  return (
+    footstep,
+    swing = p.swing,
+  ): AutoMovieCorePhysicalIcpPlanner.ISinglePlan => {
     const exit = exitTo(centroidPhysicalIcpPlannerCmps(footstep));
     const final = between(footstep);
 

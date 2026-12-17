@@ -1,7 +1,11 @@
 import { createHash } from "node:crypto";
 
 /** Prefix the JSON body with a SHA-256 digest and length-delimited UTF-8 findings. */
-export function encodeMotionArchive(key: string, messages: string, bytes: Buffer): Buffer {
+export function encodeMotionArchive(
+  key: string,
+  messages: string,
+  bytes: Buffer,
+): Buffer {
   const text: Buffer = Buffer.from(messages);
   const header: Buffer = Buffer.alloc(4);
   header.writeUInt32BE(text.length);

@@ -1,8 +1,10 @@
-import type { IAutoMovieConstructionView } from "../../construction/chart/IAutoMovieConstructionView";
 import type { IAutoMovieLoftContract } from "../../construction/assembly/IAutoMovieLoftContract";
+import type { IAutoMovieConstructionView } from "../../construction/chart/IAutoMovieConstructionView";
 import type { AutoMovieVector3Tuple } from "../../geometry/primitive/AutoMovieVector3Tuple";
-import type { IAutoMovieHumanBodyTree } from "../body/IAutoMovieHumanBodyTree";
 import type { IAutoMovieHumanMassPart } from "../anthropometry/IAutoMovieHumanMassPart";
+import type { IAutoMovieHumanBodyTree } from "../body/IAutoMovieHumanBodyTree";
+import type { IAutoMovieHumanTrunkViewPart } from "../body/IAutoMovieHumanTrunkViewPart";
+import type { IAutoMovieHumanTrunkViews } from "../body/IAutoMovieHumanTrunkViews";
 import type { IAutoMovieHumanNamedSource } from "../construction/IAutoMovieHumanNamedSource";
 import type { IAutoMovieHumanSourceDefinition } from "../construction/IAutoMovieHumanSourceDefinition";
 import type {
@@ -10,8 +12,6 @@ import type {
 } from "../head/IAutoMovieHumanTrunkBuildWithHeadHeadValue";
 import type { IAutoMovieHumanTrunkLegs } from "../limb/IAutoMovieHumanTrunkLegs";
 import type { IAutoMovieHumanTrunkSectionFamily } from "../lofting/IAutoMovieHumanTrunkSectionFamily";
-import type { IAutoMovieHumanTrunkViewPart } from "../body/IAutoMovieHumanTrunkViewPart";
-import type { IAutoMovieHumanTrunkViews } from "../body/IAutoMovieHumanTrunkViews";
 
 /**
  * Type contracts exchanged by AutoMovieHumanTrunkBuild; runtime evaluation

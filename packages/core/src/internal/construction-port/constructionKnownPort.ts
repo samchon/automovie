@@ -64,14 +64,19 @@ export function constructionKnownPort(
    * Preserve actual open limits; a period is metadata, not permission to change
    * clocks.
    */
-  function admit(u: number, v: number): IAutoMovieResult<null, IAutoMovieGeometryError> {
+  function admit(
+    u: number,
+    v: number,
+  ): IAutoMovieResult<null, IAutoMovieGeometryError> {
     if (u < definition.domain[0] || u > definition.domain[1] || v < 0 || v > 1)
       return refuseGeometry("surface",
         "A known port query is outside its actual band domain.",
       );
     return { success: true, value: null };
   }
-  function finish(jet: IAutoMovieSolidSurface.IJet): ReturnType<IAutoMovieSolidSurface["jet"]> {
+  function finish(
+    jet: IAutoMovieSolidSurface.IJet,
+  ): ReturnType<IAutoMovieSolidSurface["jet"]> {
     const regular = constructionKnownPortRegular(jet);
     return regular.success
       ? { success: true, value: constructionKnownPortTranspose(regular.value) }

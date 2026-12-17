@@ -71,12 +71,17 @@ export function prepareHumanMouthParts(
             : { profile: realizationProfile }),
         },
       );
-    if (realizationProfile !== undefined && options?.onRealizeProfile !== undefined)
+    if (
+      realizationProfile !== undefined &&
+      options?.onRealizeProfile !== undefined
+    )
       options.onRealizeProfile(name, realizationProfile);
     return result;
   }
   const arches: Partial<Record<"upper" | "lower", [IAutoMovieHumanConstruction.IPiece, IAutoMovieHumanConstruction.IPiece]>> = {};
-  function arch(jaw: "upper" | "lower"): [IAutoMovieHumanConstruction.IPiece, IAutoMovieHumanConstruction.IPiece] {
+  function arch(
+    jaw: "upper" | "lower",
+  ): [IAutoMovieHumanConstruction.IPiece, IAutoMovieHumanConstruction.IPiece] {
     if (arches[jaw]) return arches[jaw];
     const hostFace: string = `mouth.gum.${jaw}`;
     const jawSources: Map<string, IAutoMovieViewPart> = new Map<
@@ -176,7 +181,9 @@ export function prepareHumanMouthParts(
   let pieces: IAutoMovieHumanConstruction.IPiece[] | undefined;
   function assemble(): IAutoMovieHumanConstruction.IPiece[] {
     if (pieces) return pieces;
-    const [top, maxilla]: [IAutoMovieHumanConstruction.IPiece, IAutoMovieHumanConstruction.IPiece] = arch("upper");
+    const [top, maxilla]: [IAutoMovieHumanConstruction.IPiece, IAutoMovieHumanConstruction.IPiece] = arch(
+      "upper",
+    );
     const [bottom, mandible]: [IAutoMovieHumanConstruction.IPiece, IAutoMovieHumanConstruction.IPiece] = arch(
       "lower",
     );
@@ -201,7 +208,9 @@ export function prepareHumanMouthParts(
       positions: tongue.mesh.positions,
       indices: tongue.mesh.indices,
       diagnostics: tongue.diagnostics.map(
-        ({ node, contract, detail }: IAutoMovieConstructionDiagnostic): string =>
+        (
+          { node, contract, detail }: IAutoMovieConstructionDiagnostic,
+        ): string =>
           `${node} (${contract}): ${detail}`,
       ),
     };

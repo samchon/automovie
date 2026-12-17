@@ -46,7 +46,9 @@ export function prepareHumanReachMeasuredPoint(
     point: IAutoMovieVector3,
     under?: IAutoMovieMotionHumanPosture,
     end?: IAutoMovieVector3,
-    laid?: (posture: IAutoMovieMotionHumanPosture) => IAutoMovieResult<IAutoMovieVector3, IAutoMovieMotionError, null>,
+    laid?: (
+      posture: IAutoMovieMotionHumanPosture,
+    ) => IAutoMovieResult<IAutoMovieVector3, IAutoMovieMotionError, null>,
   ) => IAutoMovieResult<IMeasuredPoint, IAutoMovieMotionError, null>,
   IAutoMovieMotionError,
   null
@@ -84,7 +86,9 @@ export function prepareHumanReachMeasuredPoint(
     point: IAutoMovieVector3,
     under?: IAutoMovieMotionHumanPosture,
     end: IAutoMovieVector3 = point,
-    laid?: (posture: IAutoMovieMotionHumanPosture) => IAutoMovieResult<IAutoMovieVector3, IAutoMovieMotionError, null>,
+    laid?: (
+      posture: IAutoMovieMotionHumanPosture,
+    ) => IAutoMovieResult<IAutoMovieVector3, IAutoMovieMotionError, null>,
   ): IAutoMovieResult<IMeasuredPoint, IAutoMovieMotionError, null> {
     const body: IAutoMovieMotionHumanPosture = under ?? posture;
     const root: IAutoMovieVector3 =
@@ -118,13 +122,16 @@ export function prepareHumanReachMeasuredPoint(
     if (slack >= 0 || leaned === undefined)
       return measured(0, Math.max(0, -slack));
     const limit: number = numeric(leaned);
-    function short(pitch: number): IAutoMovieResult<number, IAutoMovieMotionError, null> {
+    function short(
+      pitch: number,
+    ): IAutoMovieResult<number, IAutoMovieMotionError, null> {
       tip ??= prepareHumanTrunkPoseTip(context.body);
       const tipped: IAutoMovieMotionHumanPosture = tip(body, pitch, 0);
       const pointAt: ReturnType<NonNullable<typeof laid>> | undefined = laid?.(
         tipped,
       );
-      if (pointAt?.success === false) return withContactWarnings(pointAt, { warnings });
+      if (pointAt?.success === false)
+        return withContactWarnings(pointAt, { warnings });
       warnings.push(...(pointAt?.warnings ?? []));
       return {
         success: true,

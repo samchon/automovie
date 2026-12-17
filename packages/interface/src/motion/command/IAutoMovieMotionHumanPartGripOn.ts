@@ -1,7 +1,9 @@
 import type { IAutoMovieMotionHumanGrip } from "../human/hand/IAutoMovieMotionHumanGrip";
 
 /** Grip a site with a prepared hand. */
-export interface IAutoMovieMotionHumanPartGripOn<Instant extends string = string> {
+export interface IAutoMovieMotionHumanPartGripOn<
+  Instant extends string = string,
+> {
   /** Operation requested by a reached input. */
   readonly type: "gripOn";
 

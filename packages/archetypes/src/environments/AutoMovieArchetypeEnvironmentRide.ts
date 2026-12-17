@@ -25,7 +25,9 @@ export namespace AutoMovieArchetypeEnvironmentRide {
    * @param id Model identity, defaulting to coaster-car.
    * @returns A generated model with seat and boarding affordances.
    */
-  export function coasterCar(id: string | undefined = undefined): IAutoMovieModel {
+  export function coasterCar(
+    id: string | undefined = undefined,
+  ): IAutoMovieModel {
     return coasterCarEnvironmentRideArchetype(id);
   }
 

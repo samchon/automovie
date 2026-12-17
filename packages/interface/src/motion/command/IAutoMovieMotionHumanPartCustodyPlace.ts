@@ -1,7 +1,9 @@
 import type { IAutoMovieMotionHumanCustody } from "../human/custody/IAutoMovieMotionHumanCustody";
 
 /** Place a held object on its declared support. */
-export interface IAutoMovieMotionHumanPartCustodyPlace<Instant extends string = string> {
+export interface IAutoMovieMotionHumanPartCustodyPlace<
+  Instant extends string = string,
+> {
   /** Bind the native operation when this instruction is reached. */
   readonly type: "custodyPlace";
 

@@ -54,9 +54,9 @@ import { HUMAN_ARM_TRAJECTORY_CHECK } from "./HUMAN_ARM_TRAJECTORY_CHECK";
 import { HUMAN_ARM_TRAJECTORY_LENGTH } from "./HUMAN_ARM_TRAJECTORY_LENGTH";
 import { HUMAN_ARM_TRAJECTORY_LIFT } from "./HUMAN_ARM_TRAJECTORY_LIFT";
 import { describeHumanArmTaskPoint } from "./describeHumanArmTaskPoint";
+import { nameEmbeddedArmPair } from "./nameEmbeddedArmPair";
 import { prepareHumanArmTrajectoryLimits } from "./prepareHumanArmTrajectoryLimits";
 import { prepareHumanArmTrajectoryRangeExcess } from "./prepareHumanArmTrajectoryRangeExcess";
-import { nameEmbeddedArmPair } from "./nameEmbeddedArmPair";
 import { prepareNameArmTrajectoryPair } from "./prepareNameArmTrajectoryPair";
 
 /**
@@ -112,7 +112,9 @@ export function prepareHumanArmTrajectoryEvaluate(
   x: readonly (readonly number[])[][],
   kept?: IHumanArmTrajectoryEvaluateKept,
   fixed?: FixedPlacements,
-  played?: (arm: number) => ReturnType<ReturnType<typeof prepareHumanArmKnotPositions>>,
+  played?: (
+    arm: number,
+  ) => ReturnType<ReturnType<typeof prepareHumanArmKnotPositions>>,
 ) => IHumanArmTrajectoryModelEvaluation {
   const n: number = c.n;
   const times: readonly number[] = c.times;
@@ -348,7 +350,9 @@ export function prepareHumanArmTrajectoryEvaluate(
     x: readonly (readonly number[])[][],
     kept?: IHumanArmTrajectoryEvaluateKept,
     fixed?: FixedPlacements,
-    played?: (arm: number) => ReturnType<ReturnType<typeof prepareHumanArmKnotPositions>>,
+    played?: (
+      arm: number,
+    ) => ReturnType<ReturnType<typeof prepareHumanArmKnotPositions>>,
   ): IHumanArmTrajectoryModelEvaluation => {
     let materialRates: IHumanArmTrajectoryKnotRates | undefined;
     // Whether a waypoint's reading is the earlier one's.
@@ -438,7 +442,12 @@ export function prepareHumanArmTrajectoryEvaluate(
           placementFailing[at] = true;
           if (other >= 0) placementFailing[other] = true;
         }
-        if (term === "swept" || term === "probe" || term === "embedded" || term === "crossing") {
+        if (
+          term === "swept" ||
+          term === "probe" ||
+          term === "embedded" ||
+          term === "crossing"
+        ) {
           obstructed[at] = true;
           if (other >= 0) obstructed[other] = true;
         }
@@ -780,7 +789,8 @@ export function prepareHumanArmTrajectoryEvaluate(
             bounded ??= prepareBoundedHumanArmKnotRates(c);
             materialRates ??= bounded(x);
             positions ??= prepareHumanArmKnotPositions(times);
-            return (curve = positions(arm, materialRates.velocities[a]!, materialRates.accelerations[a]!));
+            return (curve =
+              positions(arm, materialRates.velocities[a]!, materialRates.accelerations[a]!));
           }
           return (curve ??= (hermite ??= prepareHumanArmHermite(times))(arm));
         }
@@ -857,7 +867,10 @@ export function prepareHumanArmTrajectoryEvaluate(
         w.term === "site" || w.term === "limit" ? bearing[w.at] : undefined;
       return by === undefined
         ? w
-        : { ...w, what: `${w.what}, concurrent clearance finding: ${by.what()}` };
+        : {
+            ...w,
+            what: `${w.what}, concurrent clearance finding: ${by.what()}`,
+          };
     }
     return {
       placed,

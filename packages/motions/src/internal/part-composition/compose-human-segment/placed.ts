@@ -42,7 +42,9 @@ export function placed(
       }),
     ),
     tracks: tracks.map(
-      (source: IAutoMovieMotionHumanPreparedTrack): IAutoMovieMotionHumanPreparedTrack => {
+      (
+        source: IAutoMovieMotionHumanPreparedTrack,
+      ): IAutoMovieMotionHumanPreparedTrack => {
         const track: IAutoMovieMotionHumanPreparedTrack = retimeHumanTrack(source, retiming);
         return {
           ...track,

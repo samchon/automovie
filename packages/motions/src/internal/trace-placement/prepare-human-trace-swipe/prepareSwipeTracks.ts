@@ -171,7 +171,9 @@ export function prepareSwipeTracks(
         angles,
       });
 
-      function restAngles({ key, posture }: ISwipeRest): (typeof angles)[number] {
+      function restAngles(
+        { key, posture }: ISwipeRest,
+      ): (typeof angles)[number] {
         const [x, y, z] = posture.joints[bone] ?? [0, 0, 0];
         return { type: "stop", time: key.time, value: { x, y, z } };
       }
@@ -223,7 +225,10 @@ export function prepareSwipeTracks(
       ...(context.work === undefined ? {} : { work: context.work }),
     });
     if (!prepared.success) {
-      if (prepared.errors.some(({ kind }: IAutoMovieMotionError): boolean => kind !== "reach")) return withContactWarnings(prepared, { warnings });
+      if (
+        prepared.errors.some(({ kind }: IAutoMovieMotionError): boolean => kind !== "reach")
+      )
+        return withContactWarnings(prepared, { warnings });
       rejected ??= prepared;
       continue;
     }
@@ -269,7 +274,8 @@ export function prepareSwipeTracks(
       if (!outbound.success) return outbound;
       const entering: ISwipeCrossing | undefined = inbound.value;
       const leaving: ISwipeCrossing | undefined = outbound.value;
-      if (entering === undefined && leaving === undefined) return withContactWarnings({ ...prepared, value: { arm, fingers } }, { warnings });
+      if (entering === undefined && leaving === undefined)
+        return withContactWarnings({ ...prepared, value: { arm, fingers } }, { warnings });
       if (
         (entering !== undefined && entering.lift === undefined) ||
         (leaving !== undefined && leaving.lift === undefined)
@@ -304,7 +310,9 @@ export function prepareSwipeTracks(
       function liftTravel(begin: number, lift: number | undefined): void {
         if (lift === undefined) return;
         const segment: number = position.times.indexOf(begin);
-        const span: number = position.times[segment + 1]! - position.times[segment]!;
+        const span: number = position.times[segment +
+          1]! -
+          position.times[segment]!;
         const width: number = position.degree + 1;
         const inverse: number = 1 / span;
         // Equal offsets on the two central quintic Bezier control points
@@ -342,7 +350,11 @@ export function prepareSwipeTracks(
   }, context.offset + start, screen.first), { warnings });
 
   function recordCrossing(crossing: ISwipeCrossing | undefined): void {
-    if (crossing !== undefined && crossing.depth < (travelled?.depth ?? Infinity))
+    if (
+      crossing !== undefined &&
+      crossing.depth < (travelled?.depth ??
+      Infinity)
+    )
       travelled = crossing;
   }
 
@@ -372,7 +384,8 @@ export function prepareSwipeTracks(
       for (const write of writeFingers) write(time, placed.joints);
       const depth: number = glassDepth(readPad(assemble(placed).pose));
       if (depth <= AutoMovieCoreFilmTolerance.RIGID) continue;
-      if (i === 0 || i === steps) return { success: true, value: { time, depth } };
+      if (i === 0 || i === steps)
+        return { success: true, value: { time, depth } };
       const lift: number =
         (depth + AutoMovieCoreFilmTolerance.SITE) / (16 * (u * (1 - u)) ** 2);
       if (lift > (crossing?.lift ?? 0)) crossing = { time, depth, lift };
@@ -394,7 +407,9 @@ export function prepareSwipeTracks(
     }
   }
 
-  function glassSide({ time, depth }: ISwipeCrossing): IAutoMovieResult.IFailure<null, IAutoMovieMotionError> {
+  function glassSide(
+    { time, depth }: ISwipeCrossing,
+  ): IAutoMovieResult.IFailure<null, IAutoMovieMotionError> {
     return withContactWarnings(refuseHumanMotion({
       performer: context.subject,
       kind: "reach",

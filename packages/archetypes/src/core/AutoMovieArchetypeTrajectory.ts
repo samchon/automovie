@@ -277,7 +277,10 @@ export namespace AutoMovieArchetypeTrajectory {
    *   a trajectory without marks is above its cruising speed, or a pause is not
    *   positive or falls where the support does not stop.
    */
-  export function plan(archetype: string, trajectory: ITrajectory): AutoMovieArchetype.IAdmission<IPlan> {
+  export function plan(
+    archetype: string,
+    trajectory: ITrajectory,
+  ): AutoMovieArchetype.IAdmission<IPlan> {
     return archetypeTrajectoryLegsPlan(archetype, trajectory);
   }
 
@@ -323,7 +326,10 @@ export namespace AutoMovieArchetypeTrajectory {
    * The failure reports these input findings. When there are fewer than two samples,
    *   seconds do not increase, or an interior hold cannot preserve its facing.
    */
-  export function timed(archetype: string, samples: readonly ISample[]): AutoMovieArchetype.IAdmission<IPlan> {
+  export function timed(
+    archetype: string,
+    samples: readonly ISample[],
+  ): AutoMovieArchetype.IAdmission<IPlan> {
     return archetypeTrajectoryTimedPlan(archetype, samples);
   }
 

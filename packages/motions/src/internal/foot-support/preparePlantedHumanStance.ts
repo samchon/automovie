@@ -16,7 +16,10 @@ import { goal } from "./goal";
 /** Preserve authored feet or recover only the missing bearing goals. */
 export function preparePlantedHumanStance(
   context: IAutoMovieMotionHumanActionContext,
-): (posture: IAutoMovieMotionHumanPosture, t: number) => IAutoMovieMotionHumanPosture {
+): (
+  posture: IAutoMovieMotionHumanPosture,
+  t: number,
+) => IAutoMovieMotionHumanPosture {
   const body: IAutoMovieMotionHumanBody = context.body;
   const leftPlanted: boolean = context.entry.feet.left.planted;
   const rightPlanted: boolean = context.entry.feet.right.planted;
@@ -45,7 +48,10 @@ export function preparePlantedHumanStance(
           "rightFoot",
           "rightLowerLeg",
         ]);
-  return (posture: IAutoMovieMotionHumanPosture, t: number): IAutoMovieMotionHumanPosture => {
+  return (
+    posture: IAutoMovieMotionHumanPosture,
+    t: number,
+  ): IAutoMovieMotionHumanPosture => {
     // A planted anchor survives root movement. A support track only decides
     // whether a missing anchor is needed, so it requires no target reader.
     const leftAnchor: IAutoMovieHumanLimbGoal | undefined =
@@ -65,7 +71,8 @@ export function preparePlantedHumanStance(
     // Turning a planted world goal remains inadmissible even when no foot
     // needs reconstruction. Two preserved anchors bypass assembly as before.
     if (frames === undefined && posture.rotation !== undefined &&
-        !(leftAnchor?.planted && rightAnchor?.planted)) turnHumanPosture(posture);
+        !(leftAnchor?.planted &&
+          rightAnchor?.planted)) turnHumanPosture(posture);
     const leftLeg: IAutoMovieHumanLimbGoal | undefined = leftAnchor?.planted
       ? leftAnchor
       : needLeft

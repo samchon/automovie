@@ -10,5 +10,7 @@ export function projectHumanPart(
 ): IAutoMovieMotionHumanAuthoring.IPartOutcome {
   if (part.events === undefined) return outcome;
   if (!("success" in outcome)) return { ...outcome, events: [] };
-  return outcome.success ? { ...outcome, value: { ...outcome.value, events: [] } } : outcome;
+  return outcome.success
+    ? { ...outcome, value: { ...outcome.value, events: [] } }
+    : outcome;
 }

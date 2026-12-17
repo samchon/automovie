@@ -27,7 +27,8 @@ export function prepareMovingMeetingBearing(
   sites: IHumanMeetingBearingSites,
   { actor, partner, film }: IHumanMeetingBearingWindows,
 ): IAutoMovieResult<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError, null> {
-  const beneath: readonly IAutoMovieMotionHumanPreparedPart[] = context.beneath ?? [];
+  const beneath: readonly IAutoMovieMotionHumanPreparedPart[] = context.beneath ??
+    [];
   const own: IAutoMovieMotionHumanPreparedPosture.IRigidTranslation | undefined =
     context.carrier !== undefined || context.entry.from !== undefined || beneath.some(constrainedMeetingBearing)
       ? undefined
@@ -61,7 +62,11 @@ export function prepareMovingMeetingBearing(
     start: actor.start,
     end: actor.start,
     read: () => context.entry.posture,
-    verifyDisplayed(prepareBones, span, translation): readonly IAutoMovieMotionError[] | undefined {
+    verifyDisplayed(
+      prepareBones,
+      span,
+      translation,
+    ): readonly IAutoMovieMotionError[] | undefined {
       if (span.end < film.start || span.start > film.end) return;
       const displayed: IAutoMovieMotionHumanPreparedPosture.IRigidTranslation | undefined = translation?.(film);
       if (displayed === undefined)

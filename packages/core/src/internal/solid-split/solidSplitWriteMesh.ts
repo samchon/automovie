@@ -4,7 +4,9 @@ import type { ISolidSplitMeshWriter } from "./ISolidSplitMeshWriter";
 import type { ISolidSplitVertex } from "./ISolidSplitVertex";
 
 /** Allocate each retained render vertex once, preserving its attributes. */
-export function solidSplitWriteMesh(source: IAutoMovieMesh): ISolidSplitMeshWriter {
+export function solidSplitWriteMesh(
+  source: IAutoMovieMesh,
+): ISolidSplitMeshWriter {
   const indices: number[] = [];
   const mesh: IAutoMovieMesh = {
     positions: [],
@@ -27,12 +29,17 @@ export function solidSplitWriteMesh(source: IAutoMovieMesh): ISolidSplitMeshWrit
     if (mesh.uvs !== null) mesh.uvs.push(vertex.uv!.x, vertex.uv!.y);
     if (mesh.colors !== undefined)
       mesh.colors.push(vertex.color!.x, vertex.color!.y, vertex.color!.z);
-    if (mesh.reliefWeights !== undefined) mesh.reliefWeights.push(vertex.relief!);
+    if (mesh.reliefWeights !== undefined)
+      mesh.reliefWeights.push(vertex.relief!);
     return next;
   }
   return {
     mesh,
-    triangle(a: ISolidSplitVertex, b: ISolidSplitVertex, c: ISolidSplitVertex): void {
+    triangle(
+      a: ISolidSplitVertex,
+      b: ISolidSplitVertex,
+      c: ISolidSplitVertex,
+    ): void {
       indices.push(index(a), index(b), index(c));
     },
   };

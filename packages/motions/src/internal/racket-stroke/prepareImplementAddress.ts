@@ -102,8 +102,18 @@ export function prepareImplementAddress(
         start: "start",
         end: "end",
         steps: [
-          { side: "left", target: address.feet.left, time: "firstFoot", point: "sole" },
-          { side: "right", target: address.feet.right, time: "ready", point: "sole" },
+          {
+            side: "left",
+            target: address.feet.left,
+            time: "firstFoot",
+            point: "sole",
+          },
+          {
+            side: "right",
+            target: address.feet.right,
+            time: "ready",
+            point: "sole",
+          },
         ],
       },
     },

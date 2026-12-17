@@ -11,7 +11,8 @@ export function refuseRecoveryHumanPhotoOverflow(
   value: number,
 ): IAutoMovieRecoveryError.IAdmission {
   return refuseRecoveryHumanPhoto(
-    path, value,
+    path,
+    value,
     "a scale, reading or ratio that is a finite positive number",
     "Mark the photo, its reference and the stature at comparable magnitudes.",
   );

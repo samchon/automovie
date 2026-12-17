@@ -1,4 +1,7 @@
-import type { AutoMovieVector3Tuple, IAutoMovieHumanHandPalm } from "@automovie/interface";
+import type {
+  AutoMovieVector3Tuple,
+  IAutoMovieHumanHandPalm,
+} from "@automovie/interface";
 
 /**
  * Measured arm contours, conic quarter shoulders and world-millimetre triangle

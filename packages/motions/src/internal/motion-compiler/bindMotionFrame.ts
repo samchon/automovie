@@ -10,9 +10,9 @@ import type {
 
 import type { IMotionFrameProjection } from "./IMotionFrameProjection";
 import type { IMotionPoseProjection } from "./IMotionPoseProjection";
-import { bindMotionEntity } from "./bindMotionEntity";
 import type { IMotionRun } from "./IMotionRun";
 import type { IMotionScope } from "./IMotionScope";
+import { bindMotionEntity } from "./bindMotionEntity";
 import { captureMotionRoot } from "./captureMotionRoot";
 import { composeMotionFrame } from "./composeMotionFrame";
 import { motionOccurrence } from "./motionOccurrence";
@@ -35,8 +35,12 @@ export function bindMotionFrame(
     | { type: "composeFrame"; command: IAutoMovieMotionComposeFrame; parent: IAutoMovieMotionTransformTrack; local: IAutoMovieMotionTransformTrack },
 ): IAutoMovieMotionTransformTrack | undefined {
   const { command }: typeof request = request;
-  const head: IMotionFrameProjection | undefined = run.next.frames?.get(command);
-  function matches(candidate: IMotionFrameProjection | undefined): IMotionFrameProjection | undefined {
+  const head: IMotionFrameProjection | undefined = run.next.frames?.get(
+    command,
+  );
+  function matches(
+    candidate: IMotionFrameProjection | undefined,
+  ): IMotionFrameProjection | undefined {
     if (candidate === undefined) return undefined;
     switch (request.type) {
       case "capture":
@@ -51,13 +55,15 @@ export function bindMotionFrame(
           candidate.local === request.local ? candidate : undefined;
     }
     return Object.is(candidate.frame.start, request.start) && Object.is(candidate.frame.end, request.end)
-      ? candidate : undefined;
+      ? candidate
+      : undefined;
   }
   const known: IMotionFrameProjection | undefined = matches(head)
     ?? matches(run.next.alternateFrames?.get(command))
     ?? matches(run.previous.frames?.get(command))
     ?? matches(run.previous.alternateFrames?.get(command));
-  const origin: IAutoMovieMotionOccurrence | undefined = run.trace && motionOccurrence(scope, slot);
+  const origin: IAutoMovieMotionOccurrence | undefined = run.trace &&
+    motionOccurrence(scope, slot);
   const generation: number = run.generation;
   let entry: IMotionFrameProjection;
   if (known === undefined && run.trace !== undefined)
@@ -67,36 +73,61 @@ export function bindMotionFrame(
     case "capture": {
       const { plan, instant, start, end }: typeof request = request;
       const frame: IAutoMovieMotionTransformTrack | undefined =
-        captureMotionRoot(request.command, plan, instant, start, end,
-          bindMotionEntity(run, plan, request.projection)?.root);
+        captureMotionRoot(
+          request.command,
+          plan,
+          instant,
+          start,
+          end,
+          bindMotionEntity(run, plan, request.projection)?.root,
+        );
       if (frame === undefined) return undefined;
-      entry = { type: "capture", generation, producer: origin, plan, instant, frame };
+      entry =
+        { type: "capture", generation, producer: origin, plan, instant, frame };
       break;
     }
     case "track": {
-      const frame: ReturnType<typeof prepareMotionTrack> = prepareMotionTrack(request.command, request.start, request.end);
-      if (frame.type !== "transform") throw new Error("Expected a declared transform channel.");
+      const frame: ReturnType<typeof prepareMotionTrack> = prepareMotionTrack(
+        request.command,
+        request.start,
+        request.end,
+      );
+      if (frame.type !== "transform")
+        throw new Error("Expected a declared transform channel.");
       entry = { type: "track", generation, producer: origin, frame };
       break;
     }
     case "composeFrame": {
       const { parent, local }: typeof request = request;
-      const frame: IAutoMovieMotionTransformTrack | undefined = composeMotionFrame(parent, local);
+      const frame: IAutoMovieMotionTransformTrack | undefined = composeMotionFrame(
+        parent,
+        local,
+      );
       if (frame === undefined) return undefined;
-      entry = { type: "composeFrame", generation, producer: origin, parent, local, frame };
+      entry =
+        { type: "composeFrame", generation, producer: origin, parent, local, frame };
       break;
     }
   }
   if (known === undefined && run.trace !== undefined)
-    entry = { ...entry, frame: traceMotionFrame(run.trace, generation, origin!, entry.frame) };
+    entry =
+      { ...entry, frame: traceMotionFrame(run.trace, generation, origin!, entry.frame) };
   if (head !== entry) {
-    if (head !== undefined) (run.next.alternateFrames ??= new Map()).set(command, head);
+    if (head !== undefined)
+      (run.next.alternateFrames ??= new Map()).set(command, head);
     (run.next.frames ??= new Map()).set(command, entry);
   }
-  if (run.trace !== undefined && entry === known && entry.producer !== undefined) {
+  if (
+    run.trace !== undefined &&
+    entry === known &&
+    entry.producer !== undefined
+  ) {
     const { root, path, iterations }: IAutoMovieMotionOccurrence = entry.producer;
     run.trace({
-      type: "shared", canonical: path.at(-1)!, generation, slot,
+      type: "shared",
+      canonical: path.at(-1)!,
+      generation,
+      slot,
       execution: { ...origin!, stage: "binding", attempt: 0, consumer: slot },
       producer: { root, path: [...path], iterations: [...iterations] },
       producerGeneration: entry.generation,

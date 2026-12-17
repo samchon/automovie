@@ -1,4 +1,7 @@
-import { AutoMovieCoreGeometry, AutoMovieCoreSolidVector as Vector } from "@automovie/core";
+import {
+  AutoMovieCoreGeometry,
+  AutoMovieCoreSolidVector as Vector,
+} from "@automovie/core";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieDetailedMeshRayCaster,
@@ -27,16 +30,23 @@ import { resolveHumanHeadCharts } from "./resolveHumanHeadCharts";
 export function prepareHumanHairCranium(
   skin: Pick<IAutoMovieHumanPreparedSkin, "bodyMesh" | "coordinates" | "owners" | "restBones">,
 ): IHumanHairCranium {
-  function joint(name: "head" | "leftEye" | "neck" | "rightEye"): IAutoMovieVector3 {
+  function joint(
+    name: "head" | "leftEye" | "neck" | "rightEye",
+  ): IAutoMovieVector3 {
     const bone: IAutoMovieResolvedBone | undefined =
-      skin.restBones.find((item: IAutoMovieResolvedBone): boolean => item.bone === name);
-    if (bone === undefined) throw new Error("Draped hair requires " + name + ".");
+      skin.restBones.find(
+        (item: IAutoMovieResolvedBone): boolean => item.bone === name,
+      );
+    if (bone === undefined)
+      throw new Error("Draped hair requires " + name + ".");
     return bone.worldPosition;
   }
   const left: IAutoMovieVector3 = joint("leftEye");
   const right: IAutoMovieVector3 = joint("rightEye");
   const neck: number = joint("neck").y;
-  const { positions, indices }: ReturnType<typeof viewPreparedMesh> = viewPreparedMesh(skin.bodyMesh);
+  const { positions, indices }: ReturnType<typeof viewPreparedMesh> = viewPreparedMesh(
+    skin.bodyMesh,
+  );
   if (!indices || skin.coordinates.length !== positions.length)
     throw new Error("Draped hair requires indexed skin and material coordinates.");
 
@@ -47,32 +57,60 @@ export function prepareHumanHairCranium(
   let crown: number = -Infinity;
   for (let i: number = 0; i < indices.length; i += 3) {
     const corners: number[] = [indices[i]!, indices[i + 1]!, indices[i + 2]!];
-    if (!corners.some((raw: number): boolean => positions[3 * raw + 1]! > neck)) continue;
+    if (!corners.some((raw: number): boolean => positions[3 * raw + 1]! > neck))
+      continue;
     for (const raw of corners) {
       let id: number | undefined = compact.get(raw);
       if (id === undefined) {
         id = compact.size;
         compact.set(raw, id);
-        xyz.push(positions[3 * raw]!, positions[3 * raw + 1]!, positions[3 * raw + 2]!);
-        if (charts.has(skin.coordinates[3 * raw]!)) crown = Math.max(crown, positions[3 * raw + 1]!);
+        xyz.push(
+          positions[3 * raw]!,
+          positions[3 * raw + 1]!,
+          positions[3 * raw + 2]!,
+        );
+        if (charts.has(skin.coordinates[3 * raw]!))
+          crown = Math.max(crown, positions[3 * raw + 1]!);
       }
       faces.push(id);
     }
   }
-  if (faces.length === 0) throw new Error("Draped hair found no skin above the neck.");
-  const caster: IAutoMovieDetailedMeshRayCaster = AutoMovieCoreGeometry.createMeshRayCaster({
-    positions: xyz, indices: faces, skin: null, normals: null, uvs: null,
-  });
-  function reach(origin: AutoMovieVector3Tuple, direction: AutoMovieVector3Tuple): number {
-    const hit: IAutoMovieDetailedMeshRayHit | null = caster.nearestDetailed(origin, direction, Infinity);
+  if (faces.length === 0)
+    throw new Error("Draped hair found no skin above the neck.");
+  const caster: IAutoMovieDetailedMeshRayCaster = AutoMovieCoreGeometry.createMeshRayCaster(
+    {
+      positions: xyz,
+      indices: faces,
+      skin: null,
+      normals: null,
+      uvs: null,
+    },
+  );
+  function reach(
+    origin: AutoMovieVector3Tuple,
+    direction: AutoMovieVector3Tuple,
+  ): number {
+    const hit: IAutoMovieDetailedMeshRayHit | null = caster.nearestDetailed(
+      origin,
+      direction,
+      Infinity,
+    );
     if (hit === null || !(hit.distance > 0))
       throw new Error("Draped hair requires a closed head at eye height.");
     return hit.distance;
   }
-  const middle: AutoMovieVector3Tuple = [joint("head").x, (left.y + right.y) / 2, (left.z + right.z) / 2];
+  const middle: AutoMovieVector3Tuple = [
+    joint("head").x,
+    (left.y + right.y) / 2,
+    (left.z + right.z) / 2,
+  ];
   const front: number = reach(middle, [1, 0, 0]);
   const rear: number = reach(middle, [-1, 0, 0]);
-  const centre: AutoMovieVector3Tuple = [middle[0] + (front - rear) / 2, middle[1], middle[2]];
+  const centre: AutoMovieVector3Tuple = [
+    middle[0] + (front - rear) / 2,
+    middle[1],
+    middle[2],
+  ];
   return {
     centre, neck,
     breadth: (reach(centre, [0, 0, 1]) + reach(centre, [0, 0, -1])) / 2,
@@ -81,7 +119,10 @@ export function prepareHumanHairCranium(
     radius(direction: AutoMovieVector3Tuple): number | null {
       return caster.nearestDetailed(centre, direction, Infinity)?.distance ?? null;
     },
-    obstruct(from: AutoMovieVector3Tuple, to: AutoMovieVector3Tuple): AutoMovieVector3Tuple | null {
+    obstruct(
+      from: AutoMovieVector3Tuple,
+      to: AutoMovieVector3Tuple,
+    ): AutoMovieVector3Tuple | null {
       const step: AutoMovieVector3Tuple = Vector.sub(to, from);
       const length: number = Vector.norm(step);
       const along: AutoMovieVector3Tuple | null = Vector.unit(step);
