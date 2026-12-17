@@ -42,6 +42,8 @@ export type * from "./IAutoMovieMotionFlightPlaneBinding";
 export type * from "./IAutoMovieMotionFlightReader";
 export type * from "./IAutoMovieMotionFrameOutput";
 export type * from "./IAutoMovieMotionHold";
+export type * from "./IAutoMovieMotionHumanAgreedRole";
+export type * from "./IAutoMovieMotionHumanAgreedTiming";
 export type * from "./IAutoMovieMotionHumanBaseFailure";
 export type * from "./IAutoMovieMotionHumanBinding";
 export type * from "./IAutoMovieMotionHumanComposition";

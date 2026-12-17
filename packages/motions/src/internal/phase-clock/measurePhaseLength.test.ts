@@ -31,6 +31,17 @@ test("scales action-tempo seconds by the action's time scale", () => {
   assert.deepEqual(requireMotionValue(measurePhaseLength({ ...plain, tempo: undefined }, "a", length)), { duration: 2, uses: [] });
 });
 
+test("reads a parameter length from the performer being timed", () => {
+  const length = { type: "parameter", name: "hold" } as const;
+  for (const hold of [0.5, 0.75])
+    assert.deepEqual(
+      requireMotionValue(measurePhaseLength({ ...plain, params: { hold } }, "a", length)),
+      { duration: hold, uses: [] },
+    );
+  assert.ok(refuses("hold")(readMotionFinding(measurePhaseLength(plain, "a", length))));
+  assert.ok(refuses("a")(readMotionFinding(measurePhaseLength({ ...plain, params: { hold: -1 } }, "a", length))));
+});
+
 test("refuses negative seconds on the length's axis", () => {
   assert.ok(refuses("phases[0].length")(readMotionFinding(measurePhaseLength(plain, "phases[0].length", -0.1))));
   assert.ok(refuses("b")(readMotionFinding(measurePhaseLength(slowed, "b", { type: "action-tempo", seconds: -1 }))));

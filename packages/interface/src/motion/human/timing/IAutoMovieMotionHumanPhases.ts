@@ -63,7 +63,21 @@ export namespace IAutoMovieMotionHumanPhases {
     | IAutoMovieMotionHumanPhasesTransport
     | IAutoMovieMotionHumanPhasesRanged
     | IAutoMovieMotionHumanPhasesScaled
-    | IActionTempo;
+    | IActionTempo
+    | IParameter;
+
+  /**
+   * The seconds one of the action's own parameters gives. The reference is read
+   * from the performer being timed, so a shared act can declare a partner's
+   * length before that partner is planned.
+   */
+  export interface IParameter {
+    /** Read the length from the action's parameters. */
+    type: "parameter";
+
+    /** The parameter's name; its value is a number of seconds, 0 or more. */
+    name: string;
+  }
 
   /** A nominal span scaled by the occurrence's tempo alone. */
   export interface IActionTempo {

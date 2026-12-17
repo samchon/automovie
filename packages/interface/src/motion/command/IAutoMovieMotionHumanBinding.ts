@@ -88,6 +88,9 @@ export interface IAutoMovieMotionHumanBinding<
   /** Overrides in seconds for the named phases of a declared sequence. */
   readonly lengths?: Readonly<Partial<Record<Phase, number>>>;
 
+  /** The other performers of an agreed clock's act, each with a role of its table. */
+  readonly partners?: readonly IAutoMovieMotionHumanActionContext.IPartner[];
+
   /** Live incoming cuts for this occurrence, also used by any retained prefix. */
   readonly accepts?: IAutoMovieMotionHumanPreparedCuts;
 

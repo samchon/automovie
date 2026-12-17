@@ -8,15 +8,15 @@ export function describeHumanComposition<Phase extends string, Alias extends str
   bindSupportedEnds: boolean = false,
 ): readonly IHumanCompositionSignature[] {
   const signatures: IHumanCompositionSignature[] = [
-    program.timing.type !== "sequence"
-      ? {
+    program.timing.type === "sequence" || program.timing.type === "agreed"
+      ? { type: program.timing.type, operands: [], guard: "entry" }
+      : {
           type: program.timing.type === "summary" ? "summary" : "clock",
           ...(program.timing.type === "supported" && { supported: true }),
           index: program.timing.index,
           operands: [],
           guard: "entry",
-        }
-      : { type: "sequence", operands: [], guard: "entry" },
+        },
   ];
   let previous: number = 0;
   const positions: number[] = [];

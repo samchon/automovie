@@ -6,6 +6,7 @@ import type {
   IAutoMovieMotionHumanSummaryTiming,
 } from "@automovie/interface";
 
+import { prepareAgreedHumanPhases } from "../../authored-motion-timing/prepareAgreedHumanPhases";
 import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
 import { prepareAuthoredHumanPhaseSequenceResult } from "../../phase-clock/prepareAuthoredHumanPhaseSequenceResult";
 
@@ -15,27 +16,40 @@ export function resolveHumanCompositionTiming<Phase extends string, Alias extend
   timing: Exclude<IAutoMovieMotionHumanComposition<Phase, Alias>["timing"], IAutoMovieMotionHumanSummaryTiming>,
   binding?: IAutoMovieMotionHumanBinding<Phase, Alias>,
 ): ReturnType<typeof prepareAuthoredHumanPhaseSequenceResult<Phase, Alias>> {
-  if (timing.type !== "sequence") {
-    const clock: IAutoMovieMotionHumanPhases<Phase | Alias | "start" | "end"> | undefined =
-      binding?.clocks?.[timing.index];
-    return clock === undefined
-      ? refuseHumanMotion(
-          {
-            kind: "parameter",
-            axis: `clocks[${timing.index}]`,
-            value: timing.index,
-            reason: "the binding supplies no prepared clock at this index",
-            fix: "supply the referenced clock in the binding",
-          },
-          context.offset,
-        )
-      : { success: true, value: clock };
-  }
-  const lengths: IAutoMovieMotionHumanBinding<Phase, Alias>["lengths"] = binding?.lengths;
-  const props: IAutoMovieMotionHumanPhases.ISequence<Phase, Alias> = timing.props;
-  if (lengths === undefined)
-    return prepareAuthoredHumanPhaseSequenceResult(context, props);
-  return prepareAuthoredHumanPhaseSequenceResult(context, {
+  if (timing.type === "agreed")
+    return prepareAgreedHumanPhases(
+      context,
+      timing,
+      override(timing.roles[timing.role]!.props, binding?.lengths),
+      binding?.partners ?? [],
+    );
+  if (timing.type === "sequence")
+    return prepareAuthoredHumanPhaseSequenceResult(
+      context,
+      override(timing.props, binding?.lengths),
+    );
+  const clock: IAutoMovieMotionHumanPhases<Phase | Alias | "start" | "end"> | undefined =
+    binding?.clocks?.[timing.index];
+  return clock === undefined
+    ? refuseHumanMotion(
+        {
+          kind: "parameter",
+          axis: `clocks[${timing.index}]`,
+          value: timing.index,
+          reason: "the binding supplies no prepared clock at this index",
+          fix: "supply the referenced clock in the binding",
+        },
+        context.offset,
+      )
+    : { success: true, value: clock };
+}
+
+function override<Phase extends string, Alias extends string>(
+  props: IAutoMovieMotionHumanPhases.ISequence<Phase, Alias>,
+  lengths: IAutoMovieMotionHumanBinding<Phase, Alias>["lengths"],
+): IAutoMovieMotionHumanPhases.ISequence<Phase, Alias> {
+  if (lengths === undefined) return props;
+  return {
     ...props,
     phases: props.phases.map(
       (
@@ -46,5 +60,5 @@ export function resolveHumanCompositionTiming<Phase extends string, Alias extend
         return length === undefined ? phase : { ...phase, length };
       },
     ),
-  });
+  };
 }

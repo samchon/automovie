@@ -11,7 +11,9 @@
  * applies it segment by segment). The first phase ends where the latest of the
  * roles' own set-out seconds plus their needs of it falls, so a role that sets
  * out earlier spends its first phase waiting for the others; every later phase
- * lasts the longest need of it.
+ * lasts the longest need of it. Where that length falls inside a gap a role
+ * states (`INeed.blocked`), the phase takes the next length every role can
+ * take, and an act without one is refused.
  *
  * A contact meeting's instants (`IAutoMovieMotionMeeting.instants`) are agreed
  * the same way, as three phases ending at `ready`, `stroke` and `relax`.
@@ -62,6 +64,37 @@ export namespace IAutoMovieMotionJointTiming {
      * @minimum 0
      */
     least: number;
+
+    /**
+     * Lengths above `least` the role's own law cannot take, counted as `least`
+     * is. The agreement moves the phase's end past them, as Ruckig moves joints
+     * that must arrive together past each joint's blocked intervals. State a
+     * greatest length as a gap with no right end. None when absent.
+     *
+     * @example
+     *   // A swing can return in 0.4 s to 0.5 s or in 0.9 s to 1.1 s:
+     *   const need: IAutoMovieMotionJointTiming.INeed = {
+     *     name: "return",
+     *     least: 0.4,
+     *     blocked: [
+     *       { left: 0.5, right: 0.9 },
+     *       { left: 1.1, right: null },
+     *     ],
+     *   };
+     */
+    blocked?: readonly IBlocked[];
+  }
+
+  /** A gap in the lengths a role can give a phase; its ends can be taken. */
+  export interface IBlocked {
+    /** The last length before the gap, seconds. */
+    left: number;
+
+    /**
+     * The first length after the gap, seconds, greater than `left`; `null` when
+     * no longer length is possible.
+     */
+    right: number | null;
   }
 
   /** One agreed phase. */

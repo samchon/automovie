@@ -54,6 +54,21 @@ export function fitJointTiming(
         reason: `${subject} needs ${need.least.toFixed(3)} s for the ${act}'s phase "${phase.name}", and the timing its partner agreed gives it ${given.toFixed(3)} s, to ${phase.end.toFixed(3)} s`,
         fix: "measure this role's needs before agreement or shorten what it does in that phase",
       }, from);
+    for (const { left, right } of need.blocked ?? [])
+      if (
+        given > left + MOTION_TIME_RESOLUTION &&
+        given < (right ?? Infinity) - MOTION_TIME_RESOLUTION
+      )
+        return refuseHumanMotion({
+          performer: subject,
+          act,
+          kind: "participant",
+          axis: "roles",
+          value: subject,
+          feasible: { kind: "range", minimum: need.least, maximum: left, unit: "s" },
+          reason: `${subject} cannot take ${given.toFixed(3)} s for the ${act}'s phase "${phase.name}", which its partner agreed: ${right === null ? `it can take at most ${left.toFixed(3)} s` : `no length between ${left.toFixed(3)} s and ${right.toFixed(3)} s is possible`}`,
+          fix: "measure this role's needs before agreement so the phase avoids the gap",
+        }, from);
   }
   if (unordered)
     return refuseHumanMotion({

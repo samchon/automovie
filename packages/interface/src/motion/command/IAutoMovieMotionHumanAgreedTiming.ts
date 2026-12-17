@@ -1,0 +1,59 @@
+import type { IAutoMovieMotionHumanAgreedRole } from "./IAutoMovieMotionHumanAgreedRole";
+
+/**
+ * A clock shared with the other roles of a mutual act, so that all of them
+ * arrive at every phase together.
+ *
+ * Declare every role's own phases once, in the act's one order, and share this
+ * table among the roles' compositions. The compiler times each role from that
+ * role's own entry, body, skill and parameters, takes for each phase the first
+ * length every role can give, and runs this composition on the agreed clock.
+ * The binding names this occurrence's partners (`partners`). Without a
+ * performance to agree in, the composition keeps its own role's clock.
+ *
+ * @example
+ *   // Two people clasp and rise. The helper steps in first, and the helped
+ *   // person cannot take more than 1.2 s to stand.
+ *   const timing: IAutoMovieMotionHumanAgreedTiming<"clasp" | "rise"> = {
+ *     type: "agreed",
+ *     act: "assistedRise",
+ *     role: "helper",
+ *     roles: {
+ *       helper: {
+ *         action: "helpUp",
+ *         props: {
+ *           phases: [
+ *             { name: "clasp", length: { type: "transport", reach: 0.4 } },
+ *             { name: "rise", length: 0.4 },
+ *           ],
+ *         },
+ *       },
+ *       helped: {
+ *         action: "standUp",
+ *         props: {
+ *           phases: [
+ *             { name: "clasp", length: 0, still: true },
+ *             { name: "rise", length: { type: "parameter", name: "rise" } },
+ *           ],
+ *         },
+ *         blocked: { rise: [{ left: 1.2, right: null }] },
+ *       },
+ *     },
+ *   };
+ */
+export interface IAutoMovieMotionHumanAgreedTiming<
+  Phase extends string = string,
+  Alias extends string = never,
+> {
+  /** Agree on the clock before the base or any part. */
+  readonly type: "agreed";
+
+  /** The mutual act's name, the same for every role of it. */
+  readonly act: string;
+
+  /** The role this composition performs, a key of `roles`. */
+  readonly role: string;
+
+  /** Every role of the act by its name, the same table for each of them. */
+  readonly roles: Readonly<Record<string, IAutoMovieMotionHumanAgreedRole<Phase, Alias>>>;
+}

@@ -1,4 +1,5 @@
 import type { IAutoMovieMotionHumanAuthoring } from "../human/authoring/IAutoMovieMotionHumanAuthoring";
+import type { IAutoMovieMotionHumanAgreedTiming } from "./IAutoMovieMotionHumanAgreedTiming";
 import type { IAutoMovieMotionHumanBaseFailure } from "./IAutoMovieMotionHumanBaseFailure";
 import type { IAutoMovieMotionHumanEach } from "./IAutoMovieMotionHumanEach";
 import type { IAutoMovieMotionHumanPart } from "./IAutoMovieMotionHumanPart";
@@ -20,6 +21,7 @@ export interface IAutoMovieMotionHumanComposition<
   /** A timing failure exits before the first part. */
   readonly timing:
     | IAutoMovieMotionHumanSequenceTiming<Phase, Alias>
+    | IAutoMovieMotionHumanAgreedTiming<Phase, Alias>
     | IAutoMovieMotionHumanPreparedTiming
     | IAutoMovieMotionHumanSupportedTiming
     | IAutoMovieMotionHumanSummaryTiming;

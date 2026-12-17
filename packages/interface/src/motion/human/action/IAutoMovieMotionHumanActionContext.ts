@@ -210,16 +210,17 @@ export interface IAutoMovieMotionHumanActionContext<P = object> {
    *   keys the record, as a meeting's kind does.
    * @param role This performer's role in it.
    * @param partner The other performer and their role, or every other one.
-   * @param needs This role's least length of each phase, seconds, in the act's
-   *   one phase order.
+   * @param needs This role's least length of each phase and the longer lengths
+   *   it cannot take, seconds, in the act's one phase order.
    * @param measure Match and measure pending actions before agreement.
    *   Use a group for interdependent roles, such as two helpers who need
    *   the same person's future wrist positions. Omit only when waiting
    *   roles add no timing constraints.
    * @returns The agreed timing, or a `parameter` finding on `needs` for
-   *   a negative need or phases two roles list in different orders; a
-   *   `participant` refusal on `roles` when this role needs longer for a phase
-   *   than the timing its partner already agreed gives it.
+   *   a negative need, a gap that ends before it begins or phases two roles
+   *   list in different orders; a `participant` refusal on `roles` when no
+   *   length of a phase suits every role, or when the timing a partner already
+   *   agreed gives this role a length it cannot take.
    */
   timing?(
     act: string,

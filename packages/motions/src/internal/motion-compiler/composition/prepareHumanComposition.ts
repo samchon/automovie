@@ -197,7 +197,7 @@ export function prepareHumanComposition<Phase extends string, Alias extends stri
         include ? binding : undefined,
         include ? publication?.() : undefined,
       );
-      return timing.type === "sequence"
+      return timing.type === "sequence" || timing.type === "agreed"
         ? withContactWarnings(result, timed)
         : result;
     }
@@ -425,7 +425,7 @@ export function prepareHumanComposition<Phase extends string, Alias extends stri
     if (earlier !== undefined)
       return withContactWarnings(assembled, ...earlier);
     // A prepared clock contributes no timing findings. Keep the original outcome.
-    return timing.type === "sequence"
+    return timing.type === "sequence" || timing.type === "agreed"
       ? withContactWarnings(assembled, timed)
       : assembled;
   }

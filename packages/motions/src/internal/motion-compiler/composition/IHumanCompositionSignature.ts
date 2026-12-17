@@ -7,7 +7,7 @@ import type {
 /** A local producer in execution order. Timing occupies zero, followed by any early row and support. */
 export interface IHumanCompositionSignature {
   /** The operation selected by its owning human law. */
-  readonly type: "sequence" | "summary" | "clock" | Exclude<IAutoMovieMotionHumanPart["type"], "input">
+  readonly type: "sequence" | "agreed" | "summary" | "clock" | Exclude<IAutoMovieMotionHumanPart["type"], "input">
     | IAutoMovieMotionHumanOperand["type"] | "each" | "tail" | "compose";
 
   /** One row's operation order. Its results are published after the fixed slots. */

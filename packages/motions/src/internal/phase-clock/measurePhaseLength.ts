@@ -63,6 +63,20 @@ export function measurePhaseLength(
     return measured(readScaledPhaseLength(context, axis, length));
   if (length.type === "action-tempo")
     return measured(admitPhaseDuration(axis, length.seconds * (context.tempo ?? 1)));
+  if (length.type === "parameter") {
+    const value: unknown = Reflect.get(context.params, length.name);
+    return typeof value === "number"
+      ? measured(admitPhaseDuration(axis, value))
+      : refuseHumanMotion({
+          performer: context.subject,
+          kind: "parameter",
+          axis: length.name,
+          value,
+          feasible: { kind: "range", minimum: 0, maximum: null, unit: "s" },
+          reason: `a phase takes its length from the parameter "${length.name}", which holds no number of seconds`,
+          fix: "give the action this parameter in seconds",
+        }, context.offset);
+  }
   const timed: ReturnType<typeof AutoMovieMotionHumanVariation.accuracy> =
     length.type === "aimed"
       ? AutoMovieMotionHumanVariation.accuracy(context, {
