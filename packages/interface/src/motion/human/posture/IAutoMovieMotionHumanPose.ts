@@ -1,3 +1,4 @@
+import type { IAutoMovieRigidTransform } from "../../../geometry/primitive/IAutoMovieRigidTransform";
 import type { IAutoMovieVector3 } from "../../../geometry/primitive/IAutoMovieVector3";
 import type { AutoMovieHumanoidBone } from "../../../skeleton/AutoMovieHumanoidBone";
 import type { IAutoMovieMotionFrameTarget } from "../../frame/IAutoMovieMotionFrameTarget";
@@ -266,5 +267,64 @@ export namespace IAutoMovieMotionHumanPose {
     behind:
       | IAutoMovieMotionHumanVariation.IRange
       | Readonly<Record<"female" | "male", IAutoMovieMotionHumanVariation.IRange>>;
+  }
+
+  /**
+   * One key of the root's rigid placement.
+   *
+   * @template Instant The instants the phases name.
+   */
+  export interface IRootKey<
+    Instant extends string = IAutoMovieMotionHumanPhases.Instant,
+  > {
+    /** The instant the placement is held at. */
+    time: Instant;
+
+    /**
+     * The root's placement in the command's frame: the rig origin's position, metres,
+     * and the whole body's attitude.
+     */
+    root: IAutoMovieRigidTransform;
+
+    /**
+     * The rig origin's velocity at the key, metres per second in the command's frame:
+     * the path's tangent arriving at the key and leaving it, such as a push that leaves
+     * a body coasting or a contact made at speed. Absent, the path rests at the first
+     * and the last key and passes the others on their neighbours' slopes.
+     */
+    velocity?: IAutoMovieVector3;
+
+    /**
+     * The velocity leaving the key where an impact or a push changes it, metres per
+     * second in the command's frame; `velocity` is then the one arriving. Absent, the
+     * path leaves at `velocity`.
+     */
+    after?: IAutoMovieVector3;
+  }
+
+  /**
+   * The root's keyed rigid placement over an act, keeping no plant: a body falling,
+   * tipping or carried off its feet. A ballistic arc is planned by the flight law instead.
+   *
+   * @template Instant The instants the phases name.
+   */
+  export interface IRoot<
+    Instant extends string = IAutoMovieMotionHumanPhases.Instant,
+  > {
+    /** The act's phases, whose instants the keys name. */
+    phases: IAutoMovieMotionHumanPhases<Instant>;
+
+    /**
+     * The keys, at least two, their instants rising.
+     *
+     * @minItems 2
+     */
+    keys: readonly IRootKey<Instant>[];
+
+    /**
+     * The frame the keys are in: `entry`, the root's placement as the act was entered,
+     * so a fall reads the same from any start; `world`, the world. `entry` when absent.
+     */
+    frame?: "entry" | "world";
   }
 }
