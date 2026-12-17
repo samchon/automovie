@@ -1,6 +1,7 @@
 import type {
   IAutoMovieModelShapePlate,
   IAutoMovieSweepFrame,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { quaternionFromBasis } from "../../rotation/rotationOperations/quaternionFromBasis";
@@ -33,11 +34,12 @@ export const MODEL_PLATE_SERVICE: IModelLaidService<IAutoMovieModelShapePlate> =
       shape: IAutoMovieModelShapePlate,
     ): IModelLaidService.ILaid => {
       const { width, thickness } = shape;
-      const run: IModelRun = readModelRun(context, shape);
+      const across: IAutoMovieVector3 = shape.across ?? { x: 1, y: 0, z: 0 };
+      const run: IModelRun = readModelRun(context, shape, across);
       const { x, y, normal }: IAutoMovieSweepFrame = normalizeSurfaceFrame({
         origin: run.middle,
         normal: subtract(run.to, run.from),
-        forward: { x: 1, y: 0, z: 0 },
+        forward: across,
       });
       return {
         form: {

@@ -20,6 +20,7 @@ function lay(
   lies: IAutoMovieModelShapePlate["lies"],
   from: IAutoMovieVector3 = FOOT,
   to: IAutoMovieVector3 = HEAD,
+  across?: IAutoMovieVector3,
 ): IModelLaidService.ILaid {
   return MODEL_PLATE_SERVICE.lay(
     createModelContext(
@@ -47,6 +48,7 @@ function lay(
       from: { part: null, offset: from },
       to: { part: null, offset: to },
       lies,
+      ...(across === undefined ? {} : { across }),
     },
   );
 }
@@ -85,6 +87,26 @@ describe("MODEL_PLATE_SERVICE", () => {
   });
 
   it("refuses a run along X", () => {
-    assert.throws(() => lay("above", FOOT, { ...FOOT, x: 2 }), /along X/);
+    assert.throws(
+      () => lay("above", FOOT, { ...FOOT, x: 2 }),
+      /runs along the direction its width would lie along/,
+    );
+  });
+
+  it("stands on its edge along X with its width stated upright", () => {
+    // A cell front's flat bar from x = -2.3 to 2.7 at a height of 1 m, its width
+    // up and its thickness toward the front, as build123d's Plane takes x_dir.
+    const left: IAutoMovieVector3 = { x: -2.3, y: 1, z: 0 };
+    const right: IAutoMovieVector3 = { x: 2.7, y: 1, z: 0 };
+    const flat = lay("above", left, right, { x: 0, y: 2, z: 0 });
+    assert.ok(nclose(flat.form.solids[0]!.volume, 1.2 * 0.1 * 5, 1e-12));
+    assert.ok(vclose(corner(flat, 0, -1, -1), left, 1e-12));
+    assert.ok(vclose(corner(flat, 0, -1, 1), right, 1e-12));
+    assert.ok(vclose(corner(flat, 1, -1, -1), { ...left, y: 1.6 }, 1e-12));
+    assert.ok(vclose(corner(flat, 0, 1, -1), { ...left, z: 0.1 }, 1e-12));
+    assert.throws(
+      () => lay("above", left, { ...left, y: 2 }, { x: 0, y: 1, z: 0 }),
+      /runs along the direction its width would lie along/,
+    );
   });
 });

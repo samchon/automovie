@@ -102,7 +102,10 @@ describe("MODEL_OVAL_SERVICE", () => {
   it("refuses ends that meet and a run along X", () => {
     const origin: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };
     assert.throws(() => lay(origin, origin), /0 m apart/);
-    assert.throws(() => lay(origin, { x: 1, y: 1, z: 0 }), /along X/);
+    assert.throws(
+      () => lay(origin, { x: 1, y: 1, z: 0 }),
+      /runs along the direction its width would lie along/,
+    );
   });
 });
 

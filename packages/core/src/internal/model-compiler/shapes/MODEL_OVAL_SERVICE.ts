@@ -1,6 +1,7 @@
 import type {
   IAutoMovieModelShapeOval,
   IAutoMovieTransform,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { facing } from "../../rigid-transforms/transform/facing";
@@ -31,11 +32,12 @@ export const MODEL_OVAL_SERVICE: IModelLaidService<IAutoMovieModelShapeOval> = {
     shape: IAutoMovieModelShapeOval,
   ): IModelLaidService.ILaid => {
     const size: IModelOvalSize = sizeModelOval(shape);
-    const run: IModelRun = readModelRun(context, shape);
+    const lateral: IAutoMovieVector3 = { x: 1, y: 0, z: 0 };
+    const run: IModelRun = readModelRun(context, shape, lateral);
     const frame: IAutoMovieTransform = facing(
       run.middle,
       subtract(run.to, run.from),
-      { x: 1, y: 0, z: 0 },
+      lateral,
     );
     return {
       form: {
