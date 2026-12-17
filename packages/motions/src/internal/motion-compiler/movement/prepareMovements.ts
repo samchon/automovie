@@ -44,6 +44,20 @@ export function prepareMovements(): PrepareMovement {
     switch (movement.type) {
       case "entity":
         return prepareEntityMovement(movement, prepare);
+      case "clothFollow":
+        // The performance solves followed cloth from its wearer's displayed
+        // bones; a film binds it to its prop's soft body before this service.
+        return refuseMovement(
+          {
+            kind: "type",
+            path: "$input.type",
+            value: movement.type,
+            expected: "the movement of a prop the film stages",
+            reason: "Followed cloth moves with its wearer's performance, not on its own.",
+            fix: "Stage the cloth as a film prop with this movement and read it with AutoMovieMotionGarmentPose.record.",
+          },
+          null,
+        );
       default:
         return refuseMovement(
           {

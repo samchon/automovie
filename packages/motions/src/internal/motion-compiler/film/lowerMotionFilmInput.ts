@@ -30,12 +30,16 @@ export function lowerMotionFilmInput(
   const errors: IAutoMovieMotionError[] = [];
   const warnings: IAutoMovieMotionError[] = [];
   const prepare: PrepareMovement = prepareMovements();
+  const cast: string[] = input.performers.map(
+    ({ subject }: IAutoMovieMotionHumanPerformance.IInput["performers"][number]): string => subject,
+  );
   const props: IAutoMovieMotionHumanProp[] | undefined = staged?.map(
     (prop: IAutoMovieMotionHumanProp, index: number) => {
       const bound: ReturnType<typeof bindFilmProp> = bindFilmProp(
         prop,
         prepare,
         `props[${index}]`,
+        cast,
       );
       if (!bound.success) errors.push(...bound.errors);
       warnings.push(...(bound.warnings ?? []));

@@ -1,6 +1,7 @@
 import type {
   IAutoMovieMotionHumanCue,
   IAutoMovieMotionHumanCueTrack,
+  IAutoMovieMotionHumanFormation,
   IAutoMovieMotionHumanPerformance,
   IAutoMovieScheduleCue,
 } from "@automovie/interface";
@@ -192,20 +193,18 @@ describe("a front passing over a seat", () => {
   });
 
   test("reads a cast performer's start, and refuses one the film does not cast", () => {
+    const formation: IAutoMovieMotionHumanFormation = {
+      blocks: [{
+        layout: { kind: "line", ranks: 1, files: 1, spacing: { lateral: 1, depth: 1 } },
+        count: 1,
+      }],
+      frame: { kind: "fixed", at: { x: 7, y: 0, z: 22 }, heading: 0 },
+    };
     const start = readFilmPerformerStart([
       { subject: "fan", at: { x: 7, y: 0, z: 22 }, yaw: 0 } as IAutoMovieMotionHumanPerformance.IInput["performers"][number],
       {
         subject: "stationed",
-        station: {
-          formation: {
-            blocks: [{
-              layout: { kind: "line", ranks: 1, files: 1, spacing: { lateral: 1, depth: 1 } },
-              count: 1,
-            }],
-            frame: { kind: "fixed", at: { x: 7, y: 0, z: 22 }, heading: 0 },
-          },
-          slot: 0,
-        },
+        station: { formation, slot: 0 },
       } as IAutoMovieMotionHumanPerformance.IInput["performers"][number],
     ]);
     assert.deepEqual(

@@ -13,6 +13,7 @@ import { toHumanMotionError } from "../../human-refusal-diagnostics/toHumanMotio
 import type { MovementError } from "../movement/MovementError";
 import type { MovementResult } from "../movement/MovementResult";
 import type { PrepareMovement } from "../movement/PrepareMovement";
+import { bindFilmCloth } from "./bindFilmCloth";
 import { readFilmPropModel } from "./readFilmPropModel";
 
 /**
@@ -23,9 +24,13 @@ import { readFilmPropModel } from "./readFilmPropModel";
  * performance's drives and tracks set over them. A reader the prop states for
  * itself stays.
  *
+ * Cloth that follows its wearer becomes the prop's soft cloth, which the
+ * performance solves from the wearer's displayed bones.
+ *
  * @param prop The staged prop.
  * @param prepare The film's movement service.
  * @param path The prop's address, for the findings.
+ * @param cast The subjects the film casts, for a cloth's wearer.
  * @returns The bound prop, with the movement's findings and whatever of it
  *   still plays.
  */
@@ -33,6 +38,7 @@ export function bindFilmProp(
   prop: IAutoMovieMotionHumanProp,
   prepare: PrepareMovement,
   path: string,
+  cast: readonly string[] = [],
 ): IAutoMovieResult<IAutoMovieMotionHumanProp, IAutoMovieMotionError> {
   const { model, movement }: IAutoMovieMotionHumanProp = prop;
   const posed: ((
@@ -71,6 +77,8 @@ export function bindFilmProp(
           }),
   };
   if (movement === undefined) return { success: true, value: jointed };
+  if (movement.type === "clothFollow")
+    return bindFilmCloth(jointed, movement, cast, `${path}.movement`);
 
   const moved: MovementResult<IAutoMovieMotionMoved> = prepare(
     movement,
@@ -112,7 +120,8 @@ export function bindFilmProp(
       ? jointed
       : {
           ...jointed,
-          motion: (t: number): IAutoMovieRigidTransform => body.root(t),
+          motion: (t: number): IAutoMovieRigidTransform =>
+            body.root?.(t) ?? body.pose(t).root,
           ...(posed === undefined
             ? {}
             : {
@@ -120,7 +129,7 @@ export function bindFilmProp(
                   t: number,
                   state: Readonly<Record<string, number>>,
                 ): IAutoMovieMotionHumanProp.IPosed =>
-                  posed({ ...body.pose(t).travels, ...state }).value,
+                  posed({ ...travelled(body.pose(t).travels), ...state }).value,
               }),
         };
   const noted: { readonly warnings?: readonly IAutoMovieMotionError[] } =
@@ -128,6 +137,16 @@ export function bindFilmProp(
   return errors.length === 0
     ? { success: true, value, ...noted }
     : { success: false, value, errors, ...noted };
+
+  /** The travels a movement's pose states, without the joints it leaves. */
+  function travelled(
+    travels: Partial<Readonly<Record<string, number>>>,
+  ): Record<string, number> {
+    const out: Record<string, number> = {};
+    for (const [joint, travel] of Object.entries(travels))
+      if (travel !== undefined) out[joint] = travel;
+    return out;
+  }
 
   /** A movement's finding as the film publishes it. */
   function locate(finding: MovementError): IAutoMovieMotionError {
