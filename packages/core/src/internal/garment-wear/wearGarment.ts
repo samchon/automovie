@@ -139,7 +139,13 @@ export function wearGarment(
     const { masses } = cloth;
     const count: number = masses.length;
     const indices: number[] = cloth.indices.map((i) => cloth.particles[i]!);
-    const clear = prepareGarmentClearance({ support, under, indices, count });
+    const clear = prepareGarmentClearance({
+      support,
+      under,
+      indices,
+      count,
+      ...(stitches ? { sewn: topology!.particles } : {}),
+    });
     if (!clear.success) return refuse(clear.errors);
     const contacts = prepareGarmentContacts({
       count,

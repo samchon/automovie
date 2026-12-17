@@ -91,6 +91,10 @@ export function garmentContact(
       collect[i]!(b, j);
     }
   }
+  const { sewn } = trial;
+  /** Whether a corner of one face is, or will be sewn to, a corner of another. */
+  const shares = (v: number, face: readonly number[]): boolean =>
+    face.some((w: number): boolean => w === v || (sewn !== undefined && sewn[w] === sewn[v]));
   function inspect(bank: number[][], self: boolean): void {
     const margin: number = (self ? selfClearance : clearance) + activation + guard +
       cloth.deviation + (self ? cloth : wearer!).deviation;
@@ -102,19 +106,24 @@ export function garmentContact(
       query(a, self ? i + 1 : 0, (j: number): void => {
         const b: number[] = bank[j]!;
         if (!self) return skinPair(a, b, i, j);
-        if (a.some((v: number): boolean => b.includes(v))) {
+        if (a.some((v: number): boolean => shares(v, b))) {
           // Exempt the shared feature only. An opposite corner can still
           // hit the neighboring face when a hinge folds back on itself.
           // Repeated indices let the same convex test handle a point or edge.
-          const freeA: number[] = a.filter((v: number): boolean => !b.includes(v));
-          const freeB: number[] = b.filter((v: number): boolean => !a.includes(v));
+          const freeA: number[] = a.filter((v: number): boolean => !shares(v, b));
+          const freeB: number[] = b.filter((v: number): boolean => !shares(v, a));
           if (freeA.length) {
-            const first: number[] = a.map((v: number): number => b.includes(v) ? freeA[0]! : v);
-            const second: number[] = b.map((v: number): number => a.includes(v) ? freeB[0]! : v);
+            const first: number[] = a.map((v: number): number => shares(v, b) ? freeA[0]! : v);
             report = boundGarmentPair(trial, moment, first, b, i, j, true, guard, report);
-            report = boundGarmentPair(trial, moment, a, second, i, j, true, guard, report);
-            return;
           }
+          if (freeB.length) {
+            const second: number[] = b.map((v: number): number => shares(v, a) ? freeB[0]! : v);
+            report = boundGarmentPair(trial, moment, a, second, i, j, true, guard, report);
+          }
+          // Faces whose corners will all be sewn together keep no pair; a face
+          // repeated with the same corners is still measured whole.
+          if (freeA.length || freeB.length || a.some((v: number): boolean => !b.includes(v)))
+            return;
         }
         report = boundGarmentPair(trial, moment, a, b, i, j, self, guard, report);
       });

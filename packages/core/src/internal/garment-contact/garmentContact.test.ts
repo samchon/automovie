@@ -94,6 +94,18 @@ test("disjoint folds collide while a sewn neighbor can share a hinge", () => {
   assert.ok(folded.from <= first && folded.to >= first, JSON.stringify(folded));
 });
 
+test("an open seam is incident at the corners it will sew, and only there", () => {
+  // Two faces either side of a slit narrower than the self clearance, whose
+  // facing corners 1-3 and 2-4 a seam will join.
+  const start: number[] = [-1, 0, 0, 0, -1, 0, 0, 1, 0, 0.005, -1, 0, 0.005, 1, 0, 1, 0, 0];
+  const cloth: Contact.IMotion = { start, end: start, indices: [0, 1, 2, 3, 5, 4], deviation: 0 };
+  const open = { ...trial, cloth, wearer: undefined };
+  assert.equal(refused(open).pair, "self");
+  assert.ok(Contact.check({ ...open, sewn: [0, 1, 2, 1, 2, 5] }).success);
+  // A corner the seam leaves apart still keeps its distance.
+  assert.equal(refused({ ...open, sewn: [0, 1, 2, 1, 4, 5] }).pair, "self");
+});
+
 test("a remote curved triangle cannot inflate or hide a nearby vertex sweep", () => {
   const near = Array.from(sheet(0.08).start);
   const skin = [...near.map((x, i) => i % 3 === 0 ? x + 5 : x), ...near];

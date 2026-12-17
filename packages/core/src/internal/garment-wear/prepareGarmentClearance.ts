@@ -21,12 +21,14 @@ export function prepareGarmentClearance(props: {
   indices: readonly number[];
   /** Cloth particles. */
   count: number;
+  /** The vertex each particle becomes once its seams are closed. */
+  sewn?: readonly number[];
 }): IAutoMovieResult<
   (pose: Float64Array) => readonly IAutoMovieGeometryError[] | null,
   IAutoMovieGeometryError,
   null
 > {
-  const { support: { wearer, fabric, clearance }, under, indices, count } = props;
+  const { support: { wearer, fabric, clearance }, under, indices, count, sewn } = props;
   const skin = prepareStationaryGarmentSkin(wearer.positions, wearer.indices, count);
   if (!skin.success) return skin;
   return {
@@ -39,6 +41,7 @@ export function prepareGarmentClearance(props: {
         activation: 0,
         timeTolerance: 1,
         budget: 1,
+        ...(sewn ? { sewn } : {}),
       };
       const result = skin.value.check(trial);
       if (!result.success) return result.errors;
