@@ -1,4 +1,3 @@
-import type { AutoMovieArchetype } from "../../../core/AutoMovieArchetype";
 import type { ArchetypeFocusReader } from "./ArchetypeFocusReader";
 import type { IArchetypeCaptureMemberRead } from "./IArchetypeCaptureMemberRead";
 
@@ -9,12 +8,6 @@ export interface IArchetypeCaptureMember {
    * marks' paths.
    */
   name: string;
-
-  /**
-   * Immutable neutral model; quadruped sources enable independent rig
-   * observations.
-   */
-  reference?: AutoMovieArchetype;
 
   /**
    * Reads the close views this member offers; absent when it offers none.

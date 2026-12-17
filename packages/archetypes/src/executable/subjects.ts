@@ -21,7 +21,6 @@ import * as THREE from "three";
 import { AutoMovieArchetypeMarks } from "../core/AutoMovieArchetypeMarks";
 import { requireArchetypeFixture } from "../internal/seeded-parameters/requireArchetypeFixture";
 import { archetypeCaptureCatalog } from "./internal/archetypeCaptureCatalog";
-import { archetypeQuadrupedMarks } from "./internal/archetypeQuadrupedMarks";
 import type { ArchetypeCaptureSubjectFactory } from "./internal/capture-subjects/ArchetypeCaptureSubjectFactory";
 import type { IArchetypeCaptureMember } from "./internal/capture-subjects/IArchetypeCaptureMember";
 import type { IArchetypeCaptureSubject } from "./internal/capture-subjects/IArchetypeCaptureSubject";
@@ -51,14 +50,6 @@ import { inspectArchetypeContacts } from "./internal/inspectArchetypeContacts";
  * Placed inspection of furniture and vehicles measures declared table and
  * car assembly relations. Collider findings describe the physical proxy.
  * A near-boundary residual retains its sign and is reported as a candidate.
- *
- * Quadrupeds with a neutral reference also expose native `rig/*` marks: bar
- * axes and joints, independently carried parent attachments, lowest
- * primitive-height rulers and sole supports. Rest consumers additionally supply
- * their same-sample terminal goals and goal-error segments. `surface=false`
- * draws these marks alone; `xray=true` explicitly shows them through surfaces.
- * These are model-space observations anchored to the same current member object
- * that drawing uses, including its ride/layout transform.
  *
  * ```powershell
  * pnpm capture --subject seats --views "three-quarter@focus=set/seat-office;right@ortho@focus=set/seat-office" --marks "affordance/*"
@@ -209,13 +200,6 @@ function build(
   }
 
   // A still retains its bound parts. A timed subject can move the root and rebuild its parts.
-  const diagnostics: ReturnType<typeof archetypeQuadrupedMarks>[] =
-    entry.members.map(
-      (
-        member: IArchetypeCaptureMember,
-      ): ReturnType<typeof archetypeQuadrupedMarks> =>
-        archetypeQuadrupedMarks(member.reference),
-    );
   let current: IAutoMovieRenderModelObject[] = [];
   let marks: IAutoMovieMark[] = [];
   function place(seconds: number): THREE.Object3D[] {
@@ -240,19 +224,12 @@ function build(
             rotation: posed.placement?.rotation ?? { x: 0, y: 0, z: 0, w: 1 },
             scale: { x: 1, y: 1, z: 1 },
           };
-          const observed: readonly IAutoMovieMark[] = [
-            ...diagnostics[index]!(
-              posed.archetype,
-              `set/${member.name}`,
-              posed.goals,
-            ),
-            ...AutoMovieArchetypeMarks.of(
-              `set/${member.name}`,
-              posed.archetype.affordances,
-              placement,
-              arrows[index]!,
-            ),
-          ];
+          const observed: readonly IAutoMovieMark[] = AutoMovieArchetypeMarks.of(
+            `set/${member.name}`,
+            posed.archetype.affordances,
+            placement,
+            arrows[index]!,
+          );
           const built: IAutoMovieRenderModelObject =
             geometry === undefined
               ? AutoMovieRenderSceneLayout.buildModel(posed.archetype)

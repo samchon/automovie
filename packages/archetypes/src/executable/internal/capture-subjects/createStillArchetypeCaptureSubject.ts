@@ -26,7 +26,6 @@ export function createStillArchetypeCaptureSubject(
           placement === undefined ? { archetype } : { archetype, placement };
         return {
           name,
-          reference: archetype,
           at: () => read,
           ...(focus === undefined ? {} : { focus }),
         };
