@@ -1,11 +1,12 @@
 import type {
-  IAutoMovieEnvironmentItem,
+  IAutoMovieEnvironmentModule,
+  IAutoMovieEnvironmentRide,
   IAutoMovieTrackedRide,
 } from "@automovie/interface";
 
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import { coasterCarEnvironmentRideArchetype } from "../internal/track-construction/coasterCarEnvironmentRideArchetype";
-import { createTrackedRide } from "../internal/track-construction/createTrackedRide";
+import { declareEnvironmentRide } from "../internal/environment-declaration/declareEnvironmentRide";
+import { coasterCarEnvironmentRideArchetype } from "../internal/ride-vehicles/coasterCarEnvironmentRideArchetype";
 
 /** An amusement ride on a banked track: its car, rails and waiting platforms. */
 export namespace AutoMovieArchetypeEnvironmentRide {
@@ -30,21 +31,23 @@ export namespace AutoMovieArchetypeEnvironmentRide {
   }
 
   /**
-   * Place a track, its car and its waiting platforms as one module.
+   * Declare a track, its car and its waiting platforms for the environment
+   * compiler.
    *
-   * The car stands at its rest distance, and the carrier anchors are its
-   * contacts there. Each stop's anchor is the boarding threshold of a car held
-   * at the stop. Motions carries the car along the same path.
+   * The car stands at its rest distance as `carrier`, and its contacts are the
+   * anchors `carrier/<affordance id>`. Each stop's anchor, `<stop>`, is the
+   * boarding threshold of a car held at the stop. The compiled environment's
+   * `tracks` gives the path and the distances on it to the motion that carries
+   * the car.
    *
    * @param input Path, rigid car with a named threshold and rider contact, rest
    *   distance and named stops.
-   * @returns A module that places the track, car and boarding platforms.
-   *   Placement reports invalid geometry. A refused boarding stop leaves the
-   *   car and the other platforms available.
+   * @returns The definition that an environment item uses. The environment
+   *   compiler reports invalid geometry.
    */
   export function trackedRide(
     input: IAutoMovieTrackedRide,
-  ): IAutoMovieEnvironmentItem["use"] {
-    return createTrackedRide(input);
+  ): IAutoMovieEnvironmentModule<IAutoMovieEnvironmentRide> {
+    return () => declareEnvironmentRide(input);
   }
 }

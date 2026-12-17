@@ -3,8 +3,8 @@ import { AutoMovieCoreModelCompiler } from "@automovie/core";
 import type { AutoMovieArchetypeCrosstie } from "../../architecture/structure/AutoMovieArchetypeCrosstie";
 import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { OBSTACLE_BANDS } from "../outdoor-structures/OBSTACLE_BANDS";
-import { TIE_SIZES } from "../track-construction/TIE_SIZES";
 import type { ICrosstieChoices } from "./ICrosstieChoices";
+import { TIE_SIZES } from "./TIE_SIZES";
 import { declareCrosstie } from "./declareCrosstie";
 
 /** Draw and compile a timber railway crosstie. */
