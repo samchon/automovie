@@ -22,8 +22,8 @@ import type {
 } from "../../quadratic/IHumanQuadraticSolveResult";
 import { prepareHumanQuadraticModel } from "../../quadratic/prepareHumanQuadraticModel";
 import { prepareHumanQuadraticValue } from "../../quadratic/prepareHumanQuadraticValue";
-import { HUMAN_SEQUENTIAL_CONVEX_DEFAULTS } from "../../sequential-convex/HUMAN_SEQUENTIAL_CONVEX_DEFAULTS";
-import { prepareHumanSequentialConvexMinimise } from "../../sequential-convex/prepareHumanSequentialConvexMinimise";
+import { HUMAN_SEQUENTIAL_CONVEX_DEFAULTS } from "../../motion-compiler/coupled/HUMAN_SEQUENTIAL_CONVEX_DEFAULTS";
+import { prepareHumanSequentialConvexMinimise } from "../../motion-compiler/coupled/prepareHumanSequentialConvexMinimise";
 import { prepareHumanTrunkResolve } from "../../trunk-pose/prepareHumanTrunkResolve";
 import { prepareResolveHumanTrunk } from "../../trunk-pose/prepareResolveHumanTrunk";
 import type { IHumanCarriedGripGapsPlantedContact } from "../IHumanCarriedGripGapsPlantedContact";
@@ -223,10 +223,7 @@ export function prepareReadHumanCarriedCouplingFit(
           s + (c.weight * (x[k]! - c.start) ** 2) / 2,
         0,
       ),
-      violation: g.reduce(
-        (s: number, v: number): number => s + Math.max(0, v),
-        0,
-      ),
+      violations: g.map((v: number): number => Math.max(0, v)),
       greatest,
       // A gap that is no number is the greatest of none.
       widest: greatest === most ? widest : -1,
@@ -248,7 +245,11 @@ export function prepareReadHumanCarriedCouplingFit(
           Math.min(coordinates[k]!.max, Math.max(coordinates[k]!.min, v)),
         ),
       evaluate,
-      convexify: (x: Float64Array, e: IReading, coefficient: number) => {
+      convexify: (
+        x: Float64Array,
+        e: IReading,
+        coefficients: readonly number[],
+      ) => {
         // Central differences at the step that balances their truncation
         // against round-off, one-sided at a range's end; an angle pinned
         // by its range has no slope.
@@ -296,7 +297,7 @@ export function prepareReadHumanCarriedCouplingFit(
                 coef: all.map((k: number): number => slope[k]![i]!),
                 l: -Infinity,
                 u: -g,
-                weight: coefficient,
+                weight: coefficients[i]!,
               }),
             ),
             ...coordinates.map(

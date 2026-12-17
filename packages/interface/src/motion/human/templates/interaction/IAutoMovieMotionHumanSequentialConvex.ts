@@ -1,18 +1,17 @@
 /**
- * Penalty sequential convex optimisation with a box trust region: trajopt's
- * `sco::BasicTrustRegionSQP` (github.com/joschu/trajopt
- * `src/sco/optimizers.cpp` and `optimizers.hpp` at commit
- * 8da5bb00b690647318a12fa4f5dd7e6c8a0f501c, BSD-2-Clause, Copyright (c) 2013,
- * John Schulman), the outer loop of TrajOpt (Schulman et al. 2014, "Motion
- * planning with sequential convex optimization and convex collision checking",
- * IJRR 33:1251).
+ * Penalty sequential convex optimisation with a box trust region: sco's
+ * `BasicTrustRegionSQP` (github.com/tesseract-robotics/trajopt
+ * `trajopt_sco/src/optimizers.cpp` at commit
+ * 23335de0a6828163cebdd165dd440403a96d2dd7, BSD-2-Clause and Apache-2.0), the
+ * outer loop of TrajOpt (Schulman et al. 2014, "Motion planning with sequential
+ * convex optimization and convex collision checking", IJRR 33:1251).
  *
- * The caller convexifies its problem about an iterate at a merit coefficient
- * and solves the convex model inside a box about the iterate; the loop takes or
- * rejects each step by the ratio of the merit's exact to its modelled
- * improvement, shrinks or grows the box, and raises the coefficient while a
- * constraint is still violated past the tolerance. The merit is the costs plus
- * the coefficient times the constraints' summed violation, the l1 exact penalty
+ * The caller convexifies its problem about an iterate at one merit coefficient
+ * per constraint and solves the convex model inside a box about the iterate;
+ * the loop takes or rejects each step by the ratio of the merit's exact to its
+ * modelled improvement, shrinks or grows the box, and raises the coefficients
+ * of the constraints still violated past the tolerance. The merit is the costs
+ * plus each constraint's violation times its coefficient, the l1 exact penalty
  * (Nocedal and Wright 2006, "Numerical Optimization", 2nd ed., section 17.2).
  */
 export namespace IAutoMovieMotionHumanSequentialConvex {
@@ -25,21 +24,16 @@ export namespace IAutoMovieMotionHumanSequentialConvex {
     objective: number;
 
     /**
-     * The constraints' violations summed (`vecSum(cnt_viols)`), in the units
-     * the coefficient weighs.
+     * Each constraint's violation (`cnt_viols`), in the order and units its
+     * coefficient weighs. A constraint of several values violates by their
+     * violations' sum (`Constraint::violation`).
      */
-    violation: number;
-
-    /**
-     * The greatest single constraint's violation (`vecMax(cnt_viols)`), in the
-     * same units; zero for a problem with no constraint.
-     */
-    greatest: number;
+    violations: readonly number[];
   }
 
   /**
    * The convex model's solution inside a box: sco's trust-region trial
-   * (`optimize`, `setTrustBoxConstraints` then `model_->optimize()`).
+   * (`setTrustBoxConstraints` then `model_->optimize()`).
    */
   export interface IStep<X> {
     /**
@@ -50,29 +44,27 @@ export namespace IAutoMovieMotionHumanSequentialConvex {
 
     /**
      * The model's merit at the solution (`model_merit`: the convexified costs
-     * plus the coefficient times the linearised constraints' violation), in the
-     * same absolute units as `IEvaluation`.
+     * plus each linearised constraint's violation times its coefficient), in
+     * the same absolute units as `IEvaluation`.
      */
     merit: number;
 
     /**
      * Whether the convex solver could not solve the model (`status !=
-     * CVX_SOLVED`); the solve then ends failed (`OPT_FAILED`). A solution
-     * otherwise.
+     * CVX_SOLVED`); the loop then tries a smaller box. A solution otherwise.
      */
     failed: boolean;
   }
 
   /**
-   * The convex model about an iterate at one merit coefficient: the convexified
-   * costs and the constraints as penalties at that coefficient
-   * (`cntsToCosts`).
+   * The convex model about an iterate at the merit coefficients: the
+   * convexified costs and the constraints as penalties (`cntsToCosts`).
    */
   export interface IModel<X> {
     /**
      * Solve the model inside a box about its iterate.
      *
-     * @param box The box's half-width in every variable (`trust_box_size_`), in
+     * @param box The box's half-width in every variable (`trust_box_size`), in
      *   the variables' units, intersected with their hard bounds.
      * @returns The solution.
      */
@@ -85,11 +77,11 @@ export namespace IAutoMovieMotionHumanSequentialConvex {
     E extends IAutoMovieMotionHumanSequentialConvex.IEvaluation,
   > {
     /**
-     * The point of the hard set nearest an iterate
+     * The start inside the hard set nearest an iterate
      * (`OptProb::getClosestFeasiblePoint`).
      *
      * @param x The iterate.
-     * @returns The nearest point inside the variables' hard bounds.
+     * @returns The nearest start inside the variables' hard bounds.
      */
     closest(x: X): X;
 
@@ -107,19 +99,19 @@ export namespace IAutoMovieMotionHumanSequentialConvex {
      *
      * @param x The iterate.
      * @param evaluation Its exact reading.
-     * @param coefficient The merit coefficient the constraints are priced at
-     *   (`merit_error_coeff_`).
+     * @param coefficients The merit coefficient each constraint is priced at
+     *   (`merit_error_coeffs`), in the order of `IEvaluation.violations`.
      * @returns The model.
      */
     convexify(
       x: X,
       evaluation: E,
-      coefficient: number,
+      coefficients: readonly number[],
     ): IAutoMovieMotionHumanSequentialConvex.IModel<X>;
   }
 
   /**
-   * The loop's parameters, sco's `BasicTrustRegionSQP` members, each in the
+   * The loop's parameters, sco's `BasicTrustRegionSQPParameters`, each in the
    * problem's own units.
    */
   export interface IParameters {
@@ -133,12 +125,12 @@ export namespace IAutoMovieMotionHumanSequentialConvex {
     minApproxImprove: number;
 
     /**
-     * The modelled improvement, as a share of the merit, below which the solve
-     * has converged.
+     * The modelled improvement, as a share of the merit's magnitude, below
+     * which the solve has converged.
      */
     minApproxImproveFrac: number;
 
-    /** The SQP iterations at one merit coefficient at most. */
+    /** The SQP iterations at one set of merit coefficients at most. */
     maxIter: number;
 
     /** The box's factor on a step not taken. */
@@ -147,29 +139,40 @@ export namespace IAutoMovieMotionHumanSequentialConvex {
     /** The box's factor on a step taken. */
     trustExpandRatio: number;
 
-    /** The greatest constraint violation at which the constraints are met. */
+    /** The violation below which a constraint is met. */
     cntTolerance: number;
 
-    /** The merit coefficients solved at at most. */
+    /** The sets of merit coefficients solved at at most. */
     maxMeritCoeffIncreases: number;
 
-    /** The factor each raise multiplies the merit coefficient by. */
+    /**
+     * The failed convex models one iterate is given smaller boxes for. The last
+     * of them is tried in the least box.
+     */
+    maxQpSolverFailures: number;
+
+    /** The factor each raise multiplies a merit coefficient by. */
     meritCoeffIncreaseRatio: number;
 
-    /** The merit coefficient the solve starts at. */
+    /** The merit coefficient each constraint starts at. */
     meritErrorCoeff: number;
+
+    /**
+     * Whether a raise grows the violated constraints' coefficients only; every
+     * coefficient otherwise.
+     */
+    inflateConstraintsIndividually: boolean;
 
     /** The box the solve starts with. */
     trustBoxSize: number;
   }
 
   /**
-   * How a solve ended, sco's `OptStatus`: `converged` (`OPT_CONVERGED`, the
-   * constraints met or the last coefficient's SQP converged),
-   * `scoIterationLimit` (`OPT_SCO_ITERATION_LIMIT`, `maxIter` iterations at one
-   * coefficient), `penaltyIterationLimit` (`OPT_PENALTY_ITERATION_LIMIT`, still
-   * violated after every coefficient) or `failed` (`OPT_FAILED`, the convex
-   * solver could not solve a model).
+   * How a solve ended, sco's `OptStatus`: `converged` (`OPT_CONVERGED`),
+   * `scoIterationLimit` (`OPT_SCO_ITERATION_LIMIT`, still violated after
+   * `maxIter` iterations at one set of coefficients), `penaltyIterationLimit`
+   * (`OPT_PENALTY_ITERATION_LIMIT`, still violated after every set) or `failed`
+   * (`OPT_FAILED`, the convex solver could not solve a model in any box).
    */
   export type Status =
     | "converged"
@@ -188,7 +191,7 @@ export namespace IAutoMovieMotionHumanSequentialConvex {
     /** How the solve ended (`results_.status`). */
     status: IAutoMovieMotionHumanSequentialConvex.Status;
 
-    /** The merit coefficient it ended at (`merit_error_coeff_`). */
-    coefficient: number;
+    /** The merit coefficient each constraint ended at. */
+    coefficients: readonly number[];
   }
 }

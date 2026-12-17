@@ -18,9 +18,9 @@ import type {
 import { prepareResolveHumanPosture } from "../body-kinematics/prepareResolveHumanPosture";
 import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 import { prepareReadHumanLimbFreeAngles } from "../limb-chain-placement/prepareReadHumanLimbFreeAngles";
-import { HUMAN_SEQUENTIAL_CONVEX_DEFAULTS } from "../sequential-convex/HUMAN_SEQUENTIAL_CONVEX_DEFAULTS";
-import { createHumanSequentialConvexProblem } from "../sequential-convex/createHumanSequentialConvexProblem";
-import { prepareHumanSequentialConvexMinimise } from "../sequential-convex/prepareHumanSequentialConvexMinimise";
+import { HUMAN_SEQUENTIAL_CONVEX_DEFAULTS } from "../motion-compiler/coupled/HUMAN_SEQUENTIAL_CONVEX_DEFAULTS";
+import { createHumanSequentialConvexProblem } from "../motion-compiler/coupled/createHumanSequentialConvexProblem";
+import { prepareHumanSequentialConvexMinimise } from "../motion-compiler/coupled/prepareHumanSequentialConvexMinimise";
 import type { IHumanArmReachJointsDisplaced } from "./IHumanArmReachJointsDisplaced";
 import type { IHumanArmReachJointsFreeAngles } from "./IHumanArmReachJointsFreeAngles";
 import type { IHumanArmReachJointsPast } from "./IHumanArmReachJointsPast";
@@ -182,7 +182,7 @@ function prepareResolve({
       }
       const solved: Solved = prepareHumanSequentialConvexMinimise(
         createHumanSequentialConvexProblem({
-          costs: [{ f: objective, full: true }],
+          costs: [{ type: "function", f: objective, full: true }],
           constraints: limited ? [{ g: within, equality: false }] : [],
           low: [-Infinity, -Infinity],
           high: [Infinity, Infinity],

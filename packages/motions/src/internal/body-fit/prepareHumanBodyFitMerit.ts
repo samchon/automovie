@@ -278,11 +278,11 @@ export function prepareHumanBodyFitMerit(
           0.5 *
           weights[i]! *
           (x[i]! - key[i]!) ** 2;
-      // Each row's violation is one of sco's `cnt_viols`: the loop reads
-      // their sum and their greatest.
+      // Each row is one of sco's constraints. The balance polygon's sides
+      // vary with the pose, so they violate together.
       const terms: readonly number[] = [
         ...m.floor.map(beyond),
-        ...m.balance.map(beyond),
+        m.balance.reduce((sum: number, d: number): number => sum + beyond(d), 0),
         ...m.pairs.map(beyond),
         ...goals.flatMap(
           ({ bounded, required, weight }: IGoal, k: number): number[] =>
@@ -307,16 +307,16 @@ export function prepareHumanBodyFitMerit(
           (d: number): number => centreWeight * beyond(Math.abs(d)),
         ),
       ];
-      let violation: number = 0;
-      let greatest: number = 0;
-      for (const term of terms) {
-        violation += term;
-        greatest = Math.max(greatest, term);
-      }
+      const violations: readonly number[] = terms.map(
+        (term: number): number => term * MM,
+      );
       return {
         objective: pull,
-        violation: violation * MM,
-        greatest: greatest * MM,
+        violations,
+        violation: violations.reduce(
+          (sum: number, term: number): number => sum + term,
+          0,
+        ),
         r,
         misses: m,
         touching,

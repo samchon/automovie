@@ -17,7 +17,7 @@ import type { IHumanQuadraticInteriorSessionSession } from "../quadratic/IHumanQ
 import type { IHumanQuadraticPreparationOwner } from "../quadratic/IHumanQuadraticPreparationOwner";
 import { prepareHumanQuadraticInteriorBox } from "../quadratic/prepareHumanQuadraticInteriorBox";
 import { prepareHumanQuadraticValue } from "../quadratic/prepareHumanQuadraticValue";
-import { prepareHumanSequentialConvexMinimise } from "../sequential-convex/prepareHumanSequentialConvexMinimise";
+import { prepareHumanSequentialConvexMinimise } from "../motion-compiler/coupled/prepareHumanSequentialConvexMinimise";
 import { HUMAN_BODY_FIT_BAND } from "./HUMAN_BODY_FIT_BAND";
 import { HUMAN_BODY_FIT_MM } from "./HUMAN_BODY_FIT_MM";
 import { HUMAN_BODY_FIT_PRICE } from "./HUMAN_BODY_FIT_PRICE";
@@ -391,14 +391,16 @@ export function prepareHumanBodyFitFit(
       evaluate = (x: Float64Array): IEvaluation => {
         const current: IHumanBodyFitMeritEvaluation = merit.evaluate(x);
         const gaps: IHumanFitExteriorPair[] = exterior.read(current.r.bones);
-        let violation: number = current.violation;
-        let greatest: number = current.greatest;
-        for (const pair of gaps) {
-          const miss: number = humanFitExteriorMiss(pair) * HUMAN_BODY_FIT_MM;
-          violation += miss;
-          greatest = Math.max(greatest, miss);
-        }
-        return { ...current, exterior: gaps, violation, greatest };
+        // The contacts found vary with the pose, so they violate together.
+        let outside: number = 0;
+        for (const pair of gaps)
+          outside += humanFitExteriorMiss(pair) * HUMAN_BODY_FIT_MM;
+        return {
+          ...current,
+          exterior: gaps,
+          violations: [...current.violations, outside],
+          violation: current.violation + outside,
+        };
       };
     }
 
@@ -563,7 +565,7 @@ export function prepareHumanBodyFitFit(
     const problem: IAutoMovieMotionHumanSequentialConvex.IProblem<
       Float64Array,
       IEvaluation
-    > & { admitted?: (e: IEvaluation) => boolean } = {
+    > = {
       closest: (x: Float64Array): Float64Array =>
         moved(
           x,
@@ -574,27 +576,18 @@ export function prepareHumanBodyFitFit(
           ),
         ),
       evaluate,
-      // Early-admit in support mode only for floor-plan solves (`frame === undefined`)
-      // descending from the authored `posture` (`seed === key`). Keyed-support
-      // solves (`frame !== undefined`, e.g. burpee crouch->plank) must keep
-      // minimising `||x - key||^2` so palm rotations remain consistent across keys.
-      ...(mode === "support" &&
-      exterior === undefined &&
-      seed === key &&
-      targets.every((t): boolean => t.frame === undefined)
-        ? { admitted: (e: IEvaluation): boolean => merit.holds(e.misses) }
-        : {}),
       convexify: (
         x: Float64Array,
         e: IEvaluation,
-        coefficient: number,
+        coefficients: readonly number[],
       ): IAutoMovieMotionHumanSequentialConvex.IModel<Float64Array> => {
         // Ceres 70d6efc7, include/ceres/evaluation_callback.h,
         // new_evaluation_point. Each accepted step has its own reading.
         // A penalty increase keeps the reading, contacts and Jacobian.
         if (linearisation?.evaluation !== e)
           linearisation = { evaluation: e, atPrice: linearise(x, e) };
-        return linearisation.atPrice(coefficient);
+        // Every row has the first one's price, and a fit without rows none.
+        return linearisation.atPrice(coefficients[0] ?? 0);
       },
     };
 

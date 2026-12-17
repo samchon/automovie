@@ -7,10 +7,15 @@ import type {
 } from "./IHumanCarriedCouplingFitRead";
 
 /**
- * A stance and legs' reading: the change, the summed and the greatest gap
- * past the arms, and each gap, metres.
+ * A stance and legs' reading: the change, and how far each grip lies past its
+ * arm, metres.
  */
 export interface IReading extends IAutoMovieMotionHumanSequentialConvex.IEvaluation {
+  /**
+   * The greatest gap past an arm, metres; zero for none.
+   */
+  greatest: number;
+
   /**
    * The registration read at the iterate.
    */

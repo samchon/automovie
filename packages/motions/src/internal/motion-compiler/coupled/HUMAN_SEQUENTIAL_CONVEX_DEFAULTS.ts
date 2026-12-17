@@ -1,8 +1,9 @@
 import type { IAutoMovieMotionHumanSequentialConvex } from "@automovie/interface";
 
 /**
- * Sco's defaults (`BasicTrustRegionSQP::initParameters`, `optimizers.cpp`
- * lines 158-176 at the same commit), each in the problem's own units.
+ * Sco's defaults (`BasicTrustRegionSQPParameters`,
+ * tesseract-robotics/trajopt 23335de0, `trajopt_sco/src/optimizers.cpp`), each
+ * in the problem's own units: radians and metres.
  */
 export const HUMAN_SEQUENTIAL_CONVEX_DEFAULTS: Readonly<IAutoMovieMotionHumanSequentialConvex.IParameters> =
   {
@@ -15,7 +16,9 @@ export const HUMAN_SEQUENTIAL_CONVEX_DEFAULTS: Readonly<IAutoMovieMotionHumanSeq
     trustExpandRatio: 1.5,
     cntTolerance: 1e-4,
     maxMeritCoeffIncreases: 5,
+    maxQpSolverFailures: 3,
     meritCoeffIncreaseRatio: 10,
     meritErrorCoeff: 10,
+    inflateConstraintsIndividually: true,
     trustBoxSize: 0.1,
   };
