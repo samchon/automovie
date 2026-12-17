@@ -1,3 +1,4 @@
+import { AutoMovieCoreFilmTolerance } from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionError,
@@ -46,9 +47,11 @@ export function prepareHumanKeptReachAdmission(
     const times: readonly number[] = humanArmTrajectoryGrid(span);
     const warnings: IAutoMovieMotionError[] = [];
     const failures: IPartnerOverlap[] = [];
+    const near: Set<number> = new Set();
     function check(
       time: number,
       station: boolean,
+      interval?: number,
     ): IAutoMovieResult.IFailure<null, IAutoMovieMotionError> | undefined {
       const observed: ReturnType<Read> = read(time);
       if (observed.warnings !== undefined) warnings.push(...observed.warnings);
@@ -56,7 +59,14 @@ export function prepareHumanKeptReachAdmission(
       const worst: IPartnerOverlap | undefined = overlap(
         time, observed.value, station ? atStation : atProbe,
       );
-      if (worst !== undefined) failures.push(worst);
+      if (worst === undefined) return;
+      if (worst.depth > AutoMovieCoreFilmTolerance.SELF) failures.push(worst);
+      // A near contact at a shared station covers both adjoining cells.
+      if (interval !== undefined && span.ready < span.relax &&
+          time >= span.ready && time <= span.relax) {
+        if (interval > 0 && station) near.add(interval - 1);
+        if (interval + 1 < times.length) near.add(interval);
+      }
     }
     // Inspect the actual curve inside each solver interval as well as at its
     // ends. The regular swept pass still checks the whole path between poses.
@@ -64,11 +74,24 @@ export function prepareHumanKeptReachAdmission(
       const start: number = times[i]!;
       const width: number = times[i + 1]! - start;
       for (const share of [0, 0.25, 0.5, 0.75]) {
-        const refused: ReturnType<typeof check> = check(start + share * width, share === 0);
+        const refused: ReturnType<typeof check> = check(start + share * width, share === 0, i);
         if (refused !== undefined) return refused;
       }
     }
-    const refused: ReturnType<typeof check> = check(span.end, true);
-    return refused ?? { success: true, value: failures, ...(warnings.length ? { warnings } : {}) };
+    const refused: ReturnType<typeof check> = check(span.end, true, times.length - 1);
+    if (refused !== undefined) return refused;
+    // Resolve peaks missed by the quarter checks only on the cells that
+    // entered the solver's clearance margin. Preserve the original reads.
+    for (const i of near) {
+      const start: number = times[i]!;
+      const width: number = times[i + 1]! - start;
+      for (let j = 1; j < 16; ++j) {
+        if (j % 4 === 0) continue;
+        const lost: ReturnType<typeof check> = check(start + (j / 16) * width, false);
+        if (lost !== undefined) return lost;
+      }
+    }
+    if (near.size > 0) failures.sort((a, b) => a.time - b.time);
+    return { success: true, value: failures, ...(warnings.length ? { warnings } : {}) };
   };
 }

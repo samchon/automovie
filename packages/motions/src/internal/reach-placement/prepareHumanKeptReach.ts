@@ -123,9 +123,20 @@ export function prepareHumanKeptReach(
     !context.beneath?.length && partner === undefined && props.keep.subjects.length === 0 &&
     target.value.family === undefined && warnings.length === 0;
   let constraints: Map<number, IPartnerOverlap[]> | undefined;
+  const repeated: IPartnerOverlap[] = [];
+  function samePair(a: IPartnerOverlap, b: IPartnerOverlap): boolean {
+    return a.partnerPart === b.partnerPart &&
+      (a.from === "performer" ? a.pair.a : a.pair.b) ===
+      (b.from === "performer" ? b.pair.a : b.pair.b);
+  }
   function constrained(goal: IAutoMovieHumanLimbGoal, t: number): IAutoMovieHumanLimbGoal {
     const pairs: IPartnerOverlap[] | undefined = constraints?.get(t);
-    return pairs === undefined || partner === undefined ? goal : partner.refine(goal, pairs);
+    if (partner === undefined) return goal;
+    if (repeated.length !== 0 && t >= span.ready && t <= span.relax) {
+      const extra = pairs?.filter((hit) => !repeated.some((prior) => samePair(prior, hit)));
+      return partner.refine(goal, extra?.length ? [...repeated, ...extra] : repeated, t);
+    }
+    return pairs === undefined ? goal : partner.refine(goal, pairs);
   }
   const arm: IAutoMovieMotionHumanArmPlanned.IPlanned = {
     side,
@@ -199,14 +210,21 @@ export function prepareHumanKeptReach(
       // repeated 4x grid subdivision from exploding the waypoint count.
       const knots: Set<number> = new Set(refined.knots);
       let changed: boolean = false;
+      const seen: IPartnerOverlap[] = [];
       function constrain(hit: IPartnerOverlap): void {
+        // If the same two parts sink into each other on separate runs,
+        // one cut at the crest of either run can just move the penetration.
+        // Keep that pair clear over the contact, on each station's own body.
+        if (onPartner !== undefined && hit.time >= span.ready && hit.time <= span.relax) {
+          if (!seen.some((prior) => samePair(prior, hit))) seen.push(hit);
+          else if (!repeated.some((prior) => samePair(prior, hit))) {
+            repeated.push(hit);
+            changed = true;
+          }
+        }
         const pairs: IPartnerOverlap[] = constraints?.get(hit.time) ?? [];
         // A reverse probe of the same two parts asks for the same cut.
-        if (pairs.some((known: IPartnerOverlap): boolean =>
-          known.partnerPart === hit.partnerPart &&
-          (known.from === "performer" ? known.pair.a : known.pair.b) ===
-          (hit.from === "performer" ? hit.pair.a : hit.pair.b),
-        )) return;
+        if (pairs.some((known) => samePair(known, hit))) return;
         pairs.push(hit);
         (constraints ??= new Map()).set(hit.time, pairs);
         knots.add(hit.time);

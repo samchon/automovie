@@ -7,6 +7,7 @@ import type {
   IAutoMovieMotionHumanPosture,
 } from "@automovie/interface";
 
+import { HUMAN_ARM_TRAJECTORY_DEPTH } from "../../body-kinematics/HUMAN_ARM_TRAJECTORY_DEPTH";
 import { prepareDirectPostureBones } from "../../body-kinematics/prepareDirectPostureBones";
 import type { IEnteringFrame } from "../../collider-audit/auto-movie-motion-human-audit-tangle-margin/IEnteringFrame";
 import { prepareEnteringParts } from "../../collider-audit/auto-movie-motion-human-audit-tangle-margin/prepareEnteringParts";
@@ -76,7 +77,9 @@ export function preparePartnerOverlap(
     const mine: IEnteringFrame = entering(place(bones(posture)));
     const other: IEnteringFrame = otherAt(time);
     const targets: Target[] = [];
-    let depth: number = AutoMovieCoreFilmTolerance.SELF;
+    // Keep the solver's remaining millimetre visible to the interval
+    // reader. Only a depth beyond the film limit is a violation.
+    let depth: number = HUMAN_ARM_TRAJECTORY_DEPTH;
     let performer: number = -1;
     let partnerPart: number = -1;
     let reverse: boolean = false;

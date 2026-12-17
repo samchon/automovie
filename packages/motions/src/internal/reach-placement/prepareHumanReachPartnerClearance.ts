@@ -54,12 +54,12 @@ export function prepareHumanReachPartnerClearance(
     return entering(placeProbe(read(offset + t)));
   }
   return {
-    refine(goal: IAutoMovieHumanLimbGoal, pairs: readonly IPartnerOverlap[]): IAutoMovieHumanLimbGoal {
+    refine(goal: IAutoMovieHumanLimbGoal, pairs: readonly IPartnerOverlap[], time?: number): IAutoMovieHumanLimbGoal {
       // The already checked goal carries this station's original objects.
       // Never change a placement shared by another clock or elbow trial.
       const head: IPartnerOverlap | undefined = pairs[0];
       if (head === undefined) return goal;
-      const station: IHumanReachPartnerStation | undefined = stations.get(head.time);
+      const station: IHumanReachPartnerStation | undefined = stations.get(time ?? head.time);
       if (station === undefined) return goal;
       const profile: readonly IHumanArmObstacle[] = station.profile;
       function tighten(segment: IHumanArmObstacle): IHumanArmObstacle {
