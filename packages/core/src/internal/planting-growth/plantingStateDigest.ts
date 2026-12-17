@@ -1,5 +1,7 @@
 import type { IAutoMoviePlantingState } from "@automovie/interface";
 
+import { hashFnv1a32Float64 } from "../counter-random/hashFnv1a32Float64";
+
 /**
  * Produce a 32-bit FNV-1a diagnostic of selected branch and leaf geometry
  * encoded as little-endian float64 bytes.
@@ -36,14 +38,5 @@ export function plantingStateDigest(state: IAutoMoviePlantingState): string {
       leaf.scale.y,
       leaf.scale.z,
     );
-  const view: DataView<ArrayBuffer> = new DataView(new ArrayBuffer(8));
-  let hash: number = 0x811c9dc5;
-  for (const value of values) {
-    view.setFloat64(0, value, true);
-    for (let byte: number = 0; byte < 8; ++byte) {
-      hash = (hash ^ view.getUint8(byte)) >>> 0;
-      hash = Math.imul(hash, 0x01000193) >>> 0;
-    }
-  }
-  return hash.toString(16).padStart(8, "0");
+  return hashFnv1a32Float64([values]);
 }
