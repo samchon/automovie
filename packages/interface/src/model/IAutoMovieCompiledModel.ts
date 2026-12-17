@@ -181,9 +181,18 @@ export namespace IAutoMovieCompiledModel {
 
     /** Momentum in the model's space, kilogram metres per second. */
     momentum: IAutoMovieVector3;
+
+    /**
+     * The point struck, in the model's space, metres. Absent, the hit goes
+     * through the centre of mass and turns nothing.
+     */
+    at?: IAutoMovieVector3;
   }
 
-  /** What a hit leaves of a model, each piece at rest. */
+  /**
+   * What a hit leaves of a model: each piece in its place at rest, and the motion
+   * they all leave with.
+   */
   export interface ISplit<
     Id extends string = string,
     Dimension extends string = string,
@@ -193,6 +202,18 @@ export namespace IAutoMovieCompiledModel {
 
     /** The fragments, in declared order. */
     fragments: IPiece<Id, Dimension>[];
+
+    /**
+     * Velocity of every piece's own centre of mass, the remainder's too, metres
+     * per second, in the model's space.
+     */
+    velocity: IAutoMovieVector3;
+
+    /**
+     * Angular velocity of every piece, the remainder too, radians per second, in
+     * the model's space.
+     */
+    angularVelocity: IAutoMovieVector3;
   }
 
   /** One fragment that leaves. */
@@ -205,9 +226,6 @@ export namespace IAutoMovieCompiledModel {
 
     /** The fragment as a model. */
     model: IAutoMovieCompiledModel<Id, Dimension>;
-
-    /** The velocity it leaves with, metres per second, in the model's space. */
-    velocity: IAutoMovieVector3;
   }
 
   /** A taut line between two ends. */

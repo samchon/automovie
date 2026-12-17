@@ -110,7 +110,7 @@ describe("splitModel", () => {
     assert.ok(vclose(mean, model.properties!.centerOfMass, 1e-12));
   });
 
-  it("gives the fragments the hit's momentum at one velocity", () => {
+  it("shares the hit's momentum among every piece, what is left too", () => {
     const model: IAutoMovieCompiledModel = compile({
       joints: [],
       fragments: [
@@ -118,27 +118,59 @@ describe("splitModel", () => {
         { id: "knob", parts: ["knob"], sites: ["pull"] },
       ],
     });
-    const { fragments } = split(model, 50)!;
-    assert.deepEqual(fragments[0]!.velocity, fragments[1]!.velocity);
-    let momentum: number = 0;
+    const { remainder, fragments, velocity, angularVelocity } = split(
+      model,
+      50,
+    )!;
+    let momentum: number = remainder!.properties!.mass * velocity.z;
     for (const fragment of fragments)
-      momentum += fragment.model.properties!.mass * fragment.velocity.z;
+      momentum += fragment.model.properties!.mass * velocity.z;
     assert.ok(nclose(momentum, 8, 1e-12));
+    assert.equal(Math.hypot(velocity.x, velocity.y), 0);
+    assert.equal(
+      Math.hypot(angularVelocity.x, angularVelocity.y, angularVelocity.z),
+      0,
+    );
+  });
+
+  it("turns every piece as an off-centre hit turns the whole", () => {
+    const model: IAutoMovieCompiledModel = compile();
+    const { centerOfMass } = model.properties!;
+    const strike = (offset: number): IAutoMovieCompiledModel.ISplit => {
+      const result = splitModel(model, {
+        energy: 50,
+        momentum: { x: 0, y: 0, z: 8 },
+        at: { ...centerOfMass, x: centerOfMass.x + offset },
+      });
+      assert.ok(result.success);
+      return result.value!;
+    };
+    const { velocity, angularVelocity } = strike(0.25);
+    // A push along +Z at +X of the centre turns +X forward, about -Y. The parts
+    // are unit cubes of 6, 3 and 1 kg at 0, 2 and 3 m along Z.
+    const upright: number = 10 / 6 + 6 * 0.9 ** 2 + 3 * 1.1 ** 2 + 2.1 ** 2;
+    assert.ok(
+      vclose(angularVelocity, { x: 0, y: -(0.25 * 8) / upright, z: 0 }, 1e-12),
+    );
+    assert.ok(nclose(velocity.z, 0.8, 1e-12));
+    assert.ok(
+      nclose(strike(-0.25).angularVelocity.y, -angularVelocity.y, 1e-12),
+    );
   });
 
   it("refuses a momentum no body with that energy has", () => {
     const model: IAutoMovieCompiledModel = compile();
     const result = splitModel(model, {
       energy: 50,
-      momentum: { x: 0, y: 0, z: 30 },
+      momentum: { x: 0, y: 0, z: 40 },
     });
     assert.ok(!result.success);
     const { feasible } = result.errors[0]!;
     assert.ok(feasible?.kind === "range");
-    // 30² / (2 · 4 kg), which is then enough.
-    assert.equal(feasible.minimum, 112.5);
+    // 40² / (2 · 10 kg), which is then enough.
+    assert.equal(feasible.minimum, 80);
     assert.notEqual(
-      split(model, feasible.minimum, { x: 0, y: 0, z: 30 }),
+      split(model, feasible.minimum, { x: 0, y: 0, z: 40 }),
       null,
     );
   });

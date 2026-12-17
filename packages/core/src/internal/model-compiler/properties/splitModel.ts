@@ -9,10 +9,13 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { solve3 } from "../../physical-joint-targets/solve3";
 import { preparePoint } from "../../rigid-transforms/rigidTransform/preparePoint";
 import { multiply } from "../../rotation/quaternion/multiply";
+import { cross } from "../../vectors/vector3/cross";
 import { dot } from "../../vectors/vector3/dot";
 import { scale } from "../../vectors/vector3/scale";
+import { subtract } from "../../vectors/vector3/subtract";
 import type { IModelBody } from "../IModelBody";
 import { MODEL_ORIGIN } from "../MODEL_ORIGIN";
 import { createModelError } from "../createModelError";
@@ -22,11 +25,13 @@ import { combineModelBodies } from "./combineModelBodies";
 /**
  * Break a compiled model at rest into its declared fragments and what is left.
  *
- * Every fragment leaves with one velocity, as `breakDisconnectedParts` of
- * Bullet `d3afe76132`
- * (`examples/FractureDemo/btFractureDynamicsWorld.cpp`) gives every piece its
- * body's. The hit's momentum over the departing mass fixes it, as
- * `btRigidBody::applyCentralImpulse` does. No piece breaks again.
+ * The whole model takes the hit's momentum as one body at rest, as
+ * `btRigidBody::applyImpulse` of Bullet `d3afe76132`
+ * (`src/BulletDynamics/Dynamics/btRigidBody.h`) gives it. Every piece, what is
+ * left among them, then leaves with that body's linear and angular velocity, as
+ * `btFractureDynamicsWorld::breakDisconnectedParts`
+ * (`examples/FractureDemo/btFractureDynamicsWorld.cpp`) sets them. No piece
+ * breaks again.
  *
  * A joint leaves with a fragment that takes all its parts, and a site with the
  * one that names it, holds its material or takes the joint it rides. A joint
@@ -67,6 +72,20 @@ export function splitModel(
         value: hit.momentum,
         reason: "a hit's momentum is not finite",
         fix: "give a finite momentum in the model's space",
+      }),
+    );
+  if (
+    hit.at !== undefined &&
+    ![hit.at.x, hit.at.y, hit.at.z].every(Number.isFinite)
+  )
+    errors.push(
+      createModelError({
+        kind: "parameter",
+        archetype: model.archetype,
+        axis: "at",
+        value: hit.at,
+        reason: "the point a hit strikes is not finite",
+        fix: "give a finite point in the model's space, or none",
       }),
     );
   if (errors.length !== 0) return { success: false, value: null, errors };
@@ -119,12 +138,10 @@ export function splitModel(
         (contact: string): boolean => holders.get(contact) === id,
       ),
     }));
-  let departing: number = 0;
-  for (const [owner, weight] of weights)
-    if (owner !== null) departing += weight;
-
-  // The least energy that gives this mass this momentum.
-  const needed: number = dot(hit.momentum, hit.momentum) / (2 * departing);
+  const { velocity, angularVelocity, energy: needed }: IMotion = strike(
+    model.properties!,
+    hit,
+  );
   if (hit.energy < needed)
     return {
       success: false,
@@ -142,12 +159,11 @@ export function splitModel(
             unit: "J",
           },
           reason:
-            "the fragments' momentum needs more kinetic energy than the hit has",
+            "the model's motion after the hit needs more kinetic energy than the hit has",
           fix: "give an energy and a momentum that one body can have",
         }),
       ],
     };
-  const velocity: IAutoMovieVector3 = scale(hit.momentum, 1 / departing);
   return {
     success: true,
     value: {
@@ -161,11 +177,43 @@ export function splitModel(
             (part: string): boolean => !owners.has(part),
             (contact: string): boolean => holders.get(contact) === null,
           ),
-      fragments: leaving.map((fragment) => ({
-        ...fragment,
-        velocity: { ...velocity },
-      })),
+      fragments: leaving,
+      velocity,
+      angularVelocity,
     },
+  };
+}
+
+/** A body's motion and its kinetic energy, joules. */
+interface IMotion {
+  readonly velocity: IAutoMovieVector3;
+  readonly angularVelocity: IAutoMovieVector3;
+  readonly energy: number;
+}
+
+/** The motion a hit's momentum gives a free body at rest. */
+function strike(
+  { mass, centerOfMass, inertia }: IAutoMovieCompiledModel.IMassProperties,
+  { momentum, at }: IAutoMovieCompiledModel.IHit,
+): IMotion {
+  const velocity: IAutoMovieVector3 = scale(momentum, 1 / mass);
+  const turn: IAutoMovieVector3 = cross(
+    subtract(at ?? centerOfMass, centerOfMass),
+    momentum,
+  );
+  // A body of solids turns heavily about every axis, so the system is regular.
+  const angularVelocity: IAutoMovieVector3 = solve3(
+    [
+      [inertia.xx, inertia.xy, inertia.xz],
+      [inertia.xy, inertia.yy, inertia.yz],
+      [inertia.xz, inertia.yz, inertia.zz],
+    ],
+    turn,
+  )!;
+  return {
+    velocity,
+    angularVelocity,
+    energy: (dot(momentum, velocity) + dot(turn, angularVelocity)) / 2,
   };
 }
 
