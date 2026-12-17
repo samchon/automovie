@@ -352,6 +352,43 @@ const BODIES: Readonly<Record<string, IBody>> = {
   ]),
 };
 
+test("the face stays where its attachments and eyes sit", (): void => {
+  const body: IBody = BODIES.template!;
+  // The head carries the template's head, jaw and eye joints.
+  const eyes: Vector3[] = body.places.filter(
+    (_: Vector3, j: number): boolean => JOINTS[j]!.carrier === "head",
+  );
+  const near: number[] = Array.from({ length: COUNT }, (_, v: number) => v).filter(
+    (v: number): boolean =>
+      eyes.some(
+        (eye: Vector3): boolean =>
+          new Vector3().fromArray(body.surface, 3 * v).distanceTo(eye) < 0.03,
+      ),
+  );
+  assert.ok(near.length > 100);
+  for (const bone of ["neck", "upperChest", "leftShoulder", "leftUpperArm"])
+    for (const axis of [new Vector3(1, 0, 0), new Vector3(0, 1, 0), new Vector3(0, 0, 1)])
+      for (const angle of [-0.8, 0.8]) {
+        const bend: IBend = { bone, axis: () => axis.clone(), angle };
+        const moves: Matrix4[] = moveJoints(body.places, bend, angle);
+        const [corrected, plain]: Float64Array[] = [true, false].map(
+          (on: boolean): Float64Array => pose(body, moves, on),
+        );
+        const far: number = near.reduce(
+          (high: number, v: number): number =>
+            Math.max(
+              high,
+              new Vector3()
+                .fromArray(corrected!, 3 * v)
+                .distanceTo(new Vector3().fromArray(plain!, 3 * v)),
+            ),
+          0,
+        );
+        // Lids and lips keep their contact on rigid eyes and teeth.
+        assert.ok(far < 5e-5, `${bone} moves the face by ${far} m`);
+      }
+});
+
 describe("a deep bend agrees with SOMA-X's own output", (): void => {
   const still: Matrix4[] = JOINTS.map((): Matrix4 => new Matrix4());
 
