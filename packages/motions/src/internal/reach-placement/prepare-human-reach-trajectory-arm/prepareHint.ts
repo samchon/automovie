@@ -4,7 +4,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanBend } from "../../../primitives/human/authoring/pose/AutoMovieMotionHumanBend";
+import { prepareElbowPreset } from "../../motion-compiler/reach/elbow/prepareElbowPreset";
 import type { IHumanReachSample } from "../IHumanReachSample";
 import type { IHumanReachTrajectoryGoal } from "../IHumanReachTrajectoryGoal";
 import { prepareHumanReachPole } from "../prepareHumanReachPole";
@@ -19,11 +19,7 @@ export function prepareHint(
 ): IHumanReachSample<IAutoMovieVector3> {
   const bend: IAutoMovieMotionHumanReach.IElbow | undefined = props.bend;
   if (bend?.type === "preset")
-    return AutoMovieMotionHumanBend.prepareArm(
-      context.body,
-      props.side,
-      bend.preset,
-    );
+    return prepareElbowPreset(context.body, props.side, bend.preset);
   if (bend?.type === "pole") return prepareHumanReachPole(context, bend.target);
-  return AutoMovieMotionHumanBend.prepareHang(context.body, props.side);
+  return prepareElbowPreset(context.body, props.side);
 }

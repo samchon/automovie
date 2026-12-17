@@ -9,8 +9,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanFrame } from "../../../primitives/human/authoring/pose/AutoMovieMotionHumanFrame";
 import { withContactWarnings } from "../../partner-contact/withContactWarnings";
+import { prepareReferenceFrameAt } from "../../reference-frames/prepareReferenceFrameAt";
 
 /**
  * A held prop's line from one site to another, a unit vector in the holding
@@ -25,11 +25,11 @@ export function heldLine(
   function site(
     id: string,
   ): IAutoMovieResult<IAutoMovieRigidTransform, IAutoMovieMotionError, null> {
-    return AutoMovieMotionHumanFrame.prepareAt(context, {
+    return prepareReferenceFrameAt(context, {
       target: { type: "site", entity: prop, site: id },
     })(0);
   }
-  const hand: ReturnType<typeof site> = AutoMovieMotionHumanFrame.prepareAt(context, {
+  const hand: ReturnType<typeof site> = prepareReferenceFrameAt(context, {
     target: { type: "link", link: side === "left" ? "leftHand" : "rightHand" },
   })(0);
   if (!hand.success) return hand;

@@ -16,7 +16,6 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanFrame } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanFrame";
 import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
 import { prepareHumanFootOffset } from "../jump/prepareHumanFootOffset";
 import { humanInfluenceKeys } from "../motion-influence/humanInfluenceKeys";
@@ -24,6 +23,7 @@ import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import { prepareLiveHumanLegGoal as prepareHumanLegGoal } from "../pool-transitions/prepareLiveHumanLegGoal";
 import type { IHumanLimbKey } from "../prepared-tracks/IHumanLimbKey";
 import { prepareHumanLimbTrackResult } from "../prepared-tracks/prepareHumanLimbTrackResult";
+import { prepareReferenceFrameAt } from "../reference-frames/prepareReferenceFrameAt";
 import { forward } from "./forward";
 import { prepareReachable } from "./prepareReachable";
 import { support as supportInternal } from "./support";
@@ -51,8 +51,8 @@ export function footPlant<Instant extends string>(
     props.side,
     props.point ?? "sole",
   )();
-  const target: ReturnType<typeof AutoMovieMotionHumanFrame.prepareAt> =
-    AutoMovieMotionHumanFrame.prepareAt(context, { target: props.target });
+  const target: ReturnType<typeof prepareReferenceFrameAt> =
+    prepareReferenceFrameAt(context, { target: props.target });
   const opened: ReturnType<typeof target> = target(start);
   if (!opened.success) return opened;
   const opening: IAutoMovieRigidTransform = opened.value;

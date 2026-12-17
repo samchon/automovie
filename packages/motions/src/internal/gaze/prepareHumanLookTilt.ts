@@ -5,9 +5,9 @@ import type {
   IAutoMovieMotionHumanVariation,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanVariation } from "../../primitives/human/authoring/variation/AutoMovieMotionHumanVariation";
 import { prepareHumanHeadShare } from "../partner-contact/prepareHumanHeadShare";
 import { poseAdd } from "../pose/poseAdd";
+import { varyHumanQuantity } from "../seeded-variation/varyHumanQuantity";
 
 /** Choose the seeded roll before preparing the joint track. */
 export function prepareHumanLookTilt<Instant extends string>(
@@ -17,7 +17,7 @@ export function prepareHumanLookTilt<Instant extends string>(
   const roll: number | IAutoMovieMotionHumanVariation.IQuantified =
     typeof props.roll === "number"
       ? props.roll
-      : AutoMovieMotionHumanVariation.quantity(context, { range: props.roll });
+      : varyHumanQuantity(context, { range: props.roll });
   // The side bend is about each cervical joint's +Z, negative toward the
   // performer's left (`AutoMovieCoreHumanoidJointAxes`), so a roll to the
   // left is a negative abduction.

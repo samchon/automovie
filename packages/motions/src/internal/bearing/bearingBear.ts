@@ -13,11 +13,12 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanReach } from "../../primitives/human/authoring/reach/AutoMovieMotionHumanReach";
 import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
 import { prepareOffset } from "../hand-placement/human-hand/prepareOffset";
 import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 import { joinHumanParts } from "../part-composition/joinHumanParts";
+import { reachArm } from "../reach/reachArm";
+import { reachLeg } from "../reach/reachLeg";
 import { bearingLoad } from "./bearingLoad";
 import { roleOf } from "./roleOf";
 import { siteOf } from "./siteOf";
@@ -170,10 +171,10 @@ export function bearingBear<Instant extends string>(
             ...margin,
           }
       : { effector: props.effector, target: props.target, ...margin };
-  const reached: ReturnType<typeof AutoMovieMotionHumanReach.arm<Instant>>
-    | ReturnType<typeof AutoMovieMotionHumanReach.leg<Instant>>
+  const reached: ReturnType<typeof reachArm<Instant>>
+    | ReturnType<typeof reachLeg<Instant>>
     | undefined = arm !== null
-    ? AutoMovieMotionHumanReach.arm(context, {
+    ? reachArm(context, {
         phases: props.phases,
         side: arm,
         // A bearing hand takes its shape (a palm lies flat); a holding
@@ -194,7 +195,7 @@ export function bearingBear<Instant extends string>(
         ...(props.end === undefined ? {} : { back: "end" as Instant }),
       })
     : props.effector.type === "foot"
-      ? AutoMovieMotionHumanReach.leg(context, {
+      ? reachLeg(context, {
           phases: props.phases,
           side: props.effector.side,
           stages: [

@@ -19,7 +19,6 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanFrame } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanFrame";
 import { motionHumanChannel } from "../action-channels/motionHumanChannel";
 import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
 import { prepareHumanArmSwing } from "../arm-trajectory/swing/prepareHumanArmSwing";
@@ -29,6 +28,7 @@ import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import type { IHumanTrackKeys } from "../prepared-tracks/IHumanTrackKeys";
 import { prepareHumanJointTrack } from "../prepared-tracks/prepareHumanJointTrack";
 import { prepareHumanBeneathObservation } from "../reference-frames/prepareHumanBeneathObservation";
+import { prepareReferenceFrameAt } from "../reference-frames/prepareReferenceFrameAt";
 import type { IHumanGazeFittedTrack as IFitted } from "./IHumanGazeFittedTrack";
 import type { IHumanGazePreparation as IGaze } from "./IHumanGazePreparation";
 import type { IHumanGazeShift as IShift } from "./IHumanGazeShift";
@@ -58,8 +58,8 @@ export function prepareHumanLookAt<Instant extends string>(
   const live: boolean = (props.track ?? "live") === "live";
   // Only the shares the recruited parts use are read and reported.
   const read: IGaze = gaze(context, recruit, props.cue !== undefined);
-  type Frame = ReturnType<typeof AutoMovieMotionHumanFrame.prepareAt>;
-  const readFrame: Frame = AutoMovieMotionHumanFrame.prepareAt(context, {
+  type Frame = ReturnType<typeof prepareReferenceFrameAt>;
+  const readFrame: Frame = prepareReferenceFrameAt(context, {
     target: props.target,
     delay: props.delay,
   });

@@ -5,13 +5,13 @@ import type {
   IAutoMovieMotionInfluence,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanVariation } from "../../primitives/human/authoring/variation/AutoMovieMotionHumanVariation";
+import { varyHumanAnticipation } from "../seeded-variation/varyHumanAnticipation";
 import type { ILookQuieted } from "./ILookQuieted";
 
 /**
  * The window of a look with a quiet eye: opened early enough that the eyes,
  * turning for `eyes` seconds, rest on the target the performer's quiet-eye
- * duration (`AutoMovieMotionHumanVariation.anticipation`) before the aimed
+ * duration (`varyHumanAnticipation`) before the aimed
  * movement opens, and closed no sooner than its fall after the decisive
  * instant; never before the act's start nor past its end, and never later or
  * shorter than the window as given. Without a quiet eye the window is as
@@ -25,7 +25,7 @@ export function quietLook<Instant extends string>(
 ): ILookQuieted {
   if (props.quiet === undefined) return { window, variations: [] };
   const lead: IAutoMovieMotionHumanVariation.IAnticipated =
-    AutoMovieMotionHumanVariation.anticipation(context, {});
+    varyHumanAnticipation(context, {});
   const on: number = props.phases.time(props.quiet.opens) - lead.gaze;
   const start: number = Math.max(0, Math.min(window.start, on - eyes));
   const end: number = Math.min(

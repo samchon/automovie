@@ -11,9 +11,9 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanBend } from "../../../primitives/human/authoring/pose/AutoMovieMotionHumanBend";
 import { prepareHumanArmTargetFromWrist } from "../../arm-placement/prepareHumanArmTargetFromWrist";
 import { preparePlaceHumanHandSurface } from "../../hand-placement/preparePlaceHumanHandSurface";
+import { prepareElbowLevel } from "../../motion-compiler/reach/elbow/prepareElbowLevel";
 import { withContactWarnings } from "../../partner-contact/withContactWarnings";
 import { locateHumanFrameFailure } from "../../reference-frames/locateHumanFrameFailure";
 import type { HumanReachEffectorFrame } from "../HumanReachEffectorFrame";
@@ -61,11 +61,10 @@ export function prepareArmGoal(
   );
   const rule: IAutoMovieMotionHumanReach.IElbow["type"] | undefined = props.bend?.type;
   if (rule === "level" || rule === "forearmLevel") {
-    const bend: ReturnType<typeof AutoMovieMotionHumanBend.prepareLevel> = (
-      rule === "level"
-        ? AutoMovieMotionHumanBend.prepareLevel
-        : AutoMovieMotionHumanBend.prepareForearmLevel
-    )({ body: context.body, side: props.side });
+    const bend: ReturnType<typeof prepareElbowLevel> = prepareElbowLevel(
+      { body: context.body, side: props.side },
+      rule === "level" ? "upperArm" : "forearm",
+    );
     // A level elbow is completely specified by its rule and the wrist.
     // No hanging elbow or pole contributes to this branch.
     return prepareHumanReachGoalSample(frame, (): undefined => undefined, props.trace, (
