@@ -1,4 +1,5 @@
 import { aerialFeatures } from "./aerialFeatures";
+import { apparatusFeatures } from "./apparatusFeatures";
 import { affordanceFeatures } from "./affordanceFeatures";
 import { archeryFeatures } from "./archeryFeatures";
 import { barFeatures } from "./barFeatures";
@@ -79,6 +80,7 @@ export function listMotionFeatureFamilies(): readonly IMotionFeatureFamily[] {
     ["climb", climbFeatures],
     ["drill", drillFeatures],
     ["gaze", gazeFeatures],
+    ["apparatus", apparatusFeatures],
     ["expressive", expressiveFeatures],
     ["affordance", affordanceFeatures],
     ["archery", archeryFeatures],
