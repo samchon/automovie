@@ -31,11 +31,11 @@ import { AutoMovieMotionHumanAuthoring } from "../../primitives/human/authoring/
 import { AutoMovieMotionHumanBase } from "../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanFoot } from "../../primitives/human/authoring/foot/AutoMovieMotionHumanFoot";
 import { AutoMovieMotionHumanPhases } from "../../primitives/human/authoring/timing/AutoMovieMotionHumanPhases";
-import { AutoMovieMotionHumanReach } from "../../primitives/human/authoring/reach/AutoMovieMotionHumanReach";
 import { AutoMovieMotionHumanEvaluator } from "../../primitives/human/perform/AutoMovieMotionHumanEvaluator";
 import { AutoMovieMotionHumanPosture } from "../../primitives/human/posture/AutoMovieMotionHumanPosture";
 import { prepareFrame } from "../hand-placement/human-hand/prepareFrame";
 import { prepareFrameRead } from "../hand-placement/human-hand/prepareFrameRead";
+import { prepareHumanReachMeasurement } from "../reach-placement/prepareHumanReachMeasurement";
 import { prepareHumanFrameLimbPlacePosture } from "../reference-frames/prepareHumanFrameLimbPlacePosture";
 import { reachArm } from "./reachArm";
 import { readMotionFinding } from "../test/motions/readMotionFinding";
@@ -97,7 +97,7 @@ describe("reachArm", async () => {
 
   /** The goal 1.3 reaches ahead of the shoulder. */
   function far(): IAutoMovieMotionHumanEffectorGoal {
-    const reach: number = requireMotionValue(AutoMovieMotionHumanReach.prepareMeasure(context, {
+    const reach: number = requireMotionValue(prepareHumanReachMeasurement(context, {
       limb: "rightArm",
       side: "right",
       target: world(point),
@@ -275,7 +275,7 @@ describe("reachArm", async () => {
     // crouch would bring it within reach: that crouch takes the shanks past
     // the loaded ankles' dorsiflexion over flat feet, tipping the toes into
     // the floor.
-    const reach: number = requireMotionValue(AutoMovieMotionHumanReach.prepareMeasure(context, {
+    const reach: number = requireMotionValue(prepareHumanReachMeasurement(context, {
       limb: "rightArm",
       side: "right",
       target: world(point),
@@ -318,7 +318,7 @@ describe("reachArm", async () => {
 
   /** A point 0.45 m ahead of the shoulder that an upright crouch `drop` deep brings within reach. */
   function below(drop: number): IAutoMovieVector3 {
-    const reach: number = requireMotionValue(AutoMovieMotionHumanReach.prepareMeasure(context, {
+    const reach: number = requireMotionValue(prepareHumanReachMeasurement(context, {
       limb: "rightArm",
       side: "right",
       target: world(point),
@@ -378,7 +378,7 @@ describe("reachArm", async () => {
   });
 
   test("checks a high contact on the recovering body even when standing would reach", () => {
-    const reach = requireMotionValue(AutoMovieMotionHumanReach.prepareMeasure(context, {
+    const reach = requireMotionValue(prepareHumanReachMeasurement(context, {
       limb: "rightArm", side: "right", target: world(point), effector: goal.effector,
     })(0)).reach;
     const high = { ...shoulder, z: shoulder.z + reach - 0.0001 };
@@ -397,7 +397,7 @@ describe("reachArm", async () => {
     // The later goal lies the arm's reach ahead and 5 cm below the shoulder:
     // a 5 cm crouch alone brings it within reach, and the earlier goal's
     // 12 cm crouch carries the shoulder 7 cm below it, out of reach again.
-    const reach: number = requireMotionValue(AutoMovieMotionHumanReach.prepareMeasure(context, {
+    const reach: number = requireMotionValue(prepareHumanReachMeasurement(context, {
       limb: "rightArm",
       side: "right",
       target: world(point),
@@ -461,7 +461,7 @@ describe("reachArm", async () => {
       effector: { type: "hand", side: "right", surface: "grip" },
       target: { type: "world", transform: entered },
     };
-    const reach: number = requireMotionValue(AutoMovieMotionHumanReach.prepareMeasure(context, {
+    const reach: number = requireMotionValue(prepareHumanReachMeasurement(context, {
       limb: "rightArm",
       side: "right",
       target: grip.target,

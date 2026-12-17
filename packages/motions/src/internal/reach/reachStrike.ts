@@ -26,7 +26,6 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanReach } from "../../primitives/human/authoring/reach/AutoMovieMotionHumanReach";
 import { AutoMovieMotionHumanVariation } from "../../primitives/human/authoring/variation/AutoMovieMotionHumanVariation";
 import { HUMAN_PATH_FINEST } from "../action-preparation/HUMAN_PATH_FINEST";
 import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
@@ -43,6 +42,7 @@ import { SHIN } from "../reach-placement/prepare-human-reach-trajectory-leg/SHIN
 import { soleSocket } from "../reach-placement/prepare-human-reach-trajectory-leg/soleSocket";
 import { prepareAutomaticLegBase } from "../reach-placement/prepareAutomaticLegBase";
 import { prepareCheckHumanReach } from "../reach-placement/prepareCheckHumanReach";
+import { prepareHumanReachMeasurementFrame } from "../reach-placement/prepareHumanReachMeasurementFrame";
 import { prepareHumanReachTrajectoryArmResult } from "../reach-placement/prepareHumanReachTrajectoryArmResult";
 import { prepareHumanReachTrajectoryLeg } from "../reach-placement/prepareHumanReachTrajectoryLeg";
 import { prepareHumanShin } from "../reach-placement/prepareHumanShin";
@@ -153,8 +153,8 @@ export function reachStrike<Instant extends string>(
   });
   if (!goal.success) return withContactWarnings(goal, driven);
   const read: HumanReachTrajectoryRead = goal.value;
-  const measure: ReturnType<ReturnType<typeof AutoMovieMotionHumanReach.prepareMeasureFrame>> =
-    AutoMovieMotionHumanReach.prepareMeasureFrame(context, {
+  const measure: ReturnType<ReturnType<typeof prepareHumanReachMeasurementFrame>> =
+    prepareHumanReachMeasurementFrame(context, {
       limb: props.limb,
       side: props.side,
       target: props.goal.target,

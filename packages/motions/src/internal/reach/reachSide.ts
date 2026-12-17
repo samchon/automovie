@@ -12,12 +12,12 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanBend } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanBend";
-import { AutoMovieMotionHumanReach } from "../../primitives/human/authoring/reach/AutoMovieMotionHumanReach";
 import { AutoMovieMotionHumanDominance } from "../../primitives/human/authoring/variation/AutoMovieMotionHumanDominance";
 import { prepareHumanBendTrunk } from "../bend-search/prepareHumanBendTrunk";
 import { readHumanValidation } from "../human-refusal-diagnostics/readHumanValidation";
 import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import { observeHumanReach } from "../reach-placement/observeHumanReach";
+import { prepareHumanReachMeasurement } from "../reach-placement/prepareHumanReachMeasurement";
 import { prepareHumanReachTrajectoryArmResult } from "../reach-placement/prepareHumanReachTrajectoryArmResult";
 import { prepareHumanFrame } from "../reference-frames/prepareHumanFrame";
 import { prepareHumanFrameLocal } from "../reference-frames/prepareHumanFrameLocal";
@@ -33,7 +33,7 @@ import { sided } from "./sided";
  */
 export function reachSide(
   context: IAutoMovieMotionHumanActionContext,
-  props: IAutoMovieMotionHumanReach.ISide,
+  props: Omit<IAutoMovieMotionHumanReach.ISide, "time"> & { time?: number },
 ): IAutoMovieResult<AutoMovieHumanSide, IAutoMovieMotionError, AutoMovieHumanSide | null> {
   const time: number = props.time ?? 0;
   const posture: IAutoMovieMotionHumanPosture = context.entry.posture;
@@ -122,14 +122,14 @@ export function reachSide(
     return withContactWarnings({ success: true, value: "right" }, { warnings });
   if (left.value === Infinity) {
     const target: IAutoMovieMotionFrameTarget = props.goal.target;
-    const leftSlack: ReturnType<ReturnType<typeof AutoMovieMotionHumanReach.prepareMeasure>> =
-      AutoMovieMotionHumanReach.prepareMeasure(context, {
+    const leftSlack: ReturnType<ReturnType<typeof prepareHumanReachMeasurement>> =
+      prepareHumanReachMeasurement(context, {
         limb: "leftArm", side: "left", target: props.leftTarget ?? target,
       })(time);
     if (!leftSlack.success) return withContactWarnings(leftSlack, { warnings });
     warnings.push(...(leftSlack.warnings ?? []));
-    const rightSlack: ReturnType<ReturnType<typeof AutoMovieMotionHumanReach.prepareMeasure>> =
-      AutoMovieMotionHumanReach.prepareMeasure(context, {
+    const rightSlack: ReturnType<ReturnType<typeof prepareHumanReachMeasurement>> =
+      prepareHumanReachMeasurement(context, {
         limb: "rightArm", side: "right", target,
       })(time);
     if (!rightSlack.success)

@@ -8,10 +8,10 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanReach } from "../../../primitives/human/authoring/reach/AutoMovieMotionHumanReach";
 import { AutoMovieMotionHumanVariation } from "../../../primitives/human/authoring/variation/AutoMovieMotionHumanVariation";
 import { withContactWarnings } from "../../partner-contact/withContactWarnings";
 import { prepareCheckHumanReach } from "../prepareCheckHumanReach";
+import { prepareHumanReachPointMeasurement } from "../prepareHumanReachPointMeasurement";
 import type { IArm } from "./IArm";
 import type { IFlight } from "./IFlight";
 import type { IReading } from "./IReading";
@@ -32,7 +32,7 @@ export function prepareArm(
   const half: number = flight.width / 2;
   const limb: IAutoMovieMotionHumanReach.Limb =
     side === "left" ? "leftArm" : "rightArm";
-  const measure: ReturnType<typeof AutoMovieMotionHumanReach.prepareMeasurePoint> = AutoMovieMotionHumanReach.prepareMeasurePoint(
+  const measure: ReturnType<typeof prepareHumanReachPointMeasurement> = prepareHumanReachPointMeasurement(
     context,
     {
       limb,

@@ -26,10 +26,10 @@ import { AutoMovieMotionHumanAuthoring } from "../../primitives/human/authoring/
 import { AutoMovieMotionHumanBase } from "../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanFoot } from "../../primitives/human/authoring/foot/AutoMovieMotionHumanFoot";
 import { AutoMovieMotionHumanPhases } from "../../primitives/human/authoring/timing/AutoMovieMotionHumanPhases";
-import { AutoMovieMotionHumanReach } from "../../primitives/human/authoring/reach/AutoMovieMotionHumanReach";
 import { AutoMovieMotionHumanEvaluator } from "../../primitives/human/perform/AutoMovieMotionHumanEvaluator";
 import { AutoMovieMotionHumanPosture } from "../../primitives/human/posture/AutoMovieMotionHumanPosture";
 import { prepareFrame } from "../hand-placement/human-hand/prepareFrame";
+import { prepareHumanReachMeasurement } from "../reach-placement/prepareHumanReachMeasurement";
 import { reachArm } from "./reachArm";
 
 /** How near the palm lands, metres. */
@@ -111,7 +111,7 @@ describe("prepareReachPitchedLower", async () => {
 
   // 0.45 m ahead of the shoulder, low enough that only a 25 cm upright crouch
   // would bring it within reach, past the planted ankles' dorsiflexion.
-  const reach: number = requireMotionValue(AutoMovieMotionHumanReach.prepareMeasure(context, {
+  const reach: number = requireMotionValue(prepareHumanReachMeasurement(context, {
     limb: "rightArm",
     side: "right",
     target: goal.target,
