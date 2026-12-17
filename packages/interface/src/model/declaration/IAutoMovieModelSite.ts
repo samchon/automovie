@@ -6,7 +6,8 @@ import type { IAutoMovieModelAnchor } from "./IAutoMovieModelAnchor";
  * A place something touches: a seat, a grip, a ledge, a top others stand on.
  *
  * The site follows the joint that carries the part its anchor names, unless
- * `rides` states another.
+ * `rides` states another. A size may name a part instead of repeating a number
+ * that the part's shape already has.
  *
  * @template Id The model's joint and site ids.
  */
@@ -17,6 +18,12 @@ export interface IAutoMovieModelSite<
   | "kind"
   | "frame"
   | "extent"
+  | "outline"
+  | "length"
+  | "width"
+  | "depth"
+  | "aperture"
+  | "radius"
   | "parts"
   | "rides"
   | "travel"
@@ -49,6 +56,60 @@ export interface IAutoMovieModelSite<
    */
   extent?: readonly IAutoMovieVector3[];
 
+  /**
+   * Drawable outline of a `surface` in the site's XZ plane, metres, as the
+   * affordance takes it. `"face"` reads the one convex face of the anchor's part
+   * that the site lies on, and gives `width` and `depth` where they are absent.
+   */
+  outline?: readonly IAutoMovieVector3[] | "face";
+
+  /** Size along the site's `+X`, metres, as the affordance takes it. */
+  length?: IAutoMovieModelSite.Size;
+
+  /** Size along the site's `+X`, metres, as the affordance takes it. */
+  width?: IAutoMovieModelSite.Size;
+
+  /** Size along the site's `+Z`, metres, as the affordance takes it. */
+  depth?: IAutoMovieModelSite.Size;
+
+  /**
+   * Width across the grip, metres, as the affordance takes it; a part gives its
+   * size along the site's `+Z`.
+   */
+  aperture?: IAutoMovieModelSite.Size;
+
+  /**
+   * Radius, metres, as the affordance takes it; a part gives half its size along
+   * the site's `+Z`. Absent on a `circular-aperture`, the largest circle about
+   * the site, in its XZ plane, that no solid part enters gives it.
+   */
+  radius?: IAutoMovieModelSite.Size;
+
+  /**
+   * What the bar under the site is made of and where it is fixed, in place of a
+   * measured `load`: the load is the force across the bar, at the site, that
+   * breaks it at its root. The bar is the `materialPart`, else the anchor's part,
+   * and is counted as weightless.
+   */
+  bears?: IAutoMovieModelSite.IBears;
+
   /** The joint that carries the site, or `null` for none; derived when absent. */
   rides?: Id | null;
+}
+export namespace IAutoMovieModelSite {
+  /** A size in metres, or the part whose own size it is. */
+  export type Size = number | { part: string };
+
+  /** The strength of a bar held at one end. */
+  export interface IBears {
+    /**
+     * Bending strength, the modulus of rupture, pascals.
+     *
+     * @exclusiveMinimum 0
+     */
+    rupture: number;
+
+    /** Where the bar is fixed. */
+    root: IAutoMovieModelAnchor;
+  }
 }
