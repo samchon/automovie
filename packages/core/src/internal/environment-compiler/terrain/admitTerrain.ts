@@ -1,0 +1,282 @@
+import type {
+  IAutoMovieEnvironmentFinish,
+  IAutoMovieEnvironmentGrade,
+  IAutoMovieEnvironmentGroundPoint,
+  IAutoMovieEnvironmentHeight,
+  IAutoMovieEnvironmentOutline,
+  IAutoMovieEnvironmentPad,
+  IAutoMovieEnvironmentPath,
+  IAutoMovieEnvironmentPathPoint,
+  IAutoMovieEnvironmentPlanting,
+  IAutoMovieEnvironmentRelief,
+  IAutoMovieEnvironmentSpecies,
+  IAutoMovieEnvironmentTerrain,
+  IAutoMovieErrorRange,
+} from "@automovie/interface";
+
+import type { IEnvironmentDraftContext } from "../IEnvironmentDraftContext";
+import type { IEnvironmentFinding } from "../IEnvironmentFinding";
+import type { IEnvironmentModel } from "../IEnvironmentModel";
+import type { IEnvironmentOutline } from "../IEnvironmentOutline";
+import { admitEnvironmentFinish } from "../admitEnvironmentFinish";
+import { admitEnvironmentNumber } from "../admitEnvironmentNumber";
+import { describeEnvironmentId } from "../describeEnvironmentId";
+import { planEnvironmentOutline } from "../planEnvironmentOutline";
+import type { ITerrainArea } from "./ITerrainArea";
+import type {
+  ITerrainPlan,
+  ITerrainPlanned,
+  ITerrainPlanting,
+  ITerrainSpecies,
+} from "./ITerrainPlan";
+import { TERRAIN_PLANT_LIMIT } from "./TERRAIN_PLANT_LIMIT";
+import { planTerrainArea } from "./planTerrainArea";
+
+/**
+ * Admit every number, name, finish, area and model that a terrain states.
+ *
+ * @returns The plan, or `null` after a finding.
+ */
+export function admitTerrain(
+  content: IAutoMovieEnvironmentTerrain,
+  context: IEnvironmentDraftContext,
+): ITerrainPlan | null {
+  let admitted: boolean = true;
+  const report = (finding: IEnvironmentFinding): void => {
+    admitted = false;
+    context.report(finding);
+  };
+  const number = (
+    path: string,
+    value: number,
+    range: Omit<IAutoMovieErrorRange, "kind">,
+  ): boolean => admitEnvironmentNumber(path, value, range, report);
+  const finish = (path: string, value: IAutoMovieEnvironmentFinish): boolean =>
+    admitEnvironmentFinish(value, path, report);
+  const name = (path: string, id: string, names: Set<string>): void => {
+    const reason: string | null = names.has(id)
+      ? `"${id}" is named twice`
+      : describeEnvironmentId(id);
+    names.add(id);
+    if (reason !== null)
+      report({
+        kind: "parameter",
+        axis: path,
+        value: id,
+        reason,
+        fix: "give it a name of its own",
+      });
+  };
+  const grade = (path: string, value: IAutoMovieEnvironmentGrade): void => {
+    number(`${path}.margin`, value.margin ?? 0, LENGTH);
+    number(`${path}.cut`, value.cut, RATE);
+    number(`${path}.fill`, value.fill, RATE);
+  };
+  const area = (
+    path: string,
+    outline: IAutoMovieEnvironmentOutline,
+  ): ITerrainArea | null => {
+    const planned: IEnvironmentOutline | null = planEnvironmentOutline(
+      outline,
+      path,
+      report,
+    );
+    return planned === null ? null : planTerrainArea(planned.region);
+  };
+
+  number("width", content.width, SIZE);
+  number("depth", content.depth, SIZE);
+  number("tolerance", content.tolerance, SIZE);
+  finish("finish", content.finish);
+  relief(content.relief);
+
+  const anchors: Set<string> = new Set();
+  const pads: ITerrainPlan["pads"] = (content.pads ?? []).map(
+    (
+      source: IAutoMovieEnvironmentPad,
+    ): ITerrainPlanned<IAutoMovieEnvironmentPad, ITerrainArea | null> => {
+      const path: string = `pads.${source.id}`;
+      name(path, source.id, anchors);
+      grade(`${path}.grade`, source.grade);
+      if (source.height !== undefined) height(`${path}.height`, source.height);
+      if (source.area.type === "entry") return { source, area: null };
+      const { outline } = source.area;
+      if (outline.type === "polygon" && (outline.holes ?? []).length !== 0)
+        report({
+          kind: "parameter",
+          axis: `${path}.area.outline.holes`,
+          value: outline.holes,
+          reason: "a pad has no holes",
+          fix: "state several pads of one height around what is left out",
+        });
+      return { source, area: area(`${path}.area.outline`, outline) };
+    },
+  );
+  const paths: readonly IAutoMovieEnvironmentPath[] = content.paths ?? [];
+  for (const source of paths) {
+    const path: string = `paths.${source.id}`;
+    name(path, source.id, anchors);
+    number(`${path}.width`, source.width, SIZE);
+    if (source.maximumSlope !== undefined)
+      number(`${path}.maximumSlope`, source.maximumSlope, RATE);
+    if (source.finish !== undefined) finish(`${path}.finish`, source.finish);
+    grade(`${path}.grade`, source.grade);
+    if (source.points.length < 2)
+      report({
+        kind: "parameter",
+        axis: `${path}.points`,
+        value: source.points,
+        reason: `a path runs between points, and it states ${source.points.length}`,
+        fix: "state at least two",
+      });
+    source.points.forEach(
+      (point: IAutoMovieEnvironmentPathPoint, i: number): void => {
+        if (point.type === "anchor") return;
+        number(`${path}.points.${i}.x`, point.x, PLACE);
+        number(`${path}.points.${i}.z`, point.z, PLACE);
+        if (point.height !== undefined)
+          number(`${path}.points.${i}.height`, point.height, PLACE);
+      },
+    );
+  }
+  const waters: ITerrainPlan["waters"] = (content.waters ?? []).flatMap(
+    (source): ITerrainPlan["waters"] => {
+      const path: string = `waters.${source.id}`;
+      name(path, source.id, anchors);
+      number(`${path}.height`, source.height, PLACE);
+      grade(`${path}.grade`, source.grade);
+      finish(`${path}.finish`, source.finish);
+      return plan(path, source);
+    },
+  );
+  (content.points ?? []).forEach(
+    ({ id, at, heading }: IAutoMovieEnvironmentGroundPoint): void => {
+      const path: string = `points.${id}`;
+      name(path, id, anchors);
+      number(`${path}.at.x`, at.x, PLACE);
+      number(`${path}.at.z`, at.z, PLACE);
+      number(`${path}.heading`, heading ?? 0, { ...PLACE, unit: "deg" });
+    },
+  );
+  const regionNames: Set<string> = new Set();
+  const regions: ITerrainPlan["regions"] = (content.regions ?? []).flatMap(
+    (source): ITerrainPlan["regions"] => {
+      const path: string = `regions.${source.id}`;
+      name(path, source.id, regionNames);
+      finish(`${path}.finish`, source.finish);
+      return plan(path, source);
+    },
+  );
+  const holeNames: Set<string> = new Set();
+  const holes: ITerrainPlan["holes"] = (content.holes ?? []).flatMap(
+    (source): ITerrainPlan["holes"] => {
+      const path: string = `holes.${source.id}`;
+      name(path, source.id, holeNames);
+      return plan(path, source);
+    },
+  );
+  const plantingNames: Set<string> = new Set();
+  const plantings: readonly ITerrainPlanting[] = (content.plantings ?? []).map(
+    (source: IAutoMovieEnvironmentPlanting): ITerrainPlanting => {
+      name(`plantings.${source.id}`, source.id, plantingNames);
+      return planting(source);
+    },
+  );
+  return admitted
+    ? { content, pads, paths, waters, regions, holes, plantings }
+    : null;
+
+  function plan<Source extends { outline: IAutoMovieEnvironmentOutline }>(
+    path: string,
+    source: Source,
+  ): ITerrainPlanned<Source>[] {
+    const planned: ITerrainArea | null = area(
+      `${path}.outline`,
+      source.outline,
+    );
+    return planned === null ? [] : [{ source, area: planned }];
+  }
+
+  function height(path: string, value: IAutoMovieEnvironmentHeight): void {
+    if (value.type === "local") number(`${path}.height`, value.height, PLACE);
+  }
+
+  function relief(value: IAutoMovieEnvironmentRelief): void {
+    number("relief.height", value.height ?? 0, PLACE);
+    if (value.type === "plane") {
+      number("relief.risePerX", value.risePerX ?? 0, { ...PLACE, unit: "" });
+      number("relief.risePerZ", value.risePerZ ?? 0, { ...PLACE, unit: "" });
+      return;
+    }
+    number("relief.amplitude", value.amplitude, SIZE);
+    number("relief.wavelength", value.wavelength, SIZE);
+    number("relief.octaves", value.octaves, {
+      minimum: 1,
+      maximum: 8,
+      unit: "",
+      whole: true,
+    });
+    number("relief.roughness", value.roughness, {
+      minimum: 0,
+      maximum: 1,
+      unit: "",
+      open: "both",
+    });
+  }
+
+  function planting(source: IAutoMovieEnvironmentPlanting): ITerrainPlanting {
+    const path: string = `plantings.${source.id}`;
+    number(`${path}.spacing`, source.spacing, SIZE);
+    if (source.count !== undefined)
+      number(`${path}.count`, source.count, {
+        minimum: 1,
+        maximum: TERRAIN_PLANT_LIMIT,
+        unit: "",
+        whole: true,
+      });
+    if (source.species.length === 0)
+      report({
+        kind: "parameter",
+        axis: `${path}.species`,
+        value: source.species,
+        reason: "nothing is named that would grow there",
+        fix: "state at least one species",
+      });
+    const names: Set<string> = new Set();
+    const species: readonly ITerrainSpecies[] = source.species.flatMap(
+      (one: IAutoMovieEnvironmentSpecies): ITerrainSpecies[] => {
+        const at: string = `${path}.species.${one.id}`;
+        name(at, one.id, names);
+        number(`${at}.weight`, one.weight ?? 1, { ...SIZE, unit: "" });
+        number(`${at}.scale`, one.scale ?? 1, { ...SIZE, unit: "" });
+        number(`${at}.stem`, one.stem, LENGTH);
+        const model: IEnvironmentModel | null = context.model(
+          one.model,
+          `${at}.model`,
+        );
+        if (model === null) admitted = false;
+        return model === null ? [] : [{ source: one, model: model.model }];
+      },
+    );
+    if (source.area.type !== "disk")
+      return { source, species, area: area(`${path}.area`, source.area) };
+    number(`${path}.area.center.x`, source.area.center.x, PLACE);
+    number(`${path}.area.center.z`, source.area.center.z, PLACE);
+    number(`${path}.area.radius`, source.area.radius, SIZE);
+    return { source, species, area: null };
+  }
+}
+
+type Range = Omit<IAutoMovieErrorRange, "kind">;
+
+/** A size above zero. */
+const SIZE: Range = { minimum: 0, maximum: null, unit: "m", open: "minimum" };
+
+/** A size that may be zero. */
+const LENGTH: Range = { minimum: 0, maximum: null, unit: "m" };
+
+/** A climb for each metre, above zero. */
+const RATE: Range = { minimum: 0, maximum: null, unit: "", open: "minimum" };
+
+/** Any finite number. */
+const PLACE: Range = { minimum: null, maximum: null, unit: "m" };

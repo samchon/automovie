@@ -10,6 +10,7 @@ import {
 } from "../graded-ground/measureBedConflict";
 import { prepareGroundBed } from "../graded-ground/prepareGroundBed";
 import { planarCross } from "../planar-intersection/planarCross";
+import { CLIP_EPSILON } from "../primitive-meshing/CLIP_EPSILON";
 
 /**
  * Record what keeps a graded height rule from having one height everywhere.
@@ -106,7 +107,11 @@ export function validateGradedRule(
   );
 }
 
-/** Whether corners turn one way all round, once. */
+/**
+ * Whether corners turn one way all round, once. A corner that lies within the
+ * clip distance of the line between its neighbours is straight, as the drawing
+ * takes it to be.
+ */
 function isConvex(
   polygon: readonly IAutoMovieHeightRule.IBedCorner[],
 ): boolean {
@@ -119,11 +124,15 @@ function isConvex(
         polygon[(i + k) % polygon.length]!,
     );
     if (a!.x === b!.x && a!.z === b!.z) return false;
-    const cross: number = planarCross(
+    const turn: number = planarCross(
       { x: a!.x, y: a!.z },
       { x: b!.x, y: b!.z },
       { x: c!.x, y: c!.z },
     );
+    const cross: number =
+      Math.abs(turn) <= CLIP_EPSILON * Math.hypot(c!.x - a!.x, c!.z - a!.z)
+        ? 0
+        : turn;
     if (cross !== 0 && sign !== 0 && Math.sign(cross) !== sign) return false;
     if (cross !== 0) sign = Math.sign(cross);
     turned += Math.atan2(

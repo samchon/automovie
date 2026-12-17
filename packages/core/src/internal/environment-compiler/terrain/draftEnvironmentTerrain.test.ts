@@ -1,0 +1,445 @@
+import assert from "node:assert/strict";
+import { describe, it } from "vitest";
+
+import { nclose, qclose, vclose } from "@automovie/config";
+import type {
+  IAutoMovieCompiledEnvironment,
+  IAutoMovieEnvironmentEntry,
+  IAutoMovieEnvironmentGrade,
+  IAutoMovieEnvironmentMass,
+  IAutoMovieEnvironmentTerrain,
+  IAutoMovieError,
+  IAutoMovieExplicitInstanceTransform,
+  IAutoMovieModel,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
+import { AutoMovieCoreSpace } from "../../../space/AutoMovieCoreSpace";
+import { compileEnvironment } from "../compileEnvironment";
+import { createEnvironmentMemory } from "../createEnvironmentMemory";
+
+describe("draftEnvironmentTerrain", (): void => {
+  it("levels the ground beneath an entry and stands others on it", (): void => {
+    // The hill climbs by 0.1 along +X, so 1.5 m above the origin at x 15.
+    const place = compile([
+      {
+        id: "land",
+        content: terrain({
+          relief: { type: "plane", height: 1, risePerX: 0.1 },
+          pads: [
+            {
+              id: "yard",
+              area: { type: "outline", outline: box(10, 10, 10, 10) },
+              height: { type: "local", height: 2.2 },
+              grade: GRADE,
+            },
+          ],
+          points: [
+            { id: "gate", at: { x: 30, z: 5 }, heading: 90 },
+            { id: "rim", at: { x: 9.5, z: 15 } },
+            { id: "slope", at: { x: 7, z: 15 } },
+          ],
+        }),
+        place: { offset: { x: 100, y: 10, z: 50 } },
+      },
+      { id: "hut", content: MASS, place: { on: "land/yard" } },
+    ]);
+    assert.ok(vclose(at(place, "land/yard"), { x: 115, y: 12.2, z: 65 }));
+    assert.ok(vclose(at(place, "hut"), at(place, "land/yard")));
+    assert.ok(vclose(at(place, "land/gate"), { x: 130, y: 14, z: 55 }));
+    assert.ok(
+      qclose(place.anchors["land/gate"]!.rotation, {
+        x: 0,
+        y: Math.SQRT1_2,
+        z: 0,
+        w: Math.SQRT1_2,
+      }),
+    );
+    // Within the metre of margin the yard's level holds.
+    assert.ok(nclose(at(place, "land/rim").y, 12.2));
+    // Two metres beyond it a fill of 0.5 has fallen by 1 m, under the relief.
+    assert.ok(nclose(at(place, "land/slope").y, 11.7));
+  });
+
+  it("publishes one exact rule and draws it within the tolerance", (): void => {
+    const place = compile([
+      {
+        id: "land",
+        content: terrain({
+          relief: {
+            type: "noise",
+            height: 3,
+            amplitude: 2,
+            wavelength: 15,
+            octaves: 2,
+            roughness: 0.5,
+          },
+          paths: [
+            {
+              id: "way",
+              points: [
+                { type: "local", x: 2, z: 5 },
+                { type: "local", x: 20, z: 12 },
+                { type: "local", x: 38, z: 10 },
+              ],
+              width: 2,
+              grade: GRADE,
+              finish: { color: "#777777", material: "asphalt" },
+            },
+          ],
+          waters: [
+            {
+              id: "pond",
+              outline: box(8, 20, 10, 8),
+              height: 1,
+              grade: GRADE,
+              finish: { color: "#2030ff" },
+            },
+          ],
+          holes: [{ id: "pit", outline: box(28, 20, 5, 5) }],
+        }),
+        place: { offset: { x: -7, y: 4, z: 3 } },
+      },
+    ]);
+    const { space, set } = place.stage;
+    assert.deepEqual(
+      set.map(({ node }): string => node),
+      ["yard/land/ground", "yard/land/paths/way", "yard/land/waters/pond"],
+    );
+    const heightAt = AutoMovieCoreSpace.prepareHeightAt(space!);
+    for (const { node, model, position } of set.slice(0, 2)) {
+      const mesh = meshOf(place, model);
+      for (let i: number = 0; i < mesh.indices.length; i += 3) {
+        // Corners and the middle of every triangle lie on the support.
+        const corners: IAutoMovieVector3[] = [0, 1, 2].map((k) => {
+          const v: number = mesh.indices[i + k]! * 3;
+          return {
+            x: mesh.positions[v]! + position.x,
+            y: mesh.positions[v + 1]! + position.y,
+            z: mesh.positions[v + 2]! + position.z,
+          };
+        });
+        const middle: IAutoMovieVector3 = {
+          x: (corners[0]!.x + corners[1]!.x + corners[2]!.x) / 3,
+          y: (corners[0]!.y + corners[1]!.y + corners[2]!.y) / 3,
+          z: (corners[0]!.z + corners[1]!.z + corners[2]!.z) / 3,
+        };
+        const height: number | null = heightAt(middle.x, middle.z);
+        assert.ok(height !== null, `${node} is drawn where nobody can stand`);
+        assert.ok(Math.abs(height - middle.y) <= 0.05 + 1e-9);
+      }
+    }
+    // Nobody stands in the pit, and the pond bears nobody.
+    assert.equal(heightAt(-7 + 30, 3 + 22), null);
+    assert.ok(!space!.walkable.includes("yard/land/waters/pond"));
+    const [way] = place.runtime.world.routes;
+    assert.equal(way!.allowedFormationWidth, 2);
+    assert.deepEqual(way!.waypoints[1], { x: 13, z: 15 });
+    const start = place.anchors["land/way/start"]!;
+    assert.ok(vclose(start.translation, { x: -5, y: start.translation.y, z: 8 }));
+    assert.ok(nclose(Math.atan2(18, 7), 2 * Math.atan2(start.rotation.y, start.rotation.w)));
+  });
+
+  it("leads a path into the open floor of a building and no further", (): void => {
+    const yard = (end: number): IAutoMovieEnvironmentEntry[] => [
+      { id: "hut", content: MASS, place: { offset: { x: 20, y: 0, z: 20 } } },
+      {
+        id: "land",
+        content: terrain({
+          pads: [
+            {
+              id: "floor",
+              area: { type: "entry", entry: "hut" },
+              grade: GRADE,
+              open: true,
+            },
+          ],
+          paths: [
+            {
+              id: "way",
+              points: [
+                { type: "local", x: 20, z: 5 },
+                { type: "local", x: 20, z: end },
+              ],
+              width: 1,
+              grade: GRADE,
+            },
+          ],
+          regions: [
+            { id: "lawn", outline: box(10, 10, 20, 20), finish: PAINT },
+          ],
+        }),
+      },
+    ];
+    const place = compile(yard(18.1));
+    const heightAt = AutoMovieCoreSpace.prepareHeightAt(place.stage.space!);
+    assert.equal(heightAt(21, 20), null);
+    assert.ok(nclose(heightAt(13, 13)!, 0));
+    const errors = refuse(yard(25));
+    assert.deepEqual(
+      errors.map(({ path, value }): unknown => [path, value]),
+      [["entries.land.content.paths.way", "pads.floor"]],
+    );
+  });
+
+  it("names both sides of a difference in height and its size", (): void => {
+    const errors = refuse([
+      {
+        id: "land",
+        content: terrain({
+          pads: [
+            {
+              id: "high",
+              area: { type: "outline", outline: box(5, 5, 5, 5) },
+              height: { type: "local", height: 3 },
+              grade: { cut: 0.5, fill: 0.5 },
+            },
+            {
+              id: "low",
+              area: { type: "outline", outline: box(12, 5, 5, 5) },
+              grade: { cut: 0.5, fill: 0.5 },
+            },
+          ],
+        }),
+      },
+    ]);
+    // Two metres apart a slope of 0.5 falls by 1 of the 3 metres.
+    assert.equal(errors.length, 1);
+    assert.equal(errors[0]!.path, "entries.land.content.pads.high");
+    assert.ok(nclose(errors[0]!.value as number, 2));
+    assert.match(errors[0]!.reason, /pads\.high and pads\.low/);
+  });
+
+  it("refuses a way that cannot be walked, leg by leg", (): void => {
+    const errors = refuse([
+      {
+        id: "land",
+        content: terrain({
+          paths: [
+            {
+              id: "way",
+              points: [
+                { type: "local", x: 2, z: 5 },
+                { type: "local", x: 12, z: 5, height: 4 },
+                { type: "local", x: 12, z: 6, height: 4 },
+                { type: "local", x: 30, z: 6, height: 4 },
+              ],
+              width: 2,
+              maximumSlope: 0.1,
+              grade: { margin: 1, cut: 1, fill: 1 },
+            },
+          ],
+        }),
+      },
+    ]);
+    assert.deepEqual(
+      errors.map(({ path }): string => path),
+      [
+        "entries.land.content.paths.way.points.1",
+        "entries.land.content.paths.way.points.2",
+      ],
+    );
+    // The bend's landing takes half the width and the margin off the leg.
+    assert.ok(nclose(errors[0]!.value as number, 4 / 8));
+    assert.ok(nclose(errors[1]!.value as number, 4));
+  });
+
+  it("plants apart on the finished ground and off what is kept", (): void => {
+    const content: IAutoMovieEnvironmentTerrain = terrain({
+      relief: { type: "plane", risePerX: 0.2 },
+      pads: [
+        {
+          id: "yard",
+          area: { type: "outline", outline: box(15, 10, 10, 10) },
+          height: { type: "local", height: 4 },
+          grade: GRADE,
+        },
+      ],
+      plantings: [
+        {
+          id: "wood",
+          area: { type: "disk", center: { x: 20, z: 15 }, radius: 14 },
+          spacing: 1.5,
+          species: [
+            { id: "oak", model: MODEL, weight: 3, stem: 0.5, scale: 2 },
+            { id: "fir", model: MODEL, stem: 0.2 },
+          ],
+        },
+      ],
+    });
+    const plants = (
+      place: IAutoMovieCompiledEnvironment,
+    ): readonly IAutoMovieExplicitInstanceTransform[] => {
+      const [set] = place.runtime.world.instanceSets;
+      assert.ok(set!.layout.kind === "explicit");
+      assert.equal(set!.count, set!.layout.transforms.length);
+      return set!.layout.transforms;
+    };
+    const place = compile([{ id: "land", content }]);
+    const all = plants(place);
+    const heightAt = AutoMovieCoreSpace.prepareHeightAt(place.stage.space!);
+    all.forEach(({ translation: { x, y, z }, scale, prototype }, i): void => {
+      assert.ok(nclose(heightAt(x, z)!, y));
+      assert.ok(Math.hypot(x - 20, z - 15) <= 14);
+      const stem: number = prototype === "oak" ? 0.5 : 0.2;
+      assert.equal(scale.x, prototype === "oak" ? 2 : 1);
+      assert.ok(
+        Math.hypot(
+          Math.max(15 - x, 0, x - 25),
+          Math.max(10 - z, 0, z - 20),
+        ) > stem,
+      );
+      for (const { translation } of all.slice(i + 1))
+        assert.ok(Math.hypot(translation.x - x, translation.z - z) >= 1.5);
+    });
+    assert.deepEqual(
+      place.runtime.models
+        .map(({ id }): string => id)
+        .filter((id): boolean => id.includes("plantings")),
+      ["yard/land/plantings/wood/oak", "yard/land/plantings/wood/fir"],
+    );
+
+    const counted = (count: number): IAutoMovieEnvironmentEntry[] => [
+      {
+        id: "land",
+        content: {
+          ...content,
+          plantings: [{ ...content.plantings![0]!, count }],
+        },
+      },
+    ];
+    assert.deepEqual(plants(compile(counted(7))), all.slice(0, 7));
+    const [error] = refuse(counted(all.length + 1));
+    assert.equal(error!.path, "entries.land.content.plantings.wood.count");
+    assert.ok("feasible" in error!);
+    assert.deepEqual(error.feasible, {
+      kind: "range",
+      minimum: 1,
+      maximum: all.length,
+      unit: "",
+      whole: true,
+    });
+  });
+
+  it("refuses areas that leave no ground around them", (): void => {
+    const errors = refuse([
+      {
+        id: "land",
+        content: terrain({
+          holes: [
+            { id: "edge", outline: box(0, 5, 3, 3) },
+            { id: "one", outline: box(10, 5, 3, 3) },
+            { id: "two", outline: box(13, 5, 3, 3) },
+          ],
+          regions: [
+            { id: "lawn", outline: box(9, 4, 2, 3), finish: PAINT },
+            { id: "bed", outline: box(10, 4, 9, 9), finish: PAINT },
+          ],
+        }),
+      },
+    ]);
+    assert.deepEqual(
+      errors.map(({ path, value }): unknown => [
+        path.slice("entries.land.content.".length),
+        value,
+      ]),
+      [
+        ["holes.edge", { x: 0, z: 5 }],
+        ["holes.one", "holes.two"],
+        ["regions.lawn", "regions.bed"],
+        ["regions.lawn", "holes.one"],
+        ["regions.bed", "holes.one"],
+      ],
+    );
+  });
+});
+
+const GRADE: IAutoMovieEnvironmentGrade = { margin: 1, cut: 0.5, fill: 0.5 };
+
+const PAINT = { color: "#40a040" };
+
+const MASS: IAutoMovieEnvironmentMass = {
+  type: "mass",
+  outline: box(-2, -2, 4, 4),
+  height: 3,
+  finish: { color: "#808080" },
+};
+
+const MODEL = {
+  type: "compiled",
+  model: {
+    id: "tree",
+    name: "tree",
+    origin: "generated",
+    parts: [],
+    skeleton: null,
+    body: null,
+    materials: [],
+    asset: null,
+  } satisfies IAutoMovieModel,
+} as const;
+
+function box(
+  x: number,
+  z: number,
+  width: number,
+  depth: number,
+): { type: "rectangle"; x: number; z: number; width: number; depth: number } {
+  return { type: "rectangle", x, z, width, depth };
+}
+
+function terrain(
+  rest: Partial<IAutoMovieEnvironmentTerrain>,
+): IAutoMovieEnvironmentTerrain {
+  return {
+    type: "terrain",
+    width: 40,
+    depth: 30,
+    relief: { type: "plane" },
+    finish: { color: "#806040" },
+    tolerance: 0.05,
+    ...rest,
+  };
+}
+
+function at(
+  place: IAutoMovieCompiledEnvironment,
+  anchor: string,
+): IAutoMovieVector3 {
+  return place.anchors[anchor]!.translation;
+}
+
+function meshOf(
+  place: IAutoMovieCompiledEnvironment,
+  id: string,
+): { positions: number[]; indices: number[] } {
+  const model = place.runtime.models.find((one): boolean => one.id === id)!;
+  const { geometry } = model.parts[0]!;
+  assert.ok(geometry.type === "mesh" && geometry.mesh.indices !== null);
+  return { positions: geometry.mesh.positions, indices: geometry.mesh.indices };
+}
+
+function compile(
+  entries: IAutoMovieEnvironmentEntry[],
+): IAutoMovieCompiledEnvironment {
+  const result = compileEnvironment(
+    { id: "yard", entries },
+    createEnvironmentMemory(),
+  );
+  if (!result.success)
+    assert.fail(
+      result.errors.map(({ path, reason }) => `${path}: ${reason}`).join("\n"),
+    );
+  return result.value;
+}
+
+function refuse(
+  entries: IAutoMovieEnvironmentEntry[],
+): readonly IAutoMovieError[] {
+  const result = compileEnvironment(
+    { id: "yard", entries },
+    createEnvironmentMemory(),
+  );
+  assert.ok(!result.success);
+  return result.errors;
+}

@@ -11,7 +11,7 @@ export interface IAutoMovieEnvironmentPathPointLocal {
 
   /**
    * Height in the terrain's frame, metres. Absent, the path lies there on the
-   * relief, or on the pad whose area holds the point.
+   * relief, or on the first pad that holds the point in its area or margin.
    */
   height?: number;
 }

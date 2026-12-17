@@ -35,6 +35,19 @@ export function measureBedConflict(
   other: IGroundBed,
 ): IBedConflict {
   let worst: IBedConflict = { excess: -Infinity, at: other.polygon[0]! };
+  // Beds that the circles about them already keep apart need no search.
+  const apart: number = Math.max(
+    0,
+    Math.hypot(bed.reach.x - other.reach.x, bed.reach.z - other.reach.z) -
+      bed.reach.radius -
+      other.reach.radius -
+      bed.margin,
+  );
+  if (
+    bed.reach.highest - bed.fill.rate * apart <= other.reach.lowest &&
+    bed.reach.lowest + bed.cut.rate * apart >= other.reach.highest
+  )
+    return { ...worst, excess: 0 };
   const climb: IGroundSlope = other.plane(0, 0);
   const steep: number = Math.hypot(climb.x, climb.z);
   for (const side of [1, -1] as const) {

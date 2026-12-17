@@ -17,8 +17,11 @@ import type { IAutoMovieEnvironmentWater } from "./IAutoMovieEnvironmentWater";
  * the drawn mesh samples it. Two grades that ask for different heights at one
  * point are refused with both ids and the difference.
  *
- * Anchors lie on the finished ground with `+Y` up: `<pad>`, `<path>/start`,
- * `<path>/end` with `+Z` along the path, and `<point>`.
+ * Anchors lie on the finished ground with `+Y` up:
+ *
+ * - `<pad>`: the middle of its area, turned as the frame that the area lies in.
+ * - `<path>/start` and `<path>/end`: its ends, with `+Z` along the path.
+ * - `<point>`: the point, turned by its heading.
  */
 export interface IAutoMovieEnvironmentTerrain {
   /** Discriminator. */
@@ -60,10 +63,16 @@ export interface IAutoMovieEnvironmentTerrain {
   /** Still waters. */
   waters?: readonly IAutoMovieEnvironmentWater[];
 
-  /** Areas of another finish at the same height, apart from each other. */
+  /**
+   * Areas of another finish at the same height. They share no more than a border,
+   * and each holds a hole, an open pad or water whole or not at all.
+   */
   regions?: readonly IAutoMovieEnvironmentRegion[];
 
-  /** Areas without ground, strictly inside the parcel. */
+  /**
+   * Areas without ground. They, the open pads and the waters lie strictly inside
+   * the parcel and apart from each other.
+   */
   holes?: readonly IAutoMovieEnvironmentArea[];
 
   /** Areas of plants. */

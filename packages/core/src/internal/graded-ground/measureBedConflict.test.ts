@@ -116,7 +116,11 @@ describe("measureBedConflict", (): void => {
             const { excess } = measureBedConflict(a, b);
             const scanned: number = scan(a, b);
             assert.ok(excess >= scanned - 1e-9, `${excess} under ${scanned}`);
-            assert.ok(excess <= scanned + 0.12, `${excess} over ${scanned}`);
+            // Beds that keep their heights say no more than that.
+            assert.ok(
+              excess <= Math.max(0, scanned) + 0.12,
+              `${excess} over ${scanned}`,
+            );
           }
   });
 });

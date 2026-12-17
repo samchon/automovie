@@ -20,7 +20,8 @@ export interface IAutoMovieEnvironmentPad {
   grade: IAutoMovieEnvironmentGrade;
 
   /**
-   * Leaves the area without ground, where what stands there has its own floor.
+   * Levels the ground around the area and leaves none in it, where what stands
+   * there has its own floor.
    */
   open?: true;
 }

@@ -4,11 +4,15 @@ import type { IAutoMovieEnvironmentPathPoint } from "./IAutoMovieEnvironmentPath
 
 /**
  * A walkable way over the ground, level across and even in grade between its
- * points.
+ * bends.
  *
- * The height at a point of the ground is that of the nearest place on the plan of
- * the centre line, as `flatten_terrain_via_roadsegment_approx` of
- * godot-road-generator `7cbefde` (`terrain3d_road_connector.gd`) reads it.
+ * Each bend is a level landing at its point's height, with mitred borders. It
+ * takes the tangent of half the turn times half the width, margin included, off
+ * both legs beside it, and a leg that this leaves no length is refused. The way
+ * ends at its first and last points, without a margin beyond them.
+ *
+ * It may end on an `open` pad, as at the door of the building that stands there,
+ * but crosses no hole, open pad or water.
  */
 export interface IAutoMovieEnvironmentPath {
   /** Id, unique among the terrain's pads, paths, waters and points. */
@@ -32,8 +36,9 @@ export interface IAutoMovieEnvironmentPath {
   grade: IAutoMovieEnvironmentGrade;
 
   /**
-   * Greatest climb or fall for each metre along the plan; no limit when absent. A
-   * steeper piece is refused with its slope.
+   * Greatest climb or fall for each metre along the plan; no limit of its own
+   * when absent. A steeper leg is refused with its slope, and so is one that
+   * climbs as steeply as its grade's cut or fill.
    *
    * @exclusiveMinimum 0
    */
