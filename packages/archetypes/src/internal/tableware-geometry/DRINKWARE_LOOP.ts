@@ -1,17 +1,21 @@
+import type { IAutoMovieModelBand } from "@automovie/interface";
+
 import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
-import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 import { DRINKWARE_BAR_SOURCE } from "./DRINKWARE_BAR_SOURCE";
 import { DRINKWARE_FINGER_SOURCE } from "./DRINKWARE_FINGER_SOURCE";
-import { drinkwareFingerLoop } from "./drinkwareFingerLoop";
 
 /**
  * A mug's and a cup's handle bands: the loop admitting the women's to the men's
  * two fingers, and the industrial-handle analogue bar.
+ *
+ * The women's index and middle fingers are 16.48 and 16.1 mm wide at their
+ * second joint from the tip and the men's 17.98 and 17.93 mm. The thicker of the
+ * two, the middle finger, is 59.28 and 64.45 mm round there.
  */
 export const DRINKWARE_LOOP: Readonly<
   Record<
     "handleDiameter" | "handleOpening" | "handleLoop",
-    IAutoMovieArchetypeBand
+    IAutoMovieModelBand
   >
 > = {
   handleDiameter: AutoMovieArchetypeBand.metres(
@@ -21,13 +25,13 @@ export const DRINKWARE_LOOP: Readonly<
     true,
   ),
   handleOpening: AutoMovieArchetypeBand.metres(
-    drinkwareFingerLoop(0).deep,
-    drinkwareFingerLoop(1).deep,
+    Math.sqrt(59.28 ** 2 / 4 - 16.1 ** 2) / 1000,
+    Math.sqrt(64.45 ** 2 / 4 - 17.93 ** 2) / 1000,
     `${DRINKWARE_FINGER_SOURCE}: the thicker finger's depth, the square root of its girth squared over four less its breadth squared`,
   ),
   handleLoop: AutoMovieArchetypeBand.metres(
-    drinkwareFingerLoop(0).tall,
-    drinkwareFingerLoop(1).tall,
+    (16.48 + 16.1) / 1000,
+    (17.98 + 17.93) / 1000,
     `${DRINKWARE_FINGER_SOURCE}: the two fingers' breadths side by side`,
   ),
 };

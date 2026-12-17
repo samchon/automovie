@@ -18,7 +18,6 @@ export namespace AutoMovieArchetypeCarryBasket {
    * @param seed Numeric seed for omitted values. Omit it to select
    *   `risatorp25`, a 0.25 by 0.26 by 0.18 metre basket body.
    * @returns The admitted model or independent authored input findings.
-
    */
   export function create(
     params: AutoMovieArchetypeCarryBasket.IParams | undefined = undefined,

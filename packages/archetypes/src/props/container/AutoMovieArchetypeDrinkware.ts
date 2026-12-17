@@ -1,9 +1,11 @@
+import type {
+  AutoMovieModelUnit,
+  IAutoMovieModelBand,
+} from "@automovie/interface";
+
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 import { DRINKWARE_BANDS } from "../../internal/tableware-geometry/DRINKWARE_BANDS";
 import { DRINKWARE_BREAKING } from "../../internal/tableware-geometry/DRINKWARE_BREAKING";
-import { DRINKWARE_KINDS } from "../../internal/tableware-geometry/DRINKWARE_KINDS";
 import { DRINKWARE_LOOP } from "../../internal/tableware-geometry/DRINKWARE_LOOP";
 import { DRINKWARE_MODELS } from "../../internal/tableware-geometry/DRINKWARE_MODELS";
 import { DRINKWARE_UNITS } from "../../internal/tableware-geometry/DRINKWARE_UNITS";
@@ -12,7 +14,7 @@ import { createDrinkwareArchetype } from "../../internal/tableware-geometry/crea
 /** Creates drinking vessels with named grip, rim and opening affordances. */
 export namespace AutoMovieArchetypeDrinkware {
   /**
-   * Creates a drinking vessel with its contacts on the generated geometry.
+   * A drinking vessel with its grips, rim and opening.
    *
    * The vessel stands at the origin with `+Y` up. Choose `body` for a grip on
    * the body and `lip` for the rim on the `+Z` side. A mug or cup adds a hook
@@ -66,7 +68,15 @@ export namespace AutoMovieArchetypeDrinkware {
     | "wineBottle";
 
   /** Every kind, for a caller that reads one at run time. */
-  export const KINDS: readonly Kind[] = DRINKWARE_KINDS;
+  export const KINDS: readonly Kind[] = [
+    "mug",
+    "cup",
+    "glass",
+    "wineGlass",
+    "beerBottle",
+    "waterBottle",
+    "wineBottle",
+  ];
 
   /**
    * The affordance ids:
@@ -101,6 +111,7 @@ export namespace AutoMovieArchetypeDrinkware {
    * - `baseDiameter`: a wine glass's foot.
    * - `neckDiameter`: a bottle's neck at its finish.
    * - `mass`: the empty vessel, kilograms.
+   * - `fill`: the share of the capacity filled, from zero to one.
    */
   export type Dimension =
     | "height"
@@ -112,12 +123,12 @@ export namespace AutoMovieArchetypeDrinkware {
     | "stemDiameter"
     | "baseDiameter"
     | "neckDiameter"
-    | "mass";
+    | "mass"
+    | "fill";
 
   /** Each dimension's unit, which its band and any model's figure for it share. */
-  export const UNITS: Readonly<
-    Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
-  > = DRINKWARE_UNITS;
+  export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
+    DRINKWARE_UNITS;
 
   /**
    * The parameters: the kind, the fill, and any free dimension fixed to a value
@@ -155,7 +166,7 @@ export namespace AutoMovieArchetypeDrinkware {
   export const LOOP: Readonly<
     Record<
       "handleDiameter" | "handleOpening" | "handleLoop",
-      IAutoMovieArchetypeBand
+      IAutoMovieModelBand
     >
   > = DRINKWARE_LOOP;
 
@@ -213,6 +224,6 @@ export namespace AutoMovieArchetypeDrinkware {
 
   /** The band of each free dimension, by kind. */
   export const BANDS: Readonly<
-    Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieArchetypeBand>>>>
+    Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieModelBand>>>>
   > = DRINKWARE_BANDS;
 }

@@ -1,12 +1,10 @@
-import type { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
+import type { AutoMovieModelUnit } from "@automovie/interface";
+
 import type { AutoMovieArchetypeDrinkware } from "../../props/container/AutoMovieArchetypeDrinkware";
 
 /** Each dimension's unit, which its band and any model's figure for it share. */
 export const DRINKWARE_UNITS: Readonly<
-  Record<
-    AutoMovieArchetypeDrinkware.Dimension,
-    AutoMovieArchetypeDrawSession.Unit
-  >
+  Record<AutoMovieArchetypeDrinkware.Dimension, AutoMovieModelUnit>
 > = {
   height: "m",
   diameter: "m",
@@ -18,4 +16,5 @@ export const DRINKWARE_UNITS: Readonly<
   baseDiameter: "m",
   neckDiameter: "m",
   mass: "kg",
+  fill: "",
 };

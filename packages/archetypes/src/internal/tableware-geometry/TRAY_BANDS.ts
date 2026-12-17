@@ -1,5 +1,6 @@
+import type { IAutoMovieModelBand } from "@automovie/interface";
+
 import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
-import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 import type { AutoMovieArchetypeTray } from "../../props/household/AutoMovieArchetypeTray";
 import { TRAY_UNREAD_SOURCE } from "./TRAY_UNREAD_SOURCE";
 
@@ -8,9 +9,7 @@ export const TRAY_BANDS: Readonly<
   Record<
     AutoMovieArchetypeTray.Kind,
     Readonly<
-      Partial<
-        Record<AutoMovieArchetypeTray.Dimension, IAutoMovieArchetypeBand>
-      >
+      Partial<Record<AutoMovieArchetypeTray.Dimension, IAutoMovieModelBand>>
     >
   >
 > = {

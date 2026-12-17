@@ -2,7 +2,7 @@ import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { createServingTrayArchetype } from "../../internal/tableware-geometry/createServingTrayArchetype";
 import { type AutoMovieArchetypeTray } from "./AutoMovieArchetypeTray";
 
-/** Public operations for Auto Movie Archetype Serving Tray. */
+/** A low tray that carries glasses and dishes. */
 export namespace AutoMovieArchetypeServingTray {
   /**
    * A low serving tray with a real floor and side grips at its short ends, a
@@ -13,7 +13,6 @@ export namespace AutoMovieArchetypeServingTray {
    * @param seed Draws remaining dimensions and any model choice. Omit it for
    *   the first model and band midpoints.
    * @returns The admitted model or independent authored input findings.
-
    */
   export function create(
     params: AutoMovieArchetypeServingTray.IParams | undefined = undefined,

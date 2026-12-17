@@ -1,28 +1,29 @@
-import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
-import { createTrayArchetype } from "../../internal/seeded-parameters/createTrayArchetype";
+import type {
+  AutoMovieModelUnit,
+  IAutoMovieModelBand,
+} from "@automovie/interface";
+
+import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { TRAY_BANDS } from "../../internal/tableware-geometry/TRAY_BANDS";
 import { TRAY_CLEARANCE } from "../../internal/tableware-geometry/TRAY_CLEARANCE";
 import { TRAY_GRIP } from "../../internal/tableware-geometry/TRAY_GRIP";
 import { TRAY_MODELS } from "../../internal/tableware-geometry/TRAY_MODELS";
 import { TRAY_UNITS } from "../../internal/tableware-geometry/TRAY_UNITS";
 import { TRAY_WALL } from "../../internal/tableware-geometry/TRAY_WALL";
+import { createTrayArchetype } from "../../internal/tableware-geometry/createTrayArchetype";
 import { AutoMovieArchetypeCarryBasket } from "../container/AutoMovieArchetypeCarryBasket";
 import { AutoMovieArchetypeServingTray } from "./AutoMovieArchetypeServingTray";
 
-/** Constructs the tray archetype from its recipe. */
+/** Replays saved serving trays and carry baskets. */
 export namespace AutoMovieArchetypeTray {
   /**
-   * Replay a saved tray variant with the original dimensions, identifier and
-   * model choices.
+   * Build the serving tray or carry basket selected by a saved recipe.
    *
-   * @param params The historic selector and optional fixed settings in the
-   *   original units.
-   * @param seed Draws the omitted settings. Omit it for the original seedless
-   *   defaults.
+   * @param params The saved kind, optional scene id, model and fixed
+   *   dimensions.
+   * @param seed Draws the omitted settings. Omit it for the first model and the
+   *   middle of each band.
    * @returns The admitted model or independent authored input findings.
-
    */
   export function create(
     params: AutoMovieArchetypeTray.IParams,
@@ -118,9 +119,8 @@ export namespace AutoMovieArchetypeTray {
   export type Dimension = "width" | "depth" | "height" | "mass";
 
   /** Each dimension's unit, which its band and any model's figure for it share. */
-  export const UNITS: Readonly<
-    Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
-  > = TRAY_UNITS;
+  export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
+    TRAY_UNITS;
 
   /**
    * The parameters: the kind, and any free dimension fixed to a value inside
@@ -181,6 +181,6 @@ export namespace AutoMovieArchetypeTray {
 
   /** The band of each free dimension, by kind. */
   export const BANDS: Readonly<
-    Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieArchetypeBand>>>>
+    Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieModelBand>>>>
   > = TRAY_BANDS;
 }
