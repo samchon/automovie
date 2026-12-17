@@ -35,6 +35,7 @@ export function prepareHumanAidWalkGripPalm(
     prepareResolveHumanPosture(body);
   const refit: ReturnType<typeof prepareRefitHumanPosture> =
     prepareRefitHumanPosture(body);
+  const stances = new Map<IAutoMovieMotionHumanPosture, ReturnType<typeof resolve>>();
   const goalOf = (
     arm: IAutoMovieHumanLimbGoal,
   ): IAutoMovieMotionHumanPosture["limbs"] =>
@@ -52,9 +53,11 @@ export function prepareHumanAidWalkGripPalm(
       limbs.leftLeg?.on === undefined &&
       limbs.rightLeg?.on === undefined
     ) {
-      const stance: IAutoMovieMotionHumanResolveHumanPosture.ISeeded = resolve(
-        posture,
-      );
+      let stance = stances.get(posture);
+      if (stance === undefined) {
+        stance = resolve(posture);
+        stances.set(posture, stance);
+      }
       if (stance.admission?.success === false) return stance.admission;
       const fit: ReturnType<typeof refit.result> = withContactWarnings(
         refit.result(stance.pose, goalOf(arm), {}),

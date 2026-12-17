@@ -21,6 +21,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import type { IFixedHumanHandover } from "../../action-preparation/IFixedHumanHandover";
+import { prepareFixedHumanPlan } from "../../action-preparation/prepareFixedHumanPlan";
 import { readHumanValidation } from "../../human-refusal-diagnostics/readHumanValidation";
 import { standQuietKey } from "../../locomotion/standQuietKey";
 import { UP } from "../../reference-frames/UP";
@@ -334,17 +336,19 @@ export const HumanAidWalk: IAutoMovieMotionHumanAidWalk.ILaw = {
         });
     }
 
-    const fitAt = (observations: readonly IHumanAidWalkGripStation[]): ReturnType<typeof humanAidWalkGripFit> => humanAidWalkGripFit(
-      body,
-      entry,
-      params.prop,
-      prop.prop.shapes ?? [],
-      affordances,
-      start,
-      params.kind,
-      sides,
-      observations,
-    );
+    const handover: IFixedHumanHandover | undefined = context.handover;
+    const fixed = handover?.fixed;
+    const fitAt = (observations: readonly IHumanAidWalkGripStation[]): ReturnType<typeof humanAidWalkGripFit> => {
+      const shapes = prop.prop.shapes ?? [];
+      return prepareFixedHumanPlan(
+        context,
+        fixed === undefined ? undefined : (fixed.aidGrip ??= {}),
+        { subject: params.prop, shapes, affordances, start, kind: params.kind, sides, observations },
+        () => humanAidWalkGripFit(
+          body, entry, params.prop, shapes, affordances, start, params.kind, sides, observations,
+        ),
+      );
+    };
     const cuff = params.kind === "crutch"
       ? affordances.find((a) => a.id === "cuff" && a.kind === "circular-aperture")
       : undefined;

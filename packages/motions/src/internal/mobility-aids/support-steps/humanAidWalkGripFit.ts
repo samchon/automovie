@@ -7,7 +7,6 @@ import type {
   IAutoMovieMotionHumanAidWalk,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanHand,
-  IAutoMovieMotionHumanMountRider,
   IAutoMovieMotionHumanPosture,
   IAutoMoviePhysicalShape,
   IAutoMovieResult,
@@ -18,7 +17,7 @@ import type {
 import { prepareOffset as humanHandPrepareOffset } from "../../hand-placement/human-hand/prepareOffset";
 import { withContactWarnings } from "../../partner-contact/withContactWarnings";
 import { prepareHumanMountRiderClosed } from "../../rider-placement/mount-transfers/prepareHumanMountRiderClosed";
-import { prepareHumanMountRiderHold } from "../../rider-placement/mount-transfers/prepareHumanMountRiderHold";
+import { prepareHumanMountRiderGrip } from "../../rider-placement/mount-transfers/prepareHumanMountRiderGrip";
 import { refuse } from "./HumanAidWalk-operations/refuse";
 import type { IHumanAidWalkGripHand } from "./IHumanAidWalkGripHand";
 import type { IHumanAidWalkGripStation } from "./IHumanAidWalkGripStation";
@@ -89,8 +88,8 @@ export function humanAidWalkGripFit(
       body,
       side,
     );
-    const hold: ReturnType<typeof prepareHumanMountRiderHold> =
-      prepareHumanMountRiderHold(body, side);
+    const hold: ReturnType<typeof prepareHumanMountRiderGrip> =
+      prepareHumanMountRiderGrip(body, side);
     const palmPoint: ReturnType<
       typeof AutoMovieCoreKinematics.prepareResolveAutoMovieHumanoidSurfacePoint
     > =
@@ -111,35 +110,35 @@ export function humanAidWalkGripFit(
     let best: (IChoice & { warnings: readonly IAutoMovieMotionError[] }) | undefined;
     let rejected: IAutoMovieResult.IFailure<null, IAutoMovieMotionError> | undefined;
     let miss: number = Infinity;
+    let critical = 0;
     for (const offset of offsets)
       candidate: for (const angle of angles) {
         const findings: IAutoMovieMotionError[] = [];
         const limit: number = best?.worst ?? GRIP_GAP;
         let worst: number = 0;
-        const grip: ReturnType<typeof prepareHumanAidWalkGripTarget> = prepareHumanAidWalkGripTarget(
-          affordance,
-          offset,
-          angle,
-          measured,
-          side,
-        );
-        for (const { station, distance } of walk) {
-          const selected: IAutoMovieMotionHumanMountRider.IHoldGrip = grip(
-            station.frame,
-          );
-          const { arm }: IAutoMovieMotionHumanMountRider.IHoldResult =
-            hold(station.body, selected, 1, {});
-          const wrist: ReturnType<typeof placePalm> = placePalm(
-            station.body,
-            arm,
-          );
+        const grip = prepareHumanAidWalkGripTarget(affordance, offset, angle, measured, side);
+        // Keep refusal evidence in author order until one grip qualifies.
+        // Then the last limiting station can eliminate another candidate
+        // alone. A surviving grip still visits every station once, and
+        // emits warnings in the original order.
+        const first = best === undefined ? 0 : critical;
+        let delayed: readonly IAutoMovieMotionError[] = [];
+        for (let k = 0; k < walk.length; k++) {
+          const index = k === 0 ? first : k <= first ? k - 1 : k;
+          const { station, distance } = walk[index]!;
+          const wrist = placePalm(station.body, hold(station.body, grip(station.frame)));
           if (!wrist.success) {
+            critical = index;
             rejected ??= withContactWarnings(wrist, { warnings: findings });
             continue candidate;
           }
-          findings.push(...(wrist.warnings ?? []));
-          const contact: IAutoMovieVector3 = palmPoint(wrist.value);
-          worst = Math.max(worst, Math.abs(distance(contact, contact)));
+          if (k === 0 && first !== 0) delayed = wrist.warnings ?? [];
+          else findings.push(...(wrist.warnings ?? []));
+          if (k === first) findings.push(...delayed);
+          const contact = palmPoint(wrist.value);
+          const gap = Math.abs(distance(contact, contact));
+          if (gap > worst) critical = index;
+          worst = Math.max(worst, gap);
           if (worst > limit) break;
         }
         if (worst > limit) miss = Math.min(miss, worst);

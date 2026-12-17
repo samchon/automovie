@@ -8,6 +8,7 @@ import type {
   IAutoMovieMotionHumanProp,
 } from "@automovie/interface";
 
+import type { IFixedHumanHandover } from "../../action-preparation/IFixedHumanHandover";
 import { humanFixtureBody } from "../../test/motions/humanFixtureBody";
 import { motionActionContext } from "../../test/motions/motionActionContext";
 import { requireMotionValue } from "../../test/motions/requireMotionValue";
@@ -116,9 +117,24 @@ describe("HumanAidWalk", () => {
       ],
     };
 
-    const plan = requireMotionValue(HumanAidWalk.plan(
-      motionActionContext(body, params, { props: [cane] }),
-    ));
+    const handover: IFixedHumanHandover = {
+      warm: [], last: [], next: () => 0,
+      fixed: { walk: {}, support: {}, mount: {} },
+    };
+    const context = motionActionContext(body, params, { props: [cane] });
+    const plan = requireMotionValue(HumanAidWalk.plan({ ...context, handover }));
+    assert.ok(handover.fixed?.aidGrip?.placed);
+    const settled = requireMotionValue(HumanAidWalk.plan({ ...context, handover, settled: true }));
+    for (const time of [plan.end, 0, plan.end / 2])
+      assert.deepEqual(settled.posture(time), plan.posture(time));
+    // Settlement can supply a different aid even with the same actor,
+    // entry, clock and prop track. A vanished rod invalidates the fit.
+    const changed = motionActionContext(body, params, { props: [{ ...cane, shapes: [] }] });
+    const missing = HumanAidWalk.plan({
+      ...context, prop: changed.prop, handover, settled: true,
+    });
+    assert.ok(!missing.success);
+    assert.equal(missing.errors[0]?.path, "grip");
     assert.deepEqual(plan.yields, ["head"]);
     assert.ok(plan.events.some((e) => e.name === "aidPlant1"));
     assert.ok(plan.events.some((e) => e.name === "aidPause1"));
