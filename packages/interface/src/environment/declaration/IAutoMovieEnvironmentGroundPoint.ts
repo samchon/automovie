@@ -2,7 +2,7 @@ import type { IAutoMovieEnvironmentPlanPoint } from "./IAutoMovieEnvironmentPlan
 
 /** A named point of the finished ground, as a place for another entry. */
 export interface IAutoMovieEnvironmentGroundPoint {
-  /** Id, unique among the terrain's pads, paths, waters and points. */
+  /** Id, unique among the terrain's amenities. */
   id: string;
 
   /** Where it lies on the terrain's plan. */

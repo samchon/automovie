@@ -11,7 +11,7 @@ import type { IAutoMovieEnvironmentFinish } from "./IAutoMovieEnvironmentFinish"
  * and the finish of a loop do. It is named after the first of them.
  */
 export interface IAutoMovieEnvironmentStation {
-  /** Id, unique among the ride's cars and stations. */
+  /** Id, unique among the ride's stations. */
   id: string;
 
   /** Id of the car that stops here. */

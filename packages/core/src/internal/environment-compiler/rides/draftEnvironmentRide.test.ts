@@ -35,7 +35,7 @@ describe("draftEnvironmentRide", (): void => {
     assert.ok(vclose(at(place, "coaster/rear"), { x: 8, y: 1, z: 2 }));
     // The boarding site lies 0.5 m off the car's middle, which is world -Z.
     assert.ok(vclose(at(place, "coaster/front/board"), { x: 15, y: 1.4, z: 1.5 }));
-    assert.ok(vclose(at(place, "coaster/gate"), { x: 17, y: 1.4, z: 1.5 }));
+    assert.ok(vclose(at(place, "coaster/stops/gate"), { x: 17, y: 1.4, z: 1.5 }));
     const track = place.tracks["coaster"]!;
     assert.deepEqual(track.rest, { front: 10, rear: 3 });
     assert.deepEqual(track.stops, { gate: 12 });
@@ -47,8 +47,8 @@ describe("draftEnvironmentRide", (): void => {
     assert.deepEqual(
       place.stage.set.map(({ node }): string => node),
       [
-        "yard/coaster",
-        "yard/coaster/gate",
+        "yard/coaster/track",
+        "yard/coaster/stops/gate",
         "yard/coaster/front",
         "yard/coaster/rear",
       ],
@@ -69,7 +69,7 @@ describe("draftEnvironmentRide", (): void => {
     const place = compile([
       { id: "coaster", content: ride({ stations: [{ ...GATE, gap: 0 }] }) },
     ]);
-    assert.ok(vclose(at(place, "coaster/gate"), { x: 0.5, y: 0.4, z: 12 }));
+    assert.ok(vclose(at(place, "coaster/stops/gate"), { x: 0.5, y: 0.4, z: 12 }));
   });
 
   it("builds one platform for a loop's start and finish, and none of another look", (): void => {
@@ -95,7 +95,9 @@ describe("draftEnvironmentRide", (): void => {
     const place = compile([
       { id: "coaster", content: ride({ path, stations: [start, finish] }) },
     ]);
-    assert.ok(vclose(at(place, "coaster/start"), at(place, "coaster/finish")));
+    assert.ok(
+      vclose(at(place, "coaster/stops/start"), at(place, "coaster/stops/finish")),
+    );
     assert.equal(place.stage.space!.walkable.length, 1);
     const errors = refuse([
       {

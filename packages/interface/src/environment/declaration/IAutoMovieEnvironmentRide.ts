@@ -10,7 +10,9 @@ import type { IAutoMovieEnvironmentStation } from "./IAutoMovieEnvironmentStatio
  * stops them at the published distances. Anchors:
  *
  * - `<car>` and `<car>/<id>`: a car at rest, and its joints and sites.
- * - `<station>`: the boarding threshold of the station's car held there.
+ * - `stops/<station>`: the boarding threshold of the station's car held there.
+ *
+ * The rails are the part `track`, and a platform has its station's name.
  */
 export interface IAutoMovieEnvironmentRide {
   /** Discriminator. */

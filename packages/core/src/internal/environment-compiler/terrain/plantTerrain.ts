@@ -132,7 +132,7 @@ export function plantTerrain(
       fix: "state a count or widen the spacing",
     });
 
-  const id: string = `${scope.name}/plantings/${source.id}`;
+  const id: string = `${scope.name}/${source.id}`;
   const nameModel = (one: ITerrainSpecies): string => `${id}/${one.source.id}`;
   const set: IAutoMovieInstanceSetDesign = {
     id,

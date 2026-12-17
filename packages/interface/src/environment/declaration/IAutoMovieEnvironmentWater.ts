@@ -4,7 +4,7 @@ import type { IAutoMovieEnvironmentOutline } from "./IAutoMovieEnvironmentOutlin
 
 /** Still water with a level shore, on which nobody walks. */
 export interface IAutoMovieEnvironmentWater {
-  /** Id, unique among the terrain's pads, paths, waters and points. */
+  /** Id, unique among the terrain's waters. */
   id: string;
 
   /** Its surface, strictly inside the parcel. */

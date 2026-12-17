@@ -133,7 +133,7 @@ function layOut(
           report,
         ) ?? undefined,
     },
-    ...(content.points ?? []).map(stepPoint),
+    ...(content.amenities ?? []).map(stepPoint),
     {
       id: keyEnvironmentResult("form", entry),
       needs: [
@@ -235,7 +235,7 @@ function layOut(
         },
       },
       {
-        id: anchor(`${entry}/${source.id}`),
+        id: anchor(`${entry}/pads/${source.id}`),
         needs: [{ id: padOf(source.id), path }],
         run: (read): IAutoMovieTransform =>
           read<ITerrainPad>(padOf(source.id)).frame,
@@ -256,7 +256,7 @@ function layOut(
       name: "start" | "end",
       leg: (route: ITerrainRoute) => [point: number, leg: number],
     ): IEnvironmentStep => ({
-      id: anchor(`${entry}/${source.id}/${name}`),
+      id: anchor(`${entry}/paths/${source.id}/${name}`),
       needs: [{ id: key, path }],
       run: (read): IAutoMovieTransform => {
         const route: ITerrainRoute = read(key);
@@ -329,9 +329,9 @@ function layOut(
     at,
     heading,
   }: IAutoMovieEnvironmentGroundPoint): IEnvironmentStep {
-    const path: string = `points.${id}`;
+    const path: string = `amenities.${id}`;
     return {
-      id: anchor(`${entry}/${id}`),
+      id: anchor(`${entry}/amenities/${id}`),
       needs: [
         { id: origin, path },
         { id: ground, path },

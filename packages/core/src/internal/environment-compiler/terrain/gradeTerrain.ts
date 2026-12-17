@@ -73,7 +73,7 @@ export function gradeTerrain(
     slopeZ: 0,
   });
   const place = (
-    section: "holes" | "regions" | "waters",
+    section: "holes" | "regions" | "water",
     {
       source,
       area,
@@ -97,7 +97,7 @@ export function gradeTerrain(
     for (const { polygon, height } of pieces)
       lay(`paths.${source.id}`, polygon, height, 0, source.grade);
   const waters: ITerrainPlaced[] = plan.waters.map(
-    (water): ITerrainPlaced => place("waters", water),
+    (water): ITerrainPlaced => place("water", water),
   );
   waters.forEach(({ path, area }: ITerrainPlaced, i: number): void => {
     const { height, grade } = plan.waters[i]!.source;

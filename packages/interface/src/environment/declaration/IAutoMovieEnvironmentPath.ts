@@ -15,7 +15,7 @@ import type { IAutoMovieEnvironmentPathPoint } from "./IAutoMovieEnvironmentPath
  * but crosses no hole, open pad or water.
  */
 export interface IAutoMovieEnvironmentPath {
-  /** Id, unique among the terrain's pads, paths, waters and points. */
+  /** Id, unique among the terrain's paths. */
   id: string;
 
   /**

@@ -19,9 +19,13 @@ import type { IAutoMovieEnvironmentWater } from "./IAutoMovieEnvironmentWater";
  *
  * Anchors lie on the finished ground with `+Y` up:
  *
- * - `<pad>`: the middle of its area, turned as the frame that the area lies in.
- * - `<path>/start` and `<path>/end`: its ends, with `+Z` along the path.
- * - `<point>`: the point, turned by its heading.
+ * - `pads/<pad>`: the middle of its area, turned as the frame that the area lies
+ *   in.
+ * - `paths/<path>/start` and `paths/<path>/end`: its ends, with `+Z` along the path.
+ * - `amenities/<point>`: the point, turned by its heading.
+ *
+ * Its surfaces are `ground`, `regions/<region>`, `water/<water>` and
+ * `paths/<path>/<index>` for a path with a finish of its own.
  */
 export interface IAutoMovieEnvironmentTerrain {
   /** Discriminator. */
@@ -54,14 +58,14 @@ export interface IAutoMovieEnvironmentTerrain {
    */
   tolerance: number;
 
-  /** Areas made level. Ids are unique among pads, paths, waters and points. */
+  /** Areas made level. */
   pads?: readonly IAutoMovieEnvironmentPad[];
 
   /** Graded ways. */
   paths?: readonly IAutoMovieEnvironmentPath[];
 
   /** Still waters. */
-  waters?: readonly IAutoMovieEnvironmentWater[];
+  water?:readonly IAutoMovieEnvironmentWater[];
 
   /**
    * Areas of another finish at the same height. They share no more than a border,
@@ -79,5 +83,5 @@ export interface IAutoMovieEnvironmentTerrain {
   plantings?: readonly IAutoMovieEnvironmentPlanting[];
 
   /** Points of the ground on which other entries stand. */
-  points?: readonly IAutoMovieEnvironmentGroundPoint[];
+  amenities?:readonly IAutoMovieEnvironmentGroundPoint[];
 }

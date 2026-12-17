@@ -34,7 +34,7 @@ describe("draftEnvironmentTerrain", (): void => {
               grade: GRADE,
             },
           ],
-          points: [
+          amenities: [
             { id: "gate", at: { x: 30, z: 5 }, heading: 90 },
             { id: "rim", at: { x: 9.5, z: 15 } },
             { id: "slope", at: { x: 7, z: 15 } },
@@ -42,13 +42,13 @@ describe("draftEnvironmentTerrain", (): void => {
         }),
         place: { offset: { x: 100, y: 10, z: 50 } },
       },
-      { id: "hut", content: MASS, place: { on: "land/yard" } },
+      { id: "hut", content: MASS, place: { on: "land/pads/yard" } },
     ]);
-    assert.ok(vclose(at(place, "land/yard"), { x: 115, y: 12.2, z: 65 }));
-    assert.ok(vclose(at(place, "hut"), at(place, "land/yard")));
-    assert.ok(vclose(at(place, "land/gate"), { x: 130, y: 14, z: 55 }));
+    assert.ok(vclose(at(place, "land/pads/yard"), { x: 115, y: 12.2, z: 65 }));
+    assert.ok(vclose(at(place, "hut"), at(place, "land/pads/yard")));
+    assert.ok(vclose(at(place, "land/amenities/gate"), { x: 130, y: 14, z: 55 }));
     assert.ok(
-      qclose(place.anchors["land/gate"]!.rotation, {
+      qclose(place.anchors["land/amenities/gate"]!.rotation, {
         x: 0,
         y: Math.SQRT1_2,
         z: 0,
@@ -56,9 +56,9 @@ describe("draftEnvironmentTerrain", (): void => {
       }),
     );
     // Within the metre of margin the yard's level holds.
-    assert.ok(nclose(at(place, "land/rim").y, 12.2));
+    assert.ok(nclose(at(place, "land/amenities/rim").y, 12.2));
     // Two metres beyond it a fill of 0.5 has fallen by 1 m, under the relief.
-    assert.ok(nclose(at(place, "land/slope").y, 11.7));
+    assert.ok(nclose(at(place, "land/amenities/slope").y, 11.7));
   });
 
   it("publishes one exact rule and draws it within the tolerance", (): void => {
@@ -87,7 +87,7 @@ describe("draftEnvironmentTerrain", (): void => {
               finish: { color: "#777777", material: "asphalt" },
             },
           ],
-          waters: [
+          water: [
             {
               id: "pond",
               outline: box(8, 20, 10, 8),
@@ -104,7 +104,7 @@ describe("draftEnvironmentTerrain", (): void => {
     const { space, set } = place.stage;
     assert.deepEqual(
       set.map(({ node }): string => node),
-      ["yard/land/ground", "yard/land/paths/way", "yard/land/waters/pond"],
+      ["yard/land/ground", "yard/land/paths/way", "yard/land/water/pond"],
     );
     const heightAt = AutoMovieCoreSpace.prepareHeightAt(space!);
     for (const { node, model, position } of set.slice(0, 2)) {
@@ -131,11 +131,12 @@ describe("draftEnvironmentTerrain", (): void => {
     }
     // Nobody stands in the pit, and the pond bears nobody.
     assert.equal(heightAt(-7 + 30, 3 + 22), null);
-    assert.ok(!space!.walkable.includes("yard/land/waters/pond"));
+    assert.ok(!space!.walkable.includes("yard/land/water/pond"));
     const [way] = place.runtime.world.routes;
+    assert.equal(way!.id, "yard/land/paths/way");
     assert.equal(way!.allowedFormationWidth, 2);
     assert.deepEqual(way!.waypoints[1], { x: 13, z: 15 });
-    const start = place.anchors["land/way/start"]!;
+    const start = place.anchors["land/paths/way/start"]!;
     assert.ok(vclose(start.translation, { x: -5, y: start.translation.y, z: 8 }));
     assert.ok(nclose(Math.atan2(18, 7), 2 * Math.atan2(start.rotation.y, start.rotation.w)));
   });
@@ -257,7 +258,7 @@ describe("draftEnvironmentTerrain", (): void => {
       ],
       plantings: [
         {
-          id: "wood",
+          id: "woods/north",
           area: { type: "disk", center: { x: 20, z: 15 }, radius: 14 },
           spacing: 1.5,
           species: [
@@ -295,9 +296,22 @@ describe("draftEnvironmentTerrain", (): void => {
     assert.deepEqual(
       place.runtime.models
         .map(({ id }): string => id)
-        .filter((id): boolean => id.includes("plantings")),
-      ["yard/land/plantings/wood/oak", "yard/land/plantings/wood/fir"],
+        .filter((id): boolean => id.includes("woods")),
+      ["yard/land/woods/north/oak", "yard/land/woods/north/fir"],
     );
+    for (const id of ["ground", "paths/way", "woods//north"])
+      assert.deepEqual(
+        refuse([
+          {
+            id: "land",
+            content: {
+              ...content,
+              plantings: [{ ...content.plantings![0]!, id }],
+            },
+          },
+        ]).map(({ path }): string => path),
+        [`entries.land.content.plantings.${id}`],
+      );
 
     const counted = (count: number): IAutoMovieEnvironmentEntry[] => [
       {
@@ -310,7 +324,7 @@ describe("draftEnvironmentTerrain", (): void => {
     ];
     assert.deepEqual(plants(compile(counted(7))), all.slice(0, 7));
     const [error] = refuse(counted(all.length + 1));
-    assert.equal(error!.path, "entries.land.content.plantings.wood.count");
+    assert.equal(error!.path, "entries.land.content.plantings.woods/north.count");
     assert.ok("feasible" in error!);
     assert.deepEqual(error.feasible, {
       kind: "range",

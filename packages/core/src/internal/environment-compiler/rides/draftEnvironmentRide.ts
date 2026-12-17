@@ -29,6 +29,7 @@ import { admitRidePath } from "./admitRidePath";
 import { buildRidePlatform } from "./buildRidePlatform";
 import { clearRidePlatforms } from "./clearRidePlatforms";
 import { drawRideRails } from "./drawRideRails";
+import { nameRideStop } from "./nameRideStop";
 import { planRidePlatform } from "./planRidePlatform";
 import { publishRide } from "./publishRide";
 import { readRideCar } from "./readRideCar";
@@ -85,7 +86,7 @@ export function draftEnvironmentRide(
       anchors.set(`${source.id}/${id}`, compose(rest, frame));
   }
   for (const { station, threshold } of platforms)
-    anchors.set(station.id, threshold);
+    anchors.set(nameRideStop(station.id), threshold);
   return {
     anchors,
     expand: ({ entry, name, report }: IEnvironmentScope): IEnvironmentStep[] => {
@@ -188,14 +189,14 @@ function admitNames(
       reason: "a ride has at least one car",
       fix: "state a car",
     });
-  const names: Set<string> = new Set();
-  for (const [list, members] of [
-    ["cars", cars],
-    ["stations", stations],
-  ] as const)
+  for (const [list, members, taken] of [
+    ["cars", cars, ["track", "stops"]],
+    ["stations", stations, []],
+  ] as const) {
+    const names: Set<string> = new Set(taken);
     for (const { id } of members) {
       const bad: string | null = names.has(id)
-        ? `the ride already has a car or station "${id}"`
+        ? `the ride already has a part "${id}"`
         : describeEnvironmentId(id);
       names.add(id);
       if (bad !== null)
@@ -204,9 +205,10 @@ function admitNames(
           axis: `${list}.${id}`,
           value: id,
           reason: bad,
-          fix: "give each car and station a name of its own without a slash",
+          fix: "give it a name of its own without a slash",
         });
     }
+  }
 }
 
 function admitRail(

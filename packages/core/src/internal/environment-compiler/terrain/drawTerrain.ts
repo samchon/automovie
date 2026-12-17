@@ -41,6 +41,9 @@ import { readTerrainCorners } from "./readTerrainCorners";
  * Paths and regions come before the ground that they lie in, because the first of
  * several surfaces of one height is the one that a foot is said to stand on.
  *
+ * The names are those of `terrainEnvironmentArchetype` of automovie `aae68a6b2c`
+ * (`terrain-grading/terrainEnvironmentArchetype.ts`).
+ *
  * @param name The prefix of the published names.
  * @param plan The admitted terrain.
  * @param origin Its world frame.
@@ -139,13 +142,13 @@ export function drawTerrain(
   for (const [i, { source }] of plan.waters.entries()) {
     const { area } = cuts[cuts.length - plan.waters.length + i]!;
     const surface: IAutoMovieSurface = state(
-      `waters/${source.id}`,
+      `water/${source.id}`,
       source.finish,
       area.outer,
       area.holes,
       { kind: "constant", value: origin.translation.y + source.height },
     );
-    place(`waters/${source.id}`, source.finish, tessellateSurface(surface));
+    place(`water/${source.id}`,source.finish, tessellateSurface(surface));
   }
   const space: IAutoMovieSpace = { id: name, surfaces, walkable };
   return {
@@ -156,7 +159,7 @@ export function drawTerrain(
         splitSurface(surface, walkable.includes(surface.id)),
     ),
     routes: routes.map(({ source, run }: ITerrainRoute) => ({
-      id: `${name}/${source.id}`,
+      id: `${name}/paths/${source.id}`,
       waypoints: run.points.map(({ x, z }: IAutoMovieVector3) => ({ x, z })),
       allowedFormationWidth: source.width,
     })),
@@ -284,7 +287,7 @@ function splitSurface(
     AutoMovieCoreSpace.surfaceFootprint(surface),
   ).map(
     (piece: IAutoMovieVector3[], i: number): IAutoMovieWorldSurface => ({
-      id: `${id}/pieces/${i}`,
+      id: i === 0 ? id : `${id}/piece/${i}`,
       polygon: piece.map(flatten),
       height: height!,
       walkable,

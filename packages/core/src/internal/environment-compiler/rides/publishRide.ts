@@ -19,12 +19,14 @@ import type { IEnvironmentForm } from "../IEnvironmentForm";
 import { placeEnvironmentSpace } from "../placeEnvironmentSpace";
 import type { IRideCar } from "./IRideCar";
 import type { IRidePlatform } from "./IRidePlatform";
+import { nameRideStop } from "./nameRideStop";
 
 /**
  * Write a drafted ride in the world.
  *
- * The rails stand at the ride's own node, and each car and platform at the node
- * of its anchor.
+ * The names are those of `createTrackedRide` of automovie `aae68a6b2c`
+ * (`track-construction/createTrackedRide.ts`): `track` for the rails, the car's
+ * own, and `stops/<station>` for a platform.
  */
 export function publishRide(
   name: string,
@@ -47,9 +49,9 @@ export function publishRide(
   if (space === null) return null;
   return {
     placements: [
-      { node: name, model: rails, frame },
+      { node: `${name}/track`, model: rails, frame },
       ...platforms.map(({ station, frame: local }, i) => ({
-        node: `${name}/${station.id}`,
+        node: `${name}/${nameRideStop(station.id)}`,
         model: solids[i]!,
         frame: compose(frame, local),
       })),
@@ -68,13 +70,13 @@ export function publishRide(
 /** The platforms' faces in the ride's frame. */
 function standOn(platforms: readonly IRidePlatform[]): IAutoMovieSpace {
   return {
-    id: "stations",
+    id: "platforms",
     surfaces: platforms.map(({ station, frame }): IAutoMovieSurface => {
       const { id, width, length, finish } = station;
       const acoustic: AutoMovieAcousticMaterial | null =
         finish.material === undefined ? null : MODEL_ACOUSTIC[finish.material];
       return {
-        id,
+        id: nameRideStop(id),
         kind: "platform",
         polygon: [
           { x: -width / 2, y: 0, z: -length / 2 },
@@ -91,7 +93,7 @@ function standOn(platforms: readonly IRidePlatform[]): IAutoMovieSpace {
         ...(acoustic === null ? {} : { acoustic }),
       };
     }),
-    walkable: platforms.map(({ station }): string => station.id),
+    walkable: platforms.map(({ station }): string => nameRideStop(station.id)),
   };
 }
 

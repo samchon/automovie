@@ -2,7 +2,7 @@ import type { IAutoMovieEnvironmentModelSource } from "./IAutoMovieEnvironmentMo
 
 /** One car on a track. */
 export interface IAutoMovieEnvironmentRideCar {
-  /** Id, unique among the ride's cars and stations. */
+  /** Id, unique among the ride's cars, and neither `track` nor `stops`. */
   id: string;
 
   /** The car, its origin on the path, `+Z` along it and `+Y` off the rails. */

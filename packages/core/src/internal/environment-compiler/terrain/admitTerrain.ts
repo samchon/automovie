@@ -30,6 +30,7 @@ import type {
   ITerrainSpecies,
 } from "./ITerrainPlan";
 import { TERRAIN_PLANT_LIMIT } from "./TERRAIN_PLANT_LIMIT";
+import { describeTerrainPlantingId } from "./describeTerrainPlantingId";
 import { planTerrainArea } from "./planTerrainArea";
 
 /**
@@ -53,10 +54,15 @@ export function admitTerrain(
   ): boolean => admitEnvironmentNumber(path, value, range, report);
   const finish = (path: string, value: IAutoMovieEnvironmentFinish): boolean =>
     admitEnvironmentFinish(value, path, report);
-  const name = (path: string, id: string, names: Set<string>): void => {
+  const name = (
+    path: string,
+    id: string,
+    names: Set<string>,
+    describe: (id: string) => string | null = describeEnvironmentId,
+  ): void => {
     const reason: string | null = names.has(id)
       ? `"${id}" is named twice`
-      : describeEnvironmentId(id);
+      : describe(id);
     names.add(id);
     if (reason !== null)
       report({
@@ -90,13 +96,13 @@ export function admitTerrain(
   finish("finish", content.finish);
   relief(content.relief);
 
-  const anchors: Set<string> = new Set();
+  const padNames: Set<string> = new Set();
   const pads: ITerrainPlan["pads"] = (content.pads ?? []).map(
     (
       source: IAutoMovieEnvironmentPad,
     ): ITerrainPlanned<IAutoMovieEnvironmentPad, ITerrainArea | null> => {
       const path: string = `pads.${source.id}`;
-      name(path, source.id, anchors);
+      name(path, source.id, padNames);
       grade(`${path}.grade`, source.grade);
       if (source.height !== undefined) height(`${path}.height`, source.height);
       if (source.area.type === "entry") return { source, area: null };
@@ -113,9 +119,10 @@ export function admitTerrain(
     },
   );
   const paths: readonly IAutoMovieEnvironmentPath[] = content.paths ?? [];
+  const pathNames: Set<string> = new Set();
   for (const source of paths) {
     const path: string = `paths.${source.id}`;
-    name(path, source.id, anchors);
+    name(path, source.id, pathNames);
     number(`${path}.width`, source.width, SIZE);
     if (source.maximumSlope !== undefined)
       number(`${path}.maximumSlope`, source.maximumSlope, {
@@ -142,20 +149,22 @@ export function admitTerrain(
       },
     );
   }
-  const waters: ITerrainPlan["waters"] = (content.waters ?? []).flatMap(
+  const waterNames: Set<string> = new Set();
+  const waters: ITerrainPlan["waters"] =(content.water ?? []).flatMap(
     (source): ITerrainPlan["waters"] => {
-      const path: string = `waters.${source.id}`;
-      name(path, source.id, anchors);
+      const path: string = `water.${source.id}`;
+      name(path, source.id, waterNames);
       number(`${path}.height`, source.height, PLACE);
       grade(`${path}.grade`, source.grade);
       finish(`${path}.finish`, source.finish);
       return plan(path, source);
     },
   );
-  (content.points ?? []).forEach(
+  const amenityNames: Set<string> = new Set();
+  (content.amenities ?? []).forEach(
     ({ id, at, heading }: IAutoMovieEnvironmentGroundPoint): void => {
-      const path: string = `points.${id}`;
-      name(path, id, anchors);
+      const path: string = `amenities.${id}`;
+      name(path, id, amenityNames);
       number(`${path}.at.x`, at.x, PLACE);
       number(`${path}.at.z`, at.z, PLACE);
       number(`${path}.heading`, heading ?? 0, { ...PLACE, unit: "deg" });
@@ -181,7 +190,12 @@ export function admitTerrain(
   const plantingNames: Set<string> = new Set();
   const plantings: readonly ITerrainPlanting[] = (content.plantings ?? []).map(
     (source: IAutoMovieEnvironmentPlanting): ITerrainPlanting => {
-      name(`plantings.${source.id}`, source.id, plantingNames);
+      name(
+        `plantings.${source.id}`,
+        source.id,
+        plantingNames,
+        describeTerrainPlantingId,
+      );
       return planting(source);
     },
   );

@@ -4,7 +4,7 @@ import type { IAutoMovieEnvironmentPadArea } from "./IAutoMovieEnvironmentPadAre
 
 /** Ground made level, such as the bed of a building. */
 export interface IAutoMovieEnvironmentPad {
-  /** Id, unique among the terrain's pads, paths, waters and points. */
+  /** Id, unique among the terrain's pads. */
   id: string;
 
   /** Where it lies. */
