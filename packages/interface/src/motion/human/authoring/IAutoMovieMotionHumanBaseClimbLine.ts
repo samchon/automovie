@@ -1,0 +1,20 @@
+import type { IAutoMovieMotionFrameTargetSite } from "../../frame/IAutoMovieMotionFrameTargetSite";
+import type { IAutoMovieMotionHumanRope } from "../templates/interaction/IAutoMovieMotionHumanRope";
+
+/** A level rope or bar crossed hand over hand beneath it. */
+export interface IAutoMovieMotionHumanBaseClimbLine {
+  /** The variant's tag. */
+  type: "line";
+
+  /** A fixed prop's level bar affordance, with its length along site +X. */
+  line: IAutoMovieMotionFrameTargetSite;
+
+  /**
+   * Metres the hands travel along the line, positive toward its +X. A crossing
+   * entered hanging measures them from the leading hand.
+   */
+  along: number;
+
+  /** The hang; by the hands alone (`hang`) when absent. */
+  style?: IAutoMovieMotionHumanRope.Traverse;
+}
