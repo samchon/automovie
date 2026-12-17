@@ -10,52 +10,86 @@ import type { IMotionFeatureCase } from "./IMotionFeatureCase";
 
 /**
  * A handler closes a hand on a dog's lead, keeps hold of it for the authored
- * time and lets it go; the grip only leads, it carries nothing, and a lead the
- * dog does not have is refused on the `on` axis.
+ * time and lets it go; the hand closes for the authored time less its two
+ * transitions, the grip only leads and carries nothing, and a lead the dog does
+ * not have is refused on the `affordance` axis.
  */
 export function leadFeatures(): readonly IMotionFeatureCase[] {
   return [
-    {
-      name: "lead-animal-hold",
-      performers: [{ subject: "a", body: "m-average" }],
-      props: [dog()],
-      composition: lead({ on: "dog", hand: "right", duration: 2, transition: 0.5 }),
-      promises: [
-        {
-          type: "order",
-          instants: [
-            { type: "event", subject: "a", event: "grip", action: "leadAnimal" },
-            { type: "event", subject: "a", event: "release", action: "leadAnimal" },
-          ],
-        },
-        {
-          type: "meet",
-          a: { type: "site", prop: "dog", site: "lead" },
-          b: { type: "socket", subject: "a", socket: "gripRight" },
-          during: {
-            type: "between",
-            from: { type: "event", subject: "a", event: "grip", action: "leadAnimal" },
-            to: { type: "event", subject: "a", event: "release", action: "leadAnimal" },
+    ...HOLDS.map(({ hand, duration, transition }): IMotionFeatureCase => {
+      const side = hand === "right" ? "Right" : "Left";
+      const grip = event("grip");
+      const release = event("release");
+      return {
+        name: `lead-animal-hold-${hand}-${duration}s`,
+        performers: [{ subject: "a", body: "m-average" }],
+        props: [dog(hand)],
+        composition: lead({ on: "dog", hand, duration, transition }),
+        promises: [
+          { type: "order", instants: [grip, release] },
+          // The hand holds from the grip to the release: the authored time
+          // less the two transitions that close and open it.
+          {
+            type: "last",
+            from: grip,
+            to: release,
+            minimum: duration - 2 * transition - ROUNDING,
+            maximum: duration - 2 * transition + ROUNDING,
           },
-        },
-        {
-          type: "contact",
-          part: "rightHand",
-          kind: "grip",
-          with: "dog",
-          open: false,
-          during: { type: "at", instants: [{ type: "film", bound: "end" }] },
-        },
-      ],
-    },
+          {
+            type: "meet",
+            a: { type: "site", prop: "dog", site: "lead" },
+            b: { type: "socket", subject: "a", socket: `grip${side}` },
+            during: { type: "between", from: grip, to: release },
+          },
+          {
+            type: "contact",
+            part: `${hand}Hand`,
+            kind: "grip",
+            with: "dog",
+            open: true,
+            during: { type: "between", from: grip, to: release },
+          },
+          {
+            type: "contact",
+            part: `${hand}Hand`,
+            kind: "grip",
+            with: "dog",
+            open: false,
+            during: { type: "at", instants: [{ type: "film", bound: "end" }] },
+          },
+        ],
+      };
+    }),
     {
+      // The dog has no affordance of that name, so the compiler names it on its
+      // `affordance` axis and offers the lead it does have.
       name: "lead-animal-without-the-lead",
       performers: [{ subject: "a", body: "m-average" }],
-      props: [dog()],
+      props: [dog("right")],
       composition: lead({ on: "dog", hand: "right", point: "absent", duration: 2, transition: 0.5 }),
       promises: [{ type: "refuse", axis: "affordance" }],
     },
   ];
+}
+
+/** The hands, how long each leads and how long its hand takes to close. */
+const HOLDS: readonly {
+  hand: "right" | "left";
+  duration: number;
+  transition: number;
+}[] = [
+  { hand: "right", duration: 2, transition: 0.5 },
+  { hand: "right", duration: 3, transition: 0.75 },
+  { hand: "left", duration: 2, transition: 0.5 },
+];
+
+/** Seconds of float rounding in a sum of phase lengths: the root of epsilon. */
+const ROUNDING: number = Math.sqrt(Number.EPSILON);
+
+/** An event of the lead. */
+function event(name: string): IMotionFeatureCase.IEvent {
+  return { type: "event", subject: "a", event: name, action: "leadAnimal" };
 }
 
 /** Stand, then lead the dog by the right hand. */
@@ -75,8 +109,13 @@ function lead(
     }).node;
 }
 
-/** A collared dog with a straight lead, beside the handler's right hand. */
-function dog(): IAutoMovieMotionHumanProp {
+/**
+ * A collared dog with a straight lead, standing beside the handler on the side
+ * of the leading hand with the lead running toward it: the dog's left is the
+ * lead's side, so it faces the handler's way (right hand) or the opposite way
+ * (left hand), the lead's 1.2 m length reaching the hand.
+ */
+function dog(hand: "right" | "left"): IAutoMovieMotionHumanProp {
   return AutoMovieMotionHumanObject.prop(
     "dog",
     requireArchetypeFixture(
@@ -85,6 +124,8 @@ function dog(): IAutoMovieMotionHumanProp {
         collar: { width: 0.03, thickness: 0.005, leadLength: 1.2, leadRadius: 0.005 },
       }),
     ),
-    { at: { x: -0.75, y: 0, z: 0.05 }, yaw: 0 },
+    hand === "right"
+      ? { at: { x: -0.75, y: 0, z: 0.05 }, yaw: 0 }
+      : { at: { x: 0.75, y: 0, z: 0.05 }, yaw: 180 },
   );
 }
