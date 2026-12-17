@@ -7,23 +7,25 @@ import type {
 } from "@automovie/interface";
 
 import { deriveSeed } from "../counter-random/deriveSeed";
+import type { IModelInequality } from "./IModelInequality";
 import type { IModelRange } from "./IModelRange";
-import type { IModelRow } from "./IModelRow";
 import type { IModelSelection } from "./IModelSelection";
+import { MODEL_ROW_FEASIBILITY } from "./MODEL_ROW_FEASIBILITY";
 import { admitModelValue } from "./admitModelValue";
-import { collectModelRows } from "./collectModelRows";
+import { collectModelInequalities } from "./collectModelInequalities";
 import { createModelError } from "./createModelError";
 import { drawModelValue } from "./drawModelValue";
-import { narrowModelRange } from "./narrowModelRange";
-import { propagateModelRows } from "./propagateModelRows";
-import { refuseModelRow } from "./refuseModelRow";
+import { eliminateModelDimension } from "./eliminateModelDimension";
+import { refuseModelRows } from "./refuseModelRows";
 import { selectModelChoice } from "./selectModelChoice";
 
 /**
  * Select every choice, admit the author's values and draw the rest.
  *
- * Dimensions that rows couple are drawn one after another, each from the range
- * the earlier values leave it.
+ * Coupled dimensions are drawn one after another, whole numbers first. Each
+ * range comes from the rows with every later dimension eliminated, so a value
+ * drawn from it leaves the later ones a value too. Only whole numbers can still
+ * fail, because the elimination is over real numbers.
  */
 export function drawModel(
   draw: IAutoMovieModelDraw,
@@ -64,10 +66,7 @@ export function drawModel(
         }),
       );
 
-  const ranges: Map<string, IModelRange> = new Map();
-  for (const [name, figure] of Object.entries(values))
-    ranges.set(name, { lower: figure, upper: figure, whole: false });
-  const open: string[] = [];
+  const open: Map<string, IModelRange> = new Map();
   for (const [name, band] of Object.entries<IAutoMovieModelBand>(bands)) {
     if (band.unit !== draw.units[name])
       throw new Error(
@@ -75,11 +74,11 @@ export function drawModel(
       );
     const given: number | undefined = draw.fixed?.[name];
     if (given === undefined) {
-      open.push(name);
-      ranges.set(name, {
-        lower: band.minimum,
-        upper: band.maximum,
-        whole: band.whole === true,
+      const whole: boolean = band.whole === true;
+      open.set(name, {
+        lower: whole ? Math.ceil(band.minimum) : band.minimum,
+        upper: whole ? Math.floor(band.maximum) : band.maximum,
+        whole,
       });
       continue;
     }
@@ -89,29 +88,66 @@ export function drawModel(
       given,
       band,
     );
-    if (refusal !== null) errors.push(refusal);
-    else {
-      values[name] = given;
-      ranges.set(name, { lower: given, upper: given, whole: false });
+    if (refusal === null) values[name] = given;
+    else errors.push(refusal);
+  }
+
+  const names: string[] = [...open.keys()];
+  const order: string[] = [
+    ...names.filter((name: string): boolean => open.get(name)!.whole),
+    ...names.filter((name: string): boolean => !open.get(name)!.whole),
+  ];
+  // systems[k] couples only the first k open dimensions.
+  const systems: IModelInequality[][] = [];
+  systems[order.length] = collectModelInequalities(
+    draw.constraints ?? [],
+    values,
+    open,
+  );
+  for (let k: number = order.length; k > 0; --k)
+    systems[k - 1] = eliminateModelDimension(systems[k]!, order[k - 1]!);
+  const broken: IModelInequality["rows"][] = [];
+  for (const { constant, rows } of systems[0]!)
+    if (
+      constant < -MODEL_ROW_FEASIBILITY &&
+      // Rows that already fail alone explain every combination with them.
+      !broken.some((known): boolean => [...known].every((row) => rows.has(row)))
+    ) {
+      broken.push(rows);
+      errors.push(refuseModelRows(draw.family, rows, values));
     }
-  }
-  // A refused value has no range, so the rows it belongs to are not judged.
-  const rows: IModelRow[] = collectModelRows(draw.constraints ?? [], ranges);
-  let broken: IModelRow | null = propagateModelRows(rows, ranges);
-  for (const name of open) {
-    if (broken !== null) break;
-    for (const row of rows)
-      for (const [index, [term]] of row.terms.entries())
-        if (term === name)
-          ranges.set(name, narrowModelRange(row, index, ranges));
-    const range: IModelRange = ranges.get(name)!;
-    const value: number = drawModelValue(root, name, range);
-    values[name] = value;
-    ranges.set(name, { lower: value, upper: value, whole: false });
-    broken = propagateModelRows(rows, ranges);
-  }
-  if (broken !== null) errors.push(refuseModelRow(draw.family, broken, values));
   if (errors.length !== 0) return { success: false, value: null, errors };
+
+  for (const [k, name] of order.entries()) {
+    const range: IModelRange = { ...open.get(name)! };
+    const rows: Set<IModelInequality["rows"]> = new Set();
+    for (const row of systems[k + 1]!) {
+      const coefficient: number | undefined = row.terms.get(name);
+      if (coefficient === undefined) continue;
+      let rest: number = row.constant;
+      for (const [other, value] of row.terms)
+        if (other !== name) rest += value * values[other]!;
+      const bound: number = -rest / coefficient;
+      if (coefficient > 0) range.lower = Math.max(range.lower, bound);
+      else range.upper = Math.min(range.upper, bound);
+      rows.add(row.rows);
+    }
+    if (range.whole) {
+      range.lower = Math.ceil(range.lower - MODEL_ROW_FEASIBILITY);
+      range.upper = Math.floor(range.upper + MODEL_ROW_FEASIBILITY);
+      if (range.lower > range.upper) {
+        errors.push(
+          refuseModelRows(
+            draw.family,
+            new Set([...rows].flatMap((set) => [...set])),
+            values,
+          ),
+        );
+        return { success: false, value: null, errors };
+      }
+    }
+    values[name] = drawModelValue(root, name, range);
+  }
   return {
     success: true,
     value: {

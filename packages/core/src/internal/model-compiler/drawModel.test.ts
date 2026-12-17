@@ -1,0 +1,130 @@
+import assert from "node:assert/strict";
+import type {
+  IAutoMovieModelBand,
+  IAutoMovieModelDraw,
+} from "@automovie/interface";
+import { describe, it } from "vitest";
+
+import { drawModel } from "./drawModel";
+
+function band(
+  minimum: number,
+  maximum: number,
+  whole?: true,
+): IAutoMovieModelBand {
+  return {
+    minimum,
+    maximum,
+    unit: whole === true ? "" : "m",
+    ...(whole === undefined ? {} : { whole }),
+    source: "test",
+  };
+}
+
+const SEEDS: readonly number[] = Array.from({ length: 200 }, (_, i) => i);
+
+/** Two rows over the same three dimensions: a rope cut to a width and a reach. */
+const ROPE: IAutoMovieModelDraw<"length" | "reach" | "separation"> = {
+  family: "rope",
+  units: { length: "m", reach: "m", separation: "m" },
+  bands: {
+    length: band(1, 3),
+    reach: band(0.2, 2),
+    separation: band(0.5, 3),
+  },
+  constraints: [
+    { terms: { reach: 1, separation: -0.5 }, minimum: 0, reason: "half width" },
+    { terms: { length: 1, reach: -2, separation: 0.5 }, minimum: 0, reason: "cut" },
+  ],
+};
+
+describe("drawModel", () => {
+  it("meets rows that share dimensions for every seed", () => {
+    for (const seed of SEEDS) {
+      const result = drawModel({ ...ROPE, seed });
+      assert.ok(result.success, `seed ${seed}`);
+      const { length, reach, separation } = result.value.values as Record<
+        string,
+        number
+      >;
+      assert.ok(reach! - separation! / 2 >= -1e-6);
+      assert.ok(length! - 2 * reach! + separation! / 2 >= -1e-6);
+    }
+  });
+
+  it("fits whole numbers and continuous values to one total", () => {
+    for (const seed of SEEDS) {
+      const result = drawModel({
+        family: "rail",
+        units: { count: "", gap: "m" },
+        seed,
+        bands: { gap: band(0.1, 0.4), count: band(1, 9, true) },
+        constraints: [
+          { terms: { count: 0.2, gap: 1 }, minimum: 1, maximum: 1, reason: "total" },
+        ],
+      });
+      assert.ok(result.success, `seed ${seed}`);
+      const { count, gap } = result.value.values as Record<string, number>;
+      assert.ok(Number.isInteger(count));
+      assert.ok(Math.abs(0.2 * count! + gap! - 1) < 1e-6);
+    }
+  });
+
+  it("keeps an uncoupled draw when another dimension is fixed", () => {
+    const draw: IAutoMovieModelDraw = {
+      family: "box",
+      units: { width: "m", depth: "m" },
+      seed: 7,
+      bands: { width: band(1, 2), depth: band(1, 2) },
+    };
+    const free = drawModel(draw);
+    const fixed = drawModel({ ...draw, fixed: { width: 1.5 } });
+    assert.ok(free.success && fixed.success);
+    assert.equal(fixed.value.values.depth, free.value.values.depth);
+    assert.equal(fixed.value.values.width, 1.5);
+  });
+
+  it("refuses fixed values that break a row and names its dimensions", () => {
+    const result = drawModel({
+      ...ROPE,
+      fixed: { reach: 0.2, separation: 3 },
+    });
+    assert.ok(!result.success);
+    assert.deepEqual(
+      result.errors.map((error) => error.axis),
+      ["reach, separation"],
+    );
+  });
+
+  it("reports every refused input at once", () => {
+    const result = drawModel({
+      family: "stairs",
+      units: { steps: "", width: "m" },
+      fixed: { steps: 2.5, width: 9 },
+      bands: { steps: band(2, 20, true), width: band(1, 2) },
+      choices: { kind: { value: "spiral", options: { straight: {} } } },
+    });
+    assert.ok(!result.success);
+    assert.deepEqual(
+      result.errors.map((error) => error.axis),
+      ["kind", "steps", "width"],
+    );
+  });
+
+  it("selects nothing from an axis without options", () => {
+    const draw: IAutoMovieModelDraw = {
+      family: "keg",
+      units: {},
+      choices: { model: { options: {} } },
+    };
+    const free = drawModel(draw);
+    assert.ok(free.success);
+    assert.deepEqual(free.value.choices, {});
+    assert.ok(
+      !drawModel({
+        ...draw,
+        choices: { model: { value: "x", options: {} } },
+      }).success,
+    );
+  });
+});
