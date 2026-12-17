@@ -11,11 +11,10 @@ export interface IAutoMovieModelShapeStrut {
   type: "strut";
 
   /**
-   * Radius in metres. State this or `section`.
-   *
-   * @exclusiveMinimum 0
+   * Radius in metres, positive, or the weight that gives it. State this or
+   * `section`.
    */
-  radius?: number;
+  radius?: number | IAutoMovieModelShapeStrut.IWeight;
 
   /**
    * A rectangular bar in place of a round one, with flat ends. Its X and Z are
@@ -33,6 +32,26 @@ export interface IAutoMovieModelShapeStrut {
   round?: boolean;
 }
 export namespace IAutoMovieModelShapeStrut {
+  /**
+   * What a solid bar with flat ends weighs, where its thickness was not
+   * measured: its radius is the one whose cylinder has this mass.
+   */
+  export interface IWeight {
+    /**
+     * Mass of the bar, kilograms.
+     *
+     * @exclusiveMinimum 0
+     */
+    mass: number;
+
+    /**
+     * Density of its material, kilograms per cubic metre.
+     *
+     * @exclusiveMinimum 0
+     */
+    density: number;
+  }
+
   /** A bar's rectangular section, metres. */
   export interface ISection {
     /**
