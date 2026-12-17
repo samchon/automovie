@@ -3,6 +3,7 @@ import type { IAutoMovieEnvironmentRelation } from "@automovie/interface";
 import type { IFurnishFloor } from "./IFurnishFloor";
 import type { IFurnishPlaced } from "./IFurnishPlaced";
 import type { IFurnishRow } from "./IFurnishRow";
+import { nameFurnishMember } from "./nameFurnishMember";
 import { placeFurnishPiece } from "./placeFurnishPiece";
 
 /**
@@ -18,12 +19,13 @@ export function moveFurnishPieces(
 ): Map<string, IFurnishPlaced> {
   const placed: Map<string, IFurnishPlaced> = new Map();
   for (const { number, piece: id, relation } of stated.moves ?? []) {
-    const prefix: string = `${stated.id}-${number}`;
     for (const piece of set.order) {
       const own: IAutoMovieEnvironmentRelation = piece.stated.relation;
-      const name: string = `${prefix}/${piece.stated.id}`;
+      const name: string = nameFurnishMember(stated, number, piece.stated.id);
       const host: IFurnishPlaced | undefined =
-        own.type === "on" ? placed.get(`${prefix}/${own.piece}`) : undefined;
+        own.type === "on"
+          ? placed.get(nameFurnishMember(stated, number, own.piece))
+          : undefined;
       const isMoved: boolean = piece.stated.id === id;
       const elsewhere: boolean = (stated.moves ?? []).some(
         (other): boolean =>

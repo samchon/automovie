@@ -8,6 +8,7 @@ import type { IFurnishRow } from "./IFurnishRow";
 import type { IFurnishSet } from "./IFurnishSet";
 import { admitFurnishPieces } from "./admitFurnishPieces";
 import { findFurnishMeetings } from "./findFurnishMeetings";
+import { nameFurnishMember } from "./nameFurnishMember";
 import { placeFurnishSet } from "./placeFurnishSet";
 
 /**
@@ -52,6 +53,16 @@ export function admitFurnishRow(
     ["at", "beside", "on"],
     { model: context.model, report },
   );
+  const names: string[] = row.pieces.map(({ id }): string => id);
+  if (row.lead !== undefined && !names.includes(row.lead))
+    report({
+      kind: "parameter",
+      axis: `${path}.lead`,
+      value: row.lead,
+      reason: `the group has no piece "${row.lead}"`,
+      fix: "name one of the group's pieces",
+      feasible: { kind: "alternatives", values: names },
+    });
   const moved: Set<string> = new Set();
   for (const [at, { number, piece, relation }] of (row.moves ?? []).entries()) {
     const axis: string = `${path}.moves.${at}`;
@@ -74,8 +85,7 @@ export function admitFurnishRow(
         { minimum, maximum: null, unit: name === "heading" ? "deg" : "m" },
         report,
       );
-    const names: string[] = row.pieces.map(({ id }): string => id);
-    const key: string = `${row.id}-${number}/${piece}`;
+    const key: string = nameFurnishMember(row, number, piece);
     if (!names.includes(piece))
       report({
         kind: "parameter",

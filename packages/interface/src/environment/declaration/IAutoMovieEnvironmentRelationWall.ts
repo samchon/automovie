@@ -18,6 +18,13 @@ export interface IAutoMovieEnvironmentRelationWall {
   along?: IAutoMovieEnvironmentSpan;
 
   /**
+   * Whether `along` places the box together with the floor that the piece keeps
+   * free, so that a free space wider than the box still ends at the wall's end.
+   * Absent, it places the box alone.
+   */
+  withClear?: boolean;
+
+  /**
    * Distance between the wall and the box, metres; 0 when absent.
    *
    * @minimum 0

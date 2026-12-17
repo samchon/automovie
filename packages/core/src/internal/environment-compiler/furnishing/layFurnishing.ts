@@ -9,11 +9,13 @@ import type { IFurnishFloor } from "./IFurnishFloor";
 import type { IFurnishPlaced } from "./IFurnishPlaced";
 import type { IFurnishRow } from "./IFurnishRow";
 import type { IFurnishSet } from "./IFurnishSet";
-import { findFurnishFaults } from "./findFurnishFaults";
+import { describeFurnishBounds } from "./describeFurnishBounds";
 import { layFurnishRow } from "./layFurnishRow";
 import { moveFurnishPieces } from "./moveFurnishPieces";
+import { nameFurnishMember } from "./nameFurnishMember";
 import { placeFurnishSet } from "./placeFurnishSet";
 import { readFurnishWalls } from "./readFurnishWalls";
+import { reportFurnishFaults } from "./reportFurnishFaults";
 
 /**
  * Stand everything in a room: the pieces and the moved ones of the rows, and then
@@ -59,38 +61,43 @@ export function layFurnishing(
       axis: `keepClear.${name}`,
       value: name,
       reason: `the area "${name}" reaches out of the room`,
-      fix: "state floor inside the room's walls",
+      fix:
+        describeFurnishBounds(floor.rings) ??
+        "state floor inside the room's walls",
     });
   }
 
   const standing: IFurnishPlaced[] = [];
   const stand = (
     placed: IFurnishPlaced,
-    path: string,
-    moved: boolean,
+    stated: Parameters<typeof reportFurnishFaults>[3],
   ): void => {
-    for (const { part, value, reason } of findFurnishFaults(
-      placed,
-      standing,
-      floor,
-    ))
-      refuse({
-        kind: "site",
-        axis: moved ? path : `${path}.${part}`,
-        value,
-        reason,
-        fix: "move one of them or take a larger room",
-      });
+    reportFurnishFaults(placed, standing, floor, stated, refuse);
     standing.push(placed);
   };
   for (const placed of placeFurnishSet(set, floor.walls, refuse))
-    stand(placed, placed.piece.path, false);
+    stand(placed, {
+      path: (part): string => `${placed.piece.path}.${part}`,
+      origin: placed.piece.stated.relation.type === "at",
+    });
   const moves: ReadonlyMap<string, IFurnishPlaced>[] = rows.map((row) =>
     moveFurnishPieces(row, floor),
   );
-  for (const [at, moved] of moves.entries())
-    for (const placed of moved.values())
-      stand(placed, `rows.${rows[at]!.stated.id}.moves`, true);
+  for (const [at, moved] of moves.entries()) {
+    const { stated }: IFurnishRow = rows[at]!;
+    const path: string = `rows.${stated.id}.moves`;
+    for (const placed of moved.values()) {
+      const move: number = (stated.moves ?? []).findIndex(
+        ({ number, piece }): boolean =>
+          nameFurnishMember(stated, number, piece) === placed.name,
+      );
+      // What lies on a moved piece went with it, and no move names it.
+      stand(placed, {
+        path: (): string => (move === -1 ? path : `${path}.${move}.relation`),
+        origin: move !== -1,
+      });
+    }
+  }
   if (refused) return undefined;
 
   const pieces: IFurnishPlaced[] = standing.slice(0, set.pieces.length);

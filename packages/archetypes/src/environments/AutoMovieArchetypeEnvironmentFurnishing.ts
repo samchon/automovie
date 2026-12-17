@@ -3,6 +3,7 @@ import type {
   IAutoMovieEnvironmentFurnishing,
   IAutoMovieEnvironmentObject,
   IAutoMovieFurnishingLayout,
+  IAutoMovieFurnishingPiece,
   IAutoMoviePropSpec,
   IAutoMovieResult,
 } from "@automovie/interface";
@@ -12,6 +13,7 @@ import { LIVING_ROOM_TABLE_GAP } from "../internal/room-furnishing/LIVING_ROOM_T
 import { bedroomKitEnvironmentFurnishingArchetype } from "../internal/room-furnishing/bedroomKitEnvironmentFurnishingArchetype";
 import { createCafeKit } from "../internal/room-furnishing/createCafeKit";
 import { createEnvironmentProp } from "../internal/room-furnishing/createEnvironmentProp";
+import { createFurnishedRoom } from "../internal/room-furnishing/createFurnishedRoom";
 import { createGymKit } from "../internal/room-furnishing/createGymKit";
 import { createKitchenKit } from "../internal/room-furnishing/createKitchenKit";
 import { createOfficeKit } from "../internal/room-furnishing/createOfficeKit";
@@ -68,6 +70,12 @@ export namespace AutoMovieArchetypeEnvironmentFurnishing {
      * {@link AUTO_MOVIE_ENVIRONMENT_FURNISHING_BEDROOM_CHEST_GAP}.
      */
     readonly chestGap?: number;
+  }
+
+  /** The room layout and its ordered pieces. */
+  export interface IFurnishedRoomParams extends IAutoMovieFurnishingLayout {
+    /** Pieces by role, resolved in record order. */
+    readonly pieces: Readonly<Record<string, IAutoMovieFurnishingPiece>>;
   }
 
   /** The room layout and the positive integer count of the kit's repeated group. */
@@ -132,9 +140,9 @@ export namespace AutoMovieArchetypeEnvironmentFurnishing {
    * two chairs.
    *
    * The room's local +Z faces customers from the service counter. The roles are
-   * `counter` and, for each group, `table-1/table`, `table-1/chair-near` on +Z
-   * and `table-1/chair-far` on -Z. A room anchor is `<role>/<id>` for a joint or
-   * site of the piece, such as `table-1/table/stack`, the support for a cup.
+   * `counter` and, for each group, `table-1`, `table-1/chair-near` on +Z and
+   * `table-1/chair-far` on -Z. A room anchor is `<role>/<affordance id>`, such as
+   * `table-1/stack`, the support for a cup, or `table-1/chair-near/seat`.
    *
    * @param params The room layout and positive number of dining tables.
    * @param seed Seeds the models.
@@ -148,12 +156,13 @@ export namespace AutoMovieArchetypeEnvironmentFurnishing {
    * Furnish an office: repeated desks, each with an office chair facing it, a
    * filing cabinet on the `-x` wall and a bookcase on the `+x` wall.
    *
-   * The roles are `filing`, `bookcase` and, for each desk group, `desk-1/desk`
-   * and `desk-1/chair`. Each chair stands at its desk's front, turned to face
-   * the desk. The filing cabinet starts at the `-x` wall's run corner and keeps
-   * the forward-approach clear floor of ROOM_CLEARANCES.clearFloor in front,
-   * named `forward approach`; the bookcase starts at the `+x` wall's run corner.
-   * The figure is a coarse layout rule, not an accessibility claim.
+   * The roles are `filing`, `bookcase` and, for each desk group, `desk-1` and
+   * `desk-1/chair`. Each chair stands at its desk's front, turned to face the
+   * desk. The filing cabinet stands near the `-x` wall's run corner, as far from
+   * it as its clear floor overhangs the cabinet, and keeps the forward-approach
+   * clear floor of ROOM_CLEARANCES.clearFloor in front, named `forward
+   * approach`; the bookcase starts at the `+x` wall's run corner. The figure is
+   * a coarse layout rule, not an accessibility claim.
    *
    * @param params The room layout and the positive number of desks.
    * @param seed Seeds the models.
@@ -185,12 +194,34 @@ export namespace AutoMovieArchetypeEnvironmentFurnishing {
   }
 
   /**
+   * Furnish a room by relations: pieces against walls, after one another along
+   * a wall, facing an earlier piece, or at an absolute position.
+   *
+   * The room's frame is at its floor centre, with walls at `x = ±width/2` and `z
+   * = ±depth/2`. The environment compiler measures each piece by its model's
+   * rest box, so a reseeded sofa that grows moves the end table placed after it
+   * and keeps the coffee table facing it centred. A relation names only an
+   * earlier piece in record order. Each piece is staged as the role `<role>`,
+   * and its model affordances as `<role>/<affordance id>`. Each piece a `wall`
+   * relation placed is mounted on its wall, so a support check can judge a hung
+   * mirror or board against it.
+   *
+   * @param params The room layout and its pieces by role.
+   * @returns What stands in the room, or the relations that cannot be read. The
+   *   environment compiler reports what does not fit.
+   */
+  export function furnishedRoom(params: IFurnishedRoomParams): Result {
+    return createFurnishedRoom(params);
+  }
+
+  /**
    * Furnish a room with bench and free-weight stations.
    *
    * Each station has one bench and one dumbbell on each side, resting on the
-   * floor. A bench's +Z end faces its seated approach. The roles are
-   * `bench-1/bench`, `bench-1/dumbbell-left` on the bench's +X side and
-   * `bench-1/dumbbell-right`.
+   * floor. A bench's +Z end faces its seated approach. The roles are `bench-1`,
+   * `bench-1/dumbbell-left` and `bench-1/dumbbell-right`. Use `bench-1/seat` for
+   * a sitting contact and `bench-1/dumbbell-left/grip` to aim at a weight. Left
+   * means +X for a person facing local +Z.
    *
    * @param params The useful room layout and positive number of stations.
    * @param seed Seeds the models.
@@ -225,13 +256,13 @@ export namespace AutoMovieArchetypeEnvironmentFurnishing {
    * facing it, two armchairs facing the sofa across the table and a bookcase
    * centred on the `-x` wall.
    *
-   * The roles are `sofa`, `coffee`, `armchair-left` (toward the room's -X),
-   * `armchair-right` and `bookcase`. The coffee table stands `tableGap` metres
-   * of clear floor out from the sofa's front face. The armchairs stand
-   * `tableGap` beyond the table's far face, facing the sofa, and `tableGap`
-   * apart about the table's middle. No clearance is
-   * cited: no published standard read for this kit gives a distance between a
-   * sofa and a coffee table.
+   * The roles are `sofa`, `coffee`, `armchair-left` (on the sofa's local -X
+   * side), `armchair-right` and `bookcase`. The coffee table stands `tableGap`
+   * metres of clear floor out from the sofa's front face, centred on it. Each
+   * armchair faces the sofa with its front face `tableGap` beyond the table's
+   * far face, and the two stand `tableGap` apart, centred on the sofa. No
+   * clearance is cited: no published standard read for this kit gives a distance
+   * between a sofa and a coffee table.
    *
    * @param params The room layout and the sofa-to-table gap.
    * @param seed Seeds the models.

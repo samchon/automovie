@@ -16,7 +16,7 @@ import {
  * chairs.
  *
  * The room's local +Z faces customers from the service counter. The roles are
- * `counter` and, for each group, `table-1/table`, `table-1/chair-near` on +Z and
+ * `counter` and, for each group, `table-1`, `table-1/chair-near` on +Z and
  * `table-1/chair-far` on -Z. The counter stands at the middle of the `-z` wall
  * with an approach in front of it, as deep as the aisle and at least as wide. The
  * groups stand in rows, one aisle from the walls and from each other.
@@ -64,6 +64,7 @@ export function createCafeKit(
         id: "table",
         count: params.tables,
         aisle,
+        lead: "table",
         pieces: [
           {
             id: "table",

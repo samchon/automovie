@@ -2,13 +2,15 @@ import type { IAutoMoviePlanarPoint } from "@automovie/interface";
 
 import { ENVIRONMENT_TOUCH } from "../ENVIRONMENT_TOUCH";
 import type { IEnvironmentFinding } from "../IEnvironmentFinding";
-import type { IEnvironmentTaken } from "../IEnvironmentTaken";
 import { measureEnvironmentMargin } from "../measureEnvironmentMargin";
 import type { IFurnishBox } from "./IFurnishBox";
 import type { IFurnishFloor } from "./IFurnishFloor";
 import type { IFurnishPlaced } from "./IFurnishPlaced";
 import type { IFurnishRow } from "./IFurnishRow";
+import { boundFurnishArea } from "./boundFurnishArea";
 import { findFurnishFaults } from "./findFurnishFaults";
+import { nameFurnishMember } from "./nameFurnishMember";
+import { shiftFurnishPlaced } from "./shiftFurnishPlaced";
 
 /**
  * Stand the groups of a row in the first slots that are free.
@@ -34,8 +36,8 @@ export function layFurnishRow(
   report: (finding: IEnvironmentFinding) => void,
 ): IFurnishPlaced[] {
   const { aisle, count } = stated;
-  const box: IFurnishBox = bound(group.flatMap(({ area }) => area));
-  const room: IFurnishBox = bound(floor.rings[0]!);
+  const box: IFurnishBox = boundFurnishArea(group.flatMap(({ area }) => area));
+  const room: IFurnishBox = boundFurnishArea(floor.rings[0]!);
   const columns: number = fit(
     room.maxX - room.minX - aisle,
     box.maxX - box.minX + aisle,
@@ -50,7 +52,7 @@ export function layFurnishRow(
     const names: ReadonlyMap<string, string> = new Map(
       group.map(({ name }): [string, string] => [
         name,
-        `${stated.id}-${number}/${name}`,
+        nameFurnishMember(stated, number, name),
       ]),
     );
     const missing: IFurnishPlaced[] = group.filter(
@@ -108,24 +110,10 @@ export function layFurnishRow(
     ];
     if (measureEnvironmentMargin(held, floor.rings) < -ENVIRONMENT_TOUCH)
       return null;
-    const shift = (area: IEnvironmentTaken["area"]): IAutoMoviePlanarPoint[] =>
-      area.map((point) => ({ x: point.x + x, y: point.y + z }));
     const pieces: IFurnishPlaced[] = missing.map(
       (piece): IFurnishPlaced => ({
-        ...piece,
+        ...shiftFurnishPlaced(piece, x, z),
         name: names.get(piece.name)!,
-        frame: {
-          ...piece.frame,
-          translation: {
-            x: piece.frame.translation.x + x,
-            y: piece.frame.translation.y,
-            z: piece.frame.translation.z + z,
-          },
-        },
-        area: shift(piece.area),
-        free: piece.free.map(
-          (space): IEnvironmentTaken => ({ ...space, area: shift(space.area) }),
-        ),
         rests: piece.rests.map((name): string => names.get(name)!),
         // A moved piece no longer stands over the one that reached under it.
         under:
@@ -153,15 +141,4 @@ export function layFurnishRow(
 /** How many steps fit in a length, each a piece and the aisle after it. */
 function fit(length: number, step: number): number {
   return Math.max(0, Math.floor((length + ENVIRONMENT_TOUCH) / step));
-}
-
-function bound(points: readonly IAutoMoviePlanarPoint[]): IFurnishBox {
-  const x: number[] = points.map((point): number => point.x);
-  const z: number[] = points.map((point): number => point.y);
-  return {
-    minX: Math.min(...x),
-    maxX: Math.max(...x),
-    minZ: Math.min(...z),
-    maxZ: Math.max(...z),
-  };
 }

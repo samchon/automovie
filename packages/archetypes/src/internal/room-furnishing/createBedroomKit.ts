@@ -10,7 +10,11 @@ import { requireStockArchetype } from "../seeded-parameters/requireStockArchetyp
 import { createDrawerUnitArchetype } from "../storage-mechanisms/createDrawerUnitArchetype";
 import { createHingedCabinetArchetype } from "../storage-mechanisms/createHingedCabinetArchetype";
 import { ROOM_CLEARANCES } from "./ROOM_CLEARANCES";
-import { declareFurnishing, furnishingSource } from "./declareFurnishing";
+import {
+  declareFurnishing,
+  furnishingSource,
+  refuseFurnishingGap,
+} from "./declareFurnishing";
 
 /**
  * Furnish a bedroom: a bed with its head centred on the `-z` wall, and a
@@ -51,35 +55,44 @@ export function createBedroomKit(
     depth: ROOM_CLEARANCES.clearFloor.depth,
     width: ROOM_CLEARANCES.clearFloor.width!,
   };
-  return declareFurnishing("bedroomKit", params, [
-    {
-      id: "bed",
-      model: furnishingSource(bed),
-      relation: { type: "wall", wall: "-z" },
-      clear: (["left", "right"] as const).map(
-        (side): IAutoMovieEnvironmentFreeSpace => ({
-          name: `${side} side`,
-          side,
-          depth: ROOM_CLEARANCES.bedSide.depth,
-          width: ROOM_CLEARANCES.bedSide.width!,
-        }),
-      ),
-    },
-    {
-      id: "wardrobe",
-      model: furnishingSource(wardrobe),
-      relation: { type: "wall", wall: "+z", along: { align: "start" } },
-      clear: [front],
-    },
-    {
-      id: "chest",
-      model: furnishingSource(chest),
-      relation: {
-        type: "next",
-        piece: "wardrobe",
-        gap: params.chestGap ?? defaultGap,
+  const gap: number = params.chestGap ?? defaultGap;
+  return declareFurnishing(
+    "bedroomKit",
+    params,
+    [
+      {
+        id: "bed",
+        model: furnishingSource(bed),
+        relation: { type: "wall", wall: "-z" },
+        // Left is that of a person who faces the bed from its foot.
+        clear: (
+          [
+            ["left side", "right"],
+            ["right side", "left"],
+          ] as const
+        ).map(
+          ([name, side]): IAutoMovieEnvironmentFreeSpace => ({
+            name,
+            side,
+            depth: ROOM_CLEARANCES.bedSide.depth,
+            width: ROOM_CLEARANCES.bedSide.width!,
+          }),
+        ),
       },
-      clear: [front],
-    },
-  ]);
+      {
+        id: "wardrobe",
+        model: furnishingSource(wardrobe),
+        relation: { type: "wall", wall: "+z", along: { align: "start" } },
+        clear: [front],
+      },
+      {
+        id: "chest",
+        model: furnishingSource(chest),
+        relation: { type: "next", piece: "wardrobe", gap },
+        clear: [front],
+      },
+    ],
+    [],
+    refuseFurnishingGap("chestGap", gap),
+  );
 }

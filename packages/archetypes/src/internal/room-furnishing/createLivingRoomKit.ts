@@ -1,4 +1,8 @@
-import type { IAutoMovieModel } from "@automovie/interface";
+import { AutoMovieCoreFraming } from "@automovie/core";
+import type {
+  IAutoMovieEnvironmentPiece,
+  IAutoMovieModel,
+} from "@automovie/interface";
 
 import type { AutoMovieArchetypeEnvironmentFurnishing } from "../../environments/AutoMovieArchetypeEnvironmentFurnishing";
 import { createSeat } from "../seat-geometry/createSeat";
@@ -6,20 +10,24 @@ import { deriveArchetypeSeed } from "../seeded-parameters/deriveArchetypeSeed";
 import { requireStockArchetype } from "../seeded-parameters/requireStockArchetype";
 import { createBookcaseArchetype } from "../storage-mechanisms/createBookcaseArchetype";
 import { createTableArchetype } from "../table-geometry/createTableArchetype";
-import { declareFurnishing, furnishingSource } from "./declareFurnishing";
+import {
+  declareFurnishing,
+  furnishingSource,
+  refuseFurnishingGap,
+} from "./declareFurnishing";
 
 /**
  * Furnish a living room: a sofa centred on the `-z` wall, a coffee table facing
  * it, two armchairs facing the sofa across the table and a bookcase centred on
  * the `-x` wall.
  *
- * The roles are `sofa`, `coffee`, `armchair-left` (toward the room's -X),
+ * The roles are `sofa`, `coffee`, `armchair-left` (on the sofa's local -X side),
  * `armchair-right` and `bookcase`. The coffee table stands `tableGap` metres of
- * clear floor out from the sofa's front face, centred on it. The armchairs stand
- * `tableGap` beyond the table's far face, facing the sofa, and `tableGap` apart
- * about the table's middle. No clearance is
- * cited: no published standard read for this kit gives a distance between a sofa
- * and a coffee table.
+ * clear floor out from the sofa's front face, centred on it. Each armchair faces
+ * the sofa with its front face `tableGap` beyond the table's far face, and the two
+ * stand `tableGap` apart, centred on the sofa. They keep to the sofa also when an
+ * override moves the table. No clearance is cited: no published standard read for
+ * this kit gives a distance between a sofa and a coffee table.
  *
  * @param params The room layout and the sofa-to-table gap.
  * @param defaultGap The gap when `params` states none.
@@ -46,51 +54,55 @@ export function createLivingRoomKit(
   const bookcase: IAutoMovieModel = requireStockArchetype(
     createBookcaseArchetype({}, draw("bookcase")),
   );
-  return declareFurnishing("livingRoomKit", params, [
-    {
-      id: "sofa",
-      model: furnishingSource(sofa),
-      relation: { type: "wall", wall: "-z" },
+  const { min, max } = AutoMovieCoreFraming.computeModelRestExtent(coffee)!;
+  const across: number = gap + (max.z - min.z) + gap;
+
+  /** An armchair whose own end lies half a gap from the sofa's middle. */
+  const seat = (
+    id: string,
+    own: "start" | "end",
+    offset: number,
+  ): IAutoMovieEnvironmentPiece => ({
+    id,
+    model: furnishingSource(armchair),
+    relation: {
+      type: "beside",
+      piece: "sofa",
+      side: "front",
+      gap: across,
+      along: { align: "center", own, offset },
+      faces: "toward",
     },
-    {
-      id: "coffee",
-      model: furnishingSource(coffee),
-      relation: {
-        type: "beside",
-        piece: "sofa",
-        side: "front",
-        gap,
-        faces: "toward",
+  });
+  return declareFurnishing(
+    "livingRoomKit",
+    params,
+    [
+      {
+        id: "sofa",
+        model: furnishingSource(sofa),
+        relation: { type: "wall", wall: "-z" },
       },
-    },
-    {
-      id: "armchair-left",
-      model: furnishingSource(armchair),
-      relation: {
-        type: "beside",
-        piece: "coffee",
-        side: "back",
-        gap,
-        along: { align: "center", own: "end", offset: -gap / 2 },
-        faces: "same",
+      {
+        id: "coffee",
+        model: furnishingSource(coffee),
+        relation: {
+          type: "beside",
+          piece: "sofa",
+          side: "front",
+          gap,
+          faces: "toward",
+        },
       },
-    },
-    {
-      id: "armchair-right",
-      model: furnishingSource(armchair),
-      relation: {
-        type: "beside",
-        piece: "coffee",
-        side: "back",
-        gap,
-        along: { align: "center", own: "start", offset: gap / 2 },
-        faces: "same",
+      seat("armchair-left", "end", -gap / 2),
+      seat("armchair-right", "start", gap / 2),
+      {
+        id: "bookcase",
+        model: furnishingSource(bookcase),
+        relation: { type: "wall", wall: "-x" },
       },
-    },
-    {
-      id: "bookcase",
-      model: furnishingSource(bookcase),
-      relation: { type: "wall", wall: "-x" },
-    },
-  ]);
+    ],
+    [],
+    refuseFurnishingGap("tableGap", gap),
+  );
 }

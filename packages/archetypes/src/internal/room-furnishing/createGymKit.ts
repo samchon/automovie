@@ -16,7 +16,7 @@ import {
  *
  * Each station has one bench and one dumbbell on each side, resting on the
  * floor. A bench's +Z end faces its seated approach. The roles are
- * `bench-1/bench`, `bench-1/dumbbell-left` on the bench's +X side and
+ * `bench-1`, `bench-1/dumbbell-left` on the bench's +X side and
  * `bench-1/dumbbell-right`. The stations stand in rows, one aisle from the walls
  * and from each other.
  *
@@ -45,6 +45,7 @@ export function createGymKit(
         id: "bench",
         count: params.stations,
         aisle: furnishingAisle(params),
+        lead: "bench",
         pieces: [
           {
             id: "bench",

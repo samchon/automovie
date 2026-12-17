@@ -28,7 +28,9 @@ import type { IFurnishRow } from "./IFurnishRow";
 import type { IFurnishSet } from "./IFurnishSet";
 import { admitFurnishPieces } from "./admitFurnishPieces";
 import { admitFurnishRow } from "./admitFurnishRow";
+import { describeFurnishBounds } from "./describeFurnishBounds";
 import { layFurnishing } from "./layFurnishing";
+import { nameFurnishMember } from "./nameFurnishMember";
 
 /**
  * Draft what stands in a room.
@@ -56,7 +58,7 @@ export function draftEnvironmentFurnishing(
   const { room } = content;
   const sized: IEnvironmentRoom | null =
     room.type === "size" ? measureRoom(room, report) : null;
-  const kept: IEnvironmentTaken[] = keepFloor(content, report);
+  const kept: IEnvironmentTaken[] = keepFloor(content, sized, report);
   const set: IFurnishSet | null = admitFurnishPieces(
     content.pieces ?? [],
     "pieces",
@@ -190,8 +192,13 @@ function measureRoom(
 /** The triangles of every area that stays free, under the area's name. */
 function keepFloor(
   { keepClear }: IAutoMovieEnvironmentFurnishing,
+  room: IEnvironmentRoom | null,
   report: (finding: IEnvironmentFinding) => void,
 ): IEnvironmentTaken[] {
+  const bounds: string | null =
+    room === null
+      ? null
+      : describeFurnishBounds([room.outer.map(({ from }) => from)]);
   const names: Set<string> = new Set();
   return (keepClear ?? []).flatMap(({ id, outline }): IEnvironmentTaken[] => {
     const path: string = `keepClear.${id}`;
@@ -210,7 +217,8 @@ function keepFloor(
     const area: IEnvironmentOutline | null = planEnvironmentOutline(
       outline,
       `${path}.outline`,
-      report,
+      (finding): void =>
+        report({ ...finding, fix: bounds ?? finding.fix }),
     );
     if (area === null) return [];
     const { points, triangles } = area.region;
@@ -275,7 +283,11 @@ function nameFurnishing(
     }
     for (let number: number = 1; number <= stated.count; ++number)
       for (const piece of group.pieces)
-        name(`${stated.id}-${number}/${piece.stated.id}`, piece, piece.path);
+        name(
+          nameFurnishMember(stated, number, piece.stated.id),
+          piece,
+          piece.path,
+        );
   }
   return clear ? pieces : null;
 }

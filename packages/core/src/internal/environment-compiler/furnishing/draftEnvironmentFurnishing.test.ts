@@ -127,7 +127,7 @@ describe("draftEnvironmentFurnishing", (): void => {
     const clear = [{ name: "legs", side: "front", depth: 0.6 }] as const;
     for (const [pieces, path, value, names] of [
       // The room ends at x = 1.9, and the shelf at 2.05.
-      [[sofa, shelf(1.8, 0)], "pieces.shelf.relation", -0.15, ["shelf"]],
+      [[sofa, shelf(1.8, 0)], "pieces.shelf.relation.at.x", 1.8, ["shelf"]],
       [[sofa, shelf(1.1, 0)], "pieces.shelf.relation", 0.15, ["shelf", "sofa"]],
       [
         [{ ...sofa, clear }, shelf(0, 1)],
@@ -156,6 +156,93 @@ describe("draftEnvironmentFurnishing", (): void => {
     compile(room([sofa, shelf(0, 0, 0.8)]));
   });
 
+  it("tells a stated origin where it fits", (): void => {
+    const sofa = piece("sofa", SOFA, { type: "at", at: { x: 0, z: 0 } });
+    const shelf = (x: number, z: number, heading: number = 0) =>
+      piece("shelf", SHELF, { type: "at", at: { x, z }, heading });
+    // The shelf of 0.5 by 0.3 m stays in a room of 3.8 by 3 m.
+    const left = refuse(room([shelf(2, -2)]));
+    assert.deepEqual(
+      left.map(({ path }) => path.slice("entries.room.content.pieces.".length)),
+      ["shelf.relation.at.x", "shelf.relation.at.z"],
+    );
+    for (const [at, limit] of [1.65, 1.35].entries()) {
+      const error = left[at]!;
+      assert.ok("feasible" in error && error.feasible?.kind === "range");
+      assert.ok(nclose(error.feasible.minimum!, -limit, 1e-9));
+      assert.ok(nclose(error.feasible.maximum!, limit, 1e-9));
+    }
+
+    /** The origin that the only finding advises. */
+    const advised = (
+      pieces: readonly IAutoMovieEnvironmentPiece[],
+      words: string,
+    ): { x: number; z: number } => {
+      const [error, ...rest] = refuse(room(pieces));
+      assert.equal(rest.length, 0);
+      const found = /^move its origin to x (\S+), z (\S+), (.*)$/.exec(
+        (error as { fix: string }).fix,
+      );
+      assert.ok(found !== null, JSON.stringify(error));
+      assert.equal(found[3], words);
+      return { x: Number(found[1]), z: Number(found[2]) };
+    };
+    // The sofa reaches 1 m along X and 0.5 m along Z, so past its front is nearer.
+    const beside = advised(
+      [sofa, shelf(0.8, 0.5)],
+      "the nearest clear origin at this heading",
+    );
+    assert.ok(nclose(beside.x, 0.8, 1e-9) && nclose(beside.z, 0.65, 1e-9));
+    compile(room([sofa, shelf(beside.x, beside.z)]));
+    // Past the floor that the sofa keeps free.
+    const past = advised(
+      [
+        { ...sofa, clear: [{ name: "legs", side: "front", depth: 0.4 }] },
+        shelf(0.9, 0.7),
+      ],
+      "the nearest clear origin at this heading",
+    );
+    assert.ok(nclose(past.x, 1.25, 1e-9) && nclose(past.z, 0.7, 1e-9));
+    // A turned box has no exact rectangle, and its answer still stands.
+    const turned = advised(
+      [sofa, shelf(1.1, 0, 30)],
+      "a clear origin at this heading",
+    );
+    compile(room([sofa, shelf(turned.x, turned.z, 30)]));
+
+    const [none] = refuse({
+      type: "furnishing",
+      room: { type: "size", width: 2, depth: 1.2 },
+      pieces: [sofa, shelf(0, 0)],
+    });
+    assert.match((none as { fix: string }).fix, /no clear origin exists/);
+    const [wide] = refuse({
+      type: "furnishing",
+      room: { type: "size", width: 1, depth: 1 },
+      pieces: [sofa],
+    });
+    assert.match((wide as { fix: string }).fix, /wider than the room/);
+  });
+
+  it("places a box with the free floor that is wider than it", (): void => {
+    const shelf = (depth: number, side: "front" | "left") =>
+      compile(
+        room([
+          {
+            ...piece("shelf", SHELF, {
+              type: "wall",
+              wall: "-z",
+              along: { align: "start" },
+              withClear: true,
+            }),
+            clear: [{ name: "reach", side, depth, width: 0.9 }],
+          },
+        ]),
+      );
+    // A width of 0.9 m overhangs the shelf of 0.5 m by 0.2 m on each side.
+    stands(shelf(0.5, "front"), "room/shelf", { x: -1.9 + 0.45, y: 0, z: -1.35 });
+  });
+
   it("keeps declared areas free and inside the room", (): void => {
     const keepClear = (x: number) => [
       {
@@ -174,6 +261,19 @@ describe("draftEnvironmentFurnishing", (): void => {
     assert.ok(nclose(inside!.value as number, 0.2, 1e-9));
     const [outside] = refuse({ ...room([sofa]), keepClear: keepClear(1.5) });
     assert.equal(outside!.path, "entries.room.content.keepClear.door");
+    const bounds: string =
+      "give it a positive width and depth with x from -1.9 to 1.9 and z from -1.5 to 1.5, the useful room's bounds";
+    assert.equal((outside as { fix: string }).fix, bounds);
+    const [flat] = refuse({
+      ...room([sofa]),
+      keepClear: [
+        {
+          id: "door",
+          outline: { type: "rectangle", x: 0, z: 0.5, width: 0, depth: 1 },
+        },
+      ],
+    });
+    assert.equal((flat as { fix: string }).fix, bounds);
   });
 
   it("refuses relations that name nothing, each other or a slope", (): void => {
@@ -304,6 +404,37 @@ describe("draftEnvironmentFurnishing", (): void => {
     const twice = { number: 1, piece: "table", relation: { type: "at", at: { x: 2, z: 2 } } } as const;
     const [both] = refuse(rows(2, {}, [twice, twice]));
     assert.match(both!.reason, /two moves place "desk-1\/table"/);
+
+    // A move into a wall names itself and the range that stays inside.
+    const [away] = refuse(
+      rows(2, {}, [
+        twice,
+        { number: 2, piece: "table", relation: { type: "at", at: { x: 2.5, z: 0 } } },
+      ]),
+    );
+    assert.equal(
+      away!.path,
+      "entries.room.content.rows.desk.moves.1.relation.at.x",
+    );
+    assert.deepEqual("feasible" in away! && away.feasible, {
+      kind: "range",
+      minimum: -2,
+      maximum: 2,
+      unit: "m",
+    });
+
+    // The lead goes by the group's name, also when it moves.
+    const led = rows(2, {}, [twice]);
+    const lead = (name: string) => ({
+      ...led,
+      rows: [{ ...led.rows![0]!, lead: name }],
+    });
+    const named = compile(lead("table"));
+    stands(named, "room/desk-1", { x: 2, y: 0, z: 2 });
+    stands(named, "room/desk-1/cup", { x: 2, y: 0.5, z: 2 });
+    stands(named, "room/desk-2/top", { x: -1, y: 0.5, z: -1.2 });
+    const [stranger] = refuse(lead("lamp"));
+    assert.equal(stranger!.path, "entries.room.content.rows.desk.lead");
   });
 
   it("refuses a group whose own pieces meet before it looks for slots", (): void => {

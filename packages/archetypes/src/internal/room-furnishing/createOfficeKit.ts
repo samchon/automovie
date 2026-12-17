@@ -18,12 +18,12 @@ import {
  * Furnish an office: repeated desks, each with an office chair facing it, a
  * filing cabinet on the `-x` wall and a bookcase on the `+x` wall.
  *
- * The roles are `filing`, `bookcase` and, for each desk group, `desk-1/desk` and
+ * The roles are `filing`, `bookcase` and, for each desk group, `desk-1` and
  * `desk-1/chair`. Each chair stands at its desk's front, turned to face the desk,
- * with its front at the desk's edge. The filing cabinet starts at the `-x` wall's
- * run corner and keeps the forward-approach clear floor of
- * ROOM_CLEARANCES.clearFloor in front, named `forward approach` and starting
- * where the cabinet starts; the bookcase starts at the `+x` wall's run corner.
+ * with its front at the desk's edge. The filing cabinet stands near the `-x`
+ * wall's run corner, as far from it as its clear floor overhangs the cabinet, and
+ * keeps the forward-approach clear floor of ROOM_CLEARANCES.clearFloor in front,
+ * named `forward approach`; the bookcase starts at the `+x` wall's run corner.
  * The desk groups stand in rows, one aisle from the walls and from each other.
  * The figure is a coarse layout rule, not an accessibility claim.
  *
@@ -56,14 +56,18 @@ export function createOfficeKit(
       {
         id: "filing",
         model: furnishingSource(filing),
-        relation: { type: "wall", wall: "-x", along: { align: "start" } },
+        relation: {
+          type: "wall",
+          wall: "-x",
+          along: { align: "start" },
+          withClear: true,
+        },
         clear: [
           {
             name: "forward approach",
             side: "front",
             depth: ROOM_CLEARANCES.clearFloor.depth,
             width: ROOM_CLEARANCES.clearFloor.width!,
-            along: { align: "start" },
           },
         ],
       },
@@ -78,6 +82,7 @@ export function createOfficeKit(
         id: "desk",
         count: params.desks,
         aisle: furnishingAisle(params),
+        lead: "desk",
         pieces: [
           {
             id: "desk",

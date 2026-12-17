@@ -37,6 +37,13 @@ export interface IAutoMovieEnvironmentPieceRow {
    */
   pieces: readonly IAutoMovieEnvironmentPiece[];
 
+  /**
+   * Id of the group's piece that goes by the group's own name, `<id>-<number>`,
+   * such as the table of a table with its chairs. Absent, every piece has its own
+   * name after the group's.
+   */
+  lead?: string;
+
   /** Pieces of single groups that stand elsewhere in the room. */
   moves?: readonly IAutoMovieEnvironmentPieceMove[];
 }

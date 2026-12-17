@@ -18,6 +18,7 @@ import type { IFurnishBox } from "./IFurnishBox";
 import type { IFurnishPiece } from "./IFurnishPiece";
 import type { IFurnishPlaced } from "./IFurnishPlaced";
 import type { IFurnishWall } from "./IFurnishWall";
+import { boundFurnishArea } from "./boundFurnishArea";
 import { standFurnishPiece } from "./standFurnishPiece";
 import { turnFurnishBox } from "./turnFurnishBox";
 import { turnFurnishQuarters } from "./turnFurnishQuarters";
@@ -76,10 +77,23 @@ export function placeFurnishPiece(
         });
         return null;
       }
-      const width: number = box.maxX - box.minX;
+      const alone: IFurnishPlaced = standFurnishPiece(
+        name,
+        piece,
+        of({ x: 0, y: 0, z: 0 }, identity()),
+        {},
+      );
+      const held: IFurnishBox =
+        relation.withClear === true
+          ? boundFurnishArea([alone, ...alone.free].flatMap(({ area }) => area))
+          : box;
+      const width: number = held.maxX - held.minX;
       return hang(
         wall,
-        alignEnvironmentSpan(relation.along, wall.length, width) - width / 2,
+        alignEnvironmentSpan(relation.along, wall.length, width) -
+          width / 2 +
+          box.minX -
+          held.minX,
         relation.gap ?? 0,
         raise(relation.elevation),
       );
