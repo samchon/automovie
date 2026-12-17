@@ -7,7 +7,6 @@ export type * from "./IAutoMovieMotionHumanCustodyDeflect";
 export type * from "./IAutoMovieMotionHumanCustodyJuggled";
 export type * from "./IAutoMovieMotionHumanCustodyJuggledBeat";
 export type * from "./IAutoMovieMotionHumanCustodyMount";
-export type * from "./IAutoMovieMotionHumanCustodyPaced";
 export type * from "./IAutoMovieMotionHumanCustodyPushForce";
 export type * from "./IAutoMovieMotionHumanCustodyPushWeight";
 export type * from "./IAutoMovieMotionHumanCustodyPushed";

@@ -1,5 +1,3 @@
-import type { IAutoMovieMotionError } from "../../../errors/IAutoMovieMotionError";
-import type { IAutoMovieResult } from "../../../errors/IAutoMovieResult";
 import type { IAutoMovieRigidTransform } from "../../../geometry/primitive/IAutoMovieRigidTransform";
 import type { IAutoMovieVector3 } from "../../../geometry/primitive/IAutoMovieVector3";
 import type { AutoMovieHumanSide } from "../../../human/anatomy/AutoMovieHumanSide";
@@ -12,7 +10,6 @@ import type {
   IAutoMovieMotionFrameTargetSite,
 } from "../../frame/IAutoMovieMotionFrameTargetSite";
 import type { IAutoMovieMotionHumanDefault } from "../authoring/IAutoMovieMotionHumanDefault";
-import type { IAutoMovieMotionHumanPreparedPart } from "../performance/IAutoMovieMotionHumanPreparedPart";
 import type { IAutoMovieMotionHumanReach } from "../reach/IAutoMovieMotionHumanReach";
 import type { IAutoMovieMotionHumanEffector } from "../templates/interaction/IAutoMovieMotionHumanEffector";
 import type { IAutoMovieMotionHumanHandover } from "../templates/interaction/IAutoMovieMotionHumanHandover";
@@ -20,7 +17,6 @@ import type { IAutoMovieMotionHumanMeeting } from "../templates/interaction/IAut
 import type { IAutoMovieMotionHumanPutDownAperture } from "../templates/interaction/IAutoMovieMotionHumanPutDownAperture";
 import type { IAutoMovieMotionHumanSelectiveSetDown } from "../templates/interaction/IAutoMovieMotionHumanSelectiveSetDown";
 import type { IAutoMovieMotionHumanPhases } from "../timing/IAutoMovieMotionHumanPhases";
-import type { IAutoMovieMotionHumanPhasesAimed } from "../timing/IAutoMovieMotionHumanPhasesAimed";
 import type {
   IAutoMovieMotionHumanCustodyAimAngle,
 } from "./IAutoMovieMotionHumanCustodyAimAngle";
@@ -67,46 +63,6 @@ import type {
  */
 export namespace IAutoMovieMotionHumanCustody {
   /**
-   * Bind a displayed wrist and the frame conversion for an in-hand move.
-   */
-  export interface IWristAttachment {
-    /** The wrist bone's world frame. */
-    wrist: IAutoMovieRigidTransform;
-    /** Map a displacement expressed at the wrist to the grip socket's axes. */
-    displacement: (
-      wristLocal: IAutoMovieRigidTransform,
-    ) => IAutoMovieRigidTransform;
-  }
-
-  /**
-   * Place a held prop at a shoulder-relative wrist landmark.
-   */
-  export interface IWristRelease {
-    /** The prop and carrying hand. */
-    prop: string;
-    /** The side of the hand that carries the prop. */
-    side: AutoMovieHumanSide;
-    /** Wrist offset in arm lengths, with X pointing out. */
-    landmark: IAutoMovieVector3;
-    /** A point in the prop's local coordinates to pass through the aim. */
-    point: IAutoMovieVector3;
-    /** The second of the prepared posture, or the displayed entry when absent. */
-    time?: number;
-  }
-
-  /**
-   * The world release frame, aim point on the prop and forward heading.
-   */
-  export interface IWristReleaseFrame {
-    /** The prop's rigid world frame at release. */
-    release: IAutoMovieRigidTransform;
-    /** The world position of the chosen local point on the prop. */
-    centre: IAutoMovieVector3;
-    /** The forward heading in world space. */
-    forward: IAutoMovieVector3;
-  }
-
-  /**
    * Put a selected prop down while keeping a second prop in the same hand.
    */
   export type ISelectivePlacement = Pick<
@@ -145,34 +101,6 @@ export namespace IAutoMovieMotionHumanCustody {
     to: IAutoMovieMotionFrameTarget;
     /** The tie's length, metres. */
     length: number;
-  }
-
-  /** A prop's holder at a second. */
-  export interface ICustody {
-    /** The performer holding it. */
-    subject: string;
-    /** The holding hand. */
-    side: AutoMovieHumanSide;
-    /** The prop's frame in the hand's frame, stored at closure. */
-    offset: IAutoMovieRigidTransform;
-    /** The second the hold began, since the action's start. */
-    start: number;
-  }
-
-  /** Whose custody to read. */
-  export interface IHeld {
-    /** The prop. */
-    prop: string;
-    /** The second, since the action's start. */
-    time: number;
-  }
-
-  /** A prop's mass, read from its entity bodies. */
-  export interface IMass {
-    /** The prop. */
-    prop: string;
-    /** The mass when the prop declares none, kilograms; 0.09 kg when absent. */
-    fallback?: number;
   }
 
   /**
@@ -555,17 +483,6 @@ export namespace IAutoMovieMotionHumanCustody {
     speed: number;
   }
 
-  /** What a set-down asks of the grip taken earlier. */
-  export interface IDemands {
-    /** The prop. */
-    prop: string;
-    /** The hand. */
-    side: AutoMovieHumanSide;
-    /** Where the prop will go. */
-    target: IDestination;
-    /** The prop's own socket laid on the destination; its origin when absent. */
-    via?: string;
-  }
   /** `cradle`'s inputs. */
   export interface ICradle<
     Instant extends string = IAutoMovieMotionHumanPhases.Instant,
@@ -705,15 +622,6 @@ export namespace IAutoMovieMotionHumanCustody {
     time: Instant;
   }
 
-  /** `depth`'s inputs. */
-  export interface IDepth {
-    /** The prop's subject. */
-    prop: string;
-
-    /** The site measured from. */
-    site: string;
-  }
-
   /**
    * One prop held by several hands while it moves on its own path (`share`).
    *
@@ -789,19 +697,7 @@ export namespace IAutoMovieMotionHumanCustody {
     end?: Instant;
   }
 
-  /** The load, the way it is moved and the handles' height (`haulLean`). */
-  export interface IHaulLean {
-    /** `drag` draws the load behind a body walking forward. */
-    way: "push" | "pull" | "drag";
-
-    /** The load's level: 45.5, 222.5 or 400.5 N of resistance. */
-    load: "light" | "moderate" | "heavy";
-
-    /** The handles' height above the floor, metres. */
-    height: number;
-  }
-
-  /** A carrier, the hands on it and what resists it (`measurePush`). */
+  /** A carrier, the hands on it and what resists it. */
   export interface IMeasurePush {
     /** The carrier's subject: a pram, trolley, sled, bed or wheelbarrow. */
     carrier: string;
@@ -854,44 +750,6 @@ export namespace IAutoMovieMotionHumanCustody {
 
     /** The hands let go, at or after `to`; they hold past the act when absent. */
     release?: Instant;
-  }
-
-  /** A stationary prop, its open-palm sites and the applied force (`press`). */
-  export interface IPress extends Omit<
-    IMeasurePush,
-    "direction" | "resistance"
-  > {
-    /** Forward pressure for a push, backward pressure for a pull. */
-    direction: "push" | "pull";
-
-    /** The horizontal force the palms apply to the prop. */
-    resistance: IAutoMovieMotionHumanCustodyPushForce;
-  }
-
-  /** An open-palm press bound to the entry's material and load. */
-  export interface IPreparedPress {
-    /** The aimed movement of the slower palm, timed by the shared phase clock. */
-    aim: IAutoMovieMotionHumanPhasesAimed;
-
-    /** Place the lean and bearings on a planted base. */
-    place<Instant extends string>(
-      props: IPressPlacement<Instant>,
-    ): IAutoMovieResult<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError, null>;
-  }
-
-  /** The planted support and the instants that bound the press. */
-  export interface IPressPlacement<Instant extends string> {
-    /** The act's clock. */
-    phases: IAutoMovieMotionHumanPhases<Instant | "start" | "end">;
-
-    /** The same stationary plant under the approach, press and return. */
-    base: IAutoMovieMotionHumanPreparedPart;
-
-    /** Both palms reach the material and begin bearing the force. */
-    start: Instant;
-
-    /** Both palms leave the material and return by the act's end. */
-    end: Instant;
   }
 
   /** A hand on a carrier's handle. */
@@ -955,7 +813,7 @@ export namespace IAutoMovieMotionHumanCustody {
     | IAutoMovieMotionHumanCustodyAimSpeed
     | IAutoMovieMotionHumanCustodyAimVelocity;
 
-  /** A juggling pattern (`measureJuggle`). */
+  /** A juggling pattern. */
   export interface IJugglePattern {
     /**
      * The pattern in vanilla siteswap, such as `3` (a three-prop cascade),
@@ -1012,26 +870,5 @@ export namespace IAutoMovieMotionHumanCustody {
 
     /** The first throw starts. */
     start: Instant;
-  }
-
-  /** A carried load and the walk it slows (`pace`). */
-  export interface IPace {
-    /** The carried load, kilograms, 0 or more. */
-    load: number;
-
-    /**
-     * The performer's unloaded walking speed, metres per second, positive.
-     *
-     * @exclusiveMinimum 0
-     */
-    speed: number;
-
-    /**
-     * The ground's grade, percent, 0 to 25; 0 when absent.
-     *
-     * @minimum 0
-     * @maximum 25
-     */
-    grade?: number;
   }
 }
