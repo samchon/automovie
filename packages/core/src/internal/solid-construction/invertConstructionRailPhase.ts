@@ -22,12 +22,16 @@ export function invertConstructionRailPhase(
   function past(clock: number): number {
     return sense * (phase(clock) - goal);
   }
+  // Which of two adjacent clocks is returned depends on the probes that
+  // rounding noise decides, so the reading carries the side alone and the
+  // search stays on bisection.
   const { low, high }: AutoMovieCoreMath.IBracketedCrossingResult =
     bracketedCrossing({
-      f: past,
-      past: (value: number): boolean => value >= 0,
+      f: (clock: number): number => (past(clock) < 0 ? 0 : 1),
+      past: (value: number): boolean => value > 0,
       low: 0,
       high: turn,
+      known: { low: 0, high: 1 },
       tolerance: turn * 2 ** -200,
     });
   return Math.abs(past(low)) <= Math.abs(past(high)) ? low : high % turn;

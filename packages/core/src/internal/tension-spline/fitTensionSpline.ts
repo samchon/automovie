@@ -36,7 +36,7 @@ export function fitTensionSpline(
       !tensionSplineAdmits(xs, ys, n, period, trial, m, scratch),
     low,
     high,
-    (high - low) * 2 ** -TENSION_BRACKET_SETTLE,
+    (high - low) * 2 ** (0.5 - TENSION_BRACKET_SETTLE),
   );
   solveTensionSecondDerivatives(xs, ys, n, period, tension, m, scratch);
   return tension;

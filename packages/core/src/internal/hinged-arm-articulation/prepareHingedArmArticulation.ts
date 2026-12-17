@@ -308,7 +308,7 @@ export function prepareHingedArmArticulation(
           (turned: number): boolean => legal(probe(from + sign * turned)),
           inside,
           reach,
-          (reach - inside) * 2 ** -SWIVEL_EDGE_BISECTIONS,
+          (reach - inside) * 2 ** (0.5 - SWIVEL_EDGE_BISECTIONS),
           "lower",
         );
         break;

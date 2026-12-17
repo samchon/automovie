@@ -61,7 +61,7 @@ export function preparePhysicalDisturbanceFollowCrossing(
         (at: number): boolean => !inside(at),
         before,
         t,
-        Math.max(Number.MIN_VALUE, (t - before) * 2 ** -48),
+        Math.max(Number.MIN_VALUE, (t - before) * 2 ** -47.5),
       );
     before = t;
   }

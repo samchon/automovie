@@ -51,7 +51,8 @@ export function rootsViewPolynomial(coefficients: readonly number[]): number[] {
       (t: number): boolean => Math.sign(value(t)) === sign,
       lo,
       hi,
-      (hi - lo) * 2 ** -60,
+      (hi - lo) * 2 ** -59.5,
+      "middle",
     );
     if (root > 0 && root < 1) roots.push(root);
   }

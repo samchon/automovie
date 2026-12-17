@@ -37,7 +37,8 @@ export function locateSweepPoint(
           (at: number): boolean => Math.sign(plane(at)) === side,
           (k - 1) / LOCATE_SWEEP_POINT_SAMPLES,
           u,
-          2 ** -LOCATE_SWEEP_POINT_BISECTIONS / LOCATE_SWEEP_POINT_SAMPLES,
+          2 ** (0.5 - LOCATE_SWEEP_POINT_BISECTIONS) / LOCATE_SWEEP_POINT_SAMPLES,
+          "middle",
         ),
       );
     }

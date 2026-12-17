@@ -107,7 +107,8 @@ export function rootsViewSinPolynomial(
         (t: number): boolean => Math.sign(value(order, t)) === sign,
         lo,
         hi,
-        (hi - lo) * 2 ** -64,
+        (hi - lo) * 2 ** -63.5,
+        "middle",
       );
       if (root > interval[0] && root < interval[1]) found.push(root);
     }

@@ -16,6 +16,7 @@ export function solveCubicOvalDiameter(
       measureCubicOvalPerimeter(diameter, fixedDiameter) < circumference,
     0,
     circumference / 2,
-    circumference * 2 ** -65,
+    circumference * 2 ** -64.5,
+    "middle",
   );
 }

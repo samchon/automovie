@@ -128,7 +128,7 @@ export function reach(
             inside,
             lo,
             hi,
-            (hi - lo) * 2 ** -HALVINGS,
+            (hi - lo) * 2 ** (0.5 - HALVINGS),
             "lower",
           )
         : 0;

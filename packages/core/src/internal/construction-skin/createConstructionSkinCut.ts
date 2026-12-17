@@ -164,7 +164,6 @@ export function createConstructionSkinCut(
     if (!initial.success) return initial;
     if (initial.value >= 0)
       return refuseGeometry("construction", `at phase ${psi} rad the skin is already inside the cut at the end that faces the band`);
-    let outside: number = initial.value;
     for (let i: number = 1; i < ordered.length; ++i) {
       const here: number = ordered[i]!;
       const end = residual(here, psi);
@@ -172,13 +171,16 @@ export function createConstructionSkinCut(
       if (end.value > 0) {
         const rising: boolean = before < here;
         const crossing = searchBracketedCrossing<IAutoMovieGeometryError>({
-          f: (u: number) => residual(u, psi),
-          past: (value: number): boolean => value > 0 === rising,
+          f: (u: number) => {
+            const read = residual(u, psi);
+            return read.success
+              ? { ...read, value: read.value > 0 === rising ? 1 : 0 }
+              : read;
+          },
+          past: (value: number): boolean => value > 0,
           low: Math.min(before, here),
           high: Math.max(before, here),
-          known: rising
-            ? { low: outside, high: end.value }
-            : { low: end.value, high: outside },
+          known: { low: 0, high: 1 },
           tolerance: Math.abs(here - before) * 2 ** -200,
         });
         return crossing.success
@@ -189,7 +191,6 @@ export function createConstructionSkinCut(
           : crossing;
       }
       before = here;
-      outside = end.value;
     }
     return refuseGeometry(
       "construction",

@@ -19,7 +19,7 @@ export function largestConstructionSplitBand(
     (band: number): boolean => constructionSplitBandMonotone(column, band),
     lo,
     hi,
-    (hi - lo) * 2 ** -40,
+    (hi - lo) * 2 ** -39.5,
     "lower",
   );
 }

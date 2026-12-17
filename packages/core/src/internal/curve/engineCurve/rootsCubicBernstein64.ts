@@ -58,7 +58,8 @@ export function rootsCubicBernstein64(q: readonly number[]): number[] {
         (t: number): boolean => Math.sign(f(t)) === sign,
         lo,
         hi,
-        (hi - lo) * 2 ** -58,
+        (hi - lo) * 2 ** -57.5,
+        "middle",
       ),
     );
   }

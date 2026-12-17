@@ -23,5 +23,5 @@ export function turned(a: number, b: number, r: number, share: number): number {
     const dy: number = (2 * w * (1 - 2 * t) * B + 2 * t * B) * D - y * D1;
     return Math.atan2(dy, dx) - Math.PI / 2 + Math.atan2(y, x) < target;
   }
-  return bracketedBisection(before, 0, 1, 2 ** -60);
+  return bracketedBisection(before, 0, 1, 2 ** -60, "middle");
 }

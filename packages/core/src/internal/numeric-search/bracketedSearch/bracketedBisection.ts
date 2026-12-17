@@ -6,15 +6,17 @@
  * may lie on either side of `high`. For the sign of a continuous function,
  * `bracketedRoot` needs fewer reads; this suits a condition with no value to
  * interpolate or one that jumps. A `tolerance` finer than the binary64 spacing
- * at the boundary stops at two adjacent values. Returns the `end` side of the
- * final bracket and throws for a nonpositive tolerance.
+ * at the boundary stops at two adjacent values. For exactly `n` halvings, ask
+ * for the first width times `2 ** (0.5 - n)`: a width rounded at `2 ** -n`
+ * itself may cost one more. Returns the `end` side of the final bracket, or its
+ * middle, and throws for a nonpositive tolerance.
  */
 export function bracketedBisection(
   holds: (x: number) => boolean,
   low: number,
   high: number,
   tolerance: number,
-  end: "lower" | "upper" = "upper",
+  end: "lower" | "middle" | "upper" = "upper",
 ): number {
   if (tolerance <= 0)
     throw new Error("A bracketed bisection needs a positive tolerance");
@@ -35,5 +37,5 @@ export function bracketedBisection(
     if (holds(mid)) lo = mid;
     else hi = mid;
   }
-  return end === "lower" ? lo : hi;
+  return end === "lower" ? lo : end === "upper" ? hi : lo / 2 + hi / 2;
 }

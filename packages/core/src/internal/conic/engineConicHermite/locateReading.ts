@@ -90,7 +90,8 @@ export function locateReading(
     (middle: number): boolean => angleAt(middle) < angle,
     -span,
     span,
-    span * 2 ** -63,
+    span * 2 ** -62.5,
+    "middle",
   );
   const reading: IAutoMovieConicHermiteField.IProjective<number> = projective(
     NUMBER,

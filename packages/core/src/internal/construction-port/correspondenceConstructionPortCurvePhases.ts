@@ -125,21 +125,21 @@ export function correspondenceConstructionPortCurvePhases(
         return point.success
           ? {
               ...point,
-              value: rim.sense * (from + wrap(angle(point.value) - from) - x),
+              value:
+                rim.sense * (from + wrap(angle(point.value) - from) - x) < 0
+                  ? 0
+                  : 1,
             }
           : point;
       },
-      past: (value: number): boolean => value >= 0,
+      past: (value: number): boolean => value > 0,
       low: (turn * j) / samples,
       high: (turn * (j + 1)) / samples,
-      known: {
-        low: rim.sense * (from - x),
-        high: rim.sense * (rim.angles[j + 1]! - x),
-      },
-      tolerance: (turn / samples) * 2 ** -48,
+      known: { low: 0, high: 1 },
+      tolerance: (turn / samples) * 2 ** -47.5,
     });
     if (!crossing.success) return crossing;
-    found.push(crossing.value.high);
+    found.push((crossing.value.low + crossing.value.high) / 2);
   }
 
   // Unwrap along the clock in the correspondence's direction.

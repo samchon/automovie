@@ -17,6 +17,7 @@ export function solveCubicOvalDiameterBySimpson(
       measureCubicOvalPerimeterBySimpson(breadthMm, diameter) < girthMm,
     0,
     girthMm / 2,
-    girthMm * 2 ** -65,
+    girthMm * 2 ** -64.5,
+    "middle",
   );
 }
