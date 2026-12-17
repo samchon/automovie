@@ -807,6 +807,7 @@ export async function renderVideoImplementation(
             height: session.subject.height,
           },
           filmSha256: attempt.source.sha256,
+          cameras: result.cameras ?? [],
           channels: result.controls ?? [],
         });
       await publishRenderAttempt({

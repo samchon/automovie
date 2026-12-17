@@ -117,6 +117,9 @@ export async function readDrawResultParts(
         : {}),
       ...(props.mouths === undefined ? {} : { mouths: props.mouths }),
       camera: props.resolved.record,
+      ...(props.filmCameras === undefined
+        ? {}
+        : { filmCameras: props.filmCameras }),
       resolved:
         call.request.parts.length === 0 &&
         call.request.hide.length === 0 &&

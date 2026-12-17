@@ -1,6 +1,7 @@
 import type { IAutoMovieProductionSoundAnalysis } from "../../production/delivery/IAutoMovieProductionSoundAnalysis";
 import type { IAutoMovieRenderedProductionSound } from "../../production/delivery/IAutoMovieRenderedProductionSound";
 import type { IAutoMovieProductionFrameRate } from "../../production/timeline/IAutoMovieProductionFrameRate";
+import type { IAutoMovieControlRecordCamera } from "../camera/IAutoMovieControlRecordCamera";
 import type { IAutoMovieDialogueLipSync } from "../capture/IAutoMovieDialogueLipSync";
 import type { IAutoMovieRenderedFrameReceipt } from "../capture/IAutoMovieRenderedFrameReceipt";
 import type { IAutoMovieInspectionDiagnostics } from "../inspection/IAutoMovieInspectionDiagnostics";
@@ -44,6 +45,12 @@ export interface IAutoMovieDrawnVideoResult {
    * request order, with each frame file's digest; absent when none was asked.
    */
   controls?: IAutoMovieControlRecord.IChannel[];
+
+  /**
+   * The cameras of every frame in index order, present exactly when `controls`
+   * is.
+   */
+  cameras?: IAutoMovieControlRecordCamera[];
 }
 
 /** Companion types of the drawn video's result. */

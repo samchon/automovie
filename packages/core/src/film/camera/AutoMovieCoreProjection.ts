@@ -4,9 +4,11 @@ import {
   IAutoMoviePoseKeypoint,
   IAutoMovieVector3,
   type IAutoMovieDeliveryCropNdc,
+  type IAutoMovieInspectionCamera,
   type IAutoMovieIntersectsPerspectiveFrustumBox,
   type IAutoMovieIntersectsPerspectiveFrustumSegment,
   type IAutoMovieIntersectsPerspectiveFrustumSphere,
+  type IAutoMoviePinholeCamera,
   type IAutoMovieProjectToNdc,
   type IAutoMovieResolvePoseKeypoints,
   type IAutoMovieResolvedBones,
@@ -23,6 +25,7 @@ import { preparePerspectiveFrustumSphere as preparePerspectiveFrustumSphereImple
 import { preparePoseKeypointCamera as preparePoseKeypointCameraImplementation } from "../../internal/camera-projection/preparePoseKeypointCamera";
 import { prepareScenePoseKeypoints as prepareScenePoseKeypointsImplementation } from "../../internal/camera-projection/prepareScenePoseKeypoints";
 import { projectToNdc as projectToNdcImplementation } from "../../internal/camera-projection/projectToNdc";
+import { readPinholeCamera as readPinholeCameraImplementation } from "../../internal/camera-projection/readPinholeCamera";
 import { resolveDeliveryCrop } from "../../internal/camera-projection/resolveDeliveryCrop";
 import { resolvePoseKeypoints as resolvePoseKeypointsImplementation } from "../../internal/camera-projection/resolvePoseKeypoints";
 import type { AutoMovieCoreDefaultKeypointBones } from "../composition/AutoMovieCoreDefaultKeypointBones";
@@ -159,6 +162,24 @@ export namespace AutoMovieCoreProjection {
     crop: IAutoMovieDeliveryCrop | undefined,
   ): IAutoMovieDeliveryCrop {
     return resolveDeliveryCrop(crop);
+  }
+
+  /**
+   * Restate an applied WebGL projection as a pinhole camera in the OpenCV and
+   * COLMAP convention.
+   *
+   * The matrices already hold the delivery crop and zoom, so the intrinsics
+   * hold them too.
+   *
+   * @param projection The raster and the applied column-major matrices.
+   * @returns The intrinsics in pixels and the world-to-camera pose in metres.
+   * @throws {RangeError} When the projection is orthographic or skewed, or the
+   *   view is not rigid.
+   */
+  export function readPinholeCamera(
+    projection: IAutoMovieInspectionCamera.IProjectionIdentity,
+  ): IAutoMoviePinholeCamera {
+    return readPinholeCameraImplementation(projection);
   }
 
   /**

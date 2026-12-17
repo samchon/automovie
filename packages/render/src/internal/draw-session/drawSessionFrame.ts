@@ -72,6 +72,9 @@ export async function drawSessionFrame(
           ...(result.semanticMask === undefined
             ? {}
             : { semanticMask: result.semanticMask }),
+          ...(result.filmCameras === undefined
+            ? {}
+            : { filmCameras: result.filmCameras }),
           ...(result.mouths === undefined ? {} : { mouths: result.mouths }),
         };
       },

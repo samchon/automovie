@@ -14,6 +14,8 @@ Choose the lightest control the receiver supports that preserves the cue. Use tr
 
 ## Align the controls
 
-<!-- @reference Production diffusion requests and image conditioning. -->
+<!-- @reference Production diffusion requests and image conditioning. `IAutoMovieControlRecordCamera` and `IAutoMoviePinholeCamera` in `@automovie/interface`. -->
 
 Render each control with the hint's camera, crop, frame range and rate. Check the receiver's units, depth direction and mask polarity. Overlay the first frame, decisive contact and last frame on the hint before submitting the interval.
+
+If the receiver takes a camera path, read it from `cameras` in the render's `controls/record.json`. Each frame gives the `guide` camera that drew its controls as COLMAP `PINHOLE` intrinsics and a world-to-camera pose on OpenCV axes.

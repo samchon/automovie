@@ -2,6 +2,7 @@ import type { AutoMovieInspectionShade } from "../inspection/AutoMovieInspection
 import type { IAutoMovieInspectionDiagnostics } from "../inspection/IAutoMovieInspectionDiagnostics";
 import type { IAutoMovieRasterImage } from "../scene/IAutoMovieRasterImage";
 import type { IAutoMovieSemanticMask } from "../scene/IAutoMovieSemanticMask";
+import type { IAutoMovieDrawnFilmCameras } from "./IAutoMovieDrawnFilmCameras";
 import type { IAutoMovieDrawnMouth } from "./IAutoMovieDrawnMouth";
 
 /**
@@ -17,6 +18,12 @@ export interface IAutoMovieDrawnPass {
 
   /** The draw page's findings and coverage from this sample, when supplied. */
   diagnostics?: IAutoMovieInspectionDiagnostics;
+
+  /**
+   * The cameras of a delivered beauty picture, one per composited layer;
+   * absent from every other pass.
+   */
+  filmCameras?: IAutoMovieDrawnFilmCameras;
 
   /**
    * For the `mask` pass only: the semantic palette the page painted with, or

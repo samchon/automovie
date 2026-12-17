@@ -2,6 +2,7 @@ import { AutoMovieCoreFrameClock } from "@automovie/core";
 import type {
   AutoMovieGuidePass,
   IAutoMovieConstraintError,
+  IAutoMovieControlRecordCamera,
   IAutoMovieDeliveredCutEntry,
   IAutoMovieDialogueMouthTrack,
   IAutoMovieDrawnMouth,
@@ -22,6 +23,7 @@ import type { IControlChannelWriter } from "../delivery-verification/IControlCha
 import { createControlChannelWriter } from "../delivery-verification/createControlChannelWriter";
 import { finishControlChannels } from "../delivery-verification/finishControlChannels";
 import { planDeliveredCut } from "../delivery-verification/planDeliveredCut";
+import { recordControlCamera } from "../delivery-verification/recordControlCamera";
 import { writeControlChannelFrame } from "../delivery-verification/writeControlChannelFrame";
 import { reduceInspectionEpisodes } from "../diagnostic-overlays/reduceInspectionEpisodes";
 import { admitFilmDialogue } from "../dialogue-audio/admitFilmDialogue";
@@ -283,6 +285,7 @@ export async function renderDrawnVideo(
   // Every frame of the clock, drawn and streamed (or written) in order.
   const frames: IRenderDrawnVideoFrame[] = [];
   const packets: IAutoMovieInspectionDiagnostics[] = [];
+  const cameras: IAutoMovieControlRecordCamera[] = [];
   const mouths: (IAutoMovieDrawnMouth[] | undefined)[] = [];
   // Set once a requested frame is refused: the run fails when the loop reaches
   // that frame, so no later frame is asked for.
@@ -346,6 +349,10 @@ export async function renderDrawnVideo(
         drawing.push(draw(index + DRAWN_AHEAD));
       const { picture, diagnostics }: IAutoMovieDrawnPass = pictures[0]!;
       mouths.push(pictures[0]!.mouths);
+      if (channels !== undefined)
+        cameras.push(
+          recordControlCamera(index, seconds, pictures[0]!.filmCameras),
+        );
       if (diagnostics !== undefined) {
         const { time } = diagnostics;
         if (
@@ -488,7 +495,7 @@ export async function renderDrawnVideo(
         };
   const drawn: Pick<
     IAutoMovieDrawnVideoResult,
-    "frames" | "diagnostics" | "sound" | "cut" | "controls"
+    "frames" | "diagnostics" | "sound" | "cut" | "controls" | "cameras"
   > = {
     frames,
     ...(diagnostics === undefined ? {} : { diagnostics }),
@@ -496,7 +503,7 @@ export async function renderDrawnVideo(
     ...(cut === undefined ? {} : { cut }),
     ...(channels === undefined
       ? {}
-      : { controls: finishControlChannels(channels) }),
+      : { controls: finishControlChannels(channels), cameras }),
   };
   const value: IAutoMovieDrawnVideoResult = { ...drawn, args, frameRate };
   try {

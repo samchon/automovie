@@ -1,5 +1,6 @@
 import type {
   IAutoMovieDrawCall,
+  IAutoMovieDrawnFilmCameras,
   IAutoMovieDrawnMouth,
   IAutoMovieInspectionDiagnostics,
   IAutoMovieInspectionLegendEntry,
@@ -84,6 +85,11 @@ export interface IReadDrawResultProps extends IInstanceInspection {
    * The mouths read for the drawn second, if the subject speaks.
    */
   mouths: IAutoMovieDrawnMouth[] | undefined;
+
+  /**
+   * The cameras of a delivered beauty picture, if this is one.
+   */
+  filmCameras: IAutoMovieDrawnFilmCameras | undefined;
 
   /**
    * Optional reusable `gl.readPixels` scratch buffer (`width * height * 4`).

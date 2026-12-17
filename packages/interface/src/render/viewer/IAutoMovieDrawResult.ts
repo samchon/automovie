@@ -7,6 +7,7 @@ import type { IAutoMovieInspectionPick } from "../inspection/IAutoMovieInspectio
 import type { IAutoMovieInspectionTrail } from "../inspection/IAutoMovieInspectionTrail";
 import type { IAutoMovieRasterLabel } from "../scene/IAutoMovieRasterLabel";
 import type { IAutoMovieSemanticMask } from "../scene/IAutoMovieSemanticMask";
+import type { IAutoMovieDrawnFilmCameras } from "./IAutoMovieDrawnFilmCameras";
 import type { IAutoMovieDrawnMouth } from "./IAutoMovieDrawnMouth";
 
 /**
@@ -47,6 +48,12 @@ export interface IAutoMovieDrawResult {
 
   /** The camera the view resolved to. */
   camera: IAutoMovieInspectionCamera;
+
+  /**
+   * The cameras of a delivered beauty picture, one per composited layer;
+   * absent from every other picture.
+   */
+  filmCameras?: IAutoMovieDrawnFilmCameras;
 
   /**
    * What each pattern of the call's request and view resolved to among the

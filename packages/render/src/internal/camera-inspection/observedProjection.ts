@@ -5,7 +5,7 @@ import type { AutoMovieRenderInspectionCamera } from "../../scene/inspection/Aut
 
 /** Use the applied camera matrices so window offsets and zoom survive the summary. */
 export function observedProjection(
-  camera: THREE.PerspectiveCamera | THREE.OrthographicCamera,
+  camera: THREE.Camera,
   {
     width,
     height,

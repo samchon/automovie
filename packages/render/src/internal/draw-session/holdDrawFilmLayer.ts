@@ -12,7 +12,8 @@ import { sampleDrawFilmLayer } from "./sampleDrawFilmLayer";
 /**
  * Place, draw and hold one layer drawn before the shown one: a plate under the
  * `graphics` render mode, applied after the layer's feeds were drawn, or a
- * beauty layer with its samples.
+ * beauty layer with its samples. Then tell `held` the camera it was drawn
+ * through.
  */
 export async function holdDrawFilmLayer<
   TRenderer extends AutoMovieRenderDrawFilm.IRenderer = THREE.WebGLRenderer,
@@ -22,8 +23,10 @@ export async function holdDrawFilmLayer<
 ): Promise<void> {
   props.restore();
   props.configureRaster();
+  let camera: THREE.Camera;
   if (props.shade === "graphics") {
     await placeDrawFilmLayer(props, drawing.layer)(props.seconds);
+    camera = props.camera(props.seconds);
 
     // The plate's holdouts apply after the layer's feeds were drawn.
     const mode: IAutoMovieRenderModeHandle = applyRenderMode(
@@ -31,7 +34,7 @@ export async function holdDrawFilmLayer<
       "graphics",
     );
     try {
-      renderDrawFilmLayer(props, props.camera(props.seconds), undefined);
+      renderDrawFilmLayer(props, camera, undefined);
     } finally {
       mode.restore();
     }
@@ -39,7 +42,9 @@ export async function holdDrawFilmLayer<
     const sampled: IAutoMovieFilmOptics | undefined =
       await sampleDrawFilmLayer(props, drawing.layer);
     props.configureRaster();
-    renderDrawFilmLayer(props, props.camera(props.seconds), sampled);
+    camera = props.camera(props.seconds);
+    renderDrawFilmLayer(props, camera, sampled);
   }
   props.beauty.hold(drawing.slot);
+  props.held?.(camera);
 }

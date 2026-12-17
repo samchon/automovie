@@ -1,4 +1,5 @@
 import type { AutoMovieGuidePass } from "../../cinematics/AutoMovieGuidePass";
+import type { IAutoMovieControlRecordCamera } from "../camera/IAutoMovieControlRecordCamera";
 import type { IAutoMovieControlRecordDepthLinear } from "../camera/IAutoMovieControlRecordDepthLinear";
 import type { IAutoMovieControlRecordDepthRelativeInverse } from "../camera/IAutoMovieControlRecordDepthRelativeInverse";
 import type { IAutoMovieControlRecordNormalCamera } from "../camera/IAutoMovieControlRecordNormalCamera";
@@ -13,8 +14,9 @@ import type { IAutoMovieControlRecordPoseSegments } from "./IAutoMovieControlRec
 
 /**
  * The record `automovie render --passes` writes as `controls/record.json`
- * beside a film's control frames: which film and attempt drew them, each
- * channel's convention, and the SHA-256 of every frame file.
+ * beside a film's control frames: which film and attempt drew them, the cameras
+ * of every frame, each channel's convention, and the SHA-256 of every frame
+ * file.
  *
  * A generation request names this one file as its conditioning input, and the
  * media manifest records its SHA-256; that digest seals every frame digest
@@ -49,6 +51,9 @@ export interface IAutoMovieControlRecord {
    * `source.sha256`.
    */
   filmSha256: string;
+
+  /** One entry per output frame, in index order, at the clock's raster. */
+  cameras: IAutoMovieControlRecordCamera[];
 
   /** One entry per requested pass, in request order. */
   channels: IAutoMovieControlRecord.IChannel[];

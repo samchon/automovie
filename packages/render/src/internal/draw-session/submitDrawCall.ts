@@ -1,6 +1,8 @@
 import type {
   IAutoMovieConstraintError,
   IAutoMovieDrawCall,
+  IAutoMovieDrawnFilmCameras,
+  IAutoMovieInspectionCamera,
   IAutoMovieInspectionDiagnostics,
   IAutoMovieInspectionLegendEntry,
   IAutoMovieInspectionTrail,
@@ -13,6 +15,7 @@ import type { AutoMovieRenderInspectionCamera } from "../../scene/inspection/Aut
 import type { IAutoMovieRenderInspectionHandle } from "../../scene/inspection/IAutoMovieRenderInspectionHandle";
 import type { AutoMovieRenderFilmAlpha } from "../../scene/lighting/AutoMovieRenderFilmAlpha";
 import type { IAutoMovieRenderViewerSubjectBounds } from "../../scene/viewer/IAutoMovieRenderViewerSubjectBounds";
+import { observedProjection } from "../camera-inspection/observedProjection";
 import { resolveInspectionCameraView } from "../camera-inspection/resolveInspectionCameraView";
 import { appendInspectionMarkFindings } from "../diagnostic-overlays/appendInspectionMarkFindings";
 import { renderWithInspectionDiagnostics } from "../diagnostic-overlays/renderWithInspectionDiagnostics";
@@ -32,6 +35,7 @@ import { isPlainBeautyRequest } from "./isPlainBeautyRequest";
 import { prepareDrawFilm } from "./prepareDrawFilm";
 import { readDrawPlacementMouths } from "./readDrawPlacementMouths";
 import { readDrawResultParts } from "./readDrawResultParts";
+import { readDrawnFilmCameras } from "./readDrawnFilmCameras";
 import { readFramePicks } from "./readFramePicks";
 import { restoreDrawPlacement } from "./restoreDrawPlacement";
 import { updateInspectionTransforms } from "./updateInspectionTransforms";
@@ -111,6 +115,11 @@ export async function submitDrawCall(
 
   // 3. The picture's plan.
   const delivery: boolean = call.inspectionDiagnostics === "delivery";
+  const recordsCameras: boolean = delivery && shade === "beauty";
+  const held: (
+    | IAutoMovieInspectionCamera.IProjectionIdentity
+    | undefined
+  )[] = [];
   const picture: IDrawFilm = createDrawFilm({
     ...{ name: loaded.name, scene, renderer, shade, width, height },
     beauty: port,
@@ -121,6 +130,13 @@ export async function submitDrawCall(
       (shade === "beauty" || shade === "graphics") &&
       (delivery || isPlainBeautyRequest({ ...call.request, shade: "beauty" })),
     camera: cameraAt,
+    ...(recordsCameras
+      ? {
+          held: (camera: THREE.Camera): void => {
+            held.push(observedProjection(camera, call));
+          },
+        }
+      : {}),
     configureRaster: (): void =>
       configureRaster(scene.beforeDraw !== undefined),
     restore: (): void => restoreDrawPlacement(placement),
@@ -214,6 +230,16 @@ export async function submitDrawCall(
 
   // 6. Queue the readback before the task ends; the metadata reads the scene
   // now, while the transfer completes after the next call may have begun.
+  const filmCameras: IAutoMovieDrawnFilmCameras | undefined =
+    recordsCameras
+      ? readDrawnFilmCameras(
+          picture,
+          scene.cut,
+          call.seconds,
+          resolved.record.projectionIdentity,
+          held,
+        )
+      : undefined;
   const packedBuffer: Uint8Array | undefined = loaded.packedBuffers.pop();
   const parts: Promise<IReadDrawResultParts> = readDrawResultParts({
     ...{ renderer, call, width, height, factor, handle, diagnosticLegend },
@@ -225,6 +251,7 @@ export async function submitDrawCall(
     ...(frame?.instanceInspection === undefined ? {} : { instanceInspection: frame.instanceInspection }),
     motionTrails,
     mouths: readDrawPlacementMouths(placement),
+    filmCameras,
     ...(loaded.readBuffer === undefined
       ? {}
       : { readBuffer: loaded.readBuffer }),

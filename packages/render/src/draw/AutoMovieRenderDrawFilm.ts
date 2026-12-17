@@ -194,6 +194,12 @@ export namespace AutoMovieRenderDrawFilm {
     /** The drawing camera at an output second, after its placement. */
     camera: (seconds: number) => THREE.Camera;
 
+    /**
+     * Told the camera of every layer held before the shown one, in composition
+     * order, before the next placement moves that camera.
+     */
+    held?: (camera: THREE.Camera) => void;
+
     /** Size the canvas to the drawn raster and set its clear alpha. */
     configureRaster: () => void;
 
