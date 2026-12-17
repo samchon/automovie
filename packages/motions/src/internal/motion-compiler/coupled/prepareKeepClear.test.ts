@@ -169,6 +169,37 @@ describe("prepareKeepClear", async () => {
       );
   });
 
+  test("an opening whose height is negative or no number is refused", () => {
+    const context: IAutoMovieMotionHumanActionContext = motionActionContext(
+      bodies[0]!,
+      {},
+    );
+    for (const height of [-0.01, NaN, Infinity])
+      assert.equal(
+        readMotionFinding(
+          prepareKeepClear(
+            context,
+            clock(context),
+            {
+              ...under(2),
+              obstacle: {
+                type: "opening",
+                opening: {
+                  id: "door",
+                  at: { x: 0, y: 0, z: 0 },
+                  across: { x: 1, y: 0, z: 0 },
+                  width: 1,
+                  height,
+                },
+              },
+            },
+            "operands[3]",
+          ),
+        ).axis,
+        "operands[3].props.obstacle.opening.height",
+      );
+  });
+
   test("a bar across the forehead is passed without a touch", () => {
     const body: IAutoMovieMotionHumanBody = bodies[0]!;
     const head: IAutoMovieVector3 = place(
