@@ -2,7 +2,6 @@ export * from "./AutoMovieCoreGarmentBudget";
 export * from "./AutoMovieCoreGarmentCompiler";
 export * from "./AutoMovieCoreGarmentContact";
 export * from "./AutoMovieCoreGarmentCoverage";
-export * from "./AutoMovieCoreGarmentEquilibrium";
 export * from "./AutoMovieCoreGarmentFabric";
 export * from "./AutoMovieCoreGarmentLayers";
 export * from "./AutoMovieCoreGarmentRetention";

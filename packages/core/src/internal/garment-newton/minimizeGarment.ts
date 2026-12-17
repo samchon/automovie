@@ -2,6 +2,7 @@ import type { AutoMovieCoreGarmentFabric as Fabric } from "../../garment/AutoMov
 import type { IGarmentContacts } from "../garment-barrier/IGarmentContacts";
 import type { IGarmentPair } from "../garment-barrier/IGarmentPair";
 import { prepareGarmentBarrier } from "../garment-barrier/prepareGarmentBarrier";
+import type { IGarmentLevel } from "./IGarmentLevel";
 import { prepareGarmentSystem } from "./prepareGarmentSystem";
 import { stiffenGarmentBarrier } from "./stiffenGarmentBarrier";
 
@@ -10,8 +11,17 @@ const INTERVAL: number = 0.04;
 /** Root mean square Newton speed in m/s that ends a step, the driver's `PNTol`. */
 const TOLERANCE: number = 1e-3;
 
+/** GarmentCode's `attachment_stiffness` in N/m. */
+const ATTACHMENT: number = 1000;
+/** Steps in the ten weightless frames at 60 per second, its `zero_gravity_steps`. */
+const WEIGHTLESS: number = Math.ceil(10 / 60 / INTERVAL);
+/** Travel in metres between frames, summed over the axes, its `static_threshold`. */
+const STATIC: number = 3e-4;
+/** Share of the particles that may travel further, its `non_static_percent`. */
+const RESTLESS: number = 0.015;
+
 /**
- * Let a held cloth come to rest under its weight, fabric and contacts by
+ * Let a cloth come to rest under its weight, fabric, supports and contacts by
  * implicit Euler steps that each start without velocity.
  *
  * Codim-IPC 9c6cbe3a (Apache-2.0), `Library/FEM/Shell/IMPLICIT_EULER.h`,
@@ -30,6 +40,12 @@ const TOLERANCE: number = 1e-3;
  * The cloth is at rest once no free particle's static residual force
  * accelerates its mass beyond `acceleration`.
  *
+ * With `levels`, follow GarmentCode d449629979 (MIT),
+ * `pygarment/meshgen/garment.py`, and `assets/Sim_props/default_sim_props.yaml`:
+ * springs draw particles to horizontal planes (`_add_attachment_labels`), the
+ * weight starts after the first steps (`update`), and the cloth is also at rest
+ * once few particles still travel in a step (`is_static`).
+ *
  * Positions start in `contacts.positions` and end there.
  */
 export function minimizeGarment(props: {
@@ -43,6 +59,8 @@ export function minimizeGarment(props: {
   acceleration: number;
   /** Maximum Euler steps, and Newton steps in each. */
   steps: number;
+  /** Planes of a garment just sewn, or none for a cloth at its place. */
+  levels?: readonly IGarmentLevel[];
 }): {
   steps: number;
   acceleration: number;
@@ -50,7 +68,7 @@ export function minimizeGarment(props: {
   linear: number | null;
   settled: boolean;
 } {
-  const { potential, contacts, masses, held, weight, activation, offset, steps } = props;
+  const { potential, contacts, masses, held, weight, activation, offset, steps, levels } = props;
   const count: number = masses.length;
   const size: number = 3 * count;
   const square: number = INTERVAL * INTERVAL;
@@ -60,6 +78,7 @@ export function minimizeGarment(props: {
   const system = prepareGarmentSystem(count, held);
   /** Where inertia and weight alone would take each particle. */
   const free: Float64Array = new Float64Array(size);
+  const begin: Float64Array = new Float64Array(size);
   const before: Float64Array = new Float64Array(size);
   const elastic: Float64Array = new Float64Array(size);
   const contact: Float64Array = new Float64Array(size);
@@ -78,6 +97,8 @@ export function minimizeGarment(props: {
     for (let i: number = held; i < count; ++i)
       sum += masses[i]! / 2 * ((x[3 * i]! - free[3 * i]!) ** 2 +
         (x[3 * i + 1]! - free[3 * i + 1]!) ** 2 + (x[3 * i + 2]! - free[3 * i + 2]!) ** 2);
+    for (const { particle, height } of levels ?? [])
+      sum += square * ATTACHMENT / 2 * (x[3 * particle + 1]! - height) ** 2;
     return sum;
   }
   /** Total energy at the current pose, or null outside the admitted domain. */
@@ -104,14 +125,20 @@ export function minimizeGarment(props: {
       inertia[0] = inertia[4] = inertia[8] = masses[i]!;
       system.add(i, i, inertia);
     }
+    inertia.fill(0);
+    inertia[4] = square * ATTACHMENT;
+    for (const { particle } of levels ?? []) system.add(particle, particle, inertia);
     return potential.tangent(x, pull) &&
       barrier.differentiate(pairs, contacts.positions, (): void => {}, press)
       ? system.solve(direction) : null;
   }
 
   for (let step: number = 0; step < steps; ++step) {
+    const weightless: boolean = levels !== undefined && step < WEIGHTLESS;
+    begin.set(x);
     free.set(x);
-    for (let i: number = held; i < count; ++i) free[3 * i + 1]! -= square * weight;
+    if (!weightless)
+      for (let i: number = held; i < count; ++i) free[3 * i + 1]! -= square * weight;
     let energy: number = stiffness ? total() ?? NaN : NaN;
     let descend: boolean = false;
     let last: { pairs: IGarmentPair[]; slacks: Float64Array } | undefined;
@@ -130,6 +157,8 @@ export function minimizeGarment(props: {
       for (let i: number = 0; i < size; ++i)
         gradient[i] = i < 3 * held ? 0
           : square * elastic[i]! + masses[Math.floor(i / 3)]! * (x[i]! - free[i]!);
+      for (const { particle, height } of levels ?? [])
+        gradient[3 * particle + 1]! += square * ATTACHMENT * (x[3 * particle + 1]! - height);
       if (!stiffness) {
         stiffness = stiffenGarmentBarrier({ positions: x, masses, activation, offset,
           elastic: gradient.subarray(3 * held), contact: contact.subarray(3 * held) });
@@ -142,7 +171,7 @@ export function minimizeGarment(props: {
         for (let i: number = held; i < count; ++i)
           peak = Math.max(peak, Math.hypot(
             gradient[3 * i]!, gradient[3 * i + 1]!, gradient[3 * i + 2]!) / (square * masses[i]!));
-        if (peak <= props.acceleration)
+        if (!weightless && peak <= props.acceleration)
           return { steps: step, acceleration: peak, linear, settled: true };
       }
       for (let i: number = 0; i < size; ++i) direction[i] = -gradient[i]!;
@@ -195,6 +224,13 @@ export function minimizeGarment(props: {
       } else descend = false;
       if (done) break;
     }
+    if (!levels || weightless) continue;
+    let moving: number = 0;
+    for (let i: number = 0; i < size; i += 3)
+      if (Math.abs(x[i]! - begin[i]!) + Math.abs(x[i + 1]! - begin[i + 1]!) +
+          Math.abs(x[i + 2]! - begin[i + 2]!) > STATIC) ++moving;
+    if (moving <= RESTLESS * count)
+      return { steps: step + 1, acceleration: peak, linear, settled: true };
   }
   return { steps, acceleration: peak, linear, settled: false };
 }
