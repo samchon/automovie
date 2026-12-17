@@ -1,4 +1,3 @@
-import { nclose } from "@automovie/config";
 import { AutoMovieMotionHumanVerdicts } from "@automovie/motions";
 import assert from "node:assert/strict";
 
@@ -27,7 +26,7 @@ export const checkMeeting: checkSceneTakes.IReader = {
       });
     });
     for (const [index, time] of friends[0]!.entries())
-      assert.ok(nclose(time, friends[1]![index]!), "the two hands arrive together");
+      assert.ok(Math.abs(time - friends[1]![index]!) <= 1e-6, "the two hands arrive together");
     // Cal's forearm can cross the torso between half-frame samples while
     // lifting the phone. Read the greeting down to quarter frames.
     for (const hz of [SCENE_FPS, FILM_FPS, 2 * FILM_FPS, 4 * FILM_FPS]) {
