@@ -45,6 +45,47 @@ function sheet(): { topology: IAutoMovieGarmentTopology; potential: Fabric.IPote
   return { topology, potential: prepared.value.potential() };
 }
 
+/**
+ * Stitch the facing corners of two triangles 0.05 apart, with an optional wall
+ * between them, and return how far apart the corners end.
+ */
+function stitch(wall: boolean, acceleration: number): { result: ReturnType<typeof minimizeGarment>; gap: number } {
+  const flat: IAutoMovieVector2[] = [1, -1].flatMap((side) => [
+    { x: side * 0.025, y: 0 }, { x: side * 0.125, y: -side * 0.05 }, { x: side * 0.125, y: side * 0.05 },
+  ]);
+  const pattern: IAutoMovieGarmentPattern = { panels: [{ id: "sheet", grain: { x: 1, y: 0 }, edges: [] }] };
+  const topology: IAutoMovieGarmentTopology = {
+    flat, indices: [0, 1, 2, 3, 4, 5], masses: flat.map(() => fabric.density * 0.005 / 3),
+    panels: flat.map(() => "sheet"), particles: flat.map((_, i) => i), seams: [], rims: [],
+  };
+  const prepared = Fabric.prepare(topology, pattern, fabric);
+  assert.ok(prepared.success, JSON.stringify(prepared));
+  const contacts = prepareGarmentContacts({
+    count: 6, held: 0, indices: topology.indices, thickness: fabric.thickness, activation: 1e-3,
+    sewn: [0, 1, 2, 0, 3, 4],
+    rest: (a, b) => Math.hypot(flat[a]!.x - flat[b]!.x, flat[a]!.y - flat[b]!.y),
+    obstacles: wall
+      ? [{ clearance: 0.002, positions: [0, -1, -1, 0, 1, -1, 0, 0, 1], indices: [0, 1, 2] }]
+      : [],
+  });
+  contacts.positions.set(flat.flatMap(({ x, y }) => [x, 0, y]));
+  const result = minimizeGarment({
+    potential: prepared.value.potential(), contacts, masses: topology.masses, held: 0, weight: 0,
+    activation: 1e-3, offset: 0.002, acceleration, steps: 900, levels: [], stitches: [[0, 3]],
+    close: (positions): Float64Array => {
+      const joined: Float64Array = positions.slice();
+      for (let k: number = 0; k < 3; ++k) {
+        const mean: number = (positions[k]! + positions[9 + k]!) / 2;
+        joined.set([mean], k);
+        joined.set([mean], 9 + k);
+      }
+      return joined;
+    },
+  });
+  const { positions: p } = contacts;
+  return { result, gap: Math.hypot(p[0]! - p[9]!, p[1]! - p[10]!, p[2]! - p[11]!) };
+}
+
 /** Let the strip fall from level onto an optional ledge and return its load on the hand. */
 function hang(ledge: boolean): { result: ReturnType<typeof minimizeGarment>; contacts: IGarmentContacts; load: number } {
   const { topology, potential } = sheet();
@@ -156,5 +197,17 @@ describe("garmentNewton", () => {
     for (let i: number = 0; i < size; i += 3)
       if (held.contacts.positions[i]! > 0.15 && held.contacts.positions[i]! < 0.25)
         assert.ok(held.contacts.positions[i + 1]! > -0.02 + 0.002);
+  });
+
+  it("joins stitched corners exactly, and reports a seam that a wall keeps open", () => {
+    // An infinite limit on the residual calls any pose at rest, but closes no seam.
+    for (const acceleration of [0, Infinity]) {
+      const met = stitch(false, acceleration);
+      assert.ok(met.result.settled && met.result.closed, JSON.stringify(met.result));
+      assert.equal(met.gap, 0);
+      const apart = stitch(true, acceleration);
+      assert.ok(apart.result.settled && !apart.result.closed, JSON.stringify(apart.result));
+      assert.ok(apart.gap > 2 * 0.002 && apart.gap < 2 * 0.003, `${apart.gap}`);
+    }
   });
 });

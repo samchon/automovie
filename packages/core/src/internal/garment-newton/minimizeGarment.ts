@@ -11,6 +11,18 @@ const INTERVAL: number = 0.04;
 /** Root mean square Newton speed in m/s that ends a step, the driver's `PNTol`. */
 const TOLERANCE: number = 1e-3;
 
+/** The `k_stitch` of Codim-IPC's garment project in N/m. */
+const STITCH: number = 1000;
+
+/** First penalty that draws nodes to a constraint, in multiples of their inertia, `DBCStiff`. */
+const JOIN: number = 1e6;
+/** The penalty doubles while it lies below this. */
+const JOIN_LIMIT: number = 1e8;
+/** Share of the way to a constraint at which it counts as met, `progress`. */
+const JOINED: number = 0.99;
+/** Change of that share over a Newton step below which the way is blocked, `stopMDBC`. */
+const STALLED: number = 0.001;
+
 /** GarmentCode's `attachment_stiffness` in N/m. */
 const ATTACHMENT: number = 1000;
 /** Steps in the ten weightless frames at 60 per second, its `zero_gravity_steps`. */
@@ -46,6 +58,18 @@ const RESTLESS: number = 0.015;
  * weight starts after the first steps (`update`), and the cloth is also at rest
  * once few particles still travel in a step (`is_static`).
  *
+ * With `stitches`, draw the copies of each sewn vertex together, as
+ * `Library/FEM/Shell/STITCH.h`, `Compute_Stitch_Energy`, its gradient and its
+ * Hessian do. The source ties a vertex to a point of an edge, ours to the vertex
+ * at the same station of the other cut line. The source leaves its seams on these
+ * springs. Ours become one vertex, so the copies then move to `close` as
+ * `IMPLICIT_EULER.h` moves nodes to a constraint. Each step first tries the whole
+ * way at once. If a contact lies in it, the step draws them together by a
+ * penalty per mass, doubled whenever it comes near its tolerance while less than
+ * 99 % of the way is done, until three Newton steps past the thirtieth close no
+ * more. Two copies at their common centre of mass leave half
+ * their reduced mass times the squared gap.
+ *
  * Positions start in `contacts.positions` and end there.
  */
 export function minimizeGarment(props: {
@@ -61,14 +85,20 @@ export function minimizeGarment(props: {
   steps: number;
   /** Planes of a garment just sewn, or none for a cloth at its place. */
   levels?: readonly IGarmentLevel[];
+  /** Pairs of particles that open seams draw together, none of them held. */
+  stitches?: readonly (readonly [number, number])[];
+  /** Where the particles of a pose stand once the stitches have joined them. */
+  close?: (positions: Float64Array) => Float64Array;
 }): {
   steps: number;
   acceleration: number;
   /** Residual of the last linear solve relative to its right side, or null when its tangent was not positive definite. */
   linear: number | null;
   settled: boolean;
+  /** Whether no seam is open. Contact can keep stitched copies from meeting. */
+  closed: boolean;
 } {
-  const { potential, contacts, masses, held, weight, activation, offset, steps, levels } = props;
+  const { potential, contacts, masses, held, weight, activation, offset, steps, levels, stitches = [] } = props;
   const count: number = masses.length;
   const size: number = 3 * count;
   const square: number = INTERVAL * INTERVAL;
@@ -88,6 +118,30 @@ export function minimizeGarment(props: {
   let stiffness: { value: number; limit: number } | undefined;
   let peak: number = Infinity;
   let linear: number | null = 0;
+  const ties: readonly number[] = stitches.map(([a, b]) =>
+    masses[a]! * masses[b]! / (masses[a]! + masses[b]!));
+  /** The penalty of a step that joins the copies, and their gap at its start. */
+  let join: { penalty: number; gap: number } | undefined;
+  /** Join the copies at once, unless a contact lies in their way. */
+  function meet(): boolean {
+    const target: Float64Array = props.close!(x);
+    for (let i: number = 0; i < size; ++i) direction[i] = target[i]! - x[i]!;
+    if (contacts.advance(1) < 1) return false;
+    x.set(target);
+    return true;
+  }
+
+  /** Stiffness of one stitch in this step's energy. */
+  function tie(at: number): number {
+    return join ? join.penalty * ties[at]! : square * STITCH;
+  }
+  /** Root of the summed squared gaps of the stitches. */
+  function gap(): number {
+    let sum: number = 0;
+    for (const [a, b] of stitches)
+      for (let k: number = 0; k < 3; ++k) sum += (x[3 * a + k]! - x[3 * b + k]!) ** 2;
+    return Math.sqrt(sum);
+  }
 
   /** Inertial and elastic energy at the current pose, or null once a face collapses. */
   function store(): number | null {
@@ -99,6 +153,9 @@ export function minimizeGarment(props: {
         (x[3 * i + 1]! - free[3 * i + 1]!) ** 2 + (x[3 * i + 2]! - free[3 * i + 2]!) ** 2);
     for (const { particle, height } of levels ?? [])
       sum += square * ATTACHMENT / 2 * (x[3 * particle + 1]! - height) ** 2;
+    for (const [i, [a, b]] of stitches.entries())
+      for (let k: number = 0; k < 3; ++k)
+        sum += tie(i) / 2 * (x[3 * a + k]! - x[3 * b + k]!) ** 2;
     return sum;
   }
   /** Total energy at the current pose, or null outside the admitted domain. */
@@ -120,14 +177,21 @@ export function minimizeGarment(props: {
   }
   function solve(): number | null {
     system.clear();
-    const inertia: Float64Array = new Float64Array(9);
-    for (let i: number = held; i < count; ++i) {
-      inertia[0] = inertia[4] = inertia[8] = masses[i]!;
-      system.add(i, i, inertia);
+    /** Add the same value along each axis. */
+    function brace(row: number, column: number, value: number): void {
+      scaled.fill(0);
+      for (const k of [0, 4, 8]) scaled[k] = value;
+      system.add(row, column, scaled);
     }
-    inertia.fill(0);
-    inertia[4] = square * ATTACHMENT;
-    for (const { particle } of levels ?? []) system.add(particle, particle, inertia);
+    for (let i: number = held; i < count; ++i) brace(i, i, masses[i]!);
+    scaled.fill(0);
+    scaled[4] = square * ATTACHMENT;
+    for (const { particle } of levels ?? []) system.add(particle, particle, scaled);
+    for (const [i, [a, b]] of stitches.entries()) {
+      brace(a, a, tie(i));
+      brace(b, b, tie(i));
+      brace(Math.max(a, b), Math.min(a, b), -tie(i));
+    }
     return potential.tangent(x, pull) &&
       barrier.differentiate(pairs, contacts.positions, (): void => {}, press)
       ? system.solve(direction) : null;
@@ -143,10 +207,13 @@ export function minimizeGarment(props: {
     let descend: boolean = false;
     let last: { pairs: IGarmentPair[]; slacks: Float64Array } | undefined;
     const record: number[] = [];
+    /** Shares of the way that the last Newton steps closed. */
+    const progress: number[] = [];
+    let stalled: boolean = false;
     let iteration: number = 0;
     for (;; ++iteration) {
       if (iteration === steps || !potential.evaluate(x, elastic).success)
-        return { steps: step, acceleration: peak, linear, settled: false };
+        return { steps: step, acceleration: peak, linear, settled: false, closed: false };
       contact.fill(0);
       barrier.differentiate(pairs, contacts.positions, (i, fx, fy, fz): void => {
         if (i < held || i >= count) return;
@@ -159,6 +226,12 @@ export function minimizeGarment(props: {
           : square * elastic[i]! + masses[Math.floor(i / 3)]! * (x[i]! - free[i]!);
       for (const { particle, height } of levels ?? [])
         gradient[3 * particle + 1]! += square * ATTACHMENT * (x[3 * particle + 1]! - height);
+      for (const [i, [a, b]] of stitches.entries())
+        for (let k: number = 0; k < 3; ++k) {
+          const slope: number = tie(i) * (x[3 * a + k]! - x[3 * b + k]!);
+          gradient[3 * a + k]! += slope;
+          gradient[3 * b + k]! -= slope;
+        }
       if (!stiffness) {
         stiffness = stiffenGarmentBarrier({ positions: x, masses, activation, offset,
           elastic: gradient.subarray(3 * held), contact: contact.subarray(3 * held) });
@@ -171,8 +244,9 @@ export function minimizeGarment(props: {
         for (let i: number = held; i < count; ++i)
           peak = Math.max(peak, Math.hypot(
             gradient[3 * i]!, gradient[3 * i + 1]!, gradient[3 * i + 2]!) / (square * masses[i]!));
-        if (!weightless && peak <= props.acceleration)
-          return { steps: step, acceleration: peak, linear, settled: true };
+        // Open seams still have to meet, however still the cloth lies.
+        if (!stitches.length && !weightless && peak <= props.acceleration)
+          return { steps: step, acceleration: peak, linear, settled: true, closed: true };
       }
       for (let i: number = 0; i < size; ++i) direction[i] = -gradient[i]!;
       if (!descend) {
@@ -222,15 +296,38 @@ export function minimizeGarment(props: {
         if (!descend && speed < TOLERANCE) record.splice(0, 3, speed, speed, speed);
         else descend = true;
       } else descend = false;
+      if (join) {
+        const part: number = 1 - gap() / join.gap;
+        if (part >= JOINED) break;
+        progress.push(part);
+        if (progress.length > 4) progress.shift();
+        stalled = iteration >= 30 && progress.every((one, i) =>
+          i === 0 || Math.abs(one - progress[i - 1]!) < STALLED);
+        if (stalled) break;
+        if (Math.max(...record) < 10 * TOLERANCE && join.penalty < JOIN_LIMIT) {
+          join.penalty *= 2;
+          energy = total()!;
+        }
+        continue;
+      }
       if (done) break;
     }
     if (!levels || weightless) continue;
+    if (join) {
+      const closed: boolean = meet();
+      if (closed || stalled)
+        return { steps: step + 1, acceleration: peak, linear, settled: true, closed };
+      join = { penalty: JOIN, gap: gap() };
+      continue;
+    }
     let moving: number = 0;
     for (let i: number = 0; i < size; i += 3)
       if (Math.abs(x[i]! - begin[i]!) + Math.abs(x[i + 1]! - begin[i + 1]!) +
           Math.abs(x[i + 2]! - begin[i + 2]!) > STATIC) ++moving;
-    if (moving <= RESTLESS * count)
-      return { steps: step + 1, acceleration: peak, linear, settled: true };
+    if (moving > RESTLESS * count) continue;
+    if (!stitches.length || meet())
+      return { steps: step + 1, acceleration: peak, linear, settled: true, closed: true };
+    join = { penalty: JOIN, gap: gap() };
   }
-  return { steps, acceleration: peak, linear, settled: false };
+  return { steps, acceleration: peak, linear, settled: false, closed: false };
 }

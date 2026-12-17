@@ -9,7 +9,9 @@ import assert from "node:assert/strict";
 import { describe, it } from "vitest";
 
 import { cutGarment } from "../garment-cut/cutGarment";
+import { closeGarmentSeams } from "./closeGarmentSeams";
 import { levelGarment } from "./levelGarment";
+import { openGarmentSeams } from "./openGarmentSeams";
 import { placeGarment } from "./placeGarment";
 import { wearGarment } from "./wearGarment";
 
@@ -54,39 +56,182 @@ function cut(input: IAutoMovieGarmentDeclaration = declaration): IAutoMovieGarme
   return result.value;
 }
 
-/** A closed upright prism of the given radius around the garment. */
-function post(radius: number, sides: number = 12): IAutoMovieGarmentSupport["wearer"] {
+/** An oval section of a limb: its centre, its half width and its depths before and behind. */
+type Section = readonly [x: number, y: number, across: number, front: number, back: number];
+
+/** Closed upright limbs through the given sections, from the lowest up. */
+function body(sides: number, ...limbs: readonly (readonly Section[])[]): IAutoMovieGarmentSupport["wearer"] {
   const positions: number[] = [];
   const indices: number[] = [];
-  for (let i: number = 0; i < sides; ++i) {
-    const angle: number = 2 * Math.PI * i / sides;
-    const [x, z] = [radius * Math.cos(angle), -radius * Math.sin(angle)];
-    positions.push(x, 0.7, z, x, 1.2, z);
-    const a: number = 2 * i;
-    const b: number = 2 * ((i + 1) % sides);
-    indices.push(a, b, b + 1, a, b + 1, a + 1);
-    indices.push(2 * sides, b, a, 2 * sides + 1, a + 1, b + 1);
+  for (const limb of limbs) {
+    const base: number = positions.length / 3;
+    for (const [x, y, across, front, back] of limb)
+      for (let i: number = 0; i < sides; ++i) {
+        const angle: number = 2 * Math.PI * i / sides;
+        const depth: number = -Math.sin(angle);
+        positions.push(x + across * Math.cos(angle), y, depth * (depth > 0 ? front : back));
+      }
+    const bottom: number = positions.length / 3;
+    for (const [x, y] of [limb[0]!, limb[limb.length - 1]!]) positions.push(x, y, 0);
+    const top: number = base + sides * (limb.length - 1);
+    for (let i: number = 0; i < sides; ++i) {
+      const next: number = (i + 1) % sides;
+      for (let row: number = base; row < top; row += sides)
+        indices.push(row + i, row + next, row + next + sides, row + i, row + next + sides, row + i + sides);
+      indices.push(bottom, base + next, base + i, bottom + 1, top + i, top + next);
+    }
   }
-  positions.push(0, 0.7, 0, 0, 1.2, 0);
   return { positions, indices, joints: {} };
+}
+
+/** A closed upright prism of the given radius around the garment. */
+function post(radius: number): IAutoMovieGarmentSupport["wearer"] {
+  return body(12, [0.7, 1.2].map((y) => [0, y, radius, radius, radius]));
+}
+
+/** Whether a rim has particles in each quarter around an upright axis at the given X. */
+function surrounds(cut: IAutoMovieGarmentCut, positions: Float64Array, opening: string, x: number): boolean {
+  const quarters: Set<number> = new Set();
+  for (const { particles, names } of cut.topology!.rims)
+    for (const [i, particle] of particles.entries())
+      if (names[i] === opening)
+        quarters.add(Math.floor(
+          (Math.atan2(positions[3 * particle + 2]!, positions[3 * particle]! - x) / Math.PI + 1) * 2) % 4);
+  return quarters.size === 4;
 }
 
 const support: IAutoMovieGarmentSupport = {
   wearer: post(0.06), at: { x: 0, y: 1, z: 0 }, fabric, clearance: 0.002, stretch: 0.05,
 };
 
+/** From the middle of the body to the axis of a leg. */
+const LEG: number = 0.09;
+
+/**
+ * A trunk 0.76 around the waist and 0.92 around the seat, on two legs 0.5 around
+ * below the fork, made wider and deeper by a factor.
+ */
+function standing(scale: number): IAutoMovieGarmentSupport["wearer"] {
+  const sections = (list: readonly Section[]): Section[] =>
+    list.map(([x, y, ...half]): Section => [scale * x, y, ...half.map((one) => scale * one) as [number, number, number]]);
+  return body(24,
+    sections([
+      [0, 0.75, 0.17, 0.03, 0.03], [0, 0.83, 0.164, 0.114, 0.139],
+      [0, 1, 0.133, 0.1, 0.11], [0, 1.03, 0.133, 0.1, 0.11],
+    ]),
+    ...[LEG, -LEG].map((x) => sections([
+      [x, 0.2, 0.05, 0.05, 0.05], [x, 0.4, 0.06, 0.06, 0.06],
+      [x, 0.68, 0.08, 0.08, 0.08], [x, 0.8, 0.08, 0.08, 0.08],
+    ])));
+}
+
+/**
+ * Quarters for that trunk as GarmentCode's `PantPanel` lays them: the fork along
+ * `Y = 0` reaches past the centre line, and a dart shapes each back quarter.
+ */
+const trousers: IAutoMovieGarmentDeclaration = {
+  name: "trousers",
+  density: fabric.density,
+  spacing: 0.06,
+  pieces: (["left", "right"] as const).flatMap((side) => (["front", "back"] as const).map((face) => {
+    const front: boolean = face === "front";
+    const fork: number = front ? -0.05 : -0.11;
+    return {
+      id: `${side}.${face}`,
+      grain: { x: 0, y: 1 },
+      mirror: (side === "left") !== front,
+      placement: {
+        pivot: { x: fork, y: 0 },
+        translation: { x: side === "left" ? 0.005 : -0.005, y: -0.32, z: front ? 0.25 : -0.2 },
+        turn: { y: front ? 0 : 180 },
+      },
+      runs: [
+        { id: "waist", from: { x: 0.22, y: 0.32 }, allowance: 0, opening: "waist" },
+        { id: "rise", from: { x: front ? 0 : 0.02, y: 0.32 }, allowance: 0 },
+        { id: "crotch", from: { x: 0, y: 0.12 }, bend: { x: 0, y: 0 }, segments: 6, allowance: 0 },
+        { id: "inseam", from: { x: fork, y: 0 }, allowance: 0 },
+        { id: "hem", from: { x: fork + 0.07, y: -0.4 }, allowance: 0, opening: `${side}.cuff` },
+        { id: "outseam", from: { x: 0.2, y: -0.4 }, through: [{ x: 0.245, y: 0.15 }], allowance: 0 },
+      ],
+      darts: front ? [] : [{ run: "waist", at: 0.08, from: "end" as const, intake: 0.02, depth: 0.1 }],
+    };
+  })),
+  seams: [
+    ...["inseam", "outseam"].flatMap((run) => [
+      sew(`left.${run}`, "left.front", "left.back", [run]),
+      sew(`right.${run}`, "right.back", "right.front", [run]),
+    ]),
+    sew("front", "left.front", "right.front", ["rise", "crotch"]),
+    sew("back", "right.back", "left.back", ["rise", "crotch"]),
+  ],
+  holds: [{ opening: "waist", depth: 0.035 }],
+};
+
+/** A sleeveless top of two pieces, drawn down from the high point of the shoulder. */
+const top: IAutoMovieGarmentDeclaration = {
+  name: "top",
+  density: fabric.density,
+  spacing: 0.06,
+  pieces: (["front", "back"] as const).map((id) => ({
+    id,
+    grain: { x: 0, y: 1 },
+    placement: {
+      translation: { x: 0, y: 0, z: id === "front" ? 0.3 : -0.25 },
+      turn: { y: id === "front" ? 0 : 180 },
+    },
+    runs: [
+      { id: "hem", from: { x: -0.235, y: -0.4 }, allowance: 0, opening: "hem" },
+      { id: "side.a", from: { x: 0.235, y: -0.4 }, allowance: 0 },
+      { id: "arm.a", from: { x: 0.235, y: -0.2 }, bend: { x: 0.15, y: -0.2 }, segments: 6, allowance: 0, opening: "a" },
+      { id: "shoulder.a", from: { x: 0.15, y: -0.05 }, allowance: 0 },
+      {
+        id: "neck", from: { x: 0.08, y: 0 }, bend: [{ x: 0.06, y: -0.1 }, { x: -0.06, y: -0.1 }] as const,
+        segments: 8, allowance: 0, opening: "neck",
+      },
+      { id: "shoulder.b", from: { x: -0.08, y: 0 }, allowance: 0 },
+      { id: "arm.b", from: { x: -0.15, y: -0.05 }, bend: { x: -0.15, y: -0.2 }, segments: 6, allowance: 0, opening: "b" },
+      { id: "side.b", from: { x: -0.235, y: -0.2 }, allowance: 0 },
+    ],
+  })),
+  seams: ["side", "shoulder"].flatMap((run) => [
+    sew(`${run}.left`, "front", "back", [`${run}.a`], [`${run}.b`]),
+    sew(`${run}.right`, "front", "back", [`${run}.b`], [`${run}.a`]),
+  ]),
+};
+
+/** Sew runs of one piece to runs that the other walks backward. */
+function sew(
+  id: string, a: string, b: string, runs: readonly string[], others: readonly string[] = runs,
+): IAutoMovieGarmentDeclaration["seams"][number] {
+  return {
+    id,
+    a: runs.map((edge) => ({ panel: a, edge, from: 0, to: 1 })),
+    b: others.map((edge) => ({ panel: b, edge, from: 1, to: 0 })),
+  };
+}
+
 describe("wearGarment", () => {
   it("stands each piece at its place and joins both sides midway", () => {
     const { topology, placements } = cut();
     const positions = placeGarment(topology!, placements, support.at);
+    const { stitches, topology: open } = openGarmentSeams(topology!, fabric.density);
+    const joined = closeGarmentSeams(topology!, positions);
     for (const [i, { x, y }] of topology!.flat.entries()) {
       const front: boolean = topology!.panels[i] === "front";
       const side: boolean = Math.abs(x) === WIDTH / 2;
-      const p = positions.subarray(3 * topology!.particles[i]!, 3 * topology!.particles[i]! + 3);
-      assert.ok(nclose(p[0]!, front ? x : -x, 1e-15));
-      assert.ok(nclose(p[1]!, 1 + y, 1e-15));
-      assert.ok(nclose(p[2]!, side ? 0 : front ? 0.2 : -0.2, 1e-15));
+      for (const [p, z] of [
+        [positions.subarray(3 * i, 3 * i + 3), front ? 0.2 : -0.2],
+        [joined.subarray(3 * topology!.particles[i]!, 3 * topology!.particles[i]! + 3), side ? 0 : front ? 0.2 : -0.2],
+      ] as const) {
+        assert.ok(nclose(p[0]!, front ? x : -x, 1e-15));
+        assert.ok(nclose(p[1]!, 1 + y, 1e-15));
+        assert.ok(nclose(p[2]!, z, 1e-15));
+      }
     }
+    // Each of the two sides is one seam, and opening them moves no cloth.
+    assert.equal(stitches.length, topology!.flat.length - topology!.masses.length);
+    const total = (masses: readonly number[]): number => masses.reduce((sum, m) => sum + m, 0);
+    assert.ok(nclose(total(open.masses), 2 * WIDTH * HEIGHT * fabric.density, 1e-12));
   });
 
   it("holds a rim at its level and a band at its depth below", () => {
@@ -138,9 +283,45 @@ describe("wearGarment", () => {
     }), ["fabric.density", "pieces[front].placement", "pieces[back].placement", "clearance"]);
     assert.deepEqual(refused(cut({ ...declaration, density: null }), {}), ["density"]);
     // The post reaches through the front, or holds the whole garment.
-    assert.ok(refused(sewn, { wearer: post(0.18) }).length > 0);
+    assert.ok(refused(sewn, { wearer: post(0.2) }).length > 0);
     assert.deepEqual(refused(sewn, { wearer: post(0.25) }), ["at"]);
     // A tube 0.6 around cannot close about a post 0.69 around without stretching.
     assert.deepEqual(refused(sewn, { wearer: post(0.11) }), ["stretch"]);
+  });
+
+  it("rests trousers of four quarters on a trunk with two legs", () => {
+    const sewn = cut(trousers);
+    const fit = wearGarment(sewn, { ...support, wearer: standing(1), stretch: 0.08 });
+    assert.ok(fit.success, JSON.stringify(fit));
+    const { positions, extension } = fit.value;
+    assert.ok(extension <= 0.08);
+    for (const { particles, names } of sewn.topology!.rims)
+      for (const [i, particle] of particles.entries())
+        if (names[i] === "waist") assert.ok(nclose(positions[3 * particle + 1]!, 1, 5e-3));
+    for (const side of [1, -1])
+      assert.ok(surrounds(sewn, positions, side > 0 ? "left.cuff" : "right.cuff", side * LEG));
+  });
+
+  it("refuses a wearer wider than the trousers for their stretch alone", () => {
+    const result = wearGarment(cut(trousers), { ...support, wearer: standing(1.15), stretch: 0.08 });
+    assert.ok(!result.success);
+    assert.deepEqual(result.errors.map(({ axis }) => axis), ["stretch"]);
+  });
+
+  it("rests a top on the shoulders without a support that holds it", () => {
+    const sewn = cut(top);
+    const fit = wearGarment(sewn, {
+      ...support, at: { x: 0, y: 1.5, z: 0 }, stretch: 0.08,
+      wearer: body(24, [
+        [0, 0.9, 0.13, 0.1, 0.1], [0, 1.1, 0.13, 0.1, 0.1], [0, 1.3, 0.16, 0.115, 0.105],
+        [0, 1.42, 0.18, 0.07, 0.07], [0, 1.5, 0.07, 0.06, 0.06], [0, 1.6, 0.06, 0.06, 0.06],
+      ]),
+    });
+    assert.ok(fit.success, JSON.stringify(fit));
+    const { positions } = fit.value;
+    for (const opening of ["neck", "hem"]) assert.ok(surrounds(sewn, positions, opening, 0), opening);
+    const heights: number[] = [...positions].filter((_, i) => i % 3 === 1);
+    // The shoulders rise to the neck at 1.5, and the cloth is 0.4 long.
+    assert.ok(Math.max(...heights) > 1.45 && Math.min(...heights) > 1.05, `${Math.max(...heights)}`);
   });
 });

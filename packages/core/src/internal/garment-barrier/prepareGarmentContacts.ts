@@ -32,8 +32,16 @@ export function prepareGarmentContacts(props: {
   obstacles: readonly IGarmentObstacle[];
   thickness: number;
   activation: number;
+  /**
+   * The vertex each particle becomes once its seams are closed. Primitives that
+   * will share one are incident already, as the source's `NNExclusion` leaves out
+   * stitched pairs. Defaults to each particle itself.
+   */
+  sewn?: readonly number[];
 }): IGarmentContacts {
-  const { count, held, indices, rest, obstacles, thickness, activation } = props;
+  const { count, held, indices, rest, obstacles, thickness, activation, sewn } = props;
+  const meets = (a: number, b: number): boolean =>
+    a === b || (sewn !== undefined && sewn[a] === sewn[b]);
   const length: number = obstacles.reduce((sum, one) => sum + one.positions.length, 3 * count);
   const positions: Float64Array = new Float64Array(length);
   const skinFaces: IndexedClothFeature[] = [];
@@ -104,7 +112,8 @@ export function prepareGarmentContacts(props: {
       const p: number = point[0]!;
       faces(point, 0, (slot: number): void => {
         const [a, b, c] = clothFaces[slot]!;
-        if (p === a || p === b || p === c || (p < held && !free(clothFaces[slot]!))) return;
+        if (meets(p, a!) || meets(p, b!) || meets(p, c!) || (p < held && !free(clothFaces[slot]!)))
+          return;
         accept(false, p, a!, b!, c!, thickness, 0);
       });
     }
@@ -118,7 +127,8 @@ export function prepareGarmentContacts(props: {
         });
       edges(edge, i + 1, (slot: number): void => {
         const [c, d] = clothEdges[slot]!;
-        if (a === c || a === d || b === c || b === d || !(loose || free(clothEdges[slot]!))) return;
+        if (meets(a, c!) || meets(a, d!) || meets(b, c!) || meets(b, d!) ||
+            !(loose || free(clothEdges[slot]!))) return;
         accept(true, a, b, c!, d!, thickness, 1e-3 * lengths[i]! * lengths[slot]!);
       });
     }
