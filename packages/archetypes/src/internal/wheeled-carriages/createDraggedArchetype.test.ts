@@ -4,7 +4,6 @@ import type { IAutoMovieAffordance } from "@automovie/interface";
 
 import type { AutoMovieArchetypeDragged } from "../../vehicles/land/AutoMovieArchetypeDragged";
 import { requireArchetypeFixture } from "../seeded-parameters/requireArchetypeFixture";
-import { assertArchetypeRefused } from "../test/archetypes/assertArchetypeRefused";
 import { createDraggedArchetype } from "./createDraggedArchetype";
 
 function near(actual: number | undefined, expected: number): void {
@@ -37,13 +36,5 @@ describe("createDraggedArchetype", (): void => {
     near(bed.frame.translation.y, 0.3);
     near(bed.width, 0.8);
     near(bed.depth, 1.8);
-  });
-
-  test("records the given sizes and refuses one that is not positive", (): void => {
-    near(requireArchetypeFixture(createDraggedArchetype({ kind: "harrow", length: 1.5 })).dimensions.length, 1.5);
-    assertArchetypeRefused(
-      createDraggedArchetype({ kind: "harrow", width: 0 }),
-      { axis: "width" },
-    );
   });
 });

@@ -1,5 +1,6 @@
+import type { AutoMovieModelUnit } from "@automovie/interface";
+
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import { DRAGGED_DIMENSIONS } from "../../internal/wheeled-carriages/DRAGGED_DIMENSIONS";
 import { DRAGGED_SIZES } from "../../internal/wheeled-carriages/DRAGGED_SIZES";
 import { DRAGGED_UNITS } from "../../internal/wheeled-carriages/DRAGGED_UNITS";
@@ -83,9 +84,8 @@ export namespace AutoMovieArchetypeDragged {
   }
 
   /** Each dimension's unit. */
-  export const UNITS: Readonly<
-    Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
-  > = DRAGGED_UNITS;
+  export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
+    DRAGGED_UNITS;
 
   /**
    * Construction estimates per kind, none read from a maker: a walking plough

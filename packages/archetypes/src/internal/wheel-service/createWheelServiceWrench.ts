@@ -1,89 +1,102 @@
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import type { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
-import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import type { AutoMovieArchetypeWheelService } from "../../vehicles/land/AutoMovieArchetypeWheelService";
+import { AXLE } from "../vehicle-structures/AXLE";
 import { WHEEL_SERVICE_SIZE } from "./WHEEL_SERVICE_SIZE";
-import { appendWheelServiceHex } from "./appendWheelServiceHex";
-import { appendWheelServiceRing } from "./appendWheelServiceRing";
-import { newWheelServiceBuilder } from "./newWheelServiceBuilder";
-import { wheelServiceAxleFrame } from "./wheelServiceAxleFrame";
+import { compileWheelServicePart } from "./compileWheelServicePart";
 
-/** Build a socket wrench whose six walls leave a real hexagonal recess. */
+/** A socket with a hexagonal recess on a cranked bar. */
 export function createWheelServiceWrench(
   id: string | undefined,
 ): AutoMovieArchetype<AutoMovieArchetypeWheelService.WrenchAffordance, "mass"> {
   const size: typeof WHEEL_SERVICE_SIZE = WHEEL_SERVICE_SIZE;
-  const mass: number = 1.1;
-  const builder: AutoMovieArchetypeBuilder<AutoMovieArchetypeWheelService.WrenchAffordance, "mass"> =
-    newWheelServiceBuilder<AutoMovieArchetypeWheelService.WrenchAffordance>(
-      "lugWrench",
-      "socket wrench",
-      id,
-      mass,
-    );
   const bore: number = size.fastenerRadius + size.socketClearance;
-  const rear: number = -size.fastenerHead;
-  const back: number = 0.008;
-  // The bar starts beyond the tyre's outward face when both drive frames mate.
-  const elbow: number = size.width - size.pilotLength - size.fastenerStem - size.fastenerHead +
-    0.045;
-  appendWheelServiceRing(
-    builder,
-    "socket-wall",
-    [
-      { x: bore, y: rear },
-      { x: size.socketOuterRadius, y: rear },
-      { x: size.socketOuterRadius, y: 0 },
-      { x: bore, y: 0 },
+  // The bar stands clear of the tyre's outward face when both drives mate.
+  const elbow: number =
+    size.width - size.pilotLength - size.fastenerStem - size.fastenerHead + 0.045;
+  return compileWheelServicePart<AutoMovieArchetypeWheelService.WrenchAffordance>({
+    family: "lugWrench",
+    name: "socket wrench",
+    id,
+    mass: 1.1,
+    parts: [
+      {
+        id: "socket-wall",
+        shape: {
+          type: "tube",
+          stations: [
+            { y: 0, outer: size.socketOuterRadius, inner: bore },
+            { y: size.fastenerHead, outer: size.socketOuterRadius, inner: bore },
+          ],
+          segments: 6,
+        },
+        color: "#8a939c",
+        surface: "steel",
+      },
+      {
+        id: "socket-back",
+        shape: {
+          type: "tube",
+          stations: [
+            { y: 0, outer: size.socketOuterRadius },
+            { y: 0.008, outer: size.socketOuterRadius },
+          ],
+          segments: 6,
+        },
+        color: "#8a939c",
+        surface: "steel",
+      },
+      {
+        id: "extension",
+        shape: {
+          type: "strut",
+          radius: 0.011,
+          from: { part: "socket-back", align: { y: "max" } },
+          to: { part: null, offset: { x: elbow } },
+        },
+        color: "#a0a8b1",
+        surface: "steel",
+      },
+      {
+        id: "bar",
+        shape: {
+          type: "strut",
+          radius: 0.013,
+          from: { part: null, offset: { x: elbow } },
+          to: { part: null, offset: { x: elbow, y: 0.25 } },
+          round: true,
+        },
+        color: "#455261",
+        surface: "steel",
+      },
     ],
-    0,
-    6,
-    { color: "#8a939c", surface: "steel" },
-  );
-  appendWheelServiceHex(
-    builder,
-    "socket-back",
-    size.socketOuterRadius,
-    0,
-    back,
-    "#8a939c",
-  );
-  builder.rod(
-    "extension",
-    0.011,
-    { x: back, y: 0, z: 0 },
-    { x: elbow, y: 0, z: 0 },
-    { color: "#a0a8b1", surface: "steel" },
-  );
-  builder.rod(
-    "bar",
-    0.013,
-    { x: elbow, y: 0, z: 0 },
-    { x: elbow, y: 0.25, z: 0 },
-    { color: "#455261", surface: "steel", round: true },
-  );
-  builder.affordance({
-    id: "drive",
-    kind: "socket",
-    extent: null,
-    radius: bore,
-    frame: wheelServiceAxleFrame(0, 0),
-    materialPart: "socket-back",
+    connections: [
+      {
+        parent: { part: null, ...AXLE },
+        child: { part: "socket-wall", align: { y: "max" } },
+      },
+      { parent: { part: null, ...AXLE }, child: { part: "socket-back" } },
+    ],
+    sites: [
+      {
+        id: "drive",
+        kind: "socket",
+        at: { part: "socket-back", ...AXLE },
+        radius: bore,
+      },
+      {
+        id: "grip",
+        kind: "handle",
+        materialPart: "bar",
+        at: {
+          part: null,
+          offset: { x: elbow, y: 0.185 },
+          facing: { out: { x: 1, y: 0, z: 0 }, along: { x: 0, y: 1, z: 0 } },
+        },
+        grip: "power",
+        symmetry: "round",
+        aperture: 0.026,
+        length: 0.095,
+      },
+    ],
   });
-  builder.affordance({
-    id: "grip",
-    kind: "handle",
-    extent: null,
-    grip: "power",
-    symmetry: "round",
-    aperture: 0.026,
-    length: 0.095,
-    materialPart: "bar",
-    frame: AutoMovieArchetypeFrame.facing(
-      { x: elbow, y: 0.185, z: 0 },
-      { x: 1, y: 0, z: 0 },
-      { x: 0, y: 1, z: 0 },
-    ),
-  });
-  return builder.build(mass);
 }
