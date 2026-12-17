@@ -10,10 +10,21 @@ Pass indexed triangles in millimetres to `AutoMovieRecoveryObservation.prepareIn
 
 ## Photos
 
-Keep photos, marks and inference on the user's device. Preserve the distinction between observations, assumptions and estimates when saving and replaying an edit. Test both the package root and the `./photo` entry.
+Keep photos, marks and inference on the user's device. Preserve the distinction between observations, assumptions and estimates when saving and replaying an edit. Test both the package root and the `./photo` entry. [Measurement](.agents/skills/measurement/SKILL.md)
 
 Bundle browser workers through [the asset build](build/preparePhotoAssets.ts). Keep inference dependencies in `devDependencies` and ship source and license notices with the installed models. Serve the workers and models from the page's origin.
 
 ## Verify
 
 Run affected unit suites with `pnpm test <path>` from this package or `pnpm --filter @automovie/recovery test <path>` from the root. [Testing](../../.agents/skills/development/testing/SKILL.md)
+
+## Skills
+
+Open the applicable skill under this package for the task.
+
+| Skill | Use when |
+| --- | --- |
+| [measurement](.agents/skills/measurement/SKILL.md) | Define an observation's frame, units, scale or provenance, save evidence or handle private photo inputs |
+| [estimation](.agents/skills/estimation/SKILL.md) | Fix a gauge, seed or refine cameras, lenses or shape parameters, or weigh residuals |
+| [reconstruction](.agents/skills/reconstruction/SKILL.md) | Observe mesh sections, approximate curves, own shared boundaries or replay saved coefficients |
+| [qualification](.agents/skills/qualification/SKILL.md) | Decide what a fit or replay may claim, hold out evidence, bound sensitivity or compare with a source |
