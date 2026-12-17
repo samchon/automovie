@@ -44,7 +44,9 @@ describe("prepareGarmentFriction", () => {
     positions.set(slide(3e-3, 4e-3));
     const gradient: Float64Array = new Float64Array(START.length);
     term.force(gradient);
-    for (const [pair, first] of [[PAIRS[0]!, [0]], [PAIRS[1]!, [4, 5]]] as const) {
+    const features: readonly (readonly [IGarmentPair, readonly number[]])[] =
+      [[PAIRS[0]!, [0]], [PAIRS[1]!, [4, 5]]];
+    for (const [pair, first] of features) {
       let normal: number = 0;
       barrier.differentiate([pair], START, (i, _x, y): void => {
         if (first.includes(i)) normal -= STIFFNESS * y;
