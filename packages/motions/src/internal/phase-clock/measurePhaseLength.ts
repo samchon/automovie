@@ -3,22 +3,28 @@ import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanVariation,
-  IAutoMovieMotionPhasesAt,
-  IAutoMovieMotionPhasesCycleSpan,
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanVariation } from "../../primitives/human/authoring/variation/AutoMovieMotionHumanVariation";
+import { gripWidth } from "../grip/gripWidth";
 import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
+import { withContactWarnings } from "../partner-contact/withContactWarnings";
+import { settleHumanQuantity } from "../seeded-variation/settleHumanQuantity";
+import { varyHumanAccuracy } from "../seeded-variation/varyHumanAccuracy";
+import { varyHumanTransport } from "../seeded-variation/varyHumanTransport";
+import type { AnchoredPhaseLength } from "./AnchoredPhaseLength";
 import type { IPhaseTimingMeasured } from "./IPhaseTimingMeasured";
 import { admitPhaseDuration } from "./admitPhaseDuration";
+import { isAnchoredPhaseLength } from "./isAnchoredPhaseLength";
+import { measurePhaseTravel } from "./measurePhaseTravel";
+import { readPacedPhaseLength } from "./readPacedPhaseLength";
 import { readScaledPhaseLength } from "./readScaledPhaseLength";
 
 /**
  * A length's seconds other than an anchored phase's: as given; the
- * performer's time for an aimed or a free-space movement; or a declared range
- * read at the performer's skill, with every range read. A negative second is
- * refused on its axis.
+ * performer's time for an aimed or a free-space movement; or a declared
+ * quantity settled for the performer, with everything it read. A negative
+ * second is refused on its axis.
  *
  * A range drawn again in one sequence, such as each beat of a ladder climb,
  * is another trial of the same quantity: `repeat` numbers it, so each
@@ -34,10 +40,7 @@ import { readScaledPhaseLength } from "./readScaledPhaseLength";
 export function measurePhaseLength(
   context: IAutoMovieMotionHumanActionContext,
   axis: string,
-  length: Exclude<
-    IAutoMovieMotionHumanPhases.Length,
-    IAutoMovieMotionPhasesCycleSpan | IAutoMovieMotionPhasesAt
-  >,
+  length: Exclude<IAutoMovieMotionHumanPhases.Length, AnchoredPhaseLength>,
   repeat: number = 0,
 ): IAutoMovieResult<IPhaseTimingMeasured, IAutoMovieMotionError, null> {
   if (typeof length === "number")
@@ -51,14 +54,78 @@ export function measurePhaseLength(
       reason: `a phase length must be a number of seconds or a timed length, not ${String(length)}`,
       fix: "give the phase a length of 0 or more seconds or a timed movement",
     });
-  if (length.type === "range") {
-    const read: IAutoMovieMotionHumanVariation.IQuantified =
-      AutoMovieMotionHumanVariation.quantity(context, {
-        range: length.range,
-        repeat,
-      });
-    return measured(admitPhaseDuration(axis, read.value), [read.use]);
+  if (
+    length.type === "operation" ||
+    length.type === "entered" ||
+    length.type === "reaction" ||
+    length.type === "sided"
+  )
+    return refuseHumanMotion({
+      kind: "parameter",
+      performer: context.subject,
+      axis,
+      value: length.type,
+      reason: `the compiler has no service that times a phase by "${length.type}" yet`,
+      fix: "give the phase seconds, or a movement the performer is timed for",
+    }, context.offset);
+  if (
+    length.type === "default" ||
+    length.type === "range" ||
+    length.type === "between" ||
+    length.type === "choice" ||
+    length.type === "latency" ||
+    length.type === "anticipation" ||
+    length.type === "fault" ||
+    length.type === "scattered"
+  ) {
+    const settled: ReturnType<typeof settleHumanQuantity> = settleHumanQuantity(
+      context,
+      axis,
+      length,
+      repeat,
+    );
+    return settled.success
+      ? withContactWarnings(
+          measured(
+            admitPhaseDuration(axis, settled.value.value),
+            settled.value.uses,
+          ),
+          settled,
+        )
+      : settled;
   }
+  if (length.type === "part") {
+    const of: IAutoMovieMotionHumanPhases.Length = length.of;
+    if (isAnchoredPhaseLength(of))
+      return refuseHumanMotion({
+        kind: "parameter",
+        performer: context.subject,
+        axis: `${axis}.of`,
+        value: of.type,
+        reason: "a length that depends on its phase's opening has no whole to divide",
+        fix: "divide a length of its own seconds, or end each phase at its own instant",
+      }, context.offset);
+    const share: ReturnType<typeof settleHumanQuantity> =
+      typeof length.share === "number"
+        ? { success: true, value: { value: length.share, uses: [] } }
+        : settleHumanQuantity(context, `${axis}.share`, length.share);
+    if (!share.success) return share;
+    // Every phase that divides the whole reads its first draw.
+    const whole: IAutoMovieResult<IPhaseTimingMeasured, IAutoMovieMotionError, null> =
+      measurePhaseLength(context, `${axis}.of`, of);
+    return whole.success
+      ? withContactWarnings(
+          measured(
+            admitPhaseDuration(axis, whole.value.duration * share.value.value),
+            [...whole.value.uses, ...share.value.uses],
+          ),
+          share,
+          whole,
+        )
+      : withContactWarnings(whole, share);
+  }
+  if (length.type === "paced")
+    return measured(readPacedPhaseLength(context, axis, length));
   if (length.type === "scaled")
     return measured(readScaledPhaseLength(context, axis, length));
   if (length.type === "action-tempo")
@@ -77,21 +144,36 @@ export function measurePhaseLength(
           fix: "give the action this parameter in seconds",
         }, context.offset);
   }
-  const timed: ReturnType<typeof AutoMovieMotionHumanVariation.accuracy> =
-    length.type === "aimed"
-      ? AutoMovieMotionHumanVariation.accuracy(context, {
-          distance: length.reach,
-          target: length.target,
-        })
-      : AutoMovieMotionHumanVariation.transport(context, {
-          distance: length.reach,
-          target: 0,
-        });
-  if (!timed.success) return timed;
-  return {
-    ...timed,
-    value: { duration: timed.value.duration, uses: timed.value.uses },
+  const travel: ReturnType<typeof measurePhaseTravel> = measurePhaseTravel(
+    context,
+    length.reach,
+  );
+  if (!travel.success) return travel;
+  const width: ReturnType<typeof gripWidth> =
+    length.type === "transport"
+      ? { success: true, value: 0 }
+      : typeof length.target === "number"
+        ? { success: true, value: length.target }
+        : gripWidth(context, length.target);
+  if (!width.success) return withContactWarnings(width, travel);
+  const movement: IAutoMovieMotionHumanVariation.IAccuracy = {
+    distance: travel.value,
+    target: width.value,
   };
+  const timed: ReturnType<typeof varyHumanAccuracy> =
+    length.type === "aimed"
+      ? varyHumanAccuracy(context, movement)
+      : varyHumanTransport(context, movement);
+  return withContactWarnings<IAutoMovieResult<IPhaseTimingMeasured, IAutoMovieMotionError, null>>(
+    timed.success
+      ? {
+          ...timed,
+          value: { duration: timed.value.duration, uses: timed.value.uses },
+        }
+      : timed,
+    travel,
+    width,
+  );
 
   function measured(
     duration: IAutoMovieResult<number, IAutoMovieMotionError, null>,

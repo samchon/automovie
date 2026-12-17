@@ -1,6 +1,6 @@
 import { AutoMovieHumanBodyAnatomy } from "@automovie/human";
 import type { IAutoMovieMotionHumanBody } from "@automovie/interface";
-import { AutoMovieMotionHumanBody } from "../../../index";
+import { AutoMovieMotionHumanBody } from "../../../primitives/human/body/AutoMovieMotionHumanBody";
 
 import { humanFixture } from "../human/fixtures/humanFixture";
 import { MOTION_HUMAN_PEOPLE } from "../people/MOTION_HUMAN_PEOPLE";

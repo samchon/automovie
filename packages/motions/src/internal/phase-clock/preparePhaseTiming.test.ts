@@ -5,6 +5,8 @@ import type {
   IAutoMovieMotionEntityReader,
   IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanPlacedAction,
+  IAutoMovieMotionHumanPrepared,
   IAutoMovieRigidTransform,
   IAutoMovieResult,
 } from "@automovie/interface";
@@ -185,6 +187,96 @@ test("stops remeasuring once the anchors no longer change", () => {
   ));
   // The span opens at 0 s either way.
   assert.deepEqual(builds, [[0.5, 1]]);
+});
+
+test("ends phases on a tempo's beats and ahead of them, whatever comes before", () => {
+  const beat = {
+    type: "beat",
+    source: { type: "tempo", bpm: 120, offset: 1 },
+    count: 2,
+  } as const;
+  // Beats at 1 s and 1.5 s: half an interval ahead of the second is 1.25 s.
+  for (const opening of [0.25, 0.75]) {
+    const { clock } = requireMotionValue(preparePhaseTiming(
+      context,
+      axes(opening, { ...beat, index: 1, lead: 0.5 }),
+      builder([]),
+      LAYOUT,
+    ));
+    assert.equal(clock.end, 1.25);
+  }
+  // The closing interval repeats the one before it; a lone beat states its own.
+  const closed = (length: IPhaseTimingAxis["length"]): number =>
+    requireMotionValue(preparePhaseTiming(context, axes(0.25, length), builder([]), LAYOUT)).clock.end;
+  assert.equal(closed({ ...beat, index: 2 }), 2);
+  assert.equal(closed({ ...beat, count: 1, index: 1, closing: 60 }), 2);
+  for (const [length, axis] of [
+    [{ ...beat, index: 3 }, "index"],
+    [{ ...beat, count: 1, index: 1 }, "closing"],
+  ] as const)
+    assert.equal(
+      readMotionFinding(preparePhaseTiming(context, axes(0.25, length), builder([]), LAYOUT)).axis,
+      `phases[1].length.${axis}`,
+    );
+});
+
+/** The action starts one film second in; the blow it waits for lands at 3 s. */
+function awaiting(): IAutoMovieMotionHumanActionContext {
+  const motion: Pick<IAutoMovieMotionHumanPrepared, "events" | "decisive"> = {
+    events: [{ name: "launch", time: 0.5 }, { name: "hit", time: 1 }],
+    decisive: "hit",
+  };
+  const blow: Omit<IAutoMovieMotionHumanPlacedAction, "motion"> = {
+    subject: "other", name: "punch", family: "punch", params: {}, offset: 2, entryTime: 2, end: 4,
+  };
+  return {
+    ...context,
+    offset: 1,
+    action: () => ({
+      success: true,
+      value: { ...blow, motion: motion as IAutoMovieMotionHumanPrepared },
+    }),
+  };
+}
+
+test("waits for another action's event and no longer than it needs", () => {
+  const second = (
+    opening: number,
+    length: IPhaseTimingAxis["length"],
+    layout: () => IPhaseTimingLayout = LAYOUT,
+  ): number =>
+    requireMotionValue(preparePhaseTiming(awaiting(), axes(opening, length), builder([]), layout)).clock.end;
+  const until = { type: "until", against: "blow" } as const;
+  assert.equal(second(0.5, until), 2, "the decisive event is at action second 2");
+  assert.equal(second(0.5, { ...until, event: "launch" }), 1.5);
+  assert.equal(second(3, until), 3, "an event already passed takes no time");
+  assert.equal(second(0.5, { ...until, after: 0.25 }), 2.25);
+  assert.equal(second(3, { ...until, after: 0.25 }), 3.25);
+  assert.equal(
+    readMotionFinding(preparePhaseTiming(awaiting(), axes(0.5, { ...until, event: "miss" }), builder([]), LAYOUT)).axis,
+    "phases[1].length.event",
+  );
+});
+
+test("ends the time reserved before an event at the event, at the manner's tempo", () => {
+  const read = (tempo: number): number => {
+    const spans: IPhaseTimingLayout = {
+      ...LAYOUT(),
+      modifiers: { tempo, hold: 1 },
+      manner: { fixed: ["start"] },
+    };
+    const wait: number = requireMotionValue(preparePhaseTiming(
+      awaiting(),
+      axes({ type: "until", against: "blow", before: 0.5 }, 0.5),
+      (durations) => ({
+        success: true,
+        value: motionClock(durations[0]! + tempo * durations[1]!, [{ name: "b", time: durations[0]! }]),
+      }),
+      () => spans,
+    )).clock.end;
+    return wait;
+  };
+  for (const tempo of [1, 1.5]) assert.equal(read(tempo), 2);
 });
 
 test("refuses omitted or null phase lengths without throwing TypeError", (): void => {
