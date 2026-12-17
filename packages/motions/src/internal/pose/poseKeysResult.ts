@@ -39,6 +39,7 @@ import { prepareHumanFrame } from "../reference-frames/prepareHumanFrame";
 import type { IViaPoints } from "./IViaPoints";
 import { QUARTER_TURN } from "./QUARTER_TURN";
 import { admitRanges } from "./admitRanges";
+import { placeHumanPoseKeys } from "./placeHumanPoseKeys";
 import { preparePoseKeyTimes } from "./preparePoseKeyTimes";
 import { prepareViaPoints } from "./prepareViaPoints";
 import { unwrapped } from "./unwrapped";
@@ -54,9 +55,16 @@ export function poseKeysResult<Instant extends string>(
   );
   if (!clock.success) return humanValidationFailure(context, clock.errors);
   const times: readonly number[] = clock.value;
-  const first: IAutoMovieMotionHumanPosture = props.keys[0]!.posture;
-  const lain: boolean = props.keys[0]!.lying !== undefined;
-  for (const [i, key] of props.keys.entries()) {
+  const placed: ReturnType<typeof placeHumanPoseKeys<Instant>> = placeHumanPoseKeys(
+    context,
+    props,
+    times,
+  );
+  if (!placed.success) return placed;
+  const keys: readonly IAutoMovieMotionHumanPose.IKey<Instant>[] = placed.value;
+  const first: IAutoMovieMotionHumanPosture = keys[0]!.posture;
+  const lain: boolean = keys[0]!.lying !== undefined;
+  for (const [i, key] of keys.entries()) {
     if ((key.lying !== undefined) !== lain)
         return humanValidationFailure(context, [{
           kind: "parameter",
@@ -86,14 +94,14 @@ export function poseKeysResult<Instant extends string>(
   // so the spline is a closed form of them. A lying turn is not wrapped,
   // since a roll keeps adding turns.
   const bones: AutoMovieHumanoidBone[] = [];
-  for (const key of props.keys)
+  for (const key of keys)
     for (
       const bone of
       Object.keys(key.posture.joints) as AutoMovieHumanoidBone[]
     )
       if (!bones.includes(bone)) bones.push(bone);
   const coordinates: number[][] = unwrapped(
-    props.keys.map(
+    keys.map(
       (key: IAutoMovieMotionHumanPose.IKey<Instant>): number[] => [
         key.posture.root.x,
         key.posture.root.y,
@@ -128,7 +136,7 @@ export function poseKeysResult<Instant extends string>(
   }
   const last: number = times.length - 1;
   // The range bound and each prepared track use the same stops.
-  const types: readonly ("stop" | "pass")[] = props.keys.map(
+  const types: readonly ("stop" | "pass")[] = keys.map(
     (
       key: IAutoMovieMotionHumanPose.IKey<Instant>,
       k: number,
@@ -148,7 +156,7 @@ export function poseKeysResult<Instant extends string>(
     times,
     spline,
     bones,
-    props.keys,
+    keys,
     context.offset,
   );
   if (!ranged.success) return withContactWarnings(ranged, fitted);
@@ -242,7 +250,38 @@ export function poseKeysResult<Instant extends string>(
         },
       );
     let position: IAutoMovieMotionHumanPreparedCurve | null;
-    if (first.rotation === undefined) {
+    if (keys.some(({ velocity }): boolean => velocity !== undefined)) {
+      // A declared velocity is the root path's tangent at its key: a push
+      // that leaves a body coasting, or a brake to rest.
+      const path: ReturnType<typeof prepareHumanCurveResult> = prepareHumanCurveResult(
+        {
+          type: "vector",
+          keys: keys.map(
+            (
+              key: IAutoMovieMotionHumanPose.IKey<Instant>,
+              k: number,
+            ): AutoMovieCoreMotionKeyCurve.IVectorKey => {
+              const at: IAutoMovieVector3 =
+                first.rotation === undefined ? key.posture.root : turned[k]!.value;
+              return key.velocity === undefined
+                ? { type: types[k]!, time: times[k]!, value: at }
+                : {
+                    type: "velocity",
+                    time: times[k]!,
+                    value: at,
+                    velocity: key.velocity,
+                    ...(key.after === undefined ? {} : { after: key.after }),
+                  };
+            },
+          ),
+        },
+        context,
+        true,
+      );
+      if (!path.success) return withContactWarnings(path, { warnings });
+      warnings.push(...(path.warnings ?? []));
+      position = path.value;
+    } else if (first.rotation === undefined) {
       position = vector(0);
       if (position === null)
         return withContactWarnings(refuseHumanPolynomial(times.length, context), { warnings });
