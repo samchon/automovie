@@ -11,25 +11,12 @@ import type {
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
-import { prepareGripSiteDemand } from "../../../internal/grasp/prepareGripSiteDemand";
-import {
-  prepareHumanBoardChop,
-} from "../../../internal/held-surface-actions/prepareHumanBoardChop";
-import {
-  prepareHumanDishWash,
-} from "../../../internal/held-surface-actions/prepareHumanDishWash";
-import {
-  prepareHumanLaundryLoad,
-} from "../../../internal/household-placement/prepareHumanLaundryLoad";
-import {
-  prepareHumanInhalerAction,
-} from "../../../internal/physical-care/prepareHumanInhalerAction";
-import {
-  prepareHumanMedicineAction,
-} from "../../../internal/physical-care/prepareHumanMedicineAction";
-import {
-  prepareHumanDroppedObject,
-} from "../../../internal/prop-custody/prepareHumanDroppedObject";
+import { prepareHumanBoardChop } from "../../../internal/held-surface-actions/prepareHumanBoardChop";
+import { prepareHumanDishWash } from "../../../internal/held-surface-actions/prepareHumanDishWash";
+import { prepareHumanLaundryLoad } from "../../../internal/household-placement/prepareHumanLaundryLoad";
+import { prepareHumanInhalerAction } from "../../../internal/physical-care/prepareHumanInhalerAction";
+import { prepareHumanMedicineAction } from "../../../internal/physical-care/prepareHumanMedicineAction";
+import { prepareHumanDroppedObject } from "../../../internal/prop-custody/prepareHumanDroppedObject";
 
 /** Household action templates staged on the performer's entry supports. */
 export namespace AutoMovieMotionHumanHousehold {
@@ -60,10 +47,10 @@ export namespace AutoMovieMotionHumanHousehold {
   }
 
   /**
-   * Bind the bundle's bearing site to the receiving frame for an earlier pickup.
+   * The laundry placement as a playing of a scene.
    *
    * @param params The bundle, receiving frame and placement timing.
-   * @returns The playing with its grip demand.
+   * @returns The playing.
    */
   export function loadLaundryPlaying(
     params: ILoadLaundry,
@@ -72,14 +59,6 @@ export namespace AutoMovieMotionHumanHousehold {
       name: "loadLaundry",
       template: loadLaundry,
       params,
-      demands: [
-        {
-          prop: params.bundle,
-          side: params.side,
-          prepare: (context) =>
-            prepareGripSiteDemand(context, params.baseSite, params.receiving),
-        },
-      ],
     };
   }
 

@@ -1,81 +1,43 @@
-import type {
-  IAutoMovieMotionError,
-  IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanPartHandSequence,
-  IAutoMovieMotionHumanPhases,
-  IAutoMovieResult,
-} from "@automovie/interface";
+import type { IAutoMovieMotionHumanActionContext } from "@automovie/interface";
 
-import {
-  AutoMovieMotionHumanCustody,
-  AutoMovieMotionHumanPhases,
-  type AutoMovieMotionHumanAuthoring,
-} from "../../primitives/human/authoring";
-import type {
-  AutoMovieMotionHumanHousehold,
-} from "../../templates/everyday/household/AutoMovieMotionHumanHousehold";
-import { HOUSEHOLD_END_CUT } from "../household-placement/HOUSEHOLD_END_CUT";
-import { withContactWarnings } from "../partner-contact/withContactWarnings";
-import { prepareInhalerPress } from "./prepareInhalerPress";
+import type { AutoMovieMotionHumanHousehold } from "../../templates/everyday/household/AutoMovieMotionHumanHousehold";
+import { INHALER } from "./INHALER";
 
 /**
- * Stage the mouthpiece and timed actuator touch on the held prop.
+ * Move the held inhaler to the lips, press it there and lower it.
  *
  * @see https://www.accessdata.fda.gov/drugsatfda_docs/label/2026/219622Orig1s000lbl.pdf#page=31
  */
 export function prepareHumanInhalerAction(
   context: IAutoMovieMotionHumanActionContext<AutoMovieMotionHumanHousehold.IUseInhaler>,
-): ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> {
-  const {
-    inhaler, side, mouth, sealed, lowered, press, raiseSeconds, pressSeconds,
-    releaseSeconds, lowerSeconds,
-  }: AutoMovieMotionHumanHousehold.IUseInhaler = context.params;
-  const timing: IAutoMovieResult<IAutoMovieMotionHumanPhases<
-    "start" | "raise" | "sealed" | "actuated" | "lower" | "end"
-  >, IAutoMovieMotionError, null> = AutoMovieMotionHumanPhases.sequenceResult(
-    context,
-    {
-      phases: [
-        { name: "raise", length: raiseSeconds, fixed: true, event: false },
-        { name: "sealed", length: pressSeconds, fixed: true },
-        { name: "actuated", length: releaseSeconds, fixed: true },
-        { name: "lower", length: lowerSeconds, fixed: true },
-      ],
-    },
-  );
-  if (!timing.success) return timing;
-  const phases: IAutoMovieMotionHumanPhases<
-    "start" | "raise" | "sealed" | "actuated" | "lower" | "end"
-  > = timing.value;
-  const moved: ReturnType<typeof AutoMovieMotionHumanCustody.move> = AutoMovieMotionHumanCustody.move(
-    context,
-    {
-      phases,
-      prop: inhaler,
-      lead: side,
-      frame: mouth,
-      path: [
-        { time: "sealed", pose: sealed },
-        { time: "lower", pose: sealed },
-        { time: "end", pose: lowered },
-      ],
-    },
-  );
-  return withContactWarnings(prepareInhalerPress(context, {
-    clocks: [phases],
-    parts: [moved],
-    operands: [{
-      type: "handSequence",
-      get props(): IAutoMovieMotionHumanPartHandSequence<"raise" | "sealed" | "actuated" | "lower" | "start" | "end">["props"] {
-        return {
+): ReturnType<typeof INHALER> {
+  const { inhaler, side, mouth, sealed, lowered, press }: AutoMovieMotionHumanHousehold.IUseInhaler =
+    context.params;
+  return INHALER(context, {
+    operands: [
+      {
+        type: "custodyMove",
+        props: {
+          prop: inhaler,
+          lead: side,
+          frame: mouth,
+          path: [
+            { time: "sealed", pose: sealed },
+            { time: "lower", pose: sealed },
+            { time: "end", pose: lowered },
+          ],
+        },
+      },
+      {
+        type: "handSequence",
+        props: {
           side,
           prop: inhaler,
           start: "sealed",
           back: "lower",
           keys: [{ time: "actuated", digits: [press], stop: true }],
-        };
+        },
       },
-    }],
-    interrupts: HOUSEHOLD_END_CUT,
-  }), timing);
+    ],
+  });
 }
