@@ -1,6 +1,7 @@
 import type { IAutoMovieHumanConstruction } from "@automovie/interface";
 
 import { AutoMovieHumanEmptyProbes } from "../../generation/anatomy/AutoMovieHumanEmptyProbes";
+import { checkHumanSublabialRelief } from "../../internal/head/mouth-construction/checkHumanSublabialRelief";
 import { AutoMovieHumanF1 } from "../../internal/native-body/f1/AutoMovieHumanF1";
 import { HUMAN_F1_ASSEMBLY_PROVIDER } from "../../internal/native-body/f1/HUMAN_F1_ASSEMBLY_PROVIDER";
 import type { IHumanAssemblyProvider } from "../../internal/native-body/placement/IHumanAssemblyProvider";
@@ -22,7 +23,14 @@ export const HUMAN_CAPTURE_PEOPLE: Readonly<
   >
 > = {
   f1: {
-    assembly: HUMAN_F1_ASSEMBLY_PROVIDER,
+    get assembly(): IHumanAssemblyProvider {
+      const relief = HUMAN_F1_ASSEMBLY_PROVIDER.neutral.body.trunk.reliefs?.find(
+        (item) => item.name === "trunk.mouth",
+      );
+      if (relief === undefined) throw new Error("Missing reference mouth relief");
+      checkHumanSublabialRelief(relief, 6, 16);
+      return HUMAN_F1_ASSEMBLY_PROVIDER;
+    },
     masterLod: AutoMovieHumanF1.masterLod,
     members: AutoMovieHumanF1.FAMILIES,
     create: (): IAutoMovieHumanConstruction.IPiece[] => AutoMovieHumanF1.create(),
