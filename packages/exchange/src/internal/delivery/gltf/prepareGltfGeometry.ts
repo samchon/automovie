@@ -9,6 +9,8 @@ import type {
 } from "@automovie/interface";
 
 import { exportError } from "../admission/exportError";
+import { detachShapeMesh } from "../shape/detachShapeMesh";
+import { readShapeBuffers } from "../shape/readShapeBuffers";
 import type { IGltfBuffer } from "./IGltfBuffer";
 import type { IGltfGeometry } from "./IGltfGeometry";
 import type { IGltfStream } from "./IGltfStream";
@@ -28,7 +30,9 @@ export function prepareGltfGeometry(
     AutoMovieCoreGeometry.realizeGeometry(geometry);
   if (!result.success || !result.value.complete)
     return refuse("The surface could not be tessellated completely.");
-  const mesh: IAutoMovieMesh = result.value.mesh;
+  // A prepared template's public getters would box its views and retire them
+  // for every other reader of the same model, Render's upload included.
+  const mesh: IAutoMovieMesh = detachShapeMesh(result.value.mesh, readShapeBuffers(result.value.mesh));
   if (mesh.skin && mesh.partSkin)
     return refuse("The part cannot use skeletal and part skinning together.");
   const attributes: Record<string, number> = {};
