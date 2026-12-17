@@ -107,7 +107,10 @@ function even(value: number): AutoMovieArchetypeTrousers.IQuarters {
 }
 
 /** Trousers drafted for a body of the given measures, scaled from the standing one. */
-function draft(scale: number): IAutoMovieGarmentCut {
+function draft(
+  scale: number,
+  darts: readonly AutoMovieArchetypeTrousers.IDart[] = [],
+): IAutoMovieGarmentCut {
   const leg: AutoMovieArchetypeTrousers.ILeg = {
     thigh: scale * 0.5,
     ease: 0.04,
@@ -132,7 +135,7 @@ function draft(scale: number): IAutoMovieGarmentCut {
     left: leg,
     right: leg,
     levels: [],
-    darts: [],
+    darts,
     allowance: { seam: 0.01, waist: 0.01, hem: 0.03 },
     segments: 8,
     spacing: 0.06,
@@ -224,6 +227,23 @@ describe("trousers worn through the garment compiler", (): void => {
           assert.ok(
             Math.abs(fit.value.positions[3 * particle + 1]! - WAIST) <= 5e-3,
           );
+  }, 120_000);
+
+  it("rest on a standing body within the stretch with a dart in each back quarter", (): void => {
+    const cut = draft(
+      1,
+      (["backLeft", "backRight"] as const).map(
+        (quarter): AutoMovieArchetypeTrousers.IDart => ({
+          quarter,
+          intake: 0.02,
+          depth: 0.1,
+          centre: 0.06,
+        }),
+      ),
+    );
+    const fit = wear(cut, 1);
+    assert.ok(fit.success, JSON.stringify(fit));
+    assert.ok(fit.value.extension <= STRETCH);
   }, 120_000);
 
   it("refuse a body wider than the draft for their stretch alone", (): void => {
