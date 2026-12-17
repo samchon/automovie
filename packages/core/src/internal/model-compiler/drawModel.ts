@@ -107,9 +107,9 @@ export function drawModel(
   for (let k: number = order.length; k > 0; --k)
     systems[k - 1] = eliminateModelDimension(systems[k]!, order[k - 1]!);
   const broken: IModelInequality["rows"][] = [];
-  for (const { constant, rows } of systems[0]!)
+  for (const { equality, constant, rows } of systems[0]!)
     if (
-      constant < -MODEL_ROW_FEASIBILITY &&
+      (equality ? -Math.abs(constant) : constant) < -MODEL_ROW_FEASIBILITY &&
       // Rows that already fail alone explain every combination with them.
       !broken.some((known): boolean => [...known].every((row) => rows.has(row)))
     ) {
@@ -128,8 +128,10 @@ export function drawModel(
       for (const [other, value] of row.terms)
         if (other !== name) rest += value * values[other]!;
       const bound: number = -rest / coefficient;
-      if (coefficient > 0) range.lower = Math.max(range.lower, bound);
-      else range.upper = Math.min(range.upper, bound);
+      if (row.equality || coefficient > 0)
+        range.lower = Math.max(range.lower, bound);
+      if (row.equality || coefficient < 0)
+        range.upper = Math.min(range.upper, bound);
       rows.add(row.rows);
     }
     if (range.whole) {

@@ -1,43 +1,57 @@
 import type { IModelInequality } from "./IModelInequality";
+import { combineModelInequalities } from "./combineModelInequalities";
+import { removeRedundantInequalities } from "./removeRedundantInequalities";
 
 /**
- * Remove one dimension from a system of inequalities. Whatever meets the result
- * leaves the removed dimension a value.
+ * Remove one dimension from a system of rows. Whatever meets the result leaves
+ * the removed dimension a value.
  *
- * Every lower bound is paired with every upper bound, as
- * `IntegerRelation::fourierMotzkinEliminate` does (LLVM `7d9aa87dfa`,
- * `mlir/lib/Analysis/Presburger/IntegerRelation.cpp`). Dimensions are real
- * here, so dividing by the coefficient takes the place of the integer multiple.
+ * Follows `IntegerRelation::fourierMotzkinEliminate` (LLVM `7d9aa87dfa`,
+ * `mlir/lib/Analysis/Presburger/IntegerRelation.cpp`): an equality with the
+ * dimension substitutes it; otherwise every lower bound is paired with every
+ * upper bound, and redundant rows leave. Dimensions are real here, so dividing
+ * by the coefficient takes the place of the integer multiple.
  */
 export function eliminateModelDimension(
   system: readonly IModelInequality[],
   name: string,
 ): IModelInequality[] {
+  const result: IModelInequality[] = [];
+  const pivot: IModelInequality | undefined = system.find(
+    (row: IModelInequality): boolean => row.equality && row.terms.has(name),
+  );
+  if (pivot !== undefined) {
+    for (const row of system) {
+      if (row === pivot) continue;
+      const coefficient: number | undefined = row.terms.get(name);
+      result.push(
+        coefficient === undefined
+          ? row
+          : combineModelInequalities(
+              row,
+              pivot,
+              -coefficient / pivot.terms.get(name)!,
+              name,
+            ),
+      );
+    }
+    return removeRedundantInequalities(result);
+  }
   const lower: IModelInequality[] = [];
   const upper: IModelInequality[] = [];
-  const result: IModelInequality[] = [];
   for (const row of system) {
     const coefficient: number = row.terms.get(name) ?? 0;
     (coefficient === 0 ? result : coefficient > 0 ? lower : upper).push(row);
   }
   for (const above of upper)
-    for (const below of lower) {
-      const a: number = -1 / above.terms.get(name)!;
-      const b: number = 1 / below.terms.get(name)!;
-      const terms: Map<string, number> = new Map();
-      for (const [other, coefficient] of above.terms)
-        if (other !== name) terms.set(other, a * coefficient);
-      for (const [other, coefficient] of below.terms) {
-        if (other === name) continue;
-        const sum: number = (terms.get(other) ?? 0) + b * coefficient;
-        if (sum === 0) terms.delete(other);
-        else terms.set(other, sum);
-      }
-      result.push({
-        terms,
-        constant: a * above.constant + b * below.constant,
-        rows: new Set([...above.rows, ...below.rows]),
-      });
-    }
-  return result;
+    for (const below of lower)
+      result.push(
+        combineModelInequalities(
+          above,
+          below,
+          -above.terms.get(name)! / below.terms.get(name)!,
+          name,
+        ),
+      );
+  return removeRedundantInequalities(result);
 }

@@ -1,7 +1,13 @@
 import type { IAutoMovieModelConstraint } from "@automovie/interface";
 
-/** `sum(term * dimension) + constant >= 0` over the dimensions still open. */
+/**
+ * `sum(term * dimension) + constant >= 0` over the dimensions still open, or
+ * `= 0` for an equality.
+ */
 export interface IModelInequality {
+  /** True when the sum must equal zero. */
+  readonly equality: boolean;
+
   /** Nonzero coefficient of each open dimension. */
   readonly terms: ReadonlyMap<string, number>;
 

@@ -70,6 +70,32 @@ describe("drawModel", () => {
     }
   });
 
+  it("fits ten lengths to one total and keeps each in its band", () => {
+    const names: readonly string[] = Array.from({ length: 10 }, (_, i) => `l${i}`);
+    for (const seed of SEEDS) {
+      const result = drawModel({
+        family: "chain",
+        units: Object.fromEntries(names.map((name) => [name, "m" as const])),
+        seed,
+        bands: Object.fromEntries(names.map((name) => [name, band(0.1, 0.3)])),
+        constraints: [
+          {
+            terms: Object.fromEntries(names.map((name, i) => [name, 0.1 * (i + 1)])),
+            minimum: 1.1,
+            maximum: 1.1,
+            reason: "total",
+          },
+        ],
+      });
+      assert.ok(result.success, `seed ${seed}`);
+      const values: number[] = names.map((name) => result.value.values[name]!);
+      const total: number = values.reduce((sum, v, i) => sum + 0.1 * (i + 1) * v, 0);
+      assert.ok(Math.abs(total - 1.1) < 1e-6);
+      for (const value of values)
+        assert.ok(value >= 0.1 - 1e-6 && value <= 0.3 + 1e-6);
+    }
+  });
+
   it("keeps an uncoupled draw when another dimension is fixed", () => {
     const draw: IAutoMovieModelDraw = {
       family: "box",
