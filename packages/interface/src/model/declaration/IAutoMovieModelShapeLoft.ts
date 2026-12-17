@@ -1,4 +1,5 @@
-import type { IAutoMovieVector3 } from "../../geometry/primitive/IAutoMovieVector3";
+import type { IAutoMovieModelPoint } from "./IAutoMovieModelPoint";
+import type { IAutoMovieModelRoundSection } from "./IAutoMovieModelRoundSection";
 
 /**
  * A solid or a wall through authored sections: a tapered beam, a blade, a boat's
@@ -8,25 +9,34 @@ import type { IAutoMovieVector3 } from "../../geometry/primitive/IAutoMovieVecto
  * neighbours is one convex cell. With `inner`, every square between two
  * neighbouring outer points on two neighbouring sections, and its inner
  * counterpart, bound one convex cell, in order of sections and then of points.
+ *
+ * State a wall whose four sides between neighbouring points are flat. A cell
+ * with a twisted side takes in the hull of its corners and reaches into its
+ * neighbour.
  */
 export interface IAutoMovieModelShapeLoft {
   /** Discriminator. */
   type: "loft";
 
   /**
-   * Outer sections from one end to the other in the part's frame, metres, with
-   * equal point counts.
+   * Outer sections from one end to the other, metres, with equal point counts.
    *
    * @minItems 2
    */
-  outer: readonly (readonly IAutoMovieVector3[])[];
+  outer: readonly IAutoMovieModelShapeLoft.Section[];
 
   /** Inner sections of a wall, matching `outer` point for point. */
-  inner?: readonly (readonly IAutoMovieVector3[])[];
+  inner?: readonly IAutoMovieModelShapeLoft.Section[];
 
   /**
    * Joins each wall section's last point to its first; open when absent. A solid
    * section is always closed.
    */
   closed?: boolean;
+}
+export namespace IAutoMovieModelShapeLoft {
+  /** A section by its points in order, or as a regular polygon. */
+  export type Section =
+    | readonly IAutoMovieModelPoint[]
+    | IAutoMovieModelRoundSection;
 }

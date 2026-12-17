@@ -1,0 +1,81 @@
+import type { IAutoMovieModelShapeTube } from "./IAutoMovieModelShapeTube";
+
+/**
+ * A round bar bent into a circle about local Y: a hoop, a gymnast's ring, a loop
+ * of rope.
+ *
+ * Without `sides`, each segment is a round bar from one point of the circle to
+ * the next. With `sides`, the bar is a regular polygon across, and each segment
+ * is one convex cell that fills the corner to the next. Segments run from `+X`
+ * toward `+Z`.
+ *
+ * Follows `torus` of OpenJSCAD's `primitives/torus.js`.
+ */
+export interface IAutoMovieModelShapeTorus {
+  /** Discriminator. */
+  type: "torus";
+
+  /**
+   * Radius of the circle the bar's centre follows, metres.
+   *
+   * @exclusiveMinimum 0
+   */
+  radius: number;
+
+  /**
+   * Radius of the bar, metres, to its corners when it has `sides`.
+   *
+   * @exclusiveMinimum 0
+   */
+  tube: number;
+
+  /**
+   * Flat sides of the bar; round when absent.
+   *
+   * @type uint32
+   * @minimum 3
+   */
+  sides?: number;
+
+  /**
+   * Straight segments over `arc`. Absent, the fewest whose middles stay within
+   * the film's position refinement, and within `tube`, of the circle, with a
+   * multiple of four to a whole turn.
+   *
+   * @type uint32
+   * @minimum 1
+   */
+  segments?: number;
+
+  /** Part of the circle the bar covers; the whole circle from `+X` when absent. */
+  arc?: IAutoMovieModelShapeTube.IArc;
+
+  /** Where the straight segments take `radius`, as a tube states it. */
+  radii?: "vertex" | "face";
+
+  /**
+   * Repeats the circle in whole turns that lie one on another along local `+Y`,
+   * as a coiled rope does. The first turn is the one at the part's origin.
+   */
+  winds?: IAutoMovieModelShapeTorus.IWinds;
+}
+export namespace IAutoMovieModelShapeTorus {
+  /**
+   * The rope a coil holds. The number of turns is the nearest whole number that
+   * uses it up, at least one.
+   */
+  export interface IWinds {
+    /**
+     * Length of the whole rope along its centre, metres.
+     *
+     * @exclusiveMinimum 0
+     */
+    length: number;
+
+    /**
+     * The other parts made of the same rope, whose lengths along their centres it
+     * has already spent: struts, paths and toruses.
+     */
+    after?: readonly string[];
+  }
+}

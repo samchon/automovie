@@ -11,11 +11,17 @@ export interface IAutoMovieModelShapeStrut {
   type: "strut";
 
   /**
-   * Radius in metres.
+   * Radius in metres. State this or `section`.
    *
    * @exclusiveMinimum 0
    */
-  radius: number;
+  radius?: number;
+
+  /**
+   * A rectangular bar in place of a round one, with flat ends. Its X and Z are
+   * what the least turn from `+Y` leaves of the model's own.
+   */
+  section?: IAutoMovieModelShapeStrut.ISection;
 
   /** Centre of the first end; its orientation is ignored. */
   from: IAutoMovieModelAnchor;
@@ -25,4 +31,22 @@ export interface IAutoMovieModelShapeStrut {
 
   /** Adds hemispherical ends beyond the two anchors; flat when absent. */
   round?: boolean;
+}
+export namespace IAutoMovieModelShapeStrut {
+  /** A bar's rectangular section, metres. */
+  export interface ISection {
+    /**
+     * Size along local X.
+     *
+     * @exclusiveMinimum 0
+     */
+    width: number;
+
+    /**
+     * Size along local Z.
+     *
+     * @exclusiveMinimum 0
+     */
+    depth: number;
+  }
 }

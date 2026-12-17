@@ -1,4 +1,5 @@
-import type { IAutoMovieVector3 } from "../../geometry/primitive/IAutoMovieVector3";
+import type { IAutoMovieModelEllipticArc } from "./IAutoMovieModelEllipticArc";
+import type { IAutoMovieModelPoint } from "./IAutoMovieModelPoint";
 
 /**
  * Round bars from each point to the next: a hoop, a bent handle, a coiled rope.
@@ -9,11 +10,11 @@ export interface IAutoMovieModelShapePath {
   type: "path";
 
   /**
-   * Centres of the bars' ends in the part's frame, metres.
+   * Centres of the bars' ends, metres: two or more, or three when `closed`.
    *
-   * @minItems 2
+   * @minItems 1
    */
-  points: readonly IAutoMovieVector3[];
+  points: readonly (IAutoMovieModelPoint | IAutoMovieModelEllipticArc)[];
 
   /**
    * Radius in metres.

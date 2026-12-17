@@ -1,4 +1,4 @@
-import type { IAutoMovieVector3 } from "../../geometry/primitive/IAutoMovieVector3";
+import type { IAutoMovieModelPoint } from "./IAutoMovieModelPoint";
 
 /** The convex hull of authored corners: a wedge, a blade or a tapered block. */
 export interface IAutoMovieModelShapeConvex {
@@ -6,9 +6,9 @@ export interface IAutoMovieModelShapeConvex {
   type: "convex";
 
   /**
-   * Corners in the part's frame, metres, spanning a positive volume.
+   * Corners, metres, spanning a positive volume.
    *
    * @minItems 4
    */
-  points: readonly IAutoMovieVector3[];
+  points: readonly IAutoMovieModelPoint[];
 }

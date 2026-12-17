@@ -1,0 +1,56 @@
+/**
+ * A flat bar from the part's origin along local `+Y` that may bend toward `-Z`
+ * and taper, in straight boxes end to end: a sword's blade, a ski's tip, a
+ * hockey stick's foot.
+ *
+ * Its centre line is the quadratic Bézier curve that leaves the origin along
+ * `+Y` and ends `bend` behind it. Each box is as wide as the bar is midway along
+ * it. Boxes run from the origin on.
+ *
+ * Follows `MakeCable` of MuJoCo's `user_composite.cc`, which lays one box along
+ * every edge of a curve.
+ */
+export interface IAutoMovieModelShapeBar {
+  /** Discriminator. */
+  type: "bar";
+
+  /**
+   * Straight distance between its ends, metres.
+   *
+   * @exclusiveMinimum 0
+   */
+  length: number;
+
+  /** Distance of its far end behind the origin, metres; straight when absent. */
+  bend?: number;
+
+  /**
+   * Size along local X at the origin, metres.
+   *
+   * @exclusiveMinimum 0
+   */
+  width: number;
+
+  /**
+   * Size along local Z at the origin, metres.
+   *
+   * @exclusiveMinimum 0
+   */
+  depth: number;
+
+  /**
+   * Width and depth at the far end as a share of those at the origin; 1 when
+   * absent.
+   *
+   * @exclusiveMinimum 0
+   */
+  taper?: number;
+
+  /**
+   * Boxes along it.
+   *
+   * @type uint32
+   * @minimum 1
+   */
+  segments: number;
+}
