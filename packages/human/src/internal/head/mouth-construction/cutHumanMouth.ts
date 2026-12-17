@@ -146,9 +146,7 @@ export function cutHumanMouth(
     ():
       | IAutoMovieHumanMouthConstruction.IOutput
       | { readonly mouth: IAutoMovieHumanOralAnatomy } =>
-      includeAperture
-        ? humanMouthCreate(inputs)
-        : humanMouthCreate(inputs, { aperture: false }),
+      humanMouthCreate(inputs, { aperture: includeAperture, sac: params.sac }),
   );
 
   const sac: ReturnType<typeof humanOralSac> = measureIf(

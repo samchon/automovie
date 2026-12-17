@@ -57,6 +57,30 @@ const PARAMS: IHumanMouthConstructionParams = {
 describe("humanOralSac", (): void => {
   const mouth: IAutoMovieHumanOralAnatomy = humanMouthCreate(INPUTS).mouth;
 
+  test("a recessed sublabial wall moves the paired arches together without moving the lip contact", (): void => {
+    const reference = humanMouthCreate(INPUTS, { sac: PARAMS.sac }).mouth;
+    assert.deepEqual(reference, mouth);
+    const recessed = humanMouthCreate({
+      ...INPUTS,
+      front: (y: number, z: number): number =>
+        INPUTS.front(y, z) - Math.max(0, Math.min(1, (-y - 10) / 3)) * 13,
+    }, { sac: PARAMS.sac }).mouth;
+    const shift: number = reference.edge[0] - recessed.edge[0];
+    assert.ok(shift > 0);
+    assert.equal(recessed.front, reference.front);
+    assert.deepEqual(recessed.contact, reference.contact);
+    assert.deepEqual(recessed.jaw, reference.jaw);
+    for (const [i, tooth] of recessed.teeth.entries()) {
+      const original = reference.teeth[i]!;
+      assert.ok(Math.abs(original.neck[0] - tooth.neck[0] - shift) < 1e-12);
+      assert.deepEqual(original.neck.slice(1), tooth.neck.slice(1));
+      assert.deepEqual(original.axis, tooth.axis);
+    }
+    assert.throws(() => humanMouthCreate(INPUTS, {
+      sac: { ...PARAMS.sac, stepMm: Number.MIN_VALUE },
+    }), /section count/);
+  });
+
   test("the lower vestibule turns at the covered incisor gum", (): void => {
     const { vestibule, teeth }: IAutoMovieHumanOralAnatomy = mouth;
     for (const tooth of teeth) {
