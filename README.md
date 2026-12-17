@@ -88,7 +88,7 @@ New productions install `@automovie/host` with the SDK. For an older production,
 - With an `automovie` catalog, add `@automovie/host` to that catalog in `pnpm-workspace.yaml` at the matching SDK version. Add `"@automovie/host": "catalog:automovie"` to the production's `devDependencies` and run `pnpm install` at the workspace root.
 - Without a catalog, run `pnpm add -D @automovie/host@<version>` in the production folder, replacing `<version>` with that release.
 
-New productions use `@automovie/exchange` to read media and write portable assets. When upgrading from `@automovie/ingest`, change the package name in imports, dependencies and the workspace catalog. Keep the `AutoMovieIngest*` operation names. The installed `@automovie/exchange` package includes the glTF and GLB guide in `docs/export.md`.
+New productions use `@automovie/exchange` to read media and write portable assets. To replace `@automovie/ingest`, follow the [Exchange upgrade](packages/exchange/README.md#install-or-upgrade). The installed `@automovie/exchange` package includes the glTF and GLB guide in `docs/export.md`.
 
 To preview a glTF or GLB delivery, create the [export module](packages/exchange/docs/export.md#run-the-production-command) and run `pnpm exec automovie export --module model.ts --preview` in the production folder. Review the reported losses before writing to a new directory.
 

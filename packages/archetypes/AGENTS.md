@@ -1,6 +1,6 @@
 # Archetypes
 
-Archetypes builds parametric objects and animals. It supplies geometry, physical properties and interaction sites. Motions plans actions. Core orders shared calculations.
+Archetypes builds parametric objects, animals and garments. It supplies geometry, physical properties and interaction sites. Motions plans actions. Core orders shared calculations.
 
 | Task | Skill |
 | --- | --- |

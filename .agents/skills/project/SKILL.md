@@ -44,14 +44,14 @@ Product packages and the scaffold provide only general capability. Keep finished
 
 Record each decided exclusion, with its reopening condition, in the JSDoc of the closest type.
 
-Procedural Human covers numerically authored face, body, brow, surface hair, skin regions and basic underwear. Its exclusions include automatic likeness from photographs, strand physics, other wardrobe and photographed skin texture. A production can commission such detail through supported external or crafted assets.
+Procedural Human covers numerically authored face, body, brow, surface hair and skin regions. Archetypes drafts, fits and dresses patterned garments on it. Recovery turns photo measurements the user confirms into editable Human parameters and reports its automatic estimates separately. Human excludes automatic likeness from photographs, strand physics and photographed skin texture. A production can commission such detail through supported external or crafted assets.
 
 Elsewhere the product covers only:
 
 - ornate decoration's geometry, such as profiles, sweeps and booleans;
 - a section plane only as an inspection control;
 - numerical face and body editing, not general 3D editing;
-- [glTF and GLB export](../../../packages/exchange/docs/export.md) of generated models, selections and scenes at rest, as snapshots or with bound clips, plus shot files and a timeline for hard-cut production ranges;
+- [glTF and GLB export](../../../packages/exchange/docs/export.md) of generated models, selections and scenes at rest, as snapshots or with bound clips, fitted garment layers as one static snapshot, plus shot files and a timeline for hard-cut production ranges;
 - generated output as fixed bytes with provenance.
 
 ## Packages

@@ -10,7 +10,7 @@ Verify the look in the decisive passage before detailing the rest. Finish [mater
 
 ## Moving parts
 
-<!-- @reference `AutoMovieHumanParametricShape` in `@automovie/human` binds edits to a fixed master. `IAutoMovieModel.imported` in `@automovie/interface` and `AutoMovieRenderImportedModel.create` in `@automovie/render` distinguish imported appearance from proxy controls and native parts. -->
+<!-- @reference `AutoMovieHumanParametricShape` in `@automovie/human` binds edits to a fixed master. `IAutoMovieModel.imported` in `@automovie/interface` and `AutoMovieRenderImportedModel.create` in `@automovie/render` distinguish imported appearance from proxy controls and native parts. `AutoMovieArchetypeShirt`, `AutoMovieArchetypeSkirt`, `AutoMovieArchetypeTrousers` and `AutoMovieArchetypeUnderwear` in `@automovie/archetypes`, with the garment steps in its README, `AutoMovieMotionGarmentPose` in `@automovie/motions` and `AutoMovieRenderGarment` in `@automovie/render` fit, admit and draw clothing. -->
 
 Keep the accepted skeleton and proportions. Use Human detail or [bind](../../3d-modeling/rigging.md#binding) the new skin to the commissioned controls. Check fit and deformation at the poses the film uses.
 
@@ -18,7 +18,7 @@ For a fixed Human skin with editable native fields, pass the master's shape prov
 
 Measure imported models and locate affordances on their registered proxy. Imported appearance supplies no native part handles. Use a supported attachment or native part for a moving panel or wheel. Play its drive channel to verify pivot and contact.
 
-Attach fitted garments to the body. Prepare a supported motion or [simulated response](../../motion/SKILL.md#physical-response) for loose cloth or hair the action depends on. Play through its contact, release and cuts. Report any required effect the representation cannot provide.
+Dress a person with the garment steps in the installed `@automovie/archetypes` README. Draw each garment only through the intervals its garment pose admits. Prepare a supported motion or [simulated response](../../motion/SKILL.md#physical-response) for loose cloth or hair the action depends on. Play through its contact, release and cuts. Report any required effect the representation cannot provide.
 
 ## Set dressing
 
