@@ -94,6 +94,52 @@ export function stages(
     warnings.push(...(prepared.warnings ?? []));
     return prepared;
   }
+  /**
+   * Whether two neighbouring stages may share one instant. A stroke or a trace
+   * is joined to the stages around it, so it opens at the very instant the one
+   * before is left. Two goals need time to move between them.
+   */
+  function joins(i: number): boolean {
+    const before: IAutoMovieMotionHumanReach.IStage<string> | undefined =
+      props.stages[i - 1];
+    const after: IAutoMovieMotionHumanReach.IStage<string> | undefined =
+      props.stages[i];
+    return (
+      before !== undefined &&
+      after !== undefined &&
+      [before, after].some(
+        ({ type }: IAutoMovieMotionHumanReach.IStage<string>): boolean =>
+          type === "stroke" || type === "trace",
+      )
+    );
+  }
+  /** Refuse two joined stages that place the limb apart at their one instant. */
+  function admitJoint(
+    i: number,
+    time: number,
+    before: HumanReachTrajectoryRead,
+    after: HumanReachTrajectoryRead,
+  ): IAutoMovieResult<null, IAutoMovieMotionError, null> {
+    const left: ReturnType<typeof observeHumanReach<IAutoMovieHumanLimbGoal>> =
+      observeHumanReach(before.material?.(time)?.read ?? before, posture, time);
+    if (!left.success) return left;
+    const opened: ReturnType<typeof observeHumanReach<IAutoMovieHumanLimbGoal>> =
+      observeHumanReach(after.material?.(time)?.read ?? after, posture, time);
+    if (!opened.success) return opened;
+    const gap: number = AutoMovieCoreVector3.distance(
+      left.value.point,
+      opened.value.point,
+    );
+    return gap <= AutoMovieCoreFilmTolerance.SITE
+      ? { success: true, value: null }
+      : refuseHumanMotion({
+          kind: "parameter",
+          axis: "stages",
+          value: `${i}: ${props.stages[i]!.start}`,
+          reason: `stage ${i} opens ${gap} m from where the stage before it ends, at the same instant ${time} s`,
+          fix: "open the stage where the one before ends, or give the limb time to move between them",
+        });
+  }
   // Each stage leaves the second it ends at, the effector it moved and what it
   // adds to the trajectory to the next.
   const staged: IStageLeft | IAutoMovieResult.IFailure<null, IAutoMovieMotionError> =
@@ -117,9 +163,11 @@ export function stages(
           : phases.time(props.stages[i + 1]!.start);
         if (
           !(
-            previous < begins &&
+            (previous < begins || (joins(i) && previous === begins)) &&
             begins < ends &&
-            (ends < next || (last && back === undefined))
+            (ends < next ||
+              (joins(i + 1) && ends === next) ||
+              (last && back === undefined))
           )
         )
           return refuseHumanMotion({
@@ -160,6 +208,12 @@ export function stages(
         if (stroke.warnings !== undefined) warnings.push(...stroke.warnings);
         if (!stroke.success) return stroke;
         const stroked: typeof stroke.value = stroke.value;
+        const from: IHumanReachTrajectoryHold | undefined = holds.at(-1);
+        if (from !== undefined && previous === begins) {
+          const joint: ReturnType<typeof admitJoint> =
+            admitJoint(i, begins, from.read, stroked.hold.read);
+          if (!joint.success) return joint;
+        }
         variations.push(...stroked.variations);
         uses.push(...stroked.uses);
         return {
@@ -176,16 +230,17 @@ export function stages(
         const next: number = last
           ? (back ?? phases.end)
           : phases.time(props.stages[i + 1]!.start);
-        // A trace may open the instant the goal before it is reached: the
-        // goal arrives at rest and the path leaves at rest, so the two join.
+        // A trace may open the instant the stage before it is left: that stage
+        // ends at rest and the path leaves at rest, so the two join.
         const prior: IAutoMovieMotionHumanReach.IStage<string> | undefined =
           props.stages[i - 1];
-        const joined: boolean = prior?.type === "goal";
         if (
           !(
-            (previous < begins || (joined && previous === begins)) &&
+            (previous < begins || (joins(i) && previous === begins)) &&
             begins < ends &&
-            (ends < next || (last && back === undefined))
+            (ends < next ||
+              (joins(i + 1) && ends === next) ||
+              (last && back === undefined))
           )
         )
           return refuseHumanMotion({
@@ -263,6 +318,12 @@ export function stages(
           variations,
         });
         if (!opened.success) return opened;
+        const from: IHumanReachTrajectoryHold | undefined = holds.at(-1);
+        if (from !== undefined && previous === begins && prior?.type !== "goal") {
+          const joint: ReturnType<typeof admitJoint> =
+            admitJoint(i, begins, from.read, opened.value);
+          if (!joint.success) return joint;
+        }
         const hold: IHumanReachTrajectoryHold = {
           start: begins,
           end: ends,
@@ -312,9 +373,10 @@ export function stages(
       // Each stage is reached after the one before is left, and left before
       // the next is reached or the limb is back; a last stage the limb stays
       // on holds to the action's end.
-      // A trace may open the instant this goal is reached (`trace` stage).
-      const joined: boolean =
-        !last && props.stages[i + 1]!.type === "trace" && leaveTime === next;
+      // A stroke or a trace may open the instant this goal is left, and this
+      // goal may be reached the instant one ends.
+      const joined: boolean = joins(i + 1) && leaveTime === next;
+      const continues: boolean = joins(i) && previous === reachTime;
       // A held item's first zero-length key can record the hand as entered.
       // It cannot introduce an instantaneous change of wrist pose.
       const enteredKey: boolean =
@@ -325,7 +387,7 @@ export function stages(
         (stage.goal.setback ?? 0) === 0 &&
         entryRotation !== undefined;
       const ordered: boolean =
-        (previous < reachTime || enteredKey) &&
+        (previous < reachTime || enteredKey || continues) &&
         reachTime <= leaveTime &&
         (leaveTime < next || joined || (last && back === undefined));
       if (!ordered)
@@ -369,7 +431,8 @@ export function stages(
       const approachScale = stage[HUMAN_REACH_APPROACH_SCALE] ?? 1;
       const aimedFrom: number =
         reachTime - Math.min(straight(setback) * approachScale, (reachTime - previous) / 2);
-      const approach: ReturnType<typeof prepareGoal> | undefined = setback > 0
+      // A goal that continues a path is already reached: nothing approaches it.
+      const approach: ReturnType<typeof prepareGoal> | undefined = setback > 0 && !continues
         ? prepareGoal({ ...goal, goal: clearGoal, back: setback })
         : undefined;
       if (approach !== undefined && !approach.success) return approach;
@@ -388,6 +451,11 @@ export function stages(
       if (!planned.success) return planned;
       const nominal: HumanReachTrajectoryRead = planned.value;
       const held: IHumanReachTrajectoryHold | undefined = approached.at(-1);
+      if (continues && held !== undefined) {
+        const joint: ReturnType<typeof admitJoint> =
+          admitJoint(i, reachTime, held.read, nominal);
+        if (!joint.success) return joint;
+      }
       type IGoalRead = ReturnType<typeof observeHumanReach<IAutoMovieHumanLimbGoal>>;
       const preceding: IGoalRead | undefined = held === undefined
         ? undefined : observeHumanReach(
@@ -460,7 +528,9 @@ export function stages(
         uses.push(
           defaultsValue(context, { key: "contact.touch" }).use,
         );
-      const scattered: ReturnType<typeof humanReachVariationScatter> | undefined = touch
+      // A path that leaves this goal at once opens on its nominal place, so a
+      // scattered endpoint would jump onto it.
+      const scattered: ReturnType<typeof humanReachVariationScatter> | undefined = touch || joined
         ? undefined
         : humanReachVariationScatter(context, {
             goal: stage.goal,
