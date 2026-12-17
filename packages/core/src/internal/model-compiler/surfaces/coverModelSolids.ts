@@ -5,6 +5,7 @@ import type {
 } from "@automovie/interface";
 
 import { buildPhysicalHullFaces } from "../../convex-hull/physical-hull/buildPhysicalHullFaces";
+import { mergePhysicalHullPoints } from "../../convex-hull/physical-hull/mergePhysicalHullPoints";
 import { buildPolyhedron } from "../../mesh-building/buildPolyhedron";
 import { weldMeshCorners } from "../../mesh-topology/weldMeshCorners";
 import { weightBoneHeat } from "../../skinning/weightBoneHeat";
@@ -29,8 +30,9 @@ export function coverModelSolids(
   corners: readonly IAutoMovieVector3[],
   bones: readonly { part: string; axis: ModelSegment }[],
 ): void {
-  const hull: IAutoMoviePhysicalHullFaces.IHull =
-    buildPhysicalHullFaces(corners);
+  const hull: IAutoMoviePhysicalHullFaces.IHull = buildPhysicalHullFaces(
+    mergePhysicalHullPoints(corners),
+  );
   if (hull.faces.length === 0)
     throw new Error("the parts it covers span no volume");
   const drawn: IAutoMovieMesh = buildPolyhedron(

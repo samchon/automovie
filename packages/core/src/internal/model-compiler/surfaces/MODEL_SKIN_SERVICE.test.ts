@@ -45,6 +45,63 @@ function coat(shape: IAutoMovieModelShape): IAutoMovieModelDeclaration {
   };
 }
 
+/** One cover over an egg cut in three upright sectors, each on its own bar. */
+function sectors(height: number, width: number): IAutoMovieModelDeclaration {
+  const base: number = 0.08 * height;
+  const middle: number = (base + height) / 2;
+  return {
+    ...coat({ type: "sphere", radius: 1 }),
+    parts: [
+      {
+        id: "sector",
+        shape: {
+          type: "ellipsoid",
+          radii: { x: width / 2, y: (height - base) / 2, z: width / 2 },
+          latitudes: 6,
+          longitudes: 6,
+          arc: { from: 30, to: 150 },
+        },
+      },
+      {
+        id: "bar",
+        shape: {
+          type: "strut",
+          radius: 0.01 * width,
+          from: { part: null, reach: { z: 0.03 * width } },
+          to: { part: null, reach: { y: middle, z: 0.2 * width } },
+        },
+      },
+      {
+        id: "coat",
+        shape: {
+          type: "skin",
+          tubes: [
+            {
+              type: "cover",
+              parts: ["sector-0", "sector-1", "sector-2"],
+              bones: ["bar-0", "bar-1", "bar-2"],
+            },
+          ],
+        },
+      },
+    ],
+    repeats: [
+      {
+        parts: ["sector", "bar"],
+        at: { part: null, turn: { y: 60 } },
+        course: { type: "circle" },
+        count: 3,
+      },
+    ],
+    connections: [
+      {
+        parent: { part: null, reach: { y: middle } },
+        child: { part: "sector" },
+      },
+    ],
+  };
+}
+
 describe("MODEL_SKIN_SERVICE", () => {
   test("covers a box by its eight corners", () => {
     const result = compileModelDeclaration(
@@ -60,6 +117,20 @@ describe("MODEL_SKIN_SERVICE", () => {
       const along: number[] = positions.filter((_, i) => i % 3 === axis);
       assert.ok(nclose(Math.max(...along) - Math.min(...along), size));
     }
+  });
+
+  test("covers sectors that share their corners, at any size", () => {
+    const at: number[] = Array.from({ length: 13 }, (_, i) => i / 12);
+    const refused: string[] = [];
+    for (const height of at.map((t) => 1.524 + t * (6.096 - 1.524)))
+      for (const width of at.map((t) => 1.524 + t * (4.572 - 1.524))) {
+        const result = compileModelDeclaration(sectors(height, width));
+        if (!result.success)
+          refused.push(
+            `${height} ${width} ${result.errors.map(({ reason }) => reason).join()}`,
+          );
+      }
+    assert.deepEqual(refused, []);
   });
 
   test("refuses to cover a round part", () => {
