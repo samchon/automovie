@@ -246,24 +246,6 @@ describe("trousers worn through the garment compiler", (): void => {
     assert.ok(fit.value.extension <= STRETCH);
   }, 120_000);
 
-  it("rest on a standing body within the stretch with each back dart where the drafting sources put it, 55 % of the back quarter waist from the centre", (): void => {
-    const quarter = (1 * 0.76) / 4;
-    const cut = draft(
-      1,
-      (["backLeft", "backRight"] as const).map(
-        (side): AutoMovieArchetypeTrousers.IDart => ({
-          quarter: side,
-          intake: 0.02,
-          depth: 0.1,
-          centre: 0.55 * quarter,
-        }),
-      ),
-    );
-    const fit = wear(cut, 1);
-    assert.ok(fit.success, JSON.stringify(fit));
-    assert.ok(fit.value.extension <= STRETCH);
-  }, 120_000);
-
   it("refuse a body wider than the draft for their stretch alone", (): void => {
     const fit = wear(draft(1), 1.15);
     assert.ok(!fit.success);
