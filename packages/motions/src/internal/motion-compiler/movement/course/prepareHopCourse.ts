@@ -34,7 +34,10 @@ export function prepareHopCourse(
     location,
     start,
     (plan: AutoMovieCoreMotionHop.IPlan): Partial<IMovementRoot> => ({
-      compression: (t: number): number => course.leg - plan.leg(t - start),
+      compression: {
+        greatest: plan.hops[0]!.compression,
+        at: (t: number): number => course.leg - plan.leg(t - start),
+      },
     }),
   );
 }

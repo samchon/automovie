@@ -29,7 +29,13 @@ export interface IMovementRoot {
   readonly blades?: (t: number) => readonly number[];
 
   /** How far the body's spring leg is shortened, metres. */
-  readonly compression?: (t: number) => number;
+  readonly compression?: {
+    /** The most it is shortened by. */
+    readonly greatest: number;
+
+    /** Its shortening at a film second. */
+    readonly at: (t: number) => number;
+  };
 
   /** The path the root's leading point runs on and its distance along it. */
   readonly track?: {

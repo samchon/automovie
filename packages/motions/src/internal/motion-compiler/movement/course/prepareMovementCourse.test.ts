@@ -37,10 +37,9 @@ describe("prepareMovementCourse", () => {
     assert.ok(Math.abs(sample.acceleration.y + AutoMovieCoreGravity.STANDARD) < 1e-9);
     assert.ok(Math.abs(root.at(apex).position.y - leg - 0.2) < 1e-9);
     const stance: number = start + 0.05;
-    assert.ok(root.compression!(stance) > 0);
-    assert.ok(
-      Math.abs(root.at(stance).position.y - (leg - root.compression!(stance))) < 1e-9,
-    );
+    const pressed: number = root.compression!.at(stance);
+    assert.ok(pressed > 0 && pressed <= root.compression!.greatest);
+    assert.ok(Math.abs(root.at(stance).position.y - (leg - pressed)) < 1e-9);
     assert.equal(root.span?.start, start);
   });
 
