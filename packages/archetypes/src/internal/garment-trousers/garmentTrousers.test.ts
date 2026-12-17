@@ -123,6 +123,52 @@ describe("supported shorts and trousers", () => {
       }
     });
 
+  it("keeps the horizontal material tangent on both rises as the fork is refined", () => {
+    for (const segments of [8, 16, 32]) {
+      const bound = Trousers.prepare({ ...cut, segments });
+      assert.ok(bound.success);
+      const { topology, fit } = bound.value;
+      const placed = fit({ waist, left: seated, right: down });
+      assert.ok(placed.success);
+      for (const id of ["FrontRise", "BackRise"]) {
+        const rise = topology.seams.find((s) => s.id === id)!;
+        const [a, b] = [...rise.a].sort((i, j) => topology.flat[i]!.y - topology.flat[j]!.y);
+        const fork = topology.flat[a!]!;
+        const next = topology.flat[b!]!;
+        const p = point(placed.value.positions, topology.particles[a!]!);
+        const q = point(placed.value.positions, topology.particles[b!]!);
+        // The material distance tends to zero as 1/n, the height as 1/n².
+        // The depth must follow the horizontal tape to first order.
+        assert.ok(Math.abs(Math.abs(q.z - p.z) - Math.abs(next.x - fork.x)) <= next.y - fork.y);
+      }
+    }
+  });
+
+  it("poses the same sewn rise when unequal legs exchange sides", () => {
+    const right: Trousers.ILeg = { ...leg, thigh: 0.47, inseam: 0.7 };
+    const a = Trousers.prepare({ ...cut, right });
+    const b = Trousers.prepare({ ...cut, left: right });
+    assert.ok(a.success && b.success);
+    const x = a.value.fit({ waist, left: seated, right: down });
+    const y = b.value.fit({ waist, left: down, right: seated });
+    assert.ok(x.success && y.success);
+    const u = a.value.topology;
+    const reverse = b.value.topology;
+    const mirror = new Map<string, number>();
+    for (const [i, p] of reverse.flat.entries())
+      mirror.set(`${reverse.panels[i]},${-p.x},${p.y}`, reverse.particles[i]!);
+    for (const [i, p] of u.flat.entries()) {
+      const name = u.panels[i]!.replace(/^(left|right)/, (s) => s === "left" ? "right" : "left");
+      const other = mirror.get(`${name},${p.x},${p.y}`);
+      assert.notEqual(other, undefined);
+      const actual = point(x.value.positions, u.particles[i]!);
+      const reflected = point(y.value.positions, other!);
+      assert.ok(nclose(actual.x + reflected.x, 2 * waist.x, 1e-12));
+      assert.ok(nclose(actual.y, reflected.y, 1e-12));
+      assert.ok(nclose(actual.z, reflected.z, 1e-12));
+    }
+  });
+
   it("grades the rise without shortening either inseam", () => {
     const a: ReturnType<typeof Trousers.prepare> = Trousers.prepare(cut);
     const b: ReturnType<typeof Trousers.prepare> = Trousers.prepare({ ...cut, rise: 0.36 });

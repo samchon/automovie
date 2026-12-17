@@ -21,6 +21,9 @@ export function fitTrousers(
   const y: number = waist.y - p.rise;
   if (![waist.x, waist.y, waist.z, y].every(Number.isFinite))
     errors.push(trouserError("waist", waist, "Place the band at a finite support."));
+  // The centre rise is shared. Its miter bisects the vertical and the
+  // mean thigh direction, independent of which panel supplied the stitch.
+  const shared: number = Math.tan((pose.left.thigh + pose.right.thigh) * Math.PI / 720);
   function leg(side: AutoMovieHumanSide): (height: number, depth: number, x: number, blend: number) => Vector {
     const cut: Trousers.ILeg = p[side];
     const bend: Trousers.IBend = pose[side];
@@ -43,8 +46,11 @@ export function fitTrousers(
       errors.push(trouserError(side, bend, "The leg bend would invert the seat, thigh or shin."));
     const origin: number = waist.x + sign * bend.offset;
     return (height: number, depth: number, x: number, blend: number): Vector => {
-      if (height >= 0)
-        return { x: waist.x + sign * radius + x, y: y + height + blend * depth * hip, z: waist.z + depth };
+      if (height >= 0) {
+        const fraction: number = (radius + sign * x) / (2 * radius);
+        const miter: number = shared + fraction * (hip - shared);
+        return { x: waist.x + sign * radius + x, y: y + height + blend * depth * miter, z: waist.z + depth };
+      }
       const thigh: number = Math.min(-height, cut.knee) - (-height === cut.knee ? depth * knee : 0);
       const shin: number = Math.max(0, -height - cut.knee);
       return {
