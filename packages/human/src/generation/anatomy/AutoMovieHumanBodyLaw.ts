@@ -1,3 +1,4 @@
+import { AutoMovieCoreMeshExtract } from "@automovie/core";
 import type {
   IAutoMovieConstructionRealization,
   IAutoMovieGeometryError,
@@ -22,6 +23,7 @@ import { humanBodyLawRealize } from "../../internal/body-anatomy/body-law/humanB
 import { humanBodyLawSlider } from "../../internal/body-anatomy/body-law/humanBodyLawSlider";
 import { humanBodyLawStart } from "../../internal/body-anatomy/body-law/humanBodyLawStart";
 import { humanBodyLawSurface } from "../../internal/body-anatomy/body-law/humanBodyLawSurface";
+import { prepareHumanMeasurementReader } from "../../internal/body-anatomy/body-law/prepareHumanMeasurementReader";
 import { prepareHumanSurfaceReader } from "../../internal/body-anatomy/body-law/prepareHumanSurfaceReader";
 
 /**
@@ -90,13 +92,17 @@ export namespace AutoMovieHumanBodyLaw {
    * Realize the neutral surface, including both eyelid pockets, in metres
    * with +X forward, +Y up and +Z left. The material coordinates retain
    * their source owners. Register the mesh before preparing a skin rig.
+   * The reference retains the source grid. The master uses the same
+   * anatomical definition with a separate display grid and a ceiling of
+   * 100,000 body vertices before removal of unreferenced rows.
    *
    * @throws Error if the body or any of its joins or trims was rejected.
    */
   export function surface(
     body: IAutoMovieHumanBodyLaw.IDefinition,
+    detail: "reference" | "master" = "reference",
   ): IAutoMovieConstructionRealization.IMesh {
-    return humanBodyLawSurface(body);
+    return humanBodyLawSurface(body, detail);
   }
 
   /**
@@ -111,6 +117,27 @@ export namespace AutoMovieHumanBodyLaw {
     params: IAutoMovieHumanParameters,
   ) => IAutoMovieResult<IAutoMovieConstructionRealization.IMesh, IAutoMovieGeometryError, null> {
     return prepareHumanSurfaceReader(humanBodyLawRealize);
+  }
+
+  /**
+   * Prepare repeated cuts of the neutral body without publishing a mesh.
+   * The whole outline and the torso use the same floor. A selected cut
+   * includes the trunk and its breast and gluteal surfaces and blends.
+   * All returned dimensions are in millimetres. The first read assembles
+   * the surface so joins and fairing contribute to the measured contour.
+   *
+   * @throws Error when the calibrated body's joins or trims fail.
+   */
+  export function prepareSections(): (
+    params: IAutoMovieHumanParameters,
+  ) => IAutoMovieResult<AutoMovieCoreMeshExtract.IUpright, IAutoMovieGeometryError, null> {
+    return prepareHumanMeasurementReader<AutoMovieCoreMeshExtract.IUpright>((params) => {
+      const result: ReturnType<typeof humanBodyLawRealize> = humanBodyLawRealize(params);
+      if (!result.success) return result;
+      const sections = AutoMovieCoreMeshExtract.prepareUpright(result.value, (owner) =>
+        owner === "trunk" || /^(?:blend\.)?(?:breast|gluteal)\.(?:left|right)(?:\.trunk)?$/u.test(owner));
+      return { ...result, value: sections };
+    }, (reader) => ({ ...reader }));
   }
 
   /**
