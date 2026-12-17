@@ -86,7 +86,9 @@ export function humanLegSourcesCreate(
                 // Short toes may emerge beyond the shaft midpoint.
                 search: { phi: 0, from: 0, to: 1 },
                 radius: web,
-                cap: web,
+                // Each fold can reach halfway into the shared clearance.
+                // A wider rail can enter the neighbouring toe's trim.
+                cap: Math.min(web, source.clearance / 2),
               },
             };
           },

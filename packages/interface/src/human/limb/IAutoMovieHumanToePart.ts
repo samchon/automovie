@@ -64,6 +64,13 @@ export namespace IAutoMovieHumanToePart {
      */
     law: IAutoMovieHumanDigitWalk.IInput["law"];
 
+    /**
+     * Signed positive and negative transverse edges at a foot-along
+     * station, mm from the local axis. A shared web can limit either
+     * edge independently. Absent for isolated symmetric sources.
+     */
+    across?: (station: number, halfBreadth: number) => [number, number];
+
     /** Optional closed scalar source bounds in that same up/across chart. */
     ranges: IAutoMovieHumanSectionSource["ranges"];
 

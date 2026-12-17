@@ -1,7 +1,6 @@
-import assert from "node:assert/strict";
-
 import {
   AutoMovieCoreConstruction,
+  AutoMovieCoreMeshCrossingQuery,
   AutoMovieCoreSolidVector,
 } from "@automovie/core";
 import type {
@@ -11,19 +10,68 @@ import type {
   IAutoMovieHumanLimbSources,
   IAutoMovieViewPart,
 } from "@automovie/interface";
+import assert from "node:assert/strict";
 import { test } from "vitest";
 
-import { humanBodyLawPrepareSources } from "../../body-anatomy/body-law/humanBodyLawPrepareSources";
 import { humanBodyTreeJoin } from "../../body-anatomy/body-tree/humanBodyTreeJoin";
+import { AutoMovieHumanBodyLaw } from "../../../generation/anatomy/AutoMovieHumanBodyLaw";
+import { humanFootBreadthMeasure } from "../../foot/foot-breadth/humanFootBreadthMeasure";
 import { F_AVERAGE } from "../../test/people/F_AVERAGE";
 import { M_AVERAGE } from "../../test/people/M_AVERAGE";
 
+test("the five original toe surfaces clear one another at the measured foot breadth", (): void => {
+  for (const person of [F_AVERAGE, M_AVERAGE]) {
+    const limbs = AutoMovieHumanBodyLaw.prepareSources(person.params).limbSources();
+    for (const side of ["left", "right"] as const) {
+      const leg = limbs.leg(side);
+      const foot = leg.foot();
+      const toes = leg.toes();
+      assert.equal(toes.length, 5);
+      assert.ok(foot.metatarsal);
+      const support = humanFootBreadthMeasure(
+        foot, toes.map(({ toe }) => toe), leg.definition(),
+      );
+      assert.ok(support.success);
+      assert.ok(Math.abs(support.value.breadth - foot.metatarsal.breadth) < 1e-9);
+
+      // Check the entire shaft and rounded tip independently of web joins.
+      // The projected centre distances and endpoint widths alone miss the
+      // overlap between intermediate sections on converging rays.
+      const previous: AutoMovieCoreMeshCrossingQuery[] = [];
+      for (const { definition } of toes) {
+        const part = definition.part;
+        assert.ok(part);
+        const result = AutoMovieCoreConstruction.realize({
+          name: part.name,
+          root: { type: "source", name: part.name, source: part.name },
+        }, { chord: 0.004, skin: true, sources: new Map([[part.name, part]]) });
+        assert.deepEqual(result.diagnostics, []);
+        const { positions, indices } = result.mesh;
+        assert.ok(indices.length > 0);
+        const geometry = { positions, indices, normals: null, uvs: null, skin: null };
+        for (const other of previous)
+          assert.ok(!other.crosses(geometry), part.name);
+        previous.push(AutoMovieCoreMeshCrossingQuery.prepare(geometry));
+      }
+    }
+  }
+});
+
+const edited: typeof F_AVERAGE = structuredClone(F_AVERAGE);
+edited.params.extremities = {
+  feet: {
+    left: { footLength: 233, footBreadth: 90, ankleHeight: 59 },
+    right: { footLength: 251, footBreadth: 97, ankleHeight: 68 },
+  },
+};
+
 test.each([
+  ["edited", edited],
   ["m-average", M_AVERAGE],
   ["f-average", F_AVERAGE],
 ])("%s toe roots merge into both forefeet", (_, person): void => {
   const limbs: IAutoMovieHumanLimbSources.IOutput =
-    humanBodyLawPrepareSources(person.params).limbSources();
+    AutoMovieHumanBodyLaw.prepareSources(person.params).limbSources();
   for (const side of ["left", "right"] as const) {
     const leg: ReturnType<typeof limbs.leg> = limbs.leg(side);
     const foot: IAutoMovieViewPart | null = leg.definition().part;
@@ -61,12 +109,17 @@ test.each([
         { count: 64, gap: 4, tolerance: 1e-6, grazing: Math.asin(0.01) },
       );
     }
-    const result: IAutoMovieConstructionRealization.IWithoutSkin =
+    const result: IAutoMovieConstructionRealization.IRealization =
       AutoMovieCoreConstruction.realize(
         { name: foot.name, root },
-        { sources, skin: false, chord: 0.004 },
+        { sources, skin: true, chord: 0.004 },
       );
     assert.deepEqual(result.diagnostics, []);
     assert.equal(result.joins.length, 5);
+    const { positions, indices } = result.mesh;
+    const query = AutoMovieCoreMeshCrossingQuery.prepareSelf({
+      positions, indices, normals: null, uvs: null, skin: null,
+    });
+    assert.equal(query(positions).crossings.length, 0);
   }
 });

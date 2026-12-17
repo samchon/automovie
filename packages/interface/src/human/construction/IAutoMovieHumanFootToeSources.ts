@@ -22,6 +22,9 @@ export namespace IAutoMovieHumanFootToeSources {
     /** Generated distal proxy, not an independently observed 3D tip, mm. */
     apex: AutoMovieVector3Tuple;
 
+    /** Transverse clearance reserved between adjacent shafts, mm. */
+    clearance: number;
+
     /**
      * The identical fixed foot-chart definition passed to the production toe
      * builder.
