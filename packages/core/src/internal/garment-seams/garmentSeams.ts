@@ -46,7 +46,7 @@ export function garmentSeams(
   for (const panel of pattern.panels) {
     if (!panel.id || panels.has(panel.id) || !panel.edges.length)
       reject(`panels[${panel.id}]`, "Invalid or repeated panel");
-    panels.set(panel.id, prepareSewingEdges(panel, errors));
+    panels.set(panel.id, prepareSewingEdges(panel, errors, spacing < Infinity));
   }
   const ids: Set<string> = new Set();
   const plans: IStitchPlan[] = [];

@@ -195,9 +195,9 @@ export function moveGarment(
   const pose: Float64Array = positions.slice(0, size);
   const touches = after.value(pose);
   if (touches) return refuse(touches);
-  const extension: number = measureGarmentExtension(topology, pattern, pose);
+  const { extension, place } = measureGarmentExtension(topology, pattern, pose);
   if (!(extension <= stretch)) {
-    reject("stretch", stretch, `the cloth must stretch by ${extension} to follow`);
+    reject("stretch", stretch, `${place} must stretch by ${extension} to follow`);
     return { success: false, value: null, errors };
   }
   return {

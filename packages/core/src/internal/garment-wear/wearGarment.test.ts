@@ -282,8 +282,14 @@ describe("wearGarment", () => {
       fabric: { ...fabric, density: 0.3 }, clearance: NaN,
     }), ["fabric.density", "pieces[front].placement", "pieces[back].placement", "clearance"]);
     assert.deepEqual(refused(cut({ ...declaration, density: null }), {}), ["density"]);
+    // Both pieces stand in one plane.
+    const { front, back } = sewn.placements;
+    const flat = wearGarment({ ...sewn, placements: { front: front!, back: front! } }, support);
+    assert.ok(!flat.success && back);
+    assert.deepEqual(flat.errors.map(({ axis, reason }) => [axis, reason]),
+      [["pieces[front].placement", 'the piece starts against "back"']]);
     // The post reaches through the front, or holds the whole garment.
-    assert.ok(refused(sewn, { wearer: post(0.2) }).length > 0);
+    assert.deepEqual(refused(sewn, { wearer: post(0.2) }), ["pieces[front].placement"]);
     assert.deepEqual(refused(sewn, { wearer: post(0.25) }), ["at"]);
     // A tube 0.6 around cannot close about a post 0.69 around without stretching.
     assert.deepEqual(refused(sewn, { wearer: post(0.11) }), ["stretch"]);
@@ -306,6 +312,8 @@ describe("wearGarment", () => {
     const result = wearGarment(cut(trousers), { ...support, wearer: standing(1.15), stretch: 0.08 });
     assert.ok(!result.success);
     assert.deepEqual(result.errors.map(({ axis }) => axis), ["stretch"]);
+    // The refusal names the piece and the place to cut wider.
+    assert.match(result.errors[0]!.reason, /^"(left|right)\.(front|back)" at \(-?\d+\.\d{3}, -?\d+\.\d{3}\) must stretch by 0\.\d+/);
   });
 
   it("rests a top on the shoulders without a support that holds it", () => {

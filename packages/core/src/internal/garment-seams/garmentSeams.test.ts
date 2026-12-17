@@ -256,6 +256,34 @@ describe("garmentSeams", () => {
     }
   });
 
+  it("spreads the vertices of sampled sides evenly and keeps corners", () => {
+    // The sides were sampled at different heights.
+    const tube = (sampled: boolean): IAutoMovieGarmentPattern => ({ panels: [{
+      id: "tube", grain: point(0, 1), edges: [
+        edge("hem", [point(0, 0), point(1, 0)], "hem"),
+        { ...edge("right", [point(1, 0), point(1, 0.5), point(1, 1)]), sampled },
+        edge("top", [point(1, 1), point(0, 1)], "top"),
+        { ...edge("left", [point(0, 1), point(0, 0.505), point(0, 0)]), sampled },
+      ],
+    }] });
+    const close: IAutoMovieGarmentSeam = {
+      id: "close", a: [span("tube", "right", 0, 1)], b: [span("tube", "left", 1, 0)],
+    };
+    for (const [sampled, right, left] of [
+      [true, [0, 1 / 3, 2 / 3, 1], [0, 1 / 3, 2 / 3, 1]],
+      // Corners 5 mm apart on the metre are one.
+      [false, [0, 0.25, 0.5, 0.75, 1], [0, 0.2525, 0.505, 0.7525, 1]],
+    ] as const) {
+      const result = AutoMovieCoreGarmentSeams.compile(tube(sampled), [close], 0.25, 0.34);
+      assert.ok(result.success, JSON.stringify(result));
+      const { flat, seams: [seam] } = result.value;
+      for (const [side, heights] of [[seam!.a, right], [seam!.b, left]] as const) {
+        assert.equal(side.length, heights.length);
+        for (const [i, v] of side.entries()) assert.ok(nclose(flat[v]!.y, heights[i]!, 1e-14));
+      }
+    }
+  });
+
   it("refuses a dart that cannot be sewn closed", () => {
     const [front, back] = pattern(1).panels as [IAutoMovieGarmentPanel, IAutoMovieGarmentPanel];
     for (const [darts, reason] of [

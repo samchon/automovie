@@ -8,6 +8,7 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
+import type { AutoMovieCoreGarmentContact as Contact } from "../../garment/AutoMovieCoreGarmentContact";
 import type { AutoMovieCoreGarmentFabric as Fabric } from "../../garment/AutoMovieCoreGarmentFabric";
 import type { IGarmentObstacle } from "../garment-barrier/IGarmentObstacle";
 import { prepareGarmentContacts } from "../garment-barrier/prepareGarmentContacts";
@@ -116,9 +117,9 @@ export function wearGarment(
     levels,
   );
   if (!worn.success) return worn;
-  const extension: number = measureGarmentExtension(topology, pattern, worn.value);
+  const { extension, place } = measureGarmentExtension(topology, pattern, worn.value);
   if (!(extension <= stretch)) {
-    reject("stretch", stretch, `the cloth must stretch by ${extension} to fit`);
+    reject("stretch", stretch, `${place} must stretch by ${extension} to fit`);
     return { success: false, value: null, errors };
   }
   return { success: true, value: { positions: worn.value, extension } };
@@ -149,7 +150,18 @@ export function wearGarment(
     contacts.positions.set(start);
     const pose: Float64Array = contacts.positions.subarray(0, 3 * count);
     const before = clear.value(pose);
-    if (before) return refuse(before);
+    if (before) {
+      if (!stitches) return refuse(before);
+      for (const { value } of before) {
+        const { pair, clothFace, otherFace } = value as Contact.IWitness;
+        const piece = (face: number): string => topology!.panels[cloth.indices[3 * face]!]!;
+        const id: string = piece(clothFace);
+        const other: string = pair === "wearer" ? "the body"
+          : piece(otherFace) === id ? "itself" : `"${piece(otherFace)}"`;
+        reject(`pieces[${id}].placement`, cut.placements[id], `the piece starts against ${other}`);
+      }
+      return { success: false, value: null, errors };
+    }
     const result = minimizeGarment({
       potential,
       contacts,
@@ -174,9 +186,9 @@ export function wearGarment(
     }
     if (!result.closed) {
       // The cloth lies at rest in its pieces, pulled tight over something.
-      const extension: number = measureGarmentExtension(cloth, pattern, pose);
+      const { extension, place } = measureGarmentExtension(cloth, pattern, pose);
       if (extension > stretch)
-        reject("stretch", stretch, `the cloth must stretch by ${extension} before its seams meet`);
+        reject("stretch", stretch, `${place} must stretch by ${extension} before its seams meet`);
       else reject("at", at, "the body keeps the seams from meeting");
       return { success: false, value: null, errors };
     }

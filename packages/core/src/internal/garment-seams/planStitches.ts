@@ -9,8 +9,21 @@ import type { ISewingEdge } from "./ISewingEdge";
 import type { ISewingRun } from "./ISewingRun";
 import type { IStitchPlan } from "./IStitchPlan";
 import { divideStitchRun } from "./divideStitchRun";
+import { matchStitchRuns } from "./matchStitchRuns";
 import { prepareSewingRun } from "./prepareSewingRun";
 
+/** Share of a seam within which its sides' corners meet, the source's `match_interfaces`. */
+const MATCH: number = 1e-2;
+
+/**
+ * Pair the stations of a seam's two sides, from notch to notch.
+ *
+ * GarmentCode d449629979 (MIT): `match_interfaces` of
+ * `pygarment/garmentcode/connector.py` breaks both sides at each other's corners,
+ * and `BoxMesh.read_stitches` of `pygarment/meshgen/boxmeshgen.py` gives both
+ * sides of a piece between them the steps of the longer one. Without a spacing
+ * every vertex of either side keeps its own partner.
+ */
 export function planStitches(
   panels: Map<string, Map<string, ISewingEdge>>,
   seam: IAutoMovieGarmentSeam,
@@ -67,14 +80,15 @@ export function planStitches(
     side: number,
     start: number,
     end: number,
-    fractions: number[],
-  ): void {
+  ): number[] {
+    const fractions: number[] = [];
     let cursor: number = cursors[side]!;
     while (cursor < run.breaks.length && run.breaks[cursor]! <= end) {
       const d: number = run.breaks[cursor++]!;
       if (d > start && d < end) fractions.push((d - start) / (end - start));
     }
     cursors[side] = cursor;
+    return fractions;
   }
   function locate(
     run: ISewingRun,
@@ -108,23 +122,27 @@ export function planStitches(
       ((ease >= 0 && dx < dy - tolerance) || (ease <= 0 && dy < dx - tolerance))
     )
       return reject("Notch interval contradicts seam ease");
-    const fractions: number[] = [0, 1];
-    collect(a, 0, x, left[i]!, fractions);
-    collect(b, 1, y, right[i]!, fractions);
-    fractions.sort((u: number, v: number): number => u - v);
-    const longest: number = Math.max(dx, dy);
-    const stitch = (t: number): void => {
-      plan.a.push(locate(a, 0, x + t * dx));
+    const stitch = (s: number, t: number, anchor?: number): void => {
+      plan.a.push(locate(a, 0, x + s * dx));
       plan.b.push(locate(b, 1, y + t * dy));
-      plan.notches.push(a.anchors.get(t === 1 ? left[i]! : x + t * dx) ?? null);
+      plan.notches.push(a.anchors.get(anchor!) ?? null);
     };
-    if (i === 1) stitch(0);
-    let previous: number = 0;
-    for (const t of fractions) {
-      if ((t - previous) * longest <= tolerance) continue;
-      for (const u of divideStitchRun(previous, t, longest, spacing)) stitch(u);
-      stitch(t);
-      previous = t;
+    if (i === 1) stitch(0, 0, x);
+    const pairs: [number, number][] = matchStitchRuns(
+      [...collect(a, 0, x, left[i]!), 1],
+      [...collect(b, 1, y, right[i]!), 1],
+      spacing < Infinity ? MATCH : tolerance / Math.max(dx, dy),
+    );
+    let from: readonly [number, number] = [0, 0];
+    for (const [k, to] of pairs.entries()) {
+      const ds: number = to[0] - from[0];
+      const dt: number = to[1] - from[1];
+      const longest: number = Math.max(ds * dx, dt * dy);
+      if (longest <= tolerance) continue;
+      for (const u of divideStitchRun(0, 1, longest, spacing))
+        stitch(from[0] + u * ds, from[1] + u * dt);
+      stitch(...to, k === pairs.length - 1 ? left[i] : undefined);
+      from = to;
     }
   }
   return plan;

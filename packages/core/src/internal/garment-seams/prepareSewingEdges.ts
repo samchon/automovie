@@ -9,9 +9,18 @@ import type { ISewingEdge } from "./ISewingEdge";
 import { pointOfSewingEdge } from "./pointOfSewingEdge";
 import { snapSewingStation } from "./snapSewingStation";
 
+/**
+ * Read a panel's edges with the stations that must become vertices.
+ *
+ * @param spaced Whether the surface sets its own vertices at a spacing.
+ *   GarmentCode d449629979, `pygarment/meshgen/boxmeshgen.py`, `Edge.init_curve`
+ *   and `_get_edge_in_verts`, spreads them evenly by arc length, so no sample of
+ *   a curve stays one.
+ */
 export function prepareSewingEdges(
   panel: IAutoMovieGarmentPanel,
   errors: IAutoMovieGeometryError[],
+  spaced: boolean,
 ): Map<string, ISewingEdge> {
   const edges: Map<string, ISewingEdge> = new Map();
   for (const [index, source] of panel.edges.entries()) {
@@ -47,7 +56,7 @@ export function prepareSewingEdges(
       (d: number): number => d / length,
     );
     const stations: Map<number, number> = new Map();
-    for (const at of fractions) stations.set(at, -1);
+    for (const at of spaced && source.sampled ? [0, 1] : fractions) stations.set(at, -1);
     for (const mark of source.notches ?? []) {
       if (!mark.id || !(mark.at >= 0 && mark.at <= 1)) reject("Invalid notch");
       else stations.set(snapSewingStation(fractions, mark.at), -1);

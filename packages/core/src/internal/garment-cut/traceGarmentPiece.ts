@@ -22,10 +22,11 @@ export function traceGarmentPiece(
     errors.push(createGarmentError(declaration, `${axis}.points[${id}]`,
       piece.points!.find((one) => one.id === id),
       `no one place in "${piece.id}" is "${id}"`));
-  const edges = piece.runs.map(({ id, allowance, opening, notches }) => ({
+  const edges = piece.runs.map(({ id, allowance, opening, notches, through }) => ({
     id,
     points: drawing.run(id),
     allowance,
+    ...(through ? {} : { sampled: true }),
     ...(opening === undefined ? {} : { opening }),
     ...(notches === undefined ? {} : { notches }),
   }));
