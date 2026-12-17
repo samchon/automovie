@@ -1,7 +1,12 @@
 import assert from "node:assert/strict";
 import { beforeAll, describe, test } from "vitest";
 
-import { AutoMovieCoreGravity } from "@automovie/core";
+import {
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreFilmTolerance,
+  AutoMovieCoreGravity,
+  AutoMovieCoreKinematics,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanBody,
@@ -10,6 +15,8 @@ import type {
   IAutoMovieMotionHumanPosture,
 } from "@automovie/interface";
 
+import { prepareAssembleHumanPosture } from "../../body-kinematics/prepareAssembleHumanPosture";
+import { preparePoseBones } from "../../body-kinematics/preparePoseBones";
 import { evaluatorPrepareRead } from "../../evaluator/evaluatorPrepareRead";
 import { prepareAuthoredHumanPhaseSequenceResult } from "../../phase-clock/prepareAuthoredHumanPhaseSequenceResult";
 import { humanFixtureBody } from "../../test/motions/humanFixtureBody";
@@ -19,6 +26,7 @@ import { requireMotionValue } from "../../test/motions/requireMotionValue";
 import { measureFlight } from "./measureFlight";
 import { measureFlightTakeoffRelease } from "./measureFlightTakeoffRelease";
 import { prepareFlight } from "./prepareFlight";
+import { prepareFlightLandFoot } from "./prepareFlightLandFoot";
 import { prepareFlightTakeoff } from "./prepareFlightTakeoff";
 
 const PUSH: number = 0.4;
@@ -104,6 +112,52 @@ describe("prepareFlightTakeoff", () => {
     });
     const landed = air(PUSH + seconds, [], undefined, rest).root;
     assert.ok(Math.abs(landed.y - release.position.y) < 1e-9, `${landed.y}`);
+  });
+
+  test("brings the balls the push leaves on back to the takeoff level", () => {
+    const release = requireMotionValue(
+      measureFlightTakeoffRelease(context, takeoff, { start: 0, time: PUSH }, "takeoff"),
+    );
+    const seconds: number = requireMotionValue(measureFlight(context, flight, release, "flight")).seconds;
+    const phases = requireMotionValue(prepareAuthoredHumanPhaseSequenceResult(context, {
+      phases: [
+        { name: "push", length: PUSH, fixed: true, event: false },
+        { name: "air", length: seconds, fixed: true },
+      ],
+    }));
+    const pushed = requireMotionValue(prepareFlightTakeoff(context, phases, takeoff, "takeoff"));
+    const flown = requireMotionValue(
+      prepareFlight({ ...context, beneath: [pushed] }, phases, flight, release, "flight"),
+    );
+    const read = evaluatorPrepareRead(body, {
+      ...preparedMotion.of([...pushed.tracks, ...flown.tracks]),
+      end: PUSH + seconds,
+    });
+    const balls = (time: number): number[] => {
+      const bones = preparePoseBones(body)(
+        prepareAssembleHumanPosture(body)(read(time, [], undefined, context.entry.posture)).pose,
+      );
+      return (["ballLeft", "ballRight"] as const).map((socket) => {
+        const frame = body.surfaces.sockets[socket];
+        return AutoMovieCoreKinematics.prepareResolveAutoMovieHumanoidSurfacePoint(frame)(
+          bones[AutoMovieCoreBoneIndex[frame.bone]]!,
+        ).y;
+      });
+    };
+    for (const time of [PUSH, PUSH + seconds])
+      for (const y of balls(time))
+        assert.ok(Math.abs(y) <= AutoMovieCoreFilmTolerance.SITE, `${time} s: ball at ${y} m`);
+    // The landing takes those balls and lowers the raised heels about them.
+    const foot = prepareFlightLandFoot(context, {
+      posture: read(PUSH + seconds, [], undefined, context.entry.posture),
+      plane: 0,
+      time: PUSH + seconds,
+    }, "land.target");
+    for (const side of ["left", "right"] as const) {
+      const placed = foot(side);
+      assert.ok(placed.success, JSON.stringify(placed));
+      assert.ok(placed.value.touch !== undefined);
+    }
   });
 
   test("refuses a push off one foot until a service exists", () => {
