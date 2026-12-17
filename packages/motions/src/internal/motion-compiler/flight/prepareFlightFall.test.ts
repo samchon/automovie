@@ -59,6 +59,34 @@ describe("prepareFlightFall", () => {
     assert.ok(Math.abs(rest.root.y - landed.root.y - HEIGHT) < 0.01, `${landed.root.y}`);
   });
 
+  test("lands a canopy descent from its measured instants on the ground", () => {
+    const high = motionActionContext(body, {}, { at: { x: 0, y: 1000, z: 0 } });
+    const props = { canopy: { height: 100, drag: 25, inflation: 2 } };
+    const timed = measureFlightFall(high, { start: "start", end: "end", ...props }, "fall");
+    assert.ok(timed.success);
+    const at = (name: string): number => timed.value.events.find((e) => e.name === name)!.time;
+    const part = requireMotionValue(prepareFlightFall(
+      high,
+      requireMotionValue(prepareAuthoredHumanPhaseSequenceResult(high, {
+        phases: [
+          { name: "fall", length: at("opened"), fixed: true, event: false },
+          { name: "deploy", length: at("inflated") - at("opened"), fixed: true },
+          { name: "full", length: at("touchdown") - at("inflated"), fixed: true },
+        ],
+      })),
+      { start: "start", open: "deploy", end: "end", ...props },
+      "fall",
+    ));
+    const rest: IAutoMovieMotionHumanPosture = high.entry.posture;
+    const read = evaluatorPrepareRead(body, {
+      ...preparedMotion.of(part.tracks),
+      end: timed.value.seconds,
+    });
+    const landed = read(timed.value.seconds, [], undefined, rest);
+    // The soles stood 1000 m up, so the root comes down by that height.
+    assert.ok(Math.abs(rest.root.y - landed.root.y - 1000) < 0.01, `${landed.root.y}`);
+  });
+
   test("refuses a fall that ends before it starts", () => {
     const refused = prepareFlightFall(
       context,

@@ -12,14 +12,20 @@ import type { IState } from "./IState";
  * that quadratic.
  * https://www1.grc.nasa.gov/beginners-guide-to-aeronautics/flight-equations-with-drag/
  */
-export function prepareBallistic(launch: IState, drop: number): IDescent {
-  const g: number = AutoMovieCoreGravity.STANDARD;
+export function prepareBallistic(
+  launch: IState,
+  drop: number,
+  g: number = AutoMovieCoreGravity.STANDARD,
+): IDescent {
   const w: number = launch.velocity.y;
   // The later root of g t² / 2 - w t - drop = 0, in the form that adds
-  // terms of one sign for either direction of the launch.
+  // terms of one sign for either direction of the launch. Without gravity the
+  // body meets the plane only while it moves toward it.
   const root: number = Math.sqrt(w * w + 2 * g * drop);
   return {
-    end: w > 0 ? (w + root) / g : drop === 0 ? 0 : (2 * drop) / (root - w),
+    end: g === 0
+      ? (w < 0 ? -drop / w : drop === 0 ? 0 : Infinity)
+      : w > 0 ? (w + root) / g : drop === 0 ? 0 : (2 * drop) / (root - w),
     at: (t: number): IState => ({
       position: {
         x: launch.position.x + launch.velocity.x * t,

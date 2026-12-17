@@ -1,9 +1,7 @@
 import { AutoMovieCoreVector3 } from "@automovie/core";
 import type {
-  AutoMovieHumanSide,
   IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanFoot,
   IAutoMovieMotionHumanPosture,
   IAutoMovieResolvedBones,
   IAutoMovieResult,
@@ -12,7 +10,7 @@ import type {
 
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import { prepareResolveHumanPosture } from "../body-kinematics/prepareResolveHumanPosture";
-import { prepareHumanFootSockets } from "../foot-support/prepareHumanFootSockets";
+import { prepareHumanLowestSole } from "../foot-support/prepareHumanLowestSole";
 import type { IFallPhysics } from "../human-reaction/fall/prepare-human-fall/IFallPhysics";
 import { prepare as prepareHumanFallPrepare } from "../human-reaction/fall/prepare-human-fall/prepare";
 import { noHumanMotionValue } from "../human-refusal-diagnostics/noHumanMotionValue";
@@ -37,13 +35,7 @@ export function prepareFallAt(
   const bones: IAutoMovieResolvedBones = preparePoseBones(body)(
     prepareResolveHumanPosture(body)(entry).pose,
   );
-  const soles: IAutoMovieMotionHumanFoot.ISocket[] = (
-    ["left", "right"] as const
-  ).flatMap((side: AutoMovieHumanSide) => prepareHumanFootSockets(body, side)(bones));
-  const lowest: IAutoMovieVector3 = soles.reduce(
-    (low: IAutoMovieMotionHumanFoot.ISocket, socket: IAutoMovieMotionHumanFoot.ISocket) =>
-      socket.point.y < low.point.y ? socket : low,
-  ).point;
+  const lowest: IAutoMovieVector3 = prepareHumanLowestSole(body)(bones);
   const fall: ReturnType<typeof prepareHumanFallPrepare> =
     prepareHumanFallPrepare(
       context,
