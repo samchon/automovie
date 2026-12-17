@@ -127,6 +127,65 @@ export function reachArmFeatures(): readonly IMotionFeatureCase[] {
       promises: [{ type: "refuse", axis: "stages[0].stroke.to.target" }],
     },
     {
+      // Both palms are brought to one site before the chest and lie flat on
+      // each other there.
+      name: "reach-meet-palms",
+      performers: [{ subject: "a", body: "m-average" }],
+      composition: parted(
+        AutoMovieMotionHumanReach.meet({
+          times: { contact: "hold", release: "lower", back: "end" },
+          site: {
+            type: "world",
+            transform: {
+              position: PRAYER,
+              rotation: { x: 0, y: 0, z: 0, w: 1 },
+            },
+          },
+          contact: "palms",
+        } as never),
+      ),
+      promises: [
+        {
+          type: "meet",
+          a: { type: "region", subject: "a", region: "palmLeft" },
+          b: { type: "region", subject: "a", region: "palmRight" },
+          during: { type: "at", instants: [HOLD] },
+          flat: true,
+        },
+        {
+          type: "meet",
+          a: { type: "region", subject: "a", region: "palmRight" },
+          b: { type: "world", point: PRAYER },
+          during: { type: "at", instants: [HOLD] },
+          within: PALM,
+        },
+      ],
+    },
+    {
+      // The right palm covers the forehead from the hold to the lowering.
+      name: "reach-face-cover-forehead",
+      performers: [{ subject: "a", body: "m-average" }],
+      composition: parted(
+        AutoMovieMotionHumanReach.face({
+          start: "hold",
+          side: "right",
+          region: "forehead",
+          contact: "cover",
+          end: "lower",
+        } as never),
+      ),
+      promises: [
+        {
+          type: "meet",
+          a: { type: "region", subject: "a", region: "palmRight" },
+          b: { type: "region", subject: "a", region: "forehead" },
+          during: { type: "at", instants: [HOLD] },
+          within: PALM,
+        },
+        ...hangsAgain(),
+      ],
+    },
+    {
       name: "reach-arm-far-point-without-recourse",
       performers: [{ subject: "a", body: "m-average" }],
       composition: reached(FAR, []),
@@ -206,6 +265,21 @@ function betweenStage(): object {
   };
 }
 
+/** Stand, then perform the reach part the test names. */
+function parted(part: object): IMotionFeatureCase["composition"] {
+  return AutoMovieMotionHumanChain.subject("a")
+    .play({
+      name: "stand",
+      template: AutoMovieMotionHumanEveryday.stand,
+      params: { hold: 0.3 },
+    })
+    .play({
+      name: "reach",
+      template: armTo,
+      params: { point: NEAR, recourse: [], part },
+    }).node;
+}
+
 /** The palm meets the point at the hold. */
 function landed(point: IAutoMovieVector3): readonly IMotionFeaturePromise[] {
   return [
@@ -249,13 +323,16 @@ interface IReachParams {
 
   /** A stage of the test's own, in place of the palm-on-point stage. */
   stage?: object;
+
+  /** A whole reach part of the test's own, in place of the arm. */
+  part?: object;
 }
 
 /** Lay the right palm on a point, hold it, and let the arm hang again. */
 function armTo(
   context: IAutoMovieMotionHumanActionContext<IReachParams>,
 ): ReturnType<typeof layers> {
-  const { point, recourse, track, stage } = context.params;
+  const { point, recourse, track, stage, part } = context.params;
   return layers(context, {
     timing: {
       phases: [
@@ -268,6 +345,7 @@ function armTo(
     groups: [
       [],
       [
+        part ??
         AutoMovieMotionHumanReach.arm({
           side: "right",
           ...(stage === undefined || "stroke" in stage ? {} : { upright: "hold" }),
@@ -336,6 +414,9 @@ const HOLD: IMotionFeatureCase.IEvent = {
 
 /** A point ahead of the right shoulder and below it, within the arm. */
 const NEAR: IAutoMovieVector3 = { x: -0.2, y: 1.1, z: 0.45 };
+
+/** A point before the chest on the body's midline, where two palms meet. */
+const PRAYER: IAutoMovieVector3 = { x: 0, y: 1.2, z: 0.3 };
 
 /** A point ahead of the right shoulder, past the arm's reach. */
 const FAR: IAutoMovieVector3 = { x: -0.2, y: 1.2, z: 0.95 };
