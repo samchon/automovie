@@ -211,6 +211,11 @@ export function bindGltfSkin(
       source, destination: null, feature: "strain", status: "unsupported",
       evidence: [{ type: "unknown", metric: "position-m", reason: "No post-skin strain projection in glTF." }],
     });
+  if ("correctives" in skin && skin.correctives)
+    outcomes.push({
+      source, destination: null, feature: "correctives", status: "unsupported",
+      evidence: [{ type: "unknown", metric: "position-m", reason: "No pose-driven network in glTF." }],
+    });
   return index;
 
   function missing(id: string): IAutoMovieExportError {

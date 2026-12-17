@@ -6,6 +6,7 @@ import type {
   IAutoMovieExportAdmission,
   IAutoMovieExportError,
   IAutoMovieExportFile,
+  IAutoMovieExportModel,
   IAutoMovieExportOutcome,
   IAutoMovieExportReport,
   IAutoMovieExportRequest,
@@ -379,7 +380,100 @@ describe("joint hierarchy and inverse binds", (): void => {
     assert.ok(mass?.type === "measured" && mass.maximum === 0.25);
   });
 
-  test.each(["glb", "gltf"] as const)("retains a moved joint's stored bind without its mesh in %s", async (format: "glb" | "gltf"): Promise<void> => {
+  test.each(["glb", "gltf"] as const)("omits a corrective network only by a grant in %s", async (format: "glb" | "gltf"): Promise<void> => {
+    const model: IAutoMovieModel = createExportModel();
+    const mesh: IAutoMovieMesh = triangle(model);
+    model.skeleton = { id: "rig", bones: [
+      { bone: "hips", parent: null, rest: transform(0), constraint: null },
+      { bone: "spine", parent: "hips", rest: transform(1), constraint: null },
+    ] };
+    const still: IAutoMovieResolvedBone["worldRotation"] = { x: 0, y: 0, z: 0, w: 1 };
+    mesh.skin = {
+      joints: ["hips", "spine"],
+      boneIndices: [0, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0],
+      weights: [1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0],
+      correctives: {
+        network: {
+          vertices: 1,
+          hidden: { starts: Uint32Array.of(0, 1), columns: Uint32Array.of(1), values: Float32Array.of(1) },
+          output: { starts: Uint32Array.of(0, 1), columns: Uint32Array.of(0), values: Float32Array.of(1) },
+          blend: { starts: Uint32Array.of(0, 1), columns: Uint32Array.of(0), values: Float32Array.of(1) },
+        },
+        joints: [{ bone: "spine", parent: "hips", before: still, after: still }],
+        swings: [], turns: [0, 0, 0, 1], moved: [1], corners: [0, 0, 0], shares: [1, 0, 0],
+      },
+    };
+    let releases: number = 0;
+    const admit = (changes: Partial<IAutoMovieExportModel>): ReturnType<typeof AutoMovieExport.admit> => AutoMovieExport.admit({
+      request: {
+        type: "model", model: model.id, revision: "r", evaluation: { type: "rest" },
+        target: { format, extensions: [], influences: 4, recipient: "glTF Transform 4.5" },
+        required: ["skin", "influences"], budgets: [], allow: [],
+        limits: { outputBytes: 100000, captureBytes: 4096, samples: 10 },
+        ...changes,
+      },
+      source: { acquire: (): IAutoMovieExportSource.IGeneration => ({
+        revision: "r", basis: "right-handed-y-up", metersPerUnit: 1, captureBytes: 0,
+        models: [model], clips: [], production: null, resources: [], outcomes: [], scenes: [],
+        release(): void { ++releases; },
+      }) },
+    });
+    const refuse = async (changes: Partial<IAutoMovieExportModel>): Promise<readonly IAutoMovieExportError[]> => {
+      releases = 0;
+      const admitted: ReturnType<typeof admit> = admit(changes);
+      assert.ok(admitted.success);
+      const prepared: Awaited<ReturnType<typeof prepare>> = await admitted.value.prepare();
+      assert.ok(!prepared.success);
+      assert.equal(releases, 1);
+      // The size limit can refuse the geometry before its skin is reached.
+      if (changes.limits === undefined) {
+        const lost: IAutoMovieExportOutcome | undefined = prepared.value.outcomes.find(
+          (item: IAutoMovieExportOutcome): boolean => item.feature === "correctives",
+        );
+        assert.ok(lost !== undefined && lost.status === "unsupported" && lost.destination === null);
+      }
+      return prepared.errors;
+    };
+    const source: string[] = ["model", model.id, "part", model.parts[0]!.id];
+    const omit: IAutoMovieExportModel["allow"][number] = { feature: "correctives", loss: "unsupported", source };
+    const ungranted: readonly IAutoMovieExportError[] = await refuse({});
+    assert.deepEqual(ungranted.map(({ kind, value }: IAutoMovieExportError): unknown[] => [kind, value]), [["loss", "correctives"]]);
+    // Neither another loss of the feature nor another source grants this one.
+    for (const grant of [{ ...omit, loss: "approximated" as const }, { ...omit, source: ["model", "other"] }])
+      assert.equal((await refuse({ allow: [grant] }))[0]!.kind, "loss");
+    // A grant waives neither a requirement, a numeric budget nor a limit.
+    const required: ReturnType<typeof admit> = admit({ allow: [omit], required: ["skin", "correctives"] });
+    assert.ok(!required.success && required.errors[0]!.kind === "policy");
+    assert.ok((await refuse({ required: ["skin", "correctives"] })).some(({ path }: IAutoMovieExportError): boolean => path === "required"));
+    assert.equal((await refuse({
+      allow: [omit], budgets: [{ feature: "correctives", metric: "position-m", maximum: 1, coverage: "sampled" }],
+    }))[0]!.kind, "loss");
+    assert.equal((await refuse({ allow: [omit], limits: { outputBytes: 64, captureBytes: 4096, samples: 10 } }))[0]!.kind, "capacity");
+
+    releases = 0;
+    const granted: ReturnType<typeof admit> = admit({ allow: [omit] });
+    assert.ok(granted.success);
+    const plan: Awaited<ReturnType<typeof prepare>> = await granted.value.prepare();
+    assert.ok(plan.success);
+    assert.ok(plan.value.report.outcomes.some((item: IAutoMovieExportOutcome): boolean => item.feature === "correctives"));
+    assert.equal(releases, 0);
+    const delivery: ReturnType<typeof plan.value.write> = plan.value.write();
+    assert.ok(delivery.success);
+    assert.equal(releases, 1);
+    await checkGltfFiles(delivery.value.files);
+    // What is left is the plain skin, byte for byte.
+    delete mesh.skin.correctives;
+    const bare: ReturnType<typeof admit> = admit({});
+    assert.ok(bare.success);
+    const plain: Awaited<ReturnType<typeof prepare>> = await bare.value.prepare();
+    assert.ok(plain.success);
+    assert.ok(plain.value.report.outcomes.every((item: IAutoMovieExportOutcome): boolean => item.feature !== "correctives"));
+    const reference: ReturnType<typeof plain.value.write> = plain.value.write();
+    assert.ok(reference.success);
+    assert.deepEqual(delivery.value.files, reference.value.files);
+  });
+
+  test.each(["glb", "gltf"] as const)("retains a moved joint's stored bind without its mesh in %s",async (format: "glb" | "gltf"): Promise<void> => {
     const model: IAutoMovieModel = createExportModel();
     const mesh: IAutoMovieMesh = triangle(model);
     model.parts.push({ ...model.parts[0]!, id: "link", transform: transform(7, 2),
