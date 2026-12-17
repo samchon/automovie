@@ -8,16 +8,10 @@ import assert from "node:assert/strict";
 
 /** Check the installed construction and delivery packages against the same wheel centres. */
 export async function test_sdk_export_vehicle(): Promise<void> {
-  const reader: AutoMovieArchetypeCar.IReader = AutoMovieArchetypeCar.prepare();
-  const view: AutoMovieArchetypeCar.IView = reader.edit(
-    { kind: "sedan", model: "corolla" },
-    42,
-  );
-  const built: ReturnType<typeof view.read<"model">> = view.read({
-    type: "model",
-  });
+  const built: ReturnType<typeof AutoMovieArchetypeCar.create> =
+    AutoMovieArchetypeCar.create({ kind: "sedan", model: "corolla" }, 42);
   assert.ok(built.success);
-  const model: AutoMovieArchetypeCar.IOutputs["model"] = built.value;
+  const model: typeof built.value = built.value;
   const chassis: ReturnType<typeof AutoMovieArchetypeCar.vehicle> = AutoMovieArchetypeCar.vehicle(
     model,
   );
@@ -71,19 +65,6 @@ export async function test_sdk_export_vehicle(): Promise<void> {
   assert.ok(admitted.success);
   const plan: Awaited<ReturnType<typeof admitted.value.prepare>> = await admitted.value.prepare();
   assert.ok(plan.success, JSON.stringify(plan));
-  // Replace the reader's accepted layout while the first delivery is still pinned.
-  const next: AutoMovieArchetypeCar.IView = reader.edit(
-    { kind: "sedan", model: "camry" },
-    42,
-  );
-  const replacement: ReturnType<typeof next.read<"model">> = next.read({
-    type: "model",
-  });
-  assert.ok(replacement.success);
-  assert.notEqual(
-    AutoMovieArchetypeCar.vehicle(replacement.value).wheelbase,
-    chassis.wheelbase,
-  );
   const result: ReturnType<typeof plan.value.write> = plan.value.write();
   assert.ok(result.success && !result.value.cleanupError);
   assert.equal(releases, 1);

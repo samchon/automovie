@@ -1,12 +1,13 @@
+import type { IAutoMovieModelBand } from "@automovie/interface";
+
 import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
-import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 import { CAR_BANDS_DATA_J1100 } from "./CAR_BANDS_DATA_J1100";
 
 /**
  * The seat height of the light commercial classes, read with the passenger-car
  * band.
  */
-export const CAR_BANDS_DATA_COMMERCIAL_SEAT: IAutoMovieArchetypeBand =
+export const CAR_BANDS_DATA_COMMERCIAL_SEAT: IAutoMovieModelBand =
   AutoMovieArchetypeBand.metres(
     0.127,
     0.405,

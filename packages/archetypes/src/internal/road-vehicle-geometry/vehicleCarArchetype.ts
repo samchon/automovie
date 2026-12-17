@@ -9,7 +9,7 @@ import type { AutoMovieArchetypeCar } from "../../vehicles/land/AutoMovieArchety
  * through the steering wheel `wheel` at the car's steering ratio, its lock half
  * the lock-to-lock turn, the root centred between the axles, and the four road
  * wheels rolling on their spins, the front pair steered by their coupling to
- * `wheel` (`ackermann`).
+ * `wheel`.
  */
 export function vehicleCarArchetype(
   car: AutoMovieArchetype<AutoMovieArchetypeCar.Affordance, AutoMovieArchetypeCar.Dimension>,

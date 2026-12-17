@@ -1,6 +1,7 @@
+import type { IAutoMovieModelBand } from "@automovie/interface";
+
 import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
 import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
-import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 import type { AutoMovieArchetypeCar } from "../../vehicles/land/AutoMovieArchetypeCar";
 import { CAR_BANDS_DATA_CAR } from "./CAR_BANDS_DATA_CAR";
 import { CAR_BANDS_DATA_COMMERCIAL_SEAT } from "./CAR_BANDS_DATA_COMMERCIAL_SEAT";
@@ -9,8 +10,6 @@ import { CAR_BANDS_DATA_PICKUP } from "./CAR_BANDS_DATA_PICKUP";
 import { CAR_BANDS_DATA_SHARED } from "./CAR_BANDS_DATA_SHARED";
 import { CAR_BANDS_DATA_TURNS } from "./CAR_BANDS_DATA_TURNS";
 import { CAR_BANDS_DATA_VAN } from "./CAR_BANDS_DATA_VAN";
-import "./CAR_MODELS";
-import { rangeHatchbackCarFigures } from "./rangeHatchbackCarFigures";
 
 /**
  * The band of each free dimension of a car, by class, with the source it was
@@ -26,7 +25,7 @@ export const CAR_BANDS: Readonly<
   Record<
     AutoMovieArchetypeCar.Kind,
     Readonly<
-      Partial<Record<AutoMovieArchetypeCar.Dimension, IAutoMovieArchetypeBand>>
+      Partial<Record<AutoMovieArchetypeCar.Dimension, IAutoMovieModelBand>>
     >
   >
 > = {
@@ -39,7 +38,8 @@ export const CAR_BANDS: Readonly<
     ...CAR_BANDS_DATA_CAR,
     lockTurns: CAR_BANDS_DATA_TURNS,
     wheelDiameter: AutoMovieArchetypeBand.metres(
-      ...rangeHatchbackCarFigures("wheelDiameter"),
+      AutoMovieArchetypeUnits.tyre(185, 60, 15),
+      AutoMovieArchetypeUnits.tyre(215, 50, 17),
       `${CAR_BANDS_DATA_HATCH}: the span of the grades' tyres' outer diameters, computed from their sizes, borrowed for want of a sedan's read tyre`,
       true,
     ),

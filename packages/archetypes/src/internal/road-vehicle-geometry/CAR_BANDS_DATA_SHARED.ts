@@ -1,5 +1,6 @@
+import type { IAutoMovieModelBand } from "@automovie/interface";
+
 import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
-import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 import { CAR_BANDS_DATA_J1100 } from "./CAR_BANDS_DATA_J1100";
 import { CAR_BANDS_DATA_PACKAGE } from "./CAR_BANDS_DATA_PACKAGE";
 
@@ -16,7 +17,7 @@ export const CAR_BANDS_DATA_SHARED: Readonly<
     | "recline"
     | "bumpTravel"
     | "droopTravel",
-    IAutoMovieArchetypeBand
+    IAutoMovieModelBand
   >
 > = {
   steeringDiameter: AutoMovieArchetypeBand.metres(

@@ -1,8 +1,10 @@
-import type { IAutoMovieVehicleAckermann } from "@automovie/interface";
+import type {
+  AutoMovieModelUnit,
+  IAutoMovieModelBand,
+  IAutoMovieVehicleAckermann,
+} from "@automovie/interface";
 
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 import { CAR_BANDS } from "../../internal/road-vehicle-geometry/CAR_BANDS";
 import { CAR_RECIPE_BALL } from "../../internal/road-vehicle-geometry/CAR_RECIPE_BALL";
 import { CAR_RECIPE_BELT } from "../../internal/road-vehicle-geometry/CAR_RECIPE_BELT";
@@ -20,7 +22,6 @@ import { CAR_RECIPE_PILLAR_SGRP } from "../../internal/road-vehicle-geometry/CAR
 import { CAR_RECIPE_REAR_DOOR } from "../../internal/road-vehicle-geometry/CAR_RECIPE_REAR_DOOR";
 import { CAR_RECIPE_REAR_SGRP } from "../../internal/road-vehicle-geometry/CAR_RECIPE_REAR_SGRP";
 import { CAR_RECIPE_ROCKER } from "../../internal/road-vehicle-geometry/CAR_RECIPE_ROCKER";
-import { CAR_RECIPE_STEER_STEP } from "../../internal/road-vehicle-geometry/CAR_RECIPE_STEER_STEP";
 import { CAR_RECIPE_TAILGATE } from "../../internal/road-vehicle-geometry/CAR_RECIPE_TAILGATE";
 import { CAR_RECIPE_UNITS } from "../../internal/road-vehicle-geometry/CAR_RECIPE_UNITS";
 import { CAR_RECIPE_WHEEL_AFT } from "../../internal/road-vehicle-geometry/CAR_RECIPE_WHEEL_AFT";
@@ -28,10 +29,8 @@ import { CAR_RECIPE_WHEEL_HEIGHT } from "../../internal/road-vehicle-geometry/CA
 import { CAR_RECIPE_WINDOW } from "../../internal/road-vehicle-geometry/CAR_RECIPE_WINDOW";
 import type { CarAffordance } from "../../internal/road-vehicle-geometry/CarAffordance";
 import type { CarDimension } from "../../internal/road-vehicle-geometry/CarDimension";
-import { ackermannCarRecipe } from "../../internal/road-vehicle-geometry/ackermannCarRecipe";
 import { createCarArchetype } from "../../internal/road-vehicle-geometry/createCarArchetype";
 import { pedalPlaneCarRecipe } from "../../internal/road-vehicle-geometry/pedalPlaneCarRecipe";
-import { prepareCarArchetype } from "../../internal/road-vehicle-geometry/prepareCarArchetype";
 import { seatAftCarRecipe } from "../../internal/road-vehicle-geometry/seatAftCarRecipe";
 import { vehicleCarArchetype } from "../../internal/road-vehicle-geometry/vehicleCarArchetype";
 
@@ -46,11 +45,8 @@ export namespace AutoMovieArchetypeCar {
    * origin, its front toward `+Z`. The driver sits on the side `drive` names;
    * `left` is `+X`. Its affordances include the doors and openings, windows and
    * openings, reclining seats, controls, bonnet and class-specific cargo area.
-   * `AutoMovieArchetypeCar.vehicle` gives the running gear that a vehicle law
-   * (`AutoMovieMotionVehicle.drive`) steers and rolls along a trajectory.
-   * The gait lexicon's `getIn` stages entry by a front door; its `getOut`
-   * stages exit from the rear bench through an already-open adjacent rear door. Rear-door entry, sliding doors and
-   * tailgates serve static staging.
+   * `AutoMovieArchetypeCar.vehicle` gives the running gear that
+   * `AutoMovieMotionVehicle.drive` steers and rolls along a course.
    *
    * @param params The class, its read model and tyre, the driving side and any
    *   dimension the author fixes.
@@ -69,41 +65,6 @@ export namespace AutoMovieArchetypeCar {
   > {
     return createCarArchetype(params, seed);
   }
-
-  /**
-   * Prepare selected reads for one car across edits. Each edit captures kind,
-   * drive, model, tyre, the dimensions in unit declaration order, then ID.
-   * Use the existing spin contacts for wheel axes. Front wheel contacts also
-   * include the signed steering table.
-   *
-   * Use `create` for a complete car in one call. A reader retains the latest
-   * accepted construction for reuse. A part mass or centre needs the rest
-   * solids but skips the inertia tensor. Each model request returns a fresh
-   * publication. Release older views to free their construction data.
-   *
-   * @example
-   *   const reader = AutoMovieArchetypeCar.prepare();
-   *   const edit = reader.edit({ kind: "sedan", model: "corolla" }, 42);
-   *   const axis = edit.read({ type: "affordance", id: "frontLeftSpin" });
-   *
-   * @returns An independent reader without an accepted edit.
-   */
-  export function prepare(): IReader {
-    return prepareCarArchetype();
-  }
-
-  /** Results available from this producer. */
-  export type IOutputs = AutoMovieArchetype.IOutputs<Affordance, Dimension>;
-
-  /** Select a typed result by its discriminant. */
-  export type IRequest<K extends keyof IOutputs = keyof IOutputs> =
-    AutoMovieArchetype.IRequest<Affordance, K>;
-
-  /** Immutable parameters for subsequent reads. */
-  export type IView = AutoMovieArchetype.IView<Affordance, Dimension>;
-
-  /** One instance's accepted edit. */
-  export type IReader = AutoMovieArchetype.IReader<IParams, Affordance, Dimension>;
 
   /**
    * The classes of car: a `sedan`, a `hatchback`, a `van` with a sliding side
@@ -296,41 +257,12 @@ export namespace AutoMovieArchetypeCar {
   export const TAILGATE: number = CAR_RECIPE_TAILGATE;
 
   /**
-   * The spacing of the road wheels' steering table, degrees of the mean road
-   * wheel angle per row: linear interpolation between rows this close stays
-   * within a hundredth of a degree of the Ackermann angle, the curve's second
-   * derivative being under a radian per radian squared over a car's lock.
-   */
-  export const STEER_STEP: number = CAR_RECIPE_STEER_STEP;
-
-  /**
-   * The angle a front road wheel steers to so that its axle line meets the rear
-   * axle's at the turn's centre: Ackermann steering geometry.
-   *
-   * @param centre The equivalent single wheel's angle at the middle of the
-   *   front axle, degrees, positive to the left: the steering wheel's turn over
-   *   the steering ratio, the angle that turns the car's path.
-   * @param wheelbase The wheelbase, metres.
-   * @param side The wheel's offset from the car's centre line, metres, positive
-   *   to the left (`+X`): half the track.
-   * @returns The wheel's steering angle, degrees, positive to the left; the
-   *   inner wheel of a turn steers more than the outer.
-   */
-  export function ackermann(
-    centre: number,
-    wheelbase: number,
-    side: number,
-  ): number {
-    return ackermannCarRecipe(centre, wheelbase, side);
-  }
-
-  /**
    * The car's running gear as a vehicle law reads it
    * (`AutoMovieMotionVehicle.drive` over the car's entity): Ackermann steering
    * through the steering wheel `wheel` at the car's steering ratio, its lock
    * half the lock-to-lock turn, the root centred between the axles, and the
    * four road wheels rolling on their spins, the front pair steered by their
-   * coupling to `wheel` (`ackermann`).
+   * coupling to `wheel`.
    *
    * @param car The car.
    * @returns The car's vehicle sheet.
@@ -366,7 +298,7 @@ export namespace AutoMovieArchetypeCar {
    *   the lock-to-lock turn to either side, positive to the left.
    * - `frontLeftWheel`, `frontRightWheel`: the front road wheels' steering, each
    *   about the upright through its centre, positive to the left, following
-   *   `wheel` by its Ackermann angle (`ackermann`), so the inner wheel of a
+   *   `wheel` by its Ackermann angle, so the inner wheel of a
    *   turn steers more than the outer; each rides its wheel's suspension.
    * - `frontLeftSuspension`, `frontRightSuspension`, `rearLeftSuspension`,
    *   `rearRightSuspension`: each road wheel's vertical suspension on the
@@ -444,9 +376,8 @@ export namespace AutoMovieArchetypeCar {
   export type Dimension = CarDimension;
 
   /** Each dimension's unit, which its band and any model's figure for it share. */
-  export const UNITS: Readonly<
-    Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
-  > = CAR_RECIPE_UNITS;
+  export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
+    CAR_RECIPE_UNITS;
 
   /**
    * The parameters: the class, the driving side, and any free dimension the
@@ -542,8 +473,9 @@ export namespace AutoMovieArchetypeCar {
    * ranges take precedence over them.
    */
   export const BANDS: Readonly<
-    Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieArchetypeBand>>>>
+    Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieModelBand>>>>
   > = CAR_BANDS;
+
   /** An outside door handle's place and length, the shape of `HANDLE`. */
   export interface IHandle {
     /** The handle's middle below the belt line, metres. */
