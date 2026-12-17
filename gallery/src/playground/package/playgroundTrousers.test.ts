@@ -31,4 +31,14 @@ describe("playgroundTrousers", (): void => {
     }
     assert.deepEqual(refused, {});
   });
+
+  // Unverified, kept as promises: they need the own-measure cut above to be
+  // worn first, and neither the 8 % stretch limit nor the 4 cm ease may be
+  // loosened to get there.
+  it.todo(
+    "refuses a performer wider than the cut for its stretch alone, on axis stretch",
+  );
+  it.todo(
+    "takes the same performer once the trousers are redrafted from its own measures",
+  );
 });
