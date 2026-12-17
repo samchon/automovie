@@ -1,3 +1,4 @@
+import type { IAutoMovieEntity } from "../entity/IAutoMovieEntity";
 import type { IAutoMovieQuaternion } from "../geometry/primitive/IAutoMovieQuaternion";
 import type { IAutoMovieVector3 } from "../geometry/primitive/IAutoMovieVector3";
 import type { AutoMovieAcousticMaterial } from "../material/AutoMovieAcousticMaterial";
@@ -41,6 +42,13 @@ export interface IAutoMovieCompiledModel<
 
   /** The joints, the nested models' joints and sites, then the sites, at rest. */
   affordances: (IAutoMovieAffordance & { id: Id })[];
+
+  /**
+   * The model as motion laws read it, with its ball joints, the links' masses
+   * and the effectors. `null` for a model that declares neither an entity nor a
+   * ball joint, whose affordances then tell all of it.
+   */
+  entity: IAutoMovieEntity | null;
 
   /** The materials the parts cite. */
   materials: IAutoMovieMaterial[];

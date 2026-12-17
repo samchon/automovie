@@ -261,7 +261,8 @@ function carryCompiledModel<Id extends string, Dimension extends string>(
       return { ...contact, frame: transform(frame) };
     });
   if (model.spans.length !== 0) lines()(parts, affordances);
-  return { ...model, parts, affordances };
+  // The links stand at the old rest, so they do not describe these parts.
+  return { ...model, parts, affordances, entity: null };
 }
 
 function place(

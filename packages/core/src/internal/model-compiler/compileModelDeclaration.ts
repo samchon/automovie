@@ -1,6 +1,7 @@
 import type {
   IAutoMovieArchetypeError,
   IAutoMovieCompiledModel,
+  IAutoMovieEntity,
   IAutoMovieModelConnection,
   IAutoMovieModelDeclaration,
   IAutoMovieResult,
@@ -17,6 +18,7 @@ import { attemptModel } from "./attemptModel";
 import { checkModelLoop } from "./checkModelLoop";
 import { contactModel } from "./contactModel";
 import { createModelContext } from "./createModelContext";
+import { describeModelEntity } from "./describeModelEntity";
 import { placeModelMembers } from "./placeModelMembers";
 import { describeModelMatter } from "./properties/describeModelMatter";
 import { fragmentModel } from "./properties/fragmentModel";
@@ -64,6 +66,10 @@ export function compileModelDeclaration(
   const fractures: IAutoMovieCompiledModel.IFragment[] = fragmentModel(context);
   const matter: IModelMatter = describeModelMatter(context);
   const weight: IModelWeight | null = weighModel(context);
+  const entity: IAutoMovieEntity | null =
+    errors.length === 0
+      ? describeModelEntity(context, contacts, published.parts, weight)
+      : null;
   if (errors.length !== 0) return { success: false, value: null, errors };
 
   const { dimensions, physics } = declaration;
@@ -71,6 +77,7 @@ export function compileModelDeclaration(
     success: true,
     value: {
       context,
+      contacts,
       bodies: weight?.bodies ?? [],
       model: {
         archetype: dimensions.family,
@@ -78,6 +85,7 @@ export function compileModelDeclaration(
         name: declaration.name,
         ...published,
         affordances: contacts.affordances,
+        entity,
         properties: weight?.properties ?? null,
         masses: weight?.masses ?? {},
         ...matter,

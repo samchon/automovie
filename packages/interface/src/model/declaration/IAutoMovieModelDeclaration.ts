@@ -1,6 +1,7 @@
 import type { IAutoMovieModelConnection } from "./IAutoMovieModelConnection";
 import type { IAutoMovieModelDimensions } from "./IAutoMovieModelDimensions";
 import type { IAutoMovieModelElement } from "./IAutoMovieModelElement";
+import type { IAutoMovieModelEntity } from "./IAutoMovieModelEntity";
 import type { IAutoMovieModelFragment } from "./IAutoMovieModelFragment";
 import type { IAutoMovieModelJoint } from "./IAutoMovieModelJoint";
 import type { IAutoMovieModelLine } from "./IAutoMovieModelLine";
@@ -48,6 +49,9 @@ export interface IAutoMovieModelDeclaration<
 
   /** The contact sites. */
   sites?: readonly IAutoMovieModelSite<Id>[];
+
+  /** What motion laws read of a body that moves itself, such as an animal. */
+  entity?: IAutoMovieModelEntity;
 
   /** The taut lines between moving parts. */
   lines?: readonly IAutoMovieModelLine[];

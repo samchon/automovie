@@ -247,6 +247,8 @@ function pieceModel(
         (affordance: IAutoMovieAffordance): IAutoMovieAffordance =>
           detach(affordance, keeps, holds),
       ),
+    // The whole model's links and masses are not a piece's.
+    entity: null,
     properties: combineModelBodies(bodies, mass),
     masses: own(model.masses),
     surfaces: own(model.surfaces),

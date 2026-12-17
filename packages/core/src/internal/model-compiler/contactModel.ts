@@ -2,20 +2,24 @@ import type {
   IAutoMovieAffordance,
   IAutoMovieConstraintViolation,
   IAutoMovieModelAnchor,
-  IAutoMovieModelJoint,
   IAutoMovieModelSite,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { ARTICULATION_KINDS } from "../affordance-admission/ARTICULATION_KINDS";
 import { validateAffordance } from "../affordance-admission/validateAffordance";
+import { prepareCompose } from "../rigid-transforms/rigidTransform/prepareCompose";
 import { AutoMovieCoreViolationCollector } from "../validation-diagnostics/AutoMovieCoreViolationCollector";
+import type { IModelBall } from "./IModelBall";
 import type { IModelContacts } from "./IModelContacts";
 import type { IModelContext } from "./IModelContext";
 import type { IModelMember } from "./IModelMember";
 import { attemptModel } from "./attemptModel";
 import { checkModelReferences } from "./checkModelReferences";
+import { createModelBall } from "./createModelBall";
 import { findModelMember } from "./findModelMember";
+import { hostModelAnchor } from "./hostModelAnchor";
 import { locateModelAnchor } from "./locateModelAnchor";
 import { nestModelAffordances } from "./nestModelAffordances";
 import { placeModelAnchor } from "./placeModelAnchor";
@@ -41,16 +45,14 @@ export function contactModel(
   context: IModelContext,
   published: ReadonlySet<string>,
 ): IModelContacts {
-  const { declaration, members, contacts } = context;
-  /** The joint of each published part. */
+  const { declaration, members } = context;
   const carriers: Map<string, string> = new Map();
-  /** The joint of each whole assembly. */
   const groups: Map<string, string> = new Map();
+  const hosts: Map<string, string | null> = new Map();
   const parts: Map<string, string[]> = new Map();
   for (const member of members.values())
-    for (const affordance of member.form!.nested?.model.affordances ?? [])
-      for (const id of affordance.parts ?? [])
-        carriers.set(`${member.id}/${id}`, `${member.id}/${affordance.id}`);
+    for (const [part, joint] of member.form!.nested?.contacts.carriers ?? [])
+      carriers.set(`${member.id}/${part}`, `${member.id}/${joint}`);
 
   for (const joint of declaration.joints ?? [])
     attemptModel(context, "articulation", joint.id, joint.carries, (): void => {
@@ -78,57 +80,167 @@ export function contactModel(
       parts.set(joint.id, own);
     });
 
+  for (const member of members.values())
+    for (const [id, host] of member.form!.nested?.contacts.hosts ?? [])
+      hosts.set(
+        `${member.id}/${id}`,
+        host === null ? (groups.get(member.id) ?? null) : `${member.id}/${host}`,
+      );
+  const balls: IModelBall[] = [];
+  const own: IAutoMovieAffordance[] = [];
+  for (const joint of declaration.joints ?? [])
+    attemptModel(context, "articulation", joint.id, joint.at, (): void => {
+      const frame: IAutoMovieRigidTransform = stand(
+        joint.id,
+        joint.at,
+        joint.rides,
+        joint.id,
+      );
+      const carried: string[] = parts.get(joint.id) ?? [];
+      if (joint.kind === "ball") {
+        balls.push({
+          id: joint.id,
+          frame,
+          joint: createModelBall(joint, frame.rotation),
+          parts: carried,
+        });
+        return;
+      }
+      const { at: _, carries: __, rides: ___, ...rest } = joint;
+      own.push(
+        publish(
+          {
+            ...rest,
+            extent: null,
+            ...(carried.length === 0 ? {} : { parts: carried }),
+          },
+          frame,
+        ),
+      );
+    });
+  const sites: IAutoMovieAffordance[] = [];
+  for (const site of declaration.sites ?? [])
+    attemptModel(context, "site", site.id, site.at, (): void => {
+      const { at, rides, extent, ...rest } = site;
+      const frame: IAutoMovieRigidTransform = stand(site.id, at, rides, null);
+      sites.push(
+        publish(
+          {
+            ...rest,
+            extent:
+              extent !== undefined
+                ? extent.map(
+                    (point: IAutoMovieVector3): IAutoMovieVector3 => ({
+                      ...point,
+                    }),
+                  )
+                : site.kind === "stack-top"
+                  ? outline(site)
+                  : null,
+          },
+          frame,
+        ),
+      );
+    });
+
+  for (const member of members.values()) {
+    const inner: readonly IModelBall[] =
+      member.form!.nested?.contacts.balls ?? [];
+    if (inner.length === 0) continue;
+    const place: (frame: IAutoMovieRigidTransform) => IAutoMovieRigidTransform =
+      prepareCompose(member.frame!);
+    for (const ball of inner)
+      balls.push({
+        id: `${member.id}/${ball.id}`,
+        frame: place(ball.frame),
+        joint: ball.joint,
+        parts: ball.parts.map((id: string): string => `${member.id}/${id}`),
+      });
+  }
+  const spherical: ReadonlySet<string> = new Set(
+    balls.map(({ id }: IModelBall): string => id),
+  );
   const nested: IAutoMovieAffordance[] = [...members.values()].flatMap(
     (member: IModelMember): IAutoMovieAffordance[] =>
       member.form!.nested === null
         ? []
-        : nestModelAffordances(member, groups.get(member.id)),
+        : nestModelAffordances(
+            member,
+            articulation(groups.get(member.id)) ?? undefined,
+          ),
   );
-  const affordances: IAutoMovieAffordance[] = [];
-  for (const joint of declaration.joints ?? [])
-    attemptModel(context, "articulation", joint.id, joint.at, (): void => {
-      const { at, carries: _, rides, ...rest } = joint;
-      const own: string[] = parts.get(joint.id) ?? [];
-      publish(
-        { ...rest, extent: null, ...(own.length === 0 ? {} : { parts: own }) },
-        at,
-        rides === undefined ? carrierOf(at, joint.id) : rides,
-      );
+  const affordances: IAutoMovieAffordance[] = [...own, ...nested, ...sites];
+  const joints: ReadonlySet<string> = new Set([
+    ...spherical,
+    ...affordances
+      .filter(({ kind }: IAutoMovieAffordance): boolean =>
+        ARTICULATION_KINDS.includes(kind),
+      )
+      .map(({ id }: IAutoMovieAffordance): string => id),
+  ]);
+  for (const ball of balls)
+    attemptModel(context, "articulation", ball.id, null, (): void => {
+      const host: string | null = hosts.get(ball.id)!;
+      if (host !== null && !joints.has(host))
+        throw new Error(`it rides "${host}", which is no joint of the model`);
+      // At the balls' rest, what they carry moves with the joint above them.
+      const mover: string | null | undefined = articulation(ball.id);
+      if (mover === undefined)
+        throw new Error("it rides itself through the joints above it");
+      if (mover === null || !joints.has(mover) || ball.parts.length === 0)
+        return;
+      const joint: IAutoMovieAffordance = affordances.find(
+        ({ id }: IAutoMovieAffordance): boolean => id === mover,
+      )!;
+      joint.parts = [...(joint.parts ?? []), ...ball.parts];
     });
-  affordances.push(...nested);
-  for (const site of declaration.sites ?? [])
-    attemptModel(context, "site", site.id, site.at, (): void => {
-      const { at, rides, extent, ...rest } = site;
-      publish(
-        {
-          ...rest,
-          extent:
-            extent !== undefined
-              ? extent.map(
-                  (point: IAutoMovieVector3): IAutoMovieVector3 => ({
-                    ...point,
-                  }),
-                )
-              : site.kind === "stack-top"
-                ? outline(site)
-                : null,
-        },
-        at,
-        rides === undefined ? carrierOf(at, null) : rides,
-      );
-    });
+  for (const affordance of [...own, ...sites]) {
+    const mover: string | null | undefined = articulation(
+      hosts.get(affordance.id),
+    );
+    if (mover !== null && mover !== undefined) affordance.rides = mover;
+  }
   if (context.errors.length === 0)
     checkModelReferences(context, affordances, published);
-  return { affordances, carriers, groups };
+  return { affordances, balls, carriers, groups, hosts };
+
+  /** The frame a joint or site has, once what it rides is recorded. */
+  function stand(
+    id: string,
+    at: IAutoMovieModelAnchor,
+    rides: string | null | undefined,
+    self: string | null,
+  ): IAutoMovieRigidTransform {
+    hosts.set(
+      id,
+      rides === undefined
+        ? hostModelAnchor(context, { carriers, groups, hosts }, at, self)
+        : rides,
+    );
+    // Joints and sites that stand on one another in a circle are refused here.
+    readModelAnchor(context, at, new Set(), [id]);
+    return placeModelAnchor(context, at);
+  }
+
+  /**
+   * The joint itself, or the first above it that is no ball joint: `null` at the
+   * root, `undefined` for ball joints that ride one another in a circle.
+   */
+  function articulation(
+    id: string | null | undefined,
+  ): string | null | undefined {
+    let host: string | null = id ?? null;
+    for (let i: number = 0; i <= spherical.size; ++i) {
+      if (host === null || !spherical.has(host)) return host;
+      host = hosts.get(host) ?? null;
+    }
+    return undefined;
+  }
 
   function publish(
     fields: Omit<IAutoMovieAffordance, "frame" | "rides">,
-    at: IAutoMovieModelAnchor,
-    rides: string | null,
-  ): void {
-    // Joints and sites that stand on one another in a circle are refused here.
-    readModelAnchor(context, at, new Set(), [fields.id]);
-    const frame: IAutoMovieRigidTransform = placeModelAnchor(context, at);
+    frame: IAutoMovieRigidTransform,
+  ): IAutoMovieAffordance {
     const affordance: IAutoMovieAffordance = {
       ...fields,
       frame: {
@@ -136,7 +248,6 @@ export function contactModel(
         rotation: { ...frame.rotation },
         scale: { x: 1, y: 1, z: 1 },
       },
-      ...(rides === null ? {} : { rides }),
     };
     const collector: AutoMovieCoreViolationCollector =
       new AutoMovieCoreViolationCollector();
@@ -147,7 +258,7 @@ export function contactModel(
           .map((item: IAutoMovieConstraintViolation): string => item.expected)
           .join("; "),
       );
-    affordances.push(affordance);
+    return affordance;
   }
 
   /** The face of its own part a site without an extent lies on. */
@@ -158,38 +269,5 @@ export function contactModel(
       readModelPart(context, site.at.part),
       locateModelAnchor(context, site.at).frame,
     );
-  }
-
-  /** The joint that carries the part an anchor stands on. */
-  function carrierOf(
-    at: IAutoMovieModelAnchor,
-    self: string | null,
-    trail: readonly string[] = [],
-  ): string | null {
-    let carrier: string | null | undefined;
-    if (at.part !== null)
-      carrier =
-        groups.get(at.part) ??
-        carriers.get(readModelPart(context, at.part).ids[0]!);
-    else if (at.contact !== undefined && !trail.includes(at.contact)) {
-      const own: IAutoMovieModelJoint | IAutoMovieModelSite | undefined =
-        contacts.get(at.contact);
-      if (own === undefined)
-        carrier = nested.find(
-          (affordance: IAutoMovieAffordance): boolean =>
-            affordance.id === at.contact,
-        )?.rides;
-      else
-        carrier =
-          own.rides === undefined
-            ? carrierOf(own.at, own.id, [...trail, at.contact])
-            : own.rides;
-    }
-    if (carrier === undefined) return null;
-    if (carrier === self)
-      throw new Error(
-        `"${self}" stands on ${at.part === null ? `"${at.contact}"` : `"${at.part}"`}, which it carries itself, so state the joint it rides, or null for the model's root`,
-      );
-    return carrier;
   }
 }

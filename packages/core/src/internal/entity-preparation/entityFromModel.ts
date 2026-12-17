@@ -6,61 +6,38 @@ import type {
   IAutoMovieLinkBody,
   IAutoMovieModel,
   IAutoMovieModelPart,
-  IAutoMovieMotionSlot,
-  IAutoMovieSite,
-  IAutoMovieTransform,
 } from "@automovie/interface";
 
-import { ARTICULATION_KINDS } from "../affordance-admission/ARTICULATION_KINDS";
 import { DEFAULT_HUMANOID_ROM } from "../humanoid-rom/DEFAULT_HUMANOID_ROM";
 import { IDENTITY_TRANSFORM } from "../keyframes/motion-sampling/IDENTITY_TRANSFORM";
 import { DEFAULT_JOINT_AXES } from "../kinematics/joint-axes/DEFAULT_JOINT_AXES";
 import { HUMANOID_JOINT_AXES } from "../kinematics/joint-axes/HUMANOID_JOINT_AXES";
-import { articulationJoint } from "./articulationJoint";
 import { humanoidLimit } from "./humanoidLimit";
-import { relativeRigidTransform } from "./relativeRigidTransform";
-import { slotOf } from "./slotOf";
+import { lowerArticulations } from "./lowerArticulations";
+import {
+  lowerContacts,
+  type ILoweredContacts,
+  type ILoweredJoint,
+} from "./lowerContacts";
 
 export function entityFromModel(model: IAutoMovieModel): IAutoMovieEntity {
   if (model.entity !== undefined) return model.entity;
   const bones: IAutoMovieArticulatedRig.IBone[] = [];
   const bodies: IAutoMovieLinkBody[] = [];
-  const sites: IAutoMovieSite[] = [];
-  const slots: IAutoMovieMotionSlot.ISlot[] = [];
-  // World frames at rest, at their bones' places, for re-expressing frames in
-  // their links; a humanoid bone has none.
-  const rests: IAutoMovieTransform[] = [];
-  function restOf(link: string): IAutoMovieTransform | undefined {
-    return rests[
-      bones.findIndex(
-        (bone: IAutoMovieArticulatedRig.IBone): boolean => bone.bone === link,
-      )
-    ];
-  }
-  function pushBone(
-    bone: IAutoMovieArticulatedRig.IBone,
-    rest: IAutoMovieTransform,
-  ): void {
-    rests[bones.length] = rest;
-    bones.push(bone);
-  }
   const root: string =
     model.skeleton === null
       ? "root"
       : model.skeleton.bones.find(
           (bone: IAutoMovieBone): boolean => bone.parent === null,
         )!.bone;
-  if (model.skeleton === null) {
-    pushBone(
-      {
-        bone: root,
-        parent: null,
-        rest: IDENTITY_TRANSFORM,
-        joint: { type: "fixed" },
-      },
-      IDENTITY_TRANSFORM,
-    );
-  } else
+  if (model.skeleton === null)
+    bones.push({
+      bone: root,
+      parent: null,
+      rest: IDENTITY_TRANSFORM,
+      joint: { type: "fixed" },
+    });
+  else
     for (const bone of model.skeleton.bones)
       bones.push({
         bone: bone.bone,
@@ -77,64 +54,31 @@ export function entityFromModel(model: IAutoMovieModel): IAutoMovieEntity {
           ),
         },
       });
-  const affordances: readonly IAutoMovieAffordance[] =
-    model.affordances ?? [];
-  const articulations: readonly IAutoMovieAffordance[] = affordances.filter(
-    (affordance: IAutoMovieAffordance): boolean =>
-      ARTICULATION_KINDS.includes(affordance.kind),
+  const affordances: readonly IAutoMovieAffordance[] = model.affordances ?? [];
+  const joints: ILoweredJoint[] = lowerArticulations(affordances);
+  const lowered: ILoweredContacts = lowerContacts(
+    { link: root, frame: IDENTITY_TRANSFORM },
+    joints,
+    affordances.map((affordance: IAutoMovieAffordance) => [
+      affordance,
+      affordance.rides,
+    ]),
   );
-  // Parents before children: a rides chain is acyclic by admission.
-  const placed: string[] = [];
-  function place(articulation: IAutoMovieAffordance): void {
-    if (placed.includes(articulation.id)) return;
-    const carrier: IAutoMovieAffordance | undefined =
-      articulation.rides === undefined
-        ? undefined
-        : articulations.find(
-            (other: IAutoMovieAffordance): boolean =>
-              other.id === articulation.rides,
-          );
-    if (carrier !== undefined) place(carrier);
-    let parent: string = carrier?.id ?? root;
-    if (articulation.kind === "pedal" && carrier?.kind === "crank") {
-      const level: string = `${articulation.id}#level`;
-      pushBone(
-        {
-          bone: level,
-          parent,
-          rest: relativeRigidTransform(restOf(parent)!, {
-            ...articulation.frame,
-            rotation: carrier.frame.rotation,
-          }),
-          joint: {
-            type: "continuous",
-            axis: { x: 0, y: 1, z: 0 },
-            coupling: { type: "ratio", leader: carrier.id, ratio: -1 },
-          },
-        },
-        { ...articulation.frame, rotation: carrier.frame.rotation },
-      );
-      parent = level;
-    }
-    pushBone(
-      {
-        bone: articulation.id,
-        parent,
-        rest: relativeRigidTransform(restOf(parent)!, articulation.frame),
-        joint: articulationJoint(articulation),
-      },
-      articulation.frame,
-    );
-    placed.push(articulation.id);
-    if ((articulation.parts ?? []).length !== 0)
+  bones.push(...lowered.bones);
+  const carriers: ReadonlyMap<string, readonly string[]> = new Map(
+    affordances.map(({ id, parts }: IAutoMovieAffordance) => [id, parts ?? []]),
+  );
+  // Parents before children, as their links stand.
+  for (const { bone } of lowered.bones) {
+    const parts: readonly string[] = carriers.get(bone) ?? [];
+    if (parts.length !== 0)
       bodies.push({
-        link: articulation.id,
+        link: bone,
         body: { mass: 0, centerOfMass: null },
         shapes: [],
-        parts: [...articulation.parts!],
+        parts: [...parts],
       });
   }
-  for (const articulation of articulations) place(articulation);
   const carried: readonly string[] = bodies.flatMap(
     (body: IAutoMovieLinkBody): string[] => body.parts,
   );
@@ -142,7 +86,8 @@ export function entityFromModel(model: IAutoMovieModel): IAutoMovieEntity {
     .filter(
       (part: IAutoMovieModelPart): boolean =>
         part.attachedBone === null &&
-        (part.geometry.type !== "mesh" || part.geometry.mesh.partSkin === undefined) &&
+        (part.geometry.type !== "mesh" ||
+          part.geometry.mesh.partSkin === undefined) &&
         !carried.includes(part.id),
     )
     .map((part: IAutoMovieModelPart): string => part.id);
@@ -153,34 +98,13 @@ export function entityFromModel(model: IAutoMovieModel): IAutoMovieEntity {
       shapes: [],
       parts: rootParts,
     });
-  for (const affordance of affordances) {
-    const link: string = articulations.some(
-      (articulation: IAutoMovieAffordance): boolean =>
-        articulation.id === affordance.id,
-    )
-      ? affordance.id
-      : (affordance.rides ?? root);
-    sites.push({
-      id: affordance.id,
-      link,
-      affordance: {
-        ...affordance,
-        frame: relativeRigidTransform(
-          restOf(link) ?? IDENTITY_TRANSFORM,
-          affordance.frame,
-        ),
-      },
-    });
-    const slot: IAutoMovieMotionSlot.ISlot | null = slotOf(affordance);
-    if (slot !== null) slots.push(slot);
-  }
   return {
     id: model.id,
     profile: model.skeleton === null ? null : "humanoid",
     rig: { id: model.skeleton?.id ?? model.id, bones },
     bodies,
-    sites,
-    slots,
+    sites: lowered.sites,
+    slots: lowered.slots,
     effectors: [],
   };
 }
