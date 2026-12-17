@@ -39,7 +39,9 @@ export function findHumanCompositionIssues<Phase extends string, Alias extends s
       checkSequence(
         other.props,
         `${path}.props`,
-        other === own ? names : new Set(["start", "end"]),
+        // Only the performed role names its phases on the act's clock; two
+        // roles may share one declaration, so the key tells them apart.
+        name === role ? names : new Set(["start", "end"]),
       );
       const listed: readonly string[] = other.props.phases.map(
         (phase: { name: string }): string => phase.name,
@@ -276,9 +278,10 @@ export function findHumanCompositionIssues<Phase extends string, Alias extends s
     }
     if (aliases === undefined) return;
     const sources: Set<string> = new Set(known);
-    for (const [source, stated] of Object.entries<string | readonly string[]>(
-      aliases,
-    )) {
+    for (const [source, stated] of Object.entries<
+      Alias | readonly Alias[] | undefined
+    >(aliases)) {
+      if (stated === undefined) continue;
       const axis: string = `${path}.names.${source}`;
       if (!sources.has(source))
         issues.push({

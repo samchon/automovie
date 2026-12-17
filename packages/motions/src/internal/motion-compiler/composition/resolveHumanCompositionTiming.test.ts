@@ -120,6 +120,23 @@ test("a role without a performance keeps its own clock", async () => {
   assert.equal(requireMotionValue(prepare(context)).end, 0.75);
 });
 
+test("two roles may share one declaration of the act's phases", async () => {
+  const context: IAutoMovieMotionHumanActionContext = {
+    ...(await motionCompilerEntry(8)),
+    params: { meet: 0.5, part: 0.25 },
+    timing: undefined,
+  };
+  const shared: Role = role();
+  const prepare = AutoMovieMotionCompiler.human<Phase>({
+    type: "human",
+    timing: { type: "agreed", act: "together", role: "b", roles: { a: shared, b: shared } },
+    base: { type: "entered", props: {} },
+    parts: [],
+    policy: {},
+  });
+  assert.equal(requireMotionValue(prepare(context)).end, 0.75);
+});
+
 test("an act refuses an unknown role, a missing phase and a misplaced gap before timing", async () => {
   const prepare = AutoMovieMotionCompiler.human<string>({
     type: "human",
