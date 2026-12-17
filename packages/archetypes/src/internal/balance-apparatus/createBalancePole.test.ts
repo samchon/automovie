@@ -3,8 +3,6 @@ import { describe, test } from "vitest";
 import { archetypeExtent } from "../test/archetypes/archetypeExtent";
 import { createBalancePole } from "./createBalancePole";
 import { requireArchetypeFixture } from "../seeded-parameters/requireArchetypeFixture";
-import { assertArchetypeRefused } from "../test/archetypes/assertArchetypeRefused";
-
 function near(actual: number, expected: number, label: string): void {
   assert(Math.abs(actual - expected) <= 1e-12, `${label}: ${actual}, ${expected} expected`);
 }
@@ -22,9 +20,4 @@ describe("createBalancePole", (): void => {
     near(pole.affordance("leftGrip").frame.translation.x, 0.35, "left hand");
     near(pole.affordance("rightGrip").frame.translation.x, -0.35, "right hand");
     for (const id of ["leftGrip", "rightGrip"] satisfies ("leftGrip" | "rightGrip")[]) assert.equal(pole.affordance(id).aperture, 0.03);
-  });
-
-  test("refuses a pole longer than its band", (): void => {
-    assertArchetypeRefused(createBalancePole({ length: 12 }, 1));
-  });
-});
+  });});

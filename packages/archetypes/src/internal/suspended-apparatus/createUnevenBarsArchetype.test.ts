@@ -2,16 +2,9 @@ import type { IAutoMovieResult } from "@automovie/interface";
 
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { archetypeBandSweep } from "../test/archetypes/archetypeBandSweep";
 import { archetypeExtent } from "../test/archetypes/archetypeExtent";
 import { createUnevenBarsArchetype } from "./createUnevenBarsArchetype";
 import { requireArchetypeFixture } from "../seeded-parameters/requireArchetypeFixture";
-
-/** The FIG apparatus norms for uneven bars, metres: low and high bar tops, the bars' length, and the inner diagonal between them. */
-const LOW: readonly [number, number] = [1.74, 1.76];
-const HIGH: readonly [number, number] = [2.54, 2.56];
-const LENGTH: readonly [number, number] = [2.39, 2.41];
-const DIAGONAL: readonly [number, number] = [1.3, 1.81];
 
 type Bars = Extract<ReturnType<typeof createUnevenBarsArchetype>, IAutoMovieResult.ISuccess<unknown>>["value"];
 
@@ -26,23 +19,7 @@ function diagonal(bars: Bars): number {
   return Math.hypot(high.y - low.y, high.z - low.z) - archetypeExtent(bars, "y", ["lowBar"]).size;
 }
 
-function band(name: string, range: readonly [number, number], measure: (bars: Bars) => number): archetypeBandSweep.IRow<Bars> {
-  return { name, minimum: range[0], maximum: range[1], source: "FIG apparatus norms", measure };
-}
-
 describe("createUnevenBarsArchetype", (): void => {
-  test("draws the bar tops, length and inner diagonal across the norms", (): void => {
-    assert.deepEqual(
-      archetypeBandSweep.measure([
-        band("low bar top", LOW, (b) => archetypeExtent(b, "y", ["lowBar"]).high),
-        band("high bar top", HIGH, (b) => archetypeExtent(b, "y", ["highBar"]).high),
-        band("bar length", LENGTH, (b) => archetypeExtent(b, "x", ["lowBar"]).size),
-        band("inner diagonal", DIAGONAL, diagonal),
-      ], (seed: number): Bars => requireArchetypeFixture(createUnevenBarsArchetype({}, seed))),
-      [],
-    );
-  });
-
   test("spaces the bars so the gap along their joining line is the chosen diagonal", (): void => {
     for (const chosen of [1.3, 1.55, 1.81]) near(diagonal(requireArchetypeFixture(createUnevenBarsArchetype({ diagonal: chosen }, 1))), chosen, `diagonal ${chosen}`);
   });

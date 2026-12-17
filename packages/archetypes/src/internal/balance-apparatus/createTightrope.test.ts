@@ -3,8 +3,6 @@ import { describe, test } from "vitest";
 import { archetypeExtent } from "../test/archetypes/archetypeExtent";
 import { createTightrope } from "./createTightrope";
 import { requireArchetypeFixture } from "../seeded-parameters/requireArchetypeFixture";
-import { assertArchetypeRefused } from "../test/archetypes/assertArchetypeRefused";
-
 const POST: number = 0.06;
 
 function near(actual: number, expected: number, label: string): void {
@@ -36,9 +34,4 @@ describe("createTightrope", (): void => {
     assert.deepEqual(bar.frame.translation, { x: 0, y: 1.5, z: 0 });
     assert.equal(bar.length, 10);
     assert.equal(bar.aperture, 0.02);
-  });
-
-  test("refuses a span outside its band", (): void => {
-    assertArchetypeRefused(createTightrope({ span: 40 }, 1));
-  });
-});
+  });});

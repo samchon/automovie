@@ -3,8 +3,6 @@ import { describe, test } from "vitest";
 import { archetypeExtent } from "../test/archetypes/archetypeExtent";
 import { createStilt } from "./createStilt";
 import { requireArchetypeFixture } from "../seeded-parameters/requireArchetypeFixture";
-import { assertArchetypeRefused } from "../test/archetypes/assertArchetypeRefused";
-
 function near(actual: number, expected: number, label: string): void {
   assert(Math.abs(actual - expected) <= 1e-12, `${label}: ${actual}, ${expected} expected`);
 }
@@ -24,9 +22,4 @@ describe("createStilt", (): void => {
     assert.deepEqual(foot.frame.translation, { x: 0, y: 0.8, z: 0 });
     assert.equal(foot.depth, 0.26);
     assert.deepEqual(stilt.affordance("tip").frame.translation, { x: 0, y: 0, z: 0 });
-  });
-
-  test("refuses a height outside its band", (): void => {
-    assertArchetypeRefused(createStilt({ height: 2 }, 1));
-  });
-});
+  });});

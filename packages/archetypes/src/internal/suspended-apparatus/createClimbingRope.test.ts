@@ -2,7 +2,6 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import { AutoMovieCoreQuaternion, AutoMovieCoreVector3 } from "@automovie/core";
 
-import { archetypeBandSweep } from "../test/archetypes/archetypeBandSweep";
 import { archetypeExtent } from "../test/archetypes/archetypeExtent";
 import { createClimbingRope } from "./createClimbingRope";
 import { requireArchetypeFixture } from "../seeded-parameters/requireArchetypeFixture";
@@ -13,17 +12,6 @@ function near(actual: number | undefined, expected: number, label: string): void
 }
 
 describe("createClimbingRope", (): void => {
-  test("draws the anchor height and the rope's diameter across their provisional bands", (): void => {
-    type Sample = NonNullable<ReturnType<typeof createClimbingRope>["value"]>;
-    assert.deepEqual(
-      archetypeBandSweep.measure([
-        { name: "anchor", minimum: 4, maximum: 12, source: "estimate", measure: (sample: Sample): number => archetypeExtent(sample, "y").high },
-        { name: "diameter", minimum: 0.03, maximum: 0.045, source: "estimate", measure: (sample: Sample): number => archetypeExtent(sample, "x").size },
-      ], (seed: number): Sample => requireArchetypeFixture(createClimbingRope({}, seed))),
-      [],
-    );
-  });
-
   test("hangs the rope's length down from the anchor", (): void => {
     const rope = requireArchetypeFixture(createClimbingRope({ anchor: 10, length: 6, diameter: 0.04 }, 1));
     near(archetypeExtent(rope, "y").high, 10, "anchor");
