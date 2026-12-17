@@ -1,56 +1,27 @@
 import type {
   AutoMovieRenderMetric,
-  IAutoMovieFilmShading,
+  IAutoMovieFilmPassPlan,
   IAutoMovieRenderSubject,
   IAutoMovieRenderTargetSettings,
 } from "@automovie/interface";
 
 import type { AutoMovieCoreRenderMeasureTypes } from "../../render/AutoMovieCoreRenderMeasureTypes";
-import { PROBE_FACE } from "./PROBE_FACE";
-import { PROBE_RENDERS } from "./PROBE_RENDERS";
-import { measureFilmResponseTargets } from "./measureFilmResponseTargets";
-import { renderDepthTexelBytes } from "./renderDepthTexelBytes";
-import { renderFloatTexelBytes } from "./renderFloatTexelBytes";
-import { renderHalfFloatTexelBytes } from "./renderHalfFloatTexelBytes";
+import { planFilmPasses } from "../film-pass/planFilmPasses";
+import type { IRenderTargetAllocation } from "./IRenderTargetAllocation";
+import { measureFilmPassTargets } from "./measureFilmPassTargets";
 
 /**
- * Measure what a directly rendered film's stage adds to one frame: the GPU
- * targets render's film response, sample sum, indirect and medium stages
- * allocate at the beauty pass's drawing buffer, `width × pixelRatio` by
- * `height × pixelRatio` pixels (the draw host's is twice the delivered raster
- * on each side), and the further passes they draw.
- *
- * With `subject.film`, and nothing without it, one row pair per stage under a
- * `render-pass:film-*` owner:
- *
- * - Optics (`response`): the targets `measureFilmResponseTargets` counts at the
- *   raster, the linear frame with its depth texture and the glare pyramid and
- *   kernel pairs, made whether or not glare is asked for. Its passes are the
- *   final full-frame quad and, with a glare strength above zero, one quad
- *   into each glare target.
- * - `samples` S: two 32-bit float sum targets. The beauty pass is drawn S times
- *   instead of once, each with its shadow maps, so S − 1 more scene passes,
- *   and one accumulation quad per sample plus the average.
- * - `shading.occlusion`: the normal prepass's half-float target and its depth
- *   texture, and the raw and blurred visibility targets; per beauty sample
- *   one scene pass of the prepass, with its shadow maps, and two quads.
- * - `shading.probes`: the bake's 192 × 32 float target with its depth
- *   renderbuffer and the grid's float texture of nine texels per probe; a
- *   frame that bakes draws twelve scene passes per probe. The layer's share
- *   of the scene is not known here, so each is bounded by the whole scene.
- * - A scene `medium`: the march's half-float target; two quads per sample.
+ * Price what a directly rendered film's stage adds to one frame: every pass of
+ * `planFilmPasses` at the beauty pass's drawing buffer, `width × pixelRatio`
+ * by `height × pixelRatio` pixels, as one `render-pass:film-*` owner.
  *
  * A scene pass is the opaque frame plus its shadow maps' depth passes, as the
- * feed passes count it, and a quad is one call of two triangles. Targets and
- * depth textures are runtime texture allocations, a depth renderbuffer adds
- * only bytes, and the passes are `pass` rows. Without `settings` the raster
- * is unknown: both texture totals are null with a `not-run` gap each, and so
- * are the draw and triangle totals when glare is asked for, since its pass
- * count follows from the raster's height.
- *
- * @param props The subject, the settings, the frame's opaque counts and
- *   shadow casters, and the row and gap sinks.
- * @returns What the stage adds to each total, null where it is unknown.
+ * feed passes count it, and a quad is one call of two triangles. The probe
+ * bake's share of the scene is not known here, so each of its renders is
+ * bounded by the whole scene. Without `settings` the raster is unknown: both
+ * texture totals are null with a `not-run` gap each, and so are the draw and
+ * triangle totals when the film glares, since its pass count follows from the
+ * raster's height.
  */
 export function measureInventoryFilmStage(
   props: AutoMovieCoreRenderMeasureTypes.IFilmStageProps,
@@ -59,123 +30,60 @@ export function measureInventoryFilmStage(
   if (film === undefined)
     return { targets: 0, bytes: 0, drawCalls: 0, triangles: 0 };
   const settings: IAutoMovieRenderTargetSettings | undefined = props.settings;
-  // Without target settings the raster is unknown: its sizes read zero, and
-  // neither they nor the glare passes they decide are written (`sized`,
-  // `counted` below), only reported as gaps.
-  const width: number =
-    settings === undefined
-      ? 0
-      : Math.round(settings.width * settings.pixelRatio);
-  const height: number =
-    settings === undefined
-      ? 0
-      : Math.round(settings.height * settings.pixelRatio);
-  const area: number = width * height;
-  const scene: AutoMovieCoreRenderMeasureTypes.IFilmStagePass =
-    props.casters.reduce(
-      (
-        sum: AutoMovieCoreRenderMeasureTypes.IFilmStagePass,
-        caster: AutoMovieCoreRenderMeasureTypes.IFilmStageCaster,
-      ): AutoMovieCoreRenderMeasureTypes.IFilmStagePass => ({
-        draws:
-          sum.draws + props.drawCalls * caster.depthFaces + caster.filterDraws,
-        triangles:
-          sum.triangles +
-          props.triangles * caster.depthFaces +
-          caster.filterDraws,
-      }),
-      { draws: props.drawCalls, triangles: props.triangles },
-    );
-  function passes(
-    scenes: number,
-    quads: number,
-  ): AutoMovieCoreRenderMeasureTypes.IFilmStagePass {
-    return {
-      draws: scenes * scene.draws + quads,
-      triangles: scenes * scene.triangles + 2 * quads,
-    };
-  }
-  const samples: number = film.optics.samples ?? 1;
-  const rows: AutoMovieCoreRenderMeasureTypes.IFilmStageRow[] = [];
-
-  // The response stage. Glare draws one quad into each target beyond the
-  // linear frame and its depth: a pyramid level or a kernel's blur pass.
-  const response: ReturnType<typeof measureFilmResponseTargets> =
-    measureFilmResponseTargets(width, height);
-  const glare: boolean = (film.optics.glare?.strength ?? 0) > 0;
-  rows.push({
-    owner: "render-pass:film-response",
-    source: "film.optics",
-    targets: response.targets,
-    bytes: response.bytes,
-    passes: passes(0, 1 + (glare ? response.targets - 2 : 0)),
-  });
-  if (film.optics.samples !== undefined)
-    rows.push({
-      owner: "render-pass:film-samples",
-      source: "film.optics.samples",
-      targets: 2,
-      bytes: 2 * area * renderFloatTexelBytes,
-      passes: passes(samples - 1, samples + 1),
-    });
-  const shading: IAutoMovieFilmShading | undefined = film.shading;
-  if (shading?.occlusion !== undefined)
-    rows.push({
-      owner: "render-pass:film-occlusion",
-      source: "film.shading.occlusion",
-      targets: 4,
-      bytes: area * (renderHalfFloatTexelBytes + renderDepthTexelBytes + renderHalfFloatTexelBytes + renderHalfFloatTexelBytes),
-      passes: passes(samples, 2 * samples),
-    });
-  if (shading?.probes !== undefined) {
-    const probes: IAutoMovieFilmShading.IProbes = shading.probes;
-    const count: number = (["x", "y", "z"] as const).reduce(
-      (product: number, axis: "x" | "y" | "z"): number =>
-        product *
-        (Math.floor(
-          (probes.max[axis] - probes.min[axis]) / probes.spacing + 1e-9,
-        ) +
-          1),
-      1,
-    );
-    rows.push({
-      owner: "render-pass:film-probes",
-      source: "film.shading.probes",
-      targets: 2,
-      bytes: 6 * PROBE_FACE * PROBE_FACE * (renderFloatTexelBytes + renderDepthTexelBytes) + 9 * count * renderFloatTexelBytes,
-      passes: passes(PROBE_RENDERS * count, 0),
-    });
-  }
-  if ((props.subject.scene.medium ?? null) !== null)
-    rows.push({
-      owner: "render-pass:film-medium",
-      source: "scene.medium",
-      targets: 1,
-      bytes: area * renderHalfFloatTexelBytes,
-      passes: passes(0, 2 * samples),
-    });
-
-  // Rows for what is known, gaps for what the missing raster leaves unknown.
   const sized: boolean = settings !== undefined;
-  const counted: boolean = sized || !glare;
+  const counted: boolean = sized || (film.optics.glare?.strength ?? 0) === 0;
+
+  let sceneDraws: number = props.drawCalls;
+  let sceneTriangles: number = props.triangles;
+  for (const caster of props.casters) {
+    sceneDraws += props.drawCalls * caster.depthFaces + caster.filterDraws;
+    sceneTriangles += props.triangles * caster.depthFaces + caster.filterDraws;
+  }
   function write(
-    entry: AutoMovieCoreRenderMeasureTypes.IFilmStageRow,
+    pass: IAutoMovieFilmPassPlan.IPass,
     metric: AutoMovieRenderMetric,
     cost: number,
     kind: "runtime" | "pass",
   ): void {
-    if (cost !== 0) props.add(entry.owner, entry.source, metric, cost, kind);
+    if (cost !== 0) props.add(pass.owner, pass.source, metric, cost, kind);
   }
-  for (const entry of rows) {
+  const total: IRenderTargetAllocation = { targets: 0, bytes: 0 };
+  let drawCalls: number = 0;
+  let triangles: number = 0;
+
+  // An unknown raster is planned at one pixel, whose sizes are never written.
+  const plan: IAutoMovieFilmPassPlan = planFilmPasses({
+    ...film,
+    medium: (props.subject.scene.medium ?? null) !== null,
+    width:
+      settings === undefined
+        ? 1
+        : Math.round(settings.width * settings.pixelRatio),
+    height:
+      settings === undefined
+        ? 1
+        : Math.round(settings.height * settings.pixelRatio),
+  });
+  for (const pass of plan.passes) {
     if (sized) {
-      write(entry, "textures", entry.targets, "runtime");
-      write(entry, "textureBytes", entry.bytes, "runtime");
+      const held: IRenderTargetAllocation = measureFilmPassTargets(
+        pass.targets,
+      );
+      total.targets += held.targets;
+      total.bytes += held.bytes;
+      write(pass, "textures", held.targets, "runtime");
+      write(pass, "textureBytes", held.bytes, "runtime");
     }
     if (counted) {
-      write(entry, "drawCalls", entry.passes.draws, "pass");
-      write(entry, "triangles", entry.passes.triangles, "pass");
+      const draws: number = pass.scenes * sceneDraws + pass.quads;
+      const faces: number = pass.scenes * sceneTriangles + 2 * pass.quads;
+      drawCalls += draws;
+      triangles += faces;
+      write(pass, "drawCalls", draws, "pass");
+      write(pass, "triangles", faces, "pass");
     }
   }
+
   const unknown: AutoMovieRenderMetric[] = [
     ...(sized ? [] : (["textures", "textureBytes"] as const)),
     ...(counted ? [] : (["drawCalls", "triangles"] as const)),
@@ -189,41 +97,10 @@ export function measureInventoryFilmStage(
       remedy:
         "pass the render target settings whose width, height and pixel ratio the beauty pass draws at",
     });
-  function sum(
-    read: (entry: AutoMovieCoreRenderMeasureTypes.IFilmStageRow) => number,
-  ): number {
-    return rows.reduce(
-      (
-        total: number,
-        entry: AutoMovieCoreRenderMeasureTypes.IFilmStageRow,
-      ): number => total + read(entry),
-      0,
-    );
-  }
   return {
-    targets: sized
-      ? sum(
-          (entry: AutoMovieCoreRenderMeasureTypes.IFilmStageRow): number =>
-            entry.targets,
-        )
-      : null,
-    bytes: sized
-      ? sum(
-          (entry: AutoMovieCoreRenderMeasureTypes.IFilmStageRow): number =>
-            entry.bytes,
-        )
-      : null,
-    drawCalls: counted
-      ? sum(
-          (entry: AutoMovieCoreRenderMeasureTypes.IFilmStageRow): number =>
-            entry.passes.draws,
-        )
-      : null,
-    triangles: counted
-      ? sum(
-          (entry: AutoMovieCoreRenderMeasureTypes.IFilmStageRow): number =>
-            entry.passes.triangles,
-        )
-      : null,
+    targets: sized ? total.targets : null,
+    bytes: sized ? total.bytes : null,
+    drawCalls: counted ? drawCalls : null,
+    triangles: counted ? triangles : null,
   };
 }

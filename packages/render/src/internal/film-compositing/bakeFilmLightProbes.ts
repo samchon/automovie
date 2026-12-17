@@ -1,4 +1,7 @@
-import { AutoMovieCoreFilmShading } from "@automovie/core";
+import {
+  AutoMovieCoreFilmPass,
+  AutoMovieCoreFilmShading,
+} from "@automovie/core";
 import type {
   IAutoMovieIrradianceProbe,
   IAutoMovieIrradianceVolume,
@@ -7,11 +10,11 @@ import type {
 } from "@automovie/interface";
 import * as THREE from "three";
 
-import { FACE } from "./FACE";
 import { FACES } from "./FACES";
 import type { IBakeFilmProbesImplementationPrior } from "./IBakeFilmProbesImplementationPrior";
 import type { IBakeFilmProbesImplementationProps } from "./IBakeFilmProbesImplementationProps";
 import type { IFace } from "./IFace";
+import { createFilmPassTarget } from "./createFilmPassTarget";
 
 /**
  * Bake a film's irradiance probes: for each grid point of `probes`, draw the
@@ -54,17 +57,11 @@ export function bakeFilmLightProbes(
   const grid: ReturnType<
     typeof AutoMovieCoreFilmShading.autoMovieIrradianceGrid
   > = AutoMovieCoreFilmShading.autoMovieIrradianceGrid(probes);
-  const target: THREE.WebGLRenderTarget = new THREE.WebGLRenderTarget(
-    6 * FACE,
-    FACE,
-    {
-      type: THREE.FloatType,
-      format: THREE.RGBAFormat,
-      minFilter: THREE.NearestFilter,
-      magFilter: THREE.NearestFilter,
-      generateMipmaps: false,
-      depthBuffer: true,
-    },
+  const [strip] = AutoMovieCoreFilmPass.probeTargets(grid.positions.length);
+  const side: number = strip.height;
+  const target: THREE.WebGLRenderTarget = createFilmPassTarget(
+    strip,
+    THREE.NearestFilter,
   );
   const backFaces: THREE.ShaderMaterial = new THREE.ShaderMaterial({
     side: THREE.DoubleSide,
@@ -90,8 +87,8 @@ export function bakeFilmLightProbes(
     background: scene.background,
     override: scene.overrideMaterial,
   };
-  const radiance: Float32Array = new Float32Array(6 * FACE * FACE * 4);
-  const back: Float32Array = new Float32Array(6 * FACE * FACE * 4);
+  const radiance: Float32Array = new Float32Array(6 * side * side * 4);
+  const back: Float32Array = new Float32Array(6 * side * side * 4);
   const probesBaked: IAutoMovieIrradianceProbe[] = [];
   try {
     scene.background = null;
@@ -103,7 +100,7 @@ export function bakeFilmLightProbes(
       into: Float32Array,
     ): IAutoMovieVector3[][] {
       scene.overrideMaterial = override;
-      target.viewport.set(0, 0, 6 * FACE, FACE);
+      target.viewport.set(0, 0, 6 * side, side);
       renderer.setRenderTarget(target);
       renderer.clear!();
       renderer.autoClear = false;
@@ -129,11 +126,11 @@ export function bakeFilmLightProbes(
           { x: right.x, y: right.y, z: right.z },
           { x: up.x, y: up.y, z: up.z },
         ]);
-        target.viewport.set(index * FACE, 0, FACE, FACE);
+        target.viewport.set(index * side, 0, side, side);
         renderer.setRenderTarget(target);
         renderer.render(scene, camera);
       });
-      renderer.readRenderTargetPixels!(target, 0, 0, 6 * FACE, FACE, into);
+      renderer.readRenderTargetPixels!(target, 0, 0, 6 * side, side, into);
       return frames;
     }
     for (const position of grid.positions) {
@@ -145,13 +142,13 @@ export function bakeFilmLightProbes(
           [forward, right, up]: IAutoMovieVector3[],
           index: number,
         ): IAutoMovieProjectIrradianceProbe.IFace => {
-          const own: Float32Array = new Float32Array(FACE * FACE * 4);
-          const flags: Uint8Array = new Uint8Array(FACE * FACE);
-          for (let j: number = 0; j < FACE; ++j)
-            for (let i: number = 0; i < FACE; ++i) {
-              const from: number = 4 * (j * 6 * FACE + index * FACE + i);
-              own.set(radiance.subarray(from, from + 4), 4 * (j * FACE + i));
-              flags[j * FACE + i] = back[from]! > 0.5 ? 1 : 0;
+          const own: Float32Array = new Float32Array(side * side * 4);
+          const flags: Uint8Array = new Uint8Array(side * side);
+          for (let j: number = 0; j < side; ++j)
+            for (let i: number = 0; i < side; ++i) {
+              const from: number = 4 * (j * 6 * side + index * side + i);
+              own.set(radiance.subarray(from, from + 4), 4 * (j * side + i));
+              flags[j * side + i] = back[from]! > 0.5 ? 1 : 0;
             }
           return {
             forward: forward!,
@@ -164,7 +161,7 @@ export function bakeFilmLightProbes(
       );
       probesBaked.push(
         AutoMovieCoreFilmShading.projectAutoMovieIrradianceProbe({
-          size: FACE,
+          size: side,
           faces,
         }),
       );

@@ -1,4 +1,7 @@
-import { AutoMovieCoreFilmGlareKernels } from "@automovie/core";
+import {
+  AutoMovieCoreFilmGlareKernels,
+  AutoMovieCoreFilmPass,
+} from "@automovie/core";
 
 import type { IAutoMovieRenderFilmGlareKernel } from "../../scene/lighting/IAutoMovieRenderFilmGlareKernel";
 
@@ -34,16 +37,14 @@ export function planFilmGlareImplementation(
     throw new Error(
       `A glare plan needs a positive whole frame height, got ${height}`,
     );
+  const levels: number[] = AutoMovieCoreFilmPass.glareLevels(height);
   return AutoMovieCoreFilmGlareKernels.map(
-    ({
-      sigma,
-      weight,
-    }: {
-      sigma: number;
-      weight: number;
-    }): IAutoMovieRenderFilmGlareKernel => {
+    (
+      { sigma, weight }: AutoMovieCoreFilmGlareKernels.IKernel,
+      index: number,
+    ): IAutoMovieRenderFilmGlareKernel => {
       const deviation: number = sigma * height;
-      const level: number = Math.max(0, Math.floor(Math.log2(deviation / 2)));
+      const level: number = levels[index]!;
       const area: number = 4 ** level;
       const levelDeviation: number =
         level === 0

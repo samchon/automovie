@@ -86,8 +86,15 @@ export function createFilmResponseStage(): IFilmResponseStage {
     new THREE.Mesh(createScreenPlane("uv"), final);
   quad.frustumCulled = false;
   frame.add(quad);
+  const blank: THREE.DataTexture = new THREE.DataTexture(
+    new Uint8Array(4),
+    1,
+    1,
+  );
+  blank.needsUpdate = true;
   return {
     targets: null,
+    blank,
     quad,
     frame,
     camera,

@@ -69,8 +69,9 @@ export namespace AutoMovieCoreRenderMeasure {
    *
    * A directly rendered film, `subject.film`, draws each feed through its
    * optics on a film response stage of the feed's own, so every feed layer also
-   * holds that stage's targets at its raster (`measureFilmResponseTargets`)
-   * and, when the scene carries a medium, the stage's half-float march target.
+   * holds that stage's targets at its raster
+   * (`AutoMovieCoreFilmPass.responseTargets`) and, when the scene carries a
+   * medium, the stage's march target.
    *
    * The face size is the `surface` affordance the track names on the model its
    * node stages; it throws, naming the track, when that cannot be resolved.
@@ -85,39 +86,21 @@ export namespace AutoMovieCoreRenderMeasure {
   }
 
   /**
-   * Measure what a directly rendered film's stage adds to one frame: the GPU
-   * targets render's film response, sample sum, indirect and medium stages
-   * allocate at the beauty pass's drawing buffer, `width × pixelRatio` by
+   * Measure what a directly rendered film's stage adds to one frame: the targets
+   * and draws of every pass `AutoMovieCoreFilmPass.plan` lists for
+   * `subject.film` at the beauty pass's drawing buffer, `width × pixelRatio` by
    * `height × pixelRatio` pixels (the draw host's is twice the delivered raster
-   * on each side), and the further passes they draw.
-   *
-   * With `subject.film`, and nothing without it, one row pair per stage under a
-   * `render-pass:film-*` owner:
-   *
-   * - Optics (`response`): the targets `measureFilmResponseTargets` counts at the
-   *   raster, the linear frame with its depth texture and the glare pyramid and
-   *   kernel pairs, made whether or not glare is asked for. Its passes are the
-   *   final full-frame quad and, with a glare strength above zero, one quad
-   *   into each glare target.
-   * - `samples` S: two 32-bit float sum targets. The beauty pass is drawn S times
-   *   instead of once, each with its shadow maps, so S − 1 more scene passes,
-   *   and one accumulation quad per sample plus the average.
-   * - `shading.occlusion`: the normal prepass's half-float target and its depth
-   *   texture, and the raw and blurred visibility targets; per beauty sample
-   *   one scene pass of the prepass, with its shadow maps, and two quads.
-   * - `shading.probes`: the bake's 192 × 32 float target with its depth
-   *   renderbuffer and the grid's float texture of nine texels per probe; a
-   *   frame that bakes draws twelve scene passes per probe. The layer's share
-   *   of the scene is not known here, so each is bounded by the whole scene.
-   * - A scene `medium`: the march's half-float target; two quads per sample.
+   * on each side). It adds nothing without `subject.film`.
    *
    * A scene pass is the opaque frame plus its shadow maps' depth passes, as the
-   * feed passes count it, and a quad is one call of two triangles. Targets and
-   * depth textures are runtime texture allocations, a depth renderbuffer adds
-   * only bytes, and the passes are `pass` rows. Without `settings` the raster
-   * is unknown: both texture totals are null with a `not-run` gap each, and so
-   * are the draw and triangle totals when glare is asked for, since its pass
-   * count follows from the raster's height.
+   * feed passes count it, and a quad is one call of two triangles. The probe
+   * bake's share of the scene is not known here, so each of its renders is
+   * bounded by the whole scene. Targets and depth textures are runtime texture
+   * allocations, a depth buffer adds only bytes, and the passes are `pass`
+   * rows. Without `settings` the raster is unknown: both texture totals are
+   * null with a `not-run` gap each, and so are the draw and triangle totals
+   * when the film glares, since its pass count follows from the raster's
+   * height.
    *
    * @param props The subject, the settings, the frame's opaque counts and
    *   shadow casters, and the row and gap sinks.

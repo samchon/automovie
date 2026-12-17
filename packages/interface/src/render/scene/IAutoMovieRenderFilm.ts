@@ -7,11 +7,7 @@ import type { IAutoMovieFilmShading } from "../../cinematics/IAutoMovieFilmShadi
  * and the further passes it draws.
  *
  * A draw scene returns `optics` and `shading` per second, and the stage
- * allocates by what they ask for: the linear target, its depth and the glare
- * pyramid whenever there are optics, two sum targets when `samples` is set, the
- * occlusion targets with `occlusion`, the probe bake and its texture with
- * `probes`, and the medium's target when the scene carries a `medium`. The
- * caller supplies, for the shot measured, optics with the largest `samples` any
+ * allocates what `AutoMovieCoreFilmPass.plan` lists for them. The caller supplies, for the shot measured, optics with the largest `samples` any
  * second sets and a `glare` if any second glares, and the shading whose members
  * are every member any second asks for, with the largest probe grid any second
  * bakes, so the budget holds at every second.

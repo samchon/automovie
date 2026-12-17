@@ -1,67 +1,52 @@
+import { AutoMovieCoreFilmPass } from "@automovie/core";
+import type { IAutoMovieFilmPassPlan } from "@automovie/interface";
 import * as THREE from "three";
 
 import type { IAutoMovieRenderFilmGlareKernel } from "../../scene/lighting/IAutoMovieRenderFilmGlareKernel";
 import type { IFilmKernelTargets } from "./IFilmKernelTargets";
 import type { IFilmTargets } from "./IFilmTargets";
+import { createFilmPassTarget } from "./createFilmPassTarget";
 import { planFilmGlareImplementation } from "./planFilmGlareImplementation";
 
 /**
- * Make the film response stage's targets of a raster: the linear half-float
- * frame with its depth texture, the glare pyramid as deep as the deepest kernel
- * `AutoMovieRenderFilmResponseStage.planGlare` plans, and a pair of blur targets per kernel at its
- * level. The caller owns and disposes them.
+ * Make the film response stage's planned targets at a raster, keeping those
+ * `held` already has: the linear frame, and the glare pyramid and each kernel's
+ * blur pair once the film glares. The caller owns and disposes them.
  */
 export function allocateFilmTargets(
   width: number,
   height: number,
+  glare: boolean,
+  held: IFilmTargets | null,
 ): IFilmTargets {
-  function target(
-    w: number,
-    h: number,
-    depth: boolean,
-  ): THREE.WebGLRenderTarget {
-    return new THREE.WebGLRenderTarget(w, h, {
-      type: THREE.HalfFloatType,
-      format: THREE.RGBAFormat,
-      minFilter: THREE.LinearFilter,
-      magFilter: THREE.LinearFilter,
-      wrapS: THREE.ClampToEdgeWrapping,
-      wrapT: THREE.ClampToEdgeWrapping,
-      generateMipmaps: false,
-      depthBuffer: depth,
-      ...(depth ? { depthTexture: new THREE.DepthTexture(w, h) } : {}),
-    });
-  }
-  function size(level: number): [number, number] {
-    return [
-      Math.max(1, Math.ceil(width / 2 ** level)),
-      Math.max(1, Math.ceil(height / 2 ** level)),
-    ];
-  }
-  const plans: IAutoMovieRenderFilmGlareKernel[] =
-    planFilmGlareImplementation(height);
-  const deepest: number = Math.max(
-    ...plans.map((plan: IAutoMovieRenderFilmGlareKernel): number => plan.level),
+  const [linear, ...glares]: IAutoMovieFilmPassPlan.ITarget[] =
+    AutoMovieCoreFilmPass.responseTargets(width, height, glare);
+  const targets: THREE.WebGLRenderTarget[] = glares.map(
+    (target: IAutoMovieFilmPassPlan.ITarget): THREE.WebGLRenderTarget =>
+      createFilmPassTarget(target, THREE.LinearFilter),
   );
+
+  // The plan lists the pyramid first, then an across and an output per kernel.
+  const depth: number = glares.filter(
+    ({ name }: IAutoMovieFilmPassPlan.ITarget): boolean =>
+      name === "glareLevel",
+  ).length;
   return {
     width,
     height,
-    linear: target(width, height, true),
-    pyramid: Array.from({ length: deepest }, (_: unknown, index: number) => {
-      const [w, h]: [number, number] = size(index + 1);
-      return target(w, h, false);
-    }),
-    kernels: plans.map(
-      (
-        plan: IAutoMovieRenderFilmGlareKernel,
-      ): IFilmKernelTargets => {
-        const [w, h]: [number, number] = size(plan.level);
-        return {
-          plan,
-          across: target(w, h, false),
-          output: target(w, h, false),
-        };
-      },
-    ),
+    linear: held?.linear ?? createFilmPassTarget(linear!, THREE.LinearFilter),
+    pyramid: targets.slice(0, depth),
+    kernels: glare
+      ? planFilmGlareImplementation(height).map(
+          (
+            plan: IAutoMovieRenderFilmGlareKernel,
+            index: number,
+          ): IFilmKernelTargets => ({
+            plan,
+            across: targets[depth + 2 * index]!,
+            output: targets[depth + 2 * index + 1]!,
+          }),
+        )
+      : [],
   };
 }

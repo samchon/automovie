@@ -18,6 +18,7 @@ export type * from "./IAutoMovieFilmBeautyCompositionDirect";
 export type * from "./IAutoMovieFilmBeautyCompositionDissolve";
 export type * from "./IAutoMovieFilmBeautyCompositionFade";
 export type * from "./IAutoMovieFilmBeautyLayer";
+export type * from "./IAutoMovieFilmPassPlan";
 export type * from "./IAutoMovieLowerFilmSoundEvents";
 export type * from "./IAutoMovieObservedRenderResult";
 export type * from "./IAutoMoviePlanAlphaWrapProps";

@@ -23,12 +23,13 @@ export interface IFilmTargets {
 
   /**
    * Pyramid levels 1 and deeper, each half the one above, as deep as the
-   * deepest kernel.
+   * deepest kernel; empty until a second glares.
    */
   pyramid: THREE.WebGLRenderTarget[];
 
   /**
-   * One pair of blur targets per glare kernel, in the kernels' order.
+   * One pair of blur targets per glare kernel, in the kernels' order; empty
+   * until a second glares.
    */
   kernels: IFilmKernelTargets[];
 }

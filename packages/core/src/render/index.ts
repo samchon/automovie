@@ -2,6 +2,7 @@ export * from "../scene/index";
 export * from "./AutoMovieCoreCaptureRecord";
 export * from "./AutoMovieCoreExposure";
 export * from "./AutoMovieCoreFilmGlareKernels";
+export * from "./AutoMovieCoreFilmPass";
 export * from "./AutoMovieCoreFilmResponse";
 export * from "./AutoMovieCoreFilmShading";
 export * from "./AutoMovieCoreFlowBytes";
