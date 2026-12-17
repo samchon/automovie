@@ -32,6 +32,7 @@ import { scenicShipCases } from "./scenicShipCases";
 import { tackCases } from "./tackCases";
 import { boatSeatCases } from "./boatSeatCases";
 import { halterCases } from "./halterCases";
+import { unevenBarsCases } from "./unevenBarsCases";
 import { lightingCases } from "./lightingCases";
 import { motorcycleCases } from "./motorcycleCases";
 import { movingWalkwayCases } from "./movingWalkwayCases";
@@ -112,6 +113,7 @@ export function listArchetypeCases(): Readonly<Record<string, IArchetypeCase>> {
     ...kayakCases,
     ...cartCases,
     ...halterCases,
+    ...unevenBarsCases,
     ...boatSeatCases,
     ...movingWalkwayCases,
     ...instrumentCases,
