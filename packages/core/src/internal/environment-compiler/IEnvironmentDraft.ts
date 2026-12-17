@@ -1,5 +1,6 @@
 import type { IAutoMovieTransform } from "@automovie/interface";
 
+import type { IEnvironmentAnchorReference } from "./IEnvironmentAnchorReference";
 import type { IEnvironmentFootprint } from "./IEnvironmentFootprint";
 import type { IEnvironmentRoom } from "./IEnvironmentRoom";
 import type { IEnvironmentScope } from "./IEnvironmentScope";
@@ -17,6 +18,12 @@ export interface IEnvironmentDraft {
    */
   readonly anchors: ReadonlyMap<string, IAutoMovieTransform>;
 
+  /**
+   * The anchor of another entry that the content stands on by itself, such as the
+   * room it furnishes. Its entry then states no place.
+   */
+  readonly on?: IEnvironmentAnchorReference;
+
   /** Its plan in the content's space, when others can level ground beneath it. */
   readonly footprint?: IEnvironmentFootprint;
 
@@ -28,8 +35,8 @@ export interface IEnvironmentDraft {
    * and an `anchor` for each frame that another entry decides.
    *
    * The compiler itself makes the `anchor` of the entry, those of `anchors`, the
-   * `footprint` and the `room` results. Only an entry without a place makes its
-   * own `anchor:<entry>`.
+   * `footprint` and the `room` results. A content that places itself makes its own
+   * `anchor:<entry>`, and its entry then states no place.
    */
   readonly expand: (scope: IEnvironmentScope) => readonly IEnvironmentStep[];
 }

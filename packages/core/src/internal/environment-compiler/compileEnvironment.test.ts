@@ -1,0 +1,256 @@
+import assert from "node:assert/strict";
+import { describe, it } from "vitest";
+
+import { nclose, qclose, vclose } from "@automovie/config";
+import type {
+  IAutoMovieCompiledEnvironment,
+  IAutoMovieEnvironmentDeclaration,
+  IAutoMovieEnvironmentEntry,
+  IAutoMovieEnvironmentMass,
+  IAutoMovieEnvironmentObject,
+  IAutoMovieError,
+  IAutoMovieModel,
+} from "@automovie/interface";
+
+import { buildEnvironmentSolid } from "./buildEnvironmentSolid";
+import { compileEnvironment } from "./compileEnvironment";
+import { createEnvironmentMemory } from "./createEnvironmentMemory";
+import { layEnvironmentPlate } from "./layEnvironmentPlate";
+import { triangulateRegion } from "../planar-region/triangulateRegion";
+
+describe("compileEnvironment", (): void => {
+  it("places an entry as on * offset * turn * inverse(by)", (): void => {
+    // The base turns +X into -Z. Its "top" lies at (1, 2, 0), so at (0, 2, -1).
+    const place = compile([
+      {
+        id: "cup",
+        content: object({ handle: { x: 0, y: 0, z: 0.5 } }),
+        place: { on: "base/top", offset: { x: 0, y: 0.25, z: 0 }, by: "handle" },
+      },
+      {
+        id: "base",
+        content: object({ top: { x: 1, y: 2, z: 0 } }),
+        place: { offset: { x: 10, y: 0, z: 0 }, turn: QUARTER },
+      },
+    ]);
+    vclose(place.anchors["base/top"]!.translation, { x: 10, y: 2, z: -1 });
+    qclose(place.anchors["base/top"]!.rotation, QUARTER);
+    vclose(place.anchors["cup/handle"]!.translation, { x: 10, y: 2.25, z: -1 });
+    // The cup's +Z now points along +X, so its origin lies half a metre back.
+    vclose(place.anchors.cup!.translation, { x: 9.5, y: 2.25, z: -1 });
+    assert.deepEqual(
+      place.stage.set.map(({ node }): string => node),
+      ["yard/cup", "yard/base"],
+    );
+  });
+
+  it("stands every entry in the environment's own frame", (): void => {
+    const place = compile([{ id: "block", content: mass(2) }], {
+      frame: { position: { x: 0, y: 5, z: 0 }, rotation: QUARTER },
+    });
+    vclose(place.stage.set[0]!.position, { x: 0, y: 5, z: 0 });
+    qclose(place.anchors.block!.rotation, QUARTER);
+  });
+
+  it("publishes one model for equal contents", (): void => {
+    const place = compile([
+      { id: "one", content: mass(2) },
+      { id: "two", content: mass(2), place: { offset: { x: 9, y: 0, z: 0 } } },
+      { id: "three", content: mass(3), place: { offset: { x: 18, y: 0, z: 0 } } },
+    ]);
+    assert.deepEqual(
+      place.stage.set.map(({ model }): string => model),
+      ["yard/one", "yard/one", "yard/three"],
+    );
+    assert.equal(place.runtime.models.length, 2);
+  });
+
+  it("gives every prop its own model", (): void => {
+    const chair: IAutoMovieEnvironmentObject = {
+      ...object({}),
+      prop: { articulation: null },
+    };
+    const place = compile([
+      { id: "one", content: chair },
+      { id: "two", content: chair, place: { offset: { x: 9, y: 0, z: 0 } } },
+    ]);
+    assert.deepEqual(
+      place.runtime.props.map(({ node, model }): string[] => [node, model.id]),
+      [
+        ["yard/one", "yard/one"],
+        ["yard/two", "yard/two"],
+      ],
+    );
+  });
+
+  it("builds a mass over its whole outline from the origin to its height", (): void => {
+    const place = compile([{ id: "block", content: mass(3) }]);
+    const { geometry, transform } = place.runtime.models[0]!.parts[0]!;
+    assert.equal(geometry.type, "mesh");
+    if (geometry.type !== "mesh") return;
+    const { positions } = geometry.mesh;
+    // The quarter turn about +X takes (x, y, z) to (x, -z, y).
+    const heights: number[] = [];
+    const depths: number[] = [];
+    for (let at: number = 0; at < positions.length; at += 3) {
+      depths.push(positions[at + 1]!);
+      heights.push(transform!.translation.y - positions[at + 2]!);
+    }
+    nclose(Math.min(...heights), 0);
+    nclose(Math.max(...heights), 3);
+    nclose(Math.min(...depths), 1);
+    nclose(Math.max(...depths), 5);
+  });
+
+  it("refuses an unknown reference with the names there are", (): void => {
+    const errors = refuse([
+      { id: "base", content: object({ top: { x: 0, y: 1, z: 0 } }) },
+      { id: "cup", content: object({}), place: { on: "base/side" } },
+      { id: "lid", content: object({}), place: { on: "pot" } },
+      { id: "spoon", content: object({}), place: { on: "cup" } },
+    ]);
+    assert.deepEqual(
+      errors.map(({ path, value }): unknown => [path, value]),
+      [
+        ["entries.cup.place.on", "base/side"],
+        ["entries.lid.place.on", "pot"],
+      ],
+    );
+    assert.deepEqual("feasible" in errors[0]! && errors[0].feasible, {
+      kind: "alternatives",
+      values: ["base", "base/top"],
+    });
+  });
+
+  it("names the entries that wait for each other", (): void => {
+    const errors = refuse([
+      { id: "a", content: object({}), place: { on: "b" } },
+      { id: "b", content: object({}), place: { on: "c" } },
+      { id: "c", content: object({}), place: { on: "a" } },
+      { id: "d", content: object({}) },
+    ]);
+    assert.equal(errors.length, 1);
+    assert.deepEqual(errors[0]!.value, [
+      "anchor:a",
+      "anchor:b",
+      "anchor:c",
+      "anchor:a",
+    ]);
+  });
+
+  it("collects the findings of every entry", (): void => {
+    const errors = refuse([
+      { id: "a", content: mass(-1) },
+      { id: "a", content: mass(1) },
+      { id: "b/c", content: mass(1) },
+      { id: "d", content: object({}), place: { by: "grip" } },
+      { id: "e", content: object({}), place: { on: "a" } },
+    ]);
+    assert.deepEqual(
+      errors.map(({ path }): string => path),
+      [
+        "entries.a",
+        "entries.b/c",
+        "entries.a.content.height",
+        "entries.d.place.by",
+      ],
+    );
+  });
+
+  it("computes after an edit only what the edit reaches", (): void => {
+    const memory = createEnvironmentMemory();
+    const entries = (x: number, height: number): IAutoMovieEnvironmentEntry[] => [
+      { id: "base", content: object(TOP), place: { offset: { x, y: 0, z: 0 } } },
+      { id: "cup", content: object({}), place: { on: "base/top" } },
+      { id: "block", content: mass(height) },
+    ];
+    const run = (x: number, height: number): IAutoMovieCompiledEnvironment => {
+      const result = compileEnvironment({ id: "yard", entries: entries(x, height) }, memory);
+      assert.ok(result.success);
+      return result.value;
+    };
+    const first = run(1, 2);
+    const moved = run(4, 2);
+    assert.equal(moved.anchors.block, first.anchors.block);
+    vclose(moved.anchors.cup!.translation, { x: 4, y: 1, z: 0 });
+    const grown = run(4, 3);
+    assert.equal(grown.anchors.cup, moved.anchors.cup);
+    assert.equal(
+      grown.runtime.models[0]!.parts,
+      first.runtime.models[0]!.parts,
+    );
+    assert.deepEqual(grown, compile(entries(4, 3)));
+  });
+});
+
+const QUARTER = { x: 0, y: Math.SQRT1_2, z: 0, w: Math.SQRT1_2 };
+
+const TOP = { top: { x: 0, y: 1, z: 0 } };
+
+/** One model object, so that contents that hold it are equal. */
+const MODEL: IAutoMovieModel = block();
+
+function block(): IAutoMovieModel {
+  const region = triangulateRegion(
+    [
+      { x: -0.5, y: -0.5 },
+      { x: 0.5, y: -0.5 },
+      { x: 0.5, y: 0.5 },
+      { x: -0.5, y: 0.5 },
+    ],
+    [],
+    "block",
+  );
+  assert.ok(region.success);
+  return buildEnvironmentSolid("block", "block", { color: "#808080" }, [
+    layEnvironmentPlate("solid", region.value, 0, 1),
+  ]);
+}
+
+function object(
+  anchors: Record<string, { x: number; y: number; z: number }>,
+): IAutoMovieEnvironmentObject {
+  return {
+    type: "object",
+    model: { type: "compiled", model: MODEL },
+    anchors: Object.fromEntries(
+      Object.entries(anchors).map(([name, position]) => [
+        name,
+        { position, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+      ]),
+    ),
+  };
+}
+
+function mass(height: number): IAutoMovieEnvironmentMass {
+  return {
+    type: "mass",
+    outline: { type: "rectangle", x: 0, z: 1, width: 6, depth: 4 },
+    height,
+    finish: { color: "#808080" },
+  };
+}
+
+function compile(
+  entries: IAutoMovieEnvironmentEntry[],
+  rest: Partial<IAutoMovieEnvironmentDeclaration> = {},
+): IAutoMovieCompiledEnvironment {
+  const result = compileEnvironment(
+    { id: "yard", entries, ...rest },
+    createEnvironmentMemory(),
+  );
+  if (!result.success)
+    assert.fail(result.errors.map(({ reason }): string => reason).join("\n"));
+  return result.value;
+}
+
+function refuse(
+  entries: IAutoMovieEnvironmentEntry[],
+): readonly IAutoMovieError[] {
+  const result = compileEnvironment(
+    { id: "yard", entries },
+    createEnvironmentMemory(),
+  );
+  assert.ok(!result.success);
+  return result.errors;
+}

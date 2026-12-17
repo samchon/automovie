@@ -4,8 +4,8 @@ export interface IEnvironmentNeed {
   readonly id: string;
 
   /**
-   * Where the entry's declaration names it, such as `content.paths.road.from`,
-   * which the finding on an unknown or a circular reference carries.
+   * Where the content names it, such as `paths.road.from`, which the finding on an
+   * unknown or a circular reference carries.
    */
   readonly path: string;
 }
