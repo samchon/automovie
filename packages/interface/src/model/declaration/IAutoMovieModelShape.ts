@@ -10,6 +10,7 @@ import type { IAutoMovieModelShapeDome } from "./IAutoMovieModelShapeDome";
 import type { IAutoMovieModelShapeEllipsoid } from "./IAutoMovieModelShapeEllipsoid";
 import type { IAutoMovieModelShapeExtrusion } from "./IAutoMovieModelShapeExtrusion";
 import type { IAutoMovieModelShapeLoft } from "./IAutoMovieModelShapeLoft";
+import type { IAutoMovieModelShapeMasonry } from "./IAutoMovieModelShapeMasonry";
 import type { IAutoMovieModelShapeNet } from "./IAutoMovieModelShapeNet";
 import type { IAutoMovieModelShapeOval } from "./IAutoMovieModelShapeOval";
 import type { IAutoMovieModelShapePath } from "./IAutoMovieModelShapePath";
@@ -49,6 +50,7 @@ export type IAutoMovieModelShape =
   | IAutoMovieModelShapeStone
   | IAutoMovieModelShapeExtrusion
   | IAutoMovieModelShapeLoft
+  | IAutoMovieModelShapeMasonry
   | IAutoMovieModelShapeRing
   | IAutoMovieModelShapeTorus
   | IAutoMovieModelShapeTube

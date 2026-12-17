@@ -18,7 +18,7 @@ import { normalizeSurfaceFrame } from "../surface-placement/normalizeSurfaceFram
  */
 export function stationModelAnchor(
   surface: IAutoMovieSweepSurface,
-  station: IAutoMovieModelAnchor.IStation,
+  station: IAutoMovieModelAnchor.IShare,
 ): IAutoMovieRigidTransform {
   const { at, angle } = station;
   if (!(at >= 0 && at <= 1))

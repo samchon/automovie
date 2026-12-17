@@ -30,6 +30,7 @@ export type * from "./IAutoMovieModelShapeDome";
 export type * from "./IAutoMovieModelShapeEllipsoid";
 export type * from "./IAutoMovieModelShapeExtrusion";
 export type * from "./IAutoMovieModelShapeLoft";
+export type * from "./IAutoMovieModelShapeMasonry";
 export type * from "./IAutoMovieModelShapeNet";
 export type * from "./IAutoMovieModelShapeOval";
 export type * from "./IAutoMovieModelShapePath";

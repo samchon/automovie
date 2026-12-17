@@ -37,6 +37,9 @@ export interface IModelPartReading {
 
   /** The length of a straight bar between its anchors, metres. */
   readonly run?: number | undefined;
+
+  /** Computes the frame of a station on it, when its shape has its own. */
+  readonly station?: IModelForm["station"] | undefined;
 }
 
 /**
@@ -100,6 +103,7 @@ export function readModelPart(
     drawn: form.drawn === null ? [] : [[form.drawn, MODEL_ORIGIN]],
     surface: form.surface,
     run: form.run,
+    station: form.station,
   };
 }
 

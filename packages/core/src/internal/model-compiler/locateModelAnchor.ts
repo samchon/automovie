@@ -30,6 +30,7 @@ import { placeModelSite } from "./properties/placeModelSite";
 import { queryModelAnchor } from "./properties/queryModelAnchor";
 import { readModelPart, type IModelPartReading } from "./readModelPart";
 import { measureModelBounds } from "./shapes/measureModelBounds";
+import { stateModelStation } from "./stateModelStation";
 import { stationModelAnchor } from "./stationModelAnchor";
 import { stationModelBar } from "./stationModelBar";
 import { touchModelPart } from "./touchModelPart";
@@ -178,14 +179,17 @@ function startModelAnchor(
   }
   let local: IAutoMovieRigidTransform = MODEL_ORIGIN;
   if (anchor.station !== undefined) {
-    if (part.surface !== null)
-      local = stationModelAnchor(part.surface(), anchor.station);
-    else if (part.run !== undefined)
-      local = stationModelBar(part.run, anchor.station);
-    else
-      throw new Error(
-        `"${anchor.part}" is no sweep or straight bar, so it has no station`,
-      );
+    const { surface, run } = part;
+    const read: typeof part.station =
+      part.station ??
+      (surface !== null
+        ? stateModelStation("at", (at) => stationModelAnchor(surface(), at))
+        : run !== undefined
+          ? stateModelStation("at", (at) => stationModelBar(run, at))
+          : undefined);
+    if (read === undefined)
+      throw new Error(`"${anchor.part}" is no part that has stations`);
+    local = read(anchor.station);
   } else if (anchor.align !== undefined) {
     const bounds: IModelBounds | null = measureModelBounds(part);
     if (bounds === null)

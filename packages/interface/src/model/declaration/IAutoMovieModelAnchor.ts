@@ -38,8 +38,10 @@ export interface IAutoMovieModelAnchor {
   >;
 
   /**
-   * A place on a `sweep`, `strut`, `oval` or line. Its frame has `+X` along the
-   * spine and `+Y` out of the section.
+   * A place along a long part: a share of a `sweep`, `bar`, `strut`, `oval` or
+   * line, a section of a solid `loft`, an angle on an arc of a `path` or a
+   * distance along a `track`. Its frame has `+X` along the part and `+Y` out of
+   * the section.
    */
   station?: IAutoMovieModelAnchor.IStation;
 
@@ -124,8 +126,50 @@ export namespace IAutoMovieModelAnchor {
     about: IAutoMovieModelAnchor;
   }
 
-  /** A place along a swept shape and around its section. */
-  export interface IStation {
+  /** A place along a part and around its section. */
+  export type IStation = IShare | ISection | IArc | ITravel;
+
+  /** A place between the sections of a solid `loft`. */
+  export interface ISection {
+    /**
+     * Number of the section from 0, with a fraction between two.
+     *
+     * @minimum 0
+     */
+    section: number;
+
+    /**
+     * Direction around the section in degrees, from the part's `+X` toward its
+     * `+Z`. Present, the origin lies on the surface.
+     */
+    angle?: number;
+  }
+
+  /** A place on an elliptic arc of a `path`. */
+  export interface IArc {
+    /**
+     * Number of the arc among the path's arcs, from 0.
+     *
+     * @type uint32
+     */
+    arc: number;
+
+    /** Angle on the arc in degrees, read as the arc's own `from` and `to`. */
+    angle: number;
+  }
+
+  /** A place on a `track`. */
+  export interface ITravel {
+    /**
+     * Distance along the path from its start, metres.
+     *
+     * @minimum 0
+     */
+    distance: number;
+  }
+
+  /** A share of a part's length. */
+  export interface IShare {
     /**
      * Normalized chord-length coordinate along the spine, as
      * `IAutoMovieSweepPath` takes it: each spine point lies at its share of the

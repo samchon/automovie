@@ -25,7 +25,7 @@ import { curveModelTaper } from "./curveModelTaper";
  */
 export function stationModelTaper(
   shape: IAutoMovieModelShapeBar,
-  station: IAutoMovieModelAnchor.IStation,
+  station: IAutoMovieModelAnchor.IShare,
 ): IAutoMovieRigidTransform {
   const { at, angle } = station;
   if (!(at >= 0 && at <= 1))

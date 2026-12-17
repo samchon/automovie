@@ -41,6 +41,10 @@ const BALL: IAutoMovieModelElement = {
   id: "ball",
   shape: { type: "sphere", radius: 0.1 },
 };
+const BLADE: IAutoMovieModelElement = {
+  id: "blade",
+  shape: { type: "bar", length: 0.4, width: 0.04, depth: 0.01, segments: 2 },
+};
 
 /** The frame of an anchor that a joint or site takes. */
 function find(anchor: IAutoMovieModelAnchor): IAutoMovieRigidTransform {
@@ -55,7 +59,7 @@ function find(anchor: IAutoMovieModelAnchor): IAutoMovieRigidTransform {
         figures: {},
         units: {},
       },
-      parts: [BLOCK, POST, BALL],
+      parts: [BLOCK, POST, BALL, BLADE],
       physics: null,
     },
     new Map(),
@@ -125,6 +129,17 @@ describe("locateModelAnchor", () => {
     assert.ok(vclose(frame.position, { x: 0.3, y: 0.225, z: 0.3 }));
     assert.ok(vclose(axis(frame, "x"), { x: 0, y: 0.6, z: 0.8 }));
     assert.throws(() => find({ part: "post", station: { at: 1.1 } }));
+  });
+
+  it("takes a station as its part states it and refuses another way", () => {
+    const blade: IAutoMovieRigidTransform = find({
+      part: "blade",
+      station: { at: 0.75 },
+    });
+    assert.ok(vclose(blade.position, { x: 0, y: 0.3, z: 0 }));
+    for (const part of ["blade", "post"])
+      assert.throws(() => find({ part, station: { section: 0 } }));
+    assert.throws(() => find({ part: "block", station: { at: 0.5 } }));
   });
 
   it("finds the corner that reaches the floor first in a turn", () => {

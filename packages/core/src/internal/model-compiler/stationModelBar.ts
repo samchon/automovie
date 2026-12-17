@@ -18,7 +18,7 @@ import { quaternionFromBasis } from "../rotation/rotationOperations/quaternionFr
  */
 export function stationModelBar(
   run: number,
-  station: IAutoMovieModelAnchor.IStation,
+  station: IAutoMovieModelAnchor.IShare,
 ): IAutoMovieRigidTransform {
   const { at, angle } = station;
   if (!(at >= 0 && at <= 1))

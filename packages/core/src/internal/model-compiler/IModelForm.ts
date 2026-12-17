@@ -1,5 +1,7 @@
 import type {
   IAutoMovieGeometry,
+  IAutoMovieModelAnchor,
+  IAutoMovieRigidTransform,
   IAutoMovieSweepSurface,
 } from "@automovie/interface";
 
@@ -22,6 +24,17 @@ export interface IModelForm {
    * the bar's Y and centred on its origin. Absent on every other shape.
    */
   readonly run?: number;
+
+  /**
+   * Computes the frame of a station on a shape that has neither a swept surface
+   * nor a `run`.
+   */
+  readonly station?: (
+    station: IAutoMovieModelAnchor.IStation,
+  ) => IAutoMovieRigidTransform;
+
+  /** The numbers of the solids that leave the part one by one when it breaks. */
+  readonly loose?: readonly number[];
 
   /** The nested model of an `assembly`. */
   readonly nested: IModelCompilation | null;

@@ -8,6 +8,7 @@ import { formModelDome } from "./shapes/formModelDome";
 import { formModelEllipsoid } from "./shapes/formModelEllipsoid";
 import { formModelExtrusion } from "./shapes/formModelExtrusion";
 import { formModelLoft } from "./shapes/formModelLoft";
+import { formModelMasonry } from "./shapes/formModelMasonry";
 import { formModelNet } from "./shapes/formModelNet";
 import { formModelPath } from "./shapes/formModelPath";
 import { formModelRevolution } from "./shapes/formModelRevolution";
@@ -19,6 +20,10 @@ import { formModelTaper } from "./shapes/formModelTaper";
 import { formModelTorus } from "./shapes/formModelTorus";
 import { formModelTube } from "./shapes/formModelTube";
 import { readModelPoint } from "./shapes/readModelPoint";
+import { stationModelLoft } from "./shapes/stationModelLoft";
+import { stationModelPath } from "./shapes/stationModelPath";
+import { stationModelTaper } from "./shapes/stationModelTaper";
+import { stateModelStation } from "./stateModelStation";
 
 /** A shape whose form depends on nothing but itself. */
 export type ModelOwnShape = Exclude<
@@ -35,13 +40,21 @@ export type ModelOwnShape = Exclude<
 export function formModelShape(shape: ModelOwnShape): IModelForm {
   switch (shape.type) {
     case "path":
-      return solid(formModelPath(shape));
+      return {
+        ...solid(formModelPath(shape)),
+        station: stateModelStation("arc", (at) => stationModelPath(shape, at)),
+      };
     case "convex":
       return solid([createModelCell(shape.points.map(readModelPoint))]);
     case "extrusion":
       return solid(formModelExtrusion(shape));
     case "loft":
-      return solid(formModelLoft(shape));
+      return {
+        ...solid(formModelLoft(shape)),
+        station: stateModelStation("section", (at) =>
+          stationModelLoft(shape, at),
+        ),
+      };
     case "tube":
       return solid(formModelTube(shape));
     case "ring":
@@ -51,7 +64,10 @@ export function formModelShape(shape: ModelOwnShape): IModelForm {
     case "sweep":
       return formModelSweep(shape);
     case "bar":
-      return solid(formModelTaper(shape));
+      return {
+        ...solid(formModelTaper(shape)),
+        station: stateModelStation("at", (at) => stationModelTaper(shape, at)),
+      };
     case "ellipsoid":
       return solid([formModelEllipsoid(shape)]);
     case "stone":
@@ -68,6 +84,8 @@ export function formModelShape(shape: ModelOwnShape): IModelForm {
       return solid(formModelTorus(shape));
     case "net":
       return formModelNet(shape);
+    case "masonry":
+      return formModelMasonry(shape);
     default:
       return solid([createModelPrimitive(shape)]);
   }

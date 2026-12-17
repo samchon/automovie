@@ -9,6 +9,7 @@ import type {
 } from "@automovie/interface";
 
 import { prepareCompiledModel } from "../internal/model-compiler/pose/prepareCompiledModel";
+import { readModelJointMoment } from "../internal/model-compiler/properties/readModelJointMoment";
 import { readModelMoment } from "../internal/model-compiler/properties/readModelMoment";
 import { siteModelContact } from "../internal/model-compiler/properties/siteModelContact";
 import { splitModel } from "../internal/model-compiler/properties/splitModel";
@@ -72,6 +73,26 @@ export namespace AutoMovieCoreCompiledModel {
     direction: IAutoMovieVector3,
   ): IAutoMovieResult<number, IAutoMovieArchetypeError, null> {
     return readModelMoment(model, through, direction);
+  }
+
+  /**
+   * The moment of inertia, about a turning joint's axis, of all it carries at
+   * rest, the parts on joints that ride it too.
+   *
+   * @template Id The model's joint and site ids.
+   * @template Dimension The family's dimensions.
+   * @param model The compiled model.
+   * @param joint The joint's id.
+   * @returns The moment, kg m², or the finding on the joint or on its masses.
+   */
+  export function jointMoment<
+    Id extends string = string,
+    Dimension extends string = string,
+  >(
+    model: IAutoMovieCompiledModel<Id, Dimension>,
+    joint: Id,
+  ): IAutoMovieResult<number, IAutoMovieArchetypeError, null> {
+    return readModelJointMoment(model, joint);
   }
 
   /**
