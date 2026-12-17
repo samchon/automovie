@@ -1,21 +1,19 @@
 import { AutoMovieCoreFilmTolerance } from "@automovie/core";
-import { AutoMovieHumanCanonicalBody } from "@automovie/human";
 import type { IAutoMovieMotionHumanSupport } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
-import { f1 } from "../../executable/population/human-parameters/internal/f1";
-import { AutoMovieMotionHumanBody, AutoMovieMotionHumanVerdicts } from "../../index";
+import { AutoMovieMotionHumanVerdicts } from "../../index";
 import { prepareResolveHumanPosture } from "../body-kinematics/prepareResolveHumanPosture";
 import { standQuietKey } from "../locomotion/standQuietKey";
+import { humanFixtureBody } from "../test/motions/humanFixtureBody";
 import { motionActionContext } from "../test/motions/motionActionContext";
 import { requireMotionValue } from "../test/motions/requireMotionValue";
 import { planSupport } from "./planSupport";
 import { prepareSupportContactOnFloors } from "./prepareSupportContactOnFloors";
 
-test("a forward step clears the supporting thigh through the second swing key", () => {
-  const human = AutoMovieHumanCanonicalBody.prepare(f1, { id: "walker", mass: 63 });
-  const body = AutoMovieMotionHumanBody.create(human.skeleton, human.profile, human.anthropometry);
+test.each(["f-long-legged", "f-average"] as const)("%s clears the supporting thigh through the second swing key", async (name) => {
+  const body = await humanFixtureBody(name);
   const prefer = standQuietKey(body);
   const foot = (part: "leftFoot" | "rightFoot", x: number, z: number): IAutoMovieMotionHumanSupport.IContact => ({
     part,
