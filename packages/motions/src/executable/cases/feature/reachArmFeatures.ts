@@ -79,6 +79,54 @@ export function reachArmFeatures(): readonly IMotionFeatureCase[] {
       promises: [{ type: "refuse", axis: "stages[0].goal.target" }],
     },
     {
+      // The hang place is where the arm hangs already: the body stays upright
+      // and the hand stays where it hung.
+      name: "reach-arm-hang-place",
+      performers: [{ subject: "a", body: "m-average" }],
+      composition: staged(hangStage(undefined), ["lower"]),
+      promises: [
+        {
+          type: "travel",
+          point: { type: "joint", subject: "a", bone: "hips" },
+          from: { type: "film", bound: "start" },
+          to: HOLD,
+          measure: "distance",
+          maximum: AutoMovieCoreFilmTolerance.REFINEMENT,
+        },
+      ],
+    },
+    {
+      // A margin the goal authors is the goal's to keep, though the arm holds
+      // the place already.
+      name: "reach-arm-hang-place-with-authored-margin",
+      performers: [{ subject: "a", body: "m-average" }],
+      composition: staged(hangStage({ type: "bend", least: 30 }), ["lower"]),
+      promises: [{ type: "refuse", axis: "stages[0].goal.target" }],
+    },
+    {
+      // A stroke whose turning end lies past the arm recruits the body.
+      name: "reach-arm-between-stroke-beyond-the-arm",
+      performers: [{ subject: "a", body: "m-average" }],
+      composition: staged(betweenStage(), ["rise", "lean"]),
+      promises: [
+        {
+          type: "travel",
+          point: { type: "joint", subject: "a", bone: "rightUpperArm" },
+          from: { type: "film", bound: "start" },
+          to: HOLD,
+          measure: "distance",
+          minimum: AutoMovieCoreFilmTolerance.SITE,
+        },
+        ...hangsAgain(),
+      ],
+    },
+    {
+      name: "reach-arm-between-stroke-without-recourse",
+      performers: [{ subject: "a", body: "m-average" }],
+      composition: staged(betweenStage(), []),
+      promises: [{ type: "refuse", axis: "stages[0].stroke.to.target" }],
+    },
+    {
       name: "reach-arm-far-point-without-recourse",
       performers: [{ subject: "a", body: "m-average" }],
       composition: reached(FAR, []),
@@ -104,6 +152,58 @@ function reached(
       template: armTo,
       params: { point, recourse, ...(track === undefined ? {} : { track }) },
     }).node;
+}
+
+/** Stand, then perform the stage the test names, with the recourse allowed. */
+function staged(
+  stage: object,
+  recourse: readonly IAutoMovieMotionHumanDefault.Recourse[],
+): IMotionFeatureCase["composition"] {
+  return AutoMovieMotionHumanChain.subject("a")
+    .play({
+      name: "stand",
+      template: AutoMovieMotionHumanEveryday.stand,
+      params: { hold: 0.3 },
+    })
+    .play({
+      name: "reach",
+      template: armTo,
+      params: { point: NEAR, recourse, stage },
+    }).node;
+}
+
+/** The grip met at the arm's own hang place, with the margin authored or not. */
+function hangStage(margin: object | undefined): object {
+  return {
+    type: "goal",
+    goal: {
+      effector: { type: "hand", side: "right", surface: "grip" },
+      target: { type: "place", name: "hang", side: "right" },
+      ...(margin === undefined ? {} : { margin }),
+    },
+    start: "hold",
+  };
+}
+
+/** A stroke between a point within the arm and one past it. */
+function betweenStage(): object {
+  const palm = { type: "hand", side: "right" };
+  const at = (position: IAutoMovieVector3): object => ({
+    effector: palm,
+    target: {
+      type: "world",
+      transform: { position, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+    },
+    align: "contact",
+  });
+  return {
+    type: "stroke",
+    stroke: { type: "between", from: at(NEAR), to: at(FAR) },
+    effector: palm,
+    count: 2,
+    start: "hold",
+    end: "lower",
+  };
 }
 
 /** The palm meets the point at the hold. */
@@ -146,13 +246,16 @@ interface IReachParams {
    * `frozen` in the world, instead of on the world point.
    */
   track?: "frozen" | "live";
+
+  /** A stage of the test's own, in place of the palm-on-point stage. */
+  stage?: object;
 }
 
 /** Lay the right palm on a point, hold it, and let the arm hang again. */
 function armTo(
   context: IAutoMovieMotionHumanActionContext<IReachParams>,
 ): ReturnType<typeof layers> {
-  const { point, recourse, track } = context.params;
+  const { point, recourse, track, stage } = context.params;
   return layers(context, {
     timing: {
       phases: [
@@ -167,7 +270,8 @@ function armTo(
       [
         AutoMovieMotionHumanReach.arm({
           side: "right",
-          stages: [
+          ...(stage === undefined || "stroke" in stage ? {} : { upright: "hold" }),
+          stages: stage !== undefined ? [stage] : [
             {
               type: "goal",
               goal: {
