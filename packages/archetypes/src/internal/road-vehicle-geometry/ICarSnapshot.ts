@@ -12,6 +12,8 @@ export interface ICarSnapshot extends ICarWheelFacts {
   shell?: ICarShell;
   /** Rebind before reading so an edit cannot extend a preceding view. */
   plan?: CarPlanBinding;
+  /** Private, replacement-only source records already captured in the current plan. */
+  bound?: Pick<ICarDraw, "d"> & ICarWheelFacts;
   /** Private reductions of the admitted model. No published model is retained. */
   mass?: {
     readonly properties: AutoMovieArchetypeMass.IProperties;

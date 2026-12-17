@@ -99,7 +99,10 @@ export function compileArchetypePlan<I, O>(
     };
   }
   return {
-    bind(inputs, prior) {
+    bind(source, prior) {
+      const inputs: Readonly<I> = AutoMovieCoreDependency.capture(
+        source, prior?.owner === owner ? prior.inputs : undefined,
+      );
       const slots: Map<keyof O, O[keyof O]> = new Map();
       let witnesses: Witnesses | undefined;
       // A retained operation already has every prerequisite. Walking once in

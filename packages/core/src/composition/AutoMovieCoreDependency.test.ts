@@ -8,6 +8,27 @@ import { test } from "vitest";
 
 import { AutoMovieCoreDependency } from "./AutoMovieCoreDependency";
 
+test("captures preserve scalar identity, missing fields and holes across detached edits", (): void => {
+  const input: { x: number; optional?: undefined; rows: (number | undefined)[] } =
+    { x: -0, rows: new Array(2) };
+  const first = AutoMovieCoreDependency.capture(input);
+  assert.equal(AutoMovieCoreDependency.capture(structuredClone(input), first), first);
+  input.x = 0;
+  const second = AutoMovieCoreDependency.capture(input, first);
+  assert.notEqual(second, first);
+  assert.ok(Object.is(first.x, -0));
+  assert.equal(second.rows, first.rows);
+  input.optional = undefined;
+  const third = AutoMovieCoreDependency.capture(input, second);
+  assert.notEqual(third, second);
+  assert.equal(Object.hasOwn(second, "optional"), false);
+  input.rows[0] = undefined;
+  const fourth = AutoMovieCoreDependency.capture(input, third);
+  assert.notEqual(fourth.rows, third.rows);
+  assert.equal(0 in third.rows, false);
+  assert.ok(Object.isFrozen(fourth.rows));
+});
+
 /** Require the whole requested result. */
 function use<T>(result: IAutoMovieResult<T, IAutoMovieDependencyError, null>): T {
   assert.ok(result.success);

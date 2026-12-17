@@ -11,6 +11,31 @@ import { drawTableArchetype } from "./drawTableArchetype";
 import { prepareTableSnapshot } from "./prepareTableSnapshot";
 import { readTableOutput } from "./readTableOutput";
 import { TABLE_KINDS } from "./TABLE_KINDS";
+import type { ITablePlanInputs } from "./ITablePlanInputs";
+import { tablePlanFor } from "./tablePlanFor";
+
+test("a table layout survives serialization and detaches edited support records", (): void => {
+  const source = { kind: "dining" as const, height: 0.74, length: 1.2, depth: 0.8, mass: 30 };
+  const prepared = requireArchetypeFixture(prepareTableSnapshot(source, 31));
+  assert.ok(readTableOutput(prepared, {}, { type: "properties" }).success);
+  assert.ok(prepared.top && prepared.binding);
+  const plan = tablePlanFor(prepared.top);
+  const restored = JSON.parse(JSON.stringify(prepared.binding.inputs)) as ITablePlanInputs;
+  const identical = plan.bind(restored, prepared.binding);
+  assert.equal(identical.read("layout"), prepared.binding.read("layout"));
+  assert.equal(identical.read("centre"), prepared.binding.read("centre"));
+  assert.equal(identical.read("resolved"), prepared.binding.read("resolved"));
+  const leg = restored.solids.find((solid) => solid.type === "leg");
+  assert.ok(leg);
+  const old = identical.read("centre").x;
+  Object.assign(leg, { x: -leg.x });
+  const edited = plan.bind(restored, identical);
+  assert.notEqual(edited.read("layout"), identical.read("layout"));
+  assert.notEqual(edited.read("centre").x, old);
+  assert.deepEqual(edited.read("resolved"), plan.bind(structuredClone(restored)).read("resolved"));
+  assert.equal(identical.read("centre").x, old);
+});
+
 
 test("a fixed contact projection preserves the table's frames and refuses driven input", (): void => {
   const input: Table.IParams = { kind: "dining" };

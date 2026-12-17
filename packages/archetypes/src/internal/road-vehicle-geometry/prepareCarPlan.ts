@@ -21,7 +21,7 @@ export function prepareCarPlan(
 ): CarPlanBinding {
   const { d, side, kind } = snapshot.car;
   const previous: CarPlanBinding | undefined = snapshot.plan;
-  if (borrow !== undefined && previous !== undefined && previous.inputs.d === d &&
+  if (borrow !== undefined && previous !== undefined && snapshot.bound?.d === d &&
     previous.inputs.side === side && previous.inputs.kind === kind && previous.slots.has(borrow))
     return previous;
   if (demand !== "contact")
@@ -32,12 +32,17 @@ export function prepareCarPlan(
     }
   snapshot.shell ??= layoutCarShell(kind, d);
   const { centres, rows } = snapshot;
-  snapshot.plan = previous !== undefined && previous.inputs.d === d &&
-    previous.inputs.side === side && previous.inputs.centres === centres && previous.inputs.rows === rows
-    ? previous.fork()
-    : carPlanFor(kind).bind({
-        ...d, ...snapshot.shell, d, side, centres, rows, kind,
-        top: d.height!, window: snapshot.shell.belt + CAR_RECIPE_WINDOW,
-      }, previous);
+  if (previous !== undefined && snapshot.bound?.d === d &&
+    previous.inputs.side === side && snapshot.bound.centres === centres && snapshot.bound.rows === rows)
+    snapshot.plan = previous.fork();
+  else {
+    snapshot.plan = carPlanFor(kind).bind({
+      ...d, ...snapshot.shell, d, side, centres, rows, kind,
+      top: d.height!, window: snapshot.shell.belt + CAR_RECIPE_WINDOW,
+    }, previous);
+    // A selective wheel read may predate the first binding. Retain its
+    // source object when the complete model demands the remaining wheels.
+    snapshot.bound = { d, centres, rows };
+  }
   return snapshot.plan;
 }

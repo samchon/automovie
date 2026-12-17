@@ -319,6 +319,9 @@ test("sedan edits rebuild only dependent operations and preserve direct assembly
   assert.equal(repeated.car, first.car);
   assert.equal(repeated.plan, first.plan);
   assert.equal(repeated.mass, first.mass);
+  const rebound = carPlanFor(first.car.kind).bind(structuredClone(first.plan.inputs), first.plan);
+  for (const key of ["wheels", "wheelContacts", "mass", "inventory", "weights", "centre"] as const)
+    assert.equal(rebound.read(key), first.plan.read(key));
   const author: Car.ISedanParams = structuredClone(base);
   const reader = Car.prepare();
   const view = reader.edit(author, 42);

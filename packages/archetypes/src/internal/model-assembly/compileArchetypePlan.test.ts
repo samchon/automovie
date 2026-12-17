@@ -23,6 +23,47 @@ interface IOutputs {
 type Operation = IArchetypeOperation<IInputs, IOutputs>;
 type Binding = IArchetypeBinding<IInputs, IOutputs>;
 
+test("serialized edits reuse equal subtrees while in-place edits leave earlier bindings unchanged", (): void => {
+  const source = { axis: { knots: [1, 3] }, finish: { density: 2 } };
+  const calls: string[] = [];
+  const plan = compileArchetypePlan<typeof source, Pick<IOutputs, "volume" | "mass">>([
+    {
+      id: "volume", source: "bar", inputs: ["axis"], dependencies: [],
+      frame: "model", unit: "m³",
+      evaluate: ({ axis }) => {
+        calls.push("volume");
+        return axis.knots[1]! - axis.knots[0]!;
+      },
+    },
+    {
+      id: "mass", source: "material", inputs: ["finish"], dependencies: ["volume"],
+      frame: "model", unit: "kg",
+      evaluate: ({ finish }, read) => {
+        calls.push("mass");
+        return finish.density * read("volume");
+      },
+    },
+  ]);
+  const before = plan.bind(source);
+  assert.equal(before.read("mass"), 4);
+  const worker = plan.bind(structuredClone(source), before);
+  const restored = plan.bind(JSON.parse(JSON.stringify(source)), worker);
+  assert.equal(restored.read("mass"), 4);
+  assert.equal(restored.inputs.axis, before.inputs.axis);
+  assert.deepEqual(calls, ["volume", "mass"]);
+  source.finish.density = 3;
+  const dense = plan.bind(source, restored);
+  assert.equal(dense.read("mass"), 6);
+  assert.deepEqual(calls, ["volume", "mass", "mass"]);
+  source.axis.knots[1] = 5;
+  const longer = plan.bind(source, dense);
+  source.axis.knots[1] = 7;
+  assert.equal(longer.read("mass"), 12);
+  assert.equal(before.read("mass"), 4);
+  assert.equal(before.inputs.axis.knots[1], 3);
+  assert.deepEqual(calls, ["volume", "mass", "mass", "volume", "mass"]);
+});
+
 test("a diamond shares demand and invalidates unread descendants across successive edits", (): void => {
   const calls: string[] = [];
   const operations: Operation[] = [
