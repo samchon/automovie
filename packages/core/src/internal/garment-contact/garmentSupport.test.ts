@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import { AutoMovieCoreGarmentContact as Contact } from "../../garment/AutoMovieCoreGarmentContact";
+import { prepareGarmentSupport } from "./prepareGarmentSupport";
 
 function still(xyz: number[]): Contact.IMotion {
   return { start: xyz, end: xyz, indices: [0, 1, 2], deviation: 0 };
@@ -88,4 +89,42 @@ test("a tilted cloth span preserves crossings, support and curved motion bounds"
     if (offset < 0 || deviation > 0) assert.ok(!result.success);
     else assert.ok(result.success && (result.value.support!.length > 0) === (offset < 0.2));
   }
+});
+
+test("parallel skin corners keep their order on the activation boundary as cloth moves", () => {
+  const skin: number[] = [
+    1, 1, -0.125, 2, 1, -0.125, 1, 2, -0.125,
+    3, 1, -0.125, 4, 1, -0.125, 3, 2, -0.125,
+  ];
+  const prepared = Contact.prepareStationary(skin, [0, 1, 2, 3, 4, 5], 3);
+  assert.ok(prepared.success);
+  for (const x of [0, 2, 3, 0]) {
+    const cloth = still([x, 0, 0, x + 8, 0, 0, x, 8, 0]);
+    const hit: Contact.Result = prepared.value.check({
+      cloth, clearance: 1 / 16, activation: 1 / 16,
+      selfClearance: 0, timeTolerance: 1, budget: 1, collectSupport: true,
+    });
+    assert.ok(hit.success);
+    // Every included corner has a vertical projection exactly 1/8 m
+    // away. Only the moving left edge can cut off a projection.
+    const corners = [0, 1, 2, 3, 4, 5].filter((i) => skin[3*i]! >= x);
+    const support: readonly Contact.ISupport[] = hit.value.support!;
+    assert.deepEqual(support.map(({ wearer }) =>
+      3 * wearer.face + wearer.weights.indexOf(1)), corners);
+    for (const [i, contact] of support.entries()) {
+      const vertex: number = corners[i]!;
+      assert.equal(contact.gap, 1 / 16);
+      assert.equal(x + 8 * contact.cloth.weights[1], skin[3*vertex]);
+      assert.equal(8 * contact.cloth.weights[2], skin[3*vertex+1]);
+    }
+  }
+});
+
+test("a tiny interior skin edge still reaches the segment precision check", () => {
+  const p = Float64Array.of(
+    -8, -8, 0, 8, -8, 0, 0, 8, 0,
+    0, 0, -0.125, 1e-199, 0, -0.125, 1, 1, -0.125,
+  );
+  const collect = prepareGarmentSupport(p, [0, 1, 2], 0, 1 / 16, 1 / 16, 128 * Number.EPSILON * 8, []);
+  assert.throws(() => collect([3, 4, 5], 0), /nonzero scaled span/);
 });

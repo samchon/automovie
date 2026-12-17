@@ -7,8 +7,8 @@ import type { IndexedClothSweptQuery } from "../soft-body-contact/IndexedClothSw
 import { prepareIndexedClothSweptTree } from "../soft-body-contact/prepareIndexedClothSweptTree";
 import type { IStationaryGarmentSkin } from "./IStationaryGarmentSkin";
 import { boundGarmentPair } from "./boundGarmentPair";
-import { collectGarmentSupport } from "./collectGarmentSupport";
 import { prepareGarmentFaceSpan } from "./prepareGarmentFaceSpan";
+import { prepareGarmentSupport } from "./prepareGarmentSupport";
 import { readGarmentBank } from "./readGarmentBank";
 
 /** Refit one swept tree for each bank using trial snapshots, never the accepted buffers. */
@@ -52,10 +52,13 @@ export function garmentContact(
   const guard: number = 128 * Number.EPSILON * scale;
   let report: Contact.IReport = { first: null, candidates: 0, intervals: 0, unresolved: 0 };
   const support: Contact.ISupport[] | undefined = trial.collectSupport ? [] : undefined;
+  const collect: ReturnType<typeof prepareGarmentSupport>[] | undefined = support ? [] : undefined;
   function skinPair(a: number[], b: number[], i: number, j: number): void {
     report = boundGarmentPair(trial, moment, a, b, i, j, false, guard, report);
-    if (support && !report.first)
-      collectGarmentSupport(moment.predicted, a, b, i, j, clearance, activation, guard, support);
+    if (support && collect && !report.first) {
+      collect[i] ??= prepareGarmentSupport(moment.predicted, a, i, clearance, activation, guard, support);
+      collect[i]!(b, j);
+    }
   }
   function inspect(bank: number[][], self: boolean): void {
     const margin: number = (self ? selfClearance : clearance) + activation + guard +
