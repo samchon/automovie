@@ -25,7 +25,6 @@ import {
 import { prepareHumanMop } from "../../../internal/floor-cleaning/prepareHumanMop";
 import { prepareHumanSweep } from "../../../internal/floor-cleaning/prepareHumanSweep";
 import { prepareHumanVacuum } from "../../../internal/floor-cleaning/prepareHumanVacuum";
-import { prepareGripSiteDemand } from "../../../internal/grasp/prepareGripSiteDemand";
 import {
   prepareHumanChopstickPinch,
 } from "../../../internal/utensil-actions/prepareHumanChopstickPinch";
@@ -68,33 +67,11 @@ export namespace AutoMovieMotionHumanUtensilTasks {
     return prepareHumanFastenerTurn(context);
   }
 
-  /**
-   * Bind both ends and the midpoint of the turn to the earlier wrench pickup.
-   *
-   * @param params The mating sites, hand and signed stroke.
-   * @returns The playing with its grip demand.
-   */
+  /** Name {@link turnFastener} with its parameters as one play of a chain. */
   export function turnFastenerPlaying(
     params: IFastenerTurn,
   ): IAutoMovieMotionHumanPlaying<IFastenerTurn> {
-    return {
-      name: "turnFastener",
-      template: turnFastener,
-      params,
-      demands: [
-        {
-          prop: params.wrench.entity,
-          side: params.side,
-          prepare: (context) =>
-            prepareGripSiteDemand(
-              context,
-              params.wrench.site,
-              params.fastener,
-              params.angle,
-            ),
-        },
-      ],
-    };
+    return { name: "turnFastener", template: turnFastener, params };
   }
 
   /**
