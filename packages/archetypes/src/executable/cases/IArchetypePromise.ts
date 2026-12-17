@@ -60,5 +60,11 @@ export namespace IArchetypePromise {
      * @default 1
      */
     times?: number;
+
+    /**
+     * Another measurement, or a number, added to the share: an extent that is
+     * a diameter and a thickness.
+     */
+    plus?: Bound;
   }
 }

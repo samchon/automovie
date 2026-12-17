@@ -52,7 +52,8 @@ function keep(
   function resolve(bound: IArchetypePromise.Bound): number {
     return typeof bound === "number"
       ? bound
-      : readArchetypeMeasure(model, bound.read) * (bound.times ?? 1);
+      : readArchetypeMeasure(model, bound.read) * (bound.times ?? 1) +
+          (bound.plus === undefined ? 0 : resolve(bound.plus));
   }
   try {
     const measured: number = readArchetypeMeasure(model, read);
