@@ -1,5 +1,6 @@
 import type { IAutoMovieModelBand } from "@automovie/interface";
 
+import type { AutoMovieArchetype } from "../../../core/AutoMovieArchetype";
 import * as animals from "../../../animals";
 import * as architecture from "../../../architecture";
 import * as nature from "../../../nature";
@@ -25,6 +26,21 @@ const VARIANTS: Readonly<
     plate: { hardware: "plate" },
     sliding: { kind: "sliding" },
   },
+};
+
+/**
+ * The consumers some families offer for dimensions the frame does not carry,
+ * by export name.
+ */
+const CONSUMERS: Readonly<
+  Record<string, (family: unknown, model: AutoMovieArchetype) => unknown>
+> = {
+  AutoMovieArchetypeSwing: (family, model) =>
+    (family as { seat: (swing: AutoMovieArchetype) => unknown }).seat(model),
+  AutoMovieArchetypeDoor: (family, model) =>
+    (
+      family as { hingeResistance: (door: AutoMovieArchetype) => unknown }
+    ).hingeResistance(model),
 };
 
 /**
@@ -62,6 +78,7 @@ export function listArchetypeFamilies(): Readonly<
     if (Object.keys(choices).length === 0) {
       listed[name] = {
         create: (params, seed) => value.create({ ...base, ...params }, seed),
+        consumers: consumerOf(name, value),
         BANDS: bands as Record<string, IAutoMovieModelBand>,
       };
       continue;
@@ -70,6 +87,7 @@ export function listArchetypeFamilies(): Readonly<
       listed[`${name}/${key}`] = {
         create: (params, seed) =>
           value.create({ ...base, ...choice, ...params }, seed),
+        consumers: consumerOf(name, value),
         BANDS: (nested ? bands[key] : bands) as Record<
           string,
           IAutoMovieModelBand
@@ -77,6 +95,16 @@ export function listArchetypeFamilies(): Readonly<
       };
   }
   return listed;
+}
+
+function consumerOf(
+  name: string,
+  family: unknown,
+): ((model: AutoMovieArchetype) => unknown) | undefined {
+  const consumer = CONSUMERS[name];
+  return consumer === undefined
+    ? undefined
+    : (model: AutoMovieArchetype): unknown => consumer(family, model);
 }
 
 function isBand(value: unknown): value is IAutoMovieModelBand {

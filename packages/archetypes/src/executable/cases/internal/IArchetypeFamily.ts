@@ -13,6 +13,13 @@ export interface IArchetypeFamily {
     seed?: number,
   ) => AutoMovieArchetype.IAdmission<AutoMovieArchetype>;
 
+  /**
+   * What else a model's published dimensions decide, read through the family's
+   * own consumer: a swing's seat, a door's hinge resistance. Absent when the
+   * model alone shows every dimension.
+   */
+  consumers?: (model: AutoMovieArchetype) => unknown;
+
   /** The band of each dimension an author may fix. */
   BANDS: Readonly<Record<string, IAutoMovieModelBand>>;
 }

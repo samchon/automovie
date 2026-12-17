@@ -31,7 +31,7 @@ export function inspectArchetypeFamilyBands(
           );
           continue;
         }
-        bodies.push(measureArchetypeBody(built.value));
+        bodies.push(measureArchetypeBody(built.value, family.consumers));
         findings.push(
           ...inspectArchetypeModel(built.value).map(
             (finding: string): string => `${where}: ${finding}`,
@@ -40,7 +40,7 @@ export function inspectArchetypeFamilyBands(
       }
       if (bodies.length === 2 && bodies[0] === bodies[1])
         findings.push(
-          `${dimension} from ${band.minimum} to ${band.maximum} changes no extent, mass, joint or site`,
+          `${dimension} from ${band.minimum} to ${band.maximum} changes no extent, mass, joint, site, part or consumer`,
         );
       return findings;
     },
