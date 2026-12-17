@@ -8,8 +8,10 @@ import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand
 import { HORSE_BANDS } from "../../internal/equine-animation-data/HORSE_BANDS";
 import { createCartArchetype } from "../../internal/seeded-parameters/createCartArchetype";
 import { towedCartArchetype } from "../../internal/towing-geometry/towedCartArchetype";
+import { CART_HARNESS_LINES } from "../../internal/wheeled-carriages/CART_HARNESS_LINES";
 import type { ICartCarriage } from "../../internal/wheeled-carriages/ICartCarriage";
 import type { ICartDimensionRange } from "../../internal/wheeled-carriages/ICartDimensionRange";
+import type { ICartHarnessLine } from "../../internal/wheeled-carriages/ICartHarnessLine";
 import type { ICartLimber } from "../../internal/wheeled-carriages/ICartLimber";
 import type { ICartModels } from "../../internal/wheeled-carriages/ICartModels";
 import type { ICartRest } from "../../internal/wheeled-carriages/ICartRest";
@@ -419,6 +421,16 @@ export namespace AutoMovieArchetypeCart {
   /** A single horse's driving line's width, metres: 3/4 in leather reins. */
   export const LINE: number = (3 / 4) * AutoMovieArchetypeUnits.INCH;
   /**
+   * The traces and driving lines between a horse in harness and the cart it
+   * draws, each through the named sites of the horse and then of the cart. A
+   * trace pulls the single tree from the breast collar's point of draft. A
+   * driving line passes from the bit through the ring on the breastplate's neck
+   * strap and the saddle's terret to the driver (Harness Stuff), so a driver's
+   * palm may take the place of the line's end on the cart.
+   */
+  export const HARNESS_LINES: readonly Readonly<ICartHarnessLine>[] =
+    CART_HARNESS_LINES;
+  /**
    * A rickshaw seat's height above the ground, metres, an estimate no source
    * gives.
    */
@@ -551,6 +563,8 @@ export namespace AutoMovieArchetypeCart {
    * - `leftLineEnd`, `rightLineEnd`: the ends behind the modeled hand stations,
    *   at the full line length measured from the terrets after subtracting the
    *   run forward of them.
+   * - `leftTrace`, `rightTrace`: the ends of a cart's single tree, where the
+   *   horse's traces are hooked.
    * - `leftDoor`, `rightDoor`: a carriage's doors' hinges at their front edges; a
    *   positive travel swings a door outward. `leftAperture`, `rightAperture`:
    *   the openings behind them, passed through into the carriage.
@@ -588,7 +602,9 @@ export namespace AutoMovieArchetypeCart {
     | "leftLineGrip"
     | "rightLineGrip"
     | "leftLineEnd"
-    | "rightLineEnd";
+    | "rightLineEnd"
+    | "leftTrace"
+    | "rightTrace";
 
   /** Every affordance id, for a caller that reads an id at run time. */
   export const AFFORDANCES: readonly Affordance[] = [
@@ -625,6 +641,8 @@ export namespace AutoMovieArchetypeCart {
     "rightLineGrip",
     "leftLineEnd",
     "rightLineEnd",
+    "leftTrace",
+    "rightTrace",
   ];
 
   /**
