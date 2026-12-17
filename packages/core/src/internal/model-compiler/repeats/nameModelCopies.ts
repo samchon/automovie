@@ -7,11 +7,15 @@ export interface IModelCopyEnds {
 
   /** The copy at its end. */
   readonly last: string;
+
+  /** Every copy, in the order of the course. */
+  readonly all: readonly string[];
 }
 
 /**
  * Name the first and last copies that the anchors of a finished declaration ask
- * for, anywhere but inside an `assembly`.
+ * for, and every copy of a repeated part that a site's `cover.clear` names by
+ * its declared id, anywhere but inside an `assembly`.
  *
  * What has no such anchor is returned as it is, and an anchor on a part that is
  * not repeated keeps its `copy`, which no anchor may still state.
@@ -37,7 +41,10 @@ export function nameModelCopies<T>(
     let changed: boolean = false;
     const result: Record<string, unknown> = {};
     for (const [key, field] of Object.entries(source)) {
-      result[key] = walk(field);
+      result[key] =
+        key === "cover" && isCover(field)
+          ? { ...field, clear: every(field.clear) }
+          : walk(field);
       changed ||= result[key] !== field;
     }
     const { part, copy } = source;
@@ -51,4 +58,25 @@ export function nameModelCopies<T>(
     }
     return changed ? result : source;
   }
+
+  /** The names, with a repeated part's declared id in place of all its copies. */
+  function every(names: readonly string[]): readonly string[] {
+    return names.some((name: string): boolean => ends.has(name))
+      ? names.flatMap((name: string): readonly string[] => {
+          const copies: IModelCopyEnds | undefined = ends.get(name);
+          return copies === undefined
+            ? [name]
+            : copies.all.map((suffix: string): string => `${name}${suffix}`);
+        })
+      : names;
+  }
+}
+
+/** Whether a field is a site's `cover`, a list of parts to keep clear of. */
+function isCover(field: unknown): field is { clear: readonly string[] } {
+  return (
+    typeof field === "object" &&
+    field !== null &&
+    Array.isArray((field as { clear?: unknown }).clear)
+  );
 }

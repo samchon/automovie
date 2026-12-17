@@ -144,7 +144,10 @@ export namespace IAutoMovieModelSite {
 
   /** What a rectangle on a face keeps off. */
   export interface ICover {
-    /** The parts that stand on the face, such as walls; none when empty. */
+    /**
+     * The parts that stand on the face, such as walls; none when empty. A
+     * repeated part's declared id names all its copies.
+     */
     clear: readonly string[];
   }
 

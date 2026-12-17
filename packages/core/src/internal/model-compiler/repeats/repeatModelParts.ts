@@ -75,6 +75,7 @@ export function repeatModelParts(
           ends.set(id, {
             first: copies[0]!.suffix,
             last: copies[copies.length - 1]!.suffix,
+            all: copies.map(({ suffix }): string => suffix),
           });
         physics = weigh(repeat, copies.length);
         for (const copy of copies) {

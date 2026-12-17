@@ -1206,4 +1206,46 @@ describe("repeatModelParts", () => {
       /two entries are named/,
     );
   });
+
+  it("keeps a cover clear of every copy its declared id names", () => {
+    const deck: IAutoMovieModelElement = {
+      id: "deck",
+      shape: { type: "box", width: 1, height: 0.1, depth: 2 },
+    };
+    const rail: IAutoMovieModelElement = {
+      id: "rail",
+      shape: {
+        type: "strut",
+        radius: 0.05,
+        from: { part: null, offset: { y: 0.1, z: -1 } },
+        to: { part: null, offset: { y: 0.1, z: 1 } },
+      },
+    };
+    const deckOf = (clear: string[]): IAutoMovieCompiledModel =>
+      compile({
+        parts: [deck, rail],
+        repeats: [
+          {
+            parts: ["rail"],
+            at: { part: "deck" },
+            course: { type: "line", along: "x", align: "center", length: 0.8 },
+            count: 2,
+          },
+        ],
+        sites: [
+          {
+            id: "top",
+            kind: "surface",
+            at: { part: "deck", align: { y: "max" } },
+            cover: { clear },
+          },
+        ],
+      });
+    const whole: IAutoMovieCompiledModel = deckOf(["rail"]);
+    assert.deepEqual(whole, deckOf(["rail-0", "rail-1"]));
+    const top = whole.affordances.find(({ id }) => id === "top")!;
+    assert.ok(nclose(top.width!, 0.7, 1e-9));
+    assert.ok(nclose(top.depth!, 2, 1e-9));
+    assert.ok(nclose(deckOf([]).affordances[0]!.width!, 1, 1e-9));
+  });
 });
