@@ -32,7 +32,9 @@ export interface IMotionClearTerm<
   readonly obstacle:
     | IAutoMovieMotionHumanClearance.ISubject
     | IAutoMovieMotionHumanPartKeepClear.ISurface
-    | IAutoMovieMotionHumanPartKeepClear.IAperture;
+    | IAutoMovieMotionHumanPartKeepClear.IEntity
+    | IAutoMovieMotionHumanPartKeepClear.IAperture
+    | IAutoMovieMotionHumanPartKeepClear.IOpening;
 
   /** Metres between them; the default gap when absent. */
   readonly margin?: number;

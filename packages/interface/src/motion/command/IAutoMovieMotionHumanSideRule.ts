@@ -37,6 +37,9 @@ export namespace IAutoMovieMotionHumanSideRule {
     /** The limb whose preference decides. */
     readonly limb: "hand" | "foot";
 
+    /** The person whose preference decides; the performer when absent. */
+    readonly of?: string;
+
     /** Take the side that is not preferred. */
     readonly other?: true;
   }
@@ -89,8 +92,8 @@ export namespace IAutoMovieMotionHumanSideRule {
     /** The variant's tag. */
     readonly type: "strain";
 
-    /** The goal the two hands are compared on. */
-    readonly goal: IAutoMovieMotionHumanReach.ISide;
+    /** The goal the two hands are compared on, read as the action is entered. */
+    readonly goal: Omit<IAutoMovieMotionHumanReach.ISide, "time">;
   }
 
   /** The performer's side that a place lies on, or the other one. */

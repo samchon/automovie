@@ -42,6 +42,16 @@ export interface IAutoMovieMotionHumanPreparedWeapon {
   rides?: readonly string[];
 
   /**
+   * How much of the strike its preparation shows
+   * (`IAutoMovieMotionHumanWeapon.IStrike.telegraph`), which a defence that
+   * answers the motion reads; nothing when absent.
+   *
+   * @minimum 0
+   * @maximum 1
+   */
+  telegraph?: number;
+
+  /**
    * The strike's decisions, when the weapon is a strike, read when asked. One
    * weapon of a motion at most carries one. None when absent.
    *
