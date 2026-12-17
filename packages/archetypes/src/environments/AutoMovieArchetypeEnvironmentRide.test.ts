@@ -5,22 +5,19 @@ import type {
   IAutoMovieCompiledEnvironment,
   IAutoMovieEnvironmentRide,
   IAutoMovieError,
-  IAutoMovieModel,
+  IAutoMovieTrackedRide,
   IAutoMovieVector3,
 } from "@automovie/interface";
 import { describe, test } from "vitest";
 
+import { requireArchetypeFixture } from "../internal/seeded-parameters/requireArchetypeFixture";
 import { AutoMovieArchetypeEnvironmentRide } from "./AutoMovieArchetypeEnvironmentRide";
 
-const FINISH = { color: "#808080" } as const;
-
-/** A straight 10 m track along +Z with one station for the car at 5 m. */
-function ride(
-  car: IAutoMovieModel = AutoMovieArchetypeEnvironmentRide.coasterCar("car"),
-  rest: number = 2,
-): IAutoMovieEnvironmentRide {
+/** A straight 10 m track along +Z with one stop for the car at 5 m. */
+function input(
+  changes: Partial<IAutoMovieTrackedRide> = {},
+): IAutoMovieTrackedRide {
   return {
-    type: "ride",
     path: {
       points: [
         { x: 0, y: 0, z: 0 },
@@ -28,14 +25,19 @@ function ride(
       ],
       join: "straight",
     },
-    rail: { gauge: 1, width: 0.1, height: 0.1, segments: 4, finish: FINISH },
-    cars: [
-      { id: "car", model: { type: "compiled", model: car }, boarding: "boarding", rest },
-    ],
-    stations: [
-      { id: "platform", car: "car", at: 5, length: 2, width: 1.5, thickness: 0.2, finish: FINISH },
-    ],
+    car: AutoMovieArchetypeEnvironmentRide.coasterCar("car"),
+    boarding: "boarding",
+    rest: 2,
+    stops: { platform: 5 },
+    ...changes,
   };
+}
+
+/** The ride the public call declares, as the environment compiler places it. */
+function declare(changes: Partial<IAutoMovieTrackedRide> = {}): IAutoMovieEnvironmentRide {
+  return requireArchetypeFixture(
+    AutoMovieArchetypeEnvironmentRide.trackedRide(input(changes))(),
+  );
 }
 
 function compile(content: IAutoMovieEnvironmentRide): IAutoMovieCompiledEnvironment {
@@ -57,31 +59,31 @@ function refuse(content: IAutoMovieEnvironmentRide): readonly IAutoMovieError[] 
   return result.errors;
 }
 
-function threshold(car: IAutoMovieModel): IAutoMovieVector3 {
-  const site = car.affordances?.find(({ id }) => id === "boarding");
+function threshold(): IAutoMovieVector3 {
+  const site = input().car.affordances?.find(({ id }) => id === "boarding");
   assert.ok(site !== undefined, "the car has a boarding threshold");
   return site.frame.translation;
 }
 
-describe("a ride with the coaster car", (): void => {
+describe("a tracked ride with the coaster car", (): void => {
   test("stands the car at its rest distance along the path", (): void => {
-    const place = compile(ride());
-    const car = place.anchors["ride/car"]!.translation;
+    const place = compile(declare());
+    const car = place.anchors["ride/carrier"]!.translation;
     assert.ok(nclose(car.z, 2), `${car.z}`);
     assert.ok(nclose(car.x, 0));
   });
 
-  test("anchors a station at the boarding threshold of the car held there", (): void => {
-    const place = compile(ride());
-    const wanted = threshold(AutoMovieArchetypeEnvironmentRide.coasterCar("car"));
+  test("anchors a stop at the boarding threshold of the car held there", (): void => {
+    const place = compile(declare());
+    const wanted = threshold();
     const station = place.anchors["ride/stops/platform"]!.translation;
     assert.ok(nclose(station.x, wanted.x), `${station.x} is not ${wanted.x}`);
     assert.ok(nclose(station.y, wanted.y), `${station.y} is not ${wanted.y}`);
     assert.ok(nclose(station.z, 5 + wanted.z), `${station.z} is not ${5 + wanted.z}`);
   });
 
-  test("walks one platform for the station", (): void => {
-    const place = compile(ride());
+  test("walks one platform for the stop", (): void => {
+    const place = compile(declare());
     const platforms = place.stage.space!.walkable.filter((id: string): boolean =>
       id.includes("platform"),
     );
@@ -89,11 +91,7 @@ describe("a ride with the coaster car", (): void => {
   });
 
   test("refuses a car that names no boarding surface", (): void => {
-    const content: IAutoMovieEnvironmentRide = ride();
-    const errors = refuse({
-      ...content,
-      cars: content.cars.map((car) => ({ ...car, boarding: "absent" })),
-    });
+    const errors = refuse(declare({ boarding: "absent" }));
     assert.ok(
       errors.some(({ path }) => path.includes("boarding")),
       JSON.stringify(errors),
