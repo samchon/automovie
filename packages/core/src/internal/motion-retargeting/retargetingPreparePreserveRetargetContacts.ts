@@ -7,6 +7,7 @@ import {
   type IAutoMovieRetargetContactProps,
   type IAutoMovieRetargetHandContact,
   type IAutoMovieRetargetPlant,
+  type IAutoMovieRetargetSiteContact,
   type IAutoMovieSkeletonTopology,
 } from "@automovie/interface";
 
@@ -24,6 +25,7 @@ import type { IContactSources } from "./IContactSources";
 import type { ICorrectedFrame } from "./ICorrectedFrame";
 import type { IFramePin } from "./IFramePin";
 import type { IWorstFrame } from "./IWorstFrame";
+import { contactSiteChain } from "./contactSiteChain";
 import { prepareContactSources } from "./prepareContactSources";
 import { prepareCorrectFrame } from "./prepareCorrectFrame";
 import { prepareEffectors } from "./prepareEffectors";
@@ -98,6 +100,11 @@ export function retargetingPreparePreserveRetargetContacts(
       }),
     ),
   ].filter(({ chain }: IAutoMovieContactWindow): boolean =>
+    // `prepareSiteContacts` owns the limbs of declared contact points.
+    contacts.sites?.some(
+      ({ site }: IAutoMovieRetargetSiteContact): boolean =>
+        contactSiteChain(site).effector === chain.effector,
+    ) !== true &&
     [sourceTopology, targetTopology].every(
       (topology: IAutoMovieSkeletonTopology): boolean =>
         resolvableWindow(chain, topology),

@@ -2,6 +2,7 @@ import {
   AutoMovieHumanoidBone,
   IAutoMovieJointAxes,
   IAutoMovieMotion,
+  type IAutoMovieBone,
   type IAutoMovieConstraintValidation,
   type IAutoMovieHumanoidRetargetProps,
   type IAutoMovieHumanoidRetargetResult,
@@ -26,6 +27,7 @@ import { characterizeRig } from "./characterizeRig";
 import { collectRequiredBones } from "./collectRequiredBones";
 import { foldAbsentBones } from "./foldAbsentBones";
 import { planAbsentBones } from "./planAbsentBones";
+import { prepareSiteContacts } from "./prepareSiteContacts";
 import { restHipsHeight } from "./restHipsHeight";
 import { restVerticalSpan } from "./restVerticalSpan";
 import { retargetMotion } from "./retargetMotion";
@@ -147,6 +149,20 @@ export function retargetingRetargetHumanoidMotion(
         );
   }
 
+  if (props.contacts?.enabled !== false && props.contacts?.sites?.length)
+    for (const [name, frame] of Object.entries(props.contacts.sockets ?? {}))
+      if (
+        !props.target.bones.some(
+          ({ bone }: IAutoMovieBone): boolean => bone === frame.bone,
+        )
+      )
+        collector.push(
+          "type",
+          `$input.contacts.sockets.${name}.bone`,
+          "the target does not carry this socket's bone",
+          frame.bone,
+        );
+
   const sourceSpan: IRetargetHumanoidMotionSourceSpan | null = sourceAdmitted
     ? restVerticalSpan(props.source)
     : null;
@@ -226,7 +242,7 @@ export function retargetingRetargetHumanoidMotion(
   );
 
   const contactsEnabled: boolean = props.contacts?.enabled ?? true;
-  const motion: IAutoMovieMotion = contactsEnabled
+  const preserved: IAutoMovieMotion = contactsEnabled
     ? retargetingPreparePreserveRetargetContacts({
         source: props.source,
         target: props.target,
@@ -240,6 +256,20 @@ export function retargetingRetargetHumanoidMotion(
         collector,
       }, "clip")({ sourceMotion: props.motion, retargeted: scaled })
     : scaled;
+  const { motion, contacts }: ReturnType<
+    ReturnType<typeof prepareSiteContacts>
+  > =
+    contactsEnabled && props.contacts?.sites?.length
+      ? prepareSiteContacts(
+          {
+            skeleton: props.target,
+            jointAxes: targetJointAxes,
+            restFrames: targetRestFrames,
+          },
+          props.contacts,
+          collector,
+        )(preserved)
+      : { motion: preserved, contacts: [] };
 
   const targetValidation: IAutoMovieConstraintValidation =
     AutoMovieCoreMotionValidation.validateMotion({
@@ -274,6 +304,7 @@ export function retargetingRetargetHumanoidMotion(
           : "carry-joint-angles",
         requiredBones,
       },
+      contacts: useContacts ? contacts : [],
     },
   };
 }

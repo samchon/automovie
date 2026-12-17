@@ -2,12 +2,14 @@ import {
   AutoMovieHumanoidBone,
   IAutoMovieKeyframe,
   type IAutoMovieHumanoidRetargetProps,
+  type IAutoMoviePlantChain,
   type IAutoMoviePose,
 } from "@automovie/interface";
 
 import { AutoMovieCoreBoneNames } from "../../kinematics/skeleton/AutoMovieCoreBoneNames";
 import { AutoMovieCoreHumanoidLegChains } from "../../motion/retarget/AutoMovieCoreHumanoidLegChains";
 import { AutoMovieCoreText } from "../../text/AutoMovieCoreText";
+import { contactSiteChain } from "./contactSiteChain";
 
 export function collectRequiredBones(
   props: IAutoMovieHumanoidRetargetProps,
@@ -23,6 +25,14 @@ export function collectRequiredBones(
         unseen.delete(chain.lower);
         unseen.delete(chain.effector);
       }
+  if (props.contacts?.enabled !== false)
+    for (const { site } of props.contacts?.sites ?? []) {
+      const { upper, lower, effector }: IAutoMoviePlantChain =
+        contactSiteChain(site);
+      unseen.delete(upper);
+      unseen.delete(lower);
+      unseen.delete(effector);
+    }
   props.requiredBones?.forEach((bone: AutoMovieHumanoidBone): void => {
     unseen.delete(bone);
   });

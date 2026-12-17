@@ -40,9 +40,12 @@ export async function runTimelineExport(
           ({ kind, path, reason }: IAutoMovieExportTimeline.ILoss): IAutoMovieExportError => ({
             domain: "export",
             kind: "loss",
+            severity: "error",
             path,
-            reason,
             value: kind,
+            expected: "A cut the file format carries whole.",
+            reason,
+            fix: "Change the cut at this path, or drop --strict to accept the loss.",
           }),
         ),
         value: report,

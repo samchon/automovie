@@ -48,7 +48,7 @@ export function readTake(
 }
 ```
 
-`confirm` receives the proposed bones and returns the ones to use. The source's rest must hold a T-pose, with any local axes. Pass the returned `source` and `motion` to `AutoMovieCoreMotionRetargeting.retargetHumanoidMotion` with each target figure. `omitted` lists every track the motion leaves out.
+`confirm` receives the proposed bones and returns the ones to use. The source's rest must hold a T-pose, with any local axes. Pass the returned `source` and `motion` to `AutoMovieCoreMotionRetargeting.retargetHumanoidMotion` with each target figure. Declare the soles and palms that must stay put in `contacts.sites`, and the result reports how far each one slips on that figure. `omitted` lists every track the motion leaves out.
 
 Keep the result under `receipt.key`. The key changes with the bytes, the reader or any choice that changes the motion. Pass `file` to pin the path, digest and size of the source. Other bytes are then refused.
 

@@ -1,5 +1,8 @@
+import type { IAutoMovieHumanoidSurfaces } from "../../../pose/IAutoMovieHumanoidSurfaces";
+import type { AutoMovieHumanoidSocket } from "../../../skeleton/AutoMovieHumanoidSocket";
 import type { IAutoMovieRetargetHandContact } from "../../retarget/IAutoMovieRetargetHandContact";
 import type { IAutoMovieRetargetPlant } from "../../retarget/IAutoMovieRetargetPlant";
+import type { IAutoMovieRetargetSiteContact } from "../../retarget/IAutoMovieRetargetSiteContact";
 
 /**
  * Configure source-contact preservation during humanoid retargeting; omitted
@@ -50,4 +53,28 @@ export interface IAutoMovieRetargetContactProps {
 
   /** Hand contacts to preserve. Defaults to none. */
   hands?: readonly IAutoMovieRetargetHandContact[];
+
+  /**
+   * Contacts of a sole or hand point with a floor, a moving support or a grip.
+   * A foot or hand listed here leaves `plants`, `hands` and ground detection.
+   * List each limb's contacts without overlap.
+   */
+  sites?: readonly IAutoMovieRetargetSiteContact[];
+
+  /**
+   * The target body's contact points, which `sites` needs: the `sockets` of
+   * its resolved surfaces. The other sole sockets given for a foot are watched
+   * for sinking below the support.
+   */
+  sockets?: Partial<
+    Record<AutoMovieHumanoidSocket, IAutoMovieHumanoidSurfaces.IFrame>
+  >;
+
+  /**
+   * Output frames per second at which `sites` are measured and solved.
+   * Defaults to 24.
+   *
+   * @exclusiveMinimum 0
+   */
+  sampleRate?: number;
 }
