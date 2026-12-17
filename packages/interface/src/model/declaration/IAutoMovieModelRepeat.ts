@@ -2,6 +2,7 @@ import type { IAutoMovieModelAnchor } from "./IAutoMovieModelAnchor";
 import type { IAutoMovieModelCourseCircle } from "./IAutoMovieModelCourseCircle";
 import type { IAutoMovieModelCourseHelix } from "./IAutoMovieModelCourseHelix";
 import type { IAutoMovieModelCourseLine } from "./IAutoMovieModelCourseLine";
+import type { IAutoMovieModelCourseOffset } from "./IAutoMovieModelCourseOffset";
 import type { IAutoMovieModelCourseOval } from "./IAutoMovieModelCourseOval";
 import type { IAutoMovieModelCourseSpan } from "./IAutoMovieModelCourseSpan";
 import type { IAutoMovieModelJoint } from "./IAutoMovieModelJoint";
@@ -14,7 +15,10 @@ import type { IAutoMovieModelSite } from "./IAutoMovieModelSite";
  * Each copy has a frame of its own, the frame of `at` moved and turned as its
  * course states. An anchor of a repeated part with `part: null` is read in that
  * frame, and one that names another repeated part reads the same copy of it.
- * Directions stated in the model's axes stay the model's.
+ * Directions stated in the model's axes stay the model's. `copy` beside `part:
+ * null` takes the next copy's frame or the one the course starts from: a window
+ * that fills what its post leaves of each step runs from the post to `{ part:
+ * null, copy: "next" }`.
  *
  * The copies of the part `post` are `post-0`, `post-1` and so on, which the rest
  * of the model names. A connection whose child is repeated is repeated with it,
@@ -56,12 +60,13 @@ export interface IAutoMovieModelRepeat {
     | IAutoMovieModelCourseOval
     | IAutoMovieModelCourseCircle
     | IAutoMovieModelCourseHelix
+    | IAutoMovieModelCourseOffset
     | IAutoMovieModelCourseLine
     | IAutoMovieModelCourseSpan;
 
   /**
-   * How many copies a `circle`, `helix`, `span` or `line` has. A `line` with a `length`
-   * may leave it to its `spacing`, and an `oval` always does.
+   * How many copies the repeat makes. A `line` with a `length` may leave it to its
+   * `spacing`, and an `oval` always does; every other course asks for it.
    *
    * @type uint32
    * @minimum 1

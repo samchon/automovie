@@ -17,20 +17,32 @@ export interface IModelCopy {
 
   /** The contact that stands at the copy's place on the course. */
   readonly frame: string;
+
+  /** The contact after it on the course, or `null` where there is none. */
+  readonly after: string | null;
+
+  /** The contact the course starts from. */
+  readonly base: string;
+
+  /** The copy's place among all of them, from 0. */
+  readonly place: number;
+
+  /** How many copies there are. */
+  readonly count: number;
 }
 
 /**
  * Copy a declared shape, connection, joint or site, naming the copy's own parts,
  * joints and sites in place of the repeated ones.
  *
- * Names take the copy's number and the model's own frame becomes the copy's, as
- * the suffix and frame of `replicate` in MuJoCo `da8449a12f`
- * (`src/xml/xml_native_reader.cc`) do for every element it copies and every
- * element that refers to one. A model inside an `assembly` has names of its own
- * and is kept, and so is an anchor on the first or last copy.
+ * Names take the copy's number and the model's own frame becomes the copy's or
+ * another of the course, as the suffix and frame of `replicate` in MuJoCo
+ * `da8449a12f` (`src/xml/xml_native_reader.cc`) do for every element it copies
+ * and every element that refers to one. A model inside an `assembly` has names of
+ * its own and is kept, and so is an anchor on the first or last copy.
  *
  * @throws {Error} If `copy` names what is not repeated with this one or asks for
- *   a next copy on a course that ends, or an anchor stands a copy on the floor.
+ *   what follows a course that ends, or an anchor stands a copy on the floor.
  */
 export function copyModelEntry<T>(value: T, copy: IModelCopy): T {
   return walk(value) as T;
@@ -46,6 +58,22 @@ export function copyModelEntry<T>(value: T, copy: IModelCopy): T {
       throw new Error("a repeated part stands where its course runs");
     const { copy: which, ...fields } = source;
     const result: Record<string, unknown> = {};
+    const started: boolean = MODEL_ANCHOR_STARTS.some(
+      (key): boolean => source[key] !== undefined,
+    );
+    if (source.part === null && (which !== undefined || !started)) {
+      if (started)
+        throw new Error("a frame of the course takes no starting point beside it");
+      for (const [key, field] of Object.entries(fields))
+        result[key] = walk(field);
+      result.contact = nameFrame(which);
+      return result;
+    }
+    if (source.index === "copy") {
+      for (const [key, field] of Object.entries(fields))
+        result[key] = walk(field);
+      return { ...result, index: copy.place, count: copy.count };
+    }
     if (which === "first" || which === "last") {
       for (const [key, field] of Object.entries(source))
         result[key] = walk(field);
@@ -70,12 +98,23 @@ export function copyModelEntry<T>(value: T, copy: IModelCopy): T {
           typeof one === "string" ? namePart(one, index) : walk(one),
         );
       else result[key] = walk(field);
-    if (
-      source.part === null &&
-      MODEL_ANCHOR_STARTS.every((key) => source[key] === undefined)
-    )
-      result.contact = copy.frame;
     return result;
+  }
+
+  /** The frame on the course that the model's own one becomes. */
+  function nameFrame(which: unknown): string {
+    switch (which) {
+      case undefined:
+        return copy.frame;
+      case "base":
+        return copy.base;
+      case "next":
+        if (copy.after === null)
+          throw new Error("its course ends at the last copy, so it has no next frame");
+        return copy.after;
+      default:
+        throw new Error(`a course has no ${String(which)} frame`);
+    }
   }
 
   function namePart(name: string, index: number): string {

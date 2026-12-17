@@ -28,15 +28,20 @@ export interface IAutoMovieModelAnchor {
   part: string | null;
 
   /**
-   * Which copy of the repeated part `part` names by the id it was declared with.
+   * Which copy of the repeated part `part` names by the id it was declared with,
+   * or which frame of the course `part: null` takes in a repeated part.
    *
    * - `"next"`, in a part repeated with it, is the copy after its own: a rail runs
    *   to the next post. On an `oval` or `circle` the last copy's next is the
-   *   first; on other courses it has none.
+   *   first; on other courses that part has none, but the course's frame after the
+   *   last copy lies one more step on. Of copies that share a length, only those
+   *   of `space: "start"` leave that step.
    * - `"first"` and `"last"` are taken anywhere: a flat bar runs behind all the
    *   bars of a cell.
+   * - `"base"`, only beside `part: null`, is the frame the course starts from, the
+   *   repeat's `at`: the floor under every step of a stair.
    */
-  copy?: "next" | "first" | "last";
+  copy?: "next" | "first" | "last" | "base";
 
   /**
    * A point of the part's local bounds, per axis. An axis left out keeps the
@@ -155,20 +160,21 @@ export namespace IAutoMovieModelAnchor {
   /** Which of the places the anchor takes. */
   export interface IPlace {
     /**
-     * Number of the place, from 0 to one below `count`.
-     *
-     * @type uint32
+     * Number of the place, from 0 to one below `count`. `"copy"`, in a repeated
+     * part, is the place of its own copy among all of them, so a cord whose ends
+     * climb two posts of different heights keeps its share of both.
      */
-    index: number;
+    index: number | "copy";
 
     /**
-     * How many places there are.
+     * How many places there are; absent beside `"copy"`, which takes the number
+     * of copies.
      *
      * @type uint32
      * @minimum 1
      * @maximum 10000
      */
-    count: number;
+    count?: number;
   }
 
   /**

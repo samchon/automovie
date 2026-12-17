@@ -27,11 +27,15 @@ export function spreadModelAnchor(
   reach: (to: IAutoMovieModelAnchor) => IAutoMovieVector3,
 ): IAutoMovieVector3 {
   const { index } = spread;
+  if (index === "copy")
+    throw new Error("only an anchor of a repeated part takes its copy's place");
+  if (spread.count === undefined)
+    throw new Error(`place ${index} is one of no stated count`);
   const count: number = checkModelCount(spread.count);
   if (!(Number.isSafeInteger(index) && index >= 0 && index < count))
     throw new Error(`of ${count} places there is no number ${index}`);
   if ("course" in spread)
-    return placeModelLine(spread.course, spread)[index]!.position;
+    return placeModelLine(spread.course, spread).places[index]!.position;
   if ("to" in spread)
     return scale(reach(spread.to), shareModelPlace(index, count, spread.space));
   const { radius } = spread;

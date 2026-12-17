@@ -8,6 +8,14 @@ import type { IModelCoursePlace } from "./IModelCoursePlace";
 import { checkModelCount } from "./checkModelCount";
 import { shareModelPlace } from "./shareModelPlace";
 
+/** The copies on a line and the place one more step on. */
+export interface IModelLinePlaces {
+  readonly places: readonly IModelCoursePlace[];
+
+  /** The end of the last copy's step, or `null` where the length has none. */
+  readonly end: IModelCoursePlace | null;
+}
+
 /**
  * Place copies along a straight line.
  *
@@ -29,12 +37,13 @@ import { shareModelPlace } from "./shareModelPlace";
 export function placeModelLine(
   course: IAutoMovieModelCourseLine,
   steps: Pick<IAutoMovieModelRepeat, "count" | "spacing" | "pattern">,
-): IModelCoursePlace[] {
+): IModelLinePlaces {
   const { along, align, length } = course;
   const { spacing, pattern } = steps;
   if (length !== undefined) positive(length, "length");
   let offsets: number[];
   let size: number;
+  let after: number | null;
   if (typeof spacing === "number") {
     positive(spacing, "spacing");
     if (course.space !== undefined)
@@ -46,7 +55,8 @@ export function placeModelLine(
     const count: number = checkModelCount(
       steps.count ?? Math.floor(length! / spacing) + 1,
     );
-    offsets = row(count, pattern).map((at: number): number => at * spacing);
+    offsets = row(count + 1, pattern).map((at: number): number => at * spacing);
+    after = offsets.pop()!;
     size = offsets[count - 1]!;
   } else {
     if (length === undefined) throw new Error("copies share no stated length");
@@ -64,14 +74,19 @@ export function placeModelLine(
       (_: unknown, i: number): number =>
         length * shareModelPlace(i, count, course.space),
     );
+    after = course.space === "start" ? length : null;
     size = length;
   }
   const start: number =
     align === "min" ? 0 : align === "center" ? -size / 2 : -size;
-  return offsets.map((offset: number) => ({
+  const place = (offset: number): IModelCoursePlace => ({
     position: { x: 0, y: 0, z: 0, [along]: start + offset },
     heading: 0,
-  }));
+  });
+  return {
+    places: offsets.map(place),
+    end: after === null ? null : place(after),
+  };
 }
 
 /** How many steps lie before each copy. */
@@ -107,7 +122,7 @@ function countPlaces(
   steps: number,
   space: AutoMovieModelSpace = "between",
 ): number {
-  return space === "between" ? steps + 1 : space === "around" ? steps : steps - 1;
+  return space === "between" ? steps + 1 : space === "evenly" ? steps - 1 : steps;
 }
 
 function positive(value: number, name: string): void {

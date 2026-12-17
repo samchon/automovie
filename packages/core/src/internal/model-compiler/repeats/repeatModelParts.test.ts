@@ -418,6 +418,167 @@ describe("repeatModelParts", () => {
     }
   });
 
+  it("starts every step with a copy and fills the rest up to the next", () => {
+    const step: number = 4 / 3;
+    const window: IAutoMovieModelElement = {
+      id: "window",
+      shape: {
+        type: "strut",
+        section: { width: 0.1, depth: 0.1 },
+        from: { part: "box", align: { x: "max" } },
+        to: { part: null, copy: "next", offset: { x: -0.1 } },
+      },
+    };
+    const ends = [0, 1, 2].flatMap((i): IAutoMovieModelAnchor[] => [
+      { part: `window-${i}`, align: { y: "min" } },
+      { part: `window-${i}`, align: { y: "max" } },
+    ]);
+    const by = { parts: ["box", "window"] };
+    for (const [connections, repeat] of [
+      [
+        [],
+        {
+          ...by,
+          course: { ...LINE, length: 4, space: "start" },
+          spacing: { most: 1.5 },
+        },
+      ],
+      [[], { ...by, course: LINE, count: 3, spacing: step }],
+      [[], { ...by, course: { type: "offset", offset: { x: step } }, count: 3 }],
+      [
+        [
+          {
+            parent: { part: null, offset: { x: 4 } },
+            child: { part: "far" },
+          },
+        ],
+        {
+          ...by,
+          course: { type: "span", to: { part: "far" }, space: "start" },
+          count: 3,
+        },
+      ],
+    ] as const) {
+      const found = find(ends, {
+        parts: [BOX, window, { ...BOX, id: "far" }],
+        connections,
+        repeats: [repeat],
+      });
+      [0, 1, 2].forEach((i) => {
+        near(
+          [found[2 * i]!.origin.x, found[2 * i + 1]!.origin.x],
+          [i * step + 0.1, (i + 1) * step - 0.1],
+        );
+      });
+    }
+  });
+
+  it("climbs a stair of any number of steps from one floor", () => {
+    const riser: number = 0.17;
+    const tread: number = 0.28;
+    for (const count of [1, 4]) {
+      const middle = { part: null, offset: { y: riser, z: tread / 2 } } as const;
+      const changes: Partial<IAutoMovieModelDeclaration> = {
+        parts: [
+          {
+            id: "step",
+            shape: {
+              type: "strut",
+              section: { width: 1, depth: tread },
+              from: {
+                part: null,
+                cast: {
+                  from: middle,
+                  toward: { x: 0, y: -1, z: 0 },
+                  stop: { plane: { part: null, copy: "base" } },
+                },
+              },
+              to: middle,
+            },
+          },
+          BOX,
+        ],
+        connections: [
+          {
+            parent: {
+              part: "step",
+              copy: "last",
+              align: { y: "min", z: "max" },
+            },
+            child: { part: "box", align: { y: "min", z: "min" } },
+          },
+        ],
+        repeats: [
+          {
+            parts: ["step"],
+            first: 1,
+            course: { type: "offset", offset: { y: riser, z: tread } },
+            count,
+          },
+        ],
+      };
+      const found = find(
+        [
+          ...Array.from({ length: count }, (_, i): IAutoMovieModelAnchor[] => [
+            { part: `step-${i + 1}`, align: { y: "min", z: "min" } },
+            { part: `step-${i + 1}`, align: { y: "max", z: "max" } },
+          ]).flat(),
+          { part: "box", align: { y: "min", z: "min" } },
+        ],
+        changes,
+      );
+      for (let i: number = 0; i < count; ++i) {
+        assert.ok(
+          vclose(found[2 * i]!.origin, { x: 0, y: 0, z: i * tread }, 1e-12),
+        );
+        const top = { x: 0, y: (i + 1) * riser, z: (i + 1) * tread };
+        assert.ok(vclose(found[2 * i + 1]!.origin, top, 1e-12));
+      }
+      assert.ok(
+        vclose(found.at(-1)!.origin, { x: 0, y: 0, z: count * tread }, 1e-12),
+      );
+    }
+  });
+
+  it("gives a copy the same share of two lines", () => {
+    const cord: IAutoMovieModelElement = {
+      id: "cord",
+      shape: {
+        type: "strut",
+        radius: 0.01,
+        from: { part: null },
+        to: {
+          part: "box",
+          spread: { index: "copy", to: { part: "box", offset: { y: 4 } } },
+        },
+      },
+    };
+    const found = find(
+      [0, 1, 2].flatMap((i): IAutoMovieModelAnchor[] => [
+        { part: `cord-${i}`, align: { y: "min" } },
+        { part: `cord-${i}`, align: { y: "max" } },
+      ]),
+      {
+        parts: [BOX, cord],
+        repeats: [
+          {
+            parts: ["cord"],
+            at: { part: null, offset: { z: 3 } },
+            course: { type: "span", to: { part: null, offset: { y: 1, z: 3 } } },
+            count: 3,
+          },
+        ],
+      },
+    );
+    [0, 0.5, 1].forEach((share, i) => {
+      const [from, to] = [found[2 * i]!.origin, found[2 * i + 1]!.origin];
+      assert.ok(vclose(from, { x: 0, y: share, z: 3 }, 1e-12));
+      assert.ok(vclose(to, { x: 0, y: 4 * share, z: 0 }, 1e-12));
+    });
+    const stray: IAutoMovieModelElement = { ...cord, id: "stray" };
+    assert.match(refuse({ parts: [BOX, stray], repeats: [] }), /repeated part/);
+  });
+
   it("gives every copy joints and sites of its own", () => {
     const { affordances, parts } = compile({
       parts: [BOX, { ...BOX, id: "rib" }],
@@ -627,6 +788,8 @@ describe("repeatModelParts", () => {
       { parts, course: { type: "helix", angle: NaN, rise: 1 }, count: 4 },
       { parts, course: { type: "helix", angle: 1, rise: 1 } },
       { parts, course: { type: "span", to: { part: null } } },
+      { parts, course: { type: "offset", offset: { x: 1 } } },
+      { parts, course: { type: "offset", offset: { x: NaN } }, count: 4 },
       { course, count: 4, spacing: 1 },
     ] as const)
       refuse({ parts: [BOX], repeats: [repeat] });
@@ -645,6 +808,22 @@ describe("repeatModelParts", () => {
         ],
       }),
       /no next one/,
+    );
+    const last: IAutoMovieModelElement = {
+      ...POST,
+      shape: {
+        type: "strut",
+        radius: 0.05,
+        from: { part: null },
+        to: { part: null, copy: "next" },
+      },
+    };
+    assert.match(
+      refuse({
+        parts: [last],
+        repeats: [{ parts: ["post"], course: { ...LINE, length: 2 }, count: 3 }],
+      }),
+      /no next frame/,
     );
   });
 

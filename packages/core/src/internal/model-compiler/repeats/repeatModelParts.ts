@@ -12,7 +12,11 @@ import type {
 import { attemptModel } from "../attemptModel";
 import { laidModelService } from "../laidModelService";
 import { copyModelEntry, type IModelCopy } from "./copyModelEntry";
-import { frameModelCopies, type ModelCopyPlace } from "./frameModelCopies";
+import {
+  frameModelCopies,
+  type IModelCourse,
+  type ModelCopyPlace,
+} from "./frameModelCopies";
 import { type IModelCopyEnds, nameModelCopies } from "./nameModelCopies";
 import { numberModelCopies } from "./numberModelCopies";
 
@@ -104,20 +108,31 @@ export function repeatModelParts(
     repeat: IAutoMovieModelRepeat,
     number: number,
   ): IModelCopy[] {
-    const { at = { part: null }, course } = repeat;
-    const places: readonly ModelCopyPlace[] = frameModelCopies(repeat);
+    const { at = { part: null } } = repeat;
+    const { places, after }: IModelCourse = frameModelCopies(repeat);
     const numbers: readonly number[] = numberModelCopies(repeat, places.length);
-    const closes: boolean = course.type === "oval" || course.type === "circle";
     const base: string = `course ${number}`;
-    frames.push({ id: base, kind: "surface", at });
-    return places.map((place: ModelCopyPlace, i: number): IModelCopy => {
-      const index: number = numbers[i]!;
-      const frame: string = `copy ${index} on ${base}`;
+    const put = (id: string, place: ModelCopyPlace): string => {
       frames.push({
-        id: frame,
+        id,
         kind: "surface",
         at: { part: null, contact: base, ...place },
       });
+      return id;
+    };
+    frames.push({ id: base, kind: "surface", at });
+    const stands: readonly string[] = places.map(
+      (place: ModelCopyPlace, i: number): string =>
+        put(`copy ${numbers[i]!} on ${base}`, place),
+    );
+    const end: string | null =
+      after === null
+        ? null
+        : after === "first"
+          ? stands[0]!
+          : put(`after ${base}`, after);
+    return places.map((_: ModelCopyPlace, i: number): IModelCopy => {
+      const index: number = numbers[i]!;
       return {
         parts: new Set(repeat.parts),
         contacts: new Set(
@@ -126,8 +141,12 @@ export function repeatModelParts(
           ),
         ),
         index,
-        next: numbers[i + 1] ?? (closes ? numbers[0]! : null),
-        frame,
+        next: numbers[i + 1] ?? (after === "first" ? numbers[0]! : null),
+        frame: stands[i]!,
+        after: stands[i + 1] ?? end,
+        base,
+        place: i,
+        count: places.length,
       };
     });
   }
