@@ -41,11 +41,14 @@ function seat(): AutoMovieArchetype.IAdmission<AutoMovieArchetype> {
     : swing;
 }
 
-/** The roundabout's disc, taken from a 1.5 m radius, 0.3 m high roundabout. */
+/**
+ * The roundabout's disc, taken from a 1.5 m radius roundabout whose platform
+ * stands 0.2 m high, the top of the band the disc is declared for.
+ */
 function disc(): AutoMovieArchetype.IAdmission<AutoMovieArchetype> {
   const roundabout = AutoMovieArchetypeRoundabout.create({
     radius: 1.5,
-    height: 0.3,
+    height: 0.2,
   });
   return roundabout.success
     ? {
@@ -203,18 +206,18 @@ export const mountedFixtureCases: Readonly<Record<string, IArchetypeCase>> = {
     create: disc,
     promises: [
       // Four grab bars a quarter turn apart from +Z toward +X, 1.4 m out and
-      // 1 m over the ground, whose contact faces out along its radius with its
-      // line upright.
-      ...placedAt("bar0", { x: 0, y: 1, z: 1.4 }),
-      ...placedAt("bar1", { x: 1.4, y: 1, z: 0 }),
-      ...placedAt("bar2", { x: 0, y: 1, z: -1.4 }),
-      ...placedAt("bar3", { x: -1.4, y: 1, z: 0 }),
+      // 0.7 m over the 0.2 m platform, whose contact faces out along its radius
+      // with its line upright.
+      ...placedAt("bar0", { x: 0, y: 0.9, z: 1.4 }),
+      ...placedAt("bar1", { x: 1.4, y: 0.9, z: 0 }),
+      ...placedAt("bar2", { x: 0, y: 0.9, z: -1.4 }),
+      ...placedAt("bar3", { x: -1.4, y: 0.9, z: 0 }),
       facing("bar0", "y", "z", 0),
       facing("bar1", "y", "x", 0),
       facing("bar2", "y", "z", 180),
       facing("bar3", "y", "x", 180),
       ...["bar0", "bar1", "bar2", "bar3"].map((bar) => facing(bar, "x", "y", 0)),
-      ...placedAt("platform", { x: 0, y: 0.3, z: 0 }),
+      ...placedAt("platform", { x: 0, y: 0.2, z: 0 }),
     ],
   },
   "bar-high": {

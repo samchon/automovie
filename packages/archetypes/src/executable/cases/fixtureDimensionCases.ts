@@ -1,6 +1,7 @@
 import { AutoMovieArchetypeBollard } from "../../architecture/structure/AutoMovieArchetypeBollard";
 import { AutoMovieArchetypeFireHydrant } from "../../architecture/structure/AutoMovieArchetypeFireHydrant";
 import { AutoMovieArchetypeLampPost } from "../../architecture/structure/AutoMovieArchetypeLampPost";
+import { AutoMovieArchetypeRoundabout } from "../../architecture/structure/AutoMovieArchetypeRoundabout";
 import { AutoMovieArchetypeTrafficCone } from "../../architecture/structure/AutoMovieArchetypeTrafficCone";
 import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
 import type { ArchetypePoint } from "./ArchetypePoint";
@@ -33,6 +34,11 @@ function stands(
 /** The street furniture whose published sizes the sources measure. */
 export const fixtureDimensionCases: Readonly<Record<string, IArchetypeCase>> =
   {
+    "roundabout-deck-over-its-band-refused": {
+      // The band states a playground deck of 0.1 to 0.2 m; 0.3 m is outside it.
+      create: () => AutoMovieArchetypeRoundabout.create({ height: 0.3 }),
+      refused: true,
+    },
     "bollard-reliance-stands-36-in": {
       create: () => AutoMovieArchetypeBollard.create({}),
       promises: [
