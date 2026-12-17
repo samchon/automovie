@@ -22,6 +22,7 @@ import { furnitureCases } from "./furnitureCases";
 import { glidingCases } from "./glidingCases";
 import { gymCases } from "./gymCases";
 import { helicopterCases } from "./helicopterCases";
+import { kayakCases } from "./kayakCases";
 import { keyboardCases } from "./keyboardCases";
 import { lightingCases } from "./lightingCases";
 import { motorcycleCases } from "./motorcycleCases";
@@ -99,5 +100,6 @@ export function listArchetypeCases(): Readonly<Record<string, IArchetypeCase>> {
     ...fixtureDimensionCases,
     ...plantCases,
     ...paddleCases,
+    ...kayakCases,
   };
 }
