@@ -29,6 +29,6 @@ export namespace AutoMovieHumanGarmentWearer {
     center: IAutoMovieVector3,
     segment: "pelvis" | "thorax" = "pelvis",
   ): Result<IAutoMovieGarmentSection> {
-    return garmentWearerSection(wearer, center, segment);
+    return garmentWearerSection(wearer, segment)(center);
   }
 }

@@ -1,6 +1,6 @@
 import { AutoMovieCoreQuaternion as Q } from "@automovie/core";
 import type {
-  IAutoMovieGarmentSection, IAutoMovieGarmentWearer, IAutoMovieHumanPreparedSkin,
+  IAutoMovieGarmentWearer, IAutoMovieHumanPreparedSkin,
   IAutoMovieHumanSkinInstance, IAutoMovieResolvedBone, IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -16,8 +16,12 @@ export function garmentWearer(skin: IAutoMovieHumanPreparedSkin): Wearer.Result<
   if (!indices || !indices.length || indices.length % 3 || positions.length !== skin.coordinates.length)
     return refuseGarmentWearer("bodyMesh",positions.length,"Expected an indexed skin with source coordinates.");
   // A wrist or digit can cross the waist plane without belonging to the torso.
+  // Paired lofts carry an anatomical side instead of a reflected chart.
+  // Keep the transition charts continuous across the seat and leg roots.
   const allowed: boolean[] = skin.owners.map((name: string): boolean =>
-    /^(?:trunk|(?:band\.)?(?:leg|breast)|root\.arm)(?:\.mirror)?$/u.test(name));
+    /^(?:trunk|(?:band\.)?(?:leg|breast)|root\.arm)(?:\.mirror)?$/u.test(name) ||
+    /^(?:leg|gluteal|breast)\.(?:left|right)$/u.test(name) ||
+    /^blend\.(?:leg|gluteal|breast)\.(?:left|right)\.(?:trunk|leg\.(?:left|right))$/u.test(name));
   function joints(bones: readonly IAutoMovieResolvedBone[]): IAutoMovieGarmentWearer["joints"] {
     return Object.fromEntries(bones.map((bone: IAutoMovieResolvedBone): [string,IAutoMovieVector3] =>
       [bone.bone,{...bone.worldPosition}]));
@@ -40,7 +44,7 @@ export function garmentWearer(skin: IAutoMovieHumanPreparedSkin): Wearer.Result<
   };
   return {success:true,value:{
     neutral,
-    section:(center: IAutoMovieVector3): Wearer.Result<IAutoMovieGarmentSection> => garmentWearerSection(neutral,center),
+    section:garmentWearerSection(neutral),
     pose(instance: IAutoMovieHumanSkinInstance, revision: number): Wearer.Result<IAutoMovieGarmentWearer> {
       if (instance.disposed || instance.prepared !== skin || revision !== instance.poseRevision)
         return refuseGarmentWearer("poseRevision",revision,"Disposed, stale or unrelated pose.");

@@ -6,6 +6,18 @@ import { it } from "vitest";
 import { AutoMovieHumanGarmentWearer as Wearer } from "../../generation/body/measurement/AutoMovieHumanGarmentWearer";
 import { prepareHumanGarmentTube } from "../test/skin-rig/prepareHumanGarmentTube";
 
+it("keeps the leg and seat in a paired loft's envelope through the root blend", () => {
+  const skin = prepareHumanGarmentTube();
+  const names = ["leg.left", "leg.right", "blend.leg.left.trunk", "blend.leg.right.trunk",
+    "gluteal.left", "blend.gluteal.right.leg.right", "breast.left", "arm.right", "foot.left"];
+  const coordinates = skin.coordinates.slice();
+  for (let i: number = 0; i < names.length; ++i) coordinates[i*3] = i;
+  const bound = Wearer.prepare({ ...skin, coordinates, owners: names });
+  if (!bound.success) assert.fail(JSON.stringify(bound.errors));
+  assert.deepEqual(names.map((_, i) => bound.value.neutral.accepts!(i)),
+    [true, true, true, true, true, true, true, false, false]);
+});
+
 it("splits an asymmetric rectangular torso at anatomical planes", () => {
   const positions: number[] = [];
   const indices: number[] = [];

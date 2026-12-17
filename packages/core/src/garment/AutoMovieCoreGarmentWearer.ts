@@ -35,7 +35,19 @@ export namespace AutoMovieCoreGarmentWearer {
     center: IAutoMovieVector3,
     segment: "pelvis" | "thorax" = "pelvis",
   ): IAutoMovieResult<ISection, IAutoMovieGeometryError, null> {
-    return garmentWearerSection(wearer, center, segment);
+    return prepareSection(wearer, segment)(center);
+  }
+
+  /**
+   * Capture one pose, physical seam map and region for repeated transverse
+   * cuts. Prepare again when any of those inputs changes. Each call returns
+   * detached points, source edges and anatomical axes.
+   */
+  export function prepareSection(
+    wearer: IAutoMovieGarmentWearer,
+    segment: "pelvis" | "thorax" = "pelvis",
+  ): (center: IAutoMovieVector3) => IAutoMovieResult<ISection, IAutoMovieGeometryError, null> {
+    return garmentWearerSection(wearer, segment);
   }
 
   /** Project the selected span horizontally. A jointless support uses +X left and +Z front. */
