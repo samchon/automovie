@@ -32,7 +32,6 @@ export function declareStillRings(
   const pivot: number = innerHeight + suspension;
   const tube: number = diameter / 2;
   const radius: number = opening / 2 + tube;
-  const bevel: number = tube * Math.SQRT1_2;
   const sections: number = 12;
   const posts = [
     { name: "left", x: 1.57 },
@@ -109,17 +108,10 @@ export function declareStillRings(
           id: `${name}-ring`,
           color: "#b58755",
           shape: {
-            type: "ring",
-            profile: [
-              { x: radius - tube, y: 0 },
-              { x: radius - bevel, y: -bevel },
-              { x: radius, y: -tube },
-              { x: radius + bevel, y: -bevel },
-              { x: radius + tube, y: 0 },
-              { x: radius + bevel, y: bevel },
-              { x: radius, y: tube },
-              { x: radius - bevel, y: bevel },
-            ],
+            type: "torus",
+            radius,
+            tube,
+            sides: 8,
             segments: sections,
             // The first section lies level at the bottom, where a hand holds it.
             arc: { from: 270 - 180 / sections, to: 630 - 180 / sections },
@@ -173,7 +165,7 @@ export function declareStillRings(
           part: "beam",
           align: { y: "min" },
           offset: { x },
-          facing: { out: { x: 1, y: 0, z: 0 } },
+          facing: { out: { x: 1, y: 0, z: 0 }, along: { x: 0, y: 0, z: 1 } },
         },
         travel: 80,
         reverse: 80,
@@ -187,10 +179,9 @@ export function declareStillRings(
         id: `${name}Grip`,
         kind: "handle",
         symmetry: "round",
+        // On the bottom section, whose straight run gives the grip's length.
         at: { part: `${name}-ring`, offset: { z: -radius }, turn: { x: 90 } },
         aperture: diameter,
-        // The straight run of the bottom section.
-        length: 2 * radius * Math.tan(Math.PI / sections),
       }),
     ),
     physics: { mass, material: "steel" },

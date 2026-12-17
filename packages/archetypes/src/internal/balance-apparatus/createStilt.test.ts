@@ -22,4 +22,5 @@ describe("createStilt", (): void => {
     assert.deepEqual(foot.frame.translation, { x: 0, y: 0.8, z: 0 });
     assert.equal(foot.depth, 0.26);
     assert.deepEqual(stilt.affordance("tip").frame.translation, { x: 0, y: 0, z: 0 });
-  });});
+  });
+});

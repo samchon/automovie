@@ -25,4 +25,5 @@ describe("createBalanceBeamArchetype", (): void => {
       near(archetypeExtent(beam, "y", [`stand-${name}`]).low, archetypeExtent(beam, "y", [`foot-${name}`]).high, `${name} stand on its foot`);
       near(archetypeExtent(beam, "y", [`stand-${name}`]).high, archetypeExtent(beam, "y", ["beam"]).low, `${name} stand under the beam`);
     }
-  });});
+  });
+});

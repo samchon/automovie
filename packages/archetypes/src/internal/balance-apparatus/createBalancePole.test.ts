@@ -20,4 +20,5 @@ describe("createBalancePole", (): void => {
     near(pole.affordance("leftGrip").frame.translation.x, 0.35, "left hand");
     near(pole.affordance("rightGrip").frame.translation.x, -0.35, "right hand");
     for (const id of ["leftGrip", "rightGrip"] satisfies ("leftGrip" | "rightGrip")[]) assert.equal(pole.affordance(id).aperture, 0.03);
-  });});
+  });
+});

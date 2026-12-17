@@ -28,12 +28,14 @@ export function declareRing(
     { id: "corner3", x: -half, z: -half },
     { id: "corner4", x: half, z: -half },
   ] as const;
+  const x = { x: 1, y: 0, z: 0 };
+  const z = { x: 0, y: 0, z: 1 };
   // Each rope runs toward positive X or Z between two posts and faces the canvas.
   const sides = [
-    { name: "north", from: "corner2", to: "corner1", x: 0, z: 1 },
-    { name: "south", from: "corner3", to: "corner4", x: 0, z: -1 },
-    { name: "east", from: "corner4", to: "corner1", x: 1, z: 0 },
-    { name: "west", from: "corner3", to: "corner2", x: -1, z: 0 },
+    { name: "north", from: "corner2", to: "corner1", along: x, out: { x: 0, y: 0, z: -1 } },
+    { name: "south", from: "corner3", to: "corner4", along: x, out: { x: 0, y: 0, z: 1 } },
+    { name: "east", from: "corner4", to: "corner1", along: z, out: { x: -1, y: 0, z: 0 } },
+    { name: "west", from: "corner3", to: "corner2", along: z, out: { x: 1, y: 0, z: 0 } },
   ] as const;
   const highest: number = RING_LEVELS.at(-1)!;
   return {
@@ -118,10 +120,7 @@ export function declareRing(
         at: {
           part: `${side.name}Rope${RING_LEVELS.length}`,
           axes: "model" as const,
-          facing: {
-            out: { x: -side.x, y: 0, z: -side.z },
-            along: { x: Math.abs(side.z), y: 0, z: Math.abs(side.x) },
-          },
+          facing: { out: side.out, along: side.along },
         },
         grip: "power" as const,
         aperture: RING_ROPE,

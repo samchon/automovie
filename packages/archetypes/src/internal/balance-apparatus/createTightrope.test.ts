@@ -34,4 +34,5 @@ describe("createTightrope", (): void => {
     assert.deepEqual(bar.frame.translation, { x: 0, y: 1.5, z: 0 });
     assert.equal(bar.length, 10);
     assert.equal(bar.aperture, 0.02);
-  });});
+  });
+});
