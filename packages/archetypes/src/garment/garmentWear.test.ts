@@ -7,6 +7,7 @@ import type {
 import assert from "node:assert/strict";
 import { describe, it } from "vitest";
 
+import { AutoMovieArchetypeSkirt } from "./AutoMovieArchetypeSkirt";
 import { AutoMovieArchetypeTrousers } from "./AutoMovieArchetypeTrousers";
 
 const STRETCH: number = 0.08;
@@ -160,6 +161,56 @@ function wear(cut: IAutoMovieGarmentCut, scale: number) {
     stretch: STRETCH,
   });
 }
+
+/** A skirt for the standing body's waist and seat, its quarters scaled with it. */
+function skirt(scale: number): IAutoMovieGarmentCut {
+  const quarter = {
+    waist: (scale * 0.76) / 4,
+    // The seat's quarter and the 0.01 m of ease the trousers' seat has.
+    hip: (scale * 0.92) / 4 + 0.01,
+    centre: scale * 0.07,
+    depth: 0.09,
+  };
+  const cut = AutoMovieArchetypeSkirt.draft({
+    frontLeft: quarter,
+    frontRight: quarter,
+    backLeft: quarter,
+    backRight: quarter,
+    length: 0.5,
+    hipDrop: 0.17,
+    inclination: 6,
+    flare: 1.1,
+    lowAngle: 0,
+    density: FABRIC.density,
+    spacing: 0.06,
+    allowances: { seam: 0.01, hem: 0.03, waist: 0.01 },
+  });
+  assert.ok(cut.success, JSON.stringify(cut));
+  return cut.value;
+}
+
+describe("a skirt worn through the garment compiler", (): void => {
+  it("rests on a standing body within the stretch, the waist held at its height", (): void => {
+    const cut = skirt(1);
+    const fit = wear(cut, 1);
+    assert.ok(fit.success, JSON.stringify(fit));
+    assert.ok(fit.value.extension <= STRETCH);
+  }, 120_000);
+
+  it("refuses a body wider than the draft for its stretch alone", (): void => {
+    const fit = wear(skirt(1), 1.15);
+    assert.ok(!fit.success);
+    assert.deepEqual(
+      fit.errors.map(({ axis }) => axis),
+      ["stretch"],
+    );
+  }, 120_000);
+
+  it("follows the person when drafted again from the wider body", (): void => {
+    const fit = wear(skirt(1.15), 1.15);
+    assert.ok(fit.success, JSON.stringify(fit));
+  }, 120_000);
+});
 
 describe("trousers worn through the garment compiler", (): void => {
   it("rest on a standing body within the stretch, the waist held at its height", (): void => {
