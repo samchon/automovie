@@ -12,16 +12,16 @@ import type { IMotionFeatureCase } from "./IMotionFeatureCase";
 import type { IMotionFeaturePromise } from "./IMotionFeaturePromise";
 
 /**
- * Juggling two balls in the siteswap `4` fountain: each hand takes its ball,
+ * Juggling two balls in the siteswap `31` (two props: 3 + 1 over 2): each hand takes its ball,
  * the first throw is at `juggling`, and the act is performed for the seconds
  * it was given, each hand holding its ball when the first throw starts.
  */
 export function jugglingFeatures(): readonly IMotionFeatureCase[] {
   return [
     {
-      name: "juggling-fountain-4",
+      name: "juggling-two-balls-31",
       performers: [{ subject: "a", body: "m-average" }],
-      props: [ball("ballRight", 0.25), ball("ballLeft", -0.25)],
+      props: [ball("ballRight", -0.2), ball("ballLeft", 0.2)],
       composition: AutoMovieMotionHumanChain.subject("a")
         .play({
           name: "stand",
@@ -42,7 +42,7 @@ export function jugglingFeatures(): readonly IMotionFeatureCase[] {
           name: "juggle",
           template: AutoMovieMotionHumanJuggling.juggle,
           params: {
-            pattern: "4",
+            pattern: "31",
             height: 0.5,
             throws: 6,
             props: ["ballRight", "ballLeft"],
