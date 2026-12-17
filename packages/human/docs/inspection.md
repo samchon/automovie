@@ -24,7 +24,7 @@ Use the same prepared skin for the whole-body, face and dialogue views. Check th
 | `f1@tongue-matrix` | The tongue blade from the front and above at `jawOpen` 0.8 |
 | `f1@combined-matrix` | A smiling squat, open jaw with chin down, blink with head tilt and the same dialogue with one arm across the chest or overhead. The hand reaches for the opposite chest using the contact subject's palm fit. Follow each phrase at 24 fps within one camera. |
 | `f1@contact-matrix-before` and `f1@contact-matrix` | The original inspection views followed by all remaining whole-body views. Group findings by pose and region pair. Adjacent views of one placement share a cost key. |
-| `f-average@hair-matrix` and `m-average@hair-matrix` | Cuts, lengths, curls, hairlines, dyes, brow paint and a turning, blinking head on a figure generated from parameters alone |
+| `f-average@hair-matrix` and `m-average@hair-matrix` | Cuts, lengths, curls, hairlines, dyes, brows and a turning, blinking head on a figure generated from parameters alone |
 | `f-average@lash-matrix` and `m-average@lash-matrix` | Lash lengths, dyes and both representations through blinking, gaze and a turned head. Each still logs `human.lash.measure` with the attachment gap and the lid and globe crossings. |
 | `f-average@dressed` and `m-average@dressed` | The delivered skin, hair, brows, lashes and garment in the report's poses |
 

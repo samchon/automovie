@@ -60,7 +60,7 @@ import { humanCaptureSkinSpec } from "./humanCaptureSkinSpec";
  * marking each pose's crossing triangles and reporting its region pairs.
  * `f1@contact-matrix-before` draws the same poses without skin contact.
  * `f1@viseme-matrix` draws each viseme and a spoken phrase (#5092).
- * `f1@hair-matrix` compares scalp coverage, tints and brow paint on the same head.
+ * `f1@hair-matrix` compares scalp coverage, tints and brows on the same head.
  *
  * `f-average` and `m-average` are generated from parameters alone and draw
  * their delivered skin in `dressed`, `hair-matrix` and `lash-matrix`.

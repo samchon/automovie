@@ -1,7 +1,6 @@
 import type {
   AutoMovieHumanHairColor,
   IAutoMovieColor,
-  IAutoMovieEncodePng,
   IAutoMovieMaterial,
   IAutoMovieTextureReference,
 } from "@automovie/interface";
@@ -13,6 +12,7 @@ import { bakeHumanHairCard } from "../../../internal/hair-material/bakeHumanHair
 import { humanHairMaterial } from "../../../internal/hair-material/humanHairMaterial";
 import { humanHairTint } from "../../../internal/hair-material/humanHairTint";
 import type { IHumanHairMaterials } from "./IHumanHairMaterials";
+import { uploadHumanHairImage } from "./uploadHumanHairImage";
 
 /**
  * Borrow one immutable surface per requested colour, for cards or for shafts.
@@ -41,7 +41,7 @@ export function prepareHumanHairMaterials(): IHumanHairMaterials {
       (reference: IAutoMovieTextureReference): THREE.DataTexture => {
         let texture: THREE.DataTexture | undefined = textures.get(reference.asset);
         if (texture === undefined) {
-          texture = upload(reference.colorSpace === "srgb" ? baked.color : baked.normal);
+          texture = uploadHumanHairImage(reference.colorSpace === "srgb" ? baked.color : baked.normal);
           textures.set(reference.asset, texture);
         }
         return texture;
@@ -101,17 +101,4 @@ export function prepareHumanHairMaterials(): IHumanHairMaterials {
         throw new AggregateError(failures, "Hair resource disposal failed.");
     },
   };
-}
-
-/** Widen one baked image to the RGBA texture a decoded model image becomes. */
-function upload(image: IAutoMovieEncodePng.IProps): THREE.DataTexture {
-  const { width, height, pixels }: IAutoMovieEncodePng.IProps = image;
-  const channels: number = pixels.length / (width * height);
-  const rgba: Uint8Array = new Uint8Array(4 * width * height).fill(255);
-  for (let i: number = 0; i < width * height; ++i)
-    for (let c: number = 0; c < channels; ++c)
-      rgba[4 * i + c] = pixels[channels * i + c]!;
-  const texture: THREE.DataTexture = new THREE.DataTexture(rgba, width, height);
-  texture.generateMipmaps = true;
-  return texture;
 }

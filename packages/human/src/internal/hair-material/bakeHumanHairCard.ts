@@ -1,4 +1,3 @@
-import { AutoMovieCoreMath } from "@automovie/core";
 import type {
   AutoMovieHumanHairColor,
   IAutoMovieColor,
@@ -9,6 +8,7 @@ import { HUMAN_HAIR_CARD } from "./HUMAN_HAIR_CARD";
 import { HUMAN_HAIR_MIXTURES } from "./HUMAN_HAIR_MIXTURES";
 import type { IHumanCardStrand } from "./IHumanCardStrand";
 import type { IHumanHairMixture } from "./IHumanHairMixture";
+import { encodeLinearChannel } from "./encodeLinearChannel";
 import { humanHairTint } from "./humanHairTint";
 import { listHumanCardStrands } from "./listHumanCardStrands";
 import { shareHumanWhiteHair } from "./shareHumanWhiteHair";
@@ -116,7 +116,7 @@ export function bakeHumanHairCard(
       paint[4 * pixel + 3] = byte(sum[0]! / (ACROSS * ALONG));
       if (!(sum[1]! > 0)) continue;
       for (let c: number = 0; c < 3; ++c)
-        paint[4 * pixel + c] = byte(encode(sum[2 + c]! / sum[1]!));
+        paint[4 * pixel + c] = byte(encodeLinearChannel(sum[2 + c]! / sum[1]!));
       const size: number = Math.hypot(sum[5]!, sum[6]!, sum[7]!);
       normal[3 * pixel] = byte(0.5 + 0.5 * sum[5]! / size);
       normal[3 * pixel + 1] = byte(0.5 + 0.5 * sum[6]! / size);
@@ -182,11 +182,4 @@ function clamp(value: number, most: number): number {
 
 function byte(value: number): number {
   return Math.round(255 * Math.min(1, Math.max(0, value)));
-}
-
-/** The sRGB transfer function of IEC 61966-2-1. */
-function encode(value: number): number {
-  return value <= 0.0031308
-    ? 12.92 * value
-    : 1.055 * AutoMovieCoreMath.pow(value, 1 / 2.4) - 0.055;
 }

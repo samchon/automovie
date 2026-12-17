@@ -1,8 +1,8 @@
 import type { IAutoMovieMesh } from "@automovie/interface";
 
-/** One side's lashes as a skinned mesh. */
-export interface IHumanLashPart {
-  /** Tubes on the body's palette, with one shape per body shape that moves them. */
+/** One side's brow or lashes as a skinned mesh. */
+export interface IHumanAttachmentPart {
+  /** Hair on the body's palette, with one shape per body shape that moves it. */
   readonly mesh: IAutoMovieMesh;
 
   /**

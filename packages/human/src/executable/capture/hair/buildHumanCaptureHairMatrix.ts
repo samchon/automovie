@@ -82,7 +82,8 @@ export function buildHumanCaptureHairMatrix(
       }
       root.visible = !grayCard;
       if (reference !== undefined) reference.visible = !!grayCard;
-      if (applied === undefined || applied[0] !== choice || applied[1] !== detail) {
+      const restyled: boolean = applied === undefined || applied[0] !== choice || applied[1] !== detail;
+      if (restyled) {
         const start: number = performance.now();
         appearance.apply(choice, detail);
         applied = [choice, detail];
@@ -94,13 +95,15 @@ export function buildHumanCaptureHairMatrix(
           milliseconds: performance.now() - start,
         }));
       }
-      if (placed !== action) {
+      const moved: boolean = placed !== action;
+      if (moved) {
         const sample: IAutoMovieMotionSample = samples.get(action)!;
         AutoMovieRenderSceneMotion.applyExpression(instance.model, sample.expression);
         instance.applyPose(sample.pose);
         root.updateMatrixWorld(true);
         placed = action;
       }
+      if (restyled || moved) appearance.update();
       place(aim, distance, view);
     },
     dispose: (): void => {

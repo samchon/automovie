@@ -95,15 +95,6 @@ export function deriveHumanBrowRidge(
   // two-millimetre tail diameter). Stop at the first unsupported section
   // or where the nominal lower edge would reach the orbital exclusion.
   const radius: number = 0.002 / 2;
-  // The maximum authored width factor of two permits a head radius
-  // equal to the whole nominal width. Do not round the cap across an
-  // absent wall or past the sagittal plane.
-  let cap: number = 0;
-  for (let index: number = 1; index * radius <= 0.009; ++index) {
-    const z: number = inner - index * radius;
-    if (z <= 0 || section(z) === undefined) break;
-    cap = index * radius;
-  }
   const samples: number = Math.floor((extent - outer) / radius);
   if (!Number.isSafeInteger(samples))
     throw new Error(side + " brow needs a finite sampled wall");
@@ -127,18 +118,13 @@ export function deriveHumanBrowRidge(
     (point: IHumanBrowAnchor): number => point.height,
   );
   const slopes: number[] = AutoMovieCorePchip64.slopes(xs, ys);
-  // The rounded head meets the measured medial station horizontally.
+  // The brow leaves the measured medial station horizontally.
   slopes[0] = 0;
   return {
     medial,
-    cap,
-    centre: pupil,
-    lateral,
     tail,
     height: new AutoMovieCorePchip64(xs, ys, slopes),
-    floor,
     front: centre.x,
-    triangles,
   };
 
   function required(z: number): IHumanBrowAnchor {

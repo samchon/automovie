@@ -22,9 +22,13 @@ test("one white card and one normal image serve the eight single colours and gra
     // A distant card covers fewer pixels than texels.
     assert.equal(image.minFilter, THREE.LinearMipmapLinearFilter);
     assert.equal(image.magFilter, THREE.LinearFilter);
-    assert.equal(image.generateMipmaps, true);
     assert.equal(image.premultiplyAlpha, false);
   }
+  // The cutout carries its own levels, so thin strands do not fade with
+  // distance. The relief has no cutoff to keep.
+  assert.equal(strands.generateMipmaps, false);
+  assert.ok(strands.mipmaps.length > 1);
+  assert.equal(relief.generateMipmaps, true);
   const versions: number[] = [strands.version, relief.version];
   let retired: number = 0;
   let released: number = 0;

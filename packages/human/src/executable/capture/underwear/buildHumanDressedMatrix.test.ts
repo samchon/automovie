@@ -1,6 +1,4 @@
-import { nclose } from "@automovie/config";
 import type {
-  IAutoMovieColor,
   IAutoMovieHumanAppearance,
   IAutoMovieHumanPreparedSkin,
   IAutoMovieMesh,
@@ -17,7 +15,6 @@ import { test } from "vitest";
 
 import type { IHumanLashDiagnostic } from "../../../internal/eyelashes/IHumanLashDiagnostic";
 import type { IHumanLashOutcome } from "../../../internal/eyelashes/IHumanLashOutcome";
-import { humanHairTint } from "../../../internal/hair-material/humanHairTint";
 import type { IHumanIrisPaint } from "../../../internal/skin-appearance/IHumanIrisPaint";
 import type { IHumanSkinPaint } from "../../../internal/skin-appearance/IHumanSkinPaint";
 import { prepareHumanGarmentTube } from "../../../internal/test/skin-rig/prepareHumanGarmentTube";
@@ -28,8 +25,6 @@ import { prepareHumanLashMount } from "../eyelashes/prepareHumanLashMount";
 import type { IHumanAppearanceChoice } from "../hair/IHumanAppearanceChoice";
 import type { IHumanAppearanceMount } from "../hair/IHumanAppearanceMount";
 import type { IHumanAppearanceProfile } from "../hair/IHumanAppearanceProfile";
-import type { IHumanBrowPainter } from "../hair-material/IHumanBrowPainter";
-import { prepareHumanBrowPaint } from "../hair-material/prepareHumanBrowPaint";
 import type { IHumanSkinPainter } from "../skin-appearance/IHumanSkinPainter";
 import { prepareHumanSkinPaint } from "../skin-appearance/prepareHumanSkinPaint";
 import type { IHumanVisemeScene } from "../viseme/IHumanVisemeScene";
@@ -71,16 +66,13 @@ interface ITemplateState {
   readonly roughness: number;
 }
 
-/** Body vertex the synthetic brow covers completely. */
-const BROW: number = 0;
-
 const HAIR: number = 0x3b2a20;
 
 const PIECES: readonly string[] = ["underwear.bra", "underwear.boxerBriefs"];
 
 const PROFILE: IHumanAppearanceProfile = {
   hair: { cuts: 0, bytes: 0, guides: 0, atlasBytes: 0, coverageBuilds: 0, materials: 0 },
-  brow: { margins: 0, ridges: 0, fields: 0, masks: 0 },
+  brow: { margins: 0, ridges: 0, strips: 0 },
 };
 
 let garmentTube: IAutoMovieHumanPreparedSkin | undefined;
@@ -93,7 +85,7 @@ function wearer(): IAutoMovieHumanPreparedSkin {
 
 /**
  * A prepared wearer with unit linear RGB factors on its body and one globe on
- * the right eye, so the skin, iris and brow painters have buffers to write.
+ * the right eye, so the skin and iris painters have buffers to write.
  */
 function figure(tube: IAutoMovieHumanPreparedSkin): IFigure {
   const count: number = tube.bodyMesh.positions.length / 3;
@@ -189,15 +181,16 @@ function blank(): IRecord {
   return { mounted: [], updates: [], disposed: [] };
 }
 
-/** Every placement refits the garment, then poses the lashes, both while hidden. */
+/** Every placement refits the garment, then poses the brows and lashes, all while hidden. */
 function placements(count: number): [string, boolean][] {
-  return Array.from({ length: count }, (): [string, boolean][] => [["garment", true], ["lashes", true]]).flat();
+  return Array.from({ length: count }, (): [string, boolean][] =>
+    [["garment", true], ["appearance", true], ["lashes", true]]).flat();
 }
 
 /**
- * The actual skin and garment layers, recorded, with brows painted by the
- * actual brow layer, a box standing in for the scalp hair and an empty mesh
- * per side standing in for the lashes, which need lid margins the tube lacks.
+ * The actual skin and garment layers, recorded, with a box standing in for the
+ * scalp hair and brows and an empty mesh per side for the lashes, which need
+ * lid margins the tube lacks.
  */
 function mounts(record: IRecord, root: THREE.Object3D): IHumanDressedMounts {
   return {
@@ -216,12 +209,10 @@ function mounts(record: IRecord, root: THREE.Object3D): IHumanDressedMounts {
       };
     },
     appearance: (
-      prepared: Parameters<IHumanDressedMounts["appearance"]>[0],
+      _: Parameters<IHumanDressedMounts["appearance"]>[0],
       instance: IAutoMovieRenderModelInstance,
-      readSource: Parameters<IHumanDressedMounts["appearance"]>[2],
     ): IHumanAppearanceMount => {
       record.mounted.push("appearance");
-      const brow: IHumanBrowPainter = prepareHumanBrowPaint(instance, prepared, readSource);
       const hair: THREE.Mesh<THREE.BoxGeometry, THREE.MeshPhysicalMaterial> = new THREE.Mesh(
         new THREE.BoxGeometry(0.16, 0.02, 0.14), new THREE.MeshPhysicalMaterial({ color: HAIR }),
       );
@@ -230,11 +221,10 @@ function mounts(record: IRecord, root: THREE.Object3D): IHumanDressedMounts {
       return {
         apply(choice: IHumanAppearanceChoice | undefined): void {
           record.choice = choice;
-          brow.apply([{
-            bodyMesh: prepared.bodyMesh, side: "left", color: "black",
-            vertices: Uint32Array.of(BROW), coverage: Float32Array.of(1),
-          }]);
           instance.model.bones.get("head")!.add(hair);
+        },
+        update(): void {
+          record.updates.push(["appearance", !root.visible]);
         },
         profile: PROFILE,
         dispose(): void {
@@ -242,7 +232,6 @@ function mounts(record: IRecord, root: THREE.Object3D): IHumanDressedMounts {
           hair.removeFromParent();
           hair.geometry.dispose();
           hair.material.dispose();
-          brow.dispose();
         },
       };
     },
@@ -302,7 +291,7 @@ function mounts(record: IRecord, root: THREE.Object3D): IHumanDressedMounts {
   };
 }
 
-test("dressing composes pigment, brows, hair and lashes in order, keeps each layer's material and releases them before the instance", async (): Promise<void> => {
+test("dressing composes pigment, hair, brows and lashes in order, keeps each layer's material and releases them before the instance", async (): Promise<void> => {
   const subject: IFigure = figure(wearer());
   const { instance, root }: IFigure = subject;
   const record: IRecord = blank();
@@ -339,23 +328,6 @@ test("dressing composes pigment, brows, hair and lashes in order, keeps each lay
     const iris: IHumanIrisPaint | undefined = paint.eyes.find((eye: IHumanIrisPaint): boolean => eye.name === "eye.globe");
     assert.ok(iris !== undefined);
     assert.deepEqual(Array.from(colors(instance.model.parts.get("eye.globe")).array), Array.from(iris.factors));
-
-    // A full brow divides its tint by the painted base, so every drawn copy
-    // shows the tint exactly only when pigment was applied first.
-    const tint: IAutoMovieColor = humanHairTint("black");
-    let copies: number = 0;
-    for (const mesh of surfaces(instance)) {
-      const source: Int32Array | undefined = mesh.geometry.userData.automovieSourceVertices;
-      const slot: number = source === undefined ? BROW : source.indexOf(BROW);
-      if (slot < 0) continue;
-      ++copies;
-      const factor: THREE.BufferAttribute = colors(mesh);
-      // One binary32 rounding of a factor below two.
-      assert.ok(nclose(material.color.r * factor.getX(slot), tint.r, 2.4e-7));
-      assert.ok(nclose(material.color.g * factor.getY(slot), tint.g, 2.4e-7));
-      assert.ok(nclose(material.color.b * factor.getZ(slot), tint.b, 2.4e-7));
-    }
-    assert.ok(copies > 0);
 
     // The figure appears only after the first refit and lash pose, with every layer's own surface.
     await matrix.seek(0);
@@ -467,6 +439,7 @@ function failing(stage: "garment" | "appearance" | "lashes", record: IRecord, ro
       ...layers,
       appearance: (): IHumanAppearanceMount => ({
         apply(): void { throw new RangeError("refused look"); },
+        update(): void {},
         profile: PROFILE,
         dispose(): void { record.disposed.push("appearance"); },
       }),

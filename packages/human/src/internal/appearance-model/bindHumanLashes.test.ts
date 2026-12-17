@@ -9,8 +9,8 @@ import type { IHumanLashRow } from "../eyelashes/IHumanLashRow";
 import type { IHumanLashSet } from "../eyelashes/IHumanLashSet";
 import type { IHumanLashShafts } from "../eyelashes/IHumanLashShafts";
 import { sampleHumanLashShafts } from "../eyelashes/sampleHumanLashShafts";
+import type { IHumanAttachmentPart } from "./IHumanAttachmentPart";
 import { bindHumanLashes } from "./bindHumanLashes";
-import type { IHumanLashPart } from "./IHumanLashPart";
 
 /**
  * A straight upper margin a metre up, as tall as a person's eye: four ciliary
@@ -96,7 +96,7 @@ function at(field: ArrayLike<number>, index: number): AutoMovieVector3Tuple {
 }
 
 /** Positions of the part with one shape at full weight. */
-function posed(part: IHumanLashPart, target: IAutoMovieMeshMorphTarget): number[] {
+function posed(part: IHumanAttachmentPart,target: IAutoMovieMeshMorphTarget): number[] {
   const result: number[] = [...part.mesh.positions];
   const rows: ArrayLike<number> | null = target.indices ?? null;
   for (let row: number = 0; row < target.positions.length; ++row) {
@@ -110,7 +110,7 @@ test("a shaft takes its root's edge-weighted joints from end to end", (): void =
   const weights: (readonly [number, number])[][] = rigid();
   weights[1] = [[0, 0.5], [3, 0.5]];
   weights[2] = [[3, 1]];
-  const { mesh, dropped }: IHumanLashPart = bindHumanLashes(body(weights), lashes());
+  const { mesh, dropped }: IHumanAttachmentPart = bindHumanLashes(body(weights), lashes());
   assert.equal(dropped, 0);
   assert.equal(mesh.skin!.method, "dual-quaternion");
   assert.equal(mesh.skin!.joints, JOINTS);
@@ -131,7 +131,7 @@ test("weight beyond the body's influence limit is measured and shared out", (): 
   const weights: (readonly [number, number])[][] = rigid();
   weights[1] = [[0, 0.4], [1, 0.3], [2, 0.2], [3, 0.1]];
   weights[2] = [[4, 0.4], [5, 0.3], [6, 0.2], [7, 0.1]];
-  const { mesh, dropped }: IHumanLashPart = bindHumanLashes(body(weights), lashes());
+  const { mesh, dropped }: IHumanAttachmentPart = bindHumanLashes(body(weights), lashes());
   // Three quarters of one row outweigh the other's greatest share, 0.1 = 0.25 x 0.4,
   // in all but its least: 0.3, 0.225, 0.15 and 0.1 remain.
   assert.ok(Math.abs(dropped - (1 - 0.775)) < 1e-12, `${dropped}`);
@@ -158,7 +158,7 @@ test("every point of a lash moves with its root, and only a still shape is left 
   }
   const driver: NonNullable<IAutoMovieMeshMorphTarget["driver"]> =
     { bone: "jaw", axis: "flexion", from: 0, to: 20 } as unknown as NonNullable<IAutoMovieMeshMorphTarget["driver"]>;
-  const part: IHumanLashPart = bindHumanLashes(body(rigid(), [
+  const part: IHumanAttachmentPart =bindHumanLashes(body(rigid(), [
     shape("still", (point) => point, null),
     shape("elsewhere", () => [0.5, 0, 0], [8]),
     shape("lateral", ([x, y, z]) => [x, y, z + 0.00025], null),

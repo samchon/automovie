@@ -51,9 +51,9 @@ const FOLDED: IAutoMoviePose = {
 };
 
 /**
- * Two brow tents with lid ports in front of a quarter-metre cranial box, all
- * weighted to a head joint behind the eyes. The box encloses the scalp ray
- * origin, so every hairline ray meets it before the tents. Its corners are
+ * Two rounded brow ridges with lid ports in front of a quarter-metre cranial
+ * box, all weighted to a head joint behind the eyes. The box encloses the scalp
+ * ray origin, so every hairline ray meets it before the ridges. Its corners are
  * binary fractions, exact in float32.
  *
  * @param revision The skin generation's current revision.
@@ -94,7 +94,8 @@ function figure(revision: () => string = (): string => "figure", fold: boolean =
       indices.push(loop[i]!, loop[(i + 1) % loop.length]!, port);
     for (let y: number = 13; y <= 32; ++y)
       for (let z: number = -10; z <= 10; ++z) {
-        const k: number = vertex(0, 20 - Math.abs(y - 22), y, centre + z);
+        // A 20 mm radius at the crest, which flat brow strips can clear.
+        const k: number = vertex(0, 20 - (y - 22) * (y - 22) / 40, y, centre + z);
         if (y !== 13 && z !== -10) indices.push(k - 22, k - 1, k, k - 22, k, k - 21);
       }
   }
@@ -169,6 +170,14 @@ function drawn(head: THREE.Object3D): THREE.Mesh<THREE.BufferGeometry, THREE.Mes
   const mesh: THREE.Object3D | undefined = head.children[0];
   assert.ok(mesh instanceof THREE.Mesh && mesh.material instanceof THREE.MeshPhysicalMaterial);
   return mesh as THREE.Mesh<THREE.BufferGeometry, THREE.MeshPhysicalMaterial>;
+}
+
+/** The drawn brows, left first. */
+function brows(instance: IAutoMovieRenderModelInstance): THREE.Mesh<THREE.BufferGeometry, THREE.MeshPhysicalMaterial>[] {
+  return instance.model.object.children.filter(
+    (child: THREE.Object3D): child is THREE.Mesh<THREE.BufferGeometry, THREE.MeshPhysicalMaterial> =>
+      child instanceof THREE.Mesh && child.name.startsWith("brows."),
+  );
 }
 
 /** Roots of every full cut. */
@@ -291,25 +300,42 @@ test("hair draws skip unchanged brow binding and brow edits preserve the mounted
     const version: number = color.version;
     const mesh: THREE.Mesh = drawn(head);
     const original: THREE.Material | THREE.Material[] = mesh.material;
+    const [left, right]: ReturnType<typeof brows> = brows(instance);
+    assert.deepEqual([left!.name, right!.name], ["brows.left", "brows.right"]);
+    const strips: THREE.BufferGeometry = left!.geometry;
+    const brown: THREE.MeshPhysicalMaterial = left!.material;
     checks = 0;
     hair.color = "red";
     mount.apply({ hair, browPair });
     hair.length = 24;
     mount.apply({ hair, browPair });
     assert.equal(checks, 2);
-    assert.equal(color.version, version);
     assert.notEqual(mesh.material, original);
+    assert.equal(left!.material, brown);
     const geometry: THREE.BufferGeometry = mesh.geometry;
+    const other: THREE.MeshPhysicalMaterial = right!.material;
     browPair.left.color = "red";
     mount.apply({ hair, browPair });
-    assert.ok(color.version > version);
+    // A dye paints that side a new image on the same strips.
+    assert.deepEqual(brows(instance), [left, right]);
+    assert.equal(left!.geometry, strips);
+    assert.notEqual(left!.material, brown);
+    assert.equal(right!.material, other);
     assert.equal(mesh.geometry, geometry);
     assert.equal(mount.profile.hair.cuts, 2);
-    assert.deepEqual({ ...mount.profile.brow }, { margins: 1, ridges: 2, fields: 2, masks: 2 });
+    assert.deepEqual({ ...mount.profile.brow }, { margins: 1, ridges: 2, strips: 2 });
     browPair.right.density = 0.5;
     browPair.left.thickness = 1.2;
     mount.apply({ hair, browPair });
-    assert.deepEqual({ ...mount.profile.brow }, { margins: 1, ridges: 2, fields: 3, masks: 4 });
+    assert.deepEqual({ ...mount.profile.brow }, { margins: 1, ridges: 2, strips: 3 });
+    assert.equal(left!.parent, null);
+    assert.notEqual(right!.material, other);
+    assert.equal(brows(instance).length, 2);
+    browPair.left.density = 0;
+    mount.apply({ hair, browPair });
+    assert.deepEqual(brows(instance), [right]);
+    // The skin's own colours are never touched.
+    assert.equal(color.version, version);
   } finally {
     mount.dispose();
     instance.dispose();
@@ -317,15 +343,52 @@ test("hair draws skip unchanged brow binding and brow edits preserve the mounted
   }
 });
 
+test("brows appear once posed and follow a turned head", (): void => {
+  const subject: IFigure = figure();
+  const { skin, template, instance, root, head, body }: IFigure = subject;
+  try {
+    const mount: IHumanAppearanceMount = prepareHumanAppearanceMount(skin, instance);
+    mount.apply({ browPair: { left: { color: "brown" }, right: { color: "brown" } } });
+    const shown: ReturnType<typeof brows> = brows(instance);
+    assert.equal(shown.length, 2);
+    assert.ok(shown.every((mesh: THREE.Mesh): boolean => !mesh.visible));
+    mount.update();
+    assert.ok(shown.every((mesh: THREE.Mesh): boolean => mesh.visible));
+    const rest: Float32Array[] = shown.map(
+      (mesh: THREE.Mesh): Float32Array => Float32Array.from(mesh.geometry.getAttribute("position").array),
+    );
+    const before: THREE.Matrix4 = head.matrixWorld.clone();
+    turn(subject, 0.3, 0.6, -0.2);
+    mount.update();
+    root.updateMatrixWorld(true);
+    // The head carries its skin rigidly, so it carries the brows likewise.
+    const moved: THREE.Matrix4 = head.matrixWorld.clone().multiply(before.invert()).multiply(body.matrixWorld);
+    const point: THREE.Vector3 = new THREE.Vector3();
+    const expected: THREE.Vector3 = new THREE.Vector3();
+    shown.forEach((mesh: THREE.Mesh, index: number): void => {
+      const positions: THREE.BufferAttribute | THREE.InterleavedBufferAttribute = mesh.geometry.getAttribute("position");
+      for (let i: number = 0; i < positions.count; ++i) {
+        mesh.localToWorld(point.fromBufferAttribute(positions, i));
+        expected.fromArray(rest[index]!, 3 * i).applyMatrix4(moved);
+        // Float32 corners near a quarter metre round below 0.1 micrometre.
+        assert.ok(point.distanceTo(expected) < 1e-6);
+      }
+    });
+    mount.dispose();
+    assert.equal(brows(instance).length, 0);
+    assert.throws((): void => mount.update(), /disposed/u);
+  } finally {
+    instance.dispose();
+    template.dispose();
+  }
+});
+
 test("an appearance edit is refused or applied whole, by one mount per live instance", (): void => {
   let revision: string = "figure";
-  const { skin, template, instance, head, body }: IFigure = figure((): string => revision);
+  const { skin, template, instance, head }: IFigure = figure((): string => revision);
   try {
     const mount: IHumanAppearanceMount = prepareHumanAppearanceMount(skin, instance);
     assert.throws((): IHumanAppearanceMount => prepareHumanAppearanceMount(skin, instance), /already carries/u);
-    const colors: THREE.BufferAttribute | THREE.InterleavedBufferAttribute = body.geometry.getAttribute("color");
-    assert.ok(colors instanceof THREE.BufferAttribute);
-    const original: THREE.TypedArray = colors.array;
     assert.throws((): void => mount.apply({
       hair: { style: "bob", length: 1600, curl: "VI", hairline: "triangular", color: "red" },
       browPair: { left: { color: "red", thickness: 3 }, right: { color: "red", density: NaN } },
@@ -341,35 +404,33 @@ test("an appearance edit is refused or applied whole, by one mount per live inst
       return true;
     });
     assert.equal(mount.profile.hair.cuts, 0);
-    assert.deepEqual({ ...mount.profile.brow }, { margins: 0, ridges: 0, fields: 0, masks: 0 });
+    assert.deepEqual({ ...mount.profile.brow }, { margins: 0, ridges: 0, strips: 0 });
     assert.equal(head.children.length, 0);
-    assert.equal(colors.array, original);
 
-    // A mannequin surface without colour factors refuses visible brows.
-    // The new cut is staged but neither it nor any paint is shown.
+    // A head without its globes cannot place brows. The new cut is staged but
+    // neither it nor any brow is shown.
     mount.apply({ hair: crop });
     const shown: THREE.Mesh<THREE.BufferGeometry, THREE.MeshPhysicalMaterial> = drawn(head);
     const geometry: THREE.BufferGeometry = shown.geometry;
-    const skinSurface: THREE.Material | THREE.Material[] = body.material;
-    assert.ok(skinSurface instanceof THREE.MeshStandardMaterial);
-    skinSurface.vertexColors = false;
+    const eyes: IAutoMovieHumanPreparedSkinEye[] = skin.eyeMeshes as IAutoMovieHumanPreparedSkinEye[];
+    const globes: IAutoMovieHumanPreparedSkinEye[] = eyes.splice(0);
     const look: IHumanAppearanceChoice = HUMAN_APPEARANCE_LOOKS.find(
       (entry: (typeof HUMAN_APPEARANCE_LOOKS)[number]): boolean => entry.name === "black short",
     )!.choice;
-    assert.throws((): void => mount.apply(look), /linear RGB/u);
+    assert.throws((): void => mount.apply(look), /globe/u);
     assert.equal(drawn(head), shown);
     assert.equal(shown.geometry, geometry);
-    assert.equal(colors.array, original);
+    assert.equal(brows(instance).length, 0);
     assert.equal(mount.profile.hair.cuts, 2);
-    skinSurface.vertexColors = true;
+    eyes.push(...globes);
     mount.apply(look);
     assert.equal(mount.profile.hair.cuts, 2);
     assert.notEqual(shown.geometry, geometry);
-    assert.notEqual(colors.array, original);
-    assert.deepEqual({ ...mount.profile.brow }, { margins: 1, ridges: 2, fields: 2, masks: 2 });
+    assert.equal(brows(instance).length, 2);
+    assert.deepEqual({ ...mount.profile.brow }, { margins: 1, ridges: 2, strips: 2 });
 
     mount.dispose();
-    assert.equal(colors.array, original);
+    assert.equal(brows(instance).length, 0);
     assert.equal(head.children.length, 0);
     assert.throws((): void => mount.apply(undefined), /disposed/u);
     const next: IHumanAppearanceMount = prepareHumanAppearanceMount(skin, instance);

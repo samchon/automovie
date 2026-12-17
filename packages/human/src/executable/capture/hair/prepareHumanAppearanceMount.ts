@@ -10,27 +10,26 @@ import * as THREE from "three";
 import type { IHumanBrowProfile } from "../../../internal/brow-appearance/IHumanBrowProfile";
 import { prepareHumanBrowAppearance } from "../../../internal/brow-appearance/prepareHumanBrowAppearance";
 import { listHumanScalpHairRefusals } from "../../../internal/scalp-hair";
-import { readPreparedMeshBuffers } from "../../../internal/skin-rig/archive/readPreparedMeshBuffers";
-import type { IHumanBrowPainter } from "../hair-material/IHumanBrowPainter";
-import { prepareHumanBrowPaint } from "../hair-material/prepareHumanBrowPaint";
+import type { IHumanDrawnSkin } from "../IHumanDrawnSkin";
 import { prepareHumanDrawSource } from "../prepareHumanDrawSource";
+import { prepareHumanDrawnSkin } from "../prepareHumanDrawnSkin";
 import type { IHumanAppearanceChoice } from "./IHumanAppearanceChoice";
 import type { IHumanAppearanceMount } from "./IHumanAppearanceMount";
+import type { IHumanBrowMount } from "./IHumanBrowMount";
 import type { IHumanHairDraw } from "./IHumanHairDraw";
 import type { IHumanHairMount } from "./IHumanHairMount";
+import { prepareHumanBrowMount } from "./prepareHumanBrowMount";
 import { prepareHumanHairMount } from "./prepareHumanHairMount";
 
 /**
- * Mount scalp hair and brow paint on one rendered instance of one prepared skin.
+ * Mount scalp hair and brows on one rendered instance of one prepared skin.
  *
  * Register the hair with the head's own inverse bind and the body's bind
  * matrix, so a head-weighted scalp vertex and its hair agree in every pose,
- * including the pose at mounting. Brows paint the drawn skin's vertex colour
- * factors, which the template shares with its siblings: draw from a private
- * template with one live instance, as the capture hosts do. One mount may hold
- * an instance at a time. A later change of the instance's rest shape retires
- * the mount, because its guides and brow fields sample the prepared rest
- * skin; contact, which copies the pieces it writes, does not.
+ * including the pose at mounting. Brows read the drawn skin at each `update`.
+ * One mount may hold an instance at a time. A later change of the instance's
+ * rest shape retires the mount, because its guides and brow strips sample the
+ * prepared rest skin; contact, which copies the pieces it writes, does not.
  *
  * @param skin Immutable prepared rest skin the instance was built from.
  * @param instance Live instance whose body part is skinned to a head bone.
@@ -64,17 +63,12 @@ export function prepareHumanAppearanceMount(
   if (instance.shapeRevision !== 0)
     throw new Error("Appearance requires the instance's prepared rest shape.");
   const bodyMesh: IAutoMovieMesh = skin.bodyMesh;
-  const count: number =
-    (readPreparedMeshBuffers(bodyMesh)?.positions ??
-      bodyMesh.positions).length /
-      3;
-  const geometry: THREE.BufferGeometry = body.geometry;
-  const rows: unknown = readSource(geometry);
-  const drawn: number = geometry.getAttribute("position").count;
-  if (rows === undefined ? drawn !== count :
-      !(rows instanceof Int32Array) || rows.length !== drawn ||
-      rows.some((row: number): boolean => !(row >= 0 && row < count)))
-    throw new Error("The drawn body does not match the prepared skin.");
+  const drawn: IHumanDrawnSkin = prepareHumanDrawnSkin(
+    skin,
+    instance,
+    readSource,
+    "brow",
+  );
 
   // Skinning draws boneWorld · inverseBind · bindMatrix · v for a vertex
   // weighted to one bone. As a child of that bone, hair in the body's
@@ -87,21 +81,17 @@ export function prepareHumanAppearanceMount(
     head,
     inverse.clone().multiply(bind),
   );
-  const brow: IHumanBrowProfile = {
-    margins: 0,
-    ridges: 0,
-    fields: 0,
-    masks: 0,
-  };
-  const brows: ReturnType<typeof prepareHumanBrowAppearance> = prepareHumanBrowAppearance(
+  const brow: IHumanBrowProfile = { margins: 0, ridges: 0, strips: 0 };
+  const readBrows: ReturnType<typeof prepareHumanBrowAppearance> = prepareHumanBrowAppearance(
     skin,
     brow,
   );
-  const painter: IHumanBrowPainter = prepareHumanBrowPaint(
-    instance,
-    skin,
-    readSource,
-  );
+  const pose: THREE.Matrix4 = new THREE.Matrix4();
+  const brows: IHumanBrowMount = prepareHumanBrowMount(instance, drawn, (): THREE.Quaternion => {
+    // The skin under a brow moves with the head, in the body's own frame.
+    pose.copy(body.matrixWorld).invert().multiply(head.matrixWorld).multiply(inverse).multiply(bind);
+    return new THREE.Quaternion().setFromRotationMatrix(pose);
+  });
   let shownHair: IAutoMovieHumanScalpHair | undefined;
   let shownSeed: number = 0;
   let shownBrows: IHumanAppearanceChoice["browPair"];
@@ -162,19 +152,23 @@ export function prepareHumanAppearanceMount(
           "Unsupported appearance: " + findings.join(" "),
         );
       // Stage everything that can fail before the first visible change.
-      // The painter validates the complete pair before writing colours.
       const seed: number = choice?.skin?.seed ?? 0;
       const changed: boolean = scalp === undefined ? shownHair !== undefined :
         shownHair === undefined || seed !== shownSeed || scalp.style !== shownHair.style || scalp.length !== shownHair.length ||
         scalp.curl !== shownHair.curl || scalp.hairline !== shownHair.hairline || scalp.color !== shownHair.color;
       const draw: IHumanHairDraw | null | undefined = changed ? hair.stage(scalp, seed) : undefined;
-      if (next?.left !== shownBrows?.left || next?.right !== shownBrows?.right)
-        painter.apply(brows(next));
+      if (next?.left !== shownBrows?.left || next?.right !== shownBrows?.right ||
+          (next !== undefined && seed !== shownSeed))
+        brows.apply(readBrows(next), seed);
       if (draw !== undefined) hair.show(draw);
       hair.detail(distance);
       shownHair = scalp;
       shownSeed = seed;
       shownBrows = next;
+    },
+    update(): void {
+      check();
+      brows.update();
     },
     profile: { hair: hair.profile, brow },
     dispose(): void {
@@ -182,7 +176,7 @@ export function prepareHumanAppearanceMount(
       disposed = true;
       const failures: unknown[] = [];
       try { hair.dispose(); } catch (error) { failures.push(error); }
-      try { painter.dispose(); } catch (error) { failures.push(error); }
+      try { brows.dispose(); } catch (error) { failures.push(error); }
       delete data[MOUNTED];
       if (failures.length !== 0)
         throw new AggregateError(failures, "Appearance disposal failed.");

@@ -1,21 +1,36 @@
 # Eyelashes and brows
 
-Lashes are strand geometry, not cards: a thin tube per hair reads correctly from every direction, needs no opacity texture and costs a few thousand triangles per eye. Brows are, for now, colour painted into the skin's texture; strand brows come later. Both are placed by rule from the generated eye, so they follow any lid or brow ridge the body generator makes. The rules relay [anatomy/hair.md](../anatomy/hair.md).
+Both are placed on the prepared skin and move with it. Lashes are one thin tube per hair, which reads correctly from every direction. Brow hairs are drawn into an image on a few thin strips that lie over the skin.
+
+Delivered models bind both to the body's own joints and shapes (`bindHumanAttachment`), so a blink or a raised brow reaches skin and hair through the same weights.
 
 ## Lashes
 
-`AutoMovieHumanEyelash` roots the lashes on the anterior lid surface just outside the anterior edge of `AutoMovieHumanEyelid`, in three staggered rows on the upper lid and two on the lower: 150 upper lashes from 16 to 98 percent of the lid from the medial canthus and 45 lower ones from 30 to 94 percent. The upper count lies in the measured 90 to 160; the lower count is below the measured 75 to 80 so the fine lower lashes do not read as a fence at render scale.
+`prepareHumanEyelashes` recovers both lid margins of each eye and roots one row of lashes along each. `HUMAN_LASH_LAW` holds the numbers with their sources:
 
-The input `length` is the longest upper lash. Length peaks about 60 percent along the lid and falls to half medially; lower lashes are 30 percent of the upper. Every lash curves from the bulb: upper lashes leave slightly below the line of sight and turn up by about 78 degrees, lower lashes turn down by about 50, so the two never interlace. Lashes splay toward the nose and the temple along the lid, and groups of four to six pull their tips a third of the way together, as real lashes clump. Tubes taper from 0.11 mm to 0.016 mm.
+- 6.84 upper and 3.01 lower lashes per millimetre, sparser at the corners.
+- The authored `length` is the longest upper lash. The lower row's longest is 0.7 of it.
+- Each shaft leaves the lid at its lift angle, curls most at the root and thins from its middle to the tip.
+
+Lift, curl, fan, diameter and the length profile are estimates from inspection.
+
+`prepareHumanLashMesh` also draws ribbons, a lighter form for capture comparisons.
 
 ## Brows
 
-`AutoMovieHumanEyebrowPlacement` lays the brow out in the face plane from the eye's canthi. The middle line passes at the upper-margin heights of Park 2017 (26.4, 31.0, 28.4 and 21.6 mm above the medial canthus at the medial canthus, lateral limbus, lateral canthus and lateral end) less half the width there. The brow runs from 1 mm medial of the medial canthus to 9 mm beyond the lateral canthus, and its width swells from 3.5 mm at the rounded medial start to 9 mm above the medial canthus and falls through 6.5 mm at the peak to 2 mm at the tail.
+The brow follows CharBaby's strip brows (MIT). Each ported function names its source.
 
-`AutoMovieHumanEyebrowTone` paints it, as the brow's hair colour with a coverage, into an image over the head skin's chart layout, which the skin material lays over its own colour where it covers (a `replace` overlay); no hair geometry is made. A skin point's place in the face plane gives its position along the brow and across it; its coverage is the input `density` (0.85 when omitted) times the brow's density laws: fading in over the head's first fifth, rising to a third of the length, thinning toward the tail and fading over the last tenth, with a noisy border so the brow is not a stencil. The input `thickness` scales the width (1 when omitted). Only skin in front of the eye's globe centre and facing forward is painted. The image's texels are 0.2 mm of the chart layout.
+1. `deriveHumanBrowRidge` measures the brow ridge above each eye from the medial canthus to the tail.
+2. `layoutHumanBrowStrips` lays six overlapping strips along it. Their height falls from 9 mm at the medial end to 2 mm at the tail, times the authored `thickness`.
+3. `bindHumanBrowStrips` projects them onto the foremost skin, 0.10 to 0.38 mm above it.
+4. `clearHumanBrowStrips` lifts them until no strip cuts the skin at rest or in five full expressions. It refuses a face that would need more than 1 mm.
+5. `bakeHumanBrowHair` draws up to 352 hairs on each strip. They stand up near the nose and lie along the arch farther out.
+
+`density` decides how many hairs are drawn, and how thick and opaque they are. Gray brows mix white hairs in the same share as gray scalp hair.
+
+The image is cut out at half opacity. `applyCoverageMipmaps` in `@automovie/render` keeps the cut-out share equal at every distance, so brows do not thin out in wide shots.
 
 ## Limits
 
-- Heights come from young Korean women; brows do not respond to sex, age or the femininity control.
-- Lashes take only the input colour and length; brows take colour, thickness and density. There is no grey input.
-- A brow has no hair direction or relief: it is colour only.
+- The brow widths come from young Korean women. Brows do not respond to sex, age or the femininity control.
+- The source fits a brow to a photo. Without one, every brow uses the source's example depth and scatter, so brows differ in shape and density but not in how unruly they are.

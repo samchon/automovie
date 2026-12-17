@@ -22,12 +22,11 @@ import { buildHumanUnderwearMatrix } from "./buildHumanUnderwearMatrix";
  * Draw a commissioned appearance in the inspection’s opaque sports set.
  * Only the unparameterized inspection uses the pigment, crop and lash fixtures.
  *
- * Each layer reads what the previous one wrote, so they mount in this order
- * on the private single-instance template: skin pigment and irises, hair and
- * brow paint over the painted skin, lashes, then the garment. After every
- * placement the garment inspection refits the garment, the lashes are reposed
- * on the drawn lids, and the garment is verified before the figure shows; a
- * failed update leaves it hidden. Disposal runs in reverse. A failure while
+ * The layers mount in this order on the private single-instance template: skin
+ * pigment and irises, scalp hair and brows, lashes, then the garment. After
+ * every placement the garment inspection refits the garment, the brows and
+ * lashes are reposed on the drawn skin, and the garment is verified before the
+ * figure shows; a failed update leaves it hidden. Disposal runs in reverse. A failure while
  * dressing releases the layers already mounted and leaves the figure hidden.
  * The caller still disposes the instance.
  */
@@ -116,6 +115,7 @@ export function buildHumanDressedMatrix(
       return {
         update(): void {
           fitted.update();
+          appearance.update();
           lashes.update();
         },
         dispose(): void {
