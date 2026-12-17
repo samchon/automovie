@@ -12,6 +12,7 @@ import type {
 import { humanLoftAperturePhases } from "../../loft-sampling/loft-aperture/humanLoftAperturePhases";
 import { humanLoftApertureEvaluate } from "../../loft-sampling/loft-aperture/humanLoftApertureEvaluate";
 import { humanEyeGlobeAnterior } from "../eye-globe/humanEyeGlobeAnterior";
+import { humanEyeGlobeDerive } from "../eye-globe/humanEyeGlobeDerive";
 import { humanEyeGlobeDimensions } from "../eye-globe/humanEyeGlobeDimensions";
 import { HUMAN_EYELID_SAMPLES } from "./HUMAN_EYELID_SAMPLES";
 import { humanEyelidPrepareSmoothstep } from "./humanEyelidPrepareSmoothstep";
@@ -23,9 +24,10 @@ export function evaluateHumanEyelid(
   aperture: IAutoMovieHumanLoftAperture,
   eye: IAutoMovieHumanEyeSeat,
   fitted: boolean,
+  multiple: number = 1,
 ): Omit<IAutoMovieHumanEyelid.IColumns, "reaches"> {
   const globe: IAutoMovieHumanEyelid.IGlobe = humanEyelidSeat(aperture, eye);
-  const phases: number[] = humanLoftAperturePhases(HUMAN_EYELID_SAMPLES, fitted ? aperture.landmarkPhases : undefined);
+  const phases: number[] = humanLoftAperturePhases(HUMAN_EYELID_SAMPLES, fitted ? aperture.landmarkPhases : undefined, multiple);
   const count: number = phases.length;
   const tangentAt: AutoMovieVector3Tuple[] = [];
   const raw: AutoMovieVector3Tuple[] = phases.map(
@@ -107,6 +109,7 @@ export function evaluateHumanEyelid(
     height(first) > height(second) ? first : second,
   );
   const smooth = AutoMovieCoreEnvelope.prepareSmooth();
+  const geometry = humanEyeGlobeDerive();
   const radial: number = humanEyeGlobeDimensions.radial;
   const taper = humanEyelidPrepareSmoothstep(0, humanEyelidRule.taper, smooth);
   const globeBlend = humanEyelidPrepareSmoothstep(
@@ -140,7 +143,7 @@ export function evaluateHumanEyelid(
       // calibrated depth beyond its silhouette, never inside it.
       const rho: number = Math.hypot(plane[i]![0], plane[i]![1]);
       const depth: number = AutoMovieCoreSolidVector.dot(AutoMovieCoreSolidVector.sub(p, globe.centre), globe.forward);
-      const globeDepth: number | null = humanEyeGlobeAnterior(rho);
+      const globeDepth: number | null = humanEyeGlobeAnterior(rho, geometry);
       let placed: number = depth;
       if (globeDepth !== null) {
         const surface: number = globeDepth + humanEyelidRule.gap;

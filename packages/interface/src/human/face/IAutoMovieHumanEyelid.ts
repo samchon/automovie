@@ -1,3 +1,4 @@
+import type { IAutoMovieConstruction } from "../../construction/assembly/IAutoMovieConstruction";
 import type { AutoMovieVector3Tuple } from "../../geometry/primitive/AutoMovieVector3Tuple";
 
 /**
@@ -6,6 +7,30 @@ import type { AutoMovieVector3Tuple } from "../../geometry/primitive/AutoMovieVe
  * remain with AutoMovieHumanEyelid in Human.
  */
 export namespace IAutoMovieHumanEyelid {
+  /** Whole body with its own calibrated head and the same neck seam. */
+  export interface IBodyOpenings {
+    /** Complete tree for realization with the original body's sources. */
+    construction: IAutoMovieConstruction;
+
+    /** Head boundary information for closing the realized body mesh. */
+    openings: IOpenings;
+  }
+
+  /** A pair of orbital cuts and the columns that close them after tessellation. */
+  export interface IOpenings {
+    /** Head tree on the same source definitions supplied at preparation. */
+    construction: IAutoMovieConstruction;
+
+    /** The original head wall whose chart owns both boundaries. */
+    face: string;
+
+    /** Opening centre height in the original calibration frame, mm. */
+    height: number;
+
+    /** Ordered as the trims in the construction. */
+    lids: IColumns[];
+  }
+
   /** Lid columns in ascending phase order, including prescribed aperture landmarks. */
   export type IColumns = Omit<ILid, "samples"> & {
     /** Use each column's own phase. Adjacent columns need not be equally spaced. */

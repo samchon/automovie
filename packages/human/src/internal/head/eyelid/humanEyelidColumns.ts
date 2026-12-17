@@ -14,8 +14,9 @@ import { humanEyelidRule } from "./humanEyelidRule";
 export function humanEyelidColumns(
   aperture: IAutoMovieHumanLoftAperture,
   eye: IAutoMovieHumanEyeSeat,
+  multiple: number = 1,
 ): IAutoMovieHumanEyelid.IColumns {
-  const lid = evaluateHumanEyelid(aperture, eye, true);
+  const lid = evaluateHumanEyelid(aperture, eye, true, multiple);
   const radius: number = humanEyeGlobeDimensions.radial + humanEyelidRule.clearance;
   const squared: number = radius ** 2;
   const offsets: AutoMovieVector3Tuple[] = [];

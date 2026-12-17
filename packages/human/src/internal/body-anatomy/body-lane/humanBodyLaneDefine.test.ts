@@ -5,6 +5,7 @@ import type { IAutoMovieConstructionRealization } from "@automovie/interface";
 import { test } from "vitest";
 
 import { AutoMovieHumanBodyLaw } from "../../../generation/anatomy/AutoMovieHumanBodyLaw";
+import { AutoMovieHumanHeadEyeMargin } from "../../../generation/head/eye/AutoMovieHumanHeadEyeMargin";
 import { HUMAN_CONSTRUCTION_VIEW_METRES } from "../../construction/construction-view/HUMAN_CONSTRUCTION_VIEW_METRES";
 import { F_AVERAGE } from "../../test/people/F_AVERAGE";
 import { M_AVERAGE } from "../../test/people/M_AVERAGE";
@@ -15,6 +16,15 @@ test("a rejected head attachment stays local to the edited body definition", ():
     AutoMovieHumanBodyLaw.define(M_AVERAGE.params);
   if (!defined.success) assert.fail(JSON.stringify(defined.errors));
   const { prepared, head, lane } = defined.value;
+  const orbital = AutoMovieHumanHeadEyeMargin.prepareBody(defined.value);
+  let node = orbital.construction.root;
+  while (node.type === "join") node = node.host;
+  assert.ok(node.type === "continue");
+  assert.equal(node.part, orbital.openings.construction.root);
+  assert.equal(orbital.openings.lids.length, 2);
+  assert.throws(() => AutoMovieHumanHeadEyeMargin.prepareBody({
+    ...defined.value, lane: { ...lane, sourceParts: new Map() },
+  }), /different source parts/u);
   const attempt = head.source.attachments.find((entry) => entry.error === null);
   assert.ok(attempt);
   const error: string = "Edited attachment lies outside the parent domain";

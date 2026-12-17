@@ -1,5 +1,5 @@
 import { AutoMovieCoreMath, AutoMovieCoreViewSection } from "@automovie/core";
-import type { IAutoMovieViewPart } from "@automovie/interface";
+import type { IAutoMovieViewCurves, IAutoMovieViewOutline, IAutoMovieViewPart } from "@automovie/interface";
 
 import type { IHumanHeadMassPartFrontReadingResult } from "./IHumanHeadMassPartFrontReadingResult";
 import { humanHeadMassPartSectionAt } from "./humanHeadMassPartSectionAt";
@@ -12,10 +12,14 @@ export function humanHeadMassPartFrontReading(
   part: IAutoMovieViewPart,
   y: number,
   z: number,
+  source?: IAutoMovieViewCurves.IResult,
+  fullness?: Map<IAutoMovieViewPart.IOutline, IAutoMovieViewOutline.IOutline>,
 ): IHumanHeadMassPartFrontReadingResult {
   const { section, frame, extents }: ReturnType<typeof humanHeadMassPartSectionAt> = humanHeadMassPartSectionAt(
     part,
     y,
+    source,
+    fullness,
   );
   const centre: number = frame.origin[0];
   const side: number = extents[1];
