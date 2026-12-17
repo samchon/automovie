@@ -14,7 +14,7 @@ Work from evidence and fix by cause.
 - Follow the [workflow](.agents/skills/development/workflow.md): research, develop, then test the whole scope.
 - Run focused unit tests locally. Use [CI](.agents/skills/development/testing/running.md#ci) for full suites, host scenarios and installed SDK checks.
 
-Compute each value once, at the first stage that has all its inputs, and only for a consumer that uses it. Adopt a proven open-source method before writing one, prefer closed forms and simulate last. [Optimization](.agents/skills/optimization/SKILL.md)
+Compute each value once, at the first stage that has all its inputs, and only for a consumer that uses it. Prefer closed forms and simulate last. [Optimization](.agents/skills/optimization/SKILL.md)
 
 Keep deliverables and the checkout clean.
 

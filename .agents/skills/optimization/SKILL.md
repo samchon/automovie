@@ -23,22 +23,6 @@ Compute each value once, at the first stage that has all its inputs, and only fo
 
 Capture the immutable results and return a function of the remaining inputs. Apply the same split inside helpers.
 
-## Open source first
-
-Before writing or optimizing a numerical, geometric, physical or motion algorithm, such as a solver, bound or search, find a proven method in open-source code or a paper. Read the code down to its solver and core architecture, together with its tests. Invent no solver or heuristic.
-
-List the conditions the method relies on, such as a fixed topology, a straight path or joints without limits. Check each one against the inputs. Where one fails, restrict the method to inputs that meet it, or change the method there and test the change.
-
-When a method fits, replace the project's own implementation whole and delete the old path. Existing code has no priority. Keep no wrapper, switch or fallback. Leave installed packages unchanged.
-
-Port only the scope the callers use, and test the cases of the upstream tests that this scope admits. Stop at the precision the result needs. Use numerical approximations, matrices computed during preparation, linear or quadratic programming and smooth interpolation when they keep the required visual and physical quality.
-
-### Licenses
-
-Learn principles from any open source and implement them yourself. Port or translate code only under MIT, BSD, Apache-2.0, zlib, ISC, Boost or CC0, or from the public domain. Keep the required notice and an upstream citation beside the port.
-
-Take no code, test, table, constant or asset that its license does not allow. Do not rely on a project's license label when the project is built on restricted data.
-
 ## Interpolation tables
 
 Use a precomputed interpolation table only when no other optimization works. Keep three parts in the same package:
@@ -54,6 +38,8 @@ State the table's range. Test the interpolation error against the source calcula
 A table of measured values has no source calculation. State its citation, its population or conditions, and its range instead. A table with neither a source calculation nor a citation is hardcoding.
 
 ## Correctness
+
+List the conditions a method relies on, such as a fixed topology, a straight path or joints without limits. Check each one against the inputs. Where one fails, restrict the method to inputs that meet it, or change the method there and test the change.
 
 Claim a property over an interval only from a bound over that whole interval. Samples can disprove the property but cannot prove it. When a bound fails, tighten it or run a full check.
 

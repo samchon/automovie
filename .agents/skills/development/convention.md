@@ -65,9 +65,11 @@ Each algorithm has one owner, so search for it before writing a helper. Choose i
 
 Set a solver's stopping precision and iteration budget from `AutoMovieCoreFilmTolerance`. Keep the visual and physical error of an approximation within that tolerance.
 
+Copy source only under a license that permits it. Keep its citation and required notice beside the port.
+
 ## Public SDK
 
-Model a new SDK operation on an open-source API when one solves the same problem. Where none exists, design the smallest typed surface for the domain.
+Design the smallest typed surface for the domain.
 
 Export every SDK operation and its types from its package's entry point. Land the interface before the implementation, so callers can compose against it first.
 
