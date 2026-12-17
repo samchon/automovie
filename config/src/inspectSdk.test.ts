@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import fs from "node:fs";
 import path from "node:path";
 import { createVirtualFileSystem } from "typescript/unstable/fs";
 import { API, type Project, type Snapshot } from "typescript/unstable/sync";
@@ -38,6 +39,44 @@ function fixture(
 }
 
 describe("SDK boundaries", () => {
+  it("rejects a missing transitive barrel on the real Human source graph", () => {
+    const directory = path.resolve("../packages/human");
+    const manifest = JSON.parse(fs.readFileSync(path.join(directory, "package.json"), "utf8")) as {
+      files: string[];
+    };
+    const tree: Record<string, string> = {};
+    const src = path.join(directory, "src");
+    for (const file of fs.readdirSync(src, { recursive: true, encoding: "utf8", withFileTypes: false })) {
+      const relative = file.replaceAll("\\", "/");
+      if (relative.endsWith(".ts") && !relative.endsWith(".test.ts"))
+        tree["src/" + relative] = fs.readFileSync(path.join(src, file), "utf8");
+    }
+    fixture(tree, (project, root) => {
+      const broken = (files: string[]): string[] =>
+        inspectSdk(project, root + "/src", [], [], files).errors.filter((error) =>
+          error.startsWith("generation/index.ts:") && error.endsWith("cannot resolve ./anatomy"));
+      assert.deepEqual(broken(manifest.files), []);
+      const missing = broken([...manifest.files, "!src/generation/anatomy/index.ts"]);
+      assert.equal(missing.length, 1);
+    });
+  });
+
+  it("reports an excluded dependency one hop behind the public entry", () => {
+    for (const [dir, ext] of [["src", ".ts"], ["lib", ".d.ts"]] as const)
+      fixture({
+        [dir + "/index" + ext]: 'export type { Shape } from "./internal/shape";',
+        [dir + "/internal/shape" + ext]: 'import type { Edge } from "./edge"; export interface Shape { edge: Edge }',
+        [dir + "/internal/edge" + ext]: "export interface Edge { length: number }",
+      }, (project, root): void => {
+        const inspect = (files: string[]): string[] =>
+          inspectSdk(project, root + "/" + dir, [], [], files).errors;
+        assert.deepEqual(inspect([dir]), []);
+        assert.deepEqual(inspect([dir, "!" + dir + "/internal/edge.*"]), [
+          "internal/shape" + ext + ":1 cannot resolve ./edge",
+        ]);
+      });
+  });
+
   it("rejects declarations hidden by a glob on a parent directory or a filename", () => {
     fixture({
       "lib/index.d.ts": [
@@ -52,7 +91,7 @@ describe("SDK boundaries", () => {
       const report: ISdkInventory = inspectSdk(project, root + "/lib", [], [], [
         "lib", "!lib/**/*[sS]ample*", "!lib/internal/other/local.*",
       ]);
-      assert.deepEqual(report.errors.sort(), [
+      assert.deepEqual(report.errors.sort((a, b) => a < b ? -1 : a > b ? 1 : 0), [
         "index.d.ts:1 cannot resolve ./internal/sample-set/one",
         "index.d.ts:2 cannot resolve ./internal/other/local",
         "internal/other/local.d.ts exposes Local through the SDK",
@@ -116,7 +155,7 @@ describe("SDK boundaries", () => {
       function inspect(files: string[]): string[] {
         return inspectSdk(
           project, root + "/lib", ["executable/run.d.ts"], ["bin.d.ts"], files,
-        ).errors.sort();
+        ).errors.sort((a, b) => a < b ? -1 : a > b ? 1 : 0);
       }
       const errors: string[] = [
         "Unexpected declaration demo.test.d.ts",
@@ -152,7 +191,7 @@ describe("SDK boundaries", () => {
       const errors: string[] = project.program.getSourceFileNames().flatMap(
         (file: string): string[] => crossPackageImports(root, project.program.getSourceFile(file)!),
       );
-      assert.deepEqual(errors.sort(), [
+      assert.deepEqual(errors.sort((a, b) => a < b ? -1 : a > b ? 1 : 0), [
         "packages/a/src/example.test.ts:2 imports ../../b/src/private",
         "test/src/consumer.ts:2 imports ../../packages/b/src",
         "test/src/consumer.ts:3 imports ../../packages/a/src/operation",
@@ -169,7 +208,7 @@ describe("SDK boundaries", () => {
       "lib/owner.d.ts": "export {};",
     }, (project, root): void => {
       const report: ISdkInventory = inspectSdk(project, root + "/lib", [], [], []);
-      assert.deepEqual(report.errors.sort(), [
+      assert.deepEqual(report.errors.sort((a, b) => a < b ? -1 : a > b ? 1 : 0), [
         "index.d.ts:1 cannot resolve ./missing",
         "index.d.ts:2 cannot resolve lost",
       ]);

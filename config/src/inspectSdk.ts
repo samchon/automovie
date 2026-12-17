@@ -9,6 +9,7 @@ import {
 
 import type { ISdkInventory } from "./ISdkInventory.ts";
 import { sdkRelativePath as relativePath } from "./sdkRelativePath.ts";
+import { sdkShipped as shipped } from "./sdkShipped.ts";
 import { sdkSourceLocation as location } from "./sdkSourceLocation.ts";
 
 /** Compare symbol identities, including merged namespaces and renamed exports. */
@@ -34,6 +35,7 @@ export function inspectSdk(
   const exported: Set<number> = new Set();
   const declarations: boolean = path.basename(directory) === "lib";
   const root: string = declarations ? "index.d.ts" : "index.ts";
+  const prefix: string = declarations ? "lib/" : "src/";
 
   function resolve(symbol: ExportedSymbol): ExportedSymbol {
     return symbol.flags & SymbolFlags.Alias
@@ -52,7 +54,7 @@ export function inspectSdk(
         isTest(relative) ||
         relative.startsWith("executable/") ||
         bins.includes(relative) ||
-        (declarations && !shipped(files, "lib/" + relative))
+        !shipped(files, prefix + relative)
       )
         result.errors.push(`${relative} exposes ${symbol.name} through the SDK`);
       if (relative.startsWith("internal/"))
@@ -84,29 +86,32 @@ export function inspectSdk(
   for (const file of project.program.getSourceFileNames()) {
     const relative: string = relativePath(directory, file);
     if (relative.startsWith("../") || path.isAbsolute(relative)) continue;
-    if (declarations && !shipped(files, "lib/" + relative)) continue;
+    if (!shipped(files, prefix + relative)) continue;
     if (isTest(relative) || relative.startsWith("executable/") || bins.includes(relative)) {
       if (declarations && !entries.includes(relative))
         result.errors.push(`Unexpected declaration ${relative}`);
       continue;
     }
-    if (relative.startsWith("internal/")) continue;
     const source: ts.SourceFile = project.program.getSourceFile(file)!;
-    publicFiles.push(source);
+    // A public entry may require an excluded file through several private
+    // modules. Check those edges without treating private names as exports.
     for (const reference of source.imports)
       if (
         ts.isStringLiteralLikeNode(reference) &&
         reference.text.startsWith(".") &&
-        (declarations || ts.isExportDeclaration(reference.parent))
+        (declarations || files.some((pattern) => pattern.startsWith("!src/")) ||
+          ts.isExportDeclaration(reference.parent))
       )
         references.push(reference);
+    if (relative.startsWith("internal/")) continue;
+    publicFiles.push(source);
     for (const statement of source.statements) collectNames(statement, localNames);
   }
   // A missing star export contributes no symbols to getExportsOfModule.
   const modules: (ExportedSymbol | undefined)[] = checker.getSymbolAtLocation(references);
   for (const [index, reference] of references.entries()) {
     const target: string | undefined = modules[index]?.declarations[0]?.path;
-    if (!target || (declarations && !shipped(files, "lib/" + relativePath(directory, target))))
+    if (!target || !shipped(files, prefix + relativePath(directory, target)))
       result.errors.push(`${location(directory, reference)} cannot resolve ${reference.text}`);
   }
   result.publicFiles = publicFiles.length;
@@ -141,21 +146,6 @@ export function inspectSdk(
     result.privateDeclarations.push(location(directory, name) + " " + name.getText());
   }
   return result;
-}
-
-/** A package exclusion can match a declaration or any enclosing directory. */
-function shipped(files: readonly string[], file: string): boolean {
-  for (const entry of files) {
-    if (!entry.startsWith("!")) continue;
-    const pattern: string = entry.slice(1);
-    if (!/[?*[{]/u.test(pattern)) {
-      if (file === pattern || file.startsWith(pattern + "/")) return false;
-      continue;
-    }
-    if (path.posix.matchesGlob(file, pattern) ||
-        path.posix.matchesGlob(file, pattern + "/**")) return false;
-  }
-  return true;
 }
 
 /** Only module and namespace declarations belong to the SDK layout. */
