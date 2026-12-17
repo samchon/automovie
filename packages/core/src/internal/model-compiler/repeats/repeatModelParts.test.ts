@@ -473,6 +473,44 @@ describe("repeatModelParts", () => {
     }
   });
 
+  it("sounds each stop of a string as high as librosa's equal temperament", () => {
+    // `cqt_frequencies` from C2 lists these, and a string's pitch times its
+    // sounding length stays the same.
+    const pitches = [
+      65.406, 69.296, 73.416, 77.782, 82.407, 87.307, 92.499, 97.999, 103.826,
+      110, 116.541, 123.471, 130.813, 138.591,
+    ];
+    const scale: number = 0.645;
+    const space = { octave: 12 } as const;
+    const count: number = pitches.length;
+    const last: IAutoMovieModelElement = {
+      id: "last",
+      shape: {
+        type: "strut",
+        radius: 0.001,
+        from: { part: null },
+        to: { part: null, copy: "next" },
+      },
+    };
+    for (const course of [
+      { ...LINE, length: scale, space },
+      { type: "span", to: { part: null, offset: { x: scale } }, space },
+    ] as const) {
+      near(
+        steps({ course, count }).map((at) => (scale - at) / scale),
+        [...pitches.keys()].map((i) => 1 / 2 ** (i / 12)),
+      );
+      steps({ course, count }).forEach((at, i) =>
+        assert.ok(nclose(((scale - at) / scale) * pitches[i]!, pitches[0]!, 1e-3)),
+      );
+      const [end] = find([{ part: "last-1", align: { y: "max" } }], {
+        parts: [last],
+        repeats: [{ parts: ["last"], course, count: 2 }],
+      });
+      assert.ok(nclose(end!.origin.x, scale * (1 - 2 ** (-2 / 12)), 1e-12));
+    }
+  });
+
   it("lies where the steps that MuJoCo's replicate adds up lead", () => {
     const step = { x: 3, y: 0.1, z: 0 };
     const found = Object.values(
@@ -513,6 +551,13 @@ describe("repeatModelParts", () => {
         ({ id }) => id,
       ),
       ["post1", "post2", "post3", "rail"],
+    );
+    const posts = [{ ...repeat, tail: "Post" }];
+    assert.deepEqual(
+      compile({ parts: [POST, rail], repeats: posts }).parts.map(
+        ({ id }) => id,
+      ),
+      ["post1Post", "post2Post", "post3Post", "rail"],
     );
     const [next] = find([{ part: "rail0", align: { y: "max" } }], {
       repeats: [{ ...FENCE.repeats![0]!, separator: "" }],
@@ -838,6 +883,12 @@ describe("repeatModelParts", () => {
       { parts, course: { type: "helix", angle: NaN, rise: 1 }, count: 4 },
       { parts, course: { type: "helix", angle: 1, rise: 1 } },
       { parts, course: { type: "span", to: { part: null } } },
+      { parts, course: { ...LINE, length: 1, space: { octave: 0 } }, count: 4 },
+      {
+        parts,
+        course: { ...LINE, length: 1, space: { octave: 12 } },
+        spacing: { most: 1 },
+      },
       { parts, course: { type: "offset", offset: { x: 1 } } },
       { parts, course: { type: "offset", offset: { x: NaN } }, count: 4 },
       { course, count: 4, spacing: 1 },

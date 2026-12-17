@@ -10,6 +10,7 @@ import { placeModelHelix } from "./placeModelHelix";
 import { type IModelLinePlaces, placeModelLine } from "./placeModelLine";
 import { placeModelOffset } from "./placeModelOffset";
 import { placeModelOval } from "./placeModelOval";
+import { stepsOn } from "./stepsOn";
 
 /** What moves and turns a copy from the repeat's frame to its own. */
 export type ModelCopyPlace = Pick<
@@ -67,9 +68,14 @@ export function frameModelCopies(repeat: IAutoMovieModelRepeat): IModelCourse {
             spread: { index, count: whole, to, space },
           }),
         ),
-        // The second of two places between both ends is the far one.
+        // The second of two places between both ends is the far one, and one
+        // more place moves none of an octave's.
         after:
-          space === "start" ? { spread: { index: 1, count: 2, to } } : null,
+          space === "start"
+            ? { spread: { index: 1, count: 2, to } }
+            : stepsOn(space)
+              ? { spread: { index: whole, count: whole + 1, to, space } }
+              : null,
       };
     }
   }

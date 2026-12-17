@@ -7,6 +7,7 @@ import type {
 import type { IModelCoursePlace } from "./IModelCoursePlace";
 import { checkModelCount } from "./checkModelCount";
 import { shareModelPlace } from "./shareModelPlace";
+import { stepsOn } from "./stepsOn";
 
 /** The copies on a line and the place one more step on. */
 export interface IModelLinePlaces {
@@ -74,7 +75,9 @@ export function placeModelLine(
       (_: unknown, i: number): number =>
         length * shareModelPlace(i, count, course.space),
     );
-    after = course.space === "start" ? length : null;
+    after = stepsOn(course.space)
+      ? length * shareModelPlace(count, count, course.space)
+      : null;
     size = length;
   }
   const start: number =
@@ -122,6 +125,8 @@ function countPlaces(
   steps: number,
   space: AutoMovieModelSpace = "between",
 ): number {
+  if (typeof space === "object")
+    throw new Error("a limit gives equal steps, and those of an octave are not");
   return space === "between" ? steps + 1 : space === "evenly" ? steps - 1 : steps;
 }
 

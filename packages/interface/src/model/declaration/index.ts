@@ -68,3 +68,4 @@ export type * from "./IAutoMovieModelShapeTorus";
 export type * from "./IAutoMovieModelShapeTrack";
 export type * from "./IAutoMovieModelShapeTube";
 export type * from "./IAutoMovieModelSite";
+export type * from "./IAutoMovieModelSpaceOctave";

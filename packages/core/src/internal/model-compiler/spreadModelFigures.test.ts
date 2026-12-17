@@ -45,7 +45,16 @@ describe("spreadModelFigures", () => {
     assert.deepEqual([minimum, maximum], [2, 3]);
     assert.throws(() => spreadModelFigures({ ...FIGURES, least: 2.4 }), /beyond/);
     assert.throws(() => spreadModelFigures({ ...FIGURES, most: 2.6 }), /beyond/);
-    assert.throws(() => spreadModelFigures({ ...FIGURES, most: NaN }), /beyond/);
+    for (const ends of [
+      { least: -Infinity },
+      { most: Infinity },
+      { least: NaN },
+      { most: NaN },
+    ])
+      assert.throws(
+        () => spreadModelFigures({ ...FIGURES, ...ends }),
+        /cannot run/,
+      );
   });
 
   it("refuses a dimension no model gives and a figure that is no number", () => {

@@ -123,6 +123,12 @@ export interface IAutoMovieModelRepeat {
   separator?: string;
 
   /**
+   * What follows the number in the names of the parts: with an empty `separator`
+   * the copies of `bar` with the tail `Post` are `bar0Post`, `bar1Post` and so on.
+   */
+  tail?: string;
+
+  /**
    * Mass the whole model has for each copy, kilograms, as a rail is weighed by
    * the post. The sum over the copies is the model's mass and divides over all
    * its parts as a stated one does, so `physics` states no `mass`, `massPer` or

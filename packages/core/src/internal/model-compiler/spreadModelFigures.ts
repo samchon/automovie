@@ -10,8 +10,8 @@ import type {
  * (`numpy/lib/_nanfunctions_impl.py`) skip what is missing in the same way and
  * find no result where all is missing, which is refused here.
  *
- * @throws {Error} If no model gives the dimension, a figure is not finite, or a
- *   stated end leaves one out.
+ * @throws {Error} If no model gives the dimension, a figure or a stated end is not
+ *   finite, or a stated end leaves a figure out.
  */
 export function spreadModelFigures({
   rows,
@@ -36,6 +36,10 @@ export function spreadModelFigures({
   const highest: number = Math.max(...figures);
   const minimum: number = least ?? lowest;
   const maximum: number = most ?? highest;
+  if (!(Number.isFinite(minimum) && Number.isFinite(maximum)))
+    throw new Error(
+      `${dimension} cannot run from ${minimum} to ${maximum} (${source})`,
+    );
   if (!(minimum <= lowest && maximum >= highest))
     throw new Error(
       `the read ${dimension} runs from ${lowest} to ${highest}, beyond ${minimum} to ${maximum} (${source})`,

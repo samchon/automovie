@@ -55,8 +55,8 @@ export namespace AutoMovieCoreModelCompiler {
    * @template Dimension The family's dimensions.
    * @param figures The read models and which of their figures count.
    * @returns The band from the least figure to the greatest.
-   * @throws {Error} If no model gives the dimension, a figure is not finite, or a
-   *   stated end leaves one out.
+   * @throws {Error} If no model gives the dimension, a figure or a stated end is
+   *   not finite, or a stated end leaves a figure out.
    */
   export function band<Dimension extends string>(
     figures: IAutoMovieModelFigures<Dimension>,

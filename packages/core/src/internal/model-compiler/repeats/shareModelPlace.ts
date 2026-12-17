@@ -8,15 +8,25 @@ import type { AutoMovieModelSpace } from "@automovie/interface";
  * refuses a single place, as `distribute_locations` of build123d `fce780c8c0`
  * (`src/build123d/topology/one_d.py`) does; `around` and `evenly` leave the half
  * and the whole step at each end that `space-around` and `space-evenly` of CSS
- * Box Alignment Level 3 leave.
+ * Box Alignment Level 3 leave. In an `octave` place `i` sounds `2 ** (i / octave)`
+ * times as high as the whole length, as `cqt_frequencies` of librosa `af8c839fb1`
+ * (`librosa/core/convert.py`) spaces them, and a string sounds as high as it is
+ * short.
  *
- * @throws {Error} If a single place is to stand on both ends.
+ * @throws {Error} If a single place is to stand on both ends, or an octave has no
+ *   steps.
  */
 export function shareModelPlace(
   index: number,
   count: number,
   space: AutoMovieModelSpace = "between",
 ): number {
+  if (typeof space === "object") {
+    const { octave } = space;
+    if (!(octave > 0 && octave < Infinity))
+      throw new Error(`an octave cannot have ${octave} steps`);
+    return 1 - 2 ** (-index / octave);
+  }
   switch (space) {
     case "start":
       return index / count;
