@@ -1,9 +1,3 @@
-import type {
-  IAutoMovieArchetypeError,
-  IAutoMovieGeometryError,
-  IAutoMovieResult,
-} from "@automovie/interface";
-
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
@@ -69,12 +63,8 @@ export namespace AutoMovieArchetypeRacket {
     id?: string;
   }
 
-  /** A built racket, or a finding about its input or realized geometry. */
-  export type IResult = IAutoMovieResult<
-    AutoMovieArchetype<Affordance, Dimension>,
-    IAutoMovieArchetypeError | IAutoMovieGeometryError,
-    null
-  >;
+  /** A built racket, or the findings about its input. */
+  export type IResult = AutoMovieArchetype.IConstruction<Affordance, Dimension>;
 
   /**
    * A tennis, badminton, squash or padel racket, or a table tennis bat.

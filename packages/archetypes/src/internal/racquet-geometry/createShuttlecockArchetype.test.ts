@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieCoreVector3 } from "@automovie/core";
+import { AutoMovieCoreQuaternion, AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import { archetypeExtent } from "../test/archetypes/archetypeExtent";
@@ -36,8 +36,9 @@ describe("createShuttlecockArchetype", (): void => {
     for (const shape of shuttle.shapes()) {
       if (!shape.id.startsWith("feather-")) continue;
       assert(shape.kind === "hull", `${shape.id} hull`);
-      assert.deepEqual(shape.transform.rotation, { x: 0, y: 0, z: 0, w: 1 });
-      const points: IAutoMovieVector3[] = shape.points.map((p) => AutoMovieCoreVector3.add(shape.transform.position, p));
+      const points: IAutoMovieVector3[] = shape.points.map((p) =>
+        AutoMovieCoreVector3.add(shape.transform.position, AutoMovieCoreQuaternion.rotateVector(shape.transform.rotation, p)),
+      );
       const y = archetypeExtent(shuttle, "y", [shape.id]);
       const middle: number = (y.low + y.high) / 2;
       const root = mean(points.filter((p) => p.y < middle));

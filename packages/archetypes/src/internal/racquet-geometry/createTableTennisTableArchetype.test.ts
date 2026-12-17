@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import { archetypeExtent } from "../test/archetypes/archetypeExtent";
+import { requireArchetypeFixture } from "../seeded-parameters/requireArchetypeFixture";
 import { createTableTennisTableArchetype } from "./createTableTennisTableArchetype";
 
 /** ITTF Laws 2.1.1 and 2.2.2: the playing surface 2.74 m by 1.525 m, 76 cm above the floor; the net's top 15.25 cm above the surface, its posts 15.25 cm outside the side lines. */
@@ -15,7 +16,7 @@ function near(actual: number, expected: number, label: string): void {
 
 describe("createTableTennisTableArchetype", (): void => {
   test("lays the playing surface 2.74 m by 1.525 m at 76 cm", (): void => {
-    const table = createTableTennisTableArchetype();
+    const table = requireArchetypeFixture(createTableTennisTableArchetype());
     near(archetypeExtent(table, "z", ["top"]).size, LENGTH, "length");
     near(archetypeExtent(table, "x", ["top"]).size, WIDTH, "width");
     near(archetypeExtent(table, "y", ["top"]).high, HEIGHT, "surface height");
@@ -26,7 +27,7 @@ describe("createTableTennisTableArchetype", (): void => {
   });
 
   test("stretches the net 15.25 cm high across the middle, 15.25 cm past each side line", (): void => {
-    const table = createTableTennisTableArchetype();
+    const table = requireArchetypeFixture(createTableTennisTableArchetype());
     near(archetypeExtent(table, "y", ["net"]).high, HEIGHT + NET, "net top");
     near(archetypeExtent(table, "y", ["net"]).low, HEIGHT, "net on the surface");
     near(archetypeExtent(table, "x", ["net"]).size, WIDTH + 2 * NET, "net span");
@@ -34,7 +35,7 @@ describe("createTableTennisTableArchetype", (): void => {
   });
 
   test("stands four legs from the floor to the top's underside, under the surface", (): void => {
-    const table = createTableTennisTableArchetype();
+    const table = requireArchetypeFixture(createTableTennisTableArchetype());
     const top = archetypeExtent(table, "y", ["top"]).low;
     const x = archetypeExtent(table, "x", ["top"]);
     const z = archetypeExtent(table, "z", ["top"]);
@@ -47,7 +48,7 @@ describe("createTableTennisTableArchetype", (): void => {
   });
 
   test("marks each end line on the surface", (): void => {
-    const table = createTableTennisTableArchetype();
+    const table = requireArchetypeFixture(createTableTennisTableArchetype());
     assert.deepEqual(table.affordance("end").frame.translation, { x: 0, y: HEIGHT, z: -LENGTH / 2 });
     assert.deepEqual(table.affordance("far").frame.translation, { x: 0, y: HEIGHT, z: LENGTH / 2 });
   });
