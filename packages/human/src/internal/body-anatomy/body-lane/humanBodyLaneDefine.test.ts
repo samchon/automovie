@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 
-import { AutoMovieCoreConstruction } from "@automovie/core";
-import type { IAutoMovieConstructionRealization } from "@automovie/interface";
+import { AutoMovieCoreConstruction, AutoMovieCoreMeshCrossingQuery } from "@automovie/core";
+import type { IAutoMovieConstructionNode, IAutoMovieConstructionRealization } from "@automovie/interface";
 import { test } from "vitest";
 
 import { AutoMovieHumanBodyLaw } from "../../../generation/anatomy/AutoMovieHumanBodyLaw";
@@ -83,6 +83,27 @@ test.each([
     }));
   for (const side of ["left", "right"]) {
     const arm: string = `arm.${side}`;
+    // Inspect the same hand subtree before adding the torso. A closed
+    // seam can still fold through itself between adjacent blend rows.
+    let branch: IAutoMovieConstructionNode = lane.root;
+    while (branch.type === "join" && branch.name !== `blend.${arm}.trunk`)
+      branch = branch.host;
+    assert.ok(branch.type === "join");
+    const hand: IAutoMovieConstructionRealization.IRealization =
+      AutoMovieCoreConstruction.realize(
+        { name: arm, root: branch.part },
+        {
+          chord: lane.limits.gap * HUMAN_CONSTRUCTION_VIEW_METRES,
+          skin: true,
+          sources: lane.sourceParts,
+        },
+      );
+    assert.deepEqual(hand.diagnostics, []);
+    const { positions, indices } = hand.mesh;
+    const crossings = AutoMovieCoreMeshCrossingQuery.prepareSelf({
+      positions, indices, normals: null, uvs: null, skin: null,
+    })(positions).crossings;
+    assert.equal(crossings.length, 0, arm);
     const foot: string = `foot.${side}`;
     const leg: string = `leg.${side}`;
     assert.equal(realized.joins.filter((j) => j.partFace === arm).length, 1);

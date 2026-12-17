@@ -1,6 +1,7 @@
 import { AutoMovieCoreSolidVector } from "@automovie/core";
 import type {
   AutoMovieVector3Tuple,
+  IAutoMovieConstructionJoin,
   IAutoMovieConstructionNode,
   IAutoMovieConstructionView,
   IAutoMovieGeometryError,
@@ -154,37 +155,39 @@ export function humanBodyLaneDefine(
           branch.definition,
         );
         if (digit === null || tree === null || host === null) continue;
-        const base: AutoMovieVector3Tuple = source.centres[0]!;
-        let nearest: number = Infinity;
-        for (const other of list) {
-          if (other === branch) continue;
-          const distance: number = AutoMovieCoreSolidVector.distance(
-            base,
-            sourceOf(other).centres[0]!,
-          );
-          nearest = Math.min(
-            nearest,
-            branch.type === "digit"
-              ? distance - branch.fold.radius - other.fold.radius
-              : distance,
-          );
+        let cap: number | undefined = branch.fold.cap;
+        if (cap === undefined) {
+          const base: AutoMovieVector3Tuple = source.centres[0]!;
+          let nearest: number = Infinity;
+          for (const other of list) {
+            if (other === branch) continue;
+            const distance: number = AutoMovieCoreSolidVector.distance(
+              base,
+              sourceOf(other).centres[0]!,
+            );
+            nearest = Math.min(
+              nearest,
+              branch.type === "digit"
+                ? distance - branch.fold.radius - other.fold.radius
+                : distance,
+            );
+          }
+          // A quarter-circle fillet runs one radius along each wall.
+          // Stay inside that footprint even at an acute finger cleft.
+          const gap: number = nearest === Infinity ? branch.fold.radius : nearest / 2;
+          cap = branch.type === "digit" ? Math.min(gap, branch.fold.radius) : gap;
         }
-          // A distant neighbour cannot make the web deeper than its
-          // own digit. A quarter-circle fillet runs one radius along
-          // each wall. Keep the tangent run within that footprint even
-          // at an acute cleft, where R tan(turn / 2) exceeds the radius.
-          const gap = nearest === Infinity ? branch.fold.radius : nearest / 2;
-          tree = humanBodyTreeJoin(
+        const join: IAutoMovieConstructionJoin = humanBodyTreeJoin(
           tree,
-          fold(
-            digit,
-            digit.name,
-            host.name,
-            branch.fold,
-              branch.type === "digit" ? Math.min(gap, branch.fold.radius) : gap,
-          ),
+          fold(digit, digit.name, host.name, branch.fold, cap),
           limits,
         );
+        // A finger crosses the palm obliquely. Equal phase steps can
+        // crowd one side of the web and span the opposite bend in a
+        // single chord. Space columns by length along the intersection.
+        tree = branch.type === "digit"
+          ? { ...join, parameter: { type: "arc", rail: "station" } }
+          : join;
       }
       return tree;
     }
