@@ -4,6 +4,7 @@ import { AutoMovieArchetypeFieldGoal } from "../../sport/field/AutoMovieArchetyp
 import { AutoMovieArchetypeGoal } from "../../sport/field/AutoMovieArchetypeGoal";
 import { AutoMovieArchetypePoolEdge } from "../../sport/field/AutoMovieArchetypePoolEdge";
 import { AutoMovieArchetypePuttingGreen } from "../../sport/field/AutoMovieArchetypePuttingGreen";
+import { AutoMovieArchetypeStartingBlock } from "../../sport/field/AutoMovieArchetypeStartingBlock";
 import { AutoMovieArchetypeWaterPoloGoal } from "../../sport/field/AutoMovieArchetypeWaterPoloGoal";
 import type { IArchetypeCase } from "./IArchetypeCase";
 
@@ -144,6 +145,107 @@ export const fieldCases: Readonly<Record<string, IArchetypeCase>> = {
         read: { type: "extent", parts: ["net"], along: "x" },
         equals: 10,
         within: 1e-9,
+      },
+    ],
+  },
+  "field-starting-block": {
+    create: () => AutoMovieArchetypeStartingBlock.create({}, 1),
+    promises: [
+      {
+        name: "the rail runs back from its front end at the origin",
+        read: {
+          type: "distance",
+          from: { at: {} },
+          to: { parts: ["rail"], align: { z: "max" } },
+          along: "z",
+        },
+        equals: 0,
+        within: 1e-9,
+      },
+      {
+        name: "the rail stands on the track",
+        read: {
+          type: "distance",
+          from: { at: {} },
+          to: { parts: ["rail"], align: { y: "min" } },
+          along: "y",
+        },
+        equals: 0,
+        within: 1e-9,
+      },
+      {
+        name: "the front plate stands against the rail's left side",
+        read: {
+          type: "distance",
+          from: { parts: ["rail"], align: { x: "min" } },
+          to: { parts: ["frontPlate"], align: { x: "max" } },
+          along: "x",
+        },
+        equals: 0,
+        within: 1e-6,
+      },
+      {
+        name: "the rear plate stands against the rail's right side",
+        read: {
+          type: "distance",
+          from: { parts: ["rail"], align: { x: "max" } },
+          to: { parts: ["rearPlate"], align: { x: "min" } },
+          along: "x",
+        },
+        equals: 0,
+        within: 1e-6,
+      },
+      {
+        name: "each plate's foot rests on the top of the rail",
+        read: {
+          type: "distance",
+          from: { parts: ["rail"], align: { y: "max" } },
+          to: { parts: ["frontPlate"], align: { y: "min" } },
+          along: "y",
+        },
+        equals: 0,
+        within: 1e-6,
+      },
+      {
+        name: "the rear foot plate is the spacing behind the front one",
+        read: {
+          type: "distance",
+          from: { parts: ["frontPlate"], align: { z: "min" } },
+          to: { parts: ["rearPlate"], align: { z: "min" } },
+          along: "z",
+        },
+        equals: { read: { type: "dimension", id: "spacing" }, times: -1 },
+        within: 1e-6,
+      },
+      {
+        name: "the front plate's face leans back by the set angle",
+        read: {
+          type: "angle",
+          from: { site: "front", axis: "y" },
+          to: "z",
+        },
+        equals: { read: { type: "dimension", id: "angle" } },
+        within: 1e-6,
+      },
+      {
+        name: "the rear plate's face leans back by the set angle",
+        read: {
+          type: "angle",
+          from: { site: "rear", axis: "y" },
+          to: "z",
+        },
+        equals: { read: { type: "dimension", id: "angle" } },
+        within: 1e-6,
+      },
+      {
+        name: "the two plate faces are parallel",
+        read: {
+          type: "angle",
+          from: { site: "front", axis: "y" },
+          to: { site: "rear", axis: "y" },
+        },
+        equals: 0,
+        within: 1e-6,
       },
     ],
   },
