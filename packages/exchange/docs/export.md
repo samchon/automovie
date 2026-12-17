@@ -293,6 +293,24 @@ For a frame `k` within the occurrence, compute `fps = numerator / denominator`. 
 
 Check the recipient's own frame mapping. The Blender 5.2.6 glTF node importer places keys at `seconds * fps * fps_base`, while Blender playback uses `seconds * fps / fps_base`. For this import path use a scene with `fps_base = 1` or multiply the affected imported key time offsets from zero by `1 / (fps_base * fps_base)`. Recheck key times and poses before relying on synchronization. Verify other importers and animation paths separately.
 
+## Hand the cut to an editing application
+
+`AutoMovieExport.timeline(props)` writes the finished cut as `timeline.otio`, OpenTimelineIO 0.18.1 JSON. Pass the delivered cut and frame rate from the render report, the sequence that render drew and its editorial markers. For the command, export the same value as `exportTimeline` from a module of its own.
+
+```powershell
+pnpm exec automovie export --module cut.ts --preview
+pnpm exec automovie export --module cut.ts --out cut --report audit.json
+```
+
+| `media` | Clips | Transitions and retimes |
+| --- | --- | --- |
+| `delivered` | Each entry's own frames of the one film, on a video and an audio track | Already in the picture, so none are written |
+| `shots` | Each entry's range of its shot's take, with handles, on one video track | Written as editable transitions and time warps |
+
+Give media paths relative to the directory that will hold the `.otio` file. A take states the shot second of its first frame, its length and its rate. Set `playbackRate` on a take rendered with the retime already applied.
+
+Read `losses` before handing over the file. A fade becomes a custom transition that an application may ignore. A missing take becomes a missing reference. A take too short for its clip and transition, a boundary between two media frames and a marker outside every clip are also listed. `--strict` refuses a cut with any loss. Grades, dialogue, captions and stems stay outside the file.
+
 ## Supply a generation
 
 Acquire an immutable lease or transfer detached data synchronously. The opaque revision must change when geometry, topology, pose, bound evaluation, frame clock, resolved detail or resource identity changes. A model ID alone cannot identify those inputs. Pair edited geometry with its matching rest data and pose. An editor that cannot isolate the generation must return `null`. Implement `generation.release` to free the pinned inputs. Exchange calls it on refusal after acquisition, on disposal or after writing.

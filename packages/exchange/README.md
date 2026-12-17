@@ -1,6 +1,6 @@
 # `@automovie/exchange`
 
-Decode glTF, GLB and VRM models, GLB, VRMA and BVH motion, WAVE audio, PPM images and TrueType fonts. Export generated models, selections or scenes to glTF or GLB with supported rigs, morphs and bound animation. A hard-cut production yields one document per selected shot occurrence and a timeline. Your application owns file and network access.
+Decode glTF, GLB and VRM models, GLB, VRMA and BVH motion, WAVE audio, PPM images and TrueType fonts. Export generated models, selections or scenes to glTF or GLB with supported rigs, morphs and bound animation. A hard-cut production yields one document per selected shot occurrence and a timeline. Write a finished cut as an OpenTimelineIO file for an editing application. Your application owns file and network access.
 
 ## Install
 

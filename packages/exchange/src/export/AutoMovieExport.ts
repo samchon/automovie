@@ -6,6 +6,7 @@ import type {
   IAutoMovieExportReport,
   IAutoMovieExportRequest,
   IAutoMovieExportSource,
+  IAutoMovieExportTimeline,
   IAutoMovieGarmentLayer,
   IAutoMovieModel,
   IAutoMovieRestFrame,
@@ -17,6 +18,7 @@ import { admitExport } from "../internal/delivery/admission/admitExport";
 import { garmentExport } from "../internal/delivery/admission/garmentExport";
 import { garmentSource as bindGarmentSource } from "../internal/delivery/admission/garmentSource";
 import { captureEditedShape } from "../internal/delivery/shape/captureEditedShape";
+import { writeExportTimeline } from "../internal/delivery/timeline/writeExportTimeline";
 
 /** Portable delivery of admitted models and staged performances. */
 export namespace AutoMovieExport {
@@ -65,6 +67,24 @@ export namespace AutoMovieExport {
     props: IProps,
   ): IAutoMovieResult<IAutoMovieExportAdmission, IAutoMovieExportError, IAutoMovieExportReport> {
     return admitExport(props);
+  }
+
+  /**
+   * Write a finished cut as an OpenTimelineIO file for an editing application.
+   *
+   * Reference the rendered film to mark its cuts, or each shot's own take to
+   * let the editor replace one shot and keep its trim, blends and retimes. The
+   * result lists every loss. A cut whose rows do not belong to its sequence or
+   * do not cover the film is refused before anything is written.
+   */
+  export function timeline(
+    props: IAutoMovieExportTimeline,
+  ): IAutoMovieResult<
+    IAutoMovieExportTimeline.IDelivery,
+    IAutoMovieExportError,
+    null
+  > {
+    return writeExportTimeline(props);
   }
 
   /** An evaluated master mesh. Its owner can reuse the arrays after capture. */

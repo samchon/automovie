@@ -6,6 +6,7 @@ export type AutoMovieExportFeature =
   | "influences"
   | "dual-quaternion"
   | "strain"
+  | "correctives"
   | "contact"
   | "morph"
   | "driver"

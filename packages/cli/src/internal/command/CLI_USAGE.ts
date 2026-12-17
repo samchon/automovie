@@ -63,6 +63,10 @@ Commands:
                   automovie export --module selection.ts --format gltf --out parts
                   automovie export --module scene.ts --strict --preview
                   automovie export --module range.ts --out shots --report audit.json
+                  To hand a cut to an editing application, export
+                  exportTimeline instead. It writes timeline.otio and lists
+                  what the file cannot carry. --strict refuses any such loss.
+                  automovie export --module cut.ts --out cut
   create          A single production, or with --workspace a pnpm workspace
                   root for movies/shorts, movies/series and packages.
   add             From a workspace root, a production at movies/<family>/<name>:
