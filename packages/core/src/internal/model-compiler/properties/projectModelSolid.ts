@@ -1,4 +1,5 @@
 import type {
+  IAutoMoviePhysicalShape,
   IAutoMoviePhysicalShapeNearest,
   IAutoMoviePrimitiveShape,
   IAutoMovieVector3,
@@ -41,12 +42,16 @@ export function projectModelSolid(
   }
   const collider = readModelCollider(solid.geometry, solid.cell, new Map());
   if (collider === null) return null;
-  return prepareShapeLocalQuery({
+  const base: IAutoMoviePhysicalShape.IBase = {
     id: "",
     material: "",
     transform: MODEL_ORIGIN,
-    ...collider,
-  })({ centre: MODEL_ORIGIN.position, rotation: MODEL_ORIGIN.rotation }).nearest(
+  };
+  return prepareShapeLocalQuery(
+    collider.kind === "hull"
+      ? { ...base, ...collider, points: [...collider.points] }
+      : { ...base, ...collider },
+  )({ centre: MODEL_ORIGIN.position, rotation: MODEL_ORIGIN.rotation }).nearest(
     point,
     point,
   );

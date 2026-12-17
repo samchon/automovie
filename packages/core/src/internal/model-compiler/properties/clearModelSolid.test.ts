@@ -69,7 +69,7 @@ function enters(
 
 describe("clearModelSolid", () => {
   it("gives the radius at which a growing circle first meets the solid", () => {
-    const shapes: IAutoMoviePrimitiveShape[] = [
+    const shapes: Parameters<typeof createModelPrimitive>[0][] = [
       { type: "box", width: 0.6, height: 1, depth: 0.4 },
       { type: "cylinder", radius: 0.3, height: 0.8 },
       { type: "cylinder", radius: 0.1, height: 4 },
