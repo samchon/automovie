@@ -14,6 +14,8 @@ Identify each participant's action and role before measuring it. Derive each rol
 
 Solve departure directly from the known event time and prepared approach when the lead is fixed. For a moving target, restrict the timing equation to the feasible interval. Use a full placement only to validate the remaining freedoms against the displayed trajectory. Publish one agreement to all roles and restore the preceding agreement on failure.
 
+Preserve upper bounds and gaps in each role's feasible durations. The largest minimum can lie in another role's gap. Verify the proposed clock in the composed placement and compare the achieved event time with the request even when the solver reports success.
+
 ## Transform rates
 
 For a local clock $\tau(t)$ and channel $x$, apply the chain rule in film time $t$.

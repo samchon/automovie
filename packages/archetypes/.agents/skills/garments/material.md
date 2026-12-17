@@ -24,7 +24,7 @@ F=D_sD_m^{-1},\qquad
 \varepsilon(d)=\lambda(d)-1.
 ```
 
-Measure engineering strain along warp, weft and both diagonal biases. Measure shear from the change in angle between warp and weft. Measure bending from the change in fold angle between adjacent faces.
+Measure engineering strain along warp, weft and both diagonal biases. Measure shear from the change in angle between warp and weft. Measure bending from the change in curvature in material coordinates. Rotate the mesh relative to a fixed physical bend and refine it to check energy convergence. Check the interior and free edges separately.
 
 Check the full face even when every edge passes. For orthonormal yarn directions $p,q$, set $u=Fp$, $v=Fq$ and $C=F^\mathsf{T}F$. Measure the area ratio $J$, signed angular shear $\gamma$ and principal stretches $\sigma_1\geq\sigma_2$ by
 

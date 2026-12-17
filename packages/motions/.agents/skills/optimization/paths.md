@@ -38,7 +38,7 @@ For a degree $n\ge1$ joint coordinate in Bernstein form over $T>0$ seconds, let 
 v_i=\frac{n}{T}(b_{i+1}-b_i),\qquad 0\le i<n.
 ```
 
-Convert angular travel to a distance bound using a maximum lever length. Include both surfaces and numerical error when comparing travel with clearance. Equal endpoints can hide interior motion. A straight chord between two poses omits the arc of a rotating part, so bound the deviation from the chord as well.
+For each surface, add root translation travel and each ancestor joint's angular travel in radians times its maximum lever length over the interval. Include both surfaces and numerical error when comparing travel with clearance. Bound travel through reversals and deviation from the straight chord between poses.
 
 Let $m_0,m_1\ge0$ be the margins at the ends and $L$ a bound on the margin's total variation over the interval. A margin that falls below zero and returns must vary by more than $m_0+m_1$, so the interval holds when
 
@@ -56,7 +56,7 @@ A certificate covers only the curve it bounded. Check again after joint projecti
 
 For a scheduled contact, evaluate its frame at the known event time. Certify the approach against premature contact and each sustained constraint over its full interval. Search for an unscheduled first contact only over the interval where it can occur.
 
-Repair the smallest dependent span that preserves continuity and rate limits at its boundaries. A speed violation can force a different elbow branch before the first missed contact. Recheck position, velocity, acceleration and clearance through both joins after inserting a key.
+Repair the smallest dependent span that preserves continuity and rate limits at its boundaries. A speed violation can force a different elbow branch before the first missed contact. After inserting a key, recheck position, velocity, acceleration and clearance at both joins and throughout every span whose coefficients changed.
 
 ## Prepare playback
 

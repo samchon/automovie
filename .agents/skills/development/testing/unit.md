@@ -34,6 +34,8 @@ Guard fixed preparation and bounded work deterministically. Require zero re-prep
 
 Put each suite beside its source as `<owner>.test.ts` or `<owner>.test.tsx`. Import `describe`, `it` and `test` from `vitest`, `assert` from `node:assert/strict`, and shared pure helpers (`nclose`, `vclose`, `qclose`, `planRingClearance`, `throwsError`) from `@automovie/config`.
 
+Assert the result of a comparison helper. Calling a predicate alone cannot fail a test.
+
 Build inputs in memory from typed declarations and deterministic builders. When a Node operation depends on filesystem semantics, use an isolated file tree outside the checkout and remove it in `finally`.
 
 Keep fixtures shared across a package's suites in that package's `src/internal/test/`, never in `test/`. Keep cases independent, group equivalent variants in tables, and never replace globals or foreign methods.
