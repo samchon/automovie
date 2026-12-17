@@ -24,7 +24,7 @@ export function prepareHumanDoorOpening(
           name: "reach",
           length: {
             type: "aimed",
-            reach: { type: "effector", limb: "arm", side, target },
+            reach: { type: "effector", limb: `${side}Arm`, side, target },
             target: { type: "grip", target, side },
           },
           event: false,

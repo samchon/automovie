@@ -19,6 +19,7 @@ export type * from "./IAutoMovieMotionHumanPhasesSided";
 export type * from "./IAutoMovieMotionHumanPhasesTempo";
 export type * from "./IAutoMovieMotionHumanPhasesTransport";
 export type * from "./IAutoMovieMotionHumanPhasesTravel";
+export type * from "./IAutoMovieMotionHumanPhasesLongest";
 export type * from "./IAutoMovieMotionHumanPhasesUntil";
 export type * from "./IAutoMovieMotionHumanRepeat";
 export type * from "./IAutoMovieMotionHumanRepeatAim";

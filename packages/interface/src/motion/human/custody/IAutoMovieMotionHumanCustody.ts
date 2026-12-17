@@ -483,6 +483,8 @@ export namespace IAutoMovieMotionHumanCustody {
     stages?: readonly IAutoMovieMotionHumanReach.IStage<Instant>[];
     /** Where the prop leaves the hand. */
     point?: IAutoMovieMotionFrameTarget;
+    /** What stands at `point` at the release; the prop when absent. */
+    landmark?: "prop" | "wrist";
     /**
      * How far the hand goes on along the release's velocity past the release;
      * as far as its slowing takes it when absent.

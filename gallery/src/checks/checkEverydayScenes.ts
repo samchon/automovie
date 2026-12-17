@@ -208,10 +208,10 @@ function checkFingers({ performance }: checkSceneTakes.IPlayed): void {
     "the held pen changes its displayed orientation during the regrasp",
   );
 
-  const note = requireSceneResult(performance.time({ of: "piano-phrase", event: "note1" }));
+  const note = requireSceneResult(performance.time({ of: "piano-phrase", event: "press1" }));
   assert(performance.state("piano")(note + 0.125).key40! > 0, "the stock middle C key moves");
   const guitar = named(performance.segments("gui"), "play");
-  const phrase = cue(guitar, "note1");
+  const phrase = cue(guitar, "press1");
   const thigh = guitar.context.body.surfaces.regions.thighFrontLeft;
   const thighPoint = AutoMovieCoreKinematics.prepareResolveAutoMovieHumanoidSurfacePoint(thigh);
   const thighBone = AutoMovieCoreBoneIndex[thigh.bone];

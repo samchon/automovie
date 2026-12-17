@@ -31,7 +31,7 @@ export function prepareHumanOperation(
     speed === undefined ? {} : { speed };
   return OPERATE(context, {
     timing: declareHumanOperateClock({
-      reach: { type: "effector", limb: "arm", side, target, effector },
+      reach: { type: "effector", limb: `${side}Arm`, side, target, effector },
       width,
       stroke: length ?? {
         type: "operation",
