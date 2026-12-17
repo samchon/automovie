@@ -49,10 +49,14 @@ import type { IAutoMovieMotionHumanFitGoals } from "../templates/interaction/IAu
 import type { IAutoMovieMotionHumanFormation } from "../templates/interaction/IAutoMovieMotionHumanFormation";
 import type { IAutoMovieMotionHumanGetUp } from "../templates/interaction/IAutoMovieMotionHumanGetUp";
 import type { IAutoMovieMotionHumanLieDown } from "../templates/interaction/IAutoMovieMotionHumanLieDown";
+import type { IAutoMovieMotionHumanProxemics } from "../templates/interaction/IAutoMovieMotionHumanProxemics";
 import type { IAutoMovieMotionHumanRopeTraverseRope } from "../templates/interaction/IAutoMovieMotionHumanRopeTraverseRope";
 import type { IAutoMovieMotionHumanCrabWalk } from "../templates/locomotion/IAutoMovieMotionHumanCrabWalk";
 import type { IAutoMovieMotionHumanSeated } from "../templates/locomotion/IAutoMovieMotionHumanSeated";
+import type { IAutoMovieMotionHumanTravelAvoidance } from "../templates/locomotion/IAutoMovieMotionHumanTravelAvoidance";
+import type { IAutoMovieMotionHumanWalkableFloor } from "../templates/locomotion/IAutoMovieMotionHumanWalkableFloor";
 import type { IAutoMovieMotionHumanWalkCadence } from "../templates/locomotion/IAutoMovieMotionHumanWalkCadence";
+import type { IAutoMovieMotionHumanWalkFacing } from "../templates/locomotion/IAutoMovieMotionHumanWalkFacing";
 import type {
   IAutoMovieMotionHumanWalkFacingYaw,
 } from "../templates/locomotion/IAutoMovieMotionHumanWalkFacingYaw";
@@ -133,8 +137,8 @@ export namespace IAutoMovieMotionHumanBase {
 
   /** The base a body must enter an action on. */
   export interface IEntryRequirement {
-    /** The base kind. */
-    base: Kind;
+    /** The base kind, or the kinds of which any one admits the entry. */
+    base: Kind | readonly Kind[];
 
     /** Every entered support must rest through the phases; it may move when absent. */
     stationary?: true;
@@ -523,15 +527,38 @@ export namespace IAutoMovieMotionHumanBase {
   export interface IRoute {
     /**
      * Where the body arrives: a frame on the floor whose heading is the facing
-     * on arrival. Read once, at the travel's opening second.
+     * on arrival, or a person, prop or point to walk up to. Read once, at the
+     * travel's opening second.
      */
-    target: IAutoMovieMotionFrameTarget;
+    target: IAutoMovieMotionFrameTarget | IAutoMovieMotionTarget;
 
     /**
-     * Use the gait's arrival heading from the last steps (`path`). The target
-     * frame's heading sets the arrival when absent.
+     * The heading on arrival: the last steps' (`path`), or a heading in degrees
+     * about world +Y, 0 toward +Z. The target frame's heading when absent.
      */
-    arrivalFacing?: "path";
+    arrivalFacing?: "path" | IAutoMovieMotionHumanWalkFacingYaw;
+
+    /**
+     * How far short of the target the body stops, facing it. The feet arrive on
+     * the target when absent.
+     */
+    gap?: IGap;
+
+    /**
+     * Whether a moving target is followed: `true` walks to where it comes to
+     * rest, and `"pace"` also keeps its speed on the way. The target is read once,
+     * at the travel's opening second, when absent.
+     */
+    track?: IAutoMovieMotionHumanGait.ApproachTrack;
+
+    /** The people and floor obstacles passed around; none when absent. */
+    avoid?: IAutoMovieMotionHumanTravelAvoidance;
+
+    /**
+     * The walkable floor the route keeps to. The way around its gaps is chosen
+     * when the travel opens. The level floor without gaps when absent.
+     */
+    within?: IAutoMovieMotionHumanWalkableFloor;
 
     /**
      * Frames passed on the way, in order; only their positions are read. None
@@ -549,15 +576,15 @@ export namespace IAutoMovieMotionHumanBase {
 
     /**
      * Where the chest faces while walking: along the `path`, toward a frame's
-     * world position read at the route's opening, or at a fixed heading. A
-     * heading is `type: "yaw"` in degrees about world +Y, 0 toward +Z. `path`
-     * when absent; a run faces along its path. `arrivalFacing` sets how the
-     * gait ends.
+     * world position read at the route's opening, at a fixed heading, or turned
+     * from a floor point. A heading is `type: "yaw"` in degrees about world +Y, 0
+     * toward +Z. `path` when absent; a run faces along its path. `arrivalFacing`
+     * sets how the gait ends.
      */
     facing?:
       | "path"
       | IAutoMovieMotionFrameTarget
-      | IAutoMovieMotionHumanWalkFacingYaw;
+      | IAutoMovieMotionHumanWalkFacing.IFacing;
 
     /**
      * The performer's manner the gait law steps in (its pace, tempo and
@@ -569,9 +596,10 @@ export namespace IAutoMovieMotionHumanBase {
     /**
      * A styled gait of the route's own, field by field over the pace's gait.
      * Over a walk: a march's drill step, a sneak's lowered pelvis, a limp. Over
-     * a run: a drill's double time. The pace's gait alone when absent.
+     * a run: a drill's double time. The pace's gait alone when absent. `stride`
+     * scales the steps.
      */
-    gait?: Partial<IAutoMovieMotionHumanWalkGait>;
+    gait?: Omit<Partial<IAutoMovieMotionHumanWalkGait>, "step">;
 
     /**
      * A place in a moving formation to keep: the body arrives when its station
@@ -618,28 +646,19 @@ export namespace IAutoMovieMotionHumanBase {
     armSwing?: number;
   }
 
-  /**
-   * A route measured before an act's phases are laid out
-   * (`AutoMovieMotionHumanBase.route`), from the act's entry or from a stance
-   * the act stands in before it walks.
-   */
-  export interface IRouteMeasure extends IRoute {
+  /** The floor distance a route leaves between the chest and its target. */
+  export interface IGap {
     /**
-     * The standing posture the route sets out from instead of the act's entry,
-     * such as a helped person risen from a chair. The body stands in it at
-     * rest, both feet planted where the posture puts them. The gait steps from
-     * there as from an entry. The act's entry when absent.
+     * Horizontal metres from the front of the chest, or a named gap
+     * (`IAutoMovieMotionHumanProxemics.Band`).
      */
-    stance?: IAutoMovieMotionHumanPosture;
+    distance: IAutoMovieMotionHumanProxemics.Band | number;
 
     /**
-     * A floor frame the body walks to and stops on before it walks on to
-     * `target`, as `ITravel.pass` does. The route then has two legs, the second
-     * stepped from the stance the first arrived in. The `via` frames are passed
-     * on the first leg. `seconds` measures both legs and `legs` each. One leg
-     * when absent.
+     * Where around a person to stop, in that person's own frame; along the line
+     * from the start when absent.
      */
-    pass?: IAutoMovieMotionFrameTarget;
+    from?: IAutoMovieMotionHumanGait.ApproachSide;
   }
 
   /**
@@ -688,25 +707,6 @@ export namespace IAutoMovieMotionHumanBase {
      * leg. One leg when absent.
      */
     pass?: IPass<Instant>;
-  }
-
-  /** A route's measure (`AutoMovieMotionHumanBase.route`). */
-  export interface IRouted {
-    /** Seconds from the first step to rest on the arrival frame. */
-    duration: number;
-
-    /** Heel strikes of both feet, the closing step included. */
-    steps: number;
-
-    /** Seconds from the first step to the last heel strike. */
-    lastFootfall: number;
-
-    /**
-     * Each leg's seconds from its first step to rest, for a route that passes a
-     * frame (`IRouteMeasure.pass`); their sum is `seconds`. Absent for one
-     * leg.
-     */
-    legs?: number[];
   }
 
   /**
@@ -1394,8 +1394,11 @@ export namespace IAutoMovieMotionHumanBase {
      */
     weight?: readonly IWeight<Instant>[];
 
-    /** The swing's clearance over the floor, metres; a walking swing's when absent. */
-    lift?: number;
+    /**
+     * The swing's clearance over the floor, metres or a share of stature; a
+     * walking swing's when absent.
+     */
+    lift?: number | { stature: number };
 
     /** The prop the feet stand on; the ground when absent. */
     on?: string;
@@ -1414,8 +1417,14 @@ export namespace IAutoMovieMotionHumanBase {
     /** The foot lands. */
     time: Instant;
 
-    /** The bearing point: origin on it, +Y its normal, +Z the foot's heading. */
+    /**
+     * The bearing point: origin on it, +Y its normal, +Z the foot's heading. A
+     * frame on the performer's own body is read as the action is entered.
+     */
     target: IAutoMovieMotionFrameTarget;
+
+    /** Keep the foot's entered attitude instead of the target's; false when absent. */
+    kept?: boolean;
 
     /** The sole point that bears; `ball` when absent. */
     point?: "ball" | "heel" | "sole" | "toe";
@@ -1778,7 +1787,9 @@ export namespace IAutoMovieMotionHumanBase {
      * out follow from the supports. A lying body that turns over keeps its head
      * end where it lies.
      */
-    posture: IAutoMovieMotionHumanExerciseKey.IKey;
+    posture:
+      | IAutoMovieMotionHumanExerciseKey.IKey
+      | IAutoMovieMotionHumanExerciseKey.IShape;
 
     /** Included angles between displayed landmarks fitted at this instant, degrees. */
     angles?: readonly IAutoMovieMotionHumanFitGoals.IAngle[];
@@ -1848,7 +1859,9 @@ export namespace IAutoMovieMotionHumanBase {
     risen?: Instant;
 
     /** The whole-body shape it turns in; its entry shape when absent. */
-    posture?: IAutoMovieMotionHumanExerciseKey.IKey;
+    posture?:
+      | IAutoMovieMotionHumanExerciseKey.IKey
+      | IAutoMovieMotionHumanExerciseKey.IShape;
 
     /**
      * The inclined ground it rolls down: +Y out of the ground. The floor under
@@ -1876,7 +1889,21 @@ export namespace IAutoMovieMotionHumanBase {
     Instant extends string = IAutoMovieMotionHumanPhases.Instant,
   > extends IProps<Instant> {
     /** The body bearing. The two side options need a prepared approach. */
-    part: "seat" | "back" | "front" | "leftHip" | "rightHip" | "leftSide" | "rightSide";
+    part:
+      | "soles"
+      | "seat"
+      | "back"
+      | "front"
+      | "leftHip"
+      | "rightHip"
+      | "leftSide"
+      | "rightSide";
+
+    /**
+     * The inclined plane slid on, its origin on the ground and local +Y up from
+     * it, which gravity draws the body down; level ground when absent.
+     */
+    plane?: IAutoMovieRigidTransform;
 
     /** The body lands on the part. */
     start: Instant;
@@ -1884,7 +1911,7 @@ export namespace IAutoMovieMotionHumanBase {
     /** Start of the prepared airborne approach that lands at `start`. */
     approach?: Instant;
 
-    /** The body has stopped, at or after the friction stop. */
+    /** The slide is over, at or after any friction stop. */
     end: Instant;
 
     /**

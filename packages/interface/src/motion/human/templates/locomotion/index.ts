@@ -77,6 +77,7 @@ export type * from "./IAutoMovieMotionHumanTreeClimbDescend";
 export type * from "./IAutoMovieMotionHumanTreeClimbSit";
 export type * from "./IAutoMovieMotionHumanTurnHumanPosture";
 export type * from "./IAutoMovieMotionHumanTurnOver";
+export type * from "./IAutoMovieMotionHumanWalkableFloor";
 export type * from "./IAutoMovieMotionHumanWalkCadence";
 export type * from "./IAutoMovieMotionHumanWalkFacing";
 export type * from "./IAutoMovieMotionHumanWalkFacingToward";

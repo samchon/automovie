@@ -1,5 +1,3 @@
-import type { IAutoMovieMotionError } from "../../../errors/IAutoMovieMotionError";
-import type { IAutoMovieResult } from "../../../errors/IAutoMovieResult";
 import type { IAutoMovieRigidTransform } from "../../../geometry/primitive/IAutoMovieRigidTransform";
 import type { IAutoMovieVector3 } from "../../../geometry/primitive/IAutoMovieVector3";
 import type { AutoMovieHumanSide } from "../../../human/anatomy/AutoMovieHumanSide";
@@ -10,57 +8,23 @@ import type { IAutoMovieMotionGround } from "../../trajectory/IAutoMovieMotionGr
 import type { IAutoMovieMotionHumanBase } from "../authoring/IAutoMovieMotionHumanBase";
 import type { IAutoMovieMotionHumanVariationProfile } from "../authoring/IAutoMovieMotionHumanVariationProfile";
 import type { IAutoMovieMotionHumanGait } from "../locomotion/IAutoMovieMotionHumanGait";
-import type { IAutoMovieMotionHumanPreparedPart } from "../performance/IAutoMovieMotionHumanPreparedPart";
-import type { IAutoMovieMotionHumanSupportTransfer } from "../support/IAutoMovieMotionHumanSupportTransfer";
-import type { IAutoMovieMotionHumanEffectorGoal } from "../templates/interaction/IAutoMovieMotionHumanEffectorGoal";
 import type { IAutoMovieMotionHumanGuard } from "../templates/interaction/IAutoMovieMotionHumanGuard";
 import type { IAutoMovieMotionHumanClimbStairs } from "../templates/locomotion/IAutoMovieMotionHumanClimbStairs";
 import type { IAutoMovieMotionHumanCrossing } from "../templates/locomotion/IAutoMovieMotionHumanCrossing";
 import type { IAutoMovieMotionHumanWalkFacingYaw } from "../templates/locomotion/IAutoMovieMotionHumanWalkFacingYaw";
-import type { IAutoMovieMotionHumanWalkGait } from "../templates/locomotion/IAutoMovieMotionHumanWalkGait";
-import type { IAutoMovieMotionHumanWalkParams } from "../templates/locomotion/IAutoMovieMotionHumanWalkParams";
 import type { IAutoMovieMotionHumanPhases } from "../timing/IAutoMovieMotionHumanPhases";
-import type { IAutoMovieMotionHumanStepLocomoted } from "./IAutoMovieMotionHumanStepLocomoted";
 import type { IAutoMovieMotionHumanStepMediumGround } from "./IAutoMovieMotionHumanStepMediumGround";
 import type { IAutoMovieMotionHumanStepMediumWater } from "./IAutoMovieMotionHumanStepMediumWater";
 import type { IAutoMovieMotionHumanStepMediumWind } from "./IAutoMovieMotionHumanStepMediumWind";
 
 /**
- * Contracts of stepping (`AutoMovieMotionHumanStep`): gaits, steps toward a
- * frame, capture steps, fighting-stance footwork, strides over obstacles,
- * stairs, lunges and following a partner.
+ * Contracts of stepping (`AutoMovieMotionHumanStep`): walks, steps toward a
+ * frame, a push caught by stepping, fighting-stance footwork, strides over
+ * obstacles, stairs, lunges and steps between moving supports.
  */
 export namespace IAutoMovieMotionHumanStep {
-  /** A gait and any support that carries its whole route. */
-  export interface IGait<
-    Gait extends IAutoMovieMotionHumanWalkGait | IAutoMovieMotionHumanGait.RunPace =
-      IAutoMovieMotionHumanWalkGait | IAutoMovieMotionHumanGait.RunPace,
-  > {
-    /** The custom gait or a named running pace. */
-    gait: Gait;
-
-    /** The support prop; the fixed ground when absent. */
-    on?: IAutoMovieMotionHumanWalkParams.IOn;
-  }
-
-  /** A complete gait and the time its action clock must reach. */
-  export interface IGaitPart extends IAutoMovieMotionHumanPreparedPart {
-    /** The gait's end in seconds from its start. */
-    end: number;
-  }
-
-  /** A complete walking base and the clock that starts it at entry. */
-  export interface IPreparedWalk {
-    /** The walk's clock from its entry through its final footfall. */
-    phases: IAutoMovieMotionHumanPhases<"start" | "travel" | "end">;
-
-    /** The walking base and its footfalls and plants. */
-    base: IAutoMovieMotionHumanPreparedPart;
-  }
-
   /**
-   * Travel to a root frame in whole steps over a window
-   * (`AutoMovieMotionHumanStep.toward`).
+   * Travel to a root frame in whole steps over a window.
    *
    * @template Instant The instants the phases name.
    */
@@ -69,16 +33,19 @@ export namespace IAutoMovieMotionHumanStep {
   > {
     /** The act's phases. */
     phases: IAutoMovieMotionHumanPhases<Instant>;
+
     /** The root frame to arrive at; its heading is the facing on arrival. */
     target: IAutoMovieMotionFrameTarget;
+
     /** The instant the first step lifts. */
     start: Instant;
+
     /** The instant the last step lands. */
     end: Instant;
   }
 
   /**
-   * A push caught with capture steps.
+   * A push caught by stepping.
    *
    * @template Instant The instants the phases name.
    */
@@ -87,22 +54,22 @@ export namespace IAutoMovieMotionHumanStep {
   > {
     /** The act's phases. */
     phases: IAutoMovieMotionHumanPhases<Instant>;
+
     /** The impulse, newton-seconds, world. */
     impulse: IAutoMovieVector3;
+
     /** The instant it acts. */
     time: Instant;
+
+    /** The instant the body stands again. */
+    end: Instant;
   }
 
   /**
-   * One fighting-stance step that keeps the stance
-   * (`AutoMovieMotionHumanStep.shuffle`). The foot nearer the direction of
-   * travel moves first; the other follows, stepping or dragged, without
-   * crossing (IBA coaching manual pp. 36 to 39).
+   * One fighting-stance step that keeps the stance.
    *
-   * Each foot swings on a minimum-jerk path clear of the floor. The root
-   * follows the mean of the feet and the gloves keep the guard. The step
-   * length defaults to the key `step.stanceShare` of the stance. The period
-   * defaults to `step.period`, about three steps a second.
+   * The foot nearer the direction of travel moves first. The other follows
+   * without crossing (IBA coaching manual pp. 36 to 39).
    *
    * @template Instant The instants the phases name.
    */
@@ -113,19 +80,22 @@ export namespace IAutoMovieMotionHumanStep {
     phases: IAutoMovieMotionHumanPhases<Instant>;
 
     /**
-     * How far the stance travels in each step, metres, world; its vertical
-     * part is ignored. Each moving foot lands this far from where the turned
-     * stance would put it. It may be zero only for a step that turns, changes
-     * lead or lands a foot an interrupted step left in the air.
+     * How far the stance travels in each step: world metres, whose vertical part
+     * is ignored, or a direction of the stance itself. Each moving foot lands this
+     * far from where the turned stance would put it. Without travel, turn or a
+     * change of lead, planted feet stay and a lifted foot lands.
      */
-    travel: IAutoMovieVector3;
+    travel: IAutoMovieVector3 | IStanceTravel;
+
+    /** Glide the first foot along the floor instead of lifting it; false when absent. */
+    slide?: boolean;
 
     /**
      * The foot that moves first; when absent, the foot whose ankle lies
      * farther along the travel (the lead stepping forward, the rear stepping
      * back, the near foot stepping sideways).
      */
-    first?: "left" | "right";
+    first?: AutoMovieHumanSide;
 
     /** The instant the first foot lifts. */
     start: Instant;
@@ -140,10 +110,9 @@ export namespace IAutoMovieMotionHumanStep {
     follow?: IFollow<Instant>;
 
     /**
-     * How many times the step repeats back to back, a whole number, 1 or more;
-     * 1 when absent. Each repetition spans `from` to the later of `to` and the
-     * follow's end. The event `step<k>` names the k-th's end. The phases must
-     * last them all.
+     * How many times the step repeats back to back; 1 when absent. The event
+     * `step<k>` names the k-th's end.
+     *
      * @minimum 1
      * @multipleOf 1
      */
@@ -152,34 +121,44 @@ export namespace IAutoMovieMotionHumanStep {
     /**
      * The stance's turn about world +Y per step, degrees, positive toward the
      * performer's left; 0 when absent. The stance turns about `pivot`'s ball,
-     * or about the middle of the two ankles when absent, and the root's
-     * heading turns with it, through every whole turn asked.
+     * or about the middle of the two ankles when absent.
      */
     turn?: number;
 
     /**
-     * The foot whose ball stays on the floor while the stance turns about it
-     * (a stationary turn on the lead foot); that foot turns in place and does
-     * not swing. It rises onto its ball as the turn starts, its heel the
-     * step's clearance up and its toes flat on the floor, bears on the ball
-     * through every landing of the turn, and sets the heel down as the turn
-     * ends. None when absent.
+     * The foot whose ball stays on the floor while the stance turns about it. It
+     * turns in place with its heel raised and does not swing. None when absent.
      */
-    pivot?: "left" | "right";
+    pivot?: AutoMovieHumanSide;
 
     /**
      * With a `pivot`, whether the other foot is left to another part, such as
-     * a kick's leg in the air while the body turns on the support foot. The
-     * step then writes only the pivot foot and the root. Both feet when absent.
+     * a kick's leg in the air while the body turns on the support foot. Both feet
+     * are stepped when absent.
      */
     free?: boolean;
 
     /**
      * The lead to finish with, on the last step. When it differs from the
      * entry's, each foot lands where the other stood, mirrored across the
-     * facing, so the stance changes lead. The entry's lead when absent.
+     * facing. The entry's lead when absent.
      */
-    lead?: "left" | "right";
+    lead?: AutoMovieHumanSide;
+  }
+
+  /** A travel along a direction of the stance the performer is entered in. */
+  export interface IStanceTravel {
+    /** The variant's tag. */
+    type: "stance";
+
+    /** The direction: forward runs from the rear foot to the lead one. */
+    direction: "forward" | "back" | "left" | "right";
+
+    /**
+     * Metres or a share of stature; the share `step.stanceShare` of the stance's
+     * own length when absent.
+     */
+    length?: number | { stature: number };
   }
 
   /**
@@ -193,8 +172,8 @@ export namespace IAutoMovieMotionHumanStep {
     /**
      * How the foot follows:
      *
-     * - `step`: lifted clear by the key `step.clearance` once the first foot
-     *   has landed, so the weight moves to it first;
+     * - `step`: lifted clear once the first foot has landed, so the weight moves to
+     *   it first;
      * - `drag`: slid along the floor, possibly while the first foot is still
      *   in the air, as a stepping jab's rear foot.
      */
@@ -208,40 +187,8 @@ export namespace IAutoMovieMotionHumanStep {
   }
 
   /**
-   * The stepping a flight of stairs takes (`AutoMovieMotionHumanStep.climbing`):
-   * the flight's tread count and the stepping pattern.
-   */
-  export interface IClimbing {
-    /**
-     * The flight's treads, a whole number, 1 or more.
-     * @minimum 1
-     * @multipleOf 1
-     */
-    count: number;
-
-    /**
-     * One foot per tread (`stepOverStep`) or both feet on each
-     * (`stepByStep`); `stepOverStep` when absent.
-     */
-    pattern?: "stepOverStep" | "stepByStep";
-  }
-
-  /** How long a flight's climb takes at the body's stair cadence. */
-  export interface IClimbed {
-    /** The steps, one foot moving per step. */
-    steps: number;
-
-    /** The steps' seconds, from the first lift to the last tread contact. */
-    duration: number;
-
-    /** The settle on the last tread after arriving, seconds (`stairs.settle`). */
-    settle: number;
-  }
-
-  /**
    * A flight of stairs climbed up or down from the act's start, one foot per
-   * step (`AutoMovieMotionHumanStep.climb`). It takes the flight, the pattern,
-   * the lead foot, the prop the treads belong to and the handrail.
+   * step.
    *
    * @template Instant The instants the phases name.
    */
@@ -252,30 +199,13 @@ export namespace IAutoMovieMotionHumanStep {
     phases: IAutoMovieMotionHumanPhases<Instant>;
 
     /**
-     * The instant the last foot lands on the last tread. Skill and seed can
-     * move the intermediate steps within this window. The feet hold the last
-     * tread from this instant to the phases' end.
+     * The instant the last foot lands on the last tread. The feet hold that tread
+     * until the phases end.
      */
     end: Instant;
   }
 
-  /** The base poses to try for a set of goals (`AutoMovieMotionHumanStep.stance`). */
-  export interface IStanceProps {
-    /** The goals every candidate must bring within reach. */
-    goals: readonly IAutoMovieMotionHumanEffectorGoal[];
-    /** The candidates in the order tried. */
-    candidates: readonly ("stay" | "step")[];
-  }
-
-  /** The chosen base pose. */
-  export interface IStance {
-    /** The candidate chosen. */
-    candidate: "stay" | "step";
-    /** The root frame of the stance, world. */
-    root: IAutoMovieRigidTransform;
-  }
-
-  /** Parameters. */
+  /** The parameters of a fighting-stance footwork phrase. */
   export interface IParams {
     /** The direction in the stance's own frame. */
     direction: "forward" | "back" | "left" | "right";
@@ -307,12 +237,12 @@ export namespace IAutoMovieMotionHumanStep {
     /**
      * Heading change about world +Y, degrees across the phrase. Positive turns
      * toward the performer's left. Minus 90 to 90 degrees per step. Zero when
-     * absent. The motion plan admits the per-step bound.
+     * absent.
      */
     turn?: number;
 
     /** Lead to finish with on the last step. The current lead when absent. */
-    lead?: "left" | "right";
+    lead?: AutoMovieHumanSide;
 
     /**
      * Sporting guard carried through the phrase. Boxing is closer to the face.
@@ -330,19 +260,11 @@ export namespace IAutoMovieMotionHumanStep {
   }
 
   /**
-   * A stride over a low obstacle, such as a kerb or a hurdle
-   * (`AutoMovieMotionHumanStep.over`).
+   * A stride over a low obstacle, such as a kerb or a hurdle.
    *
-   * The lead foot lifts over the obstacle and lands beyond; the trail foot
-   * follows and lands beside it. Every sole point clears the top by 0.1 m, a
-   * margin that does not grow with height (Patla and Rietdyk 1993, Gait
-   * Posture 1:45). The trail foot rises on its ball while the lead swings.
-   * Read the swings' lengths from `measureOver`.
-   *
-   * Refusals: `reach` (axis `obstacle`) when its near side is beyond one leg
-   * length of the feet: step nearer first. `parameter` (axis `obstacle`) when
-   * it is higher than 0.55 of the hip height: climb or vault it instead.
-   * `reach` (axis `onto`) when the landing is off that surface: move nearer.
+   * Every sole point clears the top by 0.1 m, a margin that does not grow with
+   * height (Patla and Rietdyk 1993, Gait Posture 1:45). Climb or vault an
+   * obstacle higher than 0.55 of the hip height instead.
    *
    * @template Instant The instants the phases name.
    */
@@ -392,41 +314,8 @@ export namespace IAutoMovieMotionHumanStep {
     trailContact: Instant;
   }
 
-  /** The obstacle whose stride `AutoMovieMotionHumanStep.measureOver` times. */
-  export interface IMeasureOver {
-    /** The obstacle prop's subject. */
-    obstacle: string;
-
-    /** The leading foot when the action selects it explicitly. */
-    lead?: AutoMovieHumanSide;
-  }
-
-  /** How long each swing over an obstacle takes, seconds. */
-  export interface IOverMeasure {
-    /** The lead foot's swing, seconds. */
-    lead: number;
-
-    /** The trail foot's swing, seconds. */
-    trail: number;
-
-    /** Near-edge distance from the midpoint of the entered ankles, metres. */
-    standOff: IStandOff;
-  }
-
-  /** Where the rig can start relative to the fixed near edge, in metres. */
-  export interface IStandOff {
-    /** The farthest entered toe projected along the crossing. */
-    minimum: number;
-
-    /** The farthest near edge that still permits a landing beyond the obstacle. */
-    maximum: number;
-
-    /** The measured near edge of the named obstacle at the current entry. */
-    actual: number;
-  }
-
   /**
-   * One foot crossed behind the other (`AutoMovieMotionHumanStep.cross`).
+   * One foot crossed behind the other.
    *
    * @template Instant The instants the phases name.
    */
@@ -435,6 +324,12 @@ export namespace IAutoMovieMotionHumanStep {
   > {
     /** The act's phases. */
     phases: IAutoMovieMotionHumanPhases<Instant>;
+
+    /** The weight starts to shift over the other foot. */
+    start: Instant;
+
+    /** The stepping foot leaves, the weight over the other one. */
+    leave: Instant;
 
     /** The foot lands across. */
     time: Instant;
@@ -450,24 +345,15 @@ export namespace IAutoMovieMotionHumanStep {
   }
 
   /**
-   * Walking with a partner at a kept offset (`AutoMovieMotionHumanStep.follow`).
-   *
-   * The named action supplies the partner's stationary support or complete
-   * straight, level walking schedule.
+   * Walking with a partner at the offset kept since the start.
    *
    * @template Instant The instants the phases name.
    */
   export interface IFollowPartner<
     Instant extends string = IAutoMovieMotionHumanPhases.Instant,
-  > {
+  > extends IPartnerSteps {
     /** The act's phases. */
     phases: IAutoMovieMotionHumanPhases<Instant>;
-
-    /** The partner's subject. */
-    partner: string;
-
-    /** The partner's placed action covering the window. Required to verify its motion. */
-    anchor?: string;
 
     /** The following starts; the offset to the partner's root is read here. */
     start: Instant;
@@ -477,7 +363,7 @@ export namespace IAutoMovieMotionHumanStep {
   }
 
   /**
-   * A lunge onto the leading foot (`AutoMovieMotionHumanStep.lunge`).
+   * A lunge onto the leading foot.
    *
    * @template Instant The instants the phases name.
    */
@@ -535,7 +421,7 @@ export namespace IAutoMovieMotionHumanStep {
     | IAutoMovieMotionHumanStepMediumWater
     | IAutoMovieMotionHumanStepMediumGround;
 
-  /** A locomotion, as `AutoMovieMotionHumanStep.measureLocomote` takes it. */
+  /** A locomotion before it is placed on a clock. */
   export interface IMeasureLocomote {
     /** How the body travels. */
     mode: LocomoteMode;
@@ -626,54 +512,32 @@ export namespace IAutoMovieMotionHumanStep {
     profile?: IAutoMovieMotionHumanVariationProfile;
 
     /**
-     * A partner's prepared walk whose step times this walk keeps, as walkers
-     * holding hands fall into step (Zivotofsky and Hausdorff 2007): each step
-     * lifts and lands when the partner's step of the same index does, counted
-     * from the partner's first toe-off. Only a walk from rest to rest along a
-     * single leg takes it, in as many steps as the partner's. The walk's own
-     * seeded stride-time variability when absent.
+     * A partner whose steps this walk keeps, as walkers holding hands fall into
+     * step (Zivotofsky and Hausdorff 2007): each step lifts and lands when the
+     * partner's does. Without a `path`, the walk also keeps its entered place
+     * beside the partner, and stands while the partner stands. The walk's own
+     * step times when absent.
      */
-    entrain?: IAutoMovieMotionHumanPreparedPart;
+    entrain?: IPartnerSteps;
   }
 
-  /** One landing of a locomotion. */
-  export interface ILocomoteFootfall {
-    /** The foot, or the forearm in `prone`. */
-    side: AutoMovieHumanSide;
+  /** The partner whose steps a walk keeps. */
+  export interface IPartnerSteps {
+    /** The partner's subject. */
+    partner: string;
 
-    /** Seconds from the first foot's leaving. */
-    time: number;
-
-    /** The contact point, world metres. */
-    point: IAutoMovieVector3;
-  }
-
-  /** `measureLocomote`'s result. */
-  export type ILocomoteMeasure = IAutoMovieResult<
-    IAutoMovieMotionHumanStepLocomoted,
-    IAutoMovieMotionError,
-    IAutoMovieMotionHumanStepLocomoted | null
-  >;
-
-  /** A foot schedule prepared before the surrounding clock is placed. */
-  export interface IPreparedLocomotion {
-    /** The schedule's last landing, in seconds from the first lift. */
-    end: number;
-
-    /** Place this schedule in the action's clock, retaining its entered pose on refusal. */
-    place<Instant extends string>(
-      window: ILocomoteWindow<Instant>,
-    ): IAutoMovieResult<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError, IAutoMovieMotionHumanPreparedPart | null>;
+    /** The anchor of the partner's walk; the one under way when absent. */
+    anchor?: string;
   }
 
   /**
-   * The clock window of a prepared locomotion.
+   * A locomotion on an act's clock.
    *
    * @template Instant The instants the phases name.
    */
-  export interface ILocomoteWindow<
+  export interface ILocomote<
     Instant extends string = IAutoMovieMotionHumanPhases.Instant,
-  > {
+  > extends IMeasureLocomote {
     /** The act's phases. */
     phases: IAutoMovieMotionHumanPhases<Instant>;
 
@@ -684,37 +548,32 @@ export namespace IAutoMovieMotionHumanStep {
     end: Instant;
   }
 
-  /** A locomotion request with an existing action clock. */
-  export interface ILocomote<Instant extends string = IAutoMovieMotionHumanPhases.Instant>
-    extends IMeasureLocomote, ILocomoteWindow<Instant> {}
-
-  /** A two-sole stance sliding on one incline under gravity and friction. */
+  /**
+   * A two-sole stance sliding on one incline under gravity and friction.
+   *
+   * @template Instant The instants the phases name.
+   */
   export interface ISlip<
     Instant extends string = IAutoMovieMotionHumanPhases.Instant,
   > {
-    /** The slip starts at action zero and occupies the entire finite clock. */
+    /** The act's phases. */
     phases: IAutoMovieMotionHumanPhases<Instant>;
 
-    /** The stationary plane, with its origin on the ground and local +Y up from it. */
+    /** The soles start to slip, with the velocity the body is entered with. */
+    start: Instant;
+
+    /** The slide is over. */
+    end: Instant;
+
+    /** The plane, with its origin on the ground and local +Y up from it. */
     plane: IAutoMovieRigidTransform;
 
-    /** Both soles' friction coefficient, dimensionless, below the plane's grade. */
+    /** Both soles' friction coefficient, below the plane's grade. */
     friction: number;
-
-    /**
-     * `rest` begins on two ground plants and is the default. `sliding` continues
-     * directly from a placed action leaving both soles bearing on the same fixed
-     * plane and sharing the body's tangential velocity in world metres per
-     * second. The displayed entry supplies the direction and speed. Travel
-     * must be resolvable over the action clock. A transverse continuation's
-     * prepared positions and rates must meet the film's refinement.
-     */
-    entry?: "rest" | "sliding";
   }
 
   /**
-   * A step onto a support that moves, or off one
-   * (`AutoMovieMotionHumanStep.board`).
+   * A step onto a support that moves, or off one.
    *
    * @template Instant The instants the phases name.
    */
@@ -736,44 +595,15 @@ export namespace IAutoMovieMotionHumanStep {
     /** The leading foot lands. */
     time: Instant;
 
+    /** The trailing foot leaves; halfway between the two landings when absent. */
+    leave?: Instant;
+
     /** The trailing foot lands. */
     end: Instant;
 
-    /** Grips taken before `from` and held to `to`; none when absent. */
+    /** Grips taken before `start` and held to `end`; none when absent. */
     hands?: Partial<
       Record<AutoMovieHumanSide, IAutoMovieMotionFrameTargetSite>
     >;
-  }
-
-  /** A timed crossing between two named rectangular dock surfaces. */
-  export interface IDock<
-    Instant extends string = string,
-  > extends IAutoMovieMotionHumanSupportTransfer {
-    /** The action's names for the four fixed contact boundaries. */
-    cues: IDockCues<Instant>;
-  }
-
-  /** Names for the two toe-offs and two landings, distinct from start, shift and end. */
-  export interface IDockCues<Instant extends string = string> {
-    /** The lead foot leaves the source at 18% of the action. */
-    leadToeOff: Instant;
-
-    /** The lead foot lands on the destination at 44% of the action. */
-    leadContact: Instant;
-
-    /** The trailing foot leaves the source at 55% of the action. */
-    trailToeOff: Instant;
-
-    /** The trailing foot lands and the root changes frames at 82% of the action. */
-    trailContact: Instant;
-  }
-
-  /** Dock phases and base tracks ready for action composition. */
-  export interface IPreparedDock<Instant extends string = string> {
-    /** The action clock and its four contact events. */
-    phases: IAutoMovieMotionHumanPhases<Instant | "start" | "shift" | "end">;
-
-    /** The root and foot tracks and their plants on the two live carriers. */
-    base: IAutoMovieMotionHumanPreparedPart;
   }
 }
