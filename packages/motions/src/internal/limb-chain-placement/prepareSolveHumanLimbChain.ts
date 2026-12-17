@@ -18,6 +18,8 @@ import type {
 import { prepareHumanArmObstacles } from "../arm-clearance/HumanArmClearance";
 import { prepareHumanArmObstacleShapes } from "../arm-trajectory/kinematics/prepareHumanArmObstacleShapes";
 import { prepareHumanArmOvershoot } from "../arm-trajectory/kinematics/prepareHumanArmOvershoot";
+import type { LimbReach } from "../motion-compiler/reach/LimbReach";
+import { solveLimbReach } from "../motion-compiler/reach/solveLimbReach";
 import type { HumanLimbFitPolicy } from "./HumanLimbFitPolicy";
 import type { IHumanLimbTrials } from "./IHumanLimbTrials";
 import { clearHumanLimbGoal } from "./clearHumanLimbGoal";
@@ -33,6 +35,10 @@ import { prepareHumanLimbGoalWorld } from "./prepareHumanLimbGoalWorld";
  * image and no reduction of the pose: what `solveHumanLimbFit` runs on the
  * reduced pose of a right limb, or of a left limb's mirror image, after
  * moving it into the frame it solves in.
+ *
+ * A cold fit is placed in closed form (`solveLimbReach`). The search runs only
+ * where no admitted swivel meets the goal clear of the body, so it supplies the
+ * least miss that the caller's refusal measures.
  * Parameter body: The performer's body.
  * Parameter limb: The limb whose own chain is solved.
  * Parameter policy: The ordinary fit, or the owned continuous curve's current
@@ -159,6 +165,12 @@ export function prepareSolveHumanLimbChain(
     const continuation = policy === "continuous"
       ? AutoMovieCoreMotionKinematics.prepareSolveContinuedChainFit(fitter)
       : undefined;
+    // Only a pole decides a closed-form placement. A goal ranked by strain or
+    // by a prior pose keeps the search that reads them.
+    const posed: boolean =
+      near === undefined &&
+      goal.elbow !== "strain" &&
+      (goal.reference === undefined || goal.reference.weight === 0);
     return contact(
       fitter,
       goal,
@@ -166,8 +178,22 @@ export function prepareSolveHumanLimbChain(
         point: IAutoMovieVector3,
         continued?: IAutoMovieSwivelNear,
         capture?: AutoMovieCoreMotionKinematics.IChainEffectorReading,
-      ): IAutoMovieSeededChainFit =>
-        pass(solve, continuation, point, near, continued, incumbent, capture),
+      ): IAutoMovieSeededChainFit => {
+        if (posed && continued === undefined) {
+          const reach: LimbReach = solveLimbReach(fitter, point);
+          if (reach.type === "reached")
+            return { pose: reach.pose, seed: reach.seed };
+        }
+        return pass(
+          solve,
+          continuation,
+          point,
+          near,
+          continued,
+          incumbent,
+          capture,
+        );
+      },
       // A leg continuing a seed starts its re-aim where that seed's fit held
       // the contact (`IAutoMovieSwivelSeed.aim`).
       near,
