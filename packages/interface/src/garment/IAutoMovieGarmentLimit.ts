@@ -1,0 +1,25 @@
+import type { IAutoMovieGarmentDeclaration } from "./IAutoMovieGarmentDeclaration";
+
+/** One figure of a garment with the range its family admits. */
+export interface IAutoMovieGarmentLimit {
+  /** The parameter a refusal names. */
+  readonly path: string;
+
+  /** The figure, or a coordinate read after the unknowns are solved. */
+  readonly value: IAutoMovieGarmentDeclaration.Coordinate;
+
+  /** The figure must be greater than this. */
+  readonly above?: number;
+
+  /** The figure must be smaller than this. */
+  readonly below?: number;
+
+  /** The figure must not be smaller than this. */
+  readonly minimum?: number;
+
+  /** The figure must not be greater than this. */
+  readonly maximum?: number;
+
+  /** Why the garment needs the range. */
+  readonly reason: string;
+}
