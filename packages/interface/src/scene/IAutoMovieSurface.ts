@@ -78,13 +78,14 @@ export interface IAutoMovieSurface {
   holes?: IAutoMovieVector3[][];
 
   /**
-   * The general ground rule: a `constant` level, a `plane` slope, or a
-   * `heightfield` lattice the surface interpolates bilinearly.
+   * The general ground rule: a `constant` level, a `plane` slope, a
+   * `heightfield` lattice the surface interpolates bilinearly, or `graded`
+   * ground cut and filled around beds.
    *
    * Constant and plane rules cover level and tilted ground; a heightfield
-   * additionally describes sampled relief. World terrain and scene support
-   * share this evaluator, with the same interpolation and
-   * finite-derived-arithmetic limits.
+   * describes sampled relief, and a graded rule a terrain by what shapes it.
+   * World terrain and scene support share this evaluator, with the same
+   * interpolation and finite-derived-arithmetic limits.
    *
    * Present requires anchor to be absent and rampTo to be absent or null.
    * Without this rule, an anchor is required and an optional nonnull rampTo

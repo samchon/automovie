@@ -4,6 +4,9 @@ import type {
   IAutoMovieWorldGroundSample,
 } from "@automovie/interface";
 
+import type { IGradedGround } from "../graded-ground/IGradedGround";
+import type { IGroundSlope } from "../graded-ground/IGroundSlope";
+import { prepareGradedGround } from "../graded-ground/prepareGradedGround";
 import type { IGroundRule } from "./IGroundRule";
 import type { ILatticeCellResult } from "./ILatticeCellResult";
 import { bilinearHeight } from "./bilinearHeight";
@@ -37,6 +40,19 @@ export function prepareGroundRule(rule: IAutoMovieHeightRule): IGroundRule {
         height: height(x, z),
         normal: normal === null ? null : { ...normal },
       }),
+    };
+  }
+  if (rule.kind === "graded") {
+    const { at }: IGradedGround = prepareGradedGround(rule);
+    return {
+      height: (x: number, z: number): number => at(x, z).value,
+      sample: (x: number, z: number): IAutoMovieWorldGroundSample => {
+        const slope: IGroundSlope = at(x, z);
+        return {
+          height: slope.value,
+          normal: upwardNormal(-slope.x, 1, -slope.z),
+        };
+      },
     };
   }
   // Bilinear over the cell that contains the point's represented coordinates.

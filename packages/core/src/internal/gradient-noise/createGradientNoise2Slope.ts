@@ -32,6 +32,18 @@ export function createGradientNoise2Slope(
       Math.PI;
     return [Math.cos(angle), Math.sin(angle)];
   }
+  // The corners of the cell read last. Neighbouring points mostly share a cell,
+  // and drawing its four gradients is most of the work.
+  let lastI: number = NaN;
+  let lastJ: number = NaN;
+  let x00: number = 0;
+  let y00: number = 0;
+  let x10: number = 0;
+  let y10: number = 0;
+  let x01: number = 0;
+  let y01: number = 0;
+  let x11: number = 0;
+  let y11: number = 0;
   return (x: number, y: number): INoiseSlope2 => {
     admitNoiseCoordinate("x", x, 1, GRADIENT_NOISE_2_BOUND);
     admitNoiseCoordinate("y", y, 1, GRADIENT_NOISE_2_BOUND);
@@ -43,10 +55,14 @@ export function createGradientNoise2Slope(
     const sv: number = fadeGradientNoise(v);
     const du: number = fadeSlope(u);
     const dv: number = fadeSlope(v);
-    const [x00, y00]: readonly [number, number] = gradient(i, j);
-    const [x10, y10]: readonly [number, number] = gradient(i + 1, j);
-    const [x01, y01]: readonly [number, number] = gradient(i, j + 1);
-    const [x11, y11]: readonly [number, number] = gradient(i + 1, j + 1);
+    if (i !== lastI || j !== lastJ) {
+      [x00, y00] = gradient(i, j);
+      [x10, y10] = gradient(i + 1, j);
+      [x01, y01] = gradient(i, j + 1);
+      [x11, y11] = gradient(i + 1, j + 1);
+      lastI = i;
+      lastJ = j;
+    }
     const n00: number = x00 * u + y00 * v;
     const n10: number = x10 * (u - 1) + y10 * v;
     const n01: number = x01 * u + y01 * (v - 1);

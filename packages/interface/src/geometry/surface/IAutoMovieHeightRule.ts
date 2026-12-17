@@ -8,6 +8,7 @@ export type IAutoMovieHeightRule = IHeightRuleFields<
   | IAutoMovieHeightRule.IConstant
   | IAutoMovieHeightRule.IPlane
   | IAutoMovieHeightRule.IHeightfield
+  | IAutoMovieHeightRule.IGraded
 >;
 
 /** The variants selected by the height rule's `kind` field. */
@@ -88,6 +89,148 @@ export namespace IAutoMovieHeightRule {
      * The sample at column X and row Z is `samples[Z * columns + X]`.
      */
     samples: number[];
+  }
+
+  /**
+   * Evaluate a relief cut and filled around level or evenly sloping beds.
+   *
+   * A bed keeps its own height. Away from every bed the ground climbs or falls
+   * from them at their rates until it meets the relief: the lowest cut where the
+   * relief is higher, the highest fill where it is lower.
+   */
+  export interface IGraded {
+    /** Selects graded evaluation. */
+    kind: "graded";
+
+    /** The world rectangle that the ground covers. */
+    extent: IExtent;
+
+    /** The ground before any grading. */
+    relief: IPlane | INoise;
+
+    /** The graded beds. Two of them never ask for different heights. */
+    beds: IBed[];
+
+    /**
+     * Greatest height in metres between this rule and a mesh drawn from it.
+     *
+     * @exclusiveMinimum 0
+     */
+    tolerance: number;
+  }
+
+  /** A world XZ rectangle. */
+  export interface IExtent {
+    /** Least world X, metres. */
+    x: number;
+
+    /** Least world Z, metres. */
+    z: number;
+
+    /**
+     * Size along X, metres.
+     *
+     * @exclusiveMinimum 0
+     */
+    width: number;
+
+    /**
+     * Size along Z, metres.
+     *
+     * @exclusiveMinimum 0
+     */
+    depth: number;
+  }
+
+  /**
+   * Evaluate fractal gradient noise about a mean height. The first octave's
+   * lattice starts at the origin, and every further octave halves its cells.
+   */
+  export interface INoise {
+    /** Selects noise evaluation. */
+    kind: "noise";
+
+    /** Sixteen hexadecimal digits that choose the noise. */
+    seed: string;
+
+    /** World X of the lattice's origin, metres. */
+    originX: number;
+
+    /** World Z of the lattice's origin, metres. */
+    originZ: number;
+
+    /** Mean world Y, metres. */
+    mean: number;
+
+    /** Greatest deviation from the mean, metres. */
+    amplitude: number;
+
+    /**
+     * Cell of the first octave, metres.
+     *
+     * @exclusiveMinimum 0
+     */
+    wavelength: number;
+
+    /**
+     * Number of octaves.
+     *
+     * @type uint32
+     * @minimum 1
+     */
+    octaves: number;
+
+    /**
+     * Amplitude of each octave over the one before it.
+     *
+     * @exclusiveMinimum 0
+     * @exclusiveMaximum 1
+     */
+    roughness: number;
+  }
+
+  /** A convex level or evenly sloping piece of graded ground. */
+  export interface IBed {
+    /**
+     * World corners of a convex polygon, in order.
+     *
+     * @minItems 3
+     */
+    polygon: IBedCorner[];
+
+    /** Its height. Its slope is less than `cut` and `fill`. */
+    height: IPlane;
+
+    /**
+     * Width around a level bed that keeps its height, metres; 0 for a sloping
+     * one.
+     *
+     * @minimum 0
+     */
+    margin: number;
+
+    /**
+     * Climb away from the bed for each metre where the relief is higher.
+     *
+     * @exclusiveMinimum 0
+     */
+    cut: number;
+
+    /**
+     * Fall away from the bed for each metre where the relief is lower.
+     *
+     * @exclusiveMinimum 0
+     */
+    fill: number;
+  }
+
+  /** A corner of a bed. */
+  export interface IBedCorner {
+    /** World X, metres. */
+    x: number;
+
+    /** World Z, metres. */
+    z: number;
   }
 }
 
