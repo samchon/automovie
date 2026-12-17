@@ -1,5 +1,7 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
+import { AutoMovieCoreFilmTolerance } from "@automovie/core";
+
 import { AutoMovieMotionHumanChain } from "../../../primitives/human/chain/AutoMovieMotionHumanChain";
 import { AutoMovieMotionHumanTerrain } from "../../../templates/locomotion/terrain/AutoMovieMotionHumanTerrain";
 import type { IMotionFeatureCase } from "./IMotionFeatureCase";
@@ -73,7 +75,70 @@ export function terrainFeatures(): readonly IMotionFeatureCase[] {
         ],
       }),
     ),
+    ...(
+      [
+        ["level", false],
+        ["glide", true],
+      ] as const
+    ).map(
+      ([label, slide]): IMotionFeatureCase => ({
+        name: `terrain-traverse-${label}`,
+        performers: [{ subject: "a", body: "m-average" }],
+        composition: AutoMovieMotionHumanChain.subject("a").play({
+          name: "traverse",
+          template: AutoMovieMotionHumanTerrain.traverse,
+          params: {
+            steps: [
+              step("left", 0.4, 0.6),
+              step("right", 0.8, 0.6),
+              { ...step("left", 1.2, 0.6), slide },
+            ],
+            settle: 0.5,
+          },
+        }).node,
+        promises: [
+          { type: "order", instants: ["footfall1", "footfall2", "arrived"] },
+          {
+            type: "travel",
+            point: { type: "joint", bone: "hips" },
+            from: "footfall1",
+            to: "arrived",
+            measure: "floor",
+            minimum: AutoMovieCoreFilmTolerance.REFINEMENT,
+          },
+          ...(["leftFoot", "rightFoot"] as const).map(
+            (part): IMotionFeaturePromise => ({
+              type: "contact",
+              part,
+              kind: "plant",
+              open: true,
+              during: { type: "at", instants: ["arrived"] },
+            }),
+          ),
+          { type: "end", base: "standing" },
+        ],
+      }),
+    ),
   ];
+}
+
+/** One footfall of a level traverse, `z` metres ahead of the origin. */
+function step(
+  side: "left" | "right",
+  z: number,
+  seconds: number,
+): AutoMovieMotionHumanTerrain.ITraverseStep & { slide?: boolean } {
+  return {
+    side,
+    seconds,
+    target: {
+      type: "world",
+      transform: {
+        position: { x: side === "left" ? 0.1 : -0.1, y: 0, z },
+        rotation: { x: 0, y: 0, z: 0, w: 1 },
+      },
+    },
+  };
 }
 
 /** The floor point the medium walks go to, 4 m ahead of the origin. */
