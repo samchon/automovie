@@ -34,8 +34,10 @@ export interface IModelRepetition {
  * admitted.
  *
  * `replicate` of MuJoCo `da8449a12f` (`src/xml/xml_native_reader.cc`) copies
- * its elements before compiling, numbers them by a suffix and computes every
- * copy's frame from its number and not from the copy before it.
+ * its elements before compiling, numbers them by a separator and a suffix and
+ * attaches each copy by a frame of its own inside the enclosing one. The frame
+ * after the last copy is the one its loop leaves behind, and the end that
+ * `linspace` of NumPy `0532af47d6` (`numpy/_core/function_base.py`) leaves out.
  *
  * @param errors Receives a finding for each repeat that cannot be built.
  */
@@ -71,8 +73,8 @@ export function repeatModelParts(
         const copies: readonly IModelCopy[] = placeCopies(repeat, number);
         for (const { id } of group)
           ends.set(id, {
-            first: copies[0]!.index,
-            last: copies[copies.length - 1]!.index,
+            first: copies[0]!.suffix,
+            last: copies[copies.length - 1]!.suffix,
           });
         physics = weigh(repeat, copies.length);
         for (const copy of copies) {
@@ -108,7 +110,7 @@ export function repeatModelParts(
     repeat: IAutoMovieModelRepeat,
     number: number,
   ): IModelCopy[] {
-    const { at = { part: null } } = repeat;
+    const { at = { part: null }, separator = "-" } = repeat;
     const { places, after }: IModelCourse = frameModelCopies(repeat);
     const numbers: readonly number[] = numberModelCopies(repeat, places.length);
     const base: string = `course ${number}`;
@@ -133,6 +135,8 @@ export function repeatModelParts(
           : put(`after ${base}`, after);
     return places.map((_: ModelCopyPlace, i: number): IModelCopy => {
       const index: number = numbers[i]!;
+      const next: number | null =
+        numbers[i + 1] ?? (after === "first" ? numbers[0]! : null);
       return {
         parts: new Set(repeat.parts),
         contacts: new Set(
@@ -141,7 +145,8 @@ export function repeatModelParts(
           ),
         ),
         index,
-        next: numbers[i + 1] ?? (after === "first" ? numbers[0]! : null),
+        suffix: `${separator}${index}`,
+        next: next === null ? null : { index: next, suffix: `${separator}${next}` },
         frame: stands[i]!,
         after: stands[i + 1] ?? end,
         base,
@@ -189,7 +194,7 @@ export function repeatModelParts(
       ...copies.flatMap((copy: IModelCopy): IAutoMovieModelElement[] =>
         group.map((element): IAutoMovieModelElement => ({
           ...element,
-          id: `${element.id}-${copy.index}`,
+          id: `${element.id}${copy.suffix}`,
           shape: copyModelEntry(element.shape, copy),
         })),
       ),
@@ -201,7 +206,7 @@ export function repeatModelParts(
         // What no connection places stands on its copy's frame.
         ...free.map(({ id }): IAutoMovieModelConnection => ({
           parent: { part: null, contact: copy.frame },
-          child: { part: `${id}-${copy.index}` },
+          child: { part: `${id}${copy.suffix}` },
         })),
         ...copyModelEntry(joining, copy),
       ]),

@@ -114,6 +114,15 @@ export interface IAutoMovieModelRepeat {
   numbers?: readonly number[];
 
   /**
+   * What stands between a part's id and the number of its copy, as `sep` of
+   * MuJoCo's `replicate` does; empty, the copies of `branch` are `branch0`,
+   * `branch1` and so on, as those of joints and sites always are.
+   *
+   * @default "-"
+   */
+  separator?: string;
+
+  /**
    * Mass the whole model has for each copy, kilograms, as a rail is weighed by
    * the post. The sum over the copies is the model's mass and divides over all
    * its parts as a stated one does, so `physics` states no `mass`, `massPer` or

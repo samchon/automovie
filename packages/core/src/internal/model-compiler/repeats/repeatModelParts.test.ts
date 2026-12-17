@@ -473,6 +473,56 @@ describe("repeatModelParts", () => {
     }
   });
 
+  it("lies where the steps that MuJoCo's replicate adds up lead", () => {
+    const step = { x: 3, y: 0.1, z: 0 };
+    const found = Object.values(
+      boxes({
+        at: { part: null, offset: { z: 2 } },
+        course: { type: "offset", offset: step },
+        count: 101,
+      }),
+    );
+    const at = { x: 0, y: 0, z: 2 };
+    for (const place of found) {
+      assert.ok(vclose(place, at, 1e-11));
+      at.x += step.x;
+      at.y += step.y;
+    }
+  });
+
+  it("parts a copy's number from its name by the stated separator", () => {
+    const rail: IAutoMovieModelElement = {
+      ...RAIL,
+      shape: {
+        type: "strut",
+        radius: 0.05,
+        from: { part: "post", copy: "first" },
+        to: { part: "post", copy: "last", align: { y: "max" } },
+      },
+    };
+    const repeat = {
+      parts: ["post"],
+      course: LINE,
+      count: 3,
+      spacing: 1,
+      first: 1,
+      separator: "",
+    };
+    assert.deepEqual(
+      compile({ parts: [POST, rail], repeats: [repeat] }).parts.map(
+        ({ id }) => id,
+      ),
+      ["post1", "post2", "post3", "rail"],
+    );
+    const [next] = find([{ part: "rail0", align: { y: "max" } }], {
+      repeats: [{ ...FENCE.repeats![0]!, separator: "" }],
+    });
+    const [post] = find([{ part: "post1", align: { y: "max" } }], {
+      repeats: [{ ...FENCE.repeats![0]!, separator: "" }],
+    });
+    assert.ok(vclose(next!.origin, post!.origin, 1e-12));
+  });
+
   it("climbs a stair of any number of steps from one floor", () => {
     const riser: number = 0.17;
     const tread: number = 0.28;

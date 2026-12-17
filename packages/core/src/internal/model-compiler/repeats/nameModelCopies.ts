@@ -1,12 +1,12 @@
 import { wholeModelName } from "./wholeModelName";
 
-/** The numbers of a repeated part's first and last copies. */
+/** What the names of a repeated part's first and last copies end in. */
 export interface IModelCopyEnds {
-  /** Number of the copy at the start of the course. */
-  readonly first: number;
+  /** The copy at the start of the course. */
+  readonly first: string;
 
-  /** Number of the copy at its end. */
-  readonly last: number;
+  /** The copy at its end. */
+  readonly last: string;
 }
 
 /**
@@ -44,7 +44,7 @@ export function nameModelCopies<T>(
     if (typeof part === "string" && (copy === "first" || copy === "last")) {
       const whole: string | null = wholeModelName(ends, part);
       if (whole !== null) {
-        result.part = `${whole}-${ends.get(whole)![copy]}${part.slice(whole.length)}`;
+        result.part = `${whole}${ends.get(whole)![copy]}${part.slice(whole.length)}`;
         delete result.copy;
         return result;
       }

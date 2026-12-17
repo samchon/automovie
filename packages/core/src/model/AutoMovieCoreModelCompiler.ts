@@ -1,15 +1,18 @@
 import type {
   IAutoMovieArchetypeError,
   IAutoMovieCompiledModel,
+  IAutoMovieModelBand,
   IAutoMovieModelDeclaration,
   IAutoMovieModelDimensions,
   IAutoMovieModelDraw,
+  IAutoMovieModelFigures,
   IAutoMovieResult,
 } from "@automovie/interface";
 
 import type { IModelCompilation } from "../internal/model-compiler/IModelCompilation";
 import { compileModelDeclaration } from "../internal/model-compiler/compileModelDeclaration";
 import { drawModel } from "../internal/model-compiler/drawModel";
+import { spreadModelFigures } from "../internal/model-compiler/spreadModelFigures";
 
 /** Computes models from what their families declare. */
 export namespace AutoMovieCoreModelCompiler {
@@ -44,6 +47,21 @@ export namespace AutoMovieCoreModelCompiler {
       IAutoMovieArchetypeError,
       null
     >;
+  }
+
+  /**
+   * Take the band a model borrows from the read models of its kind.
+   *
+   * @template Dimension The family's dimensions.
+   * @param figures The read models and which of their figures count.
+   * @returns The band from the least figure to the greatest.
+   * @throws {Error} If no model gives the dimension, a figure is not finite, or a
+   *   stated end leaves one out.
+   */
+  export function band<Dimension extends string>(
+    figures: IAutoMovieModelFigures<Dimension>,
+  ): IAutoMovieModelBand {
+    return spreadModelFigures(figures);
   }
 
   /**

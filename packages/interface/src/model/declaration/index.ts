@@ -24,6 +24,7 @@ export type * from "./IAutoMovieModelDimensions";
 export type * from "./IAutoMovieModelDraw";
 export type * from "./IAutoMovieModelElement";
 export type * from "./IAutoMovieModelEllipticArc";
+export type * from "./IAutoMovieModelFigures";
 export type * from "./IAutoMovieModelFragment";
 export type * from "./IAutoMovieModelFriction";
 export type * from "./IAutoMovieModelRestitution";

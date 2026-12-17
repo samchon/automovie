@@ -7,6 +7,8 @@ import type { IModelCoursePlace } from "./IModelCoursePlace";
  *
  * The two steps are the `euler` and the `offset` of `replicate` in MuJoCo
  * `da8449a12f` (`src/xml/xml_native_reader.cc`), both about and along one axis.
+ * It multiplies the angle by the copy's number and adds the offsets up in the
+ * turned frames, where a turn about the rise leaves their sum a product too.
  *
  * @throws {Error} If a step is not finite.
  */

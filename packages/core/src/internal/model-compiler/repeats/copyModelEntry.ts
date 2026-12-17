@@ -9,11 +9,14 @@ export interface IModelCopy {
   /** Ids of the joints and sites repeated with them. */
   readonly contacts: ReadonlySet<string>;
 
-  /** Number of the copy. */
+  /** Number of the copy, which its joints and sites take. */
   readonly index: number;
 
-  /** Number of the copy after it, or `null` on a course that ends. */
-  readonly next: number | null;
+  /** What its parts' names end in. */
+  readonly suffix: string;
+
+  /** The names of the copy after it, or `null` on a course that ends. */
+  readonly next: Pick<IModelCopy, "index" | "suffix"> | null;
 
   /** The contact that stands at the copy's place on the course. */
   readonly frame: string;
@@ -83,19 +86,19 @@ export function copyModelEntry<T>(value: T, copy: IModelCopy): T {
       throw new Error(
         `an anchor asks for the next copy of "${String(source.contact ?? source.part)}", which is not repeated with it`,
       );
-    const index: number | null = which === undefined ? copy.index : copy.next;
-    if (index === null)
+    const named: IModelCopy["next"] = which === undefined ? copy : copy.next;
+    if (named === null)
       throw new Error("the last copy of a course that ends has no next one");
     for (const [key, field] of Object.entries(fields))
       if (typeof field === "string")
         result[key] = PARTS.has(key)
-          ? namePart(field, index)
+          ? namePart(field, named.suffix)
           : CONTACTS.has(key)
-            ? nameContact(field, index)
+            ? nameContact(field, named)
             : field;
       else if (Array.isArray(field) && LISTS.has(key))
         result[key] = field.map((one: unknown): unknown =>
-          typeof one === "string" ? namePart(one, index) : walk(one),
+          typeof one === "string" ? namePart(one, named.suffix) : walk(one),
         );
       else result[key] = walk(field);
     return result;
@@ -117,17 +120,18 @@ export function copyModelEntry<T>(value: T, copy: IModelCopy): T {
     }
   }
 
-  function namePart(name: string, index: number): string {
+  function namePart(name: string, suffix: string): string {
     const whole: string | null = wholeModelName(copy.parts, name);
-    return whole === null
-      ? name
-      : `${whole}-${index}${name.slice(whole.length)}`;
+    return whole === null ? name : `${whole}${suffix}${name.slice(whole.length)}`;
   }
 
   /** A joint or site of the copy, or one inside a part of it. */
-  function nameContact(name: string, index: number): string {
+  function nameContact(
+    name: string,
+    { index, suffix }: Pick<IModelCopy, "index" | "suffix">,
+  ): string {
     if (copy.contacts.has(name)) return `${name}${index}`;
-    return name.includes("/") ? namePart(name, index) : name;
+    return name.includes("/") ? namePart(name, suffix) : name;
   }
 
   function repeats({

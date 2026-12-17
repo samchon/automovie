@@ -6,7 +6,10 @@ import type { IModelCoursePlace } from "./IModelCoursePlace";
  * Shift each copy by one step more than the copy before it.
  *
  * The step is the `offset` of `replicate` in MuJoCo `da8449a12f`
- * (`src/xml/xml_native_reader.cc`), which multiplies it by the copy's number.
+ * (`src/xml/xml_native_reader.cc`), which leaves the first copy on the enclosing
+ * frame and adds the step for each one after it (`mjuu_frameaccum`). Without a
+ * turn that sum is the step times the copy's number, which is rounded once, as
+ * `linspace` of NumPy `0532af47d6` (`numpy/_core/function_base.py`) takes it.
  *
  * @throws {Error} If the step is not finite.
  */
