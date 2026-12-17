@@ -74,7 +74,7 @@ describe("a ride with the coaster car", (): void => {
   test("anchors a station at the boarding threshold of the car held there", (): void => {
     const place = compile(ride());
     const wanted = threshold(AutoMovieArchetypeEnvironmentRide.coasterCar("car"));
-    const station = place.anchors["ride/platform"]!.translation;
+    const station = place.anchors["ride/stops/platform"]!.translation;
     assert.ok(nclose(station.x, wanted.x), `${station.x} is not ${wanted.x}`);
     assert.ok(nclose(station.y, wanted.y), `${station.y} is not ${wanted.y}`);
     assert.ok(nclose(station.z, 5 + wanted.z), `${station.z} is not ${5 + wanted.z}`);

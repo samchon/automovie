@@ -52,7 +52,7 @@ function parcel(
     finish: { color: "#806040" },
     tolerance: 0.05,
     regions: [{ id: "lawn", outline: box(2, 2, 4, 4), finish: { color: "#40a040" } }],
-    waters: [
+    water: [
       { id: "pond", outline: box(30, 20, 4, 4), height: -0.5, grade: GRADE, finish: { color: "#2030ff" } },
     ],
     paths: [
@@ -66,7 +66,7 @@ function parcel(
         grade: GRADE,
       },
     ],
-    points: [{ id: "bench", at: { x: 20, z: 5 } }],
+    amenities: [{ id: "bench", at: { x: 20, z: 5 } }],
     ...rest,
   };
 }
@@ -91,7 +91,7 @@ describe("a terrain parcel of the compiler", (): void => {
     const place = compile([{ id: "land", content: parcel() }]);
     const space = place.stage.space!;
     assert.ok(space.walkable.includes("yard/land/ground"));
-    assert.ok(!space.walkable.includes("yard/land/waters/pond"));
+    assert.ok(!space.walkable.includes("yard/land/water/pond"));
     const heightAt = AutoMovieCoreSpace.prepareHeightAt(space);
     assert.ok(nclose(heightAt(10, 10)!, 0), "level ground stands at the relief");
   });
@@ -106,7 +106,7 @@ describe("a terrain parcel of the compiler", (): void => {
     ]);
     const heightAt = AutoMovieCoreSpace.prepareHeightAt(place.stage.space!);
     for (const [name, x] of [["start", 5], ["end", 35]] as const) {
-      const anchor = place.anchors[`land/lane/${name}`]!.translation;
+      const anchor = place.anchors[`land/paths/lane/${name}`]!.translation;
       assert.ok(nclose(anchor.x, x), name);
       assert.ok(nclose(anchor.z, 15), name);
       assert.ok(nclose(anchor.y, heightAt(anchor.x, anchor.z)!), name);
@@ -115,7 +115,7 @@ describe("a terrain parcel of the compiler", (): void => {
 
   test("rests a point on the ground at its plan place", (): void => {
     const place = compile([{ id: "land", content: parcel() }]);
-    const bench = place.anchors["land/bench"]!.translation;
+    const bench = place.anchors["land/amenities/bench"]!.translation;
     const heightAt = AutoMovieCoreSpace.prepareHeightAt(place.stage.space!);
     assert.ok(nclose(bench.x, 20));
     assert.ok(nclose(bench.z, 5));
@@ -126,7 +126,7 @@ describe("a terrain parcel of the compiler", (): void => {
     const errors = refuse([
       {
         id: "land",
-        content: parcel({ points: [{ id: "dock", at: { x: 32, z: 22 } }] }),
+        content: parcel({ amenities: [{ id: "dock", at: { x: 32, z: 22 } }] }),
       },
     ]);
     assert.ok(errors.some(({ path }) => path.includes("dock")), JSON.stringify(errors));
@@ -144,7 +144,7 @@ describe("a sloping terrain parcel", (): void => {
     const [error] = errors;
     assert.ok(error !== undefined);
     assert.equal(error.path, "entries.land.content.paths.lane");
-    assert.match(error.reason, /paths\.lane and waters\.pond/);
+    assert.match(error.reason, /paths\.lane and water\.pond/);
     assert.ok((error.value as number) > 0, "it gives the difference in height");
   });
 
@@ -153,7 +153,7 @@ describe("a sloping terrain parcel", (): void => {
       {
         id: "land",
         content: parcel({
-          waters: [],
+          water: [],
           paths: [
             {
               id: "lane",
