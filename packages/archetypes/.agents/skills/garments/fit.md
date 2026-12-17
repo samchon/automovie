@@ -14,6 +14,8 @@ Project outward-facing cloth onto each skin face within the allowed distance. Co
 
 Refine near openings and folds. Report uncovered and unresolved areas separately.
 
+Clip a partially required face at the material boundary. Choose interior witnesses from the clipped corners. A witness computed in the original triangle can land outside the required patch. Preserve narrow gaps when resolving roundoff along shared edges.
+
 ## Contact
 
 Check cloth against the body, other layers and itself separately, even where coverage passes. Test edges against opposing triangle interiors even when all vertices clear the surface. Check for cloth wholly inside a closed obstacle too.
@@ -32,4 +34,6 @@ After a correction, recheck the whole garment for contact, layer order, seam err
 
 Judge dimensional fit, retention and pressure separately. Release temporary pins and track band and hem displacement against the same skin landmarks through the wearer's actual motion and return. A prescribed attachment cannot establish frictional retention.
 
-For pressure, measure normal reaction per contact area and report peaks separately from the mean. Without calibrated [material response](material.md) and contact forces, leave pressure unverified.
+Track the same two material points across each step. Friction opposes their relative tangential travel. Common translation must dissipate no energy. Recheck the forces at the delivered contacts after any solve that reused earlier loads.
+
+For pressure, distribute compressive reactions by the contact weights and divide by the corresponding deformed area. For a linear triangular sheet, each corner contributes one third of the face area. Separate prescribed support loads from skin reactions. Compare peaks and means under refinement. Without calibrated [material response](material.md) and contact forces, leave pressure unverified.

@@ -12,6 +12,8 @@ Stop before tessellation when the surface formula suffices. Prepare mesh, bindin
 
 Measure construction stations in the declared units along the surface. For a shared ring, record how its meridians determine the common station. Remove unreferenced rows before normalizing each retained chart. Remap attachments and preserve distinct seam coordinates at coincident positions.
 
+Preserve internal landmarks on a continuous chart. The outer weld, lash roots and posterior contact line of a lid serve different consumers. Record their locations while the profile still identifies them and apply the same station transform as the retained vertices. Check that the restored attachment follows the intended line during closure.
+
 ## Share a rig
 
 Prepare the joint subset once per immutable rig and detail level. Trace requested outputs through skin influences, corrective drivers, attachments, contacts and parent chains.
