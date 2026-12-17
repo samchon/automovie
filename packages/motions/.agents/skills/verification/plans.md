@@ -16,6 +16,10 @@ Observe decisions without forcing lazy reads. Disable trace allocation outside m
 
 Require a measured consumer before adding an optimization. Include planning cost when comparing with direct execution. Keep a direct kernel where planning costs more than it saves.
 
+## Measure retention
+
+Keep the playback readers alive after preparation and release the planner. Compare retained memory before and after releasing the readers under the same collection policy. Inspect which objects remain reachable. A small reader can retain every search candidate through a shared closure. Bind only the curve, clock and live inputs needed for playback.
+
 ## Compare execution policies
 
 Keep one semantic plan across optimization settings. Disable a rewrite in isolation and replay the same inputs. Reject a setting that changes bindings, event order, diagnostics or accepted actions.

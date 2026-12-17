@@ -34,7 +34,11 @@ v_i=\frac{n}{T}(b_{i+1}-b_i),\qquad 0\le i<n.
 
 Convert angular travel to a distance bound using a maximum lever length. Include both surfaces and numerical error when comparing travel with clearance. Equal endpoints can hide interior motion.
 
-Subdivide uncertain spans. Retain the full check where a bound cannot certify safety. Repair the smallest dependent span that preserves continuity and rate limits at its boundaries. Recheck contact and clearance throughout every affected interval.
+Split where a collider appears, disappears or changes shape. Check each new surface at its first instant, including a fixed terminal pose. An incoming sweep can only certify the shapes it followed.
+
+Subdivide uncertain spans. A failed bound calls for a tighter bound or a full check. Report any remaining uncertainty separately from a measured collision. Interior samples can disprove safety but cannot certify it.
+
+Repair the smallest dependent span that preserves continuity and rate limits at its boundaries. A speed violation can force a different elbow branch before the first missed contact. Recheck position, velocity, acceleration and clearance through both joins after inserting a key.
 
 ## Prepare playback
 

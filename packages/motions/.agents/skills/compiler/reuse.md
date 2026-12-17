@@ -18,4 +18,10 @@ Invalidate downstream results even when unrequested. Replace obsolete branch dep
 
 Stop on an edge when every observable property of its pure result is unchanged. Another changed input can still invalidate the same join.
 
+## Settle a placement
+
+Record the fields and time spans each solve observed. A changed partner can invalidate a world transform while leaving the local grip and its joint fit valid. Recompute the transform first. If it reproduces the same input to the fit, retain the fit and stop propagation along that edge.
+
+Bind a trial to its occurrence, entry, placement prefix and clock. Recheck refinements in order against the constraints at their own stations. Reuse a curve only after its interpolated motion passes the current checks. A matching duration alone proves nothing about its path.
+
 Keep reuse local to its owner and bound retention. Publish a new history atomically only after acceptance. A refusal, abort or late return from an older call must leave the last accepted history and earlier readers valid.

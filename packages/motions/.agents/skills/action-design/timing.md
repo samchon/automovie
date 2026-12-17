@@ -8,6 +8,12 @@ Project each shared instant once from its owning clock. Preserve coincident even
 
 Select the interval in film time before mapping to local time. Use `[start, end)` for adjacent spans. Preserve explicit terminal samples, point contacts and one-sided limits. A rounded inverse can land on the seam from either side.
 
+## Agree on a shared clock
+
+Identify each participant's action and role before measuring it. Derive each role's minimum travel time from its own entry and prepared path, including any later departure. Intersect the feasible arrival intervals with the authored clock. Check the time left for each role after mapping back to its local phases.
+
+Solve departure directly from the known event time and prepared approach when the lead is fixed. For a moving target, restrict the timing equation to the feasible interval. Use a full placement only to validate the remaining freedoms against the displayed trajectory. Publish one agreement to all roles and restore the preceding agreement on failure.
+
 ## Transform rates
 
 For a local clock $\tau(t)$ and channel $x$, apply the chain rule in film time $t$.

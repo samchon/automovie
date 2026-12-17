@@ -4,6 +4,8 @@
 
 Read each applicable skill before starting.
 
+Trace a change through the displayed action. A successful fit can still lose contact when another layer writes the same joints. Check [shared constraints](.agents/skills/action-design/composition.md) and [replay](.agents/skills/verification/replay.md) together when ownership changes.
+
 | Task | Skill |
 | --- | --- |
 | Choose what to solve and when | [Motion optimization](.agents/skills/optimization/SKILL.md) |
