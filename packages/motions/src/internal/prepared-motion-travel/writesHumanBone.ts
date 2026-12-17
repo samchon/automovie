@@ -6,7 +6,10 @@ import type {
 
 import { motionHumanChannel } from "../action-channels/motionHumanChannel";
 
-/** Whether a track other than a limb's writes a bone's joint. */
+/**
+ * Whether a track other than a limb's can write a bone's joint. The goals of a
+ * posture close the limbs and digits that the posture states.
+ */
 export function writesHumanBone(
   track: IAutoMovieMotionHumanPreparedTrack,
   bone: AutoMovieHumanoidBone,
@@ -22,6 +25,8 @@ export function writesHumanBone(
       );
     case "posture":
       return track.channels.includes(motionHumanChannel(bone));
+    case "goals":
+      return true;
     default:
       return false;
   }

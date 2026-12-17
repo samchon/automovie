@@ -63,14 +63,36 @@ export function prepareTravelHumanBone(
         const limb: (
           span: IHumanTravelSpan,
           root: IHumanTravel,
-        ) => IHumanLimbTravel = prepareTravelHumanLimb(body, speeds, track);
+        ) => IHumanLimbTravel = prepareTravelHumanLimb(
+          body,
+          speeds,
+          track,
+          // The carrying bone is read as the tracks before this one left it.
+          track.on === undefined
+            ? undefined
+            : prepareTravelHumanBone(
+                body,
+                tracks.slice(0, order),
+                speeds,
+                track.on,
+              ),
+        );
+        const closed: readonly AutoMovieHumanoidBone[] = [
+          own.chain.upper,
+          own.chain.lower,
+          own.chain.effector,
+        ];
+        const carriers: readonly AutoMovieHumanoidBone[] =
+          track.on === undefined ? [] : ancestry(track.on);
         const over: readonly IAutoMovieMotionHumanPreparedTrack[] = tracks
           .slice(order + 1)
           .filter(
             (later: IAutoMovieMotionHumanPreparedTrack): boolean =>
-              writesHumanBone(later, own.chain.upper) ||
-              writesHumanBone(later, own.chain.lower) ||
-              writesHumanBone(later, own.chain.effector),
+              [...closed, ...carriers].some((written) =>
+                writesHumanBone(later, written),
+              ) ||
+              (later.type === "limb" &&
+                carriers.includes(body.chains[later.limb]!.chain.upper)),
           );
         return [
           {
@@ -119,4 +141,10 @@ export function prepareTravelHumanBone(
       turn: parent.turn + joint(span.start, span.end),
     };
   };
+
+  /** A bone and every bone that carries it. */
+  function ancestry(from: AutoMovieHumanoidBone): AutoMovieHumanoidBone[] {
+    const { parent } = body.bones[AutoMovieCoreBoneIndex[from]]!;
+    return parent === null ? [from] : [from, ...ancestry(parent)];
+  }
 }

@@ -33,13 +33,23 @@ import { prepareTravelHumanInput } from "./prepareTravelHumanInput";
  * along the line. The joint ranges the closing clamps to are not part of the
  * bound: a reader takes each instant as the evaluator shows it.
  *
- * A limb under a weight, one held on another bone, one that follows its input by
- * a share and one whose line may reach its root are not bounded.
+ * The line from the limb's root to its goal turns at most at the goal's speed
+ * over the least length, as the cable of "Continuous Collision Detection for a
+ * Robotic Arm Mounted on a Cable-Driven Parallel Robot" (2019, arXiv
+ * 1909.10857, section III). A goal held on a bone moves with that bone, whose
+ * motion adds to its own (Zhang, Redon, Lee and Kim 2007, section 6).
+ *
+ * A limb under a weight, one that follows its input by a share and one whose
+ * line may turn by half a turn or come nearer its root than the limb folds are
+ * not bounded. Halve a span that is too long for the last two.
+ *
+ * @param carrier The travel of the bone the track is held on.
  */
 export function prepareTravelHumanLimb(
   body: IAutoMovieMotionHumanBody,
   speeds: readonly IHumanInputSpeed[],
   track: IAutoMovieMotionHumanPreparedLimb,
+  carrier?: (span: IHumanTravelSpan) => IHumanTravel,
 ): (span: IHumanTravelSpan, root: IHumanTravel) => IHumanLimbTravel {
   const unbounded: IHumanTravel = { place: Infinity, turn: Infinity };
   const open: IHumanLimbTravel = {
@@ -50,7 +60,7 @@ export function prepareTravelHumanLimb(
   if (
     track.weight !== undefined ||
     track.mask !== undefined ||
-    track.on !== undefined ||
+    (track.on !== undefined && carrier === undefined) ||
     track.inputFollow !== undefined
   )
     return (): IHumanLimbTravel => open;
@@ -102,7 +112,7 @@ export function prepareTravelHumanLimb(
   );
   return (span: IHumanTravelSpan, root: IHumanTravel): IHumanLimbTravel => {
     const { posture, start, end: last }: IHumanTravelSpan = span;
-    const input: IHumanTravel = carried(start, last);
+    const input: IHumanTravel = carrier?.(span) ?? carried(start, last);
     const held: number = AutoMovieCoreVector3.length(point(start));
     const path: number = position(start, last);
     const attitude: number = rotation(start, last);
@@ -119,8 +129,8 @@ export function prepareTravelHumanLimb(
       placeEnd(posture).position,
     );
     const moved: number = root.place + end.place;
-    if (moved >= length) return open;
-    const near: number = Math.max(length - moved, shortest);
+    if (moved >= length || length - moved < shortest) return open;
+    const near: number = length - moved;
     const far: number = Math.min(length + moved, longest);
     const bent: number = shoulder(near, far);
     const line: number = Math.asin(moved / length) + root.turn + bent;
@@ -129,17 +139,19 @@ export function prepareTravelHumanLimb(
     const upper: number =
       root.turn + line / Math.cos(aimed / 2) + swivel(start, last) + 2 * bent;
     const lower: number = upper + elbow(near, far) + twist(start, last);
+    const middle: number = root.place + first * upper;
     return {
       upper: { place: root.place, turn: upper },
-      lower: { place: root.place + first * upper, turn: lower },
-      // A wrist given by its own angles hangs from the forearm.
-      end:
-        wrist === undefined
-          ? end
-          : {
-              place: end.place,
-              turn: lower + (Math.sqrt(3) * Math.PI * wrist(start, last)) / 180,
-            },
+      lower: { place: middle, turn: lower },
+      end: {
+        // Beyond its reach the end leaves its goal and hangs from the chain.
+        place: length + moved < longest ? end.place : middle + second * lower,
+        // A wrist given by its own angles hangs from the lower bone.
+        turn:
+          wrist === undefined
+            ? end.turn
+            : lower + (Math.sqrt(3) * Math.PI * wrist(start, last)) / 180,
+      },
     };
   };
 }

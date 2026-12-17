@@ -1,4 +1,9 @@
-import { AutoMovieCoreBoneIndex, AutoMovieCoreRandom } from "@automovie/core";
+import {
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreRandom,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieMotionHumanBody,
@@ -117,6 +122,139 @@ describe("prepareHumanPairMargins", () => {
       random,
     );
   });
+
+  test("bounds a hand drawn beyond its reach on a moving trunk", () => {
+    const random = draws("00000000000000c3");
+    const arm = stretched(1.25);
+    const bend = prepareHumanJointTrack({
+      bone: "chest",
+      start: 0,
+      end: 1,
+      blend: "replace",
+      angles: [0, 1].map((time) => ({
+        type: "pass" as const,
+        time,
+        value: { x: time * 12, y: time * 5, z: 0 },
+      })),
+    });
+    observe(
+      [bend, arm],
+      [
+        ["rightHand", "hips"],
+        ["rightLowerArm", "hips"],
+        ["rightIndexProximal", "head"],
+      ],
+      random,
+    );
+  });
+
+  test("bounds a hand held on the other, moving arm", () => {
+    const random = draws("00000000000000d4");
+    const carrier = prepareHumanJointTrack({
+      bone: "leftUpperArm",
+      start: 0,
+      end: 1,
+      blend: "replace",
+      angles: [0, 0.5, 1].map((time) => ({
+        type: "pass" as const,
+        time,
+        value: { x: 10 + random() * 12, y: random() * 4, z: 0 },
+      })),
+    });
+    const resolved = body.poseResolution.resolveMap(
+      motionActionContext(body, {}).entry.pose,
+    );
+    const hand = resolved[AutoMovieCoreBoneIndex.rightHand]!;
+    const chest = resolved[AutoMovieCoreBoneIndex.leftLowerArm]!;
+    // The place in the other forearm's frame where the hand now is.
+    const held = AutoMovieCoreQuaternion.rotateVector(
+      AutoMovieCoreQuaternion.inverse(chest.worldRotation),
+      AutoMovieCoreVector3.subtract(
+        AutoMovieCoreVector3.scale(
+          AutoMovieCoreVector3.add(hand.worldPosition, chest.worldPosition),
+          0.5,
+        ),
+        chest.worldPosition,
+      ),
+    );
+    const arm = {
+      ...preparedLimbTrack("rightArm", 0, 1),
+      on: "leftLowerArm" as const,
+      position: {
+        times: [0, 1],
+        width: 3 as const,
+        degree: 0 as const,
+        coefficients: [held.x, held.y, held.z],
+      },
+    };
+    observe(
+      [carrier, arm],
+      [
+        ["rightHand", "hips"],
+        ["rightLowerArm", "chest"],
+      ],
+      random,
+    );
+  });
+
+  test("shrinks the bound with the span where the arm is straight", () => {
+    for (const reach of [1, 1.25]) {
+      const arm = stretched(reach);
+      const pair: IMotionHumanPair[] = [place(["rightLowerArm", "hips"])];
+      const [margin] = prepareHumanPairMargins(body, [arm], [], pair);
+      const state: IHumanPairState = reader([arm], pair)(0.5);
+      const travels: number[] = [1e-2, 1e-4, 1e-6, 1e-8].map((length) =>
+        margin!.travel(state, 0.5, 0.5 + length),
+      );
+      for (const [i, travel] of travels.entries())
+        if (i !== 0) assert.ok(travel < travels[i - 1]! / 5, `${travels}`);
+      assert.ok(travels[3]! < 1e-3, `${travels}`);
+    }
+  });
+
+  /** A right hand drawn sideways at a share of the arm's whole length. */
+  function stretched(reach: number) {
+    const resolved = body.poseResolution.resolveMap(
+      motionActionContext(body, {}).entry.pose,
+    );
+    const shoulder =
+      resolved[AutoMovieCoreBoneIndex.rightUpperArm]!.worldPosition;
+    const hand = resolved[AutoMovieCoreBoneIndex.rightHand]!;
+    const { lowerOffset, effectorOffset } = body.chains.rightArm!;
+    const length: number =
+      reach *
+      (AutoMovieCoreVector3.length(lowerOffset) +
+        AutoMovieCoreVector3.length(effectorOffset));
+    const line = AutoMovieCoreVector3.scale(
+      AutoMovieCoreVector3.normalize(
+        AutoMovieCoreVector3.subtract(hand.worldPosition, shoulder),
+      ),
+      length,
+    );
+    const { x, y, z, w } = hand.worldRotation;
+    return {
+      ...preparedLimbTrack("rightArm", 0, 1),
+      position: prepareHumanCurve({
+        type: "vector",
+        keys: [0, 1].map((time) => ({
+          type: "pass" as const,
+          time,
+          value: {
+            x: shoulder.x + line.x,
+            y: shoulder.y + line.y,
+            z: shoulder.z + line.z + time * 0.2 * length,
+          },
+        })),
+      }),
+      rotation: {
+        times: [0, 1],
+        width: 4 as const,
+        degree: 0 as const,
+        coefficients: [0, 0, 0],
+        origins: [x, y, z, w],
+      },
+    };
+  }
 
   test("leaves a limb unbounded that another track overwrites or that starts inside the span", () => {
     const arm = preparedLimbTrack("rightArm", 0.5, 1);
