@@ -89,10 +89,8 @@ export const HUMAN_F1_MASTER_LOD: IHumanMasterLodProfile = {
         collarMm: [0.15, 0.35, 0.7, 1.2, 2.0, 3.2],
       },
     },
-    nostril: {
-      ...HUMAN_F1_CONSTRUCTION_PARAMS.nostril,
-      blend: { count: 64, rows: 6 },
-    },
+    // Keep the original nostril construction. Reducing the trace to
+    // 64 columns loses a neighbouring rail on each side of the nose.
   },
   chord: 0.001,
   chords: HUMAN_F1_CHORD_TABLE,

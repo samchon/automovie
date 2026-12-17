@@ -239,13 +239,14 @@ export function humanBodyLaneDefine(
               ),
               limits,
             );
-      // Carry the exact boundaries of the leg band into the subsequent
-      // gluteal crossing. Keep the part rail along the femur.
+      // Preserve the thigh's angular order around the narrow inner rail.
+      // Longitudinal rows cannot recover a circumferential chord that
+      // passes through the trunk. Keep the part rail along the femur.
       root = {
         ...humanBodyTreeJoin(
           root,
           fold(lower, leg.name, trunk.trunk.name, { ...side.leg.trunk, cap }, cap),
-          limits,
+          { ...limits, count: Math.max(limits.count, legSource.part.order) },
         ),
         parameter: { type: "arc", rail: "station" },
       };
