@@ -1,4 +1,5 @@
 import type {
+  IAutoMovieConstructionRealization,
   IAutoMovieGeometryError,
   IAutoMovieHumanBodyLaw,
   IAutoMovieHumanBodyPreparation,
@@ -19,6 +20,7 @@ import { humanBodyLawPrepare } from "../../internal/body-anatomy/body-law/humanB
 import { humanBodyLawPrepareSources } from "../../internal/body-anatomy/body-law/humanBodyLawPrepareSources";
 import { humanBodyLawSlider } from "../../internal/body-anatomy/body-law/humanBodyLawSlider";
 import { humanBodyLawStart } from "../../internal/body-anatomy/body-law/humanBodyLawStart";
+import { humanBodyLawSurface } from "../../internal/body-anatomy/body-law/humanBodyLawSurface";
 
 /**
  * The law from the public parameters to the body the generator lofts.
@@ -80,6 +82,19 @@ export namespace AutoMovieHumanBodyLaw {
     prepared?: IAutoMovieHumanBodyPreparation.IOutput,
   ): IAutoMovieResult<IAutoMovieHumanBodyLaw.IDefinition, IAutoMovieGeometryError, null> {
     return humanBodyLawDefine(params, prepared);
+  }
+
+  /**
+   * Realize the neutral surface, including both eyelid pockets, in metres
+   * with +X forward, +Y up and +Z left. The material coordinates retain
+   * their source owners. Register the mesh before preparing a skin rig.
+   *
+   * @throws Error if the body or any of its joins or trims was rejected.
+   */
+  export function surface(
+    body: IAutoMovieHumanBodyLaw.IDefinition,
+  ): IAutoMovieConstructionRealization.IMesh {
+    return humanBodyLawSurface(body);
   }
 
   /**
