@@ -1,22 +1,13 @@
-import type {
-  IAutoMovieVector3,
-  IAutoMovieVehicle,
-} from "@automovie/interface";
+import type { AutoMovieModelUnit, IAutoMovieVehicle } from "@automovie/interface";
 
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
-import type { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import type { AutoMovieArchetypeFriction } from "../../core/AutoMovieArchetypeFriction";
-import type { AutoMovieArchetypeRide } from "../../core/AutoMovieArchetypeRide";
 import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
 import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 import { HORSE_BANDS } from "../../internal/equine-animation-data/HORSE_BANDS";
-import { EQUINE_HARNESS_ESTIMATES } from "../../internal/equine-equipment/EQUINE_HARNESS_ESTIMATES";
-import { linesCartArchetype } from "../../internal/equine-equipment/linesCartArchetype";
 import { createCartArchetype } from "../../internal/seeded-parameters/createCartArchetype";
-import type { ArchetypeTowingSupport } from "../../internal/towing-geometry/ArchetypeTowingSupport";
 import { towedCartArchetype } from "../../internal/towing-geometry/towedCartArchetype";
-import { towingCartArchetype } from "../../internal/towing-geometry/towingCartArchetype";
 import type { ICartCarriage } from "../../internal/wheeled-carriages/ICartCarriage";
 import type { ICartDimensionRange } from "../../internal/wheeled-carriages/ICartDimensionRange";
 import type { ICartLimber } from "../../internal/wheeled-carriages/ICartLimber";
@@ -49,13 +40,8 @@ export namespace AutoMovieArchetypeCart {
    * the horse's tugs, a rickshaw's shafts at the runner's hands, a chariot's, a
    * limber's, a wagon's or a carriage's pole at its end. A wagon's and a
    * carriage's front axle turns on `frontAxle` about its pivot, `wheelbase`
-   * ahead of the rear axle, carrying the pole. `AutoMovieArchetypeRide.along`
-   * moves a pushed kind along a trajectory, and `AutoMovieArchetypeRide.towed`
-   * draws a drawn kind by its `coupling` behind a leader's hitch, a
-   * four-wheeler with `front` set to its pivot and `frontAxle`; each road wheel
-   * spins on a `knob` the ride turns by the distance covered. A cart drawn by a
-   * horse in harness takes its traces and driving lines from `lines`, which the
-   * towing ride lays between the two at every second.
+   * ahead of the rear axle, carrying the pole. Each road wheel
+   * spins on a `knob`. {@link towed} gives the sheet a drawn kind is towed by.
    *
    * @param params The kind, its read model and options, and any dimension the
    *   author fixes.
@@ -414,8 +400,7 @@ export namespace AutoMovieArchetypeCart {
   export const GRIP: number = 0.13;
   /**
    * How far a cart's single tree stands ahead of its axle, metres, an estimate
-   * no source gives. It sets how far the coupling stands ahead of the axle, so
-   * a towing ride reads it.
+   * no source gives. It sets how far the coupling stands ahead of the axle.
    */
   export const SINGLE_TREE: number = 0.9;
   /**
@@ -433,11 +418,6 @@ export namespace AutoMovieArchetypeCart {
   export const LINES: number = 14 * AutoMovieArchetypeUnits.FOOT;
   /** A single horse's driving line's width, metres: 3/4 in leather reins. */
   export const LINE: number = (3 / 4) * AutoMovieArchetypeUnits.INCH;
-  /**
-   * A trace's radius, metres: the harness's own strap, a construction estimate
-   * that no act reads.
-   */
-  export const TRACE: number = EQUINE_HARNESS_ESTIMATES.strap;
   /**
    * A rickshaw seat's height above the ground, metres, an estimate no source
    * gives.
@@ -707,9 +687,7 @@ export namespace AutoMovieArchetypeCart {
     | "mass";
 
   /** Each dimension's unit, which its band and any model's figure for it share. */
-  export const UNITS: Readonly<
-    Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
-  > = {
+  export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> = {
     length: "m",
     width: "m",
     handleHeight: "m",
@@ -1031,22 +1009,6 @@ export namespace AutoMovieArchetypeCart {
   };
 
   /**
-   * The cart's declared wheel and pivot support, for the support options of
-   * `AutoMovieArchetypeRide.towed`.
-   *
-   * @param cart A model from `create`, in its neutral steering and drawbar
-   *   pose.
-   * @returns Independent model-space metre support: one freely pitching wheel
-   *   axle, or grounded front/rear axles with the declared drawbar hinge.
-   *   Unavailable wheel contacts and misaligned axles are reported together.
-   */
-  export function towing(
-    cart: AutoMovieArchetype<Affordance, Dimension>,
-  ): AutoMovieArchetype.IAdmission<ArchetypeTowingSupport<Affordance>> {
-    return towingCartArchetype(cart);
-  }
-
-  /**
    * The cart's towed sheet, which `AutoMovieMotionVehicle.tow` trails behind
    * the horse, team or vehicle that draws it.
    *
@@ -1062,47 +1024,13 @@ export namespace AutoMovieArchetypeCart {
    *
    * @param cart A drawn kind from `create`, in its neutral steering and drawbar
    *   pose.
-   * @returns The towed sheet.
-   *   A missing coupling or unusable wheel geometry leaves no sheet.
+   * @returns The towed sheet, or the missing coupling of a pushed kind.
    */
   export function towed(
     cart: AutoMovieArchetype<Affordance, Dimension>,
   ): AutoMovieArchetype.IAdmission<IAutoMovieVehicle.ITowed<Affordance>> {
     return towedCartArchetype(cart);
   }
-
-  /**
-   * The traces and the driving lines between a cart and the horse in harness
-   * that draws it, for `AutoMovieArchetypeRide.towed`'s `lines`: a trace from
-   * each point of draft at the breast collar's end to its end of the cart's
-   * single tree, and a driving line from each bit ring through the neck strap's
-   * ring and the saddle's terret to the driver's held run (Harness Stuff: the
-   * reins pass from the bit through the rings on the breastplate's neck strap,
-   * then the saddle's terrets, to the driver).
-   *
-   * @param cart A `cart` kind, built for the horse that draws it.
-   * @param held Optional reader of the driver's displayed palm on each side at
-   *   a film second; each driving line's held run then ends at that palm
-   *   instead of its fixed material end.
-   * @returns The four lines, the traces first, left before right.
-   * The failure reports these input findings. When the cart is not a horse's
-   *   two-wheeled cart.
-   */
-  export function lines(
-    cart: AutoMovieArchetype<Affordance, Dimension>,
-    held?: Held,
-  ): AutoMovieArchetype.IAdmission<AutoMovieArchetypeRide.ILine[]> {
-    return linesCartArchetype(cart, held);
-  }
-
-  /** A driver's hand side. */
-  export type Side = "left" | "right";
-
-  /**
-   * A reader of the driver's displayed palm on a side at a film second, world
-   * metres, which a driving line's held run ends at.
-   */
-  export type Held = (side: Side, seconds: number) => IAutoMovieVector3;
 
   /** What one kind's tyres are and what ground they rest on, a `RESTS` entry. */
   export interface IRestsEntry {

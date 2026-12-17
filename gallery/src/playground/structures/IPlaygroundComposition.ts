@@ -1,7 +1,4 @@
-import type {
-  AutoMovieArchetypeArmour,
-  AutoMovieArchetypeTrajectory,
-} from "@automovie/archetypes";
+import type { AutoMovieArchetypeArmour } from "@automovie/archetypes";
 import type {
   AutoMovieHumanoidRegion,
   IAutoMovieIntent,
@@ -9,6 +6,7 @@ import type {
   IAutoMovieMotionHumanImpulse,
   IAutoMovieMotionHumanPlaying,
   IAutoMovieMotionHumanProp,
+  IAutoMovieMotionTrajectory,
   IAutoMovieVector3,
 } from "@automovie/interface";
 import type { AutoMovieMotionHumanObject } from "@automovie/motions";
@@ -65,7 +63,7 @@ export interface IPlaygroundComposition {
    * none when absent. Each ridden animal also publishes its own gait changes as
    * the track `<subject>:gaits`, and each object travelling a trajectory its ride's
    * other instants (the trajectory's `depart`, `stop` and the rest it names,
-   * `AutoMovieArchetypeTrajectory.IPlan.instants`, and any its support adds) as the
+   * `IAutoMovieMotionTrajectory.IPlan.instants`, and any its support adds) as the
    * track `<subject>:trajectory`.
    */
   cues?: Readonly<Record<string, readonly IPlaygroundComposition.ICue[]>>;
@@ -170,7 +168,7 @@ export namespace IPlaygroundComposition {
      * once its last occupant is in. Until it begins the vehicle holds at its
      * start.
      */
-    trajectory?: Omit<AutoMovieArchetypeTrajectory.ITrajectory, "start" | "time"> & IVehiclePlacement;
+    trajectory?: Omit<IAutoMovieMotionTrajectory.ITrajectory, "start" | "time"> & IVehiclePlacement;
 
     /** Follow a moving prop's hitch using this vehicle's own tow sheet. */
     tow?: ITow;
