@@ -1,7 +1,6 @@
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import type { ICreateScenicContainerParams as IcreateScenicContainerParams } from "../../internal/container-geometry/ICreateScenicContainerParams";
-import { SCENIC_BASKET_KINDS } from "../../internal/container-geometry/SCENIC_BASKET_KINDS";
 import { createScenicBasketArchetype } from "../../internal/container-geometry/createScenicBasketArchetype";
+import type { AutoMovieArchetypeScenicContainer } from "./AutoMovieArchetypeScenicContainer";
 
 /** Constructs a lidded coil basket or an open, flared fish basket. */
 export namespace AutoMovieArchetypeScenicBasket {
@@ -17,7 +16,6 @@ export namespace AutoMovieArchetypeScenicBasket {
    *   by 0.32 by 0.21 metres for the coil basket and 0.51 by 0.395 by 0.455
    *   metres for the fish basket, in X/Z/Y order.
    * @returns The admitted model or independent authored input findings.
-
    */
   export function create(
     params: AutoMovieArchetypeScenicBasket.IParams,
@@ -46,7 +44,7 @@ export namespace AutoMovieArchetypeScenicBasket {
    * kind's bands.
    */
   export interface IParams extends Pick<
-    IcreateScenicContainerParams,
+    AutoMovieArchetypeScenicContainer.IParams,
     "id" | "width" | "depth" | "height" | "mass"
   > {
     /** Chooses the lidded or open shape and its supported placement site. */
@@ -54,5 +52,5 @@ export namespace AutoMovieArchetypeScenicBasket {
   }
 
   /** The two basket shapes in coil then fish order. */
-  export const KINDS: readonly IParams["kind"][] = SCENIC_BASKET_KINDS;
+  export const KINDS: readonly Kind[] = ["coilBasket", "woodenFishBasket"];
 }

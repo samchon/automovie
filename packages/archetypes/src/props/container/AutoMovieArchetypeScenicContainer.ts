@@ -1,15 +1,16 @@
+import type {
+  AutoMovieModelUnit,
+  IAutoMovieModelBand,
+} from "@automovie/interface";
+
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import type { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
-import { CREATE_SCENIC_CONTAINER_BANDS } from "../../internal/container-geometry/CREATE_SCENIC_CONTAINER_BANDS";
-import { CREATE_SCENIC_CONTAINER_KINDS } from "../../internal/container-geometry/CREATE_SCENIC_CONTAINER_KINDS";
-import { CREATE_SCENIC_CONTAINER_PRODUCERS } from "../../internal/container-geometry/CREATE_SCENIC_CONTAINER_PRODUCERS";
-import { CREATE_SCENIC_CONTAINER_UNITS } from "../../internal/container-geometry/CREATE_SCENIC_CONTAINER_UNITS";
+import { SCENIC_CONTAINER_BANDS } from "../../internal/container-geometry/SCENIC_CONTAINER_BANDS";
+import { SCENIC_CONTAINER_UNITS } from "../../internal/container-geometry/SCENIC_CONTAINER_UNITS";
 import { createScenicContainer } from "../../internal/container-geometry/createScenicContainer";
-import type { AutoMovieArchetypeCargoPod } from "./AutoMovieArchetypeCargoPod";
-import type { AutoMovieArchetypeMoldedCrate } from "./AutoMovieArchetypeMoldedCrate";
-import type { AutoMovieArchetypePlankCoffer } from "./AutoMovieArchetypePlankCoffer";
-import type { AutoMovieArchetypeScenicBasket } from "./AutoMovieArchetypeScenicBasket";
+import { AutoMovieArchetypeCargoPod } from "./AutoMovieArchetypeCargoPod";
+import { AutoMovieArchetypeMoldedCrate } from "./AutoMovieArchetypeMoldedCrate";
+import { AutoMovieArchetypePlankCoffer } from "./AutoMovieArchetypePlankCoffer";
+import { AutoMovieArchetypeScenicBasket } from "./AutoMovieArchetypeScenicBasket";
 
 /**
  * Replays the saved scenic container shapes and their supported placement
@@ -19,13 +20,14 @@ export namespace AutoMovieArchetypeScenicContainer {
   /**
    * Build the scenic container selected by a saved recipe.
    *
+   * The saved cargo pod exposes its cap `top`. The named CargoPod factory also
+   * supplies a bottom mounting socket.
+   *
    * @param params Saved kind, optional scene ID and dimensions admitted by that
    *   form's bands. The default ID is `scenicContainer`.
    * @param seed Numeric seed for omitted values. Omission uses the midpoint of
    *   each selected measurement band.
-   * @returns The admitted model or independent authored input findings.`inside`. The saved cargo pod exposes its cap `top`. The named CargoPod
-   *   factory also supplies a bottom mounting socket.
-
+   * @returns The admitted model or independent authored input findings.
    */
   export function create(
     params: AutoMovieArchetypeScenicContainer.IParams,
@@ -47,6 +49,7 @@ export namespace AutoMovieArchetypeScenicContainer {
       AutoMovieArchetypeScenicBasket.Affordance,
       AutoMovieArchetypeScenicBasket.Dimension
     >;
+
     /** The basket producer used with `kind: "woodenFishBasket"`. */
     woodenFishBasket: (
       params: AutoMovieArchetypeScenicBasket.IParams,
@@ -55,6 +58,7 @@ export namespace AutoMovieArchetypeScenicContainer {
       AutoMovieArchetypeScenicBasket.Affordance,
       AutoMovieArchetypeScenicBasket.Dimension
     >;
+
     /** The closed plank coffer producer with an upward lid footprint. */
     plankCoffer: (
       params?: AutoMovieArchetypePlankCoffer.IParams,
@@ -63,6 +67,7 @@ export namespace AutoMovieArchetypeScenicContainer {
       AutoMovieArchetypePlankCoffer.Affordance,
       AutoMovieArchetypePlankCoffer.Dimension
     >;
+
     /** The open ribbed crate producer with a supported inner floor. */
     moldedCrate: (
       params?: AutoMovieArchetypeMoldedCrate.IParams,
@@ -71,6 +76,7 @@ export namespace AutoMovieArchetypeScenicContainer {
       AutoMovieArchetypeMoldedCrate.Affordance,
       AutoMovieArchetypeMoldedCrate.Dimension
     >;
+
     /** The named cargo pod producer that includes the lower mount. */
     cargoPod: (
       params?: AutoMovieArchetypeCargoPod.IParams,
@@ -85,7 +91,23 @@ export namespace AutoMovieArchetypeScenicContainer {
    * The named factory lookup used for authoring and gallery previews, including
    * the mounted cargo pod.
    */
-  export const PRODUCERS: Readonly<IProducers> = CREATE_SCENIC_CONTAINER_PRODUCERS;
+  export const PRODUCERS: Readonly<IProducers> = {
+    get coilBasket(): IProducers["coilBasket"] {
+      return AutoMovieArchetypeScenicBasket.create;
+    },
+    get woodenFishBasket(): IProducers["woodenFishBasket"] {
+      return AutoMovieArchetypeScenicBasket.create;
+    },
+    get plankCoffer(): IProducers["plankCoffer"] {
+      return AutoMovieArchetypePlankCoffer.create;
+    },
+    get moldedCrate(): IProducers["moldedCrate"] {
+      return AutoMovieArchetypeMoldedCrate.create;
+    },
+    get cargoPod(): IProducers["cargoPod"] {
+      return AutoMovieArchetypeCargoPod.create;
+    },
+  };
 
   /**
    * The kinds, from ancient to fictional future:
@@ -104,7 +126,13 @@ export namespace AutoMovieArchetypeScenicContainer {
     | "cargoPod";
 
   /** The five accepted saved selectors in gallery order. */
-  export const KINDS: readonly Kind[] = CREATE_SCENIC_CONTAINER_KINDS;
+  export const KINDS: readonly Kind[] = [
+    "coilBasket",
+    "woodenFishBasket",
+    "plankCoffer",
+    "moldedCrate",
+    "cargoPod",
+  ];
 
   /**
    * Supported `top` on a lid or cap, or supported `inside` at the floor of an
@@ -118,10 +146,9 @@ export namespace AutoMovieArchetypeScenicContainer {
    */
   export type Dimension = "width" | "depth" | "height" | "mass";
 
-  /** Physical units shared by every scenic container recipe. */
-  export const UNITS: Readonly<
-    Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
-  > = CREATE_SCENIC_CONTAINER_UNITS;
+  /** Physical units shared by every scenic container. */
+  export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
+    SCENIC_CONTAINER_UNITS;
 
   /**
    * Saved shape, optional scene ID and applicable finite dimensions in the
@@ -130,12 +157,13 @@ export namespace AutoMovieArchetypeScenicContainer {
   export interface IParams extends Partial<Record<Dimension, number>> {
     /** Selects the body shape, measurements and applicable support site. */
     kind: Kind;
+
     /** Scene object ID, defaulting to `scenicContainer`. */
     id?: string;
   }
 
   /** Illustrative sizing and mass ranges indexed by saved shape. */
   export const BANDS: Readonly<
-    Record<Kind, Readonly<Record<Dimension, IAutoMovieArchetypeBand>>>
-  > = CREATE_SCENIC_CONTAINER_BANDS;
+    Record<Kind, Readonly<Record<Dimension, IAutoMovieModelBand>>>
+  > = SCENIC_CONTAINER_BANDS;
 }

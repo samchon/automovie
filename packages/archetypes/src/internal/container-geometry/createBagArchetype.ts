@@ -1,30 +1,60 @@
-import { AutoMovieCoreVector3 } from "@automovie/core";
-import type { IAutoMovieArchetypeError } from "@automovie/interface";
+import { AutoMovieCoreModelCompiler } from "@automovie/core";
+import type {
+  IAutoMovieModelConnection,
+  IAutoMovieModelDeclaration,
+  IAutoMovieModelDimensions,
+  IAutoMovieModelDraw,
+  IAutoMovieModelElement,
+  IAutoMovieModelOption,
+  IAutoMovieModelSite,
+} from "@automovie/interface";
 
-import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
-import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
-import { AutoMovieArchetypeBag } from "../../props/container/AutoMovieArchetypeBag";
+import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import type { AutoMovieArchetypeBag } from "../../props/container/AutoMovieArchetypeBag";
 import { BAG_BANDS } from "../handheld-accessories/BAG_BANDS";
-import { createArchetypeError } from "../seeded-parameters/createArchetypeError";
-import { refuseArchetypeVariant } from "../seeded-parameters/refuseArchetypeVariant";
-import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchetypeConstruction";
 import { BAG_HANDLE } from "./BAG_HANDLE";
-import { BAG_LOADS } from "./BAG_LOADS";
 import { BAG_MODELS } from "./BAG_MODELS";
 import { BAG_PULLS } from "./BAG_PULLS";
 import { BAG_UNITS } from "./BAG_UNITS";
 import { BAG_WALL } from "./BAG_WALL";
-import type { IBagModel } from "./IBagModel";
-import type { IBagPull } from "./IBagPull";
 
-/**
- * A carried bag: a tote open at the top with handles and a shoulder strap, its
- * hollow reached through its `opening` and its floor the `inside` surface, a
- * backpack, a cabin suitcase with a telescopic handle, a briefcase, a toolbox,
- * a handbag or a duffel.
- */
+interface IChoices {
+  kind: AutoMovieArchetypeBag.Kind;
+  model?: AutoMovieArchetypeBag.Model;
+  pull?: AutoMovieArchetypeBag.Pull;
+}
+
+/** What a bag has besides its body. */
+type Fittings = Required<
+  Pick<
+    IAutoMovieModelDeclaration<
+      AutoMovieArchetypeBag.Affordance,
+      AutoMovieArchetypeBag.Dimension
+    >,
+    "parts" | "connections" | "joints" | "sites"
+  >
+>;
+
+const WEBBING: string = "#5a4630";
+const SIDES = [
+  { id: "left", out: 1 },
+  { id: "right", out: -1 },
+] as const;
+const COLORS: Readonly<Record<AutoMovieArchetypeBag.Kind, string>> = {
+  tote: "#b08d57",
+  backpack: "#b08d57",
+  suitcase: "#3d4a5c",
+  briefcase: "#3d4a5c",
+  toolbox: "#c8a020",
+  handbag: "#b08d57",
+  duffel: "#b08d57",
+};
+
+/** A retracted pull bar above a suitcase's top, and in from its back, metres. */
+const PULL_RISE: number = 0.02;
+const PULL_INSET: number = 0.03;
+
+/** A bag, case or toolbox with the handles and straps it is carried by. */
 export function createBagArchetype(
   params: AutoMovieArchetypeBag.IParams,
   seed?: number,
@@ -32,272 +62,395 @@ export function createBagArchetype(
   AutoMovieArchetypeBag.Affordance,
   AutoMovieArchetypeBag.Dimension
 > {
-  const errors: IAutoMovieArchetypeError[] = [];
-  const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeBag.Dimension> =
-    new AutoMovieArchetypeDrawSession<AutoMovieArchetypeBag.Dimension>(
-      "bag",
-      BAG_UNITS,
-      seed,
-      params,
-      errors,
-    );
-  const kind: AutoMovieArchetypeBag.Kind = params.kind;
-  if (!Object.hasOwn(BAG_BANDS, kind))
-    return refuseArchetypeVariant(draw.archetype, "kind", kind, BAG_BANDS);
-  const load: number = params.load ?? 0;
-  if (!Number.isFinite(load) || load < 0 || load > BAG_LOADS[kind])
-    errors.push(createArchetypeError({
-      kind: "parameter",
-      archetype: "bag",
-      axis: "load",
-      value: load,
-      feasible: {
-        kind: "range",
-        minimum: 0,
-        maximum: BAG_LOADS[kind],
-        unit: "kg",
+  const dimensions = AutoMovieCoreModelCompiler.draw(drawBag(params, seed));
+  if (!dimensions.success) return dimensions;
+  return AutoMovieArchetype.compile(declareBag(dimensions.value, params.id));
+}
+
+function drawBag(
+  params: AutoMovieArchetypeBag.IParams,
+  seed: number | undefined,
+): IAutoMovieModelDraw<AutoMovieArchetypeBag.Dimension, IChoices> {
+  const option = (
+    kind: AutoMovieArchetypeBag.Kind,
+  ): IAutoMovieModelOption<AutoMovieArchetypeBag.Dimension> => ({
+    bands: BAG_BANDS[kind],
+    choices: {
+      model: {
+        value: params.model,
+        options: Object.fromEntries(
+          Object.entries(BAG_MODELS[kind] ?? {}).map(([model, figures]) => [
+            model,
+            { figures },
+          ]),
+        ),
       },
-      reason: `a ${kind} carries up to ${BAG_LOADS[kind]} kg`,
-      fix: "give a load the bag carries",
-    }));
-  const drawn: Partial<Record<AutoMovieArchetypeBag.Dimension, number>> =
-    draw.dimensions(BAG_BANDS[kind], BAG_BANDS);
-  // A suitcase is one of the two cabin limits read whole, its pull handle one of the two heights the study tested.
-  const model: IBagModel = draw.model<AutoMovieArchetypeBag.Model>(
-    "model",
-    params.model,
-    BAG_MODELS[kind],
-  );
-  if (errors.length > 0) return refusedArchetypeConstruction(errors);
-  const pull: IBagPull = draw.model<AutoMovieArchetypeBag.Pull>(
-    "pull",
-    params.pull,
-    BAG_PULLS[kind],
-  );
-  const d: Partial<Record<AutoMovieArchetypeBag.Dimension, number>> = {
-    ...drawn,
-    ...model.figures,
-    ...pull.figures,
-  };
-  const width: number = d.width!;
-  const height: number = d.height!;
-  const depth: number = d.depth!;
-  const builder: AutoMovieArchetypeBuilder<
-    AutoMovieArchetypeBag.Affordance,
-    AutoMovieArchetypeBag.Dimension
-  > = new AutoMovieArchetypeBuilder({
-    material: "composite",
-    acoustic:
-      kind === "toolbox" ? "metal" : kind === "suitcase" ? "plastic" : "soft",
-    id: params.id,
-    name: kind,
-    draw,
+      pull: {
+        value: params.pull,
+        options: Object.fromEntries(
+          Object.entries(BAG_PULLS[kind] ?? {}).map(([pull, figures]) => [
+            pull,
+            { figures },
+          ]),
+        ),
+      },
+    },
   });
-  const color: string =
-    kind === "suitcase" || kind === "briefcase"
-      ? "#3d4a5c"
-      : kind === "toolbox"
-        ? "#c8a020"
-        : "#b08d57";
-  if (kind === "tote") {
-    builder.box(
-      "body",
-      AutoMovieCoreVector3.create(width, BAG_WALL, depth),
-      AutoMovieCoreVector3.create(0, BAG_WALL / 2, 0),
-      { color },
-    );
-    for (const [id, z] of [
-      ["wall-front", depth / 2 - BAG_WALL / 2],
-      ["wall-back", -depth / 2 + BAG_WALL / 2],
-    ] as const)
-      builder.box(
-        id,
-        AutoMovieCoreVector3.create(
-          width,
-          height - BAG_WALL,
-          BAG_WALL,
-        ),
-        AutoMovieCoreVector3.create(0, (height + BAG_WALL) / 2, z),
-        { color },
-      );
-    for (const [id, x] of [
-      ["wall-left", width / 2 - BAG_WALL / 2],
-      ["wall-right", -width / 2 + BAG_WALL / 2],
-    ] as const)
-      builder.box(
-        id,
-        AutoMovieCoreVector3.create(
-          BAG_WALL,
-          height - BAG_WALL,
-          depth - 2 * BAG_WALL,
-        ),
-        AutoMovieCoreVector3.create(x, (height + BAG_WALL) / 2, 0),
-        { color },
-      );
-    builder.affordance({
-      id: "opening",
-      kind: "aperture",
-      frame: AutoMovieArchetypeFrame.facing(
-        AutoMovieCoreVector3.create(0, height, 0),
-        AutoMovieCoreVector3.create(0, -1, 0),
-        AutoMovieCoreVector3.create(1, 0, 0),
-      ),
-      extent: null,
-      width: width - 2 * BAG_WALL,
-      height: depth - 2 * BAG_WALL,
-    });
-    builder.affordance({
-      id: "inside",
-      kind: "surface",
-      frame: AutoMovieArchetypeFrame.upright(
-        AutoMovieCoreVector3.create(0, BAG_WALL, 0),
-      ),
-      extent: null,
-      width: width - 2 * BAG_WALL,
-      depth: depth - 2 * BAG_WALL,
-    });
-  } else
-    builder.box(
-      "body",
-      AutoMovieCoreVector3.create(width, height, depth),
-      AutoMovieCoreVector3.create(0, height / 2, 0),
-      { color },
-    );
-  const bar: number = d.handleDiameter! / 2;
-  const lift: number = BAG_HANDLE.clearance + bar;
+  return {
+    family: "bag",
+    units: BAG_UNITS,
+    seed,
+    fixed: { ...params, load: params.load ?? 0 },
+    choices: {
+      kind: {
+        value: params.kind,
+        options: {
+          tote: option("tote"),
+          backpack: option("backpack"),
+          suitcase: option("suitcase"),
+          briefcase: option("briefcase"),
+          toolbox: option("toolbox"),
+          handbag: option("handbag"),
+          duffel: option("duffel"),
+        },
+      },
+    },
+  };
+}
 
-  /**
-   * A carrying bar along +X at a height, gripped from above, on a riser at each
-   * end down to the body's top.
-   */
-  function carry(id: "handle" | "strap", y: number, span: number): void {
-    builder.rod(
-      id,
-      bar,
-      AutoMovieCoreVector3.create(-span / 2, y, 0),
-      AutoMovieCoreVector3.create(span / 2, y, 0),
-      { color: "#5a4630" },
-    );
-    for (const [side, sign] of [
-      ["left", 1],
-      ["right", -1],
-    ] as const)
-      builder.rod(
-        `${id}-riser-${side}`,
-        bar / 2,
-        AutoMovieCoreVector3.create((sign * span) / 2, height, 0),
-        AutoMovieCoreVector3.create((sign * span) / 2, y, 0),
-        { color: "#5a4630" },
-      );
-    builder.affordance({
-      id,
-      kind: "handle",
-      symmetry: "round",
-      frame: AutoMovieArchetypeFrame.upright(
-        AutoMovieCoreVector3.create(0, y, 0),
-      ),
-      extent: null,
-      grip: id === "strap" ? "hook" : "power",
-      aperture: 2 * bar,
-      length: span,
-    });
-  }
+function declareBag(
+  dimensions: IAutoMovieModelDimensions<
+    AutoMovieArchetypeBag.Dimension,
+    IChoices
+  >,
+  id: string | undefined,
+): IAutoMovieModelDeclaration<
+  AutoMovieArchetypeBag.Affordance,
+  AutoMovieArchetypeBag.Dimension
+> {
+  const { kind } = dimensions.choices;
+  const d = dimensions.values as Readonly<
+    Record<AutoMovieArchetypeBag.Dimension, number>
+  >;
+  const fittings: Fittings = declareFittings(kind, d);
+  return {
+    id,
+    name: kind,
+    dimensions,
+    parts: [
+      {
+        id: "body",
+        shape: {
+          type: "box",
+          width: d.width,
+          height: kind === "tote" ? BAG_WALL : d.height,
+          depth: d.depth,
+        },
+        color: COLORS[kind],
+      },
+      ...fittings.parts,
+    ],
+    connections: [
+      { parent: { part: null }, child: { part: "body", align: { y: "min" } } },
+      ...fittings.connections,
+    ],
+    joints: fittings.joints,
+    sites: fittings.sites,
+    physics: {
+      mass: d.mass + d.load,
+      material: "composite",
+      acoustic:
+        kind === "toolbox" ? "metal" : kind === "suitcase" ? "plastic" : "soft",
+    },
+  };
+}
 
-  if (kind === "tote") {
-    carry("handle", height + d.handleDrop!, width * 0.4);
-    carry("strap", height + d.strapDrop!, width * 0.3);
-  } else if (kind === "backpack") {
-    carry("handle", height + 0.03, 0.08);
-    // The wearer faces -Z with the bag on the back, so the wearer's left is -X.
-    for (const [side, sign] of [
-      ["left", -1],
-      ["right", 1],
-    ] as const) {
-      const x: number = sign * width * 0.25;
-      const z: number = -depth / 2 - bar;
-      builder.rod(
-        `strap-${side}`,
+function declareFittings(
+  kind: AutoMovieArchetypeBag.Kind,
+  d: Readonly<Record<AutoMovieArchetypeBag.Dimension, number>>,
+): Fittings {
+  const bar: number = d.handleDiameter / 2;
+  const grip: Fittings = declareCarry(
+    "handle",
+    d.height,
+    BAG_HANDLE.clearance + bar,
+    BAG_HANDLE.length,
+    bar,
+  );
+  switch (kind) {
+    case "tote":
+      return join(
+        declareToteWalls(d),
+        declareCarry("handle", d.height, d.handleDrop, d.width * 0.4, bar),
+        declareCarry("strap", d.height, d.strapDrop, d.width * 0.3, bar),
+      );
+    case "backpack":
+      return join(
+        declareCarry("handle", d.height, 0.03, 0.08, bar),
+        declareShoulderStraps(d, bar),
+      );
+    case "handbag":
+      return declareCarry(
+        "handle",
+        d.height,
+        d.handleDrop - bar,
+        BAG_HANDLE.length,
         bar,
-        AutoMovieCoreVector3.create(x, height * 0.15, z),
-        AutoMovieCoreVector3.create(x, height * 0.95, z),
-        { color: "#5a4630" },
       );
-      builder.affordance({
-        id: `${side}Strap`,
+    case "suitcase":
+      return join(grip, declarePull(d, bar));
+    default:
+      return grip;
+  }
+}
+
+function join(...fittings: readonly Fittings[]): Fittings {
+  return {
+    parts: fittings.flatMap((each) => each.parts),
+    connections: fittings.flatMap((each) => each.connections),
+    joints: fittings.flatMap((each) => each.joints),
+    sites: fittings.flatMap((each) => each.sites),
+  };
+}
+
+/** A bar across the top, `rise` above it, on a riser at each end. */
+function declareCarry(
+  id: "handle" | "strap",
+  height: number,
+  rise: number,
+  span: number,
+  radius: number,
+): Fittings {
+  return {
+    parts: [
+      {
+        id,
+        shape: {
+          type: "strut",
+          radius,
+          from: { part: null, offset: { x: -span / 2, y: height + rise } },
+          to: { part: null, offset: { x: span / 2, y: height + rise } },
+        },
+        color: WEBBING,
+      },
+      ...SIDES.map(
+        (side): IAutoMovieModelElement => ({
+          id: `${id}-riser-${side.id}`,
+          shape: {
+            type: "strut",
+            radius: radius / 2,
+            from: {
+              part: null,
+              offset: { x: (side.out * span) / 2, y: height },
+            },
+            to: {
+              part: null,
+              offset: { x: (side.out * span) / 2, y: height + rise },
+            },
+          },
+          color: WEBBING,
+        }),
+      ),
+    ],
+    connections: [],
+    joints: [],
+    sites: [
+      {
+        id,
+        kind: "handle",
+        symmetry: "round",
+        at: {
+          part: id,
+          axes: "model",
+          facing: { out: { x: 0, y: 1, z: 0 }, along: { x: 1, y: 0, z: 0 } },
+        },
+        grip: id === "strap" ? "hook" : "power",
+        aperture: 2 * radius,
+        length: span,
+      },
+    ],
+  };
+}
+
+/** An open tote's four walls on its bottom, its opening and its inside. */
+function declareToteWalls(
+  d: Readonly<Record<AutoMovieArchetypeBag.Dimension, number>>,
+): Fittings {
+  const walls = [
+    { id: "wall-front", edge: { z: "max" } },
+    { id: "wall-back", edge: { z: "min" } },
+    { id: "wall-left", edge: { x: "max" } },
+    { id: "wall-right", edge: { x: "min" } },
+  ] as const;
+  return {
+    parts: walls.map(
+      (wall): IAutoMovieModelElement => ({
+        id: wall.id,
+        shape: {
+          type: "box",
+          width: "z" in wall.edge ? d.width : BAG_WALL,
+          height: d.height - BAG_WALL,
+          depth: "z" in wall.edge ? BAG_WALL : d.depth - 2 * BAG_WALL,
+        },
+        color: COLORS.tote,
+      }),
+    ),
+    connections: walls.map(
+      (wall): IAutoMovieModelConnection => ({
+        parent: { part: "body", align: { ...wall.edge, y: "max" } },
+        child: { part: wall.id, align: { ...wall.edge, y: "min" } },
+      }),
+    ),
+    joints: [],
+    sites: [
+      {
+        id: "opening",
+        kind: "aperture",
+        at: {
+          part: null,
+          offset: { y: d.height },
+          facing: { out: { x: 0, y: -1, z: 0 }, along: { x: 1, y: 0, z: 0 } },
+        },
+        width: d.width - 2 * BAG_WALL,
+        height: d.depth - 2 * BAG_WALL,
+      },
+      {
+        id: "inside",
+        kind: "surface",
+        at: { part: "body", align: { y: "max" } },
+        width: d.width - 2 * BAG_WALL,
+        depth: d.depth - 2 * BAG_WALL,
+      },
+    ],
+  };
+}
+
+/**
+ * A backpack's two straps up its back. The wearer faces `-Z`, so the wearer's
+ * left is `-X`.
+ */
+function declareShoulderStraps(
+  d: Readonly<Record<AutoMovieArchetypeBag.Dimension, number>>,
+  radius: number,
+): Fittings {
+  const straps = [
+    { id: "strap-left", site: "leftStrap", x: -d.width * 0.25 },
+    { id: "strap-right", site: "rightStrap", x: d.width * 0.25 },
+  ] as const;
+  return {
+    parts: straps.map((strap): IAutoMovieModelElement => {
+      const back = {
+        part: "body",
+        align: { y: "min", z: "min" },
+      } as const;
+      return {
+        id: strap.id,
+        shape: {
+          type: "strut",
+          radius,
+          from: {
+            ...back,
+            offset: { x: strap.x, y: d.height * 0.15, z: -radius },
+          },
+          to: {
+            ...back,
+            offset: { x: strap.x, y: d.height * 0.95, z: -radius },
+          },
+        },
+        color: WEBBING,
+      };
+    }),
+    connections: [],
+    joints: [],
+    sites: straps.map(
+      (strap): IAutoMovieModelSite<AutoMovieArchetypeBag.Affordance> => ({
+        id: strap.site,
         kind: "handle",
         symmetry: "none",
-        frame: AutoMovieArchetypeFrame.facing(
-          AutoMovieCoreVector3.create(x, height * 0.55, z),
-          AutoMovieCoreVector3.create(0, 0, -1),
-          AutoMovieCoreVector3.create(0, 1, 0),
-        ),
-        extent: null,
+        at: {
+          part: strap.id,
+          axes: "model",
+          facing: { out: { x: 0, y: 0, z: -1 }, along: { x: 0, y: 1, z: 0 } },
+        },
         grip: "hook",
-        aperture: 2 * bar,
-        length: height * 0.8,
-      });
-    }
-  } else if (
-    kind === "briefcase" ||
-    kind === "toolbox" ||
-    kind === "duffel"
-  ) {
-    carry("handle", height + lift, BAG_HANDLE.length);
-  } else if (kind === "handbag") {
-    // The handle's top stands the read drop above the bag's top.
-    carry("handle", height + d.handleDrop! - bar, BAG_HANDLE.length);
-  } else {
-    // A suitcase: a carry handle on top, and a pull bar on two posts that slide up out of the back.
-    carry("handle", height + lift, BAG_HANDLE.length);
-    const z: number = -depth / 2 + 0.03;
-    const travel: number = d.pullHeight! - (height + 0.02);
-    builder.rod(
-      "pull",
-      bar,
-      AutoMovieCoreVector3.create(-width * 0.2, height + 0.02, z),
-      AutoMovieCoreVector3.create(width * 0.2, height + 0.02, z),
-      { color: "#22262b" },
-    );
-    for (const [side, sign] of [
-      ["left", 1],
-      ["right", -1],
-    ] as const)
-      builder.rod(
-        `pull-post-${side}`,
-        0.008,
-        AutoMovieCoreVector3.create(
-          sign * width * 0.2,
-          height + 0.02 - travel,
-          z,
-        ),
-        AutoMovieCoreVector3.create(sign * width * 0.2, height + 0.02, z),
-        { color: "#8a8d91" },
-      );
-    builder.affordance({
-      id: "telescope",
-      kind: "slider",
-      frame: AutoMovieArchetypeFrame.facing(
-        AutoMovieCoreVector3.create(0, height + 0.02, z),
-        AutoMovieCoreVector3.create(0, 0, -1),
-        AutoMovieCoreVector3.create(0, 1, 0),
+        aperture: 2 * radius,
+        length: d.height * 0.8,
+      }),
+    ),
+  };
+}
+
+/** A suitcase's pull bar on two posts that slide up out of its back. */
+function declarePull(
+  d: Readonly<Record<AutoMovieArchetypeBag.Dimension, number>>,
+  radius: number,
+): Fittings {
+  const back = { part: "body", align: { y: "max", z: "min" } } as const;
+  const travel: number = d.pullHeight - (d.height + PULL_RISE);
+  const offset = { y: PULL_RISE, z: PULL_INSET };
+  return {
+    parts: [
+      {
+        id: "pull",
+        shape: {
+          type: "strut",
+          radius,
+          from: { ...back, offset: { ...offset, x: -d.width * 0.2 } },
+          to: { ...back, offset: { ...offset, x: d.width * 0.2 } },
+        },
+        color: "#22262b",
+      },
+      ...SIDES.map(
+        (side): IAutoMovieModelElement => ({
+          id: `pull-post-${side.id}`,
+          shape: {
+            type: "strut",
+            radius: 0.008,
+            from: {
+              ...back,
+              offset: {
+                x: side.out * d.width * 0.2,
+                y: PULL_RISE - travel,
+                z: PULL_INSET,
+              },
+            },
+            to: {
+              ...back,
+              offset: { ...offset, x: side.out * d.width * 0.2 },
+            },
+          },
+          color: "#8a8d91",
+        }),
       ),
-      extent: null,
-      travel,
-      parts: ["pull", "pull-post-left", "pull-post-right"],
-    });
-    builder.affordance({
-      id: "pull",
-      kind: "bar",
-      symmetry: "none",
-      frame: AutoMovieArchetypeFrame.upright(
-        AutoMovieCoreVector3.create(0, height + 0.02, z),
-      ),
-      extent: null,
-      grip: "power",
-      aperture: 2 * bar,
-      length: width * 0.4,
-      rides: "telescope",
-    });
-  }
-  return { success: true, value: builder.build(d.mass! + load) };
+    ],
+    connections: [],
+    joints: [
+      {
+        id: "telescope",
+        kind: "slider",
+        at: {
+          ...back,
+          offset,
+          facing: { out: { x: 0, y: 0, z: -1 }, along: { x: 0, y: 1, z: 0 } },
+        },
+        travel,
+        carries: ["pull", "pull-post-left", "pull-post-right"],
+      },
+    ],
+    sites: [
+      {
+        id: "pull",
+        kind: "bar",
+        symmetry: "none",
+        at: {
+          part: "pull",
+          axes: "model",
+          facing: { out: { x: 0, y: 1, z: 0 }, along: { x: 1, y: 0, z: 0 } },
+        },
+        grip: "power",
+        aperture: 2 * radius,
+        length: d.width * 0.4,
+      },
+    ],
+  };
 }

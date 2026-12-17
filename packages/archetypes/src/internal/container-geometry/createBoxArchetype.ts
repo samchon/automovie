@@ -1,21 +1,28 @@
-import { AutoMovieCoreVector3 } from "@automovie/core";
+import { AutoMovieCoreModelCompiler } from "@automovie/core";
 import type {
-  IAutoMovieArchetypeError,
-  IAutoMovieVector3,
+  IAutoMovieModelElement,
+  IAutoMovieModelSite,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
-import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
+import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import type { AutoMovieArchetypeBox } from "../../props/container/AutoMovieArchetypeBox";
-import { createArchetypeError } from "../seeded-parameters/createArchetypeError";
-import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchetypeConstruction";
 import { BOX_BANDS } from "./BOX_BANDS";
-import { BOX_LOAD } from "./BOX_LOAD";
 import { BOX_UNITS } from "./BOX_UNITS";
 
-/** Build a cardboard carton with two side contacts and a stacking face. */
+/** A side handle's bar radius, length and distance from the wall, metres. */
+const BAR_RADIUS: number = 0.018;
+const BAR_LENGTH: number = 0.22;
+const BAR_STAND: number = 0.065;
+const MOUNT_RADIUS: number = 0.012;
+const BAR: string = "#8e633c";
+
+const SIDES = [
+  { id: "left", edge: "max", out: 1 },
+  { id: "right", edge: "min", out: -1 },
+] as const;
+const ENDS: readonly number[] = [-1, 1];
+
+/** A cardboard carton, plain or with a round handle on each side. */
 export function createBoxArchetype(
   params: AutoMovieArchetypeBox.IParams = {},
   seed?: number,
@@ -23,136 +30,108 @@ export function createBoxArchetype(
   AutoMovieArchetypeBox.Affordance,
   AutoMovieArchetypeBox.Dimension
 > {
-  const errors: IAutoMovieArchetypeError[] = [];
-  const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeBox.Dimension> =
-    new AutoMovieArchetypeDrawSession<AutoMovieArchetypeBox.Dimension>(
-      "box",
-      BOX_UNITS,
-      seed,
-      params,
-      errors,
-    );
-  const load: number = params.load ?? 0;
-  if (!Number.isFinite(load) || load < 0 || load > BOX_LOAD)
-    errors.push(createArchetypeError({
-      kind: "parameter",
-      archetype: "box",
-      axis: "load",
-      value: load,
-      feasible: {
-        kind: "range",
-        minimum: 0,
-        maximum: BOX_LOAD,
-        unit: "kg",
-      },
-      reason: `${load} kg is more than a person lifts close to the body`,
-      fix: "give a load of at most 25 kg, or split it over several boxes",
-    }));
-  const d: Record<AutoMovieArchetypeBox.Dimension, number> =
-    draw.dimensions(BOX_BANDS);
-  if (errors.length > 0) return refusedArchetypeConstruction(errors);
-  const width: number = d.width;
-  const height: number = d.height;
-  const depth: number = d.depth;
-  const builder: AutoMovieArchetypeBuilder<
-    AutoMovieArchetypeBox.Affordance,
-    AutoMovieArchetypeBox.Dimension
-  > = new AutoMovieArchetypeBuilder({
-    material: "paper",
+  const dimensions = AutoMovieCoreModelCompiler.draw({
+    family: "box",
+    units: BOX_UNITS,
+    seed,
+    fixed: { ...params, load: params.load ?? 0 },
+    bands: BOX_BANDS,
+  });
+  if (!dimensions.success) return dimensions;
+  const { width, height, depth, mass, load } = dimensions.value
+    .values as Readonly<Record<AutoMovieArchetypeBox.Dimension, number>>;
+  const bars: boolean = params.sideHandles === true;
+  return AutoMovieArchetype.compile({
     id: params.id,
     name: "cardboard box",
-    draw,
-  });
-  builder.box(
-    "box",
-    AutoMovieCoreVector3.create(width, height, depth),
-    AutoMovieCoreVector3.create(0, height / 2, 0),
-    { color: "#b98d5b" },
-  );
-  for (const [id, sign] of [
-    ["left", 1],
-    ["right", -1],
-  ] as const) {
-    const wall: number = (sign * width) / 2;
-    const y: number = height / 2;
-    if (params.sideHandles !== true) {
-      builder.affordance({
-        id,
-        kind: "handle",
-        symmetry: "none",
-        frame: AutoMovieArchetypeFrame.facing(
-          AutoMovieCoreVector3.create(wall, y, 0),
-          AutoMovieCoreVector3.create(sign, 0, 0),
-          AutoMovieCoreVector3.create(0, 0, 1),
-        ),
-        extent: null,
-        grip: "two-hand",
-        length: depth,
-      });
-      continue;
-    }
-    const center: number = wall + sign * 0.065;
-    const radius: number = 0.018;
-    const halfLength: number = 0.11;
-    function point(x: number, z: number): IAutoMovieVector3 {
-      return AutoMovieCoreVector3.create(x, y, z);
-    }
-    builder.rod(
-      id + "-handle",
-      radius,
-      point(center, -halfLength),
-      point(center, halfLength),
-      { round: true, color: "#8e633c" },
-    );
-    for (const end of [-1, 1] as const) {
-      const z: number = end * halfLength;
-      builder.rod(
-        id + "-handle-mount-" + end,
-        0.012,
-        point(wall, z),
-        point(center, z),
-        { color: "#8e633c" },
-      );
-    }
-    builder.affordance({
-      id,
-      kind: "handle",
-      symmetry: "round",
-      frame: AutoMovieArchetypeFrame.facing(
-        point(center, 0),
-        AutoMovieCoreVector3.create(sign, 0, 0),
-        AutoMovieCoreVector3.create(0, 0, 1),
-      ),
-      extent: null,
-      grip: "power",
-      aperture: radius * 2,
-      length: halfLength * 2,
-    });
-  }
-  builder.affordance({
-    id: "top",
-    kind: "stack-top",
-    frame: AutoMovieArchetypeFrame.upright(
-      AutoMovieCoreVector3.create(0, height, 0),
-    ),
-    extent: [
-      AutoMovieCoreVector3.create(-width / 2, 0, -depth / 2),
-      AutoMovieCoreVector3.create(width / 2, 0, -depth / 2),
-      AutoMovieCoreVector3.create(width / 2, 0, depth / 2),
-      AutoMovieCoreVector3.create(-width / 2, 0, depth / 2),
+    dimensions: dimensions.value,
+    parts: [
+      {
+        id: "box",
+        shape: { type: "box", width, height, depth },
+        color: "#b98d5b",
+      },
+      ...(bars ? SIDES.flatMap(declareBar) : []),
     ],
+    connections: [
+      { parent: { part: null }, child: { part: "box", align: { y: "min" } } },
+    ],
+    sites: [
+      ...SIDES.map(
+        (side): IAutoMovieModelSite<AutoMovieArchetypeBox.Affordance> => {
+          const facing = {
+            out: { x: side.out, y: 0, z: 0 },
+            along: { x: 0, y: 0, z: 1 },
+          };
+          return bars
+            ? {
+                id: side.id,
+                kind: "handle",
+                symmetry: "round",
+                at: { part: `${side.id}-handle`, axes: "model", facing },
+                grip: "power",
+                aperture: 2 * BAR_RADIUS,
+                length: BAR_LENGTH,
+              }
+            : {
+                id: side.id,
+                kind: "handle",
+                symmetry: "none",
+                at: { part: "box", align: { x: side.edge }, facing },
+                grip: "two-hand",
+                length: depth,
+              };
+        },
+      ),
+      {
+        id: "top",
+        kind: "stack-top",
+        at: { part: "box", align: { y: "max" } },
+      },
+      {
+        id: "front",
+        kind: "surface",
+        at: {
+          part: "box",
+          align: { z: "max" },
+          facing: { out: { x: 0, y: 0, z: 1 }, along: { x: 1, y: 0, z: 0 } },
+        },
+        width,
+        depth: height,
+      },
+    ],
+    physics: { mass: mass + load, material: "paper" },
   });
-  builder.affordance({
-    id: "front",
-    kind: "surface",
-    frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieCoreVector3.create(0, height / 2, depth / 2),
-      AutoMovieCoreVector3.create(0, 0, 1),
-      AutoMovieCoreVector3.create(1, 0, 0),
-    ),
-    extent: null,
-    width,
-    depth: height,
-  });
-  return { success: true, value: builder.build(d.mass + load) };
+}
+
+/** One side's round bar at half height and its two mounts to the wall. */
+function declareBar(side: (typeof SIDES)[number]): IAutoMovieModelElement[] {
+  const wall = { part: "box", align: { x: side.edge } } as const;
+  const x: number = side.out * BAR_STAND;
+  return [
+    {
+      id: `${side.id}-handle`,
+      shape: {
+        type: "strut",
+        radius: BAR_RADIUS,
+        round: true,
+        from: { ...wall, offset: { x, z: -BAR_LENGTH / 2 } },
+        to: { ...wall, offset: { x, z: BAR_LENGTH / 2 } },
+      },
+      color: BAR,
+    },
+    ...ENDS.map((end): IAutoMovieModelElement => {
+      const z: number = (end * BAR_LENGTH) / 2;
+      return {
+        id: `${side.id}-handle-mount-${end}`,
+        shape: {
+          type: "strut",
+          radius: MOUNT_RADIUS,
+          from: { ...wall, offset: { z } },
+          to: { ...wall, offset: { x, z } },
+        },
+        color: BAR,
+      };
+    }),
+  ];
 }

@@ -1,6 +1,7 @@
+import type { IAutoMovieModelBand } from "@automovie/interface";
+
 import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
 import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
-import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 import type { AutoMovieArchetypeVessel } from "../../props/container/AutoMovieArchetypeVessel";
 import { VESSEL_POT_SOURCE } from "./VESSEL_POT_SOURCE";
 import { VESSEL_SAUCEPAN_SOURCE } from "./VESSEL_SAUCEPAN_SOURCE";
@@ -11,9 +12,7 @@ export const VESSEL_BANDS: Readonly<
   Record<
     AutoMovieArchetypeVessel.Kind,
     Readonly<
-      Partial<
-        Record<AutoMovieArchetypeVessel.Dimension, IAutoMovieArchetypeBand>
-      >
+      Partial<Record<AutoMovieArchetypeVessel.Dimension, IAutoMovieModelBand>>
     >
   >
 > = {

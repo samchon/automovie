@@ -1,6 +1,7 @@
 import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
 import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
 import type { AutoMovieArchetypeBag } from "../../props/container/AutoMovieArchetypeBag";
+import { BAG_LOADS } from "../container-geometry/BAG_LOADS";
 import { BAG_ATTACHE_SOURCE } from "./BAG_ATTACHE_SOURCE";
 import { BAG_BACKPACK_SOURCE } from "./BAG_BACKPACK_SOURCE";
 import { BAG_DUFFEL_SOURCE } from "./BAG_DUFFEL_SOURCE";
@@ -11,13 +12,10 @@ import { BAG_STRAP_SOURCE } from "./BAG_STRAP_SOURCE";
 import { BAG_TOOLBOX_SOURCE } from "./BAG_TOOLBOX_SOURCE";
 import { BAG_TOTE_SOURCE } from "./BAG_TOTE_SOURCE";
 
-/**
- * The band of each free dimension of `createBag`, by kind, with the sources
- * they are read at: kept apart from the producer so each file stays within its
- * size.
- */
+/** The band of each bag dimension, by kind, with its source. */
 export const BAG_BANDS: typeof AutoMovieArchetypeBag.BANDS = {
   tote: {
+    load: BAG_LOADS.carried,
     width: AutoMovieArchetypeBand.metres(
       9.5 * AutoMovieArchetypeUnits.INCH,
       17 * AutoMovieArchetypeUnits.INCH,
@@ -58,6 +56,7 @@ export const BAG_BANDS: typeof AutoMovieArchetypeBag.BANDS = {
     ),
   },
   backpack: {
+    load: BAG_LOADS.carried,
     width: AutoMovieArchetypeBand.metres(
       0.27,
       13 * AutoMovieArchetypeUnits.INCH,
@@ -80,6 +79,7 @@ export const BAG_BANDS: typeof AutoMovieArchetypeBag.BANDS = {
     mass: AutoMovieArchetypeBand.of("kg", 0.3, 0.3, BAG_BACKPACK_SOURCE, true),
   },
   suitcase: {
+    load: BAG_LOADS.suitcase,
     handleDiameter: BAG_NIOSH_HANDLE,
     mass: AutoMovieArchetypeBand.of(
       "kg",
@@ -90,6 +90,7 @@ export const BAG_BANDS: typeof AutoMovieArchetypeBag.BANDS = {
     ),
   },
   briefcase: {
+    load: BAG_LOADS.carried,
     width: AutoMovieArchetypeBand.metres(0.415, 0.452, BAG_ATTACHE_SOURCE, true),
     height: AutoMovieArchetypeBand.metres(0.35, 0.394, BAG_ATTACHE_SOURCE, true),
     depth: AutoMovieArchetypeBand.metres(0.085, 0.147, BAG_ATTACHE_SOURCE, true),
@@ -97,6 +98,7 @@ export const BAG_BANDS: typeof AutoMovieArchetypeBag.BANDS = {
     mass: AutoMovieArchetypeBand.of("kg", 2.3, 2.95, BAG_ATTACHE_SOURCE, true),
   },
   toolbox: {
+    load: BAG_LOADS.carried,
     width: AutoMovieArchetypeBand.metres(0.482, 0.482, BAG_TOOLBOX_SOURCE),
     height: AutoMovieArchetypeBand.metres(0.25, 0.25, BAG_TOOLBOX_SOURCE),
     depth: AutoMovieArchetypeBand.metres(0.254, 0.254, BAG_TOOLBOX_SOURCE),
@@ -104,6 +106,7 @@ export const BAG_BANDS: typeof AutoMovieArchetypeBag.BANDS = {
     mass: AutoMovieArchetypeBand.of("kg", 1.5, 1.5, BAG_TOOLBOX_SOURCE, true),
   },
   handbag: {
+    load: BAG_LOADS.carried,
     width: AutoMovieArchetypeBand.metres(0.3, 0.3, BAG_HANDBAG_SOURCE),
     height: AutoMovieArchetypeBand.metres(0.28, 0.28, BAG_HANDBAG_SOURCE),
     depth: AutoMovieArchetypeBand.metres(0.2, 0.2, BAG_HANDBAG_SOURCE),
@@ -117,6 +120,7 @@ export const BAG_BANDS: typeof AutoMovieArchetypeBag.BANDS = {
     mass: AutoMovieArchetypeBand.of("kg", 0.24, 0.24, BAG_HANDBAG_SOURCE, true),
   },
   duffel: {
+    load: BAG_LOADS.carried,
     width: AutoMovieArchetypeBand.metres(
       25 * AutoMovieArchetypeUnits.INCH,
       25 * AutoMovieArchetypeUnits.INCH,

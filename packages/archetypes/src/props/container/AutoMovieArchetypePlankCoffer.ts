@@ -1,6 +1,6 @@
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import type { ICreateScenicContainerParams as IcreateScenicContainerParams } from "../../internal/container-geometry/ICreateScenicContainerParams";
 import { createPlankCofferArchetype } from "../../internal/container-geometry/createPlankCofferArchetype";
+import type { AutoMovieArchetypeScenicContainer } from "./AutoMovieArchetypeScenicContainer";
 
 /** Constructs a closed plank coffer with a full rectangular support on its lid. */
 export namespace AutoMovieArchetypePlankCoffer {
@@ -14,7 +14,6 @@ export namespace AutoMovieArchetypePlankCoffer {
    * @param seed Numeric seed for omitted values. Seedless outside sizes are
    *   0.76 by 0.43 by 0.43 metres in X/Z/Y order.
    * @returns The admitted model or independent authored input findings.
-
    */
   export function create(
     params: AutoMovieArchetypePlankCoffer.IParams | undefined = undefined,
@@ -40,7 +39,7 @@ export namespace AutoMovieArchetypePlankCoffer {
    * closed-coffer bands.
    */
   export type IParams = Pick<
-    IcreateScenicContainerParams,
+    AutoMovieArchetypeScenicContainer.IParams,
     "id" | "width" | "depth" | "height" | "mass"
   >;
 }

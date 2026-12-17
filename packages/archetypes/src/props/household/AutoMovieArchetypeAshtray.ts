@@ -1,5 +1,5 @@
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import { createAshtrayArchetype } from "../../internal/container-geometry/createAshtrayArchetype";
+import { createDishArchetype } from "../../internal/container-geometry/createDishArchetype";
 import { type AutoMovieArchetypeVessel } from "../container/AutoMovieArchetypeVessel";
 
 /** Constructs a glass ashtray with a supported inner floor and underside pinch. */
@@ -15,7 +15,6 @@ export namespace AutoMovieArchetypeAshtray {
    * @param seed Numeric seed for an omitted model. Omit it for `nachtmann`, 0.1
    *   metres wide, 0.03 metres high and 0.258 kilograms.
    * @returns The admitted model or independent authored input findings.
-
    */
   export function create(
     params: AutoMovieArchetypeAshtray.IParams | undefined = undefined,
@@ -24,7 +23,7 @@ export namespace AutoMovieArchetypeAshtray {
     AutoMovieArchetypeAshtray.Affordance,
     AutoMovieArchetypeAshtray.Dimension
   > {
-    return createAshtrayArchetype(params, seed);
+    return createDishArchetype("ashtray", params, seed);
   }
 
   /** Recorded glass ashtray labels `nachtmann` and `harris`. */

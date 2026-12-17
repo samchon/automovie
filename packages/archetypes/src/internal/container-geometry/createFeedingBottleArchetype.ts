@@ -1,16 +1,15 @@
-import { AutoMovieCoreVector3 } from "@automovie/core";
-import type { IAutoMovieArchetypeError } from "@automovie/interface";
+import { AutoMovieCoreModelCompiler } from "@automovie/core";
 
-import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
-import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
+import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import type { AutoMovieArchetypeFeedingBottle } from "../../props/container/AutoMovieArchetypeFeedingBottle";
-import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchetypeConstruction";
 import { FEEDING_BOTTLE_BANDS } from "./FEEDING_BOTTLE_BANDS";
 import { FEEDING_BOTTLE_UNITS } from "./FEEDING_BOTTLE_UNITS";
 
-/** A feeding bottle with a teat. */
+/** The barrel's radius and the teat's length, metres. */
+const BARREL: number = 0.03;
+const TEAT: number = 0.03;
+
+/** A round plastic bottle with a teat on top. */
 export function createFeedingBottleArchetype(
   params: AutoMovieArchetypeFeedingBottle.IParams = {},
   seed?: number,
@@ -18,69 +17,61 @@ export function createFeedingBottleArchetype(
   AutoMovieArchetypeFeedingBottle.Affordance,
   AutoMovieArchetypeFeedingBottle.Dimension
 > {
-  const errors: IAutoMovieArchetypeError[] = [];
-  const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeFeedingBottle.Dimension> =
-    new AutoMovieArchetypeDrawSession(
-      "feedingBottle",
-      FEEDING_BOTTLE_UNITS,
-      seed,
-      params,
-      errors,
-    );
-  const d: Record<AutoMovieArchetypeFeedingBottle.Dimension, number> =
-    draw.dimensions(FEEDING_BOTTLE_BANDS);
-  if (errors.length > 0) return refusedArchetypeConstruction(errors);
-  const builder: AutoMovieArchetypeBuilder<
-    AutoMovieArchetypeFeedingBottle.Affordance,
-    AutoMovieArchetypeFeedingBottle.Dimension
-  > = new AutoMovieArchetypeBuilder({
+  const dimensions = AutoMovieCoreModelCompiler.draw({
+    family: "feedingBottle",
+    units: FEEDING_BOTTLE_UNITS,
+    seed,
+    fixed: params,
+    bands: FEEDING_BOTTLE_BANDS,
+  });
+  if (!dimensions.success) return dimensions;
+  const { height, mass } = dimensions.value.values as Readonly<
+    Record<AutoMovieArchetypeFeedingBottle.Dimension, number>
+  >;
+  return AutoMovieArchetype.compile({
     id: params.id,
     name: "a feeding bottle",
-    material: "plastic",
-    draw,
+    dimensions: dimensions.value,
+    parts: [
+      {
+        id: "barrel",
+        shape: { type: "cylinder", radius: BARREL, height: height - TEAT },
+        color: "#f4f1ea",
+        share: 0.9,
+      },
+      {
+        id: "teat",
+        shape: { type: "cylinder", radius: 0.008, height: TEAT },
+        color: "#e2b07a",
+        share: 0.1,
+      },
+    ],
+    connections: [
+      { parent: { part: null }, child: { part: "barrel", align: { y: "min" } } },
+      {
+        parent: { part: "barrel", align: { y: "max" } },
+        child: { part: "teat", align: { y: "min" } },
+      },
+    ],
+    sites: [
+      {
+        id: "grip",
+        kind: "handle",
+        symmetry: "round",
+        at: {
+          part: "barrel",
+          facing: { out: { x: 0, y: 0, z: -1 }, along: { x: 0, y: 1, z: 0 } },
+        },
+        grip: "power",
+        aperture: 2 * BARREL,
+        length: height - TEAT,
+      },
+      {
+        id: "teat",
+        kind: "socket",
+        at: { part: "teat", align: { y: "max" } },
+      },
+    ],
+    physics: { mass, material: "plastic" },
   });
-  const barrel: number = d.height - 0.03;
-  builder.rod(
-    "barrel",
-    0.03,
-    AutoMovieCoreVector3.create(0, 0, 0),
-    AutoMovieCoreVector3.create(0, barrel, 0),
-    {
-      color: "#f4f1ea",
-      share: 0.9,
-    },
-  );
-  builder.rod(
-    "teat",
-    0.008,
-    AutoMovieCoreVector3.create(0, barrel, 0),
-    AutoMovieCoreVector3.create(0, d.height, 0),
-    {
-      color: "#e2b07a",
-      share: 0.1,
-    },
-  );
-  builder.affordance({
-    id: "grip",
-    kind: "handle",
-    symmetry: "round",
-    frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieCoreVector3.create(0, barrel / 2, 0),
-      AutoMovieCoreVector3.create(0, 0, -1),
-      AutoMovieCoreVector3.create(0, 1, 0),
-    ),
-    extent: null,
-    grip: "power",
-    aperture: 0.06,
-    length: barrel,
-  });
-  builder.affordance({
-    id: "teat",
-    kind: "socket",
-    frame: AutoMovieArchetypeFrame.upright(
-      AutoMovieCoreVector3.create(0, d.height, 0),
-    ),
-    extent: null,
-  });
-  return { success: true, value: builder.build(d.mass) };
 }

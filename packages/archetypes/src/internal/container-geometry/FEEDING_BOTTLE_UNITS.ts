@@ -1,12 +1,10 @@
-import type { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
+import type { AutoMovieModelUnit } from "@automovie/interface";
+
 import type { AutoMovieArchetypeFeedingBottle } from "../../props/container/AutoMovieArchetypeFeedingBottle";
 
 /** Each feeding-bottle dimension's unit. */
 export const FEEDING_BOTTLE_UNITS: Readonly<
-  Record<
-    AutoMovieArchetypeFeedingBottle.Dimension,
-    AutoMovieArchetypeDrawSession.Unit
-  >
+  Record<AutoMovieArchetypeFeedingBottle.Dimension, AutoMovieModelUnit>
 > = {
   height: "m",
   mass: "kg",

@@ -1,6 +1,9 @@
+import type {
+  AutoMovieModelUnit,
+  IAutoMovieModelBand,
+} from "@automovie/interface";
+
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import type { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 import { VESSEL_BANDS } from "../../internal/container-geometry/VESSEL_BANDS";
 import { VESSEL_COLORS } from "../../internal/container-geometry/VESSEL_COLORS";
 import { VESSEL_GRIP } from "../../internal/container-geometry/VESSEL_GRIP";
@@ -8,7 +11,7 @@ import { VESSEL_HANDLE } from "../../internal/container-geometry/VESSEL_HANDLE";
 import { VESSEL_MODELS } from "../../internal/container-geometry/VESSEL_MODELS";
 import { VESSEL_UNITS } from "../../internal/container-geometry/VESSEL_UNITS";
 import { VESSEL_WALL } from "../../internal/container-geometry/VESSEL_WALL";
-import { createVesselArchetype } from "../../internal/seeded-parameters/createVesselArchetype";
+import { createVesselArchetype } from "../../internal/container-geometry/createVesselArchetype";
 import { AutoMovieArchetypeAshtray } from "../household/AutoMovieArchetypeAshtray";
 import { AutoMovieArchetypeCookingPot } from "../household/AutoMovieArchetypeCookingPot";
 import { AutoMovieArchetypeBowl } from "./AutoMovieArchetypeBowl";
@@ -20,11 +23,11 @@ export namespace AutoMovieArchetypeVessel {
    * Build the named vessel selected by a saved recipe.
    *
    * @param params Saved kind, optional scene ID and applicable finite
-   *   measurements. The model field selects only a bowl or ashtray.
+   *   measurements. The model field selects only a bowl or ashtray. The default
+   *   ID is `vessel`.
    * @param seed Numeric seed for omitted band values or catalogue choice. Omit
-   *   it for the original first models and band defaults.
-   * @returns The admitted model or independent authored input findings.kind-specific grips. The default ID is `vessel`.
-
+   *   it for the first model and the middle of each band.
+   * @returns The admitted model or independent authored input findings.
    */
   export function create(
     params: AutoMovieArchetypeVessel.IParams,
@@ -145,9 +148,8 @@ export namespace AutoMovieArchetypeVessel {
   export type Dimension = "diameter" | "height" | "mass";
 
   /** Common units for the five vessel shapes' band or catalogue values. */
-  export const UNITS: Readonly<
-    Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
-  > = VESSEL_UNITS;
+  export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
+    VESSEL_UNITS;
 
   /**
    * Saved selector, scene ID, applicable finite dimensions and optional bowl or
@@ -217,6 +219,6 @@ export namespace AutoMovieArchetypeVessel {
    * complete catalogue rows.
    */
   export const BANDS: Readonly<
-    Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieArchetypeBand>>>>
+    Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieModelBand>>>>
   > = VESSEL_BANDS;
 }

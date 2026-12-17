@@ -1,11 +1,14 @@
+import type {
+  AutoMovieModelUnit,
+  IAutoMovieModelBand,
+} from "@automovie/interface";
+
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 import { FEEDING_BOTTLE_BANDS } from "../../internal/container-geometry/FEEDING_BOTTLE_BANDS";
 import { FEEDING_BOTTLE_UNITS } from "../../internal/container-geometry/FEEDING_BOTTLE_UNITS";
 import { createFeedingBottleArchetype } from "../../internal/container-geometry/createFeedingBottleArchetype";
 
-/** Constructs the feeding bottle archetype from its recipe. */
+/** An infant's bottle with a teat. */
 export namespace AutoMovieArchetypeFeedingBottle {
   /**
    * A feeding bottle with a teat. Its origin is the base's centre, `+Y` up the
@@ -26,7 +29,6 @@ export namespace AutoMovieArchetypeFeedingBottle {
     return createFeedingBottleArchetype(params, seed);
   }
 
-  /* The feeding bottle's dimensions and contacts. */
   /**
    * The affordance ids. The bottle stands on its base's centre with the teat up
    * `+Y`:
@@ -50,11 +52,10 @@ export namespace AutoMovieArchetypeFeedingBottle {
   }
 
   /** Units of each dimension. */
-  export const UNITS: Readonly<
-    Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
-  > = FEEDING_BOTTLE_UNITS;
+  export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
+    FEEDING_BOTTLE_UNITS;
 
   /** Staged bands. */
-  export const BANDS: Readonly<Record<Dimension, IAutoMovieArchetypeBand>> =
+  export const BANDS: Readonly<Record<Dimension, IAutoMovieModelBand>> =
     FEEDING_BOTTLE_BANDS;
 }
