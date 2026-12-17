@@ -53,7 +53,10 @@ export function compileModelDeclaration(
       (): void => checkModelLoop(context, connection),
     );
   const published: IModelPublication = publishModelParts(context);
-  const contacts: IModelContacts = contactModel(context);
+  const contacts: IModelContacts = contactModel(
+    context,
+    new Set(published.parts.map(({ id }): string => id)),
+  );
   const spans: IAutoMovieCompiledModel.ILine[] = stretchModelLines(
     context,
     contacts,

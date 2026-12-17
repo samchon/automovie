@@ -34,8 +34,13 @@ import { readModelPart } from "./readModelPart";
  *
  * A joint on a part it carries itself must state what it rides, as every joint
  * there and in MuJoCo states its parent; a silent root could detach it.
+ *
+ * @param published The published part ids.
  */
-export function contactModel(context: IModelContext): IModelContacts {
+export function contactModel(
+  context: IModelContext,
+  published: ReadonlySet<string>,
+): IModelContacts {
   const { declaration, members, contacts } = context;
   /** The joint of each published part. */
   const carriers: Map<string, string> = new Map();
@@ -112,7 +117,8 @@ export function contactModel(context: IModelContext): IModelContacts {
         rides === undefined ? carrierOf(at, null) : rides,
       );
     });
-  if (context.errors.length === 0) checkModelReferences(context, affordances);
+  if (context.errors.length === 0)
+    checkModelReferences(context, affordances, published);
   return { affordances, carriers, groups };
 
   function publish(

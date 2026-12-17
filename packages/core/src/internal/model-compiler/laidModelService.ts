@@ -25,6 +25,16 @@ export function laidModelService(member: IModelMember): IModelLaying | null {
       return bind(member, MODEL_STRUT_SERVICE, shape);
     case "skin":
       return bind(member, MODEL_SKIN_SERVICE, shape);
+    case "plate":
+    case "oval":
+      return {
+        reads: {},
+        lay: (): never => {
+          throw new Error(
+            `the model compiler has no service for a ${shape.type} yet`,
+          );
+        },
+      };
     default:
       return null;
   }

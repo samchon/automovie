@@ -5,24 +5,18 @@ import type {
 
 import type { IModelLaidService } from "./IModelLaidService";
 import { createModelBar, type IModelBar } from "./shapes/createModelBar";
-import { createModelPrimitive } from "./shapes/createModelPrimitive";
+import { createModelRod } from "./shapes/createModelRod";
 
-/** A round bar between two points of the model, as one solid. */
+/** A straight bar between two points of the model, as one solid. */
 export function layModelBar(
   from: IAutoMovieVector3,
   to: IAutoMovieVector3,
-  section: Pick<IAutoMovieModelShapeStrut, "radius" | "round">,
+  section: Pick<IAutoMovieModelShapeStrut, "radius" | "section" | "round">,
 ): IModelLaidService.ILaid {
   const bar: IModelBar = createModelBar(from, to);
   return {
     form: {
-      solids: [
-        createModelPrimitive({
-          type: section.round === true ? "capsule" : "cylinder",
-          radius: section.radius,
-          height: bar.length,
-        }),
-      ],
+      solids: [createModelRod(section, bar.length)],
       drawn: null,
       surface: null,
       nested: null,

@@ -1,13 +1,11 @@
-import type { IAutoMovieModelLine, IAutoMovieVector3 } from "@automovie/interface";
+import type { IAutoMovieModelLine } from "@automovie/interface";
 
-import { addScaled } from "../vectors/vector3/addScaled";
-import { normalize } from "../vectors/vector3/normalize";
-import { subtract } from "../vectors/vector3/subtract";
 import type { IModelContext } from "./IModelContext";
 import type { IModelLaidService } from "./IModelLaidService";
 import type { IModelMember } from "./IModelMember";
 import { layModelBar } from "./layModelBar";
 import { placeModelAnchor } from "./placeModelAnchor";
+import { spanModelLine } from "./spanModelLine";
 
 /** Builds a taut line at rest, with what it runs on beyond a holding site. */
 export const MODEL_LINE_SERVICE: IModelLaidService<IAutoMovieModelLine> = {
@@ -24,17 +22,12 @@ export const MODEL_LINE_SERVICE: IModelLaidService<IAutoMovieModelLine> = {
       !(line.length >= 0 && line.length < Infinity)
     )
       throw new Error(`its rest length of ${line.length} is no length`);
-    const from: IAutoMovieVector3 = placeModelAnchor(
-      context,
-      line.from,
-    ).position;
-    const to: IAutoMovieVector3 = placeModelAnchor(context, line.to).position;
-    const along: IAutoMovieVector3 = normalize(subtract(to, from));
-    return layModelBar(
-      addScaled(from, along, -overhang(line.from)),
-      addScaled(to, along, overhang(line.to)),
-      line,
+    const [from, to] = spanModelLine(
+      placeModelAnchor(context, line.from).position,
+      placeModelAnchor(context, line.to).position,
+      [overhang(line.from), overhang(line.to)],
     );
+    return layModelBar(from, to, line);
   },
 };
 

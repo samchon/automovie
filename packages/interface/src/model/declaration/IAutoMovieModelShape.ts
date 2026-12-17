@@ -4,23 +4,32 @@ import type { IAutoMovieConeShape } from "../IAutoMovieConeShape";
 import type { IAutoMovieCylinderShape } from "../IAutoMovieCylinderShape";
 import type { IAutoMovieSphereShape } from "../IAutoMovieSphereShape";
 import type { IAutoMovieModelShapeAssembly } from "./IAutoMovieModelShapeAssembly";
+import type { IAutoMovieModelShapeBar } from "./IAutoMovieModelShapeBar";
 import type { IAutoMovieModelShapeConvex } from "./IAutoMovieModelShapeConvex";
+import type { IAutoMovieModelShapeEllipsoid } from "./IAutoMovieModelShapeEllipsoid";
 import type { IAutoMovieModelShapeExtrusion } from "./IAutoMovieModelShapeExtrusion";
 import type { IAutoMovieModelShapeLoft } from "./IAutoMovieModelShapeLoft";
+import type { IAutoMovieModelShapeNet } from "./IAutoMovieModelShapeNet";
+import type { IAutoMovieModelShapeOval } from "./IAutoMovieModelShapeOval";
 import type { IAutoMovieModelShapePath } from "./IAutoMovieModelShapePath";
+import type { IAutoMovieModelShapePlate } from "./IAutoMovieModelShapePlate";
 import type { IAutoMovieModelShapeRevolution } from "./IAutoMovieModelShapeRevolution";
 import type { IAutoMovieModelShapeRing } from "./IAutoMovieModelShapeRing";
+import type { IAutoMovieModelShapeSheet } from "./IAutoMovieModelShapeSheet";
 import type { IAutoMovieModelShapeSkin } from "./IAutoMovieModelShapeSkin";
+import type { IAutoMovieModelShapeStone } from "./IAutoMovieModelShapeStone";
 import type { IAutoMovieModelShapeStrut } from "./IAutoMovieModelShapeStrut";
 import type { IAutoMovieModelShapeSweep } from "./IAutoMovieModelShapeSweep";
+import type { IAutoMovieModelShapeTorus } from "./IAutoMovieModelShapeTorus";
 import type { IAutoMovieModelShapeTube } from "./IAutoMovieModelShapeTube";
 
 /**
  * The shape of a declared part, in the part's own frame and in metres.
  *
- * `sweep`, `revolution` and `skin` are drawn surfaces without mass or collider.
- * `assembly` places a whole declared model as one part. Every other shape is a
- * solid with both.
+ * `strut`, `plate`, `oval` and `skin` are laid by the parts their anchors name,
+ * so no connection places them. `sweep`, `revolution`, `net`, `sheet` and `skin`
+ * are drawn surfaces without mass or collider. `assembly` places a whole
+ * declared model as one part. Every other shape is a solid with both.
  */
 export type IAutoMovieModelShape =
   | IAutoMovieBoxShape
@@ -29,13 +38,21 @@ export type IAutoMovieModelShape =
   | IAutoMovieCylinderShape
   | IAutoMovieConeShape
   | IAutoMovieModelShapeStrut
+  | IAutoMovieModelShapePlate
+  | IAutoMovieModelShapeOval
   | IAutoMovieModelShapePath
+  | IAutoMovieModelShapeBar
   | IAutoMovieModelShapeConvex
+  | IAutoMovieModelShapeEllipsoid
+  | IAutoMovieModelShapeStone
   | IAutoMovieModelShapeExtrusion
   | IAutoMovieModelShapeLoft
   | IAutoMovieModelShapeRing
+  | IAutoMovieModelShapeTorus
   | IAutoMovieModelShapeTube
   | IAutoMovieModelShapeSweep
   | IAutoMovieModelShapeRevolution
+  | IAutoMovieModelShapeNet
+  | IAutoMovieModelShapeSheet
   | IAutoMovieModelShapeSkin
   | IAutoMovieModelShapeAssembly;

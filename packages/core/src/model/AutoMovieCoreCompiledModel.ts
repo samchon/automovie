@@ -1,0 +1,105 @@
+import type {
+  IAutoMovieAffordance,
+  IAutoMovieArchetypeError,
+  IAutoMovieCompiledModel,
+  IAutoMovieCompiledModelReader,
+  IAutoMovieResult,
+  IAutoMovieTransform,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
+import { prepareCompiledModel } from "../internal/model-compiler/pose/prepareCompiledModel";
+import { readModelMoment } from "../internal/model-compiler/properties/readModelMoment";
+import { siteModelContact } from "../internal/model-compiler/properties/siteModelContact";
+import { splitModel } from "../internal/model-compiler/properties/splitModel";
+
+/** Reads what `AutoMovieCoreModelCompiler.compile` built. */
+export namespace AutoMovieCoreCompiledModel {
+  /**
+   * Prepare a model for posing.
+   *
+   * Nothing is computed until a pose, a site or a collider is read, and what
+   * several poses share is computed once, so keep the reader with the model.
+   *
+   * @template Id The model's joint and site ids.
+   * @template Dimension The family's dimensions.
+   * @param model The compiled model at rest.
+   * @returns Its reader.
+   */
+  export function prepare<
+    Id extends string = string,
+    Dimension extends string = string,
+  >(
+    model: IAutoMovieCompiledModel<Id, Dimension>,
+  ): IAutoMovieCompiledModelReader<Id, Dimension> {
+    return prepareCompiledModel(model);
+  }
+
+  /**
+   * A place on a joint or site by coordinates over its extent.
+   *
+   * `u` runs along a handle, bar, ledge or rein, across a plate and once around
+   * a wheel's rim. `v` runs back over a seat from its front edge, forward over a
+   * plate and up an opening.
+   *
+   * @param archetype The family's name, which refusals carry.
+   * @param affordance The joint or site at the pose that is asked about.
+   * @param u The first coordinate, 0 to 1; the middle when absent.
+   * @param v The second coordinate, 0 to 1; the middle when absent.
+   * @returns The place's frame in the model, or the findings on the coordinates.
+   */
+  export function site(
+    archetype: string,
+    affordance: IAutoMovieAffordance,
+    u?: number,
+    v?: number,
+  ): IAutoMovieResult<IAutoMovieTransform, IAutoMovieArchetypeError, null> {
+    return siteModelContact(archetype, affordance, u, v);
+  }
+
+  /**
+   * The moment of inertia of a model at rest about a line.
+   *
+   * @param model The compiled model.
+   * @param through A point of the line in the model's space, metres.
+   * @param direction The line's direction; any length.
+   * @returns The moment, kg m², or the finding on a drawn-only model or on the
+   *   line.
+   */
+  export function moment(
+    model: IAutoMovieCompiledModel,
+    through: IAutoMovieVector3,
+    direction: IAutoMovieVector3,
+  ): IAutoMovieResult<number, IAutoMovieArchetypeError, null> {
+    return readModelMoment(model, through, direction);
+  }
+
+  /**
+   * Break a model at rest into its declared fragments and what is left.
+   *
+   * @template Id The model's joint and site ids.
+   * @template Dimension The family's dimensions.
+   * @param model The compiled model.
+   * @param hit What strikes it.
+   * @returns The pieces, each a model with its own mass, `null` when the model
+   *   does not break, or the findings on the hit.
+   */
+  export function split<
+    Id extends string = string,
+    Dimension extends string = string,
+  >(
+    model: IAutoMovieCompiledModel<Id, Dimension>,
+    hit: IAutoMovieCompiledModel.IHit,
+  ): IAutoMovieResult<
+    IAutoMovieCompiledModel.ISplit<Id, Dimension> | null,
+    IAutoMovieArchetypeError,
+    null
+  > {
+    // The pieces keep the names the model gives.
+    return splitModel(model, hit) as IAutoMovieResult<
+      IAutoMovieCompiledModel.ISplit<Id, Dimension> | null,
+      IAutoMovieArchetypeError,
+      null
+    >;
+  }
+}

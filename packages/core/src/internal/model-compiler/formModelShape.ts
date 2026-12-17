@@ -1,7 +1,4 @@
-import type {
-  IAutoMovieModelShape,
-  IAutoMovieModelShapeStrut,
-} from "@automovie/interface";
+import type { IAutoMovieModelShape } from "@automovie/interface";
 
 import type { IModelForm } from "./IModelForm";
 import type { IModelSolid } from "./IModelSolid";
@@ -14,11 +11,12 @@ import { formModelRevolution } from "./shapes/formModelRevolution";
 import { formModelRound } from "./shapes/formModelRound";
 import { formModelSweep } from "./shapes/formModelSweep";
 import { formModelTube } from "./shapes/formModelTube";
+import { readModelPoint } from "./shapes/readModelPoint";
 
 /** A shape whose form depends on nothing but itself. */
 export type ModelOwnShape = Exclude<
   IAutoMovieModelShape,
-  IAutoMovieModelShapeStrut | { type: "skin" | "assembly" }
+  { type: "strut" | "plate" | "oval" | "skin" | "assembly" }
 >;
 
 /**
@@ -32,7 +30,7 @@ export function formModelShape(shape: ModelOwnShape): IModelForm {
     case "path":
       return solid(formModelPath(shape));
     case "convex":
-      return solid([createModelCell(shape.points)]);
+      return solid([createModelCell(shape.points.map(readModelPoint))]);
     case "extrusion":
       return solid(formModelExtrusion(shape));
     case "loft":
@@ -45,6 +43,13 @@ export function formModelShape(shape: ModelOwnShape): IModelForm {
       return formModelRevolution(shape);
     case "sweep":
       return formModelSweep(shape);
+    case "bar":
+    case "ellipsoid":
+    case "stone":
+    case "torus":
+    case "net":
+    case "sheet":
+      throw new Error(`the model compiler has no service for a ${shape.type} yet`);
     default:
       return solid([createModelPrimitive(shape)]);
   }
