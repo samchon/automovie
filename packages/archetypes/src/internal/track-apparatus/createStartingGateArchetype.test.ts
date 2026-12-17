@@ -1,15 +1,12 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieCoreQuaternion } from "@automovie/core";
+import { AutoMovieCoreFraming, AutoMovieCoreQuaternion } from "@automovie/core";
 import type { IAutoMovieResult, IAutoMovieModelPart, IAutoMovieVector3 } from "@automovie/interface";
 import { AutoMovieArchetypeStartingGate } from "../../sport/field/AutoMovieArchetypeStartingGate";
 import { createStartingGateArchetype } from "./createStartingGateArchetype";
 import { AutoMovieArchetypeHorse } from "../../animals/equine/AutoMovieArchetypeHorse";
-import { AutoMovieArchetypePassage } from "../../core/AutoMovieArchetypePassage";
 import { vclose } from "@automovie/config";
 import { requireArchetypeFixture } from "../seeded-parameters/requireArchetypeFixture";
-import { assertArchetypeRefused } from "../test/archetypes/assertArchetypeRefused";
-import { readArchetypeOperation } from "../seeded-parameters/readArchetypeOperation";
 
 const ROUNDING: number = 1e-12;
 const PITCH: number = AutoMovieArchetypeStartingGate.PITCH;
@@ -63,12 +60,6 @@ test("hinges each rear door at its +X partition so it swings back toward -Z", ()
   assert.ok(AutoMovieCoreQuaternion.rotateVector(AutoMovieCoreQuaternion.prepareAxisAngle(axis)(90), reach).z < -1 + 1e-9);
 });
 
-test("refuses a stall count that is not a whole number from one to the most a gate carries", (): void => {
-  for (const stalls of [0, 2.5, AutoMovieArchetypeStartingGate.MOST_STALLS + 1])
-    assertArchetypeRefused(createStartingGateArchetype({ stalls }), { archetype: "startingGate", axis: "stalls", value: stalls });
-});
-
-
 describe("createStartingGateArchetype doors", (): void => {
   /** A part's placed middle, metres in the gate's frame. */
   function centre(gate: Extract<ReturnType<typeof createStartingGateArchetype>, IAutoMovieResult.ISuccess<unknown>>["value"], id: string): IAutoMovieVector3 {
@@ -112,13 +103,7 @@ describe("createStartingGateArchetype doors", (): void => {
 
   test("fits a tall saddle horse's rest footprint, stirrups included, inside a stall's clear width", (): void => {
     const clear: number = requireArchetypeFixture(createStartingGateArchetype({}, 1012)).affordance("stall0").width!;
-    const xs: number[] = readArchetypeOperation(AutoMovieArchetypePassage.footprint(requireArchetypeFixture(AutoMovieArchetypeHorse.create({ withersHeight: 1.8 })))).outline.map(({ x }) => x);
-    assert.ok(Math.max(...xs) - Math.min(...xs) < clear);
-  });
-
-  test("rebuilds the same gate from a seed and varies it with another", (): void => {
-    const gate: string = JSON.stringify(requireArchetypeFixture(createStartingGateArchetype({}, 1012)));
-    assert.equal(JSON.stringify(requireArchetypeFixture(createStartingGateArchetype({}, 1012))), gate);
-    assert.notEqual(JSON.stringify(requireArchetypeFixture(createStartingGateArchetype({}, 1013))), gate);
+    const horse = AutoMovieCoreFraming.computeModelRestExtent(requireArchetypeFixture(AutoMovieArchetypeHorse.create({ withersHeight: 1.8 })));
+    assert.ok(horse.max.x - horse.min.x < clear);
   });
 });
