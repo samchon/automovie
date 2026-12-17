@@ -3,9 +3,9 @@ import type {
   IAutoMovieMotionHumanActionContext,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanDefaults } from "../../primitives/human/authoring/variation/AutoMovieMotionHumanDefaults";
 import { solveHumanBehindHeadTurn } from "../body-kinematics/solveHumanBehindHeadTurn";
 import { solveHumanCarryAbduction } from "../body-kinematics/solveHumanCarryAbduction";
+import { defaultsNumber } from "../defaults/defaultsNumber";
 import type { IHumanFrameSolves } from "./IHumanFrameSolves";
 
 /**
@@ -60,9 +60,7 @@ export function solveHumanFramePlaces(
           carry: solveHumanCarryAbduction(
             context.body,
             target.side,
-            AutoMovieMotionHumanDefaults.value(context, {
-              key: "carry.elbow",
-            }).value as number,
+            defaultsNumber(context, { key: "carry.elbow" }).value,
           ),
         };
       if (target.name === "behindHead")

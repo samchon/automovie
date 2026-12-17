@@ -9,8 +9,6 @@ import type {
   IAutoMovieMotionHumanStage,
 } from "@automovie/interface";
 
-import type { AutoMovieMotionHumanAuthoring } from "../../../primitives/human/authoring/pose/AutoMovieMotionHumanAuthoring";
-import type { AutoMovieMotionHumanPhases } from "../../../primitives/human/authoring/timing/AutoMovieMotionHumanPhases";
 import { prepareHumanSupportedAction } from "../../base/prepareHumanSupportedAction";
 import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
 import { extendHumanAuthoringContext } from "../../part-composition/extendHumanAuthoringContext";
@@ -34,7 +32,7 @@ export function prepareHumanComposition<Phase extends string, Alias extends stri
 ): (
   context: IAutoMovieMotionHumanActionContext,
   binding?: IAutoMovieMotionHumanBinding<Phase, Alias>,
-) => ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> {
+) => ReturnType<typeof prepareHumanAuthoringResult> {
   type Instant = Phase | Alias | "start" | "end";
   type IOutcome = IAutoMovieMotionHumanAuthoring.IPartOutcome;
   type Reader = ReturnType<typeof compileHumanPart<Instant>>;
@@ -141,12 +139,12 @@ export function prepareHumanComposition<Phase extends string, Alias extends stri
   // A supplied clock was admitted before this action and reports nothing here.
   const times: boolean = timing.type !== "prepared" &&
     timing.type !== "supported";
-  type Timed = ReturnType<typeof AutoMovieMotionHumanPhases.sequenceResult<Phase, Alias>>;
+  type Timed = ReturnType<typeof resolveHumanCompositionTiming<Phase, Alias>>;
   type Result = ReturnType<typeof prepareHumanAuthoringResult>;
   return function prepare(
     context: IAutoMovieMotionHumanActionContext,
     binding?: IAutoMovieMotionHumanBinding<Phase, Alias>,
-  ): ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> {
+  ): ReturnType<typeof prepareHumanAuthoringResult> {
     const timed: Timed = resolveHumanCompositionTiming(
       context,
       timing,

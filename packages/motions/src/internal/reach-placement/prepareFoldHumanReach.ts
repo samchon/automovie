@@ -17,7 +17,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanLimits } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanLimits";
-import { AutoMovieMotionHumanDefaults } from "../../primitives/human/authoring/variation/AutoMovieMotionHumanDefaults";
+import { defaultsNumber } from "../defaults/defaultsNumber";
 import { DOWN } from "../reference-frames/DOWN";
 import { FORWARD } from "../reference-frames/FORWARD";
 import { prepareLiveHumanFrame } from "../reference-frames/prepareLiveHumanFrame";
@@ -94,7 +94,7 @@ export function prepareFoldHumanReach(
   const least: IAutoMovieMotionHumanDefault.INumbered | undefined =
     share === 0 || props.fold !== undefined || shin !== undefined
       ? undefined
-      : AutoMovieMotionHumanDefaults.number(context, { key: "reach.margin" });
+      : defaultsNumber(context, { key: "reach.margin" });
   const flexion: number =
     props.fold ??
     (least === undefined

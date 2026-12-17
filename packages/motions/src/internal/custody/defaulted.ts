@@ -3,7 +3,7 @@ import type {
   IAutoMovieMotionHumanDefault,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanDefaults } from "../../primitives/human/authoring/variation/AutoMovieMotionHumanDefaults";
+import { defaultsValue } from "../defaults/defaultsValue";
 
 /**
  * A numeric default's value for this occurrence and its use.
@@ -13,7 +13,7 @@ export function defaulted(
   key: IAutoMovieMotionHumanDefault.Key,
 ): IAutoMovieMotionHumanDefault.INumbered {
   const valued: IAutoMovieMotionHumanDefault.IValued =
-    AutoMovieMotionHumanDefaults.value(context, { key });
+    defaultsValue(context, { key });
   return {
     value: typeof valued.value === "number" ? valued.value : 0,
     use: valued.use,

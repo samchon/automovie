@@ -21,7 +21,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanDefaults } from "../../primitives/human/authoring/variation/AutoMovieMotionHumanDefaults";
+import { defaultsValue } from "../defaults/defaultsValue";
 import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 import type { HumanReachTrajectoryRead } from "../reach-placement/HumanReachTrajectoryRead";
 import type { IHumanReachTrajectoryGoal } from "../reach-placement/IHumanReachTrajectoryGoal";
@@ -458,8 +458,7 @@ export function stages(
       }
       if (touch)
         uses.push(
-          AutoMovieMotionHumanDefaults.value(context, { key: "contact.touch" })
-            .use,
+          defaultsValue(context, { key: "contact.touch" }).use,
         );
       const scattered: ReturnType<typeof humanReachVariationScatter> | undefined = touch
         ? undefined

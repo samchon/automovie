@@ -22,8 +22,8 @@ import type {
 
 import { AutoMovieMotionHumanFoot } from "../../primitives/human/authoring/foot/AutoMovieMotionHumanFoot";
 import { AutoMovieMotionHumanStep } from "../../primitives/human/authoring/foot/AutoMovieMotionHumanStep";
-import { AutoMovieMotionHumanDefaults } from "../../primitives/human/authoring/variation/AutoMovieMotionHumanDefaults";
 import { prepareAssembleHumanPosture } from "../body-kinematics/prepareAssembleHumanPosture";
+import { defaultsValue } from "../defaults/defaultsValue";
 import { prepareFitHumanFixedWrist } from "../hand-kinematics/prepareFitHumanFixedWrist";
 import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 import { withContactWarnings } from "../partner-contact/withContactWarnings";
@@ -153,7 +153,7 @@ export function recourse(
   const stated: boolean = props.recourse !== undefined;
   const valued: IAutoMovieMotionHumanDefault.IValued | undefined = stated
     ? undefined
-    : AutoMovieMotionHumanDefaults.value(context, { key: "reach.recourse" });
+    : defaultsValue(context, { key: "reach.recourse" });
   const ladder: readonly IAutoMovieMotionHumanDefault.Recourse[] =
     props.recourse ??
     (Array.isArray(valued?.value)

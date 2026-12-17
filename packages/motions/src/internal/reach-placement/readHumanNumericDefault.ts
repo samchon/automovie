@@ -3,9 +3,7 @@ import type {
   IAutoMovieMotionHumanDefault,
 } from "@automovie/interface";
 
-import {
-  AutoMovieMotionHumanDefaults,
-} from "../../primitives/human/authoring/variation/AutoMovieMotionHumanDefaults";
+import { defaultsValue } from "../defaults/defaultsValue";
 import { readHumanDefaultNumber } from "./readHumanDefaultNumber";
 
 export function readHumanNumericDefault(
@@ -13,7 +11,7 @@ export function readHumanNumericDefault(
   key: IAutoMovieMotionHumanDefault.Key,
 ): IAutoMovieMotionHumanDefault.INumbered {
   const valued: IAutoMovieMotionHumanDefault.IValued =
-    AutoMovieMotionHumanDefaults.value(context, { key });
+    defaultsValue(context, { key });
   // Every give key holds a number; only the recourse ladder holds a list.
   return {
     value: readHumanDefaultNumber(valued),

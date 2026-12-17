@@ -12,8 +12,8 @@ import type {
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanDefaults } from "../../primitives/human/authoring/variation/AutoMovieMotionHumanDefaults";
 import { solveHumanCarryAbduction } from "../body-kinematics/solveHumanCarryAbduction";
+import { defaultsNumber } from "../defaults/defaultsNumber";
 import { prepareOmitHumanLimbs } from "../limb-chain-placement/prepareOmitHumanLimbs";
 import { humanFrameLimbPlaceJoints } from "./humanFrameLimbPlaceJoints";
 import { prepareHumanPostureBones } from "./prepareHumanPostureBones";
@@ -23,9 +23,7 @@ export function prepareHumanFrameBoxCarry(
   context: IAutoMovieMotionHumanActionContext,
 ): (posture: IAutoMovieMotionHumanPosture) => IAutoMovieRigidTransform {
   const body: IAutoMovieMotionHumanBody = context.body;
-  const elbow: number = AutoMovieMotionHumanDefaults.number(context, {
-    key: "carry.elbow",
-  }).value;
+  const elbow: number = defaultsNumber(context, { key: "carry.elbow" }).value;
   const carried: IAutoMovieMotionHumanPosture["joints"] = {
     ...humanFrameLimbPlaceJoints(
       "left", "arm", solveHumanCarryAbduction(body, "left", elbow), elbow,

@@ -23,10 +23,10 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanDefaults } from "../../primitives/human/authoring/variation/AutoMovieMotionHumanDefaults";
 import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
 import { prepareHumanNaturalBend } from "../body-kinematics/prepareHumanNaturalBend";
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
+import { defaultsValue } from "../defaults/defaultsValue";
 import { HumanHandShape } from "../hand-kinematics/presets/HumanHandShape";
 import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 import { withContactWarnings } from "../partner-contact/withContactWarnings";
@@ -100,7 +100,7 @@ export function reachPoint<Instant extends string>(
     AutoMovieCoreVector3.subtract(target, shoulder),
   );
   const margin: IAutoMovieMotionHumanDefault.IValued =
-    AutoMovieMotionHumanDefaults.value(context, { key: "reach.margin" });
+    defaultsValue(context, { key: "reach.margin" });
   const wrist: IAutoMovieVector3 = AutoMovieCoreVector3.add(
     shoulder,
     AutoMovieCoreVector3.scale(
