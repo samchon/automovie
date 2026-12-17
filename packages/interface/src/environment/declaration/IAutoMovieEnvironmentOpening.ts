@@ -1,0 +1,34 @@
+import type { IAutoMovieEnvironmentOpeningFill } from "./IAutoMovieEnvironmentOpeningFill";
+import type { IAutoMovieEnvironmentSpan } from "./IAutoMovieEnvironmentSpan";
+import type { IAutoMovieEnvironmentWallReference } from "./IAutoMovieEnvironmentWallReference";
+
+/**
+ * A hole through one wall, with or without something in it.
+ *
+ * It lies wholly inside its wall and apart from the wall's other openings, and is
+ * refused with the missing length otherwise. Where its sill is 0 and nothing
+ * stands in the clear passage, its threshold joins the two floors.
+ */
+export interface IAutoMovieEnvironmentOpening {
+  /** Id, unique among the storey's rooms and openings. */
+  id: string;
+
+  /** What it is called in the building's record, such as `door` or `window`. */
+  kind: string;
+
+  /** The wall it goes through. Exactly one straight wall must match. */
+  wall: IAutoMovieEnvironmentWallReference;
+
+  /** Where it lies along the wall's `+X`; in the middle when absent. */
+  along?: IAutoMovieEnvironmentSpan;
+
+  /**
+   * Height of its foot above the finished floor, metres; 0 when absent.
+   *
+   * @minimum 0
+   */
+  sill?: number;
+
+  /** Its size, stated alone or by the model that fills it. */
+  fill: IAutoMovieEnvironmentOpeningFill;
+}

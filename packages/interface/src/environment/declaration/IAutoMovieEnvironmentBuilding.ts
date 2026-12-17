@@ -1,0 +1,51 @@
+import type { IAutoMovieEnvironmentFinish } from "./IAutoMovieEnvironmentFinish";
+import type { IAutoMovieEnvironmentLevel } from "./IAutoMovieEnvironmentLevel";
+import type { IAutoMovieEnvironmentStair } from "./IAutoMovieEnvironmentStair";
+
+/**
+ * A building of storeys. Its frame must stand upright.
+ *
+ * The author states rooms. The compiler finds the walls they share, joins and
+ * cuts them, and lays the slabs. It publishes these anchors, each with `+Y` up:
+ *
+ * - `<level>/<room>`: the middle of the rectangle about the room's outline, on the
+ *   floor, with the building's axes.
+ * - `<level>/<opening>`: the middle of the opening's foot, on the wall's centre
+ *   line, with `+Z` from `from` toward `to`.
+ * - `<level>/<opening>/clear/left`, `/right` and `/head`: the clear passage's
+ *   edges, `left` toward `+X`.
+ * - `<stair>/foot` and `<stair>/head`: the ends of a flight on its two floors,
+ *   with `+Z` up the flight.
+ */
+export interface IAutoMovieEnvironmentBuilding {
+  /** Discriminator. */
+  type: "building";
+
+  /**
+   * Storeys from the lowest up.
+   *
+   * @minItems 1
+   */
+  levels: readonly IAutoMovieEnvironmentLevel[];
+
+  /**
+   * Thickness of every wall that states none, metres, half on each side of the
+   * rooms' outlines.
+   *
+   * @exclusiveMinimum 0
+   */
+  wallThickness: number;
+
+  /**
+   * Thickness of every floor and ceiling slab, metres.
+   *
+   * @exclusiveMinimum 0
+   */
+  slabThickness: number;
+
+  /** Walls and slabs. */
+  finish: IAutoMovieEnvironmentFinish;
+
+  /** Flights between neighbouring storeys, cut through the slabs. */
+  stairs?: readonly IAutoMovieEnvironmentStair[];
+}

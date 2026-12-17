@@ -1,4 +1,6 @@
 export type * from "./AutoMovieFurnishingWall";
+export type * from "./declaration";
+export type * from "./IAutoMovieCompiledEnvironment";
 export type * from "./IAutoMovieEnvironment";
 export type * from "./IAutoMovieEnvironmentContribution";
 export type * from "./IAutoMovieEnvironmentItem";
