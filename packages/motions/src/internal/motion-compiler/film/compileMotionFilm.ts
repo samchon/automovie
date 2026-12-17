@@ -31,6 +31,7 @@ export function compileMotionFilm(
     windows: [],
     diagnostics: [
       ...(lowered.success ? [] : lowered.errors),
+      ...(lowered.warnings ?? []),
       ...(state.diagnostics ?? []),
     ],
   });

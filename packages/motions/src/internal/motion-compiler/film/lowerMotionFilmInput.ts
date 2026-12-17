@@ -1,37 +1,62 @@
 import type {
   IAutoMovieMotionError,
   IAutoMovieMotionHumanPerformance,
+  IAutoMovieMotionHumanProp,
   IAutoMovieResult,
   IAutoMovieScheduleCue,
 } from "@automovie/interface";
 
+import type { PrepareMovement } from "../movement/PrepareMovement";
+import { prepareMovements } from "../movement/prepareMovements";
 import type { IMotionFilmInput } from "./IMotionFilmInput";
+import { bindFilmProp } from "./bindFilmProp";
 import { placeCueTrack } from "./cues/placeCueTrack";
 
 /**
- * Turn the declared cue tracks of a film into film seconds, once, before
- * anything is planned. A refused track keeps the rows before the refused one,
- * and every other track stays whole.
+ * Turn what a film declares into what its plan reads, once, before anything is
+ * planned: the cue tracks into film seconds, and each staged prop into its
+ * model's joints and its movement. A refused track keeps the rows before the
+ * refused one, and every other track stays whole.
  *
  * @param input The authored film.
- * @returns The lowered input, with the refused rows named by their track.
+ * @returns The lowered input, with the refused rows named by their track and
+ *   the refused movements by their prop.
  */
 export function lowerMotionFilmInput(
   input: IAutoMovieMotionHumanPerformance.IInput,
 ): IAutoMovieResult<IMotionFilmInput, IAutoMovieMotionError> {
-  const { cues: declared, ...rest } = input;
-  if (declared === undefined) return { success: true, value: rest };
-  const cues: Record<string, readonly IAutoMovieScheduleCue[]> = {};
+  const { cues: declared, props: staged, ...rest } = input;
   const errors: IAutoMovieMotionError[] = [];
-  for (const [name, track] of Object.entries(declared)) {
+  const warnings: IAutoMovieMotionError[] = [];
+  const prepare: PrepareMovement = prepareMovements();
+  const props: readonly IAutoMovieMotionHumanProp[] | undefined = staged?.map(
+    (prop: IAutoMovieMotionHumanProp, index: number) => {
+      const bound: ReturnType<typeof bindFilmProp> = bindFilmProp(
+        prop,
+        prepare,
+        `props[${index}]`,
+      );
+      if (!bound.success) errors.push(...bound.errors);
+      warnings.push(...(bound.warnings ?? []));
+      return bound.value;
+    },
+  );
+  const cues: Record<string, readonly IAutoMovieScheduleCue[]> = {};
+  for (const [name, track] of Object.entries(declared ?? {})) {
     const placed: ReturnType<typeof placeCueTrack> = placeCueTrack(track);
     cues[name] = placed.value ?? [];
     if (!placed.success)
       for (const finding of placed.errors)
         errors.push({ ...finding, axis: `cues.${name}.${finding.axis}` });
   }
-  const value: IMotionFilmInput = { ...rest, cues };
+  const value: IMotionFilmInput = {
+    ...rest,
+    ...(props === undefined ? {} : { props }),
+    ...(declared === undefined ? {} : { cues }),
+  };
+  const noted: { readonly warnings?: readonly IAutoMovieMotionError[] } =
+    warnings.length === 0 ? {} : { warnings };
   return errors.length === 0
-    ? { success: true, value }
-    : { success: false, value, errors };
+    ? { success: true, value, ...noted }
+    : { success: false, value, errors, ...noted };
 }

@@ -475,13 +475,9 @@ export function prepareStrokeRead(
         props.start,
       );
       if (!frame.success) return frame;
-      if (frame.warnings !== undefined) warnings.push(...frame.warnings);
       const contact: ReturnType<typeof goal> = goal({
         effector: effector.value,
-        target: {
-          type: "world",
-          transform: frame.value,
-        },
+        target: frame.value,
       });
       if (!contact.success) return contact;
       return still(prepareStrokeGoal((
