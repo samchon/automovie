@@ -13,8 +13,7 @@ import type { IRoomClearance } from "./IRoomClearance";
  *   than one, spanning the run it serves.
  *
  * The kits use these as a coarse layout rule for a film set, not as an
- * accessibility or building-code compliance claim, as `furnishRoom` does for
- * its aisle.
+ * accessibility or building-code compliance claim, as they do the default aisle.
  */
 export const ROOM_CLEARANCES: Readonly<
   Record<"clearFloor" | "bedSide" | "workAisle" | "sharedWorkAisle", IRoomClearance>

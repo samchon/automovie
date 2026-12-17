@@ -1,9 +1,6 @@
 import type {
-  IAutoMovieArchetypeError,
-  IAutoMovieEnvironmentFurnishing,
   IAutoMovieEnvironmentPiece,
   IAutoMovieModel,
-  IAutoMovieResult,
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeEnvironmentFurnishing } from "../../environments/AutoMovieArchetypeEnvironmentFurnishing";
@@ -36,7 +33,7 @@ import { declareFurnishing, furnishingSource } from "./declareFurnishing";
 export function createKitchenKit(
   params: AutoMovieArchetypeEnvironmentFurnishing.IKitchenKitParams,
   seed?: number,
-): IAutoMovieResult<IAutoMovieEnvironmentFurnishing, IAutoMovieArchetypeError> {
+): AutoMovieArchetypeEnvironmentFurnishing.Result {
   const cooks: number = params.cooks ?? 1;
   if (cooks !== 1 && cooks !== 2)
     return refusedArchetypeConstruction([

@@ -1,9 +1,3 @@
-import type {
-  IAutoMovieArchetypeError,
-  IAutoMovieEnvironmentFurnishing,
-  IAutoMovieResult,
-} from "@automovie/interface";
-
 import type { AutoMovieArchetypeEnvironmentFurnishing } from "../../environments/AutoMovieArchetypeEnvironmentFurnishing";
 import { LIVING_ROOM_TABLE_GAP } from "./LIVING_ROOM_TABLE_GAP";
 import { createLivingRoomKit } from "./createLivingRoomKit";
@@ -16,6 +10,6 @@ import { createLivingRoomKit } from "./createLivingRoomKit";
 export function livingRoomKitEnvironmentFurnishingArchetype(
   params: AutoMovieArchetypeEnvironmentFurnishing.ILivingRoomKitParams,
   seed?: number,
-): IAutoMovieResult<IAutoMovieEnvironmentFurnishing, IAutoMovieArchetypeError> {
+): AutoMovieArchetypeEnvironmentFurnishing.Result {
   return createLivingRoomKit(params, LIVING_ROOM_TABLE_GAP, seed);
 }

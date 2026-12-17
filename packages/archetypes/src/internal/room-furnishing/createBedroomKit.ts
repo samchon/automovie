@@ -1,9 +1,6 @@
 import type {
-  IAutoMovieArchetypeError,
   IAutoMovieEnvironmentFreeSpace,
-  IAutoMovieEnvironmentFurnishing,
   IAutoMovieModel,
-  IAutoMovieResult,
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeEnvironmentFurnishing } from "../../environments/AutoMovieArchetypeEnvironmentFurnishing";
@@ -36,7 +33,7 @@ export function createBedroomKit(
   params: AutoMovieArchetypeEnvironmentFurnishing.IBedroomKitParams,
   defaultGap: number,
   seed?: number,
-): IAutoMovieResult<IAutoMovieEnvironmentFurnishing, IAutoMovieArchetypeError> {
+): AutoMovieArchetypeEnvironmentFurnishing.Result {
   const draw = (role: string): number | undefined =>
     seed === undefined ? undefined : deriveArchetypeSeed(seed, role);
   const bed: IAutoMovieModel = requireStockArchetype(

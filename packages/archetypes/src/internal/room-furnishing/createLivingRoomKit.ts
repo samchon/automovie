@@ -1,9 +1,4 @@
-import type {
-  IAutoMovieArchetypeError,
-  IAutoMovieEnvironmentFurnishing,
-  IAutoMovieModel,
-  IAutoMovieResult,
-} from "@automovie/interface";
+import type { IAutoMovieModel } from "@automovie/interface";
 
 import type { AutoMovieArchetypeEnvironmentFurnishing } from "../../environments/AutoMovieArchetypeEnvironmentFurnishing";
 import { createSeat } from "../seat-geometry/createSeat";
@@ -18,10 +13,11 @@ import { declareFurnishing, furnishingSource } from "./declareFurnishing";
  * it, two armchairs facing the sofa across the table and a bookcase centred on
  * the `-x` wall.
  *
- * The roles are `sofa`, `coffee`, `armchair-left`, `armchair-right` and
- * `bookcase`. The coffee table stands `tableGap` metres of clear floor out from
- * the sofa's front face, centred on it. The armchairs stand `tableGap` beyond
- * the table's far face, facing the sofa, and `tableGap` apart. No clearance is
+ * The roles are `sofa`, `coffee`, `armchair-left` (toward the room's -X),
+ * `armchair-right` and `bookcase`. The coffee table stands `tableGap` metres of
+ * clear floor out from the sofa's front face, centred on it. The armchairs stand
+ * `tableGap` beyond the table's far face, facing the sofa, and `tableGap` apart
+ * about the table's middle. No clearance is
  * cited: no published standard read for this kit gives a distance between a sofa
  * and a coffee table.
  *
@@ -34,7 +30,7 @@ export function createLivingRoomKit(
   params: AutoMovieArchetypeEnvironmentFurnishing.ILivingRoomKitParams,
   defaultGap: number,
   seed?: number,
-): IAutoMovieResult<IAutoMovieEnvironmentFurnishing, IAutoMovieArchetypeError> {
+): AutoMovieArchetypeEnvironmentFurnishing.Result {
   const draw = (role: string): number | undefined =>
     seed === undefined ? undefined : deriveArchetypeSeed(seed, role);
   const gap: number = params.tableGap ?? defaultGap;
@@ -75,6 +71,7 @@ export function createLivingRoomKit(
         piece: "coffee",
         side: "back",
         gap,
+        along: { align: "center", own: "end", offset: -gap / 2 },
         faces: "same",
       },
     },
@@ -83,9 +80,10 @@ export function createLivingRoomKit(
       model: furnishingSource(armchair),
       relation: {
         type: "beside",
-        piece: "armchair-left",
-        side: "right",
+        piece: "coffee",
+        side: "back",
         gap,
+        along: { align: "center", own: "start", offset: gap / 2 },
         faces: "same",
       },
     },

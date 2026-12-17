@@ -6,17 +6,10 @@ import type { IAutoMovieFurnishingRoomSize } from "./IAutoMovieFurnishingRoomSiz
  * A rectangular room in which a furnishing kit places its props.
  *
  * The kit's placement frame is at the floor centre, with Y up. All plan
- * dimensions are metres. The producer checks that dimensions and the aisle are
- * positive, and that reserved rectangles and overridden props fit the useful
- * room. Use the room dimensions inside its walls.
- *
- * A layout that cannot be furnished but has a value that works is refused with
- * a structured archetype refusal naming the occurrence and the failing field:
- * an override that leaves the room gives the origin range that keeps it inside,
- * an override that overlaps another piece or a `keepClear` area gives the
- * nearest clear origin at the same heading, an override of a role the kit does
- * not furnish lists the furnished roles, and a bad `keepClear` area gives the
- * useful room's bounds.
+ * dimensions are metres. Use the room dimensions inside its walls. The compiler
+ * of the kit's content checks that the room and the aisle are positive and that
+ * the areas and every piece fit the room, and a finding names what meets what and
+ * how deep.
  */
 export interface IAutoMovieFurnishingLayout {
   /** Interior width along X and depth along Z. */
@@ -31,6 +24,10 @@ export interface IAutoMovieFurnishingLayout {
    */
   readonly keepClear?: Readonly<Record<string, IAutoMovieFurnishingRectangle>>;
 
-  /** Role-keyed placements measured from the room centre, with default yaw zero. */
+  /**
+   * Placements by role, such as `bed` or `table-1/chair-near`, measured from the
+   * room centre, with default yaw zero. A role that the kit does not furnish is
+   * refused with those it does.
+   */
   readonly overrides?: Readonly<Record<string, IAutoMovieFurnishingOverride>>;
 }

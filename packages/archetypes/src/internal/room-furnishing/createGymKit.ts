@@ -1,9 +1,4 @@
-import type {
-  IAutoMovieArchetypeError,
-  IAutoMovieEnvironmentFurnishing,
-  IAutoMovieModel,
-  IAutoMovieResult,
-} from "@automovie/interface";
+import type { IAutoMovieModel } from "@automovie/interface";
 
 import type { AutoMovieArchetypeEnvironmentFurnishing } from "../../environments/AutoMovieArchetypeEnvironmentFurnishing";
 import { createBenchArchetype } from "../load-models/createBenchArchetype";
@@ -32,7 +27,7 @@ import {
 export function createGymKit(
   params: AutoMovieArchetypeEnvironmentFurnishing.IGymKitParams,
   seed?: number,
-): IAutoMovieResult<IAutoMovieEnvironmentFurnishing, IAutoMovieArchetypeError> {
+): AutoMovieArchetypeEnvironmentFurnishing.Result {
   const draw = (role: string): number | undefined =>
     seed === undefined ? undefined : deriveArchetypeSeed(seed, role);
   const bench: IAutoMovieModel = requireStockArchetype(

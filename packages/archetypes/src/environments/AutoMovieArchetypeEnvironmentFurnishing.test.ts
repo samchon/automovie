@@ -1,4 +1,6 @@
 import assert from "node:assert/strict";
+import { nclose } from "@automovie/config";
+import { AutoMovieCoreEnvironmentCompiler } from "@automovie/core";
 import type {
   IAutoMovieArchetypeError,
   IAutoMovieEnvironmentFurnishing,
@@ -52,6 +54,29 @@ describe("AutoMovieArchetypeEnvironmentFurnishing", (): void => {
     );
   });
 
+  test("the compiler furnishes every kit's room, and stands both armchairs about the table", (): void => {
+    for (const [name, kit] of Object.entries({
+      cafe: AutoMovieArchetypeEnvironmentFurnishing.cafeKit({ ...LAYOUT, tables: 2 }, 1),
+      office: AutoMovieArchetypeEnvironmentFurnishing.officeKit({ ...LAYOUT, desks: 2 }, 1),
+      gym: AutoMovieArchetypeEnvironmentFurnishing.gymKit({ ...LAYOUT, stations: 2 }, 1),
+      bedroom: AutoMovieArchetypeEnvironmentFurnishing.bedroomKit(LAYOUT, 1),
+      kitchen: AutoMovieArchetypeEnvironmentFurnishing.kitchenKit(LAYOUT, 1),
+      living: AutoMovieArchetypeEnvironmentFurnishing.livingRoomKit(LAYOUT, 1),
+    })) {
+      const placed = AutoMovieCoreEnvironmentCompiler.compile({
+        id: name,
+        entries: [{ id: "room", content: furnished(kit) }],
+      });
+      assert.ok(placed.success, `${name}: ${JSON.stringify(placed)}`);
+      if (name !== "living") continue;
+      const [left, right] = ["left", "right"].map(
+        (side) => placed.value.anchors[`room/armchair-${side}`]!.translation,
+      );
+      assert.ok(left!.x < 0, "the left armchair stands toward -X");
+      assert.ok(nclose(left!.x + right!.x, 0, 1e-9), "they stand about the table");
+    }
+  });
+
   test("a kitchen serves one or two cooks and refuses any other count", (): void => {
     for (const cooks of [1, 2] as const)
       furnished(AutoMovieArchetypeEnvironmentFurnishing.kitchenKit({ ...LAYOUT, cooks }));
@@ -68,6 +93,39 @@ describe("AutoMovieArchetypeEnvironmentFurnishing", (): void => {
       minimum: 1,
       maximum: 2,
       unit: "",
+    });
+  });
+
+  test("an override of one chair of a group stands it elsewhere and leaves the other groups", (): void => {
+    const cafe = (overrides: IAutoMovieFurnishingLayout["overrides"]) =>
+      AutoMovieArchetypeEnvironmentFurnishing.cafeKit({
+        ...LAYOUT,
+        tables: 2,
+        overrides,
+      });
+    const [row] = furnished(
+      cafe({ "table-2/chair-near": { at: { x: 1, z: 2 }, heading: 90 } }),
+    ).rows!;
+    assert.deepEqual(row!.moves, [
+      {
+        number: 2,
+        piece: "chair-near",
+        relation: { type: "at", at: { x: 1, z: 2 }, heading: 90, elevation: 0 },
+      },
+    ]);
+    const refused = refusal(cafe({ "table-3/table": { at: { x: 0, z: 0 } } }));
+    assert.equal(refused.axis, "overrides.table-3/table");
+    assert.deepEqual(refused.feasible, {
+      kind: "alternatives",
+      values: [
+        "counter",
+        "table-1/table",
+        "table-1/chair-near",
+        "table-1/chair-far",
+        "table-2/table",
+        "table-2/chair-near",
+        "table-2/chair-far",
+      ],
     });
   });
 

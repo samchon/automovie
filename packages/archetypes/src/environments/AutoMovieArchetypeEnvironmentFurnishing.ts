@@ -3,7 +3,6 @@ import type {
   IAutoMovieEnvironmentFurnishing,
   IAutoMovieEnvironmentObject,
   IAutoMovieFurnishingLayout,
-  IAutoMovieFurnishingPiece,
   IAutoMoviePropSpec,
   IAutoMovieResult,
 } from "@automovie/interface";
@@ -13,7 +12,6 @@ import { LIVING_ROOM_TABLE_GAP } from "../internal/room-furnishing/LIVING_ROOM_T
 import { bedroomKitEnvironmentFurnishingArchetype } from "../internal/room-furnishing/bedroomKitEnvironmentFurnishingArchetype";
 import { createCafeKit } from "../internal/room-furnishing/createCafeKit";
 import { createEnvironmentProp } from "../internal/room-furnishing/createEnvironmentProp";
-import { createFurnishedRoom } from "../internal/room-furnishing/createFurnishedRoom";
 import { createGymKit } from "../internal/room-furnishing/createGymKit";
 import { createKitchenKit } from "../internal/room-furnishing/createKitchenKit";
 import { createOfficeKit } from "../internal/room-furnishing/createOfficeKit";
@@ -24,7 +22,8 @@ export namespace AutoMovieArchetypeEnvironmentFurnishing {
   /** What a kit returns: what stands in its room, or why it cannot. */
   export type Result = IAutoMovieResult<
     IAutoMovieEnvironmentFurnishing,
-    IAutoMovieArchetypeError
+    IAutoMovieArchetypeError,
+    null
   >;
 
   /** The room layout and the positive integer count of the kit's repeated group. */
@@ -69,12 +68,6 @@ export namespace AutoMovieArchetypeEnvironmentFurnishing {
      * {@link AUTO_MOVIE_ENVIRONMENT_FURNISHING_BEDROOM_CHEST_GAP}.
      */
     readonly chestGap?: number;
-  }
-
-  /** The room layout and its ordered pieces. */
-  export interface IFurnishedRoomParams extends IAutoMovieFurnishingLayout {
-    /** Pieces by role, in the order they are named. */
-    readonly pieces: Readonly<Record<string, IAutoMovieFurnishingPiece>>;
   }
 
   /** The room layout and the positive integer count of the kit's repeated group. */
@@ -192,22 +185,6 @@ export namespace AutoMovieArchetypeEnvironmentFurnishing {
   }
 
   /**
-   * Furnish a room by relations: pieces against walls, after one another along
-   * a wall, facing an earlier piece, or at an absolute position.
-   *
-   * Each piece is the role `<role>`. A `wall` relation without `after` starts at
-   * the wall's run corner, shifted by its `offset`; with `after` it follows that
-   * piece by `gap`. A `facing` relation stands in front of its target, turned
-   * toward it.
-   *
-   * @param params The room layout and its pieces by role.
-   * @returns What stands in the room.
-   */
-  export function furnishedRoom(params: IFurnishedRoomParams): Result {
-    return createFurnishedRoom(params);
-  }
-
-  /**
    * Furnish a room with bench and free-weight stations.
    *
    * Each station has one bench and one dumbbell on each side, resting on the
@@ -248,10 +225,11 @@ export namespace AutoMovieArchetypeEnvironmentFurnishing {
    * facing it, two armchairs facing the sofa across the table and a bookcase
    * centred on the `-x` wall.
    *
-   * The roles are `sofa`, `coffee`, `armchair-left`, `armchair-right` and
-   * `bookcase`. The coffee table stands `tableGap` metres of clear floor out
-   * from the sofa's front face. The armchairs stand `tableGap` beyond the
-   * table's far face, facing the sofa, and `tableGap` apart. No clearance is
+   * The roles are `sofa`, `coffee`, `armchair-left` (toward the room's -X),
+   * `armchair-right` and `bookcase`. The coffee table stands `tableGap` metres
+   * of clear floor out from the sofa's front face. The armchairs stand
+   * `tableGap` beyond the table's far face, facing the sofa, and `tableGap`
+   * apart about the table's middle. No clearance is
    * cited: no published standard read for this kit gives a distance between a
    * sofa and a coffee table.
    *
