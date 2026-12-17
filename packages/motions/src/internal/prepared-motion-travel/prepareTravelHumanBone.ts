@@ -21,8 +21,7 @@ import { writesHumanBone } from "./writesHumanBone";
  * How far a bone can move over a span: its parent's travel, the turn of its own
  * joint and the lever its parent's turn has on it, or its limb's closing where
  * a limb track closes it. The motion bound of an articulated chain (fcl
- * ae86ecde, `tbv_motion_bound_visitor-inl.h`, BSD-3; Zhang, Redon, Lee and Kim
- * 2007).
+ * ae86ecde, `tbv_motion_bound_visitor-inl.h`, BSD-3).
  *
  * A limb whose track starts inside the span, or that a later track overwrites,
  * is not bounded. Divide a span where its tracks start and end.

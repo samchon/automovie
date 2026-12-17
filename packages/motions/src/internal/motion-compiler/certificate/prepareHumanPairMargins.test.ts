@@ -121,6 +121,67 @@ describe("prepareHumanPairMargins", () => {
       pairs,
       random,
     );
+    const turning = (
+      from: number,
+      to: number,
+    ): IAutoMovieMotionHumanPreparedCurve => ({
+      times: [0, 1],
+      width: 1,
+      degree: 1,
+      coefficients: [from, to - from],
+    });
+    observe(
+      [{ ...arm, swivel: turning(0, 0.4), twist: turning(-0.3, 0.5) }],
+      pairs,
+      random,
+    );
+  });
+
+  test("bounds a lifted leg that turns its knee's pole and its shin", () => {
+    const random = draws("00000000000000f6");
+    const foot = body.poseResolution.resolveMap(
+      motionActionContext(body, {}).entry.pose,
+    )[AutoMovieCoreBoneIndex.rightFoot]!;
+    const { x, y, z } = foot.worldPosition;
+    const turn = foot.worldRotation;
+    const ramp = (
+      from: number,
+      to: number,
+    ): IAutoMovieMotionHumanPreparedCurve => ({
+      times: [0, 1],
+      width: 1,
+      degree: 1,
+      coefficients: [from, to - from],
+    });
+    const leg = {
+      ...preparedLimbTrack("rightLeg", 0, 1),
+      position: prepareHumanCurve({
+        type: "vector",
+        keys: [0, 1].map((time) => ({
+          type: "pass" as const,
+          time,
+          value: { x, y: y + 0.2 + 0.1 * time, z: z + 0.2 * time },
+        })),
+      }),
+      rotation: {
+        times: [0, 1],
+        width: 4 as const,
+        degree: 0 as const,
+        coefficients: [0, 0, 0],
+        origins: [turn.x, turn.y, turn.z, turn.w],
+      },
+      swivel: ramp(-0.1, 0.2),
+      twist: ramp(-0.4, 0.4),
+    };
+    observe(
+      [leg],
+      [
+        ["rightFoot", "hips"],
+        ["rightLowerLeg", "hips"],
+        ["rightLowerLeg", "leftLowerLeg"],
+      ],
+      random,
+    );
   });
 
   test("bounds a hand drawn beyond its reach on a moving trunk", () => {

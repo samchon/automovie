@@ -9,7 +9,6 @@ import type {
 } from "@automovie/interface";
 
 import type { IHumanInputSpeed } from "../action-preparation/IHumanInputSpeed";
-import { prepareMeasureHumanLimbAim } from "../action-preparation/prepareMeasureHumanLimbAim";
 import { prepareRangeHumanElbow } from "../action-preparation/prepareRangeHumanElbow";
 import { prepareRangeHumanShoulder } from "../action-preparation/prepareRangeHumanShoulder";
 import { preparePlacePreparedBone } from "../prepared-track-sampling/preparePlacePreparedBone";
@@ -19,6 +18,7 @@ import type { IHumanTravel } from "./IHumanTravel";
 import type { IHumanTravelSpan } from "./IHumanTravelSpan";
 import { prepareTravelHumanCurve } from "./prepareTravelHumanCurve";
 import { prepareTravelHumanInput } from "./prepareTravelHumanInput";
+import { prepareTurnHumanLimbAim } from "./prepareTurnHumanLimbAim";
 
 /**
  * How far a limb's bones can move over a span while the evaluator closes the
@@ -26,18 +26,17 @@ import { prepareTravelHumanInput } from "./prepareTravelHumanInput";
  * two bones' follow from the ranges of the triangle's angles, of the line's
  * direction, of the swivel and of the twist.
  *
- * The aim is the shortest arc from the bent chain's line onto the target's, so
- * it turns no faster than the lines do over the cosine of half its angle. No
- * source derives this bound for a closed limb; the repository's own argument
- * for it is that shortest arc's angular velocity, `(n x n') + tan(a / 2) |n'|`
- * along the line. The joint ranges the closing clamps to are not part of the
- * bound: a reader takes each instant as the evaluator shows it.
+ * The aim is the shortest arc from the bent chain's line onto the target's,
+ * evaluated over the ranges of both (`AutoMovieCoreMotionBound.shortestArcTurn`).
+ * The joint ranges the closing clamps to are not part of the bound: a reader
+ * takes each instant as the evaluator shows it.
  *
  * The line from the limb's root to its goal turns at most at the goal's speed
  * over the least length, as the cable of "Continuous Collision Detection for a
  * Robotic Arm Mounted on a Cable-Driven Parallel Robot" (2019, arXiv
- * 1909.10857, section III). A goal held on a bone moves with that bone, whose
- * motion adds to its own (Zhang, Redon, Lee and Kim 2007, section 6).
+ * 1909.10857, section III-B). A goal held on a bone moves with that bone, whose
+ * motion adds to its own, as each arm joint's does to the cable's in the same
+ * section.
  *
  * A limb under a weight, one that follows its input by a share and one whose
  * line may turn by half a turn or come nearer its root than the limb folds are
@@ -98,8 +97,8 @@ export function prepareTravelHumanLimb(
     body,
     chain.chain.effector,
   );
-  const aim: (posture: IAutoMovieMotionHumanPosture) => number =
-    prepareMeasureHumanLimbAim(body, track.limb);
+  const aim: ReturnType<typeof prepareTurnHumanLimbAim> =
+    prepareTurnHumanLimbAim(body, track.limb);
   const first: number = AutoMovieCoreVector3.length(chain.lowerOffset);
   const second: number = AutoMovieCoreVector3.length(chain.effectorOffset);
   const shortest: number = Math.abs(first - second);
@@ -133,11 +132,14 @@ export function prepareTravelHumanLimb(
     const near: number = length - moved;
     const far: number = Math.min(length + moved, longest);
     const bent: number = shoulder(near, far);
-    const line: number = Math.asin(moved / length) + root.turn + bent;
-    const aimed: number = aim(posture) + line;
-    if (aimed >= Math.PI) return open;
+    const aimed: number = aim(
+      posture,
+      bent,
+      Math.asin(moved / length) + root.turn,
+    );
+    if (aimed === Infinity) return open;
     const upper: number =
-      root.turn + line / Math.cos(aimed / 2) + swivel(start, last) + 2 * bent;
+      root.turn + aimed + swivel(start, last) + 2 * bent;
     const lower: number = upper + elbow(near, far) + twist(start, last);
     const middle: number = root.place + first * upper;
     return {
