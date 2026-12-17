@@ -54,7 +54,8 @@ export function createCrutchArchetype(
     0,
   );
   const junction: IAutoMovieVector3 = AutoMovieCoreVector3.create(0, height, 0);
-  const cuffHeight: number = height + 9 * AutoMovieArchetypeUnits.INCH;
+  const rise: number = 9 * AutoMovieArchetypeUnits.INCH;
+  const cuffHeight: number = height + rise;
   const attachment: IAutoMovieVector3 = AutoMovieCoreVector3.create(
     0,
     cuffHeight,
@@ -63,8 +64,9 @@ export function createCrutchArchetype(
   const barLength: number = 4.25 * AutoMovieArchetypeUnits.INCH;
   const diameter: number = 1.5 * AutoMovieArchetypeUnits.INCH;
   // The midpoints of the four chords carry the published inner radius.
+  const inner: number = (3.5 * AutoMovieArchetypeUnits.INCH) / 2;
   const cuffRadius: number =
-    ((3.5 * AutoMovieArchetypeUnits.INCH) / 2 + CRUTCH_SHAPE.cuffSection) /
+    (inner + CRUTCH_SHAPE.cuffSection) /
     Math.cos(Math.PI / 8);
 
   builder.rod("tip", CRUTCH_SHAPE.baseRadius, base, heel, { color: "#33363a" });
@@ -127,6 +129,21 @@ export function createCrutchArchetype(
       AutoMovieCoreVector3.create(1, 0, 0),
     ),
     extent: null,
+  });
+  // The sloping post intersects the cuff plane in a half ellipse. Its
+  // forward semiaxis is the shaft radius divided by the cosine of its tilt.
+  const post: number =
+    CRUTCH_SHAPE.shaft * Math.hypot(rise, CRUTCH_SHAPE.topSetback) / rise;
+  builder.affordance({
+    id: "cuff",
+    kind: "circular-aperture",
+    frame: AutoMovieArchetypeFrame.facing(
+      AutoMovieCoreVector3.create(0, cuffHeight, attachment.z + cuffRadius),
+      AutoMovieCoreVector3.create(0, 1, 0),
+      AutoMovieCoreVector3.create(1, 0, 0),
+    ),
+    extent: null,
+    radius: Math.min(inner, cuffRadius - post),
   });
   return { success: true, value: builder.build(0.5528) };
 }
