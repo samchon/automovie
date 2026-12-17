@@ -5,6 +5,7 @@ import type { IEnvironmentDraftContext } from "./IEnvironmentDraftContext";
 import { draftEnvironmentBuilding } from "./buildings/draftEnvironmentBuilding";
 import { draftEnvironmentMass } from "./draftEnvironmentMass";
 import { draftEnvironmentObject } from "./draftEnvironmentObject";
+import { draftEnvironmentPassage } from "./passages/draftEnvironmentPassage";
 import { draftEnvironmentTerrain } from "./terrain/draftEnvironmentTerrain";
 
 /** Draft a content by the service of its type. */
@@ -19,6 +20,8 @@ export function draftEnvironmentContent(
       return draftEnvironmentMass(content, context);
     case "building":
       return draftEnvironmentBuilding(content, context);
+    case "passage":
+      return draftEnvironmentPassage(content, context);
     case "terrain":
       return draftEnvironmentTerrain(content, context);
     default:
