@@ -13,6 +13,7 @@ import type { IModelLaidService } from "../IModelLaidService";
 import type { IModelMember } from "../IModelMember";
 import type { IModelSolid } from "../IModelSolid";
 import { MODEL_ORIGIN } from "../MODEL_ORIGIN";
+import { endModelBar } from "../endModelBar";
 import { placeModelAnchor } from "../placeModelAnchor";
 import { readModelPart, type IModelPartReading } from "../readModelPart";
 import { sizeModelOval } from "../shapes/sizeModelOval";
@@ -113,10 +114,7 @@ function axisOf(context: IModelContext, name: string): ModelSegment {
     !("from" in shape && "to" in shape)
   )
     throw new Error(`"${name}" runs between no two anchors`);
-  return [
-    placeModelAnchor(context, shape.from).position,
-    placeModelAnchor(context, shape.to).position,
-  ];
+  return endModelBar(context, name, shape);
 }
 
 /** The corners of a part's solids in the model. */

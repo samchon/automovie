@@ -1,5 +1,6 @@
 import { nclose } from "@automovie/config";
 import type {
+  IAutoMovieModelAnchor,
   IAutoMovieModelDeclaration,
   IAutoMovieModelShape,
 } from "@automovie/interface";
@@ -131,6 +132,59 @@ describe("MODEL_SKIN_SERVICE", () => {
           );
       }
     assert.deepEqual(refused, []);
+  });
+
+  test("follows the bars of a chain scaled to the floor", () => {
+    const bar = (
+      id: string,
+      from: IAutoMovieModelAnchor,
+      scaled: boolean,
+    ): IAutoMovieModelDeclaration["parts"][number] => ({
+      id,
+      shape: {
+        type: "strut",
+        radius: 0.05,
+        from,
+        to: { ...from, axes: "model", reach: { y: -1, z: 0.2 } },
+        ...(scaled
+          ? { scale: { chain: ["upper", "lower"], floor: true } as const }
+          : {}),
+      },
+    });
+    const result = compileModelDeclaration({
+      ...coat({ type: "sphere", radius: 1 }),
+      parts: [
+        bar("upper", { part: null, offset: { y: 0.5 } }, true),
+        bar("lower", { part: "upper", align: { y: "max" } }, false),
+        {
+          id: "coat",
+          shape: {
+            type: "skin",
+            tubes: [
+              {
+                type: "chain",
+                sides: 8,
+                bars: ["upper", "lower"].map((part) => ({
+                  part,
+                  across: 0.05,
+                  along: 0.05,
+                })),
+                joints: [{ across: 0.05, along: 0.05, reach: 0.02, steps: 2 }],
+              },
+            ],
+          },
+        },
+      ],
+    });
+    assert.ok(result.success, JSON.stringify(result));
+    const { geometry } = result.value.model.parts.find(
+      ({ id }) => id === "coat",
+    )!;
+    assert.ok(geometry.type === "mesh");
+    const heights: number[] = geometry.mesh.positions.filter(
+      (_, i) => i % 3 === 1,
+    );
+    assert.ok(Math.abs(Math.min(...heights)) < 0.02, `${Math.min(...heights)}`);
   });
 
   test("refuses to cover a round part", () => {

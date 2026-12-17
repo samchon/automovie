@@ -12,7 +12,7 @@ import type { IModelLaidService } from "./IModelLaidService";
 import type { IModelMember } from "./IModelMember";
 import { bendModelBar } from "./bends/bendModelBar";
 import { layModelBar } from "./layModelBar";
-import { placeModelAnchor } from "./placeModelAnchor";
+import { endModelBar } from "./endModelBar";
 import { solveModelRadius } from "./properties/solveModelRadius";
 import type { IModelRod } from "./shapes/createModelRod";
 import { rimModelBar } from "./shapes/rimModelBar";
@@ -32,19 +32,8 @@ export const MODEL_STRUT_SERVICE: IModelLaidService<IAutoMovieModelShapeStrut> =
       member: IModelMember,
       shape: IAutoMovieModelShapeStrut,
     ): IModelLaidService.ILaid => {
-      const from: IAutoMovieVector3 = placeModelAnchor(
-        context,
-        shape.from,
-      ).position;
-      const stated: IAutoMovieVector3 = placeModelAnchor(
-        context,
-        shape.to,
-      ).position;
-      const factor: number | undefined = context.scales.get(member.id);
-      const to: IAutoMovieVector3 =
-        factor === undefined
-          ? stated
-          : addScaled(from, subtract(stated, from), factor);
+      const [from, to]: readonly [IAutoMovieVector3, IAutoMovieVector3] =
+        endModelBar(context, member.id, shape);
       const { radius, length: radii, section, round } = shape;
       if (typeof radius === "object" && round === true)
         throw new Error("a bar with round ends states its radius in metres");
