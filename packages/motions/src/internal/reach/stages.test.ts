@@ -8,6 +8,7 @@ import type {
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanReach,
   IAutoMovieResult,
+  IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
 import assert from "node:assert/strict";
@@ -68,10 +69,15 @@ describe("stages", async (): Promise<void> => {
   ): IAutoMovieResult<HumanReachTrajectoryRead, IAutoMovieMotionError, null> {
     const { target }: IAutoMovieMotionHumanEffectorGoal = props.goal;
     assert.ok(target.type === "world");
-    const point: IAutoMovieVector3 = target.transform.position;
+    const { position, rotation }: IAutoMovieRigidTransform = target.transform;
     return {
       success: true,
-      value: (): IAutoMovieHumanLimbGoal => ({ point, bend: here }),
+      value: (): IAutoMovieHumanLimbGoal => ({
+        point: position,
+        bend: here,
+        rotation,
+        freedom: { type: "fixed" },
+      }),
     };
   }
 
@@ -119,6 +125,25 @@ describe("stages", async (): Promise<void> => {
       assert.equal(finding.axis, "stages");
       assert.match(finding.reason, /same instant/);
     }
+  });
+
+  test("refuses fixed hands that meet at one point in different turns", () => {
+    const turn: IAutoMovieMotionHumanEffectorGoal = {
+      ...goal(0.1),
+      target: {
+        type: "world",
+        transform: {
+          position: { ...here, x: 0.1 },
+          rotation: AutoMovieCoreQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(50),
+        },
+      },
+    };
+    const finding: ReturnType<typeof readMotionFinding> = readMotionFinding(plan([
+      stroke(0.1),
+      { type: "goal", goal: turn, start: "shut", end: "leave" },
+    ]));
+    assert.match(finding.reason, /degrees/);
+    assert.match(finding.reason, /same instant/);
   });
 
   test("still needs time between two goals and refuses an overlap", () => {

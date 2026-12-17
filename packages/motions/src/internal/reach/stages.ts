@@ -26,6 +26,7 @@ import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotio
 import type { HumanReachTrajectoryRead } from "../reach-placement/HumanReachTrajectoryRead";
 import type { IHumanReachTrajectoryGoal } from "../reach-placement/IHumanReachTrajectoryGoal";
 import type { IHumanReachTrajectoryHold } from "../reach-placement/IHumanReachTrajectoryHold";
+import { joinHumanLimbGoals } from "../reach-placement/joinHumanLimbGoals";
 import { observeHumanReach } from "../reach-placement/observeHumanReach";
 import { prepareHumanReachTrajectory } from "../reach-placement/prepareHumanReachTrajectory";
 import { readHumanReachEndBone as endBone } from "../reach-placement/readHumanReachEndBone";
@@ -113,7 +114,7 @@ export function stages(
       )
     );
   }
-  /** Refuse two joined stages that place the limb apart at their one instant. */
+  /** Refuse two joined stages that no one pose of the limb meets at their instant. */
   function admitJoint(
     i: number,
     time: number,
@@ -126,17 +127,17 @@ export function stages(
     const opened: ReturnType<typeof observeHumanReach<IAutoMovieHumanLimbGoal>> =
       observeHumanReach(after.material?.(time)?.read ?? after, posture, time);
     if (!opened.success) return opened;
-    const gap: number = AutoMovieCoreVector3.distance(
-      left.value.point,
-      opened.value.point,
+    const gap: ReturnType<typeof joinHumanLimbGoals> = joinHumanLimbGoals(
+      left.value,
+      opened.value,
     );
-    return gap <= AutoMovieCoreFilmTolerance.SITE
+    return gap === null
       ? { success: true, value: null }
       : refuseHumanMotion({
           kind: "parameter",
           axis: "stages",
           value: `${i}: ${props.stages[i]!.start}`,
-          reason: `stage ${i} opens ${gap} m from where the stage before it ends, at the same instant ${time} s`,
+          reason: `stage ${i} opens ${gap.distance} m and ${gap.turn} degrees from how the stage before it ends, its elbow or knee ${gap.bend} m away, at the same instant ${time} s`,
           fix: "open the stage where the one before ends, or give the limb time to move between them",
         });
   }
