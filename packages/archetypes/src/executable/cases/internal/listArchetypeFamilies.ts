@@ -29,6 +29,19 @@ const VARIANTS: Readonly<
 };
 
 /**
+ * The parameters of other forms of a family whose default form leaves some
+ * dimensions unread: a saddled equine draws no harness.
+ */
+const ALTERNATIVES: Readonly<
+  Record<string, Readonly<Record<string, Readonly<Record<string, unknown>>>>>
+> = Object.fromEntries(
+  ["Horse", "Pony", "Mule", "Donkey"].map((name: string) => [
+    `AutoMovieArchetype${name}`,
+    { harness: { tack: "harness" }, both: { tack: "both" } },
+  ]),
+);
+
+/**
  * The consumers some families offer for dimensions the frame does not carry,
  * by export name.
  */
@@ -78,6 +91,7 @@ export function listArchetypeFamilies(): Readonly<
     if (Object.keys(choices).length === 0) {
       listed[name] = {
         create: (params, seed) => value.create({ ...base, ...params }, seed),
+        alternatives: alternativesOf(name, value, base),
         consumers: consumerOf(name, value),
         BANDS: bands as Record<string, IAutoMovieModelBand>,
       };
@@ -95,6 +109,27 @@ export function listArchetypeFamilies(): Readonly<
       };
   }
   return listed;
+}
+
+function alternativesOf(
+  name: string,
+  family: {
+    create: (
+      params?: Record<string, unknown>,
+      seed?: number,
+    ) => AutoMovieArchetype.IAdmission<AutoMovieArchetype>;
+  },
+  base: Record<string, unknown>,
+): IArchetypeFamily["alternatives"] {
+  const forms = ALTERNATIVES[name];
+  if (forms === undefined) return undefined;
+  return Object.fromEntries(
+    Object.entries(forms).map(([form, choice]) => [
+      form,
+      (params?: Record<string, unknown>, seed?: number) =>
+        family.create({ ...base, ...choice, ...params }, seed),
+    ]),
+  );
 }
 
 function consumerOf(

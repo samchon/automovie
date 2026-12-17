@@ -14,6 +14,13 @@ export interface IArchetypeFamily {
   ) => AutoMovieArchetype.IAdmission<AutoMovieArchetype>;
 
   /**
+   * Other forms of the same family that read dimensions the default form does
+   * not, by name: a horse in harness reads its breeching. The default form is
+   * still checked on its own; a dimension must move the body in one form.
+   */
+  alternatives?: Readonly<Record<string, IArchetypeFamily["create"]>>;
+
+  /**
    * What else a model's published dimensions decide, read through the family's
    * own consumer: a swing's seat, a door's hinge resistance. Absent when the
    * model alone shows every dimension.
