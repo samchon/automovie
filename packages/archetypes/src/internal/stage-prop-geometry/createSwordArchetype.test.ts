@@ -23,7 +23,7 @@ test("ends the point a blade length from the guard, curved or straight", (): voi
 const ALBION: string = "Albion Swords: Crecy, Regent, Knight, Poitiers";
 
 /** The parts of a blade, from the guard out, and of a hilt. */
-const BLADE: string[] = [1, 2, 3, 4, 5, 6].map((k: number): string => `blade-${k}`);
+const BLADE: string[] = [0, 1, 2, 3, 4, 5].map((k: number): string => `blade-${k}`);
 const HILT: string[] = ["guard", "grip", "pommel"];
 
 test("keeps every sword inside its cited dimensions over 200 seeds", (): void => {

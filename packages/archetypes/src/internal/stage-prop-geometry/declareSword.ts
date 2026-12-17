@@ -1,7 +1,6 @@
 import type {
   IAutoMovieModelDeclaration,
   IAutoMovieModelDimensions,
-  IAutoMovieModelElement,
   IAutoMovieModelSite,
 } from "@automovie/interface";
 
@@ -18,8 +17,8 @@ import { SWORD_THICKNESS } from "./SWORD_THICKNESS";
  * A blade of flat boxes above a guard, a grip and a pommel, balanced at its
  * measured point.
  *
- * The blade's centre line leaves the guard along `+Y` and bends back toward
- * `-Z` as a parabola of `curve`, its chord the blade's length.
+ * The blade leaves the guard along `+Y` and bends back toward `-Z` by the kind's
+ * `curve`. Its length is the straight distance from the guard to the point.
  */
 export function declareSword(
   dimensions: IAutoMovieModelDimensions<AutoMovieArchetypeSword.Dimension>,
@@ -34,45 +33,27 @@ export function declareSword(
     >;
   const shape: AutoMovieArchetypeSword.IShape =
     CREATE_SWORD_SHAPES_SHAPES[params.kind];
-  const rise: number = Math.sqrt(bladeLength ** 2 - shape.curve ** 2);
   const grip: number = hiltLength - SWORD_GUARD - 2 * shape.pommel;
-  const chord = { x: 0, y: rise, z: -shape.curve } as const;
-  const middle = { y: rise / 2, z: -shape.curve / 4 } as const;
-  const halfway: number = (1 + SWORD_TAPER) / 2;
-
-  const segments = Array.from({ length: SWORD_SEGMENTS }, (_, k: number) => {
-    const taper: number =
-      1 - ((1 - SWORD_TAPER) * (k + 0.5)) / SWORD_SEGMENTS;
-    const out = {
-      x: 0,
-      y: rise / SWORD_SEGMENTS,
-      z: (-shape.curve * (2 * k + 1)) / SWORD_SEGMENTS ** 2,
-    };
-    return {
-      id: `blade-${k + 1}`,
-      from: {
-        y: (rise * k) / SWORD_SEGMENTS,
-        z: -shape.curve * (k / SWORD_SEGMENTS) ** 2,
-      },
-      out,
-      width: SWORD_THICKNESS * taper,
-      height: Math.hypot(out.y, out.z),
-      depth: bladeWidth * taper,
-    };
-  });
+  const width: number = (bladeWidth * (1 + SWORD_TAPER)) / 2;
 
   return {
     id: params.id,
     name: CREATE_SWORD_SHAPES_NAMES[params.kind],
     dimensions,
     parts: [
-      ...segments.map(
-        ({ id, width, height, depth }): IAutoMovieModelElement => ({
-          id,
-          color: "#c9ccd1",
-          shape: { type: "box", width, height, depth },
-        }),
-      ),
+      {
+        id: "blade",
+        color: "#c9ccd1",
+        shape: {
+          type: "blade",
+          length: bladeLength,
+          bend: shape.curve,
+          width: SWORD_THICKNESS,
+          depth: bladeWidth,
+          taper: SWORD_TAPER,
+          segments: SWORD_SEGMENTS,
+        },
+      },
       shape.disc
         ? {
             id: "guard",
@@ -109,10 +90,13 @@ export function declareSword(
       },
     ],
     connections: [
-      ...segments.map(({ id, from, out }) => ({
-        parent: { part: null, offset: from, facing: { out } },
-        child: { part: id, align: { y: "min" } } as const,
-      })),
+      {
+        parent: {
+          part: null,
+          facing: { out: { x: 1, y: 0, z: 0 }, along: { x: 0, y: 1, z: 0 } },
+        },
+        child: { part: "blade", station: { at: 0 } },
+      },
       { parent: { part: null }, child: { part: "guard", align: { y: "max" } } },
       {
         parent: { part: "guard", align: { y: "min" } },
@@ -162,12 +146,14 @@ export function declareSword(
             kind: "ledge",
             direction: "normal",
             at: {
-              part: null,
-              offset: {
-                y: middle.y,
-                z: middle.z + (edge.side * bladeWidth * halfway) / 2,
+              part: "blade",
+              station: { at: 0.5 },
+              axes: "model",
+              offset: { z: (edge.side * width) / 2 },
+              facing: {
+                out: { x: 0, y: 0, z: edge.side },
+                along: { x: 0, y: 1, z: 0 },
               },
-              facing: { out: { x: 0, y: 0, z: edge.side }, along: chord },
             },
             length: bladeLength,
           }),
@@ -176,22 +162,18 @@ export function declareSword(
         id: "flat",
         kind: "surface",
         direction: "normal",
-        at: {
-          part: null,
-          offset: { x: (SWORD_THICKNESS * halfway) / 2, ...middle },
-          facing: { out: { x: 1, y: 0, z: 0 }, along: chord },
-        },
+        at: { part: "blade", station: { at: 0.5, angle: 0 } },
         width: bladeLength,
-        depth: bladeWidth * halfway,
+        depth: width,
       },
       {
         id: "point",
         kind: "surface",
         direction: "along",
         at: {
-          part: null,
-          offset: { y: rise, z: -shape.curve },
-          facing: { out: chord, along: { x: 1, y: 0, z: 0 } },
+          part: "blade",
+          station: { at: 1 },
+          facing: { out: { x: 0, y: 1, z: 0 } },
         },
       },
     ],

@@ -206,20 +206,10 @@ export function declareShield(
           ]
         : []),
       {
-        // The rearmost of the boss, the grip and the loop clears the wearer's back.
+        // Behind its rearmost part, where it clears the wearer's back.
         id: "slung",
         kind: "socket",
-        at: {
-          part: "board",
-          axes: "model",
-          offset: {
-            z: Math.min(
-              -SHIELD_BOARD[params.kind] / 2 - (strapped ? 4 : 2) * bar,
-              SHIELD_BOARD[params.kind] / 2 - SHIELD_BOSS,
-            ),
-          },
-          facing: { out: behind },
-        },
+        at: { part: null, align: { z: "min" }, facing: { out: behind } },
       },
     ],
     physics: {
