@@ -7,8 +7,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import type { AutoMovieMotionHumanContactFreedom } from "../../primitives/human/authoring/contact/AutoMovieMotionHumanContactFreedom";
 import { prepareExternalHumanFrame } from "../reference-frames/prepareExternalHumanFrame";
+import type { HumanContactFreedomRead } from "./HumanContactFreedomRead";
 import { prepareHumanContactFreedomResolved } from "./prepareHumanContactFreedomResolved";
 
 /**
@@ -31,7 +31,7 @@ import { prepareHumanContactFreedomResolved } from "./prepareHumanContactFreedom
 export function prepareHumanContactFreedom(
   context: IAutoMovieMotionHumanActionContext,
   freedom: IAutoMovieMotionContactFreedom | undefined,
-): AutoMovieMotionHumanContactFreedom.Read {
+): HumanContactFreedomRead {
   if (freedom?.type === "slab" && freedom.of !== undefined) {
     const { of, normal, turn, bias }: IAutoMovieMotionContactFreedomSlab = freedom;
     const spin: Pick<IAutoMovieMotionContactFreedomSlab, "turn" | "bias"> = {
@@ -62,7 +62,7 @@ export function prepareHumanContactFreedom(
         _t: number,
         _contact: IAutoMovieVector3,
         hand: IAutoMovieQuaternion,
-      ): ReturnType<AutoMovieMotionHumanContactFreedom.Read> =>
+      ): ReturnType<HumanContactFreedomRead> =>
         ({ success: true, value: inHand(world, hand) });
     }
     const frame: ReturnType<typeof prepareExternalHumanFrame> =
@@ -71,7 +71,7 @@ export function prepareHumanContactFreedom(
       t: number,
       _contact: IAutoMovieVector3,
       hand: IAutoMovieQuaternion,
-    ): ReturnType<AutoMovieMotionHumanContactFreedom.Read> => {
+    ): ReturnType<HumanContactFreedomRead> => {
       const placed: ReturnType<typeof frame.at> = frame.at(t);
       if (!placed.success) return placed;
       return {
@@ -84,7 +84,7 @@ export function prepareHumanContactFreedom(
     };
   }
   if (freedom?.type !== "path")
-    return (): ReturnType<AutoMovieMotionHumanContactFreedom.Read> => ({ success: true, value: freedom });
+    return (): ReturnType<HumanContactFreedomRead> => ({ success: true, value: freedom });
   return prepareHumanContactFreedomResolved(
     freedom.length,
     freedom.along.type === "world"

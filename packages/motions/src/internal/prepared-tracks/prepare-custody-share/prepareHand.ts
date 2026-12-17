@@ -16,10 +16,11 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanContactFreedom } from "../../../primitives/human/authoring/contact/AutoMovieMotionHumanContactFreedom";
 import { prepareHumanPart } from "../../action-preparation/prepareHumanPart";
 import type { IHelmetHandApproach } from "../../apparel/overhead/IHelmetHandApproach";
 import { humanContactFreedom } from "../../contact-freedom/humanContactFreedom";
+import type { HumanContactFreedomRead } from "../../contact-freedom/HumanContactFreedomRead";
+import { prepareHumanContactFreedom } from "../../contact-freedom/prepareHumanContactFreedom";
 import { toHumanMotionError } from "../../human-refusal-diagnostics/toHumanMotionError";
 import type { ICompiledLimbTracks } from "../../motion-compiler/contact/ICompiledLimbTracks";
 import { verifyHumanDrivenGripKeys } from "../../object-articulation/verifyHumanDrivenGripKeys";
@@ -58,15 +59,15 @@ export function prepareHand<Instant extends string>(
         hand: bound.wrist.rotation,
       })
     : undefined);
-  const freedom: AutoMovieMotionHumanContactFreedom.Read | undefined =
+  const freedom: HumanContactFreedomRead | undefined =
     allowed === undefined || allowed.type === "fixed"
       ? undefined
-      : AutoMovieMotionHumanContactFreedom.prepareAt(context, allowed);
+      : prepareHumanContactFreedom(context, allowed);
   const warnings: IAutoMovieMotionError[] = [];
   const errors: IAutoMovieMotionError[] = [];
   const keys: IHumanLimbKey[] = [];
   for (const { time, frame, pose } of instants) {
-    const resolved: ReturnType<AutoMovieMotionHumanContactFreedom.Read> | undefined = freedom?.(
+    const resolved: ReturnType<HumanContactFreedomRead> | undefined = freedom?.(
       time,
       AutoMovieCoreRigidTransform.preparePoint(frame)(site.frame.translation),
       AutoMovieCoreQuaternion.multiply(frame.rotation, bound.wrist.rotation),

@@ -20,13 +20,13 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import type { AutoMovieMotionHumanContactFreedom } from "../../primitives/human/authoring/contact/AutoMovieMotionHumanContactFreedom";
 import { prepareHumanArmObstacles } from "../arm-clearance/HumanArmClearance";
 import { prepareHumanArmOvershoot } from "../arm-trajectory/kinematics/prepareHumanArmOvershoot";
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import { prepareReadHumanLimbSeed } from "../body-kinematics/prepareReadHumanLimbSeed";
 import { HUMAN_CONTACT_TURN_STEP } from "../contact-freedom/HUMAN_CONTACT_TURN_STEP";
 import { humanContactFreedomAxis } from "../contact-freedom/humanContactFreedomAxis";
+import type { IHumanContactFreedomTurnAxis } from "../contact-freedom/IHumanContactFreedomTurnAxis";
 import { prepareCylinderWrist } from "../contact-freedom/prepareCylinderWrist";
 import type { HumanLimbFitPolicy } from "../limb-chain-placement/HumanLimbFitPolicy";
 import type { IHumanLimbTrials } from "../limb-chain-placement/IHumanLimbTrials";
@@ -142,7 +142,7 @@ export function prepareProjectHumanLimb(
     run: (goal: IAutoMovieHumanLimbGoal) => IAutoMovieSeededChainFit,
   ): IAutoMovieSeededChainFit {
     const stepDegrees: number = HUMAN_CONTACT_TURN_STEP;
-    const free: AutoMovieMotionHumanContactFreedom.ITurnAxis | undefined =
+    const free: IHumanContactFreedomTurnAxis | undefined =
       humanContactFreedomAxis(attached.freedom);
     const asked: IAutoMovieQuaternion | undefined = attached.rotation;
     const cylinder: boolean =
