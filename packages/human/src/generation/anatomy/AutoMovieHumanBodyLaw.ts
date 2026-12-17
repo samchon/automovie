@@ -18,9 +18,11 @@ import { humanBodyLawHeadInputs } from "../../internal/body-anatomy/body-law/hum
 import { humanBodyLawLimbInputs } from "../../internal/body-anatomy/body-law/humanBodyLawLimbInputs";
 import { humanBodyLawPrepare } from "../../internal/body-anatomy/body-law/humanBodyLawPrepare";
 import { humanBodyLawPrepareSources } from "../../internal/body-anatomy/body-law/humanBodyLawPrepareSources";
+import { humanBodyLawRealize } from "../../internal/body-anatomy/body-law/humanBodyLawRealize";
 import { humanBodyLawSlider } from "../../internal/body-anatomy/body-law/humanBodyLawSlider";
 import { humanBodyLawStart } from "../../internal/body-anatomy/body-law/humanBodyLawStart";
 import { humanBodyLawSurface } from "../../internal/body-anatomy/body-law/humanBodyLawSurface";
+import { prepareHumanSurfaceReader } from "../../internal/body-anatomy/body-law/prepareHumanSurfaceReader";
 
 /**
  * The law from the public parameters to the body the generator lofts.
@@ -95,6 +97,20 @@ export namespace AutoMovieHumanBodyLaw {
     body: IAutoMovieHumanBodyLaw.IDefinition,
   ): IAutoMovieConstructionRealization.IMesh {
     return humanBodyLawSurface(body);
+  }
+
+  /**
+   * Prepare a reader for repeated neutral surface measurements. Pass plain
+   * measurement records. Equal body, head and extremity data reuse the last
+   * successful mesh across view, pose and appearance edits. Each result owns
+   * its arrays. Release the reader to release its retained mesh.
+   *
+   * @throws Error when the calibrated body's joins or trims fail.
+   */
+  export function prepareSurface(): (
+    params: IAutoMovieHumanParameters,
+  ) => IAutoMovieResult<IAutoMovieConstructionRealization.IMesh, IAutoMovieGeometryError, null> {
+    return prepareHumanSurfaceReader(humanBodyLawRealize);
   }
 
   /**
