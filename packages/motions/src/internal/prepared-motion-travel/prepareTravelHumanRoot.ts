@@ -12,8 +12,9 @@ import { prepareTravelHumanCurve } from "./prepareTravelHumanCurve";
 import { prepareTravelHumanInput } from "./prepareTravelHumanInput";
 
 /**
- * How far the root can move over a span: the sum of what each root track moves
- * it, an input's turn carrying the place it holds. A weighted root track and a posture
+ * How far the root can move between any two seconds of a span: the sum of what
+ * each root track moves it, an input's turn carrying the farthest place it can
+ * hold there. A weighted root track and a posture
  * read by the second are not bounded, so their travel is infinite.
  */
 export function prepareTravelHumanRoot(
@@ -53,10 +54,13 @@ export function prepareTravelHumanRoot(
       if (track.end <= start || end < track.start) continue;
       if (track.bound === undefined) return { place: Infinity, turn: Infinity };
       const input: IHumanTravel = track.bound.input(start, end);
+      const path: number = track.bound.position(start, end);
       place +=
-        track.bound.position(start, end) +
+        path +
         input.place +
-        (input.turn === 0 ? 0 : input.turn * track.bound.held(start));
+        (input.turn === 0
+          ? 0
+          : input.turn * (track.bound.held(start) + path));
       turn += track.bound.rotation(start, end) + input.turn;
     }
     return { place, turn };

@@ -31,11 +31,10 @@ import { prepareTravelHumanInput } from "./prepareTravelHumanInput";
  * source derives this bound for a closed limb; the repository's own argument
  * for it is that shortest arc's angular velocity, `(n x n') + tan(a / 2) |n'|`
  * along the line. The joint ranges the closing clamps to are not part of the
- * bound: `prepareCertifyHumanLimb` reads each instant as the evaluator shows
- * it.
+ * bound: a reader takes each instant as the evaluator shows it.
  *
- * A limb under a weight, one held on another bone and one whose line may reach
- * its root are not bounded.
+ * A limb under a weight, one held on another bone, one that follows its input by
+ * a share and one whose line may reach its root are not bounded.
  */
 export function prepareTravelHumanLimb(
   body: IAutoMovieMotionHumanBody,
@@ -51,7 +50,8 @@ export function prepareTravelHumanLimb(
   if (
     track.weight !== undefined ||
     track.mask !== undefined ||
-    track.on !== undefined
+    track.on !== undefined ||
+    track.inputFollow !== undefined
   )
     return (): IHumanLimbTravel => open;
   const chain: IAutoMoviePrepareChainConstants.IConstants =
@@ -70,6 +70,12 @@ export function prepareTravelHumanLimb(
   const twist: (start: number, end: number) => number = prepareTravelHumanCurve(
     track.twist,
   );
+  const pivot: number =
+    track.pivot === undefined ? 0 : AutoMovieCoreVector3.length(track.pivot);
+  const wrist: ((start: number, end: number) => number) | undefined =
+    track.wrist === undefined
+      ? undefined
+      : prepareTravelHumanCurve(track.wrist);
   const placeUpper: (
     posture: IAutoMovieMotionHumanPosture,
   ) => IAutoMovieRigidTransform = preparePlacePreparedBone(
@@ -99,12 +105,14 @@ export function prepareTravelHumanLimb(
     const input: IHumanTravel = carried(start, last);
     const held: number = AutoMovieCoreVector3.length(point(start));
     const path: number = position(start, last);
+    const attitude: number = rotation(start, last);
     const end: IHumanTravel = {
       place:
         path +
+        pivot * attitude +
         input.place +
-        (input.turn === 0 ? 0 : input.turn * (held + path)),
-      turn: rotation(start, last) + input.turn,
+        (input.turn === 0 ? 0 : input.turn * (held + path + pivot)),
+      turn: attitude + input.turn,
     };
     const length: number = AutoMovieCoreVector3.distance(
       placeUpper(posture).position,
@@ -120,13 +128,18 @@ export function prepareTravelHumanLimb(
     if (aimed >= Math.PI) return open;
     const upper: number =
       root.turn + line / Math.cos(aimed / 2) + swivel(start, last) + 2 * bent;
+    const lower: number = upper + elbow(near, far) + twist(start, last);
     return {
       upper: { place: root.place, turn: upper },
-      lower: {
-        place: root.place + first * upper,
-        turn: upper + elbow(near, far) + twist(start, last),
-      },
-      end,
+      lower: { place: root.place + first * upper, turn: lower },
+      // A wrist given by its own angles hangs from the forearm.
+      end:
+        wrist === undefined
+          ? end
+          : {
+              place: end.place,
+              turn: lower + (Math.sqrt(3) * Math.PI * wrist(start, last)) / 180,
+            },
     };
   };
 }
