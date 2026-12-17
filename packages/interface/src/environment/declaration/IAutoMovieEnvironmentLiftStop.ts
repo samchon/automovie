@@ -6,9 +6,10 @@ export interface IAutoMovieEnvironmentLiftStop {
   id: string;
 
   /**
-   * Its floor. An anchor must lie where the sill or the landing's edge comes to
-   * lie, upright and facing like the lift; its distance from there is refused
-   * with the measured error.
+   * Its floor. An anchor lies on the lift's middle line, at the car's sill, the
+   * landing's edge or the middle of the front wall, upright and facing like the
+   * lift. A building's doorway in the front wall may also face into the shaft.
+   * The distance of any other anchor is refused with the measured error.
    */
   at: IAutoMovieEnvironmentHeight;
 }

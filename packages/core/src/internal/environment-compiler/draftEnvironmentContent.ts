@@ -6,6 +6,7 @@ import { draftEnvironmentBuilding } from "./buildings/draftEnvironmentBuilding";
 import { draftEnvironmentMass } from "./draftEnvironmentMass";
 import { draftEnvironmentObject } from "./draftEnvironmentObject";
 import { draftEnvironmentFurnishing } from "./furnishing/draftEnvironmentFurnishing";
+import { draftEnvironmentLift } from "./lifts/draftEnvironmentLift";
 import { draftEnvironmentPassage } from "./passages/draftEnvironmentPassage";
 import { draftEnvironmentRide } from "./rides/draftEnvironmentRide";
 import { draftEnvironmentTerrain } from "./terrain/draftEnvironmentTerrain";
@@ -30,7 +31,7 @@ export function draftEnvironmentContent(
       return draftEnvironmentRide(content, context);
     case "terrain":
       return draftEnvironmentTerrain(content, context);
-    default:
-      throw new Error(`No service computes a ${content.type} yet`);
+    case "lift":
+      return draftEnvironmentLift(content, context);
   }
 }

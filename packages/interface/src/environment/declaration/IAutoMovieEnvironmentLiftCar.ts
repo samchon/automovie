@@ -6,10 +6,11 @@ export interface IAutoMovieEnvironmentLiftCar {
   model: IAutoMovieEnvironmentModelSource;
 
   /**
-   * Id of the model's `surface` site at the middle of its door sill, `+Y` up and
-   * `+Z` out of the car.
+   * Id of the model's `aperture` site in its doorway. Its frame lies in the middle
+   * of the car's sill, `+Y` up and `+Z` out of the car, and its width and height
+   * are what a body passes with the doors open.
    */
-  sill: string;
+  entrance: string;
 
   /** Ids of the joints that open its doors; none for a car without doors. */
   joints?: readonly string[];
