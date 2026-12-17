@@ -6,6 +6,7 @@ import type {
   IAutoMovieExternalMotionAdoptionReceipt,
   IAutoMovieExternalMotionInspection,
   IAutoMovieExternalMotionRetargetDecision,
+  IAutoMovieExternalMotionSource,
   IAutoMovieSkeleton,
   IAutoMovieTransform,
 } from "@automovie/interface";
@@ -270,6 +271,25 @@ describe("adoptExternalModelMotion", (): void => {
       );
     }
     assert.equal(receipt.source.digest, digest);
+  });
+
+  test("owns the record of an offline conversion and refuses a blank converter", (): void => {
+    const { props }: IAdoptionFixture = fixture();
+    const conversion: IAutoMovieExternalMotionSource.IConversion = {
+      original: { path: "walk.fbx", digest: `sha256:${"cd".repeat(32)}`, byteLength: 7 },
+      converter: { name: "blender", version: "4.5.1" },
+      stack: "Take 001",
+      interval: { start: 0, end: 1 },
+      metersPerUnit: 0.01,
+      losses: [],
+    };
+    props.source.conversion = conversion;
+    const receipt: IAutoMovieExternalMotionAdoptionReceipt = adoptExternalModelMotion(props);
+    assert.deepEqual(receipt.source, props.source);
+    conversion.losses.push("cameras");
+    assert.deepEqual(receipt.source.conversion!.losses, []);
+    conversion.converter.name = " ";
+    assert.throws((): ReturnType<typeof adoptExternalModelMotion> => adoptExternalModelMotion(props), /converter name must be non-blank/u);
   });
 });
 

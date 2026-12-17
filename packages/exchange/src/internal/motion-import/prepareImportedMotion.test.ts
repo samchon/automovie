@@ -273,6 +273,22 @@ describe("prepareImportedMotion", (): void => {
     assert.ok(compared > MOTION_FIXTURE_TIMES.length);
   });
 
+  test("holds a stepped take's value until the next key on both sides of it", (): void => {
+    const fixture: IMotionFixture = createMotionFixture();
+    for (const track of fixture.tracks) track.interpolation = "STEP";
+    const { source, motion }: IAutoMovieMotionImport.IPrepared = prepare(fixture);
+    const resolve: ReturnType<typeof resolver> = resolver(source);
+    const sample: ReturnType<typeof AutoMovieCoreMotionSampling.prepareSamplePose> =
+      AutoMovieCoreMotionSampling.prepareSamplePose(motion);
+    for (const [key, time] of MOTION_FIXTURE_TIMES.entries()) {
+      const wanted: Map<AutoMovieHumanoidBone, IAutoMovieVector3> = expected(key, 0);
+      const next: number | undefined = MOTION_FIXTURE_TIMES[key + 1];
+      for (const at of next === undefined ? [time] : [time, (time + next) / 2, next - 1e-6])
+        for (const { bone, worldPosition } of resolve(sample(at)))
+          assert.ok(vclose(worldPosition, wanted.get(bone)!, REACH), `${bone} at ${at}`);
+    }
+  });
+
   test("names every track it leaves out and keeps unanimated bones at rest", (): void => {
     const fixture: IMotionFixture = createMotionFixture();
     const spine: number = fixture.bones.get("spine")!;

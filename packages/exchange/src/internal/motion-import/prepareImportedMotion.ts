@@ -14,6 +14,7 @@ import type {
 
 import { composeLocalTransform } from "../gltf/rig/composeLocalTransform";
 import { turnRotationValues } from "../gltf/rig/turnRotationValues";
+import { recordImportedMotion } from "./recordImportedMotion";
 
 const STILL: IAutoMovieTransform = {
   translation: { x: 0, y: 0, z: 0 },
@@ -36,13 +37,15 @@ const STILL: IAutoMovieTransform = {
  * 52e006029a for the hips and the ignored translations. MIT License, Copyright
  * (c) 2019-2026 pixiv Inc.
  *
- * @throws On an unknown take, an invalid mapping, or an animated node without a
- *   bone above a mapped one.
+ * @throws On a pinned file other than the one read, an unknown take, an invalid
+ *   mapping, or an animated node without a bone above a mapped one.
  */
 export function prepareImportedMotion(
   selection: IAutoMovieMotionImport.ISelection,
 ): IAutoMovieMotionImport.IPrepared {
   const { source, mapping }: IAutoMovieMotionImport.ISelection = selection;
+  const receipt: IAutoMovieMotionImport.IReceipt =
+    recordImportedMotion(selection);
   const take: IAutoMovieClip | undefined = source.takes.find(
     ({ id }: IAutoMovieClip): boolean => id === selection.take,
   );
@@ -207,6 +210,7 @@ export function prepareImportedMotion(
         : { sampleRate: selection.sampleRate }),
     }),
     omitted,
+    receipt,
   };
 }
 

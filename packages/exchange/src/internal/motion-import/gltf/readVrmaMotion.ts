@@ -40,6 +40,7 @@ export function readVrmaMotion(
     bytes,
     options,
     container,
+    "vrma",
   );
   const extensions: Record<string, unknown> = optionalObject(
     object(container.json, "glTF root").extensions,
@@ -131,6 +132,7 @@ export function readVrmaMotion(
           [0, 0, 0],
         );
   return {
+    reading: source.reading,
     nodes,
     takes,
     mapping,

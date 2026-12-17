@@ -7,6 +7,7 @@ import type {
   IAutoMovieExternalMotionSource,
 } from "@automovie/interface";
 
+import { admitMotionConversion } from "../../motion-import/admitMotionConversion";
 import {
   MOTION_INTERPRETATION_PROFILE,
 } from "../MOTION_INTERPRETATION_PROFILE";
@@ -66,7 +67,12 @@ export function adoptExternalModelMotion(
       take: selected,
       nodes: motion.nodes,
     });
-  const source: IAutoMovieExternalMotionSource = { ...props.source };
+  const source: IAutoMovieExternalMotionSource = {
+    ...props.source,
+    ...(props.source.conversion === undefined
+      ? {}
+      : { conversion: admitMotionConversion(props.source.conversion) }),
+  };
   const take: IAutoMovieClip = cloneClip(selected, helpers);
   if (decision.mode === "native")
     return {

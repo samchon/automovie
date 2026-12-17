@@ -5,10 +5,14 @@ import type { IAutoMovieVector3 } from "../../geometry/primitive/IAutoMovieVecto
 import type { IAutoMovieHumanoidRetargetProps } from "../entity/prop/IAutoMovieHumanoidRetargetProps";
 import type { IAutoMovieImportedNodeMotionProps } from "../entity/prop/IAutoMovieImportedNodeMotionProps";
 import type { IAutoMovieExternalMotionNodeInspection } from "../retarget/IAutoMovieExternalMotionNodeInspection";
+import type { IAutoMovieExternalMotionSource } from "../retarget/IAutoMovieExternalMotionSource";
 import type { IAutoMovieImportedNodeBoneMapping } from "../retarget/IAutoMovieImportedNodeBoneMapping";
 
 /** Resident source motion in metres, right-handed Y-up space and local seconds. */
 export interface IAutoMovieMotionImport {
+  /** The bytes read and how they were interpreted. */
+  reading: IAutoMovieMotionImport.IReading;
+
   /** Source-local rests and parent links. IDs identify nodes even when names repeat. */
   nodes: IAutoMovieExternalMotionNodeInspection[];
 
@@ -54,6 +58,55 @@ export namespace IAutoMovieMotionImport {
     resolveResource?: AutoMovieExternalModelResourceResolver;
   }
 
+  /** The identity of one read, measured from the bytes by the reader. */
+  export interface IReading {
+    /** Container the reader interpreted. */
+    format: "gltf" | "vrma" | "bvh";
+
+    /**
+     * Version of that reader's interpretation. It rises whenever the same bytes
+     * and options would give other nodes, takes or values.
+     *
+     * @type uint
+     * @minimum 1
+     */
+    version: number;
+
+    /**
+     * `sha256:` plus 64 lowercase hex digits of the bytes.
+     *
+     * @pattern ^sha256:[0-9a-f]{64}$
+     */
+    digest: string;
+
+    /**
+     * Number of bytes.
+     *
+     * @type int64
+     * @minimum 1
+     */
+    byteLength: number;
+
+    /** Files the source refers to, in the order they were requested. */
+    resources: IResource[];
+
+    /** What the caller declared because the file could not. `null` when nothing. */
+    options: Pick<IBvh, "metersPerUnit" | "basis"> | null;
+  }
+
+  /** One file a source refers to. */
+  export interface IResource {
+    /** URI as the source writes it. */
+    uri: string;
+
+    /**
+     * `sha256:` plus 64 lowercase hex digits of the bytes supplied for it.
+     *
+     * @pattern ^sha256:[0-9a-f]{64}$
+     */
+    digest: string;
+  }
+
   /** One VRM expression. The X translation of its node is the weight, clamped to [0, 1]. */
   export interface IExpression {
     /** Expression name, unique across both kinds. */
@@ -88,8 +141,15 @@ export namespace IAutoMovieMotionImport {
      */
     source: Pick<
       IAutoMovieMotionImport,
-      "nodes" | "takes" | "expressions" | "lookAt"
+      "reading" | "nodes" | "takes" | "expressions" | "lookAt"
     >;
+
+    /**
+     * The pinned file the bytes must match, with the conversion that produced it
+     * when the performance arrived in another format. Absent when the production
+     * pins none.
+     */
+    file?: IAutoMovieExternalMotionSource;
 
     /** Take ID from this source. */
     take: string;
@@ -108,6 +168,34 @@ export namespace IAutoMovieMotionImport {
   > {
     /** Source tracks the motion does not carry, in take order. */
     omitted: IOmitted[];
+
+    /** What the motion was converted from. */
+    receipt: IReceipt;
+  }
+
+  /** The inputs that decide a converted motion. */
+  export interface IReceipt {
+    /**
+     * `sha256:` digest of everything that decides the result: the reading with
+     * its bytes and options, the conversion version, the take, the mapping, the
+     * identities and the tolerance. Equal keys give equal motion, so a stored
+     * conversion is looked up by it.
+     *
+     * @pattern ^sha256:[0-9a-f]{64}$
+     */
+    key: string;
+
+    /** Copy of the source's reading. */
+    reading: IReading;
+
+    /** Copy of the pinned file, or `null` when the selection named none. */
+    file: IAutoMovieExternalMotionSource | null;
+
+    /** Converted take. */
+    take: string;
+
+    /** Copy of the confirmed mapping. */
+    mapping: IAutoMovieImportedNodeBoneMapping[];
   }
 
   /** One source track a clinical motion cannot carry. */

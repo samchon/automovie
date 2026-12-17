@@ -65,9 +65,11 @@ export namespace AutoMovieIngestMotion {
    * their joint positions and drops their rest rotations.
    *
    * @param selection Source, take, confirmed bones and identities.
-   * @returns The normalized skeleton, its motion and every track left out.
-   * @throws On an unknown take, an invalid mapping, mixed interpolation laws, or
-   *   an animated node without a bone above a mapped one.
+   * @returns The normalized skeleton, its motion, every track left out and a
+   *   receipt whose key names everything that decided them.
+   * @throws On a pinned file other than the one read, an unknown take, an invalid
+   *   mapping, mixed interpolation laws, or an animated node without a bone above
+   *   a mapped one.
    */
   export function prepare(
     selection: IAutoMovieMotionImport.ISelection,

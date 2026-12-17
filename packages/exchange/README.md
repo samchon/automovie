@@ -48,7 +48,11 @@ export function readTake(
 }
 ```
 
-`confirm` receives the proposed bones and returns the ones to use. The source's rest must hold a T-pose, with any local axes. Pass the returned `source` and `motion` to `AutoMovieCoreMotionRetargeting.retargetHumanoidMotion` with each target figure. `omitted` lists every track the motion leaves out. Convert FBX to GLB first, for example with Blender.
+`confirm` receives the proposed bones and returns the ones to use. The source's rest must hold a T-pose, with any local axes. Pass the returned `source` and `motion` to `AutoMovieCoreMotionRetargeting.retargetHumanoidMotion` with each target figure. `omitted` lists every track the motion leaves out.
+
+Keep the result under `receipt.key`. The key changes with the bytes, the reader or any choice that changes the motion. Pass `file` to pin the path, digest and size of the source. Other bytes are then refused.
+
+Convert FBX to GLB first, for example with Blender. Record the original file, converter, stack, interval, unit and losses in `file.conversion`.
 
 ## Write an asset
 

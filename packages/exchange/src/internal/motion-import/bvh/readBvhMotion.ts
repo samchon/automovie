@@ -9,6 +9,7 @@ import type {
 
 import { positiveInteger } from "../../gltf/properties/positiveInteger";
 import { motionNameMap } from "../motionNameMap";
+import { recordMotionReading } from "../recordMotionReading";
 import type { IBvhChannel } from "./IBvhChannel";
 import type { IBvhInput } from "./IBvhInput";
 import type { IBvhJoint } from "./IBvhJoint";
@@ -126,6 +127,10 @@ export function readBvhMotion(
       (joint: IBvhJoint): IAutoMovieExternalMotionNodeInspection => joint.node,
     );
   return {
+    reading: recordMotionReading("bvh", bytes, {
+      metersPerUnit,
+      ...(basis === undefined ? {} : { basis: { ...basis } }),
+    }),
     nodes,
     mapping: motionNameMap(nodes),
     takes: [{ id: "clip_0", name: null, duration, loop: "none", tracks }],
