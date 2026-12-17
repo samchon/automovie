@@ -1,5 +1,7 @@
 import { AutoMovieArchetypeDog } from "../../animals/domestic/AutoMovieArchetypeDog";
+import { AutoMovieArchetypeOx } from "../../animals/domestic/AutoMovieArchetypeOx";
 import { AutoMovieArchetypeCamel } from "../../animals/wildlife/AutoMovieArchetypeCamel";
+import { AutoMovieArchetypeDeer } from "../../animals/wildlife/AutoMovieArchetypeDeer";
 import type { IArchetypeCase } from "./IArchetypeCase";
 
 const COLLAR = {
@@ -44,6 +46,79 @@ export const domesticAnimalCases: Readonly<Record<string, IArchetypeCase>> = {
         },
         43,
       ),
+    refused: true,
+  },
+  "ox-roping-targets": {
+    create: () => AutoMovieArchetypeOx.create({ mass: 450 }),
+    promises: [
+      {
+        name: "the horns' target stands above the head's",
+        read: {
+          type: "distance",
+          from: { site: "head" },
+          to: { site: "horns" },
+          along: "y",
+        },
+        least: 0,
+      },
+      {
+        name: "the hind target stands behind the head's",
+        read: {
+          type: "distance",
+          from: { site: "head" },
+          to: { site: "hind" },
+          along: "z",
+        },
+        most: 0,
+      },
+      {
+        name: "the hind target stands lower than the head's",
+        read: {
+          type: "distance",
+          from: { site: "head" },
+          to: { site: "hind" },
+          along: "y",
+        },
+        most: 0,
+      },
+      {
+        name: "the horns and the hind targets are more than half a metre apart",
+        read: {
+          type: "distance",
+          from: { site: "horns" },
+          to: { site: "hind" },
+        },
+        least: 0.5,
+      },
+    ],
+  },
+  "ox-nonpositive-mass-refused": {
+    create: () => AutoMovieArchetypeOx.create({ mass: 0 }),
+    refused: true,
+  },
+  "deer-buck-antlers": {
+    create: () =>
+      AutoMovieArchetypeDeer.create({ cohort: "boso-adult-male" }),
+    promises: [
+      {
+        name: "the left antler stands over the left of the head",
+        read: { type: "extent", parts: ["leftAntler"], along: "y" },
+        least: 0.01,
+      },
+      {
+        name: "the right antler is as tall as the left",
+        read: { type: "extent", parts: ["rightAntler"], along: "y" },
+        equals: { read: { type: "extent", parts: ["leftAntler"], along: "y" } },
+        within: 1e-9,
+      },
+    ],
+  },
+  "deer-doe-with-antlers-refused": {
+    create: () =>
+      AutoMovieArchetypeDeer.create({
+        cohort: "boso-adult-female",
+        antlers: true,
+      }),
     refused: true,
   },
   "camel-hump-behind-the-back-centre": {
