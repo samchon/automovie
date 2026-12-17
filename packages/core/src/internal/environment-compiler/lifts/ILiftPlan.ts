@@ -6,22 +6,20 @@ import type {
 
 import type { IBuildingFill } from "../buildings/IBuildingFill";
 import type { ILiftCar } from "./ILiftCar";
+import type { ILiftLevel } from "./ILiftLevel";
 
 /**
  * What every stop of a lift has alike, in metres along the lift's axes. Heights
  * count from the stop's floor.
  */
-export interface ILiftPlan {
+export interface ILiftPlan extends ILiftLevel {
   /** The declaration, whose own numbers are admitted. */
   readonly content: IAutoMovieEnvironmentLift;
 
   /** The car. */
   readonly car: ILiftCar;
 
-  /** The landing doors about the middle of their foot. */
-  readonly doors: IBuildingFill;
-
-  /** What a body passes of them. */
+  /** What a body passes of the landing doors. */
   readonly clear: IBuildingFill.IClear;
 
   /** What a body passes of them and of the car's doorway together. */
@@ -38,9 +36,6 @@ export interface ILiftPlan {
 
   /** `Z` of the landing's far edge. */
   readonly end: number;
-
-  /** Least distance between two stops. */
-  readonly spacing: number;
 
   /** The shaft's inner faces, or `null` inside a building. */
   readonly shaft: ILiftPlan.IShaft | null;

@@ -117,9 +117,10 @@ export function recordLift(
   );
 
   function openAt({ id, height }: ILiftStop): IAutoMovieBuiltOpening {
-    const element: string = `${id}/doors`;
+    const space: string = nameLiftSpace(id);
+    const element: string = `${space}/doors`;
     return {
-      id: element,
+      id: `${space}/opening`,
       kind: "lift-door",
       boundary: front.id,
       fill: element,
@@ -157,10 +158,10 @@ export function recordLift(
       id: state,
       drive: "still",
       carriages: [
-        { carriage: "car", value: height - lowest, serves: nameLiftSpace(id) },
+        { carriage: "cab", value: height - lowest, serves: nameLiftSpace(id) },
         ...panels.map(
           ({ panel, value }): IAutoMovieCarriageValue => ({
-            carriage: `car/${panel}`,
+            carriage: `cab/${panel}`,
             value,
             serves: null,
           }),
@@ -176,7 +177,7 @@ export function recordLift(
       route: [lowest, highest].map((y) => place({ x: 0, y, z: 0 })),
       width: way.width,
       clearHeight: way.height,
-      elements: ["car"],
+      elements: ["cab"],
       landings: stops.slice(1, -1).map(({ id, height }) => ({
         space: nameLiftSpace(id),
         at: (height - lowest) / (highest - lowest),
@@ -184,8 +185,8 @@ export function recordLift(
       operation: {
         carriages: [
           {
-            id: "car",
-            element: "car",
+            id: "cab",
+            element: "cab",
             motion: {
               kind: "prismatic",
               axis: { x: 0, y: 1, z: 0 },
@@ -195,8 +196,8 @@ export function recordLift(
           },
           ...leaves.map(
             ({ joint, motion }): IAutoMovieConnectorCarriage => ({
-              id: `car/${joint}`,
-              element: `car/${joint}`,
+              id: `cab/${joint}`,
+              element: `cab/${joint}`,
               motion,
             }),
           ),
@@ -248,7 +249,7 @@ export function recordLift(
       return {
         space,
         surface: {
-          id: `${name}/${id}/${part}`,
+          id: `${name}/${space}/${part}`,
           kind: "floor",
           polygon,
           height: { kind: "constant", value: frame.translation.y + y },

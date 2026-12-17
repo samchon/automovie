@@ -18,10 +18,10 @@ import type { IEnvironmentModel } from "../IEnvironmentModel";
 import { admitEnvironmentFinish } from "../admitEnvironmentFinish";
 import { admitEnvironmentNumber } from "../admitEnvironmentNumber";
 import type { IBuildingFill } from "../buildings/IBuildingFill";
-import { fillBuildingOpening } from "../buildings/fillBuildingOpening";
 import { passBuildingFill } from "../buildings/passBuildingFill";
 import { measureEnvironmentGap } from "../measureEnvironmentGap";
 import type { ILiftCar } from "./ILiftCar";
+import type { ILiftLevel } from "./ILiftLevel";
 import type { ILiftPlan } from "./ILiftPlan";
 import { boxLiftParts } from "./boxLiftParts";
 import { readLiftCar } from "./readLiftCar";
@@ -35,11 +35,14 @@ import { readLiftCar } from "./readLiftCar";
  * parts; here every size is a stated number or the extent of a model.
  *
  * @param content The lift.
+ * @param level What it builds at every stop, or `null` after its findings; the
+ *   car and the gap are still checked then.
  * @param context Reads the models and takes the findings.
  * @returns The plan, or `null` after its findings.
  */
 export function planLift(
   content: IAutoMovieEnvironmentLift,
+  level: ILiftLevel | null,
   context: IEnvironmentDraftContext,
 ): ILiftPlan | null {
   let refused: boolean = false;
@@ -48,12 +51,14 @@ export function planLift(
     context.report(finding);
   };
   const { landing, shaft, wall } = content;
-  const positive = (path: string, value: number): boolean =>
-    admitEnvironmentNumber(path, value, { ...LENGTH, open: "minimum" }, report);
-  const walled: boolean = positive("wall", wall);
   if (landing !== undefined) {
-    for (const name of ["width", "depth", "thickness"] as const)
-      positive(`landing.${name}`, landing[name]);
+    for (const name of ["width", "depth"] as const)
+      admitEnvironmentNumber(
+        `landing.${name}`,
+        landing[name],
+        { ...LENGTH, open: "minimum" },
+        report,
+      );
     admitEnvironmentFinish(landing.finish, "landing.finish", report);
   }
   if (shaft !== undefined) {
@@ -66,15 +71,9 @@ export function planLift(
     report,
   });
   admitGap();
-  const doors: IBuildingFill | null = walled ? readDoors() : null;
-  if (
-    refused ||
-    car === null ||
-    doors === null ||
-    doors.frame === null ||
-    doors.clear === null
-  )
-    return null;
+  if (refused || car === null || level === null) return null;
+  const { doors, spacing } = level;
+  if (doors.frame === null || doors.clear === null) return null;
 
   const { clear } = doors;
   const boxes: IAutoMovieSubjectBox[] = boxLiftParts(
@@ -110,7 +109,7 @@ export function planLift(
         middle: inner + wall / 2,
         outer,
         end: outer + (landing?.depth ?? 0),
-        spacing: doors.height + (landing?.thickness ?? 0),
+        spacing,
         shaft: housed,
         call,
       };
@@ -126,33 +125,6 @@ export function planLift(
         : { ...LENGTH, open: "minimum" },
       report,
     );
-  }
-
-  function readDoors(): IBuildingFill | null {
-    const { aperture, values } = content.doors;
-    if (aperture === undefined)
-      report({
-        kind: "affordance",
-        axis: "doors.aperture",
-        value: null,
-        reason: "the landing doors state no aperture, so nobody can board",
-        fix: "name the site of their clear passage",
-      });
-    if (values !== undefined)
-      report({
-        kind: "parameter",
-        axis: "doors.values",
-        value: values,
-        reason: "the landing doors stand as the lift's `rest` states them",
-        fix: "state `rest.doors` in place of the values",
-      });
-    const fill: IBuildingFill | null = fillBuildingOpening(
-      content.doors,
-      "doors",
-      wall,
-      { model: context.model, report },
-    );
-    return fill;
   }
 
   /** The landing doors open leave their whole depth free, also in the shaft. */

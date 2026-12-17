@@ -52,15 +52,15 @@ export interface IAutoMovieTerrainRecipe {
   water?: Readonly<Record<string, IAutoMovieTerrainRecipe.IWater>>;
 
   /**
-   * Named compact tree populations. Each disk clears pads, paths, holes and
-   * water.
+   * Named tree populations of a stated count. They keep clear of pads, paths,
+   * holes and water.
    */
   trees?: Readonly<Record<string, IAutoMovieTerrainRecipe.ITrees>>;
 
   /**
-   * Named woods planted over an outline, keyed by stable identifiers. Unlike a
-   * tree disk, a wood removes only the trees whose trunks would reach a pad,
-   * path, hole or water. A trail may cross it.
+   * Named woods planted over an outline, keyed by stable identifiers. Only the
+   * trees whose trunks would reach a pad, path, hole or water are left out, so a
+   * trail may cross a wood.
    */
   woods?: Readonly<Record<string, IAutoMovieTerrainRecipe.IWoods>>;
 
@@ -138,8 +138,18 @@ export namespace IAutoMovieTerrainRecipe {
      * Defaults to the placement frame's Y.
      */
     height?: Height;
-    /** Grading shoulder width in metres. Defaults to one metre. */
+    /**
+     * Grading shoulder width in metres. Its inner half stays level and the
+     * ground returns beyond it. Defaults to one metre.
+     */
     shoulder?: number;
+    /**
+     * Rise or fall per horizontal metre of the ground that returns beyond the
+     * shoulder. The default is 0.5, one in two.
+     *
+     * @exclusiveMinimum 0
+     */
+    slope?: number;
     /**
      * Cut the level footprint out of the terrain when a structure supplies the
      * floor there.
@@ -163,11 +173,23 @@ export namespace IAutoMovieTerrainRecipe {
      * @exclusiveMinimum 0
      */
     width: number;
-    /** Side grading shoulder in metres, defaulting to half the width. */
+    /**
+     * Side grading shoulder in metres, defaulting to half the width. Its inner
+     * half stays level and the ground returns beyond it.
+     */
     shoulder?: number;
     /**
+     * Rise or fall per horizontal metre of the ground that returns beyond the
+     * shoulder. The default is 0.5, one in two. A path climbs less steeply.
+     *
+     * @exclusiveMinimum 0
+     */
+    slope?: number;
+    /**
      * Maximum absolute rise per horizontal metre along the centerline. Omission
-     * imposes no slope limit.
+     * leaves only the limit of `slope`.
+     *
+     * @minimum 0
      */
     maxSlope?: number;
   }
@@ -191,11 +213,25 @@ export namespace IAutoMovieTerrainRecipe {
     height: number;
     /** Opaque linear RGB, defaulting to a muted blue swatch. */
     color?: IAutoMovieColor;
-    /** Grading shoulder in metres, defaulting to one metre. */
+    /**
+     * Grading shoulder in metres, defaulting to one metre. Its inner half stays
+     * level and the ground returns beyond it.
+     */
     shoulder?: number;
+    /**
+     * Rise or fall per horizontal metre of the ground that returns beyond the
+     * shoulder. The default is 0.5, one in two.
+     *
+     * @exclusiveMinimum 0
+     */
+    slope?: number;
   }
 
-  /** One bounded, terrain-following disk of repeated tree decoration. */
+  /**
+   * One bounded, terrain-following disk of repeated tree decoration. No two
+   * trunks meet, and no trunk reaches a pad, path, hole, water or the parcel's
+   * border.
+   */
   export interface ITrees {
     /** Local XZ disk center. */
     center: IXzPoint;
@@ -206,7 +242,8 @@ export namespace IAutoMovieTerrainRecipe {
      */
     radius: number;
     /**
-     * Integer count from one to 100,000.
+     * Integer count from one to 100,000. A count above what the disk holds is
+     * refused with the number that fits.
      *
      * @minimum 1
      * @maximum 100000
@@ -222,14 +259,12 @@ export namespace IAutoMovieTerrainRecipe {
   }
 
   /**
-   * A terrain-following wood planted over an outline by jittered grid sampling.
+   * A terrain-following wood planted over an outline by Poisson disk sampling.
    *
-   * The terrain module lays cells of side `1.5 * spacing` over the outline. It
-   * jitters one site in each inside a centred square of side `0.5 * spacing`,
-   * so no two trunks stand closer than `spacing`. It keeps a site inside
-   * `outline` whose trunk disk lies on parcel land. The disk must reach no pad,
-   * path, hole or water. Jitter, species and order are drawn from the
-   * environment seed and the wood's name.
+   * No two trunks stand closer than `spacing`. A site is kept inside `outline`
+   * when its trunk disk lies on parcel land and reaches no pad, path, hole or
+   * water. Sites, species and order are drawn from the environment seed and the
+   * wood's name.
    */
   export interface IWoods {
     /**
@@ -258,7 +293,7 @@ export namespace IAutoMovieTerrainRecipe {
 
     /**
      * Positive selection weights by species. The default is `{ whiteOak: 1 }`.
-     * The clearance test uses the largest trunk among the weighted species.
+     * Each tree keeps its own trunk clear.
      */
     species?: Readonly<Partial<Record<"whiteOak" | "douglasFir", number>>>;
 

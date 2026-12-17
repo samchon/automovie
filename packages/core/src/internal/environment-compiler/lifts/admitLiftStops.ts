@@ -17,11 +17,11 @@ export function admitLiftStops(
       reason: "a lift stops at two floors or more",
       fix: "state another stop",
     });
-  const names: Set<string> = new Set(["car"]);
+  const names: Set<string> = new Set(["cab"]);
   for (const { id, at } of stops) {
     const bad: string | null = names.has(id)
-      ? id === "car"
-        ? 'the name "car" is the car\'s'
+      ? id === "cab"
+        ? 'the name "cab" is the car\'s'
         : `the lift already has a stop "${id}"`
       : describeEnvironmentId(id);
     names.add(id);

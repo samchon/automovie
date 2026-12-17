@@ -32,6 +32,7 @@ import { drawRideRails } from "./drawRideRails";
 import { planRidePlatform } from "./planRidePlatform";
 import { publishRide } from "./publishRide";
 import { readRideCar } from "./readRideCar";
+import { sameRidePlatform } from "./sameRidePlatform";
 
 /**
  * Draft a track with its cars at rest and the platforms where people board.
@@ -66,11 +67,17 @@ export function draftEnvironmentRide(
     },
   );
   if (refused || placed === null || read.includes(null)) return null;
-  clearRidePlatforms(placed, content.rail, cars, platforms, report);
+  const built: IRidePlatform[] = platforms.filter(
+    (platform, i): boolean =>
+      !platforms
+        .slice(0, i)
+        .some((other): boolean => sameRidePlatform(platform, other)),
+  );
+  clearRidePlatforms(placed, content.rail, cars, built, report);
   if (refused) return null;
 
   const rails: IAutoMovieModel = drawRideRails(content);
-  const solids: IAutoMovieModel[] = platforms.map(buildRidePlatform);
+  const solids: IAutoMovieModel[] = built.map(buildRidePlatform);
   const anchors: Map<string, IAutoMovieTransform> = new Map();
   for (const { source, model, rest } of cars) {
     anchors.set(source.id, rest);
@@ -91,7 +98,7 @@ export function draftEnvironmentRide(
             publishRide(
               name,
               content,
-              { rails, cars, platforms, solids },
+              { rails, cars, platforms: built, solids },
               results<IAutoMovieTransform>(origin),
               report,
             ) ?? undefined,

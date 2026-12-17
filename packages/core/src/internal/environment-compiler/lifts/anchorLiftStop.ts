@@ -23,6 +23,6 @@ export function anchorLiftStop(
   if (call !== null) anchors.set(`${id}/call`, call.press);
   if (id === rest.stop)
     for (const [site, frame] of car.sites(rest.doors))
-      anchors.set(`car/${site}`, frame);
+      anchors.set(`cab/${site}`, frame);
   return anchors;
 }

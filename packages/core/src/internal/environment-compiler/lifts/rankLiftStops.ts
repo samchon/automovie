@@ -1,19 +1,19 @@
 import { ENVIRONMENT_TOUCH } from "../ENVIRONMENT_TOUCH";
 import type { IEnvironmentFinding } from "../IEnvironmentFinding";
-import type { ILiftPlan } from "./ILiftPlan";
+import type { ILiftLevel } from "./ILiftLevel";
 import type { ILiftStop } from "./ILiftStop";
 
 /**
  * Order a lift's stops from the lowest up, each clear of the doors below it.
  *
  * @param stops The stops.
- * @param plan Gives the least distance between two.
+ * @param level Gives the least distance between two.
  * @param report Takes the finding on each pair that is closer.
  * @returns The stops, or `null` after a finding.
  */
 export function rankLiftStops(
   stops: readonly ILiftStop[],
-  { spacing, doors }: ILiftPlan,
+  { spacing, doors }: ILiftLevel,
   report: (finding: IEnvironmentFinding) => void,
 ): readonly ILiftStop[] | null {
   const ranked: ILiftStop[] = [...stops].sort(

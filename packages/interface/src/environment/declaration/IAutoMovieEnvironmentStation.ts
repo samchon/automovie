@@ -6,6 +6,9 @@ import type { IAutoMovieEnvironmentFinish } from "./IAutoMovieEnvironmentFinish"
  * The track must be level there. The platform keeps clear of the rails, of the
  * other platforms and of the box of every car anywhere on the path. A finding
  * gives a place where it does not and the depth of the overlap there.
+ *
+ * Stations that state the same platform at the same place share it, as the start
+ * and the finish of a loop do. It is named after the first of them.
  */
 export interface IAutoMovieEnvironmentStation {
   /** Id, unique among the ride's cars and stations. */

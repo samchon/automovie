@@ -14,6 +14,7 @@ import type { IEnvironmentNeed } from "../IEnvironmentNeed";
 import type { IEnvironmentScope } from "../IEnvironmentScope";
 import type { IEnvironmentStep } from "../IEnvironmentStep";
 import { keyEnvironmentResult } from "../keyEnvironmentResult";
+import type { ILiftLevel } from "./ILiftLevel";
 import type { ILiftPlan } from "./ILiftPlan";
 import type { ILiftStop } from "./ILiftStop";
 import { admitLiftStops } from "./admitLiftStops";
@@ -25,6 +26,7 @@ import { pieceLift } from "./pieceLift";
 import { planLift } from "./planLift";
 import { raiseLiftFrame } from "./raiseLiftFrame";
 import { rankLiftStops } from "./rankLiftStops";
+import { readLiftLevel } from "./readLiftLevel";
 import { recordLift } from "./recordLift";
 
 /**
@@ -44,12 +46,6 @@ export function draftEnvironmentLift(
     context.report(finding);
   };
   admitLiftStops(content, report);
-  const read: ILiftPlan | null = planLift(content, {
-    model: context.model,
-    report,
-  });
-  if (refused || read === null) return null;
-  const plan: ILiftPlan = read;
   const stated: ILiftStop[] = content.stops.flatMap(
     ({ id, at }): ILiftStop[] =>
       at.type === "local" ? [{ id, height: at.height }] : [],
@@ -57,8 +53,16 @@ export function draftEnvironmentLift(
   const measured: IAutoMovieEnvironmentLiftStop[] = content.stops.filter(
     ({ at }): boolean => at.type === "anchor",
   );
+  const rankable: boolean = !refused && measured.length === 0;
+  const draft: IEnvironmentDraftContext = { model: context.model, report };
+  const level: ILiftLevel | null = readLiftLevel(content, draft);
+  const ranked: readonly ILiftStop[] | null =
+    rankable && level !== null ? rankLiftStops(stated, level, report) : null;
+  const read: ILiftPlan | null = planLift(content, level, draft);
+  if (refused || read === null) return null;
+  const plan: ILiftPlan = read;
   const built: ILiftBuilt | null =
-    measured.length === 0 ? build(stated, report) : null;
+    ranked === null ? null : build(ranked, report);
   if (refused) return null;
   const anchors: Map<string, IAutoMovieTransform> = new Map();
   for (const { id, height } of stated)
@@ -125,17 +129,20 @@ export function draftEnvironmentLift(
           ),
         ],
         run: (results): IEnvironmentForm | undefined => {
-          const ready: ILiftBuilt | null =
-            built ??
-            build(
+          const stops: readonly ILiftStop[] | null =
+            ranked ??
+            rankLiftStops(
               [
                 ...stated,
                 ...[...heights].map(
                   ([id, key]): ILiftStop => ({ id, height: results(key) }),
                 ),
               ],
+              plan,
               refuse,
             );
+          if (stops === null) return undefined;
+          const ready: ILiftBuilt | null = built ?? build(stops, refuse);
           if (ready === null) return undefined;
           return (
             recordLift(
@@ -152,17 +159,11 @@ export function draftEnvironmentLift(
     ];
   }
 
-  /** Order the stops and build what stands around them. */
+  /** Build what stands around the stops, which run from the lowest up. */
   function build(
-    unordered: readonly ILiftStop[],
+    stops: readonly ILiftStop[],
     refuse: (finding: IEnvironmentFinding) => void,
   ): ILiftBuilt | null {
-    const stops: readonly ILiftStop[] | null = rankLiftStops(
-      unordered,
-      plan,
-      refuse,
-    );
-    if (stops === null) return null;
     const { shaft, landing } = content;
     const walls: IAutoMovieModel | null =
       shaft === undefined

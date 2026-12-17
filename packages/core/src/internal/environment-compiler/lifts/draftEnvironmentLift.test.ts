@@ -36,12 +36,12 @@ describe("draftEnvironmentLift", (): void => {
     // The plate stands 0.9 m toward the lift's +X, which is the world's -Z.
     near(place, "lift/deck/call", { x: 5.28 + 0.02, y: 1 + 3.5 + 1.1, z: 2 - 0.9 });
     // The car stands open at the roof: each leaf is 0.5 m aside.
-    const car = stands(place, "car");
+    const car = stands(place, "cab");
     assert.ok(vclose(car, { x: 5, y: 8, z: 2 }), JSON.stringify(car));
-    near(place, "lift/car/handle", { x: 5.03, y: 8 + 1, z: 2 - (0.1 + 0.5) });
-    near(place, "lift/car/seat", { x: 5 - 0.7, y: 8, z: 2 });
-    const leaf = stands(place, "roof/doors/rightDoor");
-    const shut = stands(place, "lobby/doors/rightDoor");
+    near(place, "lift/cab/handle", { x: 5.03, y: 8 + 1, z: 2 - (0.1 + 0.5) });
+    near(place, "lift/cab/seat", { x: 5 - 0.7, y: 8, z: 2 });
+    const leaf = stands(place, "stops/roof/doors/rightDoor");
+    const shut = stands(place, "stops/lobby/doors/rightDoor");
     assert.ok(vclose(leaf, { x: shut.x, y: shut.y + 7, z: shut.z + 0.5 }));
   });
 
@@ -50,7 +50,7 @@ describe("draftEnvironmentLift", (): void => {
     const [connector] = place.builtEnvironments[0]!.connectors;
     assert.deepEqual(
       [connector!.from, connector!.to, connector!.landings],
-      ["lobby/landing", "roof/landing", [{ space: "deck/landing", at: 0.5 }]],
+      ["stops/lobby", "stops/roof", [{ space: "stops/deck", at: 0.5 }]],
     );
     // The narrower doorway is the car's.
     same(connector!.width!, 0.96);
@@ -59,9 +59,9 @@ describe("draftEnvironmentLift", (): void => {
     assert.deepEqual(
       carriages.map(({ id, motion }) => [id, motion.max]),
       [
-        ["car", 7],
-        ["car/leftDoor", 0.5],
-        ["car/rightDoor", 0.5],
+        ["cab", 7],
+        ["cab/leftDoor", 0.5],
+        ["cab/rightDoor", 0.5],
       ],
     );
     assert.deepEqual(
@@ -85,9 +85,9 @@ describe("draftEnvironmentLift", (): void => {
         operation!.state,
       ]),
       [
-        ["lobby/doors", "closed"],
-        ["deck/doors", "closed"],
-        ["roof/doors", "open"],
+        ["stops/lobby/opening", "closed"],
+        ["stops/deck/opening", "closed"],
+        ["stops/roof/opening", "open"],
       ],
     );
   });
@@ -109,10 +109,10 @@ describe("draftEnvironmentLift", (): void => {
     const heightAt = AutoMovieCoreSpace.prepareHeightAt({
       id: "deck",
       surfaces: place.stage.space!.surfaces.filter(({ id }) =>
-        id.startsWith("yard/lift/deck/"),
+        id.startsWith("yard/lift/stops/deck/"),
       ),
       walkable: place.stage.space!.walkable.filter((id) =>
-        id.startsWith("yard/lift/deck/"),
+        id.startsWith("yard/lift/stops/deck/"),
       ),
     });
     for (const z of [0.06, 0.2, 0.3, 1.7]) same(heightAt(0, z)!, 3.5);
@@ -124,12 +124,12 @@ describe("draftEnvironmentLift", (): void => {
     ] as const)
       assert.equal(heightAt(x, z), null);
     // The nosing lies under the leaf that stands in the shaft.
-    const slab = extent(place, "deck/landing");
+    const slab = extent(place, "stops/deck/landing");
     same(slab.min.z, 0.05);
     same(slab.min.y, -0.25);
     assert.deepEqual(
       place.runtime.props
-        .find(({ node }) => node === "yard/lift/deck/landing")!
+        .find(({ node }) => node === "yard/lift/stops/deck/landing")!
         .model.affordances!.map(({ id, width, depth }) => [
           id,
           width,
@@ -160,7 +160,7 @@ describe("draftEnvironmentLift", (): void => {
     near(place, "lift/ground", { x: 2, y: 0, z: 2.82 });
     near(place, "lift/upper", { x: 2, y: 3, z: 2.82 });
     near(place, "lift/upper/approach", { x: 2, y: 3, z: 3.1 });
-    near(place, "lift/car/seat", { x: 2, y: 3, z: 2.82 - 0.7 });
+    near(place, "lift/cab/seat", { x: 2,y: 3, z: 2.82 - 0.7 });
     assert.deepEqual(
       place.builtEnvironments
         .find(({ id }) => id === "yard/lift")!
@@ -249,7 +249,7 @@ describe("draftEnvironmentLift", (): void => {
         id: "lift",
         content: lift({
           stops: [
-            { id: "car", at: { type: "local", height: Number.NaN } },
+            { id: "cab", at: { type: "local", height: Number.NaN } },
             { id: "a/b", at: { type: "local", height: 3 } },
           ],
           rest: { stop: "roof", doors: "open" },
@@ -262,14 +262,34 @@ describe("draftEnvironmentLift", (): void => {
     assert.deepEqual(
       errors.map(({ path }) => path.replace("entries.lift.content.", "")),
       [
-        "stops.car",
-        "stops.car.at.height",
+        "stops.cab",
+        "stops.cab.at.height",
         "stops.a/b",
         "rest.stop",
         "landing.depth",
         "shaft.clearance",
         "gap",
       ],
+    );
+  });
+
+  it("reports stops that stand too close together with a gap that is too small", (): void => {
+    const errors = refuse([
+      {
+        id: "lift",
+        content: lift({
+          stops: [
+            { id: "lobby", at: { type: "local", height: 0 } },
+            { id: "roof", at: { type: "local", height: 1 } },
+          ],
+          rest: { stop: "lobby", doors: "closed" },
+          gap: 0.02,
+        }),
+      },
+    ]);
+    assert.deepEqual(
+      errors.map(({ path }) => path),
+      ["entries.lift.content.stops.roof.at", "entries.lift.content.gap"],
     );
   });
 });

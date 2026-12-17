@@ -118,7 +118,10 @@ export function admitTerrain(
     name(path, source.id, anchors);
     number(`${path}.width`, source.width, SIZE);
     if (source.maximumSlope !== undefined)
-      number(`${path}.maximumSlope`, source.maximumSlope, RATE);
+      number(`${path}.maximumSlope`, source.maximumSlope, {
+        ...LENGTH,
+        unit: "",
+      });
     if (source.finish !== undefined) finish(`${path}.finish`, source.finish);
     grade(`${path}.grade`, source.grade);
     if (source.points.length < 2)

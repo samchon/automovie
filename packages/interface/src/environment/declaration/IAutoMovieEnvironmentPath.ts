@@ -36,11 +36,11 @@ export interface IAutoMovieEnvironmentPath {
   grade: IAutoMovieEnvironmentGrade;
 
   /**
-   * Greatest climb or fall for each metre along the plan; no limit of its own
-   * when absent. A steeper leg is refused with its slope, and so is one that
-   * climbs as steeply as its grade's cut or fill.
+   * Greatest climb or fall for each metre along the plan, 0 for a level way; no
+   * limit of its own when absent. A steeper leg is refused with its slope, and so
+   * is one that climbs as steeply as its grade's cut or fill.
    *
-   * @exclusiveMinimum 0
+   * @minimum 0
    */
   maximumSlope?: number;
 

@@ -18,7 +18,12 @@ import type { IAutoMovieEnvironmentOpeningFillModel } from "./IAutoMovieEnvironm
  * - `<stop>/approach`: the far edge of the landing, or the outer face of the wall
  *   without one, facing like the sill.
  * - `<stop>/call`: what a finger presses on the call plate.
- * - `car/<id>`: the car's joints and sites where the car and its doors rest.
+ * - `cab/<id>`: the car's joints and sites where the car and its doors rest.
+ *
+ * Its parts are `walls`, `cab`, `cab/<joint>` and, at every stop,
+ * `stops/<stop>/landing`, `stops/<stop>/doors`, `stops/<stop>/doors/<joint>` and
+ * `stops/<stop>/call`. The space of a stop is `stops/<stop>` and its doorway
+ * `stops/<stop>/opening`.
  */
 export interface IAutoMovieEnvironmentLift {
   /** Discriminator. */

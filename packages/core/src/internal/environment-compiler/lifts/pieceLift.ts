@@ -32,10 +32,10 @@ export function pieceLift(
   const pieces: IBuildingPiece[] = [];
   if (shaft !== null)
     put("walls", "lift shaft", BUILDING_ROOT, identity(), shaft, false);
-  put("car", "lift car", BUILDING_ROOT, raise(stops[0]!.height), car.fixed, true);
+  put("cab", "lift car", BUILDING_ROOT, raise(stops[0]!.height), car.fixed, true);
   pieces.push(
     ...pieceEnvironmentLeaves(
-      under("car"),
+      under("cab"),
       "lift car door",
       BUILDING_ROOT,
       car.leaves,
@@ -45,9 +45,9 @@ export function pieceLift(
     const space: string = nameLiftSpace(id);
     const floor: IAutoMovieTransform = raise(height);
     if (slab !== null)
-      put(`${id}/landing`, "lift landing", space, floor, slab, true);
+      put(`${space}/landing`, "lift landing", space, floor, slab, true);
     put(
-      `${id}/doors`,
+      `${space}/doors`,
       "lift door frame",
       space,
       compose(floor, of({ x: 0, y: 0, z: middle }, unturned())),
@@ -56,7 +56,7 @@ export function pieceLift(
     );
     pieces.push(
       ...pieceEnvironmentLeaves(
-        under(`${id}/doors`),
+        under(`${space}/doors`),
         "lift door leaf",
         space,
         doors.leaves,
@@ -64,7 +64,7 @@ export function pieceLift(
     );
     if (call !== null)
       put(
-        `${id}/call`,
+        `${space}/call`,
         "lift call plate",
         space,
         compose(floor, call.frame),

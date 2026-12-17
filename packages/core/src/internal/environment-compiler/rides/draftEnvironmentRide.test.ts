@@ -72,6 +72,46 @@ describe("draftEnvironmentRide", (): void => {
     assert.ok(vclose(at(place, "coaster/gate"), { x: 0.5, y: 0.4, z: 12 }));
   });
 
+  it("builds one platform for a loop's start and finish, and none of another look", (): void => {
+    const side: number = 40;
+    const path: IAutoMovieEnvironmentRide["path"] = {
+      points: [
+        { x: 0, y: 0, z: 0 },
+        { x: 0, y: 0, z: side },
+        { x: -side, y: 0, z: side },
+        { x: -side, y: 0, z: 0 },
+      ],
+      join: "smooth",
+      closed: true,
+    };
+    const prepared = AutoMovieCoreMotionPath.prepare(path);
+    assert.ok(prepared.success);
+    const start: IAutoMovieEnvironmentStation = { ...GATE, id: "start", at: 0, gap: 1 };
+    const finish: IAutoMovieEnvironmentStation = {
+      ...start,
+      id: "finish",
+      at: prepared.value.length,
+    };
+    const place = compile([
+      { id: "coaster", content: ride({ path, stations: [start, finish] }) },
+    ]);
+    assert.ok(vclose(at(place, "coaster/start"), at(place, "coaster/finish")));
+    assert.equal(place.stage.space!.walkable.length, 1);
+    const errors = refuse([
+      {
+        id: "coaster",
+        content: ride({
+          path,
+          stations: [start, { ...finish, finish: { color: "#102030" } }],
+        }),
+      },
+    ]);
+    assert.deepEqual(
+      errors.map(({ path: where }) => where),
+      ["entries.coaster.content.stations.finish"],
+    );
+  });
+
   it("names the car, the place and the depth of what a platform is in the way of", (): void => {
     // The path bends toward the platform after the station.
     const errors = refuse([

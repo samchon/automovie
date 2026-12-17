@@ -22,8 +22,9 @@ export interface IAutoMovieTrackedRide {
    */
   rest: number;
   /**
-   * Metres along the path of each named station, on level boarding surfaces. A
-   * closed track's start and end is 0.
+   * Metres along the path of each named station, on level boarding surfaces.
+   * Stations at one place, such as a closed track's start and end, share a
+   * platform.
    */
   stops: Readonly<Record<string, number>>;
   /**
