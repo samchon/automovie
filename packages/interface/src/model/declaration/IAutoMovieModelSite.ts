@@ -77,7 +77,11 @@ export interface IAutoMovieModelSite<
    */
   cover?: IAutoMovieModelSite.ICover;
 
-  /** Size along the site's `+X`, metres, as the affordance takes it. */
+  /**
+   * Size along the site's `+X`, metres, as the affordance takes it. Absent on a
+   * `handle` or `bar` whose anchor's part is a `torus`, it is the length of one
+   * of the torus's straight segments.
+   */
   length?: IAutoMovieModelSite.Size;
 
   /** Size along the site's `+X`, metres, as the affordance takes it. */

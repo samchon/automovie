@@ -131,6 +131,27 @@ describe("completeModelSite", () => {
     assert.ok(nclose(radius!, 0.02, 1e-12));
   });
 
+  it("runs a grip along one straight rod of a hoop", () => {
+    const ring: IAutoMovieModelElement = {
+      id: "ring",
+      shape: {
+        type: "torus",
+        radius: 0.2,
+        tube: 0.01,
+        segments: 12,
+        radii: "face",
+      },
+    };
+    const grip = (declared: Partial<Declared>): number | undefined =>
+      complete([ring], { kind: "bar", at: { part: "ring" }, ...declared })
+        .length;
+    // The side of a twelve-sided polygon about a circle of 0.2 m.
+    const side: number = 2 * 0.2 * Math.tan(Math.PI / 12);
+    assert.ok(nclose(grip({})!, side, 1e-12));
+    assert.equal(grip({ length: 0.03 }), 0.03);
+    assert.equal(grip({ kind: "hook" }), undefined);
+  });
+
   it("stretches a string from its bridge to its nut", () => {
     const body: IAutoMovieModelElement = {
       id: "body",
