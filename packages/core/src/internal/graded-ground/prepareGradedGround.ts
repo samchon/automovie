@@ -11,9 +11,12 @@ import { prepareGroundRelief } from "./prepareGroundRelief";
  * Prepare a relief cut and filled around its beds.
  *
  * The lowest cut holds where it lies under the relief and the highest fill where
- * it lies over it, as `earthworking` of r.earthworks `a8662df`
- * (`r.earthworks.py`) combines its cells. The result never climbs faster than
- * the relief or the steepest verge, so it has no step.
+ * it lies over it, as `earthworking` and `series` of r.earthworks `a8662df`
+ * (`r.earthworks.py`) combine their cells. Where `measureBedConflict` finds no
+ * bed that moves another, no fill lies over a cut, by the triangle inequality of
+ * the distances to both beds, so the two never meet and their order is free. The
+ * result never climbs faster than the relief or the steepest verge, so it has no
+ * step.
  */
 export function prepareGradedGround(
   rule: IAutoMovieHeightRule.IGraded,

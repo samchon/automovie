@@ -4,6 +4,8 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
 import type { IGradedGround } from "./IGradedGround";
+import type { IGroundBed } from "./IGroundBed";
+import { measureBedConflict } from "./measureBedConflict";
 import { prepareGradedGround } from "./prepareGradedGround";
 
 const noise: IAutoMovieHeightRule.INoise = {
@@ -85,6 +87,27 @@ describe("prepareGradedGround", (): void => {
     assert.equal(at(25, 24).value, -1);
     assert.ok(nclose(at(25, 19).value, -0.5, 1e-12));
     assert.equal(at(25, 17).value, 0);
+  });
+
+  test("never fills over a cut while neither bed moves the other", (): void => {
+    const low: IAutoMovieHeightRule.IBed = level(-2, 0);
+    const high: IAutoMovieHeightRule.IBed = {
+      ...level(1, 0),
+      // 3 m higher, as near as its fill of 0.25 allows.
+      polygon: low.polygon.map(({ x, z }) => ({ x: x + 22, z })),
+    };
+    const { beds }: IGradedGround = prepareGradedGround(
+      rule(flat, [low, high]),
+    );
+    const [sunk, raised] = beds as [IGroundBed, IGroundBed];
+    assert.ok(measureBedConflict(raised, sunk).excess <= 1e-12);
+    assert.ok(measureBedConflict(sunk, raised).excess <= 1e-12);
+    for (let x: number = 0; x <= 60; x += 1.5)
+      for (let z: number = 0; z <= 60; z += 1.5)
+        assert.ok(
+          raised.fill.at(x, z).value <= sunk.cut.at(x, z).value + 1e-12,
+          `at ${x}, ${z}`,
+        );
   });
 
   test("runs a sloping bed's verge as the extreme over the whole bed", (): void => {

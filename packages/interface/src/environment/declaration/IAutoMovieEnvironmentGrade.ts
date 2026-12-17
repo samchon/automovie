@@ -2,9 +2,10 @@
  * How the ground returns from a graded area to the relief.
  *
  * Beyond a level verge the slope runs on at a constant rate until it meets the
- * relief, and where several slopes cross, the lowest cut or the highest fill
- * holds, as `earthworking` of r.earthworks `a8662df` (`r.earthworks.py`, its
- * `linear` function) does.
+ * relief. Where several cuts cross the lowest holds, and where several fills cross
+ * the highest, as with the `linear` function of r.earthworks `a8662df`
+ * (`r.earthworks.py`). A cut never crosses a fill, because areas whose slopes
+ * would move each other are refused.
  */
 export interface IAutoMovieEnvironmentGrade {
   /**

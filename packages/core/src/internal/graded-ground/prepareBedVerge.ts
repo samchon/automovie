@@ -9,8 +9,8 @@ import type { IGroundSlope } from "./IGroundSlope";
  * A cut at a point is the least, over the places of the bed, of their height plus
  * `cut` times the distance to the point less the margin; a fill is the greatest
  * of their height less `fill` times it. That is `linear` of r.earthworks
- * `a8662df` (`r.earthworks.py`), which takes the extreme over the raster cells of
- * the area, here in closed form over the polygon.
+ * `a8662df` (`r.earthworks.py`), over whose cells `earthworking` takes the
+ * extreme, here in closed form over the polygon.
  *
  * With the bed climbing by `g` along an edge, the extreme over the edge lies
  * where the way to the point leans back by `g / sqrt(rate^2 - g^2)`, so over the
