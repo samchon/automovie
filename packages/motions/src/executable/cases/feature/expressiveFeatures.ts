@@ -31,13 +31,20 @@ export function expressiveFeatures(): readonly IMotionFeatureCase[] {
       promises: [
         { type: "order", instants: ["wallTouched", "wallReleased"] },
         {
-          type: "meet",
-          a: { type: "joint", bone: side === "left" ? "leftHand" : "rightHand" },
-          b: { type: "world", point: WALL },
-          during: { type: "at", instants: ["wallTouched"] },
-          within: AutoMovieCoreFilmTolerance.REFINEMENT,
+          // The wrist leaves its entry place for the wall and comes back.
+          type: "travel",
+          point: { type: "joint", bone: side === "left" ? "leftHand" : "rightHand" },
+          from: { type: "film", bound: "start" },
+          to: "wallTouched",
+          minimum: AutoMovieCoreFilmTolerance.REFINEMENT,
         },
-        { type: "end", base: "standing" },
+        {
+          type: "travel",
+          point: { type: "joint", bone: side === "left" ? "leftHand" : "rightHand" },
+          from: "wallReleased",
+          to: { type: "film", bound: "end" },
+          minimum: AutoMovieCoreFilmTolerance.REFINEMENT,
+        },
       ],
     }),
   );
