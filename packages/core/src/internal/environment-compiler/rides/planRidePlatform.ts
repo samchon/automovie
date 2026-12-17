@@ -56,8 +56,9 @@ export function planRidePlatform(
     ),
   );
   const threshold: IAutoMovieTransform = compose(held, boarding.frame);
-  // The path shares the turn that a climbing loop makes about its own tangent
-  // out over its length, so a track may lean where its author states no tilt.
+  // `bakeMotionPath` spreads the turn that a climbing loop makes about its own
+  // tangent over its length, as Godot's `Curve3D::_bake` does, so a track may
+  // lean where its author states no tilt.
   const lean: number =
     Math.asin(
       Math.max(
