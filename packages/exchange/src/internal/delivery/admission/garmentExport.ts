@@ -1,6 +1,6 @@
 import type {
   IAutoMovieExportAdmission, IAutoMovieExportError, IAutoMovieExportModel, IAutoMovieExportOutcome,
-  IAutoMovieExportReport, IAutoMovieExportSource, IAutoMovieGarmentHistory, IAutoMovieGarmentLayer,
+  IAutoMovieExportReport, IAutoMovieExportRequest, IAutoMovieExportSource, IAutoMovieGarmentHistory, IAutoMovieGarmentLayer,
   IAutoMovieMaterial, IAutoMovieMesh, IAutoMovieModel, IAutoMovieResult,
 } from "@automovie/interface";
 
@@ -14,7 +14,6 @@ export function garmentExport(
   t: number,
 ): IAutoMovieResult<IAutoMovieExportAdmission, IAutoMovieExportError, IAutoMovieExportReport> {
   const errors: IAutoMovieExportError[] = [];
-  const report: IAutoMovieExportReport = {request,capture:null,resources:[],outcomes:[]};
   if (request.evaluation.type !== "rest" || !Number.isFinite(t) || !layers.length)
     errors.push(exportError("interval","evaluation",t,"A snapshot of one or more layers at a finite time.",
       "A garment snapshot cannot carry a clip.","Choose rest evaluation and a recorded second."));
@@ -37,31 +36,63 @@ export function garmentExport(
       roughness: finish.roughness, emissive: null, opacity: 1, baseColorTexture: null,
     });
   }
-  if (errors.length) return {success:false,value:report,errors};
-  const model: IAutoMovieModel = {id:request.model,name:null,origin:"generated",asset:null,body:null,
-    skeleton:null,parts:[],materials:[...materials.values()]};
-  const outcomes: IAutoMovieExportOutcome[] = [];
-  let captureBytes: number = 0;
-  for (const {history} of layers) {
-    const {subject,material,item,cut} = history;
-    const frame: IAutoMovieGarmentHistory.IFrame | null = history.sample(t);
-    if (!frame || frame.time !== t || frame.surface.domain !== subject)
-      return {success:false,value:report,errors:[exportError("binding","layers",subject,"The requested accepted frame.",
-        "The recorded frame is missing or belongs to another instance.","Reprepare the required interval.")]};
-    const mesh: IAutoMovieMesh = frame.surface.mesh;
-    captureBytes += 8 * (mesh.positions.length + (mesh.normals?.length ?? 0) + (mesh.uvs?.length ?? 0) + (mesh.indices?.length ?? 0));
-    if (captureBytes > request.limits.captureBytes)
-      return {success:false,value:report,errors:[exportError("capacity","captureBytes",captureBytes,"A bounded snapshot.",
-        "The layer arrays exceed the capture budget.","Reduce the selection or increase the capture budget.")]};
-    model.parts.push({id:subject,name:item,attachedBone:null,transform:null,material,geometry:{type:"mesh",mesh}});
-    for (const feature of ["animation","physics"] as const)
-      outcomes.push({source:["garment",subject,"item",item,"cut",cut,"support",frame.support,"time",String(t),feature],
-        feature,status:"unsupported",destination:null,evidence:[{type:"unknown",metric:null,reason:feature==="animation"?
-          "A single snapshot omits the recorded trajectory and support changes.":
-          "The surface cannot recover panel edits, seam constraints or material response."}]});
-  }
-  return admitExport({request,source:{acquire(): IAutoMovieExportSource.IGeneration {
-    return {revision:request.revision,basis:"right-handed-y-up",metersPerUnit:1,captureBytes,models:[model],
+  return admitExport({ request, source: { acquire } }, errors);
+
+  function acquire(input: IAutoMovieExportRequest): IAutoMovieExportSource.IGeneration | null {
+    if (input.type !== "model") return null;
+    const model: IAutoMovieModel = {
+      id: input.model, name: null, origin: "generated", asset: null, body: null,
+      skeleton: null, parts: [], materials: [...materials.values()],
+    };
+    const outcomes: IAutoMovieExportOutcome[] = [];
+    let captureBytes: number = 0;
+    for (const { history } of layers) {
+      const { subject, material, item, cut } = history;
+      const frame: IAutoMovieGarmentHistory.IFrame | null = history.sample(t);
+      if (!frame || frame.time !== t || frame.surface.domain !== subject) {
+        errors.push(exportError("binding", "layers", subject, "The requested accepted frame.",
+          "The recorded frame is missing or belongs to another instance.", "Reprepare the required interval."));
+        return null;
+      }
+      const mesh: IAutoMovieMesh = frame.surface.mesh;
+      if (mesh.skin || mesh.partSkin || mesh.targets?.length || mesh.contact) {
+        errors.push(exportError("binding", "layers", subject, "A resolved world-space draw surface.",
+          "The sample still requires deformation.", "Evaluate the garment before capturing it."));
+        return null;
+      }
+      for (const key of ["positions", "normals", "uvs", "indices", "colors", "reliefWeights"] as const)
+        captureBytes += 8 * (mesh[key]?.length ?? 0);
+      if (captureBytes > input.limits.captureBytes) {
+        errors.push(exportError("capacity", "captureBytes", captureBytes, "A bounded snapshot.",
+          "The layer arrays exceed the capture budget.", "Reduce the selection or increase the capture budget."));
+        return null;
+      }
+      // A history pins its recorded state, but its sampled draw arrays can be
+      // reused on the next read. Detach only the streams consumed by glTF.
+      const snapshot: IAutoMovieMesh = {
+        positions: mesh.positions.slice(),
+        normals: mesh.normals?.slice() ?? null,
+        indices: mesh.indices?.slice() ?? null,
+        uvs: mesh.uvs?.slice() ?? null,
+        skin: null,
+        ...(mesh.colors ? { colors: mesh.colors.slice() } : {}),
+        ...(mesh.reliefWeights ? { reliefWeights: mesh.reliefWeights.slice() } : {}),
+      };
+      model.parts.push({
+        id: subject, name: item, attachedBone: null, transform: null, material, geometry: { type: "mesh", mesh: snapshot },
+      });
+      for (const feature of ["animation", "physics"] as const)
+        outcomes.push({
+          source: ["garment", subject, "item", item, "cut", cut, "support", frame.support, "time", String(t), feature],
+          feature, status: "unsupported", destination: null,
+          evidence: [{
+            type: "unknown", metric: null, reason: feature === "animation"
+              ? "A single snapshot omits the recorded trajectory and support changes."
+              : "The surface cannot recover panel edits, seam constraints or material response.",
+          }],
+        });
+    }
+    return {revision:input.revision,basis:"right-handed-y-up",metersPerUnit:1,captureBytes,models:[model],
       scenes:[],resources:[],production:null,clips:[],outcomes,release(): void {}};
-  }}});
+  }
 }

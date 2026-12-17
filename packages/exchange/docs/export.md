@@ -186,7 +186,15 @@ The recipient uses linear blend skinning. Replacing dual-quaternion blending req
 
 Exchange writes these defaults as the `weights` of each placement's glTF node and leaves `mesh.weights` unset, so placements of one mesh keep their own defaults. A recipient that ignores node weights shows every target at zero. The [Godot 4.8 glTF importer](https://github.com/godotengine/godot/blob/6b1d9928daae3867beddb1110a99468b4b09cf34/modules/gltf/gltf_document.cpp#L1961-L1976) reads only `mesh.weights` and applies no default to the imported `MeshInstance3D`. After such an import, read each mesh node's `weights` from the delivered file and call `set_blend_shape_value(index, weight)` on the instance created for that node. Godot creates blend shapes in glTF target order.
 
-Imported appearances and additional surface layers need further conversion support. Choose a staged scene to include cameras and lights.
+Imported appearances need further conversion support. Choose a staged scene to include cameras and lights.
+
+### Snapshot fitted garments
+
+Call `AutoMovieExport.garment(request, layers, t)` with a model request and the layers used for display. Use `evaluation: { type: "rest" }` and a revision identifying the outfit and production second `t`. Choose a second within every layer's accepted interval. Give each layer a distinct subject and match its recorded material ID to its finish. Layers sharing a material ID must share one opaque finish.
+
+Budget eight bytes per entry in the sampled position, normal, UV, index, color and relief arrays across all layers in `limits.captureBytes`. After admission, prepare and write the model as usual. Each layer becomes a separate part in world metres.
+
+Allow `{ feature: "animation", loss: "unsupported", source: null }` and `{ feature: "physics", loss: "unsupported", source: null }` for this snapshot. Keep the original garment records to recover the editable cut, seams, material response and changes in support over time.
 
 ### Capture a committed shape edit
 
@@ -322,7 +330,7 @@ From the repository root with the locked dependencies installed, run these focus
 
 ```powershell
 pnpm automovie export --help
-pnpm --filter @automovie/exchange test exportGeometry.test.ts exportSkin.test.ts exportAnimation.test.ts exportStagedScene.test.ts exportProduction.test.ts vrmHumanoidBones.test.ts
+pnpm --filter @automovie/exchange test garmentExport.test.ts exportGeometry.test.ts exportSkin.test.ts exportAnimation.test.ts exportOptics.test.ts exportStagedScene.test.ts exportProduction.test.ts vrmHumanoidBones.test.ts
 pnpm --filter @automovie/render test src/internal/export-gltf/exportCameraLight.test.ts src/internal/export-production/exportProduction.test.ts
 ```
 

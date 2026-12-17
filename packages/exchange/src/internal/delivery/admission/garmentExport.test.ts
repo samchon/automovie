@@ -1,5 +1,5 @@
 import { nclose } from "@automovie/config";
-import type { IAutoMovieExportModel, IAutoMovieGarmentLayer } from "@automovie/interface";
+import type { IAutoMovieExportModel, IAutoMovieGarmentHistory, IAutoMovieGarmentLayer } from "@automovie/interface";
 import { WebIO, type Document, type Primitive } from "@gltf-transform/core";
 import assert from "node:assert/strict";
 import { it } from "vitest";
@@ -33,8 +33,16 @@ const request: IAutoMovieExportModel = {
 
 it.each(["glb","gltf"] as const)("decodes the midpoint and both seam charts in %s", async (format) => {
   const input: IAutoMovieExportModel = {...request,target:{...request.target,format}};
-  const result = AutoMovieExport.garment(input,[layer("body")],0.5);
+  const body: IAutoMovieGarmentLayer = layer("body");
+  const frame: IAutoMovieGarmentHistory.IFrame | null = body.history.sample(0.5);
+  assert.ok(frame);
+  const result = AutoMovieExport.garment(input, [{
+    ...body, history: { ...body.history, sample: () => frame },
+  }], 0.5);
   if (!result.success) assert.fail(JSON.stringify(result.errors));
+  // A new draw may reuse the sampled arrays while delivery is still pending.
+  frame.surface.mesh.positions[11] = 2;
+  frame.surface.mesh.uvs![6] = 4;
   const prepared = await result.value.prepare();
   if (!prepared.success) assert.fail(JSON.stringify(prepared.errors));
   const delivered = prepared.value.write();
@@ -55,4 +63,67 @@ it("refuses an incomplete layer set or an unacknowledged loss", () => {
   const result = AutoMovieExport.garment({...request,allow:[]},[layer("a")],0);
   assert.ok(!result.success);
   assert.ok(result.errors.some(e=>e.kind==="loss" && e.value==="physics"));
+});
+
+it("reports independent request and layer errors before reading any surface", () => {
+  const coat: IAutoMovieGarmentLayer = layer("coat");
+  let reads: number = 0;
+  const observed: IAutoMovieGarmentLayer = {
+    ...coat,
+    history: {
+      ...coat.history,
+      sample(t: number): IAutoMovieGarmentHistory.IFrame | null {
+        ++reads;
+        return coat.history.sample(t);
+      },
+    },
+  };
+  const invalid: IAutoMovieExportModel = {
+    ...request,
+    limits: { ...request.limits, samples: 0 },
+    required: ["physics"],
+  };
+  for (const layers of [[observed], [observed, observed]]) {
+    const result = AutoMovieExport.garment(invalid, layers, 0);
+    assert.ok(!result.success);
+    assert.equal(reads, 0);
+    assert.ok(result.errors.some((error) => error.kind === "capacity"));
+    assert.ok(result.errors.some((error) => error.kind === "policy"));
+    assert.equal(result.errors.some((error) => error.kind === "binding"), layers.length > 1);
+  }
+});
+
+it("counts color and relief arrays before advancing to another garment", () => {
+  const coat: IAutoMovieGarmentLayer = layer("coat");
+  const frame: IAutoMovieGarmentHistory.IFrame | null = coat.history.sample(0);
+  assert.ok(frame);
+  frame.surface.mesh.colors = Array<number>(18).fill(1);
+  frame.surface.mesh.reliefWeights = Array<number>(6).fill(1);
+  const colored: IAutoMovieGarmentLayer = {
+    ...coat, history: { ...coat.history, sample: () => frame },
+  };
+  const shirt: IAutoMovieGarmentLayer = layer("shirt");
+  // Six vertices with position, normal, UV, RGB and relief, plus six indices.
+  const bytes: number = (6 * 12 + 6) * 8;
+  const result = AutoMovieExport.garment({
+    ...request, limits: { ...request.limits, captureBytes: bytes - 1 },
+  }, [colored, {
+    ...shirt, history: { ...shirt.history, sample: () => assert.fail("over budget") },
+  }], 0);
+  assert.ok(!result.success);
+  assert.ok(result.errors.some((error) => error.kind === "capacity" && error.value === bytes));
+});
+
+it("requires world-space positions after all garment deformation", () => {
+  const coat: IAutoMovieGarmentLayer = layer("coat");
+  const frame: IAutoMovieGarmentHistory.IFrame | null = coat.history.sample(0);
+  assert.ok(frame);
+  frame.surface.mesh.targets = [{
+    name: "fold", indices: [2], positions: [0, 0, 0.01], normals: null,
+  }];
+  const result = AutoMovieExport.garment(request, [{
+    ...coat, history: { ...coat.history, sample: () => frame },
+  }], 0);
+  assert.ok(!result.success);
+  assert.ok(result.errors.some((error) => error.kind === "binding" && error.value === "coat"));
 });

@@ -24,9 +24,9 @@ import { inspectExportSubjects } from "./inspectExportSubjects";
 /** Pin one generation and hand its lifetime to exactly one successful result. */
 export function admitExport(
   props: AutoMovieExport.IProps,
+  errors: IAutoMovieExportError[] = [],
 ): IAutoMovieResult<IAutoMovieExportAdmission, IAutoMovieExportError, IAutoMovieExportReport> {
   const request: IAutoMovieExportRequest = structuredClone(props.request);
-  const errors: IAutoMovieExportError[] = [];
   checkExportRequest(request, errors);
   const policy: IExportPolicy = prepareExportPolicy(request, errors);
   const empty: IAutoMovieExportReport = { request, capture: null, resources: [], outcomes: [] };
@@ -36,7 +36,7 @@ export function admitExport(
     return {
       success: false,
       value: empty,
-      errors: [exportError("revision", "revision", request.revision, "An available generation",
+      errors: errors.length ? errors : [exportError("revision", "revision", request.revision, "An available generation",
         "The provider could not pin the requested data.", "Acquire an immutable source revision.")],
     };
   let held: IAutoMovieExportSource.IGeneration | null = generation;
