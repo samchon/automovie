@@ -7,6 +7,7 @@ import { requireStockArchetype } from "../seeded-parameters/requireStockArchetyp
 import { createBookcaseArchetype } from "../storage-mechanisms/createBookcaseArchetype";
 import { createDrawerUnitArchetype } from "../storage-mechanisms/createDrawerUnitArchetype";
 import { createTableArchetype } from "../table-geometry/createTableArchetype";
+import type { FurnishingResult } from "./FurnishingResult";
 import { ROOM_CLEARANCES } from "./ROOM_CLEARANCES";
 import {
   declareFurnishing,
@@ -34,7 +35,7 @@ import {
 export function createOfficeKit(
   params: AutoMovieArchetypeEnvironmentFurnishing.IOfficeKitParams,
   seed?: number,
-): AutoMovieArchetypeEnvironmentFurnishing.Result {
+): FurnishingResult {
   const draw = (role: string): number | undefined =>
     seed === undefined ? undefined : deriveArchetypeSeed(seed, role);
   const desk: IAutoMovieModel = requireStockArchetype(

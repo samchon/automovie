@@ -5,6 +5,7 @@ import { createBenchArchetype } from "../load-models/createBenchArchetype";
 import { createDumbbellArchetype } from "../load-models/createDumbbellArchetype";
 import { deriveArchetypeSeed } from "../seeded-parameters/deriveArchetypeSeed";
 import { requireStockArchetype } from "../seeded-parameters/requireStockArchetype";
+import type { FurnishingResult } from "./FurnishingResult";
 import {
   declareFurnishing,
   furnishingAisle,
@@ -27,7 +28,7 @@ import {
 export function createGymKit(
   params: AutoMovieArchetypeEnvironmentFurnishing.IGymKitParams,
   seed?: number,
-): AutoMovieArchetypeEnvironmentFurnishing.Result {
+): FurnishingResult {
   const draw = (role: string): number | undefined =>
     seed === undefined ? undefined : deriveArchetypeSeed(seed, role);
   const bench: IAutoMovieModel = requireStockArchetype(

@@ -8,14 +8,12 @@ import type { IAutoMovieEnvironmentModule } from "./IAutoMovieEnvironmentModule"
  * placement.
  */
 export interface IAutoMovieEnvironmentItem {
-  /** Materialize the definition with this occurrence's frame, id and dependencies. */
-  use: (
-    context: IAutoMovieEnvironmentModule.IContext,
-  ) => IAutoMovieEnvironmentModule.IResult;
+  /** States what stands here, drawn from this occurrence's seed. */
+  use: IAutoMovieEnvironmentModule;
 
   /**
    * Position in environment-local metres, or attachment to another item or its
-   * anchor.
+   * anchor. It moves no passage, because its two ends place it.
    */
   at?: IAutoMovieEnvironmentItem.IPlacement;
 

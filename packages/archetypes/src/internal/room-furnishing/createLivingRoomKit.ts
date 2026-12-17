@@ -10,6 +10,8 @@ import { deriveArchetypeSeed } from "../seeded-parameters/deriveArchetypeSeed";
 import { requireStockArchetype } from "../seeded-parameters/requireStockArchetype";
 import { createBookcaseArchetype } from "../storage-mechanisms/createBookcaseArchetype";
 import { createTableArchetype } from "../table-geometry/createTableArchetype";
+import type { FurnishingResult } from "./FurnishingResult";
+import { LIVING_ROOM_TABLE_GAP } from "./LIVING_ROOM_TABLE_GAP";
 import {
   declareFurnishing,
   furnishingSource,
@@ -30,18 +32,16 @@ import {
  * this kit gives a distance between a sofa and a coffee table.
  *
  * @param params The room layout and the sofa-to-table gap.
- * @param defaultGap The gap when `params` states none.
  * @param seed Seeds the models.
  * @returns What stands in the room.
  */
 export function createLivingRoomKit(
   params: AutoMovieArchetypeEnvironmentFurnishing.ILivingRoomKitParams,
-  defaultGap: number,
   seed?: number,
-): AutoMovieArchetypeEnvironmentFurnishing.Result {
+): FurnishingResult {
   const draw = (role: string): number | undefined =>
     seed === undefined ? undefined : deriveArchetypeSeed(seed, role);
-  const gap: number = params.tableGap ?? defaultGap;
+  const gap: number = params.tableGap ?? LIVING_ROOM_TABLE_GAP;
   const sofa: IAutoMovieModel = requireStockArchetype(
     createSeat({ kind: "sofa" }, draw("sofa")),
   );

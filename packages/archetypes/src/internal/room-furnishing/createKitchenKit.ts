@@ -11,6 +11,7 @@ import { deriveArchetypeSeed } from "../seeded-parameters/deriveArchetypeSeed";
 import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchetypeConstruction";
 import { requireStockArchetype } from "../seeded-parameters/requireStockArchetype";
 import { createTableArchetype } from "../table-geometry/createTableArchetype";
+import type { FurnishingResult } from "./FurnishingResult";
 import { ROOM_CLEARANCES } from "./ROOM_CLEARANCES";
 import { declareFurnishing, furnishingSource } from "./declareFurnishing";
 
@@ -33,7 +34,7 @@ import { declareFurnishing, furnishingSource } from "./declareFurnishing";
 export function createKitchenKit(
   params: AutoMovieArchetypeEnvironmentFurnishing.IKitchenKitParams,
   seed?: number,
-): AutoMovieArchetypeEnvironmentFurnishing.Result {
+): FurnishingResult {
   const cooks: number = params.cooks ?? 1;
   if (cooks !== 1 && cooks !== 2)
     return refusedArchetypeConstruction([

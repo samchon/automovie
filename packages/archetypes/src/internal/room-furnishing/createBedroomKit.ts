@@ -9,6 +9,8 @@ import { deriveArchetypeSeed } from "../seeded-parameters/deriveArchetypeSeed";
 import { requireStockArchetype } from "../seeded-parameters/requireStockArchetype";
 import { createDrawerUnitArchetype } from "../storage-mechanisms/createDrawerUnitArchetype";
 import { createHingedCabinetArchetype } from "../storage-mechanisms/createHingedCabinetArchetype";
+import { BEDROOM_CHEST_GAP } from "./BEDROOM_CHEST_GAP";
+import type { FurnishingResult } from "./FurnishingResult";
 import { ROOM_CLEARANCES } from "./ROOM_CLEARANCES";
 import {
   declareFurnishing,
@@ -29,15 +31,13 @@ import {
  * a coarse layout rule, not an accessibility or code compliance claim.
  *
  * @param params The room layout, the bed size and the wardrobe-to-chest gap.
- * @param defaultGap The gap when `params` states none.
  * @param seed Seeds the models.
  * @returns What stands in the room.
  */
 export function createBedroomKit(
   params: AutoMovieArchetypeEnvironmentFurnishing.IBedroomKitParams,
-  defaultGap: number,
   seed?: number,
-): AutoMovieArchetypeEnvironmentFurnishing.Result {
+): FurnishingResult {
   const draw = (role: string): number | undefined =>
     seed === undefined ? undefined : deriveArchetypeSeed(seed, role);
   const bed: IAutoMovieModel = requireStockArchetype(
@@ -55,7 +55,7 @@ export function createBedroomKit(
     depth: ROOM_CLEARANCES.clearFloor.depth,
     width: ROOM_CLEARANCES.clearFloor.width!,
   };
-  const gap: number = params.chestGap ?? defaultGap;
+  const gap: number = params.chestGap ?? BEDROOM_CHEST_GAP;
   return declareFurnishing(
     "bedroomKit",
     params,

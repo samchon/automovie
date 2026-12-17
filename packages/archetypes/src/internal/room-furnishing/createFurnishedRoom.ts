@@ -9,6 +9,7 @@ import type {
 
 import type { AutoMovieArchetypeEnvironmentFurnishing } from "../../environments/AutoMovieArchetypeEnvironmentFurnishing";
 import type { IArchetypeErrorInput } from "../seeded-parameters/IArchetypeErrorInput";
+import type { FurnishingResult } from "./FurnishingResult";
 import {
   declareFurnishing,
   furnishingAisle,
@@ -31,7 +32,7 @@ import {
  */
 export function createFurnishedRoom(
   params: AutoMovieArchetypeEnvironmentFurnishing.IFurnishedRoomParams,
-): AutoMovieArchetypeEnvironmentFurnishing.Result {
+): FurnishingResult {
   const roles: readonly string[] = Object.keys(params.pieces);
   const refusals: Omit<IArchetypeErrorInput, "archetype">[] = [];
   const pieces: IAutoMovieEnvironmentPiece[] = roles.map(

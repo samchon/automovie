@@ -1,7 +1,6 @@
 import type {
   IAutoMovieArchetypeError,
   IAutoMovieEnvironmentArea,
-  IAutoMovieEnvironmentFurnishing,
   IAutoMovieEnvironmentModelSource,
   IAutoMovieEnvironmentPiece,
   IAutoMovieEnvironmentPieceMove,
@@ -10,13 +9,13 @@ import type {
   IAutoMovieFurnishingLayout,
   IAutoMovieFurnishingOverride,
   IAutoMovieModel,
-  IAutoMovieResult,
 } from "@automovie/interface";
 
 import type { IArchetypeErrorInput } from "../seeded-parameters/IArchetypeErrorInput";
 import { createArchetypeError } from "../seeded-parameters/createArchetypeError";
 import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchetypeConstruction";
 import { FURNISH_ROOM_DEFAULT_AISLE } from "./FURNISH_ROOM_DEFAULT_AISLE";
+import type { FurnishingResult } from "./FurnishingResult";
 
 /** The width between groups and at the room's sides that a layout states. */
 export function furnishingAisle(layout: IAutoMovieFurnishingLayout): number {
@@ -83,11 +82,7 @@ export function declareFurnishing(
   pieces: readonly IAutoMovieEnvironmentPiece[],
   rows: readonly IAutoMovieEnvironmentPieceRow[] = [],
   refusals: readonly Omit<IArchetypeErrorInput, "archetype">[] = [],
-): IAutoMovieResult<
-  IAutoMovieEnvironmentFurnishing,
-  IAutoMovieArchetypeError,
-  null
-> {
+): FurnishingResult {
   const { width, depth } = layout.room;
   const aisle: number = furnishingAisle(layout);
   const found: Omit<IArchetypeErrorInput, "archetype">[] = [...refusals];

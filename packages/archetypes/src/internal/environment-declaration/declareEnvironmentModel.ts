@@ -1,0 +1,50 @@
+import type {
+  IAutoMovieArchetypeError,
+  IAutoMovieEnvironmentModel,
+  IAutoMovieEnvironmentObject,
+  IAutoMovieResult,
+  IAutoMovieRigidTransform,
+} from "@automovie/interface";
+
+import { declareRigidFrame } from "./declareRigidFrame";
+
+/**
+ * A supplied model with its anchors, support and prop facts, as an object for the
+ * environment compiler.
+ *
+ * @param input The model and what its author states about it.
+ * @returns The object, or a finding for each scaled anchor.
+ */
+export function declareEnvironmentModel({
+  model,
+  anchors,
+  space,
+  prop,
+}: IAutoMovieEnvironmentModel): IAutoMovieResult<
+  IAutoMovieEnvironmentObject,
+  IAutoMovieArchetypeError,
+  null
+> {
+  const errors: IAutoMovieArchetypeError[] = [];
+  const frames: Record<string, IAutoMovieRigidTransform> = {};
+  for (const [name, frame] of Object.entries(anchors ?? {})) {
+    const rigid: ReturnType<typeof declareRigidFrame> = declareRigidFrame(
+      model.id,
+      `anchors.${name}`,
+      frame,
+    );
+    if (rigid.success) frames[name] = rigid.value;
+    else errors.push(...rigid.errors);
+  }
+  if (errors.length !== 0) return { success: false, value: null, errors };
+  return {
+    success: true,
+    value: {
+      type: "object",
+      model: { type: "compiled", model },
+      ...(anchors === undefined ? {} : { anchors: frames }),
+      ...(space === undefined ? {} : { space }),
+      ...(prop === undefined ? {} : { prop }),
+    },
+  };
+}
