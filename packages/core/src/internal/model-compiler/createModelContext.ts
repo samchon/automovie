@@ -23,8 +23,12 @@ import {
 /**
  * Index a declaration's parts, lines, joints and sites, refusing a repeated id
  * as `mjCModel::CheckRepeat` of MuJoCo `da8449a12f`
- * (`src/user/user_model.cc`) does. The hinges of a bending bar stand among the
- * joints.
+ * (`src/user/user_model.cc`) does within each kind. The hinges of a bending bar
+ * stand among the joints.
+ *
+ * A ball joint is published as a bone and a site as an affordance, so an ox has
+ * both a `head` that turns and a `head` to rope. Any other joint is published
+ * beside the sites and shares no name with them.
  */
 export function createModelContext(
   declaration: IAutoMovieModelDeclaration,
@@ -93,9 +97,17 @@ export function createModelContext(
     ...[...bends.values()].flatMap(hingeModelBend),
   ];
   for (const joint of joints) admit("articulation", contacts, joint.id, joint);
-  for (const site of whole.sites ?? [])
-    admit("site", contacts, site.id, site);
-  for (const frame of frames) admit("site", contacts, frame.id, frame);
+  const balls: ReadonlySet<string> = new Set(
+    joints
+      .filter(({ kind }: IAutoMovieModelJoint): boolean => kind === "ball")
+      .map(({ id }: IAutoMovieModelJoint): string => id),
+  );
+  const sites: Set<string> = new Set();
+  for (const site of [...(whole.sites ?? []), ...frames]) {
+    if (balls.has(site.id) && !sites.has(site.id)) contacts.set(site.id, site);
+    else admit("site", contacts, site.id, site);
+    sites.add(site.id);
+  }
   let physics: IAutoMovieModelPhysics | null = whole.physics;
   if (physics !== null)
     attemptModel({ declaration, errors }, "parameter", "mass", physics, () => {

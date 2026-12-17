@@ -21,12 +21,15 @@ import { readModelPart } from "./readModelPart";
  */
 export function hostModelAnchor(
   context: IModelContext,
-  contacts: Pick<IModelContacts, "carriers" | "groups" | "hosts">,
+  contacts: Pick<
+    IModelContacts,
+    "carriers" | "groups" | "hosts" | "siteHosts"
+  >,
   at: IAutoMovieModelAnchor,
   self: string | null,
   trail: readonly string[] = [],
 ): string | null {
-  const { carriers, groups, hosts } = contacts;
+  const { carriers, groups, hosts, siteHosts } = contacts;
   let carrier: string | null | undefined;
   if (at.part !== null)
     carrier =
@@ -41,7 +44,8 @@ export function hostModelAnchor(
   else if (at.contact !== undefined && !trail.includes(at.contact)) {
     const own: IAutoMovieModelJoint | IAutoMovieModelSite | undefined =
       context.contacts.get(at.contact);
-    if (own === undefined) carrier = hosts.get(at.contact);
+    if (own === undefined)
+      carrier = (siteHosts.has(at.contact) ? siteHosts : hosts).get(at.contact);
     else
       carrier =
         own.rides === undefined

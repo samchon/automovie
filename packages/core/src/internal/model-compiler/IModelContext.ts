@@ -17,7 +17,10 @@ export interface IModelContext {
   /** The parts, then the lines, by id. */
   readonly members: ReadonlyMap<string, IModelMember>;
 
-  /** The joints and sites by id. */
+  /**
+   * What an anchor's `contact` names: the joints and sites by id, and of a ball
+   * joint and a site that share one, the site.
+   */
   readonly contacts: ReadonlyMap<
     string,
     IAutoMovieModelJoint | IAutoMovieModelSite

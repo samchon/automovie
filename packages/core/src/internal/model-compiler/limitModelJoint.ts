@@ -24,7 +24,10 @@ import { readModelAnchor } from "./readModelAnchor";
  */
 export function limitModelJoint(
   context: IModelContext,
-  contacts: Pick<IModelContacts, "carriers" | "groups" | "hosts">,
+  contacts: Pick<
+    IModelContacts,
+    "carriers" | "groups" | "hosts" | "siteHosts"
+  >,
   joint: IAutoMovieModelJointTravel,
   frame: IAutoMovieRigidTransform,
 ): number | undefined {

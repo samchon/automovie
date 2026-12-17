@@ -106,9 +106,11 @@ export function lowerContacts(
   const sites: IAutoMovieSite[] = [];
   const slots: IAutoMovieMotionSlot.ISlot[] = [];
   for (const [affordance, rides] of contacts) {
-    const link: string = known.has(affordance.id)
-      ? affordance.id
-      : (rides ?? root.link);
+    // A site may have the name of a ball joint, which is no affordance.
+    const link: string =
+      known.get(affordance.id)?.kind === affordance.kind
+        ? affordance.id
+        : (rides ?? root.link);
     sites.push({
       id: affordance.id,
       link,

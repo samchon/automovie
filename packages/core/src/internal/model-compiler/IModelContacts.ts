@@ -20,6 +20,12 @@ export interface IModelContacts {
   /** The joint that carries each whole assembly, by the assembly's id. */
   readonly groups: ReadonlyMap<string, string>;
 
-  /** The joint each joint and site rides, or `null` for the model's root. */
+  /** The joint each joint rides, or `null` for the model's root. */
   readonly hosts: ReadonlyMap<string, string | null>;
+
+  /**
+   * The joint each site rides, or `null` for the model's root. A site may have
+   * the name of a ball joint, so it has a table of its own.
+   */
+  readonly siteHosts: ReadonlyMap<string, string | null>;
 }

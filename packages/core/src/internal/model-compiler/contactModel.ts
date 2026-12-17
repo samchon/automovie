@@ -1,7 +1,6 @@
 import type {
   IAutoMovieAffordance,
   IAutoMovieConstraintViolation,
-  IAutoMovieModelAnchor,
   IAutoMovieModelJoint,
   IAutoMovieModelSite,
   IAutoMovieRigidTransform,
@@ -54,6 +53,8 @@ export function contactModel(
   const carriers: Map<string, string> = new Map();
   const groups: Map<string, string> = new Map();
   const hosts: Map<string, string | null> = new Map();
+  const siteHosts: Map<string, string | null> = new Map();
+  const standing = { carriers, groups, hosts, siteHosts };
   const parts: Map<string, string[]> = new Map();
   for (const member of members.values())
     for (const [part, joint] of member.form!.nested?.contacts.carriers ?? [])
@@ -86,33 +87,42 @@ export function contactModel(
     });
 
   for (const member of members.values())
-    for (const [id, host] of member.form!.nested?.contacts.hosts ?? [])
-      hosts.set(
-        `${member.id}/${id}`,
-        host === null ? (groups.get(member.id) ?? null) : `${member.id}/${host}`,
-      );
+    for (const table of ["hosts", "siteHosts"] as const)
+      for (const [id, host] of member.form!.nested?.contacts[table] ?? [])
+        standing[table].set(
+          `${member.id}/${id}`,
+          host === null
+            ? (groups.get(member.id) ?? null)
+            : `${member.id}/${host}`,
+        );
+  const spheres: ReadonlyMap<string, IAutoMovieModelJoint> = new Map(
+    (declaration.joints ?? [])
+      .filter(({ kind }: IAutoMovieModelJoint): boolean => kind === "ball")
+      .map((joint: IAutoMovieModelJoint) => [joint.id, joint]),
+  );
   const balls: IModelBall[] = [];
   const own: IAutoMovieAffordance[] = [];
   for (const joint of declaration.joints ?? [])
     attemptModel(context, "articulation", joint.id, joint.at, (): void => {
-      stand(joint.id, joint.at, joint.rides, joint.id);
+      stand(hosts, joint, joint.id);
       const frame: IAutoMovieRigidTransform = placeModelAnchor(
         context,
         joint.at,
       );
       const carried: string[] = parts.get(joint.id) ?? [];
       if (joint.kind === "ball") {
-        const above: IAutoMovieModelJoint | IAutoMovieModelSite | undefined =
-          context.contacts.get(hosts.get(joint.id) ?? "");
+        const above: IAutoMovieModelJoint | undefined = spheres.get(
+          hosts.get(joint.id) ?? "",
+        );
         balls.push({
           id: joint.id,
           frame,
           joint: createModelBall(
             joint,
             frame.rotation,
-            above?.kind === "ball"
-              ? placeModelAnchor(context, above.at).rotation
-              : null,
+            above === undefined
+              ? null
+              : placeModelAnchor(context, above.at).rotation,
           ),
           parts: carried,
         });
@@ -128,7 +138,7 @@ export function contactModel(
       } = joint;
       const travel: number | undefined = limitModelJoint(
         context,
-        { carriers, groups, hosts },
+        standing,
         joint,
         frame,
       );
@@ -147,7 +157,7 @@ export function contactModel(
   const sites: IAutoMovieAffordance[] = [];
   for (const site of declaration.sites ?? [])
     attemptModel(context, "site", site.id, site.at, (): void => {
-      stand(site.id, site.at, site.rides, null);
+      stand(siteHosts, site, null);
       if (site.to !== undefined)
         readModelAnchor(context, site.to, new Set(), [site.id]);
       const { frame, span }: IModelSitePlace = placeModelSite(context, site);
@@ -181,7 +191,7 @@ export function contactModel(
           ),
   );
   const affordances: IAutoMovieAffordance[] = [...own, ...nested, ...sites];
-  coupleModelJoints(context, { carriers, groups, hosts }, [...own, ...nested]);
+  coupleModelJoints(context, standing, [...own, ...nested]);
   const joints: ReadonlySet<string> = new Set([
     ...spherical,
     ...affordances
@@ -206,28 +216,29 @@ export function contactModel(
       )!;
       joint.parts = [...(joint.parts ?? []), ...ball.parts];
     });
-  for (const affordance of [...own, ...sites]) {
-    const mover: string | null | undefined = articulation(
-      hosts.get(affordance.id),
-    );
-    if (mover !== null && mover !== undefined) affordance.rides = mover;
-  }
+  for (const [table, entries] of [
+    [hosts, own],
+    [siteHosts, sites],
+  ] as const)
+    for (const affordance of entries) {
+      const mover: string | null | undefined = articulation(
+        table.get(affordance.id),
+      );
+      if (mover !== null && mover !== undefined) affordance.rides = mover;
+    }
   if (context.errors.length === 0)
     checkModelReferences(context, affordances, published);
-  return { affordances, balls, carriers, groups, hosts };
+  return { affordances, balls, ...standing };
 
   /** Record what a joint or site rides and check what its anchor names. */
   function stand(
-    id: string,
-    at: IAutoMovieModelAnchor,
-    rides: string | null | undefined,
+    table: Map<string, string | null>,
+    { id, at, rides }: IAutoMovieModelJoint | IAutoMovieModelSite,
     self: string | null,
   ): void {
-    hosts.set(
+    table.set(
       id,
-      rides === undefined
-        ? hostModelAnchor(context, { carriers, groups, hosts }, at, self)
-        : rides,
+      rides === undefined ? hostModelAnchor(context, standing, at, self) : rides,
     );
     // Joints and sites that stand on one another in a circle are refused here.
     readModelAnchor(context, at, new Set(), [id]);

@@ -109,7 +109,7 @@ function describe(
     joints,
     contacts.affordances.map((affordance) => [
       affordance,
-      contacts.hosts.get(affordance.id) ?? undefined,
+      contacts.siteHosts.get(affordance.id) ?? undefined,
     ]),
   );
   const frames: Map<string, IAutoMovieRigidTransform> = new Map(

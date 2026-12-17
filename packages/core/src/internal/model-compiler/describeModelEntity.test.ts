@@ -221,6 +221,46 @@ describe("describeModelEntity", () => {
     );
   });
 
+  it("keeps a site and a ball joint of one name apart, each on its own carrier", () => {
+    const declared = declare();
+    const model = compile({
+      sites: [
+        ...declared.sites!,
+        { id: "hip", kind: "hook", at: { part: "lamp", align: { y: "min" } } },
+        { id: "knee", kind: "hook", at: { part: "shank", align: { y: "max" } } },
+        { id: "tag", kind: "hook", at: { part: null, contact: "hip" } },
+      ],
+    });
+    const bones = new Map(
+      model.entity!.rig.bones.map(({ bone, parent }) => [bone, parent]),
+    );
+    assert.equal(bones.get("hip"), "trunk");
+    assert.equal(bones.get("knee"), "hip");
+    const links = new Map(
+      model.entity!.sites.map(({ id, link }) => [id, link]),
+    );
+    // The site rides the hinge that carries its part, not the ball of its name.
+    assert.equal(links.get("hip"), "shade");
+    assert.equal(links.get("knee"), "knee");
+    // A contact names the site, so the tag stands at the lamp's foot.
+    const rest = pose(model.entity!, {});
+    expectPoint(rest.sites["hip"]!.position, { x: 0, y: 0.15, z: 0.1 });
+    expectPoint(rest.sites["tag"]!.position, rest.sites["hip"]!.position);
+    expectPoint(rest.sites["knee"]!.position, { x: 0, y: 0, z: 0 });
+    expectPoint(rest.links["knee"]!.position, { x: 0, y: 0.4, z: 0 });
+
+    const clash = compileModelDeclaration(
+      declare({
+        sites: [{ id: "shade", kind: "hook", at: { part: "lamp" } }],
+      }),
+    );
+    assert.equal(clash.success, false);
+    assert.deepEqual(
+      clash.success ? [] : clash.errors.map(({ reason }) => reason),
+      ['two entries are named "shade"'],
+    );
+  });
+
   it("keeps the ball joints of a nested model under its id", () => {
     const { entity } = compile({
       parts: [

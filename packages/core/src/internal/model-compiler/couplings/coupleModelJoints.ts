@@ -45,7 +45,10 @@ type Range = readonly [least: number, most: number];
  */
 export function coupleModelJoints(
   context: IModelContext,
-  contacts: Pick<IModelContacts, "carriers" | "groups" | "hosts">,
+  contacts: Pick<
+    IModelContacts,
+    "carriers" | "groups" | "hosts" | "siteHosts"
+  >,
   affordances: readonly IAutoMovieAffordance[],
 ): void {
   const joints: ReadonlyMap<string, IAutoMovieAffordance> = new Map(
