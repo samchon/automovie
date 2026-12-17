@@ -1,8 +1,58 @@
 import { AutoMovieArchetypeGuitar } from "../../music/AutoMovieArchetypeGuitar";
+import { AutoMovieArchetypeSideDrum } from "../../music/AutoMovieArchetypeSideDrum";
+import { AutoMovieArchetypeViolin } from "../../music/AutoMovieArchetypeViolin";
 import type { IArchetypeCase } from "./IArchetypeCase";
 
 /** The instruments played with the hands. */
 export const instrumentCases: Readonly<Record<string, IArchetypeCase>> = {
+  "instrument-violin": {
+    create: () => AutoMovieArchetypeViolin.create({}, 1),
+    promises: [
+      {
+        name: "the violin weighs its mass dimension",
+        read: { type: "mass" },
+        equals: { read: { type: "dimension", id: "mass" } },
+        within: 1e-9,
+      },
+      {
+        name: "an outer string is the scale long, a hair more for its slant",
+        read: { type: "size", site: "string1", of: "length" },
+        least: { read: { type: "dimension", id: "scale" } },
+        most: { read: { type: "dimension", id: "scale" }, times: 1.02 },
+      },
+      {
+        name: "the strings lie across the neck, the first and the fourth apart",
+        read: {
+          type: "distance",
+          from: { site: "string1" },
+          to: { site: "string4" },
+          along: "z",
+        },
+        least: 0.01,
+      },
+    ],
+  },
+  "instrument-side-drum": {
+    create: () => AutoMovieArchetypeSideDrum.create({}, 1),
+    promises: [
+      {
+        name: "the side drum weighs its mass dimension",
+        read: { type: "mass" },
+        equals: { read: { type: "dimension", id: "mass" } },
+        within: 1e-9,
+      },
+      {
+        name: "the batter head's face looks up",
+        read: {
+          type: "angle",
+          from: { site: "head", axis: "y" },
+          to: "y",
+        },
+        equals: 0,
+        within: 1e-6,
+      },
+    ],
+  },
   "instrument-guitar": {
     create: () => AutoMovieArchetypeGuitar.create({}, 1),
     promises: [
