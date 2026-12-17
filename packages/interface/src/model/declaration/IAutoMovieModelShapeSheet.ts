@@ -13,4 +13,10 @@ export interface IAutoMovieModelShapeSheet {
 
   /** Its outline in order round it. */
   outline: readonly IAutoMovieModelOutlinePoint[];
+
+  /**
+   * Outlines of the openings inside it, each in order round it, such as the
+   * middle of a printed ring; none when absent.
+   */
+  holes?: readonly (readonly IAutoMovieModelOutlinePoint[])[];
 }

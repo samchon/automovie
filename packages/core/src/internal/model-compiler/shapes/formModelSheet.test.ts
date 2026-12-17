@@ -9,8 +9,11 @@ import { describe, it } from "vitest";
 import { compileModelDeclaration } from "../compileModelDeclaration";
 import { formModelSheet } from "./formModelSheet";
 
-function sheet(outline: readonly IAutoMovieModelOutlinePoint[]): IAutoMovieMesh {
-  const form = formModelSheet({ type: "sheet", outline });
+function sheet(
+  outline: readonly IAutoMovieModelOutlinePoint[],
+  holes?: readonly (readonly IAutoMovieModelOutlinePoint[])[],
+): IAutoMovieMesh {
+  const form = formModelSheet({ type: "sheet", outline, ...(holes === undefined ? {} : { holes }) });
   assert.equal(form.solids.length, 0);
   return (form.drawn as { mesh: IAutoMovieMesh }).mesh;
 }
@@ -45,6 +48,18 @@ describe("formModelSheet", () => {
       assert.ok(faces.every((area): boolean => area > 0));
       assert.ok(nclose(faces.reduce((sum, area) => sum + area, 0), 12, 1e-12));
     }
+  });
+
+  it("leaves its openings bare, as a printed ring's middle", () => {
+    const square = (half: number): IAutoMovieModelOutlinePoint[] => [
+      { x: -half, y: -half },
+      { x: half, y: -half },
+      { x: half, y: half },
+      { x: -half, y: half },
+    ];
+    const faces: number[] = areas(sheet(square(2), [square(1).reverse()]));
+    assert.ok(faces.every((area): boolean => area > 0));
+    assert.ok(nclose(faces.reduce((sum, area) => sum + area, 0), 16 - 4, 1e-12));
   });
 
   it("paints a sheet as a decal, apart from a solid of its colour", () => {

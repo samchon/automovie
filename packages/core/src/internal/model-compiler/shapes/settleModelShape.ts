@@ -82,7 +82,11 @@ function replace(
         ...(shape.holes && { holes: shape.holes.map(outline) }),
       };
     case "sheet":
-      return { ...shape, outline: outline(shape.outline) };
+      return {
+        ...shape,
+        outline: outline(shape.outline),
+        ...(shape.holes && { holes: shape.holes.map(outline) }),
+      };
     case "net":
       return "outline" in shape
         ? { ...shape, outline: outline(shape.outline) }
