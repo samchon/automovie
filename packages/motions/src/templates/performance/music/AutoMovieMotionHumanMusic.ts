@@ -7,10 +7,8 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import {
-  prepareHumanBowViolin,
-} from "../../../internal/bowed-string-motion/prepareHumanBowViolin";
-import { prepareHumanConduct } from "../../../internal/conducting/prepareHumanConduct";
+import { bowViolinHuman } from "../../../internal/bowed-string-motion/bowViolinHuman";
+import { conductHuman } from "../../../internal/conducting/conductHuman";
 
 /** Conducting and bowed-string action templates. */
 export namespace AutoMovieMotionHumanMusic {
@@ -24,13 +22,11 @@ export namespace AutoMovieMotionHumanMusic {
    * A locked track supplies every beat, leaves a positive opening and times
    * recovery by its final interval. At fixed tempo, opening and recovery each
    * take one beat. The decisive cue `strokeStart` names the first ictus and
-   * `strokeEnd` names the last. Ictuses emit `beat.1` onward.
-   * Recovery returns the tip to entry. Cuts from `strokeEnd` keep the grip.
+   * `strokeEnd` names the last. Ictuses emit `beat.1` onward. Cuts from
+   * `strokeEnd` keep the grip.
    *
    * @param context The held baton with its `tip` site, meter and music cues.
-   * @returns The figure, with the first ictus decisive, or its preparation
-   *   findings for an unavailable grip or tip,
-   *   a nonpositive opening, an invalid clock, or an unreachable trace key.
+   * @returns The prepared action or the compiler's findings.
    * @mechanics delegated
    */
   export function conduct(
@@ -40,7 +36,7 @@ export namespace AutoMovieMotionHumanMusic {
     IAutoMovieMotionError,
     IAutoMovieMotionHumanPrepared | null
   > {
-    return prepareHumanConduct(context);
+    return conductHuman(context);
   }
 
   /**
@@ -57,10 +53,7 @@ export namespace AutoMovieMotionHumanMusic {
    *
    * @param context The entered grip, fixed violin, selected outer string
    *   and stroke direction and duration.
-   * @returns The prepared reach, stroke and lift or the available prefix and its findings.
-   * Reports the wrong grip, a missing
-   *   fixture, string or hair site, degenerate lengths, a nonpositive
-   *   stroke or arm goals the performer cannot reach.
+   * @returns The prepared action or the compiler's findings.
    * @see https://doi.org/10.3813/AAA.918314
    * @mechanics delegated
    */
@@ -71,6 +64,6 @@ export namespace AutoMovieMotionHumanMusic {
     IAutoMovieMotionError,
     IAutoMovieMotionHumanPrepared | null
   > {
-    return prepareHumanBowViolin(context);
+    return bowViolinHuman(context);
   }
 }

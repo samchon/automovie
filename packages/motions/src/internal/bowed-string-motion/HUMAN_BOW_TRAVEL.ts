@@ -1,12 +1,13 @@
-import type { IAutoMovieMotionHumanBowViolinParams } from "@automovie/interface";
-
-import { AutoMovieMotionHumanInstrumentStroke } from "../../primitives/human/authoring";
+import type {
+  IAutoMovieMotionHumanBowViolinParams,
+  IAutoMovieMotionHumanInstrumentStroke,
+} from "@automovie/interface";
 
 /** Provisional frog-to-tip shares for both stroke directions. */
 export const HUMAN_BOW_TRAVEL: Readonly<
   Record<
     NonNullable<IAutoMovieMotionHumanBowViolinParams["direction"]>,
-    AutoMovieMotionHumanInstrumentStroke.IBowHair["travel"]
+    IAutoMovieMotionHumanInstrumentStroke.IBowHair["travel"]
   >
 > = {
   down: [0.18, 0.42],
