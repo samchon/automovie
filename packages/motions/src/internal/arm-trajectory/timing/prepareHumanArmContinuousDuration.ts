@@ -36,17 +36,21 @@ export function prepareHumanArmContinuousDuration(
           boundary(index),
           duration,
         );
-        let ratio = 0;
+        // An earlier interval's peak prunes this one only up to unity
+        // when the caller also needs every offending interval.
+        let ratio = exceeded === undefined ? stretch : Math.min(1, stretch);
         for (const [axis, values] of coefficients.entries()) {
           const rate = HUMAN_ARM_COORDINATE_RATES[axis]!;
           const acceleration = HUMAN_ARM_COORDINATE_ACCELERATIONS[axis]!;
           if (rate === Infinity && acceleration === Infinity) continue;
           const velocity = derivative(values);
           const change = derivative(velocity);
+          const velocityScale = duration * rate;
+          const accelerationScale = duration * duration * acceleration;
           ratio = Math.max(
             ratio,
-            peak(velocity, change) / (duration * rate),
-            Math.sqrt(peak(change, derivative(change)) / (duration * duration * acceleration)),
+            peak(velocity, ratio * velocityScale, change) / velocityScale,
+            Math.sqrt(peak(change, ratio * ratio * accelerationScale) / accelerationScale),
           );
         }
         if (ratio > 1) exceeded?.(index - 1);
@@ -61,12 +65,34 @@ function derivative(coefficients: readonly number[]): number[] {
   return coefficients.slice(1).map((value, index) => (index + 1) * value);
 }
 
-/** A polynomial's absolute peak lies at an endpoint or a stationary point. */
-function peak(values: readonly number[], slope: readonly number[]): number {
-  if (values.every((value) => value === 0)) return 0;
-  return Math.max(...[0, ...AutoMovieCoreMath.polynomialUnitRoots(slope), 1].map(
-    (at: number): number => Math.abs(values.reduceRight(
+/** Return the derivative's peak or zero if it cannot affect the result. */
+function peak(
+  values: readonly number[],
+  bound: number,
+  slope?: readonly number[],
+): number {
+  const a = values[0]!;
+  const b = values[1]!;
+  const c = values[2]!;
+  const d = values[3]!;
+  const e = values[4] ?? 0;
+  const norm = Math.abs(a) + Math.abs(b) + Math.abs(c) + Math.abs(d) + Math.abs(e);
+  if (norm === 0) return 0;
+  // In the Bernstein basis a derivative stays in the convex hull of
+  // its controls. Skip root isolation only if that whole hull cannot
+  // increase the dilation already required. For a cubic or quartic
+  // cover rounding in the change of basis and Horner evaluation.
+  const ends = Math.max(Math.abs(a), Math.abs(a + (b + (c + (d + e)))));
+  const inside = values.length === 5
+    ? Math.max(Math.abs(a + b / 4), Math.abs(a + b / 2 + c / 6), Math.abs(a + 3 * b / 4 + c / 2 + d / 4))
+    : Math.max(Math.abs(a + b / 3), Math.abs(a + 2 * b / 3 + c / 3));
+  // Fewer than eight rounded operations each for a control and for
+  // Horner. An uncertain comparison falls through to the root solver.
+  if (Math.max(inside, ends) + 16 * Number.EPSILON * norm < bound) return 0;
+  let result = ends;
+  for (const at of AutoMovieCoreMath.polynomialUnitRoots(slope ?? derivative(values)))
+    result = Math.max(result, Math.abs(values.reduceRight(
       (out: number, value: number): number => at * out + value, 0,
-    )),
-  ));
+    )));
+  return result;
 }

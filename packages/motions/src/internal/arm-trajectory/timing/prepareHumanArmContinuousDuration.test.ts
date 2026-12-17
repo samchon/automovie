@@ -32,3 +32,27 @@ test("measures a continuous duration through changes in the authored clock", () 
     assert.ok(outward > required && outward - required < 1e-12);
   }
 });
+
+test("reports a smaller violation after a faster segment without flagging the hold", () => {
+  const times = [0, 0.1, 0.2, 0.4, 1.4];
+  const points = [[0], [45], [45], [0], [0]];
+  const duration = prepareHumanArmContinuousDuration({
+    n: times.length,
+    open: false,
+    times,
+    free: [[0]],
+    bounds: [[[0, 45]]],
+    rest: [[0]],
+    back: [[0]],
+  });
+  const exceeded: number[] = [];
+  const minimum = duration([points], (index) => exceeded.push(index));
+  assert.deepEqual(exceeded, [0, 2]);
+  assert.equal(duration([points]), minimum);
+  // The two stops on the plateau isolate two rest-to-rest quintics.
+  const fastest = (1.875 * 45) / (0.1 * HUMAN_ARM_COORDINATE_RATES[0]!);
+  const hardest = Math.sqrt(
+    ((10 / Math.sqrt(3)) * 45) / (0.1 * 0.1 * HUMAN_ARM_COORDINATE_ACCELERATIONS[0]!),
+  );
+  assert.ok(Math.abs(minimum - 1.4 * Math.max(fastest, hardest)) < 1e-12);
+});
