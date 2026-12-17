@@ -1,4 +1,5 @@
 import type { IAutoMovieMotionAckermannVehicleBinding } from "./IAutoMovieMotionAckermannVehicleBinding";
+import type { IAutoMovieMotionAgendaRoutesBinding } from "./IAutoMovieMotionAgendaRoutesBinding";
 import type { IAutoMovieMotionDraftCartBinding } from "./IAutoMovieMotionDraftCartBinding";
 import type { IAutoMovieMotionFlightBounceBinding } from "./IAutoMovieMotionFlightBounceBinding";
 import type { IAutoMovieMotionFlightLaunchBinding } from "./IAutoMovieMotionFlightLaunchBinding";
@@ -18,6 +19,7 @@ import type { IAutoMovieMotionMovementBinding } from "./movement/IAutoMovieMotio
 export type IAutoMovieMotionBinding =
   | IAutoMovieMotionPlacementInput
   | IAutoMovieMotionAckermannVehicleBinding
+  | IAutoMovieMotionAgendaRoutesBinding
   | IAutoMovieMotionVehicleCourseBinding
   | IAutoMovieMotionDraftCartBinding
   | IAutoMovieMotionFlightBounceBinding

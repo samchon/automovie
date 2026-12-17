@@ -6,10 +6,10 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import type { AutoMovieMotionHumanAgenda } from "../../primitives/human/authoring/group/AutoMovieMotionHumanAgenda";
+import { toHumanMotionError } from "../human-refusal-diagnostics/toHumanMotionError";
+import type { IAgendaLeg } from "./IAgendaLeg";
 import type { IAgendaSimulation } from "./IAgendaSimulation";
 import { admitAgenda } from "./admitAgenda";
-import { toHumanMotionError } from "../human-refusal-diagnostics/toHumanMotionError";
 import { createAgendaSimulation } from "./createAgendaSimulation";
 
 /** Request priority of a station's own closing: served before any actor. */
@@ -43,9 +43,9 @@ const ACTOR: number = 1;
  * or kept by an actor whose carry failed. Its actor's later jobs fail after it.
  */
 export function planAgenda(
-  props: AutoMovieMotionHumanAgenda.IProps,
+  agenda: IAutoMovieMotionAgenda,
+  leg: IAgendaLeg,
 ): IAutoMovieResult<IAutoMovieMotionAgendaPlan, IAutoMovieMotionError, null> {
-  const { agenda, leg }: AutoMovieMotionHumanAgenda.IProps = props;
   const errors: IAutoMovieMotionError[] = admitAgenda(agenda);
   if (errors.length !== 0) return { success: false, value: null, errors };
 
@@ -164,7 +164,7 @@ export function planAgenda(
         if (to === place) return true;
         ++counts.legs;
         const at: number = sim.now();
-        const walked: IAutoMovieResult<number, IAutoMovieError, null> = leg(place, to, at);
+        const walked: IAutoMovieResult<number, IAutoMovieError, null> = leg(actor.subject, place, to, at);
         const errors: readonly IAutoMovieError[] | null = !walked.success
           ? walked.errors
           : Number.isFinite(walked.value) && walked.value >= 0

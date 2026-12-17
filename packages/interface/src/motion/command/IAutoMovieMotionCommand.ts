@@ -1,3 +1,4 @@
+import type { IAutoMovieMotionAgendaCommand } from "./IAutoMovieMotionAgendaCommand";
 import type { IAutoMovieMotionCall } from "./IAutoMovieMotionCall";
 import type { IAutoMovieMotionCapture } from "./IAutoMovieMotionCapture";
 import type { IAutoMovieMotionCheck } from "./IAutoMovieMotionCheck";
@@ -18,6 +19,7 @@ import type { IAutoMovieMotionSolve } from "./IAutoMovieMotionSolve";
 /** An ordered operation in a reusable motion definition. */
 export type IAutoMovieMotionCommand =
   | IAutoMovieMotionClockCommand
+  | IAutoMovieMotionAgendaCommand
   | IAutoMovieMotionCall
   | IAutoMovieMotionCapture
   | IAutoMovieMotionComposeFrame

@@ -2,6 +2,8 @@ export type * from "./movement";
 export type * from "./IAutoMovieMotionAckermannDrive";
 export type * from "./IAutoMovieMotionAckermannDriveOutput";
 export type * from "./IAutoMovieMotionAckermannVehicleBinding";
+export type * from "./IAutoMovieMotionAgendaCommand";
+export type * from "./IAutoMovieMotionAgendaRoutesBinding";
 export type * from "./IAutoMovieMotionAnimalDraftLaw";
 export type * from "./IAutoMovieMotionAnimalDraftOutput";
 export type * from "./IAutoMovieMotionArgument";

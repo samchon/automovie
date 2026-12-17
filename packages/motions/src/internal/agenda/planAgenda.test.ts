@@ -7,10 +7,10 @@ import type {
 } from "@automovie/interface";
 import { describe, test } from "vitest";
 
-import { AutoMovieMotionHumanAgenda } from "../../primitives/human/authoring/group/AutoMovieMotionHumanAgenda";
 import { toHumanMotionError } from "../human-refusal-diagnostics/toHumanMotionError";
+import { planAgenda } from "./planAgenda";
 
-describe("AutoMovieMotionHumanAgenda.plan", (): void => {
+describe("planAgenda", (): void => {
   /** No walk reaches the back room. */
   const BLOCKED: IAutoMovieError = toHumanMotionError({
     kind: "parameter", axis: "to", value: "back", reason: "no route", fix: "open a door",
@@ -18,6 +18,7 @@ describe("AutoMovieMotionHumanAgenda.plan", (): void => {
 
   /** Every walk takes two seconds, except into the back room. */
   function leg(
+    _subject: string,
     _from: string,
     to: string,
   ): IAutoMovieResult<number, IAutoMovieError, null> {
@@ -39,10 +40,7 @@ describe("AutoMovieMotionHumanAgenda.plan", (): void => {
   ];
 
   function plan(actors: IAutoMovieMotionAgenda.IActor[]): IAutoMovieMotionAgendaPlan {
-    const result = AutoMovieMotionHumanAgenda.plan({
-      agenda: { stations: STATIONS, actors, objects: { tray: "counter" } },
-      leg,
-    });
+    const result = planAgenda({ stations: STATIONS, actors, objects: { tray: "counter" } }, leg);
     assert.ok(result.success, JSON.stringify(result));
     return result.value;
   }
@@ -98,10 +96,10 @@ describe("AutoMovieMotionHumanAgenda.plan", (): void => {
   });
 
   test("refuses a walk the leg reader times as negative, as data", (): void => {
-    const value = AutoMovieMotionHumanAgenda.plan({
-      agenda: { stations: STATIONS, actors: [B], objects: {} },
-      leg: (): IAutoMovieResult<number, IAutoMovieError, null> => ({ success: true, value: -1 }),
-    });
+    const value = planAgenda(
+      { stations: STATIONS, actors: [B], objects: {} },
+      (): IAutoMovieResult<number, IAutoMovieError, null> => ({ success: true, value: -1 }),
+    );
     assert.ok(value.success);
     const job = value.value.actors[0]!.jobs[0]!;
     assert.ok(job.status === "failed" && job.cause.kind === "unreachable");
@@ -195,8 +193,8 @@ describe("AutoMovieMotionHumanAgenda.plan", (): void => {
   });
 
   test("refuses an unbounded loop, an unknown station and opening hours out of order", (): void => {
-    const result = AutoMovieMotionHumanAgenda.plan({
-      agenda: {
+    const result = planAgenda(
+      {
         stations: [{ id: "counter", capacity: 1, open: [{ start: 5, end: 9 }, { start: 0, end: 3 }] }],
         objects: {},
         actors: [{
@@ -208,7 +206,7 @@ describe("AutoMovieMotionHumanAgenda.plan", (): void => {
         }],
       },
       leg,
-    });
+    );
     assert.equal(result.success, false);
     assert.deepEqual(
       result.success ? [] : result.errors.map(({ path }) => path),
