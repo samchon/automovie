@@ -9,14 +9,14 @@
 export function inspectHumanMargin(
   start: number,
   end: number,
-  margin: (time: number) => number,
+  margin: (time: number, radius: number) => number,
   travel: (a: number, b: number) => number,
   resolution: number,
 ): IInspection | undefined {
-  const left: number = margin(start);
+  const left: number = margin(start, end - start);
   if (!(left >= 0)) return witness(start, left);
   if (start === end) return undefined;
-  const right: number = margin(end);
+  const right: number = margin(end, end - start);
   if (!(right >= 0)) return witness(end, right);
   const pending: IInterval[] = [{ start, end, left, right }];
   let uncertain: IInspection | undefined;
@@ -29,7 +29,7 @@ export function inspectHumanMargin(
       uncertain ??= { time: span.start, margin: span.left, uncertain: true };
       continue;
     }
-    const middle: number = margin(time);
+    const middle: number = margin(time, Math.max(time - span.start, span.end - time));
     if (!(middle >= 0)) return witness(time, middle);
     if (bound <= resolution) {
       uncertain ??= { time, margin: middle, uncertain: true };

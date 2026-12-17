@@ -14,8 +14,11 @@ import type {
 import type { IHumanBodyFitExterior } from "../../body-fit/exterior/IHumanBodyFitExterior";
 import type { IHumanFitExteriorPair } from "../../body-fit/exterior/IHumanFitExteriorPair";
 import type { IHumanFitPairsPair } from "../../body-fit/pairs/IHumanFitPairsPair";
+import { NEAR } from "../../body-fit/prepare-human-body-fit-fit/NEAR";
 import { preparePose } from "../../collider-audit/auto-movie-motion-human-audit-tangle/preparePose";
+import { prepareWithin } from "../../collider-audit/auto-movie-motion-human-audit-tangle-margin/prepareWithin";
 import type { IHumanFitPairsCapsule } from "../../collider-distance/IHumanFitPairsCapsule";
+import { prepareHumanColliderPlacement } from "../../collider-placement/prepareHumanColliderPlacement";
 import type { ISupportStationClearance } from "../../stationing/ISupportStationClearance";
 import type { ISupportStationIntersection } from "../../stationing/ISupportStationIntersection";
 
@@ -38,9 +41,42 @@ export function prepareVaultClearance(
   exterior: IHumanBodyFitExterior,
 ): ISupportStationClearance {
   const tangle: ReturnType<typeof preparePose> = preparePose(body);
+  const within = prepareWithin(body.tangle, []);
+  const place = prepareHumanColliderPlacement(body);
+  const parts = body.tangle.parts;
   return {
     exterior,
     pairs: prepareVaultLegPairs(body),
+    room(speed, maximum, error) {
+      const { SELF, RIGID } = AutoMovieCoreFilmTolerance;
+      const since = new Float64Array(parts.length * parts.length);
+      const available = new Float64Array(since.length);
+      const rates = parts.map(({ bone }) => speed(bone));
+      let outside: number = 0;
+      let last: number = 0;
+      return (time, radius, read): number => {
+        // Reuse a pair's lower bound while it covers both children. Never
+        // share these intervals between polynomials with different speeds.
+        if (outside - Math.abs(last - time) <= radius) {
+          last = time;
+          outside = (NEAR + RIGID - error) / maximum;
+          for (const { bone, contact } of exterior.read(read()))
+            outside = Math.min(outside, (RIGID + contact.distance - error) / speed(bone));
+        }
+        let least: number = Math.min(radius, outside - Math.abs(last - time));
+        if (least < 0) return least;
+        for (const { index, depth, apart, base } of within(
+          place(read()), [], (i: number): boolean => available[i]! - Math.abs(since[i]! - time) <= least,
+        )) {
+          const relative: number = rates[Math.floor(index / parts.length)]! + rates[index % parts.length]!;
+          const bound: number = (SELF + (apart ? base : -depth) - error) / relative;
+          since[index] = time;
+          available[index] = bound;
+          least = Math.min(least, bound);
+        }
+        return least;
+      };
+    },
     intersection(pose: IAutoMoviePose, refine = false): ISupportStationIntersection | undefined {
       const bones: IAutoMovieResolvedBones = body.poseResolution.resolveMap(pose);
       let deepest: ISupportStationIntersection | undefined;
