@@ -1,5 +1,6 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
+import { sumDoubledArea } from "../planar-area/sumDoubledArea";
 import { segmentShare } from "../segment-geometry/segmentShare";
 import type { IEdge } from "./IEdge";
 
@@ -13,8 +14,6 @@ export function supportPrepareMargin(
   polygon: readonly IAutoMovieVector3[],
 ): (point: IAutoMovieVector3) => number {
   if (polygon.length === 0) return (): number => -Infinity;
-  const origin: IAutoMovieVector3 = polygon[0]!;
-  let area: number = 0;
   const edges: IEdge[] = [];
   for (let i: number = 0; i < polygon.length; ++i) {
     const a: IAutoMovieVector3 = polygon[i]!;
@@ -22,11 +21,9 @@ export function supportPrepareMargin(
     const ex: number = b.x - a.x;
     const ez: number = b.z - a.z;
     const span: number = ex * ex + ez * ez;
-    // Translate the shoelace sum to the first vertex before multiplying.
-    area += (a.x - origin.x) * ez - (a.z - origin.z) * ex;
     edges.push({ x: a.x, z: a.z, ex, ez, span, length: Math.sqrt(span) });
   }
-  const side: number = Math.sign(area);
+  const side: number = Math.sign(sumDoubledArea(polygon, "x", "z"));
   return (point: IAutoMovieVector3): number => {
     if (side !== 0) {
       let nearest: number = Infinity;

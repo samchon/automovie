@@ -15,6 +15,7 @@ import type { AutoMovieCorePhysicsFaceContactTypes } from "../../../physics/cont
 import { powBinary64 } from "../../binary64/binary64Operations";
 import { readPhysicalShapeHull } from "../../convex-hull/physical-hull/readPhysicalShapeHull";
 import { bracketedBisection } from "../../numeric-search/bracketedSearch/bracketedBisection";
+import { sumDoubledArea } from "../../planar-area/sumDoubledArea";
 import { clipPlanarPolygonEdge } from "../../planar-region/clipPlanarPolygonEdge";
 import { inverse as inverseQuaternion } from "../../rotation/quaternion/inverse";
 import { multiply as multiplyQuaternion } from "../../rotation/quaternion/multiply";
@@ -232,12 +233,7 @@ function partition(
 
 /** Read nonzero polygon edges, oriented toward the interior. */
 function polygon(outline: readonly IAutoMovieVector3[]): ISide[] {
-  let twice: number = 0;
-  for (let i: number = 0; i < outline.length; ++i) {
-    const a: IAutoMovieVector3 = outline[i]!;
-    const b: IAutoMovieVector3 = outline[(i + 1) % outline.length]!;
-    twice += a.x * b.z - a.z * b.x;
-  }
+  const twice: number = sumDoubledArea(outline, "x", "z");
   if (twice === 0) return [];
   const sign: number = Math.sign(twice);
   const result: ISide[] = [];

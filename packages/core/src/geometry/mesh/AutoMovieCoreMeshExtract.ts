@@ -16,6 +16,8 @@ import type {
 } from "@automovie/interface";
 
 import { cubicHermiteBasis } from "../../internal/interpolation/interpolation/cubicHermiteBasis";
+import { measureTuplePlanarArea } from "../../internal/planar-area/measureTuplePlanarArea";
+import { pointInTupleRing } from "../../internal/planar-intersection/pointInTupleRing";
 import { AutoMovieCoreNaturalSpline } from "../curve/AutoMovieCoreNaturalSpline";
 import { AutoMovieCoreSolidVector } from "../solid/AutoMovieCoreSolidVector";
 
@@ -982,7 +984,7 @@ export namespace AutoMovieCoreMeshExtract {
           points: [number, number][],
         ): { points: [number, number][]; area: number } => ({
           points,
-          area: Math.abs(shoelace(points)),
+          area: Math.abs(measureTuplePlanarArea(points)),
         }),
       );
     loops.sort(
@@ -996,45 +998,12 @@ export namespace AutoMovieCoreMeshExtract {
         if (
           m !== k &&
           loops[m]!.area >= loops[k]!.area &&
-          contains(loops[m]!.points, probe)
+          pointInTupleRing(loops[m]!.points, probe[0], probe[1])
         )
           inside = true;
       if (!inside) outer.push({ points: loops[k]!.points, closed: true });
     }
     return { outer, gaps, unclosed: open.length };
-  }
-
-  /** Measure a closed polygon's signed area, positive counter-clockwise. */
-  function shoelace(points: readonly (readonly [number, number])[]): number {
-    let out: number = 0;
-    for (let i: number = 0; i < points.length; ++i) {
-      const p: readonly [number, number] = points[i]!;
-      const q: readonly [number, number] = points[(i + 1) % points.length]!;
-      out += (p[0] * q[1] - q[0] * p[1]) / 2;
-    }
-    return out;
-  }
-
-  /** Test even-odd point-in-polygon by a ray along +x. */
-  function contains(
-    polygon: readonly (readonly [number, number])[],
-    p: readonly [number, number],
-  ): boolean {
-    let inside: boolean = false;
-    for (
-      let i: number = 0, j: number = polygon.length - 1;
-      i < polygon.length;
-      j = i++
-    ) {
-      const a: readonly [number, number] = polygon[i]!;
-      const b: readonly [number, number] = polygon[j]!;
-      if (
-        a[1] > p[1] !== b[1] > p[1] &&
-        p[0] < ((b[0] - a[0]) * (p[1] - a[1])) / (b[1] - a[1]) + a[0]
-      )
-        inside = !inside;
-    }
-    return inside;
   }
 
   /** A loop on the unit clock: knot clocks from 0, points, unit tangents. */
@@ -1062,7 +1031,7 @@ export namespace AutoMovieCoreMeshExtract {
       }),
     );
     if (
-      shoelace(
+      measureTuplePlanarArea(
         knots.map(
           (x: { point: [number, number] }): [number, number] => x.point,
         ),

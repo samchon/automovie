@@ -1,5 +1,6 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
+import { planarCentroid } from "../planar-area/planarCentroid";
 import type { IContactPatchRadiusFlat } from "./IContactPatchRadiusFlat";
 import { convexContactPatchRadiusHull } from "./convexContactPatchRadiusHull";
 import { fanContactPatchRadius } from "./fanContactPatchRadius";
@@ -57,21 +58,14 @@ export function physicalContactPatchRadius(
   if (hullLen === 2)
     return Math.hypot(hull[1]!.u - hull[0]!.u, hull[1]!.v - hull[0]!.v) / 4;
 
-  // The hull's area and area centroid (the shoelace formula), its corners
-  // counterclockwise.
-  let area: number = 0;
-  let cu: number = 0;
-  let cv: number = 0;
-  for (let i: number = 0; i < hullLen; i++) {
-    const p: IContactPatchRadiusFlat = hull[i]!;
-    const q: IContactPatchRadiusFlat = hull[i + 1 < hullLen ? i + 1 : 0]!;
-    const cross: number = p.u * q.v - q.u * p.v;
-    area += cross / 2;
-    cu += ((p.u + q.u) * cross) / 6;
-    cv += ((p.v + q.v) * cross) / 6;
-  }
-  cu /= area;
-  cv /= area;
+  // The hull's corners run counterclockwise, so its area is positive.
+  const [cu, cv, doubled]: [number, number, number] = planarCentroid(
+    hull,
+    "u",
+    "v",
+    0,
+  );
+  const area: number = doubled / 2;
 
   let moment: number = 0;
   for (let i: number = 0; i < hullLen; i++) {

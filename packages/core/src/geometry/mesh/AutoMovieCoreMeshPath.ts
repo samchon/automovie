@@ -7,6 +7,8 @@ import type {
   IAutoMovieMillimeterMesh,
 } from "@automovie/interface";
 
+import { measureTuplePlanarArea } from "../../internal/planar-area/measureTuplePlanarArea";
+import { pointInTupleRing } from "../../internal/planar-intersection/pointInTupleRing";
 import { AutoMovieCoreSolidVector } from "../solid/AutoMovieCoreSolidVector";
 import { AutoMovieCoreMeshExtract } from "./AutoMovieCoreMeshExtract";
 
@@ -66,7 +68,8 @@ export namespace AutoMovieCoreMeshPath {
             bridge,
           )[0]!;
         const held: IAutoMovieMeshSectionChain | undefined = cut.outer.find(
-          (l: IAutoMovieMeshSectionChain): boolean => contains(l.points, 0, 0),
+          (l: IAutoMovieMeshSectionChain): boolean =>
+            pointInTupleRing(l.points, 0, 0),
         );
         if (held === undefined)
           return {
@@ -280,13 +283,7 @@ export namespace AutoMovieCoreMeshPath {
     IAutoMovieMeshPath.IPiece,
   ] {
     const N: number = loop.length;
-    let area: number = 0;
-    for (let i: number = 0; i < N; ++i) {
-      const p: readonly [number, number] = loop[i]!;
-      const q: readonly [number, number] = loop[(i + 1) % N]!;
-      area += p[0] * q[1] - q[0] * p[1];
-    }
-    const step: number = area > 0 ? 1 : N - 1;
+    const step: number = measureTuplePlanarArea(loop) > 0 ? 1 : N - 1;
     const lines: AutoMovieVector2Tuple[] = [
       [0, 1],
       [-1, 0],
@@ -514,13 +511,7 @@ export namespace AutoMovieCoreMeshPath {
     function h(i: number): number {
       return loop[i]![0] * d[0] + loop[i]![1] * d[1];
     }
-    let area: number = 0;
-    for (let i: number = 0; i < N; ++i) {
-      const p: readonly [number, number] = loop[i]!;
-      const q: readonly [number, number] = loop[(i + 1) % N]!;
-      area += p[0] * q[1] - q[0] * p[1];
-    }
-    const winding: number = area > 0 ? 1 : -1;
+    const winding: number = measureTuplePlanarArea(loop) > 0 ? 1 : -1;
     let start: number = 0;
     for (let i: number = 1; i < N; ++i) if (h(i) > h(start)) start = i;
     const turns: IFeaturesTurn[] = [{ index: start, kind: "crest" }];
@@ -591,26 +582,6 @@ export namespace AutoMovieCoreMeshPath {
         best = { t, index: i };
     });
     return best;
-  }
-
-  /** Test even-odd point in polygon. */
-  function contains(
-    poly: readonly (readonly [number, number])[],
-    x: number,
-    y: number,
-  ): boolean {
-    let c: boolean = false;
-    for (
-      let i: number = 0, j: number = poly.length - 1;
-      i < poly.length;
-      j = i++
-    ) {
-      const [xi, yi] = poly[i]!;
-      const [xj, yj] = poly[j]!;
-      if (yi > y !== yj > y && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi)
-        c = !c;
-    }
-    return c;
   }
 
   /** A shoulder crossing's share and segment index. */

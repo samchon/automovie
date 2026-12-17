@@ -3,6 +3,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { edgeCrossesRay } from "../planar-intersection/edgeCrossesRay";
 import { prepareClosestPointOnSegmentXZ } from "../segment-geometry/segmentDistanceOperations/prepareClosestPointOnSegmentXZ";
 import type { ISurfaceFootprintEdge } from "./ISurfaceFootprintEdge";
 import { SURFACE_EDGE_TOLERANCE } from "./SURFACE_EDGE_TOLERANCE";
@@ -37,8 +38,6 @@ export function prepareSurfaceContainsPoint(
         ),
         current,
         prior,
-        deltaX: prior.x - current.x,
-        deltaZ: prior.z - current.z,
       };
     },
   );
@@ -52,10 +51,9 @@ export function prepareSurfaceContainsPoint(
         return true;
     }
     let inside: boolean = false;
-    for (const { current, prior, deltaX, deltaZ } of edges)
+    for (const { current, prior } of edges)
       if (
-        current.z > point.z !== prior.z > point.z &&
-        point.x < (deltaX * (point.z - current.z)) / deltaZ + current.x
+        edgeCrossesRay(prior.x, prior.z, current.x, current.z, point.x, point.z)
       )
         inside = !inside;
     return inside;

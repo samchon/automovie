@@ -3,8 +3,8 @@
 // (computeConvexPolygon2DArea, lineOfSightStartIndex, lineOfSightEndIndex,
 // canObserverSeeEdge, isPoint2DInsideConvexPolygon2D, signed distance and
 // orthogonal projection), and ConvexPolygon2D.scale.
+import { measurePlanarArea } from "../../internal/planar-area/measurePlanarArea";
 import { PLANAR_POLYGON_EPSILON } from "../../internal/planar-polygon/PLANAR_POLYGON_EPSILON";
-import { planarPolygonArea } from "../../internal/planar-polygon/planarPolygonArea";
 import { planarPolygonCentroid } from "../../internal/planar-polygon/planarPolygonCentroid";
 import { planarPolygonHull } from "../../internal/planar-polygon/planarPolygonHull";
 import { planarPolygonRows } from "../../internal/planar-polygon/planarPolygonRows";
@@ -98,7 +98,7 @@ export namespace AutoMovieCorePhysicalPlanarPolygon {
    * @returns The area.
    */
   export function area(polygon: readonly IPoint[]): number {
-    return planarPolygonArea(polygon);
+    return Math.abs(measurePlanarArea(polygon));
   }
 
   /**

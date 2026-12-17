@@ -1,7 +1,7 @@
 import type { AutoMovieCorePhysicalPlanarPolygon } from "../../physics/collision/AutoMovieCorePhysicalPlanarPolygon";
 import type { AutoMovieCorePhysicalIcpPlannerCmps } from "../../physics/solver/AutoMovieCorePhysicalIcpPlannerCmps";
 import type { AutoMovieCorePhysicalIcpPlannerTools } from "../../physics/solver/AutoMovieCorePhysicalIcpPlannerTools";
-import { planarPolygonArea } from "../planar-polygon/planarPolygonArea";
+import { measurePlanarArea } from "../planar-area/measurePlanarArea";
 import { planarPolygonHull } from "../planar-polygon/planarPolygonHull";
 import { preparePlanarPolygonLocal } from "../planar-polygon/preparePlanarPolygonLocal";
 import { preparePlanarPolygonWorld } from "../planar-polygon/preparePlanarPolygonWorld";
@@ -30,7 +30,7 @@ export function preparePhysicalIcpPlannerCmpsPivots(foot: AutoMovieCorePhysicalI
     );
   }
   function exit(): AutoMovieCorePhysicalIcpPlannerCmps.IPreparedStep["exit"] {
-    if (planarPolygonArea(hull) === 0.0) {
+    if (measurePlanarArea(hull) === 0.0) {
       const vertex = world(hull[0]!);
       return () => ({ ...vertex });
     }
