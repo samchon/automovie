@@ -1,5 +1,4 @@
 import type {
-  AutoMovieHumanSide,
   IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanPlaying,
@@ -8,37 +7,26 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import { prepareStirDemand } from "../../../internal/tool-use/prepareStirDemand";
-import { useTool as toolUseUseTool } from "../../../internal/tool-use/useTool";
+import { useHumanTool } from "../../../internal/tool-use/useHumanTool";
 
 /**
  * Working with a tool held in one hand.
  */
 export namespace AutoMovieMotionHumanToolUse {
   /**
-   * Cycles of a one-handed tool over a work point from the entered support:
-   * hammering, sawing, stirring or turning a screwdriver
-   * (`IAutoMovieMotionHumanUseTool.IParams`).
+   * Hammer, saw, stir or turn a screwdriver from the entered support.
    *
-   * The tool is the prop the hand already holds; its working face is the goal
-   * on the work and the hand follows from it, turned the least that lays the
-   * held tool on the work's line. The hand reaches the working pose in the
-   * aimed movement time (McIntosh et al. 2018), works `count` cycles and
-   * returns, its fingers closed as the grip left them. Path skill and seed
-   * vary the free stroke. It uses the current planted, seated, kneeling or
-   * carried body. An authored surface normal directs the driver into a screw,
-   * including upward into a ceiling, and sets the working side of a keyed tool.
+   * The tool is the prop the hand already holds. Its face meets the work, works
+   * `count` cycles and returns, the grip closed throughout. An authored surface
+   * normal directs the tool into that surface, such as a screw in a ceiling.
    *
-   * Events: `recover` as the last cycle ends.
+   * Events: `ready` as the cycles start, `contact<n>` in each cycle and
+   * `recover` as the last one ends.
    *
-   * @param context The occurrence, with the tool, work and cycles bound.
-   * @returns The prepared tool work and its offer to a partner, or findings.
-   *   Returns `affordance` on `prop` when no hand
-   *   holds the tool, or on `on` for work the tool cannot do; `reach` when the
-   *   work point lies beyond the arm. An unreachable overhead point reports
-   *   its height in world metres on `on`.
-   * @mechanics local the tool cycles' strokes and clock
-   *   (`motionHumanToolCycles`, `useToolClock`)
+   * @param context The occurrence, with the tool, the work and the cycles bound.
+   * @returns The prepared tool work, or findings. `affordance` means no hand
+   *   holds the tool or a site is missing, and `reach` means the work lies
+   *   beyond the arm.
    */
   export function useTool(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanUseTool.IParams>,
@@ -47,22 +35,13 @@ export namespace AutoMovieMotionHumanToolUse {
     IAutoMovieMotionError,
     IAutoMovieMotionHumanPrepared | null
   > {
-    return toolUseUseTool(context);
+    return useHumanTool(context);
   }
 
-  /** Project a fixed stirring circle onto the hand that takes the tool. */
+  /** Name {@link useTool} with its parameters as one play of a chain. */
   export function useToolPlaying(
     params: IAutoMovieMotionHumanUseTool.IParams,
   ): IAutoMovieMotionHumanPlaying<IAutoMovieMotionHumanUseTool.IParams> {
-    const hands: readonly AutoMovieHumanSide[] =
-      params.hand === undefined ? ["left", "right"] : [params.hand];
-    return {
-      name: "useTool",
-      template: useTool,
-      params,
-      ...(params.tool === "stir" ? {
-        demands: hands.map((side) => prepareStirDemand(params, side)),
-      } : {}),
-    };
+    return { name: "useTool", template: useTool, params };
   }
 }
