@@ -89,7 +89,10 @@ import { prepareAuthoredHumanTrunkTurn } from "../../trunk-authoring/prepareAuth
 import { prepareAuthoredHumanTrunkCrouch } from "../../trunk-crouch/prepareAuthoredHumanTrunkCrouch";
 import { hatchJointLimits } from "../coupled/hatchJointLimits";
 import { prepareJointLimits } from "../coupled/prepareJointLimits";
+import { prepareKeepClear } from "../coupled/prepareKeepClear";
 import { prepareFlightLand } from "../flight/prepareFlightLand";
+import { prepareWarpEffector } from "../path/prepareWarpEffector";
+import { prepareWarpRoot } from "../path/prepareWarpRoot";
 import { prepareBalanceLeanInto } from "../physics/prepareBalanceLeanInto";
 import { prepareAim } from "../reach/prepareAim";
 import { humanOperandPath } from "./humanOperandPath";
@@ -145,6 +148,12 @@ export function prepareHumanOperand<Instant extends string>(
         );
       case "aim":
         return prepareAim(context, phases, operand.props, path);
+      case "keepClear":
+        return prepareKeepClear(context, phases, operand.props, path);
+      case "warpEffector":
+        return prepareWarpEffector(context, phases, operand.props, path);
+      case "warpRoot":
+        return prepareWarpRoot(context, phases, operand.props, path);
       case "reachLeg":
         return reachLeg(context, { ...operand.props, phases });
       case "balanceLeanInto":
