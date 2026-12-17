@@ -56,11 +56,12 @@ export function preparePhysicalDisturbanceFollowCrossing(
   for (let i: number = 1; i <= grid; ++i) {
     const t: number = start + ((end - start) * i) / grid;
     if (inside(t))
+      // A grid step that rounds away leaves no width to scale.
       return bracketedBisection(
         (at: number): boolean => !inside(at),
         before,
         t,
-        (t - before) * 2 ** -48,
+        Math.max(Number.MIN_VALUE, (t - before) * 2 ** -48),
       );
     before = t;
   }
