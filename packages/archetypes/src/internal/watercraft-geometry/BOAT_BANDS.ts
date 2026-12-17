@@ -1,6 +1,7 @@
+import type { IAutoMovieModelBand } from "@automovie/interface";
+
 import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
 import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
-import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 import type { AutoMovieArchetypeBoat } from "../../vehicles/water/AutoMovieArchetypeBoat";
 
 /**
@@ -24,7 +25,7 @@ export const BOAT_BANDS: Readonly<
   Record<
     AutoMovieArchetypeBoat.Kind,
     Readonly<
-      Partial<Record<AutoMovieArchetypeBoat.Dimension, IAutoMovieArchetypeBand>>
+      Partial<Record<AutoMovieArchetypeBoat.Dimension, IAutoMovieModelBand>>
     >
   >
 > = {

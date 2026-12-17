@@ -12,8 +12,7 @@ import { geometryBoatOars } from "./geometryBoatOars";
 
 /**
  * The boat's hull and oars as a vehicle law reads them
- * (`AutoMovieMotionVehicle.drive` over the boat's entity, floated on a surface
- * such as `AutoMovieArchetypeSea.surface`).
+ * (`AutoMovieMotionVehicle.drive` over the boat's entity).
  *
  * @param boat The boat.
  * @returns The boat's vehicle sheet: its hull's support points, and a rowboat's
