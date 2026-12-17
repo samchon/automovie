@@ -38,6 +38,7 @@ export const MODEL_OVAL_SERVICE: IModelLaidService<IAutoMovieModelShapeOval> = {
         solids: [formModelOval(shape, run.length)],
         drawn: null,
         surface: null,
+        run: run.length,
         nested: null,
       },
       frame: { position: frame.translation, rotation: frame.rotation },

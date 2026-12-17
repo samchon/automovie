@@ -2,9 +2,7 @@ import type {
   IAutoMovieAffordance,
   IAutoMovieConstraintViolation,
   IAutoMovieModelAnchor,
-  IAutoMovieModelSite,
   IAutoMovieRigidTransform,
-  IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { ARTICULATION_KINDS } from "../affordance-admission/ARTICULATION_KINDS";
@@ -20,10 +18,9 @@ import { checkModelReferences } from "./checkModelReferences";
 import { createModelBall } from "./createModelBall";
 import { findModelMember } from "./findModelMember";
 import { hostModelAnchor } from "./hostModelAnchor";
-import { locateModelAnchor } from "./locateModelAnchor";
 import { nestModelAffordances } from "./nestModelAffordances";
 import { placeModelAnchor } from "./placeModelAnchor";
-import { outlineModelSite } from "./properties/outlineModelSite";
+import { completeModelSite } from "./properties/completeModelSite";
 import { readModelAnchor } from "./readModelAnchor";
 import { readModelPart } from "./readModelPart";
 
@@ -121,26 +118,13 @@ export function contactModel(
   const sites: IAutoMovieAffordance[] = [];
   for (const site of declaration.sites ?? [])
     attemptModel(context, "site", site.id, site.at, (): void => {
-      const { at, rides, extent, ...rest } = site;
-      const frame: IAutoMovieRigidTransform = stand(site.id, at, rides, null);
-      sites.push(
-        publish(
-          {
-            ...rest,
-            extent:
-              extent !== undefined
-                ? extent.map(
-                    (point: IAutoMovieVector3): IAutoMovieVector3 => ({
-                      ...point,
-                    }),
-                  )
-                : site.kind === "stack-top"
-                  ? outline(site)
-                  : null,
-          },
-          frame,
-        ),
+      const frame: IAutoMovieRigidTransform = stand(
+        site.id,
+        site.at,
+        site.rides,
+        null,
       );
+      sites.push(publish(completeModelSite(context, site, frame), frame));
     });
 
   for (const member of members.values()) {
@@ -259,15 +243,5 @@ export function contactModel(
           .join("; "),
       );
     return affordance;
-  }
-
-  /** The face of its own part a site without an extent lies on. */
-  function outline(site: IAutoMovieModelSite): IAutoMovieVector3[] {
-    if (site.at.part === null)
-      throw new Error("only a site on a part takes its extent from a face");
-    return outlineModelSite(
-      readModelPart(context, site.at.part),
-      locateModelAnchor(context, site.at).frame,
-    );
   }
 }

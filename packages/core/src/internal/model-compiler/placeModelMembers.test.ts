@@ -1,5 +1,6 @@
 import { nclose, qclose, vclose } from "@automovie/config";
 import type {
+  IAutoMovieModelAnchor,
   IAutoMovieModelConnection,
   IAutoMovieModelDeclaration,
   IAutoMovieModelElement,
@@ -220,6 +221,106 @@ describe("placeModelMembers", () => {
         ).errors.map(({ axis }) => axis),
         ["leg"],
       );
+  });
+
+  /** A bent leg of two bars whose lower one slopes forward. */
+  function legs(
+    stands: IAutoMovieModelAnchor.IStand,
+  ): readonly IAutoMovieModelElement[] {
+    const hip: IAutoMovieModelAnchor = { part: null, offset: { z: 0.2 }, stands };
+    const knee: IAutoMovieModelAnchor = { part: "thigh", align: { y: "max" } };
+    return [
+      {
+        id: "thigh",
+        shape: {
+          type: "strut",
+          radius: 0.04,
+          from: hip,
+          to: { ...hip, turn: { x: 10 }, reach: { y: -0.5 } },
+        },
+      },
+      {
+        id: "shank",
+        shape: {
+          type: "strut",
+          radius: 0.03,
+          from: knee,
+          to: { ...knee, axes: "model", turn: { x: -20 }, reach: { y: -0.4 } },
+        },
+      },
+    ];
+  }
+
+  it("hangs a leg at the height that puts its sole on the floor", () => {
+    const context: IModelContext = place(
+      legs({ part: "shank", align: { y: "max", z: "max" } }),
+      [],
+    );
+    const radian: number = Math.PI / 180;
+    const sole: IAutoMovieVector3 = read(context, "shank", { y: 0.2, z: 0.03 });
+    const other: IAutoMovieVector3 = read(context, "shank", {
+      y: 0.2,
+      z: -0.03,
+    });
+    assert.ok(Math.abs(Math.min(sole.y, other.y)) < 1e-12);
+    const hip: IAutoMovieVector3 = read(context, "thigh", { y: -0.25 });
+    assert.ok(
+      nclose(
+        hip.y,
+        0.5 * Math.cos(10 * radian) +
+          0.4 * Math.cos(20 * radian) +
+          0.03 * Math.sin(20 * radian),
+      ),
+    );
+    assert.ok(nclose(hip.z, 0.2));
+  });
+
+  it("refuses a standing part that does not hang from the anchor", () => {
+    const shelf: IAutoMovieModelElement = { ...TOP, id: "shelf" };
+    assert.deepEqual(
+      place([...legs({ part: "shelf" }), shelf], []).errors.map(
+        ({ axis }) => axis,
+      ),
+      ["thigh"],
+    );
+  });
+
+  it("refuses a standing part that another place holds up", () => {
+    const [thigh] = legs({ part: "brace", align: { y: "center" } });
+    const brace: IAutoMovieModelElement = {
+      id: "brace",
+      shape: {
+        type: "strut",
+        radius: 0.01,
+        from: { part: "thigh", align: { y: "max" } },
+        to: { part: null, offset: { z: 1 } },
+      },
+    };
+    assert.deepEqual(
+      place([thigh!, brace], []).errors.map(({ axis }) => axis),
+      ["thigh"],
+    );
+  });
+
+  it("stands a whole model on its lowest point", () => {
+    const context: IModelContext = createModelContext(
+      {
+        ...declare(
+          [LEG, TOP],
+          [
+            {
+              parent: { part: "top", align: { y: "min" } },
+              child: { part: "leg", align: { y: "max" } },
+            },
+          ],
+        ),
+        stands: true,
+      },
+      new Map(),
+    );
+    placeModelMembers(context);
+    assert.ok(nclose(read(context, "leg", { y: -0.35 }).y, 0));
+    assert.ok(nclose(read(context, "top", {}).y, 0.72));
   });
 
   it("keeps a part on the model's frame when nothing places it", () => {

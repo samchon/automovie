@@ -19,6 +19,7 @@ export function layModelBar(
       solids: [createModelRod(section, bar.length)],
       drawn: null,
       surface: null,
+      run: bar.length,
       nested: null,
     },
     frame: bar.frame,

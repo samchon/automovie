@@ -25,6 +25,12 @@ export interface IModelContext {
   /** Computed forms by the text of their shape, shared with nested models. */
   readonly forms: Map<string, IModelForm>;
 
+  /**
+   * How far the model's frame rises for each anchor whose hanging part stands on
+   * the floor, metres, by the text of its `stands`.
+   */
+  readonly rises: Map<string, number>;
+
   /** The findings so far. */
   readonly errors: IAutoMovieArchetypeError[];
 }

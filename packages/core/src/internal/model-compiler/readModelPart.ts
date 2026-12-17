@@ -34,6 +34,9 @@ export interface IModelPartReading {
 
   /** The surface stations are read on. */
   readonly surface: IModelForm["surface"];
+
+  /** The length of a straight bar between its anchors, metres. */
+  readonly run?: number | undefined;
 }
 
 /**
@@ -96,6 +99,7 @@ export function readModelPart(
     solids: form.solids.map((solid: IModelSolid) => [solid, solid.local]),
     drawn: form.drawn === null ? [] : [[form.drawn, MODEL_ORIGIN]],
     surface: form.surface,
+    run: form.run,
   };
 }
 

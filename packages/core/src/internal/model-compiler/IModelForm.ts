@@ -17,6 +17,12 @@ export interface IModelForm {
   /** Compiles the surface stations are read on. */
   readonly surface: (() => IAutoMovieSweepSurface) | null;
 
+  /**
+   * Length from the first anchor of a straight bar to its second, metres, along
+   * the bar's Y and centred on its origin. Absent on every other shape.
+   */
+  readonly run?: number;
+
   /** The nested model of an `assembly`. */
   readonly nested: IModelCompilation | null;
 }

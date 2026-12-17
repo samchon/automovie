@@ -1,4 +1,5 @@
 import type {
+  IAutoMovieModelAnchor,
   IAutoMovieModelConnection,
   IAutoMovieModelShape,
 } from "@automovie/interface";
@@ -8,17 +9,21 @@ import { prepareParent } from "../rigid-transforms/rigidTransform/prepareParent"
 import type { IModelContext } from "./IModelContext";
 import type { IModelForm } from "./IModelForm";
 import type { IModelMember } from "./IModelMember";
+import { MODEL_CLOSED } from "./MODEL_CLOSED";
 import { MODEL_ORIGIN } from "./MODEL_ORIGIN";
 import { attemptModel } from "./attemptModel";
 import { compileModelDeclaration } from "./compileModelDeclaration";
 import { createModelError } from "./createModelError";
 import { findModelMember } from "./findModelMember";
 import { formModelShape, type ModelOwnShape } from "./formModelShape";
+import { keyModelRise } from "./keyModelRise";
 import { keyModelShape } from "./keyModelShape";
 import { laidModelService, type IModelLaying } from "./laidModelService";
 import { locateModelAnchor, type IModelLocation } from "./locateModelAnchor";
 import { placeModelAnchor } from "./placeModelAnchor";
+import { raiseModelAnchor } from "./raiseModelAnchor";
 import { readModelAnchor } from "./readModelAnchor";
+import { standModel } from "./standModel";
 
 /**
  * Compute every part's form and frame, each after the parts its anchors read.
@@ -106,13 +111,66 @@ export function placeModelMembers(
     members.map((_: IModelMember, i: number): number => i),
   );
   if (!order.success) return closing;
+  const tried: Set<IModelMember> = new Set();
+  const standing: [IModelMember, IAutoMovieModelAnchor.IStand][] = [];
   for (const i of order.value) {
     const member: IModelMember = members[i]!;
+    tried.add(member);
     // A part that stands on a refused one has no finding of its own.
     if (rows[i]!.some((slot: number): boolean => members[slot]!.frame === null))
       continue;
+    const stands: IAutoMovieModelAnchor.IStand | undefined = [
+      ...(laid[i]?.reads.anchors ?? []),
+      ...(placing.has(member) ? [placing.get(member)!.parent] : []),
+    ].find(
+      (anchor: IAutoMovieModelAnchor): boolean =>
+        anchor.stands !== undefined &&
+        !context.rises.has(keyModelRise(anchor.stands)),
+    )?.stands;
+    if (stands !== undefined) {
+      const chain = plan.value.select([
+        slots.get(findModelMember(context, stands.part).member.id)!,
+      ]);
+      const hanging: IModelMember[] = (chain.success ? chain.value : [])
+        .map((slot: number): IModelMember => members[slot]!)
+        .filter(({ frame }: IModelMember): boolean => frame === null);
+      if (hanging.some((one) => one !== member && tried.has(one))) continue;
+      const hangs: boolean = attemptModel(
+        context,
+        "parameter",
+        member.id,
+        stands,
+        (): void => {
+          if (!hanging.includes(member))
+            throw new Error(`"${stands.part}" does not hang from its anchor`);
+        },
+      );
+      if (!hangs || !raiseModelAnchor(context, stands, hanging, lay)) continue;
+      standing.push([member, stands]);
+    }
+    lay(member);
+  }
+  if (context.errors.length !== 0) return closing;
+  for (const [member, stands] of standing)
+    attemptModel(context, "parameter", member.id, stands, (): void => {
+      const { y } = placeModelAnchor(context, stands).position;
+      if (!(Math.abs(y) <= MODEL_CLOSED))
+        throw new Error(
+          `"${stands.part}" is also held by another place, so it stands at ${y} m and not on the floor`,
+        );
+    });
+  if (context.declaration.stands === true) {
+    const { name } = context.declaration;
+    attemptModel(context, "parameter", name, name, (): void =>
+      standModel(context),
+    );
+  }
+  return closing;
+
+  /** Build and place one part, once those it reads are placed. */
+  function lay(member: IModelMember): boolean {
     attemptModel(context, "parameter", member.id, member.element, (): void => {
-      const laying: IModelLaying | null = laid[i]!;
+      const laying: IModelLaying | null = laid[slots.get(member.id)!]!;
       if (laying !== null) {
         const { form, frame } = laying.lay(context);
         member.form = form;
@@ -137,8 +195,8 @@ export function placeModelMembers(
         placeModelAnchor(context, connection.parent),
       );
     });
+    return member.frame !== null;
   }
-  return closing;
 }
 
 /** One form for every equal shape; `null` when a nested model is refused. */

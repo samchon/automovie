@@ -9,6 +9,7 @@ import type {
 } from "@automovie/interface";
 
 import { prepareCompose } from "../rigid-transforms/rigidTransform/prepareCompose";
+import { prepareRelative } from "../rigid-transforms/rigidTransform/prepareRelative";
 import { inverse } from "../rotation/quaternion/inverse";
 import { multiply } from "../rotation/quaternion/multiply";
 import { normalize } from "../rotation/quaternion/normalize";
@@ -20,10 +21,15 @@ import type { IModelContext } from "./IModelContext";
 import type { IModelMember } from "./IModelMember";
 import { MODEL_ORIGIN } from "./MODEL_ORIGIN";
 import { findModelMember, type IModelName } from "./findModelMember";
+import { keyModelRise } from "./keyModelRise";
+import { measureModelExtent } from "./measureModelExtent";
 import { orientModelAnchor } from "./orientModelAnchor";
+import { placeModelAnchor } from "./placeModelAnchor";
 import { readModelPart, type IModelPartReading } from "./readModelPart";
 import { measureModelBounds } from "./shapes/measureModelBounds";
 import { stationModelAnchor } from "./stationModelAnchor";
+import { stationModelBar } from "./stationModelBar";
+import { touchModelPart } from "./touchModelPart";
 
 /** An anchor's frame, fixed to one part or to the model. */
 export interface IModelLocation {
@@ -110,36 +116,83 @@ function startModelAnchor(
     const contact: IModelLocation = locateModelContact(context, anchor.contact);
     return { ...contact, part: contact.frame };
   }
-  if (anchor.part === null)
-    return { member: null, frame: MODEL_ORIGIN, part: MODEL_ORIGIN };
+  if (anchor.part === null) {
+    let origin: IAutoMovieRigidTransform = MODEL_ORIGIN;
+    if (anchor.align !== undefined)
+      origin = alignTo(measureModelExtent(context), anchor.align);
+    else if (anchor.stands !== undefined) {
+      const rise: number | undefined = context.rises.get(
+        keyModelRise(anchor.stands),
+      );
+      if (rise === undefined)
+        throw new Error(
+          `no part hangs from this anchor for "${anchor.stands.part}" to stand on the floor`,
+        );
+      origin = {
+        position: { x: 0, y: rise, z: 0 },
+        rotation: MODEL_ORIGIN.rotation,
+      };
+    }
+    return { member: null, frame: origin, part: MODEL_ORIGIN };
+  }
   const part: IModelPartReading = readModelPart(context, anchor.part);
+  if (anchor.touch !== undefined) {
+    if (part.member.frame === null)
+      throw new Error(
+        `what "${anchor.part}" touches asks how it lies, which its connection is computing`,
+      );
+    return {
+      member: part.member,
+      frame: prepareRelative(part.member.frame)(
+        touchModelPart(
+          context,
+          anchor.part,
+          placeModelAnchor(context, anchor.touch.about),
+        ),
+      ),
+      part: part.frame,
+    };
+  }
   let local: IAutoMovieRigidTransform = MODEL_ORIGIN;
   if (anchor.station !== undefined) {
-    if (part.surface === null)
-      throw new Error(`"${anchor.part}" is no sweep, so it has no station`);
-    local = stationModelAnchor(part.surface(), anchor.station);
+    if (part.surface !== null)
+      local = stationModelAnchor(part.surface(), anchor.station);
+    else if (part.run !== undefined)
+      local = stationModelBar(part.run, anchor.station);
+    else
+      throw new Error(
+        `"${anchor.part}" is no sweep or straight bar, so it has no station`,
+      );
   } else if (anchor.align !== undefined) {
     const bounds: IModelBounds | null = measureModelBounds(part);
     if (bounds === null)
       throw new Error(`"${anchor.part}" has no shape to align to`);
-    local = {
-      position: { x: 0, y: 0, z: 0 },
-      rotation: MODEL_ORIGIN.rotation,
-    };
-    for (const axis of ["x", "y", "z"] as const) {
-      const side: "min" | "center" | "max" | undefined = anchor.align[axis];
-      if (side !== undefined)
-        local.position[axis] =
-          side === "center"
-            ? (bounds.min[axis] + bounds.max[axis]) / 2
-            : bounds[side][axis];
-    }
+    local = alignTo(bounds, anchor.align);
   }
   return {
     member: part.member,
     frame: prepareCompose(part.frame)(local),
     part: part.frame,
   };
+}
+
+/** The point of bounds an `align` names. */
+function alignTo(
+  bounds: IModelBounds,
+  align: NonNullable<IAutoMovieModelAnchor["align"]>,
+): IAutoMovieRigidTransform {
+  const position: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
+  for (const axis of ["x", "y", "z"] as const) {
+    const side: "min" | "center" | "centroid" | "max" | undefined = align[axis];
+    if (side === "centroid")
+      throw new Error('the model compiler has no service for "centroid" yet');
+    if (side !== undefined)
+      position[axis] =
+        side === "center"
+          ? (bounds.min[axis] + bounds.max[axis]) / 2
+          : bounds[side][axis];
+  }
+  return { position, rotation: MODEL_ORIGIN.rotation };
 }
 
 /** The frame of a joint or site of this model or of a nested one. */

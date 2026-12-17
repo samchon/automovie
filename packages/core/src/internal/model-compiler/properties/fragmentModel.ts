@@ -60,7 +60,7 @@ function claim(
 }
 
 function checkSite(context: IModelContext, site: string): void {
-  let found: Pick<IAutoMovieAffordance, "kind"> | undefined =
+  let found: { kind: IAutoMovieAffordance["kind"] | "ball" } | undefined =
     context.contacts.get(site);
   if (found === undefined) {
     const { member, inner } = findModelMember(context, site);
@@ -69,6 +69,6 @@ function checkSite(context: IModelContext, site: string): void {
     );
   }
   if (found === undefined) throw new Error(`no site is named "${site}"`);
-  if (ARTICULATION_KINDS.includes(found.kind))
+  if (found.kind === "ball" || ARTICULATION_KINDS.includes(found.kind))
     throw new Error(`"${site}" is a joint, which leaves with its parts`);
 }

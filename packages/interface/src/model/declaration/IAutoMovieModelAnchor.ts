@@ -5,7 +5,7 @@ import type { IAutoMovieVector3 } from "../../geometry/primitive/IAutoMovieVecto
  * or line takes hold of.
  *
  * The frame starts at the part's local frame and applies, in this order, the
- * starting point (`align`, `station` or `contact`), `offset`, `turn` or
+ * starting point (one field from `align` to `farthest`), `offset`, `turn` or
  * `facing`, and `reach`. A leg's place under a table's corner is `{ part:
  * "top", align: { x: "min", y: "min", z: "max" }, offset: { x: 0.05, z: -0.05 }
  * }`; the third of five spokes is `{ part: "hub", turn: { y: 144 }, reach: {
@@ -28,20 +28,56 @@ export interface IAutoMovieModelAnchor {
   /**
    * A point of the part's local bounds, per axis. An axis left out keeps the
    * part's local origin. On a `strut` or `rod`-like shape, `y` runs from its
-   * first end to its second.
+   * first end to its second. `"center"` is midway between the bounds and
+   * `"centroid"` the centre of the part's volume. On the model's own frame, the
+   * bounds are the whole model's, which only a joint or site can ask for.
    */
   align?: Readonly<
-    Partial<Record<"x" | "y" | "z", "min" | "center" | "max">>
+    Partial<Record<"x" | "y" | "z", "min" | "center" | "centroid" | "max">>
   >;
 
   /**
-   * A place on a `sweep` or `skin`. Its frame has `+X` along the spine and `+Y`
-   * out of the section.
+   * A place on a `sweep`, `strut`, `oval` or line. Its frame has `+X` along the
+   * spine and `+Y` out of the section.
    */
   station?: IAutoMovieModelAnchor.IStation;
 
   /** A joint or site whose frame is the starting frame. */
   contact?: string;
+
+  /**
+   * Raises the model's own frame, so that a point of what hangs from this anchor
+   * lies on the floor: a hip stands at the height that puts its leg's sole on the
+   * ground. Takes `part: null`.
+   */
+  stands?: IAutoMovieModelAnchor.IStand;
+
+  /**
+   * The corner of the part that reaches the floor first when the model turns
+   * about a stated axis. Its frame has `+X` along the axis and `+Y` down into the
+   * floor at that moment.
+   */
+  touch?: IAutoMovieModelAnchor.ITouch;
+
+  /**
+   * The end of a straight line. On a surface its frame is the one `nearest`
+   * gives there, on a plane the plane's own, and at a distance the part's.
+   */
+  cast?: IAutoMovieModelAnchor.ICast;
+
+  /**
+   * The point of the part's surface nearest another anchor. Its frame has `+Y`
+   * out of the surface and `+X` along the part's own `+Y`, or along its own `+X`
+   * where `+Y` leaves the surface.
+   */
+  nearest?: IAutoMovieModelAnchor;
+
+  /**
+   * The part's point farthest in this direction of the model's axes at rest, in
+   * the part's own axes. A flat face square to the direction gives one of its
+   * corners, so take its middle by `align`.
+   */
+  farthest?: IAutoMovieVector3;
 
   /** Shift from the starting point, metres along the starting frame's axes. */
   offset?: Readonly<Partial<IAutoMovieVector3>>;
@@ -69,13 +105,32 @@ export interface IAutoMovieModelAnchor {
 
 /** Starting frames and orientations of an anchor. */
 export namespace IAutoMovieModelAnchor {
+  /** A point of a hanging part that stands on the floor. */
+  export interface IStand {
+    /** The part, which hangs from the anchor directly or through others. */
+    part: string;
+
+    /** The point of its local bounds, as an anchor's `align` names it. */
+    align?: IAutoMovieModelAnchor["align"];
+  }
+
+  /** The turn that brings a part down to the floor. */
+  export interface ITouch {
+    /**
+     * A frame whose `+X` is the axis; a positive turn is counterclockwise seen
+     * from its tip.
+     */
+    about: IAutoMovieModelAnchor;
+  }
+
   /** A place along a swept shape and around its section. */
   export interface IStation {
     /**
      * Normalized chord-length coordinate along the spine, as
      * `IAutoMovieSweepPath` takes it: each spine point lies at its share of the
      * polygon's length (`compute_params_curve` of NURBS-Python's
-     * `geomdl/fitting.py`).
+     * `geomdl/fitting.py`). On a straight bar it is the share of the length from
+     * its first anchor to its second.
      *
      * @minimum 0
      * @maximum 1
@@ -85,9 +140,53 @@ export namespace IAutoMovieModelAnchor {
     /**
      * Direction around the section in degrees, counterclockwise from its first
      * axis. Present, the origin lies on the surface; absent, on the spine with
-     * `+Y` along the section's first axis.
+     * `+Y` along the section's first axis. A straight bar takes none.
      */
     angle?: number;
+  }
+
+  /** A straight line from one point until it ends. */
+  export interface ICast {
+    /** Where the line starts. */
+    from: IAutoMovieModelAnchor;
+
+    /**
+     * Its direction in the model's axes at rest, of any nonzero length. Absent,
+     * the `+Y` of `from`.
+     */
+    toward?: IAutoMovieVector3;
+
+    /**
+     * Where it ends: the first surface of the anchor's part that it enters, or
+     * the last one it leaves, so that a line out of a hollow part ends on the
+     * outside. It may also end at a plane or at a distance.
+     *
+     * @default "enter"
+     */
+    stop?: "enter" | "exit" | IPlane | IDistance;
+  }
+
+  /** The end of a line at a plane. */
+  export interface IPlane {
+    /**
+     * The plane through this anchor, square to its `+Y`: `{ part: null, offset: {
+     * y: 0.4 } }` is a height of 0.4 m.
+     */
+    plane: IAutoMovieModelAnchor;
+  }
+
+  /** The end of a line at a distance from a point. */
+  export interface IDistance {
+    /**
+     * Straight distance from `from`, metres. A line that starts farther away
+     * ends where it first comes this near.
+     *
+     * @exclusiveMinimum 0
+     */
+    distance: number;
+
+    /** The point it is measured from. */
+    from: IAutoMovieModelAnchor;
   }
 
   /** The two directions that orient a contact frame. */

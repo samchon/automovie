@@ -11,6 +11,7 @@ import { distance } from "../vectors/vector3/distance";
 import { dot } from "../vectors/vector3/dot";
 import { subtract } from "../vectors/vector3/subtract";
 import type { IModelContext } from "./IModelContext";
+import { MODEL_CLOSED } from "./MODEL_CLOSED";
 import { placeModelAnchor } from "./placeModelAnchor";
 
 /**
@@ -23,7 +24,7 @@ import { placeModelAnchor } from "./placeModelAnchor";
  * differences and three dot products of crossed axes. The products miss half
  * turns, which {@link quaternionClose} refuses.
  *
- * @throws {Error} If the two anchors differ by more than {@link CLOSED}.
+ * @throws {Error} If the two anchors differ by more than {@link MODEL_CLOSED}.
  */
 export function checkModelLoop(
   context: IModelContext,
@@ -40,7 +41,7 @@ export function checkModelLoop(
   const subject: string = `its connection to ${JSON.stringify(connection.parent.part)}, which does not place it,`;
   if (
     Object.values(subtract(child.position, parent.position)).some(
-      (error: number): boolean => !(Math.abs(error) <= CLOSED),
+      (error: number): boolean => !(Math.abs(error) <= MODEL_CLOSED),
     )
   )
     throw new Error(
@@ -56,21 +57,15 @@ export function checkModelLoop(
     dot(axis(child.rotation, own), axis(parent.rotation, other)),
   );
   if (
-    crossed.some((error: number): boolean => !(Math.abs(error) <= CLOSED)) ||
+    crossed.some(
+      (error: number): boolean => !(Math.abs(error) <= MODEL_CLOSED),
+    ) ||
     !quaternionClose(parent.rotation, child.rotation)
   )
     throw new Error(
       `${subject} meets at another turn: the parent's anchor has ${JSON.stringify(parent.rotation)} and the child's ${JSON.stringify(child.rotation)}`,
     );
 }
-
-/**
- * The largest error of an assembled model: OpenSim `7e60ab548b` asks Simbody's
- * assembler for an accuracy of 1e-9 (`OpenSim/Simulation/Model/Model.cpp`),
- * whose tolerance is a tenth of it (`simbody/internal/Assembler.h`,
- * `getErrorToleranceInUse`).
- */
-const CLOSED: number = 1e-10;
 
 function axis(
   rotation: IAutoMovieQuaternion,

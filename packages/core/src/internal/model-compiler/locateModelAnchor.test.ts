@@ -1,0 +1,142 @@
+import { nclose, vclose } from "@automovie/config";
+import type {
+  IAutoMovieModelAnchor,
+  IAutoMovieModelElement,
+  IAutoMovieRigidTransform,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+import assert from "node:assert/strict";
+import { describe, it } from "vitest";
+
+import { axisAngle } from "../rotation/quaternion/axisAngle";
+import { rotateVector } from "../rotation/quaternion/rotateVector";
+import { subtract } from "../vectors/vector3/subtract";
+import type { IModelContext } from "./IModelContext";
+import { createModelContext } from "./createModelContext";
+import { placeModelAnchor } from "./placeModelAnchor";
+import { placeModelMembers } from "./placeModelMembers";
+import { readModelAnchor } from "./readModelAnchor";
+
+/** A block behind a post, its underside 0.4 above the floor. */
+const BLOCK: IAutoMovieModelElement = {
+  id: "block",
+  shape: {
+    type: "convex",
+    points: [-0.1, 0.1].flatMap((x) =>
+      [0.4, 0.6].flatMap((y) => [-1, -0.8].map((z) => ({ x, y, z }))),
+    ),
+  },
+};
+const POST: IAutoMovieModelElement = {
+  id: "post",
+  shape: {
+    type: "strut",
+    radius: 0.02,
+    from: { part: null, offset: { x: 0.3 } },
+    to: { part: null, offset: { x: 0.3, y: 0.9, z: 1.2 } },
+  },
+};
+const BALL: IAutoMovieModelElement = {
+  id: "ball",
+  shape: { type: "sphere", radius: 0.1 },
+};
+
+/** The frame of an anchor that a joint or site takes. */
+function find(anchor: IAutoMovieModelAnchor): IAutoMovieRigidTransform {
+  const context: IModelContext = createModelContext(
+    {
+      name: "rest",
+      dimensions: {
+        family: "rest",
+        values: {},
+        choices: {},
+        bands: {},
+        figures: {},
+        units: {},
+      },
+      parts: [BLOCK, POST, BALL],
+      physics: null,
+    },
+    new Map(),
+  );
+  placeModelMembers(context);
+  assert.deepEqual(context.errors, []);
+  readModelAnchor(context, anchor, new Set());
+  return placeModelAnchor(context, anchor);
+}
+
+function axis(
+  { rotation }: IAutoMovieRigidTransform,
+  name: "x" | "y" | "z",
+): IAutoMovieVector3 {
+  return rotateVector(rotation, { x: 0, y: 0, z: 0, [name]: 1 });
+}
+
+describe("locateModelAnchor", () => {
+  it("aligns to the extent of the whole model", () => {
+    const { position } = find({ part: null, align: { y: "min", z: "min" } });
+    assert.ok(vclose(position, { x: 0, y: -0.1, z: -1 }));
+  });
+
+  it("finds a share of a bar's length, facing along the bar", () => {
+    const frame: IAutoMovieRigidTransform = find({
+      part: "post",
+      station: { at: 0.25 },
+    });
+    assert.ok(vclose(frame.position, { x: 0.3, y: 0.225, z: 0.3 }));
+    assert.ok(vclose(axis(frame, "x"), { x: 0, y: 0.6, z: 0.8 }));
+    assert.throws(() => find({ part: "post", station: { at: 1.1 } }));
+  });
+
+  it("finds the corner that reaches the floor first in a turn", () => {
+    const height: number = 0.8;
+    const about: IAutoMovieModelAnchor = {
+      part: null,
+      offset: { y: height },
+      turn: { y: 180 },
+    };
+    const frame: IAutoMovieRigidTransform = find({
+      part: "block",
+      touch: { about },
+    });
+    // The nearest corner that lies far enough behind the axis to come down.
+    assert.ok(nclose(frame.position.y, 0.4));
+    assert.ok(nclose(frame.position.z, -1));
+    // Turned until that corner is on the floor, no corner is below it.
+    const arm: IAutoMovieVector3 = subtract(frame.position, {
+      x: 0,
+      y: height,
+      z: 0,
+    });
+    const turn: number =
+      (Math.atan2(-arm.z, -arm.y) -
+        Math.acos(height / Math.hypot(arm.y, arm.z))) *
+      (180 / Math.PI);
+    const down = (point: IAutoMovieVector3): IAutoMovieVector3 =>
+      rotateVector(axisAngle({ x: -1, y: 0, z: 0 }, turn), point);
+    assert.ok(nclose(down(arm).y, -height));
+    assert.ok(BLOCK.shape.type === "convex");
+    for (const point of BLOCK.shape.points as IAutoMovieVector3[])
+      assert.ok(
+        down(subtract(point, { x: 0, y: height, z: 0 })).y > -height - 1e-9,
+      );
+    // Then its +Y looks down into the floor and its +X along the axis.
+    assert.ok(vclose(down(axis(frame, "y")), { x: 0, y: -1, z: 0 }));
+    assert.ok(vclose(axis(frame, "x"), { x: -1, y: 0, z: 0 }));
+  });
+
+  it("refuses a touch that never comes, and a round part's", () => {
+    assert.throws(() =>
+      find({ part: "block", touch: { about: { part: null, offset: { y: 5 } } } }),
+    );
+    assert.throws(() =>
+      find({ part: "ball", touch: { about: { part: null, offset: { y: 1 } } } }),
+    );
+  });
+
+  it("refuses two starting points", () => {
+    assert.throws(() =>
+      find({ part: "post", station: { at: 0 }, align: { y: "min" } }),
+    );
+  });
+});

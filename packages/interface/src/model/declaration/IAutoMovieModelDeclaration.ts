@@ -41,6 +41,14 @@ export interface IAutoMovieModelDeclaration<
   /** The parts, in the order the model lists them. */
   parts: readonly IAutoMovieModelElement[];
 
+  /**
+   * Stands the model on the floor: its parts are placed as declared, then all are
+   * raised or lowered together until the lowest point lies at zero. Joints and
+   * sites on the model's own frame read the floor. No model with a `skin` takes
+   * it.
+   */
+  stands?: boolean;
+
   /** How the parts meet. */
   connections?: readonly IAutoMovieModelConnection[];
 

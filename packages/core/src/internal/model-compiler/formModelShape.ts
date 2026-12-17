@@ -8,6 +8,7 @@ import { formModelDome } from "./shapes/formModelDome";
 import { formModelEllipsoid } from "./shapes/formModelEllipsoid";
 import { formModelExtrusion } from "./shapes/formModelExtrusion";
 import { formModelLoft } from "./shapes/formModelLoft";
+import { formModelNet } from "./shapes/formModelNet";
 import { formModelPath } from "./shapes/formModelPath";
 import { formModelRevolution } from "./shapes/formModelRevolution";
 import { formModelRound } from "./shapes/formModelRound";
@@ -66,7 +67,7 @@ export function formModelShape(shape: ModelOwnShape): IModelForm {
         );
       return solid(formModelTorus(shape));
     case "net":
-      throw new Error(`the model compiler has no service for a ${shape.type} yet`);
+      return formModelNet(shape);
     default:
       return solid([createModelPrimitive(shape)]);
   }

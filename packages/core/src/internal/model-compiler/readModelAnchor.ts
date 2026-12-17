@@ -21,17 +21,37 @@ export function readModelAnchor(
   reads: Set<string>,
   trail: readonly string[] = [],
 ): void {
-  const starts: string[] = (["align", "station", "contact"] as const).filter(
-    (name): boolean => anchor[name] !== undefined,
-  );
+  const starts: string[] = (
+    [
+      "align",
+      "station",
+      "contact",
+      "stands",
+      "touch",
+      "cast",
+      "nearest",
+      "farthest",
+    ] as const
+  ).filter((name): boolean => anchor[name] !== undefined);
   if (starts.length > 1)
     throw new Error(`an anchor takes one of ${starts.join(" and ")}`);
+  for (const name of ["cast", "nearest", "farthest"])
+    if (starts.includes(name))
+      throw new Error(`the model compiler has no service for "${name}" yet`);
   if (anchor.turn !== undefined && anchor.facing !== undefined)
     throw new Error("an anchor takes one of turn and facing");
-  if (anchor.part !== null)
+  if (anchor.part !== null) {
     reads.add(findModelMember(context, anchor.part).member.id);
-  else if (starts[0] === "align" || starts[0] === "station")
+    if (anchor.stands !== undefined)
+      throw new Error("only the model's own frame rises for what stands on it");
+  } else if (starts[0] === "station" || starts[0] === "touch")
     throw new Error(`the model's own frame has no ${starts[0]}`);
+  else if (anchor.align !== undefined)
+    for (const id of context.members.keys()) reads.add(id);
+  // It hangs from this anchor, so it is no part the anchor waits for.
+  if (anchor.stands !== undefined) findModelMember(context, anchor.stands.part);
+  if (anchor.touch !== undefined)
+    readModelAnchor(context, anchor.touch.about, reads, trail);
   if (anchor.contact === undefined) return;
   const own: IAutoMovieModelJoint | IAutoMovieModelSite | undefined =
     context.contacts.get(anchor.contact);

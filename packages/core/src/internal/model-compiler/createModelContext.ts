@@ -62,5 +62,12 @@ export function createModelContext(
     admit("articulation", contacts, joint.id, joint);
   for (const site of declaration.sites ?? [])
     admit("site", contacts, site.id, site);
-  return { declaration, members, contacts, forms, errors };
+  return {
+    declaration,
+    members,
+    contacts,
+    forms,
+    rises: new Map(),
+    errors,
+  };
 }
