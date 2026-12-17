@@ -4,11 +4,11 @@ import type {
   IAutoMovieMotionFrameTarget,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanGrip,
-  IAutoMovieMotionHumanOperateDrive,
   IAutoMovieMotionHumanPropReader,
   IAutoMovieResult,
 } from "@automovie/interface";
 
+import type { IPart as IOperateDrivePart } from "../object-affordances/operation/operate-drive/IPart";
 import { preparePart as operateDrivePreparePart } from "../object-affordances/operation/operate-drive/preparePart";
 import type { IDriven } from "./IDriven";
 import { mechanismOf } from "./mechanismOf";
@@ -20,7 +20,7 @@ import { readProp } from "./readProp";
  */
 export function articulation<Instant extends string>(
   context: IAutoMovieMotionHumanActionContext,
-  props: IAutoMovieMotionHumanGrip.IDrive<Instant>,
+  props: Pick<IAutoMovieMotionHumanGrip.IDrive<Instant>, "target" | "mechanism">,
 ): IAutoMovieResult<IDriven | undefined, IAutoMovieMotionError, null> {
   const target: IAutoMovieMotionFrameTarget = props.target;
   if (target.type !== "site" || target.entity === undefined)
@@ -34,11 +34,12 @@ export function articulation<Instant extends string>(
     operateDrivePreparePart(
       context,
       { kind: "prop", subject: target.entity, point: target.site },
-      0,
+      // A unit stroke, so that the part's progress is the travel itself.
+      1,
       mechanismOf(props.mechanism.type).kind,
     );
   if (!prepared.success) return prepared;
-  const part: IAutoMovieMotionHumanOperateDrive.IPart | undefined = prepared.value;
+  const part: IOperateDrivePart | undefined = prepared.value;
   if (part === undefined) return { ...prepared, value: undefined };
   const value: IDriven = {
     prop: part.prop,
@@ -48,6 +49,7 @@ export function articulation<Instant extends string>(
       (a: IAutoMovieAffordance): boolean => a.id === part.articulation,
     ),
     line: part.line,
+    frame: part.frame,
   };
   return { ...prepared, value };
 }

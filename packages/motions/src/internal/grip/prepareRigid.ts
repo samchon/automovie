@@ -12,7 +12,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanFrame } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanFrame";
+import { prepareReferenceFrameAt } from "../reference-frames/prepareReferenceFrameAt";
 import { humanValidationFailure } from "../human-refusal-diagnostics/humanValidationFailure";
 import { HUMAN_REACH_GRIP_FRAME } from "../reach-placement/HUMAN_REACH_GRIP_FRAME";
 import { ORIGIN } from "../reference-frames/ORIGIN";
@@ -50,10 +50,10 @@ export function prepareRigid(
         "a prop gripped in this act is moved by laying its point, not by a held line",
       fix: "lay the prop's point on the stage's frame, or grip the prop in an earlier action",
     }], time);
-  const point: ReturnType<ReturnType<typeof AutoMovieMotionHumanFrame.prepareAt>> =
+  const point: ReturnType<ReturnType<typeof prepareReferenceFrameAt>> =
     effector.site === undefined
       ? { success: true, value: gripped }
-      : AutoMovieMotionHumanFrame.prepareAt(context, {
+      : prepareReferenceFrameAt(context, {
           target: { type: "site", entity: effector.prop, site: effector.site },
         })(time);
   if (!point.success) return point;

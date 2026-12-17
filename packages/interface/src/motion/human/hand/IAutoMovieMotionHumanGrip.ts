@@ -276,11 +276,17 @@ export namespace IAutoMovieMotionHumanGrip {
   /** The width across a grasp, for an aimed approach's target width. */
   export interface IWidth {
     /**
-     * The gripped thing: a site, or any target whose kind names a width default.
+     * The gripped thing: a prop's affordance, measured across its solid, or any
+     * frame that a stated `mechanism` gives a width.
      */
     target: IAutoMovieMotionFrameTarget;
     /** The hand. */
     side: AutoMovieHumanSide;
+    /**
+     * How the gripped part moves, whose `grip.width.*` default is the width of a
+     * part with no solid to measure. None when absent.
+     */
+    mechanism?: IMechanism["type"];
     /** The grip kind; the affordance's own when absent. */
     grip?: AutoMovieGripKind;
   }

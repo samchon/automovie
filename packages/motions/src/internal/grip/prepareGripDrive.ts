@@ -1,33 +1,37 @@
-import { AutoMovieCoreQuaternion } from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionError,
   IAutoMovieMotionFrameTargetSite,
   IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanEffectorGoal,
   IAutoMovieMotionHumanGrip,
+  IAutoMovieMotionHumanPreparedCurve,
   IAutoMovieMotionHumanPreparedPart,
-  IAutoMovieMotionHumanReach,
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanSlot } from "../../primitives/human/authoring/group/AutoMovieMotionHumanSlot";
-import { AutoMovieMotionHumanHand } from "../../primitives/human/authoring/hand/AutoMovieMotionHumanHand";
-import { AutoMovieMotionHumanReach } from "../../primitives/human/authoring/reach/AutoMovieMotionHumanReach";
+import { handClose } from "../hand/handClose";
+import { prepareHumanSlotClaim } from "../human-slot/prepareHumanSlotClaim";
+import { reachPrepareArm } from "../reach/reachPrepareArm";
 import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
 import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 import { joinHumanParts } from "../part-composition/joinHumanParts";
+import { prepareReadPreparedScalar } from "../prepared-track-sampling/prepareReadPreparedScalar";
 import { prepareHumanGripFixedHingeDriveProfile } from "../prepared-tracks/prepareHumanGripFixedHingeDriveProfile";
 import { prepareHumanStopScalarCurve } from "../prepared-tracks/prepareHumanStopScalarCurve";
-import { ORIGIN } from "../reference-frames/ORIGIN";
-import { UP } from "../reference-frames/UP";
 import type { IDriven } from "./IDriven";
 import { admitDriveOrder } from "./admitDriveOrder";
 import { articulation as articulationInternal } from "./articulation";
 import { mechanismAmount } from "./mechanismAmount";
+import { prepareMechanismSite } from "./prepareMechanismSite";
 import { ranged } from "./ranged";
 
-/** Prepare the mechanism drive, retaining authored timing and arm findings. */
+/**
+ * Work a mechanism with a hand: reach the part, hold it, move it and let go.
+ *
+ * The part moves from `driveStart` to `holdEnd` on a minimum-jerk stroke
+ * between two stops (Flash and Hogan 1985). The hand holds the part's own site
+ * all the way, so the hand and the drive follow one curve.
+ */
 export function prepareGripDrive<Instant extends string>(
   context: IAutoMovieMotionHumanActionContext,
   props: IAutoMovieMotionHumanGrip.IDrive<Instant>,
@@ -37,32 +41,25 @@ export function prepareGripDrive<Instant extends string>(
   const start: number =
     props.start === undefined ? 0 : props.phases.time(props.start);
   const held: number = props.phases.time(props.time);
+  const drive: number =
+    props.driveStart === undefined ? held : props.phases.time(props.driveStart);
   const end: number =
     props.holdEnd === undefined ? duration : props.phases.time(props.holdEnd);
+  const release: number =
+    props.release === undefined ? end : props.phases.time(props.release);
   const back: number | undefined =
     props.end === undefined ? undefined : props.phases.time(props.end);
-  const at: ReturnType<typeof admitDriveOrder> = admitDriveOrder(
-    "at",
-    start,
-    held,
-    false,
-    context.offset + held,
-  );
-  const until: ReturnType<typeof admitDriveOrder> = admitDriveOrder(
-    "until",
-    held,
-    end,
-    true,
-    context.offset + end,
-  );
-  const to: ReturnType<typeof admitDriveOrder> | undefined = back === undefined
-    ? undefined
-    : admitDriveOrder("to", end, back, true, context.offset + back);
   const errors: readonly IAutoMovieMotionError[] = [
-    ...(at.success ? [] : at.errors),
-    ...(until.success ? [] : until.errors),
-    ...(to?.success === false ? to.errors : []),
-  ];
+    admitDriveOrder("time", start, held, false, context.offset + held),
+    admitDriveOrder("driveStart", held, drive, false, context.offset + drive),
+    admitDriveOrder("holdEnd", drive, end, true, context.offset + end),
+    admitDriveOrder("release", end, release, false, context.offset + release),
+    ...(back === undefined
+      ? []
+      : [admitDriveOrder("end", release, back, true, context.offset + back)]),
+  ].flatMap((order: ReturnType<typeof admitDriveOrder>) =>
+    order.success ? [] : order.errors,
+  );
   if (errors.length !== 0) return { success: false, value: null, errors };
   if (props.profile !== undefined)
     return prepareHumanGripFixedHingeDriveProfile(context, props, {
@@ -81,110 +78,93 @@ export function prepareGripDrive<Instant extends string>(
   const driven: IDriven | undefined = articulated.value;
   if (
     driven === undefined &&
-    (props.mechanism.type === "swing" ||
-      (props.mechanism.type === "turn" && props.target.type !== "world"))
+    ((props.mechanism.type === "swing" && props.mechanism.hinge === undefined) ||
+      (props.mechanism.type === "turn" && props.target.type === "site"))
   )
     return refuseHumanMotion({
       kind: "affordance",
       axis: props.mechanism.type === "swing" ? "mechanism.hinge" : "target",
       value: props.target,
       reason: "the angular drive has no supported hinge or turn frame",
-      fix: "name the moving site of the prop's articulation, or a world frame for a free turn",
-    }, context.offset + held);
+      fix: "name the moving site of the prop's articulation, or a frame of its own for a free turn",
+    }, context.offset + drive);
   const measured: ReturnType<typeof mechanismAmount> = mechanismAmount(
-    props.mechanism,
+    context,
+    props,
     driven,
-    context.offset + held,
+    drive,
   );
   if (!measured.success) return measured;
-  const amount: number = measured.value;
+  const amount: number = measured.value.amount;
   const travel: ReturnType<typeof ranged> | undefined = driven === undefined
     ? undefined
     : ranged(driven, amount, context.offset + end);
   if (travel?.success === false) return travel;
-  if (
-    driven === undefined &&
-    props.mechanism.type === "turn" &&
-    Math.abs(amount) >= 180
-  )
-    return refuseHumanMotion({
-      kind: "parameter",
-      axis: "mechanism.angle",
-      value: amount,
-      feasible: { kind: "range", minimum: -180, maximum: 180, unit: "deg", open: "both" },
-      reason: "a free turn follows the shorter arc between its keyed poses",
-      fix: "give the turn less than half a revolution",
-    }, context.offset + held);
-  const goal: IAutoMovieMotionHumanEffectorGoal = {
-    effector: props.effector,
-    target: props.target,
-  };
-  // A driven site carries the hand. A free mechanism moves or turns the
-  // hand's final goal in the target's frame.
-  const stages: IAutoMovieMotionHumanReach.IStage<Instant>[] =
-    driven !== undefined
-      ? [
-          {
-            type: "goal",
-            goal: { ...goal, track: "live" },
-            start: props.time,
-            ...(props.holdEnd === undefined ? {} : { end: props.holdEnd }),
-          },
-        ]
-      : [
-          { type: "goal", goal, start: props.time },
-          {
-            type: "goal",
-            goal: {
-              ...goal,
-              target: {
-                type: "offset",
-                of: props.target,
-                transform: {
-                  position:
-                    props.mechanism.type === "press"
-                      ? { x: 0, y: -amount, z: 0 }
-                      : props.mechanism.type === "slide"
-                        ? { x: amount, y: 0, z: 0 }
-                        : ORIGIN.position,
-                  rotation:
-                    props.mechanism.type === "turn"
-                      ? AutoMovieCoreQuaternion.prepareAxisAngle(UP)(amount)
-                      : ORIGIN.rotation,
-                },
-              },
-            },
-            start: props.holdEnd ?? ("end" as Instant),
-          },
-        ];
-  const released: boolean = back !== undefined && props.holdEnd !== undefined;
-  const reached: ReturnType<typeof AutoMovieMotionHumanReach.prepareArm> = AutoMovieMotionHumanReach.prepareArm(
-    context,
-    {
-      phases: props.phases,
-      side,
-      stages,
-      ...(props.start === undefined ? {} : { start: props.start }),
-      ...(props.end === undefined ? {} : { back: props.end }),
-    },
+  const base: number = driven?.base ?? 0;
+  const stroke: IAutoMovieMotionHumanPreparedCurve = prepareHumanStopScalarCurve(
+    { type: "stop", time: drive, value: base },
+    { type: "stop", time: end, value: base + amount },
   );
-  if (!reached.success) return reached;
+  const read: (time: number) => number = prepareReadPreparedScalar(stroke);
+  const site: ReturnType<typeof prepareMechanismSite> = prepareMechanismSite(
+    context,
+    props,
+    driven,
+    drive,
+    (time: number): number => read(Math.min(end, Math.max(drive, time))) - base,
+  );
+  if (!site.success) return site;
+  const released: Instant | undefined = props.release ?? props.holdEnd;
   const gripTarget: IAutoMovieMotionFrameTargetSite | undefined =
     props.target.type === "site" &&
     (props.effector.surface ?? "palm") === "grip"
       ? props.target
       : undefined;
-  const closure: ReturnType<typeof AutoMovieMotionHumanHand.close<Instant>> | undefined =
+  const reached: ReturnType<typeof reachPrepareArm> = reachPrepareArm(
+    site.value.context,
+    {
+      phases: props.phases,
+      side,
+      stages: [
+        {
+          type: "goal",
+          goal: {
+            effector: props.effector,
+            target: site.value.target,
+            track: "live",
+            // The part moves as the stroke is planned, with nothing to react to.
+            delay: 0,
+          },
+          start: props.time,
+          ...(released === undefined ? {} : { end: released }),
+          // The hand takes the part itself, so it draws no endpoint scatter.
+          touch: true,
+        },
+      ],
+      ...(props.start === undefined ? {} : { start: props.start }),
+      ...(props.end === undefined ? {} : { back: props.end }),
+      // A grip on a part with no solid to close on shows a closed hand.
+      ...(props.effector.surface === "grip" && gripTarget === undefined
+        ? { shape: "fist" as const }
+        : {}),
+    },
+  );
+  if (!reached.success) return reached;
+  const lets: Instant | undefined = back === undefined ? undefined : released;
+  const closure: ReturnType<typeof handClose<Instant>> | undefined =
     gripTarget === undefined
       ? undefined
-      : AutoMovieMotionHumanHand.close(context, {
+      : handClose(context, {
           phases: props.phases,
           side,
           target: gripTarget,
           start: props.time,
-          ...(released ? { end: props.holdEnd } : {}),
+          ...(lets === undefined ? {} : { end: lets }),
         });
   const warnings: readonly IAutoMovieMotionError[] = [
+    ...(articulated.warnings ?? []),
+    ...(measured.warnings ?? []),
+    ...(site.warnings ?? []),
     ...(reached.warnings ?? []),
     ...(closure?.warnings ?? []),
   ];
@@ -196,14 +176,14 @@ export function prepareGripDrive<Instant extends string>(
     closure !== undefined && gripTarget !== undefined
       ? [
           closure.value,
-          AutoMovieMotionHumanSlot.claim(context, {
+          prepareHumanSlotClaim(context, {
             phases: props.phases,
             entity: gripTarget.entity ?? context.subject,
             site: gripTarget.site,
             role: "grip",
             side,
             start: props.time,
-            end: released ? props.holdEnd! : "after",
+            end: lets ?? "after",
           }),
         ]
       : [];
@@ -219,7 +199,7 @@ export function prepareGripDrive<Instant extends string>(
                 part: `${side}Hand`,
                 kind: "grip",
                 start: held / duration,
-                end: end / duration,
+                end: release / duration,
                 support: {
                   kind: "prop",
                   subject: driven.prop,
@@ -230,9 +210,10 @@ export function prepareGripDrive<Instant extends string>(
             ]
           : [],
       events: [
-        { name: "drive", time: held },
+        { name: "drive", time: drive },
         { name: "driven", time: end },
       ],
+      defaults: measured.value.defaults,
       drives:
         driven === undefined
           ? []
@@ -240,13 +221,7 @@ export function prepareGripDrive<Instant extends string>(
               {
                 prop: driven.prop,
                 articulation: driven.articulation,
-                // The travel from where the articulation rests as the
-                // action enters, on a minimum-jerk move between two stops
-                // (Flash and Hogan 1985), held at its end after.
-                travel: prepareHumanStopScalarCurve(
-                  { type: "stop", time: held, value: driven.base },
-                  { type: "stop", time: end, value: driven.base + amount },
-                ),
+                travel: stroke,
               },
             ],
     }),

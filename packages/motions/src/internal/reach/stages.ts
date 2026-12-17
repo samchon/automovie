@@ -662,7 +662,18 @@ export function stages(
     ]
       .sort((a: number, b: number): number => a - b)
       .map((time: number): ITrajectoryKey => ({ time, type: "stop" })),
-    followsPath: rests.length !== 0,
+    // A live goal held for a while is wherever its target goes meanwhile.
+    followsPath: rests.length !== 0 ||
+      props.stages.some((
+        stage: IAutoMovieMotionHumanReach.IStage<string>,
+        i: number,
+      ): boolean =>
+        stage.type === "goal" && stage.goal.track === "live" &&
+        (stage.end === undefined
+          ? i === props.stages.length - 1 && back === undefined &&
+            phases.time(stage.start) < phases.end
+          : phases.time(stage.start) < phases.time(stage.end))
+      ),
     ...(contactKeys === undefined ? {} : { contactKeys }),
     ...(fixedWristKeys === undefined ? {} : {
       fixedWristKeys,

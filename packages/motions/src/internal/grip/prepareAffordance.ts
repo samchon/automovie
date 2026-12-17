@@ -20,9 +20,9 @@ import type {
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanFrame } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanFrame";
-import { AutoMovieMotionHumanDefaults } from "../../primitives/human/authoring/variation/AutoMovieMotionHumanDefaults";
-import { AutoMovieMotionHumanVariation } from "../../primitives/human/authoring/variation/AutoMovieMotionHumanVariation";
+import { defaultsNumber } from "../defaults/defaultsNumber";
+import { prepareReferenceFrameAt } from "../reference-frames/prepareReferenceFrameAt";
+import { varyHumanQuantity } from "../seeded-variation/varyHumanQuantity";
 import { prepareCloseHumanGrip } from "../grasp-target/prepareCloseHumanGrip";
 import { HUMAN_GRIP_CANDIDATES_CONTACT } from "../grasp/HUMAN_GRIP_CANDIDATES_CONTACT";
 import type { IHumanGripChoiceChosen } from "../grasp/IHumanGripChoiceChosen";
@@ -99,13 +99,13 @@ export function prepareAffordance<Instant extends string>(
   // The preshape's safety margin at the performer's skill: a novice opens
   // wider. The closure and its refusal do not read it.
   const margin: IAutoMovieMotionHumanVariation.IQuantified =
-    AutoMovieMotionHumanVariation.quantity(context, {
+    varyHumanQuantity(context, {
       range: apertureMargin(),
     });
-  const siteFrame: ReturnType<typeof AutoMovieMotionHumanFrame.prepareAt> =
-    AutoMovieMotionHumanFrame.prepareAt(context, { target: props.target });
-  const propFrame: ReturnType<typeof AutoMovieMotionHumanFrame.prepareAt> =
-    AutoMovieMotionHumanFrame.prepareAt(context, {
+  const siteFrame: ReturnType<typeof prepareReferenceFrameAt> =
+    prepareReferenceFrameAt(context, { target: props.target });
+  const propFrame: ReturnType<typeof prepareReferenceFrameAt> =
+    prepareReferenceFrameAt(context, {
       target: { type: "root", entity: prop },
     });
   const placedAlong: ReturnType<typeof alongGrip> | undefined =
@@ -134,7 +134,7 @@ export function prepareAffordance<Instant extends string>(
   // part from the side the grasp closes on and never sweep through it; the
   // approach is carried into the grip socket's frame the goal is laid in.
   const setback: IAutoMovieMotionHumanDefault.INumbered =
-    AutoMovieMotionHumanDefaults.number(context, { key: "place.setback" });
+    defaultsNumber(context, { key: "place.setback" });
   const preshape: ReturnType<typeof prepareOpenHandPreshape> =
     prepareOpenHandPreshape(context.body, props.side);
   const fitting: ReturnType<IPreparedSupportingGrip["fit"]> | undefined = supporting?.fit(

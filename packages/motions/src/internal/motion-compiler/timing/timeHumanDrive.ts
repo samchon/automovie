@@ -15,6 +15,7 @@ import type {
 import { articulation } from "../../grip/articulation";
 import { mechanismAmount } from "../../grip/mechanismAmount";
 import { mechanismOf } from "../../grip/mechanismOf";
+import { readSwingLine } from "../../grip/readSwingLine";
 import type { IDriven } from "../../grip/IDriven";
 import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
 import { readHumanNumericDefault } from "../../reach-placement/readHumanNumericDefault";
@@ -41,18 +42,16 @@ export function timeHumanDrive(
     return lasting(
       readHumanNumericDefault(context, mechanismOf(mechanism.type).duration).value,
     );
-  const driven: ReturnType<typeof articulation> = articulation(context, {
-    ...props,
-    // The articulation is read from the target and the mechanism alone.
-    phases: undefined as never,
-  });
+  const driven: ReturnType<typeof articulation> = articulation(context, props);
   if (!driven.success) return driven;
-  const amount: ReturnType<typeof mechanismAmount> = mechanismAmount(
-    mechanism,
+  const measured: ReturnType<typeof mechanismAmount> = mechanismAmount(
+    context,
+    props,
     driven.value,
-    context.offset,
+    0,
   );
-  if (!amount.success) return amount;
+  if (!measured.success) return measured;
+  const amount: number = measured.value.amount;
   const lever: ReturnType<typeof radius> =
     mechanism.type === "swing"
       ? radius(mechanism, driven.value)
@@ -80,14 +79,14 @@ export function timeHumanDrive(
       }, context.offset);
     const travel: number =
       mechanism.type === "swing"
-        ? amount.value * AutoMovieCoreQuaternion.DEG2RAD * lever.value
-        : amount.value;
+        ? amount * AutoMovieCoreQuaternion.DEG2RAD * lever.value
+        : amount;
     seconds = Math.abs(travel) / pace.value.value;
     uses = pace.value.uses;
   }
   if (load === undefined) return lasting(seconds, uses);
   const forced: ReturnType<typeof timeHingeForce> = timeHingeForce(
-    amount.value,
+    amount,
     load,
     lever.value,
     context.offset,
@@ -106,37 +105,18 @@ export function timeHumanDrive(
       target: props.target,
     })(0);
     if (!hand.success) return hand;
-    let line: IDriven["line"] = part?.line;
-    if (swing.hinge !== undefined) {
-      const hinge: IPlaced = prepareReferenceFrameAt(context, {
-        target: swing.hinge,
-      })(0);
-      if (!hinge.success) return hinge;
-      line = {
-        point: hinge.value.position,
-        axis: AutoMovieCoreQuaternion.rotateVector(hinge.value.rotation, {
-          x: 0,
-          y: 1,
-          z: 0,
-        }),
-      };
-    }
-    if (line === undefined)
-      return refuseHumanMotion({
-        performer: context.subject,
-        kind: "affordance",
-        axis: `${axis}.mechanism.hinge`,
-        value: props.target,
-        reason: "the swing has no hinge line to measure the hand's way around",
-        fix: "name the moving site of the prop's hinge, or state the hinge's frame",
-      }, context.offset);
+    const line: ReturnType<typeof readSwingLine> =
+      readSwingLine(context, swing, part, 0);
+    if (!line.success) return line;
     const out: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
       hand.value.position,
-      line.point,
+      line.value.point,
     );
     return {
       success: true,
-      value: AutoMovieCoreVector3.length(AutoMovieCoreVector3.cross(line.axis, out)),
+      value: AutoMovieCoreVector3.length(
+        AutoMovieCoreVector3.cross(line.value.axis, out),
+      ),
     };
   }
 }

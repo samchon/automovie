@@ -26,9 +26,9 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanSlot } from "../../primitives/human/authoring/group/AutoMovieMotionHumanSlot";
-import { AutoMovieMotionHumanAuthoring } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanAuthoring";
-import { AutoMovieMotionHumanReach } from "../../primitives/human/authoring/reach/AutoMovieMotionHumanReach";
+import { prepareHumanSlotClaim } from "../human-slot/prepareHumanSlotClaim";
+import { extendHumanAuthoringContext } from "../part-composition/extendHumanAuthoringContext";
+import { reachPrepareArm } from "../reach/reachPrepareArm";
 import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
 import { refuseMovingGrip } from "../grasp/refuseMovingGrip";
 import { digitBones } from "../hand/digitBones";
@@ -370,8 +370,8 @@ export function planGrip<Instant extends string>(
   const arm = (
     stages: readonly IAutoMovieMotionHumanReach.IStage<Instant>[],
     under: IAutoMovieMotionHumanActionContext = context,
-  ): ReturnType<typeof AutoMovieMotionHumanReach.prepareArm> =>
-    AutoMovieMotionHumanReach.prepareArm(under, {
+  ): ReturnType<typeof reachPrepareArm> =>
+    reachPrepareArm(under, {
       phases: props.phases,
       side: props.side,
       stages,
@@ -463,7 +463,7 @@ export function planGrip<Instant extends string>(
         if (!bound.success) return finish(bound);
         const carried = arm(
           bound.value,
-          AutoMovieMotionHumanAuthoring.over(context, approach.base),
+          extendHumanAuthoringContext(context, approach.base),
         );
         if (!carried.success) {
           if (
@@ -564,7 +564,7 @@ export function planGrip<Instant extends string>(
           bound.value,
           prefix.length === 0
             ? context
-            : AutoMovieMotionHumanAuthoring.over(context, prefix),
+            : extendHumanAuthoringContext(context, prefix),
         );
         if (!prepared.success) {
           if (prepared.errors.every((finding) => finding.kind === "reach"))
@@ -625,7 +625,7 @@ export function planGrip<Instant extends string>(
   const gripFit: IAutoMovieMotionHumanActionContext =
     velocity === undefined || props.beneath === undefined
       ? context
-      : AutoMovieMotionHumanAuthoring.over(context, [props.beneath]);
+      : extendHumanAuthoringContext(context, [props.beneath]);
   let reach: IAutoMovieMotionHumanPreparedPart = fitted;
   if (velocity !== undefined) {
     const tracks: IAutoMovieMotionHumanPreparedTrack[] = [];
@@ -649,7 +649,7 @@ export function planGrip<Instant extends string>(
   }
   const closedHand: ReturnType<typeof prepareHandClosure<Instant>> =
     prepareHandClosure(
-      AutoMovieMotionHumanAuthoring.over(context, [reach]),
+      extendHumanAuthoringContext(context, [reach]),
       {
         phases: props.phases,
         side: props.side,
@@ -709,7 +709,7 @@ export function planGrip<Instant extends string>(
   const site: string = props.target.site;
   const entity: string = props.target.entity ?? context.subject;
   const claims: readonly IAutoMovieMotionSlot.IClaim[] =
-    AutoMovieMotionHumanSlot.claim(context, {
+    prepareHumanSlotClaim(context, {
       phases: props.phases,
       entity,
       site,

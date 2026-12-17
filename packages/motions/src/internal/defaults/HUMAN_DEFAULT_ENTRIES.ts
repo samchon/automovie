@@ -663,6 +663,12 @@ export const HUMAN_DEFAULT_ENTRIES: Readonly<
       provisional("how far a keyboard's key goes down under a press"),
     ),
     entry(
+      "press.button",
+      0.005,
+      "m",
+      provisional("how far a push button without a declared travel goes in"),
+    ),
+    entry(
       "press.string",
       0.002,
       "m",

@@ -13,8 +13,8 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanAuthoring } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanAuthoring";
-import { AutoMovieMotionHumanFrame } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanFrame";
+import { extendHumanAuthoringContext } from "../part-composition/extendHumanAuthoringContext";
+import { prepareReferenceFrameAt } from "../reference-frames/prepareReferenceFrameAt";
 import { prepareAssembleHumanPosture } from "../body-kinematics/prepareAssembleHumanPosture";
 import { prepareCloseHumanGrip } from "../grasp-target/prepareCloseHumanGrip";
 import { HUMAN_GRIP_CLOSING } from "../grasp/HUMAN_GRIP_CLOSING";
@@ -39,8 +39,8 @@ export function prepareAcquisition<Instant extends string>(
   const index = AutoMovieCoreBoneIndex[hand];
   const read = body.poseResolution.prepareBones([hand]);
   const assemble = prepareAssembleHumanPosture(body);
-  const target: ReturnType<ReturnType<typeof AutoMovieMotionHumanFrame.prepareAt>> =
-    AutoMovieMotionHumanFrame.prepareAt(context, { target: props.target })(
+  const target: ReturnType<ReturnType<typeof prepareReferenceFrameAt>> =
+    prepareReferenceFrameAt(context, { target: props.target })(
       closed,
     );
   if (!target.success) return target;
@@ -60,7 +60,7 @@ export function prepareAcquisition<Instant extends string>(
     const colliders: NonNullable<IGrasp["colliders"]> = grasp.colliders ?? [];
     const box = grasp.opposedPads === true ? colliders[0] : undefined;
     const posed: ReturnType<ReturnType<typeof prepareHumanBeneathObservation>> = prepareHumanBeneathObservation(
-      AutoMovieMotionHumanAuthoring.over(context, [part]),
+      extendHumanAuthoringContext(context, [part]),
     )(second);
     if (!posed.success) return posed;
     const pose: ReturnType<typeof assemble>["pose"] = assemble(

@@ -179,6 +179,7 @@ export namespace IAutoMovieMotionHumanDefault {
     | "press.hover"
     | "press.travel"
     | "press.string"
+    | "press.button"
     | "repeat.speed"
     | "turn.headLead"
     | "dance.carriageShoulder"
