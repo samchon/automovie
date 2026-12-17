@@ -82,7 +82,13 @@ export function checkGarmentReferences(
           break;
         case "cross":
           curve(one.curve);
-          figures(one.x);
+          figures(one.x, one.y);
+          if ((one.x === undefined) === (one.y === undefined))
+            refuse(`${axis}.points[${one.id}]`, one, "one of `x` and `y` states where it crosses");
+          break;
+        case "along":
+          curve(one.curve);
+          figures(one.fraction);
           break;
       }
       known.add(one.id);

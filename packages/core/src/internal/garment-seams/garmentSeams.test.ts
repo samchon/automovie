@@ -288,10 +288,12 @@ describe("garmentSeams", () => {
         ? { ...e, points: [point(1, 0), point(1.375, 0.5), point(1, 1)] } : e),
     }] };
     assert.ok(!AutoMovieCoreGarmentSeams.compile(changed, [curve, side]).success);
-    const mesh = compile(changed, [curve, { ...side, ease: -0.25 }]);
-    const stitch = mesh.seams[1]!;
-    assert.ok(nclose(mesh.flat[stitch.b[1]!]!.x, 1.375));
-    assert.ok(nclose(mesh.flat[stitch.a[1]!]!.y, 0.5));
+    for (const ease of [-0.25, "spread"] as const) {
+      const mesh = compile(changed, [curve, { ...side, ease }]);
+      const stitch = mesh.seams[1]!;
+      assert.ok(nclose(mesh.flat[stitch.b[1]!]!.x, 1.375));
+      assert.ok(nclose(mesh.flat[stitch.a[1]!]!.y, 0.5));
+    }
   });
 
   it("refuses crossed notches, gaps, same winding, and duplicate ownership", () => {

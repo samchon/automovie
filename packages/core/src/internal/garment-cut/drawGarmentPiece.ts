@@ -9,6 +9,7 @@ import { constructGarmentPoint } from "./constructGarmentPoint";
 import { crossGarmentCurve } from "./crossGarmentCurve";
 import { listGarmentBends } from "./listGarmentBends";
 import { readGarmentFigure } from "./readGarmentFigure";
+import { walkGarmentCurve } from "./walkGarmentCurve";
 
 /** Find a piece's points in order and bind its runs for sampling. */
 export function drawGarmentPiece(
@@ -28,12 +29,17 @@ export function drawGarmentPiece(
   const controls = (curve: Curve): IAutoMovieVector2[] =>
     [curve.from, ...listGarmentBends(curve), curve.to].map(point);
   for (const construction of piece.points ?? []) {
-    if (construction.type !== "cross") {
+    if (construction.type !== "cross" && construction.type !== "along") {
       points.set(construction.id, constructGarmentPoint(construction, { point, read }));
       continue;
     }
     const row: IAutoMovieVector2[] = controls(construction.curve);
-    const t: number = crossGarmentCurve(row, read(construction.x));
+    const t: number =
+      construction.type === "along"
+        ? walkGarmentCurve(row, read(construction.fraction))
+        : construction.x !== undefined
+          ? crossGarmentCurve(row, "x", read(construction.x))
+          : crossGarmentCurve(row, "y", read(construction.y!));
     points.set(construction.id, bendGarmentCurve(row, t));
     crossings.set(construction.id, { curve: JSON.stringify(construction.curve), t });
   }

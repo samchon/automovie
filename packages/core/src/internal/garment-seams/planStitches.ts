@@ -44,7 +44,8 @@ export function planStitches(
   // Only absorb accumulated binary64 roundoff in polyline lengths.
   const tolerance: number = 8 * Number.EPSILON * Math.max(la, lb) *
     (a.breaks.length + b.breaks.length);
-  const ease: number = seam.ease ?? 0;
+  const spread: boolean = seam.ease === "spread";
+  const ease: number = seam.ease === "spread" ? la - lb : seam.ease ?? 0;
   if (!(Math.abs(la - lb - ease) <= tolerance))
     return reject("Unmatched seam length");
   function boundaries(run: ISewingRun): number[] {
@@ -103,10 +104,8 @@ export function planStitches(
     const dx: number = left[i]! - x;
     const dy: number = right[i]! - y;
     if (
-      (ease >= 0 &&
-      dx < dy - tolerance) ||
-      (ease <= 0 &&
-      dy < dx - tolerance)
+      !spread &&
+      ((ease >= 0 && dx < dy - tolerance) || (ease <= 0 && dy < dx - tolerance))
     )
       return reject("Notch interval contradicts seam ease");
     const fractions: number[] = [0, 1];

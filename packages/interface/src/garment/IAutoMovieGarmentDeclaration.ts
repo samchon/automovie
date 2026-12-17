@@ -73,10 +73,13 @@ export namespace IAutoMovieGarmentDeclaration {
         readonly of?: readonly IMeasure[];
       };
 
-  /** A multiple of how far one point lies from another. */
+  /** A multiple of how far or which way one point lies from another. */
   export interface IMeasure {
-    /** `x` and `y` are signed, from `from` to `to`. */
-    readonly measure: "x" | "y" | "distance";
+    /**
+     * `x` and `y` are signed, from `from` to `to`. `angle` is that direction in
+     * degrees counterclockwise from `+X`, above -180 and at most 180.
+     */
+    readonly measure: "x" | "y" | "distance" | "angle";
 
     readonly from: Point;
 
@@ -110,7 +113,8 @@ export namespace IAutoMovieGarmentDeclaration {
     | IConstruction.IToward
     | IConstruction.IRotate
     | IConstruction.IMeet
-    | IConstruction.ICross;
+    | IConstruction.ICross
+    | IConstruction.IAlong;
   export namespace IConstruction {
     interface IBase<Type extends string> {
       readonly type: Type;
@@ -157,10 +161,19 @@ export namespace IAutoMovieGarmentDeclaration {
       readonly b: readonly [Point, Point];
     }
 
-    /** The one place where a curve has the given `x`. */
+    /** The one place where a curve has the given `x` or `y`. Give one of them. */
     export interface ICross extends IBase<"cross"> {
       readonly curve: ICurve;
-      readonly x: Coordinate;
+      readonly x?: Coordinate;
+      readonly y?: Coordinate;
+    }
+
+    /** A place on a curve by arc length. */
+    export interface IAlong extends IBase<"along"> {
+      readonly curve: ICurve;
+
+      /** Share of the curve's length from its start, from 0 to 1. */
+      readonly fraction: Coordinate;
     }
   }
 
@@ -248,7 +261,7 @@ export namespace IAutoMovieGarmentDeclaration {
 
     /**
      * Follow the part of this curve between the run's ends. Each end is the
-     * curve's own end or a `cross` point of the same curve.
+     * curve's own end or a `cross` or `along` point of the same curve.
      */
     readonly along?: ICurve;
 

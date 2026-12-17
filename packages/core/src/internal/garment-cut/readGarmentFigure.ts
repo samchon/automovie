@@ -6,8 +6,8 @@ import type {
 /**
  * Read a figure where the unknowns have the given values.
  *
- * FreeSewing 8a8de5a271 (MIT), `packages/core/src/point.mjs`, `dx`, `dy` and
- * `dist`: distances are signed along an axis, from the first point.
+ * FreeSewing 8a8de5a271 (MIT), `packages/core/src/point.mjs`, `dx`, `dy`,
+ * `dist` and `angle`: distances are signed along an axis, from the first point.
  */
 export function readGarmentFigure(
   figure: IAutoMovieGarmentDeclaration.Coordinate,
@@ -23,7 +23,24 @@ export function readGarmentFigure(
     const b: IAutoMovieVector2 = point(to);
     const x: number = b.x - a.x;
     const y: number = b.y - a.y;
-    sum += times * (measure === "x" ? x : measure === "y" ? y : Math.hypot(x, y));
+    sum += times * read(measure, x, y);
   }
   return sum;
+}
+
+function read(
+  measure: IAutoMovieGarmentDeclaration.IMeasure["measure"],
+  x: number,
+  y: number,
+): number {
+  switch (measure) {
+    case "x":
+      return x;
+    case "y":
+      return y;
+    case "distance":
+      return Math.hypot(x, y);
+    case "angle":
+      return Math.atan2(y, x) * 180 / Math.PI;
+  }
 }

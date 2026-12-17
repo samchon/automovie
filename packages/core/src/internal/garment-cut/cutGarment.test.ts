@@ -175,6 +175,45 @@ describe("cutGarment", () => {
     }
   });
 
+  it("finds points on a curve by its length and its height, and turns by an angle", () => {
+    // Handles of 0.5523 of the radius draw a quarter circle within 0.03 %.
+    const near: number = 0.2 * 0.5522847498;
+    const arc = {
+      from: { x: 0.2, y: 0 }, bend: [{ x: 0.2, y: near }, { x: near, y: 0.2 }], to: { x: 0, y: 0.2 },
+    } as const;
+    const { pattern } = cut({
+      ...tube,
+      density: null,
+      pieces: [{
+        id: "a",
+        grain: { x: 0, y: 1 },
+        points: [
+          { type: "along", id: "third", curve: arc, fraction: 1 / 3 },
+          { type: "along", id: "end", curve: arc, fraction: 1 },
+          { type: "cross", id: "level", curve: arc, y: 0.1 * Math.SQRT2 },
+          // As far from the centre as the chord is slanted, 45 degrees past "up".
+          {
+            type: "shift", id: "back", from: { x: 0, y: 0 }, length: 0.2,
+            degrees: { at: 0, of: [{ measure: "angle", from: arc.from, to: arc.to, times: 1 }] },
+          },
+        ],
+        runs: [
+          { id: "base", from: { x: 0, y: 0 }, allowance: 0 },
+          { id: "low", from: arc.from, along: arc, segments: 4, allowance: 0 },
+          { id: "middle", from: "third", along: arc, segments: 4, allowance: 0 },
+          { id: "high", from: "level", along: arc, segments: 4, allowance: 0 },
+          { id: "top", from: "end", allowance: 0 },
+          { id: "side", from: "back", allowance: 0 },
+        ],
+      }],
+    });
+    const starts = pattern.panels[0]!.edges.map(({ points }) => points[0]!);
+    const angles = starts.slice(1).map(({ x, y }) => Math.atan2(y, x) * 180 / Math.PI);
+    for (const [i, angle] of [0, 30, 45, 90, 135].entries())
+      assert.ok(nclose(angles[i]!, angle, 0.02), `${angles[i]}`);
+    assert.ok(starts.slice(1).every(({ x, y }) => nclose(Math.hypot(x, y), 0.2, 1e-4)));
+  });
+
   it("shares one curve between two pieces cut where it crosses a line", () => {
     const curve = { from: { x: 0, y: 0.2 }, bend: [{ x: 0.1, y: 0.2 }, { x: 0.3, y: 0.3 }], to: { x: 0.3, y: 0.4 } } as const;
     const declaration = (x: number): Declaration => ({

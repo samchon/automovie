@@ -15,7 +15,8 @@ import type { IGarmentDrawing } from "./IGarmentDrawing";
 export function constructGarmentPoint(
   construction: Exclude<
     IAutoMovieGarmentDeclaration.Construction,
-    IAutoMovieGarmentDeclaration.IConstruction.ICross
+    | IAutoMovieGarmentDeclaration.IConstruction.ICross
+    | IAutoMovieGarmentDeclaration.IConstruction.IAlong
   >,
   { point, read }: Pick<IGarmentDrawing, "point" | "read">,
 ): IAutoMovieVector2 {
