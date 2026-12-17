@@ -16,8 +16,9 @@ import { poseBuildingLeaves } from "./poseBuildingLeaves";
 /**
  * Whether the leaves leave a clear passage free at the given travels.
  *
- * Each leaf counts as the convex plan of its corners. One that lies wholly above
- * or below the passage does not block it.
+ * Each part of a leaf counts as the convex plan of its own corners, because a lever
+ * stands off the leaf and the space between them is free. A part that lies wholly
+ * above or below the passage does not block it.
  *
  * @param leaves The leaves, each after the one that carries it.
  * @param values Their travels, radians or metres.
@@ -38,11 +39,17 @@ export function passBuildingFill(
     { x: center - width / 2, y: depth / 2 },
   ];
   const frames = poseBuildingLeaves(leaves, values);
-  for (const { joint, model } of leaves) {
+  return leaves.every(({ joint, model }): boolean => {
     const { translation, rotation } = frames.get(joint)!;
-    const corners: IAutoMovieVector3[] = modelRestParts(model)
-      .flatMap(({ points }): IAutoMovieVector3[] => points)
-      .map(preparePoint({ position: translation, rotation }));
+    const place: (point: IAutoMovieVector3) => IAutoMovieVector3 = preparePoint(
+      { position: translation, rotation },
+    );
+    return modelRestParts(model).every(({ points }): boolean =>
+      leavesFree(points.map(place)),
+    );
+  });
+
+  function leavesFree(corners: IAutoMovieVector3[]): boolean {
     const heights: number[] = corners.map(({ y }): number => y);
     const low: number = heights.reduce((a, b): number => Math.min(a, b));
     const high: number = heights.reduce((a, b): number => Math.max(a, b));
@@ -50,11 +57,10 @@ export function passBuildingFill(
       low >= foot + height - ENVIRONMENT_TOUCH ||
       high <= foot + ENVIRONMENT_TOUCH
     )
-      continue;
+      return true;
     const plan: IAutoMoviePlanarPoint[] = prepareSortedPlanarHull("x", "z")(
       corners.sort((a, b): number => a.x - b.x || a.z - b.z),
     ).map(({ x, z }): IAutoMoviePlanarPoint => ({ x, y: z }));
-    if (measureEnvironmentGap(plan, way) < -ENVIRONMENT_TOUCH) return false;
+    return measureEnvironmentGap(plan, way) >= -ENVIRONMENT_TOUCH;
   }
-  return true;
 }
