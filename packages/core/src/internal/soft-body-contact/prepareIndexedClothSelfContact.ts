@@ -21,11 +21,12 @@ import { indexedClothEdgeWeights } from "./indexedClothEdgeWeights";
 import { indexedClothFaceWeights } from "./indexedClothFaceWeights";
 import { prepareIndexedClothSweptTree } from "./prepareIndexedClothSweptTree";
 import { readIndexedClothPoint } from "./readIndexedClothPoint";
+import { separateIndexedClothStencil } from "./separateIndexedClothStencil";
 import { weightIndexedClothStencil } from "./weightIndexedClothStencil";
 
 /**
- * Prepare swept face and edge bounds and mass-weightIndexedClothStencil contact stencils over
- * admitted indexed features.
+ * Prepare swept face and edge bounds and mass-weighted contact stencils
+ * over admitted indexed features.
  *
  * Bridson, Fedkiw and Anderson (2002), sections 6 and 7.1, describes the
  * refitted hierarchy and contact weights. A separating plane bounds the next
@@ -68,18 +69,32 @@ export function prepareIndexedClothSelfContact({
     function project(ids: IndexedClothStencil, split: 1 | 2): void {
       const { position, predicted, inverseMass }: IndexedClothMoment = moment;
       if (ids.every((id: number): boolean => inverseMass[id] === 0)) return;
-      const start: Vector[] = ids.map((id: number): Vector =>
-        readIndexedClothPoint(position, id),
-      );
-      const delta: Vector[] = ids.map((id: number, at: number): Vector =>
-        subtractVector3(readIndexedClothPoint(predicted, id), start[at]!),
-      );
+      const startA: Vector = readIndexedClothPoint(position, ids[0]);
+      const startB: Vector = readIndexedClothPoint(position, ids[1]);
+      const startC: Vector = readIndexedClothPoint(position, ids[2]);
+      const startD: Vector = readIndexedClothPoint(position, ids[3]);
+      const endA: Vector = readIndexedClothPoint(predicted, ids[0]);
+      const endB: Vector = readIndexedClothPoint(predicted, ids[1]);
+      const endC: Vector = readIndexedClothPoint(predicted, ids[2]);
+      const endD: Vector = readIndexedClothPoint(predicted, ids[3]);
+      if (
+        separateIndexedClothStencil(
+          startA, startB, startC, startD, endA, endB, endC, endD, split, gap,
+        )
+      )
+        return;
+      const delta: Vector[] = [
+        subtractVector3(endA, startA),
+        subtractVector3(endB, startB),
+        subtractVector3(endC, startC),
+        subtractVector3(endD, startD),
+      ];
       let time: number = 0;
       for (;;) {
-        const a: Vector = addScaledVector3(start[0]!, delta[0]!, time);
-        const b: Vector = addScaledVector3(start[1]!, delta[1]!, time);
-        const c: Vector = addScaledVector3(start[2]!, delta[2]!, time);
-        const d: Vector = addScaledVector3(start[3]!, delta[3]!, time);
+        const a: Vector = addScaledVector3(startA, delta[0]!, time);
+        const b: Vector = addScaledVector3(startB, delta[1]!, time);
+        const c: Vector = addScaledVector3(startC, delta[2]!, time);
+        const d: Vector = addScaledVector3(startD, delta[3]!, time);
         const weights: IndexedClothStencil =
           split === 1
             ? indexedClothFaceWeights(a, b, c, d)
