@@ -24,15 +24,17 @@ import { archetypeCaptureCatalog } from "./internal/archetypeCaptureCatalog";
 import type { ArchetypeCaptureSubjectFactory } from "./internal/capture-subjects/ArchetypeCaptureSubjectFactory";
 import type { IArchetypeCaptureMember } from "./internal/capture-subjects/IArchetypeCaptureMember";
 import type { IArchetypeCaptureSubject } from "./internal/capture-subjects/IArchetypeCaptureSubject";
+import { environmentCaptureSubjects } from "./internal/environmentCaptureSubjects";
 
 /**
  * The archetypes as the subjects a draw-only page offers, for `automovie
  * capture --module src/executable/subjects.ts` and the inspector: every subject
- * of `archetypeCaptureCatalog`, by its name.
+ * of `archetypeCaptureCatalog` and the compiled places of
+ * `environmentCaptureSubjects`, by name.
  *
- * Each subject holds one or several archetypes, each built by `render`'s
- * `buildModel` with its parts named by their ids under an object named after
- * the member inside the group `set`, several set along a diagonal 0.15 of the
+ * Each subject of the catalog holds one or several archetypes, each built by
+ * `render`'s `buildModel` with its parts named by their ids under an object named
+ * after the member inside the group `set`, several set along a diagonal 0.15 of the
  * largest member's diagonal apart so that a front and a side view each show
  * every member apart, on a light background under an ambient light and one key
  * light, over a floor grid named `ground` whose cell is the length of 1, 2.5 or
@@ -51,25 +53,28 @@ import type { IArchetypeCaptureSubject } from "./internal/capture-subjects/IArch
 export function subjects(): Readonly<
   Record<string, IAutoMovieRenderDrawSubject>
 > {
-  return Object.fromEntries(
-    Object.entries(archetypeCaptureCatalog()).map(
-      ([name, create]: [string, ArchetypeCaptureSubjectFactory]): [
-        string,
-        IAutoMovieRenderDrawSubject,
-      ] => [
-        name,
-        {
-          create: async (): Promise<IAutoMovieRenderDrawScene> => build(
-            name,
-            create(),
-            ENTITY_INSPECTION_SUBJECTS.has(name)
-              ? await AutoMovieCorePhysicalGeometry.prepare()
-              : undefined,
-          ),
-        },
-      ],
+  return {
+    ...environmentCaptureSubjects(),
+    ...Object.fromEntries(
+      Object.entries(archetypeCaptureCatalog()).map(
+        ([name, create]: [string, ArchetypeCaptureSubjectFactory]): [
+          string,
+          IAutoMovieRenderDrawSubject,
+        ] => [
+          name,
+          {
+            create: async (): Promise<IAutoMovieRenderDrawScene> => build(
+              name,
+              create(),
+              ENTITY_INSPECTION_SUBJECTS.has(name)
+                ? await AutoMovieCorePhysicalGeometry.prepare()
+                : undefined,
+            ),
+          },
+        ],
+      ),
     ),
-  );
+  };
 }
 
 /** The stock rest and articulation pairs whose acceptance includes collision. */
