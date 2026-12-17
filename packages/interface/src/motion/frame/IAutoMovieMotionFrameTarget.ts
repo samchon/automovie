@@ -2,16 +2,21 @@ import type { IAutoMovieMotionFrameTargetAimed } from "./IAutoMovieMotionFrameTa
 import type { IAutoMovieMotionFrameTargetBetween } from "./IAutoMovieMotionFrameTargetBetween";
 import type { IAutoMovieMotionFrameTargetHeld } from "./IAutoMovieMotionFrameTargetHeld";
 import type { IAutoMovieMotionFrameTargetLink } from "./IAutoMovieMotionFrameTargetLink";
+import type { IAutoMovieMotionFrameTargetMeeting } from "./IAutoMovieMotionFrameTargetMeeting";
 import type { IAutoMovieMotionFrameTargetMirror } from "./IAutoMovieMotionFrameTargetMirror";
 import type { IAutoMovieMotionFrameTargetOffset } from "./IAutoMovieMotionFrameTargetOffset";
 import type { IAutoMovieMotionFrameTargetPlace } from "./IAutoMovieMotionFrameTargetPlace";
+import type { IAutoMovieMotionFrameTargetProportional } from "./IAutoMovieMotionFrameTargetProportional";
 import type { IAutoMovieMotionFrameTargetRing } from "./IAutoMovieMotionFrameTargetRing";
 import type { IAutoMovieMotionFrameTargetRoot } from "./IAutoMovieMotionFrameTargetRoot";
+import type { IAutoMovieMotionFrameTargetScattered } from "./IAutoMovieMotionFrameTargetScattered";
 import type { IAutoMovieMotionFrameTargetSegment } from "./IAutoMovieMotionFrameTargetSegment";
 import type { IAutoMovieMotionFrameTargetSite } from "./IAutoMovieMotionFrameTargetSite";
+import type { IAutoMovieMotionFrameTargetStation } from "./IAutoMovieMotionFrameTargetStation";
 import type { IAutoMovieMotionFrameTargetSurface } from "./IAutoMovieMotionFrameTargetSurface";
 import type { IAutoMovieMotionFrameTargetSurfacePatch } from "./IAutoMovieMotionFrameTargetSurfacePatch";
 import type { IAutoMovieMotionFrameTargetTurn } from "./IAutoMovieMotionFrameTargetTurn";
+import type { IAutoMovieMotionFrameTargetWithin } from "./IAutoMovieMotionFrameTargetWithin";
 import type { IAutoMovieMotionFrameTargetWorld } from "./IAutoMovieMotionFrameTargetWorld";
 import type { IAutoMovieMotionFrameTargetWorn } from "./IAutoMovieMotionFrameTargetWorn";
 
@@ -20,8 +25,10 @@ import type { IAutoMovieMotionFrameTargetWorn } from "./IAutoMovieMotionFrameTar
  * the sampled second: the world, an entity's root, a site on an entity (an
  * affordance, a contact site, a body region), a link of an entity's rig (a
  * bone), an offset from another target, another target's reflection in a
- * mirror, a default place, the surface under a point, a prop a hand holds, or
- * a point of a prop a body wears.
+ * mirror, a default place, the surface under a point, a prop a hand holds, a
+ * point of a prop a body wears, a place at the performer's own proportions, a
+ * seeded offset from another target, where the performer stands to use a site,
+ * or a contact several performers share.
  *
  * A frame target is a reference, never a copied value: when the thing it names
  * moves, the frame read at a later second moves with it. The entity may be any
@@ -49,7 +56,12 @@ export type IAutoMovieMotionFrameTarget =
   | IAutoMovieMotionFrameTargetRing
   | IAutoMovieMotionFrameTargetSurface
   | IAutoMovieMotionFrameTargetHeld
-  | IAutoMovieMotionFrameTargetWorn;
+  | IAutoMovieMotionFrameTargetWorn
+  | IAutoMovieMotionFrameTargetProportional
+  | IAutoMovieMotionFrameTargetScattered
+  | IAutoMovieMotionFrameTargetStation
+  | IAutoMovieMotionFrameTargetMeeting
+  | IAutoMovieMotionFrameTargetWithin;
 
 /** The variants of {@link IAutoMovieMotionFrameTarget}. */
 export namespace IAutoMovieMotionFrameTarget {

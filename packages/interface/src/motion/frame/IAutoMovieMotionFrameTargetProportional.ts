@@ -77,6 +77,12 @@ export namespace IAutoMovieMotionFrameTargetProportional {
 
     /** Metres added to the shares; none when absent. */
     metres?: number;
+
+    /**
+     * A factor on the shares and metres, drawn once per key at the performer's
+     * skill; none when absent.
+     */
+    factor?: IAutoMovieMotionHumanVariation.IRange;
   }
 
   /** Two directions that state an attitude; neither needs unit length. */

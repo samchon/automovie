@@ -12,8 +12,8 @@ import type { IAutoMovieMotionHumanAgreedRole } from "./IAutoMovieMotionHumanAgr
  * performance to agree in, the composition keeps its own role's clock.
  *
  * @example
- *   // Two people clasp and rise. The helper steps in first, and the helped
- *   // person cannot take more than 1.2 s to stand.
+ *   // Two people clasp and rise. The compiler measures the helper's reach to
+ *   // the offered hand, and the act gives the rise no more than 1.2 s.
  *   const timing: IAutoMovieMotionHumanAgreedTiming<"clasp" | "rise"> = {
  *     type: "agreed",
  *     act: "assistedRise",
@@ -23,7 +23,14 @@ import type { IAutoMovieMotionHumanAgreedRole } from "./IAutoMovieMotionHumanAgr
  *         action: "helpUp",
  *         props: {
  *           phases: [
- *             { name: "clasp", length: { type: "transport", reach: 0.4 } },
+ *             {
+ *               name: "clasp",
+ *               length: {
+ *                 type: "aimed",
+ *                 reach: { type: "effector", limb: "rightArm", side: "right", target: offered },
+ *                 target: 0,
+ *               },
+ *             },
  *             { name: "rise", length: 0.4 },
  *           ],
  *         },

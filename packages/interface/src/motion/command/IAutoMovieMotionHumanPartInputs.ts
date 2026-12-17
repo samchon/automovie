@@ -5,6 +5,9 @@
  * optional second hand or a gaze given by the author. An empty list adds no
  * part.
  *
+ * The place takes one slot however many operations it holds. A later `over` or
+ * `requires` on that slot means all of them.
+ *
  * @example
  *   // The scene chooses whether the free hand steadies the prop.
  *   const parts = [

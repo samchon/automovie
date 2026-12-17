@@ -1,5 +1,7 @@
 import type { IAutoMovieMotionHumanPartActionPlan } from "./IAutoMovieMotionHumanPartActionPlan";
 import type { IAutoMovieMotionHumanPartAdd } from "./IAutoMovieMotionHumanPartAdd";
+import type { IAutoMovieMotionHumanPartAim } from "./IAutoMovieMotionHumanPartAim";
+import type { IAutoMovieMotionHumanPartAnswerForce } from "./IAutoMovieMotionHumanPartAnswerForce";
 import type { IAutoMovieMotionHumanPartBalanceKeep } from "./IAutoMovieMotionHumanPartBalanceKeep";
 import type { IAutoMovieMotionHumanPartBalanceLeanInto } from "./IAutoMovieMotionHumanPartBalanceLeanInto";
 import type { IAutoMovieMotionHumanPartBearingBear } from "./IAutoMovieMotionHumanPartBearingBear";
@@ -8,7 +10,9 @@ import type { IAutoMovieMotionHumanPartBoard } from "./IAutoMovieMotionHumanPart
 import type { IAutoMovieMotionHumanPartBrace } from "./IAutoMovieMotionHumanPartBrace";
 import type { IAutoMovieMotionHumanPartClimb } from "./IAutoMovieMotionHumanPartClimb";
 import type { IAutoMovieMotionHumanPartContact } from "./IAutoMovieMotionHumanPartContact";
+import type { IAutoMovieMotionHumanPartCrawl } from "./IAutoMovieMotionHumanPartCrawl";
 import type { IAutoMovieMotionHumanPartCrawlDown } from "./IAutoMovieMotionHumanPartCrawlDown";
+import type { IAutoMovieMotionHumanPartCue } from "./IAutoMovieMotionHumanPartCue";
 import type { IAutoMovieMotionHumanPartCustodyCarry } from "./IAutoMovieMotionHumanPartCustodyCarry";
 import type { IAutoMovieMotionHumanPartCustodyCradle } from "./IAutoMovieMotionHumanPartCustodyCradle";
 import type { IAutoMovieMotionHumanPartCustodyGive } from "./IAutoMovieMotionHumanPartCustodyGive";
@@ -22,11 +26,20 @@ import type { IAutoMovieMotionHumanPartCustodyReceive } from "./IAutoMovieMotion
 import type { IAutoMovieMotionHumanPartCustodyRegrip } from "./IAutoMovieMotionHumanPartCustodyRegrip";
 import type { IAutoMovieMotionHumanPartCustodyShare } from "./IAutoMovieMotionHumanPartCustodyShare";
 import type { IAutoMovieMotionHumanPartCustodyStrike } from "./IAutoMovieMotionHumanPartCustodyStrike";
+import type { IAutoMovieMotionHumanPartCustodyTool } from "./IAutoMovieMotionHumanPartCustodyTool";
+import type { IAutoMovieMotionHumanPartCustodyTransfer } from "./IAutoMovieMotionHumanPartCustodyTransfer";
+import type { IAutoMovieMotionHumanPartDefaults } from "./IAutoMovieMotionHumanPartDefaults";
+import type { IAutoMovieMotionHumanPartDrawAcross } from "./IAutoMovieMotionHumanPartDrawAcross";
 import type { IAutoMovieMotionHumanPartDrive } from "./IAutoMovieMotionHumanPartDrive";
+import type { IAutoMovieMotionHumanPartExertForce } from "./IAutoMovieMotionHumanPartExertForce";
+import type { IAutoMovieMotionHumanPartFlight } from "./IAutoMovieMotionHumanPartFlight";
 import type { IAutoMovieMotionHumanPartFlightBounce } from "./IAutoMovieMotionHumanPartFlightBounce";
+import type { IAutoMovieMotionHumanPartFlightFall } from "./IAutoMovieMotionHumanPartFlightFall";
 import type { IAutoMovieMotionHumanPartFlightLand } from "./IAutoMovieMotionHumanPartFlightLand";
 import type { IAutoMovieMotionHumanPartFlightSwing } from "./IAutoMovieMotionHumanPartFlightSwing";
+import type { IAutoMovieMotionHumanPartFlightTakeoff } from "./IAutoMovieMotionHumanPartFlightTakeoff";
 import type { IAutoMovieMotionHumanPartFly } from "./IAutoMovieMotionHumanPartFly";
+import type { IAutoMovieMotionHumanPartFollow } from "./IAutoMovieMotionHumanPartFollow";
 import type { IAutoMovieMotionHumanPartFootBounce } from "./IAutoMovieMotionHumanPartFootBounce";
 import type { IAutoMovieMotionHumanPartFootPlant } from "./IAutoMovieMotionHumanPartFootPlant";
 import type { IAutoMovieMotionHumanPartFootSlide } from "./IAutoMovieMotionHumanPartFootSlide";
@@ -44,18 +57,26 @@ import type { IAutoMovieMotionHumanPartHandSeparatingZip } from "./IAutoMovieMot
 import type { IAutoMovieMotionHumanPartHandSequence } from "./IAutoMovieMotionHumanPartHandSequence";
 import type { IAutoMovieMotionHumanPartHandShape } from "./IAutoMovieMotionHumanPartHandShape";
 import type { IAutoMovieMotionHumanPartHang } from "./IAutoMovieMotionHumanPartHang";
+import type { IAutoMovieMotionHumanPartImmersed } from "./IAutoMovieMotionHumanPartImmersed";
+import type { IAutoMovieMotionHumanPartIntercept } from "./IAutoMovieMotionHumanPartIntercept";
+import type { IAutoMovieMotionHumanPartJointLimits } from "./IAutoMovieMotionHumanPartJointLimits";
+import type { IAutoMovieMotionHumanPartKeepClear } from "./IAutoMovieMotionHumanPartKeepClear";
 import type { IAutoMovieMotionHumanPartKneel } from "./IAutoMovieMotionHumanPartKneel";
 import type { IAutoMovieMotionHumanPartLieDown } from "./IAutoMovieMotionHumanPartLieDown";
 import type { IAutoMovieMotionHumanPartLieOn } from "./IAutoMovieMotionHumanPartLieOn";
 import type { IAutoMovieMotionHumanPartLookAt } from "./IAutoMovieMotionHumanPartLookAt";
 import type { IAutoMovieMotionHumanPartLookTilt } from "./IAutoMovieMotionHumanPartLookTilt";
 import type { IAutoMovieMotionHumanPartMeetingLink } from "./IAutoMovieMotionHumanPartMeetingLink";
+import type { IAutoMovieMotionHumanPartMeetingPose } from "./IAutoMovieMotionHumanPartMeetingPose";
 import type { IAutoMovieMotionHumanPartMoveHeld } from "./IAutoMovieMotionHumanPartMoveHeld";
 import type { IAutoMovieMotionHumanPartOf } from "./IAutoMovieMotionHumanPartOf";
+import type { IAutoMovieMotionHumanPartOfferLimb } from "./IAutoMovieMotionHumanPartOfferLimb";
 import type { IAutoMovieMotionHumanPartPoseKeys } from "./IAutoMovieMotionHumanPartPoseKeys";
+import type { IAutoMovieMotionHumanPartPressSites } from "./IAutoMovieMotionHumanPartPressSites";
 import type { IAutoMovieMotionHumanPartReachArm } from "./IAutoMovieMotionHumanPartReachArm";
 import type { IAutoMovieMotionHumanPartReachBoth } from "./IAutoMovieMotionHumanPartReachBoth";
 import type { IAutoMovieMotionHumanPartReachFace } from "./IAutoMovieMotionHumanPartReachFace";
+import type { IAutoMovieMotionHumanPartReachLeg } from "./IAutoMovieMotionHumanPartReachLeg";
 import type { IAutoMovieMotionHumanPartReachOpenPalmReturn } from "./IAutoMovieMotionHumanPartReachOpenPalmReturn";
 import type { IAutoMovieMotionHumanPartReachOverHead } from "./IAutoMovieMotionHumanPartReachOverHead";
 import type { IAutoMovieMotionHumanPartReachPoint } from "./IAutoMovieMotionHumanPartReachPoint";
@@ -64,6 +85,7 @@ import type { IAutoMovieMotionHumanPartReachThread } from "./IAutoMovieMotionHum
 import type { IAutoMovieMotionHumanPartRide } from "./IAutoMovieMotionHumanPartRide";
 import type { IAutoMovieMotionHumanPartRoll } from "./IAutoMovieMotionHumanPartRoll";
 import type { IAutoMovieMotionHumanPartScoot } from "./IAutoMovieMotionHumanPartScoot";
+import type { IAutoMovieMotionHumanPartSided } from "./IAutoMovieMotionHumanPartSided";
 import type { IAutoMovieMotionHumanPartStanceSupport } from "./IAutoMovieMotionHumanPartStanceSupport";
 import type { IAutoMovieMotionHumanPartStand } from "./IAutoMovieMotionHumanPartStand";
 import type { IAutoMovieMotionHumanPartStandUp } from "./IAutoMovieMotionHumanPartStandUp";
@@ -73,9 +95,11 @@ import type { IAutoMovieMotionHumanPartStepLocomote } from "./IAutoMovieMotionHu
 import type { IAutoMovieMotionHumanPartStepLunge } from "./IAutoMovieMotionHumanPartStepLunge";
 import type { IAutoMovieMotionHumanPartStepOver } from "./IAutoMovieMotionHumanPartStepOver";
 import type { IAutoMovieMotionHumanPartStepShuffle } from "./IAutoMovieMotionHumanPartStepShuffle";
+import type { IAutoMovieMotionHumanPartStrike } from "./IAutoMovieMotionHumanPartStrike";
 import type { IAutoMovieMotionHumanPartSupport } from "./IAutoMovieMotionHumanPartSupport";
 import type { IAutoMovieMotionHumanPartSwim } from "./IAutoMovieMotionHumanPartSwim";
 import type { IAutoMovieMotionHumanPartSwing } from "./IAutoMovieMotionHumanPartSwing";
+import type { IAutoMovieMotionHumanPartTogether } from "./IAutoMovieMotionHumanPartTogether";
 import type { IAutoMovieMotionHumanPartTraceAlong } from "./IAutoMovieMotionHumanPartTraceAlong";
 import type { IAutoMovieMotionHumanPartTraceSwipe } from "./IAutoMovieMotionHumanPartTraceSwipe";
 import type { IAutoMovieMotionHumanPartTravel } from "./IAutoMovieMotionHumanPartTravel";
@@ -83,6 +107,9 @@ import type { IAutoMovieMotionHumanPartTrunkCrouch } from "./IAutoMovieMotionHum
 import type { IAutoMovieMotionHumanPartTrunkHead } from "./IAutoMovieMotionHumanPartTrunkHead";
 import type { IAutoMovieMotionHumanPartTrunkLean } from "./IAutoMovieMotionHumanPartTrunkLean";
 import type { IAutoMovieMotionHumanPartTrunkTurn } from "./IAutoMovieMotionHumanPartTrunkTurn";
+import type { IAutoMovieMotionHumanPartTumble } from "./IAutoMovieMotionHumanPartTumble";
+import type { IAutoMovieMotionHumanPartWarpEffector } from "./IAutoMovieMotionHumanPartWarpEffector";
+import type { IAutoMovieMotionHumanPartWarpRoot } from "./IAutoMovieMotionHumanPartWarpRoot";
 
 /** An operation supplied at activation after its enclosing clock succeeds. */
 export type IAutoMovieMotionHumanOperand<Instant extends string = string> =
@@ -170,4 +197,31 @@ export type IAutoMovieMotionHumanOperand<Instant extends string = string> =
   | IAutoMovieMotionHumanPartLookAt<Instant>
   | IAutoMovieMotionHumanPartLookTilt<Instant>
   | IAutoMovieMotionHumanPartOf<Instant>
-  | IAutoMovieMotionHumanPartReachArm<Instant>;
+  | IAutoMovieMotionHumanPartReachArm<Instant>
+  | IAutoMovieMotionHumanPartAim<Instant>
+  | IAutoMovieMotionHumanPartAnswerForce<Instant>
+  | IAutoMovieMotionHumanPartCrawl<Instant>
+  | IAutoMovieMotionHumanPartCue<Instant>
+  | IAutoMovieMotionHumanPartCustodyTool
+  | IAutoMovieMotionHumanPartCustodyTransfer<Instant>
+  | IAutoMovieMotionHumanPartDefaults
+  | IAutoMovieMotionHumanPartDrawAcross<Instant>
+  | IAutoMovieMotionHumanPartExertForce<Instant>
+  | IAutoMovieMotionHumanPartFlight<Instant>
+  | IAutoMovieMotionHumanPartFlightFall<Instant>
+  | IAutoMovieMotionHumanPartFlightTakeoff<Instant>
+  | IAutoMovieMotionHumanPartFollow<Instant>
+  | IAutoMovieMotionHumanPartImmersed<Instant>
+  | IAutoMovieMotionHumanPartJointLimits<Instant>
+  | IAutoMovieMotionHumanPartKeepClear<Instant>
+  | IAutoMovieMotionHumanPartMeetingPose<Instant>
+  | IAutoMovieMotionHumanPartOfferLimb<Instant>
+  | IAutoMovieMotionHumanPartPressSites<Instant>
+  | IAutoMovieMotionHumanPartReachLeg<Instant>
+  | IAutoMovieMotionHumanPartSided<Instant>
+  | IAutoMovieMotionHumanPartStrike<Instant>
+  | IAutoMovieMotionHumanPartIntercept<Instant>
+  | IAutoMovieMotionHumanPartTogether<Instant>
+  | IAutoMovieMotionHumanPartTumble<Instant>
+  | IAutoMovieMotionHumanPartWarpEffector<Instant>
+  | IAutoMovieMotionHumanPartWarpRoot<Instant>;

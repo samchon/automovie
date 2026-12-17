@@ -1,5 +1,6 @@
 import type { IAutoMovieMotionHumanVariation } from "../human/authoring/IAutoMovieMotionHumanVariation";
 import type { IAutoMovieMotionFrameTarget } from "./IAutoMovieMotionFrameTarget";
+import type { IAutoMovieMotionFrameTargetScatteredAimed } from "./IAutoMovieMotionFrameTargetScatteredAimed";
 
 /**
  * A frame beside another target by a seeded offset, as one performance of an
@@ -22,8 +23,14 @@ export interface IAutoMovieMotionFrameTargetScattered {
 
 /** The spreads of a scattered frame. */
 export namespace IAutoMovieMotionFrameTargetScattered {
-  /** A spread by its deviation, or by a strike on a body region. */
-  export type IScatter = IDeviation | IRegion;
+  /**
+   * A spread by its deviation, by a strike on a body region, or by the endpoint
+   * error of an aimed limb.
+   */
+  export type IScatter =
+    | IDeviation
+    | IRegion
+    | IAutoMovieMotionFrameTargetScatteredAimed;
 
   /** An offset of a stated deviation within a stated bound. */
   export interface IDeviation extends IAutoMovieMotionHumanVariation.IOffset {

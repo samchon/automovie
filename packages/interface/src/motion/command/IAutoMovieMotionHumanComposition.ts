@@ -2,7 +2,9 @@ import type { IAutoMovieMotionHumanAuthoring } from "../human/authoring/IAutoMov
 import type { IAutoMovieMotionHumanAgreedTiming } from "./IAutoMovieMotionHumanAgreedTiming";
 import type { IAutoMovieMotionHumanBaseFailure } from "./IAutoMovieMotionHumanBaseFailure";
 import type { IAutoMovieMotionHumanEach } from "./IAutoMovieMotionHumanEach";
+import type { IAutoMovieMotionHumanInputTiming } from "./IAutoMovieMotionHumanInputTiming";
 import type { IAutoMovieMotionHumanPart } from "./IAutoMovieMotionHumanPart";
+import type { IAutoMovieMotionHumanPartInputs } from "./IAutoMovieMotionHumanPartInputs";
 import type { IAutoMovieMotionHumanPartPrepared } from "./IAutoMovieMotionHumanPartPrepared";
 import type { IAutoMovieMotionHumanPreparedTiming } from "./IAutoMovieMotionHumanPreparedTiming";
 import type { IAutoMovieMotionHumanSequenceTiming } from "./IAutoMovieMotionHumanSequenceTiming";
@@ -22,6 +24,7 @@ export interface IAutoMovieMotionHumanComposition<
   readonly timing:
     | IAutoMovieMotionHumanSequenceTiming<Phase, Alias>
     | IAutoMovieMotionHumanAgreedTiming<Phase, Alias>
+    | IAutoMovieMotionHumanInputTiming
     | IAutoMovieMotionHumanPreparedTiming
     | IAutoMovieMotionHumanSupportedTiming
     | IAutoMovieMotionHumanSummaryTiming;
@@ -66,7 +69,10 @@ export interface IAutoMovieMotionHumanComposition<
   readonly independentPrefix?: number;
 
   /** Parts in authoring order, including later parts that can report findings. */
-  readonly parts: readonly IAutoMovieMotionHumanPart<Phase | Alias | "start" | "end">[];
+  readonly parts: readonly (
+    | IAutoMovieMotionHumanPart<Phase | Alias | "start" | "end">
+    | IAutoMovieMotionHumanPartInputs
+  )[];
 
   /** Ordered rows after the fixed publication slots, on a full clock. */
   readonly each?: IAutoMovieMotionHumanEach;

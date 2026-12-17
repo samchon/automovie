@@ -18,7 +18,9 @@ export interface IAutoMovieMotionHumanAgreedRole<
 
   /**
    * Longer lengths the role cannot give a phase, by the phase's name; none when
-   * absent.
+   * absent. State only the action's own fixed data, such as a cited greatest
+   * duration. A gap that follows from a body, a scene or a joint's limits comes
+   * from the compiler's own solve.
    */
   readonly blocked?: Readonly<Partial<Record<Phase, readonly IAutoMovieMotionJointTiming.IBlocked[]>>>;
 }

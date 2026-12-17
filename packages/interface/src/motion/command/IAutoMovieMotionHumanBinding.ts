@@ -85,6 +85,9 @@ export interface IAutoMovieMotionHumanBinding<
   /** Existing clocks in prepared reference order. */
   readonly clocks?: readonly IAutoMovieMotionHumanPhases<Phase | Alias | "start" | "end">[];
 
+  /** The clock this occurrence declares, read by an `input` timing. */
+  readonly timing?: IAutoMovieMotionHumanPhases.ISequence<Phase, Alias>;
+
   /** Overrides in seconds for the named phases of a declared sequence. */
   readonly lengths?: Readonly<Partial<Record<Phase, number>>>;
 

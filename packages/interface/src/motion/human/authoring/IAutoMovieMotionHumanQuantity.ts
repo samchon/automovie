@@ -5,6 +5,7 @@ import type { IAutoMovieMotionHumanQuantityBetween } from "./IAutoMovieMotionHum
 import type { IAutoMovieMotionHumanQuantityChoice } from "./IAutoMovieMotionHumanQuantityChoice";
 import type { IAutoMovieMotionHumanQuantityFault } from "./IAutoMovieMotionHumanQuantityFault";
 import type { IAutoMovieMotionHumanQuantityReaction } from "./IAutoMovieMotionHumanQuantityReaction";
+import type { IAutoMovieMotionHumanQuantityScattered } from "./IAutoMovieMotionHumanQuantityScattered";
 
 /**
  * A number the compiler settles for one performer and occurrence: a shared
@@ -34,4 +35,5 @@ export type IAutoMovieMotionHumanQuantity =
   | IAutoMovieMotionHumanQuantityChoice
   | IAutoMovieMotionHumanQuantityReaction
   | IAutoMovieMotionHumanQuantityAnticipation
-  | IAutoMovieMotionHumanQuantityFault;
+  | IAutoMovieMotionHumanQuantityFault
+  | IAutoMovieMotionHumanQuantityScattered;

@@ -11,10 +11,16 @@ import type { IAutoMovieMotionHumanVariation } from "../authoring/IAutoMovieMoti
 import type { IAutoMovieMotionHumanPhasesAimed } from "./IAutoMovieMotionHumanPhasesAimed";
 import type { IAutoMovieMotionHumanPhasesBeat } from "./IAutoMovieMotionHumanPhasesBeat";
 import type { IAutoMovieMotionHumanPhasesCueTrack } from "./IAutoMovieMotionHumanPhasesCueTrack";
+import type { IAutoMovieMotionHumanPhasesEntered } from "./IAutoMovieMotionHumanPhasesEntered";
+import type { IAutoMovieMotionHumanPhasesPaced } from "./IAutoMovieMotionHumanPhasesPaced";
+import type { IAutoMovieMotionHumanPhasesPart } from "./IAutoMovieMotionHumanPhasesPart";
 import type { IAutoMovieMotionHumanPhasesRanged } from "./IAutoMovieMotionHumanPhasesRanged";
+import type { IAutoMovieMotionHumanPhasesReaction } from "./IAutoMovieMotionHumanPhasesReaction";
 import type { IAutoMovieMotionHumanPhasesScaled } from "./IAutoMovieMotionHumanPhasesScaled";
+import type { IAutoMovieMotionHumanPhasesSided } from "./IAutoMovieMotionHumanPhasesSided";
 import type { IAutoMovieMotionHumanPhasesTempo } from "./IAutoMovieMotionHumanPhasesTempo";
 import type { IAutoMovieMotionHumanPhasesTransport } from "./IAutoMovieMotionHumanPhasesTransport";
+import type { IAutoMovieMotionHumanPhasesUntil } from "./IAutoMovieMotionHumanPhasesUntil";
 
 /**
  * The phases of a person's action laid out on one action clock, at the
@@ -76,14 +82,22 @@ export namespace IAutoMovieMotionHumanPhases {
 
   /**
    * A phase's length: seconds, a movement the body times (aimed or in free
-   * space, at the performer's skill), the time an operation takes, a default or
-   * a quantity that varies, a span of an entity's published cycle, or the beat
-   * or second it ends at.
+   * space, at the performer's skill), the time an operation takes, an amount at
+   * a measured pace, a part of another length, the length of whichever side
+   * acts, a default or a quantity that varies, a span of an entity's published
+   * cycle, the beat or second it ends at, or the time another action gives: a wait for its event,
+   * a reaction to it or the rhythm of the one before.
    */
   export type Length =
     | IAutoMovieMotionPhases.Length
+    | IAutoMovieMotionHumanPhasesEntered
+    | IAutoMovieMotionHumanPhasesReaction
+    | IAutoMovieMotionHumanPhasesUntil
     | IAutoMovieMotionHumanPhasesAimed
     | IAutoMovieMotionHumanPhasesTransport
+    | IAutoMovieMotionHumanPhasesPaced
+    | IAutoMovieMotionHumanPhasesPart
+    | IAutoMovieMotionHumanPhasesSided
     | IAutoMovieMotionHumanQuantity
     | IAutoMovieMotionHumanOperationLength
     | IAutoMovieMotionHumanPhasesScaled
