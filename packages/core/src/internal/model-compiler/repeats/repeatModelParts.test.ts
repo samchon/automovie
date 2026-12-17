@@ -845,6 +845,102 @@ describe("repeatModelParts", () => {
     }
   });
 
+  it("places and turns a copy's site together round a raised circle", () => {
+    // Grab bars stand 1.4 m out on a deck whose top lies at 0.2 m. Each site
+    // is held 0.7 m above it, its line upright and its contact facing out, and
+    // the third axis follows round the circle.
+    const outward = {
+      out: { x: 0, y: 0, z: 1 },
+      along: { x: 0, y: 1, z: 0 },
+    } as const;
+    for (const turn of [undefined, { y: 90 }]) {
+      const { affordances, parts } = compile({
+        parts: [
+          {
+            id: "deck",
+            shape: { type: "cylinder", radius: 1.5, height: 0.03 },
+          },
+          {
+            id: "bar",
+            shape: {
+              type: "strut",
+              radius: 0.02,
+              from: { part: null, offset: { z: 1.4 } },
+              to: { part: null, offset: { y: 0.7, z: 1.4 } },
+            },
+          },
+        ],
+        connections: [
+          {
+            parent: { part: null, offset: { y: 0.2 } },
+            child: { part: "deck", align: { y: "max" } },
+          },
+        ],
+        repeats: [
+          {
+            parts: ["bar"],
+            separator: "",
+            tail: "Post",
+            at: {
+              part: "deck",
+              align: { y: "max" },
+              ...(turn === undefined ? {} : { turn }),
+            },
+            course: { type: "circle" },
+            count: 4,
+            sites: [
+              {
+                id: "bar",
+                kind: "handle",
+                at: {
+                  part: null,
+                  offset: { y: 0.7, z: 1.4 },
+                  facing: outward,
+                },
+              },
+              {
+                id: "held",
+                kind: "handle",
+                at: { part: "bar", align: { y: "max" } },
+              },
+            ],
+          },
+        ],
+      });
+      assert.deepEqual(
+        parts.map(({ id }) => id),
+        ["deck", "bar0Post", "bar1Post", "bar2Post", "bar3Post"],
+      );
+      const first: number = turn === undefined ? 0 : 1;
+      for (let i: number = 0; i < 4; ++i) {
+        const out: IAutoMovieVector3 = [
+          { x: 0, y: 0, z: 1 },
+          { x: 1, y: 0, z: 0 },
+          { x: 0, y: 0, z: -1 },
+          { x: -1, y: 0, z: 0 },
+        ][(first + i) % 4]!;
+        const place = { x: 1.4 * out.x, y: 0.9, z: 1.4 * out.z };
+        for (const id of [`bar${i}`, `held${i}`])
+          assert.ok(
+            vclose(
+              affordances.find((site) => site.id === id)!.frame.translation,
+              place,
+              1e-12,
+            ),
+            id,
+          );
+        const { rotation } = affordances.find(({ id }) => id === `bar${i}`)!
+          .frame;
+        for (const [axis, toward] of [
+          [{ x: 1, y: 0, z: 0 }, { x: 0, y: 1, z: 0 }],
+          [{ x: 0, y: 1, z: 0 }, out],
+          [{ x: 0, y: 0, z: 1 }, { x: out.z, y: 0, z: -out.x }],
+        ] as const)
+          assert.ok(vclose(rotateVector(rotation, axis), toward, 1e-12));
+      }
+    }
+  });
+
   it("repeats sites alone", () => {
     const { affordances } = compile({
       parts: [BOX],
