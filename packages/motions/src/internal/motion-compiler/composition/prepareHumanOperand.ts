@@ -13,7 +13,6 @@ import { prepareHumanPart } from "../../action-preparation/prepareHumanPart";
 import { prepareHumanReachThread } from "../../action-preparation/prepareHumanReachThread";
 import { prepareHumanReachOverHead } from "../../apparel/overhead/prepareHumanReachOverHead";
 import { prepareHumanOpenPalmReturn } from "../../arm-targeting/prepareHumanOpenPalmReturn";
-import { prepareHumanBalanceKeep } from "../../balance-authoring/prepareHumanBalanceKeep";
 import { baseBrace } from "../../base/baseBrace";
 import { baseFly } from "../../base/baseFly";
 import { baseFootwork } from "../../base/baseFootwork";
@@ -87,12 +86,18 @@ import { hatchJointLimits } from "../coupled/hatchJointLimits";
 import { prepareJointLimits } from "../coupled/prepareJointLimits";
 import { prepareKeepClear } from "../coupled/prepareKeepClear";
 import { prepareMeetingPose } from "../coupled/prepareMeetingPose";
+import { prepareFlightFall } from "../flight/prepareFlightFall";
 import { prepareFlightLand } from "../flight/prepareFlightLand";
+import { prepareCustodyBend } from "../grip/prepareCustodyBend";
+import { prepareCustodyTool } from "../grip/prepareCustodyTool";
+import { prepareCustodyTransfer } from "../grip/prepareCustodyTransfer";
 import { prepareStayBetween } from "../occurrence/prepareStayBetween";
 import { prepareOfferLimb } from "../offer/prepareOfferLimb";
 import { prepareWarpEffector } from "../path/prepareWarpEffector";
 import { prepareWarpRoot } from "../path/prepareWarpRoot";
+import { prepareBalanceKeep } from "../physics/prepareBalanceKeep";
 import { prepareBalanceLeanInto } from "../physics/prepareBalanceLeanInto";
+import { prepareFollow } from "../physics/prepareFollow";
 import { prepareAim } from "../reach/prepareAim";
 import { entersOneFooted } from "./entersOneFooted";
 import { humanOperandPath } from "./humanOperandPath";
@@ -185,6 +190,12 @@ export function prepareHumanOperand<Instant extends string>(
         return prepareHumanSeparatingZip(context, { ...operand.props, phases });
       case "custodyRegrip":
         return custodyRegrip(context, { ...operand.props, phases });
+      case "custodyBend":
+        return prepareCustodyBend(context, phases, operand.props, path);
+      case "custodyTool":
+        return prepareCustodyTool(context, phases, operand.props, path);
+      case "custodyTransfer":
+        return prepareCustodyTransfer(context, phases, operand.props, path);
       case "custodyJuggle":
         return prepareCustodyJuggle(
           context,
@@ -205,7 +216,7 @@ export function prepareHumanOperand<Instant extends string>(
       case "footwork":
         return baseFootwork(context, { ...operand.props, phases });
       case "balanceKeep":
-        return prepareHumanBalanceKeep(context, operand.props);
+        return prepareBalanceKeep(context, phases, operand.props, path);
       case "bearingBear":
         return bearingBear(context, { ...operand.props, phases });
       case "trunkTurn":
@@ -295,8 +306,12 @@ export function prepareHumanOperand<Instant extends string>(
         );
       case "glide":
         return baseGlide(context, { ...operand.props, phases });
+      case "follow":
+        return prepareFollow(context, phases, operand.props, path);
       case "flightLand":
         return prepareFlightLand(context, phases, operand.props, path);
+      case "flightFall":
+        return prepareFlightFall(context, phases, operand.props, path);
       case "travel":
         return baseTravel(context, { ...operand.props, phases });
       case "stepLocomote":

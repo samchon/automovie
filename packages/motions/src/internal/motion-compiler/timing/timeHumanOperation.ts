@@ -9,6 +9,7 @@ import type {
 import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
 import { withContactWarnings } from "../../partner-contact/withContactWarnings";
 import { entersOneFooted } from "../composition/entersOneFooted";
+import { measureFlightFall } from "../flight/measureFlightFall";
 import { readHumanSide } from "../composition/readHumanSide";
 import type { IHumanOperationTiming } from "./IHumanOperationTiming";
 import { timeHumanClimb } from "./timeHumanClimb";
@@ -145,6 +146,8 @@ export function timeHumanOperation(
       return timeHumanSwing(context, operation.props);
     case "swim":
       return timeHumanSwim(context, operation.props);
+    case "flightFall":
+      return measureFlightFall(context, operation.props, props);
     default:
       return refuseHumanMotion({
         kind: "parameter",

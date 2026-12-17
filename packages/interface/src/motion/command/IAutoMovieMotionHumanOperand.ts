@@ -9,10 +9,12 @@ import type { IAutoMovieMotionHumanPartBearingCompress } from "./IAutoMovieMotio
 import type { IAutoMovieMotionHumanPartBoard } from "./IAutoMovieMotionHumanPartBoard";
 import type { IAutoMovieMotionHumanPartBrace } from "./IAutoMovieMotionHumanPartBrace";
 import type { IAutoMovieMotionHumanPartClimb } from "./IAutoMovieMotionHumanPartClimb";
+import type { IAutoMovieMotionHumanPartCoast } from "./IAutoMovieMotionHumanPartCoast";
 import type { IAutoMovieMotionHumanPartContact } from "./IAutoMovieMotionHumanPartContact";
 import type { IAutoMovieMotionHumanPartCrawl } from "./IAutoMovieMotionHumanPartCrawl";
 import type { IAutoMovieMotionHumanPartCrawlDown } from "./IAutoMovieMotionHumanPartCrawlDown";
 import type { IAutoMovieMotionHumanPartCue } from "./IAutoMovieMotionHumanPartCue";
+import type { IAutoMovieMotionHumanPartCustodyBend } from "./IAutoMovieMotionHumanPartCustodyBend";
 import type { IAutoMovieMotionHumanPartCustodyCarry } from "./IAutoMovieMotionHumanPartCustodyCarry";
 import type { IAutoMovieMotionHumanPartCustodyCradle } from "./IAutoMovieMotionHumanPartCustodyCradle";
 import type { IAutoMovieMotionHumanPartCustodyGive } from "./IAutoMovieMotionHumanPartCustodyGive";
@@ -65,9 +67,11 @@ import type { IAutoMovieMotionHumanPartLieDown } from "./IAutoMovieMotionHumanPa
 import type { IAutoMovieMotionHumanPartLieOn } from "./IAutoMovieMotionHumanPartLieOn";
 import type { IAutoMovieMotionHumanPartLookAt } from "./IAutoMovieMotionHumanPartLookAt";
 import type { IAutoMovieMotionHumanPartLookTilt } from "./IAutoMovieMotionHumanPartLookTilt";
+import type { IAutoMovieMotionHumanPartLower } from "./IAutoMovieMotionHumanPartLower";
 import type { IAutoMovieMotionHumanPartMeetingLink } from "./IAutoMovieMotionHumanPartMeetingLink";
 import type { IAutoMovieMotionHumanPartMeetingPose } from "./IAutoMovieMotionHumanPartMeetingPose";
 import type { IAutoMovieMotionHumanPartMoveHeld } from "./IAutoMovieMotionHumanPartMoveHeld";
+import type { IAutoMovieMotionHumanPartNestle } from "./IAutoMovieMotionHumanPartNestle";
 import type { IAutoMovieMotionHumanPartOf } from "./IAutoMovieMotionHumanPartOf";
 import type { IAutoMovieMotionHumanPartOfferLimb } from "./IAutoMovieMotionHumanPartOfferLimb";
 import type { IAutoMovieMotionHumanPartOneFooted } from "./IAutoMovieMotionHumanPartOneFooted";
@@ -87,6 +91,7 @@ import type { IAutoMovieMotionHumanPartRoll } from "./IAutoMovieMotionHumanPartR
 import type { IAutoMovieMotionHumanPartScoot } from "./IAutoMovieMotionHumanPartScoot";
 import type { IAutoMovieMotionHumanPartSeatCycle } from "./IAutoMovieMotionHumanPartSeatCycle";
 import type { IAutoMovieMotionHumanPartSeatKeys } from "./IAutoMovieMotionHumanPartSeatKeys";
+import type { IAutoMovieMotionHumanPartSettle } from "./IAutoMovieMotionHumanPartSettle";
 import type { IAutoMovieMotionHumanPartSided } from "./IAutoMovieMotionHumanPartSided";
 import type { IAutoMovieMotionHumanPartStanceSupport } from "./IAutoMovieMotionHumanPartStanceSupport";
 import type { IAutoMovieMotionHumanPartStand } from "./IAutoMovieMotionHumanPartStand";
@@ -201,6 +206,11 @@ export type IAutoMovieMotionHumanOperand<Instant extends string = string> =
   | IAutoMovieMotionHumanPartAnswerForce<Instant>
   | IAutoMovieMotionHumanPartBearPerson<Instant>
   | IAutoMovieMotionHumanPartCrawl<Instant>
+  | IAutoMovieMotionHumanPartCoast<Instant>
+  | IAutoMovieMotionHumanPartCustodyBend<Instant>
+  | IAutoMovieMotionHumanPartLower<Instant>
+  | IAutoMovieMotionHumanPartNestle<Instant>
+  | IAutoMovieMotionHumanPartSettle<Instant>
   | IAutoMovieMotionHumanPartCue<Instant>
   | IAutoMovieMotionHumanPartCustodyTool
   | IAutoMovieMotionHumanPartCustodyTransfer<Instant>
