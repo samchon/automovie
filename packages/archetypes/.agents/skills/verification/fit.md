@@ -14,4 +14,4 @@ Exercise each advertised use through its full travel with the intended counterpa
 
 For a held contact, express the displayed hand in the moving grip's frame. Measure slip and rotation through the hold, allowing only the declared freedoms. A reachable target can still slip after the pose is applied.
 
-Check the swept solids of crossing parts, including material beyond the contact sites. Bound the change in separation over each interval by the sum of the parts' travel bounds. Subdivide where the measured margin cannot certify the interval.
+Check the swept solids of crossing parts, including material beyond the contact sites. Give the motion verifier the moving parts, their pivot frames and the farthest extent of each solid so it can certify clearance through travel.
