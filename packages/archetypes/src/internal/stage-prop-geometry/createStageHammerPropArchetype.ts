@@ -1,11 +1,8 @@
-import { AutoMovieCoreVector3 } from "@automovie/core";
-
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
-import { AutoMovieArchetypeStageHammerProp } from "../../props/tool/AutoMovieArchetypeStageHammerProp";
-import { buildStageShaftConstruction } from "./buildStageShaftConstruction";
+import type { AutoMovieArchetypeStageHammerProp } from "../../props/tool/AutoMovieArchetypeStageHammerProp";
+import { createStageWeaponPropArchetype } from "./createStageWeaponPropArchetype";
 
-/** Padded offset stage hammer. */
+/** The offset hammer among the padded stage forms. */
 export function createStageHammerPropArchetype(
   params: AutoMovieArchetypeStageHammerProp.IParams = {},
   seed?: number,
@@ -13,31 +10,8 @@ export function createStageHammerPropArchetype(
   AutoMovieArchetypeStageHammerProp.Affordance,
   AutoMovieArchetypeStageHammerProp.Dimension
 > {
-  return buildStageShaftConstruction(
-    "offsetHammer",
-    params,
+  return createStageWeaponPropArchetype(
+    { ...params, kind: "offsetHammer" },
     seed,
-    0.8,
-    (builder, height) => {
-      const width: number = 0.24 * height;
-      const centre: number = 0.06 * height;
-      builder.box(
-        "ornament",
-        AutoMovieCoreVector3.create(width, 0.2 * height, 0.095 * height),
-        AutoMovieCoreVector3.create(centre, 0.9 * height, 0),
-        { color: "#968ccc" },
-      );
-      builder.affordance({
-        id: "face",
-        kind: "surface",
-        direction: "normal",
-        frame: AutoMovieArchetypeFrame.facing(
-          AutoMovieCoreVector3.create(centre + width / 2, 0.9 * height, 0),
-          AutoMovieCoreVector3.create(1, 0, 0),
-          AutoMovieCoreVector3.create(0, 0, 1),
-        ),
-        extent: null,
-      });
-    },
   );
 }

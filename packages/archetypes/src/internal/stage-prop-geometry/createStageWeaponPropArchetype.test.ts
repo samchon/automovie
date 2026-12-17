@@ -5,16 +5,15 @@ import { nclose } from "@automovie/config";
 import { describe, test } from "vitest";
 
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
-import { AutoMovieArchetypeStageWeaponProp } from "../../props/equipment/AutoMovieArchetypeStageWeaponProp";
 import { archetypeExtent } from "../test/archetypes/archetypeExtent";
-import { requireArchetypeFixture } from "./requireArchetypeFixture";
-import { assertArchetypeRefused } from "../test/archetypes/assertArchetypeRefused";
+import { requireArchetypeFixture } from "../seeded-parameters/requireArchetypeFixture";
+import { createStageWeaponPropArchetype } from "./createStageWeaponPropArchetype";
 
-type Prop = Extract<ReturnType<typeof AutoMovieArchetypeStageWeaponProp.create>, IAutoMovieResult.ISuccess<unknown>>["value"];
+type Prop = Extract<ReturnType<typeof createStageWeaponPropArchetype>, IAutoMovieResult.ISuccess<unknown>>["value"];
 
 /** Every padded silhouette at one authored display height. */
 const HEIGHT: number = 1.25;
-const prop = (kind: "mace" | "pike" | "shuo" | "halberd", seed?: number): Prop => requireArchetypeFixture(AutoMovieArchetypeStageWeaponProp.create({ kind, height: HEIGHT }, seed));
+const prop = (kind: "mace" | "pike" | "shuo" | "halberd"): Prop => requireArchetypeFixture(createStageWeaponPropArchetype({ kind, height: HEIGHT }));
 
 describe("createStageWeaponPropArchetype", (): void => {
   test("stands every model from the origin to its height, gripped on the shaft with the hand's approach", (): void => {
@@ -39,9 +38,12 @@ describe("createStageWeaponPropArchetype", (): void => {
     assert.ok(halberd.high > 2 * -halberd.low);
   });
 
-  test("reproduces the outline from the authored height under any seed and refuses a zero height", (): void => {
-    const again: Prop = prop("pike", 17);
-    assert.ok(nclose(archetypeExtent(again, "y").size, HEIGHT) && nclose(archetypeExtent(again, "x").size, archetypeExtent(prop("pike"), "x").size));
-    assertArchetypeRefused(AutoMovieArchetypeStageWeaponProp.create({ kind: "pike", height: 0 }), { axis: "height" });
+  test("puts the mace's contacts on the upper and forward extremes of the ornament", (): void => {
+    const mace: Prop = prop("mace");
+    const point = mace.affordance("point");
+    const strike = mace.affordance("strike");
+    assert.ok(Math.abs(point.frame.translation.y - HEIGHT) <= 1e-12);
+    assert.ok(Math.abs(strike.frame.translation.z - archetypeExtent(mace, "z", ["ornament"]).high) <= 1e-12);
+    assert.ok(strike.frame.translation.y > mace.affordance("grip").frame.translation.y);
   });
 });

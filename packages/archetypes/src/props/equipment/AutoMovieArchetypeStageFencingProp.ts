@@ -2,7 +2,7 @@ import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { STAGE_FENCING_PROP_KINDS } from "../../internal/stage-prop-geometry/STAGE_FENCING_PROP_KINDS";
 import { STAGE_FENCING_PROP_SABRE_EDGE } from "../../internal/stage-prop-geometry/STAGE_FENCING_PROP_SABRE_EDGE";
 import type { StageBladeConstructionSpan } from "../../internal/stage-prop-geometry/StageBladeConstructionSpan";
-import { createStageFencingPropArchetype } from "../../internal/stage-prop-geometry/createStageFencingPropArchetype";
+import { createStageBladePropArchetype } from "../../internal/stage-prop-geometry/createStageBladePropArchetype";
 import { type AutoMovieArchetypeStageBladeProp } from "./AutoMovieArchetypeStageBladeProp";
 
 /** Public operations for Auto Movie Archetype Stage Fencing Prop. */
@@ -27,7 +27,7 @@ export namespace AutoMovieArchetypeStageFencingProp {
     AutoMovieArchetypeStageFencingProp.Affordance,
     AutoMovieArchetypeStageFencingProp.Dimension
   > {
-    return createStageFencingPropArchetype(params, seed);
+    return createStageBladePropArchetype(params, seed);
   }
 
   /**

@@ -1,23 +1,22 @@
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { createStageFittedCarrierArchetype } from "../../internal/stage-prop-geometry/createStageFittedCarrierArchetype";
-import { galleryStageFittedCarrierParams } from "../../internal/stage-prop-geometry/galleryStageFittedCarrierParams";
-import { AutoMovieArchetypeStageTwoHandedSwordProp } from "./AutoMovieArchetypeStageTwoHandedSwordProp";
 
-/** Public operations for Auto Movie Archetype Stage Fitted Carrier. */
+/** A carrier fitted to the padded two-handed sword. */
 export namespace AutoMovieArchetypeStageFittedCarrier {
   /**
-   * Fit a hollow digital carrier to a separate padded two-handed display model.
+   * A hollow digital carrier for a padded two-handed sword.
    *
    * The carrier stands on its closed base, with its channel open along +Y. The
    * display faces down at both root frames. At "seated" its cap is above the
    * base and its guard sits above the physical mouth. At "opening" the whole
    * display clears the mouth. The "belt" hook faces the wearer along −X.
    *
-   * @param params A generated padded display model and optional carrier id.
-   * @returns The carrier with its model-space contacts, or findings about the display and identity.
+   * @param params The length of the sword it is made for and an optional id.
+   * @returns The carrier with its model-space contacts, or findings about the
+   *   length.
    */
   export function create(
-    params: AutoMovieArchetypeStageFittedCarrier.IParams,
+    params?: AutoMovieArchetypeStageFittedCarrier.IParams,
   ): AutoMovieArchetype.IConstruction<
     AutoMovieArchetypeStageFittedCarrier.Affordance,
     AutoMovieArchetypeStageFittedCarrier.Dimension
@@ -41,26 +40,22 @@ export namespace AutoMovieArchetypeStageFittedCarrier {
    */
   export type Affordance = "belt" | "mouth" | "opening" | "seated";
 
-  /** The outer length along +Y and square clear channel width, metres. */
-  export type Dimension = "length" | "opening";
+  /**
+   * The length of the sword it is made for, the carrier's outer length along +Y
+   * and its square clear channel width, metres.
+   */
+  export type Dimension = "display" | "length" | "opening";
 
-  /** The separately modelled padded display and carrier identity. */
+  /** The sword the carrier is made for and its scene identity. */
   export interface IParams {
-    /** The generated digital display that fits this carrier. */
-    display: AutoMovieArchetype<
-      AutoMovieArchetypeStageTwoHandedSwordProp.Affordance,
-      AutoMovieArchetypeStageTwoHandedSwordProp.Dimension
-    >;
+    /**
+     * Length of the padded two-handed sword it holds, metres: the `length` given
+     * to `AutoMovieArchetypeStageTwoHandedSwordProp`. That sword's own default
+     * when absent.
+     */
+    display?: number;
+
     /** The carrier model's own id, distinct from the display's id. */
     id?: string;
-  }
-
-  /**
-   * A gallery reference with one independent canonical padded display.
-   *
-   * @returns A fresh display input for standalone carrier inspection.
-   */
-  export function REFERENCE(): Readonly<IParams> {
-    return galleryStageFittedCarrierParams();
   }
 }

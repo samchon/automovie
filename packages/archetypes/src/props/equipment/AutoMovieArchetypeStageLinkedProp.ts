@@ -1,5 +1,5 @@
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import { createStageLinkedPropArchetype } from "../../internal/stage-prop-geometry/createStageLinkedPropArchetype";
+import { createStageWeaponPropArchetype } from "../../internal/stage-prop-geometry/createStageWeaponPropArchetype";
 import { type AutoMovieArchetypeStageWeaponProp } from "./AutoMovieArchetypeStageWeaponProp";
 
 /** Public operations for Auto Movie Archetype Stage Linked Prop. */
@@ -22,7 +22,7 @@ export namespace AutoMovieArchetypeStageLinkedProp {
     AutoMovieArchetypeStageLinkedProp.Affordance,
     AutoMovieArchetypeStageLinkedProp.Dimension
   > {
-    return createStageLinkedPropArchetype(params, seed);
+    return createStageWeaponPropArchetype({ ...params, kind: "linked" }, seed);
   }
 
   /**

@@ -1,6 +1,6 @@
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { STAGE_SHAFT_PROP_KINDS } from "../../internal/stage-prop-geometry/STAGE_SHAFT_PROP_KINDS";
-import { createStageShaftPropArchetype } from "../../internal/stage-prop-geometry/createStageShaftPropArchetype";
+import { createStageWeaponPropArchetype } from "../../internal/stage-prop-geometry/createStageWeaponPropArchetype";
 import { type AutoMovieArchetypeStageWeaponProp } from "./AutoMovieArchetypeStageWeaponProp";
 
 /** Public operations for Auto Movie Archetype Stage Shaft Prop. */
@@ -23,7 +23,7 @@ export namespace AutoMovieArchetypeStageShaftProp {
     AutoMovieArchetypeStageShaftProp.Affordance,
     AutoMovieArchetypeStageShaftProp.Dimension
   > {
-    return createStageShaftPropArchetype(params, seed);
+    return createStageWeaponPropArchetype(params, seed);
   }
 
   /**
