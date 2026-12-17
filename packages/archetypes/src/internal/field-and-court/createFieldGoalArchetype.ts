@@ -1,11 +1,13 @@
-import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import { AutoMovieArchetypeFieldGoal } from "../../sport/field/AutoMovieArchetypeFieldGoal";
-import { refuseArchetypeVariant } from "../seeded-parameters/refuseArchetypeVariant";
-import { FIELD_GOAL_KINDS } from "./FIELD_GOAL_KINDS";
-import { buildRectangularGoal } from "./buildRectangularGoal";
-import { drawGoalBuild } from "./drawGoalBuild";
+import { AutoMovieCoreModelCompiler } from "@automovie/core";
 
-/** A rectangular field, court or ice goal with a scoring opening. */
+import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import type { AutoMovieArchetypeFieldGoal } from "../../sport/field/AutoMovieArchetypeFieldGoal";
+import type { AutoMovieArchetypeGoal } from "../../sport/field/AutoMovieArchetypeGoal";
+import { GOAL_BANDS } from "../sport-implements/GOAL_BANDS";
+import { GOAL_BUILD_UNITS } from "./GOAL_BUILD_UNITS";
+import { declareFieldGoal } from "./declareFieldGoal";
+
+/** Draw and compile a rectangular goal. */
 export function createFieldGoalArchetype(
   params: AutoMovieArchetypeFieldGoal.IParams = {},
   seed?: number,
@@ -13,27 +15,29 @@ export function createFieldGoalArchetype(
   AutoMovieArchetypeFieldGoal.Affordance,
   AutoMovieArchetypeFieldGoal.Dimension
 > {
-  const kind: AutoMovieArchetypeFieldGoal.Kind =
-    params.kind === undefined ? "footballGoal" : params.kind;
-  if (!FIELD_GOAL_KINDS.includes(kind))
-    return refuseArchetypeVariant(
-      "goal",
-      "kind",
-      kind,
-      Object.fromEntries(FIELD_GOAL_KINDS.map((name) => [name, true])),
-    );
-
-  const admitted = drawGoalBuild<AutoMovieArchetypeFieldGoal.Affordance>(
-    kind,
-    params,
+  const dimensions = AutoMovieCoreModelCompiler.draw<
+    AutoMovieArchetypeGoal.Dimension,
+    { kind: AutoMovieArchetypeFieldGoal.Kind }
+  >({
+    family: "goal",
+    units: GOAL_BUILD_UNITS,
     seed,
+    fixed: params,
+    choices: {
+      kind: {
+        value: params.kind ?? "footballGoal",
+        options: {
+          footballGoal: { bands: GOAL_BANDS.footballGoal },
+          fieldHockeyGoal: { bands: GOAL_BANDS.fieldHockeyGoal },
+          iceHockeyGoal: { bands: GOAL_BANDS.iceHockeyGoal },
+          lacrosseGoal: { bands: GOAL_BANDS.lacrosseGoal },
+          handballGoal: { bands: GOAL_BANDS.handballGoal },
+        },
+      },
+    },
+  });
+  if (!dimensions.success) return dimensions;
+  return AutoMovieArchetype.compile(
+    declareFieldGoal(dimensions.value, params.id),
   );
-  if (!admitted.success) return admitted;
-  const { builder, d } = admitted.value;
-  buildRectangularGoal(
-    builder,
-    d,
-    kind === "iceHockeyGoal" || kind === "lacrosseGoal",
-  );
-  return { success: true, value: builder.build(d.mass!) };
 }

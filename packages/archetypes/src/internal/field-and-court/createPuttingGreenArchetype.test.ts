@@ -17,7 +17,7 @@ describe("createPuttingGreenArchetype", (): void => {
     const green = requireArchetypeFixture(createPuttingGreenArchetype({}, 4));
     const side: number | undefined = green.dimensions.side;
     assert(side !== undefined, "side");
-    const turf: string[] = Array.from({ length: 16 }, (_, i) => `turf-${i + 1}`);
+    const turf: string[] = green.parts.map((part) => part.id).filter((id) => id.startsWith("turf"));
     near(archetypeExtent(green, "x", turf).size, side, "x side");
     near(archetypeExtent(green, "z", turf).size, side, "z side");
     near(archetypeExtent(green, "y", turf).high, 0, "turf level");

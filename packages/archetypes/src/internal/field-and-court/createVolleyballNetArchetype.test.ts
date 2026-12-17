@@ -1,31 +1,22 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import { archetypeExtent } from "../test/archetypes/archetypeExtent";
-import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
-import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-import type { AutoMovieArchetypeGoal } from "../../sport/field/AutoMovieArchetypeGoal";
-import type { AutoMovieArchetypeVolleyballNet } from "../../sport/court/AutoMovieArchetypeVolleyballNet";
-import { GOAL_BUILD_UNITS } from "./GOAL_BUILD_UNITS";
-import { buildVolleyballCourtNet } from "./buildVolleyballCourtNet";
+import { requireArchetypeFixture } from "../seeded-parameters/requireArchetypeFixture";
+import { createVolleyballNetArchetype } from "./createVolleyballNetArchetype";
 
 /** FIVB Official Volleyball Rules 2.1-2.4: a 9 m court, the net 1 m deep and 9.5 to 10 m long, its top 2.43 m for men, the posts 0.5 to 1 m outside the side lines and 2.55 m tall, the antennae 80 cm above the net. */
 const D = { width: 10, board: 1, height: 2.43, offset: 0.75, post: 2.55 };
 
 function net() {
-  const builder = new AutoMovieArchetypeBuilder<AutoMovieArchetypeVolleyballNet.Affordance, AutoMovieArchetypeGoal.Dimension>({
-    material: "composite",
-    name: "net",
-    draw: new AutoMovieArchetypeDrawSession<AutoMovieArchetypeGoal.Dimension>("goal", GOAL_BUILD_UNITS, undefined),
-  });
-  buildVolleyballCourtNet(builder, D);
-  return builder.build(1);
+  const { width, board, offset, post } = D;
+  return requireArchetypeFixture(createVolleyballNetArchetype({ net: "men", width, board, offset, post }, 1));
 }
 
 function near(actual: number, expected: number, label: string): void {
   assert(Math.abs(actual - expected) <= 1e-9, `${label}: ${actual}, ${expected} expected`);
 }
 
-describe("buildVolleyballCourtNet", (): void => {
+describe("createVolleyballNetArchetype", (): void => {
   test("hangs the net its depth below its top height, its length across the court", (): void => {
     const model = net();
     near(archetypeExtent(model, "y", ["net"]).high, D.height, "net top");

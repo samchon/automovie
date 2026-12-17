@@ -1,9 +1,12 @@
-import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import { AutoMovieArchetypeBasketballHoop } from "../../sport/court/AutoMovieArchetypeBasketballHoop";
-import { buildBasketballHoop } from "./buildBasketballHoop";
-import { drawGoalBuild } from "./drawGoalBuild";
+import { AutoMovieCoreModelCompiler } from "@automovie/core";
 
-/** A basketball hoop with a rim bar and backboard surface. */
+import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import type { AutoMovieArchetypeBasketballHoop } from "../../sport/court/AutoMovieArchetypeBasketballHoop";
+import { GOAL_BANDS } from "../sport-implements/GOAL_BANDS";
+import { GOAL_BUILD_UNITS } from "./GOAL_BUILD_UNITS";
+import { declareBasketballHoop } from "./declareBasketballHoop";
+
+/** Draw and compile a basketball hoop. */
 export function createBasketballHoopArchetype(
   params: AutoMovieArchetypeBasketballHoop.IParams = {},
   seed?: number,
@@ -11,13 +14,15 @@ export function createBasketballHoopArchetype(
   AutoMovieArchetypeBasketballHoop.Affordance,
   AutoMovieArchetypeBasketballHoop.Dimension
 > {
-  const admitted = drawGoalBuild<AutoMovieArchetypeBasketballHoop.Affordance>(
-    "basketballHoop",
-    params,
+  const dimensions = AutoMovieCoreModelCompiler.draw({
+    family: "goal",
+    units: GOAL_BUILD_UNITS,
     seed,
+    fixed: params,
+    bands: GOAL_BANDS.basketballHoop,
+  });
+  if (!dimensions.success) return dimensions;
+  return AutoMovieArchetype.compile(
+    declareBasketballHoop(dimensions.value, params.id),
   );
-  if (!admitted.success) return admitted;
-  const { builder, d } = admitted.value;
-  buildBasketballHoop(builder, d);
-  return { success: true, value: builder.build(d.mass!) };
 }

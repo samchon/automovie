@@ -4,25 +4,15 @@ import { AutoMovieCorePhysics, AutoMovieCoreQuaternion, AutoMovieCoreVector3 } f
 import type { IAutoMoviePhysicalShape, IAutoMovieRigidTransform, IAutoMovieVector3 } from "@automovie/interface";
 
 import { archetypeExtent } from "../test/archetypes/archetypeExtent";
-import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
-import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-import type { AutoMovieArchetypeGoal } from "../../sport/field/AutoMovieArchetypeGoal";
-import { GOAL_BUILD_UNITS } from "./GOAL_BUILD_UNITS";
-import { buildBasketballHoop } from "./buildBasketballHoop";
+import { requireArchetypeFixture } from "../seeded-parameters/requireArchetypeFixture";
+import { createBasketballHoopArchetype } from "./createBasketballHoopArchetype";
 
 /** FIBA Official Basketball Rules, Basketball Equipment: the ring 3.05 m up, 450 to 459 mm inside, 151 mm off the board; the board 1.80 by 1.05 m, its bottom 2.90 m up. */
 const D = { height: 3.05, ring: 0.45, bar: 0.016, offset: 0.151, width: 1.8, board: 1.05, thickness: 0.03 };
 const AT_REST: IAutoMovieRigidTransform = { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } };
 
-function hoop(d: Partial<Record<AutoMovieArchetypeGoal.Dimension, number>> = D) {
-  const builder = new AutoMovieArchetypeBuilder<AutoMovieArchetypeGoal.Affordance, AutoMovieArchetypeGoal.Dimension>({
-    material: "composite",
-    acoustic: "metal",
-    name: "hoop",
-    draw: new AutoMovieArchetypeDrawSession<AutoMovieArchetypeGoal.Dimension>("goal", GOAL_BUILD_UNITS, undefined),
-  });
-  buildBasketballHoop(builder, d);
-  return builder.build(1);
+function hoop(d = D) {
+  return requireArchetypeFixture(createBasketballHoopArchetype(d, 1));
 }
 
 function near(actual: number, expected: number, label: string): void {
@@ -34,7 +24,7 @@ function nearestRing(rings: readonly IAutoMoviePhysicalShape[]): (a: IAutoMovieV
   return (a, b) => Math.min(...queries.map((query): number => query(AT_REST, a, b).distance));
 }
 
-describe("buildBasketballHoop", (): void => {
+describe("createBasketballHoopArchetype", (): void => {
   test("publishes the opening's centre and clear radius from the modelled ring tubes, for each ring size", (): void => {
     for (const ring of [0.45, 0.459]) {
       const model = hoop({ ...D, ring });
@@ -72,7 +62,7 @@ describe("buildBasketballHoop", (): void => {
     near(archetypeExtent(model, "y", ["backboard"]).size, D.board, "board height");
     near(archetypeExtent(model, "x", ["backboard"]).size, D.width, "board width");
     near(archetypeExtent(model, "z", ["backboard"]).high, 0, "board face at z = 0");
-    near(archetypeExtent(model, "y", ["ring-1", "ring-9"]).high, D.height, "ring top at the rim height");
+    near(archetypeExtent(model, "y", ["ring-0", "ring-8"]).high, D.height, "ring top at the rim height");
     const board = model.affordance("board");
     assert.equal(board.kind, "surface");
     assert.equal(board.width, D.width);

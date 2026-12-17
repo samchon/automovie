@@ -32,6 +32,25 @@ describe("createWaterPoloGoalArchetype", (): void => {
     assert(pocket.high < -0.3, `pocket ${pocket.high} beyond the 0.30 m minimum`);
   });
 
+  test("spans the mouth's width with the top cords, from the bar back to the pocket's rear", (): void => {
+    const goal = requireArchetypeFixture(createWaterPoloGoalArchetype({ depth: 0.55 }, 1));
+    const tops: string[] = Array.from({ length: 24 }, (_, i) => `net-top-${i}`);
+    // A sloped cord's end discs reach at most its 3 mm radius past its axis.
+    near(archetypeExtent(goal, "x", tops).size - 0.006, WIDTH, "net width");
+    const z = archetypeExtent(goal, "z", tops);
+    assert(z.low <= -0.55 + 0.003 && z.low >= -0.55 - 0.003, `pocket rear: ${z.low}`);
+    assert(z.high >= -BAR - 0.003 && z.high <= -BAR + 0.003, `behind the bar: ${z.high}`);
+  });
+
+  test("hangs the rear wall from the water up and closes both sides from the mouth's height", (): void => {
+    const goal = requireArchetypeFixture(createWaterPoloGoalArchetype({}, 1));
+    near(archetypeExtent(goal, "y", ["net-back-0"]).low, 0, "rear from the water");
+    const side: number = archetypeExtent(goal, "y", ["net-left-8"]).high;
+    assert(side >= HEIGHT && side <= HEIGHT + 0.003, `side to the mouth's height: ${side}`);
+    near(archetypeExtent(goal, "x", ["net-left-1"]).low + 0.003, WIDTH / 2, "left side on the post line");
+    near(archetypeExtent(goal, "x", ["net-right-1"]).high - 0.003, -WIDTH / 2, "right side on the post line");
+  });
+
   test("floats each post on a float beside it", (): void => {
     const goal = requireArchetypeFixture(createWaterPoloGoalArchetype({}, 1));
     for (const side of ["left", "right"]) {

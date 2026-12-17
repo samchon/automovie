@@ -1,9 +1,12 @@
-import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import { AutoMovieArchetypeTennisNet } from "../../sport/court/AutoMovieArchetypeTennisNet";
-import { buildTennisCourtNet } from "./buildTennisCourtNet";
-import { drawGoalBuild } from "./drawGoalBuild";
+import { AutoMovieCoreModelCompiler } from "@automovie/core";
 
-/** A tennis net with centre strap, sagging cord and post grips. */
+import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import type { AutoMovieArchetypeTennisNet } from "../../sport/court/AutoMovieArchetypeTennisNet";
+import { GOAL_BANDS } from "../sport-implements/GOAL_BANDS";
+import { GOAL_BUILD_UNITS } from "./GOAL_BUILD_UNITS";
+import { declareTennisNet } from "./declareTennisNet";
+
+/** Draw and compile a tennis net. */
 export function createTennisNetArchetype(
   params: AutoMovieArchetypeTennisNet.IParams = {},
   seed?: number,
@@ -11,13 +14,15 @@ export function createTennisNetArchetype(
   AutoMovieArchetypeTennisNet.Affordance,
   AutoMovieArchetypeTennisNet.Dimension
 > {
-  const admitted = drawGoalBuild<AutoMovieArchetypeTennisNet.Affordance>(
-    "tennisNet",
-    params,
+  const dimensions = AutoMovieCoreModelCompiler.draw({
+    family: "goal",
+    units: GOAL_BUILD_UNITS,
     seed,
+    fixed: params,
+    bands: GOAL_BANDS.tennisNet,
+  });
+  if (!dimensions.success) return dimensions;
+  return AutoMovieArchetype.compile(
+    declareTennisNet(dimensions.value, params.id),
   );
-  if (!admitted.success) return admitted;
-  const { builder, d } = admitted.value;
-  buildTennisCourtNet(builder, d);
-  return { success: true, value: builder.build(d.mass!) };
 }
