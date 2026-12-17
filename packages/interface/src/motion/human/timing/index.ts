@@ -7,6 +7,7 @@ export type * from "./IAutoMovieMotionHumanPhasesCueTrack";
 export type * from "./IAutoMovieMotionHumanPhasesDefault";
 export type * from "./IAutoMovieMotionHumanPhasesEffectorTravel";
 export type * from "./IAutoMovieMotionHumanPhasesEntered";
+export type * from "./IAutoMovieMotionHumanPhasesFilm";
 export type * from "./IAutoMovieMotionHumanPhasesFrameTravel";
 export type * from "./IAutoMovieMotionHumanPhasesGripWidth";
 export type * from "./IAutoMovieMotionHumanPhasesPaced";

@@ -4,6 +4,7 @@ import type { IAutoMovieVector3 } from "../../../geometry/primitive/IAutoMovieVe
 import type { AutoMovieHumanSide } from "../../../human/anatomy/AutoMovieHumanSide";
 import type { AutoMovieHumanoidRegion } from "../../../skeleton/AutoMovieHumanoidRegion";
 import type { IAutoMovieMotionFrameTarget } from "../../frame/IAutoMovieMotionFrameTarget";
+import type { IAutoMovieMotionFrameTargetProportional } from "../../frame/IAutoMovieMotionFrameTargetProportional";
 import type { IAutoMovieMotionFrameTargetSegment } from "../../frame/IAutoMovieMotionFrameTargetSegment";
 import type { IAutoMovieMotionGoal } from "../../target/IAutoMovieMotionGoal";
 import type { IAutoMovieMotionTargetPerson } from "../../target/IAutoMovieMotionTargetPerson";
@@ -20,6 +21,9 @@ import type { IAutoMovieMotionHumanPosture } from "../posture/IAutoMovieMotionHu
 import type { IAutoMovieMotionHumanEffector } from "../templates/interaction/IAutoMovieMotionHumanEffector";
 import type { IAutoMovieMotionHumanEffectorGoal } from "../templates/interaction/IAutoMovieMotionHumanEffectorGoal";
 import type { IAutoMovieMotionHumanPhases } from "../timing/IAutoMovieMotionHumanPhases";
+import type {
+  IAutoMovieMotionHumanReachCourseStage,
+} from "./IAutoMovieMotionHumanReachCourseStage";
 import type {
   IAutoMovieMotionHumanReachForearmLevel,
 } from "./IAutoMovieMotionHumanReachForearmLevel";
@@ -80,7 +84,11 @@ export namespace IAutoMovieMotionHumanReach {
    */
   export type IStage<
     Instant extends string = IAutoMovieMotionHumanPhases.Instant,
-  > = IAutoMovieMotionHumanReachGoalStage<Instant> | IAutoMovieMotionHumanReachStrokeStage<Instant> | IAutoMovieMotionHumanReachTraceStage<Instant>;
+  > =
+    | IAutoMovieMotionHumanReachGoalStage<Instant>
+    | IAutoMovieMotionHumanReachStrokeStage<Instant>
+    | IAutoMovieMotionHumanReachTraceStage<Instant>
+    | IAutoMovieMotionHumanReachCourseStage<Instant>;
 
   /**
    * An arm moved through its stages as one trajectory.
@@ -871,72 +879,17 @@ export namespace IAutoMovieMotionHumanReach {
     /** When the palm leaves the target to return to its entry pose. */
     holdEnd: Instant;
 
-    /** The palm target in world metres and rotation. */
-    frame: IAutoMovieRigidTransform;
+    /** The plane both palm heels share: +Y out of the palm, +Z along the fingers. */
+    target: IAutoMovieMotionFrameTarget;
 
     /**
-     * Strike from this distance behind the palm along its normal, metres.
-     * The arm folds on approach and retraces the same poses on return.
-     * For a strike without a clasp the frame marks the plane shared by both
-     * palm heels. With no setback the arm blends directly in joint space.
+     * The straight last stretch along the palm's normal, metres or body
+     * measures. The arm folds on approach and returns by the same poses; it
+     * arrives by no straight stretch when absent.
      *
      * @minimum 0
      */
-    setback?: number;
-
-    /**
-     * Close the digits on a partner's hand through the hold and pump it, as a
-     * handshake does. The palm arrives open and returns open when absent.
-     */
-    clasp?: IOpenPalmClasp;
-  }
-
-  /** The closed hand and its pump over an open palm's hold. */
-  export interface IOpenPalmClasp {
-    /** The open digits at arrival and departure. Defaults to a flat hand. */
-    offered?: IAutoMovieMotionHumanPosture["joints"];
-
-    /**
-     * The digits' angles closed on the partner's hand, clinical degrees, as
-     * `AutoMovieMotionHumanMeeting.clasp` fits them.
-     */
-    fingers: IAutoMovieMotionHumanPosture["joints"];
-
-    /** Vertical pump cycles over the hold; none when absent. */
-    pump?: IOpenPalmPump;
-  }
-
-  /** A vertical pump of a clasped hand about its target. */
-  export interface IOpenPalmPump {
-    /** If supplied, pump only while the hand is already closed. */
-    timing?: IOpenPalmPumpTiming;
-
-    /**
-     * Whole cycles over the hold, at least 1.
-     *
-     * @minimum 1
-     * @multipleOf 1
-     */
-    count: number;
-
-    /**
-     * The pump's peak rise and fall about the target, metres; positive.
-     *
-     * @exclusiveMinimum 0
-     */
-    amplitude: number;
-  }
-
-  /** Action seconds between the open palm's arrival and departure. */
-  export interface IOpenPalmPumpTiming {
-    /** Fingers finish closing and the first cycle begins. */
-    start: number;
-
-    /** The last cycle ends at rest. */
-    end: number;
-
-    /** The fingers begin opening, at or after the last cycle. */
-    release: number;
+    setback?: number | IAutoMovieMotionFrameTargetProportional.IDistance;
   }
 
   /** `overHead`'s inputs. */

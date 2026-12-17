@@ -2,6 +2,7 @@ import type { IAutoMovieRigidTransform } from "../../geometry/primitive/IAutoMov
 import type { IAutoMovieVector3 } from "../../geometry/primitive/IAutoMovieVector3";
 import type { IAutoMovieMotionContactFreedom } from "../contact/IAutoMovieMotionContactFreedom";
 import type { IAutoMovieMotionFrameTarget } from "../frame/IAutoMovieMotionFrameTarget";
+import type { IAutoMovieMotionFrameTargetProportional } from "../frame/IAutoMovieMotionFrameTargetProportional";
 import type { IAutoMovieMotionGoalAngle } from "./IAutoMovieMotionGoalAngle";
 import type { IAutoMovieMotionGoalBall } from "./IAutoMovieMotionGoalBall";
 import type { IAutoMovieMotionGoalBend } from "./IAutoMovieMotionGoalBend";
@@ -53,15 +54,17 @@ export interface IAutoMovieMotionGoal<Effector> {
   /**
    * How far before the goal, metres, the effector travels in a straight line
    * along `approach` (an aligned insertion, the last stretch of a set-down);
-   * no straight segment when absent.
+   * no straight segment when absent. A distance in body measures fits every
+   * performer.
    */
-  setback?: number;
+  setback?: number | IAutoMovieMotionFrameTargetProportional.IDistance;
 
   /**
    * How far after the release, metres, the effector leaves in a straight line
-   * back along `approach`; no straight segment when absent.
+   * back along `approach`; no straight segment when absent. A distance in body
+   * measures fits every performer.
    */
-  retreat?: number;
+  retreat?: number | IAutoMovieMotionFrameTargetProportional.IDistance;
 
   /**
    * What the held contact may move freely (`IAutoMovieHumanLimbGoal.freedom`);

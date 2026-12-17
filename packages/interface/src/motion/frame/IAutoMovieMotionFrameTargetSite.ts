@@ -11,4 +11,14 @@ export interface IAutoMovieMotionFrameTargetSite {
 
   /** The affordance id, contact id or touch site id. */
   site: string;
+
+  /**
+   * How far from the middle of an affordance that has a length (a handle, a
+   * bar, a ledge), as a share of that length toward the site's +X; 0 when
+   * absent.
+   *
+   * @minimum -0.5
+   * @maximum 0.5
+   */
+  along?: number;
 }
