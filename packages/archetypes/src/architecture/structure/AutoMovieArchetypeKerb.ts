@@ -2,7 +2,6 @@ import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 import { KERB_BANDS } from "../../internal/street-fixtures/KERB_BANDS";
-import { KERB_KINDS } from "../../internal/street-fixtures/KERB_KINDS";
 import { KERB_UNITS } from "../../internal/street-fixtures/KERB_UNITS";
 import { createKerb } from "../../internal/street-fixtures/createKerb";
 
@@ -72,7 +71,7 @@ export namespace AutoMovieArchetypeKerb {
   }
 
   /** Every kind, for a caller that reads one at run time. */
-  export const KINDS: readonly Kind[] = KERB_KINDS;
+  export const KINDS: readonly Kind[] = ["kerb", "step"];
 
   /** Each dimension's unit, which its band and any model's figure for it share. */
   export const UNITS: Readonly<

@@ -1,31 +1,28 @@
+import type {
+  AutoMovieModelUnit,
+  IAutoMovieModelOption,
+} from "@automovie/interface";
+
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import type { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
-import { fixtureDrawStreetFixture } from "../../internal/mounted-fixtures/fixtureDrawStreetFixture";
-import { createStreetFixtureArchetype } from "../../internal/seeded-parameters/createStreetFixtureArchetype";
 import { STREET_FIXTURE_BANDS } from "../../internal/street-fixtures/STREET_FIXTURE_BANDS";
 import { STREET_FIXTURE_MODELS } from "../../internal/street-fixtures/STREET_FIXTURE_MODELS";
+import { STREET_FIXTURE_UNITS } from "../../internal/street-fixtures/STREET_FIXTURE_UNITS";
+import { createStreetFixtureArchetype } from "../../internal/street-fixtures/createStreetFixtureArchetype";
 import { AutoMovieArchetypeBollard } from "./AutoMovieArchetypeBollard";
 import { AutoMovieArchetypeFireHydrant } from "./AutoMovieArchetypeFireHydrant";
 import { AutoMovieArchetypeLampPost } from "./AutoMovieArchetypeLampPost";
 import { AutoMovieArchetypeSignPost } from "./AutoMovieArchetypeSignPost";
 import { AutoMovieArchetypeTrafficCone } from "./AutoMovieArchetypeTrafficCone";
 
-/**
- * Creates a deterministic street fixture fixture and exposes its construction
- * parameters.
- */
+/** What stands on a street: cones, bollards, hydrants, lamp and sign posts. */
 export namespace AutoMovieArchetypeStreetFixture {
   /**
-   * Read a saved streetFixture recipe and call the corresponding fixed
-   * producer.
+   * The street fixture a kind names, standing on Y = 0.
    *
-   * @param params The saved kind and its recorded model, dimensions or
-   *   identifier.
-   * @param seed The seed used by the selected producer under the original draw
-   *   key.
+   * @param params The kind, its read model and any dimension to fix.
+   * @param seed Resolves unspecified values.
    * @returns The admitted model or independent authored input findings.
-
    */
   export function create(
     params: AutoMovieArchetypeStreetFixture.IParams,
@@ -106,9 +103,8 @@ export namespace AutoMovieArchetypeStreetFixture {
     | "headHeight"
     | "mass";
   /** Each dimension's unit, which its band and any model's figure for it share. */
-  export const UNITS: Readonly<
-    Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
-  > = fixtureDrawStreetFixture;
+  export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
+    STREET_FIXTURE_UNITS;
   /**
    * The read model names each kind selects from in `MODELS`, `never` for a kind
    * without read models.
@@ -136,17 +132,12 @@ export namespace AutoMovieArchetypeStreetFixture {
    */
   export type Model = IKindModels[Kind];
   /**
-   * Each kind's models with the figures each fixes, its default first; none for
-   * a kind with one read model.
+   * The models of each kind that has more than one, with the figures each fixes,
+   * its default first.
    */
   export const MODELS: Readonly<{
-    [K in Kind]?: Readonly<
-      Record<
-        IKindModels[K],
-        Readonly<
-          Partial<Record<AutoMovieArchetypeStreetFixture.Dimension, number>>
-        >
-      >
+    [K in Exclude<Kind, "hydrant" | "lampPost">]: Readonly<
+      Record<IKindModels[K], IAutoMovieModelOption<Dimension>>
     >;
   }> = STREET_FIXTURE_MODELS;
   /**

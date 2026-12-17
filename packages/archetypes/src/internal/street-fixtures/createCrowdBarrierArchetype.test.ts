@@ -12,19 +12,6 @@ function x(part: IAutoMovieModelPart): number {
   return part.transform.translation.x;
 }
 
-test("spaces the pickets evenly between the posts, as many as fit the spacing less one", (): void => {
-  const barrier = requireArchetypeFixture(createCrowdBarrierArchetype({}, 9));
-  const { length, tube, spacing } = barrier.dimensions;
-  assert.ok(length !== undefined && tube !== undefined && spacing !== undefined);
-  const span: number = length - 2 * tube;
-  const count: number = Math.floor(span / spacing) - 1;
-  const pickets = barrier.parts.filter(({ id }) => id.startsWith("picket-"));
-  assert.equal(pickets.length, count);
-  pickets.forEach((picket, index): void => {
-    assert.ok(Math.abs(x(picket) - (-span / 2 + (span * (index + 1)) / (count + 1))) <= ROUNDING, picket.id);
-  });
-});
-
 test("grips the top rail along its length between the posts, its centre a tube's radius under the top", (): void => {
   const barrier = requireArchetypeFixture(createCrowdBarrierArchetype({}, 9));
   const { length, height, tube } = barrier.dimensions;

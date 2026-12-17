@@ -1,11 +1,9 @@
-import { AutoMovieCoreVector3 } from "@automovie/core";
-
 import type { AutoMovieArchetypeLampPost } from "../../architecture/structure/AutoMovieArchetypeLampPost";
-import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import { beginStreetFixtureDraw } from "./beginStreetFixtureDraw";
-import { shaftStreetFixtureDraw } from "./shaftStreetFixtureDraw";
+import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import { declareLampPost } from "./declareLampPost";
+import { drawStreetFixture } from "./drawStreetFixture";
 
-/** A lamp post with a ground base, upright grip and post-top luminaire. */
+/** Draw and compile a lamp post. */
 export function createLampPostArchetype(
   params: AutoMovieArchetypeLampPost.IParams = {},
   seed?: number,
@@ -13,41 +11,9 @@ export function createLampPostArchetype(
   AutoMovieArchetypeLampPost.Affordance,
   AutoMovieArchetypeLampPost.Dimension
 > {
-  const admitted = beginStreetFixtureDraw<AutoMovieArchetypeLampPost.Affordance>(
-    "lampPost",
-    "lamp post",
-    "composite",
-    params,
-    seed,
-    "metal",
+  const dimensions = drawStreetFixture({ ...params, kind: "lampPost" }, seed);
+  if (!dimensions.success) return dimensions;
+  return AutoMovieArchetype.compile(
+    declareLampPost(dimensions.value, params.id),
   );
-  if (!admitted.success) return admitted;
-  const { builder, d } = admitted.value;
-  const height: number = d.height!;
-  const diameter: number = d.diameter!;
-  const foot: number = d.baseHeight!;
-  const color: string = "#2f3236";
-  builder.rod(
-    "base",
-    d.base! / 2,
-    AutoMovieCoreVector3.create(0, 0, 0),
-    AutoMovieCoreVector3.create(0, foot, 0),
-    { color },
-  );
-  builder.rod(
-    "shaft",
-    diameter / 2,
-    AutoMovieCoreVector3.create(0, foot, 0),
-    AutoMovieCoreVector3.create(0, height, 0),
-    { color },
-  );
-  builder.rod(
-    "luminaire",
-    d.head! / 2,
-    AutoMovieCoreVector3.create(0, height, 0),
-    AutoMovieCoreVector3.create(0, height + d.headHeight!, 0),
-    { color: "#f4f1e0" },
-  );
-  shaftStreetFixtureDraw(builder, foot, height, diameter);
-  return { success: true, value: builder.build(d.mass!) };
 }

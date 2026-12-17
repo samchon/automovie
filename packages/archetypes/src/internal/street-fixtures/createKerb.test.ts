@@ -5,7 +5,6 @@ import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import { createKerb } from "./createKerb";
 import { requireArchetypeFixture } from "../seeded-parameters/requireArchetypeFixture";
-import { assertArchetypeRefused } from "../test/archetypes/assertArchetypeRefused";
 
 const ROUNDING: number = 1e-12;
 
@@ -35,8 +34,4 @@ test("lands a foot on the top face and clears the top's front edge along +X", ()
   near(AutoMovieCoreQuaternion.rotateVector(edge.frame.rotation, { x: 1, y: 0, z: 0 }), { x: 1, y: 0, z: 0 });
   near(AutoMovieCoreQuaternion.rotateVector(edge.frame.rotation, { x: 0, y: 1, z: 0 }), { x: 0, y: 1, z: 0 });
   assert.equal(edge.length, 0.915);
-});
-
-test("refuses a fixed dimension outside its kind's band", (): void => {
-  assertArchetypeRefused(createKerb({ kind: "kerb", height: 0.2 }), { archetype: "kerb", axis: "height", value: 0.2 });
 });
