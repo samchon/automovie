@@ -1,6 +1,6 @@
 # Placement
 
-Prepare local shape, pivots and site frames once per set of dimensions. Leave a function of travel and placement. Evaluate it from rest for the requested parts, their ancestors and any coupled drivers.
+Prepare local shape, pivots and site frames once per set of dimensions. Evaluate travel from rest for the requested parts, their ancestors and any coupled drivers.
 
 ## Place a part
 

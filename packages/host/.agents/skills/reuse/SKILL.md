@@ -5,9 +5,9 @@ description: Keys, verifies, shares and bounds the bundles, archives and frames 
 
 # Reuse prepared work
 
-## Key a stored result
+Read the root `optimization` skill first.
 
-Digest every input that can change the bytes.
+## Key a stored result
 
 | Result | Inputs beyond the authored data |
 | --- | --- |
@@ -18,7 +18,7 @@ Two identical bundles can read different `__filename` values, so the entry path 
 
 A linked SDK can change without a version or lockfile change. Take its identity from [readProductionSdkIdentity](../../../src/internal/production/imports/readProductionSdkIdentity.ts). Use the `process` scope for a draw and the `production` scope for a validation receipt.
 
-When no evidence identifies the source, such as outside a git checkout, refuse reuse and record no resume key.
+Outside a git checkout, no evidence identifies the source. Refuse reuse there and record no resume key.
 
 ## Accept a stored result
 
@@ -26,13 +26,12 @@ Verify the payload's digest and its key before decoding the bytes. When the host
 
 - Treat a missing or damaged entry of a private cache as a miss and prepare it again.
 - Refuse a damaged or mismatched checkpoint in a directory the user selected. Keep its files.
-- Verify a replacement completely before it displaces an accepted entry.
 
 Write an entry in place only when its reader turns a torn file into a miss. Otherwise stage and rename it.
 
 ## Share work in one host
 
-Give each in-memory store one owner, a byte limit and a release when its host closes. A bundle keyed only by path is valid only while its host is open. Evict it when a caller forces a rebuild.
+Limit each in-memory store by bytes and release it when its host closes. A bundle keyed only by path is valid only while its host is open. Evict it when a caller forces a rebuild.
 
 - Join identical requests in flight. A forced replacement never joins a request that may return the stored entry.
 - Run memory-heavy preparations one at a time. Check the store again when a queued one starts.
@@ -54,7 +53,6 @@ Hash a film or archive as a stream.
 Count builds, child starts, draws and page opens through injected hosts.
 
 - An unchanged repeat does none of the work its stored result covers.
-- Changing any one keyed input prepares again, and restoring it restores the key.
 - Truncated and altered bytes are never decoded as a result.
 - Concurrent identical requests prepare once.
 - Closing the host stops pending work and empties its memory.

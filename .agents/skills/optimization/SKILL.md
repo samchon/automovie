@@ -1,62 +1,15 @@
 ---
 name: optimization
-description: Chooses calculation methods and limits each to the work its result needs.
+description: Makes a calculation cheap at unchanged quality.
 ---
 
 # Optimization
 
-## Remove work in order
-
-Take the earliest step that produces the required result.
-
-1. Skip a result that no requested output, required effect or check uses.
-2. Reuse a result whose inputs and conditions are all exactly equal.
-3. Evaluate a closed form.
-4. Solve only the freedoms a closed form leaves open.
-5. Simulate only a response that kinematic motion cannot show, and only over its active interval.
-
-Tune arithmetic only after these steps.
-
-## Prepare by input
-
-Compute each value once, at the first stage that has all its inputs, and only for a consumer that uses it. Classify fields separately. A moving prop can have fixed dimensions and a fixed local grip.
-
-Capture the immutable results and return a function of the remaining inputs. Apply the same split inside helpers.
-
-## Interpolation tables
-
-Use a precomputed interpolation table only when no other optimization works. Keep three parts in the same package:
-
-- the source calculation;
-- a program that builds the table from the source calculation;
-- a function that interpolates the table.
-
-The owner chooses whether the source function stays internal, is exported with an `@internal` tag or is exported with documentation.
-
-State the table's range. Test the interpolation error against the source calculation between the table's points.
-
-A table of measured values has no source calculation. State its citation, its population or conditions, and its range instead. A table with neither a source calculation nor a citation is hardcoding.
-
-## Correctness
-
-List the conditions a method relies on, such as a fixed topology, a straight path or joints without limits. Check each one against the inputs. Where one fails, restrict the method to inputs that meet it, or change the method there and test the change.
-
-Claim a property over an interval only from a bound over that whole interval. Samples can disprove the property but cannot prove it. When a bound fails, tighten it or run a full check.
-
-Bound every search. Prune a candidate only when a bound excludes success or proves that the candidate cannot win under the tie rule. Compare the search with exhaustive small cases, including ties.
-
-Accept a solution only when its own measured residual meets the stated limit. A bracket around a sign change can enclose a jump instead of a root.
-
-Refuse an unresolved result with an explicit status instead of returning the end of its searched range. Distinguish an exhausted search from proven impossibility.
-
-## Measure the full cost
-
-Add an optimization only for a consumer whose cost you measured. Measure that cost again after the change.
-
-- Match the inputs, requested outputs, quality, tolerances, load and environment. Interleave cold and repeated runs.
-- Include planning, validation, copying, publication and any work moved to another stage.
-- Report latency, variability, operation counts, peak memory and retained data separately for successes, refusals and timeouts.
-
-Keep the direct calculation where planning or reuse costs more than it saves.
-
-Limit each claim to the measured workload. A cheaper operation establishes only a local saving.
+| Task | Read |
+| --- | --- |
+| Choose between a closed form, a solve and a simulation, skip unused work, split preparation from each read, or keep results independent of read and worker order | [Work](work.md) |
+| Solve for unknowns, search candidates, choose a start, or accept or refuse a solution | [Solving](solving.md) |
+| Cache a result, choose its key, or recompute after an edit | [Reuse](reuse.md) |
+| Check a limit such as clearance over a whole interval, divide an error budget, fit a curve through solved values, or choose a simulation step | [Accuracy](accuracy.md) |
+| Precompute a table and interpolate it, or keep a table of measured values | [Interpolation tables](interpolation.md) |
+| Profile a calculation, compare two versions, or decide whether to keep a change | [Measurement](measurement.md) |

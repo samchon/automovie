@@ -10,7 +10,7 @@ Every finite binary64 value is a dyadic rational $x=m\cdot2^{e}$ with integer $m
 \sum_k \prod_j x_{kj}.
 ```
 
-Use this for orientation, side and coincidence tests whose operands are finite inputs. To save work, evaluate in ordinary arithmetic first and accept that sign only when an error bound proves it. Otherwise compute it exactly.
+Use this for orientation, side and coincidence tests whose operands are finite inputs.
 
 ## Enclosures
 
@@ -19,8 +19,6 @@ Round each interval operation outward to the adjacent representable value, so th
 ```math
 [a,b]\cdot[c,d]\subseteq\left[\nabla\min(ac,ad,bc,bd),\ \Delta\max(ac,ad,bc,bd)\right].
 ```
-
-A polynomial in Bernstein form lies within the range of its coefficients over its interval. Subdivide to tighten the bound.
 
 ## Roots on an interval
 

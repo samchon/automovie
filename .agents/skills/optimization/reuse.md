@@ -1,0 +1,31 @@
+# Store a result
+
+## Decide
+
+Pass a result directly to its consumers where one caller reaches them all. Store it only if equal inputs return at the real caller and the calculation costs more than the key, comparison and copy.
+
+Give the store one owner, a size limit and a release. Hold at least as many entries as the inputs the caller alternates between.
+
+## Key
+
+- Include every input that can change the result or its findings: values, units, frame, clock, seed, options and the version of the code.
+- Leave out fields the calculation does not read.
+- Compare inputs exactly within a process, including the sign of zero. Across runs, compare a cryptographic digest of all inputs.
+- Never round an input or match it within a tolerance. The result would depend on which input came first.
+- Treat the same object as equal only if its producer never changes it.
+- Record each live value the calculation reads, including a lookup that finds nothing. Reuse the result only while the same reads return equal values.
+- Raise a version number kept by hand in the change that alters the output.
+
+## Change an input
+
+- Mark every dependent result as unchecked, and recompute one only when it is requested.
+- Where a recomputed result equals the stored one for its consumer, keep what that consumer derived from it.
+- Copy a buffer that another owner can change before storing it or starting asynchronous work, or take over its ownership. Give a reader that changes a stored value its own copy.
+- Replace a stored result only with a complete one whose inputs are still current. A refusal or a late result leaves the stored one in place.
+
+## Test
+
+- Run the same requests with and without the store. Require identical results.
+- Change each input and the code version alone. Require a recomputation.
+- Change the input back. Require the original result.
+- Refuse an edit. Require the earlier result to stay readable.

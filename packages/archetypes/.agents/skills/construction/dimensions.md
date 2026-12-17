@@ -12,6 +12,4 @@ Intersect the ranges with assembly constraints before drawing values. Seed indep
 
 ## Resolve conflicts
 
-Solve fixed relations directly. Search only the remaining freedoms, jointly where coupled. Check residuals against the required fit.
-
-When bounds prove a conflict, report the inputs and feasible alternatives. An exhausted search leaves feasibility unknown.
+Solve coupled dimensions under the root `optimization` skill. When bounds prove a conflict, report the inputs and feasible alternatives.

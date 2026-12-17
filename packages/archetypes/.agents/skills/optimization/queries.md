@@ -11,4 +11,4 @@
 | One part's share of a fixed mass | Include every weight in the normalization. For uniform density use the part's volume divided by total contributing volume. |
 | Centre of mass | Weight each placed centre by its mass. Stop before inertia unless requested. |
 
-Combine requests that share an expensive step. If drawing changes a boundary, capture the requested pre-draw boundary before continuing. A successful source query establishes nothing about a cut it skipped.
+If drawing changes a boundary, capture the requested pre-draw boundary before continuing. A successful source query establishes nothing about a cut it skipped.

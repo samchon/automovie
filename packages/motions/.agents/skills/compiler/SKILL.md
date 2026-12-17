@@ -5,9 +5,9 @@ description: Plans motion across calls, effects and edits.
 
 # Motion compiler
 
-Declare expensive work before running it. If a template fits two poses before asking the compiler to choose, neither fit can be skipped.
+Read the root `optimization` skill first.
 
-Use one discriminated tree for primitives, nested calls, choices and repeats across entities. Keep domain equations in the leaves. Split results where a consumer can stop or an edit can preserve earlier work.
+Use one discriminated tree for primitives, nested calls, choices and repeats across entities. Keep domain equations in the leaves.
 
 ## Planning and verification
 

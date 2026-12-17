@@ -34,7 +34,7 @@ Clip a partially required face at the material boundary. Choose interior witness
 
 Check cloth against the body, other layers and itself separately, even where coverage passes. Test edges against opposing triangle interiors even when all vertices clear the surface. Check for cloth wholly inside a closed obstacle too.
 
-Track vertex–face and edge–edge distances over each swept interval. Include thickness and required clearance. Bound both surfaces' motion and subdivide uncertain intervals.
+Check vertex–face and edge–edge distances over each swept interval under the root `optimization` skill. Include thickness and required clearance.
 
 Keep the worst pair, time and [separation witnesses](../verification/fit.md).
 

@@ -7,7 +7,7 @@ description: Chooses the least work that determines a construction result.
 
 Read the root `optimization` skill first.
 
-Use one construction law for editing and delivery. Start from the caller's question and stop at the earliest representation that answers it exactly.
+Use one construction law for editing and delivery.
 
 ## Select the work
 

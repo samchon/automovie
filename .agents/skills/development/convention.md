@@ -28,7 +28,7 @@ Trace each option to a supported use. Represent valid states explicitly and esta
 
 Explain the derivation and limits of non-obvious calculations, including units, frames, clocks, constants and tolerances. Distinguish measurements, fitted values and conventions. Document effects, defaults and failures that change how callers use the operation.
 
-Keep prepared inputs in the returned reader instead of a hidden cache. Bound retained data and identify who releases resources after completion, failure, cancellation or transfer.
+Identify who releases resources after completion, failure, cancellation or transfer.
 
 Keep a preallocated scratch buffer across calls only if no call reads a value another left in it and no reference to it escapes. Guard each use against re-entry, give a nested call its own buffer and release the guard in `finally`.
 
@@ -63,7 +63,7 @@ Enforce domain conditions that types leave open on inputs, decoded values and co
 
 Each algorithm has one owner, so search for it before writing a helper. Choose its method under the root `optimization` skill.
 
-Set a solver's stopping precision and iteration budget from `AutoMovieCoreFilmTolerance`. Keep the visual and physical error of an approximation within that tolerance.
+Take film tolerances and iteration budgets from `AutoMovieCoreFilmTolerance`.
 
 Copy source only under a license that permits it. Keep its citation and required notice beside the port.
 

@@ -4,21 +4,7 @@ Work backward from the intended outcome to the displayed entry. Set the event ti
 
 ## Reduce the search
 
-For links of lengths $a,b>0$ and target distance $d$, reject a target outside this interval.
-
-```math
-|a-b| \le d \le a+b
-```
-
-When the reach spheres intersect in a circle, try the projected pole first. If a limit or obstacle excludes it, restrict the bend to feasible arcs. Handle tangency and coincident centres separately.
-
-Couple joints only where constraints connect them. Expand to the whole body only when those dependencies require it.
-
-A fit may start from the previous key's admitted pose when both keys share a branch and contacts. Check the result against every constraint of its own key. If it fails a check, leaves the branch or stops at the edge of the range searched around that start, fit again from the key's own goal. Store the start with the prepared data, so read order cannot change the pose.
-
-Prepare the fixed pose and collision shapes once across candidates. Update affected chains and project only the quantities tested. A sole height check can omit horizontal coordinates.
-
-Once a shared frame is fixed, solve independent branches in that frame. Recombine them and check cross-branch constraints before accepting. If a constraint couples branches, solve the affected branches together.
+For links of lengths $a,b>0$, reject a target whose distance lies outside $[\,|a-b|,\ a+b\,]$. When the reach spheres intersect in a circle, try the projected pole first. If a limit or obstacle excludes it, restrict the bend to feasible arcs. Handle tangency and coincident centres separately.
 
 ## Decide feasibility
 

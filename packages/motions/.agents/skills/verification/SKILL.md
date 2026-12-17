@@ -19,7 +19,7 @@ Judge the result through the final consumer. A valid local solve can fail after 
 
 ## Measure the whole performance
 
-Measure under the root `optimization` skill. [Compare plans and count work](plans.md) at the actual caller before choosing a fix.
+Measure under the root `optimization` skill. [Compare plans and count work](plans.md) at the actual caller.
 
 Trace compilation and playback through every requested actor. Compare single-core preparation with the take budget.
 
