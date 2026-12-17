@@ -539,13 +539,13 @@ export namespace AutoMovieCoreMotionKinematics {
     pole: number;
 
     /**
-     * Admissible swivels, degrees within half a turn of `pole`, nearest first:
-     * the nearest one, or for an end joint with one immobile axis the at most
-     * two that leave this axis neutral.
+     * Admissible swivels with the arcs that hold them, degrees within half a
+     * turn of `pole`, nearest first: the nearest one, or for an end joint with
+     * one immobile axis the at most two that leave this axis neutral.
      */
-    swivels: readonly number[];
+    seeds: readonly IAutoMovieSwivelSeed[];
 
-    /** The joint that leaves no swivel; null when `swivels` has one. */
+    /** The joint that leaves no swivel; null when `seeds` has one. */
     refused: "upper" | "lower" | "effector" | null;
   }
 

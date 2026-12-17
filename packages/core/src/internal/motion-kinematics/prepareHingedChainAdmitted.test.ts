@@ -155,14 +155,14 @@ function holds(
   for (const target of TARGETS)
     for (const bend of POLES)
       for (const branch of workspace.placer.admitted({ target, bend })) {
-        assert.equal(branch.refused === null, branch.swivels.length > 0);
+        assert.equal(branch.refused === null, branch.seeds.length > 0);
         // The hinge's other sign stops on its legal shell short of the target.
         if (branch.shortfall > 1e-9) continue;
         let nearest: number = Infinity;
         for (let swivel: number = 0; swivel < 360; swivel += STEP)
           if (meetsExactly(miss(workspace, target, swivel, branch.branch)))
             nearest = Math.min(nearest, apart(swivel, branch.pole));
-        if (branch.swivels.length === 0) {
+        if (branch.seeds.length === 0) {
           // An arc narrower than the sweep's step stays unseen, so only a met
           // swivel contradicts a refusal.
           assert.equal(nearest, Infinity);
@@ -170,19 +170,35 @@ function holds(
           continue;
         }
         ++count.admitted;
-        const [first]: readonly number[] = branch.swivels;
+        const { swivel: first, admitted, feasible } = branch.seeds[0]!;
         const missed: { distance: number; rotation: number } = miss(
           workspace,
           target,
-          first!,
+          first,
           branch.branch,
         );
+        // The end's arc and the root's arc reported around the swivel hold it,
+        // and what both hold meets the request.
+        for (const arc of [admitted, feasible])
+          if (arc !== undefined)
+            assert.ok(arc.from <= first + 1e-9 && first <= arc.to + 1e-9);
+        if (
+          feasible !== undefined &&
+          (admitted !== undefined ||
+            workspace.chain.props.effectorRotation === undefined)
+        ) {
+          const from: number = Math.max(feasible.from, admitted?.from ?? -Infinity);
+          const to: number = Math.min(feasible.to, admitted?.to ?? Infinity);
+          assert.ok(
+            meets(miss(workspace, target, (from + to) / 2, branch.branch)),
+          );
+        }
         assert.ok(
           meets(missed),
           JSON.stringify({ target, bend, branch, missed, nearest }),
         );
         assert.ok(
-          apart(first!, branch.pole) <= nearest + 1e-6,
+          apart(first, branch.pole) <= nearest + 1e-6,
           JSON.stringify({ target, bend, branch, missed, nearest }),
         );
       }
@@ -203,10 +219,10 @@ describe("prepareHingedChainAdmitted", () => {
           .admitted({ target, bend })
           .filter(({ shortfall }): boolean => shortfall < 1e-9);
         assert.ok(branches.length > 0);
-        for (const { branch, swivels } of branches) {
+        for (const { branch, seeds } of branches) {
           const { pose } = free.placer.place(
             { ...free.chain.props, target },
-            swivels[0]!,
+            seeds[0]!.swivel,
             branch,
           )!;
           const mid =
@@ -277,8 +293,8 @@ describe("prepareHingedChainAdmitted", () => {
       const end = posed.chain.stage.readSource(pose)[BONE_INDEX.rightHand]!;
       const asked = chain(null, end.worldRotation);
       const listed = asked.placer.admitted({ target: end.worldPosition });
-      const met = listed.flatMap(({ branch, swivels }) =>
-        swivels.filter((swivel: number): boolean =>
+      const met = listed.flatMap(({ branch, seeds }) =>
+        seeds.filter(({ swivel }): boolean =>
           meets(miss(asked, end.worldPosition, swivel, branch)),
         ),
       );

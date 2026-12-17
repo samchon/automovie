@@ -3,21 +3,24 @@ import type {
   IAutoMovieHingedArmSwivel,
   IAutoMovieQuaternion,
   IAutoMovieSwivelArcs,
+  IAutoMovieSwivelSeed,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
 import type { AutoMovieCoreDistalTwistSwivelRange } from "../../kinematics/inverse/AutoMovieCoreDistalTwistSwivelRange";
-import type { AutoMovieCoreHingedArmSwivel } from "../../kinematics/inverse/AutoMovieCoreHingedArmSwivel";
+import { AutoMovieCoreHingedArmSwivel } from "../../kinematics/inverse/AutoMovieCoreHingedArmSwivel";
 import { AutoMovieCoreQuaternion } from "../../math/algebra/AutoMovieCoreQuaternion";
 import { AutoMovieCoreVector3 } from "../../math/algebra/AutoMovieCoreVector3";
 import type { AutoMovieCoreMotionKinematics } from "../../motion/evaluation/AutoMovieCoreMotionKinematics";
 import { prepareDistalTwistRange } from "../distal-twist/prepareDistalTwistRange";
 import type { IPrepared as IPrepareHingedChainSourcePrepared } from "../hinged-arm-fit/prepare-hinged-chain-source/IPrepared";
 import type { ISource as IPrepareHingedChainSourceSource } from "../hinged-arm-fit/prepare-hinged-chain-source/ISource";
+import { prepareDistalEndSwivelAdmitted } from "../joint-rom/prepareDistalEndSwivelAdmitted";
 import { prepareDistalEndSwivelNearest } from "../joint-rom/prepareDistalEndSwivelNearest";
 import { complementArcs } from "../swivel-arcs/complementArcs";
 import { fittedSinusoid } from "../swivel-arcs/fittedSinusoid";
 import { leastSinusoidSwivel } from "../swivel-arcs/leastSinusoidSwivel";
+import { prepareHoldingArc } from "../swivel-arcs/prepareHoldingArc";
 import { prepareNearestOutsideArcs } from "../swivel-arcs/prepareNearestOutsideArcs";
 import { scaledSinusoid } from "../swivel-arcs/scaledSinusoid";
 import { unionArcs } from "../swivel-arcs/unionArcs";
@@ -112,21 +115,16 @@ export function prepareHingedChainAdmitted(
     );
   }
 
-  // The end joint's refusals on a branch; none where its analysis is absent.
+  // The end joint's refusals on a branch; null where its analysis is absent.
   function boxRefused(
     posed: IHingedPoser,
-  ): readonly IAutoMovieSwivelArcs.IArc[] | "all" {
-    if (back === null || along === null || boxArcs === null) return [];
-    return (
-      boxArcs((swivel: number): IAutoMovieVector3 =>
-        AutoMovieCoreQuaternion.rotateVector(
-          back,
-          AutoMovieCoreQuaternion.rotateVector(
-            lowerWorld(posed, swivel),
-            along,
-          ),
-        ),
-      ) ?? []
+  ): IAutoMovieSwivelArcs.IArc[] | "all" | null {
+    if (back === null || along === null || boxArcs === null) return null;
+    return boxArcs((swivel: number): IAutoMovieVector3 =>
+      AutoMovieCoreQuaternion.rotateVector(
+        back,
+        AutoMovieCoreQuaternion.rotateVector(lowerWorld(posed, swivel), along),
+      ),
     );
   }
 
@@ -145,15 +143,26 @@ export function prepareHingedChainAdmitted(
       ): AutoMovieCoreMotionKinematics.IHingedChainAdmission => {
         const posed: IHingedPoser = at.posed.pose(stop.theta);
         const desired: number = poleSwivel(posed, toward);
+        const feasible: IAutoMovieSwivelArcs.IArc[] | "all" = model.feasible(
+          (swivel: number): IAutoMovieQuaternion => posed(swivel).upper,
+        );
+        const feasibleAt: (
+          swivel: number,
+        ) => IAutoMovieSwivelArcs.IArc | null =
+          feasible === "all"
+            ? (): null => null
+            : prepareHoldingArc(feasible);
+
         function admission(
           swivels: readonly number[],
           refused: AutoMovieCoreMotionKinematics.IHingedChainAdmission["refused"],
+          admittedAt?: (swivel: number) => IAutoMovieSwivelArcs.IArc | null,
         ): AutoMovieCoreMotionKinematics.IHingedChainAdmission {
           return {
             branch,
             shortfall: stop.shortfall,
             pole: desired,
-            swivels: swivels
+            seeds: swivels
               .map((swivel: number): number => {
                 const turn: number = swivel - desired;
                 return desired + turn - 360 * Math.round(turn / 360);
@@ -161,14 +170,22 @@ export function prepareHingedChainAdmitted(
               .sort(
                 (a: number, b: number): number =>
                   Math.abs(a - desired) - Math.abs(b - desired) || a - b,
-              ),
+              )
+              .map((swivel: number): IAutoMovieSwivelSeed => {
+                const held: IAutoMovieSwivelArcs.IArc | null =
+                  feasibleAt(swivel);
+                const admitted: IAutoMovieSwivelArcs.IArc | null =
+                  admittedAt?.(swivel) ?? null;
+                return {
+                  swivel,
+                  branch,
+                  ...(admitted === null ? {} : { admitted }),
+                  ...(held === null ? {} : { feasible: held }),
+                };
+              }),
             refused,
           };
         }
-
-        const feasible: IAutoMovieSwivelArcs.IArc[] | "all" = model.feasible(
-          (swivel: number): IAutoMovieQuaternion => posed(swivel).upper,
-        );
         if (feasible !== "all" && feasible.length === 0)
           return admission([], "upper");
         const root: readonly IAutoMovieSwivelArcs.IArc[] =
@@ -201,10 +218,10 @@ export function prepareHingedChainAdmitted(
           return admission(swivels, swivels.length === 0 ? "effector" : null);
         }
 
-        const box: readonly IAutoMovieSwivelArcs.IArc[] | "all" =
+        const box: IAutoMovieSwivelArcs.IArc[] | "all" | null =
           boxRefused(posed);
         const refused: IAutoMovieSwivelArcs.IArc[] | "all" =
-          box === "all" ? "all" : unionArcs([...root, ...box]);
+          box === "all" ? "all" : unionArcs([...root, ...(box ?? [])]);
         const range: AutoMovieCoreDistalTwistSwivelRange.IRange | null =
           refused === "all" || rotation === null || twistRange === null
             ? null
@@ -218,7 +235,17 @@ export function prepareHingedChainAdmitted(
         // no swivel.
         return range !== null && !range.admits(nearest)
           ? admission([], "lower")
-          : admission([nearest], null);
+          : admission(
+              [nearest],
+              null,
+              box === null
+                ? undefined
+                : prepareDistalEndSwivelAdmitted(
+                    box,
+                    range,
+                    AutoMovieCoreHingedArmSwivel.RESOLUTION,
+                  ),
+            );
       },
     );
   };
