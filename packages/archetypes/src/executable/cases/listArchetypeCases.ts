@@ -28,12 +28,12 @@ import { helicopterCases } from "./helicopterCases";
 import { kayakCases } from "./kayakCases";
 import { keyboardCases } from "./keyboardCases";
 import { instrumentCases } from "./instrumentCases";
-import { weaponCases } from "./weaponCases";
 import { scenicShipCases } from "./scenicShipCases";
 import { tackCases } from "./tackCases";
 import { halterCases } from "./halterCases";
 import { lightingCases } from "./lightingCases";
 import { motorcycleCases } from "./motorcycleCases";
+import { movingWalkwayCases } from "./movingWalkwayCases";
 import { mountedFixtureCases } from "./mountedFixtureCases";
 import { openingCases } from "./openingCases";
 import { outdoorCases } from "./outdoorCases";
@@ -111,8 +111,8 @@ export function listArchetypeCases(): Readonly<Record<string, IArchetypeCase>> {
     ...kayakCases,
     ...cartCases,
     ...halterCases,
+    ...movingWalkwayCases,
     ...instrumentCases,
-    ...weaponCases,
     ...tackCases,
     ...handholdCases,
     ...domesticAnimalCases,
