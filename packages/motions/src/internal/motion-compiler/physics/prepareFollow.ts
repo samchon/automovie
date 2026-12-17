@@ -190,10 +190,17 @@ export function prepareFollow<Instant extends string>(
   warnings.push(...(solved.warnings?.map(locate) ?? []));
   const told: { warnings?: IAutoMovieMotionError[] } =
     warnings.length === 0 ? {} : { warnings };
-  if (solved.value === null)
-    return { success: false, value: null, errors: solved.errors.map(locate), ...told };
-
-  const { sample, end }: AutoMovieCoreMotionSecondary.IObservedPrepared = solved.value;
+  // A chain that stopped still keeps the prefix it solved.
+  const prepared: AutoMovieCoreMotionSecondary.IObservedPrepared | null =
+    solved.value;
+  if (prepared === null)
+    return {
+      success: false,
+      value: null,
+      errors: solved.success ? [] : solved.errors.map(locate),
+      ...told,
+    };
+  const { sample, end }: AutoMovieCoreMotionSecondary.IObservedPrepared = prepared;
   const swing: ReturnType<typeof prepareSwing> = prepareSwing(
     body,
     chain,

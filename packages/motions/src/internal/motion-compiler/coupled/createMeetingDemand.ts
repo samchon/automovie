@@ -145,9 +145,9 @@ function readToward(
   const [from, to]: readonly IAutoMovieVector3[] = [own, partner].map(
     ({ role, side, contact }: IMeetingContactRole): IAutoMovieVector3 =>
       role.bones[
-        AutoMovieCoreBoneIndex[
-          contact.type === "site" ? "hips" : `${side}UpperArm`
-        ]
+        contact.type === "site"
+          ? AutoMovieCoreBoneIndex.hips
+          : AutoMovieCoreBoneIndex[`${side}UpperArm` as const]
       ]!.worldPosition,
   );
   const gap: IAutoMovieVector3 = {
