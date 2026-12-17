@@ -10,6 +10,7 @@ import type {
   IAutoMovieModelDeclaration,
   IAutoMovieModelElement,
   IAutoMovieModelJoint,
+  IAutoMovieModelJointTravel,
   IAutoMovieModelSite,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -105,7 +106,7 @@ function mark(id: string, at: IAutoMovieModelAnchor): IAutoMovieModelSite {
 }
 
 const CRANK: number = 0.5;
-const ROD: number = 0.3;
+const ROD: number = 0.6;
 
 /** A rib that hangs from the notch and the ring that pushes it open. */
 function umbrella(
@@ -381,7 +382,7 @@ describe("coupleModelJoints", () => {
   it("refuses a pair that states no range, and joints on different ones", () => {
     const { joints, ...loose } = umbrella({});
     const [{ travel: _, ...rib }, ring] = joints as [
-      Extract<IAutoMovieModelJoint, { kind: "hinge" | "slider" }>,
+      IAutoMovieModelJointTravel,
       IAutoMovieModelJoint,
     ];
     refuse({ ...loose, joints: [rib, ring] }, "rib", /states no travel/);

@@ -1,17 +1,20 @@
 import type {
   IAutoMovieAffordanceCoupling,
   IAutoMovieModelCouplingAckermann,
+  IAutoMovieMotionVehicle,
 } from "@automovie/interface";
 
+import { readAckermannSteer } from "../../motion-vehicle/readAckermannSteer";
+
 /**
- * A road wheel's angle over the turn of the steering wheel.
+ * A road wheel's angle over the turn of the steering wheel, by
+ * {@link readAckermannSteer}.
  *
- * Follows `PxVehicleAckermannSteerUpdate` of PhysX `f87feb8a73`
+ * Its law is the one of `PxVehicleAckermannSteerUpdate` of PhysX `f87feb8a73`
  * (`physx/source/physxvehicle/src/steering/VhSteeringFunctions.cpp`,
  * Apache-2.0), where a wheel a track's width farther from the centre steers by
  * `atan(wheelBase / (trackWidth + wheelBase / tan(yaw)))`. Here the yaw is the
- * axle's middle and the width the wheel's own offset toward the centre, and both
- * sides are multiplied by the tangent so that a straight wheel needs no case.
+ * axle's middle and the width the wheel's own offset from it.
  *
  * Each side of rest has equal rows.
  *
@@ -33,12 +36,14 @@ export function coupleAckermann(
 
   function row(leader: number): IAutoMovieAffordanceCoupling.IPoint {
     const tangent: number = Math.tan((leader / ratio) * (Math.PI / 180));
-    return {
-      leader,
-      follower:
-        (Math.atan2(wheelbase * tangent, wheelbase - offset * tangent) * 180) /
-        Math.PI,
-    };
+    const { left, right }: IAutoMovieMotionVehicle.ISteer = readAckermannSteer(
+      wheelbase,
+      Math.abs(offset),
+      tangent,
+      Math.abs(tangent) / wheelbase,
+      1,
+    );
+    return { leader, follower: offset < 0 ? right : left };
   }
   function side(end: number): IAutoMovieAffordanceCoupling.IPoint[] {
     const rows: number = Math.ceil(Math.abs(end) / ratio / step);

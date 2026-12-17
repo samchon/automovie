@@ -263,7 +263,7 @@ describe("compileModelDeclaration", () => {
       );
     // The pad starts on the block's top at its middle, half its thickness up.
     const { translation } = model.parts.find(({ id }) => id === "pad-0")!
-      .transform;
+      .transform!;
     assert.ok(vclose(translation, { x: 3.05, y: 2.51, z: 0 }, 1e-12));
   });
 

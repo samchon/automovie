@@ -230,7 +230,7 @@ describe("placeModelMembers", () => {
       },
     };
     const connect = (
-      child: Partial<IAutoMovieModelAnchor>,
+      child: Omit<IAutoMovieModelAnchor, "part">,
     ): IAutoMovieModelConnection[] => [
       {
         parent: { part: null, offset: { x: 1 }, turn: { y: 90 } },

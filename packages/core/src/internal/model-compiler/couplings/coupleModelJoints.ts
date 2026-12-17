@@ -7,7 +7,6 @@ import type {
   IAutoMovieModelCoupling,
   IAutoMovieModelJoint,
   IAutoMovieModelLine,
-  IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { REVERSIBLE } from "../../affordance-admission/REVERSIBLE";
