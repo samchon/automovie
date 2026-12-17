@@ -314,6 +314,20 @@ test("sedan edits rebuild only dependent operations and preserve direct assembly
   const first: ICarSnapshot = requireArchetypeFixture(prepareCarSnapshot(base, 42));
   const original: Car.IOutputs["model"] = requireArchetypeFixture(readCarOutput<"model">(first, base, { type: "model" }));
   assert.ok(first.plan && first.mass);
+  const restored: Car.ISedanParams = JSON.parse(JSON.stringify(base));
+  const repeated: ICarSnapshot = requireArchetypeFixture(prepareCarSnapshot(restored, 42, first));
+  assert.equal(repeated.car, first.car);
+  assert.equal(repeated.plan, first.plan);
+  assert.equal(repeated.mass, first.mass);
+  const author: Car.ISedanParams = structuredClone(base);
+  const reader = Car.prepare();
+  const view = reader.edit(author, 42);
+  author.wheelDiameter = 0.63;
+  assert.deepEqual(view.read({ type: "properties" }), { success: true, value: original.properties });
+  const replaced = reader.edit(author, 42);
+  assert.deepEqual(replaced.read({ type: "properties" }),
+    { success: true, value: requireArchetypeFixture(Car.create(author, 42)).properties });
+  assert.deepEqual(view.read({ type: "properties" }), { success: true, value: original.properties });
   assert.ok(first.plan.slots.has("articulation"));
   const branches: readonly Parameters<typeof first.plan.read>[0][] = [
     "front", "roof", "rearBody", "wheels", "doors", "seats", "steering", "pedals",
@@ -350,9 +364,19 @@ test("sedan edits rebuild only dependent operations and preserve direct assembly
     for (const branch of branches)
       assert.equal(snapshot.plan.read(branch) !== first.plan.read(branch), affected.includes(branch),
         JSON.stringify({ edit, branch }));
-    for (const branch of ["weights", "normalization", "centre"] as const)
+    for (const branch of ["weights", "centre"] as const)
       assert.equal(snapshot.plan.read(branch) !== first.plan.read(branch), affected.includes("inventory"),
         JSON.stringify({ edit, branch }));
+    // Moving a seat or reflecting the cabin changes placement, not the
+    // ordered mass weights. A new normalization would repeat both reductions.
+    const sameWeights: boolean = !affected.includes("inventory") ||
+      edit.seatHeight !== undefined || edit.drive !== undefined;
+    const before: readonly number[] = first.plan.read("weights");
+    const after: readonly number[] = snapshot.plan.read("weights");
+    if (sameWeights) assert.deepEqual(after, before);
+    else assert.notDeepEqual(after, before);
+    assert.equal(snapshot.plan.read("normalization") === first.plan.read("normalization"),
+      sameWeights, JSON.stringify(edit));
     assert.deepEqual(model, direct);
     assert.deepEqual(model.properties, direct.properties);
     assert.deepEqual(model.masses, direct.masses);

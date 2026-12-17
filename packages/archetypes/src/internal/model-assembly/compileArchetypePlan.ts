@@ -50,9 +50,11 @@ export function compileArchetypePlan<I, O>(
     schedules.set(key, selected.value);
     return selected.value;
   }
+  type Witnesses = Map<keyof O, ReadonlyMap<keyof O, O[keyof O]>>;
   function create(
     inputs: Readonly<I>,
     slots: Map<keyof O, O[keyof O]>,
+    witnesses?: Witnesses,
     shared: boolean = false,
   ): IArchetypeBinding<I, O> {
     return {
@@ -63,23 +65,33 @@ export function compileArchetypePlan<I, O>(
       fork(): IArchetypeBinding<I, O> {
         // Either side may extend the plan first. A hit needs no copy.
         shared = true;
-        return create(inputs, slots, true);
+        return create(inputs, slots, witnesses, true);
       },
       read<K extends keyof O>(key: K): O[K] {
         if (!slots.has(key))
           for (const index of schedule(key)) {
             const op: IArchetypeOperation<I, O> = operations[index]!;
             if (slots.has(op.id)) continue;
-            function operand<P extends keyof O>(id: P): O[P] {
-              if (!op.dependencies.includes(id) || !slots.has(id))
+            function operand<P extends keyof O>(id: P, source: ReadonlyMap<keyof O, O[keyof O]>): O[P] {
+              if (!op.dependencies.includes(id) || !source.has(id))
                 throw new Error(`${op.source}: undeclared dependency ${String(id)}`);
-              return slots.get(id) as O[P];
+              return source.get(id) as O[P];
             }
-            const value: O[keyof O] = op.evaluate(inputs, operand);
+            function current<P extends keyof O>(id: P): O[P] {
+              return operand(id, slots);
+            }
+            const previous: ReadonlyMap<keyof O, O[keyof O]> | undefined = witnesses?.get(op.id);
+            const value: O[keyof O] = previous !== undefined &&
+              (op.dependencies.every((id) => Object.is(previous.get(id), current(id))) ||
+                op.unchanged?.((id) => operand(id, previous), current))
+              ? previous.get(op.id)!
+              : op.evaluate(inputs, current);
             if (shared) {
               slots = new Map(slots);
+              if (witnesses !== undefined) witnesses = new Map(witnesses);
               shared = false;
             }
+            witnesses?.delete(op.id);
             slots.set(op.id, value);
           }
         return slots.get(key) as O[K];
@@ -89,18 +101,28 @@ export function compileArchetypePlan<I, O>(
   return {
     bind(inputs, prior) {
       const slots: Map<keyof O, O[keyof O]> = new Map();
+      let witnesses: Witnesses | undefined;
       // A retained operation already has every prerequisite. Walking once in
       // dependency order drops its descendants even if requested much later.
       if (prior?.owner === owner)
         for (const index of order.value!) {
           const op: IArchetypeOperation<I, O> = operations[index]!;
-          if (prior.slots.has(op.id) &&
-            op.dependencies.every((key) => slots.has(key)) &&
-            op.inputs.every((key) => Object.is(inputs[key], prior.inputs[key]) &&
-              Object.hasOwn(inputs, key) === Object.hasOwn(prior.inputs, key)))
+          if (!prior.slots.has(op.id) ||
+            !op.inputs.every((key) => Object.is(inputs[key], prior.inputs[key]) &&
+              Object.hasOwn(inputs, key) === Object.hasOwn(prior.inputs, key))) continue;
+          if (op.dependencies.every((key) => slots.has(key)))
             slots.set(op.id, prior.slots.get(op.id)!);
+          else if (op.unchanged !== undefined ||
+            op.dependencies.every((key) => slots.has(key) || witnesses?.has(key))) {
+            // A descendant can also survive if every missing prerequisite
+            // can still prove equality. Never retain an entire prior plan.
+            const previous: Map<keyof O, O[keyof O]> = new Map();
+            previous.set(op.id, prior.slots.get(op.id)!);
+            for (const key of op.dependencies) previous.set(key, prior.slots.get(key)!);
+            (witnesses ??= new Map()).set(op.id, previous);
+          }
         }
-      return create(inputs, slots);
+      return create(inputs, slots, witnesses);
     },
   };
 }

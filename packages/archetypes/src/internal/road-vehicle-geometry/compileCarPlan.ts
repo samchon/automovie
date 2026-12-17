@@ -170,6 +170,12 @@ export function compileCarPlan(kind: Car.Kind): IArchetypePlan<ICarPlanInputs, I
     {
       id: "normalization", source: "car.weights", unit: "relative", frame: "scalar",
       inputs: [], dependencies: ["weights"],
+      unchanged: (before, after) => {
+        const prior: readonly number[] = before("weights");
+        const next: readonly number[] = after("weights");
+        return prior.length === next.length &&
+          prior.every((weight, i) => Object.is(weight, next[i]));
+      },
       evaluate: (_, read) => normalizationArchetypeMassArithmetic(read("weights")),
     },
     {

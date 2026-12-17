@@ -90,6 +90,51 @@ test("a diamond shares demand and invalidates unread descendants across successi
   assert.equal(other.slots.size, 0);
 });
 
+test("an unchanged section cuts off mass work only after the new section is demanded", (): void => {
+  const calls: string[] = [];
+  const plan: IArchetypePlan<IInputs, IOutputs> = compileArchetypePlan<IInputs, IOutputs>([
+    {
+      id: "volume", source: "beam.orientedLength", inputs: ["length"], dependencies: [],
+      frame: "local", unit: "m³",
+      evaluate: ({ length }) => {
+        calls.push("volume");
+        return Math.abs(length);
+      },
+    },
+    {
+      id: "mass", source: "beam.mass", inputs: ["density"], dependencies: ["volume"],
+      frame: "local", unit: "kg",
+      unchanged: (before, after) => Object.is(before("volume"), after("volume")),
+      evaluate: ({ density }, read) => {
+        calls.push("mass");
+        return density * read("volume");
+      },
+    },
+    {
+      id: "moment", source: "beam.firstMoment", inputs: [], dependencies: ["mass"],
+      frame: "model", unit: "kg m",
+      evaluate: (_, read) => {
+        calls.push("moment");
+        return 2 * read("mass");
+      },
+    },
+  ]);
+  const first: Binding = plan.bind({ length: 3, density: 4 });
+  assert.equal(first.read("moment"), 24);
+  calls.length = 0;
+  const flipped: Binding = plan.bind({ length: -3, density: 4 }, first);
+  const fork: Binding = flipped.fork();
+  assert.deepEqual(calls, []);
+  assert.equal(fork.read("moment"), 24);
+  assert.equal(flipped.slots.size, 0);
+  assert.equal(flipped.read("moment"), 24);
+  assert.deepEqual(calls, ["volume", "volume"]);
+  const denser: Binding = plan.bind({ length: 3, density: 5 }, flipped);
+  assert.equal(denser.read("moment"), 30);
+  assert.equal(plan.bind({ length: 4, density: 5 }, denser).read("moment"), 40);
+  assert.deepEqual(calls, ["volume", "volume", "volume", "mass", "moment", "volume", "mass", "moment"]);
+});
+
 test("read-only requests share prepared slots until either side extends its own results", (): void => {
   const original: Binding = compileArchetypePlan<IInputs, IOutputs>([
     {
