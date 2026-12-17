@@ -2,7 +2,9 @@
 
 ## One SDK release
 
-Give every SDK package one catalog whose ranges all equal `^` followed by the installing CLI's version. A production then cannot mix SDK releases whose contracts differ. Read the version when installing, not when building.
+In a new installation, give every SDK package one catalog whose ranges all equal `^` followed by the installing CLI's version, so a production cannot mix SDK releases whose contracts differ. Read the version when installing, not when building.
+
+Completing an existing catalog keeps its ranges and gives only missing entries the installing version. Keep the shipped update steps in that order: raise the whole SDK catalog, install, then reinstall the scaffold.
 
 ## One source per third-party range
 

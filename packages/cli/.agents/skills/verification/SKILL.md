@@ -12,7 +12,7 @@ Judge the files a production receives, not the scaffold sources. Rebuild the gen
 - Create a standalone production, a workspace root and a member placed inside that root. Resolve each tree's links and heading anchors with an independent port of the link checker and heading slugger a Markdown host uses, never with the generator's own path logic.
 - Report unreachable pages and cycles with broken links in one result, so a dropped link and a new loop both fail.
 - Search the installed text for unexpanded tokens, source notes and repository paths.
-- Resolve every cited SDK name against the public declarations of every package. Rename an owner, a member and a nested member in the check and confirm each rename fails.
+- Resolve every cited SDK name against the public declarations of every package. Rename an owner, a member and a nested member in the check and confirm each rename fails. CLI unit tests do not cover citations. A workspace E2E scenario does.
 
 ## Reinstalls
 
@@ -23,4 +23,7 @@ Judge the files a production receives, not the scaffold sources. Rebuild the gen
 
 ## Installed launcher
 
-Launcher unit tests inject the resolver, so they cover routing, not installation. Only CI installs the packed packages, scaffolds a production, resolves its host and runs the installed SDK cases. Read the [host job](../../../../../.agents/skills/development/testing/running.md#ci) at the candidate revision before claiming an installation works.
+Launcher unit tests inject the resolver, so they cover routing, not installation. Only CI checks an installation. Read the [host job](../../../../../.agents/skills/development/testing/running.md#ci) at the candidate revision before claiming one works. It covers each layout differently:
+
+- The source launcher creates a standalone production, which installs the packed packages, builds through its own host and runs the installed SDK cases.
+- The packed launcher, installed without any SDK package, writes a workspace root and one member. CI never installs that workspace, so report its installation as unverified.

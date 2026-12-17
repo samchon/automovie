@@ -4,7 +4,9 @@
 
 Admit synchronously: acquire the generation and check its declared structure and budgets. Read resources only during preparation.
 
-Acquire the generation once and release it exactly once, on refusal, disposal or completion. Release before returning the outcome. When the operation and the release both fail, report both, with the operation's failure as the cause.
+Acquire the generation once and release it exactly once. A successful admission or preparation passes the held generation to its result. Release it on refusal, disposal or a completed write, before returning that outcome.
+
+A failed release never replaces the outcome. Append it to a refusal's findings or report it beside the files of a completed delivery. When the operation throws, throw both errors together with the operation's error as the cause.
 
 ## Borrowed buffers
 

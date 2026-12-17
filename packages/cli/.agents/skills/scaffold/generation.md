@@ -26,4 +26,4 @@ Keep one blank line where a removed note stood between blank lines, so the parag
 
 ## Deterministic enumeration
 
-List files in UTF-16 code-unit order, never by locale collation. Skip tooling folders, compiler output and links, which would pull in a local build or files from outside the scaffold.
+List files in UTF-16 code-unit order, never by locale collation. Skip tooling folders, compiler output and links, which would pull in a local build or files from outside the scaffold. The skip goes by file name, so an authored `.js`, `.cjs`, `.mjs` or `.d.ts` starter file never ships. Write starters in TypeScript.

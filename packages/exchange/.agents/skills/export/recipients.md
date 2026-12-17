@@ -2,7 +2,9 @@
 
 ## Read independently
 
-Require zero Khronos validator errors and warnings. Decode with an independent library and reimport with the reader each consumer uses, playing animation through its mixer. Run native importers only in CI. Keep native probes to loading, exercising and reporting JSON, and keep assertions in TypeScript.
+Require an untruncated Khronos validator report with zero errors and warnings. Resolve external resources only from the emitted files. Decode with an independent library and reimport with the reader each consumer uses, playing animation through its mixer.
+
+Run native importers only in CI, within the [probe limits](../../../../../.agents/skills/development/convention.md#tooling). Move the delivery out of the directory it was written to before importing, so a reference to the original location fails.
 
 The validator checks structure, not meaning. It accepts a pointer that addresses the wrong property.
 
@@ -20,4 +22,4 @@ Model each recipient defect from its source. Require the reading to match the mo
 
 ## Damage a delivery
 
-Damage a delivery so that it stays valid for the validator, for example by swapping two addresses. Require the check to fail at the first affected instant. A check that accepts the damaged delivery proves nothing.
+Damage a delivery so that it stays valid for the validator, for example by swapping two addresses. Require the check to fail on the damaged property, and at the first affected instant when the property is animated. A check that accepts the damaged delivery proves nothing.

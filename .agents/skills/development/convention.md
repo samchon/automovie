@@ -30,6 +30,8 @@ Explain the derivation and limits of non-obvious calculations, including units, 
 
 Prepare shared inputs once and keep them in the returned reader. Avoid hidden caches. Bound retained data and identify who releases resources after completion, failure, cancellation or transfer. Compare costs under the same conditions before claiming a speedup.
 
+Keep a preallocated scratch buffer across calls only if no call reads a value another left in it and no reference to it escapes. Guard each use against re-entry, give a nested call its own buffer and release the guard in `finally`.
+
 ## Declarations
 
 - Annotate variable, parameter and return types.
@@ -61,7 +63,9 @@ Enforce domain conditions that types leave open on inputs, decoded values and co
 
 Each algorithm has one owner, so search for it before writing a helper.
 
-Port each numerical, geometric, physical or motion algorithm from its paper or from MIT, BSD, Apache-2.0, zlib or ISC source, including required precomputed tables. Research an optimization in open-source implementations of the same primitive down to their solver and core architecture. Replace custom solver code with a convention-compliant port of a permissive open-source reference when that reference covers the primitive's domain within `AutoMovieCoreFilmTolerance`. Prefer closed-form geometry over iterative solves, and adapt open-source solver scope, stopping precision and iteration budgets to `AutoMovieCoreFilmTolerance` rather than porting industrial robotics solvers wholesale. Use open-source numerical approximations, preparation-stage precomputed matrices and lookup tables, linear or quadratic programming and smooth interpolation whenever they preserve visual and physical quality within `AutoMovieCoreFilmTolerance`. Invent no solver or heuristic. Copy no source under any other license, and keep the upstream citation and required attribution beside the port.
+Before designing or optimizing an algorithm, read open-source implementations of the same primitive down to their solver and core architecture, together with their tests.
+
+Port each numerical, geometric, physical or motion algorithm from its paper or from MIT, BSD, Apache-2.0, zlib or ISC source, including required precomputed tables. Replace custom solver code with a convention-compliant port of a permissive open-source reference when that reference covers the primitive's domain within `AutoMovieCoreFilmTolerance`. Prefer closed-form geometry over iterative solves, and adapt open-source solver scope, stopping precision and iteration budgets to `AutoMovieCoreFilmTolerance` rather than porting industrial robotics solvers wholesale. Use open-source numerical approximations, preparation-stage precomputed matrices and lookup tables, linear or quadratic programming and smooth interpolation whenever they preserve visual and physical quality within `AutoMovieCoreFilmTolerance`. Invent no solver or heuristic. Copy no source under any other license, and keep the upstream citation and required attribution beside the port.
 
 ## Public SDK
 

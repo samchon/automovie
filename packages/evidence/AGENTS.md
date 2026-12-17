@@ -1,6 +1,8 @@
 # Evidence
 
-`@automovie/evidence` provides an optional integration for existing productions. Keep the parser and configuration API compatible with user-supplied data. New projects have no dependency on this package. [Package boundaries](../../.agents/skills/project/SKILL.md#packages)
+`@automovie/evidence` assembles an Evidence configuration for productions with existing review data. It owns the claim populations, the validation of contract, canon and catalog layouts, and the internal check of metadata rewrites. Parsing evidence and judging claims belong to the external checker, `@wrtnlabs/evidence`. New projects have no dependency on this package. [Package boundaries](../../.agents/skills/project/SKILL.md#packages)
+
+The public API is `AutoMovieEvidenceConfig.create` and its option types. Keep it and the production layouts it reads compatible with user-supplied data.
 
 ## Verify
 

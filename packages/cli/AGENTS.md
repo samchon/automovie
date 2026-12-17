@@ -15,8 +15,6 @@ Keep `IAutoMovieCommand`, `AutoMovieCliCommand.readArguments`, its JSDoc and [he
 
 Test aliases such as `check --preflight` in both the [argument parser](src/internal/command/readCliArguments.test.ts) and the [host executable](../host/src/executable/run.test.ts).
 
-Keep `src/bin.ts` unconditional so `ttsx` executes it. Set `process.exitCode` from the returned status to let output drain.
-
 ## Shipped files
 
 Edit the shipped `AGENTS.md` and skills, written for production agents, in `scaffold/instructions/`. Edit starter files in `scaffold/production/` or `scaffold/workspace/`. `build/prepare.ts` builds the published `generated/` from `scaffold/`, the root skills and `pnpm-workspace.yaml`, so edit those sources, never `generated/`.
@@ -27,6 +25,6 @@ Follow [production ownership](../../.agents/skills/project/SKILL.md#what-a-produ
 
 ## Verify
 
-Run `pnpm --filter automovie prepare` after a scaffold or shared-skill change.
+Run `pnpm --filter automovie prepare` after changing the scaffold, a shared skill or `pnpm-workspace.yaml`.
 
 Use `pnpm automovie <command>` at the root to invoke the source launcher. Run `pnpm --filter automovie test <path>` for affected units. Check both scaffold layouts with `pnpm --filter automovie test AutoMovieCliScaffold.test.ts`. Verify the installed launcher and production in the [CI host job](../../.agents/skills/development/testing/running.md#ci).
