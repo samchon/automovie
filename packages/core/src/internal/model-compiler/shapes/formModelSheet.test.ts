@@ -6,6 +6,7 @@ import type {
 import assert from "node:assert/strict";
 import { describe, it } from "vitest";
 
+import { compileModelDeclaration } from "../compileModelDeclaration";
 import { formModelSheet } from "./formModelSheet";
 
 function sheet(outline: readonly IAutoMovieModelOutlinePoint[]): IAutoMovieMesh {
@@ -44,6 +45,30 @@ describe("formModelSheet", () => {
       assert.ok(faces.every((area): boolean => area > 0));
       assert.ok(nclose(faces.reduce((sum, area) => sum + area, 0), 12, 1e-12));
     }
+  });
+
+  it("paints a sheet as a decal, apart from a solid of its colour", () => {
+    const result = compileModelDeclaration({
+      name: "hob",
+      dimensions: { family: "hob", values: {}, choices: {}, bands: {}, figures: {}, units: {} },
+      parts: [
+        { id: "glass", color: "#111111", shape: { type: "box", width: 0.6, height: 0.004, depth: 0.5 } },
+        {
+          id: "zone",
+          color: "#111111",
+          shape: { type: "sheet", outline: [{ x: 0, y: 0 }, { x: 0.1, y: 0 }, { x: 0, y: 0.1 }] },
+        },
+      ],
+      connections: [],
+      physics: null,
+    });
+    if (!result.success) throw new Error(result.errors[0]!.reason);
+    const { parts, materials } = result.value.model;
+    const of = (id: string) =>
+      materials.find((material) => material.id === parts.find((part) => part.id === id)!.material)!;
+    assert.equal(of("zone").decal, true);
+    assert.equal(of("glass").decal, undefined);
+    assert.notEqual(of("zone").id, of("glass").id);
   });
 
   it("refuses an outline that crosses itself", () => {

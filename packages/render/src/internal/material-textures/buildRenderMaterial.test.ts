@@ -32,6 +32,18 @@ describe("buildRenderMaterial", (): void => {
     emissiveTexture: { asset: "glow.png", texCoord: 0, colorSpace: "srgb" },
   };
 
+  test("draws a decal over the face it lies flush on and leaves other surfaces unbiased", (): void => {
+    const flat: IAutoMovieMaterial = { ...material, baseColorTexture: null, normalTexture: null, emissiveTexture: null };
+    const mark: THREE.MeshPhysicalMaterial = buildRenderMaterial({ ...flat, decal: true });
+    assert.equal(mark.polygonOffset, true);
+    assert.equal(mark.polygonOffsetFactor, -4);
+    assert.equal(mark.depthWrite, true);
+    const plain: THREE.MeshPhysicalMaterial = buildRenderMaterial(flat);
+    assert.equal(plain.polygonOffset, false);
+    mark.dispose();
+    plain.dispose();
+  });
+
   test("resolves each shorthand texture in its slot's color space and passes explicit references through", (): void => {
     const requests: Map<string, IAutoMovieTextureReference> = new Map();
     const rendered: THREE.MeshPhysicalMaterial = buildRenderMaterial(

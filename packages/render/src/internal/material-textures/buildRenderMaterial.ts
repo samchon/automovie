@@ -51,6 +51,11 @@ export function buildRenderMaterial(
           alphaTest: alphaMode === "mask" ? (material.alphaCutoff ?? 0.5) : 0,
           side:
             material.doubleSided === true ? THREE.DoubleSide : THREE.FrontSide,
+          // The decal material of three.js 3fd1b8ca65
+          // (`examples/webgl_decals.html`, MIT) draws over its surface so.
+          ...(material.decal === true
+            ? { polygonOffset: true, polygonOffsetFactor: -4 }
+            : {}),
           transmission: material.transmission ?? 0,
           ior: material.ior ?? 1.5,
           thickness: material.thickness ?? 0,

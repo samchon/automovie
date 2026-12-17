@@ -11,12 +11,15 @@ import { srgbHexToLinearColor } from "../color-transfer/srgbColor/srgbHexToLinea
  * of one look share it.
  *
  * @param thin Whether its faces are seen from both sides, as a leaf's are.
+ * @param decal Whether it is a marking drawn over a face it lies flush on, as a
+ *   `sheet` may be.
  * @throws {Error} If the swatch, opacity or roughness is none.
  */
 export function paintModelPart(
   part: Pick<IAutoMovieModelElement, "color" | "opacity" | "roughness"> &
     Pick<IAutoMovieModelLine, "color">,
   thin: boolean = false,
+  decal: boolean = false,
 ): IAutoMovieMaterial {
   const { color = NEUTRAL, opacity = 1, roughness } = part;
   for (const [name, value] of [
@@ -28,7 +31,7 @@ export function paintModelPart(
   const clear: string =
     opacity === 1 ? "" : opacity === 0 ? "-clear" : `-alpha${opacity}`;
   return {
-    id: `flat-${color.slice(1).toLowerCase()}${clear}${roughness === undefined ? "" : `-rough${roughness}`}${thin ? "-thin" : ""}`,
+    id: `flat-${color.slice(1).toLowerCase()}${clear}${roughness === undefined ? "" : `-rough${roughness}`}${thin ? "-thin" : ""}${decal ? "-decal" : ""}`,
     name: null,
     baseColor: srgbHexToLinearColor(color),
     metallic: 0,
@@ -37,6 +40,7 @@ export function paintModelPart(
     opacity,
     ...(opacity === 1 ? {} : { alphaMode: "blend" }),
     ...(thin ? { doubleSided: true } : {}),
+    ...(decal ? { decal: true } : {}),
     baseColorTexture: null,
   };
 }

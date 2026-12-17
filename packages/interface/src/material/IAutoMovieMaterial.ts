@@ -106,6 +106,14 @@ export interface IAutoMovieMaterial {
   doubleSided?: boolean;
 
   /**
+   * Whether it is a marking drawn over a surface it lies flush on, such as a
+   * hob's printed zone on its glass. Its depth is biased toward the camera so
+   * the surface beneath never shows through; glTF has no counterpart. Absent,
+   * it is not.
+   */
+  decal?: boolean;
+
+  /**
    * Alpha handling. Omitted, it is `blend` below opacity one and `opaque`
    * otherwise.
    */
