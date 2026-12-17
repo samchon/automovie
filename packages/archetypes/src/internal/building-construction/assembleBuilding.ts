@@ -55,7 +55,6 @@ export function assembleBuilding(
     },
     anchors: Object.create(null),
     props: [],
-    clips: [],
   };
   if (plan.kind === "facade") {
     const model = buildingRegionModel(
@@ -146,7 +145,6 @@ export function assembleBuilding(
       ...lowered.value,
       anchors: assembly.anchors,
       ...(assembly.props.length === 0 ? {} : { props: assembly.props }),
-      ...(assembly.clips.length === 0 ? {} : { objectMotions: assembly.clips }),
     },
   };
 }

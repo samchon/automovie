@@ -6,12 +6,10 @@ import {
 import type {
   IAutoMovieAffordance,
   IAutoMovieArchetypeError,
-  IAutoMovieClip,
   IAutoMovieComputeModelRestExtent,
   IAutoMovieModel,
   IAutoMovieModelPart,
   IAutoMovieMotionHumanObject,
-  IAutoMovieQuaternion,
   IAutoMovieResult,
   IAutoMovieTransform,
   IAutoMovieVector3,
@@ -29,8 +27,8 @@ import { relativeToBuildingDoorFrame as relativeToFrame } from "./relativeToBuil
  * Divide the standard door into a fixed frame and a portable hinge-root leaf.
  *
  * The wall cut uses the fixed frame's measured extent. The moving leaf's
- * geometry and handle points share the same leaf-frame coordinates; a normal
- * staged node rotation carries both. Shot time comes from the caller.
+ * geometry and handle points share the same leaf-frame coordinates, so a
+ * rotation of its staged node carries both.
  *
  * The leaf frame is the one an opening panel reads: its origin is the leaf's
  * bottom corner on the hinge line, in the plane of the leaf face the hinge sits
@@ -52,20 +50,16 @@ export function buildingDoor(
   if (!admitted.success) return admitted;
   const door = admitted.value;
   const hinge: IAutoMovieAffordance = door.affordance("hinge");
-  const swing = opening.swing;
+  const open: number | undefined = opening.open;
   if (
-    swing !== undefined &&
-    (swing.from < 0 ||
-      swing.to <= swing.from ||
-      swing.degrees <= 0 ||
-      swing.degrees >= 180 ||
-      swing.degrees > hinge.travel!)
+    open !== undefined &&
+    (open <= 0 || open >= 180 || open > hinge.travel!)
   ) {
     const failure = refuseBuildingInput(
-      `${id}.swing`,
-      swing,
-      `door "${id}" needs increasing nonnegative shot seconds and a swing within hinge travel below 180 degrees`,
-      "Use increasing shot times and a positive swing within the hinge travel.",
+      `${id}.open`,
+      open,
+      `door "${id}" stands open by an angle within its hinge travel below 180 degrees`,
+      "Use a positive angle within the hinge travel.",
     );
     return { ...failure, warnings: admitted.warnings };
   }
@@ -187,40 +181,7 @@ export function buildingDoor(
         max: travel,
       },
       open:
-        swing === undefined
-          ? travel
-          : swing.degrees * AutoMovieCoreQuaternion.DEG2RAD,
-    },
-    clip: (rotation: IAutoMovieQuaternion): IAutoMovieClip | null => {
-      if (swing === undefined) return null;
-      const { from, to, degrees } = swing;
-      const last: IAutoMovieQuaternion = AutoMovieCoreQuaternion.multiply(
-        rotation,
-        AutoMovieCoreQuaternion.prepareAxisAngle(axis)(degrees),
-      );
-      return {
-        id: `${id}/swing`,
-        name: "door swing",
-        duration: to,
-        loop: "none",
-        tracks: [
-          {
-            channel: { kind: "node", node: id, path: "rotation" },
-            times: [from, to],
-            values: [
-              rotation.x,
-              rotation.y,
-              rotation.z,
-              rotation.w,
-              last.x,
-              last.y,
-              last.z,
-              last.w,
-            ],
-            interpolation: "linear",
-          },
-        ],
-      };
+        open === undefined ? travel : open * AutoMovieCoreQuaternion.DEG2RAD,
     },
   };
   return { success: true, value, warnings: admitted.warnings };

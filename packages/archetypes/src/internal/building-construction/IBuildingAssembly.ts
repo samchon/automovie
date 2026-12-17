@@ -1,6 +1,5 @@
 import type {
   IAutoMovieBuiltEnvironment,
-  IAutoMovieClip,
   IAutoMoviePropSpec,
   IAutoMovieTransform,
 } from "@automovie/interface";
@@ -23,9 +22,4 @@ export interface IBuildingAssembly {
    * Live leaf placements, whose model and node identities agree.
    */
   props: IAutoMoviePropSpec[];
-
-  /**
-   * Scene-node rotation clips for the leaf's authored motion.
-   */
-  clips: IAutoMovieClip[];
 }

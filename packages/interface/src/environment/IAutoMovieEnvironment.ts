@@ -48,11 +48,9 @@ export interface IAutoMovieEnvironment {
 
 /** Runtime records of a prepared environment. */
 export namespace IAutoMovieEnvironment {
-  /** The models, props, object motions and world a shot compiles against. */
+  /** The models, props and world a shot compiles against. */
   export interface IRuntime
-    extends Required<
-      Pick<IAutoMovieCoreShotRuntime, "models" | "props" | "objectMotions">
-    > {
+    extends Required<Pick<IAutoMovieCoreShotRuntime, "models" | "props">> {
     /** Production world with queryable terrain, routes and populations. */
     world: IAutoMovieWorldDesign;
   }

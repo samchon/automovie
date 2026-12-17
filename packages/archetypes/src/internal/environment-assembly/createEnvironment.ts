@@ -8,7 +8,6 @@ import {
 } from "@automovie/core";
 import type {
   IAutoMovieBuiltEnvironment,
-  IAutoMovieClip,
   IAutoMovieEnvironment,
   IAutoMovieEnvironmentContribution,
   IAutoMovieEnvironmentItem,
@@ -269,7 +268,6 @@ export function createEnvironment(
 
   const anchors: Array<readonly [string, IAutoMovieTransform]> = [];
   const contributions: IAutoMovieEnvironmentContribution[] = [];
-  const objectMotions: IAutoMovieClip[] = [];
   const mounts: IAutoMovieWallMount[] = [];
   const buildings: IAutoMovieEnvironmentSupportReport.IBuilding[] = [];
   for (const key of items.keys()) {
@@ -286,7 +284,6 @@ export function createEnvironment(
     for (const [name, value] of Object.entries(item.anchors ?? {}))
       anchors.push([`${key}/${name}`, value]);
     contributions.push(item);
-    for (const clip of item.objectMotions ?? []) objectMotions.push(clip);
     mounts.push(...(item.mounts ?? []));
 
     // A building's sweep grounds its bodies at its own placement height.
@@ -322,12 +319,6 @@ export function createEnvironment(
   );
   if (invalidBuilding !== undefined)
     return refuseIdentity("builtEnvironments", invalidBuilding);
-  const invalidMotion: string | undefined = invalidEnvironmentId(
-    objectMotions,
-    (clip: IAutoMovieClip): string => clip.id,
-  );
-  if (invalidMotion !== undefined)
-    return refuseIdentity("objectMotions", invalidMotion);
   const piecesByModel: Map<string, number> = new Map();
   for (const piece of set)
     piecesByModel.set(piece.model, (piecesByModel.get(piece.model) ?? 0) + 1);
@@ -410,7 +401,6 @@ export function createEnvironment(
     runtime: {
       models: [...models.values()],
       props,
-      objectMotions,
       world: {
         id: recipe.id,
         units: "meter",

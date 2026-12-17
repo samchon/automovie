@@ -12,7 +12,6 @@ import { buildingRectangle } from "./buildingRectangle";
 /**
  * Let the opening's own clear footprint bridge the wall's depth at sill
  * elevation, and join an indoor room pair through it by a passage connector.
- * Both open at `availableFrom` when it is given.
  */
 export function addBuildingThreshold(
   assembly: IBuildingAssembly,
@@ -25,7 +24,6 @@ export function addBuildingThreshold(
   width: number,
   center: number,
   clearance: number,
-  availableFrom: number | undefined,
 ): void {
   const id: string = `${assembly.environment.id}/${opening}/threshold`;
   const room: string = `${level}/${fromRoom}`;
@@ -47,13 +45,9 @@ export function addBuildingThreshold(
           ),
       ),
       height: { kind: "constant", value: world.translation.y },
-      ...(availableFrom === undefined ? {} : { availableStart: availableFrom }),
     },
   });
   assembly.environment.walkable.push(id);
-  // A swinging door's passage opens with its threshold, when the leaf clears
-  // the doorway, so a route planned before then finds it closed rather than
-  // finding no way through at all.
   if (toRoom !== null) {
     const connector: IAutoMovieBuiltConnector = {
       id: opening,
@@ -71,7 +65,6 @@ export function addBuildingThreshold(
       width,
       clearHeight: clearance,
       elements: [],
-      ...(availableFrom === undefined ? {} : { availableFrom }),
     };
     assembly.environment.connectors.push(connector);
   }

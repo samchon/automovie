@@ -68,22 +68,23 @@ export namespace AutoMovieArchetypeEnvironment {
      */
     readonly door?: IBuildingDoorOptions;
     /**
-     * Optional swing, in seconds on the compiled shot clock and positive
-     * degrees about the door's own hinge.
+     * Degrees the leaf stands open about its hinge, below 180 and within the
+     * hinge's travel. Absent, it stands closed.
      *
-     * A swing of at least 90 degrees opens the doorway when the leaf passes 90
-     * degrees: from that second its threshold is walkable and, between two
-     * rooms, its passage connector is open. A door without such a swing stays
-     * closed, with neither.
+     * A leaf standing open by at least 90 degrees clears the doorway: its
+     * threshold is walkable and, between two rooms, its passage connector is
+     * open. Any other door has neither.
      *
-     * Every door's opening also states its leaf's travel as an `operation`: one
-     * revolute panel `leaf` on the leaf element, turning from 0 to the hinge's
-     * travel toward the side the door opens to, with states `closed` (0) and
-     * `open` (this swing, or the hinge's travel without one), standing
-     * `closed`. The swept volume and the environment's `clearance` findings
-     * read it, while this swing's clip drives the leaf on screen.
+     * The opening states the leaf's travel as an `operation`: one revolute
+     * panel `leaf` on the leaf element, turning from 0 to the hinge's travel
+     * toward the side the door opens to, with states `closed` (0) and `open`
+     * (this angle, or the hinge's travel without one). The swept volume and
+     * the environment's `clearance` findings read it.
+     *
+     * @exclusiveMinimum 0
+     * @exclusiveMaximum 180
      */
-    readonly swing?: IBuildingDoorOpeningSwing;
+    readonly open?: number;
   }
 
   /**
@@ -95,29 +96,14 @@ export namespace AutoMovieArchetypeEnvironment {
     | Omit<AutoMovieArchetypeDoor.IKnobParams, "id" | "kind">
     | Omit<AutoMovieArchetypeDoor.IPlateParams, "id" | "kind">;
 
-  /** The swing object of {@link IBuildingDoorOpening}. */
-  export type IBuildingDoorOpeningSwing = {
-    /** Shot-local second when the swing starts. */
-    readonly from: number;
-    /** Shot-local second when the swing reaches its final angle. */
-    readonly to: number;
-    /**
-     * Positive hinge rotation in degrees, below 180 and within travel.
-     *
-     * @exclusiveMinimum 0
-     * @exclusiveMaximum 180
-     */
-    readonly degrees: number;
-  };
-
   /** Clear aperture with ground at its sill. */
   export interface IBuildingPassageOpening extends IBuildingOpeningBase {
     /** Selects a clear passage opening with its sill at floor level. */
     readonly kind: "passage";
     /** Not admitted: a passage has no door. */
     readonly door?: never;
-    /** Not admitted: a passage has no door to swing. */
-    readonly swing?: never;
+    /** Not admitted: a passage has no leaf to stand open. */
+    readonly open?: never;
     /** Not admitted: a passage's sill is at floor level. */
     readonly sill?: never;
     /** Clear opening width in metres. */
@@ -132,8 +118,8 @@ export namespace AutoMovieArchetypeEnvironment {
     readonly kind: "window";
     /** Not admitted: a window opening has no door. */
     readonly door?: never;
-    /** Not admitted: a window opening has no door to swing. */
-    readonly swing?: never;
+    /** Not admitted: a window opening has no leaf to stand open. */
+    readonly open?: never;
     /** Opening width in metres. */
     readonly width: number;
     /** Opening height in metres. */

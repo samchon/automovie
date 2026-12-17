@@ -1,9 +1,4 @@
-import type {
-  IAutoMovieClip,
-  IAutoMovieModel,
-  IAutoMovieQuaternion,
-  IAutoMovieTransform,
-} from "@automovie/interface";
+import type { IAutoMovieModel, IAutoMovieTransform } from "@automovie/interface";
 
 import type { IBuildingDoorPanel } from "./IBuildingDoorPanel";
 
@@ -52,10 +47,4 @@ export interface IBuildingDoorDoor {
    * The leaf's travel as one opening panel reads it in the leaf frame.
    */
   readonly panel: IBuildingDoorPanel;
-
-  /**
-   * Make the optional authored swing using the closed world orientation of
-   * the leaf frame and shot seconds.
-   */
-  readonly clip: (rotation: IAutoMovieQuaternion) => IAutoMovieClip | null;
 }

@@ -1,7 +1,6 @@
 import { AutoMovieCoreQuaternion, AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   IAutoMovieArchetypeError,
-  IAutoMovieClip,
   IAutoMovieEnvironmentModule,
   IAutoMovieQuaternion,
   IAutoMovieResult,
@@ -104,9 +103,8 @@ export function addBuildingOpening(
           world,
           buildingFrame(AutoMovieCoreVector3.create(x, y, 0)),
         );
-  // A door states its leaf's travel as one revolute panel standing `closed`, so
-  // lowering stages the leaf exactly as its rest pose while the display clip
-  // still drives the swing; the swept volume and the clearance report read it.
+  // A door states its leaf's travel as one revolute panel, which lowering, the
+  // swept volume and the clearance report read.
   assembly.environment.openings.push({
     id: leafKey,
     kind: opening.kind,
@@ -138,14 +136,13 @@ export function addBuildingOpening(
                 panels: [{ panel: BUILDING_DOOR_PANEL, value: door.panel.open }],
               },
             ],
-            state: "closed",
+            state: opening.open === undefined ? "closed" : "open",
             hardware: [
               { id: "frame", kind: "frame", element: `${leafKey}/frame` },
             ],
           },
         }),
   });
-  let availableFrom: number | undefined;
   if (opening.kind === "door" && door !== null) {
     addBuildingElement(
       assembly,
@@ -164,14 +161,8 @@ export function addBuildingOpening(
       door.leaf,
     );
     assembly.props.push({ node: id, model: door.leaf, articulation: null });
-    const clip: IAutoMovieClip | null = door.clip(
-      AutoMovieCoreQuaternion.multiply(world.rotation, door.leafFrame.rotation),
-    );
-    if (clip !== null) assembly.clips.push(clip);
-    const swing: typeof opening.swing = opening.swing;
-    if (swing === undefined || swing.degrees < 90)
+    if (opening.open === undefined || opening.open < 90)
       return { success: true, value: null, warnings };
-    availableFrom = swing.from + (swing.to - swing.from) * (90 / swing.degrees);
   }
   if (opening.kind !== "window")
     addBuildingThreshold(
@@ -185,7 +176,6 @@ export function addBuildingOpening(
       clearWidth,
       clearCenter,
       clearHeight,
-      availableFrom,
     );
   return { success: true, value: null, warnings };
 }

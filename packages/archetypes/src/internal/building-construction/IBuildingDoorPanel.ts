@@ -16,7 +16,7 @@ export interface IBuildingDoorPanel {
   readonly motion: IAutoMovieTravelMotionRevolute;
 
   /**
-   * Radians the `open` state turns: the authored swing, else the travel.
+   * Radians the `open` state turns: the authored angle, else the travel.
    */
   readonly open: number;
 }

@@ -1,6 +1,5 @@
 import type { IAutoMovieBuiltEnvironment } from "../architecture/IAutoMovieBuiltEnvironment";
 import type { IAutoMovieStageSetPiece } from "../authoring/IAutoMovieStageSetPiece";
-import type { IAutoMovieClip } from "../core/IAutoMovieClip";
 import type { IAutoMovieTransform } from "../geometry/primitive/IAutoMovieTransform";
 import type { IAutoMoviePropSpec } from "../harness/IAutoMoviePropSpec";
 import type { IAutoMovieModel } from "../model/IAutoMovieModel";
@@ -38,9 +37,6 @@ export interface IAutoMovieEnvironmentContribution extends Pick<
 
   /** Architectural records used to check declared prop relationships. */
   builtEnvironments?: readonly IAutoMovieBuiltEnvironment[];
-
-  /** Object clips over the shot clock, targeting the staged nodes. */
-  objectMotions?: readonly IAutoMovieClip[];
 
   /**
    * Set pieces a furnishing `wall` relation placed, each with its wall's inner

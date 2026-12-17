@@ -1,10 +1,9 @@
-import { nclose, planRingClearance } from "@automovie/config";
+import { planRingClearance } from "@automovie/config";
 import { AutoMovieCoreBuiltRoute } from "@automovie/core";
 import type {
   IAutoMovieBuiltConnector,
   IAutoMovieBuiltEnvironment,
   IAutoMovieBuiltRoute,
-  IAutoMovieEnvironment,
   IAutoMovieSurface,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -26,10 +25,9 @@ describe("AutoMovieCoreBuiltRoute.plan stock buildings", (): void => {
 
   /*
    * The stock building of the floor-plan unit: a hall, an office through a door
-   * that swings open by second 0.9, and a 20-step stair to an upper
-   * hall.
+   * standing open or closed, and a 20-step stair to an upper hall.
    */
-  function stockBuilding(): ReturnType<
+  function stockBuilding(open: boolean): ReturnType<
     typeof AutoMovieArchetypeEnvironment.building
   > {
     return AutoMovieArchetypeEnvironment.building({
@@ -52,7 +50,7 @@ describe("AutoMovieCoreBuiltRoute.plan stock buildings", (): void => {
               id: "door",
               kind: "door",
               between: { from: "hall", to: "office" },
-              swing: { from: 0, to: 0.9, degrees: 90 },
+              ...(open ? { open: 90 } : {}),
             },
           ],
         },
@@ -100,33 +98,34 @@ describe("AutoMovieCoreBuiltRoute.plan stock buildings", (): void => {
   }
 
   /**
-   * Plan through the stock building as a writer would: its swinging door is a
-   * passage that opens with the leaf, and its stair flight is never walked
-   * under.
+   * Plan through the stock building as a writer would: a door standing open is
+   * a passage, and the stair flight is never walked under.
    *
    * Scenarios:
    *
-   * 1. The office's door swings 90 degrees from second 0 to 0.9, so it clears the
-   *    doorway at second 0.9. Its passage connector opens then, like its
-   *    threshold surface.
-   * 2. At second 0.5 the office is refused with the door as a closed connector.
-   * 3. At second 1 the office reaches the upper hall through the door and the stair
-   *    as floor, passage, floor, stair and floor legs, and every floor leg keeps
-   *    the radius off its surface's edges.
+   * 1. The office's door stands open at 90 degrees, so it is a passage.
+   * 2. With the door closed, the office reaches no other space.
+   * 3. With it open, the office reaches the upper hall through the door and the
+   *    stair as floor, passage, floor, stair and floor legs, and every floor leg
+   *    keeps the radius off its surface's edges.
    * 4. The ground hall leg runs from the door to the foot of the stair, whose
    *    straight line passes under the flight; it keeps the radius off the
    *    flight's footprint instead.
    */
-  test("plan through the stock building as a writer would: its swinging door is a passage that opens with the leaf, and its stair flight is never walked under", (): void => {
+  test("plan through the stock building as a writer would: a door standing open is a passage, and the stair flight is never walked under", (): void => {
     const radius: number = 0.25;
-    const assembled: ReturnType<typeof AutoMovieArchetypeEnvironment.create> =
-      AutoMovieArchetypeEnvironment.create({
-        id: "route-test",
-        items: { home: { use: stockBuilding(), at: { x: 0, y: 0, z: 0 } } },
-      });
-    assert.equal(assembled.success, true);
-    const site: IAutoMovieEnvironment = assembled.value;
-    const stock: IAutoMovieBuiltEnvironment = site.builtEnvironments[0]!;
+    function site(open: boolean): IAutoMovieBuiltEnvironment {
+      const assembled: ReturnType<typeof AutoMovieArchetypeEnvironment.create> =
+        AutoMovieArchetypeEnvironment.create({
+          id: "route-test",
+          items: {
+            home: { use: stockBuilding(open), at: { x: 0, y: 0, z: 0 } },
+          },
+        });
+      assert.ok(assembled.success);
+      return assembled.value.builtEnvironments[0]!;
+    }
+    const stock: IAutoMovieBuiltEnvironment = site(true);
     const door: IAutoMovieBuiltConnector | undefined = stock.connectors.find(
       (connector: IAutoMovieBuiltConnector): boolean =>
         connector.id === "ground/door",
@@ -134,31 +133,28 @@ describe("AutoMovieCoreBuiltRoute.plan stock buildings", (): void => {
     assert.ok(door !== undefined &&
         door.kind === "passage" &&
         door.from === "ground/hall" &&
-        door.to === "ground/office" &&
-        nclose(door.availableFrom!, 0.9, 1e-12), "the swinging door is a passage between the hall and the office, open from second 0.9");
-    const props: Omit<IAutoMovieBuiltRoute.IProps, "at"> = {
+        door.to === "ground/office", "the open door is a passage between the hall and the office");
+    const props: IAutoMovieBuiltRoute.IProps = {
       from: { space: "ground/office", point: { x: 7.5, y: 0, z: 2 } },
       to: { space: "upper/hall", point: { x: 3, y: 0, z: 3.2 } },
       radius,
       height: 1.7,
       tolerance: 0.01,
+      at: 0,
     };
 
-    const early: IAutoMovieBuiltRoute.IResult = AutoMovieCoreBuiltRoute.plan(
-      stock,
-      { ...props, at: 0.5 },
+    const shut: IAutoMovieBuiltRoute.IResult = AutoMovieCoreBuiltRoute.plan(
+      site(false),
+      props,
     );
-    const earlyError: IAutoMovieBuiltRoute.IError | undefined =
-      early.success ? undefined : early.errors[0];
-    assert.ok(earlyError?.kind === "unreachable" &&
-        earlyError.reached.join() === "ground/office" &&
-        earlyError.blockers.length === 1 &&
-        earlyError.blockers[0]!.type === "closed-connector" &&
-        earlyError.blockers[0]!.connector === "ground/door", "before the leaf clears the doorway the door is a closed connector");
+    const shutError: IAutoMovieBuiltRoute.IError | undefined =
+      shut.success ? undefined : shut.errors[0];
+    assert.ok(shutError?.kind === "unreachable" &&
+        shutError.reached.join() === "ground/office", "the closed door keeps the office apart");
 
     const result: IAutoMovieBuiltRoute.IResult = AutoMovieCoreBuiltRoute.plan(
       stock,
-      { ...props, at: 1 },
+      props,
     );
     if (result.success === false)
       throw new Error(`expected a route, got ${JSON.stringify(result)}`);
