@@ -91,6 +91,7 @@
   "dependencies": {
     "@automovie/core": "workspace:^",
     "@automovie/interface": "workspace:^",
+    "fflate": "catalog:media",
     "tstl": "catalog:samchon"
   }
 }

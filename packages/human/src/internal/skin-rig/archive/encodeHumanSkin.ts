@@ -16,6 +16,7 @@ import type { IPreparedMeshBuffers } from "./IPreparedMeshBuffers";
 import { PREPARED_SKIN_VERSION } from "./PREPARED_SKIN_VERSION";
 import { digestHumanSkinArchive } from "./digestHumanSkinArchive";
 import { encodeOctahedralNormalsInto } from "./encodeOctahedralNormalsInto";
+import { packHumanSkinPositions } from "./packHumanSkinPositions";
 import { readPreparedMeshBuffers } from "./readPreparedMeshBuffers";
 import { skinTensorElementSize } from "./skinTensorElementSize";
 import { skinTensorType } from "./skinTensorType";
@@ -423,6 +424,11 @@ function planTensor(
   isMorphNormals: boolean,
 ): IPlannedTensor {
   const length: number = field.length;
+  if (key === "positions" && baseType === "F32") {
+    const packed = packHumanSkinPositions(field);
+    if (packed !== null)
+      return { field: packed, dtype: "U8", length: packed.length, encoding: "f32-planes", count: length };
+  }
   if (key === "boneIndices" && fitsUnsignedRange(field, 255))
     return { field, dtype: "U8", length };
   if (key === "indices" && fitsUnsignedRange(field, 65535))

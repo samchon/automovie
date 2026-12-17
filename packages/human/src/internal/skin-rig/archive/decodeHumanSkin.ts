@@ -21,6 +21,7 @@ import { decodeOctahedralNormals } from "./decodeOctahedralNormals";
 import { digestHumanSkinArchive } from "./digestHumanSkinArchive";
 import { skinTensorElementSize } from "./skinTensorElementSize";
 import { skinTensorType } from "./skinTensorType";
+import { unpackHumanSkinPositions } from "./unpackHumanSkinPositions";
 
 /**
  * Read a trusted local preparation, verifying its integrity and identity
@@ -105,6 +106,8 @@ export function decodeHumanSkin(
         tensor.data_offsets[1] !== next || next > store.byteLength)
       throw new Error("Invalid prepared skin tensor bounds");
     used = next;
+    if (encoding === "f32-planes")
+      return unpackHumanSkinPositions(storeBytes.subarray(begin, next), record.count);
     if (encoding === "u16-norm") {
       const source: Uint16Array = new Uint16Array(store, begin, length);
       const out: Float32Array = new Float32Array(length);
@@ -229,6 +232,8 @@ function admitTensor(
     return false;
   }
   switch (encoding) {
+    case "f32-planes":
+      return key === "positions" && dtype === "U8";
     case "u16-norm":
       return key === "weights" && dtype === "U16";
     case "u8-norm":

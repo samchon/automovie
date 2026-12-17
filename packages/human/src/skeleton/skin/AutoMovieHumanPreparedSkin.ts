@@ -1,10 +1,14 @@
 import type {
   IAutoMovieConstructionRealization,
+  IAutoMovieHumanBodyLaw,
   IAutoMovieHumanBodyPreparation,
   IAutoMovieHumanPreparedSkin,
   IAutoMovieHumanSegmentFrame,
 } from "@automovie/interface";
 
+import { AutoMovieHumanHeadEyeMargin } from "../../generation/head/eye/AutoMovieHumanHeadEyeMargin";
+import { humanBodyLawSurface } from "../../internal/body-anatomy/body-law/humanBodyLawSurface";
+import { registerHumanBodyEyes } from "../../internal/skin-rig/registerHumanBodyEyes";
 import type { IHumanSkinSubStageProfile } from "../../internal/skin-rig/IHumanSkinSubStageProfile";
 import type { IPrepareHumanSkinOptions } from "../../internal/skin-rig/IPrepareHumanSkinOptions";
 import type { IHumanSkinDecodeOptions } from "../../internal/skin-rig/archive/IHumanSkinDecodeOptions";
@@ -42,6 +46,26 @@ export namespace AutoMovieHumanPreparedSkin {
 
   /** Partition stored preparations by this version before looking up an identity. */
   export const version: number = PREPARED_SKIN_VERSION;
+
+  /**
+   * Prepare the neutral body and both rigid globes from the same calibrated
+   * apertures. Pass mesh, frames and options to prepare and identity. Oral
+   * anatomy describes a closed mouth without articulated interior pieces.
+   */
+  export function bodyInputs(
+    body: IAutoMovieHumanBodyLaw.IDefinition,
+    detail: "reference" | "master" = "reference",
+  ): {
+    mesh: IAutoMovieConstructionRealization.IMesh;
+    frames: ReadonlyMap<string, IAutoMovieHumanSegmentFrame>;
+    options: IPrepareOptions;
+  } {
+    const plan = AutoMovieHumanHeadEyeMargin.prepareBody(body, detail);
+    const mesh = bodyMesh(humanBodyLawSurface(body, detail, plan));
+    const { frames, leftFrames } = bodyFrames(body.prepared);
+    const eyePieces = registerHumanBodyEyes(plan.openings.lids, detail);
+    return { mesh, frames, options: { leftFrames, eyePieces, ...bodyFace(body.prepared) } };
+  }
 
   /**
    * Register both sides of a body-law preparation in skin space (+Z right).
