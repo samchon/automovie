@@ -1,71 +1,25 @@
-import { AutoMovieCoreVector3 } from "@automovie/core";
-
-import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import type { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
-import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
-import { AutoMovieArchetypeStagePercussionRifle } from "../../weapons/AutoMovieArchetypeStagePercussionRifle";
+import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import type { AutoMovieArchetypeStagePercussionRifle } from "../../weapons/AutoMovieArchetypeStagePercussionRifle";
+import { declarePercussionLock } from "../firearm-geometry/declarePercussionLock";
+import { declarePeriodGun } from "../firearm-geometry/declarePeriodGun";
+import { requireStockArchetype } from "../seeded-parameters/requireStockArchetype";
 import { STAGE_PERCUSSION_RIFLE_PROFILE } from "./STAGE_PERCUSSION_RIFLE_PROFILE";
-import { buildStagePeriodGunConstruction } from "./buildStagePeriodGunConstruction";
-import { layStagePeriodGunConstruction } from "./layStagePeriodGunConstruction";
 
-/** An inert percussion rifle silhouette for the screen. */
+/** Compile an inert percussion rifle silhouette for the screen. */
 export function createStagePercussionRifleArchetype(
   params: AutoMovieArchetypeStagePercussionRifle.IParams = {},
 ): AutoMovieArchetype<
   AutoMovieArchetypeStagePercussionRifle.Affordance,
   AutoMovieArchetypeStagePercussionRifle.Dimension
 > {
-  const builder: AutoMovieArchetypeBuilder<
-    AutoMovieArchetypeStagePercussionRifle.Affordance,
-    AutoMovieArchetypeStagePercussionRifle.Dimension
-  > =
-    layStagePeriodGunConstruction<AutoMovieArchetypeStagePercussionRifle.Lock>(
-      STAGE_PERCUSSION_RIFLE_PROFILE,
-      params.id ?? "stagePercussionRifle",
-    );
-  const breech: number = STAGE_PERCUSSION_RIFLE_PROFILE.overall -
-    STAGE_PERCUSSION_RIFLE_PROFILE.barrel;
-
-  // The nipple stands up on the right of the breech; the hammer pivots
-  // behind it and its face rests on the nipple.
-  builder.rod(
-    "nipple",
-    0.003,
-    AutoMovieCoreVector3.create(0.012, 0.004, breech + 0.01),
-    AutoMovieCoreVector3.create(0.012, 0.016, breech + 0.01),
-    {
-      color: "#55595f",
-    },
-  );
-  builder.box(
-    "hammer",
-    AutoMovieCoreVector3.create(0.008, 0.045, 0.01),
-    AutoMovieCoreVector3.create(0.014, 0.01, breech - 0.025),
-    {
-      color: "#55595f",
-    },
-  );
-  builder.affordance({
-    id: "nipple",
-    kind: "socket",
-    frame: AutoMovieArchetypeFrame.upright(
-      AutoMovieCoreVector3.create(0.012, 0.016, breech + 0.01),
+  const { overall, barrel } = STAGE_PERCUSSION_RIFLE_PROFILE;
+  return requireStockArchetype(
+    AutoMovieArchetype.compile(
+      declarePeriodGun(
+        STAGE_PERCUSSION_RIFLE_PROFILE,
+        declarePercussionLock(overall - barrel),
+        params.id ?? "stagePercussionRifle",
+      ),
     ),
-    extent: null,
-  });
-  builder.affordance({
-    id: "hammer",
-    kind: "surface",
-    direction: "normal",
-    frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieCoreVector3.create(0.014, 0.034, breech - 0.025),
-      AutoMovieCoreVector3.create(0, 1, 0),
-      AutoMovieCoreVector3.create(0, 0, 1),
-    ),
-    extent: null,
-  });
-  return buildStagePeriodGunConstruction(
-    builder,
-    STAGE_PERCUSSION_RIFLE_PROFILE,
   );
 }

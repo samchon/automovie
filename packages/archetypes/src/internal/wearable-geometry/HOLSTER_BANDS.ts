@@ -1,24 +1,22 @@
+import type { IAutoMovieModelBand } from "@automovie/interface";
+
 import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
 import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
-import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 import type { AutoMovieArchetypeHolster } from "../../weapons/AutoMovieArchetypeHolster";
+import { HOLSTER_SLOTS } from "../costume-fittings/HOLSTER_SLOTS";
 import { HOLSTER_BOX_SOURCE } from "./HOLSTER_BOX_SOURCE";
 import { HOLSTER_QUIVER_SOURCE } from "./HOLSTER_QUIVER_SOURCE";
 import { HOLSTER_UNREAD_SOURCE } from "./HOLSTER_UNREAD_SOURCE";
 
 /**
- * The band of each free dimension of `createHolster` a ride or a blade leaves,
- * by kind, with the sources they are read at: kept apart from the producer,
- * with the blades its scabbards are made to, so each file stays within its
- * size.
+ * The band of each free dimension of a carrier a ride or a blade leaves, by
+ * kind, with the sources they are read at.
  */
 export const HOLSTER_BANDS: Readonly<
   Record<
     AutoMovieArchetypeHolster.Kind,
     Readonly<
-      Partial<
-        Record<AutoMovieArchetypeHolster.Dimension, IAutoMovieArchetypeBand>
-      >
+      Partial<Record<AutoMovieArchetypeHolster.Dimension, IAutoMovieModelBand>>
     >
   >
 > = {
@@ -75,6 +73,14 @@ export const HOLSTER_BANDS: Readonly<
       HOLSTER_QUIVER_SOURCE,
       true,
     ),
+    slots: {
+      unit: "",
+      minimum: 1,
+      maximum: HOLSTER_SLOTS.quiver!.capacity,
+      whole: true,
+      source: HOLSTER_QUIVER_SOURCE,
+      provisional: true,
+    },
     mass: AutoMovieArchetypeBand.of(
       "kg",
       0.62,
@@ -104,6 +110,13 @@ export const HOLSTER_BANDS: Readonly<
       8.5 * AutoMovieArchetypeUnits.INCH,
       `${HOLSTER_BOX_SOURCE}: the flap's width at its bottom`,
     ),
+    slots: {
+      unit: "",
+      minimum: 1,
+      maximum: HOLSTER_SLOTS.pouch!.capacity,
+      whole: true,
+      source: HOLSTER_BOX_SOURCE,
+    },
     mass: AutoMovieArchetypeBand.of(
       "kg",
       0.3,

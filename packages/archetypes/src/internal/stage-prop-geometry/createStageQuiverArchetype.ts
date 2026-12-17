@@ -1,12 +1,12 @@
-import { AutoMovieCoreVector3 } from "@automovie/core";
+import { AutoMovieCoreModelCompiler } from "@automovie/core";
 
-import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
-import { AutoMovieArchetypeStageQuiver } from "../../weapons/AutoMovieArchetypeStageQuiver";
-import { buildStageCarrierConstruction } from "./buildStageCarrierConstruction";
-import { facingWearerStageCarrierConstruction } from "./facingWearerStageCarrierConstruction";
+import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import type { AutoMovieArchetypeStageQuiver } from "../../weapons/AutoMovieArchetypeStageQuiver";
+import { HOLSTER_SLOTS } from "../costume-fittings/HOLSTER_SLOTS";
+import { declareQuiver } from "../costume-fittings/declareQuiver";
+import { HOLSTER_BANDS } from "../wearable-geometry/HOLSTER_BANDS";
 
-/** Worn quiver silhouette. */
+/** Draw and compile a quiver. */
 export function createStageQuiverArchetype(
   params: AutoMovieArchetypeStageQuiver.IParams = {},
   seed?: number,
@@ -14,63 +14,14 @@ export function createStageQuiverArchetype(
   AutoMovieArchetypeStageQuiver.Affordance,
   AutoMovieArchetypeStageQuiver.Dimension
 > {
-  return buildStageCarrierConstruction(
-    "quiver",
-    params,
-    seed,
-    (builder, d, slots) => {
-      // A quiver: a tube standing on its bottom, open at the top.
-      const length: number = d.length!;
-      const r: number = d.diameter! / 2;
-      builder.rod(
-        "tube",
-        r,
-        AutoMovieCoreVector3.create(0, 0, 0),
-        AutoMovieCoreVector3.create(0, length, 0),
-        { color: "#6b4a2b" },
-      );
-      builder.affordance({
-        id: "socket",
-        kind: "socket",
-        frame: AutoMovieArchetypeFrame.upright(
-          AutoMovieCoreVector3.create(0, length, 0),
-        ),
-        extent: null,
-      });
-
-      // The arrows' places on Vogel's spiral: the k-th at radius r sqrt((k + 1/2) / n) and k golden angles round, so they spread evenly over the mouth.
-      const golden: number = Math.PI * (3 - Math.sqrt(5));
-      for (let k: number = 0; k < slots; k++) {
-        const radius: number = r * Math.sqrt((k + 0.5) / slots);
-        builder.affordance({
-          id: `slot${k + 1}`,
-          kind: "socket",
-          frame: AutoMovieArchetypeFrame.upright(
-            AutoMovieCoreVector3.create(
-              radius * Math.cos(golden * k),
-              length,
-              radius * Math.sin(golden * k),
-            ),
-          ),
-          extent: null,
-        });
-      }
-      builder.affordance({
-        id: "belt",
-        kind: "hook",
-        frame: facingWearerStageCarrierConstruction(
-          AutoMovieCoreVector3.create(-r, length, 0),
-        ),
-        extent: null,
-      });
-      builder.affordance({
-        id: "strap",
-        kind: "hook",
-        frame: facingWearerStageCarrierConstruction(
-          AutoMovieCoreVector3.create(-r, length / 2, 0),
-        ),
-        extent: null,
-      });
-    },
-  );
+  const dimensions =
+    AutoMovieCoreModelCompiler.draw<AutoMovieArchetypeStageQuiver.Dimension>({
+      family: "holster",
+      units: { length: "m", diameter: "m", slots: "", mass: "kg" },
+      seed,
+      fixed: { ...params, slots: params.slots ?? HOLSTER_SLOTS.quiver!.slots },
+      bands: HOLSTER_BANDS.quiver,
+    });
+  if (!dimensions.success) return dimensions;
+  return AutoMovieArchetype.compile(declareQuiver(dimensions.value, params.id));
 }

@@ -8,6 +8,7 @@ import { LONG_GUN_FORE_END } from "../stage-mechanisms/LONG_GUN_FORE_END";
 import { LONG_GUN_NAMES } from "../stage-mechanisms/LONG_GUN_NAMES";
 import { LONG_GUN_TRIGGER } from "../stage-mechanisms/LONG_GUN_TRIGGER";
 import type { IFirearmMechanism } from "./IFirearmMechanism";
+import { LONG_GUN_BARREL_RADIUS } from "./LONG_GUN_BARREL_RADIUS";
 
 /**
  * A long gun along `+Z` from its butt plate at the origin, the barrel's line at
@@ -93,7 +94,7 @@ export function declareLongGun(
         color: steel,
         shape: {
           type: "strut",
-          radius: 0.011,
+          radius: LONG_GUN_BARREL_RADIUS,
           from: { part: null, offset: { z: breech } },
           to: { part: null, offset: { z: length } },
         },
