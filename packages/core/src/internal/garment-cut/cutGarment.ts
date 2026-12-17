@@ -1,0 +1,120 @@
+import type {
+  IAutoMovieArchetypeError,
+  IAutoMovieGarmentCut,
+  IAutoMovieGarmentDeclaration,
+  IAutoMovieGarmentTopology,
+  IAutoMovieResult,
+} from "@automovie/interface";
+
+import { garmentSeams } from "../garment-seams/garmentSeams";
+import { createModelError } from "../model-compiler/createModelError";
+import { checkGarmentLimits } from "./checkGarmentLimits";
+import { checkGarmentReferences } from "./checkGarmentReferences";
+import { createGarmentError } from "./createGarmentError";
+import { mirrorGarmentPoint } from "./mirrorGarmentPoint";
+import { outlineGarmentPanel } from "./outlineGarmentPanel";
+import { passGarmentOpening } from "./passGarmentOpening";
+import { readGarmentCoordinate } from "./readGarmentCoordinate";
+import { solveGarmentUnknowns } from "./solveGarmentUnknowns";
+import { traceGarmentPiece } from "./traceGarmentPiece";
+
+/**
+ * Solve, draw and sew a declared garment. Each stage reports all its findings
+ * before the next one reads its results.
+ */
+export function cutGarment(
+  declaration: IAutoMovieGarmentDeclaration,
+): IAutoMovieResult<IAutoMovieGarmentCut, IAutoMovieArchetypeError, null> {
+  const { name, pieces, seams, density, spacing } = declaration;
+  const closures = declaration.closures ?? [];
+  const limits = declaration.limits ?? [];
+  const errors: IAutoMovieArchetypeError[] = [
+    ...checkGarmentReferences(declaration),
+    ...checkGarmentLimits(
+      declaration,
+      limits.filter(({ value }) => typeof value === "number"),
+      readGarmentCoordinate({}),
+    ),
+  ];
+  if (errors.length) return refused();
+
+  const solution: Record<string, number> = solveGarmentUnknowns(declaration, errors);
+  if (errors.length) return refused();
+  const read = readGarmentCoordinate(solution);
+  errors.push(...checkGarmentLimits(
+    declaration,
+    limits.filter(({ value }) => typeof value !== "number"),
+    read,
+  ));
+  if (errors.length) return refused();
+
+  const panels = pieces.map((piece) =>
+    traceGarmentPiece(declaration, piece, read, errors));
+  const outlines = panels.flatMap((panel) =>
+    outlineGarmentPanel(declaration, panel, errors) ?? []);
+  for (const closure of closures)
+    for (const { panel, point } of [closure.left, closure.right])
+      if (!panels.find(({ id }) => id === panel)?.edges.some(({ points }) =>
+        points.some((p) => p.x === point.x && p.y === point.y)))
+        errors.push(createGarmentError(declaration, `closures[${closure.id}]`, point,
+          `"${panel}" has no outline point there to join`));
+  if (errors.length) return refused();
+
+  let topology: IAutoMovieGarmentTopology | null = null;
+  if (density !== null) {
+    const sewn = garmentSeams({ panels }, seams, density, spacing);
+    if (!sewn.success) {
+      errors.push(...sewn.errors.map((source) =>
+        createModelError({
+          kind: "parameter",
+          archetype: name,
+          axis: source.path,
+          value: source.value,
+          reason: source.reason,
+          fix: source.fix,
+          source,
+        })));
+      return refused();
+    }
+    topology = sewn.value;
+    for (const { opening, girth } of declaration.passages ?? []) {
+      const passes: number | null = passGarmentOpening(topology, opening);
+      if (passes === null || !(passes >= girth))
+        errors.push(createGarmentError(declaration, `passages[${opening}]`, girth,
+          passes === null
+            ? `"${opening}" is not one closed rim`
+            : `"${opening}" passes ${passes} m at most`));
+    }
+    if (errors.length) return refused();
+  }
+  return {
+    success: true,
+    value: {
+      name,
+      pattern: { panels },
+      outlines,
+      solution,
+      seams,
+      closures,
+      density,
+      topology,
+      holds: declaration.holds ?? [],
+      placements: Object.fromEntries(
+        pieces.flatMap(({ id, mirror, placement }) => {
+          if (!placement) return [];
+          const { translation, turn, pivot = { x: 0, y: 0 } } = placement;
+          const point = { x: read(pivot.x), y: read(pivot.y) };
+          return [[id, {
+            pivot: mirror ? mirrorGarmentPoint(point) : point,
+            translation,
+            turn: { y: turn?.y ?? 0, z: turn?.z ?? 0 },
+          }]];
+        }),
+      ),
+    },
+  };
+
+  function refused(): IAutoMovieResult.IFailure<null, IAutoMovieArchetypeError> {
+    return { success: false, value: null, errors };
+  }
+}
