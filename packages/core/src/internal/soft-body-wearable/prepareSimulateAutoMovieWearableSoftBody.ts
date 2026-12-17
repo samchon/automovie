@@ -34,8 +34,10 @@ import { softWearableWeightedBones } from "./softWearableWeightedBones";
 /**
  * Prepare the resolution of admitted node/bone moving anchors, body capsules
  * and the skin actor's bones from complete absolute primary-motion snapshots,
- * and the replay of cloth over them. This exported resolver currently has
- * portable test consumers and no production/viewer live host.
+ * and the replay of cloth over them. A frame object already resolved at its
+ * step is not read again, so pass a new object for a revised frame. This
+ * exported resolver currently has portable test consumers and no
+ * production/viewer live host.
  */
 export function prepareSimulateAutoMovieWearableSoftBody(
   props: Omit<IAutoMovieSimulateWearableSoftBody.IProps, "step" | "frames">,
@@ -113,6 +115,12 @@ export function prepareSimulateAutoMovieWearableSoftBody(
     props.domain,
     props.state ?? null,
   );
+  // Each step's last frame and what it resolved to. The replay solves again
+  // only from the first step whose sample is another object.
+  const resolved: {
+    frame: IAutoMovieWearableSoftFrame;
+    boundary: IAutoMovieSoftBodyBoundarySample;
+  }[] = [];
   return (
     moment: Pick<
       IAutoMovieSimulateWearableSoftBody.IProps,
@@ -135,6 +143,7 @@ export function prepareSimulateAutoMovieWearableSoftBody(
         frame: IAutoMovieWearableSoftFrame,
         index: number,
       ): IAutoMovieSoftBodyBoundarySample => {
+        if (resolved[index]?.frame === frame) return resolved[index].boundary;
         if (frame.step !== index)
           throw new Error(
             `wearable soft frame[${index}] must name absolute step ${index}`,
@@ -156,7 +165,7 @@ export function prepareSimulateAutoMovieWearableSoftBody(
             return { records, repeated };
           }),
         };
-        return {
+        const boundary: IAutoMovieSoftBodyBoundarySample = {
           step: index,
           anchors: anchors.map(
             (
@@ -178,6 +187,8 @@ export function prepareSimulateAutoMovieWearableSoftBody(
             ? {}
             : { bones: skinPose(supplied, index) }),
         };
+        resolved[index] = { frame, boundary };
+        return boundary;
       },
     );
     return {

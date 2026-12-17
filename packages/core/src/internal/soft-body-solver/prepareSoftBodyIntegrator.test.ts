@@ -11,6 +11,7 @@ import type {
 } from "@automovie/interface";
 
 import { validateSoftBodyDomain } from "../soft-body-validation/validateSoftBodyDomain";
+import type { ISoftBodyCheckpoint } from "./ISoftBodyCheckpoint";
 import type { ISoftBodyIntegrator } from "./ISoftBodyIntegrator";
 import { prepareSoftBodyIntegrator } from "./prepareSoftBodyIntegrator";
 
@@ -59,7 +60,7 @@ function assertSameState(
   assert.ok(Object.is(actual.maxStrain, expected.maxStrain));
 }
 
-/** Advance a fresh run without saving and read it. */
+/** Advance a fresh run and read it. */
 function unsaved(steps: number): IAutoMovieSoftBodyState {
   const run: ISoftBodyIntegrator = prepareSoftBodyIntegrator(
     sheet(),
@@ -67,7 +68,7 @@ function unsaved(steps: number): IAutoMovieSoftBodyState {
     undefined,
   )(null);
   for (let step: number = 0; step < steps; ++step)
-    run.advance(null, null, false);
+    run.advance(null, null);
   return run.read();
 }
 
@@ -84,7 +85,7 @@ test("free-falls an unconstrained pair one explicit step", () => {
     null,
     undefined,
   )(null);
-  run.advance(null, null, false);
+  run.advance(null, null);
   const state: IAutoMovieSoftBodyState = run.read();
   // Semi-implicit Euler: v = g dt, y = v dt; the unit edge keeps its length.
   const fall: number = -9.8 * 0.01 * 0.01;
@@ -100,52 +101,42 @@ test("free-falls an unconstrained pair one explicit step", () => {
   assert.equal(state.maxStrain, 0);
 });
 
-test("rewinds a saved step to the unsaved state bit for bit", () => {
+test("continues from any saved state as a run that never left it, bit for bit", () => {
   const run: ISoftBodyIntegrator = prepareSoftBodyIntegrator(
     sheet(),
     null,
     undefined,
   )(null);
-  run.advance(null, null, true);
-  run.advance(null, null, true);
-  run.advance(null, null, true);
-  run.rewind();
-  assert.equal(run.step, 2);
-  assertSameState(run.read(), unsaved(2));
-  run.advance(null, null, false);
-  assertSameState(run.read(), unsaved(3));
+  const kept: ISoftBodyCheckpoint[] = [];
+  for (let step: number = 0; step < 4; ++step) {
+    kept.push(run.save(undefined));
+    run.advance(null, null);
+  }
+  for (const step of [2, 0, 3, 1]) {
+    run.load(kept[step]!, step);
+    assert.equal(run.step, step);
+    assertSameState(run.read(), unsaved(step));
+    run.advance(null, null);
+    assertSameState(run.read(), unsaved(step + 1));
+  }
 });
 
-test("rewinds across unsaved advances to the latest saved step", () => {
+test("overwrites a given checkpoint's storage and leaves the others alone", () => {
   const run: ISoftBodyIntegrator = prepareSoftBodyIntegrator(
     sheet(),
     null,
     undefined,
   )(null);
-  run.advance(null, null, true);
-  run.advance(null, null, false);
-  run.advance(null, null, false);
-  run.advance(null, null, true);
-  run.rewind();
-  assertSameState(run.read(), unsaved(3));
-});
-
-test("refuses a rewind no saved advance precedes", () => {
-  const refusal: { message: string } = {
-    message: 'soft body "sheet" has no previous step saved',
-  };
-  const run: ISoftBodyIntegrator = prepareSoftBodyIntegrator(
-    sheet(),
-    null,
-    undefined,
-  )(null);
-  assert.throws(() => run.rewind(), refusal);
-  run.advance(null, null, true);
-  run.advance(null, null, false);
-  assert.throws(() => run.rewind(), refusal);
-  run.advance(null, null, true);
-  run.rewind();
-  assert.throws(() => run.rewind(), refusal);
+  run.advance(null, null);
+  const first: ISoftBodyCheckpoint = run.save(undefined);
+  const spare: ISoftBodyCheckpoint = run.save(undefined);
+  const storage: ISoftBodyCheckpoint["position"] = spare.position;
+  run.advance(null, null);
+  assert.equal(run.save(spare), spare);
+  assert.equal(spare.position, storage);
+  run.load(first, 1);
+  assertSameState(run.read(), unsaved(1));
+  run.load(spare, 2);
   assertSameState(run.read(), unsaved(2));
 });
 
@@ -154,29 +145,15 @@ test("keeps interleaved runs of one preparation independent", () => {
     prepareSoftBodyIntegrator(sheet(), null, undefined);
   const first: ISoftBodyIntegrator = begin(null);
   const second: ISoftBodyIntegrator = begin(null);
-  first.advance(null, null, true);
-  second.advance(null, null, false);
-  first.advance(null, null, true);
-  second.advance(null, null, true);
-  second.advance(null, null, false);
-  first.rewind();
+  first.advance(null, null);
+  second.advance(null, null);
+  const kept: ISoftBodyCheckpoint = first.save(undefined);
+  first.advance(null, null);
+  second.advance(null, null);
+  second.advance(null, null);
+  first.load(kept, 1);
   assertSameState(first.read(), unsaved(1));
   assertSameState(second.read(), unsaved(3));
-  assert.throws(() => second.rewind(), {
-    message: 'soft body "sheet" has no previous step saved',
-  });
-});
-
-test("rewinds the latest of interleaved saves bit for bit", () => {
-  const run: ISoftBodyIntegrator = prepareSoftBodyIntegrator(
-    sheet(),
-    null,
-    undefined,
-  )(null);
-  for (const keep of [true, false, true, false, false, true, true])
-    run.advance(null, null, keep);
-  run.rewind();
-  assertSameState(run.read(), unsaved(6));
 });
 
 describe("capsule reactions of a pinned hem", () => {
@@ -262,9 +239,8 @@ describe("capsule reactions of a pinned hem", () => {
           centered = impulses[0];
         },
       },
-      false,
     );
-    prescribed.advance(boundary(1, -3 / 16), null, false);
+    prescribed.advance(boundary(1, -3 / 16), null);
     const posed: IAutoMovieSoftBodyState = linked.read();
     const unobserved: IAutoMovieSoftBodyState = prescribed.read();
     // The capsule surface at -3/16 + 1/4 projects vertex 0 to x = 1/16.
@@ -282,8 +258,8 @@ describe("capsule reactions of a pinned hem", () => {
 
     // Feeding the reaction back shortens both the capsule's and the cloth's travel.
     const linkedCenter: number = -3 / 16 + bodySpeed * DT;
-    linked.advance(boundary(2, linkedCenter), null, false);
-    prescribed.advance(boundary(2, -3 / 16 + entrySpeed * DT), null, false);
+    linked.advance(boundary(2, linkedCenter), null);
+    prescribed.advance(boundary(2, -3 / 16 + entrySpeed * DT), null);
     assert.ok(nclose(linkedCenter, -1 / 16, TOLERANCE));
     assert.ok(nclose(linked.read().positions[0]!, 3 / 16, TOLERANCE));
     assert.ok(nclose(prescribed.read().positions[0]!, 1 / 4, TOLERANCE));
@@ -304,7 +280,6 @@ describe("capsule reactions of a pinned hem", () => {
             result = impulses;
           },
         },
-        false,
       );
       assert.equal(result.length, 1);
       assert.equal(result[0]!.id, "striker");
@@ -329,7 +304,6 @@ describe("capsule reactions of a pinned hem", () => {
           impulses = received;
         },
       },
-      false,
     );
     assert.equal(impulses.length, 1);
     assert.equal(impulses[0]!.id, "striker");
@@ -355,7 +329,6 @@ describe("capsule reactions of a pinned hem", () => {
           moments = impulses.length;
         },
       },
-      false,
     );
     const moved: IAutoMovieSoftBodyState = pinned.read();
     assert.ok(nclose(moved.positions[3]!, 9 / 8, TOLERANCE));
@@ -409,7 +382,7 @@ test("reads domain rest, mass, anchor and solver inputs once during preparation 
 
   for (const steps of [10, 100]) {
     const run: ISoftBodyIntegrator = begin(null);
-    for (let s: number = 0; s < steps; ++s) run.advance(null, null, s % 5 === 0);
+    for (let s: number = 0; s < steps; ++s) run.advance(null, null);
     const state: IAutoMovieSoftBodyState = run.read();
     assert.equal(state.step, steps);
     assert.deepEqual(

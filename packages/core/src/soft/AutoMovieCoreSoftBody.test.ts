@@ -903,7 +903,7 @@ describe("AutoMovieCoreSoftBody.softBodyRestConfiguration", (): void => {
 });
 
 describe("AutoMovieCoreSoftBody indexed cloth through geometry", (): void => {
-  test("holds a gripped index with its load, replays after rewind and keeps the material rims", (): void => {
+  test("holds a gripped index with its load, solves a step again and keeps the material rims", (): void => {
     const panel: IAutoMovieIndexedSoftCloth = sewnSoftPanel();
     const surface = AutoMovieCoreSoftBody.prepareSoftBodySurfaceGeometry(panel);
     const rest = AutoMovieCoreSoftBody.prepareSimulateSoftBody(panel)(1);
@@ -917,20 +917,16 @@ describe("AutoMovieCoreSoftBody indexed cloth through geometry", (): void => {
     };
     const run = AutoMovieCoreSoftBody.prepareStepSoftBodyWithBoundaries(panel)({ step: 0, anchors: [], capsules: [] });
     let load: IAutoMovieVector3 | undefined;
-    run.advance(
-      boundary,
-      {
-        step: (_step, _positions, _velocities, loads): void => {
-          load = loads[0];
-        },
+    run.advance(boundary, {
+      step: (_step, _positions, _velocities, loads): void => {
+        load = loads[0];
       },
-      true,
-    );
+    });
     const held = run.read();
     assert.ok(load !== undefined && Math.hypot(load.x, load.y, load.z) > 0);
     assert.equal(held.positions[1], 0.5);
     assert.equal(held.velocities[1], 0);
-    run.rewind();
+    run.invalidate(1);
     run.advance(boundary);
     assert.deepEqual(run.read(), held);
 

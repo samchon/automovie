@@ -12,5 +12,9 @@ import { prepareLowerWaterFeature } from "./prepareLowerWaterFeature";
 export function lowerWaterFeature(
   props: IAutoMovieLowerWaterFeature.IProps,
 ): IAutoMovieWaterFeatureFrame {
-  return prepareLowerWaterFeature(props)(props.time, props.cameraDistance);
+  // One read has no earlier state to return to.
+  return prepareLowerWaterFeature(props, { bytes: 0 })(
+    props.time,
+    props.cameraDistance,
+  );
 }

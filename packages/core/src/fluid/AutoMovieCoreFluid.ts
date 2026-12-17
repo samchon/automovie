@@ -19,6 +19,7 @@ import { fluidStateDigest as fluidStateDigestInternal } from "../internal/fluid-
 import { lowerWaterFeature as lowerWaterFeatureInternal } from "../internal/fluid-features/lowerWaterFeature";
 import { prepareLowerWaterFeature as prepareLowerWaterFeatureInternal } from "../internal/fluid-features/prepareLowerWaterFeature";
 import { validateWaterFeatures as validateWaterFeaturesInternal } from "../internal/fluid-features/validateWaterFeatures";
+import { prepareFluidDomainReplay } from "../internal/fluid-solver/prepareFluidDomainReplay";
 import { sampleFluidDomain as sampleFluidDomainInternal } from "../internal/fluid-solver/sampleFluidDomain";
 import { simulateFluidDomain as simulateFluidDomainInternal } from "../internal/fluid-solver/simulateFluidDomain";
 import { prepareFluidSpray as prepareFluidSprayInternal } from "../internal/fluid-spray/prepareFluidSpray";
@@ -26,6 +27,7 @@ import { sampleFluidSpray as sampleFluidSprayInternal } from "../internal/fluid-
 import { fluidSurfaceGeometry as fluidSurfaceGeometryInternal } from "../internal/fluid-surface/fluidSurfaceGeometry";
 import { prepareFluidSurfaceGeometry as prepareFluidSurfaceGeometryInternal } from "../internal/fluid-surface/prepareFluidSurfaceGeometry";
 import { validateFluidDomain as validateFluidDomainInternal } from "../internal/fluid-validation/validateFluidDomain";
+import type { IStepHistory } from "../internal/step-history/IStepHistory";
 
 /** Canonical diagnostics for deterministic shallow-water domains. */
 export namespace AutoMovieCoreFluid {
@@ -158,17 +160,19 @@ export namespace AutoMovieCoreFluid {
    * time and distance. Reads of one solver step, which for a static feature is
    * every read, share that step's state and surface and sample only the spray
    * anew. Other modes keep the replay of their last step, so reading forward in
-   * time advances only the new steps, while an earlier second replays from
-   * step zero.
+   * time advances only the new steps, while an earlier second replays from the
+   * nearest state `history` keeps.
    *
-   * Throws at binding for a feature/domain id mismatch. Keep the domain
-   * unchanged while using the reader; reads propagate the same child failures
-   * as {@link lowerWaterFeature}.
+   * Throws at binding for a feature/domain id mismatch or a declared stride
+   * over the history's byte budget. Keep the domain unchanged while using the
+   * reader; reads propagate the same child failures as
+   * {@link lowerWaterFeature}.
    */
   export function prepareLowerWaterFeature(
     props: Pick<IAutoMovieLowerWaterFeature.IProps, "feature" | "domain">,
+    history?: IStepHistory,
   ): (time: number, cameraDistance?: number) => IAutoMovieWaterFeatureFrame {
-    return prepareLowerWaterFeatureInternal(props);
+    return prepareLowerWaterFeatureInternal(props, history);
   }
 
   /**
@@ -331,6 +335,22 @@ export namespace AutoMovieCoreFluid {
     step: number,
   ): IAutoMovieFluidState {
     return simulateFluidDomainInternal(domain, step);
+  }
+
+  /**
+   * Bind an admitted fluid domain for repeated replays in any order.
+   *
+   * Every read equals {@link simulateFluidDomain} at its step. Forward reads
+   * advance only the new steps; an earlier read advances fewer steps than the
+   * history's stride from the nearest kept state. A declared stride over the
+   * history's byte budget is refused here, before any state is allocated. Keep
+   * the domain unchanged while using the reader.
+   */
+  export function prepareSimulateFluidDomain(
+    domain: IAutoMovieFluidDomain,
+    history?: IStepHistory,
+  ): (step: number) => IAutoMovieFluidState {
+    return prepareFluidDomainReplay(domain, history);
   }
 
   /**

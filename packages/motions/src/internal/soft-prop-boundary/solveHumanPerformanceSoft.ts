@@ -135,6 +135,7 @@ export function solveHumanPerformanceSoft(
     reserved,
     bones,
     dt,
+    count,
     spans,
     windows,
     handoff,

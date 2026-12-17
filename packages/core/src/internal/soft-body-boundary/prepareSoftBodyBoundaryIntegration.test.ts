@@ -89,23 +89,57 @@ test("refuses every later call after a step fails part-way", () => {
     null,
     [],
   )(sample(0));
-  run.advance(sample(1), null, true);
+  run.advance(sample(1));
   const overflow = { message: 'soft body "pair" overflowed binary64 at step 2' };
   assert.throws(() => run.advance(sample(2)), overflow);
   assert.throws(() => run.read(), overflow);
-  assert.throws(() => run.rewind(), overflow);
+  assert.throws(() => run.invalidate(2), overflow);
   assert.throws(() => run.advance(sample(2)), overflow);
 });
 
-test("rewinds a saved advance to the step before it", () => {
-  const run = prepareSoftBodyBoundaryIntegration(pair(), null, [])(sample(0));
-  run.advance(sample(1), null, true);
-  run.rewind();
-  assert.equal(run.step, 0);
-  assert.deepEqual(Array.from(run.read().positions), [0, 0, 0, 1, 0, 0]);
+test("returns an invalidated run to the nearest kept step before the change", () => {
+  // With no declared history a run keeps none and restarts.
+  for (const [history, step] of [
+    [undefined, 0],
+    [{ stride: 1 }, 4],
+    [{ stride: 2 }, 4],
+    [{ stride: 3 }, 3],
+  ] as const) {
+    const run = prepareSoftBodyBoundaryIntegration(pair(), null, [], history)(sample(0));
+    const read: IAutoMovieSoftBodyState[] = [run.read()];
+    for (let next: number = 1; next <= 7; ++next) {
+      run.advance(sample(next));
+      read.push(run.read());
+    }
+    run.invalidate(8);
+    assert.equal(run.step, 7);
+    run.invalidate(5);
+    assert.equal(run.step, step);
+    assert.deepEqual(run.read(), read[step]);
+    for (let next: number = step + 1; next <= 7; ++next) run.advance(sample(next));
+    assert.deepEqual(run.read(), read[7]);
+  }
 });
 
-describe("continuing a wearable run through rewinds and revisions", () => {
+test("refuses to invalidate the initial boundary", () => {
+  const run = prepareSoftBodyBoundaryIntegration(pair(), null, [], { stride: 1 })(sample(0));
+  run.advance(sample(1));
+  for (const from of [0, -1, 0.5])
+    assert.throws(() => run.invalidate(from), {
+      name: "RangeError",
+      message: `soft body "pair" cannot solve again from step ${from}: a revised boundary starts at step 1 or later`,
+    });
+  assert.equal(run.step, 1);
+});
+
+test("refuses a history over its byte budget when a run begins", () => {
+  // Two particles of 89 bytes a state, and ten states through step 100.
+  const begin = (bytes: number) => prepareSoftBodyBoundaryIntegration(pair(), null, [], { stride: 10, bytes })(sample(0));
+  assert.throws(() => begin(1779), { name: "RangeError", message: /1780 bytes exceed the 1779-byte budget/ });
+  assert.equal(begin(1780).step, 0);
+});
+
+describe("continuing a wearable run through revisions", () => {
   const TOLERANCE: number = 1e-12;
   const BASE: IAutoMovieSoftBodyDomain = wearableSoftBodyTestDomain();
   // Free particles under -8 m/s^2 gravity in eighth-second steps.
@@ -115,7 +149,7 @@ describe("continuing a wearable run through rewinds and revisions", () => {
     colliders: [],
     solver: { ...BASE.solver, gravity: { x: 0, y: -8, z: 0 } },
   };
-  const begin = (domain: IAutoMovieSoftBodyDomain = DOMAIN) => prepareSoftBodyBoundaryIntegration(domain, null, []);
+  const begin = (domain: IAutoMovieSoftBodyDomain = DOMAIN) => prepareSoftBodyBoundaryIntegration(domain, null, [], { stride: 1 });
   /** Pin particle 0 at (x, 1, 0) on step 2. */
   const pin = (x: number): IAutoMovieSoftBodyBoundarySample => ({ ...sample(2), anchors: [{ particle: 0, position: { x, y: 1, z: 0 } }] });
   /** Whether every coordinate of two states agrees within the tolerance. */
@@ -123,13 +157,13 @@ describe("continuing a wearable run through rewinds and revisions", () => {
     a.positions.every((value: number, index: number): boolean => nclose(value, b.positions[index]!, TOLERANCE)) &&
     a.velocities.every((value: number, index: number): boolean => nclose(value, b.velocities[index]!, TOLERANCE));
 
-  test("continues a rewound and revised pin with its release velocity, matching an absolute seek", () => {
+  test("continues a revised pin with its release velocity, matching an absolute seek", () => {
     const start = begin();
     const run = start(sample(0));
     const independent = start(sample(0));
     run.advance(sample(1));
-    run.advance(pin(1), null, true);
-    run.rewind();
+    run.advance(pin(1));
+    run.invalidate(2);
     // One free step: y = 1 - 8 (1/8)^2 = 7/8.
     assert.equal(run.step, 1);
     assert.ok(nclose(run.read().positions[1]!, 0.875, TOLERANCE));
@@ -163,45 +197,28 @@ describe("continuing a wearable run through rewinds and revisions", () => {
     assert.ok(sameState(continued, replayed));
   });
 
-  test("keeps one save: a nested save replaces it, a no-save advance drops it, and rewind restores signed zero", () => {
+  test("keeps the step an observer nests an advance in, and restores signed zero", () => {
     const start = begin();
-    const run = start(sample(0));
-    run.advance(sample(1));
-    run.advance(pin(0.25));
-    run.advance(sample(3));
-    const released = run.read();
-
-    const checkpointed = start({ ...sample(0), anchors: [{ particle: 0, position: { x: -0, y: 1, z: 0 } }] });
-    checkpointed.advance(sample(1), null, true);
-    checkpointed.rewind();
-    assert.ok(Object.is(checkpointed.read().positions[0], -0));
+    const nested = start({ ...sample(0), anchors: [{ particle: 0, position: { x: -0, y: 1, z: 0 } }] });
+    nested.advance(sample(1));
+    nested.invalidate(1);
+    assert.equal(nested.step, 0);
+    assert.ok(Object.is(nested.read().positions[0], -0));
 
     let preceding: IAutoMovieSoftBodyState | undefined;
-    checkpointed.advance(
-      sample(1),
-      {
-        step: (): void => {
-          preceding = checkpointed.read();
-          checkpointed.advance(pin(0.25), null, true);
-        },
+    nested.advance(sample(1), {
+      step: (): void => {
+        preceding = nested.read();
+        nested.advance(pin(0.25));
       },
-      true,
-    );
-    assert.throws(() => checkpointed.advance(sample(4)), { message: /absolute step 3/ });
-    checkpointed.rewind();
-    assert.equal(checkpointed.step, 1);
-    assert.throws(() => checkpointed.rewind(), { message: /has no previous step saved/ });
-    assert.ok(preceding !== undefined && sameState(checkpointed.read(), preceding));
-
-    checkpointed.advance(pin(0.25), null, true);
-    checkpointed.advance(sample(3));
-    assert.throws(() => checkpointed.rewind(), { message: /has no previous step saved/ });
-    checkpointed.advance(sample(4), null, true);
-    checkpointed.rewind();
-    assert.ok(sameState(checkpointed.read(), released));
+    });
+    assert.throws(() => nested.advance(sample(4)), { message: /absolute step 3/ });
+    nested.invalidate(2);
+    assert.equal(nested.step, 1);
+    assert.deepEqual(nested.read(), preceding);
   });
 
-  test("rewinds multi-grip saves, held grips included, to the run that never tried them", () => {
+  test("solves multi-grip trials again, held grips included, as the run that never tried them", () => {
     // Two particles joined by a stiff link, each gripped by its own moving anchor.
     const start = begin({ ...DOMAIN, solver: { ...DOMAIN.solver, stiffness: { structural: 1, shear: 0, bend: 0 } } });
     const grips = (step: number, ...xs: (number | null)[]): IAutoMovieSoftBodyBoundarySample => ({
@@ -211,15 +228,15 @@ describe("continuing a wearable run through rewinds and revisions", () => {
     const tried = start(sample(0));
     const direct = start(sample(0));
     for (const run of [tried, direct]) run.advance(grips(1, 0.125, 0.25));
-    // Every trial is saved and rewound, so the saved buffers are reused each time.
+    // Every trial returns to the same kept step, so its storage is reused.
     for (const trial of [grips(2, 0.5, null), grips(2, null, -0.5), grips(2, 1, 1), sample(2)]) {
-      tried.advance(trial, null, true);
-      tried.rewind();
+      tried.advance(trial);
+      tried.invalidate(2);
     }
-    // A save while both grips hold, then a revised step that releases one.
-    tried.advance(grips(2, 0.25, 0.5), null, true);
-    tried.advance(grips(3, null, 0.75), null, true);
-    tried.rewind();
+    // A step while both grips hold, then a revised step that releases one.
+    tried.advance(grips(2, 0.25, 0.5));
+    tried.advance(grips(3, null, 0.75));
+    tried.invalidate(3);
     tried.advance(sample(3));
     for (const step of [grips(2, 0.25, 0.5), sample(3)]) direct.advance(step);
     assert.equal(tried.step, 3);
@@ -227,7 +244,7 @@ describe("continuing a wearable run through rewinds and revisions", () => {
   });
 });
 
-test("places each integration's back stops from its own boundary, a rewound step included", () => {
+test("places each integration's back stops from its own boundary, a revised step included", () => {
   const panel: IAutoMovieSoftBodyDomain = softPanel({ columns: 2, rows: 2, axisV: { x: 0, y: 0, z: -1 } });
   const begin = prepareSoftBodyBoundaryIntegration(
     {
@@ -237,6 +254,7 @@ test("places each integration's back stops from its own boundary, a rewound step
     },
     null,
     [],
+    { stride: 1 },
   );
   const at = (step: number, y: number): IAutoMovieSoftBodyBoundarySample => ({ step, anchors: [], capsules: [], bones: [chestBone({ x: 0, y, z: 0 })] });
   // The flat panel's normal is +y, so each sphere's top is the chest height.
@@ -244,9 +262,9 @@ test("places each integration's back stops from its own boundary, a rewound step
   first.advance(at(1, 0.125));
   second.advance(at(1, 0.5));
   assert.ok(nclose(first.read().positions[1]!, 0.125, 1e-12));
-  first.advance(at(2, 0.375), null, true);
+  first.advance(at(2, 0.375));
   assert.ok(nclose(first.read().positions[1]!, 0.375, 1e-12));
-  first.rewind();
+  first.invalidate(2);
   first.advance(at(2, 0.5));
   assert.ok(nclose(first.read().positions[1]!, 0.5, 1e-12));
   assert.ok(nclose(second.read().positions[1]!, 0.5, 1e-12));

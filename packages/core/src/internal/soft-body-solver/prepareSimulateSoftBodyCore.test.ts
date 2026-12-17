@@ -2,11 +2,13 @@ import { nclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type {
+  IAutoMovieSoftBodyBoundarySample,
   IAutoMovieSoftBodyDomain,
   IAutoMovieSoftBodyState,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import type { IStepHistory } from "../step-history/IStepHistory";
 import { softPanel } from "../test/engine/softPanel";
 import { XPBD_SOFT_COIL_RADIUS, XPBD_SOFT_COIL_TURNS, xpbdSoftCoil, xpbdSoftCord } from "../test/engine/xpbdSoftCord";
 import { prepareSimulateSoftBodyCore } from "./prepareSimulateSoftBodyCore";
@@ -56,6 +58,107 @@ test("replays each read from rest, independent of earlier reads", () => {
   assert.equal(again.step, 1);
   for (const [at, value] of first.positions.entries())
     assert.ok(Object.is(again.positions[at], value), `positions[${at}]`);
+});
+
+/** Read every step over counted boundary samples. */
+function counted(history: IStepHistory): {
+  read: (step: number, changed?: IAutoMovieSoftBodyBoundarySample[]) => IAutoMovieSoftBodyState;
+  samples: IAutoMovieSoftBodyBoundarySample[];
+  sample: (step: number, x: number) => IAutoMovieSoftBodyBoundarySample;
+  work: { advances: number };
+} {
+  const work: { advances: number } = { advances: 0 };
+  // The integrator reads a sample's releases once, in the advance that uses it.
+  const sample = (step: number, x: number): IAutoMovieSoftBodyBoundarySample => ({
+    step,
+    anchors: [{ particle: 0, position: { x, y: 0, z: 0 } }],
+    capsules: [],
+    get released(): number[] {
+      ++work.advances;
+      return [];
+    },
+  });
+  const samples: IAutoMovieSoftBodyBoundarySample[] = Array.from(
+    { length: LONG + 1 },
+    (_, step: number): IAutoMovieSoftBodyBoundarySample => sample(step, step / 100),
+  );
+  const simulate = prepareSimulateSoftBodyCore(led(), null, history);
+  return {
+    read: (step, boundaries = samples) => simulate(step, boundaries),
+    samples,
+    sample,
+    work,
+  };
+}
+const LONG: number = 24;
+
+/** The pair with particle 0 led by a moving anchor. */
+function led(): IAutoMovieSoftBodyDomain {
+  const domain: IAutoMovieSoftBodyDomain = pair();
+  return {
+    ...domain,
+    solver: { ...domain.solver, maxSteps: LONG },
+    anchors: [
+      { id: "lead", particle: 0, position: null, binding: { kind: "node", node: "lead", offset: { x: 0, y: 0, z: 0 } } },
+    ],
+  };
+}
+
+/** Assert two states equal elementwise, signed zero included. */
+function assertSame(actual: IAutoMovieSoftBodyState, expected: IAutoMovieSoftBodyState): void {
+  assert.equal(actual.step, expected.step);
+  for (const key of ["positions", "velocities"] as const) {
+    assert.equal(actual[key].length, expected[key].length);
+    for (const [at, value] of expected[key].entries()) assert.ok(Object.is(actual[key][at], value), `${key}[${at}]`);
+  }
+}
+
+describe("kept steps", () => {
+  for (const stride of [1, 5, LONG]) {
+    test(`read in any order as replays from zero at stride ${stride}`, () => {
+      const fresh = (step: number): IAutoMovieSoftBodyState => {
+        const { read } = counted({ bytes: 0 });
+        return read(step);
+      };
+      const { read, work } = counted({ stride });
+      for (let step: number = 0; step <= LONG; ++step) assertSame(read(step), fresh(step));
+      assert.equal(work.advances, LONG);
+      for (let at: number = 0; at <= 2 * LONG; ++at) {
+        const step: number = at <= LONG ? LONG - at : (at * 7) % (LONG + 1);
+        const before: number = work.advances;
+        assertSame(read(step), fresh(step));
+        assert.ok(work.advances - before <= stride - 1);
+      }
+    });
+  }
+
+  test("never serve a state of a replaced boundary", () => {
+    const { read, samples, sample, work } = counted({ stride: 5 });
+    read(LONG);
+    const revised: IAutoMovieSoftBodyBoundarySample[] = [...samples];
+    revised[12] = sample(12, 1);
+    const before: number = work.advances;
+    const after: IAutoMovieSoftBodyState = read(14, revised);
+    // Step 10 is the latest kept step before the replaced sample.
+    assert.equal(work.advances - before, 4);
+    assertSame(after, prepareSimulateSoftBodyCore(led(), null)(14, revised));
+    assertSame(read(14), prepareSimulateSoftBodyCore(led(), null)(14, samples));
+
+    const moved: IAutoMovieSoftBodyBoundarySample[] = [sample(0, 0.5), ...samples.slice(1)];
+    assertSame(read(3, moved), prepareSimulateSoftBodyCore(led(), null)(3, moved));
+  });
+
+  test("give an observer every step from zero", () => {
+    const simulate = prepareSimulateSoftBodyCore(pair(), null, { stride: 1 });
+    simulate(2, null);
+    const steps: number[] = [];
+    simulate(2, null, {
+      step: (step: number): void => {
+        steps.push(step);
+      },
+    });
+    assert.deepEqual(steps, [1, 2]);
+  });
 });
 
 test("refuses a step beyond the budget before integrating", () => {
