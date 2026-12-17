@@ -1,3 +1,4 @@
+import { AutoMovieArchetypeTray } from "../../props/household/AutoMovieArchetypeTray";
 import { AutoMovieArchetypeBox } from "../../props/container/AutoMovieArchetypeBox";
 import { AutoMovieArchetypeDrinkware } from "../../props/container/AutoMovieArchetypeDrinkware";
 import { AutoMovieArchetypePourVessel } from "../../props/container/AutoMovieArchetypePourVessel";
@@ -55,6 +56,80 @@ export const containerCases: Readonly<Record<string, IArchetypeCase>> = {
         name: "the load is part of the carried mass",
         read: { type: "mass" },
         least: 10,
+      },
+    ],
+  },
+  "container-tray-smula": {
+    create: () => AutoMovieArchetypeTray.create({ kind: "tray", model: "smula" }, 4),
+    promises: [
+      {
+        name: "the tray is IKEA's 520 mm wide (SMULA)",
+        read: { type: "extent", along: "x" },
+        equals: 0.52,
+        within: 1e-9,
+      },
+      {
+        name: "the tray is 350 mm deep",
+        read: { type: "extent", along: "z" },
+        equals: 0.35,
+        within: 1e-9,
+      },
+      {
+        name: "the tray is 30 mm tall",
+        read: { type: "extent", along: "y" },
+        equals: 0.03,
+        within: 1e-9,
+      },
+    ],
+  },
+  "container-basket-handle": {
+    create: () =>
+      AutoMovieArchetypeTray.create({ kind: "basket", model: "risatorp42" }, 2),
+    promises: [
+      {
+        name: "each wall stands on the floor",
+        each: "wall",
+        read: {
+          type: "distance",
+          from: { parts: ["floor"], align: { y: "max" } },
+          to: { parts: ["$"], align: { y: "min" } },
+          along: "y",
+        },
+        equals: 0,
+        within: 1e-9,
+      },
+      {
+        name: "the inside is the floor's top",
+        read: {
+          type: "distance",
+          from: { parts: ["floor"], align: { y: "max" } },
+          to: { site: "inside" },
+          along: "y",
+        },
+        equals: 0,
+        within: 1e-9,
+      },
+      {
+        name: "the handle bar is 120 mm over the rim",
+        read: {
+          type: "distance",
+          from: { parts: ["wallFront"], align: { y: "max" } },
+          to: { site: "handle" },
+          along: "y",
+        },
+        equals: 0.12,
+        within: 1e-9,
+      },
+      {
+        name: "the handle is midway between the front and back walls",
+        read: {
+          type: "distance",
+          from: { parts: null, align: { z: "center" } },
+          to: { site: "handle" },
+          along: "z",
+        },
+        equals: 0,
+        within: 1e-9,
       },
     ],
   },
