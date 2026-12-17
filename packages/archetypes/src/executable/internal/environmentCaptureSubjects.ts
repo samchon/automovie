@@ -16,13 +16,15 @@ import * as THREE from "three";
 import { AutoMovieArchetypeEnvironment } from "../../environments/AutoMovieArchetypeEnvironment";
 import { AutoMovieArchetypeEnvironmentFurnishing } from "../../environments/AutoMovieArchetypeEnvironmentFurnishing";
 import { requireArchetypeFixture } from "../../internal/seeded-parameters/requireArchetypeFixture";
+import { ENVIRONMENT_LAND_RECIPES } from "./ENVIRONMENT_LAND_RECIPES";
 
 /**
  * The compiled places that the capture module draws.
  *
  * `environment-house` is a house of two storeys on its ground with a flight, open
  * and closed doors, windows and furnished rooms. `environment-passages` is a
- * bridge, a ramp and a flight between the openings of two buildings. Every staged
+ * bridge, a ramp and a flight between the openings of two buildings.
+ * `ENVIRONMENT_LAND_RECIPES` adds the ground, a lift and a ride. Every staged
  * piece is drawn by its node below `set`, so hiding the ceilings opens a room from
  * above.
  */
@@ -32,6 +34,12 @@ export function environmentCaptureSubjects(): Readonly<
   return {
     "environment-house": draw(HOUSE),
     "environment-passages": draw(PASSAGES),
+    ...Object.fromEntries(
+      Object.entries(ENVIRONMENT_LAND_RECIPES).map(([name, recipe]) => [
+        name,
+        draw(recipe),
+      ]),
+    ),
   };
 }
 

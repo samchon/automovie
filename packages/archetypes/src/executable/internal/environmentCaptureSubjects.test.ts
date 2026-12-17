@@ -13,6 +13,9 @@ const SUBJECTS: Readonly<Record<string, IAutoMovieRenderDrawSubject>> =
 for (const [name, rooms] of [
   ["environment-house", ["house", "living", "kitchen", "bedroom", "study"]],
   ["environment-passages", ["bridge", "ramp", "stairs"]],
+  ["environment-land", ["ground", "ground/water/pond"]],
+  ["environment-lift", ["lift/walls", "lift/cab", "lift/stops/roof/doors"]],
+  ["environment-ride", ["ride/track", "ride/carrier", "ride/stops/entry"]],
 ] as const)
   test(`${name} compiles and draws every one of its parts`, async () => {
     const drawn: IAutoMovieRenderDrawScene = await SUBJECTS[name]!.create();
