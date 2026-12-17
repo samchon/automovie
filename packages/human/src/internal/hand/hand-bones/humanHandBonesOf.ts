@@ -168,17 +168,11 @@ export function humanHandBonesOf(
     };
   }
 
-  // Transfer only the prior's direction from [crease, 0, 0] to the thenar
-  // branch centre. That nominal axial crease is not the old skin loop's
-  // mean or an observed WJC. Similarity transfer keeps this dimensionless
-  // direction: no independent hand-depth measurement exists here. The CMC
-  // meets the same base-level plane as the other metacarpals, radial and
-  // palmar of the wrist; the measured MC length continues along that ray.
-  const ray: AutoMovieVector3Tuple = [
-    prior.branch - prior.crease,
-    prior.thenar.b,
-    prior.thenar.c,
-  ];
+  // Similarity transfer keeps only the prior's direction: no independent
+  // hand-depth measurement exists here. The CMC meets the same base-level
+  // plane as the other metacarpals, radial and palmar of the wrist; the
+  // measured MC length continues along that ray.
+  const ray: AutoMovieVector3Tuple = [...prior.metacarpal];
   const base: number = reach - third;
   const cmc: AutoMovieVector3Tuple = point(
     base,

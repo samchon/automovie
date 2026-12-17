@@ -1,6 +1,5 @@
 import type { IAutoMovieHumanHandWindow } from "@automovie/interface";
 
-import { HUMAN_HAND_WINDOW_HYPOTHENAR } from "../../../internal/hand/hand-window/HUMAN_HAND_WINDOW_HYPOTHENAR";
 import { HUMAN_HAND_WINDOW_PULP } from "../../../internal/hand/hand-window/HUMAN_HAND_WINDOW_PULP";
 import { humanHandWindowBump } from "../../../internal/hand/hand-window/humanHandWindowBump";
 import { humanHandWindowEllipse } from "../../../internal/hand/hand-window/humanHandWindowEllipse";
@@ -47,23 +46,9 @@ export namespace AutoMovieHumanHandWindow {
    * the palmar normal of the skin there). `L` is the distal phalanx's length,
    * `W` the section's half width and `D` its palmar depth at the pad's middle.
    * It ends on the tip cap, which takes the pulp's height at its last rings
-   * (G2). f1's tip sections show the palmar depth rising over the distal
-   * phalanx (index 7.3 to 7.8 mm against the dorsal 3.8 to 2.0) while the
-   * dorsal falls, which the span law's distal knots already carry; the pulp is
-   * the extra a knot cannot, localised at the pad. The toes' pads take the same
-   * mass (`AutoMovieHumanFootToeSpan`, `AutoMovieHumanFootToeLines`).
+   * (G2). The toes' pads take the same mass (`AutoMovieHumanFootToeLines`).
    */
   export const PULP = HUMAN_HAND_WINDOW_PULP;
-
-  /**
-   * The hypothenar eminence: the long narrow mass along the fifth metacarpal on
-   * the ulnar side of the palm (Bridgman 1920, `docs/anatomy/hand.md`, Form),
-   * in the fifth metacarpal's frame. `L` is the fifth metacarpal's length
-   * (Reddy 2024: 0.797 of the third) and `W` and `D` the palm's half width; it
-   * is lower than the thenar's mass, and meets the palmar sector at the
-   * proximal palmar crease, a declared G1 seam.
-   */
-  export const HYPOTHENAR = HUMAN_HAND_WINDOW_HYPOTHENAR;
 
   /**
    * A mass's height over the skin under it, mm.

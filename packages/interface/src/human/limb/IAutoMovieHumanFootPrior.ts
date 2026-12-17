@@ -5,9 +5,6 @@
 export namespace IAutoMovieHumanFootPrior {
   /** One toe. */
   export interface IToe {
-    /** Chain name; `{side}` stands for the side. */
-    name: string;
-
     /** Tip `[a, u]`. Reference median, awaiting a published value. */
     tip: readonly [number, number];
 
@@ -34,16 +31,6 @@ export namespace IAutoMovieHumanFootPrior {
      * length. Convention.
      */
     joints: readonly number[];
-
-    /** Control points of a section. */
-    order: number;
-
-    /**
-     * Sections of the toe's chain: the count of the reference's bone-normal
-     * sections of this digit, 2 mm apart over its whole length. A toe keeps at
-     * least that many whatever its length; a shorter toe has them closer.
-     */
-    sections: number;
   }
 
   /** The prior. */
@@ -63,8 +50,7 @@ export namespace IAutoMovieHumanFootPrior {
     /**
      * Height of the ankle ring, the leg's start, per lateral malleolus height.
      *
-     * Fitted, with no published or measured basis. The leg
-     * (`AutoMovieHumanLegConstruction`) reads this ring as its lowest section.
+     * Fitted, with no published or measured basis.
      */
     ring: number;
 
@@ -85,22 +71,10 @@ export namespace IAutoMovieHumanFootPrior {
      */
     cascade: readonly number[];
 
-    /**
-     * Clefts between neighbouring toes, `[a, u]`, hallux side first. Reference
-     * median.
-     */
-    clefts: readonly (readonly [number, number])[];
-
     /** The toes, hallux first. */
     toes: readonly IToe[];
 
-    /**
-     * The malleoli as relief windows on the ankle's column, with prominence and
-     * radius in mm. Centre height is in lateral malleolus heights: the lateral
-     * one is 1 by definition, and the medial one stands higher (Gray).
-     * Convention, awaiting a relief fit on the references: the cuts read no
-     * isolated prominence on the borders' extremes beyond 1 to 4 mm.
-     */
+    /** The malleoli's centres on the ankle's column. */
     malleoli: IPriorMalleoli;
 
     /** Dorsal share of a toe's depth. Convention. */
@@ -109,45 +83,19 @@ export namespace IAutoMovieHumanFootPrior {
 
   /** The malleoli object of {@link IPrior}. */
   export interface IPriorMalleoli {
-    /**
-     * Lateral-malleolus relief window; its height defines the reference
-     * malleolus datum.
-     */
-    lateral: IPriorMalleoliLateral;
-    /** Medial-malleolus relief window, positioned above the lateral datum. */
-    medial: IPriorMalleoliMedial;
+    /** Lateral malleolus, whose height defines the datum. */
+    lateral: IPriorMalleolus;
+    /** Medial malleolus, which stands above the lateral one (Gray). */
+    medial: IPriorMalleolus;
   }
 
-  /** Medial-malleolus relief window. */
-  export interface IPriorMalleoliMedial {
+  /** One malleolus of {@link IPriorMalleoli}. */
+  export interface IPriorMalleolus {
     /**
      * Malleolus centre height divided by the lateral-malleolus height; the
      * lateral centre is 1 by definition.
      */
     height: number;
-    /**
-     * Malleolus outward relief prominence, millimetres; the retained prior
-     * treats this as a construction convention.
-     */
-    prominence: number;
-    /** Malleolus relief-window radius, millimetres. */
-    radius: number;
-  }
-
-  /** Lateral-malleolus relief window, which defines the height datum. */
-  export interface IPriorMalleoliLateral {
-    /**
-     * Malleolus centre height divided by the lateral-malleolus height; the
-     * lateral centre is 1 by definition.
-     */
-    height: number;
-    /**
-     * Malleolus outward relief prominence, millimetres; the retained prior
-     * treats this as a construction convention.
-     */
-    prominence: number;
-    /** Malleolus relief-window radius, millimetres. */
-    radius: number;
   }
 
   /** The expected object of {@link IPrior}. */

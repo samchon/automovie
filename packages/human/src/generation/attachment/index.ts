@@ -1,7 +1,5 @@
-export * from "./AutoMovieHumanArmRootArc";
 export * from "./AutoMovieHumanArmRootOval";
 export * from "./AutoMovieHumanBreastConnection";
-export * from "./AutoMovieHumanDigitJointRelief";
 export * from "./AutoMovieHumanDigitJoints";
 export * from "./AutoMovieHumanEventJoinRing";
 export * from "./AutoMovieHumanEventJoinVector";

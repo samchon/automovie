@@ -1,57 +1,23 @@
 import type {
-  IAutoMovieHumanBodyCalibration,
   IAutoMovieHumanFootBones,
   IAutoMovieHumanFootConstruction,
   IAutoMovieHumanFootFrame,
-  IAutoMovieHumanPair,
 } from "@automovie/interface";
 
-import { humanFootConstructionAdd } from "../../../internal/foot/foot-construction/humanFootConstructionAdd";
 import { humanFootConstructionBones } from "../../../internal/foot/foot-construction/humanFootConstructionBones";
 import { humanFootConstructionExpected } from "../../../internal/foot/foot-construction/humanFootConstructionExpected";
 import { humanFootConstructionOwns } from "../../../internal/foot/foot-construction/humanFootConstructionOwns";
-import type { IHumanRayPlates } from "../../../internal/limbs/nails/IHumanRayPlates";
 
 /**
- * Both feet generated from foot length, foot breadth and lateral malleolus
- * height by one construction in the left foot's frame and a declared
- * reflection ({@link AutoMovieHumanFootReflection}); each side takes its own
- * dimensions into the same construction.
+ * What the foot's construction owns, its anatomical centres before any skin,
+ * and the dimensions it assumes for a person whose feet are not measured.
  *
- * This module only composes the foot's pieces, each in its own file under
- * `./foot`:
- *
- * - {@link AutoMovieHumanFootBones}: the anatomical centres, before any skin,
- *   which {@link bones} hands to the skeleton.
- * - {@link AutoMovieHumanFootFan}: the body's section planes.
- * - `AutoMovieHumanFootGuide`: the five guides, each owning its junction's jet.
- * - {@link AutoMovieHumanFootBody}: each section from the dorsal arcs, the
- *   lateral border's plantar piece, the sole's contact and the medial arch.
- * - {@link AutoMovieHumanFootMalleolus}: the malleoli's relief windows.
- * - {@link AutoMovieHumanFootBodyChain}: the body's chain to the ankle ring.
- * - {@link AutoMovieHumanFootWebRing}: the ring the toes leave through the
- *   webs' surface (`AutoMovieHumanBodyWeb`, event `web: true`).
- * - {@link AutoMovieHumanFootToeSpan}, `AutoMovieHumanFootToeSection` and
- *   {@link AutoMovieHumanFootToeChain}: each toe on its line.
- *
- * The ankle centre stands at the origin here; the stance belongs to
- * `AutoMovieHumanLegConstruction.stand`.
+ * Both feet come from foot length, foot breadth and lateral malleolus height
+ * by one construction in the left foot's frame and a declared reflection
+ * ({@link AutoMovieHumanFootReflection}). The ankle centre stands at the
+ * origin here.
  */
 export namespace AutoMovieHumanFootConstruction {
-  /**
-   * Add the two feet with their own nail windows.
-   *
-   * @param nails Length and breadth shares determine each window. Index zero
-   *   is the hallux. Missing measurements use the plate conventions.
-   */
-  export function add(
-    calibration: IAutoMovieHumanBodyCalibration,
-    inputs: IAutoMovieHumanFootConstruction.IInputs,
-    nails?: Partial<IAutoMovieHumanPair<IHumanRayPlates>>,
-  ): IAutoMovieHumanBodyCalibration {
-    return humanFootConstructionAdd(calibration, inputs, nails);
-  }
-
   /**
    * Both sides' anatomical centres, in the frame the chains are built in.
    *

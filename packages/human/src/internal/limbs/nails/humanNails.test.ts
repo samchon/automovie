@@ -4,7 +4,6 @@ import type {
   AutoMovieVector3Tuple,
   IAutoMovieHumanConicLoft,
   IAutoMovieHumanNail,
-  IAutoMovieHumanNailPlate,
   IAutoMovieHumanSegmentFrame,
   IAutoMovieViewLoft,
 } from "@automovie/interface";
@@ -24,16 +23,12 @@ import { humanCalibratedSection } from "../../result/humanCalibratedSection";
 import type { IHumanDigitNailResult } from "./IHumanDigitNailResult";
 import type { IHumanDigitNailRow } from "./IHumanDigitNailRow";
 import type { IHumanDigitNailsParams } from "./IHumanDigitNailsParams";
-import type { IHumanNailFoldParams } from "./IHumanNailFoldParams";
-import type { IHumanNailPlateParams } from "./IHumanNailPlateParams";
 import type { IHumanNailSkinGrid } from "./IHumanNailSkinGrid";
 import type { IHumanNailSolverParams } from "./IHumanNailSolverParams";
 import type { IHumanResolvedDigitNailParams } from "./IHumanResolvedDigitNailParams";
 import { applyHumanNailBed } from "./applyHumanNailBed";
 import { buildHumanDigitNail } from "./buildHumanDigitNail";
 import { buildHumanNail } from "./buildHumanNail";
-import { humanNailFoldHeightWithParams } from "./humanNailFoldHeightWithParams";
-import { humanNailPlateSizeWithParams } from "./humanNailPlateSizeWithParams";
 import { humanNailSinkClosedForm } from "./humanNailSinkClosedForm";
 import { isUsableHumanNailSkinGrid } from "./isUsableHumanNailSkinGrid";
 import { prepareHumanNailSkinGrid } from "./prepareHumanNailSkinGrid";
@@ -185,117 +180,6 @@ describe("nail conic & C2 step primitives", () => {
     const eps: number = 1e-5;
     assert.ok(humanNailStep(eps) / eps < 1e-8);
     assert.ok((1 - humanNailStep(1 - eps)) / eps < 1e-8);
-  });
-});
-
-describe("humanNailFoldHeightWithParams and humanNailPlateSizeWithParams", () => {
-  test("fold height vanishes on plate and outside band, is symmetric in v, and fades past free edge", () => {
-    const size: IAutoMovieHumanNailPlate.ISize = {
-      length: 12,
-      width: 10,
-      sag: 1,
-      lift: 0.5,
-    };
-    const params: IHumanNailFoldParams = { bandMm: 2.0, heightShare: 0.05 };
-
-    // Inside plate footprint: zero.
-    assert.strictEqual(humanNailFoldHeightWithParams(size, 0.5, 0, params), 0);
-    assert.strictEqual(humanNailFoldHeightWithParams(size, 0, 1, params), 0);
-    // Outside band (d >= 2 mm): zero within floating-point tolerance.
-    assert.ok(
-      nclose(humanNailFoldHeightWithParams(size, -2 / 12, 0, params), 0, 1e-12),
-    );
-    assert.ok(
-      nclose(
-        humanNailFoldHeightWithParams(size, 0.5, 1 + 2 / 5, params),
-        0,
-        1e-12,
-      ),
-    );
-    // Peak at midpoint d = band / 2 = 1 mm behind root (u = -1/12, v = 0): exact heightShare * width.
-    const peakBehind: number = humanNailFoldHeightWithParams(
-      size,
-      -1 / 12,
-      0,
-      params,
-    );
-    assert.ok(nclose(peakBehind, params.heightShare * size.width, 1e-12));
-    // Symmetry in v and fade past free edge u > 1.
-    const leftSide: number = humanNailFoldHeightWithParams(
-      size,
-      0.5,
-      -1.2,
-      params,
-    );
-    const rightSide: number = humanNailFoldHeightWithParams(
-      size,
-      0.5,
-      1.2,
-      params,
-    );
-    assert.ok(nclose(leftSide, rightSide, 1e-12));
-    assert.ok(leftSide > 0);
-    const pastEdge: number = humanNailFoldHeightWithParams(
-      size,
-      1 + 1 / 12,
-      1.2,
-      params,
-    );
-    assert.ok(pastEdge > 0 && pastEdge < leftSide);
-    assert.strictEqual(
-      humanNailFoldHeightWithParams(size, 1 + 2 / 12, 1.2, params),
-      0,
-    );
-  });
-
-  test("plate size scales proportionally with injected shares and refuses invalid inputs", () => {
-    const params: IHumanNailPlateParams = {
-      lengthShare: 0.5,
-      widthShare: 0.75,
-      sagShare: 0.12,
-      liftShare: 0.04,
-    };
-    const size: IAutoMovieHumanNailPlate.ISize = humanNailPlateSizeWithParams(
-      {
-        origin: [0, 0, 0],
-        along: [1, 0, 0],
-        normal: [0, 1, 0],
-        phalanx: 20,
-        width: 16,
-      },
-      params,
-    );
-    assert.ok(nclose(size.length, 10, 1e-12));
-    assert.ok(nclose(size.width, 12, 1e-12));
-    assert.ok(nclose(size.sag, 1.44, 1e-12));
-    assert.ok(nclose(size.lift, 0.4, 1e-12));
-
-    assert.ok(
-      throwsError(
-        () =>
-          humanNailPlateSizeWithParams(
-            {
-              origin: [0, 0, 0],
-              along: [1, 0, 0],
-              normal: [0, 1, 0],
-              phalanx: 0,
-              width: 16,
-            },
-            params,
-          ),
-        "phalanx",
-      ),
-    );
-    assert.ok(
-      throwsError(
-        () =>
-          humanNailFoldHeightWithParams(size, 0.5, 1.1, {
-            bandMm: 0,
-            heightShare: 0.05,
-          }),
-        "bandMm",
-      ),
-    );
   });
 });
 

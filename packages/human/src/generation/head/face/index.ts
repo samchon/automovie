@@ -4,7 +4,6 @@ export * from "./AutoMovieHumanApertureSeam";
 export * from "./AutoMovieHumanApertureSpan";
 export * from "./AutoMovieHumanBodyApertures";
 export * from "./AutoMovieHumanFacePlan";
-export * from "./AutoMovieHumanFeatureLaws";
 export * from "./AutoMovieHumanFeatureNet";
 export * from "./AutoMovieHumanFeatureTemplate";
 export * from "./AutoMovieHumanFootHeads";

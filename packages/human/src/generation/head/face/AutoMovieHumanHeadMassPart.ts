@@ -1,7 +1,6 @@
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieHumanHeadLayout,
-  IAutoMovieHumanHeadMassPart,
   IAutoMovieViewPart,
 } from "@automovie/interface";
 
@@ -9,7 +8,6 @@ import { HUMAN_HEAD_MASS_PART_HEIGHT_DEPTH } from "../../../internal/head/head-m
 import { HUMAN_HEAD_MASS_PART_ORDER } from "../../../internal/head/head-mass-part/HUMAN_HEAD_MASS_PART_ORDER";
 import { HUMAN_HEAD_MASS_PART_SAMPLES } from "../../../internal/head/head-mass-part/HUMAN_HEAD_MASS_PART_SAMPLES";
 import { HUMAN_HEAD_MASS_PART_SPACING } from "../../../internal/head/head-mass-part/HUMAN_HEAD_MASS_PART_SPACING";
-import { humanHeadMassPartCervical } from "../../../internal/head/head-mass-part/humanHeadMassPartCervical";
 import { humanHeadMassPartFrontAt } from "../../../internal/head/head-mass-part/humanHeadMassPartFrontAt";
 import { humanHeadMassPartFrontRadiusAt } from "../../../internal/head/head-mass-part/humanHeadMassPartFrontRadiusAt";
 import { humanHeadMassPartHalfWidth } from "../../../internal/head/head-mass-part/humanHeadMassPartHalfWidth";
@@ -77,24 +75,6 @@ export namespace AutoMovieHumanHeadMassPart {
     bottom?: number,
   ): IAutoMovieViewPart {
     return humanHeadMassPartOf(plan, faceExponent, bottom);
-  }
-
-  /**
-   * Clinical C from Legan and Burstone 1980 pp745-746, Fig1 and Table1.
-   * Their constructed Gn' is Sn-Pg' intersected by the line from Me'
-   * making Sn-Gn'-C=100 degrees. C then stands Sn-Gn'/1.2 along that
-   * posterior line. The posterior branch and population means are explicit
-   * construction assumptions; neither contour Gn nor an individual neck
-   * tangent/curvature is supplied by the public inputs. This is a sagittal
-   * two-dimensional segment ratio, not a vertical-height projection.
-   *
-   * @param plan The landmark skeleton.
-   * @returns `[x, y]`, mm.
-   */
-  export function cervical(
-    plan: IAutoMovieHumanHeadLayout,
-  ): IAutoMovieHumanHeadMassPart.CervicalResult {
-    return humanHeadMassPartCervical(plan);
   }
 
   /**
