@@ -16,8 +16,6 @@ export const HANDGUN_UNITS: Readonly<
   triggerTravel: "m",
   gripDepth: "m",
   barrel: "m",
-  muzzleVelocity: "m/s",
-  lockTime: "s",
   ball: "m",
   mass: "kg",
 };

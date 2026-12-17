@@ -13,8 +13,6 @@ export const LONG_GUN_UNITS: Readonly<
   lengthOfPull: "m",
   travel: "m",
   sightHeight: "m",
-  muzzleVelocity: "m/s",
-  lockTime: "s",
   ball: "m",
   mass: "kg",
 };

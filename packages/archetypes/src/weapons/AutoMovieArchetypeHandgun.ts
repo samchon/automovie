@@ -11,7 +11,7 @@ import { HANDGUN_SIGHTS } from "../internal/stage-mechanisms/HANDGUN_SIGHTS";
 import { HANDGUN_UNITS } from "../internal/stage-mechanisms/HANDGUN_UNITS";
 import { createHandgunArchetype } from "../internal/stage-mechanisms/createHandgunArchetype";
 
-/** Public operations for Auto Movie Archetype Handgun. */
+/** Self-loading pistols, revolvers and flintlock pistols. */
 export namespace AutoMovieArchetypeHandgun {
   /**
    * A handgun as a film prop: a self-loading pistol, a slide over a frame with
@@ -31,8 +31,7 @@ export namespace AutoMovieArchetypeHandgun {
    * @param seed The seed that picks the model and the sights left free and
    *   draws every dimension left free inside its band; absent, the first model,
    *   the first sights and the middle of each band.
-   * @returns The admitted model or independent authored input findings.
-
+   * @returns The model, or every finding about the parameters.
    */
   export function create(
     params: AutoMovieArchetypeHandgun.IParams,
@@ -130,8 +129,6 @@ export namespace AutoMovieArchetypeHandgun {
    * - `triggerTravel`: the trigger's pull.
    * - `gripDepth`: the grip from front strap to backstrap.
    * - `barrel`: a revolver's or a flintlock pistol's barrel.
-   * - `muzzleVelocity`: the shot's speed leaving the muzzle, metres per second.
-   * - `lockTime`: seconds from the trigger's break to the discharge.
    * - `ball`: a flintlock pistol's ball's diameter, the calibre of the projectile
    *   it fires.
    * - `mass`: unloaded, kilograms.
@@ -145,8 +142,6 @@ export namespace AutoMovieArchetypeHandgun {
     | "triggerTravel"
     | "gripDepth"
     | "barrel"
-    | "muzzleVelocity"
-    | "lockTime"
     | "ball"
     | "mass";
 

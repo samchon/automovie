@@ -2,13 +2,8 @@ import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
 import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
 import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 import type { AutoMovieArchetypeLongGun } from "../../weapons/AutoMovieArchetypeLongGun";
-import { FIREARM_AR15 } from "../stage-mechanisms/FIREARM_AR15";
-import { FIREARM_BORROWED } from "../stage-mechanisms/FIREARM_BORROWED";
-import { FIREARM_FLINTLOCK_TIME } from "../stage-mechanisms/FIREARM_FLINTLOCK_TIME";
-import { FIREARM_M1903 } from "../stage-mechanisms/FIREARM_M1903";
 import { LONG_GUN_BEAD } from "./LONG_GUN_BEAD";
 import { LONG_GUN_CARBINE_SOURCE } from "./LONG_GUN_CARBINE_SOURCE";
-import { LONG_GUN_GRAZ_SOURCE } from "./LONG_GUN_GRAZ_SOURCE";
 import { LONG_GUN_LEVER_SOURCE } from "./LONG_GUN_LEVER_SOURCE";
 import { LONG_GUN_MODELS } from "./LONG_GUN_MODELS";
 import { LONG_GUN_PULLS } from "./LONG_GUN_PULLS";
@@ -58,19 +53,6 @@ export const LONG_GUN_BANDS: Readonly<
       "a 2.6 in sight plane above the bore, seen only in search results",
       true,
     ),
-    muzzleVelocity: AutoMovieArchetypeBand.of(
-      "m/s",
-      2970 * AutoMovieArchetypeUnits.FOOT,
-      2970 * AutoMovieArchetypeUnits.FOOT,
-      "FM 3-22.9, Rifle Marksmanship M16-/M4-Series Weapons (2008), Table 2-1, M4-series muzzle velocity 2,970 fps (https://archive.org/details/fm-3-22.9-rifle-marksmanship-m-16-m-4-series-weapons)",
-    ),
-    lockTime: AutoMovieArchetypeBand.of(
-      "s",
-      FIREARM_AR15,
-      FIREARM_AR15,
-      "an AR-15's standard hammer's 10 ms, Geissele's Hi-Speed National Match trigger instruction sheet, p. 2, the maker's figure, its method not stated",
-      true,
-    ),
   },
   shotgun: {
     length: AutoMovieArchetypeBand.metres(
@@ -88,14 +70,6 @@ export const LONG_GUN_BANDS: Readonly<
       13.87 * AutoMovieArchetypeUnits.INCH,
       `${LONG_GUN_SHOTGUN_SOURCE}: 13.87 in`,
     ),
-    muzzleVelocity: AutoMovieArchetypeBand.of(
-      "m/s",
-      1325 * AutoMovieArchetypeUnits.FOOT,
-      1325 * AutoMovieArchetypeUnits.FOOT,
-      "Federal Premium Buckshot P154, 2 3/4 in 00 buck, 1325 fps, its test barrel not stated (https://le.vistaoutdoor.com/ammunition/federal/buckshot/details.aspx?id=472)",
-      true,
-    ),
-    lockTime: FIREARM_BORROWED,
     travel: AutoMovieArchetypeBand.metres(
       0.08,
       0.1,
@@ -126,14 +100,6 @@ export const LONG_GUN_BANDS: Readonly<
       "borrowed from Griffiths, The Artillerist's Manual (1856), p. 1, \"the flintlock musket\" of 10 lb, a US musket's (https://www.gutenberg.org/ebooks/73341.txt.utf-8), because no record gives a Short Land's weight (searched: Museums Victoria, the London Museum, the Royal Armouries, the National Army Museum; records-firearms-flintlock.md)",
       true,
     ),
-    muzzleVelocity: AutoMovieArchetypeBand.of(
-      "m/s",
-      451,
-      494,
-      `borrowed from ${LONG_GUN_GRAZ_SOURCE}, because no measured velocity of a British service musket at its service charge was found (searched: Robins 1805, Griffiths 1856, Graz 1995; records-firearms-flintlock.md)`,
-      true,
-    ),
-    lockTime: FIREARM_FLINTLOCK_TIME,
     ball: AutoMovieArchetypeBand.metres(
       0.689 * AutoMovieArchetypeUnits.INCH,
       0.689 * AutoMovieArchetypeUnits.INCH,
@@ -155,13 +121,6 @@ export const LONG_GUN_BANDS: Readonly<
       true,
     ),
     sightHeight: LONG_GUN_BEAD,
-    lockTime: AutoMovieArchetypeBand.of(
-      "s",
-      FIREARM_M1903,
-      FIREARM_M1903,
-      "borrowed from the M1903's service firing pin's 5.7 ms (Garand, US Patent 1,780,521, https://patents.google.com/patent/US1780521A/en) because no measured Mauser 98 lock time was found (searched: records-firearms-locktime.md)",
-      true,
-    ),
   },
   leverAction: {
     length: AutoMovieArchetypeBand.metres(
@@ -186,13 +145,5 @@ export const LONG_GUN_BANDS: Readonly<
       7.5 * AutoMovieArchetypeUnits.POUND,
       LONG_GUN_LEVER_SOURCE,
     ),
-    muzzleVelocity: AutoMovieArchetypeBand.of(
-      "m/s",
-      2390 * AutoMovieArchetypeUnits.FOOT,
-      2390 * AutoMovieArchetypeUnits.FOOT,
-      "Winchester .30-30 Win 150 gr Power-Point, 2390 fps, its test barrel not stated (https://winchester.com/Products/Ammunition/Rifle/Power-Point)",
-      true,
-    ),
-    lockTime: FIREARM_BORROWED,
   },
 };

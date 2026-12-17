@@ -1,20 +1,3 @@
-import type { IHandgunActionsEstimates } from "./IHandgunActionsEstimates";
-
-/*
- * The revolver's and the flintlock pistol's bodies and mechanisms, the handgun
- * standing as `createHandgun` stands it: on the base of its grip at the origin,
- * its muzzle toward `+Z` and its backstrap at `z = 0`, its lock or loading gate
- * on the right, `-X`.
- *
- * A revolver's `hammer` is cocked back on its pivot at the frame's rear, and
- * its `cylinder` turns one chamber per full cock by following the hammer
- * (`follows`); the `gate` swings out on the right to load, and each chamber is
- * a socket on the cylinder's rear face that rides the cylinder. A flintlock
- * pistol is a stock and a barrel with the musket's lock
- * (`AutoMovieArchetypeFirearm.layFlintlock`). Every place no source gives is a
- * named estimate in `ESTIMATES`; the searches are recorded in the sources
- * record (records-firearms-revolver.md, records-firearms-flintlock.md).
- */
 /**
  * The places no source read gives, each an estimate:
  *
@@ -36,6 +19,9 @@ import type { IHandgunActionsEstimates } from "./IHandgunActionsEstimates";
  * - `door`: the loading gate's thickness, height and length, metres.
  * - `trigger`: the trigger's width, height and depth and its face below the
  *   grip's top, metres.
+ * - `slide`: a self-loading pistol's slide's height and its reach behind the
+ *   backstrap, and where the hand pinches it and the rear sight stands, ahead
+ *   of its rear end, metres.
  * - `sight`: the sights above the barrel's line, metres.
  *
  * Searched: Colt's and Ruger's manuals and spec sheets, Gun Tests, Smith &
@@ -43,7 +29,7 @@ import type { IHandgunActionsEstimates } from "./IHandgunActionsEstimates";
  * (records-firearms-revolver.md, records-firearms-flintlock.md); none gives
  * these.
  */
-export const HANDGUN_ACTIONS_ESTIMATES: Readonly<IHandgunActionsEstimates> = {
+export const HANDGUN_ACTIONS_ESTIMATES = {
   bore: 0.015,
   spur: 0.045,
   chamber: 0.012,
@@ -59,5 +45,6 @@ export const HANDGUN_ACTIONS_ESTIMATES: Readonly<IHandgunActionsEstimates> = {
   tip: 0.015,
   door: { thickness: 0.004, height: 0.012, length: 0.015 },
   trigger: { width: 0.008, height: 0.02, depth: 0.006, drop: 0.02 },
+  slide: { height: 0.028, behind: 0.02, pinch: 0.03, sight: 0.01 },
   sight: 0.0075,
-};
+} as const;
