@@ -5,7 +5,7 @@ import type {
   IAutoMovieMotionHumanSword,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanGrip } from "../../primitives/human/authoring/hand/AutoMovieMotionHumanGrip";
+import { AutoMovieMotionHumanGrip } from "../../primitives/human/authoring/custody/AutoMovieMotionHumanGrip";
 
 /** The held weapon's line from its grip to its point, and the edge beside it. */
 export function bladeAxis(

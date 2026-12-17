@@ -5,6 +5,8 @@ import type {
   IAutoMovieMotionHumanWeapon,
 } from "@automovie/interface";
 
+import { DEFENCE_READING } from "../../../../internal/striking-timing/DEFENCE_READING";
+
 /**
  * Declares blows, limbs that meet a blow, feints and the timing of a defence.
  *
@@ -88,6 +90,7 @@ export namespace AutoMovieMotionHumanWeapon {
           length: {
             type: "reaction",
             against,
+            reading: DEFENCE_READING,
             movement,
             ...(outcome === undefined ? {} : { outcome }),
           },

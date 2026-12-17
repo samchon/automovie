@@ -1,25 +1,20 @@
 import type {
   AutoMovieHumanSide,
-  IAutoMovieMotionFrameTarget,
   IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanEffectorGoal,
   IAutoMovieMotionHumanPhases,
+  IAutoMovieMotionHumanReachCourseStage,
   IAutoMovieMotionHumanStageProp,
-  IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanStep } from "../../primitives/human/authoring/foot/AutoMovieMotionHumanStep";
-import { AutoMovieMotionHumanGrip } from "../../primitives/human/authoring/hand/AutoMovieMotionHumanGrip";
+import { AutoMovieMotionHumanGrip } from "../../primitives/human/authoring/custody/AutoMovieMotionHumanGrip";
 import { AutoMovieMotionHumanTrunk } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanTrunk";
 import { AutoMovieMotionHumanReach } from "../../primitives/human/authoring/reach/AutoMovieMotionHumanReach";
 import { AutoMovieMotionHumanDominance } from "../../primitives/human/authoring/variation/AutoMovieMotionHumanDominance";
 import { performLayered } from "../layered-action/performLayered";
 import { readBladeCuts } from "../striking-blade/readBladeCuts";
-import {
-  STAGE_PROP_BEATS,
-  type IStagePropBeat,
-  type IStagePropKey,
-} from "./STAGE_PROP_BEATS";
+import { STAGE_PROP_BEATS, type IStagePropBeat } from "./STAGE_PROP_BEATS";
+import { mirrorCourse } from "./mirrorCourse";
 
 /** The beat's preparation, its pass through the places, its accent and return. */
 const SHARES = { prepare: 0.19, pass: 0.57, accent: 0.06, back: 0.18 } as const;
@@ -36,55 +31,25 @@ export function playStageProp(
   );
   const mark: string = p.mark ?? beat.mark;
   const whole: number = p.duration ?? beat.duration;
-  const shoulder: IAutoMovieMotionFrameTarget = {
-    type: "link",
-    link: `${side}UpperArm`,
-  };
-  const last: number = beat.keys.length - 1;
   function part(
     of: IAutoMovieMotionHumanPhases.Length,
     share: number,
   ): IAutoMovieMotionHumanPhases.Length {
     return { type: "part", of, share };
   }
-  function world(v: IAutoMovieVector3): IAutoMovieVector3 {
-    return side === "left" ? v : { ...v, x: -v.x };
+  /** A path stated out to the holding side, in the heading's own axes. */
+  function outward(
+    path: IAutoMovieMotionHumanReachCourseStage.IVector,
+  ): IAutoMovieMotionHumanReachCourseStage.IVector {
+    return side === "left" ? path : { ...path, x: mirrorCourse(path.x) };
   }
-  function goal({ grip, axis, roll }: IStagePropKey): IAutoMovieMotionHumanEffectorGoal {
-    const place: IAutoMovieVector3 = world(grip);
-    return {
-      effector: {
-        type: "held",
-        prop: p.prop,
-        axis: { from: "grip", to: mark },
-        along: 0,
-      },
-      target: {
-        type: "proportional",
-        of: { type: "root" },
-        axes: "heading",
-        x: { from: shoulder, shares: { upperArm: place.x, forearm: place.x } },
-        y: { from: shoulder, shares: { upperArm: place.y, forearm: place.y } },
-        z: { from: shoulder, shares: { upperArm: place.z, forearm: place.z } },
-        facing: { z: world(axis), y: world(roll) },
-      },
-      align: "frame",
-    };
-  }
-  const instants: readonly string[] = beat.keys.map((_, index) =>
-    index === last ? "stroke" : index === 0 ? "strokeStart" : `pass${index}`,
-  );
-  return performLayered<string>(context, {
+  return performLayered(context, {
     decisive: "stroke",
     interrupts: readBladeCuts("stroke"),
     timing: {
       phases: [
         { name: "prepare", length: part(whole, SHARES.prepare), event: false },
-        ...instants.slice(0, last).map((name) => ({
-          name,
-          length: part(part(whole, SHARES.pass), 1 / last),
-          event: name === "strokeStart",
-        })),
+        { name: "strokeStart", length: part(whole, SHARES.pass) },
         { name: "stroke", length: part(whole, SHARES.accent) },
         { name: "strokeEnd", length: part(whole, SHARES.back) },
       ],
@@ -114,24 +79,48 @@ export function playStageProp(
     limbs: [
       AutoMovieMotionHumanReach.arm({
         side,
-        stages: beat.keys.map((each, index) => ({
-          type: "goal",
-          goal:
-            index === last && p.at !== undefined
-              ? {
-                  effector: { type: "held", prop: p.prop, site: mark },
-                  target: {
-                    type: "world",
-                    transform: {
-                      position: p.at,
-                      rotation: { x: 0, y: 0, z: 0, w: 1 },
+        stages: [
+          {
+            type: "course",
+            effector: {
+              type: "held",
+              prop: p.prop,
+              axis: { from: "grip", to: mark },
+              along: 0,
+            },
+            of: { type: "link", link: `${side}UpperArm` },
+            axes: "heading",
+            unit: { shares: { upperArm: 1, forearm: 1 } },
+            place: outward(beat.grip),
+            forward: outward(beat.axis),
+            up: outward(beat.roll),
+            start: "strokeStart",
+            end: "stroke",
+          },
+          ...(p.at === undefined
+            ? []
+            : [
+                {
+                  type: "goal" as const,
+                  goal: {
+                    effector: {
+                      type: "held" as const,
+                      prop: p.prop,
+                      site: mark,
+                    },
+                    target: {
+                      type: "world" as const,
+                      transform: {
+                        position: p.at,
+                        rotation: { x: 0, y: 0, z: 0, w: 1 },
+                      },
                     },
                   },
-                }
-              : goal(each),
-          start: instants[index]!,
-          ...(index === last ? { end: "strokeEnd" } : {}),
-        })),
+                  start: "stroke",
+                  end: "strokeEnd",
+                },
+              ]),
+        ],
         start: "prepare",
         back: "end",
       }),

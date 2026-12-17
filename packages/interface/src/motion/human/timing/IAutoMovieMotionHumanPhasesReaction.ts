@@ -1,5 +1,6 @@
 import type { IAutoMovieMotionHumanDefenceOutcome } from "../templates/interaction/IAutoMovieMotionHumanDefenceOutcome";
 import type { IAutoMovieMotionHumanPhases } from "./IAutoMovieMotionHumanPhases";
+import type { IAutoMovieMotionHumanReading } from "./IAutoMovieMotionHumanReading";
 
 /**
  * The time a performer takes to read another placed action before answering it.
@@ -23,6 +24,12 @@ export interface IAutoMovieMotionHumanPhasesReaction {
 
   /** The event the answer must be in place by; its decisive event when absent. */
   event?: string;
+
+  /**
+   * How fast the performer reads the other action, as measured for this kind of
+   * answer; the discipline's reaction to a thing seen when absent.
+   */
+  reading?: IAutoMovieMotionHumanReading;
 
   /** How long the answering movement takes. */
   movement: IAutoMovieMotionHumanPhases.Length;

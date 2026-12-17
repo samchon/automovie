@@ -1,5 +1,6 @@
 export type * from "./IAutoMovieMotionHumanIntercept";
 export type * from "./IAutoMovieMotionHumanReach";
+export type * from "./IAutoMovieMotionHumanReachCourseStage";
 export type * from "./IAutoMovieMotionHumanReachForearmLevel";
 export type * from "./IAutoMovieMotionHumanReachGoalStage";
 export type * from "./IAutoMovieMotionHumanReachLevel";

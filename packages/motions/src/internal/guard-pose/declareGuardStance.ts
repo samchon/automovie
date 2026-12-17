@@ -3,29 +3,39 @@ import type {
   IAutoMovieMotionHumanBase,
   IAutoMovieMotionHumanGuard,
   IAutoMovieMotionHumanOperand,
+  IAutoMovieMotionHumanQuantity,
+  IAutoMovieMotionHumanVariation,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanBase } from "../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanPose } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanPose";
 import { AutoMovieMotionHumanTrunk } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanTrunk";
 import { actBySide } from "./actBySide";
+import { GUARD_STANCE_RANGES as RANGES } from "./GUARD_STANCE_RANGES";
 
 /**
- * The fighting stance of the IBA coaching manual, pp. 34 to 39: 1.2 shoulder
- * widths long with each foot on its hip's track, both knees flexed 32 degrees
- * within the coached 25 to 45, the body turned 30 degrees, the chin tucked about
- * 12, the lead toe 15 degrees toward the body's turn and the rear toe 45 out.
+ * The feet of the IBA coaching manual's stance, pp. 34 to 39, degrees: the lead
+ * toe toward the body's turn and the rear toe out.
  */
-const STANCE = {
-  length: 1.2,
-  knee: 32,
-  turn: 30,
-  tuck: 12,
-  leadToe: 15,
-  rearToe: 45,
-} as const;
+const TOES = { lead: 15, rear: 45 } as const;
 
-/** State the stance's footfalls, the chin's tuck and the body's turn. */
+/** Both knees' flexion in the stance. */
+const KNEE: IAutoMovieMotionHumanQuantity = {
+  type: "range",
+  range: RANGES.knee,
+};
+
+/** The body's turn behind a left lead, to the performer's right. */
+const TURN_RIGHT: IAutoMovieMotionHumanVariation.IRange = {
+  ...RANGES.turn,
+  novice: -RANGES.turn.novice,
+  elite: -RANGES.turn.elite,
+};
+
+/**
+ * State the stance's footfalls, each foot on its hip's track, the knees' bounce
+ * while it is held, the chin's tuck and the body's turn.
+ */
 export function declareGuardStance<Instant extends string>(
   props: IAutoMovieMotionHumanGuard.ITake<Instant>,
 ): readonly IAutoMovieMotionHumanOperand<Instant>[] {
@@ -44,7 +54,7 @@ export function declareGuardStance<Instant extends string>(
         time: Instant,
       ): IAutoMovieMotionHumanBase.IFootfall<Instant> {
         const leads: boolean = side === lead;
-        const toe: number = leads ? STANCE.leadToe : STANCE.rearToe;
+        const toe: number = leads ? TOES.lead : TOES.rear;
         return {
           side,
           leave,
@@ -59,9 +69,8 @@ export function declareGuardStance<Instant extends string>(
             ...(props.facing === undefined ? {} : { toward: props.facing }),
             x: { shares: { hipHalfWidth: side === "left" ? 1 : -1 } },
             z: {
-              shares: {
-                shoulderHalfWidth: leads ? STANCE.length : -STANCE.length,
-              },
+              shares: { shoulderHalfWidth: leads ? 1 : -1 },
+              factor: RANGES.length,
             },
             yaw: lead === "left" ? -toe : toe,
           },
@@ -75,9 +84,15 @@ export function declareGuardStance<Instant extends string>(
           step(lead, props.time, props.end),
         ],
         sink: [
-          { time: props.end, depth: { type: "knee", degrees: STANCE.knee } },
-          { time: props.holdEnd, depth: { type: "knee", degrees: STANCE.knee } },
+          { time: props.end, depth: { type: "knee", degrees: KNEE } },
+          { time: props.holdEnd, depth: { type: "knee", degrees: KNEE } },
         ],
+        bounce: {
+          start: props.end,
+          end: props.holdEnd,
+          share: { type: "range", range: RANGES.bounce },
+          rate: { type: "range", range: RANGES.rate },
+        },
       });
     }),
     AutoMovieMotionHumanPose.add({
@@ -85,7 +100,7 @@ export function declareGuardStance<Instant extends string>(
       end: props.holdEnd,
       rise: { start: props.start, end: props.end },
       fall: 0,
-      angles: { neck: [STANCE.tuck, 0, 0] },
+      angles: { neck: [RANGES.tuck, 0, 0] },
     }),
     bySide((lead) =>
       AutoMovieMotionHumanTrunk.turn({
@@ -95,7 +110,10 @@ export function declareGuardStance<Instant extends string>(
         fall: 0,
         by: {
           type: "yaw",
-          degrees: lead === "left" ? -STANCE.turn : STANCE.turn,
+          degrees: {
+            type: "range",
+            range: lead === "left" ? TURN_RIGHT : RANGES.turn,
+          },
         },
         righting: true,
       })),
