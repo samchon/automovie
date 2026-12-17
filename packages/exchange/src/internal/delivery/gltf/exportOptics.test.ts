@@ -38,6 +38,7 @@ const request: IAutoMovieExportScene = {
 const camera: string[] = ["scene", "studio", "camera", "hero"];
 const spot: string[] = ["scene", "studio", "light", "lamp"];
 const sun: string[] = ["scene", "studio", "light", "sun"];
+const bulb: string[] = ["scene", "studio", "light", "bulb"];
 const channels: IAutoMovieExportSource.IChannel[] = [
   { source: camera, path: "yfov", interpolation: "LINEAR", times: [0, 1] },
   { source: spot, path: "intensity", interpolation: "LINEAR", times: [0, 1] },
@@ -45,10 +46,15 @@ const channels: IAutoMovieExportSource.IChannel[] = [
   { source: spot, path: "coneAngle", interpolation: "LINEAR", times: [0, 1] },
   { source: spot, path: "range", interpolation: "LINEAR", times: [0, 1] },
   { source: sun, path: "intensity", interpolation: "LINEAR", times: [0, 1] },
+  { source: bulb, path: "intensity", interpolation: "LINEAR", times: [0, 1] },
+  { source: bulb, path: "range", interpolation: "LINEAR", times: [0, 1] },
 ];
 
 function sample(t: number): number[][] {
-  return [[(1 - t) * (Math.PI / 2) + t * (Math.PI / 3)], [4 + 4 * t], [1, t, 0.5], [0.4 + t * 0.4], [2 + 6 * t], [10 - 8 * t]];
+  return [
+    [(1 - t) * (Math.PI / 2) + t * (Math.PI / 3)], [4 + 4 * t], [1, t, 0.5], [0.4 + t * 0.4], [2 + 6 * t], [10 - 8 * t],
+    [30 + 30 * t], [1 + 2 * t],
+  ];
 }
 
 async function prepare(
@@ -67,6 +73,7 @@ async function prepare(
       { id: "sun", type: "directional", transform, intensity: 10, color: { r: 1, g: 1, b: 1, a: null, hex: null } },
       { id: "lamp", type: "spot", transform, intensity: 4, coneAngle: 30, range: 2,
         color: { r: 1, g: 0, b: 0.5, a: null, hex: null } },
+      { id: "bulb", type: "point", transform, intensity: 30, range: 4, color: { r: 1, g: 1, b: 1, a: null, hex: null } },
     ],
   };
   const admitted: ReturnType<typeof AutoMovieExport.admit> = AutoMovieExport.admit({
@@ -131,11 +138,12 @@ describe("glTF camera and photometric channels", (): void => {
       [prefix + "1/intensity", [4, 8]], [prefix + "1/color", [1, 0, 0.5, 1, 1, 0.5]],
       [prefix + "1/spot/outerConeAngle", [0.4, 0.8]], [prefix + "1/spot/innerConeAngle", [0.3, 0.6]],
       [prefix + "1/range", [2, 8]], [prefix + "0/intensity", [10, 2]],
+      [prefix + "2/intensity", [30, 60]], [prefix + "2/range", [1, 3]],
     ]);
-    // The scene has one camera, one directional sun and one spot lamp, so
-    // each type identifies the source object behind an address.
+    // The scene has one camera, one directional sun, one spot lamp and one
+    // point bulb, so each type identifies the source object behind an address.
     const owners: Map<string, string> = new Map([
-      ["/cameras/0", "perspective"], [prefix + "0", "directional"], [prefix + "1", "spot"],
+      ["/cameras/0", "perspective"], [prefix + "0", "directional"], [prefix + "1", "spot"], [prefix + "2", "point"],
     ]);
     const bound: Set<string> = new Set();
     for (const node of json.nodes ?? []) {
@@ -225,6 +233,8 @@ describe("glTF camera and photometric channels", (): void => {
     assert.deepEqual(lights[1]!.color, [1, 0.5, 0.5]);
     assert.equal(lights[1]!.spot.outerConeAngle, 0.4 + 0.2);
     assert.equal(lights[1]!.spot.innerConeAngle, (0.4 + 0.2) * 0.75);
+    assert.equal(lights[2]!.intensity, 45);
+    assert.equal(lights[2]!.range, 2);
     assert.ok(result.value.report.outcomes.some((row: IAutoMovieExportOutcome): boolean =>
       row.feature === "crop" && row.status === "unsupported"));
   });
@@ -247,6 +257,8 @@ describe("glTF camera and photometric channels", (): void => {
       ["loss", JSON.stringify(spot), "coneAngle"],
       ["loss", JSON.stringify(spot), "range"],
       ["loss", JSON.stringify(sun), "intensity"],
+      ["loss", JSON.stringify(bulb), "intensity"],
+      ["loss", JSON.stringify(bulb), "range"],
       ["loss", "required", "animation"],
     ]);
     const wrong: Awaited<ReturnType<typeof prepare>> = await prepare({}, read, [{ ...channels[3]!, source: sun }]);

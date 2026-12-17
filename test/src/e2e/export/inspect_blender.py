@@ -14,13 +14,38 @@ args = sys.argv[sys.argv.index("--") + 1:]
 timeline = len(args) > 1 and args[1] == "timeline"
 vehicle = len(args) > 1 and args[1] == "vehicle"
 rest = len(args) > 1 and args[1] == "rest"
-scene.render.fps_base = float(args[1]) if len(args) == 2 and not (timeline or vehicle or rest) else 1.0
+optical = len(args) > 1 and args[1] == "optics"
+scene.render.fps_base = float(args[1]) if len(args) == 2 and not (timeline or vehicle or rest or optical) else 1.0
 actions = set(bpy.data.actions)
 # Blender otherwise adds a hidden display icosphere for bones. Keep every file mesh in the probe.
 bpy.ops.import_scene.gltf(filepath=args[0], disable_bone_shape=True)
 objects = [obj for obj in bpy.data.objects if obj not in before and obj.type == "MESH"]
 readings = []
 optics = []
+if optical:
+    imported = [item for item in bpy.data.objects if item not in before]
+    viewer, = [item for item in imported if item.type == "CAMERA"]
+    lamps = {item.data.type: item for item in imported if item.type == "LIGHT"}
+    assert sorted(item.data.type for item in imported if item.type == "LIGHT") == ["POINT", "SPOT", "SUN"]
+    for seconds in args[2:]:
+        instant = float(seconds) * scene.render.fps
+        scene.frame_set(int(instant), subframe=instant % 1)
+        # Read the animated copies the depsgraph evaluated at this instant.
+        graph = bpy.context.evaluated_depsgraph_get()
+        lens = viewer.evaluated_get(graph).data
+        spot, sun, bulb = (lamps[kind].evaluated_get(graph).data for kind in ("SPOT", "SUN", "POINT"))
+        optics.append({
+            "fov": lens.angle_y,
+            "spot": {
+                "energy": spot.energy,
+                "color": list(spot.color),
+                "angle": spot.spot_size,
+                "blend": spot.spot_blend,
+                "range": spot.cutoff_distance if spot.use_custom_distance else None,
+            },
+            "sun": sun.energy,
+            "bulb": {"energy": bulb.energy, "range": bulb.cutoff_distance if bulb.use_custom_distance else None},
+        })
 if vehicle:
     readings = [[] for obj in objects]
     for frame in (0, 12, 24):

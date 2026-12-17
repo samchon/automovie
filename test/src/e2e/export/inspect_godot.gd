@@ -146,6 +146,20 @@ func _observe() -> void:
 				"metallicChannel": material.metallic_texture_channel,
 				"roughnessChannel": material.roughness_texture_channel,
 			})
+	if arguments.size() > 1 and arguments[1] == "optics":
+		var cameras := scene.find_children("*", "Camera3D", true, false)
+		var spots := scene.find_children("*", "SpotLight3D", true, false)
+		var suns := scene.find_children("*", "DirectionalLight3D", true, false)
+		var bulbs := scene.find_children("*", "OmniLight3D", true, false)
+		if cameras.size() != 1 or spots.size() != 1 or suns.size() != 1 or bulbs.size() != 1:
+			quit(1)
+			return
+		# The first reading is the static import before playback starts.
+		optics.append(_read_optics(cameras[0], spots[0], suns[0], bulbs[0]))
+		player.play("take")
+		for index in range(2, arguments.size()):
+			player.seek(arguments[index].to_float(), true)
+			optics.append(_read_optics(cameras[0], spots[0], suns[0], bulbs[0]))
 	if vehicle:
 		player.play("roll")
 		for seconds in [0.0, 0.5, 1.0]:
@@ -171,6 +185,23 @@ func _observe() -> void:
 	else:
 		scene.free()
 	quit()
+
+
+## Report the stored properties without colour or unit conversion.
+func _read_optics(camera: Camera3D, spot: SpotLight3D, sun: DirectionalLight3D, bulb: OmniLight3D) -> Dictionary:
+	var color := spot.light_color
+	return {
+		"fov": camera.fov,
+		"spot": {
+			"energy": spot.light_energy,
+			"color": [color.r, color.g, color.b],
+			"angle": spot.spot_angle,
+			"blend": spot.spot_angle_attenuation,
+			"range": spot.spot_range,
+		},
+		"sun": sun.light_energy,
+		"bulb": {"energy": bulb.light_energy, "range": bulb.omni_range},
+	}
 
 
 func _bake_positions(instance: MeshInstance3D) -> Array:

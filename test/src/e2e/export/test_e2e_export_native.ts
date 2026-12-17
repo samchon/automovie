@@ -9,10 +9,13 @@ import path from "node:path";
 import { promisify } from "node:util";
 
 import { createExportCard } from "./createExportCard";
+import { createExportOptics } from "./createExportOptics";
 import { createExportRig } from "./createExportRig";
 import { createExportTimeline } from "./createExportTimeline";
 import { createExportVehicle } from "./createExportVehicle";
 import { damageExportFiles } from "./damageExportFiles";
+import type { IExportOptics } from "./IExportOptics";
+import { verifyExportOptics } from "./verifyExportOptics";
 
 interface IValidator {
   validateBytes(bytes: Uint8Array, options: IValidationOptions): Promise<IValidation>;
@@ -65,8 +68,8 @@ interface IOptics {
   clip: [number, number];
 }
 
-interface IGodot<T> {
-  optics: IOptics[];
+interface IGodot<T, O = IOptics> {
+  optics: O[];
   version: string;
   editor: boolean;
   parsedMeshes: number;
@@ -124,6 +127,7 @@ export async function test_e2e_export_native(): Promise<void> {
   const validator: IValidator = createRequire(__filename)("gltf-validator");
   for (const format of ["gltf", "glb"] as const) {
     await inspectTimeline(format, blender, godot, validator);
+    await inspectOptics(format, blender, godot, validator);
     for (const kind of ["part", "skeleton", "eight", "turn", "rest", "expression", "vehicle"] as const)
       await inspectRig(format, kind, blender, godot, validator);
     const start: number = performance.now();
@@ -625,18 +629,82 @@ async function inspectTimeline(
 }
 
 /**
+ * Seek both importers through KHR_animation_pointer camera and light
+ * streams at their keys and interior instants, then trade two valid light
+ * intensity addresses that the format validator cannot tell apart.
+ */
+async function inspectOptics(
+  format: "gltf" | "glb",
+  blender: string,
+  godot: string,
+  validator: IValidator,
+): Promise<void> {
+  const start: number = performance.now();
+  const files: readonly IAutoMovieExportFile[] = await createExportOptics(format);
+  const elapsed: number = performance.now() - start;
+  const bytes: number = files.reduce((sum: number, file: IAutoMovieExportFile): number => sum + file.bytes.byteLength, 0);
+  const root: string = await mkdtemp(path.join(tmpdir(), "automovie-optics-"));
+  let directory: string = root;
+  try {
+    for (const file of files) {
+      assert.equal(path.basename(file.name), file.name);
+      await writeFile(path.join(root, file.name), file.bytes, { flag: "wx" });
+      console.log(file.name, file.bytes.length, createHash("sha256").update(file.bytes).digest("hex"));
+    }
+    await rename(root, root + "-moved");
+    directory = root + "-moved";
+    const main: string = path.join(directory, files[0]!.name);
+    async function validate(): Promise<void> {
+      const validation: IValidation = await validator.validateBytes(await readFile(main), {
+        uri: files[0]!.name, maxIssues: 0, writeTimestamp: false,
+        async externalResourceFunction(uri: string): Promise<Uint8Array> {
+          assert.ok(format === "gltf" && uri === "scene.bin", uri);
+          return readFile(path.join(directory, uri));
+        },
+      });
+      assert.equal(validation.issues.truncated, false);
+      assert.equal(validation.issues.numErrors + validation.issues.numWarnings, 0, JSON.stringify(validation));
+    }
+    await validate();
+    // Both keys and two interior instants, where a recipient that
+    // interpolates a converted property instead of the pointer value drifts.
+    const seconds: number[] = [0, 0.25, 0.5, 1];
+    const args: string[] = [main, "optics", ...seconds.map(String)];
+    const author: { optics: IExportOptics[] } = JSON.parse(await observe(blender, [
+      "--background", "--factory-startup", "--disable-autoexec", "--python-exit-code", "1",
+      "--python", path.join(__dirname, "inspect_blender.py"), "--", ...args,
+    ], directory));
+    const runtime: IGodot<never, IExportOptics> = await observeGodot<never, IExportOptics>(godot, directory, args, ["take"], 0);
+    const losses: Record<string, number | null> = {
+      ...verifyExportOptics("Blender", author.optics, seconds),
+      ...verifyExportOptics("Godot", runtime.optics, seconds),
+    };
+    console.log({ format, elapsed, bytes, losses });
+    for (const file of damageExportFiles(files, "pointer"))
+      await writeFile(path.join(directory, file.name), file.bytes);
+    await validate();
+    const damaged: IGodot<never, IExportOptics> = await observeGodot<never, IExportOptics>(godot, directory, args, ["take"], 0);
+    assert.throws((): void => {
+      verifyExportOptics("Godot", damaged.optics, seconds);
+    }, /Godot sun at 0 s/u);
+  } finally {
+    await rm(directory, { recursive: true });
+  }
+}
+
+/**
  * Godot 4.8 (6b1d9928d) Main::setup selects the project manager without a
  * project. Its editor hint makes initialize_gltf_module skip the runtime
  * mesh converter. Keep the imported files outside this probe's project.
  */
-async function observeGodot<T>(
+async function observeGodot<T, O = IOptics>(
   godot: string,
   directory: string,
   args: string[],
   animations: string[],
   meshes: number = 1,
-): Promise<IGodot<T>> {
-  const observation: IGodot<T> = JSON.parse(await observe(godot, [
+): Promise<IGodot<T, O>> {
+  const observation: IGodot<T, O> = JSON.parse(await observe(godot, [
     "--headless", "--path", __dirname, "--script", "res://inspect_godot.gd", "--", ...args,
   ], directory));
   const details: string = JSON.stringify({
