@@ -1,4 +1,4 @@
-import { AutoMovieCoreFilmTolerance, AutoMovieCoreVector3 } from "@automovie/core";
+import { AutoMovieCoreFilmTolerance, AutoMovieCorePhysics, AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
@@ -18,9 +18,9 @@ import type { IPartnerOverlap } from "./IPartnerOverlap";
 /**
  * Measure only the displayed arm at a scheduled sample.
  *
- * Both probe directions share a sphere test. The independent swept audit
- * needs clearance certificates between poses. This point query consumes only
- * probe depths, so it requests neither GJK distances nor per-probe room.
+ * Both probe directions share a sphere test. A positive gap can fail
+ * between two probes even when neither enters the other body. For that
+ * query only, measure the convex distance of each surviving shape pair.
  */
 export function preparePartnerOverlap(
   body: IAutoMovieMotionHumanBody,
@@ -30,6 +30,7 @@ export function preparePartnerOverlap(
   time: number,
   posture: IAutoMovieMotionHumanPosture,
   otherAt: (time: number) => IEnteringFrame,
+  clearance?: number,
 ) => IPartnerOverlap | undefined {
   type Part = IAutoMovieMotionHumanAuditTangleModel.IPart;
   type Depths = ReturnType<typeof prepareMotionHumanAuditProbes>;
@@ -64,6 +65,8 @@ export function preparePartnerOverlap(
   }
   const own: (ITarget | undefined)[] = parts.map(depths);
   const their: (ITarget | undefined)[] = partner.parts.map(depths);
+  type Distance = ReturnType<typeof AutoMovieCorePhysics.preparePhysicalShapePairDistance>;
+  let distances: Map<number, Distance[]> | undefined;
   // When the arm part cannot receive a deeper probe, only the remaining
   // partner targets need a pair test. Keep their original profile indices.
   const receivers: number[] = [];
@@ -73,6 +76,7 @@ export function preparePartnerOverlap(
     time: number,
     posture: IAutoMovieMotionHumanPosture,
     otherAt: (time: number) => IEnteringFrame,
+    clearance: number = 0,
   ): IPartnerOverlap | undefined => {
     const mine: IEnteringFrame = entering(place(bones(posture)));
     const other: IEnteringFrame = otherAt(time);
@@ -85,6 +89,29 @@ export function preparePartnerOverlap(
     let reverse: boolean = false;
     for (let i: number = 0; i < parts.length; ++i) {
       const a: Part = parts[i]!;
+      if (clearance > 0) {
+        for (let j = 0; j < partner.parts.length; ++j) {
+          const b: Part = partner.parts[j]!;
+          if (AutoMovieCoreVector3.distance(mine.centres[i]!, other.centres[j]!) >=
+              a.radius + b.radius + clearance - depth) continue;
+          const key: number = i * partner.parts.length + j;
+          let readers: Distance[] | undefined = distances?.get(key);
+          if (readers === undefined) {
+            readers = a.shapes.flatMap((first) => b.shapes.map((second) =>
+              AutoMovieCorePhysics.preparePhysicalShapePairDistance(first, second),
+            ));
+            (distances ??= new Map()).set(key, readers);
+          }
+          for (const distance of readers) {
+            const short: number = clearance - distance(mine.placed[i]!.pose, other.placed[j]!.pose);
+            if (!(short > depth)) continue;
+            depth = short;
+            performer = i;
+            partnerPart = j;
+          }
+        }
+        continue;
+      }
       const armTarget: ITarget | undefined = own[i];
       let target: Target | undefined;
       const both: boolean = armTarget !== undefined && armTarget.limit >= depth;

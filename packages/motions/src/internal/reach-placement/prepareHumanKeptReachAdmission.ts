@@ -23,6 +23,7 @@ export function prepareHumanKeptReachAdmission(
 ): (
   span: IAutoMovieMotionHumanArmPlanned.ISpan,
   read: (t: number) => IAutoMovieResult<IAutoMovieMotionHumanPosture, IAutoMovieMotionError, null>,
+  clearance?: number,
 ) => IAutoMovieResult<IPartnerOverlap[], IAutoMovieMotionError, null> {
   type Admission = ReturnType<typeof prepareHumanKeptReachAdmission>;
   type Read = Parameters<Admission>[1];
@@ -43,7 +44,7 @@ export function prepareHumanKeptReachAdmission(
     frames.set(time, frame);
     return frame;
   }
-  return (span: IAutoMovieMotionHumanArmPlanned.ISpan, read: Read): ReturnType<Admission> => {
+  return (span: IAutoMovieMotionHumanArmPlanned.ISpan, read: Read, clearance: number = 0): ReturnType<Admission> => {
     const times: readonly number[] = humanArmTrajectoryGrid(span);
     const warnings: IAutoMovieMotionError[] = [];
     const failures: IPartnerOverlap[] = [];
@@ -57,7 +58,7 @@ export function prepareHumanKeptReachAdmission(
       if (observed.warnings !== undefined) warnings.push(...observed.warnings);
       if (!observed.success) return { ...observed, warnings };
       const worst: IPartnerOverlap | undefined = overlap(
-        time, observed.value, station ? atStation : atProbe,
+        time, observed.value, station ? atStation : atProbe, clearance,
       );
       if (worst === undefined) return;
       if (worst.depth > AutoMovieCoreFilmTolerance.SELF) failures.push(worst);

@@ -196,6 +196,7 @@ export function prepareHumanKeptReach(
           const arm: IAutoMovieMotionHumanArmTrajectory.IPlayed = played(t);
           return { ...measured, value: write(measured.value, arm, arm.digits) };
         },
+        passing === undefined ? undefined : props.keep.clearance,
       );
       if (!admitted.success) return withContactWarnings(admitted, { warnings });
       if (admitted.warnings !== undefined) warnings.push(...admitted.warnings);
@@ -256,7 +257,7 @@ export function prepareHumanKeptReach(
             maximum: AutoMovieCoreFilmTolerance.SELF,
             unit: "m",
           },
-          reason: `the displayed arm overlaps the partner by ${(worst.depth * 1000).toFixed(1)} mm at ${worst.time.toFixed(3)} s (${worst.from} ${worst.pair.a} into ${worst.from === "partner" ? "performer" : "partner"} ${worst.pair.b})`,
+          reason: `the displayed arm ${passing !== undefined && (props.keep.clearance ?? 0) > 0 ? "falls short of the kept gap" : "overlaps the partner"} by ${(worst.depth * 1000).toFixed(1)} mm at ${worst.time.toFixed(3)} s (${worst.from} ${worst.pair.a} into ${worst.from === "partner" ? "performer" : "partner"} ${worst.pair.b})`,
           fix: "stage the body nearer the touched side or allow more room for the arm",
         }, context.offset + worst.time);
         return warnings.length === 0 ? failed : { ...failed, warnings };

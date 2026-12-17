@@ -1563,22 +1563,21 @@ describe("reach keep", () => {
    */
   const CLEARANCE: number = 0.05;
 
-  /*
-   * How much nearer the exact convex distance may read than the planner's
-   * probes, metres: the planner reads the arm by surface probes, so the exact
-   * distance between two probes may lie up to their sag nearer, under 5 mm on
-   * the arm's capsules.
-   */
-  const PROBE: number = 0.005;
-
-  test("An arm's `keep` holds its whole trajectory out of a kept partner: the planner lays the partner's segments on every goal it plans and keeps the arm the kept clearance out of them, past them by no more than the skin its trajectory admits (`AutoMovieCoreFilmTolerance.SELF`)", async () => {
+  // The ordinary reach now misses the original partner by just over 5 mm.
+  // Keep that arrangement and move the same body two skin widths closer
+  // for the penetration control. A diagonal shift exposes a probe gap.
+  test.each([[0, 0], [2, 0], [1, 1]])("An arm's keep maintains the displayed gap with the partner shifted by (%s, %s) skin widths", async (dx, dz) => {
     const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
     const stand = prepareStandPosture(body);
     const rest = stand({ x: 0, y: 0, z: 0 }, 0);
     const restPose = motionActionContext(body, {}, { posture: rest }).entry.pose;
     const shoulder = body.poseResolution.prepareBones(["rightUpperArm"])
       .map(restPose)[AutoMovieCoreBoneIndex.rightUpperArm]!.worldPosition;
-    const partner = stand({ x: shoulder.x - 0.3, y: 0, z: 0.3 }, 0);
+    const partner = stand({
+      x: shoulder.x - 0.3 + dx * AutoMovieCoreFilmTolerance.SELF,
+      y: 0,
+      z: 0.3 + dz * AutoMovieCoreFilmTolerance.SELF,
+    }, 0);
     const target: IAutoMovieMotionFrameTarget = {
       type: "world",
       transform: {
@@ -1651,8 +1650,9 @@ describe("reach keep", () => {
         clearance: CLEARANCE,
       },
     });
-    assert.ok(least(plain) < 0, "without keep the arm passes through the partner");
-    assert.ok(least(kept) >= CLEARANCE - AutoMovieCoreFilmTolerance.SELF - PROBE, "with keep the arm stays the clearance out of the partner, less the admitted skin");
+    if (dx === 0) assert.ok(least(plain) < AutoMovieCoreFilmTolerance.SELF, "without keep the gap is under one skin width");
+    else assert.ok(least(plain) < 0, "without keep the arm passes through the partner");
+    assert.ok(least(kept) >= CLEARANCE - AutoMovieCoreFilmTolerance.SELF, "with keep the arm stays the clearance out of the partner, less the admitted skin");
     const contact: number = phases.time("contact");
     const hand = prepareFrameRead(body, "right", "palm", "relaxed");
     const display = AutoMovieMotionHumanPosture.prepareDisplay(body);
