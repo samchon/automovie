@@ -10,6 +10,7 @@ export type * from "./IAutoMovieHumanBodySources";
 export type * from "./IAutoMovieHumanBranchEvent";
 export type * from "./IAutoMovieHumanBranchSplit";
 export type * from "./IAutoMovieHumanBreastConnection";
+export type * from "./IAutoMovieHumanConstruction";
 export type * from "./IAutoMovieHumanConstructionPath";
 export type * from "./IAutoMovieHumanDigitJointRelief";
 export type * from "./IAutoMovieHumanEventJoinRing";

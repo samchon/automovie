@@ -1,10 +1,9 @@
 import type { AutoMovieCoreConstruction } from "@automovie/core";
-import type { IAutoMovieHumanOralAnatomy } from "@automovie/interface";
+import type { IAutoMovieHumanConstruction, IAutoMovieHumanOralAnatomy } from "@automovie/interface";
 
 import type { IHumanConstructionProfile } from "../../construction-profile/IHumanConstructionProfile";
 import type { IHumanMasterLodMouthProfile } from "../../native-body/master-lod/IHumanMasterLodMouthProfile";
 import type { IHumanMouthConstructionParams } from "./IHumanMouthConstructionParams";
-import type { IHumanMouthPiece } from "./IHumanMouthPiece";
 import type { IHumanMouthPreparationOptions } from "./IHumanMouthPreparationOptions";
 import { humanMouthPartChord } from "./humanMouthPartChord";
 import { humanMouthParts } from "./humanMouthParts";
@@ -16,7 +15,7 @@ export function realizeHumanMouthPieces(
   oral: IHumanMouthConstructionParams,
   profile?: IHumanConstructionProfile,
   lod?: IHumanMasterLodMouthProfile,
-): IHumanMouthPiece[] {
+): IAutoMovieHumanConstruction.IPiece[] {
   const start: number = profile === undefined ? 0 : performance.now();
   const mouthRealizations:
     | Record<string, AutoMovieCoreConstruction.IRealizationProfile>
@@ -33,7 +32,7 @@ export function realizeHumanMouthPieces(
             mouthRealizations[name] = realizeProfile;
           },
         };
-  const pieces: IHumanMouthPiece[] = prepareHumanMouthParts(
+  const pieces: IAutoMovieHumanConstruction.IPiece[] = prepareHumanMouthParts(
     mouth,
     humanMouthParts(mouth, oral.partStepMm),
     lod?.chord ?? humanMouthPartChord(oral),

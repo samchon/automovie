@@ -7,6 +7,7 @@ import type { IAutoMovieViewPart } from "../../construction/chart/IAutoMovieView
 import type { IAutoMovieGeometryError } from "../../errors/IAutoMovieGeometryError";
 import type { IAutoMovieResult } from "../../errors/IAutoMovieResult";
 import type { IAutoMovieHumanBreastConnection } from "../construction/IAutoMovieHumanBreastConnection";
+import type { IAutoMovieHumanConstruction } from "../construction/IAutoMovieHumanConstruction";
 import type { IAutoMovieHumanConicLoft } from "../lofting/IAutoMovieHumanConicLoft";
 import type { IAutoMovieHumanF1NativeRoot } from "../construction/IAutoMovieHumanF1NativeRoot";
 import type { IAutoMovieHumanF1Placement } from "./IAutoMovieHumanF1Placement";
@@ -20,46 +21,14 @@ import type { IAutoMovieHumanMouthConstruction } from "../construction/IAutoMovi
  * supplies their runtime values.
  */
 export namespace IAutoMovieHumanF1 {
-  /** One generated surface piece. */
-  export interface IPiece {
-    /**
-     * `body` for the sewn skin, otherwise the piece's chain name, with
-     * `.mirror` for the reflected twin.
-     */
-    name: string;
-
-    /**
-     * Vertex positions, three per vertex, metres in the figure's frame (forward
-     * +X, up +Y, left +Z).
-     */
-    positions: number[];
-
-    /** Triangle indices, counter-clockwise seen from outside. */
-    indices: number[];
-
-    /**
-     * What the engine refused, one line each; empty when the piece was admitted
-     * whole.
-     */
-    diagnostics: string[];
-  }
+  /**
+   * One piece in the figure's +X forward, +Y up, +Z left frame.
+   * The sewn skin uses body. Reflected chains carry the .mirror suffix.
+   */
+  export type IPiece = IAutoMovieHumanConstruction.IPiece;
 
   /** One authored family in the figure. */
-  export interface IMember {
-    /** The authored definition. */
-    family: IAutoMovieHumanConicLoft.IFamily;
-
-    /** Present a second time as its twin across the median plane `z = 0`. */
-    mirrored: boolean;
-
-    /**
-     * How far a loose family is carried before its first knot and past its
-     * last, mm. There its fields continue as the straight end tangents of their
-     * natural cubics, so a digit reaches into the hand or the foot. The overlap
-     * is not a join. Absent, no reach.
-     */
-    reach?: [number, number];
-  }
+  export type IMember = IAutoMovieHumanConstruction.IMember;
 
   /** One digit sewn to its limb. */
   export interface IDigit {

@@ -4,6 +4,7 @@ import { describe, test } from "vitest";
 import type {
   IAutoMovieConstructionNode,
   IAutoMovieConstructionRealization,
+  IAutoMovieHumanConstruction,
   IAutoMovieHumanMouthConstruction,
   IAutoMovieHumanOralAnatomy,
   IAutoMovieHumanToothPlacement,
@@ -15,7 +16,6 @@ import { AutoMovieHumanRootMerge } from "../../../generation/anatomy/AutoMovieHu
 import { createSyntheticHumanConstructionParams } from "../../test/skin-rig/createSyntheticHumanConstructionParams";
 import { humanMouthCreate } from "../mouth/humanMouthCreate";
 import type { IHumanMouthConstructionParams } from "./IHumanMouthConstructionParams";
-import type { IHumanMouthPiece } from "./IHumanMouthPiece";
 import type { IHumanMouthPreparationOptions } from "./IHumanMouthPreparationOptions";
 import { humanMouthParts } from "./humanMouthParts";
 import { prepareHumanMouthParts } from "./prepareHumanMouthParts";
@@ -74,10 +74,10 @@ describe("prepareHumanMouthParts LOD options", (): void => {
         prepareHumanMouthParts(mouth, [], invalid);
       }, /mouth chord/);
     }
-    const expected: IHumanMouthPiece = prepareHumanMouthParts(
+    const expected: IAutoMovieHumanConstruction.IPiece = prepareHumanMouthParts(
       mouth, humanMouthParts(mouth, step, "tongue"), chord,
     ).tongue();
-    const actual: IHumanMouthPiece = prepareHumanMouthParts(
+    const actual: IAutoMovieHumanConstruction.IPiece = prepareHumanMouthParts(
       mouth, humanMouthParts(mouth, step), chord,
     ).tongue();
     assert.deepEqual(expected.diagnostics, []);
@@ -121,18 +121,18 @@ describe("prepareHumanMouthParts LOD options", (): void => {
       },
     };
 
-    const reference: IHumanMouthPiece[] = prepareHumanMouthParts(
+    const reference: IAutoMovieHumanConstruction.IPiece[] = prepareHumanMouthParts(
       mouth,
       parts,
       0.0002,
     ).assemble();
-    const lodA: IHumanMouthPiece[] = prepareHumanMouthParts(
+    const lodA: IAutoMovieHumanConstruction.IPiece[] = prepareHumanMouthParts(
       mouth,
       parts,
       0.0002,
       lodOptions,
     ).assemble();
-    const lodB: IHumanMouthPiece[] = prepareHumanMouthParts(
+    const lodB: IAutoMovieHumanConstruction.IPiece[] = prepareHumanMouthParts(
       mouth,
       parts,
       0.0002,
@@ -140,8 +140,8 @@ describe("prepareHumanMouthParts LOD options", (): void => {
     ).assemble();
 
     assert.deepEqual(
-      lodA.map((p: IHumanMouthPiece): string => p.name),
-      reference.map((p: IHumanMouthPiece): string => p.name),
+      lodA.map((p: IAutoMovieHumanConstruction.IPiece): string => p.name),
+      reference.map((p: IAutoMovieHumanConstruction.IPiece): string => p.name),
     );
     for (let i: number = 0; i < lodA.length; ++i) {
       assert.deepEqual(lodA[i]!.diagnostics, []);
@@ -183,7 +183,7 @@ describe("prepareHumanMouthParts LOD options", (): void => {
         phases: 40,
       },
     };
-    const baseline: IHumanMouthPiece[] = prepareHumanMouthParts(
+    const baseline: IAutoMovieHumanConstruction.IPiece[] = prepareHumanMouthParts(
       mouth,
       parts,
       0.0002,
@@ -193,7 +193,7 @@ describe("prepareHumanMouthParts LOD options", (): void => {
       string,
       AutoMovieCoreConstruction.IRealizationProfile
     > = {};
-    const profiled: IHumanMouthPiece[] = prepareHumanMouthParts(
+    const profiled: IAutoMovieHumanConstruction.IPiece[] = prepareHumanMouthParts(
       mouth,
       parts,
       0.0002,
@@ -281,14 +281,14 @@ describe("prepareHumanMouthParts LOD options", (): void => {
           realizationCalls.push(name);
         },
       });
-    const upperFirst: [IHumanMouthPiece, IHumanMouthPiece] =
+    const upperFirst: [IAutoMovieHumanConstruction.IPiece, IAutoMovieHumanConstruction.IPiece] =
       memoAssembly.arch("upper");
     assert.ok(
       upperGumAxisAtCalls > 0,
       "first arch('upper') must sample gum axis during preparation and realization",
     );
     const axisCallsAfterFirstUpper: number = upperGumAxisAtCalls;
-    const upperSecond: [IHumanMouthPiece, IHumanMouthPiece] =
+    const upperSecond: [IAutoMovieHumanConstruction.IPiece, IAutoMovieHumanConstruction.IPiece] =
       memoAssembly.arch("upper");
     assert.strictEqual(upperSecond, upperFirst);
     assert.strictEqual(
@@ -298,7 +298,7 @@ describe("prepareHumanMouthParts LOD options", (): void => {
     );
     assert.deepStrictEqual(realizationCalls, ["mouth.arch.upper"]);
 
-    const assembledFirst: IHumanMouthPiece[] = memoAssembly.assemble();
+    const assembledFirst: IAutoMovieHumanConstruction.IPiece[] = memoAssembly.assemble();
     assert.strictEqual(
       upperGumAxisAtCalls,
       axisCallsAfterFirstUpper,
@@ -309,7 +309,7 @@ describe("prepareHumanMouthParts LOD options", (): void => {
       "mouth.arch.lower",
       "mouth.tongue",
     ]);
-    const assembledSecond: IHumanMouthPiece[] = memoAssembly.assemble();
+    const assembledSecond: IAutoMovieHumanConstruction.IPiece[] = memoAssembly.assemble();
     assert.strictEqual(assembledSecond, assembledFirst);
     assert.strictEqual(
       realizationCalls.length,
@@ -349,7 +349,7 @@ describe("prepareHumanMouthParts LOD options", (): void => {
       prepareHumanMouthParts(mouth, parts, 0.0002, lodOptions);
 
     for (const jaw of ["upper", "lower"] as const) {
-      const [enamel, gum]: [IHumanMouthPiece, IHumanMouthPiece] =
+      const [enamel, gum]: [IAutoMovieHumanConstruction.IPiece, IAutoMovieHumanConstruction.IPiece] =
         assembly.arch(jaw);
       assert.deepEqual(enamel.diagnostics, [], `${jaw} enamel diagnostics`);
       assert.deepEqual(gum.diagnostics, [], `${jaw} gum diagnostics`);

@@ -1,7 +1,7 @@
 import { AutoMovieCoreConstruction } from "@automovie/core";
 import type {
   IAutoMovieConstructionRealization,
-  IAutoMovieHumanF1,
+  IAutoMovieHumanConstruction,
   IAutoMovieViewPart,
 } from "@automovie/interface";
 
@@ -17,7 +17,7 @@ export function realizeHumanEyeGlobe(
   chord: number,
   profile?: IHumanConstructionProfile,
   grid?: ReadonlyMap<string, IAutoMovieConstructionRealization.IFaceGrid>,
-): IAutoMovieHumanF1.IPiece {
+): IAutoMovieHumanConstruction.IPiece {
   // The mirrored globe shares the positive one's gaze and profile, seated
   // across the median plane: construct and realize only the positive globe
   // once and reflect the mesh rather than building or realizing the mirror
@@ -53,7 +53,7 @@ export function realizeHumanEyeGlobe(
         ...(eyeRealization === undefined ? {} : { profile: eyeRealization }),
       },
     );
-  const piece: IAutoMovieHumanF1.IPiece = {
+  const piece: IAutoMovieHumanConstruction.IPiece = {
     name: positive.name,
     positions: Array.from(eye.mesh.positions),
     indices: Array.from(eye.mesh.indices),

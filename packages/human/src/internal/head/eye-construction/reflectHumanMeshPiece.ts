@@ -1,4 +1,4 @@
-import type { IAutoMovieHumanF1 } from "@automovie/interface";
+import type { IAutoMovieHumanConstruction } from "@automovie/interface";
 
 /**
  * Reflect a realized mesh piece across the median plane `z = 0`, the exact
@@ -22,9 +22,9 @@ import type { IAutoMovieHumanF1 } from "@automovie/interface";
  * @param name The twin piece's chain name.
  */
 export function reflectHumanMeshPiece(
-  piece: IAutoMovieHumanF1.IPiece,
+  piece: IAutoMovieHumanConstruction.IPiece,
   name: string,
-): IAutoMovieHumanF1.IPiece {
+): IAutoMovieHumanConstruction.IPiece {
   const positions: number[] = new Array<number>(piece.positions.length);
   for (let v: number = 0; v < piece.positions.length; v += 3) {
     positions[v] = piece.positions[v]!;

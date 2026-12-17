@@ -5,7 +5,7 @@ import {
 import type {
   IAutoMovieConstructionCurve,
   IAutoMovieGeometryError,
-  IAutoMovieHumanF1,
+  IAutoMovieHumanConstruction,
   IAutoMovieMark,
   IAutoMovieResult,
   IAutoMovieViewLoft,
@@ -29,7 +29,7 @@ export namespace AutoMovieHumanCaptureCurves {
     /*
      * The person's authored families and their mirroring.
      */
-    members: readonly IAutoMovieHumanF1.IMember[];
+    members: readonly IAutoMovieHumanConstruction.IMember[];
   }
 
   /*

@@ -13,6 +13,7 @@ import type {
   IAutoMovieCaptureInstant,
   IAutoMovieConstructionRealization,
   IAutoMovieHelperPose,
+  IAutoMovieHumanConstruction,
   IAutoMovieHumanMouthConstruction,
   IAutoMovieHumanPreparedSkin,
   IAutoMovieHumanPreparedSkinMouthPart,
@@ -59,7 +60,6 @@ import { HUMAN_MOUTH_PRIOR_MUCOSA } from "../mouth-prior/HUMAN_MOUTH_PRIOR_MUCOS
 import { humanTonguePosePrepare } from "../tongue-pose/humanTonguePosePrepare";
 import type { IHumanMouthConstructionParams } from "./IHumanMouthConstructionParams";
 import type { IHumanMouthPlacement } from "./IHumanMouthPlacement";
-import type { IHumanMouthPiece } from "./IHumanMouthPiece";
 import { cutHumanMouth } from "./cutHumanMouth";
 import { humanMouthLingualCurve } from "./humanMouthLingualCurve";
 import { humanMouthParts } from "./humanMouthParts";
@@ -479,10 +479,10 @@ describe("cutHumanMouth", (): void => {
   );
 
   test.each(["upper", "lower"] as const)("the %s arch joins enamel to gingiva", (jaw: "upper" | "lower"): void => {
-    const [enamel, gum]: [IHumanMouthPiece, IHumanMouthPiece] = assembly.arch(jaw);
+    const [enamel, gum]: [IAutoMovieHumanConstruction.IPiece, IAutoMovieHumanConstruction.IPiece] = assembly.arch(jaw);
     assert.deepEqual(gum.diagnostics, [], jaw);
-    function boundary(piece: IHumanMouthPiece, reverse: boolean): Set<string> {
-      const { positions, indices }: IHumanMouthPiece = piece;
+    function boundary(piece: IAutoMovieHumanConstruction.IPiece, reverse: boolean): Set<string> {
+      const { positions, indices }: IAutoMovieHumanConstruction.IPiece = piece;
       const count: number = positions.length / 3;
       const open: Set<number> = new Set();
       for (let t: number = 0; t < indices.length; t += 3)
@@ -524,8 +524,8 @@ describe("cutHumanMouth", (): void => {
   });
 
   test("the oral assembly realizes all five surfaces without rejected seams", (): void => {
-    const pieces: IHumanMouthPiece[] = assembly.assemble();
-    assert.deepEqual(pieces.map((piece: IHumanMouthPiece): string => piece.name), [
+    const pieces: IAutoMovieHumanConstruction.IPiece[] = assembly.assemble();
+    assert.deepEqual(pieces.map((piece: IAutoMovieHumanConstruction.IPiece): string => piece.name), [
       "mouth.teeth.upper", "mouth.teeth.lower", "mouth.gum.upper", "mouth.gum.lower", "mouth.tongue",
     ]);
     for (const piece of pieces) {

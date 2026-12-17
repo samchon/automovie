@@ -1,6 +1,6 @@
 import type {
   IAutoMovieConstructionRealization,
-  IAutoMovieHumanF1,
+  IAutoMovieHumanConstruction,
 } from "@automovie/interface";
 
 import type { IHumanConstructionProfile } from "../../construction-profile/IHumanConstructionProfile";
@@ -26,7 +26,7 @@ export function realizeHumanEyePieces(
   chord: number = 0.001,
   profile?: IHumanConstructionProfile,
   grid?: ReadonlyMap<string, IAutoMovieConstructionRealization.IFaceGrid>,
-): IAutoMovieHumanF1.IPiece[] {
+): IAutoMovieHumanConstruction.IPiece[] {
   const published: Set<string> = new Set<string>(
     faces.map(({ name }: { readonly name: string }): string => name),
   );
@@ -36,9 +36,9 @@ export function realizeHumanEyePieces(
   );
   if (admitted.length === 0) return [];
   const start: number = profile === undefined ? 0 : performance.now();
-  const piece: IAutoMovieHumanF1.IPiece =
+  const piece: IAutoMovieHumanConstruction.IPiece =
     realizeHumanEyeGlobe(placed, params, chord, profile, grid);
-  const pieces: IAutoMovieHumanF1.IPiece[] = [];
+  const pieces: IAutoMovieHumanConstruction.IPiece[] = [];
   if (admitted.includes("eye.pocket")) pieces.push(piece);
   if (admitted.includes("eye.pocket.mirror"))
     pieces.push(reflectHumanMeshPiece(piece, "eye.globe.mirror"));

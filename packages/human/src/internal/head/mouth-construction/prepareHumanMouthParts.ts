@@ -4,6 +4,7 @@ import type {
   IAutoMovieConstructionNode,
   IAutoMovieConstructionRealization,
   IAutoMovieConstructionSeed,
+  IAutoMovieHumanConstruction,
   IAutoMovieHumanOralAnatomy,
   IAutoMovieHumanToothPlacement,
   IAutoMovieLoftSectionFrame,
@@ -13,7 +14,6 @@ import type {
 import { AutoMovieHumanRootMerge } from "../../../generation/anatomy/AutoMovieHumanRootMerge";
 import { HUMAN_MOUTH_PRIOR_GINGIVA } from "../mouth-prior/HUMAN_MOUTH_PRIOR_GINGIVA";
 import type { IHumanMouthAssembly } from "./IHumanMouthAssembly";
-import type { IHumanMouthPiece } from "./IHumanMouthPiece";
 import type { IHumanMouthPreparationOptions } from "./IHumanMouthPreparationOptions";
 
 /**
@@ -75,8 +75,8 @@ export function prepareHumanMouthParts(
       options.onRealizeProfile(name, realizationProfile);
     return result;
   }
-  const arches: Partial<Record<"upper" | "lower", [IHumanMouthPiece, IHumanMouthPiece]>> = {};
-  function arch(jaw: "upper" | "lower"): [IHumanMouthPiece, IHumanMouthPiece] {
+  const arches: Partial<Record<"upper" | "lower", [IAutoMovieHumanConstruction.IPiece, IAutoMovieHumanConstruction.IPiece]>> = {};
+  function arch(jaw: "upper" | "lower"): [IAutoMovieHumanConstruction.IPiece, IAutoMovieHumanConstruction.IPiece] {
     if (arches[jaw]) return arches[jaw];
     const hostFace: string = `mouth.gum.${jaw}`;
     const jawSources: Map<string, IAutoMovieViewPart> = new Map<
@@ -118,13 +118,13 @@ export function prepareHumanMouthParts(
     }
     const { mesh, diagnostics }: IAutoMovieConstructionRealization.IRealization =
       realize(`mouth.arch.${jaw}`, host, jawSources);
-    const enamel: IHumanMouthPiece = {
+    const enamel: IAutoMovieHumanConstruction.IPiece = {
       name: `mouth.teeth.${jaw}`,
       positions: [],
       indices: [],
       diagnostics: [],
     };
-    const gum: IHumanMouthPiece = {
+    const gum: IAutoMovieHumanConstruction.IPiece = {
       name: hostFace,
       positions: [],
       indices: [],
@@ -152,7 +152,7 @@ export function prepareHumanMouthParts(
         crown[meshCoords[3 * v1]!]! +
         crown[meshCoords[3 * v2]!]!;
       const isEnamel: boolean = count >= 2;
-      const piece: IHumanMouthPiece = isEnamel ? enamel : gum;
+      const piece: IAutoMovieHumanConstruction.IPiece = isEnamel ? enamel : gum;
       const remap: Int32Array = isEnamel ? enamelRemap : gumRemap;
       for (let k: number = i; k < i + 3; ++k) {
         const v: number = meshIndices[k]!;
@@ -173,17 +173,17 @@ export function prepareHumanMouthParts(
     arches[jaw] = [enamel, gum];
     return arches[jaw];
   }
-  let pieces: IHumanMouthPiece[] | undefined;
-  function assemble(): IHumanMouthPiece[] {
+  let pieces: IAutoMovieHumanConstruction.IPiece[] | undefined;
+  function assemble(): IAutoMovieHumanConstruction.IPiece[] {
     if (pieces) return pieces;
-    const [top, maxilla]: [IHumanMouthPiece, IHumanMouthPiece] = arch("upper");
-    const [bottom, mandible]: [IHumanMouthPiece, IHumanMouthPiece] = arch(
+    const [top, maxilla]: [IAutoMovieHumanConstruction.IPiece, IAutoMovieHumanConstruction.IPiece] = arch("upper");
+    const [bottom, mandible]: [IAutoMovieHumanConstruction.IPiece, IAutoMovieHumanConstruction.IPiece] = arch(
       "lower",
     );
     pieces = [top, bottom, maxilla, mandible, realizeTongue()];
     return pieces;
   }
-  function realizeTongue(): IHumanMouthPiece {
+  function realizeTongue(): IAutoMovieHumanConstruction.IPiece {
     const name: string = "mouth.tongue";
     const tongueSources: Map<string, IAutoMovieViewPart> = new Map<
       string,

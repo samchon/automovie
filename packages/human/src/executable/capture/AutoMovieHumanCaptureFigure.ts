@@ -1,6 +1,6 @@
 import type {
   IAutoMovieGeometryError,
-  IAutoMovieHumanF1,
+  IAutoMovieHumanConstruction,
   IAutoMovieMark,
   IAutoMovieResult,
 } from "@automovie/interface";
@@ -85,7 +85,7 @@ export namespace AutoMovieHumanCaptureFigure {
       },
     );
     const geometries: THREE.BufferGeometry[] = [];
-    const pieces: IAutoMovieHumanF1.IPiece[] = offered.create();
+    const pieces: IAutoMovieHumanConstruction.IPiece[] = offered.create();
     for (const piece of pieces) {
       if (piece.indices.length === 0) continue;
       const geometry: THREE.BufferGeometry = new THREE.BufferGeometry();

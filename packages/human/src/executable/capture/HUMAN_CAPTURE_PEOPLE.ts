@@ -1,4 +1,4 @@
-import type { IAutoMovieHumanF1 } from "@automovie/interface";
+import type { IAutoMovieHumanConstruction } from "@automovie/interface";
 
 import { AutoMovieHumanEmptyProbes } from "../../generation/anatomy/AutoMovieHumanEmptyProbes";
 import { AutoMovieHumanF1 } from "../../internal/native-body/f1/AutoMovieHumanF1";
@@ -25,7 +25,7 @@ export const HUMAN_CAPTURE_PEOPLE: Readonly<
     assembly: HUMAN_F1_ASSEMBLY_PROVIDER,
     masterLod: AutoMovieHumanF1.masterLod,
     members: AutoMovieHumanF1.FAMILIES,
-    create: (): IAutoMovieHumanF1.IPiece[] => AutoMovieHumanF1.create(),
+    create: (): IAutoMovieHumanConstruction.IPiece[] => AutoMovieHumanF1.create(),
     poses: [
       "reference",
       "conic-inputs",
@@ -62,13 +62,13 @@ interface IHumanCapturePeopleEntry {
   /*
    * The authored families the surface is lofted from, with their mirroring.
    */
-  readonly members: readonly IAutoMovieHumanF1.IMember[];
+  readonly members: readonly IAutoMovieHumanConstruction.IMember[];
 
   /*
    * Generate the surface pieces, metres in the figure's frame (forward +X,
    * up +Y, left +Z).
    */
-  readonly create: () => IAutoMovieHumanF1.IPiece[];
+  readonly create: () => IAutoMovieHumanConstruction.IPiece[];
 
   /*
    * The poses the person can be drawn in, the canonical one first.
