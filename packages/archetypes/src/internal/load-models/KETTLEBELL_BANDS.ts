@@ -1,5 +1,6 @@
+import type { IAutoMovieModelBand } from "@automovie/interface";
+
 import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
-import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 import type { AutoMovieArchetypeKettlebell } from "../../gym/AutoMovieArchetypeKettlebell";
 import { KETTLEBELL_BELL } from "./KETTLEBELL_BELL";
 
@@ -9,7 +10,7 @@ export const KETTLEBELL_BANDS: Readonly<
     AutoMovieArchetypeKettlebell.Kind,
     Readonly<
       Partial<
-        Record<AutoMovieArchetypeKettlebell.Dimension, IAutoMovieArchetypeBand>
+        Record<AutoMovieArchetypeKettlebell.Dimension, IAutoMovieModelBand>
       >
     >
   >

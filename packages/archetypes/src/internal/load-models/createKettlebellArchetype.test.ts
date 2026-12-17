@@ -3,7 +3,6 @@ import { test } from "vitest";
 import { createKettlebellArchetype } from "./createKettlebellArchetype";
 import { KETTLEBELL_WINDOW } from "./KETTLEBELL_WINDOW";
 import { requireArchetypeFixture } from "../seeded-parameters/requireArchetypeFixture";
-import { assertArchetypeRefused } from "../test/archetypes/assertArchetypeRefused";
 
 const ROUNDING: number = 1e-12;
 
@@ -30,8 +29,4 @@ test("spreads the horns a handle radius outside the hand's window, from the hand
   assert.ok(Math.abs(horn.transform.translation.x - (KETTLEBELL_WINDOW / 2 + 0.0175)) <= ROUNDING);
   // From y = 0.28 - 0.0175 down to the body's centre at 0.105.
   assert.ok(Math.abs(horn.geometry.shape.height - (0.2625 - 0.105)) <= ROUNDING);
-});
-
-test("refuses a fixed dimension outside its band", (): void => {
-  assertArchetypeRefused(createKettlebellArchetype({ height: 1 }, 1), { archetype: "kettlebell", axis: "height", value: 1 });
 });

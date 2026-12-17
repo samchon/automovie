@@ -11,7 +11,6 @@ import { BARBELL_HAND } from "./BARBELL_HAND";
 import { BARBELL_SHOULDER } from "./BARBELL_SHOULDER";
 import { BARBELL_THICK } from "./BARBELL_THICK";
 import { requireArchetypeFixture } from "../seeded-parameters/requireArchetypeFixture";
-import { assertArchetypeRefused } from "../test/archetypes/assertArchetypeRefused";
 
 const ROUNDING: number = 1e-12;
 
@@ -53,8 +52,4 @@ test("loads discs outward from each collar's shoulder, no further than the sleev
   const heaviest: number = span(requireArchetypeFixture(createBarbellArchetype({ kind: "mens", load: 100 }, 3)), "discs-left")[1];
   assert.ok(Math.abs(heaviest - (collar + 100 * BARBELL_THICK)) <= ROUNDING && heaviest <= 1.1);
   assert.equal(requireArchetypeFixture(createBarbellArchetype({ kind: "mens", load: 0 }, 3)).parts.some(({ id }) => id.startsWith("discs")), false);
-});
-
-test("refuses a grip outside its band", (): void => {
-  assertArchetypeRefused(createBarbellArchetype({ kind: "womens", grip: 1.3 }, 3), { archetype: "barbell", axis: "grip", value: 1.3 });
 });

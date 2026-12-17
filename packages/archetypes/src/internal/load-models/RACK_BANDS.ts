@@ -1,12 +1,13 @@
+import type { IAutoMovieModelBand } from "@automovie/interface";
+
 import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
-import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 import type { AutoMovieArchetypeRack } from "../../gym/AutoMovieArchetypeRack";
 
 /** The band of each free dimension, by kind. */
 export const RACK_BANDS: Readonly<
   Record<
     AutoMovieArchetypeRack.Kind,
-    Readonly<Record<AutoMovieArchetypeRack.Dimension, IAutoMovieArchetypeBand>>
+    Readonly<Record<AutoMovieArchetypeRack.Dimension, IAutoMovieModelBand>>
   >
 > = {
   squat: {

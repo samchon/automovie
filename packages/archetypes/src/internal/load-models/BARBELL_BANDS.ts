@@ -1,5 +1,6 @@
+import type { IAutoMovieModelBand } from "@automovie/interface";
+
 import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
-import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 import type { AutoMovieArchetypeBarbell } from "../../gym/AutoMovieArchetypeBarbell";
 import { BARBELL_GRIP } from "./BARBELL_GRIP";
 import { BARBELL_IWF } from "./BARBELL_IWF";
@@ -10,7 +11,7 @@ export const BARBELL_BANDS: Readonly<
   Record<
     AutoMovieArchetypeBarbell.Kind,
     Readonly<
-      Partial<Record<AutoMovieArchetypeBarbell.Dimension, IAutoMovieArchetypeBand>>
+      Partial<Record<AutoMovieArchetypeBarbell.Dimension, IAutoMovieModelBand>>
     >
   >
 > = {

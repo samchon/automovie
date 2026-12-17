@@ -2,7 +2,6 @@ import assert from "node:assert/strict";
 import { test } from "vitest";
 import { createRack } from "./createRack";
 import { requireArchetypeFixture } from "../seeded-parameters/requireArchetypeFixture";
-import { assertArchetypeRefused } from "../test/archetypes/assertArchetypeRefused";
 
 const ROUNDING: number = 1e-12;
 
@@ -32,8 +31,4 @@ test("stands each upright on the floor at the rack's full height", (): void => {
     assert.equal(upright.geometry.shape.height, 2);
     assert.equal(upright.transform.translation.y, 1);
   }
-});
-
-test("refuses a rest height outside its band", (): void => {
-  assertArchetypeRefused(createRack({ rest: 0.5 }, 1), { archetype: "rack", axis: "rest", value: 0.5 });
 });

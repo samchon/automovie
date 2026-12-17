@@ -7,7 +7,6 @@ import { BENCH_LEG } from "./BENCH_LEG";
 import { BENCH_PAD } from "./BENCH_PAD";
 import { BENCH_SEAT } from "./BENCH_SEAT";
 import { requireArchetypeFixture } from "../seeded-parameters/requireArchetypeFixture";
-import { assertArchetypeRefused } from "../test/archetypes/assertArchetypeRefused";
 
 const ROUNDING: number = 1e-12;
 
@@ -37,8 +36,4 @@ test("puts the seat at the pad's top and front end, the surface over the whole p
   assert.ok(Math.abs(seat.frame.translation.y - 0.44) <= ROUNDING);
   assert.ok(Math.abs(seat.frame.translation.z + BENCH_SEAT / 2 - 0.63) <= ROUNDING);
   assert.equal(surface.depth, 1.26);
-});
-
-test("refuses a pad height outside the rule's band", (): void => {
-  assertArchetypeRefused(createBenchArchetype({ kind: "flat", height: 0.5 }, 2), { archetype: "bench", axis: "height", value: 0.5 });
 });

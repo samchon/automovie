@@ -1,5 +1,6 @@
+import type { IAutoMovieModelBand } from "@automovie/interface";
+
 import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
-import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 import type { AutoMovieArchetypeDumbbell } from "../../gym/AutoMovieArchetypeDumbbell";
 
 /** The band of each free dimension, by kind. */
@@ -7,7 +8,7 @@ export const DUMBBELL_BANDS: Readonly<
   Record<
     AutoMovieArchetypeDumbbell.Kind,
     Readonly<
-      Record<AutoMovieArchetypeDumbbell.Dimension, IAutoMovieArchetypeBand>
+      Record<AutoMovieArchetypeDumbbell.Dimension, IAutoMovieModelBand>
     >
   >
 > = {
