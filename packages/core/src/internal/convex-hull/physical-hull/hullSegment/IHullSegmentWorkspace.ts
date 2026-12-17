@@ -15,7 +15,6 @@ export interface IHullSegmentWorkspace {
   first: IHullSegmentSimplex;
   second: IHullSegmentSimplex;
   face: IHullSegmentSimplex;
-  edge: IHullSegmentSimplex;
   direction: IAutoMovieVector3;
   ray: IAutoMovieVector3;
   measure: IAutoMovieVector3;

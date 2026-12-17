@@ -1,6 +1,7 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import { powBinary64 } from "../binary64/binary64Operations";
+import { segmentShare } from "../segment-geometry/segmentShare";
 
 const LOW_SCALE: number = powBinary64(2, -511);
 const HIGH_SCALE: number = powBinary64(2, 511);
@@ -76,19 +77,12 @@ export function prepareHeight(
     const rise: number = farDot - low;
     return (p: IAutoMovieVector3): number => {
       const pDot: number = p.x * nx + p.y * ny + p.z * nz;
-      const s: number =
-        length > 0
-          ? Math.max(
-              0,
-              Math.min(
-                1,
-                ((p.x - nx * pDot - ox) * dx +
-                  (p.y - ny * pDot - oy) * dy +
-                  (p.z - nz * pDot - oz) * dz) /
-                  length,
-              ),
-            )
-          : 0;
+      const s: number = segmentShare(
+        (p.x - nx * pDot - ox) * dx +
+          (p.y - ny * pDot - oy) * dy +
+          (p.z - nz * pDot - oz) * dz,
+        length,
+      );
       return low + s * rise;
     };
   }

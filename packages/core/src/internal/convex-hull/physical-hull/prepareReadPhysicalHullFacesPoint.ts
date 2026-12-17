@@ -4,6 +4,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { segmentShare } from "../../segment-geometry/segmentShare";
 import { physicalHullFlat } from "./physicalHullFlat";
 import { physicalHullFlatEdgeStride } from "./physicalHullFlatEdgeStride";
 
@@ -111,13 +112,9 @@ function prepareNearest(
             const ex: number = edges[o + 3]!;
             const ey: number = edges[o + 4]!;
             const ez: number = edges[o + 5]!;
-            const along: number = Math.min(
-              1,
-              Math.max(
-                0,
-                ((px - fx) * ex + (py - fy) * ey + (pz - fz) * ez) /
-                  edges[o + 6]!,
-              ),
+            const along: number = segmentShare(
+              (px - fx) * ex + (py - fy) * ey + (pz - fz) * ez,
+              edges[o + 6]!,
             );
             const dx: number = px - (fx + ex * along);
             const dy: number = py - (fy + ey * along);
@@ -207,13 +204,9 @@ function prepareNearest(
           const ex: number = edges[o + 3]!;
           const ey: number = edges[o + 4]!;
           const ez: number = edges[o + 5]!;
-          const along: number = Math.min(
-            1,
-            Math.max(
-              0,
-              ((px - fx) * ex + (py - fy) * ey + (pz - fz) * ez) /
-                edges[o + 6]!,
-            ),
+          const along: number = segmentShare(
+            (px - fx) * ex + (py - fy) * ey + (pz - fz) * ez,
+            edges[o + 6]!,
           );
           const cx: number = fx + ex * along;
           const cy: number = fy + ey * along;

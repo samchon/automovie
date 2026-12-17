@@ -15,6 +15,7 @@ import { inverse as inverseQuaternion } from "../../rotation/quaternion/inverse"
 import { rotateVector as rotateVectorQuaternion } from "../../rotation/quaternion/rotateVector";
 import type { IPreparedClosestSegment } from "../../segment-geometry/IPreparedClosestSegment";
 import { prepareClosestSegment } from "../../segment-geometry/prepareClosestSegment";
+import { segmentShare } from "../../segment-geometry/segmentShare";
 import { solveClosestSegmentParameters } from "../../segment-geometry/solveClosestSegmentParameters";
 import { add as addVector3 } from "../../vectors/vector3/add";
 import { distance as distanceVector3 } from "../../vectors/vector3/distance";
@@ -154,22 +155,16 @@ export function prepareShapeLocalQuery(
               const sx: number = e1.x - e0.x;
               const sy: number = e1.y - e0.y;
               const sz: number = e1.z - e0.z;
-              const lenSq: number = sx * sx + sy * sy + sz * sz;
               const px: number = a.x - e0.x;
               const py: number = a.y - e0.y;
               const pz: number = a.z - e0.z;
-              let ux: number = px;
-              let uy: number = py;
-              let uz: number = pz;
-              if (lenSq > 0) {
-                const t: number = Math.min(
-                  1,
-                  Math.max(0, (px * sx + py * sy + pz * sz) / lenSq),
-                );
-                ux = px - sx * t;
-                uy = py - sy * t;
-                uz = pz - sz * t;
-              }
+              const t: number = segmentShare(
+                px * sx + py * sy + pz * sz,
+                sx * sx + sy * sy + sz * sz,
+              );
+              const ux: number = px - sx * t;
+              const uy: number = py - sy * t;
+              const uz: number = pz - sz * t;
               const dSq: number = ux * ux + uy * uy + uz * uz;
               const d: number =
                 dSq > 1e-290 && dSq < 1e290

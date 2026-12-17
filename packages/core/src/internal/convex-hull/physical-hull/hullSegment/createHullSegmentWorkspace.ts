@@ -5,7 +5,7 @@ import { createHullSegmentSimplex } from "./createHullSegmentSimplex";
 /**
  * Create the support records, simplices and vectors of one solve.
  *
- * @returns Four support records in slots 0 to 3, four empty simplices and
+ * @returns Four support records in slots 0 to 3, three empty simplices and
  * three zero vectors.
  */
 export function createHullSegmentWorkspace(): IHullSegmentWorkspace {
@@ -21,7 +21,6 @@ export function createHullSegmentWorkspace(): IHullSegmentWorkspace {
     first: createHullSegmentSimplex(),
     second: createHullSegmentSimplex(),
     face: createHullSegmentSimplex(),
-    edge: createHullSegmentSimplex(),
     direction: { x: 0, y: 0, z: 0 },
     ray: { x: 0, y: 0, z: 0 },
     measure: { x: 0, y: 0, z: 0 },

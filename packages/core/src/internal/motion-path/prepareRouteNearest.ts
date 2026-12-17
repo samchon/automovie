@@ -2,6 +2,7 @@ import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import { AutoMovieCoreVector3 } from "../../math/algebra/AutoMovieCoreVector3";
 import type { AutoMovieCoreMotionPath } from "../../motion/trajectory/AutoMovieCoreMotionPath";
+import { segmentShare } from "../segment-geometry/segmentShare";
 import type { IPiece } from "./IPiece";
 import type { IStop } from "./IStop";
 
@@ -23,19 +24,13 @@ export function prepareRouteNearest(
     let best: number = Infinity;
     let distance: number = 0;
     for (const { from, to, step, square } of pieces) {
-      const along: number =
-        square === 0
-          ? 0
-          : Math.min(
-              1,
-              Math.max(
-                0,
-                AutoMovieCoreVector3.dot(
-                  AutoMovieCoreVector3.subtract(point, from.point),
-                  step,
-                ) / square,
-              ),
-            );
+      const along: number = segmentShare(
+        AutoMovieCoreVector3.dot(
+          AutoMovieCoreVector3.subtract(point, from.point),
+          step,
+        ),
+        square,
+      );
       const gap: number = AutoMovieCoreVector3.distance(
         point,
         AutoMovieCoreVector3.addScaled(from.point, step, along),

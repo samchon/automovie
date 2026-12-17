@@ -1,5 +1,6 @@
 import type { IAutoMovieSolidCycle } from "@automovie/interface";
 
+import { segmentShare } from "../segment-geometry/segmentShare";
 import { solidCycleShift } from "./solidCycleShift";
 
 export function solidCycleFoot(
@@ -21,11 +22,10 @@ export function solidCycleFoot(
     const w: number = solidCycleShift(v, a[1], period);
     const dx: number = b[0] - a[0];
     const dy: number = bv - a[1];
-    const dd: number = dx * dx + dy * dy;
-    const s: number =
-      dd > 0
-        ? Math.min(1, Math.max(0, ((u - a[0]) * dx + (w - a[1]) * dy) / dd))
-        : 0;
+    const s: number = segmentShare(
+      (u - a[0]) * dx + (w - a[1]) * dy,
+      dx * dx + dy * dy,
+    );
     const d: number = Math.hypot(u - a[0] - s * dx, w - a[1] - s * dy);
     if (d < best.distance) best = { segment: k, share: s, distance: d };
   }

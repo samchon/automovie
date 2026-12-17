@@ -18,6 +18,7 @@ import { bracketedBisection } from "../../numeric-search/bracketedSearch/bracket
 import { inverse as inverseQuaternion } from "../../rotation/quaternion/inverse";
 import { multiply as multiplyQuaternion } from "../../rotation/quaternion/multiply";
 import { rotateVector as rotateVectorQuaternion } from "../../rotation/quaternion/rotateVector";
+import { segmentShare } from "../../segment-geometry/segmentShare";
 import { UP } from "../../vectors/vector3/UP";
 import { add as addVector3 } from "../../vectors/vector3/add";
 import { addScaled as addScaledVector3 } from "../../vectors/vector3/addScaled";
@@ -308,15 +309,9 @@ function prepareSphere(
     let point: IAutoMovieVector3 | undefined;
     for (const [index, { a }] of sides.entries()) {
       const edge: IAutoMovieVector3 = edges[index]!;
-      const u: number = Math.max(
-        0,
-        Math.min(
-          1,
-          dotVector3(
-            subtractVector3(centre, a),
-            edge,
-          ) / squares[index]!,
-        ),
+      const u: number = segmentShare(
+        dotVector3(subtractVector3(centre, a), edge),
+        squares[index]!,
       );
       const candidate: IAutoMovieVector3 = addScaledVector3(a, edge, u);
       const distance: number =

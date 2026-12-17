@@ -1,5 +1,6 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
+import { segmentShare } from "../segment-geometry/segmentShare";
 import type { IEdge } from "./IEdge";
 
 /**
@@ -45,8 +46,7 @@ export function supportPrepareMargin(
     for (const { x, z, ex, ez, span } of edges) {
       const px: number = point.x - x;
       const pz: number = point.z - z;
-      const u: number =
-        span === 0 ? 0 : Math.min(1, Math.max(0, (px * ex + pz * ez) / span));
+      const u: number = segmentShare(px * ex + pz * ez, span);
       outside = Math.min(outside, Math.hypot(px - u * ex, pz - u * ez));
     }
     return 0 - outside;

@@ -1,8 +1,9 @@
 import type { IAutoMovieVector3 as Vector } from "@automovie/interface";
 
-import { closestPointsBetweenSegments } from "../segment-geometry/segmentDistanceOperations/closestPointsBetweenSegments";
+import type { IClosestSegmentParameters } from "../segment-geometry/IClosestSegmentParameters";
+import { prepareClosestSegment } from "../segment-geometry/prepareClosestSegment";
+import { solveClosestSegmentParameters } from "../segment-geometry/solveClosestSegmentParameters";
 import type { IndexedClothStencil } from "./IndexedClothStencil";
-import { indexedClothSegmentFraction } from "./indexedClothSegmentFraction";
 
 /** Edge-edge contact weights from the closest points of two segments. */
 export function indexedClothEdgeWeights(
@@ -11,9 +12,11 @@ export function indexedClothEdgeWeights(
   c: Vector,
   d: Vector,
 ): IndexedClothStencil {
-  const pair: ReturnType<typeof closestPointsBetweenSegments> =
-    closestPointsBetweenSegments(a, b, c, d);
-  const s: number = indexedClothSegmentFraction(a, b, pair.pointA);
-  const t: number = indexedClothSegmentFraction(c, d, pair.pointB);
-  return [1 - s, s, t - 1, -t];
+  const shares: IClosestSegmentParameters | null = solveClosestSegmentParameters(
+    prepareClosestSegment(a, b),
+    prepareClosestSegment(c, d),
+  );
+  // Edges drawn together into one point touch at their starts.
+  if (shares === null) return [1, 0, -1, 0];
+  return [1 - shares.s, shares.s, shares.t - 1, 0 - shares.t];
 }

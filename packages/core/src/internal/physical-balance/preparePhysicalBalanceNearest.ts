@@ -1,5 +1,6 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
+import { segmentShare } from "../segment-geometry/segmentShare";
 import type { IPhysicalBalanceFloorEdge } from "./IPhysicalBalanceFloorEdge";
 import { preparePhysicalBalanceFloorEdges } from "./preparePhysicalBalanceFloorEdges";
 
@@ -22,16 +23,10 @@ export function preparePhysicalBalanceNearest(
     let best: IAutoMovieVector3 = { ...point };
     let distance: number = Infinity;
     for (const { a, dx, dz, denominator } of edges) {
-      const u: number =
-        denominator === 0
-          ? 0
-          : Math.max(
-              0,
-              Math.min(
-                1,
-                ((point.x - a.x) * dx + (point.z - a.z) * dz) / denominator,
-              ),
-            );
+      const u: number = segmentShare(
+        (point.x - a.x) * dx + (point.z - a.z) * dz,
+        denominator,
+      );
       const x: number = a.x + dx * u;
       const z: number = a.z + dz * u;
       const gap: number = Math.hypot(point.x - x, point.z - z);
