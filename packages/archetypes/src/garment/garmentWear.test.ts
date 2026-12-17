@@ -161,16 +161,10 @@ function wear(cut: IAutoMovieGarmentCut, scale: number) {
   });
 }
 
-/** The first fit of the draft on its own body, worn once for every promise. */
-let first: ReturnType<typeof wear> | undefined;
-function baseline(): ReturnType<typeof wear> {
-  return (first ??= wear(draft(1), 1));
-}
-
 describe("trousers worn through the garment compiler", (): void => {
   it("rest on a standing body within the stretch, the waist held at its height", (): void => {
     const cut = draft(1);
-    const fit = baseline();
+    const fit = wear(cut, 1);
     assert.ok(fit.success, JSON.stringify(fit));
     assert.ok(fit.value.extension <= STRETCH);
     for (const { particles, names } of cut.topology!.rims)
@@ -181,10 +175,7 @@ describe("trousers worn through the garment compiler", (): void => {
           );
   }, 120_000);
 
-  it("refuse a body wider than the draft for their stretch alone", (ctx): void => {
-    // Unverified, not passed, while the draft cannot first be worn on its own body.
-    if (!baseline().success)
-      ctx.skip("unverified: the draft is not worn on its own body first");
+  it("refuse a body wider than the draft for their stretch alone", (): void => {
     const fit = wear(draft(1), 1.15);
     assert.ok(!fit.success);
     assert.deepEqual(
@@ -193,9 +184,7 @@ describe("trousers worn through the garment compiler", (): void => {
     );
   }, 120_000);
 
-  it("follow the person when drafted again from the wider body", (ctx): void => {
-    if (!baseline().success)
-      ctx.skip("unverified: the draft is not worn on its own body first");
+  it("follow the person when drafted again from the wider body", (): void => {
     const fit = wear(draft(1.15), 1.15);
     assert.ok(fit.success, JSON.stringify(fit));
   }, 120_000);
