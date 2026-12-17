@@ -7,12 +7,12 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanGrip } from "../../primitives/human/authoring/custody/AutoMovieMotionHumanGrip";
 import { AutoMovieMotionHumanAuthoring } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanFrame } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanFrame";
 import { AutoMovieMotionHumanReach } from "../../primitives/human/authoring/reach/AutoMovieMotionHumanReach";
 import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
 import { readMotionHumanHeld } from "../compose/readMotionHumanHeld";
+import { gripOn } from "../grip/gripOn";
 import { humanHeldHold } from "../held-prop/humanHeldHold";
 import { humanValidationFailure } from "../human-refusal-diagnostics/humanValidationFailure";
 import { joinHumanParts } from "../part-composition/joinHumanParts";
@@ -113,9 +113,9 @@ export function custodyMove<Instant extends string>(
         : track,
     ),
   };
-  const support: ReturnType<typeof AutoMovieMotionHumanGrip.on> | undefined = props.support === undefined
+  const support: ReturnType<typeof gripOn> | undefined = props.support === undefined
     ? undefined
-    : AutoMovieMotionHumanGrip.on(
+    : gripOn(
             AutoMovieMotionHumanAuthoring.over(context, [lead]),
             {
               phases: props.phases,

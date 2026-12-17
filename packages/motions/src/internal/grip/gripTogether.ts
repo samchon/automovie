@@ -7,11 +7,11 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanGrip } from "../../primitives/human/authoring/custody/AutoMovieMotionHumanGrip";
 import { AutoMovieMotionHumanSlot } from "../../primitives/human/authoring/group/AutoMovieMotionHumanSlot";
 import { readHumanPropBinding } from "../human-performance-reading/readHumanPropBinding";
 import { humanValidationFailure } from "../human-refusal-diagnostics/humanValidationFailure";
 import { joinHumanParts } from "../part-composition/joinHumanParts";
+import { gripOn } from "./gripOn";
 import { propOf } from "./propOf";
 
 /**
@@ -59,7 +59,7 @@ export function gripTogether<Instant extends string>(
       reason: "both hands need one hand breadth between their grip centres",
       fix: "move the hands farther apart or use a longer handle",
     }]);
-  const left: ReturnType<typeof AutoMovieMotionHumanGrip.on> = AutoMovieMotionHumanGrip.on(
+  const left: ReturnType<typeof gripOn> = gripOn(
     context,
     {
       ...props,
@@ -69,7 +69,7 @@ export function gripTogether<Instant extends string>(
       recourse: [],
     },
   );
-  const right: ReturnType<typeof AutoMovieMotionHumanGrip.on> = AutoMovieMotionHumanGrip.on(
+  const right: ReturnType<typeof gripOn> = gripOn(
     context,
     {
       ...props,

@@ -1,11 +1,11 @@
 import type {
   IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanGrip,
   IAutoMovieMotionHumanPreparedPart,
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import type { AutoMovieMotionHumanGrip } from "../../primitives/human/authoring/custody/AutoMovieMotionHumanGrip";
 import { prepareHumanSlotClaim } from "../human-slot/prepareHumanSlotClaim";
 import { reachArm } from "../reach/reachArm";
 import { prepareHandBackTurn } from "./prepareHandBackTurn";
@@ -15,9 +15,9 @@ import { prepareHandBackTurn } from "./prepareHandBackTurn";
  */
 export function gripHandBack<Instant extends string>(
   context: IAutoMovieMotionHumanActionContext,
-  props: AutoMovieMotionHumanGrip.IHandBack<Instant>,
+  props: IAutoMovieMotionHumanGrip.IHandBack<Instant>,
 ): IAutoMovieResult<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError, null> {
-  const { phases, side, site, contact, release, back }: AutoMovieMotionHumanGrip.IHandBack<Instant> =
+  const { phases, side, site, contact, release, back }: IAutoMovieMotionHumanGrip.IHandBack<Instant> =
     props;
   const reached: ReturnType<typeof reachArm<Instant>> =
     reachArm<Instant>(context, {

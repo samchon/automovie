@@ -5,8 +5,8 @@ import type {
   IAutoMovieMotionHumanPropReader,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanGrip } from "../../primitives/human/authoring/custody/AutoMovieMotionHumanGrip";
 import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
+import { gripOn } from "../grip/gripOn";
 import { readHumanPropBinding } from "../human-performance-reading/readHumanPropBinding";
 import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 import { joinHumanParts } from "../part-composition/joinHumanParts";
@@ -20,7 +20,7 @@ import { transferEvent } from "./transferEvent";
 export function custodySeize<Instant extends string>(
   context: IAutoMovieMotionHumanActionContext,
   props: IAutoMovieMotionHumanCustody.ISeize<Instant>,
-): ReturnType<typeof AutoMovieMotionHumanGrip.on<Instant>> {
+): ReturnType<typeof gripOn<Instant>> {
   const time: number = props.phases.time(props.time);
   const film: number = context.offset + time;
   const binding: ReturnType<typeof readHumanPropBinding> = readHumanPropBinding(
@@ -67,7 +67,7 @@ export function custodySeize<Instant extends string>(
       reason: "the prop has no taking site",
       fix: "declare a grip site on the prop",
     }, film);
-  const grip: ReturnType<typeof AutoMovieMotionHumanGrip.on> = AutoMovieMotionHumanGrip.on(
+  const grip: ReturnType<typeof gripOn> = gripOn(
     context,
     {
       phases: props.phases,

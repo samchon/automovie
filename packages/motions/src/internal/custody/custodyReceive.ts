@@ -6,7 +6,6 @@ import type {
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
-import type { AutoMovieMotionHumanGrip } from "../../primitives/human/authoring/custody/AutoMovieMotionHumanGrip";
 import { AutoMovieMotionHumanFrame } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanFrame";
 import { AutoMovieMotionHumanReach } from "../../primitives/human/authoring/reach/AutoMovieMotionHumanReach";
 import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
@@ -29,7 +28,7 @@ import { prepareReceivingStation } from "./prepareReceivingStation";
 export function custodyReceive<Instant extends string>(
   context: IAutoMovieMotionHumanActionContext,
   props: IAutoMovieMotionHumanCustody.IReceive<Instant>,
-): ReturnType<typeof AutoMovieMotionHumanGrip.on<Instant>> {
+): ReturnType<typeof planGrip<Instant>> {
   const outcome: IAutoMovieMotionHumanCustody.IReceive["outcome"] =
     props.outcome ?? "transfer";
   const contact: Instant = "contact" as Instant;

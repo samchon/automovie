@@ -1,10 +1,8 @@
-import type { IAutoMovieQuaternion } from "../../../geometry/primitive/IAutoMovieQuaternion";
 import type { IAutoMovieVector3 } from "../../../geometry/primitive/IAutoMovieVector3";
 import type { AutoMovieHumanSide } from "../../../human/anatomy/AutoMovieHumanSide";
 import type { AutoMovieGripKind } from "../../../model/AutoMovieGripKind";
 import type { AutoMovieHumanoidRegion } from "../../../skeleton/AutoMovieHumanoidRegion";
 import type { IAutoMovieMotionContactFreedom } from "../../contact/IAutoMovieMotionContactFreedom";
-import type { IAutoMovieMotionContactFreedomCylinder } from "../../contact/IAutoMovieMotionContactFreedomCylinder";
 import type { IAutoMovieMotionFrameTarget } from "../../frame/IAutoMovieMotionFrameTarget";
 import type { IAutoMovieMotionFrameTargetSite } from "../../frame/IAutoMovieMotionFrameTargetSite";
 import type { IAutoMovieMotionFrameTargetSurfacePatch } from "../../frame/IAutoMovieMotionFrameTargetSurfacePatch";
@@ -24,32 +22,15 @@ import type { IAutoMovieMotionHumanGripSwing } from "./IAutoMovieMotionHumanGrip
 import type { IAutoMovieMotionHumanGripTurn } from "./IAutoMovieMotionHumanGripTurn";
 
 /**
- * A hand gripping a site and closing on it: which digits close for a grip kind,
- * each digit's phalanges as the body's own colliders, and the finger angles at
- * contact, solved, never authored.
+ * Contracts of a hand gripping a site (`AutoMovieMotionHumanGrip`).
  *
- * Closure is the engine's
- * `AutoMovieCoreKinematicsChains.prepareCurlChainUntilContact` (the
- * auto-grasp stopping rule of Miller and Allen 2004): the digits named by the
- * grip kind close proximal to distal until each phalanx first touches the
- * object, the four fingers before the thumb so the thumb closes over them as in
- * a power grip (Napier 1956; the Cutkosky and Feix oppositions the grip kinds
- * name):
+ * The grip kind names the digits that close, after the grasps of Napier (1956)
+ * and the oppositions of Cutkosky and Feix.
  *
- * - `power`, `lateral` and `two-hand`: the four fingers, then the thumb;
- * - `hook`: the four fingers, the thumb left relaxed;
- * - `precision`: the thumb, the index and the middle finger, the ring and little
- *   fingers left relaxed.
- *
- * The curl runs on the hand alone, from its rest or from the open shape a law
- * passes (an offered hand opens its thumb before it closes), with the object
- * carried into the rest hand's frame by the planned grasp (the hand's world wrist
- * and rotation), so the angles depend only on where the object sits in the hand,
- * which a grip keeps fixed, and are computed once per grasp. Each phalanx is the
- * capsule the body's physical profile declares on that digit bone, its radius and
- * its far end read from the collider, so contact meets what is drawn; a body whose
- * profile declares no digit colliders is refused, since its finger thickness is
- * unknown.
+ * - `power`, `lateral` and `two-hand`: the four fingers, then the thumb
+ * - `hook`: the four fingers, with the thumb relaxed
+ * - `precision`: the thumb, the index and the middle finger, with the others
+ *   relaxed
  */
 export namespace IAutoMovieMotionHumanGrip {
   /** The site and hold of an open hand's dorsal contact. */
@@ -79,30 +60,6 @@ export namespace IAutoMovieMotionHumanGrip {
     elbow?: IAutoMovieMotionHumanReach.IArm<Instant>["elbow"];
   }
 
-  /** Read a staged slider's remaining stroke at the action's entry. */
-  export interface IMeasureSlide {
-    /** The staged prop's subject. */
-    prop: string;
-
-    /** The articulated slider's affordance id. */
-    site: string;
-
-    /** The zero coordinate or the declared positive stop. */
-    to: "rest" | "forwardStop";
-
-    /** The caller's input to name in a refusal of the slider. */
-    axis: string;
-  }
-
-  /** The remaining stroke of a slider, in metres. */
-  export interface ISlideMeasurement {
-    /** Signed displacement for a slide drive. */
-    travel: number;
-
-    /** Unsigned displacement for timing the movement. */
-    distance: number;
-  }
-
   /** A prepared mechanism operation and its action-local timing. */
   export interface IOperation extends IAutoMovieMotionHumanPreparedPart {
     /** The operator's final second. */
@@ -110,30 +67,6 @@ export namespace IAutoMovieMotionHumanGrip {
 
     /** The event at its decisive instant, when the operation names one. */
     decisive?: string;
-  }
-
-  /** The part of a round handle on which a hand may slide. */
-  export interface ICylinderSlide {
-    /** The arm's shoulder in world metres, projected onto the bar. */
-    shoulder: IAutoMovieVector3;
-
-    /** The graspable length in metres, centred on the supplied handle. */
-    length: number;
-  }
-
-  /** The wrist and contact geometry of a hand on a round handle. */
-  export interface ICylinderTarget {
-    /** The wrist position in world metres. */
-    point: IAutoMovieVector3;
-
-    /** The hand's world rotation from rest. */
-    rotation: IAutoMovieQuaternion;
-
-    /** The grip socket in hand-space metres relative to the wrist. */
-    contact: IAutoMovieVector3;
-
-    /** The roll axis in hand space, through `contact` on the handle. */
-    freedom: IAutoMovieMotionContactFreedomCylinder;
   }
 
   /**
@@ -363,16 +296,6 @@ export namespace IAutoMovieMotionHumanGrip {
     candidates?: IAutoMovieHumanLimbGoal.IFamily;
   }
 
-  /** The freedom a hand gripping a site has. */
-  export interface IFreedom {
-    /** The site. */
-    target: IAutoMovieMotionFrameTargetSite;
-    /** The hand. */
-    side: AutoMovieHumanSide;
-    /** The grip kind; the affordance's own when absent. */
-    grip?: AutoMovieGripKind;
-  }
-
   /** The width across a grasp, for an aimed approach's target width. */
   export interface IWidth {
     /**
@@ -455,20 +378,6 @@ export namespace IAutoMovieMotionHumanGrip {
     angle: number;
     /** Straight approach and withdrawal distance along the contact's +Y, metres. */
     clearance: number;
-  }
-
-  /** A mechanism whose drive time is asked. */
-  export interface IDuration {
-    /** The mechanism. */
-    mechanism: IMechanism;
-  }
-
-  /** A hand's rotation, for laws that compose it with a frame. */
-  export interface IRotation {
-    /** The rotation from rest, world. */
-    rotation: IAutoMovieQuaternion;
-    /** The freedom the grip leaves. */
-    freedom: IAutoMovieMotionContactFreedom;
   }
 
   /**
