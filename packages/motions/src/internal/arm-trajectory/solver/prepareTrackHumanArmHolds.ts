@@ -17,9 +17,9 @@ import { prepareHumanArmTrajectorySolved } from "./prepareHumanArmTrajectorySolv
  * section 3.2), so it is tracked, not optimised: the analytic fit at each
  * frame, its swivel the clear one nearest the frame before
  * (`prepareHumanArmTrajectoryContactCircle`), as an animation system tracks a
- * prescribed effector path. A speed violation couples the incoming elbow
- * branch to later failed contacts. Retain the admitted poses outside the
- * affected span. Even a fixed hand attitude
+ * prescribed effector path. Repair missed contacts locally first. A limiting
+ * speed violation can couple the incoming elbow branch to later failures.
+ * Retain admitted poses outside the affected span. Even a fixed hand attitude
  * can exhaust the incoming elbow branch. Continue backwards from the last cue
  * before discarding the path. Evaluate both arms together at every join.
  *
@@ -48,13 +48,28 @@ export function prepareTrackHumanArmHolds(
     verdict: IHumanArmTrajectoryModelEvaluation,
   ): IAdmittedHumanArmTrajectory => {
     if (c.still) return laid;
+    if (!verdict.placementFailing.some((failed, k) => failed && prescribed(k))) return laid;
+    // A speed constraint on the incoming branch can force a different
+    // approach. Otherwise keep the nearest contact solution and repair
+    // its joins before considering more distant swivel components.
+    if (verdict.worst.term !== "speed") {
+      const local = retrace(laid, verdict, false);
+      if (local !== laid) return local;
+    }
+    return retrace(laid, verdict, true);
+  };
+  function retrace(
+    laid: IAdmittedHumanArmTrajectory,
+    verdict: IHumanArmTrajectoryModelEvaluation,
+    coupled: boolean,
+  ): IAdmittedHumanArmTrajectory {
     const x: number[][][] = laid.read.x.map((arm: number[][]): number[][] => [
       ...arm,
     ]);
     const changed: boolean[] = new Array<boolean>(c.n).fill(false);
     const last: number = c.open ? c.n - 1 : c.n - 2;
     for (let g: number = 1; g <= last; ++g) {
-      if (!verdict.failing[g] || !prescribed(g)) continue;
+      if (!(coupled ? verdict.failing[g] : verdict.placementFailing[g]) || !prescribed(g)) continue;
       let end: number = g;
       if (verdict.placementFailing[g]) {
         while (end < last && verdict.placementFailing[end + 1] && prescribed(end + 1))
@@ -85,7 +100,7 @@ export function prepareTrackHumanArmHolds(
               ? entered(a, k, laid.read.x)
               : prepareHumanArmTrajectoryContactCircle(
                   c, a, k, from,
-                  (candidate: readonly number[]): boolean =>
+                  !coupled ? undefined : (candidate: readonly number[]): boolean =>
                     fits(arm[from]!, candidate, Math.min(k, from)),
                 )(arm[from]!)[0];
             if (q === undefined) return false;
@@ -130,8 +145,7 @@ export function prepareTrackHumanArmHolds(
     );
     const admitted: boolean =
       evaluation.worst.value <= HUMAN_ARM_TRAJECTORY_TOLERANCE;
-    if (!admitted && evaluation.placement.value > verdict.placement.value &&
-      evaluation.violation >= verdict.violation) return laid;
+    if (!admitted && evaluation.placement.value > verdict.placement.value) return laid;
     // The original reader computes its rates lazily from the old poses.
     // Publish the very same rates used by the replacement playback.
     const rates: ReturnType<typeof bounded> = bounded(x);
@@ -142,5 +156,5 @@ export function prepareTrackHumanArmHolds(
       refused: admitted ? "" : evaluation.worst.term,
       read: { problem, ...(mirrored ? { mirrored } : {}), of, context, evaluate, x, rates, evaluation },
     };
-  };
+  }
 }
