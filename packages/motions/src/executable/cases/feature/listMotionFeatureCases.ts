@@ -8,6 +8,7 @@ import { expressiveFeatures } from "./expressiveFeatures";
 import { drillFeatures } from "./drillFeatures";
 import { gazeFeatures } from "./gazeFeatures";
 import { grapplingFeatures } from "./grapplingFeatures";
+import { jugglingFeatures } from "./jugglingFeatures";
 import { courtFeatures } from "./courtFeatures";
 import { crossbowFeatures } from "./crossbowFeatures";
 import { martialArtFeatures } from "./martialArtFeatures";
@@ -81,6 +82,7 @@ export function listMotionFeatureFamilies(): readonly IMotionFeatureFamily[] {
     ["climb", climbFeatures],
     ["drill", drillFeatures],
     ["gaze", gazeFeatures],
+    ["juggling", jugglingFeatures],
     ["apparatus", apparatusFeatures],
     ["expressive", expressiveFeatures],
     ["affordance", affordanceFeatures],
