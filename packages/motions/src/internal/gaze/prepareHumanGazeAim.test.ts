@@ -1,8 +1,21 @@
 import { nclose } from "@automovie/config";
+import {
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreFilmTolerance,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
+import type {
+  IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanPosture,
+  IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import type { IAutoMovieMotionHumanBody, IAutoMovieMotionHumanPosture } from "@automovie/interface";
 
+import { preparePosedHumanFrame } from "../frame-composition/preparePosedHumanFrame";
 import { humanFixtureBody } from "../test/motions/humanFixtureBody";
 import { motionActionContext } from "../test/motions/motionActionContext";
 import { prepareHumanGazeAim } from "./prepareHumanGazeAim";
@@ -38,5 +51,29 @@ describe("prepareHumanGazeAim", () => {
     );
     assert.deepEqual(eyesOnly.joints.chest, standing.joints.chest ?? [0, 0, 0]);
     assert.deepEqual(eyesOnly.joints.spine, standing.joints.spine ?? [0, 0, 0]);
+  });
+
+  test.each([60, 90, 120])("brings both displayed eyes onto a point %s degrees to a side", async (degrees: number) => {
+    const body: IAutoMovieMotionHumanBody = await BODY;
+    const standing: IAutoMovieMotionHumanPosture = motionActionContext(body, {}).entry.posture;
+    const posed: ReturnType<typeof preparePosedHumanFrame> = preparePosedHumanFrame(body);
+    for (const side of [1, -1]) {
+      const angle: number = (side * degrees * Math.PI) / 180;
+      const point: IAutoMovieVector3 = { x: 3 * Math.sin(angle), y: 1.6, z: 3 * Math.cos(angle) };
+      const aimed: IAutoMovieMotionHumanPosture = prepareHumanGazeAim(body, "trunk")(
+        standing,
+        point,
+        { trunk: 1, head: 1, eyes: 1 },
+      );
+      const bones: IAutoMovieResolvedBones = body.poseResolution.resolveMap(posed(aimed));
+      for (const eye of ["leftEye", "rightEye"] as const) {
+        const bone: IAutoMovieResolvedBone = bones[AutoMovieCoreBoneIndex[eye]]!;
+        const off: number = (AutoMovieCoreVector3.angleBetween(
+          AutoMovieCoreQuaternion.rotateVector(bone.worldRotation, { x: 0, y: 0, z: 1 }),
+          AutoMovieCoreVector3.subtract(point, bone.worldPosition),
+        ) * 180) / Math.PI;
+        assert.ok(off <= AutoMovieCoreFilmTolerance.REFINEMENT_ANGLE, `${eye} ${side * degrees}: ${off} degrees, ${JSON.stringify(aimed.joints)}`);
+      }
+    }
   });
 });

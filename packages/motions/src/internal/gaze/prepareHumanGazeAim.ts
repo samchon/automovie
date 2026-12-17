@@ -118,7 +118,10 @@ export function prepareHumanGazeAim(
       ),
     );
     const headPitch: number = (parts.head.pitch * Math.PI) / 180;
-    const headYaw: number = (parts.head.yaw * Math.PI) / 180;
+    // The frame starts at the hips, so the head faces its own share beyond the
+    // turn the trunk already carries it through.
+    const headYaw: number =
+      ((parts.trunk * weights.trunk + parts.head.yaw) * Math.PI) / 180;
     const cosine: number = Math.cos(headPitch);
     const facing: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
       headFrame,

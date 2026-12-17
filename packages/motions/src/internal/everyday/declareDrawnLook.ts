@@ -34,6 +34,8 @@ export function declareDrawnLook({
       recruit: recruit ?? "auto",
       ...(cue === undefined ? { field } : { cue }),
       track: "live",
+      // The look is the whole performance, so both arms hang beside the turn.
+      hanging: ["left", "right"],
       start: "turn",
       end: "end",
       fall: 0,
