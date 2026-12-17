@@ -43,6 +43,7 @@ import type {
 import {
   prepareSoftBodyContactProjection,
 } from "../soft-body-colliders/prepareSoftBodyContactProjection";
+import type { IndexedClothMoment } from "../soft-body-contact/IndexedClothMoment";
 import {
   prepareIndexedClothSelfContact,
 } from "../soft-body-contact/prepareIndexedClothSelfContact";
@@ -131,6 +132,7 @@ import type { ISoftBodyMovingMass } from "./ISoftBodyMovingMass";
 import type { ISoftBodySkinned } from "./ISoftBodySkinned";
 import type { ISoftBodyTethered } from "./ISoftBodyTethered";
 import { SOFT_BODY_NO_LOADS } from "./SOFT_BODY_NO_LOADS";
+import { prepareClothContactSweep } from "./prepareClothContactSweep";
 import {
   prepareGatherSoftBodyCorrections,
 } from "./prepareGatherSoftBodyCorrections";
@@ -318,37 +320,31 @@ export function prepareSoftBodyIntegrator(
   ) => void = prepareApplySoftBodyFriction(friction);
   const openSelfContact: ReturnType<typeof prepareSelfContact> =
     prepareSelfContact();
-  function prepareSelfContact():
-    | ReturnType<typeof prepareIndexedClothSelfContact>
-    | (() => ReturnType<typeof prepareProjectSoftCordSelfContact>)
-    | null {
+  function prepareSelfContact(): ((moment: IndexedClothMoment) => () => void) | null {
     if (contact === null || !domain.selfCollision) return null;
-    if (topology !== null)
-      return prepareIndexedClothSelfContact({
-        count,
-        triangles: topology.triangles,
-        edges: topology.edges.map(
-          ({ vertices }: ISoftClothEdge): [number, number] => vertices,
-        ),
-        thickness: contact.thickness,
-        friction,
-      });
-    if (columns === 1 || rows === 1) {
+    if (topology === null && (columns === 1 || rows === 1)) {
       const project: ReturnType<typeof prepareProjectSoftCordSelfContact> =
         prepareProjectSoftCordSelfContact({
           count,
           radius: contact.thickness,
           friction,
         });
-      return (): ReturnType<typeof prepareProjectSoftCordSelfContact> =>
-        project;
+      return (moment: IndexedClothMoment) => (): void => {
+        project(moment);
+      };
     }
-    return prepareSoftClothSelfContact({
-      columns,
-      rows,
-      thickness: contact.thickness,
-      friction,
-    });
+    const open: ReturnType<typeof prepareIndexedClothSelfContact> = topology === null
+      ? prepareSoftClothSelfContact({ columns, rows, thickness: contact.thickness, friction })
+      : prepareIndexedClothSelfContact({
+          count,
+          triangles: topology.triangles,
+          edges: topology.edges.map(
+            ({ vertices }: ISoftClothEdge): [number, number] => vertices,
+          ),
+          thickness: contact.thickness,
+          friction,
+        });
+    return (moment: IndexedClothMoment) => prepareClothContactSweep(open(), moment);
   }
   const projectContacts: ReturnType<typeof prepareSoftBodyContactProjection> =
     prepareSoftBodyContactProjection(domain.colliders);
@@ -431,10 +427,6 @@ export function prepareSoftBodyIntegrator(
       `soft body "${domainId}" needs resolved moving boundaries for its skin`,
     );
 
-    const projectSelfContact:
-      | ReturnType<typeof prepareProjectSoftCordSelfContact>
-      | ReturnType<ReturnType<typeof prepareSoftClothSelfContact>>
-      | undefined = openSelfContact?.();
     const position: Float64Array<ArrayBuffer> = Float64Array.from(initial);
     if (first !== null) applySoftBodyResolvedAnchors(position, first.anchors);
     const velocity: Float64Array<ArrayBuffer> = new Float64Array(count * 3);
@@ -442,6 +434,8 @@ export function prepareSoftBodyIntegrator(
     const inverseMass: Float64Array<ArrayBuffer> = Float64Array.from(
       anchoredMass,
     );
+    const projectSelfContact: (() => void) | undefined =
+      openSelfContact?.({ position, predicted, inverseMass });
     const applyAerodynamics: ReturnType<
     ReturnType<typeof prepareSoftBodyAerodynamics>
   > | undefined = prepareAerodynamics?.();
@@ -639,7 +633,7 @@ export function prepareSoftBodyIntegrator(
         }
         if (tethered !== null)
         tethered.project(predicted, inverseMass, tetherLambda);
-        projectSelfContact?.({ position, predicted, inverseMass });
+        projectSelfContact?.();
         skinProjection?.project(predicted, inverseMass, posed!.target);
       }
 
