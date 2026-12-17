@@ -1,24 +1,41 @@
+import { AutoMovieCoreModelMaterial } from "@automovie/core";
+import type {
+  AutoMovieModelMaterial,
+  IAutoMovieModelFriction,
+} from "@automovie/interface";
+
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import type { AutoMovieArchetypeFriction } from "../../core/AutoMovieArchetypeFriction";
-import { AutoMovieArchetypeMaterial } from "../../core/AutoMovieArchetypeMaterial";
+import { refuseArchetypeOperation } from "../seeded-parameters/refuseArchetypeOperation";
 import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchetypeConstruction";
 import { undeclaredFrictionArchetype } from "./undeclaredFrictionArchetype";
 
-/** Read the supported coefficient pair for the two declared contact surfaces. */
+/** The measured friction of a part's declared surface against a material. */
 export function resolveModelPartFriction(
-  material: AutoMovieArchetypeFriction.Material | null,
+  material: AutoMovieModelMaterial | null,
   archetype: string,
   label: string,
   part: string,
   surfaces: AutoMovieArchetype.IProps<string, string>["surfaces"],
-  against: AutoMovieArchetypeFriction.Material,
-): AutoMovieArchetype.IAdmission<AutoMovieArchetypeFriction.ICoefficients> {
+  against: AutoMovieModelMaterial,
+): AutoMovieArchetype.IAdmission<IAutoMovieModelFriction> {
   if (material === null)
-    return refusedArchetypeConstruction([undeclaredFrictionArchetype(
-      archetype,
-      label,
-      part,
-      surfaces,
-    )]);
-  return AutoMovieArchetypeMaterial.friction(material, against, archetype);
+    return refusedArchetypeConstruction([
+      undeclaredFrictionArchetype(archetype, label, part, surfaces),
+    ]);
+  const pair: IAutoMovieModelFriction | null =
+    AutoMovieCoreModelMaterial.friction(material, against);
+  return pair !== null
+    ? { success: true, value: pair }
+    : refuseArchetypeOperation({
+        kind: "parameter",
+        archetype,
+        axis: "friction",
+        value: against,
+        feasible: {
+          kind: "alternatives",
+          values: Object.keys(AutoMovieCoreModelMaterial.FRICTION),
+        },
+        reason: `no source read here measured the friction of ${material} on ${against}`,
+        fix: "name a material whose pair a source measured",
+      });
 }

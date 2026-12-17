@@ -12,7 +12,6 @@ import type {
 
 import { archetypeSpanAnchor } from "../internal/articulated-placement/archetypeSpanAnchor";
 import { stateSpanArchetype } from "../internal/articulated-placement/stateSpanArchetype";
-import { BUILDER_INVENTORY } from "../internal/model-assembly/BUILDER_INVENTORY";
 import type { IArchetypeBuilderParts } from "../internal/model-assembly/IArchetypeBuilderParts";
 import type { IArchetypeBuilderTypesOptions } from "../internal/model-assembly/IArchetypeBuilderTypesOptions";
 import type { IArchetypeBuilderTypesProps } from "../internal/model-assembly/IArchetypeBuilderTypesProps";
@@ -72,17 +71,6 @@ export class AutoMovieArchetypeBuilder<
 
   /** What the producer builds the model from, when it publishes it. */
   #record: IAutoMovieArchetypeRecord | undefined;
-
-  static {
-    BUILDER_INVENTORY.read = (builder) => ({
-      inventory: builder.#inventory,
-      affordances: builder.#affordances,
-      spans: builder.#spans,
-      fractures: builder.#fractures,
-      record: builder.#record,
-    });
-    Object.freeze(BUILDER_INVENTORY);
-  }
 
   /**
    * An empty archetype under construction.

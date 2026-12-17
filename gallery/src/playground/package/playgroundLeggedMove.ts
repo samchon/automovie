@@ -54,10 +54,11 @@ export function playgroundLeggedMove(
   const result = playgroundLeggedMove.prepare(animal, trajectory, subject);
   if (!result.success) return result;
   const { plan, movement, prepared, restLinks } = result.value;
-  const project = animal.prepareLinkedPose(prepared.entity, restLinks);
-  const draw = project === undefined
-    ? AutoMovieCoreEntity.prepareDrawFromLinks(animal, prepared.entity, restLinks)
-    : undefined;
+  const draw = AutoMovieCoreEntity.prepareDrawFromLinks(
+    animal,
+    prepared.entity,
+    restLinks,
+  );
   const value: ArchetypeRegistry.IRide = {
     movement,
     linkParts: prepared.entity.bodies.flatMap(({ parts }) => parts),
@@ -80,8 +81,7 @@ export function playgroundLeggedMove(
               };
         },
       );
-      const admitted = project?.(posed.links, frames);
-      const full = draw === undefined ? undefined : animal.reposed(draw(posed.links).parts, frames);
+      let model: archetypes.AutoMovieArchetype<string, string> | undefined;
       return {
         placement: {
           translation: pose.root.position,
@@ -89,8 +89,9 @@ export function playgroundLeggedMove(
           scale: { x: 1, y: 1, z: 1 },
         },
         state: {},
-        ...(admitted === undefined ? {} : { frame: admitted.frame }),
-        get archetype() { return admitted?.model() ?? full!; },
+        get archetype() {
+          return (model ??= animal.reposed(draw(posed.links).parts, frames));
+        },
       };
     },
     instants: plan.instants.map(

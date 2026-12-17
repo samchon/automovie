@@ -1,35 +1,37 @@
+import { AutoMovieCoreCompiledModel } from "@automovie/core";
+import type { IAutoMovieCompiledModel } from "@automovie/interface";
+
 import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import type { AutoMovieArchetypeFracture } from "../../core/AutoMovieArchetypeFracture";
-import type { AutoMovieArchetypeMass } from "../../core/AutoMovieArchetypeMass";
-import { splitFractureArchetype } from "./splitFractureArchetype";
 
-/** Convert an admitted fracture into posed archetypes with their fragment velocities. */
-export function breakArchetypeModel<Id extends string, Dimension extends string>(
-  rest: AutoMovieArchetype.IProps<Id, Dimension, AutoMovieArchetypeMass.IProperties | null>,
+/** The remainder and the fragments of a hit, each as an archetype. */
+export function breakArchetypeModel<
+  Id extends string,
+  Dimension extends string,
+  Physical extends IAutoMovieCompiledModel.IMassProperties | null,
+>(
+  rest: AutoMovieArchetype.IProps<Id, Dimension, Physical>,
   hit: AutoMovieArchetypeFracture.IHit,
-): AutoMovieArchetype.IAdmission<AutoMovieArchetypeFracture.IPieces<Id, Dimension> | null> {
-  const properties: AutoMovieArchetypeMass.IProperties | null =
-    rest.properties;
-  if (properties === null) return { success: true, value: null };
-  const outcome: ReturnType<typeof splitFractureArchetype<Id, Dimension>> =
-    splitFractureArchetype({ ...rest, properties }, hit);
-  if (!outcome.success) return outcome;
-  const split: AutoMovieArchetypeFracture.IBroken<Id, Dimension> | null = outcome.value;
-  if (split === null) return { ...outcome, value: null };
-  const value: AutoMovieArchetypeFracture.IPieces<Id, Dimension> = {
-    remainder:
-      split.remainder === null
-        ? null
-        : new AutoMovieArchetype<Id, Dimension>(split.remainder),
-    fragments: split.fragments.map(
-      (
-        f: AutoMovieArchetypeFracture.IFragment<Dimension, Id>,
-      ): AutoMovieArchetypeFracture.IPiece<Dimension, Id> => ({
-        id: f.id,
-        archetype: new AutoMovieArchetype<Id, Dimension>(f.props),
-        velocity: f.velocity,
-      }),
-    ),
+): AutoMovieArchetype.IAdmission<
+  AutoMovieArchetypeFracture.IPieces<Id, Dimension> | null
+> {
+  const split = AutoMovieCoreCompiledModel.split<Id, Dimension>(rest, hit);
+  if (!split.success || split.value === null) return split;
+  // Only a model with mass breaks, and each of its pieces has mass.
+  const piece = (
+    model: IAutoMovieCompiledModel<Id, Dimension>,
+  ): AutoMovieArchetype<Id, Dimension> =>
+    new AutoMovieArchetype(model as AutoMovieArchetype.IProps<Id, Dimension>);
+  return {
+    ...split,
+    value: {
+      remainder:
+        split.value.remainder === null ? null : piece(split.value.remainder),
+      fragments: split.value.fragments.map(({ id, model, velocity }) => ({
+        id,
+        archetype: piece(model),
+        velocity,
+      })),
+    },
   };
-  return { ...outcome, value };
 }

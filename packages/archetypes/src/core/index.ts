@@ -13,8 +13,6 @@ export * from "./AutoMovieArchetypeMarks";
 export * from "./AutoMovieArchetypeMass";
 export * from "./AutoMovieArchetypeMaterial";
 export * from "./AutoMovieArchetypeOval";
-export * from "./AutoMovieArchetypeRestitution";
-export * from "./AutoMovieArchetypeSite";
 export * from "./AutoMovieArchetypeSpan";
 export * from "./AutoMovieArchetypeUnits";
 export * from "./IAutoMovieArchetypeBand";

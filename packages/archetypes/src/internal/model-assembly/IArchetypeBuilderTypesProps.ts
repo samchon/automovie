@@ -1,7 +1,9 @@
-import type { AutoMovieAcousticMaterial } from "@automovie/interface";
+import type {
+  AutoMovieAcousticMaterial,
+  AutoMovieModelMaterial,
+} from "@automovie/interface";
 
 import type { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-import type { AutoMovieArchetypeMaterial } from "../../core/AutoMovieArchetypeMaterial";
 
 /*
  * The builder's producer identity and primitive-part options.
@@ -27,15 +29,13 @@ export interface IArchetypeBuilderTypesProps<Dimension extends string> {
   draw: AutoMovieArchetypeDrawSession<Dimension>;
 
   /**
-   * Physical reference material, separate from optical colours. Every
-   * producer declares it; build also refuses missing or unknown names
-   * received from an untyped caller rather than inferring them.
+   * Physical reference material, separate from optical colours.
    */
-  material: AutoMovieArchetypeMaterial.Kind;
+  material: AutoMovieModelMaterial;
 
   /**
    * The class the model sounds as when struck. A homogeneous material
-   * already gives it (AutoMovieArchetypeMaterial.ACOUSTIC); a `composite`
+   * already gives it (`AutoMovieCoreModelMaterial.ACOUSTIC`); a `composite`
    * producer declares the class of what a contact strikes, its heaviest or
    * outermost rigid member, since no single material speaks for the whole.
    */

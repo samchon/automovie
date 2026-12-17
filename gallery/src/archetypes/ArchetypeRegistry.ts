@@ -736,9 +736,6 @@ export namespace ArchetypeRegistry {
      * law's ride, whose state alone moves the archetype at rest.
      */
     archetype?: archetypes.AutoMovieArchetype<string, string>;
-
-    /** Contact on the admitted link pose before publishing the model. */
-    frame?: (id: string) => IAutoMovieTransform;
   }
 
   /** A ride's named instant. */

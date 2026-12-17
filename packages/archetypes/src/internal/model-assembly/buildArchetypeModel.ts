@@ -1,22 +1,18 @@
+import { AutoMovieCoreModelMaterial } from "@automovie/core";
 import type {
   AutoMovieAcousticMaterial,
   IAutoMovieAffordance,
+  IAutoMovieModelFriction,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import type { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import type { AutoMovieArchetypeFracture } from "../../core/AutoMovieArchetypeFracture";
-import { AutoMovieArchetypeFriction } from "../../core/AutoMovieArchetypeFriction";
-import { AutoMovieArchetypeMaterial } from "../../core/AutoMovieArchetypeMaterial";
-import { AutoMovieArchetypeSpan } from "../../core/AutoMovieArchetypeSpan";
+import type { AutoMovieArchetypeSpan } from "../../core/AutoMovieArchetypeSpan";
 import type { IAutoMovieArchetypeRecord } from "../../core/IAutoMovieArchetypeRecord";
-import type { IPreparedModelArticulation } from "../articulated-placement/IPreparedModelArticulation";
-import type { ArchetypeShapesReader } from "../path-clearance/ArchetypeShapesReader";
 import type { IResolvedArchetypeMasses } from "../physical-properties/IResolvedArchetypeMasses";
 import { resolveArchetypeMasses } from "../physical-properties/resolveArchetypeMasses";
-import { readArchetypeOperation } from "../seeded-parameters/readArchetypeOperation";
 import type { IArchetypeBuilderParts } from "./IArchetypeBuilderParts";
-import { buildNativeArchetype } from "./buildNativeArchetype";
 
 /** Prepare the recorded parts, physical properties and contact fields of a model. */
 export function buildArchetypeModel<Id extends string, Dimension extends string>(
@@ -29,31 +25,15 @@ export function buildArchetypeModel<Id extends string, Dimension extends string>
   mass: number,
   contact?: AutoMovieArchetypeBuilder.IBuildContact,
   prepared?: IResolvedArchetypeMasses,
-  readShapes?: ArchetypeShapesReader,
-  articulation?: IPreparedModelArticulation,
 ): AutoMovieArchetype<Id, Dimension> {
-  const material: AutoMovieArchetypeMaterial.Kind =
-    readArchetypeOperation(
-      AutoMovieArchetypeMaterial.admit(props.material, props.draw.archetype),
-    );
   const acoustic: AutoMovieAcousticMaterial | null =
-    props.acoustic ?? AutoMovieArchetypeMaterial.ACOUSTIC[material];
-  const restitution: number | null = readArchetypeOperation(
-    AutoMovieArchetypeMaterial.restitution(
-      material,
-      contact?.restitution,
-      props.draw.archetype,
-    ),
-  );
-  const pair: AutoMovieArchetypeFriction.ICoefficients | null =
+    props.acoustic ?? AutoMovieCoreModelMaterial.ACOUSTIC[props.material];
+  const pair: IAutoMovieModelFriction | null =
     contact?.rests === undefined
       ? null
-      : readArchetypeOperation(
-          AutoMovieArchetypeMaterial.friction(
-            contact.rests,
-            contact.ground ?? AutoMovieArchetypeFriction.GROUND,
-            props.draw.archetype,
-          ),
+      : AutoMovieCoreModelMaterial.friction(
+          contact.rests,
+          contact.ground ?? "concrete",
         );
   const resolvedMasses: IResolvedArchetypeMasses = prepared ?? resolveArchetypeMasses(
     inventory.parts,
@@ -62,46 +42,34 @@ export function buildArchetypeModel<Id extends string, Dimension extends string>
     inventory.shares,
     inventory.cells,
   );
-  return buildNativeArchetype<Id, Dimension>({
+  return new AutoMovieArchetype<Id, Dimension>({
     archetype: props.draw.archetype,
     id: props.id ?? props.draw.archetype,
     name: props.name,
-    // A builder can append more records after this model has been published.
-    parts: inventory.parts.slice(),
-    cells: new Map(inventory.cells),
-    affordances: affordances.slice(),
+    parts: inventory.parts,
+    cells: inventory.cells,
+    affordances,
     materials: [...inventory.materials.values()],
     properties: resolvedMasses.properties,
-    friction:
-      pair === null
-        ? null
-        : AutoMovieArchetypeFriction.value(
-            typeof pair.static === "number"
-              ? pair.static
-              : { minimum: pair.static[0], maximum: pair.static[1] },
-          ),
+    friction: pair === null ? null : middle(pair.static),
     kineticFriction:
-      pair === null || pair.kinetic === null
-        ? null
-        : AutoMovieArchetypeFriction.value(
-            typeof pair.kinetic === "number"
-              ? pair.kinetic
-              : {
-                  minimum: pair.kinetic[0],
-                  maximum: pair.kinetic[1],
-                },
-          ),
-    surfaces: { ...inventory.surfaces },
-    material,
+      pair === null || pair.kinetic === null ? null : middle(pair.kinetic),
+    surfaces: inventory.surfaces,
+    material: props.material,
     ...(acoustic === null ? {} : { acoustic }),
-    restitution,
+    restitution: contact?.restitution ?? null,
     drag: contact?.drag ?? null,
     contact: contact?.outcome ?? null,
-    fractures: fractures.slice(),
+    fractures,
     masses: resolvedMasses.masses,
     dimensions: props.draw.values,
     provenance: props.draw.provenance,
-    spans: spans.slice(),
-    ...(record === undefined ? {} : { record: record }),
-  }, readShapes, articulation);
+    spans,
+    ...(record === undefined ? {} : { record }),
+  });
+}
+
+/** A coefficient, or the middle of the range its source measured. */
+function middle(value: number | readonly [number, number]): number {
+  return typeof value === "number" ? value : (value[0] + value[1]) / 2;
 }

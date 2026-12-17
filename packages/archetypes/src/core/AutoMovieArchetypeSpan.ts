@@ -1,11 +1,7 @@
 import type {
-  IAutoMovieAffordance,
   IAutoMovieCompiledModel,
-  IAutoMovieModelPart,
   IAutoMovieVector3,
 } from "@automovie/interface";
-
-import type { AutoMovieArchetype } from "./AutoMovieArchetype";
 
 /**
  * A taut line between two frames of a model that move apart: a bowstring from a
@@ -49,18 +45,4 @@ export namespace AutoMovieArchetypeSpan {
      */
     slack: boolean;
   }
-
-  /** Span geometry and held contact frames resolved from the same pose. */
-  export interface IPose {
-    /** Posed parts with each declared line rebuilt at its endpoints. */
-    parts: IAutoMovieModelPart[];
-    /** Original contact semantics with explicitly held axes aligned to the line. */
-    affordances: IAutoMovieAffordance[];
-  }
-
-  /** Resolves the line geometry and held frames for one posed model. */
-  export type Pose = (
-    parts: IAutoMovieModelPart[],
-    affordances: IAutoMovieAffordance[],
-  ) => AutoMovieArchetype.IAdmission<IPose>;
 }

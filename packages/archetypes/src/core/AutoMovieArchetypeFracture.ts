@@ -9,19 +9,9 @@ import type { AutoMovieArchetype } from "./AutoMovieArchetype";
  * How an archetype breaks: the sets of its parts a hit breaks off as fragments,
  * and what is left.
  *
- * A producer declares its fragment sets (`AutoMovieArchetypeBuilder.fracture`),
- * each a group of its own parts that leaves as one fragment, and a calibrated
- * `contact.fracture` energy. At or above it, each set becomes an archetype
- * carrying its parts' masses, declared static contacts, wholly departing
- * articulations and their riding contacts. The remainder keeps the other parts
- * and contacts; a partly surviving articulation binds only its surviving parts.
- * References to a carrier or driver in another piece are detached. Pieces use
- * authored neutral coordinates, not the current displayed pose: removing a
- * coupling can reset its nonzero default travel. No piece breaks again.
- * Fragments share momentum with common velocity p/M, the minimum-energy
- * allocation at fixed momentum, without an invented spread. This is not a
- * complete collision or fracture-work model. The same archetype and hit always
- * break the same way.
+ * A producer declares its fragment sets, each a group of its own parts that
+ * leaves as one fragment, and a calibrated `contact.fracture` energy. At or
+ * above it, each set becomes an archetype of its own. No piece breaks again.
  */
 export namespace AutoMovieArchetypeFracture {
   /** One fragment set: the parts that break off together. */
@@ -43,36 +33,6 @@ export namespace AutoMovieArchetypeFracture {
     momentum: IAutoMovieVector3;
   }
 
-  /** What a hit leaves of an archetype. */
-  export interface IBroken<Id extends string, Dimension extends string> {
-    /**
-     * What stays, its parts and the affordances on them; null when every part
-     * broke off.
-     */
-    remainder: AutoMovieArchetype.IProps<Id, Dimension> | null;
-
-    /** Each fragment, its parts and mass, and the velocity it leaves with. */
-    fragments: readonly IFragment<Dimension, Id>[];
-  }
-
-  /** One fragment's rest record and the velocity it leaves with. */
-  export interface IFragment<
-    Dimension extends string,
-    Id extends string = never,
-  > {
-    /** The set's id. */
-    id: string;
-
-    /**
-     * Its parts, mass and transferred contacts, in authored neutral
-     * coordinates.
-     */
-    props: AutoMovieArchetype.IProps<Id, Dimension>;
-
-    /** The velocity it leaves with, metres per second, in the archetype's space. */
-    velocity: IAutoMovieVector3;
-  }
-
   /**
    * What a hit leaves of an archetype, as archetypes: what
    * `AutoMovieArchetype.broken` returns.
@@ -90,10 +50,7 @@ export namespace AutoMovieArchetypeFracture {
     /** The set's id. */
     id: string;
 
-    /**
-     * The fragment with transferred contacts; detached couplings reset to
-     * authored neutral coordinates.
-     */
+    /** The fragment with the contacts of its parts, at rest. */
     archetype: AutoMovieArchetype<Id, Dimension>;
 
     /** The velocity it leaves with, metres per second, in the archetype's space. */
