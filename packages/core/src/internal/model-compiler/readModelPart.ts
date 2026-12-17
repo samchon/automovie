@@ -43,6 +43,9 @@ export interface IModelPartReading {
 
   /** Computes a limb of it, when it is an extrusion. */
   readonly limb?: IModelForm["limb"] | undefined;
+
+  /** The limbs it grew, when it is a `growth`. */
+  readonly growth?: IModelForm["growth"] | undefined;
 }
 
 /**
@@ -112,6 +115,7 @@ export function readModelPart(
     run: form.run,
     station: form.station,
     limb: form.limb,
+    growth: form.growth,
   };
 }
 

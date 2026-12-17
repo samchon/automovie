@@ -10,11 +10,13 @@ import { srgbHexToLinearColor } from "../color-transfer/srgbColor/srgbHexToLinea
  * The flat material of a part or line, whose id states its look, so that parts
  * of one look share it.
  *
+ * @param thin Whether its faces are seen from both sides, as a leaf's are.
  * @throws {Error} If the swatch, opacity or roughness is none.
  */
 export function paintModelPart(
   part: Pick<IAutoMovieModelElement, "color" | "opacity" | "roughness"> &
     Pick<IAutoMovieModelLine, "color">,
+  thin: boolean = false,
 ): IAutoMovieMaterial {
   const { color = NEUTRAL, opacity = 1, roughness } = part;
   for (const [name, value] of [
@@ -26,7 +28,7 @@ export function paintModelPart(
   const clear: string =
     opacity === 1 ? "" : opacity === 0 ? "-clear" : `-alpha${opacity}`;
   return {
-    id: `flat-${color.slice(1).toLowerCase()}${clear}${roughness === undefined ? "" : `-rough${roughness}`}`,
+    id: `flat-${color.slice(1).toLowerCase()}${clear}${roughness === undefined ? "" : `-rough${roughness}`}${thin ? "-thin" : ""}`,
     name: null,
     baseColor: srgbHexToLinearColor(color),
     metallic: 0,
@@ -34,6 +36,7 @@ export function paintModelPart(
     emissive: null,
     opacity,
     ...(opacity === 1 ? {} : { alphaMode: "blend" }),
+    ...(thin ? { doubleSided: true } : {}),
     baseColorTexture: null,
   };
 }

@@ -5,6 +5,7 @@ import type { IModelLaidService } from "./IModelLaidService";
 import type { IModelMember } from "./IModelMember";
 import { MODEL_LINE_SERVICE } from "./MODEL_LINE_SERVICE";
 import { MODEL_STRUT_SERVICE } from "./MODEL_STRUT_SERVICE";
+import { MODEL_FOLIAGE_SERVICE } from "./plants/MODEL_FOLIAGE_SERVICE";
 import { MODEL_DRAPE_SERVICE } from "./shapes/MODEL_DRAPE_SERVICE";
 import { MODEL_OVAL_SERVICE } from "./shapes/MODEL_OVAL_SERVICE";
 import { MODEL_PLATE_SERVICE } from "./shapes/MODEL_PLATE_SERVICE";
@@ -37,6 +38,8 @@ export function laidModelService(member: IModelMember): IModelLaying | null {
       return bind(member, MODEL_STRAP_SERVICE, shape);
     case "drape":
       return bind(member, MODEL_DRAPE_SERVICE, shape);
+    case "foliage":
+      return bind(member, MODEL_FOLIAGE_SERVICE, shape);
     default:
       return null;
   }

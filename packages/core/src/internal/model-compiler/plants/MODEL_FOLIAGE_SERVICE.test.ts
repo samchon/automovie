@@ -1,0 +1,275 @@
+import { nclose } from "@automovie/config";
+import type {
+  IAutoMovieCompiledModel,
+  IAutoMovieMesh,
+  IAutoMovieModelDeclaration,
+  IAutoMovieModelElement,
+  IAutoMovieModelShapeFoliage,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+import assert from "node:assert/strict";
+import { describe, it } from "vitest";
+
+import { compileModelDeclaration } from "../compileModelDeclaration";
+import { shadeModelBlades } from "./shadeModelBlades";
+
+const BLADE: IAutoMovieModelShapeFoliage["blade"] = {
+  length: 0.1,
+  widths: [
+    { at: 0, width: 0.01 },
+    { at: 1, width: 0 },
+  ],
+  bend: 30,
+  rows: 4,
+};
+
+const TUFT: IAutoMovieModelShapeFoliage = {
+  type: "foliage",
+  seed: 7,
+  blade: BLADE,
+  place: {
+    type: "rosette",
+    at: { part: null },
+    count: 40,
+    divergence: 137.50776405003785,
+    radius: { inner: 0, outer: 0.05 },
+    pitch: { inner: 5, outer: 60 },
+    size: { inner: 0.7, outer: 1.2 },
+  },
+};
+
+function compile(
+  parts: readonly IAutoMovieModelElement[],
+  more: Partial<IAutoMovieModelDeclaration> = {},
+): ReturnType<typeof compileModelDeclaration> {
+  return compileModelDeclaration(
+    {
+      name: "plant",
+      dimensions: { family: "plant", values: {}, choices: {}, bands: {}, figures: {}, units: {} },
+      parts,
+      connections: [],
+      physics: null,
+      ...more,
+    },
+    new Map(),
+  );
+}
+
+function model(
+  parts: readonly IAutoMovieModelElement[],
+  more: Partial<IAutoMovieModelDeclaration> = {},
+): IAutoMovieCompiledModel {
+  const result = compile(parts, more);
+  if (!result.success) throw new Error(result.errors[0]!.reason);
+  return result.value.model;
+}
+
+function leaves(whole: IAutoMovieCompiledModel, id: string = "leaves"): IAutoMovieMesh {
+  const { geometry } = whole.parts.find((part) => part.id === id)!;
+  if (geometry.type !== "mesh") throw new Error("no mesh");
+  return geometry.mesh;
+}
+
+/** Corners of a blade with a pointed tip and four rows. */
+const CORNERS: number = 13;
+
+const tips = ({ positions }: IAutoMovieMesh): IAutoMovieVector3[] =>
+  Array.from({ length: positions.length / 3 / CORNERS }, (_, i) => {
+    const at: number = 3 * (CORNERS * i + CORNERS - 1);
+    return { x: positions[at]!, y: positions[at + 1]!, z: positions[at + 2]! };
+  });
+
+describe("MODEL_FOLIAGE_SERVICE", () => {
+  it("draws a thin surface without mass or collider, leaning lower outside", () => {
+    const tuft = model([{ id: "leaves", color: "#7d9a86", shape: TUFT }]);
+    const mesh = leaves(tuft);
+    const found = tips(mesh);
+    assert.equal(found.length, 40);
+    assert.equal(tuft.cells.size, 0);
+    assert.equal(tuft.materials[0]!.doubleSided, true);
+    assert.equal(mesh.colors, undefined);
+    // Outer blades reach farther from the axis, off their own base too.
+    const off = ({ x, z }: IAutoMovieVector3): number => Math.hypot(x, z);
+    const mean = (some: readonly IAutoMovieVector3[]): number =>
+      some.reduce((sum, tip) => sum + off(tip), 0) / some.length;
+    assert.ok(mean(found.slice(20)) > 2 * mean(found.slice(0, 20)));
+    // Nothing droops under the ground here.
+    assert.ok(found.every(({ y }) => y > 0));
+  });
+
+  it("turns the upper face of a blade to the axis it leans off", () => {
+    const flat = leaves(
+      model([
+        {
+          id: "leaves",
+          shape: {
+            ...TUFT,
+            blade: { ...BLADE, bend: 0 },
+            place: { ...TUFT.place, count: 1, pitch: { inner: 90, outer: 90 } } as never,
+          },
+        },
+      ]),
+    );
+    const [tip] = tips(flat);
+    assert.ok(nclose(tip!.z, 0.07, 1e-12) && nclose(tip!.y, 0, 1e-12));
+    for (let i: number = 1; i < flat.normals!.length; i += 3) assert.ok(nclose(flat.normals![i]!, 1, 1e-12));
+  });
+
+  it("varies each blade by its own draws, so one more blade moves none by its draw", () => {
+    const shape = (count: number): IAutoMovieModelShapeFoliage => ({
+      ...TUFT,
+      vary: { size: 0.3, bend: 20, pitch: 10, turn: 15, tone: 0.4 },
+      place: {
+        ...TUFT.place,
+        count,
+        radius: { inner: 0.02, outer: 0.02 },
+        pitch: { inner: 20, outer: 20 },
+        size: { inner: 1, outer: 1 },
+      } as never,
+    });
+    const few = leaves(model([{ id: "leaves", shape: shape(10) }]));
+    const many = leaves(model([{ id: "leaves", shape: shape(11) }]));
+    assert.deepEqual(many.positions.slice(0, few.positions.length), few.positions);
+    assert.deepEqual(many.colors!.slice(0, few.colors!.length), few.colors);
+    assert.ok(few.colors!.every((value) => value >= 0.6 && value <= 1));
+    const other = leaves(model([{ id: "others", shape: shape(10) }]), "others");
+    assert.notDeepEqual(other.positions, few.positions);
+  });
+
+  it("stands leaves on the twigs of a growth alone", () => {
+    const tree = model([
+      {
+        id: "wood",
+        shape: {
+          type: "growth",
+          seed: 3,
+          height: 4,
+          radius: 0.05,
+          habit: "leader",
+          levels: [
+            { length: 10, radius: 1, taper: 1, gnarl: 2, twist: 0, sections: 6, sides: 6, bears: { count: 12, start: 0.3, angle: 80 } },
+            { length: 4, radius: 0.4, taper: 1, gnarl: 2, twist: 0, sections: 3, sides: 4 },
+          ],
+        },
+      },
+      {
+        id: "leaves",
+        shape: { ...TUFT, place: { type: "twigs", part: "wood", count: 9, start: 0.2, pitch: 40 }, shade: { cell: 0.5 } },
+      },
+    ], { connections: [{ parent: { part: null, offset: { y: 1 } }, child: { part: "wood" } }] });
+    const mesh = leaves(tree);
+    const found = tips(mesh);
+    assert.equal(found.length, 12 * 9);
+    assert.equal(tree.parts.find(({ id }) => id === "leaves")!.transform!.translation.y, 1);
+    // No leaf stands under the lowest limb by more than its own length.
+    assert.ok(found.every(({ y }) => y > 0.3 * 4 - 0.5));
+    assert.ok(mesh.colors!.every((value) => value > 0 && value <= 1));
+    assert.ok(Math.min(...mesh.colors!) < 1);
+  });
+
+  it("covers a part's outside by the stated index and leaves its cuts bare", () => {
+    const whole = { type: "ellipsoid", radii: { x: 0.5, y: 0.4, z: 0.5 }, latitudes: 6, longitudes: 6 } as const;
+    const shape: IAutoMovieModelShapeFoliage = {
+      ...TUFT,
+      blade: { ...BLADE, length: 0.04 },
+      place: { type: "cover", part: "third", index: 0.2, pitch: 50 },
+    };
+    const covered = model([
+      { id: "third", shape: { ...whole, arc: { from: 30, to: 150 } } },
+      { id: "leaves", shape },
+    ]);
+    const { positions } = leaves(covered);
+    const { hull } = covered.cells.get("third")!;
+    const borne = hull.faces.filter(({ offset }) => offset > 1e-8);
+    assert.equal(hull.faces.length - borne.length, 2, "the sector has two cuts");
+    const count: number = positions.length / 3 / CORNERS;
+    for (let i: number = 0; i < count; ++i) {
+      const at: number = 3 * (CORNERS * i + 1);
+      const point = { x: positions[at]!, y: positions[at + 1]!, z: positions[at + 2]! };
+      const gap: number = Math.min(
+        ...borne.map(({ normal, offset }) =>
+          Math.abs(point.x * normal.x + point.y * normal.y + point.z * normal.z - offset)),
+      );
+      assert.ok(gap < 1e-9);
+    }
+    let area: number = 0;
+    for (const { loop } of borne)
+      for (let k: number = 2; k < loop.length; ++k) {
+        const [a, b, c] = [loop[0]!, loop[k - 1]!, loop[k]!];
+        const [u, v] = [b, c].map((p) => ({ x: p!.x - a!.x, y: p!.y - a!.y, z: p!.z - a!.z }));
+        area += Math.hypot(u!.y * v!.z - u!.z * v!.y, u!.z * v!.x - u!.x * v!.z, u!.x * v!.y - u!.y * v!.x) / 2;
+      }
+    const blades: number = count * 0.5 * 0.01 * 0.04;
+    // As near as a whole number of blades comes.
+    assert.ok(Math.abs(blades - 0.2 * area) <= (0.5 * 0.01 * 0.04) / 2 + 1e-12, `${blades / area}`);
+  });
+
+  it("follows the copy of the part it covers", () => {
+    const thirds = model(
+      [
+        { id: "third", shape: { type: "ellipsoid", radii: { x: 0.5, y: 0.4, z: 0.5 }, latitudes: 6, longitudes: 6, arc: { from: 30, to: 150 } } },
+        { id: "leaves", shape: { ...TUFT, place: { type: "cover", part: "third", index: 0.1, pitch: 50 } } },
+      ],
+      { repeats: [{ parts: ["third", "leaves"], course: { type: "circle" }, count: 3 }] },
+    );
+    const [a, b] = [0, 1].map((k) => leaves(thirds, `leaves-${k}`).positions);
+    assert.notDeepEqual(a, b, "copies draw their own variation");
+    for (const k of [0, 1, 2]) {
+      const [of, over] = [`leaves-${k}`, `third-${k}`].map(
+        (id) => thirds.parts.find((part) => part.id === id)!.transform!,
+      );
+      for (const axis of ["x", "y", "z", "w"] as const)
+        assert.ok(nclose(of!.rotation[axis], over!.rotation[axis], 1e-12));
+      for (const axis of ["x", "y", "z"] as const)
+        assert.ok(nclose(of!.translation[axis], over!.translation[axis], 1e-12));
+    }
+  });
+
+  it("refuses blades on a part that bears none and too many of them", () => {
+    const refuse = (shape: Partial<IAutoMovieModelShapeFoliage>, pattern: RegExp): void => {
+      const result = compile([
+        { id: "ball", shape: { type: "sphere", radius: 1 } },
+        { id: "leaves", shape: { ...TUFT, ...shape } },
+      ]);
+      assert.ok(!result.success);
+      assert.match(result.errors.map(({ reason }) => reason).join("\n"), pattern);
+    };
+    refuse({ place: { type: "twigs", part: "ball", count: 1, start: 0, pitch: 0 } }, /no growth/);
+    refuse({ place: { type: "cover", part: "ball", index: 1, pitch: 0 } }, /no single convex cell/);
+    refuse({ place: { ...TUFT.place, count: 5000 } as never }, /triangles/);
+    refuse({ vary: { size: 1 } }, /varies/);
+    refuse({ shade: { cell: 0 } }, /columns/);
+  });
+});
+
+const blade = (x: number, y: number) => ({ middle: { x, y, z: 0.5 }, area: 2 });
+
+describe("shadeModelBlades", () => {
+  it("lets less light through the more area lies over a blade in its column", () => {
+    const [low, top, middle, beside] = shadeModelBlades(
+      [blade(0.5, 0), blade(0.5, 2), blade(0.5, 1), blade(1.5, 0)],
+      1,
+    );
+    assert.equal(top, 1);
+    assert.equal(beside, 1);
+    assert.ok(nclose(low!, middle! * middle!, 1e-12));
+    // Leaves facing every way alike turn half their area to any one side, the
+    // mean of |cosine| over a sphere; CTSM's nearest leaves come within 1 %.
+    assert.ok(Math.abs(-Math.log(middle!) / 2 - 0.5) < 0.005);
+    // CTSM's own arithmetic for a `chil` of 0.01, carried out by hand.
+    assert.ok(nclose(-Math.log(middle!) / 2, 0.493637 + 0.877 * 0.012726, 1e-12));
+  });
+
+  it("gives blades of one height the same light in any order", () => {
+    const blades = [blade(0.2, 1), blade(0.5, 3), blade(0.8, 1), blade(0.4, 0), blade(0.6, 1)];
+    const light = shadeModelBlades(blades, 1);
+    assert.equal(light[0], light[2]);
+    assert.equal(light[0], light[4]);
+    assert.equal(light[1], 1);
+    assert.ok(nclose(light[3]!, light[0]! ** 4, 1e-12), "four blades over it, not one");
+    const order: readonly number[] = [4, 2, 3, 0, 1];
+    const again = shadeModelBlades(order.map((i) => blades[i]!), 1);
+    order.forEach((i, at) => assert.equal(again[at], light[i]));
+    assert.deepEqual(shadeModelBlades([blade(0.5, 1), blade(0.5, 1)], 1), [1, 1]);
+  });
+});

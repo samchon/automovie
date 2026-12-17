@@ -5,6 +5,7 @@ import type {
 
 import type { IModelForm } from "./IModelForm";
 import type { IModelSolid } from "./IModelSolid";
+import { formModelGrowth } from "./plants/formModelGrowth";
 import { createModelCell } from "./shapes/createModelCell";
 import { createModelPrimitive } from "./shapes/createModelPrimitive";
 import { drawModelExtrusion } from "./shapes/drawModelExtrusion";
@@ -41,6 +42,7 @@ export type ModelOwnShape = Exclude<
       | "oval"
       | "strap"
       | "drape"
+      | "foliage"
       | "skin"
       | "assembly";
   }
@@ -107,6 +109,8 @@ export function formModelShape(
       return formModelNet(shape);
     case "track":
       return formModelTrack(shape);
+    case "growth":
+      return formModelGrowth(shape);
     case "masonry":
       return formModelMasonry(shape);
     default:

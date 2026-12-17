@@ -10,6 +10,8 @@ import type { IAutoMovieModelShapeDome } from "./IAutoMovieModelShapeDome";
 import type { IAutoMovieModelShapeDrape } from "./IAutoMovieModelShapeDrape";
 import type { IAutoMovieModelShapeEllipsoid } from "./IAutoMovieModelShapeEllipsoid";
 import type { IAutoMovieModelShapeExtrusion } from "./IAutoMovieModelShapeExtrusion";
+import type { IAutoMovieModelShapeFoliage } from "./IAutoMovieModelShapeFoliage";
+import type { IAutoMovieModelShapeGrowth } from "./IAutoMovieModelShapeGrowth";
 import type { IAutoMovieModelShapeLoft } from "./IAutoMovieModelShapeLoft";
 import type { IAutoMovieModelShapeMasonry } from "./IAutoMovieModelShapeMasonry";
 import type { IAutoMovieModelShapeNet } from "./IAutoMovieModelShapeNet";
@@ -31,11 +33,11 @@ import type { IAutoMovieModelShapeTube } from "./IAutoMovieModelShapeTube";
 /**
  * The shape of a declared part, in the part's own frame and in metres.
  *
- * `strut`, `plate`, `oval`, `strap`, `drape` and `skin` are laid by the parts
- * they name, so no connection places them. `sweep`, `revolution`, `net`, `track`,
- * `sheet` and `skin` are drawn surfaces without mass or collider. `assembly`
- * places a whole declared model as one part. Every other shape is a solid with
- * both.
+ * `strut`, `plate`, `oval`, `strap`, `drape`, `foliage` and `skin` are laid by
+ * what they name, so no connection places them. `sweep`, `revolution`, `net`,
+ * `track`, `sheet`, `growth`, `foliage` and `skin` are drawn surfaces without
+ * mass or collider. `assembly` places a whole declared model as one part. Every
+ * other shape is a solid with both.
  */
 export type IAutoMovieModelShape =
   | IAutoMovieBoxShape
@@ -65,5 +67,7 @@ export type IAutoMovieModelShape =
   | IAutoMovieModelShapeNet
   | IAutoMovieModelShapeTrack
   | IAutoMovieModelShapeSheet
+  | IAutoMovieModelShapeGrowth
+  | IAutoMovieModelShapeFoliage
   | IAutoMovieModelShapeSkin
   | IAutoMovieModelShapeAssembly;

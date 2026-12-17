@@ -49,6 +49,7 @@ export function publishModelParts(context: IModelContext): IModelPublication {
     const form: IModelForm = member.form!;
     const material: IAutoMovieMaterial = paintModelPart(
       member.element ?? member.line!,
+      member.element?.shape.type === "foliage",
     );
     if (!materials.has(material.id)) materials.set(material.id, material);
     const place: (frame: IAutoMovieRigidTransform) => IAutoMovieRigidTransform =

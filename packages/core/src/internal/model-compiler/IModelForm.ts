@@ -7,6 +7,7 @@ import type {
 
 import type { IModelCompilation } from "./IModelCompilation";
 import type { IModelSolid } from "./IModelSolid";
+import type { IModelGrownLimb } from "./plants/IModelGrownLimb";
 import type { IModelLimb } from "./shapes/stationModelLimb";
 
 /** A part's shape in its own frame, shared by every part of equal shape. */
@@ -36,6 +37,9 @@ export interface IModelForm {
 
   /** Computes a limb beside one of an extrusion's holes. */
   readonly limb?: (limb: IAutoMovieModelAnchor.ILimb) => IModelLimb;
+
+  /** The limbs of a `growth`, for the leaves its twigs bear. */
+  readonly growth?: readonly IModelGrownLimb[];
 
   /** The numbers of the solids that leave the part one by one when it breaks. */
   readonly loose?: readonly number[];
