@@ -9,6 +9,7 @@ import type { AutoMovieCoreWind } from "../../physics/dynamics/AutoMovieCoreWind
 import { powBinary64 } from "../binary64/binary64Operations";
 import type { IKernelRefusal } from "../motion-validation/IKernelRefusal";
 import type { IBranchBeam } from "./IBranchBeam";
+import type { IPreparedWindField } from "./IPreparedWindField";
 import type { IWindSpectrum } from "./IWindSpectrum";
 import { measureBranchBeam } from "./measureBranchBeam";
 import { prepareWindField } from "./prepareWindField";
@@ -36,7 +37,8 @@ export function prepareLeafSway(
     wind.shear === undefined || wind.shear.exponent === 0
       ? null
       : { ...wind.shear };
-  const spectrum: IWindSpectrum = field.value[windSpectrum]!(ORIGIN);
+  const prepared: IPreparedWindField = field.value;
+  const spectrum: IWindSpectrum = prepared[windSpectrum]!(ORIGIN);
   const mean: IAutoMovieVector3 = { ...wind.mean };
   const speed: number = Vector.length(mean);
   const slope: number = shaped.loadToSlope / shaped.taper;
