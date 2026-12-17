@@ -63,7 +63,7 @@ export function custodyFeatures(): readonly IMotionFeatureCase[] {
       performers: [{ subject: "a", body: "m-average" }],
       props: [standing(pole, top)],
       composition: taken().play(bendOf(planted(top, 1 + FAR))).node,
-      promises: [{ type: "refuse", axis: "plant" }],
+      promises: [{ type: "refuse", axis: "groups[1][0].props.plant" }],
     },
   ];
 }
