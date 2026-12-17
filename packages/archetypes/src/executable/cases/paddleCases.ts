@@ -1,7 +1,10 @@
+import { AutoMovieArchetypeCanoePaddle } from "../../vehicles/water/AutoMovieArchetypeCanoePaddle";
 import { AutoMovieArchetypeDoubleScull } from "../../vehicles/water/AutoMovieArchetypeDoubleScull";
 import { AutoMovieArchetypeKayakPaddle } from "../../vehicles/water/AutoMovieArchetypeKayakPaddle";
 import type { IArchetypeCase } from "./IArchetypeCase";
 import type { IArchetypePromise } from "./IArchetypePromise";
+
+const IN: number = 0.0254;
 
 /** A site stands this far from the model's origin along `x` or `z`. */
 function stands(
@@ -46,6 +49,51 @@ export const paddleCases: Readonly<Record<string, IArchetypeCase>> = {
         "x",
         -0.27,
       ),
+    ],
+  },
+  "canoe-paddle-56-in": {
+    create: () => AutoMovieArchetypeCanoePaddle.create(),
+    promises: [
+      stands("the blade tip ends the 56 in paddle", "bladeTip", "x", -28 * IN),
+      {
+        name: "the blade tip faces away from the shaft",
+        read: {
+          type: "angle",
+          from: { site: "bladeTip", axis: "y" },
+          to: "x",
+        },
+        equals: 180,
+        within: 1e-6,
+      },
+      {
+        name: "the blade tip is 0.66 of its 8.2 in blade wide",
+        read: { type: "size", site: "bladeTip", of: "width" },
+        equals: 0.66 * 8.2 * IN,
+        within: 1e-9,
+      },
+      stands(
+        "the lower hand holds 0.24 m above the 19 in blade's shoulder",
+        "shaftGrip",
+        "x",
+        -28 * IN + 19 * IN + 0.24,
+      ),
+      stands("the T-grip crosses the top", "topGrip", "x", 28 * IN - 0.017),
+      {
+        name: "the T-grip's thumb side lies across the shaft",
+        read: {
+          type: "angle",
+          from: { site: "topGrip", axis: "x" },
+          to: "z",
+        },
+        equals: 0,
+        within: 1e-6,
+      },
+      {
+        name: "the T-grip is 0.11 m across",
+        read: { type: "size", site: "topGrip", of: "length" },
+        equals: 0.11,
+        within: 1e-9,
+      },
     ],
   },
   "double-scull-fixed-shell": {
