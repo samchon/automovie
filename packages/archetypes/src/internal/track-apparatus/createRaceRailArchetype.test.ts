@@ -25,7 +25,7 @@ function same(a: IAutoMovieVector3, b: IAutoMovieVector3): boolean {
 }
 
 function rods(rail: AutoMovieArchetype, prefix: string): IAutoMovieModelPart[] {
-  return rail.parts.filter(({ id }) => new RegExp(`^${prefix}\\d+$`).test(id));
+  return rail.parts.filter(({ id }) => new RegExp(`^${prefix}-\\d+$`).test(id));
 }
 
 test("closes the rail into one loop of segments, each running from a post's top to the next", (): void => {

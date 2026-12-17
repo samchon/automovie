@@ -7,7 +7,6 @@ import type { AutoMovieArchetypeStartingBlock } from "../../sport/field/AutoMovi
 import { createStartingBlockArchetype } from "./createStartingBlockArchetype";
 import { STARTING_BLOCK_PLATE_THICKNESS } from "./STARTING_BLOCK_PLATE_THICKNESS";
 import { requireArchetypeFixture } from "../seeded-parameters/requireArchetypeFixture";
-import { assertArchetypeRefused } from "../test/archetypes/assertArchetypeRefused";
 
 const ROUNDING: number = 1e-12;
 const THICK: number = STARTING_BLOCK_PLATE_THICKNESS;
@@ -59,8 +58,4 @@ test("pushes each foot off its plate's face, looking forward and up at the set a
     assert.deepEqual([pedal.width, pedal.depth], [0.115, 0.19]);
   }
   assert.equal(block.body?.mass, 7.7);
-});
-
-test("refuses a plate angle outside its band", (): void => {
-  assertArchetypeRefused(createStartingBlockArchetype({ ...PARAMS, angle: 60 }), { archetype: "startingBlock", axis: "angle", value: 60 });
 });

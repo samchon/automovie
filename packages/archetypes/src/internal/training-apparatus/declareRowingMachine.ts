@@ -163,6 +163,7 @@ export function declareRowingMachine(
         at: { part: "seat", align: { y: "max", z: "max" }, facing: back },
         travel: length - ROWING_MACHINE_REACH - ROWING_MACHINE_SEAT.depth,
         carries: ["seat"],
+        rides: null,
       },
       {
         id: "handleTravel",
@@ -170,6 +171,7 @@ export function declareRowingMachine(
         at: { part: "handle", axes: "model", facing: back },
         travel: length - 0.32,
         carries: ["handle"],
+        rides: null,
       },
       // Both stretcher plates are fixed: pedals without travel.
       ...plates.map(
@@ -182,6 +184,7 @@ export function declareRowingMachine(
           width: ROWING_MACHINE_PLATE.width,
           depth: ROWING_MACHINE_PLATE.height,
           carries: [`${name}Plate`],
+          rides: null,
         }),
       ),
     ],

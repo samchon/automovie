@@ -12,7 +12,6 @@ export * from "./AutoMovieArchetypeFriction";
 export * from "./AutoMovieArchetypeMarks";
 export * from "./AutoMovieArchetypeMass";
 export * from "./AutoMovieArchetypeMaterial";
-export * from "./AutoMovieArchetypeOval";
 export * from "./AutoMovieArchetypeSpan";
 export * from "./AutoMovieArchetypeUnits";
 export * from "./IAutoMovieArchetypeBand";

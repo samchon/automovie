@@ -8,9 +8,9 @@ import { createRaceRailArchetype } from "../../internal/track-apparatus/createRa
 /** Constructs the race rail archetype from its recipe. */
 export namespace AutoMovieArchetypeRaceRail {
   /**
-   * A racecourse's inner rail round an oval (`AutoMovieArchetypeOval`): a top
-   * rail on posts, laid along the rail line every post spacing, the infield on
-   * the runners' left as they run counter-clockwise.
+   * A racecourse's inner rail round an oval of two straights and two half
+   * circles: a top rail on posts, one every post spacing, the infield on the
+   * runners' left as they run counter-clockwise.
    *
    * The oval's infield middle is the origin and its home straight runs toward
    * `+Z` on the `-X` side. `start` is the rail at the home straight's start,

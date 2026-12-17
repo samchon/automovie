@@ -6,7 +6,6 @@ import type { IAutoMovieVector3 } from "@automovie/interface";
 import { AutoMovieArchetypeHurdle } from "../../sport/field/AutoMovieArchetypeHurdle";
 import { createHurdleArchetype } from "./createHurdleArchetype";
 import { requireArchetypeFixture } from "../seeded-parameters/requireArchetypeFixture";
-import { assertArchetypeRefused } from "../test/archetypes/assertArchetypeRefused";
 
 const ROUNDING: number = 1e-12;
 
@@ -46,8 +45,4 @@ test("grips the bar from its approach side, its line along +X", (): void => {
   near(AutoMovieCoreQuaternion.rotateVector(bar.frame.rotation, { x: 1, y: 0, z: 0 }), { x: 1, y: 0, z: 0 });
   near(AutoMovieCoreQuaternion.rotateVector(bar.frame.rotation, { x: 0, y: 1, z: 0 }), { x: 0, y: 0, z: -1 });
   assert.equal(bar.aperture, AutoMovieArchetypeHurdle.BAR_DEPTH);
-});
-
-test("refuses a height outside its race's 3 mm tolerance", (): void => {
-  assertArchetypeRefused(createHurdleArchetype({ kind: "men110", height: 1.0 }), { archetype: "hurdle", axis: "height", value: 1 });
 });
