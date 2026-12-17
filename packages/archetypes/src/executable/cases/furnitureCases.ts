@@ -70,6 +70,17 @@ function barrelHandling(): IArchetypePromise[] {
       equals: 0,
       within: 1e-3,
     },
+    {
+      name: "the stacking site is centred over the barrel",
+      read: {
+        type: "distance",
+        from: { parts: null, align: { x: "center" } },
+        to: { site: "top" },
+        along: "x",
+      },
+      equals: 0,
+      within: 1e-3,
+    },
   ];
 }
 

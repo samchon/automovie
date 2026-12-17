@@ -98,6 +98,26 @@ export const tableCases: Readonly<Record<string, IArchetypeCase>> = {
         equals: 36 * AutoMovieArchetypeUnits.INCH,
         within: 1e-12,
       },
+      {
+        name: "the stacking site's far end stays inside the top's right edge",
+        read: {
+          type: "distance",
+          from: { site: "stack", u: 1 },
+          to: { parts: ["top"], align: { x: "max" } },
+          along: "x",
+        },
+        least: 0,
+      },
+      {
+        name: "the stacking site's near end stays inside the top's left edge",
+        read: {
+          type: "distance",
+          from: { parts: ["top"], align: { x: "min" } },
+          to: { site: "stack", u: 0 },
+          along: "x",
+        },
+        least: 0,
+      },
     ],
   },
 };
