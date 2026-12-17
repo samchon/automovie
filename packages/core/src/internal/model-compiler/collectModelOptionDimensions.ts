@@ -8,6 +8,7 @@ export function collectModelOptionDimensions(
   for (const name of Object.keys(option.figures ?? {})) names.add(name);
   for (const name of Object.keys(option.bands ?? {})) names.add(name);
   for (const name of Object.keys(option.laws ?? {})) names.add(name);
+  for (const name of Object.keys(option.unmeasured ?? {})) names.add(name);
   for (const choice of Object.values(option.choices ?? {}))
     for (const next of Object.values(choice.options))
       collectModelOptionDimensions(next, names);
