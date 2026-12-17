@@ -1,5 +1,6 @@
 import { orient2d } from "../convex-hull/hullQueries/orient2d";
 import { certifyGarmentInterior } from "./certifyGarmentInterior";
+import { certifyGarmentProjection } from "./certifyGarmentProjection";
 import { subtractGarmentPanel } from "./subtractGarmentPanel";
 
 /**
@@ -55,6 +56,8 @@ export function measureGarmentOpenings(
     const ca = midpoint(c, a);
     pending.push([a, ab, ca], [ab, b, bc], [ca, bc, c], [ab, bc, ca]);
   }
+  if (uncovered && !unresolved && certifyGarmentProjection(patch, panels, minimum, maximum, budget))
+    return { uncovered: 0, unresolved: 0, width: 0 };
   return { uncovered, unresolved, width };
 }
 

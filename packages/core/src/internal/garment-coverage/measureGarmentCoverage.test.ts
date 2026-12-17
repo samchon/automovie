@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import { AutoMovieCoreGarmentCoverage as Coverage } from "../../garment/AutoMovieCoreGarmentCoverage";
+import { measureGarmentOpenings } from "./measureGarmentOpenings";
 
 const patch: Coverage.IRequest = {
   wearer: { positions: [0, 0, 0, 1, 0, 0, 0, 1, 0], indices: [0, 1, 2], joints: {} },
@@ -23,6 +24,21 @@ function measure(request: Coverage.IRequest): Coverage.IReport {
   if (!result.success) assert.fail(JSON.stringify(result.errors));
   return result.value;
 }
+
+test("clipping a shared slope beyond the patch leaves no opening in either chart order", () => {
+  const face = [[0,0], [1,0], [0,1]];
+  for (const spacing of [0.01, 0.03, 0.07, 0.1, 0.11, 0.16, 0.17]) {
+    const a = [-1.1,-1.3,0.1];
+    const b = [2.1,-1.3,0.1];
+    const c = [-1.1,2.2-spacing,0.8];
+    const d = [2.1,2.2,0.1];
+    // On x >= 0 the weight of c is at most 2.1/3.2. Even the
+    // steepest ray therefore reaches the sheet before z = 0.68.
+    for (const order of [[[a,b,c],[b,d,c]], [[b,d,c],[a,b,c]]])
+      assert.deepEqual(measureGarmentOpenings(face, order, 0.05, 0.68, 20, 0),
+        { uncovered: 0, unresolved: 0, width: 0 });
+  }
+});
 
 test("an oblique interior seam covers a patch but a narrow physical slit remains measurable", () => {
   const wearer = { ...patch.wearer, positions: [0.12, 0.21, 0, 0.54, 0.29, 0, 0.17, 0.67, 0] };
