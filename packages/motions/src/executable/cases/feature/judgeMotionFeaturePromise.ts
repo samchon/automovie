@@ -89,7 +89,12 @@ export function judgeMotionFeaturePromise(
       const subject: string = promise.subject ?? film.performers[0]!.subject;
       const last: IAutoMovieMotionHumanSegment | undefined =
         film.segments(subject).at(-1);
-      const base: string = last?.motion.ends?.kind ?? "no stated base";
+      // An action that never moves its support states no end: the body ends
+      // on the base it was entered on.
+      const base: string =
+        last === undefined
+          ? "no action"
+          : (last.motion.ends?.kind ?? last.context.entry.base.kind);
       return {
         name: `${subject} ends ${promise.base}`,
         passed: base === promise.base,
