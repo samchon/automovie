@@ -6,11 +6,13 @@ import type {
   IAutoMovieModelDimensions,
   IAutoMovieModelDraw,
   IAutoMovieModelFigures,
+  IAutoMovieModelLaw,
   IAutoMovieResult,
 } from "@automovie/interface";
 
 import type { IModelCompilation } from "../internal/model-compiler/IModelCompilation";
 import { compileModelDeclaration } from "../internal/model-compiler/compileModelDeclaration";
+import { deriveModelDimension } from "../internal/model-compiler/deriveModelDimension";
 import { drawModel } from "../internal/model-compiler/drawModel";
 import { spreadModelFigures } from "../internal/model-compiler/spreadModelFigures";
 
@@ -62,6 +64,24 @@ export namespace AutoMovieCoreModelCompiler {
     figures: IAutoMovieModelFigures<Dimension>,
   ): IAutoMovieModelBand {
     return spreadModelFigures(figures);
+  }
+
+  /**
+   * Compute a dimension that follows from others, where no draw decides them: a
+   * tyre's diameter from the size on its side wall.
+   *
+   * @template Dimension The dimensions the law reads.
+   * @param law How it follows from them.
+   * @param values Their values, in the units the law takes.
+   * @returns The dimension, in the law's unit.
+   * @throws {Error} If a dimension the law reads is not given, or the law has no
+   *   finite value there.
+   */
+  export function derive<Dimension extends string>(
+    law: IAutoMovieModelLaw<Dimension>,
+    values: Readonly<Record<Dimension, number>>,
+  ): number {
+    return deriveModelDimension(law, values);
   }
 
   /**

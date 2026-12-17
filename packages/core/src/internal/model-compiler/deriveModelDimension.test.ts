@@ -1,0 +1,47 @@
+import assert from "node:assert/strict";
+import type { IAutoMovieModelLaw } from "@automovie/interface";
+import { describe, it } from "vitest";
+
+import { deriveModelDimension } from "./deriveModelDimension";
+
+/** A metric tyre: its rim in inches and two side walls of a width in mm. */
+const TYRE: IAutoMovieModelLaw<"width" | "aspect" | "rim"> = {
+  terms: [
+    { factor: 0.0254, powers: { rim: 1 } },
+    { factor: 0.002, powers: { width: 1, aspect: { power: 1, per: 100 } } },
+  ],
+};
+
+describe("deriveModelDimension", () => {
+  it("measures a tyre over its rim and both side walls", () => {
+    // `ChTMeasyTire::GuessPassCar70Par` of Project Chrono 701a2d3ccb
+    // (ChTMeasyTire.cpp) takes the radius as half the rim plus width * ratio.
+    for (const [width, aspect, rim] of [
+      [185, 60, 15],
+      [255, 70, 17],
+      [120, 70, 17],
+    ] as const) {
+      const radius: number =
+        0.5 * rim * 0.0254 + (width / 1000) * (aspect / 100);
+      const diameter: number = deriveModelDimension(TYRE, {
+        width,
+        aspect,
+        rim,
+      });
+      assert.ok(Math.abs(diameter - 2 * radius) < 1e-12);
+    }
+  });
+
+  it("refuses a dimension it lacks and a value that is not finite", () => {
+    assert.throws(
+      () => deriveModelDimension(TYRE, { width: 185, aspect: 60 }),
+      /rim/,
+    );
+    assert.throws(() =>
+      deriveModelDimension(
+        { terms: [{ factor: 1, powers: { size: -1 } }] },
+        { size: 0 },
+      ),
+    );
+  });
+});
