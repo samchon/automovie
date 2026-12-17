@@ -4,7 +4,7 @@
 
 <!-- @reference [EL4CTEO's Blender asset QA](https://github.com/EL4CTEO/blender-skills/blob/e21818b3bc3a27aba73f516722ddc95d82f18854/skills/blender-asset-qa/SKILL.md) checks assets against their intended use. -->
 
-Choose forms for the [approved look](../../production/project-context.md#overview-and-look) at the nearest required view. If it needs [detail](../../development/entities.md#detail), [build, source or generate it](../../3d-modeling/SKILL.md#commissioned-detail).
+Choose forms for the [approved look](../../production/project-context.md#overview-and-look) at the nearest required view. If it needs [detail](../../development/entities.md#detail), [build, source or generate it](../../3d-modeling/SKILL.md).
 
 Verify the look in the decisive passage before detailing the rest. Finish [materials](../../3d-modeling/materials.md) under scene lighting and check that the production loads each required map.
 
@@ -18,7 +18,7 @@ For a fixed Human skin with editable native fields, pass the master's shape prov
 
 Measure imported models and locate affordances on their registered proxy. Imported appearance supplies no native part handles. Use a supported attachment or native part for a moving panel or wheel. Play its drive channel to verify pivot and contact.
 
-Dress a person with the garment steps in the installed `@automovie/archetypes` README. Draw each garment only through the intervals its garment pose admits. Prepare a supported motion or [simulated response](../../motion/SKILL.md#physical-response) for loose cloth or hair the action depends on. Play through its contact, release and cuts. Report any required effect the representation cannot provide.
+Dress a person with the garment steps in the installed `@automovie/archetypes` README. When no installed garment fits the costume, [write one](../../3d-modeling/custom-models.md). Draw each garment only through the intervals its garment pose admits. Prepare a supported motion or [simulated response](../../motion/passage.md#physical-response) for loose cloth or hair the action depends on. Play through its contact, release and cuts. Report any required effect the representation cannot provide.
 
 ## Set dressing
 

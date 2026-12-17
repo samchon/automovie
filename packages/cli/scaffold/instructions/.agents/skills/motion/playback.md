@@ -6,7 +6,7 @@
 
 Prepare once per staging change. Inspect warnings and resolve errors before using the result's `value` as `film`. Keep the readers from `film.pose(actor.subject)` and `film.prop(carton.subject)`. Give both the film second of the displayed frame, including when seeking across a cut.
 
-Resolve cues with `film.time({ of: "take", event: "lifted" })`. Check success and locate that occurrence in `film.segments(actor.subject)`. Measure only inside its played span from `entryTime` to `end`. A cut can remove the lift. An attempted segment cannot witness success.
+Resolve a cue with `film.time` from the action's `anchor` and an event, such as a pickup's `lifted`. Check success and locate that occurrence in `film.segments(actor.subject)`. Measure only inside its played span from `entryTime` to `end`. A cut can remove the lift. An attempted segment cannot witness success.
 
 ## Before capture
 

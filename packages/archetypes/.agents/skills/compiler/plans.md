@@ -1,6 +1,6 @@
 # Construction plans
 
-These rules govern the construction compiler and the plans it receives.
+These rules govern the model compiler and the plans it receives.
 
 ## Declare a result
 

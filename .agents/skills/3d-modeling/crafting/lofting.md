@@ -1,6 +1,6 @@
 # Lofting
 
-Build surfaces from related sections and guides. Choose lofting by [representation](construction.md#representation), assign parts under [Modularization](../modularization.md) and recover fixed mesh or line sources before fitting.
+Declare related sections and guides, and let a [shared operation](construction.md#shared-operations) build the surface. Choose lofting by [representation](construction.md#representation), assign parts under [Modularization](../modularization.md) and recover fixed mesh or line sources before fitting.
 
 ## One section family
 

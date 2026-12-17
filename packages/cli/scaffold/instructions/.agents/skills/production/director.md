@@ -22,9 +22,9 @@ Recheck before acceptance if a repair changes the tested cue or how it will be c
 
 At the start of commissioned performance, choose the smallest passage of the registered film that can answer the decisive screen question. Give the author its lead-in, consequence and delivery view. Name the people and props that affect contact, placement or visibility. Mark layout-only participants separately.
 
-Require a [one-actor check](../motion/SKILL.md#stage-the-beat) before assigning the ensemble. Review the actor's entry, action and exit in the registered shot.
+Require a [one-actor check](../motion/passage.md#stage-the-beat) before assigning the ensemble. Review the actor's entry, action and exit in the registered shot.
 
-Have the author stage the passage under [the decisive passage](../motion/SKILL.md#compose-the-passage). Ask for the [first scoped check](checks.md#first-witness) when its witness exists. Record what played, what remained unavailable and the next decision under [passage observations](../review/delivery-review.md#passage-observations).
+Have the author stage the passage under [the decisive passage](../motion/passage.md#compose-the-passage). Ask for the [first scoped check](checks.md#first-witness) when its witness exists. Record what played, what remained unavailable and the next decision under [passage observations](../review/delivery-review.md#passage-observations).
 
 ## Upstream repairs from production
 
@@ -35,7 +35,7 @@ Trace a played failure to the first decision or mechanism that needs to change.
 | Faithful staging exposes a missing story decision | [Story owner](../story/correction/repair.md#upstream-defects) |
 | The beat works with a different view or performance | Film author |
 | A check cannot bind its source or inputs | Check author |
-| Supported use fails or a mechanism is missing | [Package owner](../motion/SKILL.md#missing-capability) |
+| Supported use fails or a mechanism is missing | Package owner, for an [action](../motion/custom-actions.md#missing-capability) or a [model](../3d-modeling/custom-models.md#missing-capability) |
 | An instruction sends the author down the wrong path | Instruction owner |
 | The export drops or truncates delivery frames | [Assembly](assembly.md#render) |
 

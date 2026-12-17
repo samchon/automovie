@@ -10,7 +10,7 @@ When a variant lacks an optional part, reconsider its mass, constraints and usab
 
 ## Resolve connections
 
-These rules govern the construction compiler:
+These rules govern the model compiler:
 
 - Derive the mating features from the connection, so a dimension edit moves both sides together.
 - Resolve a boundary after the layout is selected. If a cut removes the span, report which connection lost its support.

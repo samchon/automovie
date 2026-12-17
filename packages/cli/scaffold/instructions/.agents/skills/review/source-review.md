@@ -4,6 +4,8 @@ Use a [separate context](../story/workflow/routes.md#separate-contexts) for sour
 
 Read the whole change with its callers, inputs, consumers, error paths and tests. Verify that each public option serves a caller and each representation excludes invalid combinations.
 
+Search each custom [action](../motion/custom-actions.md#what-the-source-may-hold) and [model](../3d-modeling/custom-models.md#what-the-source-may-hold), helpers included, for a calculation its source may not hold and each model for motion.
+
 ## Documented behavior
 
 Compare each documented behavior with the implementation and the sources it cites. Report any behavior, measurement or limit it claims without support.

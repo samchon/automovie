@@ -1,6 +1,6 @@
 ---
 name: construction
-description: Declares object and animal families for the construction compiler to build.
+description: Declares object and animal families for the model compiler to build.
 ---
 
 # Parametric construction

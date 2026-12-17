@@ -1,6 +1,6 @@
 # Queries
 
-These rules govern the construction compiler and its services.
+These rules govern the model compiler and its services.
 
 | Requested fact | Required work after input checks |
 | --- | --- |

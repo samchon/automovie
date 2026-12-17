@@ -1,16 +1,16 @@
 # The compiler builds every model
 
-Every model goes through the construction compiler and the shared bases. The compiler can share, skip and reuse only the work declared to it.
+Every model goes through the model compiler and the shared bases. The compiler can share, skip and reuse only the work declared to it.
 
-A family is one kind of object, animal or garment whose variants share one set of declarations. A shared base is the compiler, one of its services or an operation of `@automovie/core`.
+A family is one kind of object, animal or garment whose variants share one set of declarations. A shared base is the compiler, one of its services or a service of this package that several families use.
 
 ## Owners
 
 | Owner | Role |
 | --- | --- |
 | Family | Only declares its dimensions, parts, connections, joints with their axes and limits, materials, mass properties and contact sites |
-| Construction compiler and its services | Alone compute the geometry, meshes, mass, placement, fit and checks |
-| `@automovie/core` | Supplies the mathematics that depends on no family |
+| `@automovie/core` | Holds the model compiler, which `@automovie/human` uses too, and every service that knows no family. They compute the geometry, meshes, mass, placement, fit and checks |
+| Shared services of this package | Compute only what depends on a kind of family, such as the pieces of a garment |
 | `@automovie/motions` | Alone moves the finished model |
 
 A family's own measurements and design choices stay with the family. Pass them to the compiler as values.
@@ -46,6 +46,6 @@ Anything that takes a time, a phase, a speed or a clock, or is stated over one, 
 
 ## When a base lacks a capability
 
-Extend the base for every family with the same need. Give it the family's data as values. Never add a version, branch or option for one family.
+Extend the base for every family with the same need, in the package that [owns it](#owners). Give it the family's data as values. Never add a version, branch or option for one family.
 
 In a production, leave the installed package unchanged. Send the package owner the smallest declaration that fails, with its findings.

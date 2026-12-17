@@ -3,7 +3,7 @@ name: compiler
 description: Plans shared construction work and isolates results across edits.
 ---
 
-# Construction compiler
+# Model compiler
 
 | Task | Read |
 | --- | --- |

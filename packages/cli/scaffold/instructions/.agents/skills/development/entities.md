@@ -6,6 +6,8 @@ Use the [subject record](../story/document-layout.md#canon-records) in settings 
 
 Use coarse forms to check movement, timing and framing. Distinguish subjects with solid colors.
 
+Stage every subject a direct render must show. For a generated film, describe unstaged subjects in the diffusion prompt.
+
 ### People
 
 <!-- @reference `AutoMovieHumanCanonicalBody` in `@automovie/human`, `AutoMovieRenderHumanPolygon.createFigure` and `AutoMovieRenderHumanPolygon.build` in `@automovie/render`. -->
@@ -36,19 +38,19 @@ Compose a compound event, such as an explosion, from these parts and a flame cue
 
 ## Flames, screens and lettering
 
-<!-- @reference `IAutoMovieFlameCue`, `IAutoMovieSurfaceGraphicTrack`, `IAutoMovieSurfaceGraphic`, `IAutoMovieSurfaceGraphicLayer`, `IAutoMovieAffordance` and `IAutoMovieFontSource` in `@automovie/interface`. -->
+<!-- @reference `IAutoMovieFlameCue`, `IAutoMovieSurfaceGraphicTrack`, `IAutoMovieSurfaceGraphic`, `IAutoMovieSurfaceGraphicLayer`, `IAutoMovieAffordance` and `IAutoMovieFontSource` in `@automovie/interface`; `AutoMovieCoreTypography.buildRaisedLettering` in `@automovie/core`. -->
 
 Author a flame cue on the shot at the flame frame of each lit candle, lantern, torch, lighter or fire ring. Bind it to the practical light that flame motivates.
 
 Put pictures and text on a prop's `screen` or `face` surface with a surface-graphics track. Show another staged camera's view with a feed layer. `IAutoMovieSurfaceGraphicTrack`, `IAutoMovieSurfaceGraphic` and the surface's `IAutoMovieAffordance` set each field, its units and its refusals.
 
-Letter only from a font source the shot lists, recorded under [media records](../production/media-records.md#fonts-and-stills). For raised letters, such as channel letters over a storefront, decode the font in production code and build the lettering mesh as a set piece.
+Letter only from a font source the shot lists, recorded under [media records](../production/media-records.md#fonts-and-stills). For raised letters, such as channel letters over a storefront, decode the font in production code and build the lettering as a set piece with `AutoMovieCoreTypography.buildRaisedLettering`.
 
 ## Detail
 
 For generation, keep appearance beyond the coarse form in canon references and the [shared prompt](../video/diffusion/prompts.md#shared-description). Use images as motion references. A direct finish may use installed material textures and surface graphics.
 
-Build commissioned detail as an option of the entity. Keep identity, dimensions, pivots, attachments, contacts and controls independent of it.
+Choose the source and level of commissioned detail for each part from the required views, contacts and controls. Build it as an option of the entity. Keep identity, dimensions, pivots, attachments, contacts and controls independent of it.
 
 Author motion, accept catalog cases and review segments on coarse forms. For direct delivery, enable detail to the extent the adopted look requires it. Record the chosen representation in [project context](../production/project-context.md).
 
