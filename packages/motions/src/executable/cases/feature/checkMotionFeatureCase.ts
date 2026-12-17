@@ -101,7 +101,9 @@ function judgeRefusal(
 ): IMotionCaptureCase.IVerdict {
   return {
     name: `refused on ${promise.axis}`,
-    passed: errors[0]?.axis === promise.axis,
+    passed:
+      errors[0]?.axis === promise.axis &&
+      (!("value" in promise) || errors[0]?.value === promise.value),
     detail:
       errors.length === 0
         ? "the compiler played it"

@@ -62,13 +62,15 @@ export function leadFeatures(): readonly IMotionFeatureCase[] {
       };
     }),
     {
-      // The dog has no affordance of that name, so the compiler names it on its
-      // `affordance` axis and offers the lead it does have.
+      // The contract says `point` is the animal's affordance id for the lead,
+      // and names no refusal axis. The refusal is on the affordance the author
+      // gave: its value is that id, and the missing-affordance axis is the one
+      // every grip service of the compiler uses.
       name: "lead-animal-without-the-lead",
       performers: [{ subject: "a", body: "m-average" }],
       props: [dog("right")],
       composition: lead({ on: "dog", hand: "right", point: "absent", duration: 2, transition: 0.5 }),
-      promises: [{ type: "refuse", axis: "affordance" }],
+      promises: [{ type: "refuse", axis: "affordance", value: "absent" }],
     },
   ];
 }

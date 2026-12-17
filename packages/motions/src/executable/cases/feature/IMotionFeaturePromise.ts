@@ -253,6 +253,13 @@ export namespace IMotionFeaturePromise {
 
     /** The axis the first finding names, such as `to`. */
     axis: string;
+
+    /**
+     * The value the first finding refuses, when the contract names it: the
+     * author's own input, such as the affordance id a parameter gave. The axis
+     * alone does not tell two refusals on one axis apart.
+     */
+    value?: unknown;
   }
 
   /** At least one bound. Both are inclusive unless the promise says otherwise. */
