@@ -10,6 +10,7 @@ import { RENDER_DRAFT_OPTIONS } from "./RENDER_DRAFT_OPTIONS";
 import { RENDER_DRAFT_SWITCHES } from "./RENDER_DRAFT_SWITCHES";
 import { RENDER_OPTIONS } from "./RENDER_OPTIONS";
 import { readRenderDraftOptions } from "./readRenderDraftOptions";
+import { readTrackSeeds } from "./readTrackSeeds";
 
 /** Separate render host options from the production render request. */
 export function readRenderOptions(
@@ -36,6 +37,7 @@ export function readRenderOptions(
       "passes",
       "pick",
       "rate",
+      "track",
     ].find((key: string): boolean => values.has(key));
     if (unsupported !== undefined)
       throw new Error(`Render --draft does not take --${unsupported}`);
@@ -75,6 +77,7 @@ export function readRenderOptions(
     throw new Error(
       "Render needs --checkpoint-dir and --checkpoint-identity together",
     );
+  const track: string | undefined = taken.get("track");
   if (draft) {
     request.set("rate", taken.get("fps") ?? "15");
     if (!request.has("shade")) request.set("shade", "clay");
@@ -89,6 +92,7 @@ export function readRenderOptions(
     request,
     background,
     checkpoint,
+    ...(track === undefined ? {} : { tracks: readTrackSeeds(track) }),
     ...(draft
       ? {
           draft: readRenderDraftOptions(

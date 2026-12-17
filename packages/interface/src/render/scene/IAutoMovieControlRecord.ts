@@ -11,12 +11,13 @@ import type { IAutoMovieControlRecordMaskSemantic } from "./IAutoMovieControlRec
 import type { IAutoMovieControlRecordOutlineHull } from "./IAutoMovieControlRecordOutlineHull";
 import type { IAutoMovieControlRecordPoseCoco18 } from "./IAutoMovieControlRecordPoseCoco18";
 import type { IAutoMovieControlRecordPoseSegments } from "./IAutoMovieControlRecordPoseSegments";
+import type { IAutoMovieControlRecordTrack } from "./IAutoMovieControlRecordTrack";
 
 /**
  * The record `automovie render --passes` writes as `controls/record.json`
  * beside a film's control frames: which film and attempt drew them, the cameras
- * of every frame, each channel's convention, and the SHA-256 of every frame
- * file.
+ * and tracked points of every frame, each channel's convention, and the SHA-256
+ * of every frame file.
  *
  * A generation request names this one file as its conditioning input, and the
  * media manifest records its SHA-256; that digest seals every frame digest
@@ -54,6 +55,9 @@ export interface IAutoMovieControlRecord {
 
   /** One entry per output frame, in index order, at the clock's raster. */
   cameras: IAutoMovieControlRecordCamera[];
+
+  /** One entry per requested track, in request order; empty when none was. */
+  tracks: IAutoMovieControlRecordTrack[];
 
   /** One entry per requested pass, in request order. */
   channels: IAutoMovieControlRecord.IChannel[];

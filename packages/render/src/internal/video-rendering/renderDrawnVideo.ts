@@ -13,6 +13,9 @@ import type {
   IAutoMovieMixFilmSound,
   IAutoMovieRenderSpec,
   IAutoMovieResult,
+  IAutoMovieDrawnSurfacePoint,
+  IAutoMovieTrackSeed,
+  IAutoMovieTrackedPoint,
   IAutoMovieVideoEncodingError,
   IAutoMovieVideoEncodingPlan,
 } from "@automovie/interface";
@@ -20,10 +23,12 @@ import type {
 import type { IAutoMovieRenderDrawnVideoProps } from "../../draw/IAutoMovieRenderDrawnVideoProps";
 import { frameName } from "../capture-guides/frameName";
 import type { IControlChannelWriter } from "../delivery-verification/IControlChannelWriter";
+import { bindTrackSeeds } from "../delivery-verification/bindTrackSeeds";
 import { createControlChannelWriter } from "../delivery-verification/createControlChannelWriter";
 import { finishControlChannels } from "../delivery-verification/finishControlChannels";
 import { planDeliveredCut } from "../delivery-verification/planDeliveredCut";
 import { recordControlCamera } from "../delivery-verification/recordControlCamera";
+import { recordControlTracks } from "../delivery-verification/recordControlTracks";
 import { writeControlChannelFrame } from "../delivery-verification/writeControlChannelFrame";
 import { reduceInspectionEpisodes } from "../diagnostic-overlays/reduceInspectionEpisodes";
 import { admitFilmDialogue } from "../dialogue-audio/admitFilmDialogue";
@@ -242,6 +247,21 @@ export async function renderDrawnVideo(
             : { pose: props.controls.pose }),
         });
 
+  // Tracks are bound before the film is drawn, so a seed over nothing costs at
+  // most the seeds' own frames.
+  const seeds: readonly IAutoMovieTrackSeed[] = props.controls?.tracks ?? [];
+  if (seeds.length !== 0 && channels === undefined)
+    return refuseVideoEncoding(
+      "controls", "$input.controls.tracks", seeds,
+      "Tracks recorded beside at least one control pass.",
+      `Subject "${subject.name}" tracks ${seeds.length} points without a control pass to record them beside`,
+      "Request the control pass the tracks condition.",
+    );
+  const bound: Awaited<ReturnType<typeof bindTrackSeeds>> =
+    await bindTrackSeeds(props.session, seeds, times);
+  if (!bound.success) return bound;
+  const surfaces: IAutoMovieDrawnSurfacePoint[] = bound.value;
+
   let args: string[] = plan.args;
   if (transparent) {
     if (streaming)
@@ -286,6 +306,7 @@ export async function renderDrawnVideo(
   const frames: IRenderDrawnVideoFrame[] = [];
   const packets: IAutoMovieInspectionDiagnostics[] = [];
   const cameras: IAutoMovieControlRecordCamera[] = [];
+  const placed: (readonly IAutoMovieTrackedPoint[])[] = [];
   const mouths: (IAutoMovieDrawnMouth[] | undefined)[] = [];
   // Set once a requested frame is refused: the run fails when the loop reaches
   // that frame, so no later frame is asked for.
@@ -315,6 +336,7 @@ export async function renderDrawnVideo(
                 ...(props.controls.pose === undefined
                   ? {}
                   : { pose: props.controls.pose }),
+                ...(surfaces.length === 0 ? {} : { track: surfaces }),
               },
         ),
     );
@@ -353,6 +375,14 @@ export async function renderDrawnVideo(
         cameras.push(
           recordControlCamera(index, seconds, pictures[0]!.filmCameras),
         );
+      if (surfaces.length !== 0) {
+        const { tracked }: IAutoMovieDrawnPass = pictures[0]!;
+        if (tracked?.length !== surfaces.length)
+          throw new Error(
+            `Control frame ${index} places ${tracked?.length ?? 0} of ${surfaces.length} tracked points`,
+          );
+        placed.push(tracked);
+      }
       if (diagnostics !== undefined) {
         const { time } = diagnostics;
         if (
@@ -495,7 +525,13 @@ export async function renderDrawnVideo(
         };
   const drawn: Pick<
     IAutoMovieDrawnVideoResult,
-    "frames" | "diagnostics" | "sound" | "cut" | "controls" | "cameras"
+    | "frames"
+    | "diagnostics"
+    | "sound"
+    | "cut"
+    | "controls"
+    | "cameras"
+    | "tracks"
   > = {
     frames,
     ...(diagnostics === undefined ? {} : { diagnostics }),
@@ -504,6 +540,9 @@ export async function renderDrawnVideo(
     ...(channels === undefined
       ? {}
       : { controls: finishControlChannels(channels), cameras }),
+    ...(surfaces.length === 0
+      ? {}
+      : { tracks: recordControlTracks(seeds, surfaces, cameras, placed) }),
   };
   const value: IAutoMovieDrawnVideoResult = { ...drawn, args, frameRate };
   try {

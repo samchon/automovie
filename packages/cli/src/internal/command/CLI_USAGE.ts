@@ -23,6 +23,7 @@ Usage:
   automovie check [--module <file>] [--subject <id>] [--only <check>] [--run] [--require <stage>] [--json]
   automovie render --module <file> [--subject <name>] [--passes <passes>] [--props <json>] [--out <dir>]
                    [--backend gpu|software] [--timeout-ms <ms>] [--background scene|transparent]
+                   [--track <id>@<frame>:<u>:<v>,...]
                    [--supersample 1|2] [--checkpoint-dir <dir> --checkpoint-identity <sha256>]
   automovie render --draft --module <file> [--subject <name>] [--from <s>] [--to <s>]
                    [--fps <rate>] [--size <width>x<height>] [--slow-motion <speed>] [--overlay]
@@ -190,6 +191,12 @@ Options:
   --background    render: scene (the default) draws the film; transparent
                   draws the beauty layer alone with straight alpha, without
                   --passes.
+  --track         render, with --passes: points to follow through the film,
+                  comma separated, each a name, an output frame and the point
+                  shown there as fractions of the picture from its top-left
+                  corner. controls/record.json gives every frame's position,
+                  depth and whether the point is visible, occluded or offscreen.
+                  A cut or changed topology ends a track.
   --checkpoint-dir
                   render: with --checkpoint-identity, the folder that keeps
                   each drawn frame. A later render of the same inputs reuses

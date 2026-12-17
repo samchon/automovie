@@ -1,5 +1,6 @@
 import type { IAutoMovieInspectionDiagnostics } from "../inspection/IAutoMovieInspectionDiagnostics";
 import type { IAutoMovieInspectionRequest } from "../inspection/IAutoMovieInspectionRequest";
+import type { IAutoMovieDrawnSurfacePoint } from "../inspection/IAutoMovieDrawnSurfacePoint";
 
 /**
  * One picture a host asks a draw page for: the second, the view, the inspection
@@ -55,6 +56,12 @@ export interface IAutoMovieDrawCall {
 
   /** Omit the placed-scene diagnostic packet for this picture. */
   omitInspectionDiagnostics?: true;
+
+  /**
+   * Surface points to place in this picture; the result's `tracked` answers
+   * them in this order.
+   */
+  track?: readonly IAutoMovieDrawnSurfacePoint[];
 
   /** Draw the review witnesses over a diagnostic shade as well as beauty. */
   drawInspectionDiagnostics?: true;

@@ -7,6 +7,7 @@ import type {
   IAutoMovieInspectionLegendEntry,
   IAutoMovieInspectionTrail,
   IAutoMovieInspectionView,
+  IAutoMovieTrackedPoint,
 } from "@automovie/interface";
 import * as THREE from "three";
 
@@ -19,6 +20,7 @@ import { observedProjection } from "../camera-inspection/observedProjection";
 import { resolveInspectionCameraView } from "../camera-inspection/resolveInspectionCameraView";
 import { appendInspectionMarkFindings } from "../diagnostic-overlays/appendInspectionMarkFindings";
 import { renderWithInspectionDiagnostics } from "../diagnostic-overlays/renderWithInspectionDiagnostics";
+import { trackSurfacePoints } from "../diagnostic-overlays/trackSurfacePoints";
 import { drawBeautyOverlay } from "../film-compositing/drawBeautyOverlay";
 import { parseInspectionView } from "../inspection-identity/parseInspectionView";
 import type { IDrawFilm } from "./IDrawFilm";
@@ -148,6 +150,7 @@ export async function submitDrawCall(
   // 4. Place and inspect the drawn second.
   let diagnostics: IAutoMovieInspectionDiagnostics | undefined;
   let frame: IFramePicks | undefined;
+  let tracked: readonly IAutoMovieTrackedPoint[] | undefined;
   let motionTrails: readonly IAutoMovieInspectionTrail[] | undefined;
   let markFindings: readonly IAutoMovieConstraintError[] = [];
   const handle: IAutoMovieRenderInspectionHandle = await inspectDrawPlacement(
@@ -180,6 +183,14 @@ export async function submitDrawCall(
             : (diagnostics?.scope ?? placement.name),
         );
       }
+      if (call.track !== undefined)
+        tracked = trackSurfacePoints(
+          scene.scene,
+          resolveAt(call.seconds).camera,
+          call.width,
+          call.height,
+          call.track,
+        );
     },
     (trails): void => {
       const sourceTrails = trails.filter((trail) => trail.motion !== undefined);
@@ -248,6 +259,7 @@ export async function submitDrawCall(
     shade,
     diagnostics,
     picks: frame?.picks,
+    tracked,
     ...(frame?.instanceInspection === undefined ? {} : { instanceInspection: frame.instanceInspection }),
     motionTrails,
     mouths: readDrawPlacementMouths(placement),

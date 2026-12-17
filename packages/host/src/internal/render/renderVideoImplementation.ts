@@ -543,6 +543,7 @@ export async function renderVideoImplementation(
               controls: {
                 passes: props.passes ?? [],
                 frameDir: controls.staged.split(path.sep).join("/"),
+                ...(props.tracks === undefined ? {} : { tracks: props.tracks }),
               },
             }),
         audio:
@@ -808,6 +809,7 @@ export async function renderVideoImplementation(
           },
           filmSha256: attempt.source.sha256,
           cameras: result.cameras ?? [],
+          tracks: result.tracks ?? [],
           channels: result.controls ?? [],
         });
       await publishRenderAttempt({

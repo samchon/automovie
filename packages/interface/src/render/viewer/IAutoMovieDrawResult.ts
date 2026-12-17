@@ -5,6 +5,7 @@ import type { IAutoMovieInspectionDroppedLabel } from "../inspection/IAutoMovieI
 import type { IAutoMovieInspectionLegendEntry } from "../inspection/IAutoMovieInspectionLegendEntry";
 import type { IAutoMovieInspectionPick } from "../inspection/IAutoMovieInspectionPick";
 import type { IAutoMovieInspectionTrail } from "../inspection/IAutoMovieInspectionTrail";
+import type { IAutoMovieTrackedPoint } from "../inspection/IAutoMovieTrackedPoint";
 import type { IAutoMovieRasterLabel } from "../scene/IAutoMovieRasterLabel";
 import type { IAutoMovieSemanticMask } from "../scene/IAutoMovieSemanticMask";
 import type { IAutoMovieDrawnFilmCameras } from "./IAutoMovieDrawnFilmCameras";
@@ -74,6 +75,12 @@ export interface IAutoMovieDrawResult {
    * Absent when the request picks none.
    */
   readonly picks?: readonly IAutoMovieInspectionPick[];
+
+  /**
+   * Where each of the call's `track` points is in this picture, in its order.
+   * Absent when the call tracks none.
+   */
+  readonly tracked?: readonly IAutoMovieTrackedPoint[];
 
   /**
    * Bounded segments sampled for the drawn trail selection, with source-backed

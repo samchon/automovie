@@ -13,13 +13,15 @@ const TOWARD_MINUS_Z: readonly number[] = [0, 0, -1];
 const TOWARD_PLUS_Z: readonly number[] = [0, 0, 1];
 
 function surface(side: THREE.Side, mirrored: boolean = false): IInspectionSurface {
+  const material: THREE.MeshBasicMaterial = new THREE.MeshBasicMaterial({ side });
   return {
     object: new THREE.Mesh(),
     path: "tri",
     node: "tri",
+    ranges: [{ start: 0, end: 3, material }],
     positions: POSITIONS,
     vertices: [0, 1, 2],
-    materials: [new THREE.MeshBasicMaterial({ side })],
+    materials: [material],
     mirrored,
     caster: AutoMovieCoreGeometry.createMeshRayCaster({
       positions: POSITIONS,

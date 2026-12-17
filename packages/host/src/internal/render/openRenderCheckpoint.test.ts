@@ -103,6 +103,27 @@ describe("openRenderCheckpoint", () => {
     });
   });
 
+  test("hands the frame options to the session and keeps no frame for a pick", async () => {
+    await withRoot(async (root: string): Promise<void> => {
+      const drawing = drawSession();
+      const opened = await open(root, "1", drawing.open);
+      const pick = { pick: [{ u: 0.5, v: 0.5 }] };
+      const frame = { depth: "relative" as const, track: [] };
+      for (const options of [pick, frame])
+        await opened.session.frame(
+          0,
+          ["beauty"],
+          undefined,
+          undefined,
+          undefined,
+          options,
+        );
+      await opened.session.close();
+      assert.deepEqual(drawing.options, [pick, frame]);
+      assert.deepEqual(opened.receipt.retainedFrames, [0]);
+    });
+  });
+
   test("refuses a foreign identity, a damaged frame and a time off the native clock", async () => {
     await withRoot(async (root: string): Promise<void> => {
       const opened = await open(root, "1", drawSession().open);
@@ -202,11 +223,13 @@ function drawSession(): {
   open: () => Promise<AutoMovieHostRender.IRenderVideoSession>;
   opens: number;
   draws: number[];
+  options: unknown[];
   closed: number;
 } {
   const record = {
     opens: 0,
     draws: [] as number[],
+    options: [] as unknown[],
     closed: 0,
     open: async (): Promise<AutoMovieHostRender.IRenderVideoSession> => {
       record.opens++;
@@ -222,8 +245,16 @@ function drawSession(): {
           marks: [],
           drawables: [],
         },
-        frame: async (seconds: number) => {
+        frame: async (
+          seconds: number,
+          _passes: unknown,
+          _diagnostics: unknown,
+          _background: unknown,
+          _diagnosticPass: unknown,
+          options: unknown,
+        ) => {
           record.draws.push(seconds);
+          record.options.push(options);
           return [
             {
               pass: "beauty",

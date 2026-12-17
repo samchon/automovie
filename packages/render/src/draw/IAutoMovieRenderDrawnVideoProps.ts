@@ -5,6 +5,7 @@ import type {
   IAutoMovieInspectionDiagnostics,
   IAutoMovieProductionFrameRate,
   IAutoMovieRenderSpec,
+  IAutoMovieTrackSeed,
 } from "@automovie/interface";
 
 import type { AutoMovieRenderDrawSession } from "./AutoMovieRenderDrawSession";
@@ -79,6 +80,11 @@ export namespace IAutoMovieRenderDrawnVideoProps {
      * channel's convention record.
      */
     pose?: AutoMovieInspectionPosePreset;
+    /**
+     * Points to follow through the film, recorded beside the channels. They
+     * need at least one pass.
+     */
+    tracks?: readonly IAutoMovieTrackSeed[];
   }
 
   /** Raster, clock and alpha metadata handed to a streaming encoder at start. */

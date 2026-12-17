@@ -16,10 +16,12 @@ import type {
   IAutoMovieProductionVideoProfile,
   IAutoMovieResolveProductionVideoProfileProps,
   IAutoMovieResult,
+  IAutoMovieTrackSeed,
   IAutoMovieVideoEncodingError,
 } from "@automovie/interface";
 import type {
   IAutoMovieRenderDrawActivity,
+  IAutoMovieRenderDrawFrameOptions,
   IAutoMovieRenderDrawnVideoProps,
 } from "@automovie/render";
 
@@ -61,6 +63,9 @@ export namespace AutoMovieHostRender {
     request: IAutoMovieCapturePlanRequest;
     /** Explicitly requested guide passes, omitted for plain video. */
     passes?: readonly string[];
+
+    /** Points followed through the film beside the guide passes. */
+    tracks?: readonly IAutoMovieTrackSeed[];
 
     /** Settings for a non-publishing interval preview, when requested. */
     draft?: IDraftRequest;
@@ -125,6 +130,11 @@ export namespace AutoMovieHostRender {
      * `<out>/controls/`; absent or empty draws the film alone.
      */
     passes?: readonly string[];
+    /**
+     * Points to follow through the film, written with the cameras into
+     * `<out>/controls/record.json`. They need at least one pass.
+     */
+    tracks?: readonly IAutoMovieTrackSeed[];
     /**
      * `transparent` renders a straight-alpha layer as `film.mov` with no audio,
      * into `media/automovie/<film>/transparent` by default; absent or `scene`
@@ -194,6 +204,7 @@ export namespace AutoMovieHostRender {
      *   returns straight alpha.
      * @param diagnosticPass Collect diagnostics in this pass. Omit to collect
      *   them in every pass.
+     * @param options Guide presets, and the points the first pass answers.
      * @returns The drawn passes, in the order given.
      */
     frame(
@@ -202,6 +213,7 @@ export namespace AutoMovieHostRender {
       inspectionDiagnostics?: IAutoMovieDrawCall["inspectionDiagnostics"],
       background?: IAutoMovieDrawCall["background"],
       diagnosticPass?: AutoMovieInspectionShade,
+      options?: IAutoMovieRenderDrawFrameOptions,
     ): Promise<IAutoMovieDrawnPass[]>;
 
     /**

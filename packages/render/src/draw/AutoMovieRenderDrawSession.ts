@@ -1,6 +1,4 @@
 import type {
-  AutoMovieInspectionDepthPreset,
-  AutoMovieInspectionPosePreset,
   AutoMovieInspectionShade,
   IAutoMovieCaptureCell,
   IAutoMovieCaptureDrawing,
@@ -20,6 +18,7 @@ import { drawSessionFrame } from "../internal/draw-session/drawSessionFrame";
 import { openDrawSession } from "../internal/draw-session/openDrawSession";
 import { speakDrawSession } from "../internal/draw-session/speakDrawSession";
 import type { IAutoMovieRenderDrawActivity } from "./IAutoMovieRenderDrawActivity";
+import type { IAutoMovieRenderDrawFrameOptions } from "./IAutoMovieRenderDrawFrameOptions";
 import type { IAutoMovieRenderDrawFrameTransport } from "./IAutoMovieRenderDrawFrameTransport";
 import type { IAutoMovieRenderDrawPage } from "./IAutoMovieRenderDrawPage";
 import type { IAutoMovieRenderDrawProps } from "./IAutoMovieRenderDrawProps";
@@ -152,7 +151,8 @@ export class AutoMovieRenderDrawSession {
    * camera, at its raster, one draw call per pass in the order given. With
    * `background` `transparent` the page draws over a transparent background and
    * returns straight alpha. When `diagnosticPass` is given, only that pass
-   * collects diagnostics.
+   * collects diagnostics. `options` set the guide passes' presets and ask the
+   * first pass for picks and tracked points.
    */
   public frame(
     seconds: number,
@@ -160,10 +160,7 @@ export class AutoMovieRenderDrawSession {
     inspectionDiagnostics?: IAutoMovieDrawCall["inspectionDiagnostics"],
     background?: IAutoMovieDrawCall["background"],
     diagnosticPass?: AutoMovieInspectionShade,
-    presets?: {
-      depth?: AutoMovieInspectionDepthPreset;
-      pose?: AutoMovieInspectionPosePreset;
-    },
+    options?: IAutoMovieRenderDrawFrameOptions,
   ): Promise<IAutoMovieDrawnPass[]> {
     return drawSessionFrame(
       this.session_,
@@ -172,7 +169,7 @@ export class AutoMovieRenderDrawSession {
       inspectionDiagnostics,
       background,
       diagnosticPass,
-      presets,
+      options,
     );
   }
 

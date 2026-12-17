@@ -1,6 +1,8 @@
 import type { IAutoMovieDetailedMeshRayCaster } from "@automovie/interface";
 import * as THREE from "three";
 
+import type { IDrawnMaterialRange } from "../camera-inspection/IDrawnMaterialRange";
+
 /**
  * One mesh's posed world triangles and their ray index.
  */
@@ -20,6 +22,11 @@ export interface IInspectionSurface {
    * built scene, empty when unnamed.
    */
   node: string;
+
+  /**
+   * The index ranges the triangles were read from, in triangle order.
+   */
+  ranges: readonly IDrawnMaterialRange[];
 
   /**
    * World metres, nine per triangle in triangle order.

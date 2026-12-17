@@ -38,6 +38,10 @@ export async function renderProduction(
 
   const { request, passes = [] }: AutoMovieHostRender.IOptions = options;
   assertRenderBackgroundPasses(options.background, passes);
+  if (options.tracks !== undefined && passes.length === 0)
+    throw new Error(
+      "Render --track is recorded beside control channels and needs --passes",
+    );
   const data: unknown =
     options.props === null
       ? null
@@ -127,6 +131,7 @@ export async function renderProduction(
       ...(options.out === null ? {} : { out: options.out }),
       ffmpeg,
       passes,
+      ...(options.tracks === undefined ? {} : { tracks: options.tracks }),
       background: options.background,
       ...(checkpoint === undefined ? {} : { checkpoint }),
       ...(props.observe === undefined ? {} : { observe: props.observe }),

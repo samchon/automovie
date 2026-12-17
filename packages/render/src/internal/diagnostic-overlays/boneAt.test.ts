@@ -10,13 +10,15 @@ import { boneAt } from "./boneAt";
 const positions: number[] = [0, 0, 0, 1, 0, 0, 0, 1, 0];
 
 function surface(object: THREE.Mesh): IInspectionSurface {
+  const material: THREE.MeshBasicMaterial = new THREE.MeshBasicMaterial();
   return {
     object,
     path: "hero",
     node: "hero",
+    ranges: [{ start: 0, end: 3, material }],
     positions,
     vertices: [0, 1, 2],
-    materials: [new THREE.MeshBasicMaterial()],
+    materials: [material],
     mirrored: false,
     caster: AutoMovieCoreGeometry.createMeshRayCaster({ positions, indices: [0, 1, 2], normals: null, uvs: null, skin: null }),
   };

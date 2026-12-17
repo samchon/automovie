@@ -41,6 +41,7 @@ export async function openRenderCheckpoint(
         props.props,
         props.background ?? "scene",
         props.passes ?? [],
+        props.tracks ?? [],
         profile,
       ]),
     ),
@@ -169,7 +170,18 @@ export async function openRenderCheckpoint(
           inspectionDiagnostics,
           background,
           diagnosticPass,
+          options,
         ) {
+          // A pick answers one request and is no frame of the film.
+          if (options?.pick !== undefined)
+            return (await live()).frame(
+              seconds,
+              passes,
+              inspectionDiagnostics,
+              background,
+              diagnosticPass,
+              options,
+            );
           const index: number = Math.round(seconds * subject.fps);
           if (index < 0 || seconds !== index / subject.fps)
             throw new Error(
@@ -196,6 +208,7 @@ export async function openRenderCheckpoint(
             inspectionDiagnostics,
             background,
             diagnosticPass,
+            options,
           );
           if (
             pictures.length !== passes.length ||

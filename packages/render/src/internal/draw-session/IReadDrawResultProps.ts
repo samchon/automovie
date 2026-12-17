@@ -6,6 +6,7 @@ import type {
   IAutoMovieInspectionLegendEntry,
   IAutoMovieInspectionPick,
   IAutoMovieInspectionTrail,
+  IAutoMovieTrackedPoint,
 } from "@automovie/interface";
 import type * as THREE from "three";
 
@@ -75,6 +76,11 @@ export interface IReadDrawResultProps extends IInstanceInspection {
    * What lies under the request's picked points, if it picks any.
    */
   picks: readonly IAutoMovieInspectionPick[] | undefined;
+
+  /**
+   * Where the call's tracked surface points are, if it tracks any.
+   */
+  tracked: readonly IAutoMovieTrackedPoint[] | undefined;
 
   /**
    * The source-backed trails sampled for this placed picture, if any.
