@@ -13,7 +13,10 @@ export interface IAutoMovieEnvironmentRelationNext {
   gap?: number;
 
   /**
-   * Height of the model's origin above the floor, metres; 0 when absent.
+   * Height of the model's lowest point above the floor, metres. Absent, it stands
+   * on the floor, or keeps the height its own frame gives it above that.
+   *
+   * @minimum 0
    */
   elevation?: number;
 }

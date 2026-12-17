@@ -16,8 +16,9 @@ export interface IAutoMovieEnvironmentLevel {
 
   /**
    * Height of the finished floor above the building's origin, metres. Absent, the
-   * lowest storey lies at 0 and every other one slab above the ceiling below it;
-   * a stated floor lies no lower than that.
+   * lowest storey lies at 0 and every other two slabs above the ceiling below it,
+   * which are that ceiling's slab and this floor's; a stated floor lies no lower
+   * than that.
    */
   elevation?: number;
 

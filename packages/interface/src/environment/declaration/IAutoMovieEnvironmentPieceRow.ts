@@ -1,4 +1,5 @@
 import type { IAutoMovieEnvironmentPiece } from "./IAutoMovieEnvironmentPiece";
+import type { IAutoMovieEnvironmentPieceMove } from "./IAutoMovieEnvironmentPieceMove";
 
 /**
  * A group that stands many times in rows, such as a table with its chairs.
@@ -35,4 +36,7 @@ export interface IAutoMovieEnvironmentPieceRow {
    * @minItems 1
    */
   pieces: readonly IAutoMovieEnvironmentPiece[];
+
+  /** Pieces of single groups that stand elsewhere in the room. */
+  moves?: readonly IAutoMovieEnvironmentPieceMove[];
 }

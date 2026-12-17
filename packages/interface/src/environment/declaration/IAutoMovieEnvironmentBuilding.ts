@@ -37,7 +37,8 @@ export interface IAutoMovieEnvironmentBuilding {
   wallThickness: number;
 
   /**
-   * Thickness of every floor and ceiling slab, metres.
+   * Thickness of every floor slab and of every ceiling slab, metres. Each storey
+   * has both, so equal storeys are equal whatever lies above or below them.
    *
    * @exclusiveMinimum 0
    */

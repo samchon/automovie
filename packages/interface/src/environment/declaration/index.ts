@@ -48,6 +48,7 @@ export type * from "./IAutoMovieEnvironmentPathPoint";
 export type * from "./IAutoMovieEnvironmentPathPointAnchor";
 export type * from "./IAutoMovieEnvironmentPathPointLocal";
 export type * from "./IAutoMovieEnvironmentPiece";
+export type * from "./IAutoMovieEnvironmentPieceMove";
 export type * from "./IAutoMovieEnvironmentPieceRow";
 export type * from "./IAutoMovieEnvironmentPlace";
 export type * from "./IAutoMovieEnvironmentPlanPoint";

@@ -25,6 +25,14 @@ export interface IAutoMovieEnvironmentFreeSpace {
    */
   width?: number;
 
+  /**
+   * Least size along that side, metres, in place of `width`: the side's own when
+   * that is greater.
+   *
+   * @exclusiveMinimum 0
+   */
+  minimumWidth?: number;
+
   /** Where it lies along that side; in the middle when absent. */
   along?: IAutoMovieEnvironmentSpan;
 }
