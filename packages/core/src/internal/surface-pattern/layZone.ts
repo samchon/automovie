@@ -1,6 +1,7 @@
 import type {
   IAutoMoviePatternPlacement,
   IAutoMoviePatternPoint,
+  IAutoMoviePlanarRegion,
   IAutoMovieSurfacePattern,
   IAutoMovieSurfacePatternZone,
 } from "@automovie/interface";
@@ -13,6 +14,7 @@ import { clipPatternPolygon } from "./clipPatternPolygon";
 import { latticeRange } from "./latticeRange";
 import { overlapArea } from "./overlapArea";
 import { patternPolygonArea } from "./patternPolygonArea";
+import { punchPatternOutline } from "./punchPatternOutline";
 import { spanOf } from "./spanOf";
 import { validateCandidate } from "./validateCandidate";
 import { variantOf } from "./variantOf";
@@ -68,13 +70,21 @@ export function layZone(
         );
         const clipped: number = patternPolygonArea(outline);
         if (clipped <= AREA_EPSILON) continue;
-        const removed: number = exclusions.reduce(
-          (sum: number, exclusion: IAutoMoviePatternPoint[]): number =>
-            sum + overlapArea(outline, exclusion),
-          0,
-        );
+        const bites: IAutoMoviePatternPoint[][] = [];
+        let removed: number = 0;
+        for (const exclusion of exclusions) {
+          const bite: number = overlapArea(outline, exclusion);
+          if (bite > 0) bites.push(exclusion);
+          removed += bite;
+        }
         const area: number = clipped - removed;
         if (area <= AREA_EPSILON) continue;
+        const punched: boolean = removed > AREA_EPSILON;
+        const pieces: IAutoMoviePlanarRegion[] = punchPatternOutline(
+          outline,
+          punched ? bites : [],
+        );
+        if (pieces.length === 0) continue;
         const moduleArea: number = candidate.size.u * candidate.size.v;
         const id: string = `${zone.id}/${candidate.id}`;
         if (occurrenceIds.has(id))
@@ -83,7 +93,6 @@ export function layZone(
           );
         occurrenceIds.add(id);
         const boundaryCut: boolean = clipped < moduleArea - AREA_EPSILON;
-        const punched: boolean = removed > AREA_EPSILON;
         placements.push({
           id,
           zone: zone.id,
@@ -106,6 +115,7 @@ export function layZone(
                   : "none",
           variant: variantOf(pattern, id),
           outline,
+          pieces,
           punchedArea: punched ? removed : 0,
         });
       }

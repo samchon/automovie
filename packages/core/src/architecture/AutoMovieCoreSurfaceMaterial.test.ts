@@ -1,7 +1,9 @@
 import assert from "node:assert/strict";
 import { nclose, qclose, throwsError, vclose } from "@automovie/config";
-import type { AutoMovieSurfacePatternGenerator, IAutoMovieExplicitInstanceTransform, IAutoMoviePatternCandidate, IAutoMoviePatternFacet, IAutoMoviePatternFinding, IAutoMoviePatternInstancing, IAutoMoviePatternPlacement, IAutoMoviePatternPoint, IAutoMoviePatternTextureTransform, IAutoMoviePatternTexturing, IAutoMoviePatternZoneQuantities, IAutoMovieQuaternion, IAutoMovieSurfacePattern, IAutoMovieSurfacePatternResult, IAutoMovieSurfacePatternZone, IAutoMovieVector3 } from "@automovie/interface";
+import type { AutoMovieSurfacePatternGenerator, IAutoMovieExplicitInstanceTransform, IAutoMoviePatternCandidate, IAutoMoviePatternFacet, IAutoMoviePatternFinding, IAutoMoviePatternInstancing, IAutoMoviePatternPlacement, IAutoMoviePatternPoint, IAutoMoviePatternTextureTransform, IAutoMoviePatternTexturing, IAutoMoviePatternZoneQuantities, IAutoMoviePlanarRegion, IAutoMovieQuaternion, IAutoMovieSurfacePattern, IAutoMovieSurfacePatternResult, IAutoMovieSurfacePatternZone, IAutoMovieVector3 } from "@automovie/interface";
 import { describe, test } from "vitest";
+import { AutoMovieCoreGeometry } from "../geometry/primitive/AutoMovieCoreGeometry";
+import { AutoMovieCorePlanarRegion } from "../geometry/primitive/AutoMovieCorePlanarRegion";
 import { namedFacts } from "../internal/test/archetypes/namedFacts";
 import { qunit } from "../internal/test/archetypes/qunit";
 import { patternFixturePattern as pattern } from "../internal/test/architecture/patternFixturePattern";
@@ -2611,9 +2613,8 @@ describe("AutoMovieCoreSurfaceMaterial quantities", (): void => {
    * 3. The take-off closes: 1.65 m² covered out of 2 m² consumed is 0.35 m² of
    *    offcut, a 0.175 waste ratio, and the covered area equals the region net of
    *    its exclusions, so the joint area is zero at a zero joint.
-   * 4. Every punched occurrence raises an `unsupported-piece` finding naming the
-   *    missing boolean difference, and a piece below the minimum raises a
-   *    `sliver`; a piece exactly at the minimum does not. A fully swallowed
+   * 4. Every occurrence builds a solid of its own area from its pieces, holes
+   *    included, and a piece below the minimum raises a `sliver`; a piece exactly at the minimum does not. A fully swallowed
    *    module disappears rather than surviving as a zero-area occurrence.
    * 5. Two zones each lay their own program inside their own region and are reported
    *    apart as well as together.
@@ -2728,42 +2729,38 @@ describe("AutoMovieCoreSurfaceMaterial quantities", (): void => {
         (one: IAutoMoviePatternFinding): string =>
           `${one.kind}:${one.occurrences.join("+")}`,
       ), [
-        "unsupported-piece:field/t-1-0",
         "sliver:field/t-3-0",
-        "unsupported-piece:field/t-3-0",
-      ], "a punched piece is reported as unsupported and a small piece as a sliver");
+      ], "a small piece is a sliver and a punched one needs no finding");
     assert.deepEqual(namedFacts([
         [
-          "openingMeasure",
-          (): boolean => nclose(punched.findings[0]!.measured, 0.09, 1e-12),
-        ],
-        ["openingLimit", (): boolean => nclose(punched.findings[0]!.limit, 0, 0)],
-        [
-          "openingDetail",
-          (): boolean =>
-            punched.findings[0]!.detail.includes("no boolean difference") &&
-            punched.findings[0]!.detail.includes("field/t-1-0"),
-        ],
-        [
           "sliverMeasure",
-          (): boolean => nclose(punched.findings[1]!.measured, 0.46, 1e-12),
+          (): boolean => nclose(punched.findings[0]!.measured, 0.46, 1e-12),
         ],
         [
           "sliverLimit",
-          (): boolean => nclose(punched.findings[1]!.limit, 0.5, 1e-12),
-        ],
-        [
-          "drainMeasure",
-          (): boolean => nclose(punched.findings[2]!.measured, 0.01, 1e-12),
+          (): boolean => nclose(punched.findings[0]!.limit, 0.5, 1e-12),
         ],
       ]), {
-        openingMeasure: true,
-        openingLimit: true,
-        openingDetail: true,
         sliverMeasure: true,
         sliverLimit: true,
-        drainMeasure: true,
-      }, "each finding carries the measurement and the limit it failed");
+      }, "the finding carries the measurement and the limit it failed");
+
+    for (const one of punched.placements) {
+      // Build each laid piece one metre thick, so its volume is its area.
+      const volume: number = one.pieces.reduce(
+        (sum: number, region: IAutoMoviePlanarRegion): number => {
+          const built: ReturnType<typeof AutoMovieCorePlanarRegion.extrude> =
+            AutoMovieCorePlanarRegion.extrude({ ...region, depth: 1 });
+          assert.ok(built.success);
+          return sum + AutoMovieCoreGeometry.inspectMeshTopology(built.value).volume;
+        },
+        0,
+      );
+      assert.ok(
+        nclose(volume, one.area, 1e-12),
+        `${one.id} builds the outline minus its exclusion`,
+      );
+    }
 
     const swallowed: IAutoMovieSurfacePatternResult =
       AutoMovieCoreSurfaceMaterial.generateAutoMovieSurfacePattern({

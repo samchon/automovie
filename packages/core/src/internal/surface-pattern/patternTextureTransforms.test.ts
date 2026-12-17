@@ -28,6 +28,7 @@ function placement(
     cut: "none",
     variant: 0,
     outline: [],
+    pieces: [],
     punchedArea: 0,
     ...change,
   };

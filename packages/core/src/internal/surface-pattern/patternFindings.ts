@@ -13,7 +13,7 @@ export function patternFindings(
   placements: readonly IAutoMoviePatternPlacement[],
 ): IAutoMoviePatternFinding[] {
   const findings: IAutoMoviePatternFinding[] = [];
-  for (const placement of placements) {
+  for (const placement of placements)
     if (placement.coverage < pattern.minimumPiece - COVERAGE_EPSILON)
       findings.push({
         kind: "sliver",
@@ -22,15 +22,6 @@ export function patternFindings(
         limit: pattern.minimumPiece,
         detail: `occurrence "${placement.id}" survives at ${placement.coverage} of a module, below the ${pattern.minimumPiece} minimum piece`,
       });
-    if (placement.punchedArea > 0)
-      findings.push({
-        kind: "unsupported-piece",
-        occurrences: [placement.id],
-        measured: placement.punchedArea,
-        limit: 0,
-        detail: `occurrence "${placement.id}" is cut by an exclusion, so its true piece is the outline minus that area; the convex procedural kernel has no boolean difference and cannot build it`,
-      });
-  }
   if (placements.length === 0) return findings;
 
   let largest: number = 0;

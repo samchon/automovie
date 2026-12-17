@@ -1,3 +1,4 @@
+import type { IAutoMoviePlanarRegion } from "../geometry/primitive/IAutoMoviePlanarRegion";
 import type { IAutoMoviePatternCandidate } from "./IAutoMoviePatternCandidate";
 import type { IAutoMoviePatternPoint } from "./IAutoMoviePatternPoint";
 
@@ -67,14 +68,20 @@ export interface IAutoMoviePatternPlacement {
   outline: IAutoMoviePatternPoint[];
 
   /**
-   * Square metres an exclusion took out of the area {@link outline} draws.
+   * What is left of {@link outline} after the exclusions, at least one region.
    *
-   * The outline is a convex polygon, because a convex module clipped to a
-   * convex region stays convex. Subtracting an exclusion generally does not, so
-   * a punched piece's true shape is not this outline and no convex kernel path
-   * can build it; the run reports that as its own finding rather than handing
-   * back an outline that quietly covers the opening. Zero means no exclusion
-   * reached the piece and the outline is the piece.
+   * Their x and y are the face's u and v. An exclusion can open a hole, notch
+   * the outline or part it, so build the laid piece from these regions. Corners
+   * an exclusion's edge cuts lie within 2e-7 of the module's larger side of
+   * their exact place.
+   *
+   * @minItems 1
+   */
+  pieces: IAutoMoviePlanarRegion[];
+
+  /**
+   * Square metres an exclusion took out of the area {@link outline} draws. Zero
+   * means no exclusion reached the piece.
    */
   punchedArea: number;
 }
