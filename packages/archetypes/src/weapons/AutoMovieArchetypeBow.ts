@@ -2,7 +2,7 @@ import { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import type { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
 import { BOW_BANDS } from "../internal/archery-geometry/BOW_BANDS";
-import { createBowArchetype } from "../internal/seeded-parameters/createBowArchetype";
+import { createBowArchetype } from "../internal/archery-geometry/createBowArchetype";
 import { BOW_BRACE } from "../internal/stage-prop-geometry/BOW_BRACE";
 import { BOW_BRACES } from "../internal/stage-prop-geometry/BOW_BRACES";
 import { BOW_CROSSBOW } from "../internal/stage-prop-geometry/BOW_CROSSBOW";
@@ -11,7 +11,6 @@ import { BOW_MODELS } from "../internal/stage-prop-geometry/BOW_MODELS";
 import { BOW_STRING } from "../internal/stage-prop-geometry/BOW_STRING";
 import { BOW_UNITS } from "../internal/stage-prop-geometry/BOW_UNITS";
 import { BOW_WEIGHTS } from "../internal/stage-prop-geometry/BOW_WEIGHTS";
-import { bowLimbs } from "../internal/stage-prop-geometry/bowLimbs";
 import { AutoMovieArchetypeStageHandBowProp } from "./AutoMovieArchetypeStageHandBowProp";
 import { AutoMovieArchetypeStageStockBowProp } from "./AutoMovieArchetypeStageStockBowProp";
 
@@ -353,19 +352,6 @@ export namespace AutoMovieArchetypeBow {
    * catalogues of hunting crossbows ("Jagdarmbrust Zuggewicht").
    */
   export const CROSSBOW: Readonly<ICrossbow> = BOW_CROSSBOW;
-
-  /**
-   * Each limb's turn against the string's travel, the table `upperLimb` and
-   * `lowerLimb` follow: `bowLimbs`, rows of the travel in metres and the turn
-   * in degrees.
-   */
-  export function limbs(
-    half: number,
-    brace: number,
-    travel: number,
-  ): [number, number][] {
-    return bowLimbs(half, brace, travel);
-  }
 
   /** The crossbow's stock places and spanning gear, the shape of `CROSSBOW`. */
   export interface ICrossbow {
