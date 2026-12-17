@@ -68,6 +68,7 @@ export function prepareCloseHumanGrip(
   colliders: readonly IAutoMovieCurlChainUntilContact.ICollider[],
   from?: IAutoMovieMotionHumanPosture["joints"],
   others?: readonly IAutoMovieCurlChainUntilContact.ICollider[],
+  purpose?: "contact" | "projection",
 ) => IAutoMovieMotionHumanGrip.ICloseResult {
   const left: boolean = side === "left";
   const bonesOf: ReturnType<typeof prepareHumanGripBones> =
@@ -142,6 +143,7 @@ export function prepareCloseHumanGrip(
     colliders: readonly IAutoMovieCurlChainUntilContact.ICollider[],
     from: IAutoMovieMotionHumanPosture["joints"] = {},
     others: readonly IAutoMovieCurlChainUntilContact.ICollider[] = [],
+    purpose: "contact" | "projection" = "contact",
   ): IAutoMovieMotionHumanGrip.ICloseResult => {
     // Carry the object into the rest hand's frame: rest = R0 R^-1 (world - W) + P0.
     const carry: IAutoMovieQuaternion = AutoMovieCoreQuaternion.multiply(
@@ -240,7 +242,10 @@ export function prepareCloseHumanGrip(
         // Only a failed closure with opposing fingers already in place
         // needs another thumb start. A side wall is an obstacle, never
         // evidence that the thumb reached the bar across the palm.
-        if (hasBar && row.digit === "Thumb" &&
+        // The coupled digit projection solves opposition and aperture along
+        // the approach. An isolated contact may start it on the wrong side
+        // of the handle, with no path from the open hand.
+        if (purpose === "contact" && hasBar && row.digit === "Thumb" &&
             (gap < -HUMAN_GRIP_CANDIDATES_CONTACT || gap > AutoMovieCoreFilmTolerance.SITE) &&
             gaps.every(([, distance]) => distance >= 0) &&
             gaps.some(([, distance]) => distance <= AutoMovieCoreFilmTolerance.SITE) &&

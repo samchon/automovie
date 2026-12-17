@@ -176,7 +176,7 @@ export function planPickUpGrasp(
       return warnings.length === 0 ? adjusted : { ...adjusted, warnings: [...warnings, ...(adjusted.warnings ?? [])] };
     warnings.push(...(adjusted.warnings ?? []));
     const settled: IPickUpStanceChosen = adjusted.value;
-    const held = close(settled.found.chosen.shown, authored.colliders);
+    const held = close(settled.found.chosen.shown, authored.colliders, undefined, undefined, "projection");
     const corrected = candidate.close(
       settled.found.chosen.shown,
       held.joints,
@@ -863,7 +863,7 @@ export function planPickUpGrasp(
     const seated: IAutoMovieMotionHumanPosture["joints"] | undefined =
       arrival === undefined
         ? closed
-        : fit.close(arrival, close(arrival, target.colliders).joints, aperture, sphere?.floor);
+        : fit.close(arrival, close(arrival, target.colliders, undefined, undefined, "projection").joints, aperture, sphere?.floor);
     if (seated === undefined) return { ok: false, warnings: stepWarnings };
     const displayShape: ReturnType<typeof preparePrehensionShape> = spread
       ? preparePrehensionShape({ ...shapes, closed: seated }, peak)
