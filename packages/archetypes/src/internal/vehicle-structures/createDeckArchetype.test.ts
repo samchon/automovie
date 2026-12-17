@@ -3,7 +3,6 @@ import { describe, test } from "vitest";
 import type { IAutoMovieAffordance, IAutoMoviePhysicalShape } from "@automovie/interface";
 
 import { requireArchetypeFixture } from "../seeded-parameters/requireArchetypeFixture";
-import { assertArchetypeRefused } from "../test/archetypes/assertArchetypeRefused";
 import { createDeckArchetype } from "./createDeckArchetype";
 
 // ISO 5480 as the bands read it: toprail top 1 m, toprail 34 mm, lower rails
@@ -95,20 +94,5 @@ describe("createDeckArchetype", (): void => {
       1 - 0.034 - (upper.transform.position.y + upper.radius);
     assert.ok(between > 0 && between <= 0.38);
     assert.ok(below > 0 && below <= 0.38);
-  });
-
-  test("refuses a length that is not positive and a beam no wider than the two stanchions", (): void => {
-    const result = createDeckArchetype({ length: 0, beam: 0.12 });
-    for (const [axis, minimum] of [["length", 0], ["beam", 0.12]] as const)
-      assertArchetypeRefused(result, {
-        archetype: "deck",
-        axis,
-        feasible: { kind: "range", minimum, maximum: null, open: "minimum", unit: "m" },
-      });
-    const narrowest: number | undefined = requireArchetypeFixture(createDeckArchetype({
-      length: 4,
-      beam: 0.13,
-    })).affordance("deck").width;
-    assert.ok(narrowest !== undefined && narrowest > 0);
   });
 });

@@ -1,10 +1,10 @@
 import type {
+  AutoMovieModelUnit,
   IAutoMovieVehicle,
   IAutoMovieVehicleTwoWheel,
 } from "@automovie/interface";
 
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import type { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 import { BICYCLE_BANDS } from "../../internal/vehicle-structures/BICYCLE_BANDS";
 import { BICYCLE_CHAINSTAY } from "../../internal/vehicle-structures/BICYCLE_CHAINSTAY";
@@ -134,9 +134,8 @@ export namespace AutoMovieArchetypeBicycle {
     | "mass";
 
   /** Each dimension's unit, which its band and any model's figure for it share. */
-  export const UNITS: Readonly<
-    Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
-  > = BICYCLE_UNITS;
+  export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
+    BICYCLE_UNITS;
 
   /** The parameters: any free dimension fixed to a value inside its band. */
   export interface IParams extends Partial<Record<Dimension, number>> {

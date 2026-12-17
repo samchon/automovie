@@ -1,9 +1,10 @@
-import type { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
+import type { AutoMovieModelUnit } from "@automovie/interface";
+
 import type { AutoMovieArchetypeMotorcycle } from "../../vehicles/land/AutoMovieArchetypeMotorcycle";
 
 /** Each dimension's unit, which its band and any model's figure for it share. */
 export const MOTORCYCLE_UNITS: Readonly<
-  Record<AutoMovieArchetypeMotorcycle.Dimension, AutoMovieArchetypeDrawSession.Unit>
+  Record<AutoMovieArchetypeMotorcycle.Dimension, AutoMovieModelUnit>
 > = {
   seatHeight: "m",
   wheelbase: "m",

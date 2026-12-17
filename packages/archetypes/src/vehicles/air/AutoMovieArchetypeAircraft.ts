@@ -1,5 +1,6 @@
+import type { AutoMovieModelUnit } from "@automovie/interface";
+
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import type { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 import { AIRCRAFT_BANDS } from "../../internal/aircraft-geometry/AIRCRAFT_BANDS";
 import { AIRCRAFT_UNITS } from "../../internal/aircraft-geometry/AIRCRAFT_UNITS";
@@ -56,9 +57,8 @@ export namespace AutoMovieArchetypeAircraft {
   }
 
   /** Units of the dimensions. */
-  export const UNITS: Readonly<
-    Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
-  > = AIRCRAFT_UNITS;
+  export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
+    AIRCRAFT_UNITS;
 
   /** The Cessna 172S's dimensions and mass band, with their sources. */
   export const BANDS: Readonly<Record<Dimension, IAutoMovieArchetypeBand>> =

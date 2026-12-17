@@ -1,9 +1,10 @@
-import type { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
+import type { AutoMovieModelUnit } from "@automovie/interface";
+
 import type { AutoMovieArchetypePram } from "../../vehicles/land/AutoMovieArchetypePram";
 
 /** Each dimension's unit, which its band and any model's figure for it share. */
 export const PRAM_UNITS: Readonly<
-  Record<AutoMovieArchetypePram.Dimension, AutoMovieArchetypeDrawSession.Unit>
+  Record<AutoMovieArchetypePram.Dimension, AutoMovieModelUnit>
 > = {
   length: "m",
   width: "m",

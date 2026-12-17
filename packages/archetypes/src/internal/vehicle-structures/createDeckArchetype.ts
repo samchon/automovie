@@ -1,33 +1,23 @@
-import { AutoMovieCoreVector3 } from "@automovie/core";
-import type { IAutoMovieArchetypeError } from "@automovie/interface";
+import { AutoMovieCoreModelCompiler } from "@automovie/core";
+import type {
+  IAutoMovieModelDeclaration,
+  IAutoMovieModelDimensions,
+} from "@automovie/interface";
 
-import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
+import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeDensity } from "../../core/AutoMovieArchetypeDensity";
-import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import type { AutoMovieArchetypeDeck } from "../../vehicles/water/AutoMovieArchetypeDeck";
-import { createArchetypeError } from "../seeded-parameters/createArchetypeError";
-import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchetypeConstruction";
-import { UP } from "../world-axes/UP";
-import { ZERO } from "../world-axes/ZERO";
 import { DECK_BANDS } from "./DECK_BANDS";
 import { DECK_PAINT } from "./DECK_PAINT";
 import { DECK_PLATE } from "./DECK_PLATE";
 import { DECK_RAIL_PAINT } from "./DECK_RAIL_PAINT";
 import { DECK_UNITS } from "./DECK_UNITS";
+import type { IBarRow } from "./IBarRow";
+import type { IBoxRow } from "./IBoxRow";
+import { declareBars } from "./declareBars";
+import { declareBoxes } from "./declareBoxes";
 
-/**
- * A stretch of a ship's flush weather deck between its two sides, with a
- * guardrail along each side: a steel tube toprail and round-bar lower rails on
- * flat-bar stanchions.
- *
- * @param params The deck's length and beam and any dimension the author fixes.
- * @param seed Draws within each free dimension's band. Omit for midpoints.
- * @returns The deck.
- * @throws {IAutoMovieArchetypeError} For a fixed dimension outside its band, a
- *   length that is not positive, or a beam no wider than the two stanchions.
- */
+/** A stretch of weather deck with a guardrail along each side. */
 export function createDeckArchetype(
   params: AutoMovieArchetypeDeck.IParams,
   seed?: number,
@@ -35,142 +25,135 @@ export function createDeckArchetype(
   AutoMovieArchetypeDeck.Affordance,
   AutoMovieArchetypeDeck.Dimension
 > {
-  const errors: IAutoMovieArchetypeError[] = [];
-  const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeDeck.Dimension> =
-    new AutoMovieArchetypeDrawSession<AutoMovieArchetypeDeck.Dimension>(
-      "deck",
-      DECK_UNITS,
-      seed,
-      params,
-      errors,
-    );
-  const d: Record<
-    Exclude<AutoMovieArchetypeDeck.Dimension, "mass">,
-    number
-  > = draw.dimensions(DECK_BANDS);
-  const { length, beam }: AutoMovieArchetypeDeck.IParams = params;
-  if (!Number.isFinite(length) || length <= 0)
-    errors.push(createArchetypeError({
-      kind: "parameter",
-      archetype: "deck",
-      axis: "length",
-      value: length,
-      feasible: { kind: "range", minimum: 0, maximum: null, open: "minimum", unit: "m" },
-      reason: `a deck of ${length} m has no length`,
-      fix: "give the stretch of deck's length in metres",
-    }));
-  if (
-    !Number.isFinite(beam) ||
-    (Number.isFinite(d.breadth) &&
-    beam <= 2 * d.breadth)
-  )
-    errors.push(createArchetypeError({
-      kind: "parameter",
-      archetype: "deck",
-      axis: "beam",
-      value: beam,
-      feasible: Number.isFinite(d.breadth) ? {
-        kind: "range",
-        minimum: 2 * d.breadth,
-        maximum: null,
-        open: "minimum",
-        unit: "m",
-      } : null,
-      reason: `a deck ${beam} m wide leaves no room between its two stanchions of ${d.breadth} m`,
-      fix: `give the ship's beam, more than ${2 * d.breadth} m`,
-    }));
-  if (errors.length > 0) return refusedArchetypeConstruction(errors);
+  const dimensions = AutoMovieCoreModelCompiler.draw<
+    AutoMovieArchetypeDeck.Dimension
+  >({
+    family: "deck",
+    units: DECK_UNITS,
+    seed,
+    fixed: params,
+    bands: DECK_BANDS,
+  });
+  if (!dimensions.success) return dimensions;
+  return AutoMovieArchetype.compile(declareDeck(dimensions.value, params));
+}
 
-  // The stanchions: the fewest bays that keep each inside the spacing, evenly from end to end.
+function declareDeck(
+  dimensions: IAutoMovieModelDimensions<AutoMovieArchetypeDeck.Dimension>,
+  { length, beam, id }: AutoMovieArchetypeDeck.IParams,
+): IAutoMovieModelDeclaration<
+  AutoMovieArchetypeDeck.Affordance,
+  AutoMovieArchetypeDeck.Dimension
+> {
+  const d = dimensions.values as Readonly<
+    Record<AutoMovieArchetypeDeck.Dimension, number>
+  >;
+  // The fewest bays that keep each inside the spacing, evenly from end to end.
   const bays: number = Math.ceil(length / d.spacing);
-  const bay: number = length / bays;
-  // The lower rails: the fewest that keep every opening inside its bound, the lowest at its greatest opening, the others evenly up to the toprail's underside.
+  // The fewest lower rails that keep every opening inside its bound, evenly
+  // from the lowest up to the toprail's underside.
   const rise: number = d.height - d.toprail - d.lowest;
   const rails: number = Math.ceil(rise / (d.rail + d.opening));
-  const pitch: number = rise / rails;
-
-  const builder: AutoMovieArchetypeBuilder<
-    AutoMovieArchetypeDeck.Affordance,
-    AutoMovieArchetypeDeck.Dimension
-  > = new AutoMovieArchetypeBuilder({
-    material: "steel",
-    id: params.id,
-    name: "deck",
-    draw,
-  });
-  builder.box(
-    "plate",
-    AutoMovieCoreVector3.create(beam, DECK_PLATE, length),
-    AutoMovieCoreVector3.create(0, -DECK_PLATE / 2, 0),
-    { color: DECK_PAINT, surface: "steel" },
-  );
-  const inside: number = beam / 2 - d.breadth / 2;
   const post: number = d.height - d.toprail / 2;
-  for (const [side, sign] of [
-    ["left", 1],
-    ["right", -1],
-  ] as const) {
-    const x: number = sign * inside;
-    for (let k: number = 0; k <= bays; k++)
-      builder.box(
-        `stanchion-${side}-${k}`,
-        AutoMovieCoreVector3.create(d.breadth, post, d.thickness),
-        AutoMovieCoreVector3.create(x, post / 2, -length / 2 + k * bay),
-        { color: DECK_RAIL_PAINT, surface: "steel" },
-      );
-    builder.rod(
-      `toprail-${side}`,
-      d.toprail / 2,
-      AutoMovieCoreVector3.create(x, post, -length / 2),
-      AutoMovieCoreVector3.create(x, post, length / 2),
-      { color: DECK_RAIL_PAINT, surface: "steel" },
-    );
-    for (let k: number = 0; k < rails; k++) {
-      const y: number = d.lowest + d.rail / 2 + k * pitch;
-      builder.rod(
-        `rail-${side}-${k + 1}`,
-        d.rail / 2,
-        AutoMovieCoreVector3.create(x, y, -length / 2),
-        AutoMovieCoreVector3.create(x, y, length / 2),
-        { color: DECK_RAIL_PAINT, surface: "steel" },
-      );
-    }
-    builder.affordance({
-      id: `${side}Rail`,
-      kind: "bar",
-      symmetry: "round",
-      frame: AutoMovieArchetypeFrame.facing(
-        AutoMovieCoreVector3.create(x, post, 0),
-        UP,
-        AutoMovieCoreVector3.create(0, 0, 1),
-      ),
-      extent: null,
-      grip: "power",
-      aperture: d.toprail,
-      length,
-    });
-  }
-  builder.affordance({
-    id: "deck",
-    kind: "surface",
-    frame: AutoMovieArchetypeFrame.upright(ZERO),
-    extent: null,
-    width: beam - 2 * d.breadth,
-    depth: length,
-  });
+  const sides = [
+    { side: "left", edge: "max", sign: 1 },
+    { side: "right", edge: "min", sign: -1 },
+  ] as const;
 
-  // The mass: steel's density times the plate's, the stanchions', the lower rails' and the toprails' volumes.
-  const tube: number =
-    Math.PI * ((d.toprail / 2) ** 2 - (d.toprail / 2 - d.wall) ** 2);
-  const volume: number =
-    beam * DECK_PLATE * length +
-    2 *
-      ((bays + 1) * d.breadth * d.thickness * post +
-        (rails * Math.PI * (d.rail / 2) ** 2 + tube) * length);
-  return {
-    success: true,
-    value: builder.build(
-      draw.derive("mass", AutoMovieArchetypeDensity.STEEL * volume),
+  const boxes: IBoxRow[] = [
+    {
+      id: "plate",
+      size: [beam, DECK_PLATE, length],
+      on: { part: null },
+      by: { y: "max" },
+      color: DECK_PAINT,
+      surface: "steel",
+    },
+    ...sides.flatMap(({ side, edge }): IBoxRow[] =>
+      Array.from(
+        { length: bays + 1 },
+        (_, index): IBoxRow => ({
+          id: `stanchion-${side}-${index}`,
+          size: [d.breadth, post, d.thickness],
+          on: {
+            part: "plate",
+            align: { x: edge, y: "max", z: "min" },
+            offset: { z: (index * length) / bays },
+          },
+          by: { x: edge, y: "min" },
+          color: DECK_RAIL_PAINT,
+          surface: "steel",
+        }),
+      ),
     ),
+  ];
+  const bars: IBarRow[] = sides.flatMap(({ side, edge, sign }): IBarRow[] =>
+    [
+      {
+        id: `toprail-${side}`,
+        radius: d.toprail / 2,
+        y: post,
+        // The tube's wall as a share of the solid bar it is drawn as.
+        density: 1 - (1 - (2 * d.wall) / d.toprail) ** 2,
+      },
+      ...Array.from({ length: rails }, (_, index) => ({
+        id: `rail-${side}-${index + 1}`,
+        radius: d.rail / 2,
+        y: d.lowest + d.rail / 2 + (index * rise) / rails,
+        density: 1,
+      })),
+    ].map(
+      ({ id: rail, radius, y, density }): IBarRow => ({
+        id: rail,
+        radius,
+        from: {
+          part: "plate",
+          align: { x: edge, y: "max", z: "min" },
+          offset: { x: (-sign * d.breadth) / 2, y },
+        },
+        to: {
+          part: "plate",
+          align: { x: edge, y: "max", z: "max" },
+          offset: { x: (-sign * d.breadth) / 2, y },
+        },
+        color: DECK_RAIL_PAINT,
+        surface: "steel",
+        density,
+      }),
+    ),
+  );
+  const placed = declareBoxes(boxes);
+  return {
+    id,
+    name: "deck",
+    dimensions,
+    parts: [...placed.parts, ...declareBars(bars)],
+    connections: placed.connections,
+    sites: [
+      ...sides.map(({ side }) => ({
+        id: `${side}Rail` as const,
+        kind: "bar" as const,
+        symmetry: "round" as const,
+        at: {
+          part: `toprail-${side}`,
+          axes: "model" as const,
+          facing: {
+            out: { x: 0, y: 1, z: 0 },
+            along: { x: 0, y: 0, z: 1 },
+          },
+        },
+        grip: "power" as const,
+        aperture: d.toprail,
+        length,
+      })),
+      {
+        id: "deck",
+        kind: "surface",
+        at: { part: "plate", align: { y: "max" } },
+        width: beam - 2 * d.breadth,
+        depth: length,
+      },
+    ],
+    physics: { density: AutoMovieArchetypeDensity.STEEL, material: "steel" },
   };
 }

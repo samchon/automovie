@@ -1,34 +1,43 @@
-import { AutoMovieCoreVector3 } from "@automovie/core";
+import { AutoMovieCoreModelCompiler } from "@automovie/core";
 import type {
-  IAutoMovieArchetypeError,
-  IAutoMovieVector3,
+  IAutoMovieModelDeclaration,
+  IAutoMovieModelDimensions,
+  IAutoMovieModelElement,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
-import { AutoMovieArchetypeConvexCell } from "../../core/AutoMovieArchetypeConvexCell";
-import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
+import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import type { AutoMovieArchetypeSpacecraft } from "../../vehicles/air/AutoMovieArchetypeSpacecraft";
-import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchetypeConstruction";
-import { UP } from "../world-axes/UP";
+import type { IBarRow } from "./IBarRow";
+import type { IBoxRow } from "./IBoxRow";
 import { SPACECRAFT_ALUMINIUM_DENSITY } from "./SPACECRAFT_ALUMINIUM_DENSITY";
 import { SPACECRAFT_BANDS } from "./SPACECRAFT_BANDS";
 import { SPACECRAFT_PANEL } from "./SPACECRAFT_PANEL";
 import { SPACECRAFT_UNITS } from "./SPACECRAFT_UNITS";
+import { declareBars } from "./declareBars";
+import { declareBoxes } from "./declareBoxes";
 
-/**
- * A fictional civilian spacecraft set with an occupiable cabin, rear boarding
- * hatch and forward crew station.
- *
- * @param params The model id and any fixed dimensions in metres.
- * @param seed A number that draws the remaining dimensions. With no seed,
- *   dimensions take the middle of their bands.
- * @returns The set and its local boarding, handrail, seated crew and console
- *   contacts.
- * @throws {IAutoMovieArchetypeError} For a dimension outside its authored
- *   band.
- */
+const HULL: string = "#aab6bb";
+const DECK: string = "#64717a";
+const HATCH: string = "#d18a47";
+const GLAZING: string = "#284955";
+const RAIL: string = "#dfb144";
+
+/** The grips' radius, and the hatch grip's and the handrails' lengths, metres. */
+const GRIP: number = 0.016;
+const HATCH_GRIP: number = 0.18;
+const HANDRAIL: number = 0.32;
+
+/** The grab rails on the starboard wall and how far each stands from the rear, metres. */
+const HANDRAILS = [
+  { rail: "aftHandrail", setback: 1.2 },
+  { rail: "forwardHandrail", setback: 3.6 },
+] as const;
+
+/** The crew seat's and the console's sizes, metres. */
+const SEAT = { height: 0.46, width: 0.52, depth: 0.48, back: 0.5 } as const;
+const CONSOLE = { height: 0.86, width: 0.72, depth: 0.44 } as const;
+
+/** A civilian spacecraft set with a cabin, a rear hatch and a crew station. */
 export function createSpacecraftArchetype(
   params: AutoMovieArchetypeSpacecraft.IParams = {},
   seed?: number,
@@ -36,434 +45,376 @@ export function createSpacecraftArchetype(
   AutoMovieArchetypeSpacecraft.Affordance,
   AutoMovieArchetypeSpacecraft.Dimension
 > {
-  const errors: IAutoMovieArchetypeError[] = [];
-  const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeSpacecraft.Dimension> =
-    new AutoMovieArchetypeDrawSession(
-      "spacecraft",
-      SPACECRAFT_UNITS,
-      seed,
-      params,
-      errors,
-    );
-  const d: Record<AutoMovieArchetypeSpacecraft.DrawnDimension, number> =
-    draw.dimensions(SPACECRAFT_BANDS);
-  if (errors.length > 0) return refusedArchetypeConstruction(errors);
-  const builder: AutoMovieArchetypeBuilder<
-    AutoMovieArchetypeSpacecraft.Affordance,
+  const dimensions = AutoMovieCoreModelCompiler.draw<
     AutoMovieArchetypeSpacecraft.Dimension
-  > = new AutoMovieArchetypeBuilder({
-    id: params.id,
-    name: "spacecraft",
-    material: "aluminium",
-    draw,
+  >({
+    family: "spacecraft",
+    units: SPACECRAFT_UNITS,
+    seed,
+    fixed: params,
+    bands: SPACECRAFT_BANDS,
   });
-  const rear: number = -d.length / 2;
-  const nose: number = d.length / 2;
-  const shoulder: number = nose - 0.3 * d.length;
-  const half: number = d.width / 2;
-  const noseHalf: number = 0.6 * half;
-  const hull: string = "#aab6bb";
-  const deck: string = "#64717a";
-  const hatch: string = "#d18a47";
-  const glazing: string = "#284955";
-  let volume: number = 0;
+  if (!dimensions.success) return dimensions;
+  return AutoMovieArchetype.compile(
+    declareSpacecraft(dimensions.value, params.id),
+  );
+}
 
-  /**
-   * Add one rectangular scenic solid and account for its material volume.
-   */
-  function box(
-    id: string,
-    size: IAutoMovieVector3,
-    at: IAutoMovieVector3,
-    color: string,
-  ): void {
-    builder.box(id, size, at, { color });
-    volume += size.x * size.y * size.z;
-  }
+function declareSpacecraft(
+  dimensions: IAutoMovieModelDimensions<AutoMovieArchetypeSpacecraft.Dimension>,
+  id: string | undefined,
+): IAutoMovieModelDeclaration<
+  AutoMovieArchetypeSpacecraft.Affordance,
+  AutoMovieArchetypeSpacecraft.Dimension
+> {
+  const { length, width, cabinHeight, hatchWidth, hatchHeight, walkwayLength } =
+    dimensions.values as Readonly<
+      Record<AutoMovieArchetypeSpacecraft.DrawnDimension, number>
+    >;
+  // The nose tapers over the front 30 percent to 60 percent of the width.
+  const cabin: number = 0.7 * length;
+  const shoulder: number = 0.2 * length;
+  const noseWidth: number = 0.6 * width;
+  const sill: number = cabinHeight * 0.48;
+  const windscreen: number = cabinHeight * 0.36;
+  // The furniture keeps the line from the hatch to the crew station clear.
+  const station: number = width / 2 - 0.6;
 
-  /**
-   * Connect two cross-sectional strip bounds into a closed convex panel.
-   */
-  function panel(
-    id: string,
-    stations: readonly [number, number],
-    edges: readonly [readonly [number, number], readonly [number, number]],
-    low: number,
-    high: number,
-    color: string,
-  ): void {
-    const corners: IAutoMovieVector3[] = [];
-    for (const index of [0, 1] as const)
-      for (const x of edges[index])
-        corners.push(
-          AutoMovieCoreVector3.create(x, low, stations[index]),
-          AutoMovieCoreVector3.create(x, high, stations[index]),
-        );
-
-    const cell: AutoMovieArchetypeConvexCell.ICell =
-      AutoMovieArchetypeConvexCell.of(corners);
-    builder.convex(id, cell, undefined, { color });
-    volume += cell.volume;
-  }
-
-  // The deck and ceiling meet the walls without filling the interior.
-  for (const [id, from, to, fromHalf, toHalf] of [
-    ["cabin", rear, shoulder, half, half],
-    ["nose", shoulder, nose, half, noseHalf],
-  ] as const) {
-    const stations: readonly [number, number] = [from, to];
-    const full: readonly [
-      readonly [number, number],
-      readonly [number, number],
-    ] = [
-      [-fromHalf, fromHalf],
-      [-toHalf, toHalf],
-    ];
-    panel(`${id}-deck`, stations, full, -SPACECRAFT_PANEL, 0, deck);
-    panel(
-      `${id}-roof`,
-      stations,
-      full,
-      d.cabinHeight,
-      d.cabinHeight + SPACECRAFT_PANEL,
-      hull,
-    );
-    panel(
-      `${id}-port`,
-      stations,
+  const boxes: IBoxRow[] = [
+    {
+      id: "cabin-deck",
+      size: [width, SPACECRAFT_PANEL, cabin],
+      on: { part: null, offset: { z: -length / 2 } },
+      by: { y: "max", z: "min" },
+      color: DECK,
+    },
+    {
+      id: "cabin-port",
+      size: [SPACECRAFT_PANEL, cabinHeight, cabin],
+      on: { part: "cabin-deck", align: { x: "max", y: "max" } },
+      by: { x: "max", y: "min" },
+      color: HULL,
+    },
+    {
+      id: "cabin-starboard",
+      size: [SPACECRAFT_PANEL, cabinHeight, cabin],
+      on: { part: "cabin-deck", align: { x: "min", y: "max" } },
+      by: { x: "min", y: "min" },
+      color: HULL,
+    },
+    {
+      id: "cabin-roof",
+      size: [width, SPACECRAFT_PANEL, cabin],
+      on: { part: "cabin-port", align: { x: "max", y: "max" } },
+      by: { x: "max", y: "min" },
+      color: HULL,
+    },
+    {
+      id: "nose-sill",
+      size: [noseWidth, sill, SPACECRAFT_PANEL],
+      on: { part: null, offset: { z: length / 2 } },
+      by: { y: "min", z: "max" },
+      color: HULL,
+    },
+    {
+      id: "windscreen",
+      size: [noseWidth, windscreen, SPACECRAFT_PANEL],
+      on: { part: "nose-sill", align: { y: "max" } },
+      by: { y: "min" },
+      color: GLAZING,
+    },
+    {
+      id: "nose-brow",
+      size: [noseWidth, cabinHeight - sill - windscreen, SPACECRAFT_PANEL],
+      on: { part: "windscreen", align: { y: "max" } },
+      by: { y: "min" },
+      color: HULL,
+    },
+    ...(
       [
-        [fromHalf - SPACECRAFT_PANEL, fromHalf],
-        [toHalf - SPACECRAFT_PANEL, toHalf],
-      ],
-      0,
-      d.cabinHeight,
-      hull,
-    );
-    panel(
-      `${id}-starboard`,
-      stations,
+        ["rear-starboard", "cabin-starboard", "max", "min"],
+        ["rear-port", "cabin-port", "min", "max"],
+      ] as const
+    ).map(
+      ([jamb, wall, inner, outer]): IBoxRow => ({
+        id: jamb,
+        size: [
+          (width - hatchWidth) / 2 - SPACECRAFT_PANEL,
+          cabinHeight,
+          SPACECRAFT_PANEL,
+        ],
+        on: { part: wall, align: { x: inner, y: "min", z: "min" } },
+        by: { x: outer, y: "min", z: "min" },
+        color: HULL,
+      }),
+    ),
+    {
+      id: "rear-lintel",
+      size: [hatchWidth, cabinHeight - hatchHeight, SPACECRAFT_PANEL],
+      on: { part: "rear-port", align: { x: "min", y: "max" } },
+      by: { x: "max", y: "max" },
+      color: HULL,
+    },
+    // The leaf closes on the wall's outer face, so it swings clear of the jambs.
+    {
+      id: "hatch-leaf",
+      size: [hatchWidth, hatchHeight, SPACECRAFT_PANEL],
+      on: { part: "rear-port", align: { x: "min", y: "min", z: "min" } },
+      by: { x: "max", y: "min", z: "max" },
+      color: HATCH,
+    },
+    ...(
       [
-        [-fromHalf, SPACECRAFT_PANEL - fromHalf],
-        [-toHalf, SPACECRAFT_PANEL - toHalf],
-      ],
-      0,
-      d.cabinHeight,
-      hull,
-    );
-  }
-
-  // The windscreen closes the blunt front of the scenic cabin.
-  const sill: number = d.cabinHeight * 0.48;
-  const windscreenHeight: number = d.cabinHeight * 0.36;
-  box(
-    "nose-sill",
-    AutoMovieCoreVector3.create(2 * noseHalf, sill, SPACECRAFT_PANEL),
-    AutoMovieCoreVector3.create(0, sill / 2, nose - SPACECRAFT_PANEL / 2),
-    hull,
-  );
-  box(
-    "windscreen",
-    AutoMovieCoreVector3.create(
-      2 * noseHalf,
-      windscreenHeight,
-      SPACECRAFT_PANEL,
+        ["hatch-grip-bottom", -1],
+        ["hatch-grip-top", 1],
+      ] as const
+    ).map(
+      ([bracket, end]): IBoxRow => ({
+        id: bracket,
+        size: [2 * GRIP, 2 * GRIP, 2 * GRIP],
+        on: {
+          part: "hatch-leaf",
+          align: { x: "max", y: "min", z: "min" },
+          offset: { x: -0.15, y: 1.03 + (end * HATCH_GRIP) / 2 },
+        },
+        by: { z: "max" },
+        color: GLAZING,
+      }),
     ),
-    AutoMovieCoreVector3.create(
-      0,
-      sill + windscreenHeight / 2,
-      nose - SPACECRAFT_PANEL / 2,
-    ),
-    glazing,
-  );
-  const brow: number = d.cabinHeight - sill - windscreenHeight;
-  box(
-    "nose-brow",
-    AutoMovieCoreVector3.create(2 * noseHalf, brow, SPACECRAFT_PANEL),
-    AutoMovieCoreVector3.create(
-      0,
-      d.cabinHeight - brow / 2,
-      nose - SPACECRAFT_PANEL / 2,
-    ),
-    hull,
-  );
-
-  // The rear wall is solid around the aperture. The leaf closes on its
-  // exterior face so a quarter turn leaves the passage between the jambs clear.
-  const openingHalf: number = d.hatchWidth / 2;
-  const jamb: number = half - openingHalf - SPACECRAFT_PANEL;
-  for (const side of [-1, 1] as const)
-    box(
-      side < 0 ? "rear-starboard" : "rear-port",
-      AutoMovieCoreVector3.create(jamb, d.cabinHeight, SPACECRAFT_PANEL),
-      AutoMovieCoreVector3.create(
-        side * (openingHalf + jamb / 2),
-        d.cabinHeight / 2,
-        rear + SPACECRAFT_PANEL / 2,
+    {
+      id: "walkway",
+      size: [hatchWidth, SPACECRAFT_PANEL, walkwayLength],
+      on: { part: "cabin-deck", align: { y: "max", z: "min" } },
+      by: { y: "max", z: "max" },
+      color: DECK,
+    },
+    {
+      id: "seat-pan",
+      size: [SEAT.width, SPACECRAFT_PANEL, SEAT.depth],
+      on: {
+        part: null,
+        offset: { x: station, y: SEAT.height, z: shoulder - 0.64 },
+      },
+      by: { y: "max", z: "max" },
+      color: GLAZING,
+    },
+    {
+      id: "seat-base",
+      size: [0.24, SEAT.height - SPACECRAFT_PANEL, 0.24],
+      on: { part: "seat-pan", align: { y: "min" } },
+      by: { y: "max" },
+      color: DECK,
+    },
+    {
+      id: "seat-back",
+      size: [SEAT.width, SEAT.back, SPACECRAFT_PANEL],
+      on: { part: "seat-pan", align: { y: "max", z: "min" } },
+      by: { y: "min", z: "min" },
+      color: GLAZING,
+    },
+    {
+      id: "console-top",
+      size: [CONSOLE.width, SPACECRAFT_PANEL, CONSOLE.depth],
+      on: {
+        part: null,
+        offset: { x: station, y: CONSOLE.height, z: shoulder + 0.02 },
+      },
+      by: { y: "max" },
+      color: GLAZING,
+    },
+    {
+      id: "console-base",
+      size: [0.24, CONSOLE.height - SPACECRAFT_PANEL, 0.24],
+      on: { part: "console-top", align: { y: "min" } },
+      by: { y: "max" },
+      color: DECK,
+    },
+    ...HANDRAILS.flatMap(({ rail, setback }): IBoxRow[] =>
+      (
+        [
+          ["aft", -1],
+          ["forward", 1],
+        ] as const
+      ).map(
+        ([end, sign]): IBoxRow => ({
+          id: `${rail}-${end}-bracket`,
+          size: [0.1, 2 * GRIP, 2 * GRIP],
+          on: {
+            part: "cabin-starboard",
+            align: { x: "max", y: "min", z: "min" },
+            offset: { y: 1.63, z: setback + (sign * HANDRAIL) / 2 },
+          },
+          by: { x: "min" },
+          color: RAIL,
+        }),
       ),
-      hull,
-    );
-  const lintel: number = d.cabinHeight - d.hatchHeight;
-  box(
-    "rear-lintel",
-    AutoMovieCoreVector3.create(d.hatchWidth, lintel, SPACECRAFT_PANEL),
-    AutoMovieCoreVector3.create(
-      0,
-      d.hatchHeight + lintel / 2,
-      rear + SPACECRAFT_PANEL / 2,
     ),
-    hull,
-  );
-  box(
-    "hatch-leaf",
-    AutoMovieCoreVector3.create(d.hatchWidth, d.hatchHeight, SPACECRAFT_PANEL),
-    AutoMovieCoreVector3.create(
-      0,
-      d.hatchHeight / 2,
-      rear - SPACECRAFT_PANEL / 2,
+  ];
+  const bars: IBarRow[] = [
+    {
+      id: "hatch-grip",
+      radius: GRIP,
+      from: { part: "hatch-grip-bottom", align: { z: "min" } },
+      to: { part: "hatch-grip-top", align: { z: "min" } },
+      color: GLAZING,
+    },
+    ...HANDRAILS.map(
+      ({ rail }): IBarRow => ({
+        id: rail,
+        radius: GRIP,
+        from: { part: `${rail}-aft-bracket`, align: { x: "max" } },
+        to: { part: `${rail}-forward-bracket`, align: { x: "max" } },
+        color: RAIL,
+      }),
     ),
-    hatch,
-  );
-  const gripRadius: number = 0.016;
-  const gripLength: number = 0.18;
-  const grip: IAutoMovieVector3 = AutoMovieCoreVector3.create(
-    openingHalf - 0.15,
-    1.03,
-    rear - SPACECRAFT_PANEL - 2 * gripRadius,
-  );
-  builder.rod(
-    "hatch-grip",
-    gripRadius,
-    AutoMovieCoreVector3.create(grip.x, grip.y - gripLength / 2, grip.z),
-    AutoMovieCoreVector3.create(grip.x, grip.y + gripLength / 2, grip.z),
-    { color: glazing },
-  );
-  volume += Math.PI * gripRadius ** 2 * gripLength;
-  const bracketDepth: number = rear - SPACECRAFT_PANEL - grip.z;
-  for (const end of [-1, 1] as const)
-    box(
-      end < 0 ? "hatch-grip-bottom" : "hatch-grip-top",
-      AutoMovieCoreVector3.create(
-        2 * gripRadius,
-        2 * gripRadius,
-        bracketDepth,
-      ),
-      AutoMovieCoreVector3.create(
-        grip.x,
-        grip.y + (end * gripLength) / 2,
-        grip.z + bracketDepth / 2,
-      ),
-      glazing,
-    );
-  const walkwayZ: number = rear - d.walkwayLength / 2;
-  box(
-    "walkway",
-    AutoMovieCoreVector3.create(
-      d.hatchWidth,
-      SPACECRAFT_PANEL,
-      d.walkwayLength,
-    ),
-    AutoMovieCoreVector3.create(0, -SPACECRAFT_PANEL / 2, walkwayZ),
-    deck,
-  );
-
-  // Keep the centerline clear between the rear hatch and the crew station.
-  const stationX: number = half - 0.6;
-  const consoleZ: number = shoulder + 0.02;
-  const seatEdge: number = consoleZ - 0.66;
-  const seatHeight: number = 0.46;
-  const seatWidth: number = 0.52;
-  const seatDepth: number = 0.48;
-  const seatBack: number = 0.5;
-  const consoleHeight: number = 0.86;
-  const consoleWidth: number = 0.72;
-  const consoleDepth: number = 0.44;
-  box(
-    "seat-base",
-    AutoMovieCoreVector3.create(0.24, seatHeight - SPACECRAFT_PANEL, 0.24),
-    AutoMovieCoreVector3.create(
-      stationX,
-      (seatHeight - SPACECRAFT_PANEL) / 2,
-      seatEdge - seatDepth / 2,
-    ),
-    deck,
-  );
-  box(
-    "seat-pan",
-    AutoMovieCoreVector3.create(seatWidth, SPACECRAFT_PANEL, seatDepth),
-    AutoMovieCoreVector3.create(
-      stationX,
-      seatHeight - SPACECRAFT_PANEL / 2,
-      seatEdge - seatDepth / 2,
-    ),
-    glazing,
-  );
-  box(
-    "seat-back",
-    AutoMovieCoreVector3.create(seatWidth, seatBack, SPACECRAFT_PANEL),
-    AutoMovieCoreVector3.create(
-      stationX,
-      seatHeight + seatBack / 2,
-      seatEdge - seatDepth + SPACECRAFT_PANEL / 2,
-    ),
-    glazing,
-  );
-  box(
-    "console-base",
-    AutoMovieCoreVector3.create(0.24, consoleHeight - SPACECRAFT_PANEL, 0.24),
-    AutoMovieCoreVector3.create(
-      stationX,
-      (consoleHeight - SPACECRAFT_PANEL) / 2,
-      consoleZ,
-    ),
-    deck,
-  );
-  box(
-    "console-top",
-    AutoMovieCoreVector3.create(consoleWidth, SPACECRAFT_PANEL, consoleDepth),
-    AutoMovieCoreVector3.create(
-      stationX,
-      consoleHeight - SPACECRAFT_PANEL / 2,
-      consoleZ,
-    ),
-    glazing,
-  );
-
-  // Bracket both grips off the starboard wall on the side clear of furniture.
-  const wallX: number = -half + SPACECRAFT_PANEL;
-  const railStandOff: number = 0.1;
-  const railHeight: number = 1.63;
-  const railLength: number = 0.32;
-  const railColor: string = "#dfb144";
-  for (const [id, setback] of [
-    ["aftHandrail", 1.2],
-    ["forwardHandrail", 3.6],
-  ] as const) {
-    const rail: IAutoMovieVector3 = AutoMovieCoreVector3.create(
-      wallX + railStandOff,
-      railHeight,
-      rear + setback,
-    );
-    const aft: number = rail.z - railLength / 2;
-    const forward: number = rail.z + railLength / 2;
-    builder.rod(
-      id,
-      gripRadius,
-      AutoMovieCoreVector3.create(rail.x, rail.y, aft),
-      AutoMovieCoreVector3.create(rail.x, rail.y, forward),
-      { color: railColor },
-    );
-    volume += Math.PI * gripRadius ** 2 * railLength;
-    for (const [end, z] of [
-      ["aft", aft],
-      ["forward", forward],
-    ] as const)
-      box(
-        `${id}-${end}-bracket`,
-        AutoMovieCoreVector3.create(
-          railStandOff,
-          2 * gripRadius,
-          2 * gripRadius,
-        ),
-        AutoMovieCoreVector3.create(wallX + railStandOff / 2, rail.y, z),
-        railColor,
-      );
-
-    builder.affordance({
-      id,
-      kind: "bar",
-      symmetry: "round",
-      frame: AutoMovieArchetypeFrame.facing(
-        rail,
-        AutoMovieCoreVector3.create(1, 0, 0),
-        AutoMovieCoreVector3.create(0, 0, 1),
-      ),
-      extent: null,
-      grip: "power",
-      aperture: 2 * gripRadius,
-      length: railLength,
-    });
-  }
-
-  builder.affordance({
-    id: "boardingWalkway",
-    kind: "surface",
-    frame: AutoMovieArchetypeFrame.upright(
-      AutoMovieCoreVector3.create(0, 0, walkwayZ),
-    ),
-    extent: null,
-    width: d.hatchWidth,
-    depth: d.walkwayLength,
-  });
-  builder.affordance({
-    id: "boardingOpening",
-    kind: "aperture",
-    frame: AutoMovieArchetypeFrame.upright(
-      AutoMovieCoreVector3.create(0, 0, rear),
-    ),
-    extent: null,
-    width: d.hatchWidth,
-    height: d.hatchHeight,
-  });
-  builder.affordance({
-    id: "boardingHatch",
-    kind: "hinge",
-    frame: AutoMovieArchetypeFrame.upright(
-      AutoMovieCoreVector3.create(-openingHalf, d.hatchHeight / 2, rear),
-    ),
-    extent: null,
-    travel: 90,
-    parts: ["hatch-leaf", "hatch-grip", "hatch-grip-bottom", "hatch-grip-top"],
-  });
-  builder.affordance({
-    id: "boardingHandle",
-    kind: "handle",
-    symmetry: "none",
-    frame: AutoMovieArchetypeFrame.facing(
-      grip,
-      AutoMovieCoreVector3.create(0, 0, -1),
-      UP,
-    ),
-    extent: null,
-    grip: "power",
-    aperture: 2 * gripRadius,
-    length: gripLength,
-    rides: "boardingHatch",
-  });
-  builder.affordance({
-    id: "cabinFloor",
-    kind: "surface",
-    frame: AutoMovieArchetypeFrame.upright(
-      AutoMovieCoreVector3.create(0, 0, (rear + shoulder) / 2),
-    ),
-    extent: null,
-    width: d.hatchWidth,
-    depth: shoulder - rear,
-  });
-  builder.affordance({
-    id: "crewSeat",
-    kind: "seat",
-    frame: AutoMovieArchetypeFrame.upright(
-      AutoMovieCoreVector3.create(stationX, seatHeight, seatEdge),
-    ),
-    extent: null,
-    width: seatWidth,
-    depth: seatDepth,
-    back: seatBack,
-  });
-  builder.affordance({
-    id: "controlConsole",
-    kind: "surface",
-    frame: AutoMovieArchetypeFrame.upright(
-      AutoMovieCoreVector3.create(stationX, consoleHeight, consoleZ),
-    ),
-    extent: null,
-    width: consoleWidth,
-    depth: consoleDepth,
-  });
+  ];
+  // Each nose panel runs from its edges at the cabin to its edges at the
+  // windscreen.
+  const half: number = width / 2;
+  const tip: number = noseWidth / 2;
+  const walls = { low: 0, high: cabinHeight, color: HULL } as const;
+  const nose = [
+    {
+      id: "nose-deck",
+      cabin: [-half, half],
+      tip: [-tip, tip],
+      low: -SPACECRAFT_PANEL,
+      high: 0,
+      color: DECK,
+    },
+    {
+      id: "nose-roof",
+      cabin: [-half, half],
+      tip: [-tip, tip],
+      low: cabinHeight,
+      high: cabinHeight + SPACECRAFT_PANEL,
+      color: HULL,
+    },
+    {
+      id: "nose-port",
+      cabin: [half - SPACECRAFT_PANEL, half],
+      tip: [tip - SPACECRAFT_PANEL, tip],
+      ...walls,
+    },
+    {
+      id: "nose-starboard",
+      cabin: [-half, SPACECRAFT_PANEL - half],
+      tip: [-tip, SPACECRAFT_PANEL - tip],
+      ...walls,
+    },
+  ];
+  const placed = declareBoxes(boxes);
   return {
-    success: true,
-    value: builder.build(
-      draw.derive("mass", volume * SPACECRAFT_ALUMINIUM_DENSITY),
-    ),
+    id,
+    name: "spacecraft",
+    dimensions,
+    parts: [
+      ...placed.parts,
+      ...nose.map(
+        ({ id: panel, cabin: near, tip: far, low, high, color }) =>
+          ({
+            id: panel,
+            shape: {
+              type: "convex",
+              points: [low, high].flatMap((y) => [
+                ...near.map((x) => ({ x, y, z: 0 })),
+                ...far.map((x) => ({ x, y, z: length - cabin })),
+              ]),
+            },
+            color,
+          }) satisfies IAutoMovieModelElement,
+      ),
+      ...declareBars(bars),
+    ],
+    connections: [
+      ...placed.connections,
+      ...nose.map(({ id: panel }) => ({
+        parent: { part: null, offset: { z: shoulder } },
+        child: { part: panel },
+      })),
+    ],
+    joints: [
+      {
+        id: "boardingHatch",
+        kind: "hinge",
+        at: {
+          part: "rear-starboard",
+          align: { x: "max", y: "min", z: "min" },
+          offset: { y: hatchHeight / 2 },
+        },
+        travel: 90,
+        carries: [
+          "hatch-leaf",
+          "hatch-grip",
+          "hatch-grip-bottom",
+          "hatch-grip-top",
+        ],
+      },
+    ],
+    sites: [
+      ...HANDRAILS.map(({ rail }) => ({
+        id: rail,
+        kind: "bar" as const,
+        symmetry: "round" as const,
+        at: {
+          part: rail,
+          axes: "model" as const,
+          facing: { out: { x: 1, y: 0, z: 0 }, along: { x: 0, y: 0, z: 1 } },
+        },
+        grip: "power" as const,
+        aperture: 2 * GRIP,
+        length: HANDRAIL,
+      })),
+      {
+        id: "boardingWalkway",
+        kind: "surface",
+        at: { part: "walkway", align: { y: "max" } },
+        width: hatchWidth,
+        depth: walkwayLength,
+      },
+      {
+        id: "boardingOpening",
+        kind: "aperture",
+        at: { part: null, offset: { z: -length / 2 } },
+        width: hatchWidth,
+        height: hatchHeight,
+      },
+      {
+        id: "boardingHandle",
+        kind: "handle",
+        symmetry: "none",
+        at: {
+          part: "hatch-grip",
+          axes: "model",
+          facing: { out: { x: 0, y: 0, z: -1 }, along: { x: 0, y: 1, z: 0 } },
+        },
+        grip: "power",
+        aperture: 2 * GRIP,
+        length: HATCH_GRIP,
+      },
+      {
+        id: "cabinFloor",
+        kind: "surface",
+        at: { part: "cabin-deck", align: { y: "max" } },
+        width: hatchWidth,
+        depth: cabin,
+      },
+      {
+        id: "crewSeat",
+        kind: "seat",
+        at: { part: "seat-pan", align: { y: "max", z: "max" } },
+        width: SEAT.width,
+        depth: SEAT.depth,
+        back: SEAT.back,
+      },
+      {
+        id: "controlConsole",
+        kind: "surface",
+        at: { part: "console-top", align: { y: "max" } },
+        width: CONSOLE.width,
+        depth: CONSOLE.depth,
+      },
+    ],
+    physics: { density: SPACECRAFT_ALUMINIUM_DENSITY, material: "aluminium" },
   };
 }

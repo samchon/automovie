@@ -1,20 +1,22 @@
-import { AutoMovieCoreVector3 } from "@automovie/core";
+import { AutoMovieCoreModelCompiler } from "@automovie/core";
 import type {
-  IAutoMovieArchetypeError,
-  IAutoMovieVector3,
+  IAutoMovieModelConnection,
+  IAutoMovieModelDeclaration,
+  IAutoMovieModelDimensions,
+  IAutoMovieModelElement,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
-import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
+import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import type { AutoMovieArchetypeAircraft } from "../../vehicles/air/AutoMovieArchetypeAircraft";
-import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchetypeConstruction";
+import type { IBarRow } from "../vehicle-structures/IBarRow";
+import type { IBoxRow } from "../vehicle-structures/IBoxRow";
+import { declareBars } from "../vehicle-structures/declareBars";
+import { declareBoxes } from "../vehicle-structures/declareBoxes";
 import { fuselageStation } from "../vehicle-structures/fuselageStation";
 import { AIRCRAFT_BANDS } from "./AIRCRAFT_BANDS";
 import { AIRCRAFT_UNITS } from "./AIRCRAFT_UNITS";
 
-/** Build the high-wing light aircraft standing on its gear. */
+/** A high-wing light aircraft standing on its gear. */
 export function createAircraft(
   params: AutoMovieArchetypeAircraft.IParams,
   seed?: number,
@@ -22,20 +24,31 @@ export function createAircraft(
   AutoMovieArchetypeAircraft.Affordance,
   AutoMovieArchetypeAircraft.Dimension
 > {
-  const errors: IAutoMovieArchetypeError[] = [];
-  const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeAircraft.Dimension> =
-    new AutoMovieArchetypeDrawSession<AutoMovieArchetypeAircraft.Dimension>(
-      "aircraft",
-      AIRCRAFT_UNITS,
-      seed,
-      params,
-      errors,
-    );
-  const d: Readonly<Record<AutoMovieArchetypeAircraft.Dimension, number>> =
-    draw.dimensions(AIRCRAFT_BANDS);
-  if (errors.length > 0) return refusedArchetypeConstruction(errors);
-  const { length, span, height } = d;
+  const dimensions = AutoMovieCoreModelCompiler.draw<
+    AutoMovieArchetypeAircraft.Dimension
+  >({
+    family: "aircraft",
+    units: AIRCRAFT_UNITS,
+    seed,
+    fixed: params,
+    bands: AIRCRAFT_BANDS,
+  });
+  if (!dimensions.success) return dimensions;
+  return AutoMovieArchetype.compile(
+    declareAircraft(dimensions.value, params.id),
+  );
+}
 
+function declareAircraft(
+  dimensions: IAutoMovieModelDimensions<AutoMovieArchetypeAircraft.Dimension>,
+  id: string | undefined,
+): IAutoMovieModelDeclaration<
+  AutoMovieArchetypeAircraft.Affordance,
+  AutoMovieArchetypeAircraft.Dimension
+> {
+  const { length, span, height, mass } = dimensions.values as Readonly<
+    Record<AutoMovieArchetypeAircraft.Dimension, number>
+  >;
   // Stations along +Z from the main axle: the spinner's tip, the propeller's
   // plane, the firewall, the wing's leading and trailing edges and the tail.
   const tip: number = SPINNER_AHEAD * length;
@@ -52,193 +65,216 @@ export function createAircraft(
   const bottom: number = FUSELAGE_BOTTOM * height;
   const roof: number = ROOF * height;
   const cowl: number = axis + COWL_HALF_HEIGHT;
+  const chin: number = axis - COWL_HALF_HEIGHT;
   const half: number = (FUSELAGE_WIDTH * span) / 2;
-  const tailBottom: number = TAIL_BOTTOM * height;
   const tailTop: number = TAIL_TOP * height;
-  const tailHalf: number = TAIL_HALF_WIDTH * half;
-
-  const builder: AutoMovieArchetypeBuilder<
-    AutoMovieArchetypeAircraft.Affordance,
-    AutoMovieArchetypeAircraft.Dimension
-  > = new AutoMovieArchetypeBuilder({
-    material: "aluminium",
-    id: params.id,
-    name: "aircraft",
-    draw,
-  });
-
-  // The cowling from the firewall to the spinner, narrowing round the axis.
-  builder.convex(
-    "cowling",
-    [
-      ...fuselageStation(firewall, bottom, cowl, half),
-      ...fuselageStation(propeller, axis - COWL_HALF_HEIGHT, cowl, COWL_HALF_WIDTH * half),
-    ],
-    undefined,
-    { color: BODY },
-  );
-  // The cabin from the firewall to the wing's trailing edge; the windshield
-  // rises from the cowling's top to the roof at the wing's leading edge.
-  builder.convex(
-    "cabin",
-    [
-      ...fuselageStation(firewall, bottom, cowl, half),
-      ...fuselageStation(lead, bottom, roof, half),
-      ...fuselageStation(trail, bottom, roof, half),
-    ],
-    undefined,
-    { color: BODY },
-  );
-  // The tailcone from the cabin's back to the tail, its floor rising.
-  builder.convex(
-    "tailcone",
-    [
-      ...fuselageStation(trail, bottom, roof, half),
-      ...fuselageStation(tail, tailBottom, tailTop, tailHalf),
-    ],
-    undefined,
-    { color: BODY },
-  );
-
-  // One wing across the roof, tip to tip, its chord the POH's area over the
-  // span; a strut braces each half from the cabin's floor.
-  const thickness: number = WING_THICKNESS * chord;
-  builder.box(
-    "wing",
-    AutoMovieCoreVector3.create(span, thickness, chord),
-    AutoMovieCoreVector3.create(0, roof + thickness / 2, lead - chord / 2),
-    { color: BODY },
-  );
-  const strut: number = lead - STRUT_CHORD * chord;
-  for (const [side, x] of SIDES)
-    builder.rod(
-      `${side}-strut`,
-      STRUT_RADIUS,
-      AutoMovieCoreVector3.create(x * half, bottom + STRUT_ROOT * (roof - bottom), strut),
-      AutoMovieCoreVector3.create(x * STRUT_REACH * (span / 2), roof, strut),
-      { color: TRIM },
-    );
-
-  // The tailplane on the tailcone's top and the fin above it, its leading
-  // edge swept back to its tip at the overall height.
-  const tailplane: number = TAILPLANE_CHORD * length;
-  builder.box(
-    "tailplane",
-    AutoMovieCoreVector3.create(
-      TAILPLANE_SPAN * length,
-      TAILPLANE_THICKNESS * tailplane,
-      tailplane,
-    ),
-    AutoMovieCoreVector3.create(0, tailTop, tail + tailplane / 2),
-    { color: BODY },
-  );
-  builder.convex(
-    "fin",
-    [FIN_THICKNESS / 2, -FIN_THICKNESS / 2].flatMap(
-      (x: number): IAutoMovieVector3[] => [
-        AutoMovieCoreVector3.create(x, tailTop, tail),
-        AutoMovieCoreVector3.create(x, tailTop, tail + FIN_ROOT * length),
-        AutoMovieCoreVector3.create(x, height, tail + FIN_TIP * length),
-        AutoMovieCoreVector3.create(x, height, tail),
-      ],
-    ),
-    undefined,
-    { color: BODY },
-  );
-
-  // The tricycle gear: a spring leg and wheel each side under the cabin, on
-  // the axle at Z = 0, and the nose wheel the POH's wheelbase ahead.
-  const track: number = TRACK * span;
-  for (const [side, x] of SIDES) {
-    builder.rod(
-      `${side}-gear-leg`,
-      GEAR_LEG_RADIUS,
-      AutoMovieCoreVector3.create(x * half, bottom, 0),
-      AutoMovieCoreVector3.create(
-        x * (track / 2 - TYRE_WIDTH / 2),
-        MAIN_TYRE_RADIUS,
-        0,
-      ),
-      { color: TRIM },
-    );
-    builder.rod(
-      `${side}-wheel`,
-      MAIN_TYRE_RADIUS,
-      AutoMovieCoreVector3.create(
-        x * (track / 2 - TYRE_WIDTH / 2),
-        MAIN_TYRE_RADIUS,
-        0,
-      ),
-      AutoMovieCoreVector3.create(
-        x * (track / 2 + TYRE_WIDTH / 2),
-        MAIN_TYRE_RADIUS,
-        0,
-      ),
-      { color: TYRE },
-    );
-  }
+  // The cowling's sloping floor over the nose gear.
   const noseFloor: number =
     bottom +
-    ((axis -
-      COWL_HALF_HEIGHT -
-      bottom) *
-      (WHEELBASE -
-      firewall)) / (propeller -
-      firewall);
-  builder.rod(
-    "nose-gear-leg",
-    GEAR_LEG_RADIUS,
-    AutoMovieCoreVector3.create(0, noseFloor, WHEELBASE),
-    AutoMovieCoreVector3.create(0, NOSE_TYRE_RADIUS, WHEELBASE),
-    { color: TRIM },
-  );
-  builder.rod(
-    "nose-wheel",
-    NOSE_TYRE_RADIUS,
-    AutoMovieCoreVector3.create(-TYRE_WIDTH / 2, NOSE_TYRE_RADIUS, WHEELBASE),
-    AutoMovieCoreVector3.create(TYRE_WIDTH / 2, NOSE_TYRE_RADIUS, WHEELBASE),
-    { color: TYRE },
-  );
+    ((chin - bottom) * (WHEELBASE - firewall)) / (propeller - firewall);
+  const track: number = TRACK * span;
+  const tailplane: number = TAILPLANE_CHORD * length;
+  const strut: number = (1 - STRUT_CHORD) * chord;
 
-  // The two-bladed propeller at rest with its blades upright, and its
-  // spinner, turning about +Z on the `propeller` crank.
-  builder.ball(
-    "spinner",
-    SPINNER_RADIUS,
-    AutoMovieCoreVector3.create(0, axis, propeller),
+  const hulls: IAutoMovieModelElement[] = [
     {
+      // From the firewall to the spinner, narrowing round the axis.
+      id: "cowling",
+      shape: {
+        type: "convex",
+        points: [
+          ...fuselageStation(firewall, bottom, cowl, half),
+          ...fuselageStation(propeller, chin, cowl, COWL_HALF_WIDTH * half),
+        ],
+      },
+      color: BODY,
+    },
+    {
+      // To the wing's trailing edge; the windshield rises from the cowling's
+      // top to the roof at the wing's leading edge.
+      id: "cabin",
+      shape: {
+        type: "convex",
+        points: [
+          ...fuselageStation(firewall, bottom, cowl, half),
+          ...fuselageStation(lead, bottom, roof, half),
+          ...fuselageStation(trail, bottom, roof, half),
+        ],
+      },
+      color: BODY,
+    },
+    {
+      // From the cabin's back to the tail, its floor rising.
+      id: "tailcone",
+      shape: {
+        type: "convex",
+        points: [
+          ...fuselageStation(trail, bottom, roof, half),
+          ...fuselageStation(
+            tail,
+            TAIL_BOTTOM * height,
+            tailTop,
+            TAIL_HALF_WIDTH * half,
+          ),
+        ],
+      },
+      color: BODY,
+    },
+    {
+      // Its leading edge sweeps back to its tip at the overall height.
+      id: "fin",
+      shape: {
+        type: "convex",
+        points: [FIN_THICKNESS / 2, -FIN_THICKNESS / 2].flatMap((x) => [
+          { x, y: 0, z: 0 },
+          { x, y: 0, z: FIN_ROOT * length },
+          { x, y: height - tailTop, z: FIN_TIP * length },
+          { x, y: height - tailTop, z: 0 },
+        ]),
+      },
+      color: BODY,
+    },
+    {
+      id: "spinner",
+      shape: { type: "sphere", radius: SPINNER_RADIUS },
       color: SPINNER,
     },
-  );
-  for (const [blade, y] of [
-    ["upper-blade", 1],
-    ["lower-blade", -1],
-  ] as const)
-    builder.box(
-      blade,
-      AutoMovieCoreVector3.create(BLADE_CHORD, PROPELLER_DIAMETER / 2, BLADE_THICKNESS),
-      AutoMovieCoreVector3.create(0, axis + (y * PROPELLER_DIAMETER) / 4, propeller),
-      { color: BLADE },
-    );
-  builder.affordance({
-    id: "propeller",
-    kind: "crank",
-    extent: null,
-    parts: ["spinner", "upper-blade", "lower-blade"],
-    frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieCoreVector3.create(0, axis, propeller),
-      AutoMovieCoreVector3.create(0, 0, 1),
-      AutoMovieCoreVector3.create(1, 0, 0),
+  ];
+  const boxes: IBoxRow[] = [
+    // One wing across the roof, its chord the POH's area over the span.
+    {
+      id: "wing",
+      size: [span, WING_THICKNESS * chord, chord],
+      on: { part: "cabin", align: { y: "max", z: "min" } },
+      by: { y: "min", z: "min" },
+      color: BODY,
+    },
+    {
+      id: "tailplane",
+      size: [
+        TAILPLANE_SPAN * length,
+        TAILPLANE_THICKNESS * tailplane,
+        tailplane,
+      ],
+      on: { part: null, offset: { y: tailTop, z: tail } },
+      by: { z: "min" },
+      color: BODY,
+    },
+    // The two-bladed propeller rests with its blades upright.
+    ...(
+      [
+        ["upper-blade", "min"],
+        ["lower-blade", "max"],
+      ] as const
+    ).map(
+      ([blade, root]): IBoxRow => ({
+        id: blade,
+        size: [BLADE_CHORD, PROPELLER_DIAMETER / 2, BLADE_THICKNESS],
+        on: { part: "spinner" },
+        by: { y: root },
+        color: BLADE,
+      }),
     ),
-  });
-
-  return { success: true, value: builder.build(d.mass) };
+  ];
+  const bars: IBarRow[] = [
+    ...SIDES.flatMap(([side, sign, edge]): IBarRow[] => [
+      {
+        id: `${side}-strut`,
+        radius: STRUT_RADIUS,
+        from: {
+          part: "cabin",
+          align: { x: edge, y: "min", z: "min" },
+          offset: { y: STRUT_ROOT * (roof - bottom), z: strut },
+        },
+        to: {
+          part: "wing",
+          align: { y: "min", z: "min" },
+          offset: { x: (sign * STRUT_REACH * span) / 2, z: strut },
+        },
+        color: TRIM,
+      },
+      {
+        id: `${side}-gear-leg`,
+        radius: GEAR_LEG_RADIUS,
+        from: { part: null, offset: { x: sign * half, y: bottom } },
+        to: { part: `${side}-wheel`, align: { y: "min" } },
+        color: TRIM,
+      },
+      {
+        id: `${side}-wheel`,
+        radius: MAIN_TYRE_RADIUS,
+        from: {
+          part: null,
+          offset: {
+            x: (sign * (track - TYRE_WIDTH)) / 2,
+            y: MAIN_TYRE_RADIUS,
+          },
+        },
+        to: {
+          part: null,
+          offset: {
+            x: (sign * (track + TYRE_WIDTH)) / 2,
+            y: MAIN_TYRE_RADIUS,
+          },
+        },
+        color: TYRE,
+      },
+    ]),
+    {
+      id: "nose-gear-leg",
+      radius: GEAR_LEG_RADIUS,
+      from: { part: null, offset: { y: noseFloor, z: WHEELBASE } },
+      to: { part: "nose-wheel" },
+      color: TRIM,
+    },
+    {
+      id: "nose-wheel",
+      radius: NOSE_TYRE_RADIUS,
+      from: {
+        part: null,
+        offset: { x: -TYRE_WIDTH / 2, y: NOSE_TYRE_RADIUS, z: WHEELBASE },
+      },
+      to: {
+        part: null,
+        offset: { x: TYRE_WIDTH / 2, y: NOSE_TYRE_RADIUS, z: WHEELBASE },
+      },
+      color: TYRE,
+    },
+  ];
+  const hub: IAutoMovieModelConnection["parent"] = {
+    part: null,
+    offset: { y: axis, z: propeller },
+  };
+  const placed = declareBoxes(boxes);
+  return {
+    id,
+    name: "aircraft",
+    dimensions,
+    parts: [...hulls, ...placed.parts, ...declareBars(bars)],
+    connections: [
+      { parent: hub, child: { part: "spinner" } },
+      ...placed.connections,
+      {
+        parent: { part: "tailplane", align: { z: "min" } },
+        child: { part: "fin" },
+      },
+    ],
+    joints: [
+      {
+        id: "propeller",
+        kind: "crank",
+        at: { ...hub, facing: { out: { x: 0, y: 0, z: 1 } } },
+        carries: ["spinner", "upper-blade", "lower-blade"],
+      },
+    ],
+    physics: { mass, material: "aluminium" },
+  };
 }
 
-/** The two sides, left at +X. */
+/** The two sides, left at +X, and the cabin's edge on each. */
 const SIDES = [
-  ["left", 1],
-  ["right", -1],
+  ["left", 1, "max"],
+  ["right", -1, "min"],
 ] as const;
 
 /**

@@ -1,5 +1,6 @@
+import type { AutoMovieModelUnit } from "@automovie/interface";
+
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import type { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 import { SPACECRAFT_BANDS } from "../../internal/vehicle-structures/SPACECRAFT_BANDS";
 import { SPACECRAFT_UNITS } from "../../internal/vehicle-structures/SPACECRAFT_UNITS";
@@ -21,8 +22,7 @@ export namespace AutoMovieArchetypeSpacecraft {
    * @param params The model id and any fixed dimensions in metres.
    * @param seed A number that draws the remaining dimensions. With no seed,
    *   dimensions take the middle of their bands.
-   * @returns The admitted model or independent authored input findings.contacts.
-
+   * @returns The admitted model or independent authored input findings.
    */
   export function create(
     params: AutoMovieArchetypeSpacecraft.IParams | undefined = undefined,
@@ -95,9 +95,8 @@ export namespace AutoMovieArchetypeSpacecraft {
   }
 
   /** Units of the controlled dimensions and derived mass. */
-  export const UNITS: Readonly<
-    Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
-  > = SPACECRAFT_UNITS;
+  export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
+    SPACECRAFT_UNITS;
 
   /**
    * Set design bounds. The references identify the visual cue each dimension

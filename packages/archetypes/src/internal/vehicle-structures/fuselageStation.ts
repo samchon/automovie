@@ -1,9 +1,8 @@
-import { AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 /**
- * A rectangular fuselage station's four corners, for a convex cell spanning
- * two or more stations along `Z`.
+ * A rectangular fuselage station's four corners, for a convex body through two
+ * or more stations along `Z`.
  *
  * @param z The station along the body.
  * @param low The floor's height.
@@ -18,9 +17,9 @@ export function fuselageStation(
   half: number,
 ): IAutoMovieVector3[] {
   return [
-    AutoMovieCoreVector3.create(-half, low, z),
-    AutoMovieCoreVector3.create(half, low, z),
-    AutoMovieCoreVector3.create(half, high, z),
-    AutoMovieCoreVector3.create(-half, high, z),
+    { x: -half, y: low, z },
+    { x: half, y: low, z },
+    { x: half, y: high, z },
+    { x: -half, y: high, z },
   ];
 }

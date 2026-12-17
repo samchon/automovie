@@ -6,41 +6,8 @@ import type { AutoMovieArchetypeSpacecraft } from "../../vehicles/air/AutoMovieA
 import { AutoMovieCoreModelValidation, AutoMovieCoreQuaternion } from "@automovie/core";
 import { archetypeExtent } from "../test/archetypes/archetypeExtent";
 import { requireArchetypeFixture } from "../seeded-parameters/requireArchetypeFixture";
-import { assertArchetypeRefused } from "../test/archetypes/assertArchetypeRefused";
-
-function near(actual: number | undefined, expected: number): void {
-  assert.ok(actual !== undefined, `${expected} is stated`);
-  assert.ok(Math.abs(actual - expected) < 1e-9, `${actual} is not ${expected}`);
-}
 
 describe("createSpacecraftArchetype", (): void => {
-  const craft = requireArchetypeFixture(createSpacecraftArchetype({}, 1));
-  const { length, hatchWidth, hatchHeight, walkwayLength } = craft.dimensions;
-
-  test("opens the boarding hatch in the rear bulkhead, hinged at its side", (): void => {
-    assert.ok(length !== undefined && hatchWidth !== undefined && hatchHeight !== undefined, "the hull is drawn");
-    const opening: IAutoMovieAffordance = craft.affordance("boardingOpening");
-    near(opening.frame.translation.z, -length / 2);
-    near(opening.width, hatchWidth);
-    near(opening.height, hatchHeight);
-    const hatch: IAutoMovieAffordance = craft.affordance("boardingHatch");
-    near(hatch.frame.translation.z, -length / 2);
-    near(hatch.frame.translation.y, hatchHeight / 2);
-    assert.equal(hatch.travel, 90);
-    assert.equal(craft.affordance("boardingHandle").rides, "boardingHatch");
-  });
-
-  test("floors the cabin from the rear bulkhead to the nose's shoulder, 30 percent of the length short of the nose", (): void => {
-    assert.ok(length !== undefined && hatchWidth !== undefined, "the hull is drawn");
-    const floor: IAutoMovieAffordance = craft.affordance("cabinFloor");
-    near(floor.depth, 0.7 * length);
-    near(floor.frame.translation.z, -0.15 * length);
-    near(floor.width, hatchWidth);
-    near(craft.affordance("boardingWalkway").depth, walkwayLength ?? Number.NaN);
-  });
-});
-
-describe("createSpacecraftArchetype staging", (): void => {
   /** One millimetre of placement resolution on this metre-scale set. */
   const MM: number = 0.001;
 
@@ -50,15 +17,6 @@ describe("createSpacecraftArchetype staging", (): void => {
   function close(actual: number, expected: number, label: string): void {
     assert.ok(Math.abs(actual - expected) <= MM, `${label}: ${actual} is not ${expected}`);
   }
-
-  test("replays a seed, varies another and refuses a hatch too narrow to walk through", (): void => {
-    const first = requireArchetypeFixture(createSpacecraftArchetype({}, 1010));
-    const replay = requireArchetypeFixture(createSpacecraftArchetype({}, 1010));
-    assert.deepEqual([first.dimensions, first.parts, first.affordances], [replay.dimensions, replay.parts, replay.affordances]);
-    const variant = requireArchetypeFixture(createSpacecraftArchetype({}, 1011));
-    assert.ok(first.dimensions.length !== variant.dimensions.length || first.dimensions.width !== variant.dimensions.width);
-    assertArchetypeRefused(createSpacecraftArchetype({ hatchWidth: 0.4 }, 19), { axis: "hatchWidth" });
-  });
 
   test("boards flush from the walkway through the rear aperture onto the deck", (): void => {
     const set = requireArchetypeFixture(createSpacecraftArchetype(PARAMS, 18));

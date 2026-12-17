@@ -1,7 +1,9 @@
-import type { IAutoMovieVehicleTwoWheel } from "@automovie/interface";
+import type {
+  AutoMovieModelUnit,
+  IAutoMovieVehicleTwoWheel,
+} from "@automovie/interface";
 
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import type { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 import { MOTORCYCLE_BANDS } from "../../internal/vehicle-structures/MOTORCYCLE_BANDS";
 import { MOTORCYCLE_FORK } from "../../internal/vehicle-structures/MOTORCYCLE_FORK";
@@ -105,9 +107,8 @@ export namespace AutoMovieArchetypeMotorcycle {
     | "mass";
 
   /** Each dimension's unit, which its band and any model's figure for it share. */
-  export const UNITS: Readonly<
-    Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
-  > = MOTORCYCLE_UNITS;
+  export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
+    MOTORCYCLE_UNITS;
 
   /**
    * The parameters: the kind, its read model, and any free dimension fixed to a
