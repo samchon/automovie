@@ -5,6 +5,9 @@ import type {
   IAutoMovieModel,
 } from "@automovie/interface";
 
+import { createDisjointSet } from "../disjoint-set/createDisjointSet";
+import { findDisjointSet } from "../disjoint-set/findDisjointSet";
+import { joinDisjointSet } from "../disjoint-set/joinDisjointSet";
 import { compareCodeUnits } from "../text-order/compareCodeUnits";
 import type { IMeasureRenderMorphsProps } from "./IMeasureRenderMorphsProps";
 import type { IMeasureRenderMorphsResult } from "./IMeasureRenderMorphsResult";
@@ -161,22 +164,7 @@ function measureSplitMesh(
 ): IMeasureRenderMorphsResult {
   const triangleCount: number = indices.length / 3;
 
-  const parent: Int32Array = Int32Array.from(
-    { length: targets.length },
-    (_: unknown, t: number): number => t,
-  );
-  const find = (t: number): number => {
-    while (parent[t] !== t) {
-      parent[t] = parent[parent[t]!]!;
-      t = parent[t]!;
-    }
-    return t;
-  };
-  const join = (a: number, b: number): void => {
-    const ra: number = find(a);
-    const rb: number = find(b);
-    if (ra !== rb) parent[Math.max(ra, rb)] = Math.min(ra, rb);
-  };
+  const parent: number[] = createDisjointSet(targets.length);
 
   const owner: Int32Array = new Int32Array(vertexCount).fill(-1);
   for (let t: number = 0; t < targets.length; ++t) {
@@ -191,7 +179,7 @@ function measureSplitMesh(
       if (!moved) continue;
       const v: number = verts === null ? k : verts[k]!;
       if (owner[v] === -1) owner[v] = t;
-      else join(owner[v]!, t);
+      else joinDisjointSet(parent, owner[v]!, t);
     }
   }
   for (let f: number = 0; f < triangleCount; ++f) {
@@ -200,14 +188,14 @@ function measureSplitMesh(
       const t: number = owner[indices[3 * f + k]!]!;
       if (t === -1) continue;
       if (first === -1) first = t;
-      else join(first, t);
+      else joinDisjointSet(parent, first, t);
     }
   }
 
   const regionOfRoot: Int32Array = new Int32Array(targets.length).fill(-1);
   const regions: number[][] = [];
   for (let t: number = 0; t < targets.length; ++t) {
-    const root: number = find(t);
+    const root: number = findDisjointSet(parent, t);
     if (regionOfRoot[root] === -1) {
       regionOfRoot[root] = regions.length;
       regions.push([]);
@@ -224,7 +212,7 @@ function measureSplitMesh(
     let piece: number = 0;
     for (let k: number = 0; k < 3 && piece === 0; ++k) {
       const t: number = owner[indices[3 * f + k]!]!;
-      if (t !== -1) piece = 1 + regionOfRoot[find(t)]!;
+      if (t !== -1) piece = 1 + regionOfRoot[findDisjointSet(parent, t)]!;
     }
     if (mesh.contact !== undefined)
       for (let k: number = 0; k < 3; ++k) {

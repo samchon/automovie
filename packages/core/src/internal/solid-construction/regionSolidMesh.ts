@@ -4,6 +4,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieCoreSolidMeshConstraints } from "../../geometry/solid/AutoMovieCoreSolidMeshConstraints";
+import { labelDisjointSet } from "../disjoint-set/labelDisjointSet";
 
 /**
  * Label each triangle with its region: the triangles joined across sides that
@@ -32,7 +33,7 @@ import { AutoMovieCoreSolidMeshConstraints } from "../../geometry/solid/AutoMovi
 export function regionSolidMesh(
   triangles: readonly IAutoMovieSolidMeshPlan.ITriangle[],
   constraints: readonly IAutoMovieSolidMeshConstraints.ISegment[],
-): number[] {
+): readonly number[] {
   const MAX_PACKED_TURN_BOUND: number = 54_794_158;
   let maxId: number = -1;
   for (let i: number = 0; i < constraints.length; ++i) {
@@ -73,20 +74,7 @@ export function regionSolidMesh(
     fixed.add(edgeKey(edge.a, edge.b, edge.turn));
   }
   const count: number = triangles.length;
-  const parent: Int32Array = new Int32Array(count);
-  for (let i: number = 0; i < count; ++i) parent[i] = i;
-
-  /**
-   * The region's least index, halving the path on the way.
-   */
-  function find(index: number): number {
-    let at: number = index;
-    while (parent[at] !== at) {
-      parent[at] = parent[parent[at]!]!;
-      at = parent[at]!;
-    }
-    return at;
-  }
+  const links: [number, number][] = [];
   const first: Map<number | string, number> = new Map();
   for (let index: number = 0; index < count; ++index) {
     const triangle: IAutoMovieSolidMeshPlan.ITriangle = triangles[index]!;
@@ -108,13 +96,8 @@ export function regionSolidMesh(
         first.set(name, index);
         continue;
       }
-      const a: number = find(index);
-      const b: number = find(other);
-      if (a < b) parent[b] = a;
-      else parent[a] = b;
+      links.push([index, other]);
     }
   }
-  const out: number[] = new Array<number>(count);
-  for (let i: number = 0; i < count; ++i) out[i] = find(i);
-  return out;
+  return labelDisjointSet(count, links);
 }

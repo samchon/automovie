@@ -10,6 +10,9 @@ import {
 
 import { AutoMovieCoreContourLoftCurves64 } from "../../../geometry/loft/AutoMovieCoreContourLoftCurves64";
 import { AutoMovieCoreContourSlit64 } from "../../../geometry/surface/AutoMovieCoreContourSlit64";
+import { createDisjointSet } from "../../disjoint-set/createDisjointSet";
+import { findDisjointSet } from "../../disjoint-set/findDisjointSet";
+import { joinDisjointSet } from "../../disjoint-set/joinDisjointSet";
 import type { IPlanContourSlabs64Candidate } from "./IPlanContourSlabs64Candidate";
 import type { IPlanContourSlabs64CandidatesCandidate } from "./IPlanContourSlabs64CandidatesCandidate";
 import type { IPlanContourSlabs64Incident } from "./IPlanContourSlabs64Incident";
@@ -89,17 +92,7 @@ export function planContourSlabs64(
       });
       continue;
     }
-    const parent: number[] = Array.from(
-      { length: a.length + b.length },
-      (_: unknown, i: number): number => i,
-    );
-    function root(i: number): number {
-      while (parent[i] !== i) i = parent[i];
-      return i;
-    }
-    function connect(i: number, j: number): void {
-      parent[root(j)] = root(i);
-    }
+    const parent: number[] = createDisjointSet(a.length + b.length);
     const reserved: Set<number> = new Set();
     const critical: IAutoMoviePreparedContourEvent64[] = (
       props.events ?? []
@@ -136,7 +129,7 @@ export function planContourSlabs64(
             if (!nodes.includes(id + offset)) nodes.push(id + offset);
         for (const node of nodes) {
           reserved.add(node);
-          connect(nodes[0], node);
+          joinDisjointSet(parent, node, nodes[0]);
         }
         eventNodes.set(event, nodes);
         invalidEvents.add(event);
@@ -181,7 +174,7 @@ export function planContourSlabs64(
       }
       for (const n of nodes) {
         reserved.add(n);
-        connect(nodes[0], n);
+        joinDisjointSet(parent, n, nodes[0]);
       }
       eventNodes.set(event, nodes);
     }
@@ -206,13 +199,13 @@ export function planContourSlabs64(
       usedB: Set<number> = new Set();
     for (const pair of candidates)
       if (!usedA.has(pair.i) && !usedB.has(pair.j)) {
-        connect(pair.i, a.length + pair.j);
+        joinDisjointSet(parent, a.length + pair.j, pair.i);
         usedA.add(pair.i);
         usedB.add(pair.j);
       }
     const groups: Map<number, IAutoMoviePlanContourSlabs64Group> = new Map();
     for (let i: number = 0; i < parent.length; i++) {
-      const key: number = root(i);
+      const key: number = findDisjointSet(parent, i);
       if (!groups.has(key)) groups.set(key, { a: [], b: [], critical: [] });
       if (i < a.length) groups.get(key)!.a.push(i);
       else groups.get(key)!.b.push(i - a.length);
@@ -220,7 +213,7 @@ export function planContourSlabs64(
     for (const [event, nodes] of eventNodes)
       if (nodes.length) {
         const group: IAutoMoviePlanContourSlabs64Group = groups.get(
-          root(nodes[0]),
+          findDisjointSet(parent, nodes[0]),
         )!;
         group.critical.push(event);
         if (invalidEvents.has(event))
