@@ -35,7 +35,7 @@ test("a saved route previews a moving prefix with its blocking witness", (): voi
     version: 3,
     seed: "blocked-navigation",
     performers: [person("walker", "m1", 0, 0, 0, [
-      act("navigate", { mesh, from: to(0, 0), to: to(0, 3), seconds: 3, hold: 0.2 }, { anchor: "route" }),
+      act("navigate", { floor: mesh, to: to(0, 3), seconds: 3, hold: 0.2 }, { anchor: "route" }),
     ])],
     mutuals: [],
   };

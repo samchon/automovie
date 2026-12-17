@@ -179,9 +179,6 @@ export namespace IPlaygroundComposition {
      */
     joints?: Record<string, readonly IJointKey[]>;
 
-    /** The performer whose opening aidWalk action moves this floor aid. */
-    aidWalk?: IAidWalk;
-
     /**
      * The carrier this blade starts seated in, such as a sword in a worn
      * scabbard, as `HumanSheath.of` stages it; free when absent. A sheathed
@@ -202,12 +199,6 @@ export namespace IPlaygroundComposition {
   /** Named values in a placed object's producer parameters. */
   export interface IObjectParameters {
     [key: string]: IObjectParameter;
-  }
-
-  /** The walker of a floor aid. */
-  export interface IAidWalk {
-    /** The performer's subject. */
-    subject: string;
   }
 
   /** A film-time value in an articulation's own unit. */

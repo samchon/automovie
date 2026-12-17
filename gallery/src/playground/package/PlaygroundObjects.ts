@@ -17,7 +17,6 @@ import type { IPlaygroundComposition } from "../structures/IPlaygroundCompositio
 import { PlaygroundConstraintRefusal } from "./PlaygroundConstraintRefusal";
 import { PlaygroundBodies } from "./PlaygroundBodies";
 import { playMovement } from "./playMovement";
-import { playgroundAidWalkAction } from "./playgroundAidWalkAction";
 import { playgroundVehicleTrajectory } from "./playgroundVehicleTrajectory";
 import type { playgroundWaterLaw } from "./playgroundWaterLaw";
 
@@ -66,8 +65,7 @@ export namespace PlaygroundObjects {
    * The props of a composition's objects.
    *
    * @param objects The placed objects.
-   * @param performers The performers: those who author floor-aid routes, and
-   *   the wearers whose bodies fit and hang worn objects.
+   * @param performers The performers whose bodies fit and hang worn objects.
    * @param gaits Receives each ridden animal's own gait changes as the cue
    *   track `<subject>:gaits`, and each trajectory ride's other instants (`depart`,
    *   `stop` and the rest) as the cue track `<subject>:trajectory`.
@@ -153,7 +151,7 @@ export namespace PlaygroundObjects {
             object.worn !== undefined || object.fixed === true ||
             object.mounted !== undefined || object.sheath !== undefined ||
             object.trajectory !== undefined || object.tow !== undefined ||
-            object.joints !== undefined || object.aidWalk !== undefined
+            object.joints !== undefined
           ) {
             errors.push(PlaygroundConstraintRefusal.finding(
               object.subject, "soft", object.soft,
@@ -187,40 +185,11 @@ export namespace PlaygroundObjects {
         if (travel !== undefined && travel.instants.length > 0)
           gaits[`${object.subject}:trajectory`] = travel.instants;
         const placed: IPlacement = placement(object);
-        const aid = playgroundAidWalkAction(object, performers);
-        if (!aid.success) errors.push(...aid.errors);
-        let motion: IAutoMovieMotionHumanProp["motion"] = travel?.placement;
-        if (aid.success && aid.value !== undefined) {
-          if (object.trajectory !== undefined || object.tow !== undefined || object.fixed === true || object.worn !== undefined)
-            errors.push(PlaygroundConstraintRefusal.finding(
-              object.subject, "aidWalk", object.aidWalk,
-              "A floor aid must be a movable placed prop with one route.",
-              "Remove the other placement or route from the floor aid.",
-            ));
-          else {
-            const actor = performers.find(({ subject }) => subject === object.aidWalk!.subject)!;
-            const entry = aid.value.kind === "crutch" && PlaygroundBodies.has(actor.body)
-              ? {
-                  body: PlaygroundBodies.get(actor.body).body,
-                  at: { x: actor.x, y: actor.y ?? 0, z: actor.z },
-                  yaw: actor.yaw,
-                  model: rest,
-                }
-              : undefined;
-            const track = PlaygroundConstraintRefusal.located(
-              motions.AutoMovieMotionHumanLocomotion.prepareAidTrack(human.prepareFrame()(placed), aid.value, 0, entry),
-              object.subject,
-            );
-            warnings.push(...(track.warnings ?? []));
-            if (!track.success) errors.push(...track.errors);
-            motion = track.value ?? undefined;
-          }
-        }
         const prop: IAutoMovieMotionHumanProp = human.prop(
           object.subject,
           rest,
           placed,
-          motion,
+          travel?.placement,
           travel?.contact,
           travel?.tracks,
           travel?.model,

@@ -1,7 +1,6 @@
 import { AutoMovieCoreScheduleCut, AutoMovieCoreText } from "@automovie/core";
 
 import { ArchetypeRegistry } from "../archetypes/ArchetypeRegistry";
-import { playgroundAidWalkAction } from "../playground/package/playgroundAidWalkAction";
 import { PlaygroundConstraintRefusal } from "../playground/package/PlaygroundConstraintRefusal";
 import type { IPlaygroundComposition } from "../playground/structures/IPlaygroundComposition";
 import { SceneArchetype } from "./package/SceneArchetype";
@@ -25,7 +24,6 @@ export function formatSceneChain(
   const imports: Set<string> = new Set<string>(["AutoMovieMotionHumanChain"]);
   const body: string[] = [];
   const requiredParts: string[] = [];
-  const aidTracks: Set<string> = new Set();
   const seats: Map<string, ISeatSource> = new Map();
   const bindings: Set<string> = new Set([
     "bodies", "errors", "warnings", "readResult", "readMate", "unavailable", "cues", "scene", "props", "input", "value",
@@ -50,7 +48,7 @@ export function formatSceneChain(
     const previous: string | undefined = subjectNames.get(subject);
     if (previous !== undefined) return previous;
     const name: string = claim(identifier(subject) || "subject", [
-      "", "At", "AidTrack", "Site", "Region", "Contact", "Wear", "Costume", "CostumePieces", "Fitting",
+      "", "At", "Site", "Region", "Contact", "Wear", "Costume", "CostumePieces", "Fitting",
       "Trajectory", "Ride", "Joints", "KeyTracks", "State", "Gaits", "Instants", "Sheath",
     ]);
     subjectNames.set(subject, name);
@@ -183,25 +181,6 @@ export function formatSceneChain(
         `"${o.producer}" does not supply a vehicle trajectory.`,
         "Use a stock model with a trajectory driver.",
       ))});`);
-    const aid = playgroundAidWalkAction(o, composition.performers);
-    if (!aid.success)
-      body.push(`errors.push(...${value(aid.errors)});`);
-    else if (aid.value !== undefined && (o.fixed === true || o.worn !== undefined || o.trajectory !== undefined || o.tow !== undefined))
-      body.push(`errors.push(${value(PlaygroundConstraintRefusal.finding(
-        o.subject, "aidWalk", o.aidWalk,
-        "A floor aid must be a movable placed prop with one route.",
-        "Remove the other placement or route from the floor aid.",
-      ))});`);
-    else if (aid.value !== undefined) {
-      aidTracks.add(o.subject);
-      const actor = composition.performers.find(({ subject }) => subject === o.aidWalk!.subject)!;
-      const entry = aid.value.kind === "crutch"
-        ? `, 0, { body: ${wearer(actor.subject)}, at: { x: ${actor.x}, y: ${actor.y ?? 0}, z: ${actor.z} }, yaw: ${actor.yaw}, model: ${name} }`
-        : "";
-      body.push(
-        `const ${name}AidTrack = readResult(${use("AutoMovieMotionHumanLocomotion.prepareAidTrack")}(${use("AutoMovieMotionHumanObject.prepareFrame")}()(${name}At), ${value(aid.value)}${entry}));`,
-      );
-    }
   }
   // Each wearer's fitted pieces are bound together, one a slot, as the
   // playground binds them.
@@ -400,11 +379,9 @@ ${parts.map(({ subject, act }) =>
             ? `${name}Ride.at(0).archetype.state`
             : `${name}State(0)`;
         const travel: string =
-          aidTracks.has(o.subject)
-            ? `, ${name}AidTrack ?? undefined`
-            : !trajectories.has(o)
-              ? ""
-              : `, (seconds) => {
+          !trajectories.has(o)
+            ? ""
+            : `, (seconds) => {
     const sample = ${name}Ride.at(seconds);
     const { translation, rotation } = sample.placement;
     return { position: translation, rotation };

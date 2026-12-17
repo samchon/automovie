@@ -484,8 +484,6 @@ export namespace PlaygroundAddress {
       (value.trajectory === undefined || trajectory(value.trajectory)) &&
       (value.tow === undefined || (record(value.tow) && value.trajectory === undefined &&
         token(value.tow.leader) && token(value.tow.site))) &&
-      (value.aidWalk === undefined ||
-        (record(value.aidWalk) && token(value.aidWalk.subject))) &&
       (value.joints === undefined ||
         (value.trajectory !== undefined &&
           record(value.joints) &&
@@ -559,7 +557,7 @@ export namespace PlaygroundAddress {
         (value.worn === undefined && value.fixed !== true &&
           value.mounted === undefined && value.sheath === undefined &&
           value.trajectory === undefined && value.tow === undefined &&
-          value.joints === undefined && value.aidWalk === undefined &&
+          value.joints === undefined &&
           textile(value.soft))) &&
       typeof value.yaw === "number"
     );
