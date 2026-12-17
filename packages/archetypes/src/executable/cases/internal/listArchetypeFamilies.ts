@@ -3,8 +3,15 @@ import type { IAutoMovieModelBand } from "@automovie/interface";
 import type { AutoMovieArchetype } from "../../../core/AutoMovieArchetype";
 import * as animals from "../../../animals";
 import * as architecture from "../../../architecture";
+import * as furniture from "../../../furniture";
+import * as gym from "../../../gym";
+import * as music from "../../../music";
 import * as nature from "../../../nature";
+import * as props from "../../../props";
+import * as siege from "../../../siege";
+import * as sport from "../../../sport";
 import * as vehicles from "../../../vehicles";
+import * as weapons from "../../../weapons";
 import type { IArchetypeFamily } from "./IArchetypeFamily";
 import { isArchetypeFamily } from "./isArchetypeFamily";
 
@@ -72,8 +79,15 @@ export function listArchetypeFamilies(): Readonly<
   const exported: [string, unknown][] = Object.entries({
     ...animals,
     ...architecture,
+    ...furniture,
+    ...gym,
+    ...music,
     ...nature,
+    ...props,
+    ...siege,
+    ...sport,
     ...vehicles,
+    ...weapons,
   }).sort(([a], [b]): number => a.localeCompare(b));
   for (const [name, value] of exported) {
     if (!isArchetypeFamily(value)) continue;
