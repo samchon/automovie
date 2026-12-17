@@ -1,0 +1,293 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
+import type {
+  IAutoMovieMesh,
+  IAutoMovieMeshPlanting,
+  IAutoMoviePlantingBranch,
+  IAutoMoviePlantingDetail,
+  IAutoMoviePlantingDomain,
+  IAutoMoviePlantingState,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
+import { growPlanting } from "../planting-growth/growPlanting";
+import { meshPlanting } from "./meshPlanting";
+import { preparePlantingMesh } from "./preparePlantingMesh";
+
+/** A small tree: a leader that carries each branch on, and two side limbs. */
+function tree(seed: number = 5, partial: Partial<IAutoMoviePlantingDomain> = {}): IAutoMoviePlantingDomain {
+  return {
+    version: 1,
+    id: "tree",
+    units: "meter",
+    seed,
+    structure: {
+      levels: 4,
+      axis: { x: 0, y: 1, z: 0 },
+      length: 2,
+      radius: 0.1,
+      lengthRatio: 0.7,
+      radiusRatio: 0.6,
+      forkRadiusRatio: 0.9,
+      children: [
+        { id: "lead", direction: { x: 0.1, y: 1, z: 0 }, offset: 1 },
+        { id: "low", direction: { x: 1, y: 1, z: 0.4 }, offset: 0.5 },
+        { id: "high", direction: { x: -1, y: 0.7, z: -0.3 }, offset: 0.75 },
+      ],
+      directionJitter: 0.2,
+      lengthJitter: 0.2,
+      gravitropism: 0.05,
+    },
+    growth: { stage: 1, onset: 0.2 },
+    pruning: { kind: "none" },
+    foliage: {
+      density: 30,
+      minLevel: 2,
+      size: { x: 0.05, y: 0.09, z: 0.01 },
+      scaleJitter: 0.2,
+      rollJitter: 0.1,
+      attachment: { divergenceDeg: 137.5, petiole: 0.01, insertionDeg: 55 },
+    },
+    budget: { maxBranches: 100, maxLeaves: 5000 },
+    ...partial,
+  };
+}
+
+const LEVELS: IAutoMoviePlantingDetail[] = [
+  { tolerance: 0.001, ringSpacing: 0.15, minRadius: 0, joinDeg: 30, leafShare: 1, maxLeafGrowth: 3 },
+  { tolerance: 0.004, ringSpacing: 0.4, minRadius: 0.01, joinDeg: 30, leafShare: 0.5, maxLeafGrowth: 3 },
+  { tolerance: 0.02, minRadius: 0.03, joinDeg: 30, leafShare: 0.15, maxLeafGrowth: 3 },
+];
+
+function draw(plant: IAutoMoviePlantingState, detail: IAutoMoviePlantingDetail): IAutoMovieMeshPlanting.IResult {
+  const result = meshPlanting({ plant, detail });
+  assert.ok(result.success, JSON.stringify(result));
+  return result.value;
+}
+
+const point = (mesh: IAutoMovieMesh, vertex: number): IAutoMovieVector3 => ({
+  x: mesh.positions[3 * vertex]!,
+  y: mesh.positions[3 * vertex + 1]!,
+  z: mesh.positions[3 * vertex + 2]!,
+});
+const apart = (a: IAutoMovieVector3, b: IAutoMovieVector3): number => Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z);
+
+/** Vertices by the triangles of the mesh and their area. */
+function areas(mesh: IAutoMovieMesh): number[] {
+  const out: number[] = [];
+  for (let k: number = 0; k < mesh.indices!.length; k += 3) {
+    const [a, b, c] = [0, 1, 2].map((corner: number): IAutoMovieVector3 => point(mesh, mesh.indices![k + corner]!)) as [
+      IAutoMovieVector3, IAutoMovieVector3, IAutoMovieVector3,
+    ];
+    const u: IAutoMovieVector3 = { x: b.x - a.x, y: b.y - a.y, z: b.z - a.z };
+    const v: IAutoMovieVector3 = { x: c.x - a.x, y: c.y - a.y, z: c.z - a.z };
+    out.push(Math.hypot(u.y * v.z - u.z * v.y, u.z * v.x - u.x * v.z, u.x * v.y - u.y * v.x) / 2);
+  }
+  return out;
+}
+
+const sum = (values: readonly number[]): number => values.reduce((total: number, value: number): number => total + value, 0);
+
+describe("meshPlanting", () => {
+  const plant: IAutoMoviePlantingState = growPlanting(tree());
+  const levels: IAutoMovieMeshPlanting.IResult[] = LEVELS.map((detail) => draw(plant, detail));
+
+  test("builds sound meshes of exactly the planned size over twenty seeds", () => {
+    for (let seed: number = 0; seed < 20; ++seed) {
+      const grown: IAutoMoviePlantingState = growPlanting(tree(seed));
+      for (const detail of LEVELS) {
+        const planned = preparePlantingMesh({ plant: grown, detail });
+        assert.ok(planned.success);
+        const { plan, wood, leaves } = draw(grown, detail);
+        assert.deepEqual(planned.value.plan, plan);
+        for (const [mesh, count] of [[wood, plan.wood], [leaves, plan.leaves]] as const) {
+          assert.equal(mesh.positions.length, 3 * count.vertices);
+          assert.equal(mesh.normals!.length, 3 * count.vertices);
+          assert.equal(mesh.uvs!.length, 2 * count.vertices);
+          assert.equal(mesh.indices!.length, 3 * count.triangles);
+          assert.ok([...mesh.positions, ...mesh.normals!, ...mesh.uvs!].every(Number.isFinite));
+          assert.ok(mesh.indices!.every((index: number): boolean => index >= 0 && index < count.vertices));
+          for (let at: number = 0; at < mesh.normals!.length; at += 3)
+            assert.ok(Math.abs(Math.hypot(mesh.normals![at]!, mesh.normals![at + 1]!, mesh.normals![at + 2]!) - 1) < 1e-9);
+          assert.ok(Math.min(...areas(mesh)) > 0);
+        }
+      }
+    }
+  });
+
+  test("gives equal buffers for the same plant and level", () => {
+    assert.deepEqual(draw(growPlanting(tree()), LEVELS[0]!), levels[0]);
+  });
+
+  test("draws a lone branch as the cone of its two radii, its flat sides within the tolerance", () => {
+    const [trunk] = growPlanting(tree()).branches;
+    const lone: IAutoMoviePlantingState = { ...plant, branches: [trunk!], leaves: [] };
+    const { wood } = draw(lone, LEVELS[0]!);
+    const drawn = (y: number): number =>
+      Math.max(
+        ...Array.from({ length: wood.positions.length / 3 }, (_: unknown, vertex: number) => point(wood, vertex))
+          .filter((p): boolean => Math.abs(p.y - y) < 1e-9)
+          .map((p): number => Math.hypot(p.x, p.z)),
+      );
+    assert.ok(Math.abs(drawn(0) - trunk!.radiusStart) < 1e-12);
+    assert.ok(Math.abs(drawn(trunk!.end.y) - trunk!.radiusEnd) < 1e-12);
+    // Every triangle's middle lies under the true cone, by the tolerance at most.
+    for (let k: number = 0; k < wood.indices!.length; k += 3) {
+      const corners: IAutoMovieVector3[] = [0, 1, 2].map((corner) => point(wood, wood.indices![k + corner]!));
+      const at = (key: "x" | "y" | "z"): number => sum(corners.map((corner) => corner[key])) / 3;
+      const share: number = at("y") / trunk!.end.y;
+      if (share < 1e-9 || share > 1 - 1e-9) continue;
+      const radius: number = trunk!.radiusStart + (trunk!.radiusEnd - trunk!.radiusStart) * share;
+      const under: number = radius - Math.hypot(at("x"), at("z"));
+      assert.ok(under > -1e-9 && under < LEVELS[0]!.tolerance + 1e-9, `${under}`);
+    }
+  });
+
+  test("starts each side limb inside its parent", () => {
+    const detail: IAutoMoviePlantingDetail = LEVELS[0]!;
+    const planned = preparePlantingMesh({ plant, detail });
+    assert.ok(planned.success);
+    const { wood } = levels[0]!;
+    const byId: Map<string, IAutoMoviePlantingBranch> = new Map(plant.branches.map((branch) => [branch.id, branch]));
+    let vertex: number = 0;
+    let checked: number = 0;
+    for (const limb of planned.value.limbs) {
+      const parent: IAutoMoviePlantingBranch | undefined = byId.get(limb.branches[0]!.parent ?? "");
+      if (parent !== undefined) {
+        ++checked;
+        const length: number = apart(parent.start, parent.end);
+        for (let side: number = 0; side < limb.sides; ++side) {
+          const p: IAutoMovieVector3 = point(wood, vertex + side);
+          const along: number =
+            ((p.x - parent.start.x) * (parent.end.x - parent.start.x) +
+              (p.y - parent.start.y) * (parent.end.y - parent.start.y) +
+              (p.z - parent.start.z) * (parent.end.z - parent.start.z)) /
+            length;
+          const share: number = along / length;
+          const off: number = Math.sqrt(Math.max(0, apart(p, parent.start) ** 2 - along ** 2));
+          // Past the tip the parent closes as a sphere about it.
+          const reach: number =
+            share > 1 ? parent.radiusEnd : parent.radiusStart + (parent.radiusEnd - parent.radiusStart) * share;
+          assert.ok((share > 1 ? apart(p, parent.end) : off) <= reach + 1e-9, limb.branches[0]!.id);
+        }
+      }
+      vertex += limb.points.length * (limb.sides + 1) + (limb.rooted ? 2 : 1) * limb.sides;
+    }
+    assert.ok(checked > 10);
+  });
+
+  test("carries a branch on as the child at its tip that turns least, without a step", () => {
+    const planned = preparePlantingMesh({ plant, detail: LEVELS[0]! });
+    assert.ok(planned.success);
+    const trunk = planned.value.limbs[0]!;
+    assert.deepEqual(trunk.branches.map((branch) => branch.id), ["trunk", "trunk/lead", "trunk/lead/lead", "trunk/lead/lead/lead"]);
+    for (let ring: number = 1; ring < trunk.radii.length; ++ring) {
+      const slope: number = (trunk.radii[ring - 1]! - trunk.radii[ring]!) / apart(trunk.points[ring - 1]!, trunk.points[ring]!);
+      assert.ok(slope >= 0 && slope < 0.5, `ring ${ring} slopes ${slope}`);
+    }
+    // A level that joins nothing sweeps each branch alone.
+    const apartLimbs = preparePlantingMesh({ plant, detail: { ...LEVELS[0]!, joinDeg: 0 } });
+    assert.ok(apartLimbs.success);
+    assert.equal(apartLimbs.value.limbs.length, plant.branches.length);
+  });
+
+  test("falls in triangles from level to level and nests its branches and leaves", () => {
+    for (const [index, level] of levels.entries()) {
+      if (index === 0) continue;
+      const finer = levels[index - 1]!.plan;
+      assert.ok(level.plan.wood.triangles + level.plan.leaves.triangles < finer.wood.triangles + finer.leaves.triangles);
+      assert.ok(level.plan.branchIds.every((id: string): boolean => finer.branchIds.includes(id)));
+      assert.ok(level.plan.leafIds.every((id: string): boolean => finer.leafIds.includes(id)));
+      assert.ok(level.plan.leafIds.length > 0 && level.plan.leafIds.length < finer.leafIds.length);
+      // A kept leaf grows about its base, so the middle of its base stays.
+      for (const [at, id] of level.plan.leafIds.entries())
+        assert.ok(apart(point(level.leaves, 8 * at), point(levels[0]!.leaves, 8 * levels[0]!.plan.leafIds.indexOf(id))) < 1e-12);
+    }
+  });
+
+  test("keeps the covered leaf area until growth meets its limit, and reports what is lost past it", () => {
+    const whole: number = sum(areas(levels[0]!.leaves));
+    for (const level of levels.slice(1)) {
+      assert.ok(level.plan.leafGrowth > 1 && level.plan.leafGrowth < 3);
+      assert.ok(Math.abs(sum(areas(level.leaves)) / whole - 1) < 1e-9);
+      assert.ok(Math.abs(level.plan.leafCover - 1) < 1e-12);
+    }
+    const bound = draw(plant, { ...LEVELS[2]!, maxLeafGrowth: 1.5 });
+    assert.equal(bound.plan.leafGrowth, 1.5);
+    assert.ok(bound.plan.leafCover < 1);
+    assert.ok(Math.abs(sum(areas(bound.leaves)) / whole - bound.plan.leafCover) < 1e-9);
+  });
+
+  test("covers the same silhouette from three sides, within a sixth at half the leaves and a third at a seventh", () => {
+    // Cells of a 64 by 64 grid that a leaf's corner samples fall into.
+    const cover = (mesh: IAutoMovieMesh, yaw: number): number => {
+      const cells: Set<number> = new Set();
+      for (let k: number = 0; k < mesh.indices!.length; k += 3) {
+        const [a, b, c] = [0, 1, 2].map((corner) => point(mesh, mesh.indices![k + corner]!)) as [
+          IAutoMovieVector3, IAutoMovieVector3, IAutoMovieVector3,
+        ];
+        for (let i: number = 0; i <= 8; ++i)
+          for (let j: number = 0; i + j <= 8; ++j) {
+            const [u, v, w] = [i / 8, j / 8, (8 - i - j) / 8];
+            const x: number = a.x * u + b.x * v + c.x * w;
+            const y: number = a.y * u + b.y * v + c.y * w;
+            const z: number = a.z * u + b.z * v + c.z * w;
+            const across: number = x * Math.cos(yaw) + z * Math.sin(yaw);
+            cells.add(Math.floor((across + 4) * 8) * 1000 + Math.floor((y + 1) * 8));
+          }
+      }
+      return cells.size;
+    };
+    for (const yaw of [0, (2 * Math.PI) / 3, (4 * Math.PI) / 3]) {
+      const full: number = cover(levels[0]!.leaves, yaw);
+      // Fewer, larger leaves overlap differently, the more so the fewer remain.
+      for (const [level, tolerance] of [[1, 1 / 6], [2, 1 / 3]] as const) {
+        const share: number = cover(levels[level]!.leaves, yaw) / full;
+        assert.ok(Math.abs(share - 1) < tolerance, `level ${level} covers ${share} of level 0`);
+      }
+    }
+  });
+
+  test("ranks leaves evenly, whatever their order", () => {
+    const rows = Array.from({ length: 4000 }, (_: unknown, index: number) => ({ ...plant.leaves[0]!, id: `trunk:leaf#${index}` }));
+    for (const share of [0.1, 0.5, 0.8]) {
+      const planned = preparePlantingMesh({ plant: { ...plant, branches: [], leaves: rows }, detail: { ...LEVELS[0]!, leafShare: share } });
+      assert.ok(planned.success);
+      // Four standard deviations of 4,000 independent draws.
+      assert.ok(Math.abs(planned.value.plan.leafIds.length / 4000 - share) < 4 * Math.sqrt((share * (1 - share)) / 4000));
+    }
+  });
+
+  test("gives empty meshes for a dormant plant, no leaves for a bare one and a limb for a pruned branch", () => {
+    const dormant = draw(growPlanting(tree(5, { growth: { stage: 0, onset: 0.2 } })), LEVELS[0]!);
+    assert.deepEqual([dormant.wood.positions, dormant.wood.indices, dormant.leaves.positions], [[], [], []]);
+    const bare = draw(growPlanting(tree(5, { foliage: null })), LEVELS[0]!);
+    assert.deepEqual([bare.plan.leaves, bare.plan.leafCover], [{ vertices: 0, triangles: 0 }, 1]);
+    const cut: IAutoMoviePlantingState = growPlanting(
+      tree(5, { pruning: { kind: "box", min: { x: -1, y: -1, z: -1 }, max: { x: 1, y: 1.5, z: 1 } } }),
+    );
+    assert.ok(cut.branches.some((branch): boolean => branch.pruned));
+    const { wood } = draw(cut, LEVELS[0]!);
+    assert.ok(Math.max(...wood.positions.filter((_: number, at: number): boolean => at % 3 === 1)) < 1.5 + 0.1);
+  });
+
+  test("draws every branch of a plant of 3,280", () => {
+    const base: IAutoMoviePlantingDomain = tree();
+    const large: IAutoMoviePlantingState = growPlanting({
+      ...base,
+      structure: { ...base.structure, levels: 8 },
+      growth: { stage: 1, onset: 0 },
+      foliage: { ...base.foliage!, minLevel: 6 },
+      budget: { maxBranches: 3280, maxLeaves: 100_000 },
+    });
+    assert.equal(large.branches.length, 3280);
+    const { plan } = draw(large, LEVELS[0]!);
+    assert.equal(plan.branchIds.length, 3280);
+    assert.equal(plan.leafIds.length, large.leaves.length);
+  });
+
+  test("refuses a tolerance and a ring spacing that are not positive", () => {
+    for (const detail of [{ ...LEVELS[0]!, tolerance: 0 }, { ...LEVELS[0]!, ringSpacing: 0 }])
+      assert.equal(meshPlanting({ plant, detail }).success, false);
+  });
+});

@@ -1,0 +1,94 @@
+import type {
+  IAutoMovieGeometryError,
+  IAutoMovieMesh,
+  IAutoMoviePlantingMeshPlan,
+  IAutoMovieProfilePoint,
+  IAutoMovieResult,
+} from "@automovie/interface";
+
+import { chordShares } from "../mesh-sweep/chordShares";
+import { meshSweep } from "../mesh-sweep/meshSweep";
+import { perpendicularFrame } from "../planting-growth/perpendicularFrame";
+import { normalize, subtract } from "../vectors/vector3";
+import type { IPlantingLimb } from "./IPlantingLimb";
+
+/**
+ * Sweep every limb into one mesh of the planned size.
+ *
+ * A limb whose base lies inside its parent leaves that end open. Texture `u`
+ * takes the whole number of wraps nearest the limb's girth in metres, so no seam
+ * shows: ProcThreeTree (68fe2ed, `src/grow.js` `limb`, `loops`).
+ */
+export function meshPlantingWood(
+  limbs: readonly IPlantingLimb[],
+  count: IAutoMoviePlantingMeshPlan.ICount,
+): IAutoMovieResult<IAutoMovieMesh, IAutoMovieGeometryError, null> {
+  const positions: number[] = new Array<number>(3 * count.vertices);
+  const normals: number[] = new Array<number>(3 * count.vertices);
+  const uvs: number[] = new Array<number>(2 * count.vertices);
+  const indices: number[] = new Array<number>(3 * count.triangles);
+  const circles: Map<number, IAutoMovieProfilePoint[]> = new Map();
+  let vertex: number = 0;
+  let slot: number = 0;
+  for (const limb of limbs) {
+    const { sides, points, radii }: IPlantingLimb = limb;
+    const circle: IAutoMovieProfilePoint[] = circles.get(sides) ?? circleOf(sides);
+    circles.set(sides, circle);
+    const rows: number[] = chordShares(points);
+    const swept = meshSweep({
+      sweep: {
+        spine: {
+          points,
+          normal: perpendicularFrame(normalize(subtract(points[1]!, points[0]!))).u,
+        },
+        stations: [{ at: 0, section: { type: "polygon", points: circle } }],
+        correspondence: "parameter",
+        scale: rows.map((at: number, ring: number) => ({ at, value: radii[ring]! })),
+      },
+      rows,
+      shading: "smooth",
+    });
+    if (!swept.success)
+      return {
+        ...swept,
+        errors: swept.errors.map((error: IAutoMovieGeometryError): IAutoMovieGeometryError => ({
+          ...error,
+          reason: `limb "${limb.branches[0]!.id}": ${error.reason}`,
+          path: "$input.plant.branches",
+        })),
+      };
+    const mesh: IAutoMovieMesh = swept.value;
+    // The sweep writes its walls, then the cap at its start, then the other.
+    const wall: number = points.length * (sides + 1);
+    const corners: number = 6 * sides * (points.length - 1);
+    const skipped: number = limb.rooted ? 0 : sides;
+    const skippedCorners: number = limb.rooted ? 0 : 3 * (sides - 2);
+    const wraps: number = Math.max(1, Math.round(2 * Math.PI * radii[0]!));
+    const base: number = vertex;
+    for (let from: number = 0; from < mesh.positions.length / 3; ++from) {
+      if (from >= wall && from < wall + skipped) continue;
+      for (let axis: number = 0; axis < 3; ++axis) {
+        positions[3 * vertex + axis] = mesh.positions[3 * from + axis]!;
+        normals[3 * vertex + axis] = mesh.normals![3 * from + axis]!;
+      }
+      uvs[2 * vertex] =
+        from < wall ? ((from % (sides + 1)) / sides) * wraps : mesh.uvs![2 * from]!;
+      uvs[2 * vertex + 1] = mesh.uvs![2 * from + 1]!;
+      ++vertex;
+    }
+    for (let from: number = 0; from < mesh.indices!.length; ++from) {
+      if (from >= corners && from < corners + skippedCorners) continue;
+      const index: number = mesh.indices![from]!;
+      indices[slot++] = base + index - (index < wall ? 0 : skipped);
+    }
+  }
+  return { success: true, value: { positions, normals, uvs, indices, skin: null } };
+}
+
+/** Corners of a unit circle's inscribed polygon, counterclockwise. */
+function circleOf(sides: number): IAutoMovieProfilePoint[] {
+  return Array.from({ length: sides }, (_: unknown, side: number): IAutoMovieProfilePoint => {
+    const angle: number = (2 * Math.PI * side) / sides;
+    return { x: Math.cos(angle), y: Math.sin(angle) };
+  });
+}

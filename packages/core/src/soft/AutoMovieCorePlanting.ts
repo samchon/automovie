@@ -1,6 +1,8 @@
 import type {
   IAutoMovieConstraintValidation,
+  IAutoMovieGeometryError,
   IAutoMovieLowerPlantingInstallation,
+  IAutoMovieMeshPlanting,
   IAutoMoviePlantingArrangement,
   IAutoMoviePlantingBranch,
   IAutoMoviePlantingBudget,
@@ -9,9 +11,11 @@ import type {
   IAutoMoviePlantingDomain,
   IAutoMoviePlantingFrame,
   IAutoMoviePlantingLeaf,
+  IAutoMoviePlantingMeshPlan,
   IAutoMoviePlantingState,
   IAutoMoviePruningEnvelope,
   IAutoMovieQuaternion,
+  IAutoMovieResult,
   IAutoMovieSoftBounds,
   IAutoMovieValidatePlantingCluster,
   IAutoMovieValidatePlantingDomain,
@@ -26,6 +30,8 @@ import { plantingBudget as plantingBudgetInternal } from "../internal/planting-b
 import { growPlanting as growPlantingInternal } from "../internal/planting-growth/growPlanting";
 import { plantingStateDigest as plantingStateDigestInternal } from "../internal/planting-growth/plantingStateDigest";
 import { lowerPlantingInstallation as lowerPlantingInstallationInternal } from "../internal/planting-installation/lowerPlantingInstallation";
+import { meshPlanting as meshPlantingInternal } from "../internal/planting-mesh/meshPlanting";
+import { preparePlantingMesh } from "../internal/planting-mesh/preparePlantingMesh";
 import { preparePlantingContainsPoint } from "../internal/planting-pruning/preparePlantingContainsPoint";
 import { preparePlantingPruningDistance } from "../internal/planting-pruning/preparePlantingPruningDistance";
 import { validatePlantingCluster as validatePlantingClusterInternal } from "../internal/planting-validation/validatePlantingCluster";
@@ -73,6 +79,42 @@ export namespace AutoMovieCorePlanting {
   }
 
   /**
+   * Build a grown plant at one level of detail: one mesh of its wood, every
+   * branch tapering between its two radii, and one of its leaves.
+   *
+   * Every level reads the same grown plant. A coarser one has fewer rings and
+   * sides and a subset of the branches and leaves, whose bases and directions
+   * stay; the leaves kept grow to cover for the rest.
+   *
+   * @param props.plant The grown plant, only read.
+   * @param props.detail The level.
+   * @param props.leaf The leaf's mesh; omitted, a blade folded on its midrib.
+   * @returns The plan with both meshes, or the finding at the limb or input
+   *   refused.
+   */
+  export function meshPlanting(
+    props: IAutoMovieMeshPlanting.IProps,
+  ): IAutoMovieResult<IAutoMovieMeshPlanting.IResult, IAutoMovieGeometryError, null> {
+    return meshPlantingInternal(props);
+  }
+
+  /**
+   * Count what {@link meshPlanting} draws at a level, without building it.
+   *
+   * @param props The same inputs.
+   * @returns The exact vertices and triangles, the branches and leaves drawn and
+   *   the leaf area they cover, or the finding at the input refused.
+   */
+  export function planPlantingMesh(
+    props: IAutoMovieMeshPlanting.IProps,
+  ): IAutoMovieResult<IAutoMoviePlantingMeshPlan, IAutoMovieGeometryError, null> {
+    const prepared = preparePlantingMesh(props);
+    return prepared.success
+      ? { success: true, value: prepared.value.plan }
+      : prepared;
+  }
+
+  /**
    * Measure a planting recipe's complete-tree branch/leaf upper counts and
    * optional requested member products without deriving geometry. Callers admit
    * bounded depth first; numeric products can overflow for unsupported huge
@@ -92,8 +134,8 @@ export namespace AutoMovieCorePlanting {
    * authored end radius covers both the declared taper and the viewer's
    * averaged cylinder.
    *
-   * Leaves use the viewer's unit XY card transformed by their emitted scale,
-   * rotation and translation; local Z scale does not thicken that card.
+   * Leaves use the stock folded blade transformed by their emitted scale,
+   * rotation and translation.
    */
   export function plantingCanopyBounds(
     branches: readonly IAutoMoviePlantingBranch[],

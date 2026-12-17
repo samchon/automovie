@@ -30,7 +30,7 @@ test("widens a vertical stem by its larger end radius across the axis only", () 
   });
 });
 
-test("encloses an upright leaf card's XY corners, not its depth", () => {
+test("encloses an upright folded leaf, its midrib and its raised edges", () => {
   const leaf: IAutoMoviePlantingLeaf = {
     id: "trunk:leaf#0",
     branch: "trunk",
@@ -40,7 +40,7 @@ test("encloses an upright leaf card's XY corners, not its depth", () => {
   };
   assert.deepEqual(plantingCanopyBounds([], [leaf]), {
     min: { x: 0, y: -1, z: 1 },
-    max: { x: 2, y: 3, z: 1 },
+    max: { x: 2, y: 3, z: 10 },
   });
 });
 

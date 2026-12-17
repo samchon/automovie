@@ -16,8 +16,9 @@ import type { IPlantingExtent } from "./IPlantingExtent";
  * authored end radius covers both the declared taper and the viewer's
  * averaged cylinder.
  *
- * Leaves use the viewer's unit XY card transformed by their emitted scale,
- * rotation and translation; local Z scale does not thicken that card.
+ * Leaves use the stock blade, `PLANTING_BLADE`, transformed by their emitted
+ * scale, rotation and translation: its midrib and its two edges, raised by the
+ * local Z scale.
  */
 export function plantingCanopyBounds(
   branches: readonly IAutoMoviePlantingBranch[],
@@ -47,13 +48,13 @@ export function plantingCanopyBounds(
   }
   const zero: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
   for (const leaf of leaves)
-    for (let x: number = -1; x <= 1; x += 2)
+    for (let x: number = -1; x <= 1; ++x)
       for (let y: number = -1; y <= 1; y += 2) {
         const offset: IAutoMovieVector3 =
           rotateVector(leaf.rotation, {
             x: (x * leaf.scale.x) / 2,
             y: (y * leaf.scale.y) / 2,
-            z: 0,
+            z: x === 0 ? 0 : leaf.scale.z,
           });
         const corner: IAutoMovieVector3 = {
           x: leaf.translation.x + offset.x,

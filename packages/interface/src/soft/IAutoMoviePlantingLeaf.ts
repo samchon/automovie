@@ -7,8 +7,8 @@ import type { IAutoMovieVector3 } from "../geometry/primitive/IAutoMovieVector3"
  * The CPU record retains translation, quaternion rotation and per-axis scale
  * without reducing orientation to yaw or scale to one number. The viewer
  * composes them into instance matrices whose Float32 storage can round binary64
- * inputs; its prototype is a planar XY card, so local Z scale does not create
- * leaf thickness.
+ * inputs. The stock blade is folded along its midrib, and its local Z scale is
+ * how far its edges rise above the midrib.
  */
 export interface IAutoMoviePlantingLeaf {
   /** Stable leaf identity within the derived structure. */
