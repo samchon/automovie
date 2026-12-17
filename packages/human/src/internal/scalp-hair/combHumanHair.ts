@@ -46,7 +46,7 @@ export function combHumanHair(
     position,
     normal,
   );
-  for (let k: number = 1; k <= steps; ++k) {
+  for (let k: number = 1; k <= comb.extent; ++k) {
     const share: number = k / steps;
     const fall: number = (1 - 0.78 * flow.spike) *
       (0.18 + 0.62 * Math.min(1, 1.5 * share));

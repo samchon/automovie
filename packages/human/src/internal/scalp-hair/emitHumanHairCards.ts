@@ -6,6 +6,7 @@ import type {
 
 import { HUMAN_HAIR_CARD } from "../hair-material/HUMAN_HAIR_CARD";
 import type { IHumanHairStrands } from "./IHumanHairStrands";
+import { transportHumanHairSide } from "./transportHumanHairSide";
 
 /**
  * Lay one flat card along each guide, facing out of the skin at its root.
@@ -15,11 +16,15 @@ import type { IHumanHairStrands } from "./IHumanHairStrands";
  * `build_strip` opens the card from 0.80 of its width over the first 0.23 of its
  * length and closes it to 0.34 from 0.54 on, `finish_strip` places the part of
  * the tile it shows, and `make_sections` takes the root's surface normal across
- * the mean of the two directions at each point and carries it along the hair.
+ * the mean of the two directions at each point and carries it along the hair. It
+ * also refuses a card whose guide doubles back at a point, so a curl that
+ * catches on an ear gets no card.
  *
  * The source also steers that normal toward a scanned hair surface and narrows a
  * card whose corner comes too near the head. This groom has no scanned surface,
- * and the corners of these cards are not checked against the skin.
+ * and the corners of these cards are not checked against the skin. It narrows a
+ * card at a tight turn too. These cards keep their width, which covers the
+ * scalp at one card per root, so a tight curl's card can overlap itself.
  *
  * @param strands Guides in figure metres.
  * @param width Full width of a card, metres.
@@ -49,6 +54,9 @@ export function emitHumanHairCards(
       arcs.push(arcs[k - 1]! + Vector.norm(step));
       steps.push(direct(step));
     }
+    if (steps.some((step: AutoMovieVector3Tuple, k: number): boolean =>
+      k > 0 && Vector.dot(steps[k - 1]!, step) <= FOLD)) continue;
+    const base: number = positions.length / 3;
     let along: AutoMovieVector3Tuple = steps[0]!;
     let facing: AutoMovieVector3Tuple = [
       roots[3 * guide]!, roots[3 * guide + 1]!, roots[3 * guide + 2]!,
@@ -61,7 +69,7 @@ export function emitHumanHairCards(
           [1, steps[Math.min(count - 2, k)]!],
         ]),
       );
-      if (k > 0) facing = transport(facing, along, next);
+      if (k > 0) facing = admit(transportHumanHairSide(facing, along, next));
       along = next;
       const lateral: AutoMovieVector3Tuple = direct(
         Vector.cross(along, facing),
@@ -82,7 +90,7 @@ export function emitHumanHairCards(
         );
       }
       if (k > 0) {
-        const low: number = 2 * (first + k) - 2;
+        const low: number = base + 2 * k - 2;
         indices.push(low, low + 1, low + 3, low, low + 3, low + 2);
       }
     }
@@ -92,36 +100,14 @@ export function emitHumanHairCards(
   return { positions, normals, uvs, indices, skin: null };
 }
 
-/**
- * Carry a vector through the smallest turn between two unit directions, the
- * source's `transport_section` in native/src/geodesic_and_clumps.cpp.
- */
-function transport(
-  vector: AutoMovieVector3Tuple,
-  from: AutoMovieVector3Tuple,
-  to: AutoMovieVector3Tuple,
-): AutoMovieVector3Tuple {
-  const cosine: number = Vector.dot(from, to);
-  if (cosine < -0.999)
-    return direct(
-      Vector.combine([
-        [1, vector],
-        [-Vector.dot(vector, to), to],
-      ]),
-    );
-  const axis: AutoMovieVector3Tuple = Vector.cross(from, to);
-  const turn: AutoMovieVector3Tuple = Vector.cross(axis, vector);
-  return direct(
-    Vector.combine([
-      [1, vector],
-      [1, turn],
-      [1 / (1 + cosine), Vector.cross(axis, turn)],
-    ]),
-  );
-}
+/** Cosine of the turn at which `make_sections` refuses a card. */
+const FOLD: number = 0.02;
 
 function direct(vector: AutoMovieVector3Tuple): AutoMovieVector3Tuple {
-  const unit: AutoMovieVector3Tuple | null = Vector.unit(vector);
+  return admit(Vector.unit(vector));
+}
+
+function admit(unit: AutoMovieVector3Tuple | null): AutoMovieVector3Tuple {
   if (unit === null) throw new Error("A hair guide has no direction or side.");
   return unit;
 }

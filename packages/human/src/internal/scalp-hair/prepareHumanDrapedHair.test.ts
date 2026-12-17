@@ -87,6 +87,18 @@ function extent(guide: readonly AutoMovieVector3Tuple[]): number {
   return sum;
 }
 
+/** Guide points where the hair turns back on itself, which any-hair cuts no card through. */
+function folds(hair: IHumanScalpHair): number {
+  let count: number = 0;
+  for (const guide of guides(hair))
+    for (let k: number = 1; k + 1 < guide.length; ++k) {
+      const [last, next]: AutoMovieVector3Tuple[] = [k - 1, k].map((i: number): AutoMovieVector3Tuple =>
+        guide[i]!.map((value: number, axis: number): number => guide[i + 1]![axis]! - value) as AutoMovieVector3Tuple);
+      if (dot(last!, next!) <= 0.02 * Math.hypot(...last!) * Math.hypot(...next!)) ++count;
+    }
+  return count;
+}
+
 test("each sourced helix matches a circle inside its own class's measured limits", (): void => {
   const free: IHumanHairCranium = {
     ...sphere(0.1).cranium, radius: (): null => null, obstruct: (): null => null,
@@ -96,7 +108,7 @@ test("each sourced helix matches a circle inside its own class's measured limits
     const helix: IHumanHairHelix = HUMAN_HAIR_HELICES[curl]!;
     const axis: number[] = [];
     for (let k: number = 0; k <= 48; ++k) axis.push(0, -helix.pitch * k / 8, 0);
-    const wound: number[] = curlHumanHair(free, axis, helix, 0.7, null);
+    const wound: number[] = curlHumanHair(free, axis, helix, 0.7, 6 * helix.pitch);
     // The curl reaches full amplitude after the first quarter.
     for (let k: number = 16; k + 2 <= 48; ++k) {
       const [a, b, c]: AutoMovieVector3Tuple[] = [k, k + 1, k + 2].map(
@@ -114,6 +126,7 @@ test("each sourced helix matches a circle inside its own class's measured limits
 });
 
 test("draped guides keep their roots and straightened length and stay outside two head sizes", (): void => {
+  const folded: number[] = [];
   for (const radius of [0.085, 0.1])
     for (const curl of ["I", "II", "III", "IV"] as const) {
       const hair: IHumanScalpHair = drape({ curl, length: 100 }, radius);
@@ -126,7 +139,9 @@ test("draped guides keep their roots and straightened length and stay outside tw
         assert.ok(nclose(extent(guide), 0.1, 1e-12));
         for (const point of guide) assert.ok(Math.hypot(...point) >= radius - 1e-9);
       });
+      folded.push(folds(hair));
     }
+  assert.deepEqual(folded, [0, 0, 0, 0, 0, 0, 0, 0]);
 });
 
 test("a short cut is longest at the crown, shorter at the sides and shortest at the back", (): void => {
@@ -271,6 +286,23 @@ test("a card keeps the outer side of its root along the hair without twisting", 
   assert.throws((): IAutoMovieMesh => emitHumanHairCards({
     points: Float64Array.of(0, 0.1, 0, 0, 0.11, 0), starts: Uint32Array.of(0, 2), normals: Float64Array.of(0, 1, 0),
   }, 0.018), /no direction or side/u);
+});
+
+test("a guide that doubles back carries no card and leaves its neighbours' cards whole", (): void => {
+  // The last turn has a cosine of 0.04, just wider than a fold.
+  const bent: number[] = [0, 0.1, 0, 0.01, 0.1, 0, 0.02, 0.1, 0, 0.0204, 0.11, 0];
+  // The last step of this one runs back along the one before it.
+  const folded: number[] = [0, 0.1, 0, 0.01, 0.1, 0, 0.02, 0.1, 0, 0.011, 0.104, 0];
+  function emit(...guides: number[][]): IAutoMovieMesh {
+    return emitHumanHairCards({
+      points: Float64Array.from(guides.flat()),
+      starts: Uint32Array.from(guides.reduce((sum: number[], guide: number[]): number[] =>
+        [...sum, sum.at(-1)! + guide.length / 3], [0])),
+      normals: Float64Array.from(guides.flatMap((): number[] => [0, 1, 0])),
+    }, 0.018);
+  }
+  assert.deepEqual(emit(bent, folded, bent), emit(bent, bent));
+  assert.equal(emit(folded).positions.length, 0);
 });
 
 test("a cut samples each root once and refuses a replaced head", (): void => {

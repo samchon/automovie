@@ -15,6 +15,7 @@ import type { IHumanScalpHair } from "./IHumanScalpHair";
 import type { IHumanScalpSite } from "./IHumanScalpSite";
 import { combHumanHair } from "./combHumanHair";
 import { curlHumanHair } from "./curlHumanHair";
+import { cutHumanHair } from "./cutHumanHair";
 import { emitHumanHairCards } from "./emitHumanHairCards";
 import { phaseHumanHairLock } from "./phaseHumanHairLock";
 import { prepareHumanBobComb } from "./prepareHumanBobComb";
@@ -90,10 +91,7 @@ export function prepareHumanDrapedHair(
   }
   const points: number[] = [];
   const starts: number[] = [0];
-  function lay(root: IRoot, combed: number[], length: number | null): void {
-    const guide: number[] = helix === null || helix === undefined
-      ? combed
-      : curlHumanHair(cranium, combed, helix, root.phase, length);
+  function lay(guide: readonly number[]): void {
     for (let k: number = 1; k < guide.length; k += 3)
       if (guide[k]! < cranium.neck) throw new RangeError(shoulders);
     for (const value of guide) points.push(value);
@@ -115,7 +113,9 @@ export function prepareHumanDrapedHair(
       );
       if (combed === null)
         throw new RangeError(`hair.length ${hair.length} mm is a level the bob cannot hang to.`);
-      lay(root, combed, null);
+      lay(helix === null
+        ? combed
+        : curlHumanHair(cranium, combed, helix, root.phase, extent(combed)));
     }
   } else {
     const flow: IHumanHairFlow = HUMAN_HAIR_FLOWS[
@@ -128,13 +128,23 @@ export function prepareHumanDrapedHair(
     roots.forEach((root: IRoot, index: number): void => {
       const length: number = lengths[index]!;
       const axis: number = slack * length;
-      lay(
-        root,
-        combHumanHair(cranium, flow, {
-          position: root.position, normal: root.normal, length: axis, mean, steps: count(axis),
-        }),
-        length,
-      );
+      const steps: number = count(axis);
+      function comb(extent: number): number[] {
+        return combHumanHair(cranium, flow, {
+          position: root.position, normal: root.normal, length: axis, mean, steps, extent,
+        });
+      }
+      if (helix === null) return lay(comb(steps));
+      // The root's easing and the head take up some of the curl, so the axis
+      // runs on until the wound hair holds its whole length.
+      for (let extent: number = steps; extent <= LONGEST * steps; extent *= 2) {
+        const guide: number[] | null = cutHumanHair(
+          curlHumanHair(cranium, comb(extent), helix!, root.phase, axis),
+          length,
+        );
+        if (guide !== null) return lay(guide);
+      }
+      throw new Error("A wound guide never reaches its length.");
     });
   }
   const strands: IHumanHairStrands = {
@@ -166,6 +176,21 @@ const STEPS: number = 19;
 
 /** Chords per turn, which hold a helix within 1 - cos(pi / 8) of its radius. */
 const CHORDS: number = 8;
+
+/**
+ * Axis combed for a wound guide at most, in multiples of its helix's own. Each
+ * step advances along the axis, so a guide that stays shorter is a fault.
+ */
+const LONGEST: number = 8;
+
+function extent(points: readonly number[]): number {
+  let sum: number = 0;
+  for (let at: number = 3; at < points.length; at += 3)
+    sum += Math.hypot(
+      points[at]! - points[at - 3]!, points[at + 1]! - points[at - 2]!, points[at + 2]! - points[at - 1]!,
+    );
+  return sum;
+}
 
 /** Longest crop of CharBaby's `cropped_buzz_fade` family, millimetres. */
 const BUZZ: number = 30;

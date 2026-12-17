@@ -29,4 +29,13 @@ export interface IHumanHairComb {
    * @minimum 1
    */
   readonly steps: number;
+
+  /**
+   * Steps to comb from the root. Past `steps` the guide runs on as it fell at
+   * its end.
+   *
+   * @type uint32
+   * @minimum 1
+   */
+  readonly extent: number;
 }
