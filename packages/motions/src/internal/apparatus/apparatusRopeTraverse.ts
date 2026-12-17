@@ -1,43 +1,54 @@
-import type {
-  IAutoMovieMotionHumanActionContext,
-} from "@automovie/interface";
+import type { IAutoMovieMotionHumanActionContext } from "@automovie/interface";
 
-import { AutoMovieMotionHumanPhases } from "../../primitives/human/authoring/timing/AutoMovieMotionHumanPhases";
+import { AutoMovieMotionCompiler } from "../../primitives/compiler/AutoMovieMotionCompiler";
+import { AutoMovieMotionHumanBase } from "../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
 import type { AutoMovieMotionHumanApparatus } from "../../templates/activity/exercise/AutoMovieMotionHumanApparatus";
-import { withContactWarnings } from "../partner-contact/withContactWarnings";
-import { ROPE_TRAVERSE_CUTS } from "./ROPE_TRAVERSE_CUTS";
-import { prepareTraverse } from "./prepareTraverse";
+import { defineHumanCuts } from "../action-cuts/defineHumanCuts";
+import { prepareBuiltinMotion } from "../motion-compiler/prepareBuiltinMotion";
 
-/**
- * Traverse a fixed rope or bar from a single entered grip.
- */
+type Phase = "traverse" | "settle";
+
+/** Takes the named holds hand over hand and keeps the last one. */
 export function apparatusRopeTraverse(
   context: IAutoMovieMotionHumanActionContext<AutoMovieMotionHumanApparatus.IRopeTraverse>,
-): ReturnType<typeof prepareTraverse> {
-  const { seconds, hold = 0, ...course }: AutoMovieMotionHumanApparatus.IRopeTraverse = context.params;
-  const clock: ReturnType<typeof AutoMovieMotionHumanPhases.sequenceResult<"traverse" | "settle">> =
-    AutoMovieMotionHumanPhases.sequenceResult(context, {
+): ReturnType<typeof prepare> {
+  const { holds, body, seconds, hold }: AutoMovieMotionHumanApparatus.IRopeTraverse =
+    context.params;
+  return prepare(context, {
+    timing: {
       phases: [
         { name: "traverse", length: seconds, fixed: true, event: false },
-        { name: "settle", length: hold, fixed: true },
+        { name: "settle", length: hold ?? 0, fixed: true },
       ],
-    });
-  if (!clock.success) return clock;
-  return withContactWarnings(
-    prepareTraverse(context, {
-      clocks: [clock.value],
-      interrupts: ROPE_TRAVERSE_CUTS,
-      operands: [
-        {
-          type: "climb",
-          props: {
-            route: { ...course, type: "hands" },
-            start: "start",
-            end: "settle",
-          },
-        },
-      ],
-    }),
-    clock,
-  );
+    },
+    operands: [
+      AutoMovieMotionHumanBase.climb({
+        route: { type: "hands", holds, body },
+        start: "start",
+        end: "settle",
+      }),
+    ],
+  });
 }
+
+const prepare: ReturnType<typeof prepareBuiltinMotion<Phase>> =
+  prepareBuiltinMotion(() =>
+    AutoMovieMotionCompiler.human<Phase>({
+      type: "human",
+      timing: { type: "input" },
+      base: { type: "input", operation: "climb", index: 0 },
+      parts: [],
+      policy: {
+        family: "ropeTraverse",
+        decisive: "settle",
+        interrupts: defineHumanCuts({
+          rows: [
+            {
+              target: "ropeTraverse",
+              window: { start: "settle", end: 1 },
+              keep: ["grip"],
+            },
+          ],
+        }),
+      },
+    }));

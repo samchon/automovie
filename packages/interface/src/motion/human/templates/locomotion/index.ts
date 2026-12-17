@@ -25,6 +25,7 @@ export type * from "./IAutoMovieMotionHumanFlightCourse";
 export type * from "./IAutoMovieMotionHumanFlightFallen";
 export type * from "./IAutoMovieMotionHumanFlightImpulse";
 export type * from "./IAutoMovieMotionHumanFlightMomentum";
+export type * from "./IAutoMovieMotionHumanFlightRebound";
 export type * from "./IAutoMovieMotionHumanFlightTurns";
 export type * from "./IAutoMovieMotionHumanFloor";
 export type * from "./IAutoMovieMotionHumanFloorStretch";

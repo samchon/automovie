@@ -1,104 +1,63 @@
 import type {
+  AutoMovieHumanSide,
   IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanPhases,
 } from "@automovie/interface";
 
-import type { AutoMovieMotionHumanAuthoring } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanAuthoring";
-import { AutoMovieMotionHumanPhases } from "../../primitives/human/authoring/timing/AutoMovieMotionHumanPhases";
+import { AutoMovieMotionCompiler } from "../../primitives/compiler/AutoMovieMotionCompiler";
+import { AutoMovieMotionHumanBase } from "../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
 import type { AutoMovieMotionHumanApparatus } from "../../templates/activity/exercise/AutoMovieMotionHumanApparatus";
-import { admitHumanNumericRange } from "../human-refusal-diagnostics/admitHumanNumericRange";
-import { withContactWarnings } from "../partner-contact/withContactWarnings";
-import type { ISupport } from "./ISupport";
-import { SUPPORT } from "./SUPPORT";
-import { prepareHold } from "./prepareHold";
+import { prepareBuiltinMotion } from "../motion-compiler/prepareBuiltinMotion";
+import { APPARATUS_SUPPORT, type IApparatusSupport } from "./APPARATUS_SUPPORT";
 
-/**
- * Settle onto two fixed gymnastics contacts and retain them.
- */
+type Phase = "approach" | "supported" | "held";
+
+/** Settles onto two fixed contacts and keeps them. */
 export function apparatusHold(
-  context: IAutoMovieMotionHumanActionContext<AutoMovieMotionHumanApparatus.IHold>,
-): ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> {
-  const { apparatus, left, right, approach, hold, prefer }: AutoMovieMotionHumanApparatus.IHold =
+  context: IAutoMovieMotionHumanActionContext<Omit<AutoMovieMotionHumanApparatus.IHold, "apparatus">>,
+  apparatus: AutoMovieMotionHumanApparatus.Apparatus,
+): ReturnType<typeof prepare> {
+  const { left, right, prefer }: Omit<AutoMovieMotionHumanApparatus.IHold, "apparatus"> =
     context.params;
-  const support: ISupport = SUPPORT[apparatus];
-  const entry: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange(
-    "approach",
-    approach,
-    {
-      kind: "range",
-      minimum: 0,
-      maximum: null,
-      unit: "s",
-      open: "minimum",
-    },
-  );
-  const dwell: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange(
-    "hold",
-    hold,
-    {
-      kind: "range",
-      minimum: 0,
-      maximum: null,
-      unit: "s",
-      open: "minimum",
-    },
-  );
-  if (!entry.success || !dwell.success) return {
-    success: false,
-    value: null,
-    errors: [...(entry.success ? [] : entry.errors), ...(dwell.success ? [] : dwell.errors)],
-  };
-  const admitted: ReturnType<typeof AutoMovieMotionHumanPhases.sequenceResult<"approach" | "supported" | "held">> = AutoMovieMotionHumanPhases.sequenceResult(
-    context,
-    {
-      phases: [
-        {
-          name: "approach",
-          length: entry.value,
-          event: false,
-          fixed: true,
-        },
-        {
-          name: "supported",
-          length: dwell.value,
-          fixed: true,
-        },
-        { name: "held", length: 0 },
-      ],
-    },
-  );
-  if (!admitted.success) return admitted;
-  const phases: IAutoMovieMotionHumanPhases<"start" | "approach" | "supported" | "held" | "end"> = admitted.value;
-  return withContactWarnings(
-    prepareHold(context, {
-      clocks: [phases],
-      operands: [
-        {
-          type: "hang",
-          props: {
-            stances: [
-              {
-                time: "supported",
-                holds: [
-                  {
-                    effector: { type: support.effector, side: "left" },
-                    target: left,
-                    kind: support.kind,
-                  },
-                  {
-                    effector: { type: support.effector, side: "right" },
-                    target: right,
-                    kind: support.kind,
-                  },
-                ],
-                ...(prefer === undefined ? {} : { prefer }),
-              },
-            ],
-          },
-        },
-      ],
-      interrupts: support.interrupts,
-    }),
-    admitted,
-  );
+  const { effector, kind, ends, interrupts }: IApparatusSupport =
+    APPARATUS_SUPPORT[apparatus];
+  const sides: Record<AutoMovieHumanSide, AutoMovieMotionHumanApparatus.Target> =
+    { left, right };
+  return prepare(context, {
+    operands: [
+      AutoMovieMotionHumanBase.support<"supported">({
+        contacts: (["left", "right"] as const).map((side) => ({
+          effector: { type: effector, side },
+          target: sides[side],
+          kind,
+          start: "supported",
+        })),
+        keys:
+          prefer === undefined
+            ? undefined
+            : [{ time: "supported", posture: { ...prefer, yaw: 0, lift: 0 } }],
+        balance: "free",
+        ends,
+      }),
+    ],
+    interrupts,
+  });
 }
+
+const prepare: ReturnType<typeof prepareBuiltinMotion<Phase>> =
+  prepareBuiltinMotion(() =>
+    AutoMovieMotionCompiler.human<Phase>({
+      type: "human",
+      timing: {
+        type: "sequence",
+        props: {
+          phases: [
+            { name: "approach", length: { type: "parameter", name: "approach" }, fixed: true, event: false },
+            { name: "supported", length: { type: "parameter", name: "hold" }, fixed: true },
+            { name: "held", length: 0 },
+          ],
+        },
+      },
+      base: { type: "input", operation: "support", index: 0 },
+      parts: [],
+      policy: { decisive: "supported" },
+    }));

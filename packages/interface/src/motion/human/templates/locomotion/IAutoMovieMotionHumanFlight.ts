@@ -14,6 +14,7 @@ import type { IAutoMovieMotionHumanFlightCarried } from "./IAutoMovieMotionHuman
 import type { IAutoMovieMotionHumanFlightCourse } from "./IAutoMovieMotionHumanFlightCourse";
 import type { IAutoMovieMotionHumanFlightImpulse } from "./IAutoMovieMotionHumanFlightImpulse";
 import type { IAutoMovieMotionHumanFlightMomentum } from "./IAutoMovieMotionHumanFlightMomentum";
+import type { IAutoMovieMotionHumanFlightRebound } from "./IAutoMovieMotionHumanFlightRebound";
 import type { IAutoMovieMotionHumanFlightTurns } from "./IAutoMovieMotionHumanFlightTurns";
 
 /**
@@ -78,12 +79,14 @@ export namespace IAutoMovieMotionHumanFlight {
 
   /**
    * What gives the body its velocity as a flight opens: the velocity itself in
-   * world m/s, the course it must fly, a moving support it leaves, or a blow.
+   * world m/s, the course it must fly, a moving support it leaves, a bed that
+   * throws it back, or a blow.
    */
   export type ILaunch =
     | IAutoMovieVector3
     | IAutoMovieMotionHumanFlightCourse
     | IAutoMovieMotionHumanFlightCarried
+    | IAutoMovieMotionHumanFlightRebound
     | IAutoMovieMotionHumanFlightImpulse;
 
   /** A take-off apex scaled to the thigh and shank's combined length. */

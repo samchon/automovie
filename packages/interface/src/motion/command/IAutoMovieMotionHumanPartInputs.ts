@@ -33,4 +33,11 @@ export interface IAutoMovieMotionHumanPartInputs {
    * the action's own context.
    */
   readonly over?: readonly number[];
+
+  /**
+   * Whether each operation also lies over the ones before it in the group, as
+   * each flight of a bout leaves from the landing before it. The operations are
+   * independent of each other when absent.
+   */
+  readonly chained?: boolean;
 }
