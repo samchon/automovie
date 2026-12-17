@@ -7,13 +7,11 @@ import { BOW_BRACE } from "../internal/stage-prop-geometry/BOW_BRACE";
 import { BOW_BRACES } from "../internal/stage-prop-geometry/BOW_BRACES";
 import { BOW_CROSSBOW } from "../internal/stage-prop-geometry/BOW_CROSSBOW";
 import { BOW_DRAW_LENGTH } from "../internal/stage-prop-geometry/BOW_DRAW_LENGTH";
-import { BOW_KOOI } from "../internal/stage-prop-geometry/BOW_KOOI";
 import { BOW_MODELS } from "../internal/stage-prop-geometry/BOW_MODELS";
 import { BOW_STRING } from "../internal/stage-prop-geometry/BOW_STRING";
 import { BOW_UNITS } from "../internal/stage-prop-geometry/BOW_UNITS";
 import { BOW_WEIGHTS } from "../internal/stage-prop-geometry/BOW_WEIGHTS";
 import { bowLimbs } from "../internal/stage-prop-geometry/bowLimbs";
-import { launchSpeedBowArchetype } from "../internal/stage-prop-geometry/launchSpeedBowArchetype";
 import { AutoMovieArchetypeStageHandBowProp } from "./AutoMovieArchetypeStageHandBowProp";
 import { AutoMovieArchetypeStageStockBowProp } from "./AutoMovieArchetypeStageStockBowProp";
 
@@ -37,8 +35,7 @@ export namespace AutoMovieArchetypeBow {
    * stave's side at the grip, the `nockHeight` below the nocking point
    * (Easton's half inch for a recurve, borrowed and provisional for the
    * others), where the arrow's shaft lies. Its draw force at its stated draw
-   * length is a dimension, and `launchSpeed` gives the speed an arrow leaves at
-   * for a draw. A longbow's limbs and grip are wood, the approximations' wych
+   * length is a dimension. A longbow's limbs and grip are wood, the approximations' wych
    * elm; it stands on its wooden lower tip, so its body's friction is wood's on
    * concrete. A horse bow is braced its read brace height clear of its grip, a
    * recurve its maker's; their grips are the power grip band applied, and their
@@ -349,30 +346,13 @@ export namespace AutoMovieArchetypeBow {
    * the stirrup's iron. The cranequin's axle direction and the stirrup's height
    * are not read: the axle is taken across the stock and the stirrup ahead of
    * the fore-end at the stock's top, provisional. The sporting crossbow's draw
-   * weight is not read, so the crossbow has no `draw` and `launchSpeed` refuses
-   * it: Payne-Gallwey states only his siege crossbow's 1,200 lb (p. 14), a
-   * crossbow of another class; searched for #3481 without a figure: his
+   * weight is not read, so the crossbow has no `draw`: Payne-Gallwey states
+   * only his siege crossbow's 1,200 lb (p. 14), a crossbow of another class; searched for #3481 without a figure: his
    * sporting types, measured reproductions of sporting and hunting crossbows
    * (makers list munition crossbows only), and German museum and research
    * catalogues of hunting crossbows ("Jagdarmbrust Zuggewicht").
    */
   export const CROSSBOW: Readonly<ICrossbow> = BOW_CROSSBOW;
-
-  /**
-   * Reference numbers for the provisional launch model (Kooi, On the Mechanics
-   * of the Bow and Arrow, 1983,
-   * https://www.bio.vu.nl/thb/users/kooi/thesis.pdf): straight-end KL q=0.407
-   * and efficiency=0.765 at arrow mass0.02 kg (p.117; Table4.29,p.161), and
-   * modern-recurve B1 q=0.426 (Table2.6,p.46). Native q=A/(F D), with D the
-   * full grip-to-nock draw; the energy integral starts at brace H (Kooi1994,
-   * Eq3, https://www.bio.vu.nl/thb/users/kooi/kooi94.pdf). This prototype
-   * reuses those numbers as authored stroke factors A/(F X), X=D-H, without
-   * converting or calibrating their normalization. That reinterpretation, the
-   * power-law curve and the borrowed efficiency are provisional for these
-   * assets; launchSpeed does not reproduce native q or a measured force-draw
-   * curve.
-   */
-  export const KOOI: Readonly<IKooi> = BOW_KOOI;
 
   /**
    * Each limb's turn against the string's travel, the table `upperLimb` and
@@ -385,20 +365,6 @@ export namespace AutoMovieArchetypeBow {
     travel: number,
   ): [number, number][] {
     return bowLimbs(half, brace, travel);
-  }
-
-  /**
-   * The provisional launch speed at a string travel, metres per second:
-   * under the explicit stroke-factor reinterpretation
-   * documented by KOOI. It refuses an unread draw weight and does not
-   * reconstruct a measured force-draw curve.
-   */
-  export function launchSpeed(
-    bow: AutoMovieArchetype<Affordance, Dimension>,
-    mass: number,
-    travel: number,
-  ): number {
-    return launchSpeedBowArchetype(bow, mass, travel);
   }
 
   /** The crossbow's stock places and spanning gear, the shape of `CROSSBOW`. */
@@ -441,20 +407,5 @@ export namespace AutoMovieArchetypeBow {
 
     /** The bow's thickness at its centre, metres. */
     thickness: number;
-  }
-
-  /** The launch model's borrowed reference numbers, the shape of `KOOI`. */
-  export interface IKooi {
-    /** The straight-end bow's stroke factor, reused as authored. */
-    straight: number;
-
-    /** The modern recurve's stroke factor, reused as authored. */
-    recurve: number;
-
-    /** The borrowed launch efficiency, a ratio. */
-    efficiency: number;
-
-    /** The arrow mass the efficiency was measured at, kilograms. */
-    arrow: number;
   }
 }

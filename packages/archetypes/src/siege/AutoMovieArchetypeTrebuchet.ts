@@ -1,7 +1,4 @@
-import type {
-  IAutoMovieMotionProp,
-  IAutoMovieVector3,
-} from "@automovie/interface";
+import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import type { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
@@ -9,9 +6,7 @@ import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
 import { SIEGE_BANDS } from "../internal/siege-geometry/SIEGE_BANDS";
 import { SIEGE_ENGINE_UNITS } from "../internal/stage-mechanisms/SIEGE_ENGINE_UNITS";
 import { createTrebuchetArchetype } from "../internal/trebuchet/createTrebuchetArchetype";
-import { launchTrebuchetArchetype } from "../internal/trebuchet/launchTrebuchetArchetype";
 import { readTrebuchetRestBounds } from "../internal/trebuchet/readTrebuchetRestBounds";
-import { swingTrebuchetArchetype } from "../internal/trebuchet/swingTrebuchetArchetype";
 import type { AutoMovieArchetypeSiegeEngine } from "../weapons/AutoMovieArchetypeSiegeEngine";
 
 /** Public operations for Auto Movie Archetype Trebuchet. */
@@ -39,36 +34,6 @@ export namespace AutoMovieArchetypeTrebuchet {
     AutoMovieArchetypeTrebuchet.Dimension
   > {
     return createTrebuchetArchetype(params, seed);
-  }
-
-  /**
-   * Build the throwing arm's pendulum swing track from release for
-   * `AutoMovieMotionProp.articulate`, publishing `launch:arm` at `release`.
-   *
-   * @param engine The trebuchet archetype.
-   * @param start Film second at which the release pin frees the arm.
-   * @returns The throwing arm's pendulum track.
-   */
-  export function swing(
-    engine: AutoMovieArchetype<Affordance, Dimension>,
-    start: number,
-  ): IAutoMovieMotionProp.ITrack<Affordance> {
-    return swingTrebuchetArchetype(engine, start);
-  }
-
-  /**
-   * Compute the stone's model-space launch origin and tangential velocity at
-   * the throwing arm's release travel.
-   *
-   * @param engine The trebuchet archetype.
-   * @param rate Arm angular rate at release, degrees per second.
-   * @returns The pouch origin and tangential velocity in model space.
-   */
-  export function launch(
-    engine: AutoMovieArchetype<Affordance, Dimension>,
-    rate: number,
-  ): ILaunch {
-    return launchTrebuchetArchetype(engine, rate);
   }
 
   /**
@@ -113,9 +78,6 @@ export namespace AutoMovieArchetypeTrebuchet {
 
   /** Optional scene id and dimension overrides for a counterweight trebuchet. */
   export type IParams = Omit<AutoMovieArchetypeSiegeEngine.IParams, "kind">;
-
-  /** Model-space pouch origin and tangential stone velocity at release. */
-  export type ILaunch = AutoMovieArchetypeSiegeEngine.ILaunch;
 
   /** Axis-aligned rest bounds of the trebuchet in model metres. */
   export interface IBounds {

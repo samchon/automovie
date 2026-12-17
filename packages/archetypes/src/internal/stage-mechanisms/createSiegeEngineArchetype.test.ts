@@ -9,7 +9,6 @@ import { siegeStructureControls } from "../test/archetypes/siegeStructureControl
 import { siegeStructureFloor } from "../test/archetypes/siegeStructureFloor";
 import { siegeStructureMass } from "../test/archetypes/siegeStructureMass";
 import { createSiegeEngineArchetype } from "./createSiegeEngineArchetype";
-import { launchSiegeEngineArchetype } from "./launchSiegeEngineArchetype";
 import { requireArchetypeFixture } from "../seeded-parameters/requireArchetypeFixture";
 import { assertArchetypeRefused } from "../test/archetypes/assertArchetypeRefused";
 
@@ -204,16 +203,9 @@ describe("createSiegeEngineArchetype fittings", (): void => {
     }
   });
 
-  test("launches from the cradle at release with the long arm's tip speed, and refuses pin and arm travel past their range", (): void => {
+  test("refuses pin and arm travel past their range", (): void => {
     for (const { kind, seed, label } of CASES) {
       const engine = requireArchetypeFixture(createSiegeEngineArchetype({ kind }, seed));
-      const release: number = engine.dimensions.release!;
-      // An arm turning 120 degrees per second through its release.
-      const shot = launchSiegeEngineArchetype(engine, 120);
-      const rate: number = ((120 * Math.PI) / 180) * figures(kind).long;
-      const turn: number = (release * Math.PI) / 180;
-      point(shot.velocity, { x: 0, y: rate * Math.cos(turn), z: -rate * Math.sin(turn) }, `${label} velocity`);
-      point(shot.origin, requireArchetypeFixture(engine.articulate({ arm: release })).affordance("pouch").frame.translation, `${label} origin`);
       assertArchetypeRefused(engine.articulate({ pin: 0.3 + 1e-6 }), {}, `${label} pin`);
       assertArchetypeRefused(engine.articulate({ arm: engine.dimensions.reach! + 1e-6 }), {}, `${label} arm`);
     }

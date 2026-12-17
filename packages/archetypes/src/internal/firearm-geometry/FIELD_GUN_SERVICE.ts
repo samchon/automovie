@@ -4,7 +4,7 @@ import type { IFieldGunService } from "./IFieldGunService";
 
 /**
  * The gun's service, read at the 1861 Ordnance Manual and Gibbon: the 6-pdr's
- * shot, 3.58 in and 6.1 lb (p. 34); its muzzle velocity at the 1.25 lb
+ * shot, 3.58 in (p. 34); its muzzle velocity at the 1.25 lb
  * service charge, 1439 ft/s, from the Washington Arsenal's ballistic pendulum
  * ("Initial Velocities of Cannon-Balls", p. 393); its recoil, "under some
  * circumstances the 6-pdr. gun will recoil but 1½ or 2 yards" (Gibbon, p.
@@ -16,7 +16,6 @@ import type { IFieldGunService } from "./IFieldGunService";
  */
 export const FIELD_GUN_SERVICE: Readonly<IFieldGunService> = {
   shot: 3.58 * AutoMovieArchetypeUnits.INCH,
-  shotMass: 6.1 * AutoMovieArchetypeUnits.POUND,
   velocity: 1439 * AutoMovieArchetypeUnits.FOOT,
   recoil: { least: 1.5 * FIELD_GUN_YARD, most: 2 * FIELD_GUN_YARD },
   lanyard: 12 * AutoMovieArchetypeUnits.FOOT,

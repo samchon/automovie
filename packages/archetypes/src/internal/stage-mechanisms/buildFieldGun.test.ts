@@ -11,7 +11,6 @@ import { buildFieldGun } from "./buildFieldGun";
 import { CANNON_UNITS } from "./CANNON_UNITS";
 import { archetypeExtent } from "../test/archetypes/archetypeExtent";
 import { createCannonArchetype } from "./createCannonArchetype";
-import { launchCannonArchetype } from "./launchCannonArchetype";
 import { requireArchetypeFixture } from "../seeded-parameters/requireArchetypeFixture";
 import { assertArchetypeRefused } from "../test/archetypes/assertArchetypeRefused";
 
@@ -108,9 +107,6 @@ describe("buildFieldGun", (): void => {
       const byElevation: Gun = requireArchetypeFixture(gun.articulate({ elevation: degrees }));
       if (!(Math.abs(requireArchetypeFixture(posed.travel("elevation")) - degrees) <= 1e-9 && Math.abs(requireArchetypeFixture(byElevation.travel("screw")) - screw) <= 1e-6))
         findings.push(`at ${degrees} the two inputs do not describe one coupling`);
-      const launch: AutoMovieArchetypeCannon.ILaunch = requireArchetypeFixture(launchCannonArchetype(gun, { screw }));
-      if (!(Math.abs(launch.direction.y - Math.sin((degrees * Math.PI) / 180)) <= 1e-9))
-        findings.push(`at ${degrees} the screw-driven launch has the wrong direction`);
       const sunk: number = requireArchetypeFixture(posed.travel("screwRise"));
       const turned: number = requireArchetypeFixture(posed.travel("screw"));
       if (!(Math.abs(sunk - sinking(degrees)) <= 1e-9))
@@ -126,6 +122,8 @@ describe("buildFieldGun", (): void => {
       if (!(Math.abs(posed.affordance("screw").frame.translation.y - (gun.affordance("screw").frame.translation.y - sinking(degrees))) <= 1e-9))
         findings.push(`at ${degrees} the handle does not ride the screw's head`);
       const rise: IAutoMovieVector3 = AutoMovieArchetypeFrame.axis(posed.affordance("muzzle").frame, "y");
+      if (!(Math.abs(rise.y - Math.sin((degrees * Math.PI) / 180)) <= 1e-9))
+        findings.push(`at ${degrees} the screw points the bore the wrong way`);
       if (!(rise.y > last)) findings.push(`at ${degrees} the muzzle does not rise with the screw`);
       last = rise.y;
       if (!AutoMovieCoreModelValidation.validateModel({ model: posed }).success)

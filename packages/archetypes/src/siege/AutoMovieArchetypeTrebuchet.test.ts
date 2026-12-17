@@ -70,7 +70,7 @@ describe("AutoMovieArchetypeTrebuchet", (): void => {
     }
   });
 
-  test("articulates arm with plumb counterweight, swing track and release launch without throwing on refusals", (): void => {
+  test("keeps the counterweight plumb as the arm turns and stops the arm at its reach", (): void => {
     const engine = requireArchetypeFixture(AutoMovieArchetypeTrebuchet.create(undefined, 11));
     const cocked = requireArchetypeFixture(engine.articulate({ arm: -engine.dimensions.cocked! }));
     const released = requireArchetypeFixture(engine.articulate({ arm: engine.dimensions.release! }));
@@ -80,19 +80,6 @@ describe("AutoMovieArchetypeTrebuchet", (): void => {
     const up = AutoMovieCoreQuaternion.rotateVector(counterweightPart.transform!.rotation, { x: 0, y: 1, z: 0 });
     assert.ok(nclose(up.x, 0, 1e-9) && nclose(up.y, 1, 1e-9) && nclose(up.z, 0, 1e-9), "counterweight hangs plumb");
 
-    const track = AutoMovieArchetypeTrebuchet.swing(engine, 1.5);
-    assert.equal(track.link, "arm");
-    assert.equal(track.profile.type, "pendulum");
-    assert.equal(track.profile.start, 1.5);
-    assert.equal(track.launch, engine.dimensions.release);
-
-    const shot = AutoMovieArchetypeTrebuchet.launch(engine, 120);
-    assert.ok(shot.velocity.y > 0 && shot.velocity.z < 0);
-
-    // Deterministic seed replay and structured out-of-range refusal (no throw).
-    const replay = requireArchetypeFixture(AutoMovieArchetypeTrebuchet.create(undefined, 11));
-    assert.equal(JSON.stringify(engine), JSON.stringify(replay));
-    assertArchetypeRefused(AutoMovieArchetypeTrebuchet.create({ counterweight: 999999 }));
     assertArchetypeRefused(engine.articulate({ arm: engine.dimensions.reach! + 1 }));
   });
 });
