@@ -61,7 +61,7 @@ export function prepareJointLimits<Instant extends string>(
         const asked: IAutoMovieMotionHumanLimits.IRange = joint[axis];
         const own: IAutoMovieMotionHumanLimits.IRange | undefined =
           body[bone]?.[axis];
-        const empty: boolean = asked.minimum > asked.maximum;
+        const empty: boolean = !(asked.minimum <= asked.maximum);
         if (
           !empty &&
           (own === undefined ||

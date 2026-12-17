@@ -150,6 +150,25 @@ describe("prepareKeepClear", async () => {
     );
   });
 
+  test("a gap that is negative or no number is refused", () => {
+    const context: IAutoMovieMotionHumanActionContext = motionActionContext(
+      bodies[0]!,
+      {},
+    );
+    for (const gap of [-0.01, NaN, Infinity])
+      assert.equal(
+        readMotionFinding(
+          prepareKeepClear(
+            context,
+            clock(context),
+            { ...under(2), gap },
+            "operands[3]",
+          ),
+        ).axis,
+        "operands[3].props.gap",
+      );
+  });
+
   test("a bar across the forehead is passed without a touch", () => {
     const body: IAutoMovieMotionHumanBody = bodies[0]!;
     const head: IAutoMovieVector3 = place(

@@ -12,6 +12,7 @@ import type { IMotionGroupMember } from "./IMotionGroupMember";
 export type IMotionGroupTerm =
   | IMotionGroupTerm.IPose
   | IMotionGroupTerm.IClear
+  | IMotionGroupTerm.IPoints
   | IMotionGroupTerm.IBound
   | IMotionGroupTerm.IPrefer;
 
@@ -111,6 +112,38 @@ export namespace IMotionGroupTerm {
 
     /** Both closest points; null for a shape that the solve does not move. */
     readonly points: readonly [IContactPoint | null, IContactPoint | null];
+  }
+
+  /**
+   * Weighted sums of link origins meet given places. One entry holds a link at a
+   * point, two hold it at an offset from another, and a mesh's Laplacian row
+   * holds it among its neighbours.
+   */
+  export interface IPoints extends IBase {
+    /** Discriminator. */
+    readonly type: "points";
+
+    /** Whether the sums must meet their targets or only should. */
+    readonly role: "constraint" | "cost";
+
+    /** Each squared error's weight, for a cost. */
+    readonly weight: number;
+
+    /** The sums. */
+    readonly rows: readonly IPointRow[];
+  }
+
+  /** One weighted sum of link origins and the place it meets. */
+  export interface IPointRow {
+    /** The weighted origins. */
+    readonly entries: readonly {
+      readonly member: number;
+      readonly link: string;
+      readonly weight: number;
+    }[];
+
+    /** The sum's target, metres along the world axes. */
+    readonly target: IAutoMovieVector3;
   }
 
   /** A closest point on a member's link. */

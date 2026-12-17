@@ -14,6 +14,7 @@ import { createMotionGroupLayout } from "./createMotionGroupLayout";
 import type { IMotionGroupLayout } from "./createMotionGroupLayout";
 import { hatchGroupClear } from "./hatchGroupClear";
 import { hatchGroupDifferences } from "./hatchGroupDifferences";
+import { hatchGroupPoints } from "./hatchGroupPoints";
 import { hatchGroupPose } from "./hatchGroupPose";
 import { prepareHumanSequentialConvexMinimise } from "./prepareHumanSequentialConvexMinimise";
 
@@ -92,6 +93,31 @@ export function solveMotionGroup(props: IProps): IMotionGroupSolution {
             unit: MOTION_CLEARANCE_COEFFICIENT,
             constraint: hatchGroupClear(term, step, layout),
           });
+        break;
+      case "points":
+        for (const step of within(layout, term)) {
+          const hatched: ReturnType<typeof hatchGroupPoints> = hatchGroupPoints(
+            term,
+            step,
+            layout,
+          );
+          if (term.role === "cost")
+            costs.push({
+              type: "squared",
+              weights: term.rows.flatMap((): number[] => [
+                term.weight,
+                term.weight,
+                term.weight,
+              ]),
+              ...hatched,
+            });
+          else
+            constraints.push({
+              path: term.path,
+              unit: 1,
+              constraint: { equality: true, ...hatched },
+            });
+        }
         break;
       case "prefer": {
         const rowsOf: RowsOf = hatchGroupDifferences(term, layout, seconds);

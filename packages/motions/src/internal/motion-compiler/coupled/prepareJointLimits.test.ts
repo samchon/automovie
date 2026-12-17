@@ -90,6 +90,16 @@ describe("prepareJointLimits", async () => {
       ]);
   });
 
+  test("a bound that is no number is refused", () => {
+    for (const flexion of [
+      { ...own.flexion, minimum: NaN },
+      { ...own.flexion, maximum: NaN },
+    ])
+      assert.deepEqual(refused(narrow({ ...own, flexion })), [
+        "operands[1].props.joints.leftLowerArm.flexion",
+      ]);
+  });
+
   test("an empty range and a reversed window are each reported", () => {
     assert.deepEqual(
       refused(

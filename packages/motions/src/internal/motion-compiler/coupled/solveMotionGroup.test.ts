@@ -135,6 +135,80 @@ describe("solveMotionGroup", () => {
     );
   });
 
+  test("keeps two bodies' tools an offset apart", () => {
+    const members: readonly IMotionGroupMember[] = [
+      arm({ x: -0.6, y: 0, z: 0 }),
+      arm({ x: 0.6, y: 0, z: 0 }),
+    ];
+    const bend: readonly number[] = [0, 0.5, 0.6, 0, 0.3, 0];
+    const apart: IAutoMovieVector3 = { x: -0.1, y: 0.05, z: 0.2 };
+    const { values, violations }: IMotionGroupSolution = solveMotionGroup({
+      members,
+      start: [[bend, bend]],
+      terms: [
+        {
+          type: "points",
+          role: "constraint",
+          path: "contact",
+          first: 0,
+          last: 0,
+          weight: 1,
+          rows: [
+            {
+              entries: [
+                { member: 0, link: "tool", weight: 1 },
+                { member: 1, link: "tool", weight: -1 },
+              ],
+              target: apart,
+            },
+          ],
+        },
+      ],
+    });
+    assert.deepEqual(violations, []);
+    const [left, right]: readonly IAutoMovieVector3[] = members.map(
+      (member: IMotionGroupMember, i: number): IAutoMovieVector3 =>
+        place(member, values[0]![i]!).position,
+    );
+    near(
+      AutoMovieCoreVector3.distance(
+        AutoMovieCoreVector3.subtract(left!, right!),
+        apart,
+      ),
+      0,
+      1e-3,
+    );
+  });
+
+  test("rests between two costs by their weights", () => {
+    const { values }: IMotionGroupSolution = solveMotionGroup({
+      members: [prop()],
+      start: [[[0.5, 1, 0]]],
+      terms: (
+        [
+          [10, 0],
+          [5, 0.3],
+        ] as const
+      ).map(
+        ([weight, x]): IMotionGroupTerm => ({
+          type: "points",
+          role: "cost",
+          path: "cost",
+          first: 0,
+          last: 0,
+          weight,
+          rows: [
+            {
+              entries: [{ member: 0, link: "tool", weight: 1 }],
+              target: { x, y: 1, z: 0 },
+            },
+          ],
+        }),
+      ),
+    });
+    near(values[0]![0]![0]!, 0.1, 1e-3);
+  });
+
   test("keeps a joint's bound against a preference beyond it", () => {
     const wrist: number = 0.2;
     const { values, violations }: IMotionGroupSolution = solveMotionGroup({

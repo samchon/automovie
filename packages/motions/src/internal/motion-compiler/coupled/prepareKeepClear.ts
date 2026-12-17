@@ -25,6 +25,7 @@ import { HUMAN_POSTURE_LIMBS } from "../../body-kinematics/HUMAN_POSTURE_LIMBS";
 import { prepareDisplayHumanPosture } from "../../body-kinematics/prepareDisplayHumanPosture";
 import { defaultsNumber } from "../../defaults/defaultsNumber";
 import { prepareReadHumanStanceObservation } from "../../foot-support/prepareReadHumanStanceObservation";
+import { admitHumanNumericRange } from "../../human-refusal-diagnostics/admitHumanNumericRange";
 import { readHumanValidation } from "../../human-refusal-diagnostics/readHumanValidation";
 import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
 import { withContactWarnings } from "../../partner-contact/withContactWarnings";
@@ -87,6 +88,25 @@ export function prepareKeepClear<Instant extends string>(
       },
       context.offset + from,
     );
+  for (const [field, metres] of [
+    ["gap", props.gap],
+    [
+      "obstacle.opening.height",
+      props.obstacle.type === "opening"
+        ? props.obstacle.opening.height
+        : undefined,
+    ],
+  ] as const) {
+    if (metres === undefined) continue;
+    const admitted: ReturnType<typeof admitHumanNumericRange> =
+      admitHumanNumericRange(`${path}.props.${field}`, metres, {
+        kind: "range",
+        minimum: 0,
+        maximum: Number.MAX_VALUE,
+        unit: "m",
+      });
+    if (!admitted.success) return admitted;
+  }
   const gap: IAutoMovieMotionHumanDefault.INumbered | undefined =
     props.gap === undefined
       ? defaultsNumber(context, {
