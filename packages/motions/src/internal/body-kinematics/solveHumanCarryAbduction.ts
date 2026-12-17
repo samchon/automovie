@@ -50,7 +50,7 @@ export function solveHumanCarryAbduction(
   flexion: number,
 ): number {
   // The trunk's bones, which a carrying forearm keeps clear of.
-  const trunk: readonly string[] = [
+  const trunk: readonly AutoMovieHumanoidBone[] = [
     "hips",
     "spine",
     "chest",
@@ -65,12 +65,15 @@ export function solveHumanCarryAbduction(
   const limbs: IAutoMovieMotionHumanPosture.LimbGoals = prepareOmitHumanLimbs([
     left ? "leftArm" : "rightArm",
   ])(posture.limbs);
-  const resolve: ReturnType<typeof prepareResolveHumanPosture> =
-    prepareResolveHumanPosture(body);
-  const posed: ReturnType<typeof preparePoseBones> = preparePoseBones(body);
   const forearm: AutoMovieHumanoidBone = left
     ? "leftLowerArm"
     : "rightLowerArm";
+  // The stance fixes the root. Neither leg nor the other arm enters a
+  // forearm-to-trunk distance, even as the search changes the shoulder.
+  const demand: AutoMovieHumanoidBone[] = [...trunk, forearm];
+  const resolve: ReturnType<typeof prepareResolveHumanPosture> =
+    prepareResolveHumanPosture(body, demand);
+  const posed: ReturnType<typeof preparePoseBones> = preparePoseBones(body, demand);
   const upperArm: AutoMovieHumanoidBone = left
     ? "leftUpperArm"
     : "rightUpperArm";
@@ -82,7 +85,11 @@ export function solveHumanCarryAbduction(
   const segments: readonly IAutoMovieMotionHumanColliders.ISegment[] =
     body.colliders.segments;
   const place: ReturnType<typeof prepareHumanColliderPlacementPlace<number>> =
-    prepareHumanColliderPlacementPlace(segments, (_, index): number => index);
+    prepareHumanColliderPlacementPlace(
+      segments,
+      (_, index): number => index,
+      (bone): boolean => demand.includes(bone),
+    );
   const pairs: {
     arm: number;
     other: number;
@@ -102,7 +109,7 @@ export function solveHumanCarryAbduction(
               other: IAutoMovieMotionHumanColliders.ISegment,
               j: number,
             ): (typeof pairs)[number][] =>
-              !trunk.includes(other.bone)
+              !trunk.some((bone) => bone === other.bone)
                 ? []
                 : arm.shapes.flatMap(
                     (a: IAutoMoviePhysicalShape): (typeof pairs)[number][] =>
