@@ -27,8 +27,9 @@ import { throwCases } from "./throwCases";
 import { throwVariationCases } from "./throwVariationCases";
 import { toolCases } from "./toolCases";
 import { variationCases } from "./variationCases";
+import { FamilyCaseKit } from "./FamilyCaseKit";
 import { checkMotionFeatureCase } from "./feature/checkMotionFeatureCase";
-import { listMotionFeatureCases } from "./feature/listMotionFeatureCases";
+import { listMotionFeatureFamilies } from "./feature/listMotionFeatureCases";
 
 /*
  * The captures one name stands for, or none for an unknown name: a sweep or a
@@ -219,7 +220,12 @@ export function prepareMotionCaptureCases(
 function* featureCases(
   only?: (name: string) => boolean,
 ): Iterable<IMotionCaptureCase> {
-  for (const feature of listMotionFeatureCases())
-    if (only === undefined || only(feature.name))
-      yield checkMotionFeatureCase(feature);
+  for (const { family, cases, failure } of listMotionFeatureFamilies()) {
+    const name: string = `${family}-cases-cannot-be-listed`;
+    if (failure !== undefined && (only === undefined || only(name)))
+      yield FamilyCaseKit.refused(name, failure);
+    for (const feature of cases)
+      if (only === undefined || only(feature.name))
+        yield checkMotionFeatureCase(feature);
+  }
 }

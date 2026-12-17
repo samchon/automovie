@@ -38,9 +38,33 @@ import { touchFeatures } from "./touchFeatures";
  * Every feature case, family by family. Each family states its cases in a file
  * of its own beside this one and adds one line here.
  *
- * @returns The cases, in report order.
+ * @returns The cases, in report order. A family that failed to state its cases
+ *   adds none; {@link listMotionFeatureFamilies} reports it.
  */
 export function listMotionFeatureCases(): readonly IMotionFeatureCase[] {
+  return listMotionFeatureFamilies().flatMap(({ cases }) => cases);
+}
+
+/** One family's cases, or why it could not state them. */
+export interface IMotionFeatureFamily {
+  /** The family's name. */
+  family: string;
+
+  /** Its cases; none when it failed. */
+  cases: readonly IMotionFeatureCase[];
+
+  /** What stopped it, such as a stock model that cannot be built. */
+  failure?: Error;
+}
+
+/**
+ * Every family with its cases. A family that cannot even state its cases, such
+ * as one whose stock model is broken, carries its failure and leaves the other
+ * families running; every consumer must report it.
+ *
+ * @returns The families, in report order.
+ */
+export function listMotionFeatureFamilies(): readonly IMotionFeatureFamily[] {
   return [
     ["aerial", aerialFeatures],
     ["bar", barFeatures],
@@ -76,32 +100,20 @@ export function listMotionFeatureCases(): readonly IMotionFeatureCase[] {
     ["custody", custodyFeatures],
     ["reach", reachFeatures],
     ["touch", touchFeatures],
-  ].flatMap(([family, list]) => listFamily(family as string, list as Family));
+  ].map(([family, list]) => listFamily(family as string, list as Family));
 }
 
 type Family = () => readonly IMotionFeatureCase[];
 
-/**
- * One family's cases. A family that cannot even state its cases, such as one
- * whose stock model is broken, becomes one failing case of its own, so the other
- * families still run.
- */
-function listFamily(
-  family: string,
-  list: Family,
-): readonly IMotionFeatureCase[] {
+/** One family's cases, or the failure that stopped it. */
+function listFamily(family: string, list: Family): IMotionFeatureFamily {
   try {
-    return list();
+    return { family, cases: list() };
   } catch (error) {
-    return [
-      {
-        name: `${family}-cases-cannot-be-listed`,
-        performers: [{ subject: "a", body: "m-average" }],
-        get composition(): never {
-          throw error;
-        },
-        promises: [{ type: "last", instants: [{ type: "film", bound: "end" }] }],
-      } as never,
-    ];
+    return {
+      family,
+      cases: [],
+      failure: error instanceof Error ? error : new Error(String(error)),
+    };
   }
 }

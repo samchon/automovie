@@ -4,7 +4,7 @@ import { describe, test } from "vitest";
 import type { IMotionCaptureCase } from "../../internal/IMotionCaptureCase";
 import type { IMotionFeatureCase } from "./IMotionFeatureCase";
 import { checkMotionFeatureCase } from "./checkMotionFeatureCase";
-import { listMotionFeatureCases } from "./listMotionFeatureCases";
+import { listMotionFeatureFamilies } from "./listMotionFeatureCases";
 
 /** This run's part of the list, as `<index>/<count>` from 0; all when absent. */
 const [shard, shards]: number[] = (process.env.MOTION_CASE_SHARD ?? "0/1")
@@ -12,7 +12,18 @@ const [shard, shards]: number[] = (process.env.MOTION_CASE_SHARD ?? "0/1")
   .map(Number);
 
 describe("motion feature cases", () => {
-  const features: readonly IMotionFeatureCase[] = listMotionFeatureCases();
+  const families = listMotionFeatureFamilies();
+  const features: readonly IMotionFeatureCase[] = families.flatMap(
+    ({ cases }) => cases,
+  );
+
+  // One test per family that could not state its cases, so it fails by its own
+  // name and its model's reason while the other families run.
+  for (const { family, failure } of families)
+    if (failure !== undefined)
+      test(`${family}-cases-cannot-be-listed`, () => {
+        throw failure;
+      });
 
   test("have names of their own", () => {
     const names: string[] = features.map(({ name }): string => name);
