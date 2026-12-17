@@ -18,4 +18,4 @@ A decision needs only the first counterexample. Stop a yes-or-no clearance read 
 
 Return signed separation with a witness point on each surface, so the caller can place a contact frame. Give a three-way verdict: a collision with its witness, a certified clearance, or an unresolved pair.
 
-Report clearance from GJK or EPA only when a support plane separates the pair. A degenerate simplex or an exhausted search proves nothing. Retry from another direction, then report the pair unresolved.
+Report clearance from GJK or EPA only when a support plane separates the pair. After a degenerate simplex or an exhausted search, retry from another direction, then report the pair unresolved.

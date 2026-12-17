@@ -14,7 +14,7 @@ Work from evidence and fix by cause.
 - Follow the [workflow](.agents/skills/development/workflow.md): research, develop, then test the whole scope.
 - Run focused unit tests locally. Use [CI](.agents/skills/development/testing/running.md#ci) for full suites, host scenarios and installed SDK checks.
 
-Compute each value once, at the first stage that has all its inputs, and only for a consumer that uses it. [Prepare motion in stages and sample it by time](packages/motions/.agents/skills/optimization/SKILL.md#prepare-by-input). Prefer closed forms. Simulate only a response that kinematic motion cannot show, and only over its interval.
+Compute each value once, at the first stage that has all its inputs, and only for a consumer that uses it. Adopt a proven open-source method before writing one, prefer closed forms and simulate last. [Optimization](.agents/skills/optimization/SKILL.md)
 
 Keep deliverables and the checkout clean.
 
@@ -61,6 +61,7 @@ You must read each applicable `SKILL.md` and only the pages it directs you to fo
 | [development](.agents/skills/development/SKILL.md) | Change code, JSDoc, tests or workflows |
 | [issue-campaign](.agents/skills/issue-campaign/SKILL.md) | Run a broad audit or repeated issue-to-PR rounds |
 | [multi-agent](.agents/skills/multi-agent/SKILL.md) | Start, brief or audit authorized subagents, or work as one |
+| [optimization](.agents/skills/optimization/SKILL.md) | Design or change a calculation, or reduce its cost |
 | [project](.agents/skills/project/SKILL.md) | Decide scope, package ownership or commands |
 | [prompting](.agents/skills/prompting/SKILL.md) | Write a document, issue or PR, or change `AGENTS.md` or a skill |
 | [pull-request](.agents/skills/pull-request/SKILL.md) | Push, open, update or merge an authorized PR |

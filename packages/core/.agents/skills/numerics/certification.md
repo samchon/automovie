@@ -30,7 +30,7 @@ Isolate distinct roots before refining them. Convert coefficients to exact integ
 V(a)-V(b).
 ```
 
-Seed narrow intervals from closed-form estimates and keep each only when the count certifies it. Split the widest uncertain interval next. When the split budget runs out, return an unknown result. Exhausted search is neither a root nor proof of its absence.
+Seed narrow intervals from closed-form estimates and keep each only when the count certifies it. Split the widest uncertain interval next. When the split budget runs out, return an unknown result.
 
 ## Claims
 

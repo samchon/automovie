@@ -18,8 +18,6 @@ Derive each expectation independently of the code under test, by hand, from a cl
 
 Choose cases on both sides of each decision that can fail. Use the smallest typed fixture that exposes it. Keep the assertion that catches each defect when reducing cost. Reserve host processes, GPU rendering and full simulations for E2E tests.
 
-For a [ported algorithm](../convention.md#algorithms), cover the cases in the upstream tests that its contract admits.
-
 Check [numeric boundaries](../convention.md#inputs) at the consumer, including refusals and conversion overflow.
 
 For a [reused buffer](../convention.md#design-and-implementation), repeat a call after a larger, a smaller and a refused one, and nest a call where a callback permits it. Require the results of calls run alone.

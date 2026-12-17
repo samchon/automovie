@@ -30,4 +30,4 @@ Articulate the original model. Serialized poses lose their controls. Drive each 
 
 <!-- @reference AGENTS.md in @automovie/archetypes. -->
 
-For missing geometry or controls, read `node_modules/@automovie/archetypes/AGENTS.md` in the resolved installation. Build a [coarse form](coarse-forms.md) in the production with the sites, mass and moving parts the installed action needs. For a missing action, use the motion skill.
+For missing geometry or controls, read `node_modules/@automovie/archetypes/AGENTS.md` in the resolved installation. Build a [coarse form](coarse-forms.md) in the production with the sites, mass and moving parts the installed action needs. Choose the model's calculations under the root `optimization` skill. For a missing action, use the motion skill.

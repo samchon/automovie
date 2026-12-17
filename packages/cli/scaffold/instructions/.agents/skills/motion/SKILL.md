@@ -60,4 +60,4 @@ Use the authored path for a known result. If a fall needs a physical response, c
 
 <!-- @reference Published @automovie/motions package guide and public exports. -->
 
-If a supported action fails on valid inputs, send the package owner the smallest failing passage and its findings. Only when no installed combination can express the beat, open `node_modules/@automovie/motions/AGENTS.md` in the production's resolved installation and follow its guidance for authoring an action.
+If a supported action fails on valid inputs, send the package owner the smallest failing passage and its findings. Only when no installed combination can express the beat, open `node_modules/@automovie/motions/AGENTS.md` in the production's resolved installation and follow its guidance for authoring an action. Choose the action's calculations under the root `optimization` skill.

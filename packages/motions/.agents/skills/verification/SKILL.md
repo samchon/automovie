@@ -19,12 +19,8 @@ Judge the result through the final consumer. A valid local solve can fail after 
 
 ## Measure the whole performance
 
-[Compare plans and count work](plans.md) at the actual caller before choosing a fix. Eliminate unnecessary work before tuning arithmetic.
+Measure under the root `optimization` skill. [Compare plans and count work](plans.md) at the actual caller before choosing a fix.
 
 Trace compilation and playback through every requested actor. Compare single-core preparation with the take budget.
 
 Measure the first read and sustained sampling separately. Time all visible actors against the frame time left after rendering and other consumers.
-
-Interleave cold and repeated comparisons at equal quality, load and tolerances. Report latency, variability, operation counts and memory for successes, refusals and timeouts separately.
-
-Limit each claim to the measured workload. A cheaper operation establishes only a local saving.

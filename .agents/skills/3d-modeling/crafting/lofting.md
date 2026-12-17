@@ -70,7 +70,7 @@ Sample edge rolls at intervals of at most one quarter of the roll width across n
 
 Fit named coefficients after registration under matched measurement conditions. Preserve independent dimensions. Hold out shapes, sections or views. Check for local regressions.
 
-Construct each value geometry gives in closed form, such as an inflection's tangent from its neighboring anchors. Leave the optimizer only the remaining freedoms.
+Before fitting, construct each value geometry gives in closed form, such as an inflection's tangent from its neighboring anchors.
 
 Fair measured sections at the intended feature scale before fitting conic arcs. Use the remaining arcs to locate outlines and inflection lines. Compare clay renders of the loft and source with matched cameras.
 

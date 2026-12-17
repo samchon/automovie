@@ -32,7 +32,7 @@ The scaffold owns the [screenplay routes](../../../packages/cli/scaffold/instruc
 
 Inspect the commissioned artifact and report unverified stages.
 
-Author and verify a production's performance kinematically, against the engine's supported constraints. Simulate only a response the scene needs that kinematic motion cannot show.
+Author and verify a production's performance kinematically, against the engine's supported constraints. Simulate only as the root `optimization` skill allows.
 
 ### Authorable capability
 

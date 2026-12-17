@@ -48,6 +48,7 @@ Start a full commission with the [production workflow](.agents/skills/production
 | [image](.agents/skills/image/SKILL.md) | Make appearance references, shot frames or set views |
 | [motion](.agents/skills/motion/SKILL.md) | Author or verify motion, staging, camera or channels |
 | [multi-agent](.agents/skills/multi-agent/SKILL.md) | Coordinate authorized subagents or resume one |
+| [optimization](.agents/skills/optimization/SKILL.md) | Write or change the production's own model, motion or other calculation |
 | [production](.agents/skills/production/SKILL.md) | Set scope, plan checks, manage media, assemble or hand off |
 | [prompting](.agents/skills/prompting/SKILL.md) | Write instructions or skills |
 | [review](.agents/skills/review/SKILL.md) | Review work or estimate quality |

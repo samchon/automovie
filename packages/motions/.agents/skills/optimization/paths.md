@@ -50,7 +50,7 @@ If the margin can drop by at most $D$ from an endpoint to any interior instant, 
 
 Split where a collider appears, disappears or changes shape. Check each new surface at its first instant, including a fixed terminal pose. An incoming sweep can only certify the shapes it followed.
 
-Subdivide uncertain spans down to a stated resolution. A failed bound calls for a tighter bound or a full check. Report any remaining uncertainty separately from a measured collision. Interior samples can disprove safety but cannot certify it.
+Subdivide uncertain spans down to a stated resolution. Report any remaining uncertainty separately from a measured collision.
 
 A certificate covers only the curve it bounded. Check again after joint projection, composition, retiming or resampling for export. Retiming a clear path can move it into a moving obstacle.
 
@@ -64,4 +64,4 @@ Resolve fixed holds once in their support frame. For a live goal moving relative
 
 For a triangular blend over two continuous parameters, prepare the triangulation once. Use neighboring triangles to accelerate lookup only if every starting triangle gives the same result as exhaustive search.
 
-Simulate only a response that kinematics cannot express. Integrate once over its active interval with all coupled participants. Specify how to interpolate recorded states and test rotating attachments between records. A seek must require no integration.
+Integrate a simulated response once with all coupled participants. Specify how to interpolate recorded states and test rotating attachments between records. A seek must require no integration.

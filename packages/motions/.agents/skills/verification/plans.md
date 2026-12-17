@@ -16,8 +16,6 @@ Vary the output frame rate and require identical preparation counts for the same
 
 Observe decisions without forcing lazy reads. Disable trace allocation outside measurement. Compare behavior with tracing on and off and measure its overhead separately.
 
-Require a measured consumer before adding an optimization. Include planning cost when comparing with direct execution. Keep a direct kernel where planning costs more than it saves.
-
 ## Measure retention
 
 Keep the playback readers alive after preparation and release the planner. Compare retained memory before and after releasing the readers under the same collection policy. Inspect which objects remain reachable. A small reader can retain every search candidate through a shared closure. Bind only the curve, clock and live inputs needed for playback.

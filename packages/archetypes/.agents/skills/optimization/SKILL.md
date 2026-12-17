@@ -5,6 +5,8 @@ description: Chooses the least work that determines a construction result.
 
 # Construction optimization
 
+Read the root `optimization` skill first.
+
 Use one construction law for editing and delivery. Start from the caller's question and stop at the earliest representation that answers it exactly.
 
 ## Select the work
