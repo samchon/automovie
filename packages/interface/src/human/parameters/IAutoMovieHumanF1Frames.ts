@@ -46,13 +46,7 @@ export namespace IAutoMovieHumanF1Frames {
   }
 
   /**
-   * The J argument of AutoMovieHumanF1Frames.segments. Every segment
-   * parent-first, in the reference pose, by its rule.
-   *
-   * @param J The joint table the rules read; absent, f1's own at the reference
-   *   pose.
-   * @param L The landmark table the rules read; absent, f1's own at the
-   *   reference pose.
+   * Joint centres in the same reference pose as the surface landmarks.
    */
   export interface IJointLandmarks {
     /** Reference joint `upperarm_r`. */
@@ -246,13 +240,7 @@ export namespace IAutoMovieHumanF1Frames {
   }
 
   /**
-   * The L argument of AutoMovieHumanF1Frames.segments. Every segment
-   * parent-first, in the reference pose, by its rule.
-   *
-   * @param J The joint table the rules read; absent, f1's own at the reference
-   *   pose.
-   * @param L The landmark table the rules read; absent, f1's own at the
-   *   reference pose.
+   * Surface landmarks in the same reference pose as the joint centres.
    */
   export interface ILandmarks {
     /**

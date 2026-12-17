@@ -11,6 +11,7 @@ import { HUMAN_F1_FRAMES_BREAST_DEPTH } from "../../kinematics/f1-frames/HUMAN_F
 import { humanF1FramesJoints } from "../../kinematics/f1-frames/humanF1FramesJoints";
 import { humanF1FramesSegments } from "../../kinematics/f1-frames/humanF1FramesSegments";
 import { humanF1FramesWorld } from "../../kinematics/f1-frames/humanF1FramesWorld";
+import type { IHumanSegmentFrameParams } from "../segment-frames/IHumanSegmentFrameParams";
 
 /**
  * f1's segment-frame tree in its reference pose: every segment's parent, its frame built from f1's own joint centres and landmarks
@@ -81,14 +82,14 @@ export namespace AutoMovieHumanF1Frames {
   /**
    * Every segment parent-first, in the reference pose, by its rule.
    *
-   * @param J The joint table the rules read; absent, f1's own at the reference pose.
-   * @param L The landmark table the rules read; absent, f1's own at the reference pose.
+   * Supply the joint centres, landmarks and tissue measurements together.
    */
   export function segments(
-    J: IAutoMovieHumanF1Frames.IJointLandmarks | undefined = undefined,
-    L?: IAutoMovieHumanF1Frames.ILandmarks,
+    J: IAutoMovieHumanF1Frames.IJointLandmarks,
+    L: IAutoMovieHumanF1Frames.ILandmarks,
+    params: IHumanSegmentFrameParams,
   ): IAutoMovieHumanF1Frames.ISegment[] {
-    return humanF1FramesSegments(J, L);
+    return humanF1FramesSegments(J, L, params);
   }
 
   /** The chain of reference rotations, parent-first: the stored chain, which the rules of `segments` return within rounding. */
