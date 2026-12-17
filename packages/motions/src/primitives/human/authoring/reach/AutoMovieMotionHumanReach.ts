@@ -1,5 +1,4 @@
 import type {
-  IAutoMovieMotionHumanPartEitherHand,
   IAutoMovieMotionHumanPartReachArm,
   IAutoMovieMotionHumanPartReachBoth,
   IAutoMovieMotionHumanPartReachFace,
@@ -7,10 +6,12 @@ import type {
   IAutoMovieMotionHumanPartReachOpenPalmReturn,
   IAutoMovieMotionHumanPartReachOverHead,
   IAutoMovieMotionHumanPartReachPoint,
-  IAutoMovieMotionHumanPartReachStrike,
   IAutoMovieMotionHumanPartReachThread,
+  IAutoMovieMotionHumanPartSided,
+  IAutoMovieMotionHumanPartStrike,
   IAutoMovieMotionHumanPhasesEffectorTravel,
   IAutoMovieMotionHumanReach,
+  IAutoMovieMotionHumanSideRule,
 } from "@automovie/interface";
 
 import { declareHumanReachMeet } from "../../../../internal/reach/declareHumanReachMeet";
@@ -180,20 +181,20 @@ export namespace AutoMovieMotionHumanReach {
   }
 
   /**
-   * Meet a goal at speed along `through`, follow through and return.
+   * Drive a point of the body through a target at speed, then return it.
    *
-   * @param props The limb, the goal, the contact speed, the direction through the
-   *   contact, the follow-through, the wind-up and the instants.
+   * @param props The striking point, its target, the speed and the instants.
    */
   export function strike<Instant extends string>(
-    props: IAutoMovieMotionHumanPartReachStrike<Instant>["props"],
-  ): IAutoMovieMotionHumanPartReachStrike<Instant> {
-    return { type: "reachStrike", props };
+    props: IAutoMovieMotionHumanPartStrike<Instant>["props"],
+  ): IAutoMovieMotionHumanPartStrike<Instant> {
+    return { type: "strike", props };
   }
 
   /**
-   * Move a leg through its stages, or rest a seated ankle on the other thigh with
-   * `ankleCross`. The other leg keeps its support.
+   * Move a leg through its stages. The other leg keeps its support.
+   *
+   * To rest an ankle on the other knee, give a goal on that thigh.
    *
    * @param props The leg, its stages, the knee's bend and the instants.
    */
@@ -206,17 +207,17 @@ export namespace AutoMovieMotionHumanReach {
   /**
    * Perform an operation with the hand that a goal strains less.
    *
-   * @param choice The goal the hands are compared on. Operations that share this
+   * @param by The goal the hands are compared on. Operations that share this
    *   object take the same hand.
    * @param left The operation when the left hand acts.
    * @param right The operation when the right hand acts.
    */
   export function side<Instant extends string>(
-    choice: IAutoMovieMotionHumanPartEitherHand<Instant>["choice"],
-    left: IAutoMovieMotionHumanPartEitherHand<Instant>["left"],
-    right: IAutoMovieMotionHumanPartEitherHand<Instant>["right"],
-  ): IAutoMovieMotionHumanPartEitherHand<Instant> {
-    return { type: "eitherHand", choice, left, right };
+    by: IAutoMovieMotionHumanSideRule.IStrain,
+    left: IAutoMovieMotionHumanPartSided<Instant>["left"],
+    right: IAutoMovieMotionHumanPartSided<Instant>["right"],
+  ): IAutoMovieMotionHumanPartSided<Instant> {
+    return { type: "sided", by, left, right };
   }
 
   /**

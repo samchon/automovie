@@ -1,6 +1,6 @@
 import type { IAutoMovieMotionHumanReach } from "../human/reach/IAutoMovieMotionHumanReach";
 
-/** Move one leg through its goals, or rest its ankle on the other thigh. */
+/** Move one leg through its goals. */
 export interface IAutoMovieMotionHumanPartReachLeg<
   Instant extends string = string,
 > {
@@ -8,7 +8,5 @@ export interface IAutoMovieMotionHumanPartReachLeg<
   readonly type: "reachLeg";
 
   /** The leg, its goals and the instants on the enclosing clock. */
-  readonly props:
-    | Omit<IAutoMovieMotionHumanReach.ILeg<Instant>, "phases">
-    | Omit<IAutoMovieMotionHumanReach.ILegAnkleCross<Instant>, "phases">;
+  readonly props: Omit<IAutoMovieMotionHumanReach.ILeg<Instant>, "phases">;
 }

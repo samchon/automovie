@@ -5,7 +5,6 @@ import type { AutoMovieHumanSide } from "../../../human/anatomy/AutoMovieHumanSi
 import type { AutoMovieGripKind } from "../../../model/AutoMovieGripKind";
 import type { IAutoMovieCurlChainUntilContact } from "../../../pose/IAutoMovieCurlChainUntilContact";
 import type { IAutoMovieMotionFrameTarget } from "../../frame/IAutoMovieMotionFrameTarget";
-import type { IAutoMovieMotionFrameTargetOffset } from "../../frame/IAutoMovieMotionFrameTargetOffset";
 import type {
   IAutoMovieMotionFrameTargetSite,
 } from "../../frame/IAutoMovieMotionFrameTargetSite";
@@ -23,9 +22,6 @@ import type {
 } from "./IAutoMovieMotionHumanHandDirectionSource";
 import type { IAutoMovieMotionHumanHandFastenButton } from "./IAutoMovieMotionHumanHandFastenButton";
 import type { IAutoMovieMotionHumanHandFastenZip } from "./IAutoMovieMotionHumanHandFastenZip";
-import type {
-  IAutoMovieMotionHumanHandPiano,
-} from "./IAutoMovieMotionHumanHandPiano";
 import type { IAutoMovieMotionHumanHandPinchBox } from "./IAutoMovieMotionHumanHandPinchBox";
 import type { IAutoMovieMotionHumanHandPinchWidth } from "./IAutoMovieMotionHumanHandPinchWidth";
 import type {
@@ -36,12 +32,6 @@ import type {
 } from "./IAutoMovieMotionHumanHandSavedExplicitDirection";
 import type { IAutoMovieMotionHumanHandSequenceContact } from "./IAutoMovieMotionHumanHandSequenceContact";
 import type { IAutoMovieMotionHumanHandSequencePose } from "./IAutoMovieMotionHumanHandSequencePose";
-import type {
-  IAutoMovieMotionHumanHandSites,
-} from "./IAutoMovieMotionHumanHandSites";
-import type {
-  IAutoMovieMotionHumanHandTyping,
-} from "./IAutoMovieMotionHumanHandTyping";
 import type { IAutoMovieMotionHumanHandVoiceFretted } from "./IAutoMovieMotionHumanHandVoiceFretted";
 import type { IAutoMovieMotionHumanHandVoiceKeys } from "./IAutoMovieMotionHumanHandVoiceKeys";
 import type { IAutoMovieMotionHumanHandVoiceStrings } from "./IAutoMovieMotionHumanHandVoiceStrings";
@@ -50,26 +40,6 @@ import type { IAutoMovieMotionHumanHandVoiceStrings } from "./IAutoMovieMotionHu
  * Hand shapes, contact goals and surface frames.
  */
 export namespace IAutoMovieMotionHumanHand {
-  /** Open-palm placement on the material of a named prop affordance. */
-  export interface IPalmSupport {
-    /** A prop and its declared flat surface, round handle or round bar. */
-    target: IAutoMovieMotionFrameTargetSite & { entity: string };
-
-    /** The unit outward normal the hand bears against, in world axes. */
-    normal: IAutoMovieVector3;
-  }
-
-  /** A named material face and its width for an aimed palm placement. */
-  export interface IPalmSupportFace {
-    /** A frame on the prop's material whose +Y is the outward normal. */
-    target:
-      | IAutoMovieMotionFrameTargetSite
-      | IAutoMovieMotionFrameTargetOffset<IAutoMovieMotionFrameTargetSite>;
-
-    /** The width of the contact across the direction of aim, in metres. */
-    width: number;
-  }
-
   /**
    * A named hand shape held over a window.
    *
@@ -192,16 +162,6 @@ export namespace IAutoMovieMotionHumanHand {
   }
 
   /**
-   * A hand's rotation asked from a named facing.
-   */
-  export interface IFacingProps {
-    /** The hand. */
-    side: AutoMovieHumanSide;
-    /** Where the fingers point and the palm turns. */
-    facing: IFacing;
-  }
-
-  /**
    * A digit tip pressed down by a travel while the arm holds its hover.
    *
    * @template Instant The instants the phases name.
@@ -314,80 +274,6 @@ export namespace IAutoMovieMotionHumanHand {
      * @exclusiveMinimum 0
      */
     travel: number;
-  }
-
-  /** One note of a piano passage. */
-  export interface INote {
-    /** The key's or string's contact frame. */
-    target: IAutoMovieMotionFrameTarget;
-    /** The second the note sounds, since the action's start. */
-    time: number;
-    /**
-     * The note's pitch on a piano keyboard, a MIDI note number (60 is middle C);
-     * its pitch class tells a black key (C#, D#, F#, G#, A#) from a white one.
-     * Required to finger a piano passage.
-     */
-    pitch?: number;
-  }
-
-  /**
-   * A sequence to finger: a piano passage for one hand, or text touch-typed on a
-   * computer keyboard with both.
-   *
-   * @template Instant The phases' instant names a keystroke is struck at.
-   */
-  export type IFingering<Instant extends string = string> =
-    | IAutoMovieMotionHumanHandPiano
-    | IAutoMovieMotionHumanHandTyping<Instant>
-    | IAutoMovieMotionHumanHandSites;
-
-  /** One press of a fingering on a site. */
-  export interface ISiteContact {
-    /**
-     * The pressed point's frame: its origin on the site's top, its +Y out of the
-     * site.
-     */
-    target: IAutoMovieMotionFrameTarget;
-    /** How far the site goes down, metres; the default `press.travel` when absent. */
-    travel?: number;
-    /** The digit that presses it; chosen when absent. */
-    digit?: DigitSurface;
-    /** The hand that presses it; the fingering's side when absent. */
-    side?: AutoMovieHumanSide;
-  }
-
-  /**
-   * One key struck while typing.
-   *
-   * @template Instant The phases' instant names a keystroke is struck at.
-   */
-  export interface IKeystroke<Instant extends string = string> {
-    /**
-     * The key: one lower-case character printed on a US QWERTY key (a letter, a
-     * digit or one of `` - = [ ] \ ; ' , . /`), or " " for the space bar.
-     */
-    key: string;
-    /** The instant the key is struck. */
-    time: Instant;
-  }
-
-  /** One note's or keystroke's assigned digit. */
-  export interface IAssignment {
-    /** The note's or keystroke's index in the sequence. */
-    note: number;
-    /**
-     * The hand that plays it: the given side for a piano passage, the key's hand
-     * for typing.
-     */
-    side: AutoMovieHumanSide;
-    /** The digit that plays it. */
-    digit: DigitSurface;
-    /**
-     * The key the digit rests on between strokes, its home-row key while typing
-     * (`a s d f`, `j k l ;`, the space bar for a thumb); none for a piano passage,
-     * whose hand has no fixed rest.
-     */
-    home?: string;
   }
 
   /**
@@ -610,24 +496,6 @@ export namespace IAutoMovieMotionHumanHand {
     shape?: Shape;
   }
 
-  /** Where a site is pressed and how far it gives. */
-  export interface IPressSite {
-    /** The site, world metres. */
-    point: IAutoMovieVector3;
-
-    /** The site's outward unit normal, world. */
-    normal: IAutoMovieVector3;
-
-    /** How far the site goes down, metres. */
-    travel: number;
-  }
-
-  /** A press on a site by one digit. */
-  export interface ISitePress extends IPressSite {
-    /** The pressing digit's surface. */
-    digit: DigitSurface;
-  }
-
   /** The hand a press rotation is for and what it faces. */
   export interface IPressFacing {
     /** The hand. */
@@ -641,51 +509,6 @@ export namespace IAutoMovieMotionHumanHand {
 
     /** The site's outward unit normal, world. */
     normal: IAutoMovieVector3;
-  }
-
-  /** The hand and the rotation it keeps while it presses. */
-  export interface IPressWrist {
-    /** The hand. */
-    side: AutoMovieHumanSide;
-
-    /** The hand's world rotation from its rest. */
-    rotation: IAutoMovieQuaternion;
-
-    /** The digit's height above a site between presses, metres. */
-    hover: number;
-  }
-
-  /** The hand that presses and the height its digits clear. */
-  export interface IPressShape {
-    /** The hand. */
-    side: AutoMovieHumanSide;
-
-    /** The height the other digits clear the pressed plane by, metres. */
-    hover: number;
-  }
-
-  /** A press and the wrist it is made from. */
-  export interface IShapedPress {
-    /** The pressing digit's surface. */
-    digit: DigitSurface;
-
-    /** The wrist as the arm achieves it. */
-    wrist: IWrist;
-
-    /** The pressed site, world metres. */
-    point: IAutoMovieVector3;
-
-    /** The site's outward unit normal, world. */
-    normal: IAutoMovieVector3;
-  }
-
-  /** The hand's digits while one of them presses. */
-  export interface IPressShaped {
-    /** Every digit's angles, clinical degrees by bone. */
-    joints: IAutoMovieMotionHumanPosture["joints"];
-
-    /** The goals that lift the digits no shape clears; empty when all clear. */
-    lifted: NonNullable<IAutoMovieMotionHumanPosture["digits"]>;
   }
 
   /** `type`'s inputs. */
@@ -724,24 +547,6 @@ export namespace IAutoMovieMotionHumanHand {
 
     /** The typing posture and its recorded keystrokes. */
     part: IAutoMovieMotionHumanPreparedPart;
-  }
-
-  /** `measureType`'s inputs. */
-  export interface IMeasureType {
-    /** The text. */
-    text: string;
-
-    /** Seconds of hesitation after one key, by its one-based index. */
-    pauseAfter?: IAutoMovieMotionHumanTypeText.IPause;
-  }
-
-  /** How long typing takes. */
-  export interface ITypeMeasure {
-    /** Each keystroke's second since the typing starts. */
-    times: readonly number[];
-
-    /** The whole typing, seconds. */
-    duration: number;
   }
 
   /**
