@@ -8,8 +8,7 @@ import type {
 } from "@automovie/interface";
 import { describe, test } from "vitest";
 
-import { declareEnvironmentLift } from "../internal/environment-declaration/declareEnvironmentLift";
-import type { AutoMovieArchetypeEnvironment } from "./AutoMovieArchetypeEnvironment";
+import { AutoMovieArchetypeEnvironment } from "./AutoMovieArchetypeEnvironment";
 import { requireArchetypeFixture } from "../internal/seeded-parameters/requireArchetypeFixture";
 
 /**
@@ -20,13 +19,13 @@ function lift(
   input: Partial<AutoMovieArchetypeEnvironment.ILiftProps> = {},
 ): IAutoMovieEnvironmentLift {
   return requireArchetypeFixture(
-    declareEnvironmentLift({
+    AutoMovieArchetypeEnvironment.lift({
       stops: { lobby: 0, roof: 8, deck: 4 },
       rest: { stop: "roof", doors: "open" },
       gap: 0.05,
       landingDepth: 1.5,
       ...input,
-    }),
+    })(),
   );
 }
 
