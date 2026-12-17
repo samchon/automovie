@@ -26,6 +26,8 @@ export type * from "./IAutoMovieIntentUntilShare";
 export type * from "./IAutoMovieMaskedContent";
 export type * from "./IAutoMovieMeasureSchedule";
 export type * from "./IAutoMovieMotion";
+export type * from "./IAutoMovieMotionAgenda";
+export type * from "./IAutoMovieMotionAgendaPlan";
 export type * from "./IAutoMovieMotionClipBridge";
 export type * from "./IAutoMovieMotionClock";
 export type * from "./IAutoMovieMotionClockInstant";
