@@ -61,6 +61,8 @@ For an existing detector or a non-browser host, pass an `IPhotoReader` in `reade
 
 To validate a plain or versioned document and inspect resolved defaults, install `@automovie/human` and call `AutoMovieRecoveryHumanPhoto.resolve(json, await import("@automovie/human"))` from the photo entry. The saved parameters include accepted portrait values but omit the list of estimated fields. Review `face` before saving.
 
+For a single portrait fitted with `fitPhotoFace`, call `await AutoMovieRecoveryHumanPhoto.portraitEvidence(value.author, fit)`. Save its `document` separately on the device. It records measured or assumed scale, projected and corrected fields and reasons for omissions. It excludes images, marks, pose and pixel scale. Pass the saved string in place of `fit` after reopening the Human record. A mismatch or an edit to the author record returns `null`. Keep the original observations if you need to fit another version.
+
 To estimate missing fields from survey data, pass a proposal with `baseline`, `measurement` and `prior` to `resolve`. Use the recovered `parameters.head` in that baseline to retain the portrait fit. Passing the original head discards the fit.
 
 Keep `value.author.identity` as the editable record. Save `value.estimate.identity` separately when a survey estimate exists. Call `AutoMovieHumanParameters.replay(authorIdentity, estimateIdentity)` to check the measurements and regenerate predictions. An edit to a survey measurement invalidates the old evidence. Saving the resolved `value.parameters` as the editable record would turn predicted measurements into author inputs.
@@ -70,6 +72,8 @@ Keep `value.author.identity` as the editable record. Save `value.estimate.identi
 Use `compareMarks(views, measures, observedStature)` with dimensions measured on the regenerated geometry. Keep the original stature or reference fixed when editing. A direct span reports projected minus observed pixels. For a clothing outline, set `evidence: "envelope"` and supply `edgeError` in pixels per edge. Only excess over that upper bound counts. Use `evidence: "unknown"` for an unconfirmed silhouette. Neither kind supplies a body measurement.
 
 A correct width can occur at the wrong height. For a waist span with a floor mark and a model waist height, `rowResidual` gives the projected row minus the marked row, positive downward. An absent height leaves this comparison unavailable.
+
+Compare the regenerated surface separately. Call `AutoMovieHumanBodyLaw.define` on the reopened parameters, then `AutoMovieHumanBodyLaw.surface` on the accepted definition. Pass the mesh to `AutoMovieRecoveryHumanPhoto.compareSurface(views, mesh, observedStature)`. It cuts the neutral geometry at each marked height above the floor. The material charts separate the torso from the arms. An ambiguous or missing torso section supplies no width. A matching parameter alone cannot verify the generated shape.
 
 For a held-out perspective view, call `AutoMovieRecoveryHumanPhoto.project(view, candidate)` with corrected pixels, camera calibration and a fixed pose. Use the same units for translation and posed 3D sites. Keep the observed visible sites fixed across candidates. The result gives unweighted pixel errors and optional silhouette overlap. Mark excluded pixels with 255 only on the observation. Empty point sets and empty foreground unions yield null scores.
 

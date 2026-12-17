@@ -11,6 +11,7 @@ import type { IPhotoFace } from "../runtime/structures/IPhotoFace";
 import type { IPhotoFaceFit } from "./IPhotoFaceFit";
 import type { PhotoFaceOmissionReason } from "./PhotoFaceOmissionReason";
 import { fitPhotoFace } from "./fitPhotoFace";
+import { AutoMovieRecoveryHumanPhoto as Photo } from "../AutoMovieRecoveryHumanPhoto";
 
 // The fixture's cheek chord is 14 cm, so an assumed 140 mm face width reads 10 mm per canonical centimetre.
 const PITCH: number = Math.cos(3 * Math.PI / 180);
@@ -101,7 +102,7 @@ test("the frontal tolerance and lip contact are inclusive bounds and refused fie
   assert.equal(reasons(corner)["face.mouth.width"], "lips");
 });
 
-test("learned corrections run once and only for a frontal portrait with closed lips", () => {
+test("learned corrections run once and only for a frontal portrait with closed lips", async () => {
   let reads: number = 0;
   const weights: number[][] = FACE_AXES.map(() => FACE_INPUTS.map(() => 0));
   const model: IFaceModel = {
@@ -121,6 +122,10 @@ test("learned corrections run once and only for a frontal portrait with closed l
   near(fit.head.face.nose.height, 61 / 0.75);
   assert.deepEqual(fit.estimates.filter((entry) => entry.learned).map((entry) => entry.field),
     ["face.eyePair.left.palpebralFissureLength", "face.nose.height"]);
+  const record = await Photo.portraitEvidence(author(fit), fit);
+  assert.ok(record);
+  assert.deepEqual(record.fields.filter(({ source }) => source === "corrected").map(({ field }) => field),
+    ["face.eyePair.left.palpebralFissureLength", "face.nose.height"]);
 
   const refusals: [IPhotoFace, PhotoFaceOmissionReason][] = [
     [createPhotoFace({ lipGap: 0.5 }), "lips"], [createPhotoFace({ yaw: 8 }), "view"],
@@ -131,6 +136,29 @@ test("learned corrections run once and only for a frontal portrait with closed l
     assert.equal(reasons(refused)["face.nose.height"], reason);
   }
   assert.equal(reads, 1);
+});
+
+function author(fit: IPhotoFaceFit): Photo.IAdmission {
+  const parameters = { head: fit.head, body: { anatomy: {} } };
+  return { parameters, identity: JSON.stringify({ parameters }) };
+}
+
+test("a local portrait record preserves scale and omissions and expires on edit", async () => {
+  for (const scale of [undefined, 1 / 3, 10]) {
+    const fit = fitPhotoFace(baseline(), createPhotoFace(), scale);
+    const original = author(fit);
+    const record = await Photo.portraitEvidence(original, fit);
+    assert.ok(record);
+    assert.equal(record.scale, scale === undefined ? "assumed" : "measured");
+    assert.ok(record.fields.some(({ field, source }) =>
+      field === "face.mouth.upperVermilionHeight" && source === "depth"));
+    assert.doesNotMatch(record.document, /mmPerPixel|lipGap|pose|marks|points|value|head\.faceWidth/);
+    assert.deepEqual(await Photo.portraitEvidence(original, record.document), record);
+    const edited = author({ ...fit, head: { ...fit.head, mandibularWidth: fit.head.mandibularWidth + 1 } });
+    assert.equal(await Photo.portraitEvidence(edited, record.document), null);
+    assert.equal(await Photo.portraitEvidence(edited, fit), null);
+    assert.equal(await Photo.portraitEvidence(original, record.document.replace("depth", "scale")), null);
+  }
 });
 
 test("unusable scales, missing landmarks and out-of-range chords keep the baseline without clipping", () => {

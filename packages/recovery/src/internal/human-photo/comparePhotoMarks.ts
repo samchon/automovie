@@ -8,6 +8,7 @@ import type {
 
 import type { IPhotoComparison } from "../../photo/IPhotoComparison";
 import type { IPhotoMarks } from "../../photo/IPhotoMarks";
+import type { Span } from "../../photo/Span";
 import type { IRecoveryHumanPhotoPreparedView } from "./IRecoveryHumanPhotoPreparedView";
 import { isRecoveryHumanPhotoRepresentable } from "./isRecoveryHumanPhotoRepresentable";
 import { photoView } from "./photoView";
@@ -19,6 +20,7 @@ export function comparePhotoMarks(
   views: readonly IPhotoMarks[],
   measures: Pick<IAutoMovieHumanBodyAnatomy, AutoMovieRecoveryHumanPhotoField>,
   observedStature?: number,
+  section?: (height: number, view: IPhotoMarks["type"], span: Span) => number | undefined,
 ): IAutoMovieResult<IPhotoComparison[], IAutoMovieRecoveryError.IAdmission, null> {
   const errors: IAutoMovieRecoveryError.IAdmission[] = [];
   const rows: IPhotoComparison[] = [];
@@ -65,7 +67,16 @@ export function comparePhotoMarks(
     for (const mark of photo.marks) {
       // A span cannot measure the scale that it establishes.
       if (mark === span && !input.reference) continue;
-      const value: number | undefined = measures[mark.field];
+      let value: number | undefined = measures[mark.field];
+      if (section && input.floor && input.widths.some((width) => width.field === mark.field)) {
+        const row = views[view]!.marks.spans[mark.field as Span]!.y!;
+        const height: number = (input.floor.y - row) * mmPerPixel;
+        if (!Number.isFinite(height)) {
+          errors.push(refuseRecoveryHumanPhotoOverflow(mark.path, height));
+          continue;
+        }
+        value = section(height, input.type, mark.field as Span);
+      }
       if (value === undefined) continue;
       const ratio: number = value / length;
       const projected: number = value / mmPerPixel;

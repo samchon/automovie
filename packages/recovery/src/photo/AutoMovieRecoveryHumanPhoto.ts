@@ -1,5 +1,6 @@
 import type {
   AutoMovieHumanSex,
+  IAutoMovieConstructionRealization,
   AutoMovieVector2Tuple,
   AutoMovieVector3Tuple,
   IAutoMovieHumanAppearance,
@@ -16,6 +17,11 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
+import type { IPhotoMarks } from "./IPhotoMarks";
+import type { IPhotoComparison } from "./IPhotoComparison";
+import type { IPhotoFaceFit, PhotoFaceOmissionReason } from "./fit";
+import { photoPortraitEvidence } from "../internal/human-photo/photoPortraitEvidence";
+import { comparePhotoSurface } from "../internal/human-photo/comparePhotoSurface";
 import { assemblePhotoParameters } from "../internal/human-photo/assemblePhotoParameters";
 import { projectHumanPhoto } from "../internal/human-photo/projectHumanPhoto";
 import { resolvePhotoParameters } from "../internal/human-photo/resolvePhotoParameters";
@@ -23,6 +29,50 @@ import { measureRecoveryHumanPhoto } from "../internal/human-photo/measureRecove
 
 /** Editable human body measures read from front and side photos. */
 export namespace AutoMovieRecoveryHumanPhoto {
+  /** Local portrait provenance bound to one admitted author document. */
+  export interface IPortraitEvidence {
+    /** Measured scale, assumed baseline width or no usable scale. */
+    scale: "measured" | "assumed" | null;
+    /** Head-relative fields and their projection, correction or omission. */
+    fields: { field: string; source: "projection" | "corrected" | PhotoFaceOmissionReason }[];
+    /** Save separately from the Human document. Contains no images or marks. */
+    document: string;
+  }
+
+  /**
+   * Record one portrait fit or reopen its separate local document against
+   * the admitted author identity. Any author edit invalidates the record.
+   * Returns null for a stale or malformed document. The checksum detects
+   * mismatches and does not authenticate the author.
+   */
+  export function portraitEvidence(
+    author: IAdmission,
+    input: IPhotoFaceFit | string,
+  ): Promise<IPortraitEvidence | null> {
+    return photoPortraitEvidence(author, input);
+  }
+
+  /**
+   * Cut an upright Human mesh at each confirmed photo row. Use the same pose
+   * and unobstructed silhouette in both views. The lowest referenced vertex
+   * sets the floor. Front spans follow Z, side spans follow X and Y points up.
+   *
+   * Supply indexed triangles in metres and the original stature in millimetres
+   * when known. A reference takes precedence. Without either, use the mesh's
+   * own height for a relative comparison. Rows without a floor, scale or
+   * crossing are omitted. Endpoint shifts hold the selected section fixed.
+   * Supply Human material charts to separate torso calipers from the arms.
+   * Without charts, a torso row requires one unambiguous closed outline.
+   */
+  export function compareSurface(
+    views: readonly IPhotoMarks[],
+    mesh: Pick<IAutoMovieConstructionRealization.IMesh, "positions" | "indices"> &
+      Partial<Pick<IAutoMovieConstructionRealization.IMesh, "coordinates" | "owners">>,
+    observedStature?: number,
+  ): IAutoMovieResult<IPhotoComparison[], IAutoMovieRecoveryError.IAdmission, null> {
+    return comparePhotoSurface(views, mesh, observedStature);
+  }
+
   /** A confirmed visible anatomical correspondence in corrected pixel centres. */
   export interface IVisibleSite {
     pixel: Readonly<AutoMovieVector2Tuple>;
