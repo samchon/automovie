@@ -127,3 +127,102 @@ it("requires world-space positions after all garment deformation", () => {
   assert.ok(!result.success);
   assert.ok(result.errors.some((error) => error.kind === "binding" && error.value === "coat"));
 });
+
+it("pins the outfit identity and samples each layer only for matching requests", () => {
+  let reads: number = 0;
+  const coat: IAutoMovieGarmentLayer = layer("coat");
+  const source = AutoMovieExport.garmentSource(request, [{
+    ...coat,
+    history: {
+      ...coat.history,
+      sample(t: number): IAutoMovieGarmentHistory.IFrame | null {
+        ++reads;
+        return coat.history.sample(t);
+      },
+    },
+  }], 0.5);
+  const wrapper: typeof source = {
+    acquire(input, reject) { return source.acquire(input, reject); },
+  };
+  for (const input of [
+    { ...request, revision: "next" },
+    { ...request, model: "unrelated" },
+    { ...request, type: "scene" as const, scene: "set" },
+  ]) {
+    const result = AutoMovieExport.admit({ source: wrapper, request: input });
+    assert.ok(!result.success);
+    assert.deepEqual(result.errors.map((error) => error.kind), [
+      input.revision === request.revision ? "binding" : "revision",
+    ]);
+  }
+  assert.equal(reads, 0);
+  const invalid = AutoMovieExport.admit({
+    source, request: { ...request, limits: { ...request.limits, captureBytes: 1 } },
+  });
+  assert.ok(!invalid.success);
+  assert.deepEqual(invalid.errors.map((error) => error.kind), ["capacity"]);
+  const result = AutoMovieExport.admit({ source, request });
+  assert.ok(result.success);
+  result.value.dispose();
+  assert.equal(reads, 2);
+});
+
+it("rejects conflicting finishes and reports each layer's exact losses", async () => {
+  const coat: IAutoMovieGarmentLayer = layer("outer");
+  const shirt: IAutoMovieGarmentLayer = layer("inner");
+  const bad = AutoMovieExport.garment(request, [coat, {
+    ...shirt, finish: { ...shirt.finish, roughness: 0.5 },
+  }], 1);
+  assert.ok(!bad.success);
+  assert.ok(bad.errors.some((error) => error.kind === "identity" && error.value === "cloth"));
+  const result = AutoMovieExport.garment(request, [coat, shirt], 1);
+  if (!result.success) assert.fail(JSON.stringify(result.errors));
+  const prepared = await result.value.prepare();
+  if (!prepared.success) assert.fail(JSON.stringify(prepared.errors));
+  const delivery = prepared.value.write();
+  if (!delivery.success) assert.fail(JSON.stringify(delivery.errors));
+  const document: Document = await new WebIO().readBinary(delivery.value.files[0]!.bytes);
+  assert.equal(document.getRoot().listMaterials().length, 1);
+  const nodes = document.getRoot().listNodes().filter((node) => node.getMesh());
+  assert.equal(nodes.length, 2);
+  for (const node of nodes) {
+    const part: Primitive = node.getMesh()!.listPrimitives()[0]!;
+    assert.equal(part.getMaterial(), document.getRoot().listMaterials()[0]);
+    assert.deepEqual(part.getAttribute("NORMAL")!.getElement(3, [0, 0, 0]), [0, 0, 1]);
+  }
+  const losses = delivery.value.report.outcomes.filter((entry) => entry.status === "unsupported");
+  assert.equal(losses.length, 4);
+  for (const subject of ["inner", "outer"])
+    for (const feature of ["animation", "physics"]) {
+      const loss = losses.find((entry) => entry.feature === feature && entry.source[1] === subject);
+      assert.deepEqual(loss?.source, [
+        "garment", subject, "item", "coat", "cut", "m", "support", "wearer", "time", "1", feature,
+      ]);
+    }
+});
+
+it("requires material loss permission for relief on a sampled layer", async () => {
+  const coat: IAutoMovieGarmentLayer = layer("outer");
+  const frame: IAutoMovieGarmentHistory.IFrame | null = coat.history.sample(0);
+  assert.ok(frame);
+  frame.surface.mesh.reliefWeights = [1, 2, 1, 1, 2, 1];
+  const source = AutoMovieExport.garmentSource(request, [{
+    ...coat, history: { ...coat.history, sample: () => frame },
+  }], 0);
+  for (const permit of [false, true]) {
+    const result = AutoMovieExport.admit({ source, request: permit ? {
+      ...request, allow: [...request.allow, { feature: "material", loss: "unsupported", source: null }],
+    } : request });
+    if (!result.success) assert.fail(JSON.stringify(result.errors));
+    const prepared = await result.value.prepare();
+    assert.equal(prepared.success, permit);
+    if (!prepared.success) {
+      assert.ok(prepared.errors.some((error) => error.kind === "loss" && error.value === "material"));
+      continue;
+    }
+    const delivery = prepared.value.write();
+    if (!delivery.success) assert.fail(JSON.stringify(delivery.errors));
+    assert.ok(delivery.value.report.outcomes.some((entry) =>
+      entry.feature === "material" && entry.status === "unsupported" && entry.source.at(-1) === "reliefWeights"));
+  }
+});

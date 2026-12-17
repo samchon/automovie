@@ -9,7 +9,11 @@ export interface IAutoMovieGarmentHistory {
   readonly material: string;
   readonly start: number;
   readonly end: number;
-  /** Seconds on the displayed pose clock. Outside the accepted prefix returns null. */
+  /**
+   * Seconds on the displayed pose clock. Outside the accepted prefix returns null.
+   * Borrow the returned draw arrays until the next sample. Copy them to
+   * retain a snapshot independently of the history.
+   */
   readonly sample: (t: number) => IAutoMovieGarmentHistory.IFrame | null;
 }
 

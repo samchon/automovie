@@ -15,8 +15,14 @@ export interface IAutoMovieExportSource {
    *
    * Finish any exclusive copies within the request's capture budget before
    * returning. Never bind a live editor buffer or reuse another lease.
+   * On refusal, report any located findings synchronously before returning
+   * null. Otherwise the caller reports the revision as unavailable.
+   * Wrappers must forward the rejection callback to the underlying source.
    */
-  acquire(request: IAutoMovieExportRequest): IAutoMovieExportSource.IGeneration | null;
+  acquire(
+    request: IAutoMovieExportRequest,
+    reject?: (error: IAutoMovieExportError) => void,
+  ): IAutoMovieExportSource.IGeneration | null;
 }
 
 export namespace IAutoMovieExportSource {

@@ -3,10 +3,11 @@ import { AutoMovieExport } from "@automovie/exchange";
 
 import { exportExpression } from "./exportExpression";
 import * as tile from "./exportSubject";
+import * as garment from "./garmentModule";
 
 /** Serialize the entire small file set so the orchestrator compares every byte. */
-export async function writeExportSubject(format: "glb" | "gltf", subject: "tile" | "expression"): Promise<string> {
-  const { exportRequest, exportSource } = subject === "tile" ? tile : exportExpression;
+export async function writeExportSubject(format: "glb" | "gltf", subject: "tile" | "expression" | "garment"): Promise<string> {
+  const { exportRequest, exportSource } = subject === "tile" ? tile : subject === "garment" ? garment : exportExpression;
   const admitted: ReturnType<typeof AutoMovieExport.admit> = AutoMovieExport.admit({
     request: { ...exportRequest, target: { ...exportRequest.target, format } }, source: exportSource,
   });

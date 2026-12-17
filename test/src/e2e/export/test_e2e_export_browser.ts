@@ -39,6 +39,10 @@ export async function test_e2e_export_browser(): Promise<void> {
       entryPoints: [path.join(__dirname, "expressionModule.ts")],
       platform: "node", format: "esm", bundle: true, write: false,
     })).outputFiles[0]!.contents;
+    const garment: Uint8Array = (await build({
+      entryPoints: [path.join(__dirname, "garmentModule.ts")],
+      platform: "node", format: "esm", bundle: true, write: false,
+    })).outputFiles[0]!.contents;
     const coat = createExportCoat();
     const walker = createExportWalker();
     for (const format of ["glb", "gltf"] as const) {
@@ -59,8 +63,8 @@ export async function test_e2e_export_browser(): Promise<void> {
       });
       await page.goto(origin);
       await page.addScriptTag({ content: writer });
-      await compareExportHosts(page, format, null);
-      const edited: readonly IReceived[] = await compareExportHosts(page, format, expression);
+      await compareExportHosts(page, format, "tile");
+      const edited: readonly IReceived[] = await compareExportHosts(page, format, "expression", expression);
       await page.addScriptTag({ content });
       const pixels: number[][] = await page.evaluate<number[][]>(`Reader.readExportCard("moved/scene.${format}")`);
       // WebGL reads the bottom row first. The lower-left blue and upper-right
@@ -79,6 +83,8 @@ export async function test_e2e_export_browser(): Promise<void> {
       assert.deepEqual(pixels[2], pixels[3]);
       files = damageExportFiles(card, "tangent");
       await assert.rejects(page.evaluate(`Reader.readExportCard("moved/scene.${format}")`), /lost its signed V axis/u);
+      files = await compareExportHosts(page, format, "garment", garment);
+      assert.deepEqual(await page.evaluate(`Reader.readExportGarment("moved/scene.${format}")`), [0.5, 0.75]);
       files = edited;
       const times: number[] = [0.75, 0.125, 0.5, 0, 0.75, 1];
       const poses: number[][] = await page.evaluate<number[][]>(
@@ -174,14 +180,18 @@ function skinError(source: number[], imported: number[]): number {
 }
 
 /** Compare a browser SDK, a Node SDK and the production command on one input. */
-async function compareExportHosts(page: Page, format: "glb" | "gltf", expression: Uint8Array | null): Promise<IReceived[]> {
-  const subject: "tile" | "expression" = expression ? "expression" : "tile";
+async function compareExportHosts(
+  page: Page,
+  format: "glb" | "gltf",
+  subject: "tile" | "expression" | "garment",
+  bundle?: Uint8Array,
+): Promise<IReceived[]> {
   const output: string = await writeExportSubject(format, subject);
   const node: { files: [string, number[]][]; report: unknown } = JSON.parse(output);
   const root: string = await mkdtemp(path.join(tmpdir(), "automovie-parity-"));
   try {
-    const entry: string = subject === "tile" ? "exportSubject.ts" : "expression.mjs";
-    if (expression) await writeFile(path.join(root, entry), expression, { flag: "wx" });
+    const entry: string = subject === "tile" ? "exportSubject.ts" : `${subject}.mjs`;
+    if (bundle) await writeFile(path.join(root, entry), bundle, { flag: "wx" });
     else {
       for (const module of ["exportSubject.ts", "exportRequest.ts", "exportSource.ts"])
         await copyFile(path.join(__dirname, module), path.join(root, module));

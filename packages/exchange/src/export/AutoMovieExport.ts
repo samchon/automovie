@@ -15,10 +15,23 @@ import type {
 
 import { admitExport } from "../internal/delivery/admission/admitExport";
 import { garmentExport } from "../internal/delivery/admission/garmentExport";
+import { garmentSource as bindGarmentSource } from "../internal/delivery/admission/garmentSource";
 import { captureEditedShape } from "../internal/delivery/shape/captureEditedShape";
 
 /** Portable delivery of admitted models and staged performances. */
 export namespace AutoMovieExport {
+  /**
+   * Bind an outfit to a production module's model and revision. Acquisition
+   * samples the layers at the chosen second for each independent delivery.
+   */
+  export function garmentSource(
+    request: Pick<IAutoMovieExportModel, "model" | "revision">,
+    layers: readonly IAutoMovieGarmentLayer[],
+    t: number,
+  ): IAutoMovieExportSource {
+    return bindGarmentSource(request, layers, t);
+  }
+
   /**
    * Export the visible layers at one production second as a world-space model.
    * Use rest evaluation and explicitly permit unsupported physics and animation.

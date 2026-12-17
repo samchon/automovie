@@ -31,7 +31,10 @@ export function admitExport(
   const policy: IExportPolicy = prepareExportPolicy(request, errors);
   const empty: IAutoMovieExportReport = { request, capture: null, resources: [], outcomes: [] };
   if (errors.length > 0) return { success: false, value: empty, errors };
-  const generation: IAutoMovieExportSource.IGeneration | null = props.source.acquire(structuredClone(request));
+  const generation: IAutoMovieExportSource.IGeneration | null = props.source.acquire(
+    structuredClone(request),
+    (error: IAutoMovieExportError): void => { errors.push(error); },
+  );
   if (generation === null)
     return {
       success: false,

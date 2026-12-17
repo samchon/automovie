@@ -47,6 +47,9 @@ Usage:
 Commands:
   export          Install @automovie/exchange in the production. Export a typed
                   exportRequest and exportSource from the selected module.
+                  For fitted layers without the wearer, use exportSource =
+                  AutoMovieExport.garmentSource(exportRequest, layers, t).
+                  --strict rejects this static snapshot.
                   Supply resolveExportResource for external image bytes.
                   Set the subject, evaluation, loss policy and limits in
                   exportRequest. --strict removes all loss grants. The byte
