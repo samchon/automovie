@@ -43,7 +43,7 @@ const ROLES: Readonly<Record<string, readonly string[]>> = {
 type Result = ReturnType<typeof AutoMovieArchetypeEnvironment.create>;
 
 function attempt(
-  use: IAutoMovieEnvironmentModule<never>,
+  use: IAutoMovieEnvironmentModule,
   seed: number = 3,
 ): Result {
   return AutoMovieArchetypeEnvironment.create({
@@ -54,7 +54,7 @@ function attempt(
 }
 
 function build(
-  use: IAutoMovieEnvironmentModule<never>,
+  use: IAutoMovieEnvironmentModule,
   seed: number = 3,
 ): IAutoMovieEnvironment {
   const result = attempt(use, seed);
