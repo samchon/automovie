@@ -5,22 +5,18 @@ import type {
   IAutoMovieCompiledModel,
   IAutoMovieModelPart,
   IAutoMovieResult,
-  IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { solve3 } from "../../physical-joint-targets/solve3";
-import { preparePoint } from "../../rigid-transforms/rigidTransform/preparePoint";
-import { multiply } from "../../rotation/quaternion/multiply";
 import { cross } from "../../vectors/vector3/cross";
 import { dot } from "../../vectors/vector3/dot";
 import { scale } from "../../vectors/vector3/scale";
 import { subtract } from "../../vectors/vector3/subtract";
 import type { IModelBody } from "../IModelBody";
-import { MODEL_ORIGIN } from "../MODEL_ORIGIN";
 import { createModelError } from "../createModelError";
-import { createModelPrimitive } from "../shapes/createModelPrimitive";
 import { combineModelBodies } from "./combineModelBodies";
+import { readModelBodies } from "./readModelBodies";
 
 /**
  * Break a compiled model at rest into its declared fragments and what is left.
@@ -271,9 +267,7 @@ function pieceModel(
   const parts: IAutoMovieModelPart[] = model.parts.filter(
     (part: IAutoMovieModelPart): boolean => keeps(part.id),
   );
-  const bodies: IModelBody[] = parts.flatMap(
-    (part: IAutoMovieModelPart): IModelBody[] => bodyOf(model, part),
-  );
+  const bodies: IModelBody[] = readModelBodies(model, parts);
   let mass: number = 0;
   for (const body of bodies) mass += body.mass;
   const { fracture: _, ...contact }: IAutoMovieBodyContact = model.contact!;
@@ -312,41 +306,6 @@ function pieceModel(
         ),
     ),
   };
-}
-
-/** A part's mass in the model, or none for a weightless one. */
-function bodyOf(
-  model: IAutoMovieCompiledModel,
-  part: IAutoMovieModelPart,
-): IModelBody[] {
-  const mass: number = model.masses[part.id] ?? 0;
-  if (mass === 0) return [];
-  const cell: IAutoMovieCompiledModel.ICell | undefined = model.cells.get(
-    part.id,
-  );
-  // A drawn part without a cell weighs nothing, so this is a primitive.
-  const solid =
-    cell ??
-    createModelPrimitive(
-      (
-        part.geometry as unknown as {
-          shape: Parameters<typeof createModelPrimitive>[0];
-        }
-      ).shape,
-    );
-  const frame: IAutoMovieRigidTransform = {
-    position: part.transform?.translation ?? MODEL_ORIGIN.position,
-    rotation: part.transform?.rotation ?? MODEL_ORIGIN.rotation,
-  };
-  return [
-    {
-      id: part.id,
-      mass,
-      centerOfMass: preparePoint(frame)(solid.centroid),
-      inertia: scale(solid.unit, mass),
-      inertiaRotation: multiply(frame.rotation, solid.inertiaRotation),
-    },
-  ];
 }
 
 /** A joint or site without what stays with another piece. */
