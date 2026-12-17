@@ -2,14 +2,16 @@
 
 ## Closed forms
 
-For upper and lower segment lengths $u,l>0$ and a reach $d$ clamped to $[\,|u-l|,\ u+l\,]$, the law of cosines gives the bend at the middle joint and the lift at the root:
+For segment lengths $u,l>0$, clamp the requested distance to $d\in[\,|u-l|,\ u+l\,]$. Measure bend as the unsigned turn from the upper segment's direction to the lower segment's direction. Measure lift from the root-to-target direction to the upper segment. For $d>0$ the law of cosines gives
 
 ```math
-\cos\theta_\text{bend}=\frac{u^2+l^2-d^2}{2ul},\qquad
+\cos\theta_\text{bend}=\frac{d^2-u^2-l^2}{2ul},\qquad
 \cos\theta_\text{lift}=\frac{u^2+d^2-l^2}{2ud}.
 ```
 
-Report whether the reach was clamped. A clamped solution is a usable pose for an unreachable target, not a success.
+At full extension the bend is $0$. At the inner reach limit it is $\pi$. The hinge branch determines the sign of the turn. If the target coincides with the root there is no target direction. Resolve that freedom from the reference pose or report it as undetermined. Equal lengths then give $d=0$, so skip the lift quotient.
+
+Report the original reach error separately from any joint limit that changes the pose. A clamped pose alone cannot certify contact.
 
 Validate segment lengths when preparing the solver and the reach at each call. Prepare per chain everything that does not depend on the target.
 
