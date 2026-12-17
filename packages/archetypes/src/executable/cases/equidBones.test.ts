@@ -68,6 +68,37 @@ describe.each([
     );
   });
 
+  test("lays each unmeasured bone at its provisional value, over the withers height", () => {
+    const withers: number = model.dimensions.withersHeight!;
+    const lengths: [string, string][] = [
+      ["foreDigit", "leftForePastern"],
+      ["hindCannon", "leftHindCannon"],
+      ["hindDigit", "leftHindPastern"],
+    ];
+    for (const [dimension, id] of lengths) {
+      const value: number = model.dimensions[dimension as "withersHeight"]!;
+      assert.ok(value > 0, `${dimension} is ${value}`);
+      assert.ok(
+        Math.abs(bone(model, id) - withers * value) < 1e-6,
+        `${id} is ${bone(model, id)} m, not ${withers * value} m`,
+      );
+    }
+  });
+
+  test("refuses an author's value for an unmeasured bone, naming it", () => {
+    for (const name of PROVISIONAL) {
+      const refused = family.create({ [name]: 0.2 } as never, 1);
+      assert.equal(refused.success, false, `${name} is accepted`);
+      assert.ok(
+        !refused.success &&
+          (refused.errors ?? []).some(
+            (error) => error.axis === name || error.path.includes(name),
+          ),
+        `${name}: ${JSON.stringify(refused)}`,
+      );
+    }
+  });
+
   test("draws the five measured bones as the withers height over their index", () => {
     const withers: number = model.dimensions.withersHeight!;
     const bones: [string, number, number][] = [
