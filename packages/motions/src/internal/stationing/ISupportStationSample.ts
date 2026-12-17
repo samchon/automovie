@@ -1,5 +1,6 @@
 import type { IAutoMoviePose } from "@automovie/interface";
 
+import type { ISupportStationIntersection } from "./ISupportStationIntersection";
 import type { ISupportStationKey } from "./ISupportStationKey";
 
 /** A nominal station sample with the observed error before projection. */
@@ -9,4 +10,7 @@ export interface ISupportStationSample extends ISupportStationKey {
 
   /** Greatest distance between a material contact and its station, metres. */
   miss: number;
+
+  /** The displayed body's intersection past the interval's clearance, if any. */
+  intersection?: ISupportStationIntersection;
 }

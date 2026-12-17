@@ -21,13 +21,22 @@ import { prepareHumanBodyFitFit } from "../body-fit/prepareHumanBodyFitFit";
 import { prepareDisplayHumanPosture } from "../body-kinematics/prepareDisplayHumanPosture";
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
+import type { IPrepareSupportHeldFramesHeld } from "../locomotion/IPrepareSupportHeldFramesHeld";
 import type { ISupportInterval } from "../locomotion/ISupportInterval";
+import { PREPARE_SUPPORT_HELD_FRAMES_LIMBS } from "../locomotion/PREPARE_SUPPORT_HELD_FRAMES_LIMBS";
+import { SUPPORT_NO_SITES } from "../locomotion/SUPPORT_NO_SITES";
 import type { IPrepareHumanSampledTrajectoryKnot } from "../posture-curves/IPrepareHumanSampledTrajectoryKnot";
 import { joinHumanSampledKnots } from "../posture-curves/joinHumanSampledKnots";
 import { HUMAN_SAMPLED_GAP } from "../posture-curves/sampling/HUMAN_SAMPLED_GAP";
+import type { IHeldGoal } from "../support-contacts/IHeldGoal";
 import type { ISupportContactPlaced } from "../support-contacts/ISupportContactPlaced";
 import type { SupportContactPlace } from "../support-contacts/SupportContactPlace";
+import { heldLimbs } from "../support-contacts/heldLimbs";
+import { observedPoint } from "../support-contacts/observedPoint";
+import { prepareCachedHeldFrames } from "../support-contacts/prepareCachedHeldFrames";
+import { prepareHeldGoal } from "../support-contacts/prepareHeldGoal";
 import { prepareSupportContactForm } from "../support-contacts/prepareSupportContactForm";
+import type { ISupportStationIntersection } from "./ISupportStationIntersection";
 import type { ISupportStationKey } from "./ISupportStationKey";
 import type { ISupportStationMiss } from "./ISupportStationMiss";
 import type { ISupportStationOptions } from "./ISupportStationOptions";
@@ -42,10 +51,21 @@ import { packSupportStationPose } from "./packSupportStationPose";
  * Solve every retained station together and lay the solved poses on the
  * film clock. An interval that already holds its stations keeps its ordinary
  * playback, and an adjusted interval reads its prepared joint trajectory.
+ *
+ * With a clearance (`ISupportStationOptions.clearance`), an instant whose
+ * displayed body passes into itself or a fixture past that clearance is
+ * refitted the same way, clear of the fixtures and of the clearance's own
+ * pairs too. Between the knots the joined trajectory carries the joints, and
+ * each held hand and foot is held again as the interval holds it
+ * (`preparePinned`): its end joint turned about its retained contact from where
+ * one knot holds it to where the next does, its middle joint and swivel carried
+ * between them, fitted by the limb's own chain. The trajectory is read again
+ * between its knots, and an instant the refit or the trajectory leaves crossing
+ * or off its stations is refused.
  */
 export function prepareSupportStationInterval(
   body: IAutoMovieMotionHumanBody,
-  { offset, fixed }: ISupportStationOptions,
+  { offset, fixed, clearance }: ISupportStationOptions,
 ): (
   a: ISupportStationKey,
   b: ISupportStationKey,
@@ -54,8 +74,15 @@ export function prepareSupportStationInterval(
   write: ISupportInterval["write"],
 ) => IAutoMovieResult<ISupportInterval["write"], IAutoMovieMotionError, null> {
   const form = prepareSupportContactForm(body, false);
-  const fit = prepareHumanBodyFitFit({ body });
+  // With a clearance, a refitted instant keeps the fixtures the keys were
+  // fitted clear of as well as the body's own pairs and the clearance's.
+  const fit = prepareHumanBodyFitFit(
+    clearance === undefined ? { body } : { body, pairs: clearance.pairs },
+    clearance?.exterior,
+  );
   const display = prepareDisplayHumanPosture(body);
+  // Read only once a clearance's interval is refitted.
+  let heldFrames: ReturnType<typeof prepareCachedHeldFrames> | undefined;
   const { share } = AutoMovieCoreMotionSampling.prepareMinimumJerk();
   const bones: AutoMovieHumanoidBone[] = body.skeleton.bones.map(
     ({ bone }) => bone,
@@ -131,19 +158,40 @@ export function prepareSupportStationInterval(
       (time: number): ISupportStationSample => {
         const posture: IAutoMovieMotionHumanPosture = nominal(time);
         const pose: IAutoMoviePose = display(posture);
-        return { time, posture, pose, miss: miss(pose).distance };
+        const intersection: ISupportStationIntersection | undefined =
+          clearance?.intersection(pose, time !== a.time && time !== b.time);
+        return {
+          time, posture, pose, miss: miss(pose).distance,
+          ...(intersection === undefined ? {} : { intersection }),
+        };
       },
     );
-    if (observed.every(({ miss }: ISupportStationSample): boolean => miss <= SUPPORT_STATION_TOLERANCE))
-      return { success: true, value: write };
+    // Even when every sample passes, the curve can roll the palm through
+    // the fixture between samples. In that case project only the close
+    // contacts from the displayed stance and interpolate the fitted joints.
+    // Reapplying the original limb goals would undo that projection.
+    const retained: boolean = observed.every((sample: ISupportStationSample): boolean =>
+      sample.miss <= SUPPORT_STATION_TOLERANCE &&
+      (sample.intersection === undefined || sample.intersection.near === true),
+    );
+    function kept(sample: ISupportStationSample): boolean {
+      return sample.miss <= SUPPORT_STATION_TOLERANCE &&
+        (sample.intersection === undefined || (!retained && sample.intersection.near === true));
+    }
+    if (observed.every(kept)) return { success: true, value: write };
     const knots: IPrepareHumanSampledTrajectoryKnot[] = [];
+    // The posture each knot was read from, the held limbs' frames at it.
+    const postures: IAutoMovieMotionHumanPosture[] = [];
     for (const sample of observed) {
       const { time, posture, pose }: ISupportStationSample = sample;
-      if (time === a.time || time === b.time || sample.miss <= SUPPORT_STATION_TOLERANCE) {
+      if ((time === a.time || time === b.time) && sample.intersection !== undefined)
+        return refuseCrossing(sample.intersection, time)!;
+      if (time === a.time || time === b.time || kept(sample)) {
         knots.push({
           time,
           position: packSupportStationPose(bones, posture, pose),
         });
+        postures.push(posture);
         continue;
       }
       const preferred: IAutoMovieMotionHumanPosture = { ...posture, limbs: {} };
@@ -155,14 +203,14 @@ export function prepareSupportStationInterval(
         )),
       };
       const soft: ReturnType<typeof fit> = fit({
-        posture: preferred,
+        posture: retained ? start : preferred,
         start,
         targets: holds,
         bearing,
       });
       const result: ReturnType<typeof fit> = soft.residuals.every(({ point }: IAutoMovieMotionHumanBodyFitTypes.IResidual, i: number): boolean =>
         !forms[i]!.fixed || point <= 1000 * SUPPORT_STATION_TOLERANCE,
-      ) ? soft : fit({ posture: preferred, start: soft.posture, targets: locked, bearing });
+      ) ? soft : fit({ posture: retained ? start : preferred, start: soft.posture, targets: locked, bearing });
       const placed: IAutoMoviePose = display(result.posture);
       const { distance: error, point }: ISupportStationMiss = miss(placed);
       if (error > SUPPORT_STATION_TOLERANCE)
@@ -173,15 +221,75 @@ export function prepareSupportStationInterval(
           reason: `the retained material points miss by ${(1000 * error).toFixed(1)} mm at ${time.toFixed(3)} s`,
           fix: "bring the stations closer or change the stances between the holds",
         }, offset + time, point);
+      const left: ReturnType<typeof refuseCrossing> = refuseCrossing(clearance?.intersection(placed), time);
+      if (left !== undefined) return left;
       knots.push({
         time,
         position: packSupportStationPose(bones, result.posture, placed),
       });
+      postures.push(result.posture);
     }
     const read: ReturnType<typeof joinHumanSampledKnots> = joinHumanSampledKnots(
       knots,
     );
+    // With a clearance, each held hand and foot between two knots, from where
+    // the first holds it to where the second does.
+    const spans: readonly (readonly IHeldGoal[])[] = clearance === undefined || retained
+      ? []
+      : prepareHeldSpans();
+    // The joined trajectory is what plays between the knots. Read it displayed
+    // midway between each two, where it is farthest from both.
+    if (clearance !== undefined)
+      for (let k: number = 1; k < knots.length; ++k) {
+        const time: number = (knots[k - 1]!.time + knots[k]!.time) / 2;
+        const shown: IAutoMoviePose = display(projected(0, time));
+        const { distance: error, point }: ISupportStationMiss = miss(shown);
+        if (error > SUPPORT_STATION_TOLERANCE)
+          return refuseHumanMotion({
+            kind: "reach",
+            axis: "stances",
+            value: 1000 * error,
+            reason: `the retained material points miss by ${(1000 * error).toFixed(1)} mm at ${time.toFixed(3)} s between refitted instants`,
+            fix: "bring the stations closer or change the stances between the holds",
+          }, offset + time, point);
+        const crossing: ReturnType<typeof refuseCrossing> = refuseCrossing(clearance.intersection(shown), time);
+        if (crossing !== undefined) return crossing;
+      }
     return { success: true, value: projected };
+
+    function refuseCrossing(
+      found: ISupportStationIntersection | undefined,
+      time: number,
+    ): ReturnType<typeof refuseHumanMotion> | undefined {
+      return found === undefined
+        ? undefined
+        : refuseHumanMotion({
+            kind: "reach",
+            axis: "stances",
+            value: 1000 * found.depth,
+            reason: `${found.a} passes into ${found.b} by ${(1000 * found.depth).toFixed(1)} mm at ${time.toFixed(3)} s between the holds`,
+            fix: "change the stances between the holds",
+          }, offset + time);
+    }
+
+    function prepareHeldSpans(): IHeldGoal[][] {
+      const framesOf: ReturnType<typeof prepareCachedHeldFrames> =
+        heldFrames ??= prepareCachedHeldFrames(body);
+      const held: IPrepareSupportHeldFramesHeld[] = heldLimbs(
+        contacts.filter((contact: ISupportContactPlaced): boolean => fixed(contact)),
+      ).map((contact: ISupportContactPlaced): IPrepareSupportHeldFramesHeld => ({
+        limb: PREPARE_SUPPORT_HELD_FRAMES_LIMBS[contact.limb]!,
+        contact,
+        at: observedPoint(place, contact),
+      }));
+      return postures.slice(1).map(
+        (after: IAutoMovieMotionHumanPosture, k: number): IHeldGoal[] =>
+          framesOf(postures[k]!, after, held).map((frame): IHeldGoal => ({
+            written: frame.limb.written,
+            goal: prepareHeldGoal(frame, undefined),
+          })),
+      );
+    }
 
     function projected(_w: number, t: number): IAutoMovieMotionHumanPosture {
       if (t === a.time || t === b.time) return nominal(t);
@@ -197,8 +305,32 @@ export function prepareSupportStationInterval(
         pitch: values[4]!,
         roll: values[5]!,
         joints,
-        limbs: {},
+        limbs: spans.length === 0 ? {} : heldAt(t),
       };
+    }
+
+    function heldAt(t: number): IAutoMovieMotionHumanPosture["limbs"] {
+      // The knot span holding t: the last knot at or before it.
+      let lo: number = 0;
+      let hi: number = spans.length - 1;
+      while (lo < hi) {
+        const mid: number = (lo + hi + 1) >> 1;
+        if (knots[mid]!.time <= t) lo = mid;
+        else hi = mid - 1;
+      }
+      const from: number = knots[lo]!.time;
+      const ratio: number = Math.min(
+        1,
+        Math.max(0, (t - from) / (knots[lo + 1]!.time - from)),
+      );
+      return spans[lo]!.reduce(
+        (
+          all: IAutoMovieMotionHumanPosture["limbs"],
+          { written, goal }: IHeldGoal,
+        ): IAutoMovieMotionHumanPosture["limbs"] =>
+          written(all, goal(ratio, SUPPORT_NO_SITES)),
+        {},
+      );
     }
   };
 }

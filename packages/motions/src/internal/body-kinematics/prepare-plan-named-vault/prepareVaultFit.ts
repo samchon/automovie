@@ -18,6 +18,8 @@ import type {
 } from "@automovie/interface";
 
 import type { IHumanBodyFitExterior } from "../../body-fit/exterior/IHumanBodyFitExterior";
+import type { IHumanFitPairsPair } from "../../body-fit/pairs/IHumanFitPairsPair";
+import { prepareHumanFitProbe } from "../../body-fit/pairs/prepareHumanFitProbe";
 import { prepareHumanBodyFitFit } from "../../body-fit/prepareHumanBodyFitFit";
 import { prepareHumanColliderSegmentMinimum } from "../../collider-placement/bounds/prepareHumanColliderSegmentMinimum";
 import { prepareHumanHandAlignment } from "../../hand-kinematics/prepareHumanHandAlignment";
@@ -35,6 +37,7 @@ import { prepareDisplayHumanPosture } from "../prepareDisplayHumanPosture";
 import type { IVaultFit } from "./IVaultFit";
 import type { IVaultSolution } from "./IVaultSolution";
 import type { VaultPhase } from "./VaultPhase";
+import { prepareVaultClearance } from "./prepareVaultClearance";
 import { prepareVaultTargets } from "./prepareVaultTargets";
 import { vaultMiss } from "./vaultMiss";
 
@@ -61,7 +64,7 @@ export function prepareVaultFit(
   const display: ReturnType<typeof prepareDisplayHumanPosture> = prepareDisplayHumanPosture(
     body,
   );
-  const fit: ReturnType<typeof prepareHumanBodyFitFit> = prepareHumanBodyFitFit(
+  const initial: ReturnType<typeof prepareHumanBodyFitFit> = prepareHumanBodyFitFit(
     { body },
     exterior,
   );
@@ -137,7 +140,26 @@ export function prepareVaultFit(
   const lift: number = deck.height + SWING_RISE * measure.footLength;
   const targets: ReturnType<typeof prepareVaultTargets> =
     prepareVaultTargets(body, frame, local, deck, hand, support, lift);
-  return { station, lift, articulate, solve };
+  const clearance: ReturnType<typeof prepareVaultClearance> =
+    prepareVaultClearance(body, exterior);
+  let repair: typeof initial | undefined;
+  return { station, lift, clearance, articulate, solve };
+
+  // At a folded key the thigh surfaces can cross above the joint-to-joint
+  // capsules. Re-centre the same objective on the displayed collision.
+  function fit(input: Parameters<typeof initial>[0]): ReturnType<typeof initial> {
+    const result: ReturnType<typeof initial> = initial(input);
+    if (clearance.intersection(display(result.posture)) === undefined) return result;
+    repair ??= prepareHumanBodyFitFit({
+      body,
+      pairs: clearance.pairs.map((pair: IHumanFitPairsPair): IHumanFitPairsPair =>
+        pair.a.bone.endsWith("UpperLeg") && pair.b.bone.endsWith("UpperLeg")
+          ? { ...pair, probe: prepareHumanFitProbe(body, pair) }
+          : pair,
+      ),
+    }, exterior);
+    return repair({ ...input, start: result.posture });
+  }
 
   function leg(side: AutoMovieHumanSide, standing: IAutoMovieHumanLimbGoal):
     (hips: IAutoMovieVector3, toe: IAutoMovieVector3) => IAutoMovieHumanLimbGoal {
@@ -175,6 +197,7 @@ export function prepareVaultFit(
     feet: Record<AutoMovieHumanSide, IAutoMovieVector3>,
     phase: VaultPhase,
     moving: AutoMovieHumanSide,
+    prior: IAutoMovieMotionHumanPosture,
     transferFrom?: IAutoMovieMotionHumanPosture,
   ): IVaultSolution {
     const hips: IAutoMovieVector3 = frame.point({
@@ -205,9 +228,20 @@ export function prepareVaultFit(
     });
     // The first trust region can end short of the step. Re-centre it on
     // the fitted pose, keeping the same preferred pose and every goal.
-    const stance: IAutoMovieMotionHumanBodyFitTypes.IResult = vaultMiss(first) === undefined
+    let stance: IAutoMovieMotionHumanBodyFitTypes.IResult = vaultMiss(first) === undefined
       ? first
       : fit({ posture, start: first.posture, targets: goals });
+    // Both can stay in the canonical start's basin. Continue from the key
+    // before, which already met nearly the same goals, and keep that fit
+    // only when it meets every goal.
+    if (vaultMiss(stance) !== undefined) {
+      const continued: IAutoMovieMotionHumanBodyFitTypes.IResult = fit({
+        posture,
+        start: prior,
+        targets: goals,
+      });
+      if (vaultMiss(continued) === undefined) stance = continued;
+    }
     if (transferFrom === undefined) return { stance };
     return {
       stance,

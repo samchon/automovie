@@ -46,6 +46,7 @@ export function preparePinned(
   {
     blend,
     floor,
+    heldFloor,
     lower,
     bind,
     framesOf,
@@ -194,9 +195,15 @@ export function preparePinned(
       reachable === moved
         ? (fused?.floor ?? floor(moved, projection))
         : floor(reachable, projection);
+    // The ordinary floor drops goals. After lowering the hip a held foot
+    // bends the knee instead of following the hip through the floor.
+    const bound: number = reachable !== moved && low > reachable.root.y &&
+      heldFloor !== undefined && projection === project
+      ? Math.min(low, heldFloor(reachable))
+      : low;
     return {
       ...reachable,
-      root: { ...reachable.root, y: Math.max(reachable.root.y, low) },
+      root: { ...reachable.root, y: Math.max(reachable.root.y, bound) },
     };
   };
   // The floor bound reads the blend, but a held leg is shown as its goal

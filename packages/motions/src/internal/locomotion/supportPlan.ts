@@ -94,6 +94,9 @@ export function supportPlan(
         : prepareSupportStationInterval(body, {
             offset: context.offset,
             fixed: trajectory.fixedStation,
+            ...(trajectory.stationClearance === undefined
+              ? {}
+              : { clearance: trajectory.stationClearance }),
           }),
       requested,
       bodyShapes,

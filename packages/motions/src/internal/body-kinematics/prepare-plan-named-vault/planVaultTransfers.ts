@@ -157,6 +157,8 @@ export function planVaultTransfers(
     context.entry.posture,
     {
       fixedStation: (): boolean => true,
+      // Between keys the body keeps the clearance the keys were fitted to.
+      stationClearance: fit.clearance,
     },
   );
 
@@ -188,6 +190,7 @@ export function planVaultTransfers(
       feet,
       phase,
       moving,
+      previous.posture,
       transfer ? previous.posture : undefined,
     );
     if (result.transfer !== undefined) {

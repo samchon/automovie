@@ -25,6 +25,8 @@ export interface IShared {
    * The floor bound.
    */
   floor: Floor;
+  /** Floor bound with the retained goals applied to the displayed limbs. */
+  heldFloor?: (posture: IAutoMovieMotionHumanPosture) => number;
 
   /**
    * A posture whose hip the raised feet's reach limits.

@@ -20,8 +20,10 @@ import type {
 import { HUMAN_ARM_TRAJECTORY_STEP } from "../arm-trajectory/HUMAN_ARM_TRAJECTORY_STEP";
 import { prepareBodyFloorShapes } from "../body-fit/prepareBodyFloorShapes";
 import { prepareDirectPostureBones } from "../body-kinematics/prepareDirectPostureBones";
+import { prepareDisplayHumanPosture } from "../body-kinematics/prepareDisplayHumanPosture";
 import { prepareLowerHumanPosture } from "../body-kinematics/prepareLowerHumanPosture";
 import { prepareSupportHeldLegs } from "../body-kinematics/prepareSupportHeldLegs";
+import { prepareLowestHumanColliders } from "../collider-placement/bounds/prepareLowestHumanColliders";
 import { prepareHumanFloorRestHeight } from "../floor-support/prepareHumanFloorRestHeight";
 import type { IPrepareSupportHeldFramesHeld } from "../locomotion/IPrepareSupportHeldFramesHeld";
 import type { IPrepareSupportHeldFramesHeldFrames } from "../locomotion/IPrepareSupportHeldFramesHeldFrames";
@@ -248,6 +250,13 @@ export function prepareSupportInterval(
   ]);
   const pinFloorCache: Map<string, Map<IAutoMovieMotionHumanPosture, ISupportPinFloor>> = new Map();
   const project: IAutoMovieMotionHumanPosture.Projection = body.projection;
+  let display: ReturnType<typeof prepareDisplayHumanPosture> | undefined;
+  let lowest: ReturnType<typeof prepareLowestHumanColliders> | undefined;
+  function heldFloor(posture: IAutoMovieMotionHumanPosture): number {
+    display ??= prepareDisplayHumanPosture(body);
+    lowest ??= prepareLowestHumanColliders(body);
+    return posture.root.y - lowest(floorShapes.posing(display(posture)));
+  }
   const legLowest: WeakMap<
     IPrepareSupportHeldLegsReader,
     Map<IAutoMovieMotionHumanPosture, number>
@@ -448,6 +457,7 @@ export function prepareSupportInterval(
       {
         blend,
         floor,
+        heldFloor: station === undefined ? undefined : heldFloor,
         lower,
         bind,
         framesOf,

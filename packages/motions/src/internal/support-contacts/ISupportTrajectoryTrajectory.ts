@@ -5,6 +5,7 @@ import type {
 
 import type { ISupportTrajectoryStaged } from "../locomotion/ISupportTrajectoryStaged";
 import type { PrepareSupportIntervalMaterial } from "../locomotion/PrepareSupportIntervalMaterial";
+import type { ISupportStationClearance } from "../stationing/ISupportStationClearance";
 import { type ISupportContactPlaced } from "./ISupportContactPlaced";
 import { type ISupportContactStance } from "./ISupportContactStance";
 import type { SupportWindowsObserve } from "./SupportWindowsObserve";
@@ -69,4 +70,10 @@ export interface ISupportTrajectoryTrajectory {
    * drift apart by more than the full bound.
    */
   fixedStation?(contact: ISupportContactPlaced): boolean;
+
+  /**
+   * What an interval between fixed stations keeps clear besides them; read
+   * only with `fixedStation`.
+   */
+  stationClearance?: ISupportStationClearance;
 }
