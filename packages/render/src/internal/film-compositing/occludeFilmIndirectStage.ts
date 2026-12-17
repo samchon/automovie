@@ -4,6 +4,8 @@ import type * as THREE from "three";
 import type { IAutoMovieRenderFormationCycle } from "../../scene/formation/IAutoMovieRenderFormationCycle";
 import type { IAutoMovieRenderFilmIndirectRenderer } from "../../scene/lighting/IAutoMovieRenderFilmIndirectRenderer";
 import { readBoundFormationCycle } from "../formation-instancing/readBoundFormationCycle";
+import type { ILeafFlutter } from "../leaf-flutter/ILeafFlutter";
+import { readBoundLeafFlutter } from "../leaf-flutter/readBoundLeafFlutter";
 import type { IMaterialSwap } from "../render-modes/IMaterialSwap";
 import { restoreRenderModeState } from "../render-modes/restoreRenderModeState";
 import { collectSceneMeshes } from "../scene-assembly/collectSceneMeshes";
@@ -26,7 +28,8 @@ import { restoreFilmDestination } from "./restoreFilmDestination";
  * background and display overlays off, the horizon search, then its blur.
  *
  * When any mesh in the scene carries a formation cycle, dual-quaternion or
- * eight-slot skin, or CSR sparse GPU morph layout, the prepass swaps each mesh
+ * eight-slot skin, CSR sparse GPU morph layout or leaves turning in the wind,
+ * the prepass swaps each mesh
  * onto a cached vertex-matched `MeshNormalMaterial` instead of binding the
  * unpatched `scene.overrideMaterial`, keeping depth and view-space normals
  * aligned with the beauty pass (#5149).
@@ -70,6 +73,7 @@ export function occludeFilmIndirectStage(
       const dual: boolean = readDualQuaternionSkinning(mesh);
       const eight: boolean = readEightSlotSkinning(mesh);
       const sparse: boolean = readSparseMorphMesh(mesh);
+      const leaves: ILeafFlutter | null = readBoundLeafFlutter(mesh);
       function project(source: THREE.Material): THREE.Material {
         if (!source.visible) return source;
         const normal: THREE.MeshNormalMaterial = resolveFilmOcclusionMaterial(
@@ -80,6 +84,7 @@ export function occludeFilmIndirectStage(
           sparse,
           source,
           masks,
+          leaves,
         );
         if (normal !== stage.normal) {
           if (repeatedSample && !stage.lastNormalVariants.has(normal))
