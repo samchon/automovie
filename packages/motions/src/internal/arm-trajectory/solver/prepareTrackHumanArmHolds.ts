@@ -17,8 +17,9 @@ import { prepareHumanArmTrajectorySolved } from "./prepareHumanArmTrajectorySolv
  * section 3.2), so it is tracked, not optimised: the analytic fit at each
  * frame, its swivel the clear one nearest the frame before
  * (`prepareHumanArmTrajectoryContactCircle`), as an animation system tracks a
- * prescribed effector path. Refit only consecutive placement failures,
- * retaining the admitted poses on either side. Even a fixed hand attitude
+ * prescribed effector path. A speed violation couples the incoming elbow
+ * branch to later failed contacts. Retain the admitted poses outside the
+ * affected span. Even a fixed hand attitude
  * can exhaust the incoming elbow branch. Continue backwards from the last cue
  * before discarding the path. Evaluate both arms together at every join.
  *
@@ -53,10 +54,17 @@ export function prepareTrackHumanArmHolds(
     const changed: boolean[] = new Array<boolean>(c.n).fill(false);
     const last: number = c.open ? c.n - 1 : c.n - 2;
     for (let g: number = 1; g <= last; ++g) {
-      if (!verdict.placementFailing[g] || !prescribed(g)) continue;
+      if (!verdict.failing[g] || !prescribed(g)) continue;
       let end: number = g;
-      while (end < last && verdict.placementFailing[end + 1] && prescribed(end + 1))
-        ++end;
+      if (verdict.placementFailing[g]) {
+        while (end < last && verdict.placementFailing[end + 1] && prescribed(end + 1))
+          ++end;
+      } else {
+        // Rejoining the old branch between a fast step and a missed
+        // contact can force the same jump. Stop at the last failing key.
+        for (let k: number = g + 1; k <= last && prescribed(k); ++k)
+          if (verdict.failing[k]) end = k;
+      }
       const startStep: number = prescribed(g - 1) ? g - 1 : g;
       const stopStep: number = prescribed(end + 1) ? end + 1 : end;
       for (let a: number = 0; a < x.length; ++a) {
@@ -75,7 +83,11 @@ export function prepareTrackHumanArmHolds(
             const q: number[] | undefined = k === first &&
               (direction === -1 || !prescribed(from))
               ? entered(a, k, laid.read.x)
-              : prepareHumanArmTrajectoryContactCircle(c, a, k, from)(arm[from]!)[0];
+              : prepareHumanArmTrajectoryContactCircle(
+                  c, a, k, from,
+                  (candidate: readonly number[]): boolean =>
+                    fits(arm[from]!, candidate, Math.min(k, from)),
+                )(arm[from]!)[0];
             if (q === undefined) return false;
             arm[k] = q;
           }
