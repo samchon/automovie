@@ -179,7 +179,9 @@ export function motionHumanArmPlannedSolve(
               )
             : undefined;
         const times: readonly number[] = laid?.read.context.times ?? waypoints();
-        const fresh = () => humanArmTrajectorySolve(
+        // Keep the laid workspace out of the lexical environment shared
+        // with playback. Only a trial needs a deferred solve.
+        const args: Parameters<typeof humanArmTrajectorySolve> = [
           (knots: readonly number[]): IHumanArmTrajectoryProblem =>
             problem(knots, guesses),
           times,
@@ -190,10 +192,16 @@ export function motionHumanArmPlannedSolve(
                 motionHumanArmRetimed(earlier, span),
           plan?.stretches === true,
           told,
-        );
+        ];
         result = plan?.armTrial === undefined || earlier !== undefined || laid === undefined
-          ? fresh()
-          : solveAlignedArm(plan.armTrial, laid.read, key, plan.stretches === true, fresh);
+          ? humanArmTrajectorySolve(...args)
+          : solveAlignedArm(
+              plan.armTrial,
+              laid.read,
+              key,
+              plan.stretches === true,
+              humanArmTrajectorySolve.bind(undefined, ...args),
+            );
       } catch (error: unknown) {
         if (!isHumanMotionAbort(error) || error.structural) throw error;
         return reject(error.findings?.map((finding) =>
