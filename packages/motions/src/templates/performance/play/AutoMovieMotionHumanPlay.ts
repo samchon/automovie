@@ -42,9 +42,7 @@ export namespace AutoMovieMotionHumanPlay {
    * rulebook's signs and are provisional. A gesture may cut in from `relax`.
    *
    * @param context One player, the selected sign and the shared timing.
-   * @returns The player's plan with three pump cues and `reveal` decisive.
-   * @throws {Error} On an unsupported entry or an
-   *   occupied hand, nonpositive timing, or a refused digit pose.
+   * @returns The round, with three pump cues and `reveal` decisive.
    * @see https://wrpsa.com/rules
    * @see https://github.com/samchon/automovie/issues/3350
    * @mechanics delegated
