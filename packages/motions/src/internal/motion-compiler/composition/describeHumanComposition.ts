@@ -8,7 +8,8 @@ export function describeHumanComposition<Phase extends string, Alias extends str
   bindSupportedEnds: boolean = false,
 ): readonly IHumanCompositionSignature[] {
   const signatures: IHumanCompositionSignature[] = [
-    program.timing.type === "sequence" || program.timing.type === "agreed"
+    program.timing.type === "sequence" || program.timing.type === "agreed" ||
+    program.timing.type === "input"
       ? { type: program.timing.type, operands: [], guard: "entry" }
       : {
           type: program.timing.type === "summary" ? "summary" : "clock",
@@ -53,7 +54,17 @@ export function describeHumanComposition<Phase extends string, Alias extends str
       });
       continue;
     }
-    signatures.push(part.type === "input"
+    signatures.push(part.type === "inputs"
+      ? {
+          type: "inputs",
+          index: part.index,
+          operands: part.over === undefined ? [0] : [0, ...part.over.map((
+            slot: number,
+          ): number => positions[slot]!)],
+          guard: part.over === undefined ? "timed" : "over",
+          previous,
+        }
+      : part.type === "input"
       ? {
           type: part.operation,
           ...(i === 0 && bindSupportedEnds && { bindEnds: true as const }),

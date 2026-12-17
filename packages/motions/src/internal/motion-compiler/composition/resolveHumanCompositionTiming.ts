@@ -28,6 +28,25 @@ export function resolveHumanCompositionTiming<Phase extends string, Alias extend
       context,
       override(timing.props, binding?.lengths),
     );
+  if (timing.type === "input") {
+    const declared: IAutoMovieMotionHumanPhases.ISequence<Phase, Alias> | undefined =
+      binding?.timing;
+    return declared === undefined
+      ? refuseHumanMotion(
+          {
+            kind: "parameter",
+            axis: "timing",
+            value: undefined,
+            reason: "the composition takes its clock from the occurrence, which declares none",
+            fix: "supply the phases as the binding's timing",
+          },
+          context.offset,
+        )
+      : prepareAuthoredHumanPhaseSequenceResult(
+          context,
+          override(declared, binding?.lengths),
+        );
+  }
   const clock: IAutoMovieMotionHumanPhases<Phase | Alias | "start" | "end"> | undefined =
     binding?.clocks?.[timing.index];
   return clock === undefined

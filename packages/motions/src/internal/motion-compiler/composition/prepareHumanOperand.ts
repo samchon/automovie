@@ -81,7 +81,6 @@ import { reachPrepareArm } from "../../reach/reachPrepareArm";
 import { reachStrike } from "../../reach/reachStrike";
 import { prepareHumanRepeatedStroke } from "../../repeat-placement/prepareHumanRepeatedStroke";
 import { prepareStairClimb } from "../../stair-contact/prepareStairClimb";
-import { prepareStepLunge } from "../../step-authoring/prepareStepLunge";
 import { stepLocomote } from "../../step/stepLocomote";
 import { stepShuffleResult } from "../../step/stepShuffleResult";
 import { prepareBaseSwim } from "../../surface-swim/prepareBaseSwim";
@@ -215,8 +214,6 @@ export function prepareHumanOperand<Instant extends string>(
         });
       case "stepShuffle":
         return stepShuffleResult(context, { ...operand.props, phases });
-      case "stepLunge":
-        return prepareStepLunge(context, { ...operand.props, phases });
       case "reachStrike":
         return reachStrike(context, { ...operand.props, phases });
       case "bearingCompress":
@@ -461,6 +458,14 @@ export function prepareHumanOperand<Instant extends string>(
         return prepareGripDrive(context, { ...operand.props, phases });
       case "handBack":
         return gripHandBack(context, { ...operand.props, phases });
+      default:
+        return refuseHumanMotion({
+          kind: "parameter",
+          axis: humanOperandPath(index, group),
+          value: type,
+          reason: `the compiler has no service for "${type}" yet`,
+          fix: "declare the outcome with an operation the compiler serves",
+        }, context.offset);
     }
   }
   return refuseHumanMotion(

@@ -1,6 +1,5 @@
 import type {
   IAutoMovieMotionHumanComposition,
-  IAutoMovieMotionHumanPart,
   IAutoMovieMotionHumanPhases,
 } from "@automovie/interface";
 
@@ -14,9 +13,11 @@ export function findHumanCompositionIssues<Phase extends string, Alias extends s
   const names: Set<string> = new Set(["start", "end"]);
   if (program.timing.type === "sequence")
     checkSequence(program.timing.props, "timing.props", names);
-  else if (program.timing.type !== "agreed")
-    checkIndex(program.timing.index, "timing.index");
-  else {
+  else if (program.timing.type !== "agreed") {
+    // An occurrence's own clock has no instant to check before it is bound.
+    if (program.timing.type !== "input")
+      checkIndex(program.timing.index, "timing.index");
+  } else {
     const { role, roles }: typeof program.timing = program.timing;
     const own: (typeof roles)[string] | undefined = Object.hasOwn(roles, role)
       ? roles[role]
@@ -70,8 +71,10 @@ export function findHumanCompositionIssues<Phase extends string, Alias extends s
           });
     }
   }
-  const operands: readonly IAutoMovieMotionHumanPart<Phase | Alias | "start" | "end">[] =
-    [program.base, ...program.parts];
+  const operands: readonly (typeof program.parts)[number][] = [
+    program.base,
+    ...program.parts,
+  ];
   if (program.bindBaseDefaults && (program.base.type !== "input" || program.base.operation !== "stand" ||
       program.onBaseFailure === undefined))
     issues.push({
@@ -97,7 +100,7 @@ export function findHumanCompositionIssues<Phase extends string, Alias extends s
       : ordinal + (program.stages?.length ?? 0);
     const path: string = ordinal === 0 ? "base" : `parts[${ordinal - 1}]`;
     if (sized && ordinal !== 0 && (ordinal <= prefix!
-      ? part.type === "slot" || (part.type === "prepared" && part.requires?.length) || (part.type === "input" &&
+      ? part.type === "slot" || part.type === "inputs" || (part.type === "prepared" && part.requires?.length) || (part.type === "input" &&
         (part.at || part.requires?.length || part.over?.length || part.stopOnRefusal || part.skipEmpty))
       : part.type === "input" && part.at === "beforeBase"))
       issues.push({
@@ -115,7 +118,12 @@ export function findHumanCompositionIssues<Phase extends string, Alias extends s
         reason: "a reduced clock has no named phase solver",
         fix: "use a prepared part or a slot, or supply a complete clock",
       });
-    if (part.type === "prepared" || part.type === "input") {
+    if (part.type === "inputs") {
+      checkIndex(part.index, `${path}.index`);
+      if (part.over !== undefined)
+        for (const [i, slot] of part.over.entries())
+          checkSlot(slot, index, `${path}.over[${i}]`);
+    } else if (part.type === "prepared" || part.type === "input") {
       checkIndex(part.index, `${path}.index`);
       if (part.type === "input" && part.at === "beforeBase" && ordinal === 0)
         issues.push({
@@ -170,6 +178,13 @@ export function findHumanCompositionIssues<Phase extends string, Alias extends s
           checkSlot(slot, available, `${path}.over[${i}]`);
     } else if (part.type === "slot") {
       checkSlot(part.slot, index, `${path}.slot`);
+      if (operands[part.slot - (program.stages?.length ?? 0)]?.type === "inputs" &&
+          part.slot > (program.stages?.length ?? 0))
+        issues.push({
+          kind: "parameter", axis: `${path}.slot`, value: part.slot,
+          reason: "an inputs place holds any number of parts, not one to publish again",
+          fix: "name a single part's slot, or layer the place with over",
+        });
       if (part.requires !== undefined)
         for (const [i, slot] of part.requires.entries())
           checkSlot(slot, index, `${path}.requires[${i}]`);

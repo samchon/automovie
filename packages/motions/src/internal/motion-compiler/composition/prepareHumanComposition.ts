@@ -16,10 +16,12 @@ import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMo
 import { extendHumanAuthoringContext } from "../../part-composition/extendHumanAuthoringContext";
 import { prepareHumanAuthoringResult } from "../../part-composition/prepareHumanAuthoringResult";
 import { withContactWarnings } from "../../partner-contact/withContactWarnings";
+import type { HumanSlot } from "./HumanSlot";
 import { admitsHumanSlots } from "./admitsHumanSlots";
 import { appendHumanGroup } from "./appendHumanGroup";
 import { appendHumanTail } from "./appendHumanTail";
 import { compileHumanPart } from "./compileHumanPart";
+import { prepareHumanInputs } from "./prepareHumanInputs";
 import { prepareHumanPolicyPublication } from "./prepareHumanPolicyPublication";
 import { projectHumanPart } from "./projectHumanPart";
 import { readHumanPreparedPart } from "./readHumanPreparedPart";
@@ -47,7 +49,7 @@ export function prepareHumanComposition<Phase extends string, Alias extends stri
     // Admission guarantees this reduced clock never reaches a timed solver.
     // Keep native event and variation readers intact, including a refusal's
     // intentionally empty planned events.
-    const parts: readonly (typeof program.base)[] = program.parts;
+    const parts: typeof program.parts = program.parts;
     return function prepareSummary(
       context: IAutoMovieMotionHumanActionContext,
       binding?: IAutoMovieMotionHumanBinding<Phase, Alias>,
@@ -119,10 +121,13 @@ export function prepareHumanComposition<Phase extends string, Alias extends stri
         ...(stage.over !== undefined && { over: stage.over }),
       }),
   );
-  const steps: Reader[] = program.parts.map(
-    (part: typeof program.base): Reader => compileHumanPart<Instant>(part),
+  type Part = (typeof program.parts)[number];
+  // Only the places of one part have a reader. Their groups wait for a binding.
+  const steps: (Reader | undefined)[] = program.parts.map(
+    (part: Part): Reader | undefined =>
+      part.type === "inputs" ? undefined : compileHumanPart<Instant>(part),
   );
-  const first: typeof program.base | undefined = program.parts[0];
+  const first: Part | undefined = program.parts[0];
   const abort: boolean = first?.type === "input" &&
     first.abortOnRefusal === true;
   const independent: number = program.independentPrefix ?? 0;
@@ -133,6 +138,9 @@ export function prepareHumanComposition<Phase extends string, Alias extends stri
     if (part.type === "input" && part.stopOnRefusal) (stops ??= [])[i] = true;
   }
   const { each }: typeof program = program;
+  // A supplied clock was admitted before this action and reports nothing here.
+  const times: boolean = timing.type !== "prepared" &&
+    timing.type !== "supported";
   type Timed = ReturnType<typeof AutoMovieMotionHumanPhases.sequenceResult<Phase, Alias>>;
   type Result = ReturnType<typeof prepareHumanAuthoringResult>;
   return function prepare(
@@ -197,7 +205,7 @@ export function prepareHumanComposition<Phase extends string, Alias extends stri
         include ? binding : undefined,
         include ? publication?.() : undefined,
       );
-      return timing.type === "sequence" || timing.type === "agreed"
+      return times
         ? withContactWarnings(result, timed)
         : result;
     }
@@ -255,7 +263,7 @@ export function prepareHumanComposition<Phase extends string, Alias extends stri
     early: IOutcome[] | undefined,
     pending: (IOutcome | undefined)[] | undefined,
   ): Result {
-    let slots: (IOutcome | undefined)[] | undefined;
+    let slots: HumanSlot[] | undefined;
     let current: IAutoMovieMotionHumanActionContext = context;
     type Prior = Pick<ReturnType<typeof prepareHumanAuthoringResult>, "warnings">;
     let earlier: Prior[] | undefined;
@@ -331,6 +339,21 @@ export function prepareHumanComposition<Phase extends string, Alias extends stri
     // Ordinary refusals collect independent suffix findings. An explicit
     // prerequisite returns just its prefix, with native part warnings once.
     for (let i: number = independent; i < steps.length; ++i) {
+      const part: Part = program.parts[i]!;
+      if (part.type === "inputs") {
+        slots ??= parts.slice();
+        const group: readonly IOutcome[] | undefined = prepareHumanInputs(
+          current,
+          phases,
+          part,
+          binding?.groups?.[part.index],
+          under,
+          slots,
+        );
+        if (group !== undefined) parts.push(...group);
+        slots.push(group);
+        continue;
+      }
       const outcome: IOutcome | undefined =
         pending?.[i] ??
           steps[i]!(current, phases, binding, under, slots ?? parts);
@@ -361,16 +384,15 @@ export function prepareHumanComposition<Phase extends string, Alias extends stri
       }
       if (program.stageWarnings === "publication" && stages !== undefined && slots !== undefined &&
           outcome !== undefined && "success" in outcome && outcome.success) {
-        const source: typeof program.base = program.parts[i]!;
         if (
-          source.type === "slot" &&
-          source.slot > 0 &&
-          source.slot <= stages.length
+          part.type === "slot" &&
+          part.slot > 0 &&
+          part.slot <= stages.length
         ) {
-          const original: IOutcome = slots[source.slot - 1]!;
+          // Stages hold one outcome each.
+          const original: IOutcome = slots[part.slot - 1] as IOutcome;
           if ("success" in original && original.success)
-            slots[source.slot -
-            1] = original.value;
+            slots[part.slot - 1] = original.value;
           slots.push(outcome.value);
           continue;
         }
@@ -380,7 +402,7 @@ export function prepareHumanComposition<Phase extends string, Alias extends stri
     if (early !== undefined) {
       for (const part of early) parts.push(part);
     } else if (each !== undefined) {
-      const prior: readonly (IOutcome | undefined)[] = slots ?? parts;
+      const prior: readonly HumanSlot[] = slots ?? parts;
       if (each.over === undefined || admitsHumanSlots(each.over, under, prior))
         appendHumanGroup(parts, current, phases, each, binding?.groups?.[each.index], under, prior);
     }
@@ -424,8 +446,7 @@ export function prepareHumanComposition<Phase extends string, Alias extends stri
     if (independent !== 0) return admitted(assembled, binding);
     if (earlier !== undefined)
       return withContactWarnings(assembled, ...earlier);
-    // A prepared clock contributes no timing findings. Keep the original outcome.
-    return timing.type === "sequence" || timing.type === "agreed"
+    return times
       ? withContactWarnings(assembled, timed)
       : assembled;
   }
