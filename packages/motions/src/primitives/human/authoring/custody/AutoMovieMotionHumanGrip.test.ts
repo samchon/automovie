@@ -1109,9 +1109,9 @@ describe("grip on", () => {
           "grip",
           contact / duration,
           release / duration,
-          { kind: "prop", subject: "carton", carries: false },
+          { kind: "prop", subject: "carton", point: "right", carries: false },
         ],
-      ], "a grip window on the carton over the same shares");
+      ], "a grip window on the carton's handle over the same shares");
     assert.deepEqual(released.holds, [], "a released grip holds nothing");
     assert.ok(["grip.preshapePeak", "grip.closure", "grip.open"].every(
         (key: string): boolean =>
@@ -1881,7 +1881,8 @@ describe("grip operate", () => {
  *
  * Scenarios:
  *
- * 1. A slider already 120 mm open moves another 80 mm during the stroke.
+ * 1. A slider already 120 mm open moves another 80 mm during the stroke, and
+ *    the grip window names the slider it rides.
  */
 describe("grip operate drive", () => {
   test("Drive a slider on the hand's stroke clock from its existing joint state", async () => {
@@ -1945,6 +1946,11 @@ describe("grip operate drive", () => {
           },
         },
       ));
+    assert.deepEqual(
+      plan.contacts.filter(({ kind }) => kind === "grip").map(({ support }) => support),
+      [{ kind: "prop", subject: prop.subject, point: slider.id, carries: false }],
+      "the grip bears on the moving handle instead of the still cabinet",
+    );
     assert.equal(plan.drives.length, 1);
     const drive: IAutoMovieMotionHumanPreparedDrive = plan.drives[0]!;
     const start: number =

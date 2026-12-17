@@ -1069,7 +1069,7 @@ describe("handling pickup digit trajectory", () => {
     assert.equal(supported.holds[0]?.prop, PARAMS.prop);
     assert.deepEqual(
       supported.contacts.find(({ part, kind }) => part === "rightHand" && kind === "grip")?.support,
-      { kind: "prop", subject: PARAMS.prop, carries: false },
+      { kind: "prop", subject: PARAMS.prop, point: PARAMS.handle, carries: false },
       "the steadying window leaves the carry with the original hand",
     );
   });

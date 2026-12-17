@@ -786,7 +786,10 @@ export function planGrip<Instant extends string>(
               ? {
                   kind: "prop",
                   subject: prop,
-                  ...(attached ? {} : { carries: false }),
+                  // A hand that carries the prop holds its whole frame. Any
+                  // other grip bears on the named site, which can ride a
+                  // moving part such as a door's pull.
+                  ...(attached ? {} : { point: site, carries: false }),
                   // Custody's fitted hand path can stop at the opening of
                   // a hold. A moving arrival needs the displayed tangent.
                   ...((velocity === undefined && others === undefined) || reach.inputs.length !== 0
