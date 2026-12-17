@@ -5,8 +5,10 @@ import {
   AutoMovieCoreKinematics,
   AutoMovieCoreMath,
   AutoMovieCoreQuaternion,
+  AutoMovieCoreRigidTransform,
   AutoMovieCoreRomTolerance,
   AutoMovieCoreVector3,
+  AutoMovieCoreVelocityDt,
 } from "@automovie/core";
 import type {
   AutoMovieHumanSide,
@@ -17,6 +19,7 @@ import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanBase,
   IAutoMovieMotionHumanBodyFitTypes,
+  IAutoMovieMotionHumanFoot,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanPreparedTrack,
@@ -30,10 +33,16 @@ import type {
 } from "@automovie/interface";
 
 import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
+import { prepareHumanArmSwing } from "../arm-trajectory/swing/prepareHumanArmSwing";
 import { prepareHumanBodyFitFit } from "../body-fit/prepareHumanBodyFitFit";
+import { prepareLowerHumanPosture } from "../body-kinematics/prepareLowerHumanPosture";
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import { prepareResolveHumanPosture } from "../body-kinematics/prepareResolveHumanPosture";
 import { turnHumanPosture } from "../body-kinematics/turnHumanPosture";
+import { preparePose as prepareTangles } from "../collider-audit/auto-movie-motion-human-audit-tangle/preparePose";
+import { evaluatorPrepareRead } from "../evaluator/evaluatorPrepareRead";
+import { HUMAN_FOOT_BEARING } from "../foot-support/HUMAN_FOOT_BEARING";
+import { prepareHumanFootSwing } from "../foot-support/prepareHumanFootSwing";
 import { prepareReadHumanFoot } from "../foot-support/prepareReadHumanFoot";
 import { HumanHandShape } from "../hand-kinematics/presets/HumanHandShape";
 import { humanValidationFailure } from "../human-refusal-diagnostics/humanValidationFailure";
@@ -47,6 +56,7 @@ import { faceSupportContact } from "../motion-compiler/support/faceSupportContac
 import { narrowSupportPosture } from "../motion-compiler/support/narrowSupportPosture";
 import { placeSupportContact } from "../motion-compiler/support/placeSupportContact";
 import { prepareSupportPostures } from "../motion-compiler/support/prepareSupportPostures";
+import { refineSupportKeys } from "../motion-compiler/support/refineSupportKeys";
 import { settleSupportCentre } from "../motion-compiler/support/settleSupportCentre";
 import { splitSupportWindow } from "../motion-compiler/support/splitSupportWindow";
 import { spreadSupportLoad } from "../motion-compiler/support/spreadSupportLoad";
@@ -67,7 +77,6 @@ import type { IPrepareHumanKeyedSupportPreferred as IPreferred } from "./IPrepar
 import type { IPrepareHumanKeyedSupportSwing as ISwing } from "./IPrepareHumanKeyedSupportSwing";
 import { PREPARE_HUMAN_KEYED_SUPPORT_SITE_MM as SITE_MM } from "./PREPARE_HUMAN_KEYED_SUPPORT_SITE_MM";
 import { orderHumanKeyedSelfSupports } from "./orderHumanKeyedSelfSupports";
-import { prepareGripTransfer } from "./prepareGripTransfer";
 import { prepareHumanKeyedSelfSupport } from "./prepareHumanKeyedSelfSupport";
 import { prepareHumanKeyedSelfSupportSeed } from "./prepareHumanKeyedSelfSupportSeed";
 import { prepareHumanKeyedSelfSupportTrack } from "./prepareHumanKeyedSelfSupportTrack";
@@ -78,6 +87,8 @@ import { prepareHumanKeyedSupportFlights as prepareFlights } from "./prepareHuma
 import { prepareHumanKeyedSupportHand } from "./prepareHumanKeyedSupportHand";
 import { prepareHumanKeyedSupportPivot } from "./prepareHumanKeyedSupportPivot";
 import { prepareHumanKeyedSupportRegistration } from "./prepareHumanKeyedSupportRegistration";
+import { prepareHumanKeyedSupportSwing } from "./prepareHumanKeyedSupportSwing";
+import { prepareHumanKeyedSupportSwingTimes } from "./prepareHumanKeyedSupportSwingTimes";
 import { prepareHumanKeyedSupportSwings as prepareSwings } from "./prepareHumanKeyedSupportSwings";
 import { prepareHumanKeyedSupportTracks as tracks } from "./prepareHumanKeyedSupportTracks";
 
@@ -344,6 +355,7 @@ export function prepareHumanKeyedSupport<Instant extends string>(
     body,
   );
   const frames: ReturnType<typeof preparePoseBones> = preparePoseBones(body);
+  const tangles: ReturnType<typeof prepareTangles> = prepareTangles(body);
   const centre: (bones: IAutoMovieResolvedBones) => IAutoMovieVector3 = AutoMovieCoreKinematics.prepareResolveAutoMovieCenterOfMassPlace(
     body.massModel,
   );
@@ -385,6 +397,12 @@ export function prepareHumanKeyedSupport<Instant extends string>(
     }
     return own;
   }
+  const lower: (
+    posture: IAutoMovieMotionHumanPosture,
+  ) => IAutoMovieMotionHumanPosture = prepareLowerHumanPosture(body)(0);
+  /** Where each planted foot came down, as its first fitted posture set it. */
+  const plants: Map<IHumanKeyedSupportContact, IAutoMovieRigidTransform> =
+    new Map();
   /** Every second fitted so far; a landing is fitted before the swing to it. */
   const fits: Map<number, IKey> = new Map();
   function before(time: number): IKey | undefined {
@@ -405,6 +423,9 @@ export function prepareHumanKeyedSupport<Instant extends string>(
     );
   }
   let swings: readonly ISwing[] = [];
+  /** The path of each foot's swing whose two ends are fitted. */
+  const paths: Map<ISwing, (time: number) => IAutoMovieMotionHumanFoot.IPlacement> =
+    new Map();
   // A return to a fixed support may have an intervening posture, or repeat in
   // later cycles on distinct contact objects with identical fixed geometry.
   const fixedByShape: Map<IHumanFixedSupportKey["shape"], IHumanFixedSupportKey[]> = new Map();
@@ -439,6 +460,24 @@ export function prepareHumanKeyedSupport<Instant extends string>(
     );
   }
   const posed: IKey[] = [];
+  // A part whose place no target or instant states lands where the first posture
+  // stated while it bears needs it: a toe set down before a kneel is already
+  // behind the hips that the kneel lowers.
+  contacts = contacts.map((contact): IHumanKeyedSupportContact => {
+    const { unplaced, entered }: IHumanKeyedSupportContact = contact;
+    if (
+      unplaced === undefined ||
+      entered === true ||
+      props.contacts[contact.index]?.strideFor !== undefined
+    )
+      return contact;
+    const first: IPreferred | undefined = keys.find(
+      ({ time }): boolean => contact.start <= time && time <= contact.end,
+    );
+    return first === undefined
+      ? contact
+      : { ...contact, unplaced: { ...unplaced, decided: first.time } };
+  });
   // Settle the places the postures decide, in the order they decide them. Every
   // contact bearing there is fitted together, so parts that land at one instant
   // land where one posture puts them all.
@@ -467,10 +506,19 @@ export function prepareHumanKeyedSupport<Instant extends string>(
       settled.push(placed.value);
     }
     contacts = settled;
-    // The posture stands only if it answered to settled places alone.
-    if (bearing(time).every(({ unplaced }): boolean => unplaced === undefined))
-      fits.set(time, fitted);
-    else fits.delete(time);
+    // The posture stands only if every place it bears on is settled now.
+    const goals: IGoal[] = bearing(time).flatMap((contact): IGoal[] => {
+      const at: ReturnType<typeof contact.at> | undefined =
+        contact.unplaced === undefined ? contact.at(time) : undefined;
+      return at?.success === true ? [{ contact, frame: at.value }] : [];
+    });
+    if (goals.length === bearing(time).length) {
+      const posture: IAutoMovieMotionHumanPosture = closePlants(
+        fitted.posture,
+        goals,
+      );
+      fits.set(time, { ...fitted, posture, root: turnHumanPosture(posture) });
+    } else fits.delete(time);
   }
   // A part that leaves its support for a flight flies with the body; it
   // swings over no gap of its own.
@@ -501,23 +549,213 @@ export function prepareHumanKeyedSupport<Instant extends string>(
         ...keys.map((key: IPreferred): number => key.time),
         ...swings.map((swing: ISwing): number => swing.time),
       ])].sort((a: number, b: number): number => a - b);
-  for (const time of times) {
+  // A foot's path runs from the posture it leaves to the one it lands in, so
+  // the postures under a swing are fitted after both.
+  const under = (time: number): boolean =>
+    swings.some(
+      (swing: ISwing): boolean =>
+        swing.side !== undefined &&
+        swing.start < time &&
+        time < swing.contact.start,
+    );
+  for (const time of [
+    ...times.filter((time: number): boolean => !under(time)),
+    ...times.filter(under),
+  ]) {
     const fitted: IKey | undefined = fits.get(time) ?? fitAt(time);
     if (fitted === undefined) continue;
     fits.set(time, fitted);
     posed.push(fitted);
   }
+  posed.sort((a: IKey, b: IKey): number => a.time - b.time);
   if (errors.length !== 0)
     return withContactWarnings({ success: false, value: null, errors }, { warnings });
 
-  if (props.balance === "free" && selfContacts.length === 0 && flights.length === 0 &&
-    contacts.some((c: IHumanKeyedSupportContact): boolean => c.gripSocket === true)) {
-    const transfer: ReturnType<typeof prepareGripTransfer> =
-      prepareGripTransfer(body, contacts, resolve, frames, register, fit);
-    for (let i: number = posed.length - 1; i > 0; --i) {
-      const more: IKey[] = transfer(posed[i - 1]!, posed[i]!);
-      if (more.length > 0) posed.splice(i, 0, ...more);
+  const laid: ReturnType<typeof lay> = lay(
+    refineSupportKeys({
+      keys: posed,
+      play: (
+        keys: readonly IKey[],
+      ): ReturnType<typeof evaluatorPrepareRead> | undefined => {
+        const played: ReturnType<typeof lay> = lay(keys);
+        return played.success
+          ? evaluatorPrepareRead(body, {
+              ...prepareHumanPart({ tracks: played.value }),
+              end,
+              interrupts: {},
+            })
+          : undefined;
+      },
+      fault: faultBetween,
+      between: fitBetween,
+      split: splitBetween,
+      alike: (a, b): boolean => {
+        const [own, other] = [borne(a), borne(b)];
+        const [feet, others] = [a, b].map(({ from, to }) =>
+          swungAt((from.time + to.time) / 2),
+        );
+        return (
+          own.length === other.length &&
+          own.every((contact, i): boolean => sameFixedContact(contact, other[i]!)) &&
+          feet!.length === others!.length &&
+          feet!.every(
+            ({ ankle }, i): boolean =>
+              AutoMovieCoreVector3.distance(ankle, others![i]!.ankle) <=
+              AutoMovieCoreFilmTolerance.REFINEMENT,
+          )
+        );
+      },
+    }),
+  );
+  if (!laid.success) return withContactWarnings(laid, { warnings });
+  warnings.push(...(laid.warnings ?? []));
+  const swung: ReturnType<typeof carry> = carry(laid.value);
+  if (!swung.success) return withContactWarnings(swung, { warnings });
+  warnings.push(...(swung.warnings ?? []));
+  return publish([...laid.value, ...swung.value]);
+
+  /**
+   * The path of a foot from the posture it leaves to the one it lands in;
+   * absent until both are fitted. Every fit, check and track of the swing reads
+   * this one path.
+   */
+  function pathOf(
+    swing: ISwing,
+  ): ((time: number) => IAutoMovieMotionHumanFoot.IPlacement) | undefined {
+    const { side, start, contact }: ISwing = swing;
+    if (side === undefined) return undefined;
+    const known = paths.get(swing);
+    if (known !== undefined) return known;
+    const [from, to] = [start, contact.start].map(
+      (time: number): IAutoMovieMotionHumanFoot.IPlacement | undefined => {
+        const fitted: IKey | undefined = fits.get(time);
+        if (fitted === undefined) return undefined;
+        const foot: IAutoMovieResolvedBone = frames(
+          resolve(fitted.posture).pose,
+        )[AutoMovieCoreBoneIndex[`${side}Foot`]]!;
+        return { ankle: foot.worldPosition, rotation: foot.worldRotation };
+      },
+    );
+    if (from === undefined || to === undefined) return undefined;
+    const at: ReturnType<typeof prepareHumanFootSwing> = prepareHumanFootSwing(
+      body, side, from, to, contact.lift, HUMAN_FOOT_BEARING,
+    );
+    const path = (time: number): IAutoMovieMotionHumanFoot.IPlacement =>
+      at((time - start) / (contact.start - start));
+    paths.set(swing, path);
+    return path;
+  }
+
+  /** The feet on their way between two supports at a second. */
+  function swungAt(time: number): readonly ISwung[] {
+    return swings.flatMap((swing: ISwing): ISwung[] => {
+      const { side, start, contact }: ISwing = swing;
+      if (side === undefined || time <= start || contact.start <= time)
+        return [];
+      const path: ReturnType<typeof pathOf> = pathOf(swing);
+      return path === undefined ? [] : [{ side, contact, ...path(time) }];
+    });
+  }
+
+  /** The seconds strictly between two that a swinging foot is keyed at. */
+  function swingFramesBetween(from: number, to: number): number[] {
+    return swings.flatMap(({ side, start, contact }: ISwing): number[] =>
+      side === undefined
+        ? []
+        : prepareHumanKeyedSupportSwingTimes(start, contact.start).filter(
+            (time: number): boolean => from < time && time < to,
+          ),
+    );
+  }
+
+  /**
+   * Where a span is checked and divided: at the keyed second of a swinging
+   * foot nearest its middle, so the leg's track keys a fitted body, else at
+   * its middle while it is longer than two frames.
+   */
+  function splitBetween(from: IKey, to: IKey): number | undefined {
+    const middle: number = (from.time + to.time) / 2;
+    const frames: number[] = swingFramesBetween(from.time, to.time);
+    if (frames.length !== 0)
+      return frames.reduce((a: number, b: number): number =>
+        Math.abs(b - middle) < Math.abs(a - middle) ? b : a,
+      );
+    return to.time - from.time <= 2 * AutoMovieCoreVelocityDt
+      ? undefined
+      : middle;
+  }
+
+  /** What the fit holds of a swinging foot: its ankle and its attitude. */
+  function swungTarget(
+    { side, ankle, rotation }: ISwung,
+  ): IAutoMovieMotionHumanBodyFitTypes.ITarget {
+    return {
+      bone: `${side}Foot`,
+      goal: ZERO,
+      frame: { position: ankle, rotation },
+      rotation: AutoMovieCoreQuaternion.identity(),
+    };
+  }
+
+  /** The posture displayed at a second, its swinging feet on their paths. */
+  function postureAt(
+    read: ReturnType<typeof evaluatorPrepareRead>,
+    time: number,
+  ): IAutoMovieMotionHumanPosture {
+    const posture: IAutoMovieMotionHumanPosture = read(
+      time, [], undefined, entry.posture,
+    );
+    const swung: readonly ISwung[] = swungAt(time);
+    if (swung.length === 0) return posture;
+    const limbs: IAutoMovieMotionHumanPosture["limbs"] = { ...posture.limbs };
+    for (const { side, ankle, rotation } of swung)
+      limbs[`${side}Leg`] = {
+        ...legGoals[side](posture, ankle, rotation, false),
+        rotation,
+      };
+    return { ...posture, limbs };
+  }
+
+  /** Lay the tracks of the swinging feet over the refined keys. */
+  function carry(
+    tracks: readonly IAutoMovieMotionHumanPreparedTrack[],
+  ): IAutoMovieResult<IAutoMovieMotionHumanPreparedTrack[], IAutoMovieMotionError, null> {
+    const value: IAutoMovieMotionHumanPreparedTrack[] = [];
+    const warnings: IAutoMovieMotionError[] = [];
+    const errors: IAutoMovieMotionError[] = [];
+    const read: ReturnType<typeof evaluatorPrepareRead> = evaluatorPrepareRead(
+      body,
+      { ...prepareHumanPart({ tracks: [...tracks] }), end, interrupts: {} },
+    );
+    for (const swing of swings) {
+      const { side, start, contact }: ISwing = swing;
+      const path: ReturnType<typeof pathOf> = pathOf(swing);
+      if (side === undefined || path === undefined) continue;
+      const track: ReturnType<typeof prepareHumanKeyedSupportSwing> =
+        prepareHumanKeyedSupportSwing(
+          context,
+          { side, start, end: contact.start },
+          path,
+          (time: number) => postureAt(read, time),
+          resolve,
+          frames,
+        );
+      warnings.push(...(track.warnings ?? []));
+      if (track.success) value.push(track.value);
+      else
+        errors.push(
+          ...track.errors.map(
+            (error: IAutoMovieMotionError): IAutoMovieMotionError =>
+              locateTrackFinding(error, start),
+          ),
+        );
     }
+    return withContactWarnings(
+      errors.length === 0
+        ? { success: true, value }
+        : { success: false, value: null, errors },
+      { warnings },
+    );
   }
 
   /** Fit one second, collecting its findings. */
@@ -531,6 +769,40 @@ export function prepareHumanKeyedSupport<Instant extends string>(
     else if (!fitted.value.success) errors.push(...fitted.value.errors);
     else return fitted.value.value;
     return undefined;
+  }
+
+  /** What the fit holds of a contact: its place, and its normal while it bears. */
+  function targetOf(
+    { contact, frame }: IGoal,
+    bears: boolean,
+  ): IAutoMovieMotionHumanBodyFitTypes.ITarget {
+    const named: boolean =
+      (contact.window.part === "leftFoot" || contact.window.part === "rightFoot") &&
+      typeof contact.window.socket === "string";
+    const { unplaced } = contact;
+    return {
+      bone: contact.frame.bone,
+      point: contact.frame.point,
+      goal: ZERO,
+      frame:
+        bears && unplaced !== undefined
+          ? faceSupportContact(contact, frame, preferred.yaw)
+          : frame,
+      ...(bears && unplaced !== undefined
+        ? {
+            axes: AXES.filter(
+              (name): boolean => name === "y" || !unplaced.free.includes(name),
+            ),
+          }
+        : {}),
+      // A whole-foot plant or region holds its surface normal against the
+      // support; a named heel, ball or toe bears at that point alone and lets
+      // the foot pitch about it (long-sit heels, burpee crouch balls, the toes
+      // behind a kneel).
+      ...(bears && contact.window.kind !== "pivot" && !named
+        ? { normal: { local: contact.frame.normal, world: INWARD } }
+        : {}),
+    };
   }
 
   function fitKey(
@@ -574,16 +846,18 @@ export function prepareHumanKeyedSupport<Instant extends string>(
       if (!reading.success) return reading;
       settled.push({ contact, frame: reading.value });
     }
-    const lifted: readonly IGoal[] = swings.filter(
-      (swing: ISwing): boolean => swing.time === time,
+    const lifted: readonly IGoal[] = swings.flatMap(
+      ({ contact, frame, time: middle }: ISwing): IGoal[] =>
+        middle === time && frame !== undefined ? [{ contact, frame }] : [],
     );
+    const swung: readonly ISwung[] = aloft ? [] : swungAt(time);
     const stop: boolean = (stated?.time === time ? stated.stop : undefined) ??
       boundaries.has(time);
     const type: IKey["type"] = stop ? "stop" : "pass";
     // A contact and its release often name the very same stationary pose.
     // Check the actual active objects after reading their diagnostics.
     const fixed: boolean = !aloft && relative.length === 0 && lifted.length === 0 &&
-      angles === undefined && aimed === undefined && active.every((
+      swung.length === 0 && angles === undefined && aimed === undefined && active.every((
         c: IHumanKeyedSupportContact,
       ): boolean =>
         c.fixed !== undefined && c.unplaced === undefined && c.load === undefined,
@@ -599,40 +873,18 @@ export function prepareHumanKeyedSupport<Instant extends string>(
     );
     if (previous !== undefined)
       return { success: true, value: { time, type, posture: previous.posture, root: previous.root } };
-    const goals: readonly IGoal[] = [...settled, ...lifted];
+    const goals: readonly IGoal[] = [
+      ...settled,
+      ...lifted,
+      ...swung.map(({ contact, ankle, rotation }: ISwung): IGoal => ({
+        contact,
+        frame: { position: ankle, rotation },
+      })),
+    ];
     const targets: readonly IAutoMovieMotionHumanBodyFitTypes.ITarget[] = [
-      ...goals.map((
-        { contact, frame }: IGoal,
-        i: number,
-      ): IAutoMovieMotionHumanBodyFitTypes.ITarget => {
-        const rockerFoot: boolean =
-          (contact.window.part === "leftFoot" || contact.window.part === "rightFoot") &&
-          (contact.window.socket === "heel" || contact.window.socket === "ball");
-        const { unplaced } = contact;
-        return {
-          bone: contact.frame.bone,
-          point: contact.frame.point,
-          goal: ZERO,
-          frame:
-            i < settled.length && unplaced !== undefined
-              ? faceSupportContact(contact, frame, preferred.yaw)
-              : frame,
-          ...(i < settled.length && unplaced !== undefined
-            ? {
-                axes: AXES.filter(
-                  (name): boolean =>
-                    name === "y" || !unplaced.free.includes(name),
-                ),
-              }
-            : {}),
-          // A whole-foot plant, toe pad or region holds its surface normal
-          // against the support; a named heel or ball rocker contact lets the
-          // foot pitch about that point (long-sit heels, burpee crouch balls).
-          ...(i < settled.length && contact.window.kind !== "pivot" && !rockerFoot
-            ? { normal: { local: contact.frame.normal, world: INWARD } }
-            : {}),
-        };
-      }),
+      ...settled.map((goal: IGoal) => targetOf(goal, true)),
+      ...lifted.map((goal: IGoal) => targetOf(goal, false)),
+      ...swung.map(swungTarget),
       ...relative.map((
         { target }: IHumanKeyedSelfSupport,
       ): IAutoMovieMotionHumanBodyFitTypes.ITarget => target),
@@ -852,13 +1104,17 @@ export function prepareHumanKeyedSupport<Instant extends string>(
         reason: `no fitted posture retains these contacts within its joint and body-clearance limits at ${time} s`,
         fix: "adjust the posture or bring its supported parts nearer",
       }], time);
-    const root: IKey["root"] = turnHumanPosture(result.posture);
+    const closed: IAutoMovieMotionHumanPosture = closePlants(
+      restToes(result.posture, keySeed, settled),
+      settled,
+    );
+    const root: IKey["root"] = turnHumanPosture(closed);
     if (fixed) {
       const bucket: IHumanFixedSupportKey[] = fixedByShape.get(shape) ?? [];
       bucket.push({
         shape,
         contacts: active,
-        posture: result.posture,
+        posture: closed,
         root,
       });
       fixedByShape.set(shape, bucket);
@@ -868,7 +1124,7 @@ export function prepareHumanKeyedSupport<Instant extends string>(
       value: {
         time,
         type,
-        posture: result.posture,
+        posture: closed,
         root,
         ...(aloft ? { aloft: true } : {}),
       },
@@ -917,6 +1173,361 @@ export function prepareHumanKeyedSupport<Instant extends string>(
       ),
     );
   }
+  /** The contacts that bear from one key to the next. */
+  function borne(
+    { from, to }: { from: IKey; to: IKey },
+  ): readonly IHumanKeyedSupportContact[] {
+    return contacts.filter(
+      (contact: IHumanKeyedSupportContact): boolean =>
+        contact.start <= from.time && to.time <= contact.end,
+    );
+  }
+
+  /** The bones displayed at a second. */
+  function displayedAt(
+    read: ReturnType<typeof evaluatorPrepareRead>,
+    time: number,
+  ): IAutoMovieResolvedBones {
+    return frames(resolve(postureAt(read, time)).pose);
+  }
+
+  /** Where a contact's point lies in its support's frame; absent unread. */
+  function heldPoint(
+    contact: IHumanKeyedSupportContact,
+    bones: IAutoMovieResolvedBones,
+    time: number,
+  ): IAutoMovieVector3 | undefined {
+    const at: ReturnType<typeof contact.at> = contact.at(time);
+    if (!at.success) return undefined;
+    const bone: IAutoMovieResolvedBone =
+      bones[AutoMovieCoreBoneIndex[contact.frame.bone]]!;
+    return AutoMovieCoreRigidTransform.prepareLocalPoint(at.value)(
+      AutoMovieCoreVector3.add(
+        bone.worldPosition,
+        AutoMovieCoreQuaternion.rotateVector(
+          bone.worldRotation,
+          contact.frame.point,
+        ),
+      ),
+    );
+  }
+
+  /** How deep each pair of the body's parts passes into the other. */
+  function depthsOf(bones: IAutoMovieResolvedBones): Map<string, number> {
+    return new Map(
+      tangles(bones).map(({ a, b, depth }): [string, number] => [
+        a < b ? `${a}:${b}` : `${b}:${a}`,
+        depth,
+      ]),
+    );
+  }
+
+  /** How far the parts pass beyond the depth each pair may keep. */
+  function excessOf(
+    bones: IAutoMovieResolvedBones,
+    allowed: ReadonlyMap<string, number>,
+  ): number {
+    let worst: number = 0;
+    for (const [pair, depth] of depthsOf(bones))
+      worst = Math.max(
+        worst,
+        depth - Math.max(AutoMovieCoreFilmTolerance.SELF, allowed.get(pair) ?? 0),
+      );
+    return worst;
+  }
+
+  /**
+   * What breaks at the frames between two keys: a part that leaves the place
+   * where it came to bear, or parts that pass into each other deeper than at
+   * either key.
+   */
+  function faultBetween(
+    read: ReturnType<typeof evaluatorPrepareRead>,
+    from: IKey,
+    to: IKey,
+  ): IFault | undefined {
+    if (flying((from.time + to.time) / 2) !== undefined) return undefined;
+    const bearers: readonly {
+      contact: IHumanKeyedSupportContact;
+      held: IAutoMovieVector3 | undefined;
+    }[] = borne({ from, to }).map((contact) => ({
+      contact,
+      held: heldPoint(contact, displayedAt(read, contact.start), contact.start),
+    }));
+    if (bearers.length === 0) return undefined;
+    const allowed: Map<string, number> = depthsOf(displayedAt(read, from.time));
+    for (const [pair, depth] of depthsOf(displayedAt(read, to.time)))
+      allowed.set(pair, Math.max(depth, allowed.get(pair) ?? 0));
+    const count: number = Math.ceil(
+      (to.time - from.time) / AutoMovieCoreVelocityDt,
+    );
+    // The leg's track keys a swinging foot at its own seconds, where the foot
+    // must stand on its path: a leg sent there reaches it exactly or not at
+    // all, so a miss past refinement is one the track cannot key.
+    const keyed: ReadonlySet<number> = new Set(
+      swingFramesBetween(from.time, to.time),
+    );
+    const seconds: readonly number[] = [
+      ...Array.from(
+        { length: Math.max(0, count - 1) },
+        (_, i: number): number =>
+          from.time + ((to.time - from.time) * (i + 1)) / count,
+      ),
+      ...keyed,
+    ];
+    let tangled: boolean = false;
+    for (const time of seconds) {
+      const bones: IAutoMovieResolvedBones = displayedAt(read, time);
+      for (const { contact, held } of bearers) {
+        const now: IAutoMovieVector3 | undefined = heldPoint(
+          contact,
+          bones,
+          time,
+        );
+        if (
+          held !== undefined &&
+          now !== undefined &&
+          AutoMovieCoreVector3.distance(held, now) >
+            AutoMovieCoreFilmTolerance.SITE
+        )
+          return { left: true, allowed };
+      }
+      // A foot the hips leave behind its path breaks the swing the same way.
+      for (const { side, ankle } of swungAt(time))
+        if (
+          AutoMovieCoreVector3.distance(
+            bones[AutoMovieCoreBoneIndex[`${side}Foot`]]!.worldPosition,
+            ankle,
+          ) > (keyed.has(time)
+            ? AutoMovieCoreFilmTolerance.REFINEMENT
+            : AutoMovieCoreFilmTolerance.SITE)
+        )
+          return { left: true, allowed };
+      tangled ||= excessOf(bones, allowed) > 0;
+    }
+    return tangled ? { left: false, allowed } : undefined;
+  }
+
+  /** The arms that neither bear nor touch the body at a second. */
+  function freeArms(time: number): readonly AutoMovieHumanSide[] {
+    const taken: ReadonlySet<string | undefined> = new Set([
+      ...bearing(time).map(({ frame }: IHumanKeyedSupportContact) =>
+        HUMAN_LIMB_ORDER_OWNERS[humanLimbOrderOwner(frame.bone)]?.limb),
+      ...selfContacts
+        .filter(({ start, end }): boolean => start <= time && time <= end)
+        .map(({ limb }) => limb),
+    ]);
+    return (["left", "right"] as const).filter(
+      (side: AutoMovieHumanSide): boolean => !taken.has(`${side}Arm`),
+    );
+  }
+
+  /** Fit the posture displayed between two keys back onto its supports. */
+  function fitBetween(
+    read: ReturnType<typeof evaluatorPrepareRead>,
+    from: IKey,
+    to: IKey,
+    time: number,
+    { left, allowed }: IFault,
+  ): IKey | undefined {
+    const settled: IGoal[] = [];
+    for (const contact of borne({ from, to })) {
+      const at: ReturnType<typeof contact.at> = contact.at(time);
+      if (!at.success) return undefined;
+      settled.push({ contact, frame: at.value });
+    }
+    const displayed: IAutoMovieMotionHumanPosture = postureAt(read, time);
+    const joints: IAutoMovieMotionHumanPosture["joints"] = {
+      ...displayed.joints,
+    };
+    for (const joint of resolve(displayed).pose.joints)
+      joints[joint.bone] =
+        [joint.flexion ?? 0, joint.abduction ?? 0, joint.twist ?? 0];
+    const targets: IAutoMovieMotionHumanBodyFitTypes.ITarget[] = [
+      ...settled.map((goal: IGoal) => targetOf(goal, true)),
+      ...swungAt(time).map(swungTarget),
+      ...selfContacts
+        .filter(({ start, end }): boolean => start <= time && time <= end)
+        .map(({ target }) => target),
+    ];
+    const balancePoints: ReturnType<typeof prepareBalancePoints> | undefined =
+      props.balance === "free" ? undefined : prepareBalancePoints(settled, time);
+    const fitted = (
+      points: typeof balancePoints,
+    ): IAutoMovieMotionHumanBodyFitTypes.IResult =>
+      fit({ posture: { ...displayed, joints, limbs: {} }, targets }, points);
+    const admitted = (
+      candidate: IAutoMovieMotionHumanBodyFitTypes.IResult,
+    ): boolean =>
+      candidate.feasible &&
+      candidate.residuals.every(
+        ({ point, turn }): boolean =>
+          point <= SITE_MM && turn <= AutoMovieCoreFilmTolerance.SITE_ATTITUDE,
+      );
+    let result: IAutoMovieMotionHumanBodyFitTypes.IResult = fitted(balancePoints);
+    // The middle mends what the span breaks: its contacts and its tangles.
+    // MoveIt 2 holds a refined midpoint to the constraint it interpolates
+    // (`validateAndImproveInterval`), so where the displayed frame already
+    // leans past its supports, as a body falling into its next step does, the
+    // middle may lean as far but no further.
+    if (!admitted(result) && balancePoints !== undefined) {
+      const bones: IAutoMovieResolvedBones = frames(resolve(displayed).pose);
+      const shown: IAutoMovieVector3 = centre(bones);
+      const outside: number = AutoMovieCoreMath.preparePointHullDistance(
+        hull(balancePoints(bones)),
+      )(shown);
+      if (outside > AutoMovieCoreFilmTolerance.REFINEMENT)
+        result = fitted((posed: IAutoMovieResolvedBones): IAutoMovieVector3[] => [
+          ...balancePoints(posed),
+          shown,
+        ]);
+    }
+    if (!admitted(result)) return undefined;
+    const excess = (posture: IAutoMovieMotionHumanPosture): number =>
+      excessOf(frames(resolve(posture).pose), allowed);
+    let posture: IAutoMovieMotionHumanPosture = result.posture;
+    let deepest: number = excess(posture);
+    const free: readonly AutoMovieHumanSide[] = freeArms(time);
+    if (deepest > 0 && free.length > 0) {
+      const opened: IAutoMovieMotionHumanPosture =
+        prepareHumanArmSwing(body, free)(posture);
+      const less: number = excess(opened);
+      if (less < deepest) {
+        posture = opened;
+        deepest = less;
+      }
+    }
+    // A middle that is as tangled as the motion it would replace mends nothing.
+    const shown: number = excess(displayed);
+    if (!left && shown > 0 && deepest >= shown) return undefined;
+    posture = closePlants(posture, settled);
+    return { time, type: "pass", posture, root: turnHumanPosture(posture) };
+  }
+
+  /**
+   * Give the toes of flat feet the angles the posture states. The fit bends
+   * them to keep a sole that is still tilted within its tolerance off the
+   * floor, and the sole then lies flat.
+   */
+  function restToes(
+    posture: IAutoMovieMotionHumanPosture,
+    stated: IAutoMovieMotionHumanPosture,
+    settled: readonly IGoal[],
+  ): IAutoMovieMotionHumanPosture {
+    const joints: IAutoMovieMotionHumanPosture["joints"] = {
+      ...posture.joints,
+    };
+    for (const { contact } of settled)
+      if (contact.wholeFoot) {
+        const toes: "leftToes" | "rightToes" =
+          contact.window.part === "leftFoot" ? "leftToes" : "rightToes";
+        joints[toes] = stated.joints[toes] ?? [0, 0, 0];
+      }
+    return { ...posture, joints };
+  }
+
+  /** Where a foot's bone stands with its sole flat on its support's frame. */
+  function flushFoot(
+    { frame: { point, normal } }: IHumanKeyedSupportContact,
+    { position, rotation }: IAutoMovieRigidTransform,
+    fitted: IAutoMovieQuaternion,
+  ): IAutoMovieRigidTransform {
+    const { rotateVector, multiply }: typeof AutoMovieCoreQuaternion =
+      AutoMovieCoreQuaternion;
+    const turned: IAutoMovieQuaternion = multiply(
+      AutoMovieCoreMath.rotationBetween(
+        rotateVector(fitted, normal),
+        rotateVector(rotation, INWARD),
+      ),
+      fitted,
+    );
+    return {
+      position: AutoMovieCoreVector3.subtract(
+        position,
+        rotateVector(turned, point),
+      ),
+      rotation: turned,
+    };
+  }
+
+  /**
+   * Set the planted legs of a fitted posture to the feet their tracks hold.
+   *
+   * The fit places a sole within its site tolerance, while the leg's own track
+   * keeps it flat where it came down. The root sinks the little that a
+   * straight leg lacks of that place (Kovar, Schreiner and Gleicher 2002).
+   * Written into the joints, the two agree at every key, so a foot leaves its
+   * plant from the angles it was shown in.
+   */
+  function closePlants(
+    posture: IAutoMovieMotionHumanPosture,
+    settled: readonly IGoal[],
+  ): IAutoMovieMotionHumanPosture {
+    const limbs: IAutoMovieMotionHumanPosture["limbs"] = {};
+    let bones: IAutoMovieResolvedBones | undefined;
+    for (const { contact, frame } of settled) {
+      const { part, kind }: typeof contact.window = contact.window;
+      if (
+        !contact.wholeFoot ||
+        contact.fixed === undefined ||
+        contact.unplaced !== undefined ||
+        (kind !== "plant" && kind !== "pivot") ||
+        (part !== "leftFoot" && part !== "rightFoot")
+      )
+        continue;
+      let down: IAutoMovieRigidTransform | undefined = plants.get(contact);
+      if (down === undefined) {
+        bones ??= frames(resolve(posture).pose);
+        down = flushFoot(
+          contact,
+          frame,
+          bones[AutoMovieCoreBoneIndex[part]]!.worldRotation,
+        );
+        plants.set(contact, down);
+      }
+      const side: AutoMovieHumanSide = part === "leftFoot" ? "left" : "right";
+      limbs[`${side}Leg`] = {
+        ...legGoals[side](posture, down.position, down.rotation, true),
+        rotation: down.rotation,
+      };
+    }
+    if (Object.keys(limbs).length === 0) return posture;
+    const lowered: IAutoMovieMotionHumanPosture = lower({ ...posture, limbs });
+    const joints: IAutoMovieMotionHumanPosture["joints"] = {
+      ...posture.joints,
+    };
+    for (const joint of resolve(lowered).pose.joints)
+      if (
+        (limbs.leftLeg !== undefined && LEG.left.has(joint.bone)) ||
+        (limbs.rightLeg !== undefined && LEG.right.has(joint.bone))
+      )
+        joints[joint.bone] =
+          [joint.flexion ?? 0, joint.abduction ?? 0, joint.twist ?? 0];
+    return { ...posture, root: lowered.root, joints };
+  }
+
+  function locateTrackFinding(
+    error: IAutoMovieMotionError,
+    time: number,
+  ): IAutoMovieMotionError {
+    const performer: string = error.performer || context.subject;
+    return {
+      ...error,
+      performer,
+      location: {
+        ...error.location,
+        subject: error.location?.subject ?? performer,
+        filmTime: error.location?.filmTime ?? context.offset + time,
+      },
+    };
+  }
+
+  /** Lay the tracks that display the fitted keys and hold what they bear on. */
+  function lay(
+    posed: readonly IKey[],
+  ): IAutoMovieResult<IAutoMovieMotionHumanPreparedTrack[], IAutoMovieMotionError, null> {
+  const errors: IAutoMovieMotionError[] = [];
+  const warnings: IAutoMovieMotionError[] = [];
   // Each flight's root rides the ballistic arc of standard gravity from where
   // the take-off's fit leaves it to where the landing's fit catches it
   // (OpenStax University Physics, section 4.3, equations 4.19 and 4.22). The
@@ -1129,16 +1740,6 @@ export function prepareHumanKeyedSupport<Instant extends string>(
     }], second), { warnings });
   }
   warnings.push(...(keyedTracks.warnings ?? []));
-  // The clock publishes the instants that time the keys.
-  const events: IAutoMovieMotionEvent[] = contacts.flatMap((
-    { index, start, end, entered }: IHumanKeyedSupportContact,
-  ): IAutoMovieMotionEvent[] =>
-    entered === true
-      ? []
-      : [
-          { name: `support${index + 1}.start`, time: start },
-          { name: `support${index + 1}.end`, time: end },
-        ]);
   function bearingKeys(
     contact: Pick<IHumanKeyedSupportContact, "start" | "end">,
   ): readonly IKey[] {
@@ -1160,21 +1761,6 @@ export function prepareHumanKeyedSupport<Instant extends string>(
     const field: RegExpExecArray | null = /^keys\[(\d+)\]/.exec(error.axis);
     return field === null ? undefined : keys[Number(field[1])];
   }
-  function locateTrackFinding(
-    error: IAutoMovieMotionError,
-    time: number,
-  ): IAutoMovieMotionError {
-    const performer: string = error.performer || context.subject;
-    return {
-      ...error,
-      performer,
-      location: {
-        ...error.location,
-        subject: error.location?.subject ?? performer,
-        filmTime: error.location?.filmTime ?? context.offset + time,
-      },
-    };
-  }
   for (const contact of contacts) {
     if (!contact.fixed || contact.start === contact.end) continue;
     if ((contact.window.kind === "plant" || contact.window.kind === "pivot") &&
@@ -1185,7 +1771,8 @@ export function prepareHumanKeyedSupport<Instant extends string>(
         : "right";
       const goalAt: ReturnType<typeof prepareHumanLegGoalAt> = legGoals[side];
       const within: readonly IKey[] = bearingKeys(contact);
-      const plantedTrack: ReturnType<typeof prepareHumanLimbTrackResult> = contact.window.kind === "pivot"
+      // A named heel, ball or toe holds its own point while the foot turns over it.
+      const plantedTrack: ReturnType<typeof prepareHumanLimbTrackResult> = !contact.wholeFoot
         ? prepareHumanKeyedSupportPivot(
             context,
             contact,
@@ -1307,24 +1894,46 @@ export function prepareHumanKeyedSupport<Instant extends string>(
   const notes: Pick<IAutoMovieResult<unknown, IAutoMovieMotionError>, "warnings"> = warnings.length === 0
     ? {}
     : { warnings };
-  if (errors.length !== 0)
-    return { success: false, value: null, errors, ...notes };
+  return errors.length === 0
+    ? {
+        success: true,
+        value: [...keyedTracks.value, ...planted, ...hands, ...relativeTracks],
+        ...notes,
+      }
+    : { success: false, value: null, errors, ...notes };
+  }
+
+  function publish(
+    tracks: readonly IAutoMovieMotionHumanPreparedTrack[],
+  ): IAutoMovieResult<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError, null> {
+  // The clock publishes the instants that time the keys.
+  const events: IAutoMovieMotionEvent[] = contacts.flatMap((
+    { index, start, end, entered }: IHumanKeyedSupportContact,
+  ): IAutoMovieMotionEvent[] =>
+    entered === true
+      ? []
+      : [
+          { name: `support${index + 1}.start`, time: start },
+          { name: `support${index + 1}.end`, time: end },
+        ]);
   return {
     success: true,
-    ...notes,
+    ...(warnings.length === 0 ? {} : { warnings }),
     value: prepareHumanPart({
-      tracks: [...keyedTracks.value, ...planted, ...hands, ...relativeTracks],
+      tracks,
       contacts: [
         ...contacts.flatMap((contact: IHumanKeyedSupportContact) =>
           splitSupportWindow(contact, end),
         ),
         ...selfContacts.flatMap(({ window }: IHumanKeyedSelfSupport) => window === undefined ? [] : [window]),
       ],
+      bears: true,
       events,
       variations,
       ...(props.ends === undefined ? {} : { ends: { kind: props.ends } }),
     }),
   };
+  }
 
   /** A bone's world attitude in a body standing at rest on a heading. */
   function uprightOf(
@@ -1431,5 +2040,25 @@ function loadedAt(
   return load !== undefined && load.start <= time && time <= load.end;
 }
 
+/** The joints that close a leg on its foot. */
+const LEG: Readonly<Record<AutoMovieHumanSide, ReadonlySet<string>>> = {
+  left: new Set(["leftUpperLeg", "leftLowerLeg", "leftFoot"]),
+  right: new Set(["rightUpperLeg", "rightLowerLeg", "rightFoot"]),
+};
+
 /** The axes of a contact frame. */
 const AXES = ["x", "y", "z"] as const;
+
+/** A foot on its way to the contact it lands on. */
+interface ISwung extends IAutoMovieMotionHumanFoot.IPlacement {
+  side: AutoMovieHumanSide;
+  contact: IHumanKeyedSupportContact;
+}
+
+/** What breaks between two keys. */
+interface IFault {
+  /** Whether a part leaves its support; otherwise only the body's parts meet. */
+  left: boolean;
+  /** How deep each pair of parts may pass, as it does at either key. */
+  allowed: ReadonlyMap<string, number>;
+}

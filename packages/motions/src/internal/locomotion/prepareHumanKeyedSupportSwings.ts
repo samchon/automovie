@@ -1,5 +1,6 @@
 import { AutoMovieCoreVector3 } from "@automovie/core";
 import type {
+  AutoMovieHumanSide,
   IAutoMovieMotionError,
   IAutoMovieResult,
   IAutoMovieRigidTransform,
@@ -11,7 +12,11 @@ import type { IHumanKeyedSupportContact } from "./IHumanKeyedSupportContact";
 import type { IPrepareHumanKeyedSupportSwing as ISwing } from "./IPrepareHumanKeyedSupportSwing";
 
 /**
- * A static support between two key poses moves through one cleared swing key.
+ * The passages of the parts that leave one support and land on another.
+ *
+ * A foot rides one path from the fitted posture it leaves to the one it lands
+ * in, so only its seconds are read here. Another part passes through one
+ * cleared place between its two contacts.
  *
  * A gap that holds a stated posture key swings through that key instead: the
  * key states the free part's pose, and a cleared key beside it would drive
@@ -19,7 +24,7 @@ import type { IPrepareHumanKeyedSupportSwing as ISwing } from "./IPrepareHumanKe
  *
  * @param contacts The support's contacts.
  * @param keys The stated posture keys' seconds, increasing.
- * @returns The cleared swing keys.
+ * @returns The swings.
  */
 export function prepareHumanKeyedSupportSwings(
   contacts: readonly IHumanKeyedSupportContact[],
@@ -34,14 +39,23 @@ export function prepareHumanKeyedSupportSwings(
   for (const contact of ordered) {
     const part: IHumanKeyedSupportContact["window"]["part"] = contact.window.part;
     const before: IHumanKeyedSupportContact | undefined = previous[part];
-    previous[part] = contact;
+    if (before === undefined || before.end < contact.end)
+      previous[part] = contact;
     if (
       before === undefined ||
       before.end >= contact.start ||
-      before.frame !== contact.frame ||
       keys.some((time: number): boolean => before.end < time && time < contact.start)
     )
       continue;
+    const side: AutoMovieHumanSide | undefined =
+      part === "leftFoot" ? "left" : part === "rightFoot" ? "right" : undefined;
+    const start: number = before.end;
+    const time: number = start + (contact.start - start) / 2;
+    if (side !== undefined) {
+      swings.push({ contact, start, time, side });
+      continue;
+    }
+    if (before.frame !== contact.frame) continue;
     const departure: ReturnType<typeof before.at> = before.at(before.end);
     if (!departure.success) return withContactWarnings(departure, { warnings });
     warnings.push(...(departure.warnings ?? []));
@@ -55,7 +69,8 @@ export function prepareHumanKeyedSupportSwings(
     );
     swings.push({
       contact,
-      time: before.end + (contact.start - before.end) / 2,
+      start,
+      time,
       frame: {
         position: {
           ...middle,

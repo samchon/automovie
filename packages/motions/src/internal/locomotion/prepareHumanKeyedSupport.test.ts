@@ -3,8 +3,11 @@ import { beforeAll, describe, test } from "vitest";
 
 import {
   AutoMovieCoreBoneIndex,
+  AutoMovieCoreFilmTolerance,
   AutoMovieCoreKinematics,
+  AutoMovieCoreQuaternion,
   AutoMovieCoreVector3,
+  AutoMovieCoreVelocityDt,
 } from "@automovie/core";
 import type {
   IAutoMovieMotionHumanActionContext,
@@ -12,6 +15,7 @@ import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPreparedPart,
+  IAutoMovieQuaternion,
   IAutoMovieResolvedBones,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -80,6 +84,76 @@ describe("prepareHumanKeyedSupport", () => {
     assert.ok(place(bones(LAND), "hips").y < place(first, "hips").y - 0.1);
   });
 
+  test("raises the heels over balls that stay where they bear", () => {
+    const { bones, part } = play({
+      contacts: (["left", "right"] as const).map(
+        (side) => ({ effector: { type: "foot", side, point: "ball" } }) as const,
+      ),
+      keys: [
+        {
+          time: "land",
+          posture: {
+            joints: {
+              leftFoot: [-30, 0, 0],
+              rightFoot: [-30, 0, 0],
+              leftToes: [30, 0, 0],
+              rightToes: [30, 0, 0],
+            },
+          },
+        },
+      ],
+      balance: "free",
+    });
+    const ball = (t: number, side: "left" | "right"): IAutoMovieVector3 =>
+      prepareReadHumanFoot(body)(bones(t))
+        .sockets(side)
+        .find(({ socket }) => socket === "ball")!.point;
+    for (const t of [0.3, 0.9, LAND, 1.6])
+      for (const side of ["left", "right"] as const)
+        assert.ok(
+          AutoMovieCoreVector3.distance(ball(t, side), ball(0, side)) < 0.002,
+          `the ${side} ball moves at ${t} s`,
+        );
+    assert.ok(
+      place(bones(LAND), "leftFoot").y > place(bones(0), "leftFoot").y + 0.03,
+    );
+    assert.equal(part.bears, true);
+  });
+
+  test("keeps the soles down through a hinge of nearly straight legs", () => {
+    const { bones } = play({
+      contacts: [foot("left"), foot("right")],
+      keys: [
+        {
+          time: "land",
+          posture: {
+            pitch: 65,
+            joints: {
+              leftUpperLeg: [75, 0, 0],
+              rightUpperLeg: [75, 0, 0],
+              leftLowerLeg: [15, 0, 0],
+              rightLowerLeg: [15, 0, 0],
+              leftFoot: [5, 0, 0],
+              rightFoot: [5, 0, 0],
+            },
+          },
+          stop: true,
+        },
+      ],
+      balance: "free",
+    });
+    const first: IAutoMovieResolvedBones = bones(0);
+    for (const t of [0.2, 0.4, 0.6, 0.8, 1, LAND])
+      for (const name of ["leftFoot", "rightFoot"] as const)
+        assert.ok(
+          AutoMovieCoreVector3.distance(
+            place(bones(t), name),
+            place(first, name),
+          ) <= AutoMovieCoreFilmTolerance.SITE,
+          `${name} moves ${AutoMovieCoreVector3.distance(place(bones(t), name), place(first, name))} m at ${t} s`,
+        );
+  });
+
   test("lands a foot without a target where the posture brings it", () => {
     const { bones, part } = play({
       contacts: [
@@ -95,7 +169,29 @@ describe("prepareHumanKeyedSupport", () => {
       place(bones(0), "leftFoot"),
     );
     assert.ok(step.z < -0.2, `the foot lands ${step.z} m behind`);
-    assert.ok(Math.abs(step.y) < 0.002);
+    const soles = prepareReadHumanFoot(body);
+    for (const { socket, point } of soles(bones(LAND)).sockets("left"))
+      assert.ok(
+        Math.abs(point.y) < 0.002,
+        `the ${socket} lands ${point.y} m over the floor`,
+      );
+    // Its sole clears the floor before it travels and while it does.
+    for (let t: number = LEAVE; t < LAND; t += AutoMovieCoreVelocityDt) {
+      const now: number = Math.min(
+        ...soles(bones(t)).sockets("left").map(({ point }) => point.y),
+      );
+      const travelled: number = Math.min(
+        AutoMovieCoreVector3.distance(
+          place(bones(t), "leftFoot"),
+          place(bones(LEAVE), "leftFoot"),
+        ),
+        AutoMovieCoreVector3.distance(
+          place(bones(t), "leftFoot"),
+          place(bones(LAND), "leftFoot"),
+        ),
+      );
+      assert.ok(now > 0.005 || travelled < 0.01, `it drags at ${t} s`);
+    }
     assert.ok(
       AutoMovieCoreVector3.distance(
         place(bones(LAND), "leftFoot"),
@@ -110,6 +206,37 @@ describe("prepareHumanKeyedSupport", () => {
         [0, LEAVE],
         [LAND, END],
       ],
+    );
+  });
+
+  test("lifts a planted foot from the leg it was shown on", () => {
+    const { bones } = play({
+      contacts: [
+        foot("right"),
+        { ...foot("left"), end: "leave" },
+        { ...foot("left"), start: "land" },
+      ],
+      keys: [
+        { time: "leave", posture: { joints: {} }, stop: true },
+        { time: "land", posture: LUNGE },
+      ],
+      balance: "free",
+    });
+    const shin = (t: number): IAutoMovieQuaternion =>
+      bones(t)[AutoMovieCoreBoneIndex.leftLowerLeg]!.worldRotation;
+    const turns: number[] = Array.from(
+      { length: 24 },
+      (_, i) =>
+        (AutoMovieCoreQuaternion.angle(
+          shin(i * AutoMovieCoreVelocityDt),
+          shin((i + 1) * AutoMovieCoreVelocityDt),
+        ) *
+          180) /
+        Math.PI,
+    );
+    assert.ok(
+      Math.max(...turns) < 5,
+      `the shin turns ${turns.map((turn) => turn.toFixed(2)).join(" ")}`,
     );
   });
 
