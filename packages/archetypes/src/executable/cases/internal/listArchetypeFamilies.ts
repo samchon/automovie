@@ -44,7 +44,11 @@ const ALTERNATIVES: Readonly<
 > = Object.fromEntries(
   ["Horse", "Pony", "Mule", "Donkey"].map((name: string) => [
     `AutoMovieArchetype${name}`,
-    { harness: { tack: "harness" }, both: { tack: "both" } },
+    {
+      harness: { tack: "harness" },
+      both: { tack: "both" },
+      pack: { tack: "pack" },
+    },
   ]),
 );
 
