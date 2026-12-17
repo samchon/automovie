@@ -60,6 +60,25 @@ describe("prepareQuadrupedRidePose", (): void => {
     assert.ok(Math.abs(readQuadrupedJoints(hind).limbs.leftHind[4]!.z - z) < 1e-9);
   });
 
+  test("a sagittal course cannot replace a spatial swing across pelvis turns", (): void => {
+    const foot = source.limbs.leftHind[4]!;
+    const planar = prepared(neutralGoals, 0, 0).key();
+    for (const dx of [0.04, 0.14])
+      for (const dz of [-0.5, 0, 0.5]) {
+        const goals = {
+          ...neutralGoals,
+          leftHind: { x: foot.x + dx, z: foot.z + dz, lift: 0.08, fold: 25, load: 0 },
+        };
+        const direct = prepared(goals, 0, 0);
+        const pose = direct.sample();
+        for (const guide of [planar, direct.key()]) {
+          const replay = prepared(goals, 0, 0, guide);
+          assert.deepEqual(replay.frame("seat"), direct.frame("seat"));
+          assert.deepEqual(replay.sample().parts, pose.parts);
+        }
+      }
+  });
+
   test("emits a posed archetype matching the neutral seat frame and hindquarters motion", (): void => {
     const sample = prepared(neutralGoals, 0, 0);
     const posed = sample.sample();

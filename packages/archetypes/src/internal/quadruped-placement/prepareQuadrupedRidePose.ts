@@ -254,7 +254,8 @@ export function prepareQuadrupedRidePose<Id extends string, Dimension extends st
     let selection: IQuadrupedRidePoseSelection | undefined;
     let rigid: ReturnType<typeof body> | undefined;
     let preview: IQuadrupedRidePoseTypesSettled | undefined;
-    let checked: boolean = guide !== undefined;
+    let checked: boolean = false;
+    let spatial: boolean = false;
     const rigidFrames = (): ReturnType<typeof body> => (rigid ??= body(selected()));
     return {
       key: (): IQuadrupedSupportKey => {
@@ -270,7 +271,7 @@ export function prepareQuadrupedRidePose<Id extends string, Dimension extends st
           // A free hind leg with an unturned pelvis can still use the
           // ordinary swing law at that solved root. Its target already
           // includes the body's fore-aft shift.
-          if (target.adjustSwing && target.blade === undefined && selection.pelvis === 0) {
+          if (!spatial && target.adjustSwing && target.blade === undefined && selection.pelvis === 0) {
             const swing = folds[limb].support(target.constraint, target.endpoint, true)
               .read(selection.root.height, 0, true);
             if (swing !== undefined) return swing;
@@ -312,10 +313,14 @@ export function prepareQuadrupedRidePose<Id extends string, Dimension extends st
     /** Bind a sagittal key without settling a second, shifted pose for a key-only read. */
     function bindGuide(): void {
       if (checked) return;
-      if (AutoMovieArchetypeQuadrupedBody.LIMBS.some((limb) => {
+      spatial = AutoMovieArchetypeQuadrupedBody.LIMBS.some((limb) => {
         const goal = goals[limb];
         return goal.x !== undefined || goal.surface !== undefined || goal.orientation !== undefined;
-      })) {
+      });
+      // A support course records sagittal angles and shifts. Even its
+      // exact key cannot encode the lateral component of a spatial bar.
+      if (spatial) guide = undefined;
+      if (spatial || guide !== undefined) {
         checked = true;
         return;
       }
