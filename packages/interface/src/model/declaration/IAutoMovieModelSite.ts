@@ -93,7 +93,7 @@ export interface IAutoMovieModelSite<
   /**
    * Width across the grip, metres, as the affordance takes it; a part gives its
    * size along the site's `+Z`. Absent on a `handle` or `bar` on a `limb`, it is
-   * the diagonal of the limb's section.
+   * the width of the limb's section that a hand closes round.
    */
   aperture?: IAutoMovieModelSite.Size;
 
