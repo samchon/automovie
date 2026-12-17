@@ -30,6 +30,8 @@ export function prepareProveMotionMarginTravel<State>(
         start: Math.max(start, time - radius),
         end: Math.min(end, time + radius),
       };
+      // A span without length proves nothing of a longer gap.
+      if (own.start === own.end && start !== end) return undefined;
       const travel: number = margin.travel(state, own.start, own.end);
       if (travel <= value) return own;
       if (travel <= margin.resolution || own.start === own.end)

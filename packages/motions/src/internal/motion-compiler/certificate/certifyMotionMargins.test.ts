@@ -164,6 +164,29 @@ describe("certifyMotionMargins", () => {
     }
   });
 
+  test("ends where a bound on travel without a resolution proves nothing", () => {
+    const crossing = certifyMotionMargins({ start: 0, end: 3 }, second, [
+      {
+        type: "travel",
+        read: (t: number): number => 1 - t,
+        travel: (_t: number, start: number, end: number): number => end - start,
+        resolution: 0,
+      },
+    ]);
+    assert.ok(!crossing.success);
+    // A range known only as a whole does not shrink with the span.
+    const fixed = certifyMotionMargins({ start: 0, end: 3 }, second, [
+      {
+        type: "travel",
+        read: () => 1,
+        travel: (_t: number, start: number, end: number): number =>
+          start === end ? 0 : 2,
+        resolution: 0,
+      },
+    ]);
+    assert.ok(!fixed.success && fixed.type === "uncertain");
+  });
+
   test("never certifies a margin without a bound or a reading", () => {
     for (const rate of [Infinity, NaN]) {
       const result = certifyMotionMargins({ start: 0, end: 1 }, second, [
