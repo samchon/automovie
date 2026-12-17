@@ -4,6 +4,7 @@ import type {
 } from "@automovie/interface";
 
 import { createFractalNoise3 } from "../../gradient-noise/createFractalNoise3";
+import { GOLDEN_ANGLE } from "../GOLDEN_ANGLE";
 import type { IModelSolid } from "../IModelSolid";
 import { createModelCell } from "./createModelCell";
 
@@ -59,14 +60,13 @@ export function formModelStone(shape: IAutoMovieModelShapeStone): IModelSolid {
 function scatter(seed: string): IAutoMovieVector3[] {
   const noise: (x: number, y: number, z: number) => number =
     createFractalNoise3(seed, OCTAVES, ROUGHNESS);
-  const golden: number = Math.PI * (3 - Math.sqrt(5));
   return Array.from(
     { length: DIRECTIONS },
     (_: unknown, i: number): IAutoMovieVector3 => {
       const y: number = 1 - (2 * i + 1) / DIRECTIONS;
       const ring: number = Math.sqrt(1 - y * y);
-      const x: number = ring * Math.cos(golden * i);
-      const z: number = ring * Math.sin(golden * i);
+      const x: number = ring * Math.cos(GOLDEN_ANGLE * i);
+      const z: number = ring * Math.sin(GOLDEN_ANGLE * i);
       const reach: number = 1 + DISPLACEMENT * noise(x, y, z);
       return { x: x * reach, y: y * reach, z: z * reach };
     },

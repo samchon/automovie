@@ -13,6 +13,10 @@ import type { IModelBend } from "./bends/IModelBend";
 import { hingeModelBend } from "./bends/hingeModelBend";
 import { prepareModelBend } from "./bends/prepareModelBend";
 import { createModelError } from "./createModelError";
+import {
+  repeatModelParts,
+  type IModelRepetition,
+} from "./repeats/repeatModelParts";
 
 /**
  * Index a declaration's parts, lines, joints and sites, refusing a repeated id
@@ -47,7 +51,11 @@ export function createModelContext(
       );
     else table.set(id, value);
   }
-  for (const element of declaration.parts)
+  const { parts, connections, frames }: IModelRepetition = repeatModelParts(
+    declaration,
+    errors,
+  );
+  for (const element of parts)
     admit("parameter", members, element.id, {
       id: element.id,
       element,
@@ -85,8 +93,9 @@ export function createModelContext(
   for (const joint of joints) admit("articulation", contacts, joint.id, joint);
   for (const site of declaration.sites ?? [])
     admit("site", contacts, site.id, site);
+  for (const frame of frames) admit("site", contacts, frame.id, frame);
   return {
-    declaration: { ...declaration, joints },
+    declaration: { ...declaration, parts, connections, joints },
     members,
     contacts,
     bends,

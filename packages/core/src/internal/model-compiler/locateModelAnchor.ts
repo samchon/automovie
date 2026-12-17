@@ -19,6 +19,7 @@ import { rotateVector } from "../rotation/quaternion/rotateVector";
 import { add } from "../vectors/vector3/add";
 import { length } from "../vectors/vector3/length";
 import { normalize as normalizeVector } from "../vectors/vector3/normalize";
+import { subtract } from "../vectors/vector3/subtract";
 import type { IModelBounds } from "./IModelBounds";
 import type { IModelContext } from "./IModelContext";
 import type { IModelMember } from "./IModelMember";
@@ -34,6 +35,7 @@ import { placeModelSite } from "./properties/placeModelSite";
 import { queryModelAnchor } from "./properties/queryModelAnchor";
 import { readModelPart, type IModelPartReading } from "./readModelPart";
 import { measureModelBounds } from "./shapes/measureModelBounds";
+import { spreadModelAnchor } from "./spreadModelAnchor";
 import { stateModelStation } from "./stateModelStation";
 import { stationModelAnchor } from "./stationModelAnchor";
 import { stationModelBar } from "./stationModelBar";
@@ -49,8 +51,8 @@ export interface IModelLocation {
 }
 
 /**
- * Compute an anchor's frame in its own part: the starting point, `offset`,
- * one of `turn`, `facing` and `until`, and `reach`.
+ * Compute an anchor's frame in its own part: the starting point, `spread`,
+ * `offset`, one of `turn`, `facing` and `until`, and `reach`.
  *
  * Follows `joint_location` of build123d `fce780c8c0`
  * (`src/build123d/joints.py`, `RigidJoint`), `to_align_offset` and the
@@ -73,6 +75,11 @@ export function locateModelAnchor(
       );
     else rotation = inverse(start.member.frame.rotation);
   }
+  if (anchor.spread !== undefined)
+    position = add(
+      position,
+      rotateVector(rotation, spreadModelAnchor(anchor.spread)),
+    );
   if (anchor.offset !== undefined)
     position = add(position, rotateVector(rotation, vector(anchor.offset)));
   if (anchor.turn !== undefined)
@@ -84,40 +91,52 @@ export function locateModelAnchor(
     );
   if (anchor.facing !== undefined) {
     const read: IAutoMovieQuaternion = inverse(rotation);
-    rotation = normalize(
-      multiply(
-        rotation,
-        orientModelAnchor(
-          anchor.facing,
-          (name: "x" | "y" | "z"): IAutoMovieVector3 =>
-            rotateVector(
-              read,
-              rotateVector(start.part.rotation, {
-                x: 0,
-                y: 0,
-                z: 0,
-                [name]: 1,
-              }),
-            ),
+    const { out, along } = anchor.facing;
+    if (typeof along === "object" && "to" in along) {
+      // The line is taken in the model, where one place gives exactly zero.
+      const here: IAutoMovieRigidTransform = prepareCompose(
+        frameOf(start.member),
+      )({ position, rotation });
+      const toward: IAutoMovieVector3 = rotateVector(
+        inverse(here.rotation),
+        subtract(placeModelAnchor(context, along.to).position, here.position),
+      );
+      rotation = normalize(
+        multiply(
+          rotation,
+          orientModelAnchor({ out, along: "x" }, () => toward),
         ),
-      ),
-    );
+      );
+    } else
+      rotation = normalize(
+        multiply(
+          rotation,
+          orientModelAnchor(
+            { out, ...(along === undefined ? {} : { along }) },
+            (name: "x" | "y" | "z"): IAutoMovieVector3 =>
+              rotateVector(
+                read,
+                rotateVector(start.part.rotation, {
+                  x: 0,
+                  y: 0,
+                  z: 0,
+                  [name]: 1,
+                }),
+              ),
+          ),
+        ),
+      );
   }
   if (anchor.until !== undefined) {
     const { about, point, plane } = anchor.until;
     const axis: IAutoMovieVector3 = normalizeVector(about);
     if (!(length(axis) > 0))
       throw new Error("a turn needs a finite axis of nonzero length");
-    if (start.member !== null && start.member.frame === null)
-      throw new Error(
-        `the plane a turn ends at asks how "${start.member.id}" lies, which its connection is computing`,
-      );
-    const end: IAutoMovieRigidTransform = placeModelAnchor(context, plane);
     const turn: number | null = firstModelTurn(
       position,
       rotateVector(rotation, axis),
       add(position, rotateVector(rotation, point)),
-      start.member === null ? end : prepareRelative(start.member.frame!)(end),
+      prepareRelative(frameOf(start.member))(placeModelAnchor(context, plane)),
     );
     if (turn === null)
       throw new Error("no turn brings the point onto the plane it should end at");
@@ -131,6 +150,16 @@ export function locateModelAnchor(
     if (!Number.isFinite(value))
       throw new Error("an anchor's distances and angles must be finite");
   return { member: start.member, frame: { position, rotation } };
+}
+
+/** How the part of an anchor that turns toward another lies in the model. */
+function frameOf(member: IModelMember | null): IAutoMovieRigidTransform {
+  if (member === null) return MODEL_ORIGIN;
+  if (member.frame === null)
+    throw new Error(
+      `an anchor that turns toward another asks how "${member.id}" lies, which its connection is computing`,
+    );
+  return member.frame;
 }
 
 /** The starting frame, beside the frame of the named part itself. */

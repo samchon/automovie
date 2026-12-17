@@ -83,6 +83,16 @@ describe("locateModelAnchor", () => {
     assert.ok(vclose(position, { x: 0, y: -0.1, z: -1 }));
   });
 
+  it("spreads places over a disc square to the start, then shifts them", () => {
+    const { position } = find({
+      part: null,
+      turn: { z: 90 },
+      offset: { y: 0.3 },
+      spread: { index: 0, count: 2, radius: 1 },
+    });
+    assert.ok(vclose(position, { x: 0.5, y: 0.3, z: 0 }));
+  });
+
   it("finds a round bar's end at its anchor, not at the tip of its cap", () => {
     const { position } = find({ part: "post", align: { y: "max" } });
     assert.ok(vclose(position, { x: 0.3, y: 0.9, z: 1.2 }));
@@ -224,6 +234,41 @@ describe("locateModelAnchor", () => {
           },
         }),
       /no turn/,
+    );
+  });
+
+  it("points at another anchor and stays as upright as that allows", () => {
+    const held: IAutoMovieModelAnchor = {
+      part: "post",
+      axes: "model",
+      offset: { x: 0.5, y: 0.2 },
+    };
+    const bit: IAutoMovieModelAnchor = { part: "block", align: { y: "max" } };
+    const frame: IAutoMovieRigidTransform = find({
+      ...held,
+      facing: { out: { x: 0, y: 1, z: 0 }, along: { to: bit } },
+    });
+    const line: IAutoMovieVector3 = subtract(
+      find(bit).position,
+      frame.position,
+    );
+    const along: IAutoMovieVector3 = axis(frame, "x");
+    const length: number = Math.hypot(line.x, line.y, line.z);
+    assert.ok(
+      vclose(along, {
+        x: line.x / length,
+        y: line.y / length,
+        z: line.z / length,
+      }),
+    );
+    // Its +Z is level, so no turn about the line would bring +Y nearer to up.
+    assert.ok(nclose(axis(frame, "z").y, 0));
+    assert.ok(axis(frame, "y").y > 0);
+    assert.throws(() =>
+      find({
+        ...held,
+        facing: { out: { x: 0, y: 1, z: 0 }, along: { to: held } },
+      }),
     );
   });
 

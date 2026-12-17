@@ -11,6 +11,8 @@ export type * from "./IAutoMovieModelCouplingAckermann";
 export type * from "./IAutoMovieModelCouplingLevel";
 export type * from "./IAutoMovieModelCouplingLine";
 export type * from "./IAutoMovieModelCouplingSliderCrank";
+export type * from "./IAutoMovieModelCourseCircle";
+export type * from "./IAutoMovieModelCourseLine";
 export type * from "./IAutoMovieModelCourseOval";
 export type * from "./IAutoMovieModelDeclaration";
 export type * from "./IAutoMovieModelDimensions";

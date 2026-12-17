@@ -5,6 +5,7 @@ import type {
 } from "@automovie/interface";
 
 import type { IModelContext } from "./IModelContext";
+import { MODEL_ANCHOR_STARTS } from "./MODEL_ANCHOR_STARTS";
 import { findModelMember } from "./findModelMember";
 
 /**
@@ -21,19 +22,11 @@ export function readModelAnchor(
   reads: Set<string>,
   trail: readonly string[] = [],
 ): void {
-  const starts: string[] = (
-    [
-      "align",
-      "station",
-      "limb",
-      "contact",
-      "stands",
-      "touch",
-      "cast",
-      "nearest",
-      "farthest",
-    ] as const
-  ).filter((name): boolean => anchor[name] !== undefined);
+  if (anchor.copy !== undefined)
+    throw new Error("only an anchor in a repeated part has a next copy");
+  const starts: string[] = MODEL_ANCHOR_STARTS.filter(
+    (name): boolean => anchor[name] !== undefined,
+  );
   if (starts.length > 1)
     throw new Error(`an anchor takes one of ${starts.join(" and ")}`);
   const turns: string[] = (["turn", "facing", "until"] as const).filter(
@@ -55,11 +48,13 @@ export function readModelAnchor(
     for (const id of context.members.keys()) reads.add(id);
   // It hangs from this anchor, so it is no part the anchor waits for.
   if (anchor.stands !== undefined) findModelMember(context, anchor.stands.part);
-  const { touch, cast, nearest } = anchor;
+  const { touch, cast, nearest, facing } = anchor;
+  const along: IAutoMovieModelAnchor.IFacing["along"] = facing?.along;
   const stop: IAutoMovieModelAnchor.ICast["stop"] = cast?.stop;
   for (const other of [
     touch?.about,
     nearest,
+    typeof along === "object" && "to" in along ? along.to : undefined,
     anchor.until?.plane,
     cast?.from,
     typeof stop === "object"

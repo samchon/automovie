@@ -1,12 +1,13 @@
 import type { IAutoMovieVector3 } from "../../geometry/primitive/IAutoMovieVector3";
+import type { IAutoMovieModelCourseLine } from "./IAutoMovieModelCourseLine";
 
 /**
  * A frame authored on a part: the edge, face or point a connection, joint, site
  * or line takes hold of.
  *
  * The frame starts at the part's local frame and applies, in this order, the
- * starting point (one field from `align` to `farthest`), `offset`, one of
- * `turn`, `facing` and `until`, and `reach`. A leg's place under a table's corner is `{ part:
+ * starting point (one field from `align` to `farthest`), `spread`, `offset`, one
+ * of `turn`, `facing` and `until`, and `reach`. A leg's place under a table's corner is `{ part:
  * "top", align: { x: "min", y: "min", z: "max" }, offset: { x: 0.05, z: -0.05 }
  * }`; the third of five spokes is `{ part: "hub", turn: { y: 144 }, reach: {
  * x: 0.03 } }`.
@@ -24,6 +25,13 @@ export interface IAutoMovieModelAnchor {
    * from its first point to its second.
    */
   part: string | null;
+
+  /**
+   * In a repeated part, the part of the next copy instead of the same one's: a
+   * rail runs to the next post. The last copy's next is the first, so a `line`
+   * has none. Takes the name of a part repeated with it.
+   */
+  copy?: "next";
 
   /**
    * A point of the part's local bounds, per axis. An axis left out keeps the
@@ -89,6 +97,13 @@ export interface IAutoMovieModelAnchor {
    */
   farthest?: IAutoMovieVector3;
 
+  /**
+   * One of several places spread evenly over a disc round the starting point, as
+   * an arrow in a quiver's mouth, or along a line through it, as a string over a
+   * nut. Comes before `offset` and keeps the frame's axes.
+   */
+  spread?: IAutoMovieModelAnchor.ISpread;
+
   /** Shift from the starting point, metres along the starting frame's axes. */
   offset?: Readonly<Partial<IAutoMovieVector3>>;
 
@@ -122,6 +137,59 @@ export interface IAutoMovieModelAnchor {
 
 /** Starting frames and orientations of an anchor. */
 export namespace IAutoMovieModelAnchor {
+  /** One of several places spread from the starting point. */
+  export type ISpread = IDisc | IRow;
+
+  /** Which of the places the anchor takes. */
+  export interface IPlace {
+    /**
+     * Number of the place, from 0 to one below `count`.
+     *
+     * @type uint32
+     */
+    index: number;
+
+    /**
+     * How many places there are.
+     *
+     * @type uint32
+     * @minimum 1
+     * @maximum 10000
+     */
+    count: number;
+  }
+
+  /**
+   * A place along a straight line, as a repeat puts its copies: the fourth of six
+   * strings over a nut is `{ index: 3, count: 6, course: { type: "line", along:
+   * "z", align: "center", length: 0.052 } }`.
+   */
+  export interface IRow extends IPlace {
+    /** The line. */
+    course: IAutoMovieModelCourseLine;
+
+    /**
+     * Distance from one place to the next, metres, on a line without a `length`.
+     *
+     * @exclusiveMinimum 0
+     */
+    spacing?: number;
+  }
+
+  /**
+   * A place in a disc square to `+Y`, filled by Vogel's spiral, which sets
+   * neighbours the golden angle apart and gives each an equal share of the disc.
+   * The first lies nearest the middle.
+   */
+  export interface IDisc extends IPlace {
+    /**
+     * Radius of the disc, metres.
+     *
+     * @exclusiveMinimum 0
+     */
+    radius: number;
+  }
+
   /** A point of a hanging part that stands on the floor. */
   export interface IStand {
     /** The part, which hangs from the anchor directly or through others. */
@@ -292,8 +360,16 @@ export namespace IAutoMovieModelAnchor {
      *
      * An axis name takes that axis of the part itself, which stays exact while
      * `out` is made square to it: a grip along a leaning strut faces up with `{
-     * along: "y", out: { x: 0, y: 1, z: 0 } }` read in the model's axes.
+     * along: "y", out: { x: 0, y: 1, z: 0 } }` read in the model's axes. `{ to }`
+     * takes the line from the frame's own origin to another anchor in the same
+     * way, as a held rein points at the bit.
      */
-    along?: IAutoMovieVector3 | "x" | "y" | "z";
+    along?: IAutoMovieVector3 | "x" | "y" | "z" | IToward;
+  }
+
+  /** The direction from the frame's origin, before `reach`, to another place. */
+  export interface IToward {
+    /** Where it points; only its origin counts. */
+    to: IAutoMovieModelAnchor;
   }
 }
