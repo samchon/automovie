@@ -186,6 +186,53 @@ export function reachArmFeatures(): readonly IMotionFeatureCase[] {
       ],
     },
     {
+      // The right sole is laid on a step ahead of the foot and the leg is back
+      // by the end.
+      name: "reach-leg-sole-on-step",
+      performers: [{ subject: "a", body: "m-average" }],
+      composition: parted(
+        AutoMovieMotionHumanReach.leg({
+          side: "right",
+          stages: [
+            {
+              type: "goal",
+              goal: {
+                effector: { type: "foot", side: "right", point: "sole" },
+                target: {
+                  type: "world",
+                  transform: {
+                    position: STEP,
+                    rotation: { x: 0, y: 0, z: 0, w: 1 },
+                  },
+                },
+              },
+              start: "hold",
+              end: "lower",
+            },
+          ],
+          start: "start",
+          back: "end",
+        } as never),
+      ),
+      promises: [
+        {
+          type: "meet",
+          a: { type: "region", subject: "a", region: "soleRight" },
+          b: { type: "world", point: STEP },
+          during: { type: "at", instants: [HOLD] },
+          within: PALM,
+        },
+        {
+          type: "travel",
+          point: { type: "joint", subject: "a", bone: "rightFoot" },
+          from: { type: "film", bound: "start" },
+          to: { type: "film", bound: "end" },
+          measure: "distance",
+          maximum: PALM,
+        },
+      ],
+    },
+    {
       name: "reach-arm-far-point-without-recourse",
       performers: [{ subject: "a", body: "m-average" }],
       composition: reached(FAR, []),
@@ -414,6 +461,9 @@ const HOLD: IMotionFeatureCase.IEvent = {
 
 /** A point ahead of the right shoulder and below it, within the arm. */
 const NEAR: IAutoMovieVector3 = { x: -0.2, y: 1.1, z: 0.45 };
+
+/** A step ahead of and above the right foot, within the leg. */
+const STEP: IAutoMovieVector3 = { x: -0.1, y: 0.15, z: 0.35 };
 
 /** A point before the chest on the body's midline, where two palms meet. */
 const PRAYER: IAutoMovieVector3 = { x: 0, y: 1.2, z: 0.3 };
