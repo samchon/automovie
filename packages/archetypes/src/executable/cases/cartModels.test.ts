@@ -3,7 +3,7 @@ import { describe, test } from "vitest";
 
 import { AutoMovieArchetypeCart } from "../../vehicles/land/AutoMovieArchetypeCart";
 
-type Params = Record<string, unknown>;
+type Params = Partial<Record<AutoMovieArchetypeCart.Dimension, number>>;
 
 /** What a read model states: the dimensions it fixes and those it bounds. */
 const FIGURES = AutoMovieArchetypeCart.MODELS.figures as Readonly<
@@ -16,8 +16,16 @@ const BANDS = AutoMovieArchetypeCart.BANDS as unknown as Readonly<
   Record<string, Readonly<Record<string, { minimum: number; maximum: number }>>>
 >;
 
-function create(kind: string, model: string, params: Params) {
-  return AutoMovieArchetypeCart.create({ kind, model, ...params } as never, 1);
+function create(kind: string, model: string, params: Record<string, number>) {
+  const given: Params = params;
+  return AutoMovieArchetypeCart.create(
+    {
+      kind: kind as AutoMovieArchetypeCart.Kind,
+      model: model as AutoMovieArchetypeCart.Model,
+      ...given,
+    },
+    1,
+  );
 }
 
 /** The axes a refusal names. */
