@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { queryObjects } from "node:v8";
 import { test } from "vitest";
 import { AutoMovieCoreBoneIndex, AutoMovieCoreVector3 } from "@automovie/core";
 import type {
@@ -174,9 +175,19 @@ for (const side of ["left", "right"] as const)
       goal: (): IAutoMovieHumanLimbGoal => ({ ...target, family }),
       weight: (t: number): number => t,
     };
+    // Count only this plan's temporary postures, with the selected reader
+    // still live. A wrapper closing over the trial retains every one.
+    class Placement {}
+    let reads: number = 0;
     const play: IAutoMovieMotionHumanArmTrajectory.Played = requireMotionValue(
-      humanArmPlannedPlanned(measured, span, [carry], (): IAutoMovieMotionHumanPosture => standing),
+      humanArmPlannedPlanned(measured, span, [carry], (): IAutoMovieMotionHumanPosture => {
+        ++reads;
+        return Object.assign(new Placement(), standing);
+      }),
     )[0]!;
+    assert.ok(reads > 0);
+    await new Promise<void>((resolve) => setImmediate(resolve));
+    assert.equal(queryObjects(Placement, { format: "count" }), 0);
     assert.equal(play.choice?.values[0], 1);
     const place: ReturnType<typeof preparePosedHumanArmClearance> = preparePosedHumanArmClearance(side);
     for (const t of [1, 0, 1]) {

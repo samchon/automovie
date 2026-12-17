@@ -509,12 +509,10 @@ export function humanArmPlannedPlanned(
     if (!played.success) return played;
     const value = played.value.map((read, a) => {
       const choice = chosen.choices[a];
-      return choice === undefined
-        ? read
-        : Object.assign(
-            (t: number): IAutoMovieMotionHumanArmTrajectory.IPlayed => read(t),
-            { choice },
-          );
+      // A closure here also captures the trial's shared planning context.
+      // Bind a distinct reader so publishing a choice cannot mutate a
+      // shared trajectory or retain the discarded posture history.
+      return choice === undefined ? read : Object.assign(read.bind(undefined), { choice });
     });
     return { ...played, value };
   }
