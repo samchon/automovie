@@ -40,6 +40,24 @@ export namespace IAutoMovieMotionHumanExerciseKey {
     joints: IAutoMovieMotionHumanJoints.Angles;
   }
 
+  /**
+   * A posture stated by its trunk and limbs. An arm's unstated abduction and
+   * elbow are those of the performer's own relaxed standing.
+   */
+  export interface IShape {
+    /** The whole body's part; upright when absent. */
+    trunk?: ITrunk;
+
+    /** The angles both sides share; none when absent. */
+    both?: ILimb;
+
+    /** What the left side has instead. */
+    left?: ILimb;
+
+    /** What the right side has instead. */
+    right?: ILimb;
+  }
+
   /** The whole body's part of a key; every member is 0 when absent. */
   export interface ITrunk {
     /** Forward tilt, degrees. */

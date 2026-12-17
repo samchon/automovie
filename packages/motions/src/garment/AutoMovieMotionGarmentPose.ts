@@ -3,6 +3,7 @@ import type {
   IAutoMovieError,
   IAutoMovieGarmentHistory,
   IAutoMovieGarmentTopology,
+  IAutoMovieMotionMovementClothFollow,
   IAutoMovieResult,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -14,6 +15,18 @@ import type { AutoMovieMotionGarmentDressing } from "./AutoMovieMotionGarmentDre
 
 /** Record accepted poses once. Reprepare after changing any input generation. */
 export namespace AutoMovieMotionGarmentPose {
+  /**
+   * Hang cloth from a moving body: a skirt on its band, a cape on its shoulders.
+   *
+   * @param props The garment, with its attachments as anchors, and the wearer.
+   * @returns The cloth's movement.
+   */
+  export function follow(
+    props: Omit<IAutoMovieMotionMovementClothFollow, "type">,
+  ): IAutoMovieMotionMovementClothFollow {
+    return { type: "clothFollow", ...props };
+  }
+
   export interface IBoundary {
     /** Production second in strictly increasing order. */
     readonly time: number;

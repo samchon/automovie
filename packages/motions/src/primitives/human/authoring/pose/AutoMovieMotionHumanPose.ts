@@ -4,10 +4,7 @@ import type {
   IAutoMovieMotionHumanGetUp,
   IAutoMovieMotionHumanJoints,
   IAutoMovieMotionHumanPartAdd,
-  IAutoMovieMotionHumanPartHoldPosture,
   IAutoMovieMotionHumanPartPoseKeys,
-  IAutoMovieMotionHumanPartRootKeys,
-  IAutoMovieMotionHumanPartShapeKeys,
   IAutoMovieMotionHumanPartSupport,
   IAutoMovieMotionHumanPose,
   IAutoMovieMotionHumanPosture,
@@ -69,7 +66,8 @@ export namespace AutoMovieMotionHumanPose {
   }
 
   /**
-   * Pass through whole-body postures stated in the world.
+   * Pass through whole-body postures stated in the world, over the entry or in a
+   * moving frame.
    *
    * The body stops at the first and last keys and at keys marked `stop`. With
    * `support`, whatever part is lowest rests on that surface.
@@ -97,11 +95,22 @@ export namespace AutoMovieMotionHumanPose {
     props: IAutoMovieMotionHumanPose.IExercise<Instant>,
   ):
     | IAutoMovieMotionHumanPartSupport<Instant>
-    | IAutoMovieMotionHumanPartShapeKeys<Instant> {
+    | IAutoMovieMotionHumanPartPoseKeys<Instant> {
     const { keys, support }: typeof props = props;
-    return support === undefined
-      ? { type: "shapeKeys", props: { keys } }
-      : { type: "support", props: { ...support, keys } };
+    if (support !== undefined)
+      return { type: "support", props: { ...support, keys } };
+    return {
+      type: "poseKeys",
+      props: {
+        frame: "entry",
+        keys: keys.map(({ time, posture: { lift, ...shape }, stop }) => ({
+          time,
+          lift,
+          stop,
+          posture: { ...shape, root: { x: 0, y: 0, z: 0 }, limbs: {} },
+        })),
+      },
+    };
   }
 
   /**
@@ -120,29 +129,17 @@ export namespace AutoMovieMotionHumanPose {
   /**
    * Carry the root through placements with no foot planted: a fall, a tip.
    *
-   * @param props The placements, with a velocity where the body is pushed, and
-   *   the frame they are stated in.
+   * Other parts drive the joints. Give a somersault or a twist as the posture's
+   * whole-body `rotation`.
+   *
+   * @param props The postures whose roots are kept, with a velocity where the
+   *   body is pushed, and the frame they are stated in.
    * @returns The root's path.
    */
   export function root<Instant extends string>(
-    props: Omit<IAutoMovieMotionHumanPose.IRoot<Instant>, "phases">,
-  ): IAutoMovieMotionHumanPartRootKeys<Instant> {
-    return { type: "rootKeys", props };
-  }
-
-  /**
-   * Settle into one posture that meets every support and measured relation.
-   *
-   * Use it for a set stance: a sprinter on the blocks, a four-point stance.
-   *
-   * @param props The supports, the measured angles, the distance of the centre
-   *   of mass behind a frame, and the instants the posture is met and held.
-   * @returns The held posture.
-   */
-  export function fit<Instant extends string>(
-    props: IAutoMovieMotionHumanPartHoldPosture<Instant>["props"],
-  ): IAutoMovieMotionHumanPartHoldPosture<Instant> {
-    return { type: "holdPosture", props };
+    props: Omit<IAutoMovieMotionHumanPose.IKeys<Instant>, "phases" | "channels">,
+  ): IAutoMovieMotionHumanPartPoseKeys<Instant> {
+    return { type: "poseKeys", props: { ...props, channels: ["root"] } };
   }
 
   /**

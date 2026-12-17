@@ -1,28 +1,16 @@
-import type { IAutoMovieRigidTransform } from "../../../geometry/primitive/IAutoMovieRigidTransform";
 import type { IAutoMovieVector3 } from "../../../geometry/primitive/IAutoMovieVector3";
 import type { AutoMovieHumanoidBone } from "../../../skeleton/AutoMovieHumanoidBone";
 import type { IAutoMovieMotionFrameTarget } from "../../frame/IAutoMovieMotionFrameTarget";
 import type { IAutoMovieMotionPhases } from "../../schedule/IAutoMovieMotionPhases";
 import type { IAutoMovieMotionHumanBase } from "../authoring/IAutoMovieMotionHumanBase";
 import type { IAutoMovieMotionHumanVariation } from "../authoring/IAutoMovieMotionHumanVariation";
-import type { IAutoMovieMotionHumanHand } from "../hand/IAutoMovieMotionHumanHand";
 import type { AutoMovieMotionHumanChannel } from "../performance/AutoMovieMotionHumanChannel";
-import type {
-  IAutoMovieMotionHumanEffectorFoot,
-} from "../templates/interaction/IAutoMovieMotionHumanEffectorFoot";
-import type {
-  IAutoMovieMotionHumanEffectorHand,
-} from "../templates/interaction/IAutoMovieMotionHumanEffectorHand";
-import type {
-  IAutoMovieMotionHumanEffectorKnee,
-} from "../templates/interaction/IAutoMovieMotionHumanEffectorKnee";
-import type { IAutoMovieMotionHumanFitGoals } from "../templates/interaction/IAutoMovieMotionHumanFitGoals";
 import type { IAutoMovieMotionHumanPhases } from "../timing/IAutoMovieMotionHumanPhases";
 import type { IAutoMovieMotionHumanPosture } from "./IAutoMovieMotionHumanPosture";
 
 /**
- * Pose commands: whole-body key postures on the act's clock, angles added over the
- * posture before them, and the root's keyed rigid placement.
+ * Pose commands: whole-body key postures on the act's clock and angles added over
+ * the posture before them.
  *
  * The phases name each key or window. Keyed channels pass through their
  * values at those instants with a continuous rate and stop at marked keys.
@@ -40,11 +28,28 @@ export namespace IAutoMovieMotionHumanPose {
     time: Instant;
 
     /**
-     * The posture: its root, heading, tips, joints and limb goals, in the world. A
-     * limb goal stands still: each limb either holds the same goal in every key or
-     * none.
+     * The posture: its root, heading, tips, joints and limb goals, in the keys'
+     * frame. A limb goal stands still: each limb either holds the same goal in
+     * every key or none.
      */
     posture: IAutoMovieMotionHumanPosture;
+
+    /** Height added to the posture's root, a share of the stature; 0 when absent. */
+    lift?: number;
+
+    /**
+     * The root's velocity at the key, metres per second in the keys' frame: a push
+     * that leaves a body coasting or a contact made at speed. Absent, the path rests
+     * at the first and the last key and passes the others on their neighbours' slopes.
+     */
+    velocity?: IAutoMovieVector3;
+
+    /**
+     * The velocity leaving the key where an impact or a push changes it, metres per
+     * second in the keys' frame; `velocity` is then the one arriving. Absent, the
+     * path leaves at `velocity`.
+     */
+    after?: IAutoMovieVector3;
 
     /** Stop the keyed channels here. The first and last keys always stop. */
     stop?: boolean;
@@ -77,6 +82,13 @@ export namespace IAutoMovieMotionHumanPose {
      * @minItems 2
      */
     keys: readonly IKey<Instant>[];
+
+    /**
+     * The frame the keys are stated in: `world`; `entry`, the root's placement as the
+     * act was entered, where a joint a key leaves out keeps its entered angle; or a
+     * live frame. `world` when absent.
+     */
+    frame?: "world" | "entry" | IAutoMovieMotionFrameTarget;
 
     /**
      * The channels the keys write, which the part claims exclusively over its window;
@@ -191,152 +203,7 @@ export namespace IAutoMovieMotionHumanPose {
   /** One clinical angle: degrees, or a skill range in degrees (`unit: "degrees"`). */
   export type Angle = number | IAutoMovieMotionHumanVariation.IRange;
 
-  /**
-   * One key of the root's rigid placement.
-   *
-   * @template Instant The instants the phases name.
-   */
-  export interface IRootKey<
-    Instant extends string = IAutoMovieMotionHumanPhases.Instant,
-  > {
-    /** The instant the placement is held at. */
-    time: Instant;
-
-    /**
-     * The root's placement in the command's frame: the rig origin's position, metres,
-     * and the whole body's attitude.
-     */
-    root: IAutoMovieRigidTransform;
-
-    /**
-     * The rig origin's velocity at the key, metres per second in the command's frame:
-     * the path's tangent arriving at the key and leaving it, such as a push that leaves
-     * a body coasting or a contact made at speed. Absent, the path rests at the first
-     * and the last key and passes the others on their neighbours' slopes.
-     */
-    velocity?: IAutoMovieVector3;
-
-    /**
-     * The velocity leaving the key where an impact or a push changes it, metres per
-     * second in the command's frame; `velocity` is then the one arriving. Absent, the
-     * path leaves at `velocity`.
-     */
-    after?: IAutoMovieVector3;
-  }
-
-  /**
-   * The root's keyed rigid placement over an act, keeping no plant: a body falling,
-   * tipping or carried off its feet. A ballistic arc is planned by the flight law instead.
-   *
-   * @template Instant The instants the phases name.
-   */
-  export interface IRoot<
-    Instant extends string = IAutoMovieMotionHumanPhases.Instant,
-  > {
-    /** The act's phases, whose instants the keys name. */
-    phases: IAutoMovieMotionHumanPhases<Instant>;
-
-    /**
-     * The keys, at least two, their instants rising.
-     *
-     * @minItems 2
-     */
-    keys: readonly IRootKey<Instant>[];
-
-    /**
-     * The frame the keys are in: `entry`, the root's placement as the act was entered,
-     * so a fall reads the same from any start; `world`, the world. `entry` when absent.
-     */
-    frame?: "entry" | "world";
-  }
-
-  /**
-   * A static whole-body posture fitted to supports and measured relations: a
-   * sprinter's set on the blocks, a four-point stance, a brace against a wall.
-   *
-   * Every hold is met exactly, every included angle at its drawn value and the centre
-   * of mass at its drawn distance behind a frame, all in one solve over the whole body
-   * within its joint ranges.
-   */
-  export interface IFit {
-    /**
-     * The supports, at least one: each a hand, a foot or a knee on a target frame whose
-     * origin is the contact point and whose +Y is the surface's outward normal. A foot
-     * lays its sole along the frame and takes its heading (+Z); a hand lays its surface
-     * on the frame, facing into it.
-     *
-     * @minItems 1
-     */
-    holds: readonly IAutoMovieMotionHumanPose.IFitHold[];
-
-    /**
-     * Included angles between body landmarks, each fitted exactly at a value drawn from
-     * its measured range: a knee's opening, the thigh against the trunk. None when
-     * absent.
-     */
-    angles?: readonly IAutoMovieMotionHumanPose.IFitAngle[];
-
-    /**
-     * The centre of mass placed a drawn distance behind a frame's origin, along the
-     * frame's -Z on the floor: a sprinter's weight behind the line. Free when absent.
-     */
-    centre?: IAutoMovieMotionHumanPose.IFitCentre;
-
-    /**
-     * The posture the fit starts from, near the one wanted, such as the nearest posture
-     * over the same holds; the entry posture when absent. Its limb goals are ignored.
-     */
-    seed?: IAutoMovieMotionHumanPosture;
-
-    /**
-     * The shape each hand keeps through the fit, such as `bridge` for a hand on its
-     * thumb and index pads; the seed's own fingers when absent.
-     */
-    hands?: Partial<Record<"left" | "right", IAutoMovieMotionHumanHand.Shape>>;
-  }
-
-  /**
-   * One support of a fit. The `kind`, `step` and `friction` settings carry through
-   * when you pass these holds to the base's hang.
-   */
-  export interface IFitHold extends Omit<
-    IAutoMovieMotionHumanBase.IHold,
-    "effector"
-  > {
-    /** The hand, foot or knee whose contact point the solver places. */
-    effector:
-      | IAutoMovieMotionHumanEffectorHand
-      | IAutoMovieMotionHumanEffectorFoot
-      | IAutoMovieMotionHumanEffectorKnee;
-
-    /**
-     * The hold frame's axes the contact may slide along, such as `["z"]` for a foot
-     * set on a rail whose place along it the fit decides; pinned on every axis when
-     * absent.
-     */
-    slide?: readonly ("x" | "y" | "z")[];
-  }
-
-  /** An included angle of a fit, fitted exactly at a drawn value. */
-  export interface IFitAngle {
-    /**
-     * The first endpoint, the vertex and the second endpoint, each a bone's origin or
-     * the mean of several (the shoulders' midpoint).
-     */
-    at: readonly [
-      IAutoMovieMotionHumanFitGoals.Landmark,
-      IAutoMovieMotionHumanFitGoals.Landmark,
-      IAutoMovieMotionHumanFitGoals.Landmark,
-    ];
-
-    /**
-     * The measured angle in degrees, strictly between 0 and 180: its value for a novice
-     * and an elite and its trial scatter, drawn for this performer and occurrence.
-     */
-    degrees: IAutoMovieMotionHumanVariation.IRange;
-  }
-
-  /** Where a fit puts the centre of mass. */
+  /** Where a supported posture puts the centre of mass: a sprinter's weight behind the line. */
   export interface IFitCentre {
     /** The frame the distance is measured from: its origin, along its -Z. */
     of: IAutoMovieMotionFrameTarget;

@@ -1,4 +1,3 @@
-import type { IAutoMovieRandom } from "../../../core/IAutoMovieRandom";
 import type { IAutoMovieVector3 } from "../../../geometry/primitive/IAutoMovieVector3";
 import type { AutoMovieHumanSide } from "../../../human/anatomy/AutoMovieHumanSide";
 import type { AutoMovieHumanoidBone } from "../../../skeleton/AutoMovieHumanoidBone";
@@ -277,39 +276,24 @@ export namespace IAutoMovieMotionHumanLook {
     trunk: number;
   }
 
-  /** A conversation's glances to plan. */
+  /** One person's glances through a conversation with one partner. */
   export interface IGlances {
-    /** The participant whose gaze is planned. */
+    /** The person whose gaze it is. */
     subject: string;
+
+    /** The partner they talk with. */
+    partner: string;
 
     /** The speaking turns, ordered by nonnegative film seconds. */
     turns: readonly IAutoMovieMotionHumanConversation.ITurn[];
-
-    /** The subject the participant looks at during a turn. */
-    partner: (turn: IAutoMovieMotionHumanConversation.ITurn) => string;
-
-    /** The participant's seeded stream. */
-    random: IAutoMovieRandom;
-
-    /** The participant's eye height, metres, the height a look away turns from. */
-    eyes: number;
-
-    /**
-     * Whether each turn's last glance ends at the turn's end, releasing the gaze; it
-     * holds past the turn when absent.
-     */
-    release?: boolean;
   }
 
-  /** Gaze layers and the window a share is measured over. */
-  export interface IShare {
-    /** The gaze layers, in time order. */
-    layers: readonly IAutoMovieMotionHumanGaze.ILayer[];
+  /** One person's glances through a group conversation. */
+  export interface IGroupGlances {
+    /** The person whose gaze it is. */
+    subject: string;
 
-    /** The window's start in finite film seconds. */
-    start: number;
-
-    /** The window's end in finite film seconds strictly after `start`. */
-    end: number;
+    /** The speaking turns, ordered by nonnegative film seconds, without overlap. */
+    turns: readonly IAutoMovieMotionHumanConversation.IGroupTurn[];
   }
 }
