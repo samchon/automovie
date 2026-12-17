@@ -21,6 +21,10 @@ import { hostModelAnchor } from "./hostModelAnchor";
 import { nestModelAffordances } from "./nestModelAffordances";
 import { placeModelAnchor } from "./placeModelAnchor";
 import { completeModelSite } from "./properties/completeModelSite";
+import {
+  placeModelSite,
+  type IModelSitePlace,
+} from "./properties/placeModelSite";
 import { readModelAnchor } from "./readModelAnchor";
 import { readModelPart } from "./readModelPart";
 
@@ -87,11 +91,10 @@ export function contactModel(
   const own: IAutoMovieAffordance[] = [];
   for (const joint of declaration.joints ?? [])
     attemptModel(context, "articulation", joint.id, joint.at, (): void => {
-      const frame: IAutoMovieRigidTransform = stand(
-        joint.id,
+      stand(joint.id, joint.at, joint.rides, joint.id);
+      const frame: IAutoMovieRigidTransform = placeModelAnchor(
+        context,
         joint.at,
-        joint.rides,
-        joint.id,
       );
       const carried: string[] = parts.get(joint.id) ?? [];
       if (joint.kind === "ball") {
@@ -118,13 +121,11 @@ export function contactModel(
   const sites: IAutoMovieAffordance[] = [];
   for (const site of declaration.sites ?? [])
     attemptModel(context, "site", site.id, site.at, (): void => {
-      const frame: IAutoMovieRigidTransform = stand(
-        site.id,
-        site.at,
-        site.rides,
-        null,
-      );
-      sites.push(publish(completeModelSite(context, site, frame), frame));
+      stand(site.id, site.at, site.rides, null);
+      if (site.to !== undefined)
+        readModelAnchor(context, site.to, new Set(), [site.id]);
+      const { frame, span }: IModelSitePlace = placeModelSite(context, site);
+      sites.push(publish(completeModelSite(context, site, frame, span), frame));
     });
 
   for (const member of members.values()) {
@@ -188,13 +189,13 @@ export function contactModel(
     checkModelReferences(context, affordances, published);
   return { affordances, balls, carriers, groups, hosts };
 
-  /** The frame a joint or site has, once what it rides is recorded. */
+  /** Record what a joint or site rides and check what its anchor names. */
   function stand(
     id: string,
     at: IAutoMovieModelAnchor,
     rides: string | null | undefined,
     self: string | null,
-  ): IAutoMovieRigidTransform {
+  ): void {
     hosts.set(
       id,
       rides === undefined
@@ -203,7 +204,6 @@ export function contactModel(
     );
     // Joints and sites that stand on one another in a circle are refused here.
     readModelAnchor(context, at, new Set(), [id]);
-    return placeModelAnchor(context, at);
   }
 
   /**

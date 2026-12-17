@@ -84,6 +84,39 @@ describe("locateModelAnchor", () => {
     assert.ok(vclose(position, { x: 0.3, y: 0.9, z: 1.2 }));
   });
 
+  it("starts at the end of a line, then shifts and turns from there", () => {
+    const onto: IAutoMovieModelAnchor = {
+      part: "block",
+      cast: {
+        from: { part: null, offset: { x: 0.05, y: 3, z: -0.9 } },
+        toward: { x: 0, y: -1, z: 0 },
+      },
+    };
+    assert.ok(vclose(find(onto).position, { x: 0.05, y: 0.6, z: -0.9 }));
+    const raised: IAutoMovieRigidTransform = find({
+      ...onto,
+      axes: "model",
+      offset: { y: 0.2 },
+      facing: { out: { x: 1, y: 0, z: 0 }, along: { x: 0, y: 1, z: 0 } },
+    });
+    assert.ok(vclose(raised.position, { x: 0.05, y: 0.8, z: -0.9 }));
+    assert.ok(vclose(axis(raised, "y"), { x: 1, y: 0, z: 0 }));
+  });
+
+  it("aligns to the middle of a part's volume, which the model has not", () => {
+    const { position } = find({
+      part: "block",
+      align: { x: "max", y: "centroid", z: "centroid" },
+    });
+    assert.ok(vclose(position, { x: 0.1, y: 0.5, z: -0.9 }));
+    assert.throws(() => find({ part: null, align: { y: "centroid" } }));
+    for (const start of [
+      { nearest: { part: "post" } },
+      { farthest: { x: 0, y: 1, z: 0 } },
+    ])
+      assert.throws(() => find({ part: null, ...start }));
+  });
+
   it("finds a share of a bar's length, facing along the bar", () => {
     const frame: IAutoMovieRigidTransform = find({
       part: "post",

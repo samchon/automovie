@@ -333,6 +333,31 @@ describe("compileModelDeclaration", () => {
     );
   });
 
+  it("spans a site between two places and hangs a part from its middle", () => {
+    const model: IAutoMovieCompiledModel = compile({
+      parts: [FRAME, KNOB],
+      connections: [
+        DOOR.connections![0]!,
+        { parent: { part: null, contact: "string" }, child: { part: "knob" } },
+      ],
+      joints: [],
+      sites: [
+        {
+          id: "string",
+          kind: "bar",
+          radius: 0.001,
+          at: { part: "frame", align: { x: "max", y: "min" } },
+          to: { part: null, offset: { x: 1.05, y: 0 } },
+        },
+      ],
+    });
+    const { frame, length } = affordance(model, "string");
+    assert.ok(nclose(length!, 1));
+    assert.ok(vclose(frame.translation, { x: 0.55, y: 0, z: 0 }));
+    const knob = model.parts.find(({ id }) => id === "knob")!;
+    assert.ok(vclose(knob.transform!.translation, frame.translation));
+  });
+
   it("refuses two entries of one id and a fragment of an unknown part", () => {
     assert.deepEqual(refuse({ parts: [...DOOR.parts, KNOB] }), ["knob"]);
     assert.deepEqual(

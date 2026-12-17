@@ -25,6 +25,9 @@ import { keyModelRise } from "./keyModelRise";
 import { measureModelExtent } from "./measureModelExtent";
 import { orientModelAnchor } from "./orientModelAnchor";
 import { placeModelAnchor } from "./placeModelAnchor";
+import { centreModelPart } from "./properties/centreModelPart";
+import { placeModelSite } from "./properties/placeModelSite";
+import { queryModelAnchor } from "./properties/queryModelAnchor";
 import { readModelPart, type IModelPartReading } from "./readModelPart";
 import { measureModelBounds } from "./shapes/measureModelBounds";
 import { stationModelAnchor } from "./stationModelAnchor";
@@ -116,10 +119,30 @@ function startModelAnchor(
     const contact: IModelLocation = locateModelContact(context, anchor.contact);
     return { ...contact, part: contact.frame };
   }
+  if (
+    anchor.cast !== undefined ||
+    anchor.nearest !== undefined ||
+    anchor.farthest !== undefined
+  ) {
+    const found: IAutoMovieRigidTransform = queryModelAnchor(context, anchor);
+    if (anchor.part === null)
+      return { member: null, frame: found, part: MODEL_ORIGIN };
+    const { member, frame }: IModelPartReading = readModelPart(
+      context,
+      anchor.part,
+    );
+    return {
+      member,
+      frame: prepareRelative(member.frame!)(found),
+      part: frame,
+    };
+  }
   if (anchor.part === null) {
     let origin: IAutoMovieRigidTransform = MODEL_ORIGIN;
     if (anchor.align !== undefined)
-      origin = alignTo(measureModelExtent(context), anchor.align);
+      origin = alignTo(measureModelExtent(context), anchor.align, () => {
+        throw new Error("the whole model has no centroid to align to");
+      });
     else if (anchor.stands !== undefined) {
       const rise: number | undefined = context.rises.get(
         keyModelRise(anchor.stands),
@@ -170,6 +193,12 @@ function startModelAnchor(
     local = alignTo(
       part.run === undefined ? bounds : betweenEnds(bounds, part.run),
       anchor.align,
+      (): IAutoMovieVector3 => {
+        const centre: IAutoMovieVector3 | null = centreModelPart(part);
+        if (centre === null)
+          throw new Error(`"${anchor.part}" has no solid, so no centroid`);
+        return centre;
+      },
     );
   }
   return {
@@ -191,13 +220,14 @@ function betweenEnds({ min, max }: IModelBounds, run: number): IModelBounds {
 function alignTo(
   bounds: IModelBounds,
   align: NonNullable<IAutoMovieModelAnchor["align"]>,
+  centroid: () => IAutoMovieVector3,
 ): IAutoMovieRigidTransform {
   const position: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
+  let centre: IAutoMovieVector3 | undefined;
   for (const axis of ["x", "y", "z"] as const) {
     const side: "min" | "center" | "centroid" | "max" | undefined = align[axis];
-    if (side === "centroid")
-      throw new Error('the model compiler has no service for "centroid" yet');
-    if (side !== undefined)
+    if (side === "centroid") position[axis] = (centre ??= centroid())[axis];
+    else if (side !== undefined)
       position[axis] =
         side === "center"
           ? (bounds.min[axis] + bounds.max[axis]) / 2
@@ -210,7 +240,22 @@ function alignTo(
 function locateModelContact(context: IModelContext, id: string): IModelLocation {
   const own: IAutoMovieModelJoint | IAutoMovieModelSite | undefined =
     context.contacts.get(id);
-  if (own !== undefined) return locateModelAnchor(context, own.at);
+  if (own !== undefined) {
+    const near: IModelLocation = locateModelAnchor(context, own.at);
+    if (!("to" in own) || own.to === undefined) return near;
+    if (near.member === null)
+      return { member: null, frame: placeModelSite(context, own).frame };
+    if (near.member.frame === null)
+      throw new Error(
+        `"${id}" spans to another place and asks how "${near.member.id}" lies, which its connection is computing`,
+      );
+    return {
+      member: near.member,
+      frame: prepareRelative(near.member.frame)(
+        placeModelSite(context, own).frame,
+      ),
+    };
+  }
   const { member, inner }: IModelName = findModelMember(context, id);
   const found: IAutoMovieAffordance | undefined =
     member.form?.nested?.model.affordances.find(
