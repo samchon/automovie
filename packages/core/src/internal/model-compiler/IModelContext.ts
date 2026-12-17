@@ -7,6 +7,7 @@ import type {
 
 import type { IModelForm } from "./IModelForm";
 import type { IModelMember } from "./IModelMember";
+import type { IModelBend } from "./bends/IModelBend";
 
 /** What the operations of one model read and write. */
 export interface IModelContext {
@@ -21,6 +22,9 @@ export interface IModelContext {
     string,
     IAutoMovieModelJoint | IAutoMovieModelSite
   >;
+
+  /** The bars that bend, by part. Their hinges are joints of `declaration`. */
+  readonly bends: ReadonlyMap<string, IModelBend>;
 
   /** Computed forms by the text of their shape, shared with nested models. */
   readonly forms: Map<string, IModelForm>;

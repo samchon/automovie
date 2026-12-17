@@ -8,12 +8,17 @@ import type {
 import type { IModelContext } from "./IModelContext";
 import type { IModelForm } from "./IModelForm";
 import type { IModelMember } from "./IModelMember";
+import { attemptModel } from "./attemptModel";
+import type { IModelBend } from "./bends/IModelBend";
+import { hingeModelBend } from "./bends/hingeModelBend";
+import { prepareModelBend } from "./bends/prepareModelBend";
 import { createModelError } from "./createModelError";
 
 /**
  * Index a declaration's parts, lines, joints and sites, refusing a repeated id
  * as `mjCModel::CheckRepeat` of MuJoCo `da8449a12f`
- * (`src/user/user_model.cc`) does.
+ * (`src/user/user_model.cc`) does. The hinges of a bending bar stand among the
+ * joints.
  */
 export function createModelContext(
   declaration: IAutoMovieModelDeclaration,
@@ -58,14 +63,33 @@ export function createModelContext(
       form: null,
       frame: null,
     });
-  for (const joint of declaration.joints ?? [])
-    admit("articulation", contacts, joint.id, joint);
+  const bends: Map<string, IModelBend> = new Map();
+  for (const bend of declaration.bends ?? [])
+    attemptModel(
+      { declaration, errors },
+      "articulation",
+      bend.id,
+      bend,
+      (): void => {
+        if (members.get(bend.part)?.element?.shape.type !== "strut")
+          throw new Error(`"${bend.part}" is no strut of the model, so it has no links`);
+        if (bends.has(bend.part))
+          throw new Error(`"${bend.part}" already bends`);
+        bends.set(bend.part, prepareModelBend(bend));
+      },
+    );
+  const joints: readonly IAutoMovieModelJoint[] = [
+    ...(declaration.joints ?? []),
+    ...[...bends.values()].flatMap(hingeModelBend),
+  ];
+  for (const joint of joints) admit("articulation", contacts, joint.id, joint);
   for (const site of declaration.sites ?? [])
     admit("site", contacts, site.id, site);
   return {
-    declaration,
+    declaration: { ...declaration, joints },
     members,
     contacts,
+    bends,
     forms,
     rises: new Map(),
     errors,

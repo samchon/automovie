@@ -10,7 +10,7 @@ import { createModelError } from "./createModelError";
  * @returns Whether it succeeded.
  */
 export function attemptModel(
-  context: IModelContext,
+  context: Pick<IModelContext, "declaration" | "errors">,
   kind: IAutoMovieArchetypeError["kind"],
   axis: string,
   value: unknown,

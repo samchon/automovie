@@ -6,11 +6,13 @@ import type {
 
 import type { IModelContacts } from "./IModelContacts";
 import type { IModelContext } from "./IModelContext";
+import { findModelLink } from "./bends/findModelLink";
+import { placeModelAnchor } from "./placeModelAnchor";
 import { readModelPart } from "./readModelPart";
 
 /**
  * The joint that carries the part an anchor stands on, or `null` for the model's
- * root.
+ * root. On a bar that bends, it is the hinge of the link the anchor lies on.
  *
  * @param self The joint whose own anchor it is, or `null`.
  * @param trail The joints and sites the anchor is reached through.
@@ -28,7 +30,14 @@ export function hostModelAnchor(
   let carrier: string | null | undefined;
   if (at.part !== null)
     carrier =
-      groups.get(at.part) ?? carriers.get(readModelPart(context, at.part).ids[0]!);
+      groups.get(at.part) ??
+      carriers.get(
+        readModelPart(context, at.part).ids[
+          findModelLink(context, at.part, () =>
+            placeModelAnchor(context, at),
+          ) ?? 0
+        ]!,
+      );
   else if (at.contact !== undefined && !trail.includes(at.contact)) {
     const own: IAutoMovieModelJoint | IAutoMovieModelSite | undefined =
       context.contacts.get(at.contact);

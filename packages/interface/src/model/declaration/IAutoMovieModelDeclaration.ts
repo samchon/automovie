@@ -1,3 +1,4 @@
+import type { IAutoMovieModelBend } from "./IAutoMovieModelBend";
 import type { IAutoMovieModelConnection } from "./IAutoMovieModelConnection";
 import type { IAutoMovieModelDimensions } from "./IAutoMovieModelDimensions";
 import type { IAutoMovieModelElement } from "./IAutoMovieModelElement";
@@ -6,6 +7,7 @@ import type { IAutoMovieModelFragment } from "./IAutoMovieModelFragment";
 import type { IAutoMovieModelJoint } from "./IAutoMovieModelJoint";
 import type { IAutoMovieModelLine } from "./IAutoMovieModelLine";
 import type { IAutoMovieModelPhysics } from "./IAutoMovieModelPhysics";
+import type { IAutoMovieModelRepeat } from "./IAutoMovieModelRepeat";
 import type { IAutoMovieModelSite } from "./IAutoMovieModelSite";
 
 /**
@@ -42,6 +44,12 @@ export interface IAutoMovieModelDeclaration<
   parts: readonly IAutoMovieModelElement[];
 
   /**
+   * Parts that stand many times along a course. The copies take the place of the
+   * first part repeated, one whole copy after another.
+   */
+  repeats?: readonly IAutoMovieModelRepeat[];
+
+  /**
    * Stands the model on the floor: its parts are placed as declared, then all are
    * raised or lowered together until the lowest point lies at zero. Joints and
    * sites on the model's own frame read the floor. No model with a `skin` takes
@@ -54,6 +62,9 @@ export interface IAutoMovieModelDeclaration<
 
   /** The joints at rest. */
   joints?: readonly IAutoMovieModelJoint<Id>[];
+
+  /** The bars that bend as links on hinges. */
+  bends?: readonly IAutoMovieModelBend[];
 
   /** The contact sites. */
   sites?: readonly IAutoMovieModelSite<Id>[];

@@ -11,6 +11,7 @@ import { prepareLocalPoint } from "../../rigid-transforms/rigidTransform/prepare
 import { preparePoint } from "../../rigid-transforms/rigidTransform/preparePoint";
 import type { IModelBounds } from "../IModelBounds";
 import type { IModelContext } from "../IModelContext";
+import { findModelLink } from "../bends/findModelLink";
 import { findModelMember } from "../findModelMember";
 import { placeModelAnchor } from "../placeModelAnchor";
 import { readModelAnchor } from "../readModelAnchor";
@@ -65,6 +66,17 @@ export function completeModelSite(
     ...rest,
     extent: null,
   };
+  if (site.materialPart !== undefined) {
+    // A bar that bends is published as its links.
+    const { materialPart } = site;
+    const link: number | null = findModelLink(
+      context,
+      materialPart,
+      () => frame,
+    );
+    if (link !== null)
+      fields.materialPart = readModelPart(context, materialPart).ids[link]!;
+  }
 
   for (const [name, stated, axis] of [
     ["length", length, "x"],
