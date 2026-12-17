@@ -85,6 +85,6 @@ function dog(): IAutoMovieMotionHumanProp {
         collar: { width: 0.03, thickness: 0.005, leadLength: 1.2, leadRadius: 0.005 },
       }),
     ),
-    { at: { x: -0.8, y: 0, z: 0.3 }, yaw: 0 },
+    { at: { x: -0.75, y: 0, z: 0.05 }, yaw: 0 },
   );
 }
