@@ -154,6 +154,35 @@ describe("draftEnvironmentRide", (): void => {
     assert.ok(nclose(errors[0]!.value as number, 2 * 0.5));
   });
 
+  it("states the change of tilt that levels a loop's platform", (): void => {
+    const points = [
+      { x: 0, y: 0, z: 0 },
+      { x: 0, y: 0, z: 12 },
+      { x: 0, y: 0, z: 18 },
+      { x: -8, y: 3, z: 26 },
+      { x: -16, y: 5, z: 18 },
+      { x: -16, y: 1, z: 0 },
+      { x: -8, y: 0, z: -14 },
+      { x: 0, y: 0, z: -6 },
+    ];
+    const loop = (tilt: number): IAutoMovieEnvironmentEntry[] => [
+      {
+        id: "coaster",
+        content: ride({
+          path: { points, closed: true, tilt: points.map((): number => tilt) },
+          stations: [{ ...GATE, at: 6 }],
+        }),
+      },
+    ];
+    const [error, ...others] = refuse(loop(0));
+    assert.deepEqual(others, []);
+    const change: number = Number(
+      /tilt there by (\S+) degrees/u.exec(error!.fix)![1],
+    );
+    assert.ok(Math.abs(change) > 0);
+    compile(loop(change));
+  });
+
   it("reports every independent fault at once", (): void => {
     const errors = refuse([
       {

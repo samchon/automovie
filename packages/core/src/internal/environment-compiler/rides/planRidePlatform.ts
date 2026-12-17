@@ -9,7 +9,9 @@ import { orientBox } from "../../mesh-separation/orientBox";
 import { preparePoint } from "../../rigid-transforms/rigidTransform/preparePoint";
 import { compose } from "../../rigid-transforms/transform/compose";
 import { of } from "../../rigid-transforms/transform/of";
+import { RAD2DEG } from "../../rotation/quaternion/RAD2DEG";
 import { identity } from "../../rotation/quaternion/identity";
+import { rotateVector } from "../../rotation/quaternion/rotateVector";
 import { ENVIRONMENT_TOUCH } from "../ENVIRONMENT_TOUCH";
 import type { IEnvironmentFinding } from "../IEnvironmentFinding";
 import type { IRidePlatform } from "./IRidePlatform";
@@ -54,12 +56,21 @@ export function planRidePlatform(
     ),
   );
   const threshold: IAutoMovieTransform = compose(held, boarding.frame);
+  // The path shares the turn that a climbing loop makes about its own tangent
+  // out over its length, so a track may lean where its author states no tilt.
+  const lean: number =
+    Math.asin(
+      Math.max(
+        -1,
+        Math.min(1, rotateVector(held.rotation, { x: 1, y: 0, z: 0 }).y),
+      ),
+    ) * RAD2DEG;
   let level: boolean = true;
   for (const [what, rise, fix] of [
     [
       "the track under it",
       climb(corners(width, length).map(placeIn(frame))),
-      "stop where the path is level and has no tilt",
+      `stop where the path is level, and change its tilt there by ${-lean} degrees`,
     ],
     [
       `the car's boarding site "${boarding.id}"`,
