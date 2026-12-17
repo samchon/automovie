@@ -1,9 +1,12 @@
+import type {
+  AutoMovieModelUnit,
+  IAutoMovieModelBand,
+} from "@automovie/interface";
+
 import { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
-import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
 import { BED_BANDS } from "../internal/bed-geometry/BED_BANDS";
 import { BED_UNITS } from "../internal/bed-geometry/BED_UNITS";
-import { createBedArchetype } from "../internal/seeded-parameters/createBedArchetype";
+import { createBedArchetype } from "../internal/bed-geometry/createBedArchetype";
 import { AutoMovieArchetypeBunkBed } from "./AutoMovieArchetypeBunkBed";
 import { AutoMovieArchetypeCrib } from "./AutoMovieArchetypeCrib";
 import { AutoMovieArchetypeGurney } from "./AutoMovieArchetypeGurney";
@@ -203,9 +206,8 @@ export namespace AutoMovieArchetypeBed {
     | "mass";
 
   /** Metres for bed geometry and kilograms for empty model mass. */
-  export const UNITS: Readonly<
-    Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
-  > = BED_UNITS;
+  export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
+    BED_UNITS;
 
   /** UK single or double catalogue size for a loose mattress. */
   export type Mattress = "single" | "double";
@@ -242,7 +244,7 @@ export namespace AutoMovieArchetypeBed {
    * and length.
    */
   export const BANDS: Readonly<
-    Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieArchetypeBand>>>>
+    Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieModelBand>>>>
   > = BED_BANDS;
 
   /**

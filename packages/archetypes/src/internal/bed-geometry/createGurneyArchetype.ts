@@ -1,14 +1,99 @@
-import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import type { AutoMovieArchetypeGurney } from "../../furniture/AutoMovieArchetypeGurney";
-import { gurneyBedConstruction } from "./gurneyBedConstruction";
+import { AutoMovieCoreModelCompiler } from "@automovie/core";
+import type {
+  IAutoMovieModelConnection,
+  IAutoMovieModelElement,
+} from "@automovie/interface";
 
-/** Build a stretcher with four casters, a litter and a mattress. */
+import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import type { AutoMovieArchetypeBed } from "../../furniture/AutoMovieArchetypeBed";
+import type { AutoMovieArchetypeGurney } from "../../furniture/AutoMovieArchetypeGurney";
+import { BED_CORNERS } from "./BED_CORNERS";
+import { declareBedSites } from "./declareBedSites";
+import { drawBed } from "./drawBed";
+
+/**
+ * Caster radius, metres: half the Prime spec sheet's "Caster diameter 8" (20
+ * cm)"
+ * (https://www.stryker.com/content/dam/stryker/acute-care/products/primeseries/resources/Prime%20Series%20Spec%20Sheet%20Mkt%20Lit-369.pdf).
+ */
+const CASTER: number = 0.2 / 2;
+
+/**
+ * A stretcher with four casters, a litter and a mattress. No source read gives
+ * its siderails' height, so they are absent.
+ */
 export function createGurneyArchetype(
   params: AutoMovieArchetypeGurney.IParams = {},
   seed?: number,
 ): AutoMovieArchetype.IConstruction<
   AutoMovieArchetypeGurney.Affordance,
-  AutoMovieArchetypeGurney.Dimension
+  AutoMovieArchetypeBed.Dimension
 > {
-  return gurneyBedConstruction(params, seed);
+  const dimensions = AutoMovieCoreModelCompiler.draw(
+    drawBed("gurney", params, seed),
+  );
+  if (!dimensions.success) return dimensions;
+  const {
+    width,
+    length,
+    litter,
+    thickness,
+    overallWidth,
+    overallLength,
+    mass,
+  } = dimensions.value.values as Readonly<
+    Record<AutoMovieArchetypeBed.Dimension, number>
+  >;
+  return AutoMovieArchetype.compile({
+    id: params.id,
+    name: "stretcher",
+    dimensions: dimensions.value,
+    parts: [
+      ...BED_CORNERS.map(
+        ([k]): IAutoMovieModelElement => ({
+          id: `caster-${k}`,
+          shape: { type: "sphere", radius: CASTER },
+          color: "#3a3d42",
+        }),
+      ),
+      {
+        id: "base",
+        shape: {
+          type: "box",
+          width,
+          height: litter - 2 * CASTER,
+          depth: overallLength,
+        },
+        color: "#c9cdd2",
+      },
+      {
+        id: "mattress",
+        shape: { type: "box", width, height: thickness, depth: length },
+        color: "#e7e3da",
+        density: 0.3,
+      },
+    ],
+    connections: [
+      {
+        parent: { part: null, offset: { y: litter } },
+        child: { part: "base", align: { y: "max" } },
+      },
+      {
+        parent: { part: "base", align: { y: "max" } },
+        child: { part: "mattress", align: { y: "min" } },
+      },
+      ...BED_CORNERS.map(
+        ([k, sx, x, , z]): IAutoMovieModelConnection => ({
+          parent: {
+            part: "base",
+            align: { y: "min", z },
+            offset: { x: (sx * overallWidth) / 2 },
+          },
+          child: { part: `caster-${k}`, align: { x, y: "max", z } },
+        }),
+      ),
+    ],
+    sites: declareBedSites("mattress", width, length),
+    physics: { mass, material: "composite", acoustic: "soft" },
+  });
 }

@@ -1,6 +1,7 @@
+import type { IAutoMovieModelBand } from "@automovie/interface";
+
 import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
 import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
-import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 import type { AutoMovieArchetypeBed } from "../../furniture/AutoMovieArchetypeBed";
 import { BED_CRIB } from "./BED_CRIB";
 import { BED_CRIB_TOP } from "./BED_CRIB_TOP";
@@ -20,7 +21,7 @@ export const BED_BANDS: Readonly<
   Record<
     AutoMovieArchetypeBed.Kind,
     Readonly<
-      Partial<Record<AutoMovieArchetypeBed.Dimension, IAutoMovieArchetypeBand>>
+      Partial<Record<AutoMovieArchetypeBed.Dimension, IAutoMovieModelBand>>
     >
   >
 > = {

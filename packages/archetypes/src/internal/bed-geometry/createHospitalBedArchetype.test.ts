@@ -2,9 +2,7 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import { archetypeExtent } from "../test/archetypes/archetypeExtent";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
-import type { BedConstructionHospitalContact } from "./BedConstructionHospitalContact";
-import { drawBedConstruction } from "./drawBedConstruction";
-import { hospitalCareBedConstruction } from "./hospitalCareBedConstruction";
+import { createHospitalBedArchetype } from "./createHospitalBedArchetype";
 import { requireArchetypeFixture } from "../seeded-parameters/requireArchetypeFixture";
 
 function near(actual: number, expected: number, label: string): void {
@@ -13,12 +11,10 @@ function near(actual: number, expected: number, label: string): void {
 
 /** A GoBed II with its litter at 0.5 m: a 0.91 m by 2.13 m surface, 1.016 m overall, a 0.15 m Isoflex mattress and 0.22 m siderails. */
 function hospital() {
-  const { builder, d } = requireArchetypeFixture(drawBedConstruction<BedConstructionHospitalContact>("hospital", { litter: 0.5 }, 3));
-  hospitalCareBedConstruction(builder, d);
-  return builder.build(200);
+  return requireArchetypeFixture(createHospitalBedArchetype({ litter: 0.5 }, 3));
 }
 
-describe("hospitalCareBedConstruction", (): void => {
+describe("createHospitalBedArchetype", (): void => {
   test("lays the patient surface on the litter plus the mattress, with casters on the floor", (): void => {
     const bed = hospital();
     const surface = bed.affordance("surface");

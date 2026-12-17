@@ -2,9 +2,7 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import { archetypeExtent } from "../test/archetypes/archetypeExtent";
 import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
-import type { BedConstructionCribContact } from "./BedConstructionCribContact";
-import { cribCareBedConstruction } from "./cribCareBedConstruction";
-import { drawBedConstruction } from "./drawBedConstruction";
+import { createCribArchetype } from "./createCribArchetype";
 import { requireArchetypeFixture } from "../seeded-parameters/requireArchetypeFixture";
 
 const INCH: number = AutoMovieArchetypeUnits.INCH;
@@ -15,16 +13,10 @@ function near(actual: number, expected: number, label: string): void {
 
 /** A full-size crib at the nominal 28 in by 52 3/8 in interior, its rails 35 in up, the support 26 in under them and a 6 in mattress. */
 function crib(width: number = 28 * INCH, length: number = (52 + 3 / 8) * INCH) {
-  const { builder, d } = requireArchetypeFixture(drawBedConstruction<BedConstructionCribContact>(
-    "crib",
-    { width, length },
-    2,
-  ));
-  cribCareBedConstruction(builder, d);
-  return builder.build(25);
+  return requireArchetypeFixture(createCribArchetype({ width, length }, 2));
 }
 
-describe("cribCareBedConstruction", (): void => {
+describe("createCribArchetype", (): void => {
   test("seats every slat between rails running from post to post at the interior limits", (): void => {
     for (const [width, length] of [
       [28, 52.375],

@@ -1,9 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import { archetypeExtent } from "../test/archetypes/archetypeExtent";
-import type { BedConstructionBunkContact } from "./BedConstructionBunkContact";
-import { bunkCareBedConstruction } from "./bunkCareBedConstruction";
-import { drawBedConstruction } from "./drawBedConstruction";
+import { createBunkBedArchetype } from "./createBunkBedArchetype";
 import { requireArchetypeFixture } from "../seeded-parameters/requireArchetypeFixture";
 
 function near(actual: number, expected: number, label: string): void {
@@ -12,12 +10,10 @@ function near(actual: number, expected: number, label: string): void {
 
 /** An IKEA MYDAL with 0.15 m mattresses: 0.2 m free under the lower bed and 0.91 m between the beds. */
 function bunk() {
-  const { builder, d } = requireArchetypeFixture(drawBedConstruction<BedConstructionBunkContact>("bunk", { thickness: 0.15 }, 4));
-  bunkCareBedConstruction(builder, d);
-  return builder.build(55, { rests: "wood" });
+  return requireArchetypeFixture(createBunkBedArchetype({ thickness: 0.15 }, 4));
 }
 
-describe("bunkCareBedConstruction", (): void => {
+describe("createBunkBedArchetype", (): void => {
   test("stacks the lower mattress 0.2 m up and the upper 0.91 m over it, inside a 1.57 m frame", (): void => {
     const bed = bunk();
     near(bed.affordance("surface").frame.translation.y, 0.2 + 0.15, "lower top");
