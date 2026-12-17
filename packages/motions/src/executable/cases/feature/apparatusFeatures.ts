@@ -22,7 +22,7 @@ export function apparatusFeatures(): readonly IMotionFeatureCase[] {
       name: "apparatus-hold-bar",
       performers: [PERFORMER],
       props: [bar()],
-      composition: AutoMovieMotionHumanChain.subject("a").play({
+      composition: hung().play({
         name: "hold",
         template: AutoMovieMotionHumanApparatus.hold,
         params: {
