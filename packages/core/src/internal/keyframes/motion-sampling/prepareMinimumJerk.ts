@@ -3,6 +3,8 @@ import type { IAutoMovieMinimumJerk } from "@automovie/interface";
 import type {
   AutoMovieCoreMotionSampling,
 } from "../../../motion/interpolation/AutoMovieCoreMotionSampling";
+import { smootherstep } from "../../unit-step/smootherstep";
+import { smootherstepAcceleration } from "../../unit-step/smootherstepAcceleration";
 
 /**
  * Prepare the minimum-jerk normalized profile and its first two derivatives:
@@ -36,13 +38,12 @@ export function prepareMinimumJerk(): AutoMovieCoreMotionSampling.IMinimumJerk {
 function share(u: number): number {
   if (u <= 0) return 0;
   if (u >= 1) return 1;
-  const reflected: boolean = u > 0.5;
-  const w: number = reflected ? 1 - u : u;
-  const w2: number = w * w;
-  const firstHalf: number = w2 * w * (10 - 15 * w + 6 * w2);
-  return reflected ? 1 - firstHalf : firstHalf;
+  return u > 0.5 ? 1 - smootherstep(1 - u) : smootherstep(u);
 }
 
+// Expanded, not `smootherstepRate`: beside the endpoint one rounding of the
+// share moves its inverse by more than `prepareMinimumJerkTime` is held to, so
+// the Newton path there depends on the bits of this slope.
 function rate(u: number): number {
   if (u <= 0 || u >= 1) return 0;
   const u2: number = u * u;
@@ -55,6 +56,6 @@ function profile(u: number): IAutoMovieMinimumJerk.IProfile {
   return {
     s: share(u),
     ds: rate(u),
-    dds: 60 * u * (1 - 3 * u + 2 * (u * u)),
+    dds: smootherstepAcceleration(u),
   };
 }

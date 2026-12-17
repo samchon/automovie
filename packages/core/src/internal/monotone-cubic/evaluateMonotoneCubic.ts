@@ -1,3 +1,4 @@
+import { cubicHermiteValue } from "../interpolation/interpolation/cubicHermiteValue";
 import { periodicWidth } from "../scalar-arithmetic/scalarArithmetic";
 
 /** Evaluate the curve at `x`. */
@@ -31,13 +32,12 @@ export function evaluateMonotoneCubic(
   const k: number = low;
   const l: number = (k + 1) % n;
   const h: number = periodicWidth(xs, n, period, k);
-  const t: number = (x - xs[k]!) / h;
-  const t2: number = t * t;
-  const t3: number = t2 * t;
-  return (
-    (2 * t3 - 3 * t2 + 1) * ys[k]! +
-    (t3 - 2 * t2 + t) * h * slopes[k]! +
-    (-2 * t3 + 3 * t2) * ys[l]! +
-    (t3 - t2) * h * slopes[l]!
+  return cubicHermiteValue(
+    ys[k]!,
+    slopes[k]!,
+    ys[l]!,
+    slopes[l]!,
+    h,
+    (x - xs[k]!) / h,
   );
 }

@@ -7,7 +7,7 @@ import type {
 import { AutoMovieCoreSolidVector as Vector } from "../../geometry/solid/AutoMovieCoreSolidVector";
 import type { BlendRailRibbonReader } from "./BlendRailRibbonReader";
 import { CARRY_SOLID_BLEND_RAIL_EDGE_SHARE } from "./CARRY_SOLID_BLEND_RAIL_EDGE_SHARE";
-import { carrySolidBlendRailWeight } from "./carrySolidBlendRailWeight";
+import { smootherstepJet } from "../unit-step/smootherstepJet";
 
 /** Blend the kept-side continuation into the strip before its middle. */
 export function carrySolidBlendRailSplice(
@@ -28,7 +28,7 @@ export function carrySolidBlendRailSplice(
   const slope: number = sign / length;
   const t: number = s / CARRY_SOLID_BLEND_RAIL_EDGE_SHARE;
   const ds: number = slope / CARRY_SOLID_BLEND_RAIL_EDGE_SHARE;
-  const [w0, d1, d2] = carrySolidBlendRailWeight(t);
+  const [w0, d1, d2] = smootherstepJet(t);
   const w: number = 1 - w0;
   const w1: number = -d1 * ds;
   const w2: number = -d2 * ds * ds;

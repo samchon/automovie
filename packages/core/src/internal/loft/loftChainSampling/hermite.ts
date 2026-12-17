@@ -4,7 +4,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieCoreStationHermite } from "../../../geometry/curve/AutoMovieCoreStationHermite";
-import { powBinary64 } from "../../binary64/binary64Operations";
+import { cubicHermiteBasis } from "../../interpolation/interpolation/cubicHermiteBasis";
 import { controls } from "../engineLoftCoefficientSource/controls";
 import { weights as coefficientWeights } from "../engineLoftCoefficientSource/weights";
 import type { Pick } from "./Pick";
@@ -64,19 +64,13 @@ export function hermite(
       ),
     );
 
-  // Cubic Hermite basis on the unit interval, or its derivative divided by
-  // H, which converts d/du back to d/ds.
-  const cube: number = differentiate ? 0 : powBinary64(u, 3);
-  const h00: number = differentiate
-    ? (6 * u ** 2 - 6 * u) / H
-    : 2 * cube - 3 * u ** 2 + 1;
-  const h10: number = differentiate
-    ? (3 * u ** 2 - 4 * u + 1) / H
-    : cube - 2 * u ** 2 + u;
-  const h01: number = differentiate
-    ? (-6 * u ** 2 + 6 * u) / H
-    : -2 * cube + 3 * u ** 2;
-  const h11: number = differentiate ? (3 * u ** 2 - 2 * u) / H : cube - u ** 2;
+  // The derivative's division by H converts d/du back to d/ds.
+  const basis: number[] = cubicHermiteBasis(u, differentiate ? 1 : 0);
+  const unit: number = differentiate ? H : 1;
+  const h00: number = basis[0]! / unit;
+  const h10: number = basis[1]! / unit;
+  const h01: number = basis[2]! / unit;
+  const h11: number = basis[3]! / unit;
 
   // Slopes are per mm of height; H converts them to the unit parameter.
   return av.map(

@@ -1,5 +1,6 @@
 import type { IAutoMovieLoftViewSource } from "@automovie/interface";
 
+import { smootherstep } from "../../unit-step/smootherstep";
 import type { CapReading } from "./CapReading";
 
 /**
@@ -27,9 +28,7 @@ export function cap(
       continue;
     const x: number = Math.abs(station - entry.pole) / span;
     const far: number = Math.abs(near - station) / span;
-    const small: number = x <= 0.5 ? x : far;
-    const q: number =
-      small * small * small * (10 - 15 * small + 6 * small * small);
+    const q: number = smootherstep(x <= 0.5 ? x : far);
     const weight: number = x <= 0.5 ? 1 - q : q;
     const complement: number = x <= 0.5 ? q : 1 - q;
     const first: number = Math.sign(near - entry.pole) / span;

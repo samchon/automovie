@@ -16,7 +16,7 @@ import type {
 import type {
   AutoMovieCoreXpbdBody,
 } from "../../physics/solver/AutoMovieCoreXpbdBody";
-import { powBinary64 } from "../binary64/binary64Operations";
+import { cubicHermiteBasis } from "../interpolation/interpolation/cubicHermiteBasis";
 import { rotationVectorDerivative } from "../physical-rotation-vector/rotationVectorDerivative";
 import { rotationVectorExp } from "../physical-rotation-vector/rotationVectorExp";
 import { rotationVectorLog } from "../physical-rotation-vector/rotationVectorLog";
@@ -216,9 +216,8 @@ export function prepareAdvancePhysicalOwnership(
             (transition.duration * nativeRate),
         ),
       );
-        const position: number = 2 * powBinary64(ratio, 3) - 3 * ratio ** 2 + 1;
-        const velocity: number =
-        (powBinary64(ratio, 3) - 2 * ratio ** 2 + ratio) * transition.duration;
+        const [position, tangent] = cubicHermiteBasis(ratio, 0);
+        const velocity: number = tangent * transition.duration;
         const goal: IAutoMovieSamplePhysicalTarget.IResult = relative(
           authored[bone]!,
           parent ? authored[parent]! : undefined,
@@ -234,9 +233,8 @@ export function prepareAdvancePhysicalOwnership(
         rotationVectorExp(vector);
         const rotation: IAutoMovieRigidTransform["rotation"] =
         multiply(offset, goal.pose.rotation);
-        const first: number =
-        (6 * ratio ** 2 - 6 * ratio) / transition.duration;
-        const second: number = 3 * ratio ** 2 - 4 * ratio + 1;
+        const [positionRate, second] = cubicHermiteBasis(ratio, 1);
+        const first: number = positionRate / transition.duration;
         const localAngular: IAutoMovieVector3 = add(
           rotationVectorVelocity(
             vector,

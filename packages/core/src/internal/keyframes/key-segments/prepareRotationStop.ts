@@ -18,9 +18,9 @@ import { QUATERNION_NLERP_DOT_THRESHOLD } from "../../rotation/QUATERNION_NLERP_
 import { dot as dotQuaternion } from "../../rotation/quaternion/dot";
 import { prepareSlerp as prepareSlerpQuaternion } from "../../rotation/quaternion/prepareSlerp";
 import { create } from "../../vectors/vector3/create";
+import { prepareMinimumJerk } from "../motion-sampling/prepareMinimumJerk";
 import type { IRotationSpan } from "./IRotationSpan";
 import { dotMotionKeyFractions } from "./dotMotionKeyFractions";
-import { minimumJerkShare } from "./minimumJerkShare";
 import { rotationParentImaginary } from "./rotationParentImaginary";
 
 /** Flash–Hogan minimum jerk over the same signed chord or sine-weighted arc. */
@@ -31,6 +31,7 @@ export function prepareRotationStop(
 ): IRotationSpan {
   const arc: (u: number) => IAutoMovieQuaternion =
     prepareSlerpQuaternion(a, b);
+  const minimumJerkShare: (u: number) => number = prepareMinimumJerk().share;
   const at = (u: number): IAutoMovieQuaternion => arc(minimumJerkShare(u));
   const cosine: number = dotQuaternion(a, b);
   const chord: boolean = cosine > QUATERNION_NLERP_DOT_THRESHOLD;

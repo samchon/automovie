@@ -6,6 +6,7 @@ import type {
 
 import { readGeometryFailureReason } from "../geometry-result/readGeometryFailureReason";
 import { refuseGeometry } from "../geometry-result/refuseGeometry";
+import { cubicHermiteBasis } from "../interpolation/interpolation/cubicHermiteBasis";
 import { TRANSPORT_SWEEP_SPINE_DENSITY } from "./TRANSPORT_SWEEP_SPINE_DENSITY";
 
 /** Allocate a spine transport for at least two points. */
@@ -26,6 +27,7 @@ export function transportSweepSpine(
   // per entry: origin, first axis, normal
   const table: Float64Array = new Float64Array(frames ? 9 * (samples + 1) : 0);
   const scratch: Float64Array = new Float64Array(6);
+  const weights: [number, number, number, number] = [0, 0, 0, 0];
   let length: number = 0;
 
   // the point k, or a phantom point beyond either end
@@ -93,17 +95,16 @@ export function transportSweepSpine(
         out[offset + a] = segments[g + (s === 0 ? 0 : 3) + a]!;
       return;
     }
-    const s2: number = s * s;
-    const s3: number = s2 * s;
-    const h00: number = 2 * s3 - 3 * s2 + 1;
-    const h10: number = s3 - 2 * s2 + s;
-    const h01: number = -2 * s3 + 3 * s2;
-    const h11: number = s3 - s2;
-    for (let a: number = 0; a < 3; ++a)
-      out[offset + a] =
-        segments[g + a]! * h00 +
-        segments[g + 6 + a]! * h10 +
-        (segments[g + 3 + a]! * h01 + segments[g + 9 + a]! * h11);
+    cubicHermiteBasis(s, 0, weights);
+    for (let a: number = 0; a < 3; ++a) out[offset + a] = mix(g, a);
+  }
+  // one axis of the segment at g, by the weights last written
+  function mix(g: number, a: number): number {
+    return (
+      segments[g + a]! * weights[0] +
+      segments[g + 6 + a]! * weights[1] +
+      (segments[g + 3 + a]! * weights[2] + segments[g + 9 + a]! * weights[3])
+    );
   }
   function tangentFailure(
     u: number,
@@ -114,14 +115,10 @@ export function transportSweepSpine(
     const k: number = locate(c);
     const s: number = (c - knots[k]!) / (knots[k + 1]! - knots[k]!);
     const g: number = 12 * k;
-    const s2: number = s * s;
+    cubicHermiteBasis(s, 1, weights);
     let size: number = 0;
     for (let a: number = 0; a < 3; ++a) {
-      const d: number =
-        segments[g + a]! * (6 * s2 - 6 * s) +
-        segments[g + 6 + a]! * (3 * s2 - 4 * s + 1) +
-        (segments[g + 3 + a]! * (-6 * s2 + 6 * s) +
-          segments[g + 9 + a]! * (3 * s2 - 2 * s));
+      const d: number = mix(g, a);
       out[offset + a] = d;
       size += d * d;
     }

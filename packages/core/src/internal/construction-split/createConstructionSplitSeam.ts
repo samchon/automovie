@@ -7,8 +7,8 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieCoreSolidVector } from "../../geometry/solid/AutoMovieCoreSolidVector";
-import { powBinary64 } from "../binary64/binary64Operations";
 import { refuseGeometry } from "../geometry-result/refuseGeometry";
+import { cubicHermiteBasis } from "../interpolation/interpolation/cubicHermiteBasis";
 import { GAUSS_LEGENDRE_8_NODES } from "../numeric-integration/GAUSS_LEGENDRE_8_NODES";
 import { GAUSS_LEGENDRE_8_WEIGHTS } from "../numeric-integration/GAUSS_LEGENDRE_8_WEIGHTS";
 import { bracketedBisection } from "../numeric-search/bracketedSearch/bracketedBisection";
@@ -159,11 +159,12 @@ export function createConstructionSplitSeam(
 
   function acceleration(i: number, x: number, c: 0 | 1): number {
     const H: number = h[i]!;
+    const [h00, h10, h01, h11] = cubicHermiteBasis(x, 2);
     return (
-      ((12 * x - 6) * points[i]![c]) / (H * H) +
-      ((6 * x - 4) * D[i]![c]) / H +
-      ((-12 * x + 6) * points[i + 1]![c]) / (H * H) +
-      ((6 * x - 2) * D[i + 1]![c]) / H
+      (h00 * points[i]![c]) / (H * H) +
+      (h10 * D[i]![c]) / H +
+      (h01 * points[i + 1]![c]) / (H * H) +
+      (h11 * D[i + 1]![c]) / H
     );
   }
   const begin: [number, number] | null = matchCurvature
@@ -184,10 +185,7 @@ export function createConstructionSplitSeam(
   // Arc-length quadrature consumes only the two velocity components.
   function velocity(i: number, x: number): [number, number] {
     const H: number = h[i]!;
-    const g00: number = 6 * x ** 2 - 6 * x;
-    const g10: number = 3 * x ** 2 - 4 * x + 1;
-    const g01: number = -6 * x ** 2 + 6 * x;
-    const g11: number = 3 * x ** 2 - 2 * x;
+    const [g00, g10, g01, g11] = cubicHermiteBasis(x, 1);
     const corrected: boolean = matchCurvature && (i === 0 || i === K - 2);
     const p: number = corrected ? endpointSlope(x) : 0;
     const q: number = corrected ? endpointSlope(1 - x) : 0;
@@ -204,11 +202,7 @@ export function createConstructionSplitSeam(
   // Evaluate position and acceleration only after the arc-length inversion.
   function span(i: number, x: number): ICreateConstructionSplitSeamSpanResult {
     const H: number = h[i]!;
-    const cube: number = powBinary64(x, 3);
-    const h00: number = 2 * cube - 3 * x ** 2 + 1;
-    const h10: number = cube - 2 * x ** 2 + x;
-    const h01: number = -2 * cube + 3 * x ** 2;
-    const h11: number = cube - x ** 2;
+    const [h00, h10, h01, h11] = cubicHermiteBasis(x, 0);
     const corrected: boolean = matchCurvature && (i === 0 || i === K - 2);
     const p: [number, number, number] = corrected
       ? endpointBasis(x)
@@ -271,7 +265,8 @@ export function createConstructionSplitSeam(
         (s: number): boolean => partial(i, s) < target,
         0,
         h[i]!,
-        h[i]! * 2 ** -52,
+        h[i]! * 2 ** -51.5,
+        "middle",
       );
       const at: ICreateConstructionSplitSeamSpanResult = span(i, reach / h[i]!);
       const d: AutoMovieVector3Tuple | null = AutoMovieCoreSolidVector.unit(

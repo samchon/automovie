@@ -10,6 +10,8 @@ import type {
 import { AutoMovieCoreSolidVector } from "../../../geometry/solid/AutoMovieCoreSolidVector";
 import { AutoMovieCoreViewAxisJet } from "../../../geometry/surface/AutoMovieCoreViewAxisJet";
 import { prepareMinimumJerk } from "../../keyframes/motion-sampling/prepareMinimumJerk";
+import { smootherstepAcceleration } from "../../unit-step/smootherstepAcceleration";
+import { smootherstepRate } from "../../unit-step/smootherstepRate";
 import type { ISample } from "./ISample";
 import { integrate } from "./integrate";
 
@@ -252,11 +254,11 @@ export function create(
       const angular: number =
         turn === undefined
           ? 0
-          : (turn.angle * 30 * x * x * (1 - x) * (1 - x)) / (2 * turn.half);
+          : (turn.angle * smootherstepRate(x)) / (2 * turn.half);
       const angularRate: number =
         turn === undefined
           ? 0
-          : (turn.angle * 60 * x * (1 - x) * (1 - 2 * x)) /
+          : (turn.angle * smootherstepAcceleration(x)) /
             (4 * turn.half * turn.half);
       const axis: AutoMovieVector3Tuple = turn?.axis ?? [0, 0, 0];
       function derivative(

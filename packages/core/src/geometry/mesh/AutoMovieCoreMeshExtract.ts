@@ -15,6 +15,7 @@ import type {
   IAutoMovieStationHermiteLoop,
 } from "@automovie/interface";
 
+import { cubicHermiteBasis } from "../../internal/interpolation/interpolation/cubicHermiteBasis";
 import { AutoMovieCoreNaturalSpline } from "../curve/AutoMovieCoreNaturalSpline";
 import { AutoMovieCoreSolidVector } from "../solid/AutoMovieCoreSolidVector";
 
@@ -581,7 +582,7 @@ export namespace AutoMovieCoreMeshExtract {
     s: number,
   ): number {
     const h: number = s1 - s0;
-    const [h00, h10, h01, h11] = basis((s - s0) / h);
+    const [h00, h10, h01, h11] = cubicHermiteBasis((s - s0) / h, 0);
     return h00 * v0 + h10 * h * m0 + h01 * v1 + h11 * h * m1;
   }
 
@@ -1126,21 +1127,10 @@ export namespace AutoMovieCoreMeshExtract {
     const c0: number = loop.clocks[lo]!;
     const h: number = (j === 0 ? 1 : loop.clocks[j]!) - c0;
     const u: number = (c - c0) / h;
-    const u2: number = u * u;
     // The Hermite basis, its first and second derivatives in u.
-    const b: number[] = [
-      2 * u2 * u - 3 * u2 + 1,
-      u2 * u - 2 * u2 + u,
-      -2 * u2 * u + 3 * u2,
-      u2 * u - u2,
-    ];
-    const b1: number[] = [
-      6 * u2 - 6 * u,
-      3 * u2 - 4 * u + 1,
-      -6 * u2 + 6 * u,
-      3 * u2 - 2 * u,
-    ];
-    const b2: number[] = [12 * u - 6, 6 * u - 4, -12 * u + 6, 6 * u - 2];
+    const b: number[] = cubicHermiteBasis(u, 0);
+    const b1: number[] = cubicHermiteBasis(u, 1);
+    const b2: number[] = cubicHermiteBasis(u, 2);
     const p0: [number, number] = loop.points[lo]!;
     const p1: [number, number] = loop.points[j]!;
     const m0: [number, number] = loop.tangents[lo]!;
@@ -1156,13 +1146,6 @@ export namespace AutoMovieCoreMeshExtract {
       [mix(b1, 0) / h, mix(b1, 1) / h],
       [mix(b2, 0) / (h * h), mix(b2, 1) / (h * h)],
     ];
-  }
-
-  /** Read the cubic Hermite basis at `u`: value and slope at 0, then at 1. */
-  function basis(u: number): [number, number, number, number] {
-    const u2: number = u * u;
-    const u3: number = u2 * u;
-    return [2 * u3 - 3 * u2 + 1, u3 - 2 * u2 + u, -2 * u3 + 3 * u2, u3 - u2];
   }
 
   /** Measure the parameter from sample i forward to j, wrapping one period. */
@@ -1230,7 +1213,7 @@ export namespace AutoMovieCoreMeshExtract {
     const { k, u, h } = inside(spans, i, j);
     let worst: number = 0;
     for (let m: number = 0; m < k.length; ++m) {
-      const [h00, h10, h01, h11] = basis(u[m]!);
+      const [h00, h10, h01, h11] = cubicHermiteBasis(u[m]!, 0);
       let sq: number = 0;
       for (let d: number = 0; d < spans.values.length; ++d) {
         const v: readonly number[] = spans.values[d]!;
@@ -1301,7 +1284,7 @@ export namespace AutoMovieCoreMeshExtract {
         const [i, j, role] = spans[q]!;
         const { k, u, h } = insides[q]!;
         for (let r: number = 0; r < k.length; ++r) {
-          const [h00, h10, h01, h11] = basis(u[r]!);
+          const [h00, h10, h01, h11] = cubicHermiteBasis(u[r]!, 0);
           let known: number = h00 * v[i]! + h01 * v[j]!;
           let alpha: number = 0;
           let beta: number = 0;

@@ -13,6 +13,7 @@ import type {
 import { AutoMovieCoreSolidVector } from "../../geometry/solid/AutoMovieCoreSolidVector";
 import { refuseGeometry } from "../geometry-result/refuseGeometry";
 import { solidRibbonFromJet } from "../solid-join/solidRibbonFromJet";
+import { smootherstep } from "../unit-step/smootherstep";
 import { stripConstructionSplitBand } from "./stripConstructionSplitBand";
 
 export function fanConstructionSplitBand(
@@ -125,8 +126,7 @@ export function fanConstructionSplitBand(
   /** Fade a fork's turn by clock distance: 1 at the fork, 0 by `corner`. */
   function turn(d: number): number {
     if (d >= input.corner) return 0;
-    const x: number = d / input.corner;
-    return 1 - x * x * x * (10 - 15 * x + 6 * x * x);
+    return 1 - smootherstep(d / input.corner);
   }
   // The ribbons' reach toward each fork (`IAutoMovieConstructionSplit.IProfile.reach`): first derivative by the share, second by its
   // square, so each column only slows across its start and its curvature there, and the band's G2 to the host, are kept.

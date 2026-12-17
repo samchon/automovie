@@ -3,6 +3,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { smoothstep } from "../unit-step/smoothstep";
 import { proceduralFractal } from "./proceduralFractal";
 
 export function wearWeight(
@@ -23,5 +24,5 @@ export function wearWeight(
         point.y / layer.width,
         point.z / layer.width,
       );
-  return t * t * (3 - 2 * t) * noise;
+  return smoothstep(t) * noise;
 }

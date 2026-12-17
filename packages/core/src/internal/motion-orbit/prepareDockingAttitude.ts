@@ -6,6 +6,7 @@ import type {
 import { AutoMovieCoreQuaternion } from "../../math/algebra/AutoMovieCoreQuaternion";
 import { AutoMovieCoreVector3 } from "../../math/algebra/AutoMovieCoreVector3";
 import { DEG2RAD as DEGREE } from "../rotation/quaternion/DEG2RAD";
+import { smoothstep } from "../unit-step/smoothstep";
 import type { IDockingAttitude } from "./IDockingAttitude";
 import { zero } from "./zero";
 
@@ -43,7 +44,7 @@ export function prepareDockingAttitude(
     const u: number = t * inverse;
     return {
       rotation: AutoMovieCoreQuaternion.multiply(
-        rotate(angleDegrees * u * u * (3 - 2 * u)),
+        rotate(angleDegrees * smoothstep(u)),
         first,
       ),
       angularVelocity: AutoMovieCoreVector3.scale(rate, u * (1 - u)),

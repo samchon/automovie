@@ -1,5 +1,7 @@
 import type { IAutoMovieConstructionSplit } from "@automovie/interface";
 
+import { smootherstep } from "../unit-step/smootherstep";
+
 export function weightConstructionSplitBand(
   c: number,
   crease: IAutoMovieConstructionSplit.ICrease | undefined,
@@ -11,6 +13,5 @@ export function weightConstructionSplitBand(
   if (x <= span) return 1;
   const d: number = Math.min(x - span, turn - x);
   if (d >= crease.transition) return 0;
-  const t: number = d / crease.transition;
-  return 1 - t * t * t * (10 - 15 * t + 6 * t * t);
+  return 1 - smootherstep(d / crease.transition);
 }

@@ -10,6 +10,9 @@ import { AutoMovieCoreSolidVector as Vector } from "../../geometry/solid/AutoMov
 import { powBinary64 } from "../binary64/binary64Operations";
 import type { ISolidSurfaceJet1 } from "../solid-join/ISolidSurfaceJet1";
 import { solidSurfaceJet1 } from "../solid-join/solidSurfaceJet1";
+import { smootherstep } from "../unit-step/smootherstep";
+import { smootherstepAcceleration } from "../unit-step/smootherstepAcceleration";
+import { smootherstepRate } from "../unit-step/smootherstepRate";
 import type { IRoundSplitBandFork } from "./IRoundSplitBandFork";
 import type { RoundSplitBandForksCoefficients } from "./RoundSplitBandForksCoefficients";
 import { replaceConstructionSurfaceJet } from "./replaceConstructionSurfaceJet";
@@ -67,9 +70,9 @@ export function roundSplitBandForks(
       const t: number = x / width;
       const positive: boolean = t > 0 || (t === 0 && fork.rightAtKnot);
       const blend: number[][] = Blend.basis((t + 1) / 2);
-      const w: number = powBinary64(1 - s, 3) * (1 + 3 * s + 6 * s * s);
-      const w1: number = (-30 * s * s * (1 - s) ** 2) / length;
-      const w2: number = (-60 * s * (1 - s) * (1 - 2 * s)) / (length * length);
+      const w: number = smootherstep(1 - s);
+      const w1: number = -smootherstepRate(s) / length;
+      const w2: number = -smootherstepAcceleration(s) / (length * length);
       const carry = (
         [p, u, v, uu, uv, vv]: RoundSplitBandForksCoefficients,
       ): RoundSplitBandForksCoefficients => [

@@ -1,7 +1,7 @@
 import type { IAutoMovieResolveHydrodynamicForce } from "@automovie/interface";
 
 import { AutoMovieCoreVector3 } from "../../math/algebra/AutoMovieCoreVector3";
-import { smoothstep } from "../keyframes/envelopes/smoothstep";
+import { smoothstep } from "../unit-step/smoothstep";
 import { STANDARD_GRAVITY } from "../physical-gravity/STANDARD_GRAVITY";
 import { EQUIVALENT_SPHERE_RADIUS } from "./EQUIVALENT_SPHERE_RADIUS";
 import { SPHERE_DRAG } from "./SPHERE_DRAG";

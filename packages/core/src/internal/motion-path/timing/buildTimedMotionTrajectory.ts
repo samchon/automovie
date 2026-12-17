@@ -7,6 +7,7 @@ import type {
 import { AutoMovieCoreQuaternion } from "../../../math/algebra/AutoMovieCoreQuaternion";
 import { AutoMovieCoreVector3 } from "../../../math/algebra/AutoMovieCoreVector3";
 import { AutoMovieCoreKeyframeSearch } from "../../../math/optimization/AutoMovieCoreKeyframeSearch";
+import { cubicHermiteBasis } from "../../interpolation/interpolation/cubicHermiteBasis";
 import { DEG2RAD as DEGREE } from "../../rotation/quaternion/DEG2RAD";
 import type { IMotionTrajectoryTimedEvaluation } from "./IMotionTrajectoryTimedEvaluation";
 import type { IMotionTrajectoryTimedFacing } from "./IMotionTrajectoryTimedFacing";
@@ -292,26 +293,14 @@ export function buildTimedMotionTrajectory(
         1 / (h * h * h),
       );
       return (u: number): IMotionTrajectoryTimedEvaluation => {
-        const u2: number = u * u;
-        const u3: number = u2 * u;
         return {
-          point: mix(
-            2 * u3 - 3 * u2 + 1,
-            u3 - 2 * u2 + u,
-            -2 * u3 + 3 * u2,
-            u3 - u2,
-          ),
+          point: mix(...cubicHermiteBasis(u, 0)),
           velocity: AutoMovieCoreVector3.scale(
-            mix(
-              6 * u2 - 6 * u,
-              3 * u2 - 4 * u + 1,
-              -6 * u2 + 6 * u,
-              3 * u2 - 2 * u,
-            ),
+            mix(...cubicHermiteBasis(u, 1)),
             first,
           ),
           acceleration: AutoMovieCoreVector3.scale(
-            mix(12 * u - 6, 6 * u - 4, -12 * u + 6, 6 * u - 2),
+            mix(...cubicHermiteBasis(u, 2)),
             second,
           ),
           jerk,

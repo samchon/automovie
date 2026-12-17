@@ -8,6 +8,7 @@ import { AutoMovieCoreMath } from "../../math/algebra/AutoMovieCoreMath";
 import { AutoMovieCoreQuaternion } from "../../math/algebra/AutoMovieCoreQuaternion";
 import { AutoMovieCoreVector3 } from "../../math/algebra/AutoMovieCoreVector3";
 import { AutoMovieCorePhysicalRotationVector } from "../../physics/dynamics/AutoMovieCorePhysicalRotationVector";
+import { cubicHermiteBasis } from "../interpolation/interpolation/cubicHermiteBasis";
 
 /* Position follows the glTF cubic Hermite basis. Rotation follows the
  * cumulative cubic of Kim, Kim and Shin (SIGGRAPH 1995, section 4).
@@ -88,13 +89,14 @@ function prepareCubic(
         velocityB,
         h,
       );
-      return (u) => [
-        position(u),
+      return (u) => {
         // The Hermite basis's derivative, per second.
-        ((6 * u * u - 6 * u) * travel) / h +
-          (3 * u * u - 4 * u + 1) * velocityA +
-          (3 * u * u - 2 * u) * velocityB,
-      ];
+        const [h00, h10, , h11] = cubicHermiteBasis(u, 1);
+        return [
+          position(u),
+          (h00 * travel) / h + h10 * velocityA + h11 * velocityB,
+        ];
+      };
     }
     const x = prepareAxis("x");
     const y = prepareAxis("y");

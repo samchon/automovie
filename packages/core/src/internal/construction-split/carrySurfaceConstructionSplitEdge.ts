@@ -8,6 +8,9 @@ import type {
 import { AutoMovieCoreSolidVector } from "../../geometry/solid/AutoMovieCoreSolidVector";
 import type { ISolidSurfaceJet1 } from "../solid-join/ISolidSurfaceJet1";
 import { solidSurfaceJet1 } from "../solid-join/solidSurfaceJet1";
+import { smootherstep } from "../unit-step/smootherstep";
+import { smootherstepAcceleration } from "../unit-step/smootherstepAcceleration";
+import { smootherstepRate } from "../unit-step/smootherstepRate";
 import type { ConstructionSplitEdgeVec3 } from "./ConstructionSplitEdgeVec3";
 import type { ISplitEdgeLoopJet1 } from "./ISplitEdgeLoopJet1";
 
@@ -124,9 +127,9 @@ export function carrySurfaceConstructionSplitEdge(
       if (!read.success) return read;
       const base: IAutoMovieSolidSurface.IJet = read.value;
       const s: number = u / length;
-      const V: number = s * s * s * (10 - 15 * s + 6 * s * s);
-      const V1: number = (30 * s * s * (1 - s) * (1 - s)) / length;
-      const V2: number = (60 * s * (1 - s) * (1 - 2 * s)) / (length * length);
+      const V: number = smootherstep(s);
+      const V1: number = smootherstepRate(s) / length;
+      const V2: number = smootherstepAcceleration(s) / (length * length);
 
       // Each edge's displacement onto its owner's curve; its weight vanishes with its first two derivatives at the other edge.
       const last: ReturnType<IAutoMovieConstructionBandEdge.Loop> =
@@ -205,8 +208,8 @@ export function carrySurfaceConstructionSplitEdge(
       if (!read.success) return read;
       const base: ISolidSurfaceJet1 = read.value;
       const s: number = u / length;
-      const V: number = s * s * s * (10 - 15 * s + 6 * s * s);
-      const V1: number = (30 * s * s * (1 - s) * (1 - s)) / length;
+      const V: number = smootherstep(s);
+      const V1: number = smootherstepRate(s) / length;
       const last: IAutoMovieResult<
         ISplitEdgeLoopJet1,
         IAutoMovieGeometryError,

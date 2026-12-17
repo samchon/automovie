@@ -9,7 +9,7 @@ describe("createConstructionPortBandHermite", () => {
   });
 
   test("ends at zero with flat first and second derivatives", () => {
-    assert.deepEqual(createConstructionPortBandHermite(1), [0, -0, -0]);
+    assert.deepEqual(createConstructionPortBandHermite(1), [0, -0, 0]);
   });
 
   test("reads the middle and a quarter", () => {

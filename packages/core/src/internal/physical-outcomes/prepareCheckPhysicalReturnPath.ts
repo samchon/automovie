@@ -11,7 +11,7 @@ import type {
 
 import type { IAutoMovieCorePhysicalBinding } from "../../physics/constraint/IAutoMovieCorePhysicalBinding";
 import type { AutoMovieCoreXpbdBody } from "../../physics/solver/AutoMovieCoreXpbdBody";
-import { powBinary64 } from "../binary64/binary64Operations";
+import { cubicHermiteBasis } from "../interpolation/interpolation/cubicHermiteBasis";
 import { createNativePhysicalGeometryQueries } from "../physical-geometry/createNativePhysicalGeometryQueries";
 import { preparePhysicalGeometryContact } from "../physical-geometry/preparePhysicalGeometryContact";
 import { preparePhysicalGeometryMinimumY } from "../physical-geometry/preparePhysicalGeometryMinimumY";
@@ -166,7 +166,7 @@ export function prepareCheckPhysicalReturnPath(
             transitions[link.child] ?? transitions[link.parent];
           if (!transition) continue;
           const ratio: number = ratioOf(transition);
-          const fade: number = 2 * powBinary64(ratio, 3) - 3 * ratio ** 2 + 1;
+          const [fade] = cubicHermiteBasis(ratio, 0);
           const parent: IAutoMovieRigidTransform = poses[at]![link.parent]!;
           const child: IAutoMovieRigidTransform = poses[at]![link.child]!;
           const distance: number = lengthVector3(
@@ -236,7 +236,7 @@ export function prepareCheckPhysicalReturnPath(
         const allowance: number =
           tolerance +
           body.handoffLimits!.maximumLinearError *
-            (2 * powBinary64(ratio, 3) - 3 * ratio ** 2 + 1);
+            cubicHermiteBasis(ratio, 0)[0];
         const pose: IAutoMovieRigidTransform = poses[at]![source.segment]!;
         const clearance: number = source.minimumY(pose) - input.floor;
         const floorMinimum: number = -source.compression - allowance;

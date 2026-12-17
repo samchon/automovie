@@ -5,6 +5,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { smoothstep } from "../unit-step/smoothstep";
 import { dot, normalize, subtract } from "../vectors/vector3";
 
 export function resolveLensAt(
@@ -32,7 +33,7 @@ export function resolveLensAt(
       1,
       (props.time - pull.start) / (pull.end - pull.start),
     );
-    focusDistance = near + (depth(pull.to) - near) * u * u * (3 - 2 * u);
+    focusDistance = near + (depth(pull.to) - near) * smoothstep(u);
   }
   return focusDistance > 0 ? { fNumber: active.fNumber, focusDistance } : null;
 }

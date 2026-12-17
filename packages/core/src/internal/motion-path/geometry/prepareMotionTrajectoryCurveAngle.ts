@@ -1,4 +1,4 @@
-import { smoothstep } from "../../keyframes/envelopes/smoothstep";
+import { smoothstep } from "../../unit-step/smoothstep";
 import type { IMotionTrajectoryPathBloss } from "./IMotionTrajectoryPathBloss";
 import type { IMotionTrajectoryPathCurve } from "./IMotionTrajectoryPathCurve";
 import { blossShareIntegral } from "./blossShareIntegral";

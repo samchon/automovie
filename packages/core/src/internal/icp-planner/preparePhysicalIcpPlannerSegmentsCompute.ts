@@ -1,6 +1,7 @@
 import type { AutoMovieCorePhysicalPlanarPolygon } from "../../physics/collision/AutoMovieCorePhysicalPlanarPolygon";
 import type { AutoMovieCorePhysicalIcpPlannerSegments } from "../../physics/solver/AutoMovieCorePhysicalIcpPlannerSegments";
 import type { AutoMovieCorePhysicalIcpPlannerTools } from "../../physics/solver/AutoMovieCorePhysicalIcpPlannerTools";
+import { smoothstep } from "../unit-step/smoothstep";
 import { blendPhysicalIcpPlannerTools } from "./blendPhysicalIcpPlannerTools";
 import { preparePhysicalIcpPlannerToolsCapturePoint } from "./preparePhysicalIcpPlannerToolsCapturePoint";
 import { preparePhysicalIcpPlannerToolsCubic } from "./preparePhysicalIcpPlannerToolsCubic";
@@ -80,7 +81,7 @@ export function preparePhysicalIcpPlannerSegmentsCompute(
     const u: number = elapsed / duration;
     // At a fixed sole, each end's origin is weighted by its blend. Its
     // Hermite transition contributes to both position and rate.
-    const weight: number = localStart + drift * u * u * (3 - 2 * u);
+    const weight: number = localStart + drift * smoothstep(u);
     const rate: number = driftRate * u * (1 - u);
     const fromSole = carry(localSpline(elapsed), sole, weight, rate);
     const fromWorld = worldSpline(elapsed);

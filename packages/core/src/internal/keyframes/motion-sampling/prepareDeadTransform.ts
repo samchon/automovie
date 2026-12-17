@@ -3,7 +3,7 @@ import type { IAutoMovieRigidTransform } from "@automovie/interface";
 import type {
   AutoMovieCoreMotionSampling,
 } from "../../../motion/interpolation/AutoMovieCoreMotionSampling";
-import { smoothstep } from "../envelopes/smoothstep";
+import { smoothstep } from "../../unit-step/smoothstep";
 import { deadPosition } from "./deadPosition";
 import { prepareDeadRotation } from "./prepareDeadRotation";
 import { prepareDeadSeconds } from "./prepareDeadSeconds";
