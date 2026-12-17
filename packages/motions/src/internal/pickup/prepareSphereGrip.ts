@@ -31,7 +31,7 @@ export function prepareSphereGrip(
   side: AutoMovieHumanSide,
   target: IAutoMovieMotionHumanGrasp.ITarget,
   floor: number | undefined,
-  reference: () => IAutoMovieMotionHumanHand.IWrist,
+  reference: () => IAutoMovieQuaternion,
   rotates: boolean = false,
 ): ISphereGrip | null | undefined {
   const collider = target.colliders[0];
@@ -90,7 +90,7 @@ export function prepareSphereGrip(
   const close = prepareCloseHumanGrip(body, side, target.grip);
   const model = preparePickUpDigitTrajectory(body, side, collider);
   const peak: number = readPrehensionAperture(target.width);
-  const { rotation } = reference();
+  const rotation: IAutoMovieQuaternion = reference();
   // A convex palm hull need not be a capsule. Its offset by the sphere
   // cuts a line in an interval. Approach that interval from the clear side.
   function seat(shift: number): IAutoMovieVector3 | undefined {

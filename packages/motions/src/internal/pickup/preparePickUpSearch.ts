@@ -19,6 +19,7 @@ import { AutoMovieMotionHumanBend } from "../../primitives/human/authoring/pose/
 import { prepareHumanGraspSearch } from "../body-kinematics/prepareHumanGraspSearch";
 import { prepareCloseHumanGrip } from "../grasp-target/prepareCloseHumanGrip";
 import { prepareHumanGraspHand } from "../grasp-target/prepareHumanGraspHand";
+import { prepareHumanGraspRotation } from "../grasp-target/prepareHumanGraspRotation";
 import { GRASP_USE_TILTS } from "../grasp/GRASP_USE_TILTS";
 import { GRASP_USE_TURNS } from "../grasp/GRASP_USE_TURNS";
 import { HUMAN_GRIP_PAD } from "../grasp/HUMAN_GRIP_PAD";
@@ -76,22 +77,13 @@ export function preparePickUpSearch(
   // (`IAutoMovieAffordance.symmetry`), and tilted only where a round handle
   // is taken in a power grip, whose handle lies diagonally across the palm
   // (`humanGripCandidatesTilts`).
-  const handAt: ReturnType<typeof prepareHumanGraspHand> =
-    prepareHumanGraspHand(
-      body,
-      side,
-      closure === undefined && authored.colliders.length === 1 &&
-      authored.colliders[0]!.shape.kind === "sphere"
-        ? "flat"
-        : "relaxed",
-    );
+  let rotate: ReturnType<typeof prepareHumanGraspRotation> | undefined;
   const around: ReturnType<typeof prepareHumanGraspReachAround> =
     prepareHumanGraspReachAround(authored);
   function goal(turn: number): (tilt: number) => IAutoMovieMotionHumanHand.IWrist {
     const target: ReturnType<typeof around> = around(turn);
     return (tilt: number): IAutoMovieMotionHumanHand.IWrist => {
-      const wrist: IAutoMovieMotionHumanHand.IWrist = handAt(target, tilt);
-      return sphere === undefined ? wrist : sphere.at(wrist.rotation);
+      return sphere === undefined ? handAt!(target, tilt) : sphere.at(rotate!(target, tilt));
     };
   }
   const symmetry: NonNullable<IAutoMovieAffordance["symmetry"]> =
@@ -183,7 +175,10 @@ export function preparePickUpSearch(
   const floor: number | undefined =
     floors.length === 0 ? undefined : Math.min(...floors);
   const bound: ReturnType<typeof prepareSphereGrip> = closure === undefined
-    ? prepareSphereGrip(body, side, authored, floor, () => handAt(authored),
+    ? prepareSphereGrip(body, side, authored, floor, () => {
+        rotate = prepareHumanGraspRotation(humanHandPrepareOffset(body, side, "grip", "flat")());
+        return rotate(authored);
+      },
         declared.length > 1 || tilted.length > 1)
     : undefined;
   if (bound === null)
@@ -195,6 +190,15 @@ export function preparePickUpSearch(
       fix: "check the sphere's aperture, support and the hand's reach",
     }, context.offset);
   const sphere = bound;
+  // A seated sphere has its own wrist-local centre. Only its rotation
+  // changes across candidates, so no generic palm clearance is needed.
+  const handAt = sphere === undefined
+    ? prepareHumanGraspHand(
+        body, side,
+        closure === undefined && authored.colliders.length === 1 &&
+        authored.colliders[0]!.shape.kind === "sphere" ? "flat" : "relaxed",
+      )
+    : undefined;
   const tips: readonly IAutoMovieVector3[] = floor === undefined
     ? []
     : PICK_UP_SEARCH_DATA_TIPS.map(

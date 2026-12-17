@@ -21,7 +21,10 @@ import type {
 export function prepareThumbOpposition(
   body: IAutoMovieMotionHumanBody,
   chain: IAutoMovieCurlChainUntilContact.IChain,
-): (close: (start: IAutoMovieJointPose, contact: number) => IContact | undefined) => IContact | undefined {
+): (
+  close: (start: IAutoMovieJointPose, contact: number) => IContact | undefined,
+  sphere?: boolean,
+) => IContact | undefined {
   const bone = chain.bones[0]!;
   const range = AutoMovieCoreKinematics.getConstraint(
     bone,
@@ -49,17 +52,20 @@ export function prepareThumbOpposition(
       directions.push([angle, 0]);
       for (const turn of turns) directions.push([angle, turn]);
     }
-  return (close) => {
+  // The final pad, rather than the whole extended digit, sets the
+  // resolution for seating a thumb already curled around a ball.
+  const padArc = AutoMovieCoreVector3.length(chain.tip) * AutoMovieCoreRomTolerance * Math.PI / 180;
+  return (close, sphere = false) => {
     for (const [abduction, twist] of directions) {
       const extent = Math.max(Math.abs(abduction), Math.abs(twist));
       if (extent === 0) continue;
       const read = (fraction: number): IContact | undefined => {
         const result = close(clamp({
           bone,
-          flexion,
+          flexion: sphere ? 0 : flexion,
           abduction: fraction * abduction,
           twist: fraction * twist,
-        }), arc);
+        }), sphere ? padArc : arc);
         if (!result) return undefined;
         const at = result.joints[bone]!;
         const projected = clamp({ bone, flexion: at[0], abduction: at[1], twist: at[2] });
@@ -69,10 +75,16 @@ export function prepareThumbOpposition(
           Math.abs((projected.twist ?? 0) - at[2]),
         ) <= AutoMovieCoreRomTolerance ? result : undefined;
       };
-      let contact = read(1);
+      // A twist to the range boundary can carry the pad past a curved
+      // surface. Bracket the inner side from the middle of the same arc.
+      let hi = 1;
+      let contact = read(hi);
+      if (!contact && sphere) {
+        hi = 0.5;
+        contact = read(hi);
+      }
       if (!contact) continue;
       let lo = 0;
-      let hi = 1;
       while ((hi - lo) * extent > AutoMovieCoreRomTolerance) {
         const mid = (lo + hi) / 2;
         const nearer = read(mid);

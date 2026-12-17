@@ -272,12 +272,19 @@ export function prepareCloseHumanGrip(
         // The coupled digit projection solves opposition and aperture along
         // the approach. An isolated contact may start it on the wrong side
         // of the handle, with no path from the open hand.
-        if (purpose === "contact" && hasBar && row.digit === "Thumb" &&
-            (gap < -HUMAN_GRIP_CANDIDATES_CONTACT || gap > AutoMovieCoreFilmTolerance.SITE) &&
+        // A cupped ball can be within the site tolerance and still miss
+        // the opposing pad. Use the saddle joint's remaining turn for
+        // this local correction, keeping the wrist and four fingers fixed.
+        if (purpose === "contact" && row.digit === "Thumb" &&
+            (hasBar
+              ? gap < -HUMAN_GRIP_CANDIDATES_CONTACT || gap > AutoMovieCoreFilmTolerance.SITE
+              : sphere !== undefined && gap <= AutoMovieCoreFilmTolerance.SITE &&
+                gap > AutoMovieCoreVector3.length(row.chain.tip) * AutoMovieCoreRomTolerance * Math.PI / 180) &&
             gaps.every(([, distance]) => distance >= 0) &&
             gaps.some(([, distance]) => distance <= AutoMovieCoreFilmTolerance.SITE) &&
             row.chain.bones.every((bone) => from[bone] === undefined)) {
-          const bars = solids.filter((_, i) => barColliders.includes(moved[i]!));
+          const surfaces = sphere !== undefined ? solids
+            : solids.filter((_, i) => barColliders.includes(moved[i]!));
           const contact = (oppose ??= prepareThumbOpposition(body, row.chain))((start, arc) => {
             const initial: IAutoMovieMotionHumanPosture["joints"] = {
               ...before,
@@ -287,11 +294,11 @@ export function prepareCloseHumanGrip(
             if (closed.chains[0]!.gap < 0) return undefined;
             const posed = written(initial, closed.pose);
             const resolved = row.placement!.frames(posed);
-            const distance = row.gap!(resolved, bars);
+            const distance = row.gap!(resolved, surfaces);
             if (distance > arc) return undefined;
-            const actual = bars.length === solids.length ? distance : row.gap!(resolved, solids);
+            const actual = surfaces.length === solids.length ? distance : row.gap!(resolved, solids);
             return actual >= 0 ? { joints: posed, gap: actual } : undefined;
-          });
+          }, sphere !== undefined);
           if (contact) {
             joints = contact.joints;
             gap = contact.gap;

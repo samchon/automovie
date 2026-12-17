@@ -4,7 +4,9 @@ import {
   AutoMovieCoreBoneIndex,
   AutoMovieCoreKinematics,
   AutoMovieCoreMath,
+  AutoMovieCorePhysics,
   AutoMovieCoreQuaternion,
+  AutoMovieCoreRigidTransform,
   AutoMovieCoreTransform,
   AutoMovieCoreVector3,
 } from "@automovie/core";
@@ -26,7 +28,6 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanBody } from "../../primitives/human/body/AutoMovieMotionHumanBody";
-import { f1 } from "../../executable/population/human-parameters/internal/f1";
 import { m1 } from "../../executable/population/human-parameters/internal/m1";
 import { m2 } from "../../executable/population/human-parameters/internal/m2";
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
@@ -37,6 +38,7 @@ import { preparePickUpDigitTrajectory } from "../pickup/preparePickUpDigitTrajec
 import { preparePickUpSearch } from "../pickup/preparePickUpSearch";
 import { motionActionContext } from "../test/motions/motionActionContext";
 import { requireMotionValue } from "../test/motions/requireMotionValue";
+import { MOTION_HUMAN_PEOPLE } from "../test/people/MOTION_HUMAN_PEOPLE";
 import { entered } from "../whole-body-reach/human-reach-stance/entered";
 import { prepareHumanGraspTargetModel } from "./prepareHumanGraspTargetModel";
 import { prepareCloseHumanGrip } from "./prepareCloseHumanGrip";
@@ -605,7 +607,9 @@ describe("prepareCloseHumanGrip on a ball", () => {
   const centre: IAutoMovieVector3 = { x: 0.22, y: radius, z: 5.8 };
   const down: IAutoMovieVector3 = { x: 0, y: -1, z: 0 };
   const people = [
-    ["f1", f1, 60],
+    ...Object.entries(MOTION_HUMAN_PEOPLE).map(
+      ([name, { params, mass }]) => [name, params, mass] as const,
+    ),
     ["m2", m2, 85],
   ] as const;
   for (const [name, params, mass] of people) {
@@ -629,7 +633,7 @@ describe("prepareCloseHumanGrip on a ball", () => {
         person.bones[AutoMovieCoreBoneIndex[bone]]?.constraint ?? null,
       )!.abduction!;
 
-    /** The palm's distance from the ball's centre beyond its radius. */
+    /** Distance along the approach from the flat bearing plane to the sphere. */
     const standOff = (laid: IAutoMovieMotionHumanHand.IWrist): number =>
       AutoMovieCoreVector3.distance(
         AutoMovieCoreVector3.add(
@@ -641,6 +645,17 @@ describe("prepareCloseHumanGrip on a ball", () => {
         ),
         centre,
       ) - radius;
+    // A curved object can enter the hollow ahead of the palm's heel plane.
+    // Check the displayed solid itself in world space at the solved wrist.
+    const palm = person.colliders.segments.find((part) => part.bone === "rightHand")!;
+    function palmGap(laid: IAutoMovieMotionHumanHand.IWrist): number {
+      const frame = AutoMovieCoreRigidTransform.prepareCompose({
+        position: laid.point, rotation: laid.rotation,
+      })({ position: palm.offset, rotation: palm.rotation });
+      return Math.min(...palm.shapes.map((shape) =>
+        AutoMovieCorePhysics.preparePhysicalShapeSegmentDistance(shape)(frame)(centre, centre),
+      )) - radius;
+    }
     /** Whether every joint of a digit has curled to its flexion range's end. */
     const ended = (
       digit: IAutoMovieMotionHumanGrip.Digit,
@@ -664,7 +679,7 @@ describe("prepareCloseHumanGrip on a ball", () => {
       ball: Record<IAutoMovieMotionHumanGrip.Digit, IMeasured>,
     ): string =>
       [
-        `the palm stands ${mm(standOff(laid))} off the ball`,
+        `the palm stands ${mm(palmGap(laid))} off the ball`,
         ...POWER.map(
           (digit) =>
             `${digit} reads ${mm(closed.gaps[digit]!)}, lies ${mm(ball[digit].gap)} off the ball and ${mm(ball[digit].height)} above the floor, ${ended(digit, closed.joints) ? "at" : "short of"} its range's end`,
@@ -783,7 +798,8 @@ describe("prepareCloseHumanGrip on a ball", () => {
       // far as its straight fingers need; the ball moved down the approach
       // lies just within, then just beyond, a diameter of it.
       const lift: number = radius + standOff(wrist);
-      assert.ok(lift >= radius && lift < 2 * radius - 0.001, `the palm lies ${mm(lift)} from the centre`);
+      assert.ok(palmGap(wrist) >= 0 && palmGap(wrist) <= 1e-8, `palm gap ${mm(palmGap(wrist))}`);
+      assert.ok(lift < 2 * radius - 0.001, `the palm lies ${mm(lift)} from the centre`);
       for (const [beyond, cupped] of [
         [2 * radius - lift - 0.001, true],
         [2 * radius - lift + 0.001, false],
@@ -818,6 +834,8 @@ describe("prepareCloseHumanGrip on a ball", () => {
         width: 2 * radius + WIDENED,
       });
       const grown: number = standOff(wide) - standOff(wrist);
+      const clearance = palmGap(wide) - WIDENED / 2;
+      assert.ok(clearance >= 0 && clearance <= 1e-8, `widened palm gap error ${mm(clearance)}`);
       assert.ok(
         grown > 0 &&
           Math.abs(AutoMovieCoreVector3.distance(wide.point, wrist.point) - grown) < 1e-9,
