@@ -6,6 +6,8 @@ import { prepareBoundedHumanArmKnotRates } from "../timing/prepareBoundedHumanAr
 import { prepareHumanArmContinuousDuration } from "../timing/prepareHumanArmContinuousDuration";
 import type { IHumanArmLaidTrajectoryRead } from "./IHumanArmLaidTrajectoryRead";
 import type { IHumanArmTrajectoryReading } from "./IHumanArmTrajectoryReading";
+import { layHumanArmAccelerationPlateau } from "./layHumanArmAccelerationPlateau";
+import { prepareHumanArmTrajectoryRateProjection } from "./prepareHumanArmTrajectoryRateProjection";
 import { prepareHumanArmTrajectorySolved } from "./prepareHumanArmTrajectorySolved";
 
 /**
@@ -59,8 +61,23 @@ export function repairHumanArmFreeTiming(
   }
   if (trial === undefined) return undefined;
   const rates = bounded(trial);
-  if (!(prepareHumanArmContinuousDuration(context, () => rates)(trial) <= span))
-    return undefined;
+  const duration = prepareHumanArmContinuousDuration(context, () => rates);
+  if (!(duration(trial) <= span)) {
+    // The joint lay's minimum-jerk clock may still exceed the elbow's
+    // acceleration. Only free runs long enough for two ramps per half
+    // can redistribute it without moving a site or its shared rates.
+    let retried = false;
+    for (let i = 1; i < ends.length; ++i) {
+      const from = ends[i - 1]!;
+      const to = ends[i]!;
+      if (!changed[from + 1] || to - from < 4) continue;
+      layHumanArmAccelerationPlateau(times, from, to, trial, rates);
+      retried = true;
+    }
+    if (!retried) return undefined;
+    prepareHumanArmTrajectoryRateProjection(context, "owned")(trial, rates);
+    if (!(duration(trial) <= span)) return undefined;
+  }
   const checked = read.evaluate(trial, { reading: evaluation, laid: changed });
   if (!(checked.worst.value <= HUMAN_ARM_TRAJECTORY_TOLERANCE)) return undefined;
   return prepareHumanArmTrajectorySolved(context, bounded)(trial, rates);

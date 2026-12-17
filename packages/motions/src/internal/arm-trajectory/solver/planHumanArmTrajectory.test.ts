@@ -65,6 +65,49 @@ test("keeps the wrist cue while smoothing a discretely clear fast approach", asy
   }
 });
 
+test("a short free approach spreads acceleration without moving the cue", async () => {
+  const body = await humanFixtureBody("m-average");
+  const arm = armPlannerAuthored(body, "right");
+  const base = arm.base();
+  const rest: IAutoMovieMotionHumanArmClearance.IArm = {
+    upper: [10, 25, 0], lower: [70, 0, -20], hand: [0, 0, 0],
+  };
+  const raised: IAutoMovieMotionHumanArmClearance.IArm = { ...rest, lower: [96, 0, -20] };
+  const site = armPlannerAuthored.wristSite(arm, base, raised);
+  const duration = 0.33;
+  // A minimum-jerk quintic's exact peak exceeds the elbow limit.
+  const limit = HUMAN_ARM_COORDINATE_ACCELERATIONS[3]!;
+  assert.ok(10 / Math.sqrt(3) * (raised.lower[0] - rest.lower[0]) / duration ** 2 > limit);
+  const times = Array.from({ length: 9 }, (_, k) => duration * k / 8);
+  const problem: IProblem = {
+    body, times, bases: times.map(() => base),
+    arms: [{ side: "right", rest, sites: times.map((t) => t === duration ? site : undefined) }],
+    ratio: (t) => t / duration,
+  };
+  const laid = prepareAdmittedHumanArmTrajectory(
+    problem, [times.map((t) => t === duration ? raised : undefined)], 1, () => 5,
+  );
+  const result = planHumanArmTrajectory(
+    () => problem, times, laid, undefined, true, { flip: false },
+  );
+  assert.ok(result.success);
+  const play = result.value.trajectories[0]!;
+  const wrist = arm.place(base)(arm.encode(play(duration))).wrist;
+  assert.ok(AutoMovieCoreVector3.distance(wrist, site.point) <= site.disc);
+  const dt = duration / 1024;
+  let angle = play(0).lower[0];
+  let speed = 0;
+  for (let i = 1; i <= 1024; ++i) {
+    const next = play(i * dt).lower[0];
+    const rate = (next - angle) / dt;
+    assert.ok(Math.abs(rate) <= HUMAN_ARM_COORDINATE_RATES[3]!);
+    assert.ok(Math.abs(rate - speed) <= limit * dt);
+    speed = rate;
+    angle = next;
+  }
+  assert.ok(Math.abs(speed) <= limit * dt);
+});
+
 test("a corrected grip still permits pace repair in the free approach", async () => {
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
   const arm: ReturnType<typeof armPlannerAuthored> = armPlannerAuthored(body, "right");
