@@ -1,8 +1,21 @@
+import { AutoMovieArchetypeUmbrella } from "../../props/household/AutoMovieArchetypeUmbrella";
 import { AutoMovieArchetypeTray } from "../../props/household/AutoMovieArchetypeTray";
 import { AutoMovieArchetypeBox } from "../../props/container/AutoMovieArchetypeBox";
 import { AutoMovieArchetypeDrinkware } from "../../props/container/AutoMovieArchetypeDrinkware";
 import { AutoMovieArchetypePourVessel } from "../../props/container/AutoMovieArchetypePourVessel";
 import type { IArchetypeCase } from "./IArchetypeCase";
+import type { IArchetypePromise } from "./IArchetypePromise";
+
+/** The eight ribs of an umbrella. */
+const UMBRELLA_RIBS: readonly number[] = [0, 1, 2, 3, 4, 5, 6, 7];
+
+/** How far the furled umbrella's runner slides, as the model publishes it. */
+function umbrellaRunnerTravel(): number {
+  const umbrella = AutoMovieArchetypeUmbrella.create({ model: "classic" }, 2);
+  return umbrella.success
+    ? (umbrella.value.affordance("runner").travel ?? 0)
+    : 0;
+}
 
 /** The facts that make each container right beyond what every model keeps. */
 export const containerCases: Readonly<Record<string, IArchetypeCase>> = {
@@ -130,6 +143,122 @@ export const containerCases: Readonly<Record<string, IArchetypeCase>> = {
         },
         equals: 0,
         within: 1e-9,
+      },
+    ],
+  },
+  "container-umbrella-ribs-open": {
+    create: () => AutoMovieArchetypeUmbrella.create({ model: "classic" }, 2),
+    // The runner pushed to the end of its own slide opens the ribs.
+    state: { runner: umbrellaRunnerTravel() },
+    promises: [
+      ...UMBRELLA_RIBS.flatMap((k: number): IArchetypePromise[] => [
+        {
+          name: `rib ${k} opens the maker's 75 degrees when the runner is fully raised`,
+          read: { type: "travel", joint: `rib${k}` },
+          equals: 75,
+          within: 1e-6,
+        },
+        {
+          name: `rib ${k} hangs opposite rib ${(k + 4) % 8} across the shaft`,
+          read: {
+            type: "distance",
+            from: { site: `rib${k}` },
+            to: { site: `rib${(k + 4) % 8}` },
+          },
+          equals: {
+            read: {
+              type: "distance",
+              from: {
+                parts: ["shaft"],
+                align: { x: "center", y: "max", z: "center" },
+              },
+              to: { site: `rib${k}` },
+            },
+            times: 2,
+          },
+          within: 1e-6,
+        },
+        {
+          name: `rib ${k}'s hinge axis is square to its own heading`,
+          read: {
+            type: "angle",
+            from: { site: `rib${k}`, axis: "y" },
+            to: {
+              from: {
+                parts: ["shaft"],
+                align: { x: "center", y: "max", z: "center" },
+              },
+              to: { site: `rib${k}` },
+            },
+          },
+          equals: 90,
+          within: 1e-6,
+        },
+      ]),
+      {
+        name: "opened, the ribs span the canopy's width side to side, to the runner's radius",
+        read: {
+          type: "extent",
+          parts: UMBRELLA_RIBS.map((k: number): string => `rib-${k}`),
+          along: "x",
+        },
+        equals: { read: { type: "dimension", id: "canopy" } },
+        within: 0.03,
+      },
+      {
+        name: "opened, the ribs span the canopy's width front to back, to the runner's radius",
+        read: {
+          type: "extent",
+          parts: UMBRELLA_RIBS.map((k: number): string => `rib-${k}`),
+          along: "z",
+        },
+        equals: { read: { type: "dimension", id: "canopy" } },
+        within: 0.03,
+      },
+    ],
+  },
+  "container-umbrella-ribs-furled": {
+    create: () => AutoMovieArchetypeUmbrella.create({ model: "exec" }, 2),
+    promises: [
+      {
+        name: "each rib hangs from the notch at the shaft's top",
+        each: "rib-",
+        read: {
+          type: "distance",
+          from: { parts: ["shaft"], align: { y: "max" } },
+          to: { parts: ["$"], align: { y: "max" } },
+          along: "y",
+        },
+        equals: 0,
+        within: 1e-3,
+      },
+      {
+        name: "furled, the ribs lie close along the shaft side to side",
+        read: {
+          type: "extent",
+          parts: UMBRELLA_RIBS.map((k: number): string => `rib-${k}`),
+          along: "x",
+        },
+        most: 0.05,
+      },
+      {
+        name: "furled, the ribs lie close along the shaft front to back",
+        read: {
+          type: "extent",
+          parts: UMBRELLA_RIBS.map((k: number): string => `rib-${k}`),
+          along: "z",
+        },
+        most: 0.05,
+      },
+      {
+        name: "the runner rides on the shaft below the notch",
+        read: {
+          type: "distance",
+          from: { parts: ["runner"], align: { y: "max" } },
+          to: { parts: ["shaft"], align: { y: "max" } },
+          along: "y",
+        },
+        least: 0.05,
       },
     ],
   },
