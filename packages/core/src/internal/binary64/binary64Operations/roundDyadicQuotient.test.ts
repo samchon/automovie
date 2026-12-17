@@ -17,6 +17,20 @@ describe("roundDyadicQuotient", () => {
     const top = 2n ** 53n;
     assert.equal(roundDyadicQuotient(dyadic(top + 1n, 0), ONE), 2 ** 53);
     assert.equal(roundDyadicQuotient(dyadic(top + 3n, 0), ONE), 2 ** 53 + 4);
+    // 1 + 2^-53 lies halfway between 1 and 1 + 2^-52, and 1 + 3 * 2^-53
+    // halfway between 1 + 2^-52 and 1 + 2^-51.
+    assert.equal(roundDyadicQuotient(dyadic(top + 1n, -53), ONE), 1);
+    assert.equal(roundDyadicQuotient(dyadic(top + 3n, -53), ONE), 1 + 2 ** -51);
+  });
+
+  test("returns zero for a zero numerator at any exponent", () => {
+    assert.equal(roundDyadicQuotient(dyadic(0n, 5), ONE), 0);
+    assert.equal(roundDyadicQuotient(dyadic(0n, 2000), ONE), 0);
+  });
+
+  test("divides a scaled numerator by a scaled denominator", () => {
+    assert.equal(roundDyadicQuotient(dyadic(5n, -3), dyadic(7n, 0)), 5 / 7 / 8);
+    assert.equal(roundDyadicQuotient(dyadic(2n, -1), dyadic(3n, 0)), 1 / 3);
   });
 
   test("keeps subnormal results and rounds below the least subnormal", () => {

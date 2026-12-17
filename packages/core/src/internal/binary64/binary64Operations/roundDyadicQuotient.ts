@@ -1,10 +1,12 @@
-import type { IAutoMovieBinary64Dyadic } from "@automovie/interface";
+﻿import type { IAutoMovieBinary64Dyadic } from "@automovie/interface";
 
-import { powBinary64 } from "../../binary64/binary64Operations";
+import { powBinary64 } from "./powBinary64";
 
 /**
- * An exact positive rational rounded to the nearest double, ties to even,
+ * An exact nonnegative rational rounded to the nearest double, ties to even,
  * subnormals included.
+ *
+ * A zero numerator gives zero.
  */
 export function roundDyadicQuotient(
   numerator: IAutoMovieBinary64Dyadic,
@@ -12,6 +14,7 @@ export function roundDyadicQuotient(
 ): number {
   const n: bigint = numerator.significand;
   const d: bigint = denominator.significand;
+  if (n === 0n) return 0;
   const bitDifference: number = n.toString(2).length - d.toString(2).length;
   let exponent: number =
     bitDifference + numerator.exponent - denominator.exponent;

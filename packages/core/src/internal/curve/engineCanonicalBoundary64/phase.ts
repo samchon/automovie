@@ -1,11 +1,11 @@
 import type { IAutoMovieCanonicalBoundaryPhase64 } from "@automovie/interface";
 
+import { roundDyadicQuotient } from "../../binary64/binary64Operations/roundDyadicQuotient";
 import type { CanonicalDyadic } from "./CanonicalDyadic";
 import { admitBoundaryInterval } from "./admitBoundaryInterval";
 import { admitBoundaryUnit } from "./admitBoundaryUnit";
 import { decodeDyadic } from "./decodeDyadic";
 import { encodeDyadic } from "./encodeDyadic";
-import { roundDyadicQuotient } from "./roundDyadicQuotient";
 import { subtractDyadic } from "./subtractDyadic";
 
 export function phase(
@@ -25,7 +25,15 @@ export function phase(
     e: delta.e + fraction.e,
   });
   return {
-    value: t === 0 ? start : t === 1 ? end : roundDyadicQuotient(q.n, 1n, q.e),
+    value:
+      t === 0
+        ? start
+        : t === 1
+          ? end
+          : roundDyadicQuotient(
+              { significand: q.n, exponent: q.e },
+              { significand: 1n, exponent: 0 },
+            ),
     key: encodeDyadic(q),
   };
 }
