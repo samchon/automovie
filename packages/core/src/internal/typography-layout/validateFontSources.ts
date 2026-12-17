@@ -7,7 +7,7 @@ import type {
 
 import type { AutoMovieCoreTypography } from "../../typography/AutoMovieCoreTypography";
 import { SHA256_DIGEST_PATTERN } from "../model-validation/SHA256_DIGEST_PATTERN";
-import { BASE64 } from "./BASE64";
+import { isPaddedBase64 } from "../picture-encoding/isPaddedBase64";
 
 export function validateFontSources(
   sources: readonly IAutoMovieFontSource[] | undefined,
@@ -39,7 +39,7 @@ export function validateFontSources(
     ids.add(source.id);
 
     if (source.kind === "embedded") {
-      if (source.data.length === 0 || !BASE64.test(source.data))
+      if (!isPaddedBase64(source.data))
         collector.push(
           "type",
           `${at}.data`,
