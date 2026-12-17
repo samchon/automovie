@@ -2,6 +2,7 @@ import type { AutoMovieHumanoidRegion } from "@automovie/interface";
 
 import { AutoMovieMotionHumanChain } from "../../../primitives/human/chain/AutoMovieMotionHumanChain";
 import { AutoMovieMotionHumanEveryday } from "../../../templates/everyday/tasks/AutoMovieMotionHumanEveryday";
+import { AutoMovieMotionHumanTouch } from "../../../templates/interaction/touch/AutoMovieMotionHumanTouch";
 import { AutoMovieMotionHumanSocial } from "../../../templates/interaction/social/AutoMovieMotionHumanSocial";
 import type { IMotionFeatureCase } from "./IMotionFeatureCase";
 import type { IMotionFeaturePromise } from "./IMotionFeaturePromise";
@@ -57,6 +58,31 @@ export function socialFeatures(): readonly IMotionFeatureCase[] {
             during: held("a", name),
             // A fingertip stroke lands within its site radius and a pad.
             ...(effector === "fingertips" ? { within: SITE_RADIUS + PAD } : {}),
+          },
+        ],
+      }),
+    ),
+    ...EMBRACES.map(
+      ({ name, record, region, hand }): IMotionFeatureCase => ({
+        name: `social-${name}`,
+        performers: FACING_PAIR,
+        composition: AutoMovieMotionHumanChain.together(
+          (["one", "other"] as const).map((role, index) => ({
+            chain: AutoMovieMotionHumanChain.subject(index === 0 ? "a" : "b").play(STAND_1),
+            playing: {
+              name: "touch",
+              template: AutoMovieMotionHumanTouch.touch,
+              params: record.act(role, {}, { one: "a", other: "b" }).params,
+            } as never,
+          })),
+        ).node,
+        promises: [
+          orderedHold("a", "touch"),
+          {
+            type: "meet",
+            a: { type: "region", subject: "a", region: hand },
+            b: { type: "region", subject: "b", region },
+            during: held("a", "touch"),
           },
         ],
       }),
@@ -119,6 +145,24 @@ const PALMS: readonly {
   { name: "comfort", template: AutoMovieMotionHumanSocial.comfort, hand: "palmRight", effector: "palm" },
   { name: "firmPress", template: AutoMovieMotionHumanSocial.firmPress, hand: "palmRight", effector: "palm" },
   { name: "flickOff", template: AutoMovieMotionHumanSocial.flickOff, hand: "indexTipRight", effector: "fingertips" },
+];
+
+/**
+ * Mutual touches: each partner rests the right palm on the other's left
+ * shoulder (the shoulder clasp), as the record casts it.
+ */
+const EMBRACES: readonly {
+  name: string;
+  record: ReturnType<typeof AutoMovieMotionHumanSocial.shoulderClasp>;
+  region: AutoMovieHumanoidRegion;
+  hand: "palmRight";
+}[] = [
+  {
+    name: "shoulderClasp",
+    record: AutoMovieMotionHumanSocial.shoulderClasp(),
+    region: "shoulderLeft",
+    hand: "palmRight",
+  },
 ];
 
 /** A meeting of two hands or fists and the part that meets. */
