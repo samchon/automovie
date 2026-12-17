@@ -20,7 +20,9 @@ import { declareFurnishing, furnishingSource } from "./declareFurnishing";
  * a range and a second counter, each abutting the one before.
  *
  * The roles are `refrigerator`, `counter-1`, `range` and `counter-2`. The
- * refrigerator starts at the run's corner. Each counter and the range keeps the
+ * refrigerator starts at the run's corner. The range stands as high as the
+ * counters beside it, since a freestanding cooker's height is set to suit the
+ * worktop (APPLIANCE_COOKERS). Each counter and the range keeps the
  * NKBA work aisle in front of it, as wide as its own box and named `work aisle`:
  * ROOM_CLEARANCES.workAisle for one cook and ROOM_CLEARANCES.sharedWorkAisle for
  * two. No archetype draws a kitchen sink, so the kit has no sink role; a
@@ -56,11 +58,14 @@ export function createKitchenKit(
   const refrigerator: IAutoMovieModel = requireStockArchetype(
     createRefrigeratorArchetype({}, draw("refrigerator")),
   );
-  const counter: IAutoMovieModel = requireStockArchetype(
+  const counter = requireStockArchetype(
     createTableArchetype({ kind: "counter" }, draw("counter")),
   );
   const range: IAutoMovieModel = requireStockArchetype(
-    createRangeArchetype({}, draw("range")),
+    createRangeArchetype(
+      { height: counter.dimensions.height! },
+      draw("range"),
+    ),
   );
 
   /** A run piece after the one before, keeping the work aisle across its front. */
