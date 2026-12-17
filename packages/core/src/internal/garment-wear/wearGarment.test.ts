@@ -350,6 +350,77 @@ describe("wearGarment", () => {
     assert.ok(curved! < straight!, `${curved} of ${straight}`);
   });
 
+  it("needs less stretch beside a dart that the waist leaves square", () => {
+    // FreeSewing 8a8de5a271 (MIT), `designs/charlie/src/back.mjs`, "Shape waist":
+    // the waist leaves each leg of the back dart square to it, by a handle a third
+    // as long as from the side's corner to the dart's middle, and the centre's
+    // corner square to the centre seam.
+    const [half, intake, deep, hip, depth]: readonly number[] = [0.19, 0.04, 0.1, 0.225, 0.2];
+    const length: number = Math.hypot(intake! / 2, deep!);
+    const handle: number = half! / 3;
+    const pieces = (runs: (side: "out" | "in") => IAutoMovieGarmentDeclaration.IRun[] | null) =>
+      declaration.pieces.map((piece) => ({
+        ...piece,
+        runs: [
+          ...(runs("out") ?? [{ id: "waist", from: { x: half!, y: 0 }, allowance: 0, opening: "waist" }]),
+          ...(runs("in") ?? []),
+          { id: "left", from: { x: -half!, y: 0 }, allowance: 0 },
+          { id: "hem", from: { x: -hip!, y: -depth! }, allowance: 0, opening: "hem" },
+          { id: "right", from: { x: hip!, y: -depth! }, allowance: 0 },
+        ],
+      }));
+    const seams = [
+      ...declaration.seams,
+      ...declaration.pieces.map(({ id }) => ({
+        id: `${id}.dart`,
+        a: [{ panel: id, edge: "dart.out", from: 0, to: 1 }],
+        b: [{ panel: id, edge: "dart.in", from: 1, to: 0 }],
+      })),
+    ];
+    /** The waist out to the dart's outer leg, then both legs, then on to the side. */
+    const legs = (square: boolean) => (side: "out" | "in"): IAutoMovieGarmentDeclaration.IRun[] => side === "out"
+      ? [
+        {
+          id: "waist.out", from: { x: half!, y: 0 }, allowance: 0, opening: "waist",
+          ...(square ? {
+            bend: [{ x: half!, y: 0 }, { x: intake! / 2 + handle * deep! / length, y: -handle * intake! / 2 / length }] as const,
+            segments: 8,
+          } : {}),
+        },
+        { id: "dart.out", from: { x: intake! / 2, y: 0 }, allowance: 0 },
+      ]
+      : [
+        { id: "dart.in", from: { x: 0, y: -deep! }, allowance: 0 },
+        {
+          id: "waist.in", from: { x: -intake! / 2, y: 0 }, allowance: 0, opening: "waist",
+          ...(square ? {
+            bend: [{ x: -intake! / 2 - handle * deep! / length, y: -handle * intake! / 2 / length }, { x: -half! + handle, y: 0 }] as const,
+            segments: 8,
+          } : {}),
+        },
+      ];
+    const extension = (input: IAutoMovieGarmentDeclaration): number => {
+      const fit = wearGarment(cut({ ...input, spacing: 0.03 }), {
+        ...support, stretch: 1,
+        wearer: body(24, [[0, 0.75, 0.15, 0.15, 0.15], [0, 1, 0.1, 0.1, 0.1], [0, 1.1, 0.1, 0.1, 0.1]]),
+      });
+      assert.ok(fit.success, JSON.stringify(fit));
+      return fit.value.extension;
+    };
+    const shapes: IAutoMovieGarmentDeclaration[] = [
+      {
+        ...declaration,
+        pieces: pieces(() => null).map((piece) => ({ ...piece, darts: [{ run: "waist", at: half!, intake: intake!, depth: deep! }] })),
+      },
+      { ...declaration, pieces: pieces(legs(false)), seams },
+      { ...declaration, pieces: pieces(legs(true)), seams },
+    ];
+    // A straight waist kinks where the closed dart meets it, whether the compiler
+    // folds the dart or its legs are a seam, and the strain gathers there.
+    const [folded, sewn, square] = shapes.map(extension);
+    assert.ok(square! < Math.min(folded!, sewn!), `${square} of ${folded} and ${sewn}`);
+  });
+
   it("rests trousers of four quarters on a trunk with two legs", () => {
     const sewn = cut(trousers);
     const fit = wearGarment(sewn, { ...support, wearer: standing(1), stretch: 0.08 });
