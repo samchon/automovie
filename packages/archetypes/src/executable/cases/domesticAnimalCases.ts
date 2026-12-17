@@ -2,7 +2,10 @@ import { AutoMovieArchetypeDog } from "../../animals/domestic/AutoMovieArchetype
 import { AutoMovieArchetypeOx } from "../../animals/domestic/AutoMovieArchetypeOx";
 import { AutoMovieArchetypeCamel } from "../../animals/wildlife/AutoMovieArchetypeCamel";
 import { AutoMovieArchetypeDeer } from "../../animals/wildlife/AutoMovieArchetypeDeer";
+import { AutoMovieArchetypePony } from "../../animals/equine/AutoMovieArchetypePony";
+import { AutoMovieArchetypeDonkey } from "../../animals/domestic/AutoMovieArchetypeDonkey";
 import type { IArchetypeCase } from "./IArchetypeCase";
+import type { IArchetypePromise } from "./IArchetypePromise";
 
 const COLLAR = {
   width: 0.02,
@@ -10,6 +13,19 @@ const COLLAR = {
   leadLength: 0.6,
   leadRadius: 0.004,
 } as const;
+
+/** The model's lowest point is the ground at `y = 0`. */
+const GROUND: IArchetypePromise = {
+  name: "it stands on the ground",
+  read: {
+    type: "distance",
+    from: { at: {} },
+    to: { parts: null, align: { y: "min" } },
+    along: "y",
+  },
+  equals: 0,
+  within: 1e-6,
+};
 
 /** A dog on a lead, a dog refused its nonpositive figures, and a camel's hump. */
 export const domesticAnimalCases: Readonly<Record<string, IArchetypeCase>> = {
@@ -47,6 +63,14 @@ export const domesticAnimalCases: Readonly<Record<string, IArchetypeCase>> = {
         43,
       ),
     refused: true,
+  },
+  "pony-default-builds": {
+    create: () => AutoMovieArchetypePony.create(),
+    promises: [GROUND],
+  },
+  "donkey-default-builds": {
+    create: () => AutoMovieArchetypeDonkey.create(),
+    promises: [GROUND],
   },
   "ox-roping-targets": {
     create: () => AutoMovieArchetypeOx.create({ mass: 450 }),
