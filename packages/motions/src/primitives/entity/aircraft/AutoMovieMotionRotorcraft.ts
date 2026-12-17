@@ -1,36 +1,52 @@
-import {
-  AutoMovieCoreMotionRotorcraft,
-  type IAutoMovieCoreKernelError,
-} from "@automovie/core";
 import type {
-  IAutoMovieConstraintError,
   IAutoMovieEntity,
-  IAutoMovieMotionEntityPlan,
-  IAutoMovieResult,
+  IAutoMovieMotionCourseStates,
+  IAutoMovieMotionMovementEntity,
+  IAutoMovieMotionTravelRate,
+  IAutoMovieMotionTravelRotors,
+  IAutoMovieVector3,
 } from "@automovie/interface";
-
-import {
-  autorotate as autorotateImplementation,
-  flight as flightImplementation,
-} from "../../../internal/nonhuman-transport/rotorcraft";
 
 /** Rotorcraft actions with articulated blades. */
 export namespace AutoMovieMotionRotorcraft {
-  /** One rotor and the rig link that displays its blades. */
-  export interface IRotor<
-    Link extends string,
-  >
-    extends AutoMovieCoreMotionRotorcraft.IRotor {
-    /** A distinct continuous joint with a +Y spin axis in the body frame. */
-    link: Link;
+  /** A point the craft passes. */
+  export interface IWaypoint {
+    /** Seconds since the course starts, starting at zero and increasing. */
+    time: number;
+
+    /** The craft's reference point, world metres. */
+    position: IAutoMovieVector3;
+
+    /** Degrees about +Y from +Z toward +X. */
+    heading?: number;
+
+    /** Its velocity there, metres per second; free when absent. */
+    velocity?: IAutoMovieVector3;
   }
 
-  /** A quadrotor course with its blades named in kernel order. */
-  export interface ICourse<
-    Link extends string,
-  > extends Omit<AutoMovieCoreMotionRotorcraft.IProps, "rotors"> {
+  /** A quadrotor course with each rotor bound to its blades. */
+  export interface ICourse<Link extends string>
+    extends Omit<IAutoMovieMotionTravelRotors, "type" | "rotors"> {
+    /**
+     * Points of one hover or flight arc.
+     *
+     * @minItems 2
+     */
+    waypoints: readonly IWaypoint[];
+
     /** Four matched rotors, each bound to its own continuous rig joint. */
-    rotors: readonly IRotor<Link>[];
+    rotors: readonly (Omit<IAutoMovieMotionTravelRotors.IRotor, "link"> & {
+      /** A distinct continuous joint with a +Y spin axis in the body frame. */
+      link: Link;
+    })[];
+
+    /**
+     * Greatest tilt, degrees.
+     *
+     * @exclusiveMinimum 0
+     * @exclusiveMaximum 90
+     */
+    tilt: number;
   }
 
   /** A quadrotor rig and its local course placed on the film clock. */
@@ -45,13 +61,35 @@ export namespace AutoMovieMotionRotorcraft {
     course: ICourse<NoInfer<Link>>;
   }
 
-  /** The entity pose plan, including available playback alongside a refusal. */
-  export type IResult<Link extends string> = IAutoMovieResult<IAutoMovieMotionEntityPlan<Link> | null, IError>;
+  /** One body and blade cue of a descent on the film clock. */
+  export interface IKey {
+    /** The cue's film second, after the preceding one. */
+    time: number;
 
-  /** Findings from the flight kernel or the displayed blade binding. */
-  export type IError =
-    | IAutoMovieCoreKernelError<AutoMovieCoreMotionRotorcraft.RefusalKind>
-    | IBindingError;
+    /** World metres. */
+    position: IAutoMovieVector3;
+
+    /** World metres per second. */
+    velocity: IAutoMovieVector3;
+
+    /** Degrees about body +X. */
+    pitch: number;
+
+    /** Rotor speed, radians per second. */
+    speed: number;
+  }
+
+  /** The entry and the flare, cushion and touchdown keys of a descent. */
+  export interface IDescent extends IKey {
+    /** Fixed heading, degrees about +Y from +Z toward +X. */
+    heading: number;
+
+    /** The rotor's direction viewed from body +Y. */
+    spin: "clockwise" | "counterclockwise";
+
+    /** Flare, cushion and touchdown keys in that order. */
+    keys: readonly [flare: IKey, cushion: IKey, touchdown: IKey];
+  }
 
   /** A single-rotor craft descending on the authored film clock. */
   export interface IAutorotation<Link extends string> {
@@ -61,54 +99,74 @@ export namespace AutoMovieMotionRotorcraft {
     /** The independent continuous blade link turning about body +Y. */
     rotor: NoInfer<Link>;
 
-    /** The entry and the flare, cushion and touchdown keys in film seconds. */
-    descent: AutoMovieCoreMotionRotorcraft.IAutorotation;
-  }
-
-  /** A missing or incompatible rotor link. */
-  export interface IBindingError extends IAutoMovieConstraintError {
-    /** The origin of the refusal. */
-    readonly cause: "rotorBinding";
-
-    /** The authored blade channel. */
-    readonly axis: "rotor";
+    /** The entry and the keys in film seconds. */
+    descent: IDescent;
   }
 
   /**
-   * Stage a quadrotor hover or one constant-acceleration flight arc.
+   * Hover a quadrotor or fly it through its waypoints.
    *
-   * Use repeated positions for a hover. A moving arc needs both endpoint
-   * velocities and every waypoint must lie on the same arc. One heading
-   * applies throughout. The prepared blade angles become unwrapped joint
-   * travels in degrees. Both the body and blades hold their endpoint poses
-   * outside the plan. `waypoint1` and later cues are shifted to film seconds.
-   *
-   * @see {@link https://github.com/RobotLocomotion/drake/blob/a09e1934c7efe9350ce61edb978375f6c9386862/examples/quadrotor/quadrotor_plant.cc | Drake quadrotor plant used by the engine kernel}
-   * @param props The rig, film start and local flight course.
-   * @returns The body and blade pose plan, or the available entry and kernel findings
-   *   for waypoint timing or geometry, tilt, thrust or rotor configuration.
+   * @see {@link https://github.com/RobotLocomotion/drake/blob/a09e1934c7efe9350ce61edb978375f6c9386862/examples/quadrotor/quadrotor_plant.cc | Drake quadrotor plant}
    */
   export function flight<Link extends string>(
     props: IFlight<Link>,
-  ): IResult<Link> {
-    return flightImplementation<Link>(props);
+  ): IAutoMovieMotionMovementEntity {
+    const { waypoints, tilt, ...craft } = props.course;
+    return {
+      type: "entity",
+      entity: props.entity,
+      course: {
+        type: "states",
+        start: props.start,
+        states: waypoints,
+        pull: { type: "uniform" },
+        limits: { tilt },
+      },
+      travels: [{ type: "rotors", ...craft }],
+    };
   }
 
   /**
-   * Stage a single-rotor helicopter's authored autorotation descent.
+   * Descend a single-rotor helicopter without power, flare it, cushion it and
+   * set it down. The turning rotor spends its stored speed at the keys.
    *
-   * The body and rotor share the `entry`, `flare`, `cushion` and `touchdown`
-   * seconds. The rotor starts at its rig rest angle and accumulates signed
-   * blade travel through the descent. The final pose holds after touchdown.
-   *
-   * @param props The rig, blade link and film-clock descent keys.
-   * @returns The entity plan, including any available descent or held entry on refusal.
-   * @see {@link AutoMovieCoreMotionRotorcraft.autorotate} for trajectory and rotor admission.
    * @see {@link https://www.faa.gov/sites/faa.gov/files/regulations_policies/handbooks_manuals/aviation/helicopter_flying_handbook/hfh_ch11.pdf#page=4 | FAA Helicopter Flying Handbook, chapter 11}
    */
   export function autorotate<Link extends string>(
     props: IAutorotation<Link>,
-  ): IResult<Link> {
-    return autorotateImplementation<Link>(props);
+  ): IAutoMovieMotionMovementEntity {
+    const { keys, spin, heading, ...entry } = props.descent;
+    const cues: readonly IKey[] = [entry, ...keys];
+    return {
+      type: "entity",
+      entity: props.entity,
+      course: {
+        type: "states",
+        states: cues.map(
+          ({ time, position, velocity, pitch }): IAutoMovieMotionCourseStates.IState => ({
+            time,
+            position,
+            velocity,
+            heading,
+            pitch,
+          }),
+        ),
+        pull: { type: "uniform" },
+      },
+      travels: [
+        {
+          type: "rate",
+          link: props.rotor,
+          axis: { x: 0, y: spin === "clockwise" ? -1 : 1, z: 0 },
+          unit: "rad/s",
+          keys: cues.map(
+            ({ time, speed }): IAutoMovieMotionTravelRate.IKey => ({
+              at: { time },
+              rate: speed,
+            }),
+          ),
+        },
+      ],
+    };
   }
 }

@@ -10,6 +10,7 @@ import type {
   IAutoMovieResult,
   IAutoMovieEntity,
   IAutoMovieMotionLegged,
+  IAutoMovieMotionMovement,
   IAutoMovieMotionTrajectory,
   IAutoMovieMotionEntityPlan,
   IAutoMovieMotionPose,
@@ -23,6 +24,7 @@ import {
 
 import type { ArchetypeRegistry } from "../../archetypes/ArchetypeRegistry";
 import { PlaygroundConstraintRefusal } from "./PlaygroundConstraintRefusal";
+import { playMovement } from "./playMovement";
 
 /**
  * Move a quadruped archetype along a trajectory by the legged law
@@ -51,13 +53,13 @@ export function playgroundLeggedMove(
 ): IAutoMovieResult<ArchetypeRegistry.IRide, IAutoMovieError, null> {
   const result = playgroundLeggedMove.prepare(animal, trajectory, subject);
   if (!result.success) return result;
-  const { plan, prepared, restLinks } = result.value;
+  const { plan, movement, prepared, restLinks } = result.value;
   const project = animal.prepareLinkedPose(prepared.entity, restLinks);
   const draw = project === undefined
     ? AutoMovieCoreEntity.prepareDrawFromLinks(animal, prepared.entity, restLinks)
     : undefined;
   const value: ArchetypeRegistry.IRide = {
-    plan,
+    movement,
     linkParts: prepared.entity.bodies.flatMap(({ parts }) => parts),
     at: (seconds: number): ArchetypeRegistry.ISample => {
       const pose: IAutoMovieMotionPose<AutoMovieQuadrupedLink> =
@@ -107,6 +109,7 @@ export namespace playgroundLeggedMove {
   /** A prepared legged route and the skeleton needed to draw it. */
   export interface IPrepared extends ISkeleton {
     plan: IAutoMovieMotionEntityPlan<AutoMovieQuadrupedLink>;
+    movement: IAutoMovieMotionMovement;
   }
 
   interface ISkeleton {
@@ -114,7 +117,7 @@ export namespace playgroundLeggedMove {
     restLinks: Readonly<Record<AutoMovieQuadrupedLink, IAutoMovieRigidTransform>>;
   }
 
-  /** Both a solo walk and a draft team need the animal's original gait inputs. */
+  /** A solo walk and a draft team read the same gait inputs. */
   export interface IInputs extends ISkeleton {
     move: IAutoMovieMotionLegged.IMove<string, string, AutoMovieQuadrupedLink, string>;
   }
@@ -128,11 +131,13 @@ export namespace playgroundLeggedMove {
     const input: IAutoMovieResult<IInputs, IAutoMovieError, null> = inputs(animal, trajectory, subject);
     if (!input.success) return input;
     const { move, prepared, restLinks } = input.value;
-    const moved: IAutoMovieMotionLegged.IMoveResult<string, string, AutoMovieQuadrupedLink> =
-      PlaygroundConstraintRefusal.located(AutoMovieMotionLegged.move(move), subject);
+    const movement: IAutoMovieMotionMovement = AutoMovieMotionLegged.move(move);
+    const moved: ReturnType<typeof playMovement.rig> =
+      PlaygroundConstraintRefusal.located(playMovement.rig(movement), subject);
     const warnings: IAutoMovieError[] = [...(input.warnings ?? []), ...(moved.warnings ?? [])];
     if (!moved.success) return { ...moved, value: null, warnings };
-    return { ...moved, value: { plan: moved.value.plan, prepared, restLinks }, warnings };
+    const plan = moved.value as IAutoMovieMotionEntityPlan<AutoMovieQuadrupedLink>;
+    return { ...moved, value: { plan, movement, prepared, restLinks }, warnings };
   }
 
   /** Prepare the path and rest geometry without scheduling the gait twice. */

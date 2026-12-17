@@ -405,8 +405,7 @@ export const SCENES_ENTITY: readonly IScene[] = [
       rotor: "mainRotor",
       descent: {
         position: { x: -3, y: 5, z: 0 }, velocity: { x: 2, y: -1, z: 0 },
-        time: 0, ground: 0, heading: 90, pitch: 0, speed: 3,
-        spin: "clockwise", flare: 2, sink: 1,
+        time: 0, heading: 90, pitch: 0, speed: 3, spin: "clockwise",
         keys: [
           { time: 2, position: { x: 1, y: 2, z: 0 }, velocity: { x: 2, y: -2, z: 0 }, pitch: -20, speed: 5 },
           { time: 3, position: { x: 2.5, y: 0.5, z: 0 }, velocity: { x: 1, y: -1, z: 0 }, pitch: -8, speed: 7 },

@@ -1,0 +1,33 @@
+import type { IAutoMovieWind } from "../../../physics/IAutoMovieWind";
+import type { IAutoMovieMotionRigidBody } from "./IAutoMovieMotionRigidBody";
+import type { IAutoMovieMotionRigidBreak } from "./IAutoMovieMotionRigidBreak";
+import type { IAutoMovieMotionRigidCloth } from "./IAutoMovieMotionRigidCloth";
+import type { IAutoMovieMotionRigidWatch } from "./IAutoMovieMotionRigidWatch";
+import type { IAutoMovieMotionSupportPlane } from "./IAutoMovieMotionSupportPlane";
+
+/** Loose bodies that fall, roll, slide, spin and strike under gravity. */
+export interface IAutoMovieMotionMovementRigid {
+  /** The loose bodies. */
+  readonly type: "rigid";
+
+  /** The bodies let go; none when only a broken prop's pieces move. */
+  readonly bodies: readonly IAutoMovieMotionRigidBody[];
+
+  /** The prop that breaks into further bodies; none when absent. */
+  readonly breaks?: IAutoMovieMotionRigidBreak;
+
+  /** Planes the bodies meet besides the fixed ones; none when absent. */
+  readonly planes?: readonly IAutoMovieMotionSupportPlane[];
+
+  /** A pinned cloth that pushes the bodies and is pushed; none when absent. */
+  readonly cloth?: IAutoMovieMotionRigidCloth;
+
+  /** The shot's wind; still air when absent. */
+  readonly wind?: IAutoMovieWind;
+
+  /** What to report as cues; nothing when absent. */
+  readonly watch?: readonly IAutoMovieMotionRigidWatch[];
+
+  /** The last film second; when every body rests, if absent. */
+  readonly end?: number;
+}

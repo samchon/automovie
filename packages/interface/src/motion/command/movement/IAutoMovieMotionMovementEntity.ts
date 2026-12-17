@@ -1,0 +1,28 @@
+import type { IAutoMovieEntity } from "../../../entity/IAutoMovieEntity";
+import type { IAutoMovieMotionCourse } from "./IAutoMovieMotionCourse";
+import type { IAutoMovieMotionLoad } from "./IAutoMovieMotionLoad";
+import type { IAutoMovieMotionTravel } from "./IAutoMovieMotionTravel";
+
+/** An entity whose root follows a course while its joints travel. */
+export interface IAutoMovieMotionMovementEntity {
+  /** The entity movement. */
+  readonly type: "entity";
+
+  /** The moving rig. Absent to move a body frame without a displayed rig. */
+  readonly entity?: IAutoMovieEntity<string>;
+
+  /** What the root follows. The origin when absent. */
+  readonly course?: IAutoMovieMotionCourse;
+
+  /** The driven joints. The others stay at rest or follow their coupling. */
+  readonly travels?: readonly IAutoMovieMotionTravel[];
+
+  /** Separate entities it takes and lets go; none when absent. */
+  readonly loads?: readonly IAutoMovieMotionLoad[];
+
+  /** The first film second; the course's and travels' first when absent. */
+  readonly start?: number;
+
+  /** The last film second; the course's and travels' last when absent. */
+  readonly end?: number;
+}

@@ -16,6 +16,7 @@ import { SceneArchetype } from "../../scenes/package/SceneArchetype";
 import type { IPlaygroundComposition } from "../structures/IPlaygroundComposition";
 import { PlaygroundConstraintRefusal } from "./PlaygroundConstraintRefusal";
 import { PlaygroundBodies } from "./PlaygroundBodies";
+import { playMovement } from "./playMovement";
 import { playgroundAidWalkAction } from "./playgroundAidWalkAction";
 import { playgroundVehicleTrajectory } from "./playgroundVehicleTrajectory";
 import type { playgroundWaterLaw } from "./playgroundWaterLaw";
@@ -256,7 +257,7 @@ export namespace PlaygroundObjects {
           return;
         }
         const staging = PlaygroundConstraintRefusal.located(
-          motions.AutoMovieMotionProp.sheathe(
+          playMovement(motions.AutoMovieMotionProp.sheathe(
             made[carrier]!,
             made[index]!,
             {
@@ -265,14 +266,15 @@ export namespace PlaygroundObjects {
               handle: object.sheath.handle,
               clearance: object.sheath.clearance,
             },
-          ),
+          )),
           object.subject,
         );
         warnings.push(...(staging.warnings ?? []));
         if (!staging.success) errors.push(...staging.errors);
-        if (staging.value === null) return;
-        made[carrier] = staging.value.carrier;
-        made[index] = staging.value.blade;
+        const seated = staging.value?.sheath;
+        if (seated === undefined) return;
+        made[carrier] = seated.carrier;
+        made[index] = seated.blade;
       },
     );
     const value: IPrepared = { props: made, models, trajectories };
@@ -522,11 +524,17 @@ export namespace PlaygroundObjects {
       offset = AutoMovieCoreRigidTransform.prepareCompose({
         position: facing.translation, rotation: facing.rotation,
       })(AutoMovieCoreRigidTransform.inverse({ position: site.translation, rotation: site.rotation }));
-    } else if (worn.hip !== undefined)
-      offset = motions.AutoMovieMotionProp.hang(
-        body,
-        { ...worn.hip, rotation: worn.offset.rotation },
+    } else if (worn.hip !== undefined) {
+      const hung = PlaygroundConstraintRefusal.located(
+        playMovement(motions.AutoMovieMotionProp.hang(
+          body,
+          { ...worn.hip, rotation: worn.offset.rotation },
+        )),
+        subject,
       );
+      if (!hung.success) return { ...hung, value: null };
+      offset = hung.value.seat!;
+    }
     return { success: true, value: { subject: worn.subject, bone, offset } };
   }
 

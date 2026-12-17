@@ -1,24 +1,18 @@
 import type {
-  IAutoMovieConstraintError,
   IAutoMovieEntity,
-  IAutoMovieMotionEntityPlan,
+  IAutoMovieMotionMovementEntity,
   IAutoMovieMotionProfileJerkLimited,
   IAutoMovieMotionProfileMinimumJerk,
   IAutoMovieMotionProp,
-  IAutoMovieResult,
+  IAutoMovieMotionTravelTrack,
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
-
-import { clock as clockImplementation } from "../../../internal/entity-interaction/machine-motion/clock";
-import { moveLoad } from "../../../internal/entity-interaction/machine-motion/moveLoad";
-import { stroke as strokeImplementation } from "../../../internal/entity-interaction/machine-motion/stroke";
 
 /** Motor-driven actions on authored machine rigs. */
 export namespace AutoMovieMotionMachine {
   /** A bounded motor stroke on a rig with authored follower couplings. */
-  export interface IStroke<
-    Link extends string,
-  > extends Omit<IAutoMovieMotionProp.IArticulateProps<Link>, "tracks"> {
+  export interface IStroke<Link extends string>
+    extends Omit<IAutoMovieMotionProp.IArticulateProps<Link>, "tracks"> {
     /** Motor joint, in degrees for a hinge or metres for a slide. */
     motor: Link;
 
@@ -29,28 +23,9 @@ export namespace AutoMovieMotionMachine {
     announce?: boolean;
   }
 
-  /**
-   * Move a drawbridge hinge, engine crank or straight-rail carriage between
-   * stops. The placed rig supplies the hinge or slide axis and each follower's
-   * coupling. Only the motor receives a track. A counterweight or Ferris
-   * wheel gondola can follow by an opposing gear ratio. A piston uses the
-   * rig's `crankSlider` coupling, as in MuJoCo `da8449a`,
-   * `model/slider_crank/slider_crank.xml`.
-   *
-   * @param props Placed machine, motor link and jerk-limited stroke.
-   * @returns The articulation plan or its joint admission failure.
-   * @throws {Error} When the motion profile refuses the stroke.
-   */
-  export function stroke<Link extends string>(
-    props: IStroke<Link>,
-  ): IAutoMovieMotionProp.IArticulateResult<Link> {
-    return strokeImplementation<Link>(props);
-  }
-
   /** A ticking clock driven at its first gear. */
-  export interface IClock<
-    Link extends string,
-  > extends Omit<IStroke<Link>, "stroke" | "announce"> {
+  export interface IClock<Link extends string>
+    extends Omit<IStroke<Link>, "stroke" | "announce"> {
     /** Successive rest-to-rest steps in degrees, in film-second order. */
     ticks: readonly [ITick, ...ITick[]];
   }
@@ -58,28 +33,9 @@ export namespace AutoMovieMotionMachine {
   /** One visible step of a clock's motor. */
   export type ITick = Omit<IAutoMovieMotionProfileMinimumJerk, "type">;
 
-  /**
-   * Step a clock's hands through their geared relation.
-   *
-   * Use a continuous motor gear and let the rig's ratio couplings turn the
-   * hands. Each step begins at the previous step's final angle. The gears
-   * hold between steps. `tick1`, `tick2`, and so on mark the settled steps.
-   *
-   * @param props The placed clock, its drive gear and the timed angular steps.
-   * @returns The clock plan or the first articulation refusal.
-   * @throws {Error} When a step's end does not follow its start.
-   */
-  export function clock<Link extends string>(
-    props: IClock<Link>,
-  ): IAutoMovieMotionProp.IArticulateResult<Link> {
-    return clockImplementation<Link>(props);
-  }
-
   /** A machine moving a separate payload between two resting contacts. */
-  export interface IHandling<
-    Machine extends string,
-    Load extends string,
-  > extends Omit<IAutoMovieMotionProp.IArticulateProps<Machine>, "tracks"> {
+  export interface IHandling<Machine extends string, Load extends string>
+    extends Omit<IAutoMovieMotionProp.IArticulateProps<Machine>, "tracks"> {
     /** The payload goes from this world placement to the release pose. */
     load: IAutoMovieEntity<Load>;
 
@@ -123,35 +79,87 @@ export namespace AutoMovieMotionMachine {
     to: number;
   }
 
-  /** A placed machine and its independently staged load. */
-  export interface IHandled<Machine extends string, Load extends string> {
-    /** The machine's entity plan, with `grip` and `release` instants. */
-    machine: IAutoMovieMotionEntityPlan<Machine>;
+  /**
+   * Move a drawbridge hinge, engine crank or straight-rail carriage between
+   * two stops. The rig's couplings carry the followers.
+   */
+  export function stroke<Link extends string>(
+    props: IStroke<Link>,
+  ): IAutoMovieMotionMovementEntity {
+    return {
+      type: "entity",
+      entity: props.entity,
+      course: { type: "placement", placement: props.placement },
+      travels: [
+        {
+          type: "track",
+          link: props.motor,
+          profile: { ...props.stroke, type: "jerk-limited" },
+          ...(props.announce === true ? { begin: "depart", finish: "arrive" } : {}),
+        },
+      ],
+    };
+  }
 
-    /** The load's entity plan, held to the holder from `grip` to `release`. */
-    load: IAutoMovieMotionEntityPlan<Load>;
+  /** Step a clock's hands through their geared relation, one `tick<k>` each. */
+  export function clock<Link extends string>(
+    props: IClock<Link>,
+  ): IAutoMovieMotionMovementEntity {
+    return {
+      type: "entity",
+      entity: props.entity,
+      course: { type: "placement", placement: props.placement },
+      travels: props.ticks.map(
+        (tick: ITick, index: number): IAutoMovieMotionTravelTrack => ({
+          type: "track",
+          link: props.motor,
+          profile: { ...tick, type: "minimum-jerk" },
+          finish: `tick${index + 1}`,
+        }),
+      ),
+    };
   }
 
   /**
-   * Pick up, carry and place a payload with a robot gripper or crane hook.
-   *
-   * Stage the holder against the load by the approach's end. Each group of
-   * joint moves ends together at rest. The load keeps its grip-time offset
-   * until release, then holds its release pose as the machine retracts. Supply
-   * reachable joint keys, jaw motion, and clearance at the two supports.
-   *
-   * @param props The machine, holder, load and ordered phases.
-   * @returns The machine and load plans or the first articulation refusal.
-   * @throws {Error} For a phase of nonpositive duration, an inadmissible machine
-   *   rig or a holder absent from that rig.
+   * Reach for a payload, carry it and set it down. The machine takes it at
+   * `grip` and lets go at `release`.
    */
   export function pickAndPlace<Machine extends string, Load extends string>(
     props: IHandling<Machine, Load>,
-  ): IHandlingResult<Machine, Load> {
-    return moveLoad(props);
+  ): IAutoMovieMotionMovementEntity {
+    const { entity, placement, start, approach, carry, retreat } = props;
+    const phases: readonly IHandlingPhase<Machine>[] = [approach, ...carry, retreat];
+    return {
+      type: "entity",
+      entity,
+      course: { type: "placement", placement },
+      travels: phases.flatMap(
+        ({ end, moves }: IHandlingPhase<Machine>, index: number): IAutoMovieMotionTravelTrack[] =>
+          moves.map(
+            ({ link, from, to }: IJointMove<Machine>): IAutoMovieMotionTravelTrack => ({
+              type: "track",
+              link,
+              profile: {
+                type: "minimum-jerk",
+                start: phases[index - 1]?.end ?? start,
+                end,
+                from,
+                to,
+              },
+              ...(index === 0 ? { finish: "grip" } : {}),
+              ...(index === carry.length ? { finish: "release" } : {}),
+            }),
+          ),
+      ),
+      loads: [
+        {
+          entity: props.load,
+          placement: props.loadPlacement,
+          holder: props.holder,
+          take: "grip",
+          release: "release",
+        },
+      ],
+    };
   }
-
-  /** The handling plans or the articulation and attachment constraints. */
-  export type IHandlingResult<Machine extends string, Load extends string> =
-    IAutoMovieResult<IHandled<Machine, Load>, IAutoMovieConstraintError | IAutoMovieMotionProp.IError>;
 }

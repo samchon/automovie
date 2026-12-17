@@ -19,6 +19,7 @@ import { AutoMovieMotionCloth } from "@automovie/motions";
 import type { SceneArchetype } from "../../scenes/package/SceneArchetype";
 import type { IPlaygroundComposition } from "../structures/IPlaygroundComposition";
 import { PlaygroundConstraintRefusal } from "./PlaygroundConstraintRefusal";
+import { playMovement } from "./playMovement";
 import { playgroundEntityLaw } from "./playgroundEntityLaw";
 
 /** The two readers produced by the staged cloth exchange. */
@@ -113,19 +114,19 @@ export function playgroundClothExchange(
       position: { x: rest[particle * 3]!, y: rest[particle * 3 + 1]!, z: rest[particle * 3 + 2]! },
     }));
   const attempt = PlaygroundConstraintRefusal.located(
-    AutoMovieMotionCloth.capsuleExchange({
+    playMovement(AutoMovieMotionCloth.capsuleExchange({
       domain, start: 0, prop, velocity, from: playgroundEntityLaw.placement(capsule),
       pins: new Array<typeof pinned>(maxSteps + 1).fill(pinned),
-    }),
+    })),
     cloth.subject,
   );
   if (!attempt.success) return { ...attempt, value: null };
-  const exchange = attempt.value;
+  const { bodies: [struck], cloth: fabricAt } = attempt.value;
   const surface = AutoMovieCoreSoftBody.prepareSoftBodySurfaceGeometry(domain);
   const value: IClothExchange = {
-    prop: playgroundEntityLaw.bind(model, exchange.prop),
+    prop: playgroundEntityLaw.bind(model, { ...struck!, entity: prop }),
     at: (seconds: number): IAutoMovieRenderSoftPropFrame => {
-      const { positions, step } = exchange.at(seconds);
+      const { positions, step } = fabricAt!(seconds);
       return { subject: cloth.subject, status: "solved", surface: surface({ positions: [...positions], step }) };
     },
   };

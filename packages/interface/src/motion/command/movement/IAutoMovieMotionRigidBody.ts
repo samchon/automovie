@@ -1,0 +1,32 @@
+import type { IAutoMovieEntity } from "../../../entity/IAutoMovieEntity";
+import type { IAutoMovieRigidTransform } from "../../../geometry/primitive/IAutoMovieRigidTransform";
+import type { IAutoMovieVector3 } from "../../../geometry/primitive/IAutoMovieVector3";
+import type { IAutoMovieMotionDeparture } from "./IAutoMovieMotionDeparture";
+import type { IAutoMovieMotionRigidShape } from "./IAutoMovieMotionRigidShape";
+
+/** One loose or fixed body at the second it is let go. */
+export interface IAutoMovieMotionRigidBody {
+  /** The displayed prop. Absent for a body without a rig. */
+  readonly entity?: IAutoMovieEntity<string>;
+
+  /** What its contact and its mass come from. */
+  readonly shape: IAutoMovieMotionRigidShape;
+
+  /** The world frame it starts from, or the moving entity it leaves. */
+  readonly from: IAutoMovieRigidTransform | IAutoMovieMotionDeparture;
+
+  /** The film second it is let go; a departure's own when it leaves one. */
+  readonly start?: number;
+
+  /** World metres per second; at rest or the departure's own when absent. */
+  readonly velocity?: IAutoMovieVector3;
+
+  /**
+   * World angular velocity, radians per second. When absent, a round body
+   * starts without contact slip and any other without turning.
+   */
+  readonly spin?: IAutoMovieVector3;
+
+  /** Whether it never moves, as a table or a lane; false when absent. */
+  readonly fixed?: boolean;
+}

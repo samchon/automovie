@@ -1,9 +1,12 @@
 import type { AutoMovieCoreRigidCarrierSample } from "@automovie/core";
 import * as archetypes from "@automovie/archetypes";
-import { AutoMovieCoreEntity } from "@automovie/core";
+import {
+  AutoMovieCoreEntity,
+  AutoMovieCoreMotionTrajectoryPlanner,
+} from "@automovie/core";
 import type {
-  IAutoMovieMotionEntityPlan,
-  IAutoMovieMotionGround,
+  IAutoMovieMotionMovement,
+  IAutoMovieMotionTrajectory,
   IAutoMovieError,
   IAutoMovieResult,
   IAutoMovieMotionHumanProp,
@@ -70,7 +73,7 @@ export function playgroundVehicleTrajectory(
     : leader?.begins;
   const prepared = object.tow === undefined
     ? drive(object, model, begins ?? 0, oceans)
-    : tow(object, model, leader?.plan);
+    : tow(object, model, leader?.movement);
   if (!prepared.success) return prepared;
   const ride = prepared.value;
 
@@ -81,13 +84,6 @@ export function playgroundVehicleTrajectory(
     const read: number = begins === undefined ? 0 : seconds;
     if (read !== previous) {
       sample = ride.at(read);
-      if (sample.articulation !== undefined && observe !== undefined) {
-        for (const warning of sample.articulation.warnings ?? [])
-          observe(PlaygroundConstraintRefusal.sampled(warning, object.subject, seconds, sample.placement.translation));
-        if (!sample.articulation.success)
-          for (const error of sample.articulation.errors)
-            observe(PlaygroundConstraintRefusal.sampled(error, object.subject, seconds, sample.placement.translation));
-      }
       previous = read;
     }
     return sample;
@@ -188,7 +184,7 @@ export function playgroundVehicleTrajectory(
   const value: playgroundVehicleTrajectory.ITrajectory = {
     begins,
     linkParts: ride.linkParts,
-    plan: ride.plan,
+    movement: ride.movement,
     placement: (seconds: number): IAutoMovieRigidTransform => {
       const pose: IAutoMovieTransform = at(seconds).placement;
       return { position: pose.translation, rotation: pose.rotation };
@@ -250,8 +246,8 @@ export namespace playgroundVehicleTrajectory {
     /** The start cue, with undefined while the entire ride waits on it. */
     begins: number | undefined;
 
-    /** The route if another entity needs the same moving sites. */
-    plan: IAutoMovieMotionEntityPlan | undefined;
+    /** The declared movement another entity can follow. */
+    movement: IAutoMovieMotionMovement | undefined;
 
     /** The vehicle's world frame at a film second. */
     placement: (seconds: number) => IAutoMovieRigidTransform;
@@ -296,7 +292,7 @@ function drive(
   oceans: ReadonlyMap<string, playgroundWaterLaw.IPlacedOcean> | undefined,
 ): IAutoMovieResult<ArchetypeRegistry.IRide, IAutoMovieError, null> {
   const { at: _start, water, row, ...route } = object.trajectory!;
-  const trajectory: archetypes.AutoMovieArchetypeTrajectory.ITrajectory = {
+  const trajectory: IAutoMovieMotionTrajectory.ITrajectory = {
     ...route,
     time: begins,
     start: { x: object.x, z: object.z, heading: object.yaw },
@@ -310,7 +306,7 @@ function drive(
       );
     return buildRide(object.producer, model, trajectory, object.subject);
   }
-  const ocean = water === undefined ? undefined : oceans?.get(water)?.surface;
+  const ocean = water === undefined ? undefined : oceans?.get(water)?.movement;
   if (row === undefined || (water !== undefined && ocean === undefined))
     return PlaygroundConstraintRefusal.unavailable(
       object.subject, "trajectory.row", object.trajectory,
@@ -328,10 +324,7 @@ function drive(
     vehicle.value,
     trajectory,
     object.subject,
-    ocean === undefined ? undefined : (time): IAutoMovieMotionGround => {
-      const at = ocean.frame(time);
-      return { height: (x, z): number => at(x, z).height };
-    },
+    ocean,
   );
   return { ...planned, warnings: [...(vehicle.warnings ?? []), ...(planned.warnings ?? [])] };
 }
@@ -339,7 +332,7 @@ function drive(
 function tow(
   object: IPlaygroundComposition.IObject,
   model: SceneArchetype.Model,
-  leader: IAutoMovieMotionEntityPlan | undefined,
+  leader: IAutoMovieMotionMovement | undefined,
 ): IAutoMovieResult<ArchetypeRegistry.IRide, IAutoMovieError, null> {
   if (object.trajectory !== undefined || object.producer !== "createCart" || leader === undefined)
     return PlaygroundConstraintRefusal.unavailable(
@@ -353,20 +346,16 @@ function tow(
     object.subject,
   );
   if (!towed.success) return towed;
-  const planned = PlaygroundConstraintRefusal.located(
+  const ridden = playgroundVehicleDrive.ride(
     AutoMovieMotionVehicle.tow({
       entity: AutoMovieCoreEntity.fromModel(cart),
       vehicle: towed.value,
-      leader: AutoMovieCoreEntity.prepareReader(leader),
+      leader,
       site: object.tow!.site,
-      start: leader.start,
-      end: leader.end,
     }),
     object.subject,
   );
-  const warnings: IAutoMovieError[] = [...(towed.warnings ?? []), ...(planned.warnings ?? [])];
-  if (!planned.success) return { ...planned, value: null, warnings };
-  return { ...planned, value: playgroundVehicleDrive.ride(planned.value), warnings };
+  return { ...ridden, warnings: [...(towed.warnings ?? []), ...(ridden.warnings ?? [])] };
 }
 
 /*
@@ -412,7 +401,7 @@ const RIDE_BUILDERS: Readonly<
     string,
     (
       model: object,
-      trajectory: archetypes.AutoMovieArchetypeTrajectory.ITrajectory,
+      trajectory: IAutoMovieMotionTrajectory.ITrajectory,
       subject: string,
     ) => IAutoMovieResult<ArchetypeRegistry.IRide, IAutoMovieError, null>
   >
@@ -492,23 +481,32 @@ const RIDE_BUILDERS: Readonly<
 /** Carry the unchanged model and its passenger contacts along the planned route. */
 function rigidRide(
   model: object,
-  trajectory: archetypes.AutoMovieArchetypeTrajectory.ITrajectory,
+  trajectory: IAutoMovieMotionTrajectory.ITrajectory,
   subject: string,
 ): IAutoMovieResult<ArchetypeRegistry.IRide, IAutoMovieError, null> {
-  return archetypeRide(
-    archetypes.AutoMovieArchetypeRide.along(
-      model as Parameters<typeof archetypes.AutoMovieArchetypeRide.along>[0],
-      trajectory,
-    ),
+  const route = PlaygroundConstraintRefusal.located(
+    AutoMovieCoreMotionTrajectoryPlanner.plan(trajectory),
     subject,
   );
+  if (!route.success) return { ...route, value: null };
+  const ridden = playgroundVehicleDrive.ride(
+    {
+      type: "entity",
+      entity: AutoMovieCoreEntity.fromModel(
+        model as archetypes.AutoMovieArchetype<string, string>,
+      ),
+      course: { type: "trajectory", plan: route.value, bank: 0 },
+    },
+    subject,
+  );
+  return { ...ridden, warnings: [...(route.warnings ?? []), ...(ridden.warnings ?? [])] };
 }
 
 /** Resolve and run the live trajectory builder for a producer. */
 function buildRide(
   id: string,
   model: object,
-  trajectory: archetypes.AutoMovieArchetypeTrajectory.ITrajectory,
+  trajectory: IAutoMovieMotionTrajectory.ITrajectory,
   subject: string,
 ): IAutoMovieResult<ArchetypeRegistry.IRide, IAutoMovieError, null> {
   if (!Object.hasOwn(RIDE_BUILDERS, id))
@@ -518,33 +516,6 @@ function buildRide(
       "Use a stock model with a trajectory driver.",
     );
   return RIDE_BUILDERS[id]!(model, trajectory, subject);
-}
-
-/** An archetype ride as the shared ride reader. */
-function archetypeRide(
-  result: archetypes.AutoMovieArchetype.IAdmission<archetypes.AutoMovieArchetypeRide.IRide<string, string>>,
-  subject: string,
-): IAutoMovieResult<ArchetypeRegistry.IRide, IAutoMovieError, null> {
-  const located = PlaygroundConstraintRefusal.located(result, subject);
-  if (!located.success) return located;
-  const ride = located.value;
-  const value: ArchetypeRegistry.IRide = {
-    at: (seconds: number): ArchetypeRegistry.ISample => {
-      const sample: archetypes.AutoMovieArchetypeRide.ISample<string, string> =
-        ride.at(seconds);
-      return {
-        placement: sample.placement,
-        state: sample.archetype.state,
-        archetype: sample.archetype,
-        ...(sample.articulation === undefined ? {} : { articulation: sample.articulation }),
-      };
-    },
-    instants: ride.instants.map(({ label, time }) => ({
-      label,
-      seconds: time,
-    })),
-  };
-  return { ...located, value };
 }
 
 interface IPosedSample {

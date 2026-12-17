@@ -1,13 +1,12 @@
 import type {
-  AutoMovieCoreMotionCrowd,
-  AutoMovieCoreMotionFlight,
-  AutoMovieCoreMotionPath,
-  AutoMovieCoreMotionTraffic,
-} from "@automovie/core";
-import type { IAutoMovieMotionTrajectory, IAutoMovieVector3 } from "@automovie/interface";
-import type { AutoMovieMotionRail } from "@automovie/motions";
+  IAutoMovieMotionCourseFlight,
+  IAutoMovieMotionSpacingDriven,
+  IAutoMovieMotionTrajectory,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+import type { AutoMovieMotionFlock, AutoMovieMotionRail, AutoMovieMotionTraffic } from "@automovie/motions";
 
-type Flock = Omit<AutoMovieCoreMotionCrowd.IFlock, "goal" | "obstacles">;
+type Flock = Omit<AutoMovieMotionFlock.IFlock, "goal" | "obstacles">;
 
 /** A public group law and the subjects that play its plans in input order. */
 export type IPlaygroundEntityGroupLaw = {
@@ -21,7 +20,7 @@ interface IInputs {
   "AutoMovieMotionFlock.school": Omit<Flock, "floor" | "ceiling"> & IFishSchoolWaterline;
   "AutoMovieMotionFlock.swarm": Omit<Flock, "orientation">;
   "AutoMovieMotionRail.train": ITrain;
-  "AutoMovieMotionTraffic.street": Omit<AutoMovieCoreMotionTraffic.IProps, "lanes" | "signals"> & ITrafficLanes;
+  "AutoMovieMotionTraffic.street": Omit<AutoMovieMotionTraffic.IStreet, "lanes" | "signals"> & ITrafficLanes;
   "AutoMovieMotionVehicle.tow": ITowTrajectory;
 }
 
@@ -36,7 +35,7 @@ interface IFlockGoal {
 }
 
 interface IBirdFlockGuide {
-  guide: AutoMovieCoreMotionFlight.IProps;
+  guide: Omit<IAutoMovieMotionCourseFlight, "type">;
 }
 
 interface IFishSchoolWaterline {
@@ -50,7 +49,7 @@ interface ITrainCar {
 }
 
 interface ITrain {
-  path: AutoMovieCoreMotionPath.IProps;
+  path: AutoMovieMotionRail.ITrip["path"];
   run: AutoMovieMotionRail.ITrip["run"];
   cars: readonly ITrainCar[];
 }
@@ -60,7 +59,7 @@ interface ITrafficLane {
 }
 
 interface ITrafficLanes {
-  lanes: readonly (Omit<AutoMovieCoreMotionTraffic.ILane, "path"> & ITrafficLane)[];
+  lanes: readonly (Omit<IAutoMovieMotionSpacingDriven.ILane, "trajectory"> & ITrafficLane)[];
 }
 
 interface ITowTrajectory {

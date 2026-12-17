@@ -1,6 +1,7 @@
 import type { IAutoMovieEntity } from "../../../entity/IAutoMovieEntity";
 import type { IAutoMovieMotionError } from "../../../errors/IAutoMovieMotionError";
 import type { IAutoMovieResult } from "../../../errors/IAutoMovieResult";
+import type { IAutoMovieVector3 } from "../../../geometry/primitive/IAutoMovieVector3";
 import type { IAutoMovieMotionCycle } from "../../schedule/IAutoMovieMotionCycle";
 import type { IAutoMovieMotionGround } from "../../trajectory/IAutoMovieMotionGround";
 import type { IAutoMovieMotionTrajectory } from "../../trajectory/IAutoMovieMotionTrajectory";
@@ -378,7 +379,8 @@ export namespace IAutoMovieMotionLegged {
   /**
    * A four-legged posture an act passes through: standing square, head to the
    * ground, sitting, lying on the chest or a side, on the back, reared,
-   * bucking, the fore lowered in a play bow, or a hind foot raised to scratch.
+   * bucking, the fore lowered in a play bow or onto the knees, or a hind foot
+   * raised to scratch.
    */
   export type Posture =
     | "stand"
@@ -391,6 +393,7 @@ export namespace IAutoMovieMotionLegged {
     | "rear"
     | "buck"
     | "playBow"
+    | "kneel"
     | "scratchLeft"
     | "scratchRight";
 
@@ -408,11 +411,48 @@ export namespace IAutoMovieMotionLegged {
     /** The feet planted through it; the posture's own when absent. */
     planted?: readonly Effector[];
 
+    /**
+     * Where feet, the muzzle or other effectors are placed in it, such as a
+     * raised or stamped hoof, a kick, a camped-out stance or a muzzle at the
+     * grass. An effector the posture plants and that is not named stays.
+     */
+    reaches?: readonly IPoseReach<Effector>[];
+
+    /** Share of the body's weight on named feet; as the stance gives it when absent. */
+    bears?: Readonly<Partial<Record<Effector, number>>>;
+
+    /**
+     * How far the trunk is raised at the front above level in it, degrees,
+     * negative with the front lowered; the posture's own when absent.
+     */
+    pitch?: number;
+
+    /**
+     * Metres the trunk stands away from the posture over its planted feet, in
+     * the body's frame with +Z forward; none when absent.
+     */
+    shift?: IAutoMovieVector3;
+
     /** Links turned from the posture, degrees on each link's own axes. */
     turns?: Readonly<Partial<Record<Link, readonly [number, number, number]>>>;
 
     /** Whether the body stops there; it passes through when absent. */
     stop?: boolean;
+  }
+
+  /** An effector brought to a point in a posture. */
+  export interface IPoseReach<Effector extends string = string> {
+    /** The effector, one of the feet or a site such as the muzzle. */
+    effector: Effector;
+
+    /** Metres, in `frame`. */
+    point: IAutoMovieVector3;
+
+    /**
+     * `rest` reads the point from the effector's standing place in the body's
+     * frame, `world` from the world's origin.
+     */
+    frame: "rest" | "world";
   }
 
   /** A shake of the body's loose parts, such as a dog drying itself. */

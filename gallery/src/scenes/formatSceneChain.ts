@@ -28,8 +28,8 @@ export function formatSceneChain(
   const aidTracks: Set<string> = new Set();
   const seats: Map<string, ISeatSource> = new Map();
   const bindings: Set<string> = new Set([
-    "bodies", "errors", "warnings", "readResult", "unavailable", "cues", "scene", "props", "input", "value",
-    "prepared", "performance", "rideFindings", "recordSampleResult", "recordRideSample", "archetypes",
+    "bodies", "errors", "warnings", "readResult", "readMate", "unavailable", "cues", "scene", "props", "input", "value",
+    "prepared", "performance", "rideFindings", "recordSampleResult", "archetypes",
     "Object", "Reflect", "JSON", "Map", "undefined", "seconds", "id", "state", "sample", "posed", "piece",
     "AutoMovieMotionHumanChain", "AutoMovieMotionHumanObject",
     "AutoMovieMotionHumanPerformance", "AutoMovieMotionProp", "AutoMovieMotionHumanLocomotion",
@@ -103,6 +103,24 @@ export function formatSceneChain(
     "const unavailable = () => ({ success: false as const, value: null, errors, warnings });",
     "",
   );
+  const mates: boolean = objects.some((o) =>
+    o.sheath !== undefined || (o.worn !== undefined && "hip" in o.worn && o.worn.hip !== undefined));
+  if (mates) {
+    imports.add("AutoMovieMotionCompiler");
+    body.push(
+      "function readMate(movement: IAutoMovieMotionMovement): IAutoMovieMotionMoved | null {",
+      "  const program = readResult(AutoMovieMotionCompiler.compile({ roots: [{",
+      '    name: "mate", parameters: [{ type: "movement", name: "movement" }],',
+      '    commands: [{ type: "solve", source: "seat", law: { type: "movement", movement: "movement" } }],',
+      "    outputs: [0],",
+      "  }] }));",
+      "  if (program === null) return null;",
+      '  const output = readResult(program.bind([{ type: "movement", name: "movement", generation: 1, value: movement }]))?.[0];',
+      '  return output?.type === "movement" ? readResult(output.value) : null;',
+      "}",
+      "",
+    );
+  }
   for (const o of objects) {
     const name: string = nameOf(o.subject);
     const worn: IPlaygroundComposition.IWornFitted | undefined = SceneArchetype.fits(o) ? o.worn : undefined;
@@ -237,7 +255,7 @@ export function formatSceneChain(
     if (object.tow !== undefined) {
       body.push(
         `// Use AutoMovieMotionVehicle.tow on ${nameOf(object.tow.leader)}'s ${object.tow.site} site for the same film interval.`,
-        `declare const ${name}Ride: archetypes.AutoMovieArchetypeRide.IRide<string, string>;`,
+        `declare const ${name}Ride: IRide;`,
       );
     } else {
       const { at, ...route } = object.trajectory!;
@@ -249,15 +267,8 @@ export function formatSceneChain(
       const routeName: string = `${name}Trajectory`;
       body.push(
         `const ${routeName}: IAutoMovieMotionTrajectory.ITrajectory = { ...${value(trajectory)}, time: ${clock} };`,
-      );
-      if (planner === "AutoMovieArchetypeRide.along")
-        body.push(
-          `const ${name}Ride = readResult(archetypes.AutoMovieArchetypeRide.along(${name}, ${routeName}));`,
-          `if (${name}Ride === null) return unavailable();`,
-        );
-      else body.push(
         `// Supply the posed model and instants from ${planner} for this trajectory.`,
-        `declare const ${name}Ride: archetypes.AutoMovieArchetypeRide.IRide<string, string>;`,
+        `declare const ${name}Ride: IRide;`,
       );
     }
     if (object.joints === undefined) continue;
@@ -395,12 +406,10 @@ ${parts.map(({ subject, act }) =>
               ? ""
               : `, (seconds) => {
     const sample = ${name}Ride.at(seconds);
-    recordRideSample(sample, ${JSON.stringify(o.subject)}, seconds);
     const { translation, rotation } = sample.placement;
     return { position: translation, rotation };
   }, (id) => (seconds, state) => {
     const sample = ${name}Ride.at(seconds);
-    recordRideSample(sample, ${JSON.stringify(o.subject)}, seconds);
     const posed = sample.archetype.articulate({ ...${state}, ...state });
     recordSampleResult(posed, ${JSON.stringify(o.subject)}, seconds, sample.placement.translation);
     return archetypes.AutoMovieArchetypeFrame.compose(sample.placement, posed.value.affordance(id as Parameters<typeof ${name}.affordance>[0]).frame);
@@ -418,7 +427,7 @@ ${parts.map(({ subject, act }) =>
         if ("contact" in o.worn && o.worn.contact !== undefined)
           return `  { ...${made}${mount}, worn: { subject: ${JSON.stringify(o.worn.subject)}, bone: ${JSON.stringify(o.worn.bone)}, offset: ${name}Wear } },`;
         if ("hip" in o.worn && o.worn.hip !== undefined) {
-          const offset: string = `${use("AutoMovieMotionProp.hang")}(${wearer(o.worn.subject)}, ${value({ ...o.worn.hip, rotation: o.worn.offset.rotation })})`;
+          const offset: string = `readMate(${use("AutoMovieMotionProp.hang")}(${wearer(o.worn.subject)}, ${value({ ...o.worn.hip, rotation: o.worn.offset.rotation })}))?.seat ?? ${value(o.worn.offset)}`;
           return `  { ...${made}${mount}, worn: { subject: ${JSON.stringify(o.worn.subject)}, bone: ${JSON.stringify(o.worn.bone)}, offset: ${offset} } },`;
         }
         // A fitted piece is worn where its wearer's fitting binds it.
@@ -455,8 +464,8 @@ ${parts.map(({ subject, act }) =>
         imports.add("AutoMovieMotionProp");
         if (costumes.size !== 0) body.push(`if (props[${carrier}] !== null && props[${index}] !== null) {`);
         body.push(
-          `const ${staged} = readResult(AutoMovieMotionProp.sheathe(props[${carrier}]!, props[${index}]!, ${literal(params, imports)}));`,
-          `if (${staged} !== null) {`,
+          `const ${staged} = readMate(AutoMovieMotionProp.sheathe(props[${carrier}]!, props[${index}]!, ${literal(params, imports)}))?.sheath;`,
+          `if (${staged} !== undefined) {`,
           `  props[${carrier}] = ${staged}.carrier;`,
           `  props[${index}] = ${staged}.blade;`,
           "}",
@@ -525,7 +534,7 @@ ${parts.map(({ subject, act }) =>
   );
 
   const header: string[] = [
-    `import type { IAutoMovieError, IAutoMovieMotionHumanBody, IAutoMovieMotionHumanPerformance, IAutoMovieResult${objects.length === 0 ? "" : ", IAutoMovieMotionHumanProp"}${templates.size === 0 ? "" : ", IAutoMovieMotionHumanTemplate"}${trajectories.size === 0 ? "" : ", IAutoMovieMotionTrajectory, IAutoMovieVector3"} } from "@automovie/interface";`,
+    `import type { IAutoMovieError, IAutoMovieMotionHumanBody, IAutoMovieMotionHumanPerformance, IAutoMovieResult${objects.length === 0 ? "" : ", IAutoMovieMotionHumanProp"}${mates ? ", IAutoMovieMotionMoved, IAutoMovieMotionMovement" : ""}${templates.size === 0 ? "" : ", IAutoMovieMotionHumanTemplate"}${trajectories.size === 0 ? "" : ", IAutoMovieMotionTrajectory, IAutoMovieTransform, IAutoMovieVector3"} } from "@automovie/interface";`,
     `import { ${[...imports].sort(AutoMovieCoreText.compareCodeUnits).join(", ")} } from "@automovie/motions";`,
     ...(fitsWornRegion ? ['import { AutoMovieCoreQuaternion, AutoMovieCoreRigidTransform, AutoMovieCoreVector3 } from "@automovie/core";'] : []),
     ...(objects.length === 0
@@ -554,6 +563,10 @@ ${parts.map(({ subject, act }) =>
 /** Keep the first located finding observed while sampling each displayed ride. */
 function rideFindingsSource(): string[] {
   return [
+    "interface IRide {",
+    "  at(seconds: number): { archetype: archetypes.AutoMovieArchetype<string, string>; placement: IAutoMovieTransform };",
+    "  instants: readonly { label: string; time: number }[];",
+    "}",
     "const rideFindings = new Map<string, IAutoMovieError>();",
     "function recordSampleResult<T, F>(",
     "  result: IAutoMovieResult<T, IAutoMovieError, F>, subject: string, filmTime: number, point: IAutoMovieVector3,",
@@ -565,10 +578,6 @@ function rideFindingsSource(): string[] {
     "      ...finding, location: { subject, filmTime, point, ...finding.location },",
     "    });",
     "  }",
-    "}",
-    "function recordRideSample(sample: archetypes.AutoMovieArchetypeRide.ISample<string, string>, subject: string, filmTime: number): void {",
-    "  if (sample.articulation !== undefined)",
-    "    recordSampleResult(sample.articulation, subject, filmTime, sample.placement.translation);",
     "}",
     "",
   ];
