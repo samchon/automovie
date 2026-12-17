@@ -1,6 +1,8 @@
-import type { IArchetypeCaptureMemberRead } from "./IArchetypeCaptureMemberRead";
+import type { IAutoMovieTransform } from "@automovie/interface";
 
-/** One named member as drawn and sampled on its subject's clock. */
+import type { AutoMovieArchetype } from "../../../core/AutoMovieArchetype";
+
+/** One model as a capture draws it. */
 export interface IArchetypeCaptureMember {
   /**
    * The object's name in the scene, the first segment of its parts' and
@@ -8,9 +10,9 @@ export interface IArchetypeCaptureMember {
    */
   name: string;
 
-  /**
-   * The archetype at a second of the subject's clock, and its root's
-   * placement in the world when it moves.
-   */
-  at(seconds: number): IArchetypeCaptureMemberRead;
+  /** The model at its drawn pose. */
+  archetype: AutoMovieArchetype;
+
+  /** Where its root stands; on the floor grid when absent. */
+  placement?: IAutoMovieTransform | undefined;
 }

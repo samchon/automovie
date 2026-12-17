@@ -2,7 +2,6 @@ import type { IAutoMovieTransform } from "@automovie/interface";
 
 import type { AutoMovieArchetype } from "../../../core/AutoMovieArchetype";
 import type { IArchetypeCaptureMember } from "./IArchetypeCaptureMember";
-import type { IArchetypeCaptureMemberRead } from "./IArchetypeCaptureMemberRead";
 import type { IArchetypeCaptureSubject } from "./IArchetypeCaptureSubject";
 
 /** Create a still capture of the named models, preserving their authored order. */
@@ -15,12 +14,11 @@ export function createStillArchetypeCaptureSubject(
       ([name, archetype]: [
         string,
         AutoMovieArchetype,
-      ]): IArchetypeCaptureMember => {
-        const placement: IAutoMovieTransform | undefined = placements[name];
-        const read: IArchetypeCaptureMemberRead =
-          placement === undefined ? { archetype } : { archetype, placement };
-        return { name, at: () => read };
-      },
+      ]): IArchetypeCaptureMember => ({
+        name,
+        archetype,
+        placement: placements[name],
+      }),
     ),
   };
 }

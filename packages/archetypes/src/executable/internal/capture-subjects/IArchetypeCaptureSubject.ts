@@ -1,20 +1,7 @@
-import type { IArchetypeCaptureInstant } from "./IArchetypeCaptureInstant";
 import type { IArchetypeCaptureMember } from "./IArchetypeCaptureMember";
 
-/** The members, duration and instants of one named capture. */
+/** The models of one named still capture. */
 export interface IArchetypeCaptureSubject {
-  /**
-   * The archetypes drawn.
-   */
+  /** The models drawn, in their order along the diagonal. */
   members: readonly IArchetypeCaptureMember[];
-
-  /**
-   * Running time in seconds of a moving subject; absent for a still one.
-   */
-  duration?: number;
-
-  /**
-   * Named instants of a moving subject.
-   */
-  instants?: readonly IArchetypeCaptureInstant[];
 }

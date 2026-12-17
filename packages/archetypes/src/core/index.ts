@@ -1,6 +1,5 @@
 export * from "./AutoMovieArchetype";
 export * from "./AutoMovieArchetypeArticulation";
-export * from "./AutoMovieArchetypeAssembly";
 export * from "./AutoMovieArchetypeBand";
 export * from "./AutoMovieArchetypeBandUnit";
 export * from "./AutoMovieArchetypeBuilder";
