@@ -299,6 +299,8 @@ export function prepareWardrobeFoot(
     entryShoe,
     chair,
   );
+  if (!remove && material.entryObstruction !== undefined)
+    return materialRefusal(material.entryObstruction, 0, context.offset, entryShoe.position);
   const relaxedFingers: IAutoMovieMotionHumanPosture["joints"] | undefined =
     remove ? undefined : prepareHumanHandFingers(hand, "relaxed", 0)(1);
   const releaseBones: readonly AutoMovieHumanoidBone[] = relaxedFingers === undefined

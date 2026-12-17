@@ -21,11 +21,10 @@ import type { IMaterialPair } from "./wardrobe-foot-material/IMaterialPair";
 /**
  * Bind the garment and chair solids to the body's displayed material parts.
  *
- * When `entryFootwear` is supplied, any pair that already overlaps deeper than
- * its film tolerance in the action's immutable entry state keeps that entered
- * depth as its baseline floor rather than refusing `t = 0`, while every pair
- * that entered clear keeps strict rigid/self tolerance. An omitted footwear
- * frame checks only leg feasibility against the same material pairs.
+ * With `entryFootwear`, record the deepest leg overlap before assigning each
+ * pair its entry depth as a floor. Donning rejects that overlap immediately.
+ * Removal retains the fit of the worn shoe. Pairs that entered clear keep
+ * their film tolerances. A sample without a shoe checks leg feasibility.
  *
  * An attached shoe admits contact only with the gripping hand and digits.
  * The released shoe retains only those pairs' entered depth, which decays
@@ -113,6 +112,7 @@ export function wardrobeFootMaterial(
   );
   const touchPairs = new Set(touches);
 
+  let entryObstruction: IWardrobeFootMaterialWitness | undefined;
   if (entryFootwear !== undefined) {
     const entryBones: IAutoMovieResolvedBones = preparePoseBones(context.body)(
       context.entry.pose,
@@ -127,11 +127,16 @@ export function wardrobeFootMaterial(
       const second: IAutoMovieRigidTransform | undefined = entryFrames[pair.b];
       if (first === undefined || second === undefined) continue;
       const entryGap: number = pair.read(first, second, -pair.tolerance);
+      if (pair.b === shoeIndex && (workingLeg.has(pair.a) || oppositeLeg.has(pair.a))) {
+        const excess: number = -entryGap - pair.tolerance;
+        if (excess > (entryObstruction?.excess ?? 0))
+          entryObstruction = { parts: pair.parts, gap: entryGap, excess };
+      }
       if (entryGap < -pair.tolerance) pair.tolerance = -entryGap + 1e-9;
     }
   }
 
-  return Object.assign(check, { prepareRelease });
+  return Object.assign(check, { prepareRelease, entryObstruction });
 
   function framesAt(
     bones: IAutoMovieResolvedBones,

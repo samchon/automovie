@@ -5,8 +5,9 @@ import type {
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPrepared,
   IAutoMovieMotionHumanProp,
+  IAutoMovieRigidTransform,
 } from "@automovie/interface";
-import { AutoMovieCoreBoneIndex } from "@automovie/core";
+import { AutoMovieCoreBoneIndex, AutoMovieCoreRigidTransform } from "@automovie/core";
 import {
   AutoMovieMotionHumanAuthoring,
   AutoMovieMotionHumanBase,
@@ -18,9 +19,13 @@ import assert from "node:assert/strict";
 import { wardrobeTemplatePlanFixtures } from "./wardrobeTemplatePlanFixtures";
 import { motionActionContext } from "../motionActionContext";
 import { requireMotionValue } from "../requireMotionValue";
+import { seatedAttachmentAbduction } from "../../../locomotion/human-seating/seatedAttachmentAbduction";
 
 /** Prepare a supported seated entry with a displayed grip on the shoe. */
-export function footwearEntryFixture(body: IAutoMovieMotionHumanBody): {
+export function footwearEntryFixture(
+  body: IAutoMovieMotionHumanBody,
+  placement: "carrying" | "resting" = "carrying",
+): {
   entry: IAutoMovieMotionHumanActionContext;
   shoe: IAutoMovieMotionHumanProp;
   held: IAutoMovieMotionHumanPosture;
@@ -61,10 +66,31 @@ export function footwearEntryFixture(body: IAutoMovieMotionHumanBody): {
       undefined,
       standing.entry.posture,
     );
-  const { shoe, held } = wardrobeTemplatePlanFixtures.stagedWardrobeShoe(
+  let { shoe, held } = wardrobeTemplatePlanFixtures.stagedWardrobeShoe(
     body,
     posture,
   );
+  // The unladen sit settles the hand on the thigh. Place the attached
+  // solids before publishing an entry, using the same shoulder freedom as
+  // a sit that already carries its prop. Keep the resting pose as a control.
+  if (placement === "carrying") {
+    const display: ReturnType<typeof motionActionContext.prepareDisplay> =
+      motionActionContext.prepareDisplay(body);
+    const wrist = (at: IAutoMovieMotionHumanPosture): IAutoMovieRigidTransform =>
+      AutoMovieCoreRigidTransform.bone(display(at).bones[AutoMovieCoreBoneIndex.leftHand]!);
+    const attached: IAutoMovieRigidTransform =
+      AutoMovieCoreRigidTransform.prepareRelative(wrist(held))(shoe.frame);
+    const [flexion, abduction, twist] = held.joints.leftUpperArm!;
+    const swing: number | undefined = seatedAttachmentAbduction(
+      body, "left", held, { pose: attached, shapes: shoe.shapes! }, abduction, 0,
+    );
+    assert.ok(swing !== undefined);
+    held = {
+      ...held,
+      joints: { ...held.joints, leftUpperArm: [flexion, abduction + swing, twist] },
+    };
+    shoe = { ...shoe, frame: AutoMovieCoreRigidTransform.prepareCompose(wrist(held))(attached) };
+  }
   const entry = motionActionContext(
     body,
     {},
