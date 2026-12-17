@@ -31,6 +31,14 @@ export function expressiveFeatures(): readonly IMotionFeatureCase[] {
       promises: [
         { type: "order", instants: ["wallTouched", "wallReleased"] },
         {
+          // The palm is on the wall's point while the hold starts and ends.
+          type: "meet",
+          a: { type: "socket", socket: side === "left" ? "palmLeft" : "palmRight" },
+          b: { type: "world", point: WALL },
+          during: { type: "at", instants: ["wallTouched", "wallReleased"] },
+          within: AutoMovieCoreFilmTolerance.SITE,
+        },
+        {
           // The wrist leaves its entry place for the wall and comes back.
           type: "travel",
           point: { type: "joint", bone: side === "left" ? "leftHand" : "rightHand" },
