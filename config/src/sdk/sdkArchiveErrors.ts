@@ -1,4 +1,4 @@
-import { sdkShipped } from "./sdkShipped.ts";
+import { prepareSdkShipped } from "./prepareSdkShipped.ts";
 
 /**
  * Compare the complete source and build trees with actual tar members.
@@ -10,7 +10,7 @@ export function sdkArchiveErrors(
   disk: readonly string[],
   archive: readonly string[],
 ): string[] {
-  const expected = new Set(disk.filter((file) => sdkShipped(files, file)));
+  const expected = new Set(disk.filter(prepareSdkShipped(files)));
   // Both packages compile the published source tree into one JS module
   // and one declaration per input. Missing build output can otherwise be
   // absent from both the disk inventory and the tarball.

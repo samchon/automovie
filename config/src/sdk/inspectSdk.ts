@@ -8,8 +8,8 @@ import {
 } from "typescript/unstable/sync";
 
 import type { ISdkInventory } from "./ISdkInventory.ts";
+import { prepareSdkShipped } from "./prepareSdkShipped.ts";
 import { sdkRelativePath as relativePath } from "./sdkRelativePath.ts";
-import { sdkShipped as shipped } from "./sdkShipped.ts";
 import { sdkSourceLocation as location } from "./sdkSourceLocation.ts";
 
 /** Compare symbol identities, including merged namespaces and renamed exports. */
@@ -27,6 +27,7 @@ export function inspectSdk(
     publicFiles: 0,
     rootExports: 0,
   };
+  const shipped: (file: string) => boolean = prepareSdkShipped(files);
   const checker: Checker = project.checker;
   const reachable: Set<number> = new Set();
   const publicFiles: ts.SourceFile[] = [];
@@ -54,7 +55,7 @@ export function inspectSdk(
         isTest(relative) ||
         relative.startsWith("executable/") ||
         bins.includes(relative) ||
-        !shipped(files, prefix + relative)
+        !shipped(prefix + relative)
       )
         result.errors.push(`${relative} exposes ${symbol.name} through the SDK`);
       if (relative.startsWith("internal/"))
@@ -65,7 +66,7 @@ export function inspectSdk(
   }
 
   for (const entry of new Set([root, ...entries])) {
-    if (declarations && !shipped(files, "lib/" + entry))
+    if (declarations && !shipped("lib/" + entry))
       result.errors.push(`Excluded declaration entry ${entry}`);
     if (isTest(entry) || entry.startsWith("internal/") || bins.includes(entry))
       result.errors.push(`Invalid SDK entry ${entry}`);
@@ -89,7 +90,7 @@ export function inspectSdk(
   for (const file of project.program.getSourceFileNames()) {
     const relative: string = relativePath(directory, file);
     if (relative.startsWith("../") || path.isAbsolute(relative)) continue;
-    if (!shipped(files, prefix + relative)) continue;
+    if (!shipped(prefix + relative)) continue;
     if (
       isTest(relative) ||
       relative.startsWith("executable/") ||
@@ -121,7 +122,7 @@ export function inspectSdk(
   );
   for (const [index, reference] of references.entries()) {
     const target: string | undefined = modules[index]?.declarations[0]?.path;
-    if (!target || !shipped(files, prefix + relativePath(directory, target)))
+    if (!target || !shipped(prefix + relativePath(directory, target)))
       result.errors.push(`${location(directory, reference)} cannot resolve ${reference.text}`);
   }
   result.publicFiles = publicFiles.length;
