@@ -185,7 +185,8 @@ export function wearGarment(
       },
     });
     if (!result.settled) {
-      reject("at", at, `the cloth does not come to rest there within ${result.steps} steps`);
+      reject("at", at, `the cloth does not come to rest there within ${result.steps} steps ` +
+        `and ${result.iterations} Newton steps, the last taking ${result.share} of ${result.speed} m/s`);
       return { success: false, value: null, errors };
     }
     if (!result.closed) {

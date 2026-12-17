@@ -8,6 +8,10 @@ import { stiffenGarmentBarrier } from "./stiffenGarmentBarrier";
 
 /** Root mean square Newton speed in m/s that ends a step, the driver's `PNTol`. */
 const TOLERANCE: number = 1e-3;
+/** Newton steps before the way taken counts, libuipc's `newton/semi_implicit/K_min`. */
+const LEAST: number = 6;
+/** Share of the way that a relaxing step may leave, its `newton/semi_implicit/beta_tol`. */
+const UNTAKEN: number = 1e-3;
 
 /**
  * Minimize the energy of one implicit Euler step after another.
@@ -23,6 +27,12 @@ const TOLERANCE: number = 1e-3;
  * Differences from the source: the first barrier stiffness is IPC Toolkit's force
  * balance, each pair has its own offset, and the backtracking also ends when its
  * step underflows to zero.
+ *
+ * A relaxing step may end earlier by libuipc 60ff5bae (Apache-2.0),
+ * `src/backends/cuda/engine/advance_ipc.cu`, `semi_implicit_converged`, with
+ * Algorithm 1 of arXiv 2512.12151: each Newton step leaves the share of the way
+ * that its line search did not take, and the product of these shares tells what is
+ * left of the first one.
  */
 export function prepareGarmentDescent(props: {
   potential: Fabric.IPotential;
@@ -50,6 +60,11 @@ export function prepareGarmentDescent(props: {
   /** Find the pairs again after the caller moved something. */
   refresh: () => void;
   /**
+   * Newton steps of every descent so far, the source's `PNIterCount`, and of the
+   * last one its root mean square speed in m/s and the share of it taken.
+   */
+  progress: () => { iterations: number; speed: number; share: number };
+  /**
    * Descend from the current positions. `rest` ends the step at once when no free
    * particle's residual force accelerates it beyond the limit, and then the
    * result is null. Return false when the budget runs out or a face collapses.
@@ -67,6 +82,11 @@ export function prepareGarmentDescent(props: {
      * after the terms changed. It replaces the tolerance.
      */
     gate?: (iteration: number, near: boolean) => boolean | null;
+    /**
+     * The step only leads toward rest, so it also ends once the Newton steps have
+     * together taken nearly all of their way, and the next one takes the rest.
+     */
+    relaxing?: boolean;
   }) => boolean | null;
 } {
   const { potential, contacts, masses, held, activation, offset, interval, steps } = props;
@@ -88,6 +108,7 @@ export function prepareGarmentDescent(props: {
   let pairs: IGarmentPair[] = contacts.collect();
   let stiffness: { value: number; limit: number } | undefined;
   let linear: number | null = 0;
+  const progress = { iterations: 0, speed: 0, share: 0 };
 
   /**
    * Write the gradient of every energy but the barrier's and the barrier's at unit
@@ -116,11 +137,12 @@ export function prepareGarmentDescent(props: {
   return {
     free,
     linear: (): number | null => linear,
+    progress: () => ({ ...progress }),
     contact: (terms) => ({ pairs, stiffness: slope(terms, resting) ? stiffness!.value : 0 }),
     refresh: (): void => {
       pairs = contacts.collect();
     },
-    descend: ({ terms, still = resting, rest, gate }): boolean | null => {
+    descend: ({ terms, still = resting, rest, gate, relaxing = false }): boolean | null => {
       let system = systems.get(still);
       if (!system) {
         system = prepareGarmentSystem(still);
@@ -168,6 +190,7 @@ export function prepareGarmentDescent(props: {
       let descending: boolean = false;
       let last: { pairs: IGarmentPair[]; slacks: Float64Array } | undefined;
       const record: number[] = [];
+      let untaken: number = 1;
       for (let iteration: number = 0; ; ++iteration) {
         if (iteration === steps || !slope(terms, still)) return false;
         if (iteration === 0) energy = total() ?? NaN;
@@ -217,10 +240,15 @@ export function prepareGarmentDescent(props: {
         let sum: number = 0;
         for (let i: number = 0; i < size; ++i) sum += direction[i]! ** 2;
         const speed: number = Math.sqrt(sum / (count - held.size)) / interval;
+        ++progress.iterations;
+        progress.speed = speed;
+        progress.share = alpha;
         record.push(speed);
         if (record.length > 3) record.shift();
         // Three Newton steps in a row must meet the tolerance. A gradient step never does.
-        const done: boolean = !descending && record.length === 3 && Math.max(...record) <= TOLERANCE;
+        if (!descending && iteration >= LEAST) untaken *= 1 - alpha;
+        const done: boolean = !descending &&
+          ((record.length === 3 && Math.max(...record) <= TOLERANCE) || (relaxing && untaken <= UNTAKEN));
         if (alpha < 1e-8 && feasible > 1e-8) {
           // A tiny step is expected once the Newton step itself is.
           if (!descending && speed < TOLERANCE) record.splice(0, 3, speed, speed, speed);

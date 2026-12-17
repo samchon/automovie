@@ -110,16 +110,22 @@ const LEG: number = 0.09;
 /**
  * A trunk 0.76 around the waist and 0.92 around the seat, on two legs 0.5 around
  * below the fork, made wider and deeper by a factor.
+ *
+ * @param parts Into how many each face is divided around and along the limbs.
+ * @param leg From the middle of the body to the axis of a leg.
  */
-function standing(scale: number): IAutoMovieGarmentSupport["wearer"] {
+function standing(scale: number, parts: number = 1, leg: number = LEG): IAutoMovieGarmentSupport["wearer"] {
   const sections = (list: readonly Section[]): Section[] =>
-    list.map(([x, y, ...half]): Section => [scale * x, y, ...half.map((one) => scale * one) as [number, number, number]]);
-  return body(24,
+    list.map(([x, y, ...half]): Section => [scale * x, y, ...half.map((one) => scale * one) as [number, number, number]])
+      .flatMap((section, i, all): Section[] => i === 0 ? [section]
+        : Array.from({ length: parts }, (_, k): Section => section.map((value, at) =>
+          all[i - 1]![at]! + (value - all[i - 1]![at]!) * (k + 1) / parts) as unknown as Section));
+  return body(24 * parts,
     sections([
       [0, 0.75, 0.17, 0.03, 0.03], [0, 0.83, 0.164, 0.114, 0.139],
       [0, 1, 0.133, 0.1, 0.11], [0, 1.03, 0.133, 0.1, 0.11],
     ]),
-    ...[LEG, -LEG].map((x) => sections([
+    ...[leg, -leg].map((x) => sections([
       [x, 0.2, 0.05, 0.05, 0.05], [x, 0.4, 0.06, 0.06, 0.06],
       [x, 0.68, 0.08, 0.08, 0.08], [x, 0.8, 0.08, 0.08, 0.08],
     ])));
@@ -355,6 +361,39 @@ describe("wearGarment", () => {
         if (names[i] === "waist") assert.ok(nclose(positions[3 * particle + 1]!, 1, 5e-3));
     for (const side of [1, -1])
       assert.ok(surrounds(sewn, positions, side > 0 ? "left.cuff" : "right.cuff", side * LEG));
+  });
+
+  it("rests finely meshed trousers on a finely meshed trunk as coarse ones on a coarse one", () => {
+    const [coarse, fine] = ([[0.06, 1], [0.045, 3]] as const).map(([spacing, parts]) => {
+      const fit = wearGarment(cut({ ...trousers, spacing }), {
+        ...support, wearer: standing(1, parts), stretch: 0.08,
+      });
+      assert.ok(fit.success, JSON.stringify(fit));
+      return fit.value.extension;
+    });
+    assert.ok(nclose(coarse!, fine!, 0.01), `${coarse} and ${fine}`);
+  });
+
+  it("rests trousers of a limp twill on a trunk with two legs", () => {
+    // Mahnić Naglić, Petrak and Tomljenović, Polymers 17(15) 2013, 2025, tables 1 and 4:
+    // the cotton trouser twill, whose bending is a thirtieth of the light sheet's.
+    const twill: IAutoMovieGarmentFabric = {
+      id: "twill", density: 0.22658, thickness: 0.00052, warp: 691.472, weft: 425.985, shear: 89.21,
+      bending: 3.6145e-6, damping: 0,
+    };
+    const fit = wearGarment(cut({ ...trousers, density: twill.density }), {
+      ...support, wearer: standing(1), fabric: twill, stretch: 0.08,
+    });
+    assert.ok(fit.success, JSON.stringify(fit));
+  });
+
+  it("refuses legs that leave no room for the cloth between them", () => {
+    // The cloth's middle keeps 2 mm off each thigh, and the thighs stand 1 mm apart.
+    const result = wearGarment(cut({ ...trousers, spacing: 0.1 }), {
+      ...support, wearer: standing(1, 1, 0.0805), stretch: 0.08,
+    });
+    assert.ok(!result.success);
+    assert.doesNotMatch(result.errors[0]!.reason, /come to rest/, JSON.stringify(result));
   });
 
   it("refuses a wearer wider than the trousers for their stretch alone", () => {

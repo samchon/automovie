@@ -33,6 +33,9 @@ const RESTLESS: number = 0.015;
  * steps (`update`), and the cloth is also at rest once few particles still travel
  * in a step (`is_static`).
  *
+ * A step that uses up its Newton steps ends the fitting, as GarmentCode's
+ * `simulation.py`, `run_sim`, fails a garment whose frame takes too long.
+ *
  * With `stitches`, springs draw the copies of each sewn vertex together. The
  * source ties a vertex to a point of an edge, ours to the vertex at the same
  * station of the other cut line. The source leaves its seams on these springs.
@@ -63,6 +66,13 @@ export function minimizeGarment(props: {
   close?: (positions: Float64Array) => Float64Array;
 }): {
   steps: number;
+  /**
+   * Newton steps of all Euler steps together, and of the last one its root mean
+   * square speed in m/s and the share of it taken.
+   */
+  iterations: number;
+  speed: number;
+  share: number;
   acceleration: number;
   /** Residual of the last linear solve relative to its right side, or null when its tangent was not positive definite. */
   linear: number | null;
@@ -75,7 +85,7 @@ export function minimizeGarment(props: {
   const square: number = INTERVAL * INTERVAL;
   const x: Float64Array = contacts.positions.subarray(0, size);
   const begin: Float64Array = new Float64Array(size);
-  const { free, linear, refresh, descend } = prepareGarmentDescent({
+  const { free, linear, progress, refresh, descend } = prepareGarmentDescent({
     potential, contacts, masses, held, activation, offset, interval: INTERVAL, steps,
   });
   const reduced: readonly number[] = stitches.map(([a, b]) =>
@@ -88,7 +98,7 @@ export function minimizeGarment(props: {
   ];
   let peak: number = Infinity;
   const end = (step: number, settled: boolean, closed: boolean): ReturnType<typeof minimizeGarment> =>
-    ({ steps: step, acceleration: peak, linear: linear(), settled, closed });
+    ({ steps: step, ...progress(), acceleration: peak, linear: linear(), settled, closed });
 
   for (let step: number = 0; step < steps; ++step) {
     const weightless: boolean = levels !== undefined && step < WEIGHTLESS;
@@ -105,6 +115,7 @@ export function minimizeGarment(props: {
         return !stitches.length && !weightless && peak <= props.acceleration;
       },
       gate: approach?.gate,
+      relaxing: levels !== undefined,
     });
     if (done === null) return end(step, true, true);
     if (!done) return end(step, false, false);
