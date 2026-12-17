@@ -67,6 +67,7 @@ export function declarePistol(
         aperture: width,
         travel: HANDGUN_RACK,
         carries: ["slide"],
+        rides: null,
       },
     ],
     sites: [

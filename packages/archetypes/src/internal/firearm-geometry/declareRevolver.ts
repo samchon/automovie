@@ -142,6 +142,7 @@ export function declareRevolver(
         },
         travel: 360,
         carries: ["cylinder"],
+        rides: null,
         follows: { type: "ratio", id: "hammer", ratio: step / cocked },
       },
       {
@@ -154,6 +155,7 @@ export function declareRevolver(
         },
         travel: e.gate,
         carries: ["gate"],
+        rides: null,
       },
     ],
     sites: [

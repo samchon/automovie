@@ -59,6 +59,7 @@ export function declareLeverAction(
         },
         travel: lever.swing,
         carries: ["lever"],
+        rides: null,
       },
       {
         id: "hammer",
@@ -71,6 +72,7 @@ export function declareLeverAction(
         },
         travel: lever.hammer,
         carries: ["hammer"],
+        rides: null,
         follows: {
           type: "ratio",
           id: "lever",

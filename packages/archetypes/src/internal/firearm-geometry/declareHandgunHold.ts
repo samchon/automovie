@@ -66,6 +66,7 @@ export function declareHandgunHold(
         },
         travel: triggerTravel,
         carries: ["trigger"],
+        rides: null,
       },
     ],
     sites: [

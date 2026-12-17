@@ -95,6 +95,7 @@ export function declareSwivelGun(
         travel: 180,
         reverse: 180,
         carries: ["pin", "yoke-left", "yoke-right"],
+        rides: null,
       },
       {
         id: "elevation",

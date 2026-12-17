@@ -164,6 +164,7 @@ export function declareCrossbow(
         },
         travel: BOW_CROSSBOW.travel,
         carries: ["nockingPoint"],
+        rides: null,
         follows: {
           type: "ratio",
           id: "crank",
@@ -198,6 +199,7 @@ export function declareCrossbow(
         },
         travel: BOW_CROSSBOW.release,
         carries: ["trigger"],
+        rides: null,
       },
     ],
     lines: limbs.map(

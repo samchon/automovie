@@ -110,6 +110,7 @@ export function declareNavalGun(
         travel: elevation,
         reverse: depression,
         carries: ["tube"],
+        rides: null,
       },
     ],
     sites: [

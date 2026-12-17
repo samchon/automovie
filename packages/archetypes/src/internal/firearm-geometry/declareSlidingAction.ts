@@ -27,6 +27,7 @@ export function declareSlidingAction(
             },
             travel,
             carries: ["stock"],
+            rides: null,
           }
         : {
             id: "pump",
@@ -41,6 +42,7 @@ export function declareSlidingAction(
             },
             travel,
             carries: ["fore-end"],
+            rides: null,
           },
     ],
     sites: [],

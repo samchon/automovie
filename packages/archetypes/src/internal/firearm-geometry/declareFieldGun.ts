@@ -212,6 +212,7 @@ export function declareFieldGun(
         },
         travel: recoil,
         carries: ["stock", "trail", "cheek-left", "cheek-right", "axle"],
+        rides: null,
       },
       {
         id: "elevation",

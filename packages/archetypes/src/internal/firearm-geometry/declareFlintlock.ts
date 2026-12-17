@@ -78,6 +78,7 @@ export function declareFlintlock(): IFirearmMechanism<
         },
         travel: FIREARM_FLINTLOCK.open,
         carries: ["frizzen"],
+        rides: null,
       },
       {
         id: "cock",

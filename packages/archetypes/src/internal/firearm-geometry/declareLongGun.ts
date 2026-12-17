@@ -153,6 +153,7 @@ export function declareLongGun(
         },
         travel: LONG_GUN_TRIGGER,
         carries: ["trigger"],
+        rides: null,
       },
       ...action.joints,
     ],

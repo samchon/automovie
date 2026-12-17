@@ -108,6 +108,7 @@ export function declareHandBow(
         },
         travel: BOW_DRAW_LENGTH[kind] - string,
         carries: ["nockingPoint"],
+        rides: null,
       },
       ...limbs.map(
         (limb): IAutoMovieModelJoint<AutoMovieArchetypeBow.Affordance> => ({

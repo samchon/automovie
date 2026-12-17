@@ -75,6 +75,7 @@ export function declareMusketAction(
         },
         travel: barrel - pipe + ring,
         carries: ["ramrod"],
+        rides: null,
       },
     ],
     sites: [
