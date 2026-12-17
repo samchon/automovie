@@ -68,6 +68,28 @@ describe("prepareHumanAuthoring", () => {
     ]);
   });
 
+  test("reports a part's event once where the clock names it at the same second", () => {
+    const prepared: IAutoMovieMotionHumanPrepared = requireMotionValue(prepareHumanAuthoringResult(
+      { subject: "a" },
+      props(
+        EMPTY,
+        [
+          { ...EMPTY, events: [{ name: "gripClosed", time: 0.5 }, { name: "gripOpen", time: 0.8 }] },
+          { ...EMPTY, events: [{ name: "gripOpen", time: 0.8 }, { name: "gripClosed", time: 0.7 }] },
+        ],
+        [{ name: "gripClosed", time: 0.5 }],
+      ),
+    ));
+    // The clock's grip and the hand's closure are one instant; the second
+    // hand's release at the same second is that release, and a closure at
+    // another second is another event.
+    assert.deepEqual(prepared.events, [
+      { name: "gripClosed", time: 0.5 },
+      { name: "gripOpen", time: 0.8 },
+      { name: "gripClosed", time: 0.7 },
+    ]);
+  });
+
   test("joins the parts once, reading each part's cues once", () => {
     // A second join of the added parts alone would read their cues twice.
     let reads: number = 0;

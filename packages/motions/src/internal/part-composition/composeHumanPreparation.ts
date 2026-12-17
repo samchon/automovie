@@ -38,14 +38,23 @@ export function composeHumanPreparation(
   const phaseNames: Set<string> | undefined = props.base.events.length === 0
     ? undefined
     : new Set(phased.map((event: IAutoMovieMotionEvent): string => event.name));
-  const events: readonly IAutoMovieMotionEvent[] = [
+  const events: IAutoMovieMotionEvent[] = [
     ...phased,
     ...props.base.events.filter(
       (event: IAutoMovieMotionEvent): boolean =>
         !phaseNames!.has(event.name),
     ),
-    ...added.events,
   ];
+  // A part that publishes an event the clock or the base already names at the
+  // same second reports that one event, as the grip a pick-up's clock names
+  // when the hand closes; the same name at another second is a second event.
+  const published: Map<string, Set<number>> = new Map();
+  for (const event of events) remember(event);
+  for (const event of added.events)
+    if (published.get(event.name)?.has(event.time) !== true) {
+      events.push(event);
+      remember(event);
+    }
   const missing: boolean =
     props.decisive !== undefined &&
     !events.some(
@@ -113,6 +122,12 @@ export function composeHumanPreparation(
     ...(props.decisive === undefined || missing ? {} : { decisive: props.decisive }),
     ...yieldedChannels(),
   };
+
+  function remember(event: IAutoMovieMotionEvent): void {
+    const times: Set<number> | undefined = published.get(event.name);
+    if (times === undefined) published.set(event.name, new Set([event.time]));
+    else times.add(event.time);
+  }
 
   function declared<T>(value: T): T {
     return publish === undefined ? value : publish(value);
