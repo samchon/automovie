@@ -1,9 +1,11 @@
 import type {
+  IAutoMovieEnvironmentSpecies,
   IAutoMovieExplicitInstanceTransform,
   IAutoMovieInstancePrototypeDesign,
   IAutoMovieInstanceSetDesign,
   IAutoMovieModel,
   IAutoMoviePlanarPoint,
+  IAutoMovieQuaternion,
   IAutoMovieRandom,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -12,6 +14,8 @@ import { createRandom } from "../../counter-random/createRandom";
 import { deriveSeed } from "../../counter-random/deriveSeed";
 import { pointInPolygon } from "../../planar-outline/pointInPolygon";
 import { samplePoissonDisk } from "../../poisson-disk/samplePoissonDisk";
+import { axisAngle } from "../../rotation/quaternion/axisAngle";
+import { multiply } from "../../rotation/quaternion/multiply";
 import type { IEnvironmentFinding } from "../IEnvironmentFinding";
 import type { IEnvironmentForm } from "../IEnvironmentForm";
 import type { IEnvironmentScope } from "../IEnvironmentScope";
@@ -30,6 +34,13 @@ import type { TerrainClearance } from "./prepareTerrainClearance";
  * point by weight, and then the points whose stem would reach a kept area or
  * leave the parcel are left out, as `terrainWoods` did at `aae68a6b2c`. A stated
  * count takes the first of them in a seeded order.
+ *
+ * Each plant then takes its own turn, height, width, tint and lean from streams
+ * of their own, read at its point, so stating them moves no place, species or
+ * order. A wide or leaning stem keeps off by its widest reach on the ground. The
+ * idea of turning, sizing, tinting and leaning each tree of a wood is that of
+ * `populate` in ProcThreeTree `68fe2ed` (`src/forest/plan.js`); its hand-tuned
+ * ranges are not taken, so every range is the author's.
  *
  * @param scope The terrain's entry.
  * @param planting The planting.
@@ -69,6 +80,15 @@ export function plantTerrain(
   );
   const choice: IAutoMovieRandom = random.stream("species");
   const order: IAutoMovieRandom = random.stream("order");
+  // Streams of their own, so that stating a variation moves no place.
+  const streams = {
+    turn: random.stream("turn"),
+    height: random.stream("height"),
+    width: random.stream("width"),
+    tint: random.stream("tint"),
+    lean: random.stream("lean"),
+    heading: random.stream("heading"),
+  } as const;
   const total: number = species.reduce(
     (sum: number, { source: { weight } }: ITerrainSpecies): number =>
       sum + (weight ?? 1),
@@ -90,14 +110,15 @@ export function plantTerrain(
       y: origin.z + local.y,
     };
     const kind: ITerrainSpecies = choose(choice.float(at));
-    const { stem } = kind.source;
+    const form: IForm = shape(kind, at);
+    const stem: number = form.stem;
     return contains(planting, local) &&
       place.x - stem >= x &&
       place.x + stem <= x + width &&
       place.y - stem >= z &&
       place.y + stem <= z + depth &&
       clear(place, stem)
-      ? [{ at, key: order.uint32(at), local, place, kind }]
+      ? [{ at, key: order.uint32(at), local, place, kind, form }]
       : [];
   });
   if (plants.length === 0)
@@ -148,20 +169,18 @@ export function plantTerrain(
     layout: {
       kind: "explicit",
       transforms: standing.map(
-        ({ at, local, place, kind }): IAutoMovieExplicitInstanceTransform => {
-          const size: number = kind.source.scale ?? 1;
-          return {
-            id: `${at}`,
-            translation: {
-              x: local.x,
-              y: ground.ground.at(place.x, place.y).value,
-              z: local.y,
-            },
-            rotation: { x: 0, y: 0, z: 0, w: 1 },
-            scale: { x: size, y: size, z: size },
-            prototype: kind.source.id,
-          };
-        },
+        ({ at, local, place, kind, form }): IAutoMovieExplicitInstanceTransform => ({
+          id: `${at}`,
+          translation: {
+            x: local.x,
+            y: ground.ground.at(place.x, place.y).value,
+            z: local.y,
+          },
+          rotation: form.rotation,
+          scale: form.scale,
+          prototype: kind.source.id,
+          ...(form.tint === null ? {} : { palette: form.tint }),
+        }),
       ),
     },
     anchor: { x: origin.x, y: 0, z: origin.z },
@@ -182,6 +201,66 @@ export function plantTerrain(
       }),
     ),
   };
+
+  /**
+   * A plant's own turn, size, tint and lean, each from a stream of its own read
+   * at the plant's point, so that none moves a place, a species or the order.
+   */
+  function shape(kind: ITerrainSpecies, at: number): IForm {
+    const {
+      scale: size = 1,
+      turn = true,
+      height,
+      width,
+      tints,
+      stem,
+    } = kind.source;
+    const tall: number = draw(streams.height, height);
+    const wide: number = draw(streams.width, width);
+    const yaw: IAutoMovieQuaternion = axisAngle(
+      UP,
+      turn ? 360 * streams.turn.float(at) : 0,
+    );
+    const { lean } = planting.source;
+    const tilt: number =
+      lean === undefined ? 0 : lean.most * streams.lean.float(at);
+    const heading: number =
+      lean === undefined
+        ? 0
+        : lean.toward +
+          (lean.spread ?? 0) * (2 * streams.heading.float(at) - 1);
+    const radians: number = (heading * Math.PI) / 180;
+    return {
+      rotation:
+        tilt === 0
+          ? yaw
+          : multiply(
+              // Tips +Y toward the heading about the level axis square to it.
+              axisAngle(
+                { x: Math.cos(radians), y: 0, z: -Math.sin(radians) },
+                tilt,
+              ),
+              yaw,
+            ),
+      scale: { x: size * wide, y: size * tall, z: size * wide },
+      tint:
+        tints === undefined
+          ? null
+          : tints[Math.floor(tints.length * streams.tint.float(at))]!,
+      // A leaning stem meets the ground in an ellipse whose long half is its
+      // radius over the cosine of the lean.
+      stem: (stem * wide) / Math.cos((tilt * Math.PI) / 180),
+    };
+
+    function draw(
+      stream: IAutoMovieRandom,
+      range: IAutoMovieEnvironmentSpecies.IRange | undefined,
+    ): number {
+      return range === undefined
+        ? 1
+        : range.least + (range.most - range.least) * stream.float(at);
+    }
+  }
 
   /** The species at a share of the summed weights. */
   function choose(share: number): ITerrainSpecies {
@@ -210,7 +289,28 @@ interface IPlant {
 
   /** Its species. */
   readonly kind: ITerrainSpecies;
+
+  /** Its own turn, size, tint and lean. */
+  readonly form: IForm;
 }
+
+/** How one plant stands apart from the others of its species. */
+interface IForm {
+  /** Its turn and lean about its stem's foot. */
+  readonly rotation: IAutoMovieQuaternion;
+
+  /** Its size on each of the model's axes. */
+  readonly scale: IAutoMovieVector3;
+
+  /** Its tint, or `null` for the model's own colours. */
+  readonly tint: string | null;
+
+  /** The radius its stem keeps off what the planting avoids, metres. */
+  readonly stem: number;
+}
+
+/** The vertical. */
+const UP: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };
 
 /** A box over the terrain's plan. */
 interface IBox {

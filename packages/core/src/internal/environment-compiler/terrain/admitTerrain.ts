@@ -267,6 +267,35 @@ export function admitTerrain(
         number(`${at}.weight`, one.weight ?? 1, { ...SIZE, unit: "" });
         number(`${at}.scale`, one.scale ?? 1, { ...SIZE, unit: "" });
         number(`${at}.stem`, one.stem, LENGTH);
+        for (const key of ["height", "width"] as const) {
+          const range: IAutoMovieEnvironmentSpecies.IRange | undefined =
+            one[key];
+          if (range === undefined) continue;
+          if (number(`${at}.${key}.least`, range.least, SHARE))
+            number(`${at}.${key}.most`, range.most, {
+              minimum: range.least,
+              maximum: null,
+              unit: "",
+            });
+        }
+        if (one.tints !== undefined && one.tints.length === 0)
+          report({
+            kind: "parameter",
+            axis: `${at}.tints`,
+            value: one.tints,
+            reason: "it states no tint to draw",
+            fix: "state at least one tint or leave tints out",
+          });
+        one.tints?.forEach((tint: string, i: number): void => {
+          if (!/^#[0-9a-fA-F]{6}$/.test(tint))
+            report({
+              kind: "parameter",
+              axis: `${at}.tints.${i}`,
+              value: tint,
+              reason: `"${tint}" is no #RRGGBB colour`,
+              fix: "state the tint as # and six hexadecimal digits",
+            });
+        });
         const model: IEnvironmentModel | null = context.model(
           one.model,
           `${at}.model`,
@@ -275,6 +304,21 @@ export function admitTerrain(
         return model === null ? [] : [{ source: one, model: model.model }];
       },
     );
+    if (source.lean !== undefined) {
+      const { toward, most, spread = 0 } = source.lean;
+      number(`${path}.lean.toward`, toward, { ...PLACE, unit: "deg" });
+      number(`${path}.lean.most`, most, {
+        minimum: 0,
+        maximum: 90,
+        unit: "deg",
+        open: "maximum",
+      });
+      number(`${path}.lean.spread`, spread, {
+        minimum: 0,
+        maximum: 180,
+        unit: "deg",
+      });
+    }
     if (source.area.type !== "disk")
       return { source, species, area: area(`${path}.area`, source.area) };
     number(`${path}.area.center.x`, source.area.center.x, PLACE);
@@ -294,6 +338,9 @@ const LENGTH: Range = { minimum: 0, maximum: null, unit: "m" };
 
 /** A climb for each metre, above zero. */
 const RATE: Range = { minimum: 0, maximum: null, unit: "", open: "minimum" };
+
+/** A share above zero. */
+const SHARE: Range = { minimum: 0, maximum: null, unit: "", open: "minimum" };
 
 /** Any finite number. */
 const PLACE: Range = { minimum: null, maximum: null, unit: "m" };

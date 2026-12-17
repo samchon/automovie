@@ -3,7 +3,8 @@ import type { IAutoMovieEnvironmentOutline } from "./IAutoMovieEnvironmentOutlin
 import type { IAutoMovieEnvironmentSpecies } from "./IAutoMovieEnvironmentSpecies";
 
 /**
- * Plants scattered over an area, each upright on the finished ground.
+ * Plants scattered over an area, each standing on the finished ground, upright
+ * unless the planting leans.
  *
  * The places are random points that keep `spacing`, by the Poisson disk sampling
  * of Bridson 2007, "Fast Poisson Disk Sampling in Arbitrary Dimensions". A plant
@@ -43,4 +44,41 @@ export interface IAutoMovieEnvironmentPlanting {
    * @minItems 1
    */
   species: readonly IAutoMovieEnvironmentSpecies[];
+
+  /**
+   * A lean its plants share, as a wood leans before the prevailing wind;
+   * upright when absent.
+   */
+  lean?: IAutoMovieEnvironmentPlanting.ILean;
+}
+
+export namespace IAutoMovieEnvironmentPlanting {
+  /**
+   * Each plant leans about its stem's foot by its own angle up to `most`, toward
+   * the shared heading turned by its own share of `spread`.
+   */
+  export interface ILean {
+    /**
+     * The shared heading, degrees about the vertical from the terrain's `+Z`
+     * toward its `+X`.
+     */
+    toward: number;
+
+    /**
+     * The greatest lean from the vertical, degrees.
+     *
+     * @minimum 0
+     * @exclusiveMaximum 90
+     */
+    most: number;
+
+    /**
+     * The most that a plant's heading turns from `toward` either way, degrees; 0
+     * when absent.
+     *
+     * @minimum 0
+     * @maximum 180
+     */
+    spread?: number;
+  }
 }

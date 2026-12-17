@@ -7,6 +7,8 @@ import type {
   IAutoMovieEnvironmentEntry,
   IAutoMovieEnvironmentGrade,
   IAutoMovieEnvironmentMass,
+  IAutoMovieEnvironmentPlanting,
+  IAutoMovieEnvironmentSpecies,
   IAutoMovieEnvironmentTerrain,
   IAutoMovieError,
   IAutoMovieExplicitInstanceTransform,
@@ -15,6 +17,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieCoreSpace } from "../../../space/AutoMovieCoreSpace";
+import { rotateVector } from "../../rotation/quaternion/rotateVector";
 import { compileEnvironment } from "../compileEnvironment";
 import { createEnvironmentMemory } from "../createEnvironmentMemory";
 
@@ -335,6 +338,152 @@ describe("draftEnvironmentTerrain", (): void => {
     });
   });
 
+  it("turns, sizes, tints and leans each plant without moving one", (): void => {
+    const woods = (
+      vary: Partial<IAutoMovieEnvironmentPlanting>,
+      species: Partial<IAutoMovieEnvironmentSpecies> = {},
+      seed?: number,
+    ): readonly IAutoMovieExplicitInstanceTransform[] => {
+      const place = compile(
+        [
+          {
+            id: "land",
+            content: terrain({
+              pads: [
+                {
+                  id: "yard",
+                  area: { type: "outline", outline: box(15, 10, 10, 10) },
+                  height: { type: "local", height: 0 },
+                  grade: GRADE,
+                },
+              ],
+              plantings: [
+                {
+                  id: "woods",
+                  area: { type: "disk", center: { x: 20, z: 15 }, radius: 14 },
+                  spacing: 1.5,
+                  species: [
+                    { id: "oak", model: MODEL, weight: 3, stem: 0.5, ...species },
+                    { id: "fir", model: MODEL, stem: 0.2, ...species },
+                  ],
+                  ...vary,
+                },
+              ],
+            }),
+          },
+        ],
+        seed,
+      );
+      const [set] = place.runtime.world.instanceSets;
+      assert.ok(set!.layout.kind === "explicit");
+      return set!.layout.transforms;
+    };
+    const where = (one: IAutoMovieExplicitInstanceTransform) => ({
+      id: one.id,
+      translation: one.translation,
+      prototype: one.prototype,
+    });
+
+    // Turning is on by default and moves nothing; off, each stands as before.
+    const turned = woods({});
+    const still = woods({}, { turn: false });
+    assert.deepEqual(turned.map(where), still.map(where));
+    for (const { rotation, scale, palette } of still) {
+      assert.deepEqual(rotation, { x: 0, y: 0, z: 0, w: 1 });
+      assert.deepEqual(scale, { x: 1, y: 1, z: 1 });
+      assert.equal(palette, undefined);
+    }
+    const quadrants: Set<number> = new Set(
+      turned.map(({ rotation }): number => {
+        assert.ok(nclose(rotation.x, 0) && nclose(rotation.z, 0));
+        const yaw: number = 2 * Math.atan2(rotation.y, rotation.w);
+        return Math.floor((yaw + 4 * Math.PI) / (Math.PI / 2)) % 4;
+      }),
+    );
+    assert.equal(turned.length > 40, true);
+    assert.equal(quadrants.size, 4);
+
+    // Sizes, tints and a shared lean stay in their ranges; a narrower stem
+    // keeps every place that stood, at its own point.
+    const lean = { toward: 90, most: 6, spread: 20 };
+    const tints = ["#f4f8f0", "#ffffff", "#eef2e6"];
+    const varied = woods(
+      { lean },
+      {
+        height: { least: 0.8, most: 1.2 },
+        width: { least: 0.7, most: 0.9 },
+        tints,
+      },
+    );
+    const before = new Map(still.map((one) => [one.id, where(one)]));
+    for (const one of still)
+      assert.ok(varied.some(({ id }): boolean => id === one.id));
+    for (const one of varied) {
+      const known = before.get(one.id);
+      if (known !== undefined) assert.deepEqual(where(one), known);
+      const { scale, rotation, palette, translation: { x, z } } = one;
+      assert.ok(scale.y >= 0.8 && scale.y <= 1.2);
+      assert.ok(scale.x >= 0.7 && scale.x <= 0.9);
+      assert.equal(scale.x, scale.z);
+      assert.ok(tints.includes(palette!));
+      const up: IAutoMovieVector3 = rotateVector(rotation, { x: 0, y: 1, z: 0 });
+      const tilt: number = (Math.acos(Math.min(1, up.y)) * 180) / Math.PI;
+      assert.ok(tilt <= lean.most + 1e-9);
+      if (tilt > 1e-6) {
+        const heading: number = (Math.atan2(up.x, up.z) * 180) / Math.PI;
+        assert.ok(Math.abs(heading - lean.toward) <= lean.spread + 1e-9);
+      }
+      // The stem's widest reach on the ground keeps off the yard.
+      const stem: number =
+        ((one.prototype === "oak" ? 0.5 : 0.2) * scale.x) /
+        Math.cos((tilt * Math.PI) / 180);
+      assert.ok(
+        Math.hypot(Math.max(15 - x, 0, x - 25), Math.max(10 - z, 0, z - 20)) >
+          stem - 1e-9,
+      );
+    }
+    assert.deepEqual(
+      woods({ lean }, { height: { least: 0.8, most: 1.2 }, tints }),
+      woods({ lean }, { height: { least: 0.8, most: 1.2 }, tints }),
+    );
+    assert.notDeepEqual(
+      woods({ lean }, { tints }).map(({ rotation }) => rotation),
+      woods({ lean }, { tints }, 7).map(({ rotation }) => rotation),
+    );
+
+    assert.deepEqual(
+      refuse([
+        {
+          id: "land",
+          content: terrain({
+            plantings: [
+              {
+                id: "woods",
+                area: { type: "disk", center: { x: 20, z: 15 }, radius: 14 },
+                spacing: 1.5,
+                lean: { toward: 0, most: 90 },
+                species: [
+                  {
+                    id: "oak",
+                    model: MODEL,
+                    stem: 0.5,
+                    height: { least: 1.2, most: 0.8 },
+                    tints: ["white"],
+                  },
+                ],
+              },
+            ],
+          }),
+        },
+      ]).map(({ path }): string => path),
+      [
+        "entries.land.content.plantings.woods.species.oak.height.most",
+        "entries.land.content.plantings.woods.species.oak.tints.0",
+        "entries.land.content.plantings.woods.lean.most",
+      ],
+    );
+  });
+
   it("refuses areas that leave no ground around them", (): void => {
     const errors = refuse([
       {
@@ -435,9 +584,10 @@ function meshOf(
 
 function compile(
   entries: IAutoMovieEnvironmentEntry[],
+  seed?: number,
 ): IAutoMovieCompiledEnvironment {
   const result = compileEnvironment(
-    { id: "yard", entries },
+    { id: "yard", entries, ...(seed === undefined ? {} : { seed }) },
     createEnvironmentMemory(),
   );
   if (!result.success)

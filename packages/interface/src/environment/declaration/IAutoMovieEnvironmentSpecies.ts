@@ -1,6 +1,12 @@
 import type { IAutoMovieEnvironmentModelSource } from "./IAutoMovieEnvironmentModelSource";
 
-/** One kind of plant in a planting. All its plants share one model. */
+/**
+ * One kind of plant in a planting. All its plants share one model, and each
+ * stands apart from its neighbours by its own turn, size, tint and lean.
+ *
+ * A young plant or another form of the same plant is a species of its own with
+ * its own model, so its weight gives its share.
+ */
 export interface IAutoMovieEnvironmentSpecies {
   /** Id, unique in its planting. */
   id: string;
@@ -24,9 +30,56 @@ export interface IAutoMovieEnvironmentSpecies {
   stem: number;
 
   /**
-   * Size over the model's; 1 when absent.
+   * Size over the model's; 1 when absent. It multiplies `height` and `width`.
    *
    * @exclusiveMinimum 0
    */
   scale?: number;
+
+  /**
+   * Turns each plant about the vertical by its own angle from the whole circle,
+   * so that neighbours show different sides; `false` stands each as its model
+   * stands. True when absent.
+   */
+  turn?: boolean;
+
+  /**
+   * Each plant's height over the model's, drawn evenly between the two; 1 when
+   * absent.
+   */
+  height?: IAutoMovieEnvironmentSpecies.IRange;
+
+  /**
+   * Each plant's size across both level axes over the model's, drawn evenly
+   * between the two and apart from its height; 1 when absent. Its stem widens
+   * with it.
+   */
+  width?: IAutoMovieEnvironmentSpecies.IRange;
+
+  /**
+   * Colours that multiply the model's, `#RRGGBB`, one drawn for each plant; the
+   * model's own when absent. Near white keeps the model's colours near its own.
+   *
+   * @minItems 1
+   */
+  tints?: readonly string[];
+}
+
+export namespace IAutoMovieEnvironmentSpecies {
+  /** A share drawn evenly between two bounds. */
+  export interface IRange {
+    /**
+     * The least.
+     *
+     * @exclusiveMinimum 0
+     */
+    least: number;
+
+    /**
+     * The most, no less than `least`.
+     *
+     * @exclusiveMinimum 0
+     */
+    most: number;
+  }
 }
