@@ -233,8 +233,9 @@ test("a supplied cylinder point reader reports every grid probe even at matching
     ...refuseGeometry("surface", "grid reading").errors[0]!, severity: "warning",
   };
   // The cylinder is straight. No axial bisection can add a station. The 48
-  // phases coincide with the ring probes, including all 16 selected phases.
-  const expected: number = 16 * loft.chain.layers.length;
+  // requested phases all coincide with the ring probes.
+  const phases: number = 48;
+  const expected: number = phases * loft.chain.layers.length;
   for (const surface of [{ ...loft.surface }, loft.surface]) {
     let gets: number = 0;
     const read: typeof point = (u, v) => ({
@@ -245,14 +246,14 @@ test("a supplied cylinder point reader reports every grid probe even at matching
     });
     const result: ReturnType<typeof realizeConstruction> = realizeConstruction(construction, {
       chord: 0.001, sources: new Map([["chart", part]]),
-      grid: new Map([["column", { stationChord: 0.001, phases: 48 }]]),
+      grid: new Map([["column", { stationChord: 0.001, phases }]]),
       lofts: new Map([[part, { ...loft, surface }]]),
     });
     assert.equal(gets, expected);
     assert.equal(result.diagnostics.length, expected);
     for (const [index, diagnostic] of result.diagnostics.entries()) {
-      const station: number = loft.chain.layers[Math.floor(index / 16)]!.y;
-      const phase: number = 2 * Math.PI * (3 * (index % 16)) / 48;
+      const station: number = loft.chain.layers[Math.floor(index / phases)]!.y;
+      const phase: number = 2 * Math.PI * (index % phases) / phases;
       assert.equal(diagnostic.detail, warning.reason);
       // Zero tolerance including signed zero. This chart is copied, not resampled.
       const chart: unknown = diagnostic.findings?.[0]?.value;

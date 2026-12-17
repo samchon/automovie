@@ -29,6 +29,9 @@ const F1_TOES: readonly string[] = [
  * operator run at full precision; this preset decouples display tessellation
  * and right-sizes operator band counts to land near ~55k–65k total skinned
  * vertices (hard ceiling <= 100k) while preserving PR #5098 invariants:
+ * - Chord limits take priority over draw spacing near caps and narrow folds.
+ *   Keep a maximum step for flat walls. A minimum step can suppress rows
+ *   needed to resolve a curved surface within its chord budget.
  * - `noseColumns` stays at `192` so nostril-cut crossings meet
  *   `AutoMovieSolidClip.CROSSING` (0.01 mm).
  * - `eyelidPort` uses `96 x 12` (~0.68 mm circumferential, ~0.2 mm shelf row
@@ -97,7 +100,6 @@ export const HUMAN_F1_MASTER_LOD: IHumanMasterLodProfile = {
     {
       trunk: {
         stationChord: 0.004,
-        minStationStep: 0.008,
         maxStationStep: 0.024,
         phases: 96,
         phaseWindows: [
@@ -109,7 +111,6 @@ export const HUMAN_F1_MASTER_LOD: IHumanMasterLodProfile = {
             start: 0.69,
             end: 0.835,
             stationChord: 0.0006,
-            minStationStep: 0.002,
             maxStationStep: 0.006,
           },
           {
@@ -117,7 +118,6 @@ export const HUMAN_F1_MASTER_LOD: IHumanMasterLodProfile = {
             start: 0.722,
             end: 0.758,
             stationChord: 0.00025,
-            minStationStep: 0.001,
             maxStationStep: 0.003,
           },
           {
@@ -125,74 +125,62 @@ export const HUMAN_F1_MASTER_LOD: IHumanMasterLodProfile = {
             start: 0.784,
             end: 0.83,
             stationChord: 0.00025,
-            minStationStep: 0.0012,
             maxStationStep: 0.0035,
           },
         ],
       },
       arm: {
         stationChord: 0.0025,
-        minStationStep: 0.008,
         maxStationStep: 0.022,
         phases: 28,
       },
       hand: {
         stationChord: 0.0015,
-        minStationStep: 0.004,
         maxStationStep: 0.012,
         phases: 28,
       },
       leg: {
         stationChord: 0.003,
-        minStationStep: 0.01,
         maxStationStep: 0.026,
         phases: 32,
       },
       finger: {
         stationChord: 0.0006,
-        minStationStep: 0.003,
         maxStationStep: 0.008,
         phases: 20,
       },
       toe: {
         stationChord: 0.0006,
-        minStationStep: 0.003,
         maxStationStep: 0.008,
         phases: 16,
       },
       ear: {
         stationChord: 0.0008,
-        minStationStep: 0.0015,
         maxStationStep: 0.005,
         phases: 40,
       },
       breast: {
         stationChord: 0.0015,
-        minStationStep: 0.002,
         maxStationStep: 0.008,
         phases: 32,
       },
       nose: {
         stationChord: 0.0006,
-        minStationStep: 0.001,
         maxStationStep: 0.0035,
         phases: 32,
       },
       nostril: {
         stationChord: 0.0005,
-        minStationStep: 0.0008,
         maxStationStep: 0.0025,
         phases: 24,
       },
       mouthSac: {
         stationChord: 0.0006,
-        minStationStep: 0.0015,
         maxStationStep: 0.005,
         phases: 48,
       },
       eyePocket: {
         stationChord: 0.0006,
-        minStationStep: 0.0015,
         maxStationStep: 0.005,
         phases: 32,
       },
@@ -206,7 +194,6 @@ export const HUMAN_F1_MASTER_LOD: IHumanMasterLodProfile = {
       "eye.globe",
       {
         stationChord: 0.0002,
-        minStationStep: 0.0012,
         maxStationStep: 0.003,
         phases: 48,
       },
@@ -218,19 +205,16 @@ export const HUMAN_F1_MASTER_LOD: IHumanMasterLodProfile = {
     collarRows: 4,
     crownGrid: {
       stationChord: 0.0002,
-      minStationStep: 0.001,
       maxStationStep: 0.003,
       phases: 24,
     },
     gumGrid: {
       stationChord: 0.0003,
-      minStationStep: 0.0015,
       maxStationStep: 0.005,
       phases: 32,
     },
     tongueGrid: {
       stationChord: 0.0003,
-      minStationStep: 0.0015,
       maxStationStep: 0.004,
       phases: 40,
     },
