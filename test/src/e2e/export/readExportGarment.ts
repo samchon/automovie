@@ -1,9 +1,11 @@
 import * as THREE from "three";
-import { type GLTF, GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
+import type { GLTF } from "three/examples/jsm/loaders/GLTFLoader.js";
+
+import { readExportDelivery } from "./readExportDelivery";
 
 /** Inspect both chart copies of the shared particle after independent loading. */
-export async function readExportGarment(uri: string): Promise<number[]> {
-  const asset: GLTF = await new GLTFLoader().loadAsync(uri);
+export async function readExportGarment(uri: string, rewrite: boolean): Promise<number[]> {
+  const asset: GLTF = await readExportDelivery(uri, rewrite);
   const meshes: THREE.Mesh[] = [];
   asset.scene.traverse((node: THREE.Object3D): void => {
     if (node instanceof THREE.Mesh) meshes.push(node);

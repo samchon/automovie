@@ -1,9 +1,11 @@
 import * as THREE from "three";
-import { type GLTF, GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
+import type { GLTF } from "three/examples/jsm/loaders/GLTFLoader.js";
+
+import { readExportDelivery } from "./readExportDelivery";
 
 /** Read the imported default and seek the edited vertex through a single action. */
-export async function readExportExpression(uri: string, times: number[]): Promise<number[][]> {
-  const gltf: GLTF = await new GLTFLoader().loadAsync(uri);
+export async function readExportExpression(uri: string, times: number[], rewrite: boolean): Promise<number[][]> {
+  const gltf: GLTF = await readExportDelivery(uri, rewrite);
   const mesh: THREE.Object3D | undefined = gltf.scene.getObjectByProperty("isSkinnedMesh", true);
   if (!(mesh instanceof THREE.SkinnedMesh) || gltf.animations.length !== 1)
     throw new Error("Expected one editable animated rig.");

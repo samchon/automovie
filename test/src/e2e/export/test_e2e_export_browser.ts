@@ -84,12 +84,17 @@ export async function test_e2e_export_browser(): Promise<void> {
       files = damageExportFiles(card, "tangent");
       await assert.rejects(page.evaluate(`Reader.readExportCard("moved/scene.${format}")`), /lost its signed V axis/u);
       files = await compareExportHosts(page, format, "garment", garment);
-      assert.deepEqual(await page.evaluate(`Reader.readExportGarment("moved/scene.${format}")`), [0.5, 0.75]);
+      for (const rewrite of [false, true])
+        assert.deepEqual(await page.evaluate(`Reader.readExportGarment("moved/scene.${format}", ${rewrite})`), [0.5, 0.75]);
       files = edited;
       const times: number[] = [0.75, 0.125, 0.5, 0, 0.75, 1];
       const poses: number[][] = await page.evaluate<number[][]>(
-        `Reader.readExportExpression("moved/scene.${format}", ${JSON.stringify(times)})`,
+        `Reader.readExportExpression("moved/scene.${format}", ${JSON.stringify(times)}, false)`,
       );
+      const rewritten: number[][] = await page.evaluate<number[][]>(
+        `Reader.readExportExpression("moved/scene.${format}", ${JSON.stringify(times)}, true)`,
+      );
+      assert.deepEqual(rewritten, poses);
       assert.deepEqual(poses[0], [1.375, 0, 0]);
       assert.deepEqual(poses[1], poses[5]);
       assert.equal(poses.length, times.length + 1);
