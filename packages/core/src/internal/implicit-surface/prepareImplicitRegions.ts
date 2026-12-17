@@ -4,6 +4,8 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieCoreImplicitSkinning } from "../../skinning/AutoMovieCoreImplicitSkinning";
+import { inverse } from "../rotation/quaternion/inverse";
+import { multiply } from "../rotation/quaternion/multiply";
 import type { IImplicitProjector } from "./IImplicitProjector";
 import type { IImplicitRegionIndex } from "./IImplicitRegionIndex";
 import type { IPreparedImplicitContact } from "./IPreparedImplicitContact";
@@ -314,7 +316,7 @@ export function prepareImplicitRegions(
         const posed: IAutoMovieResolvedBone = posedBones[carriers[r]!]!;
         const q: IAutoMovieQuaternion = multiply(
           posed.worldRotation,
-          conjugate(rest.worldRotation),
+          inverse(rest.worldRotation),
         );
         turns[r] = q;
         rotate(
@@ -781,21 +783,5 @@ export function prepareImplicitRegions(
     out[0] = px + qw * tx + (qy * tz - qz * ty);
     out[1] = py + qw * ty + (qz * tx - qx * tz);
     out[2] = pz + qw * tz + (qx * ty - qy * tx);
-  }
-
-  function conjugate(q: IAutoMovieQuaternion): IAutoMovieQuaternion {
-    return { x: -q.x, y: -q.y, z: -q.z, w: q.w };
-  }
-
-  function multiply(
-    a: IAutoMovieQuaternion,
-    b: IAutoMovieQuaternion,
-  ): IAutoMovieQuaternion {
-    return {
-      x: a.w * b.x + a.x * b.w + a.y * b.z - a.z * b.y,
-      y: a.w * b.y - a.x * b.z + a.y * b.w + a.z * b.x,
-      z: a.w * b.z + a.x * b.y - a.y * b.x + a.z * b.w,
-      w: a.w * b.w - a.x * b.x - a.y * b.y - a.z * b.z,
-    };
   }
 }

@@ -6,10 +6,10 @@ import type {
 
 import type { AutoMovieCoreXpbdBody } from "../../physics/solver/AutoMovieCoreXpbdBody";
 import type { AutoMovieCoreXpbdJoint } from "../../physics/solver/AutoMovieCoreXpbdJoint";
-import { rotationVectorExp } from "../physical-rotation-vector/rotationVectorExp";
 import { inverse as inverseQuaternion } from "../rotation/quaternion/inverse";
 import { multiply as multiplyQuaternion } from "../rotation/quaternion/multiply";
 import { normalize as normalizeQuaternion } from "../rotation/quaternion/normalize";
+import { rotationVectorExp } from "../rotation/rotationVectorExp";
 import { add as addVector3 } from "../vectors/vector3/add";
 import { addScaled as addScaledVector3 } from "../vectors/vector3/addScaled";
 import { subtract as subtractVector3 } from "../vectors/vector3/subtract";

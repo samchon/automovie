@@ -8,6 +8,7 @@ import { AutoMovieCoreRigidTransform } from "../../../math/algebra/AutoMovieCore
 import { AutoMovieCoreVector3 } from "../../../math/algebra/AutoMovieCoreVector3";
 import type { AutoMovieCoreMotionClip } from "../../../motion/schedule/AutoMovieCoreMotionClip";
 import { AutoMovieCoreSequence } from "../../../resolve/AutoMovieCoreSequence";
+import { yaw } from "../../motion-frame/spatial-frame/yaw";
 import type { IKernelRefusal } from "../../motion-validation/IKernelRefusal";
 import type { ITransformKeys } from "./ITransformKeys";
 import { appendEntityFrame } from "./appendEntityFrame";
@@ -96,15 +97,7 @@ export function extractRoot(
             2 * (q.y * q.w - q.x * q.z),
             1 - 2 * (q.y * q.y + q.z * q.z),
           );
-    return {
-      position,
-      rotation: {
-        x: 0,
-        y: Math.sin(heading / 2),
-        z: 0,
-        w: Math.cos(heading / 2),
-      },
-    };
+    return { position, rotation: yaw(heading) };
   });
   const residual = frames.map((frame, i) =>
     prepareRelativeTransform(roots[i]!)(frame),

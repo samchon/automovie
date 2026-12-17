@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type { IAutoMovieQuaternion } from "@automovie/interface";
 
+import { rotationVectorExp } from "./rotationVectorExp";
 import { rotationVectorLog } from "./rotationVectorLog";
 
 function close(actual: number, expected: number, tolerance: number = 1e-12): void {
@@ -32,6 +33,17 @@ describe("rotationVectorLog", () => {
     const half: number = (3 * Math.PI) / 4;
     const v = rotationVectorLog({ x: 0, y: Math.sin(half), z: 0, w: Math.cos(half) });
     close(v.y, -Math.PI / 2);
+  });
+
+  test("is inverted by the exponential on the short arc", () => {
+    for (const q of [
+      { x: 0.48, y: -0.6, z: 0, w: 0.64 },
+      { x: 0.5, y: 0.5, z: 0.5, w: 0.5 },
+    ]) {
+      const back: IAutoMovieQuaternion = rotationVectorExp(rotationVectorLog(q));
+      for (const axis of ["x", "y", "z", "w"] as const)
+        close(back[axis], q[axis], 1e-15);
+    }
   });
 
   test("uses the first-order limit 2·xyz at the identity", () => {

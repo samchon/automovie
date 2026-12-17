@@ -11,6 +11,7 @@ import { prepareProjectPhysicalJointRotation } from "../physical-joint-targets/p
 import { inverse as inverseQuaternion } from "../rotation/quaternion/inverse";
 import { multiply as multiplyQuaternion } from "../rotation/quaternion/multiply";
 import { rotateVector as rotateVectorQuaternion } from "../rotation/quaternion/rotateVector";
+import { readQuaternionAngle } from "../rotation/readQuaternionAngle";
 import { add as addVector3 } from "../vectors/vector3/add";
 import { length as lengthVector3 } from "../vectors/vector3/length";
 import { subtract as subtractVector3 } from "../vectors/vector3/subtract";
@@ -109,12 +110,9 @@ export function prepareProjectPhysicalTargets(
           subtractVector3(position, originalChild.position),
         ),
       );
-      const delta: IAutoMovieRigidTransform["rotation"] =
-        multiplyQuaternion(inverseQuaternion(originalChild.rotation), rotation);
       maximumRotation = Math.max(
         maximumRotation,
-        2 *
-          Math.atan2(Math.hypot(delta.x, delta.y, delta.z), Math.abs(delta.w)),
+        readQuaternionAngle(originalChild.rotation, rotation),
       );
     }
     const value: IAutoMovieProjectPhysicalTargets.IResult = {

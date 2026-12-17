@@ -89,9 +89,10 @@ function prepareCubic(
         velocityB,
         h,
       );
+      const weights: [number, number, number, number] = [0, 0, 0, 0];
       return (u) => {
         // The Hermite basis's derivative, per second.
-        const [h00, h10, , h11] = cubicHermiteBasis(u, 1);
+        const [h00, h10, , h11] = cubicHermiteBasis(u, 1, weights);
         return [
           position(u),
           (h00 * travel) / h + h10 * velocityA + h11 * velocityB,

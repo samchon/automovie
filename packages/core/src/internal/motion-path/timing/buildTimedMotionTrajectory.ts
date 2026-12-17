@@ -292,15 +292,16 @@ export function buildTimedMotionTrajectory(
         mix(12, 6, -12, 6),
         1 / (h * h * h),
       );
+      const weights: [number, number, number, number] = [0, 0, 0, 0];
       return (u: number): IMotionTrajectoryTimedEvaluation => {
         return {
-          point: mix(...cubicHermiteBasis(u, 0)),
+          point: mix(...cubicHermiteBasis(u, 0, weights)),
           velocity: AutoMovieCoreVector3.scale(
-            mix(...cubicHermiteBasis(u, 1)),
+            mix(...cubicHermiteBasis(u, 1, weights)),
             first,
           ),
           acceleration: AutoMovieCoreVector3.scale(
-            mix(...cubicHermiteBasis(u, 2)),
+            mix(...cubicHermiteBasis(u, 2, weights)),
             second,
           ),
           jerk,

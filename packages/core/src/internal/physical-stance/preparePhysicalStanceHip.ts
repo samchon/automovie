@@ -6,8 +6,8 @@ import type {
 
 import type { AutoMovieCorePhysicalStanceHip } from "../../physics/dynamics/AutoMovieCorePhysicalStanceHip";
 import type { AutoMovieCoreXpbdBody } from "../../physics/solver/AutoMovieCoreXpbdBody";
-import { rotationVectorLog } from "../physical-rotation-vector/rotationVectorLog";
 import { inverse, multiply, rotateVector } from "../rotation/quaternion";
+import { rotationVectorLog } from "../rotation/rotationVectorLog";
 import { add, dot, scale, subtract } from "../vectors/vector3";
 import type { IPhysicalStanceHipTrunkMoment } from "./IPhysicalStanceHipTrunkMoment";
 import type { IPhysicalStanceHipTrunkPart } from "./IPhysicalStanceHipTrunkPart";

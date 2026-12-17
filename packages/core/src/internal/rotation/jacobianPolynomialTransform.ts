@@ -8,7 +8,7 @@ export function jacobianPolynomialTransform(
   v: IAutoMovieVector3,
   p: number,
   q: number,
-): IAutoMovieVector3 | null {
+): IAutoMovieVector3 {
   const ax: number = r.y * v.z - r.z * v.y;
   const ay: number = r.z * v.x - r.x * v.z;
   const az: number = r.x * v.y - r.y * v.x;

@@ -4,11 +4,11 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieCoreXpbdJoint } from "../../physics/solver/AutoMovieCoreXpbdJoint";
-import { rotationVectorLog } from "../physical-rotation-vector/rotationVectorLog";
 import { inverse as inverseQuaternion } from "../rotation/quaternion/inverse";
 import { multiply as multiplyQuaternion } from "../rotation/quaternion/multiply";
 import { normalize as normalizeQuaternion } from "../rotation/quaternion/normalize";
 import { rotateVector as rotateVectorQuaternion } from "../rotation/quaternion/rotateVector";
+import { rotationVectorLog } from "../rotation/rotationVectorLog";
 import { add as addVector3 } from "../vectors/vector3/add";
 import { dot as dotVector3 } from "../vectors/vector3/dot";
 import { length as lengthVector3 } from "../vectors/vector3/length";

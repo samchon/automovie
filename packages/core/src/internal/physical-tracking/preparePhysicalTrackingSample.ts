@@ -6,9 +6,8 @@ import type {
 } from "@automovie/interface";
 
 import { preparePhysicalJointRelativeRotation } from "../physical-joint-targets/preparePhysicalJointRelativeRotation";
-import { inverse } from "../rotation/quaternion/inverse";
-import { multiply } from "../rotation/quaternion/multiply";
 import { prepareSlerp } from "../rotation/quaternion/prepareSlerp";
+import { readQuaternionAngle } from "../rotation/readQuaternionAngle";
 import type { IPhysicalTrackingForecast } from "./IPhysicalTrackingForecast";
 import type { IPhysicalTrackingSampleBody } from "./IPhysicalTrackingSampleBody";
 import type { IPhysicalTrackingSampleJoint } from "./IPhysicalTrackingSampleJoint";
@@ -94,13 +93,10 @@ export function preparePhysicalTrackingSample(
           ),
         );
       for (const [jointPlace, joint] of body.joints.entries()) {
-        const delta: IAutoMovieRigidTransform["rotation"] = multiply(
+        const error: number = readQuaternionAngle(
+          joint.relative(frame.bodies[body.id]!),
           joint.relative(goals),
-          inverse(joint.relative(frame.bodies[body.id]!)),
         );
-        const error: number =
-          2 *
-          Math.atan2(Math.hypot(delta.x, delta.y, delta.z), Math.abs(delta.w));
         const saturated: IAutoMoviePhysicalSimulationInput.IDiagnostic["saturated"] =
           forecast?.[bodyPlace]?.[jointPlace] ?? [];
         result.push({

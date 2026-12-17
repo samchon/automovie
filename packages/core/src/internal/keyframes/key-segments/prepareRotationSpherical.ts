@@ -17,10 +17,10 @@ import { inverse as inverseQuaternion } from "../../rotation/quaternion/inverse"
 import { multiply as multiplyQuaternion } from "../../rotation/quaternion/multiply";
 import { normalize as normalizeQuaternion } from "../../rotation/quaternion/normalize";
 import { prepareSlerp as prepareSlerpQuaternion } from "../../rotation/quaternion/prepareSlerp";
+import { rotationVectorExp } from "../../rotation/rotationVectorExp";
+import { rotationVectorLog } from "../../rotation/rotationVectorLog";
 import type { IRotationSpan } from "./IRotationSpan";
 import { affineMotionKeyFractions } from "./affineMotionKeyFractions";
-import { expQuaternion } from "./expQuaternion";
-import { logQuaternion } from "./logQuaternion";
 
 interface ISphericalWeightsCacheEntry {
   readonly behind: IMotionKeyFraction | undefined;
@@ -154,7 +154,7 @@ export function prepareRotationSpherical(
     for (const [i, control] of controls.entries()) {
       const weight: number = weights[i]!(u);
       if (weight === 0) continue;
-      const log: IAutoMovieVector3 = logQuaternion(
+      const log: IAutoMovieVector3 = rotationVectorLog(
         multiplyQuaternion(inverse, control),
       );
       x += weight * log.x;
@@ -162,7 +162,7 @@ export function prepareRotationSpherical(
       z += weight * log.z;
     }
     return normalizeQuaternion(
-      multiplyQuaternion(blend, expQuaternion({ x, y, z })),
+      multiplyQuaternion(blend, rotationVectorExp({ x, y, z })),
     );
   };
 }

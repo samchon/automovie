@@ -12,6 +12,7 @@ import { identity } from "../../rotation/quaternion/identity";
 import { inverse } from "../../rotation/quaternion/inverse";
 import { multiply } from "../../rotation/quaternion/multiply";
 import { normalize } from "../../rotation/quaternion/normalize";
+import { rotationVectorLog } from "../../rotation/rotationVectorLog";
 import { BONE_INDEX } from "../../skeleton-bones/BONE_INDEX";
 import { BONE_NAMES } from "../../skeleton-bones/BONE_NAMES";
 import { ZERO } from "../../vectors/vector3/ZERO";
@@ -24,7 +25,6 @@ import { posed } from "./posed";
 import { prepareDecay } from "./prepareDecay";
 import { prepareDecayedOffset } from "./prepareDecayedOffset";
 import { prepareHingedDecay } from "./prepareHingedDecay";
-import { samplePoseVelocityRotationVector } from "./samplePoseVelocityRotationVector";
 
 /**
  * Prepare the inertialized transition between two poses: the target motion
@@ -120,7 +120,7 @@ export function prepareInertializePose(
     const same: boolean = s[0] === e[0] && s[1] === e[1] && s[2] === e[2];
     const x: IAutoMovieVector3 = same
       ? ZERO
-      : samplePoseVelocityRotationVector(
+      : rotationVectorLog(
           multiply(codec.rotation(index, s), inverse(codec.rotation(index, e))),
         );
     const v: IAutoMovieVector3 = {
@@ -144,7 +144,7 @@ export function prepareInertializePose(
   );
   const rootOffset: (t: number) => IAutoMovieQuaternion | null =
     prepareDecayedOffset(
-      samplePoseVelocityRotationVector(
+      rotationVectorLog(
         multiply(
           source.pose.root?.rotation ?? identity(),
           inverse(

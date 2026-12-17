@@ -53,13 +53,13 @@ import {
   prepareSampleRoot as prepareSampleRootImplementation,
   prepareSmoothMinimum as prepareSmoothMinimumImplementation,
   prepareWindowSampleTimes as prepareWindowSampleTimesImplementation,
-  samplePoseVelocityRotationVector as samplePoseVelocityRotationVectorImplementation,
   samplePoseVelocityTolerance as samplePoseVelocityToleranceImplementation,
 } from "../../internal/keyframes/motionSampling";
 import { prepareQuietMotionNoise as prepareQuietMotionNoiseImplementation } from "../../internal/keyframes/prepareQuietMotionNoise";
 import {
   prepareSeededSmoothNoise as prepareSeededSmoothNoiseImplementation,
 } from "../../internal/keyframes/prepareSeededSmoothNoise";
+import { rotationVectorLog } from "../../internal/rotation/rotationVectorLog";
 
 /** Public operations for Auto Movie Engine Motion Sampling. */
 export namespace AutoMovieCoreMotionSampling {
@@ -331,7 +331,7 @@ export namespace AutoMovieCoreMotionSampling {
   export function samplePoseVelocityRotationVector(
     q: IAutoMovieQuaternion,
   ): IAutoMovieVector3 {
-    return samplePoseVelocityRotationVectorImplementation(q);
+    return rotationVectorLog(q);
   }
 
   /** One clip's caller-owned read position for {@link prepareSampleMotion}. */

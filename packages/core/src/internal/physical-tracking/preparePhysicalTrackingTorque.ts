@@ -7,6 +7,7 @@ import type {
 
 import { inverse } from "../rotation/quaternion/inverse";
 import { multiply } from "../rotation/quaternion/multiply";
+import { rotationVectorLog } from "../rotation/rotationVectorLog";
 
 /**
  * Prepare a joint's bounded implicit PD torque (Tan, Liu & Turk 2011, stable
@@ -31,18 +32,9 @@ export function preparePhysicalTrackingTorque(
   ): IAutoMoviePhysicalTracking.IResult => {
     if (dt <= 0 || strength < 0 || strength > 1)
       throw new Error("Invalid physical tracking timestep or strength");
-    const delta: IAutoMovieQuaternion = multiply(target, inverse(current));
-    const sign: number = delta.w < 0 ? -1 : 1;
-    const norm: number = Math.hypot(delta.x, delta.y, delta.z);
-    const scale: number =
-      norm < 1e-12
-        ? 2 * sign
-        : (2 * Math.atan2(norm, Math.abs(delta.w)) * sign) / norm;
-    const error: IAutoMovieVector3 = {
-      x: delta.x * scale,
-      y: delta.y * scale,
-      z: delta.z * scale,
-    };
+    const error: IAutoMovieVector3 = rotationVectorLog(
+      multiply(target, inverse(current)),
+    );
     const result: IAutoMoviePhysicalTracking.IResult = {
       torque: { x: 0, y: 0, z: 0 },
       error,

@@ -18,13 +18,13 @@ import { preparePhysicalGeometryMinimumY } from "../physical-geometry/preparePhy
 import { preparePhysicalGeometryShape } from "../physical-geometry/preparePhysicalGeometryShape";
 import { prepareProjectPhysicalJointRotation } from "../physical-joint-targets/prepareProjectPhysicalJointRotation";
 import { isPhysicalProfilePairExcluded } from "../physical-profile/isPhysicalProfilePairExcluded";
-import { rotationVectorLog } from "../physical-rotation-vector/rotationVectorLog";
 import { preparePhysicalSupportPoint } from "../physical-shape-reads/preparePhysicalSupportPoint";
 import { PHYSICAL_SIMULATION_ADMITTED } from "../physical-simulation/PHYSICAL_SIMULATION_ADMITTED";
 import { hasPhysicalHandoff } from "../physical-simulation/hasPhysicalHandoff";
 import { refusePhysicalSimulation } from "../physical-simulation/refusePhysicalSimulation";
 import { inverse as inverseQuaternion } from "../rotation/quaternion/inverse";
 import { multiply as multiplyQuaternion } from "../rotation/quaternion/multiply";
+import { rotationVectorLog } from "../rotation/rotationVectorLog";
 import { length as lengthVector3 } from "../vectors/vector3/length";
 import { subtract as subtractVector3 } from "../vectors/vector3/subtract";
 import type { IAssertPhysicalReturnPathReturnReceiver } from "./IAssertPhysicalReturnPathReturnReceiver";

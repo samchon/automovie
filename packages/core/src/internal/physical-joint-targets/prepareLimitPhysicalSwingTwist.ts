@@ -4,9 +4,9 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { rotationVectorExp } from "../physical-rotation-vector/rotationVectorExp";
-import { rotationVectorLog } from "../physical-rotation-vector/rotationVectorLog";
 import { inverse, multiply } from "../rotation/quaternion";
+import { rotationVectorExp } from "../rotation/rotationVectorExp";
+import { rotationVectorLog } from "../rotation/rotationVectorLog";
 import { add, cross, dot, scale } from "../vectors/vector3";
 
 /**

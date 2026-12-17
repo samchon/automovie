@@ -2,6 +2,7 @@ import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import { jacobianPolynomialTransform } from "./jacobianPolynomialTransform";
 import { rotationAxesParallel } from "./rotationAxesParallel";
+import { rotationJacobianCoefficient } from "./rotationJacobianCoefficient";
 
 /**
  * The SO(3) right Jacobian and its inverse for body rotation vectors.
@@ -23,17 +24,10 @@ export function applyRotationVectorJacobian(
     return { x: derivative.x, y: derivative.y, z: derivative.z };
   const half: number = theta / 2;
   const sinc: number = half === 0 ? 1 : Math.sin(half) / half;
-  const square: number = theta * theta;
-  let b: number = (1 - Math.sin(theta) / theta) / square;
-  if (theta <= Math.PI) {
-    b = 1 / 6;
-    let term: number = b;
-    for (let order: number = 4;; order += 2) {
-      term *= -square / (order * (order + 1));
-      const next: number = b + term;
-      if (next === b) break;
-      b = next;
-    }
-  }
-  return jacobianPolynomialTransform(r, derivative, -0.5 * sinc * sinc, b);
+  return jacobianPolynomialTransform(
+    r,
+    derivative,
+    -0.5 * sinc * sinc,
+    rotationJacobianCoefficient(theta),
+  );
 }

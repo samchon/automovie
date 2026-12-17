@@ -17,12 +17,12 @@ import type {
   AutoMovieCoreXpbdBody,
 } from "../../physics/solver/AutoMovieCoreXpbdBody";
 import { cubicHermiteBasis } from "../interpolation/interpolation/cubicHermiteBasis";
-import { rotationVectorDerivative } from "../physical-rotation-vector/rotationVectorDerivative";
-import { rotationVectorExp } from "../physical-rotation-vector/rotationVectorExp";
-import { rotationVectorLog } from "../physical-rotation-vector/rotationVectorLog";
-import { rotationVectorVelocity } from "../physical-rotation-vector/rotationVectorVelocity";
 import { hasPhysicalHandoff } from "../physical-simulation/hasPhysicalHandoff";
 import { inverse, multiply, rotateVector } from "../rotation/quaternion";
+import { rotationVectorDerivative } from "../rotation/rotationVectorDerivative";
+import { rotationVectorExp } from "../rotation/rotationVectorExp";
+import { rotationVectorLog } from "../rotation/rotationVectorLog";
+import { rotationVectorVelocity } from "../rotation/rotationVectorVelocity";
 import { add, cross, scale, subtract } from "../vectors/vector3";
 import type {
   IAdvancePhysicalOwnershipJoint,
