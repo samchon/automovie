@@ -56,6 +56,7 @@ import {
   srgbHexToLinearColor as srgbHexToLinearColorImplementation,
 } from "../../internal/color-transfer/srgbColor";
 import {
+  measureHullDistance2D as measureHullDistance2DImplementation,
   orient2d as orient2dImplementation,
   prepareConvexHull2D as prepareConvexHull2DImplementation,
   prepareNearestHullEdge as prepareNearestHullEdgeImplementation,
@@ -1076,6 +1077,21 @@ export namespace AutoMovieCoreMath {
     hull: readonly IAutoMovieVector3[],
   ): (point: IAutoMovieVector3) => number {
     return preparePointHullDistanceImplementation(hull);
+  }
+
+  /**
+   * Measure the least distance between two convex hulls on the XZ plane.
+   *
+   * @param a One hull, counter-clockwise as {@link prepareConvexHull2D} gives
+   *   it; one vertex is a point and two a segment.
+   * @param b The other hull.
+   * @returns Metres, `0` where the hulls meet, or `Infinity` for an empty hull.
+   */
+  export function hullDistance2D(
+    a: readonly IAutoMovieVector3[],
+    b: readonly IAutoMovieVector3[],
+  ): number {
+    return measureHullDistance2DImplementation(a, b);
   }
 
   /**
