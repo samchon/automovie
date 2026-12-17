@@ -3,7 +3,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanBend } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanBend";
+import { prepareElbowStrain } from "../motion-compiler/reach/elbow/prepareElbowStrain";
 import type { IPrepareHumanAdaptiveKnotsKnots } from "./IPrepareHumanAdaptiveKnotsKnots";
 import { prepareHumanAdaptiveKnots } from "./prepareHumanAdaptiveKnots";
 
@@ -24,8 +24,7 @@ export function prepareHumanElbowPath(
     t: number,
   ) => Omit<IAutoMovieMotionHumanBend.ISolve, "body" | "side" | "fallback">,
 ): (t: number) => IAutoMovieVector3 {
-  const solve: AutoMovieMotionHumanBend.PresetReader =
-    AutoMovieMotionHumanBend.prepareSolve(arm);
+  const solve = prepareElbowStrain(arm);
   const { trajectory }: IPrepareHumanAdaptiveKnotsKnots =
     prepareHumanAdaptiveKnots({
       start: 0,
@@ -34,7 +33,8 @@ export function prepareHumanElbowPath(
       tolerance: { kind: "absolute", absolute: 0.002 },
       maxKnots: 64,
       evaluate: (t: number): readonly number[] => {
-        const elbow: IAutoMovieVector3 = solve(request(t)).value;
+        const goal: ReturnType<typeof request> = request(t);
+        const elbow: IAutoMovieVector3 = solve(goal)(goal).value;
         return [elbow.x, elbow.y, elbow.z];
       },
     });

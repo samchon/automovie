@@ -20,6 +20,7 @@ import type {
 
 import { AutoMovieMotionHumanObject } from "../../../primitives/human/perform/AutoMovieMotionHumanObject";
 import { prepareOffset } from "../../hand-placement/human-hand/prepareOffset";
+import { readHumanObjectArticulation } from "../../object-articulation/readHumanObjectArticulation";
 import { prepareAuthoredHumanPhaseSequenceResult } from "../../phase-clock/prepareAuthoredHumanPhaseSequenceResult";
 import { prepareHumanPostureLinkFrame } from "../../reference-frames/prepareHumanPostureLinkFrame";
 import { humanFixtureBody } from "../../test/motions/humanFixtureBody";
@@ -218,16 +219,11 @@ function createPole(): IAutoMovieMotionHumanProp {
   );
   return {
     ...AutoMovieMotionHumanObject.prop("pole", model, {
-      position: { x: 0, y: 0, z: 0 },
+      at: { x: 0, y: 0, z: 0 },
     }),
-    articulate: (state) => {
-      const result = model.articulate(state);
-      if (!result.success) return result;
-      return {
-        success: true,
-        value: { affordances: result.value.affordances ?? [] },
-      };
-    },
+    articulate: (state) => ({
+      affordances: requireArchetypeFixture(model.articulate(state)).affordances,
+    }),
   };
 }
 
@@ -236,9 +232,7 @@ function posed(
   pole: IAutoMovieMotionHumanProp,
   state: Readonly<Record<string, number>>,
 ): readonly IAutoMovieAffordance[] {
-  const result = pole.articulate!(state);
-  assert.ok("success" in result && result.success);
-  return result.value.affordances;
+  return readHumanObjectArticulation(pole, state).value.affordances;
 }
 
 /** A site's place. */

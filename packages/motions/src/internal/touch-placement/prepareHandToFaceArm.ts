@@ -9,7 +9,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanBend } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanBend";
+import { prepareElbowPreset } from "../motion-compiler/reach/elbow/prepareElbowPreset";
 import { prepareHumanDrinkingPool } from "./drinking/prepareHumanDrinkingPool";
 import { prepareHumanTouchDrinkDrinking } from "./drinking/prepareHumanTouchDrinkDrinking";
 import { prepareHumanTouchDrinkHeld } from "./drinking/prepareHumanTouchDrinkHeld";
@@ -67,7 +67,7 @@ export function prepareHandToFaceArm(
     > = prepareHumanTouchDrinkDrinking(body, side, effector)(
       atFace,
       at,
-      AutoMovieMotionHumanBend.prepareHang(body, side)(atFace),
+      prepareElbowPreset(body, side)(atFace),
       after,
       prepareHumanDrinkingPool(body, side)(atFace),
     );

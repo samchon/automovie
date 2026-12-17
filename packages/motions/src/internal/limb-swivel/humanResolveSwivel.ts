@@ -9,7 +9,9 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanBend } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanBend";
+import { prepareElbowHintStrain } from "../motion-compiler/reach/elbow/prepareElbowHintStrain";
+import { prepareElbowPreset } from "../motion-compiler/reach/elbow/prepareElbowPreset";
+import { prepareElbowStrain } from "../motion-compiler/reach/elbow/prepareElbowStrain";
 import { HUMAN_TARGET_DEFAULTS } from "../reference-frames/HUMAN_TARGET_DEFAULTS";
 import { prepareHumanTargetFallback } from "../reference-frames/prepareHumanTargetFallback";
 import { preparePlaceHumanTargetGrid } from "../target-grid/preparePlaceHumanTargetGrid";
@@ -60,13 +62,8 @@ export function humanResolveSwivel(
           preparePlaceHumanTargetGrid(body, "left")(place),
         )(posture).point,
       };
-    const preset: IAutoMovieVector3 = AutoMovieMotionHumanBend.prepareArm(
-      body,
-      "left",
-      "hang",
-    )(posture);
-    const result: ReturnType<ReturnType<typeof AutoMovieMotionHumanBend.prepareSolve>> =
-      AutoMovieMotionHumanBend.prepareSolve(fixed)(moment);
+    const preset: IAutoMovieVector3 = prepareElbowPreset(body, "left")(posture);
+    const result = prepareElbowStrain(fixed)(moment)(moment);
     if (!result.success) return "out of reach";
     const solved: IAutoMovieVector3 = result.value;
     const axis: IAutoMovieVector3 = AutoMovieCoreVector3.normalize(
@@ -88,8 +85,8 @@ export function humanResolveSwivel(
       ) *
         180) /
       Math.PI;
-    const strain: ReturnType<typeof AutoMovieMotionHumanBend.prepareStrain> =
-      AutoMovieMotionHumanBend.prepareStrain(fixed);
+    const strain: ReturnType<typeof prepareElbowHintStrain> =
+      prepareElbowHintStrain(fixed);
     return `${angle.toFixed(0)} deg, ${strain(moment, solved).toFixed(
       3,
     )} / ${strain(moment, preset).toFixed(3)}`;

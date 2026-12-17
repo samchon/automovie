@@ -12,13 +12,13 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanBend } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanBend";
 import type { IHumanPoseBones } from "../body-kinematics/IHumanPoseBones";
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import {
   prepareResolveHumanPosture,
 } from "../body-kinematics/prepareResolveHumanPosture";
 import { prepareRotation } from "../hand-placement/human-hand/prepareRotation";
+import { prepareElbowPreset } from "../motion-compiler/reach/elbow/prepareElbowPreset";
 import type { IHumanFramePrepared } from "../stair-contact/IHumanFramePrepared";
 import { FLOOR_SEAT_ANKLE } from "./FLOOR_SEAT_ANKLE";
 import { FLOOR_SEAT_CROSSED } from "./FLOOR_SEAT_CROSSED";
@@ -78,8 +78,12 @@ export function prepareFloorSeat(
     prepareResolveHumanPosture(body);
   const handFacing: ReturnType<typeof prepareRotation> =
     prepareRotation("left");
-  const hang: ReturnType<typeof AutoMovieMotionHumanBend.prepareHang> =
-    AutoMovieMotionHumanBend.prepareHang(body, "left", 0.2);
+  const hang: ReturnType<typeof prepareElbowPreset> = prepareElbowPreset(
+    body,
+    "left",
+    "hang",
+    0.2,
+  );
   return (
     posture: IAutoMovieMotionHumanPosture,
     ratio: number,

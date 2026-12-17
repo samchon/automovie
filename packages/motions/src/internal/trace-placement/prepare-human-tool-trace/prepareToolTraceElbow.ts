@@ -11,8 +11,10 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanBend } from "../../../primitives/human/authoring/pose/AutoMovieMotionHumanBend";
 import { locateHumanBend } from "../../bend-search/locateHumanBend";
+import { prepareElbowLevel } from "../../motion-compiler/reach/elbow/prepareElbowLevel";
+import { prepareElbowPreset } from "../../motion-compiler/reach/elbow/prepareElbowPreset";
+import { prepareElbowStrain } from "../../motion-compiler/reach/elbow/prepareElbowStrain";
 import { prepareLiveHumanFrame } from "../../reference-frames/prepareLiveHumanFrame";
 import type { IToolTraceGoal } from "./IToolTraceGoal";
 
@@ -38,8 +40,11 @@ export function prepareToolTraceElbow(
       opening: IAutoMovieVector3 | undefined,
     ): IElbowResult => ({ success: true, value: { bend: opening! } });
   if (elbow.type === "preset") {
-    const preset: ReturnType<typeof AutoMovieMotionHumanBend.prepareArm> =
-      AutoMovieMotionHumanBend.prepareArm(context.body, side, elbow.preset);
+    const preset: ReturnType<typeof prepareElbowPreset> = prepareElbowPreset(
+      context.body,
+      side,
+      elbow.preset,
+    );
     return (
       posture: IAutoMovieMotionHumanPosture,
       _time: number,
@@ -77,22 +82,21 @@ export function prepareToolTraceElbow(
     };
   }
   const arm = { body: context.body, side };
-  let solve: ReturnType<typeof AutoMovieMotionHumanBend.prepareSolve>;
-  if (elbow.type === "strain" && !context.beneath?.length) {
-    // Without an underlay, each key uses the same entry posture even when
-    // its wrist is placed in a different frame. Share the placed sweep.
-    const prepare = AutoMovieMotionHumanBend.prepareSolveAt(arm);
-    let placed: ReturnType<typeof prepare> | undefined;
-    solve = (moment) => (placed ??= prepare(moment))(moment);
-  } else {
-    solve = (
-      elbow.type === "level"
-        ? AutoMovieMotionHumanBend.prepareLevel
-        : elbow.type === "forearmLevel"
-          ? AutoMovieMotionHumanBend.prepareForearmLevel
-          : AutoMovieMotionHumanBend.prepareSolve
-    )(arm);
-  }
+  let solve: ReturnType<typeof prepareElbowLevel>;
+  if (elbow.type === "strain") {
+    const prepare = prepareElbowStrain(arm);
+    if (context.beneath?.length) solve = (moment) => prepare(moment)(moment);
+    else {
+      // Without an underlay, each key uses the same entry posture even when
+      // its wrist is placed in a different frame. Share the placed sweep.
+      let placed: ReturnType<typeof prepare> | undefined;
+      solve = (moment) => (placed ??= prepare(moment, true))(moment);
+    }
+  } else
+    solve = prepareElbowLevel(
+      arm,
+      elbow.type === "level" ? "upperArm" : "forearm",
+    );
   return (
       posture: IAutoMovieMotionHumanPosture,
       time: number,

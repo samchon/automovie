@@ -6,12 +6,12 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanBend } from "../../../primitives/human/authoring/pose/AutoMovieMotionHumanBend";
 import { prepareHumanArmTargetFromWrist } from "../../arm-placement/prepareHumanArmTargetFromWrist";
 import {
   prepareHumanHandTargetFrame,
 } from "../../hand-kinematics/prepareHumanHandTargetFrame";
 import { prepareOffset as humanHandPrepareOffset } from "../../hand-placement/human-hand/prepareOffset";
+import { prepareElbowPreset } from "../../motion-compiler/reach/elbow/prepareElbowPreset";
 
 /**
  * Prepare the crawl's two flat-palm frames. Each current palm is placed once
@@ -62,10 +62,10 @@ export function prepareCrawlPalms(
   };
   const pole: Record<
     AutoMovieHumanSide,
-    ReturnType<typeof AutoMovieMotionHumanBend.prepareArm>
+    ReturnType<typeof prepareElbowPreset>
   > = {
-    left: AutoMovieMotionHumanBend.prepareArm(body, "left", "hang"),
-    right: AutoMovieMotionHumanBend.prepareArm(body, "right", "hang"),
+    left: prepareElbowPreset(body, "left"),
+    right: prepareElbowPreset(body, "right"),
   };
   return (
     posture: IAutoMovieMotionHumanPosture,

@@ -6,10 +6,10 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanBend } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanBend";
 import { prepareHumanArmTargetFromWrist } from "../arm-placement/prepareHumanArmTargetFromWrist";
 import { prepareHumanHandTargetFrame } from "../hand-kinematics/prepareHumanHandTargetFrame";
 import { prepareOffset as humanHandPrepareOffset } from "../hand-placement/human-hand/prepareOffset";
+import { prepareElbowPreset } from "../motion-compiler/reach/elbow/prepareElbowPreset";
 
 /**
  * One hand's goal on a bar by its normal and the axis its thumb points along.
@@ -28,8 +28,10 @@ export function prepareHangHand(
     prepareHumanArmTargetFromWrist(
       humanHandPrepareOffset(body, side, "grip", "relaxed")().point,
     );
-  const pole: ReturnType<typeof AutoMovieMotionHumanBend.prepareArm> =
-    AutoMovieMotionHumanBend.prepareArm(body, side, "hang");
+  const pole: ReturnType<typeof prepareElbowPreset> = prepareElbowPreset(
+    body,
+    side,
+  );
   return (normal, forward) => {
     const frame: ReturnType<typeof prepareHumanHandTargetFrame> =
       prepareHumanHandTargetFrame(body, side, normal, {

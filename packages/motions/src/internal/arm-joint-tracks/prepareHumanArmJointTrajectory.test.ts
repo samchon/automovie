@@ -10,8 +10,8 @@ import type {
   IAutoMoviePose,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { AutoMovieMotionHumanReach } from "../../index";
-import { AutoMovieMotionHumanBend } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanBend";
+import { prepareHumanArmAnglesAngles } from "../arm-placement/prepareHumanArmAnglesAngles";
+import { prepareElbowPreset } from "../motion-compiler/reach/elbow/prepareElbowPreset";
 import type { IHumanArmJointTrajectoryInput } from "./IHumanArmJointTrajectoryInput";
 import {
   prepareHumanArmJointCarry,
@@ -72,13 +72,13 @@ describe("prepareHumanArmJointTrajectory", () => {
     )[AutoMovieCoreBoneIndex.leftHand]!.worldPosition;
     const held: Partial<
       Record<AutoMovieHumanSide, IAutoMovieMotionHumanArmAngles.IAngles>
-    > = { left: AutoMovieMotionHumanReach.prepareAngles("left")(rest) };
+    > = { left: prepareHumanArmAnglesAngles("left")(rest) };
     const reaching: IAutoMovieMotionHumanPosture = {
       ...standing,
       limbs: {
         leftArm: {
           point: { x: hang.x, y: hang.y + 0.2, z: hang.z + 0.2 },
-          bend: AutoMovieMotionHumanBend.prepareHang(body, "left")(standing),
+          bend: prepareElbowPreset(body, "left")(standing),
         },
       },
     };

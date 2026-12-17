@@ -18,7 +18,6 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanBend } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanBend";
 import { prepareHumanArmTargetFromWrist } from "../arm-placement/prepareHumanArmTargetFromWrist";
 import { HUMAN_ARM_TRAJECTORY_STEP } from "../arm-trajectory/HUMAN_ARM_TRAJECTORY_STEP";
 import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "../body-kinematics/HUMAN_ARM_TRAJECTORY_TOLERANCE";
@@ -27,6 +26,7 @@ import { humanFrameForward } from "../floor-support/crawl/humanFrameForward";
 import { prepareHumanHandTargetFrame } from "../hand-kinematics/prepareHumanHandTargetFrame";
 import { prepareOffset } from "../hand-placement/human-hand/prepareOffset";
 import { prepareHangHands } from "../locomotion/prepareHangHands";
+import { prepareElbowPreset } from "../motion-compiler/reach/elbow/prepareElbowPreset";
 import { prepareHumanSampledTrajectory } from "../posture-curves/sampling/prepareHumanSampledTrajectory";
 import type { ILadderAccessGrip } from "./ILadderAccessGrip";
 import { ARMS } from "./seat-ladder-access-grips/ARMS";
@@ -87,10 +87,10 @@ export function seatLadderAccessGrips(
   };
   const bends: Record<
     AutoMovieHumanSide,
-    ReturnType<typeof AutoMovieMotionHumanBend.prepareHang>
+    ReturnType<typeof prepareElbowPreset>
   > = {
-    left: AutoMovieMotionHumanBend.prepareHang(body, "left"),
-    right: AutoMovieMotionHumanBend.prepareHang(body, "right"),
+    left: prepareElbowPreset(body, "left"),
+    right: prepareElbowPreset(body, "right"),
   };
   // The route's own wrist and elbow over an easing window, which the hand
   // eases from or into: solved here at knots AutoKnots places over the window

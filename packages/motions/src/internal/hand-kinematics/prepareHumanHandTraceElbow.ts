@@ -19,7 +19,6 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanBend } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanBend";
 import { prepareFitHumanLimb } from "../arm-pose-planning/prepareFitHumanLimb";
 import { locateHumanBend } from "../bend-search/locateHumanBend";
 import { HUMAN_ARM_TRAJECTORY_DEPTH } from "../body-kinematics/HUMAN_ARM_TRAJECTORY_DEPTH";
@@ -29,6 +28,9 @@ import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import { prepareArm as autoMovieMotionHumanAuditTanglePrepareArm } from "../collider-audit/auto-movie-motion-human-audit-tangle/prepareArm";
 import { preparePoint as humanHandPreparePoint } from "../hand-placement/human-hand/preparePoint";
 import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
+import { prepareElbowLevel } from "../motion-compiler/reach/elbow/prepareElbowLevel";
+import { prepareElbowPreset } from "../motion-compiler/reach/elbow/prepareElbowPreset";
+import { prepareElbowStrain } from "../motion-compiler/reach/elbow/prepareElbowStrain";
 import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import { prepareLiveHumanFrame } from "../reference-frames/prepareLiveHumanFrame";
 
@@ -73,18 +75,18 @@ export function prepareHumanHandTraceElbow(
   });
   const fixed = { body, side };
   const preset = rule.type === "preset"
-    ? AutoMovieMotionHumanBend.prepareArm(body, side, rule.preset)
+    ? prepareElbowPreset(body, side, rule.preset)
     : undefined;
   const pole = rule.type === "pole"
     ? prepareLiveHumanFrame(context, rule.target)
     : undefined;
   const strain = rule.type === "strain"
-    ? AutoMovieMotionHumanBend.prepareSolveAt(fixed)
+    ? prepareElbowStrain(fixed)
     : undefined;
   const level = rule.type === "level"
-    ? AutoMovieMotionHumanBend.prepareLevel(fixed)
+    ? prepareElbowLevel(fixed, "upperArm")
     : rule.type === "forearmLevel"
-      ? AutoMovieMotionHumanBend.prepareForearmLevel(fixed)
+      ? prepareElbowLevel(fixed, "forearm")
       : undefined;
   function read(laid: IAutoMovieMotionHumanPosture): ITraceArmRead {
     const bones: IAutoMovieResolvedBones = bonesOf(assemble(laid).pose);
@@ -104,9 +106,10 @@ export function prepareHumanHandTraceElbow(
     if (placed?.success === false) return placed;
     const hint: IAutoMovieVector3 | undefined =
       preset?.(posture) ?? placed?.value.position;
-    const rank: ReturnType<NonNullable<typeof strain>> | undefined = strain?.({
-      posture,
-    });
+    const rank: ReturnType<NonNullable<typeof strain>> | undefined = strain?.(
+      { posture },
+      true,
+    );
     function bend(
       { position, rotation }: IAutoMovieRigidTransform,
     ): ReturnType<typeof locateHumanBend> {

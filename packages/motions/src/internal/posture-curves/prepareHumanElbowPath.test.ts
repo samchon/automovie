@@ -8,7 +8,7 @@ import type {
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
-import { AutoMovieMotionHumanBend } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanBend";
+import { prepareElbowStrain } from "../motion-compiler/reach/elbow/prepareElbowStrain";
 import { humanFixtureBody } from "../test/motions/humanFixtureBody";
 import { motionActionContext } from "../test/motions/motionActionContext";
 import { prepareHumanElbowPath } from "./prepareHumanElbowPath";
@@ -33,7 +33,7 @@ test("fits the elbow path while preparing and samples it without asking for the 
   const prepared: number = requests;
   assert.ok(prepared > 0);
   // The hand holds still, so the fitted path is the one elbow the solve places.
-  const held: IAutoMovieVector3 = AutoMovieMotionHumanBend.prepareSolve(arm)(request).value;
+  const held: IAutoMovieVector3 = prepareElbowStrain(arm)(request)(request).value;
   const times: readonly number[] = [1, 0, 2, 0.5, 1.5, 1, 0, 2];
   const read: readonly IAutoMovieVector3[] = times.map((t: number): IAutoMovieVector3 => elbow(t));
   for (const point of read) assert.ok(AutoMovieCoreVector3.distance(point, held) <= 0.002);

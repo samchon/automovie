@@ -23,6 +23,22 @@ import { prepareElbowPreset } from "./prepareElbowPreset";
  *   metres, or a `reach` finding on `elbow` without an allowed place or a
  *   stand-in.
  */
+export function prepareElbowStrain(
+  props: Required<Pick<IAutoMovieMotionHumanBend.ISolve, "body" | "side" | "fallback">>,
+): (
+  placed: Pick<IAutoMovieMotionHumanBend.ISolve, "posture" | "trunk">,
+  shared?: boolean,
+) => (
+  goal: Pick<IAutoMovieMotionHumanBend.ISolve, "point" | "rotation">,
+) => IAutoMovieResult.ISuccess<IAutoMovieVector3, IAutoMovieMotionError>;
+export function prepareElbowStrain(
+  props: Pick<IAutoMovieMotionHumanBend.ISolve, "body" | "side" | "fallback">,
+): (
+  placed: Pick<IAutoMovieMotionHumanBend.ISolve, "posture" | "trunk">,
+  shared?: boolean,
+) => (
+  goal: Pick<IAutoMovieMotionHumanBend.ISolve, "point" | "rotation">,
+) => IAutoMovieResult<IAutoMovieVector3, IAutoMovieMotionError, null>;
 export function prepareElbowStrain({
   body,
   side,

@@ -14,10 +14,10 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanBend } from "../../../primitives/human/authoring/pose/AutoMovieMotionHumanBend";
 import { prepareHumanArmTargetGoal } from "../../arm-targeting/prepareHumanArmTargetGoal";
 import { humanPostureHeading } from "../../body-kinematics/humanPostureHeading";
 import { prepareRotation } from "../../hand-placement/human-hand/prepareRotation";
+import { prepareElbowPreset } from "../../motion-compiler/reach/elbow/prepareElbowPreset";
 import type { PalmRests as SeatedHandsThighsPalmRests } from "./PalmRests";
 import { prepareHeading } from "./prepareHeading";
 import { prepareLaid as seatedHandsThighsPrepareLaid } from "./prepareLaid";
@@ -56,8 +56,12 @@ export function prepareRestOn(
   );
   const rotate: ReturnType<typeof prepareRotation> =
     prepareRotation(side);
-  const hang: ReturnType<typeof AutoMovieMotionHumanBend.prepareHang> =
-    AutoMovieMotionHumanBend.prepareHang(body, side, 0.2);
+  const hang: ReturnType<typeof prepareElbowPreset> = prepareElbowPreset(
+    body,
+    side,
+    "hang",
+    0.2,
+  );
   const targetGoal: ReturnType<typeof prepareHumanArmTargetGoal> =
     prepareHumanArmTargetGoal(body, side);
   return (

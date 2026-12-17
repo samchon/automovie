@@ -42,8 +42,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanBend } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanBend";
-import { AutoMovieMotionHumanDefaults } from "../../primitives/human/authoring/variation/AutoMovieMotionHumanDefaults";
+import { defaultsNumber } from "../defaults/defaultsNumber";
 import { readPreparedHumanPlan } from "../action-preparation/readPreparedHumanPlan";
 import { trajectoryArmGoal } from "../arm-placement/trajectoryArmGoal";
 import { prepareHumanTimingAimed } from "../authored-motion-timing/prepareHumanTimingAimed";
@@ -80,6 +79,7 @@ import {
   prepareHumanMaterialContact,
 } from "../material-contact/site/prepareHumanMaterialContact";
 import { prepareHumanLimbReference } from "../mobility-aids/crutches/prepareHumanLimbReference";
+import { prepareElbowPreset } from "../motion-compiler/reach/elbow/prepareElbowPreset";
 import { prepareHumanWristAttachment } from "../object-grips/prepareHumanWristAttachment";
 import { prepareHumanGripFingers } from "../partner-exchange/prepareHumanGripFingers";
 import { turned as pickUpAdjustTurned } from "../pickup/pick-up-adjust/turned";
@@ -139,7 +139,7 @@ export function planSelectiveSetDown(
     return warnings.length === 0 ? refused : { ...refused, warnings };
   }
   // The load phase between contact and lift-off (Johansson and Westling 1984).
-  const loading: number = AutoMovieMotionHumanDefaults.number(context, {
+  const loading: number = defaultsNumber(context, {
     key: "grip.load",
   }).value;
   const { share }: AutoMovieCoreMotionSampling.IMinimumJerk =
@@ -335,7 +335,7 @@ export function planSelectiveSetDown(
   const limb: AutoMovieHumanLimb = hand === "left" ? "leftArm" : "rightArm";
   const reference: IAutoMovieHumanLimbReference =
     prepareHumanLimbReference(limb)(entry.pose);
-  const bend: IAutoMovieVector3 = AutoMovieMotionHumanBend.prepareHang(
+  const bend: IAutoMovieVector3 = prepareElbowPreset(
     body,
     hand,
   )(entry.posture);

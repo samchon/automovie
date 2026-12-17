@@ -30,6 +30,24 @@ import { prepareElbowPreset } from "./prepareElbowPreset";
  *   `reach` finding on `elbow` without an allowed place or a stand-in.
  */
 export function prepareElbowLevel(
+  props: Required<Pick<IAutoMovieMotionHumanBend.ISolve, "body" | "side" | "fallback">>,
+  segment: "upperArm" | "forearm",
+): (
+  moment: Pick<
+    IAutoMovieMotionHumanBend.ISolve,
+    "posture" | "trunk" | "point" | "rotation"
+  >,
+) => IAutoMovieResult.ISuccess<IAutoMovieVector3, IAutoMovieMotionError>;
+export function prepareElbowLevel(
+  props: Pick<IAutoMovieMotionHumanBend.ISolve, "body" | "side" | "fallback">,
+  segment: "upperArm" | "forearm",
+): (
+  moment: Pick<
+    IAutoMovieMotionHumanBend.ISolve,
+    "posture" | "trunk" | "point" | "rotation"
+  >,
+) => IAutoMovieResult<IAutoMovieVector3, IAutoMovieMotionError, null>;
+export function prepareElbowLevel(
   {
     body,
     side,
