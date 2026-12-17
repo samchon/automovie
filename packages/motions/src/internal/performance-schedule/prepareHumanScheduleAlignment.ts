@@ -18,6 +18,8 @@ import { readHumanPerformancePerson } from "../human-performance-reading/readHum
 import { toHumanMotionError } from "../human-refusal-diagnostics/toHumanMotionError";
 import type { IHumanPerformanceState } from "../performance-state/IHumanPerformanceState";
 import { HUMAN_SCHEDULE_CUT_TOLERANCE } from "./HUMAN_SCHEDULE_CUT_TOLERANCE";
+import { prepareContactClock } from "./prepare-human-schedule-alignment/prepareContactClock";
+import { predictContactStart } from "./prepare-human-schedule-alignment/predictContactStart";
 import { prepareLead } from "./prepare-human-schedule-alignment/prepareLead";
 
 /**
@@ -89,6 +91,19 @@ export function prepareHumanScheduleAlignment(
     // plan gave. Keep a measured bracket within the legal starts.
     const rounds: number =
       Math.ceil(Math.log2(Math.max(1, Math.abs(target - floor) / HUMAN_SCHEDULE_CUT_TOLERANCE))) + 1;
+    if (departure === undefined && instant === "ready" && intent.parameters?.over !== true) {
+      const clock = prepareContactClock(intent, self.people);
+      if (clock !== undefined)
+        start = predictContactStart(
+          target, floor, rounds,
+          (trial) => {
+            const hint = leadAt(trial, clock);
+            return hint.success ? hint.value : undefined;
+          },
+          (trial) => measured(trial).value,
+          () => context.entries.length,
+        );
+    }
     let moved: number = Infinity;
     for (let round: number = 0; round < rounds; ++round) {
       planned = Math.max(floor, start);

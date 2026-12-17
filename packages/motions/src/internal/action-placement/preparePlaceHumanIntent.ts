@@ -59,6 +59,7 @@ import type { IHumanPlacementSession } from "../performance-state/IHumanPlacemen
 import type { IHumanRecordedPlacement } from "../performance-state/IHumanRecordedPlacement";
 import { isFixedWorldFrameTarget } from "../reference-frames/isFixedWorldFrameTarget";
 import { BLEND } from "./BLEND";
+import type { HumanPlacementClock } from "./HumanPlacementClock";
 import type { ICarrier } from "./ICarrier";
 import type { IPreparedPlacement } from "./IPreparedPlacement";
 import type { IEntered as IHumanSegmentCutEntered } from "./human-segment-cut/IEntered";
@@ -102,7 +103,7 @@ export function preparePlaceHumanIntent(
   admitCut?: IAutoMovieScheduleContext["checkCut"],
   reserveEntry?: IAutoMovieScheduleContext["reserveEntry"],
   settlementTrace?: IMotionSettlementBinding,
-): (start: number) => IAutoMovieResult<
+): (start: number, clock?: HumanPlacementClock) => IAutoMovieResult<
   IAutoMovieIntentTiming,
   IAutoMovieMotionError | IAutoMovieError.Mapper["schedule"],
   IAutoMovieIntentTiming | null
@@ -135,11 +136,11 @@ export function preparePlaceHumanIntent(
     entries,
     over,
   );
-  return (start: number) => {
+  return (start: number, clock?: HumanPlacementClock) => {
     const initialRecorded: number = meetings.records.length;
     const initialTimings: number = self.timings.length;
     try {
-      return place(start);
+      return place(start, clock);
     } catch (error) {
       if (!isHumanMotionAbort(error) || error.structural) throw error;
       meetings.truncate(initialRecorded);
@@ -175,7 +176,7 @@ export function preparePlaceHumanIntent(
         );
   }
 
-  function place(start: number): IAutoMovieResult<
+  function place(start: number, clock?: HumanPlacementClock): IAutoMovieResult<
     IAutoMovieIntentTiming,
     IAutoMovieMotionError | IAutoMovieError.Mapper["schedule"],
     IAutoMovieIntentTiming | null
@@ -195,6 +196,20 @@ export function preparePlaceHumanIntent(
     const { before, previous, admit, entry }: ICarrier = carried.value;
     const admitted = admit(start);
     if (!admitted.success) return incomplete(entryPoint(), admitted.errors);
+    function contextAt(entered: IAutoMovieMotionHumanEntryState): IPrepareHumanContextResult {
+      return prepareHumanContext(self, {
+        intent,
+        person,
+        playing,
+        params,
+        entry: entered,
+        start,
+        entries,
+        previous,
+        over,
+        meetings,
+      });
+    }
     function prepared(
       blend: number | undefined,
       results?: IPreparePaceHumanMotionResults,
@@ -212,18 +227,7 @@ export function preparePlaceHumanIntent(
         settlementDependency,
         readProps,
         recheckReads,
-      }: IPrepareHumanContextResult = prepareHumanContext(self, {
-        intent,
-        person,
-        playing,
-        params,
-        entry: entered,
-        start,
-        entries,
-        previous,
-        over,
-        meetings,
-      });
+      }: IPrepareHumanContextResult = contextAt(entered);
       const rawBasis: ReturnType<typeof prepareHumanPlacementBasis> | undefined =
         trial || over || (entered.from !== undefined && entered.from.share < 1)
           ? undefined
@@ -355,6 +359,13 @@ export function preparePlaceHumanIntent(
     const asked: number | undefined = over
       ? undefined
       : (initial?.value?.blend ?? BLEND);
+    if (trial && clock !== undefined) {
+      const entered = entry(start, asked);
+      const timing = clock(contextAt(entered).context);
+      return timing === undefined
+        ? incomplete(entered.posture.root)
+        : { success: true, value: timing };
+    }
     const session: IHumanPlacementSession | undefined = self.placement;
     const saved: IHumanRecordedPlacement | undefined =
       !trial && !over ? session?.reuse?.get(intent) : undefined;

@@ -11,6 +11,7 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
+import { HUMAN_STAGE_TOUCH } from "../../../internal/touch-contact/HUMAN_STAGE_TOUCH";
 import { AutoMovieMotionHumanDominance } from "../../../primitives/human/authoring/variation/AutoMovieMotionHumanDominance";
 import { AutoMovieMotionHumanVariation } from "../../../primitives/human/authoring/variation/AutoMovieMotionHumanVariation";
 import { HumanStageProp } from "../../../internal/motion-vocabulary/choreography/HumanStageProp";
@@ -112,13 +113,7 @@ export namespace AutoMovieMotionHumanStageFight {
   > {
     return strike(
       context,
-      {
-        ...context.params,
-        effector: "palm",
-        kind: "tap",
-        count: 1,
-        tangent: "across",
-      },
+      { ...context.params, ...HUMAN_STAGE_TOUCH.slap },
       "slap",
     );
   }
@@ -145,13 +140,7 @@ export namespace AutoMovieMotionHumanStageFight {
   > {
     return strike(
       context,
-      {
-        ...context.params,
-        effector: "handBack",
-        kind: "tap",
-        count: 1,
-        tangent: "across",
-      },
+      { ...context.params, ...HUMAN_STAGE_TOUCH.backhand },
       "backhand",
     );
   }
@@ -179,11 +168,7 @@ export namespace AutoMovieMotionHumanStageFight {
   > {
     return strike(
       context,
-      {
-        ...context.params,
-        effector: "forefinger",
-        kind: "tap",
-      },
+      { ...context.params, ...HUMAN_STAGE_TOUCH.poke },
       "poke",
     );
   }
@@ -213,12 +198,7 @@ export namespace AutoMovieMotionHumanStageFight {
   > {
     return strike(
       context,
-      {
-        ...context.params,
-        effector: "palm",
-        kind: "press",
-        count: 1,
-      },
+      { ...context.params, ...HUMAN_STAGE_TOUCH.shove },
       "shove",
     );
   }
@@ -248,14 +228,7 @@ export namespace AutoMovieMotionHumanStageFight {
   > {
     return strike(
       context,
-      {
-        ...context.params,
-        effector: "palm",
-        kind: "tap",
-        count: 1,
-        tangent: "across",
-        clear: 0.5,
-      },
+      { ...context.params, ...HUMAN_STAGE_TOUCH.stageSlap },
       "stageSlap",
     );
   }

@@ -4,6 +4,7 @@ import type {
   AutoMovieHumanoidBone,
   AutoMovieHumanoidRegion,
   IAutoMovieAffordance,
+  IAutoMovieIntentTiming,
   IAutoMovieMotionError,
   IAutoMovieMotionFrameTarget,
   IAutoMovieMotionHumanActionContext,
@@ -76,7 +77,17 @@ import { touchLegAlternatives } from "./touchLegAlternatives";
 export function act(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanTouch.IParams>,
   duration: number | undefined,
-): IAutoMovieResult<IAutoMovieMotionHumanAuthoring.IPrepareResult, IAutoMovieMotionError, null> {
+  demand: "clock",
+): IAutoMovieIntentTiming | IAutoMovieResult<IAutoMovieMotionHumanAuthoring.IPrepareResult, IAutoMovieMotionError, null>;
+export function act(
+  context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanTouch.IParams>,
+  duration: number | undefined,
+): IAutoMovieResult<IAutoMovieMotionHumanAuthoring.IPrepareResult, IAutoMovieMotionError, null>;
+export function act(
+  context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanTouch.IParams>,
+  duration: number | undefined,
+  demand?: "clock",
+): IAutoMovieIntentTiming | IAutoMovieResult<IAutoMovieMotionHumanAuthoring.IPrepareResult, IAutoMovieMotionError, null> {
   const p: IAutoMovieMotionHumanTouch.IParams = context.params;
   if (
     p.tracking !== undefined &&
@@ -590,6 +601,9 @@ export function act(
     });
   if (!clock.success) return withContactWarnings(clock, ...sites, picked, measuredTravel, measured);
   const phases: IAutoMovieMotionHumanPhases<TouchInstant> = clock.value;
+
+  if (demand === "clock")
+    return { duration: phases.end, events: phases.events() };
 
   // A grounded body reaches a region off itself by rising, leaning, turning
   // and stepping; a seated or carried body by leaning alone.
