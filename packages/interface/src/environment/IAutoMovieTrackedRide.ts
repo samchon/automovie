@@ -1,7 +1,7 @@
 import type { IAutoMovieModel } from "../model/IAutoMovieModel";
 import type { IAutoMovieTrackPath } from "./IAutoMovieTrackPath";
 
-/** A path, carrier and show clock for a scoped scenic ride module. */
+/** A path, its car at rest and its stations for a scoped scenic ride module. */
 export interface IAutoMovieTrackedRide {
   /** Spatial path in module-local metres, from the reusable path producer. */
   path: IAutoMovieTrackPath.IPrepared;
@@ -16,26 +16,17 @@ export interface IAutoMovieTrackedRide {
    */
   boarding: string;
   /**
-   * Film-local clock starting at zero. Times strictly increase and distances
-   * stay on the path.
+   * Metres along the path at which the car stands.
+   *
+   * @minimum 0
    */
-  schedule: readonly IAutoMovieTrackedRide.IMark[];
-  /** Named stations at held distances, on level boarding surfaces. */
+  rest: number;
+  /** Metres along the path of each named station, on level boarding surfaces. */
   stops: Readonly<Record<string, number>>;
-  /** Rail-center spacing in metres, strictly above the rail width. Default 1.2. */
+  /**
+   * Rail-center spacing in metres, wider than the 0.1 m rail. Default 1.2.
+   *
+   * @exclusiveMinimum 0.1
+   */
   gauge?: number;
-}
-
-/** Time marks of a tracked ride. */
-export namespace IAutoMovieTrackedRide {
-  /** One authored time and travel distance in the show's clock. */
-  export interface IMark {
-    /** Seconds on the shot clock, starting at zero. */
-    time: number;
-    /**
-     * Metres along the path. Equal successive distances pause, while a
-     * decrease moves backwards.
-     */
-    distance: number;
-  }
 }

@@ -49,24 +49,17 @@ export namespace AutoMovieArchetypeEnvironmentRide {
   }
 
   /**
-   * Place a path, its moving car and its usable waiting platforms as one
-   * module.
+   * Place a path, its car and its waiting platforms as one module.
    *
-   * The route's geometric clock runs in metres. The film clock linearly advances
-   * through the author's distance marks, inserting a clip key wherever a rail
-   * station or distance mark is reached. Both the ordinary object motion reader
-   * and the rider's carrier reader can sample the returned clip with
-   * `prepareBakedTransformFromClipsAt`. Between the keys, the motion uses linear
-   * translation and quaternion interpolation, the same approximation in both
-   * views; its centre lies on the sampled path and its border rails interpolate
-   * corresponding cross sections. Named stops are static anchors. The exported
-   * carrier-affordance anchors describe the initial pose.
+   * The car stands at its rest distance, and the carrier anchors are its
+   * contacts there. Each stop's anchor is the boarding threshold of a car held
+   * at the stop. Motions carries the car along the path.
    *
-   * @param input Path, rigid car with a named threshold and rider contact, time
-   *   marks, and named held stops.
+   * @param input Path, rigid car with a named threshold and rider contact, rest
+   *   distance and named stops.
    * @returns A module that places the track, car and boarding platforms.
-   *   Placement reports invalid geometry or timing. A refused boarding stop
-   *   leaves the car clip and independent platforms available.
+   *   Placement reports invalid geometry. A refused boarding stop leaves the
+   *   car and the other platforms available.
    */
   export function trackedRide(
     input: IAutoMovieTrackedRide,
