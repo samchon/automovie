@@ -4,7 +4,7 @@
 
 Read each applicable skill before starting.
 
-Trace a change through the displayed action. A successful fit can still lose contact when another layer writes the same joints. Check [shared constraints](.agents/skills/action-design/composition.md) and [replay](.agents/skills/verification/replay.md) together when ownership changes.
+Trace a change through the displayed action. A successful fit can still lose contact when another layer writes the same joints. Check [combined movements](.agents/skills/action-design/composition.md) and [replay](.agents/skills/verification/replay.md) together when ownership changes.
 
 | Task | Skill |
 | --- | --- |
@@ -18,7 +18,7 @@ Trace a change through the displayed action. A successful fit can still lose con
 
 When existing actions cannot express a scene, build a production template from public SDK operations. Keep staging choices in the production.
 
-If an operation is missing, extend its source package. Leave the installation intact.
+If an operation is missing, extend its source package. Leave the installation intact. [Missing capabilities](.agents/skills/action-design/principle.md#when-a-capability-is-missing)
 
 - Define authorable choices in `@automovie/interface`.
 - Put reusable action laws here and general mathematics in `@automovie/core`.

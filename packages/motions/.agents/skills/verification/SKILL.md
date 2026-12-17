@@ -7,7 +7,7 @@ description: Checks displayed motion, exposed plans, replay and end-to-end cost.
 
 | Task | Read |
 | --- | --- |
-| Inspect contact, balance, interruption or an interval check in the displayed motion, or measure its cost | [Check the performance](performance.md) |
+| Inspect the contact, balance or interruption of a displayed motion, test an interval check or measure the cost | [Check the performance](performance.md) |
 | Check that a primitive, template or operation hides no calculation | [Expose the work](plans.md#expose-the-work) |
 | Compare plans, count work or challenge settlement | [Compare execution plans](plans.md) |
 | Compare revisions, frame rates or seek orders | [Replay a performance](replay.md) |

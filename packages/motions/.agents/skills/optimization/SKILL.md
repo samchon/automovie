@@ -14,7 +14,7 @@ description: Solves poses, paths and playback inside the motion compiler's servi
 | Fit a curve between poses or certify clearance and contact over an interval | [Fit and verify a path](paths.md) |
 | Prepare holds, blends or a simulated response for playback | [Playback](paths.md#prepare-playback) |
 | Retarget or select recorded motion | [Recorded motion](paths.md#use-recorded-motion) |
-| Measure preparation and sampling | [Performance cost](../verification/performance.md#measure-the-whole-performance) |
+| Measure preparation and sampling | [Measure the cost](../verification/performance.md#measure-the-cost) |
 
 ## Prepare by input
 

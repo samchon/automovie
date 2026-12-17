@@ -20,9 +20,9 @@ Order an operation as a `barrier` only if it reads live state. The compiler cann
 
 ## Bind each call
 
-Index a shared definition once by identity. Give each occurrence its own arguments, local clock and iteration path. Bind names explicitly across scopes. Keep repeats compact and pass each carried result to the next iteration from an explicit seed.
+Index a shared definition once by identity. Give each occurrence its own arguments, local clock and iteration path. Bind names explicitly across scopes. Keep a repeat as one command instead of expanding it. Pass each carried result to the next iteration from an explicit seed.
 
-Snapshot only declared data. Keep live readers separate. Even copying an object can invoke a getter or lose an observation.
+Snapshot only declared data. Keep live readers separate. Copying an object can invoke a getter or lose an observation.
 
 ## Validate before pruning
 

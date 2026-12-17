@@ -24,7 +24,7 @@ Check the speed limit at the midpoint, where the peak occurs.
 ### Moving endpoints
 
 - Use Hermite tangents for prescribed velocities. Separate incoming and outgoing rates at impact.
-- Estimate intermediate tangents with modified Akima and limit overshoot.
+- Estimate intermediate tangents with modified Akima. Limit overshoot.
 
 ## Check the interval
 
@@ -40,9 +40,9 @@ Repair the smallest span that keeps the path's order of continuity and rate limi
 
 Resolve fixed holds once in their support frame. For a live goal moving relative to the root, evaluate only the required chain analytically at the requested time.
 
-For a triangular blend over two continuous parameters, prepare the triangulation once. Use neighboring triangles to accelerate lookup only if every starting triangle gives the same result as exhaustive search.
+For a triangular blend over two continuous parameters, prepare the triangulation once. Use neighbouring triangles to accelerate lookup only if every starting triangle gives the same result as exhaustive search.
 
-Integrate a simulated response with all coupled participants. Specify how to interpolate recorded states and test rotating attachments between records.
+Integrate a simulated response with all coupled participants. Specify how to interpolate recorded states. Test rotating attachments between records.
 
 For a garment passed to a new support, match the incoming anchor to the outgoing position and velocity. Preserve particle state through release.
 
@@ -54,7 +54,7 @@ Refit a clip to the target proportions and joint limits. To infer a planted inte
 
 For floor-relative motion, measure root pelvis travel from standing. Scale descent by the ratio of target to source standing crotch height. Preserve ascent in metres when the action specifies a rise.
 
-Test a crouch and a jump on both rigs. Check the rates where the scale changes at neutral.
+Test a crouch and a jump on the source and target rigs. Check the rates where the scale changes at neutral.
 
 ### Select a clip
 

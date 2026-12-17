@@ -4,10 +4,10 @@
 
 Check a primitive or template:
 
-- Read its imports and those of its helpers. They may bring in types, other primitives, the compiler's entry points and the action's data.
-- Build its declaration with a context whose body, pose, entity and target readers throw. It must finish.
+- Read its imports and those of its helpers. They may import only types, other primitives, the compiler's entry points and the action's data.
+- Build its declaration with a context whose body, pose, entity and target readers throw. The build must finish.
 - Change one target, contact, freedom or instant. Only the declared values that state or name it may change.
-- Look for `prepared`, `summary`, `actionPlan` and `gestureBind` entries, functions and `opaque` reads in the declaration. An `opaque` read may only observe state outside the motion. Replace each of the others with the operation that produces its value.
+- Replace each `prepared`, `summary`, `actionPlan` and `gestureBind` entry and each function in the declaration with the operation that produces its value. Replace an `opaque` read too unless it observes state outside the motion.
 
 Check an operation of the compiler:
 
@@ -17,11 +17,11 @@ Check an operation of the compiler:
 
 ## Inspect the decision
 
-Require identical [plan text](../../../src/internal/motion-compiler/trace/dumpMotionPlan.ts) for identical declarations. Change one declaration and inspect the diff. Locate the affected definitions, operands, binding stages, demand and effect order. A shared definition should appear once with distinct calls.
+Require identical [plan text](../../../src/internal/motion-compiler/trace/dumpMotionPlan.ts) for identical declarations. Change one declaration and inspect the diff. Locate the affected definitions, operands, binding stages, demand and effect order. A shared definition must appear once with distinct calls.
 
 ## Count actual work
 
-Trace execution order by source occurrence, iteration, revision and attempt. Distinguish placement, retry and settlement, and a skipped search from a reused result. Attribute shared work to the actual producer and count each publication separately.
+Trace execution order by source occurrence, iteration, revision and attempt. Distinguish placement, retry and settlement. Distinguish a skipped search from a reused result. Attribute shared work to its producer. Count each publication separately.
 
 ## Challenge settlement
 
