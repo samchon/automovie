@@ -496,19 +496,13 @@ export namespace IAutoMovieMotionHumanHand {
     shape?: Shape;
   }
 
-  /** The hand a press rotation is for and what it faces. */
+  /** The site a pressing hand faces. */
   export interface IPressFacing {
-    /** The hand. */
-    side: AutoMovieHumanSide;
+    /** The pressed site, its +Y outward. */
+    target: IAutoMovieMotionFrameTarget;
 
-    /** The point the fingers come from, the body's root, world metres. */
-    from: IAutoMovieVector3;
-
-    /** The pressed site, world metres. */
-    point: IAutoMovieVector3;
-
-    /** The site's outward unit normal, world. */
-    normal: IAutoMovieVector3;
+    /** The pressing performer; the acting one when absent. */
+    subject?: string;
   }
 
   /** `type`'s inputs. */

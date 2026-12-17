@@ -1,4 +1,5 @@
 import type {
+  IAutoMovieMotionFrameTargetAimed,
   IAutoMovieMotionHumanHand,
   IAutoMovieMotionHumanPartHandClose,
   IAutoMovieMotionHumanPartHandDriveHeld,
@@ -7,13 +8,11 @@ import type {
   IAutoMovieMotionHumanPartHandSequence,
   IAutoMovieMotionHumanPartHandShape,
   IAutoMovieMotionHumanPartPressSites,
-  IAutoMovieQuaternion,
 } from "@automovie/interface";
 
 import { declareHumanPress } from "../../../../internal/hand/declareHumanPress";
 import { declareHumanTypedContacts } from "../../../../internal/hand/declareHumanTypedContacts";
 import { declareHumanVoicedContacts } from "../../../../internal/hand/declareHumanVoicedContacts";
-import { handPressFacing } from "../../../../internal/hand/handPressFacing";
 
 /**
  * Declares what the fingers do: a shape, a closure, a press or a row of
@@ -198,9 +197,9 @@ export namespace AutoMovieMotionHumanHand {
   /**
    * Type a text on a keyboard prop.
    *
-   * Each key goes to the hand on its side unless `hands` names one hand. Give a
-   * phase the length of this operation to let the performer's skill pace the
-   * keystrokes.
+   * Each key takes its touch-typing hand and finger. When `hands` names one hand,
+   * that hand presses every key. Give a phase the length of this operation to let
+   * the performer's skill pace the keystrokes.
    *
    * @param props The keyboard, the text, the hands and the start.
    */
@@ -244,17 +243,29 @@ export namespace AutoMovieMotionHumanHand {
   }
 
   /**
-   * Read the rotation of a hand that presses a site, its fingers away from the
-   * body and its palm on the site.
+   * Declare the frame of a hand that presses a site, its palm on the site and its
+   * fingers along the performer's heading.
    *
-   * A composition needs no such rotation. Use it to inspect a displayed hand.
+   * Give it as the target of a palm's goal in `AutoMovieMotionHumanReach.arm`.
    *
-   * @param props The hand, the body's root and the site.
-   * @returns The rotation from the hand's rest, in the world.
+   * @param props The site and the performer.
+   * @returns The frame, read live.
    */
   export function pressFacing(
-    props: IAutoMovieMotionHumanHand.IPressFacing,
-  ): IAutoMovieQuaternion {
-    return handPressFacing(props);
+    { target, subject }: IAutoMovieMotionHumanHand.IPressFacing,
+  ): IAutoMovieMotionFrameTargetAimed {
+    return {
+      type: "aimed",
+      at: target,
+      toward: {
+        type: "offset",
+        of: target,
+        transform: {
+          position: { x: 0, y: 1, z: 0 },
+          rotation: { x: 0, y: 0, z: 0, w: 1 },
+        },
+      },
+      roll: { type: "root", ...(subject === undefined ? {} : { entity: subject }) },
+    };
   }
 }
