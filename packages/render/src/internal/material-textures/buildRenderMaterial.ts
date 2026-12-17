@@ -15,6 +15,7 @@ import { applyDetailNormalShading } from "../surface-shaders/applyDetailNormalSh
 import { applyMaterialOverlayShading } from "../surface-shaders/applyMaterialOverlayShading";
 import { applyProceduralSurfaceShading } from "../surface-shaders/applyProceduralSurfaceShading";
 import { AUTHORED_BLEND } from "./AUTHORED_BLEND";
+import { applyCoverageMipmaps } from "./applyCoverageMipmaps";
 import { applyVolumeAttenuation } from "./applyVolumeAttenuation";
 import { resolveMaterialTexture } from "./resolveMaterialTexture";
 
@@ -82,6 +83,8 @@ export function buildRenderMaterial(
         "srgb",
         resolveTexture,
       );
+      if (alphaMode === "mask" && std.map !== null)
+        applyCoverageMipmaps(std.map, std.alphaTest);
       const metallicRoughness: THREE.Texture<
         unknown,
         THREE.TextureEventMap
