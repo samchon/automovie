@@ -328,7 +328,13 @@ describe("AutoMovieArchetypeEnvironmentFurnishing", (): void => {
       {
         number: 2,
         piece: "chair-near",
-        relation: { type: "at", at: { x: 1, z: 2 }, heading: 90, elevation: 0 },
+        relation: {
+          type: "at",
+          at: { x: 1, z: 2 },
+          heading: 90,
+          elevation: 0,
+          axis: "overrides.table-2/chair-near",
+        },
       },
     ]);
     const [lead] = furnished(cafe({ "table-1": { at: { x: 1, z: 2 } } })).rows!;
@@ -511,6 +517,7 @@ describe("AutoMovieArchetypeEnvironmentFurnishing", (): void => {
       compile({ coffee: { at: { x: 1.6, z: 1.7 } } }, { keepClear: swing }),
     );
     assert.equal(blocked.length, 1);
+    assert.equal(blocked[0]!.axis, "overrides.coffee");
     const match = blocked[0]!.fix.match(
       /^move its origin to x (\S+), z (\S+), the nearest clear origin at this heading$/,
     );
@@ -525,7 +532,8 @@ describe("AutoMovieArchetypeEnvironmentFurnishing", (): void => {
     // Beyond the wall the origin range that keeps the piece inside is given.
     const outside = archetype(compile({ coffee: { at: { x: 9, z: 0 } } }));
     assert.equal(outside.length, 1);
-    assert.ok(/relation\.at\.x$/.test(outside[0]!.axis), outside[0]!.axis);
+    assert.equal(outside[0]!.axis, "overrides.coffee.x");
+    assert.ok(/relation\.at\.x$/.test(outside[0]!.path), outside[0]!.path);
     assert.equal(outside[0]!.feasible?.kind, "range");
     if (outside[0]!.feasible?.kind === "range") {
       assert.equal(outside[0]!.feasible.unit, "m");
