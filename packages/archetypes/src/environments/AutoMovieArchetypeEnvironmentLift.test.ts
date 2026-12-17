@@ -53,17 +53,21 @@ describe("a lift of the stock elevator", (): void => {
   test("opens one door set at each stop", (): void => {
     const place = compile(lift());
     const openings = place.builtEnvironments[0]!.openings.map(({ id }) => id);
-    assert.deepEqual(openings.sort(), ["deck/doors", "lobby/doors", "roof/doors"]);
+    assert.deepEqual(openings.sort(), [
+      "stops/deck/opening",
+      "stops/lobby/opening",
+      "stops/roof/opening",
+    ]);
   });
 
   test("travels the whole rise, each middle landing at its fraction", (): void => {
     const place = compile(lift());
     const [connector] = place.builtEnvironments[0]!.connectors;
-    assert.equal(connector!.from, "lobby/landing");
-    assert.equal(connector!.to, "roof/landing");
+    assert.equal(connector!.from, "stops/lobby");
+    assert.equal(connector!.to, "stops/roof");
     const [car] = connector!.operation!.carriages;
     assert.ok(nclose(car!.motion.max, 8), `${car!.motion.max}`);
-    assert.deepEqual(connector!.landings, [{ space: "deck/landing", at: 0.5 }]);
+    assert.deepEqual(connector!.landings, [{ space: "stops/deck", at: 0.5 }]);
   });
 
   test("holds only the rest stop's doors open", (): void => {
@@ -74,9 +78,9 @@ describe("a lift of the stock elevator", (): void => {
         operation!.state,
       ]),
       [
-        ["lobby/doors", "closed"],
-        ["deck/doors", "closed"],
-        ["roof/doors", "open"],
+        ["stops/lobby/opening", "closed"],
+        ["stops/deck/opening", "closed"],
+        ["stops/roof/opening", "open"],
       ],
     );
   });
