@@ -3,6 +3,7 @@ import { AutoMovieArchetypeRange } from "../../architecture/interior/AutoMovieAr
 import { AutoMovieArchetypeRefrigerator } from "../../architecture/interior/AutoMovieArchetypeRefrigerator";
 import { AutoMovieArchetypeWashingMachine } from "../../architecture/interior/AutoMovieArchetypeWashingMachine";
 import type { IArchetypeCase } from "./IArchetypeCase";
+import type { IArchetypePromise } from "./IArchetypePromise";
 
 /** The facts that make each appliance right beyond what every model keeps. */
 export const applianceCases: Readonly<Record<string, IArchetypeCase>> = {
@@ -36,40 +37,39 @@ export const applianceCases: Readonly<Record<string, IArchetypeCase>> = {
   "appliance-range-cooktop": {
     create: () => AutoMovieArchetypeRange.create({}, 6),
     promises: [
-      {
-        name: "each cooking zone is flush with the cooktop surface",
-        each: "zone-",
-        read: {
-          type: "distance",
-          from: { parts: ["body"], align: { y: "max" } },
-          to: { parts: ["$"], align: { y: "max" } },
-          along: "y",
+      ...[1, 2, 3, 4].flatMap((k: number): IArchetypePromise[] => [
+        {
+          name: `zone${k}'s contact lies on the cooktop surface`,
+          read: {
+            type: "distance",
+            from: { parts: ["body"], align: { y: "max" } },
+            to: { site: `zone${k}` },
+            along: "y",
+          },
+          equals: 0,
+          within: 1e-9,
         },
-        equals: 0,
-        within: 1e-9,
-      },
-      {
-        name: "each cooking zone lies inside the cooktop from side to side",
-        each: "zone-",
-        read: {
-          type: "distance",
-          from: { parts: ["body"], align: { x: "min" } },
-          to: { parts: ["$"], align: { x: "min" } },
-          along: "x",
+        {
+          name: `zone${k} lies inside the cooktop from side to side`,
+          read: {
+            type: "distance",
+            from: { parts: ["body"], align: { x: "min" } },
+            to: { site: `zone${k}` },
+            along: "x",
+          },
+          least: 0,
         },
-        least: 0,
-      },
-      {
-        name: "each cooking zone lies inside the cooktop from front to back",
-        each: "zone-",
-        read: {
-          type: "distance",
-          from: { parts: ["$"], align: { z: "max" } },
-          to: { parts: ["body"], align: { z: "max" } },
-          along: "z",
+        {
+          name: `zone${k} lies inside the cooktop from front to back`,
+          read: {
+            type: "distance",
+            from: { site: `zone${k}` },
+            to: { parts: ["body"], align: { z: "max" } },
+            along: "z",
+          },
+          least: 0,
         },
-        least: 0,
-      },
+      ]),
       {
         name: "the oven door starts where the plinth ends",
         read: {
