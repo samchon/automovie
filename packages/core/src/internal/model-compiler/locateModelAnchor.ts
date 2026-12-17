@@ -159,6 +159,18 @@ function startModelAnchor(
     }
     return { member: null, frame: origin, part: MODEL_ORIGIN };
   }
+  const named: IModelName = findModelMember(context, anchor.part);
+  if (
+    named.member.form === null &&
+    named.cell === null &&
+    named.inner === null &&
+    anchor.align === undefined &&
+    anchor.station === undefined &&
+    anchor.limb === undefined &&
+    anchor.touch === undefined
+  )
+    // A part's own frame asks nothing of its shape.
+    return { member: named.member, frame: MODEL_ORIGIN, part: MODEL_ORIGIN };
   const part: IModelPartReading = readModelPart(context, anchor.part);
   if (anchor.touch !== undefined) {
     if (part.member.frame === null)

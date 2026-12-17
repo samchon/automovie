@@ -48,14 +48,18 @@ export interface IModelPartReading {
 /**
  * Read what a name stands for.
  *
- * @throws {Error} If no part or cell has the name.
+ * @throws {Error} If no part or cell has the name, or its form is not built yet.
  */
 export function readModelPart(
   context: IModelContext,
   name: string,
 ): IModelPartReading {
   const { member, cell, inner }: IModelName = findModelMember(context, name);
-  const form: IModelForm = member.form!;
+  const { form }: IModelMember = member;
+  if (form === null)
+    throw new Error(
+      `this asks the shape of "${member.id}", whose points wait for its own place`,
+    );
   if (inner !== null) {
     const nested: IModelPartReading = readModelPart(
       form.nested!.context,

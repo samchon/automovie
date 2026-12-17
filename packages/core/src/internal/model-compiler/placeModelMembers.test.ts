@@ -216,6 +216,55 @@ describe("placeModelMembers", () => {
     assert.equal(turns(1 + 2 * Math.PI * radius), 1);
   });
 
+  it("stretches a wedge to points on parts that are placed later", () => {
+    const wedge: IAutoMovieModelElement = {
+      id: "wedge",
+      shape: {
+        type: "convex",
+        points: [
+          { x: 0, y: 0, z: 0 },
+          { x: 0.1, y: 0, z: 0 },
+          { x: 0, y: 0, z: 0.1 },
+          { part: "leg", align: { y: "max" } },
+        ],
+      },
+    };
+    const connect = (
+      child: Partial<IAutoMovieModelAnchor>,
+    ): IAutoMovieModelConnection[] => [
+      {
+        parent: { part: null, offset: { x: 1 }, turn: { y: 90 } },
+        child: { part: "wedge", ...child },
+      },
+      { parent: { part: null, offset: { z: 2 } }, child: { part: "leg" } },
+    ];
+    const context: IModelContext = place(
+      [wedge, LEG],
+      connect({ offset: { y: 0.05 } }),
+    );
+    assert.deepEqual(context.errors, []);
+    const { points } = context.members.get("wedge")!.form!.solids[0]!.cell!;
+    const tips: IAutoMovieVector3[] = points.map((point) =>
+      read(context, "wedge", point),
+    );
+    assert.ok(tips.some((tip) => vclose(tip, { x: 0, y: 0.35, z: 2 })));
+    // Its own lowest point is not known before its place, nor is its own frame.
+    assert.deepEqual(
+      place([wedge, LEG], connect({ align: { y: "min" } })).errors.map(
+        ({ axis }) => axis,
+      ),
+      ["wedge"],
+    );
+    const circle: IAutoMovieModelElement = {
+      ...wedge,
+      shape: { type: "convex", points: [{ part: "wedge" }] },
+    };
+    assert.deepEqual(
+      place([circle], []).errors.map(({ value }) => value),
+      [["wedge", "wedge"]],
+    );
+  });
+
   it("draws an extrusion without solids, and no other shape", () => {
     const plate: IAutoMovieModelElement = {
       id: "plate",

@@ -2,6 +2,8 @@ import type {
   IAutoMovieModelAnchor,
   IAutoMovieModelConnection,
   IAutoMovieModelShape,
+  IAutoMovieRigidTransform,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { prepareDependencyPlan } from "../dependency/prepareDependencyPlan";
@@ -25,6 +27,10 @@ import { locateModelAnchor, type IModelLocation } from "./locateModelAnchor";
 import { placeModelAnchor } from "./placeModelAnchor";
 import { raiseModelAnchor } from "./raiseModelAnchor";
 import { readModelAnchor } from "./readModelAnchor";
+import {
+  listModelShapeAnchors,
+  settleModelShape,
+} from "./shapes/settleModelShape";
 import { windModelTorus } from "./shapes/windModelTorus";
 import { standModel } from "./standModel";
 
@@ -87,6 +93,8 @@ export function placeModelMembers(
       if (shape.type === "torus")
         for (const name of shape.winds?.after ?? [])
           reads.add(findModelMember(context, name).member.id);
+      for (const anchor of listModelShapeAnchors(shape))
+        readModelAnchor(context, anchor, reads);
       const connection: IAutoMovieModelConnection | undefined =
         placing.get(member);
       if (connection === undefined) return;
@@ -221,23 +229,41 @@ export function placeModelMembers(
         member.frame = frame;
         return;
       }
-      member.form = formOf(context, member);
-      if (member.form === null) return;
+      const { shape } = member.element!;
+      // Points that anchors give lie in the part's frame, which comes first.
+      const waits: boolean = listModelShapeAnchors(shape).length !== 0;
+      if (!waits) member.form = formOf(context, member, shape);
+      if (!waits && member.form === null) return;
       const connection: IAutoMovieModelConnection | undefined =
         placing.get(member);
-      if (connection === undefined) {
-        member.frame = MODEL_ORIGIN;
-        return;
+      let frame: IAutoMovieRigidTransform = MODEL_ORIGIN;
+      if (connection !== undefined) {
+        if (waits && connection.clear !== undefined)
+          throw new Error(
+            "its points are placed by anchors, so it cannot move to clear others",
+          );
+        const child: IModelLocation = locateModelAnchor(
+          context,
+          connection.child,
+        );
+        if (child.member !== member)
+          throw new Error("its connection's anchor stands on another part");
+        frame = prepareParent(child.frame)(
+          placeModelAnchor(context, connection.parent),
+        );
       }
-      const child: IModelLocation = locateModelAnchor(
-        context,
-        connection.child,
-      );
-      if (child.member !== member)
-        throw new Error("its connection's anchor stands on another part");
-      member.frame = prepareParent(child.frame)(
-        placeModelAnchor(context, connection.parent),
-      );
+      if (waits)
+        member.form = formOf(
+          context,
+          member,
+          settleModelShape(
+            shape,
+            frame,
+            (anchor: IAutoMovieModelAnchor): IAutoMovieVector3 =>
+              placeModelAnchor(context, anchor).position,
+          ),
+        );
+      if (member.form !== null) member.frame = frame;
     });
     return member.frame !== null;
   }
@@ -247,8 +273,9 @@ export function placeModelMembers(
 function formOf(
   context: IModelContext,
   member: IModelMember,
+  shape: IAutoMovieModelShape,
 ): IModelForm | null {
-  const { shape, drawn = false } = member.element!;
+  const { drawn = false } = member.element!;
   const turns: number =
     shape.type === "torus" ? windModelTorus(context, shape) : 1;
   const key: string = keyModelShape(
