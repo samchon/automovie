@@ -277,6 +277,9 @@ async function withDraw<T>(
       throw new Error("described while drawing");
     },
     speak: async (): Promise<void> => {},
+    flow: async (): Promise<never> => {
+      throw new Error("measured flow while drawing");
+    },
     draw,
     ...(drawToEndpoint === undefined ? {} : { drawToEndpoint }),
   };

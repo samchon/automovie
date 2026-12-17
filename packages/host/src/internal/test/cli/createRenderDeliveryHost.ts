@@ -79,6 +79,10 @@ export function createRenderDeliveryHost(root: string): IRenderDeliveryHost {
         ],
         // No sound list, so no dialogue mouth is handed.
         speak: async () => {},
+        // No --flow, so no forward flow is measured.
+        flow: async (): Promise<never> => {
+          throw new Error("measured flow without --flow");
+        },
         close: async () => {
           state.sessionsClosed++;
         },

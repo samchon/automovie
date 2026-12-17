@@ -18,7 +18,7 @@ export function readRenderOptions(
 ): IRenderCommandOptions {
   const draft: boolean = values.has("draft");
   const rest: Map<string, string> = new Map(values);
-  for (const key of RENDER_DRAFT_SWITCHES) {
+  for (const key of [...RENDER_DRAFT_SWITCHES, "flow"]) {
     const value: string | undefined = rest.get(key);
     if (value !== undefined && value !== "")
       throw new Error(`Render --${key} is a switch and takes no value`);
@@ -34,6 +34,7 @@ export function readRenderOptions(
       "background",
       "checkpoint-dir",
       "checkpoint-identity",
+      "flow",
       "passes",
       "pick",
       "rate",
@@ -93,6 +94,7 @@ export function readRenderOptions(
     background,
     checkpoint,
     ...(track === undefined ? {} : { tracks: readTrackSeeds(track) }),
+    ...(values.has("flow") ? { flow: true } : {}),
     ...(draft
       ? {
           draft: readRenderDraftOptions(

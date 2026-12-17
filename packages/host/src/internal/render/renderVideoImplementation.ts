@@ -69,7 +69,8 @@ import { writeRenderReportJson } from "./writeRenderReportJson";
  * same attempt.
  *
  * With `passes`, every frame is also drawn in those guide passes and written
- * under `<out>/controls/` with `record.json`, whose `filmSha256` is the
+ * under `<out>/controls/` with `record.json`, with the forward optical flow
+ * to the next frame when `flow` is set, whose `filmSha256` is the
  * report's `source.sha256`; the folder is staged and installed in the same
  * publish step as the film, so a blocked or failed attempt keeps the former
  * `controls/` with the former film.
@@ -120,7 +121,8 @@ export async function renderVideoImplementation(
     )
       frameAtSecond.set(activity.seconds, activity.frame);
     const frame: number | undefined =
-      activity.stage === "draw-pass" && activity.seconds !== undefined
+      (activity.stage === "draw-pass" || activity.stage === "draw-flow") &&
+      activity.seconds !== undefined
         ? frameAtSecond.get(activity.seconds)
         : undefined;
     const receipt: IAutoMovieRenderDrawActivity =
@@ -544,6 +546,7 @@ export async function renderVideoImplementation(
                 passes: props.passes ?? [],
                 frameDir: controls.staged.split(path.sep).join("/"),
                 ...(props.tracks === undefined ? {} : { tracks: props.tracks }),
+                ...(props.flow === true ? { flow: true } : {}),
               },
             }),
         audio:
@@ -810,6 +813,7 @@ export async function renderVideoImplementation(
           filmSha256: attempt.source.sha256,
           cameras: result.cameras ?? [],
           tracks: result.tracks ?? [],
+          flow: result.flow ?? null,
           channels: result.controls ?? [],
         });
       await publishRenderAttempt({

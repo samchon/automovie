@@ -998,6 +998,10 @@ describe("control channels", () => {
         },
         // No sound list, so the dialogue mouths are never handed.
         speak: async (): Promise<void> => {},
+        // No --flow, so no forward flow is measured.
+        flow: async (): Promise<never> => {
+          throw new Error("measured flow without --flow");
+        },
         close: async (): Promise<void> => {},
       }),
     };
@@ -1314,6 +1318,10 @@ describe("transparent layer", () => {
           },
           // No sound list, so the dialogue mouths are never handed.
           speak: async (): Promise<void> => {},
+          // No --flow, so no forward flow is measured.
+          flow: async (): Promise<never> => {
+            throw new Error("measured flow without --flow");
+          },
           close: async (): Promise<void> => {},
         }),
       },

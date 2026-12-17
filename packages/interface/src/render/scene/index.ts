@@ -5,6 +5,7 @@ export type * from "./IAutoMovieAssertProductionPngPictureProps";
 export type * from "./IAutoMovieConstructionPolyline";
 export type * from "./IAutoMovieControlRecord";
 export type * from "./IAutoMovieControlRecordAlbedoBaseColour";
+export type * from "./IAutoMovieControlRecordFlow";
 export type * from "./IAutoMovieControlRecordGraphicsPlate";
 export type * from "./IAutoMovieControlRecordMaskPositional";
 export type * from "./IAutoMovieControlRecordMaskSemantic";

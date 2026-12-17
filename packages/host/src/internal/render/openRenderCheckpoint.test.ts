@@ -1,4 +1,5 @@
 import type {
+  IAutoMovieDrawFlowCall,
   IAutoMovieDrawnPass,
   IAutoMovieRenderSpec,
 } from "@automovie/interface";
@@ -124,6 +125,37 @@ describe("openRenderCheckpoint", () => {
     });
   });
 
+  test("retains a measured flow and replays it later only for the same next frame and raster", async () => {
+    await withRoot(async (root: string): Promise<void> => {
+      const call: IAutoMovieDrawFlowCall = { seconds: 0.25, next: 0.5, width: 2, height: 2 };
+      const first = drawSession();
+      const opened = await open(root, "1", first.open);
+      const measured: Float32Array = await opened.session.flow(call, "flow");
+      await opened.session.close();
+      assert.deepEqual([first.opens, first.flows], [1, [0.25]]);
+      assert.deepEqual(await fs.readdir(path.join(root, "retained")).then(
+        (names: string[]): string[] => names.filter((name: string): boolean => name.startsWith("flow-")),
+      ), ["flow-1.bin"]);
+
+      const second = drawSession();
+      const reopened = await open(root, "1", second.open);
+      const replayed: Float32Array = await reopened.session.flow(call, "flow");
+      assert.deepEqual([...replayed], [...measured]);
+      assert.deepEqual([...replayed], new Array(8).fill(0.5));
+      assert.deepEqual([second.opens, second.flows], [0, []]);
+      // The kept flow ends at another frame, so it is refused, not redrawn.
+      await assert.rejects(
+        reopened.session.flow({ ...call, next: 0.75 }, "flow"),
+        /flow identity mismatch/u,
+      );
+      await assert.rejects(
+        reopened.session.flow({ ...call, seconds: 0.3 }, "flow"),
+        /outside the native clock/u,
+      );
+      await reopened.session.close();
+    });
+  });
+
   test("refuses a foreign identity, a damaged frame and a time off the native clock", async () => {
     await withRoot(async (root: string): Promise<void> => {
       const opened = await open(root, "1", drawSession().open);
@@ -223,12 +255,14 @@ function drawSession(): {
   open: () => Promise<AutoMovieHostRender.IRenderVideoSession>;
   opens: number;
   draws: number[];
+  flows: number[];
   options: unknown[];
   closed: number;
 } {
   const record = {
     opens: 0,
     draws: [] as number[],
+    flows: [] as number[],
     options: [] as unknown[],
     closed: 0,
     open: async (): Promise<AutoMovieHostRender.IRenderVideoSession> => {
@@ -267,6 +301,10 @@ function drawSession(): {
           ];
         },
         speak: async (): Promise<void> => {},
+        flow: async (call: IAutoMovieDrawFlowCall): Promise<Float32Array> => {
+          record.flows.push(call.seconds);
+          return new Float32Array(call.width * call.height * 2).fill(call.next);
+        },
         close: async (): Promise<void> => {
           record.closed++;
         },

@@ -1,7 +1,9 @@
 import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
 import { describe, test } from "vitest";
 import type {
   IAutoMovieCaptureSubject,
+  IAutoMovieDrawFlowCall,
   IAutoMovieDrawnFilmCameras,
   IAutoMovieDrawnPass,
   IAutoMovieDrawnVideoResult,
@@ -83,6 +85,15 @@ describe("renderDrawnVideo", (): void => {
         },
         speak: async (): Promise<void> => {
           events.push("speak");
+        },
+        flow: async (call: IAutoMovieDrawFlowCall): Promise<Float32Array> => {
+          events.push(`flow ${call.seconds} ${call.next}`);
+          const flow: Float32Array = new Float32Array(call.width * call.height * 2);
+          // The first pixel moves one right and two down; the rest are unknown.
+          flow.fill(1e10);
+          flow[0] = 1;
+          flow[1] = 2;
+          return flow;
         },
       },
       spec: {
@@ -684,6 +695,64 @@ describe("renderDrawnVideo", (): void => {
     const refused: Awaited<ReturnType<typeof renderDrawnVideo>> = await renderDrawnVideo(bare.props);
     assert.equal(refused.success, false);
     assert.equal(refused.errors[0]?.path, "$input.controls.tracks");
+    assert.deepEqual(bare.events, []);
+  });
+
+  test("writes each frame's flow to the next beside the channels and digests it", async (): Promise<void> => {
+    const { events, files, props }: IHost = host(SUBJECT, {
+      controls: { passes: ["depth"], frameDir: "controls", flow: true },
+    });
+    const result: IAutoMovieDrawnVideoResult = requireVideoValue(await renderDrawnVideo({
+      ...props,
+      session: {
+        ...props.session,
+        frame: async (seconds: number, passes: readonly string[]): Promise<IAutoMovieDrawnPass[]> =>
+          passes.map((pass: string): IAutoMovieDrawnPass => ({
+            pass: pass as IAutoMovieDrawnPass["pass"],
+            picture: { width: 2, height: 2, pixels: new Uint8ClampedArray(16) },
+            ...(pass === "beauty" ? { filmCameras: straightAhead(seconds) } : {}),
+          })),
+      },
+    }));
+    // Two frames, so only the first has a next frame to flow to.
+    assert.deepEqual(events.filter((event: string): boolean => event.startsWith("flow")), ["flow 0 0.25"]);
+    const flo: Uint8Array = new Uint8Array(12 + 2 * 2 * 2 * 4);
+    const view: DataView = new DataView(flo.buffer);
+    view.setFloat32(0, 202021.25, true);
+    view.setInt32(4, 2, true);
+    view.setInt32(8, 2, true);
+    [1, 2, 1e10, 1e10, 1e10, 1e10, 1e10, 1e10].forEach((value: number, at: number): void =>
+      view.setFloat32(12 + at * 4, value, true));
+    assert.deepEqual(files.get("controls/frame_00000.flow.flo"), flo);
+    for (const name of ["flow-valid.png", "flow.png"])
+      assert.ok(files.has(`controls/frame_00000.${name}`), name);
+    assert.equal([...files.keys()].some((path: string): boolean => path.includes("frame_00001.flow")), false);
+
+    const sha256 = (bytes: Uint8Array): string => createHash("sha256").update(bytes).digest("hex");
+    const flow = result.flow!;
+    assert.deepEqual(flow.inputPattern, {
+      flow: "frame_%05d.flow.flo",
+      valid: "frame_%05d.flow-valid.png",
+      color: "frame_%05d.flow.png",
+    });
+    assert.equal(flow.frameCount, 1);
+    assert.deepEqual(flow.frames, [{
+      index: 0,
+      seconds: 0,
+      next: 0.25,
+      known: 1,
+      sha256: {
+        flow: sha256(flo),
+        valid: sha256(files.get("controls/frame_00000.flow-valid.png")!),
+        color: sha256(files.get("controls/frame_00000.flow.png")!),
+      },
+    }]);
+    assert.equal(flow.sequenceSha256, sha256(new TextEncoder().encode(`${sha256(flo)}\n`)));
+
+    const bare: IHost = host(SUBJECT, { controls: { passes: [], frameDir: "controls", flow: true } });
+    const refused: Awaited<ReturnType<typeof renderDrawnVideo>> = await renderDrawnVideo(bare.props);
+    assert.equal(refused.success, false);
+    assert.equal(refused.errors[0]?.path, "$input.controls.flow");
     assert.deepEqual(bare.events, []);
   });
 

@@ -5,6 +5,7 @@ import type { IAutoMovieControlRecordDepthRelativeInverse } from "../camera/IAut
 import type { IAutoMovieControlRecordNormalCamera } from "../camera/IAutoMovieControlRecordNormalCamera";
 import type { IAutoMovieDeliveryContentAudit } from "../inspection/IAutoMovieDeliveryContentAudit";
 import type { IAutoMovieControlRecordAlbedoBaseColour } from "./IAutoMovieControlRecordAlbedoBaseColour";
+import type { IAutoMovieControlRecordFlow } from "./IAutoMovieControlRecordFlow";
 import type { IAutoMovieControlRecordGraphicsPlate } from "./IAutoMovieControlRecordGraphicsPlate";
 import type { IAutoMovieControlRecordMaskPositional } from "./IAutoMovieControlRecordMaskPositional";
 import type { IAutoMovieControlRecordMaskSemantic } from "./IAutoMovieControlRecordMaskSemantic";
@@ -58,6 +59,9 @@ export interface IAutoMovieControlRecord {
 
   /** One entry per requested track, in request order; empty when none was. */
   tracks: IAutoMovieControlRecordTrack[];
+
+  /** The forward optical flow, or null when none was requested. */
+  flow: IAutoMovieControlRecordFlow | null;
 
   /** One entry per requested pass, in request order. */
   channels: IAutoMovieControlRecord.IChannel[];

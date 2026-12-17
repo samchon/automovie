@@ -169,6 +169,9 @@ async function withDraw<T>(
     },
     speak: async (): Promise<void> => {},
     draw,
+    flow: async (): Promise<never> => {
+      throw new Error("measured flow while drawing");
+    },
   };
   try {
     return await task();

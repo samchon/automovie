@@ -90,6 +90,9 @@ describe("openDrawSession", (): void => {
       draw: async (): Promise<never> => {
         throw new Error("drew while opening");
       },
+      flow: async (): Promise<never> => {
+        throw new Error("measured flow while opening");
+      },
     };
     let session: IDrawSession;
     try {

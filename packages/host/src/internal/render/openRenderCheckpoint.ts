@@ -42,6 +42,7 @@ export async function openRenderCheckpoint(
         props.background ?? "scene",
         props.passes ?? [],
         props.tracks ?? [],
+        props.flow === true,
         profile,
       ]),
     ),
@@ -110,14 +111,29 @@ export async function openRenderCheckpoint(
     // The frames earlier attempts retained, listed once: a frame the
     // checkpoint lacks then reaches the draw session with no disk probe ahead
     // of it, so frames asked for together reach it in the order asked.
-    const kept: ReadonlySet<number> = new Set(
-      (await fs.readdir(directory)).flatMap((name: string): number[] => {
-        const match: RegExpExecArray | null = /^frame-(0|[1-9]\d*)\.bin$/u.exec(
-          name,
+    const names: string[] = await fs.readdir(directory);
+    function listKept(kind: "frame" | "flow"): ReadonlySet<number> {
+      return new Set(
+        names.flatMap((name: string): number[] => {
+          const match: RegExpExecArray | null = new RegExp(
+            `^${kind}-(0|[1-9]\\d*)\\.bin$`,
+            "u",
+          ).exec(name);
+          return match === null ? [] : [Number(match[1])];
+        }),
+      );
+    }
+    const kept: ReadonlySet<number> = listKept("frame");
+    const keptFlows: ReadonlySet<number> = listKept("flow");
+    /** The native frame at `seconds`, refusing a second off the clock. */
+    function indexOf(seconds: number): number {
+      const index: number = Math.round(seconds * subject.fps);
+      if (index < 0 || seconds !== index / subject.fps)
+        throw new Error(
+          `Render checkpoint time ${seconds} is outside the native clock`,
         );
-        return match === null ? [] : [Number(match[1])];
-      }),
-    );
+      return index;
+    }
 
     const receipt: IOpenRenderCheckpointResult["receipt"] = {
       directory,
@@ -182,11 +198,7 @@ export async function openRenderCheckpoint(
               diagnosticPass,
               options,
             );
-          const index: number = Math.round(seconds * subject.fps);
-          if (index < 0 || seconds !== index / subject.fps)
-            throw new Error(
-              `Render checkpoint time ${seconds} is outside the native clock`,
-            );
+          const index: number = indexOf(seconds);
           const target: string = path.join(directory, `frame-${index}.bin`);
           if (kept.has(index)) {
             const pictures: IAutoMovieDrawnPass[] = decodeFrame(
@@ -247,6 +259,41 @@ export async function openRenderCheckpoint(
           record(receipt.retainedFrames, index);
           return pictures;
         },
+        async flow(call, what): Promise<Float32Array> {
+          const index: number = indexOf(call.seconds);
+          const target: string = path.join(directory, `flow-${index}.bin`);
+          const metadata: IFlow = {
+            index,
+            identity: frameIdentity,
+            next: call.next,
+            width: call.width,
+            height: call.height,
+          };
+          if (keptFlows.has(index)) {
+            const stored: IUnpackResult<IFlow> = unpack<IFlow>(
+              await fs.readFile(target),
+              target,
+            );
+            if (
+              JSON.stringify(stored.metadata) !== JSON.stringify(metadata) ||
+              stored.pixels.length !== call.width * call.height * 8
+            )
+              throw new Error(
+                `Render checkpoint flow identity mismatch in ${target}`,
+              );
+            // Copied so the float view starts on a four-byte boundary.
+            return new Float32Array(new Uint8Array(stored.pixels).buffer);
+          }
+          const flow: Float32Array = await (await live()).flow(call, what);
+          await atomicFile(
+            staging,
+            target,
+            pack(metadata, [
+              new Uint8Array(flow.buffer, flow.byteOffset, flow.byteLength),
+            ]),
+          );
+          return flow;
+        },
       },
     };
   } catch (cause) {
@@ -273,6 +320,15 @@ interface IFrame {
   index: number;
   identity: string;
   passes: Omit<IAutoMovieDrawnPass, "picture">[];
+}
+
+/** The identity of one retained forward flow, from frame `index`. */
+interface IFlow {
+  index: number;
+  identity: string;
+  next: number;
+  width: number;
+  height: number;
 }
 
 /**

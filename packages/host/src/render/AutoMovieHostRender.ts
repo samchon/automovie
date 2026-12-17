@@ -7,6 +7,7 @@ import type {
   IAutoMovieDeliveryDecodeError,
   IAutoMovieDialogueMouthTrack,
   IAutoMovieDrawCall,
+  IAutoMovieDrawFlowCall,
   IAutoMovieDrawnPass,
   IAutoMovieDrawnVideoResult,
   IAutoMovieInspectionDiagnostics,
@@ -66,6 +67,9 @@ export namespace AutoMovieHostRender {
 
     /** Points followed through the film beside the guide passes. */
     tracks?: readonly IAutoMovieTrackSeed[];
+
+    /** Whether the forward optical flow is written beside the guide passes. */
+    flow?: boolean;
 
     /** Settings for a non-publishing interval preview, when requested. */
     draft?: IDraftRequest;
@@ -135,6 +139,12 @@ export namespace AutoMovieHostRender {
      * `<out>/controls/record.json`. They need at least one pass.
      */
     tracks?: readonly IAutoMovieTrackSeed[];
+    /**
+     * Write the forward optical flow from each frame to the next into
+     * `<out>/controls/`, as `IAutoMovieControlRecordFlow` states. It needs at
+     * least one pass.
+     */
+    flow?: boolean;
     /**
      * `transparent` renders a straight-alpha layer as `film.mov` with no audio,
      * into `media/automovie/<film>/transparent` by default; absent or `scene`
@@ -223,6 +233,18 @@ export namespace AutoMovieHostRender {
      * @returns When the subject has taken the track.
      */
     speak(track: IAutoMovieDialogueMouthTrack): Promise<void>;
+
+    /**
+     * Measure the forward optical flow from the film picture at
+     * `call.seconds` to the one at `call.next`, ordered with the frames asked
+     * before it.
+     *
+     * @param call The two seconds and the raster.
+     * @param what What a refusal names.
+     * @returns Per pixel from the top-left, `x` right and `y` down in pixels,
+     *   `1e10` in both where unknown.
+     */
+    flow(call: IAutoMovieDrawFlowCall, what: string): Promise<Float32Array>;
   }
 
   /** The render package's operations a render reads from its draw host. */

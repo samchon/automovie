@@ -2,6 +2,8 @@ import type {
   IAutoMovieDialogueMouthTrack,
   IAutoMovieDrawCall,
   IAutoMovieDrawDescription,
+  IAutoMovieDrawFlowCall,
+  IAutoMovieDrawFlowResult,
   IAutoMovieDrawResult,
 } from "@automovie/interface";
 
@@ -39,4 +41,15 @@ export interface IAutoMovieRenderDrawFunction {
     call: IAutoMovieDrawCall,
     endpoint: string,
   ): Promise<IAutoMovieDrawResult>;
+
+  /**
+   * Measure the forward optical flow from `call.seconds` to `call.next`
+   * through the subject's own camera, in turn with the draw calls. Given a
+   * loopback `endpoint`, its bytes go there by binary `POST` and the result's
+   * `pixels` is empty.
+   */
+  flow(
+    call: IAutoMovieDrawFlowCall,
+    endpoint?: string,
+  ): Promise<IAutoMovieDrawFlowResult>;
 }

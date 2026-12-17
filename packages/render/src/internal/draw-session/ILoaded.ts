@@ -6,6 +6,7 @@ import type { AutoMovieRenderInspection } from "../../scene/inspection/AutoMovie
 import { resolveInspectionCameraView } from "../camera-inspection/resolveInspectionCameraView";
 import type { IDrawBeauty } from "../film-compositing/IDrawBeauty";
 import type { IDrawDownsampler } from "./IDrawDownsampler";
+import type { IDrawFlow } from "./IDrawFlow";
 import type { IDrawPlacement } from "./IDrawPlacement";
 import { createDrawInspection } from "./createDrawInspection";
 
@@ -77,4 +78,7 @@ export interface ILoaded {
 
   /** Lazy pipeline the structural passes draw through. */
   shadeDraw?: AutoMovieRenderInspection.IPreparedShadeDraw;
+
+  /** Lazy forward-flow state. */
+  flow?: IDrawFlow;
 }

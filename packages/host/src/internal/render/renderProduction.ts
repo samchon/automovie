@@ -42,6 +42,10 @@ export async function renderProduction(
     throw new Error(
       "Render --track is recorded beside control channels and needs --passes",
     );
+  if (options.flow === true && passes.length === 0)
+    throw new Error(
+      "Render --flow is written beside control channels and needs --passes",
+    );
   const data: unknown =
     options.props === null
       ? null
@@ -132,6 +136,7 @@ export async function renderProduction(
       ffmpeg,
       passes,
       ...(options.tracks === undefined ? {} : { tracks: options.tracks }),
+      ...(options.flow === true ? { flow: true } : {}),
       background: options.background,
       ...(checkpoint === undefined ? {} : { checkpoint }),
       ...(props.observe === undefined ? {} : { observe: props.observe }),

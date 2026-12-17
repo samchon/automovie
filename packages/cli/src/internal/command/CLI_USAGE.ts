@@ -23,7 +23,7 @@ Usage:
   automovie check [--module <file>] [--subject <id>] [--only <check>] [--run] [--require <stage>] [--json]
   automovie render --module <file> [--subject <name>] [--passes <passes>] [--props <json>] [--out <dir>]
                    [--backend gpu|software] [--timeout-ms <ms>] [--background scene|transparent]
-                   [--track <id>@<frame>:<u>:<v>,...]
+                   [--track <id>@<frame>:<u>:<v>,...] [--flow]
                    [--supersample 1|2] [--checkpoint-dir <dir> --checkpoint-identity <sha256>]
   automovie render --draft --module <file> [--subject <name>] [--from <s>] [--to <s>]
                    [--fps <rate>] [--size <width>x<height>] [--slow-motion <speed>] [--overlay]
@@ -197,6 +197,12 @@ Options:
                   corner. controls/record.json gives every frame's position,
                   depth and whether the point is visible, occluded or offscreen.
                   A cut or changed topology ends a track.
+  --flow          render, with --passes: each output frame's forward optical
+                  flow to the next, in pixels, beside the control channels:
+                  a Middlebury .flo file, a white-where-known validity PNG and
+                  a colour-wheel PNG. A pixel hidden at the next frame, cut
+                  away, turned or recut, or drawn by an unreadable deformer is
+                  unknown (1e10). Not with --draft.
   --checkpoint-dir
                   render: with --checkpoint-identity, the folder that keeps
                   each drawn frame. A later render of the same inputs reuses

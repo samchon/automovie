@@ -23,13 +23,16 @@ import type {
 import type { IAutoMovieRenderDrawnVideoProps } from "../../draw/IAutoMovieRenderDrawnVideoProps";
 import { frameName } from "../capture-guides/frameName";
 import type { IControlChannelWriter } from "../delivery-verification/IControlChannelWriter";
+import type { IFlowChannelWriter } from "../delivery-verification/IFlowChannelWriter";
 import { bindTrackSeeds } from "../delivery-verification/bindTrackSeeds";
 import { createControlChannelWriter } from "../delivery-verification/createControlChannelWriter";
 import { finishControlChannels } from "../delivery-verification/finishControlChannels";
+import { finishFlowChannel } from "../delivery-verification/finishFlowChannel";
 import { planDeliveredCut } from "../delivery-verification/planDeliveredCut";
 import { recordControlCamera } from "../delivery-verification/recordControlCamera";
 import { recordControlTracks } from "../delivery-verification/recordControlTracks";
 import { writeControlChannelFrame } from "../delivery-verification/writeControlChannelFrame";
+import { writeFlowChannelFrame } from "../delivery-verification/writeFlowChannelFrame";
 import { reduceInspectionEpisodes } from "../diagnostic-overlays/reduceInspectionEpisodes";
 import { admitFilmDialogue } from "../dialogue-audio/admitFilmDialogue";
 import { measureDialogueLipSync } from "../dialogue-audio/measureDialogueLipSync";
@@ -257,6 +260,17 @@ export async function renderDrawnVideo(
       `Subject "${subject.name}" tracks ${seeds.length} points without a control pass to record them beside`,
       "Request the control pass the tracks condition.",
     );
+  if (props.controls?.flow === true && channels === undefined)
+    return refuseVideoEncoding(
+      "controls", "$input.controls.flow", true,
+      "Forward flow recorded beside at least one control pass.",
+      `Subject "${subject.name}" asks for forward flow without a control pass to record it beside`,
+      "Request the control pass the flow conditions.",
+    );
+  const flows: IFlowChannelWriter | undefined =
+    props.controls?.flow === true && channels !== undefined
+      ? { frameDir: channels.frameDir, write: props.write, frames: [] }
+      : undefined;
   const bound: Awaited<ReturnType<typeof bindTrackSeeds>> =
     await bindTrackSeeds(props.session, seeds, times);
   if (!bound.success) return bound;
@@ -312,12 +326,14 @@ export async function renderDrawnVideo(
   // that frame, so no later frame is asked for.
   let refused: boolean = false;
   /**
-   * Ask the session for one frame. One frame request ties every pass to the
-   * same seek and camera. A refusal is held until the loop reaches the frame.
+   * Ask the session for one frame, and right after it for the frame's forward
+   * flow when one is written. One frame request ties every pass to the same
+   * seek and camera, and the flow starts from the placement those passes
+   * leave standing. A refusal is held until the loop reaches the frame.
    */
-  function draw(index: number): Promise<IAutoMovieDrawnPass[]> {
+  function draw(index: number): Promise<IDrawnFrame> {
     const seconds: number = times[index]!;
-    const drawing: Promise<IAutoMovieDrawnPass[]> = observeDrawActivity(
+    const drawn: Promise<IAutoMovieDrawnPass[]> = observeDrawActivity(
       props.observe,
       { frame: index, seconds, frameCount: times.length, stage: "draw-frame" },
       (): Promise<IAutoMovieDrawnPass[]> =>
@@ -340,6 +356,27 @@ export async function renderDrawnVideo(
               },
         ),
     );
+    const next: number | undefined = times[index + 1];
+    const flow: Promise<Float32Array> | undefined =
+      flows === undefined || next === undefined
+        ? undefined
+        : props.session.flow(
+            {
+              seconds,
+              next,
+              width: subject.width,
+              height: subject.height,
+            },
+            `Flow from ${seconds} s to ${next} s`,
+          );
+    void flow?.catch((): undefined => undefined);
+    const drawing: Promise<IDrawnFrame> = Promise.all([drawn, flow]).then(
+      ([pictures, measured]: [
+        IAutoMovieDrawnPass[],
+        Float32Array | undefined,
+      ]): IDrawnFrame =>
+        measured === undefined ? { pictures } : { pictures, flow: measured },
+    );
     void drawing.catch((): undefined => {
       refused = true;
       return undefined;
@@ -349,11 +386,9 @@ export async function renderDrawnVideo(
   // The frames after the one being written are already asked for: the page
   // places the next while it reads this one back, and the host writes a frame
   // while the page draws the next two.
-  const drawing: Promise<IAutoMovieDrawnPass[]>[] = times
+  const drawing: Promise<IDrawnFrame>[] = times
     .slice(0, DRAWN_AHEAD)
-    .map((_: number, index: number): Promise<IAutoMovieDrawnPass[]> =>
-      draw(index),
-    );
+    .map((_: number, index: number): Promise<IDrawnFrame> => draw(index));
   let filmTime: number | undefined;
   let path: string = "$input.session.frame";
   try {
@@ -365,7 +400,7 @@ export async function renderDrawnVideo(
         seconds,
         frameCount: times.length,
       };
-      const pictures: IAutoMovieDrawnPass[] = await drawing.shift()!;
+      const { pictures, flow }: IDrawnFrame = await drawing.shift()!;
       // The refused frame is already queued, so the loop reaches it first.
       if (!refused && index + DRAWN_AHEAD < times.length)
         drawing.push(draw(index + DRAWN_AHEAD));
@@ -410,6 +445,16 @@ export async function renderDrawnVideo(
               index,
               seconds,
               pictures.slice(1),
+            );
+          if (flows !== undefined && flow !== undefined)
+            await writeFlowChannelFrame(
+              flows,
+              index,
+              seconds,
+              times[index + 1]!,
+              flow,
+              subject.width,
+              subject.height,
             );
           if (stream !== undefined) {
             const rgba: Uint8Array = new Uint8Array(
@@ -532,6 +577,7 @@ export async function renderDrawnVideo(
     | "controls"
     | "cameras"
     | "tracks"
+    | "flow"
   > = {
     frames,
     ...(diagnostics === undefined ? {} : { diagnostics }),
@@ -543,6 +589,7 @@ export async function renderDrawnVideo(
     ...(surfaces.length === 0
       ? {}
       : { tracks: recordControlTracks(seeds, surfaces, cameras, placed) }),
+    ...(flows === undefined ? {} : { flow: finishFlowChannel(flows) }),
   };
   const value: IAutoMovieDrawnVideoResult = { ...drawn, args, frameRate };
   try {
@@ -579,6 +626,12 @@ export async function renderDrawnVideo(
     value,
     ...(warnings.length === 0 ? {} : { warnings }),
   };
+}
+
+/** One frame's drawn passes, and its forward flow when one is written. */
+interface IDrawnFrame {
+  readonly pictures: IAutoMovieDrawnPass[];
+  readonly flow?: Float32Array;
 }
 
 interface IFrameClock {

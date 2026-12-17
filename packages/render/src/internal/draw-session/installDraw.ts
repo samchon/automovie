@@ -2,6 +2,8 @@ import type {
   IAutoMovieDialogueMouthTrack,
   IAutoMovieDrawCall,
   IAutoMovieDrawDescription,
+  IAutoMovieDrawFlowCall,
+  IAutoMovieDrawFlowResult,
   IAutoMovieDrawResult,
 } from "@automovie/interface";
 import * as THREE from "three";
@@ -35,6 +37,7 @@ import { drawCall } from "./drawCall";
 import { drawCallToEndpoint } from "./drawCallToEndpoint";
 import { restoreDrawPlacement } from "./restoreDrawPlacement";
 import { selectDrawSubject } from "./selectDrawSubject";
+import { sendDrawFlow } from "./sendDrawFlow";
 import { speakDrawPlacement } from "./speakDrawPlacement";
 
 /**
@@ -211,6 +214,8 @@ export function installDraw<Props = unknown>(
     speak: async (track: IAutoMovieDialogueMouthTrack): Promise<void> => {
       const loaded: ILoaded = await load();
       loaded.inspection.clear();
+      // A kept flow second was read with the mouths handed before.
+      if (loaded.flow !== undefined) loaded.flow.kept = undefined;
       speakDrawPlacement(loaded.placement, track);
     },
     draw: async (call: IAutoMovieDrawCall): Promise<IAutoMovieDrawResult> =>
@@ -220,6 +225,11 @@ export function installDraw<Props = unknown>(
       endpoint: string,
     ): Promise<IAutoMovieDrawResult> =>
       drawCallToEndpoint(await load(), withSampling(call), endpoint),
+    flow: async (
+      call: IAutoMovieDrawFlowCall,
+      endpoint?: string,
+    ): Promise<IAutoMovieDrawFlowResult> =>
+      sendDrawFlow(await load(), call, endpoint),
   };
   target[DRAW_GLOBALS.draw] = draw;
 
@@ -244,6 +254,9 @@ export function installDraw<Props = unknown>(
             },
             (): void => {
               loaded.shadeDraw?.dispose();
+            },
+            (): void => {
+              loaded.flow?.target?.dispose();
             },
             // The renderer owns the scene's transmission targets.
             (): void => loaded.renderer.dispose(),

@@ -6,6 +6,7 @@ import type {
   IAutoMovieCaptureSubject,
   IAutoMovieDialogueMouthTrack,
   IAutoMovieDrawCall,
+  IAutoMovieDrawFlowCall,
   IAutoMovieDrawnPass,
   IAutoMovieDrawnPicture,
 } from "@automovie/interface";
@@ -15,6 +16,7 @@ import { closeDrawSession } from "../internal/draw-session/closeDrawSession";
 import { drawSessionCall } from "../internal/draw-session/drawSessionCall";
 import { drawSessionCell } from "../internal/draw-session/drawSessionCell";
 import { drawSessionFrame } from "../internal/draw-session/drawSessionFrame";
+import { flowDrawSession } from "../internal/draw-session/flowDrawSession";
 import { openDrawSession } from "../internal/draw-session/openDrawSession";
 import { speakDrawSession } from "../internal/draw-session/speakDrawSession";
 import type { IAutoMovieRenderDrawActivity } from "./IAutoMovieRenderDrawActivity";
@@ -171,6 +173,18 @@ export class AutoMovieRenderDrawSession {
       diagnosticPass,
       options,
     );
+  }
+
+  /**
+   * Measure the forward optical flow from the film picture at
+   * `call.seconds` to the one at `call.next`, through the subject's own camera
+   * at the call's raster: per pixel from the top-left, how far in pixels the
+   * surface point its centre shows moves, `x` right and `y` down, with `1e10`
+   * in both where the flow is unknown. It is ordered and timed with the draw
+   * calls, and rejects naming `what`.
+   */
+  public flow(call: IAutoMovieDrawFlowCall, what: string): Promise<Float32Array> {
+    return flowDrawSession(this.session_, call, what);
   }
 
   /** Close the page. */

@@ -6,6 +6,7 @@ import type { IAutoMovieDialogueLipSync } from "../capture/IAutoMovieDialogueLip
 import type { IAutoMovieRenderedFrameReceipt } from "../capture/IAutoMovieRenderedFrameReceipt";
 import type { IAutoMovieInspectionDiagnostics } from "../inspection/IAutoMovieInspectionDiagnostics";
 import type { IAutoMovieControlRecord } from "../scene/IAutoMovieControlRecord";
+import type { IAutoMovieControlRecordFlow } from "../scene/IAutoMovieControlRecordFlow";
 import type { IAutoMovieControlRecordTrack } from "../scene/IAutoMovieControlRecordTrack";
 import type { IAutoMovieDeliveredCutEntry } from "../scene/IAutoMovieDeliveredCutEntry";
 
@@ -55,6 +56,9 @@ export interface IAutoMovieDrawnVideoResult {
 
   /** The requested tracks in request order, present when any was asked. */
   tracks?: IAutoMovieControlRecordTrack[];
+
+  /** The forward optical flow written, present when it was asked. */
+  flow?: IAutoMovieControlRecordFlow;
 }
 
 /** Companion types of the drawn video's result. */
