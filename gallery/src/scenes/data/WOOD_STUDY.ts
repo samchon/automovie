@@ -55,7 +55,7 @@ export const WOOD_STUDY: IWoodStudy = {
       target: { x: 0, y: 27, z: -60 },
     },
     "wood/edge": {
-      position: { x: 2.5, y: 1.59, z: 2.9 },
+      position: { x: 5, y: 1.59, z: 2.12 },
       target: { x: 0.4, y: 1.7, z: -6.5 },
     },
     "wood/inside": {
