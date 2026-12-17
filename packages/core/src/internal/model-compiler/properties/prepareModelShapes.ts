@@ -1,45 +1,31 @@
 import type {
   IAutoMovieCompiledModel,
   IAutoMovieModelPart,
-  IAutoMoviePhysicalHullFaces,
   IAutoMoviePhysicalShape,
-  IAutoMoviePrimitiveShape,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { buildPhysicalHullFaces } from "../../convex-hull/physical-hull/buildPhysicalHullFaces";
-import { radialPrimitiveCorners } from "../../primitive-tessellation/radialPrimitiveCorners";
+import {
+  type IModelHull,
+  type ModelCollider,
+  readModelCollider,
+} from "./readModelCollider";
 
 /** The contact material every collider of a model cites. */
 const MATERIAL: string = "archetype";
 
-/** A hull's corners and faces. */
-interface IHull {
-  readonly points: readonly IAutoMovieVector3[];
-  readonly hull: IAutoMoviePhysicalHullFaces.IHull;
-}
-
-/** A part's collider without its placement. */
-type LocalShape =
-  | { kind: "box"; halfExtents: IAutoMovieVector3 }
-  | { kind: "sphere"; radius: number }
-  | { kind: "capsule"; radius: number; halfLength: number }
-  | ({ kind: "hull" } & IHull);
-
 /** A part's geometry and the collider read from it. */
 interface IPrepared {
   readonly geometry: IAutoMovieModelPart["geometry"];
-  readonly shape: LocalShape | null;
+  readonly shape: ModelCollider | null;
 }
 
 /**
  * Prepare a model's colliders, one for each solid part.
  *
- * A collider is the part's own solid: a box, a sphere, a capsule or a declared
- * cell. A cylinder or cone is the hull of its drawn corners, as
- * `EditorColliderComponent::UpdateCylinderCookedMesh` of O3DE `91a8255`
- * (`Gems/PhysX/Core/Code/Source/EditorColliderComponent.cpp`) cooks the rims'
- * points of one. A plane and a drawn surface have none.
+ * A collider is the part's own solid: a box, a sphere, a capsule, a declared
+ * cell or the hull of a cylinder's or cone's drawn corners. A plane and a drawn
+ * surface have none.
  *
  * @param model The model at rest; its colliders are computed at the first read.
  * @returns A reader of the colliders of the model's parts at a pose. A part
@@ -53,17 +39,23 @@ export function prepareModelShapes(
   /** @param hulls Shares equal hulls among the parts read together. */
   function prepare(
     part: IAutoMovieModelPart,
-    hulls: Map<string, IHull>,
+    hulls: Map<string, IModelHull>,
   ): IPrepared {
+    const cell: IAutoMovieCompiledModel.ICell | null =
+      model.cells.get(part.id) ?? null;
+    if (cell !== null && part.geometry !== cell.geometry)
+      throw new Error(
+        `convex cell "${part.id}" no longer matches its visible geometry`,
+      );
     return {
       geometry: part.geometry,
-      shape: readShape(part, model.cells.get(part.id), hulls),
+      shape: readModelCollider(part.geometry, cell, hulls),
     };
   }
   return (
     parts: readonly IAutoMovieModelPart[],
   ): IAutoMoviePhysicalShape[] => {
-    const hulls: Map<string, IHull> = new Map();
+    const hulls: Map<string, IModelHull> = new Map();
     rest ??= new Map(
       model.parts.map((part: IAutoMovieModelPart): [string, IPrepared] => [
         part.id,
@@ -84,7 +76,7 @@ export function prepareModelShapes(
 /** A fresh collider, so that a caller may edit it. */
 function placeShape(
   part: IAutoMovieModelPart,
-  shape: LocalShape,
+  shape: ModelCollider,
 ): IAutoMoviePhysicalShape {
   const base: IAutoMoviePhysicalShape.IBase = {
     id: part.id,
@@ -110,65 +102,4 @@ function placeShape(
     default:
       return { ...base, ...shape };
   }
-}
-
-function readShape(
-  part: IAutoMovieModelPart,
-  cell: IAutoMovieCompiledModel.ICell | undefined,
-  hulls: Map<string, IHull>,
-): LocalShape | null {
-  if (cell !== undefined) {
-    if (part.geometry !== cell.geometry)
-      throw new Error(
-        `convex cell "${part.id}" no longer matches its visible geometry`,
-      );
-    return { kind: "hull", points: cell.points, hull: cell.hull };
-  }
-  if (part.geometry.type !== "primitive") return null;
-  const shape: IAutoMoviePrimitiveShape = part.geometry.shape;
-  switch (shape.type) {
-    case "box":
-      return {
-        kind: "box",
-        halfExtents: {
-          x: shape.width / 2,
-          y: shape.height / 2,
-          z: shape.depth / 2,
-        },
-      };
-    case "sphere":
-      return { kind: "sphere", radius: shape.radius };
-    case "capsule":
-      return {
-        kind: "capsule",
-        radius: shape.radius,
-        halfLength: shape.height / 2,
-      };
-    case "cylinder":
-    case "cone":
-      return { kind: "hull", ...hullRims(shape, hulls) };
-    case "plane":
-      return null;
-  }
-}
-
-/** The hull of a cylinder's or cone's drawn corners. */
-function hullRims(
-  shape: Extract<IAutoMoviePrimitiveShape, { type: "cylinder" | "cone" }>,
-  hulls: Map<string, IHull>,
-): IHull {
-  const key: string = `${shape.type}:${shape.radius}:${shape.height}`;
-  const known: IHull | undefined = hulls.get(key);
-  if (known !== undefined) return known;
-  const points: IAutoMovieVector3[] = radialPrimitiveCorners(shape);
-  const made: IHull = {
-    points,
-    hull: buildPhysicalHullFaces(
-      points.map((point: IAutoMovieVector3): IAutoMovieVector3 => ({
-        ...point,
-      })),
-    ),
-  };
-  hulls.set(key, made);
-  return made;
 }
