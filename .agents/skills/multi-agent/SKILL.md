@@ -9,7 +9,9 @@ Follow the user's current instructions, including those relayed by the superviso
 
 Delegate a complete outcome with the authority and information to deliver it. User orders, briefs, applicable instructions and the methods they prescribe bind every agent. The owner decides only what they leave open and never departs from them on its own judgment.
 
-Workers, auditors, advisers and reviewers carry their assignments through the [workflow](../development/workflow.md) to completion without pausing for approval. Within the assignment, only [stopping](worker.md#stopping) requires supervisor approval. Actions the user reserves, such as delegating, pushing or destructive changes, still require the user's authorization.
+Implement a prescribed method first and verify the whole affected scope under its original conditions in one [workflow](../development/workflow.md) round. Never bypass it before that round. If the round disproves the method, change only the disproved premise. Record the contrary result and its rationale, then verify the whole affected scope again under the same conditions.
+
+Workers, auditors, advisers and reviewers carry their assignments through the workflow to completion without pausing for approval. Within the assignment, only [stopping](worker.md#stopping) requires supervisor approval. Actions the user reserves, such as delegating, pushing or destructive changes, still require the user's authorization.
 
 | Role | Read |
 | --- | --- |

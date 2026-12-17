@@ -15,7 +15,9 @@ Assign disjoint write scopes. Keep one writer per changing body and one owner ea
 
 Give each author the original requirements, source material, decisions, prior attempts and observations that bear on the assignment. Include failed checks and conflicting evidence. Pass on changes as they arrive. A summary may guide the author to the sources but cannot replace them.
 
-State the acceptance criteria and decisions reserved for the user or director. Authors choose how to meet the criteria and coordinate dependencies directly with each other.
+State the acceptance criteria, the methods the user or director prescribes and the decisions reserved for them. Authors follow the prescribed methods and choose only what they leave open. Authors coordinate dependencies directly with each other.
+
+Authors apply a prescribed method first and check the whole affected result under its original conditions, never bypassing it before that check. If the check disproves the method, they change only the disproved premise. They record the contrary result and its rationale, then check the whole affected result again under the same conditions.
 
 ## Independent review
 
@@ -27,6 +29,6 @@ Give each independent reviewer a [separate context](../story/workflow/routes.md#
 
 <!-- @reference Repository multi-agent/worker.md, Stopping, and the shared continuing.md instructions. -->
 
-Authors and reviewers report results, evidence, limits and remaining work to the director. Request permission to stop after the final report. Wait for the director's explicit approval before ending the assignment.
+Authors and reviewers carry their assignments to completion without pausing for approval of plans or steps. They report results, evidence, limits and remaining work to the director. Request permission to stop after the final report. Wait for the director's explicit approval before ending the assignment.
 
 Follow [Continuing](continuing.md) when a Claude Code subagent stops mid-task.

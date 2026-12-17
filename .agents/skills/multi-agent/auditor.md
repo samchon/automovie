@@ -10,7 +10,7 @@ Check [type errors and repair ownership](worker.md#verification) first. Match cl
 
 - Trace each user request and correction to an owner and observed work, including requests omitted from briefs. Flag any brief that reduces the goal to a local fix.
 - Compare what the owner received with the original evidence and later findings. Flag missing, inaccessible or selectively summarized material that could change a decision.
-- Check that owners follow the prescribed methods and decide only what instructions leave open. Flag every unilateral deviation.
+- Check that owners follow the prescribed methods and decide only what instructions leave open. Flag every change to a prescribed method that no completed round disproved.
 - Check that owners integrate changes and verify the complete result without approval gates, repeated handoffs or step-by-step dispatch.
 - Identify conflicting writers and work ready to resume.
 - For deferred work, verify the owner and the condition for resumption.

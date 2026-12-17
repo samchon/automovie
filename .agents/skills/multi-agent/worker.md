@@ -8,7 +8,7 @@ Check the brief against the user's goal and the original evidence. Verify prior 
 
 Treat file lists as coordination information. Follow the cause through all necessary changes within the mission. If a method you chose fails, choose another and report the evidence behind the change.
 
-When a prescribed method conflicts with verified evidence or another instruction, apply instruction precedence. If precedence leaves it unsettled, send the supervisor the evidence without departing from the method and continue independent work.
+When prescribed methods conflict with each other, apply instruction precedence. If precedence leaves the conflict unsettled, send the supervisor the evidence and continue independent work.
 
 Recover missing context from the sources or ask the supervisor for the missing material. Keep independent work moving.
 

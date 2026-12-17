@@ -44,7 +44,7 @@ Stay honest.
 
 - Name the commit and check run behind each completion claim.
 - Report an unverified result as unverified.
-- Ask before deviating from a user order or skill; else disclose the deviation in the same report.
+- Never deviate from a user order or skill on your own judgment. Change a prescribed method only after a completed round disproves it, and report the contrary result.
 - Never weaken a test, visual or physical quality gate, lint rule or monitor to pass a check. Record any tolerance change with justification in the commit body.
 - Write the true time in records; never edit one to hide a failure.
 
@@ -54,7 +54,7 @@ Directors, writers and reviewers pursue perfection. Each inspects the work first
 
 You must read each applicable `SKILL.md` and only the pages it directs you to for this task. When the scope changes, read any newly applicable skills before continuing.
 
-Before changing files under a folder with its own `AGENTS.md`, such as a package, `test/` or `website/`, read that file.
+Before working in a folder with its own `AGENTS.md`, such as a package, `test/` or `website/`, read that file and the local skills it applies to the task.
 
 | Skill | Use when |
 | --- | --- |
@@ -62,6 +62,8 @@ Before changing files under a folder with its own `AGENTS.md`, such as a package
 | [Archetypes](packages/archetypes/AGENTS.md) | Design or optimize parametric models, interaction sites and physical properties |
 | [benchmark-campaign](.agents/skills/benchmark-campaign/SKILL.md) | Measure AutoMovie on real productions |
 | [development](.agents/skills/development/SKILL.md) | Change code, JSDoc, tests or workflows |
+| [Exchange](packages/exchange/AGENTS.md) | Decode external media, adopt external motion or export glTF and GLB |
+| [Human](packages/human/AGENTS.md) | Generate, parameterize, rig, research or audit the realistic human figure |
 | [issue-campaign](.agents/skills/issue-campaign/SKILL.md) | Run a broad audit or repeated issue-to-PR rounds |
 | [Motions](packages/motions/AGENTS.md) | Design or verify action laws, compose templates, implement primitives or compile motion |
 | [multi-agent](.agents/skills/multi-agent/SKILL.md) | Start, brief or audit authorized subagents, or work as one |

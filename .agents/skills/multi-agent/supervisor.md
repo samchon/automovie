@@ -45,7 +45,7 @@ When orders, goals or ownership change, replace the brief in full. Retain valid 
 
 ## Oversight
 
-Resolve conflicts that [workers](worker.md#coordination) cannot settle. Refer a conflict involving a user order to the user and relay the decision to the owner.
+Resolve conflicts that [workers](worker.md#coordination) cannot settle. Refer a conflict between instructions that involves a user order to the user and relay the decision to the owner.
 
 If a handoff omitted evidence or narrowed the mission, restore the missing context and authority. Let the owner decide how to proceed.
 
