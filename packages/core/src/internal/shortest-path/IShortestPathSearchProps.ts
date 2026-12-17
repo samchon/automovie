@@ -17,6 +17,9 @@ export interface IShortestPathSearchProps {
   /** A path as long as this is not followed; unbounded by default. */
   limit?: number;
 
+  /** Storage of `count` distances to overwrite and return; new by default. */
+  distances?: Float64Array<ArrayBuffer>;
+
   /** Observe each shorter path to `node` found through `from`. */
   reached?: (node: number, from: number) => void;
 

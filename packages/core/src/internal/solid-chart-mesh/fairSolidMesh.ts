@@ -152,9 +152,11 @@ export function fairSolidMesh(
   // Each region along the edges from all its sources at once.
   const freeList: number[] = [];
   const inFree: Uint8Array = new Uint8Array(count);
+  const distances: Float64Array<ArrayBuffer> = new Float64Array(count);
   for (const region of regions)
     searchShortestPaths({
       count,
+      distances,
       sources: region.vertices.map(
         (v: number): IShortestPathEntry => ({
           node: representative[v]!,
