@@ -32,6 +32,8 @@ import type { IPickUpSweepRun } from "./IPickUpSweepRun";
 import type { IPickUpSweepUnread } from "./IPickUpSweepUnread";
 import { preparePickUpChecks } from "./preparePickUpChecks";
 import { preparePickUpLeftover } from "./preparePickUpLeftover";
+import type { IPickUpLoadHit } from "./IPickUpLoadHit";
+import type { preparePickUpLoad } from "./preparePickUpLoad";
 import { preparePickUpRates } from "./preparePickUpRates";
 import { preparePickUpSweep } from "./preparePickUpSweep";
 import { preparePickUpTrials } from "./preparePickUpTrials";
@@ -61,6 +63,7 @@ export function preparePickUpClearance(
   off: number,
   lifted: number,
   end: number,
+  load?: ReturnType<typeof preparePickUpLoad>,
 ) {
   const { body, subject, offset, entry: { posture } } = context;
   const tangle: ReturnType<typeof prepareArm> = prepareArm(
@@ -110,7 +113,18 @@ export function preparePickUpClearance(
       fix: "move the prop clear of the body or use the other hand",
     }, film);
   }
-  const displayed: NonNullable<IAutoMovieMotionHumanPreparedPosture["verifyDisplayed"]> = (
+  function material(hit: IPickUpLoadHit): IAutoMovieMotionError {
+    return toHumanMotionError({
+      performer: subject, kind: "reach", axis: "material",
+      value: -hit.gap,
+      reason: `the held ${hit.name} enters ${hit.bone} by ${-1000 * hit.gap} mm during pickup`,
+      fix: "leave space beside the leg for the held object",
+    }, offset + hit.time);
+  }
+  type Displayed = NonNullable<IAutoMovieMotionHumanPreparedPosture["verifyDisplayed"]>;
+  const prepareDisplayed = (
+    carried?: ReturnType<NonNullable<typeof load>["bind"]>,
+  ): Displayed => (
     prepareBones,
     interval,
   ): readonly IAutoMovieMotionError[] | undefined => {
@@ -126,13 +140,16 @@ export function preparePickUpClearance(
     function film(time: number): number {
       return time === first ? from : time === last ? to : Math.min(to, Math.max(from, offset + time));
     }
+    const check = carried?.();
     const run: IPickUpSweepRun | IPickUpSweepUnread | undefined = sweep(
       instants,
       (time: number): IAutoMovieResolvedBones => read(humanOutgoingTrackSecond(film(time), interval.end)),
       undefined,
       first,
       last,
+      check?.nearby,
     );
+    if (check?.hit !== undefined) return [material(check.hit)];
     if (run?.type !== "run") return undefined;
     const at: number = humanOutgoingTrackSecond(film(run.time), interval.end);
     // Name the stage by the action instant itself where the run peaks on one.
@@ -143,6 +160,7 @@ export function preparePickUpClearance(
     base: IAutoMovieMotionHumanPreparedPart,
     original: IAutoMovieMotionHumanPreparedPart,
     replan?: "paced" | ((duration: number) => void),
+    blockedCarry?: (wrist: IAutoMovieResolvedBone, obstacle: AutoMovieHumanoidBone, bones: IAutoMovieResolvedBones) => void,
   ): IAutoMovieResult<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError, null> {
     const assemble: ReturnType<typeof prepareAssembleHumanPosture> = prepareAssembleHumanPosture(body);
     const resolve: ReturnType<typeof preparePoseBones> = preparePoseBones(body);
@@ -409,6 +427,10 @@ export function preparePickUpClearance(
       if (changed === undefined) {
         if (alternate !== undefined && independent && failures.length === 0)
           return obstruct(alternate.probe, alternate.hit, alternate.span, true);
+        if (time > lifted && failures.length === 0 && blockedCarry !== undefined) {
+          const wrist = inspected.get(closed);
+          if (wrist !== undefined) blockedCarry(wrist, hit.obstacle, bones);
+        }
         if (typeof replan === "function" && independent && failures.length === 0 && rejected.playback > 0 &&
             time < closed && start === 0 && until === closed && part === original) {
           const duration: number | undefined =
@@ -428,6 +450,7 @@ export function preparePickUpClearance(
     }
     // The sweep's obstructions already repaired, by their deepest instant.
     const swept: Set<number> = new Set();
+    let carried: ReturnType<NonNullable<typeof load>["bind"]> | undefined;
     for (;;) {
       for (let check: ReturnType<typeof checks.nextWithRepairs> = checks.nextWithRepairs(closed);
         check !== undefined; check = checks.nextWithRepairs(closed)) {
@@ -441,6 +464,9 @@ export function preparePickUpClearance(
       // The checks pace the repairs. Read every instant between them too.
       const unread: IAutoMovieResult.IFailure<null, IAutoMovieMotionError>[] = [];
       const postures: Map<number, IAutoMovieMotionHumanPosture> = new Map();
+      const wrist = inspected.get(closed);
+      if (wrist !== undefined) carried = load?.bind(wrist);
+      const check = carried?.();
       const run: IPickUpSweepRun | IPickUpSweepUnread | undefined = sweep(
         instants,
         (time: number): IAutoMovieResolvedBones | undefined => {
@@ -452,7 +478,13 @@ export function preparePickUpClearance(
           postures.set(time, observed.value);
           return resolve(assemble(observed.value).pose);
         },
+        undefined, 0, end, check?.nearby,
       );
+      if (check?.hit !== undefined) {
+        const hit = check.hit;
+        if (hit.time > lifted && wrist !== undefined) blockedCarry?.(wrist, hit.bone, hit.bones);
+        return { success: false, value: null, errors: [material(hit)] };
+      }
       if (run === undefined) break;
       if (run.type === "unread") return unread[0]!;
       const at: number = humanOutgoingTrackSecond(run.time, end);
@@ -522,7 +554,7 @@ export function preparePickUpClearance(
           type: "posture", name: `pickup.${side}.clearance`, slot: 0, over: true,
           channels: [], driven: [], start: closed, end: closed,
           read: () => posture,
-          verifyDisplayed: displayed,
+          verifyDisplayed: prepareDisplayed(carried),
         }],
       },
     };
@@ -539,7 +571,7 @@ export function preparePickUpClearance(
         finding(collision(bones, time, offset + time, time)!, offset + time),
     };
   }
-  return { admit, approach, verifyDisplayed: displayed };
+  return { admit, approach, verifyDisplayed: prepareDisplayed() };
 }
 
 interface IHit {

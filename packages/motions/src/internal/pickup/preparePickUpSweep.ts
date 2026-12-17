@@ -12,6 +12,12 @@ const READS: number = 8;
 /** The reads in each read step beside a near reading: 1920 a second. */
 const REFINED: number = 8;
 
+type Nearby = (
+  time: number,
+  bones: IAutoMovieResolvedBones,
+  placed: ReturnType<ReturnType<typeof prepareHumanColliderPlacement>>,
+) => boolean;
+
 /**
  * Read one arm against the body on a fine sampled grid through the given
  * instants.
@@ -56,6 +62,7 @@ export function preparePickUpSweep(
   tolerated?: (time: number, degrees: number) => boolean,
   from?: number,
   to?: number,
+  nearby?: Nearby,
 ) => IPickUpSweepRun | IPickUpSweepUnread | undefined {
   return (
     instants: readonly number[],
@@ -63,6 +70,7 @@ export function preparePickUpSweep(
     tolerated?: (time: number, degrees: number) => boolean,
     from: number = instants[0]!,
     to: number = instants[instants.length - 1]!,
+    nearby?: Nearby,
   ): IPickUpSweepRun | IPickUpSweepUnread | undefined => {
     let run: IPickUpSweepRun | undefined;
     let unread: number | undefined;
@@ -75,7 +83,8 @@ export function preparePickUpSweep(
       const placed: ReturnType<typeof place> = place(bones);
       // A reading clear at the near allowance is clear at the skin allowance.
       const close: boolean = near(bones, placed) > 0;
-      return { time, bones, close, degrees: close ? tangle(bones, placed) : 0 };
+      const load: boolean = nearby?.(time, bones, placed) ?? false;
+      return { time, bones, close: close || load, degrees: close ? tangle(bones, placed) : 0 };
     }
     // The first run ends at the first later reading that does not cross.
     function visit(at: IReading | undefined): boolean {

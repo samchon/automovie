@@ -34,6 +34,8 @@ import { planCalibratedPickUpGrasp } from "./planCalibratedPickUpGrasp";
 import { preparePickUpClearance } from "./preparePickUpClearance";
 import { preparePickUpReplacement } from "./preparePickUpReplacement";
 import { admitPickUpLift } from "./admitPickUpLift";
+import { prepareClearPickUpCarry } from "./prepareClearPickUpCarry";
+import { preparePickUpLoad } from "./preparePickUpLoad";
 
 /**
  * Reaching for a prop's grip, grasping it, lifting it clear and bringing it in
@@ -346,16 +348,51 @@ export function preparePickUp(
     ) {
       const closeAt: number = phases.time("gripClosed");
       if (closeAt > 0) {
+        const load = lifting && context.entry.base.kind === "seated"
+          ? preparePickUpLoad(context, side, params.prop, closeAt) : undefined;
         const clearance: ReturnType<typeof preparePickUpClearance> = preparePickUpClearance(
           context, side, closeAt,
           lifting ? phases.time("liftOff") : closeAt,
           lifting ? phases.time("lifted") : closeAt,
           phases.end,
+          load,
         );
-        const direct: ReturnType<typeof gripOn> = clearance.admit(
+        const pace = duration === undefined
+          ? (seconds: number): void => { required = seconds; }
+          : "paced";
+        let position: IAutoMovieVector3 | undefined;
+        let direct: ReturnType<typeof gripOn> = clearance.admit(
           base, gripped.value,
-          duration === undefined ? (seconds): void => { required = seconds; } : "paced",
+          pace,
+          carrying === undefined || load === undefined ? undefined : (wrist, obstacle, bones): void => {
+            position = prepareClearPickUpCarry(
+              context, side, taken, carrying, wrist.worldPosition, obstacle, bones, load,
+            );
+          },
         );
+        // Refit the transport with the load still upright. A local wrist
+        // edit after closure would invalidate the grip and its clearance.
+        const last = stages.at(-1);
+        if (!direct.success && position !== undefined && last?.type === "goal" && last.goal.offset !== undefined) {
+          const outward: ReturnType<typeof gripOn> = gripOn(context, {
+            ...request,
+            stages: [...stages.slice(0, -1), {
+              ...last,
+              goal: {
+                ...last.goal,
+                offset: { ...last.goal.offset, position },
+                freedom: { type: "fixed" },
+              },
+            }],
+          }, context.params.use === undefined, true);
+          if (outward.success) {
+            const cleared: ReturnType<typeof gripOn> = clearance.admit(base, outward.value, pace);
+            if (cleared.success) {
+              gripped = outward;
+              direct = cleared;
+            }
+          }
+        }
         if (!direct.success) {
           if (!direct.errors.every((error: IAutoMovieMotionError): boolean => error.kind === "reach"))
             return withContactWarnings(direct, gripped, { warnings: findings });
