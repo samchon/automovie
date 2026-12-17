@@ -1,0 +1,62 @@
+import type { IAutoMovieVector3 } from "../../geometry/primitive/IAutoMovieVector3";
+import type { IAutoMovieModelAnchor } from "./IAutoMovieModelAnchor";
+
+/**
+ * A pad laid on the surface of a convex part and bent round it: a saddle's
+ * panel, a blanket over a back.
+ *
+ * `plane` cuts the part. The pad starts where the direction `out` from the cut's
+ * centre leaves it and covers `length` of the surface toward `toward`. The part
+ * gives its place, so no connection places it.
+ *
+ * It publishes `segments` boxes of equal run from `<id>-0` on, with `+X` along
+ * the run and `+Y` out of the part.
+ *
+ * Follows `MakeCable` of MuJoCo's `user_composite.cc`, which lays one box along
+ * each edge of a curve, and `resample_path` of trimesh for equal runs.
+ */
+export interface IAutoMovieModelShapeDrape {
+  /** Discriminator. */
+  type: "drape";
+
+  /** The part it lies on: one convex cell, such as an `oval`. */
+  round: string;
+
+  /** A frame in the plane of the pad's middle, square to the frame's `+Y`. */
+  plane: IAutoMovieModelAnchor;
+
+  /** Direction from the cut's centre to the pad's start, along the model's axes. */
+  out: IAutoMovieVector3;
+
+  /** The side it runs down, along the model's axes. */
+  toward: IAutoMovieVector3;
+
+  /**
+   * Run over the part's surface, metres, at most once round it.
+   *
+   * @exclusiveMinimum 0
+   */
+  length: number;
+
+  /**
+   * Size across the plane, metres, half of it to either side.
+   *
+   * @exclusiveMinimum 0
+   */
+  width: number;
+
+  /**
+   * Thickness out of the part, metres.
+   *
+   * @exclusiveMinimum 0
+   */
+  thickness: number;
+
+  /**
+   * Boxes it is drawn with.
+   *
+   * @type uint32
+   * @minimum 1
+   */
+  segments: number;
+}
