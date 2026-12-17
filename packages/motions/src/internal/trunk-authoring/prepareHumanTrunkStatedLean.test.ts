@@ -15,8 +15,8 @@ import type {
 
 import { humanFixtureBody } from "../test/motions/humanFixtureBody";
 import { motionActionContext } from "../test/motions/motionActionContext";
-import { AutoMovieMotionHumanAuthoring } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanAuthoring";
-import { AutoMovieMotionHumanPhases } from "../../primitives/human/authoring/timing/AutoMovieMotionHumanPhases";
+import { prepareHumanAuthoringResult } from "../part-composition/prepareHumanAuthoringResult";
+import { prepareAuthoredHumanPhase } from "../phase-clock/prepareAuthoredHumanPhase";
 import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
 import { humanPostureHeading } from "../body-kinematics/humanPostureHeading";
 import { evaluatorPrepareRead } from "../evaluator/evaluatorPrepareRead";
@@ -29,7 +29,7 @@ describe("prepareHumanTrunkStatedLean", async () => {
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
   const context: IAutoMovieMotionHumanActionContext = motionActionContext(body, {});
   const entry: IAutoMovieMotionHumanPosture = context.entry.posture;
-  const phases: NonNullable<ReturnType<typeof AutoMovieMotionHumanPhases.of<never>>["value"]> = requireMotionValue(AutoMovieMotionHumanPhases.of(context, {
+  const phases: NonNullable<ReturnType<typeof prepareAuthoredHumanPhase<never>>["value"]> = requireMotionValue(prepareAuthoredHumanPhase(context, {
     approach: 0.4,
     hold: 0.4,
     release: 0.4,
@@ -56,7 +56,7 @@ describe("prepareHumanTrunkStatedLean", async () => {
     assert.ok(tracks.length > 0);
     const read = evaluatorPrepareRead(
       body,
-      requireMotionValue(AutoMovieMotionHumanAuthoring.prepareResult(context, {
+      requireMotionValue(prepareHumanAuthoringResult(context, {
         phases,
         base: prepareHumanPart({}),
         parts: [prepareHumanPart({ tracks })],

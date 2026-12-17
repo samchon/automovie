@@ -10,8 +10,8 @@ import type { IHumanPhaseAlias } from "./IHumanPhaseAlias";
  * instants that emit no event, and the variation reads to report.
  */
 export interface IHumanPhaseReadProps {
-  /** Film placement when this clock belongs to a performed action. */
-  placement?: Pick<IAutoMovieMotionHumanActionContext, "subject" | "offset">;
+  /** The performed action the clock belongs to, when it belongs to one. */
+  context?: IAutoMovieMotionHumanActionContext;
   aliases: readonly IHumanPhaseAlias[];
   silent: readonly string[];
   uses: readonly IAutoMovieMotionHumanVariation.IUse[];

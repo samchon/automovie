@@ -50,12 +50,15 @@ export function poseAdd<Instant extends string>(
           ],
         }),
     ),
-    variations: added.flatMap(
-      ({ angles }: IAdded): IAutoMovieMotionHumanVariation.IUse[] =>
-        angles.flatMap(
-          ({ uses }: IRead): IAutoMovieMotionHumanVariation.IUse[] => [...uses],
-        ),
-    ),
+    variations: [
+      ...(timing.value.uses ?? []),
+      ...added.flatMap(
+        ({ angles }: IAdded): IAutoMovieMotionHumanVariation.IUse[] =>
+          angles.flatMap(
+            ({ uses }: IRead): IAutoMovieMotionHumanVariation.IUse[] => [...uses],
+          ),
+      ),
+    ],
   });
   return { ...timing, value };
 }

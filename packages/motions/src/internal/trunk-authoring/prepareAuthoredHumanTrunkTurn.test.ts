@@ -12,7 +12,7 @@ import { readMotionFinding } from "../test/motions/readMotionFinding";
 import { requireMotionValue } from "../test/motions/requireMotionValue";
 import { humanFixtureBody } from "../test/motions/humanFixtureBody";
 import { motionActionContext } from "../test/motions/motionActionContext";
-import { AutoMovieMotionHumanPhases } from "../../primitives/human/authoring/timing/AutoMovieMotionHumanPhases";
+import { prepareAuthoredHumanPhase } from "../phase-clock/prepareAuthoredHumanPhase";
 import { prepareHumanTrunkPoseTwistRoom } from "../trunk-pose/prepareHumanTrunkPoseTwistRoom";
 import { prepareAuthoredHumanTrunkTurn } from "./prepareAuthoredHumanTrunkTurn";
 
@@ -20,7 +20,7 @@ describe("prepareAuthoredHumanTrunkTurn", async () => {
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
   // A trained performer standing facing +Z, over a reach's phases.
   const context: IAutoMovieMotionHumanActionContext = motionActionContext(body, {});
-  const phases: IAutoMovieMotionHumanPhases = requireMotionValue(AutoMovieMotionHumanPhases.of(context, {
+  const phases: IAutoMovieMotionHumanPhases = requireMotionValue(prepareAuthoredHumanPhase(context, {
     approach: 0.6,
     hold: 0.5,
     release: 0.4,

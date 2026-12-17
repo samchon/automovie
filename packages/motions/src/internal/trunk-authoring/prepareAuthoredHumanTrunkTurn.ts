@@ -18,6 +18,7 @@ import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import type { IHumanChangeKey } from "../prepared-tracks/IHumanChangeKey";
 import { prepareHumanJointChange } from "../prepared-tracks/prepareHumanJointChange";
 import { prepareHumanBeneathObservation } from "../reference-frames/prepareHumanBeneathObservation";
+import { settleHumanNumber } from "../seeded-variation/settleHumanNumber";
 import type { IHumanTrunkPoseSpinal } from "../trunk-pose/IHumanTrunkPoseSpinal";
 import { prepareHumanTrunkPoseTwist } from "../trunk-pose/prepareHumanTrunkPoseTwist";
 import { prepareHumanTrunkPoseTwistRoom } from "../trunk-pose/prepareHumanTrunkPoseTwistRoom";
@@ -73,8 +74,13 @@ export function prepareAuthoredHumanTrunkTurn<Instant extends string>(
     thoracic: thoracic.value,
     cervical: 0,
   };
-  const degrees: number | undefined =
-    props.by.type === "yaw" ? props.by.degrees : undefined;
+  const stated: ReturnType<typeof settleHumanNumber> | undefined =
+    props.by.type === "yaw"
+      ? settleHumanNumber(context, "by.degrees", props.by.degrees)
+      : undefined;
+  if (stated?.success === false)
+    return withContactWarnings(stated, timed, initial, oriented);
+  const degrees: number | undefined = stated?.value.value;
   const yaw: IAuthoredHumanTrunkDirection["azimuth"] =
     degrees === undefined
       ? direction.azimuth
@@ -90,6 +96,7 @@ export function prepareAuthoredHumanTrunkTurn<Instant extends string>(
     ...(timed.warnings ?? []),
     ...(initial.warnings ?? []),
     ...(oriented.warnings ?? []),
+    ...(stated?.warnings ?? []),
     ...(first.warnings ?? []),
   ];
   const asked: number = initialYaw * influence.peak;
@@ -143,6 +150,7 @@ export function prepareAuthoredHumanTrunkTurn<Instant extends string>(
         prepareHumanJointChange(keys, bone, influence.start, influence.end),
     ),
     defaults: [lumbar.use, thoracic.use],
+    variations: [...(influence.uses ?? []), ...(stated?.value.uses ?? [])],
   });
   return withContactWarnings({ success: true, value }, { warnings });
 }

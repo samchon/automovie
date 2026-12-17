@@ -1,5 +1,6 @@
 import type {
   IAutoMovieMotionError,
+  IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionInfluence,
   IAutoMovieMotionPhases,
   IAutoMovieResult,
@@ -7,27 +8,27 @@ import type {
 
 import type { IHumanMotionFinding } from "../human-refusal-diagnostics/IHumanMotionFinding";
 import { toHumanMotionError } from "../human-refusal-diagnostics/toHumanMotionError";
-import type { IHumanPhaseReadProps } from "../phase-clock/IHumanPhaseReadProps";
+import type { IHumanQuantitySettled } from "../seeded-variation/IHumanQuantitySettled";
 import { HUMAN_INFLUENCE_RAMP } from "./HUMAN_INFLUENCE_RAMP";
+import { settleInfluencePeak } from "./settleInfluencePeak";
 
 /**
- * An influence over two instants, its ramps 0.1 of the window each and its
- * peak 1 when absent, refused when the window is empty, the ramps do not fit
- * it or the peak leaves [0, 1].
+ * An influence over two instants.
  *
- * The fall takes the window's tail, and the rise fits in the rest, `end -
- * start - fall` as computed here. Ramps that meet at an inner instant fill
- * the window exactly when the rise is given as that rest,
- * `AutoMovieMotionHumanPhases.span(phases, start, end) - fall`: the span reads
- * the same instants, so the subtraction is the one made here. Two spans read
- * separately pass the window by the rounding of their instants, a few ulps;
- * that rounding is admitted and the ramp pinned to its room, while a
- * material excess is refused.
+ * Its ramps take 0.1 of the window each and its peak is 1 when absent. It is
+ * refused when the window is empty, the ramps do not fit it or the peak leaves
+ * [0, 1].
+ *
+ * A ramp is seconds, or as long as a span of the same phases. The fall takes
+ * the window's tail, and the rise fits in the rest, `end - start - fall`. Two
+ * spans that meet at an inner instant can pass the window by the rounding of
+ * their instants, a few ulps. That rounding is admitted and the ramp pinned to
+ * its room, while a material excess is refused.
  */
 export function prepareHumanTimedInfluence<Instant extends string>(
   at: (instant: Instant) => number,
   spec: IAutoMovieMotionPhases.IInfluence<Instant>,
-  placement?: IHumanPhaseReadProps["placement"],
+  context?: IAutoMovieMotionHumanActionContext,
 ): IAutoMovieResult<IAutoMovieMotionInfluence, IAutoMovieMotionError, null> {
   const start: number = at(spec.start);
   const end: number = at(spec.end);
@@ -36,12 +37,18 @@ export function prepareHumanTimedInfluence<Instant extends string>(
   function report(finding: IHumanMotionFinding, time: number): void {
     errors.push(
       toHumanMotionError(
-        placement === undefined
+        context === undefined
           ? finding
-          : { ...finding, performer: placement.subject },
-        placement === undefined ? undefined : placement.offset + time,
+          : { ...finding, performer: context.subject },
+        context === undefined ? undefined : context.offset + time,
       ),
     );
+  }
+  function seconds(
+    ramp: IAutoMovieMotionPhases.IInfluence<Instant>["rise"],
+  ): number {
+    if (ramp === undefined) return HUMAN_INFLUENCE_RAMP * window;
+    return typeof ramp === "number" ? ramp : at(ramp.end) - at(ramp.start);
   }
   if (window <= 0)
     report({
@@ -58,9 +65,9 @@ export function prepareHumanTimedInfluence<Instant extends string>(
       reason: `"${spec.end}" falls at ${end} s, not after "${spec.start}" at ${start} s`,
       fix: "close the window at an instant after the one that opens it",
     }, end);
-  let rise: number = spec.rise ?? HUMAN_INFLUENCE_RAMP * window;
-  let fall: number = spec.fall ?? HUMAN_INFLUENCE_RAMP * window;
-  // A ramp given as a span read apart from `end - start` rounds a few ulps
+  let rise: number = seconds(spec.rise);
+  let fall: number = seconds(spec.fall);
+  // A ramp given as a span, read apart from `end - start`, rounds a few ulps
   // past its room; admit no more than that rounding and pin the ramp to its
   // room, so the ramps still fill the window exactly.
   const slack: number =
@@ -88,7 +95,13 @@ export function prepareHumanTimedInfluence<Instant extends string>(
     rise =
       check("rise", rise, fall >= 0 && fall <= window ? window - fall : window);
   }
-  const peak: number = spec.peak ?? 1;
+  const weighed: ReturnType<typeof settleInfluencePeak> = settleInfluencePeak(
+    spec.peak,
+    context,
+  );
+  if (!weighed.success)
+    return { success: false, value: null, errors: [...errors, ...weighed.errors] };
+  const { value: peak, uses }: IHumanQuantitySettled = weighed.value;
   if (!(peak >= 0 && peak <= 1))
     report({
       kind: "parameter",
@@ -99,6 +112,16 @@ export function prepareHumanTimedInfluence<Instant extends string>(
       fix: "give a peak weight from 0 to 1",
     }, start);
   return errors.length === 0
-    ? { success: true, value: { start, end, rise, fall, peak } }
+    ? {
+        success: true,
+        value: {
+          start,
+          end,
+          rise,
+          fall,
+          peak,
+          ...(uses.length === 0 ? {} : { uses }),
+        },
+      }
     : { success: false, value: null, errors };
 }
