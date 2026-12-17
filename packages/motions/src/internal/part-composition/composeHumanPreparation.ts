@@ -82,6 +82,9 @@ export function composeHumanPreparation(
         props.base.contacts,
         added.tracks,
         props.phases.end,
+        props.parts.some(
+          (part: IAutoMovieMotionHumanPreparedPart): boolean => part.bears === true,
+        ),
       ),
       ...added.contacts,
     ],
