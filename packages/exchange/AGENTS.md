@@ -10,9 +10,11 @@ Keep public decoders under `AutoMovieIngest<Format>`. Read bytes or parsed docum
 
 ## Conversion
 
+Follow [export](.agents/skills/export/SKILL.md) when holding a source, changing a representation or clock, or qualifying a recipient.
+
 Expose `AutoMovieExport` from the package root. Keep the implementation usable in browsers and Node. Use the public roots of `@automovie/core` and `@automovie/interface`. Keep independent readers and validators in tests.
 
-Pin the generation before loading resources. Transfer ownership once and release it on completion, refusal or disposal. Keep admission, preparation and writing separate. Validate each target representation, measure conversion error in the requested units and report unsupported features. Return a complete file set or a located refusal. [Delivery guide](docs/export.md) · [Numeric domains](../../.agents/skills/development/convention.md#inputs)
+Keep admission, preparation and writing separate. [Delivery guide](docs/export.md) · [Numeric domains](../../.agents/skills/development/convention.md#inputs)
 
 ## Verify
 

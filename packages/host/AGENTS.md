@@ -8,7 +8,7 @@ Expose Node operations through the package root. Keep the [executable](src/execu
 
 Load only the selected operation in [dispatch](src/internal/command/runHostCommand.ts). Keep `@automovie/render`, `esbuild`, `playwright-core`, `ffmpeg-static` and `vite` as optional peers. Require each tool only for commands that use it.
 
-Change drawing and plans in `render` before adapting a host. Keep process startup, resource cleanup and file publication here.
+Change drawing and plans in `render` before adapting a host. Keep process startup, resource cleanup and file publication here. Follow [commands](.agents/skills/commands/SKILL.md) when publishing files, handling interruption or driving a child process.
 
 ## Verify
 
