@@ -5,7 +5,6 @@ import type {
   IAutoMovieGarmentWearer,
   IAutoMovieGeometryError,
   IAutoMovieResult,
-  IAutoMovieVector3,
 } from "@automovie/interface";
 
 import type { IGarmentPlane } from "../internal/garment-equilibrium/IGarmentPlane";
@@ -34,18 +33,14 @@ export namespace AutoMovieCoreGarmentEquilibrium {
     readonly wearer: IAutoMovieGarmentWearer;
     /** Minimum skin to mid-surface gap, at least half the thickness. */
     readonly clearance: number;
-    /** Origin for local coordinates and torque. */
-    readonly origin: IAutoMovieVector3;
     /** Rest length setting the gravitational time sqrt(length / gravity). */
     readonly length: number;
+    /** Maximum Newton steps. */
     readonly steps: number;
-    readonly iterations: number;
     /** Allowed residual speed over the gravitational time. */
     readonly speed: number;
     /** Maximum tensile extension per flat metre in any direction. */
     readonly stretch: number;
-    /** Separate material law for a measured or explicit numerical extension constraint. */
-    readonly inextensible?: { readonly limit: number; readonly source: string };
   }
 
   export interface IFit {
@@ -54,7 +49,7 @@ export namespace AutoMovieCoreGarmentEquilibrium {
     readonly speed: number;
   }
 
-  /** Refit actual skin witnesses until the final cloth can support its load. */
+  /** Minimize the cloth's energy and weight on the skin until every free particle's load balances. */
   export function settle(input: IRequest): Result<IFit> {
     return settleGarment(input);
   }
