@@ -8,6 +8,7 @@ import type {
 
 import { AutoMovieCoreSolidMeshConstraints } from "../../geometry/solid/AutoMovieCoreSolidMeshConstraints";
 import { refuseGeometry } from "../geometry-result/refuseGeometry";
+import { prepareSolidMeshTurnKey } from "../solid-mesh/prepareSolidMeshTurnKey";
 import type { ILegalizeSolidMeshFlip } from "./ILegalizeSolidMeshFlip";
 import type { ILegalizeSolidMeshSide } from "./ILegalizeSolidMeshSide";
 import { legalizeSolidMeshFlip } from "./legalizeSolidMeshFlip";
@@ -57,31 +58,11 @@ export function legalizeSolidMesh(
     }
   }
   const MAX_PACKED_PAIR_BOUND: number = 94_906_265;
-  const MAX_PACKED_TURN_BOUND: number = 54_794_158;
   const bound: number = maxId + 1;
   const packPairSafe: boolean =
     Number.isInteger(bound) && bound > 0 && bound <= MAX_PACKED_PAIR_BOUND;
-  const packTurnSafe: boolean =
-    Number.isInteger(bound) && bound > 0 && bound <= MAX_PACKED_TURN_BOUND;
-
-  function turnKey(a: number, b: number, turn: number): number | string {
-    const forward: boolean = a < b || (a === b && turn > 0);
-    const lo: number = forward ? a : b;
-    const hi: number = forward ? b : a;
-    const signedTurn: number = forward ? turn : -turn;
-    if (
-      packTurnSafe &&
-      Number.isInteger(lo) &&
-      Number.isInteger(hi) &&
-      Number.isInteger(signedTurn) &&
-      lo >= 0 &&
-      hi < bound &&
-      signedTurn >= -1 &&
-      signedTurn <= 1
-    )
-      return (lo * bound + hi) * 3 + (signedTurn + 1);
-    return `${lo}/${hi}/${signedTurn}`;
-  }
+  const turnKey: (a: number, b: number, turn: number) => number | string =
+    prepareSolidMeshTurnKey(bound);
 
   function triangleEdgeKey(
     triangle: IAutoMovieSolidMeshPlan.ITriangle,
