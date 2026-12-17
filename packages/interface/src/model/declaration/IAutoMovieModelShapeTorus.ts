@@ -39,8 +39,8 @@ export interface IAutoMovieModelShapeTorus {
 
   /**
    * Straight segments over `arc`. Absent, the fewest whose middles stay within
-   * the film's position refinement, and within `tube`, of the circle, with a
-   * multiple of four to a whole turn.
+   * the film's position refinement of the circle, with a multiple of four to a
+   * whole turn.
    *
    * @type uint32
    * @minimum 1

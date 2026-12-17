@@ -7,8 +7,9 @@
  * `+Y` and ends `bend` behind it. Each box is as wide as the bar is midway along
  * it. Boxes run from the origin on.
  *
- * Follows `MakeCable` of MuJoCo's `user_composite.cc`, which lays one box along
- * every edge of a curve.
+ * Follows `MakeCable` of MuJoCo 3.3.0's `user_composite.cc`, which lays one box
+ * along every edge of a curve. Its boxes are all equally wide; the steps of
+ * `taper` are not from it.
  */
 export interface IAutoMovieModelShapeBar {
   /** Discriminator. */

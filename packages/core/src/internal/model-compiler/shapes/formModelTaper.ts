@@ -13,7 +13,8 @@ import { createModelRod } from "./createModelRod";
  *
  * Follows `mjCComposite::MakeCable` and `AddCableBody` of MuJoCo `3.3.0`
  * (`src/user/user_composite.cc`), which lay one geometry along every edge of a
- * curve.
+ * curve. Its geometries are all equally wide; that each box here is as wide as
+ * the bar midway along it is not from that source.
  *
  * @throws {Error} If a size or the count is invalid, or it bends by its whole
  *   length.

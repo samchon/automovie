@@ -20,7 +20,8 @@ import { ANGULAR, divideModelCircle, type IModelArc } from "./divideModelArc";
  * (`primitives/ellipsoid.js`). Faces that touch the ellipsoid have their corners
  * farther out by the cosine of half a step in each direction, as
  * `RegularPolygon` of build123d `fce780c8c0` (`src/build123d/objects_sketch.py`)
- * turns an apothem into a radius.
+ * turns an apothem into a radius. None of these sources measures the wall of an
+ * oval at its thinnest place; that rule keeps the delivered helmets.
  *
  * @throws {Error} If a size, a band or the arc is invalid, or the wall leaves no
  *   hollow.
