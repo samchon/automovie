@@ -3,7 +3,6 @@ import type {
   IAutoMovieMotionFrameTargetSite,
   IAutoMovieMotionHumanEffectorGoal,
   IAutoMovieMotionHumanEffectorHeld,
-  IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanRepeat,
   IAutoMovieMotionHumanTool,
   IAutoMovieMotionHumanTraceCircle,
@@ -13,7 +12,7 @@ import { faceHumanToolWork } from "./faceHumanToolWork";
 
 /**
  * State where a tool's face meets its work, the cycle it repeats there and how
- * long the cycles last.
+ * long one cycle lasts.
  *
  * Without a measured period, a screwdriver turns on a 0.7 s cycle.
  *
@@ -50,7 +49,7 @@ export function declareHumanToolStroke({
         goal,
         stroke: { type: "pivot", goal: work, about: "wrist", angle: 70 },
         count,
-        length: 0.5 * count,
+        cycleSeconds: 0.5,
       };
     case "saw": {
       const sloped: IAutoMovieMotionHumanEffectorGoal = {
@@ -65,7 +64,7 @@ export function declareHumanToolStroke({
           to: { ...sloped, target: alongSaw(work, 0.25) },
         },
         count,
-        length: 0.5 * count,
+        cycleSeconds: 0.5,
       };
     }
     case "screwdriver":
@@ -73,7 +72,7 @@ export function declareHumanToolStroke({
         goal,
         stroke: { type: "twist", effector, angle: 30 },
         count,
-        length: 0.7 * count,
+        cycleSeconds: 0.7,
       };
     case "stir": {
       const spoon: IAutoMovieMotionHumanEffectorHeld = {
@@ -103,19 +102,6 @@ export function declareHumanToolStroke({
         },
         stroke: { type: "trace", effector: spoon, path: circle, frame: bowl },
         count,
-        length: {
-          type: "operation",
-          operation: {
-            type: "traceAlong",
-            props: {
-              effector: spoon,
-              path: { ...circle, turns: count },
-              frame: bowl,
-              start: "start",
-              end: "end",
-            },
-          },
-        },
       };
     }
   }
@@ -132,8 +118,8 @@ export interface IHumanToolStroke {
   /** How many cycles. */
   count: number;
 
-  /** How long all the cycles last. */
-  length: IAutoMovieMotionHumanPhases.Length;
+  /** Seconds of one cycle; the default repeat pace when absent. */
+  cycleSeconds?: number;
 }
 
 /** A point of the cut a share of the forearm along the blade. */

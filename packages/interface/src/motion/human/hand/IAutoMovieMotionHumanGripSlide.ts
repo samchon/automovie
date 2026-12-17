@@ -1,8 +1,14 @@
-/** A mechanism slid along the target's +X (a drawer, a slider). */
+/** A mechanism slid along an axis of the target (a drawer, a slider). */
 export interface IAutoMovieMotionHumanGripSlide {
   /** The variant's tag. */
   type: "slide";
 
-  /** The travel along +X, metres; negative slides back. */
+  /** The travel along the axis, metres; negative slides back. */
   travel: number;
+
+  /**
+   * The axis: the target's +X, or its outward normal, along which a drawer's
+   * face is pulled; `x` when absent.
+   */
+  along?: "x" | "normal";
 }

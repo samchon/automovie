@@ -8,6 +8,7 @@ import type { IAutoMovieMotionFrameTargetSite } from "../../frame/IAutoMovieMoti
 import type { IAutoMovieMotionFrameTargetSurfacePatch } from "../../frame/IAutoMovieMotionFrameTargetSurfacePatch";
 import type { IAutoMovieMotionProfile } from "../../profile/IAutoMovieMotionProfile";
 import type { IAutoMovieMotionHumanDefault } from "../authoring/IAutoMovieMotionHumanDefault";
+import type { IAutoMovieMotionHumanQuantity } from "../authoring/IAutoMovieMotionHumanQuantity";
 import type { IAutoMovieHumanLimbGoal } from "../body/IAutoMovieHumanLimbGoal";
 import type { IAutoMovieMotionHumanCustody } from "../custody/IAutoMovieMotionHumanCustody";
 import type { IAutoMovieMotionHumanPreparedPart } from "../performance/IAutoMovieMotionHumanPreparedPart";
@@ -326,10 +327,23 @@ export namespace IAutoMovieMotionHumanGrip {
     start?: Instant;
     /** The instant the hand is on the target. */
     time: Instant;
+    /** The instant the mechanism starts to move; `time` when absent. */
+    driveStart?: Instant;
     /** The instant the mechanism has moved; the action's end when absent. */
     holdEnd?: Instant;
+    /** The instant the hand lets go; `holdEnd` when absent. */
+    release?: Instant;
     /** The instant the arm is back at its entry angles; it stays when absent. */
     end?: Instant;
+    /**
+     * The mean pace for a phase as long as the drive: degrees per second for a
+     * turn, metres per second along the hand's path otherwise. A mechanism with a
+     * load takes longer when the hand's force needs it. The mechanism's `drive.*`
+     * default times the phase when absent.
+     *
+     * @exclusiveMinimum 0
+     */
+    speed?: number | IAutoMovieMotionHumanQuantity;
   }
 
   /** Seat a held tool in an articulated contact and turn its joint. */

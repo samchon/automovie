@@ -7,17 +7,20 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import { affordanceOperate } from "../../internal/affordance/affordanceOperate";
-import { humanTravelLeafOpenDoor } from "../../internal/door-traversal/humanTravelLeafOpenDoor";
-import { readHumanValidation } from "../../internal/human-refusal-diagnostics/readHumanValidation";
+import { prepareHumanDoorOpening } from "../../internal/affordance/prepareHumanDoorOpening";
+import { prepareHumanOperation } from "../../internal/affordance/prepareHumanOperation";
 
 /** Action templates that work an object's affordances. */
 export namespace AutoMovieMotionHumanAffordance {
   /**
-   * Open an articulated door at its handle and hold the requested opening.
+   * Take an articulated door's handle and go with it while the leaf swings.
    *
-   * @param context The performer, door, handle and leaf travel.
-   * @returns The prepared step and drive, or findings on the door, handle, or travel.
+   * The door's own motion swings the leaf. The performer leans or steps when
+   * the arm alone would lose the handle. The hand closes at `held` and keeps the
+   * handle to the end.
+   *
+   * @param context The performer, door, handle and length of the hold.
+   * @returns The prepared action, or findings on the door, handle or reach.
    */
   export function openDoor(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanTravelLeaf.IParams>,
@@ -26,28 +29,19 @@ export namespace AutoMovieMotionHumanAffordance {
     IAutoMovieMotionError,
     IAutoMovieMotionHumanPrepared | null
   > {
-    const prepared: IAutoMovieResult<
-      IAutoMovieResult<
-        IAutoMovieMotionHumanPrepared,
-        IAutoMovieMotionError,
-        IAutoMovieMotionHumanPrepared | null
-      >,
-      IAutoMovieMotionError,
-      null
-    > = readHumanValidation(context, () => humanTravelLeafOpenDoor(context));
-    return prepared.success ? prepared.value : prepared;
+    return prepareHumanDoorOpening(context);
   }
 
   /**
-   * Work a mechanism with the chosen hand, then recover.
+   * Work a mechanism with one hand, then return.
    *
-   * The mechanism sets the hand's path and the timing of the approach, stroke
-   * and return. A loaded hinge lengthens the stroke to fit its force budget.
-   * Each driven part keeps its final travel after release.
+   * The hand is on the part at `ready`, moves it from `strokeStart` to
+   * `strokeEnd` and leaves at `relax`. A part the prop articulates keeps its
+   * final travel. A loaded hinge takes as long as the hand's force needs. An
+   * `insert` slides the held prop's tip along the socket's axis instead.
    *
    * @param context The performer, mechanism, hand and optional balance request.
-   * @returns The prepared operation, or findings on its mechanism, reach, or hand force.
-   * @mechanics delegated
+   * @returns The prepared action, or findings on its mechanism, reach or force.
    */
   export function operate(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanOperate.IParams>,
@@ -56,6 +50,6 @@ export namespace AutoMovieMotionHumanAffordance {
     IAutoMovieMotionError,
     IAutoMovieMotionHumanPrepared | null
   > {
-    return affordanceOperate(context);
+    return prepareHumanOperation(context);
   }
 }

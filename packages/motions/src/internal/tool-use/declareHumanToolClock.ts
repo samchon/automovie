@@ -11,7 +11,7 @@ import { declareHumanToolStroke, type IHumanToolStroke } from "./declareHumanToo
 export function declareHumanToolClock(
   props: Omit<IAutoMovieMotionHumanTool.ICycles, "side">,
 ): IAutoMovieMotionHumanPhases.ISequence<HumanToolPhase> {
-  const { goal, length }: IHumanToolStroke = declareHumanToolStroke(props);
+  const { goal, ...cycles }: IHumanToolStroke = declareHumanToolStroke(props);
   const face: IAutoMovieMotionFrameTarget = {
     type: "site",
     entity: props.prop,
@@ -28,7 +28,21 @@ export function declareHumanToolClock(
         },
         event: false,
       },
-      { name: "ready", length },
+      {
+        name: "ready",
+        length: {
+          type: "operation",
+          operation: {
+            type: "of",
+            props: {
+              ...cycles,
+              effector: goal.effector,
+              start: "start",
+              end: "end",
+            },
+          },
+        },
+      },
       {
         name: "recover",
         length: {
