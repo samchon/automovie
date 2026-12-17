@@ -24,6 +24,9 @@ export interface IAutoMovieHumanHeadEyeOpening {
   /** Vertical harmonic scale in mm that realizes the requested opening at the pupil. */
   verticalSpan?: number;
 
+  /** The two phases in radians where the margin crosses the pupil's vertical plane. */
+  pupilPhases?: readonly [number, number];
+
   /** How far the socket falls to seat the eye. */
   seat: number;
 }

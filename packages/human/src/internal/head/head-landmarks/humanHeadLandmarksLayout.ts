@@ -416,15 +416,17 @@ function canthi(
     throw new Error("The lid margin must straddle the pupil");
   const start: number = Math.min(inner, outer);
   const end: number = Math.max(inner, outer);
-  function ordinate(a: number, b: number): number {
+  function crossing(a: number, b: number): number {
     const phase: number | null = AutoMovieCoreIllinois.root(
       (t: number): number => series(z, t),
       a, b, tolerance, 64,
     );
     if (phase === null) throw new Error("Unresolved pupil crossing");
-    return series(face.margin[1]!, phase);
+    return phase;
   }
-  const opening: number = Math.abs(ordinate(start, end) - ordinate(end, start + 2 * Math.PI));
+  const first: number = crossing(start, end);
+  const second: number = crossing(end, start + 2 * Math.PI);
+  const opening: number = Math.abs(series(face.margin[1]!, first) - series(face.margin[1]!, second));
   if (!(opening > 0))
     throw new Error("The lid margin has no vertical opening at the pupil");
   const dx: number = plan.scale * (series(face.margin[0]!, outer) - series(face.margin[0]!, inner));
@@ -438,6 +440,7 @@ function canthi(
     eye.span = Math.sqrt((eye.length - fixed) * (eye.length + fixed)) / (hi - lo);
     eye.place = eye.inner - lo * eye.span;
     eye.canthalPhases = side === "left" ? [inner, outer] : [-inner, -outer];
+    eye.pupilPhases = side === "left" ? [first, second] : [-first, -second];
   }
 }
 

@@ -9,6 +9,9 @@ export interface IAutoMovieHumanLoftAperture {
   /** Coefficients of x, y and z in turn, each `[a0, a1, b1, ..., aK, bK]`, mm. */
   coefficients: number[];
 
+  /** Phases in radians to preserve as exact columns around a lid band. */
+  landmarkPhases?: readonly number[];
+
   /** Unit direction the opening faces, e.g. the eye's line of sight. */
   forward: [number, number, number];
 

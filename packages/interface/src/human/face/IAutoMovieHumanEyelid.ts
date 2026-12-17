@@ -6,6 +6,18 @@ import type { AutoMovieVector3Tuple } from "../../geometry/primitive/AutoMovieVe
  * remain with AutoMovieHumanEyelid in Human.
  */
 export namespace IAutoMovieHumanEyelid {
+  /** Lid columns in ascending phase order, including prescribed aperture landmarks. */
+  export type IColumns = Omit<ILid, "samples"> & {
+    /** Use each column's own phase. Adjacent columns need not be equally spaced. */
+    columns: ISample[];
+
+    /**
+     * Outward travel in mm from each contact to a projection clear of the globe.
+     * A host must still validate its surface and the intervening band.
+     */
+    reaches: number[];
+  };
+
   /** Evaluated margin of one eye. */
   export interface ILid {
     /** Aperture name, e.g. `eye.left`. */

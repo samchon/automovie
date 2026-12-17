@@ -38,6 +38,7 @@ export function humanHeadEyeMargin(
       ...row(sign * o.place, face.margin[2]!, sign * o.span),
     ],
     forward: [1, 0, 0],
+    landmarkPhases: [...(o.canthalPhases ?? []), ...(o.pupilPhases ?? [])],
     depth: 4,
   };
 }

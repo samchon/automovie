@@ -7,6 +7,7 @@ import type {
 } from "@automovie/interface";
 
 import { HUMAN_EYELID_SAMPLES } from "../../../internal/head/eyelid/HUMAN_EYELID_SAMPLES";
+import { humanEyelidColumns } from "../../../internal/head/eyelid/humanEyelidColumns";
 import { humanEyelidCreate } from "../../../internal/head/eyelid/humanEyelidCreate";
 import { humanEyelidNormalize } from "../../../internal/head/eyelid/humanEyelidNormalize";
 import { humanEyelidPrepareSmoothstep } from "../../../internal/head/eyelid/humanEyelidPrepareSmoothstep";
@@ -79,6 +80,17 @@ export namespace AutoMovieHumanEyelid {
     eye: IAutoMovieHumanEyeSeat,
   ): IAutoMovieHumanEyelid.ILid {
     return humanEyelidCreate(aperture, eye);
+  }
+
+  /**
+   * Sample the actual canthi and pupil crossings of a generated margin.
+   * Read each column's phase. Use create for the fixed uniform grid.
+   */
+  export function columns(
+    aperture: IAutoMovieHumanLoftAperture,
+    eye: IAutoMovieHumanEyeSeat,
+  ): IAutoMovieHumanEyelid.IColumns {
+    return humanEyelidColumns(aperture, eye);
   }
 
   /**
