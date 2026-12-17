@@ -2,7 +2,9 @@ import type {
   IAutoMovieAffordance,
   IAutoMovieArchetypeError,
   IAutoMovieCompiledModel,
+  IAutoMovieCompiledModelCavity,
   IAutoMovieCompiledModelReader,
+  IAutoMovieCompiledModelSweep,
   IAutoMovieHingeResistance,
   IAutoMovieResult,
   IAutoMovieTransform,
@@ -10,6 +12,8 @@ import type {
 } from "@automovie/interface";
 
 import { prepareCompiledModel } from "../internal/model-compiler/pose/prepareCompiledModel";
+import { prepareModelCavity } from "../internal/model-compiler/properties/prepareModelCavity";
+import { prepareModelSweep } from "../internal/model-compiler/properties/prepareModelSweep";
 import { readModelJointMoment } from "../internal/model-compiler/properties/readModelJointMoment";
 import { readModelJointResistance } from "../internal/model-compiler/properties/readModelJointResistance";
 import { readModelMoment } from "../internal/model-compiler/properties/readModelMoment";
@@ -36,6 +40,54 @@ export namespace AutoMovieCoreCompiledModel {
     model: IAutoMovieCompiledModel<Id, Dimension>,
   ): IAutoMovieCompiledModelReader<Id, Dimension> {
     return prepareCompiledModel(model);
+  }
+
+  /**
+   * Prepare a cavity to judge what goes in and out of it.
+   *
+   * @param model The compiled model.
+   * @param cavity The cavity's id.
+   * @param reader The model's reader, when one is prepared already.
+   * @returns The cavity, or the finding on its name.
+   */
+  export function prepareCavity(
+    model: IAutoMovieCompiledModel,
+    cavity: string,
+    reader: IAutoMovieCompiledModelReader = prepareCompiledModel(model),
+  ): IAutoMovieResult<
+    IAutoMovieCompiledModelCavity,
+    IAutoMovieArchetypeError,
+    null
+  > {
+    return prepareModelCavity(model, reader, cavity);
+  }
+
+  /**
+   * Prepare a joint to run among the things that could stop it, such as a lid
+   * over what its case holds or a door beside a table.
+   *
+   * @param model The compiled model.
+   * @param joint The joint's id. It follows no other joint and none follows it.
+   * @param reader The model's reader, when one is prepared already.
+   * @returns The reader of a run, whose value is the first contact or `null` for
+   *   a clear one, or the finding on the joint.
+   */
+  export function prepareSweep(
+    model: IAutoMovieCompiledModel,
+    joint: string,
+    reader: IAutoMovieCompiledModelReader = prepareCompiledModel(model),
+  ): IAutoMovieResult<
+    (
+      run: IAutoMovieCompiledModelSweep,
+    ) => IAutoMovieResult<
+      IAutoMovieCompiledModelSweep.IBlock | null,
+      IAutoMovieArchetypeError,
+      null
+    >,
+    IAutoMovieArchetypeError,
+    null
+  > {
+    return prepareModelSweep(model, reader, joint);
   }
 
   /**

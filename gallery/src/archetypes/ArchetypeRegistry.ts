@@ -139,6 +139,7 @@ const STABLE_PRODUCER_IDS: Readonly<Record<string, string>> = {
   AutoMovieArchetypeFireTorch: "createFireTorch",
   AutoMovieArchetypeInfusionStand: "createInfusionStand",
   AutoMovieArchetypeLantern: "createLantern",
+  AutoMovieArchetypeLiddedCase: "createLiddedCase",
   AutoMovieArchetypeMoldedCrate: "createMoldedCrate",
   AutoMovieArchetypePendantLamp: "createPendantLamp",
   AutoMovieArchetypePlankCoffer: "createPlankCoffer",

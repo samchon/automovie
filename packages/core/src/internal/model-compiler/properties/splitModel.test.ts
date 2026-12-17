@@ -78,6 +78,28 @@ describe("splitModel", () => {
     assert.notEqual(split(compile(), 50), null);
   });
 
+  it("leaves a case open when its door breaks off", () => {
+    const model: IAutoMovieCompiledModel = compile({
+      sites: [
+        {
+          id: "inside",
+          kind: "cavity",
+          at: { part: "case" },
+          rides: null,
+          width: 0.8,
+          depth: 0.8,
+          height: 0.8,
+          gate: "hinge",
+          retention: "lid-closed",
+        },
+      ],
+    });
+    assert.equal(model.affordances.find(({ id }) => id === "inside")!.gate, "hinge");
+    const inside = split(model, 50)!.remainder!.affordances.find(({ id }) => id === "inside")!;
+    assert.equal(inside.gate, undefined);
+    assert.equal(inside.retention, "open");
+  });
+
   it("never breaks a model that declares no energy or no fragment", () => {
     const { fracture: _, ...outcome } = { fracture: 1, glance: 30 };
     const model: IAutoMovieCompiledModel = compile({

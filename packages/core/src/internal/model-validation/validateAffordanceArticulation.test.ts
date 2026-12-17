@@ -52,6 +52,18 @@ describe("validateAffordanceArticulation", (): void => {
     );
   });
 
+  test("a cavity's gate must be a joint of the model", (): void => {
+    const gated = (gate: string): string[] =>
+      paths([
+        { id: "hinge", kind: "hinge", travel: 90, parts: ["lid"] },
+        { id: "seat", kind: "seat" },
+        { id: "inside", kind: "cavity", gate },
+      ]);
+    assert.deepEqual(gated("hinge"), []);
+    assert.deepEqual(gated("seat"), ["$a[2].gate"]);
+    assert.deepEqual(gated("missing"), ["$a[2].gate"]);
+  });
+
   test("a rides chain that loops is refused at every member that enters it", (): void => {
     assert.deepEqual(
       paths([

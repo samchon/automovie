@@ -58,8 +58,8 @@ export interface IAutoMovieAffordance<Id extends string = string> {
 
   /**
    * Positive depth in metres. For a `seat`, runs from the front edge back along
-   * `-Z`; for a `surface`, `pedal` or `stirrup`, the extent along `+Z` centred
-   * on the frame; for a `socket`, inward against `+Y`. Other kinds ignore it.
+   * `-Z`; for a `surface`, `pedal`, `stirrup` or `cavity`, the extent along `+Z`
+   * centred on the frame; for a `socket`, inward against `+Y`. Other kinds ignore it.
    *
    * @exclusiveMinimum 0
    */
@@ -125,8 +125,8 @@ export interface IAutoMovieAffordance<Id extends string = string> {
 
   /**
    * Positive extent in metres along `+X`, centred on the frame, for a `seat`,
-   * `surface`, `pedal` plate, `stirrup` tread or `aperture` opening. Other
-   * kinds ignore it.
+   * `surface`, `pedal` plate, `stirrup` tread, `aperture` opening or `cavity`.
+   * Other kinds ignore it.
    *
    * @exclusiveMinimum 0
    */
@@ -143,12 +143,25 @@ export interface IAutoMovieAffordance<Id extends string = string> {
   outline?: IAutoMovieVector3[];
 
   /**
-   * `aperture` clear height along `+Y` from the frame, in metres, positive;
-   * other kinds ignore it.
+   * `aperture` or `cavity` clear height along `+Y` from the frame, in metres,
+   * positive; other kinds ignore it.
    *
    * @exclusiveMinimum 0
    */
   height?: number;
+
+  /**
+   * Id of the articulation of this model that opens and closes a `cavity`, such
+   * as a lid's hinge or a drawer's slider. Other kinds leave it absent.
+   */
+  gate?: string;
+
+  /**
+   * What keeps a load in a `cavity`, which declares it: nothing but its own
+   * weight (`open`), the closed `gate` (`lid-closed`), or a fitted tray or foam
+   * (`insert`). Other kinds leave it absent.
+   */
+  retention?: "open" | "lid-closed" | "insert";
 
   /**
    * Positive radius in metres; other kinds ignore it. For a `crank`, the arm

@@ -42,6 +42,14 @@ describe("validateAffordance", (): void => {
     assert.deepEqual(paths({ kind: "circular-aperture", radius: 0.1 }), []);
   });
 
+  test("a cavity states its room and what keeps a load in it", (): void => {
+    const room = { kind: "cavity", width: 0.4, depth: 0.3, height: 0.2 };
+    assert.deepEqual(paths({ ...room, retention: "open" }), []);
+    assert.deepEqual(paths({ ...room, retention: "lid-closed", gate: "hinge" }), []);
+    assert.deepEqual(paths({ ...room, retention: "lid-closed" }), ["$a.gate"]);
+    assert.deepEqual(paths({ kind: "cavity" }), ["$a.width", "$a.depth", "$a.height", "$a.retention"]);
+  });
+
   test("a joint may stand at one end of its run, but must have a run", (): void => {
     // The slider of `range="-1 0"` at rest at 0 that MuJoCo da8449a12f loads in
     // ForwardTest.DiscreteImpedanceInEffectiveMetric

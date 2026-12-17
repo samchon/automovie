@@ -318,6 +318,11 @@ function detach(
   if (own.parts !== undefined) own.parts = own.parts.filter(keeps);
   if (own.rides !== undefined && !holds(own.rides)) delete own.rides;
   if (own.follows !== undefined && !holds(own.follows.id)) delete own.follows;
+  if (own.gate !== undefined && !holds(own.gate)) {
+    delete own.gate;
+    // Nothing shuts a case that lost its lid.
+    if (own.retention === "lid-closed") own.retention = "open";
+  }
   if (own.materialPart !== undefined && !keeps(own.materialPart))
     delete own.materialPart;
   for (const field of ["footrests", "handholds"] as const)

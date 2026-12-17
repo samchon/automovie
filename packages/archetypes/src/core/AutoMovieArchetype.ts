@@ -11,6 +11,7 @@ import type {
   IAutoMovieArticulationSite,
   IAutoMovieBody,
   IAutoMovieCompiledModel,
+  IAutoMovieCompiledModelCavity,
   IAutoMovieCompiledModelPose,
   IAutoMovieCompiledModelReader,
   IAutoMovieEntity,
@@ -60,6 +61,8 @@ import type { IAutoMovieArchetypeProps } from "./IAutoMovieArchetypeProps";
  *   both `properties` and `body` are null.
  * - `shapes()` gives colliders for a hand to close on, and `placed(id,
  *   placement)` a contact's frame in the world;
+ * - `cavity(id)` judges what fits in a room and gets out of it, and `sweep(id)`
+ *   what stops a joint on its way;
  * - `surface(part)` gives what a part's surface is made of and `friction(part,
  *   against)` its measured friction against another material, while `body`
  *   carries the static and kinetic friction of what the model rests on against
@@ -492,6 +495,40 @@ export class AutoMovieArchetype<
    */
   public jointMoment(id: Id): AutoMovieArchetype.IAdmission<number> {
     return AutoMovieCoreCompiledModel.jointMoment(this.#rest, id);
+  }
+
+  /**
+   * The room inside a `cavity`, to judge what goes in and out of it.
+   *
+   * @param id The cavity's id.
+   * @returns The reader of fits and transfers, or the finding on the id.
+   */
+  public cavity(
+    id: Id,
+  ): AutoMovieArchetype.IAdmission<IAutoMovieCompiledModelCavity> {
+    return AutoMovieCoreCompiledModel.prepareCavity(
+      this.#rest,
+      id,
+      this.#reader,
+    );
+  }
+
+  /**
+   * A joint's runs among the things that could stop it, such as a lid over what
+   * its case holds.
+   *
+   * @param id The joint's id.
+   * @returns The reader of a run, whose value is the first contact or null for
+   *   a clear one, or the finding on the joint.
+   */
+  public sweep(
+    id: Id,
+  ): ReturnType<typeof AutoMovieCoreCompiledModel.prepareSweep> {
+    return AutoMovieCoreCompiledModel.prepareSweep(
+      this.#rest,
+      id,
+      this.#reader,
+    );
   }
 
   /**

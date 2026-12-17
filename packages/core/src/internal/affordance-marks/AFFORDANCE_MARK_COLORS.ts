@@ -24,4 +24,5 @@ export const AFFORDANCE_MARK_COLORS: Readonly<
   rein: 0xdbdb8d,
   aperture: 0x9edae5,
   "circular-aperture": 0x393b79,
+  cavity: 0x637939,
 };

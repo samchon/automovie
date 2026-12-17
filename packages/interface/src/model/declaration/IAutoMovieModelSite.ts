@@ -43,7 +43,8 @@ export interface IAutoMovieModelSite<
     | "stirrup"
     | "rein"
     | "aperture"
-    | "circular-aperture";
+    | "circular-aperture"
+    | "cavity";
 
   /** The site's frame at rest, or its near end beside `to`. */
   at: IAutoMovieModelAnchor;

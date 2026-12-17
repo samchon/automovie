@@ -48,6 +48,7 @@ export function slotOf(
     case "stack-top":
     case "aperture":
     case "circular-aperture":
+    case "cavity":
     case "hinge":
       return null;
   }

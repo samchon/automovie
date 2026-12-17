@@ -58,6 +58,9 @@ export function nestModelAffordances(
         ...(affordance.handholds === undefined
           ? {}
           : { handholds: names(affordance.handholds) }),
+        ...(affordance.gate === undefined
+          ? {}
+          : { gate: name(affordance.gate) }),
         ...(affordance.follows === undefined
           ? {}
           : {
