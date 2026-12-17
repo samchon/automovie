@@ -11,9 +11,12 @@ import type { ISkirtEnergy } from "./ISkirtEnergy";
 import type { ISkirtPlane } from "./ISkirtPlane";
 import { checkSkirtSupport } from "./checkSkirtSupport";
 import { equilibrateSkirt } from "./equilibrateSkirt";
+import { inspectSkirt } from "./inspectSkirt";
+import { inspectSkirtStep } from "./inspectSkirtStep";
 import { inspectSkirtStrain } from "./inspectSkirtStrain";
 import { measureSkirtExtension } from "./measureSkirtExtension";
 import { prepareSkirtProjection } from "./prepareSkirtProjection";
+import { prepareSkirtSweep } from "./prepareSkirtSweep";
 import { skirtEdges } from "./skirtEdges";
 import { skirtGap } from "./skirtGap";
 import { skirtSkinPlanes } from "./skirtSkinPlanes";
@@ -167,6 +170,54 @@ test("release deep darts without overturning the cloth after an asymmetric edit"
     assert.ok(fit.stretch <= settings.stretch && fit.speed <= settings.speed);
     assert.equal(fit.seamResidual, 0);
     assert.equal(fit.waistError, 0);
+  }
+});
+
+test("a triangle that recovers its winding after a collapse is unsafe", () => {
+  const start = Float64Array.of(0, 0, 0, 1, 0, 0, 0, 1, 0);
+  // Both axes cross zero, either together or one at a time.
+  for (const y of [-1, -3])
+    assert.equal(inspectSkirtStep([0, 1, 2], start, Float64Array.of(0, 0, 0, -1, 0, 0, 0, y, 0)), 0);
+  // A quarter turn in the plane preserves a positive area throughout.
+  assert.equal(inspectSkirtStep([0, 1, 2], start, Float64Array.of(0, 0, 0, 0, 1, 0, -1, 0, 0)), null);
+});
+
+test("returning to the start cannot hide an intervening cloth crossing or thickness violation", () => {
+  function layers(z: number): Float64Array {
+    return Float64Array.of(0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, z, 1, 0, z, 0, 1, z);
+  }
+  for (const z of [-0.002, 0.0009, 0.0011]) {
+    const start = layers(0.002);
+    const sweep = prepareSkirtSweep([0, 1, 2, 3, 4, 5], start, 0.001);
+    const rollback = start.slice();
+    const clear = layers(0.0015);
+    assert.equal(sweep(clear, false, rollback), undefined);
+    assert.equal(sweep(layers(z), false, rollback), undefined);
+    const failure = sweep(start, true, rollback);
+    if (z > 0.001) assert.equal(failure, undefined);
+    else {
+      assert.ok(failure && !failure.success && failure.value?.first?.pair === "self");
+      assert.deepEqual(rollback, clear);
+      assert.equal(sweep(start, true, rollback), undefined);
+    }
+  }
+});
+
+test("a dart can fold past a radial tangent without turning the material inside out", () => {
+  const front = { waist: 0.17, hip: 0.26, centre: 0.085, depth: 0.1 };
+  const back = { waist: 0.175, hip: 0.255, centre: 0.085, depth: 0.12 };
+  const fabric = { id: "fold", density: input.density, thickness: 0.001,
+    warp: 800, weft: 400, shear: 50, bending: 0.00001, damping: 0 };
+  const { steps, iterations, speed, stretch } = settings;
+  for (const [length, spacing, folded] of [[0.35, 0.08, false], [0.35, 0.06, true],
+    [0.4, 0.08, true], [0.4, 0.06, true]] as const) {
+    const cut = admitted(Skirt.draft({ ...input, frontLeft: front, frontRight: front,
+      backLeft: back, backRight: back, length, flare: 0.035, spacing }));
+    const fit = admitted(Skirt.fit(cut, hanger, { steps, iterations, speed, stretch, fabric }));
+    assert.equal(inspectSkirt(cut.topology, fit.positions) !== null, folded);
+    assert.ok(fit.balance && fit.balance.acceleration <= speed * Math.sqrt(9.80665 / length));
+    assert.ok(fit.speed <= speed && fit.stretch <= stretch && fit.seamResidual === 0);
+    assert.ok(nclose(fit.reaction, fit.mass * 9.80665, fit.mass * fit.balance.acceleration));
   }
 });
 
@@ -372,7 +423,7 @@ test("the skin and prescribed band share the weight of an orthotropic skirt", ()
   assert.ok(worn.skin.vertical > 0 && worn.skin.contacts > 0);
   assert.ok(nclose(upward + worn.skin.vertical, worn.mass * 9.80665,
     worn.mass * speed / Math.sqrt(input.length / 9.80665)));
-  // The measured fit is balanced, but its edge extension exceeds 7%.
+  // The measured fit is balanced, but its tensile extension exceeds 7%.
   // A more restrictive acceptance limit cannot change the material law.
   assert.ok(worn.stretch > 0.07 && worn.stretch <= stretch);
   const refused = Skirt.wear(cut, { ...hanger, wearer: wearer(0.014) },
@@ -409,6 +460,8 @@ test("the skin and prescribed band share the weight of an orthotropic skirt", ()
       principal: (Math.hypot(warp+y, x) + Math.hypot(warp-y, x)) / 2,
     };
   });
+  const principal: number = Math.max(...lengths.map((entry) => entry.principal)) - 1;
+  assert.ok(principal <= stretch && nclose(worn.stretch, principal, 1e-12));
   assert.ok("peak" in strain && strain.peak && typeof strain.peak === "object");
   assert.ok("principal" in strain.peak && strain.peak.principal && typeof strain.peak.principal === "object");
   const high = strain.peak.principal;

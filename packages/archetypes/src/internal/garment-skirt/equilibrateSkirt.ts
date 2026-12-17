@@ -6,8 +6,10 @@ import type { ISkirtRefresh } from "./ISkirtRefresh";
 import type { ISkirtRest } from "./ISkirtRest";
 import type { ISkirtRestart } from "./ISkirtRestart";
 import { inspectSkirt } from "./inspectSkirt";
+import { inspectSkirtStep } from "./inspectSkirtStep";
 import { prepareSkirtContact } from "./prepareSkirtContact";
 import { prepareSkirtProjection } from "./prepareSkirtProjection";
+import { prepareSkirtSweep } from "./prepareSkirtSweep";
 import { skirtError } from "./skirtError";
 import { skirtGap } from "./skirtGap";
 
@@ -37,6 +39,10 @@ export function equilibrateSkirt(
   const period: number = Math.sqrt(cut.drops.at(-1)! / gravity);
   const free: number = columns * 3;
   const { potential, springs } = settings;
+  // A free dart can fold behind the waist tangent. On a hanger, certify
+  // winding locally and check the entire material path before publishing.
+  const indices = settings.sweep;
+  const sweep = indices && prepareSkirtSweep(indices, p, settings.thickness!);
   // Backtracking changes the metric only for the current contact solve.
   const inverse: Float64Array = settings.inverse.slice();
   const forces: Float64Array = new Float64Array(p.length);
@@ -98,7 +104,7 @@ export function equilibrateSkirt(
     // As in Codim-IPC's shell line search, reject an invalid trial before
     // committing any motion. In particular a momentum overshoot need not
     // invalidate a physically feasible drape.
-    const face: number | null = inspectSkirt(cut.topology, next);
+    const face: number | null = indices ? inspectSkirtStep(indices, p, next) : inspectSkirt(cut.topology, next);
     if (face !== null) {
       // The extrapolation across a support change can enter a fold
       // that ordinary descent cannot leave. First restart momentum and
@@ -197,16 +203,27 @@ export function equilibrateSkirt(
         };
         if (!(balance.force <= allowed && balance.moment <= momentBound))
           return { success: false, value: null, errors: [skirtError("support", balance, "balanced force and moment")] };
+        if (sweep?.(p, true, p)) {
+          backtrack();
+          continue;
+        }
         return { success: true, value: { type: "rest", reaction, contactReaction, speed: drift,
           balance, steps: Math.ceil(n / iterations) } };
       }
       // Re-evaluate the actual delivered positions after world translation,
       // without extrapolation. Never report loads from a trial pose.
       for (let i: number = 0; i < p.length; i += 3) {
-        p[i] = next[i]! + support.waist.x - support.waist.x;
-        p[i+1] = next[i+1]! + support.waist.y - support.waist.y;
-        p[i+2] = next[i+2]! + support.waist.z - support.waist.z;
+        next[i] = next[i]! + support.waist.x - support.waist.x;
+        next[i+1] = next[i+1]! + support.waist.y - support.waist.y;
+        next[i+2] = next[i+2]! + support.waist.z - support.waist.z;
       }
+      if (indices && inspectSkirtStep(indices, p, next) !== null)
+        return { success: false, value: null, errors: [skirtError("waist", support.waist, "a resolved world placement")] };
+      if (sweep?.(next, false, p)) {
+        backtrack();
+        continue;
+      }
+      p.set(next);
       trial.set(p);
       verify = true;
       t = 1;
@@ -245,6 +262,10 @@ export function equilibrateSkirt(
     if (gap !== null && !(gap >= support.clearance))
       return { success: false, value: null, errors: [skirtError("clearance", [n, gap], "skin separation")] };
     accelerated = momentum !== 0;
+    if (sweep?.(next, false, p)) {
+      backtrack();
+      continue;
+    }
     p.set(next);
     t = nextT;
   }

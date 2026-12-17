@@ -124,14 +124,14 @@ export namespace AutoMovieArchetypeSkirt {
     readonly steps: number;
     /** Projection sweeps per step, or equal substeps for rigid constraints. */
     readonly iterations: number;
-    /** Maximum allowed tensile extension divided by flat length. */
+    /** Maximum extension per flat metre along springs or any in-plane direction of a fabric. */
     readonly stretch: number;
     /**
      * Largest acceptable residual speed in metres per second. For compliant
      * cloth, bound drift from force imbalance over sqrt(length / gravity).
      */
     readonly speed: number;
-    /** Optional already threaded start with the same fixed waist, packed XYZ. */
+    /** Threaded, radially outward start with the same fixed waist, packed XYZ. A folded fit need not qualify. */
     readonly initial?: ArrayLike<number>;
   }
 
@@ -158,6 +158,7 @@ export namespace AutoMovieArchetypeSkirt {
     readonly clearance: number | null;
     readonly waistError: number;
     readonly seamResidual: number;
+    /** Largest positive spring extension or principal fabric extension per flat metre. */
     readonly stretch: number;
     /** Largest residual drift speed across the free particles, metres per second. */
     readonly speed: number;

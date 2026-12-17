@@ -11,6 +11,7 @@ import type { ISkirtEdge } from "./ISkirtEdge";
 import type { ISkirtPlane } from "./ISkirtPlane";
 import { admitSkirtFit } from "./admitSkirtFit";
 import { arrangeSkirt } from "./arrangeSkirt";
+import { arrangeSkirtBias } from "./arrangeSkirtBias";
 import { checkSkirtSupport } from "./checkSkirtSupport";
 import { inspectSkirt } from "./inspectSkirt";
 import { prepareSkirtEnergy } from "./prepareSkirtEnergy";
@@ -107,9 +108,10 @@ export function fitSkirt(
     }
   }
   const edges: ISkirtEdge[] = skirtEdges(topology);
-  const planes: ISkirtPlane[] | null = wearer ? skirtPlanes(cut, waist, wearer, left, clearance, p, edges, stretch) : [];
-  if (!planes) return { success: false, value: null, errors: [skirtError("wearer", waist,
+  const envelope = wearer ? skirtPlanes(cut, waist, wearer, left, clearance, p, edges, stretch) : [];
+  if (!envelope) return { success: false, value: null, errors: [skirtError("wearer", waist,
     "an indexed wearer encircling the supplied waist centre")] };
+  const planes: ISkirtPlane[] = envelope;
   // Solve the incident separating inequalities on each radial ray. This
   // only sets the initial arrangement and the prescribed waistband points.
   for (const { x, y, z, offset, corners } of planes)
@@ -123,6 +125,7 @@ export function fitSkirt(
         p[3 * i + 2]! *= scale;
       }
     }
+  const radial: Float64Array | undefined = !initial && "fabric" in settings ? p.slice() : undefined;
   arrangeSkirt(p, columns, edges, planes, clearance + contactGuard, stretch, iterations, !!initial);
   const pins: Float64Array = p.slice(0, 3 * columns);
   for (const { a, b, rest, bend } of edges)
@@ -177,27 +180,51 @@ export function fitSkirt(
   if (!start.success) return { success: false, value: null, errors: start.errors };
   const prepared = prepareSkirtEnergy(cut, settings, edges);
   if (!prepared.success) return prepared;
-  const law = prepared.value;
+  const law = !wearer && "inverse" in prepared.value && prepared.value.potential && prepared.value.thickness
+    ? { ...prepared.value, sweep: indices } : prepared.value;
   const loads: Float64Array | undefined = wearer && "inverse" in law ? new Float64Array(p.length) : undefined;
-  if (skinRequired && wearer && loads && "inverse" in law) {
-    const world: Float64Array = p.slice();
-    for (let i: number = 0; i < p.length; i += 3) {
-      world[i]! += waist.x;
-      world[i+1]! += waist.y;
-      world[i+2]! += waist.z;
+  function solve(position: Float64Array, current: typeof law): Skirt.Result<Skirt.IFit> {
+    if (skinRequired && wearer && loads && "inverse" in current) {
+      const world: Float64Array = position.slice();
+      for (let i: number = 0; i < position.length; i += 3) {
+        world[i]! += waist.x;
+        world[i+1]! += waist.y;
+        world[i+2]! += waist.z;
+      }
+      return refineSkirtSupport(cut, support, wearer, current, position, pins, edges, indices,
+        guard, contactGuard, loads, world);
     }
-    return refineSkirtSupport(cut, support, wearer, law, p, pins, edges, indices, guard,
-      contactGuard, loads, world);
+    const result = settleSkirt(cut, support, current, position, pins, edges, planes, contactGuard, loads);
+    if (!result.success) return result;
+    if (result.value.type !== "settled")
+      return { success: false, value: null, errors: [skirtError("support", support, "fixed support planes")] };
+    const { fit } = result.value;
+    const end: AutoMovieCoreGarmentContact.Result = inspect(fit.positions, true, !!loads);
+    if (!end.success) return { success: false, value: null, errors: end.errors };
+    const material = "inverse" in current && current.potential ? { cut, support, settings: current, loads } : undefined;
+    if (!loads) return admitSkirtFit(fit, edges, stretch, material);
+    const pairs = end.value.support!;
+    const skin = checkSkirtSupport(cut, settings, indices, loads, pairs, clearance);
+    return admitSkirtFit({ ...fit, skin }, edges, stretch, material);
   }
-  const result = settleSkirt(cut, support, law, p, pins, edges, planes, contactGuard, loads);
-  if (!result.success) return result;
-  if (result.value.type !== "settled")
-    return { success: false, value: null, errors: [skirtError("support", support, "fixed support planes")] };
-  const { fit } = result.value;
-  const end: AutoMovieCoreGarmentContact.Result = inspect(fit.positions, true, !!loads);
-  if (!end.success) return { success: false, value: null, errors: end.errors };
-  if (!loads) return admitSkirtFit(fit, edges, stretch);
-  const pairs = end.value.support!;
-  const skin = checkSkirtSupport(cut, settings, indices, loads, pairs, clearance);
-  return admitSkirtFit({ ...fit, skin }, edges, stretch);
+  const result = solve(p, law);
+  if (result.success || !radial) return result;
+  // A local equilibrium can retain shear from the chosen mesh diagonal.
+  // Retry from a symmetric placement, keeping the original pins, cut,
+  // material and total solve budget. An authored start is never replaced.
+  const evidence: unknown = result.errors.find((error) => error.path === "stretch")?.value;
+  if (!evidence || typeof evidence !== "object" || !("steps" in evidence) ||
+      typeof evidence.steps !== "number" || evidence.steps >= steps) return result;
+  radial.set(pins);
+  arrangeSkirtBias(radial, columns, edges, planes, clearance + contactGuard, stretch, iterations);
+  if (inspectSkirt(topology, radial) !== null) return result;
+  const margin: number | null = skirtGap(planes, radial);
+  if (margin !== null && !(margin >= clearance)) return result;
+  for (let i: number = pins.length+1; i < radial.length; i += 3)
+    if (!(radial[i]! < 0)) return result;
+  const checked = inspect(radial, false);
+  if (!checked.success) return result;
+  const retry = solve(radial, { ...law, steps: steps - evidence.steps });
+  if (!retry.success) return { success: false, value: null, errors: [...result.errors, ...retry.errors] };
+  return { success: true, value: { ...retry.value, steps: evidence.steps + retry.value.steps } };
 }

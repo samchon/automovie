@@ -159,7 +159,8 @@ export function settleSkirt(
       p[i + 2] = last[i + 2]! - waist.z;
     }
     const gap: number | null = skirtGap(planes, p);
-    if (inspectSkirt(topology, p) !== null || (gap !== null && !(gap >= clearance)))
+    const swept: boolean = "inverse" in settings && !!settings.sweep;
+    if ((!swept && inspectSkirt(topology, p) !== null) || (gap !== null && !(gap >= clearance)))
       return { success: false, value: null, errors: [skirtError("waist", waist, "a resolved world placement")] };
     let seamResidual: number = 0;
     for (const seam of seams)
