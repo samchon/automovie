@@ -14,6 +14,7 @@ import type { IModelContext } from "../IModelContext";
 import { findModelMember } from "../findModelMember";
 import { placeModelAnchor } from "../placeModelAnchor";
 import { readModelAnchor } from "../readModelAnchor";
+import { readModelPart } from "../readModelPart";
 import { measureModelTorusSegment } from "../shapes/divideModelTorus";
 import { measureModelBounds } from "../shapes/measureModelBounds";
 import { bearModelBar } from "./bearModelBar";
@@ -29,7 +30,8 @@ import { relateModelPart } from "./relateModelPart";
  * A size read from a part is its extent along the site's axis, as
  * `support_map_aabb` of Parry `b3c3584ce9`
  * (`src/bounding_volume/aabb_utils.rs`) measures it. A grip on a torus without a
- * stated length runs along one of its straight segments.
+ * stated length runs along one of its straight segments, and one on a limb takes
+ * what the limb measures.
  *
  * @param frame The site's frame in the model.
  * @param span The distance between its two ends, or `null`.
@@ -75,15 +77,17 @@ export function completeModelSite(
           ? stated
           : measure(stated.part, axis) / (name === "radius" ? 2 : 1);
   if (span !== null) fields.length ??= span;
-  if (
-    fields.length === undefined &&
-    at.part !== null &&
-    (site.kind === "handle" || site.kind === "bar")
-  ) {
-    const { member, inner } = findModelMember(context, at.part);
-    const shape: IAutoMovieModelShape | undefined = member.element?.shape;
-    if (inner === null && shape?.type === "torus")
-      fields.length = measureModelTorusSegment(shape);
+  if (at.part !== null && (site.kind === "handle" || site.kind === "bar")) {
+    if (at.limb !== undefined) {
+      const limb = readModelPart(context, at.part).limb!(at.limb);
+      fields.length ??= limb.length;
+      fields.aperture ??= limb.aperture;
+    } else if (fields.length === undefined) {
+      const { member, inner } = findModelMember(context, at.part);
+      const shape: IAutoMovieModelShape | undefined = member.element?.shape;
+      if (inner === null && shape?.type === "torus")
+        fields.length = measureModelTorusSegment(shape);
+    }
   }
 
   if (cover !== undefined) {

@@ -80,7 +80,7 @@ export interface IAutoMovieModelSite<
   /**
    * Size along the site's `+X`, metres, as the affordance takes it. Absent on a
    * `handle` or `bar` whose anchor's part is a `torus`, it is the length of one
-   * of the torus's straight segments.
+   * of the torus's straight segments, and on a `limb` the length of the limb.
    */
   length?: IAutoMovieModelSite.Size;
 
@@ -92,7 +92,8 @@ export interface IAutoMovieModelSite<
 
   /**
    * Width across the grip, metres, as the affordance takes it; a part gives its
-   * size along the site's `+Z`.
+   * size along the site's `+Z`. Absent on a `handle` or `bar` on a `limb`, it is
+   * the diagonal of the limb's section.
    */
   aperture?: IAutoMovieModelSite.Size;
 

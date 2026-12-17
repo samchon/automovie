@@ -152,6 +152,40 @@ describe("completeModelSite", () => {
     assert.equal(grip({ kind: "hook" }), undefined);
   });
 
+  it("takes a grip's length and width from the limb it lies on", () => {
+    const square = (half: number) => [
+      { x: -half, y: -half },
+      { x: half, y: -half },
+      { x: half, y: half },
+      { x: -half, y: half },
+    ];
+    const frame: IAutoMovieModelElement = {
+      id: "frame",
+      shape: {
+        type: "extrusion",
+        outer: square(0.1),
+        holes: [square(0.07)],
+        depth: 0.04,
+      },
+    };
+    const grip = (declared: Partial<Declared>) =>
+      complete([frame], {
+        kind: "handle",
+        at: {
+          part: "frame",
+          limb: { hole: 0, side: "x-min", face: "z-max" },
+        },
+        ...declared,
+      });
+    const { length, aperture } = grip({});
+    // As long as the opening, 30 by 40 mm through.
+    assert.ok(nclose(length!, 0.14, 1e-12));
+    assert.ok(nclose(aperture!, 0.05, 1e-12));
+    const stated = grip({ length: 0.09, aperture: 0.03 });
+    assert.equal(stated.length, 0.09);
+    assert.equal(stated.aperture, 0.03);
+  });
+
   it("stretches a string from its bridge to its nut", () => {
     const body: IAutoMovieModelElement = {
       id: "body",
