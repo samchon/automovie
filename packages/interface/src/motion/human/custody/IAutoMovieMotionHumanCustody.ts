@@ -292,8 +292,12 @@ export namespace IAutoMovieMotionHumanCustody {
   > {
     /** The instant the prop holds this pose. */
     time: Instant;
-    /** The prop's pose in the path's frame. */
-    pose: IAutoMovieRigidTransform;
+    /**
+     * The prop's pose in the path's frame, or the place it has there, stated from
+     * other frames. A place stated from the moved prop itself reads that prop as
+     * the action is entered, such as its own height kept through a slide.
+     */
+    pose: IAutoMovieRigidTransform | IAutoMovieMotionFrameTarget;
   }
 
   /**

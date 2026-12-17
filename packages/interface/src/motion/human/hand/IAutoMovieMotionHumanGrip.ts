@@ -4,6 +4,7 @@ import type { AutoMovieGripKind } from "../../../model/AutoMovieGripKind";
 import type { AutoMovieHumanoidRegion } from "../../../skeleton/AutoMovieHumanoidRegion";
 import type { IAutoMovieMotionContactFreedom } from "../../contact/IAutoMovieMotionContactFreedom";
 import type { IAutoMovieMotionFrameTarget } from "../../frame/IAutoMovieMotionFrameTarget";
+import type { IAutoMovieMotionFrameTargetProportional } from "../../frame/IAutoMovieMotionFrameTargetProportional";
 import type { IAutoMovieMotionFrameTargetSite } from "../../frame/IAutoMovieMotionFrameTargetSite";
 import type { IAutoMovieMotionFrameTargetSurfacePatch } from "../../frame/IAutoMovieMotionFrameTargetSurfacePatch";
 import type { IAutoMovieMotionProfile } from "../../profile/IAutoMovieMotionProfile";
@@ -112,7 +113,7 @@ export namespace IAutoMovieMotionHumanGrip {
      * back, the abdomen); on a narrow limb the palm cannot seat and the grip
      * refuses with `reach`.
      */
-    offset?: IAutoMovieMotionFrameTargetSurfacePatch.IOffset;
+    offset?: IAutoMovieMotionFrameTargetSurfacePatch.IOffset | IShift;
     /** The later use the grasp must also hold in; none when absent. */
     use?: IAutoMovieMotionHumanGraspUse.IUse;
     /**
@@ -181,6 +182,15 @@ export namespace IAutoMovieMotionHumanGrip {
      * when absent.
      */
     arrive?: "still" | "moving";
+  }
+
+  /** A palm moved across a person's region, in proportion to a body. */
+  export interface IShift {
+    /** The variant's tag. */
+    type: "shift";
+
+    /** How far toward that person's left, in the region's tangent plane. */
+    left: Omit<IAutoMovieMotionFrameTargetProportional.IDistance, "from">;
   }
 
   /** How a gripping hand's digits take a site. */
