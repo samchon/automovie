@@ -16,40 +16,27 @@ export function prepareIndexedClothSweptTree(
   gap: number,
 ): () => RefitIndexedClothSweptTree {
   const leaves: number = powBinary64(2, Math.ceil(Math.log2(features.length)));
+  // Bullet d3afe761, btQuantizedBvh::walkStacklessTree (zlib). Here we
+  // link each subtree to its successor in left-to-right depth-first order.
+  // A left child continues at its sibling, a right child at the parent's
+  // successor. The links depend only on the padded leaf count.
+  const after: Uint32Array = new Uint32Array(2 * leaves);
+  for (let node: number = 1; node < leaves; ++node) {
+    after[2 * node] = 2 * node + 1;
+    after[2 * node + 1] = after[node]!;
+  }
   return (): RefitIndexedClothSweptTree => {
     const bounds: Float64Array<ArrayBuffer> = new Float64Array(12 * leaves);
     const candidate: Float64Array<ArrayBuffer> = new Float64Array(6);
-    function overlaps(node: number): boolean {
-      const base: number = 6 * node;
-      for (let axis: number = 0; axis < 3; ++axis)
-        if (
-          candidate[axis]! > bounds[base + 3 + axis]! + gap ||
-          bounds[base + axis]! > candidate[3 + axis]! + gap
-        )
-          return false;
-      return true;
-    }
-    // Track the ordinal only in the subtree that straddles the first slot.
-    // Read each admitted subtree left-to-right with the ordinary traversal.
-    function searchFrom(
-      node: number,
-      span: number,
-      first: number,
-      search: (node: number) => void,
-    ): void {
-      if (!overlaps(node)) return;
-      const half: number = span / 2;
-      const right: number = 2 * node + 1;
-      if (first < half) {
-        searchFrom(2 * node, half, first, search);
-        search(right);
-      } else if (first === half) search(right);
-      else searchFrom(right, half, first - half, search);
-    }
-
     return (moment: IndexedClothMoment): IndexedClothSweptQuery => {
-      for (let slot: number = 0; slot < leaves; ++slot)
-        readIndexedClothFeatureBounds(features[slot] ?? [], moment, bounds, 6 * (leaves + slot));
+      for (let slot: number = 0; slot < leaves; ++slot) {
+        const base: number = 6 * (leaves + slot);
+        readIndexedClothFeatureBounds(features[slot] ?? [], moment, bounds, base);
+        // max(upper + gap) = max(upper) + gap for a fixed nonnegative margin.
+        bounds[base + 3]! += gap;
+        bounds[base + 4]! += gap;
+        bounds[base + 5]! += gap;
+      }
       for (let node: number = leaves - 1; node > 0; --node) {
         const base: number = 6 * node;
         for (let axis: number = 0; axis < 3; ++axis) {
@@ -70,18 +57,38 @@ export function prepareIndexedClothSweptTree(
         visit: (slot: number) => void,
       ): void => {
         readIndexedClothFeatureBounds(feature, moment, candidate, 0);
-        function search(node: number): void {
-          if (!overlaps(node)) return;
-          if (node >= leaves) {
+        if (firstSlot >= features.length) return;
+        const x: number = candidate[0]!;
+        const y: number = candidate[1]!;
+        const z: number = candidate[2]!;
+        const highX: number = candidate[3]! + gap;
+        const highY: number = candidate[4]! + gap;
+        const highZ: number = candidate[5]! + gap;
+        // The lowest set bit gives the largest aligned subtree starting
+        // at firstSlot. Its successors cover exactly the remaining suffix.
+        let node: number =
+          firstSlot === 0 ? 1 : (leaves + firstSlot) / (firstSlot & -firstSlot);
+        while (node) {
+          const base: number = 6 * node;
+          if (
+            !(
+              x > bounds[base + 3]! ||
+              bounds[base]! > highX ||
+              y > bounds[base + 4]! ||
+              bounds[base + 1]! > highY ||
+              z > bounds[base + 5]! ||
+              bounds[base + 2]! > highZ
+            )
+          ) {
+            if (node < leaves) {
+              node *= 2;
+              continue;
+            }
             const slot: number = node - leaves;
             if (slot < features.length) visit(slot);
-          } else {
-            search(2 * node);
-            search(2 * node + 1);
           }
+          node = after[node]!;
         }
-        if (firstSlot === 0) search(1);
-        else searchFrom(1, leaves, firstSlot, search);
       };
     };
   };
