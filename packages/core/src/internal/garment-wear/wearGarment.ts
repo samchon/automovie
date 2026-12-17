@@ -7,13 +7,15 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
+import type { IGarmentObstacle } from "../garment-barrier/IGarmentObstacle";
 import { prepareGarmentContacts } from "../garment-barrier/prepareGarmentContacts";
+import { garmentContact } from "../garment-contact/garmentContact";
 import { prepareStationaryGarmentSkin } from "../garment-contact/prepareStationaryGarmentSkin";
+import { adoptGarmentErrors } from "../garment-cut/adoptGarmentErrors";
 import { createGarmentError } from "../garment-cut/createGarmentError";
 import { prepareGarmentFabric } from "../garment-fabric/prepareGarmentFabric";
 import { minimizeGarment } from "../garment-newton/minimizeGarment";
 import { createMeshWindingQuery } from "../mesh-winding/createMeshWindingQuery";
-import { createModelError } from "../model-compiler/createModelError";
 import { levelGarment } from "./levelGarment";
 import { placeGarment } from "./placeGarment";
 import { visitGarmentStrain } from "./visitGarmentStrain";
@@ -35,10 +37,16 @@ const STEPS: number = 1000;
  * vertices, then let the stretched seams pull the pieces around the body
  * before the weight acts. Codim-IPC's solver replaces its integrator, so the
  * cloth cannot pass through the body or itself.
+ *
+ * @param under Garments that already lie at rest below this one. arXiv
+ *   2610.15582, the layered drape of GarmentCode-XL: "Once a garment settles,
+ *   it is frozen and registered as a thin-shell triangle-mesh collider for the
+ *   layers above it."
  */
 export function wearGarment(
   cut: IAutoMovieGarmentCut,
   support: IAutoMovieGarmentSupport,
+  under: readonly IGarmentObstacle[] = [],
 ): IAutoMovieResult<IAutoMovieGarmentFit, IAutoMovieArchetypeError, null> {
   const { topology, pattern } = cut;
   const { wearer, fabric, clearance, stretch, at } = support;
@@ -86,8 +94,7 @@ export function wearGarment(
     count,
     held: 0,
     indices,
-    skin: wearer,
-    clearance,
+    obstacles: [{ positions: wearer.positions, indices: wearer.indices, clearance }, ...under],
     rest: (a, b): number => lengths.get(Math.min(a, b) * count + Math.max(a, b))!,
     thickness: fabric.thickness,
     activation: ACTIVATION,
@@ -116,7 +123,7 @@ export function wearGarment(
     held: 0,
     weight: 9.80665,
     activation: ACTIVATION,
-    offset: Math.max(clearance, fabric.thickness),
+    offset: Math.max(clearance, fabric.thickness, ...under.map((one) => one.clearance)),
     acceleration: 0,
     steps: STEPS,
     levels: levelGarment(cut, topology, at.y),
@@ -137,33 +144,28 @@ export function wearGarment(
   }
   return { success: true, value: { positions: pose.slice(), extension } };
 
-  /** Find where the cloth touches the skin or itself. */
+  /** Find where the cloth touches the skin, itself or a garment below it. */
   function clear(): readonly IAutoMovieGeometryError[] | null {
-    const result = skin.value!.check({
+    const trial = {
       cloth: { start: pose, end: pose, indices, deviation: 0 },
       selfClearance: fabric.thickness,
       clearance,
       activation: 0,
       timeTolerance: 1,
       budget: 1,
-    });
-    return result.success ? null : result.errors;
+    };
+    const result = skin.value!.check(trial);
+    if (!result.success) return result.errors;
+    for (const { positions, indices, clearance } of under) {
+      const wearer = { start: positions, end: positions, indices, deviation: 0 };
+      const layer = garmentContact({ ...trial, wearer, clearance }, undefined, false);
+      if (!layer.success) return layer.errors;
+    }
+    return null;
   }
   function refuse(
     sources: readonly IAutoMovieGeometryError[],
   ): IAutoMovieResult.IFailure<null, IAutoMovieArchetypeError> {
-    return {
-      success: false,
-      value: null,
-      errors: sources.map((source) => createModelError({
-        kind: "parameter",
-        archetype: cut.name,
-        axis: source.path,
-        value: source.value,
-        reason: source.reason,
-        fix: source.fix,
-        source,
-      })),
-    };
+    return { success: false, value: null, errors: adoptGarmentErrors(cut.name, sources) };
   }
 }

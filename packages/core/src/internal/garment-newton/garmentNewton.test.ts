@@ -50,11 +50,11 @@ function hang(ledge: boolean): { result: ReturnType<typeof minimizeGarment>; con
   const { topology, potential } = sheet();
   const { flat, indices, masses } = topology;
   const contacts = prepareGarmentContacts({
-    count: flat.length, held: HELD, indices, clearance: 0.002, thickness: fabric.thickness, activation: 1e-3,
+    count: flat.length, held: HELD, indices, thickness: fabric.thickness, activation: 1e-3,
     rest: (a, b) => Math.hypot(flat[a]!.x - flat[b]!.x, flat[a]!.y - flat[b]!.y),
-    skin: ledge
-      ? { positions: [0.15, -0.02, -0.1, 0.15, -0.02, 0.2, 0.25, -0.02, 0.2, 0.25, -0.02, -0.1], indices: [0, 1, 2, 0, 2, 3] }
-      : { positions: [], indices: [] },
+    obstacles: ledge
+      ? [{ clearance: 0.002, positions: [0.15, -0.02, -0.1, 0.15, -0.02, 0.2, 0.25, -0.02, 0.2, 0.25, -0.02, -0.1], indices: [0, 1, 2, 0, 2, 3] }]
+      : [],
   });
   contacts.positions.set(flat.flatMap(({ x, y }) => [x, 0, y]));
   const result = minimizeGarment({

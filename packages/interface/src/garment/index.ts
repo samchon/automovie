@@ -16,5 +16,7 @@ export type * from "./IAutoMovieGarmentSeam";
 export type * from "./IAutoMovieGarmentSection";
 export type * from "./IAutoMovieGarmentSpan";
 export type * from "./IAutoMovieGarmentStitch";
+export type * from "./IAutoMovieGarmentStretchFit";
+export type * from "./IAutoMovieGarmentStretchSet";
 export type * from "./IAutoMovieGarmentSupport";
 export type * from "./IAutoMovieGarmentTopology";

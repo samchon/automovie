@@ -3,11 +3,15 @@ import type {
   IAutoMovieGarmentCut,
   IAutoMovieGarmentDeclaration,
   IAutoMovieGarmentFit,
+  IAutoMovieGarmentStretchFit,
+  IAutoMovieGarmentStretchSet,
   IAutoMovieGarmentSupport,
+  IAutoMovieGarmentWearer,
   IAutoMovieResult,
 } from "@automovie/interface";
 
 import { cutGarment } from "../internal/garment-cut/cutGarment";
+import { layerGarments } from "../internal/garment-layer/layerGarments";
 import { wearGarment } from "../internal/garment-wear/wearGarment";
 
 /** Builds garments from plain declarations, in metres. */
@@ -37,5 +41,22 @@ export namespace AutoMovieCoreGarmentCompiler {
     support: IAutoMovieGarmentSupport,
   ): IAutoMovieResult<IAutoMovieGarmentFit, IAutoMovieArchetypeError, null> {
     return wearGarment(cut, support);
+  }
+
+  /**
+   * Cut a set of stretch garments, put them on a neutral skin from the inside
+   * out, clear of each other, and bind each to the skin, which it then follows
+   * in every pose.
+   *
+   * @param wearer The neutral skin.
+   * @returns The garments with their update for a posed skin, or every finding
+   *   of the first stage that refuses the set: the cuts, colours and regions,
+   *   then each garment at rest.
+   */
+  export function layer(
+    wearer: IAutoMovieGarmentWearer,
+    set: IAutoMovieGarmentStretchSet,
+  ): IAutoMovieResult<IAutoMovieGarmentStretchFit, IAutoMovieArchetypeError, null> {
+    return layerGarments(wearer, set);
   }
 }

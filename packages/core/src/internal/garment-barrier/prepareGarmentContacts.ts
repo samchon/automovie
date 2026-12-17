@@ -3,6 +3,7 @@ import type { IndexedClothSweptQuery } from "../soft-body-contact/IndexedClothSw
 import type { RefitIndexedClothSweptTree } from "../soft-body-contact/RefitIndexedClothSweptTree";
 import { prepareIndexedClothSweptTree } from "../soft-body-contact/prepareIndexedClothSweptTree";
 import type { IGarmentContacts } from "./IGarmentContacts";
+import type { IGarmentObstacle } from "./IGarmentObstacle";
 import type { IGarmentPair } from "./IGarmentPair";
 import { advanceGarmentPair } from "./advanceGarmentPair";
 import { classifyGarmentPair } from "./classifyGarmentPair";
@@ -11,7 +12,7 @@ import { readGarmentPair } from "./readGarmentPair";
 
 /**
  * Enumerate the point-triangle and edge-edge pairs of a cloth with itself
- * and with its skin.
+ * and with the still surfaces around it.
  *
  * Codim-IPC 9c6cbe3a (Apache-2.0), `FEM/IPC.h`, `Compute_Constraint_Set`
  * and `Compute_Intersection_Free_StepSize`: skip incident primitives and
@@ -27,20 +28,26 @@ export function prepareGarmentContacts(props: {
   indices: readonly number[];
   /** Rest positions per edge length, as a function of two cloth particles. */
   rest: (a: number, b: number) => number;
-  skin: { positions: ArrayLike<number>; indices: ArrayLike<number> };
-  clearance: number;
+  /** Still surfaces, each with the least distance the cloth's middle keeps. */
+  obstacles: readonly IGarmentObstacle[];
   thickness: number;
   activation: number;
 }): IGarmentContacts {
-  const { count, held, indices, rest, skin, clearance, thickness, activation } = props;
-  const positions: Float64Array = new Float64Array(3 * count + skin.positions.length);
-  for (let i: number = 0; i < skin.positions.length; ++i)
-    positions[3 * count + i] = skin.positions[i]!;
+  const { count, held, indices, rest, obstacles, thickness, activation } = props;
+  const length: number = obstacles.reduce((sum, one) => sum + one.positions.length, 3 * count);
+  const positions: Float64Array = new Float64Array(length);
+  const skinFaces: IndexedClothFeature[] = [];
+  const clearances: Float64Array = new Float64Array(length / 3);
+  let filled: number = count;
+  for (const obstacle of obstacles) {
+    positions.set(obstacle.positions, 3 * filled);
+    for (const face of collectFaces(obstacle.indices, filled)) skinFaces.push(face);
+    clearances.fill(obstacle.clearance, filled, filled += obstacle.positions.length / 3);
+  }
   const steps: Float64Array = new Float64Array(positions.length);
   const ends: Float64Array = positions.slice();
   const inverseMass: Float64Array = new Float64Array(0);
   const clothFaces: IndexedClothFeature[] = collectFaces(indices, 0);
-  const skinFaces: IndexedClothFeature[] = collectFaces(skin.indices, count);
   const clothEdges: IndexedClothFeature[] = collectEdges(clothFaces);
   const skinEdges: IndexedClothFeature[] = collectEdges(skinFaces);
   const clothPoints: IndexedClothFeature[] = collectPoints(clothFaces);
@@ -52,7 +59,7 @@ export function prepareGarmentContacts(props: {
     (positions[3 * a! + 2]! - positions[3 * b! + 2]!) ** 2);
   const still = { position: positions, predicted: positions, inverseMass };
   const moving = { position: positions, predicted: ends, inverseMass };
-  const outer: number = clearance + activation;
+  const outer: number = Math.max(0, ...obstacles.map(({ clearance }) => clearance)) + activation;
   const inner: number = thickness + activation;
   // The skin never moves, so its trees are refitted only once per moment.
   const skinTree = (features: readonly IndexedClothFeature[]): {
@@ -86,11 +93,13 @@ export function prepareGarmentContacts(props: {
     for (const point of freePoints)
       skinFaceTree[mode](point, 0, (slot: number): void => {
         const [a, b, c] = skinFaces[slot]!;
-        accept(false, point[0]!, a!, b!, c!, clearance, 0);
+        accept(false, point[0]!, a!, b!, c!, clearances[a!]!, 0);
       });
     for (const face of freeFaces)
-      skinPointTree[mode](face, 0, (slot: number): void =>
-        accept(false, skinPoints[slot]![0]!, face[0]!, face[1]!, face[2]!, clearance, 0));
+      skinPointTree[mode](face, 0, (slot: number): void => {
+        const p: number = skinPoints[slot]![0]!;
+        accept(false, p, face[0]!, face[1]!, face[2]!, clearances[p]!, 0);
+      });
     for (const point of clothPoints) {
       const p: number = point[0]!;
       faces(point, 0, (slot: number): void => {
@@ -105,7 +114,7 @@ export function prepareGarmentContacts(props: {
       if (loose)
         skinEdgeTree[mode](edge, 0, (slot: number): void => {
           const [c, d] = skinEdges[slot]!;
-          accept(true, a, b, c!, d!, clearance, 1e-3 * lengths[i]! * skinLengths[slot]!);
+          accept(true, a, b, c!, d!, clearances[c!]!, 1e-3 * lengths[i]! * skinLengths[slot]!);
         });
       edges(edge, i + 1, (slot: number): void => {
         const [c, d] = clothEdges[slot]!;
