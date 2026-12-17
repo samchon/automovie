@@ -2,6 +2,7 @@ import type {
   IAutoMovieConstraintValidation,
   IAutoMoviePlantingBudget,
   IAutoMoviePlantingChild,
+  IAutoMoviePlantingLeafAttachment,
   IAutoMoviePlantingStructure,
   IAutoMovieValidatePlantingDomain,
   IAutoMovieViolationCollector,
@@ -100,6 +101,16 @@ export function validatePlantingDomain(
     true,
     1,
   );
+  if (structure.forkRadiusRatio !== undefined)
+    validateSoftNumeric(
+      out,
+      `${root}.structure.forkRadiusRatio`,
+      "fork radius ratio",
+      structure.forkRadiusRatio,
+      0,
+      true,
+      1,
+    );
   validateSoftNumeric(
     out,
     `${root}.structure.directionJitter`,
@@ -266,6 +277,37 @@ export function validatePlantingDomain(
       false,
       1,
     );
+    const attachment: IAutoMoviePlantingLeafAttachment | undefined =
+      domain.foliage.attachment;
+    if (attachment !== undefined) {
+      validateSoftNumeric(
+        out,
+        `${root}.foliage.attachment.divergenceDeg`,
+        "leaf divergence",
+        attachment.divergenceDeg,
+        0,
+        false,
+        360,
+      );
+      validateSoftNumeric(
+        out,
+        `${root}.foliage.attachment.petiole`,
+        "leaf petiole",
+        attachment.petiole,
+        0,
+        false,
+        Infinity,
+      );
+      validateSoftNumeric(
+        out,
+        `${root}.foliage.attachment.insertionDeg`,
+        "leaf insertion",
+        attachment.insertionDeg,
+        0,
+        false,
+        180,
+      );
+    }
   }
 
   validateSoftInteger(

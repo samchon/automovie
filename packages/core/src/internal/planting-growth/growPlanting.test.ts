@@ -176,6 +176,47 @@ describe("the default fern's growth stages", () => {
   });
 });
 
+describe("the default fern's fork radii", () => {
+  const forked = (ratio: number | undefined, offsets: number[], pruning: IAutoMoviePruningEnvelope = { kind: "none" }): IAutoMoviePlantingState => {
+    const { structure } = plantingRecipe();
+    return growPlanting(
+      plantingRecipe({
+        structure: {
+          ...structure,
+          children: offsets.map((offset: number, index: number) => ({ ...structure.children[index % 2]!, id: `c${index}`, offset })),
+          ...(ratio === undefined ? {} : { forkRadiusRatio: ratio }),
+        },
+        pruning,
+        budget: { maxBranches: 64, maxLeaves: 0 },
+      }),
+    );
+  };
+  /** A child's base radius over its parent's published cone at the fork. */
+  const shares = (state: IAutoMoviePlantingState): number[] =>
+    state.branches.slice(1).map((child): number => {
+      const parent = state.branches.find((branch): boolean => branch.id === child.parent)!;
+      const share: number = span({ start: parent.start, end: child.start }) / span(parent);
+      return child.radiusStart / (parent.radiusStart + (parent.radiusEnd - parent.radiusStart) * share);
+    });
+
+  test("keeps the stated ratio to the parent's radius at the fork, so a lower child is the thicker", () => {
+    const state: IAutoMoviePlantingState = forked(0.8, [0.25, 0.5, 1]);
+    assert.ok(shares(state).every((share: number): boolean => near(share, 0.8, 1e-12)));
+    const [low, middle, tip] = ["trunk/c0", "trunk/c1", "trunk/c2"].map((id: string): number => state.branches.find((branch): boolean => branch.id === id)!.radiusStart);
+    assert.ok(low! > middle! && middle! > tip!);
+  });
+
+  test("reads the published cone of a pruned parent", () => {
+    const state: IAutoMoviePlantingState = forked(0.8, [0.25, 0.5], { kind: "box", min: { x: -4, y: -4, z: -4 }, max: { x: 4, y: 0.75, z: 4 } });
+    assert.ok(state.branches[0]!.pruned);
+    assert.ok(shares(state).every((share: number): boolean => near(share, 0.8, 1e-12)));
+  });
+
+  test("grows the same plant as without a ratio where every child leaves the tip at a ratio of one", () => {
+    assert.deepEqual(forked(1, [1, 1]), forked(undefined, [1, 1]));
+  });
+});
+
 describe("the default fern's child frames", () => {
   /** A two-level recipe with a single child "a" at half the trunk. */
   const oriented = (props: { axis?: IAutoMovieVector3; direction?: IAutoMovieVector3; gravitropism?: number; directionJitter?: number }): IAutoMoviePlantingDomain =>
@@ -326,6 +367,28 @@ describe("the default fern's seeded determinism", () => {
     assert.deepEqual(growPlanting(jittered(20_260_810)), once);
     assert.deepEqual(growPlanting(structuredClone(jittered(20_260_810))), once);
     assert.equal(plantingStateDigest(growPlanting(jittered(20_260_810))), plantingStateDigest(once));
+  });
+
+  test("leaves a child and all it bears as they were when a sibling is added, dropped or moved", () => {
+    const base: IAutoMoviePlantingDomain = jittered(20_260_810);
+    const [a, b] = base.structure.children;
+    const held = (children: IAutoMoviePlantingDomain["structure"]["children"], id: string) => {
+      const state: IAutoMoviePlantingState = growPlanting({ ...base, structure: { ...base.structure, children } });
+      // Every branch on the path of this child alone, over both levels below.
+      const own = (branch: string): boolean => new RegExp(`^trunk(/${id})+$`).test(branch);
+      return {
+        branches: state.branches.filter((branch): boolean => own(branch.id)),
+        leaves: state.leaves.filter((leaf): boolean => own(leaf.branch)),
+      };
+    };
+    const c = { id: "c", direction: { x: 0, y: 1, z: 1 }, offset: 0.75 };
+    for (const [kept, id] of [[a!, "a"], [b!, "b"]] as const) {
+      const alone = held([kept], id);
+      assert.equal(alone.branches.length, 2);
+      assert.ok(alone.leaves.length > 0);
+      for (const children of [[a!, b!], [b!, a!], [c, a!, b!], [a!, c, b!]])
+        assert.deepEqual(held(children, id), alone);
+    }
   });
 
   test("varies with the seed and spreads branch lengths only under jitter", () => {

@@ -24,6 +24,7 @@ export type * from "./IAutoMoviePlantingGrowth";
 export type * from "./IAutoMoviePlantingInstallation";
 export type * from "./IAutoMoviePlantingIrrigation";
 export type * from "./IAutoMoviePlantingLeaf";
+export type * from "./IAutoMoviePlantingLeafAttachment";
 export type * from "./IAutoMoviePlantingLimits";
 export type * from "./IAutoMoviePlantingPlacement";
 export type * from "./IAutoMoviePlantingScaleRange";

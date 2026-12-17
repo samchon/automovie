@@ -17,10 +17,17 @@ export interface IAutoMoviePlantingLeaf {
   /** Id of the branch bearing this leaf. */
   branch: string;
 
-  /** Recipe-frame position of the leaf's origin. */
+  /**
+   * Recipe-frame position of the blade's middle; its base lies half its length
+   * back along its `+y`.
+   */
   translation: IAutoMovieVector3;
 
-  /** Unit quaternion in glTF `(x, y, z, w)` order. */
+  /**
+   * Unit quaternion in glTF `(x, y, z, w)` order. The blade's `+y` runs from base
+   * to tip. With an `attachment`, its `+z` is the upper face, which looks toward
+   * the twig's tip.
+   */
   rotation: IAutoMovieQuaternion;
 
   /** Per-axis scale of the prototype leaf; each strictly positive. */

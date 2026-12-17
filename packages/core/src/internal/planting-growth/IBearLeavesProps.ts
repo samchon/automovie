@@ -26,6 +26,12 @@ export interface IBearLeavesProps {
   /** The grown length in metres, after any pruning. */
   length: number;
 
+  /** The branch's radius at its base, metres. */
+  radiusStart: number;
+
+  /** The branch's radius at the end of its grown length, metres. */
+  radiusEnd: number;
+
   /** The leaves the recipe's cap still admits. */
   room: number;
 }
