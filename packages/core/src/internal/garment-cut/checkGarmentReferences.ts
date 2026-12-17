@@ -100,7 +100,9 @@ export function checkGarmentReferences(
           break;
         case "along":
           curve(one.curve);
-          figures(one.fraction);
+          figures(one.fraction, one.length);
+          if ((one.fraction === undefined) === (one.length === undefined))
+            refuse(`${axis}.points[${one.id}]`, one, "one of `fraction` and `length` states how far");
           break;
       }
       known.add(one.id);

@@ -36,7 +36,9 @@ export function drawGarmentPiece(
     const row: IAutoMovieVector2[] = controls(construction.curve);
     const t: number =
       construction.type === "along"
-        ? walkGarmentCurve(row, read(construction.fraction))
+        ? walkGarmentCurve(row, construction.fraction === undefined
+          ? { length: read(construction.length!) }
+          : { fraction: read(construction.fraction) })
         : construction.x !== undefined
           ? crossGarmentCurve(row, "x", read(construction.x))
           : crossGarmentCurve(row, "y", read(construction.y!));

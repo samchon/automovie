@@ -212,7 +212,7 @@ describe("cutGarment", () => {
     assert.ok(nclose(up.y, left.x, 1e-12));
   });
 
-  it("finds points on a curve by its length and its height, and turns by an angle", () => {
+  it("finds points on a curve by a share of its length, by a length and by its height, and turns by an angle", () => {
     // Handles of 0.5523 of the radius draw a quarter circle within 0.03 %.
     const near: number = 0.2 * 0.5522847498;
     const arc = {
@@ -225,7 +225,8 @@ describe("cutGarment", () => {
         id: "a",
         grain: { x: 0, y: 1 },
         points: [
-          { type: "along", id: "third", curve: arc, fraction: 1 / 3 },
+          // A third of the quarter circle's length, 0.1 pi, walked as a length.
+          { type: "along", id: "third", curve: arc, length: 0.1 * Math.PI / 3 },
           { type: "along", id: "end", curve: arc, fraction: 1 },
           { type: "cross", id: "level", curve: arc, y: 0.1 * Math.SQRT2 },
           // As far from the centre as the chord is slanted, 45 degrees past "up".

@@ -204,12 +204,15 @@ export namespace IAutoMovieGarmentDeclaration {
       readonly y?: Coordinate;
     }
 
-    /** A place on a curve by arc length. */
+    /** A place on a curve by arc length. Give one of `fraction` and `length`. */
     export interface IAlong extends IBase<"along"> {
       readonly curve: ICurve;
 
       /** Share of the curve's length from its start, from 0 to 1. */
-      readonly fraction: Coordinate;
+      readonly fraction?: Coordinate;
+
+      /** Arc length from the curve's start, at most the curve's length. */
+      readonly length?: Coordinate;
     }
   }
 
