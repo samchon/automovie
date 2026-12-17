@@ -12,8 +12,6 @@ import { equidEquineArchetype } from "../../internal/equine-equipment/equidEquin
 import { HORSE_JENSEN_MEANS } from "../../internal/quadruped-anatomy/HORSE_JENSEN_MEANS";
 import { rigEquineArchetype } from "../../internal/quadruped-anatomy/rigEquineArchetype";
 import { AutoMovieArchetypeQuadrupedBody } from "../domestic/AutoMovieArchetypeQuadrupedBody";
-import type { AutoMovieArchetypeQuadrupedGait } from "../domestic/AutoMovieArchetypeQuadrupedGait";
-import type { AutoMovieArchetypeEquineGaitedProfile } from "./AutoMovieArchetypeEquineGaitedProfile";
 
 /**
  * The equid model `AutoMovieArchetypeHorse`, `AutoMovieArchetypePony`,
@@ -35,8 +33,6 @@ import type { AutoMovieArchetypeEquineGaitedProfile } from "./AutoMovieArchetype
  * - Dimensions: the withers height scales every bone; the girth follows the
  *   height by the profile and the mass follows both by `mass`, unless a model
  *   was weighed whole.
- * - Gait: the measured equine gait table is `AutoMovieArchetypeEquineGait`,
- *   scaled to the equid's height by `AutoMovieArchetypeQuadrupedGait.scale`.
  *
  * The model faces `+Z` with its left on `+X`, stands square on level ground
  * with the middle of its trunk over the origin, and measures in metres and
@@ -104,13 +100,18 @@ export namespace AutoMovieArchetypeEquine {
 
   /**
    * The horse cohorts with their own profile: the warmblood default, the
-   * Icelandic horse and the ambling breeds
-   * (`AutoMovieArchetypeEquineGaitedProfile`).
+   * Icelandic horse, and the ambling breeds: the Tennessee Walking Horse
+   * (`walking`), the racking horse, the Missouri Fox Trotter, the Peruvian
+   * Paso and the Paso Fino.
    */
   export type Breed =
     | "warmblood"
     | "icelandic"
-    | AutoMovieArchetypeEquineGaitedProfile.Breed;
+    | "walking"
+    | "racking"
+    | "foxTrotter"
+    | "peruvian"
+    | "pasoFino";
 
   /**
    * The contact ids:
@@ -208,8 +209,6 @@ export namespace AutoMovieArchetypeEquine {
    * - `stirrupDrop`: a stirrup's tread below the saddle's seat.
    * - `stirrupWidth`: the tread's width.
    * - `reinWidth`: a rein's width, one of `REINS`.
-   * - `tempo`: how far this equid's stride time lies from the mean, in standard
-   *   deviations.
    * - `breechingDrop`: in harness, the breeching's seat below the point of
    *   buttock.
    * - `croupClearance`: under a pack saddle, the croup piece's end above the
@@ -223,7 +222,6 @@ export namespace AutoMovieArchetypeEquine {
     | "stirrupDrop"
     | "stirrupWidth"
     | "reinWidth"
-    | "tempo"
     | "breechingDrop"
     | "croupClearance";
 
@@ -238,7 +236,6 @@ export namespace AutoMovieArchetypeEquine {
     stirrupDrop: "m",
     stirrupWidth: "m",
     reinWidth: "m",
-    tempo: "",
     breechingDrop: "m",
     croupClearance: "m",
   };
@@ -348,8 +345,7 @@ export namespace AutoMovieArchetypeEquine {
   /** An equid's build: what `equid` builds one from. */
   export interface IProfile {
     /**
-     * The producer's name, which refusals carry and the ride finds the species
-     * by.
+     * The producer's name, which refusals carry and the species is found by.
      */
     archetype: string;
 
@@ -380,9 +376,6 @@ export namespace AutoMovieArchetypeEquine {
 
     /** The body's proportions. */
     body: AutoMovieArchetypeQuadrupedBody.IBody;
-
-    /** The gaits the equid rides, published with it as its species'. */
-    table: AutoMovieArchetypeQuadrupedGait.ITable;
   }
 
   /** A measured cohort's mean size. */

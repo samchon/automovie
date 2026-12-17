@@ -1,16 +1,12 @@
-import type { IAutoMovieTransform } from "@automovie/interface";
-
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import type { AutoMovieArchetypeRide } from "../../core/AutoMovieArchetypeRide";
 import { prepareEquinePackLoadArchetype } from "../../internal/equine-body-placement/prepareEquinePackLoadArchetype";
-import { type AutoMovieArchetypeEquine } from "./AutoMovieArchetypeEquine";
+import type { AutoMovieArchetypeEquine } from "./AutoMovieArchetypeEquine";
 
 /** Operations and parameter types for loads on a pack saddle. */
 export namespace AutoMovieArchetypeEquinePackLoad {
   /**
    * Two side loads hung on a pack saddle's load contacts: a box against each
-   * side, its inner face on the pad's outer face at the contact frame, carried
-   * with the trunk wherever the pack horse's ride takes it.
+   * side, its inner face on the pad's outer face at the contact frame.
    *
    * Each `leftLoad` and `rightLoad` contact is a surface frame whose `+Y` faces
    * out of the pad, whose `+X` runs along the back and whose `width` and
@@ -23,10 +19,9 @@ export namespace AutoMovieArchetypeEquinePackLoad {
    *
    * @param horse A horse under a pack saddle.
    * @param load The box hung on each side, metres and kilograms.
-   * @returns The two load models and their placements at a ride's sample.
-   * The failure reports these input findings. For a horse without the pack saddle's
-   *   load contacts, a nonpositive size or mass, or a box that overhangs its
-   *   pad.
+   * @returns The two load models, or the findings for a horse without the pack
+   *   saddle's load contacts, a nonpositive size or mass, or a box that
+   *   overhangs its pad.
    */
   export function prepare(
     horse: AutoMovieArchetype<
@@ -53,19 +48,12 @@ export namespace AutoMovieArchetypeEquinePackLoad {
     mass: number;
   }
 
-  /** The two loads' models and their placements at a sample. */
+  /** The two loads' models. */
   export interface IPrepared {
     /**
      * Each side's box model, its inner face's centre at its origin, `+Y` out of
      * the pad.
      */
     models: Readonly<Record<Side, AutoMovieArchetype<"base", never>>>;
-    /** Each side's world placement at a pack horse ride's sample. */
-    at: (
-      sample: AutoMovieArchetypeRide.ISample<
-        AutoMovieArchetypeEquine.Affordance,
-        AutoMovieArchetypeEquine.Dimension
-      >,
-    ) => Record<Side, IAutoMovieTransform>;
   }
 }

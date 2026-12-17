@@ -1,16 +1,11 @@
-import { type AutoMovieArchetypeEquine } from "../../animals/equine/AutoMovieArchetypeEquine";
+import type { AutoMovieArchetypeEquine } from "../../animals/equine/AutoMovieArchetypeEquine";
 import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
-import { EQUINE_ICELANDIC_PROFILE_TABLE } from "./EQUINE_ICELANDIC_PROFILE_TABLE";
 
-/*
- * The measured Icelandic cohort and the extra gaits a film author may select.
- */
 /**
- * Give the existing horse geometry the Icelandic height band, cohort figures
- * and gaits (`TABLE`).
- * @param base The ordinary producer's shared rig, material and tack profile.
- * @returns A horse profile with the same producer id, scaled cohort
- * dimensions and distinct visible names.
+ * Give the horse the Icelandic height band, names and cohort figures.
+ *
+ * @param base The horse's profile.
+ * @returns The Icelandic horse's profile, under the horse's producer id.
  */
 export function shapeEquineIcelandicProfile(
   base: AutoMovieArchetypeEquine.IProfile,
@@ -34,6 +29,5 @@ export function shapeEquineIcelandicProfile(
     },
     girth: (height: number): number => (height * 1.66) / 1.38,
     mass: 366,
-    table: EQUINE_ICELANDIC_PROFILE_TABLE,
   };
 }

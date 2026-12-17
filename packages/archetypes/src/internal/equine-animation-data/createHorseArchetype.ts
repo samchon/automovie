@@ -49,6 +49,6 @@ export function createHorseArchetype(
         ? HORSE_PROFILE
         : breed === undefined
           ? undefined
-          : shapeEquineGaitedProfileArchetype(HORSE_PROFILE, breed);
+          : shapeEquineGaitedProfileArchetype(HORSE_PROFILE);
   return equidEquineArchetype(profile, params, draw, errors);
 }

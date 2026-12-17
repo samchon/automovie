@@ -81,9 +81,9 @@ export namespace AutoMovieArchetypePony {
   }
 
   /**
-   * The band of each dimension a pony draws: the horse's tack and tempo, which
-   * the rider's hand and foot and the gait's spread set, not the pony's size;
-   * its height is its breed's (`MEASURES`).
+   * The band of each dimension a pony draws: the horse's tack, which the
+   * rider's hand and foot set, not the pony's size; its height is its breed's
+   * (`MEASURES`).
    */
   export const BANDS: Readonly<
     Partial<Record<AutoMovieArchetypeEquine.Free, IAutoMovieArchetypeBand>>

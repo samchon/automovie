@@ -39,10 +39,4 @@ export const HORSE_BANDS: Readonly<
     'D. Hammill, Ask a Teamster: Positioning of the Breeching, Small Farmers Journal (https://smallfarmersjournal.com/ask-a-teamster-positioning-of-the-breeching/): "A relatively flat area can be felt from a couple to a few inches below the POB"; 2 to 4 in is this model\'s reading of "a couple to a few inches", not the author\'s figure',
     true,
   ),
-  tempo: AutoMovieArchetypeBand.of(
-    "",
-    -1,
-    1,
-    "one standard deviation of stride time either side of the mean, Robilliard, Pfau and Wilson 2007, Tables 2 and 3 (https://journals.biologists.com/jeb/article/210/2/187/17107/Gait-characterisation-and-classification-in-horses)",
-  ),
 };

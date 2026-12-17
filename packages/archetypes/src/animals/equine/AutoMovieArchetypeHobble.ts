@@ -13,8 +13,7 @@ export namespace AutoMovieArchetypeHobble {
    * the other, its rest length the strap's length less the two cuffs' radii, so
    * the cuffs' middles never stand farther apart than the strap's length while
    * it is not drawn past its rest length, and a pose that draws it shorter
-   * reports it slack. The cuffs are posed onto a hobbled equid's forelegs by
-   * `AutoMovieArchetypeEquineHobble`. The cuff's width and thickness, the
+   * reports it slack. The cuff's width and thickness, the
    * strap's radius and the mass are authored.
    *
    * @param fit The cannon radius, strap length and optional scene id.

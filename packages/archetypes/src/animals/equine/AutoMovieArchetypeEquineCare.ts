@@ -1,10 +1,6 @@
-import type {
-  IAutoMovieAffordance,
-  IAutoMovieTransform,
-} from "@automovie/interface";
+import type { IAutoMovieAffordance } from "@automovie/interface";
 
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import type { AutoMovieArchetypeRide } from "../../core/AutoMovieArchetypeRide";
 import { ofEquineCareArchetype } from "../../internal/quadruped-anatomy/ofEquineCareArchetype";
 
 /**
@@ -15,21 +11,13 @@ import { ofEquineCareArchetype } from "../../internal/quadruped-anatomy/ofEquine
  *
  * Each care point is a contact on the surface of one part, its frame's +Y the
  * outward normal and +X the direction a brush strokes along the coat (backward
- * along the barrel) or the bar's axis for a held hoof. A point is carried by
- * its part, so in any posed sample of the equid its frame is the rest frame
- * moved by that part's own rigid change.
+ * along the barrel) or the bar's axis for a held hoof. Its part carries it.
  */
 export namespace AutoMovieArchetypeEquineCare {
-  /** The care points of one equid and their posed frames. */
+  /** The care points of one equid. */
   export interface IPoints {
     /** The care points at rest, model space. */
     affordances: readonly IAutoMovieAffordance[];
-
-    /** A care point's world frame in a posed sample, or the unknown point. */
-    frame(
-      sample: AutoMovieArchetypeRide.IPose<string, string>,
-      id: string,
-    ): AutoMovieArchetype.IAdmission<IAutoMovieTransform>;
   }
 
   /**

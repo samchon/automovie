@@ -88,7 +88,6 @@ export function equidEquineArchetype(
     withersHeight: need("withersHeight"),
     stirrupDrop: need("stirrupDrop"),
     stirrupWidth: need("stirrupWidth"),
-    tempo: need("tempo"),
     breechingDrop: need("breechingDrop"),
   };
   const girth: number = draw.derive("girth", profile.girth(free.withersHeight));
@@ -116,7 +115,6 @@ export function equidEquineArchetype(
     species: {
       archetype: profile.archetype,
       stance: profile.body.stance,
-      table: profile.table,
       foot: "hoof",
       nodding: EquineNodding,
       headed: EquineHeaded,

@@ -27,12 +27,10 @@ export function profileFoalArchetype(
     bands: {
       stirrupDrop: HORSE_BANDS.stirrupDrop,
       stirrupWidth: HORSE_BANDS.stirrupWidth,
-      tempo: HORSE_BANDS.tempo,
       breechingDrop: HORSE_BANDS.breechingDrop,
     },
     figures: { withersHeight: withers, girth },
     girth: (): number => girth,
-    table: HORSE_PROFILE.table,
     body: {
       ...HORSE_BODY,
       lengths: {

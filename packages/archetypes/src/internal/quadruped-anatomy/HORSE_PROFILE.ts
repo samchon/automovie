@@ -1,10 +1,9 @@
 import type { AutoMovieArchetypeEquine } from "../../animals/equine/AutoMovieArchetypeEquine";
-import { EQUINE_GAIT_TABLE } from "../equine-animation-data/EQUINE_GAIT_TABLE";
 import { HORSE_BANDS } from "../equine-animation-data/HORSE_BANDS";
 import { HORSE_BODY } from "./HORSE_BODY";
 import { HORSE_JENSEN_MEANS } from "./HORSE_JENSEN_MEANS";
 
-/** The horse's profile: its names, bands, girth law, body and gaits. */
+/** The horse's profile: its names, bands, girth law and body. */
 export const HORSE_PROFILE: AutoMovieArchetypeEquine.IProfile = {
   archetype: "horse",
   names: {
@@ -21,5 +20,4 @@ export const HORSE_PROFILE: AutoMovieArchetypeEquine.IProfile = {
   girth: (withers: number): number =>
     (withers * HORSE_JENSEN_MEANS.girth) / HORSE_JENSEN_MEANS.withers,
   body: HORSE_BODY,
-  table: EQUINE_GAIT_TABLE,
 };

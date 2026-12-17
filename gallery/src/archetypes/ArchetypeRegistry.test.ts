@@ -7,15 +7,11 @@ import { ArchetypeRegistry } from "./ArchetypeRegistry";
 
 describe("ArchetypeRegistry", (): void => {
   /**
-   * Owners whose `create` the gallery cannot place: each harnesses models it
-   * is given, or yields a scene environment rather than a model.
+   * Owners whose `create` the gallery cannot place: each yields a scene
+   * environment rather than a model.
    */
   const COMPOSERS: ReadonlySet<string> = new Set([
     "AutoMovieArchetypeEnvironment",
-    "AutoMovieArchetypeEquineDraft",
-    "AutoMovieArchetypeEquineDraggedLoad",
-    "AutoMovieArchetypeEquineFord",
-    "AutoMovieArchetypeEquineTeam",
   ]);
 
   test("resolves every root ID to the function its expression names", (): void => {

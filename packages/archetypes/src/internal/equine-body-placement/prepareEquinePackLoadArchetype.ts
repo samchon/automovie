@@ -1,7 +1,4 @@
-import type {
-  IAutoMovieAffordance,
-  IAutoMovieTransform,
-} from "@automovie/interface";
+import type { IAutoMovieAffordance } from "@automovie/interface";
 
 import { type AutoMovieArchetypeEquine } from "../../animals/equine/AutoMovieArchetypeEquine";
 import { AutoMovieArchetypeEquinePackLoad } from "../../animals/equine/AutoMovieArchetypeEquinePackLoad";
@@ -9,13 +6,11 @@ import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
-import type { AutoMovieArchetypeRide } from "../../core/AutoMovieArchetypeRide";
 import { refuseArchetypeOperation } from "../seeded-parameters/refuseArchetypeOperation";
 
 /**
  * Two side loads hung on a pack saddle's load contacts: a box against each
- * side, its inner face on the pad's outer face at the contact frame, carried
- * with the trunk wherever the pack horse's ride takes it.
+ * side, its inner face on the pad's outer face at the contact frame.
  */
 export function prepareEquinePackLoadArchetype(
   horse: AutoMovieArchetype<
@@ -49,24 +44,6 @@ export function prepareEquinePackLoadArchetype(
   if (!right.success) return right;
   const value: AutoMovieArchetypeEquinePackLoad.IPrepared = {
     models: { leftLoad: left.value, rightLoad: right.value },
-    at: (
-      sample: AutoMovieArchetypeRide.ISample<
-        AutoMovieArchetypeEquine.Affordance,
-        AutoMovieArchetypeEquine.Dimension
-      >,
-    ): Record<
-      AutoMovieArchetypeEquinePackLoad.Side,
-      IAutoMovieTransform
-    > => ({
-      leftLoad: AutoMovieArchetypeFrame.compose(
-        sample.placement,
-        sample.archetype.affordance("leftLoad").frame,
-      ),
-      rightLoad: AutoMovieArchetypeFrame.compose(
-        sample.placement,
-        sample.archetype.affordance("rightLoad").frame,
-      ),
-    }),
   };
   return { success: true, value };
 
