@@ -5,7 +5,7 @@ import type {
 
 import type { IHumanBodyWeightDenseRows } from "./IHumanBodyWeightDenseRows";
 
-/** Rest mesh and four-influence buffers of a body weight transfer. */
+/** Rest mesh, anchored rows and transferred rows of a body weight transfer. */
 export interface IHumanBodyWeightBinding {
   /** Neutral xyz triples in body metres. */
   positions: ArrayLike<number>;
@@ -21,18 +21,14 @@ export interface IHumanBodyWeightBinding {
   palette: readonly AutoMovieSkinJoint[];
   /** The inverse of the palette. */
   paletteIndex: ReadonlyMap<AutoMovieSkinJoint, number>;
-  /** Four palette slots per vertex, updated in place when dense rows are omitted. */
-  boneIndices: number[];
-  /** Four influences per vertex, updated in place when dense rows are omitted. */
-  weights: number[];
+  /** Four palette slots per vertex, aligned with `weights`. */
+  boneIndices: ArrayLike<number>;
   /**
-   * Optional dense per-vertex joint weights populated by transfer and
-   * inpainting so packing performs a single final slot projection.
+   * Four influences per vertex. A first seam copy that carries any is
+   * anchored: the transfer keeps its row and leaves it out of `rows`. Four
+   * zeros ask for a transferred row.
    */
-  denseRows?: Map<number, Map<AutoMovieSkinJoint, number>>;
-  /**
-   * Optional flat CSR dense per-vertex joint weights populated by transfer and
-   * inpainting without per-vertex `Map` allocations.
-   */
-  denseRowsCsr?: IHumanBodyWeightDenseRows;
+  weights: ArrayLike<number>;
+  /** The untruncated row of every first seam copy that is not anchored. */
+  rows: IHumanBodyWeightDenseRows;
 }

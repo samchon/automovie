@@ -2,9 +2,15 @@
 
 Abdrashitov R, Raichstat K, Monsen J, Hill D. "Robust Skin Weights Transfer via Weight Inpainting." SIGGRAPH Asia 2023 Technical Communications, doi:10.1145/3610543.3626180. Read from the authors' preprint, https://www.dgp.toronto.edu/~rinat/projects/RobustSkinWeightsTransfer/preprint.pdf (sections 1 to 4).
 
+The author's code is [rin-23/RobustSkinWeightsTransferCode a60263c](https://github.com/rin-23/RobustSkinWeightsTransferCode/tree/a60263c): `src/utils.py` and its demonstration `src/sphere_to_plane_transfer.py`.
+
 ## Licence
 
-Paper copyright ACM, author's version for personal use. Read for technique comparison only.
+Paper copyright ACM, author's version for personal use. The code is MIT, Copyright (c) 2024 Rinat Abdrashitov. The [notice](../../NOTICE) carries its licence.
+
+## What we use
+
+The [transfer of the SOMA-X body weights](soma-x-body-rig.md#registration-and-interpolation) ports `find_matches_closest_surface`, `inpaint` and `smooth` of `src/utils.py` with the demonstration's distance, passes and step. The angle is the paper's 35 degrees, where the demonstration passes 30.
 
 ## What it says
 

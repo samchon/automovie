@@ -12,9 +12,11 @@ const FRACTIONS: readonly number[] = [0.05, 0.3333333, 0.6666667, 0.95];
  * their own twist towards their parent. Its ForeArm and Shin take up the twist
  * of the Hand and Foot.
  *
- * Two entries follow where a Human's joints turn. The Human's forearm bone
- * carries the pronation that SOMA-X leaves to the hand. The elbow has no
- * twist, so the upper arm reads no end.
+ * Two entries are our adaptation and not SOMA-X's. Its forearm joint holds no
+ * pronation, which its hand brings, while a Human's forearm bone turns with the
+ * pronation. So the forearm is read without its own twist (`carriesEnd`), and
+ * the upper arm does not take up the forearm's. No open rig that does the same
+ * has been found.
  */
 export const HUMAN_TWIST_SEGMENTS: readonly IHumanTwistSegment[] = [
   {

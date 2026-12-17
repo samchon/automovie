@@ -4,106 +4,161 @@ import { test } from "vitest";
 
 import type { IHumanSkinSubStageProfile } from "../skin-rig/IHumanSkinSubStageProfile";
 import type { IHumanBodyWeightBinding } from "./IHumanBodyWeightBinding";
-import type { IHumanBodyWeightDenseRows } from "./IHumanBodyWeightDenseRows";
 import { createHumanBodyWeightDenseRows } from "./createHumanBodyWeightDenseRows";
 import { inpaintHumanBodyWeights } from "./inpaintHumanBodyWeights";
-import { packHumanBodySkinWeights } from "./packHumanBodySkinWeights";
 
-test("inpainting preserves a partial head mask while transferring body ratios", (): void => {
-  // Both fixed rows have the same head:neck:chest ratio of 4:3:1.
-  // The unconstrained solution is constant. A quarter already belongs to
-  // the face, so the remaining three quarters split 3:1 across the body.
-  for (const mode of ["packed", "map", "csr"] as const) {
-    const rows: IHumanBodyWeightDenseRows = createHumanBodyWeightDenseRows(3);
-    const map: Map<number, Map<AutoMovieSkinJoint, number>> = new Map();
-    const input: IHumanBodyWeightBinding = {
-      positions: [0, 0, 0, 1, 0, 0, 0, 1, 0],
-      normals: [],
-      indices: [0, 1, 2],
-      coincident: Int32Array.of(0, 1, 2),
-      jointPositions: new Map(),
-      palette: ["head", "neck", "chest"],
-      paletteIndex: new Map([["head", 0], ["neck", 1], ["chest", 2]]),
-      boneIndices: [0, 2, 0, 0, 0, 1, 2, 0, 0, 1, 2, 0],
-      weights: [0.25, 0.75, 0, 0, 0.5, 0.375, 0.125, 0, 0.5, 0.375, 0.125, 0],
-    };
-    if (mode === "map") input.denseRows = map;
-    if (mode === "csr") input.denseRowsCsr = rows;
-    inpaintHumanBodyWeights(input, [0]);
-    const actual: number[] = [0, 0, 0];
-    if (mode === "map") {
-      for (const [joint, weight] of map.get(0)!)
-        actual[input.paletteIndex.get(joint)!] = weight;
-    } else {
-      const slots: ArrayLike<number> = mode === "csr" ? rows.slots : input.boneIndices;
-      const values: ArrayLike<number> = mode === "csr" ? rows.weights : input.weights;
-      const count: number = mode === "csr" ? rows.counts[0]! : 4;
-      for (let i: number = 0; i < count; ++i) {
-        const slot: number = slots[i]!;
-        actual[slot] = actual[slot]! + values[i]!;
-      }
-    }
-    // A scalar solve and two normalizations take fewer than 16 rounded
-    // operations on unit weights. All input ratios are dyadic.
-    for (const [i, expected] of [0.25, 9 / 16, 3 / 16].entries())
-      assert.ok(Math.abs(actual[i]! - expected) <= 16 * Number.EPSILON,
-        `${mode} ${input.palette[i]} received ${actual[i]}, expected ${expected}`);
-  }
-});
+const PALETTE: readonly AutoMovieSkinJoint[] = ["hips", "spine", "chest"];
 
-test("body support cannot import a neighbour's face mask into the neck", (): void => {
-  const rows: IHumanBodyWeightDenseRows = createHumanBodyWeightDenseRows(3);
-  inpaintHumanBodyWeights({
-    positions: [0, 0, 0, 1, 0, 0, 0, 1, 0],
-    normals: [],
-    indices: [0, 1, 2],
-    coincident: Int32Array.of(0, 1, 2),
-    jointPositions: new Map(),
-    palette: ["neck", "head"],
-    paletteIndex: new Map([["neck", 0], ["head", 1]]),
-    boneIndices: [0, 0, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0],
-    weights: [1, 0, 0, 0, 0.5, 0.5, 0, 0, 0.5, 0.5, 0, 0],
-    denseRowsCsr: rows,
-  }, [0]);
-  // With only one admissible body column its normalized share is one.
-  assert.equal(rows.counts[0], 1);
-  assert.equal(rows.slots[0], 0);
-  assert.equal(rows.weights[0], 1);
-});
-
-test("head-only support keeps the original neck binding across welded copies", (): void => {
-  const rows: IHumanBodyWeightDenseRows = createHumanBodyWeightDenseRows(4);
-  const input: IHumanBodyWeightBinding = {
-    positions: [0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 0],
-    normals: [],
-    indices: [3, 1, 2],
-    coincident: Int32Array.of(0, 1, 2, 0),
-    jointPositions: new Map(),
-    palette: ["neck", "head"],
-    paletteIndex: new Map([["neck", 0], ["head", 1]]),
-    boneIndices: [0, 1, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0],
-    weights: [0.75, 0.25, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0],
-    denseRowsCsr: rows,
-  };
-  inpaintHumanBodyWeights(input, [0]);
-  assert.equal(rows.starts[0], -1);
-  const outBoneIndices: number[] = [];
-  const outWeights: number[] = [];
-  packHumanBodySkinWeights({
-    ...input,
-    slots: 8,
-    outBoneIndices,
-    outWeights,
+/** A mesh with one anchored unit row per vertex, or an empty one where null. */
+function bind(
+  positions: readonly number[],
+  indices: readonly number[],
+  slots: readonly (number | null)[],
+  coincident?: Int32Array,
+): IHumanBodyWeightBinding {
+  const count: number = positions.length / 3;
+  const boneIndices: number[] = new Array<number>(4 * count).fill(0);
+  const weights: number[] = new Array<number>(4 * count).fill(0);
+  slots.forEach((slot: number | null, v: number): void => {
+    if (slot === null) return;
+    boneIndices[4 * v] = slot;
+    weights[4 * v] = 1;
   });
-  // These dyadic shares fit exactly. Both seam occurrences must use
-  // the retained row even though the copy started with unit head weight.
-  for (const vertex of [0, 3]) {
-    const offset: number = vertex * 8;
-    assert.equal(outBoneIndices[offset], 0);
-    assert.equal(outBoneIndices[offset + 1], 1);
-    assert.equal(outWeights[offset], 0.75);
-    assert.equal(outWeights[offset + 1], 0.25);
+  return {
+    positions,
+    indices,
+    normals: [],
+    jointPositions: new Map(),
+    coincident:
+      coincident ??
+      Int32Array.from({ length: count }, (_: unknown, v: number): number => v),
+    palette: PALETTE,
+    paletteIndex: new Map(
+      PALETTE.map((joint: AutoMovieSkinJoint, i: number): [AutoMovieSkinJoint, number] => [joint, i]),
+    ),
+    boneIndices,
+    weights,
+    rows: createHumanBodyWeightDenseRows(count),
+  };
+}
+
+/** One filled row over the palette. */
+function read({ rows }: IHumanBodyWeightBinding, vertex: number): number[] {
+  const out: number[] = new Array<number>(PALETTE.length).fill(0);
+  const from: number = rows.starts[vertex]!;
+  assert.ok(from >= 0, `Vertex ${vertex} has no row`);
+  for (let k: number = from; k < from + rows.counts[vertex]!; ++k)
+    out[rows.slots[k]!] = rows.weights[k]!;
+  return out;
+}
+
+const SQUARE: readonly number[] = [-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0, 0, 0, 0];
+const FAN: readonly number[] = [0, 1, 4, 1, 2, 4, 2, 3, 4, 3, 0, 4];
+
+test("the centre of a symmetric square takes the mean and the boundary keeps its rows", (): void => {
+  const input: IHumanBodyWeightBinding = bind(SQUARE, FAN, [0, 1, 1, 0, null]);
+  inpaintHumanBodyWeights(input, [4]);
+  const [first, second] = read(input, 4);
+  assert.ok(Math.abs(first! - 0.5) < 1e-12);
+  assert.ok(Math.abs(second! - 0.5) < 1e-12);
+  for (let v: number = 0; v < 4; ++v) assert.equal(input.rows.starts[v], -1);
+});
+
+test("a matched row and an anchored row bound the solve alike", (): void => {
+  const anchored: IHumanBodyWeightBinding = bind(SQUARE, FAN, [0, 1, 2, 0, null]);
+  inpaintHumanBodyWeights(anchored, [4]);
+  const matched: IHumanBodyWeightBinding = bind(SQUARE, FAN, [null, null, null, null, null]);
+  const slots: readonly number[] = [0, 1, 2, 0];
+  slots.forEach((slot: number, v: number): void => {
+    matched.rows.starts[v] = v;
+    matched.rows.counts[v] = 1;
+    matched.rows.slots[v] = slot;
+    matched.rows.weights[v] = 1;
+  });
+  matched.rows.length = 4;
+  inpaintHumanBodyWeights(matched, [4]);
+  assert.deepEqual(read(matched, 4), read(anchored, 4));
+});
+
+test("the energy weighs stiffness and its bilaplacian as the reference code does", (): void => {
+  // A strip of unit right triangles has the free vertices 1 and 2 between
+  // the fixed 0, 3, 4 and 5. Minimize the assembled energy independently:
+  // L = 2 cotmatrix with halved cotangents, M the mixed Voronoi areas and
+  // Q = -L + L M^-1 L, solving the two free rows by Cramer's rule.
+  const positions: readonly number[] = [
+    0, 0, 0, 1, 0, 0, 2, 0, 0, 3, 0, 0, 0, 1, 0, 3, 1, 0, 1, 1, 0, 2, 1, 0,
+  ];
+  const indices: readonly number[] = [
+    0, 1, 4, 1, 6, 4, 1, 2, 6, 2, 7, 6, 2, 3, 7, 3, 5, 7,
+  ];
+  const n: number = 8;
+  const stiffness: number[][] = Array.from({ length: n }, (): number[] => new Array<number>(n).fill(0));
+  const mass: number[] = new Array<number>(n).fill(0);
+  for (let t: number = 0; t < indices.length; t += 3)
+    for (let k: number = 0; k < 3; ++k) {
+      const [a, b, c] = [0, 1, 2].map((j: number): number => indices[t + ((k + j) % 3)]!) as [number, number, number];
+      const u: number[] = [0, 1].map((j: number): number => positions[3 * b + j]! - positions[3 * a + j]!);
+      const v: number[] = [0, 1].map((j: number): number => positions[3 * c + j]! - positions[3 * a + j]!);
+      const cotangent: number = (u[0]! * v[0]! + u[1]! * v[1]!) / Math.abs(u[0]! * v[1]! - u[1]! * v[0]!);
+      stiffness[b]![c]! -= cotangent;
+      stiffness[c]![b]! -= cotangent;
+      stiffness[b]![b]! += cotangent;
+      stiffness[c]![c]! += cotangent;
+      // A right triangle's Voronoi region: half at the right angle, a
+      // quarter at each other corner.
+      mass[a]! += Math.abs(cotangent) < 1e-12 ? 0.25 : 0.125;
+    }
+  const q = (i: number, j: number): number =>
+    stiffness[i]![j]! +
+    stiffness[i]!.reduce(
+      (sum: number, value: number, k: number): number => sum + (value * stiffness[k]![j]!) / mass[k]!,
+      0,
+    );
+  const slots: readonly (number | null)[] = [0, null, null, 1, 0, 1, 2, 2];
+  const input: IHumanBodyWeightBinding = bind(positions, indices, slots);
+  inpaintHumanBodyWeights(input, [1, 2]);
+  const solved: number[][] = [[], []];
+  for (let slot: number = 0; slot < 3; ++slot) {
+    const rhs = (i: number): number =>
+      -slots.reduce<number>(
+        (sum: number, own: number | null, j: number): number => sum + (own === slot ? q(i, j) : 0),
+        0,
+      );
+    const determinant: number = q(1, 1) * q(2, 2) - q(1, 2) * q(2, 1);
+    solved[0]!.push(Math.max(0, (rhs(1) * q(2, 2) - q(1, 2) * rhs(2)) / determinant));
+    solved[1]!.push(Math.max(0, (q(1, 1) * rhs(2) - q(2, 1) * rhs(1)) / determinant));
   }
+  for (const [i, vertex] of [1, 2].entries()) {
+    const sum: number = solved[i]!.reduce((a: number, b: number): number => a + b);
+    read(input, vertex).forEach((weight: number, slot: number): void => {
+      assert.ok(
+        Math.abs(weight - solved[i]![slot]! / sum) < 1e-12,
+        `Vertex ${vertex} on ${PALETTE[slot]}: ${weight}, expected ${solved[i]![slot]! / sum}`,
+      );
+    });
+  }
+});
+
+/** Reflection in the centre of a thin interior edge exchanges the two boundary influences. */
+test("a thin symmetric patch keeps two distinct centre rows", (): void => {
+  const half: number = 0.01;
+  const gap: number = 1e-7;
+  const input: IHumanBodyWeightBinding = bind(
+    [
+      -half, -half, 0, half, -half, 0, half, half, 0, -half, half, 0,
+      -gap, 0, 0, gap, 0, 0,
+    ],
+    [0, 1, 4, 1, 5, 4, 1, 2, 5, 2, 3, 5, 3, 4, 5, 3, 0, 4],
+    [0, 1, 1, 0, null, null],
+  );
+  inpaintHumanBodyWeights(input, [4, 5]);
+  const left: number[] = read(input, 4);
+  const right: number[] = read(input, 5);
+  // A rotation of half a turn leaves the triangulation unchanged. Compare
+  // to the precision of a stored float skin weight.
+  assert.ok(Math.abs(left[0]! - right[1]!) < 2 ** -24);
+  assert.ok(Math.abs(left[1]! - right[0]!) < 2 ** -24);
+  assert.ok(left[0]! > 0.5 && left[0]! < 1);
 });
 
 test("a large fan grows one row of stiffness products independently of unrelated vertices", (): void => {
@@ -111,78 +166,79 @@ test("a large fan grows one row of stiffness products independently of unrelated
   const count: number = 4096;
   const positions: number[] = new Array<number>(3 * count).fill(0);
   const indices: number[] = [];
-  const boneIndices: number[] = new Array<number>(4 * count).fill(0);
-  const weights: number[] = new Array<number>(4 * count).fill(0);
+  const slots: (number | null)[] = new Array<number | null>(count).fill(0);
+  slots[0] = null;
   for (let i: number = 0; i < spokes; ++i) {
     const angle: number = 2 * Math.PI * i / spokes;
     const v: number = 1 + i;
     positions[3 * v] = Math.cos(angle);
     positions[3 * v + 1] = Math.sin(angle);
     indices.push(0, v, 1 + (v % spokes));
-    boneIndices[4 * v] = i % 3;
-    weights[4 * v] = 1;
+    slots[v] = i % 3;
   }
+  const input: IHumanBodyWeightBinding = bind(positions, indices, slots);
   let bytes: number = 0;
-  inpaintHumanBodyWeights({
-    positions, normals: [], indices, weights, boneIndices,
-    coincident: Int32Array.from({ length: count }, (_: unknown, i: number): number => i),
-    jointPositions: new Map(),
-    palette: ["hips", "spine", "chest"],
-    paletteIndex: new Map([["hips", 0], ["spine", 1], ["chest", 2]]),
-  }, [0], (entry: IHumanSkinSubStageProfile): void => {
+  inpaintHumanBodyWeights(input, [0], (entry: IHumanSkinSubStageProfile): void => {
     bytes = entry.counts!.quadraticRowBytes!;
   });
   // A one-spoke rotation permutes the three boundary channels. The
   // unique central value is their mean. Allow 1e-12 per unit for trig
   // roundoff and the two reductions over 96 nearly equal sectors.
-  assert.deepEqual(new Set(boneIndices.slice(0, 3)), new Set([0, 1, 2]));
-  for (let k: number = 0; k < 3; ++k)
-    assert.ok(Math.abs(weights[k]! - 1 / 3) < 1e-12);
+  for (const weight of read(input, 0)) assert.ok(Math.abs(weight - 1 / 3) < 1e-12);
   // One integer and one double per touched column with <2x growth slack.
   assert.ok(bytes >= (spokes + 1) * 12 && bytes < (spokes + 1) * 24);
 });
 
-test("welded fans preserve independent boundary means across empty stiffness rows", (): void => {
+test("welded fans keep independent boundary means across empty stiffness rows", (): void => {
   // Fourfold symmetry and linearity give the arithmetic mean at each centre.
   // The first fan has two copies of its centre and a collapsed triangle
   // touching vertex 6. Its otherwise isolated row contributes no stiffness.
-  const positions: number[] = [
-    -1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0, 0, 0, 0, 0, 0, 0,
-    0, 2, 0,
-    3, -1, 0, 5, -1, 0, 5, 1, 0, 3, 1, 0, 4, 0, 0,
-  ];
-  const indices: number[] = [
-    4, 5, 6, 0, 1, 4, 7, 8, 11, 1, 2, 5, 8, 9, 11,
-    2, 3, 4, 9, 10, 11, 3, 0, 5, 10, 7, 11,
-  ];
-  const rows: IHumanBodyWeightDenseRows = createHumanBodyWeightDenseRows(12);
-  const boneIndices: number[] = new Array<number>(48).fill(0);
-  boneIndices[0] = 1;
-  boneIndices[4 * 6] = 2;
-  for (let v: number = 7; v <= 10; ++v) boneIndices[4 * v] = 2;
-  inpaintHumanBodyWeights(
-    {
-      positions,
-      normals: [],
-      indices,
-      coincident: Int32Array.of(0, 1, 2, 3, 4, 4, 6, 7, 8, 9, 10, 11),
-      jointPositions: new Map(),
-      palette: ["hips", "spine", "chest"],
-      paletteIndex: new Map([["hips", 0], ["spine", 1], ["chest", 2]]),
-      boneIndices,
-      weights: Array.from({ length: 48 }, (_: unknown, i: number): number => Number(i % 4 === 0)),
-      denseRowsCsr: rows,
-    },
-    [11, 4],
+  const input: IHumanBodyWeightBinding = bind(
+    [
+      -1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0, 0, 0, 0, 0, 0, 0,
+      0, 2, 0,
+      3, -1, 0, 5, -1, 0, 5, 1, 0, 3, 1, 0, 4, 0, 0,
+    ],
+    [
+      4, 5, 6, 0, 1, 4, 7, 8, 11, 1, 2, 5, 8, 9, 11,
+      2, 3, 4, 9, 10, 11, 3, 0, 5, 10, 7, 11,
+    ],
+    [1, 0, 0, 0, null, null, 2, 2, 2, 2, 2, null],
+    Int32Array.of(0, 1, 2, 3, 4, 4, 6, 7, 8, 9, 10, 11),
   );
-  assert.equal(rows.counts[11], 1);
-  assert.equal(rows.slots[rows.starts[11]!], 2);
-  assert.equal(rows.counts[5], 0);
-  assert.equal(rows.counts[6], 0);
-  assert.equal(rows.counts[4], 2);
-  const expected: number[] = [0.75, 0.25];
-  for (let i: number = 0; i < 2; ++i) {
-    const at: number = rows.starts[4]! + i;
-    assert.ok(Math.abs(rows.weights[at]! - expected[rows.slots[at]!]!) < 1e-12);
+  inpaintHumanBodyWeights(input, [11, 4]);
+  assert.deepEqual(read(input, 11), [0, 0, 1]);
+  assert.equal(input.rows.counts[5], 0);
+  assert.equal(input.rows.counts[6], 0);
+  const centre: number[] = read(input, 4);
+  [0.75, 0.25, 0].forEach((expected: number, slot: number): void =>
+    assert.ok(Math.abs(centre[slot]! - expected) < 1e-12),
+  );
+});
+
+test("the solve's work does not grow with unrelated triangles", (): void => {
+  function count(extra: number): Readonly<Record<string, number>> {
+    const positions: number[] = [...SQUARE];
+    const indices: number[] = [...FAN];
+    const slots: (number | null)[] = [0, 1, 1, 0, null];
+    for (let t: number = 0; t < extra; ++t) {
+      const x: number = 20 + 3 * t;
+      const v: number = slots.push(0, 0, 0) - 3;
+      positions.push(x, 0, 0, x + 1, 0, 0, x, 1, 0);
+      indices.push(v, v + 1, v + 2);
+    }
+    let counts: Readonly<Record<string, number>> | undefined;
+    inpaintHumanBodyWeights(
+      bind(positions, indices, slots),
+      [4],
+      (entry: IHumanSkinSubStageProfile): void => {
+        counts = entry.counts;
+      },
+    );
+    assert.ok(counts !== undefined);
+    return counts;
   }
+  const base: Readonly<Record<string, number>> = count(0);
+  assert.equal(base.activeVertices, 5);
+  assert.deepEqual(count(120), base);
 });

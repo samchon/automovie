@@ -15,7 +15,10 @@ export interface IHumanTwistSegment {
   /** Whether the segment takes up the twist of the bone at its tip. */
   readonly spreadsEnd: boolean;
 
-  /** Whether the segment's bone already carries the tip's twist. */
+  /**
+   * Whether the segment's bone already carries the tip's twist. SOMA-X has no
+   * such segment: this is our adaptation.
+   */
   readonly carriesEnd: boolean;
 
   /** Each helper's place from the segment's start, 0, to its tip, 1. */

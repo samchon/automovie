@@ -17,7 +17,16 @@ From packages/human run `node src/executable/convertHumanSomaWeights.ts --write`
 
 Each upper arm, forearm, thigh and shin has four joints at 0.05, 1/3, 2/3 and 0.95 of its length, and those joints carry the segment's whole skin weight. A forearm or shin joint takes its fraction of the twist of the segment's far end. An upper arm or thigh joint gives back the rest of the twist its bone brings, `inherited (f − 1) + local f`.
 
-Two inputs follow where a Human's joints turn. The lower arm bone already carries the pronation that SOMA-X gives to the hand, so that twist enters the forearm's formula from the bone itself. The elbow has no twist, so the upper arm reads none from it. The fractions and the formula are the source's.
+The fractions, the rest frames and the formula are the source's. Where the forearm's twist is read is not. SOMA-X's forearm joint holds no pronation, which its hand brings, and its upper arm takes up the forearm's twist. A Human's forearm bone turns with the pronation. So `carriesEnd` takes the bone's own twist off first and counts it with the hand's, and the upper arm reads no twist from the elbow. This split is our own adaptation. It gives the formula the input that SOMA-X's skeleton would, but no open rig that does the same has been found:
+
+| Rig | Where its pronation turns |
+| --- | --- |
+| SOMA-X, UMA's `TwistBoneAnimator` | the hand, whose twist drives the forearm's joints |
+| MHR | a wrist twist joint between the forearm and the wrist |
+| SKEL, OpenSim and MyoSuite | a radius joint after the ulna |
+| [VRM twist sample](https://github.com/vrm-c/vrm-specification/tree/94e82dd346fa6cf0337c4421728640e5252dd38e/samples/VRM1_Constraint_Twist_Sample) | the hand, half of whose roll turns the forearm's roll bone |
+
+The twist itself is the roll that [three-vrm 52e0060](https://github.com/pixiv/three-vrm/blob/52e006029a3180f004a3fcbcdbfe2cb8ee193d89/packages/three-vrm-node-constraint/src/VRMRollConstraint.ts) (MIT) takes in `VRMRollConstraint.update`: the bone's turn less the shortest arc of its axis.
 
 The published model also runs without its pose-dependent corrective network, and this rig follows that mode. Linear blending then keeps its known loss of volume at strongly bent joints.
 
@@ -34,22 +43,18 @@ The published model also runs without its pose-dependent corrective network, and
 | First joint of each finger other than the thumb | Hand |
 | Remaining finger joints | the phalanx of the same order |
 
-The face keeps its own landmark transfer.
+The ears, nose, lids, eye sockets and mouth lining have no counterpart in the template. They stay on the head, and the lining below the bite plane on the jaw.
 
 ## Registration and interpolation
 
-The [3D thin-plate spline](../../src/internal/thin-plate-spline/prepareHumanThinPlateSpline.ts) maps each template joint to the Human's rest joint. The closest point on the warped triangulation supplies distance and normal agreement. Two nearby sheets can both pass those checks. Choosing only the winning triangle's weights caused jumps between the trunk and arm and between adjacent fingers.
+The [3D thin-plate spline](../../src/internal/thin-plate-spline/prepareHumanThinPlateSpline.ts) maps each template joint to the Human's rest joint. The transfer from the registered template is that of [Abdrashitov et al. 2023](abdrashitov-2023-skin-weight-transfer.md) and their code, with its three steps.
 
-The [body sampler](../../src/internal/body-weights/prepareHumanBodyWeightSamples.ts) uses Wendland's (1995) compact $C^2$ positive-definite radial kernel $\psi_{3,1}(t) = (1 - t)_+^4(4t + 1)$ (Theorem 2.1, *Adv. Comput. Math.* 4, 389–396) over the 32 nearest registered vertices, with the 33rd distance supplying a continuous support radius $R$. Unlike modified Shepard's $1/d^2$ weights, Wendland $C^2$ has finite value at every donor and avoids flat donor-ring plateaus and steep inter-ring cliffs while staying nonnegative and $C^2$ smooth to zero at $d = R$. A point within the 1 nm coincidence tolerance receives the donor's original packed row. Across equally close sheets the interpolant changes continuously even when the nearest triangle changes.
+1. [Match](../../src/internal/body-weights/prepareHumanBodyWeightSlotQuery.ts). The closest point of the template interpolates the weights and the normals of its triangle's three corners by barycentric coordinates. The match holds within 0.05 of the skin's bounding-box diagonal and within 35 degrees of the skin's normal.
+2. [Inpaint](../../src/internal/body-weights/inpaintHumanBodyWeights.ts). The rows without a match minimize the Dirichlet and Laplacian energies with every other row fixed. For the stiffness K, twice the cotangent Laplacian, and the mixed Voronoi mass M, the quadratic matrix is K + K M⁻¹ K. The engine factors it once in physical units and solves one right-hand side per joint. [Meyer et al. 2003](https://cs-people.bu.edu/edchien/gpcourse24/papers/meyer-2003.pdf), sections 3.3 and 3.4, give the mixed area.
+3. [Smooth](../../src/internal/body-weights/smoothHumanBodyWeights.ts). Ten passes move each row within the match distance of an unmatched vertex a fifth of the way to its neighbours' mean. The passes work in place and in vertex order, as the source's do, so the two sides of a symmetric body can differ by about 0.001.
 
-The nearest surface can satisfy the trust test while the interpolation neighbourhood spans the opposite side of a fold. Apply the trimmed quadratic of [Sun et al. (2007), equation 8](https://langbein.org/wp-content/uploads/2009/06/sun2007.pdf#page=3) with threshold zero. Multiply each spatial coefficient by the squared positive dot product of its registered area-weighted normal with the destination normal. Normalize the products together. The kernel and its first derivative vanish where the donor turns away. Sun et al. filter face normals. Applying their weight function to skin influences is an estimate, tested on one registered body and synthetic sheets.
+Two points are ours. The template is read on its right half and reflected for the left, and the head's anchored rows above take part as fixed rows.
 
-Within the one-nanometre coincidence tolerance, only coincident donors contribute. They have equal spatial factors, as do donors all tied at the support radius. Both cases keep the directional factors. No directional support leaves the row for inpainting.
-
-The destination's facial joints and fully head-bound rows keep their independent binding. At a matched neck row, let h be the destination head share. Remove the source head share, normalize the remaining body weights to 1 − h and restore h before projection. A vanishing head share then converges to the body result. A source with no remaining body support joins the untrusted set.
-
-[Abdrashitov et al. 2023](abdrashitov-2023-skin-weight-transfer.md), sections 3.1 to 3.3, give the trust mask and inpainting solve. For positive stiffness K and mixed Voronoi mass M, the quadratic matrix is K + K M⁻¹ K. The engine factors the matrix in physical units once and solves a separate right-hand side for each joint with nonzero boundary weight. [Meyer et al. 2003](https://cs-people.bu.edu/edchien/gpcourse24/papers/meyer-2003.pdf), sections 3.3 and 3.4, give the mixed area for acute and obtuse triangles.
-
-SciPy 1.16.2 illustrates the [longest-axis median split](https://github.com/scipy/scipy/blob/v1.16.2/scipy/spatial/ckdtree/src/build.cxx#L50-L122) and [near and far branch search](https://github.com/scipy/scipy/blob/v1.16.2/scipy/spatial/ckdtree/src/query.cxx#L320-L440) of the sampler's tree.
+The closest triangle changes abruptly where two sheets lie equally near, as between adjacent fingers. There a weight can change faster along the skin than it does in the template. The source has no rule for this, and none is added.
 
 [Project the weights onto the simplex](sparsemax.md) once, when packing each row into eight influences. The last influence kept tends to zero before it exchanges rank with the next.

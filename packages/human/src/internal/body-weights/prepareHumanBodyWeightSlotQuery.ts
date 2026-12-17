@@ -1,4 +1,3 @@
-import { AutoMovieCoreMath } from "@automovie/core";
 import type {
   AutoMovieHumanoidBone,
   AutoMovieSkinJoint,
@@ -13,24 +12,29 @@ import { prepareHumanThinPlateSpline } from "../thin-plate-spline/prepareHumanTh
 import type { IHumanBodyWeightSlotScratch } from "./IHumanBodyWeightSlotScratch";
 import type { IHumanBodyWeightSource } from "./IHumanBodyWeightSource";
 import { decodeHumanBodyWeightSource } from "./decodeHumanBodyWeightSource";
-import { prepareHumanBodyWeightSampleKernel } from "./prepareHumanBodyWeightSampleKernel";
 
 /**
- * Register the template body weight surface by homologous rest joints and query
- * its Wendland C2 donor rows directly into a flat source-slot scratch buffer
- * without per-vertex `Map` allocations.
+ * Register the template's surface by homologous rest joints and match points
+ * against it.
  *
- * Uses the exact same thin-plate spline, trust thresholds (5% diagonal and
- * 35 degrees, Abdrashitov et al. 2023 section 3.1) and hemisphere normal
- * affinity (Sun et al. 2007 equation 8) as `prepareHumanBodyWeightQuery`.
+ * The match is `find_matches_closest_surface` of the skin weight transfer of
+ * Abdrashitov et al. 2023 (rin-23/RobustSkinWeightsTransferCode a60263c,
+ * `src/utils.py`, MIT). The closest point of the surface interpolates its
+ * triangle's three corners by barycentric coordinates, both their weights and
+ * their area-weighted normals. The match holds within `limit` of the point
+ * and within the paper's 35 degrees of its normal.
+ *
+ * @param source The template's packed surface, weights and landmarks.
+ * @param target Rest joints in the point's frame, metres.
+ * @param limit Largest accepted distance, metres.
+ * @returns A query that writes the interpolated row by source slot, and
+ *   returns false and an empty row where no match holds.
  */
 export function prepareHumanBodyWeightSlotQuery(
   source: IHumanBodyWeightSource,
   target: ReadonlyMap<AutoMovieSkinJoint, AutoMovieVector3Tuple>,
-  diagonal: number,
-  excludedSlot: number = -1,
+  limit: number,
   onSubStage?: (entry: IHumanSkinSubStageProfile) => void,
-  queryCounts?: { signedMeshCalls: number; kdSampleCalls: number },
 ): (
   point: AutoMovieVector3Tuple,
   normal: AutoMovieVector3Tuple,
@@ -81,9 +85,8 @@ export function prepareHumanBodyWeightSlotQuery(
     });
   }
   const tMesh: number = onSubStage === undefined ? 0 : performance.now();
-  // Area-weighted unit vertex normals directly into Float64Array, matching
-  // AutoMovieCoreGeometry.meshOf bit-for-bit with zero per-triangle/per-vertex
-  // JS array or object allocations.
+  // Unit vertex normals weighted by area, as libigl's `per_vertex_normals`
+  // gives by default.
   const normals: Float64Array = new Float64Array(positions.length);
   for (let index: number = 0; index + 2 < indices.length; index += 3) {
     const a: number = indices[index]! * 3;
@@ -98,41 +101,24 @@ export function prepareHumanBodyWeightSlotQuery(
     const nx: number = uy * vz - uz * vy;
     const ny: number = uz * vx - ux * vz;
     const nz: number = ux * vy - uy * vx;
-    normals[a] = normals[a]! + nx;
-    normals[a + 1] = normals[a + 1]! + ny;
-    normals[a + 2] = normals[a + 2]! + nz;
-    normals[b] = normals[b]! + nx;
-    normals[b + 1] = normals[b + 1]! + ny;
-    normals[b + 2] = normals[b + 2]! + nz;
-    normals[c] = normals[c]! + nx;
-    normals[c + 1] = normals[c + 1]! + ny;
-    normals[c + 2] = normals[c + 2]! + nz;
-  }
-  const HIGH_SCALE: number = AutoMovieCoreMath.pow(2, 511);
-  const LOW_SCALE: number = AutoMovieCoreMath.pow(2, -511);
-  for (let index: number = 0; index < normals.length; index += 3) {
-    let nx: number = normals[index]!;
-    let ny: number = normals[index + 1]!;
-    let nz: number = normals[index + 2]!;
-    const largest: number = Math.max(Math.abs(nx), Math.abs(ny), Math.abs(nz));
-    if (largest > 0 && (largest < LOW_SCALE || largest > HIGH_SCALE)) {
-      nx /= largest;
-      ny /= largest;
-      nz /= largest;
-    }
-    const len: number = Math.sqrt(nx * nx + ny * ny + nz * nz);
-    if (len === 0) {
-      normals[index] = 0;
-      normals[index + 1] = 0;
-      normals[index + 2] = 0;
-    } else {
-      const inv: number = 1 / len;
-      normals[index] = nx * inv;
-      normals[index + 1] = ny * inv;
-      normals[index + 2] = nz * inv;
+    for (const at of [a, b, c]) {
+      normals[at] = normals[at]! + nx;
+      normals[at + 1] = normals[at + 1]! + ny;
+      normals[at + 2] = normals[at + 2]! + nz;
     }
   }
-  const surfaceQuery: IHumanTongueLiningQuery = prepareHumanTongueLiningQuery(
+  for (let i: number = 0; i < normals.length; i += 3) {
+    const length: number = Math.hypot(
+      normals[i]!,
+      normals[i + 1]!,
+      normals[i + 2]!,
+    );
+    if (length === 0) continue;
+    normals[i] = normals[i]! / length;
+    normals[i + 1] = normals[i + 1]! / length;
+    normals[i + 2] = normals[i + 2]! / length;
+  }
+  const surface: IHumanTongueLiningQuery = prepareHumanTongueLiningQuery(
     positions,
     indices,
     { key: source, restPositions: original },
@@ -148,54 +134,13 @@ export function prepareHumanBodyWeightSlotQuery(
       },
     });
   }
-  function affinity(vertex: number, normal: AutoMovieVector3Tuple): number {
-    const i: number = 3 * vertex;
-    const dot: number =
-      normals[i]! * normal[0] +
-      normals[i + 1]! * normal[1] +
-      normals[i + 2]! * normal[2];
-    return dot > 0 ? dot * dot : 0;
-  }
-  const limit: number = 0.05 * diagonal;
   const cosine: number = Math.cos((35 * Math.PI) / 180);
-  function add(
-    scratch: IHumanBodyWeightSlotScratch,
-    vertex: number,
-    share: number,
-  ): void {
-    const values: Float64Array = scratch.values;
-    const used: Int32Array = scratch.used;
-    let count: number = scratch.count;
-    const end: number = starts[vertex + 1]!;
-    for (let k: number = starts[vertex]!; k < end; ++k) {
-      const slot: number = slots[k]!;
-      if (slot === excludedSlot) continue;
-      if (values[slot] === 0) used[count++] = slot;
-      values[slot] = values[slot]! + share * weights[k]!;
-    }
-    scratch.count = count;
-  }
-  const tKd: number = onSubStage === undefined ? 0 : performance.now();
-  const sample: (
-    point: AutoMovieVector3Tuple,
-    row: IHumanBodyWeightSlotScratch,
-    normal: AutoMovieVector3Tuple,
-  ) => void = prepareHumanBodyWeightSampleKernel<IHumanBodyWeightSlotScratch>(
-    positions,
-    add,
-    affinity,
-  );
-  if (onSubStage !== undefined) {
-    onSubStage({
-      stage: "bodyTransfer",
-      subStage: "kdTreeBuild",
-      milliseconds: performance.now() - tKd,
-      counts: {
-        donorVertices: positions.length / 3,
-      },
-    });
-  }
-  const hitNormal: Float64Array = new Float64Array(3);
+  const nearest: IHumanTongueLiningQuery.INearest = {
+    triangle: 0,
+    point: new Float64Array(3),
+  };
+  const corners: Int32Array = new Int32Array(3);
+  const shares: Float64Array = new Float64Array(3);
   return (
     point: AutoMovieVector3Tuple,
     normal: AutoMovieVector3Tuple,
@@ -205,24 +150,81 @@ export function prepareHumanBodyWeightSlotQuery(
     const used: Int32Array = scratch.used;
     for (let i: number = 0; i < scratch.count; ++i) values[used[i]!] = 0;
     scratch.count = 0;
-    if (queryCounts !== undefined) queryCounts.signedMeshCalls += 1;
-    const distance: number = surfaceQuery.queryWithin(
+    const distance: number = surface.queryWithin(
       point[0],
       point[1],
       point[2],
       limit,
-      hitNormal,
+      undefined,
+      nearest,
     );
-    if (
-      distance > limit ||
-      hitNormal[0]! * normal[0] +
-        hitNormal[1]! * normal[1] +
-        hitNormal[2]! * normal[2] <
-        cosine
-    )
+    if (distance > limit) return false;
+    for (let k: number = 0; k < 3; ++k)
+      corners[k] = indices[3 * nearest.triangle + k]!;
+    shareTriangle(positions, corners, nearest.point, shares);
+    let nx: number = 0;
+    let ny: number = 0;
+    let nz: number = 0;
+    for (let k: number = 0; k < 3; ++k) {
+      const i: number = 3 * corners[k]!;
+      nx += shares[k]! * normals[i]!;
+      ny += shares[k]! * normals[i + 1]!;
+      nz += shares[k]! * normals[i + 2]!;
+    }
+    const dot: number = nx * normal[0] + ny * normal[1] + nz * normal[2];
+    // Without a direction on either side the dot product is zero.
+    if (dot < cosine * Math.hypot(nx, ny, nz) * Math.hypot(...normal) || dot <= 0)
       return false;
-    if (queryCounts !== undefined) queryCounts.kdSampleCalls += 1;
-    sample(point, scratch, normal);
-    return scratch.count > 0;
+    let count: number = 0;
+    for (let k: number = 0; k < 3; ++k) {
+      const share: number = shares[k]!;
+      if (share === 0) continue;
+      const end: number = starts[corners[k]! + 1]!;
+      for (let i: number = starts[corners[k]!]!; i < end; ++i) {
+        const slot: number = slots[i]!;
+        if (values[slot] === 0) used[count++] = slot;
+        values[slot] = values[slot]! + share * weights[i]!;
+      }
+    }
+    scratch.count = count;
+    return true;
   };
+}
+
+/**
+ * Barycentric coordinates of a triangle's point, by the two edge products of
+ * libigl's `barycentric_coordinates`. The point lies on the triangle, so a
+ * coordinate below zero is round-off and reads zero.
+ */
+function shareTriangle(
+  positions: Float64Array,
+  corners: Int32Array,
+  point: Float64Array,
+  shares: Float64Array,
+): void {
+  const a: number = 3 * corners[0]!;
+  const b: number = 3 * corners[1]!;
+  const c: number = 3 * corners[2]!;
+  let d00: number = 0;
+  let d01: number = 0;
+  let d11: number = 0;
+  let d20: number = 0;
+  let d21: number = 0;
+  for (let k: number = 0; k < 3; ++k) {
+    const origin: number = positions[a + k]!;
+    const v0: number = positions[b + k]! - origin;
+    const v1: number = positions[c + k]! - origin;
+    const v2: number = point[k]! - origin;
+    d00 += v0 * v0;
+    d01 += v0 * v1;
+    d11 += v1 * v1;
+    d20 += v2 * v0;
+    d21 += v2 * v1;
+  }
+  const scale: number = 1 / (d00 * d11 - d01 * d01);
+  const second: number = Math.max(0, (d11 * d20 - d01 * d21) * scale);
+  const third: number = Math.max(0, (d00 * d21 - d01 * d20) * scale);
+  shares[0] = Math.max(0, 1 - second - third);
+  shares[1] = second;
+  shares[2] = third;
 }

@@ -300,9 +300,9 @@ describe("human skin opt-in sub-stage profiling", (): void => {
     for (const key of [
       "bodyTransfer.tpsAndDecode",
       "bodyTransfer.signedMeshBuild",
-      "bodyTransfer.kdTreeBuild",
       "bodyTransfer.vertexQuery",
       "bodyTransfer.inpaint",
+      "bodyTransfer.smooth",
       "bodyWeights.pack",
     ]) {
       assert.ok(byKey.has(key), `missing sub-stage ${key}`);
@@ -313,8 +313,6 @@ describe("human skin opt-in sub-stage profiling", (): void => {
       byKey.get("bodyTransfer.tpsAndDecode")!.counts!;
     const signedCounts: Readonly<Record<string, number>> =
       byKey.get("bodyTransfer.signedMeshBuild")!.counts!;
-    const kdCounts: Readonly<Record<string, number>> =
-      byKey.get("bodyTransfer.kdTreeBuild")!.counts!;
     const queryCounts: Readonly<Record<string, number>> =
       byKey.get("bodyTransfer.vertexQuery")!.counts!;
     const inpaintCounts: Readonly<Record<string, number>> =
@@ -322,7 +320,6 @@ describe("human skin opt-in sub-stage profiling", (): void => {
     assert.ok(tpsCounts.donorVertices! > 0);
     assert.equal(signedCounts.donorVertices, tpsCounts.donorVertices);
     assert.equal(signedCounts.donorTriangles, tpsCounts.donorTriangles);
-    assert.equal(kdCounts.donorVertices, tpsCounts.donorVertices);
     assert.equal(queryCounts.totalVertices, vertexCount);
     assert.equal(
       queryCounts.matchedVertices! + queryCounts.missingVertices!,

@@ -2,7 +2,26 @@ import type { AutoMovieSkinJoint } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
+import type { IHumanBodyWeightDenseRows } from "./IHumanBodyWeightDenseRows";
+import { createHumanBodyWeightDenseRows } from "./createHumanBodyWeightDenseRows";
 import { packHumanBodySkinWeights } from "./packHumanBodySkinWeights";
+
+/** One row per vertex, by joint. */
+function rowsOf(
+  palette: readonly AutoMovieSkinJoint[],
+  entries: readonly (readonly (readonly [AutoMovieSkinJoint, number])[])[],
+): IHumanBodyWeightDenseRows {
+  const rows: IHumanBodyWeightDenseRows = createHumanBodyWeightDenseRows(entries.length);
+  entries.forEach((row, v: number): void => {
+    rows.starts[v] = rows.length;
+    rows.counts[v] = row.length;
+    for (const [joint, weight] of row) {
+      rows.slots[rows.length] = palette.indexOf(joint);
+      rows.weights[rows.length++] = weight;
+    }
+  });
+  return rows;
+}
 
 function indexOf(
   palette: readonly AutoMovieSkinJoint[],
@@ -51,18 +70,13 @@ test("a non-mirrored tie at the fourth slot keeps neighbouring rows continuous",
     paletteIndex: indexOf(palette),
     weights,
     boneIndices,
-    denseRows: new Map([-1e-8, 1e-8].map(
-      (offset: number, v: number): [number, Map<AutoMovieSkinJoint, number>] => [
-        v,
-        new Map([
-          ["hips", 0.4],
-          ["spine", 0.25],
-          ["chest", 0.15],
-          ["rightShoulder", 0.1 + offset],
-          ["rightUpperArm", 0.1 - offset],
-        ]),
-      ],
-    )),
+    rows: rowsOf(palette, [-1e-8, 1e-8].map((offset: number) => [
+      ["hips", 0.4],
+      ["spine", 0.25],
+      ["chest", 0.15],
+      ["rightShoulder", 0.1 + offset],
+      ["rightUpperArm", 0.1 - offset],
+    ])),
   });
   for (const start of [0, 4]) {
     const sum: number = weights.slice(start, start + 4).reduce((a: number, b: number): number => a + b);
@@ -76,16 +90,16 @@ test("nearly equal influences retain their support after rescaling", (): void =>
   const palette: AutoMovieSkinJoint[] = ["hips", "spine", "chest", "neck", "rightShoulder", "rightUpperArm"];
   const weights: number[] = [1, 0, 0, 0];
   const boneIndices: number[] = [1, 0, 0, 0];
-  const row: Map<AutoMovieSkinJoint, number> = new Map();
+  const row: [AutoMovieSkinJoint, number][] = [];
   for (let i: number = 1; i <= 5; i++)
-    row.set(palette[i]!, 0.2 + (3 - i) * 2 ** -36);
+    row.push([palette[i]!, 0.2 + (3 - i) * 2 ** -36]);
   packHumanBodySkinWeights({
     coincident: Int32Array.of(0),
     palette,
     paletteIndex: indexOf(palette),
     weights,
     boneIndices,
-    denseRows: new Map([[0, row]]),
+    rows: rowsOf(palette, [row]),
   });
   // Dyadic spacing leaves excesses in the exact ratio 4 : 3 : 2 : 1.
   assert.deepEqual(boneIndices, [1, 2, 3, 4]);
@@ -102,10 +116,10 @@ test("a symmetric pair tied across the fourth slot leaves the midline symmetric"
     paletteIndex: indexOf(palette),
     weights: [1, 0, 0, 0],
     boneIndices,
-    denseRows: new Map([[0, new Map<AutoMovieSkinJoint, number>([
+    rows: rowsOf(palette, [[
       ["hips", 0.4], ["spine", 0.25], ["chest", 0.15],
       ["leftShoulder", 0.1], ["rightShoulder", 0.1],
-    ])]]),
+    ]]),
   });
   assert.ok(boneIndices.every((index: number): boolean => index < 3));
 });

@@ -9,9 +9,8 @@ import type { IHumanBodyWeightDenseRows } from "./IHumanBodyWeightDenseRows";
  * Pack each vertex's body weights into up to `slots` (4 or 8) influences with
  * one sparsemax projection.
  *
- * A vertex that body weight transfer or inpainting rewrote is read from its
- * full row in `denseRowsCsr` or `denseRows`, and any other from its packed
- * one. Each seam copy takes its group's first vertex's binding, so copies move
+ * A vertex with a transferred row is read from `rows`, and any other from its
+ * packed one. Each seam copy takes its group's first vertex's binding, so copies move
  * together. Each omitted output reuses and resizes its corresponding input.
  * The two streams must remain distinct even when one is written out of place.
  */
@@ -21,8 +20,7 @@ export function packHumanBodySkinWeights(props: {
   paletteIndex: ReadonlyMap<AutoMovieSkinJoint, number>;
   boneIndices: number[];
   weights: number[];
-  denseRows?: ReadonlyMap<number, ReadonlyMap<AutoMovieSkinJoint, number>>;
-  denseRowsCsr?: IHumanBodyWeightDenseRows;
+  rows?: IHumanBodyWeightDenseRows;
   slots?: 4 | 8;
   outBoneIndices?: number[];
   outWeights?: number[];
@@ -33,8 +31,7 @@ export function packHumanBodySkinWeights(props: {
     paletteIndex,
     boneIndices,
     weights,
-    denseRows,
-    denseRowsCsr,
+    rows,
   } = props;
   const count: number = coincident.length;
   const inStride: number = count === 0 ? 4 : boneIndices.length / count;
@@ -74,9 +71,9 @@ export function packHumanBodySkinWeights(props: {
   const entrySlots: Int32Array = new Int32Array(paletteCount);
   const entryWeights: Float64Array = new Float64Array(paletteCount);
   let usedCount: number = 0;
-  function add(slot: number | undefined, weight: number): void {
+  function add(slot: number, weight: number): void {
     if (weight <= 0) return;
-    if (slot === undefined || slot >= paletteCount)
+    if (slot >= paletteCount)
       throw new Error("A body weight names a joint outside the palette.");
     if (usedMark[slot] === 0) {
       usedMark[slot] = 1;
@@ -96,15 +93,11 @@ export function packHumanBodySkinWeights(props: {
       continue;
     }
     usedCount = 0;
-    const start: number = denseRowsCsr?.starts[v] ?? -1;
-    const denseRow: ReadonlyMap<AutoMovieSkinJoint, number> | undefined =
-      denseRows?.get(v);
+    const start: number = rows?.starts[v] ?? -1;
     if (start >= 0) {
-      const end: number = start + denseRowsCsr!.counts[v]!;
+      const end: number = start + rows!.counts[v]!;
       for (let d: number = start; d < end; ++d)
-        add(denseRowsCsr!.slots[d]!, denseRowsCsr!.weights[d]!);
-    } else if (denseRow !== undefined) {
-      for (const [joint, w] of denseRow) add(paletteIndex.get(joint), w);
+        add(rows!.slots[d]!, rows!.weights[d]!);
     } else {
       const inOff: number = inStride * v;
       for (let k: number = 0; k < inStride; ++k)

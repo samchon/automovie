@@ -13,9 +13,10 @@ import type { IHelperSegmentTwist } from "./IHelperSegmentTwist";
  *
  * Source: NVIDIA SOMA-X (01ab5b5, Apache-2.0), `soma/procedural_transforms.py`
  * `_aligned_virtual_quaternions` and `_aligned_twist_channels_from_world`.
- * SOMA-X's start bone holds no share of its far end's twist. A bone that
- * carries one is read without it: its turn from its parent splits into a swing
- * and a twist (`readProjectedTwist`), and the swing is the start.
+ * SOMA-X's start bone holds no share of its far end's twist. Reading a bone
+ * that carries one is our adaptation and not SOMA-X's: its turn from its parent
+ * splits into a swing and a twist (`readProjectedTwist`), and the swing is the
+ * start.
  *
  * @param bones The posed bones by humanoid order.
  * @param segment The segment.
@@ -75,6 +76,10 @@ function frameOf(
  * The twist about X that leaves a turn's swing perpendicular to X
  * (Dobrowolski 2015, "Swing-twist decomposition in Clifford algebra",
  * arXiv:1506.05481).
+ *
+ * It is the roll that pixiv's three-vrm (52e0060, MIT) takes in
+ * `packages/three-vrm-node-constraint/src/VRMRollConstraint.ts` `update`: the
+ * turn less the shortest arc of its axis.
  */
 function readProjectedTwist(turn: IAutoMovieQuaternion): number {
   return 2 * Math.atan2(turn.x, turn.w);

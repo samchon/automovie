@@ -40,7 +40,8 @@ export interface IAutoMovieHelperSegmentTwist {
    * Whether the segment's bone already carries its far end's twist, as a
    * forearm bone carries pronation that SOMA-X's forearm leaves to the hand.
    * The bone's twist from `parent`, which is then a bone, counts in `local` and
-   * not in `inherited`. Omitted, `false`.
+   * not in `inherited`. This flag is our addition and not SOMA-X's. Omitted,
+   * `false`.
    */
   carriesEnd?: boolean;
 }
