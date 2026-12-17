@@ -349,7 +349,6 @@ test("reuses a prebuilt tongue strain operator with live reassigned targets and 
       viewPreparedMesh(tongue),
       base.restBones,
       base.skeleton.helpers,
-      base.jointAxes,
     );
   assert.ok(strainReads > 0);
   // Reassign targets after prepareMeshContact, as cold consonant baking does.

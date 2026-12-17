@@ -37,13 +37,13 @@ test("packs eight slots as Martins and Astudillo Proposition 1 sparsemax and kee
   const joints: AutoMovieSkinJoint[] = [
     "upperChest",
     "rightShoulder",
-    "rightPectoral",
-    "rightLatissimus",
+    "chest",
+    "neck",
     "rightUpperArm",
-    "rightUpperArmFront",
-    "rightUpperArmBack",
-    "rightUpperArmInner",
-    "rightUpperArmOuter",
+    "rightUpperArmTwist1",
+    "rightUpperArmTwist2",
+    "rightUpperArmTwist3",
+    "rightUpperArmTwist4",
     "spine",
   ];
   const scores: number[] = [0.24, 0.18, 0.14, 0.12, 0.10, 0.08, 0.06, 0.04, 0.025, 0.015];

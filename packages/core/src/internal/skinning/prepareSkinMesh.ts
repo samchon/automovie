@@ -1,8 +1,6 @@
 import type {
-  AutoMovieHumanoidBone,
   IAutoMovieHelperBone,
   IAutoMovieHelperPose,
-  IAutoMovieJointAxes,
   IAutoMovieMesh,
   IAutoMovieResolvedBone,
 } from "@automovie/interface";
@@ -13,7 +11,6 @@ export function prepareSkinMesh(
   mesh: IAutoMovieMesh,
   rest: readonly IAutoMovieResolvedBone[],
   helpers?: readonly IAutoMovieHelperBone[],
-  jointAxes?: Partial<Record<AutoMovieHumanoidBone, IAutoMovieJointAxes>>,
 ): (
   posed: readonly IAutoMovieResolvedBone[],
   morphWeights?: readonly (number | undefined)[],
@@ -24,7 +21,7 @@ export function prepareSkinMesh(
     out: Float64Array,
     morphWeights?: readonly (number | undefined)[],
     helperPoses?: readonly IAutoMovieHelperPose[],
-  ) => Float64Array = prepareSkinMeshInto(mesh, rest, helpers, jointAxes);
+  ) => Float64Array = prepareSkinMeshInto(mesh, rest, helpers);
   const scratch: Float64Array = new Float64Array(mesh.positions.length);
   return (
     posed: readonly IAutoMovieResolvedBone[],

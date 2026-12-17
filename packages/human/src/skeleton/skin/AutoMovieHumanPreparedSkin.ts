@@ -191,7 +191,7 @@ export namespace AutoMovieHumanPreparedSkin {
    * Derives the 55-bone skeleton, evaluates skin weights and welds seam
    * duplicates while keeping the two lips distinct. By default six roll
    * helpers distribute twist. The optional body rig replaces them and the
-   * default body corrective shapes with driven helpers. Disable contact to
+   * default body corrective shapes with twist helpers. Disable contact to
    * omit both baked and per-pose contact. The optional stage observer
    * receives elapsed milliseconds after each preparation stage.
    */

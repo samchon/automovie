@@ -1020,7 +1020,7 @@ describe("cutHumanMouth", (): void => {
       assert.ok(update.success);
       const driven: Float64Array = new Float64Array(mesh.positions.length);
       AutoMovieCoreSkinning.prepareSkinMeshInto(
-        mesh, skin.restBones, skin.skeleton.helpers, skin.jointAxes,
+        mesh, skin.restBones, skin.skeleton.helpers,
       )(probe.resolvedBones(), driven, [], helpers);
       const error: number = 1000 * Math.abs(driven[tip]! - probe.partPositions("mouth.tongue")[tip]!);
       assert.ok(error <= HUMAN_MOUTH_PRIOR_MUCOSA, `tip travel changed by ${error} mm`);

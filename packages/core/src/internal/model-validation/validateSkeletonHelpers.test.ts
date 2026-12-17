@@ -60,7 +60,7 @@ describe("validateSkeletonHelpers", (): void => {
   });
 });
 
-describe("validateSkeletonHelpers with drivers and twist-swing helpers", (): void => {
+describe("validateSkeletonHelpers with drivers and segment-twist helpers", (): void => {
   function driverPaths(change: (skeleton: IAutoMovieSkeleton) => IAutoMovieSkeleton): string[] {
     const out = new AutoMovieCoreViolationCollector();
     validateSkeletonHelpers(change(HELPER_DRIVER_TEST_SKELETON), "$skeleton", out);
@@ -71,7 +71,7 @@ describe("validateSkeletonHelpers with drivers and twist-swing helpers", (): voi
     return (skeleton: IAutoMovieSkeleton): IAutoMovieSkeleton => ({ ...skeleton, drivers: [{ ...driver, ...change }] });
   }
 
-  test("admits a driver and twist-swing helpers", (): void => {
+  test("admits a driver and segment-twist helpers", (): void => {
     assert.deepEqual(driverPaths((s) => s), []);
   });
 
@@ -103,13 +103,25 @@ describe("validateSkeletonHelpers with drivers and twist-swing helpers", (): voi
     );
   });
 
-  test("refuses a twist-swing source that is no bone and a share outside [-1, 1]", (): void => {
+  test("refuses a segment whose ends are no bones, a fraction outside [0, 1] and a helper for its parent", (): void => {
     assert.deepEqual(
       driverPaths((s) => ({
         ...s,
-        helpers: s.helpers!.map((h, i) => (i === 0 ? { ...h, twistSwing: { source: "rightUpperArm", twist: -1.5, swing: 0 } } : h)),
+        helpers: s.helpers!.map((h, i) =>
+          i === 0
+            ? { ...h, segmentTwist: { parent: "rightUpperArm", end: "rightHand", fraction: 1.5 } }
+            : i === 1
+              ? { ...h, parent: s.helpers![0]!.bone, segmentTwist: { ...h.segmentTwist!, parent: null, carriesEnd: true } }
+              : h,
+        ),
       })),
-      ["$skeleton.helpers[0].twistSwing.source", "$skeleton.helpers[0].twistSwing.twist"],
+      [
+        "$skeleton.helpers[0].segmentTwist.parent",
+        "$skeleton.helpers[0].segmentTwist.end",
+        "$skeleton.helpers[0].segmentTwist.fraction",
+        "$skeleton.helpers[1].parent",
+        "$skeleton.helpers[1].segmentTwist.parent",
+      ],
     );
   });
 

@@ -1115,9 +1115,9 @@ describe("prepareApplyShape rest-shape updates (#5154)", (): void => {
         partMesh[CONTACT_BINDING];
       if (origBind == null)
         throw new Error("expected tube part to expose CONTACT_BINDING");
-      partMesh[CONTACT_BINDING] = (axes) => {
+      partMesh[CONTACT_BINDING] = () => {
         ++contactBindCalls;
-        return origBind(axes);
+        return origBind();
       };
 
       // First enter a bent pose with active strain offsets.

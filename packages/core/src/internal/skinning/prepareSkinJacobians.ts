@@ -1,8 +1,6 @@
 import type {
-  AutoMovieHumanoidBone,
   IAutoMovieHelperBone,
   IAutoMovieHelperPose,
-  IAutoMovieJointAxes,
   IAutoMovieMesh,
   IAutoMovieResolvedBone,
 } from "@automovie/interface";
@@ -26,7 +24,6 @@ export function prepareSkinJacobians(
   mesh: IAutoMovieMesh,
   rest: readonly IAutoMovieResolvedBone[],
   helpers?: readonly IAutoMovieHelperBone[],
-  jointAxes?: Partial<Record<AutoMovieHumanoidBone, IAutoMovieJointAxes>>,
 ): (
   posed: readonly IAutoMovieResolvedBone[],
   vertices: ArrayLike<number>,
@@ -36,7 +33,7 @@ export function prepareSkinJacobians(
   if (mesh.skin === null)
     throw new Error("Skin Jacobians need a mesh with a skin.");
   const place: ReturnType<typeof prepareSkinEvaluation> =
-    prepareSkinEvaluation(mesh, rest, helpers, jointAxes);
+    prepareSkinEvaluation(mesh, rest, helpers);
   return (
     posed: readonly IAutoMovieResolvedBone[],
     vertices: ArrayLike<number>,

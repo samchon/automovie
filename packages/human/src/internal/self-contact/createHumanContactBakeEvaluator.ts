@@ -87,7 +87,6 @@ export function createHumanContactBakeEvaluator(
         },
         context.restBones,
         helpers,
-        context.jointAxes,
         // Baking poses are pure joint flexions with zero driven morph weights,
         // so pieces need no morph-target scatter.
         { index: contactIndex, skipTargets: true },

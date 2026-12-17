@@ -11,8 +11,6 @@ import type {
   IAutoMovieConstructionRealization,
   IAutoMovieExpressionJoint,
   IAutoMovieHelperBone,
-  IAutoMovieHelperDriver,
-  IAutoMovieHelperDriverPose,
   IAutoMovieHumanPreparedSkin,
   IAutoMovieHumanPreparedSkinEye,
   IAutoMovieHumanPreparedSkinMouthPart,
@@ -30,14 +28,12 @@ import type {
   IAutoMovieVisemeJoint,
 } from "@automovie/interface";
 
-import type { IHumanBodyRig } from "../body-rig/IHumanBodyRig";
-import { boundHumanBodyDrivers } from "../body-rig/boundHumanBodyDrivers";
 import { deriveHumanBodyRig } from "../body-rig/deriveHumanBodyRig";
-import { shareHumanBodySkinWeights } from "../body-rig/shareHumanBodySkinWeights";
 import type { IHumanBodyWeightBinding } from "../body-weights/IHumanBodyWeightBinding";
 import type { IHumanBodyWeightDenseRows } from "../body-weights/IHumanBodyWeightDenseRows";
 import { createHumanBodyWeightDenseRows } from "../body-weights/createHumanBodyWeightDenseRows";
 import { humanBodyTransferColumns } from "../body-weights/humanBodyTransferColumns";
+import { packHumanBodySkinWeights } from "../body-weights/packHumanBodySkinWeights";
 import { transferHumanBodyWeights } from "../body-weights/transferHumanBodyWeights";
 import { HUMAN_EYE_TURN } from "../eye-rig/HUMAN_EYE_TURN";
 import type { IHumanLidRig } from "../eye-rig/IHumanLidRig";
@@ -229,26 +225,18 @@ export function prepareHumanSkin(
     jaw.headTurn,
     jawFrame,
   );
-  const body: IHumanBodyRig | undefined = options.bodyRig
-    ? deriveHumanBodyRig({
-        bones: rig.skeleton.bones,
-        restBones,
-        jointAxes: rig.jointAxes,
-        restFrames: rig.restFrames,
-        positions: source.positions,
-        indices: source.indices,
-      })
+  const body: IAutoMovieHelperBone[] | undefined = options.bodyRig
+    ? deriveHumanBodyRig(restBones)
     : undefined;
   // The lids' helpers join once the skin shows where the lids meet.
   const helpers: IAutoMovieHelperBone[] = [
     ...(rig.skeleton.helpers ?? []),
     ...tongue.helpers,
-    ...(body?.helpers ?? []),
+    ...(body ?? []),
   ];
   lap("skeleton");
 
-  // Body helper rays above read only indexed triangles. All following
-  // fields address the vertices of the surviving surface.
+  // All following fields address the vertices of the surviving surface.
   const mesh: ReturnType<typeof copyHumanSkinSurface> = copyHumanSkinSurface(
     source,
     onRemap === undefined
@@ -279,11 +267,12 @@ export function prepareHumanSkin(
 
   const tWeightSetup: number =
     emitSubStage === undefined ? 0 : performance.now();
-  // The evaluator still assigns roll weights. Keep those slots last so
-  // their families can absorb them without moving the other bindings.
+  // The evaluator still assigns roll weights. Keep those slots last so the
+  // body transfer, which replaces them, can drop them without moving the
+  // other bindings.
   const palette: AutoMovieSkinJoint[] = [
     ...rig.skeleton.bones.map((bone: IAutoMovieBone): AutoMovieSkinJoint => bone.bone),
-    ...(body?.helpers ?? []).map(
+    ...(body ?? []).map(
       (helper: IAutoMovieHelperBone): AutoMovieSkinJoint => helper.bone,
     ),
   ];
@@ -510,21 +499,19 @@ export function prepareHumanSkin(
     stride = 8;
     const outBoneIndices: number[] = new Array<number>(vertexCount * stride);
     const outWeights: number[] = new Array<number>(vertexCount * stride);
-    shareHumanBodySkinWeights({
+    palette.length = sharedPalette;
+    packHumanBodySkinWeights({
       ...binding,
-      share: body.share,
-      prepareSlotShare: body.prepareSlotShare,
       slots: stride,
       outBoneIndices,
       outWeights,
     });
     boneIndices = outBoneIndices;
     weights = outWeights;
-    palette.length = sharedPalette;
     if (emitSubStage !== undefined) {
       emitSubStage({
         stage: "bodyWeights",
-        subStage: "shareHelpers",
+        subStage: "pack",
         milliseconds: performance.now() - tBodyWeights,
         counts: {
           vertices: vertexCount,
@@ -747,54 +734,9 @@ export function prepareHumanSkin(
       quantUsed,
     );
 
-  // Each body driver example keeps only as much of its helper articulation as
-  // leaves the bound rest skin unfolded, before any stage poses the drivers.
-  const tDrivers: number = emitSubStage === undefined ? 0 : performance.now();
-  const drivers: IAutoMovieHelperDriver[] | undefined =
-    body === undefined
-      ? undefined
-      : boundHumanBodyDrivers({
-          mesh: {
-            positions,
-            normals,
-            uvs: null,
-            indices,
-            skin: {
-              joints: palette,
-              rollHelpers: [],
-              boneIndices,
-              weights,
-              method,
-              ...(stride === 8 ? { influences: 8 as const } : {}),
-            },
-          },
-          restBones,
-          helpers: skeletonHelpers,
-          jointAxes: rig.jointAxes,
-          drivers: body.drivers,
-        });
-  if (emitSubStage !== undefined && body !== undefined && drivers !== undefined) {
-    let examples: number = 0;
-    let bounded: number = 0;
-    body.drivers.forEach((driver: IAutoMovieHelperDriver, i: number): void => {
-      examples += driver.poses.length;
-      driver.poses.forEach(
-        (example: IAutoMovieHelperDriverPose, k: number): void => {
-          if (drivers[i]!.poses[k] !== example) ++bounded;
-        },
-      );
-    });
-    emitSubStage({
-      stage: "physical",
-      subStage: "boundDrivers",
-      milliseconds: performance.now() - tDrivers,
-      counts: { drivers: drivers.length, examples, bounded },
-    });
-  }
   const skeleton: IAutoMovieSkeleton = {
     ...rig.skeleton,
     helpers: skeletonHelpers,
-    ...(drivers === undefined ? {} : { drivers }),
   };
 
   const physicalVertices: IAutoMovieMeshPhysicalVertices | undefined =
@@ -1422,7 +1364,6 @@ export function prepareHumanSkin(
       viewPreparedMesh(tongueMesh),
       restBones,
       skeleton.helpers,
-      rig.jointAxes,
     );
     prepareHumanTongueContacts(
       data,

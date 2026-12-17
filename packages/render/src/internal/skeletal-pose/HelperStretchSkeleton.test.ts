@@ -46,7 +46,7 @@ const RIG: IAutoMovieSkeleton = {
   ],
   helpers: [
     {
-      bone: "leftUpperArmBack",
+      bone: "leftUpperArmTwist2",
       parent: "leftUpperArm",
       rest: {
         ...REST,
@@ -60,7 +60,7 @@ const RIG: IAutoMovieSkeleton = {
       parent: "leftUpperArm",
       rest: REST,
       constraint: { flexion: null, abduction: null, twist: null },
-      twistSwing: { source: "leftUpperArm", twist: -0.5, swing: 0 },
+      segmentTwist: { parent: "hips", end: null, fraction: 0.5 },
     },
   ],
 };
@@ -69,7 +69,7 @@ const NEUTRAL: IAutoMoviePose = { skeleton: RIG.id, root: null, joints: [] };
 const SCALE: IAutoMoviePose = {
   ...NEUTRAL,
   helpers: [{
-    bone: "leftUpperArmBack",
+    bone: "leftUpperArmTwist2",
     flexion: null,
     abduction: null,
     twist: null,
@@ -91,7 +91,7 @@ function fixture(method: "linear" | "dual-quaternion"): IFixture {
     uvs: null,
     skin: {
       method,
-      joints: ["leftUpperArmTwist1", "leftUpperArmBack"],
+      joints: ["leftUpperArmTwist1", "leftUpperArmTwist2"],
       boneIndices: [1, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0],
       weights: [1, 0, 0, 0, 1, 0, 0, 0, 0.25, 0.75, 0, 0],
     },
@@ -118,7 +118,7 @@ function fixture(method: "linear" | "dual-quaternion"): IFixture {
   const drawn: PosedSkinnedMesh = instance.model.parts.get("skin") as PosedSkinnedMesh;
   const resolve: ReturnType<typeof AutoMovieCoreKinematics.prepareResolvePose> = AutoMovieCoreKinematics.prepareResolvePose(RIG);
   const skin: ReturnType<typeof AutoMovieCoreSkinning.prepareSkinMeshInto> = AutoMovieCoreSkinning.prepareSkinMeshInto(
-    mesh, resolve(NEUTRAL), RIG.helpers, AutoMovieCoreKinematics.skeletonJointAxes(RIG),
+    mesh, resolve(NEUTRAL), RIG.helpers,
   );
   const positions: Float64Array = new Float64Array(mesh.positions.length);
   return {

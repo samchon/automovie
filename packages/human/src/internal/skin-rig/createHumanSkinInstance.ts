@@ -99,8 +99,7 @@ export function createHumanSkinInstance(
     prepared.model.lookAt,
   );
   // The drivers read their sources' clinical angles through the same axes
-  // and rest frames the pose resolves with, and the twist-swing helpers split
-  // their sources' turns from rest about the same twist axes.
+  // and rest frames the pose resolves with.
   const follow: ReturnType<
     typeof AutoMovieCoreKinematics.prepareResolveHelperFollow
   > = AutoMovieCoreKinematics.prepareResolveHelperFollow(
@@ -212,7 +211,6 @@ export function createHumanSkinInstance(
             viewPreparedMesh(mesh),
             prepared.restBones,
             helpers,
-            prepared.jointAxes,
           );
     const partTargets: readonly IAutoMovieMeshMorphTarget[] =
       mesh.targets ?? [];
@@ -328,7 +326,6 @@ export function createHumanSkinInstance(
         viewPreparedMesh(prepared.bodyMesh),
         prepared.restBones,
         helpers,
-        prepared.jointAxes,
       );
       skinInto(cachedBones, positionBuffer, cachedMorphs, cachedPlaced.helpers);
     }

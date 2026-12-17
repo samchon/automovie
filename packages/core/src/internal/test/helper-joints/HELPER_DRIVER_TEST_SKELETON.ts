@@ -4,10 +4,12 @@ import type {
 } from "@automovie/interface";
 
 /**
- * A synthetic hip and left upper arm, every frame at identity rest rotation on
- * the default axes, the arm's twist axis Y along the arm, with three helpers:
- * a twist joint along the arm that unwinds half the arm's twist, a corrective
- * root on the hips that holds half the arm's swing, and a corrective joint on
+ * A synthetic hip and left arm, every bone at identity rest rotation on the
+ * default axes, the arm's twist axis Y along the arm, with three helpers:
+ * a twist joint a quarter down the upper arm, which spreads the arm's own
+ * twist against the hips, one three quarters down the forearm, which takes up
+ * the hand's and the forearm's own, both with their X axis along the arm, and
+ * a corrective joint on
  * the arm that a pose-space driver turns, slides and scales over the arm's
  * swing. The ranges and examples are test inputs.
  */
@@ -26,21 +28,33 @@ export const HELPER_DRIVER_TEST_SKELETON: IAutoMovieSkeleton = {
       rest: { translation: { x: 0.2, y: 0.4, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 }, scale: { x: 1, y: 1, z: 1 } },
       constraint: null,
     },
+    {
+      bone: "leftLowerArm",
+      parent: "leftUpperArm",
+      rest: { translation: { x: 0, y: 0.3, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 }, scale: { x: 1, y: 1, z: 1 } },
+      constraint: null,
+    },
+    {
+      bone: "leftHand",
+      parent: "leftLowerArm",
+      rest: { translation: { x: 0, y: 0.2, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 }, scale: { x: 1, y: 1, z: 1 } },
+      constraint: null,
+    },
   ],
   helpers: [
     {
-      bone: "leftUpperArmTwist",
+      bone: "leftUpperArmTwist1",
       parent: "leftUpperArm",
-      rest: { translation: { x: 0, y: 0.15, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 }, scale: { x: 1, y: 1, z: 1 } },
+      rest: { translation: { x: 0, y: 0.075, z: 0 }, rotation: { x: 0, y: 0, z: Math.SQRT1_2, w: Math.SQRT1_2 }, scale: { x: 1, y: 1, z: 1 } },
       constraint: { flexion: null, abduction: null, twist: null },
-      twistSwing: { source: "leftUpperArm", twist: -0.5, swing: 0 },
+      segmentTwist: { parent: "hips", end: "leftLowerArm", fraction: 0.25 },
     },
     {
-      bone: "rightUpperArmTwist",
-      parent: "hips",
-      rest: { translation: { x: 0.2, y: 0.4, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 }, scale: { x: 1, y: 1, z: 1 } },
+      bone: "leftLowerArmTwist4",
+      parent: "leftLowerArm",
+      rest: { translation: { x: 0, y: 0.15, z: 0 }, rotation: { x: 0, y: 0, z: Math.SQRT1_2, w: Math.SQRT1_2 }, scale: { x: 1, y: 1, z: 1 } },
       constraint: { flexion: null, abduction: null, twist: null },
-      twistSwing: { source: "leftUpperArm", twist: 0, swing: 0.5 },
+      segmentTwist: { parent: "leftUpperArm", end: "leftHand", fraction: 0.75, carriesEnd: true },
     },
     {
       bone: "leftLowerArmTwist",

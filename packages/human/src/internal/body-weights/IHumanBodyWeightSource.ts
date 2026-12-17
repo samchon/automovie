@@ -1,19 +1,20 @@
 import type {
   AutoMovieHumanoidBone,
+  AutoMovieSkinJoint,
   AutoMovieVector3Tuple,
 } from "@automovie/interface";
 
 /**
- * HM08's CC0 body surface in Human coordinates and sparse weight rows.
+ * A template body surface in Human coordinates and its sparse weight rows.
  *
- * Base64 fields store little-endian bytes. The converter records bone names
- * after folding MPFB2's extra segments into the corresponding Human bones.
+ * Base64 fields store little-endian bytes. The converter records joint names
+ * after folding the template's extra joints into the corresponding Human ones.
  */
 export interface IHumanBodyWeightSource {
-  /** Rig anchors, in metres. */
+  /** Rest places of the bones that register the template, in metres. */
   landmarks: Partial<Record<AutoMovieHumanoidBone, AutoMovieVector3Tuple>>;
-  /** Human joint names indexed by slots. */
-  palette: readonly AutoMovieHumanoidBone[];
+  /** Human bones and helpers indexed by slots. */
+  palette: readonly AutoMovieSkinJoint[];
   /** Float32 xyz triples in metres. */
   positions: string;
   /** Uint16 triangle indices. */

@@ -2,12 +2,12 @@ import type { AutoMovieSkinJoint } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
-import { shareHumanBodySkinWeights } from "../body-rig/shareHumanBodySkinWeights";
 import type { IHumanSkinSubStageProfile } from "../skin-rig/IHumanSkinSubStageProfile";
 import type { IHumanBodyWeightBinding } from "./IHumanBodyWeightBinding";
 import type { IHumanBodyWeightDenseRows } from "./IHumanBodyWeightDenseRows";
 import { createHumanBodyWeightDenseRows } from "./createHumanBodyWeightDenseRows";
 import { inpaintHumanBodyWeights } from "./inpaintHumanBodyWeights";
+import { packHumanBodySkinWeights } from "./packHumanBodySkinWeights";
 
 test("inpainting preserves a partial head mask while transferring body ratios", (): void => {
   // Both fixed rows have the same head:neck:chest ratio of 4:3:1.
@@ -89,9 +89,8 @@ test("head-only support keeps the original neck binding across welded copies", (
   assert.equal(rows.starts[0], -1);
   const outBoneIndices: number[] = [];
   const outWeights: number[] = [];
-  shareHumanBodySkinWeights({
+  packHumanBodySkinWeights({
     ...input,
-    share(): void {},
     slots: 8,
     outBoneIndices,
     outWeights,

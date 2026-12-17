@@ -1,6 +1,6 @@
 import type { AutoMovieSkinJoint } from "@automovie/interface";
 
-import { HUMAN_BODY_WEIGHTS_HM08 } from "./HUMAN_BODY_WEIGHTS_HM08";
+import { HUMAN_BODY_WEIGHTS_SOMA } from "./HUMAN_BODY_WEIGHTS_SOMA";
 
 /**
  * Select the palette columns replaced by the independent body transfer.
@@ -10,7 +10,7 @@ export function humanBodyTransferColumns(
   palette: readonly AutoMovieSkinJoint[],
 ): boolean[] {
   const body: Set<AutoMovieSkinJoint> = new Set<AutoMovieSkinJoint>(
-    HUMAN_BODY_WEIGHTS_HM08.palette,
+    HUMAN_BODY_WEIGHTS_SOMA.palette,
   );
   body.delete("head");
   for (const side of ["left", "right"] as const)

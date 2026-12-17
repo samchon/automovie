@@ -1,17 +1,13 @@
 import type {
-  AutoMovieHumanoidBone,
-  IAutoMovieJointAxes,
   IAutoMoviePose,
   IAutoMovieResolvedBone,
 } from "@automovie/interface";
 
 import type { IAutoMovieRenderModelInstance } from "../../scene/mesh/IAutoMovieRenderModelInstance";
 
-/** Bind one shared mesh projector to the axes of a pose reader. */
+/** Bind one shared mesh projector to a pose reader. */
 export interface IContactBinding {
-  (
-    axes: Partial<Record<AutoMovieHumanoidBone, IAutoMovieJointAxes>>,
-  ): (
+  (): (
     pose: IAutoMoviePose,
     resolved: readonly IAutoMovieResolvedBone[],
     onContact?: Parameters<IAutoMovieRenderModelInstance["applyPose"]>[1],

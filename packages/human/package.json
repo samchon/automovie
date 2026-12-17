@@ -76,7 +76,8 @@
     "!lib/internal/native-body/placement/IHumanAssemblyProvider.*",
     "!lib/internal/native-body/placement/prepareHumanAssemblyProvider.*",
     "package.json",
-    "LICENSE"
+    "LICENSE",
+    "NOTICE"
   ],
   "publishConfig": {
     "access": "public",

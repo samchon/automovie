@@ -8,7 +8,7 @@ import type { IHumanSkinSubStageProfile } from "../skin-rig/IHumanSkinSubStagePr
 import { packHumanSkinSlotWeights } from "../skin-rig/packHumanSkinSlotWeights";
 import { prepareHumanSkinSlotTables } from "../skin-rig/prepareHumanSkinSlotTables";
 import { swapSkinJointSide } from "../skin-rig/swapSkinJointSide";
-import { HUMAN_BODY_WEIGHTS_HM08 } from "./HUMAN_BODY_WEIGHTS_HM08";
+import { HUMAN_BODY_WEIGHTS_SOMA } from "./HUMAN_BODY_WEIGHTS_SOMA";
 import type { IHumanBodyWeightBinding } from "./IHumanBodyWeightBinding";
 import type { IHumanBodyWeightSlotScratch } from "./IHumanBodyWeightSlotScratch";
 import { appendHumanBodyWeightDenseRow } from "./appendHumanBodyWeightDenseRow";
@@ -17,7 +17,8 @@ import { inpaintHumanBodyWeights } from "./inpaintHumanBodyWeights";
 import { prepareHumanBodyWeightSlotQuery } from "./prepareHumanBodyWeightSlotQuery";
 
 /**
- * Transfer MPFB2's body weights at rest, before splitting helper families.
+ * Transfer NVIDIA SOMA-X's template body weights, twist helpers included, at
+ * rest.
  *
  * The independent face binding owns facial rows. At the neck, transfer
  * only the fraction outside the destination head mask. Evaluate the right
@@ -42,7 +43,7 @@ export function transferHumanBodyWeights(
     denseRowsCsr,
   }: IHumanBodyWeightBinding = input;
   const sourcePalette: readonly AutoMovieSkinJoint[] =
-    HUMAN_BODY_WEIGHTS_HM08.palette;
+    HUMAN_BODY_WEIGHTS_SOMA.palette;
   const sourceCount: number = sourcePalette.length;
   const paletteCount: number = palette.length;
   const sourceHeadSlot: number = sourcePalette.indexOf("head");
@@ -83,7 +84,7 @@ export function transferHumanBodyWeights(
       if (z > maxZ) maxZ = z;
     }
     return prepareHumanBodyWeightSlotQuery(
-      HUMAN_BODY_WEIGHTS_HM08,
+      HUMAN_BODY_WEIGHTS_SOMA,
       input.jointPositions,
       Math.hypot(maxX - minX, maxY - minY, maxZ - minZ),
       sourceHeadSlot,
@@ -264,5 +265,5 @@ export function transferHumanBodyWeights(
     });
   }
   inpaintHumanBodyWeights(input, missing, onSubStage);
-  // The consumer copies seam rows after it has split the helper families.
+  // The consumer copies seam rows as it packs them (`packHumanBodySkinWeights`).
 }

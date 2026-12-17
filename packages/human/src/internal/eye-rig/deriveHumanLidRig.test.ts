@@ -837,7 +837,6 @@ describe("deriveHumanLidRig", (): void => {
       },
       restBones,
       lids.helpers,
-      rig.jointAxes,
     )(resolve(pose), new Float64Array(positions.length), active, pose.helpers);
     for (const v of [6, 7]) {
       for (let a: number = 0; a < 3; ++a) {
@@ -899,7 +898,7 @@ describe("deriveHumanLidRig", (): void => {
         positions, indices, normals, targets, uvs: null,
         skin: { joints: palette, boneIndices, weights, method: "dual-quaternion" },
       },
-      restBones, lids.helpers, rig.jointAxes,
+      restBones, lids.helpers,
     )(resolve(pose), new Float64Array(9), active, pose.helpers);
     const a: number = p[3]! - p[0]!;
     const b: number = p[4]! - p[1]!;
@@ -1320,7 +1319,6 @@ describe("deriveHumanLidRig", (): void => {
         },
         restBones,
         lids.helpers,
-        rig.jointAxes,
       );
     const read: ReturnType<typeof AutoMovieCoreSkinning.prepareMorphTargetWeights> =
       AutoMovieCoreSkinning.prepareMorphTargetWeights(targets);

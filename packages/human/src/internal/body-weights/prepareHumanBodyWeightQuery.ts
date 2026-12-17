@@ -8,7 +8,7 @@ import type { IHumanBodyWeightSource } from "./IHumanBodyWeightSource";
 import { prepareHumanBodyWeightSlotQuery } from "./prepareHumanBodyWeightSlotQuery";
 
 /**
- * Register the CC0 body weight surface by homologous rest joints and query its
+ * Register the template body weight surface by homologous rest joints and query its
  * Wendland C2 donor rows into a `Map<AutoMovieSkinJoint, number>`.
  *
  * Delegates to `prepareHumanBodyWeightSlotQuery` so all callers share one

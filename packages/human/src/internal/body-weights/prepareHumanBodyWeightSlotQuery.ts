@@ -1,5 +1,6 @@
 import { AutoMovieCoreMath } from "@automovie/core";
 import type {
+  AutoMovieHumanoidBone,
   AutoMovieSkinJoint,
   AutoMovieVector3Tuple,
 } from "@automovie/interface";
@@ -15,7 +16,7 @@ import { decodeHumanBodyWeightSource } from "./decodeHumanBodyWeightSource";
 import { prepareHumanBodyWeightSampleKernel } from "./prepareHumanBodyWeightSampleKernel";
 
 /**
- * Register the CC0 body weight surface by homologous rest joints and query
+ * Register the template body weight surface by homologous rest joints and query
  * its Wendland C2 donor rows directly into a flat source-slot scratch buffer
  * without per-vertex `Map` allocations.
  *
@@ -39,7 +40,9 @@ export function prepareHumanBodyWeightSlotQuery(
   const from: AutoMovieVector3Tuple[] = [];
   const to: AutoMovieVector3Tuple[] = [];
   for (const bone of source.palette) {
-    const origin: AutoMovieVector3Tuple | undefined = source.landmarks[bone];
+    // Helpers have no landmark of their own.
+    const origin: AutoMovieVector3Tuple | undefined =
+      source.landmarks[bone as AutoMovieHumanoidBone];
     const image: AutoMovieVector3Tuple | undefined = target.get(bone);
     if (origin === undefined || image === undefined) continue;
     from.push(origin);

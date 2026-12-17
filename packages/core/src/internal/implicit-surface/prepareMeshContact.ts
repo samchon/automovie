@@ -2,7 +2,6 @@ import type {
   AutoMovieHumanoidBone,
   IAutoMovieHelperBone,
   IAutoMovieHelperPose,
-  IAutoMovieJointAxes,
   IAutoMovieMesh,
   IAutoMovieMeshContact,
   IAutoMovieMeshMorphTarget,
@@ -41,7 +40,6 @@ export function prepareMeshContact(
   mesh: IAutoMovieMesh,
   rest: readonly IAutoMovieResolvedBone[],
   helpers?: readonly IAutoMovieHelperBone[],
-  jointAxes?: Partial<Record<AutoMovieHumanoidBone, IAutoMovieJointAxes>>,
   options?: {
     /**
      * Shared mesh index reused across preparations over the same mesh; every
@@ -137,9 +135,7 @@ export function prepareMeshContact(
 
   // Like ozz-animation 744eb9d9 SkinningJob::Run, select the output
   // domain up front. A caller reading points needs no inverse transform.
-  function instantiatePositions(
-    axes: Partial<Record<AutoMovieHumanoidBone, IAutoMovieJointAxes>> | undefined = jointAxes,
-  ): AutoMovieCoreImplicitSkinning.IMeshPlacement {
+  function instantiatePositions(): AutoMovieCoreImplicitSkinning.IMeshPlacement {
     const projector: IImplicitProjector | undefined = prepared?.instantiate();
     const reconstruct: ReturnType<IPreparedSkinStrain["instantiate"]> | undefined =
       strain?.instantiate();
@@ -150,7 +146,7 @@ export function prepareMeshContact(
       extra?: IPostStrainMorph,
     ): ReturnType<ReturnType<typeof prepareSkinEvaluation>> => {
       if (placeCache === undefined)
-        placeCache = prepareSkinEvaluation(mesh, rest, helpers, axes);
+        placeCache = prepareSkinEvaluation(mesh, rest, helpers);
       return placeCache(posed, helperPoses, extra);
     };
     const residual: ReturnType<typeof prepareResidual> | undefined =
@@ -220,11 +216,7 @@ export function prepareMeshContact(
     }
   }
 
-  function instantiate(
-    axes:
-      | Partial<Record<AutoMovieHumanoidBone, IAutoMovieJointAxes>>
-      | undefined = jointAxes,
-  ): AutoMovieCoreImplicitSkinning.IProjectMeshContact {
+  function instantiate(): AutoMovieCoreImplicitSkinning.IProjectMeshContact {
     const projector: IImplicitProjector | undefined = prepared?.instantiate();
     const reconstruct: ReturnType<IPreparedSkinStrain["instantiate"]> | undefined =
       strain?.instantiate();
@@ -234,7 +226,7 @@ export function prepareMeshContact(
     let placeCache: ReturnType<typeof prepareSkinEvaluation> | undefined;
     function placeOf(): ReturnType<typeof prepareSkinEvaluation> {
       if (placeCache === undefined)
-        placeCache = prepareSkinEvaluation(mesh, rest, helpers, axes);
+        placeCache = prepareSkinEvaluation(mesh, rest, helpers);
       return placeCache;
     }
     pieces ??= strain === undefined && contact !== undefined
@@ -249,7 +241,7 @@ export function prepareMeshContact(
       (
         piece: IAutoMovieMesh | null,
       ): ReturnType<typeof prepareSkinMeshInto> | null =>
-        piece === null ? null : prepareSkinMeshInto(piece, rest, helpers, axes),
+        piece === null ? null : prepareSkinMeshInto(piece, rest, helpers),
     );
     if (reconstruct === undefined)
       size ??= membersByRegion.reduce(

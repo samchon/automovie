@@ -14,7 +14,7 @@ import { prepareHumanBodyWeightSampleKernel } from "./prepareHumanBodyWeightSamp
  * `prepareHumanBodyWeightSampleKernel` while preserving the concrete
  * `Map<AutoMovieSkinJoint, number>` row contract for direct callers.
  *
- * @param positions Registered HM08 xyz triples in metres.
+ * @param positions Registered template xyz triples in metres.
  * @param add Accumulate a fraction of one source row into the destination.
  * @param affinity Directional support of a donor for the destination normal.
  * @returns A synchronous reader that leaves the row empty without support.

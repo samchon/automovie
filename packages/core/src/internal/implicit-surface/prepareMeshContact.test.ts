@@ -683,7 +683,7 @@ describe("prepareMeshContact", () => {
       },
     });
     const prepared: AutoMovieCoreImplicitSkinning.IMeshContact =
-      prepareMeshContact(source, rest, undefined, undefined, { skipTargets: true });
+      prepareMeshContact(source, rest, undefined, { skipTargets: true });
     lengthReads = 0;
     const project: AutoMovieCoreImplicitSkinning.IProjectMeshContact =
       prepared.instantiate();

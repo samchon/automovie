@@ -5,7 +5,7 @@ import type {
 
 import type { IHumanBodyWeightDenseRows } from "./IHumanBodyWeightDenseRows";
 
-/** Rest mesh and four-influence buffers before splitting body families. */
+/** Rest mesh and four-influence buffers of a body weight transfer. */
 export interface IHumanBodyWeightBinding {
   /** Neutral xyz triples in body metres. */
   positions: ArrayLike<number>;
@@ -27,7 +27,7 @@ export interface IHumanBodyWeightBinding {
   weights: number[];
   /**
    * Optional dense per-vertex joint weights populated by transfer and
-   * inpainting so helper sharing performs a single final slot projection.
+   * inpainting so packing performs a single final slot projection.
    */
   denseRows?: Map<number, Map<AutoMovieSkinJoint, number>>;
   /**

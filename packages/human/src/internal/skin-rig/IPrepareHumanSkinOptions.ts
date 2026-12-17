@@ -31,8 +31,8 @@ export interface IPrepareHumanSkinOptions {
   correctives?: boolean;
 
   /**
-   * Transfer MPFB2 body weights from HM08 and distribute them across 8-slot
-   * linear-blended driven helpers in place of roll joints and bump shapes.
+   * Transfer SOMA-X's template weights onto its twist helpers, 8 linearly
+   * blended slots per vertex, in place of roll joints and bump shapes.
    * The skin must enclose the joints and supply trusted matches for inpainting.
    * Default false.
    */

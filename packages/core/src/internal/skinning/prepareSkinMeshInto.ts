@@ -1,8 +1,6 @@
 import type {
-  AutoMovieHumanoidBone,
   IAutoMovieHelperBone,
   IAutoMovieHelperPose,
-  IAutoMovieJointAxes,
   IAutoMovieMesh,
   IAutoMovieResolvedBone,
 } from "@automovie/interface";
@@ -28,14 +26,11 @@ import { prepareSkinEvaluation } from "./prepareSkinEvaluation";
  * @param mesh The skinned mesh.
  * @param rest The skeleton's rest bones.
  * @param helpers The skeleton's helpers, parents before children.
- * @param jointAxes Clinical axes of the helpers' twist-swing sources, as
- *   `AutoMovieCoreKinematics.skeletonJointAxes` merges them.
  */
 export function prepareSkinMeshInto(
   mesh: IAutoMovieMesh,
   rest: readonly IAutoMovieResolvedBone[],
   helpers?: readonly IAutoMovieHelperBone[],
-  jointAxes?: Partial<Record<AutoMovieHumanoidBone, IAutoMovieJointAxes>>,
 ): (
   posed: readonly IAutoMovieResolvedBone[],
   out: Float64Array,
@@ -46,7 +41,7 @@ export function prepareSkinMeshInto(
   if (mesh.skin === null)
     throw new Error("skinAutoMovieMesh needs a mesh with a skin");
   const place: ReturnType<typeof prepareSkinEvaluation> =
-    prepareSkinEvaluation(mesh, rest, helpers, jointAxes);
+    prepareSkinEvaluation(mesh, rest, helpers);
   const size: number = mesh.positions.length;
   return (
     posed: readonly IAutoMovieResolvedBone[],

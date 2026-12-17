@@ -40,7 +40,6 @@ export function restoreHumanSkin(
         viewPreparedMesh(mesh),
         data.restBones,
         data.skeleton.helpers,
-        data.jointAxes,
       );
       return shared.instantiatePositions();
     };

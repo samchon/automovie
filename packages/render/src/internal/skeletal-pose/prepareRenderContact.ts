@@ -7,7 +7,6 @@ import type {
   AutoMovieHumanoidBone,
   IAutoMovieHelperPose,
   IAutoMovieImplicitRegion,
-  IAutoMovieJointAxes,
   IAutoMovieMesh,
   IAutoMovieMeshContact,
   IAutoMovieMeshMorphTarget,
@@ -278,7 +277,6 @@ export function prepareRenderContact(
         contactSource,
         rest,
         skeleton.helpers,
-        undefined,
         index === undefined ? undefined : { index },
       );
     }
@@ -414,9 +412,7 @@ export function prepareRenderContact(
       dirty.clear();
     }
 
-    function instantiate(
-      axes: Partial<Record<AutoMovieHumanoidBone, IAutoMovieJointAxes>>,
-    ): ReturnType<IContactBinding> {
+    function instantiate(): ReturnType<IContactBinding> {
       let activeProject:
         | AutoMovieCoreImplicitSkinning.IProjectMeshContact
         | undefined = undefined;
@@ -561,15 +557,14 @@ export function prepareRenderContact(
               updatedContactSource,
               currentRest,
               currentSkeleton.helpers,
-              undefined,
               indexForProjector === undefined
                 ? undefined
                 : { index: indexForProjector },
             );
-          activeProject = nextFactory.instantiate(axes);
+          activeProject = nextFactory.instantiate();
           dirtyProjector = false;
         } else if (activeProject === undefined) {
-          activeProject = ensureTemplateFactory().instantiate(axes);
+          activeProject = ensureTemplateFactory().instantiate();
         }
 
         // Strain acts on the driven skin. Contact and normal reconstruction

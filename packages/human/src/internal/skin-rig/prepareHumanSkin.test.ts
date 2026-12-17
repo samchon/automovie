@@ -890,17 +890,13 @@ describe("prepareHumanSkin universal anatomical invariants", (): void => {
       instance.dispose();
     });
 
-  test.each([false, true])("the driven body uses 8-slot linear helpers and preserves its joint palette with contact %s", (contact: boolean): void => {
+  test.each([false, true])("the body rig uses 8-slot linear twist helpers and preserves its joint palette with contact %s", (contact: boolean): void => {
     const frames: Map<string, IAutoMovieHumanSegmentFrame> = createHumanSkinTubeFrames();
     const options: AutoMovieHumanPreparedSkin.IPrepareOptions = {
       ...createHumanSkinTubeFace(),
       bodyRig: true,
       contact,
     };
-    assert.throws(
-      () => AutoMovieHumanPreparedSkin.prepare(createHumanSkinTubeMesh(), frames, options),
-      /upperArm station lies outside the skin/u,
-    );
     // Enclose the skeleton with a lateral face just beyond each hand.
     // Project the middle finger onto it so the transfer has a nearby source
     // with an outward normal. The remote corners still require inpainting.
@@ -937,7 +933,11 @@ describe("prepareHumanSkin universal anatomical invariants", (): void => {
     assert.equal(skin.influences, 8);
     assert.equal(skin.strain, undefined);
     if (!contact) assert.equal(prepared.bodyMesh.contact, undefined);
-    assert.ok((prepared.skeleton.drivers?.length ?? 0) > 0);
+    assert.equal(prepared.skeleton.drivers, undefined);
+    assert.equal(
+      prepared.skeleton.helpers!.filter(({ segmentTwist }): boolean => !!segmentTwist).length,
+      32,
+    );
     const identity: string = AutoMovieHumanPreparedSkin.identity(mesh, frames, options);
     const maximumBytes: number = 64 * 1024 ** 2;
     const bytes: Uint8Array = AutoMovieHumanPreparedSkin.encode(prepared, identity, maximumBytes);
@@ -946,7 +946,7 @@ describe("prepareHumanSkin universal anatomical invariants", (): void => {
       identity,
       maximumBytes,
     );
-    assert.deepEqual(restored.skeleton.drivers, prepared.skeleton.drivers);
+    assert.deepEqual(restored.skeleton.helpers, prepared.skeleton.helpers);
     assert.equal(restored.bodyMesh.skin?.method, "linear");
     assert.equal(restored.bodyMesh.skin?.influences, 8);
     assert.equal(restored.bodyMesh.skin?.strain, undefined);

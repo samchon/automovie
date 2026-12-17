@@ -31,12 +31,12 @@ for (const method of ["linear", "dual-quaternion"] as const)
       }];
       if (scaled) {
         model.skeleton!.helpers = [{
-          bone: "leftLatissimus",
+          bone: "leftUpperArmTwist1",
           parent: "spine",
           rest: model.skeleton!.bones[0]!.rest,
           constraint: { flexion: null, abduction: null, twist: null },
         }];
-        source.skin!.joints[1] = "leftLatissimus";
+        source.skin!.joints[1] = "leftUpperArmTwist1";
       }
       const prepared: IAutoMovieRenderPreparedModel = prepareSceneModel(model);
       const instance: IAutoMovieRenderModelInstance = prepared.instantiate();
@@ -54,7 +54,7 @@ for (const method of ["linear", "dual-quaternion"] as const)
         instance.applyPose({
           ...neutral,
           helpers: scaled ? [{
-            bone: "leftLatissimus",
+            bone: "leftUpperArmTwist1",
             flexion: null,
             abduction: null,
             twist: null,

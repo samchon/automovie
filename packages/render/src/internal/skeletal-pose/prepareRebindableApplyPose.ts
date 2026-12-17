@@ -107,18 +107,14 @@ export function prepareRebindableApplyPose(
       },
     ];
   });
-  // The drivers read and the twist helpers compose their sources' clinical
-  // angles through the same axes and rest frames as the engine's skin.
+  // The drivers read their sources' clinical angles through the same axes and
+  // rest frames as the engine's skin.
   let follow: (pose: IAutoMoviePose) => IAutoMoviePose =
     AutoMovieCoreKinematics.prepareResolveHelperFollow(
       skeleton,
       jointAxes,
       activeRestFrames,
     );
-  // `skeletonJointAxes` reads `bone.axes` only, never `bone.rest`, so `axes`
-  // and every bound contact projector stay invariant across rest-shape updates.
-  const axes: Partial<Record<AutoMovieHumanoidBone, IAutoMovieJointAxes>> =
-    AutoMovieCoreKinematics.skeletonJointAxes(skeleton, jointAxes);
   const helpers: readonly IAutoMovieHelperBone[] = skeleton.helpers ?? [];
   let helperLocals: (
     pose: Pick<IAutoMoviePose, "helpers">,
@@ -131,7 +127,6 @@ export function prepareRebindableApplyPose(
     helpers.length === 0
       ? undefined
       : resolve({ skeleton: skeleton.id, root: null, joints: [] }),
-    axes,
   );
   const helperObjects: readonly {
     frame: THREE.Object3D | undefined;
@@ -162,7 +157,7 @@ export function prepareRebindableApplyPose(
     else if (isSkinnedMesh(object)) foreignSkinnedMeshes.push(object);
     const bind: IContactBinding | null | undefined = object[CONTACT_BINDING];
     if (bind !== undefined) {
-      if (bind !== null) contacts.push(bind(axes));
+      if (bind !== null) contacts.push(bind());
       return;
     }
     const drivers:
@@ -301,7 +296,6 @@ export function prepareRebindableApplyPose(
       helperLocals = AutoMovieCoreSkinning.prepareHelperLocals(
         helpers,
         resolve({ skeleton: patched.id, root: null, joints: [] }),
-        axes,
       );
   }
 

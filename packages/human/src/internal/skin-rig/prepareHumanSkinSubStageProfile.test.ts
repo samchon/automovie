@@ -303,7 +303,7 @@ describe("human skin opt-in sub-stage profiling", (): void => {
       "bodyTransfer.kdTreeBuild",
       "bodyTransfer.vertexQuery",
       "bodyTransfer.inpaint",
-      "bodyWeights.shareHelpers",
+      "bodyWeights.pack",
     ]) {
       assert.ok(byKey.has(key), `missing sub-stage ${key}`);
     }
@@ -329,7 +329,7 @@ describe("human skin opt-in sub-stage profiling", (): void => {
       queryCounts.eligibleVertices,
     );
     assert.equal(inpaintCounts.missingVertices, queryCounts.missingVertices);
-    assert.equal(byKey.get("bodyWeights.shareHelpers")!.counts?.stride, 8);
+    assert.equal(byKey.get("bodyWeights.pack")!.counts?.stride, 8);
   });
 
   test("counts harmonic patches, unknowns, edges, solves and CG iterations on an analytic Dirichlet square", (): void => {

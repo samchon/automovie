@@ -94,7 +94,6 @@ export function prepareHumanTongueContacts(
           viewPreparedMesh(mesh),
           restBones,
           skeleton.helpers,
-          jointAxes,
         );
     const output: Float64Array = new Float64Array(meshPositions.length);
     const targets: readonly IAutoMovieMeshMorphTarget[] = mesh.targets ?? [];

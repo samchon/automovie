@@ -67,26 +67,25 @@ describe("readHumanSelfContactRegions", () => {
     assert.deepEqual(Array.from(vertexRegions), [0, 1, 1, 2, 3, 3, 4]);
   });
 
-  it("sums all slots per contact region under 8-influence skinning and follows twistSwing.source", (): void => {
+  it("sums all slots per contact region under 8-influence skinning", (): void => {
     const { regions, vertexRegions } = readHumanSelfContactRegions({
       skin: {
         joints: [
           "hips",
           "leftUpperLeg",
-          "leftUpperLegFront",
-          "leftUpperLegOuter",
-          "leftUpperLegBack",
-          "leftUpperLegInner",
+          "leftUpperLegTwist1",
+          "leftUpperLegTwist2",
+          "leftUpperLegTwist3",
+          "leftUpperLegTwist4",
           "leftShoulder",
-          "leftUpperArmCorrectiveRoot",
+          "leftUpperArmTwist1",
           "leftUpperArm",
         ],
         influences: 8,
         // Vertex 0: single largest slot is hips (0.34), but five leftUpperLeg
         // slots sum to 0.66 -> belongs to leftUpperLeg, not hips.
-        // Vertex 1: 0.72 on leftUpperArmCorrectiveRoot (parented to
-        // leftShoulder, twistSwing.source = leftUpperArm) -> belongs to
-        // leftUpperArm, not leftShoulder.
+        // Vertex 1: 0.72 on leftUpperArmTwist1, which rides leftUpperArm ->
+        // belongs to leftUpperArm, not leftShoulder.
         boneIndices: [
           0, 1, 2, 3, 4, 5, 0, 0,
           7, 6, 0, 0, 0, 0, 0, 0,
@@ -97,15 +96,11 @@ describe("readHumanSelfContactRegions", () => {
         ],
       },
       helpers: [
-        { bone: "leftUpperLegFront", parent: "leftUpperLeg" },
-        { bone: "leftUpperLegOuter", parent: "leftUpperLeg" },
-        { bone: "leftUpperLegBack", parent: "leftUpperLeg" },
-        { bone: "leftUpperLegInner", parent: "leftUpperLeg" },
-        {
-          bone: "leftUpperArmCorrectiveRoot",
-          parent: "leftShoulder",
-          twistSwing: { source: "leftUpperArm", twist: 0, swing: 0.5 },
-        },
+        { bone: "leftUpperLegTwist1", parent: "leftUpperLeg" },
+        { bone: "leftUpperLegTwist2", parent: "leftUpperLeg" },
+        { bone: "leftUpperLegTwist3", parent: "leftUpperLeg" },
+        { bone: "leftUpperLegTwist4", parent: "leftUpperLeg" },
+        { bone: "leftUpperArmTwist1", parent: "leftUpperArm" },
       ],
       owners: ["body"],
       coordinates: [0, 0, 0, 0, 1, 0],

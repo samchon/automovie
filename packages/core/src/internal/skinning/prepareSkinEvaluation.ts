@@ -1,8 +1,6 @@
 import type {
-  AutoMovieHumanoidBone,
   IAutoMovieHelperBone,
   IAutoMovieHelperPose,
-  IAutoMovieJointAxes,
   IAutoMovieMesh,
   IAutoMovieMeshSkin,
   IAutoMovieQuaternion,
@@ -29,7 +27,6 @@ export function prepareSkinEvaluation(
   mesh: IAutoMovieMesh,
   rest: readonly IAutoMovieResolvedBone[],
   helpers?: readonly IAutoMovieHelperBone[],
-  jointAxes?: Partial<Record<AutoMovieHumanoidBone, IAutoMovieJointAxes>>,
 ): (
   posed: readonly IAutoMovieResolvedBone[],
   helperPoses?: readonly IAutoMovieHelperPose[],
@@ -47,7 +44,7 @@ export function prepareSkinEvaluation(
   const transforms: ReturnType<typeof prepareJointTransforms> =
     prepareJointTransforms(skin.joints, rest, skin.rollHelpers, helpers);
   const locals: ReturnType<typeof prepareHelperLocals> =
-    prepareHelperLocals(helpers ?? [], rest, jointAxes);
+    prepareHelperLocals(helpers ?? [], rest);
   const helperPose: Parameters<typeof locals>[0] = {};
   const count: number = mesh.positions.length / 3;
   const stride: number = skin.influences ?? 4;

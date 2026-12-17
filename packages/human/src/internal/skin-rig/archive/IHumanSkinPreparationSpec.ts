@@ -65,7 +65,7 @@ export interface IHumanSkinPreparationSpec {
   /** Bake and resolve skin contact. */
   contact?: boolean;
 
-  /** Transfer the MPFB2 body weights onto the driven-helper body rig. */
+  /** Transfer SOMA-X's body weights onto its twist helpers. */
   bodyRig?: boolean;
 
   /**

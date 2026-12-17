@@ -10,7 +10,7 @@ import type { IHumanTongueLiningQuery } from "../skin-rig/IHumanTongueLiningQuer
 import { prepareHumanTongueLiningQuery } from "../skin-rig/prepareHumanTongueLiningQuery";
 import type { IHumanThinPlateSpline } from "../thin-plate-spline/IHumanThinPlateSpline";
 import { prepareHumanThinPlateSpline } from "../thin-plate-spline/prepareHumanThinPlateSpline";
-import { HUMAN_BODY_WEIGHTS_HM08 } from "./HUMAN_BODY_WEIGHTS_HM08";
+import { HUMAN_BODY_WEIGHTS_SOMA } from "./HUMAN_BODY_WEIGHTS_SOMA";
 import type { IHumanBodyWeightSlotScratch } from "./IHumanBodyWeightSlotScratch";
 import type { IHumanBodyWeightSource } from "./IHumanBodyWeightSource";
 import { decodeHumanBodyWeightSource } from "./decodeHumanBodyWeightSource";
@@ -221,12 +221,10 @@ test("the donor signed mesh cached on rest topology answers as a fresh build on 
   // positions. A fresh build on the warped positions is the reference:
   // nearest distances and pseudonormals decide trust, so they must agree
   // exactly under a non-affine registration.
-  const source: IHumanBodyWeightSource = HUMAN_BODY_WEIGHTS_HM08;
+  const source: IHumanBodyWeightSource = HUMAN_BODY_WEIGHTS_SOMA;
   const from: AutoMovieVector3Tuple[] = [];
   const to: AutoMovieVector3Tuple[] = [];
-  for (const bone of source.palette) {
-    const at: AutoMovieVector3Tuple | undefined = source.landmarks[bone];
-    if (at === undefined) continue;
+  for (const at of Object.values(source.landmarks)) {
     from.push(at);
     to.push([
       at[0] + 0.02 * Math.sin(7 * at[1]),

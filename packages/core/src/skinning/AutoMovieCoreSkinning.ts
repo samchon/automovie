@@ -1,8 +1,6 @@
 import {
-  type AutoMovieHumanoidBone,
   type IAutoMovieHelperBone,
   type IAutoMovieHelperPose,
-  type IAutoMovieJointAxes,
   type IAutoMovieMesh,
   type IAutoMovieMeshMorphTarget,
   type IAutoMoviePose,
@@ -40,20 +38,17 @@ export namespace AutoMovieCoreSkinning {
    *
    * A helper's scale scales the skin it carries before blending, Kavan et al.
    * 2008's split of a joint's non-rigid part from its blended rigid part.
-   * `jointAxes` are the twist-swing sources' clinical axes, as
-   * `AutoMovieCoreKinematics.skeletonJointAxes` merges them.
    */
   export function prepareSkinMesh(
     mesh: IAutoMovieMesh,
     rest: readonly IAutoMovieResolvedBone[],
     helpers?: readonly IAutoMovieHelperBone[],
-    jointAxes?: Partial<Record<AutoMovieHumanoidBone, IAutoMovieJointAxes>>,
   ): (
     posed: readonly IAutoMovieResolvedBone[],
     morphWeights?: readonly (number | undefined)[],
     helperPoses?: readonly IAutoMovieHelperPose[],
   ) => number[] {
-    return prepareSkinMeshOwner(mesh, rest, helpers, jointAxes);
+    return prepareSkinMeshOwner(mesh, rest, helpers);
   }
 
   /**
@@ -63,21 +58,18 @@ export namespace AutoMovieCoreSkinning {
    *
    * A helper's scale scales the skin it carries before blending, Kavan et al.
    * 2008's split of a joint's non-rigid part from its blended rigid part.
-   * `jointAxes` are the twist-swing sources' clinical axes, as
-   * `AutoMovieCoreKinematics.skeletonJointAxes` merges them.
    */
   export function prepareSkinMeshInto(
     mesh: IAutoMovieMesh,
     rest: readonly IAutoMovieResolvedBone[],
     helpers?: readonly IAutoMovieHelperBone[],
-    jointAxes?: Partial<Record<AutoMovieHumanoidBone, IAutoMovieJointAxes>>,
   ): (
     posed: readonly IAutoMovieResolvedBone[],
     out: Float64Array,
     morphWeights?: readonly (number | undefined)[],
     helperPoses?: readonly IAutoMovieHelperPose[],
   ) => Float64Array {
-    return prepareSkinMeshIntoOwner(mesh, rest, helpers, jointAxes);
+    return prepareSkinMeshIntoOwner(mesh, rest, helpers);
   }
 
   /**
@@ -94,42 +86,37 @@ export namespace AutoMovieCoreSkinning {
     mesh: IAutoMovieMesh,
     rest: readonly IAutoMovieResolvedBone[],
     helpers?: readonly IAutoMovieHelperBone[],
-    jointAxes?: Partial<Record<AutoMovieHumanoidBone, IAutoMovieJointAxes>>,
   ): (
     posed: readonly IAutoMovieResolvedBone[],
     vertices: ArrayLike<number>,
     out: Float64Array,
     helperPoses?: readonly IAutoMovieHelperPose[],
   ) => Float64Array {
-    return prepareSkinJacobiansOwner(mesh, rest, helpers, jointAxes);
+    return prepareSkinJacobiansOwner(mesh, rest, helpers);
   }
 
   /**
    * Prepare the posed local frames of a skeleton's helpers: each helper's rest
    * rotation times its clinical angles on its axes, its rest translation plus
    * its slide, relative to its parent, and the scale of the skin it carries. A
-   * helper with `twistSwing` turns by its shares of its source's swing and
-   * twist about the source's twist axis instead, in the source's rest axes,
-   * read from the posed bones. A helper the pose does not list rests, and a
-   * twist-swing helper rests without posed bones.
+   * helper with `segmentTwist` turns about its rest X axis by its share of its
+   * limb segment's twist instead, read from the posed bones. A helper the pose
+   * does not list rests, and a segment-twist helper rests without posed bones.
    *
    * @param helpers The skeleton's helpers, parents before children.
    * @param rest The skeleton's rest bones; needed when a helper has
-   *   `twistSwing`.
-   * @param jointAxes The twist-swing sources' clinical axes, as
-   *   `AutoMovieCoreKinematics.skeletonJointAxes` merges them.
+   *   `segmentTwist`.
    * @returns The reader of a pose and its resolved bones, one local frame per
    *   helper in `helpers` order, in records reused across calls.
    */
   export function prepareHelperLocals(
     helpers: readonly IAutoMovieHelperBone[],
     rest?: readonly IAutoMovieResolvedBone[],
-    jointAxes?: Partial<Record<AutoMovieHumanoidBone, IAutoMovieJointAxes>>,
   ): (
     pose: Pick<IAutoMoviePose, "helpers">,
     posed?: readonly IAutoMovieResolvedBone[],
   ) => readonly Pick<IAutoMovieTransform, "translation" | "rotation" | "scale">[] {
-    return prepareHelperLocalsOwner(helpers, rest, jointAxes);
+    return prepareHelperLocalsOwner(helpers, rest);
   }
 
   /**
