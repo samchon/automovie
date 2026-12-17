@@ -339,6 +339,8 @@ export function prepareHumanContext(
     );
   const rawTiming: ReturnType<typeof humanPerformanceJointReader> =
     humanPerformanceJointReader(self, intent.subject, origin, (partner, start, measure) => {
+      if (partner.subject === intent.subject)
+        return { success: true, value: context };
       const person: IAutoMovieMotionHumanSegment.IPerson =
         readHumanPerformancePerson(self, partner.subject);
       const next: IAutoMovieIntent | undefined = person.intended[person.segments.length];
@@ -370,7 +372,7 @@ export function prepareHumanContext(
         over,
         meetings: props.meetings,
       });
-      return measure.needs(partner, pending.context);
+      return { success: true, value: pending.context };
     });
   const rawAction: ReturnType<typeof HumanPerformancePlaceAction> =
     HumanPerformancePlaceAction(self, named);

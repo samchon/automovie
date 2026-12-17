@@ -3,18 +3,23 @@ import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanPerformanceState,
   IAutoMovieMotionJointTiming,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import { cast as humanPerformanceMeetingCast } from "../../human-performance-reading/human-performance-meeting/cast";
 import { place as humanPerformanceMeetingPlace } from "../../human-performance-reading/human-performance-meeting/place";
 import { plays as humanPerformanceMeetingPlays } from "../../human-performance-reading/human-performance-meeting/plays";
 import { prepareSetsOut as humanPerformanceMeetingPrepareSetsOut } from "../../human-performance-reading/human-performance-meeting/prepareSetsOut";
-import { fitJointTiming } from "./fitJointTiming";
+import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
 import type { IHumanPerformanceState } from "../../performance-state/IHumanPerformanceState";
 import type { IAgreeMotionJointTimingRole } from "../IAgreeMotionJointTimingRole";
 import { agreeMotionJointTiming } from "../agreeMotionJointTiming";
 import type { IJointTimingRecord } from "./IJointTimingRecord";
 import type { IPartner } from "./IPartner";
+import { fitJointTiming } from "./fitJointTiming";
+
+type Measure = IAutoMovieMotionHumanActionContext.IJointMeasure |
+  IAutoMovieMotionHumanActionContext.IJointGroup;
 
 /*
  * The action context's timing reader (`IAutoMovieMotionHumanActionContext.timing`):
@@ -48,15 +53,15 @@ export function reader(
   pending: (
     partner: IPartner,
     start: number,
-    measure: IAutoMovieMotionHumanActionContext.IJointMeasure,
-  ) => ReturnType<IAutoMovieMotionHumanActionContext.IJointMeasure["needs"]>,
+    measure: Measure,
+  ) => IAutoMovieResult<IAutoMovieMotionHumanActionContext, IAutoMovieMotionError, null>,
 ): NonNullable<IAutoMovieMotionHumanActionContext["timing"]> {
   return (
     act: string,
-    _role: string,
+    roleName: string,
     partner: IPartner | readonly IPartner[],
     needs: readonly IAutoMovieMotionJointTiming.INeed[],
-    measure?: IAutoMovieMotionHumanActionContext.IJointMeasure,
+    measure?: Measure,
   ): ReturnType<typeof agreeMotionJointTiming> => {
     const others: readonly IPartner[] =
       "subject" in partner ? [partner] : partner;
@@ -126,26 +131,69 @@ export function reader(
     const all = [...(latest()?.roles ?? stated)];
     const warnings: IAutoMovieMotionError[] = [...(placed.warnings ?? [])];
     const roles: IAgreeMotionJointTimingRole[] = [];
+    const entries: IAutoMovieMotionHumanActionContext.IJointEntry[] = [];
     for (const [index, role] of all.entries()) {
       const of: string = role.subject;
       let demand = role.needs;
-      if (demand === undefined) {
-        const at: number = humanPerformanceMeetingPrepareSetsOut(self, of)(start);
+      if (demand === undefined || (measure !== undefined && "group" in measure)) {
+        const at: number = demand?.start ?? humanPerformanceMeetingPrepareSetsOut(self, of)(start);
         if (measure === undefined) demand = { start: at, needs: [] };
         else {
-          const other: IPartner = others.find((p: IPartner): boolean => p.subject === of)!;
-          const measured: ReturnType<typeof pending> = pending(other, at, measure);
-          warnings.push(...(measured.warnings ?? []));
-          if (!measured.success) return { ...measured, warnings };
-          demand = { start: at, needs: [...measured.value] };
-          all[index] = { subject: of, needs: demand };
+          const other: IPartner = of === subject
+            ? { role: roleName, subject }
+            : others.find((p: IPartner): boolean => p.subject === of)!;
+          const entry: ReturnType<typeof pending> = pending(other, at, measure);
+          warnings.push(...(entry.warnings ?? []));
+          if (!entry.success) return { ...entry, warnings };
+          if ("group" in measure) {
+            entries.push({ partner: other, context: entry.value });
+            demand = { start: at, needs: [] };
+          } else {
+            const measured = measure.needs(other, entry.value);
+            warnings.push(...(measured.warnings ?? []));
+            if (!measured.success) return { ...measured, warnings };
+            demand = { start: at, needs: [...measured.value] };
+            all[index] = { subject: of, needs: demand };
+          }
         }
       }
       roles.push({ subject: of, ...demand });
     }
+    if (measure !== undefined && "group" in measure) {
+      const measured = measure.group(entries);
+      warnings.push(...(measured.warnings ?? []));
+      if (!measured.success) return { ...measured, warnings };
+      const bySubject = new Map(measured.value.map((item) => [item.subject, item.needs]));
+      for (const [index, role] of roles.entries()) {
+        const required = bySubject.get(role.subject);
+        if (required === undefined || measured.value.length !== roles.length) {
+          const failure = refuseHumanMotion({
+            performer: subject, act, kind: "participant", axis: "roles",
+            value: measured.value.map((item) => item.subject),
+            reason: `${act} must measure each role in the shared cast exactly once`,
+            fix: "return one timing demand for each participant",
+          }, start);
+          return { ...failure, warnings };
+        }
+        const demand = { start: role.start, needs: [...required] };
+        all[index] = { subject: role.subject, needs: demand };
+        roles[index] = { subject: role.subject, ...demand };
+      }
+    }
     const record: ReturnType<typeof agreeMotionJointTiming> = agreeMotionJointTiming(roles);
-    if (record.success)
+    if (record.success) {
+      // A group can measure a shared path, but cannot silently drop a
+      // constraint already stated by a role before the placement recursion.
+      if (measure !== undefined && "group" in measure)
+        for (const role of stated) {
+          if (role.needs === undefined) continue;
+          const check = fitJointTiming(
+            record.value, role.subject, act, role.needs.start, role.needs.needs,
+          );
+          if (!check.success) return { ...check, warnings };
+        }
       self.timings.push({ act, roles: all, agreed: record.value, by: subject });
+    }
     return warnings.length === 0 ? record : { ...record, warnings: [...warnings, ...(record.warnings ?? [])] };
   };
 }

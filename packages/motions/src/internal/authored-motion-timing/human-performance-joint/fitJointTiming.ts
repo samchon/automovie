@@ -2,6 +2,7 @@ import type { IAutoMovieMotionJointTiming } from "@automovie/interface";
 
 import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
 import type { agreeMotionJointTiming } from "../agreeMotionJointTiming";
+import { MOTION_TIME_RESOLUTION } from "../MOTION_TIME_RESOLUTION";
 
 /** Check each role against the remaining phase time on placement and settlement. */
 export function fitJointTiming(
@@ -11,21 +12,38 @@ export function fitJointTiming(
   start: number,
   needs: readonly IAutoMovieMotionJointTiming.INeed[],
 ): ReturnType<typeof agreeMotionJointTiming> {
+  let last = -1;
+  let unordered = false;
   for (const need of needs) {
-    const phase = record.phases.find((item) => item.name === need.name);
-    if (phase === undefined || !Number.isFinite(need.least) || need.least < 0)
+    const index = record.phases.findIndex((item) => item.name === need.name);
+    const phase = record.phases[index];
+    if (phase === undefined)
       return refuseHumanMotion({
         performer: subject,
         act,
         kind: "parameter",
         axis: "needs",
         value: need.name,
+        feasible: { kind: "alternatives", values: record.phases.map((item) => item.name) },
+        reason: `${subject} asks for phase "${need.name}" outside the agreed phases of ${act}`,
+        fix: "declare that phase before agreement or use an agreed phase name",
+      }, start);
+    if (!Number.isFinite(need.least) || need.least < 0)
+      return refuseHumanMotion({
+        performer: subject,
+        act,
+        kind: "parameter",
+        axis: "needs",
+        value: need.least,
+        feasible: { kind: "range", minimum: 0, maximum: null, unit: "s" },
         reason: `${subject} must state a finite nonnegative duration for an agreed phase of ${act}`,
-        fix: "use the agreed phase names and supply their durations in seconds",
+        fix: "supply each duration in seconds",
       }, start);
     const from: number = Math.max(phase.start, start);
+    if (index <= last) unordered = true;
+    last = index;
     const given: number = Math.max(0, phase.end - from);
-    if (need.least > given + 1e-9)
+    if (need.least > given + MOTION_TIME_RESOLUTION)
       return refuseHumanMotion({
         performer: subject,
         act,
@@ -37,5 +55,16 @@ export function fitJointTiming(
         fix: "measure this role's needs before agreement or shorten what it does in that phase",
       }, from);
   }
+  if (unordered)
+    return refuseHumanMotion({
+      performer: subject,
+      act,
+      kind: "parameter",
+      axis: "needs",
+      value: needs.map((need) => need.name),
+      feasible: { kind: "alternatives", values: record.phases.map((item) => item.name) },
+      reason: `${subject} repeats a phase or lists phases outside the agreed order of ${act}`,
+      fix: "list each required phase once in the agreed order",
+    }, start);
   return { success: true, value: record };
 }

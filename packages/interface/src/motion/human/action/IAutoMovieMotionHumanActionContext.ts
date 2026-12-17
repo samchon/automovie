@@ -208,8 +208,10 @@ export interface IAutoMovieMotionHumanActionContext<P = object> {
    * @param partner The other performer and their role, or every other one.
    * @param needs This role's least length of each phase, seconds, in the act's
    *   one phase order.
-   * @param measure Match and measure a partner's pending action before
-   *   agreement. Omit only when waiting roles add no timing constraints.
+   * @param measure Match and measure pending actions before agreement.
+   *   Use a group for interdependent roles, such as two helpers who need
+   *   the same person's future wrist positions. Omit only when waiting
+   *   roles add no timing constraints.
    * @returns The agreed timing, or a `parameter` finding on `needs` for
    *   a negative need or phases two roles list in different orders; a
    *   `participant` refusal on `roles` when this role needs longer for a phase
@@ -222,7 +224,7 @@ export interface IAutoMovieMotionHumanActionContext<P = object> {
       | IAutoMovieMotionHumanActionContext.IPartner
       | readonly IAutoMovieMotionHumanActionContext.IPartner[],
     needs: readonly IAutoMovieMotionJointTiming.INeed[],
-    measure?: IAutoMovieMotionHumanActionContext.IJointMeasure,
+    measure?: IAutoMovieMotionHumanActionContext.IJointMeasure | IAutoMovieMotionHumanActionContext.IJointGroup,
   ): IAutoMovieResult<IAutoMovieMotionJointTiming, IAutoMovieMotionError, null>;
 
   /**
@@ -470,6 +472,33 @@ export namespace IAutoMovieMotionHumanActionContext {
       partner: IPartner,
       context: IAutoMovieMotionHumanActionContext,
     ): IAutoMovieResult<readonly IAutoMovieMotionJointTiming.INeed[], IAutoMovieMotionError, null>;
+  }
+
+  /** A participant at its own departure, before the shared action is placed. */
+  export interface IJointEntry {
+    partner: IPartner;
+    context: IAutoMovieMotionHumanActionContext;
+  }
+
+  /** The minimum phase durations measured for one participant. */
+  export interface IJointDemand {
+    subject: string;
+    needs: readonly IAutoMovieMotionJointTiming.INeed[];
+  }
+
+  /** Measure all roles together when each depends on the others' entries. */
+  export interface IJointGroup {
+    /** The action each other role must be about to enter. */
+    action(partner: IPartner): AutoMovieMotionHumanActionKey;
+
+    /**
+     * Read the complete cast in subject order, including the initiating role.
+     * Return one demand per subject. Check the roles and shared parameters
+     * without placing actions or recursively asking for their timing.
+     */
+    group(
+      entries: readonly IJointEntry[],
+    ): IAutoMovieResult<readonly IJointDemand[], IAutoMovieMotionError, null>;
   }
 
   /**

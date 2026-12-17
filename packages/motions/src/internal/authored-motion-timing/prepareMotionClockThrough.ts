@@ -1,6 +1,8 @@
 import { AutoMovieCoreMotionSampling } from "@automovie/core";
 import type { IAutoMovieMotionClock } from "@automovie/interface";
 
+import { MOTION_TIME_RESOLUTION } from "./MOTION_TIME_RESOLUTION";
+
 /**
  * Progress of a movement that passes a point at speed: a minimum-jerk
  * movement from `from` to `to` scaled so it is 1 at `at`, the instant the
@@ -21,7 +23,7 @@ export function prepareMotionClockThrough(
   const b: number = clock.time(window[1]);
   const c: number = clock.time(window[2]);
   if (b - a < 1e-12) return (t: number): number => (t >= b ? 1 : 0);
-  const arrested: boolean = c - b < 1e-9;
+  const arrested: boolean = c - b < MOTION_TIME_RESOLUTION;
   const k: number = arrested ? 0.5 : (b - a) / (c - a);
   const { share }: AutoMovieCoreMotionSampling.IMinimumJerk =
     AutoMovieCoreMotionSampling.prepareMinimumJerk();
