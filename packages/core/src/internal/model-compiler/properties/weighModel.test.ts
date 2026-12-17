@@ -218,6 +218,50 @@ describe("weighModel", () => {
     assert.deepEqual(masses, { stated: 1, a: 3, b: 1 });
   });
 
+  it("divides a share stated for several parts by their volume and density", () => {
+    const { masses } = weigh(
+      [
+        [cube("trunk"), at(0)],
+        [cube("rump", { density: 3 }), at(1)],
+        [cube("head", { share: 0.2 }), at(2)],
+      ],
+      { mass: 10, shares: [{ parts: ["trunk", "rump"], share: 0.8 }] },
+    );
+    assert.ok(nclose(masses.trunk!, 2, 1e-12));
+    assert.ok(nclose(masses.rump!, 6, 1e-12));
+    assert.ok(nclose(masses.head!, 2, 1e-12));
+  });
+
+  it("refuses a group whose parts cannot take its share", () => {
+    const parts: Placed[] = [
+      [cube("a"), at(0)],
+      [cube("b"), at(1)],
+      [cube("own", { share: 0.5 }), at(2)],
+      [cube("stated", { mass: 1 }), at(3)],
+      [cube("ghost", { density: 0 }), at(4)],
+    ];
+    const groups: NonNullable<IAutoMovieModelPhysics["shares"]>[] = [
+      [{ parts: ["nobody"], share: 0.5 }],
+      [{ parts: ["a", "own"], share: 0.5 }],
+      [{ parts: ["a", "stated"], share: 0.5 }],
+      [{ parts: ["ghost"], share: 0.5 }],
+      [{ parts: ["a", "b"], share: -1 }],
+      [
+        { parts: ["a", "b"], share: 0.25 },
+        { parts: ["b"], share: 0.25 },
+      ],
+    ];
+    for (const shares of groups)
+      assert.deepEqual(refuse(parts, { mass: 8, shares }), ["mass"]);
+    assert.deepEqual(
+      refuse([[cube("a"), at(0)]], {
+        density: 8,
+        shares: [{ parts: ["a"], share: 1 }],
+      }),
+      ["mass"],
+    );
+  });
+
   it("accepts stated masses whose sum differs from the total by rounding", () => {
     const { properties } = weigh(
       [

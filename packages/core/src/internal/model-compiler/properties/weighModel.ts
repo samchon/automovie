@@ -16,13 +16,14 @@ import type { IModelContext } from "../IModelContext";
 import type { IModelMember } from "../IModelMember";
 import type { IModelWeight } from "../IModelWeight";
 import { attemptModel } from "../attemptModel";
-import { findModelMember } from "../findModelMember";
 import { placeModelAnchor } from "../placeModelAnchor";
 import { publishModelIds } from "../publishModelIds";
 import type { IModelLoad } from "./IModelLoad";
 import { combineModelBodies } from "./combineModelBodies";
 import { divideModelMass, type IModelBalance } from "./divideModelMass";
+import { nameModelSolids } from "./nameModelSolids";
 import { readModelLoad } from "./readModelLoad";
+import { shareModelLoads } from "./shareModelLoads";
 
 /**
  * Divide the declared mass over the placed parts and combine it.
@@ -124,11 +125,15 @@ function divide(
   context: IModelContext,
   loads: readonly IModelLoad[],
   nested: readonly IModelBody[],
-  { mass, density, balance }: IAutoMovieModelPhysics,
+  { mass, density, balance, shares = [] }: IAutoMovieModelPhysics,
 ): Map<string, number> {
   if ((mass === undefined) === (density === undefined))
     throw new Error("its physics must state either a mass or a density");
   if (density !== undefined) {
+    if (shares.length !== 0)
+      throw new Error(
+        "an absolute density has no total for its parts to take a share of",
+      );
     if (!(density > 0 && density < Infinity))
       throw new Error(`its density of ${density} is not positive and finite`);
     if (balance !== undefined)
@@ -145,7 +150,7 @@ function divide(
   if (!(mass! >= 0 && mass! < Infinity))
     throw new Error(`its mass of ${mass} is negative or not finite`);
   return divideModelMass(
-    loads,
+    shareModelLoads(context, loads, shares),
     mass!,
     balance === undefined ? null : readBalance(context, nested, balance),
   );
@@ -156,15 +161,11 @@ function readBalance(
   nested: readonly IModelBody[],
   { at, against }: IAutoMovieModelPhysics.IBalance,
 ): IModelBalance {
-  const names: Set<string> = new Set();
-  for (const name of against) {
-    const { member, cell, inner } = findModelMember(context, name);
-    if (cell !== null || inner !== null || member.form!.solids.length === 0)
-      throw new Error(
-        `its balance names "${name}", which is no solid part or line of its own`,
-      );
-    names.add(name);
-  }
+  const names: ReadonlySet<string> = nameModelSolids(
+    context,
+    against,
+    "its balance",
+  );
   const plane: IAutoMovieRigidTransform = placeModelAnchor(context, at);
   const normal: IAutoMovieVector3 = rotateVector(plane.rotation, UP);
   function distance(point: IAutoMovieVector3): number {

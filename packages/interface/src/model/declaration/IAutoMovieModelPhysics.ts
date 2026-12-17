@@ -32,6 +32,9 @@ export interface IAutoMovieModelPhysics {
    */
   balance?: IAutoMovieModelPhysics.IBalance;
 
+  /** Measured shares of the total `mass` that several parts take together. */
+  shares?: readonly IAutoMovieModelPhysics.IShare[];
+
   /** The material the model is made of. */
   material: AutoMovieModelMaterial;
 
@@ -62,6 +65,28 @@ export interface IAutoMovieModelPhysics {
   outcome?: IAutoMovieBodyContact;
 }
 export namespace IAutoMovieModelPhysics {
+  /**
+   * A measured share for several parts, as a trunk and its hindquarters weighed
+   * as one. It divides over them by volume times relative density and counts
+   * beside the parts' own `share`.
+   */
+  export interface IShare {
+    /**
+     * Ids of the parts and lines that take it. Each stands in one group and
+     * states no `mass` or `share` of its own.
+     *
+     * @minItems 1
+     */
+    parts: readonly string[];
+
+    /**
+     * Their share of the total mass together.
+     *
+     * @minimum 0
+     */
+    share: number;
+  }
+
   /**
    * A measured plane the centre of mass lies in.
    *
