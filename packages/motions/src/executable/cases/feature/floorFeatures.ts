@@ -224,6 +224,9 @@ export function floorFeatures(): readonly IMotionFeatureCase[] {
         promises: [
           { type: "order", instants: ["rolling", "rolled", "settled"] },
           TRUNK_ON_FLOOR,
+          // An odd count of half turns leaves the chest toward the floor, an
+          // even one toward the ceiling, as it lay before the roll.
+          chestFaces(halfTurns % 2 === 1 ? "down" : "up", "rolled"),
           { type: "end", base: "lying" },
         ],
       }),
@@ -266,12 +269,33 @@ export function floorFeatures(): readonly IMotionFeatureCase[] {
         promises: [
           { type: "order", instants: [to, "settled"] },
           ...(to === "lateralLeft" ? [] : [TRUNK_ON_FLOOR]),
+          ...(to === "prone" ? [chestFaces("down", "settled")] : []),
           { type: "end", base: "lying" },
         ],
       }),
     ),
     lieOnSurface(),
   ];
+}
+
+/**
+ * The front of the chest faces the floor or the ceiling at an instant: within a
+ * quarter turn of straight down or up, which tells a back from a front.
+ */
+function chestFaces(
+  side: "down" | "up",
+  instant: string,
+): IMotionFeaturePromise {
+  return {
+    type: "aim",
+    bone: "chest",
+    at: {
+      type: "world",
+      point: { x: 0, y: side === "down" ? -100 : 100, z: 0 },
+    },
+    during: { type: "at", instants: [instant] },
+    maximum: 90,
+  };
 }
 
 /** The performer lying on the back at the origin, ready to roll or turn. */
