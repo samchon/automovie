@@ -20,6 +20,7 @@ import { appendHumanGroup } from "./appendHumanGroup";
 import { appendHumanTail } from "./appendHumanTail";
 import { compileHumanPart } from "./compileHumanPart";
 import { prepareHumanInputs } from "./prepareHumanInputs";
+import { prepareHumanOccurrence } from "./prepareHumanOccurrence";
 import { prepareHumanPolicyPublication } from "./prepareHumanPolicyPublication";
 import { projectHumanPart } from "./projectHumanPart";
 import { readHumanPreparedPart } from "./readHumanPreparedPart";
@@ -141,10 +142,15 @@ export function prepareHumanComposition<Phase extends string, Alias extends stri
     timing.type !== "supported";
   type Timed = ReturnType<typeof resolveHumanCompositionTiming<Phase, Alias>>;
   type Result = ReturnType<typeof prepareHumanAuthoringResult>;
+  const decide: ReturnType<typeof prepareHumanOccurrence<Phase, Alias>> =
+    prepareHumanOccurrence<Phase, Alias>(program);
   return function prepare(
     context: IAutoMovieMotionHumanActionContext,
     binding?: IAutoMovieMotionHumanBinding<Phase, Alias>,
   ): ReturnType<typeof prepareHumanAuthoringResult> {
+    const occurrence: ReturnType<typeof decide> = decide(context, binding);
+    if (!occurrence.success) return occurrence;
+    ({ context, binding } = occurrence.value);
     const timed: Timed = resolveHumanCompositionTiming(
       context,
       timing,
@@ -236,6 +242,7 @@ export function prepareHumanComposition<Phase extends string, Alias extends stri
             parts,
             early,
             pending,
+            occurrence.value.parts,
           ),
       );
     }
@@ -248,6 +255,7 @@ export function prepareHumanComposition<Phase extends string, Alias extends stri
       parts,
       early,
       pending,
+      occurrence.value.parts,
     );
   };
 
@@ -260,6 +268,7 @@ export function prepareHumanComposition<Phase extends string, Alias extends stri
     parts: IOutcome[],
     early: IOutcome[] | undefined,
     pending: (IOutcome | undefined)[] | undefined,
+    decided: readonly IOutcome[],
   ): Result {
     let slots: HumanSlot[] | undefined;
     let current: IAutoMovieMotionHumanActionContext = context;
@@ -406,6 +415,7 @@ export function prepareHumanComposition<Phase extends string, Alias extends stri
     }
     if (program.tail !== undefined)
       appendHumanTail(parts, context, binding, program.tail.index);
+    parts.push(...decided);
     if (program.bindBaseDefaults) {
       const uses: IAutoMovieMotionHumanBinding["baseDefaults"] = binding?.baseDefaults;
       if (uses?.length) {

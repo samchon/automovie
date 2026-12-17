@@ -90,7 +90,10 @@ import { prepareAuthoredHumanTrunkCrouch } from "../../trunk-crouch/prepareAutho
 import { hatchJointLimits } from "../coupled/hatchJointLimits";
 import { prepareJointLimits } from "../coupled/prepareJointLimits";
 import { prepareKeepClear } from "../coupled/prepareKeepClear";
+import { prepareMeetingPose } from "../coupled/prepareMeetingPose";
 import { prepareFlightLand } from "../flight/prepareFlightLand";
+import { prepareStayBetween } from "../occurrence/prepareStayBetween";
+import { prepareOfferLimb } from "../offer/prepareOfferLimb";
 import { prepareWarpEffector } from "../path/prepareWarpEffector";
 import { prepareWarpRoot } from "../path/prepareWarpRoot";
 import { prepareBalanceLeanInto } from "../physics/prepareBalanceLeanInto";
@@ -146,6 +149,15 @@ export function prepareHumanOperand<Instant extends string>(
           phases,
           hatchJointLimits(operand, { path }),
         );
+      case "defaults":
+        // The occurrence replaced them before its clock and publishes them.
+        return prepareHumanPart({});
+      case "stayBetween":
+        return prepareStayBetween(context, phases, operand.props, path);
+      case "offerLimb":
+        return prepareOfferLimb(context, phases, operand.props, path);
+      case "meetingPose":
+        return prepareMeetingPose(context, phases, operand.props, path);
       case "aim":
         return prepareAim(context, phases, operand.props, path);
       case "keepClear":

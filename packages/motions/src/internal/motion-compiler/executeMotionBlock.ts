@@ -43,7 +43,8 @@ import { motionInputPath } from "./motionInputPath";
 import { motionOccurrence } from "./motionOccurrence";
 import { motionProgramError } from "./motionProgramError";
 import { motionTaskOrder } from "./motionTaskOrder";
-import { refuseMovement } from "./movement/refuseMovement";
+import type { PrepareMovement } from "./movement/PrepareMovement";
+import { prepareMovements } from "./movement/prepareMovements";
 import { prepareMotionClock } from "./prepareMotionClock";
 import { prepareMotionTrack } from "./prepareMotionTrack";
 import type { IMotionObservation } from "./resources/IMotionObservation";
@@ -1127,20 +1128,16 @@ export function executeMotionBlock(
                 break;
               }
               observations?.input(law.movement, input, generation);
-              recordRefusal(slot);
+              if (run.trace !== undefined)
+                countMotionWork(run.trace, run.generation, address, "prepare");
+              const value: ReturnType<PrepareMovement> =
+                (run.movements ??= prepareMovements())(
+                  input.value,
+                  law.movement,
+                );
+              if (!value.success) recordRefusal(slot);
               if (publish)
-                outputs.set(slot, [{
-                  type: "movement",
-                  occurrence: address,
-                  value: refuseMovement({
-                    kind: "coverage",
-                    path: law.movement,
-                    value: input.value.type,
-                    expected: "a movement the compiler serves",
-                    reason: `the compiler has no service for a "${input.value.type}" movement yet`,
-                    fix: "declare the movement with a law the compiler serves",
-                  }, null),
-                }]);
+                outputs.set(slot, [{ type: "movement", occurrence: address, value }]);
             } else {
               const flight: ReturnType<typeof executeFlightLaw> = executeFlightLaw(
                 law,
