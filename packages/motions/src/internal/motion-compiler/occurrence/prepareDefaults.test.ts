@@ -79,5 +79,15 @@ describe("prepareDefaults", () => {
       ]),
       [at("[0].value"), at("[1].value")],
     );
+    assert.deepEqual(
+      refused([
+        {
+          key: "step.lenght" as IAutoMovieMotionHumanDefault.Key,
+          value: 1,
+          citation: "a",
+        } as IAutoMovieMotionHumanDefault.IOverride,
+      ]),
+      [at("[0].key")],
+    );
   });
 });

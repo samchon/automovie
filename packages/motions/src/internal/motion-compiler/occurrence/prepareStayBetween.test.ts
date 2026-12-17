@@ -49,6 +49,17 @@ describe("prepareStayBetween", () => {
     assert.equal(result.errors[0]?.axis, "operands[2].props.to");
   });
 
+  test("refuses an instant the clock does not have", () => {
+    const result = prepareStayBetween<string>(
+      context,
+      phases as IAutoMovieMotionHumanPhases<string>,
+      { target: place(0, 1), from: place(0, 0), to: place(0, 30), time: "take" },
+      "operands[2]",
+    );
+    assert.ok(!result.success);
+    assert.equal(result.errors[0]?.axis, "operands[2].props.time");
+  });
+
   function judge(
     target: IAutoMovieMotionFrameTarget,
     to: IAutoMovieMotionFrameTarget = place(0, 30),

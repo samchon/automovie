@@ -8,6 +8,7 @@ import type {
 } from "@automovie/interface";
 
 import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
+import { readPhaseInstant } from "../../phase-clock/readPhaseInstant";
 import { prepareLimbOffer } from "./prepareLimbOffer";
 
 /**
@@ -26,8 +27,22 @@ export function prepareOfferLimb<Instant extends string>(
   props: IAutoMovieMotionHumanPartOfferLimb<Instant>["props"],
   path: string,
 ): IAutoMovieResult<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError, null> {
-  const start: number = phases.time(props.start);
-  const end: number = phases.time(props.end);
+  const opening: ReturnType<typeof readPhaseInstant> = readPhaseInstant(
+    context,
+    phases,
+    props.start,
+    `${path}.props.start`,
+  );
+  if (!opening.success) return opening;
+  const closing: ReturnType<typeof readPhaseInstant> = readPhaseInstant(
+    context,
+    phases,
+    props.end,
+    `${path}.props.end`,
+  );
+  if (!closing.success) return closing;
+  const start: number = opening.value;
+  const end: number = closing.value;
   if (!(start < end))
     return refuseHumanMotion({
       kind: "parameter",

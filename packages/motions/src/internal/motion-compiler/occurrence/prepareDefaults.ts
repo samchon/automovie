@@ -32,7 +32,19 @@ export function prepareDefaults(
   const seen: Set<IAutoMovieMotionHumanDefault.Key> = new Set();
   for (const [i, item] of props.overrides.entries()) {
     const axis: string = `${path}.props.overrides[${i}]`;
-    if ((item.key === "reach.recourse") !== (typeof item.value !== "number"))
+    if (!Object.hasOwn(HUMAN_DEFAULT_ENTRIES, item.key))
+      findings.push({
+        kind: "parameter",
+        axis: `${axis}.key`,
+        value: item.key,
+        feasible: {
+          kind: "alternatives",
+          values: Object.keys(HUMAN_DEFAULT_ENTRIES),
+        },
+        reason: "no default has this key",
+        fix: "name a default of the table",
+      });
+    else if ((item.key === "reach.recourse") !== (typeof item.value !== "number"))
       findings.push({
         kind: "parameter",
         axis: `${axis}.value`,

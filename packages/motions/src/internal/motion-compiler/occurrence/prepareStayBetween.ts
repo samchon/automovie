@@ -14,6 +14,7 @@ import type {
 import { prepareHumanPart } from "../../action-preparation/prepareHumanPart";
 import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
 import { withContactWarnings } from "../../partner-contact/withContactWarnings";
+import { readPhaseInstant } from "../../phase-clock/readPhaseInstant";
 import { prepareReferenceFrameAt } from "../../reference-frames/prepareReferenceFrameAt";
 
 /**
@@ -33,7 +34,14 @@ export function prepareStayBetween<Instant extends string>(
   props: IAutoMovieMotionHumanPartStayBetween<Instant>["props"],
   path: string,
 ): IAutoMovieResult<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError, null> {
-  const at: number = phases.time(props.time);
+  const instant: ReturnType<typeof readPhaseInstant> = readPhaseInstant(
+    context,
+    phases,
+    props.time,
+    `${path}.props.time`,
+  );
+  if (!instant.success) return instant;
+  const at: number = instant.value;
   const read = (
     target: IAutoMovieMotionFrameTarget,
   ): IAutoMovieResult<IAutoMovieRigidTransform, IAutoMovieMotionError, null> =>
