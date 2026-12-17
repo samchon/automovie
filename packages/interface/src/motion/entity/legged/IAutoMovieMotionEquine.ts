@@ -1,14 +1,23 @@
+import type { IAutoMovieVector3 } from "../../../geometry/primitive/IAutoMovieVector3";
+import type { IAutoMovieMotionMovement } from "../../command/movement/IAutoMovieMotionMovement";
+import type { IAutoMovieMotionMovementLegged } from "../../command/movement/IAutoMovieMotionMovementLegged";
+import type { IAutoMovieMotionTrajectory } from "../../trajectory/IAutoMovieMotionTrajectory";
 import type { AutoMovieQuadrupedLimb } from "./AutoMovieQuadrupedLimb";
 import type { IAutoMovieMotionLegged } from "./IAutoMovieMotionLegged";
+import type { IAutoMovieMotionLeggedFigure } from "./IAutoMovieMotionLeggedFigure";
 
 /**
- * Parameters of the acts of a halted horse (`AutoMovieMotionEquine`).
+ * Parameters of a horse's acts: halted (`AutoMovieMotionEquine`), of its face
+ * (`AutoMovieMotionEquineFace`) and in its gaits (`AutoMovieMotionEquineRide`).
  *
  * Lengths are metres, angles degrees and times film seconds.
  */
 export namespace IAutoMovieMotionEquine {
   /** The horse, its gait table, its body and its ground. */
-  export type ISubject = Omit<IAutoMovieMotionLegged.IPose, "keys" | "shakes">;
+  export type ISubject = Omit<
+    IAutoMovieMotionLegged.IPose,
+    "keys" | "shakes" | "trajectory"
+  >;
 
   /** The phases every act shares: it starts and ends standing square. */
   export interface IPhases extends ISubject {
@@ -49,8 +58,337 @@ export namespace IAutoMovieMotionEquine {
     limb: AutoMovieQuadrupedLimb;
   }
 
+  /** The trunk pitched about two planted hooves. */
+  export interface IPitched extends IPhases {
+    /**
+     * Degrees the raised end of the trunk stands above level.
+     *
+     * @exclusiveMinimum 0
+     */
+    pitch: number;
+  }
+
+  /** A set back against a rope. */
+  export interface ISetBack extends IPhases {
+    /**
+     * Degrees the trunk slopes as the hindquarters drop.
+     *
+     * @exclusiveMinimum 0
+     * @exclusiveMaximum 45
+     */
+    pitch: number;
+  }
+
+  /** The body moved over its planted hooves. */
+  export interface IShift extends IPhases {
+    /** Metres, +X to its left, +Y up and +Z forward. */
+    shift: IAutoMovieVector3;
+  }
+
+  /** A held school air. */
+  export interface IAir extends IPhases {
+    /** The pesade or the lower levade. */
+    air: "pesade" | "levade";
+  }
+
+  /** Leaps forward on the hind legs. */
+  export interface ICourbette extends IPhases {
+    /**
+     * The leaps that share the hold.
+     *
+     * @minimum 1
+     * @multipleOf 1
+     */
+    leaps: number;
+  }
+
+  /** A bow. The side is the stretched foreleg's. */
+  export interface IBow extends ISided {
+    /**
+     * Metres the stretched fore hoof stands ahead of its place.
+     *
+     * @exclusiveMinimum 0
+     */
+    stretch: number;
+  }
+
+  /** A step sideways to one side, ending where it steps. */
+  export interface IStepAside extends ISided {
+    /**
+     * Metres stepped.
+     *
+     * @exclusiveMinimum 0
+     */
+    width: number;
+  }
+
+  /** Hops in a fore hobble, ending where the last one lands. */
+  export interface IHops extends IPhases {
+    /**
+     * How many hops share the entry.
+     *
+     * @minimum 1
+     * @multipleOf 1
+     */
+    count: number;
+
+    /**
+     * Metres each hop carries the hooves forward.
+     *
+     * @exclusiveMinimum 0
+     */
+    length: number;
+  }
+
+  /** A turn in place, ending at its new heading. */
+  export interface ISpin extends IPhases {
+    /**
+     * Degrees turned, positive to the left.
+     *
+     * @minimum -360
+     * @maximum 360
+     */
+    degrees: number;
+
+    /**
+     * Whether it turns about the hind hooves, or about all four as a lunged
+     * horse turns in to face its handler.
+     */
+    about: "haunches" | "centre";
+  }
+
+  /** A foreleg strike. The side is the striking foreleg's. */
+  export interface IStrike extends ISided {
+    /** Where the hoof lands, world metres. */
+    point: IAutoMovieVector3;
+  }
+
+  /** A kick with both hind hooves. */
+  export interface IKick extends IPhases {
+    /** Where each hoof lands, world metres. */
+    points: Readonly<Record<"left" | "right", IAutoMovieVector3>>;
+  }
+
+  /** A trained fall onto prepared ground. */
+  export interface IFall extends ISubject {
+    /**
+     * The slide from the second and place the horse goes down at to its stop,
+     * starting no faster than 7 m/s.
+     */
+    trajectory: IAutoMovieMotionTrajectory.IPlan;
+
+    /** The side it lands on. */
+    side: "left" | "right";
+
+    /** The film second the slide starts. */
+    start: number;
+
+    /**
+     * Seconds from the stride to lying on its side, within the slide.
+     *
+     * @exclusiveMinimum 0
+     */
+    drop: number;
+
+    /**
+     * Seconds it lies still after the slide stops.
+     *
+     * @exclusiveMinimum 0
+     */
+    still: number;
+
+    /**
+     * Seconds it takes to roll onto its chest and stand.
+     *
+     * @exclusiveMinimum 0
+     */
+    rise: number;
+  }
+
+  /** A rise from lying. */
+  export interface IRise extends ISubject {
+    /** The film second it lies. */
+    start: number;
+
+    /** The film second it stands, after `start`. */
+    end: number;
+
+    /** The side it lies on; its chest when absent. */
+    side?: "left" | "right";
+  }
+
+  /** The carriage of one or both ears. */
+  export interface IEars extends IPhases {
+    /** Each ear carried; an ear left out keeps its rest. */
+    ears: Readonly<Partial<Record<"left" | "right", Ear>>>;
+  }
+
+  /**
+   * An ear pricked forward, turned out to the side or back, drooped as in a
+   * doze, or pinned flat.
+   */
+  export type Ear = "forward" | "lateral" | "droop" | "back" | "pinned";
+
+  /** A movement of the jaw. */
+  export interface IJaw extends IPhases {
+    /** Chewing, held open, or open wide in a yawn. */
+    action: "chew" | "open" | "yawn";
+  }
+
+  /** A movement of the lips. */
+  export interface ILip extends IPhases {
+    /** The upper lip curled up, or the lower lip hanging slack. */
+    action: "curl" | "slack";
+  }
+
+  /** The muzzle brought to a point. */
+  export interface IMuzzle extends IPhases {
+    /** World metres. */
+    point: IAutoMovieVector3;
+  }
+
+  /** The head and ears turned on another horse. */
+  export interface IThreat extends IPhases {
+    /** Turns of the neck and head that face the other horse. */
+    turns: NonNullable<IAutoMovieMotionLegged.IPoseKey["turns"]>;
+  }
+
+  /** Two tracks on a straight stretch. */
+  export interface ITwoTrack extends IAutoMovieMotionLeggedFigure.IWindow {
+    /** The side of its body the horse moves toward. */
+    toward: "left" | "right";
+
+    /**
+     * Degrees between its body and its path.
+     *
+     * @exclusiveMinimum 0
+     * @maximum 35
+     */
+    angle: number;
+  }
+
+  /** A figure of one side. */
+  export interface ISidedFigure extends IAutoMovieMotionLeggedFigure.IWindow {
+    /** The side, as the horse has it. */
+    side: "left" | "right";
+  }
+
+  /** An obstacle jumped. */
+  export interface IJump {
+    /** Metres along the trajectory to its near face. */
+    distance: number;
+
+    /**
+     * Metres to its top; 0 for a ditch.
+     *
+     * @minimum 0
+     * @maximum 1.7
+     */
+    height: number;
+
+    /**
+     * Metres over it, at most 2 over rails and 4 over a ditch.
+     *
+     * @minimum 0
+     * @maximum 4
+     */
+    spread: number;
+
+    /**
+     * Metres the body keeps from it.
+     *
+     * @minimum 0
+     */
+    clearance: number;
+  }
+
+  /** A scramble up a bank. */
+  export interface IScramble extends IAutoMovieMotionLeggedFigure.IWindow {
+    /**
+     * Metres of the trajectory each bound covers, climbing at most half a
+     * foreleg's length.
+     *
+     * @exclusiveMinimum 0
+     */
+    bound: number;
+  }
+
+  /** A sliding stop. */
+  export interface ISlideStop extends Omit<
+    IAutoMovieMotionLeggedFigure.IWindow,
+    "exit"
+  > {
+    /** Metres the hind hooves slide ahead of their places. */
+    advance: number;
+  }
+
+  /** A swim across deep water. */
+  export interface ISwim extends IAutoMovieMotionLeggedFigure.IWindow {
+    /** The water's surface, world metres. */
+    water: number;
+
+    /** Metres the back lies below the surface, negative above it. */
+    immersion: number;
+
+    /** Degrees the neck is raised. */
+    neck: number;
+
+    /**
+     * Seconds of one stroke; 1.1 for the forelimbs and 1.2 for the hindlimbs of
+     * the horses measured at 1.1 m/s.
+     *
+     * @exclusiveMinimum 0
+     */
+    cycle: number;
+  }
+
+  /** A foal at its mare's flank. */
+  export interface IFollow extends Omit<
+    IAutoMovieMotionMovementLegged,
+    "type" | "trajectory"
+  > {
+    /** The mare. */
+    mare: IAutoMovieMotionMovement;
+
+    /** The mare's side it keeps to. */
+    side: "left" | "right";
+
+    /** Metres out from her centre line. */
+    out: number;
+
+    /** Metres back from her centre. */
+    back: number;
+  }
+
+  /** Horses put to one pole vehicle. */
+  export interface ITeam {
+    /** The pole's head along the team's path. */
+    pole: IAutoMovieMotionMovement;
+
+    /**
+     * A pair abreast, two in file, two pairs, three pairs, or four abreast with
+     * the inner pair on the pole.
+     */
+    hitch: "pair" | "tandem" | "fourInHand" | "sixUp" | "quadriga";
+
+    /** Metres between the centres of horses abreast. */
+    spacing: number;
+
+    /** Metres between ranks. */
+    length: number;
+
+    /**
+     * The horses, the wheelers first, left before right, then each rank forward.
+     * Each keeps its root `ahead` metres before its rank's line.
+     */
+    horses: readonly (Omit<
+      IAutoMovieMotionMovementLegged,
+      "type" | "trajectory"
+    > & { ahead: number })[];
+  }
+
   /** Bucks one after another, the fore hooves planted. */
-  export interface IBuck extends IPhases {
+  export interface IBuck extends IPitched {
     /**
      * How many bucks share the hold; 1 when absent.
      *

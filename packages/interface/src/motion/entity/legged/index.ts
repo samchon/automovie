@@ -11,4 +11,6 @@ export type * from "./IAutoMovieGaitTableOverlap";
 export type * from "./IAutoMovieGaitTableSpeed";
 export type * from "./IAutoMovieMotionEquine";
 export type * from "./IAutoMovieMotionLegged";
+export type * from "./IAutoMovieMotionLeggedBreath";
+export type * from "./IAutoMovieMotionLeggedFigure";
 export type * from "./IAutoMovieMotionLeggedMoved";
