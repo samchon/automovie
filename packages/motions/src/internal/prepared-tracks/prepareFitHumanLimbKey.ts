@@ -26,6 +26,7 @@ import { worldHumanLimbGoal } from "../action-preparation/worldHumanLimbGoal";
 import { prepareFitHumanLimb } from "../arm-pose-planning/prepareFitHumanLimb";
 import { prepareProjectHumanLimb } from "../arm-pose-planning/prepareProjectHumanLimb";
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
+import { prepareReadHumanLimbSeed } from "../body-kinematics/prepareReadHumanLimbSeed";
 import { prepareFitHumanFixedWrist } from "../hand-kinematics/prepareFitHumanFixedWrist";
 import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 import { describeUnseededLimb } from "../limb-chain-placement/describeUnseededLimb";
@@ -112,6 +113,7 @@ export function prepareFitHumanLimbKey(
     : undefined;
   // Keeping a fitted wrist does not itself require a point correction.
   let close: ReturnType<typeof prepareFitHumanLimbKeyContact> | undefined;
+  let readAlternative: ReturnType<typeof prepareReadHumanLimbSeed> | undefined;
   const straight: ReturnType<typeof prepareStraightLimbSwivel> | undefined =
     continueStraight && ordinary.some(
       (key): boolean => key.retainFittedWrist !== true && key.freeAnkle !== true,
@@ -204,13 +206,45 @@ export function prepareFitHumanLimbKey(
           : shown.fitted.seed!,
       };
     }
-    const tested: ReturnType<NonNullable<typeof fit>> = fit!(
+    let tested: ReturnType<NonNullable<typeof fit>> = fit!(
       key.pose,
       goal,
       key.placed ?? [],
     );
     if (!tested.success) return declined(tested);
     let fitted: IAutoMovieSeededChainFit = tested.value;
+    // A pole fit can put the material point on target without a replayable
+    // hinge. Use that pose only as a starting swivel. Solve the same goal
+    // again, then check the contact on the actual seeded wrist. A fixed
+    // wrist has its own stricter fit above and never takes this path.
+    let recovered: IAutoMovieRigidTransform | undefined;
+    if (fitted.seed === null && fitted.unseeded === "alternative" &&
+        key.retainFittedWrist && wrist !== undefined &&
+        goal.contact !== undefined && goal.rotation !== undefined) {
+      readAlternative ??= prepareReadHumanLimbSeed(body, limb);
+      const seed = readAlternative(fitted.pose);
+      if (seed !== null) {
+        props.work?.({ kind: "fit", operation: "fitHumanLimb", command });
+        const continued: ReturnType<NonNullable<typeof fit>> = fit!(
+          key.pose, goal, key.placed ?? [], undefined,
+          { ...seed, tolerance: AutoMovieCoreRomTolerance },
+        );
+        if (!continued.success) return declined(withContactWarnings(continued, tested));
+        tested = withContactWarnings(continued, tested);
+        if (continued.value.seed !== null) {
+          const frame = wrist(body.poseResolution.read(continued.value.pose));
+          const anchor = AutoMovieCoreRigidTransform.preparePoint({
+            position: goal.point, rotation: goal.rotation,
+          })(goal.contact);
+          const point = AutoMovieCoreRigidTransform.preparePoint(frame)(goal.contact);
+          if (AutoMovieCoreVector3.distance(anchor, point) <=
+              (key.contactTolerance ?? AutoMovieCoreFilmTolerance.REFINEMENT)) {
+            fitted = continued.value;
+            recovered = frame;
+          }
+        }
+      }
+    }
     if (fitted.seed !== null) {
       if (key.retainFittedWrist !== true && key.freeAnkle !== true) {
         const seed: IFittedHumanLimbKey = readSeed(fitted);
@@ -348,7 +382,7 @@ export function prepareFitHumanLimbKey(
         };
       }
       const read: ReturnType<typeof prepareFrameHumanBone> = wrist!;
-      let world: IAutoMovieRigidTransform = read(
+      let world: IAutoMovieRigidTransform = recovered ?? read(
         body.poseResolution.read(fitted.pose),
       );
       if (
