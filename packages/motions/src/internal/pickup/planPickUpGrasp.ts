@@ -1,5 +1,6 @@
 import {
   AutoMovieCoreBoneIndex,
+  AutoMovieCoreFilmTolerance,
   AutoMovieCoreMotionSampling,
   AutoMovieCoreQuaternion,
   AutoMovieCoreVector3,
@@ -243,7 +244,13 @@ export function planPickUpGrasp(
       : {
           contact,
           freedom: freedom.type === "cylinder"
-            ? { type: "cylinder", axis: freedom.axis }
+            // A centred sphere has no privileged material axis. Once clear
+            // of its support the wrist can carry it at any attitude about
+            // the same centre. The hand-local grip and digits stay fixed.
+            // prepareSphereGrip excludes offset and composite handles.
+            ? sphere !== undefined && context.params.use === undefined
+              ? { type: "cone", axis: freedom.axis, from: 0, to: 180 }
+              : { type: "cylinder", axis: freedom.axis }
             : freedom,
         };
   // A calibrated lift moves the already seated bottle straight up. Hold its
@@ -362,6 +369,11 @@ export function planPickUpGrasp(
   // rises in one time.
   const liftOff: number = reach + loading;
   const end: number = liftOff + rise;
+  // The support fixes a ball until lift-off. Thereafter even the rising
+  // segment only constrains its centre. Other handles keep their attitude
+  // through the entire lift, and compound objects through transport too.
+  const fixedUntil: number =
+    sphere !== undefined && heldGrip.freedom?.type === "cone" ? liftOff : end;
   const carryFrame: ReturnType<ReturnType<typeof AutoMovieMotionHumanFrame.prepareAt>> | undefined =
     preparedDigits === undefined || lift === 0
       ? undefined
@@ -576,8 +588,13 @@ export function planPickUpGrasp(
         // fit change from one of its solutions to another at a single
         // instant, which showed as a step of the elbow.
         reference: chosen.reference,
+        // The lift event names the ball's centre at the requested height.
+        // A free attitude must not turn that point into a broad hand site.
+        ...(sphere !== undefined && contact !== undefined && clamped === end
+          ? { limits: [{ contact, bound: AutoMovieCoreFilmTolerance.REFINEMENT }] }
+          : {}),
         ...(clamped >= reach
-          ? { planted: true, ...(clamped <= end || compound ? liftingGrip : heldGrip) }
+          ? { planted: true, ...(clamped <= fixedUntil || compound ? liftingGrip : heldGrip) }
           : {}),
       };
       return {
@@ -668,7 +685,7 @@ export function planPickUpGrasp(
                 [key]: {
                   ...armGoal,
                   rotation,
-                  ...(clamped <= end
+                  ...(clamped <= fixedUntil
                     ? { freedom: { type: "fixed" as const } }
                     : {}),
                 },
@@ -826,7 +843,12 @@ export function planPickUpGrasp(
     if (!fit.verifies((ratio) => bones(context.offset + reach * ratio), peak))
       return [toHumanMotionError(cannotGrip(), context.offset + reach)];
   };
-  if (context.settled !== true) return accepted({ ...traced, verifyDisplayed });
+  // A stationary grip already has its wrist path and all its colliders.
+  // Fit the displayed digits now. Placement can then reuse the whole plan
+  // if its prop, entry and other dependencies still match at settlement.
+  // An interception still depends on the settled target trajectory.
+  if (interception !== undefined && context.settled !== true)
+    return accepted({ ...traced, verifyDisplayed });
   function settleDisplayed(
     candidatePlan: IAutoMovieMotionHumanActionPlan,
   ):
@@ -917,7 +939,7 @@ export function planPickUpGrasp(
     : shapeAt;
   return accepted({
     ...prepared,
-    ...(spread
+    ...(seated !== closed
       ? {
           holds: prepared.holds?.map(
             (hold: IAutoMovieMotionPropHold): IAutoMovieMotionPropHold => ({

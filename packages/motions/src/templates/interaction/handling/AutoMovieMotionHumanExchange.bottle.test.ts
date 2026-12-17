@@ -272,7 +272,9 @@ test("two right hands exchange the stock bottle on the same handle in either pla
   checkMaterial(receiver, take, film.end);
   for (let time = offer.offset; time <= film.end; time += 1 / 120)
     assert.ok(gap(giver(time), receiver(time)) >= 0, `intersecting hands at ${time}`);
-  for (const time of [film.end, release, take, pickup, (take + release) / 2, 0, take, film.end]) {
+  const frames = Math.ceil(film.end * 24);
+  const backward = Array.from({ length: frames }, (_, i) => (frames - 1 - i) / 24);
+  for (const time of [film.end, release, take, pickup, (take + release) / 2, ...backward, 0, take, film.end]) {
     const target = time === film.end ? first : prop(time);
     assert.ok(vclose(other(time).position, target.position, 1e-9));
     assert.ok(AutoMovieCoreQuaternion.angle(other(time).rotation, target.rotation) < 1e-6);

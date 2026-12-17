@@ -1,6 +1,7 @@
 import type { IAutoMovieMotionHumanSegment } from "@automovie/interface";
 
 import type { IHumanPerformanceState } from "../../performance-state/IHumanPerformanceState";
+import { gripSecond } from "../../prop-custody/gripSecond";
 import type { IHandSpan } from "./IHandSpan";
 
 /**
@@ -60,7 +61,7 @@ export function followsDisplayedHand(
       support.kind === "prop" &&
       support.subject === subject &&
       support.followDisplayedHand === true &&
-      Math.max(entryTime, offset + from * motion.end) === start &&
-      end <= offset + to * motion.end,
+      Math.max(entryTime, offset + gripSecond(motion, from)) === start &&
+      end <= offset + gripSecond(motion, to),
   );
 }

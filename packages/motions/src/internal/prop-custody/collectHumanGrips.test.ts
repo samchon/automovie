@@ -11,7 +11,9 @@ import type {
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
+import { followsDisplayedHand } from "../human-performance-reading/prepare-human-performance/followsDisplayedHand";
 import { preparedMotion } from "../test/motions/preparedMotion";
+import { standingPerformanceState } from "../test/motions/standingPerformanceState";
 import { collectHumanGrips } from "./collectHumanGrips";
 import { indexHumanGripSources } from "./indexHumanGripSources";
 
@@ -23,6 +25,31 @@ const AT: IAutoMovieRigidTransform = {
 };
 
 describe("collectHumanGrips", () => {
+  test("a rigid grip follows the displayed wrist at the named boundary only", async () => {
+    const { state } = await standingPerformanceState([{ subject: "cup", frame: AT, points: {} }]);
+    const time = 0.9;
+    const duration = 1.2;
+    const share = time / duration;
+    assert.ok(share * duration < time);
+    for (const [from, to] of [[share, 1], [0, share]] as const) {
+      const segment = action(0, 0, duration, duration, {
+        events: [{ name: "transfer", time }],
+        contacts: [{
+          part: "rightHand", kind: "grip", start: from, end: to,
+          support: { kind: "prop", subject: "cup", followDisplayedHand: true },
+        }],
+      });
+      const actor = { ...state.people[0]!, segments: [segment], entered: () => segment };
+      const grips = collectHumanGrips({ people: [actor] }, "cup", undefined);
+      const span = { ...grips[0]!, grips, props: [0] };
+      assert.equal(followsDisplayedHand(state, actor, span), true);
+      if (from === share)
+        assert.equal(followsDisplayedHand(state, actor, { ...span, start: share * duration }), false);
+      else
+        assert.equal(followsDisplayedHand(state, actor, { ...span, end: time + Number.EPSILON }), false);
+    }
+  });
+
   test("the cup changes hands at the named second even if the duration cannot reproduce it", () => {
     const time: number = 0.9;
     const end: number = 1.2;
