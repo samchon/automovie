@@ -1,6 +1,6 @@
 # Recovery
 
-`@automovie/recovery` reconstructs models from registered triangles and derives editable Human parameters from confirmed photo measurements. Reusable evaluators belong to `core`, contracts to `interface`, and file publication and command dispatch to the production's tool. [Package boundaries](../../.agents/skills/project/SKILL.md#packages) · [Mesh recovery](../../.agents/skills/3d-modeling/crafting/recovery.md)
+`@automovie/recovery` reconstructs models from registered triangles and derives editable Human parameters from confirmed photo marks and optional portrait estimates. Reusable evaluators belong to `core`, contracts to `interface`, and file publication and command dispatch to the production's tool. [Package boundaries](../../.agents/skills/project/SKILL.md#packages) · [Mesh recovery](../../.agents/skills/3d-modeling/crafting/recovery.md)
 
 ## Code
 
