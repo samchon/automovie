@@ -7,7 +7,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanDefaults } from "../../primitives/human/authoring/variation/AutoMovieMotionHumanDefaults";
+import { defaultsNumber } from "../defaults/defaultsNumber";
 import { humanValidationFailure } from "../human-refusal-diagnostics/humanValidationFailure";
 import type { IReachDisc } from "../reach-placement/prepare-human-reach-leg-shift/IReachDisc";
 import { nearestInDisc } from "../reach-placement/prepare-human-reach-leg-shift/nearestInDisc";
@@ -23,7 +23,7 @@ export function measureStepStance(
   candidates: IAutoMovieMotionHumanStep.IStanceProps["candidates"],
 ): IAutoMovieResult<IAutoMovieMotionHumanStep.IStance, IAutoMovieMotionError, null> {
   const { root, yaw } = context.entry.posture;
-  const longest: number = AutoMovieMotionHumanDefaults.number(context, {
+  const longest: number = defaultsNumber(context, {
     key: "step.length",
   }).value;
   function covers(position: IAutoMovieVector3): boolean {

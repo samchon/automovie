@@ -16,8 +16,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanLimits } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanLimits";
 import { defaultsNumber } from "../defaults/defaultsNumber";
+import { readHumanLimits } from "../reach-range/readHumanLimits";
 import { DOWN } from "../reference-frames/DOWN";
 import { FORWARD } from "../reference-frames/FORWARD";
 import { prepareLiveHumanFrame } from "../reference-frames/prepareLiveHumanFrame";
@@ -98,7 +98,7 @@ export function prepareFoldHumanReach(
   const flexion: number =
     props.fold ??
     (least === undefined
-      ? (AutoMovieMotionHumanLimits.of(context).joints[middle]?.flexion
+      ? (readHumanLimits(context).joints[middle]?.flexion
           ?.maximum ?? 0)
       : least.value);
   const fold: number = (flexion * Math.PI) / 180;

@@ -10,12 +10,12 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanLimits } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanLimits";
 import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
 import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 import type { IHumanReachTrajectoryGoal } from "../reach-placement/IHumanReachTrajectoryGoal";
 import { prepareHumanReachLegShift } from "../reach-placement/prepareHumanReachLegShift";
 import { prepareHumanReachTrajectoryLeg } from "../reach-placement/prepareHumanReachTrajectoryLeg";
+import { readHumanLimits } from "../reach-range/readHumanLimits";
 import type { ITrajectory } from "./ITrajectory";
 import { keyedLimb } from "./keyedLimb";
 import { stages } from "./stages";
@@ -48,7 +48,7 @@ export function reachLeg<Instant extends string>(
     }, context.offset);
   if (props.fold !== undefined) {
     const range: IAutoMovieMotionHumanLimits.IRange | undefined =
-      AutoMovieMotionHumanLimits.of(context).joints[
+      readHumanLimits(context).joints[
         left ? "leftLowerLeg" : "rightLowerLeg"
       ]?.flexion;
     const minimum: number = range?.minimum ?? 0;

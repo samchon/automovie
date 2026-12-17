@@ -12,12 +12,12 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanLimits } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanLimits";
-import { AutoMovieMotionHumanDefaults } from "../../primitives/human/authoring/variation/AutoMovieMotionHumanDefaults";
 import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
+import { defaultsNumber } from "../defaults/defaultsNumber";
 import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 import { joinHumanParts } from "../part-composition/joinHumanParts";
 import { withContactWarnings } from "../partner-contact/withContactWarnings";
+import { readHumanLimits } from "../reach-range/readHumanLimits";
 import { prepareHumanTrunkWithinReach } from "../trunk-clearance/prepareHumanTrunkWithinReach";
 import type { IHumanTrunkPoseSpinal } from "../trunk-pose/IHumanTrunkPoseSpinal";
 import { prepareHumanTrunkHeldPlants } from "./prepareHumanTrunkHeldPlants";
@@ -111,13 +111,13 @@ export function prepareAuthoredHumanTrunkLean<Instant extends string>(
     share === "ankles"
       ? []
       : [
-          AutoMovieMotionHumanDefaults.number(context, {
+          defaultsNumber(context, {
             key: "trunk.share.lumbar",
           }),
-          AutoMovieMotionHumanDefaults.number(context, {
+          defaultsNumber(context, {
             key: "trunk.share.thoracic",
           }),
-          AutoMovieMotionHumanDefaults.number(context, {
+          defaultsNumber(context, {
             key: "trunk.share.cervical",
           }),
         ];
@@ -138,7 +138,7 @@ export function prepareAuthoredHumanTrunkLean<Instant extends string>(
     }),
   );
   const limits: IAutoMovieMotionHumanLimits["joints"] =
-    AutoMovieMotionHumanLimits.of(context).joints;
+    readHumanLimits(context).joints;
   const stated: ReturnType<typeof prepareHumanTrunkStatedLean> =
     props.toward === undefined || (angle === undefined && !travel)
       ? { success: true, value: [] }

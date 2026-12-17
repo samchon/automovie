@@ -1,12 +1,13 @@
 import type {
   IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanDefault,
   IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanStep,
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanDefaults } from "../../primitives/human/authoring/variation/AutoMovieMotionHumanDefaults";
+import { defaultsNumber } from "../defaults/defaultsNumber";
 import { prepareHumanShuffle } from "../locomotion-shuffle/prepareHumanShuffle";
 
 /** Prepare a lateral shuffle, preserving the foot-path findings. */
@@ -14,7 +15,7 @@ export function stepShuffleResult<Instant extends string>(
   context: IAutoMovieMotionHumanActionContext,
   props: IAutoMovieMotionHumanStep.IShuffle<Instant>,
 ): IAutoMovieResult<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError, IAutoMovieMotionHumanPreparedPart | null> {
-  const clearance: ReturnType<typeof AutoMovieMotionHumanDefaults.number> = AutoMovieMotionHumanDefaults.number(
+  const clearance: IAutoMovieMotionHumanDefault.INumbered = defaultsNumber(
     context,
     { key: "step.clearance" },
   );

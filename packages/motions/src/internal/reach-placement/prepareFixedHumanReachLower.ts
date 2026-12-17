@@ -18,7 +18,6 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanFoot } from "../../primitives/human/authoring/foot/AutoMovieMotionHumanFoot";
-import { AutoMovieMotionHumanLimits } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanLimits";
 import { HUMAN_ARM_TRAJECTORY_STEP } from "../arm-trajectory/HUMAN_ARM_TRAJECTORY_STEP";
 import { prepareAssembleHumanPosture } from "../body-kinematics/prepareAssembleHumanPosture";
 import { defaultsNumber } from "../defaults/defaultsNumber";
@@ -33,6 +32,7 @@ import { readHumanAuditSampleTimes } from "../motion-audit-timing/readHumanAudit
 import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import { humanOutgoingTrackSecond } from "../prepared-track-sampling/humanOutgoingTrackSecond";
 import { prepareHumanLegPlantTrack } from "../prepared-tracks/prepareHumanLegPlantTrack";
+import { readHumanLimits } from "../reach-range/readHumanLimits";
 import { prepareReachDepth } from "../reach/prepareReachDepth";
 import { prepareHumanBeneathObservation } from "../reference-frames/prepareHumanBeneathObservation";
 import { influenceKeyTimes } from "../trunk-authoring/influenceKeyTimes";
@@ -147,7 +147,7 @@ export function prepareFixedHumanReachLower(
     );
     if (!neutral.success) return neutral;
     const { hipRange, dorsiflexion }: typeof neutral.value = neutral.value;
-    const joints = AutoMovieMotionHumanLimits.of(context).joints;
+    const joints = readHumanLimits(context).joints;
     const kneeLimit = Math.min(
       hipRange + dorsiflexion,
       joints.leftLowerLeg?.flexion.maximum ?? Infinity,

@@ -14,7 +14,7 @@ import type {
 
 import { AutoMovieMotionHumanBase } from "../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanPhases } from "../../primitives/human/authoring/timing/AutoMovieMotionHumanPhases";
-import { AutoMovieMotionHumanDefaults } from "../../primitives/human/authoring/variation/AutoMovieMotionHumanDefaults";
+import { defaultsNumber } from "../defaults/defaultsNumber";
 import { WALK_FROUDE } from "../gait-admission/WALK_FROUDE";
 import { admitHumanNumericRange } from "../human-refusal-diagnostics/admitHumanNumericRange";
 import { joinHumanParts } from "../part-composition/joinHumanParts";
@@ -96,19 +96,19 @@ export function prepareStepShuffleLocomotion(
     unit: "m",
   });
   if (!admittedWidth.success) return admittedWidth;
-  const stance: IAutoMovieMotionHumanDefault.INumbered = AutoMovieMotionHumanDefaults.number(
+  const stance: IAutoMovieMotionHumanDefault.INumbered = defaultsNumber(
     context,
     {
       key: "step.stanceShare",
     },
   );
-  const timing: IAutoMovieMotionHumanDefault.INumbered = AutoMovieMotionHumanDefaults.number(
+  const timing: IAutoMovieMotionHumanDefault.INumbered = defaultsNumber(
     context,
     {
       key: "step.period",
     },
   );
-  const clearance: IAutoMovieMotionHumanDefault.INumbered = AutoMovieMotionHumanDefaults.number(
+  const clearance: IAutoMovieMotionHumanDefault.INumbered = defaultsNumber(
     context,
     {
       key: "step.clearance",

@@ -9,9 +9,9 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanLimits } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanLimits";
 import { prepareReadHumanStance } from "../foot-support/prepareReadHumanStance";
 import { prepareHumanHeadTargetPoint } from "../head-placement/prepareHumanHeadTargetPoint";
+import { readHumanLimits } from "../reach-range/readHumanLimits";
 import { humanFixtureBody } from "../test/motions/humanFixtureBody";
 import { motionActionContext } from "../test/motions/motionActionContext";
 import type { IHumanTrunkPoseAxis } from "../trunk-pose/IHumanTrunkPoseAxis";
@@ -21,7 +21,7 @@ import { prepareHumanTrunkWithinTuck } from "./prepareHumanTrunkWithinTuck";
 describe("prepareHumanTrunkWithinTuck", async () => {
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
   const context: IAutoMovieMotionHumanActionContext = motionActionContext(body, {});
-  const limits: IAutoMovieMotionHumanLimits["joints"] = AutoMovieMotionHumanLimits.of(context).joints;
+  const limits: IAutoMovieMotionHumanLimits["joints"] = readHumanLimits(context).joints;
   const tuck = prepareHumanTrunkWithinTuck(body, limits);
   const standing: IAutoMovieMotionHumanPosture = prepareReadHumanStance(context)(0);
   const forehead: (posture: IAutoMovieMotionHumanPosture) => IAutoMovieVector3 =

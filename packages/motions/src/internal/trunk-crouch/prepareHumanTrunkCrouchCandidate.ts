@@ -12,8 +12,8 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanDefaults } from "../../primitives/human/authoring/variation/AutoMovieMotionHumanDefaults";
 import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
+import { defaultsNumber } from "../defaults/defaultsNumber";
 import { prepareReadHumanStanceObservation } from "../foot-support/prepareReadHumanStanceObservation";
 import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 import { withContactWarnings } from "../partner-contact/withContactWarnings";
@@ -103,13 +103,13 @@ export function prepareHumanTrunkCrouchCandidate<Instant extends string>(
   // read only for a knee depth.
   const lifted: IAutoMovieMotionHumanDefault.INumbered | undefined =
     knee?.heels === "up"
-      ? AutoMovieMotionHumanDefaults.number(context, { key: "crouch.heel" })
+      ? defaultsNumber(context, { key: "crouch.heel" })
       : undefined;
   const heel: number = lifted?.value ?? 0;
   const flexed: IAutoMovieMotionHumanDefault.INumbered | undefined =
     knee === undefined
       ? undefined
-      : AutoMovieMotionHumanDefaults.number(context, { key: "crouch.ankle" });
+      : defaultsNumber(context, { key: "crouch.ankle" });
   // The heel lift and the leg's angles of a knee depth, refused now: they
   // read the range table alone.
   const bent: ReturnType<ReturnType<typeof prepareHumanTrunkPoseKneeAngles>> | undefined =
@@ -124,13 +124,13 @@ export function prepareHumanTrunkCrouchCandidate<Instant extends string>(
   const anklePeak: IAutoMovieMotionHumanDefault.INumbered | undefined =
     knee === undefined
       ? undefined
-      : AutoMovieMotionHumanDefaults.number(context, {
+      : defaultsNumber(context, {
           key: "crouch.anklePeak",
         });
   const pelvisPeak: IAutoMovieMotionHumanDefault.INumbered | undefined =
     knee === undefined
       ? undefined
-      : AutoMovieMotionHumanDefaults.number(context, {
+      : defaultsNumber(context, {
           key: "crouch.pelvisPeak",
         });
   const peaks: { ankle: number; pelvis: number } | undefined =

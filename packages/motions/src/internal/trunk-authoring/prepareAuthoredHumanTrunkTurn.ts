@@ -11,8 +11,8 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanDefaults } from "../../primitives/human/authoring/variation/AutoMovieMotionHumanDefaults";
 import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
+import { defaultsNumber } from "../defaults/defaultsNumber";
 import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import type { IHumanChangeKey } from "../prepared-tracks/IHumanChangeKey";
@@ -61,11 +61,11 @@ export function prepareAuthoredHumanTrunkTurn<Instant extends string>(
   const direction: IAuthoredHumanTrunkDirection = oriented.value;
   // The turn's split between the lumbar and the thoracic spine.
   const lumbar: IAutoMovieMotionHumanDefault.INumbered =
-    AutoMovieMotionHumanDefaults.number(context, {
+    defaultsNumber(context, {
       key: "trunk.twist.lumbar",
     });
   const thoracic: IAutoMovieMotionHumanDefault.INumbered =
-    AutoMovieMotionHumanDefaults.number(context, {
+    defaultsNumber(context, {
       key: "trunk.twist.thoracic",
     });
   const weights: IHumanTrunkPoseSpinal = {

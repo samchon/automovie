@@ -31,9 +31,9 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanDefaults } from "../../primitives/human/authoring/variation/AutoMovieMotionHumanDefaults";
 import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
 import { prepareHumanChainPlace } from "../body-kinematics/prepareHumanChainPlace";
+import { defaultsNumber } from "../defaults/defaultsNumber";
 import { prepareReadHumanStanceObservation } from "../foot-support/prepareReadHumanStanceObservation";
 import { readHumanValidation } from "../human-refusal-diagnostics/readHumanValidation";
 import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
@@ -197,7 +197,7 @@ export function prepareAuthoredHumanHeadPlacement<Instant extends string>(
     humanChainBetween(body, "spine", region.bone) ?? [region.bone],
   );
   const tolerance: IAutoMovieMotionHumanDefault.INumbered =
-    AutoMovieMotionHumanDefaults.number(context, { key: "contact.point" });
+    defaultsNumber(context, { key: "contact.point" });
   const goal: IAutoMovieMotionHumanEffectorGoal = props.goal;
   const target: IAutoMovieMotionFrameTarget = goal.target;
   const live: boolean =

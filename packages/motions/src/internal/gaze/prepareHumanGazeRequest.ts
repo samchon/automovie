@@ -4,7 +4,7 @@ import type {
   IAutoMovieMotionHumanGaze,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanDefaults } from "../../primitives/human/authoring/variation/AutoMovieMotionHumanDefaults";
+import { defaultsNumber } from "../defaults/defaultsNumber";
 import type { IHumanGazePreparation as IGaze } from "./IHumanGazePreparation";
 
 /**
@@ -24,7 +24,7 @@ export function prepareHumanGazeRequest(
     used: boolean,
   ): IAutoMovieMotionHumanDefault.INumbered | undefined {
     return used
-      ? AutoMovieMotionHumanDefaults.number(context, { key })
+      ? defaultsNumber(context, { key })
       : undefined;
   }
   const head: boolean = recruit !== "eyes";

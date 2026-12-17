@@ -5,7 +5,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanLimits } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanLimits";
+import { readHumanLimits } from "../reach-range/readHumanLimits";
 import type { IGap } from "./IGap";
 
 /**
@@ -26,7 +26,7 @@ export function prepareTurning(
   // The trunk turns by its lumbar and thoracic twist
   // (`AutoMovieMotionHumanTrunk.turn`), each within its range.
   const { spine, chest }: IAutoMovieMotionHumanLimits["joints"] =
-    AutoMovieMotionHumanLimits.of(context).joints;
+    readHumanLimits(context).joints;
   const twists: readonly IAutoMovieMotionHumanLimits.IRange[] = [
     spine?.twist,
     chest?.twist,

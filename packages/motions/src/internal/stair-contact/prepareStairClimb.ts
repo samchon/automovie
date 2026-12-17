@@ -8,15 +8,11 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import {
-  AutoMovieMotionHumanDefaults,
-} from "../../primitives/human/authoring/variation/AutoMovieMotionHumanDefaults";
-import {
-  AutoMovieMotionHumanVariation,
-} from "../../primitives/human/authoring/variation/AutoMovieMotionHumanVariation";
 import { prepareHumanPlan } from "../action-preparation/prepareHumanPlan";
+import { defaultsNumber } from "../defaults/defaultsNumber";
 import { humanValidationFailure } from "../human-refusal-diagnostics/humanValidationFailure";
 import { noHumanMotionValue } from "../human-refusal-diagnostics/noHumanMotionValue";
+import { varyHumanQuantity } from "../seeded-variation/varyHumanQuantity";
 import { climbStairsStepTiming } from "./climbStairsStepTiming";
 import { planHumanClimb } from "./planHumanClimb";
 import { STAIR_STEP } from "./prepare-stair-climb/STAIR_STEP";
@@ -35,7 +31,7 @@ export function prepareStairClimb<Instant extends string>(
   function read(
     key: IAutoMovieMotionHumanDefault.INumericValue["key"],
   ): IAutoMovieMotionHumanDefault.INumbered {
-    return AutoMovieMotionHumanDefaults.number(context, { key });
+    return defaultsNumber(context, { key });
   }
   const clearance: IAutoMovieMotionHumanDefault.INumbered =
     read("stairs.clearance");
@@ -50,7 +46,7 @@ export function prepareStairClimb<Instant extends string>(
   const durations: IAutoMovieMotionHumanVariation.IQuantified[] = Array.from(
     { length: measured.value.steps },
     (_: unknown, j: number): IAutoMovieMotionHumanVariation.IQuantified =>
-      AutoMovieMotionHumanVariation.quantity(context, {
+      varyHumanQuantity(context, {
         range: STAIR_STEP,
         repeat: j,
       }),
