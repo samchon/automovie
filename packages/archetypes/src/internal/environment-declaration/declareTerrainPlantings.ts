@@ -32,7 +32,7 @@ export function declareTerrainPlantings(
           deriveArchetypeSeed(seed, "trees", id),
         );
         return {
-          id,
+          id: `trees/${id}`,
           area: { type: "disk", center, radius },
           spacing: 2 * oak.stem,
           count,
@@ -44,7 +44,7 @@ export function declareTerrainPlantings(
       ([id, wood]): IAutoMovieEnvironmentPlanting => {
         const weights = wood.species ?? { whiteOak: 1 };
         return {
-          id,
+          id: `woods/${id}`,
           area: { type: "polygon", vertices: wood.outline },
           spacing: wood.spacing,
           ...(wood.count === undefined ? {} : { count: wood.count }),

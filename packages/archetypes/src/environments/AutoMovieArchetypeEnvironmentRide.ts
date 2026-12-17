@@ -35,7 +35,7 @@ export namespace AutoMovieArchetypeEnvironmentRide {
    * compiler.
    *
    * The car stands at its rest distance as `carrier`, and its contacts are the
-   * anchors `carrier/<affordance id>`. Each stop's anchor, `<stop>`, is the
+   * anchors `carrier/<affordance id>`. Each stop's anchor, `stops/<stop>`, is the
    * boarding threshold of a car held at the stop. The compiled environment's
    * `tracks` gives the path and the distances on it to the motion that carries
    * the car.

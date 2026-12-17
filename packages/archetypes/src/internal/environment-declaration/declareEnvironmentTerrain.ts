@@ -90,7 +90,7 @@ export function declareEnvironmentTerrain(
             : { maximumSlope: path.maxSlope }),
         }),
       ),
-      waters: Object.entries(recipe.water ?? {}).map(([id, water]) => ({
+      water: Object.entries(recipe.water ?? {}).map(([id, water]) => ({
         id,
         outline: { type: "polygon", vertices: water.outline },
         height: water.height,
@@ -107,7 +107,7 @@ export function declareEnvironmentTerrain(
         outline: { type: "polygon", vertices },
       })),
       plantings: declareTerrainPlantings(recipe, seed ?? 0),
-      points: Object.entries(recipe.amenities ?? {}).map(([id, at]) => ({
+      amenities: Object.entries(recipe.amenities ?? {}).map(([id, at]) => ({
         id,
         at,
       })),

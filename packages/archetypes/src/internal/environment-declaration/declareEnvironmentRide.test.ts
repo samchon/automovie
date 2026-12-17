@@ -34,7 +34,7 @@ describe("declareEnvironmentRide", (): void => {
     const anchors: string[] = Object.keys(
       requireArchetypeFixture(result).anchors,
     );
-    for (const id of ["entry", "exit", "carrier", "carrier/seat"])
+    for (const id of ["stops/entry", "stops/exit", "carrier", "carrier/seat"])
       assert.ok(anchors.includes(`ride/${id}`), anchors.join(", "));
   });
 });

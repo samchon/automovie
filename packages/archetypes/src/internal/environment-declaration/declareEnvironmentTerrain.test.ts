@@ -22,7 +22,7 @@ const PARCEL: IAutoMovieTerrainRecipe = {
     },
   },
   paths: {
-    lane: {
+    copse: {
       points: [
         { x: 2, z: 34 },
         { x: 38, z: 34 },
@@ -31,11 +31,22 @@ const PARCEL: IAutoMovieTerrainRecipe = {
     },
   },
   trees: { copse: { center: { x: 32, z: 8 }, radius: 5, count: 2 } },
-  amenities: { bench: { x: 6, z: 6 } },
+  woods: {
+    copse: {
+      outline: [
+        { x: 2, z: 2 },
+        { x: 2, z: 14 },
+        { x: 14, z: 14 },
+        { x: 14, z: 2 },
+      ],
+      spacing: 3,
+    },
+  },
+  amenities: { copse: { x: 26, z: 26 } },
 };
 
 describe("declareEnvironmentTerrain", (): void => {
-  test("compiles a parcel with every kind of grading and its trees", (): void => {
+  test("compiles a parcel whose path, trees, wood and amenity share one name",(): void => {
     const result = AutoMovieCoreEnvironmentCompiler.compile({
       id: "park",
       seed: 3,
@@ -48,9 +59,12 @@ describe("declareEnvironmentTerrain", (): void => {
     });
     const place = requireArchetypeFixture(result);
     const anchors: string[] = Object.keys(place.anchors);
-    for (const id of ["yard", "lane/start", "lane/end", "bench"])
+    for (const id of ["paths/copse/start", "paths/copse/end", "amenities/copse"])
       assert.ok(anchors.includes(`ground/${id}`), anchors.join(", "));
-    assert.equal(place.runtime.world.instanceSets.length, 1);
+    assert.deepEqual(
+      place.runtime.world.instanceSets.map(({ id }) => id),
+      ["park/ground/trees/copse", "park/ground/woods/copse"],
+    );
   });
 
   test("takes one in two where the author states no slope, and theirs where they do", (): void => {
