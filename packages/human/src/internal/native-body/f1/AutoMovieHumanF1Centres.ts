@@ -112,19 +112,23 @@ export namespace AutoMovieHumanF1Centres {
    * an anchored datum (`ANCHORS`), moved by its joint centre's own move in the frame they share. Any other datum of the thorax rides the
    * trunk's wall (`AutoMovieHumanF1TrunkLength.local`). At f1's lengths and chain the stored coordinates themselves are returned.
    */
-  export function local(name: string, fields: IAutoMovieHumanF1SegmentLengths.IFields | undefined = undefined, chain?: readonly IAutoMovieHumanSegmentJoint[]): AutoMovieVector3Tuple {
+  export function local(
+    name: string,
+    fields: IAutoMovieHumanF1SegmentLengths.IFields,
+    chain: readonly IAutoMovieHumanSegmentJoint[],
+  ): AutoMovieVector3Tuple {
     return humanF1CentresLocal(name, fields, chain);
   }
 
   /**
    * A family's path centres at a person, figure frame, mm: each centre of `AutoMovieHumanF1Placing.PATHS` through the person's chain
-   * (`AutoMovieHumanF1SegmentLengths.chain`, or the given chain) and pose. With f1's lengths, the stored chain and no pose the stored
+   * and pose. With f1's lengths, the stored chain and no pose the stored
    * centres are reproduced bit for bit.
    */
   export function path(
     family: string,
-    fields: IAutoMovieHumanF1SegmentLengths.IFields | undefined = undefined,
-    chain?: readonly IAutoMovieHumanSegmentJoint[],
+    fields: IAutoMovieHumanF1SegmentLengths.IFields,
+    chain: readonly IAutoMovieHumanSegmentJoint[],
     pose?: IAutoMovieHumanF1Placement.IPose,
   ): AutoMovieVector3Tuple[] {
     return humanF1CentresPath(family, fields, chain, pose);

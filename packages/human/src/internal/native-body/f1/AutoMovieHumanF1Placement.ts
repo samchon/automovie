@@ -78,11 +78,11 @@ export namespace AutoMovieHumanF1Placement {
    * The stored chain without a pose retains the shared reference frames exactly.
    *
    * @param pose Joint rotations replacing the supplied chain's reference rotations.
-   * @param chain Relative segment frames; absent, the stored f1 chain.
+   * @param chain Relative segment frames from the same bind as the landmarks.
    */
   export function frames(
-    pose?: IAutoMovieHumanF1Placement.IPose,
-    chain: readonly IAutoMovieHumanSegmentJoint[] | undefined = undefined,
+    pose: IAutoMovieHumanF1Placement.IPose | undefined,
+    chain: readonly IAutoMovieHumanSegmentJoint[],
   ): IAutoMovieHumanF1Placement.IFrames {
     return humanF1PlacementFrames(pose, chain);
   }

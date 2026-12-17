@@ -19,9 +19,8 @@ import type { IHumanSegmentFrameParams } from "../segment-frames/IHumanSegmentFr
  * returns it.
  *
  * The chain is stored (`AutoMovieHumanF1Placing.CHAIN`, written from these rules by the reference conic family's rebase tool) and is
- * the one definition every part is placed by: `joints` and `world` read it. The rules here are its written
- * definition: `segments` applies them to the landmarks, which at the reference pose are themselves read through the stored chain, and a
- * unit test holds that the rules return that chain within rounding, so a rule and the stored chain cannot part unnoticed.
+ * the definition read by `joints` and `world`. The separate `segments` operation constructs frames
+ * from supplied joints, landmarks and tissue measurements.
  *
  * The tree: pelvis (root) > thorax > head > ear, nose, eye and mouth; thorax > breast; thorax > humerus > forearm > hand > each finger's proximal,
  * middle and distal phalanges, and hand > the thumb's metacarpal, proximal and distal phalanges; pelvis > femur > tibia > foot > each

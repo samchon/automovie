@@ -12,8 +12,8 @@ import { HUMAN_F1_PLACEMENT_REFERENCE } from "./HUMAN_F1_PLACEMENT_REFERENCE";
  * delegating to `resolveHumanPlacementFrames`.
  */
 export function humanF1PlacementFrames(
-  pose?: IAutoMovieHumanF1Placement.IPose,
-  chain: readonly IAutoMovieHumanSegmentJoint[] = HUMAN_F1_PLACING_CHAIN,
+  pose: IAutoMovieHumanF1Placement.IPose | undefined,
+  chain: readonly IAutoMovieHumanSegmentJoint[],
 ): IAutoMovieHumanF1Placement.IFrames {
   return resolveHumanPlacementFrames(
     HUMAN_F1_PLACING_CHAIN,

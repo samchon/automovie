@@ -4,9 +4,7 @@ import type {
   IAutoMovieHumanSegmentJoint,
 } from "@automovie/interface";
 
-import { HUMAN_F1_SEGMENT_LENGTHS_F1 } from "../../calibration/f1-segment-lengths/HUMAN_F1_SEGMENT_LENGTHS_F1";
 import { humanF1SegmentLengthsLocal } from "../../calibration/f1-segment-lengths/humanF1SegmentLengthsLocal";
-import { HUMAN_F1_PLACING_CHAIN } from "../f1-placing/HUMAN_F1_PLACING_CHAIN";
 import { prepareHumanAnchoredLocals } from "./prepareHumanAnchoredLocals";
 
 /**
@@ -16,8 +14,8 @@ import { prepareHumanAnchoredLocals } from "./prepareHumanAnchoredLocals";
  */
 export function humanF1CentresLocal(
   name: string,
-  fields: IAutoMovieHumanF1SegmentLengths.IFields = HUMAN_F1_SEGMENT_LENGTHS_F1,
-  chain: readonly IAutoMovieHumanSegmentJoint[] = HUMAN_F1_PLACING_CHAIN,
+  fields: IAutoMovieHumanF1SegmentLengths.IFields,
+  chain: readonly IAutoMovieHumanSegmentJoint[],
 ): AutoMovieVector3Tuple {
   return prepareHumanAnchoredLocals(
     chain,

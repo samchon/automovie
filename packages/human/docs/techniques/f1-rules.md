@@ -15,7 +15,7 @@ F1 is an experimental specimen only. Under [parameterization and formulas](../..
 
 | Rule | Owner | Basis |
 | --- | --- | --- |
-| Segment frames and joint axes | `buildHumanSegmentFrames` (preset: `HUMAN_F1_SEGMENT_FRAME_PARAMS`, wrapper: `AutoMovieHumanF1Frames`) | Source: ISB (Wu et al. 2002, 2005); landmarks `Own` |
+| Segment frames and joint axes | `buildHumanSegmentFrames` requires joint centres, landmarks and tissue measurements. Reference placement reads the stored chain. | ISB (Wu et al. 2002, 2005), landmarks `Own` |
 | Segment lengths and the hip breadth | `readHumanSegmentLengths`, `scaleHumanSegmentLengthChain`, `standHumanSkeletonChain`, `solveHumanElbowOffsetOnRun` (preset: `HUMAN_F1_SEGMENT_LENGTH_SPEC`, wrapper: `AutoMovieHumanF1SegmentLengths`) | `Derived` kinematics; F1 specimen lengths `Own` |
 | Toes carried by the foot's length and breadth | `stretchHumanFootDirection` (wrapper: `AutoMovieHumanF1SegmentLengths.stretch`) | Source: MakeHuman's foot targets scale the foot with its toes |
 | Neutral rotations and segment placement | `resolveHumanPlacementFrame`, `resolveHumanPlacementPath`, `reposeHumanPlacementFamily`, `createHumanNeutralPose`, `createHumanNeutralTarget` (presets: `HUMAN_F1_PLACING_TABLE`, `HUMAN_F1_NEUTRAL_POSE_POLICY`, wrapper: `AutoMovieHumanF1Placement`) | Source: Neutral-0 position (`Derived` kinematic frame transport) |

@@ -104,7 +104,7 @@ export const HUMAN_F1_FIELD_MODEL_PRIMARY: readonly AutoMovieHumanF1FieldModel.I
     layer: "frame",
     members: [],
     unit: "unit vectors, mm origins",
-    definition: "ISB frames from joint centres and landmarks (Wu et al. 2002 for the pelvis, femur, tibia and foot; Wu et al. 2005 for the thorax, humerus, forearm and hand), with the substitutes AutoMovieHumanF1Frames.segments declares where a landmark does not show on f1's skin",
+    definition: "Stored reference rotations. Independent construction uses joint centres, surface landmarks and tissue measurements with the ISB axes of Wu et al. (2002, 2005).",
     frame: "figure frame, per segment",
     posture: "reference pose",
     source: "f1's landmarks and joint centres (AutoMovieHumanF1Landmarks, AutoMovieHumanF1Joints)",
