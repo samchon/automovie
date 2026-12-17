@@ -33,9 +33,9 @@ import { HUMAN_DIGIT_NAMES } from "../../hand-kinematics/HUMAN_DIGIT_NAMES";
 import { readHumanDigitBones } from "../../hand-kinematics/readHumanDigitBones";
 import { prepareFrame as humanHandPrepareFrame } from "../../hand-placement/human-hand/prepareFrame";
 import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
+import { certifyHumanDigits } from "../../motion-compiler/certificate/certifyHumanDigits";
 import { compileHumanJointStops } from "../../motion-compiler/composition/compileHumanJointStops";
 import { withContactWarnings } from "../../partner-contact/withContactWarnings";
-import { certifyHumanHandSequence } from "../../pose-clearance/certifyHumanHandSequence";
 import { prepareHumanJointTrack } from "../../prepared-tracks/prepareHumanJointTrack";
 import { UP } from "../../reference-frames/UP";
 import { ZERO } from "../../reference-frames/ZERO";
@@ -301,15 +301,12 @@ export function prepareHumanHandSequence<Instant extends string>(
       ),
   );
   if (tracks.length !== 0) {
-    const clearance: ReturnType<typeof certifyHumanHandSequence> = certifyHumanHandSequence(
+    const clearance: ReturnType<typeof certifyHumanDigits> = certifyHumanDigits(
       context,
       digits.map(
         (digit: IDigit): readonly AutoMovieHumanoidBone[] => digit.bones,
       ),
       tracks,
-      staged.map((key: IStagedKey): IAutoMoviePose =>
-        writeAngles(entry.pose, digits, key.angles),
-      ),
       start,
       staged.at(-1)!.time,
       tolerance,

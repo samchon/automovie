@@ -846,7 +846,6 @@ function fitHand(
   );
   const certified: ReturnType<typeof verify.certify> = verify.certify(
     tracks,
-    poses,
     start,
     end,
   );

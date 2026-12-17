@@ -33,7 +33,6 @@ export interface IInstrumentDigitFits {
   ): IAutoMovieResult<undefined, IAutoMovieMotionError, null>;
   certify(
     tracks: readonly IAutoMovieMotionHumanPreparedJoint[],
-    poses: readonly IAutoMoviePose[],
     start: number,
     end: number,
   ): IAutoMovieResult<undefined, IAutoMovieMotionError, null>;
