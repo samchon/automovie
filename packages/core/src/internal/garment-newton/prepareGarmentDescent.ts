@@ -42,8 +42,11 @@ export function prepareGarmentDescent(props: {
   free: Float64Array;
   /** Residual of the last linear solve relative to its right side, or null when its tangent was not positive definite. */
   linear: () => number | null;
-  /** The pairs in contact range and the barrier's stiffness, for a lagged friction. */
-  contact: () => { pairs: readonly IGarmentPair[]; stiffness: number };
+  /**
+   * The pairs in contact range now and the barrier's stiffness against the given
+   * terms, for a lagged friction.
+   */
+  contact: (terms: readonly IGarmentTerm[]) => { pairs: readonly IGarmentPair[]; stiffness: number };
   /** Find the pairs again after the caller moved something. */
   refresh: () => void;
   /**
@@ -80,10 +83,34 @@ export function prepareGarmentDescent(props: {
   let stiffness: { value: number; limit: number } | undefined;
   let linear: number | null = 0;
 
+  /**
+   * Write the gradient of every energy but the barrier's and the barrier's at unit
+   * stiffness, which the first call weighs against each other. Return false once a
+   * face collapses.
+   */
+  function slope(terms: readonly IGarmentTerm[], active: number): boolean {
+    if (!potential.evaluate(cloth, elastic).success) return false;
+    push.fill(0);
+    barrier.differentiate(pairs, positions, (i, fx, fy, fz): void => {
+      if (i < held || i >= active) return;
+      push[3 * i]! += fx;
+      push[3 * i + 1]! += fy;
+      push[3 * i + 2]! += fz;
+    });
+    gradient.fill(0);
+    for (let i: number = 3 * held; i < 3 * count; ++i)
+      gradient[i] = square * elastic[i]! + masses[Math.floor(i / 3)]! * (cloth[i]! - free[i]!);
+    for (const term of terms) term.force(gradient);
+    gradient.fill(0, 0, 3 * held);
+    stiffness ??= stiffenGarmentBarrier({ positions: cloth, masses, activation, offset,
+      elastic: gradient.subarray(3 * held, 3 * count), contact: push.subarray(3 * held, 3 * count) });
+    return true;
+  }
+
   return {
     free,
     linear: (): number | null => linear,
-    contact: () => ({ pairs, stiffness: stiffness?.value ?? 0 }),
+    contact: (terms) => ({ pairs, stiffness: slope(terms, count) ? stiffness!.value : 0 }),
     refresh: (): void => {
       pairs = contacts.collect();
     },
@@ -122,7 +149,10 @@ export function prepareGarmentDescent(props: {
           for (const k of [0, 4, 8]) scaled[k] = masses[i]!;
           add(i, i, scaled);
         }
-        for (const term of terms) term.stiffen(add);
+        for (const term of terms)
+          term.stiffen((row, column, values): void => {
+            if (row < active) add(row, column, values);
+          });
         const taut: boolean = potential.tangent(cloth, (row, column, values): void => {
           for (let i: number = 0; i < 9; ++i) scaled[i] = square * values[i]!;
           add(row, column, scaled);
@@ -134,30 +164,14 @@ export function prepareGarmentDescent(props: {
         }) ? solve(direction) : null;
       }
 
-      let energy: number = stiffness ? total() ?? NaN : NaN;
+      let energy: number = NaN;
       let descending: boolean = false;
       let last: { pairs: IGarmentPair[]; slacks: Float64Array } | undefined;
       const record: number[] = [];
       for (let iteration: number = 0; ; ++iteration) {
-        if (iteration === steps || !potential.evaluate(cloth, elastic).success) return false;
-        push.fill(0);
-        barrier.differentiate(pairs, positions, (i, fx, fy, fz): void => {
-          if (i < held || i >= active) return;
-          push[3 * i]! += fx;
-          push[3 * i + 1]! += fy;
-          push[3 * i + 2]! += fz;
-        });
-        gradient.fill(0);
-        for (let i: number = 3 * held; i < 3 * count; ++i)
-          gradient[i] = square * elastic[i]! + masses[Math.floor(i / 3)]! * (cloth[i]! - free[i]!);
-        for (const term of terms) term.force(gradient);
-        gradient.fill(0, 0, 3 * held);
-        if (!stiffness) {
-          stiffness = stiffenGarmentBarrier({ positions: cloth, masses, activation, offset,
-            elastic: gradient.subarray(3 * held, 3 * count), contact: push.subarray(3 * held, 3 * count) });
-          energy = total() ?? NaN;
-        }
-        for (let i: number = 3 * held; i < size; ++i) gradient[i]! += stiffness.value * push[i]!;
+        if (iteration === steps || !slope(terms, active)) return false;
+        if (iteration === 0) energy = total() ?? NaN;
+        for (let i: number = 3 * held; i < size; ++i) gradient[i]! += stiffness!.value * push[i]!;
         if (iteration === 0 && rest) {
           let peak: number = 0;
           for (let i: number = held; i < count; ++i)
@@ -193,8 +207,8 @@ export function prepareGarmentDescent(props: {
           // Stiffen the barrier while a nearly touching pair still closes.
           const slacks: Float64Array = barrier.slacks(last.pairs, positions);
           const closes: boolean = last.slacks.some((slack, i) => slack < 1e-18 && slacks[i]! < slack);
-          if (closes && stiffness.value < stiffness.limit) {
-            stiffness.value *= 2;
+          if (closes && stiffness!.value < stiffness!.limit) {
+            stiffness!.value *= 2;
             energy = total()!;
           }
         }

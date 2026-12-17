@@ -38,8 +38,10 @@ export function prepareGarmentContacts(props: {
    * stitched pairs. Defaults to each particle itself.
    */
   sewn?: readonly number[];
+  /** Whether `steps` may also move the surfaces, which otherwise stand still. */
+  moving?: boolean;
 }): IGarmentContacts {
-  const { count, held, indices, rest, obstacles, thickness, activation, sewn } = props;
+  const { count, held, indices, rest, obstacles, thickness, activation, sewn, moving = false } = props;
   const meets = (a: number, b: number): boolean =>
     a === b || (sewn !== undefined && sewn[a] === sewn[b]);
   const length: number = obstacles.reduce((sum, one) => sum + one.positions.length, 3 * count);
@@ -65,16 +67,23 @@ export function prepareGarmentContacts(props: {
     (positions[3 * a!]! - positions[3 * b!]!) ** 2 +
     (positions[3 * a! + 1]! - positions[3 * b! + 1]!) ** 2 +
     (positions[3 * a! + 2]! - positions[3 * b! + 2]!) ** 2);
-  const still = { position: positions, predicted: positions, inverseMass };
-  const moving = { position: positions, predicted: ends, inverseMass };
+  const moments = {
+    still: { position: positions, predicted: positions, inverseMass },
+    swept: { position: positions, predicted: ends, inverseMass },
+  };
   const outer: number = Math.max(0, ...obstacles.map(({ clearance }) => clearance)) + activation;
   const inner: number = thickness + activation;
-  // The skin never moves, so its trees are refitted only once per moment.
-  const skinTree = (features: readonly IndexedClothFeature[]): {
-    still: IndexedClothSweptQuery; moving: IndexedClothSweptQuery;
-  } => {
+  // The trees of a still skin are refitted only once per moment.
+  const skinTree = (
+    features: readonly IndexedClothFeature[],
+  ): ((mode: "still" | "swept") => IndexedClothSweptQuery) => {
     const prepare = prepareIndexedClothSweptTree(features, outer);
-    return { still: prepare()(still), moving: prepare()(moving) };
+    if (moving) {
+      const refit: RefitIndexedClothSweptTree = prepare();
+      return (mode) => refit(moments[mode]);
+    }
+    const queries = { still: prepare()(moments.still), swept: prepare()(moments.swept) };
+    return (mode) => queries[mode];
   };
   const skinFaceTree = skinTree(skinFaces);
   const skinEdgeTree = skinTree(skinEdges);
@@ -94,17 +103,19 @@ export function prepareGarmentContacts(props: {
       offset: number, parallel: number,
     ) => void,
   ): void {
-    const moment = sweep ? moving : still;
-    const mode = sweep ? "moving" : "still";
-    const faces: IndexedClothSweptQuery = refitFaces(moment);
-    const edges: IndexedClothSweptQuery = refitEdges(moment);
+    const mode = sweep ? "swept" : "still";
+    const faces: IndexedClothSweptQuery = refitFaces(moments[mode]);
+    const edges: IndexedClothSweptQuery = refitEdges(moments[mode]);
+    const nearFaces: IndexedClothSweptQuery = skinFaceTree(mode);
+    const nearEdges: IndexedClothSweptQuery = skinEdgeTree(mode);
+    const nearPoints: IndexedClothSweptQuery = skinPointTree(mode);
     for (const point of freePoints)
-      skinFaceTree[mode](point, 0, (slot: number): void => {
+      nearFaces(point, 0, (slot: number): void => {
         const [a, b, c] = skinFaces[slot]!;
         accept(false, point[0]!, a!, b!, c!, clearances[a!]!, 0);
       });
     for (const face of freeFaces)
-      skinPointTree[mode](face, 0, (slot: number): void => {
+      nearPoints(face, 0, (slot: number): void => {
         const p: number = skinPoints[slot]![0]!;
         accept(false, p, face[0]!, face[1]!, face[2]!, clearances[p]!, 0);
       });
@@ -121,7 +132,7 @@ export function prepareGarmentContacts(props: {
       const [a, b] = edge as readonly [number, number];
       const loose: boolean = free(edge);
       if (loose)
-        skinEdgeTree[mode](edge, 0, (slot: number): void => {
+        nearEdges(edge, 0, (slot: number): void => {
           const [c, d] = skinEdges[slot]!;
           accept(true, a, b, c!, d!, clearances[c!]!, 1e-3 * lengths[i]! * skinLengths[slot]!);
         });
@@ -156,7 +167,7 @@ export function prepareGarmentContacts(props: {
       return pairs;
     },
     advance: (limit: number): number => {
-      for (let i: number = 0; i < 3 * count; ++i)
+      for (let i: number = 0; i < (moving ? ends.length : 3 * count); ++i)
         ends[i] = positions[i]! + limit * steps[i]!;
       let time: number = limit;
       visit(true, (edges, a, b, c, d, offset): void => {

@@ -3,6 +3,7 @@ import type {
   IAutoMovieGarmentCut,
   IAutoMovieGarmentDeclaration,
   IAutoMovieGarmentFit,
+  IAutoMovieGarmentStep,
   IAutoMovieGarmentStretchFit,
   IAutoMovieGarmentStretchSet,
   IAutoMovieGarmentSupport,
@@ -12,6 +13,7 @@ import type {
 
 import { cutGarment } from "../internal/garment-cut/cutGarment";
 import { layerGarments } from "../internal/garment-layer/layerGarments";
+import { moveGarment } from "../internal/garment-wear/moveGarment";
 import { wearGarment } from "../internal/garment-wear/wearGarment";
 
 /** Builds garments from plain declarations, in metres. */
@@ -41,6 +43,25 @@ export namespace AutoMovieCoreGarmentCompiler {
     support: IAutoMovieGarmentSupport,
   ): IAutoMovieResult<IAutoMovieGarmentFit, IAutoMovieArchetypeError, null> {
     return wearGarment(cut, support);
+  }
+
+  /**
+   * Carry a worn garment through one movement of the body, by its inertia, weight,
+   * fabric and friction, clear of the skin and of itself all the way.
+   *
+   * @param support What the garment was worn on, at the start of the movement.
+   * @param fit The garment at the start: the result of `wear` or of the last step.
+   * @returns The garment at the end with its velocity, or every finding of the
+   *   first stage that refuses it: the figures, then the movement. The start stays
+   *   as it was.
+   */
+  export function move(
+    cut: IAutoMovieGarmentCut,
+    support: IAutoMovieGarmentSupport,
+    fit: IAutoMovieGarmentFit,
+    step: IAutoMovieGarmentStep,
+  ): IAutoMovieResult<IAutoMovieGarmentFit, IAutoMovieArchetypeError, null> {
+    return moveGarment(cut, support, fit, step);
   }
 
   /**

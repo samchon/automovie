@@ -11,26 +11,21 @@ import type {
 import type { AutoMovieCoreGarmentFabric as Fabric } from "../../garment/AutoMovieCoreGarmentFabric";
 import type { IGarmentObstacle } from "../garment-barrier/IGarmentObstacle";
 import { prepareGarmentContacts } from "../garment-barrier/prepareGarmentContacts";
-import { garmentContact } from "../garment-contact/garmentContact";
-import { prepareStationaryGarmentSkin } from "../garment-contact/prepareStationaryGarmentSkin";
 import { adoptGarmentErrors } from "../garment-cut/adoptGarmentErrors";
 import { createGarmentError } from "../garment-cut/createGarmentError";
 import { prepareGarmentFabric } from "../garment-fabric/prepareGarmentFabric";
 import type { IGarmentLevel } from "../garment-newton/IGarmentLevel";
 import { minimizeGarment } from "../garment-newton/minimizeGarment";
 import { createMeshWindingQuery } from "../mesh-winding/createMeshWindingQuery";
+import { GARMENT_ACTIVATION } from "./GARMENT_ACTIVATION";
 import type { IOpenGarment } from "./IOpenGarment";
 import { closeGarmentSeams } from "./closeGarmentSeams";
 import { levelGarment } from "./levelGarment";
+import { measureGarmentEdges } from "./measureGarmentEdges";
+import { measureGarmentExtension } from "./measureGarmentExtension";
 import { openGarmentSeams } from "./openGarmentSeams";
 import { placeGarment } from "./placeGarment";
-import { visitGarmentStrain } from "./visitGarmentStrain";
-
-/**
- * Distance in metres beyond an offset over which contact acts, the `dHat`
- * of Codim-IPC 9c6cbe3a's garment projects.
- */
-const ACTIVATION: number = 1e-3;
+import { prepareGarmentClearance } from "./prepareGarmentClearance";
 
 /** The forty seconds of GarmentCode's `max_sim_steps` in the solver's steps. */
 const STEPS: number = 1000;
@@ -121,21 +116,12 @@ export function wearGarment(
     levels,
   );
   if (!worn.success) return worn;
-  const extension: number = extend(topology, worn.value);
+  const extension: number = measureGarmentExtension(topology, pattern, worn.value);
   if (!(extension <= stretch)) {
     reject("stretch", stretch, `the cloth must stretch by ${extension} to fit`);
     return { success: false, value: null, errors };
   }
   return { success: true, value: { positions: worn.value, extension } };
-
-  /** Largest extension per flat metre, or infinity for a collapsed face. */
-  function extend(cloth: IAutoMovieGarmentTopology, pose: Float64Array): number {
-    let extension: number = 0;
-    const resolved: boolean = visitGarmentStrain(cloth, pattern, pose, (_, ratio) => {
-      extension = Math.max(extension, ratio - 1);
-    });
-    return resolved ? extension : Infinity;
-  }
 
   /** Let a cloth, sewn or still in pieces, come to rest from a start clear of everything. */
   function rest(
@@ -145,33 +131,24 @@ export function wearGarment(
     levels: readonly IGarmentLevel[],
     stitches?: IOpenGarment["stitches"],
   ): IAutoMovieResult<Float64Array, IAutoMovieArchetypeError, null> {
-    const { flat, indices: corners, particles, masses } = cloth;
+    const { masses } = cloth;
     const count: number = masses.length;
-    const indices: number[] = corners.map((i) => particles[i]!);
-    const skin = prepareStationaryGarmentSkin(wearer.positions, wearer.indices, count);
-    if (!skin.success) return refuse(skin.errors);
-    const lengths: Map<number, number> = new Map();
-    for (let i: number = 0; i < indices.length; ++i) {
-      const j: number = i % 3 === 2 ? i - 2 : i + 1;
-      const a = flat[corners[i]!]!;
-      const b = flat[corners[j]!]!;
-      const low: number = Math.min(indices[i]!, indices[j]!);
-      const high: number = Math.max(indices[i]!, indices[j]!);
-      lengths.set(low * count + high, Math.hypot(a.x - b.x, a.y - b.y));
-    }
+    const indices: number[] = cloth.indices.map((i) => cloth.particles[i]!);
+    const clear = prepareGarmentClearance({ support, under, indices, count });
+    if (!clear.success) return refuse(clear.errors);
     const contacts = prepareGarmentContacts({
       count,
       held: 0,
       indices,
       obstacles: [{ positions: wearer.positions, indices: wearer.indices, clearance }, ...under],
-      rest: (a, b): number => lengths.get(Math.min(a, b) * count + Math.max(a, b))!,
+      rest: measureGarmentEdges(cloth),
       thickness: fabric.thickness,
-      activation: ACTIVATION,
+      activation: GARMENT_ACTIVATION,
       ...(stitches ? { sewn: topology!.particles } : {}),
     });
     contacts.positions.set(start);
     const pose: Float64Array = contacts.positions.subarray(0, 3 * count);
-    const before = clear();
+    const before = clear.value(pose);
     if (before) return refuse(before);
     const result = minimizeGarment({
       potential,
@@ -179,7 +156,7 @@ export function wearGarment(
       masses,
       held: 0,
       weight: 9.80665,
-      activation: ACTIVATION,
+      activation: GARMENT_ACTIVATION,
       offset: Math.max(clearance, fabric.thickness, ...under.map((one) => one.clearance)),
       acceleration: 0,
       steps: STEPS,
@@ -197,35 +174,15 @@ export function wearGarment(
     }
     if (!result.closed) {
       // The cloth lies at rest in its pieces, pulled tight over something.
-      const extension: number = extend(cloth, pose);
+      const extension: number = measureGarmentExtension(cloth, pattern, pose);
       if (extension > stretch)
         reject("stretch", stretch, `the cloth must stretch by ${extension} before its seams meet`);
       else reject("at", at, "the body keeps the seams from meeting");
       return { success: false, value: null, errors };
     }
     // Joined copies touch each other until they are one particle.
-    const after = stitches ? null : clear();
+    const after = stitches ? null : clear.value(pose);
     return after ? refuse(after) : { success: true, value: pose.slice() };
-
-    /** Find where the cloth touches the skin, itself or a garment below it. */
-    function clear(): readonly IAutoMovieGeometryError[] | null {
-      const trial = {
-        cloth: { start: pose, end: pose, indices, deviation: 0 },
-        selfClearance: fabric.thickness,
-        clearance,
-        activation: 0,
-        timeTolerance: 1,
-        budget: 1,
-      };
-      const result = skin.value!.check(trial);
-      if (!result.success) return result.errors;
-      for (const { positions, indices, clearance } of under) {
-        const wearer = { start: positions, end: positions, indices, deviation: 0 };
-        const layer = garmentContact({ ...trial, wearer, clearance }, undefined, false);
-        if (!layer.success) return layer.errors;
-      }
-      return null;
-    }
   }
   function refuse(
     sources: readonly IAutoMovieGeometryError[],
