@@ -143,12 +143,19 @@ export function inspectSdk(
   return result;
 }
 
-/** The workspace ships complete lib trees with exact file and directory exclusions. */
+/** A package exclusion can match a declaration or any enclosing directory. */
 function shipped(files: readonly string[], file: string): boolean {
-  return !files.some((pattern: string): boolean =>
-    pattern.startsWith("!") &&
-    (file === pattern.slice(1) || file.startsWith(pattern.slice(1) + "/")),
-  );
+  for (const entry of files) {
+    if (!entry.startsWith("!")) continue;
+    const pattern: string = entry.slice(1);
+    if (!/[?*[{]/u.test(pattern)) {
+      if (file === pattern || file.startsWith(pattern + "/")) return false;
+      continue;
+    }
+    if (path.posix.matchesGlob(file, pattern) ||
+        path.posix.matchesGlob(file, pattern + "/**")) return false;
+  }
+  return true;
 }
 
 /** Only module and namespace declarations belong to the SDK layout. */

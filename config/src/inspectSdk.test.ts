@@ -38,6 +38,29 @@ function fixture(
 }
 
 describe("SDK boundaries", () => {
+  it("rejects declarations hidden by a glob on a parent directory or a filename", () => {
+    fixture({
+      "lib/index.d.ts": [
+        'export * from "./internal/sample-set/one";',
+        'export * from "./internal/other/local";',
+        'export * from "./internal/other/localized";',
+      ].join("\n"),
+      "lib/internal/sample-set/one.d.ts": "export interface One {}",
+      "lib/internal/other/local.d.ts": "export interface Local {}",
+      "lib/internal/other/localized.d.ts": "export interface Kept {}",
+    }, (project, root): void => {
+      const report: ISdkInventory = inspectSdk(project, root + "/lib", [], [], [
+        "lib", "!lib/**/*[sS]ample*", "!lib/internal/other/local.*",
+      ]);
+      assert.deepEqual(report.errors.sort(), [
+        "index.d.ts:1 cannot resolve ./internal/sample-set/one",
+        "index.d.ts:2 cannot resolve ./internal/other/local",
+        "internal/other/local.d.ts exposes Local through the SDK",
+        "internal/sample-set/one.d.ts exposes One through the SDK",
+      ]);
+    });
+  });
+
   it("follows type-only, renamed and namespace exports by symbol identity", () => {
     fixture({
       "src/index.ts": [
