@@ -2,16 +2,35 @@ import type { AutoMovieAcousticMaterial } from "../../material/AutoMovieAcoustic
 import type { IAutoMovieBodyContact } from "../IAutoMovieBodyContact";
 import type { IAutoMovieBodyDrag } from "../IAutoMovieBodyDrag";
 import type { AutoMovieModelMaterial } from "./AutoMovieModelMaterial";
+import type { IAutoMovieModelAnchor } from "./IAutoMovieModelAnchor";
 
 /** A model's total mass, material and measured contact data. */
 export interface IAutoMovieModelPhysics {
   /**
    * Total mass of the declared parts and lines, kilograms, without nested
-   * assemblies.
+   * assemblies. Exactly one of `mass` and `density` is stated.
    *
    * @minimum 0
    */
-  mass: number;
+  mass?: number;
+
+  /**
+   * Absolute density of the material, kilograms per cubic metre, in place of a
+   * stated `mass`: the mass is the sum over the parts and lines of volume times
+   * their relative density times this one, and is reported as the `mass`
+   * dimension. Parts may then state no `share`.
+   *
+   * Follows `Shape.mass` of build123d's `topology/shape_core.py`.
+   *
+   * @exclusiveMinimum 0
+   */
+  density?: number;
+
+  /**
+   * A measured point of balance, which divides the mass between two groups of
+   * parts; each part's own weight divides it when absent.
+   */
+  balance?: IAutoMovieModelPhysics.IBalance;
 
   /** The material the model is made of. */
   material: AutoMovieModelMaterial;
@@ -41,4 +60,26 @@ export interface IAutoMovieModelPhysics {
 
   /** How it ends a flight against what it strikes. */
   outcome?: IAutoMovieBodyContact;
+}
+export namespace IAutoMovieModelPhysics {
+  /**
+   * A measured plane the centre of mass lies in.
+   *
+   * The parts named in `against` form one group and all others the second.
+   * Within a group the mass divides by `share`, or by volume times density, so
+   * one group may state shares though the other does not. The law of the lever
+   * fixes the split between the two. A plane that does not lie between the two
+   * groups' centres is refused.
+   */
+  export interface IBalance {
+    /** The point of balance; the plane stands square to the anchor's `+Y`. */
+    at: IAutoMovieModelAnchor;
+
+    /**
+     * Ids of the parts and lines of one group.
+     *
+     * @minItems 1
+     */
+    against: readonly string[];
+  }
 }

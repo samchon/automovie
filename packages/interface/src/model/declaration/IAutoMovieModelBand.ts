@@ -11,6 +11,12 @@ export interface IAutoMovieModelBand {
   /** Measurement unit of both endpoints. */
   unit: AutoMovieModelUnit;
 
+  /**
+   * True for a count: only whole numbers are drawn, each as likely as another,
+   * and any other fixed value is refused.
+   */
+  whole?: true;
+
   /** Measurement, reference or estimate the range comes from. */
   source: string;
 

@@ -67,7 +67,10 @@ export namespace IAutoMovieModelAnchor {
   /** A place along a swept shape and around its section. */
   export interface IStation {
     /**
-     * Normalized chord-length coordinate along the spine.
+     * Normalized chord-length coordinate along the spine, as
+     * `IAutoMovieSweepPath` takes it: each spine point lies at its share of the
+     * polygon's length (`compute_params_curve` of NURBS-Python's
+     * `geomdl/fitting.py`).
      *
      * @minimum 0
      * @maximum 1
@@ -88,8 +91,10 @@ export namespace IAutoMovieModelAnchor {
     out: IAutoMovieVector3;
 
     /**
-     * The frame's `+X`, made square to `out`. Absent, X of the axes the
-     * directions are read in, or Z when `out` lies nearly along X.
+     * The frame's `+X`, made square to `out`, as build123d's `Plane` takes
+     * `x_dir` beside `z_dir`. Absent, X of the axes the directions are read in.
+     * Directions that run parallel are refused, so state it when `out` lies
+     * along X.
      */
     along?: IAutoMovieVector3;
   }
