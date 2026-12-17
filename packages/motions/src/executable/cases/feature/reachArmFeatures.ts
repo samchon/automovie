@@ -45,6 +45,40 @@ export function reachArmFeatures(): readonly IMotionFeatureCase[] {
       ],
     },
     {
+      // A point offset from the shoulder and frozen in the world: the shoulder
+      // leans toward it and the palm does not move from it while it is held.
+      name: "reach-arm-frozen-shoulder-offset",
+      performers: [{ subject: "a", body: "m-average" }],
+      composition: reached(FAR, ["lean"], "frozen"),
+      promises: [
+        {
+          type: "travel",
+          point: { type: "region", subject: "a", region: "palmRight" },
+          from: HOLD,
+          to: { type: "event", subject: "a", event: "lower", action: "reach" },
+          measure: "distance",
+          maximum: AutoMovieCoreFilmTolerance.SITE,
+        },
+        {
+          type: "travel",
+          point: { type: "joint", subject: "a", bone: "rightUpperArm" },
+          from: { type: "film", bound: "start" },
+          to: HOLD,
+          measure: "distance",
+          minimum: AutoMovieCoreFilmTolerance.SITE,
+        },
+        ...hangsAgain(),
+      ],
+    },
+    {
+      // The same offset followed live moves away as the shoulder leans, so no
+      // lean can close it.
+      name: "reach-arm-live-shoulder-offset",
+      performers: [{ subject: "a", body: "m-average" }],
+      composition: reached(FAR, ["lean"], "live"),
+      promises: [{ type: "refuse", axis: "stages[0].goal.target" }],
+    },
+    {
       name: "reach-arm-far-point-without-recourse",
       performers: [{ subject: "a", body: "m-average" }],
       composition: reached(FAR, []),
@@ -57,6 +91,7 @@ export function reachArmFeatures(): readonly IMotionFeatureCase[] {
 function reached(
   point: IAutoMovieVector3,
   recourse: readonly IAutoMovieMotionHumanDefault.Recourse[],
+  track?: "frozen" | "live",
 ): IMotionFeatureCase["composition"] {
   return AutoMovieMotionHumanChain.subject("a")
     .play({
@@ -64,7 +99,11 @@ function reached(
       template: AutoMovieMotionHumanEveryday.stand,
       params: { hold: 0.3 },
     })
-    .play({ name: "reach", template: armTo, params: { point, recourse } }).node;
+    .play({
+      name: "reach",
+      template: armTo,
+      params: { point, recourse, ...(track === undefined ? {} : { track }) },
+    }).node;
 }
 
 /** The palm meets the point at the hold. */
@@ -101,19 +140,25 @@ interface IReachParams {
 
   /** The recourse the body may use. */
   recourse: readonly IAutoMovieMotionHumanDefault.Recourse[];
+
+  /**
+   * Lay the palm on an offset from the right shoulder, followed `live` or kept
+   * `frozen` in the world, instead of on the world point.
+   */
+  track?: "frozen" | "live";
 }
 
 /** Lay the right palm on a point, hold it, and let the arm hang again. */
 function armTo(
   context: IAutoMovieMotionHumanActionContext<IReachParams>,
 ): ReturnType<typeof layers> {
-  const { point, recourse } = context.params;
+  const { point, recourse, track } = context.params;
   return layers(context, {
     timing: {
       phases: [
         { name: "approach", length: 0.6, fixed: true, event: false },
         { name: "hold", length: 0.5, fixed: true },
-        { name: "lower", length: 0.5, fixed: true, event: false },
+        { name: "lower", length: 0.5, fixed: true },
       ],
       names: { end: "relax" },
     },
@@ -127,13 +172,25 @@ function armTo(
               type: "goal",
               goal: {
                 effector: { type: "hand", side: "right" },
-                target: {
-                  type: "world",
-                  transform: {
-                    position: point,
-                    rotation: { x: 0, y: 0, z: 0, w: 1 },
-                  },
-                },
+                target:
+                  track === undefined
+                    ? {
+                        type: "world",
+                        transform: {
+                          position: point,
+                          rotation: { x: 0, y: 0, z: 0, w: 1 },
+                        },
+                      }
+                    : {
+                        type: "offset",
+                        of: { type: "link", link: "rightUpperArm" },
+                        axes: "world",
+                        transform: {
+                          position: SHOULDER_OFFSET,
+                          rotation: { x: 0, y: 0, z: 0, w: 1 },
+                        },
+                      },
+                ...(track === undefined ? {} : { track }),
                 align: "contact",
               },
               start: "hold",
@@ -178,6 +235,9 @@ const NEAR: IAutoMovieVector3 = { x: -0.2, y: 1.1, z: 0.45 };
 
 /** A point ahead of the right shoulder, past the arm's reach. */
 const FAR: IAutoMovieVector3 = { x: -0.2, y: 1.2, z: 0.95 };
+
+/** Below and ahead of the right shoulder, past what the standing arm reaches. */
+const SHOULDER_OFFSET: IAutoMovieVector3 = { x: 0, y: -0.3, z: 0.6 };
 
 /** The palm's landing and the hand's return, in metres: a centimetre. */
 const PALM: number = 0.01;
