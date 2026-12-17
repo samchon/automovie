@@ -11,6 +11,7 @@ import type { IAutoMovieMotionHumanGait } from "../locomotion/IAutoMovieMotionHu
 import type { IAutoMovieMotionHumanGuard } from "../templates/interaction/IAutoMovieMotionHumanGuard";
 import type { IAutoMovieMotionHumanClimbStairs } from "../templates/locomotion/IAutoMovieMotionHumanClimbStairs";
 import type { IAutoMovieMotionHumanCrossing } from "../templates/locomotion/IAutoMovieMotionHumanCrossing";
+import type { IAutoMovieMotionHumanWalkableFloor } from "../templates/locomotion/IAutoMovieMotionHumanWalkableFloor";
 import type { IAutoMovieMotionHumanWalkFacingYaw } from "../templates/locomotion/IAutoMovieMotionHumanWalkFacingYaw";
 import type { IAutoMovieMotionHumanPhases } from "../timing/IAutoMovieMotionHumanPhases";
 import type { IAutoMovieMotionHumanStepMediumGround } from "./IAutoMovieMotionHumanStepMediumGround";
@@ -432,9 +433,18 @@ export namespace IAutoMovieMotionHumanStep {
      */
     path?: readonly IAutoMovieVector3[];
 
+    /** A straight line from the entry instead of a path; none when absent. */
+    straight?: IStraight;
+
     /**
-     * Cycles performed in place, at least 1; read only without a path. One
-     * when absent.
+     * The walkable floor the path keeps to, going round its gaps and solids. The
+     * level floor without gaps when absent.
+     */
+    within?: IAutoMovieMotionHumanWalkableFloor;
+
+    /**
+     * Cycles performed in place, at least 1; read only without a path or a
+     * straight line. One when absent.
      *
      * @minimum 1
      */
@@ -519,6 +529,23 @@ export namespace IAutoMovieMotionHumanStep {
      * step times when absent.
      */
     entrain?: IPartnerSteps;
+  }
+
+  /** A straight line travelled from where the body is entered. */
+  export interface IStraight {
+    /**
+     * Degrees from the entered heading toward the performer's left; 180 is
+     * backward.
+     */
+    azimuth: number;
+
+    /**
+     * Metres travelled; as far as the speed carries the body by the window's end
+     * when absent.
+     *
+     * @exclusiveMinimum 0
+     */
+    distance?: number;
   }
 
   /** The partner whose steps a walk keeps. */

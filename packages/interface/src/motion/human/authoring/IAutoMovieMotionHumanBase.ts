@@ -13,6 +13,9 @@ import type {
   IAutoMovieMotionFrameTargetProportional,
 } from "../../frame/IAutoMovieMotionFrameTargetProportional";
 import type {
+  IAutoMovieMotionFrameTargetRoot,
+} from "../../frame/IAutoMovieMotionFrameTargetRoot";
+import type {
   IAutoMovieMotionFrameTargetSite,
 } from "../../frame/IAutoMovieMotionFrameTargetSite";
 import type {
@@ -64,6 +67,7 @@ import type { IAutoMovieMotionHumanWalkGait } from "../templates/locomotion/IAut
 import type { IAutoMovieMotionHumanWalkParams } from "../templates/locomotion/IAutoMovieMotionHumanWalkParams";
 import type { IAutoMovieMotionHumanPhases } from "../timing/IAutoMovieMotionHumanPhases";
 import type { IAutoMovieMotionHumanBaseBounce } from "./IAutoMovieMotionHumanBaseBounce";
+import type { IAutoMovieMotionHumanQuantity } from "./IAutoMovieMotionHumanQuantity";
 import type { IAutoMovieMotionHumanBaseClimbBranches } from "./IAutoMovieMotionHumanBaseClimbBranches";
 import type { IAutoMovieMotionHumanBaseClimbHands } from "./IAutoMovieMotionHumanBaseClimbHands";
 import type { IAutoMovieMotionHumanBaseClimbLadder } from "./IAutoMovieMotionHumanBaseClimbLadder";
@@ -252,8 +256,11 @@ export namespace IAutoMovieMotionHumanBase {
   export interface IRide<
     Instant extends string = IAutoMovieMotionHumanPhases.Instant,
   > extends IProps<Instant> {
-    /** The carrying site, on any entity. */
-    site: IAutoMovieMotionFrameTargetSite;
+    /**
+     * The carrying site, on any entity. A seated body entered on a carrier may
+     * name the carrier's `root` instead and keeps its entered place there.
+     */
+    site: IAutoMovieMotionFrameTargetSite | IAutoMovieMotionFrameTargetRoot;
 
     /**
      * How the body rests on the site, the supports its contact windows record:
@@ -1423,10 +1430,13 @@ export namespace IAutoMovieMotionHumanBase {
     bounce?: IAutoMovieMotionHumanBaseBounce<Instant>;
 
     /**
-     * The swing's clearance over the floor, metres or a share of stature; a
-     * walking swing's when absent.
+     * The swing's clearance over the floor, metres, a share of stature or a
+     * distance in the performer's measures; a walking swing's when absent.
      */
-    lift?: number | { stature: number };
+    lift?:
+      | number
+      | { stature: number }
+      | Omit<IAutoMovieMotionFrameTargetProportional.IDistance, "from">;
 
     /** The prop the feet stand on; the ground when absent. */
     on?: string;
@@ -1495,11 +1505,15 @@ export namespace IAutoMovieMotionHumanBase {
 
     /**
      * How far, 0 to 1: 0 centred between the feet, 1 the hips' midpoint over
-     * that foot's ankle.
+     * that foot's ankle. A distance instead is how far they travel from the
+     * centre, up to that ankle.
      * @minimum 0
      * @maximum 1
      */
-    share: number;
+    share:
+      | number
+      | IAutoMovieMotionHumanQuantity
+      | Omit<IAutoMovieMotionFrameTargetProportional.IDistance, "from">;
   }
 
   /** `fly`'s inputs. */
@@ -1737,7 +1751,9 @@ export namespace IAutoMovieMotionHumanBase {
      * described seat bears the seat bones at the depth the thighs allow. When
      * absent, a part borne from the start stays where it was entered, and a part
      * that lands later meets the ground where the posture of that instant
-     * brings it.
+     * brings it. A frame on the performer's own body, or on the prop whose point
+     * bears here, is read as the action is entered and names the surface then
+     * under it.
      */
     target?:
       | IAutoMovieMotionFrameTarget
@@ -1771,6 +1787,35 @@ export namespace IAutoMovieMotionHumanBase {
      * absent.
      */
     friction?: number;
+
+    /**
+     * The weight the support takes. It shares the body's weight with the other
+     * supports when absent.
+     */
+    load?: ISupportLoad<Instant>;
+  }
+
+  /**
+   * A stated share of the body's weight on one support.
+   *
+   * @template Instant The instants the phases name.
+   */
+  export interface ISupportLoad<
+    Instant extends string = IAutoMovieMotionHumanPhases.Instant,
+  > {
+    /**
+     * The share of body weight, between 0 and 1.
+     *
+     * @exclusiveMinimum 0
+     * @exclusiveMaximum 1
+     */
+    share: number;
+
+    /** The weight comes on; as the support lands when absent. */
+    start?: Instant;
+
+    /** The weight comes off; as the support leaves when absent. */
+    end?: Instant;
   }
 
   /** A support sequence whose stances and transfer times determine the keys. */
@@ -2157,12 +2202,19 @@ export namespace IAutoMovieMotionHumanBase {
 
     /**
      * The swing's greatest angle from hanging, degrees, above 0 to 180;
-     * `giant` turns all the way round.
+     * `giant` turns all the way round, and `entered` keeps the angle the body
+     * is entered at.
      *
      * @exclusiveMinimum 0
      * @maximum 180
      */
-    amplitude: number | "giant";
+    amplitude: number | "giant" | "entered";
+
+    /**
+     * The point the body and what it holds turn about, such as a rope's anchor
+     * above the hands. The grips when absent.
+     */
+    pivot?: IAutoMovieMotionFrameTarget;
   }
 
   /** `measureSwing`'s result. */

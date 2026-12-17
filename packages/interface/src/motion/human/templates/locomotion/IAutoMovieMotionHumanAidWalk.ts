@@ -1,13 +1,4 @@
-import type { IAutoMovieMotionError } from "../../../../errors/IAutoMovieMotionError";
-import type { IAutoMovieResult } from "../../../../errors/IAutoMovieResult";
-import type { IAutoMovieRigidTransform } from "../../../../geometry/primitive/IAutoMovieRigidTransform";
 import type { IAutoMovieVector3 } from "../../../../geometry/primitive/IAutoMovieVector3";
-import type { IAutoMovieMotionHumanActionContext } from "../../action/IAutoMovieMotionHumanActionContext";
-import type { IAutoMovieMotionHumanActionLaw } from "../../action/IAutoMovieMotionHumanActionLaw";
-import type { IAutoMovieMotionHumanActionPlan } from "../../action/IAutoMovieMotionHumanActionPlan";
-import type { IAutoMovieMotionHumanBody } from "../../body/IAutoMovieMotionHumanBody";
-import type { IAutoMovieMotionHumanObject } from "../../performance/IAutoMovieMotionHumanObject";
-import type { IAutoMovieMotionHumanProp } from "../interaction/IAutoMovieMotionHumanProp";
 import type { IAutoMovieMotionHumanAidWalkHeld } from "./IAutoMovieMotionHumanAidWalkHeld";
 import type { IAutoMovieMotionHumanAidWalkWalker } from "./IAutoMovieMotionHumanAidWalkWalker";
 
@@ -24,60 +15,25 @@ export namespace IAutoMovieMotionHumanAidWalk {
   /** What every aided walk names: the prop and the floor stations. */
   export interface ICommon {
     /**
-     * The staged prop with its floor track. A cane or crutch declares a grip
-     * and a tip. A walker declares two grips and a common floor tip.
+     * The prop, standing on the floor within the hand's reach. A cane or crutch
+     * declares the sites `grip` and `tip`. A walker declares `leftGrip`,
+     * `rightGrip` and one `tip` on the floor.
      */
     prop: string;
 
-    /** Consecutive floor stations of the body, from the held standing pose. */
+    /**
+     * Consecutive floor stations of the body, from the held standing pose.
+     *
+     * @minItems 1
+     */
     stations: readonly IStation[];
 
     /**
-     * The entry station's world floor point, metres: where the body stands at
-     * entry, from which every station's `x` and `z` are measured and about
-     * which its `turn` carries the body, its feet and its aid as one rigid
-     * whole. Absent, the feet turn about their own midpoint and the aid about
-     * its own staged frame, which matches only a walk that never turns.
+     * The world floor point about which every station's `turn` carries the feet
+     * and the aid as one rigid whole, metres. The performer's entered root when
+     * absent.
      */
     origin?: IAutoMovieVector3;
-  }
-
-  /** A standing performer's placement and the physical aid to enter. */
-  export interface IEntry {
-    /** The performer whose arm will pass through the cuff. */
-    body: IAutoMovieMotionHumanBody;
-    /** World point under the performer in metres. */
-    at: IAutoMovieVector3;
-    /** Heading in degrees about the upright world axis. */
-    yaw: number;
-    /** The staged model with its grip, cuff and collision shapes. */
-    model: IAutoMovieMotionHumanObject.IModel;
-  }
-
-  /** Read the aid's rigid world frame at a film second and its fitted opening. */
-  export type Track = IAutoMovieMotionHumanProp.IMotion;
-
-  /** The aided-walk law and the prop track that moves its aid on the same clock. */
-  export interface ILaw extends Omit<
-    IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanAidWalk>,
-    "plan"
-  > {
-    /** Prepare the body over the stations that were admitted. */
-    plan(
-      context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanAidWalk>,
-    ): IAutoMovieResult<IAutoMovieMotionHumanActionPlan, IAutoMovieMotionError, IAutoMovieMotionHumanActionPlan | null>;
-
-    /**
-     * From the aid's staged floor frame, the walk's parameters and the walk's
-     * first film second (zero when absent), the aid's world frame in metres at
-     * each film second.
-     */
-    track: (
-      start: IAutoMovieRigidTransform,
-      props: IAutoMovieMotionHumanAidWalk,
-      startsAt?: number,
-      entry?: IEntry,
-    ) => IAutoMovieResult<Track, IAutoMovieMotionError, Track | null>;
   }
 
   /** A floor endpoint, the film time to reach it and an optional grounded hold. */
@@ -115,7 +71,10 @@ export namespace IAutoMovieMotionHumanAidWalk {
     pause?: number;
   }
 
-  /** The timing and support share for one displayed braced station. */
+  /**
+   * The timing and support share of one braced station. The three spans together
+   * are shorter than the station's `duration`.
+   */
   export interface IBrace {
     /**
      * Positive seconds of aid travel while both feet stay planted.
