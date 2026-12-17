@@ -77,6 +77,7 @@ export function declareHatch(
         },
         travel: swing,
         carries: ["cover"],
+        rides: null,
       },
     ],
     sites: [

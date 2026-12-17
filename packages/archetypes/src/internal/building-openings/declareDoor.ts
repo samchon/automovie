@@ -247,6 +247,7 @@ export function declareDoor(
             },
             travel: width - kept,
             carries: fixed,
+            rides: null,
           }
         : {
             id: "hinge",
@@ -262,6 +263,7 @@ export function declareDoor(
             },
             travel: values.swing,
             carries: fixed,
+            rides: null,
           },
       // One spindle joins both levers or knobs. Its axis leaves the face about which a positive turn takes a lever's arm down.
       ...(turns

@@ -54,6 +54,7 @@ export function declareSaloonDoor(
       travel: SALOON_DOOR_SWING,
       reverse: SALOON_DOOR_SWING,
       carries: [part],
+      rides: null,
     })),
     sites: [
       ...leaves.map(({ part, push }) => ({

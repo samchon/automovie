@@ -125,6 +125,7 @@ export function declareWindow(
     joints: [
       {
         id: "sash",
+        rides: null,
         carries: [
           "sash-left",
           "sash-right",

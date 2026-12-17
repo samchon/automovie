@@ -120,6 +120,7 @@ export function declareGrass(
           facing: { out: { x: 1, y: 0, z: 0 }, along: "y" },
         },
         carries: [part, `raceme-${k}`],
+        rides: null,
         travel: 90,
         reverse: 90,
       }),

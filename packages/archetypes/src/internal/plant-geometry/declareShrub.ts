@@ -74,7 +74,13 @@ export function declareShrub(
         color,
         shape: {
           type: "skin",
-          tubes: [{ type: "cover", parts: thirds.map(({ crown }) => crown) }],
+          tubes: [
+            {
+              type: "cover",
+              parts: thirds.map(({ crown }) => crown),
+              bones: thirds.map(({ stem }) => stem),
+            },
+          ],
         },
       },
     ],
@@ -97,6 +103,7 @@ export function declareShrub(
           facing: { out: { x: 1, y: 0, z: 0 }, along: "y" },
         },
         carries: [stem, crown],
+        rides: null,
         travel: 90,
         reverse: 90,
       }),

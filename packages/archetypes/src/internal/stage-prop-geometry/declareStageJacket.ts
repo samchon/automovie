@@ -201,6 +201,7 @@ export function declareStageJacket(
         },
         travel: zipTravel,
         carries: ["zipPull"],
+        rides: null,
       },
     ],
     sites: [
