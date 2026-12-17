@@ -28,9 +28,10 @@ export function placeHumanLayer(
   IAutoMovieMotionError,
   IAutoMovieMotionHumanSegment.ILayered | null
 > {
-  const scheduled: boolean = source.type === "scheduled";
   const layer: ReturnType<typeof prepareFilmLayer> = prepareFilmLayer(
-    source.type === "scheduled" ? source.layer : source,
+    source.type === "scheduled" || source.type === "wholeFilm"
+      ? source.layer
+      : source,
     (
       time: AutoMovieMotionHumanScheduledInstant,
     ): ReturnType<typeof readHumanPerformanceInstant> =>
@@ -52,7 +53,7 @@ export function placeHumanLayer(
       self,
       person,
       layer.value,
-      scheduled ? source : undefined,
+      source.type === "scheduled" ? source : undefined,
     );
   if (!placed.success)
     return { ...placed, errors: [...errors, ...placed.errors] };

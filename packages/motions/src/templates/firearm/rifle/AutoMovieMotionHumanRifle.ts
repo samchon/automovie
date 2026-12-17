@@ -24,7 +24,6 @@ import { AutoMovieMotionHumanCustody } from "../../../primitives/human/authoring
 import { AutoMovieMotionHumanGrip } from "../../../primitives/human/authoring/custody/AutoMovieMotionHumanGrip";
 import { AutoMovieMotionHumanTrunk } from "../../../primitives/human/authoring/pose/AutoMovieMotionHumanTrunk";
 import { AutoMovieMotionHumanReach } from "../../../primitives/human/authoring/reach/AutoMovieMotionHumanReach";
-import { AutoMovieMotionHumanCue } from "../../../primitives/human/perform/AutoMovieMotionHumanCue";
 
 /**
  * Infantry drill with a two-handed rifle, and the drum and orders of a line
@@ -296,13 +295,16 @@ export namespace AutoMovieMotionHumanRifle {
    */
   export function prepareVolleyTrack(props: IVolleyTrack): IVolleyTracked {
     return {
-      drum: AutoMovieMotionHumanCue.beats({
-        bpm: props.bpm ?? 120,
-        count: props.beats,
-        start: props.drumStart,
-        meter: props.meter,
-      }),
-      commands: AutoMovieMotionHumanCue.orders(props.orders),
+      drum: {
+        type: "beats",
+        beats: {
+          bpm: props.bpm ?? 120,
+          count: props.beats,
+          start: props.drumStart,
+          meter: props.meter,
+        },
+      },
+      commands: { type: "orders", orders: props.orders },
       misfires: {
         type: "drawn",
         key: "rifle.misfire",

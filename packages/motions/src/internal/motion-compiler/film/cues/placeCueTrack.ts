@@ -1,9 +1,9 @@
 import type {
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanCueTrack,
+  IAutoMovieResult,
   IAutoMovieScheduleCue,
 } from "@automovie/interface";
-
-import type { ICueTrackOutcome } from "./ICueTrackOutcome";
 import { placeBeatCues } from "./placeBeatCues";
 import { placeDialogueCues } from "./placeDialogueCues";
 import { placeInstantCues } from "./placeInstantCues";
@@ -21,7 +21,11 @@ import { placeSectionWaveCues } from "./placeSectionWaveCues";
  */
 export function placeCueTrack(
   track: readonly IAutoMovieScheduleCue[] | IAutoMovieMotionHumanCueTrack,
-): ICueTrackOutcome {
+): IAutoMovieResult<
+  readonly IAutoMovieScheduleCue[],
+  IAutoMovieMotionError,
+  readonly IAutoMovieScheduleCue[] | null
+> {
   if (!("type" in track)) return { success: true, value: track };
   switch (track.type) {
     case "sectionWave":

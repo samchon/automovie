@@ -14,9 +14,11 @@ import type {
 import {
   AutoMovieMotionHumanApparatus,
   AutoMovieMotionHumanAuthoring,
+  AutoMovieMotionHumanBase,
   AutoMovieMotionHumanChain,
   AutoMovieMotionHumanObject,
   AutoMovieMotionHumanPerformance,
+  AutoMovieMotionHumanPhases,
   AutoMovieMotionHumanVerdicts,
 } from "@automovie/motions";
 import { strict as assert } from "node:assert";
@@ -73,6 +75,27 @@ export async function monkeyTraverse(): Promise<void> {
     ],
   };
   const context = motionActionContext(body, params, { props: [rope] });
+  const course = AutoMovieMotionHumanBase.prepareRopeTraverse(context, {
+    ...params,
+    kind: "traverse",
+    style: "hang",
+    along: 0.25,
+  });
+  assert.ok(
+    course.success,
+    course.success
+      ? undefined
+      : course.errors.map(({ reason }) => reason).join("\n"),
+  );
+  const handsOnly = course.value;
+  assert.ok(handsOnly.phases.time("grip") > 0);
+  assert.deepEqual(handsOnly.base.contacts.filter(({ end }) => end === 1).map((
+    { part, kind },
+  ) =>
+    ({ part, kind })).sort((a, b) => a.part.localeCompare(b.part)), [
+    { part: "leftHand", kind: "grip" },
+    { part: "rightHand", kind: "grip" },
+  ]);
   const refusals = [
     {
       kind: "reach",
@@ -487,18 +510,21 @@ export async function monkeyTraverse(): Promise<void> {
   function entered(
     context: IAutoMovieMotionHumanActionContext,
   ): ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> {
-    return AutoMovieMotionHumanAuthoring.prepareResult(context, {
-      type: "human",
-      timing: {
-        type: "sequence",
-        props: {
-          phases: [{ name: "hold", length: 0.35, fixed: true, event: false }],
-        },
-      },
-      base: { type: "entered", props: {} },
-      parts: [],
-      policy: {},
-    });
+    const clock: ReturnType<typeof AutoMovieMotionHumanPhases.sequenceResult<"hold">> =
+      AutoMovieMotionHumanPhases.sequenceResult(context, {
+        phases: [{ name: "hold", length: 0.35, fixed: true, event: false }],
+      });
+    if (!clock.success) return clock;
+    const phases: typeof clock.value = clock.value;
+    const plan: ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> =
+      AutoMovieMotionHumanAuthoring.prepareResult(context, {
+        phases,
+        base: AutoMovieMotionHumanBase.entered(context, { phases }),
+        parts: [],
+      });
+    return clock.warnings === undefined
+      ? plan
+      : { ...plan, warnings: [...clock.warnings, ...(plan.warnings ?? [])] };
   }
 
   function read(

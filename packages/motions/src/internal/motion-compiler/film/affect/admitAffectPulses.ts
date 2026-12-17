@@ -108,9 +108,16 @@ export function admitAffectPulses(
     if (wrong !== -1)
       errors.push(
         toHumanMotionError({
-          kind: "range",
+          kind: "parameter",
           axis: `${axis}[${wrong}]`,
           value: times[wrong]!,
+          feasible: {
+            kind: "range",
+            minimum: wrong === 0 ? 0 : times[wrong - 1]!,
+            maximum: end,
+            unit: "s",
+            ...(wrong === 0 ? {} : { open: "minimum" as const }),
+          },
           reason: `the key stands at ${times[wrong]!} s, not after the one before it and within the display`,
           fix: "lengthen the display or put its keys in time order",
         }),

@@ -1,13 +1,17 @@
 import type {
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanAffect,
   IAutoMovieMotionHumanBreath,
   IAutoMovieMotionHumanLayerAffect,
   IAutoMovieMotionHumanLayerBreath,
   IAutoMovieMotionHumanPartFollow,
   IAutoMovieMotionHumanPulses,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import { AFFECT_DISPLAYS } from "../../../../internal/affect-displays/AFFECT_DISPLAYS";
+import { admitAffectLayer } from "../../../../internal/motion-compiler/film/affect/admitAffectLayer";
+import { admitBreathLayer } from "../../../../internal/motion-compiler/film/layers/admitBreathLayer";
 
 /**
  * Declares motion that follows from what the body already does: a limp limb
@@ -41,12 +45,19 @@ export namespace AutoMovieMotionHumanSecondary {
    * breath and fades over its recovery. Use {@link affect} for a laugh or a sigh.
    *
    * @param options The resting rate and the bouts of exertion.
-   * @returns The layer.
+   * @returns The layer of the admitted bouts, or none for a rate that is not
+   *   positive or when no bout is admitted. A bout is refused for a `level`
+   *   outside 0 to 1, a `recovery` that is not positive or an `end` before its
+   *   `start`.
    */
   export function breath(
     options: IAutoMovieMotionHumanBreath.IOptions = {},
-  ): IAutoMovieMotionHumanLayerBreath {
-    return { type: "breath", ...options };
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanLayerBreath,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanLayerBreath | null
+  > {
+    return admitBreathLayer(options);
   }
 
   /**
@@ -56,12 +67,18 @@ export namespace AutoMovieMotionHumanSecondary {
    * Give it as a performer's layer. A hand on a contact stays there.
    *
    * @param displays The displays, in any order. Overlapping ones add.
-   * @returns The layer.
+   * @returns The layer of the admitted displays, or none when every display is
+   *   refused. A display is refused for a duration that is not positive or an
+   *   amplitude that is not finite.
    */
   export function affect(
     displays: readonly IAutoMovieMotionHumanAffect.IDisplay[],
-  ): IAutoMovieMotionHumanLayerAffect {
-    return {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanLayerAffect,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanLayerAffect | null
+  > {
+    return admitAffectLayer({
       type: "affect",
       displays: displays.map(
         ({
@@ -79,6 +96,6 @@ export namespace AutoMovieMotionHumanSecondary {
           pulses: AFFECT_DISPLAYS[kind].pulses,
         }),
       ),
-    };
+    });
   }
 }

@@ -158,6 +158,7 @@ export type * from "./IAutoMovieMotionHumanLayer";
 export type * from "./IAutoMovieMotionHumanLayerAffect";
 export type * from "./IAutoMovieMotionHumanLayerBreath";
 export type * from "./IAutoMovieMotionHumanLayerScheduled";
+export type * from "./IAutoMovieMotionHumanLayerWholeFilm";
 export type * from "./IAutoMovieMotionHumanLeadAnimal";
 export type * from "./IAutoMovieMotionHumanLean";
 export type * from "./IAutoMovieMotionHumanLeanInto";

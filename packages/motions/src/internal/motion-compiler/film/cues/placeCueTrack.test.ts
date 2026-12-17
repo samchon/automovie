@@ -7,8 +7,9 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
 import { requireMotionValue } from "../../../test/motions/requireMotionValue";
-import type { ICueTrackOutcome } from "./ICueTrackOutcome";
 import { placeCueTrack } from "./placeCueTrack";
+
+type Placed = ReturnType<typeof placeCueTrack>;
 
 test("a track written by hand stays as it is", () => {
   const written: readonly IAutoMovieScheduleCue[] = [{ name: "bell", time: 2 }];
@@ -60,7 +61,7 @@ describe("a dialogue track", () => {
   });
 
   test("refuses a cue outside its line and keeps the lines before it", () => {
-    const result: ICueTrackOutcome = refused(
+    const result: Placed = refused(
       { type: "dialogue", lines: [{ start: 0, end: 1 }, { start: 1, end: 2, accents: [2.5] }] },
       "lines[1].accents[0]",
     );
@@ -84,7 +85,7 @@ describe("a command track", () => {
   });
 
   test("refuses a caution over the previous word or before the film", () => {
-    const overlapping: ICueTrackOutcome = refused({
+    const overlapping: Placed = refused({
       type: "orders",
       orders: [{ word: "march", time: 2 }, { word: "halt", time: 3, caution: 1 }],
     }, "orders[1].caution");
@@ -218,8 +219,8 @@ function seconds(track: IAutoMovieMotionHumanCueTrack): number[] {
 function refused(
   track: IAutoMovieMotionHumanCueTrack,
   axis: string,
-): ICueTrackOutcome {
-  const result: ICueTrackOutcome = placeCueTrack(track);
+): Placed {
+  const result: Placed = placeCueTrack(track);
   assert.ok(!result.success);
   assert.equal(result.errors[0]?.axis, axis);
   return result;

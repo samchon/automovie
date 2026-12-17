@@ -12,6 +12,7 @@ import type { AutoMovieMotionHumanScheduledInstant } from "./AutoMovieMotionHuma
 import type { IAutoMovieMotionHumanLayerAffect } from "./IAutoMovieMotionHumanLayerAffect";
 import type { IAutoMovieMotionHumanLayerBreath } from "./IAutoMovieMotionHumanLayerBreath";
 import type { IAutoMovieMotionHumanLayerScheduled } from "./IAutoMovieMotionHumanLayerScheduled";
+import type { IAutoMovieMotionHumanLayerWholeFilm } from "./IAutoMovieMotionHumanLayerWholeFilm";
 
 /**
  * A movement added over whatever a person does, such as breathing or a laugh.
@@ -26,9 +27,13 @@ export type IAutoMovieMotionHumanLayer =
 
 /** How a layer is scheduled and what the compiler reads for it. */
 export namespace IAutoMovieMotionHumanLayer {
-  /** A performer's layer: for the whole film, or inside a window. */
+  /**
+   * A performer's layer: for the whole film, given alone or as `wholeFilm`, or
+   * inside a window.
+   */
   export type IInput =
     | IAutoMovieMotionHumanLayer
+    | IAutoMovieMotionHumanLayerWholeFilm
     | IAutoMovieMotionHumanLayerScheduled;
 
   /** What the compiler reads of a person for their layers. */
