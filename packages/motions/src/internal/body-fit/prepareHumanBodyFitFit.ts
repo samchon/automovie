@@ -66,7 +66,8 @@ import { prepareHumanFitVariablesVector } from "./variables/prepareHumanFitVaria
 /**
  * The fit and what it misses by.
  * Parameter fixed: The body, the variables solved, whether its deep folds are
- * kept apart and any further pairs of its own segments an action keeps apart.
+ * kept apart, any further pairs of its own segments an action keeps apart and the
+ * share of its own range each variable keeps to.
  * Parameter exterior: Additional exterior contacts, if any.
  * Parameter mode: Allow a feasibility descent for simultaneous hand supports.
  * Returns: The reader, at the rest of the fit, of the fitted posture, its
@@ -76,6 +77,7 @@ import { prepareHumanFitVariablesVector } from "./variables/prepareHumanFitVaria
 export function prepareHumanBodyFitFit(
   fixed: Pick<IAutoMovieMotionHumanBodyFitTypes.IProps, Fixed> & {
     pairs?: readonly IHumanFitPairsPair[];
+    share?: (variable: IAutoMovieMotionHumanJacobian.IVariable) => number;
   },
   exterior?: IHumanBodyFitExterior,
   mode: "nearest" | "support" = "nearest",
@@ -97,7 +99,7 @@ export function prepareHumanBodyFitFit(
   const vector: ReturnType<typeof prepareHumanFitVariablesVector> =
     prepareHumanFitVariablesVector(variables);
   const bounds: ReturnType<typeof prepareHumanFitVariablesBounds> =
-    prepareHumanFitVariablesBounds(variables);
+    prepareHumanFitVariablesBounds(variables, fixed.share);
   const units: number[] = variables.map(
     (v: IAutoMovieMotionHumanJacobian.IVariable): number =>
       humanFitVariablesUnit(v),
