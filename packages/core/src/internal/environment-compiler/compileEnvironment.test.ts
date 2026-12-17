@@ -184,6 +184,18 @@ describe("compileEnvironment", (): void => {
     ]);
   });
 
+  it("refuses a place beside a content that places itself", (): void => {
+    const errors = refuse([
+      {
+        id: "chairs",
+        content: { type: "furnishing", room: { type: "room", room: "house/hall" } },
+        place: { offset: { x: 1, y: 0, z: 0 } },
+      },
+    ]);
+    const found = errors.find(({ path }): boolean => path === "entries.chairs.place.on");
+    assert.match(found!.reason, /already states where it stands/);
+  });
+
   it("collects the findings of every entry", (): void => {
     const errors = refuse([
       { id: "a", content: mass(-1) },
