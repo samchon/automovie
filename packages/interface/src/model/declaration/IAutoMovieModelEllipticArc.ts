@@ -2,12 +2,13 @@ import type { IAutoMovieProfilePoint } from "../../geometry/primitive/IAutoMovie
 
 /**
  * Points along a part of an ellipse, standing among the other points of an
- * outline: a rounded end, an oval opening.
+ * outline: a rounded end, an oval opening, a whole octagon.
  *
  * It gives `segments` points when it closes the ellipse, else one more, at equal
  * steps of the angle. In a `path` it lies in the plane of local X and Y.
  *
- * Follows `ellipse` of OpenJSCAD's `primitives/ellipse.js`.
+ * Follows `ellipse` of OpenJSCAD's `primitives/ellipse.js`, and `RegularPolygon`
+ * of build123d's `objects_sketch.py` for `touch`.
  */
 export interface IAutoMovieModelEllipticArc {
   /** The ellipse's centre, metres. */
@@ -32,4 +33,10 @@ export interface IAutoMovieModelEllipticArc {
    * @minimum 1
    */
   segments: number;
+
+  /**
+   * What lies on the ellipse: the corners, or the middles of the edges, as a
+   * regular polygon is measured across its flats; `vertex` when absent.
+   */
+  touch?: "vertex" | "face";
 }
