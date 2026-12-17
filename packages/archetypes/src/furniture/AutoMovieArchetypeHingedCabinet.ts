@@ -1,5 +1,4 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import { HINGED_CABINET_KINDS } from "../internal/storage-mechanisms/HINGED_CABINET_KINDS";
 import { createHingedCabinetArchetype } from "../internal/storage-mechanisms/createHingedCabinetArchetype";
 import { type AutoMovieArchetypeStorage } from "./AutoMovieArchetypeStorage";
 
@@ -144,5 +143,5 @@ export namespace AutoMovieArchetypeHingedCabinet {
   }
 
   /** Lists the two kind values accepted by `create`. */
-  export const KINDS: readonly IParams["kind"][] = HINGED_CABINET_KINDS;
+  export const KINDS: readonly IParams["kind"][] = ["wardrobe", "locker"];
 }

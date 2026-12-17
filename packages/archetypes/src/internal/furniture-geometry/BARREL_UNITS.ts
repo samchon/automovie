@@ -1,9 +1,10 @@
-import type { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
+import type { AutoMovieModelUnit } from "@automovie/interface";
+
 import type { AutoMovieArchetypeBarrel } from "../../furniture/AutoMovieArchetypeBarrel";
 
 /** Metres for diameter and height, kilograms for empty mass. */
 export const BARREL_UNITS: Readonly<
-  Record<AutoMovieArchetypeBarrel.Dimension, AutoMovieArchetypeDrawSession.Unit>
+  Record<AutoMovieArchetypeBarrel.Dimension, AutoMovieModelUnit>
 > = {
   diameter: "m",
   height: "m",

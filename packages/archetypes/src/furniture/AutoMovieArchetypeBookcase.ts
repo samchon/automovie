@@ -18,8 +18,7 @@ export namespace AutoMovieArchetypeBookcase {
    *   Defaults to ID `storage` and the standard BILLY body size.
    * @param seed Numeric seed for any free dimensions. Omit it for the 34 kg
    *   mass midpoint.
-   * @returns The admitted model or independent authored input findings.contacts.
-
+   * @returns The admitted model or independent authored input findings.
    */
   export function create(
     params: AutoMovieArchetypeBookcase.IParams | undefined = undefined,

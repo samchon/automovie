@@ -1,18 +1,25 @@
-import { AutoMovieCoreVector3 } from "@automovie/core";
-import type { IAutoMovieArchetypeError } from "@automovie/interface";
+import { AutoMovieCoreModelCompiler } from "@automovie/core";
+import type {
+  IAutoMovieModelDeclaration,
+  IAutoMovieModelDimensions,
+  IAutoMovieModelDraw,
+} from "@automovie/interface";
 
-import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
-import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
+import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
 import type { AutoMovieArchetypeShowcase } from "../../furniture/AutoMovieArchetypeShowcase";
-import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchetypeConstruction";
-import type { IShowcaseModelFigures } from "./IShowcaseModelFigures";
-import { SHOWCASE_CASE as CASE } from "./SHOWCASE_CASE";
 import { SHOWCASE_MODELS } from "./SHOWCASE_MODELS";
 import { SHOWCASE_UNITS } from "./SHOWCASE_UNITS";
 
-/** Build a closed display-case model from a Full Vision catalogue entry. */
+interface IChoices {
+  model: AutoMovieArchetypeShowcase.Model;
+}
+
+/** Both catalogue entries' "20" deep x 38" high", metres. */
+const DEPTH: number = 20 * AutoMovieArchetypeUnits.INCH;
+const HEIGHT: number = 38 * AutoMovieArchetypeUnits.INCH;
+
+/** A closed display case from a Full Vision catalogue entry. */
 export function createShowcaseArchetype(
   params: AutoMovieArchetypeShowcase.IParams = {},
   seed?: number,
@@ -20,59 +27,72 @@ export function createShowcaseArchetype(
   AutoMovieArchetypeShowcase.Affordance,
   AutoMovieArchetypeShowcase.Dimension
 > {
-  const errors: IAutoMovieArchetypeError[] = [];
-  const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeShowcase.Dimension> =
-    new AutoMovieArchetypeDrawSession<AutoMovieArchetypeShowcase.Dimension>(
-      "showcase",
-      SHOWCASE_UNITS,
-      seed,
-      {},
-      errors,
-    );
-  const model: AutoMovieArchetypeDrawSession.IModelEntry<
-    AutoMovieArchetypeShowcase.Model,
-    Readonly<IShowcaseModelFigures>
-  > = draw.model("model", params.model, SHOWCASE_MODELS);
-  if (errors.length > 0) return refusedArchetypeConstruction(errors);
-  const builder: AutoMovieArchetypeBuilder<
-    AutoMovieArchetypeShowcase.Affordance,
-    AutoMovieArchetypeShowcase.Dimension
-  > = new AutoMovieArchetypeBuilder({
-    material: "composite",
-    acoustic: "glass",
-    id: params.id,
-    name: `glass showcase ${model.name}`,
-    draw,
-  });
-  const length: number = model.figures.length;
-  builder.box(
-    "case",
-    AutoMovieCoreVector3.create(length, CASE.height, CASE.depth),
-    AutoMovieCoreVector3.create(0, CASE.height / 2, 0),
-    {
-      color: "#d9e4e8",
+  const draw: IAutoMovieModelDraw<
+    AutoMovieArchetypeShowcase.Dimension,
+    IChoices
+  > = {
+    family: "showcase",
+    units: SHOWCASE_UNITS,
+    seed,
+    choices: {
+      model: {
+        value: params.model,
+        options: {
+          "PW/SC482": { figures: SHOWCASE_MODELS["PW/SC482"] },
+          "PW/SC702": { figures: SHOWCASE_MODELS["PW/SC702"] },
+        },
+      },
     },
+  };
+  const dimensions = AutoMovieCoreModelCompiler.draw(draw);
+  if (!dimensions.success) return dimensions;
+  return AutoMovieArchetype.compile(
+    declareShowcase(dimensions.value, params.id),
   );
-  builder.affordance({
-    id: "top",
-    kind: "surface",
-    frame: AutoMovieArchetypeFrame.upright(
-      AutoMovieCoreVector3.create(0, CASE.height, 0),
-    ),
-    extent: null,
-    width: length,
-    depth: CASE.depth,
-  });
-  builder.affordance({
-    id: "edge",
-    kind: "ledge",
-    frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieCoreVector3.create(0, CASE.height, CASE.depth / 2),
-      AutoMovieCoreVector3.create(0, 1, 0),
-      AutoMovieCoreVector3.create(1, 0, 0),
-    ),
-    extent: null,
-    length,
-  });
-  return { success: true, value: builder.build(model.figures.mass) };
+}
+
+function declareShowcase(
+  dimensions: IAutoMovieModelDimensions<
+    AutoMovieArchetypeShowcase.Dimension,
+    IChoices
+  >,
+  id: string | undefined,
+): IAutoMovieModelDeclaration<
+  AutoMovieArchetypeShowcase.Affordance,
+  AutoMovieArchetypeShowcase.Dimension
+> {
+  const { length, mass } = dimensions.values as Readonly<
+    Record<AutoMovieArchetypeShowcase.Dimension, number>
+  >;
+  return {
+    id,
+    name: `glass showcase ${dimensions.choices.model}`,
+    dimensions,
+    parts: [
+      {
+        id: "case",
+        shape: { type: "box", width: length, height: HEIGHT, depth: DEPTH },
+        color: "#d9e4e8",
+      },
+    ],
+    connections: [
+      { parent: { part: null }, child: { part: "case", align: { y: "min" } } },
+    ],
+    sites: [
+      {
+        id: "top",
+        kind: "surface",
+        at: { part: "case", align: { y: "max" } },
+        width: length,
+        depth: DEPTH,
+      },
+      {
+        id: "edge",
+        kind: "ledge",
+        at: { part: "case", align: { y: "max", z: "max" } },
+        length,
+      },
+    ],
+    physics: { mass, material: "composite", acoustic: "glass" },
+  };
 }

@@ -1,8 +1,11 @@
-import type { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
+import type { AutoMovieModelUnit } from "@automovie/interface";
+
 import type { AutoMovieArchetypeSafe } from "../../furniture/AutoMovieArchetypeSafe";
 
 /** Metres for body and door geometry, kilograms for body mass. */
-export const SAFE_UNITS: Readonly<Record<AutoMovieArchetypeSafe.Dimension, AutoMovieArchetypeDrawSession.Unit>> = {
+export const SAFE_UNITS: Readonly<
+  Record<AutoMovieArchetypeSafe.Dimension, AutoMovieModelUnit>
+> = {
   height: "m",
   width: "m",
   depth: "m",

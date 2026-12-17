@@ -1,12 +1,10 @@
-import type { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
+import type { AutoMovieModelUnit } from "@automovie/interface";
+
 import type { AutoMovieArchetypeShowcase } from "../../furniture/AutoMovieArchetypeShowcase";
 
-/** Uses metres for catalogue length and kilograms for catalogue mass. */
+/** Metres for catalogue length and kilograms for catalogue mass. */
 export const SHOWCASE_UNITS: Readonly<
-  Record<
-    AutoMovieArchetypeShowcase.Dimension,
-    AutoMovieArchetypeDrawSession.Unit
-  >
+  Record<AutoMovieArchetypeShowcase.Dimension, AutoMovieModelUnit>
 > = {
   length: "m",
   mass: "kg",

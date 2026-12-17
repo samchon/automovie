@@ -1,14 +1,37 @@
-import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import type { AutoMovieArchetypeHingedCabinet } from "../../furniture/AutoMovieArchetypeHingedCabinet";
-import { hingedStorageMechanisms } from "./hingedStorageMechanisms";
+import { AutoMovieCoreModelCompiler } from "@automovie/core";
+import type {
+  IAutoMovieModelDeclaration,
+  IAutoMovieModelDimensions,
+} from "@automovie/interface";
 
-/** Build a wardrobe or a single-tier locker. */
+import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import type { AutoMovieArchetypeHingedCabinet } from "../../furniture/AutoMovieArchetypeHingedCabinet";
+import type { AutoMovieArchetypeStorage } from "../../furniture/AutoMovieArchetypeStorage";
+import { declareLocker } from "./declareLocker";
+import { declareWardrobe } from "./declareWardrobe";
+import { drawStorage } from "./drawStorage";
+
+/** A two-door wardrobe or a single-tier steel locker. */
 export function createHingedCabinetArchetype(
   params: AutoMovieArchetypeHingedCabinet.IParams,
   seed?: number,
 ): AutoMovieArchetype.IConstruction<
   AutoMovieArchetypeHingedCabinet.Affordance,
-  AutoMovieArchetypeHingedCabinet.Dimension
+  AutoMovieArchetypeStorage.Dimension
 > {
-  return hingedStorageMechanisms(params.kind, params, seed);
+  const dimensions = AutoMovieCoreModelCompiler.draw(
+    drawStorage(params.kind, params, seed),
+  );
+  if (!dimensions.success) return dimensions;
+  const declare: (
+    dimensions: IAutoMovieModelDimensions<
+      AutoMovieArchetypeStorage.Dimension,
+      object
+    >,
+    id: string | undefined,
+  ) => IAutoMovieModelDeclaration<
+    AutoMovieArchetypeHingedCabinet.Affordance,
+    AutoMovieArchetypeStorage.Dimension
+  > = params.kind === "locker" ? declareLocker : declareWardrobe;
+  return AutoMovieArchetype.compile(declare(dimensions.value, params.id));
 }

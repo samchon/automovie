@@ -1,6 +1,9 @@
+import type {
+  AutoMovieModelUnit,
+  IAutoMovieModelBand,
+} from "@automovie/interface";
+
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import type { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
-import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
 import { SAFE_BANDS } from "../internal/storage-mechanisms/SAFE_BANDS";
 import { SAFE_UNITS } from "../internal/storage-mechanisms/SAFE_UNITS";
 import { createSafeArchetype } from "../internal/storage-mechanisms/createSafeArchetype";
@@ -49,9 +52,8 @@ export namespace AutoMovieArchetypeSafe {
     | "mass";
 
   /** Metres for body and door geometry, kilograms for body mass. */
-  export const UNITS: Readonly<
-    Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
-  > = SAFE_UNITS;
+  export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
+    SAFE_UNITS;
 
   /** Optional scene object ID, hinge side and values equal to the model's bands. */
   export interface IParams extends Partial<Record<Dimension, number>> {
@@ -66,6 +68,6 @@ export namespace AutoMovieArchetypeSafe {
    * Fixed outside dimensions, door opening, slab thickness and mass from the
    * BFX6030 catalogue record.
    */
-  export const BANDS: Readonly<Record<Dimension, IAutoMovieArchetypeBand>> =
+  export const BANDS: Readonly<Record<Dimension, IAutoMovieModelBand>> =
     SAFE_BANDS;
 }

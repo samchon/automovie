@@ -1,24 +1,26 @@
+import type { IAutoMovieModelBand } from "@automovie/interface";
+
 import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
 import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
-import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 import type { AutoMovieArchetypeStorage } from "../../furniture/AutoMovieArchetypeStorage";
 import { ADA_RANGES } from "../building-access/ADA_RANGES";
-import { STORAGE_ADM } from "./STORAGE_ADM";
-import { STORAGE_BILLY } from "./STORAGE_BILLY";
-import { STORAGE_HON } from "./STORAGE_HON";
-import { STORAGE_LYON } from "./STORAGE_LYON";
 
-/**
- * The band of each free dimension of createStorage, by kind, but those
- * its models fix.
- */
+const INCH: number = AutoMovieArchetypeUnits.INCH;
+const ADM: string =
+  "Approved Document M Volume 1, Appendix D furniture schedule (https://assets.publishing.service.gov.uk/government/uploads/system/uploads/attachment_data/file/540330/BR_PDF_AD_M1_2015_with_2016_amendments_V3.pdf)";
+const BILLY: string =
+  "IKEA BILLY bookcase, 80 x 28 x 202 cm, one fixed and four adjustable shelves, 30 kg a shelf (https://www.ikea.com/de/en/p/billy-bookcase-white-00263850)";
+const HON: string =
+  "HON 510 Series four-drawer letter file, 52 x 15 x 25 in, full-suspension drawers of 23 1/2 filing inches, as search results give HON's and retailers' listings; not read";
+const LYON: string =
+  "Lyon standard steel lockers, single tier 12 to 18 in wide, 12 to 21 in deep and 60 or 72 in high, legs adding 6 in, a recessed handle and one shelf (https://www.directools.com/documents/all/LYON_5042_Specification_Sheet.pdf)";
+
+/** The free dimensions of each storage kind. Its models fix the others. */
 export const STORAGE_BANDS: Readonly<
   Record<
     AutoMovieArchetypeStorage.Kind,
     Readonly<
-      Partial<
-        Record<AutoMovieArchetypeStorage.Dimension, IAutoMovieArchetypeBand>
-      >
+      Partial<Record<AutoMovieArchetypeStorage.Dimension, IAutoMovieModelBand>>
     >
   >
 > = {
@@ -26,12 +28,12 @@ export const STORAGE_BANDS: Readonly<
     width: AutoMovieArchetypeBand.metres(
       1.2,
       1.2,
-      `${STORAGE_ADM}: double wardrobe 600 x 1200 mm`,
+      `${ADM}: double wardrobe 600 x 1200 mm`,
     ),
     depth: AutoMovieArchetypeBand.metres(
       0.6,
       0.6,
-      `${STORAGE_ADM}: double wardrobe 600 x 1200 mm`,
+      `${ADM}: double wardrobe 600 x 1200 mm`,
     ),
     height: AutoMovieArchetypeBand.metres(
       1.8,
@@ -56,12 +58,12 @@ export const STORAGE_BANDS: Readonly<
     width: AutoMovieArchetypeBand.metres(
       0.75,
       0.75,
-      `${STORAGE_ADM}: chest of drawers 450 x 750 mm`,
+      `${ADM}: chest of drawers 450 x 750 mm`,
     ),
     depth: AutoMovieArchetypeBand.metres(
       0.45,
       0.45,
-      `${STORAGE_ADM}: chest of drawers 450 x 750 mm`,
+      `${ADM}: chest of drawers 450 x 750 mm`,
     ),
     height: AutoMovieArchetypeBand.metres(
       0.75,
@@ -78,28 +80,13 @@ export const STORAGE_BANDS: Readonly<
     ),
   },
   filingCabinet: {
-    width: AutoMovieArchetypeBand.metres(
-      15 * AutoMovieArchetypeUnits.INCH,
-      15 * AutoMovieArchetypeUnits.INCH,
-      STORAGE_HON,
-      true,
-    ),
-    depth: AutoMovieArchetypeBand.metres(
-      25 * AutoMovieArchetypeUnits.INCH,
-      25 * AutoMovieArchetypeUnits.INCH,
-      STORAGE_HON,
-      true,
-    ),
-    height: AutoMovieArchetypeBand.metres(
-      52 * AutoMovieArchetypeUnits.INCH,
-      52 * AutoMovieArchetypeUnits.INCH,
-      STORAGE_HON,
-      true,
-    ),
+    width: AutoMovieArchetypeBand.metres(15 * INCH, 15 * INCH, HON, true),
+    depth: AutoMovieArchetypeBand.metres(25 * INCH, 25 * INCH, HON, true),
+    height: AutoMovieArchetypeBand.metres(52 * INCH, 52 * INCH, HON, true),
     travel: AutoMovieArchetypeBand.metres(
-      (23 + 1 / 2) * AutoMovieArchetypeUnits.INCH,
-      (23 + 1 / 2) * AutoMovieArchetypeUnits.INCH,
-      `${STORAGE_HON}: a full-suspension drawer drawn its whole filing length`,
+      23.5 * INCH,
+      23.5 * INCH,
+      `${HON}: a full-suspension drawer drawn its whole filing length`,
       true,
     ),
     mass: AutoMovieArchetypeBand.of(
@@ -112,14 +99,14 @@ export const STORAGE_BANDS: Readonly<
   },
   locker: {
     height: AutoMovieArchetypeBand.metres(
-      72 * AutoMovieArchetypeUnits.INCH,
-      72 * AutoMovieArchetypeUnits.INCH,
-      `${STORAGE_LYON}: the 72 in opening`,
+      72 * INCH,
+      72 * INCH,
+      `${LYON}: the 72 in opening`,
     ),
     legs: AutoMovieArchetypeBand.metres(
-      6 * AutoMovieArchetypeUnits.INCH,
-      6 * AutoMovieArchetypeUnits.INCH,
-      `${STORAGE_LYON}: 6 in legs`,
+      6 * INCH,
+      6 * INCH,
+      `${LYON}: 6 in legs`,
     ),
     mass: AutoMovieArchetypeBand.of(
       "kg",
@@ -130,14 +117,14 @@ export const STORAGE_BANDS: Readonly<
     ),
   },
   bookcase: {
-    width: AutoMovieArchetypeBand.metres(0.8, 0.8, STORAGE_BILLY),
-    depth: AutoMovieArchetypeBand.metres(0.28, 0.28, STORAGE_BILLY),
-    height: AutoMovieArchetypeBand.metres(2.02, 2.02, STORAGE_BILLY),
+    width: AutoMovieArchetypeBand.metres(0.8, 0.8, BILLY),
+    depth: AutoMovieArchetypeBand.metres(0.28, 0.28, BILLY),
+    height: AutoMovieArchetypeBand.metres(2.02, 2.02, BILLY),
     mass: AutoMovieArchetypeBand.of(
       "kg",
       30,
       38,
-      `${STORAGE_BILLY}: 36.85 kg packed, the assembled bookcase a little less`,
+      `${BILLY}: 36.85 kg packed, the assembled bookcase a little less`,
       true,
     ),
   },
