@@ -4,7 +4,10 @@ import type { AutoMovieMotionHumanExpression } from "../../templates/everyday/ta
 
 /** Joints the pinned self-action roles take through their orbits. */
 export const ROLL_BONES: Readonly<
-  Record<AutoMovieMotionHumanExpression.IRoll["kind"], readonly AutoMovieHumanoidBone[]>
+  Record<
+    AutoMovieMotionHumanExpression.IRoll["kind"],
+    readonly AutoMovieHumanoidBone[]
+  >
 > = {
   neckRoll: ["neck"],
   shoulderRoll: ["leftShoulder", "rightShoulder"],
