@@ -1,26 +1,14 @@
+import { vclose } from "@automovie/config";
+import type { IAutoMovieVector3 } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import type { IAutoMovieVector3 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeTable } from "../../furniture/AutoMovieArchetypeTable";
-import { createTableArchetype } from "./createTableArchetype";
 import { requireArchetypeFixture } from "../seeded-parameters/requireArchetypeFixture";
+import { createTableArchetype } from "./createTableArchetype";
 
 const INCH: number = 0.0254;
 
 describe("createTableArchetype", (): void => {
-  test("each pose owns its stacking polygon", (): void => {
-    const table: AutoMovieArchetypeTable.IOutputs["model"] =
-      requireArchetypeFixture(createTableArchetype({ kind: "dining" }, 42));
-    const polygon: IAutoMovieVector3[] = table.affordance("stack").extent!;
-    const expected: typeof polygon = structuredClone(polygon);
-    const other: typeof table = table.reposed(table.parts);
-    polygon[0]!.x = 42;
-    polygon.pop();
-    assert.deepEqual(other.affordance("stack").extent, expected);
-    assert.deepEqual(requireArchetypeFixture(table.articulate({})).affordance("stack").extent, expected);
-  });
-
   test("runs a sized service counter's stacking site to the edge of its top", (): void => {
     // The standard counter is 30 in long; the length36 model is 36 in, its stack reaching 18 in each side.
     const standard = requireArchetypeFixture(createTableArchetype({ kind: "serviceCounter" })).affordance("top");
@@ -45,5 +33,24 @@ describe("createTableArchetype", (): void => {
     assert.ok(Math.abs(top.transform.position.y + top.halfExtents.y - 42 * INCH) <= 1e-3);
     assert.ok(Math.abs(front - (base.transform.position.z + base.halfExtents.z) - 12 * INCH) <= 1e-3);
     assert.ok(Math.abs(back - (base.transform.position.z - base.halfExtents.z)) <= 1e-3);
+  });
+
+  test("runs each ledge along one edge of the top", (): void => {
+    for (const kind of ["dining", "altar", "counter", "pupilDesk"] as const) {
+      const model = requireArchetypeFixture(createTableArchetype({ kind }, 42));
+      const box = model.shapes().find(({ id }) => id === "top");
+      assert.ok(box?.kind === "box");
+      const { x, z } = box.halfExtents;
+      const y: number = box.transform.position.y + box.halfExtents.y;
+      for (const [id, first, last] of [
+        ["front", { x: -x, y, z }, { x, y, z }],
+        ["back", { x, y, z: -z }, { x: -x, y, z: -z }],
+        ["left", { x, y, z }, { x, y, z: -z }],
+        ["right", { x: -x, y, z: -z }, { x: -x, y, z }],
+      ] as const) {
+        assert.ok(vclose(model.site(id, 0).translation, first, 1e-12), `${kind} ${id}`);
+        assert.ok(vclose(model.site(id, 1).translation, last, 1e-12), `${kind} ${id}`);
+      }
+    }
   });
 });

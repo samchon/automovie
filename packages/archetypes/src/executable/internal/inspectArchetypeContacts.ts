@@ -7,22 +7,17 @@ import type { IAssemblyContactRelation } from "../../internal/model-assembly/IAs
 import { prepareAssemblyContacts } from "../../internal/model-assembly/prepareAssemblyContacts";
 import { CAR_CONTACT_RELATIONS } from "../../internal/road-vehicle-geometry/CAR_CONTACT_RELATIONS";
 import { CAR_RECIPE_KINDS } from "../../internal/road-vehicle-geometry/CAR_RECIPE_KINDS";
-import { TABLE_CONTACT_RELATIONS } from "../../internal/table-geometry/TABLE_CONTACT_RELATIONS";
-import { TABLE_KINDS } from "../../internal/table-geometry/TABLE_KINDS";
-import { tableSolidArm } from "../../internal/table-geometry/tableSolidArm";
 import type { IArchetypeContactInspection } from "./IArchetypeContactInspection";
 import type { IArchetypeContactMember } from "./IArchetypeContactMember";
 import { readArchetypeContactModel } from "./readArchetypeContactModel";
 
 /**
- * Inspect only the declared assemblies of stock furniture and vehicle subjects.
- * Their catalogue names carry the kind, which an emitted model alone omits.
- * Reader lifetimes are bounded by the capture scene. Only its explicit
- * inspection callback requests kernels and measurements.
+ * Inspect only the declared assemblies of stock cars. Their catalogue names
+ * carry the kind, which an emitted model alone omits. Reader lifetimes are
+ * bounded by the capture scene. Only its explicit inspection callback requests
+ * kernels and measurements.
  */
-export function inspectArchetypeContacts(
-  scope: "furniture" | "vehicles",
-): IArchetypeContactInspection {
+export function inspectArchetypeContacts(): IArchetypeContactInspection {
   const readers: Map<string, IAssemblyContactReader> = new Map();
   const members: Map<string, IArchetypeContactMember> = new Map();
   function declare(
@@ -33,18 +28,13 @@ export function inspectArchetypeContacts(
   }
   return {
     bind(object: THREE.Object3D, model: AutoMovieArchetype): void {
-      if (model.archetype === (scope === "vehicles" ? "car" : "table"))
+      if (model.archetype === "car")
         members.set(object.name, { object, model });
     },
     read(time: Packet.ITime, lighting?: string): Packet {
-      if (readers.size === 0) {
-        if (scope === "vehicles")
-          for (const kind of CAR_RECIPE_KINDS)
-            declare(`car-${kind}`, CAR_CONTACT_RELATIONS[kind]);
-        else
-          for (const kind of TABLE_KINDS)
-            declare(`table-${kind}`, TABLE_CONTACT_RELATIONS[tableSolidArm(kind)]);
-      }
+      if (readers.size === 0)
+        for (const kind of CAR_RECIPE_KINDS)
+          declare(`car-${kind}`, CAR_CONTACT_RELATIONS[kind]);
       const coverage: Packet.ICoverage[] = [];
       const findings: Packet.IFinding[] = [];
       const check: string = "assembly-contact";
@@ -96,7 +86,7 @@ export function inspectArchetypeContacts(
         }
       }
       return {
-        scope, time, coverage, findings,
+        scope: "vehicles", time, coverage, findings,
         ...(lighting === undefined ? {} : { model: readArchetypeContactModel(members, lighting) }),
       };
     },

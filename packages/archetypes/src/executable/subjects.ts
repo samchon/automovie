@@ -45,9 +45,9 @@ import { inspectArchetypeContacts } from "./internal/inspectArchetypeContacts";
  * stands three-quarters to the front; the instrument's named views, fitted to
  * what is drawn, are how it is read. The props are not read.
  *
- * Placed inspection of furniture and vehicles measures declared table and
- * car assembly relations. Collider findings describe the physical proxy.
- * A near-boundary residual retains its sign and is reported as a candidate.
+ * Placed inspection of vehicles measures declared car assembly relations.
+ * Collider findings describe the physical proxy. A near-boundary residual
+ * retains its sign and is reported as a candidate.
  *
  * ```powershell
  * pnpm capture --subject seats --views "three-quarter@focus=set/seat-office;right@ortho@focus=set/seat-office" --marks "affordance/*"
@@ -143,9 +143,7 @@ function build(
   set.name = "set";
   scene.add(set);
   const contacts: ReturnType<typeof inspectArchetypeContacts> | undefined =
-    name === "furniture" || name === "vehicles"
-      ? inspectArchetypeContacts(name)
-      : undefined;
+    name === "vehicles" ? inspectArchetypeContacts() : undefined;
 
   // Each member's bounds at its first second, and the largest diagonal, which scales the gap, the margin and the grid.
   const boxes: THREE.Box3[] = entry.members.map(

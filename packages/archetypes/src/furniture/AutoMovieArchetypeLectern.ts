@@ -1,6 +1,6 @@
+import type { AutoMovieModelUnit, IAutoMovieModelBand } from "@automovie/interface";
+
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import type { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
-import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
 import { LECTERN_BANDS } from "../internal/table-geometry/LECTERN_BANDS";
 import { LECTERN_UNITS } from "../internal/table-geometry/LECTERN_UNITS";
 import { createLecternArchetype } from "../internal/table-geometry/createLecternArchetype";
@@ -21,8 +21,7 @@ export namespace AutoMovieArchetypeLectern {
    *   defaults to `lectern`.
    * @param seed Numeric seed for omitted settings. Without it, the mass defaults
    *   to 22.5 kilograms.
-   * @returns The admitted model or independent authored input findings.the lower edge of the reading surface.
-
+   * @returns The admitted model or independent authored input findings.
    */
   export function create(
     params: AutoMovieArchetypeLectern.IParams | undefined = undefined,
@@ -51,9 +50,8 @@ export namespace AutoMovieArchetypeLectern {
    * Uses metres for geometry, degrees for the reading slope and kilograms for
    * body mass.
    */
-  export const UNITS: Readonly<
-    Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
-  > = LECTERN_UNITS;
+  export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
+    LECTERN_UNITS;
 
   /**
    * Optional scene object ID and fixed values from the Safco lectern's
@@ -68,6 +66,6 @@ export namespace AutoMovieArchetypeLectern {
    * Fixed reading width, depth, rear height and slope, with a provisional empty
    * mass interval.
    */
-  export const BANDS: Readonly<Record<Dimension, IAutoMovieArchetypeBand>> =
+  export const BANDS: Readonly<Record<Dimension, IAutoMovieModelBand>> =
     LECTERN_BANDS;
 }

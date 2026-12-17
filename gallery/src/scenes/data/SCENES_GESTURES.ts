@@ -18,8 +18,8 @@ const PORTRAIT: IAutoMovieMotionFrameTargetSite = {
 
 /** The actual receiving plane shared by both elbows. */
 const ARM_TABLE: IAutoMovieVector3 = ArchetypeRegistry.requireValue(
-  AutoMovieArchetypeTable.prepare().edit({ kind: "dining" }).read({ type: "site", id: "top" }),
-).translation;
+  AutoMovieArchetypeTable.create({ kind: "dining" }),
+).site("top").translation;
 
 /** The everyday scenes of emblems, habits and resting poses, and of social mutual actions: hands that talk, care for the face, a photograph, sitting low without a seat, games of the hands and toasts. */
 export const SCENES_GESTURES: readonly IScene[] = [

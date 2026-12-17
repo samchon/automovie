@@ -1,6 +1,6 @@
+import type { AutoMovieModelUnit, IAutoMovieModelBand } from "@automovie/interface";
+
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import type { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
-import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
 import { CONSOLE_BANDS } from "../internal/table-geometry/CONSOLE_BANDS";
 import { CONSOLE_SIZES } from "../internal/table-geometry/CONSOLE_SIZES";
 import { CONSOLE_UNITS } from "../internal/table-geometry/CONSOLE_UNITS";
@@ -19,7 +19,6 @@ export namespace AutoMovieArchetypeConsole {
    * @param seed Numeric seed for omitted options. Without it the width is 48
    *   inches and the top is 0.73104375 metres high.
    * @returns The admitted model or independent authored input findings.
-
    */
   export function create(
     params: AutoMovieArchetypeConsole.IParams | undefined = undefined,
@@ -41,9 +40,8 @@ export namespace AutoMovieArchetypeConsole {
   export type Dimension = "width" | "height" | "mass";
 
   /** Metres for width and height, kilograms for the model mass. */
-  export const UNITS: Readonly<
-    Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
-  > = CONSOLE_UNITS;
+  export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
+    CONSOLE_UNITS;
 
   /** Catalogue width options in inches for an E-SOC base console. */
   export type Size = "48in" | "60in" | "72in";
@@ -69,6 +67,6 @@ export namespace AutoMovieArchetypeConsole {
 
   /** Admitted height and mass intervals. Width comes from the selected size. */
   export const BANDS: Readonly<
-    Record<Exclude<Dimension, "width">, IAutoMovieArchetypeBand>
+    Record<Exclude<Dimension, "width">, IAutoMovieModelBand>
   > = CONSOLE_BANDS;
 }
