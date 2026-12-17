@@ -250,7 +250,81 @@ function bow(travel: number | undefined, line: string = "cord"): Declared {
   };
 }
 
+/** A lip 0.1 m long that opens once the slider behind it has passed its end. */
+function zipper(
+  stated: Partial<Extract<IAutoMovieModelCoupling, { type: "passing" }>> = {},
+  travel: number = 0.3,
+): Declared {
+  return {
+    parts: [
+      box("lip", { x: 0.1, y: 0.002, z: 0.05 }),
+      box("slider", { x: 0.02, y: 0.01, z: 0.01 }),
+    ],
+    connections: [
+      put("lip", { x: 0.05, y: 0, z: 0 }),
+      put("slider", { x: 0, y: 0.01, z: 0 }),
+    ],
+    joints: [
+      {
+        id: "lip",
+        kind: "hinge",
+        at: { part: "lip", align: { z: "max" }, turn: { z: -90 } },
+        carries: ["lip"],
+        rides: null,
+        travel: 80,
+        follows: {
+          type: "passing",
+          id: "zip",
+          point: { part: "slider", align: { x: "min" } },
+          plane: { part: "lip", align: { x: "max" }, turn: { z: -90 } },
+          over: 0.02,
+          ...stated,
+        },
+      },
+      {
+        id: "zip",
+        kind: "slider",
+        at: { part: "slider" },
+        carries: ["slider"],
+        rides: null,
+        travel,
+      },
+    ],
+    sites: [mark("heel", { part: "slider", align: { x: "min" } })],
+  };
+}
+
 describe("coupleModelJoints", () => {
+  it("holds a lip shut until the slider is past its end", () => {
+    const model: IAutoMovieCompiledModel = compile(zipper());
+    for (const [heel, angle] of [
+      [0.05, 0],
+      [0.1, 0],
+      [0.11, 40],
+      [0.12, 80],
+      [0.2, 80],
+    ] as const) {
+      // The heel starts half the slider's length behind the origin.
+      const posed = pose(model, { zip: heel + 0.01 });
+      assert.ok(nclose(where(posed, "heel").x, heel, 1e-12));
+      assert.ok(nclose(posed.travels.get("lip")!, angle, 1e-6));
+    }
+    // A slider that stops on its way has the lip open where it stops.
+    const short: IAutoMovieCompiledModel = compile(zipper({}, 0.12));
+    assert.ok(nclose(pose(short, { zip: 0.12 }).travels.get("lip")!, 80, 1e-9));
+  });
+
+  it("refuses a slider that never passes the plane", () => {
+    refuse(zipper({}, 0.1), "lip", /lies outside/);
+    refuse(zipper({ over: 0 }), "lip", /cannot open/);
+    refuse(zipper({ point: { part: "lip" } }), "lip", /carries no point/);
+    refuse(
+      zipper({ plane: { part: "lip", align: { x: "max" } } }),
+      "lip",
+      /along its plane/,
+    );
+  });
+
   it("keeps the rod's length while the slider turns the crank", () => {
     const model: IAutoMovieCompiledModel = compile(umbrella({}));
     const rows = rowsOf(model, "rib");

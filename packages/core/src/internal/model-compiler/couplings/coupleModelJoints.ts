@@ -7,6 +7,7 @@ import type {
   IAutoMovieModelCoupling,
   IAutoMovieModelJoint,
   IAutoMovieModelLine,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { REVERSIBLE } from "../../affordance-admission/REVERSIBLE";
@@ -25,7 +26,9 @@ import type { IModelMechanism } from "./IModelMechanism";
 import { coupleAckermann } from "./coupleAckermann";
 import { coupleLevel } from "./coupleLevel";
 import { coupleLine } from "./coupleLine";
+import { couplePassing } from "./couplePassing";
 import { coupleSliderCrank } from "./coupleSliderCrank";
+import { reachModelPlane } from "./reachModelPlane";
 
 /** A travel's least and greatest. */
 type Range = readonly [least: number, most: number];
@@ -80,7 +83,9 @@ export function coupleModelJoints(
       if (leader === undefined)
         throw new Error(`it follows "${follows.id}", which is no joint of the model`);
       const led: boolean =
-        follows.type === "ackermann" || follows.type === "line";
+        follows.type === "ackermann" ||
+        follows.type === "line" ||
+        follows.type === "passing";
       const source: IAutoMovieAffordance = led ? leader : follower;
       if (!bounded(source)) {
         settled = last;
@@ -141,6 +146,21 @@ export function coupleModelJoints(
         );
       return coupleLevel(mechanism, range, follows.step);
     }
+    if (follows.type === "passing") {
+      if (!bounded(follower))
+        throw new Error("it states no travel to open to");
+      ride(follower, leader);
+      return couplePassing(
+        reachModelPlane(
+          carry(leader, follower, follows.point),
+          slideOf(leader),
+          placeModelAnchor(context, follows.plane),
+        ),
+        follows.over,
+        rangeOf(follower)[1],
+        range,
+      );
+    }
     const line: IAutoMovieModelLine | undefined = (
       context.declaration.lines ?? []
     ).find(({ id }: IAutoMovieModelLine): boolean => id === follows.line);
@@ -166,29 +186,41 @@ export function coupleModelJoints(
     held: IAutoMovieModelAnchor,
     drawn: IAutoMovieModelAnchor,
   ): IModelMechanism {
-    for (const [anchor, { id }] of [
-      [held, follower],
-      [drawn, leader],
-    ] as const) {
-      readModelAnchor(context, anchor, new Set(), [follower.id]);
-      if (carrierOf(anchor) !== id)
-        throw new Error(`"${id}" carries no point of its mechanism`);
-    }
-    if (contacts.hosts.get(follower.id) !== contacts.hosts.get(leader.id))
-      throw new Error(`it and "${leader.id}" ride different joints`);
-    const slide: IAutoMovieJoint = articulationJoint(leader);
-    if (slide.type !== "prismatic")
-      throw new Error(`"${leader.id}" does not move along a line`);
+    const heldAt: IAutoMovieVector3 = carry(follower, follower, held);
+    const drawnAt: IAutoMovieVector3 = carry(leader, follower, drawn);
+    ride(follower, leader);
+    const toward: IAutoMovieVector3 = slideOf(leader);
     const turn: IAutoMovieJoint = articulationJoint(follower);
     if (turn.type !== "revolute" && turn.type !== "continuous")
       throw new Error("it does not turn");
     return {
       centre: follower.frame.translation,
       axis: rotateVector(follower.frame.rotation, turn.axis),
-      held: placeModelAnchor(context, held).position,
-      drawn: placeModelAnchor(context, drawn).position,
-      toward: rotateVector(leader.frame.rotation, slide.axis),
+      held: heldAt,
+      drawn: drawnAt,
+      toward,
     };
+  }
+
+  /** Where the point a joint of the pair has to carry lies at rest. */
+  function carry(
+    { id }: IAutoMovieAffordance,
+    follower: IAutoMovieAffordance,
+    anchor: IAutoMovieModelAnchor,
+  ): IAutoMovieVector3 {
+    readModelAnchor(context, anchor, new Set(), [follower.id]);
+    if (carrierOf(anchor) !== id)
+      throw new Error(`"${id}" carries no point of its mechanism`);
+    return placeModelAnchor(context, anchor).position;
+  }
+
+  /** Refuse a pair that does not move in one frame. */
+  function ride(
+    follower: IAutoMovieAffordance,
+    leader: IAutoMovieAffordance,
+  ): void {
+    if (contacts.hosts.get(follower.id) !== contacts.hosts.get(leader.id))
+      throw new Error(`it and "${leader.id}" ride different joints`);
   }
 
   function carrierOf(anchor: IAutoMovieModelAnchor): string | null {
@@ -199,6 +231,14 @@ export function coupleModelJoints(
 /** Whether a joint states its range; an unlimited crank does. */
 function bounded({ kind, travel }: IAutoMovieAffordance): boolean {
   return travel !== undefined || kind === "crank";
+}
+
+/** The unit direction a sliding joint's positive travel moves along. */
+function slideOf(joint: IAutoMovieAffordance): IAutoMovieVector3 {
+  const slide: IAutoMovieJoint = articulationJoint(joint);
+  if (slide.type !== "prismatic")
+    throw new Error(`"${joint.id}" does not move along a line`);
+  return rotateVector(joint.frame.rotation, slide.axis);
 }
 
 function rangeOf(joint: IAutoMovieAffordance): Range {
