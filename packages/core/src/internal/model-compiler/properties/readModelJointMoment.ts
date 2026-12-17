@@ -70,12 +70,29 @@ export function readModelJointMoment(
       if (contact.id === joint)
         for (const part of contact.parts ?? []) carried.add(part);
     }
-  const bodies: IModelBody[] = readModelBodies(
-    model,
-    model.parts.filter(({ id: part }: IAutoMovieModelPart): boolean =>
-      carried.has(part),
-    ),
+  const parts: IAutoMovieModelPart[] = model.parts.filter(
+    ({ id: part }: IAutoMovieModelPart): boolean => carried.has(part),
   );
+  const unknown: IAutoMovieModelPart[] = parts.filter(
+    ({ id: part }: IAutoMovieModelPart): boolean =>
+      !Object.hasOwn(model.masses, part),
+  );
+  if (unknown.length !== 0)
+    return {
+      success: false,
+      value: null,
+      errors: unknown.map(({ id: part }: IAutoMovieModelPart) =>
+        createModelError({
+          kind: "parameter",
+          archetype: model.archetype,
+          axis: "mass",
+          value: part,
+          reason: `"${part}" moves with "${id}" and has no declared mass`,
+          fix: "declare a mass for every part that moves with the joint",
+        }),
+      ),
+    };
+  const bodies: IModelBody[] = readModelBodies(model, parts);
   let mass: number = 0;
   for (const body of bodies) mass += body.mass;
   if (!(mass > 0))

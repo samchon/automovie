@@ -119,7 +119,26 @@ describe("readModelJointMoment", () => {
     }
   });
 
+  it("refuses and names every moving part without a declared mass", () => {
+    const { knob: _, leaf: __, ...masses } = DOOR.masses;
+    const read = (joint: string) =>
+      readModelJointMoment({ ...DOOR, masses }, joint);
+    const hinge = read("hinge");
+    assert.ok(!hinge.success);
+    // The knob only rides the leaf, and is missed all the same.
+    assert.deepEqual(
+      hinge.errors.map(({ value }) => value),
+      ["leaf", "knob"],
+    );
+    const { frame: ___, ...unframed } = DOOR.masses;
+    // The frame stands still, so its mass is not asked for.
+    assert.ok(
+      readModelJointMoment({ ...DOOR, masses: unframed }, "hinge").success,
+    );
+  });
+
   it("refuses a joint whose parts weigh nothing", () => {
-    assert.ok(!readModelJointMoment({ ...DOOR, masses: {} }, "hinge").success);
+    const masses = { frame: 4, leaf: 0, knob: 0, latch: 0 };
+    assert.ok(!readModelJointMoment({ ...DOOR, masses }, "hinge").success);
   });
 });
