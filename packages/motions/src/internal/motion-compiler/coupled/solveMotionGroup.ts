@@ -39,7 +39,34 @@ export function solveMotionGroup(props: IProps): IMotionGroupSolution {
     fixed,
   );
   const costs: IHumanSequentialConvexCost[] = [];
-  const constraints: IStated[] = [];
+  // A range over several variables is a constraint of its own function, linearised
+  // by forward differences (`UserDefinedTermInfo::hatch`).
+  const constraints: IStated[] = layout.free.flatMap(
+    (step: number): IStated[] =>
+      members.flatMap(
+        ({ ranges = [] }: IMotionGroupMember, member: number): IStated[] =>
+          ranges.map(
+            ({
+              path,
+              reads,
+              overshoot,
+            }: IMotionGroupMember.IRange): IStated => ({
+              path,
+              unit: 1,
+              constraint: {
+                equality: false,
+                g: (x: readonly number[]): readonly number[] => [
+                  overshoot(layout.read(x, step, member)),
+                ],
+                variables: reads.map(
+                  (variable: number): number =>
+                    layout.at(step, member, variable)!,
+                ),
+              },
+            }),
+          ),
+      ),
+  );
   for (const term of terms)
     switch (term.type) {
       case "pose":

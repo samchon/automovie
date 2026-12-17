@@ -17,12 +17,27 @@ export interface IMotionGroupMember {
   /** Each variable's greatest value. */
   readonly high: readonly number[];
 
+  /** Ranges that bound several variables together; none when absent. */
+  readonly ranges?: readonly IMotionGroupMember.IRange[];
+
   /** Place the member at its variables' values (`calcFwdKin`). */
   place(values: readonly number[]): IMotionGroupMember.IPlacement;
 }
 
 /** What a placed {@link IMotionGroupMember} answers. */
 export namespace IMotionGroupMember {
+  /** A range over several variables, such as a shoulder's cone. */
+  export interface IRange {
+    /** The address a violation of it names. */
+    readonly path: string;
+
+    /** The variables it reads. */
+    readonly reads: readonly number[];
+
+    /** How far the member's values lie past it; 0 inside. */
+    overshoot(values: readonly number[]): number;
+  }
+
   /** The member at one set of values. */
   export interface IPlacement {
     /** A link's world frame. */
