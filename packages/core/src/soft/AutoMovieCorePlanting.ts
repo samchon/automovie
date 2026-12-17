@@ -11,7 +11,6 @@ import type {
   IAutoMoviePlantingDomain,
   IAutoMoviePlantingFrame,
   IAutoMoviePlantingLeaf,
-  IAutoMoviePlantingMeshPlan,
   IAutoMoviePlantingState,
   IAutoMoviePruningEnvelope,
   IAutoMovieQuaternion,
@@ -31,7 +30,7 @@ import { growPlanting as growPlantingInternal } from "../internal/planting-growt
 import { plantingStateDigest as plantingStateDigestInternal } from "../internal/planting-growth/plantingStateDigest";
 import { lowerPlantingInstallation as lowerPlantingInstallationInternal } from "../internal/planting-installation/lowerPlantingInstallation";
 import { meshPlanting as meshPlantingInternal } from "../internal/planting-mesh/meshPlanting";
-import { preparePlantingMesh } from "../internal/planting-mesh/preparePlantingMesh";
+import { prepareMeshPlanting as prepareMeshPlantingInternal } from "../internal/planting-mesh/prepareMeshPlanting";
 import { preparePlantingContainsPoint } from "../internal/planting-pruning/preparePlantingContainsPoint";
 import { preparePlantingPruningDistance } from "../internal/planting-pruning/preparePlantingPruningDistance";
 import { validatePlantingCluster as validatePlantingClusterInternal } from "../internal/planting-validation/validatePlantingCluster";
@@ -99,19 +98,18 @@ export namespace AutoMovieCorePlanting {
   }
 
   /**
-   * Count what {@link meshPlanting} draws at a level, without building it.
+   * Count what {@link meshPlanting} draws at a level before any buffer exists,
+   * and leave its wood and its leaves to be built apart.
    *
    * @param props The same inputs.
-   * @returns The exact vertices and triangles, the branches and leaves drawn and
-   *   the leaf area they cover, or the finding at the input refused.
+   * @returns The exact vertices and triangles, the branches and leaves drawn, the
+   *   leaf area they cover and a builder of each mesh, or the finding at the
+   *   input refused.
    */
-  export function planPlantingMesh(
+  export function prepareMeshPlanting(
     props: IAutoMovieMeshPlanting.IProps,
-  ): IAutoMovieResult<IAutoMoviePlantingMeshPlan, IAutoMovieGeometryError, null> {
-    const prepared = preparePlantingMesh(props);
-    return prepared.success
-      ? { success: true, value: prepared.value.plan }
-      : prepared;
+  ): IAutoMovieResult<IAutoMovieMeshPlanting.IPrepared, IAutoMovieGeometryError, null> {
+    return prepareMeshPlantingInternal(props);
   }
 
   /**

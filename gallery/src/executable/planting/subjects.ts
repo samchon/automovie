@@ -34,7 +34,7 @@ export function subjects(): Readonly<Record<string, IAutoMovieRenderDrawSubject>
  */
 function buildPlanting(domain: IAutoMoviePlantingDomain): IAutoMovieRenderDrawScene {
   const { length, radius, children }: IAutoMoviePlantingDomain["structure"] = domain.structure;
-  const built: IAutoMovieRenderPlantingObject = AutoMovieRenderSceneLayout.buildPlantingObject({
+  const result = AutoMovieRenderSceneLayout.buildPlantingObject({
     plant: AutoMovieCorePlanting.growPlanting(domain),
     arrangement: {
       cluster: domain.id,
@@ -51,8 +51,23 @@ function buildPlanting(domain: IAutoMoviePlantingDomain): IAutoMovieRenderDrawSc
       rejected: 0,
       bounds: null,
     },
-    branchSegments: 24,
+    levels: [
+      {
+        tier: "hero",
+        maxDistance: null,
+        detail: {
+          tolerance: STEM_TOLERANCE,
+          minRadius: 0,
+          joinDeg: JOIN_DEG,
+          leafShare: 1,
+          maxLeafGrowth: 1,
+        },
+      },
+    ],
   });
+  if (!result.success)
+    throw new Error(result.errors.map(({ path, reason }) => `${path}: ${reason}`).join("\n"));
+  const built: IAutoMovieRenderPlantingObject = result.value;
   const scene: THREE.Scene = new THREE.Scene();
   scene.background = new THREE.Color(0xeef1f5);
   const key: THREE.DirectionalLight = new THREE.DirectionalLight(0xffffff, 1.8);
@@ -85,6 +100,12 @@ function buildPlanting(domain: IAutoMoviePlantingDomain): IAutoMovieRenderDrawSc
     dispose: built.dispose,
   };
 }
+
+/** How far a limb's flat sides may lie under its round surface, metres. */
+const STEM_TOLERANCE: number = 0.0003;
+
+/** Largest bend between a branch and the child that carries it on, degrees. */
+const JOIN_DEG: number = 30;
 
 /** Width and height of each picture, pixels. */
 const RASTER: number = 960;

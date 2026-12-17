@@ -1,236 +1,241 @@
+import { AutoMovieCorePopulationFormation } from "@automovie/core";
+import type {
+  IAutoMovieCompiledFormationLod,
+  IAutoMovieGeometryError,
+  IAutoMovieResult,
+} from "@automovie/interface";
 import * as THREE from "three";
 
 import type { IAutoMovieRenderBuildPlantingObjectProps } from "../../scene/geometry/IAutoMovieRenderBuildPlantingObjectProps";
 import type { IAutoMovieRenderPlantingObject } from "../../scene/geometry/IAutoMovieRenderPlantingObject";
-import { restoreRenderModeState } from "../render-modes/restoreRenderModeState";
+import { preparePopulationView } from "../formation-instancing/preparePopulationView";
 import { restoreSceneRenderModeOnce } from "../render-modes/restoreSceneRenderModeOnce";
-import type { IPlantingFoliage } from "./IPlantingFoliage";
+import type { IOwnedResource } from "./IOwnedResource";
+import { type IPlantingDrawing, drawPlantingLevels } from "./drawPlantingLevels";
+import { reportSceneRetirement } from "./reportSceneRetirement";
+import { samePlainValue } from "./samePlainValue";
+
+type Level = IAutoMovieRenderPlantingObject.ILevel;
 
 /**
- * Project one derived plant and its arrangement into GPU-instanced batches.
+ * Draw one grown plant at every place of its arrangement, as one instanced mesh
+ * of its whole wood and one of its leaves for each level of detail.
  *
- * A nonempty bed with branches and leaves uses two instanced batches: one for
- * every branch of every member and one for every leaf. A leafless bed has
- * only the branch batch, and an empty bed's branch batch is hidden. Deriving
- * one prototype structure and placements avoids duplicating a scene subtree
- * per plant; actual draw submission remains the renderer's decision.
+ * Every member is the same plant, so a member costs one matrix: its placement's
+ * full transform, with the scale of each axis. All levels, and the wood and the
+ * leaves of each, read that one buffer.
  *
- * Every instance matrix is the placement's full transform composed with the
- * branch or leaf's own translation, unit quaternion and per-axis scale on
- * both sides, composed as `Matrix4`. Nothing is reduced to a yaw or to one
- * uniform number: a member scaled `(1.2, 0.9, 1.2)` is drawn with that same
- * per-axis scale.
+ * A batch without a triangle or a member is hidden and bounded at a point. A
+ * bounding sphere computed over nothing has a radius of `-Infinity`, and a camera
+ * would cull against it.
  *
- * A structure that has not emerged, or a bed whose every slot was refused, is
- * a hidden batch bounded at a point rather than an empty one bounded by
- * nothing: a bounding sphere computed over zero instances has a radius of
- * `-Infinity`, and a camera would cull against it.
- *
- * A branch is a unit cylinder scaled to `(r, length, r)` with `r` the mean of
- * its two radii and rotated from `+y` onto its own axis. The taper a segment
- * carries in the derived structure is therefore averaged, which is the stated
- * cost of drawing every branch in one instanced batch; the derived record
- * keeps both radii for anything that needs them. A leaf is a unit plane
- * scaled by its per-axis size, which is exactly the prototype the derivation
- * emitted.
+ * An instance set would draw the same plants, but `flattenRigidParts` joins the
+ * parts of its prototype into one buffer, so an edit of the leaves would upload
+ * the wood again, and a compiled set names models of a world, which a grown
+ * plant is not. The choice of a level is the one both share.
  */
 export function buildScenePlantingObject(
   props: IAutoMovieRenderBuildPlantingObjectProps,
-): IAutoMovieRenderPlantingObject {
-  const geometryDisposals: (() => void)[] = [];
-  const instanceDisposals: (() => void)[] = [];
-  const dispose: () => void = restoreSceneRenderModeOnce((): void => {
-    restoreRenderModeState([...geometryDisposals, ...instanceDisposals]);
-  });
-  try {
-    const group: THREE.Group = new THREE.Group();
-    group.name = `planting:${props.arrangement.cluster}`;
-
-    const branchGeometry: THREE.CylinderGeometry = new THREE.CylinderGeometry(
-      1,
-      1,
-      1,
-      props.branchSegments ?? 6,
-      1,
-      false,
-    );
-    geometryDisposals.push((): void => {
-      branchGeometry.dispose();
-    });
-    const ownedBranchMaterial: boolean = props.branchMaterial === undefined;
-    const branchMaterial: THREE.Material =
-      props.branchMaterial ??
-      new THREE.MeshStandardMaterial({
-        color: 0x6b5136,
-        roughness: 0.9,
-        metalness: 0,
-      });
-    if (ownedBranchMaterial)
-      geometryDisposals.push((): void => {
-        branchMaterial.dispose();
-      });
-    const branchCount: number =
-      props.arrangement.placements.length * props.plant.branches.length;
-    const branches: THREE.InstancedMesh = new THREE.InstancedMesh(
-      branchGeometry,
-      branchMaterial,
-      branchCount,
-    );
-    instanceDisposals.push((): void => {
-      branches.dispose();
-    });
-    branches.name = `planting-branches:${props.arrangement.cluster}`;
-
-    const leafCount: number =
-      props.arrangement.placements.length * props.plant.leaves.length;
-    const ownedLeafMaterial: boolean =
-      leafCount > 0 && props.leafMaterial === undefined;
-    const foliage: IPlantingFoliage | null =
-      leafCount === 0
-        ? null
-        : ((): IPlantingFoliage => {
-            const geometry: THREE.PlaneGeometry = new THREE.PlaneGeometry(
-              1,
-              1,
-              1,
-              1,
-            );
-            geometryDisposals.push((): void => {
-              geometry.dispose();
+): IAutoMovieResult<IAutoMovieRenderPlantingObject, IAutoMovieGeometryError, null> {
+  const first = drawPlantingLevels(props, null);
+  if (!first.success) return first;
+  let drawing: IPlantingDrawing = { props, levels: first.value };
+  let levels: Level[] = [];
+  let shown: IAutoMovieCompiledFormationLod["tier"] | null = null;
+  let matrices: THREE.InstancedBufferAttribute = readPlacements(props);
+  const group: THREE.Group = new THREE.Group();
+  const bed: THREE.Sphere = new THREE.Sphere();
+  const center: THREE.Vector3 = new THREE.Vector3();
+  let reach: number = 0;
+  const owned: Map<"wood" | "leaves", THREE.Material> = new Map();
+  function materialOf(part: "wood" | "leaves"): THREE.Material {
+    const borrowed: THREE.Material | undefined =
+      part === "wood" ? drawing.props.branchMaterial : drawing.props.leafMaterial;
+    if (borrowed !== undefined) return borrowed;
+    let material: THREE.Material | undefined = owned.get(part);
+    if (material === undefined) {
+      material =
+        part === "wood"
+          ? new THREE.MeshStandardMaterial({ color: 0x6b5136, roughness: 0.9, metalness: 0 })
+          : new THREE.MeshStandardMaterial({
+              color: 0x4c7a3a,
+              roughness: 0.7,
+              metalness: 0,
+              side: THREE.DoubleSide,
             });
-            const material: THREE.Material =
-              props.leafMaterial ??
-              new THREE.MeshStandardMaterial({
-                color: 0x4c7a3a,
-                roughness: 0.7,
-                metalness: 0,
-                side: THREE.DoubleSide,
-              });
-            if (ownedLeafMaterial)
-              geometryDisposals.push((): void => {
-                material.dispose();
-              });
-            return { geometry, material };
-          })();
-    const leaves: THREE.InstancedMesh | null =
-      foliage === null
-        ? null
-        : new THREE.InstancedMesh(
-            foliage.geometry,
-            foliage.material,
-            leafCount,
-          );
-    if (leaves !== null)
-      instanceDisposals.push((): void => {
-        leaves.dispose();
-      });
-    if (leaves !== null)
-      leaves.name = `planting-leaves:${props.arrangement.cluster}`;
-
-    const placement: THREE.Matrix4 = new THREE.Matrix4();
-    const local: THREE.Matrix4 = new THREE.Matrix4();
-    const world: THREE.Matrix4 = new THREE.Matrix4();
-    const translation: THREE.Vector3 = new THREE.Vector3();
-    const rotation: THREE.Quaternion = new THREE.Quaternion();
-    const scale: THREE.Vector3 = new THREE.Vector3();
-    const axis: THREE.Vector3 = new THREE.Vector3();
-    const up: THREE.Vector3 = new THREE.Vector3(0, 1, 0);
-
-    let branchSlot: number = 0;
-    let leafSlot: number = 0;
-    for (const member of props.arrangement.placements) {
-      placement.compose(
-        translation.set(
-          member.translation.x,
-          member.translation.y,
-          member.translation.z,
-        ),
-        rotation.set(
-          member.rotation.x,
-          member.rotation.y,
-          member.rotation.z,
-          member.rotation.w,
-        ),
-        scale.set(member.scale.x, member.scale.y, member.scale.z),
-      );
-      for (const branch of props.plant.branches) {
-        axis.set(
-          branch.end.x - branch.start.x,
-          branch.end.y - branch.start.y,
-          branch.end.z - branch.start.z,
-        );
-        const length: number = axis.length();
-        const radius: number = (branch.radiusStart + branch.radiusEnd) / 2;
-        // Keep a zero-length branch's slot identity with zero axial scale. A
-        // positive radial scale can leave coincident planar caps; this is not a
-        // guaranteed invisible instance or a nonsingular normal transform.
-        local.compose(
-          translation.set(
-            (branch.start.x + branch.end.x) / 2,
-            (branch.start.y + branch.end.y) / 2,
-            (branch.start.z + branch.end.z) / 2,
-          ),
-          length === 0
-            ? rotation.identity()
-            : rotation.setFromUnitVectors(up, axis.divideScalar(length)),
-          scale.set(radius, length, radius),
-        );
-        branches.setMatrixAt(
-          branchSlot,
-          world.multiplyMatrices(placement, local),
-        );
-        ++branchSlot;
-      }
-      if (leaves === null) continue;
-      for (const leaf of props.plant.leaves) {
-        local.compose(
-          translation.set(
-            leaf.translation.x,
-            leaf.translation.y,
-            leaf.translation.z,
-          ),
-          rotation.set(
-            leaf.rotation.x,
-            leaf.rotation.y,
-            leaf.rotation.z,
-            leaf.rotation.w,
-          ),
-          scale.set(leaf.scale.x, leaf.scale.y, leaf.scale.z),
-        );
-        leaves.setMatrixAt(leafSlot, world.multiplyMatrices(placement, local));
-        ++leafSlot;
-      }
+      owned.set(part, material);
     }
-    branches.instanceMatrix.needsUpdate = true;
-    // A plant that has not emerged, or a bed whose every slot was refused, draws
-    // no instance at all. `computeBoundingSphere` over zero instances leaves an
-    // empty box behind and a sphere of radius `-Infinity`, which a camera culls
-    // against as though it were a volume; the batch is hidden and bounded at a
-    // point instead.
-    if (branchCount === 0) {
-      branches.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 0);
-      branches.visible = false;
-    } else branches.computeBoundingSphere();
-    group.add(branches);
-    if (leaves !== null) {
-      leaves.instanceMatrix.needsUpdate = true;
-      leaves.computeBoundingSphere();
-      group.add(leaves);
-    }
-    group.userData.cluster = props.arrangement.cluster;
-    group.userData.domain = props.plant.domain;
-    group.userData.stage = props.plant.stage;
-    group.userData.rejected = props.arrangement.rejected;
-
-    return {
-      object: group,
-      branches,
-      leaves,
-      branchCount,
-      leafCount,
-      dispose,
-    };
-  } catch (error) {
-    restoreRenderModeState([dispose], { error });
+    return material;
   }
+  function show(tier: IAutoMovieCompiledFormationLod["tier"]): void {
+    shown = tier;
+    for (const level of levels)
+      for (const mesh of [level.wood, level.leaves])
+        mesh.visible = level.tier === tier && mesh.count > 0 && cornersOf(mesh) > 0;
+  }
+  /** Put what `drawing` and `matrices` hold into the group's meshes. */
+  function mount(): void {
+    const { plant, arrangement } = drawing.props;
+    const before: Map<string, Level> = new Map(
+      levels.map((level: Level): [string, Level] => [level.tier, level]),
+    );
+    levels = drawing.levels.map(
+      ({ tier, maxDistance, plan, ...geometries }): Level => {
+        const old: Level | undefined = before.get(tier);
+        const [wood, leaves] = (["wood", "leaves"] as const).map(
+          (part): THREE.InstancedMesh => {
+            const mesh: THREE.InstancedMesh =
+              old?.[part] ?? new THREE.InstancedMesh(geometries[part], materialOf(part), 0);
+            mesh.name = `planting-${part}:${arrangement.cluster}:${tier}`;
+            mesh.geometry = geometries[part];
+            mesh.material = materialOf(part);
+            mesh.instanceMatrix = matrices;
+            mesh.count = arrangement.placements.length;
+            if (mesh.count > 0 && cornersOf(mesh) > 0) mesh.computeBoundingSphere();
+            else mesh.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 0);
+            return mesh;
+          },
+        ) as [THREE.InstancedMesh, THREE.InstancedMesh];
+        return { tier, maxDistance, plan, wood, leaves };
+      },
+    );
+    group.clear();
+    group.add(...levels.flatMap(({ wood, leaves }: Level) => [wood, leaves]));
+    group.name = `planting:${arrangement.cluster}`;
+    group.userData.cluster = arrangement.cluster;
+    group.userData.domain = plant.domain;
+    group.userData.stage = plant.stage;
+    group.userData.rejected = arrangement.rejected;
+    reach = measureReach(drawing.props, matrices, bed);
+    show(levels.some(({ tier }): boolean => tier === shown) ? shown! : levels[0]!.tier);
+  }
+  mount();
+  return {
+    success: true,
+    value: {
+      object: group,
+      get levels(): readonly Level[] {
+        return levels;
+      },
+      update(camera: THREE.PerspectiveCamera, viewportHeight: number): void {
+        group.updateWorldMatrix(true, false);
+        show(
+          AutoMovieCorePopulationFormation.selectFormationLod({
+            lod: levels,
+            ...preparePopulationView(camera, viewportHeight)(
+              center.copy(bed.center).applyMatrix4(group.matrixWorld),
+              reach,
+            ),
+            previous: shown,
+          }).lod.tier,
+        );
+      },
+      edit(
+        next: IAutoMovieRenderBuildPlantingObjectProps,
+      ): IAutoMovieResult<readonly Level[], IAutoMovieGeometryError, null> {
+        const drawn = drawPlantingLevels(next, drawing);
+        if (!drawn.success) return drawn;
+        const kept: Set<THREE.BufferGeometry> = new Set(
+          drawn.value.flatMap(({ wood, leaves }) => [wood, leaves]),
+        );
+        const left: THREE.BufferGeometry[] = drawing.levels
+          .flatMap(({ wood, leaves }) => [wood, leaves])
+          .filter((geometry: THREE.BufferGeometry): boolean => !kept.has(geometry));
+        const moved: boolean = !samePlacements(next, drawing.props);
+        const tiers: boolean =
+          drawn.value.length !== levels.length ||
+          drawn.value.some(({ tier }, at: number): boolean => tier !== levels[at]!.tier);
+        // Every batch reads one matrix buffer, and the first batch released
+        // takes it along, so all leave it together before any reads another.
+        const batches: THREE.InstancedMesh[] =
+          moved || tiers ? levels.flatMap(({ wood, leaves }) => [wood, leaves]) : [];
+        if (moved || tiers) matrices = readPlacements(next);
+        try {
+          reportSceneRetirement(releases([...batches, ...left]));
+        } finally {
+          drawing = { props: next, levels: drawn.value };
+          mount();
+        }
+        return { success: true, value: levels };
+      },
+      dispose: restoreSceneRenderModeOnce((): void => {
+        reportSceneRetirement(
+          releases([
+            ...drawing.levels.flatMap(({ wood, leaves }) => [wood, leaves]),
+            ...levels.flatMap(({ wood, leaves }) => [wood, leaves]),
+            ...owned.values(),
+          ]),
+        );
+      }),
+    },
+  };
+}
+
+/** Indices one instance of a batch draws. */
+function cornersOf(mesh: THREE.InstancedMesh): number {
+  return mesh.geometry.index!.count;
+}
+
+/** Whether two arrangements place their members alike. */
+function samePlacements(
+  { arrangement: { placements: a } }: IAutoMovieRenderBuildPlantingObjectProps,
+  { arrangement: { placements: b } }: IAutoMovieRenderBuildPlantingObjectProps,
+): boolean {
+  return samePlainValue(a, b);
+}
+
+/** One matrix per member, its full transform. */
+function readPlacements({
+  arrangement: { placements },
+}: IAutoMovieRenderBuildPlantingObjectProps): THREE.InstancedBufferAttribute {
+  const values: Float32Array = new Float32Array(16 * placements.length);
+  const matrix: THREE.Matrix4 = new THREE.Matrix4();
+  const translated: THREE.Vector3 = new THREE.Vector3();
+  const turned: THREE.Quaternion = new THREE.Quaternion();
+  const scaled: THREE.Vector3 = new THREE.Vector3();
+  for (const [at, { translation, rotation, scale }] of placements.entries())
+    matrix
+      .compose(
+        translated.set(translation.x, translation.y, translation.z),
+        turned.set(rotation.x, rotation.y, rotation.z, rotation.w),
+        scaled.set(scale.x, scale.y, scale.z),
+      )
+      .toArray(values, 16 * at);
+  return new THREE.InstancedBufferAttribute(values, 16);
+}
+
+/**
+ * Enclose the whole bed in `bed` and return the radius of its largest plant,
+ * from the plant's own bounds.
+ */
+function measureReach(
+  { plant: { bounds }, arrangement: { placements } }: IAutoMovieRenderBuildPlantingObjectProps,
+  matrices: THREE.InstancedBufferAttribute,
+  bed: THREE.Sphere,
+): number {
+  bed.set(new THREE.Vector3(), 0);
+  if (bounds === null || placements.length === 0) return 0;
+  const plant: THREE.Box3 = new THREE.Box3(
+    new THREE.Vector3(bounds.min.x, bounds.min.y, bounds.min.z),
+    new THREE.Vector3(bounds.max.x, bounds.max.y, bounds.max.z),
+  );
+  const whole: THREE.Box3 = new THREE.Box3();
+  const member: THREE.Box3 = new THREE.Box3();
+  const matrix: THREE.Matrix4 = new THREE.Matrix4();
+  let scale: number = 0;
+  for (const [at, placement] of placements.entries()) {
+    matrix.fromArray(matrices.array, 16 * at);
+    whole.union(member.copy(plant).applyMatrix4(matrix));
+    scale = Math.max(scale, placement.scale.x, placement.scale.y, placement.scale.z);
+  }
+  whole.getBoundingSphere(bed);
+  return (scale * plant.getSize(new THREE.Vector3()).length()) / 2;
+}
+
+function releases(resources: readonly IOwnedResource[]): (() => void)[] {
+  return resources.map(
+    (resource: IOwnedResource): (() => void) =>
+      (): void =>
+        resource.dispose(),
+  );
 }

@@ -6,7 +6,6 @@ import {
 import {
   IAutoMovieCompiledFormationHero,
   IAutoMovieCompiledFormationLod,
-  IAutoMovieDeliveryCrop,
   IAutoMovieFormationChunk,
   IAutoMovieFormationMotionState,
   IAutoMovieFormationSlotMotion,
@@ -43,6 +42,7 @@ import { describeFormationTextureSources } from "./describeFormationTextureSourc
 import { disposeFormationRepresentations } from "./disposeFormationRepresentations";
 import { prepareApplyFormationCycleCadence } from "./prepareApplyFormationCycleCadence";
 import { prepareFormationSpacingOffset } from "./prepareFormationSpacingOffset";
+import { preparePopulationView } from "./preparePopulationView";
 import { prepareSlotMatrix } from "./prepareSlotMatrix";
 import { shareInstancedGeometry } from "./shareInstancedGeometry";
 
@@ -93,7 +93,6 @@ export function buildInstancedFormation(
       const cameraRotation: THREE.Quaternion = new THREE.Quaternion();
       const heroWorldPosition: THREE.Vector3 = new THREE.Vector3();
       const chunkCenterWorld: THREE.Vector3 = new THREE.Vector3();
-      const chunkCenterCamera: THREE.Vector3 = new THREE.Vector3();
       const chunkSphere: THREE.Sphere = new THREE.Sphere();
       const up: THREE.Vector3 = new THREE.Vector3(0, 1, 0);
       const exceptionRotation: THREE.Quaternion = new THREE.Quaternion();
@@ -593,35 +592,23 @@ export function buildInstancedFormation(
             camera.matrixWorldInverse,
           );
           frustum.setFromProjectionMatrix(projection);
-          const needCameraDetail: boolean =
-            placedHeroes.length > 0 || singleLod === null;
-          let halfY: number = 0;
-          let deliveryCrop: IAutoMovieDeliveryCrop | undefined;
-          let effectiveHalfY: number = 0;
-          if (needCameraDetail) {
-            camera.getWorldPosition(cameraPosition);
-            camera.getWorldQuaternion(cameraRotation);
-            halfY = Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2);
-            deliveryCrop = readSceneDeliveryCrop(camera);
-            effectiveHalfY =
-              halfY *
-              (deliveryCrop === undefined
-                ? 1
-                : deliveryCrop.bottom - deliveryCrop.top);
-          }
+          const view: ReturnType<typeof preparePopulationView> | null =
+            singleLod === null
+              ? preparePopulationView(camera, viewportHeight)
+              : null;
           const heroVisible =
             placedHeroes.length === 0
               ? undefined
               : AutoMovieCoreProjection.preparePerspectiveFrustumSphere({
                   camera: {
-                    position: cameraPosition,
-                    rotation: cameraRotation,
+                    position: camera.getWorldPosition(cameraPosition),
+                    rotation: camera.getWorldQuaternion(cameraRotation),
                   },
                   near: camera.near,
                   far: camera.far,
-                  halfY,
+                  halfY: Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2),
                   aspect: camera.aspect,
-                  crop: deliveryCrop,
+                  crop: readSceneDeliveryCrop(camera),
                 });
           for (const { actor, object, visual, source, place } of placedHeroes) {
             const transformed: IAutoMovieTransform = place(
@@ -665,29 +652,13 @@ export function buildInstancedFormation(
               continue;
             }
             let selected: IAutoMovieCompiledFormationLod;
-            if (singleLod !== null) {
-              selected = singleLod;
-            } else {
-              const distance: number = Math.max(
-                0.001,
-                cameraPosition.distanceTo(chunkCenterWorld),
-              );
-              const cameraDepth: number = Math.max(
-                0.001,
-                -chunkCenterCamera
-                  .copy(chunkCenterWorld)
-                  .applyMatrix4(camera.matrixWorldInverse).z,
-              );
-              const projectedPixels: number =
-                (selectionRadius * viewportHeight) /
-                (effectiveHalfY * cameraDepth);
+            if (view === null) selected = singleLod!;
+            else
               selected = AutoMovieCorePopulationFormation.selectFormationLod({
                 lod: input.formation.lod,
-                distance,
-                projectedPixels,
+                ...view(chunkCenterWorld, selectionRadius),
                 previous: chunk.selected,
               }).lod;
-            }
             chunk.selected = selected.tier;
             for (const [tier, mesh] of chunk.tiers)
               mesh.visible = tier === selected.tier;

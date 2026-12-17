@@ -73,9 +73,10 @@ export interface IAutoMovieRenderSubject {
    * Planting clusters the production grows.
    *
    * Like a panel, a bed of ferns is drawn geometry no scene node holds; unlike
-   * a panel, its per-instance shape is chosen by the renderer, which is why the
-   * batching cost is exact here and the geometry cost is only as exact as the
-   * {@link IAutoMovieRenderPlanting.branch prototype cost} the caller supplies.
+   * a panel, how finely one plant is drawn is the caller's choice, which is why
+   * the batching cost is exact here and the geometry cost is only as exact as
+   * the {@link IAutoMovieRenderPlanting.wood counts of one plant} the caller
+   * supplies.
    */
   plantings?: readonly IAutoMovieRenderPlanting[];
 

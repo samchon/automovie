@@ -1,3 +1,5 @@
+import type { IAutoMovieGeometryError } from "../errors/IAutoMovieGeometryError";
+import type { IAutoMovieResult } from "../errors/IAutoMovieResult";
 import type { IAutoMovieMesh } from "../model/IAutoMovieMesh";
 import type { IAutoMoviePlantingDetail } from "./IAutoMoviePlantingDetail";
 import type { IAutoMoviePlantingMeshPlan } from "./IAutoMoviePlantingMeshPlan";
@@ -21,6 +23,18 @@ export namespace IAutoMovieMeshPlanting {
      * of `z` on its upper face.
      */
     leaf?: IAutoMovieMesh;
+  }
+
+  /** A level counted, whose two meshes are built apart, each when asked for. */
+  export interface IPrepared {
+    /** What the meshes draw. */
+    plan: IAutoMoviePlantingMeshPlan;
+
+    /** Build the wood, or return the finding at the limb refused. */
+    buildWood: () => IAutoMovieResult<IAutoMovieMesh, IAutoMovieGeometryError, null>;
+
+    /** Build the leaves. */
+    buildLeaves: () => IAutoMovieMesh;
   }
 
   /** The plan and the two meshes it counted. */

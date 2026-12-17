@@ -1,13 +1,16 @@
 import type {
+  IAutoMovieCompiledFormationLod,
+  IAutoMovieMesh,
   IAutoMoviePlantingArrangement,
+  IAutoMoviePlantingDetail,
   IAutoMoviePlantingState,
 } from "@automovie/interface";
 import type * as THREE from "three";
 
 /**
- * Derived plant records and placements projected into the viewer's branch/leaf
- * instance batches. Optional materials are borrowed; absent materials are
- * created and owned by the returned planting object.
+ * A grown plant and where its members stand, drawn as instanced meshes.
+ * Optional materials are borrowed; absent materials are created and owned by the
+ * returned planting object.
  */
 export interface IAutoMovieRenderBuildPlantingObjectProps {
   /**
@@ -23,19 +26,37 @@ export interface IAutoMovieRenderBuildPlantingObjectProps {
   arrangement: IAutoMoviePlantingArrangement;
 
   /**
-   * Borrowed branch material; absence creates an owned opaque default.
+   * How finely the plant is drawn at each distance, in strictly ascending
+   * `maxDistance` with the unbounded (null) one last. The first is drawn until
+   * the planting object reads a camera.
+   *
+   * @minItems 1
+   */
+  levels: readonly IAutoMovieRenderBuildPlantingObjectProps.ILevel[];
+
+  /**
+   * The leaf of `IAutoMovieMeshPlanting.IProps`, a blade folded on its midrib
+   * when absent.
+   */
+  leaf?: IAutoMovieMesh;
+
+  /**
+   * Borrowed wood material; absence creates an owned opaque default.
    */
   branchMaterial?: THREE.Material;
 
   /**
-   * Borrowed leaf material; absence creates an owned double-sided default when
-   * leaves exist.
+   * Borrowed leaf material; absence creates an owned double-sided default.
    */
   leafMaterial?: THREE.Material;
+}
 
-  /**
-   * Cylinder radial resolution passed to Three, six by default; the caller owns
-   * resolution admission.
-   */
-  branchSegments?: number;
+/** Parts of the inputs. */
+export namespace IAutoMovieRenderBuildPlantingObjectProps {
+  /** One level of detail and the farthest distance it is drawn at. */
+  export interface ILevel
+    extends Pick<IAutoMovieCompiledFormationLod, "tier" | "maxDistance"> {
+    /** How finely the plant is drawn. */
+    detail: IAutoMoviePlantingDetail;
+  }
 }

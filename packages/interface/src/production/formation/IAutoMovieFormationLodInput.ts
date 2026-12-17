@@ -10,14 +10,19 @@ import type { IAutoMovieCompiledFormationLod } from "./IAutoMovieCompiledFormati
  * selector relies on that order without rechecking it and throws on an empty
  * list.
  */
-export interface IAutoMovieFormationLodInput {
+export interface IAutoMovieFormationLodInput<
+  Lod extends Pick<
+    IAutoMovieCompiledFormationLod,
+    "tier" | "maxDistance"
+  > = IAutoMovieCompiledFormationLod,
+> {
   /**
-   * Compiled anonymous representations in strictly ascending `maxDistance`, the
-   * unbounded (null) tier last; at least one.
+   * Representations in strictly ascending `maxDistance`, the unbounded (null)
+   * tier last; at least one.
    *
    * @minItems 1
    */
-  lod: readonly IAutoMovieCompiledFormationLod[];
+  lod: readonly Lod[];
 
   /** Camera-to-chunk-centroid distance in meters. */
   distance: number;

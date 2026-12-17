@@ -35,9 +35,9 @@ export interface IAutoMoviePlantingBudget {
   /** Cluster members requested, or `1` when the recipe stands alone. */
   members: number;
 
-  /** Worst-case branch instances the renderer would draw over every member. */
+  /** {@link worstCaseBranches} over every member. */
   worstCaseBranchInstances: number;
 
-  /** Worst-case leaf instances the renderer would draw over every member. */
+  /** {@link worstCaseLeaves} over every member. */
   worstCaseLeafInstances: number;
 }

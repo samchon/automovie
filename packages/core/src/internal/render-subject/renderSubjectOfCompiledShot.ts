@@ -107,8 +107,8 @@ export function renderSubjectOfCompiledShot(
         owner: string | null;
         branchMaterial: string | null;
         leafMaterial: string | null;
-        branch: null;
-        leaf: null;
+        wood: null;
+        leaves: null;
       } => {
         const domain: IAutoMoviePlantingDomain | undefined = recipes.get(
           cluster.domain,
@@ -125,8 +125,8 @@ export function renderSubjectOfCompiledShot(
           owner: spaceOwner(installation?.environment, installation?.space),
           branchMaterial: installation?.branchMaterial ?? null,
           leafMaterial: installation?.leafMaterial ?? null,
-          branch: null,
-          leaf: null,
+          wood: null,
+          leaves: null,
         };
       },
     ),

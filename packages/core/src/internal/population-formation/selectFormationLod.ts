@@ -4,10 +4,12 @@ import type {
   IAutoMovieFormationLodSelection,
 } from "@automovie/interface";
 
-export function selectFormationLod(
-  input: IAutoMovieFormationLodInput,
-): IAutoMovieFormationLodSelection {
-  const lods: readonly IAutoMovieCompiledFormationLod[] = input.lod;
+export function selectFormationLod<
+  Lod extends Pick<IAutoMovieCompiledFormationLod, "tier" | "maxDistance">,
+>(
+  input: IAutoMovieFormationLodInput<Lod>,
+): IAutoMovieFormationLodSelection<Lod> {
+  const lods: readonly Lod[] = input.lod;
   const count: number = lods.length;
   if (count === 0)
     throw new Error("A compiled formation requires at least one LOD tier.");
