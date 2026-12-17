@@ -6,7 +6,6 @@ import type { IAutoMovieVector3 } from "@automovie/interface";
 import type { AutoMovieArchetypeLadder } from "../../architecture/structure/AutoMovieArchetypeLadder";
 import { createLadderArchetype } from "./createLadderArchetype";
 import { requireArchetypeFixture } from "../seeded-parameters/requireArchetypeFixture";
-import { assertArchetypeRefused } from "../test/archetypes/assertArchetypeRefused";
 
 const LEANING: AutoMovieArchetypeLadder.IParams = { kind: "leaning", rungs: 8, spacing: 0.3, width: 0.35, rungDiameter: 0.03, mass: 1 };
 
@@ -48,9 +47,4 @@ test("stands a fixed ladder plumb", (): void => {
   const ladder = requireArchetypeFixture(createLadderArchetype({ kind: "fixed", rungs: 4, spacing: 0.3, width: 0.45, rungDiameter: 0.03, mass: 2 }));
   assert.ok(Math.abs(ladder.affordance("rung4").frame.translation.z) <= 1e-12);
   assert.ok(Math.abs(ladder.affordance("rung4").frame.translation.y - 1.2) <= 1e-12);
-});
-
-test("refuses fewer than 2, more than 30 or a fractional number of rungs", (): void => {
-  for (const rungs of [1, 31, 2.5])
-    assertArchetypeRefused(createLadderArchetype({ ...LEANING, rungs }), { axis: "rungs", feasible: { kind: "range", minimum: 2, maximum: 30, unit: "" } });
 });

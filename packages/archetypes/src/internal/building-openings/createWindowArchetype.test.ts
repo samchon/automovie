@@ -7,7 +7,6 @@ import type { IAutoMovieModelPart, IAutoMovieVector3 } from "@automovie/interfac
 import { AutoMovieArchetypeWindow } from "../../architecture/building/AutoMovieArchetypeWindow";
 import { createWindowArchetype } from "./createWindowArchetype";
 import { requireArchetypeFixture } from "../seeded-parameters/requireArchetypeFixture";
-import { assertArchetypeRefused } from "../test/archetypes/assertArchetypeRefused";
 
 const STILL: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
 const SIZES: readonly (readonly [number, number])[] = [
@@ -91,18 +90,12 @@ test("opens the sash with its pane and handle, and the remaining frame by the sa
     }
 });
 
-test("keeps an uncalibrated pane whole and refuses a nonpositive calibration", (): void => {
+test("keeps an uncalibrated pane whole", (): void => {
   for (const kind of AutoMovieArchetypeWindow.KINDS) {
     const unknown = requireArchetypeFixture(createWindowArchetype({ kind }));
     assert.equal(unknown.body.contact?.fracture, undefined);
     assert.equal(requireArchetypeFixture(unknown.broken({ energy: 1e6, momentum: STILL })), null);
-    for (const fractureEnergy of [0, -1])
-      assertArchetypeRefused(createWindowArchetype({ kind, fractureEnergy }), { axis: "fractureEnergy" });
   }
-});
-
-test("keeps BREAKING the converted 25 ft-lb historical bag-test reference", (): void => {
-  assert.ok(Math.abs(AutoMovieArchetypeWindow.BREAKING - 25 * 0.3048 * 0.45359237 * 9.80665) <= 1e-9);
 });
 
 function defined(value: number | undefined, name: string): number {

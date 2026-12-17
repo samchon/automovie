@@ -1,3 +1,5 @@
+import type { IAutoMovieModelOption } from "@automovie/interface";
+
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import type { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
@@ -78,7 +80,7 @@ export namespace AutoMovieArchetypeSaloonDoor {
    * seedless selection.
    */
   export const OPENINGS: Readonly<
-    Record<Opening, Readonly<Partial<Record<Dimension, number>>>>
+    Record<Opening, IAutoMovieModelOption<Dimension>>
   > = SALOON_DOOR_OPENINGS;
 
   /** Optional opening size, scene ID and applicable finite leaf measurements. */

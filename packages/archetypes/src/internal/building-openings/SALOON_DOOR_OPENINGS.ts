@@ -1,3 +1,5 @@
+import type { IAutoMovieModelOption } from "@automovie/interface";
+
 import type { AutoMovieArchetypeSaloonDoor } from "../../architecture/building/AutoMovieArchetypeSaloonDoor";
 import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
 
@@ -8,10 +10,10 @@ import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
 export const SALOON_DOOR_OPENINGS: Readonly<
   Record<
     AutoMovieArchetypeSaloonDoor.Opening,
-    Readonly<Partial<Record<AutoMovieArchetypeSaloonDoor.Dimension, number>>>
+    IAutoMovieModelOption<AutoMovieArchetypeSaloonDoor.Dimension>
   >
 > = {
-  "30in": { opening: 30 * AutoMovieArchetypeUnits.INCH },
-  "32in": { opening: 32 * AutoMovieArchetypeUnits.INCH },
-  "36in": { opening: 36 * AutoMovieArchetypeUnits.INCH },
+  "30in": { figures: { opening: 30 * AutoMovieArchetypeUnits.INCH } },
+  "32in": { figures: { opening: 32 * AutoMovieArchetypeUnits.INCH } },
+  "36in": { figures: { opening: 36 * AutoMovieArchetypeUnits.INCH } },
 };

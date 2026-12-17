@@ -1,6 +1,7 @@
+import type { IAutoMovieModelBand } from "@automovie/interface";
+
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import type { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 import { LADDER_BANDS } from "../../internal/building-access/LADDER_BANDS";
 import { LADDER_RUNGS } from "../../internal/building-access/LADDER_RUNGS";
 import { LADDER_UNITS } from "../../internal/building-access/LADDER_UNITS";
@@ -56,9 +57,10 @@ export namespace AutoMovieArchetypeLadder {
    * `spacing` is rung separation along the ladder, `width` the clear distance
    * between the rails, and `rungDiameter` the diameter shared by rungs and
    * rails, all in metres. `pitch` is in degrees above horizontal and `mass` is
-   * kilograms per rung.
+   * kilograms per rung. `rungs` counts them.
    */
   export type Dimension =
+    | "rungs"
     | "spacing"
     | "width"
     | "rungDiameter"
@@ -104,6 +106,6 @@ export namespace AutoMovieArchetypeLadder {
    * 0.29?0.41 m width, arccos(0.25) in degrees and 0.8?1.5 kg per rung.
    */
   export const BANDS: Readonly<
-    Record<Kind, Readonly<Record<Dimension, IAutoMovieArchetypeBand>>>
+    Record<Kind, Readonly<Record<Dimension, IAutoMovieModelBand>>>
   > = LADDER_BANDS;
 }

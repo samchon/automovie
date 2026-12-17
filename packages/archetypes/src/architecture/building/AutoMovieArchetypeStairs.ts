@@ -1,6 +1,10 @@
+import type {
+  IAutoMovieModelBand,
+  IAutoMovieModelOption,
+} from "@automovie/interface";
+
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import type { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 import { STAIRS_BANDS } from "../../internal/building-access/STAIRS_BANDS";
 import { STAIRS_CLEARANCE } from "../../internal/building-access/STAIRS_CLEARANCE";
 import { STAIRS_EXTENSION } from "../../internal/building-access/STAIRS_EXTENSION";
@@ -77,9 +81,10 @@ export namespace AutoMovieArchetypeStairs {
    * In metres, `riser` is the step height, `tread` the nosing-to-nosing run,
    * `width` the occupancy-selected flight width, `railHeight` the vertical
    * height above the nosings to the sloped bar's top, and `railDiameter` the
-   * bar diameter. `mass` is kilograms per riser.
+   * bar diameter. `steps` counts the risers and `mass` is kilograms per riser.
    */
   export type Dimension =
+    | "steps"
     | "riser"
     | "tread"
     | "width"
@@ -104,7 +109,7 @@ export namespace AutoMovieArchetypeStairs {
    * `under50` is 0.914 m and is the seedless default. `over50` is 1.118 m.
    */
   export const OCCUPANCIES: Readonly<
-    Record<Occupancy, Readonly<Partial<Record<Dimension, number>>>>
+    Record<Occupancy, IAutoMovieModelOption<Dimension>>
   > = STAIRS_OCCUPANCIES;
 
   /**
@@ -147,6 +152,6 @@ export namespace AutoMovieArchetypeStairs {
    * diameter 0.032?0.051 m and mass 30?60 kg per riser.
    */
   export const BANDS: Readonly<
-    Record<Exclude<Dimension, "width">, IAutoMovieArchetypeBand>
+    Record<Exclude<Dimension, "width">, IAutoMovieModelBand>
   > = STAIRS_BANDS;
 }

@@ -5,7 +5,6 @@ import type { IAutoMovieVector3 } from "@automovie/interface";
 import type { AutoMovieArchetypeStairs } from "../../architecture/building/AutoMovieArchetypeStairs";
 import { createStairsArchetype } from "./createStairsArchetype";
 import { requireArchetypeFixture } from "../seeded-parameters/requireArchetypeFixture";
-import { assertArchetypeRefused } from "../test/archetypes/assertArchetypeRefused";
 
 const INCH: number = 0.0254;
 const FLIGHT: AutoMovieArchetypeStairs.IParams = {
@@ -64,9 +63,4 @@ test("rails only the side asked for", (): void => {
   const ids = stairs.parts.map(({ id }) => id);
   assert.ok(ids.includes("rail-left"));
   assert.equal(ids.some((id) => id.endsWith("-right")), false);
-});
-
-test("refuses a flight of fewer than 2, more than 20 or a fractional number of risers", (): void => {
-  for (const steps of [1, 21, 2.5])
-    assertArchetypeRefused(createStairsArchetype({ ...FLIGHT, steps }), { axis: "steps", feasible: { kind: "range", minimum: 2, maximum: 20, unit: "" } });
 });

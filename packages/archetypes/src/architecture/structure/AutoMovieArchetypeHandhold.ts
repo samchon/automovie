@@ -1,3 +1,5 @@
+import type { IAutoMovieModelOption } from "@automovie/interface";
+
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import type { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
@@ -102,23 +104,15 @@ export namespace AutoMovieArchetypeHandhold {
   > = HANDHOLD_UNITS;
 
   /**
-   * Each kind's straps, metres and kilograms, the default first; a pole has one
-   * read model. Each strap read, metres and kilograms, its length and its mass
-   * with one of its clamping pieces: HAPPICH Halteschlaufen / Straps catalogue
-   * (02/2018): straps 625 mm long for mounting without a rotary catch lock (p.
+   * The straps read, metres and kilograms, the default first, each with its
+   * length and its mass with one of its clamping pieces: HAPPICH Halteschlaufen
+   * / Straps catalogue (02/2018): straps 625 mm long for mounting without a rotary catch lock (p.
    * 76) and 673 mm with one (p. 78), each +/-4 mm, weighing 100, 125 or 150 g
    * and 110, 135 or 160 g by clamping piece, the loop 200 mm
    * (https://www.hug-technik.com/media/e0/f3/9f/1688027593/2.8.4._Halteschlaufen.pdf).
    */
   export const STRAPS: Readonly<
-    Partial<
-      Record<
-        Kind,
-        Readonly<
-          Partial<Record<Strap, Readonly<Partial<Record<Dimension, number>>>>>
-        >
-      >
-    >
+    Record<Strap, IAutoMovieModelOption<Dimension>>
   > = HANDHOLD_STRAPS;
 
   /** The band of each free dimension, by kind. */

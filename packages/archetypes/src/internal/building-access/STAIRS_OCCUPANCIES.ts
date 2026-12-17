@@ -1,3 +1,5 @@
+import type { IAutoMovieModelOption } from "@automovie/interface";
+
 import type { AutoMovieArchetypeStairs } from "../../architecture/building/AutoMovieArchetypeStairs";
 
 /**
@@ -8,9 +10,9 @@ import type { AutoMovieArchetypeStairs } from "../../architecture/building/AutoM
 export const STAIRS_OCCUPANCIES: Readonly<
   Record<
     AutoMovieArchetypeStairs.Occupancy,
-    Readonly<Partial<Record<AutoMovieArchetypeStairs.Dimension, number>>>
+    IAutoMovieModelOption<AutoMovieArchetypeStairs.Dimension>
   >
 > = {
-  under50: { width: 0.914 },
-  over50: { width: 1.118 },
+  under50: { figures: { width: 0.914 } },
+  over50: { figures: { width: 1.118 } },
 };

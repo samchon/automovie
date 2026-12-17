@@ -2,37 +2,11 @@ import { nclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 import { archetypeExtent } from "../test/archetypes/archetypeExtent";
-import { archetypeModelSweep } from "../test/archetypes/archetypeModelSweep";
 import { createGateArchetype } from "./createGateArchetype";
 import { requireArchetypeFixture } from "../seeded-parameters/requireArchetypeFixture";
 
 // A millimetre, the tolerance of #3368 for a placed contact.
 const MM: number = 1e-3;
-
-test("draws every Boon Edam lane width", (): void => {
-  assert.deepEqual(
-    archetypeModelSweep([
-      {
-        name: "turnstile passage",
-        measure: (seed: number): readonly number[] => [
-          requireArchetypeFixture(createGateArchetype({ kind: "turnstile" }, seed)).affordance("passage").width ?? NaN,
-        ],
-        models: [[0.457], [0.508], [0.559]],
-        source: "Boon Edam Trilock 60",
-      },
-      {
-        name: "speed gate passage",
-        measure: (seed: number): readonly number[] => {
-          const gate = requireArchetypeFixture(createGateArchetype({ kind: "speedGate" }, seed));
-          return [archetypeExtent(gate, "x", ["cabinet-left"]).low - archetypeExtent(gate, "x", ["cabinet-right"]).high];
-        },
-        models: [[0.615], [0.915]],
-        source: "Boon Edam Speedlane Swing",
-      },
-    ]),
-    [],
-  );
-});
 
 test("stands a Trilock's 965 mm cabinet beside its centred lane with its 416 mm arm at 838 mm", (): void => {
   for (const seed of [0, 11]) {

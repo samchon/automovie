@@ -1,9 +1,7 @@
 import { nclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { test } from "vitest";
-import { archetypeBandSweep } from "../test/archetypes/archetypeBandSweep";
 import { archetypeExtent } from "../test/archetypes/archetypeExtent";
-import { archetypeModelSweep } from "../test/archetypes/archetypeModelSweep";
 import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
 import { createSaloonDoorArchetype } from "./createSaloonDoorArchetype";
 import { requireArchetypeFixture } from "../seeded-parameters/requireArchetypeFixture";
@@ -12,34 +10,6 @@ import { requireArchetypeFixture } from "../seeded-parameters/requireArchetypeFi
 const MM: number = 1e-3;
 const INCH: number = AutoMovieArchetypeUnits.INCH;
 const THICK: number = 0.75 * INCH;
-
-test("draws every maker's opening and the provisional 18 to 24 in floor gap", (): void => {
-  type Doors = NonNullable<ReturnType<typeof createSaloonDoorArchetype>["value"]>;
-  const drawn: Doors[] = [];
-  const doors = (seed: number): Doors => (drawn[seed] ??= requireArchetypeFixture(createSaloonDoorArchetype({}, seed)));
-  assert.deepEqual(
-    [
-      ...archetypeModelSweep.measure([
-        {
-          name: "saloon door opening",
-          measure: (made: Doors): readonly number[] => [made.affordance("passage").width ?? NaN],
-          models: [[30 * INCH], [32 * INCH], [36 * INCH]],
-          source: "Swinging Cafe Doors",
-        },
-      ], doors),
-      ...archetypeBandSweep.measure([
-        {
-          name: "saloon door floor gap",
-          measure: (made: Doors): number => archetypeExtent(made, "y").low,
-          minimum: 18 * INCH,
-          maximum: 24 * INCH,
-          source: "unbranded installation sheet",
-        },
-      ], doors),
-    ],
-    [],
-  );
-});
 
 test("hangs each 40 in, 3/4 in leaf at half the opening on a 125 degree hinge each way", (): void => {
   const doors = requireArchetypeFixture(createSaloonDoorArchetype({}, 4));

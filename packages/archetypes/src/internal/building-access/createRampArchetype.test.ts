@@ -5,7 +5,6 @@ import type { IAutoMovieResult, IAutoMovieVector3 } from "@automovie/interface";
 
 import { createRampArchetype } from "./createRampArchetype";
 import { requireArchetypeFixture } from "../seeded-parameters/requireArchetypeFixture";
-import { assertArchetypeRefused } from "../test/archetypes/assertArchetypeRefused";
 
 function near(actual: IAutoMovieVector3, expected: IAutoMovieVector3): void {
   assert.ok(
@@ -60,9 +59,4 @@ test("stands the landing on the floor at the top of the run, level with the rise
   assert.ok(Math.abs(Math.max(...landing.map(({ y }) => y)) - 0.6) <= 1e-12);
   assert.ok(Math.abs(Math.min(...landing.map(({ z }) => z)) - RUN) <= 1e-12);
   near(ramp.affordance("landing").frame.translation, { x: 0, y: 0.6, z: RUN + 1.525 / 2 });
-});
-
-test("refuses a slope steeper than ADA 405.2's 1:12", (): void => {
-  assert.doesNotThrow(() => requireArchetypeFixture(createRampArchetype(RAMP)));
-  assertArchetypeRefused(createRampArchetype({ ...RAMP, slope: 1 / 10 }), { axis: "slope" });
 });

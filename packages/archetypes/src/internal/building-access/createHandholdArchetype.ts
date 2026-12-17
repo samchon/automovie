@@ -1,24 +1,14 @@
-import { AutoMovieCoreVector3 } from "@automovie/core";
-import type { IAutoMovieArchetypeError } from "@automovie/interface";
+import { AutoMovieCoreModelCompiler } from "@automovie/core";
 
 import type { AutoMovieArchetypeHandhold } from "../../architecture/structure/AutoMovieArchetypeHandhold";
 import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
-import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
-import { refuseArchetypeVariant } from "../seeded-parameters/refuseArchetypeVariant";
-import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchetypeConstruction";
 import { HANDHOLD_BANDS } from "./HANDHOLD_BANDS";
-import { HANDHOLD_ESTIMATES as ESTIMATES } from "./HANDHOLD_ESTIMATES";
-import { HANDHOLD_LOOP } from "./HANDHOLD_LOOP";
 import { HANDHOLD_STRAPS } from "./HANDHOLD_STRAPS";
 import { HANDHOLD_UNITS } from "./HANDHOLD_UNITS";
-import type { IHandholdStrapModel } from "./IHandholdStrapModel";
+import type { IHandholdChoices } from "./IHandholdChoices";
+import { declareHandhold } from "./declareHandhold";
 
-/**
- * A handhold a standing passenger holds in a bus or a train: an upright pole,
- * or a strap hanging from the overhead rail.
- */
+/** Draw and compile an upright grab pole or a hanging strap. */
 export function createHandholdArchetype(
   params: AutoMovieArchetypeHandhold.IParams,
   seed?: number,
@@ -26,119 +16,31 @@ export function createHandholdArchetype(
   AutoMovieArchetypeHandhold.Affordance,
   AutoMovieArchetypeHandhold.Dimension
 > {
-  const errors: IAutoMovieArchetypeError[] = [];
-  const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeHandhold.Dimension> =
-    new AutoMovieArchetypeDrawSession<AutoMovieArchetypeHandhold.Dimension>(
-      "handhold",
-      HANDHOLD_UNITS,
-      seed,
-      params,
-      errors,
-    );
-  const kind: AutoMovieArchetypeHandhold.Kind = params.kind;
-  if (!Object.hasOwn(HANDHOLD_BANDS, kind))
-    return refuseArchetypeVariant(draw.archetype, "kind", kind, HANDHOLD_BANDS);
-  const strap: IHandholdStrapModel = draw.model<AutoMovieArchetypeHandhold.Strap>(
-    "strap",
-    params.strap,
-    HANDHOLD_STRAPS[kind],
-  );
-  const d: Partial<Record<AutoMovieArchetypeHandhold.Dimension, number>> = {
-    ...draw.dimensions(
-      HANDHOLD_BANDS[kind],
-      HANDHOLD_BANDS,
-    ),
-    ...strap.figures,
-  };
-  if (errors.length > 0) return refusedArchetypeConstruction(errors);
-  const builder: AutoMovieArchetypeBuilder<
-    AutoMovieArchetypeHandhold.Affordance,
-    AutoMovieArchetypeHandhold.Dimension
-  > = new AutoMovieArchetypeBuilder({
-    material: kind === "pole" ? "steel" : "composite",
-    acoustic: kind === "pole" ? "metal" : "plastic",
-    id: params.id,
-    name:
-      strap.name === undefined ? "grab pole" : `hanging strap ${strap.name}`,
-    draw,
-  });
-  const height: number = d.height!;
-  const diameter: number = d.diameter!;
-  if (kind === "pole") {
-    builder.rod(
-      "pole",
-      diameter / 2,
-      AutoMovieCoreVector3.create(0, 0, 0),
-      AutoMovieCoreVector3.create(0, height, 0),
-      {
-        color: "#d9c21a",
-        surface: "steel",
+  const dimensions = AutoMovieCoreModelCompiler.draw<
+    AutoMovieArchetypeHandhold.Dimension,
+    IHandholdChoices
+  >({
+    family: "handhold",
+    units: HANDHOLD_UNITS,
+    seed,
+    fixed: params,
+    choices: {
+      kind: {
+        value: params.kind,
+        options: {
+          pole: { bands: HANDHOLD_BANDS.pole },
+          strap: {
+            bands: HANDHOLD_BANDS.strap,
+            choices: {
+              strap: { value: params.strap, options: HANDHOLD_STRAPS },
+            },
+          },
+        },
       },
-    );
-    builder.affordance({
-      id: "pole",
-      kind: "bar",
-      symmetry: "round",
-      frame: AutoMovieArchetypeFrame.facing(
-        AutoMovieCoreVector3.create(0, height / 2, 0),
-        AutoMovieCoreVector3.create(0, 0, 1),
-        AutoMovieCoreVector3.create(0, 1, 0),
-      ),
-      extent: null,
-      grip: "power",
-      aperture: diameter,
-      length: height,
-    });
-  } else {
-    const length: number = d.length!;
-    const foot: number = height - length;
-    builder.rod(
-      "rail",
-      diameter / 2,
-      AutoMovieCoreVector3.create(-ESTIMATES.run / 2, height, 0),
-      AutoMovieCoreVector3.create(ESTIMATES.run / 2, height, 0),
-      { color: "#b9bec4", surface: "steel" },
-    );
-    builder.box(
-      "strap",
-      AutoMovieCoreVector3.create(
-        ESTIMATES.tape,
-        length - HANDHOLD_LOOP / 2,
-        ESTIMATES.tape,
-      ),
-      AutoMovieCoreVector3.create(
-        0,
-        (height + foot + HANDHOLD_LOOP / 2) / 2,
-        0,
-      ),
-      { color: "#1d1d1d" },
-    );
-    builder.affordance({
-      id: "rail",
-      kind: "bar",
-      symmetry: "round",
-      frame: AutoMovieArchetypeFrame.facing(
-        AutoMovieCoreVector3.create(0, height, 0),
-        AutoMovieCoreVector3.create(0, 0, 1),
-        AutoMovieCoreVector3.create(1, 0, 0),
-      ),
-      extent: null,
-      grip: "power",
-      aperture: diameter,
-      length: ESTIMATES.run,
-    });
-    builder.affordance({
-      id: "strap",
-      kind: "handle",
-      symmetry: "none",
-      frame: AutoMovieArchetypeFrame.facing(
-        AutoMovieCoreVector3.create(0, foot, 0),
-        AutoMovieCoreVector3.create(0, 0, 1),
-        AutoMovieCoreVector3.create(1, 0, 0),
-      ),
-      extent: null,
-      grip: "hook",
-    });
-  }
-  return { success: true, value: builder.build(d.mass!) };
+    },
+  });
+  if (!dimensions.success) return dimensions;
+  return AutoMovieArchetype.compile(
+    declareHandhold(dimensions.value, params.id),
+  );
 }
