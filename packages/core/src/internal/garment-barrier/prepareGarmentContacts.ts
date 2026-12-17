@@ -19,7 +19,9 @@ import { readGarmentPair } from "./readGarmentPair";
  * pairs without a free vertex, keep one entry per pair on its closest
  * feature, and fade edges whose squared cross product is below a
  * thousandth of the rest lengths' product. The swept box trees replace the
- * source's voxel hash, which only proposes the same pairs.
+ * source's voxel hash, which only proposes the same pairs. IPC Toolkit,
+ * `candidates/candidates.cpp`, `compute_collision_free_stepsize`: search
+ * each next pair only up to the earliest contact found so far.
  */
 export function prepareGarmentContacts(props: {
   count: number;
@@ -102,6 +104,8 @@ export function prepareGarmentContacts(props: {
       edges: boolean, a: number, b: number, c: number, d: number,
       offset: number, parallel: number,
     ) => void,
+    /** Cut the travel of a feature before its box is drawn. */
+    shorten: (feature: IndexedClothFeature) => void = (): void => {},
   ): void {
     const mode = sweep ? "swept" : "still";
     const faces: IndexedClothSweptQuery = refitFaces(moments[mode]);
@@ -109,17 +113,22 @@ export function prepareGarmentContacts(props: {
     const nearFaces: IndexedClothSweptQuery = skinFaceTree(mode);
     const nearEdges: IndexedClothSweptQuery = skinEdgeTree(mode);
     const nearPoints: IndexedClothSweptQuery = skinPointTree(mode);
-    for (const point of freePoints)
+    for (const point of freePoints) {
+      shorten(point);
       nearFaces(point, 0, (slot: number): void => {
         const [a, b, c] = skinFaces[slot]!;
         accept(false, point[0]!, a!, b!, c!, clearances[a!]!, 0);
       });
-    for (const face of freeFaces)
+    }
+    for (const face of freeFaces) {
+      shorten(face);
       nearPoints(face, 0, (slot: number): void => {
         const p: number = skinPoints[slot]![0]!;
         accept(false, p, face[0]!, face[1]!, face[2]!, clearances[p]!, 0);
       });
+    }
     for (const point of clothPoints) {
+      shorten(point);
       const p: number = point[0]!;
       faces(point, 0, (slot: number): void => {
         const [a, b, c] = clothFaces[slot]!;
@@ -131,6 +140,7 @@ export function prepareGarmentContacts(props: {
     for (const [i, edge] of clothEdges.entries()) {
       const [a, b] = edge as readonly [number, number];
       const loose: boolean = free(edge);
+      shorten(edge);
       if (loose)
         nearEdges(edge, 0, (slot: number): void => {
           const [c, d] = skinEdges[slot]!;
@@ -172,6 +182,11 @@ export function prepareGarmentContacts(props: {
       let time: number = limit;
       visit(true, (edges, a, b, c, d, offset): void => {
         time = advanceGarmentPair(edges, [a, b, c, d], positions, steps, offset, time);
+      }, (feature): void => {
+        // A pair whose boxes stay apart until the earliest contact cannot come sooner.
+        for (const i of feature)
+          for (let at: number = 3 * i; at < 3 * i + 3; ++at)
+            ends[at] = positions[at]! + time * steps[at]!;
       });
       return time;
     },
