@@ -145,7 +145,6 @@ export function custodyReceive<Instant extends string>(
       ...(props.stages === undefined ? {} : { stages: props.stages }),
     },
     false,
-    false,
     station.value?.others,
   );
   let grip: ReturnType<typeof planGrip> = receive(station.value?.along[0]);

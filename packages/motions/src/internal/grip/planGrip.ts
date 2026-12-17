@@ -62,7 +62,6 @@ export function planGrip<Instant extends string>(
   context: IAutoMovieMotionHumanActionContext,
   props: IAutoMovieMotionHumanGrip.IOn<Instant> & { [HUMAN_REACH_APPROACH_SCALE]?: number },
   verifyAcquisition: boolean,
-  retainSteadyGrip: boolean = false,
   others?: readonly IAutoMovieCurlChainUntilContact.ICollider[],
 ): IAutoMovieResult<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError, null> {
   const duration: number = props.phases.end;
@@ -170,11 +169,11 @@ export function planGrip<Instant extends string>(
     prop !== undefined &&
     release === undefined &&
     (props.take ?? !heldByOther);
-  // A pickup with the free hand can leave it closed around a prop already
-  // carried by the other one. That hold continues into the next action while
-  // the original hand remains the authority for the prop's world frame.
+  // A free hand that closes on a prop the other hand carries, and does not let
+  // go within the act, stays closed into the next action: it holds there,
+  // while the original hand remains the authority for the prop's world frame.
   const retained: boolean = take || (
-    retainSteadyGrip &&
+    release === undefined &&
     heldByOther &&
     context.entry.holds[props.side] === undefined
   );
