@@ -1,7 +1,9 @@
+import type { IAutoMovieActionEvent } from "@automovie/interface";
 import { useSyncExternalStore, type ChangeEvent, type JSX } from "react";
 
 import type { AutoMovieViewerInspectorPlayhead } from "../../../inspector/AutoMovieViewerInspectorPlayhead";
 import type { IAutoMovieViewerInspectorAction } from "../../../inspector/IAutoMovieViewerInspectorAction";
+import { InspectorEventTicks } from "../InspectorEventTicks";
 import { InspectorTimeReadout } from "../InspectorTimeReadout";
 
 /**
@@ -34,6 +36,17 @@ export function InspectorTimePanel(
       <InspectorTimeReadout
         playhead={props.playhead}
         fps={props.fps}
+        ticks={
+          props.fps === null || props.events.length === 0 ? null : (
+            <InspectorEventTicks
+              events={props.events}
+              durationSeconds={props.durationSeconds}
+              fps={props.fps}
+              playhead={props.playhead}
+              dispatch={props.dispatch}
+            />
+          )
+        }
         dispatch={props.dispatch}
       />
       <select
@@ -65,6 +78,16 @@ interface IProps {
    * The subject's frames per second, the slider's step, or null before a subject is ready.
    */
   fps: number | null;
+
+  /**
+   * The subject's action events in film order; empty before a subject is ready.
+   */
+  events: readonly IAutoMovieActionEvent[];
+
+  /**
+   * The subject's duration in seconds, zero before a subject is ready.
+   */
+  durationSeconds: number;
 
   /**
    * Where a paused or sought second goes.

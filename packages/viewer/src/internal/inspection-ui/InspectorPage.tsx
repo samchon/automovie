@@ -353,6 +353,8 @@ export function InspectorPage(
         <InspectorTimePanel
           playhead={playhead}
           fps={facts?.fps ?? null}
+          events={facts?.actionEvents ?? []}
+          durationSeconds={facts?.durationSeconds ?? 0}
           dispatch={dispatch}
         />
         {[unnamed, failure, state.error]
