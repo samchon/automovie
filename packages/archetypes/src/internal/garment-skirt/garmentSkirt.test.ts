@@ -11,6 +11,8 @@ import type { ISkirtEnergy } from "./ISkirtEnergy";
 import type { ISkirtPlane } from "./ISkirtPlane";
 import { checkSkirtSupport } from "./checkSkirtSupport";
 import { equilibrateSkirt } from "./equilibrateSkirt";
+import { inspectSkirtStrain } from "./inspectSkirtStrain";
+import { measureSkirtExtension } from "./measureSkirtExtension";
 import { prepareSkirtProjection } from "./prepareSkirtProjection";
 import { skirtEdges } from "./skirtEdges";
 import { skirtGap } from "./skirtGap";
@@ -385,6 +387,42 @@ test("the skin and prescribed band share the weight of an orthotropic skirt", ()
   // A directional extension cannot exceed the maximum over all in-plane directions.
   for (const face of strain.faces)
     assert.ok(Number.isFinite(face.principal) && face.principal >= 1 + evidence.stretch);
+  // Recover the full sheet independently from the measured yarn lengths
+  // and angle. Rotate the warp onto +X. For this triangular matrix the
+  // sum and difference of its singular values are two planar lengths.
+  const { indices, particles } = cut.topology;
+  const points = masses.map((_, i) => ({
+    x: worn.positions[3*i]!, y: worn.positions[3*i+1]!, z: worn.positions[3*i+2]!,
+  }));
+  const normals = Array.from({ length: indices.length / 3 }, (_, i) => {
+    const point = points[particles[indices[3*i]!]!]!;
+    return { x: point.x, y: 0, z: point.z };
+  });
+  const measured = material.value.measure(points, normals);
+  assert.ok(measured.success);
+  const lengths = measured.value.metrics.map(({ warp, weft, shear }) => {
+    const x: number = weft * Math.sin(shear);
+    const y: number = weft * Math.cos(shear);
+    return {
+      warp, weft, positiveBias: Math.hypot(warp+x, y) / Math.SQRT2,
+      negativeBias: Math.hypot(warp-x, y) / Math.SQRT2,
+      principal: (Math.hypot(warp+y, x) + Math.hypot(warp-y, x)) / 2,
+    };
+  });
+  assert.ok("peak" in strain && strain.peak && typeof strain.peak === "object");
+  assert.ok("principal" in strain.peak && strain.peak.principal && typeof strain.peak.principal === "object");
+  const high = strain.peak.principal;
+  assert.ok("ratio" in high && typeof high.ratio === "number" && high.ratio >= 1 + evidence.stretch);
+  // The two limits can change the initial reach bound. Compare the two
+  // measurement methods on exactly the same delivered positions.
+  const { edge } = measureSkirtExtension(worn.positions, skirtEdges(cut.topology));
+  const same = inspectSkirtStrain(cut, hanger.waist, { potential: sheet }, worn.positions, edge);
+  assert.ok(same);
+  for (const axis of ["warp", "weft", "positiveBias", "negativeBias", "principal"] as const) {
+    const witness = same.peak[axis];
+    assert.ok(nclose(witness.ratio, lengths[witness.face]![axis], 1e-12));
+    assert.ok(nclose(witness.ratio, Math.max(...lengths.map((entry) => entry[axis])), 1e-12));
+  }
   assert.ok(Array.isArray(strain.required) && strain.required.length === 2);
   // The free corner on this diagonal hangs clear of the skin. The pin
   // transmits the load even when the final extension disqualifies the fit.
