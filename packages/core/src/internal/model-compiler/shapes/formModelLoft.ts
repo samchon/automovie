@@ -5,17 +5,25 @@ import type {
 
 import type { IModelSolid } from "../IModelSolid";
 import { createModelCell } from "./createModelCell";
+import { sampleModelSection } from "./sampleModelSection";
 
 /**
  * The convex cells of a loft: the hull of every two neighbouring sections, or
  * one hexahedron for each square of a wall.
  *
- * The wall's numbering, sections first and then points, is that of Gmsh's
- * transfinite volumes (`src/mesh/meshGRegionTransfinite.cpp`,
+ * Solid sections follow `extrudeFromSlices` of OpenJSCAD `4375468d31`
+ * (`operations/extrusions/extrudeFromSlices.js`), which joins slices of equal
+ * point counts. The wall's numbering, sections first and then points, is that of
+ * Gmsh's transfinite volumes (`src/mesh/meshGRegionTransfinite.cpp`,
  * `MeshTransfiniteVolume`).
+ *
+ * @throws {Error} If the sections differ in number or in points, or two
+ *   neighbours bound no volume.
  */
 export function formModelLoft(shape: IAutoMovieModelShapeLoft): IModelSolid[] {
-  const { outer, inner } = shape;
+  const outer: IAutoMovieVector3[][] = shape.outer.map(sampleModelSection);
+  const inner: IAutoMovieVector3[][] | undefined =
+    shape.inner?.map(sampleModelSection);
   const count: number = outer[0]?.length ?? 0;
   if (outer.length < 2) throw new Error("it has fewer than two sections");
   for (const sections of inner === undefined ? [outer] : [outer, inner])
