@@ -25,7 +25,7 @@ import type { IAutoMovieHumanF1 } from "../f1-contracts/IAutoMovieHumanF1";
  * rivals contest each vertex by capsule distance over each capsule's skin depth
  * at its first segment's middle, and the share is in addition stepped along the
  * moving chain's first segment. Both steps are the quintic
- * (`AutoMovieHumanSkinStep.prepareRamp`), and each joint's two middles and half widths
+ * (`humanSkinStepPrepareRamp`), and each joint's two middles and half widths
  * are MPFB2's own: the least-squares fit of this share to the weights of its
  * default rig (`weights.default.json`, CC0) on the HM08 base mesh, the joint's
  * bone and all below it against the rest, read with that mesh's own joint

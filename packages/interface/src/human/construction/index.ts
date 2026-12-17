@@ -27,7 +27,6 @@ export type * from "./IAutoMovieHumanHeadFrontSource";
 export type * from "./IAutoMovieHumanHeadOriginalSources";
 export type * from "./IAutoMovieHumanHeadTapeSource";
 export type * from "./IAutoMovieHumanJointCentres";
-export type * from "./IAutoMovieHumanJointTransition";
 export type * from "./IAutoMovieHumanLegConstruction";
 export type * from "./IAutoMovieHumanLegSourceFamily";
 export type * from "./IAutoMovieHumanLegSources";
