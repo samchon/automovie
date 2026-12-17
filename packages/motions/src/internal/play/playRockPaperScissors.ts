@@ -1,7 +1,6 @@
 import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanPartOf,
-  IAutoMovieMotionHumanPhases,
 } from "@automovie/interface";
 
 import type { AutoMovieMotionHumanPlay } from "../../templates/performance/play/AutoMovieMotionHumanPlay";
@@ -24,18 +23,15 @@ export function playRockPaperScissors(
   }: AutoMovieMotionHumanPlay.IRockPaperScissors = context.params;
   return PLAY_ROCK_PAPER_SCISSORS(context, {
     timing: {
-      type: "sequence",
-      props: {
-        phases: [
-          { name: "prepare", length: beat, fixed: true, event: false },
-          { name: "pump1", length: beat, fixed: true },
-          { name: "pump2", length: beat, fixed: true },
-          { name: "pump3", length: beat, fixed: true },
-          { name: "present", length: beat, fixed: true, event: false },
-          { name: "reveal", length: hold, fixed: true },
-          { name: "relax", length: beat, fixed: true },
-        ] satisfies readonly IAutoMovieMotionHumanPhases.IPhase<SelectedSignPhase>[],
-      },
+      phases: [
+        { name: "prepare", length: beat, fixed: true, event: false },
+        { name: "pump1", length: beat, fixed: true },
+        { name: "pump2", length: beat, fixed: true },
+        { name: "pump3", length: beat, fixed: true },
+        { name: "present", length: beat, fixed: true, event: false },
+        { name: "reveal", length: hold, fixed: true },
+        { name: "relax", length: beat, fixed: true },
+      ],
     },
     groups: [
       [

@@ -3,20 +3,30 @@ import type {
   IAutoMovieMotionHumanKneel,
 } from "@automovie/interface";
 
-import { UPPER_BODY_YIELDS } from "../entry-support/UPPER_BODY_YIELDS";
-import { KNEEL_BALANCE } from "./KNEEL_BALANCE";
-import { KNEEL_INTERRUPTS } from "./KNEEL_INTERRUPTS";
-import { compileEverydayKneel } from "./compileEverydayKneel";
+import { AutoMovieMotionHumanBase } from "../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
+import { EVERYDAY_KNEEL } from "./EVERYDAY_KNEEL";
+import { declareEverydayBalance } from "./declareEverydayBalance";
 
-/**
- * Lower onto the requested knee support, hold, and rise if requested.
- */
+/** Lower onto the requested knees, hold, and rise unless told not to. */
 export function everydayKneel(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanKneel.IParams>,
-): ReturnType<typeof compileEverydayKneel> {
-  return compileEverydayKneel(context, context.params, {
-    interrupts: KNEEL_INTERRUPTS,
-    yields: UPPER_BODY_YIELDS,
-    balance: KNEEL_BALANCE,
+): ReturnType<typeof EVERYDAY_KNEEL> {
+  const { balance, ...kneeling }: IAutoMovieMotionHumanKneel.IParams =
+    context.params;
+  const {
+    clock,
+    operation,
+  }: ReturnType<typeof AutoMovieMotionHumanBase.prepareKneelTransition> =
+    AutoMovieMotionHumanBase.prepareKneelTransition(kneeling);
+  return EVERYDAY_KNEEL(context, {
+    timing: clock,
+    operands: [operation],
+    groups: [
+      declareEverydayBalance(balance, {
+        by: "hips",
+        start: "start",
+        end: "end",
+      }),
+    ],
   });
 }
