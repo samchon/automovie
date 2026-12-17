@@ -150,7 +150,7 @@ export function admitTerrain(
     );
   }
   const waterNames: Set<string> = new Set();
-  const waters: ITerrainPlan["waters"] =(content.water ?? []).flatMap(
+  const waters: ITerrainPlan["waters"] = (content.water ?? []).flatMap(
     (source): ITerrainPlan["waters"] => {
       const path: string = `water.${source.id}`;
       name(path, source.id, waterNames);

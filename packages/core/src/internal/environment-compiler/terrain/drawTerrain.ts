@@ -148,7 +148,7 @@ export function drawTerrain(
       area.holes,
       { kind: "constant", value: origin.translation.y + source.height },
     );
-    place(`water/${source.id}`,source.finish, tessellateSurface(surface));
+    place(`water/${source.id}`, source.finish, tessellateSurface(surface));
   }
   const space: IAutoMovieSpace = { id: name, surfaces, walkable };
   return {

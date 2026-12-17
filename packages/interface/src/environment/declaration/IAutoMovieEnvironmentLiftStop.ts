@@ -2,7 +2,7 @@ import type { IAutoMovieEnvironmentHeight } from "./IAutoMovieEnvironmentHeight"
 
 /** One floor at which a lift stops. */
 export interface IAutoMovieEnvironmentLiftStop {
-  /** Id, unique in the lift. `car` is taken. */
+  /** Id, unique in the lift. `cab` is taken. */
   id: string;
 
   /**
