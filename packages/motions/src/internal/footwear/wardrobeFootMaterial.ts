@@ -17,6 +17,7 @@ import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import { prepareHumanColliderPlacementPlace } from "../collider-placement/prepareHumanColliderPlacementPlace";
 import type { IWardrobeFootMaterialWitness } from "./IWardrobeFootMaterialWitness";
 import type { IMaterialPair } from "./wardrobe-foot-material/IMaterialPair";
+import { prepareWardrobeFootSlide } from "./wardrobe-foot-passage/prepareWardrobeFootSlide";
 
 /**
  * Bind the garment and chair solids to the body's displayed material parts.
@@ -113,13 +114,20 @@ export function wardrobeFootMaterial(
   const touchPairs = new Set(touches);
 
   let entryObstruction: IWardrobeFootMaterialWitness | undefined;
+  let slide: ReturnType<typeof prepareWardrobeFootSlide> | undefined;
   if (entryFootwear !== undefined) {
     const entryBones: IAutoMovieResolvedBones = preparePoseBones(context.body)(
       context.entry.pose,
     );
     const entryFrames: (IAutoMovieRigidTransform | undefined)[] = [];
-    for (const { prepared, pose } of place(entryBones))
+    const entered = place(entryBones);
+    for (const { prepared, pose } of entered)
       entryFrames[prepared] = pose;
+    if (hand !== side) {
+      const plant = entered.filter(({ bone, prepared }) =>
+        oppositeLeg.has(prepared) && (bone.endsWith("Foot") || bone.endsWith("Toes")));
+      slide = prepareWardrobeFootSlide(shoe.shapes ?? [], plant);
+    }
     entryFrames[shoeIndex] = entryFootwear;
     entryFrames[chairIndex] = chair?.pose;
     for (const pair of pairs) {
@@ -136,7 +144,7 @@ export function wardrobeFootMaterial(
     }
   }
 
-  return Object.assign(check, { prepareRelease, entryObstruction });
+  return Object.assign(check, { prepareRelease, entryObstruction, slide });
 
   function framesAt(
     bones: IAutoMovieResolvedBones,

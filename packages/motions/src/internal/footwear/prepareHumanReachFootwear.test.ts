@@ -1,21 +1,29 @@
 import { nclose } from "@automovie/config";
-import { AutoMovieCoreFilmTolerance } from "@automovie/core";
+import {
+  AutoMovieCoreFilmTolerance,
+  AutoMovieCorePhysics,
+  AutoMovieCoreRigidTransform,
+} from "@automovie/core";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanReach,
   IAutoMovieMotionPropWear,
+  IAutoMovieRigidTransform,
 } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
+import { prepareWardrobeGrip } from "../apparel/hands/prepareWardrobeGrip";
 import { prepareArm } from "../collider-audit/auto-movie-motion-human-audit-tangle/prepareArm";
+import { prepareHumanColliderPlacementPlace } from "../collider-placement/prepareHumanColliderPlacementPlace";
 import { footwearEntryFixture } from "../test/motions/authoring/footwearEntryFixture";
 import { humanFixtureBody } from "../test/motions/humanFixtureBody";
 import { motionActionContext } from "../test/motions/motionActionContext";
 import { requireMotionValue } from "../test/motions/requireMotionValue";
 import { prepareHumanReachFootwear } from "./prepareHumanReachFootwear";
+import { wardrobeFootMaterial } from "./wardrobeFootMaterial";
 
 test("the admitted threading plan transfers its shoe to the foot at clearance", async (): Promise<void> => {
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
@@ -63,6 +71,30 @@ test("the admitted threading plan transfers its shoe to the foot at clearance", 
   // insertion and withdrawal, including the off-grid custody boundaries.
   const display: ReturnType<typeof motionActionContext.prepareDisplay> =
     motionActionContext.prepareDisplay(body);
+  // Read the shell from the displayed hand and its custody displacement.
+  // A clear hand alone can still carry the upper through the planted ankle.
+  const ready = plan.events.find(({ name }) => name === "footwearReady");
+  const grip = plan.contacts.find(({ kind }) => kind === "grip")?.inHand;
+  assert.ok(ready && grip && ready.time < opening);
+  const frame = prepareWardrobeGrip(body, "left");
+  const attached = AutoMovieCoreRigidTransform.prepareRelative(frame(entry.entry.posture))(shoe.frame);
+  const check = wardrobeFootMaterial(entry, "left", "right", shoe, shoe.frame);
+  const plant = prepareHumanColliderPlacementPlace(
+    body.colliders.segments.filter(({ bone }) => bone === "leftFoot" || bone === "leftToes"),
+    ({ shapes }) => shapes.flatMap((shape) => shoe.shapes!.map((part) =>
+      AutoMovieCorePhysics.prepareShapePairContact(shape, part))),
+  );
+  for (const time of [opening, ready.time, (opening + ready.time) / 2]) {
+    const posture = plan.posture(time);
+    const hand: IAutoMovieRigidTransform = frame(posture);
+    const moved = AutoMovieCoreRigidTransform.prepareCompose(hand)(grip(time / clear, hand));
+    const shell: IAutoMovieRigidTransform = AutoMovieCoreRigidTransform.prepareCompose(moved)(attached);
+    const foot = plant(display(posture).bones);
+    assert.ok(foot.some(({ prepared }) => prepared.length > 0));
+    for (const { prepared, pose } of foot)
+      for (const contact of prepared)
+        assert.ok(contact(pose, shell).distance >= 0, `planted foot inside footwear at ${time} s`);
+  }
   // The arm audit measures each probe from its own anatomical rest depth.
   // Include the fingers and every obstacle, even the opposite arm.
   const bones: AutoMovieHumanoidBone[] = body.tangle.parts.map(
@@ -78,7 +110,15 @@ test("the admitted threading plan transfers its shoe to the foot at clearance", 
   const times: number[] = [end, clear, opening, 1.277, 1.064 * (opening / 1.796), clear, end, opening];
   for (let frame: number = 0; frame / 30 < end; ++frame) times.push(frame / 30);
   for (const time of times) {
-    const depth: number = excess(display(plan.posture(time)).bones);
+    const posture = plan.posture(time);
+    const bones = display(posture).bones;
+    if (time <= clear) {
+      const hand: IAutoMovieRigidTransform = frame(posture);
+      const moved = AutoMovieCoreRigidTransform.prepareCompose(hand)(grip(time / clear, hand));
+      const shell: IAutoMovieRigidTransform = AutoMovieCoreRigidTransform.prepareCompose(moved)(attached);
+      assert.equal(check(bones, shell, true), undefined, `material penetration at ${time} s`);
+    }
+    const depth: number = excess(bones);
     assert.equal(depth, 0, `arm penetration at ${time} s`);
   }
   assert.equal(reads, placedReads, "sampling must not read the placement clock again");

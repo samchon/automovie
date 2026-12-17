@@ -43,6 +43,9 @@ export interface IFooting {
    */
   beside: IAutoMovieRigidTransform;
 
+  /** This nominal slide still needs a different yaw or exchange height. */
+  blockedSlide: boolean;
+
   /**
    * The hip flexion available with both lower-limb targets.
    */
