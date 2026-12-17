@@ -1,4 +1,3 @@
-import type { IAutoMovieQuaternion } from "../geometry/primitive/IAutoMovieQuaternion";
 import type { IAutoMovieVector2 } from "../geometry/primitive/IAutoMovieVector2";
 import type { IAutoMovieVector3 } from "../geometry/primitive/IAutoMovieVector3";
 import type { IAutoMovieGarmentClosure } from "./IAutoMovieGarmentClosure";
@@ -133,11 +132,11 @@ export namespace IAutoMovieGarmentDeclaration {
     readonly segments?: number;
 
     /**
-     * Lay another run's image between these ends instead, in the same
-     * direction. Both chords must be equally long, which adds one equation for
-     * the unknowns.
+     * Lay another run's reflected image between these ends instead, from its
+     * start to its end. Both chords must be equally long, which adds one
+     * equation for the unknowns.
      */
-    readonly like?: IRunReference;
+    readonly like?: ILikeness;
 
     /**
      * Outward distance from the stitch line to the cut line.
@@ -157,10 +156,18 @@ export namespace IAutoMovieGarmentDeclaration {
     readonly notches?: readonly IAutoMovieGarmentNotch[];
   }
 
-  /** Names a run of a piece. */
-  export interface IRunReference {
+  /**
+   * A run whose reflected image another run takes, as a sleeve cap takes its
+   * armhole, so that every stitch interval of the two is equal.
+   */
+  export interface ILikeness {
     readonly piece: string;
+
+    /** A run without `like` of its own. */
     readonly run: string;
+
+    /** Refuse an image that leaves the rectangle between its two ends. */
+    readonly within?: boolean;
   }
 
   /**
@@ -196,11 +203,21 @@ export namespace IAutoMovieGarmentDeclaration {
    * counterclockwise.
    */
   export interface IPlacement {
-    /** The chart's origin in the garment's frame. */
+    /**
+     * Point of the chart that lands on `translation`, before any mirror.
+     * Defaults to the chart's origin.
+     */
+    readonly pivot?: IPoint;
+
+    /** The pivot's place in the garment's frame. */
     readonly translation: IAutoMovieVector3;
 
-    /** Carries the chart's axes, with `+Z` outward, into the garment's frame. */
-    readonly rotation: IAutoMovieQuaternion;
+    /**
+     * Turn about the pivot in degrees, by `y` about the garment's `Y` axis
+     * first and then by `z` about its `Z` axis. Without a turn the outer side
+     * faces `+Z`.
+     */
+    readonly turn?: { readonly y?: number; readonly z?: number };
   }
 
   /** Runs of one piece that have a stated arc length together. */

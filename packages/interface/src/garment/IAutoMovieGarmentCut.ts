@@ -1,4 +1,5 @@
 import type { IAutoMovieVector2 } from "../geometry/primitive/IAutoMovieVector2";
+import type { IAutoMovieVector3 } from "../geometry/primitive/IAutoMovieVector3";
 import type { IAutoMovieGarmentClosure } from "./IAutoMovieGarmentClosure";
 import type { IAutoMovieGarmentDeclaration } from "./IAutoMovieGarmentDeclaration";
 import type { IAutoMovieGarmentPattern } from "./IAutoMovieGarmentPattern";
@@ -33,10 +34,21 @@ export interface IAutoMovieGarmentCut {
 
   /** Start of each panel by its id, for those that declare one. */
   readonly placements: Readonly<
-    Record<string, IAutoMovieGarmentDeclaration.IPlacement>
+    Record<string, IAutoMovieGarmentCut.IPlacement>
   >;
 }
 export namespace IAutoMovieGarmentCut {
+  /** A declared start with its pivot in the panel's final chart. */
+  export interface IPlacement {
+    readonly pivot: IAutoMovieVector2;
+
+    /** The pivot's place relative to the centre of the held opening. */
+    readonly translation: IAutoMovieVector3;
+
+    /** Degrees about the garment's `Y` axis, then about its `Z` axis. */
+    readonly turn: { readonly y: number; readonly z: number };
+  }
+
   /** The line a panel is cut along. */
   export interface IOutline {
     readonly panel: string;
