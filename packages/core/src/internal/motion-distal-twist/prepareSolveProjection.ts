@@ -23,16 +23,16 @@ import { prepareClampJointToSkeletonOf } from "../joint-rom/prepareClampJointToS
 import { prepareFlexedCeiling } from "../joint-rom/prepareFlexedCeiling";
 import { prepareToClinicalAngle } from "../joint-rom/prepareToClinicalAngle";
 import { readJointRomConstraint } from "../joint-rom/readJointRomConstraint";
+import type { IHarmonic } from "../kinematics/distal-swivel/IHarmonic";
+import { prepareHarmonic } from "../kinematics/distal-swivel/prepareHarmonic";
 import type { Harmonic } from "./Harmonic";
 import type { IEffectorHarmonic } from "./IEffectorHarmonic";
-import type { IHarmonic } from "./IHarmonic";
 import type { IMiss } from "./IMiss";
 import type { IReading } from "./IReading";
 import type { ISolution } from "./ISolution";
 import type { PairReader } from "./PairReader";
 import { TIE } from "./TIE";
 import { prepareEffectorHarmonic } from "./prepareEffectorHarmonic";
-import { prepareHarmonic } from "./prepareHarmonic";
 import { prepareMissed } from "./prepareMissed";
 import { sinusoidAt } from "./sinusoidAt";
 import { sinusoidZeros } from "./sinusoidZeros";
@@ -167,8 +167,9 @@ export function prepareSolveProjection(
       effectorBasis: e,
       effectorFrame: props.effectorFrame,
     });
-  const forAxis: (n: IAutoMovieVector3) => IHarmonic =
-    prepareHarmonic(props.lowerBasis.twist);
+  const forAxis: (n: IAutoMovieVector3) => IHarmonic = (
+    n: IAutoMovieVector3,
+  ): IHarmonic => prepareHarmonic(n, props.lowerBasis.twist);
   // Explicit F·A·T reads twist from minus the flexion/abduction matrix
   // entry and the flexion diagonal, as the inverse chart does.
   const charted: boolean = e.rotationOrder === "flexion-abduction-twist";

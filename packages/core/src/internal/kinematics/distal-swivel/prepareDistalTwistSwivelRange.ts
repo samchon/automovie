@@ -6,6 +6,7 @@ import type {
 
 import { ROM_TOLERANCE } from "../../joint-rom/ROM_TOLERANCE";
 import { prepareSphericalBoxMiss } from "../../joint-rom/prepareSphericalBoxMiss";
+import { sinusoidZeros } from "../../motion-distal-twist/sinusoidZeros";
 import {
   DEG2RAD,
   prepareAxisAngle,
@@ -142,13 +143,8 @@ export function prepareDistalTwistSwivelRange(
       },
       admits: (swivel: number): boolean => {
         const x: IAutoMovieVector3 = carriedAt(swivel);
-        const [A, B, C]: [number, number, number] = onNormal(x);
-        const radius: number = Math.hypot(B, C);
-        if (radius <= 1e-12 || Math.abs(A) > radius) return false;
-        const centre: number = Math.atan2(C, B);
-        const spread: number = Math.acos(-A / radius);
         const [A1, B1, C1]: [number, number, number] = onAhead(x);
-        for (const r of [centre + spread, centre - spread]) {
+        for (const r of sinusoidZeros(onNormal(x))) {
           if (A1 + B1 * Math.cos(r) + C1 * Math.sin(r) <= 0) continue;
 
           // The alias of the twist nearest the range's middle.
