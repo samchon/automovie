@@ -1,0 +1,111 @@
+import assert from "node:assert/strict";
+import { nclose } from "@automovie/config";
+import { AutoMovieCoreEnvironmentCompiler } from "@automovie/core";
+import type {
+  IAutoMovieCompiledEnvironment,
+  IAutoMovieEnvironmentLift,
+  IAutoMovieError,
+} from "@automovie/interface";
+import { describe, test } from "vitest";
+
+import { declareEnvironmentLift } from "../internal/environment-declaration/declareEnvironmentLift";
+import type { AutoMovieArchetypeEnvironment } from "./AutoMovieArchetypeEnvironment";
+import { requireArchetypeFixture } from "../internal/seeded-parameters/requireArchetypeFixture";
+
+/**
+ * The lift the public call declares: the stock car, with landing doors of the
+ * SDK's own.
+ */
+function lift(
+  input: Partial<AutoMovieArchetypeEnvironment.ILiftProps> = {},
+): IAutoMovieEnvironmentLift {
+  return requireArchetypeFixture(
+    declareEnvironmentLift({
+      stops: { lobby: 0, roof: 8, deck: 4 },
+      rest: { stop: "roof", doors: "open" },
+      gap: 0.05,
+      landingDepth: 1.5,
+      ...input,
+    }),
+  );
+}
+
+function compile(content: IAutoMovieEnvironmentLift): IAutoMovieCompiledEnvironment {
+  const result = AutoMovieCoreEnvironmentCompiler.compile({
+    id: "yard",
+    entries: [{ id: "lift", content }],
+  });
+  if (!result.success)
+    assert.fail(result.errors.map(({ path, reason }) => `${path}: ${reason}`).join("\n"));
+  return result.value;
+}
+
+function refuse(content: IAutoMovieEnvironmentLift): readonly IAutoMovieError[] {
+  const result = AutoMovieCoreEnvironmentCompiler.compile({
+    id: "yard",
+    entries: [{ id: "lift", content }],
+  });
+  assert.ok(!result.success, "the lift refuses");
+  return result.errors;
+}
+
+describe("a lift of the stock elevator", (): void => {
+  test("opens one door set at each stop", (): void => {
+    const place = compile(lift());
+    const openings = place.builtEnvironments[0]!.openings.map(({ id }) => id);
+    assert.deepEqual(openings.sort(), ["deck/doors", "lobby/doors", "roof/doors"]);
+  });
+
+  test("travels the whole rise, each middle landing at its fraction", (): void => {
+    const place = compile(lift());
+    const [connector] = place.builtEnvironments[0]!.connectors;
+    assert.equal(connector!.from, "lobby/landing");
+    assert.equal(connector!.to, "roof/landing");
+    const [car] = connector!.operation!.carriages;
+    assert.ok(nclose(car!.motion.max, 8), `${car!.motion.max}`);
+    assert.deepEqual(connector!.landings, [{ space: "deck/landing", at: 0.5 }]);
+  });
+
+  test("holds only the rest stop's doors open", (): void => {
+    const place = compile(lift());
+    assert.deepEqual(
+      place.builtEnvironments[0]!.openings.map(({ id, operation }) => [
+        id,
+        operation!.state,
+      ]),
+      [
+        ["lobby/doors", "closed"],
+        ["deck/doors", "closed"],
+        ["roof/doors", "open"],
+      ],
+    );
+  });
+
+  test("refuses a gap under the car leaf's depth", (): void => {
+    const errors = refuse(lift({ gap: 0.02 }));
+    assert.ok(errors.some(({ path }) => path.endsWith("gap")), JSON.stringify(errors));
+  });
+
+  test("refuses two stops closer than a doorway is high", (): void => {
+    const errors = refuse(
+      lift({
+        stops: { lobby: 0, roof: 1 },
+        rest: { stop: "lobby", doors: "closed" },
+      }),
+    );
+    assert.ok(errors.length > 0);
+  });
+
+  test("reports independent findings together", (): void => {
+    const errors = refuse(
+      lift({
+        gap: 0.02,
+        stops: { lobby: 0, roof: 1 },
+        rest: { stop: "lobby", doors: "closed" },
+      }),
+    );
+    const paths = errors.map(({ path }) => path);
+    assert.ok(paths.some((path) => path.endsWith("gap")), paths.join(", "));
+    assert.ok(paths.length >= 2, paths.join(", "));
+  });
+});
