@@ -25,6 +25,10 @@ import {
   AutoMovieMotionHumanVerdicts,
 } from "../../index";
 
+import { prepareOffset } from "../hand-placement/human-hand/prepareOffset";
+import { HUMAN_SAMPLED_GAP } from "../posture-curves/sampling/HUMAN_SAMPLED_GAP";
+import { inspectHumanMargin } from "../prepared-motion-travel/inspectHumanMargin";
+import { prepareTravelHumanPart } from "../prepared-motion-travel/prepareTravelHumanPart";
 import { humanFixtureBody } from "../test/motions/humanFixtureBody";
 import { motionActionContext } from "../test/motions/motionActionContext";
 import { requireMotionValue } from "../test/motions/requireMotionValue";
@@ -172,6 +176,16 @@ test("lifts the wrists to either side before folding the arms, clear of each oth
       wrapped,
       crossed.end,
     ];
+    const posture = take.posture("a");
+    const sampled = new Map<number, { shown: IAutoMovieResolvedBones; source: ReturnType<typeof posture> }>();
+    function sample(time: number) {
+      const cached = sampled.get(time);
+      if (cached) return cached;
+      const at = time + crossed!.offset;
+      const result = { shown: bonesAt(at), source: posture(at) };
+      sampled.set(time, result);
+      return result;
+    }
     for (const [from, to] of [
       ["leftMiddleDistal", "leftUpperLeg"],
       ["rightThumbDistal", "leftUpperArm"],
@@ -183,9 +197,37 @@ test("lifts the wrists to either side before folding the arms, clear of each oth
       ["rightLowerArm", "leftLowerArm"],
       ["leftHand", "rightUpperArm"],
       ["rightHand", "leftUpperArm"],
+      ...(["leftLowerArm", "rightLowerArm"] as const).flatMap((arm) =>
+        (["hips", "spine", "chest", "upperChest", "neck"] as const)
+          .filter((bone) => body.colliders.segments.some((s) => s.bone === bone))
+          .map((bone) => [arm, bone] as const)),
     ] as const) {
       const [a, b] = [from, to].map((bone) => body.colliders.segments.find((segment) => segment.bone === bone)!);
       const pairs = a!.shapes.flatMap((p) => b!.shapes.map((q) => AutoMovieCorePhysics.prepareShapePairContact(p, q)));
+      const palm = (from === "leftHand" && to === "rightUpperArm") ||
+        (from === "rightHand" && to === "leftUpperArm")
+        ? prepareOffset(body, from === "leftHand" ? "left" : "right", "palm", "flat")().point
+        : undefined;
+      const nearest = palm && b!.shapes.map((shape) => AutoMovieCorePhysics.preparePhysicalShapeNearest(shape));
+      if (palm || from.endsWith("LowerArm")) {
+        // The source for each arm is fixed on the standing chest. Both
+        // bodies move, so sum their material travel and cover both legs
+        // of the endpoint test. A broad interval can include a singular
+        // arm line. Subdivide it before using the local triangle bound.
+        const travelA = prepareTravelHumanPart(body, crossed.motion.tracks, [], body.colliders.segments.indexOf(a!));
+        const travelB = prepareTravelHumanPart(body, crossed.motion.tracks, [], body.colliders.segments.indexOf(b!));
+        const failure = inspectHumanMargin(0, crossed.motion.end, (time) => {
+          const { shown } = sample(time);
+          const pa = colliderFrame(shown[AutoMovieCoreBoneIndex[from]]!, a!);
+          const pb = colliderFrame(shown[AutoMovieCoreBoneIndex[to]]!, b!);
+          return AutoMovieCoreFilmTolerance.SELF + Math.min(...pairs.map((pair) => pair(pa, pb).distance));
+        }, (start, end) => {
+          const span = { start, end, posture: sample(start).source };
+          const bound = 2 * (travelA(span) + travelB(span));
+          return bound === Infinity && end - start > HUMAN_SAMPLED_GAP ? Number.MAX_VALUE : bound;
+        }, 1e-9);
+        assert.equal(failure, undefined, `${name} ${from} to ${to} at ${failure?.time} s`);
+      }
       for (const time of times) {
         const shown = bonesAt(time);
         const [pa, pb] = [
@@ -193,6 +235,15 @@ test("lifts the wrists to either side before folding the arms, clear of each oth
           colliderFrame(shown[AutoMovieCoreBoneIndex[to]]!, b!),
         ];
         const gap: number = Math.min(...pairs.map((pair) => pair(pa, pb).distance));
+        if (palm && nearest && time >= placed) {
+          const hand = AutoMovieCoreRigidTransform.bone(shown[AutoMovieCoreBoneIndex[from]]!);
+          const socket = AutoMovieCoreRigidTransform.preparePoint(hand)(palm);
+          const miss = Math.min(...nearest.map((read) => read(pb, socket, socket).distance));
+          assert.ok(Math.abs(miss) <= AutoMovieCoreFilmTolerance.SITE,
+            `${name} ${from} palm at ${time} s stands ${miss * 1000} mm off ${to}`);
+          assert.ok(gap <= AutoMovieCoreFilmTolerance.SITE,
+            `${name} ${from} surface at ${time} s stands ${gap * 1000} mm off ${to}`);
+        }
         assert.ok(gap >= -AutoMovieCoreFilmTolerance.SELF, `${name} ${from} to ${to} at ${time.toFixed(3)} s: ${(gap * 1000).toFixed(1)} mm`);
       }
     }

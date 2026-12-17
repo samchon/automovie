@@ -32,6 +32,7 @@ import type { IArm } from "./IArm";
 import type { IForearms } from "./IForearms";
 import type { IPlace } from "./IPlace";
 import type { IPlacedArms } from "./IPlacedArms";
+import { armBearingRadius } from "./armBearingRadius";
 import { crossedArm } from "./crossedArm";
 import { halve } from "./halve";
 import { pole } from "./pole";
@@ -80,14 +81,14 @@ export function bendCrossed(
   }
   const leftPlace: (elbow: IAutoMovieVector3) => IPlace = preparePlace(
     left,
-    right,
+    { ...right, radius: armBearingRadius(body, "right", ALONG * right.upper - shift) },
     right.shoulder,
     -shift,
     pad("left", left),
   );
   const rightPlace: (elbow: IAutoMovieVector3) => IPlace = preparePlace(
     right,
-    left,
+    { ...left, radius: armBearingRadius(body, "left", ALONG * left.upper + shift) },
     left.shoulder,
     shift,
     pad("right", right),
