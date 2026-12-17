@@ -42,7 +42,7 @@ import { liftShaftParts } from "./liftShaftParts";
 export function buildLiftEnvironment(
   props: IBuildLiftEnvironmentProps,
 ): IAutoMovieResult<IBuildLiftEnvironmentResult, IAutoMovieArchetypeError | IAutoMovieGeometryError, null> {
-  const { context, car, gap, landingDepth, stops, first } = props;
+  const { context, car, gap, landingDepth, stops, rest } = props;
   const root: string = "shaft";
   const minimum: number = stops[0]!.height;
   const maximum: number = stops[stops.length - 1]!.height;
@@ -178,7 +178,7 @@ export function buildLiftEnvironment(
         "cab-door",
         "cab",
         root,
-        leafOffset(leaf, first.doors === "open"),
+        leafOffset(leaf, rest.doors === "open"),
         model.id,
       ),
     );
@@ -337,7 +337,7 @@ export function buildLiftEnvironment(
           operation: landingOperation(
             car,
             `stops/${id}/doors`,
-            first.stop === id && first.doors === "open",
+            rest.stop === id && rest.doors === "open",
           ),
         }),
       ),
@@ -382,7 +382,7 @@ export function buildLiftEnvironment(
                 },
               ],
             })),
-            state: first.stop,
+            state: rest.stop,
           },
         },
       ],

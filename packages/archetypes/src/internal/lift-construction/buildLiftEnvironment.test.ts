@@ -27,9 +27,9 @@ const STOPS = [
   { id: "mezzanine", height: 4 },
   { id: "roof", height: 9 },
 ];
-const FIRST: AutoMovieArchetypeEnvironment.ILiftKey = { seconds: 0, stop: "lobby", doors: "open" };
+const REST: AutoMovieArchetypeEnvironment.ILiftRest = { stop: "lobby", doors: "open" };
 const [GAP, DEPTH] = [0.05, 1.5];
-const build = (gap: number = GAP) => buildLiftEnvironment({ context: CONTEXT, car: CAR, gap, landingDepth: DEPTH, stops: STOPS, first: FIRST });
+const build = (gap: number = GAP) => buildLiftEnvironment({ context: CONTEXT, car: CAR, gap, landingDepth: DEPTH, stops: STOPS, rest: REST });
 
 /** The car's box part extents, read from its own geometry. */
 function box(id: string): { width: number; height: number; depth: number } {

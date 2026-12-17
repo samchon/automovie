@@ -2,17 +2,14 @@ import type {
   IAutoMovieEnvironment,
   IAutoMovieEnvironmentItem,
   IAutoMovieEnvironmentModel,
-  IAutoMovieEnvironmentModule,
   IAutoMovieEnvironmentRecipe,
   IAutoMovieError,
-  IAutoMovieMotionHumanSupportTransfer,
   IAutoMovieResult,
   IAutoMovieTerrainRecipe,
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeDoor } from "../architecture/building/AutoMovieArchetypeDoor";
 import type { AutoMovieArchetypeElevator } from "../architecture/building/AutoMovieArchetypeElevator";
-import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { createBuilding } from "../internal/building-construction/createBuilding";
 import { createPassage } from "../internal/building-construction/createPassage";
 import { createEnvironment } from "../internal/environment-assembly/createEnvironment";
@@ -291,24 +288,17 @@ export namespace AutoMovieArchetypeEnvironment {
   /** A local metre height or a named world sill constraint. */
   export type ILiftStop = number | ILiftHeightStop | ILiftAnchorStop;
 
-  /**
-   * One commanded stopped position at a full door state, on the shot clock. The
-   * doors stay closed while the cab travels between stops. At one stop the cab
-   * stays still and the doors interpolate between the keyed states.
-   */
-  export interface ILiftKey {
-    /** Finite shot-local second, strictly increasing from zero. */
-    seconds: number;
-
-    /** Key of the sill the cab reaches at this second. */
+  /** The stop the cab stands at and the state of its two door layers. */
+  export interface ILiftRest {
+    /** Key of the stop whose sill the cab meets. */
     stop: string;
 
-    /** The two door layers' state at this second. */
+    /** The state of the cab's doors and of that stop's landing doors. */
     doors: "closed" | "open";
   }
 
   /**
-   * Authorable shaft and schedule settings. The stock car determines the
+   * A lift's shaft, stops and rest state. The stock car determines the
    * aperture for both door layers. Adjacent sills must be farther apart than
    * the door height for their openings to fit.
    */
@@ -319,12 +309,8 @@ export namespace AutoMovieArchetypeEnvironment {
      */
     stops: Readonly<Record<string, ILiftStop>>;
 
-    /**
-     * At least two keys from time zero, in strictly increasing seconds.
-     *
-     * @minItems 2
-     */
-    schedule: readonly ILiftKey[];
+    /** Where the cab stands and whether its doors are open. */
+    rest: ILiftRest;
 
     /**
      * Metres between the cab floor edge and the fixed landing edge, greater
@@ -341,72 +327,6 @@ export namespace AutoMovieArchetypeEnvironment {
 
     /** The catalogue car choices. The composer owns the instance id. */
     car?: Omit<AutoMovieArchetypeElevator.IParams, "id">;
-  }
-
-  /**
-   * A prop surface selector of the support-transfer grammar: a prop subject id
-   * and its surface affordance id.
-   */
-  export type ILiftSurface = IAutoMovieMotionHumanSupportTransfer.ISurface;
-
-  /**
-   * The foot, duration and destination station a crossing hands to the
-   * support-transfer grammar unchanged.
-   */
-  export type ILiftTiming = Pick<
-    IAutoMovieMotionHumanSupportTransfer,
-    "lead" | "duration" | "landing"
-  >;
-
-  /**
-   * The support-transfer input `transfer` returns: both surfaces plus the
-   * crossing's foot, duration and station. Docking is left at its stationary
-   * default.
-   */
-  export type ILiftTransfer = Pick<
-    IAutoMovieMotionHumanSupportTransfer,
-    "from" | "to" | "lead" | "duration" | "landing"
-  >;
-
-  /**
-   * One shot-local transfer between the named landing and cab surfaces. The
-   * stop and time select a docked window. The leading foot and optional
-   * destination-surface coordinates use the existing support-transfer grammar.
-   */
-  export interface ILiftCrossing extends ILiftTiming {
-    /** Scoped id of the placed lift module, including the environment name. */
-    id: string;
-
-    /** Name of the landing to cross. */
-    stop: string;
-
-    /** Whether the landing or cab supplies the entry support. */
-    direction: "board" | "exit";
-
-    /** Shot-local second at which this stationary transfer starts. */
-    start: number;
-  }
-
-  /**
-   * A reusable callable lift module with a boarding admission query. The same
-   * schedule drives the placed lift and checks timing for a crossing of any
-   * occurrence. The support-transfer law checks the actor's motion.
-   */
-  export interface ILiftDefinition {
-    (
-      context: IAutoMovieEnvironmentModule.IContext,
-    ): IAutoMovieEnvironmentModule.IResult;
-
-    /**
-     * Turn an authored crossing into an existing support-transfer input.
-     *
-     * @param crossing The occurrence, stop, direction and planned interval.
-     * @returns The support selectors and transfer parameters, or findings
-     *   when the named stop is not docked throughout the interval.
-     */
-    transfer(
-      crossing: ILiftCrossing,
-    ): AutoMovieArchetype.IAdmission<ILiftTransfer>;
   }
 
   /** A generated opening anchor carrying clear section frames. */
@@ -526,24 +446,25 @@ export namespace AutoMovieArchetypeEnvironment {
    * together by `AutoMovieArchetypeEnvironment.create`. Local +Y is up and +Z
    * points out of the cab. The module exports `<stop>` at the sill,
    * `<stop>/approach` at the landing's outer edge and `<stop>/call` on the
-   * fixed button. The cab and landing are ordinary props with `floor` and
-   * aperture-width `sill` affordances. Their existing motion-transfer inputs
-   * come from `transfer` for a checked open interval.
+   * fixed button. The cab, prop `<lift>/cab`, and each landing, prop
+   * `<lift>/stops/<stop>/landing`, carry a `floor` and an aperture-width
+   * `sill` surface, where `<lift>` is the placed module's scoped id.
    *
-   * Each stop's landing door opening states its two leaves' travel as an
-   * `operation`: prismatic panels `leftDoor` and `rightDoor`, each sliding out
-   * toward its own side by half the clear width, with states `closed` and
-   * `open`, standing `open` only at the first key's stop when its doors are
-   * open. The swept volume and the environment's `clearance` findings read it,
-   * while the lift's clip drives the leaves on screen.
+   * The connector `travel` holds the cab's prismatic joint along +Y, with one
+   * state per stop. Each stop's landing door opening states its two leaves'
+   * travel as an `operation`: prismatic panels `leftDoor` and `rightDoor`, each
+   * sliding out toward its own side by half the clear width, with states
+   * `closed` and `open`. The swept volume and the environment's `clearance`
+   * findings read it.
    *
-   * @param input Lift geometry, named stops and timeline in shot-local seconds.
-   * @returns A reusable definition with a boarding query, or findings on
-   *   the dimensions and clock. Placement checks the shaft and its stops.
+   * @param input The stops, the rest state and the clearances.
+   * @returns A module that supplies the shaft, the cab and its landings.
+   *   Placement reports findings on the dimensions, the stops and the rest
+   *   state.
    */
   export function lift(
     input: ILiftProps,
-  ): AutoMovieArchetype.IAdmission<ILiftDefinition> {
+  ): IAutoMovieEnvironmentItem["use"] {
     return createLift(input);
   }
 
@@ -602,13 +523,4 @@ export namespace AutoMovieArchetypeEnvironment {
   ): IAutoMovieEnvironmentItem["use"] {
     return terrainEnvironmentArchetype(recipe);
   }
-
-  /** Inputs specific to the building producer. */
-
-  /**
-   * The lift definition's authorable geometry, stop clock and crossing
-   * contracts.
-   */
-
-  /** Static span construction choices specific to the passage producer. */
 }

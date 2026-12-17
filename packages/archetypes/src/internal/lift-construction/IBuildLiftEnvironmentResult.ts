@@ -5,9 +5,9 @@ import type {
 } from "@automovie/interface";
 
 /**
- * Geometry, logical stations and current-state prop facts for one lift. Each
- * prop references its model in the design. Anchors locate fixed attachments
- * in world metres, and the object clip supplies cab motion.
+ * Geometry, logical stations and prop facts for one lift at rest. Each prop
+ * references its model in the design. Anchors locate fixed attachments in
+ * world metres.
  */
 export interface IBuildLiftEnvironmentResult {
   /**

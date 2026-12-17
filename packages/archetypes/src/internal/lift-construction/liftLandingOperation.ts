@@ -14,7 +14,7 @@ import { liftBoxPart } from "./liftBoxPart";
 /**
  * The two landing leaves of one stop as prismatic panels, each sliding out
  * along its slider's own run by the slider's travel, with `closed` and `open`
- * states and the stop's state at film second zero.
+ * states and the stop's rest state.
  */
 export function liftLandingOperation(
   car: NonNullable<ReturnType<typeof AutoMovieArchetypeElevator.create>["value"]>,

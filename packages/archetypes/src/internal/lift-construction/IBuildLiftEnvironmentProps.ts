@@ -40,7 +40,7 @@ export interface IBuildLiftEnvironmentProps {
   stops: readonly ILiftStopHeightsStop[];
 
   /**
-   * Door and cab state at film second zero.
+   * The stop the cab stands at and its door state.
    */
-  first: AutoMovieArchetypeEnvironment.ILiftKey;
+  rest: AutoMovieArchetypeEnvironment.ILiftRest;
 }
