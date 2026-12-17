@@ -1,6 +1,9 @@
+import type {
+  AutoMovieModelUnit,
+  IAutoMovieModelBand,
+} from "@automovie/interface";
+
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import type { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
-import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
 import { HIGH_CHAIR_BANDS } from "../internal/seat-geometry/HIGH_CHAIR_BANDS";
 import { HIGH_CHAIR_UNITS } from "../internal/seat-geometry/HIGH_CHAIR_UNITS";
 import { createHighChairArchetype } from "../internal/seat-geometry/createHighChairArchetype";
@@ -49,9 +52,8 @@ export namespace AutoMovieArchetypeHighChair {
     | "mass";
 
   /** Uses metres for the chair and seat geometry and kilograms for body mass. */
-  export const UNITS: Readonly<
-    Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
-  > = HIGH_CHAIR_UNITS;
+  export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
+    HIGH_CHAIR_UNITS;
 
   /**
    * Optional object ID and fixed values in the ANTILOP bands. Equal geometric
@@ -66,6 +68,6 @@ export namespace AutoMovieArchetypeHighChair {
    * Recorded ANTILOP footprint and seat geometry with a provisional empty mass
    * interval.
    */
-  export const BANDS: Readonly<Record<Dimension, IAutoMovieArchetypeBand>> =
+  export const BANDS: Readonly<Record<Dimension, IAutoMovieModelBand>> =
     HIGH_CHAIR_BANDS;
 }

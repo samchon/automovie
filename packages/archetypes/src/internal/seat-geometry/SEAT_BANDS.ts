@@ -1,6 +1,7 @@
+import type { IAutoMovieModelBand } from "@automovie/interface";
+
 import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
 import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
-import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 import type { AutoMovieArchetypeSeat } from "../../furniture/AutoMovieArchetypeSeat";
 import { TABLE_BANDS } from "../table-geometry/TABLE_BANDS";
 import { SEAT_BANDS_DATA_ARMS } from "./SEAT_BANDS_DATA_ARMS";
@@ -16,7 +17,7 @@ import { SEAT_BANDS_DATA_WIDTH } from "./SEAT_BANDS_DATA_WIDTH";
  * place.
  */
 const BENCH: Readonly<
-  Partial<Record<AutoMovieArchetypeSeat.Dimension, IAutoMovieArchetypeBand>>
+  Partial<Record<AutoMovieArchetypeSeat.Dimension, IAutoMovieModelBand>>
 > = {
   seatHeight: AutoMovieArchetypeBand.metres(
     0.43,
@@ -45,7 +46,7 @@ const BENCH: Readonly<
 /**
  * A backed bench's back support.
  */
-const BENCH_BACK: IAutoMovieArchetypeBand = AutoMovieArchetypeBand.metres(
+const BENCH_BACK: IAutoMovieModelBand = AutoMovieArchetypeBand.metres(
   0.455,
   0.455,
   "2010 ADA Standards 903.4, bench back support to 18 in (455 mm) above the seat (https://www.access-board.gov/ada/)",
@@ -59,7 +60,7 @@ export const SEAT_BANDS: Readonly<
   Record<
     AutoMovieArchetypeSeat.Kind,
     Readonly<
-      Partial<Record<AutoMovieArchetypeSeat.Dimension, IAutoMovieArchetypeBand>>
+      Partial<Record<AutoMovieArchetypeSeat.Dimension, IAutoMovieModelBand>>
     >
   >
 > = {

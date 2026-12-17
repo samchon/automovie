@@ -1,16 +1,27 @@
-import { AutoMovieCoreVector3 } from "@automovie/core";
-import type { IAutoMovieArchetypeError } from "@automovie/interface";
+import { AutoMovieCoreModelCompiler } from "@automovie/core";
+import type {
+  IAutoMovieModelDeclaration,
+  IAutoMovieModelDimensions,
+  IAutoMovieModelElement,
+} from "@automovie/interface";
 
 import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
-import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import type { AutoMovieArchetypeHighChair } from "../../furniture/AutoMovieArchetypeHighChair";
-import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchetypeConstruction";
 import { HIGH_CHAIR_BANDS } from "./HIGH_CHAIR_BANDS";
 import { HIGH_CHAIR_UNITS } from "./HIGH_CHAIR_UNITS";
 
-/** Build a high chair with a seat shell, back and four splayed legs. */
+/** A leg's diameter and the seat shell's thickness, estimates, metres. */
+const LEG: number = 0.025;
+const SHELL: number = 0.02;
+
+const LEGS = [
+  ["leg-1", 1, "max", 1, "max"],
+  ["leg-2", -1, "min", 1, "max"],
+  ["leg-3", 1, "max", -1, "min"],
+  ["leg-4", -1, "min", -1, "min"],
+] as const;
+
+/** A high chair whose legs splay from the seat's corners to its footprint. */
 export function createHighChairArchetype(
   params: AutoMovieArchetypeHighChair.IParams = {},
   seed?: number,
@@ -18,110 +29,98 @@ export function createHighChairArchetype(
   AutoMovieArchetypeHighChair.Affordance,
   AutoMovieArchetypeHighChair.Dimension
 > {
-  const errors: IAutoMovieArchetypeError[] = [];
-  const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeHighChair.Dimension> =
-    new AutoMovieArchetypeDrawSession<AutoMovieArchetypeHighChair.Dimension>(
-      "highChair",
-      HIGH_CHAIR_UNITS,
-      seed,
-      params,
-      errors,
-    );
-  const d: Record<AutoMovieArchetypeHighChair.Dimension, number> =
-    draw.dimensions(HIGH_CHAIR_BANDS);
-  if (errors.length > 0) return refusedArchetypeConstruction(errors);
-  const builder: AutoMovieArchetypeBuilder<
-    AutoMovieArchetypeHighChair.Affordance,
-    AutoMovieArchetypeHighChair.Dimension
-  > = new AutoMovieArchetypeBuilder({
-    material: "composite",
-    acoustic: "plastic",
-    id: params.id,
+  const dimensions = AutoMovieCoreModelCompiler.draw({
+    family: "highChair",
+    units: HIGH_CHAIR_UNITS,
+    seed,
+    fixed: params,
+    bands: HIGH_CHAIR_BANDS,
+  });
+  if (!dimensions.success) return dimensions;
+  return AutoMovieArchetype.compile(
+    declareHighChair(dimensions.value, params.id),
+  );
+}
+
+function declareHighChair(
+  dimensions: IAutoMovieModelDimensions<
+    AutoMovieArchetypeHighChair.Dimension,
+    object
+  >,
+  id: string | undefined,
+): IAutoMovieModelDeclaration<
+  AutoMovieArchetypeHighChair.Affordance,
+  AutoMovieArchetypeHighChair.Dimension
+> {
+  const { width, depth, height, seatHeight, seatWidth, seatDepth, mass } =
+    dimensions.values as Readonly<
+      Record<AutoMovieArchetypeHighChair.Dimension, number>
+    >;
+  return {
+    id,
     name: "high chair",
-    draw,
-  });
-  const seat: number = d.seatHeight;
-  const half: ICreateHalf = {
-    x: d.seatWidth / 2,
-    z: d.seatDepth / 2,
-  };
-  const foot: ICreateFoot = {
-    x: d.width / 2 - ESTIMATES.leg / 2,
-    z: d.depth / 2 - ESTIMATES.leg / 2,
-  };
-  for (const [id, sx, sz] of [
-    ["leg-1", 1, 1],
-    ["leg-2", -1, 1],
-    ["leg-3", 1, -1],
-    ["leg-4", -1, -1],
-  ] as const)
-    builder.rod(
-      id,
-      ESTIMATES.leg / 2,
-      AutoMovieCoreVector3.create(
-        sx * foot.x,
-        ESTIMATES.leg / 2,
-        sz * foot.z,
+    dimensions,
+    parts: [
+      ...LEGS.map(
+        ([leg, sx, x, sz, z]): IAutoMovieModelElement => ({
+          id: leg,
+          shape: {
+            type: "strut",
+            radius: LEG / 2,
+            from: {
+              part: null,
+              offset: {
+                x: (sx * (width - LEG)) / 2,
+                y: LEG / 2,
+                z: (sz * (depth - LEG)) / 2,
+              },
+            },
+            to: { part: "seat", align: { x, y: "min", z } },
+            round: true,
+          },
+          color: "#d9c7a7",
+        }),
       ),
-      AutoMovieCoreVector3.create(
-        sx * half.x,
-        seat - ESTIMATES.shell,
-        sz * half.z,
-      ),
-      { color: "#d9c7a7", round: true },
-    );
-  builder.box(
-    "seat",
-    AutoMovieCoreVector3.create(d.seatWidth, ESTIMATES.shell, d.seatDepth),
-    AutoMovieCoreVector3.create(0, seat - ESTIMATES.shell / 2, 0),
-    { color: "#f2f2f2" },
-  );
-  builder.box(
-    "back",
-    AutoMovieCoreVector3.create(d.seatWidth, d.height - seat, ESTIMATES.shell),
-    AutoMovieCoreVector3.create(
-      0,
-      (d.height + seat) / 2,
-      -half.z - ESTIMATES.shell / 2,
-    ),
-    { color: "#f2f2f2" },
-  );
-  builder.affordance({
-    id: "seat",
-    kind: "seat",
-    frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieCoreVector3.create(0, seat, half.z),
-      AutoMovieCoreVector3.create(0, 1, 0),
-      AutoMovieCoreVector3.create(1, 0, 0),
-    ),
-    extent: null,
-    width: d.seatWidth,
-    depth: d.seatDepth,
-  });
-  return { success: true, value: builder.build(d.mass) };
-}
-
-interface ICreateHalf {
-  x: number;
-  z: number;
-}
-
-interface ICreateFoot {
-  x: number;
-  z: number;
-}
-
-/**
- * The construction sizes no source read gives, metres, each an estimate no act
- * reads and no band declares: `leg`, a leg's diameter; `shell`, the seat
- * shell's thickness.
- */
-const ESTIMATES: Readonly<IEstimates> = {
-  leg: 0.025,
-  shell: 0.02,
-};
-
-interface IEstimates {
-  leg: number;
-  shell: number;
+      {
+        id: "seat",
+        shape: {
+          type: "box",
+          width: seatWidth,
+          height: SHELL,
+          depth: seatDepth,
+        },
+        color: "#f2f2f2",
+      },
+      {
+        id: "back",
+        shape: {
+          type: "box",
+          width: seatWidth,
+          height: height - seatHeight,
+          depth: SHELL,
+        },
+        color: "#f2f2f2",
+      },
+    ],
+    connections: [
+      {
+        parent: { part: null, offset: { y: seatHeight } },
+        child: { part: "seat", align: { y: "max" } },
+      },
+      {
+        parent: { part: "seat", align: { y: "max", z: "min" } },
+        child: { part: "back", align: { y: "min", z: "max" } },
+      },
+    ],
+    sites: [
+      {
+        id: "seat",
+        kind: "seat",
+        at: { part: "seat", align: { y: "max", z: "max" } },
+        width: seatWidth,
+        depth: seatDepth,
+      },
+    ],
+    physics: { mass, material: "composite", acoustic: "plastic" },
+  };
 }

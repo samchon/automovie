@@ -1,7 +1,9 @@
+import type {
+  AutoMovieModelUnit,
+  IAutoMovieModelBand,
+} from "@automovie/interface";
+
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import type { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
-import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-import { CREATE_SEAT_KINDS } from "../internal/seat-geometry/CREATE_SEAT_KINDS";
 import { CREATE_SEAT_UNITS } from "../internal/seat-geometry/CREATE_SEAT_UNITS";
 import { SEAT_BANDS } from "../internal/seat-geometry/SEAT_BANDS";
 import { createSeat } from "../internal/seat-geometry/createSeat";
@@ -64,7 +66,16 @@ export namespace AutoMovieArchetypeSeat {
     | "sofa";
 
   /** Lists the kinds accepted by the factory at runtime. */
-  export const KINDS: readonly Kind[] = CREATE_SEAT_KINDS;
+  export const KINDS: readonly Kind[] = [
+    "dining",
+    "office",
+    "armchair",
+    "stool",
+    "barStool",
+    "bench",
+    "backlessBench",
+    "sofa",
+  ];
 
   /**
    * The affordance ids:
@@ -117,9 +128,8 @@ export namespace AutoMovieArchetypeSeat {
     | "mass";
 
   /** Each dimension's unit, which its band and any model's figure for it share. */
-  export const UNITS: Readonly<
-    Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
-  > = CREATE_SEAT_UNITS;
+  export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
+    CREATE_SEAT_UNITS;
 
   /** Selects a seat and any fixed dimensions for that kind. */
   export type IParams = ISingleParams | ISharedSeatParams;
@@ -141,7 +151,7 @@ export namespace AutoMovieArchetypeSeat {
 
   /** The applicable dimension bands and sources for each kind. */
   export const BANDS: Readonly<
-    Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieArchetypeBand>>>>
+    Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieModelBand>>>>
   > = SEAT_BANDS;
 
   /**

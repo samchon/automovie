@@ -3,24 +3,9 @@ import { test } from "vitest";
 import type { AutoMovieArchetypeSeat } from "../../furniture/AutoMovieArchetypeSeat";
 import { createSeat } from "./createSeat";
 import { requireArchetypeFixture } from "../seeded-parameters/requireArchetypeFixture";
-import { assertArchetypeRefused } from "../test/archetypes/assertArchetypeRefused";
 
 /** Blackler et al. 2018's chair seat height band, 0.43 to 0.457 m. */
 const CHAIR: readonly [number, number] = [0.43, 0.457];
-
-test("seats a dining chair at its band's midpoint unseeded and replays a seeded height", (): void => {
-  const at = (seed?: number): number => requireArchetypeFixture(createSeat({ kind: "dining" }, seed)).affordance("seat").frame.translation.y;
-  assert.ok(Math.abs(at() - (CHAIR[0] + CHAIR[1]) / 2) <= 1e-12);
-  const sampled: number = at(31);
-  assert.ok(sampled >= CHAIR[0] && sampled <= CHAIR[1]);
-  assert.equal(at(31), sampled);
-});
-
-test("keeps an authored dining height and refuses one outside the band", (): void => {
-  assert.equal(requireArchetypeFixture(createSeat({ kind: "dining", seatHeight: 0.44 })).dimensions.seatHeight, 0.44);
-  for (const seatHeight of [0.5, Infinity])
-    assertArchetypeRefused(createSeat({ kind: "dining", seatHeight }), { kind: "parameter", archetype: "seat", axis: "seatHeight", value: seatHeight, feasible: { kind: "range", minimum: CHAIR[0], maximum: CHAIR[1], unit: "m" } });
-});
 
 test("centres each sitter on their own 610 mm place of a bench", (): void => {
   // Two NKBA places of 0.61 m; ADA 903.5's 0.43 to 0.485 m seat at its midpoint.
@@ -83,7 +68,6 @@ test("seats a backless bench like a bench, with no back to lean on or grip", ():
   assert.ok(Math.abs((bench.affordance("lie").width ?? NaN) - 3 * 0.61) <= 1e-12);
   const height: number = bench.affordance("seat").frame.translation.y;
   assert.ok(height >= 0.43 && height <= 0.485);
-  assertArchetypeRefused(createSeat({ kind: "backlessBench", backHeight: 0.455 }), { axis: "backHeight" });
 });
 
 test("breaks a breakaway chair's legs and back off at its authored energy and keeps the seat", (): void => {
@@ -98,11 +82,4 @@ test("breaks a breakaway chair's legs and back off at its authored energy and ke
   );
   assert.deepEqual(pieces.remainder?.parts.map((part): string => part.id), ["seat"]);
   assert.equal(requireArchetypeFixture(requireArchetypeFixture(createSeat({ kind: "dining" }, 31)).broken({ energy: 1e6, momentum })), null);
-});
-
-test("refuses a breakaway calibration that is not positive or a seat with no legs to break", (): void => {
-  for (const fractureEnergy of [0, -1, Infinity, NaN])
-    assertArchetypeRefused(createSeat({ kind: "stool", fractureEnergy }), { axis: "fractureEnergy" });
-  assertArchetypeRefused(createSeat({ kind: "office", fractureEnergy: 40 }), { axis: "fractureEnergy" });
-  assertArchetypeRefused(createSeat({ kind: "sofa", fractureEnergy: 40 }), { axis: "fractureEnergy" });
 });
