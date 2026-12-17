@@ -33,7 +33,7 @@ export function aerialCanopyDescent(
         },
       ],
     },
-    operands: [{ type: "enteredBase", base: "airborne" }, fall],
+    operands: [fall],
   });
 }
 
@@ -42,7 +42,7 @@ const prepare: ReturnType<typeof prepareBuiltinMotion<"fall" | "deploy" | "full"
     AutoMovieMotionCompiler.human<"fall" | "deploy" | "full">({
       type: "human",
       timing: { type: "input" },
-      base: { type: "input", operation: "enteredBase", index: 0 },
-      parts: [{ type: "input", operation: "flightFall", index: 1, over: [0] }],
+      base: { type: "entered", props: { require: { base: "airborne" } } },
+      parts: [{ type: "input", operation: "flightFall", index: 0, over: [0] }],
       policy: { decisive: "touchdown" },
     }));

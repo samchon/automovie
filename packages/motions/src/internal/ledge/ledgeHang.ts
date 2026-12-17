@@ -1,53 +1,50 @@
-import type {
-  IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanPhases,
-} from "@automovie/interface";
+import type { IAutoMovieMotionHumanActionContext } from "@automovie/interface";
 
+import { AutoMovieMotionCompiler } from "../../primitives/compiler/AutoMovieMotionCompiler";
 import type { AutoMovieMotionHumanLedge } from "../../templates/locomotion/climbing/AutoMovieMotionHumanLedge";
+import { prepareBuiltinMotion } from "../motion-compiler/prepareBuiltinMotion";
 import { GRIP } from "./GRIP";
 import { LEDGE_HANG_CUTS } from "./LEDGE_HANG_CUTS";
-import { prepareLedgeHang } from "./prepareLedgeHang";
-import { prepareLedgePhases } from "./prepareLedgePhases";
 
-/**
- * Hold an existing two-handed ledge hang.
- */
+/** Bears the hanging body on both grips. */
 export function ledgeHang(
   context: IAutoMovieMotionHumanActionContext<AutoMovieMotionHumanLedge.IHang>,
-): ReturnType<typeof prepareLedgeHang> {
-  const { grips, hold }: AutoMovieMotionHumanLedge.IHang = context.params;
-  const clock: ReturnType<typeof prepareLedgePhases<"hanging">> = prepareLedgePhases(
-    context,
-    {
-      phases: [{ name: "hanging", length: hold, fixed: true }],
-    },
-  );
-  if (!clock.success) return clock;
-  const phases: IAutoMovieMotionHumanPhases<"start" | "hanging" | "end"> = clock.value;
-  const prepared: ReturnType<typeof prepareLedgeHang> = prepareLedgeHang(
-    context,
-    {
-      clocks: [phases],
-      operands: [
-        {
-          type: "support",
-          props: {
-            contacts: [
-              { effector: GRIP.left, target: grips.left, kind: "grip" },
-              { effector: GRIP.right, target: grips.right, kind: "grip" },
-            ],
-            balance: "free",
-            ends: "hanging",
-          },
+): ReturnType<typeof prepare> {
+  const { grips }: AutoMovieMotionHumanLedge.IHang = context.params;
+  return prepare(context, {
+    operands: [
+      {
+        type: "support",
+        props: {
+          contacts: [
+            { effector: GRIP.left, target: grips.left, kind: "grip" },
+            { effector: GRIP.right, target: grips.right, kind: "grip" },
+          ],
+          balance: "free",
+          ends: "hanging",
         },
-      ],
-      interrupts: LEDGE_HANG_CUTS,
-    },
-  );
-  return clock.warnings === undefined
-    ? prepared
-    : {
-        ...prepared,
-        warnings: [...clock.warnings, ...(prepared.warnings ?? [])],
-      };
+      },
+    ],
+  });
 }
+
+const prepare: ReturnType<typeof prepareBuiltinMotion<"hanging">> =
+  prepareBuiltinMotion(() =>
+    AutoMovieMotionCompiler.human<"hanging">({
+      type: "human",
+      timing: {
+        type: "sequence",
+        props: {
+          phases: [
+            { name: "hanging", length: { type: "parameter", name: "hold" }, fixed: true },
+          ],
+        },
+      },
+      base: { type: "input", operation: "support", index: 0 },
+      parts: [],
+      policy: {
+        family: "ledgeHang",
+        decisive: "hanging",
+        interrupts: LEDGE_HANG_CUTS,
+      },
+    }));

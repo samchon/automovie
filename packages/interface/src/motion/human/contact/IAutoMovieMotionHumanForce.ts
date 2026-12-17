@@ -113,6 +113,13 @@ export namespace IAutoMovieMotionHumanForce {
     /** The outcome; decided by the forces when absent. */
     readonly outcome?: Outcome;
 
+    /**
+     * An impulse on the body at `start`, newton-seconds in the world. The body
+     * steps when its base cannot absorb it. Only the film's own forces act when
+     * absent.
+     */
+    readonly impulse?: IAutoMovieVector3;
+
     /** The fulcrum a drawn body turns over; it falls freely when absent. */
     readonly over?: IFulcrum;
   }
