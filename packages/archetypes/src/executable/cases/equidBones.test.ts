@@ -1,13 +1,13 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
-import { AutoMovieArchetypeHorse } from "../../animals/equine/AutoMovieArchetypeHorse";
 import { AutoMovieArchetypeDonkey } from "../../animals/domestic/AutoMovieArchetypeDonkey";
+import { AutoMovieArchetypeHorse } from "../../animals/equine/AutoMovieArchetypeHorse";
 import { AutoMovieArchetypePony } from "../../animals/equine/AutoMovieArchetypePony";
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import { EQUINE_INDICES } from "../../internal/equine-body-placement/EQUINE_INDICES";
 import { requireArchetypeFixture } from "../../internal/seeded-parameters/requireArchetypeFixture";
 
+/** The four lengths no source read measures in a pony or a donkey. */
 const PROVISIONAL: readonly string[] = [
   "foreDigit",
   "hindCannon",
@@ -15,36 +15,81 @@ const PROVISIONAL: readonly string[] = [
   "trunkSpan",
 ];
 
-/** A bone's length: the height of the capsule that draws it, metres. */
-function bone(model: AutoMovieArchetype, id: string): number {
+/**
+ * The withers-height indices of V. Eisenmann's sheet (Anglais_Withers_heigth_indices.xls,
+ * https://vera-eisenmann.com/withers-height-estimations?lang=en), after Willoughby 1974:
+ * the withers height is the index times the bone's length. "Small Ponys" and
+ * "Donkeys" columns; humerus, radius, MC III, femur, tibia.
+ */
+const SMALL_PONY = { humerus: 4.72, radius: 4.12, metacarpal: 6.24, femur: 3.46, tibia: 3.88 };
+const DONKEY = { humerus: 4.81, radius: 3.94, metacarpal: 5.78, femur: 3.5, tibia: 3.71 };
+
+interface IEquid {
+  create(
+    params: Record<string, unknown>,
+    seed: number,
+  ): AutoMovieArchetype.IAdmission<AutoMovieArchetype>;
+}
+
+interface IBar {
+  height: number;
+  top: { x: number; y: number; z: number };
+}
+
+/** A bar part drawn as a capsule: its height and its higher end. */
+function bar(model: AutoMovieArchetype, id: string): IBar {
   const part = model.parts.find((entry) => entry.id === id);
   const geometry = part?.geometry as
     | { type: "primitive"; shape: { type: string; height?: number } }
     | undefined;
   assert.ok(
-    geometry?.type === "primitive" && geometry.shape.height !== undefined,
+    part !== undefined &&
+      geometry?.type === "primitive" &&
+      geometry.shape.height !== undefined,
     `${id} is not a bar`,
   );
-  return geometry.shape.height;
+  const { translation: t, rotation: q } = part.transform;
+  const half: number = geometry.shape.height / 2;
+  const axis = {
+    x: 2 * (q.x * q.y - q.z * q.w) * half,
+    y: (1 - 2 * (q.x * q.x + q.z * q.z)) * half,
+    z: 2 * (q.y * q.z + q.x * q.w) * half,
+  };
+  const sign: number = axis.y >= 0 ? 1 : -1;
+  return {
+    height: geometry.shape.height,
+    top: {
+      x: t.x + sign * axis.x,
+      y: t.y + sign * axis.y,
+      z: t.z + sign * axis.z,
+    },
+  };
+}
+
+function dimensionsOf(
+  model: AutoMovieArchetype,
+): Readonly<Partial<Record<string, number>>> {
+  return model.dimensions;
 }
 
 /**
- * A pony's and a donkey's five bones that Eisenmann's withers-height indices
- * measure are the withers height over the index; the four no source read
- * measures are provisional, and say so. A horse states no such band.
+ * A pony's and a donkey's five bones that Eisenmann's indices measure stand at
+ * the withers height over the index, whatever the height; the four no source
+ * read measures are provisional, say so, take no author's value, and show in
+ * the body as their dimensions state. A horse states no such band.
  */
 describe.each([
-  ["a pony", AutoMovieArchetypePony, EQUINE_INDICES.smallPony],
-  ["a donkey", AutoMovieArchetypeDonkey, EQUINE_INDICES.donkey],
-] as const)("%s", (_name, family, index) => {
-  const model: AutoMovieArchetype = requireArchetypeFixture(
-    family.create({}, 1) as AutoMovieArchetype.IAdmission<AutoMovieArchetype>,
-  );
-  const bands = model.provenance.bands as Readonly<
-    Record<string, { provisional?: boolean; source: string } | undefined>
-  >;
+  ["a pony", AutoMovieArchetypePony, SMALL_PONY],
+  ["a donkey", AutoMovieArchetypeDonkey, DONKEY],
+] as const)("%s", (_name, family: IEquid, index) => {
+  const build = (params: Record<string, unknown>): AutoMovieArchetype =>
+    requireArchetypeFixture(family.create(params, 1));
+  const model: AutoMovieArchetype = build({});
 
   test("marks exactly the four unmeasured bones provisional, not measured", () => {
+    const bands = model.provenance.bands as Readonly<
+      Record<string, { provisional?: boolean; source: string } | undefined>
+    >;
     for (const name of PROVISIONAL) {
       const band = bands[name];
       assert.ok(band !== undefined, `${name} has no band`);
@@ -54,40 +99,34 @@ describe.each([
         `${name}: ${band.source}`,
       );
     }
-    const others: string[] = Object.entries(bands)
-      .filter(
-        ([name, band]) =>
-          band?.provisional === true && !PROVISIONAL.includes(name),
-      )
-      .map(([name]) => name);
-    assert.deepEqual(
-      others.filter((name) =>
-        /^(humerus|radius|metacarpal|femur|tibia)$/.test(name),
-      ),
-      [],
-    );
+    for (const name of Object.keys(index))
+      assert.notEqual(bands[name]?.provisional, true, `${name} is provisional`);
   });
 
-  test("lays each unmeasured bone at its provisional value, over the withers height", () => {
-    const withers: number = model.dimensions.withersHeight!;
-    const lengths: [string, string][] = [
-      ["foreDigit", "leftForePastern"],
-      ["hindCannon", "leftHindCannon"],
-      ["hindDigit", "leftHindPastern"],
+  test("lays each unmeasured bone over the withers height as its dimension states", () => {
+    const withers: number = dimensionsOf(model).withersHeight!;
+    const lengths: [string, number][] = [
+      ["foreDigit", bar(model, "leftForePastern").height],
+      ["hindCannon", bar(model, "leftHindCannon").height],
+      ["hindDigit", bar(model, "leftHindPastern").height],
+      [
+        "trunkSpan",
+        bar(model, "leftForeHumerus").top.z - bar(model, "leftHindFemur").top.z,
+      ],
     ];
-    for (const [dimension, id] of lengths) {
-      const value: number = model.dimensions[dimension as "withersHeight"]!;
-      assert.ok(value > 0, `${dimension} is ${value}`);
+    for (const [name, length] of lengths) {
+      const value: number | undefined = dimensionsOf(model)[name];
+      assert.ok(value !== undefined && value > 0, `${name} is ${value}`);
       assert.ok(
-        Math.abs(bone(model, id) - withers * value) < 1e-6,
-        `${id} is ${bone(model, id)} m, not ${withers * value} m`,
+        Math.abs(length - withers * value) < 1e-6,
+        `${name}: the body shows ${length} m, the dimension states ${withers * value} m`,
       );
     }
   });
 
   test("refuses an author's value for an unmeasured bone, naming it", () => {
     for (const name of PROVISIONAL) {
-      const refused = family.create({ [name]: 0.2 } as never, 1);
+      const refused = family.create({ [name]: 0.2 }, 1);
       assert.equal(refused.success, false, `${name} is accepted`);
       assert.ok(
         !refused.success &&
@@ -99,29 +138,34 @@ describe.each([
     }
   });
 
-  test("draws the five measured bones as the withers height over their index", () => {
-    const withers: number = model.dimensions.withersHeight!;
-    const bones: [string, number, number][] = [
-      ["humerus", bone(model, "leftForeHumerus"), index.humerus],
-      ["radius", bone(model, "leftForeRadius"), index.radius],
-      ["third metacarpal", bone(model, "leftForeCannon"), index.metacarpal],
-      ["femur", bone(model, "leftHindFemur"), index.femur],
-      ["tibia", bone(model, "leftHindTibia"), index.tibia],
-    ];
-    for (const [name, length, ratio] of bones)
-      assert.ok(
-        Math.abs(length - withers / ratio) < 1e-6,
-        `${name} is ${length} m, not ${withers / ratio} m`,
+  test("draws the five measured bones as the withers height over their index, for each height drawn",() => {
+    for (const seed of [1, 2, 3, 4, 5]) {
+      const sized: AutoMovieArchetype = requireArchetypeFixture(
+        family.create({}, seed),
       );
+      const withers: number = dimensionsOf(sized).withersHeight!;
+      const bones: [string, number, number][] = [
+        ["humerus", bar(sized, "leftForeHumerus").height, index.humerus],
+        ["radius", bar(sized, "leftForeRadius").height, index.radius],
+        ["third metacarpal", bar(sized, "leftForeCannon").height, index.metacarpal],
+        ["femur", bar(sized, "leftHindFemur").height, index.femur],
+        ["tibia", bar(sized, "leftHindTibia").height, index.tibia],
+      ];
+      for (const [name, length, ratio] of bones)
+        assert.ok(
+          Math.abs(length - withers / ratio) < 1e-6,
+          `${name} at seed ${seed}, ${withers} m, is ${length} m, not ${withers / ratio} m`,
+        );
+    }
   });
 });
 
 describe("a horse", () => {
   test("states no provisional bone band", () => {
     const horse: AutoMovieArchetype = requireArchetypeFixture(
-      AutoMovieArchetypeHorse.create({}, 1),
+      (AutoMovieArchetypeHorse as IEquid).create({}, 1),
     );
-    const bands = horse.provenance.bands as Readonly<Record<string, unknown>>;
+    const bands: Readonly<Record<string, unknown>> = horse.provenance.bands;
     for (const name of PROVISIONAL)
       assert.equal(bands[name], undefined, `${name} has a band`);
   });
