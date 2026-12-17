@@ -187,8 +187,8 @@ export interface IAutoMovieMotionHumanActionContext<P = object> {
    * every role of the act reads back the same agreed seconds, each phase as
    * long as its slowest role needs. The partners' earlier actions, those that
    * reach this action's start, are placed first, so each role's set-out second
-   * is known; a partner whose own part starts no earlier than this action, or
-   * waits on it, is agreed without its needs and checked when it plans.
+   * is known. Measure pending roles from their entries before fixing any
+   * phase ending. A role checks the agreement again when it plans.
    * Absent outside a performance, where a law times its phases alone.
    *
    * @example
@@ -208,6 +208,8 @@ export interface IAutoMovieMotionHumanActionContext<P = object> {
    * @param partner The other performer and their role, or every other one.
    * @param needs This role's least length of each phase, seconds, in the act's
    *   one phase order.
+   * @param measure Match and measure a partner's pending action before
+   *   agreement. Omit only when waiting roles add no timing constraints.
    * @returns The agreed timing, or a `parameter` finding on `needs` for
    *   a negative need or phases two roles list in different orders; a
    *   `participant` refusal on `roles` when this role needs longer for a phase
@@ -220,6 +222,7 @@ export interface IAutoMovieMotionHumanActionContext<P = object> {
       | IAutoMovieMotionHumanActionContext.IPartner
       | readonly IAutoMovieMotionHumanActionContext.IPartner[],
     needs: readonly IAutoMovieMotionJointTiming.INeed[],
+    measure?: IAutoMovieMotionHumanActionContext.IJointMeasure,
   ): IAutoMovieResult<IAutoMovieMotionJointTiming, IAutoMovieMotionError, null>;
 
   /**
@@ -452,6 +455,21 @@ export namespace IAutoMovieMotionHumanActionContext {
 
     /** Their subject id. */
     subject: string;
+  }
+
+  /** A mutual act's timing law for a role yet to plan. */
+  export interface IJointMeasure {
+    /** The action expected next. A different action cannot supply this entry. */
+    action(partner: IPartner): AutoMovieMotionHumanActionKey;
+
+    /**
+     * Read the role's entry and resolved parameters. Check its cast before
+     * using it. Do not place the action or request its timing again.
+     */
+    needs(
+      partner: IPartner,
+      context: IAutoMovieMotionHumanActionContext,
+    ): IAutoMovieResult<readonly IAutoMovieMotionJointTiming.INeed[], IAutoMovieMotionError, null>;
   }
 
   /**

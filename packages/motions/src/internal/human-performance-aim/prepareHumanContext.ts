@@ -1,5 +1,7 @@
 import type {
   AutoMovieHumanoidBone,
+  IAutoMovieIntent,
+  IAutoMovieMotionHumanPlaying,
   AutoMovieMotionHumanActionKey,
   AutoMovieMotionHumanScheduledInstant,
   IAutoMovieMotionHumanActionContext,
@@ -17,6 +19,7 @@ import { countPlacedHumanActionOccurrences } from "../action-placement";
 import { HUMAN_PROP_ADMISSION } from "../action-placement/HUMAN_PROP_ADMISSION";
 import type { IHumanAdmissionReader } from "../action-placement/IHumanAdmissionReader";
 import { prepareHumanAheadDemands } from "../action-placement/prepareHumanAheadDemands";
+import { prepareCarrier } from "../action-placement/prepareCarrier";
 import { readHumanAheadCut } from "../action-placement/readHumanAheadCut";
 import { reader as humanPerformanceJointReader } from "../authored-motion-timing/human-performance-joint/reader";
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
@@ -26,6 +29,10 @@ import { HumanPerformancePlacePerformer } from "../human-performance-reading/Hum
 import { HumanPerformancePlaceProp } from "../human-performance-reading/HumanPerformancePlaceProp";
 import { reader as humanPerformanceMeetingReader } from "../human-performance-reading/human-performance-meeting/reader";
 import { skill as humanPerformanceStyleSkill } from "../human-performance-reading/human-performance-style/skill";
+import { params as humanPerformanceStyleParams } from "../human-performance-reading/human-performance-style/params";
+import { readHumanPerformancePerson } from "../human-performance-reading/readHumanPerformancePerson";
+import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
+import { readHumanPlaying } from "../instrument-performance/readHumanPlaying";
 import { HUMAN_PERFORMANCE_PROP_MATERIAL } from "../material-contact/site/HUMAN_PERFORMANCE_PROP_MATERIAL";
 import type { IHumanPerformancePropMaterialReader } from "../material-contact/site/IHumanPerformancePropMaterialReader";
 import { composeHumanSegment } from "../part-composition/composeHumanSegment";
@@ -331,7 +338,40 @@ export function prepareHumanContext(
       intent.anchor,
     );
   const rawTiming: ReturnType<typeof humanPerformanceJointReader> =
-    humanPerformanceJointReader(self, intent.subject, origin);
+    humanPerformanceJointReader(self, intent.subject, origin, (partner, start, measure) => {
+      const person: IAutoMovieMotionHumanSegment.IPerson =
+        readHumanPerformancePerson(self, partner.subject);
+      const next: IAutoMovieIntent | undefined = person.intended[person.segments.length];
+      const expected: AutoMovieMotionHumanActionKey = measure.action(partner);
+      if (next === undefined || next.capability !== expected)
+        return refuseHumanMotion({
+          performer: partner.subject,
+          kind: "participant",
+          axis: "roles",
+          value: partner.subject,
+          reason: `${partner.subject} must enter ${expected} as ${partner.role}, but its next action is ${next?.capability ?? "absent"}`,
+          fix: "place earlier actions before the shared act and give each partner its expected part",
+        }, start);
+      const playing: IAutoMovieMotionHumanPlaying = readHumanPlaying(next);
+      const over: boolean = next.parameters?.over === true;
+      const carried = prepareCarrier(self, person, next, props.entries, over)(start);
+      if (!carried.success) return carried;
+      const admitted = carried.value.admit(start);
+      if (!admitted.success) return admitted;
+      const pending: IPrepareHumanContextResult = prepareHumanContext(self, {
+        intent: next,
+        person,
+        playing,
+        params: humanPerformanceStyleParams(next.capability, playing.params, person.performer.style),
+        entry: carried.value.entry(start, undefined),
+        start,
+        entries: props.entries,
+        previous: carried.value.previous,
+        over,
+        meetings: props.meetings,
+      });
+      return measure.needs(partner, pending.context);
+    });
   const rawAction: ReturnType<typeof HumanPerformancePlaceAction> =
     HumanPerformancePlaceAction(self, named);
   const own: IAutoMovieMotionHumanActionContext = {

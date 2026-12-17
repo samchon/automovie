@@ -81,6 +81,12 @@ test(
       nclose(turned.phases[1]!.end - turned.phases[1]!.start, 0.3, 1e-12),
       "a lone phase lasts its one need",
     );
+    const late = requireMotionValue(agreeMotionJointTiming([
+      helped,
+      { ...helper, start: 5, needs: [{ name: "standing", least: 0.4 }] },
+    ]));
+    assert.equal(late.phases[0]!.end, 5, "the first phase waits for every role to set out");
+    assert.ok(nclose(late.phases[1]!.end, 5.55, 1e-12));
 
     function refusedOnNeeds(roles: IAgreeMotionJointTimingRole[]): boolean {
       const result: ReturnType<typeof agreeMotionJointTiming> = agreeMotionJointTiming(roles);
@@ -110,5 +116,13 @@ test(
       ]),
       "a negative need is refused",
     );
+    for (const least of [Infinity, NaN])
+      assert.ok(
+        refusedOnNeeds([
+          helped,
+          { ...helper, needs: [{ name: "clasped", least }] },
+        ]),
+        "an unbounded need cannot become a shared phase ending",
+      );
   },
 );
