@@ -41,11 +41,11 @@ describe("draftEnvironmentPassage", (): void => {
     const up = compile(content("low", "high"));
     const down = compile(content("high", "low"));
     // 1 m over risers of at most 0.18 m takes six steps.
-    const steps = up.stage.set.filter(({ node }) => node.includes("/step-"));
+    const steps = up.stage.set.filter(({ node }) => node.includes("/step"));
     assert.equal(steps.length, 6);
     assert.deepEqual(up.anchors.span, down.anchors.span);
     const top = up.stage.space!.surfaces.find(
-      ({ id }) => id === "yard/span/step-6",
+      ({ id }) => id === "yard/span/step6",
     )!;
     assert.ok(nclose(top.anchor!.y, 1, 1e-9));
     near(up.anchors["span/to"]!.translation, { x: 10, y: 1, z: 3 });

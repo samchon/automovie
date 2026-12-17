@@ -1,5 +1,6 @@
 import type {
   IAutoMovieEnvironmentBuilding,
+  IAutoMovieEnvironmentFinish,
   IAutoMovieEnvironmentLevel,
   IAutoMovieModel,
   IAutoMoviePlanarPoint,
@@ -30,6 +31,7 @@ import { keyEnvironmentResult } from "../keyEnvironmentResult";
 import { layEnvironmentPlate } from "../layEnvironmentPlate";
 import { measureEnvironmentGap } from "../measureEnvironmentGap";
 import { measureEnvironmentMargin } from "../measureEnvironmentMargin";
+import { pieceEnvironmentLeaves } from "../pieceEnvironmentLeaves";
 import { BUILDING_ROOT } from "./BUILDING_ROOT";
 import type { IBuildingOpening } from "./IBuildingOpening";
 import type { IBuildingPiece } from "./IBuildingPiece";
@@ -43,6 +45,7 @@ import { cutBuildingFloor } from "./cutBuildingFloor";
 import { dressBuildingWalls } from "./dressBuildingWalls";
 import { joinBuildingWalls } from "./joinBuildingWalls";
 import { layBuildingRoom } from "./layBuildingRoom";
+import { nameBuildingPart } from "./nameBuildingPart";
 import { nameBuildingWall } from "./nameBuildingWall";
 import { placeBuildingOpenings } from "./placeBuildingOpenings";
 import { planBuildingStair } from "./planBuildingStair";
@@ -75,6 +78,8 @@ export function draftEnvironmentBuilding(
       report,
     );
   admitEnvironmentFinish(finish, "finish", report);
+  if (content.floor !== undefined)
+    admitEnvironmentFinish(content.floor, "floor", report);
   admitNames(content, report);
   const elevations: number[] = stackLevels(content, report);
   if (refused) return null;
@@ -121,11 +126,11 @@ export function draftEnvironmentBuilding(
   if (refused) return null;
 
   for (const stair of stairs) {
-    for (const [end, frame] of [
-      ["foot", stair.foot],
-      ["head", stair.head],
+    for (const [end, { translation }] of [
+      ["from", stair.foot],
+      ["to", stair.head],
     ] as const)
-      anchors.set(`${stair.id}/${end}`, frame);
+      anchors.set(`stairs/${stair.id}/${end}`, of(translation, unturned()));
     buildSteps(stair);
   }
   const ground: IStoreyDraft = drafts[0]!;
@@ -371,42 +376,35 @@ export function draftEnvironmentBuilding(
     const { clear } = fill;
     if (clear !== null)
       for (const [edge, x, y] of [
-        // Left is toward +X for who comes out of the opening along its +Z.
-        ["left", clear.center + clear.width / 2, clear.foot],
-        ["right", clear.center - clear.width / 2, clear.foot],
+        ["left", clear.center - clear.width / 2, clear.foot],
+        ["right", clear.center + clear.width / 2, clear.foot],
         ["head", clear.center, clear.foot + clear.height],
       ] as const)
         put(`clear/${edge}`, compose(frame, of({ x, y, z: 0 }, unturned())));
     for (const [site, local] of fill.sites) put(site, compose(frame, local));
     if (fill.frame === null) return;
-    pieces.push({
-      id: name,
-      kind: `${kind} frame`,
-      parent: BUILDING_ROOT,
-      space,
-      transform: frame,
-      look: fill.frame,
-      prop: false,
-    });
-    for (const { joint, parent, origin, model } of fill.leaves) {
-      const above = fill.leaves.find((leaf) => leaf.joint === parent)?.origin;
-      pieces.push({
-        id: `${name}/${joint}`,
-        kind: `${kind} leaf`,
-        parent: parent === null ? name : `${name}/${parent}`,
-        space,
-        transform: of(
-          {
-            x: origin.x - (above?.x ?? 0),
-            y: origin.y - (above?.y ?? 0),
-            z: origin.z - (above?.z ?? 0),
-          },
-          unturned(),
-        ),
-        look: model,
-        prop: true,
+    const call = (joint: string | null): string =>
+      nameBuildingPart(name, fill.leaves, joint);
+    if (fill.leaves.some(({ joint }): boolean => call(joint) === call(null)))
+      report({
+        kind: "affordance",
+        axis: `levels.${level}.openings.${id}.fill.joints`,
+        value: "frame",
+        reason: "the building records what does not move as \"frame\"",
+        fix: "rename the joint",
       });
-    }
+    pieces.push(
+      {
+        id: call(null),
+        kind: `${kind} frame`,
+        parent: BUILDING_ROOT,
+        space,
+        transform: frame,
+        look: fill.frame,
+        prop: false,
+      },
+      ...pieceEnvironmentLeaves(call, `${kind} leaf`, space, fill.leaves),
+    );
   }
 
   /** The steps of a flight, each solid down to the lower floor. */
@@ -425,7 +423,7 @@ export function draftEnvironmentBuilding(
         report,
       );
       if (region !== null)
-        place(`${id}/step-${step + 1}`, "stair", `${from.level}/${from.room}`, foot, [
+        place(`stairs/${id}/step${step + 1}`, "stair", `${from.level}/${from.room}`, foot, [
           layEnvironmentPlate("step", region, 0, (step + 1) * flight.riser),
         ]);
     }
@@ -438,13 +436,15 @@ export function draftEnvironmentBuilding(
     transform: IAutoMovieTransform,
     parts: Parameters<typeof buildEnvironmentSolid>[3],
   ): void {
+    const look: IAutoMovieEnvironmentFinish =
+      kind === "floor" ? (content.floor ?? finish) : finish;
     pieces.push({
       id,
       kind,
       parent: BUILDING_ROOT,
       space,
       transform,
-      look: buildEnvironmentSolid(kind, kind, finish, parts),
+      look: buildEnvironmentSolid(kind, kind, look, parts),
       prop: false,
     });
   }
@@ -494,14 +494,16 @@ function admitNames(
       reason: "a building has at least one storey",
       fix: "state a storey",
     });
-  const names: Set<string> = new Set();
-  for (const [list, ids] of [
-    ["levels", levels.map(({ id }): string => id)],
-    ["stairs", (stairs ?? []).map(({ id }): string => id)],
-  ] as const)
+  const flights: readonly string[] = (stairs ?? []).map(({ id }): string => id);
+  for (const [list, ids, taken] of [
+    // The flights publish their names below `stairs`.
+    ["levels", levels.map(({ id }): string => id), flights.length === 0 ? [] : ["stairs"]],
+    ["stairs", flights, []],
+  ] as const) {
+    const names: Set<string> = new Set(taken);
     for (const id of ids) {
       const bad: string | null = names.has(id)
-        ? `the building already has a storey or flight "${id}"`
+        ? `the building already uses the name "${id}" there`
         : describeEnvironmentId(id);
       names.add(id);
       if (bad !== null)
@@ -513,6 +515,7 @@ function admitNames(
           fix: "give each storey and flight a name of its own without a slash",
         });
     }
+  }
 }
 
 /** Height of each storey's floor, two slabs above the ceiling below it. */

@@ -37,8 +37,11 @@ export function admitEnvironmentEntries(
         fix,
       }),
     );
-  const unnamed: string | null = describeEnvironmentId(declaration.id);
-  if (unnamed !== null) refuse("id", declaration.id, unnamed, NAME);
+  // Only the names inside an environment are told apart by their slashes.
+  for (const segment of declaration.id.split("/")) {
+    const unnamed: string | null = describeEnvironmentId(segment);
+    if (unnamed !== null) refuse("id", declaration.id, unnamed, NAME);
+  }
   if (
     declaration.seed !== undefined &&
     !Number.isSafeInteger(declaration.seed)

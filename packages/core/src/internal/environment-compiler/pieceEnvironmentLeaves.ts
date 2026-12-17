@@ -6,14 +6,14 @@ import type { IBuildingPiece } from "./buildings/IBuildingPiece";
 /**
  * The visible pieces of what joints move, each on the one that carries it.
  *
- * @param name Id of the piece that carries the joints, in whose frame the leaves
- *   are measured.
+ * @param name Id of the piece that a joint moves, and for `null` of the one that
+ *   carries the joints, in whose frame the leaves are measured.
  * @param kind What the record calls them.
  * @param space The space they stand in.
  * @param leaves The leaves, each after the one that carries it.
  */
 export function pieceEnvironmentLeaves(
-  name: string,
+  name: (joint: string | null) => string,
   kind: string,
   space: string,
   leaves: readonly IBuildingLeaf[],
@@ -21,9 +21,9 @@ export function pieceEnvironmentLeaves(
   return leaves.map(({ joint, parent, origin, model }): IBuildingPiece => {
     const above = leaves.find((leaf): boolean => leaf.joint === parent)?.origin;
     return {
-      id: `${name}/${joint}`,
+      id: name(joint),
       kind,
-      parent: parent === null ? name : `${name}/${parent}`,
+      parent: name(parent),
       space,
       transform: of(
         {

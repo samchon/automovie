@@ -58,15 +58,55 @@ describe("compileEnvironment", (): void => {
 
   it("publishes one model for equal contents", (): void => {
     const place = compile([
-      { id: "one", content: mass(2) },
-      { id: "two", content: mass(2), place: { offset: { x: 9, y: 0, z: 0 } } },
-      { id: "three", content: mass(3), place: { offset: { x: 18, y: 0, z: 0 } } },
+      { id: "one", content: object({}) },
+      { id: "house", content: mass(3), place: { offset: { x: 18, y: 0, z: 0 } } },
+      { id: "two", content: object({}), place: { offset: { x: 9, y: 0, z: 0 } } },
     ]);
+    // In the order of the entries, whatever each one is.
     assert.deepEqual(
       place.stage.set.map(({ model }): string => model),
-      ["yard/one", "yard/one", "yard/three"],
+      ["yard/one", "yard/house/facade", "yard/one"],
     );
     assert.equal(place.runtime.models.length, 2);
+  });
+
+  it("puts a stated frame in the place of the model's own", (): void => {
+    const place = compile([
+      {
+        id: "cup",
+        content: {
+          ...object(TOP),
+          model: {
+            type: "compiled",
+            model: {
+              ...MODEL,
+              affordances: [
+                {
+                  id: "top",
+                  kind: "surface",
+                  frame: {
+                    translation: { x: 0, y: 9, z: 0 },
+                    rotation: { x: 0, y: 0, z: 0, w: 1 },
+                    scale: { x: 1, y: 1, z: 1 },
+                  },
+                  extent: null,
+                },
+              ],
+            },
+          },
+        },
+      },
+    ]);
+    assert.ok(
+      vclose(place.anchors["cup/top"]!.translation, { x: 0, y: 1, z: 0 }),
+    );
+  });
+
+  it("prefixes every name with an id that is a path", (): void => {
+    const place = compile([{ id: "cup", content: object({}) }], {
+      id: "town/yard",
+    });
+    assert.equal(place.stage.set[0]!.node, "town/yard/cup");
   });
 
   it("gives every prop its own model", (): void => {
@@ -89,6 +129,8 @@ describe("compileEnvironment", (): void => {
 
   it("builds a mass over its whole outline from the origin to its height", (): void => {
     const place = compile([{ id: "block", content: mass(3) }]);
+    assert.equal(place.stage.set[0]!.node, "yard/block/facade");
+    assert.equal(place.builtEnvironments[0]!.id, "yard/block");
     const { geometry, transform } = place.runtime.models[0]!.parts[0]!;
     assert.equal(geometry.type, "mesh");
     if (geometry.type !== "mesh") return;

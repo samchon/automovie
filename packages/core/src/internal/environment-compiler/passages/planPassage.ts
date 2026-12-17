@@ -143,7 +143,7 @@ export function planPassage(
       legs = Array.from({ length: count }, (_, at): IPassageLeg => {
         const height: number = (at + 1) * riser;
         return {
-          name: `step-${at + 1}`,
+          name: `step${at + 1}`,
           from: at * going,
           to: (at + 1) * going,
           fromHeight: height,

@@ -44,7 +44,7 @@ describe("draftEnvironmentBuilding", (): void => {
     near(place.anchors["house/ground/east/clear/left"], {
       x: 4,
       y: 0,
-      z: 3 - 0.5 - 0.9,
+      z: 3 - 0.5,
     });
     near(place.anchors["house/ground/east/clear/head"], {
       x: 4,
@@ -128,14 +128,16 @@ describe("draftEnvironmentBuilding", (): void => {
     const built = place.builtEnvironments[0]!;
     const opening = built.openings[0]!;
     assert.equal(opening.fill, "ground/door");
-    assert.equal(opening.operation!.state, "stated");
+    assert.equal(opening.operation!.panels[0]!.element, "ground/door");
+    assert.equal(opening.operation!.hardware![0]!.element, "ground/door/frame");
+    assert.equal(opening.operation!.state, "open");
     assert.deepEqual(
       opening.operation!.states.map(({ id }) => id),
-      ["closed", "open", "stated"],
+      ["closed", "open"],
     );
-    same(opening.operation!.states[1]!.panels[0]!.value, (110 * Math.PI) / 180);
+    same(opening.operation!.states[1]!.panels[0]!.value, Math.PI / 2);
     const leaf = place.stage.set.find(
-      ({ node }) => node === "yard/house/ground/door/hinge",
+      ({ node }) => node === "yard/house/ground/door",
     )!;
     // The leaf stands open along the model's +Z, which is the world's +X.
     assert.ok(
@@ -148,7 +150,7 @@ describe("draftEnvironmentBuilding", (): void => {
     );
     assert.deepEqual(
       place.runtime.props.map(({ node }) => node),
-      ["yard/house/ground/door/hinge"],
+      ["yard/house/ground/door"],
     );
     assert.deepEqual(
       place.runtime.props[0]!.model.affordances!.map(({ id, rides }) => [id, rides]),
@@ -181,7 +183,22 @@ describe("draftEnvironmentBuilding", (): void => {
         ],
       }),
     );
-    assert.equal(place.builtEnvironments[0]!.connectors.length, 0);
+    const built = place.builtEnvironments[0]!;
+    assert.equal(built.connectors.length, 0);
+    const { state, states } = built.openings[0]!.operation!;
+    assert.equal(state, "closed");
+    // Nothing states how far it opens, so `open` is the end of its travel.
+    same(states[1]!.panels[0]!.value, (110 * Math.PI) / 180);
+  });
+
+  it("paints the floor slabs apart from the rest", (): void => {
+    const place = compile({ ...building({}), floor: { color: "#102030" } });
+    const colors = ["floor", "ceiling"].map(
+      (kind) =>
+        place.runtime.models.find(({ id }) => id === `yard/house/ground/a/${kind}`)!
+          .materials[0]!,
+    );
+    assert.notDeepEqual(colors[0], colors[1]);
   });
 
   it("climbs to the floor above by equal steps through both slabs", (): void => {
@@ -202,8 +219,9 @@ describe("draftEnvironmentBuilding", (): void => {
     // 2.5 m of storey and two slabs of 0.1 m over 0.2 m risers.
     assert.equal(stair.steps!.count, 14);
     same(stair.steps!.count * stair.steps!.rise, 2.7, 1e-9);
-    near(place.anchors["house/stair/foot"], { x: 1, y: 0, z: 0.5 });
-    near(place.anchors["house/stair/head"], {
+    assert.equal(stair.id, "stairs/stair");
+    near(place.anchors["house/stairs/stair/from"], { x: 1, y: 0, z: 0.5 });
+    near(place.anchors["house/stairs/stair/to"], {
       x: 1 + 14 * 0.17,
       y: 2.7,
       z: 0.5,

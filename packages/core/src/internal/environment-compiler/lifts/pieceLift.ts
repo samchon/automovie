@@ -34,7 +34,12 @@ export function pieceLift(
     put("walls", "lift shaft", BUILDING_ROOT, identity(), shaft, false);
   put("car", "lift car", BUILDING_ROOT, raise(stops[0]!.height), car.fixed, true);
   pieces.push(
-    ...pieceEnvironmentLeaves("car", "lift car door", BUILDING_ROOT, car.leaves),
+    ...pieceEnvironmentLeaves(
+      under("car"),
+      "lift car door",
+      BUILDING_ROOT,
+      car.leaves,
+    ),
   );
   for (const { id, height } of stops) {
     const space: string = nameLiftSpace(id);
@@ -51,7 +56,7 @@ export function pieceLift(
     );
     pieces.push(
       ...pieceEnvironmentLeaves(
-        `${id}/doors`,
+        under(`${id}/doors`),
         "lift door leaf",
         space,
         doors.leaves,
@@ -79,6 +84,12 @@ export function pieceLift(
   ): void {
     pieces.push({ id, kind, parent: BUILDING_ROOT, space, transform, look, prop });
   }
+}
+
+/** The names of what joints move below the piece that carries them. */
+function under(name: string): (joint: string | null) => string {
+  return (joint: string | null): string =>
+    joint === null ? name : `${name}/${joint}`;
 }
 
 function raise(height: number): IAutoMovieTransform {

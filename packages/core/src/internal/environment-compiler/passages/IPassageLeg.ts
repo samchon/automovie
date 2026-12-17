@@ -1,6 +1,6 @@
 /** One plane walkable piece of a passage, in the frame of its foot. */
 export interface IPassageLeg {
-  /** Its name, `deck` or `step-<n>`. */
+  /** Its name, `deck` or `step<n>`. */
   readonly name: string;
 
   /** Where it starts along `+Z`, metres. */

@@ -4,7 +4,7 @@ import type { IAutoMovieEnvironmentSteps } from "./IAutoMovieEnvironmentSteps";
 
 /** One straight flight inside a building, between two neighbouring storeys. */
 export interface IAutoMovieEnvironmentStair {
-  /** Id, unique among the building's storeys and stairs. */
+  /** Id, unique among the building's stairs. */
   id: string;
 
   /** The room at its foot. */

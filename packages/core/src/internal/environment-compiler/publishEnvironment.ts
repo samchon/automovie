@@ -37,12 +37,24 @@ export function publishEnvironment(
   publication: IEnvironmentPublication,
 ): IAutoMovieResult<IAutoMovieCompiledEnvironment, IAutoMovieError, null> {
   const { id, anchors, forms } = publication;
-  const placements: IEnvironmentPlacement[] = [];
+  const ground: Set<string> = new Set();
+  const shared: Map<IAutoMovieModel, string> = new Map();
+  const contributions: IAutoMovieSubjectContribution[] = [];
   const mounts: IAutoMovieWallMount[] = [];
   const buildings: IAutoMovieEnvironmentSupportReport.IBuilding[] = [];
   const tracks: Record<string, IAutoMovieCompiledEnvironment.ITrack> = {};
   for (const [entry, form] of forms) {
-    placements.push(...(form.placements ?? []));
+    const placements: readonly IEnvironmentPlacement[] = form.placements ?? [];
+    for (const { node, ground: bears } of placements)
+      if (bears === true) ground.add(node);
+    const staged: ReturnType<typeof stageEnvironmentPlacements> =
+      stageEnvironmentPlacements(placements, shared);
+    contributions.push({
+      ...form,
+      models: [...(form.models ?? []), ...staged.models],
+      set: [...(form.set ?? []), ...staged.set],
+      props: [...(form.props ?? []), ...staged.props],
+    });
     mounts.push(...(form.mounts ?? []));
     if (form.track !== undefined) tracks[entry] = form.track;
     for (const environment of form.builtEnvironments ?? [])
@@ -51,22 +63,11 @@ export function publishEnvironment(
         groundY: anchors.get(entry)!.translation.y,
       });
   }
-  const ground: ReadonlySet<string> = new Set(
-    placements
-      .filter((placement): boolean => placement.ground === true)
-      .map(({ node }): string => node),
-  );
-  const merged: IAutoMovieSubjectContribution = mergeContributions([
-    ...forms.values(),
-  ]);
-  const staged: ReturnType<typeof stageEnvironmentPlacements> =
-    stageEnvironmentPlacements(placements);
-  const models: IAutoMovieModel[] = [...(merged.models ?? []), ...staged.models];
-  const set: IAutoMovieStageSetPiece[] = [...(merged.set ?? []), ...staged.set];
-  const props: IAutoMoviePropSpec[] = [
-    ...(merged.props ?? []),
-    ...staged.props,
-  ];
+  const merged: IAutoMovieSubjectContribution =
+    mergeContributions(contributions);
+  const models: IAutoMovieModel[] = [...(merged.models ?? [])];
+  const set: IAutoMovieStageSetPiece[] = [...(merged.set ?? [])];
+  const props: IAutoMoviePropSpec[] = [...(merged.props ?? [])];
   const builtEnvironments: readonly IAutoMovieBuiltEnvironment[] =
     merged.builtEnvironments ?? [];
   const spaces: readonly IAutoMovieSpace[] = merged.spaces ?? [];

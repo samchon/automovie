@@ -16,7 +16,10 @@ export interface IAutoMovieEnvironmentObject {
   /** The model. */
   model: IAutoMovieEnvironmentModelSource;
 
-  /** Further frames in the model's space, by anchor name. */
+  /**
+   * Further frames in the model's space, by anchor name. One with the id of a
+   * joint or site stands in its place.
+   */
   anchors?: Readonly<Record<string, IAutoMovieRigidTransform>>;
 
   /** Patches in the model's space that carry others; none when absent. */

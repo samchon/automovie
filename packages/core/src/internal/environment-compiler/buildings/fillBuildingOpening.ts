@@ -196,19 +196,19 @@ function divide(
   }
   if (refused) return null;
 
+  const values: Readonly<Record<string, number>> = fill.values ?? {};
+  const opened: boolean = Object.values(values).some(
+    (value): boolean => value !== 0,
+  );
   const states: IAutoMovieOperationState[] = [
     stand(CLOSED, (): number => 0),
     stand(OPEN, (id: string): number => {
+      if (opened) return values[id] ?? 0;
       const { minimum, maximum } = ranges.get(id)!;
       return maximum > 0 ? maximum : minimum;
     }),
   ];
-  if (fill.values !== undefined)
-    states.push(
-      stand(STATED, (id: string): number => fill.values![id] ?? 0),
-    );
-  const state: IAutoMovieOperationState =
-    states[fill.values === undefined ? 0 : 2]!;
+  const state: IAutoMovieOperationState = states[opened ? 1 : 0]!;
   const clear: IBuildingFill.IClear | null =
     aperture === undefined
       ? null
@@ -234,4 +234,3 @@ function divide(
 
 const CLOSED: string = "closed";
 const OPEN: string = "open";
-const STATED: string = "stated";

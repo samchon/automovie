@@ -1,31 +1,27 @@
 import type {
   IAutoMovieBuiltConnector,
-  IAutoMovieBuiltElement,
   IAutoMovieBuiltEnvironment,
-  IAutoMovieConstraintError,
   IAutoMovieMovablePanel,
   IAutoMoviePlanarPoint,
   IAutoMovieRegionRing,
-  IAutoMovieResult,
-  IAutoMovieSubjectContribution,
   IAutoMovieSurface,
   IAutoMovieTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { lowerBuiltEnvironment } from "../../built-lowering/lowerBuiltEnvironment";
 import { preparePoint } from "../../rigid-transforms/rigidTransform/preparePoint";
 import { compose } from "../../rigid-transforms/transform/compose";
 import type { IEnvironmentFinding } from "../IEnvironmentFinding";
 import type { IEnvironmentForm } from "../IEnvironmentForm";
+import { lowerEnvironmentRecord } from "../lowerEnvironmentRecord";
 import { standEnvironmentUpright } from "../standEnvironmentUpright";
 import { BUILDING_ROOT } from "./BUILDING_ROOT";
 import type { IBuildingLeaf } from "./IBuildingLeaf";
 import type { IBuildingOpening } from "./IBuildingOpening";
 import type { IBuildingParts } from "./IBuildingParts";
-import type { IBuildingPiece } from "./IBuildingPiece";
 import type { IBuildingStairPlan } from "./IBuildingStairPlan";
 import type { IBuildingStorey } from "./IBuildingStorey";
+import { nameBuildingPart } from "./nameBuildingPart";
 import { nameBuildingWall } from "./nameBuildingWall";
 import { prismBuildingCells } from "./prismBuildingCells";
 
@@ -53,83 +49,19 @@ export function recordBuilding(
     position: frame.translation,
     rotation: frame.rotation,
   });
-  const environment: IAutoMovieBuiltEnvironment = {
-    id: name,
-    version: 1,
-    units: "meter",
-    buildings: [
-      { id: BUILDING_ROOT, element: BUILDING_ROOT, space: BUILDING_ROOT },
-    ],
-    models: parts.pieces.map(({ id, look }: IBuildingPiece) => ({
-      ...look,
-      id: `${name}/${id}`,
-    })),
-    modelReferences: [],
-    elements: [
-      {
-        id: BUILDING_ROOT,
-        kind: "building",
-        parent: null,
-        transform: frame,
-        model: null,
-        space: BUILDING_ROOT,
-      },
-      ...parts.pieces.map(
-        ({
-          id,
-          kind,
-          parent,
-          space,
-          transform,
-        }: IBuildingPiece): IAutoMovieBuiltElement => ({
-          id,
-          kind,
-          parent,
-          space,
-          transform,
-          model: `${name}/${id}`,
-        }),
-      ),
-    ],
-    spaces: [{ id: BUILDING_ROOT, kind: "building", parent: null, cells: [] }],
+  const environment: Pick<
+    IAutoMovieBuiltEnvironment,
+    "spaces" | "boundaries" | "openings" | "connectors" | "surfaces"
+  > = {
+    spaces: [],
     boundaries: [],
     openings: [],
     connectors: [],
     surfaces: [],
-    walkable: [],
   };
   for (const storey of parts.storeys) recordStorey(storey);
   for (const stair of parts.stairs) recordStair(stair);
-  const lowered: IAutoMovieResult<
-    IAutoMovieSubjectContribution,
-    IAutoMovieConstraintError,
-    null
-  > = lowerBuiltEnvironment(environment);
-  if (!lowered.success) {
-    for (const error of lowered.errors)
-      report({
-        kind: "site",
-        axis: error.path,
-        value: error.value,
-        reason: error.reason,
-        fix: error.fix,
-      });
-    return null;
-  }
-  return {
-    ...lowered.value,
-    props: parts.pieces.flatMap(({ id, prop }: IBuildingPiece, at: number) =>
-      prop
-        ? [
-            {
-              node: `${name}/${id}`,
-              model: environment.models[at]!,
-              articulation: null,
-            },
-          ]
-        : [],
-    ),
-  };
+  return lowerEnvironmentRecord(name, frame, parts.pieces, environment, report);
 
   function recordStorey(storey: IBuildingStorey): void {
     const { id, elevation, height, plan, spans, openings, floors } = storey;
@@ -194,11 +126,16 @@ export function recordBuilding(
   ): void {
     const { kind, fill, center, sill, from, to } = opening;
     const id: string = `${level}/${opening.id}`;
+    const only: IBuildingLeaf | undefined =
+      fill.leaves.length === 1 ? fill.leaves[0] : undefined;
     environment.openings.push({
       id,
       kind,
       boundary,
-      fill: fill.frame === null ? null : id,
+      fill:
+        fill.frame === null
+          ? null
+          : nameBuildingPart(id, fill.leaves, only?.joint ?? null),
       profile: {
         outline: rectangle(
           center - fill.width / 2,
@@ -214,7 +151,7 @@ export function recordBuilding(
               panels: fill.leaves.map(
                 (leaf: IBuildingLeaf): IAutoMovieMovablePanel => ({
                   id: leaf.joint,
-                  element: `${id}/${leaf.joint}`,
+                  element: nameBuildingPart(id, fill.leaves, leaf.joint),
                   width: leaf.width,
                   height: leaf.height,
                   motion: leaf.motion,
@@ -222,7 +159,13 @@ export function recordBuilding(
               ),
               states: [...fill.states],
               state: fill.state,
-              hardware: [{ id: "frame", kind: "frame", element: id }],
+              hardware: [
+                {
+                  id: "frame",
+                  kind: "frame",
+                  element: nameBuildingPart(id, fill.leaves, null),
+                },
+              ],
             },
           }),
     });
@@ -266,7 +209,8 @@ export function recordBuilding(
   }
 
   function recordStair(stair: IBuildingStairPlan): void {
-    const { id, from, to, foot, head, width, flight } = stair;
+    const { from, to, foot, head, width, flight } = stair;
+    const id: string = `stairs/${stair.id}`;
     const space: string = `${from.level}/${from.room}`;
     const elements: string[] = [];
     const local: IAutoMovieTransform = compose(frame, foot);
@@ -275,7 +219,7 @@ export function recordBuilding(
       rotation: local.rotation,
     });
     for (let step: number = 0; step < flight.count; ++step) {
-      const element: string = `${id}/step-${step + 1}`;
+      const element: string = `${id}/step${step + 1}`;
       const top: number = (step + 1) * flight.riser;
       elements.push(element);
       walk(space, {
@@ -312,7 +256,6 @@ export function recordBuilding(
         ...(parts.acoustic === null ? {} : { acoustic: parts.acoustic }),
       },
     });
-    environment.walkable.push(surface.id);
   }
 }
 

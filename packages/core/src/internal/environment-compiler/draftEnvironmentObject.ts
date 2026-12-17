@@ -47,13 +47,12 @@ export function draftEnvironmentObject(
   );
   for (const [name, frame] of Object.entries(content.anchors ?? {})) {
     const local: IAutoMovieTransform = of(frame.position, frame.rotation);
-    const bad: string | null = anchors.has(name)
-      ? `the model already has a joint or site "${name}"`
-      : (name
-          .split("/")
-          .map(describeEnvironmentId)
-          .find((reason: string | null): boolean => reason !== null) ??
-        describeEnvironmentFrame(local));
+    const bad: string | null =
+      name
+        .split("/")
+        .map(describeEnvironmentId)
+        .find((reason: string | null): boolean => reason !== null) ??
+      describeEnvironmentFrame(local);
     if (bad === null) anchors.set(name, local);
     else
       context.report({
@@ -61,7 +60,7 @@ export function draftEnvironmentObject(
         axis: `anchors.${name}`,
         value: frame,
         reason: bad,
-        fix: "state a free name, finite metres and a unit quaternion",
+        fix: "state a name without spaces at its ends, finite metres and a unit quaternion",
       });
   }
   return {

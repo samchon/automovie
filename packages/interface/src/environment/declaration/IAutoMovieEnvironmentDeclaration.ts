@@ -10,7 +10,7 @@ import type { IAutoMovieEnvironmentEntry } from "./IAutoMovieEnvironmentEntry";
  * `house/ground/kitchen` is the anchor `ground/kitchen` of the entry `house`.
  */
 export interface IAutoMovieEnvironmentDeclaration {
-  /** Id that prefixes every published name. */
+  /** Id that prefixes every published name. It alone may be a path with slashes. */
   id: string;
 
   /**

@@ -4,7 +4,7 @@ import type { IAutoMovieEnvironmentWall } from "./IAutoMovieEnvironmentWall";
 
 /** One storey. */
 export interface IAutoMovieEnvironmentLevel {
-  /** Id, unique among the building's storeys and stairs. */
+  /** Id, unique among the building's storeys. */
   id: string;
 
   /**

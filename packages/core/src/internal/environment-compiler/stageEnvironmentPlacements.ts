@@ -12,10 +12,13 @@ import type { IEnvironmentPlacement } from "./IEnvironmentPlacement";
  * Placements of one model object publish it once, under the node of the first. A
  * prop owns its model, because a prop's record and its node are one to one.
  *
- * @param placements Every placement of the environment in entry order.
+ * @param placements The placements of one entry.
+ * @param shared The published id of each model that earlier entries placed. This
+ *   entry's are added.
  */
 export function stageEnvironmentPlacements(
   placements: readonly IEnvironmentPlacement[],
+  shared: Map<IAutoMovieModel, string>,
 ): {
   models: IAutoMovieModel[];
   set: IAutoMovieStageSetPiece[];
@@ -24,7 +27,6 @@ export function stageEnvironmentPlacements(
   const models: IAutoMovieModel[] = [];
   const set: IAutoMovieStageSetPiece[] = [];
   const props: IAutoMoviePropSpec[] = [];
-  const shared: Map<IAutoMovieModel, string> = new Map();
   for (const { node, model, frame, prop } of placements) {
     let id: string | undefined =
       prop === undefined ? shared.get(model) : undefined;

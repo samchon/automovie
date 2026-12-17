@@ -13,11 +13,11 @@ import type { IAutoMovieEnvironmentStair } from "./IAutoMovieEnvironmentStair";
  * - `<level>/<opening>`: the middle of the opening's foot, on the wall's centre
  *   line, with `+Z` from `from` toward `to`.
  * - `<level>/<opening>/clear/left`, `/right` and `/head`: the clear passage's
- *   edges, `left` toward `+X`.
+ *   edges, `left` toward `-X`.
  * - `<level>/<opening>/<id>`: each joint and site, at rest, of the model that
  *   fills the opening.
- * - `<stair>/foot` and `<stair>/head`: the ends of a flight on its two floors,
- *   with `+Z` up the flight.
+ * - `stairs/<stair>/from` and `/to`: the ends of a flight on its two floors, with
+ *   the building's axes.
  */
 export interface IAutoMovieEnvironmentBuilding {
   /** Discriminator. */
@@ -49,6 +49,12 @@ export interface IAutoMovieEnvironmentBuilding {
   /** Walls and slabs. */
   finish: IAutoMovieEnvironmentFinish;
 
-  /** Flights between neighbouring storeys, cut through the slabs. */
+  /** The floor slabs, where they differ. */
+  floor?: IAutoMovieEnvironmentFinish;
+
+  /**
+   * Flights between neighbouring storeys, cut through the slabs. A storey of a
+   * building that has some is not called `stairs`.
+   */
   stairs?: readonly IAutoMovieEnvironmentStair[];
 }

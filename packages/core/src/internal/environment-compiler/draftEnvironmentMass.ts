@@ -5,6 +5,7 @@ import type {
   IAutoMovieTransform,
 } from "@automovie/interface";
 
+import { identity } from "../rigid-transforms/transform/identity";
 import type { IEnvironmentDraft } from "./IEnvironmentDraft";
 import type { IEnvironmentDraftContext } from "./IEnvironmentDraftContext";
 import type { IEnvironmentForm } from "./IEnvironmentForm";
@@ -14,11 +15,17 @@ import type { IEnvironmentStep } from "./IEnvironmentStep";
 import { admitEnvironmentFinish } from "./admitEnvironmentFinish";
 import { admitEnvironmentNumber } from "./admitEnvironmentNumber";
 import { buildEnvironmentSolid } from "./buildEnvironmentSolid";
+import { BUILDING_ROOT } from "./buildings/BUILDING_ROOT";
 import { keyEnvironmentResult } from "./keyEnvironmentResult";
 import { layEnvironmentPlate } from "./layEnvironmentPlate";
+import { lowerEnvironmentRecord } from "./lowerEnvironmentRecord";
 import { planEnvironmentOutline } from "./planEnvironmentOutline";
 
-/** Draft a closed block over its footprint. */
+/**
+ * Draft a closed block over its footprint. Its record is a building with a
+ * facade and no space inside, as in `assembleBuilding` of automovie `aae68a6b2c`
+ * (`building-construction`).
+ */
 export function draftEnvironmentMass(
   content: IAutoMovieEnvironmentMass,
   { report }: IEnvironmentDraftContext,
@@ -51,17 +58,36 @@ export function draftEnvironmentMass(
   return {
     anchors: new Map(),
     footprint: { floor: 0, rings: [region.points.slice(start, start + count)] },
-    expand: ({ entry, name }: IEnvironmentScope): IEnvironmentStep[] => {
+    expand: ({ entry, name, report }: IEnvironmentScope): IEnvironmentStep[] => {
       const origin: string = keyEnvironmentResult("anchor", entry);
       return [
         {
           id: keyEnvironmentResult("form", entry),
           needs: [{ id: origin, path: "outline" }],
-          run: (read): IEnvironmentForm => ({
-            placements: [
-              { node: name, model, frame: read<IAutoMovieTransform>(origin) },
-            ],
-          }),
+          run: (read): IEnvironmentForm | undefined =>
+            lowerEnvironmentRecord(
+              name,
+              read<IAutoMovieTransform>(origin),
+              [
+                {
+                  id: "facade",
+                  kind: "facade",
+                  parent: BUILDING_ROOT,
+                  space: BUILDING_ROOT,
+                  transform: identity(),
+                  look: model,
+                  prop: false,
+                },
+              ],
+              {
+                spaces: [],
+                boundaries: [],
+                openings: [],
+                connectors: [],
+                surfaces: [],
+              },
+              report,
+            ) ?? undefined,
         },
       ];
     },
