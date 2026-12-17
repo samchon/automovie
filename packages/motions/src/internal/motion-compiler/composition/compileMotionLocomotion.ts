@@ -5,6 +5,7 @@ import type {
 
 import { noHumanMotionValue } from "../../human-refusal-diagnostics/noHumanMotionValue";
 import { prepareLocomotion } from "../../step/prepareLocomotion";
+import type { IHumanWalkWindow } from "../../step/IHumanWalkWindow";
 import type { IMotionLocomotion } from "./IMotionLocomotion";
 
 /**
@@ -26,7 +27,7 @@ export function compileMotionLocomotion(): (
     return { walk, place };
 
     function place<Instant extends string>(
-      props: IAutoMovieMotionHumanStep.ILocomoteWindow<Instant>,
+      props: IHumanWalkWindow<Instant>,
     ): ReturnType<IAutoMovieMotionHumanStep.IPreparedLocomotion["place"]> {
       if (walk.value === null) return noHumanMotionValue(walk);
       const fit: ReturnType<IAutoMovieMotionHumanStep.IPreparedLocomotion["place"]> = walk.value.place(props);

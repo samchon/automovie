@@ -6,6 +6,7 @@ import {
   SceneTake,
   UNSTAGED_ENTITY_LAWS,
 } from "@automovie/gallery";
+import { type checkSceneTakes, sceneChecks } from "@automovie/gallery/checks";
 import { MotionInventory, PlaygroundChain } from "@automovie/gallery/compute";
 
 import { MotionUsage } from "../src/motions/MotionUsage";
@@ -68,13 +69,16 @@ function inventory(): IProfileJob[] {
   for (const [owner, members] of Object.entries(MotionInventory.PUBLIC_NAMES))
     for (const [member, name] of Object.entries<string>(members))
       canonical.set(owner + "." + member, name);
-  function add(id: string, composition: IPlaygroundComposition): void {
+  // The scene checks judge each take of these scenes after its timing.
+  const played: Set<string> = new Set(sceneChecks.PLAYED);
+  function add(id: string, composition: IPlaygroundComposition, take?: checkSceneTakes.ITakeJob): void {
     const { motions, actionCount } = names(composition, canonical);
     for (const name of motions) covered.add(name);
     jobs.push({
       id, motions, actionCount, composition,
       compositionDigest: digestSceneComposition(composition),
       fps: FILM_FPS,
+      ...(take === undefined ? {} : { played: true as const, take }),
     });
   }
   for (const scene of SCENES) {
@@ -91,7 +95,11 @@ function inventory(): IProfileJob[] {
       continue;
     }
     for (const [index, take] of scene.takes.entries())
-      add("scene:" + scene.id + ":" + index, SceneTake.apply(scene.composition, take));
+      add(
+        "scene:" + scene.id + ":" + index,
+        SceneTake.apply(scene.composition, take),
+        played.has(scene.id) ? { id: scene.id, index, label: take.label } : undefined,
+      );
   }
   for (const name of MotionInventory.templates.keys()) {
     const trial: MotionUsage.ITrial | null = MotionUsage.trial(name);

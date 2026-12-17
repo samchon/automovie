@@ -1,6 +1,8 @@
-import type { IAutoMovieHumanF1NativeLaw } from "@automovie/interface";
 
 import "../../native-body/f1/AutoMovieHumanF1NativeSites";
+import type {
+  IAutoMovieHumanF1NativeLaw,
+} from "../../native-body/f1-contracts/IAutoMovieHumanF1NativeLaw";
 import { HUMAN_F1_CALIBRATION_SITES } from "../f1-native-calibration-data/HUMAN_F1_CALIBRATION_SITES";
 
 /**

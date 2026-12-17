@@ -591,7 +591,7 @@ export const humanTravelCarGetIn =
           },
         );
       type Read = IAutoMovieMotionHumanActionPlan.Read;
-      type Shift = readonly [flexion: number, twist: number, early: boolean];
+      type Shift = readonly [flexion: number, bend: number, twist: number, early: boolean];
       const seatedAt: number = entered.events.find(
         (event: IAutoMovieMotionEvent): boolean => event.name === "seated",
       )?.time ?? end;
@@ -614,7 +614,7 @@ export const humanTravelCarGetIn =
       function fit(shift?: Shift): ReturnType<typeof planSupport> {
         function adjusted(read: Read): Read {
           if (shift === undefined || handWindow === undefined) return read;
-          const [flexion, twist, early]: Shift = shift;
+          const [flexion, bend, twist, early]: Shift = shift;
           const start: number = early ? handWindow.reachStart : Math.max(seatedAt, handWindow.start);
           const length: number = early ? handWindow.reachLength : end - start;
           return (t, projection, evaluation): IAutoMovieMotionHumanPosture => {
@@ -623,7 +623,7 @@ export const humanTravelCarGetIn =
             const [x, y, z] = base.joints.spine ?? [0, 0, 0];
             const weight: number = share(Math.min(1, (t - start) / length));
             const joint: IAutoMovieJointPose = body.projection.values(
-              "spine", x + flexion * weight, y, z + twist * weight,
+              "spine", x + flexion * weight, y + bend * weight, z + twist * weight,
             );
             return {
               ...base,
@@ -701,8 +701,9 @@ export const humanTravelCarGetIn =
           seatedAt >= end || handWindow.start >= end || handWindow.end !== end ||
           original.errors.some((error: IAutoMovieMotionError): boolean => error.axis === "aperture"))
         return original;
-      // Keep the one-axis trials first. A rim can require both pitch for
-      // clearance and twist for wrist alignment at the same support.
+      // A fixed grip constrains the hand frame as well as its centre.
+      // A lateral bend can move the shoulder across the swivel boundary
+      // while pitch and twist alone bring only the wrist into reach.
       const limit: ReturnType<typeof prepareHumanRangeLimit> = prepareHumanRangeLimit("spine");
       const [x, , z] = supportAt(end).joints.spine ?? [0, 0, 0];
       const errors: IAutoMovieMotionError[] = [...original.errors];
@@ -718,29 +719,40 @@ export const humanTravelCarGetIn =
       const flexion: number = (limit("flexion") ?? x) - x;
       const internal: number = (limit("internal") ?? z) - z;
       const external: number = (limit("external") ?? z) - z;
-      const axes: readonly (readonly [number, number])[] = [
-        [extension, 0], [0, internal], [flexion, 0], [0, external],
+      // A seated bend already at its limit says nothing about the room
+      // at the earlier grip. Scale the signed turn from neutral and let
+      // the projector at each support pose enforce its remaining range.
+      const abduction: number = limit("abduction") ?? 0;
+      const adduction: number = limit("adduction") ?? 0;
+      type Direction = readonly [pitch: number, bend: number, turn: number];
+      const axes: Direction[] = [
+        [extension, 0, 0], [0, 0, internal], [flexion, 0, 0], [0, 0, external],
+        [0, abduction, 0], [0, adduction, 0],
       ];
-      const coupled: readonly (readonly [number, number])[] = [
-        [extension, internal], [extension, external],
-        [flexion, internal], [flexion, external],
+      const coupled: Direction[] = [
+        [extension, 0, internal], [extension, 0, external],
+        [flexion, 0, internal], [flexion, 0, external],
       ];
+      for (const bend of [abduction, adduction])
+        if (bend !== 0)
+          coupled.push([extension, bend, 0], [flexion, bend, 0], [0, bend, internal], [0, bend, external]);
       for (const directions of [axes, coupled])
         for (const ratio of [0.25, 0.5, 1]) {
-          for (const [pitch, turn] of directions) {
+          for (const [pitch, bend, turn] of directions) {
             const dx: number = ratio * pitch;
+            const dy: number = ratio * bend;
             const dz: number = ratio * turn;
-            if (dx === 0 && dz === 0) continue;
+            if (dx === 0 && dy === 0 && dz === 0) continue;
             for (;;) {
-              const key: string = dx + "/" + dz + "/" + early;
+              const key: string = dx + "/" + dy + "/" + dz + "/" + early;
               if (tried.has(key)) break;
               tried.add(key);
-              const candidate: ReturnType<typeof planSupport> = fit([dx, dz, early]);
+              const candidate: ReturnType<typeof planSupport> = fit([dx, dy, dz, early]);
               if (candidate.success) return candidate;
               for (const error of candidate.errors)
                 errors.push({
                   ...error,
-                  reason: `Steering with spine flexion ${dx} degrees and twist ${dz} degrees from ${early ? "reach" : "seat landing"}. ${error.reason}`,
+                  reason: `Steering with spine flexion ${dx}, lateral bend ${dy} and twist ${dz} degrees from ${early ? "reach" : "seat landing"}. ${error.reason}`,
                 });
               if (early || !candidate.errors.some(beforeSeat)) break;
               early = true;

@@ -40,6 +40,7 @@ import { prepareHeld } from "../human-performance-reading/prepare-read-human-ent
 import { prepareReadHumanEntry } from "../human-performance-reading/prepareReadHumanEntry";
 import { readHumanPerformancePerson } from "../human-performance-reading/readHumanPerformancePerson";
 import type { IHumanMotionAbortPlace } from "../human-refusal-diagnostics/IHumanMotionAbortPlace";
+import { HUMAN_HOLD_FAILURES } from "../human-refusal-diagnostics/HUMAN_HOLD_FAILURES";
 import { isHumanMotionAbort } from "../human-refusal-diagnostics/isHumanMotionAbort";
 import type { HumanMotionAbort } from "../human-refusal-diagnostics/HumanMotionAbort";
 import { noHumanMotionValue } from "../human-refusal-diagnostics/noHumanMotionValue";
@@ -319,7 +320,7 @@ export function preparePlaceHumanIntent(
       const performer: string = finding.performer || where.performer;
       const act: string = finding.act || where.act;
       const instance: number = finding.instance || where.instance;
-      return {
+      const located: IAutoMovieMotionError = {
         ...finding,
         performer,
         act,
@@ -333,6 +334,9 @@ export function preparePlaceHumanIntent(
           point: finding.location?.point ?? point,
         },
       };
+      const hold = HUMAN_HOLD_FAILURES.get(finding);
+      if (hold !== undefined) HUMAN_HOLD_FAILURES.set(located, hold);
+      return located;
     }
 
     function reportNotice(
@@ -847,6 +851,20 @@ export function preparePlaceHumanIntent(
         } else cause = "overlay";
       }
     }
+    // A prop can start on a wearer and reach the hand before this action.
+    // Its global baseline is then unavailable, but its entry-frame reads
+    // are still journaled. Verify both the actual transform and the grip.
+    // No reader of a later frame, state or untracked method qualifies.
+    const heldFrames = baseIndependent && !over && recheck !== undefined &&
+      canSkipSettle === undefined && propReads.length !== 0 &&
+      propReads.every((read) => !read.dynamic && read.maxFrameTime === start &&
+        read.maxStateTime === -Infinity &&
+        (placedContext.entry.holds.left === read.subject ||
+          placedContext.entry.holds.right === read.subject));
+    if (heldFrames) {
+      cause = "readRecheck";
+      canSkipSettle = recheck;
+    }
     // An admitted action whose only live inputs were other performers settles
     // again only when a read its placement journaled changed: under the
     // guards above, those reads are all the preparation can see differently,
@@ -868,7 +886,7 @@ export function preparePlaceHumanIntent(
     // A placement can replace the person's hold array after an earlier
     // refusal. Reconstruct both hands at this entry, including grip, roll
     // and intended use. Later acquisitions outside the entry do not matter.
-    if (originalErrors !== undefined && canSkipSettle !== undefined) {
+    if ((heldFrames || originalErrors !== undefined) && canSkipSettle !== undefined) {
       const verify = canSkipSettle;
       const { holds, holdSites, uses } = placedContext.entry;
       canSkipSettle = (): boolean => {

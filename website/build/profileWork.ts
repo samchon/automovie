@@ -46,6 +46,17 @@ const readers: ReadonlyMap<string, string> = new Map([
   ["prepareSupportInterval", "support"],
   ["prepareHumanPlaybackPose", "pose"],
   ["preparePaceHumanMotion", "pace"],
+  ["prepareHumanArmTrajectoryEvaluate", "evaluate"],
+  ["prepareHumanArmObstacles", "obstacles"],
+  ["preparePoseBones", "forwardKinematics"],
+  ["prepareHumanArmTrajectoryMaterialSweep", "materialSweep"],
+  // Overlap and sweep owners bind a frame reader, which binds a pair reader.
+  ["prepareCrossing", "crossingFrame"],
+  ["crossingFrame", "crossing"],
+  ["prepareEmbedded", "embeddedFrame"],
+  ["embeddedFrame", "embedded"],
+  ["prepareLinks", "sweepFrame"],
+  ["sweepFrame", "sweep"],
 ]);
 
 /** Keep coordinates and the first diagnosis, excluding arbitrary user data. */
@@ -311,7 +322,8 @@ export function createProfileWork(now: () => number, send: (event: IProfileWorkC
       if ((operation === "lookup" || operation === "settlement" ||
         operation === "prepareFixedHumanPlan") && !current.evaluated) ++row.hits;
       const reader: string | undefined = readers.get(operation);
-      if (reader === undefined) return value;
+      // An owner may decline to bind a reader, as the material sweep does.
+      if (reader === undefined || typeof value !== "function") return value;
       const owner: IFrame | undefined = root;
       const captured: IScope | undefined = reader === "settlement" && scope
         ? { ...scope, phase: "settlement" }

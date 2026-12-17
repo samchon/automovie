@@ -264,10 +264,20 @@ export function prepareStrokeRead(
       );
       if (!point.success) return point;
       if (point.warnings !== undefined) warnings.push(...point.warnings);
-      const axis: IAutoMovieVector3 = AutoMovieCoreVector3.normalize(
-        stroke.axis,
-      );
-      const aim: ReturnType<typeof prepareAim> = prepareAim(point.value, axis);
+      const orient = prepareAim(point.value, stroke.axis);
+      const aim = (goal: IAutoMovieHumanLimbGoal, target: IAutoMovieVector3, t: number): Observation => {
+        const value = orient(goal, target);
+        return value === undefined
+          ? refuseHumanMotion({
+              performer: context.subject,
+              kind: "reach",
+              axis: "stroke.target",
+              value: target,
+              reason: "no turn about the wrist places the target ahead of the effector",
+              fix: "move the target beyond the effector's offset from the wrist",
+            }, context.offset + t, target)
+          : { success: true, value };
+      };
       if (stroke.mode === "centered") {
         if (stroke.span <= 0 || stroke.span >= 180)
           return refuseHumanMotion({
@@ -278,17 +288,19 @@ export function prepareStrokeRead(
             reason: "a centered sweep spans less than a half turn",
             fix: "give a span between 0 and 180 degrees",
           }, context.offset + props.start);
-        const fixed: IAutoMovieHumanLimbGoal | undefined =
+        const fixed: Observation | undefined =
           props.base === undefined && stroke.target.type === "world"
             ? aim(
                 base(context.entry.posture, props.start),
                 stroke.target.transform.position,
+                props.start,
               )
             : undefined;
+        if (fixed?.success === false) return withContactWarnings(fixed, { warnings });
         const centred: HumanReachTrajectoryRead =
           fixed === undefined
             ? prepareCentred(context, stroke.target, base, aim)
-            : (): IAutoMovieHumanLimbGoal => fixed;
+            : (): IAutoMovieHumanLimbGoal => fixed.value;
         const up: (degrees: number) => IAutoMovieQuaternion =
           AutoMovieCoreQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 });
         const half: number = stroke.span / 2;
@@ -323,11 +335,14 @@ export function prepareStrokeRead(
             success: false, value: null,
             errors: [...(first.success ? [] : first.errors), ...(last.success ? [] : last.errors)],
           }, observed, first, last);
-        return withContactWarnings({ ...last, value: blend(
-          aim(observed.value, first.value.position),
-          aim(observed.value, last.value.position),
-          cycle(t).swing,
-        ) }, observed, first);
+        const a = aim(observed.value, first.value.position, t);
+        const b = aim(observed.value, last.value.position, t);
+        if (!a.success || !b.success)
+          return withContactWarnings<Observation>({
+            success: false, value: null,
+            errors: [...(a.success ? [] : a.errors), ...(b.success ? [] : b.errors)],
+          }, observed, first, last);
+        return withContactWarnings({ ...last, value: blend(a.value, b.value, cycle(t).swing) }, observed, first);
       }));
     }
     case "trace": {

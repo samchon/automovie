@@ -1,7 +1,6 @@
 import type { IAutoMovieHumanConicLoft } from "@automovie/interface";
 import { describe, expect, it } from "vitest";
 
-import type { AutoMovieHumanF1SourceScope } from "../f1/AutoMovieHumanF1SourceScope";
 import { resolveHumanSourceScope } from "./resolveHumanSourceScope";
 
 function createSyntheticFamily(): IAutoMovieHumanConicLoft.IFamily {
@@ -34,7 +33,7 @@ function createSyntheticFamily(): IAutoMovieHumanConicLoft.IFamily {
 describe("resolveHumanSourceScope", () => {
   it("clips arm wall domain to until, strips distal cap, and preserves proximal cap", () => {
     const family: IAutoMovieHumanConicLoft.IFamily = createSyntheticFamily();
-    const resolved: AutoMovieHumanF1SourceScope.IResult =
+    const resolved: ReturnType<typeof resolveHumanSourceScope> =
       resolveHumanSourceScope(family, { kind: "arm", until: 80, turn: 0.15 });
 
     expect(resolved.wallDomain).toEqual([10, 80]);
@@ -45,7 +44,7 @@ describe("resolveHumanSourceScope", () => {
 
   it("stops hand and leg wall domains at the distal tip start and strips hand proximal cap", () => {
     const family: IAutoMovieHumanConicLoft.IFamily = createSyntheticFamily();
-    const hand: AutoMovieHumanF1SourceScope.IResult = resolveHumanSourceScope(
+    const hand: ReturnType<typeof resolveHumanSourceScope> = resolveHumanSourceScope(
       family,
       { kind: "hand" },
     );
@@ -53,7 +52,7 @@ describe("resolveHumanSourceScope", () => {
     expect(hand.family.tips?.[0]).toBeNull();
     expect(hand.family.tips?.[1]).toEqual(family.tips?.[1]);
 
-    const leg: AutoMovieHumanF1SourceScope.IResult = resolveHumanSourceScope(
+    const leg: ReturnType<typeof resolveHumanSourceScope> = resolveHumanSourceScope(
       family,
       { kind: "leg", turn: 0.2 },
     );
@@ -65,14 +64,14 @@ describe("resolveHumanSourceScope", () => {
 
   it("applies phase spacing on trunk and nose scopes and refuses non-increasing domains", () => {
     const family: IAutoMovieHumanConicLoft.IFamily = createSyntheticFamily();
-    const trunk: AutoMovieHumanF1SourceScope.IResult = resolveHumanSourceScope(
+    const trunk: ReturnType<typeof resolveHumanSourceScope> = resolveHumanSourceScope(
       family,
       { kind: "trunk", phase: 0.02 },
     );
     expect(trunk.wallDomain).toEqual([10, 100]);
     expect(trunk.family.phase).toBe(0.02);
 
-    expect((): AutoMovieHumanF1SourceScope.IResult =>
+    expect((): ReturnType<typeof resolveHumanSourceScope> =>
       resolveHumanSourceScope(family, { kind: "arm", until: 10 }),
     ).toThrow();
   });

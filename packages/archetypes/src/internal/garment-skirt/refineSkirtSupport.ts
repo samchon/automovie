@@ -44,9 +44,13 @@ export function refineSkirtSupport(
   const prepared = Contact.prepareStationary(wearer.positions, wearer.indices, p.length / 3);
   if (!prepared.success) return prepared;
   const { check } = prepared.value;
+  // In a time step the predicted pose in the end frame is a private
+  // trial. Both published endpoints and their connecting chord are
+  // checked separately at the full physical clearance.
+  const startGap = settings.inertia ? 0 : clearance;
   const initial = check({
-    cloth: { start: entry, end: entry, indices, deviation: 0 }, clearance,
-    selfClearance: thickness, collectSupport: true, activation: clearance, timeTolerance: 1, budget: 1,
+    cloth: { start: entry, end: entry, indices, deviation: 0 }, clearance: startGap,
+    selfClearance: thickness, collectSupport: true, activation: 2 * clearance - startGap, timeTolerance: 1, budget: 1,
   });
   if (!initial.success) return { success: false, value: null, errors: initial.errors };
   let steps: number = 0;
@@ -186,7 +190,7 @@ export function refineSkirtSupport(
     }
     history = undefined;
     const active = pairs.filter(({ gap }) => gap <= clearance + threshold);
-    skin = checkSkirtSupport(cut, settings, indices, loads, active, 0);
+    skin = checkSkirtSupport(cut, settings, indices, loads, active, 0, fit.positions, settings.friction);
     last = { iteration: steps, fit, pairs, skin };
     if (skin.status !== "balanced") continue;
     const final = check({

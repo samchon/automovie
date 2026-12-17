@@ -33,6 +33,18 @@ export function prepareStationPath(
     );
     const read = playback(bones, curve.position);
     const additions: IKnot[] = [];
+    // A fresh IK solution can pick a different branch a few microseconds
+    // from an accepted knot. First try the chord of the two neighbouring
+    // joint solutions. Its displacement vanishes as the gap closes. The
+    // new quintic still has to pass the same interval and surface checks.
+    function insert(i: number, time: number, current: IAutoMovieMotionHumanPosture): IKnot | undefined {
+      const left = points[i]!;
+      const right = points[i + 1]!;
+      const ratio: number = (time - left.time) / (right.time - left.time);
+      const position = left.position.map((x, j) => x + (right.position[j]! - x) * ratio);
+      const candidate = playback(bones, () => position)(0, time);
+      return violates(candidate) ? repair(time, current) : { time, position };
+    }
     // A single failed station changes the fitted derivatives throughout
     // the run. Find inexpensive counterexamples together before spending
     // any work on certificates that the next fit would invalidate.
@@ -44,7 +56,7 @@ export function prepareStationPath(
       if (!violates(posture)) continue;
       if (time - start <= HUMAN_SAMPLED_GAP || end - time <= HUMAN_SAMPLED_GAP)
         return time;
-      const added = repair(time, posture);
+      const added = insert(i - 1, time, posture);
       if (added === undefined) return time;
       additions.push(added);
     }
@@ -66,7 +78,7 @@ export function prepareStationPath(
       const { time } = failed;
       if (failed.uncertain || time - start <= HUMAN_SAMPLED_GAP || end - time <= HUMAN_SAMPLED_GAP)
         return time;
-      const added = repair(time, read(0, time));
+      const added = insert(i, time, read(0, time));
       if (added === undefined) return time;
       additions.push(added);
     }

@@ -78,6 +78,7 @@ import { parameterConstructionViews } from "./parameterConstructionViews";
 import { partConstructionViews } from "./partConstructionViews";
 import { pointConstructionViews } from "./pointConstructionViews";
 import { resampleConstructionFacePhases } from "./resampleConstructionFacePhases";
+import { refineConstructionFacePhases } from "./refineConstructionFacePhases";
 import { resolveConstructionLoft } from "./resolveConstructionLoft";
 import { restoreConstructionState } from "./restoreConstructionState";
 import { snapConstructionState } from "./snapConstructionState";
@@ -1029,7 +1030,7 @@ export function realizeConstruction(
         if (spec === undefined) continue;
         const activeSpec: IAutoMovieConstructionRealization.IFaceGrid = spec;
         function resampleFace(): void {
-          const nextPhases: number[] =
+          let nextPhases: number[] =
             activeSpec.phases === undefined
               ? face.phases
               : resampleConstructionFacePhases(
@@ -1038,6 +1039,21 @@ export function realizeConstruction(
                   activeSpec.phases,
                   activeSpec.phaseWindows,
                 );
+          let columns: Map<number, Float64Array> | undefined;
+          if (activeSpec.phaseChord !== undefined || activeSpec.requiredPhases?.length) {
+            columns = new Map();
+            const refined = refineConstructionFacePhases(
+              face.surface, face.stations, face.phases, nextPhases, activeSpec, columns,
+              bisectRings?.get(face.surface),
+            );
+            for (const warning of refined.warnings ?? [])
+              report(face.surface.name, "surface", warning.reason, [warning]);
+            if (!refined.success) {
+              report(face.surface.name, "surface", readGeometryFailureReason(refined), refined.errors);
+              return;
+            }
+            nextPhases = refined.value;
+          }
           const thinned: ReturnType<typeof thinConstructionFaceStations> =
             thinConstructionFaceStations(
               face.surface,
@@ -1045,6 +1061,7 @@ export function realizeConstruction(
               nextPhases,
               activeSpec,
               bisectRings?.get(face.surface),
+              columns,
             );
           if (thinned.warnings !== undefined)
             for (const warning of thinned.warnings)

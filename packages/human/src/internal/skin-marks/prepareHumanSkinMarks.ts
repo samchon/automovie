@@ -1,5 +1,6 @@
 import { AutoMovieCoreMath, AutoMovieCoreRandom } from "@automovie/core";
 import type {
+  IAutoMovieHumanAcne,
   IAutoMovieHumanFreckles,
   IAutoMovieHumanMoles,
   IAutoMovieHumanSkinPoint,
@@ -14,15 +15,16 @@ import { coverHumanSkinMark } from "./coverHumanSkinMark";
 import { indexHumanSkinMarkSupport } from "./indexHumanSkinMarkSupport";
 
 /**
- * Seed freckles and moles on one rest skin and prepare their filtered
- * pigment coverage.
+ * Seed freckles, moles and inflamed spots on one rest skin and prepare their
+ * filtered coverage.
  *
  * Positions are metres, areas rest square centimetres of the flat triangles
  * and diameters rest millimetres. Region weights interpolate linearly over a
  * triangle, so a field's expected marks there are its density times the
  * weight's integral, `area * (w0 + w1 + w2) / 3`.
  *
- * Each triangle draws an independent Poisson count of freckles with that
+ * Each triangle draws an independent Poisson count of freckles, and another of
+ * inflamed spots, with that
  * expectation, so the body's count is Poisson with the integrated mean and a
  * fractional expectation survives. Moles take `floor(count)` draws plus one
  * more with probability `count - floor(count)`, the least-variance integer
@@ -37,19 +39,19 @@ import { indexHumanSkinMarkSupport } from "./indexHumanSkinMarkSupport";
  *
  * Every draw reads Philox4x32-10 (Salmon et al. 2011, SC11), keyed by the seed
  * and the field, at a counter naming a triangle's material address for
- * freckles or the whole-body ordinal for moles. Triangles are visited in
+ * freckles and inflamed spots or the whole-body ordinal for moles. Triangles are visited in
  * address order and every sum runs in that order, so marks are independent of
  * vertex numbering, triangle order, corner rotation and any partition of the
  * work, and one field never perturbs another. A new seed redraws every mark; a
  * new contrast redraws none.
  *
  * Diameters spread log-uniformly from a third of the authored largest to the
- * largest. ESTIMATE: the contract fixes only the range; equal shares per
- * doubling favour small spots, as common nevi and freckles do. Each mark is a
+ * largest. Unverified: the freckle and mole contracts fix only that range, the
+ * acne contract only its largest, and no size distribution was found. Each mark is a
  * disc on the rest surface measured by straight rest distance, which departs
  * from the geodesic by under one percent for a 6 mm mark on a 7 mm radius
- * fingertip. Its edge is softened by an intrinsic kernel and averaged over the
- * filter disc, two discs combined into one of the summed second moment.
+ * fingertip. Its edge is sharp, since no width of a lesion border was found, and
+ * a sample averages it over the filter disc alone.
  *
  * @param input The rest skin, its region weights and the authored fields.
  * @returns The marks and their coverage sampler.
@@ -65,15 +67,24 @@ export function prepareHumanSkinMarks(
     throw new RangeError(
       "prepareHumanSkinMarks: seed outside the unsigned 32-bit range",
     );
-  const filter: number = input.filterRadiusMm;
-  if (!(Number.isFinite(filter) && filter >= 0))
+  const filter: number | ArrayLike<number> = input.filterRadiusMm;
+  if (typeof filter !== "number" && filter.length !== input.indices.length / 3)
     throw new RangeError(
-      "prepareHumanSkinMarks: filter radius must be finite and non-negative",
+      "prepareHumanSkinMarks: filter radii need one value per triangle",
     );
+  let widest: number = 0;
+  for (const radius of typeof filter === "number" ? [filter] : Array.from(filter)) {
+    if (!(Number.isFinite(radius) && radius >= 0))
+      throw new RangeError(
+        "prepareHumanSkinMarks: filter radius must be finite and non-negative",
+      );
+    widest = Math.max(widest, radius);
+  }
   const freckles: IAutoMovieHumanFreckles | null = admitFreckles(
     input.appearance.freckles,
   );
   const moles: IAutoMovieHumanMoles | null = admitMoles(input.appearance.moles);
+  const acne: IAutoMovieHumanAcne | null = admitAcne(input.appearance.acne);
   const { positions, indices, coordinates }: IHumanSkinMarksInput = input;
   if (
     positions.length % 3 !== 0 ||
@@ -83,10 +94,13 @@ export function prepareHumanSkinMarks(
     throw new RangeError("prepareHumanSkinMarks: misaligned mesh arrays");
   const vertexCount: number = positions.length / 3;
   const triangleCount: number = indices.length / 3;
-  const freckleContrast: number = freckles?.contrast ?? 0;
-  const moleContrast: number = moles?.contrast ?? 0;
-  if (freckles === null && moles === null)
-    return emptyMarks(filter, triangleCount, freckleContrast, moleContrast);
+  const contrasts: readonly [number, number, number] = [
+    freckles?.contrast ?? 0,
+    moles?.contrast ?? 0,
+    acne?.severity ?? 0,
+  ];
+  if (freckles === null && moles === null && acne === null)
+    return emptyMarks(filter, triangleCount, contrasts);
 
   const rest: Float64Array = new Float64Array(positions.length);
   for (let i: number = 0; i < positions.length; ++i) {
@@ -112,6 +126,8 @@ export function prepareHumanSkinMarks(
       : admitWeights(input.freckleWeights, vertexCount, "freckle");
   const moleWeights: Float64Array | null =
     moles === null ? null : admitWeights(input.moleWeights, vertexCount, "mole");
+  const acneWeights: Float64Array | null =
+    acne === null ? null : admitWeights(input.acneWeights, vertexCount, "acne");
 
   // Only triangles some requested field may populate need an address.
   const listed: number[] = [];
@@ -123,7 +139,9 @@ export function prepareHumanSkinMarks(
       (freckleWeights !== null &&
         freckleWeights[a]! + freckleWeights[b]! + freckleWeights[c]! > 0) ||
       (moleWeights !== null &&
-        moleWeights[a]! + moleWeights[b]! + moleWeights[c]! > 0)
+        moleWeights[a]! + moleWeights[b]! + moleWeights[c]! > 0) ||
+      (acneWeights !== null &&
+        acneWeights[a]! + acneWeights[b]! + acneWeights[c]! > 0)
     )
       listed.push(t);
   }
@@ -210,17 +228,23 @@ export function prepareHumanSkinMarks(
     columns.radius.push(radius);
   }
 
-  const freckleColumns: IMarkColumns = emptyColumns();
-  if (freckles !== null && freckleWeights !== null) {
-    const stream: readonly [number, number] = [seed, FRECKLE_STREAM];
+  /** One field's marks at a weighted density per square centimetre. */
+  function scatter(
+    field: Pick<IAutoMovieHumanFreckles, "density" | "diameterMm"> | null,
+    weights: Float64Array | null,
+    id: number,
+  ): IMarkColumns {
+    const columns: IMarkColumns = emptyColumns();
+    if (field === null || weights === null) return columns;
+    const stream: readonly [number, number] = [seed, id];
     for (let r: number = 0; r < order.length; ++r) {
       const i: number = order[r]!;
-      const wa: number = freckleWeights[vertexOf(i, 0)]!;
-      const wb: number = freckleWeights[vertexOf(i, 1)]!;
-      const wc: number = freckleWeights[vertexOf(i, 2)]!;
+      const wa: number = weights[vertexOf(i, 0)]!;
+      const wb: number = weights[vertexOf(i, 1)]!;
+      const wc: number = weights[vertexOf(i, 2)]!;
       const sum: number = wa + wb + wc;
       if (sum === 0) continue;
-      const mean: number = (freckles.density * areaOf(i) * sum) / 3;
+      const mean: number = (field.density * areaOf(i) * sum) / 3;
       if (!(mean > 0)) continue;
       const lo: number = key[2 * i]!;
       const hi: number = key[2 * i + 1]!;
@@ -229,11 +253,14 @@ export function prepareHumanSkinMarks(
         const block: [number, number, number, number] =
           AutoMovieCoreRandom.philox4x32([lo, hi, k, PLACE_DRAW], stream);
         place(wa, wb, wc, uniform(block[0]), uniform(block[1]), uniform(block[2]), beta);
-        append(freckleColumns, i, k, radiusOf(freckles.diameterMm, uniform(block[3])));
+        append(columns, i, k, radiusOf(field.diameterMm, uniform(block[3])));
       }
     }
+    return columns;
   }
 
+  const freckleColumns: IMarkColumns = scatter(freckles, freckleWeights, FRECKLE_STREAM);
+  const acneColumns: IMarkColumns = scatter(acne, acneWeights, ACNE_STREAM);
   const moleColumns: IMarkColumns = emptyColumns();
   if (moles !== null && moleWeights !== null) {
     const stream: readonly [number, number] = [seed, MOLE_STREAM];
@@ -285,31 +312,22 @@ export function prepareHumanSkinMarks(
     }
   }
 
-  const freckleCount: number = freckleColumns.ordinal.length;
-  const moleCount: number = moleColumns.ordinal.length;
-  const markCount: number = freckleCount + moleCount;
-  if (markCount === 0)
-    return emptyMarks(filter, triangleCount, freckleContrast, moleContrast);
+  const all: readonly IMarkColumns[] = [freckleColumns, moleColumns, acneColumns];
+  const tables: readonly IHumanSkinMarkTable[] = all.map(
+    (columns: IMarkColumns, f: number): IHumanSkinMarkTable => table(columns, contrasts[f]!, corners),
+  );
+  // Field of each mark, the fields' marks following one another.
+  const field: Uint8Array = Uint8Array.from(
+    tables.flatMap((entry: IHumanSkinMarkTable, f: number): number[] => new Array<number>(entry.count).fill(f)),
+  );
+  const markCount: number = field.length;
+  if (markCount === 0) return emptyMarks(filter, triangleCount, contrasts);
 
-  const freckleTable: IHumanSkinMarkTable = table(freckleColumns, freckleContrast, corners);
-  const moleTable: IHumanSkinMarkTable = table(moleColumns, moleContrast, corners);
-  const centres: Float64Array = new Float64Array(3 * markCount);
-  centres.set(freckleTable.centre, 0);
-  centres.set(moleTable.centre, 3 * freckleCount);
-  const holding: Int32Array = new Int32Array(markCount);
-  holding.set(freckleTable.triangle, 0);
-  holding.set(moleTable.triangle, freckleCount);
-  const reach: Float64Array = new Float64Array(markCount);
-  for (let m: number = 0; m < freckleCount; ++m) {
-    const radius: number = freckleTable.radiusMm[m]!;
-    reach[m] = (radius + kernelOf(filter, FRECKLE_SOFTNESS, radius)) / MM_PER_M;
-  }
-  for (let m: number = 0; m < moleCount; ++m) {
-    const radius: number = moleTable.radiusMm[m]!;
-    reach[freckleCount + m] =
-      (radius + kernelOf(filter, MOLE_SOFTNESS, radius)) / MM_PER_M;
-  }
-  const physical: readonly number[] = AutoMovieCoreMath.resolveMeshPhysicalVertices({
+  const centres: Float64Array = Float64Array.from(all.flatMap((columns: IMarkColumns): number[] => columns.centre));
+  const radii: Float64Array = Float64Array.from(all.flatMap((columns: IMarkColumns): number[] => columns.radius));
+  const holding: Int32Array = Int32Array.from(all.flatMap((columns: IMarkColumns): number[] => columns.triangle));
+  // The widest filter bounds every sample's reach.
+  const reach: Float64Array = radii.map((radius: number): number => (radius + widest) / MM_PER_M);  const physical: readonly number[] = AutoMovieCoreMath.resolveMeshPhysicalVertices({
     positions,
     ...(input.physicalVertices === undefined
       ? {}
@@ -325,20 +343,19 @@ export function prepareHumanSkinMarks(
   );
 
   const { offsets, marks }: IHumanSkinMarkSupport = support;
-  const freckleCentre: Float64Array = freckleTable.centre;
-  const freckleRadius: Float64Array = freckleTable.radiusMm;
-  const moleCentre: Float64Array = moleTable.centre;
-  const moleRadius: Float64Array = moleTable.radiusMm;
   const retainedBytes: number =
     rest.byteLength +
     corners.byteLength +
     offsets.byteLength +
     marks.byteLength +
-    tableBytes(freckleTable) +
-    tableBytes(moleTable);
+    field.byteLength +
+    centres.byteLength +
+    radii.byteLength +
+    tables.reduce((sum: number, entry: IHumanSkinMarkTable): number => sum + tableBytes(entry), 0);
   return {
-    freckles: freckleTable,
-    moles: moleTable,
+    freckles: tables[0]!,
+    moles: tables[1]!,
+    acne: tables[2]!,
     filterRadiusMm: filter,
     retainedBytes,
     sample(
@@ -346,17 +363,20 @@ export function prepareHumanSkinMarks(
       w0: number,
       w1: number,
       w2: number,
-      out: [number, number],
+      out: [number, number, number],
     ): void {
       if (!(Number.isInteger(triangle) && triangle >= 0 && triangle < triangleCount))
         throw new RangeError(
           `IHumanSkinMarks.sample: triangle ${triangle} outside the mesh`,
         );
-      let clearFreckle: number = 1;
-      let clearMole: number = 1;
+      // The bare share each field leaves.
+      out[0] = 1;
+      out[1] = 1;
+      out[2] = 1;
       const begin: number = offsets[triangle]!;
       const end: number = offsets[triangle + 1]!;
       if (begin < end) {
+        const kernel: number = typeof filter === "number" ? filter : filter[triangle]!;
         const a: number = 3 * corners[3 * triangle]!;
         const b: number = 3 * corners[3 * triangle + 1]!;
         const c: number = 3 * corners[3 * triangle + 2]!;
@@ -367,41 +387,18 @@ export function prepareHumanSkinMarks(
           w0 * rest[a + 2]! + w1 * rest[b + 2]! + w2 * rest[c + 2]!;
         for (let e: number = begin; e < end; ++e) {
           const m: number = marks[e]!;
-          const fieldMark: number = m < freckleCount ? m : m - freckleCount;
-          const centre: Float64Array = m < freckleCount ? freckleCentre : moleCentre;
-          const dx: number = px - centre[3 * fieldMark]!;
-          const dy: number = py - centre[3 * fieldMark + 1]!;
-          const dz: number = pz - centre[3 * fieldMark + 2]!;
+          const dx: number = px - centres[3 * m]!;
+          const dy: number = py - centres[3 * m + 1]!;
+          const dz: number = pz - centres[3 * m + 2]!;
           const distance: number = Math.sqrt(dx * dx + dy * dy + dz * dz) * MM_PER_M;
-          if (m < freckleCount) {
-            const radius: number = freckleRadius[fieldMark]!;
-            clearFreckle *=
-              1 -
-              freckleContrast *
-                coverHumanSkinMark(
-                  radius,
-                  kernelOf(filter, FRECKLE_SOFTNESS, radius),
-                  distance,
-                );
-          } else {
-            const radius: number = moleRadius[fieldMark]!;
-            clearMole *=
-              1 -
-              moleContrast *
-                coverHumanSkinMark(
-                  radius,
-                  kernelOf(filter, MOLE_SOFTNESS, radius),
-                  distance,
-                );
-          }
+          const f: number = field[m]!;
+          out[f] = out[f]! * (1 - contrasts[f]! * coverHumanSkinMark(radii[m]!, kernel, distance));
         }
       }
-      out[0] = 1 - clearFreckle;
-      out[1] = 1 - clearMole;
+      for (let f: number = 0; f < 3; ++f) out[f] = 1 - out[f]!;
     },
   };
 }
-
 /** Growing columns of one field's marks before they are frozen. */
 interface IMarkColumns {
   address: number[];
@@ -472,15 +469,15 @@ function tableBytes(table: IHumanSkinMarkTable): number {
 
 /** Marks with nothing drawn, retaining no array. */
 function emptyMarks(
-  filter: number,
+  filter: number | ArrayLike<number>,
   triangleCount: number,
-  freckleContrast: number,
-  moleContrast: number,
+  contrasts: readonly [number, number, number],
 ): IHumanSkinMarks {
   const none: Int32Array = new Int32Array(0);
   return {
-    freckles: table(emptyColumns(), freckleContrast, none),
-    moles: table(emptyColumns(), moleContrast, none),
+    freckles: table(emptyColumns(), contrasts[0], none),
+    moles: table(emptyColumns(), contrasts[1], none),
+    acne: table(emptyColumns(), contrasts[2], none),
     filterRadiusMm: filter,
     retainedBytes: 0,
     sample(
@@ -488,14 +485,13 @@ function emptyMarks(
       _w0: number,
       _w1: number,
       _w2: number,
-      out: [number, number],
+      out: [number, number, number],
     ): void {
       if (!(Number.isInteger(triangle) && triangle >= 0 && triangle < triangleCount))
         throw new RangeError(
           `IHumanSkinMarks.sample: triangle ${triangle} outside the mesh`,
         );
-      out[0] = 0;
-      out[1] = 0;
+      out.fill(0);
     },
   };
 }
@@ -526,6 +522,20 @@ function admitMoles(
   if (!(field.contrast >= 0 && field.contrast <= 1))
     throw new RangeError("prepareHumanSkinMarks: mole contrast outside [0, 1]");
   return field.count === 0 || field.contrast === 0 ? null : field;
+}
+
+/** The acne field if it requests marks, after checking its ranges. */
+function admitAcne(
+  field: IAutoMovieHumanAcne | undefined,
+): IAutoMovieHumanAcne | null {
+  if (field === undefined) return null;
+  if (!(field.density >= 0 && field.density <= 10))
+    throw new RangeError("prepareHumanSkinMarks: acne density outside [0, 10]");
+  if (!(field.diameterMm >= 3 && field.diameterMm <= 10))
+    throw new RangeError("prepareHumanSkinMarks: acne diameter outside [3, 10] mm");
+  if (!(field.severity >= 0 && field.severity <= 1))
+    throw new RangeError("prepareHumanSkinMarks: acne severity outside [0, 1]");
+  return field.density === 0 || field.severity === 0 ? null : field;
 }
 
 /** A private copy of per-vertex region weights, each in `[0, 1]`. */
@@ -626,17 +636,6 @@ function radiusOf(largest: number, u: number): number {
   return 0.5 * largest * AutoMovieCoreMath.pow(3, u - 1);
 }
 
-/**
- * Radius of the disc standing for a mark's intrinsic edge combined with the
- * filter, millimetres. A uniform disc of radius `a` has per-axis variance
- * `a^2 / 4`, so convolving two discs adds their squared radii; the sum is
- * kept as one disc, the approximation the closed-form lens needs.
- */
-function kernelOf(filter: number, softness: number, radius: number): number {
-  const edge: number = softness * radius;
-  return Math.sqrt(filter * filter + edge * edge);
-}
-
 /** A 32-bit word as a uniform number strictly inside `(0, 1)`. */
 function uniform(word: number): number {
   return (word + 0.5) / 4294967296;
@@ -647,6 +646,9 @@ const FRECKLE_STREAM: number = 1;
 
 /** Philox key's second word selecting the mole stream. */
 const MOLE_STREAM: number = 2;
+
+/** Philox key's second word selecting the inflamed spot stream. */
+const ACNE_STREAM: number = 3;
 
 /** Counter's last word for count draws. */
 const COUNT_DRAW: number = 0;
@@ -662,19 +664,6 @@ const SIZE_DRAW: number = 2;
  * and keeping `exp(-mean)` far from underflow.
  */
 const POISSON_CHUNK_MEAN: number = 32;
-
-/**
- * Intrinsic edge kernel of a freckle as a share of its radius. ESTIMATE:
- * ephelides have ill-defined borders; chosen so the half-coverage contour
- * stays near the authored diameter.
- */
-const FRECKLE_SOFTNESS: number = 0.5;
-
-/**
- * Intrinsic edge kernel of a mole as a share of its radius. ESTIMATE: common
- * nevi are sharply circumscribed.
- */
-const MOLE_SOFTNESS: number = 0.15;
 
 /** Square centimetres per square metre. */
 const SQUARE_CM_PER_SQUARE_M: number = 10000;

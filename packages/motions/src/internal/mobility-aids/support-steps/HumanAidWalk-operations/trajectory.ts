@@ -22,12 +22,15 @@ import { refuse } from "./refuse";
 export function trajectory(
   start: IAutoMovieRigidTransform,
   props: IAutoMovieMotionHumanAidWalk,
+  opening?: number,
 ): IAutoMovieResult<ITrajectory, IAutoMovieMotionError, ITrajectory | null> {
   const first: IAutoMovieMotionHumanAidWalk.IStation | undefined =
     props.stations[0];
   if (first === undefined)
     return refuse("stations", 0, "an aided route needs at least one station");
-  const ready: number = first.duration / 4;
+  if (opening !== undefined && (!Number.isFinite(opening) || opening <= 0))
+    return refuse("aidReady", opening, "the opening duration must be positive and finite");
+  const ready: number = opening ?? first.duration / 4;
   const walker: boolean = props.kind === "walker";
   let t: number = ready;
   let old: IAutoMovieRigidTransform = start;

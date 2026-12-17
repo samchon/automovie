@@ -167,6 +167,8 @@ describe("prepareApplyShape rest-shape updates (#5154)", (): void => {
     const freshGeometry = freshModel.parts[0]!.geometry;
     assert.equal(freshGeometry.type, "mesh");
     freshGeometry.mesh.positions = update.slice();
+    // The update omits normals, so the fresh preparation omits them too.
+    freshGeometry.mesh.normals = null;
     const freshTemplate: IAutoMovieRenderPreparedModel =
       prepareSceneModel(freshModel);
     const fresh: IAutoMovieRenderModelInstance = freshTemplate.instantiate();
@@ -186,10 +188,11 @@ describe("prepareApplyShape rest-shape updates (#5154)", (): void => {
       // Rest buffers hold the update at every copy of every source vertex.
       compareRest(a, update);
 
-      // Omitted normals recompute area weighted over the source topology:
-      // compare every vertex (boundary rings, interior rings, and seam
-      // duplicates across split morph pieces) against Three.js's own
-      // computeVertexNormals oracle, and verify interior rings stay exact radial.
+      // Omitted normals are shaded over the source topology by Three.js's own
+      // computeVertexNormals, as a fresh preparation of the widened arrays
+      // draws them and as the export delivers them. Every vertex (boundary
+      // rings, interior rings and seam duplicates across split morph pieces)
+      // matches both exactly, and interior rings stay radial.
       const oracleNormals: Float32Array = threeAreaWeightedNormalOracle(
         update,
         mesh.indices!,
@@ -198,13 +201,17 @@ describe("prepareApplyShape rest-shape updates (#5154)", (): void => {
       const seenBySource: Map<number, [number, number, number]> = new Map();
       const sides: number = 16;
       const rings: number = 17;
-      for (const piece of piecesOf(a)) {
+      const freshPieces: PosedSkinnedMesh[] = piecesOf(fresh);
+      piecesOf(a).forEach((piece: PosedSkinnedMesh, k: number): void => {
         const attribute:
           | THREE.BufferAttribute
           | THREE.InterleavedBufferAttribute =
           piece.geometry.getAttribute("normal");
+        const drawn: THREE.BufferAttribute | THREE.InterleavedBufferAttribute =
+          freshPieces[k]!.geometry.getAttribute("normal");
         const map: Int32Array | undefined =
           piece.geometry.userData.automovieSourceVertices;
+        assert.equal(drawn.count, attribute.count);
         for (let local: number = 0; local < attribute.count; ++local) {
           const source: number = map?.[local] ?? local;
           const nx: number = attribute.getX(local);
@@ -213,12 +220,16 @@ describe("prepareApplyShape rest-shape updates (#5154)", (): void => {
           const length: number = Math.hypot(nx, ny, nz);
           assert.ok(Math.abs(length - 1) < 1e-5, `normal length ${source}`);
           assert.ok(Math.abs(ny) < 1e-6, `normal y ${source}`);
-          assert.ok(
-            Math.abs(nx - oracleNormals[3 * source]!) < 1e-5 &&
-              Math.abs(ny - oracleNormals[3 * source + 1]!) < 1e-5 &&
-              Math.abs(nz - oracleNormals[3 * source + 2]!) < 1e-5,
-            `area-weighted normal oracle ${source}`,
-          );
+          // Zero ULPs: both paths store the same binary32 result and only
+          // scatter that result to the pieces. No further arithmetic occurs.
+          const expected: string = `area-weighted normal oracle ${source}`;
+          assert.equal(nx, oracleNormals[3 * source], expected);
+          assert.equal(ny, oracleNormals[3 * source + 1], expected);
+          assert.equal(nz, oracleNormals[3 * source + 2], expected);
+          const prepared: string = `fresh preparation normal ${source}`;
+          assert.equal(nx, drawn.getX(local), prepared);
+          assert.equal(ny, drawn.getY(local), prepared);
+          assert.equal(nz, drawn.getZ(local), prepared);
           const ring: number = Math.floor(source / sides);
           if (ring > 0 && ring < rings - 1) {
             assert.ok(
@@ -237,7 +248,7 @@ describe("prepareApplyShape rest-shape updates (#5154)", (): void => {
             assert.equal(nz, prev[2], `seam duplicate normal z ${source}`);
           }
         }
-      }
+      });
 
       // A neutral pose reproduces the widened shape, bit close to a model
       // prepared from the widened arrays outright.

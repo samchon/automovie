@@ -1,3 +1,4 @@
+import type { AutoMovieCoreMeshExtract } from "@automovie/core";
 import type {
   AutoMovieHumanSex,
   IAutoMovieConstructionRealization,
@@ -41,15 +42,18 @@ export namespace AutoMovieRecoveryHumanPhoto {
 
   /**
    * Record one portrait fit or reopen its separate local document against
-   * the admitted author identity. Any author edit invalidates the record.
+   * the admitted author identity. To carry evidence across an edit, pass
+   * the previous admission too. Only unchanged fields survive. Replacing
+   * an assumed reference width invalidates the entire estimate.
    * Returns null for a stale or malformed document. The checksum detects
    * mismatches and does not authenticate the author.
    */
   export function portraitEvidence(
     author: IAdmission,
     input: IPhotoFaceFit | string,
+    previous?: IAdmission,
   ): Promise<IPortraitEvidence | null> {
-    return photoPortraitEvidence(author, input);
+    return photoPortraitEvidence(author, input, previous);
   }
 
   /**
@@ -57,7 +61,8 @@ export namespace AutoMovieRecoveryHumanPhoto {
    * and unobstructed silhouette in both views. The lowest referenced vertex
    * sets the floor. Front spans follow Z, side spans follow X and Y points up.
    *
-   * Supply indexed triangles in metres and the original stature in millimetres
+   * Supply prepared upright sections or indexed triangles in metres.
+   * Give the original stature in millimetres
    * when known. A reference takes precedence. Without either, use the mesh's
    * own height for a relative comparison. Rows without a floor, scale or
    * crossing are omitted. Endpoint shifts hold the selected section fixed.
@@ -66,7 +71,7 @@ export namespace AutoMovieRecoveryHumanPhoto {
    */
   export function compareSurface(
     views: readonly IPhotoMarks[],
-    mesh: Pick<IAutoMovieConstructionRealization.IMesh, "positions" | "indices"> &
+    mesh: AutoMovieCoreMeshExtract.IUpright | Pick<IAutoMovieConstructionRealization.IMesh, "positions" | "indices"> &
       Partial<Pick<IAutoMovieConstructionRealization.IMesh, "coordinates" | "owners">>,
     observedStature?: number,
   ): IAutoMovieResult<IPhotoComparison[], IAutoMovieRecoveryError.IAdmission, null> {

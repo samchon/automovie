@@ -53,3 +53,28 @@ test("the white cutout samples the direct triangles in root-first order", (): vo
   // Triangle centroids sit one third of the way from the root to the tip.
   assert.ok(firstMoment / area >= 0.25 && firstMoment / area < 1 / 3);
 });
+
+test("a mixture keeps the white cutout and gives both colours equal area in every third", (): void => {
+  const white: IAutoMovieEncodePng.IProps = humanHairCoverage();
+  const { width, height, pixels }: IAutoMovieEncodePng.IProps = humanHairCoverage(["#beb7aa", "#4b4644"]);
+  const areas: [number, number] = [0, 0];
+  for (let i: number = 0; i < pixels.length; i += 4) {
+    const light: boolean = pixels[i] === 0xbe;
+    assert.deepEqual(Array.from(pixels.subarray(i, i + 3)), light ? [0xbe, 0xb7, 0xaa] : [0x4b, 0x46, 0x44]);
+    assert.equal(pixels[i + 3], white.pixels[i + 3]);
+    areas[light ? 0 : 1] += pixels[i + 3]! / 255;
+    // A colour changes only between two transparent gap texels, so linear
+    // filtering inside a stroke never blends the two.
+    if ((i / 4) % width > 0 && pixels[i] !== pixels[i - 4])
+      assert.equal(pixels[i + 3]! + pixels[i - 1]!, 0);
+  }
+  // Six strokes of tip rank sum 33 each cover half of 77/192 of the chart,
+  // with the rounding and last rows of the whole atlas's bound above.
+  for (const area of areas)
+    assert.ok(Math.abs(area - width * height * 77 / 384) <= 6 * (height / 255 + 1));
+  for (let third: number = 0; third < 3; ++third) {
+    const seen: Set<number> = new Set();
+    for (let x: number = third * width / 3; x < (third + 1) * width / 3; ++x) seen.add(pixels[4 * x]!);
+    assert.equal(seen.size, 2);
+  }
+});

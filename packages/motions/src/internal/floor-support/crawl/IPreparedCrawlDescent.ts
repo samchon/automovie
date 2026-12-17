@@ -7,7 +7,7 @@ import type {
 } from "@automovie/interface";
 
 import type { IFloorEntryStart } from "../IFloorEntryStart";
-import { resolvePlantedCrawlFoot } from "./resolvePlantedCrawlFoot";
+import type { IPlantedResult } from "./resolve-planted-crawl-foot/IPlantedResult";
 
 /*
  * The `down` of `crawl.plan`, built from what that plan prepared.
@@ -66,7 +66,7 @@ export interface IPreparedCrawlDescent {
   /**
    * The `tucks` `crawl.plan` prepared.
    */
-  tucks: ReturnType<typeof resolvePlantedCrawlFoot>["tucks"];
+  tucks: IPlantedResult["tucks"];
 
   /**
    * The `bear` `crawl.plan` prepared.

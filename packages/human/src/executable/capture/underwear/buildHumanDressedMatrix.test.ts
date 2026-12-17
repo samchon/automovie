@@ -219,9 +219,10 @@ function mounts(record: IRecord, root: THREE.Object3D): IHumanDressedMounts {
     appearance: (
       prepared: Parameters<IHumanDressedMounts["appearance"]>[0],
       instance: IAutoMovieRenderModelInstance,
+      readSource: Parameters<IHumanDressedMounts["appearance"]>[2],
     ): IHumanAppearanceMount => {
       record.mounted.push("appearance");
-      const brow: IHumanBrowPainter = prepareHumanBrowPaint(instance, prepared);
+      const brow: IHumanBrowPainter = prepareHumanBrowPaint(instance, prepared, readSource);
       const hair: THREE.Mesh<THREE.BoxGeometry, THREE.MeshPhysicalMaterial> = new THREE.Mesh(
         new THREE.BoxGeometry(0.16, 0.02, 0.14), new THREE.MeshPhysicalMaterial({ color: HAIR }),
       );
@@ -407,6 +408,51 @@ test("dressing composes pigment, brows, hair and lashes in order, keeps each lay
     }
   }
   assert.ok(released);
+});
+
+test("an unpigmented commission inherits none of the inspection layers", (): void => {
+  const subject = figure(wearer());
+  const record = blank();
+  let matrix: IHumanCaptureActionScene | undefined;
+  try {
+    matrix = buildHumanDressedMatrix(
+      scene(subject, () => {}), subject.centre, subject.size, mounts(record, subject.root), {},
+    );
+    assert.deepEqual(record.mounted, ["paint", "appearance", "lashes", "garment"]);
+    assert.equal(record.paint, undefined);
+    assert.equal(record.choice, undefined);
+    assert.deepEqual(record.lashes, [undefined, "tube"]);
+  } finally {
+    matrix?.dispose();
+    subject.instance.dispose();
+    subject.template.dispose();
+  }
+});
+
+test("prepainted skin keeps its material while the garment tracks prepared vertices", async () => {
+  const subject = figure(wearer());
+  const record = blank();
+  const before = capture(subject.instance);
+  const count = subject.prepared.bodyMesh.positions.length / 3;
+  const sources = Int32Array.from({ length: count }, (_, index) => index);
+  let matrix: IHumanCaptureActionScene | undefined;
+  try {
+    matrix = buildHumanDressedMatrix(
+      scene(subject, () => {}), subject.centre, subject.size,
+      { ...mounts(record, subject.root), textured: { sources } }, {},
+    );
+    assert.deepEqual(record.mounted, ["appearance", "lashes", "garment"]);
+    await matrix.seek(0);
+    assert.deepEqual(record.updates, placements(1));
+    assert.ok(skin(subject.instance).color.equals(before.color));
+    matrix.dispose();
+    matrix = undefined;
+    restored(subject.instance, before);
+  } finally {
+    matrix?.dispose();
+    subject.instance.dispose();
+    subject.template.dispose();
+  }
 });
 
 /** The recorded layers with one stage replaced by a failing one. */

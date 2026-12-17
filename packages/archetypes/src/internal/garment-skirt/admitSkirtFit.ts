@@ -25,13 +25,29 @@ export function admitSkirtFit(
       skirtError("strain", fit.steps, "regular material directions on every face"),
     ] };
   const stretch: number = strain ? Math.max(extension, strain.peak.principal.ratio - 1) : extension;
-  if (!(stretch <= limit))
+  const lock = source?.settings.inextensible;
+  if (!(stretch <= limit) || (lock && !(stretch <= lock.limit)))
     return { success: false, value: null, errors: [
       skirtError("stretch", {
-        stretch: extension, edge, limit, tensile: stretch, steps: fit.steps,
+        stretch: extension, edge, limit, lock, tensile: stretch, steps: fit.steps,
         strain: source && strain && inspectSkirtStrain(source.cut, source.support.waist,
           source.settings, fit.positions, edge, source.loads, strain),
       }, "admitted tensile extension"),
     ] };
-  return { success: true, value: { ...fit, stretch } };
+  if (!strain) return { success: true, value: { ...fit, stretch } };
+  const { peak, shear, minimum } = strain;
+  const measured: Skirt.IStrain = {
+    warp: Math.max(0, peak.warp.ratio - 1),
+    weft: Math.max(0, peak.weft.ratio - 1),
+    bias: Math.max(0, peak.positiveBias.ratio - 1, peak.negativeBias.ratio - 1),
+    compression: Math.max(0, 1 - minimum),
+    shear,
+    source: source?.settings.limits?.source,
+  };
+  const limits = source?.settings.limits;
+  if (limits && (["warp", "weft", "bias", "compression", "shear"] as const).some((k) => measured[k] > limits[k]))
+    return { success: false, value: null, errors: [
+      skirtError("limits", { measured, limits, peak, steps: fit.steps }, "the measured fabric range"),
+    ] };
+  return { success: true, value: { ...fit, stretch, strain: measured } };
 }

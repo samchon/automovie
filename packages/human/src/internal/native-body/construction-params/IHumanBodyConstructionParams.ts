@@ -1,6 +1,6 @@
 import type {
   IAutoMovieConstructionBandProfile,
-  IAutoMovieHumanF1,
+  IAutoMovieHumanConstruction,
 } from "@automovie/interface";
 
 import type { IHumanArmRootChordsParams } from "../../limbs/arm-root-chords/IHumanArmRootChordsParams";
@@ -110,7 +110,7 @@ export interface IHumanBodyConstructionParams {
     readonly thighColumns: number;
     readonly shoulderColumns: number;
     readonly noseColumns: number;
-    readonly railMm: IAutoMovieHumanF1.IRailMm;
+    readonly railMm: IAutoMovieHumanConstruction.IRailMm;
     readonly wrist: {
       readonly railMm: number;
       readonly count: number;

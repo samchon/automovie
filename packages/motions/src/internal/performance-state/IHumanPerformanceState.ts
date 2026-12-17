@@ -19,6 +19,8 @@ export interface IHumanPerformanceState
   displayBones?: typeof preparePoseBones;
   /** The findings recorded by the preparation that produced this state. */
   readonly diagnostics?: IAutoMovieMotionError[];
+  /** Missing cues whose producer failed during this schedule's placement. */
+  droppedAnchors?: ReadonlyMap<string, IAutoMovieMotionError.IDroppedAction>;
 
   /**
    * Where each performer, prop, anchor and placed action sits, filled once by

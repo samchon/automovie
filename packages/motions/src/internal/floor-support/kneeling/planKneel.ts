@@ -457,7 +457,7 @@ export function planKneel(
     : { success: true, value: withHold(trajectory) };
   if (!held.success) return withContactWarnings(held, manner, opened, target, placed, sequence, rested, composed);
   return withContactWarnings(
-    prepareDryKneeSupport(context, held.value),
+    prepareDryKneeSupport(context, held.value, { start: settled, end: release }),
     manner,
     opened,
     target,

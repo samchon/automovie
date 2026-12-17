@@ -148,9 +148,13 @@ test("omitted groups keep the prepared appearance without scanning the surface",
     assert.equal(paint.base, null);
     assert.equal(paint.vertices.length + paint.factors.length + paint.eyes.length, 0);
   }
-  // Dry skin continues the prepared material's roughness.
-  assert.equal(dry.roughness, 0.75);
-  assert.ok(oily.roughness! < dry.roughness);
+  // Oil scales the reflection of one rough dielectric: microfacet width 0.35,
+  // the square of perceptual roughness, and index 1.4.
+  for (const paint of [dry, oily]) {
+    assert.ok(nclose(paint.roughness! ** 2, 0.35, 1e-12));
+    assert.equal(paint.ior, 1.4);
+  }
+  assert.deepEqual([dry.specularIntensity, oily.specularIntensity], [0, 1]);
   assert.equal(read(undefined, { oiliness: 1 }), oily);
   assert.deepEqual(profile, { regions: 0, tones: 0, irises: 0 });
 });
@@ -175,8 +179,11 @@ test("vermilion and glabrous skin blend at their anatomical boundaries", (): voi
   const upper: AutoMovieVector3Tuple = drawn(paint, at.upper!)!;
   const lower: AutoMovieVector3Tuple = drawn(paint, at.lower!)!;
   const border: AutoMovieVector3Tuple = drawn(paint, at.border!)!;
-  // Blood absorbs green, and the vermilion holds four times the cheek's.
+  // Blood absorbs green, so the vermilion is redder than the cheek.
   assert.ok(redness(upper) > redness(base) && redness(lower) > redness(base));
+  // The measured lip over cheek reflectance, per channel.
+  [0.769, 0.67, 0.773].forEach((ratio: number, k: number): void =>
+    assert.ok(nclose(lower[k]!, base[k]! * ratio, 1e-6)));
   // The upper border lies exactly at its 8 mm height: half vermilion.
   for (let k: number = 0; k < 3; ++k) assert.ok(nclose(border[k]!, (base[k]! + upper[k]!) / 2, 1e-6));
   for (const outside of ["philtrum", "cheek", "back", "border2", "top"])
@@ -248,7 +255,7 @@ test("iris, oil and pigment edits recompute only their own output", (): void => 
   const oily: IHumanSkinPaint = read(pigment(0.11, "hazel"), { oiliness: 0.9 })!;
   assert.equal(oily.factors, hazel.factors);
   assert.equal(oily.eyes, hazel.eyes);
-  assert.ok(oily.roughness! < hazel.roughness!);
+  assert.equal(oily.specularIntensity, 0.9);
   const darker: IHumanSkinPaint = read(pigment(0.3, "hazel"), { oiliness: 0.9 })!;
   assert.equal(darker.eyes, hazel.eyes);
   assert.equal(darker.vertices, hazel.vertices);

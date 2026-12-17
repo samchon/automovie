@@ -1,4 +1,4 @@
-import { deflateSync } from "fflate";
+import { deflateSync } from "fflate/browser";
 
 /**
  * Shuffle the four little-endian byte planes of a binary32 position stream.

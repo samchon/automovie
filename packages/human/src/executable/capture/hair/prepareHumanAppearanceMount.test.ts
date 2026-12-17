@@ -68,7 +68,9 @@ function figure(revision: () => string = (): string => "figure", fold: boolean =
   function rest(bone: IAutoMovieResolvedBone["bone"], x: number, y: number, z: number): IAutoMovieResolvedBone {
     return { bone, worldPosition: { x, y, z }, localRotation: identity, worldRotation: identity };
   }
-  const restBones: IAutoMovieResolvedBone[] = [rest("head", -0.125, -0.0625, 0)];
+  const restBones: IAutoMovieResolvedBone[] = [
+    rest("neck", -0.125, -0.25, 0), rest("head", -0.125, -0.0625, 0),
+  ];
   function vertex(owner: number, x: number, y: number, z: number): number {
     coordinates.push(owner, 0, 0);
     return positions.push(x / 1000, y / 1000, z / 1000) / 3 - 1;
@@ -319,15 +321,14 @@ test("an appearance edit is refused or applied whole, by one mount per live inst
     assert.ok(colors instanceof THREE.BufferAttribute);
     const original: THREE.TypedArray = colors.array;
     assert.throws((): void => mount.apply({
-      hair: { style: "bob", length: 1600, curl: "III", hairline: "mShaped", color: "red" },
+      hair: { style: "bob", length: 1600, curl: "VI", hairline: "triangular", color: "red" },
       browPair: { left: { color: "red", thickness: 3 }, right: { color: "red", density: NaN } },
     }, "cards"), (error: unknown): boolean => {
       assert.ok(error instanceof AggregateError);
       assert.deepEqual(error.errors.map((item: Error): string => item.message), [
-        "hair.style bob hangs to a level cut and needs draped guides.",
         "hair.length 1600 mm is outside the 0 to 1500 mm contract.",
-        "hair.curl III needs curved guides.",
-        "hair.hairline mShaped has no authored boundary.",
+        "hair.curl VI has no sourced curve below 1.2 cm.",
+        "hair.hairline triangular has no measured boundary.",
         "browPair.left.thickness 3 is outside 0.3 to 2.",
         "browPair.right.density NaN is outside 0 to 1.",
       ]);
@@ -414,6 +415,95 @@ test("contact projected onto the drawn body keeps the appearance mount until a r
     }
     assert.throws((): IHumanAppearanceMount => prepareHumanAppearanceMount(skin, instance), /rest shape/u);
   } finally {
+    instance.dispose();
+    template.dispose();
+  }
+});
+
+test("distance thins nested guides and widens them without a new cut, and full detail returns", (): void => {
+  const { skin, template, instance, head }: IFigure = figure();
+  const mount: IHumanAppearanceMount = prepareHumanAppearanceMount(skin, instance);
+  try {
+    mount.apply({ hair: crop }, "cards");
+    const mesh: THREE.Mesh<THREE.BufferGeometry, THREE.MeshPhysicalMaterial> = drawn(head);
+    const geometry: THREE.BufferGeometry = mesh.geometry;
+    const indices: number[] = Array.from(geometry.index!.array);
+    /** First corner of each drawn card, its guide's identity. */
+    function guides(): number[] {
+      const count: number = Math.min(geometry.index!.count, geometry.drawRange.count);
+      return Array.from(geometry.index!.array).slice(0, count)
+        .filter((_: number, i: number): boolean => i % 6 === 0).map((corner: number): number => corner / 4);
+    }
+    const plain: THREE.Vector3[] = [0, 1].map((i: number): THREE.Vector3 =>
+      mesh.getVertexPosition(i, new THREE.Vector3()));
+
+    // Within the near distance nothing is added to the buffers.
+    mount.apply({ hair: crop }, "cards", 1);
+    assert.equal(geometry.morphAttributes.position, undefined);
+    assert.deepEqual(Array.from(geometry.index!.array), indices);
+    mount.apply({ hair: crop }, "cards", 5);
+    const far: number[] = guides();
+    assert.equal(far.length, 800);
+    mount.apply({ hair: crop }, "cards", 3);
+    const middle: number[] = guides();
+    assert.equal(middle.length, 1200);
+    assert.deepEqual(middle.slice(0, 800), far);
+    mount.apply({ hair: crop }, "cards", 5);
+    const wide: THREE.Vector3[] = [0, 1].map((i: number): THREE.Vector3 =>
+      mesh.getVertexPosition(i, new THREE.Vector3()));
+    // Two root corners move apart to twice the width about a fixed root.
+    // Float32 corners near a quarter metre round below 0.1 micrometre.
+    assert.ok(Math.abs(wide[0]!.distanceTo(wide[1]!) - 2 * plain[0]!.distanceTo(plain[1]!)) < 1e-6);
+    assert.ok(wide[0]!.add(wide[1]!).distanceTo(plain[0]!.clone().add(plain[1]!)) < 1e-6);
+    // Three float32 per corner of 1,601 cards join the resident bytes.
+    assert.equal(mount.profile.hair.bytes, 224140 + 1601 * 4 * 12);
+
+    // A dye keeps the distance, and a new buffer takes it at once.
+    mount.apply({ hair: { ...crop, color: "red" } }, "cards", 5);
+    assert.deepEqual(guides(), far);
+    mount.apply({ hair: crop }, "direct", 5);
+    assert.equal(mesh.geometry.drawRange.count, 800 * 36);
+    mount.apply({ hair: crop }, "cards");
+    assert.equal(mesh.geometry, geometry);
+    assert.deepEqual(guides().sort((a: number, b: number): number => a - b),
+      Array.from({ length: 1601 }, (_: unknown, i: number): number => i));
+    assert.ok(mesh.getVertexPosition(0, new THREE.Vector3()).equals(plain[0]!));
+    assert.equal(mount.profile.hair.cuts, 1);
+    assert.throws((): void => mount.apply({ hair: crop }, "cards", NaN), /camera distance/u);
+  } finally {
+    mount.dispose();
+    instance.dispose();
+    template.dispose();
+  }
+});
+
+test("draped cuts and shaped hairlines replace the shown crop, and one past the shoulders leaves it", (): void => {
+  const { skin, template, instance, head }: IFigure = figure();
+  const mount: IHumanAppearanceMount = prepareHumanAppearanceMount(skin, instance);
+  try {
+    mount.apply({ hair: crop }, "cards");
+    const shown: THREE.BufferGeometry = drawn(head).geometry;
+    const original: number[] = Array.from(shown.getAttribute("position").array);
+    // The vertex stands 125 mm over the eyes and the neck joint 250 mm below.
+    assert.throws((): void => mount.apply({ hair: { ...crop, style: "bob", length: 376 } }, "cards"), /shoulders/u);
+    assert.equal(drawn(head).geometry, shown);
+
+    mount.apply({ hair: { ...crop, style: "bob", length: 250 } }, "cards");
+    const bob: ArrayLike<number> = drawn(head).geometry.getAttribute("position").array;
+    const box: THREE.Box3 = new THREE.Box3().setFromArray(Array.from(bob));
+    // The hem hangs 250 mm under the vertex. A card's half width of 9 mm may
+    // tilt below it.
+    assert.ok(box.min.y <= -0.125 + 1e-6 && box.min.y >= -0.134 - 1e-6);
+    assert.equal(mount.profile.hair.guides, 1601);
+
+    mount.apply({ hair: { ...crop, hairline: "mShaped" } }, "cards");
+    const receded: number[] = Array.from(drawn(head).geometry.getAttribute("position").array);
+    assert.equal(receded.length, original.length);
+    assert.notDeepEqual(receded, original);
+    mount.apply({ hair: crop }, "cards");
+    assert.deepEqual(Array.from(drawn(head).geometry.getAttribute("position").array), original);
+  } finally {
+    mount.dispose();
     instance.dispose();
     template.dispose();
   }

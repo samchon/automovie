@@ -23,7 +23,7 @@ import type { IHumanSkinSurface } from "./IHumanSkinSurface";
  * written. This layer replaces them with its own copies and rewrites those in
  * place. A brow painter created afterwards therefore reads the painted skin
  * as its original. Do not share this template or change its skin material
- * until disposal restores the original arrays, colours and roughness.
+ * until disposal restores the original arrays, colours and reflection.
  */
 export function prepareHumanSkinPaint(
   instance: IAutoMovieRenderModelInstance,
@@ -43,7 +43,7 @@ export function prepareHumanSkinPaint(
   function piece(mesh: THREE.Mesh, vertices: number, source: unknown): IHumanSkinPiece {
     const attribute: THREE.BufferAttribute | THREE.InterleavedBufferAttribute =
       mesh.geometry.getAttribute("color");
-    if (!(mesh.material instanceof THREE.MeshStandardMaterial) || !mesh.material.vertexColors ||
+    if (!(mesh.material instanceof THREE.MeshPhysicalMaterial) || !mesh.material.vertexColors ||
         !(attribute instanceof THREE.BufferAttribute) || attribute.itemSize !== 3 ||
         !(attribute.array instanceof Float32Array))
       throw new Error("Skin paint requires linear RGB vertex factors on a physical surface.");
@@ -64,9 +64,12 @@ export function prepareHumanSkinPaint(
       if (mesh !== root && mesh.userData.automovieMorphRegion !== true) continue;
       if (!(mesh instanceof THREE.Mesh)) throw new Error("Unsupported drawn skin region.");
       found.push(piece(mesh, count, mesh.geometry.userData.automovieSourceVertices));
-      const material: THREE.MeshStandardMaterial = mesh.material as THREE.MeshStandardMaterial;
+      const material: THREE.MeshPhysicalMaterial = mesh.material as THREE.MeshPhysicalMaterial;
       if (!materials.some((entry: IHumanSkinSurface): boolean => entry.material === material))
-        materials.push({ material, color: material.color.clone(), roughness: material.roughness });
+        materials.push({
+          material, color: material.color.clone(), roughness: material.roughness,
+          specularIntensity: material.specularIntensity, ior: material.ior,
+        });
     }
     const globes: [string, IHumanSkinPiece][] = prepared.eyeMeshes.map(
       (eye: IAutoMovieHumanPreparedSkinEye): [string, IHumanSkinPiece] => {
@@ -153,6 +156,10 @@ export function prepareHumanSkinPaint(
           throw new RangeError("Skin base outside linear albedo.");
         if (paint.roughness !== null && !(paint.roughness >= 0 && paint.roughness <= 1))
           throw new RangeError("Skin roughness outside the material contract.");
+        if (paint.specularIntensity !== null && !(paint.specularIntensity >= 0 && paint.specularIntensity <= 1))
+          throw new RangeError("Skin reflection outside the material contract.");
+        if (paint.ior !== null && !(paint.ior >= 1))
+          throw new RangeError("Skin refraction outside the material contract.");
       }
       if (!collected) collect();
       for (const globe of paint?.eyes === active?.eyes ? [] : paint?.eyes ?? []) {
@@ -195,6 +202,8 @@ export function prepareHumanSkinPaint(
         if (base === null) surface.material.color.copy(surface.color);
         else surface.material.color.setRGB(base[0], base[1], base[2]);
         surface.material.roughness = paint?.roughness ?? surface.roughness;
+        surface.material.specularIntensity = paint?.specularIntensity ?? surface.specularIntensity;
+        surface.material.ior = paint?.ior ?? surface.ior;
       }
       active = paint;
     },
@@ -209,6 +218,8 @@ export function prepareHumanSkinPaint(
       for (const surface of surfaces) {
         surface.material.color.copy(surface.color);
         surface.material.roughness = surface.roughness;
+        surface.material.specularIntensity = surface.specularIntensity;
+        surface.material.ior = surface.ior;
       }
       body.length = 0;
       eyes.clear();

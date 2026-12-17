@@ -1,8 +1,8 @@
-import { AutoMovieCoreMath, AutoMovieCoreSolidVector } from "@automovie/core";
 import type {
-  AutoMovieVector3Tuple,
   IAutoMovieHumanF1NativeRoot,
-} from "@automovie/interface";
+} from "../../native-body/f1-contracts/IAutoMovieHumanF1NativeRoot";
+import { AutoMovieCoreMath, AutoMovieCoreSolidVector } from "@automovie/core";
+import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
 /**
  * Carry both original targets by the complete wall response at their clock.

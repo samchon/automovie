@@ -200,18 +200,18 @@ test("shaving and ordered cut refusals perform no skin queries", (): void => {
   for (const length of [-1, NaN, Infinity, 1500.5])
     assert.throws((): IHumanScalpHair | null => prepare({ length, style: "bob" }), {
       name: "RangeError",
-      message: "hair.style bob hangs to a level cut and needs draped guides. " +
-        `hair.length ${length} mm is outside the 0 to 1500 mm contract.`,
+      message: `hair.length ${length} mm is outside the 0 to 1500 mm contract.`,
     });
-  assert.throws((): IHumanScalpHair | null => prepare({ length: 18.001, hairline: "mShaped" }), {
-    name: "RangeError",
-    message: "hair.length 18.001 mm exceeds the 18 mm straight-card limit. " +
-      "hair.hairline mShaped has no authored boundary.",
-  });
-  assert.throws((): IHumanScalpHair | null => prepare({ style: "short", curl: "II", hairline: "triangular" }), {
-    name: "RangeError",
-    message: "hair.curl II needs curved guides. hair.hairline triangular has no authored boundary.",
-  });
+  for (const curl of ["V", "VI", "VII", "VIII"] as const)
+    for (const hairline of ["rectangular", "triangular"] as const)
+      assert.throws((): IHumanScalpHair | null => prepare({ style: "short", curl, hairline }), {
+        name: "RangeError",
+        message: `hair.curl ${curl} has no sourced curve below 1.2 cm. ` +
+          `hair.hairline ${hairline} has no measured boundary.`,
+      });
+  // A cut that bends over the head needs that head, which no straight card has.
+  for (const edit of [{ length: 18.001 }, { style: "bob" }, { curl: "II" }] as const)
+    assert.throws((): IHumanScalpHair | null => prepare(edit), /needs a swept layout and its head/);
   assert.throws((): IHumanScalpHair | null => prepare({ style: "short" }), /swept layout/);
   for (const controls of [
     { sectors: 2 }, { sectors: 3.5 }, { rings: 0 }, { rings: Infinity },

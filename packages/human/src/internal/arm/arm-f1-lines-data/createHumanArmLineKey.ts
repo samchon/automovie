@@ -1,4 +1,6 @@
-import type { IAutoMovieHumanArmF1Lines } from "@automovie/interface";
+import type {
+  IAutoMovieHumanArmF1Lines,
+} from "../../native-body/f1-contracts/IAutoMovieHumanArmF1Lines";
 
 /**
  * Quarter shoulders in the order lateral-posterior, posterior-medial,

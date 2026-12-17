@@ -1,6 +1,6 @@
 import { AutoMovieCoreMath } from "@automovie/core";
 
-import { WARDROBE_FOOT_BISECTIONS } from "../WARDROBE_FOOT_BISECTIONS";
+import { wardrobeFootAngleResolution } from "../wardrobeFootAngleResolution";
 import type { IFootwearLean } from "./IFootwearLean";
 
 /** Prepare one supported reach extremum shared by both reach tiers. */
@@ -25,16 +25,15 @@ export function prepareFootwearLean(
   return {
     nearest,
     fit: (reach, shallow): number => {
-      let pitch: number = atLimit > reach ? nearest.at : limit;
-      if (!shallow) return pitch;
+      const pitch: number = atLimit > reach ? nearest.at : limit;
+      if (!shallow || pitch <= 0) return pitch;
       if (distance(0) <= reach) return 0;
-      let low: number = 0;
-      for (let k: number = 0; k < WARDROBE_FOOT_BISECTIONS; ++k) {
-        const middle: number = (low + pitch) / 2;
-        if (distance(middle) <= reach) pitch = middle;
-        else low = middle;
-      }
-      return pitch;
+      return AutoMovieCoreMath.bracketedBisection(
+        (angle) => distance(angle) > reach,
+        0,
+        pitch,
+        wardrobeFootAngleResolution(pitch),
+      );
     },
   };
 }

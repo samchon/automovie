@@ -8,6 +8,7 @@ import type {
 } from "@automovie/interface";
 
 import type { IHumanArmObstacle } from "../arm-trajectory/kinematics/IHumanArmObstacle";
+import { prepareArmRetry } from "../arm-trajectory/solver/prepareArmRetry";
 import { prepareTouchPartnerRest } from "../partner-contact/prepareTouchPartnerRest";
 import type { IHumanReachPartnerClearance } from "./IHumanReachPartnerClearance";
 import type { IHumanReachPartnerStation } from "./IHumanReachPartnerStation";
@@ -25,6 +26,7 @@ export function prepareHumanReachPartnerTrials(
   site: IAutoMovieMotionTargetPerson,
 ): typeof prepareHumanReachPartnerClearance {
   const { subject, region }: IAutoMovieMotionTargetPerson = site;
+  const retry = prepareArmRetry();
   const { offset, body: own, performer, notice, tempo }: IAutoMovieMotionHumanActionContext = base;
   const hand: number = own.measure.hand;
   interface IStation {
@@ -92,6 +94,6 @@ export function prepareHumanReachPartnerTrials(
       body = partner.body;
       place = prepareTouchPartnerRest(body, body.colliders.bones, region, hand);
     }
-    return prepareHumanReachPartnerClearance(context, partner, target, placed);
+    return { ...prepareHumanReachPartnerClearance(context, partner, target, placed), retry };
   };
 }

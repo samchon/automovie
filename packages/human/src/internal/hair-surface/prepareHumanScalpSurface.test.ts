@@ -11,7 +11,7 @@ import type { IHumanScalpBinding } from "./IHumanScalpBinding";
 import { prepareHumanScalpSurface } from "./prepareHumanScalpSurface";
 
 /** Centred 2 × 2 × 2 m cube with one detached foreign triangle inside. */
-function cube(scale: number): Parameters<typeof prepareHumanScalpSurface>[0] {
+function cube(scale: number, wall: string = "trunk"): Parameters<typeof prepareHumanScalpSurface>[0] {
   function bone(
     name: IAutoMovieResolvedBone["bone"], x: number, y: number, z: number,
   ): IAutoMovieResolvedBone {
@@ -25,7 +25,7 @@ function cube(scale: number): Parameters<typeof prepareHumanScalpSurface>[0] {
   const coordinates: Float64Array = new Float64Array(33);
   for (let i: number = 8; i < 11; ++i) coordinates[3 * i] = 1;
   return {
-    owners: ["wall", "other"], coordinates,
+    owners: [wall, "other"], coordinates,
     restBones: [bone("head", 0, -2, 0), bone("leftEye", 0.5, 0, -0.25), bone("rightEye", 0.5, 0, 0.25)],
     bodyMesh: {
       positions: [
@@ -43,9 +43,10 @@ function cube(scale: number): Parameters<typeof prepareHumanScalpSurface>[0] {
 }
 
 test("skin contacts agree with independent ray-box intersections and original body weights", (): void => {
-  for (const size of [0.25, 1]) {
-    const skin: ReturnType<typeof cube> = cube(size);
-    const surface: IHumanScalpBinding = prepareHumanScalpSurface(skin, "wall", (): number => Math.PI / 2);
+  // The native head wall is its trunk; a generated head carries head.mass.
+  for (const [size, wall] of [[0.25, "trunk"], [1, "trunk"], [1, "head.mass"]] as const) {
+    const skin: ReturnType<typeof cube> = cube(size, wall);
+    const surface: IHumanScalpBinding = prepareHumanScalpSurface(skin, (): number => Math.PI / 2);
     for (const a of [0, 0.45, 1.8, 3.25, 5.9])
       for (const fraction of [0, 0.15, 0.66, 1]) {
         const sample: ReturnType<IHumanScalpBinding["sample"]> = surface.sample(a, fraction);
@@ -79,7 +80,7 @@ test("skin contacts agree with independent ray-box intersections and original bo
 test("meridians wrap to one unsigned representative and retain their original neutral geometry", (): void => {
   const skin: ReturnType<typeof cube> = cube(1);
   const seen: number[] = [];
-  const surface: IHumanScalpBinding = prepareHumanScalpSurface(skin, "wall", (a: number): number => {
+  const surface: IHumanScalpBinding = prepareHumanScalpSurface(skin, (a: number): number => {
     seen.push(a);
     return Math.PI / 2;
   });
@@ -96,11 +97,15 @@ test("meridians wrap to one unsigned representative and retain their original ne
 
 test("refuses a missing owner, invalid meridian and missing surface instead of a substitute head", (): void => {
   const skin: ReturnType<typeof cube> = cube(1);
-  assert.throws((): IHumanScalpBinding => prepareHumanScalpSurface(skin, "absent", (): number => 1), /owner/);
-  const surface: IHumanScalpBinding = prepareHumanScalpSurface(skin, "wall", (): number => 1);
+  assert.throws((): IHumanScalpBinding => prepareHumanScalpSurface(cube(1, "ear"), (): number => 1), /owner/);
+  assert.throws(
+    (): IHumanScalpBinding => prepareHumanScalpSurface({ ...skin, owners: ["trunk", "trunk"] }, (): number => 1),
+    /owner/,
+  );
+  const surface: IHumanScalpBinding = prepareHumanScalpSurface(skin, (): number => 1);
   assert.throws((): unknown => surface.sample(0, -1), /fraction/);
   assert.throws((): unknown => surface.sample(Infinity, 0), /azimuth/);
   skin.bodyMesh.indices = [1, 5, 6];
-  const open: IHumanScalpBinding = prepareHumanScalpSurface(skin, "wall", (): number => 1);
+  const open: IHumanScalpBinding = prepareHumanScalpSurface(skin, (): number => 1);
   assert.throws((): unknown => open.sample(0, 1), /contact/);
 });

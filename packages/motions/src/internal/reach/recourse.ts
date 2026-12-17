@@ -29,6 +29,8 @@ import { prepareFitHumanFixedWrist } from "../hand-kinematics/prepareFitHumanFix
 import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import { humanOutgoingTrackSecond } from "../prepared-track-sampling/humanOutgoingTrackSecond";
+import type { INeed } from "../step/INeed";
+import { measureStepStance } from "../step/measureStepStance";
 import { admitHumanMeasuredReach as admittedReach } from "../reach-placement/admitHumanMeasuredReach";
 import { humanReachTrajectoryLive } from "../reach-placement/humanReachTrajectoryLive";
 import { humanReachTrajectoryPartner } from "../reach-placement/humanReachTrajectoryPartner";
@@ -325,6 +327,20 @@ export function recourse(
     const part = climb.fixedLower ?? climb.lower?.candidate.trunk;
     return part === undefined ? beneath : prepareHumanBeneathObservation(withParts(context, [part]));
   }
+  // A later stage can be within the original reach yet fall outside it
+  // after stepping. Keep the original approach clock and intersect all
+  // constraints again before the shared walk is prepared.
+  function extendStep(
+    climb: IClimb,
+    added: readonly INeed[],
+  ): IClimb | IAutoMovieResult.IFailure<null, IAutoMovieMotionError> {
+    const step = climb.stepped;
+    if (step === undefined) return climb;
+    const needs: INeed[] = [...step.needs, ...added];
+    const placed = measureStepStance(context, needs, ["step"]);
+    if (!placed.success) return placed;
+    return { ...climb, stepped: { ...step, root: placed.value.root, needs } };
+  }
   const warnings: IAutoMovieMotionError[] = [];
   const climb = props.stages.reduce<IClimb | IAutoMovieResult.IFailure<null, IAutoMovieMotionError>>(
     (
@@ -453,6 +469,7 @@ export function recourse(
         if (!observed.success) return observed;
         warnings.push(...(observed.warnings ?? []));
         const posture: IAutoMovieMotionHumanPosture = observed.value;
+        const stepNeeds: INeed[] = [];
         const misses: IStrokeMiss[] = [];
         for (const { axis, goal } of endpoints) {
           const located: ReturnType<typeof frameAt> = frameAt(goal.target, posture, reachTime);
@@ -479,6 +496,11 @@ export function recourse(
           if (!admitted.success) return admitted;
           warnings.push(...(admitted.warnings ?? []));
           const reach: number = admitted.value;
+          stepNeeds.push({
+            root: shoulder, target, reach,
+            carried: humanReachTrajectoryLive(context, goal.target) &&
+              humanReachTrajectoryPartner(context, goal.target) === undefined,
+          });
           if (distance > reach || so.lower || retreatedOf) {
             const endpoint: IStrokeMiss = {
               axis,
@@ -498,7 +520,7 @@ export function recourse(
             else if (reachTime < upright) held.push(endpoint);
           }
         }
-        if (misses.length === 0) return passed;
+        if (misses.length === 0) return extendStep(passed, stepNeeds);
         const worst: IStrokeMiss = misses.reduce(
           (best: IStrokeMiss, next: IStrokeMiss): IStrokeMiss =>
             next.distance - next.gap.reach > best.distance - best.gap.reach
@@ -575,14 +597,8 @@ export function recourse(
             };
           }
           if (rung === "step") {
-            if (on.stepped !== undefined) return on;
-            const placed = AutoMovieMotionHumanStep.stance(context, {
-                goals: endpoints.map(
-                  ({ goal }: IStrokeEndpoint): IAutoMovieMotionHumanEffectorGoal =>
-                    goal,
-                ),
-                candidates: ["stay", "step"],
-              });
+            if (on.stepped !== undefined) return extendStep(on, stepNeeds);
+            const placed = measureStepStance(context, stepNeeds, ["stay", "step"]);
             if (!placed.success) return placed;
             warnings.push(...(placed.warnings ?? []));
             const stance: IAutoMovieMotionHumanStep.IStance = placed.value;
@@ -593,6 +609,7 @@ export function recourse(
                 root: stance.root,
                 from: so.openedName,
                 to: stage.start,
+                needs: stepNeeds,
               },
             };
           }
@@ -694,6 +711,7 @@ export function recourse(
           : fixedWrist && goal.effector.type === "held" && leaveTime > reachTime
             ? [reachTime, leaveTime]
             : [reachTime];
+      const stepNeeds: INeed[] = [];
       const goalMisses: (IReachMiss & {
         time: number;
         distance: number;
@@ -755,6 +773,7 @@ export function recourse(
         if (!admitted.success) return admitted;
         warnings.push(...(admitted.warnings ?? []));
         const reach: number = admitted.value;
+        stepNeeds.push({ root: shoulder, target, reach, carried: own });
         if (distance <= reach && baseTime < upright && (so.lower || (retreatedOf && sampleTimes.length > 1)))
           held.push({
             baseTime,
@@ -802,7 +821,7 @@ export function recourse(
           fixed,
         });
       }
-      if (goalMisses.length === 0) return passed;
+      if (goalMisses.length === 0) return extendStep(passed, stepNeeds);
       const worst = goalMisses.reduce((best, next) =>
         next.distance - next.gap.reach > best.distance - best.gap.reach
           ? next
@@ -898,18 +917,15 @@ export function recourse(
           };
         }
         if (rung === "step") {
-          if (on.stepped !== undefined) return on;
-          const placed = AutoMovieMotionHumanStep.stance(context, {
-              goals: [stage.goal],
-              candidates: ["stay", "step"],
-            });
+          if (on.stepped !== undefined) return extendStep(on, stepNeeds);
+          const placed = measureStepStance(context, stepNeeds, ["stay", "step"]);
           if (!placed.success) return placed;
           warnings.push(...(placed.warnings ?? []));
           const stance: IAutoMovieMotionHumanStep.IStance = placed.value;
           if (stance.candidate === "stay") continue;
           return {
             ...on,
-            stepped: { root: stance.root, from: so.openedName, to: stage.start },
+            stepped: { root: stance.root, from: so.openedName, to: stage.start, needs: stepNeeds },
           };
         }
         // A rise onto the toes only lifts the shoulder.

@@ -241,6 +241,8 @@ export namespace IAutoMovieMotionHumanProp {
      * Absent for any other motion.
      */
     readonly velocity?: IAutoMovieVector3;
+    /** Seconds from the start of an aided walk until its fitted cuff is loaded. */
+    readonly aidReady?: number;
   }
 
   /** A grid cloth, model cord or sewn panel solved with a performer's display. */

@@ -131,12 +131,19 @@ export function prepareFigureTracks(
   // acceleration of R d has norm at most θ² max|d| + 2θ |Δd|. The linear
   // interpolation remainder (NIST DLMF 3.3.5) bounds each coordinate's
   // excursion past the chord by one eighth of this plus the parent's error.
-  function sweep(visit: SceneTrack.VisitArc): void {
+  function sweep(visit: SceneTrack.VisitArc, attachments?: VisitAttachments): void {
     // A visitor can read the playback cursor while inspecting the arc.
     // Allocate a separate pose only when a chord needs interior samples.
     let samples: IJointPose[] | undefined;
     const padding: Float64Array = new Float64Array(size);
     const endpointPosition: Vector3 = new Vector3();
+    function sample(frame: number, index: number, t: number): IJointPose {
+      samples ??= joints.map((): IJointPose => ({
+        position: new Vector3(), rotation: new Quaternion(),
+      }));
+      evaluate(frame, t, samples);
+      return samples[index]!;
+    }
     for (let f: number = 0; f + 1 < count; f++) {
       let maximum: number = 0;
       for (const joint of sorted) {
@@ -154,6 +161,9 @@ export function prepareFigureTracks(
         padding[joint.index] = error;
         maximum = Math.max(maximum, error);
       }
+      attachments?.(first + f, visit, padding,
+        (index: number) => 2 * Math.abs(keys[f * stride + index * 8 + 7]!),
+        sample);
       if (maximum === 0) continue;
       // Splitting a chord into n equal intervals divides the remainder by
       // n². Keep the framing margin within half a stored position unit.
@@ -161,12 +171,7 @@ export function prepareFigureTracks(
       const divisor: number = pieces * pieces;
       for (let i: number = 0; i <= pieces; i++) {
         const endpoint: boolean = i === 0 || i === pieces;
-        if (!endpoint) {
-          samples ??= joints.map((): IJointPose => ({
-            position: new Vector3(), rotation: new Quaternion(),
-          }));
-          evaluate(first + f, i / pieces, samples);
-        }
+        if (!endpoint) sample(first + f, 0, i / pieces);
         const base: number = (first + f + (i === pieces ? 1 : 0)) * width;
         for (const joint of sorted) {
           const error: number = padding[joint.index]!;
@@ -182,7 +187,14 @@ export function prepareFigureTracks(
   return { joints, pose, sweep };
 }
 
-interface IFigureTracks extends Pick<SceneTrack.IPrepared, "sweep"> {
+interface IFigureTracks {
   joints: readonly IJoint[];
   pose(frame: number, t: number): void;
+  sweep(visit: SceneTrack.VisitArc, attachments?: VisitAttachments): void;
 }
+
+type VisitAttachments = (
+  frame: number, visit: SceneTrack.VisitArc, padding: Float64Array,
+  angle: (index: number) => number,
+  sample: (frame: number, index: number, t: number) => IJointPose,
+) => void;

@@ -40,6 +40,7 @@ export function prepareHumanReachMeasuredPoint(
   context: IAutoMovieMotionHumanActionContext,
   props: IMeasuring,
   held?: ReturnType<typeof readHumanEffectorProp>,
+  allowLean: boolean = true,
 ): IAutoMovieResult<
   (
     point: IAutoMovieVector3,
@@ -55,8 +56,7 @@ export function prepareHumanReachMeasuredPoint(
   const body: IAutoMovieMotionHumanActionContext["body"] = context.body;
   const check: ReturnType<typeof prepareCheckHumanReach> =
     prepareCheckHumanReach(body, limb);
-  const tip: ReturnType<typeof prepareHumanTrunkPoseTip> =
-    prepareHumanTrunkPoseTip(body);
+  let tip: ReturnType<typeof prepareHumanTrunkPoseTip> | undefined;
   const posture: IAutoMovieMotionHumanPosture = context.entry.posture;
   const entry: ReturnType<typeof effectorAtEntry> = held === undefined
     ? effectorAtEntry(context, props)
@@ -75,7 +75,7 @@ export function prepareHumanReachMeasuredPoint(
   if (!extent.success) return withContactWarnings(extent, entry);
   const reach: number = extent.value;
   const shoulder: IAutoMovieVector3 = check(posture, stood).root;
-  const leaned: IAutoMovieMotionHumanDefault.IValued | undefined = arm
+  const leaned: IAutoMovieMotionHumanDefault.IValued | undefined = arm && allowLean
     ? AutoMovieMotionHumanDefaults.value(context, { key: "reach.lean" })
     : undefined;
   const uses: readonly IAutoMovieMotionHumanDefault.IUse[] =
@@ -119,6 +119,7 @@ export function prepareHumanReachMeasuredPoint(
       return measured(0, Math.max(0, -slack));
     const limit: number = numeric(leaned);
     function short(pitch: number): IAutoMovieResult<number, IAutoMovieMotionError, null> {
+      tip ??= prepareHumanTrunkPoseTip(context.body);
       const tipped: IAutoMovieMotionHumanPosture = tip(body, pitch, 0);
       const pointAt: ReturnType<NonNullable<typeof laid>> | undefined = laid?.(
         tipped,

@@ -15,6 +15,11 @@ import { admitted, origin, rest, type ProfileEntityFactory } from "../profile-en
 
 export interface IProfileHumanPlan {
   prepare: ProfileEntityFactory;
+  /**
+   * Prepare the measured performance and its props for a reader of its bones;
+   * a plan staged by `humanPlan` has it.
+   */
+  perform?: () => { film: AutoMovieMotionHumanPerformance; props: IAutoMovieMotionHumanProp[] };
   actionCount: number;
   motions: string[];
 }
@@ -33,20 +38,25 @@ export function humanPlan(
   const scene: IPlaygroundComposition = {
     version: 3, seed: names.join("/"), performers, mutuals: [],
   };
+  function perform(): { film: AutoMovieMotionHumanPerformance; props: IAutoMovieMotionHumanProp[] } {
+    const objects: IAutoMovieMotionHumanProp[] = typeof props === "function" ? props() : props;
+    const film: AutoMovieMotionHumanPerformance = admitted(AutoMovieMotionHumanPerformance.prepare({
+      seed: scene.seed,
+      composition: admitted(PlaygroundChain.build(scene)),
+      props: objects,
+      performers: performers.map(({ subject, body, x, y, z, yaw, proficiency }) => ({
+        subject, body: PlaygroundBodies.get(body).body, at: { x, y: y ?? 0, z }, yaw,
+        proficiency: { type: "level", level: proficiency },
+      })),
+    }));
+    return { film, props: objects };
+  }
   return {
     motions: [...new Set(names)],
     actionCount: names.length,
+    perform,
     prepare: () => {
-      const objects: IAutoMovieMotionHumanProp[] = typeof props === "function" ? props() : props;
-      const film: AutoMovieMotionHumanPerformance = admitted(AutoMovieMotionHumanPerformance.prepare({
-        seed: scene.seed,
-        composition: admitted(PlaygroundChain.build(scene)),
-        props: objects,
-        performers: performers.map(({ subject, body, x, y, z, yaw, proficiency }) => ({
-          subject, body: PlaygroundBodies.get(body).body, at: { x, y: y ?? 0, z }, yaw,
-          proficiency: { type: "level", level: proficiency },
-        })),
-      }));
+      const { film, props: objects } = perform();
       const poses = performers.map(({ subject }) => film.pose(subject));
       const placements = objects.map(({ subject }) => film.prop(subject));
       const states = objects.filter((prop) => prop.affordances?.some((a) =>

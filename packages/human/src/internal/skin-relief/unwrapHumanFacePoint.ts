@@ -1,0 +1,14 @@
+import type { IHumanFaceLandmarks } from "./IHumanFaceLandmarks";
+
+/**
+ * Arc across the face of a rest point about the unwrapping axis, millimetres,
+ * positive on the wearer's right. Port of UMA's
+ * `UMAWrinkleProceduralGenerator.Unwrap`. The second coordinate is the height.
+ */
+export function unwrapHumanFacePoint(
+  face: Pick<IHumanFaceLandmarks, "axis" | "radius">,
+  x: number,
+  z: number,
+): number {
+  return 1000 * face.radius * Math.atan2(z, x - face.axis);
+}

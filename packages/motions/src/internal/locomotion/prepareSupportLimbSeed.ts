@@ -1,4 +1,3 @@
-import { AutoMovieCoreMath } from "@automovie/core";
 import type {
   AutoMovieHumanLimb,
   AutoMovieHumanoidBone,
@@ -9,6 +8,7 @@ import type {
 
 import { prepareReadHumanLimbSeed } from "../body-kinematics/prepareReadHumanLimbSeed";
 import { humanLimbChain } from "../limb-chain-placement/humanLimbChain";
+import { prepareSupportSeedBlend } from "./prepareSupportSeedBlend";
 
 /**
  * The trajectory of a limb's swivel and bend branch between two support keys, so
@@ -51,21 +51,6 @@ export function prepareSupportLimbSeed(
     const from: IAutoMovieSwivelSeed | null = seedOf(departed);
     const to: IAutoMovieSwivelSeed | null = seedOf(arrived);
     if (from === null || to === null) return undefined;
-    const swivel: number = AutoMovieCoreMath.wrapDegrees(
-      to.swivel - from.swivel,
-    );
-    const turned: number = from.twist ?? 0;
-    const twist: number = (to.twist ?? 0) - turned;
-    const before: number = bent(departed);
-    const after: number = bent(arrived);
-    const straight: number =
-      from.branch === to.branch || before + after === 0
-        ? Infinity
-        : before / (before + after);
-    return (ratio: number): IAutoMovieSwivelSeed => ({
-      swivel: from.swivel + swivel * ratio,
-      branch: ratio < straight ? from.branch : to.branch,
-      twist: turned + twist * ratio,
-    });
+    return prepareSupportSeedBlend(from, to, bent(departed), bent(arrived));
   };
 }

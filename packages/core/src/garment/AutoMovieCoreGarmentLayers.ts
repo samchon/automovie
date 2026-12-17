@@ -3,7 +3,9 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
+import { checkGarmentLayerSweep } from "../internal/garment-layers/checkGarmentLayerSweep";
 import { prepareGarmentLayers } from "../internal/garment-layers/prepareGarmentLayers";
+import type { AutoMovieCoreGarmentContact as Contact } from "./AutoMovieCoreGarmentContact";
 
 /** Directed contact between overlapping regions of separately posed sheets. */
 export namespace AutoMovieCoreGarmentLayers {
@@ -50,6 +52,21 @@ export namespace AutoMovieCoreGarmentLayers {
   export interface IFrame {
     readonly positions: ReadonlyMap<string, Float64Array>;
     readonly observations: readonly IObservation[];
+  }
+
+  /** Each moving sheet uses its physical particle indices after seam welding. */
+  export interface ISweep extends Pick<Contact.ITrial, "wearer" | "timeTolerance" | "budget"> {
+    readonly layers: readonly (Pick<ILayer, "id" | "thickness"> & { readonly motion: Contact.IMotion })[];
+  }
+
+  /**
+   * Certify the final paths after local projection. Require the full
+   * thickness within a sheet, both half-thicknesses between sheets
+   * and one half-thickness against the skin. This two-sided check
+   * needs separate evidence of intended layer order and patch coverage.
+   */
+  export function checkSweep(input: ISweep): IAutoMovieResult<null, IAutoMovieGeometryError, null> {
+    return checkGarmentLayerSweep(input);
   }
 
   export type Project = (

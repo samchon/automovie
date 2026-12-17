@@ -29,6 +29,7 @@ import { prepareHumanPlan } from "../action-preparation/prepareHumanPlan";
 import { readHumanActionPlan } from "../action-preparation/readHumanActionPlan";
 import { span } from "../action-placement/span";
 import { withContactWarnings } from "../partner-contact/withContactWarnings";
+import { HUMAN_REACH_APPROACH_SCALE } from "../reach/HUMAN_REACH_APPROACH_SCALE";
 import type { IPickUpLift } from "./IPickUpLift";
 import { planCalibratedPickUpGrasp } from "./planCalibratedPickUpGrasp";
 import { preparePickUpClearance } from "./preparePickUpClearance";
@@ -269,7 +270,7 @@ export function preparePickUp(
   // fails and the original joints already exceed their speed limits,
   // stretch only the free reach. Refit at its new event time and
   // admit the new plan on the same collision and rate checks.
-  function plan(duration?: number): ReturnType<typeof preparePickUp> {
+  function plan(duration?: { original: number; required: number }): ReturnType<typeof preparePickUp> {
     let required: number | undefined;
     const clock: IAutoMovieResult<IAutoMovieMotionHumanPhases<string>, IAutoMovieMotionError, null> =
       AutoMovieMotionHumanPhases.sequenceResult(context, {
@@ -278,7 +279,7 @@ export function preparePickUp(
             name: "reach",
             ...(duration === undefined
               ? { length: { type: "aimed" as const, reach, target } }
-              : { length: duration, fixed: true }),
+              : { length: duration.required, fixed: true }),
             event: false,
           },
           {
@@ -325,6 +326,9 @@ export function preparePickUp(
       target: grip,
       side,
       time: "gripClosed",
+      ...(duration === undefined ? {} : {
+        [HUMAN_REACH_APPROACH_SCALE]: phases.time("gripClosed") / duration.original,
+      }),
       ...(params.along === undefined ? {} : { along: params.along }),
       ...(params.use === undefined ? {} : { use: params.use }),
       stages,
@@ -401,7 +405,8 @@ export function preparePickUp(
         gripped = withContactWarnings(direct, gripped);
       }
     }
-    if (retry === "obstruction" && required !== undefined) return plan(required);
+    if (retry === "obstruction" && required !== undefined)
+      return plan({ original: phases.time("gripClosed"), required });
     if (retry !== undefined && !gripped.success) {
       // Each stance's plan is resolved as it is planned, so a stance whose
       // trajectory its preparation refuses leaves the next one to try.

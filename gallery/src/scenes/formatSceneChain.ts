@@ -176,8 +176,12 @@ export function formatSceneChain(
       ))});`);
     else if (aid.value !== undefined) {
       aidTracks.add(o.subject);
+      const actor = composition.performers.find(({ subject }) => subject === o.aidWalk!.subject)!;
+      const entry = aid.value.kind === "crutch"
+        ? `, 0, { body: ${wearer(actor.subject)}, at: { x: ${actor.x}, y: ${actor.y ?? 0}, z: ${actor.z} }, yaw: ${actor.yaw}, model: ${name} }`
+        : "";
       body.push(
-        `const ${name}AidTrack = readResult(${use("AutoMovieMotionHumanLocomotion.prepareAidTrack")}(${use("AutoMovieMotionHumanObject.prepareFrame")}()(${name}At), ${value(aid.value)}));`,
+        `const ${name}AidTrack = readResult(${use("AutoMovieMotionHumanLocomotion.prepareAidTrack")}(${use("AutoMovieMotionHumanObject.prepareFrame")}()(${name}At), ${value(aid.value)}${entry}));`,
       );
     }
   }

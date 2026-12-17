@@ -1,17 +1,17 @@
 /**
  * L'Oreal's eight fibre-shape classes, as recorded in Human's
- * docs/anatomy/hair.md. Class labels do not define helix radius/pitch; the
- * source record does not supply numerical class thresholds. Serialized labels
- * remain I through VIII.
+ * docs/anatomy/hair.md. The diameter of the circle a free hair matches defines
+ * classes I to IV. Classes V to VIII all curve below 1.2 cm, and no label
+ * defines a helix radius or pitch. Serialized labels remain I through VIII.
  */
 export type AutoMovieHumanHairCurl =
-  /** L'Oreal curl class I; one of the curve-diameter-defined classes I-IV. */
+  /** L'Oreal curl class I, a curve diameter above 10.8 cm. */
   | "I"
-  /** L'Oreal curl class II; one of the curve-diameter-defined classes I-IV. */
+  /** L'Oreal curl class II, a curve diameter from 5.7 to 10.8 cm. */
   | "II"
-  /** L'Oreal curl class III; one of the curve-diameter-defined classes I-IV. */
+  /** L'Oreal curl class III, a curve diameter from 3.1 to 5.7 cm. */
   | "III"
-  /** L'Oreal curl class IV; one of the curve-diameter-defined classes I-IV. */
+  /** L'Oreal curl class IV, a curve diameter from 1.2 to 3.1 cm. */
   | "IV"
   /**
    * L'Oreal curly/coily class V, distinguished using curl index, waves and

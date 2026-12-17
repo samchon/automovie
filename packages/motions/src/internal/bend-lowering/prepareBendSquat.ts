@@ -318,7 +318,14 @@ export function prepareBendSquat(
   }
   const positionalResolution: number =
     body.measure.stature * Math.sin(AutoMovieCoreRomTolerance * RADIANS);
-  while (Math.max(...at.rows.map(Math.abs)) > positionalResolution) {
+  // Follow the dimension-scaled iteration budget used by SciPy's
+  // _minimize_cg. As in Ceres LineSearchMinimizer, reaching a work limit
+  // is not convergence. The last improving pose is only a proposal for
+  // the caller's support, reach and collision checks.
+  const budget = 200 * q.length;
+  if (!Number.isFinite(cost(at.rows))) return undefined;
+  for (let iteration = 0; iteration < budget; ++iteration) {
+    if (Math.max(...at.rows.map(Math.abs)) <= positionalResolution) break;
     const gradients = q.map((_, i) => {
       const moved = q.slice();
       moved[i]! += AutoMovieCoreRomTolerance;
@@ -329,7 +336,7 @@ export function prepareBendSquat(
       );
     });
     const largest: number = Math.max(...gradients.map(Math.abs));
-    if (largest === 0) break;
+    if (largest === 0 || !Number.isFinite(largest)) break;
     const best: number = cost(at.rows);
     let accepted: boolean = false;
     for (
@@ -348,7 +355,7 @@ export function prepareBendSquat(
       )
         continue;
       const trial: ITrial = residual(next);
-      if (cost(trial.rows) >= best) continue;
+      if (!(cost(trial.rows) < best)) continue;
       q.splice(0, q.length, ...next);
       at = trial;
       accepted = true;

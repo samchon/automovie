@@ -293,6 +293,8 @@ export function solveXpbdDualActiveSet(
         ? {
             primal: Array.from(x),
             active: active.filter((i: number): boolean => i >= 0),
+            // Independent equalities stay at the front and never drop.
+            ...(problem.multipliers ? { multipliers: u.slice(equalities) } : {}),
           }
         : null;
     const row: AutoMovieCorePhysics.ISolveXpbdDualActiveSetRow =

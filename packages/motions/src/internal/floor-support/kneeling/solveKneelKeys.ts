@@ -17,6 +17,7 @@ import { humanFootHeading } from "../../foot-support/humanFootHeading";
 import {
   prepareHumanFootPivotPlacement,
 } from "../../foot-support/prepareHumanFootPivotPlacement";
+import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
 import { humanFrameTurn } from "../../reference-frames/humanFrameTurn";
 import { prepareHipJoints } from "../../rider-placement/equestrian/prepareHipJoints";
 import { humanFrameForward } from "../crawl/humanFrameForward";
@@ -132,34 +133,47 @@ export function solveKneelKeys(
     hipK,
     AutoMovieCoreVector3.scale(up, m.thigh),
   );
-  const backFoot: IKneelFootKey = prepareKneelTuckedFoot(body, k)(
+  function unreachable(side: AutoMovieHumanSide) {
+    return refuseHumanMotion({
+      kind: "reach",
+      axis: side + "Foot",
+      value: foot0[side].at,
+      reason: "the planted foot cannot reach the kneeling hip within the leg lengths and ankle range",
+      fix: "change the entry stance or place the knee within reach of the planted foot",
+    }, filmTime, foot0[side].at);
+  }
+  const tucked: IKneelFootKey | null = prepareKneelTuckedFoot(body, k)(
     kneeK,
     yaw,
     foot0[k].at.y,
   );
 
+  if (tucked === null) return unreachable(k);
+  const backFoot: IKneelFootKey = tucked;
   function feet(front: IKneelFootKey): IKneelKey["feet"] {
     return f === "left"
       ? { left: front, right: backFoot }
       : { left: backFoot, right: front };
   }
   // A front foot the knee came down ahead of trails it on its toes.
-  const trail: IKneelFootKey = prepareKneelTrailingFoot(body, f)(
+  const trail: IKneelFootKey | null = prepareKneelTrailingFoot(body, f)(
     AutoMovieCoreVector3.add(rootKneel, rest[f]),
     foot0[f],
     forward,
   );
+  if (trail === null) return unreachable(f);
   const keys: IKneelKey[] = [
     { root: standing.root, feet: foot0 },
     { root: rootKneel, feet: feet(trail) },
     { root: rootKneel, feet: feet(trail) },
   ];
   if (kind !== "one") {
-    const secondFoot: IKneelFootKey = prepareKneelTuckedFoot(body, f)(
+    const secondFoot: IKneelFootKey | null = prepareKneelTuckedFoot(body, f)(
       { ...AutoMovieCoreVector3.add(rootKneel, rest[f]), y: knee },
       yaw,
       foot0[f].at.y,
     );
+    if (secondFoot === null) return unreachable(f);
     keys.push({ root: rootKneel, feet: feet(secondFoot) });
     if (kind === "sitBack") {
       // Only sitting back turns the thigh about the knee to SIT degrees.

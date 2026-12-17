@@ -2,6 +2,13 @@ import type { IAutoMovieHumanConicLoft } from "../lofting/IAutoMovieHumanConicLo
 
 /** Original section families and the generated surfaces consumed by skin and capture. */
 export namespace IAutoMovieHumanConstruction {
+  /** Distance from each family's first station to its connection rail, in millimetres. */
+  export interface IRailMm {
+    arm: number;
+    leg: number;
+    breast: number;
+  }
+
   /** One generated surface in the construction's rest frame. */
   export interface IPiece {
     /** Stable part name used for material and bone registration. */

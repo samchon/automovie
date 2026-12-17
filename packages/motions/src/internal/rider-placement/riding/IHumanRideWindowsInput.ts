@@ -43,6 +43,9 @@ export interface IHumanRideWindowsInput {
   /** Hands on named handles after acquiring them. */
   hands?: Partial<Record<AutoMovieHumanSide, string>> | undefined;
 
+  /** Hands that entered already bearing on the same handle. */
+  retainedHands?: Partial<Record<AutoMovieHumanSide, boolean>>;
+
   /**
    * The seconds a placed foot takes to its rest.
    */

@@ -278,7 +278,7 @@ export function repairPickUpLimb(
   }
   if (time >= closed || end > closed) return undefined;
 
-  function score(turn: number, roll: number, point: IAutoMovieVector3, tilt: IAutoMovieVector3, cutoff?: number): number {
+  function score(turn: number, roll: number, point: IAutoMovieVector3, tilt: IAutoMovieVector3, cutoff?: number, contacts?: Map<number, number>): number {
     // A midpoint must strictly improve the current maximum. Each term can
     // rule that out independently, from travel through the first deep pair.
     const travel: number = AutoMovieCoreVector3.distance(requested.position, point);
@@ -292,11 +292,22 @@ export function repairPickUpLimb(
     // A clamped limb can clear by missing the requested point. Include
     // that miss and the available travel in the same angular residual.
     const miss: number = AutoMovieCoreVector3.distance(wrist(trial).position, target);
-    const residual: number = Math.max(bound, (miss - AutoMovieCoreFilmTolerance.REFINEMENT) * degreesPerMetre);
+    const reach: number = (miss - AutoMovieCoreFilmTolerance.REFINEMENT) * degreesPerMetre;
+    if (contacts !== undefined) {
+      // Nonnegative keys belong to the collider pairs. Negative keys hold
+      // kinematic limits, with -5 reserved for the subsequent playback.
+      contacts.set(-1, (travel - limits.position) * degreesPerMetre);
+      contacts.set(-2, (Math.abs(turn) - limits.swivel) / radians);
+      contacts.set(-3, (Math.abs(roll) - limits.twist) / radians);
+      contacts.set(-4, reach);
+    }
+    const residual: number = Math.max(bound, reach);
     if (cutoff !== undefined && residual >= cutoff) return residual;
     const collision: number = tangle(
       trialBones(), undefined,
       cutoff === undefined ? undefined : (degrees: number): boolean => degrees >= cutoff,
+      undefined,
+      contacts,
     );
     return Math.max(collision, residual);
   }

@@ -31,6 +31,7 @@ import { AutoMovieMotionHumanReach } from "../../primitives/human/authoring/reac
 import { AutoMovieMotionHumanSlot } from "../../primitives/human/authoring/group/AutoMovieMotionHumanSlot";
 import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
 import { refuseMovingGrip } from "../grasp/refuseMovingGrip";
+import { digitBones } from "../hand/digitBones";
 import { prepareHandClosure } from "../hand/prepareHandClosure";
 import type { IHumanMotionAbortProps } from "../human-refusal-diagnostics/IHumanMotionAbortProps";
 import { humanValidationFailure } from "../human-refusal-diagnostics/humanValidationFailure";
@@ -38,6 +39,7 @@ import { joinHumanParts } from "../part-composition/joinHumanParts";
 import { prepareReadPreparedVector } from "../prepared-track-sampling/prepareReadPreparedVector";
 import { setGripArrival } from "../prepared-track-sampling/setGripArrival";
 import { prepareHumanCurve } from "../prepared-tracks/prepareHumanCurve";
+import { HUMAN_REACH_APPROACH_SCALE } from "../reach/HUMAN_REACH_APPROACH_SCALE";
 import { prepareHumanCustodyPlaced } from "../prop-custody/prepareHumanCustodyPlaced";
 import { readGripArrival } from "../prop-custody/readGripArrival";
 import type { IGrasp } from "./IGrasp";
@@ -58,7 +60,7 @@ import { refuseAcquisition } from "./refuseAcquisition";
 /** Static pickup owns a verified material receipt before taking custody. */
 export function planGrip<Instant extends string>(
   context: IAutoMovieMotionHumanActionContext,
-  props: IAutoMovieMotionHumanGrip.IOn<Instant>,
+  props: IAutoMovieMotionHumanGrip.IOn<Instant> & { [HUMAN_REACH_APPROACH_SCALE]?: number },
   verifyAcquisition: boolean,
   retainSteadyGrip: boolean = false,
   others?: readonly IAutoMovieCurlChainUntilContact.ICollider[],
@@ -338,6 +340,9 @@ export function planGrip<Instant extends string>(
             },
       touch: true,
       ...(grasp.fixedWrist === undefined ? {} : { fixedWrist: grasp.fixedWrist }),
+      ...(props[HUMAN_REACH_APPROACH_SCALE] === undefined ? {} : {
+        [HUMAN_REACH_APPROACH_SCALE]: props[HUMAN_REACH_APPROACH_SCALE],
+      }),
       start: props.time,
       ...(until === undefined || velocity !== undefined ? {} : { end: until }),
     },
@@ -371,9 +376,10 @@ export function planGrip<Instant extends string>(
   const joined: (arm: IAutoMovieMotionHumanReach.IPreparedArm) => IAutoMovieMotionHumanPreparedPart = ({ base, part }: IAutoMovieMotionHumanReach.IPreparedArm): IAutoMovieMotionHumanPreparedPart =>
     joinHumanParts([...base, part]);
   let fitted = joined(approach);
+  let verifiedClosure = false;
   if (
     verifyAcquisition &&
-    attached &&
+    (attached || retained) &&
     velocity === undefined &&
     grasp.goal.freedom?.type === "fixed" &&
     grasp.colliders?.length
@@ -559,6 +565,14 @@ export function planGrip<Instant extends string>(
       }
     }
     grasp = placed;
+    // Without an aperture each digit has a single stop. The displayed
+    // wrist has just certified those same stops against every solid. Do
+    // not solve a second set only to overwrite it with the receipt below.
+    // Incomplete receipts still need the remaining joints, and a moving
+    // aperture depends on the fitted closure for its peak time.
+    const joints = placed.fingers;
+    verifiedClosure = props.digits?.open !== "closure" && joints !== undefined &&
+      digitBones(props.side).every((bone) => joints[bone] !== undefined);
   }
   const gripFit: IAutoMovieMotionHumanActionContext =
     velocity === undefined || props.beneath === undefined
@@ -599,14 +613,14 @@ export function planGrip<Instant extends string>(
       props.digits?.open === "closure"
         ? { start: start, peakRatio: peak.value, joints: grasp.open }
         : undefined,
-      others === undefined ? undefined : grasp.fingers,
+      others === undefined && !verifiedClosure ? undefined : grasp.fingers,
     );
   if (!closedHand.success) return finish(closedHand);
   warnings.push(...(closedHand.warnings ?? []));
   const closing: IAutoMovieMotionHumanPreparedPart = closedHand.value.part;
   // A cylinder can slide and turn during the arm fit. The closure just
   // solved on that wrist is the one both playback and the next hold need.
-  const seated: boolean = others !== undefined ||
+  const seated: boolean = verifiedClosure || others !== undefined ||
     (grasp.goal.freedom?.type === "cylinder" && velocity === undefined && attached);
   if (seated) grasp = { ...grasp, fingers: closedHand.value.fingers };
   const close: IAutoMovieMotionHumanPreparedPart = {

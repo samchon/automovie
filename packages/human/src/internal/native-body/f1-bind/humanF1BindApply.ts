@@ -2,9 +2,9 @@ import type {
   AutoMovieMatrix3Tuple,
   AutoMovieVector3Tuple,
   IAutoMovieConstructionRealization,
-  IAutoMovieHumanF1,
 } from "@automovie/interface";
 
+import type { IAutoMovieHumanF1 } from "../f1-contracts/IAutoMovieHumanF1";
 import type { AutoMovieHumanF1Bind } from "../f1/AutoMovieHumanF1Bind";
 import { applyHumanCapsuleBind } from "../capsule-bind/applyHumanCapsuleBind";
 import { humanF1PlacementPoint } from "../f1-placement/humanF1PlacementPoint";

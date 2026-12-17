@@ -25,6 +25,30 @@ function measure(request: Coverage.IRequest): Coverage.IReport {
   return result.value;
 }
 
+test("an attached panel must cover the inset corner or quadrilateral between samples", () => {
+  const request = {
+    wearer: patch.wearer, faces: [0], indices: [0, 1, 2],
+    positions: [0, 0, 0.1, 0.5, 0, 0.1, 0, 0.5, 0.1],
+    minimum: 0.05, maximum: 0.15, budget: 8,
+  };
+  for (const [inside, required, uncovered] of [
+    [[1, -1, -1], 0.125, 0], [[-1, 1, 1], 0.375, 0.375], [[0, 1, -1], 0.25, 0.1875],
+  ] as const) {
+    const result = Coverage.measureAttached({ ...request, inside });
+    assert.ok(result.success);
+    assert.ok(nclose(result.value.required, required, 1e-14));
+    assert.ok(nclose(result.value.uncovered, uncovered, 1e-14));
+    assert.equal(result.value.unresolved, 0);
+  }
+  for (const inside of [[0, 0, 0], [1], [1, Infinity, 0]])
+    assert.ok(!Coverage.measureAttached({ ...request, inside }).success);
+  // Only x >= 3/4 belongs to this region. The panel encloses an
+  // origin-based sample (7/12, 1/12) but misses the entire patch.
+  const away = Coverage.measureAttached({ ...request, inside: [-3, 1, -3],
+    positions: [0.4, -0.08, 0.1, 0.72, -0.08, 0.1, 0.5, 0.4, 0.1] });
+  assert.ok(away.success && nclose(away.value.uncovered, 1/32, 1e-14));
+});
+
 test("clipping a shared slope beyond the patch leaves no opening in either chart order", () => {
   const face = [[0,0], [1,0], [0,1]];
   for (const spacing of [0.01, 0.03, 0.07, 0.1, 0.11, 0.16, 0.17]) {

@@ -15,6 +15,7 @@ import { readGarmentBank } from "./readGarmentBank";
 export function garmentContact(
   trial: Contact.ITrial,
   skin?: IStationaryGarmentSkin,
+  self: boolean = true,
 ): Contact.Result {
   const { cloth, wearer, activation, clearance, selfClearance, budget, timeTolerance } = trial;
   const errors: IAutoMovieGeometryError[] = [];
@@ -118,7 +119,7 @@ export function garmentContact(
     if (skin) skin.visit(moment.predicted, margin, run);
     else run(0, indices.length);
   } else if (body) inspect(body.faces, false);
-  if (clothFaces.length > 1) inspect(clothFaces, true);
+  if (self && clothFaces.length > 1) inspect(clothFaces, true);
   if (!report.first) return { success: true, value: support ? { ...report, support } : report };
   return { ...refuseGeometry("measurement", "The proposed garment interval is unsafe or unresolved.",
     { path: "cloth", value: report.first, fix: "Keep the previous state and refine or correct the trial." }),

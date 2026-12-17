@@ -1,7 +1,4 @@
-import type {
-  IAutoMovieHumanF1Placement,
-  IAutoMovieHumanSegmentFrame,
-} from "@automovie/interface";
+import type { IAutoMovieHumanSegmentFrame } from "@automovie/interface";
 
 /**
  * Look up one resolved segment frame by name, refusing segments absent from
@@ -9,7 +6,7 @@ import type {
  */
 export function resolveHumanPlacementFrame(
   name: string,
-  frames: IAutoMovieHumanF1Placement.IFrames,
+  frames: ReadonlyMap<string, IAutoMovieHumanSegmentFrame>,
 ): IAutoMovieHumanSegmentFrame {
   const found: IAutoMovieHumanSegmentFrame | undefined = frames.get(name);
   if (found === undefined) throw new Error("placement has no segment " + name);

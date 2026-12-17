@@ -5,6 +5,7 @@ import {
 import type {
   AutoMovieHumanSide,
   IAutoMovieHumanoidSurfaces,
+  IAutoMovieIntentTiming,
   IAutoMovieMotionError,
   IAutoMovieMotionFrameTarget,
   IAutoMovieMotionHumanActionContext,
@@ -71,10 +72,19 @@ import { PUNCH_TURN } from "./prepare-human-strike-punch/PUNCH_TURN";
 import { readStrikeParams } from "./readStrikeParams";
 import { strikeAccuracy } from "./strikeAccuracy";
 
+/** Project the authored event clock without preparing the body or its path. */
+export function prepareHumanStrikePunch(
+  context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanPunch.IParams>,
+  demand: "clock",
+): IAutoMovieIntentTiming | ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult>;
 /** Prepares a staged punch with its placement and recovery. */
 export function prepareHumanStrikePunch(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanPunch.IParams>,
-): ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> {
+): ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult>;
+export function prepareHumanStrikePunch(
+  context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanPunch.IParams>,
+  demand?: "clock",
+): IAutoMovieIntentTiming | ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> {
   const p: IAutoMovieMotionHumanPunch.IParams = context.params;
   if (p.feint !== undefined && (p.feint <= 0 || p.feint >= 1))
     return humanValidationFailure(context, [{
@@ -189,6 +199,8 @@ export function prepareHumanStrikePunch(
     });
   if (!clock.success) return withContactWarnings(clock, scattered, resolved, duration);
   const phases: IAutoMovieMotionHumanPhases<"deliver" | "drive" | "impact" | "return" | "start" | "end" | "launch" | "recovered"> = clock.value;
+  if (demand === "clock")
+    return { duration: phases.end, events: phases.events() };
   const advance: ReturnType<typeof AutoMovieMotionHumanGuard.advance> | undefined =
     p.feint === undefined
       ? AutoMovieMotionHumanGuard.advance(context, {

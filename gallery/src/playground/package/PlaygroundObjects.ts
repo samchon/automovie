@@ -197,8 +197,17 @@ export namespace PlaygroundObjects {
               "Remove the other placement or route from the floor aid.",
             ));
           else {
+            const actor = performers.find(({ subject }) => subject === object.aidWalk!.subject)!;
+            const entry = aid.value.kind === "crutch" && PlaygroundBodies.has(actor.body)
+              ? {
+                  body: PlaygroundBodies.get(actor.body).body,
+                  at: { x: actor.x, y: actor.y ?? 0, z: actor.z },
+                  yaw: actor.yaw,
+                  model: rest,
+                }
+              : undefined;
             const track = PlaygroundConstraintRefusal.located(
-              motions.AutoMovieMotionHumanLocomotion.prepareAidTrack(human.prepareFrame()(placed), aid.value),
+              motions.AutoMovieMotionHumanLocomotion.prepareAidTrack(human.prepareFrame()(placed), aid.value, 0, entry),
               object.subject,
             );
             warnings.push(...(track.warnings ?? []));

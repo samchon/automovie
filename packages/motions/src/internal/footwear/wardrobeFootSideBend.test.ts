@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "vitest";
 import { WARDROBE_FOOT_BISECTIONS } from "./WARDROBE_FOOT_BISECTIONS";
+import { prepareFootwearLean } from "./wardrobe-foot-passage/prepareFootwearLean";
 import { wardrobeFootSideBend } from "./wardrobeFootSideBend";
 
 // A shoulder `beside` the bending joint's line and `above` the joint: a side
@@ -26,6 +27,27 @@ describe("wardrobeFootSideBend", () => {
   it("takes no bend when the unbent shoulder already clears", () => {
     const reads: number[] = [];
     assert.equal(wardrobeFootSideBend(0, 35, record(reads)), 0);
+    assert.deepEqual(reads, [0]);
+  });
+
+  it("keeps the feasible side of a wide angular bracket for both reach predicates", () => {
+    // A monotone one-metre lever, with the target just beyond the midpoint.
+    // Seventeen halvings of a half-turn alone would miss by 0.00136 degrees.
+    const boundary = 90.00001;
+    const advance = (angle: number): number => 1 - Math.cos(angle * Math.PI / 180);
+    const need = advance(boundary);
+    const remaining = (angle: number): number => 2 - advance(angle);
+    const reach = remaining(boundary);
+    const lean = prepareFootwearLean(remaining, 180, reach);
+    for (const angle of [wardrobeFootSideBend(need, 180, advance), lean.fit(reach, true)]) {
+      assert.ok(angle >= boundary && angle - boundary < 0.001);
+      assert.ok(advance(angle) >= need && remaining(angle) <= reach);
+    }
+  });
+
+  it("reads a zero-width shoulder bracket once", () => {
+    const reads: number[] = [];
+    assert.equal(wardrobeFootSideBend(0.1, 0, record(reads)), 0);
     assert.deepEqual(reads, [0]);
   });
 

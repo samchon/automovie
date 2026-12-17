@@ -1,8 +1,10 @@
+import type { IAutoMovieHumanF1 } from "../../native-body/f1-contracts/IAutoMovieHumanF1";
+import type {
+  IAutoMovieHumanF1NativeLaw,
+} from "../../native-body/f1-contracts/IAutoMovieHumanF1NativeLaw";
 import { AutoMovieHumanParametricShape } from "../../../skeleton/body/AutoMovieHumanParametricShape";
 import type {
   IAutoMovieHumanConicLoft,
-  IAutoMovieHumanF1,
-  IAutoMovieHumanF1NativeLaw,
   IAutoMovieHumanPreparedSkin,
   IAutoMovieHumanSegmentFrame,
   IAutoMovieViewPart,

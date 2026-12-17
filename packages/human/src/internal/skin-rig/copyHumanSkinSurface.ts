@@ -28,6 +28,7 @@ export function copyHumanSkinSurface(
   onRemap?: (rawToRetained: Int32Array | null) => void,
 ): IAutoMovieConstructionRealization.IMesh & {
   readonly normalizedCoordinates: Float64Array;
+  normalize(owner: number, station: number): number;
 } {
   const count: number = source.positions.length / 3;
   const remap: Int32Array = new Int32Array(count);
@@ -85,6 +86,10 @@ export function copyHumanSkinSurface(
   const spans: Float64Array = maximum;
   for (let owner: number = 0; owner < spans.length; ++owner)
     spans[owner] = maximum[owner]! - minimum[owner]!;
+  function normalize(owner: number, station: number): number {
+    const span: number = spans[owner]!;
+    return span > 1e-9 ? (station - minimum[owner]!) / span : 0;
+  }
   const normalizedCoordinates: Float64Array = new Float64Array(3 * used);
   for (let i: number = 0; i < 3 * used; i += 3) {
     const owner: number = coordinates[i]!;
@@ -92,8 +97,7 @@ export function copyHumanSkinSurface(
     if (!Number.isFinite(span))
       throw new Error("Invalid material coordinate span on a retained skin owner");
     normalizedCoordinates[i] = owner;
-    normalizedCoordinates[i + 1] =
-      span > 1e-9 ? (coordinates[i + 1]! - minimum[owner]!) / span : 0;
+    normalizedCoordinates[i + 1] = normalize(owner, coordinates[i + 1]!);
     normalizedCoordinates[i + 2] = coordinates[i + 2]!;
   }
   onRemap?.(used === count ? null : remap);
@@ -103,5 +107,6 @@ export function copyHumanSkinSurface(
     coordinates,
     owners: source.owners,
     normalizedCoordinates,
+    normalize,
   };
 }

@@ -1,4 +1,6 @@
-import { WARDROBE_FOOT_BISECTIONS } from "./WARDROBE_FOOT_BISECTIONS";
+import { AutoMovieCoreMath } from "@automovie/core";
+
+import { wardrobeFootAngleResolution } from "./wardrobeFootAngleResolution";
 
 /**
  * Find the least side bend, degrees within `room`, whose shoulder offset
@@ -6,8 +8,8 @@ import { WARDROBE_FOOT_BISECTIONS } from "./WARDROBE_FOOT_BISECTIONS";
  *
  * `offset` reads the working shoulder's outward offset, metres, at a side bend
  * and grows with the bend. A need the unbent offset meets takes no bend, and
- * one the whole room cannot meet takes the room. Reads `offset` at most
- * `WARDROBE_FOOT_BISECTIONS + 2` times.
+ * one the whole room cannot meet takes the room. Preserve the original
+ * relative precision and keep the clearing endpoint within 0.001 degrees.
  */
 export function wardrobeFootSideBend(
   need: number,
@@ -15,13 +17,11 @@ export function wardrobeFootSideBend(
   offset: (bend: number) => number,
 ): number {
   if (offset(0) >= need) return 0;
-  if (offset(room) < need) return room;
-  let low: number = 0;
-  let high: number = room;
-  for (let k: number = 0; k < WARDROBE_FOOT_BISECTIONS; ++k) {
-    const middle: number = (low + high) / 2;
-    if (offset(middle) >= need) high = middle;
-    else low = middle;
-  }
-  return high;
+  if (room <= 0 || offset(room) < need) return room;
+  return AutoMovieCoreMath.bracketedBisection(
+    (bend) => offset(bend) < need,
+    0,
+    room,
+    wardrobeFootAngleResolution(room),
+  );
 }

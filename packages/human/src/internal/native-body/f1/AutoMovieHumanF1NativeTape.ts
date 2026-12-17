@@ -1,8 +1,6 @@
-import type {
-  IAutoMovieHumanF1Engineering,
-  IAutoMovieViewPart,
-} from "@automovie/interface";
+import type { IAutoMovieViewPart } from "@automovie/interface";
 
+import type { IAutoMovieHumanF1Engineering } from "../f1-contracts/IAutoMovieHumanF1Engineering";
 import { humanF1NativeTapeRead } from "../f1-native-tape/humanF1NativeTapeRead";
 
 /** Read F1 native source tapes. */

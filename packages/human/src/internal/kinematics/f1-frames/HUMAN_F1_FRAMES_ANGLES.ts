@@ -1,4 +1,6 @@
-import type { IAutoMovieHumanF1Frames } from "@automovie/interface";
+import type {
+  IAutoMovieHumanF1Frames,
+} from "../../native-body/f1-contracts/IAutoMovieHumanF1Frames";
 
 /**
  * The joints ISB writes angles for, with their sequences, each angle named for its positive sense.

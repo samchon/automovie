@@ -1,4 +1,6 @@
-import type { IAutoMovieHumanF1NativeLaw } from "@automovie/interface";
+import type {
+  IAutoMovieHumanF1NativeLaw,
+} from "../../native-body/f1-contracts/IAutoMovieHumanF1NativeLaw";
 
 import "../../native-body/f1/AutoMovieHumanF1NativeSites";
 

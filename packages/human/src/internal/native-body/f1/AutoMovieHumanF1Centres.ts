@@ -1,11 +1,13 @@
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieHumanConicLoft,
-  IAutoMovieHumanF1Placement,
-  IAutoMovieHumanF1SegmentLengths,
   IAutoMovieHumanSegmentJoint,
 } from "@automovie/interface";
 
+import type { IAutoMovieHumanF1Placement } from "../f1-contracts/IAutoMovieHumanF1Placement";
+import type {
+  IAutoMovieHumanF1SegmentLengths,
+} from "../f1-contracts/IAutoMovieHumanF1SegmentLengths";
 import { HUMAN_F1_CENTRES_ANCHORS } from "../f1-centres/HUMAN_F1_CENTRES_ANCHORS";
 import { humanF1CentresDescribe } from "../f1-centres/humanF1CentresDescribe";
 import { humanF1CentresInventory } from "../f1-centres/humanF1CentresInventory";

@@ -11,6 +11,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { advanceSkirt } from "../internal/garment-skirt/advanceSkirt";
 import { draftSkirt } from "../internal/garment-skirt/draftSkirt";
 import { fitSkirt } from "../internal/garment-skirt/fitSkirt";
 import { sizeSkirt } from "../internal/garment-skirt/sizeSkirt";
@@ -48,6 +49,26 @@ export namespace AutoMovieArchetypeSkirt {
     readonly flare: number;
     readonly density: number;
     readonly spacing: number;
+    readonly allowances?: IAllowances;
+    /**
+     * Additional controlling sections between band and hem. Preserve the
+     * authored waistband, side slope and dart depth. Draft the narrowest
+     * hip in each quarter meeting every specified minimum finished arc.
+     */
+    readonly profile?: readonly IStation[];
+  }
+
+  /** Minimum signed ease in metres relative to each observed skin arc. */
+  export interface IStation {
+    readonly section: IAutoMovieGarmentSection;
+    readonly ease: Omit<IAutoMovieGarmentSection, "center">;
+  }
+
+  /** Offsets in metres from the stitch lines to the cut lines. */
+  export interface IAllowances {
+    readonly seam: number;
+    readonly hem: number;
+    readonly waist: number;
   }
 
   /** The same side slope applies to both banks of each join. */
@@ -66,6 +87,7 @@ export namespace AutoMovieArchetypeSkirt {
     readonly density: number;
     /** Maximum flat grid spacing along the grain and across each row. */
     readonly spacing: number;
+    readonly allowances?: IAllowances;
   }
 
   /** A realized cut, independent of support or placement. */
@@ -116,10 +138,41 @@ export namespace AutoMovieArchetypeSkirt {
   export interface IMaterialSettings extends IEquilibrium {
     /** The material must match the cut density. */
     readonly fabric: IAutoMovieGarmentFabric;
+    /** Omit for numerical controls without an experimentally qualified range. */
+    readonly limits?: ILimits;
+    /** Optional constitutive locking extension, separate from the delivery limit. */
+    readonly inextensible?: { readonly limit: number; readonly source: string };
+  }
+
+  /** Additional coupon limits for this fabric, independent of the fit's tensile bound. */
+  export interface ILimits {
+    /** Traceable measurement series or specification for this fabric. */
+    readonly source: string;
+    /** Maximum extension per flat metre along the two yarns and either bias. */
+    readonly warp: number;
+    readonly weft: number;
+    readonly bias: number;
+    /** Maximum fractional shortening along any material direction. */
+    readonly compression: number;
+    /** Maximum absolute departure of the yarn angle from pi/2 in radians. */
+    readonly shear: number;
+  }
+
+  /** Tensile and compressive extensions per flat metre, and angular shear in radians. */
+  export interface IStrain {
+    readonly warp: number;
+    readonly weft: number;
+    readonly bias: number;
+    readonly compression: number;
+    readonly shear: number;
+    /** Present only when the supplied coupon limits have been verified. */
+    readonly source?: string;
   }
 
   /** Admission criteria and solve budget for a single static fit. */
   export interface IEquilibrium {
+    /** Measure the distribution of normal loads over the free cloth. */
+    readonly measurePressure?: boolean;
     /** Maximum relaxation steps. */
     readonly steps: number;
     /** Projection sweeps per step, or equal substeps for rigid constraints. */
@@ -131,7 +184,7 @@ export namespace AutoMovieArchetypeSkirt {
      * cloth, bound drift from force imbalance over sqrt(length / gravity).
      */
     readonly speed: number;
-    /** Threaded, radially outward start with the same fixed waist, packed XYZ. A folded fit need not qualify. */
+    /** Threaded start with the same fixed waist, packed XYZ. A material fold may turn past the radial tangent. */
     readonly initial?: ArrayLike<number>;
   }
 
@@ -160,6 +213,11 @@ export namespace AutoMovieArchetypeSkirt {
     readonly seamResidual: number;
     /** Largest positive spring extension or principal fabric extension per flat metre. */
     readonly stretch: number;
+    /** Directional extrema for an orthotropic cut. */
+    readonly strain?: IStrain;
+    /** Competing starts, their energies in joules and largest particle separation in metres. */
+    readonly comparison?: { status: "outside" | "unresolved" } |
+      { status: "settled"; directed: number; symmetric: number; distance: number };
     /** Largest residual drift speed across the free particles, metres per second. */
     readonly speed: number;
     readonly steps: number;
@@ -175,8 +233,16 @@ export namespace AutoMovieArchetypeSkirt {
     readonly acceleration: number;
   }
 
-  /** Frictionless load recovery at the observed cloth and skin contacts. */
+  /** Load recovery at the observed cloth and skin contacts. */
   export interface ISkinBalance {
+    /**
+     * Discrete pressure on loaded free cloth when requested and resolved.
+     * This excludes the prescribed waist. The peak depends on tessellation
+     * and the active set. Physical pressure needs calibrated material data.
+     */
+    readonly pressure?: IPressure;
+    /** Energy lost to relative sliding in joules over an admitted step. */
+    readonly dissipation?: number;
     /** Closest measured candidate distance in metres. Null when none lies in the contact window. */
     readonly nearest: number | null;
     /** Whether nonnegative normal loads balance every free particle at the requested speed. */
@@ -189,6 +255,19 @@ export namespace AutoMovieArchetypeSkirt {
     readonly vertical: number;
   }
 
+  /** Normal load divided by current barycentric area, in SI units. */
+  export interface IPressure {
+    /** Sum of compressive loads in newtons, before cancellation of opposing normals. */
+    readonly force: number;
+    /** Square metres attributed to loaded free particles. */
+    readonly area: number;
+    /** Area-weighted mean and highest particle pressure in pascals. */
+    readonly mean: number;
+    readonly peak: number;
+    /** First physical particle attaining the peak. */
+    readonly particle: number;
+  }
+
   /** Certified against the actual skin, including the free particle loads. */
   export interface IWorn extends IFit {
     readonly skin: ISkinBalance & { readonly status: "balanced" };
@@ -196,7 +275,44 @@ export namespace AutoMovieArchetypeSkirt {
 
   export type Result<T> = IAutoMovieResult<T, IAutoMovieArchetypeError | IAutoMovieGeometryError, null>;
 
-  /** Cut and join two trapezoids without trimming the intake or adding allowance. */
+  /** One linear motion of the prescribed band and skin in world metres. */
+  export interface IStep {
+    /** Positive duration in seconds. */
+    readonly duration: number;
+    /** World velocity in metres per second at the start, in sewn particle order. */
+    readonly velocity: Float64Array;
+    /** Displacement of the prescribed band during the step. */
+    readonly translation: IAutoMovieVector3;
+    /** Skin at the end of the interval. Omit for stationary skin. */
+    readonly wearer?: IAutoMovieGarmentWearer;
+    /**
+     * Optional Coulomb coefficient for this material pair and the speed
+     * in m/s below which the sliding law becomes smooth. This does not
+     * model a sticking threshold or release the prescribed waistband.
+     */
+    readonly friction?: { coefficient: number; speed: number; source: string };
+  }
+
+  /** Committed state of one admitted step. */
+  export interface IResponse {
+    readonly fit: IFit;
+    readonly support: ISupport;
+    readonly velocity: Float64Array;
+    /** Residual velocity in metres per second over the gravity time scale. */
+    readonly residual: number;
+  }
+
+  /**
+   * Advance an elastic shell with implicit Euler. Contact defaults to frictionless.
+   * Require zero material retardation. Retain the previous state on refusal.
+   * Pass the resulting support, fit and velocity to the next interval.
+   */
+  export function advance(cut: ICut, previous: IFit, support: ISupport,
+    settings: IMaterialSettings, step: IStep): Result<IResponse> {
+    return advanceSkirt(cut, previous, support, settings, step);
+  }
+
+  /** Cut and join two trapezoids, retaining dart intake inside the stitch lines. */
   export function draft(input: IDraft): Result<ICut> {
     return draftSkirt(input);
   }

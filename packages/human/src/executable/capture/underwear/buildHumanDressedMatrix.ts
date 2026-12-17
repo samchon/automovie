@@ -1,3 +1,4 @@
+import type { IAutoMovieHumanParameters } from "@automovie/interface";
 import type * as THREE from "three";
 
 import type { IHumanLashDiagnostic } from "../../../internal/eyelashes/IHumanLashDiagnostic";
@@ -9,6 +10,7 @@ import type { IHumanLashMount } from "../eyelashes/IHumanLashMount";
 import { HUMAN_APPEARANCE_LOOKS } from "../hair/HUMAN_APPEARANCE_LOOKS";
 import type { IHumanAppearanceLook } from "../hair/IHumanAppearanceLook";
 import type { IHumanAppearanceMount } from "../hair/IHumanAppearanceMount";
+import { prepareHumanDrawSource } from "../prepareHumanDrawSource";
 import type { IHumanSkinPainter } from "../skin-appearance/IHumanSkinPainter";
 import type { IHumanVisemeScene } from "../viseme/IHumanVisemeScene";
 import { HUMAN_DRESSED_LASH_PAIR } from "./HUMAN_DRESSED_LASH_PAIR";
@@ -17,9 +19,8 @@ import type { IHumanDressedMounts } from "./IHumanDressedMounts";
 import { buildHumanUnderwearMatrix } from "./buildHumanUnderwearMatrix";
 
 /**
- * Draw the report's frames on pigmented skin with the brown crop, its brows,
- * the lash inspection's standard lashes and the underwear inspection's opaque
- * sports set.
+ * Draw a commissioned appearance in the inspection’s opaque sports set.
+ * Only the unparameterized inspection uses the pigment, crop and lash fixtures.
  *
  * Each layer reads what the previous one wrote, so they mount in this order
  * on the private single-instance template: skin pigment and irises, hair and
@@ -35,16 +36,21 @@ export function buildHumanDressedMatrix(
   centre: THREE.Vector3,
   size: number,
   mounts: IHumanDressedMounts,
+  author?: Pick<IAutoMovieHumanParameters, "appearance" | "pigmentation">,
 ): IHumanCaptureActionScene {
   const { prepared, instance, root }: typeof input = input;
   root.visible = false;
-  const look: IHumanAppearanceLook | undefined = HUMAN_APPEARANCE_LOOKS.find(
-    (entry: IHumanAppearanceLook): boolean => entry.name === "brown crop",
-  );
-  if (look === undefined) throw new Error("Missing the dressed hair look.");
+  const pilot: IHumanAppearanceLook | undefined = author === undefined
+    ? HUMAN_APPEARANCE_LOOKS.find((entry) => entry.name === "brown crop")
+    : undefined;
+  if (author === undefined && pilot === undefined) throw new Error("Missing the dressed hair look.");
   const start: number = performance.now();
-  const paint: IHumanSkinPaint | undefined =
-    prepareHumanSkinAppearance(prepared)(HUMAN_DRESSED_PIGMENTATION);
+  const readSource = prepareHumanDrawSource(mounts.textured?.sources);
+  const paint: IHumanSkinPaint | undefined = mounts.textured === undefined
+    ? prepareHumanSkinAppearance(prepared)(
+      author === undefined ? HUMAN_DRESSED_PIGMENTATION : author.pigmentation,
+      author?.appearance?.skin,
+    ) : undefined;
   const layers: { dispose(): void }[] = [];
 
   function release(): void {
@@ -57,18 +63,19 @@ export function buildHumanDressedMatrix(
   }
 
   try {
-    const skin: IHumanSkinPainter = mounts.paint(instance, prepared);
-    layers.push(skin);
-    skin.apply(paint);
-    const appearance: IHumanAppearanceMount = mounts.appearance(prepared, instance);
+    if (mounts.textured === undefined) {
+      const skin: IHumanSkinPainter = mounts.paint(instance, prepared);
+      layers.push(skin);
+      skin.apply(paint);
+    }
+    const appearance: IHumanAppearanceMount = mounts.appearance(prepared, instance, readSource);
     layers.push(appearance);
-    // The hair matrix draws its standard crop as cards.
-    appearance.apply(look.choice, "cards");
-    const lashes: IHumanLashMount = mounts.lashes(prepared, instance);
+    appearance.apply(author === undefined ? pilot!.choice : author.appearance, "cards");
+    const lashes: IHumanLashMount = mounts.lashes(prepared, instance, readSource);
     layers.push(lashes);
-    // The lash matrix draws its standard pair as tubes. Success draws both
-    // sides, since both have a positive length.
-    const outcome: IHumanLashOutcome = lashes.apply(HUMAN_DRESSED_LASH_PAIR, "tube");
+    const outcome: IHumanLashOutcome = lashes.apply(
+      author === undefined ? HUMAN_DRESSED_LASH_PAIR : author.appearance?.lashPair, "tube",
+    );
     // A capture record keeps only the message, so it names every fault.
     if (!outcome.success)
       throw new Error(`The dressed lashes were refused: ${outcome.diagnostics.map(
@@ -77,14 +84,16 @@ export function buildHumanDressedMatrix(
     console.info("human.skin.stage " + JSON.stringify({
       phase: "dress",
       milliseconds: performance.now() - start,
-      clipped: paint?.clipped ?? 0,
+      clipped: mounts.textured?.clipped ?? paint?.clipped ?? 0,
       ...appearance.profile,
       lashes: lashes.profile,
     }));
     const garment = (
       ...args: Parameters<IHumanDressedMounts["garment"]>
     ): { update(): void; dispose(): void } => {
-      const fitted: ReturnType<IHumanDressedMounts["garment"]> = mounts.garment(...args);
+      const fitted: ReturnType<IHumanDressedMounts["garment"]> = mounts.garment(
+        args[0], args[1], args[2], readSource,
+      );
       return {
         update(): void {
           fitted.update();

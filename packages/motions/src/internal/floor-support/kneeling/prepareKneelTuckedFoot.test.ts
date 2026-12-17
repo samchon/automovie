@@ -16,7 +16,8 @@ describe("prepareKneelTuckedFoot", () => {
 
   test("tucks the foot on its toes straight behind the knee, its ankle a shank from the knee", async () => {
     const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
-    const foot: IKneelFootKey = prepareKneelTuckedFoot(body, "left")(knee, 0, 0);
+    const foot: IKneelFootKey | null = prepareKneelTuckedFoot(body, "left")(knee, 0, 0);
+    assert.ok(foot);
     assert.equal(foot.heading, 0);
     assert.equal(foot.planted, true);
     assert.ok(foot.pitch < 0, `${foot.pitch}`);
@@ -38,13 +39,20 @@ describe("prepareKneelTuckedFoot", () => {
   test("turns with the heading the knee points along", async () => {
     const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
     const tuck = prepareKneelTuckedFoot(body, "left");
-    const ahead: IKneelFootKey = tuck(knee, 0, 0);
-    const turned: IKneelFootKey = tuck(knee, 90, 0);
+    const ahead: IKneelFootKey | null = tuck(knee, 0, 0);
+    const turned: IKneelFootKey | null = tuck(knee, 90, 0);
+    assert.ok(ahead && turned);
     const behind: number = Math.hypot(ahead.at.x - knee.x, ahead.at.z - knee.z);
     const forward: IAutoMovieVector3 = humanFrameForward(90);
     assert.ok(Math.abs(turned.at.x - (knee.x - behind * forward.x)) <= 1e-9);
     assert.ok(Math.abs(turned.at.z - (knee.z - behind * forward.z)) <= 1e-9);
     assert.ok(Math.abs(turned.pitch - ahead.pitch) <= 1e-9);
     assert.equal(turned.heading, 90);
+  });
+
+  test("declines a knee above the entire leg and foot", async () => {
+    const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
+    const tuck = prepareKneelTuckedFoot(body, "right");
+    assert.equal(tuck({ ...knee, y: body.measure.shank + body.measure.footLength + 1 }, 0, 0), null);
   });
 });

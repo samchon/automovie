@@ -6,7 +6,7 @@ import type {
   IAutoMovieSkeleton,
   IAutoMovieTransform,
 } from "@automovie/interface";
-import type * as THREE from "three";
+import * as THREE from "three";
 
 import type { IAutoMovieRenderDetachedGpuBytes } from "../../scene/assembly/IAutoMovieRenderDetachedGpuBytes";
 import type { IAutoMovieRenderShapeDiagnostics } from "../../scene/inspection/IAutoMovieRenderShapeDiagnostics";
@@ -91,7 +91,7 @@ export function prepareApplyShape(
     stamp: 0,
     entries: new Map(),
   };
-  const normalScratchByPart: Map<string, Float64Array> = new Map();
+  const normalScratchByPart: Map<string, THREE.BufferGeometry> = new Map();
   const restWriteWorkspace: IShapeRestWriteWorkspace = {
     attributeStates: new Map(),
     lastChanged: false,
@@ -231,11 +231,11 @@ export function prepareApplyShape(
           const part: IPreparedShapePart = parts.get(id)!;
           const normals: ArrayLike<number> | null =
             shape.normals?.get(id) ?? null;
-          let scratch: Float64Array | undefined;
+          let scratch: THREE.BufferGeometry | undefined;
           if (normals === null) {
             scratch = normalScratchByPart.get(id);
             if (scratch === undefined) {
-              scratch = new Float64Array(3 * part.vertices);
+              scratch = new THREE.BufferGeometry();
               normalScratchByPart.set(id, scratch);
             }
           }

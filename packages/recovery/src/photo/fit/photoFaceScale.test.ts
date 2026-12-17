@@ -1,4 +1,3 @@
-import { nclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
@@ -7,8 +6,8 @@ import { photoFaceScale } from "./photoFaceScale";
 test("a portrait uses its own scale and never substitutes a standing height for an invalid ruler", (): void => {
   const levels = { stature: 25, floor: 1625 };
   assert.equal(photoFaceScale({ levels: {} }, 1600), undefined);
-  nclose(photoFaceScale({ levels }, 1600)!, 1, 0);
-  nclose(photoFaceScale({ levels, length: 30, pixels: 120 }, 1600)!, 0.25, 0);
+  assert.equal(photoFaceScale({ levels }, 1600), 1);
+  assert.equal(photoFaceScale({ levels, length: 30, pixels: 120 }, 1600), 0.25);
   for (const reference of [
     { length: 30 }, { pixels: 120 }, { length: 0, pixels: 120 }, { length: 30, pixels: NaN },
     { length: 30, pixels: Infinity }, { length: Infinity, pixels: 120 },

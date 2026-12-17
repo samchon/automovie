@@ -70,6 +70,22 @@ test("places a declared event once even when the cap prevents any sweep", () => 
   assert.ok(Math.abs(branch.trajectory.position(event)[0]!) <= Number.EPSILON);
 });
 
+test("coalesces generated ankle and bearing times while preserving authored events", () => {
+  const ankle = 0.8;
+  const bearing = ankle + Number.EPSILON / 2;
+  const props = {
+    start: 0, end: 1,
+    requiredTimes: [ankle, bearing],
+    tolerance: { kind: "absolute" as const, absolute: 1e-4 },
+    evaluate: (time: number) => [time],
+    maxKnots: 7,
+  };
+  const authored = prepareHumanAdaptiveKnots(props);
+  assert.ok(authored.times.includes(ankle) && authored.times.includes(bearing));
+  const generated = prepareHumanAdaptiveKnots({ ...props, generatedTimes: true });
+  assert.deepEqual([...generated.times], [0, 0.2, 0.4, 0.6, 0.8, 1]);
+});
+
 test("keeps adjacent binary64 ends as its only knots without reevaluating", () => {
   const start: number = 1;
   const end: number = start + Number.EPSILON;

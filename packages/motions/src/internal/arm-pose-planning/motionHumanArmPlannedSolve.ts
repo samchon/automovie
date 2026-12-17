@@ -193,14 +193,17 @@ export function motionHumanArmPlannedSolve(
           plan?.stretches === true,
           told,
         ];
+        const retry = plan?.retry;
         result = plan?.armTrial === undefined || earlier !== undefined || laid === undefined
-          ? humanArmTrajectorySolve(...args)
+          ? retry === undefined ? humanArmTrajectorySolve(...args) : retry(humanArmTrajectorySolve, args)
           : solveAlignedArm(
               plan.armTrial,
               laid.read,
               key,
               plan.stretches === true,
-              humanArmTrajectorySolve.bind(undefined, ...args),
+              retry === undefined
+                ? humanArmTrajectorySolve.bind(undefined, ...args)
+                : retry.bind(undefined, humanArmTrajectorySolve, args),
             );
       } catch (error: unknown) {
         if (!isHumanMotionAbort(error) || error.structural) throw error;

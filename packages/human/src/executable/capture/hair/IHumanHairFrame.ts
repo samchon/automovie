@@ -12,6 +12,8 @@ export interface IHumanHairFrame {
   readonly view: IHumanCaptureBodyView;
   /** Isolate a diffuse reference in the identical scene lighting. */
   readonly grayCard?: boolean;
+  /** Thin and widen the hair for the camera distance. Default false. */
+  readonly thinned?: boolean;
   /**
    * Camera distance in metres.
    *

@@ -63,6 +63,7 @@ export function prepareHumanGraspHand(
   // and tilt of this grip. Bind it once for each requested diameter.
   const support = form === "flat" ? prepareCatchSphereHandSupport(body, side) : undefined;
   const offsets = new Map<number, number>();
+  let heel: IAutoMovieVector3 | undefined;
   function depth(width: number): number {
     const radius: number = width / 2;
     if (support === undefined || radius <= 0) return radius;
@@ -78,6 +79,15 @@ export function prepareHumanGraspHand(
   ): IAutoMovieMotionHumanHand.IWrist => {
     // The alignment turned by the tilt about the approach.
     const rotation: IAutoMovieQuaternion = align(target, tilt);
+    if (form === "relaxed" && target.palmFace) {
+      heel ??= humanHandPrepareOffset(body, side, "palm", "flat")().point;
+      return {
+        point: AutoMovieCoreVector3.subtract(
+          target.point, AutoMovieCoreQuaternion.rotateVector(rotation, heel),
+        ),
+        rotation,
+      };
+    }
     // The grip socket already includes the offset from skin to axis. A palm
     // instead bears on the near surface. Both clear the straight phalanges.
     const wrist: IAutoMovieMotionHumanHand.IWrist = {

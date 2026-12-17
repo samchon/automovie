@@ -33,9 +33,13 @@ import { prepareHumanSkinTone } from "./prepareHumanSkinTone";
  * factors over it: the vermilion and glabrous weights blend toward their
  * regional albedo times the prepared factor. The oral lining keeps its
  * prepared drawn colour, the prepared base times its prepared tint, so a
- * darker base cannot darken the mouth twice. Oil sets roughness linearly from
- * `DRY` to `OILY` and never changes diffuse colour. Both globes take one
- * iris category.
+ * darker base cannot darken the mouth twice. Both globes take one iris
+ * category.
+ *
+ * Oil follows Donner and Jensen (2006, "A Spectral BSSRDF for Shading Human
+ * Skin", Eurographics Symposium on Rendering): oiliness scales the surface
+ * reflection of a rough dielectric of index 1.4, whose microfacet width stays
+ * 0.35. It never changes diffuse colour.
  *
  * Regions are located once per generation. Pigment, oil and iris edits
  * recompute only their own output. The reader retains the last result.
@@ -66,17 +70,17 @@ export function prepareHumanSkinAppearance(
     if (skin.revision !== revision || skin.bodyMesh !== bodyMesh)
       throw new Error("Stale skin appearance generation");
     if (pigmentation === undefined && appearance === undefined) return undefined;
-    let roughness: number | null = null;
+    let oil: number | null = null;
     if (appearance !== undefined) {
       const oiliness: number = appearance.oiliness;
       if (!(oiliness >= 0 && oiliness <= 1))
         throw new RangeError("Skin oiliness outside the appearance contract");
-      roughness = DRY + (OILY - DRY) * oiliness;
+      oil = oiliness;
     }
     if (pigmentation === undefined) {
-      if (last?.base === null && last.roughness === roughness) return last;
+      if (last?.base === null && last.specularIntensity === oil) return last;
       last = {
-        bodyMesh, base: null, roughness, vertices: EMPTY_VERTICES,
+        bodyMesh, base: null, ...finish(oil), vertices: EMPTY_VERTICES,
         factors: EMPTY_FACTORS, eyes: [], clipped: 0,
       };
       return last;
@@ -111,12 +115,12 @@ export function prepareHumanSkinAppearance(
       if (profile) ++profile.irises;
     }
     if (last?.base === tone.skin.rgb && last.factors === factors &&
-        last.eyes === eyes && last.roughness === roughness)
+        last.eyes === eyes && last.specularIntensity === oil)
       return last;
     last = {
       bodyMesh,
       base: tone.skin.rgb,
-      roughness,
+      ...finish(oil),
       vertices: rows!.vertices,
       factors,
       eyes,
@@ -137,11 +141,20 @@ interface IRows {
   readonly lining: Float32Array;
 }
 
-/** Own: roughness of dry skin, the prepared skin material's value. */
-const DRY: number = 0.75;
+/** Perceptual roughness whose square is Donner and Jensen's microfacet width. */
+const ROUGHNESS: number = Math.sqrt(0.35);
 
-/** Own: roughness of fully oily skin, a narrower but still broad highlight. */
-const OILY: number = 0.45;
+/** Donner and Jensen's index of refraction of the skin surface. */
+const IOR: number = 1.4;
+
+/** Surface response of one oiliness, or the prepared one. */
+function finish(
+  oil: number | null,
+): Pick<IHumanSkinPaint, "roughness" | "specularIntensity" | "ior"> {
+  return oil === null
+    ? { roughness: null, specularIntensity: null, ior: null }
+    : { roughness: ROUGHNESS, specularIntensity: oil, ior: IOR };
+}
 
 const EMPTY_VERTICES: Uint32Array = new Uint32Array(0);
 

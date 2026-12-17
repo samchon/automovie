@@ -1,13 +1,13 @@
 import type {
   AutoMovieVector2Tuple,
   AutoMovieVector3Tuple,
-  IAutoMovieHumanF1,
-  IAutoMovieHumanF1NativeLaw,
   IAutoMovieHumanNativeProjectionPath,
   IAutoMovieViewAxis,
   IAutoMovieViewPart,
 } from "@automovie/interface";
 
+import type { IAutoMovieHumanF1 } from "../f1-contracts/IAutoMovieHumanF1";
+import type { IAutoMovieHumanF1NativeLaw } from "../f1-contracts/IAutoMovieHumanF1NativeLaw";
 import { HUMAN_F1_NATIVE_CALIBRATION_ARM } from "../../calibration/f1-native-calibration/HUMAN_F1_NATIVE_CALIBRATION_ARM";
 import { HUMAN_F1_NATIVE_CALIBRATION_EXTREMITIES } from "../../calibration/f1-native-calibration/HUMAN_F1_NATIVE_CALIBRATION_EXTREMITIES";
 import { HUMAN_F1_NATIVE_CALIBRATION_LEG } from "../../calibration/f1-native-calibration/HUMAN_F1_NATIVE_CALIBRATION_LEG";

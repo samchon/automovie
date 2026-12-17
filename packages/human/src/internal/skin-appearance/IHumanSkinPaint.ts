@@ -23,6 +23,22 @@ export interface IHumanSkinPaint {
   readonly roughness: number | null;
 
   /**
+   * Scale of the skin material's dielectric reflection, or null to keep the
+   * prepared one.
+   *
+   * @minimum 0
+   * @maximum 1
+   */
+  readonly specularIntensity: number | null;
+
+  /**
+   * Index of refraction of the skin material, or null to keep the prepared one.
+   *
+   * @minimum 1
+   */
+  readonly ior: number | null;
+
+  /**
    * Strictly increasing body vertices whose factor departs from the prepared
    * one. Empty while `base` is null.
    */

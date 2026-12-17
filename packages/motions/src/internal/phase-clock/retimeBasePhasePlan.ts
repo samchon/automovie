@@ -43,8 +43,8 @@ export function retimeBasePhasePlan(
   const contacts: IAutoMovieMotionHumanContactWindow[] = plan.contacts.map(
     (contact: IAutoMovieMotionHumanContactWindow): IAutoMovieMotionHumanContactWindow => ({
       ...contact,
-      start: toShare(contact.start),
-      end: toShare(contact.end),
+      start: toShare(contact.start, true),
+      end: toShare(contact.end, false),
     }),
   );
   const { posture, preparePosture, still, legsStill, ...fixed }: IHumanPlan =
@@ -85,12 +85,15 @@ export function retimeBasePhasePlan(
       read(clock.at(t), projection, evaluation);
   }
 
-  function toShare(share: number): number {
-    if (share === 0 || share === 1) return share;
-    const exact: IBasePhaseKey | undefined = keys.find(
-      (key: IBasePhaseKey): boolean => key.source / plan.end === share,
-    );
-    return (exact === undefined ? toTime(share * plan.end) : exact.time) / end;
+  function toShare(share: number, entering: boolean): number {
+    // A held source instant has two inverse boundaries. Enter at its
+    // first display and leave at its last, including the terminal hold.
+    if ((entering && share === 0) || (!entering && share === 1)) return share;
+    for (let i: number = 0; i < keys.length; ++i) {
+      const key: IBasePhaseKey = keys[entering ? i : keys.length - 1 - i]!;
+      if (key.source / plan.end === share) return key.time / end;
+    }
+    return toTime(share * plan.end) / end;
   }
 
   function toTime(source: number): number {

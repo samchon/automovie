@@ -1,8 +1,8 @@
 import type { IHumanSkinMarkTable } from "./IHumanSkinMarkTable";
 
 /**
- * Seeded freckles and moles bound to one rest skin, with their prefiltered
- * pigment coverage.
+ * Seeded freckles, moles and inflamed spots bound to one rest skin, with their
+ * prefiltered coverage.
  */
 export interface IHumanSkinMarks {
   /** Freckles; empty when none were requested or drawn. */
@@ -11,8 +11,11 @@ export interface IHumanSkinMarks {
   /** Moles; empty when none were requested or drawn. */
   readonly moles: IHumanSkinMarkTable;
 
-  /** Disc radius every coverage sample averages, millimetres. */
-  readonly filterRadiusMm: number;
+  /** Inflamed spots; empty when none were requested or drawn. */
+  readonly acne: IHumanSkinMarkTable;
+
+  /** Disc radius a coverage sample averages, millimetres, for the whole mesh or per triangle. */
+  readonly filterRadiusMm: number | ArrayLike<number>;
 
   /**
    * Bytes of every array the marks retain after preparation; zero when no
@@ -21,9 +24,9 @@ export interface IHumanSkinMarks {
   readonly retainedBytes: number;
 
   /**
-   * Write the freckle and mole coverage at one rest surface point into `out`.
+   * Write each field's coverage at one rest surface point into `out`.
    *
-   * Each value is the linear fraction of local pigment a mark layer replaces,
+   * Each value is the linear fraction of local colour a mark layer replaces,
    * in `[0, 1]`: the field contrast times the share of the filter disc each
    * mark covers, composited over overlapping marks as `1 - prod(1 - c)`.
    * Blend pigment colours by it in linear RGB. The point is fixed by the rest
@@ -33,7 +36,7 @@ export interface IHumanSkinMarks {
    * @param w0 Barycentric weight of the triangle's first corner.
    * @param w1 Barycentric weight of its second corner.
    * @param w2 Barycentric weight of its third corner.
-   * @param out Receives `[freckle, mole]` coverage.
+   * @param out Receives `[freckle, mole, acne]` coverage.
    * @throws RangeError For a triangle number outside the mesh.
    */
   sample(
@@ -41,6 +44,6 @@ export interface IHumanSkinMarks {
     w0: number,
     w1: number,
     w2: number,
-    out: [number, number],
+    out: [number, number, number],
   ): void;
 }

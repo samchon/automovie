@@ -156,6 +156,15 @@ test("a local portrait record preserves scale and omissions and expires on edit"
     assert.deepEqual(await Photo.portraitEvidence(original, record.document), record);
     const edited = author({ ...fit, head: { ...fit.head, mandibularWidth: fit.head.mandibularWidth + 1 } });
     assert.equal(await Photo.portraitEvidence(edited, record.document), null);
+    const partial = await Photo.portraitEvidence(edited, record.document, original);
+    assert.ok(partial);
+    assert.deepEqual(partial.fields, record.fields.filter(({ field }) => field !== "mandibularWidth"));
+    assert.deepEqual(await Photo.portraitEvidence(edited, partial.document), partial);
+    assert.equal(await Photo.portraitEvidence(original, partial.document), null);
+    const resized = author({ ...fit, head: { ...fit.head, faceWidth: fit.head.faceWidth + 1 } });
+    const kept = await Photo.portraitEvidence(resized, record.document, original);
+    assert.equal(kept === null, scale === undefined);
+    assert.equal(await Photo.portraitEvidence(edited, record.document.replace("depth", "scale"), original), null);
     assert.equal(await Photo.portraitEvidence(edited, fit), null);
     assert.equal(await Photo.portraitEvidence(original, record.document.replace("depth", "scale")), null);
   }

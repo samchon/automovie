@@ -73,5 +73,27 @@ export function listHumanHairFrames(skeleton: string): IHumanHairFrame[] {
     hair: short.hair,
     browPair: { left: { color: "brown", thickness: 1.6 }, right: { color: "brown", density: 0.5 } },
   } });
+  // Draped cuts, one change of length, style or curl at a time. Lengths stay
+  // above the neck's base joint on an average head.
+  for (const [name, edit] of [
+    ["crop 60", { length: 60 }],
+    ["short 60", { style: "short", length: 60 }],
+    ["bob", { style: "bob", length: 200 }],
+    ["curl II", { length: 100, curl: "II" }],
+    ["curl III", { length: 100, curl: "III" }],
+    ["curl IV", { length: 100, curl: "IV" }],
+  ] satisfies [string, Partial<typeof standard.hair>][]) {
+    const appearance: typeof standard = { ...standard, hair: { ...standard.hair, ...edit } };
+    for (const view of [front, views[1]!, views[2]!, views[4]!])
+      frames.push({ ...crop, name, appearance, view });
+  }
+  for (const hairline of ["mShaped", "bellShaped"] as const) {
+    const appearance: typeof standard = { ...standard, hair: { ...standard.hair, hairline } };
+    for (const view of [front, views[3]!]) frames.push({ ...crop, name: hairline, appearance, view });
+  }
+  // The same cut at the same distance with all of its guides, then thinned.
+  for (const distance of [1, 3, 5])
+    for (const thinned of [false, true])
+      frames.push({ ...crop, name: thinned ? "thinned" : "all guides", distance, thinned });
   return frames;
 }

@@ -76,6 +76,14 @@ export function admitConstructionGrid(
       const path: string = `$input.grid.${face}`;
       steps(path, spec, face);
       const { phases, windows, phaseWindows } = spec;
+      if (spec.phaseChord !== undefined && phases !== undefined)
+        (probes ??= new Set()).add(face);
+      if (spec.phaseChord !== undefined)
+        positive(`${path}.phaseChord`, spec.phaseChord, `grid phaseChord ${spec.phaseChord} m for face ${face}`);
+      if (spec.requiredPhases !== undefined)
+        for (const [i, v] of spec.requiredPhases.entries())
+          if (!Number.isFinite(v))
+            report(`${path}.requiredPhases[${i}]`, v, `grid meridian ${i} on face ${face} is not finite`);
       if (phases !== undefined && (
         !Number.isInteger(phases) || phases < 12 || phases > 16384 || phases % 4 !== 0
       ))

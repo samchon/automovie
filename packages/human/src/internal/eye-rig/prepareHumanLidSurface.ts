@@ -5,6 +5,7 @@ import type {
 
 import { humanEyelidPortBand } from "../head/eyelid-port/humanEyelidPortBand";
 import type { IHumanHarmonicField } from "../skin-rig/IHumanHarmonicField";
+import type { IPrepareHumanSkinOptions } from "../skin-rig/IPrepareHumanSkinOptions";
 import type { IHumanHarmonicProfile } from "../skin-rig/IHumanHarmonicProfile";
 import { prepareHumanHarmonicField } from "../skin-rig/prepareHumanHarmonicField";
 import { HUMAN_LID_LAW } from "./HUMAN_LID_LAW";
@@ -42,6 +43,7 @@ export function prepareHumanLidSurface(
   coincident: Int32Array,
   harmonicProfile?: IHumanHarmonicProfile,
   indices: readonly number[] = mesh.indices,
+  stations?: IPrepareHumanSkinOptions["lidMargins"],
 ): IHumanLidRig.ISide["surface"] {
   const margins: IHumanLidRig.ISide["margins"] = side.margins;
   if (margins === undefined || mesh.indices.length === 0) return undefined;
@@ -57,25 +59,31 @@ export function prepareHumanLidSurface(
     humanEyelidPortBand("eye.pocket"),
     humanEyelidPortBand("eye.pocket.mirror"),
   ]);
+  const rim = new Set([...margins[0], ...margins[1]]);
   side.vertices.forEach((v: number, i: number): void => {
     const owner: string = owners[coordinates[3 * v]!]!;
     const gap: number = side.gaps[i]!;
-    if (owner === "eye.pocket" || owner === "eye.pocket.mirror") {
+    // The generated chart is continuous. The exposed strip and its two
+    // boundary cycles were identified before entering the weight solve.
+    const continuous: boolean = owner === "eye.left" || owner === "eye.right";
+    const facial: boolean = owner === "trunk" || owner === "head.mass";
+    if (owner === "eye.pocket" || owner === "eye.pocket.mirror" ||
+        (continuous && (rim.has(v) || !boundary.has(v)))) {
       lining.add(v);
       liningMask[v] = 1;
-    } else if (strip.has(owner)) {
+    } else if (continuous || strip.has(owner)) {
       const phase: number = coordinates[3 * v + 2]!;
       const row: number[] = columns.get(phase) ?? [];
       row.push(v);
       columns.set(phase, row);
     } else if (boundary.has(v)) host.add(v);
-    else if (owner !== "trunk") return;
+    else if (!facial) return;
     const x: number = positions[3 * v]! - side.centre[0];
     const y: number = positions[3 * v + 1]! - side.centre[1];
     const z: number = positions[3 * v + 2]! - side.centre[2];
     const latitude: number = Math.atan2(z, Math.hypot(x, y));
     const elevation: number = Math.atan2(y, x);
-    if (owner === "trunk" && !host.has(v)) {
+    if (facial && !host.has(v)) {
       face.set(v, [latitude, elevation, gap]);
       skin[coincident[v]!] = 1;
     } else points.set(v, {
@@ -93,7 +101,10 @@ export function prepareHumanLidSurface(
   prepareHumanLidSeam(margins, points, blink, matched, splits, opening);
   const width: number = side.contact * Math.PI / 180;
   const blinkPitch: number = (blink - 0.5) * width;
-  prepareHumanLidShelf(points, columns, coordinates, opening, width, host);
+  const owner = owners[coordinates[3 * margins[0][0]!]!]!;
+  prepareHumanLidShelf(
+    points, columns, coordinates, opening, width, host, stations?.[owner]?.anterior,
+  );
   const free: Uint8Array = new Uint8Array(coincident.length);
   for (const v of lining) free[coincident[v]!] = 1;
   const fixed: Map<number, number> = new Map();

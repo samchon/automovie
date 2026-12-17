@@ -18,7 +18,7 @@ import { crawlDown } from "./crawlDown";
  */
 export function crawlWayDown(
   prepared: IPreparedCrawlDescent,
-): ICrawlDescentInput | null {
+): ICrawlDescentInput | null | undefined {
   const {
     entered,
     body,

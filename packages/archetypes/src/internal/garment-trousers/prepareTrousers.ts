@@ -12,6 +12,7 @@ import type { ITrouserStation } from "./ITrouserStation";
 import { draftTrousers } from "./draftTrousers";
 import { fitTrousers } from "./fitTrousers";
 import { trouserError } from "./trouserError";
+import { wearTrousers } from "./wearTrousers";
 
 /**
  * Retain the compiler's seam equivalences and rim cycles, replacing the
@@ -119,15 +120,19 @@ export function prepareTrousers(p: Trousers.IParams): IAutoMovieResult<Trousers.
           particle = stations.length;
           if (old !== undefined) physical.set(old, particle);
           const angle: number = Math.PI * c / n;
-          // The rise ends horizontally. Its last chart interval widens
-          // by O(1/n) but drops only O(1/n²). Following the column index
-          // there would create O(n) shear. Use the material abscissa.
+          // The rise ends horizontally. Its last interval widens by a
+          // large part of the tip but drops one row. Following the column
+          // index there would shear that strip. Use the material abscissa.
           const arc: number = height < 0 ? angle : turn(Math.abs(point.x - tip), width, radius);
           const share: number = 1 - c / n;
           // Below the fork each leg section has its own finished girth.
           const lower: boolean = height < 0;
+          // The open wedge of a split row lies between its two legs.
+          const along: number = Math.abs(point.x - row[0]!.x) - (halves && i > dart! ? Math.abs(row[dart! + 1]!.x - row[dart!]!.x) : 0);
           stations.push({
-            side, height: point.y, blend,
+            side, face, row: j, height: point.y, blend,
+            arc: along, abscissa: along + distance,
+            width: span(row, dart),
             seatX: sign * r * Math.sin(angle / 2),
             seatZ: c === n ? 0 : face * r * Math.cos(angle / 2),
             legX: -sign * (lower ? local * Math.cos(arc) : radius * (c === 0 ? 1 : Math.cos(arc) + share * shiftX)),
@@ -199,6 +204,7 @@ export function prepareTrousers(p: Trousers.IParams): IAutoMovieResult<Trousers.
   return { success: true, value: {
     topology, pattern, seams,
     fit: (pose) => fitTrousers(p, stations, forks, pose),
+    wear: (input) => wearTrousers(p.rise, stations, topology, pattern, input),
     sections(side): Trousers.ISections {
       const ring: number[] = [];
       const shin: number[] = [];

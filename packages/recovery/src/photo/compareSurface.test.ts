@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
 import { nclose } from "@automovie/config";
+import { AutoMovieCoreMeshExtract } from "@automovie/core";
 
 import { AutoMovieRecoveryHumanPhoto } from "./AutoMovieRecoveryHumanPhoto";
 import type { IPhotoMarks } from "./IPhotoMarks";
@@ -42,6 +43,17 @@ test("compares the regenerated surface on the observed rows in each camera", () 
   // The halfway slice is 400 mm wide and 200 mm deep.
   assert.ok(nclose(breadth!.residual, 10, 1e-10));
   assert.ok(nclose(depth!.residual, 2, 1e-10));
+  const sections = AutoMovieCoreMeshExtract.prepareUpright(mesh);
+  const calls: [number, boolean][] = [];
+  const prepared = compareSurface([front, side], {
+    ...sections,
+    cut: (height, torso) => {
+      calls.push([height, torso]);
+      return sections.cut(height, torso);
+    },
+  });
+  assert.deepEqual(prepared, result);
+  assert.deepEqual(calls, [[1000, true]]);
   const edited = { ...mesh, positions: mesh.positions.slice() };
   edited.positions[13] = 5;
   // Holding the original scale fixed now cuts one quarter up the pyramid.

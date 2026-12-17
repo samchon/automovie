@@ -3,9 +3,25 @@ import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import { type IProfileObserver, profilePlacements } from "../../build/profilePlacements";
-import { interruptedProfile } from "../../build/profileRun.mjs";
-import { type IProfileSummary, summarizeProfiles, summarizeTests } from "../../build/profileSummary.mjs";
-import type { IProfileCheckpoint, IProfileResult, IProfileRow, IProfileTiming } from "../../build/profileTypes.mjs";
+import { interruptedCheck, interruptedProfile } from "../../build/profileRun.mjs";
+import {
+  type IProfileSummary,
+  alignmentExcess,
+  checkFailure,
+  compareProfiles,
+  describeTransitions,
+  evaluatedAgain,
+  summarizeProfiles,
+  summarizeTests,
+} from "../../build/profileSummary.mjs";
+import type {
+  IProfileCheck,
+  IProfileCheckpoint,
+  IProfileResult,
+  IProfileRow,
+  IProfileTiming,
+  IProfileWorkCount,
+} from "../../build/profileTypes.mjs";
 
 test("nested settlement probes preserve elapsed time, parent resumption and interrupted prefixes", () => {
   const checkpoints: IProfileCheckpoint[] = [];
@@ -286,4 +302,126 @@ test("motion test costs rank all timed verdicts and retain untimed counts", (): 
     "| 12.00 | failed | arm.test.ts | slow |",
     "| 2.00 | passed | pose.test.ts | fast |",
   ]);
+});
+
+test("a played take counts as judged only when it held, matched the film take and prepared nothing", (): void => {
+  const timing: IProfileTiming = {
+    preparationMs: 10, samplingMs: 10, packingMs: 0, durationSeconds: 1,
+    frames: 25, msPerFrame: 0.4, preparationToFilm: 0.01,
+  };
+  const check: IProfileCheck = {
+    fps: 12, readers: 2, verdict: "passed", compared: 13, mismatches: 0, reprepared: 0, elapsedMs: 3,
+  };
+  const passed: IProfileRow = {
+    id: "scene:a:0", motions: ["stand"], index: 0, total: 1, revision: "local",
+    status: "measured", elapsedMs: 20, timing, played: true, check,
+  };
+  const report = (row: IProfileRow): IProfileSummary => summarizeProfiles([row], "local");
+  assert.equal(checkFailure(passed), undefined);
+  assert.equal(report(passed).status, 0);
+  // An admitted take without a reading is unverified, reported and never passed.
+  const unread: IProfileRow = { ...passed, check: { ...check, readers: 0, verdict: "unread" } };
+  assert.equal(checkFailure(unread), undefined);
+  assert.ok(report(unread).lines.includes("1 played takes, 1 with a completed timing. passed 0, unverified without a reading 1, failed 0, timeout 0, unjudged 0."));
+  const failures: [Partial<IProfileRow>, RegExp][] = [
+    [{ check: undefined }, /^not judged$/],
+    [{ check: { ...check, verdict: "failed", failure: "Tourists: camera\nsecond line" } }, /^failed Tourists: camera$/],
+    [{ check: { ...check, verdict: "timeout", failure: "deadline", compared: 0 } }, /^timeout deadline$/],
+    [{ check: { ...check, mismatches: 2, firstMismatch: { channel: "track", frame: 12, seconds: 1 } } },
+      /2 scene frames differ from the film take, first track at frame 12 \(1 s\)/],
+    [{ check: { ...check, compared: 0 } }, /no scene frame was compared/],
+    [{ check: { ...check, reprepared: 3 } }, /3 preparations started while sampling/],
+  ];
+  for (const [change, cause] of failures) {
+    const row: IProfileRow = { ...passed, ...change };
+    assert.match(checkFailure(row) ?? "", cause);
+    const summary: IProfileSummary = report(row);
+    assert.equal(summary.status, 1, String(cause));
+    assert.ok(summary.lines.some((line: string): boolean => line.startsWith("- scene:a:0 (measured")), String(cause));
+  }
+  // A take that never completed its timing is incomplete, not unjudged.
+  assert.equal(checkFailure({ ...passed, status: "refused", timing: null, check: undefined }), undefined);
+  assert.equal(checkFailure({ ...passed, played: undefined, check: undefined }), undefined);
+});
+
+test("an interrupted check keeps its timing and fails the take", (): void => {
+  const placements: IProfileResult["placements"] = { count: 2, elapsedMs: 80 };
+  const timed: IProfileResult = { status: "slow", elapsedMs: 90, timing: null, placements };
+  const stopped: IProfileResult = interruptedCheck(new Error("deadline", { cause: "timeout" }), { timed, fps: 12, readers: 1 });
+  assert.equal(stopped.status, "slow");
+  assert.equal(stopped.check?.verdict, "timeout");
+  assert.deepEqual(stopped.placements, placements);
+  assert.equal(interruptedCheck(new Error("exit"), { timed, fps: 12, readers: 0 }).check?.verdict, "failed");
+});
+
+test("alignment trials beyond one verification per alignment and repeated requests fail the report", (): void => {
+  const base: IProfileRow = {
+    id: "scene:slap:0", motions: ["slap"], index: 0, total: 1, revision: "local",
+    status: "measured", elapsedMs: 1, timing: {
+      preparationMs: 1, samplingMs: 1, packingMs: 0, durationSeconds: 1, frames: 25, msPerFrame: 0.04, preparationToFilm: 0.001,
+    },
+  };
+  const span = (count: number) => ({ count, elapsedMs: 1, exclusiveMs: 1 });
+  const within: IProfileRow = { ...base, placements: { count: 2, elapsedMs: 1, phases: { alignment: span(2), alignmentTrial: span(2) } } };
+  assert.equal(alignmentExcess(within), 0);
+  assert.equal(summarizeProfiles([within], "local").status, 0);
+  const beyond: IProfileRow = { ...base, placements: { count: 2, elapsedMs: 1, phases: { alignment: span(2), alignmentTrial: span(3) } } };
+  assert.equal(alignmentExcess(beyond), 1);
+  const summary: IProfileSummary = summarizeProfiles([beyond], "local");
+  assert.equal(summary.status, 1);
+  assert.ok(summary.lines.includes("| scene:slap:0 | measured | 2 | 3 | 1 |"));
+  // The deadline stopped the second alignment after its trial had finished.
+  const checkpoints: IProfileCheckpoint[] = [];
+  const { phase } = profilePlacements((event) => checkpoints.push(event), () => 0);
+  for (const interrupted of [false, true]) {
+    const finish = phase("alignment", "a", "slap");
+    phase("alignmentTrial", "a", "slap")();
+    if (!interrupted) finish();
+  }
+  const stopped: IProfileRow = {
+    ...base, ...interruptedProfile(new Error("deadline", { cause: "timeout" }), 0, 1, undefined, checkpoints.at(-1)),
+  };
+  assert.deepEqual(
+    [stopped.placements?.phases?.alignment?.count, stopped.placements?.phases?.alignmentTrial?.count], [1, 2],
+  );
+  assert.equal(alignmentExcess(stopped), 0);
+  const count: IProfileWorkCount = {
+    operation: "prepareHumanLimbTrackResult", consumer: "placement", stage: "preparation", firstPath: "case/0",
+    phase: "placement", calls: 261, unique: 3, unclassified: 0, overflow: 0, candidates: 0, hits: 0,
+    bypasses: 0, unknownEligibility: 0, invalidations: 0, throws: 0, inclusiveMs: 1, exclusiveMs: 1,
+  };
+  assert.equal(evaluatedAgain(count), 258);
+  assert.equal(evaluatedAgain({ ...count, operation: "lookup", hits: 258 }), 0);
+  assert.equal(evaluatedAgain({ ...count, operation: "sameHumanEntryRates", hits: 258 }), 258);
+  assert.equal(evaluatedAgain({ ...count, calls: 5, unique: 0, unclassified: 5 }), 0);
+  assert.equal(summarizeProfiles([{ ...within, work: [count] }], "local").status, 1);
+  assert.equal(summarizeProfiles([{ ...within, work: [{ ...count, calls: 3 }] }], "local").status, 0);
+});
+
+test("reports compare case by case, so a fix cannot hide a new failure of equal count", (): void => {
+  const row = (id: string, index: number, status: IProfileRow["status"], verdict?: IProfileCheck["verdict"]): IProfileRow => ({
+    id, index, total: 4, revision: "before", motions: [], status, elapsedMs: 1, timing: null,
+    ...(verdict === undefined ? {} : {
+      played: true as const,
+      check: { fps: 12, readers: 1, verdict, compared: 1, mismatches: 0, reprepared: 0, elapsedMs: 1 },
+    }),
+  });
+  const before: IProfileRow[] = [
+    row("scene:a:0", 0, "measured", "passed"), row("scene:b:0", 1, "refused"), row("trial:c", 2, "measured"),
+    row("trial:gone", 3, "measured"),
+  ];
+  const after: IProfileRow[] = [
+    row("scene:a:0", 0, "refused"), row("scene:b:0", 1, "measured", "unread"), row("trial:c", 2, "measured"),
+    row("trial:new", 3, "timeout"),
+  ].map((entry: IProfileRow): IProfileRow => ({ ...entry, revision: "after" }));
+  const transitions = compareProfiles(before, after);
+  assert.deepEqual(Object.fromEntries(transitions.status), {
+    "measured → refused": ["scene:a:0"], "refused → measured": ["scene:b:0"],
+  });
+  assert.deepEqual(Object.fromEntries(transitions.check), { "none → unread": ["scene:b:0"] });
+  assert.deepEqual([transitions.added, transitions.removed], [["trial:new"], ["trial:gone"]]);
+  const lines: string[] = describeTransitions(transitions, "before");
+  assert.ok(lines.includes("- measured → refused (1): scene:a:0"));
+  assert.ok(lines.includes("Added (1): trial:new"));
+  assert.ok(describeTransitions(compareProfiles(before, before), "before").includes("No case changed its status."));
 });

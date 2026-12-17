@@ -1,5 +1,5 @@
 import { nclose } from "@automovie/config";
-import { AutoMovieCoreGarmentFabric, AutoMovieCoreGarmentSurface } from "@automovie/core";
+import { AutoMovieCoreGarmentEquilibrium as Equilibrium, AutoMovieCoreGarmentFabric, AutoMovieCoreGarmentSurface } from "@automovie/core";
 import type {
   IAutoMovieGarmentSection, IAutoMovieGarmentWearer, IAutoMovieSoftBodySurface,
 } from "@automovie/interface";
@@ -7,6 +7,7 @@ import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import { AutoMovieArchetypeSkirt as Skirt } from "../../garment/AutoMovieArchetypeSkirt";
+import { visitGarmentStrain } from "../garment-section/visitGarmentStrain";
 import type { ISkirtEnergy } from "./ISkirtEnergy";
 import type { ISkirtPlane } from "./ISkirtPlane";
 import { checkSkirtSupport } from "./checkSkirtSupport";
@@ -15,6 +16,8 @@ import { inspectSkirt } from "./inspectSkirt";
 import { inspectSkirtStep } from "./inspectSkirtStep";
 import { inspectSkirtStrain } from "./inspectSkirtStrain";
 import { measureSkirtExtension } from "./measureSkirtExtension";
+import { measureSkirtStrain } from "./measureSkirtStrain";
+import { prepareSkirtLimit } from "./prepareSkirtLimit";
 import { prepareSkirtProjection } from "./prepareSkirtProjection";
 import { prepareSkirtSweep } from "./prepareSkirtSweep";
 import { skirtEdges } from "./skirtEdges";
@@ -39,6 +42,68 @@ function admitted<T>(result: Skirt.Result<T>): T {
   if (!result.success) assert.fail(JSON.stringify(result.errors));
   return result.value;
 }
+
+test("opposite shears exchange the long bias without losing the short one", () => {
+  const cut = admitted(Skirt.draft(input));
+  const panel = cut.pattern.panels[0]!;
+  const grain = { x: 1, y: 0 };
+  const pattern = { ...cut.pattern, panels: [{ ...panel, grain }] };
+  const topology = {
+    ...cut.topology, flat: [{ x: 0, y: 0 }, { x: 1, y: 0 }, { x: 0, y: 1 }],
+    indices: [0, 1, 2], particles: [0, 1, 2], panels: [panel.id, panel.id, panel.id],
+  };
+  // For this height 1 + h² rounds to 1. Subtracting the squared
+  // coupling from the Gram product would report a collapsed face.
+  const height = 2 ** -28;
+  for (const sign of [-1, 1]) {
+    const positions = [0, 0, 0, 1, 0, 0, sign, height, 0];
+    let seen = 0;
+    assert.ok(visitGarmentStrain(topology, pattern, positions,
+      (face, principal, area, shear, warp, weft, coupling, plus, minus) => {
+        ++seen;
+        assert.equal(face, 0);
+        assert.equal(area, height);
+        assert.equal(coupling, sign);
+        assert.ok(nclose(shear, sign * (Math.PI / 2 - Math.atan(height)), 1e-15));
+        assert.ok(nclose(principal, Math.SQRT2, 1e-15));
+        assert.equal(warp, 1);
+        assert.equal(weft, 1);
+        assert.ok(nclose(sign > 0 ? minus : plus, height / Math.SQRT2, 1e-22));
+        assert.ok(nclose(sign > 0 ? plus : minus, Math.SQRT2, 1e-15));
+      }));
+    assert.equal(seen, 1);
+  }
+  assert.equal(visitGarmentStrain(topology, pattern, [0, 0, 0, 1, 0, 0, 1, 0, 0], () => assert.fail()), false);
+});
+
+test("both diagonals converge to the cylinder metric under refinement and phase perturbation", () => {
+  const cut = admitted(Skirt.draft(input));
+  for (const phase of [0, 0.013]) for (const flipped of [false, true]) {
+    let prior = Infinity;
+    for (const count of [12, 24, 48]) {
+      const angle = 2 * Math.PI / count;
+      const flat = [];
+      const indices: number[] = [];
+      const positions: number[] = [];
+      for (let i = 0; i <= count; ++i) {
+        for (const y of [0, 1]) {
+          flat.push({ x: angle*i, y });
+          positions.push(Math.sin(angle*i + phase), y, Math.cos(angle*i + phase));
+        }
+        const a = 2*i;
+        if (i) indices.push(...(flipped ? [a-2, a, a-1, a-1, a, a+1] : [a-2, a, a+1, a-2, a+1, a-1]));
+      }
+      const topology = { ...cut.topology, flat, indices, particles: flat.map((_, i) => i),
+        panels: flat.map(() => cut.pattern.panels[0]!.id) };
+      const measured = measureSkirtStrain({ ...cut, topology }, Float64Array.from(positions));
+      assert.ok(measured);
+      assert.ok(nclose(measured.peak.principal.ratio, 1, 1e-13));
+      assert.ok(nclose(measured.minimum, Math.sin(angle / 2) / (angle / 2), 1e-13));
+      assert.ok(1 - measured.minimum < prior);
+      prior = 1 - measured.minimum;
+    }
+  }
+});
 
 /** A stationary hip prominence, shifted independently of the waist. */
 function wearer(shift: number, waist: number = 0.103, width: number = 1, vertical: boolean = false): IAutoMovieGarmentWearer {
@@ -76,6 +141,35 @@ test("preserve each measured arc and add its own ease before folding", () => {
   assert.ok(nclose(changed.foldArea - cut.foldArea, 0.00012, 1e-14));
   assert.ok(nclose(changed.circumferences[0]!, 0.72, 1e-14));
   assert.ok(!Skirt.fromSections({ ...waist, backLeft: -0.001 }, hip, style).success);
+});
+
+test("a controlling section widens only its own quarter and allowances stay outside the sewn metric", () => {
+  const waist = { center: hanger.waist, frontLeft: 0.17, frontRight: 0.174, backLeft: 0.186, backRight: 0.19 };
+  const hip = { center: { ...hanger.waist, y: 0.8 }, frontLeft: 0.23, frontRight: 0.238, backLeft: 0.25, backRight: 0.258 };
+  function shape(q: Skirt.IQuarter): Skirt.IShaping {
+    return { centre: q.centre, depth: q.depth, waistEase: 0, hipEase: 0 };
+  }
+  const style: Skirt.IStyle = {
+    ...input, frontLeft: shape(input.frontLeft), frontRight: shape(input.frontRight),
+    backLeft: shape(input.backLeft), backRight: shape(input.backRight),
+  };
+  const reference = admitted(Skirt.fromSections(waist, hip, style));
+  const ease = { frontLeft: 0.002, frontRight: 0, backLeft: 0, backRight: 0 };
+  const section = { ...hip, center: { ...hanger.waist, y: 0.75 }, frontLeft: 0.243 };
+  const profile = [{ section, ease }, { section: { ...section, frontLeft: 0.239 }, ease }];
+  const controlled = admitted(Skirt.fromSections(waist, hip, { ...style, profile }));
+  const allowed = admitted(Skirt.fromSections(waist, hip, {
+    ...style, profile: [...profile].reverse(), allowances: { waist: 0.005, seam: 0.01, hem: 0.02 },
+  }));
+  assert.deepEqual(allowed.topology, controlled.topology);
+  assert.ok(nclose(allowed.circumferences[0]!, reference.circumferences[0]!, 1e-14));
+  assert.ok(nclose(allowed.circumferences.at(-1)! - reference.circumferences.at(-1)!, 0.005, 1e-14));
+  assert.deepEqual(allowed.pattern.panels[1]!.darts, reference.pattern.panels[1]!.darts);
+  assert.deepEqual(allowed.pattern.panels[0]!.edges.map((e) => e.allowance), [0.005, 0.01, 0.02, 0.01]);
+  assert.ok(!Skirt.fromSections(waist, hip, { ...style, profile: [{ section: waist, ease }] }).success);
+  const near = { ...section, center: { ...waist.center, y: waist.center.y - 0.001 } };
+  const insufficient = Skirt.fromSections(waist, hip, { ...style, profile: [{ section: near, ease }] });
+  assert.ok(!insufficient.success && insufficient.errors.some((e) => e.path === "profile[0].frontLeft"));
 });
 
 test("retained darts keep the gross mass and two open rims through refinement", () => {
@@ -241,20 +335,113 @@ test("one fabric law drives the sewn cut and its held load", () => {
   }
   assert.ok(!Skirt.fit(cut, hanger, { ...limits, fabric: { ...fabric, density: 0.21 } }).success);
   assert.ok(!Skirt.fit(cut, hanger, { ...settings, fabric }).success);
+  const snapshot = soft.positions.slice();
+  const duration = 1 / 240;
+  const translation = { x: 0.0001, y: 0, z: 0 };
+  const velocity = new Float64Array(snapshot.length);
+  const step = { duration, translation, velocity };
+  const motion = admitted(Skirt.advance(cut, soft, hanger, { ...limits, fabric }, step));
+  const hem = cut.topology.rims[1]!.particles[0]!;
+  assert.ok(nclose(motion.fit.positions[0]! - snapshot[0]!, translation.x, 1e-14));
+  assert.ok(Math.abs(motion.fit.positions[3*hem]! - snapshot[3*hem]!) < translation.x);
+  assert.ok(motion.residual <= speed && motion.fit.seamResidual === 0);
+  assert.deepEqual(soft.positions, snapshot);
+  assert.ok(velocity.every((v) => v === 0));
+  // Gravity and band forces account for all vertical momentum change.
+  const momentum = cut.topology.masses.reduce((sum, m, i) => sum + m * motion.velocity[3*i+1]!, 0);
+  assert.ok(nclose(momentum / duration, motion.fit.reaction - motion.fit.mass * 9.80665,
+    soft.mass * speed / Math.sqrt(input.length / 9.80665)));
+  for (const second of [0, -duration, Infinity])
+    assert.ok(!Skirt.advance(cut, soft, hanger, { ...limits, fabric }, { ...step, duration: second }).success);
+  const carried = admitted(Skirt.advance(cut, soft, hanger, { ...limits, fabric }, {
+    ...step, velocity: velocity.map((_, i) => i % 3 ? 0 : translation.x / duration),
+  }));
+  assert.ok(nclose(carried.fit.positions[3*hem]! - snapshot[3*hem]!, translation.x, 1e-9));
+  assert.deepEqual(soft.positions, snapshot);
+});
+
+test("a sheared face with two fixed corners projects to its principal stretch ellipse", () => {
+  const project = prepareSkirtLimit({
+    flat: [{ x: 0, y: 0 }, { x: 1, y: 0 }, { x: 0, y: 1 }],
+    indices: [0, 1, 2], particles: [0, 1, 2], masses: [1, 1, 1],
+    panels: ["panel", "panel", "panel"], seams: [], rims: [],
+  }, 2, settings.stretch);
+  const squared = (1 + settings.stretch) ** 2;
+  for (const shear of [-0.2, 0.1, 0.2]) {
+    const p = Float64Array.of(0, 0, 0, 1, 0, 0, shear, 1, 0);
+    const reaction = project(p, Float64Array.of(0, 0, 1), () => true, settings.iterations);
+    assert.deepEqual(Array.from(p.slice(0, 6)), [0, 0, 0, 1, 0, 0]);
+    const x = p[6]!;
+    const y = p[7]!;
+    // det(L I - F^T F) >= 0 with F = [[1,x],[0,y]] describes the
+    // exact feasible ellipse. At the closest point the correction is
+    // normal to this ellipse, independent of the spectral decomposition.
+    const slack = (squared - 1) * (squared - y*y) - squared*x*x;
+    assert.ok(slack >= 0);
+    if (shear === 0.1) assert.ok(x === shear && y === 1);
+    else {
+      assert.ok(slack < 1e-12);
+      assert.ok(nclose((shear-x)*(squared-1)*y, (1-y)*squared*x, 1e-12));
+    }
+    for (let k = 0; k < 3; ++k)
+      assert.ok(nclose(reaction.loads[k]! + reaction.loads[3+k]! + reaction.loads[6+k]!, 0, 1e-12));
+  }
 });
 
 test("a fixed waist contact neither suppresses a free reaction nor moves a prescribed pin", () => {
   const plane = { x: 0, y: 1, z: 0, offset: 0, corners: [0, 1, 2] };
+  const inverse = Float64Array.of(0, 1, 1);
   const solve = prepareSkirtProjection(3, 1, [
     { ...plane, weights: [1, 0, 0] }, { ...plane, weights: [0, 0.5, 0.5] },
-  ], 0, 0, Float64Array.of(0, 1, 1));
+  ], 0, 0, inverse);
   const sample = Float64Array.of(0, 0, 0, 1, -1, 0, 0, -1, 1);
+  const initial = sample.slice();
   assert.ok(solve(sample));
   assert.equal(sample[1], 0);
   assert.ok(nclose(sample[4]!, 0, 1e-14) && nclose(sample[7]!, 0, 1e-14));
+  // A repeated projection must still verify the supplied witness.
+  const repeated = initial.slice();
+  assert.equal(solve(repeated, initial), false);
+  assert.deepEqual(repeated, sample);
+  // A metric change redistributes exactly the same required correction
+  // in proportion to inverse mass, even when every slack is unchanged.
+  inverse[1] = 3;
+  const changed = initial.slice();
+  assert.ok(solve(changed));
+  assert.ok(nclose(changed[4]!, 0.5, 1e-14) && nclose(changed[7]!, -0.5, 1e-14));
   sample[1] = -0.001;
   assert.equal(solve(sample), null);
   assert.equal(sample[1], -0.001);
+});
+
+test("sparse edits preserve independent contacts under a dense skin query", () => {
+  // Match the counts observed on a fitted 40 mm cut. Parallel planes
+  // provide an independent solution for every position. This exercises
+  // the measured working set without preparing a second human rig.
+  const columns = 40;
+  const count = 720;
+  const active = 513;
+  const near = 8144;
+  const fixed = 1529;
+  const travel = hanger.clearance / settings.iterations;
+  const planes: ISkirtPlane[] = Array.from({ length: 122497 }, (_, i) => {
+    const j = i - fixed;
+    const vertex = j < 0 ? i % columns : columns + j % (count - columns);
+    const offset = j < active ? 0 : j < near ? -travel / 2 : -10 * travel;
+    return { x: 0, y: 1, z: 0, offset, corners: [vertex], weights: [1] };
+  });
+  const project = prepareSkirtProjection(count, columns, planes, 0, 0, new Float64Array(count).fill(1), travel);
+  const initial = new Float64Array(3 * count);
+  for (let i = columns; i < count; ++i) initial[3*i+1] = -travel / 8;
+  for (let pass = 0; pass < settings.iterations; ++pass) {
+    const q = initial.slice();
+    for (let k = 0; k < 8; ++k) q[3*(columns + 8*pass + k)+1] = travel / 8;
+    const expected = q.slice();
+    for (let i = columns; i < columns + active; ++i)
+      expected[3*i+1] = Math.max(0, expected[3*i+1]!);
+    assert.ok(project(q));
+    assert.deepEqual(q, expected);
+  }
 });
 
 test("a correction can activate a distant plane within the same projection", () => {
@@ -298,13 +485,70 @@ test("only compressive normal loads at skin points can support a free triangle",
       residual[3 * id] = lateral * weights[k]!;
       residual[3 * id + 1] = force * weights[k]!;
     }
-    return checkSkirtSupport(cut, settings, ids, residual, contacts, 0);
+    const positions = new Float64Array(residual.length);
+    positions[3 * ids[1]!] = 2;
+    positions[3 * ids[2]! + 2] = -1;
+    return checkSkirtSupport(cut, { ...settings, measurePressure: true },
+      ids, residual, contacts, 0, positions);
   }
   const loaded = recover(2, 0);
   assert.equal(loaded.status, "balanced");
   assert.ok(nclose(loaded.vertical, 2, 1e-14));
+  // The triangle spans one square metre. Its last corner receives
+  // half the two-newton load over one third of this area.
+  assert.ok(loaded.pressure);
+  assert.equal(loaded.pressure.particle, ids[2]);
+  assert.ok(nclose(loaded.pressure.force, 2, 1e-14));
+  assert.ok(nclose(loaded.pressure.area, 1, 1e-14));
+  assert.ok(nclose(loaded.pressure.mean, 2, 1e-14));
+  assert.ok(nclose(loaded.pressure.peak, 3, 1e-14));
+  assert.equal(recover(0, 0).pressure, undefined);
+  assert.equal(recover(2, 0.1).pressure, undefined);
   assert.equal(recover(-2, 0).status, "unresolved");
   assert.equal(recover(2, 0.1).status, "unresolved");
+});
+
+test("sliding contact opposes relative travel and dissipates only its tangential work", () => {
+  const cut = admitted(Skirt.draft(input));
+  const ids = cut.topology.rims[1]!.particles.slice(0, 3);
+  const weights = [0.25, 0.25, 0.5] as const;
+  const point = { face: 0, weights };
+  const contacts = [{ cloth: point, wearer: point, gap: 0, normal: { x: 0, y: 1, z: 0 } }];
+  const from: IAutoMovieGarmentWearer = {
+    positions: [0, 0, 0, 2, 0, 0, 0, 0, -1], indices: [0, 1, 2], joints: {},
+  };
+  const start = new Float64Array(3 * cut.topology.masses.length);
+  start[3 * ids[1]!] = 2;
+  start[3 * ids[2]! + 2] = -1;
+  // A 2 N normal force at coefficient 1/4 permits 1/2 N at full
+  // slip. At half the transition speed the smooth law gives 3/8 N.
+  for (const [travel, force] of [[1/16, 0.5], [-1/16, -0.5], [1/64, 0.375], [0, 0]] as const) {
+    const end = start.map((v, i) => i % 3 === 0 ? v + 0.25 : v);
+    const to = { ...from, positions: Float64Array.from(from.positions,
+      (v, i) => i % 3 === 0 ? v + 0.25 + travel : v) };
+    const gradient = new Float64Array(start.length);
+    const law = { gradient, start, from, to, distance: 1/32, coefficient: 0.25 };
+    const loads = new Float64Array(start.length);
+    for (const [k, id] of ids.entries()) {
+      loads[3 * id] = force * weights[k]!;
+      loads[3 * id + 1] = 2 * weights[k]!;
+    }
+    function solve() {
+      return checkSkirtSupport(cut, { ...settings, measurePressure: true },
+        ids, loads.map((v, i) => v + gradient[i]!), contacts, 0, end, law);
+    }
+    for (const result of [solve(), solve()]) {
+      assert.equal(result.status, "balanced");
+      assert.ok(nclose(result.vertical, 2, 1e-14));
+      assert.ok(result.pressure && nclose(result.pressure.force, 2, 1e-14));
+      assert.ok(result.dissipation !== undefined && nclose(result.dissipation, force * travel, 1e-14));
+    }
+    for (const [k, id] of ids.entries()) {
+      assert.ok(nclose(gradient[3 * id]!, -force * weights[k]!, 1e-14));
+      loads[3 * id]! *= -1;
+    }
+    if (force !== 0) assert.equal(solve().status, "unresolved");
+  }
 });
 
 test("wearing and removing the same item preserves its cut and earlier pose", () => {
@@ -402,6 +646,27 @@ test("the skin and prescribed band share the weight of an orthotropic skirt", ()
   const worn = admitted(Skirt.wear(cut, { ...hanger, wearer: wearer(0.014) },
     { steps, iterations, speed, stretch, fabric }));
   const { masses, rims } = cut.topology;
+  // Put the pins last and reverse every physical index. The same
+  // equilibrium must survive a change of particle order and back.
+  const reverse = (v: number): number => masses.length - 1 - v;
+  const topology = {
+    ...cut.topology, particles: cut.topology.particles.map(reverse), masses: [...masses].reverse(),
+    rims: rims.map((rim) => ({ ...rim, particles: rim.particles.map(reverse) })),
+  };
+  const placed = worn.positions.map((_, i) => worn.positions[3 * reverse(Math.floor(i/3)) + i%3]!);
+  const controls: Equilibrium.IRequest = {
+    topology, pattern: cut.pattern, fabric, positions: placed, pins: topology.rims[0]!.particles,
+    origin: hanger.waist, wearer: wearer(0.014), clearance: hanger.clearance, length: input.length,
+    speed, steps, iterations, stretch,
+  };
+  const settled = Equilibrium.settle(controls);
+  if (!settled.success) assert.fail(JSON.stringify(settled.errors));
+  assert.ok(settled.value.speed <= speed);
+  for (const v of controls.pins)
+    assert.deepEqual(settled.value.positions.slice(3*v, 3*v+3), placed.slice(3*v, 3*v+3));
+  assert.ok(settled.value.positions.every((v, i) => nclose(v, placed[i]!, speed * Math.sqrt(input.length / 9.80665))));
+  assert.ok(!Equilibrium.settle({ ...controls, pins: [0, 0] }).success);
+  assert.ok(!Equilibrium.settle({ ...controls, stretch: 0.07 }).success);
   const material = AutoMovieCoreGarmentFabric.prepare(cut.topology, cut.pattern, fabric);
   assert.ok(material.success);
   const sheet = material.value.potential();
@@ -436,8 +701,12 @@ test("the skin and prescribed band share the weight of an orthotropic skirt", ()
   assert.ok(strain && typeof strain === "object" && "faces" in strain && "required" in strain);
   assert.ok(Array.isArray(strain.faces) && strain.faces.length === 2);
   // A directional extension cannot exceed the maximum over all in-plane directions.
-  for (const face of strain.faces)
+  for (const face of strain.faces) {
     assert.ok(Number.isFinite(face.principal) && face.principal >= 1 + evidence.stretch);
+    const product = face.warp * face.weft;
+    assert.ok(nclose(face.area, product * Math.cos(face.shear), 1e-12));
+    assert.ok(nclose(face.coupling, product * Math.sin(face.shear), 1e-12));
+  }
   // Recover the full sheet independently from the measured yarn lengths
   // and angle. Rotate the warp onto +X. For this triangular matrix the
   // sum and difference of its singular values are two planar lengths.
@@ -525,8 +794,8 @@ test("an oval hip can settle without pushing a fold through its outward winding"
   const { steps, iterations, speed, stretch } = settings;
   const fabric = { id: "control", density: input.density, thickness: 0.001,
     warp: 800, weft: 400, shear: 50, bending: 0.00001, damping: 0 };
-  // The predicted fold stalls before equilibrium. A shorter run must
-  // charge that attempt even if the fresh descent would fit by itself.
+  // Both initial arrangements reach distinct equilibria. The total
+  // budget must cover their comparison, even if each fits by itself.
   const budget: number = 550;
   const short = Skirt.wear(cut, support, { steps: budget, iterations, speed, stretch, fabric });
   assert.ok(!short.success && short.value === null);
@@ -538,6 +807,27 @@ test("an oval hip can settle without pushing a fold through its outward winding"
   assert.ok(fit.skin.nearest !== null && fit.skin.nearest >= support.clearance);
   assert.ok(nclose(fit.reaction + fit.skin.vertical, fit.mass * 9.80665,
     fit.mass * speed / Math.sqrt(input.length / 9.80665)));
+  // A common rigid displacement changes neither the contact manifold
+  // nor the inertial response. Certify both the rest and carried chords.
+  const duration = 1 / 240;
+  const cfg = { steps, iterations, speed, stretch, fabric };
+  for (const x of [0, 0.00001]) {
+    const velocity = fit.positions.map((_, i) => i % 3 === 0 ? x / duration : 0);
+    const end = Float64Array.from(support.wearer.positions, (v, i) => i % 3 === 0 ? v + x : v);
+    const step = { duration, velocity, translation: { x, y: 0, z: 0 }, wearer: { ...support.wearer, positions: end } };
+    const response = admitted(Skirt.advance(cut, fit, support, cfg, step));
+    assert.ok(response.fit.skin?.status === "balanced" && response.residual <= speed);
+    assert.ok(response.fit.positions.every((v, i) => nclose(v, fit.positions[i]! + velocity[i]! * duration, 1e-13)));
+    const friction = { coefficient: 0.25, speed: 0.01, source: "synthetic control" };
+    const carried = admitted(Skirt.advance(cut, fit, support, cfg, { ...step, friction }));
+    assert.ok(carried.fit.skin?.status === "balanced" && carried.fit.skin.dissipation !== undefined);
+    assert.ok(nclose(carried.fit.skin.dissipation, 0, 1e-13));
+    for (const invalid of [{ source: " " }, { speed: 0 }, { coefficient: -1 }, { speed: Infinity }])
+      assert.ok(!Skirt.advance(cut, fit, support, cfg, { ...step, friction: { ...friction, ...invalid } }).success);
+    assert.ok(!Skirt.advance(cut, fit, support, {
+      ...cfg, inextensible: { limit: stretch, source: " " },
+    }, step).success);
+  }
 });
 
 test("an exhausted skin correction distinguishes the last local fit from the global budget", () => {

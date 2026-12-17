@@ -17,6 +17,7 @@ import { motionActionContext } from "../test/motions/motionActionContext";
 import { requireMotionValue } from "../test/motions/requireMotionValue";
 import { syntheticHumanPlan } from "../test/motions/synthetic/syntheticHumanPlan";
 import { STRIKING_DISCIPLINE } from "./STRIKING_DISCIPLINE";
+import { prepareHumanStrikePunch } from "./prepareHumanStrikePunch";
 
 const BODY: Promise<IAutoMovieMotionHumanBody> = humanFixtureBody("m-average");
 
@@ -67,13 +68,23 @@ function jab(
         ],
       },
     );
-  return requireMotionValue(AutoMovieMotionHumanStrike.punch({
+  const occurrence = {
     ...context,
     discipline: STRIKING_DISCIPLINE,
     ...(props.skill === undefined
       ? {}
       : { skill: motionActionContext.skill(props.skill, props.seed) }),
-  }));
+  };
+  const motion = requireMotionValue(AutoMovieMotionHumanStrike.punch(occurrence));
+  if (props.accuracy === "miss") {
+    const clock = prepareHumanStrikePunch(occurrence, "clock");
+    assert.ok("duration" in clock);
+    const impact = motion.events.find((event) => event.name === "impact");
+    assert.ok(impact);
+    assert.equal(clock.events?.find((event) => event.name === "impact")?.time, impact.time);
+    assert.equal(clock.duration, motion.end);
+  }
+  return motion;
 }
 
 /** A variation the punch reports, by key. */

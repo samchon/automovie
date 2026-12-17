@@ -28,6 +28,18 @@ export namespace AutoMovieCoreGarmentCoverage {
     readonly refinements?: number;
   }
 
+  /** An attached single-panel draw buffer with no independent sewn particles. */
+  export interface IAttached extends Omit<IRequest, "topology" | "panels"> {
+    readonly indices: readonly number[];
+    /** Signed per-vertex inset on the skin. Measure the positive part of each listed face. */
+    readonly inside: ArrayLike<number>;
+  }
+
+  /** Certify an attached panel up to the linearly interpolated patch boundary. */
+  export function measureAttached(request: IAttached): IAutoMovieResult<IReport, IAutoMovieGeometryError, null> {
+    return measureGarmentCoverage(request);
+  }
+
   /** The required panels of one layer and its allowed outward distance. */
   export type ILayer = Pick<IRequest, "topology" | "positions" | "minimum" | "maximum"> & {
     readonly panels: readonly string[];

@@ -5,11 +5,13 @@ import {
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieConstructionPointSeed,
-  IAutoMovieHumanF1NativeRoot,
   IAutoMovieLoftViewFullSource,
   IAutoMovieViewPart,
 } from "@automovie/interface";
 
+import type {
+  IAutoMovieHumanF1NativeRoot,
+} from "../../native-body/f1-contracts/IAutoMovieHumanF1NativeRoot";
 import type { AutoMovieHumanNativeRadialContact } from "../../../generation/body/surface/AutoMovieHumanNativeRadialContact";
 import { humanNativeRadialContactSeed } from "../../attachment/native-radial-contact/humanNativeRadialContactSeed";
 import { humanCalibratedValue } from "../../result/humanCalibratedValue";

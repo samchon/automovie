@@ -1,18 +1,21 @@
 import type {
   IAutoMovieCaptureInstant,
   IAutoMovieHumanOralAnatomy,
+  IAutoMovieHumanParameters,
   IAutoMovieHumanPreparedSkin,
   IAutoMovieMark,
   IAutoMovieMesh,
 } from "@automovie/interface";
 import {
   AutoMovieRenderPreparedModel,
+  type AutoMovieRenderTextureResolver,
   type IAutoMovieRenderDrawScene,
   type IAutoMovieRenderModelInstance,
   type IAutoMovieRenderPreparedModel,
 } from "@automovie/render";
 import * as THREE from "three";
 
+import type { IHumanTexturedSkin } from "../internal/skin-appearance/IHumanTexturedSkin";
 import { HUMAN_CAPTURE_CLOSEUPS } from "./capture/HUMAN_CAPTURE_CLOSEUPS";
 import { HUMAN_CAPTURE_POSE_MATRIX } from "./capture/HUMAN_CAPTURE_POSE_MATRIX";
 import type { IHumanCaptureCloseupEntry } from "./capture/IHumanCaptureCloseupEntry";
@@ -79,6 +82,11 @@ export function buildPreparedPoseMatrix(
   prepared: IAutoMovieHumanPreparedSkin,
   phase: (name: string) => void,
   source?: IHumanContactSource,
+  author?: Pick<IAutoMovieHumanParameters, "appearance" | "pigmentation">,
+  appearance?: {
+    readonly textured: IHumanTexturedSkin;
+    readonly resolve: AutoMovieRenderTextureResolver;
+  },
 ): IAutoMovieRenderDrawScene {
   // The skin carries the construction's provenance, so a cache hit reports
   // the same geometry diagnostics a cold preparation would.
@@ -86,12 +94,15 @@ export function buildPreparedPoseMatrix(
   const mouth: IAutoMovieHumanOralAnatomy = prepared.mouth;
   phase("render");
   const template: IAutoMovieRenderPreparedModel =
-    AutoMovieRenderPreparedModel.prepare(prepared.model);
+    AutoMovieRenderPreparedModel.prepare(appearance?.textured.model ?? prepared.model, appearance?.resolve);
   phase("instance");
-  const instance: IAutoMovieRenderModelInstance = template.instantiate(
-    prepared.jointAxes,
-    prepared.restFrames,
-  );
+  let instance: IAutoMovieRenderModelInstance;
+  try {
+    instance = template.instantiate(prepared.jointAxes, prepared.restFrames);
+  } catch (error) {
+    template.dispose();
+    throw error;
+  }
   function dispose(): void {
     instance.dispose();
     template.dispose();
@@ -164,11 +175,12 @@ export function buildPreparedPoseMatrix(
         return buildHumanUnderwearMatrix(input, centre, size, prepareHumanUnderwearMount, pose);
       if (pose === "dressed")
         return buildHumanDressedMatrix(input, centre, size, {
+          ...(appearance === undefined ? {} : { textured: appearance.textured }),
           paint: prepareHumanSkinPaint,
           appearance: prepareHumanAppearanceMount,
           lashes: prepareHumanLashMount,
           garment: prepareHumanUnderwearMount,
-        });
+        }, author);
       if (pose === "hair-matrix")
         return buildHumanCaptureHairMatrix({ ...input, mouth });
       if (pose === "body-matrix" || pose === "body-closeups")

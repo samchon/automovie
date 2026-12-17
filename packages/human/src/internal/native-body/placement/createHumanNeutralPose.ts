@@ -1,8 +1,6 @@
-import type {
-  AutoMovieMatrix3Tuple,
-  IAutoMovieHumanF1Placement,
-} from "@automovie/interface";
+import type { AutoMovieMatrix3Tuple } from "@automovie/interface";
 
+import type { IAutoMovieHumanF1Placement } from "../f1-contracts/IAutoMovieHumanF1Placement";
 import { HUMAN_SEGMENT_FRAME_IDENTITY } from "../../kinematics/segment-frame/HUMAN_SEGMENT_FRAME_IDENTITY";
 import type { IHumanNeutralPosePolicy } from "./IHumanNeutralPosePolicy";
 

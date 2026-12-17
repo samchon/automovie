@@ -64,6 +64,12 @@ export interface IPrepareHumanSkinOptions {
    */
   onContactProgress?: (part: string) => void;
 
+  /** Lash and contact stations in mm per continuous lid and pocket chart. */
+  lidMargins?: Readonly<Record<string, {
+    readonly anterior: number;
+    readonly posterior: number;
+  }>>;
+
   /**
    * Independent globes in metres. A name ending in `.mirror` binds to
    * `leftEye`, the other to `rightEye`. Either side may be omitted. Only

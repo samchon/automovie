@@ -69,6 +69,7 @@ function Parameters({ heads, measurement, photos }: IProps): ReactElement {
   const [text, setText] = useState("");
   const [accepted, setAccepted] = useState<IPreview>();
   const [portrait, setPortrait] = useState<AutoMovieRecoveryHumanPhoto.IPortraitEvidence>();
+  const editing = useRef<{ author: IPreview["author"]; document: string } | undefined>(undefined);
   const [portraitError, setPortraitError] = useState("");
   const [problem, setProblem] = useState("");
   const [working, setWorking] = useState(false);
@@ -106,8 +107,11 @@ function Parameters({ heads, measurement, photos }: IProps): ReactElement {
     }
   }
 
-  function edit(next: string): void {
+  function edit(next: string, keepSource = false): void {
     ++revision.current;
+    if (!keepSource) editing.current = undefined;
+    else if (accepted && portrait)
+      editing.current = { author: accepted.author, document: portrait.document };
     setText(next);
     setAccepted(undefined);
     setPortrait(undefined);
@@ -117,6 +121,8 @@ function Parameters({ heads, measurement, photos }: IProps): ReactElement {
 
   async function resolve(input: File | string | IProposal, evidence?: File): Promise<void> {
     const requested = ++revision.current;
+    if (typeof input !== "string") editing.current = undefined;
+    const prior = editing.current;
     setWorking(true);
     if (!evidence) {
       setAccepted(undefined);
@@ -135,7 +141,9 @@ function Parameters({ heads, measurement, photos }: IProps): ReactElement {
         return;
       }
       if (typeof data !== "string" && fit) await readPortrait(result, fit, requested);
+      else if (!evidence && prior) await readPortrait(result, prior, requested);
       if (requested !== revision.current) return;
+      editing.current = undefined;
       setText(JSON.stringify(result.author.parameters, null, 2));
       setAccepted(result);
     } catch {
@@ -148,13 +156,15 @@ function Parameters({ heads, measurement, photos }: IProps): ReactElement {
 
   async function readPortrait(
     body: IPreview,
-    source: File | NonNullable<typeof fit>,
+    source: File | NonNullable<typeof fit> | NonNullable<typeof editing.current>,
     requested: number,
   ): Promise<void> {
     try {
-      const record = await AutoMovieRecoveryHumanPhoto.portraitEvidence(
-        body.author, source instanceof File ? await source.text() : source,
-      );
+      const record = "document" in source
+        ? await AutoMovieRecoveryHumanPhoto.portraitEvidence(body.author, source.document, source.author)
+        : await AutoMovieRecoveryHumanPhoto.portraitEvidence(
+          body.author, source instanceof File ? await source.text() : source,
+        );
       if (requested !== revision.current) return;
       setPortrait(record ?? undefined);
       setPortraitError(record ? "" : "The portrait record is invalid or belongs to different parameters.");
@@ -240,7 +250,7 @@ function Parameters({ heads, measurement, photos }: IProps): ReactElement {
     </label>
     {text && <label>Neutral parameters
       <textarea spellCheck={false} disabled={working} rows={10} value={text}
-        onChange={(event): void => edit(event.currentTarget.value)} />
+        onChange={(event): void => edit(event.currentTarget.value, true)} />
     </label>}
     {working && <p role="status">Resolving body measurements…</p>}
     {problem && <p role="alert">

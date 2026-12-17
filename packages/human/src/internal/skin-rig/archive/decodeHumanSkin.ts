@@ -21,6 +21,7 @@ import { decodeOctahedralNormals } from "./decodeOctahedralNormals";
 import { digestHumanSkinArchive } from "./digestHumanSkinArchive";
 import { skinTensorElementSize } from "./skinTensorElementSize";
 import { skinTensorType } from "./skinTensorType";
+import { unpackHumanSkinChart } from "./unpackHumanSkinChart";
 import { unpackHumanSkinPositions } from "./unpackHumanSkinPositions";
 
 /**
@@ -106,6 +107,8 @@ export function decodeHumanSkin(
         tensor.data_offsets[1] !== next || next > store.byteLength)
       throw new Error("Invalid prepared skin tensor bounds");
     used = next;
+    if (encoding === "f64-chart")
+      return unpackHumanSkinChart(storeBytes.subarray(begin, next), record.count, store.byteLength);
     if (encoding === "f32-planes")
       return unpackHumanSkinPositions(storeBytes.subarray(begin, next), record.count);
     if (encoding === "u16-norm") {
@@ -187,6 +190,8 @@ export function decodeHumanSkin(
   });
   if (used !== store.byteLength || count !== Object.keys(header).length - 1)
     throw new Error("Unconsumed prepared skin data");
+  if (stored.coordinates.length !== 0 && stored.coordinates.length !== stored.bodyMesh.positions.length)
+    throw new Error("Prepared skin chart does not match the body");
   admitStoredHumanJaw(stored.jaw);
   // Attach decoded typed base attributes under PREPARED_MESH_BUFFERS with lazy
   // boxing accessors so decode and GPU upload allocate zero boxed number[]
@@ -232,6 +237,8 @@ function admitTensor(
     return false;
   }
   switch (encoding) {
+    case "f64-chart":
+      return key === "coordinates" && dtype === "U8";
     case "f32-planes":
       return key === "positions" && dtype === "U8";
     case "u16-norm":

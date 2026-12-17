@@ -1,30 +1,18 @@
 import type {
   IAutoMovieMotionHumanBody,
-  IAutoMovieMotionHumanPosture,
-  IAutoMoviePose,
   IAutoMovieResolvedBones,
 } from "@automovie/interface";
 
-import { preparePoseBones } from "../../body-kinematics/preparePoseBones";
-import {
-  prepareResolveHumanPosture,
-} from "../../body-kinematics/prepareResolveHumanPosture";
+import { prepareHumanMaterialContactFloorBones } from "../../material-contact/geometry/prepareHumanMaterialContactFloorBones";
 
-/**
- * The negated minimum over every bone-origin height of a posture, metres.
- */
+/** The translation that brings the lowest collider surface onto the floor. */
 export function prepareHeight(
   body: IAutoMovieMotionHumanBody,
-): (posture: IAutoMovieMotionHumanPosture) => number {
-  const resolve: ReturnType<typeof prepareResolveHumanPosture> =
-    prepareResolveHumanPosture(body);
-  const every: ReturnType<typeof preparePoseBones> = preparePoseBones(body);
-  return (posture: IAutoMovieMotionHumanPosture): number => {
-    const pose: IAutoMoviePose = resolve(posture).pose;
-    const bones: IAutoMovieResolvedBones = every(pose);
-    let lowest: number = Infinity;
-    for (const bone of bones)
-      if (bone !== undefined) lowest = Math.min(lowest, bone.worldPosition.y);
-    return -lowest;
+): (bones: IAutoMovieResolvedBones) => number {
+  const floor = prepareHumanMaterialContactFloorBones(body, body.colliders.bones);
+  return (bones: IAutoMovieResolvedBones): number => {
+    const hit = floor(bones, 0);
+    if (hit === undefined) throw new Error("A roll needs a body with floor colliders");
+    return -hit.clearance;
   };
 }

@@ -6,13 +6,15 @@ import {
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieConstructionPortLoop,
-  IAutoMovieHumanF1NativeRoot,
   IAutoMovieLoftSectionFrame,
   IAutoMovieLoftViewFullSource,
   IAutoMovieSolidSurface,
   IAutoMovieViewPart,
 } from "@automovie/interface";
 
+import type {
+  IAutoMovieHumanF1NativeRoot,
+} from "../../native-body/f1-contracts/IAutoMovieHumanF1NativeRoot";
 import { humanCalibratedValue } from "../../result/humanCalibratedValue";
 import type { IHumanRootLevelField } from "../root-level/IHumanRootLevelField";
 import { humanRootLevelRadius } from "../root-level/humanRootLevelRadius";

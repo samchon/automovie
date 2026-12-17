@@ -30,8 +30,8 @@ export function prepareSupportStationSpeed(
   const order = body.skeleton.bones.map(({ bone, constraint, parent, rest }: IAutoMovieBone, i: number) => {
     const limits = AutoMovieCoreKinematics.getConstraint(bone, constraint ?? null);
     return {
-      index: AutoMovieCoreBoneIndex[bone],
-      parent: parent === null ? -1 : AutoMovieCoreBoneIndex[parent],
+      index: 1 + AutoMovieCoreBoneIndex[bone],
+      parent: parent === null ? 0 : 1 + AutoMovieCoreBoneIndex[parent],
       length: AutoMovieCoreVector3.length(rest.translation),
       at: 6 + 3 * i,
       project: prepareProjection(bone, limits),
@@ -46,14 +46,11 @@ export function prepareSupportStationSpeed(
         rate = Math.max(rate, Math.abs(bernstein(derivative, 4, i)));
       return rate / end;
     }
-    const linear: number[] = [];
-    const angular: number[] = [];
-    const drift: number[] = [];
-    const angle: number[] = [];
-    drift[-1] = 0;
-    angle[-1] = 0;
-    linear[-1] = Math.hypot(speed(0), speed(1), speed(2));
-    angular[-1] = degrees * (speed(3) + speed(4) + speed(5));
+    // Slot zero carries the root transform before the first bone joint.
+    const linear: number[] = [Math.hypot(speed(0), speed(1), speed(2))];
+    const angular: number[] = [degrees * (speed(3) + speed(4) + speed(5))];
+    const drift: number[] = [0];
+    const angle: number[] = [0];
     for (const { index, parent, length, at, project } of order) {
       const flexion: number = speed(at);
       const abduction: number = speed(at + 1);
@@ -67,7 +64,7 @@ export function prepareSupportStationSpeed(
       angular[index] = angular[parent]! + turn * degrees;
     }
     return (bone: AutoMovieHumanoidBone, radius: number, error?: (metres: number) => void): number => {
-      const index: number = AutoMovieCoreBoneIndex[bone];
+      const index: number = 1 + AutoMovieCoreBoneIndex[bone];
       error?.(drift[index]! + angle[index]! * radius);
       return linear[index]! + angular[index]! * radius;
     };

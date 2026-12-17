@@ -33,6 +33,9 @@ export interface IPrepareHumanAdaptiveKnotsProps {
    */
   requiredTimes?: readonly number[];
 
+  /** Combine roundoff copies of generated times. Never enable for authored events. */
+  generatedTimes?: boolean;
+
   /**
    * Refinement passes (`refine`); one when absent, as the paper advises.
    */

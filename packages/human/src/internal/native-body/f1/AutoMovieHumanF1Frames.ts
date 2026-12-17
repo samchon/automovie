@@ -1,10 +1,10 @@
 import type {
-  IAutoMovieHumanF1Frames,
-  IAutoMovieHumanF1Placement,
   IAutoMovieHumanSegmentFrame,
   IAutoMovieHumanSegmentJoint,
 } from "@automovie/interface";
 
+import type { IAutoMovieHumanF1Frames } from "../f1-contracts/IAutoMovieHumanF1Frames";
+import type { IAutoMovieHumanF1Placement } from "../f1-contracts/IAutoMovieHumanF1Placement";
 import { HUMAN_F1_FRAMES_ANGLES } from "../../kinematics/f1-frames/HUMAN_F1_FRAMES_ANGLES";
 import { HUMAN_F1_FRAMES_AURICLE } from "../../kinematics/f1-frames/HUMAN_F1_FRAMES_AURICLE";
 import { HUMAN_F1_FRAMES_BREAST_DEPTH } from "../../kinematics/f1-frames/HUMAN_F1_FRAMES_BREAST_DEPTH";

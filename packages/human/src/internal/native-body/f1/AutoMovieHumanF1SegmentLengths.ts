@@ -1,10 +1,9 @@
-import type {
-  AutoMovieVector3Tuple,
-  IAutoMovieHumanF1NativeLaw,
-  IAutoMovieHumanF1SegmentLengths,
-  IAutoMovieHumanSegmentJoint,
-} from "@automovie/interface";
+import type { AutoMovieVector3Tuple, IAutoMovieHumanSegmentJoint } from "@automovie/interface";
 
+import type { IAutoMovieHumanF1NativeLaw } from "../f1-contracts/IAutoMovieHumanF1NativeLaw";
+import type {
+  IAutoMovieHumanF1SegmentLengths,
+} from "../f1-contracts/IAutoMovieHumanF1SegmentLengths";
 import { HUMAN_F1_SEGMENT_LENGTHS_F1 } from "../../calibration/f1-segment-lengths/HUMAN_F1_SEGMENT_LENGTHS_F1";
 import { humanF1SegmentLengthsChain } from "../../calibration/f1-segment-lengths/humanF1SegmentLengthsChain";
 import { humanF1SegmentLengthsElbow } from "../../calibration/f1-segment-lengths/humanF1SegmentLengthsElbow";

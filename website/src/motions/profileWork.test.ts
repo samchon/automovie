@@ -473,10 +473,34 @@ test("diagnostic builds require real boundaries and default builds erase the obs
     for (const operation of [
       "prepareCleaningStroke", "prepareShareRecourse", "prepareSharedShaft",
       "prepareShareReach", "prepareShareLean", "prepareHumanTrunkCrouchCandidate",
-      "compileHumanComposition", "lowerMotionProgram",
+      "compileHumanComposition", "lowerMotionProgram", "planHumanArmTrajectory",
+      "prepareHumanArmTrajectoryEvaluate", "repairHumanArmTrajectory", "prepareHumanArmObstacles",
+      "preparePoseBones", "prepareHumanArmTrajectoryMaterialSweep", "prepareCrossing",
+      "prepareEmbedded", "prepareLinks",
     ]) assert.ok(cause.message.includes(operation), operation);
     return true;
   });
+});
+
+test("bound frame and pair readers are counted at each level, and a declined reader stays absent", (): void => {
+  const work: Work = createProfileWork(() => 0, () => {});
+  work.start("fixture:arm");
+  const pair = (): number[] => [];
+  const frame = work.invoke("prepareCrossing", () => (): typeof pair => pair, undefined, []) as (k: number) => typeof pair;
+  const read = frame(0);
+  read();
+  read();
+  frame(1)();
+  assert.equal(work.invoke("prepareHumanArmTrajectoryMaterialSweep", () => undefined, undefined, []), undefined);
+  const evaluate = work.invoke("prepareHumanArmTrajectoryEvaluate", () => (): string => "evaluated", undefined, []) as () => string;
+  assert.equal(evaluate(), "evaluated");
+  const result: IProfileResult = finish(work);
+  assert.deepEqual(
+    ["prepareCrossing", "crossingFrame", "crossing", "prepareHumanArmTrajectoryMaterialSweep", "evaluate"]
+      .map((operation: string): number => row(result, operation).calls),
+    [1, 2, 3, 1, 1],
+  );
+  assert.equal(result.work?.some(({ operation }) => operation === "materialSweep"), false);
 });
 
 test("explanations retain refusal order without work counters or live values", (): void => {

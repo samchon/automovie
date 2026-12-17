@@ -64,6 +64,10 @@ test("face and hair edits survive Human admission and JSON reload with and witho
     }));
     if (typeof change === "string") assert.fail(change);
     assert.equal(await Photo.portraitEvidence(change.author, portrait.document), null);
+    const retained = await Photo.portraitEvidence(change.author, portrait.document, neutral.author);
+    assert.ok(retained);
+    assert.deepEqual(retained.fields, [{ field: "face.mouth.upperVermilionHeight", source: "depth" }]);
+    assert.deepEqual(await Photo.portraitEvidence(change.author, retained.document), retained);
     if (resolved.estimate) {
       const replay = await resolvePhotoParameters(neutral.author.identity, resolved.estimate.identity);
       if (typeof replay === "string") assert.fail(replay);

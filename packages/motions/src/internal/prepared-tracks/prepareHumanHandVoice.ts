@@ -75,6 +75,7 @@ import { prepareHumanPostureLinkFrame } from "../reference-frames/prepareHumanPo
 import type { IHumanLimbKey } from "./IHumanLimbKey";
 import type { IVoiceTrackBinding } from "./IVoiceTrackBinding";
 import { prepareHumanCurve } from "./prepareHumanCurve";
+import { prepareHumanDriveCurve } from "./prepareHumanDriveCurve";
 import { prepareHumanJointTrack } from "./prepareHumanJointTrack";
 import { prepareHumanLimbTrackResult } from "./prepareHumanLimbTrackResult";
 
@@ -1067,13 +1068,13 @@ function keyDrives(
         keys.set(key.time, Math.max(keys.get(key.time) ?? 0, key.value));
     return {
       prop: instrument.prop, articulation: site,
-      travel: prepareHumanCurve({
-        type: "scalar",
-        keys: [...keys].sort(([a], [b]): number => a - b)
+      travel: prepareHumanDriveCurve(
+        [...keys].sort(([a], [b]): number => a - b)
           .map(([time, value]): AutoMovieCoreMotionKeyCurve.IKey => ({
-            type: "stop", time, value: base + (instrument.travel - base) * value,
+            type: "stop", time,
+            value: value === 1 ? instrument.travel : base + (instrument.travel - base) * value,
           })),
-      }),
+      ),
     };
   });
 }

@@ -6,9 +6,12 @@ import { prepareUnderwearCoverage } from "../garment-coverage/prepareUnderwearCo
 import { prepareUnderwear } from "./prepareUnderwear";
 
 /** Bind once. Rebuild unoffset anchors from the displayed pose on every update. */
-export function prepareUnderwearPose(wearer: IAutoMovieGarmentWearer, choices: IAutoMovieHumanUnderwear): Underwear.IPose {
+export function prepareUnderwearPose(
+  wearer: IAutoMovieGarmentWearer, choices: IAutoMovieHumanUnderwear,
+  specification = prepareUnderwearCoverage(wearer, choices),
+): Underwear.IPose {
   const {shells,offset}: Underwear.IFit = prepareUnderwear(wearer,choices);
-  const check: Underwear.CheckCoverage = prepareGarmentCoverage(wearer,shells,prepareUnderwearCoverage(wearer,choices));
+  const check: Underwear.CheckCoverage = prepareGarmentCoverage(wearer,shells,specification);
   const scratch: Float64Array = new Float64Array(Math.max(0,...shells.map((shell: Underwear.IShell): number => shell.positions.length)));
   const length: number = wearer.positions.length;
   return {shells,update(skin: ArrayLike<number>, layers: readonly Float32Array[]): Underwear.ICoverageReport {

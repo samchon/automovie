@@ -17,6 +17,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { prepareHumanArmSwing } from "../arm-trajectory/swing/prepareHumanArmSwing";
 import { prepareHumanBodyFitFit } from "../body-fit/prepareHumanBodyFitFit";
 import { prepareDisplayHumanPosture } from "../body-kinematics/prepareDisplayHumanPosture";
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
@@ -51,8 +52,8 @@ import { packSupportStationPose } from "./packSupportStationPose";
  * Project a stationary support interval onto the points it keeps. Independent
  * limb fits can leave the shared feasible pelvis and shoulder placements.
  * Solve every retained station together and lay the solved poses on the
- * film clock. Without a clearance an interval that already holds its
- * stations keeps its ordinary playback.
+ * film clock. Bound each fixed contact between keys even when there
+ * are no other fixtures to avoid.
  *
  * With a clearance (`ISupportStationOptions.clearance`), an instant whose
  * displayed body passes into itself or a fixture past that clearance is
@@ -79,7 +80,7 @@ export function prepareSupportStationInterval(
     clearance?.exterior,
   );
   const display = prepareDisplayHumanPosture(body);
-  const sweep = clearance && prepareStationSweep(body, clearance);
+  const sweep = prepareStationSweep(body, clearance);
   // Read only once a clearance's interval is refitted.
   let heldFrames: ReturnType<typeof prepareCachedHeldFrames> | undefined;
   const { share } = AutoMovieCoreMotionSampling.prepareMinimumJerk();
@@ -180,7 +181,6 @@ export function prepareSupportStationInterval(
         (sample.intersection === undefined || (!retained && sample.intersection.near === true));
     }
     const unchanged: boolean = observed.every(kept);
-    if (unchanged && !clearance) return { success: true, value: write };
     const knots: IPrepareHumanSampledTrajectoryKnot[] = [];
     // The posture each knot was read from, the held limbs' frames at it.
     const postures: IAutoMovieMotionHumanPosture[] = [];
@@ -239,9 +239,29 @@ export function prepareSupportStationInterval(
     const spans: readonly (readonly IHeldGoal[])[] = clearance === undefined || retained
       ? []
       : prepareHeldSpans();
-    if (clearance && sweep) {
-      const guide = unchanged ? nominal : (time: number) => projected(0, time);
-      const points = spans.length === 0 ? knots : knots.map(({ time }) => {
+    {
+      // A hand reaching or leaving a station is not a hanging arm. Apply
+      // the free shoulder correction before bounding the displayed motion,
+      // keeping the two shared key poses identical across adjacent spans.
+      const free = (["left", "right"] as const).filter((side) =>
+        ![a, b].some((key) => (key.contacts ?? contacts).some(
+          ({ part }) => part === `${side}Hand`,
+        )),
+      );
+      const clear = free.length === 0 ? undefined : prepareHumanArmSwing(body, free);
+      const sourceAt = unchanged ? nominal : (time: number) => projected(0, time);
+      function guide(time: number): IAutoMovieMotionHumanPosture {
+        const posture = sourceAt(time);
+        return clear && time > a.time && time < b.time ? clear(posture) : posture;
+      }
+      const points = spans.length === 0 && !clear ? knots : knots.map(({ time }, index) => {
+        if (spans.length === 0) {
+          const original = postures[index]!;
+          if (time === a.time || time === b.time) return knots[index]!;
+          const posture = clear!(original);
+          if (posture === original) return knots[index]!;
+          return { time, position: packSupportStationPose(bones, posture, display(posture)) };
+        }
         const posture = guide(time);
         return { time, position: packSupportStationPose(bones, posture, display(posture)) };
       });
@@ -250,16 +270,16 @@ export function prepareSupportStationInterval(
         (posture) => {
           const pose = display(posture);
           return miss(pose).distance > SUPPORT_STATION_TOLERANCE ||
-            clearance.intersection(pose) !== undefined;
+            clearance?.intersection(pose) !== undefined;
         },
         (time, current) => {
           const source = guide(time);
           const pose = display(source);
-          if (miss(pose).distance <= SUPPORT_STATION_TOLERANCE && !clearance.intersection(pose))
+          if (miss(pose).distance <= SUPPORT_STATION_TOLERANCE && !clearance?.intersection(pose))
             return { time, position: packSupportStationPose(bones, source, pose) };
           const result = fit({ posture: current, start: current, targets: locked, bearing });
           const placed = display(result.posture);
-          if (miss(placed).distance > SUPPORT_STATION_TOLERANCE || clearance.intersection(placed))
+          if (miss(placed).distance > SUPPORT_STATION_TOLERANCE || clearance?.intersection(placed))
             return undefined;
           return { time, position: packSupportStationPose(bones, result.posture, placed) };
         },
@@ -270,9 +290,10 @@ export function prepareSupportStationInterval(
           reason: `the held stations or surfaces cannot be certified at ${path.toFixed(6)} s`,
           fix: "change the stances between the holds",
         }, offset + path);
-      return { success: true, value: path };
+      const writePath = (w: number, time: number): IAutoMovieMotionHumanPosture =>
+        time === a.time || time === b.time ? nominal(time) : path(w, time);
+      return { success: true, value: Object.assign(writePath, { swept: true as const }) };
     }
-    return { success: true, value: projected };
 
     function refuseCrossing(
       found: ISupportStationIntersection | undefined,

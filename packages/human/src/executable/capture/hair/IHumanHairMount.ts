@@ -29,6 +29,15 @@ export interface IHumanHairMount {
    */
   show(draw: IHumanHairDraw | null): void;
 
+  /**
+   * Thin and widen the shown hair for a camera distance in metres, or draw all
+   * of it for null, the initial state. Later cuts keep the distance.
+   *
+   * The first thinning of a buffer adds a morph target to it. Guides are never
+   * resampled, and returning to a distance draws the same guides.
+   */
+  detail(distance: number | null): void;
+
   readonly profile: IHumanHairProfile;
 
   /** Remove the hair and release its buffers and surfaces. Repeat calls do nothing. */

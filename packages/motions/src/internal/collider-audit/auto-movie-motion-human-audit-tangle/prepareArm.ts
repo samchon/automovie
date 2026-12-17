@@ -43,7 +43,8 @@ const ORDINARY_MAX: number = 2 ** 1000;
  * Returns: The reader on the body's posed bones, their placement in the
  * profile's order, made there when absent, and a monotone predicate for an
  * optional lower-bound decision, every part scored for the maximum when
- * absent: degrees; 0 when no probe of the arm lies deeper than at rest or in
+ * absent. Optional contacts retain each overlapping pair's maximum for
+ * simultaneous approach fitting. The scalar result is in degrees; 0 when no probe of the arm lies deeper than at rest or in
  * the quiet stance, by more than `among`'s allowance.
  *
  * The reading's broad phase: a pair whose parts' bounding spheres
@@ -64,6 +65,7 @@ export function prepareArm(
   placed?: readonly IAutoMovieMotionHumanColliders.IPlaced[],
   exceeded?: (degrees: number) => boolean,
   report?: (probe: AutoMovieHumanoidBone, solid: AutoMovieHumanoidBone, baseline: number, excess: number) => void,
+  contacts?: Map<number, number>,
 ) => number {
   const allowance: number = among?.allowance ?? unfilteredAllowance;
   const m: IAutoMovieMotionHumanAuditTangleModel.IModel = body.tangle;
@@ -102,6 +104,7 @@ export function prepareArm(
     placement?: readonly IAutoMovieMotionHumanColliders.IPlaced[],
     exceeded?: (degrees: number) => boolean,
     report?: (probe: AutoMovieHumanoidBone, solid: AutoMovieHumanoidBone, baseline: number, excess: number) => void,
+    contacts?: Map<number, number>,
   ): number => {
     if (pairs.length === 0) return 0;
     const placed: readonly IAutoMovieMotionHumanColliders.IPlaced[] =
@@ -181,6 +184,7 @@ export function prepareArm(
         const poseJ: IAutoMovieRigidTransform = placed[j]!.pose;
 
         // Arm probes inside the body segment.
+        const previous: number = worst;
         let invJ: IAutoMovieQuaternion | undefined = inverses[j];
         if (invJ === undefined) {
           invJ = AutoMovieCoreQuaternion.inverse(poseJ.rotation);
@@ -203,7 +207,7 @@ export function prepareArm(
           sy,
           sz,
           shoulder,
-          worst,
+          contacts === undefined ? worst : 0,
           exceeded,
           work,
         );
@@ -244,6 +248,10 @@ export function prepareArm(
         if (work.stopped) {
           report?.(m.parts[j]!.bone, m.parts[i]!.bone, work.baseline, work.excess);
           return worst;
+        }
+        if (contacts !== undefined) {
+          if (worst > 0) contacts.set(p, worst);
+          worst = Math.max(previous, worst);
         }
       }
       return worst;

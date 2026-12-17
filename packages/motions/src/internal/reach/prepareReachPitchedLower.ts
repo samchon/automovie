@@ -1,10 +1,8 @@
-import { AutoMovieCoreFilmTolerance } from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanPosture,
-  IAutoMovieMotionHumanReach,
   IAutoMovieMotionHumanTrunk,
   IAutoMovieResult,
 } from "@automovie/interface";
@@ -17,26 +15,15 @@ import type { IHumanChangeKey } from "../prepared-tracks/IHumanChangeKey";
 import { influenceKeyTimes } from "../trunk-authoring/influenceKeyTimes";
 import { prepareHumanTrunkInfluence } from "../trunk-authoring/prepareHumanTrunkInfluence";
 import { prepareHumanTrunkStanceKeys } from "../trunk-authoring/prepareHumanTrunkStanceKeys";
-import { prepareInfluenceKeyWeight } from "../trunk-authoring/prepareInfluenceKeyWeight";
 import type { IHumanTrunkCrouchCandidate } from "../trunk-crouch/IHumanTrunkCrouchCandidate";
-import type { IHumanTrunkCrouchRoom } from "../trunk-crouch/IHumanTrunkCrouchRoom";
 import { prepareHumanTrunkCrouchCandidate } from "../trunk-crouch/prepareHumanTrunkCrouchCandidate";
-import { prepareHumanTrunkCrouchLowering } from "../trunk-crouch/prepareHumanTrunkCrouchLowering";
 import { prepareHumanTrunkCrouchRoom } from "../trunk-crouch/prepareHumanTrunkCrouchRoom";
 import type { IHumanTrunkPoseCrouchFit } from "../trunk-pose/IHumanTrunkPoseCrouchFit";
 import { humanTrunkPoseKneeInclineReach } from "../trunk-pose/humanTrunkPoseKneeInclineReach";
 import { prepareHumanTrunkPoseCrouch } from "../trunk-pose/prepareHumanTrunkPoseCrouch";
-import { prepareHumanTrunkReachLower } from "../trunk-pose/prepareHumanTrunkReachLower";
-import type { IGap } from "./IGap";
 import type { IReachMiss } from "./IReachMiss";
+import { prepareReachDepth } from "./prepareReachDepth";
 import { reachesLowered } from "./reachesLowered";
-
-/**
- * The passes a lowering may take to settle; each closes all but a small part
- * of the shoulder's remaining gap, which the inclination's own hip motion
- * leaves.
- */
-const PASSES: number = 8;
 
 /**
  * The least inclination that lets the upright lowering of a reach fit over
@@ -44,16 +31,8 @@ const PASSES: number = 8;
  * the upright lowering is deeper than those feet allow.
  *
  * Inclining the trunk carries the shoulder forward and down, so the hips need
- * sink less. At each inclination the drop is read on the crouch itself
- * (`prepareHumanTrunkCrouchLowering`): the drop found so far grows by the
- * lowering the upright rung reads (`prepareHumanTrunkReachLower`) from that
- * crouch's shoulder, until the growth is below the film's refinement, since
- * the inclination moves the hips by an amount the depth changes. It fits when
- * every planted leg's hip, knee and ankle leave the hips that much room
- * straight down (`prepareHumanTrunkCrouchRoom`) where each goal arrives and,
- * at each key's share of it, over the stance beneath every key the crouch is
- * admitted on. The
- * inclination is shared by the pelvis and the spine
+ * sink less. At each inclination intersect the admissible vertical travel of
+ * every goal with the room of both planted legs. The inclination is shared by the pelvis and the spine
  * (`HUMAN_TRUNK_POSE_RHYTHM`) up to the farthest a crouch inclines
  * (`humanTrunkPoseKneeInclineReach`), and the least that fits is found as the
  * bend law finds its pitch (`prepareBendLowerPitch`): the first of every
@@ -108,63 +87,27 @@ export function prepareReachPitchedLower(
       );
     if (!beneath.success) return { success: true, value: undefined };
     const keys: readonly IHumanChangeKey[] = beneath.value;
-    const weightOf: (t: number) => number = prepareInfluenceKeyWeight(influence);
-    // The drop that brings every goal within the arm below the trunk inclined
-    // by `pitch`, if every planted leg leaves the hips that much room at every
-    // key, at the key's share of it; null where none fits. The inclination
-    // moves the hips as well as the shoulder, and by an amount the depth
-    // changes, so each pass reads the crouch itself at the drop found so far
-    // and sinks it by the upright lowering its shoulder still needs, until
-    // that is below the film's refinement.
+    const solve: ReturnType<typeof prepareReachDepth> =
+      prepareReachDepth(influence, keys, misses, check, roomOf);
+    const base: IHumanTrunkPoseCrouchFit = prepareHumanTrunkPoseCrouch(
+      { body, standing, depth: 0, pitch: 0, back: 0, legs },
+      null,
+    );
     function lowering(pitch: number): number | null {
-      let drop: number = 0;
-      for (let pass: number = 0; pass < PASSES; pass++) {
-        const fit: IHumanTrunkPoseCrouchFit = prepareHumanTrunkPoseCrouch(
-          { body, standing, depth: drop, pitch, back: 0, legs },
-          null,
-        );
-        const lowered: ReturnType<typeof prepareHumanTrunkCrouchLowering> =
-          prepareHumanTrunkCrouchLowering(influence, fit);
-        let more: number = 0;
-        const arrived: IAutoMovieMotionHumanPosture[] = [];
-        for (const miss of misses) {
-          const posture: IAutoMovieMotionHumanPosture = lowered(miss.posture, miss.baseTime);
-          arrived.push(posture);
-          const { root: shoulder, distance }: IAutoMovieMotionHumanReach.ICheck =
-            check(posture, miss.gap.target);
-          if (distance <= miss.gap.reach) continue;
-          const gap: IGap = { ...miss.gap, shoulder, pivot: posture.root };
-          const needed: number | null =
-            gap.target.y > gap.shoulder.y
-              ? null
-              : prepareHumanTrunkReachLower(gap.reach)(gap);
-          if (needed === null) return null;
-          more = Math.max(more, needed);
-        }
-        for (const posture of arrived) {
-          const room: IHumanTrunkCrouchRoom | undefined = roomOf(posture, fit.feet);
-          if (room !== undefined && more > room.drop) return null;
-        }
-        for (const key of keys) {
-          const room: IHumanTrunkCrouchRoom | undefined = roomOf(
-            lowered(key.beneath, key.time),
-            fit.feet,
-          );
-          if (room !== undefined && more * weightOf(key.time) > room.drop) return null;
-        }
-        if (more <= AutoMovieCoreFilmTolerance.REFINEMENT) return drop + more;
-        drop += more;
-      }
-      return null;
+      return solve(
+        (depth: number): IHumanTrunkPoseCrouchFit => ({ ...base, depth, pitch }),
+        false,
+      );
     }
+    let lo: number = 0;
     let hi: number = Math.min(SCAN, pitchLimit);
     let found: number | null = lowering(hi);
     while (found === null && hi < pitchLimit) {
+      lo = hi;
       hi = Math.min(hi + SCAN, pitchLimit);
       found = lowering(hi);
     }
     if (found === null) return { success: true, value: undefined };
-    let lo: number = hi - SCAN;
     for (let i: number = 0; i < 30; i++) {
       const mid: number = (lo + hi) / 2;
       const at: number | null = lowering(mid);

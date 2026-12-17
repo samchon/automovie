@@ -61,10 +61,13 @@ export namespace AutoMovieHumanPreparedSkin {
     options: IPrepareOptions;
   } {
     const plan = AutoMovieHumanHeadEyeMargin.prepareBody(body, detail);
-    const mesh = bodyMesh(humanBodyLawSurface(body, detail, plan));
+    const lidMargins: Record<string, { anterior: number; posterior: number }> = {};
+    const mesh = bodyMesh(humanBodyLawSurface(body, detail, plan, (owner, anterior, posterior) => {
+      lidMargins[owner] = { anterior, posterior };
+    }));
     const { frames, leftFrames } = bodyFrames(body.prepared);
     const eyePieces = registerHumanBodyEyes(plan.openings.lids, detail);
-    return { mesh, frames, options: { leftFrames, eyePieces, ...bodyFace(body.prepared) } };
+    return { mesh, frames, options: { leftFrames, eyePieces, lidMargins, ...bodyFace(body.prepared) } };
   }
 
   /**

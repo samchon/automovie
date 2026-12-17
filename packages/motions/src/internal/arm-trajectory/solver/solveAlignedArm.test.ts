@@ -2,13 +2,16 @@ import type { IAutoMovieMotionHumanArmClearance } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
+import { toHumanMotionError } from "../../human-refusal-diagnostics/toHumanMotionError";
 import { armPlannerAuthored } from "../../test/motions/armPlanner/armPlannerAuthored";
 import { humanFixtureBody } from "../../test/motions/humanFixtureBody";
 import type { IProblem } from "../human-arm-trajectory/IProblem";
+import type { solve } from "../human-arm-trajectory/solve";
 import { prepareBoundedHumanArmKnotRates } from "../timing/prepareBoundedHumanArmKnotRates";
 import type { IAlignedArmTrial } from "./IAlignedArmTrial";
 import type { IHumanArmLaidTrajectoryRead } from "./IHumanArmLaidTrajectoryRead";
 import { prepareAdmittedHumanArmTrajectory } from "./prepareAdmittedHumanArmTrajectory";
+import { prepareArmRetry } from "./prepareArmRetry";
 import { prepareHumanArmTrajectorySolved } from "./prepareHumanArmTrajectorySolved";
 import { solveAlignedArm } from "./solveAlignedArm";
 
@@ -45,6 +48,56 @@ describe("solveAlignedArm", async () => {
     trial.mode = "check";
     return { trial, solution: result.value };
   }
+
+  test("elbow retries keep only identical static refusals, with fresh diagnostics", () => {
+    const retry = prepareArmRetry();
+    const read = lay();
+    let solves = 0;
+    const fresh: typeof solve = (_build, _times, _laid, _warm, _stretches, told) => {
+      ++solves;
+      told!.flip = true;
+      return { success: false, value: null, errors: [toHumanMotionError({
+        kind: "reach", axis: "target", value: 1, reason: "blocked", fix: "move the obstruction",
+      })] };
+    };
+    function attempt(input: IHumanArmLaidTrajectoryRead, warm = false) {
+      const told = { flip: false };
+      const result = retry(fresh, [
+        () => input.problem, input.problem.times,
+        { admitted: false, refused: "probe", trajectories: [], read: input },
+        warm ? () => undefined : undefined, false, told,
+      ]);
+      assert.ok(!result.success && told.flip);
+      return result.errors;
+    }
+    const first = attempt(read);
+    const again = attempt(lay());
+    assert.deepStrictEqual(first, again);
+    assert.notEqual(first[0], again[0]);
+    assert.equal(solves, 1);
+    attempt(read, true);
+    const changed = lay();
+    changed.x[0]![1]![0]! += 1;
+    attempt(changed);
+    assert.equal(solves, 3);
+    attempt(lay());
+    assert.equal(solves, 3);
+    // A lookup on a new grid observes live partner frames again.
+    let reads = 0;
+    const offGrid: typeof solve = (build, times, laid, warm, stretches, told) => {
+      build([0, 0.125, 5]);
+      ++reads;
+      return fresh(build, times, laid, warm, stretches, told);
+    };
+    const dynamic = prepareArmRetry();
+    for (let i = 0; i < 2; ++i)
+      dynamic(offGrid, [
+        () => read.problem, read.problem.times,
+        { admitted: false, refused: "probe", trajectories: [], read },
+        undefined, false, { flip: false },
+      ]);
+    assert.equal(reads, 2);
+  });
 
   test("admits once on the new constraints and preserves reverse and repeated seeks", () => {
     const { trial, solution } = record(lay());

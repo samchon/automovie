@@ -1,0 +1,528 @@
+import {
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreFilmTolerance,
+  AutoMovieCoreKinematics,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
+import type {
+  AutoMovieHumanoidBone,
+  AutoMovieHumanSide,
+  IAutoMovieHumanoidSurfaces,
+  IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanHand,
+  IAutoMovieMotionHumanSegment,
+  IAutoMovieMotionHumanTouchEffectors,
+  IAutoMovieMotionHumanTouchForm,
+  IAutoMovieMotionTargetPerson,
+  IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+import {
+  AutoMovieMotionHumanHandFrame,
+  type AutoMovieMotionHumanPerformance,
+} from "@automovie/motions";
+import assert from "node:assert/strict";
+
+import type { IPlaygroundComposition } from "../playground/structures/IPlaygroundComposition";
+import type { IPlaygroundTimeline } from "../playground/structures/IPlaygroundTimeline";
+import { SCENES } from "../scenes/SCENES";
+import type { IScene } from "../scenes/structures/IScene";
+import type { checkSceneTakes } from "./checkSceneTakes";
+import { contactTimes } from "./contactTimes";
+import { prepareContactTrack } from "./prepareContactTrack";
+
+/** A touch row's hand part and kind, as its law fixes them over the authored parameters. */
+interface ILaw {
+  /** The hand part, when the row fixes it. */
+  effector?: IAutoMovieMotionHumanTouchEffectors.With;
+
+  /** The kind, when the row fixes it. */
+  kind?: IAutoMovieMotionHumanTouchForm.Kind;
+}
+
+/** The hand surfaces one hand part can meet its region with, and the hand's shape. */
+interface IPart {
+  /** Candidate surfaces; the one nearest the region is the contact. */
+  surfaces: readonly IAutoMovieMotionHumanHand.Surface[];
+
+  /** The hand's shape label. */
+  shape: IAutoMovieMotionHumanHand.Shape;
+}
+
+/** One bare-hand landing on a partner, as the composition authors it. */
+interface IRow {
+  /** The partner's region the first hand lands on. */
+  target: IAutoMovieMotionTargetPerson;
+
+  /** The partner's region the second hand lands on, if any. */
+  other?: IAutoMovieMotionTargetPerson;
+
+  /** The first hand, when authored. */
+  hand?: AutoMovieHumanSide;
+
+  /** The hand part. */
+  effector: IAutoMovieMotionHumanTouchEffectors.With;
+
+  /** The kind. */
+  kind: IAutoMovieMotionHumanTouchForm.Kind;
+}
+
+/** What one landing is read from. */
+interface ILanding {
+  label: string;
+  subject: string;
+  segment: IAutoMovieMotionHumanSegment;
+  row: IRow;
+  span: IPlaygroundTimeline.ISpan | undefined;
+  performance: AutoMovieMotionHumanPerformance;
+  decoded: IDecoded;
+  composition: IPlaygroundComposition;
+}
+
+/** The decoded take's pose readers. */
+type IDecoded = ReturnType<typeof prepareContactTrack>;
+
+/** A pose reader of one source, by film second. */
+type Poses = (time: number) => IAutoMovieResolvedBones;
+
+/** Bind one source's poses of a performer, for the bones demanded. */
+type Source = (performer: string, demand: ReadonlySet<AutoMovieHumanoidBone>) => Poses;
+
+/** A hand part's point on one pose, its surface nearest a region point. */
+type Effector = (bones: IAutoMovieResolvedBones, toward: IAutoMovieVector3) => IAutoMovieVector3;
+
+/**
+ * The touch rows that lay a bare hand on a partner, with what each fixes over
+ * its authored parameters (`AutoMovieMotionHumanSocial`,
+ * `AutoMovieMotionHumanStageFight`): `touch` fixes nothing, and the touch law
+ * lands a palm pat when the composition names neither.
+ */
+const LAWS: ReadonlyMap<string, ILaw> = new Map<string, ILaw>([
+  ["touch", {}],
+  ["shoulderPat", { effector: "palm", kind: "pat" }],
+  ["comfort", { effector: "palm", kind: "hold" }],
+  ["firmPress", { effector: "palm", kind: "press" }],
+  ["flickOff", { effector: "fingertips", kind: "stroke" }],
+  ["slap", { effector: "palm", kind: "tap" }],
+  ["backhand", { effector: "handBack", kind: "tap" }],
+  ["poke", { effector: "forefinger", kind: "tap" }],
+  ["shove", { effector: "palm", kind: "press" }],
+]);
+
+/**
+ * The surfaces each bare hand part lands with. A hand edge and a palm heel are
+ * offsets from the palm that no hand surface names, so they are not read.
+ */
+const PARTS: ReadonlyMap<IAutoMovieMotionHumanTouchEffectors.With, IPart> = new Map<
+  IAutoMovieMotionHumanTouchEffectors.With,
+  IPart
+>([
+  ["palm", { surfaces: ["palm"], shape: "flat" }],
+  ["fingertips", { surfaces: ["indexTip", "middleTip", "ringTip", "littleTip"], shape: "flat" }],
+  ["forefinger", { surfaces: ["indexTip"], shape: "flat" }],
+  ["handBack", { surfaces: ["handBack"], shape: "relaxed" }],
+  ["fist", { surfaces: ["fist"], shape: "fist" }],
+]);
+
+/** The kinds whose hand rests still on its region from `ready` to `relax`. */
+const STILL: ReadonlySet<IAutoMovieMotionHumanTouchForm.Kind> = new Set<IAutoMovieMotionHumanTouchForm.Kind>([
+  "press",
+  "squeeze",
+  "hold",
+]);
+
+/** Bones that place a hand's surfaces: the hand and its digits. */
+const DIGITS: RegExp = /(Hand|Thumb|Index|Middle|Ring|Little)/;
+
+/**
+ * Verify every bare-hand landing on a partner in every played take, from the
+ * decoded stored track and from the displayed performance.
+ *
+ * A landing is a touch row (`touch`, a shoulder pat, comfort, a firm press, a
+ * flick, a slap, a backhand, a poke or a shove) whose target is another
+ * performer's region. The touch law lands the hand part on the region's own
+ * point at `ready`; a press, a squeeze or a hold rests it there until `relax`.
+ * A row that names a `site` offset, a held `prop`, a staged `clear` miss, or a
+ * hand edge or palm heel, lands elsewhere and is not read here.
+ *
+ * Scenarios, each on both pose sources:
+ *
+ * 1. At the decoded `ready`, the hand part lies within the 5-mm site bound of
+ *    the partner's displayed region point. Without an authored hand, the
+ *    nearer hand is the one that landed; a second region takes the other hand.
+ * 2. A resting kind keeps that bound on every displayed frame and cue to
+ *    `relax`, and slides no more than the 5-mm slip bound in the frame of the
+ *    partner's region bone.
+ * 3. A partner reaction synced to the landing's anchor at its decisive
+ *    instant starts at the decoded `ready`, plus its authored offset.
+ *
+ * The instants come from the decoded timeline. The decoded track and the
+ * performance's displayed bones are each read at them. Both readings share
+ * the body's region and hand-surface geometry with the motion planner, so the
+ * check is independent of the plan, not of that geometry.
+ */
+export namespace checkPartnerContacts {
+  /** One authored landing as a played take displays it. */
+  export interface IContact {
+    /** The take, performer and action, for the report. */
+    label: string;
+
+    /** The performer's action. */
+    action: string;
+
+    /** The touched partner and region. */
+    target: IAutoMovieMotionTargetPerson;
+
+    /** The hand read on `target`. */
+    side: AutoMovieHumanSide;
+
+    /** The decoded film second the hand arrives; NaN when it has none. */
+    ready: number;
+
+    /** The decoded film second the hand leaves; NaN when it has none. */
+    relax: number;
+
+    /** Every broken bound, one line each. */
+    failures: string[];
+  }
+
+  /**
+   * Every take of every played scene with a landing on a partner.
+   *
+   * The module builds this list as it loads, so the row tables it reads are
+   * declared above this namespace.
+   */
+  export const READERS: readonly checkSceneTakes.IReader[] = SCENES.filter(
+    (scene: IScene): boolean =>
+      scene.composition !== null &&
+      scene.refusedUntil === undefined &&
+      scene.composition.performers.some(
+        (performer: IPlaygroundComposition.IPerformer): boolean =>
+          performer.actions.some(
+            (action: IPlaygroundComposition.IAction): boolean =>
+              row(action.name, action.params, performer.subject) !== null,
+          ),
+      ),
+  ).map(
+    (scene: IScene): checkSceneTakes.IReader => ({
+      scene: scene.id,
+      takes: scene.takes.map((_take: IScene.ITake, index: number): number => index),
+      read,
+    }),
+  );
+
+  /**
+   * Assert scenarios 1 to 3 on one played take.
+   *
+   * @param played The take as its job played it.
+   * @throws AssertionError Naming every broken bound.
+   */
+  export function read(played: checkSceneTakes.IPlayed): void {
+    const failures: string[] = measure(played).flatMap(
+      (contact: IContact): string[] => contact.failures,
+    );
+    assert(failures.length === 0, failures.join("\n"));
+  }
+
+  /**
+   * Measure each landing of one played take.
+   *
+   * @param played The take as its job played it.
+   * @returns Each landing read, performer by performer in film order.
+   */
+  export function measure(played: checkSceneTakes.IPlayed): IContact[] {
+    const { performance, baked, composition, take } = played;
+    const decoded: IDecoded = prepareContactTrack(baked);
+    const contacts: IContact[] = [];
+    for (const { subject } of composition.performers) {
+      const segments: readonly IAutoMovieMotionHumanSegment[] = performance.segments(subject);
+      for (const segment of segments) {
+        const authored: IRow | null = row(segment.name, segment.params, subject);
+        if (authored === null) continue;
+        contacts.push(
+          land({
+            label: `${take.label} ${subject}.${segment.id}`,
+            subject,
+            segment,
+            row: authored,
+            span: span(baked.timeline, subject, segments, segment),
+            performance,
+            decoded,
+            composition,
+          }),
+        );
+      }
+    }
+    return contacts;
+  }
+}
+
+/** Read one landing on both pose sources. */
+function land(input: ILanding): checkPartnerContacts.IContact {
+  const { label, subject, segment, row: authored, span: placed, performance, decoded } = input;
+  const failures: string[] = [];
+  const contact: checkPartnerContacts.IContact = {
+    label,
+    action: segment.name,
+    target: authored.target,
+    side: authored.hand ?? "right",
+    ready: Number.NaN,
+    relax: Number.NaN,
+    failures,
+  };
+  if (segment.attempted === true) failures.push(`${label} displays a failed attempt`);
+  if (placed === undefined) {
+    failures.push(`${label} has no decoded timeline span`);
+    return contact;
+  }
+  const ready: number | undefined = cue(placed, "ready");
+  const relax: number | undefined = cue(placed, "relax");
+  if (ready === undefined || relax === undefined || !(ready < relax)) {
+    failures.push(`${label} has no decoded ready before relax`);
+    return contact;
+  }
+  contact.ready = ready;
+  contact.relax = relax;
+
+  const body: IAutoMovieMotionHumanBody = segment.context.body;
+  const part: IPart = PARTS.get(authored.effector)!;
+  const performed: Source = (performer: string): Poses => performance.bones(performer);
+  const stored: Source = (performer: string, demand: ReadonlySet<AutoMovieHumanoidBone>): Poses =>
+    decoded.bones(performer, bodyOf(performance, performer).skeleton.bones, demand);
+  const sources: readonly (readonly [string, Source])[] = [
+    ["performance", performed],
+    ["decoded", stored],
+  ];
+  const hands: Readonly<Record<AutoMovieHumanSide, ReadonlySet<AutoMovieHumanoidBone>>> = {
+    left: digits(body, "left"),
+    right: digits(body, "right"),
+  };
+  const effectors: Readonly<Record<AutoMovieHumanSide, Effector>> = {
+    left: effectorOf(body, "left", part),
+    right: effectorOf(body, "right", part),
+  };
+  const cues: number[] = [cue(placed, "strokeStart"), cue(placed, "strokeEnd")].filter(
+    (time: number | undefined): time is number => time !== undefined,
+  );
+  const times: readonly number[] = STILL.has(authored.kind) ? contactTimes(ready, relax, cues) : [ready];
+
+  const first: AutoMovieHumanSide = authored.hand ?? nearer(performance, performed, effectors, subject, authored.target, ready);
+  contact.side = first;
+  const regions: readonly (readonly [IAutoMovieMotionTargetPerson, AutoMovieHumanSide])[] = [
+    [authored.target, first],
+    ...(authored.other === undefined ? [] : [[authored.other, opposite(first)] as const]),
+  ];
+  for (const [target, side] of regions) {
+    const frame: IAutoMovieHumanoidSurfaces.IFrame | undefined = regionOf(performance, target);
+    if (frame === undefined) {
+      failures.push(`${label} names no ${target.subject}.${target.region} region`);
+      continue;
+    }
+    const index: number = AutoMovieCoreBoneIndex[frame.bone];
+    const point = AutoMovieCoreKinematics.prepareResolveAutoMovieHumanoidSurfacePoint(frame);
+    for (const [source, prepare] of sources) {
+      const hand: Poses = prepare(subject, hands[side]);
+      const region: Poses = prepare(target.subject, new Set<AutoMovieHumanoidBone>([frame.bone]));
+      const name: string = `${source} ${label} ${side} ${authored.effector} on ${target.subject}.${target.region}`;
+      let settled: IAutoMovieVector3 | undefined;
+      for (const time of times) {
+        const bone: IAutoMovieResolvedBone = region(time)[index]!;
+        const at: IAutoMovieVector3 = point(bone);
+        const reached: IAutoMovieVector3 = effectors[side](hand(time), at);
+        const gap: number = AutoMovieCoreVector3.distance(reached, at);
+        if (gap > AutoMovieCoreFilmTolerance.SITE)
+          failures.push(`${name} is ${millimetres(gap)} mm off the region at ${time} s`);
+        const local: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
+          AutoMovieCoreQuaternion.inverse(bone.worldRotation),
+          AutoMovieCoreVector3.subtract(reached, bone.worldPosition),
+        );
+        settled ??= local;
+        const slip: number = AutoMovieCoreVector3.distance(local, settled);
+        if (slip > AutoMovieCoreFilmTolerance.SLIP)
+          failures.push(`${name} slips ${millimetres(slip)} mm on the region at ${time} s`);
+      }
+    }
+  }
+  failures.push(...react(input, ready));
+  return contact;
+}
+
+/**
+ * Check that each partner reaction synced to the landing's anchor at its
+ * decisive instant starts at the decoded `ready`.
+ */
+function react(input: ILanding, ready: number): string[] {
+  const { label, segment, performance, composition } = input;
+  const failures: string[] = [];
+  for (const performer of composition.performers) {
+    if (performer.subject === input.subject) continue;
+    const seen: Map<string, number> = new Map<string, number>();
+    const segments: readonly IAutoMovieMotionHumanSegment[] = performance.segments(performer.subject);
+    for (const action of performer.actions) {
+      const id: string = action.anchor ?? action.name;
+      const key: string = `${action.name}/${id}`;
+      const occurrence: number = seen.get(key) ?? 0;
+      seen.set(key, occurrence + 1);
+      const sync: IPlaygroundComposition.IAction["sync"] = action.sync;
+      if (
+        sync?.of !== segment.id ||
+        sync.event !== undefined ||
+        sync.align !== undefined ||
+        sync.latency !== undefined ||
+        sync.hit !== undefined
+      )
+        continue;
+      const reaction: IAutoMovieMotionHumanSegment | undefined = segments.filter(
+        (candidate: IAutoMovieMotionHumanSegment): boolean =>
+          candidate.name === action.name && candidate.id === id,
+      )[occurrence];
+      const expected: number = ready + (sync.offset ?? 0);
+      if (reaction === undefined)
+        failures.push(`${label}: ${performer.subject}.${id} is not placed`);
+      else if (Math.abs(reaction.entryTime - expected) > 1e-6)
+        failures.push(
+          `${label}: ${performer.subject}.${id} starts at ${reaction.entryTime} s, not at the landing's ${expected} s`,
+        );
+    }
+  }
+  return failures;
+}
+
+/** The decoded span a performer's segment was stored as. */
+function span(
+  timeline: IPlaygroundTimeline,
+  subject: string,
+  segments: readonly IAutoMovieMotionHumanSegment[],
+  segment: IAutoMovieMotionHumanSegment,
+): IPlaygroundTimeline.ISpan | undefined {
+  const same = (name: string, id: string): boolean => name === segment.name && id === segment.id;
+  const occurrence: number = segments
+    .slice(0, segments.indexOf(segment))
+    .filter((other: IAutoMovieMotionHumanSegment): boolean => same(other.name, other.id)).length;
+  return timeline.tracks
+    .find((track: IPlaygroundTimeline.ITrack): boolean => track.subject === subject)
+    ?.spans.filter((stored: IPlaygroundTimeline.ISpan): boolean => !stored.overlay && same(stored.name, stored.id))[
+      occurrence
+    ];
+}
+
+/** A named instant of a decoded span. */
+function cue(placed: IPlaygroundTimeline.ISpan, name: string): number | undefined {
+  return placed.events.find((event: IPlaygroundTimeline.IEvent): boolean => event.name === name)?.seconds;
+}
+
+/** The authored landing of a touch row on a partner, or null when it lands no bare hand on one. */
+function row(name: string, params: object, self: string): IRow | null {
+  const law: ILaw | undefined = LAWS.get(name);
+  if (law === undefined) return null;
+  const merged: Record<string, unknown> = { ...params, ...law };
+  const target: IAutoMovieMotionTargetPerson | undefined = person(merged.target, self);
+  if (
+    target === undefined ||
+    merged.site !== undefined ||
+    merged.prop !== undefined ||
+    merged.clear !== undefined
+  )
+    return null;
+  const effector: IAutoMovieMotionHumanTouchEffectors.With =
+    (merged.effector as IAutoMovieMotionHumanTouchEffectors.With | undefined) ?? "palm";
+  if (!PARTS.has(effector)) return null;
+  const other: IAutoMovieMotionTargetPerson | undefined = person(merged.other, self);
+  if (merged.other !== undefined && other === undefined) return null;
+  const hand: unknown = merged.hand;
+  return {
+    target,
+    ...(other === undefined ? {} : { other }),
+    ...(hand === "left" || hand === "right" ? { hand } : {}),
+    effector,
+    kind: (merged.kind as IAutoMovieMotionHumanTouchForm.Kind | undefined) ?? "pat",
+  };
+}
+
+/** A target on another performer's region. */
+function person(target: unknown, self: string): IAutoMovieMotionTargetPerson | undefined {
+  if (typeof target !== "object" || target === null) return undefined;
+  const { kind, subject, region } = target as Record<string, unknown>;
+  return kind === "person" && typeof subject === "string" && subject !== self && typeof region === "string"
+    ? (target as IAutoMovieMotionTargetPerson)
+    : undefined;
+}
+
+/** A performer's body. */
+function bodyOf(performance: AutoMovieMotionHumanPerformance, subject: string): IAutoMovieMotionHumanBody {
+  const first: IAutoMovieMotionHumanSegment | undefined = performance.segments(subject)[0];
+  assert(first !== undefined, `${subject} performs no action`);
+  return first.context.body;
+}
+
+/** The touched body's region frame, if the body names the region. */
+function regionOf(
+  performance: AutoMovieMotionHumanPerformance,
+  target: IAutoMovieMotionTargetPerson,
+): IAutoMovieHumanoidSurfaces.IFrame | undefined {
+  const regions: IAutoMovieMotionHumanBody["surfaces"]["regions"] = bodyOf(performance, target.subject).surfaces.regions;
+  return Object.hasOwn(regions, target.region) ? regions[target.region] : undefined;
+}
+
+/** The rig bones that place one hand's surfaces. */
+function digits(body: IAutoMovieMotionHumanBody, side: AutoMovieHumanSide): ReadonlySet<AutoMovieHumanoidBone> {
+  return new Set<AutoMovieHumanoidBone>(
+    body.skeleton.bones
+      .map(({ bone }): AutoMovieHumanoidBone => bone)
+      .filter((bone: AutoMovieHumanoidBone): boolean => bone.startsWith(side) && DIGITS.test(bone)),
+  );
+}
+
+/** The surface of a hand part nearest a region point, on one pose. */
+function effectorOf(body: IAutoMovieMotionHumanBody, side: AutoMovieHumanSide, part: IPart): Effector {
+  const readers = part.surfaces.map((surface: IAutoMovieMotionHumanHand.Surface) =>
+    AutoMovieMotionHumanHandFrame.prepareOf(body, side, surface, part.shape),
+  );
+  return (bones: IAutoMovieResolvedBones, toward: IAutoMovieVector3): IAutoMovieVector3 => {
+    let best: IAutoMovieVector3 | undefined;
+    let least: number = Number.POSITIVE_INFINITY;
+    for (const reader of readers) {
+      const point: IAutoMovieVector3 = reader(bones).point;
+      const distance: number = AutoMovieCoreVector3.distance(point, toward);
+      if (distance < least) {
+        least = distance;
+        best = point;
+      }
+    }
+    return best!;
+  };
+}
+
+/** The hand whose part lies nearer the region at an instant, on the performance. */
+function nearer(
+  performance: AutoMovieMotionHumanPerformance,
+  performed: Source,
+  effectors: Readonly<Record<AutoMovieHumanSide, Effector>>,
+  subject: string,
+  target: IAutoMovieMotionTargetPerson,
+  time: number,
+): AutoMovieHumanSide {
+  const frame: IAutoMovieHumanoidSurfaces.IFrame | undefined = regionOf(performance, target);
+  if (frame === undefined) return "right";
+  const bone: IAutoMovieResolvedBone = performed(target.subject, new Set<AutoMovieHumanoidBone>([frame.bone]))(time)[
+    AutoMovieCoreBoneIndex[frame.bone]
+  ]!;
+  const at: IAutoMovieVector3 = AutoMovieCoreKinematics.prepareResolveAutoMovieHumanoidSurfacePoint(frame)(bone);
+  const pose: IAutoMovieResolvedBones = performed(subject, new Set<AutoMovieHumanoidBone>())(time);
+  return AutoMovieCoreVector3.distance(effectors.left(pose, at), at) <
+    AutoMovieCoreVector3.distance(effectors.right(pose, at), at)
+    ? "left"
+    : "right";
+}
+
+/** The other hand. */
+function opposite(side: AutoMovieHumanSide): AutoMovieHumanSide {
+  return side === "left" ? "right" : "left";
+}
+
+/** Metres as millimetres to a tenth. */
+function millimetres(metres: number): string {
+  return (metres * 1000).toFixed(1);
+}

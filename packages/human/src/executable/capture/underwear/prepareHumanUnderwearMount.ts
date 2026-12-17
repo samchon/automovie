@@ -7,6 +7,8 @@ import type {
 import type { IAutoMovieRenderModelInstance } from "@automovie/render";
 import * as THREE from "three";
 
+import { prepareHumanDrawSource } from "../prepareHumanDrawSource";
+
 import { AutoMovieHumanGarmentWearer } from "../../../generation/body/measurement/AutoMovieHumanGarmentWearer";
 import type { IHumanUnderwearDraw } from "./IHumanUnderwearDraw";
 import type { IHumanUnderwearMount } from "./IHumanUnderwearMount";
@@ -23,6 +25,7 @@ export function prepareHumanUnderwearMount(
   skin: IAutoMovieHumanPreparedSkin,
   instance: IAutoMovieRenderModelInstance,
   choice: IAutoMovieHumanUnderwear,
+  readSource = prepareHumanDrawSource(),
 ): IHumanUnderwearMount {
   const body: THREE.Object3D | undefined = instance.model.parts.get("body");
   if (!(body instanceof THREE.SkinnedMesh)) throw new Error("Missing skinned wearer.");
@@ -40,7 +43,7 @@ export function prepareHumanUnderwearMount(
   // Render may split a source row across more than one morph region.
   // Inspect every drawn copy instead of choosing whichever was visited last.
   const regions: IHumanUnderwearRegion[] = pieces.map((part: THREE.SkinnedMesh): IHumanUnderwearRegion => {
-    const source: unknown = part.geometry.userData.automovieSourceVertices;
+    const source: unknown = readSource(part.geometry);
     const count: number = part.geometry.getAttribute("position").count;
     if (source !== undefined && (!(source instanceof Int32Array) || source.length !== count))
       throw new Error("Invalid garment region mapping.");
@@ -80,7 +83,7 @@ export function prepareHumanUnderwearMount(
       for (const { part, source, count } of regions) {
         if (!part.matrixWorld.equals(instance.model.object.matrixWorld) ||
             part.geometry.getAttribute("position").count !== count ||
-            part.geometry.userData.automovieSourceVertices !== source)
+            readSource(part.geometry) !== source)
           throw new Error("Changed garment skin region.");
         for (let i: number = 0; i < count; ++i) {
           const offset: number = 3 * (source?.[i] ?? i);

@@ -3,9 +3,18 @@ import assert from "node:assert/strict";
 import { basename, dirname } from "node:path";
 import { spawn, type ChildProcess } from "node:child_process";
 
-import type { IProfileCase, IProfileCheckpoint, IProfileResult, IProfileRow, IProfileStage, IProfileWorkCheckpoint, ProfileMode } from "./profileTypes.mjs";
+import type {
+  IProfileCase,
+  IProfileCheckpoint,
+  IProfileResult,
+  IProfileRow,
+  IProfileStage,
+  IProfileTimed,
+  IProfileWorkCheckpoint,
+  ProfileMode,
+} from "./profileTypes.mjs";
 
-type Progress = IProfileStage | IProfileCheckpoint | IProfileWorkCheckpoint;
+type Progress = IProfileStage | IProfileCheckpoint | IProfileWorkCheckpoint | IProfileTimed;
 
 /** A deadline applies to one running take. Queued takes have no clock. */
 function receive<T extends object>(
@@ -28,7 +37,7 @@ function receive<T extends object>(
     }
     function message(value: T | Progress): void {
       if (performance.now() >= deadline) return expire();
-      if ("stage" in value || "placement" in value || "workCheckpoint" in value) {
+      if ("stage" in value || "placement" in value || "workCheckpoint" in value || "timed" in value) {
         progress?.(value);
         return;
       }
@@ -92,6 +101,15 @@ const owners: readonly string[] = [
   "trunk-crouch/prepareHumanTrunkCrouchCandidate",
   "motion-compiler/composition/compileHumanComposition",
   "motion-compiler/lowerMotionProgram",
+  "arm-trajectory/solver/planHumanArmTrajectory",
+  "arm-trajectory/solver/prepareHumanArmTrajectoryEvaluate",
+  "arm-trajectory/solver/repairHumanArmTrajectory",
+  "arm-clearance/prepareHumanArmObstacles",
+  "body-kinematics/preparePoseBones",
+  "arm-trajectory/clearance/prepareHumanArmTrajectoryMaterialSweep",
+  "arm-trajectory/human-arm-trajectory-overlap/prepareCrossing",
+  "arm-trajectory/human-arm-trajectory-overlap/prepareEmbedded",
+  "arm-trajectory/human-arm-trajectory-sweep/prepareLinks",
 ];
 
 const operations: string[] = owners.map((owner: string): string => basename(owner));
@@ -214,6 +232,23 @@ export function interruptedProfile(
   };
 }
 
+/**
+ * Keep a completed timing when the deadline or an exit stops its check. The
+ * unfinished check is a failure, never an unread or passed take.
+ */
+export function interruptedCheck(error: unknown, { timed, fps, readers }: IProfileTimed): IProfileResult {
+  const timeout: boolean = error instanceof Error && error.cause === "timeout";
+  return {
+    ...timed,
+    check: {
+      fps, readers,
+      verdict: timeout ? "timeout" : "failed",
+      failure: String(error),
+      compared: 0, mismatches: 0, reprepared: 0, elapsedMs: 0,
+    },
+  };
+}
+
 /** Print one JSON line per selected case, even when a previous take blocked. */
 export async function runProfile(source: string, values: IProfileRunOptions, print: (line: string) => void): Promise<void> {
   const { shard, shards, timeoutMs: timeout } = values;
@@ -263,9 +298,11 @@ export async function runProfile(source: string, values: IProfileRunOptions, pri
         let marker: IProfileStage | undefined;
         let checkpoint: IProfileCheckpoint | undefined;
         let work: IProfileWorkCheckpoint | undefined;
+        let timed: IProfileTimed | undefined;
         function progress(event: Progress): void {
           if ("workCheckpoint" in event) work = event;
           else if ("placement" in event) checkpoint = event;
+          else if ("timed" in event) timed = event;
           else marker = event;
         }
         try {
@@ -275,7 +312,9 @@ export async function runProfile(source: string, values: IProfileRunOptions, pri
             outcome.stageElapsedMs = now() - marker.enteredMs;
           }
         } catch (error: unknown) {
-          outcome = interruptedProfile(error, started, now(), marker, checkpoint, work);
+          outcome = timed === undefined
+            ? interruptedProfile(error, started, now(), marker, checkpoint, work)
+            : interruptedCheck(error, timed);
           await stop();
         }
       }

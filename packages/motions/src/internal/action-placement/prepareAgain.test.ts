@@ -510,8 +510,9 @@ test("settlement reads a prop held into the action under its own grip on the pos
       holds: [{ side: "right", prop: "camera", start: 0 }],
     };
   }
-  function settle(cut: boolean, grip: boolean): [boolean, IAutoMovieVector3][] {
-    const reads: [boolean, IAutoMovieVector3][] = [];
+  type Observation = [boolean | undefined, IAutoMovieVector3];
+  function settle(cut: boolean, grip: boolean, wornEntry = false): Observation[] {
+    const reads: Observation[] = [];
     const take: IAutoMovieMotionHumanTemplate = (context) => ({
       success: true,
       value: {
@@ -522,8 +523,9 @@ test("settlement reads a prop held into the action under its own grip on the pos
       },
     });
     const look: IAutoMovieMotionHumanTemplate = (context) => {
-      const closing: IAutoMovieVector3 = context.prop("camera").frame(context.offset + 0.5).position;
-      reads.push([context.settled === true, closing]);
+      const closing: IAutoMovieVector3 = context.prop("camera").frame(context.offset + (wornEntry ? 0 : 0.5)).position;
+      // Observing the phase itself forces another placement.
+      reads.push([wornEntry ? undefined : context.settled === true, closing]);
       const motion: IAutoMovieMotionHumanPrepared = lean(context, -30, 1);
       return {
         success: true,
@@ -554,6 +556,12 @@ test("settlement reads a prop held into the action under its own grip on the pos
         subject: "camera",
         frame: { position: { x: 0.25, y: 1, z: 0.25 }, rotation: identity },
         points: {},
+        ...(wornEntry ? {
+          worn: {
+            subject: "a", bone: "chest" as const,
+            offset: { position: { x: 0, y: 0, z: 0.12 }, rotation: identity },
+          },
+        } : {}),
       }],
       composition: (cut ? chain.sync({ of: "take", event: "start", offset: 1 }) : chain).node,
     });
@@ -562,10 +570,11 @@ test("settlement reads a prop held into the action under its own grip on the pos
     return reads;
   }
   for (const [cut, grip] of [[false, false], [false, true], [true, false]] as const) {
-    const reads: [boolean, IAutoMovieVector3][] = settle(cut, grip);
-    assert.deepEqual(reads.map(([settled]): boolean => settled), [false, true]);
+    const reads: Observation[] = settle(cut, grip);
+    assert.deepEqual(reads.map(([settled]): Observation[0] => settled), [false, true]);
     assert.deepEqual(reads[1]![1], reads[0]![1]);
   }
+  assert.equal(settle(false, true, true).length, 1, "the held entry frame alone was read twice");
 });
 
 /**

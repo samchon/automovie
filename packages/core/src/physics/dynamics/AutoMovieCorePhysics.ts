@@ -546,6 +546,8 @@ export namespace AutoMovieCorePhysics {
     inequalities: ISolveXpbdDualActiveSetRow[];
     /** Violated inequalities to try first, usually the previous active set. */
     prefer: readonly number[];
+    /** Include the dual multiplier of every active inequality in the result. */
+    multipliers?: boolean;
   }
 
   /** The minimizer and inequalities active at it. */
@@ -554,6 +556,8 @@ export namespace AutoMovieCorePhysics {
     primal: number[];
     /** Active inequality indexes. */
     active: number[];
+    /** Nonnegative coefficients of the active row normals, in active order. */
+    multipliers?: number[];
   }
 
   /** A frozen contact side used by a separation linearization. */

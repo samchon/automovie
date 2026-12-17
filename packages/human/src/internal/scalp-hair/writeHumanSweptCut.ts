@@ -1,21 +1,18 @@
 import { AutoMovieCoreSolidVector as Vector } from "@automovie/core";
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
-import type { IHumanScalpSample } from "../hair-surface/IHumanScalpSample";
 import type { IHumanScalpSurface } from "../hair-surface/IHumanScalpSurface";
 import type { IHumanScalpCutRoot } from "./IHumanScalpCutRoot";
 import type { IHumanScalpLayout } from "./IHumanScalpLayout";
+import type { IHumanScalpSite } from "./IHumanScalpSite";
 import { orientHumanShortCut } from "./orientHumanShortCut";
+import { visitHumanScalpSites } from "./visitHumanScalpSites";
 import { writeHumanScalpGuide } from "./writeHumanScalpGuide";
 
 /**
- * Stratify by solid angle. The integral of sin(polar) between the pole
- * and the local boundary b is 1-cos(b). Midpoint quadrature supplies
- * the azimuth marginal. Invert the conditional polar integral exactly.
- * This gives equal area on a sphere, not on an arbitrary generated head.
+ * Style the straight cards of one cut over the shared root sites.
  *
- * A golden-angle sequence separates neighbouring radial strata. Other
- * irrational rotations vary tilt and bearing without consuming a random
+ * Irrational rotations vary tilt and bearing without consuming a random
  * stream or resampling the skin. At the pole the meridian is undefined,
  * so the crop turns the inner third of the styled cap into a forward
  * sweep. The short cut instead combs its top back from a side parting and
@@ -36,37 +33,8 @@ export function writeHumanSweptCut(
   if (!(minimumRise > 0 && minimumRise <= rise &&
         Number.isFinite(turn) && spread >= 0 && spread <= Math.PI))
     throw new RangeError("Invalid scalp flow angles.");
-  function extent(a: number): number {
-    const b: number = boundary(a);
-    if (!(b > 0 && b < Math.PI))
-      throw new RangeError("Expected a finite scalp boundary within the poles.");
-    return b;
-  }
-  const step: number = 2 * Math.PI / sectors;
-  const cumulative: Float64Array = new Float64Array(sectors + 1);
-  for (let j: number = 0; j < sectors; ++j) {
-    const half: number = Math.sin(extent((j + 0.5) * step) / 2);
-    cumulative[j + 1] = cumulative[j] + half * half;
-    if (!(cumulative[j + 1] > cumulative[j]))
-      throw new RangeError("Unresolvable scalp solid angle.");
-  }
-
-  const count: number = frames.length / 12;
-  const golden: number = (Math.sqrt(5) - 1) / 2;
-  for (let i: number = 0; i < count; ++i) {
-    const u: number = ((i * golden) % 1) * cumulative[sectors];
-    let lo: number = 0;
-    let hi: number = sectors;
-    while (hi - lo > 1) {
-      const mid: number = (lo + hi) >>> 1;
-      if (cumulative[mid] > u) hi = mid;
-      else lo = mid;
-    }
-    const azimuth: number = step * (lo + (u - cumulative[lo]) / (cumulative[hi] - cumulative[lo]));
-    const limit: number = extent(azimuth);
-    const polar: number = 2 * Math.asin(Math.sqrt((i + 0.5) / count) * Math.sin(limit / 2));
-    const radius: number = polar / limit;
-    const sample: IHumanScalpSample = surface.sample(azimuth, 1 - radius);
+  visitHumanScalpSites(surface, frames.length / 12, sectors, boundary, (site: IHumanScalpSite, i: number): void => {
+    const { azimuth, polar, radius, sample }: IHumanScalpSite = site;
     const n: AutoMovieVector3Tuple = sample.normal;
     const root: IHumanScalpCutRoot = style === "short"
       ? orientHumanShortCut(azimuth, radius, polar, n, sample.tangent)
@@ -92,5 +60,5 @@ export function writeHumanSweptCut(
       frames, 12 * i, { position: sample.position, normal: n, tangent },
       width, length * root.factor, Math.sin(tilt), Math.cos(tilt),
     );
-  }
+  });
 }

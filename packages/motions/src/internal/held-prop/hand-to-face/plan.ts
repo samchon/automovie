@@ -39,6 +39,7 @@ import { readPreparedHumanPlan } from "../../action-preparation/readPreparedHuma
 import { prepareHumanArmObservationReachingGoal } from "../../arm-observation/prepareHumanArmObservationReachingGoal";
 import { prepareHumanArmAnglesAngles } from "../../arm-placement/prepareHumanArmAnglesAngles";
 import { humanArmPlannedTogether } from "../../arm-pose-planning/humanArmPlannedTogether";
+import { HUMAN_AIMED_ROLL } from "../../arm-targeting/HUMAN_AIMED_ROLL";
 import { humanJointsPulse } from "../../authored-joint-motion/humanJointsPulse";
 import { preparePoseBones } from "../../body-kinematics/preparePoseBones";
 import { prepareHandToFaceHeldPhone } from "../../collider-placement/prepareHandToFaceHeldPhone";
@@ -582,6 +583,7 @@ export function plan(
     const base: IAutoMovieMotionHumanActionPlan = humanBaseUnder(context, clock.end);
     const together: IAutoMovieMotionHumanArmPlanned.ITogether | undefined =
       humanArmPlannedTogether(context.handover, true, context.tempo);
+    let supportRequested = false;
     const present = (
       roll: number | undefined,
       warnings: IAutoMovieMotionError[],
@@ -612,6 +614,9 @@ export function plan(
           ...((screen || limits !== undefined) && side === first
             ? {
                 turn: {
+                  ...(limits?.length === 2 && roll === undefined
+                    ? { [HUMAN_AIMED_ROLL]: true }
+                    : {}),
                   axis: {
                     from: roll ?? 0,
                     to: roll ?? 180,
@@ -656,15 +661,17 @@ export function plan(
           { base, clock, primitives },
           first,
           warnings,
-          (lead: IAutoMovieMotionHumanActionPlan): ReturnType<typeof planHumanHeldSupport> =>
-            planHumanHeldSupport({
+          (lead: IAutoMovieMotionHumanActionPlan): ReturnType<typeof planHumanHeldSupport> => {
+            supportRequested = true;
+            return planHumanHeldSupport({
               context,
               clock,
               held: propInHand,
               handle,
               lead,
               span: heldSupportSpan(clock),
-            }),
+            });
+          },
           finish,
         );
       }
@@ -739,7 +746,7 @@ export function plan(
       return present(roll, [...warnings]);
     }
     const initial: ReturnType<typeof plan> = admit();
-    if (initial.success || !retryablePresentation(initial.errors))
+    if (initial.success || !supportRequested || !retryablePresentation(initial.errors))
       return initial;
     // A roll accepted by the lead arm may put the support beyond the other
     // arm. Pin the roll about the two material sites and admit both arms.

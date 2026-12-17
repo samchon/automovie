@@ -9,9 +9,6 @@ import type {
   IAutoMovieHumanBodyIdentity,
   IAutoMovieHumanExtremityDimensions,
   IAutoMovieHumanConicLoft,
-  IAutoMovieHumanF1,
-  IAutoMovieHumanF1NativeLaw,
-  IAutoMovieHumanF1Placement,
   IAutoMovieHumanFaceLandmarks,
   IAutoMovieHumanOralAnatomy,
   IAutoMovieHumanSegmentJoint,
@@ -19,6 +16,9 @@ import type {
   IAutoMovieViewPart,
 } from "@automovie/interface";
 
+import type { IAutoMovieHumanF1 } from "../f1-contracts/IAutoMovieHumanF1";
+import type { IAutoMovieHumanF1NativeLaw } from "../f1-contracts/IAutoMovieHumanF1NativeLaw";
+import type { IAutoMovieHumanF1Placement } from "../f1-contracts/IAutoMovieHumanF1Placement";
 import { realizeHumanEyePieces } from "../../head/eye-construction/realizeHumanEyePieces";
 import type { IHumanMouthConstructionParams } from "../../head/mouth-construction/IHumanMouthConstructionParams";
 import type { IHumanBodyConstructionParams } from "../construction-params/IHumanBodyConstructionParams";

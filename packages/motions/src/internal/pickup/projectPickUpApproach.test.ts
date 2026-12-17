@@ -188,3 +188,30 @@ test("a midpoint tying the active limit needs neither a full fit nor a replay", 
   assert.equal(fits, 15);
   assert.equal(replays, 15);
 });
+
+test("an approach clears a corner without dropping the shallower contact", () => {
+  const h = AutoMovieCoreFilmTolerance.REFINEMENT;
+  let admissions = 0;
+  let scores = 0;
+  const point = projectPickUpApproach(
+    origin, 20 * h, 0, false,
+    (_turn, _roll, at, _wrist, _cutoff, rows) => {
+      ++scores;
+      const left = 6 - at.x / h;
+      const bottom = 2 - at.y / h;
+      rows?.set(0, left);
+      rows?.set(1, bottom);
+      return Math.max(0, left, bottom);
+    },
+    (_turn, _roll, at) => {
+      ++admissions;
+      return at;
+    },
+  );
+  assert.ok(point);
+  assert.equal(admissions, 1);
+  // Initial score, both directions on three axes, one common fit.
+  assert.equal(scores, 8);
+  assert.ok(point.x >= 6 * h && point.y >= 2 * h);
+  assert.equal(point.z, 0);
+});

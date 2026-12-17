@@ -4,16 +4,19 @@ import {
   AutoMovieCoreSoftMaxIterations,
   AutoMovieCoreSoftMaxSteps,
 } from "@automovie/core";
-import type { IAutoMovieArchetypeError, IAutoMovieVector3 } from "@automovie/interface";
+import type { IAutoMovieArchetypeError, IAutoMovieVector2, IAutoMovieVector3 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeSkirt as Skirt } from "../../garment/AutoMovieArchetypeSkirt";
 import type { ISkirtEdge } from "./ISkirtEdge";
 import type { ISkirtPlane } from "./ISkirtPlane";
 import { admitSkirtFit } from "./admitSkirtFit";
+import { checkSkirtMaterial } from "./checkSkirtMaterial";
 import { arrangeSkirt } from "./arrangeSkirt";
 import { arrangeSkirtBias } from "./arrangeSkirtBias";
+import { arrangeSkirtEnvelope } from "./arrangeSkirtEnvelope";
 import { checkSkirtSupport } from "./checkSkirtSupport";
 import { inspectSkirt } from "./inspectSkirt";
+import { inspectSkirtStep } from "./inspectSkirtStep";
 import { prepareSkirtEnergy } from "./prepareSkirtEnergy";
 import { refineSkirtSupport } from "./refineSkirtSupport";
 import { settleSkirt } from "./settleSkirt";
@@ -41,12 +44,7 @@ export function fitSkirt(
   if (!(clearance >= 0 && Number.isFinite(clearance)))
     errors.push(skirtError("clearance", clearance, "a finite nonnegative gap"));
   if ("fabric" in settings) {
-    if ("compliance" in settings || "bendCompliance" in settings)
-      errors.push(skirtError("fabric", settings.fabric.id, "one material law per fit"));
-    if (settings.fabric.density !== cut.density)
-      errors.push(skirtError("density", settings.fabric.density, "the cut's areal density"));
-    if (clearance < settings.fabric.thickness / 2)
-      errors.push(skirtError("clearance", clearance, "room for half the cloth thickness"));
+    errors.push(...checkSkirtMaterial(cut, settings, clearance));
   } else {
     const { step, compliance, bendCompliance, thickness } = settings;
     if ((skinRequired || thickness !== undefined) &&
@@ -108,7 +106,8 @@ export function fitSkirt(
     }
   }
   const edges: ISkirtEdge[] = skirtEdges(topology);
-  const envelope = wearer ? skirtPlanes(cut, waist, wearer, left, clearance, p, edges, stretch) : [];
+  const contours: IAutoMovieVector2[][] | undefined = !initial && "fabric" in settings ? [] : undefined;
+  const envelope = wearer ? skirtPlanes(cut, waist, wearer, left, clearance, p, edges, stretch, contours) : [];
   if (!envelope) return { success: false, value: null, errors: [skirtError("wearer", waist,
     "an indexed wearer encircling the supplied waist centre")] };
   const planes: ISkirtPlane[] = envelope;
@@ -125,7 +124,8 @@ export function fitSkirt(
         p[3 * i + 2]! *= scale;
       }
     }
-  const radial: Float64Array | undefined = !initial && "fabric" in settings ? p.slice() : undefined;
+  if (contours) arrangeSkirtEnvelope(p, columns, contours, edges, planes, clearance + contactGuard, stretch, iterations);
+  const radial: Float64Array | undefined = contours ? p.slice() : undefined;
   arrangeSkirt(p, columns, edges, planes, clearance + contactGuard, stretch, iterations, !!initial);
   const pins: Float64Array = p.slice(0, 3 * columns);
   for (const { a, b, rest, bend } of edges)
@@ -151,7 +151,11 @@ export function fitSkirt(
         p[i + 2] = z;
       }
     }
-  const face: number | null = inspectSkirt(topology, p);
+  const indices: number[] = topology.indices.map((i: number): number => topology.particles[i]!);
+  // A sewn, embedded sheet inherits its orientation from the prescribed
+  // boundary. A previously settled fold need not face the radial direction.
+  const face: number | null = initial && "fabric" in settings
+    ? inspectSkirtStep(indices, p, p) : inspectSkirt(topology, p);
   if (face !== null)
     return { success: false, value: null, errors: [skirtError("initial.face", face, "outward winding")] };
   const gap: number | null = skirtGap(planes, p);
@@ -159,7 +163,6 @@ export function fitSkirt(
     return { success: false, value: null, errors: [skirtError("initial.clearance", gap, "a clear start")] };
   // The retained wedges are lumped along the stitched legs. Check the
   // resulting exterior for self intersections in physical particle order.
-  const indices: number[] = topology.indices.map((i: number): number => topology.particles[i]!);
   function inspect(positions: Float64Array, delivered: boolean, collect: boolean = false): AutoMovieCoreGarmentContact.Result {
     return AutoMovieCoreGarmentContact.check({
       cloth: { start: positions, end: positions, indices, deviation: 0 },
@@ -180,7 +183,7 @@ export function fitSkirt(
   if (!start.success) return { success: false, value: null, errors: start.errors };
   const prepared = prepareSkirtEnergy(cut, settings, edges);
   if (!prepared.success) return prepared;
-  const law = !wearer && "inverse" in prepared.value && prepared.value.potential && prepared.value.thickness
+  const law = "inverse" in prepared.value && prepared.value.potential && prepared.value.thickness
     ? { ...prepared.value, sweep: indices } : prepared.value;
   const loads: Float64Array | undefined = wearer && "inverse" in law ? new Float64Array(p.length) : undefined;
   function solve(position: Float64Array, current: typeof law): Skirt.Result<Skirt.IFit> {
@@ -204,19 +207,22 @@ export function fitSkirt(
     const material = "inverse" in current && current.potential ? { cut, support, settings: current, loads } : undefined;
     if (!loads) return admitSkirtFit(fit, edges, stretch, material);
     const pairs = end.value.support!;
-    const skin = checkSkirtSupport(cut, settings, indices, loads, pairs, clearance);
+    const skin = checkSkirtSupport(cut, settings, indices, loads, pairs, clearance, fit.positions);
     return admitSkirtFit({ ...fit, skin }, edges, stretch, material);
   }
+  const startPose = radial && p.slice();
   const result = solve(p, law);
-  if (result.success || !radial) return result;
-  // A local equilibrium can retain shear from the chosen mesh diagonal.
-  // Retry from a symmetric placement, keeping the original pins, cut,
-  // material and total solve budget. An authored start is never replaced.
-  const evidence: unknown = result.errors.find((error) => error.path === "stretch")?.value;
+  if (!radial || !("inverse" in law) || !law.potential) return result;
+  // Compare equilibria from the directed and two-bias placements on
+  // every complete descent. Both consume the same caller-owned budget.
+  // An authored initial state has no alternate history.
+  const evidence: unknown = result.success ? result.value :
+    result.errors.find((error) => error.path === "stretch" || error.path === "limits")?.value;
   if (!evidence || typeof evidence !== "object" || !("steps" in evidence) ||
       typeof evidence.steps !== "number" || evidence.steps >= steps) return result;
   radial.set(pins);
   arrangeSkirtBias(radial, columns, edges, planes, clearance + contactGuard, stretch, iterations);
+  if (radial.every((x, i) => x === startPose?.[i])) return result;
   if (inspectSkirt(topology, radial) !== null) return result;
   const margin: number | null = skirtGap(planes, radial);
   if (margin !== null && !(margin >= clearance)) return result;
@@ -224,7 +230,38 @@ export function fitSkirt(
     if (!(radial[i]! < 0)) return result;
   const checked = inspect(radial, false);
   if (!checked.success) return result;
-  const retry = solve(radial, { ...law, steps: steps - evidence.steps });
-  if (!retry.success) return { success: false, value: null, errors: [...result.errors, ...retry.errors] };
-  return { success: true, value: { ...retry.value, steps: evidence.steps + retry.value.steps } };
+  const other = solve(radial, { ...law, steps: steps - evidence.steps });
+  if (!other.success) {
+    if (!result.success) return { success: false, value: null, errors: [...result.errors, ...other.errors] };
+    const spent = other.errors.find((error) => error.path === "steps")?.value;
+    if (skinRequired && spent && typeof spent === "object" && "spent" in spent && typeof spent.spent === "number")
+      return { success: false, value: null, errors: [skirtError("steps",
+        { budget: steps, spent: evidence.steps + spent.spent, directed: evidence.steps, symmetric: spent },
+        "equilibrium from both arrangements within the shared budget")] };
+    return { success: true, value: { ...result.value, steps, comparison: { status: "unresolved" } } };
+  }
+  const total = evidence.steps + other.value.steps;
+  if (!result.success) return { success: true, value: {
+    ...other.value, steps: total, comparison: { status: "outside" },
+  } };
+  const potential = law.potential;
+  function energy(fit: Skirt.IFit): number {
+    const response = potential.energy(fit.positions);
+    if (!response.success) return Infinity;
+    let sum = response.value.membrane + response.value.bending;
+    for (const [i, mass] of topology.masses.entries()) sum += mass * 9.80665 * (fit.positions[3*i+1]! - waist.y);
+    return sum;
+  }
+  const directed = energy(result.value);
+  const symmetric = energy(other.value);
+  let distance = 0;
+  for (let i: number = 0; i < p.length; i += 3)
+    distance = Math.max(distance, Math.hypot(result.value.positions[i]! - other.value.positions[i]!,
+      result.value.positions[i+1]! - other.value.positions[i+1]!, result.value.positions[i+2]! - other.value.positions[i+2]!));
+  return { success: true, value: {
+    // A distinct lower energy minimum does not identify the history
+    // of this dressing operation. Preserve the initial thread path.
+    ...result.value, steps: total,
+    comparison: { status: "settled", directed, symmetric, distance },
+  } };
 }

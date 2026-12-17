@@ -4,22 +4,23 @@ import type {
   IAutoMovieMotionHumanCoupled,
   IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanStep,
+  IAutoMovieMotionHumanPreparedCurve,
+  IAutoMovieMotionJointTiming,
   IAutoMovieResult,
-  IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanFrame } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanFrame";
 import { AutoMovieMotionHumanPhases } from "../../primitives/human/authoring/timing/AutoMovieMotionHumanPhases";
-import { admitHumanNumericRange } from "../human-refusal-diagnostics/admitHumanNumericRange";
 import type { IMotionLocomotion } from "../motion-compiler/composition/IMotionLocomotion";
 import { withContactWarnings } from "../partner-contact/withContactWarnings";
-import { IDENTITY } from "../reference-frames/IDENTITY";
 import type { HumanCoupledSupportWalkRole } from "./HumanCoupledSupportWalkRole";
 import type { IPreparedSupportWalk } from "./IPreparedSupportWalk";
-import { locomoteSupportWalk } from "./locomoteSupportWalk";
-import { SUPPORT_WALK_DURATION } from "./SUPPORT_WALK_DURATION";
-import { SUPPORT_WALK_SPEED } from "./SUPPORT_WALK_SPEED";
+import { measureSupportRoute } from "./measureSupportRoute";
+import { measureSupportPartners } from "./measureSupportPartners";
 import type { SupportWalkInstant } from "./SupportWalkInstant";
+
+// An agreement owns the compiled displacement, never the actions that
+// produced it. A failed or rolled-back record cannot supply the next walk.
+const translations = new WeakMap<IAutoMovieMotionJointTiming, IAutoMovieMotionHumanPreparedCurve>();
 
 /**
  * One role's clock and walk in a supported walk. The arms are drawn and taken
@@ -42,55 +43,29 @@ export function prepareSupportWalk(
   partners: readonly IAutoMovieMotionHumanActionContext.IPartner[],
   need: number,
 ): IAutoMovieResult<IPreparedSupportWalk, IAutoMovieMotionError, IPreparedSupportWalk | null> {
-  const duration: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange(
-    "duration",
-    context.params.duration ?? SUPPORT_WALK_DURATION,
-    { kind: "range", minimum: 0, maximum: null, open: "minimum", unit: "s" },
-  );
-  if (!duration.success) return duration;
-  // Straight ahead of the entry root, on the floor the left sole stands on.
-  const aheadFrame: ReturnType<ReturnType<typeof AutoMovieMotionHumanFrame.prepareAt>> = AutoMovieMotionHumanFrame.prepareAt(
-    context,
-    {
-      target: {
-        type: "offset",
-        of: { type: "root" },
-        transform: {
-          position: { x: 0, y: 0, z: SUPPORT_WALK_SPEED * duration.value },
-          rotation: IDENTITY,
-        },
-      },
-    },
-  )(0);
-  if (!aheadFrame.success) return withContactWarnings(aheadFrame, duration);
-  const ahead: IAutoMovieVector3 = aheadFrame.value.position;
-  const floorFrame: ReturnType<ReturnType<typeof AutoMovieMotionHumanFrame.prepareAt>> = AutoMovieMotionHumanFrame.prepareAt(context, {
-    target: { type: "site", site: "soleLeft" },
-  })(0);
-  if (!floorFrame.success) return withContactWarnings(floorFrame, duration, aheadFrame);
-  const floor: number = floorFrame.value.position.y;
-  const route: IAutoMovieMotionHumanStep.IMeasureLocomote = {
-    mode: "walk",
-    path: [{ x: ahead.x, y: floor, z: ahead.z }],
-    speed: SUPPORT_WALK_SPEED,
-    armSwing: 0,
-  };
-  const { walk: locomotion, place }: IMotionLocomotion = locomoteSupportWalk(context, route);
-  if (!locomotion.success && locomotion.value === null) return withContactWarnings({ ...locomotion, value: null }, duration, aheadFrame, floorFrame);
+  const measured = measureSupportRoute(context);
+  if (!measured.success) return measured;
+  const { walk: locomotion, place }: IMotionLocomotion = measured.value;
+  if (!locomotion.success && locomotion.value === null) return withContactWarnings({ ...locomotion, value: null }, measured);
   const planned: IAutoMovieMotionHumanStep.IPreparedLocomotion = locomotion.value!;
+  let prepared: IAutoMovieMotionHumanPreparedCurve | undefined;
   const agreed: ReturnType<NonNullable<typeof context.timing>> | undefined = locomotion.success
     ? context.timing?.("supportWalk", role, partners, [
         { name: "drape", least: need },
         { name: "walk", least: planned.end },
-      ])
+      ], measureSupportPartners(context, role, partners, (curve) => { prepared = curve; }))
     : undefined;
   if (agreed?.success === false)
-    return withContactWarnings(agreed, duration, aheadFrame, floorFrame, locomotion);
+    return withContactWarnings(agreed, measured, locomotion);
   const drape: number =
     agreed === undefined ? need : agreed.value.phases[0]!.end - context.offset;
-  const travel: number = agreed === undefined
+  const phase = agreed?.value.phases[1];
+  // Agreement adds the longest duration to an absolute film time. Keep
+  // the original operand when it reaches that very endpoint. Subtraction
+  // can otherwise lose a bit and make the winning route refuse itself.
+  const travel: number = !phase || phase.start + planned.end === phase.end
     ? planned.end
-    : agreed.value.phases[1]!.end - agreed.value.phases[1]!.start;
+    : phase.end - phase.start;
   const clock: ReturnType<typeof AutoMovieMotionHumanPhases.sequenceResult<SupportWalkInstant>> =
     AutoMovieMotionHumanPhases.sequenceResult<SupportWalkInstant>(context, {
       phases: [
@@ -100,17 +75,29 @@ export function prepareSupportWalk(
     });
   if (!clock.success) return withContactWarnings({
     ...clock, errors: [...(locomotion.success ? [] : locomotion.errors), ...clock.errors],
-  }, duration, aheadFrame, floorFrame, locomotion, agreed);
+  }, measured, locomotion, agreed);
   const phases: IAutoMovieMotionHumanPhases<SupportWalkInstant> = clock.value;
+  const translation = prepared ?? (agreed && translations.get(agreed.value));
+  let sharedPosition: IAutoMovieMotionHumanPreparedCurve | undefined;
+  if (translation) {
+    const { x, y, z } = context.entry.posture.root;
+    const coefficients = [...translation.coefficients];
+    const width = translation.degree + 1;
+    for (let i = 0; i < coefficients.length; i += 3 * width) {
+      coefficients[i]! += x;
+      coefficients[i + width]! += y;
+      coefficients[i + 2 * width]! += z;
+    }
+    sharedPosition = { ...translation, times: translation.times.map((time) => time + drape), coefficients };
+  }
   const walk: ReturnType<IMotionLocomotion["place"]> = place<SupportWalkInstant>({
     phases,
     start: "walk",
     end: "end",
+    ...(sharedPosition ? { sharedPosition } : {}),
   });
   const warnings: readonly IAutoMovieMotionError[] = [
-    ...(duration.warnings ?? []),
-    ...(aheadFrame.warnings ?? []),
-    ...(floorFrame.warnings ?? []),
+    ...(measured.warnings ?? []),
     ...(locomotion.warnings ?? []),
     ...(agreed?.warnings ?? []),
     ...(clock.warnings ?? []),
@@ -119,8 +106,10 @@ export function prepareSupportWalk(
   const notes: Pick<ReturnType<typeof prepareSupportWalk>, "warnings"> = warnings.length === 0
     ? {}
     : { warnings };
-  if (walk.success)
+  if (walk.success) {
+    if (prepared && agreed) translations.set(agreed.value, prepared);
     return { success: true, value: { phases, walk: walk.value }, ...notes };
+  }
   return {
     success: false,
     value: walk.value === null ? null : { phases, walk: walk.value },

@@ -10,11 +10,11 @@ export interface IPhotoSurfaceRequest {
 
 export type PhotoSurfaceResult = AutoMovieRecoveryPhoto.IPhotoComparison[] | string;
 
-const surface = AutoMovieHumanBodyLaw.prepareSurface();
+const sections = AutoMovieHumanBodyLaw.prepareSections();
 
 /** Only the comparison rows leave this worker. */
 function compare({ parameters, views, stature }: IPhotoSurfaceRequest): PhotoSurfaceResult {
-  const body = surface(parameters);
+  const body = sections(parameters);
   if (!body.success) return body.errors.map((error) => error.fix).join(" ");
   const result = AutoMovieRecoveryHumanPhoto.compareSurface(views, body.value, stature);
   if (!result.success) return result.errors.map((error) => error.fix).join(" ");

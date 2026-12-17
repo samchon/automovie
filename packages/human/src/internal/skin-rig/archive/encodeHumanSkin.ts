@@ -16,6 +16,7 @@ import type { IPreparedMeshBuffers } from "./IPreparedMeshBuffers";
 import { PREPARED_SKIN_VERSION } from "./PREPARED_SKIN_VERSION";
 import { digestHumanSkinArchive } from "./digestHumanSkinArchive";
 import { encodeOctahedralNormalsInto } from "./encodeOctahedralNormalsInto";
+import { packHumanSkinChart } from "./packHumanSkinChart";
 import { packHumanSkinPositions } from "./packHumanSkinPositions";
 import { readPreparedMeshBuffers } from "./readPreparedMeshBuffers";
 import { skinTensorElementSize } from "./skinTensorElementSize";
@@ -424,6 +425,11 @@ function planTensor(
   isMorphNormals: boolean,
 ): IPlannedTensor {
   const length: number = field.length;
+  if (key === "coordinates" && baseType === "F64" && field instanceof Float64Array) {
+    const packed = packHumanSkinChart(field);
+    if (packed !== null)
+      return { field: packed, dtype: "U8", length: packed.length, encoding: "f64-chart", count: length };
+  }
   if (key === "positions" && baseType === "F32") {
     const packed = packHumanSkinPositions(field);
     if (packed !== null)

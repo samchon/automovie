@@ -5,7 +5,6 @@ import type {
   IAutoMovieVector2 as Point,
 } from "@automovie/interface";
 
-import { AutoMovieArchetypePattern } from "../../garment/AutoMovieArchetypePattern";
 import type { AutoMovieArchetypeTrousers as Trousers } from "../../garment/AutoMovieArchetypeTrousers";
 import type { ITrouserPanel } from "./ITrouserPanel";
 import type { ITrouserQuarter } from "./ITrouserQuarter";
@@ -31,9 +30,12 @@ export function trouserPanel(
   const sign: number = (side === "left" ? 1 : -1) * face;
   const n: number = p.segments;
   const bottom: number = p.rise - p.depth;
-  const curve: readonly Point[] = AutoMovieArchetypePattern.quadratic(
-    { x: 0, y: bottom }, { x: 0, y: 0 }, { x: q.tip, y: 0 }, n,
-  );
+  // The quadratic from the seat through the corner to the tip, sampled at
+  // equal drops as the draft measured it.
+  const curve: readonly Point[] = Array.from({ length: n + 1 }, (_, k: number): Point => {
+    const t: number = 1 - Math.sqrt(1 - k / n);
+    return { x: q.tip * t * t, y: bottom * (1 - k / n) };
+  });
   const inside = (drop: number): number => q.centre * (1 - drop / p.depth);
   const outline: { drop: number; outer: number }[] = q.outline.map(({ drop, width }) =>
     ({ drop, outer: inside(drop) + width }));

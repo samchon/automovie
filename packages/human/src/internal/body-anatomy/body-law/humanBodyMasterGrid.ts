@@ -19,7 +19,13 @@ export function humanBodyMasterGrid(
         : region === "finger" || region === "toe" ? [16, 0.005]
         : region === "arm" || region === "leg" ? [32, 0.020]
         : [32, 0.006];
-    grid.set(name, { phases, maxStationStep, stationChord });
+    // Control the missing source meridians independently of axial thinning.
+    // The folds at facial openings retain their own explicit phase grids.
+    const refine = ["arm", "leg", "foot", "gluteal", "trunk"].includes(region);
+    grid.set(name, {
+      phases, maxStationStep, stationChord,
+      ...(refine ? { phaseChord: stationChord } : {}),
+    });
   }
   return grid;
 }

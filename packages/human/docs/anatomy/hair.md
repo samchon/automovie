@@ -46,7 +46,7 @@ The hair also shades the scalp it leaves visible (derived): diffuse light from t
 
 ## Curl
 
-The L'Oréal classification has eight types, I to VIII, defined from curve diameter, curl index, number of waves and number of twists ([callender-2026-curl-classification](../sources/callender-2026-curl-classification.md)). Types I to IV are separated by curve diameter; types V to VIII (curly and coily) also by curl index, waves and twists. The class thresholds were not in the text read. A helix radius and pitch can serve as guide controls, but the class label alone neither determines them nor requires a helical representation.
+The L'Oréal classification has eight types, I to VIII, defined from curve diameter, curl index, number of waves and number of twists ([callender-2026-curl-classification](../sources/callender-2026-curl-classification.md)). Types I to IV are separated by curve diameter; types V to VIII (curly and coily) also by curl index, waves and twists. The curve diameter is above 10.8 cm in type I, 5.7 to 10.8 in II, 3.1 to 5.7 in III, 1.2 to 3.1 in IV and below 1.2 in V to VIII ([richena-2025-curl-measurement](../sources/richena-2025-curl-measurement.md)). A helix of radius r and pitch p matches a circle of diameter `2 (r^2 + c^2) / r` with `c = p / (2 pi)` (derived), so a type bounds its helix without determining it.
 
 ## Standing hair
 
@@ -84,7 +84,7 @@ From [aumond-2018-eyelash](../sources/aumond-2018-eyelash.md) (measured, relayed
 - European-ancestry tr-g and East Asian forehead height (trichion position) by sex and age, and male pattern recession by age (Norwood stages).
 - The nape hairline's height and the margin over the auricle (no published distance found; both are conventions in the generator).
 - A primary multi-ethnic scalp density source; the current data come from one Thai study with secondary comparison values.
-- L'Oréal curl class thresholds.
+- The curl index, wave and twist limits that divide L'Oréal types V to VIII.
 - Lash length by lid position (centre longer than ends) and lift angles by ancestry; the Thibaut study cited by Aumond was not read.
 - Brow hair length and density per square centimetre.
 - Hair colour (eumelanin and pheomelanin in hair) and greying with age.

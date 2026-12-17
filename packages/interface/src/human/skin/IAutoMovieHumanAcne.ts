@@ -20,8 +20,8 @@ export interface IAutoMovieHumanAcne {
   diameterMm: number;
 
   /**
-   * Redness coverage, 0 to 1; spots are drawn as colour only, without papule
-   * relief or a silhouette-shape control.
+   * Redness coverage, 0 to 1. Spots are drawn as colour; papule relief is not
+   * supported yet, and there is no silhouette-shape control.
    *
    * @minimum 0
    * @maximum 1

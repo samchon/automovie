@@ -10,6 +10,7 @@ import type {
 import { prepareHumanPart } from "../../action-preparation/prepareHumanPart";
 import { toHumanMotionError } from "../../human-refusal-diagnostics/toHumanMotionError";
 import { prepareHumanCurveResult } from "../../prepared-tracks/prepareHumanCurveResult";
+import { prepareHumanDriveCurve } from "../../prepared-tracks/prepareHumanDriveCurve";
 
 /** Admit one live scalar channel and retain its full turns when encoding travel. */
 export function prepareHumanDriveKeys(
@@ -39,7 +40,11 @@ export function prepareHumanDriveKeys(
   return {
     ...curve,
     value: prepareHumanPart({
-      drives: [{ prop: props.prop, articulation: props.articulation, travel: curve.value }],
+      drives: [{
+        prop: props.prop,
+        articulation: props.articulation,
+        travel: prepareHumanDriveCurve(keys, curve.value),
+      }],
     }),
   };
 

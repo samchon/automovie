@@ -10,6 +10,8 @@ import type {
 } from "@automovie/render";
 import * as THREE from "three";
 
+import { AutoMovieHumanParameters } from "../generation/anatomy/AutoMovieHumanParameters";
+import { createHumanDressedSubject } from "./createHumanDressedSubject";
 import { AutoMovieHumanCaptureFigure } from "./capture/AutoMovieHumanCaptureFigure";
 import { AutoMovieHumanCaptureSubject } from "./capture/AutoMovieHumanCaptureSubject";
 import { AutoMovieHumanCaptureSubjects } from "./capture/AutoMovieHumanCaptureSubjects";
@@ -57,9 +59,18 @@ import { buildPreparedPoseMatrix } from "./buildPreparedPoseMatrix";
  * `f1@viseme-matrix` draws each viseme and a spoken phrase (#5092).
  * `f1@hair-matrix` compares scalp coverage, tints and brow paint on the same head.
  */
-export function subjects(): Readonly<
+export function subjects(props?: unknown): Readonly<
   Record<string, IAutoMovieRenderDrawSubject>
 > {
+  // A commissioned subject has its own namespace. It must never resolve a
+  // reference person, even when admission or construction fails.
+  if (typeof props === "object" && props !== null && Object.hasOwn(props, "human")) {
+    const { human } = props as { human: unknown };
+    const admission = AutoMovieHumanParameters.decode(JSON.stringify(human), "auto");
+    if (!admission.success)
+      throw new Error("Invalid capture parameters.", { cause: admission.errors });
+    return { "human@dressed": createHumanDressedSubject(admission.value.parameters) };
+  }
   return Object.fromEntries(
     AutoMovieHumanCaptureSubjects.list().map(
       (name: string): [string, IAutoMovieRenderDrawSubject] => [

@@ -170,6 +170,7 @@ export function prepareHumanKeptReach(
     const result: ReturnType<typeof humanArmPlannedPlanned> =
       humanArmPlannedPlanned(context.body, span, [arm], before, {
         ...group,
+        ...(partner?.retry === undefined ? {} : { retry: partner.retry }),
         ...(steady ? { steady: true } : {}),
         // An empty lower part always reads its entry. The goal may still
         // follow a live frame, even on this stationary base.
@@ -247,6 +248,11 @@ export function prepareHumanKeptReach(
       constrain(peak);
       // Even an existing waypoint can acquire a new displayed pair.
       if (attempt === 2 || !changed) {
+        // A measured collision rules out the displayed candidate only.
+        // Neither stopping condition proves the requested reach impossible.
+        const stopped = !changed
+          ? "the overlap supplied no new clearance constraint"
+          : "the clearance refinement budget ran out";
         const failed: ReturnType<typeof refuseHumanMotion> = refuseHumanMotion({
           kind: "reach",
           axis: "region",
@@ -257,7 +263,7 @@ export function prepareHumanKeptReach(
             maximum: AutoMovieCoreFilmTolerance.SELF,
             unit: "m",
           },
-          reason: `the displayed arm ${passing !== undefined && (props.keep.clearance ?? 0) > 0 ? "falls short of the kept gap" : "overlaps the partner"} by ${(worst.depth * 1000).toFixed(1)} mm at ${worst.time.toFixed(3)} s (${worst.from} ${worst.pair.a} into ${worst.from === "partner" ? "performer" : "partner"} ${worst.pair.b})`,
+          reason: `the displayed arm ${passing !== undefined && (props.keep.clearance ?? 0) > 0 ? "falls short of the kept gap" : "overlaps the partner"} by ${(worst.depth * 1000).toFixed(1)} mm at ${worst.time.toFixed(3)} s (${worst.from} ${worst.pair.a} into ${worst.from === "partner" ? "performer" : "partner"} ${worst.pair.b}). No clear path was certified because ${stopped}`,
           fix: "stage the body nearer the touched side or allow more room for the arm",
         }, context.offset + worst.time);
         return warnings.length === 0 ? failed : { ...failed, warnings };

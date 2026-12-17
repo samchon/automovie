@@ -3,11 +3,11 @@ import type {
   AutoMovieVector3Tuple,
   IAutoMovieHumanConicLoft,
   IAutoMovieHumanConicPose,
-  IAutoMovieHumanF1Placement,
   IAutoMovieHumanSegmentFrame,
   IAutoMovieHumanSegmentJoint,
 } from "@automovie/interface";
 
+import type { IAutoMovieHumanF1Placement } from "../f1-contracts/IAutoMovieHumanF1Placement";
 import { HUMAN_F1_PLACEMENT_ARTICULATED } from "../f1-placement/HUMAN_F1_PLACEMENT_ARTICULATED";
 import { HUMAN_F1_PLACEMENT_BOUND } from "../f1-placement/HUMAN_F1_PLACEMENT_BOUND";
 import { HUMAN_F1_PLACEMENT_NEUTRAL } from "../f1-placement/HUMAN_F1_PLACEMENT_NEUTRAL";

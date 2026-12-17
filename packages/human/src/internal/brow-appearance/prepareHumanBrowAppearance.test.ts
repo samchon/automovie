@@ -72,6 +72,36 @@ function peak(paint: IHumanBrowBinding): number {
   return paint.coverage.indexOf(Math.max(...paint.coverage));
 }
 
+test("a generated forehead and one-chart lids carry the same brows as the native head", (): void => {
+  const native: IHumanBrowSkin = fixture();
+  // Owners 1 and 3 are the linings and 2 and 4 their strips. The generated
+  // lids keep both on one chart and tell them apart by station.
+  const coordinates: Float64Array = native.coordinates.slice();
+  for (let i: number = 0; i < coordinates.length; i += 3) {
+    const owner: number = coordinates[i]!;
+    if (owner === 0) continue;
+    coordinates[i] = owner > 2 ? 2 : 3;
+    coordinates[i + 1] = owner % 2 === 1 ? 0.75 : 0.5;
+  }
+  const stations: { readonly anterior: number; readonly posterior: number } = { anterior: 0.25, posterior: 0.75 };
+  const skin: IHumanBrowSkin = {
+    ...native, coordinates,
+    owners: ["head.mass", "trunk", "eye.left", "eye.right"],
+    lidMargins: { "eye.left": stations, "eye.right": stations },
+  };
+  const expected: readonly IHumanBrowBinding[] = prepareHumanBrowAppearance(native)(pair());
+  const actual: readonly IHumanBrowBinding[] = prepareHumanBrowAppearance(skin)(pair());
+  assert.equal(actual.length, 2);
+  for (const [index, paint] of actual.entries()) {
+    assert.equal(paint.side, expected[index]!.side);
+    assert.deepEqual(paint.vertices, expected[index]!.vertices);
+    assert.deepEqual(paint.coverage, expected[index]!.coverage);
+  }
+  const { lidMargins, ...bare }: IHumanBrowSkin = skin;
+  assert.ok(lidMargins !== undefined);
+  assert.throws((): void => { prepareHumanBrowAppearance(bare)(pair()); }, /canthi/u);
+});
+
 test("tint, density and thickness invalidate only their own side and dependencies", (): void => {
   const profile: IHumanBrowProfile = { margins: 0, ridges: 0, fields: 0, masks: 0 };
   const skin: IHumanBrowSkin = fixture();

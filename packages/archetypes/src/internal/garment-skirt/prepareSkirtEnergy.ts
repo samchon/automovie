@@ -3,6 +3,7 @@ import { AutoMovieCoreGarmentFabric as Fabric } from "@automovie/core";
 import type { AutoMovieArchetypeSkirt as Skirt } from "../../garment/AutoMovieArchetypeSkirt";
 import type { ISkirtEdge } from "./ISkirtEdge";
 import type { ISkirtEnergy } from "./ISkirtEnergy";
+import { prepareSkirtLimit } from "./prepareSkirtLimit";
 import { skirtError } from "./skirtError";
 
 /** Material geometry and force bounds depend on the cut, never on the contact iterate. */
@@ -45,8 +46,13 @@ export function prepareSkirtEnergy(
   for (let i: number = columns; i < inverse.length; ++i)
     inverse[i] = 1 / inverse[i]!;
   const { steps, iterations, speed, stretch } = settings;
+  const inextensible = "fabric" in settings ? settings.inextensible : undefined;
   return { success: true, value: {
+    measurePressure: settings.measurePressure,
+    inextensible,
+    projectStretch: inextensible && prepareSkirtLimit(cut.topology, columns, inextensible.limit),
     steps, iterations, speed, stretch, inverse, potential, springs,
+    limits: "fabric" in settings ? settings.limits : undefined,
     thickness: "fabric" in settings ? settings.fabric.thickness : settings.thickness,
   } };
 }

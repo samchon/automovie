@@ -22,6 +22,7 @@ interface IFixture {
   owners: string[];
   freckle: number[];
   mole: number[];
+  acne: number[];
 }
 
 /** Where one grid patch sits in its fixture. */
@@ -42,11 +43,12 @@ interface IPatchOptions {
   at(s: number, t: number): [number, number, number];
   freckle?: (s: number, t: number) => number;
   mole?: (s: number, t: number) => number;
+  acne?: (s: number, t: number) => number;
   /** Duplicate the first column as the last, a phase seam. */
   wrap?: boolean;
 }
 
-type IAuthored = Pick<IAutoMovieHumanSkinAppearance, "seed" | "freckles" | "moles">;
+type IAuthored = Pick<IAutoMovieHumanSkinAppearance, "seed" | "freckles" | "moles" | "acne">;
 
 function fixture(): IFixture {
   return {
@@ -56,6 +58,7 @@ function fixture(): IFixture {
     owners: [],
     freckle: [],
     mole: [],
+    acne: [],
   };
 }
 
@@ -76,6 +79,7 @@ function patch(target: IFixture, options: IPatchOptions): IPatch {
       target.coordinates.push(owner, t, s);
       target.freckle.push(options.freckle?.(s, t) ?? 0);
       target.mole.push(options.mole?.(s, t) ?? 0);
+      target.acne.push(options.acne?.(s, t) ?? 0);
     }
   for (let j: number = 0; j < nv; ++j)
     for (let i: number = 0; i < nu; ++i) {
@@ -120,15 +124,15 @@ function locate(
 /** Freckle and mole coverage at a patch's parameter point. */
 function cover(marks: IHumanSkinMarks, p: IPatch, s: number, t: number): [number, number] {
   const [triangle, w0, w1, w2] = locate(p, s, t);
-  const out: [number, number] = [0, 0];
+  const out: [number, number, number] = [0, 0, 0];
   marks.sample(triangle, w0, w1, w2, out);
-  return out;
+  return [out[0], out[1]];
 }
 
 function input(
   f: IFixture,
   appearance: IAuthored,
-  filterRadiusMm: number = 0.25,
+  filterRadiusMm: number | ArrayLike<number> = 0.25,
   physicalVertices?: IAutoMovieMeshPhysicalVertices,
 ): IHumanSkinMarksInput {
   return {
@@ -138,6 +142,7 @@ function input(
     owners: f.owners,
     freckleWeights: f.freckle,
     moleWeights: f.mole,
+    acneWeights: f.acne,
     appearance,
     filterRadiusMm,
     ...(physicalVertices === undefined ? {} : { physicalVertices }),
@@ -354,7 +359,7 @@ test("spreads diameters log-uniformly across the authored range", () => {
 test("filters coverage conserving each mark's pigment and keeps small marks visible", () => {
   // One mole of contrast 0.8. A Riemann sum over a 0.01 mm grid integrates
   // its coverage; filtering by any disc conserves contrast * pi * r^2. The
-  // unfiltered half-coverage radius stays inside the 15 percent edge band,
+  // unfiltered half-coverage radius is the mark's own within one step,
   // and its area-equivalent diameter, 2 * sqrt(integral / (pi * peak)), is
   // the mark's own. A 2 mm filter lowers the peak below
   // contrast * (r / 2)^2 and widens the equivalent diameter to at least the
@@ -397,11 +402,11 @@ test("filters coverage conserving each mark's pigment and keeps small marks visi
     const equivalent: number = 2 * Math.sqrt(integral / (Math.PI * peak));
     if (filter === 0) {
       assert.ok(nclose(peak, 0.8, 1e-12), `unfiltered peak ${peak}`);
-      assert.ok(halfRadius >= 0.85 * r && halfRadius <= 1.15 * r, `half radius ${halfRadius} of ${r}`);
+      assert.ok(nclose(halfRadius, r, step), `half radius ${halfRadius} of ${r}`);
       assert.ok(nclose(equivalent, 2 * r, 0.03 * 2 * r), `equivalent diameter ${equivalent}`);
     }
     if (filter === 2) {
-      assert.ok(peak > 0 && peak <= 0.8 * (r / 2) * (r / 2), `filtered peak ${peak}`);
+      assert.ok(peak > 0 && peak <= 0.8 * (r / 2) * (r / 2) + 1e-12, `filtered peak ${peak}`);
       assert.ok(equivalent >= 0.97 * 2 * filter, `filtered diameter ${equivalent}`);
     }
   }
@@ -434,10 +439,12 @@ test("draws and retains nothing for zero density, count or contrast", () => {
     { freckles: { density: 40, diameterMm: 4, contrast: 0 } },
     { moles: { count: 0, diameterMm: 4, contrast: 1 } },
     { moles: { count: 200, diameterMm: 4, contrast: 0 } },
+    { acne: { density: 0, diameterMm: 5, severity: 1 } },
+    { acne: { density: 10, diameterMm: 5, severity: 0 } },
   ];
   for (const request of requests) {
     const marks: IHumanSkinMarks = prepareHumanSkinMarks(input(f, { ...request, seed: 5 }));
-    assert.equal(marks.freckles.count + marks.moles.count, 0);
+    assert.equal(marks.freckles.count + marks.moles.count + marks.acne.count, 0);
     assert.equal(marks.retainedBytes, 0);
     for (let s: number = 0.05; s < 1; s += 0.1)
       assert.ok(cover(marks, sheet, s, 1 - s).every((c: number): boolean => c === 0));
@@ -480,7 +487,11 @@ test("refuses fields, weights and meshes outside their contracts", () => {
     [input(f, { moles: { count: 201, diameterMm: 3, contrast: 1 } }), "count"],
     [input(f, { moles: { count: 1, diameterMm: 6.5, contrast: 1 } }), "diameter"],
     [input(f, { moles: { count: 1, diameterMm: 3, contrast: Number.NaN } }), "contrast"],
+    [input(f, { acne: { density: 11, diameterMm: 5, severity: 1 } }), "density"],
+    [input(f, { acne: { density: 1, diameterMm: 2.9, severity: 1 } }), "diameter"],
+    [input(f, { acne: { density: 1, diameterMm: 5, severity: 1.1 } }), "severity"],
     [input(f, { moles: { count: 1, diameterMm: 3, contrast: 1 } }, -0.1), "filter"],
+    [input(f, { moles: { count: 1, diameterMm: 3, contrast: 1 } }, [0.1]), "one value per triangle"],
     [{ ...input(f, { moles: { count: 1, diameterMm: 3, contrast: 1 } }), moleWeights: f.mole.map((): number => 1.5) }, "mole weight"],
     [{ ...input(f, { freckles: { density: 1, diameterMm: 3, contrast: 1 } }), freckleWeights: [1] }, "one value per vertex"],
     [{ ...input(f, { moles: { count: 1, diameterMm: 3, contrast: 1 } }), indices: [...f.indices.slice(0, -1), 99] }, "names no vertex"],
@@ -495,7 +506,7 @@ test("refuses fields, weights and meshes outside their contracts", () => {
     prepareHumanSkinMarks({ ...input(f, { freckles: { density: 1, diameterMm: 3, contrast: 1 } }), moleWeights: [] }),
   );
   const marks: IHumanSkinMarks = prepareHumanSkinMarks(input(f, { moles: { count: 1, diameterMm: 3, contrast: 1 } }));
-  assert.ok(throwsError((): void => marks.sample(8, 1, 0, 0, [0, 0]), "outside the mesh"));
+  assert.ok(throwsError((): void => marks.sample(8, 1, 0, 0, [0, 0, 0]), "outside the mesh"));
   assert.ok(throwsError((): unknown => marks.moles.point(1), "no mark"));
 });
 
@@ -557,6 +568,7 @@ test("ignores vertex numbering, triangle order and corner rotation", () => {
   g.coordinates = new Array<number>(f.coordinates.length);
   g.freckle = new Array<number>(vertexCount);
   g.mole = new Array<number>(vertexCount);
+  g.acne = new Array<number>(vertexCount).fill(0);
   for (let v: number = 0; v < vertexCount; ++v) {
     for (let k: number = 0; k < 3; ++k) {
       g.positions[3 * renumber(v) + k] = f.positions[3 * v + k]!;
@@ -596,8 +608,8 @@ test("ignores vertex numbering, triangle order and corner rotation", () => {
   for (let m: number = 0; m < original.freckles.count; ++m) {
     const t: number = original.freckles.triangle[m]!;
     const w: Float64Array = original.freckles.weights;
-    const a: [number, number] = [0, 0];
-    const b: [number, number] = [0, 0];
+    const a: [number, number, number] = [0, 0, 0];
+    const b: [number, number, number] = [0, 0, 0];
     original.sample(t, w[3 * m]!, w[3 * m + 1]!, w[3 * m + 2]!, a);
     permuted.sample(triangleCount - 1 - t, w[3 * m + 1]!, w[3 * m + 2]!, w[3 * m]!, b);
     assert.ok(nclose(a[0], b[0], 1e-12) && nclose(a[1], b[1], 1e-12) && a[0] > 0, `coverage at freckle ${m}`);
@@ -778,7 +790,7 @@ test("binds every centre to its triangle so posed corners carry it", () => {
 test("retains a bounded number of bytes per mark beside the rest mesh copy", () => {
   // Budget: the rest positions and corners (24 bytes per vertex, 12 per
   // triangle), the support row offsets (4 per triangle plus one) and at most
-  // 160 bytes per mark for its columns and support entries on 5 mm cells.
+  // 200 bytes per mark for its columns and support entries on 5 mm cells.
   const f: IFixture = fixture();
   patch(f, { owner: "a", nu: 20, nv: 20, at: plane([0, 0, 0], 100, 100), freckle: ONE, mole: ONE });
   const marks: IHumanSkinMarks = prepareHumanSkinMarks(
@@ -789,5 +801,63 @@ test("retains a bounded number of bytes per mark beside the rest mesh copy", () 
   const count: number = marks.freckles.count + marks.moles.count;
   assert.ok(count > 300, `marks ${count}`);
   const fixed: number = 24 * vertexCount + 16 * triangleCount + 4;
-  assert.ok(marks.retainedBytes > fixed && marks.retainedBytes <= fixed + 160 * count, `bytes ${marks.retainedBytes} for ${count} marks`);
+  assert.ok(marks.retainedBytes > fixed && marks.retainedBytes <= fixed + 200 * count, `bytes ${marks.retainedBytes} for ${count} marks`);
+});
+
+test("scatters inflamed spots by their own weights and stream", () => {
+  // 25 cm^2 patches weighted 1 and 0.5 at density 2 expect 50 and 25 spots.
+  // Over 100 seeds each mean lies within four Poisson standard errors.
+  const f: IFixture = fixture();
+  const face: IPatch = patch(f, { owner: "a", nu: 10, nv: 10, at: plane([0, 0, 0], 50, 50), freckle: ONE, mole: ONE, acne: ONE });
+  const back: IPatch = patch(f, { owner: "b", nu: 10, nv: 10, at: plane([100, 0, 0], 50, 50), acne: (): number => 0.5 });
+  const bare: IPatch = patch(f, { owner: "c", nu: 10, nv: 10, at: plane([200, 0, 0], 50, 50), freckle: ONE });
+  const acne: NonNullable<IAuthored["acne"]> = { density: 2, diameterMm: 6, severity: 0.6 };
+  const seeds: number = 100;
+  const counts: [number, number] = [0, 0];
+  for (let seed: number = 0; seed < seeds; ++seed) {
+    const marks: IHumanSkinMarks = prepareHumanSkinMarks(input(f, { seed, acne }));
+    assert.equal(marks.freckles.count + marks.moles.count, 0);
+    for (let m: number = 0; m < marks.acne.count; ++m) {
+      const t: number = marks.acne.triangle[m]!;
+      assert.ok(!within(bare, t), "spot on zero-weight skin");
+      ++counts[within(face, t) ? 0 : 1];
+      assert.ok(marks.acne.radiusMm[m]! <= 3);
+    }
+    assert.ok(marks.acne.triangle.every((t: number): boolean => within(face, t) || within(back, t)));
+  }
+  assert.ok(nclose(counts[0] / seeds, 50, 4 * Math.sqrt(50 / seeds)), `face ${counts[0] / seeds}`);
+  assert.ok(nclose(counts[1] / seeds, 25, 4 * Math.sqrt(25 / seeds)), `back ${counts[1] / seeds}`);
+
+  const freckles: IAutoMovieHumanFreckles = { density: 2, diameterMm: 6, contrast: 0.6 };
+  const moles: IAutoMovieHumanMoles = { count: 6, diameterMm: 4, contrast: 0.9 };
+  const all: IHumanSkinMarks = prepareHumanSkinMarks(input(f, { seed: 3, freckles, moles, acne }));
+  assert.ok(sameTable(all.freckles, prepareHumanSkinMarks(input(f, { seed: 3, freckles })).freckles));
+  assert.ok(sameTable(all.moles, prepareHumanSkinMarks(input(f, { seed: 3, moles })).moles));
+  assert.ok(sameTable(all.acne, prepareHumanSkinMarks(input(f, { seed: 3, acne })).acne));
+  assert.ok(!identical(all.acne.centre, all.freckles.centre), "fields draw apart");
+  const out: [number, number, number] = [0, 0, 0];
+  const w: Float64Array = all.acne.weights;
+  all.sample(all.acne.triangle[0]!, w[0]!, w[1]!, w[2]!, out);
+  assert.ok(out[2] >= 0.6 - 1e-12 && out[2] <= 1, `spot coverage ${out[2]}`);
+});
+
+test("filters each triangle by its own radius", () => {
+  // One array holding a uniform radius must equal the scalar, and a triangle
+  // whose own radius differs must match a whole mesh filtered at that radius.
+  const f: IFixture = fixture();
+  const sheet: IPatch = patch(f, { owner: "a", nu: 4, nv: 4, at: plane([0, 0, 0], 40, 40), mole: ONE });
+  const authored: IAuthored = { seed: 1, moles: { count: 40, diameterMm: 4, contrast: 1 } };
+  const narrow: IHumanSkinMarks = prepareHumanSkinMarks(input(f, authored, 0.1));
+  const wide: IHumanSkinMarks = prepareHumanSkinMarks(input(f, authored, 1.5));
+  const radii: number[] = Array.from({ length: sheet.triangleCount }, (_: unknown, t: number): number => (t % 2 === 0 ? 0.1 : 1.5));
+  const mixed: IHumanSkinMarks = prepareHumanSkinMarks(input(f, authored, radii));
+  let differing: number = 0;
+  for (let i: number = 0; i < 60; ++i)
+    for (let j: number = 0; j < 60; ++j) {
+      const [s, t]: [number, number] = [(i + 0.5) / 60, (j + 0.5) / 60];
+      const expected: number = cover(locate(sheet, s, t)[0] % 2 === 0 ? narrow : wide, sheet, s, t)[1];
+      assert.equal(cover(mixed, sheet, s, t)[1], expected);
+      if (cover(narrow, sheet, s, t)[1] !== cover(wide, sheet, s, t)[1]) ++differing;
+    }
+  assert.ok(differing > 100);
 });

@@ -1,9 +1,8 @@
-import type {
-  AutoMovieVector3Tuple,
-  IAutoMovieHumanF1Frames,
-  IAutoMovieHumanSegmentFrame,
-} from "@automovie/interface";
+import type { AutoMovieVector3Tuple, IAutoMovieHumanSegmentFrame } from "@automovie/interface";
 
+import type {
+  IAutoMovieHumanF1Frames,
+} from "../../native-body/f1-contracts/IAutoMovieHumanF1Frames";
 import { humanFaceCentresEye } from "../../head/face-centres/humanFaceCentresEye";
 import { humanFaceCentresMuzzle } from "../../head/face-centres/humanFaceCentresMuzzle";
 import type { IHumanSegmentFrameParams } from "../../native-body/segment-frames/IHumanSegmentFrameParams";

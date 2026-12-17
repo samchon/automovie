@@ -1,3 +1,10 @@
+import type { IAutoMovieHumanF1 } from "../../native-body/f1-contracts/IAutoMovieHumanF1";
+import type {
+  IAutoMovieHumanF1NativeLaw,
+} from "../../native-body/f1-contracts/IAutoMovieHumanF1NativeLaw";
+import type {
+  IAutoMovieHumanF1NativeRoot,
+} from "../../native-body/f1-contracts/IAutoMovieHumanF1NativeRoot";
 import type { IHumanNativeBuildParams } from "../../native-body/native-scaling/IHumanNativeBuildParams";
 import { AutoMovieCoreSolidVector } from "@automovie/core";
 import type {
@@ -6,9 +13,6 @@ import type {
   IAutoMovieConstructionPortLoop,
   IAutoMovieConstructionSeed,
   IAutoMovieHumanConicLoft,
-  IAutoMovieHumanF1,
-  IAutoMovieHumanF1NativeLaw,
-  IAutoMovieHumanF1NativeRoot,
   IAutoMovieHumanNativeProjectionPath,
   IAutoMovieLoftRelief,
   IAutoMovieViewAxis,

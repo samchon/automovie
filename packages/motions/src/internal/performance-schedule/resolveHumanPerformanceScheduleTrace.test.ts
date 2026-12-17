@@ -9,7 +9,10 @@ import type {
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
-import { AutoMovieMotionHumanChain, AutoMovieMotionHumanEveryday } from "../../index";
+import { AutoMovieMotionHumanChain, AutoMovieMotionHumanEveryday, AutoMovieMotionHumanHandling } from "../../index";
+import { readMotionHumanHeld } from "../compose/readMotionHumanHeld";
+import { readHumanPerformanceInstant } from "../performance-layers/readHumanPerformanceInstant";
+import { readHeldFrameTarget } from "../reference-frames/readHeldFrameTarget";
 import { toHumanMotionError } from "../human-refusal-diagnostics/toHumanMotionError";
 import type { IMotionRefused } from "../motion-compiler/trace/IMotionRefused";
 import type { IMotionScheduleTrace } from "../motion-compiler/trace/IMotionScheduleTrace";
@@ -23,6 +26,62 @@ import { HumanPerformanceState } from "../performance-state/HumanPerformanceStat
 import type { IHumanPerformanceState } from "../performance-state/IHumanPerformanceState";
 import { motionHumanBody } from "../test/human/motionHumanBody";
 import { preparedMotion } from "../test/motions/preparedMotion";
+
+test("an unplaced grip blocks its own hand and a later cue across unrelated refusals", (): void => {
+  function requireGrip(name: string, prop: string, side: "left" | "right"): IAutoMovieMotionHumanPlaying {
+    return {
+      name, anchor: name, params: {},
+      template(context) {
+        const held = readMotionHumanHeld(context, side, prop);
+        if (!held.success) return held;
+        throw new Error("The rejected pickup cannot publish a grip");
+      },
+    };
+  }
+  const stand: IAutoMovieMotionHumanPlaying = {
+    name: "stand", template: AutoMovieMotionHumanEveryday.stand, params: { hold: 0.5, sway: 0 },
+  };
+  const events: IMotionTraceEvent[] = [];
+  const state = new HumanPerformanceState({
+    seed: "unplaced-grip",
+    performers: [{
+      subject: "a", body: motionHumanBody("m-average"), at: { x: 0, y: 0, z: 0 }, yaw: 0,
+      proficiency: { type: "level", level: "trained" },
+    }],
+    composition: AutoMovieMotionHumanChain.subject("a")
+      .play({
+        name: "acquire", template: AutoMovieMotionHumanHandling.pickUp,
+        params: { hand: "right", prop: "cup", handle: "rim", lift: -1 },
+      })
+      .play(requireGrip("otherHand", "cup", "left"))
+      .play(requireGrip("otherProp", "box", "right"))
+      .play(stand)
+      .play(requireGrip("place", "cup", "right"))
+      .play({ ...stand, anchor: "after" }).sync({ of: "place", event: "release" })
+      .play({
+        name: "observe", params: {},
+        template(context) {
+          const target = readHeldFrameTarget(context, "cup");
+          if (!target.success) return target;
+          throw new Error("The rejected pickup cannot publish a target");
+        },
+      }).node,
+  }, [], [], { explanation: { trace: (event) => events.push(event), root: 2, generation: 1 } });
+  const refused = state.diagnostics.filter((finding) => finding.severity === "error");
+  const root = { performer: "a", act: "acquire", instance: 1 };
+  assert.deepEqual(refused.map((finding) => finding.causedBy), [
+    undefined, undefined, undefined, root, root, root,
+  ]);
+  const causes = events.filter((event) => event.type === "refused").map((event) => event.cause);
+  assert.deepEqual(causes, [undefined, undefined, undefined, 0, 0, 0]);
+  const late = readHumanPerformanceInstant(state, { of: "after", event: "end" });
+  assert.ok(!late.success);
+  for (const error of [refused[4]!, late.errors[0]!]) {
+    assert.deepEqual(error.causedBy, root);
+    assert.match(error.fix, /a\.acquire#1/);
+    assert.doesNotMatch(error.fix, /compose it earlier/);
+  }
+});
 
 test("only explicit missing anchors link independent schedule refusals", (): void => {
   function refused(name: string): IAutoMovieMotionHumanPlaying {

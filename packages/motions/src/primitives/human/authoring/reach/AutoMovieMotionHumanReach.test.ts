@@ -1531,14 +1531,20 @@ describe("reach face task", () => {
  *
  * A right hand reaches a point half a metre ahead of the shoulder and a hand
  * span below it, while a second standing performer stands 0.3 m to the right
- * of the shoulder and 0.3 m ahead, in the arm's straight path:
+ * of the shoulder and 0.3 m ahead, beside the arm's route. The same partner
+ * also stands two skin widths nearer, straight across or diagonally:
  *
- * 1. Without `keep`, the arm passes through the partner: its least distance
+ * 1. Without `keep`, the plan does not read the partner: a moved partner
+ *    leaves the plain arm's displayed upper arm, forearm and hand where the
+ *    original partner leaves them, at every 30 Hz sample. Moving the partner
+ *    is then what brings it onto the route.
+ * 2. Without `keep`, the arm passes the original partner less than one skin
+ *    width away, and passes through each nearer partner: its least distance
  *    over the act is below 0.
- * 2. With `keep` on the partner and a clearance of 0.05 m, the arm's least
+ * 3. With `keep` on the partner and a clearance of 0.05 m, the arm's least
  *    distance to the partner, sampled at 30 Hz over the whole act, is at least
- *    the clearance less the admitted skin, less the probes' spacing (`PROBE`).
- * 3. The kept arm still arrives: its palm at the contact lies within 2 cm of
+ *    the clearance less the admitted skin.
+ * 4. The kept arm still arrives: its palm at the contact lies within 2 cm of
  *    the plain arm's (the planner's 1 cm on each), so the keep changes the
  *    route, not the reach.
  */
@@ -1573,11 +1579,6 @@ describe("reach keep", () => {
     const restPose = motionActionContext(body, {}, { posture: rest }).entry.pose;
     const shoulder = body.poseResolution.prepareBones(["rightUpperArm"])
       .map(restPose)[AutoMovieCoreBoneIndex.rightUpperArm]!.worldPosition;
-    const partner = stand({
-      x: shoulder.x - 0.3 + dx * AutoMovieCoreFilmTolerance.SELF,
-      y: 0,
-      z: 0.3 + dz * AutoMovieCoreFilmTolerance.SELF,
-    }, 0);
     const target: IAutoMovieMotionFrameTarget = {
       type: "world",
       transform: {
@@ -1585,20 +1586,29 @@ describe("reach keep", () => {
         rotation: AutoMovieCoreQuaternion.identity(),
       },
     };
-    const context: IAutoMovieMotionHumanActionContext = motionActionContext(
-      body,
-      {},
-      {
-        posture: rest,
-        partners: [
-          {
-            subject: "b",
-            body,
-            plan: { end: 2, events: [], contacts: [], posture: () => partner },
-          },
-        ],
-      },
-    );
+    /* The partner standing `x` and `z` skin widths nearer than the original. */
+    function standing(x: number, z: number): IAutoMovieMotionHumanActionContext {
+      const partner = stand({
+        x: shoulder.x - 0.3 + x * AutoMovieCoreFilmTolerance.SELF,
+        y: 0,
+        z: 0.3 + z * AutoMovieCoreFilmTolerance.SELF,
+      }, 0);
+      return motionActionContext(
+        body,
+        {},
+        {
+          posture: rest,
+          partners: [
+            {
+              subject: "b",
+              body,
+              plan: { end: 2, events: [], contacts: [], posture: () => partner },
+            },
+          ],
+        },
+      );
+    }
+    const context: IAutoMovieMotionHumanActionContext = standing(dx, dz);
     const phases: IAutoMovieMotionHumanPhases = requireMotionValue(AutoMovieMotionHumanPhases.of(
       context,
       { approach: 0.8, hold: 0.4 },
@@ -1619,11 +1629,12 @@ describe("reach keep", () => {
     type ReadPosture = (time: number) => IAutoMovieMotionHumanPosture;
     function planned(
       props: IAutoMovieMotionHumanReach.IArm<string>,
+      on: IAutoMovieMotionHumanActionContext = context,
     ): ReadPosture {
-      const motion: IAutoMovieMotionHumanPrepared = requireMotionValue(AutoMovieMotionHumanAuthoring.prepareResult(context, {
+      const motion: IAutoMovieMotionHumanPrepared = requireMotionValue(AutoMovieMotionHumanAuthoring.prepareResult(on, {
         phases,
-        base: AutoMovieMotionHumanBase.entered(context, { phases }),
-        parts: [requireMotionValue(AutoMovieMotionHumanReach.arm(context, props))],
+        base: AutoMovieMotionHumanBase.entered(on, { phases }),
+        parts: [requireMotionValue(AutoMovieMotionHumanReach.arm(on, props))],
       }));
       const read = AutoMovieMotionHumanEvaluator.prepareRead(body, motion);
       return (time) => read(time, [], undefined, rest);
@@ -1650,12 +1661,31 @@ describe("reach keep", () => {
         clearance: CLEARANCE,
       },
     });
+    const display = AutoMovieMotionHumanPosture.prepareDisplay(body);
+    if (dx !== 0 || dz !== 0) {
+      // The penetration controls hold only while the plain route ignores
+      // the partner. Check that premise before reading the gap.
+      const original: ReadPosture = planned(arm, standing(0, 0));
+      const bones = body.poseResolution.prepareBones(ARM);
+      const frames: number = Math.round(phases.end * 30);
+      for (let k: number = 0; k <= frames; ++k) {
+        const seconds: number = (k * phases.end) / frames;
+        const moved = bones.map(display(plain(seconds)));
+        const unmoved = bones.map(display(original(seconds)));
+        for (const bone of ARM) {
+          const drift: number = AutoMovieCoreVector3.distance(
+            moved[AutoMovieCoreBoneIndex[bone]]!.worldPosition,
+            unmoved[AutoMovieCoreBoneIndex[bone]]!.worldPosition,
+          );
+          assert.ok(drift === 0, `without keep the ${bone} at ${seconds} s moves ${drift} m with the partner`);
+        }
+      }
+    }
     if (dx === 0) assert.ok(least(plain) < AutoMovieCoreFilmTolerance.SELF, "without keep the gap is under one skin width");
     else assert.ok(least(plain) < 0, "without keep the arm passes through the partner");
     assert.ok(least(kept) >= CLEARANCE - AutoMovieCoreFilmTolerance.SELF, "with keep the arm stays the clearance out of the partner, less the admitted skin");
     const contact: number = phases.time("contact");
     const hand = prepareFrameRead(body, "right", "palm", "relaxed");
-    const display = AutoMovieMotionHumanPosture.prepareDisplay(body);
     const demand = body.poseResolution.prepareBones(hand.requiredBones());
     const palm = (plan: ReadPosture): IAutoMovieVector3 =>
       hand.read(demand.map(display(plan(contact)))).point;

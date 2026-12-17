@@ -94,6 +94,9 @@ export function prepareHumanSeededKnotsResult<T>(
       grid.push(time);
   }
   grid.push(end);
+  const resolution = props.generatedTimes
+    ? ROUNDING * Math.max(Math.abs(start), Math.abs(end), end - start)
+    : 0;
   const initial: number[] =
     props.requiredTimes === undefined
       ? grid
@@ -106,7 +109,9 @@ export function prepareHumanSeededKnotsResult<T>(
           .sort((a: number, b: number): number => a - b)
           .filter(
             (time: number, i: number, sorted: readonly number[]): boolean =>
-              i === 0 || time !== sorted[i - 1],
+              i === 0 || (time === end
+                ? time !== sorted[i - 1]
+                : end - time > resolution && time - sorted[i - 1]! > resolution),
           );
 
   // The knots with every tested sub-interval split, until none is left to test

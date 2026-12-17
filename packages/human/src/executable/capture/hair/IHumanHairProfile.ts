@@ -30,17 +30,17 @@ export interface IHumanHairProfile {
   readonly guides: number;
 
   /**
-   * Retained raw RGBA bytes of the coverage atlas.
+   * Retained raw RGBA bytes of the coverage and grey atlases.
    *
    * @minimum 0
    */
   readonly atlasBytes: number;
 
   /**
-   * Lifetime coverage atlas builds.
+   * Lifetime atlas builds, one for the shared coverage and one for grey.
    *
    * @minimum 0
-   * @maximum 1
+   * @maximum 2
    */
   readonly coverageBuilds: number;
 

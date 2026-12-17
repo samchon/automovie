@@ -1,9 +1,9 @@
+import type { IAutoMovieHumanF1 } from "../f1-contracts/IAutoMovieHumanF1";
+import type { IAutoMovieHumanF1NativeLaw } from "../f1-contracts/IAutoMovieHumanF1NativeLaw";
+import type { IAutoMovieHumanF1NativeRoot } from "../f1-contracts/IAutoMovieHumanF1NativeRoot";
 import type { IHumanNativeBuildParams } from "../native-scaling/IHumanNativeBuildParams";
 import { HUMAN_F1_NATIVE_BUILD_PARAMS } from "./HUMAN_F1_NATIVE_BUILD_PARAMS";
 import type {
-  IAutoMovieHumanF1,
-  IAutoMovieHumanF1NativeLaw,
-  IAutoMovieHumanF1NativeRoot,
   IAutoMovieHumanNativeProjectionPath,
   IAutoMovieViewPart,
 } from "@automovie/interface";

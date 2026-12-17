@@ -42,6 +42,7 @@ import {
   prepareHumanPerformanceProp,
 } from "../../../internal/human-performance-reading/prepareHumanPerformanceProp";
 import { prepareHumanPerformanceSite } from "../../../internal/human-performance-reading/prepareHumanPerformanceSite";
+import { readHumanPropAttachments } from "../../../internal/human-performance-reading/readHumanPropAttachments";
 import {
   readHumanPerformanceOverlays,
 } from "../../../internal/human-performance-reading/readHumanPerformanceOverlays";
@@ -387,6 +388,19 @@ export class AutoMovieMotionHumanPerformance
       this.propReaders.set(subject, reader);
     }
     return reader;
+  }
+
+  /**
+   * Read the settled intervals during which one bone carries a prop.
+   * The start and end are film seconds. A moving attachment needs local
+   * keys, while a rigid attachment keeps one bone-relative transform.
+   * A flight or independent root path has no bone attachment.
+   *
+   * @param subject The prop in this performance.
+   * @returns Non-overlapping spans in film order.
+   */
+  public propAttachments(subject: string): ReturnType<typeof readHumanPropAttachments> {
+    return readHumanPropAttachments(this.resolved, subject);
   }
 
   /**

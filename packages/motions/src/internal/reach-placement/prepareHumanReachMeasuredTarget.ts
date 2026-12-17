@@ -32,6 +32,7 @@ import { readHumanEffectorProp } from "./readHumanEffectorProp";
 export function prepareHumanReachMeasuredTarget(
   context: IAutoMovieMotionHumanActionContext,
   props: IMeasuring,
+  allowLean: boolean = true,
 ): (target: IAutoMovieMotionFrameTarget) => (t: number) => IAutoMovieResult<IMeasuredReach, IAutoMovieMotionError, null> {
   type IMeasuredResult = IAutoMovieResult<IMeasuredReach, IAutoMovieMotionError, null>;
   const held: ReturnType<typeof readHumanEffectorProp> | undefined =
@@ -44,6 +45,7 @@ export function prepareHumanReachMeasuredTarget(
     context,
     props,
     held,
+    allowLean,
   );
   if (!measure.success) return (): ((t: number) => IMeasuredResult) => (): IMeasuredResult => measure;
   const beneath: ReturnType<typeof prepareHumanBeneathObservation> | undefined =

@@ -298,6 +298,7 @@ export function planSupport(
       : (contact) => contact.identity === heel.identity,
     context,
     bodyShapes,
+    context.params.assist?.role === "helped",
   );
   const transfers: ReturnType<typeof supportTransition>[] =
     stances.slice(0, available).map(supportTransition);

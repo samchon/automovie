@@ -1,8 +1,8 @@
+import type { IAutoMovieHumanSegmentFrame } from "@automovie/interface";
+
 import type {
   IAutoMovieHumanF1Placement,
-  IAutoMovieHumanSegmentFrame,
-} from "@automovie/interface";
-
+} from "../../native-body/f1-contracts/IAutoMovieHumanF1Placement";
 import { humanSegmentFrameWorld } from "../segment-frame/humanSegmentFrameWorld";
 import { humanF1FramesJoints } from "./humanF1FramesJoints";
 

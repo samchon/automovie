@@ -1,5 +1,5 @@
-import type { IAutoMovieHumanF1Placing } from "@automovie/interface";
 
+import type { IAutoMovieHumanF1Placing } from "../f1-contracts/IAutoMovieHumanF1Placing";
 import { HUMAN_F1_PLACING_POINTS } from "../f1-placing/HUMAN_F1_PLACING_POINTS";
 
 /** F1's placed point of `name`; throws when F1 has none. */

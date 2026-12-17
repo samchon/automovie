@@ -19,7 +19,8 @@ export function createHumanObjectProp(
   subject: string,
   model: IAutoMovieMotionHumanObject.IModel,
   placement: IAutoMovieMotionHumanObject.IPlacement,
-  motion?: (t: number) => IAutoMovieMotionHumanObject.IPlacement,
+  motion?: ((t: number) => IAutoMovieMotionHumanObject.IPlacement) &
+    Pick<IAutoMovieMotionHumanProp.IMotion, "aidReady">,
   contact?: AutoMovieCoreRigidCarrierSample.Point,
   tracks?: readonly IAutoMovieMotionHumanProp.ITrack[],
   modelAt?: (
@@ -91,7 +92,10 @@ export function createHumanObjectProp(
     ...(motion === undefined
       ? {}
       : {
-          motion: (t: number): IAutoMovieRigidTransform => frame(motion(t)),
+          motion: Object.assign(
+            (t: number): IAutoMovieRigidTransform => frame(motion(t)),
+            motion.aidReady === undefined ? {} : { aidReady: motion.aidReady },
+          ),
         }),
     ...(contact === undefined
       ? {}

@@ -1,4 +1,4 @@
-import type { IAutoMovieHumanF1 } from "@automovie/interface";
+import type { IAutoMovieHumanF1 } from "../../native-body/f1-contracts/IAutoMovieHumanF1";
 
 /*
  * Direct normalized F1 parent-chart original controls. These accepted controls

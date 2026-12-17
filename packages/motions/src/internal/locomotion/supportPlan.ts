@@ -315,6 +315,11 @@ export function supportPlan(
    */
   function prepareTransfer(span: ISpan, index: number): Transfer {
     const interval: Interval = prepareInterval(span, index);
+    // A second arm projection would change the curve after its clearance
+    // check. The direct joint reader already carries the cleared shoulders.
+    if (intervals[index]!.write.swept)
+      return (_channels, followAt) =>
+        (t, projection) => interval(t, followAt, projection);
     // An arm hangs through an interval where neither of its keys lays its
     // hand on anything, though the hand may take a hold later (a wall run's
     // hands before the catch).

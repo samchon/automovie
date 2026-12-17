@@ -1,3 +1,4 @@
+import { AutoMovieCorePlanarHull } from "@automovie/core";
 import type {
   IAutoMovieGarmentWearer,
   IAutoMovieVector2,
@@ -26,6 +27,7 @@ export function skirtPlanes(
   p: Float64Array,
   edges: readonly ISkirtEdge[],
   stretch: number,
+  contours?: IAutoMovieVector2[][],
 ): ISkirtPlane[] | null {
   const { drops, topology } = cut;
   const columns: number = topology.rims[0]!.particles.length;
@@ -39,12 +41,30 @@ export function skirtPlanes(
   for (const length of lengths) reach = Math.max(reach, (1 + stretch) * length);
   const floor: number = reach + clearance;
   const points: number[] = [];
+  // Sample the whole hanging span independently of tessellation, as in
+  // Humanoit's skirt guide. Keep every mesh station and use all clipped
+  // skin vertices below to certify extrema between the sampled planes.
+  const guides = contours ? Array.from({ length: 31 }, (_, i) => drops.at(-1)! * (i+1) / 32) : [];
   const sections: IAutoMovieVector2[][] | null =
-    skirtSections(wearer, waist, [...drops, floor, -clearance], points);
+    skirtSections(wearer, waist, [...drops, ...guides, floor, -clearance], points);
   if (!sections) return null;
   const top: IAutoMovieVector2[] = sections.pop()!;
   const bottom: IAutoMovieVector2[] = sections.pop()!;
   if (!placeSkirtRings(cut, sections[0]!, left, p)) return null;
+  if (contours) {
+    const hull = AutoMovieCorePlanarHull.prepareVertices("y", "x");
+    let previous: IAutoMovieVector2[] = [];
+    let j: number = 0;
+    for (const [row, drop] of drops.entries()) {
+      const bank = previous.concat(sections[row]!);
+      while (j < guides.length && guides[j]! <= drop) {
+        for (const point of sections[drops.length + j]!) bank.push(point);
+        ++j;
+      }
+      previous = hull(bank);
+      contours.push(previous);
+    }
+  }
   for (const point of top) points.push(point.x, clearance, point.y);
   for (const point of bottom) points.push(point.x, -floor, point.y);
   const planes: ISkirtPlane[] = [];

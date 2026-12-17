@@ -2,11 +2,11 @@ import type {
   AutoMovieVector3Tuple,
   IAutoMovieHumanConicLoft,
   IAutoMovieHumanConicPose,
-  IAutoMovieHumanF1,
-  IAutoMovieHumanF1Placement,
   IAutoMovieHumanSegmentJoint,
 } from "@automovie/interface";
 
+import type { IAutoMovieHumanF1 } from "../f1-contracts/IAutoMovieHumanF1";
+import type { IAutoMovieHumanF1Placement } from "../f1-contracts/IAutoMovieHumanF1Placement";
 import { admitHumanChainTopology } from "../../kinematics/chain-topology/admitHumanChainTopology";
 import type { IHumanNeutralAssembly } from "./IHumanNeutralAssembly";
 import { reposeHumanPlacementFamily } from "./reposeHumanPlacementFamily";

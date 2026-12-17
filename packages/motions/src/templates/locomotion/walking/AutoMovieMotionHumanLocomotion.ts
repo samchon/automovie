@@ -87,14 +87,16 @@ export namespace AutoMovieMotionHumanLocomotion {
    * @param start The aid's world frame at entry.
    * @param params The corresponding walk's aid and stations.
    * @param offset Film second of action time zero, zero when omitted.
+   * @param entry Standing performer and model for timing a forearm cuff insertion.
    * @returns The aid's frame at a film second.
    */
   export function prepareAidTrack(
     start: IAutoMovieRigidTransform,
     params: IAutoMovieMotionHumanAidWalk,
     offset: number = 0,
+    entry?: IAutoMovieMotionHumanAidWalk.IEntry,
   ): IAutoMovieResult<IAutoMovieMotionHumanAidWalk.Track, IAutoMovieMotionError, IAutoMovieMotionHumanAidWalk.Track | null> {
-    return HumanAidWalk.track(start, params, offset);
+    return HumanAidWalk.track(start, params, offset, entry);
   }
 
   /** A fixed travel window on the action clock. */

@@ -5,7 +5,14 @@ import type { prepareHumanUnderwearMount } from "./prepareHumanUnderwearMount";
 
 /** The layers a dressed inspection mounts on its private template, in mounting order. */
 export interface IHumanDressedMounts {
-  /** Skin pigment and iris paint. */
+  /** A model whose skin and irises were painted before UV seams were split. */
+  readonly textured?: {
+    /** Each split body vertex's index in the prepared skin. */
+    readonly sources: Int32Array;
+    readonly clipped?: number;
+  };
+
+  /** Apply pigment and iris paint only on the untextured model. */
   readonly paint: typeof prepareHumanSkinPaint;
 
   /** Scalp hair and brow paint, which reads the painted skin as its original. */

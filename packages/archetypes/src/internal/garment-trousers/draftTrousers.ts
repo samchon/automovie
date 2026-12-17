@@ -85,7 +85,9 @@ export function draftTrousers(p: Trousers.IParams): IAutoMovieResult<ITrouserDra
       if (!(level.arcs[q] + level.ease[q] > 0))
         errors.push(trouserError(`levels[${i}].ease.${q}`, level.ease[q], "Leave a positive finished arc."));
   }
-  // A curve point at parameter t is (tip t², h (1 - t)²). Each chord's
+  // A curve point at parameter t is (tip t², h (1 - t)²). The rows through
+  // it are equally spaced in height, at 1 - t = √(1 - k/n), so no strip
+  // under the fork is much thinner than its columns are wide. Each chord's
   // length is convex and increasing in the tip, so Newton's method from
   // a point at or above the root decreases monotonically onto it.
   const h: number = p.rise - p.depth;
@@ -99,9 +101,9 @@ export function draftTrousers(p: Trousers.IParams): IAutoMovieResult<ITrouserDra
     }
     const chords: [number, number][] = [];
     for (let k: number = 0; k < p.segments; ++k) {
-      const s: number = k / p.segments;
-      const t: number = (k + 1) / p.segments;
-      chords.push([t * t - s * s, h * ((1 - s) ** 2 - (1 - t) ** 2)]);
+      const s: number = 1 - Math.sqrt(1 - k / p.segments);
+      const t: number = 1 - Math.sqrt(1 - (k + 1) / p.segments);
+      chords.push([t * t - s * s, h / p.segments]);
     }
     let tip: number = target;
     for (let i: number = 0; i < 64; ++i) {

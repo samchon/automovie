@@ -1,9 +1,7 @@
-import type {
-  AutoMovieVector3Tuple,
-  IAutoMovieHumanF1Placement,
-  IAutoMovieHumanF1Placing,
-} from "@automovie/interface";
+import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
+import type { IAutoMovieHumanF1Placement } from "../f1-contracts/IAutoMovieHumanF1Placement";
+import type { IAutoMovieHumanF1Placing } from "../f1-contracts/IAutoMovieHumanF1Placing";
 import { humanSegmentFrameToWorld } from "../../kinematics/segment-frame/humanSegmentFrameToWorld";
 import type { IHumanPlacingTable } from "./IHumanPlacingTable";
 import { resolveHumanPlacementFrame } from "./resolveHumanPlacementFrame";

@@ -6,9 +6,9 @@ import type {
   IAutoMovieSolidSurface,
 } from "@automovie/interface";
 
-import { PROBES as LOFT_STATION_PROBES } from "../loft/engineLoftStations/PROBES";
 import { solidSurfacePoint } from "../solid-trace/solidSurfacePoint";
 import { CONSTRUCTION_VIEWS_SCALE } from "./CONSTRUCTION_VIEWS_SCALE";
+import { constructionProbeIndex } from "./constructionProbeIndex";
 
 /** Active millimetre thinning bounds over one candidate station span. */
 interface IActiveSpanLimits {
@@ -36,6 +36,7 @@ export function thinConstructionFaceStations(
   phases: readonly number[],
   spec: IAutoMovieConstructionRealization.IFaceGrid,
   cachedRings?: ReadonlyMap<number, readonly AutoMovieVector3Tuple[]>,
+  columns?: ReadonlyMap<number, Float64Array>,
 ): IAutoMovieResult<number[], IAutoMovieGeometryError, null> {
   const n: number = stations.length;
   if (n < 2) return { success: true, value: [...stations] };
@@ -132,17 +133,7 @@ export function thinConstructionFaceStations(
       cachedRings !== undefined &&
       cachedRings.size > 0
     ) {
-      cachedIndices = new Int32Array(phaseCount);
-      for (let p: number = 0; p < phaseCount; ++p) {
-        const v: number = phases[p]!;
-        const k: number = Math.round((v * LOFT_STATION_PROBES) / (2 * Math.PI));
-        cachedIndices[p] =
-          k >= 0 &&
-          k < LOFT_STATION_PROBES &&
-          Object.is(v, (2 * Math.PI * k) / LOFT_STATION_PROBES)
-            ? k
-            : -1;
-      }
+      cachedIndices = Int32Array.from(phases, constructionProbeIndex);
     }
     for (nextRow = Math.max(nextRow, anchor); nextRow <= candidate; ++nextRow) {
       const u: number = stations[nextRow]!;
@@ -151,6 +142,14 @@ export function thinConstructionFaceStations(
       const cachedRing: readonly AutoMovieVector3Tuple[] | undefined =
         cachedIndices === undefined ? undefined : cachedRings?.get(u);
       for (let p: number = 0; p < phaseCount; ++p) {
+        const column = columns?.get(phases[p]!);
+        if (column !== undefined) {
+          const from = nextRow * 3;
+          row[p * 3] = column[from]!;
+          row[p * 3 + 1] = column[from + 1]!;
+          row[p * 3 + 2] = column[from + 2]!;
+          continue;
+        }
         const cachedIndex: number =
           cachedRing !== undefined && cachedIndices !== undefined
             ? cachedIndices[p]!

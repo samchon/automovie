@@ -26,6 +26,7 @@ import { prepareHumanLimbTrackResult } from "../prepared-tracks/prepareHumanLimb
 import { HUMAN_MEETING_LINK_COMMAND } from "./HUMAN_MEETING_LINK_COMMAND";
 import type { IHumanMeetingLinkHand } from "./IHumanMeetingLinkHand";
 import type { IHumanMeetingLinkKey } from "./IHumanMeetingLinkKey";
+import { refineMeetingLinkHand } from "./refineMeetingLinkHand";
 
 /** Fit and verify the wrist at the boundaries and authored interior keys. */
 export function fitHumanMeetingLinkHand(
@@ -37,6 +38,7 @@ export function fitHumanMeetingLinkHand(
   reach: number,
   touch: number,
   end: number,
+  sample?: (time: number) => Pick<IHumanMeetingLinkKey, "time" | "posture" | "frames"> | undefined,
 ): IAutoMovieResult<IAutoMovieMotionHumanPreparedLimb, IAutoMovieMotionError, null> {
   const { side }: IHumanMeetingLinkHand["effector"] = hand.effector;
   const upper: number = AutoMovieCoreBoneIndex[`${side}UpperArm`];
@@ -105,6 +107,7 @@ export function fitHumanMeetingLinkHand(
         limb: `${side}Arm`,
         input: hand.input,
         keys: fitted,
+        ...(sample === undefined ? {} : { pivot: hand.local }),
         command: HUMAN_MEETING_LINK_COMMAND,
         ...(context.work === undefined ? {} : { work: context.work }),
       });
@@ -171,7 +174,12 @@ export function fitHumanMeetingLinkHand(
         }
       }
     }
-    if (worst === undefined) return prepared;
+    if (worst === undefined) {
+      if (sample === undefined) return prepared;
+      return withContactWarnings(refineMeetingLinkHand(
+        context, hand, site, assemble, track, keys, sample, reach, touch, maxRecenter,
+      ), prepared);
+    }
     if (!recentered)
       return withContactWarnings(refuseHumanMotion({
         kind: "reach",

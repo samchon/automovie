@@ -1,7 +1,6 @@
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieCubicBezierCurve64,
-  IAutoMovieHumanArmF1Lines,
   IAutoMovieHumanHandForm,
   IAutoMovieHumanHandPalm,
   IAutoMovieLoftChain,
@@ -60,7 +59,7 @@ export namespace AutoMovieHumanHandPalm {
    * original Bézier curves and only a measured terminal closes it.
    */
   export function attachFixed(
-    clay: IAutoMovieHumanArmF1Lines.IFixedMesh,
+    clay: IAutoMovieHumanHandPalm.IFixedMesh,
     sections: readonly IAutoMovieHumanHandPalm.IFixedSection[],
     observedRoot: readonly AutoMovieVector3Tuple[],
     frame: IAutoMovieLoftSectionFrame,
@@ -79,7 +78,7 @@ export namespace AutoMovieHumanHandPalm {
 
   /** Read the actual open capture edge and verify every directed mesh edge. */
   export function openTerminal(
-    clay: IAutoMovieHumanArmF1Lines.IFixedMesh,
+    clay: IAutoMovieHumanHandPalm.IFixedMesh,
     frame: IAutoMovieLoftSectionFrame,
   ): IAutoMovieHumanHandPalm.IOpenTerminalResult {
     return humanHandPalmOpenTerminal(clay, frame);

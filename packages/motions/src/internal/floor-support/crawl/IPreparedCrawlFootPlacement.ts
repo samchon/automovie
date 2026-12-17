@@ -1,6 +1,6 @@
 import type { IAutoMovieMotionHumanBody } from "@automovie/interface";
 
-import { resolvePlantedCrawlFoot } from "./resolvePlantedCrawlFoot";
+import type { IPlantedResult } from "./resolve-planted-crawl-foot/IPlantedResult";
 
 /*
  * The `placing` of `crawl.plan`, built from what that plan prepared.
@@ -17,5 +17,5 @@ export interface IPreparedCrawlFootPlacement {
   /**
    * The `tucks` `crawl.plan` prepared.
    */
-  tucks: ReturnType<typeof resolvePlantedCrawlFoot>["tucks"];
+  tucks: IPlantedResult["tucks"];
 }

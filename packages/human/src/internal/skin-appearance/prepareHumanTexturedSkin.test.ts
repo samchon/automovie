@@ -1,0 +1,319 @@
+import { nclose } from "@automovie/config";
+import type {
+  IAutoMovieHumanParameters,
+  IAutoMovieHumanPreparedSkin,
+  IAutoMovieImage,
+  IAutoMovieMaterial,
+  IAutoMovieMesh,
+  IAutoMovieModel,
+  IAutoMovieResolvedBone,
+} from "@automovie/interface";
+import { Buffer } from "node:buffer";
+import assert from "node:assert/strict";
+import { inflateSync } from "node:zlib";
+import { test } from "vitest";
+
+import type { IHumanSkinPaint } from "./IHumanSkinPaint";
+import type { IHumanTexturedSkin } from "./IHumanTexturedSkin";
+import { attachPreparedMeshBuffers } from "../skin-rig/archive/attachPreparedMeshBuffers";
+import { readPreparedMeshBuffers } from "../skin-rig/archive/readPreparedMeshBuffers";
+import { prepareHumanSkinAppearance } from "./prepareHumanSkinAppearance";
+import { prepareHumanTexturedSkin } from "./prepareHumanTexturedSkin";
+
+type ISkin = Parameters<typeof prepareHumanTexturedSkin>[0];
+type IAuthor = Pick<IAutoMovieHumanParameters, "appearance" | "pigmentation">;
+
+const SIZE: number = 512;
+const PIGMENT: NonNullable<IAuthor["pigmentation"]> = {
+  melanin: 0.1, eumelaninShare: 0.7, haemoglobin: 0.02, iris: "blue",
+};
+
+/** A closed ellipsoid shell with outward normals. */
+function shell(
+  centre: readonly number[], radii: readonly number[], columns: number, rows: number,
+): { positions: number[]; normals: number[]; indices: number[] } {
+  const positions: number[] = [];
+  const normals: number[] = [];
+  const indices: number[] = [];
+  function add(x: number, y: number, z: number): void {
+    positions.push(centre[0]! + radii[0]! * x, centre[1]! + radii[1]! * y, centre[2]! + radii[2]! * z);
+    const n: number[] = [x / radii[0]!, y / radii[1]!, z / radii[2]!];
+    const length: number = Math.hypot(...n);
+    normals.push(...n.map((value: number): number => value / length));
+  }
+  add(0, -1, 0);
+  for (let j: number = 1; j < rows; ++j)
+    for (let i: number = 0; i < columns; ++i) {
+      const polar: number = Math.PI * (j / rows - 0.5);
+      const turn: number = (2 * Math.PI * i) / columns;
+      add(Math.cos(polar) * Math.cos(turn), Math.sin(polar), Math.cos(polar) * Math.sin(turn));
+    }
+  add(0, 1, 0);
+  const top: number = positions.length / 3 - 1;
+  for (let i: number = 0; i < columns; ++i) {
+    const next: number = (i + 1) % columns;
+    indices.push(0, 1 + i, 1 + next);
+    for (let j: number = 0; j < rows - 2; ++j) {
+      const a: number = 1 + j * columns + i;
+      const b: number = 1 + j * columns + next;
+      indices.push(a, a + columns, b + columns, a, b + columns, b);
+    }
+    indices.push(top, top - columns + next, top - columns + i);
+  }
+  return { positions, normals, indices };
+}
+
+/** A head over a chest, with two globes looking forward, in metres. */
+function fixture(typed: boolean): ISkin {
+  const head: ReturnType<typeof shell> = shell([0, 1.62, 0], [0.1, 0.13, 0.08], 32, 24);
+  const chest: ReturnType<typeof shell> = shell([0, 1.2, 0], [0.12, 0.25, 0.2], 24, 16);
+  const first: number = head.positions.length / 3;
+  const count: number = first + chest.positions.length / 3;
+  const positions: number[] = [...head.positions, ...chest.positions];
+  const normals: number[] = [...head.normals, ...chest.normals];
+  const indices: number[] = [...head.indices, ...chest.indices.map((v: number): number => v + first)];
+  const boneIndices: number[] = [];
+  const weights: number[] = [];
+  const coordinates: Float64Array = new Float64Array(3 * count);
+  for (let v: number = 0; v < count; ++v) {
+    boneIndices.push(v < first ? 0 : 1, 0, 0, 0);
+    weights.push(1, 0, 0, 0);
+    coordinates[3 * v] = v < first ? 0 : 1;
+    coordinates[3 * v + 1] = positions[3 * v + 1]!;
+    coordinates[3 * v + 2] = Math.atan2(positions[3 * v + 2]!, positions[3 * v]!);
+  }
+  const moved: number[] = Array.from({ length: 200 }, (_: unknown, i: number): number => 2 * i);
+  const bodyMesh: IAutoMovieMesh = {
+    positions, normals, uvs: null, indices,
+    skin: {
+      joints: ["head", "upperChest"],
+      boneIndices: typed ? Uint16Array.from(boneIndices) : boneIndices,
+      weights: typed ? Float32Array.from(weights) : weights,
+    },
+    targets: [
+      {
+        name: "sparse", indices: typed ? Uint32Array.from(moved) : moved,
+        positions: moved.flatMap((v: number): number[] => [v, 1, 2]), normals: null,
+      },
+      { name: "dense", positions: positions.map((value: number): number => 2 * value), normals: null },
+    ],
+    contact: {
+      regions: [], carriers: [], pairs: [], clearance: 0,
+      vertexRegions: Array.from({ length: count }, (_: unknown, v: number): number => (v % 3) - 1),
+    },
+  };
+  if (typed)
+    attachPreparedMeshBuffers(bodyMesh, {
+      positions: Float32Array.from(positions), normals: Float32Array.from(normals),
+      indices: Uint32Array.from(indices),
+    });
+  const globe: ReturnType<typeof shell> = shell([0, 0, 0], [0.012, 0.012, 0.012], 16, 12);
+  function eye(side: "left" | "right"): ISkin["eyeMeshes"][number] {
+    return {
+      bone: `${side}Eye`, name: side === "right" ? "eye.globe" : "eye.globe.mirror",
+      mesh: {
+        ...globe, uvs: null, skin: null, colors: new Array<number>(globe.positions.length).fill(0.5),
+      },
+    };
+  }
+  const eyeMeshes: ISkin["eyeMeshes"] = [eye("right"), eye("left")];
+  function bone(name: "leftEye" | "rightEye", z: number): IAutoMovieResolvedBone {
+    return {
+      bone: name, worldPosition: { x: 0.08, y: 1.64, z },
+      localRotation: { x: 0, y: 0, z: 0, w: 1 }, worldRotation: { x: 0, y: 0, z: 0, w: 1 },
+    };
+  }
+  function material(id: string, r: number, g: number, b: number): IAutoMovieMaterial {
+    return {
+      id, name: id, baseColor: { r, g, b, a: 1, hex: null }, metallic: 0, roughness: 0.75,
+      emissive: null, opacity: 1, baseColorTexture: null,
+    };
+  }
+  const model: IAutoMovieModel = {
+    id: "human.skin.fixture", name: null, origin: "generated", asset: null, body: null, skeleton: null,
+    materials: [material("human.skin", 0.85, 0.72, 0.64), material("human.eye", 0.94, 0.94, 0.95)],
+    parts: [
+      {
+        id: "body", name: "body", material: "human.skin", attachedBone: null, transform: null,
+        geometry: { type: "mesh", mesh: bodyMesh },
+      },
+      ...eyeMeshes.map((entry: ISkin["eyeMeshes"][number]): IAutoMovieModel["parts"][number] => ({
+        id: entry.name, name: entry.name, material: "human.eye", attachedBone: entry.bone,
+        transform: null, geometry: { type: "mesh", mesh: entry.mesh },
+      })),
+    ],
+  };
+  return {
+    revision: "fixture", bodyMesh, eyeMeshes, model, coordinates,
+    owners: ["head", "trunk"],
+    restBones: [bone("leftEye", -0.031), bone("rightEye", 0.031)],
+    mouth: {
+      stomion: 1565, width: 24, upper: 8, lower: 9, subnasale: 1585, menton: [60, 1520],
+    } as IAutoMovieHumanPreparedSkin["mouth"],
+  };
+}
+
+function mesh(skin: IHumanTexturedSkin, id: string = "body"): IAutoMovieMesh {
+  const geometry = skin.model.parts.find((part): boolean => part.id === id)!.geometry;
+  assert.ok(geometry.type === "mesh");
+  return geometry.mesh;
+}
+
+function material(skin: IHumanTexturedSkin, id: string = "human.skin"): IAutoMovieMaterial {
+  return skin.model.materials.find((entry: IAutoMovieMaterial): boolean => entry.id === id)!;
+}
+
+/** Pixels of the image one binding names. */
+function read(skin: IHumanTexturedSkin, binding: IAutoMovieMaterial["normalTexture"]): Uint8Array {
+  assert.ok(binding !== null && typeof binding === "object");
+  const image: IAutoMovieImage = skin.model.images!.find(
+    (entry: IAutoMovieImage): boolean => entry.id === binding.asset,
+  )!;
+  const bytes: Buffer = Buffer.from(image.data, "base64");
+  const width: number = bytes.readUInt32BE(16);
+  const height: number = bytes.readUInt32BE(20);
+  const parts: Buffer[] = [];
+  for (let at: number = 8; at < bytes.length; at += 12 + bytes.readUInt32BE(at))
+    if (bytes.toString("latin1", at + 4, at + 8) === "IDAT")
+      parts.push(bytes.subarray(at + 8, at + 8 + bytes.readUInt32BE(at)));
+  const raw: Buffer = inflateSync(Buffer.concat(parts));
+  const pixels: Uint8Array = new Uint8Array(3 * width * height);
+  for (let y: number = 0; y < height; ++y)
+    pixels.set(raw.subarray(y * (3 * width + 1) + 1, (y + 1) * (3 * width + 1)), 3 * width * y);
+  return pixels;
+}
+
+function finish(
+  edit: Partial<NonNullable<NonNullable<IAuthor["appearance"]>["skin"]>> = {},
+): IAuthor {
+  return { pigmentation: PIGMENT, appearance: { skin: { oiliness: 0.4, wrinkles: 0.5, ...edit } } as IAuthor["appearance"] };
+}
+
+test("pigment alone recolours skin and irises without splitting the body", (): void => {
+  for (const typed of [false, true]) {
+    const skin: ISkin = fixture(typed);
+    const drawn: IHumanTexturedSkin = prepareHumanTexturedSkin(skin, { pigmentation: PIGMENT }, SIZE);
+    assert.equal(drawn.sources.length, skin.coordinates.length / 3);
+    assert.ok(drawn.sources.every((from: number, v: number): boolean => from === v));
+    assert.equal(material(drawn).normalTexture, undefined);
+    assert.equal(material(drawn).baseColorTexture, null);
+    assert.equal(material(drawn).roughness, 0.75);
+    const paint: IHumanSkinPaint = prepareHumanSkinAppearance(skin)(PIGMENT)!;
+    const base: IAutoMovieMaterial["baseColor"] = material(drawn).baseColor;
+    const colors: ArrayLike<number> = readPreparedMeshBuffers(mesh(drawn))?.colors ?? mesh(drawn).colors!;
+    assert.equal(colors.length, skin.coordinates.length);
+    [base.r, base.g, base.b].forEach((value: number, c: number): void =>
+      assert.ok(nclose(value * colors[c]!, paint.base![c]!, 1e-6)));
+    // Only the irises bind an image, and it replaces the globes' own colours.
+    assert.equal(drawn.model.images!.length, 1);
+    const pixels: Uint8Array = read(drawn, material(drawn, "human.eye").baseColorTexture);
+    const centre: number = 3 * (256 * 512 + 256);
+    assert.ok(pixels[centre]! < 10 && pixels[centre + 2]! < 10);
+    const stroma: number = centre + 3 * 75;
+    assert.ok(pixels[stroma + 2]! > 1.3 * pixels[stroma]!, "a blue iris");
+    assert.deepEqual([...pixels.subarray(0, 3)], [248, 248, 249]);
+    for (const name of ["eye.globe", "eye.globe.mirror"]) {
+      assert.equal(mesh(drawn, name).colors, undefined);
+      assert.equal(mesh(drawn, name).uvs!.length, (2 * mesh(drawn, name).positions.length) / 3);
+    }
+  }
+});
+
+test("a split skin keeps every prepared attribute and the surface itself", (): void => {
+  for (const typed of [false, true]) {
+    const skin: ISkin = fixture(typed);
+    const before: string = JSON.stringify(fixture(typed).bodyMesh);
+    const drawn: IHumanTexturedSkin = prepareHumanTexturedSkin(skin, finish(), SIZE);
+    const split: IAutoMovieMesh = mesh(drawn);
+    const count: number = skin.coordinates.length / 3;
+    assert.ok(drawn.sources.length > count);
+    const held: ReturnType<typeof readPreparedMeshBuffers> = readPreparedMeshBuffers(split);
+    assert.equal(held?.positions instanceof Float32Array, typed);
+    const source: ArrayLike<number> = readPreparedMeshBuffers(skin.bodyMesh)?.positions ?? skin.bodyMesh.positions;
+    const corners: ArrayLike<number> = readPreparedMeshBuffers(skin.bodyMesh)?.indices ?? skin.bodyMesh.indices!;
+    assert.equal(split.indices!.length, corners.length);
+    split.indices!.forEach((v: number, i: number): void => assert.equal(drawn.sources[v], corners[i]));
+    const sparse: NonNullable<IAutoMovieMesh["targets"]>[number] = split.targets![0]!;
+    const rows: Map<number, number> = new Map();
+    sparse.indices!.forEach((v: number, i: number): void => {
+      assert.ok(i === 0 || v > sparse.indices![i - 1]!);
+      rows.set(v, i);
+    });
+    drawn.sources.forEach((from: number, v: number): void => {
+      if (v < count) assert.equal(from, v);
+      for (let c: number = 0; c < 3; ++c) {
+        assert.equal(split.positions[3 * v + c], source[3 * from + c]);
+        assert.equal(split.targets![1]!.positions[3 * v + c], skin.bodyMesh.targets![1]!.positions[3 * from + c]);
+      }
+      assert.equal(split.skin!.boneIndices[4 * v], skin.bodyMesh.skin!.boneIndices[4 * from]);
+      assert.equal(split.contact!.vertexRegions[v], (from % 3) - 1);
+      const row: number | undefined = rows.get(v);
+      assert.equal(row !== undefined, from < 400 && from % 2 === 0);
+      if (row !== undefined) assert.equal(sparse.positions[3 * row], from);
+    });
+    assert.ok(Array.from(split.uvs!).every((value: number): boolean => value >= 0 && value <= 1));
+    assert.ok(Array.from(split.colors!).every((value: number): boolean => value >= 0 && value <= 1));
+    assert.equal(JSON.stringify(skin.bodyMesh), before);
+  }
+});
+
+test("each finish control changes only its own output", (): void => {
+  const skin: ISkin = fixture(true);
+  const plain: IHumanTexturedSkin = prepareHumanTexturedSkin(skin, finish(), SIZE);
+  assert.equal(material(plain).baseColorTexture, null);
+  assert.ok(nclose(material(plain).roughness ** 2, 0.35, 1e-12));
+  assert.equal(material(plain).ior, 1.4);
+  assert.equal(material(plain).specularIntensity, 0.4);
+  const oily: IHumanTexturedSkin = prepareHumanTexturedSkin(skin, finish({ oiliness: 1 }), SIZE);
+  assert.equal(material(oily).specularIntensity, 1);
+  assert.deepEqual(oily.model.images, plain.model.images);
+  assert.deepEqual(material(oily).baseColor, material(plain).baseColor);
+
+  // Wrinkles deepen the relief and leave the layout alone.
+  const old: IHumanTexturedSkin = prepareHumanTexturedSkin(skin, finish({ wrinkles: 1 }), SIZE);
+  assert.deepEqual(mesh(old).uvs, mesh(plain).uvs);
+  function tilt(drawn: IHumanTexturedSkin): number {
+    const pixels: Uint8Array = read(drawn, material(drawn).normalTexture);
+    let sum: number = 0;
+    for (let i: number = 0; i < pixels.length; i += 3)
+      sum += Math.hypot(pixels[i]! - 128, pixels[i + 1]! - 128);
+    return sum;
+  }
+  const young: IHumanTexturedSkin = prepareHumanTexturedSkin(skin, finish({ wrinkles: 0 }), SIZE);
+  assert.ok(tilt(young) > 0 && tilt(old) > 1.5 * tilt(plain) && tilt(plain) > 2 * tilt(young));
+
+  // Marks change the multiplier alone, and another seed moves them.
+  const freckles: NonNullable<ReturnType<typeof finish>["appearance"]> = finish({
+    freckles: { density: 2, diameterMm: 6, contrast: 1 },
+  }).appearance!;
+  const marked: IHumanTexturedSkin = prepareHumanTexturedSkin(
+    skin, { pigmentation: PIGMENT, appearance: freckles }, SIZE,
+  );
+  const spots: Uint8Array = read(marked, material(marked).baseColorTexture);
+  assert.ok(spots.some((value: number): boolean => value < 200) && spots.some((value: number): boolean => value === 255));
+  assert.deepEqual(
+    read(marked, material(marked).normalTexture), read(plain, material(plain).normalTexture),
+  );
+  assert.deepEqual(mesh(marked).colors, mesh(plain).colors);
+  const moved: IHumanTexturedSkin = prepareHumanTexturedSkin(
+    skin, { pigmentation: PIGMENT, appearance: { ...freckles, skin: { ...freckles.skin!, seed: 9 } } }, SIZE,
+  );
+  assert.notDeepEqual(read(moved, material(moved).baseColorTexture), spots);
+  assert.equal(
+    new Set([...marked.model.images!, ...moved.model.images!].map((image: IAutoMovieImage): string => image.id)).size,
+    5, "both share the iris alone",
+  );
+  // An id is a kind and a digest, so a published file shows no authored value.
+  for (const image of moved.model.images!)
+    assert.match(image.id, /^human\.(iris|relief|marks)\.[0-9a-f]{16}$/u);
+});
+
+test("omitted groups keep the prepared look and impossible layouts are refused", (): void => {
+  const skin: ISkin = fixture(false);
+  const bare: IHumanTexturedSkin = prepareHumanTexturedSkin(skin, {}, SIZE);
+  assert.deepEqual(material(bare), skin.model.materials[0]);
+  assert.equal(mesh(bare, "eye.globe"), skin.eyeMeshes[0]!.mesh);
+  assert.deepEqual(bare.model.images, []);
+  assert.throws((): unknown => prepareHumanTexturedSkin(skin, finish(), 16), RangeError);
+  assert.throws((): unknown => prepareHumanTexturedSkin(skin, finish({ wrinkles: -1 }), SIZE), RangeError);
+});

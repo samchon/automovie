@@ -27,7 +27,10 @@ export function prepareCrabWalkClock(
     at: (cycle: number): number => {
       if (cycle === 0) return timing.settled;
       if (cycle === cycles) return timing.arrived;
-      // Invert the advancing phase only when placing the contact windows.
+      if (timing.inverse !== undefined)
+        return timing.settled +
+          (timing.arrived - timing.settled) * timing.inverse(cycle / cycles);
+      // An arbitrary monotone phase can still be inverted by bracketing.
       let start: number = timing.settled;
       let end: number = timing.arrived;
       for (let k: number = 0; k < HALVINGS; ++k) {

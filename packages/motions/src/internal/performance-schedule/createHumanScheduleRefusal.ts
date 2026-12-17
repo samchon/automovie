@@ -11,12 +11,14 @@ import { toHumanMotionError } from "../human-refusal-diagnostics/toHumanMotionEr
 import {
   UNPLAYED_HUMAN_ACTION_EVENT_FIX,
 } from "../performance-cues/UNPLAYED_HUMAN_ACTION_EVENT_FIX";
+import { droppedHumanAnchor } from "./droppedHumanAnchor";
 
 /** Translate authored placement findings with their occurrence context. */
 export function createHumanScheduleRefusal(
   error: IAutoMovieScheduleError,
   instance: (subject: string, capability: string) => number,
   abandoned?: (of: string, event: string) => string | undefined,
+  missing?: ReadonlyMap<string, IAutoMovieMotionError.IDroppedAction>,
 ): IAutoMovieMotionError | undefined {
   const where: Partial<IHumanMotionAbortPlace> =
     error.subject === undefined || error.capability === undefined
@@ -31,7 +33,9 @@ export function createHumanScheduleRefusal(
     values: error.alternatives,
   };
   switch (error.kind) {
-    case "anchor":
+    case "anchor": {
+      const cause = missing?.get(String(error.value));
+      if (cause !== undefined) return droppedHumanAnchor(String(error.value), cause, where);
       return toHumanMotionError({
         ...where,
         kind: "participant",
@@ -41,6 +45,7 @@ export function createHumanScheduleRefusal(
         reason: `nothing is anchored ${error.value} earlier in the composition, and no cue track has that name`,
         fix: `give the action this one waits for the anchor ${error.value} and compose it earlier, or name one of the anchors and cue tracks listed`,
       });
+    }
     case "event":
       // An empty hit track names no instant at all: no strike placed
       // before this action reaches the struck body.

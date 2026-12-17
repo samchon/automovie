@@ -13,12 +13,24 @@ export interface IHumanAppearanceMount {
    * needs the skin's linear RGB vertex factors; a surface without them
    * refuses visible brows.
    *
+   * Curl classes V to VIII and the rectangular and triangular hairlines have no
+   * sourced shape and are refused. So is a cut that does not fit this head, such
+   * as one that reaches the shoulders.
+   *
    * @param representation `direct` stroke triangles or masked `cards`.
+   * @param distance Camera distance in metres that thins and widens the hair, or
+   *   null to draw all of it, the default.
    * @throws {AggregateError} Of one RangeError per refused field.
+   * @throws {RangeError} For a cut that does not fit the head or an invalid
+   *   distance.
    * @throws {Error} After disposal, or when the instance, revision or rest
    *   shape no longer matches the mounted skin.
    */
-  apply(choice: IHumanAppearanceChoice | undefined, representation: "direct" | "cards"): void;
+  apply(
+    choice: IHumanAppearanceChoice | undefined,
+    representation: "direct" | "cards",
+    distance?: number | null,
+  ): void;
 
   readonly profile: IHumanAppearanceProfile;
 

@@ -22,6 +22,33 @@ function project(layers: Layers.ILayer[], contacts: Layers.IContact[]): Layers.P
   return result.value;
 }
 
+describe("whole layer paths", () => {
+  const indices = [0, 1, 2, 3, 4, 5];
+  const base = { timeTolerance: 1e-6, budget: 128 };
+  function move(layer: Layers.ILayer, start: number, end: number, x: number = 0) {
+    return { ...layer, motion: { start: sheet(start, x), end: sheet(end, x), indices, deviation: 0 } };
+  }
+
+  it("detects a crossing between nonadjacent sheets even when both endpoints are clear", () => {
+    const fixed = move(shirt, 0, 0);
+    const distant = move(skirt, 0.5, 0.5, 5);
+    for (const z of [-0.01, 0.01])
+      assert.ok(Layers.checkSweep({ ...base, layers: [fixed, distant, move(coat, z, z)] }).success);
+    const cross = Layers.checkSweep({ ...base, layers: [fixed, distant, move(coat, 0.01, -0.01)] });
+    assert.ok(!cross.success);
+    assert.partialDeepStrictEqual(cross.errors[0]!.value, { cloth: "shirt", other: "coat" });
+  });
+
+  it("reserves both half-thicknesses and checks the skin even for one sheet", () => {
+    const fixed = move(shirt, 0, 0);
+    assert.ok(!Layers.checkSweep({ ...base, layers: [fixed, move(skirt, 0.004, 0.004)] }).success);
+    assert.ok(Layers.checkSweep({ ...base, layers: [fixed, move(skirt, 0.006, 0.006)] }).success);
+    const wearer = move(skirt, -0.003, -0.001).motion;
+    assert.ok(!Layers.checkSweep({ ...base, layers: [fixed], wearer }).success);
+    assert.ok(!Layers.checkSweep({ ...base, layers: [fixed, fixed] }).success);
+  });
+});
+
 describe("local layer order", () => {
   it("carries a held material offset in the turning triangle frame", () => {
     const resolve: Layers.Project = project([shirt, skirt], [{ ...overlap, particles: [0], attached: [0] }]);

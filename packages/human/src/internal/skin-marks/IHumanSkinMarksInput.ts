@@ -47,13 +47,20 @@ export interface IHumanSkinMarksInput {
    */
   moleWeights: ArrayLike<number>;
 
+  /**
+   * Inflamed spot density per vertex relative to the authored one, in `[0, 1]`.
+   * Interpolated linearly over each triangle. Read only when acne is requested.
+   */
+  acneWeights: ArrayLike<number>;
+
   /** The authored seed and mark fields. */
-  appearance: Pick<IAutoMovieHumanSkinAppearance, "seed" | "freckles" | "moles">;
+  appearance: Pick<IAutoMovieHumanSkinAppearance, "seed" | "freckles" | "moles" | "acne">;
 
   /**
    * Radius of the disc each coverage sample averages on the rest surface,
    * millimetres: the footprint of one texel of the image the marks are drawn
-   * into. Zero samples single points.
+   * into. Zero samples single points. An array gives one radius per triangle, for
+   * an image whose charts differ in scale.
    */
-  filterRadiusMm: number;
+  filterRadiusMm: number | ArrayLike<number>;
 }

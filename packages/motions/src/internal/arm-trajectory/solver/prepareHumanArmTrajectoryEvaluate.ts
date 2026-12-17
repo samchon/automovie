@@ -70,10 +70,10 @@ import { prepareNameArmTrajectoryPair } from "./prepareNameArmTrajectoryPair";
  * interval to the next read waypoint every collider probe's trajectory through every
  * frame between, each frame step its own sweep (`HumanArmTrajectorySweep.links`:
  * the collider probes under their parts' cast hulls, TrajOpt's hulls of
- * consecutive poses): a reading that admits the trajectory there admits it at
- * every instant between, so no finer reading follows (trajopt reads its
- * timesteps and the casts between them, each subdivided cast its own contact,
- * and nothing finer). The trajectory between waypoints is read with the waypoints'
+ * consecutive poses). Each cast covers straight chords of material points.
+ * An interpolated joint can bow outside that hull, even if the two ends
+ * coincide. The chord merit alone cannot certify the played quintic.
+ * The trajectory between waypoints is read with the waypoints'
  * own collision model, the arm's colliders, as TrajOpt's continuous term casts
  * the same active links' geometry its discrete term reads
  * (`CastCollisionEvaluator`, tesseract-robotics/trajopt

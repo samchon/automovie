@@ -1,32 +1,30 @@
 import type { IAutoMovieHumanScalpHair } from "@automovie/interface";
 
+import { HUMAN_HAIR_HELICES } from "./HUMAN_HAIR_HELICES";
+import { isHumanHairlineShaped } from "./isHumanHairlineShaped";
+
 /**
- * List the authored scalp fields that straight cards cannot produce, in the
- * contract's field order: style, length, curl, hairline.
+ * List the authored scalp fields that no source gives a shape, in the
+ * contract's field order: length, curl, hairline.
  *
- * Straight cards emerge along the local tangent plane and stay planar. They
- * reproduce the even crop and the tapered short cut up to 18 mm, the pilot's
- * measured coverage. A longer fibre leaves the curved scalp, so a bob or any
- * cut beyond 18 mm needs guides that bend over the head and hang. A curl
- * class beyond I needs curved guides, and a hairline other than `round` has
- * no authored boundary yet. A shaved scalp emits no hair, so it admits every
- * style, curl and hairline. Colour never affects geometry and is not read.
+ * Curl classes V to VIII need a curve below 1.2 cm, a curl index and a wave
+ * count that no sourced groom has, and the `rectangular` and `triangular`
+ * hairlines are described in words alone. A cut that does not fit its
+ * generated head, such as one reaching the shoulders, is refused while it is
+ * prepared. A shaved scalp emits no hair, so it admits every style, curl and
+ * hairline. Colour never affects geometry and is not read.
  */
 export function listHumanScalpHairRefusals(
-  hair: Pick<IAutoMovieHumanScalpHair, "style" | "length" | "curl" | "hairline">,
+  hair: Pick<IAutoMovieHumanScalpHair, "length" | "curl" | "hairline">,
 ): string[] {
   const length: number = hair.length;
   if (length === 0) return [];
   const findings: string[] = [];
-  if (hair.style === "bob")
-    findings.push("hair.style bob hangs to a level cut and needs draped guides.");
   if (!(length >= 0 && length <= 1500))
     findings.push(`hair.length ${length} mm is outside the 0 to 1500 mm contract.`);
-  else if (length > 18)
-    findings.push(`hair.length ${length} mm exceeds the 18 mm straight-card limit.`);
-  if (hair.curl !== "I")
-    findings.push(`hair.curl ${hair.curl} needs curved guides.`);
-  if (hair.hairline !== "round")
-    findings.push(`hair.hairline ${hair.hairline} has no authored boundary.`);
+  if (HUMAN_HAIR_HELICES[hair.curl] === undefined)
+    findings.push(`hair.curl ${hair.curl} has no sourced curve below 1.2 cm.`);
+  if (!isHumanHairlineShaped(hair.hairline))
+    findings.push(`hair.hairline ${hair.hairline} has no measured boundary.`);
   return findings;
 }

@@ -4,33 +4,47 @@ import type {
 } from "@automovie/interface";
 
 import { HUMAN_HAIR_STROKES } from "../hair-material/HUMAN_HAIR_STROKES";
+import type { IHumanHairCranium } from "../hair-surface/IHumanHairCranium";
 import type { IHumanScalpSurface } from "../hair-surface/IHumanScalpSurface";
 import type { IHumanScalpHair } from "./IHumanScalpHair";
 import type { IHumanScalpLayout } from "./IHumanScalpLayout";
 import { emitHumanScalpHair } from "./emitHumanScalpHair";
+import { isHumanHairDraped } from "./isHumanHairDraped";
 import { listHumanScalpHairRefusals } from "./listHumanScalpHairRefusals";
+import { prepareHumanDrapedHair } from "./prepareHumanDrapedHair";
 import { writeHumanScalpGuide } from "./writeHumanScalpGuide";
 import { writeHumanSweptCut } from "./writeHumanSweptCut";
 
 /**
  * Snapshot one cut once per binding, shape and layout. A shaved scalp needs
- * no chart samples. Straight cards end at the authored 18 mm crop or short
- * cut, with no long-hair collision, curling or drape model beyond it.
+ * no chart samples. A straight crop or short cut to 18 mm, the pilot's
+ * measured coverage, stays planar along the local tangent plane. Every other
+ * cut bends over the head: pass its cranium to drape it.
  * Refuse every unsupported field together, in field order, before any
- * surface query. Only the swept layout styles a short cut.
+ * surface query. Only the swept layout styles a short or draped cut.
+ *
+ * @param surface Skin inside the hairline.
+ * @param hair Authored cut.
+ * @param layout Sampling and styling of the cut.
+ * @param cranium Reader of the head that draped guides stay outside, called
+ *   only for a draped cut.
  */
 export function prepareHumanScalpHair(
   surface: IHumanScalpSurface,
   hair: IAutoMovieHumanScalpHair,
   layout: IHumanScalpLayout,
+  cranium?: () => IHumanHairCranium,
 ): IHumanScalpHair | null {
   const refusals: string[] = listHumanScalpHairRefusals(hair);
   if (refusals.length !== 0) throw new RangeError(refusals.join(" "));
   const length: number = hair.length;
   if (length === 0) return null;
+  const draped: boolean = isHumanHairDraped(hair);
   const style: "crop" | "short" = hair.style === "short" ? "short" : "crop";
   if (style === "short" && layout.sweep === undefined)
     throw new RangeError("A short cut needs a swept layout.");
+  if (draped && (layout.sweep === undefined || cranium === undefined))
+    throw new RangeError("A draped cut needs a swept layout and its head.");
   const { rings, sectors, width, rise }: IHumanScalpLayout = layout;
   if (!Number.isSafeInteger(rings) || rings < 1)
     throw new RangeError("Expected a positive ring count.");
@@ -59,6 +73,10 @@ export function prepareHumanScalpHair(
     if (guides > limit) throw new RangeError("Scalp guide budget exceeded.");
   }
 
+  if (draped)
+    return prepareHumanDrapedHair(surface, cranium!(), hair, {
+      count: guides, sectors, width, boundary: layout.sweep!.boundary,
+    });
   const generation: object = surface.generation;
   const metres: number = length / 1000;
   const bundles: 1 | 3 = layout.sweep?.bundles ?? 1;

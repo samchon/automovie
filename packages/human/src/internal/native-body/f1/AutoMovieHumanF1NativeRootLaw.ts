@@ -1,8 +1,6 @@
-import type {
-  IAutoMovieHumanF1NativeRoot,
-  IAutoMovieViewPart,
-} from "@automovie/interface";
+import type { IAutoMovieViewPart } from "@automovie/interface";
 
+import type { IAutoMovieHumanF1NativeRoot } from "../f1-contracts/IAutoMovieHumanF1NativeRoot";
 import { humanF1NativeRootLawCalibrate } from "../../root-attachment/f1-native-root-law/humanF1NativeRootLawCalibrate";
 import { humanF1NativeRootLawPrepare } from "../../root-attachment/f1-native-root-law/humanF1NativeRootLawPrepare";
 

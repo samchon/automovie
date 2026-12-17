@@ -10,6 +10,7 @@ import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanDefault,
   IAutoMovieMotionHumanPosture,
+  IAutoMovieMotionHumanPreparedCurve,
   IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanPreparedRoot,
   IAutoMovieMotionHumanPreparedTrack,
@@ -61,6 +62,7 @@ import { prepareHumanWalkFootTracks } from "./prepareHumanWalkFootTracks";
  * @param arms The arms' swing and the elbows' spread.
  * @param start The action second when the first foot leaves.
  * @param duration The action's length in seconds.
+ * @param sharedPosition The supported group's agreed course, when present.
  * @returns The native walk tracks, named events and bearing windows.
  */
 export function prepareHumanWalk(
@@ -69,6 +71,7 @@ export function prepareHumanWalk(
   arms: Pick<IAutoMovieMotionHumanStep.IMeasureLocomote, "armSwing" | "elbows">,
   start: number,
   duration: number,
+  sharedPosition?: IAutoMovieMotionHumanPreparedCurve,
 ): IAutoMovieResult<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError, null> {
   const end: number = duration;
   // Each positive push interval uses the same normalized toe roll, on either foot.
@@ -108,7 +111,7 @@ export function prepareHumanWalk(
     end,
   );
   const position: ReturnType<typeof prepareReadPreparedVector> =
-    prepareReadPreparedVector(planned.position);
+    prepareReadPreparedVector(sharedPosition ?? planned.position);
   const rotation: ReturnType<typeof prepareReadPreparedRotation> =
     prepareReadPreparedRotation(planned.rotation);
   function prepareHip(
@@ -162,14 +165,11 @@ export function prepareHumanWalk(
   }
   const leftFoot: IHumanWalkFootTracks = foot("left", leftHip);
   const rightFoot: IHumanWalkFootTracks = foot("right", rightHip);
-  const trunk: IAutoMovieMotionHumanPreparedRoot = reachableRoot(
-    body,
-    plan,
-    planned,
-    position,
-    [leftHip, rightHip],
-    [leftFoot, rightFoot],
-  );
+  // As in ozz-animation's foot_ik, apply the common pelvis correction
+  // before fitting the ankle swivel and checking the arm carriage.
+  const trunk: IAutoMovieMotionHumanPreparedRoot = sharedPosition === undefined
+    ? reachableRoot(body, plan, planned, position, [leftHip, rightHip], [leftFoot, rightFoot])
+    : { ...planned, position: sharedPosition };
   const lowered: ReturnType<typeof prepareReadPreparedVector> =
     prepareReadPreparedVector(trunk.position);
   function sided(

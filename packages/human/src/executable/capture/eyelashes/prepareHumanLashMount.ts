@@ -2,6 +2,8 @@ import type { IAutoMovieHumanAppearance, IAutoMovieMesh } from "@automovie/inter
 import type { IAutoMovieRenderModelInstance } from "@automovie/render";
 import * as THREE from "three";
 
+import { prepareHumanDrawSource } from "../prepareHumanDrawSource";
+
 import type { IHumanLashMesh } from "../../../internal/eyelashes/IHumanLashMesh";
 import type { IHumanLashOutcome } from "../../../internal/eyelashes/IHumanLashOutcome";
 import type { IHumanLashProfile } from "../../../internal/eyelashes/IHumanLashProfile";
@@ -37,6 +39,7 @@ import type { IHumanLashMount } from "./IHumanLashMount";
 export function prepareHumanLashMount(
   skin: IHumanLashSkin,
   instance: IAutoMovieRenderModelInstance,
+  readSource = prepareHumanDrawSource(),
 ): IHumanLashMount {
   if (instance.disposed) throw new Error("The render instance has been disposed.");
   if (instance.shapeRevision !== 0)
@@ -52,7 +55,7 @@ export function prepareHumanLashMount(
   );
   // Each piece's vertex mapping and count, which a contact copy shares.
   const sources: unknown[] = pieces.map(
-    (piece: THREE.SkinnedMesh): unknown => piece.geometry.userData.automovieSourceVertices,
+    (piece: THREE.SkinnedMesh): unknown => readSource(piece.geometry),
   );
   const counts: number[] = pieces.map(
     (piece: THREE.SkinnedMesh): number => piece.geometry.getAttribute("position").count,
@@ -61,7 +64,7 @@ export function prepareHumanLashMount(
   const pieceOf: Int32Array = new Int32Array(count).fill(-1);
   const localOf: Int32Array = new Int32Array(count);
   pieces.forEach((piece: THREE.SkinnedMesh, index: number): void => {
-    const source: unknown = piece.geometry.userData.automovieSourceVertices;
+    const source: unknown = readSource(piece.geometry);
     if (source !== undefined && !(source instanceof Int32Array))
       throw new Error("The drawn body has an invalid vertex mapping.");
     const rows: Int32Array | undefined = source instanceof Int32Array ? source : undefined;
@@ -91,7 +94,7 @@ export function prepareHumanLashMount(
     if (instance.shapeRevision !== 0)
       throw new Error("The instance's rest shape changed after mounting.");
     if (pieces.some((piece: THREE.SkinnedMesh, index: number): boolean =>
-      piece.geometry.userData.automovieSourceVertices !== sources[index] ||
+      readSource(piece.geometry) !== sources[index] ||
       piece.geometry.getAttribute("position").count !== counts[index]))
       throw new Error("The drawn body no longer matches the prepared skin.");
   }
@@ -121,7 +124,7 @@ export function prepareHumanLashMount(
           release(side);
           continue;
         }
-        const material: THREE.MeshPhysicalMaterial = materials.get(set.color, false);
+        const material: THREE.MeshPhysicalMaterial = materials.shaft(set.color);
         const prior: IDrawnSide | undefined = drawn.get(side);
         if (prior !== undefined && prior.set.rows === set.rows && prior.mesh.representation === representation) {
           prior.set = set;

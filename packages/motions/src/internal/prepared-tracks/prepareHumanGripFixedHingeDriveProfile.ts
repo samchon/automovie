@@ -44,7 +44,7 @@ import type { IStation } from "./prepare-human-grip-fixed-hinge-drive-profile/IS
 import type { IWindow } from "./prepare-human-grip-fixed-hinge-drive-profile/IWindow";
 import { hingeTarget } from "./prepare-human-grip-fixed-hinge-drive-profile/hingeTarget";
 import { readProp } from "./prepare-human-grip-fixed-hinge-drive-profile/readProp";
-import { prepareHumanCurve } from "./prepareHumanCurve";
+import { prepareHumanDriveCurve } from "./prepareHumanDriveCurve";
 import { prepareHumanLimbTrackResult } from "./prepareHumanLimbTrackResult";
 
 /**
@@ -170,15 +170,7 @@ export function prepareHumanGripFixedHingeDriveProfile<Instant extends string>(
   ];
   if (held < profile.start) keys.unshift({ type: "stop", time: held, value: base });
   if (profile.end < end) keys.push({ type: "stop", time: end, value: finish });
-  const [firstStop, secondStop, ...laterStops] = keys;
-  const travel: IAutoMovieMotionHumanPreparedCurve = {
-    ...prepareHumanCurve({ type: "scalar", keys }),
-    stops: [
-      firstStop.value,
-      secondStop.value,
-      ...laterStops.map(({ value }) => value),
-    ],
-  };
+  const travel: IAutoMovieMotionHumanPreparedCurve = prepareHumanDriveCurve(keys);
   const read: (time: number) => number = prepareReadPreparedScalar(travel);
   const root: IAutoMovieRigidTransform = reader.frame(context.offset + held);
   const place: ReturnType<typeof AutoMovieCoreRigidTransform.prepareCompose> =

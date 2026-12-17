@@ -2,6 +2,8 @@ import { AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieHumanLimbGoal,
+  IAutoMovieMotionError,
+  IAutoMovieResult,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanFoot,
   IAutoMovieMotionHumanFrame,
@@ -10,6 +12,7 @@ import type {
 } from "@automovie/interface";
 
 import { prepareHumanFootPoint } from "../../dance-choreography/prepareHumanFootPoint";
+import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
 import { humanFrameTurn } from "../../reference-frames/humanFrameTurn";
 import {
   prepareHumanFramePoint,
@@ -42,7 +45,7 @@ export function resolvePlantedCrawlFoot(
   measured: IAutoMovieMotionHumanFrame,
   knees: Record<AutoMovieHumanSide, IAutoMovieVector3>,
   ahead: number,
-): IPlantedResult {
+): IAutoMovieResult<IPlantedResult, IAutoMovieMotionError, null> {
   const forward: IAutoMovieVector3 = humanFrameForward(measured.yaw);
   const point = prepareHumanFramePoint(measured);
   const sides = ["left", "right"] as const;
@@ -54,11 +57,12 @@ export function resolvePlantedCrawlFoot(
     };
     const at: IAutoMovieVector3 = point(knees[side]);
     const mtpAt = prepareHumanFootPoint(body, side, "mtp")();
-    const foot: IKneelFootKey = prepareKneelTuckedFoot(body, side)(
+    const foot: IKneelFootKey | null = prepareKneelTuckedFoot(body, side)(
       at,
       measured.yaw,
       mtpAt(placement).y,
     );
+    if (foot === null) return null;
     const toes: IAutoMovieVector3 = prepareCrawlFootRoll(
       body,
       side,
@@ -89,17 +93,27 @@ export function resolvePlantedCrawlFoot(
       },
     };
   });
-  return {
+  const left = feet[0];
+  const right = feet[1];
+  if (!left || !right)
+    return refuseHumanMotion({
+      kind: "reach",
+      axis: !left ? "leftFoot" : "rightFoot",
+      value: !left ? knees.left : knees.right,
+      reason: "the tucked ankle cannot reach the knee at this floor height",
+      fix: "start with both feet bearing on the crawl plane",
+    }, undefined, point(!left ? knees.left : knees.right));
+  return { success: true, value: {
     frame: {
       origin: AutoMovieCoreVector3.add(
         measured.origin,
         AutoMovieCoreVector3.scale(
           forward,
-          (feet[0]!.along + feet[1]!.along) / 2 - ahead,
+          (left.along + right.along) / 2 - ahead,
         ),
       ),
       yaw: measured.yaw,
     },
-    tucks: { left: feet[0]!.tuck, right: feet[1]!.tuck },
-  };
+    tucks: { left: left.tuck, right: right.tuck },
+  } };
 }

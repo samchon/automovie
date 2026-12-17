@@ -5,6 +5,17 @@ import { test } from "vitest";
 import { admitConstructionGrid } from "./admitConstructionGrid";
 import { realizeConstruction } from "./realizeConstruction";
 
+test("reports both an invalid circumferential chord and the source of a nonfinite meridian", () => {
+  const result = admitConstructionGrid({
+    chord: 0.001,
+    grid: new Map([["rib", { phaseChord: 0, requiredPhases: [0, NaN] }]]),
+  });
+  assert.ok(!result.success);
+  assert.deepEqual(result.errors.map(({ path }) => path), [
+    "$input.grid.rib.phaseChord", "$input.grid.rib.requiredPhases[1]",
+  ]);
+});
+
 test("only global and window chord requests need retained station rings", (): void => {
   const result: ReturnType<typeof admitConstructionGrid> = admitConstructionGrid({
     chord: 0.001,

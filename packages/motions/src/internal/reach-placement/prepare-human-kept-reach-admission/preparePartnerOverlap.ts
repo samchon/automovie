@@ -18,9 +18,9 @@ import type { IPartnerOverlap } from "./IPartnerOverlap";
 /**
  * Measure only the displayed arm at a scheduled sample.
  *
- * Both probe directions share a sphere test. A positive gap can fail
- * between two probes even when neither enters the other body. For that
- * query only, measure the convex distance of each surviving shape pair.
+ * A gap or penetration can fail between probes, even for two parts
+ * thinner than the skin allowance. Measure surviving shape pairs and keep
+ * the original directional audit for probes that extend beyond the solids.
  */
 export function preparePartnerOverlap(
   body: IAutoMovieMotionHumanBody,
@@ -89,29 +89,28 @@ export function preparePartnerOverlap(
     let reverse: boolean = false;
     for (let i: number = 0; i < parts.length; ++i) {
       const a: Part = parts[i]!;
-      if (clearance > 0) {
-        for (let j = 0; j < partner.parts.length; ++j) {
-          const b: Part = partner.parts[j]!;
-          if (AutoMovieCoreVector3.distance(mine.centres[i]!, other.centres[j]!) >=
-              a.radius + b.radius + clearance - depth) continue;
-          const key: number = i * partner.parts.length + j;
-          let readers: Distance[] | undefined = distances?.get(key);
-          if (readers === undefined) {
-            readers = a.shapes.flatMap((first) => b.shapes.map((second) =>
-              AutoMovieCorePhysics.preparePhysicalShapePairDistance(first, second),
-            ));
-            (distances ??= new Map()).set(key, readers);
-          }
-          for (const distance of readers) {
-            const short: number = clearance - distance(mine.placed[i]!.pose, other.placed[j]!.pose);
-            if (!(short > depth)) continue;
-            depth = short;
-            performer = i;
-            partnerPart = j;
-          }
+      for (let j = 0; j < partner.parts.length; ++j) {
+        const b: Part = partner.parts[j]!;
+        if (AutoMovieCoreVector3.distance(mine.centres[i]!, other.centres[j]!) >=
+            a.radius + b.radius + clearance - depth) continue;
+        const key: number = i * partner.parts.length + j;
+        let readers: Distance[] | undefined = distances?.get(key);
+        if (readers === undefined) {
+          readers = a.shapes.flatMap((first) => b.shapes.map((second) =>
+            AutoMovieCorePhysics.preparePhysicalShapePairDistance(first, second),
+          ));
+          (distances ??= new Map()).set(key, readers);
         }
-        continue;
+        for (const distance of readers) {
+          const short: number = clearance - distance(mine.placed[i]!.pose, other.placed[j]!.pose, clearance - depth);
+          if (!(short > depth)) continue;
+          depth = short;
+          performer = i;
+          partnerPart = j;
+          reverse = false;
+        }
       }
+      if (clearance > 0) continue;
       const armTarget: ITarget | undefined = own[i];
       let target: Target | undefined;
       const both: boolean = armTarget !== undefined && armTarget.limit >= depth;

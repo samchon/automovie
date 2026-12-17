@@ -5,6 +5,9 @@ import type { IAutoMovieVector3 } from "../../../../geometry/primitive/IAutoMovi
 import type { IAutoMovieMotionHumanActionContext } from "../../action/IAutoMovieMotionHumanActionContext";
 import type { IAutoMovieMotionHumanActionLaw } from "../../action/IAutoMovieMotionHumanActionLaw";
 import type { IAutoMovieMotionHumanActionPlan } from "../../action/IAutoMovieMotionHumanActionPlan";
+import type { IAutoMovieMotionHumanBody } from "../../body/IAutoMovieMotionHumanBody";
+import type { IAutoMovieMotionHumanObject } from "../../performance/IAutoMovieMotionHumanObject";
+import type { IAutoMovieMotionHumanProp } from "../interaction/IAutoMovieMotionHumanProp";
 import type { IAutoMovieMotionHumanAidWalkHeld } from "./IAutoMovieMotionHumanAidWalkHeld";
 import type { IAutoMovieMotionHumanAidWalkWalker } from "./IAutoMovieMotionHumanAidWalkWalker";
 
@@ -39,8 +42,20 @@ export namespace IAutoMovieMotionHumanAidWalk {
     origin?: IAutoMovieVector3;
   }
 
-  /** Read the aid's rigid world frame at a film second. */
-  export type Track = (filmSecond: number) => IAutoMovieRigidTransform;
+  /** A standing performer's placement and the physical aid to enter. */
+  export interface IEntry {
+    /** The performer whose arm will pass through the cuff. */
+    body: IAutoMovieMotionHumanBody;
+    /** World point under the performer in metres. */
+    at: IAutoMovieVector3;
+    /** Heading in degrees about the upright world axis. */
+    yaw: number;
+    /** The staged model with its grip, cuff and collision shapes. */
+    model: IAutoMovieMotionHumanObject.IModel;
+  }
+
+  /** Read the aid's rigid world frame at a film second and its fitted opening. */
+  export type Track = IAutoMovieMotionHumanProp.IMotion;
 
   /** The aided-walk law and the prop track that moves its aid on the same clock. */
   export interface ILaw extends Omit<
@@ -61,6 +76,7 @@ export namespace IAutoMovieMotionHumanAidWalk {
       start: IAutoMovieRigidTransform,
       props: IAutoMovieMotionHumanAidWalk,
       startsAt?: number,
+      entry?: IEntry,
     ) => IAutoMovieResult<Track, IAutoMovieMotionError, Track | null>;
   }
 

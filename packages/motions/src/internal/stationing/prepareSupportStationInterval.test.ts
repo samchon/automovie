@@ -150,6 +150,27 @@ test("retains both material palm stations through a prepared interval", async ()
     [...placed].reverse(),
   );
 
+  // A free traverse can appear planted at every original grid reading
+  // while both hands leave the bar halfway between them.
+  const hidden = (_ratio: number, time: number): IAutoMovieMotionHumanPosture => ({
+    ...opening,
+    root: { ...opening.root, x: opening.root.x + 0.015 * Math.sin(60 * Math.PI * time) },
+  });
+  const fixed = requireMotionValue(prepare(
+    { time: 0, posture: opening },
+    { time: end, posture: closing },
+    contacts,
+    (contact): IAutoMovieVector3 => stations[contact.identity]!,
+    hidden,
+  ));
+  for (const time of [1 / 120, 9 / 120, 3 / 120, 1 / 120]) {
+    assert.ok(AutoMovieCoreVector3.distance(points(hidden(0, time))[0]!, stations[0]!) >
+      AutoMovieCoreFilmTolerance.SITE);
+    points(fixed(0, time)).forEach((point, i) =>
+      assert.ok(AutoMovieCoreVector3.distance(point, stations[i]!) <= AutoMovieCoreFilmTolerance.SITE),
+    );
+  }
+
   function points(posture: IAutoMovieMotionHumanPosture): IAutoMovieVector3[] {
     const bones: IAutoMovieResolvedBones = resolve(display(posture));
     return grips.map((grip): IAutoMovieVector3 => grip(bones).position);

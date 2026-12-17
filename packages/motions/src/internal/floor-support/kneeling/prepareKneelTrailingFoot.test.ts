@@ -32,7 +32,8 @@ describe("prepareKneelTrailingFoot", () => {
     const trail = prepareKneelTrailingFoot(body, "left");
     const hip: IAutoMovieVector3 = { x: 0.1, y: 0.55, z: 0.3 };
     const foot: IKneelFootKey = flat(-0.2);
-    const raised: IKneelFootKey = trail(hip, foot, forward);
+    const raised: IKneelFootKey | null = trail(hip, foot, forward);
+    assert.ok(raised);
     assert.ok(raised.pitch < 0, `${raised.pitch}`);
     const rise: number = -raised.pitch;
     // Below the toes' 80 degree range they extend by the rise and the joint
@@ -43,6 +44,14 @@ describe("prepareKneelTrailingFoot", () => {
     assert.equal(trail(hip, raised, forward), raised);
     // And it is the least: a hundredth of a degree less is raised again.
     const short: IKneelFootKey = { ...raised, pitch: -(rise - 0.01), toes: rise - 0.01 };
-    assert.notEqual(trail(hip, short, forward), short);
+    const corrected: IKneelFootKey | null = trail(hip, short, forward);
+    assert.ok(corrected);
+    assert.notEqual(corrected, short);
+  });
+
+  test("does not use a fictitious knee beyond the leg's full length", async () => {
+    const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
+    const trail = prepareKneelTrailingFoot(body, "left");
+    assert.equal(trail({ x: 0.1, y: 0.55, z: 0 }, flat(-3), forward), null);
   });
 });

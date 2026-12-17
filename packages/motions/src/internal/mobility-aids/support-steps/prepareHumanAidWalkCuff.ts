@@ -21,6 +21,7 @@ import type {
 } from "@automovie/interface";
 
 import { prepareHumanBodyFitFit } from "../../body-fit/prepareHumanBodyFitFit";
+import { closeHumanArmPaceDuration } from "../../arm-trajectory/timing/closeHumanArmPaceDuration";
 import { preparePoseBones } from "../../body-kinematics/preparePoseBones";
 import { prepareResolveHumanPosture } from "../../body-kinematics/prepareResolveHumanPosture";
 import { turnHumanPosture } from "../../body-kinematics/turnHumanPosture";
@@ -28,6 +29,7 @@ import { prepareHumanCollidersPlaced } from "../../collider-placement/prepareHum
 import { HumanHandShape } from "../../hand-kinematics/presets/HumanHandShape";
 import { prepareOffset } from "../../hand-placement/human-hand/prepareOffset";
 import { prepareViaPoints } from "../../pose/prepareViaPoints";
+import { straight } from "../../reach/straight";
 import { UP } from "../../reference-frames/UP";
 import { prepareHumanMountRiderClosed } from "../../rider-placement/mount-transfers/prepareHumanMountRiderClosed";
 import { prepareHumanMountRiderGrip } from "../../rider-placement/mount-transfers/prepareHumanMountRiderGrip";
@@ -36,6 +38,7 @@ import type { IHumanAidWalkGripHand } from "./IHumanAidWalkGripHand";
 import type { IHumanAidWalkGripStation } from "./IHumanAidWalkGripStation";
 import { GRIP_GAP } from "./humanAidWalkGripFit-operations/GRIP_GAP";
 import { prepareHumanAidWalkGripTarget } from "./prepareHumanAidWalkGripTarget";
+import { prepareHumanCuffArmCurve } from "./prepareHumanCuffArmCurve";
 
 type Posture = IAutoMovieMotionHumanPosture;
 type Station = IHumanAidWalkGripStation & { time: number };
@@ -51,6 +54,15 @@ interface ICuff {
   apply: (time: number, base: Posture, frame: IAutoMovieRigidTransform) => Posture;
 }
 
+/** Measure the standing insertion on a normalized clock before staging the aid. */
+export function prepareHumanAidWalkCuff(
+  body: IAutoMovieMotionHumanBody,
+  side: AutoMovieHumanSide,
+  handle: IAutoMovieAffordance,
+  cuff: IAutoMovieAffordance,
+  shapes: readonly IAutoMoviePhysicalShape[],
+  opening: IHumanAidWalkGripStation,
+): number | undefined;
 /**
  * Solve a forearm crutch in its own moving frame. The wrist lies on the
  * grip and the elbow lies one forearm length along the ray through the
@@ -65,9 +77,20 @@ export function prepareHumanAidWalkCuff(
   shapes: readonly IAutoMoviePhysicalShape[],
   stations: readonly Station[],
   sample: (time: number) => Station,
-): ICuff | undefined {
+): ICuff | undefined;
+export function prepareHumanAidWalkCuff(
+  body: IAutoMovieMotionHumanBody,
+  side: AutoMovieHumanSide,
+  handle: IAutoMovieAffordance,
+  cuff: IAutoMovieAffordance,
+  shapes: readonly IAutoMoviePhysicalShape[],
+  ...input: [IHumanAidWalkGripStation] | [readonly Station[], (time: number) => Station]
+): ICuff | number | undefined {
+  const measuring = input.length === 1;
+  const stations = measuring ? [{ ...input[0], time: 1 }] : input[0];
+  const sample = measuring ? (time: number): Station => ({ ...input[0], time }) : input[1];
   const radius = cuff.radius;
-  if (stations.length < 2 || radius === undefined || radius <= 0 || shapes.length === 0)
+  if ((!measuring && stations.length < 2) || radius === undefined || radius <= 0 || shapes.length === 0)
     return undefined;
   const frame = stations[0]!.frame;
   const centreGrip = AutoMovieCoreRigidTransform.preparePoint(frame)(handle.frame.translation);
@@ -99,6 +122,7 @@ export function prepareHumanAidWalkCuff(
   const centre = cuff.frame.translation;
   const normal = AutoMovieCoreQuaternion.rotateVector(cuff.frame.rotation, UP);
   const authored = prepareAuthoredHumanTrunkPose(body);
+  const curve = prepareHumanCuffArmCurve(body, side);
   const parts = body.colliders.bones.filter((bone) =>
     bone.startsWith(side) && /UpperArm|LowerArm|Hand|Thumb|Index|Middle|Ring|Little/.test(bone),
   );
@@ -161,7 +185,7 @@ export function prepareHumanAidWalkCuff(
     return joints;
   }
 
-  function attempt(offset: number, angle: number): ICuff | undefined {
+  function attempt(offset: number, angle: number): ICuff | number | undefined {
     const grip = prepareHumanAidWalkGripTarget(handle, offset, angle, palm, side);
     const keys: IKey[] = [];
     const goals = new Map<Station, ReturnType<typeof hold>>();
@@ -305,13 +329,27 @@ export function prepareHumanAidWalkCuff(
     const path = prepareViaPoints(times, rows, times.map((_, i) =>
       i === 0 || i === times.length - 1 ? "stop" : "pass"));
     if (!path.success) return undefined;
-    const approach = (time: number, base: Posture): Posture["joints"] => {
+    const insertion = (time: number, base: Posture): Posture["joints"] => {
       const row = path.value.at(time);
       const joints = { ...base.joints };
       for (const [index, bone] of moving.entries()) {
         const k = 3 * index;
         joints[bone] = [row[k]!, row[k + 1]!, row[k + 2]!];
       }
+      return joints;
+    };
+    // Keep the midpoint of each clinical via span so the palm rounds the
+    // bar and cuff. Fit the carrying arm in its continuous shoulder chart.
+    // Differentiating the clinical angles across the pole produces a cusp.
+    const knots = times.slice(1).flatMap((end, i) => [times[i]!, (times[i]! + end) / 2]);
+    knots.push(initial.time);
+    const opening = curve(knots, knots.map((t) => insertion(t, initial.body)));
+    const approach = (time: number, base: Posture): Posture["joints"] => {
+      const joints = insertion(time, base);
+      const a = opening.read(time);
+      joints[upper] = a.upper;
+      joints[lower] = a.lower;
+      joints[hand] = a.hand;
       return joints;
     };
     for (let i = 1; i < times.length; i++)
@@ -323,6 +361,9 @@ export function prepareHumanAidWalkCuff(
           for (const distance of segment.prepared)
             if (distance(segment.pose, frame) < -AutoMovieCoreFilmTolerance.RIGID) return undefined;
       }
+    if (measuring)
+      return Math.max(straight(distance.at(-1)!), closeHumanArmPaceDuration(opening.duration));
+    if (opening.duration > initial.time) return undefined;
     keys.push(start);
     function extend(a: IKey, end: Station): boolean {
       const b = solve(end, a);

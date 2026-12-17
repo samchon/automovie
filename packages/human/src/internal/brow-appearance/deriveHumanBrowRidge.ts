@@ -6,6 +6,7 @@ import type {
 } from "@automovie/interface";
 
 import type { IHumanLidBoundaries } from "../eye-rig/IHumanLidBoundaries";
+import { resolveHumanHeadCharts } from "../hair-surface/resolveHumanHeadCharts";
 import { readPreparedMeshBuffers } from "../skin-rig/archive/readPreparedMeshBuffers";
 import type { IHumanBrowAnchor } from "./IHumanBrowAnchor";
 import type { IHumanBrowRidge } from "./IHumanBrowRidge";
@@ -14,7 +15,7 @@ import type { IHumanBrowSurface } from "./IHumanBrowSurface";
 
 /**
  * Pilot convention. Start at the admitted canthi and
- * section the anterior trunk above the globe and posterior lid edges.
+ * section the anterior head wall above the globe and posterior lid edges.
  * The foremost point of a piecewise linear section occurs at an edge.
  * This measures skin prominence, not individual hairline or bone anatomy.
  */
@@ -58,9 +59,7 @@ export function deriveHumanBrowRidge(
   const middle: number = sign * centre.z;
   if (!(inner > 0 && inner < middle && middle < outer))
     throw new Error(side + " brow canthi do not bracket the eye centre");
-  const trunk: number = owners.indexOf("trunk");
-  if (trunk < 0 || owners.lastIndexOf("trunk") !== trunk)
-    throw new Error(side + " brow needs a unique trunk chart");
+  const charts: ReadonlySet<number> = resolveHumanHeadCharts(owners);
   const triangles: number[] = [];
   let extent: number = outer;
   for (let offset: number = 0; offset < indices.length; offset += 3) {
@@ -73,7 +72,7 @@ export function deriveHumanBrowRidge(
     const zb: number = sign * positions[b + 2]!;
     const zc: number = sign * positions[c + 2]!;
     if (Math.max(za, zb, zc) <= 0) continue;
-    if (coordinates[a] !== trunk || coordinates[b] !== trunk || coordinates[c] !== trunk)
+    if (!charts.has(coordinates[a]!) || !charts.has(coordinates[b]!) || !charts.has(coordinates[c]!))
       continue;
     if (Math.max(positions[a]!, positions[b]!, positions[c]!) > centre.x) {
       triangles.push(offset);

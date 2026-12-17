@@ -13,20 +13,19 @@ import type {
 
 import { viewPreparedMesh } from "../skin-rig/archive/viewPreparedMesh";
 import type { IHumanScalpBinding } from "./IHumanScalpBinding";
+import { resolveHumanHeadCharts } from "./resolveHumanHeadCharts";
 
 /**
  * Intersect a star-shaped cranial patch with a meridian fan in neutral figure
  * metres. The head pivot supplies the sagittal origin and the eye centres the
- * horizontal plane and midline. Only triangles on the declared skin supply
+ * horizontal plane and midline. Only triangles on the head wall supply
  * roots. Neither the ears nor the orbital inserts participate.
  *
  * @param skin Immutable prepared rest body in the +X anterior, +Y up frame.
- * @param owner Emitted owner of the continuous cranial wall.
  * @param boundary Authored hairline polar angle from +Y at each azimuth.
  */
 export function prepareHumanScalpSurface(
   skin: Pick<IAutoMovieHumanPreparedSkin, "bodyMesh" | "owners" | "coordinates" | "restBones">,
-  owner: string,
   boundary: (azimuth: number) => number,
 ): IHumanScalpBinding {
   function joint(name: "leftEye" | "rightEye" | "head"): IAutoMovieVector3 {
@@ -45,9 +44,7 @@ export function prepareHumanScalpSurface(
   ];
   if (!origin.every(Number.isFinite) || !(left.z < right.z && floor < origin[1]))
     throw new Error("Expected a neutral upright head with separate eye centres.");
-  const key: number = skin.owners.indexOf(owner);
-  if (key < 0 || skin.owners.lastIndexOf(owner) !== key)
-    throw new Error("Scalp requires a unique head surface owner.");
+  const charts: ReadonlySet<number> = resolveHumanHeadCharts(skin.owners);
   const { positions, indices }: ReturnType<typeof viewPreparedMesh> = viewPreparedMesh(skin.bodyMesh);
   if (!indices || skin.coordinates.length !== positions.length || indices.length % 3 !== 0)
     throw new Error("Scalp requires indexed skin and material coordinates.");
@@ -72,9 +69,9 @@ export function prepareHumanScalpSurface(
     const a: number = indices[i]!;
     const b: number = indices[i + 1]!;
     const c: number = indices[i + 2]!;
-    if (skin.coordinates[3 * a] !== key ||
-        skin.coordinates[3 * b] !== key ||
-        skin.coordinates[3 * c] !== key) continue;
+    if (!charts.has(skin.coordinates[3 * a]!) ||
+        !charts.has(skin.coordinates[3 * b]!) ||
+        !charts.has(skin.coordinates[3 * c]!)) continue;
     if (positions[3 * a + 1]! < floor &&
         positions[3 * b + 1]! < floor &&
         positions[3 * c + 1]! < floor) continue;

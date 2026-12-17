@@ -85,8 +85,9 @@ export function prepareHumanScheduleAlignment(
     // plan gave. Keep a measured bracket within the legal starts.
     const rounds: number =
       Math.ceil(Math.log2(Math.max(1, Math.abs(target - floor) / HUMAN_SCHEDULE_CUT_TOLERANCE))) + 1;
-    const clock = departure === undefined && instant === "ready" && intent.parameters?.over !== true
-      ? prepareContactClock(intent, self.people)
+    const clock = departure === undefined && intent.parameters?.over !== true &&
+      (instant === "ready" || instant === "impact")
+      ? prepareContactClock(intent, self.people, instant)
       : undefined;
     const leadAt = prepareLead(
       self,

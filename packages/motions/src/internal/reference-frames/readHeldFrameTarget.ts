@@ -18,6 +18,7 @@ import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import { readHumanPropBinding } from "../human-performance-reading/readHumanPropBinding";
 import { readHumanValidation } from "../human-refusal-diagnostics/readHumanValidation";
 import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
+import { HUMAN_HOLD_FAILURES } from "../human-refusal-diagnostics/HUMAN_HOLD_FAILURES";
 
 /** Bind a held prop to the hand carrying it in the displayed entry pose. */
 export function readHeldFrameTarget(
@@ -32,8 +33,8 @@ export function readHeldFrameTarget(
       : context.entry.holds.right === prop
         ? "right"
         : undefined);
-  if (side === undefined || context.entry.holds[side] !== prop)
-    return refuseHumanMotion({
+  if (side === undefined || context.entry.holds[side] !== prop) {
+    const refused = refuseHumanMotion({
       kind: "affordance",
       axis: "target.prop",
       value: prop,
@@ -41,6 +42,10 @@ export function readHeldFrameTarget(
       reason: `no hand holds ${prop} as the action begins`,
       fix: "take hold of the prop in an earlier action, or name its root",
     }, context.entry.time);
+    if (side === undefined || context.entry.holds[side] === undefined)
+      HUMAN_HOLD_FAILURES.set(refused.errors[0]!, { role: "require", prop, side });
+    return refused;
+  }
   const link: IAutoMovieMotionFrameTargetLink & {
     link: AutoMovieHumanoidBone;
   } = {

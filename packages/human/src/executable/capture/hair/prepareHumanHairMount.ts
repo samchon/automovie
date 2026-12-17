@@ -5,29 +5,18 @@ import type {
 } from "@automovie/interface";
 import * as THREE from "three";
 
-import type { IHumanScalpBinding } from "../../../internal/hair-surface/IHumanScalpBinding";
-import { prepareHumanScalpSurface } from "../../../internal/hair-surface/prepareHumanScalpSurface";
 import {
+  type IHumanHairDetail,
   type IHumanScalpHair,
-  type IHumanScalpLayout,
-  listHumanScalpHairRefusals,
-  prepareHumanScalpHair,
+  prepareHumanHeadHair,
+  readHumanHairDetail,
 } from "../../../internal/scalp-hair";
 import type { IHumanHairMaterials } from "../hair-material/IHumanHairMaterials";
 import { prepareHumanHairMaterials } from "../hair-material/prepareHumanHairMaterials";
+import { detailHumanHair } from "./detailHumanHair";
 import type { IHumanHairCut } from "./IHumanHairCut";
 import type { IHumanHairDraw } from "./IHumanHairDraw";
 import type { IHumanHairMount } from "./IHumanHairMount";
-
-const DEGREE: number = Math.PI / 180;
-
-/**
- * Authored round hairline in degrees from the superior ray at forehead,
- * temples and nape. The generated cranial wall sets every radius.
- */
-function boundary(azimuth: number): number {
-  return (70 - 32 * Math.cos(azimuth)) * DEGREE;
-}
 
 /**
  * Register authored cuts on an immutable generated rest head.
@@ -38,10 +27,6 @@ function boundary(azimuth: number): number {
  * temporary ray index, so retained memory stays at the guide frames and
  * buffers. At most the shown cut and one staged cut stay resident, each with
  * one buffer set per requested representation, shared across dyes.
- *
- * The crop keeps the R4 pilot's swept allocation. ESTIMATE for the short
- * cut: combed hair lies flatter and more aligned, so it emerges at 4 to 20
- * degrees with a 15 degree half spread around the styled direction.
  *
  * @param skin Immutable prepared rest body in figure metres.
  * @param head Rendered head joint that carries the hair.
@@ -59,36 +44,31 @@ export function prepareHumanHairMount(
   let mesh: THREE.Mesh | undefined;
   let cuts: number = 0;
   let buffers: number = 0;
+  let camera: number | null = null;
   let disposed: boolean = false;
 
-  function layout(style: "crop" | "short"): IHumanScalpLayout {
-    return style === "short"
-      ? {
-          rings: 24, sectors: 128, width: 0.018, rise: 20 * DEGREE,
-          sweep: { boundary, minimumRise: 4 * DEGREE, turn: 0, spread: 15 * DEGREE },
-        }
-      : {
-          rings: 24, sectors: 128, width: 0.018, rise: 25 * DEGREE,
-          sweep: { boundary, minimumRise: 4 * DEGREE, turn: 30 * DEGREE, spread: 50 * DEGREE },
-        };
-  }
-
-  function sample(hair: IAutoMovieHumanScalpHair): IHumanScalpHair {
-    // The guide snapshot outlives the temporary triangle hierarchy. Its
-    // generation token is sufficient after all contacts are read.
-    let surface: IHumanScalpBinding | undefined = prepareHumanScalpSurface(skin, "trunk", boundary);
-    const crop: IHumanScalpHair | null = prepareHumanScalpHair({
-      generation: surface.generation,
-      sample: (a: number, t: number): ReturnType<IHumanScalpBinding["sample"]> => surface!.sample(a, t),
-    }, hair, layout(hair.style === "short" ? "short" : "crop"));
-    surface = undefined;
-    if (crop === null) throw new Error("Expected a nonempty cut.");
-    return crop;
+  /** Draw the shown buffer at the current distance. */
+  function refine(): void {
+    if (mesh === undefined || shown === null) return;
+    const geometry: THREE.BufferGeometry = mesh.geometry;
+    const { density, width }: IHumanHairDetail =
+      camera === null ? { density: 1, width: 1 } : readHumanHairDetail(camera);
+    let ends: Uint32Array | undefined = shown.ends.get(geometry);
+    if (ends === undefined) {
+      if (density === 1) return;
+      ends = detailHumanHair(geometry, shown.crop);
+      shown.ends.set(geometry, ends);
+      shown.bytes += geometry.morphAttributes.position![0]!.array.byteLength;
+    }
+    geometry.setDrawRange(0, ends[Math.max(1, Math.floor(density * ends.length)) - 1]!);
+    mesh.updateMorphTargets();
+    mesh.morphTargetInfluences![0] = width - 1;
   }
 
   function release(cut: IHumanHairCut): void {
     for (const geometry of cut.buffers.values()) geometry.dispose();
     cut.buffers.clear();
+    cut.ends.clear();
     cut.bytes = 0;
   }
 
@@ -100,13 +80,10 @@ export function prepareHumanHairMount(
       let cut: IHumanHairCut | undefined =
         shown?.key === key ? shown : staged?.key === key ? staged : undefined;
       if (cut === undefined) {
-        // Refuse before the cranial index, the costly step of a new cut.
-        const refusals: string[] = listHumanScalpHairRefusals(hair);
-        if (refusals.length !== 0) throw new RangeError(refusals.join(" "));
-        const crop: IHumanScalpHair = sample(hair);
+        const crop: IHumanScalpHair = prepareHumanHeadHair(skin, hair)!;
         ++cuts;
         if (staged !== null) release(staged);
-        cut = { key, crop, buffers: new Map(), bytes: 0 };
+        cut = { key, crop, buffers: new Map(), ends: new Map(), bytes: 0 };
         staged = cut;
       }
       let geometry: THREE.BufferGeometry | undefined = cut.buffers.get(representation);
@@ -159,6 +136,14 @@ export function prepareHumanHairMount(
         shown = cut;
         staged = null;
       }
+      refine();
+    },
+    detail(distance: number | null): void {
+      if (disposed) throw new Error("The scalp mount has been disposed.");
+      if (distance !== null) readHumanHairDetail(distance); // refuse before keeping it
+      if (distance === camera) return;
+      camera = distance;
+      refine();
     },
     profile: {
       get cuts(): number { return cuts; },

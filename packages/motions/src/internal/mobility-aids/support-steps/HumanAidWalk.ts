@@ -24,6 +24,7 @@ import type {
 import type { IFixedHumanHandover } from "../../action-preparation/IFixedHumanHandover";
 import { prepareFixedHumanPlan } from "../../action-preparation/prepareFixedHumanPlan";
 import { readHumanValidation } from "../../human-refusal-diagnostics/readHumanValidation";
+import { prepareStandPosture } from "../../locomotion/prepareStandPosture";
 import { standQuietKey } from "../../locomotion/standQuietKey";
 import { UP } from "../../reference-frames/UP";
 import { prepareHumanMountRiderHold } from "../../rider-placement/mount-transfers/prepareHumanMountRiderHold";
@@ -63,8 +64,9 @@ import { prepareHumanAidWalkStepsLand } from "./prepareHumanAidWalkStepsLand";
  * Each station's `seconds` is the author's, so the speed is its distance over
  * them; no natural value is defined (provisional, missing a study of aided
  * walking speed): choose 0.6 m/s or slower for a frail walker (Studenski et al.
- * 2011, the speed below which an older adult is frail). The opening stance
- * takes a quarter of the first station's time.
+ * 2011, the speed below which an older adult is frail). For a fitted forearm
+ * cuff, measure the opening before staging the prop. Other tracks retain
+ * their quarter-station entry.
  *
  * The stations' seconds and the aid's track are the author's at every skill.
  * Within a cane or crutch station a novice stands on both feet while the aid
@@ -81,8 +83,24 @@ export const HumanAidWalk: IAutoMovieMotionHumanAidWalk.ILaw = {
     start: IAutoMovieRigidTransform,
     params: IAutoMovieMotionHumanAidWalk,
     offset: number = 0,
+    entry?: IAutoMovieMotionHumanAidWalk.IEntry,
   ): IAutoMovieResult<IAutoMovieMotionHumanAidWalk.Track, IAutoMovieMotionError, IAutoMovieMotionHumanAidWalk.Track | null> => {
-    const prepared: ReturnType<typeof trajectory> = trajectory(start, params);
+    let opening: number | undefined;
+    if (params.kind === "crutch" && entry !== undefined && params.stations.length > 0) {
+      const sites = entry.model.affordances ?? [];
+      const cuff = sites.find((a) => a.id === "cuff" && a.kind === "circular-aperture");
+      const grip = sites.find((a) => a.id === "grip" && a.kind === "handle");
+      if (cuff && grip) {
+        const standing = prepareStandPosture(entry.body)(entry.at, entry.yaw);
+        opening = prepareHumanAidWalkCuff(
+          entry.body, params.hand ?? "right", grip, cuff, entry.model.shapes?.() ?? [],
+          { body: standing, frame: start },
+        );
+        if (opening === undefined)
+          return refuse("cuff", params.prop, "no standing insertion clears the grip and cuff");
+      }
+    }
+    const prepared: ReturnType<typeof trajectory> = trajectory(start, params, opening);
     if (!prepared.success && prepared.value === null) return { ...prepared, value: null };
     const { moves }: ITrajectory = prepared.value!;
     const frameAt: (t: number) => IAutoMovieRigidTransform = prepareFrameAt(
@@ -91,7 +109,10 @@ export const HumanAidWalk: IAutoMovieMotionHumanAidWalk.ILaw = {
     );
     return {
       ...prepared,
-      value: (t: number): IAutoMovieRigidTransform => frameAt(t - offset),
+      value: Object.assign(
+        (t: number): IAutoMovieRigidTransform => frameAt(t - offset),
+        opening === undefined ? {} : { aidReady: opening },
+      ),
     };
   },
   plan: (
@@ -130,7 +151,7 @@ export const HumanAidWalk: IAutoMovieMotionHumanAidWalk.ILaw = {
     const sides: readonly AutoMovieHumanSide[] = walker
       ? ["left", "right"]
       : [side];
-    const prepared: ReturnType<typeof trajectory> = trajectory(start, params);
+    const prepared: ReturnType<typeof trajectory> = trajectory(start, params, prop.prop.motion?.aidReady);
     if (!prepared.success && prepared.value === null) return { ...prepared, value: null };
     const { ready, moves }: ITrajectory = prepared.value!;
     const frameAt: (t: number) => IAutoMovieRigidTransform = prepareFrameAt(

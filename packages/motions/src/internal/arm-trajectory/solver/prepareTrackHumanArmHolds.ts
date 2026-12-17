@@ -98,11 +98,11 @@ export function prepareTrackHumanArmHolds(
             const q: number[] | undefined = k === first &&
               (direction === -1 || !prescribed(from))
               ? entered(a, k, laid.read.x)
-              : prepareHumanArmTrajectoryContactCircle(
-                  c, a, k, from,
+              : prepareHumanArmTrajectoryContactCircle(c, a, k, from)(
+                  arm[from]!,
                   !coupled ? undefined : (candidate: readonly number[]): boolean =>
                     fits(arm[from]!, candidate, Math.min(k, from)),
-                )(arm[from]!)[0];
+                )[0];
             if (q === undefined) return false;
             arm[k] = q;
           }
@@ -114,12 +114,12 @@ export function prepareTrackHumanArmHolds(
             if (direction === -1 || k < g) return false;
             // Refit the offending key from its successor first. Reversing
             // the whole hold can move the jump to the incoming shoulder.
-            const q: number[] | undefined = prepareHumanArmTrajectoryContactCircle(
-              c, a, k, k + 1,
+            const q: number[] | undefined = prepareHumanArmTrajectoryContactCircle(c, a, k, k + 1)(
+              arm[k + 1]!,
               (candidate: readonly number[]): boolean =>
                 fits(candidate, arm[k + 1]!, k) &&
                 (k === startStep || fits(arm[k - 1]!, candidate, k - 1)),
-            )(arm[k + 1]!)[0];
+            )[0];
             if (q === undefined) return false;
             arm[k] = q;
           }

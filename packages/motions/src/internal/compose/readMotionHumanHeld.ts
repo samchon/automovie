@@ -22,6 +22,7 @@ import { prepareFrame as humanHandPrepareFrame } from "../hand-placement/human-h
 import { readHumanPropBinding } from "../human-performance-reading/readHumanPropBinding";
 import { readHumanValidation } from "../human-refusal-diagnostics/readHumanValidation";
 import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
+import { HUMAN_HOLD_FAILURES } from "../human-refusal-diagnostics/HUMAN_HOLD_FAILURES";
 
 /**
  * Read the prop a hand holds at an action's entry.
@@ -45,8 +46,8 @@ export function readMotionHumanHeld(
   const held: string | undefined = left
     ? context.entry.holds.left
     : context.entry.holds.right;
-  if (held !== prop)
-    return refuseHumanMotion({
+  if (held !== prop) {
+    const refused = refuseHumanMotion({
       kind: "affordance",
       axis: "prop",
       value: prop,
@@ -57,6 +58,10 @@ export function readMotionHumanHeld(
       reason: `the ${side} hand ${held === undefined ? "holds nothing" : `holds ${held}`}, not ${prop}`,
       fix: `pick ${prop} up with the ${side} hand first, or perform the action with the hand that holds it`,
     }, context.entry.time);
+    if (held === undefined)
+      HUMAN_HOLD_FAILURES.set(refused.errors[0]!, { role: "require", prop, side });
+    return refused;
+  }
   // A body without that hand's bone has no frame to hold anything in.
   function handless(): IAutoMovieResult.IFailure<null, IAutoMovieMotionError> {
     return refuseHumanMotion({

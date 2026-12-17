@@ -19,6 +19,10 @@ import type { IHumanLashSurface } from "./IHumanLashSurface";
  * recovers from the lining's side. The path crossing the eye centre's
  * sagittal plane higher is the upper lid's.
  *
+ * A generated lid is one continuous chart without strip or lining names. Its
+ * published stations stand in for them: the skin reaches up to the anterior
+ * station, the lining starts at the posterior one and the strip lies between.
+ *
  * @param surface Rest skin and its charts.
  * @param centres Rest globe centre of each eye, or undefined without an eye.
  * @returns Each eye's margins, medial to lateral, or its located faults.
@@ -27,7 +31,7 @@ export function deriveHumanLashMargins(
   surface: IHumanLashSurface,
   centres: Readonly<Record<"left" | "right", AutoMovieVector3Tuple | undefined>>,
 ): IHumanLashMargins {
-  const { positions, indices, coordinates, owners }: IHumanLashSurface = surface;
+  const { positions, indices, coordinates, owners, lidMargins }: IHumanLashSurface = surface;
   const pockets: ReadonlySet<string> = new Set(["eye.pocket", "eye.pocket.mirror"]);
   const strips: ReadonlySet<string> = new Set(
     [...pockets].map((pocket: string): string => humanEyelidPortBand(pocket)),
@@ -36,9 +40,16 @@ export function deriveHumanLashMargins(
   const kinds: Uint8Array = Uint8Array.from(owners, (owner: string): number =>
     strips.has(owner) ? 2 : pockets.has(owner) ? 1 : 0,
   );
+  const stations: ({ readonly anterior: number; readonly posterior: number } | undefined)[] = owners.map(
+    (owner: string): (typeof stations)[number] => lidMargins?.[owner],
+  );
   const count: number = positions.length / 3;
   function kind(vertex: number): number {
-    return kinds[coordinates[3 * vertex]!]!;
+    const owner: number = coordinates[3 * vertex]!;
+    const margin: (typeof stations)[number] = stations[owner];
+    if (margin === undefined) return kinds[owner]!;
+    const station: number = coordinates[3 * vertex + 1]!;
+    return station >= margin.posterior ? 1 : station > margin.anterior ? 2 : 0;
   }
   function key(a: number, b: number): number {
     return a < b ? a * count + b : b * count + a;
@@ -69,7 +80,7 @@ export function deriveHumanLashMargins(
       }
     }
   }
-  const boundaries: IHumanLidBoundaries = deriveHumanLidMargins(surface);
+  const boundaries: IHumanLidBoundaries = deriveHumanLidMargins(surface, lidMargins);
   return {
     left: side("left", -1),
     right: side("right", 1),

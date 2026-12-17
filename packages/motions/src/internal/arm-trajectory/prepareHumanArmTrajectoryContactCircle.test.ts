@@ -70,6 +70,21 @@ test("each direction shares the departure links only within one swivel search", 
       assert.ok(sites[k]! >= candidates.length);
       assert.equal(sites[from], k === 1 ? 1 : 0);
     }
+    // Compare every returned coordinate, including the sign of zero.
+    // A repeated read must start with a fresh clamped-failure witness.
+    const within = (q: readonly number[]): boolean =>
+      Math.abs(q[0]! - pose[0]!) <= 15 && Math.abs(q[6]! - pose[6]!) <= 10;
+    for (const nearest of [true, false]) {
+      const late = prepareHumanArmTrajectoryContactCircle(context, 0, k, from, within, nearest);
+      const early = prepareHumanArmTrajectoryContactCircle(context, 0, k, from, undefined, nearest);
+      const expected = late(pose);
+      assert.ok(expected.length > 0);
+      assert.deepEqual(early(pose, within), expected);
+      sites.fill(0);
+      assert.deepEqual(early(pose, () => false), []);
+      assert.deepEqual(sites, [0, 0]);
+      assert.deepEqual(early(pose, within), expected);
+    }
   }
 });
 

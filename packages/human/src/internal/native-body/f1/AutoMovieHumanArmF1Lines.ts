@@ -1,5 +1,5 @@
-import type { IAutoMovieHumanArmF1Lines } from "@automovie/interface";
 
+import type { IAutoMovieHumanArmF1Lines } from "../f1-contracts/IAutoMovieHumanArmF1Lines";
 import { HUMAN_ARM_F1_LINES_FOREARM } from "../../arm/arm-f1-lines/HUMAN_ARM_F1_LINES_FOREARM";
 import { HUMAN_ARM_F1_LINES_HAND } from "../../arm/arm-f1-lines/HUMAN_ARM_F1_LINES_HAND";
 import { HUMAN_ARM_F1_LINES_HUMERUS } from "../../arm/arm-f1-lines/HUMAN_ARM_F1_LINES_HUMERUS";

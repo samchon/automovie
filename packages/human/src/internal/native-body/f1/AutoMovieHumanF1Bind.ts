@@ -1,9 +1,9 @@
 import type {
   AutoMovieMatrix3Tuple,
   IAutoMovieConstructionRealization,
-  IAutoMovieHumanF1,
 } from "@automovie/interface";
 
+import type { IAutoMovieHumanF1 } from "../f1-contracts/IAutoMovieHumanF1";
 import { HUMAN_F1_BIND_ANKLE } from "../f1-bind/HUMAN_F1_BIND_ANKLE";
 import { HUMAN_F1_BIND_HIP } from "../f1-bind/HUMAN_F1_BIND_HIP";
 import { HUMAN_F1_BIND_NEUTRAL } from "../f1-bind/HUMAN_F1_BIND_NEUTRAL";

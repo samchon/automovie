@@ -1,4 +1,5 @@
 import { nclose } from "@automovie/config";
+import { AutoMovieCoreMath } from "@automovie/core";
 import type {
   IAutoMovieMotionError,
   IAutoMovieMotionHumanPrepared,
@@ -45,6 +46,27 @@ test("a driven crank keeps two complete turns and binds the live key once", asyn
   // A rest-to-rest minimum-jerk turn reaches 53/512 of the span at one quarter.
   checkSamples(read, [[1, 720], [0.25, 74.53125], [0.5, 360], [0, 0], [0.75, 645.46875], [1, 720]]);
   assert.equal(reads, 1);
+});
+
+test("a hinge with a dwell lands on both stops without crossing either limit", (): void => {
+  const context: Parameters<typeof prepareHumanDriveKeys>[0] = { subject: "player", offset: 0 };
+  const part = requireMotionValue(prepareHumanDriveKeys(context, {
+    prop: "key",
+    articulation: "hinge",
+    keys: [
+      { type: "stop", time: 0, value: 0 },
+      { type: "stop", time: 0.25, value: 12 },
+      { type: "stop", time: 0.5, value: 12 },
+      { type: "stop", time: 0.875, value: 0 },
+    ],
+  }));
+  const read = prepareReadPreparedScalar(part.drives[0]!.travel);
+  checkSamples(read, [[0.875, 0], [0.6875, 6], [0.5, 12], [0.375, 12], [0.25, 12], [0, 0]]);
+  for (const key of [0, 0.25, 0.5, 0.875])
+    for (const forward of [true, false]) {
+      const value = read(AutoMovieCoreMath.adjacentFloat64(key, forward));
+      assert.ok(0 <= value && value <= 12);
+    }
 });
 
 test("a drive reverses its outgoing rate while preserving the incoming segment", (): void => {

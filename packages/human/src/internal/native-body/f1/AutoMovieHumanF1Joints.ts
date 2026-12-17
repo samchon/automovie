@@ -1,8 +1,6 @@
-import type {
-  AutoMovieVector3Tuple,
-  IAutoMovieHumanF1Joints,
-} from "@automovie/interface";
+import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
+import type { IAutoMovieHumanF1Joints } from "../f1-contracts/IAutoMovieHumanF1Joints";
 import { continueHumanBoneAxis } from "../../kinematics/bone-axis/continueHumanBoneAxis";
 import { humanF1JointsArmRoot } from "../../kinematics/f1-joints/humanF1JointsArmRoot";
 import { humanF1JointsArmTurn } from "../../kinematics/f1-joints/humanF1JointsArmTurn";

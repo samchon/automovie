@@ -1,14 +1,15 @@
 import type {
+  IAutoMovieHumanLimbGoal,
   IAutoMovieMotionFrameTarget,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanPosture,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import type { HumanReachTrajectoryRead } from "../reach-placement/HumanReachTrajectoryRead";
 import type { BeneathFrame } from "./BeneathFrame";
 import { observeStrokeGoal } from "./observeStrokeGoal";
-import { prepareAim } from "./prepareAim";
 import { prepareBeneathFrame } from "./prepareBeneathFrame";
 import { prepareStrokeGoal } from "./prepareStrokeGoal";
 
@@ -19,7 +20,7 @@ export function prepareCentred(
   context: IAutoMovieMotionHumanActionContext,
   target: IAutoMovieMotionFrameTarget,
   base: HumanReachTrajectoryRead,
-  aim: ReturnType<typeof prepareAim>,
+  aim: (goal: IAutoMovieHumanLimbGoal, point: IAutoMovieVector3, t: number) => ReturnType<typeof observeStrokeGoal>,
 ): HumanReachTrajectoryRead {
   const frame: BeneathFrame = prepareBeneathFrame(context, target);
   return prepareStrokeGoal(
@@ -32,10 +33,7 @@ export function prepareCentred(
       if (!goal.success) return goal;
       const placed: ReturnType<BeneathFrame> = frame(posture, t);
       if (!placed.success) return withContactWarnings(placed, goal);
-      return withContactWarnings(
-        { ...placed, value: aim(goal.value, placed.value.position) },
-        goal,
-      );
+      return withContactWarnings(aim(goal.value, placed.value.position, t), goal, placed);
     },
   );
 }

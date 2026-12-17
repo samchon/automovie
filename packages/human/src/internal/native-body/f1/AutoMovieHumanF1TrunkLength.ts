@@ -1,10 +1,10 @@
 import type {
   AutoMovieVector3Tuple,
-  IAutoMovieHumanF1Placement,
   IAutoMovieHumanSegmentJoint,
   IAutoMovieLoftRelief,
 } from "@automovie/interface";
 
+import type { IAutoMovieHumanF1Placement } from "../f1-contracts/IAutoMovieHumanF1Placement";
 import type { IHumanTrunkLengthParams } from "../../trunk-connections/trunk-length/IHumanTrunkLengthParams";
 import { HUMAN_F1_TRUNK_LENGTH_NECK } from "../../trunk/f1-trunk-length/HUMAN_F1_TRUNK_LENGTH_NECK";
 import { humanF1TrunkLengthCarry } from "../../trunk/f1-trunk-length/humanF1TrunkLengthCarry";

@@ -1,10 +1,9 @@
-import type {
-  AutoMovieVector3Tuple,
-  IAutoMovieHumanF1Placement,
-  IAutoMovieHumanF1SegmentLengths,
-  IAutoMovieHumanSegmentJoint,
-} from "@automovie/interface";
+import type { AutoMovieVector3Tuple, IAutoMovieHumanSegmentJoint } from "@automovie/interface";
 
+import type { IAutoMovieHumanF1Placement } from "../f1-contracts/IAutoMovieHumanF1Placement";
+import type {
+  IAutoMovieHumanF1SegmentLengths,
+} from "../f1-contracts/IAutoMovieHumanF1SegmentLengths";
 import { HUMAN_F1_SEGMENT_LENGTHS_F1 } from "../../calibration/f1-segment-lengths/HUMAN_F1_SEGMENT_LENGTHS_F1";
 import { humanF1PlacementFrames } from "../f1-placement/humanF1PlacementFrames";
 import { HUMAN_F1_PLACING_TABLE } from "../f1/HUMAN_F1_PLACING_TABLE";

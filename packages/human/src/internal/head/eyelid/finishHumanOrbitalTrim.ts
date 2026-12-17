@@ -17,6 +17,7 @@ import { supportHumanOrbitalBand } from "./supportHumanOrbitalBand";
 export function finishHumanOrbitalTrim(
   result: IAutoMovieConstructionRealization.IRealization,
   openings: IAutoMovieHumanEyelid.IOpenings,
+  onMargin?: (owner: string, anterior: number, posterior: number) => void,
 ): IAutoMovieConstructionRealization.IMesh {
   if (result.diagnostics.length !== 0)
     throw new Error("Cannot attach eyelids to a rejected host");
@@ -103,6 +104,7 @@ export function finishHumanOrbitalTrim(
       4 * Math.ceil(HUMAN_EYELID_SAMPLES / (4 * pitch)),
       ring.chart.length / pitch,
     );
+    const contact: number = columns[0]!.length - 1;
     const tip = appendHumanOrbitalPocket(lid, centre, columns, steps);
     const owner: number = owners.push(lid.name) - 1;
     // A shared station for each ring preserves correspondence around
@@ -117,6 +119,9 @@ export function finishHumanOrbitalTrim(
         total += V.distance(column[row - 1]!, row === end ? tip : column[row]!);
       stations.push(stations[row - 1]! + total / columns.length);
     }
+    // The second of the four quadratic round-over samples lies at t = 1/2.
+    // Store its station and the actual last point before the pocket starts.
+    onMargin?.(lid.name, stations[HUMAN_EYELID_SURFACE_ROWS.length + 2]!, stations[contact]!);
     const pole: number = positions.length / 3;
     positions.push(tip[0] / 1000, tip[1] / 1000, tip[2] / 1000);
     coordinates.push(owner, stations[end]!, 0);

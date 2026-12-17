@@ -13,6 +13,7 @@ import type {
 
 import { prepareEncodeHumanArm } from "../arm-placement/prepareEncodeHumanArm";
 import { placeHumanArmFamily } from "../arm-targeting/placeHumanArmFamily";
+import { readAimedRollSeeds } from "../arm-targeting/readAimedRollSeeds";
 import { prepareHeld as humanArmSeedPrepareHeld } from "../arm-trajectory/clearance/human-arm-seed/prepareHeld";
 import type { IContext as IHumanArmTrajectoryModelContext } from "../arm-trajectory/human-arm-trajectory-model/IContext";
 import type { IProblem as IHumanArmTrajectoryProblem } from "../arm-trajectory/human-arm-trajectory/IProblem";
@@ -426,14 +427,50 @@ export function humanArmPlannedPlanned(
         if (attempt.success) return withContactWarnings(attempt, { warnings });
         if (attempt.warnings !== undefined) warnings.push(...attempt.warnings);
       }
+      // Keep the best rejected layout for the two-point aim. Roll about
+      // this line changes the initial guess but neither material constraint.
+      // A later pinned presentation would lay the very same path again.
+      const seeds = !preferredAdmitted && !certificateOnly && ready !== undefined &&
+        families.length === 1 && carries.length === 1
+        ? readAimedRollSeeds(body, carries[0]!.side, ready, families[0]!)
+        : undefined;
+      let nearest: ITrial | undefined;
+      let excess = Infinity;
+      const screened = seeds === undefined ? undefined : new Set<number>([0]);
+      function screen(values: readonly (readonly number[])[]): ITrial | undefined {
+        screened?.add(values[0]![0]!);
+        const tried = trial(values);
+        if (admitted(tried)) return tried;
+        if (screened !== undefined) {
+          const placement = tried.laid?.read.evaluation?.placement.value ?? Infinity;
+          if (placement < excess) {
+            nearest = tried;
+            excess = placement;
+          }
+        }
+        return undefined;
+      }
       const choice: IHumanArmPlannedChoice<ITrial> = motionHumanArmPlannedChoice(
         families,
-        (values: readonly (readonly number[])[]): ITrial | undefined => {
-          const tried: ITrial = trial(values);
-          return admitted(tried) ? tried : undefined;
-        },
+        screen,
         { admitted: preferredAdmitted ? preferred : undefined },
       );
+      if (choice.trial === undefined && seeds !== undefined) {
+        for (const angle of seeds) {
+          if (screened!.has(angle)) continue;
+          const candidate = screen([[angle]]);
+          if (candidate === undefined) continue;
+          choice.trial = candidate;
+          choice.values = [[angle]];
+          break;
+        }
+        if (choice.trial === undefined && nearest !== undefined) {
+          // A failed refinement must not replace the preferred refusal,
+          // its timing handover or the warnings visible to the caller.
+          const attempt = solve(nearest.chosen, nearest.laid, () => {});
+          if (attempt.success) return withContactWarnings(attempt, { warnings });
+        }
+      }
       for (const [place, family] of families.entries())
         if ("choose" in family) family.choose(choice.values[place]!);
       if (choice.trial === undefined && fallback !== undefined)

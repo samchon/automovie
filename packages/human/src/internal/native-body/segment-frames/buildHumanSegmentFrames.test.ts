@@ -1,9 +1,5 @@
 import { nclose, throwsError } from "@automovie/config";
-import type {
-  AutoMovieVector3Tuple,
-  IAutoMovieHumanF1Frames,
-  IAutoMovieHumanSegmentFrame,
-} from "@automovie/interface";
+import type { AutoMovieVector3Tuple, IAutoMovieHumanSegmentFrame } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
@@ -24,11 +20,11 @@ function vclose(
 }
 
 function syntheticInputs(): {
-  joints: IAutoMovieHumanF1Frames.IJointLandmarks;
-  landmarks: IAutoMovieHumanF1Frames.ILandmarks;
+  joints: Parameters<typeof buildHumanSegmentFrames>[0];
+  landmarks: Parameters<typeof buildHumanSegmentFrames>[1];
   params: IHumanSegmentFrameParams;
 } {
-  const joints: IAutoMovieHumanF1Frames.IJointLandmarks = {
+  const joints: Parameters<typeof buildHumanSegmentFrames>[0] = {
     thigh: [10, 900, 95],
     calf: [15, 480, 100],
     foot: [15, 80, 100],
@@ -77,7 +73,7 @@ function syntheticInputs(): {
     breastRoot: [60, 1250, 70],
     breastTip: [100, 1250, 78],
   };
-  const landmarks: IAutoMovieHumanF1Frames.ILandmarks = {
+  const landmarks: Parameters<typeof buildHumanSegmentFrames>[1] = {
     suprasternale: [30, 1410, 0],
     tragion: [5, 1560, 75],
     subnasale: [100, 1535, 0],
@@ -165,7 +161,7 @@ describe("buildHumanSegmentFrames", () => {
 
   test("produces parent-first, orthonormal, right-handed ISB frames for every segment", () => {
     const { joints, landmarks, params } = syntheticInputs();
-    const segments: IAutoMovieHumanF1Frames.ISegment[] = buildHumanSegmentFrames(
+    const segments: ReturnType<typeof buildHumanSegmentFrames>[number][] = buildHumanSegmentFrames(
       joints,
       landmarks,
       params,
@@ -185,7 +181,7 @@ describe("buildHumanSegmentFrames", () => {
       assert.ok(nclose(z[0] * x[0] + z[1] * x[1] + z[2] * x[2], 0, 1e-12));
       assert.ok(nclose(determinant(seg.frame.axes), 1, 1e-12));
     }
-    const byName: Map<string, IAutoMovieHumanF1Frames.ISegment> = new Map(
+    const byName: Map<string, ReturnType<typeof buildHumanSegmentFrames>[number]> = new Map(
       segments.map((s) => [s.name, s]),
     );
     // Pelvis MIDH origin keeps z = 0; thorax origin equals suprasternale; head origin is bitragion midpoint.

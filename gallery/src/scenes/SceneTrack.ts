@@ -6,6 +6,7 @@ import type {
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 import { prepareFigureTracks } from "./prepareFigureTracks";
+import { preparePropAttachments } from "./preparePropAttachments";
 
 /**
  * The placements of one computed take, and how a pose at any second is read
@@ -22,7 +23,8 @@ import { prepareFigureTracks } from "./prepareFigureTracks";
  *
  * Frames follow the sampling rate up to the final frame, whose timestamp is the
  * exact end and may shorten the last interval. Each figure's joints move in
- * their rotating parent frames. Roots and prop entries translate linearly.
+ * their rotating parent frames. A carried prop follows its decoded bone.
+ * Roots and freely moving prop entries translate linearly.
  * Rotations follow the shorter arc in the frame in which they were recorded.
  */
 export namespace SceneTrack {
@@ -54,6 +56,26 @@ export namespace SceneTrack {
     bones: readonly Pick<IAutoMovieHumanBindBone, "bone" | "parent">[];
   }
 
+  /** One prop root in a figure's bone frame, between exact custody changes. */
+  export interface IAttachment {
+    /** Prop group index after all figures. */
+    group: number;
+    /** Carrying figure group and bone name. */
+    figure: number;
+    bone: string;
+    /** The displayed figure swaps X and Z relative to the prop's world. */
+    reflected?: boolean;
+    /** Film seconds at closure and release. */
+    start: number;
+    end: number;
+    /** Local frame at closure and, only for a moving grip, at release. */
+    local: ITransform;
+    final?: ITransform;
+    /** Boundary placements for the adjoining world-space paths. */
+    closed: ITransform;
+    released: ITransform;
+  }
+
   /** A track ready to be read. */
   export interface ITrack {
     /** Frames a second. */
@@ -70,6 +92,9 @@ export namespace SceneTrack {
 
     /** Leading figure groups share the take's skeletons. Other groups are props. */
     figures?: readonly IFigure[];
+
+    /** Omitted on older recordings and takes without bone attachments. */
+    attachments?: readonly IAttachment[];
 
     /** The values. */
     values: Values;
@@ -303,7 +328,12 @@ export namespace SceneTrack {
     let a: number = 0;
     let b: number = 0;
     let t: number = 0;
+    let time: number = 0;
+    const attached = track.attachments?.length
+      ? preparePropAttachments(track, offsets, STRIDE, POSITION_SCALE, read)
+      : undefined;
     function seek(seconds: number): void {
+      time = seconds;
       const frame: number = fixed ?? frameAt(fps, frames, duration, seconds);
       const lower: number = Math.floor(frame);
       const upper: number = Math.min(frames - 1, lower + 1);
@@ -324,6 +354,7 @@ export namespace SceneTrack {
         into.rotation.w = joint.rotation.w;
         return;
       }
+      if (t !== 0 && attached?.place(offset, time, a, b, into)) return;
       into.position.x = translation(offset);
       into.position.y = translation(offset + 1);
       into.position.z = translation(offset + 2);
@@ -335,7 +366,7 @@ export namespace SceneTrack {
       return (first + (last - first) * t) / POSITION_SCALE;
     }
     function sweep(visit: VisitArc): void {
-      skeleton?.sweep(visit);
+      skeleton?.sweep(visit, attached?.sweep);
     }
     function sample(seconds: number): IPlacement[][] {
       seek(seconds);

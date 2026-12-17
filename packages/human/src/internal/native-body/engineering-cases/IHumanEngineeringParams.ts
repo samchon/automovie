@@ -1,5 +1,5 @@
-import type { IAutoMovieHumanF1Engineering } from "@automovie/interface";
 
+import type { IAutoMovieHumanF1Engineering } from "../f1-contracts/IAutoMovieHumanF1Engineering";
 import type { IHumanEngineeringResponseRow } from "./IHumanEngineeringResponseRow";
 
 /**

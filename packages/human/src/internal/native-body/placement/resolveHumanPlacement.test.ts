@@ -1,9 +1,5 @@
 import { nclose, throwsError } from "@automovie/config";
-import type {
-  AutoMovieMatrix3Tuple,
-  AutoMovieVector3Tuple,
-  IAutoMovieHumanF1Placement,
-} from "@automovie/interface";
+import type { AutoMovieMatrix3Tuple, AutoMovieVector3Tuple } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
@@ -82,13 +78,13 @@ const TABLE: IHumanPlacingTable = {
 
 describe("placement builders", () => {
   test("preserves rigid-body isometry under joint rotation and reuses reference frames when unposed", () => {
-    const reference: IAutoMovieHumanF1Placement.IFrames =
+    const reference: ReturnType<typeof humanSegmentFrameWorld> =
       humanSegmentFrameWorld(TABLE.chain, (): undefined => undefined);
     assert.strictEqual(
       resolveHumanPlacementFrames(TABLE.chain, reference),
       reference,
     );
-    const posed: IAutoMovieHumanF1Placement.IFrames =
+    const posed: ReturnType<typeof resolveHumanPlacementFrames> =
       resolveHumanPlacementFrames(
         TABLE.chain,
         reference,
@@ -166,7 +162,7 @@ describe("placement builders", () => {
         ),
       ),
     };
-    const frames: IAutoMovieHumanF1Placement.IFrames = humanSegmentFrameWorld(
+    const frames: ReturnType<typeof humanSegmentFrameWorld> = humanSegmentFrameWorld(
       table.chain,
       (name: string): AutoMovieMatrix3Tuple | undefined =>
         name === "humerus" ? ROT_Z_90 : undefined,
@@ -240,7 +236,7 @@ describe("placement builders", () => {
   });
 
   test("refuses unknown segments, points, polylines, directions, and paths", () => {
-    const reference: IAutoMovieHumanF1Placement.IFrames =
+    const reference: ReturnType<typeof humanSegmentFrameWorld> =
       humanSegmentFrameWorld(TABLE.chain, (): undefined => undefined);
     assert.ok(
       throwsError(

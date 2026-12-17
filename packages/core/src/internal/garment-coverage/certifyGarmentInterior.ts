@@ -11,7 +11,9 @@ export function certifyGarmentInterior(
   minimum: number,
   maximum: number,
 ): boolean {
-  const sample = [(patch[1]![0]! + patch[2]![0]!) / 3, patch[2]![1]! / 3];
+  // Clipping an inset can move every corner away from the chart origin.
+  const sample = [0, 1].map((i) => (patch[0]![i]! + patch[1]![i]! + patch[2]![i]!) / 3);
+  if (patch.some((p, i) => side(p, patch[(i+1)%3]!, sample) !== 1)) return false;
   let covered = false;
   const boundary = new Map<string, { a: number[]; b: number[]; count: number }>();
   for (const panel of panels) {

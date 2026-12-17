@@ -23,10 +23,10 @@ import { prepareSupportStationSpeed } from "./prepareSupportStationSpeed";
  */
 export function prepareStationSweep(
   body: IAutoMovieMotionHumanBody,
-  clearance: ISupportStationClearance,
+  clearance?: ISupportStationClearance,
 ) {
   const rates = prepareSupportStationSpeed(body);
-  const parts = body.tangle.parts.map(({ extent, bone }, i: number) => ({
+  const parts = clearance === undefined ? [] : body.tangle.parts.map(({ extent, bone }, i: number) => ({
     bone,
     radius: extent + AutoMovieCoreVector3.length(body.colliders.segments[i]!.offset),
   }));
@@ -78,13 +78,13 @@ export function prepareStationSweep(
       return Math.max(tiny, byBone.get(bone) ?? maximum);
     }
     const resolution: number = error / Math.max(peak, tiny);
-    const room = clearance.room(speed, Math.max(tiny, maximum), error);
+    const room = clearance?.room(speed, Math.max(tiny, maximum), error);
     return inspectHumanMargin(
       start, end,
       (time: number, radius: number): number => {
         const displayed: IAutoMovieResolvedBones = direct(pose(time));
         const station: number = (SUPPORT_STATION_TOLERANCE - miss(displayed) - error) / Math.max(held, tiny);
-        if (station < 0) return station;
+        if (station < 0 || room === undefined) return station;
         return room(time, Math.min(radius, station), () => displayed);
       },
       (a: number, b: number): number => b - a,

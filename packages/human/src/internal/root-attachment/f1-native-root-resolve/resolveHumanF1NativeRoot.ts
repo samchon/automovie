@@ -8,13 +8,15 @@ import type {
   AutoMovieVector3Tuple,
   IAutoMovieConstructionSplitBand,
   IAutoMovieGeometryError,
-  IAutoMovieHumanF1NativeRoot,
   IAutoMovieLoftViewFullSource,
   IAutoMoviePeriodicCubic,
   IAutoMovieSolidSurface,
   IAutoMovieViewPart,
 } from "@automovie/interface";
 
+import type {
+  IAutoMovieHumanF1NativeRoot,
+} from "../../native-body/f1-contracts/IAutoMovieHumanF1NativeRoot";
 import { humanCalibratedValue } from "../../result/humanCalibratedValue";
 import { readHumanF1RootTargets } from "../f1-native-root-control/readHumanF1RootTargets";
 import { prepareHumanF1RootLevel } from "../f1-native-root-level/prepareHumanF1RootLevel";

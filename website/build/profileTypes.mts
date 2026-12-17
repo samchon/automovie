@@ -12,6 +12,8 @@ export interface IProfileCase {
   actionCount?: number;
   missing?: string;
   gap?: "planned-scene" | "unstaged-law" | "fixture";
+  /** A take of a scene the scene checks play, judged after its timing. */
+  played?: true;
 }
 
 /** Monotonic clock marker sent before a stage that may block or be refused. */
@@ -181,6 +183,68 @@ export interface IProfileResult {
   workCoverage?: "wrapped-imports-only";
   partialWork?: boolean;
   unobserved?: string[];
+  /** SHA-256 of the film take's baked bytes, equal with and without diagnostics. */
+  digest?: string;
+  check?: IProfileCheck;
+}
+
+/**
+ * The scene checks' judgement of a played take. The timed preparation records
+ * the scene rate after the timing ends, so judging never repeats a preparation
+ * and never enters the take's timing.
+ */
+export interface IProfileCheck {
+  /** Frames a second of the judged recording. */
+  fps: number;
+  /**
+   * Readings registered for the take. Zero admits it without judging its motion.
+   *
+   * @minimum 0
+   */
+  readers: number;
+  /**
+   * `passed`: admitted and every reading held. `unread`: admitted with no
+   * reading, so unverified. `failed`: admission or a reading failed, or the
+   * scene rate was refused. `timeout`: the case deadline stopped the check.
+   */
+  verdict: "passed" | "unread" | "failed" | "timeout";
+  failure?: string;
+  /**
+   * Scene-rate frames found on the film clock and compared there.
+   *
+   * @minimum 0
+   */
+  compared: number;
+  /**
+   * Scene-rate frames whose placements or surfaces differ from the film
+   * frame at the same second, or that fall off the film clock.
+   *
+   * @minimum 0
+   */
+  mismatches: number;
+  firstMismatch?: { channel: string; frame: number; seconds: number };
+  /**
+   * Phase spans and action placements started while the scene rate was
+   * recorded. A prepared performance samples without preparing again.
+   *
+   * @minimum 0
+   */
+  reprepared: number;
+  /**
+   * Recording, comparison and judging, outside the timed take.
+   *
+   * @minimum 0
+   */
+  elapsedMs: number;
+}
+
+/** A completed timing, sent before its played take is judged. */
+export interface IProfileTimed {
+  timed: IProfileResult;
+  /** The rate the check records. */
+  fps: number;
+  /** @minimum 0 */
+  readers: number;
 }
 
 /** Stable positions expose missing and duplicate results across CI shards. */

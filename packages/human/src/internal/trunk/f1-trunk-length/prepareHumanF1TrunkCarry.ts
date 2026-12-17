@@ -1,9 +1,8 @@
-import type {
-  AutoMovieVector3Tuple,
-  IAutoMovieHumanF1Placement,
-  IAutoMovieHumanSegmentJoint,
-} from "@automovie/interface";
+import type { AutoMovieVector3Tuple, IAutoMovieHumanSegmentJoint } from "@automovie/interface";
 
+import type {
+  IAutoMovieHumanF1Placement,
+} from "../../native-body/f1-contracts/IAutoMovieHumanF1Placement";
 import type { AutoMovieHumanPathRuns } from "../../../generation/body/surface/AutoMovieHumanPathRuns";
 import { humanPathRunsIdentity } from "../../kinematics/path-runs/humanPathRunsIdentity";
 import { HUMAN_F1_TRUNK_LENGTH_PARAMS } from "../../native-body/f1/HUMAN_F1_TRUNK_LENGTH_PARAMS";

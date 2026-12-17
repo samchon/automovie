@@ -256,6 +256,16 @@ export function prepareHumanSkin(
   const ownerCount: number = mesh.owners.length;
 
   const coordinates: Float64Array = mesh.normalizedCoordinates;
+  const lidMargins = options.lidMargins === undefined ? undefined : Object.fromEntries(
+    Object.entries(options.lidMargins).map(([name, margin]) => {
+      const owner: number = mesh.owners.indexOf(name);
+      const anterior: number = mesh.normalize(owner, margin.anterior);
+      const posterior: number = mesh.normalize(owner, margin.posterior);
+      if (!(owner >= 0 && anterior > 0 && anterior < posterior && posterior < 1))
+        throw new Error("Invalid eyelid margin stations");
+      return [name, { anterior, posterior }] as const;
+    }),
+  );
   lap("coordinates");
 
   const tWeightSetup: number =
@@ -591,7 +601,7 @@ export function prepareHumanSkin(
       ? null
       : deriveHumanLidRig({
           positions: mesh.positions,
-          ...deriveHumanLidMargins(mesh),
+          ...deriveHumanLidMargins(mesh, options.lidMargins),
           ...carryHumanFaceUnitLids(region, vertexCount, micro),
           eyes: (["leftEye", "rightEye"] as const).flatMap(
             (bone: "leftEye" | "rightEye"): Parameters<typeof deriveHumanLidRig>[0]["eyes"] => {
@@ -644,6 +654,7 @@ export function prepareHumanSkin(
       mesh,
       nano,
       lidHarmonicProfile,
+      options.lidMargins,
     );
     if (emitSubStage !== undefined) {
       let lidVertices: number = 0;
@@ -1334,6 +1345,7 @@ export function prepareHumanSkin(
     eyeMeshes,
     mouthMeshes,
     coordinates,
+    ...(lidMargins === undefined ? {} : { lidMargins }),
     owners: mesh.owners,
     jaw: jaw.registration?.metric ?? {
       type: "chord",

@@ -1,8 +1,6 @@
-import type {
-  IAutoMovieHumanF1Placing,
-  IAutoMovieHumanSegmentJoint,
-} from "@automovie/interface";
+import type { IAutoMovieHumanSegmentJoint } from "@automovie/interface";
 
+import type { IAutoMovieHumanF1Placing } from "../f1-contracts/IAutoMovieHumanF1Placing";
 import { HUMAN_F1_PLACING_CHAIN } from "../f1-placing/HUMAN_F1_PLACING_CHAIN";
 import { HUMAN_F1_PLACING_DIRECTIONS } from "../f1-placing/HUMAN_F1_PLACING_DIRECTIONS";
 import { HUMAN_F1_PLACING_PATHS } from "../f1-placing/HUMAN_F1_PLACING_PATHS";

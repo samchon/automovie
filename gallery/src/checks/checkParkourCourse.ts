@@ -1,0 +1,383 @@
+import {
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreFilmTolerance,
+  AutoMovieCorePhysics,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
+import type {
+  AutoMovieHumanoidBone,
+  IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanColliders,
+  IAutoMovieMotionHumanSegment,
+  IAutoMovieResolvedBones,
+  IAutoMovieRigidTransform,
+} from "@automovie/interface";
+import {
+  AutoMovieMotionHumanPosture,
+  AutoMovieMotionHumanVerdicts,
+} from "@automovie/motions";
+import { strict as assert } from "node:assert";
+
+import type { IPlaygroundComposition } from "../playground/structures/IPlaygroundComposition";
+import { SceneArchetype } from "../scenes/package/SceneArchetype";
+import { SceneTrack } from "../scenes/SceneTrack";
+import { certifyTrackClearance } from "./certifyTrackClearance";
+import type { checkSceneTakes } from "./checkSceneTakes";
+
+/**
+ * Check both parkour runners through their whole authored chains, against
+ * every fixed prop, in the performance and in the baked track a page plays.
+ *
+ * Scenarios, on every published take:
+ *
+ * 1. Each runner's colliders keep out of the vault table, the ledge, the ladder
+ *    and the backstop, and its own parts keep out of each other, at every
+ *    120 Hz sample and every event of every action. These samples search for
+ *    counterexamples; they prove nothing between samples.
+ * 2. Each stored key reproduces the performed joints within the track's
+ *    rounding: half a stored millimetre on each axis.
+ * 3. Between keys, the decoded colliders keep out of the fixed props over
+ *    whole intervals, by the bound {@link certifyTrackClearance} derives.
+ *
+ * Key rounding, the gap between performed and decoded joints between keys,
+ * and surface depth are measured separately, as the ACL error metric
+ * (`track_error.impl.h`) reports raw against decompressed poses by the worst
+ * sample time.
+ */
+export namespace checkParkourCourse {
+  /** The runners, each read through every action. */
+  export const RUNNERS: readonly string[] = ["ren", "sol"];
+
+  /** The played takes it reads: every published take. */
+  export const READERS: readonly checkSceneTakes.IReader[] = [
+    { scene: "parkour", takes: [0, 1, 2, 3], read },
+  ];
+
+  /** Performance samples a second for the counterexample search. */
+  export const RATE: number = 120;
+
+  /** One measured place and time. */
+  export interface IWitness {
+    /** Film second. */
+    time: number;
+
+    /** Bone measured. */
+    bone: string;
+
+    /** Metres: a distance, or an error between two poses. */
+    value: number;
+
+    /** Prop or second bone, when the measure has one. */
+    other?: string;
+  }
+
+  /** One runner's measures on one take. */
+  export interface IRunner {
+    /** The runner. */
+    subject: string;
+
+    /** The least performed collider distance to a fixed prop. */
+    performed: IWitness | null;
+
+    /** The deepest performed self overlap. */
+    tangle: IWitness | null;
+
+    /** The largest performed-to-decoded joint error at a stored key. */
+    key: IWitness;
+
+    /** The largest performed-to-decoded joint error halfway between keys. */
+    between: IWitness;
+
+    /** The decoded colliders against the fixed props between keys. */
+    decoded: certifyTrackClearance.IResult;
+  }
+
+  /** How the measure reads a take: lift each fixed prop by `lift` metres. */
+  export interface IOptions {
+    /** Raises every fixed prop, a negative control; zero when absent. */
+    lift?: number;
+  }
+
+  /**
+   * Measure every runner on one played take.
+   *
+   * @param played The take.
+   * @param options Controls that displace the props.
+   * @returns Each runner's measures.
+   */
+  export function measure(played: checkSceneTakes.IPlayed, options: IOptions = {}): IRunner[] {
+    const obstacles: certifyTrackClearance.IObstacle[] = fixedProps(played, options.lift ?? 0);
+    return RUNNERS.map((subject: string): IRunner => measureRunner(played, subject, obstacles));
+  }
+
+  /**
+   * The largest error a stored key may show: half a millimetre on each axis.
+   */
+  export const KEY_ROUNDING: number = Math.sqrt(3) / (2 * SceneTrack.POSITION_SCALE);
+
+  /** One bone's least distance to a prop, performed and decoded at one time. */
+  export interface ISideBySide {
+    /** Performed colliders, metres. */
+    performed: number;
+
+    /** Decoded colliders, metres. */
+    decoded: number;
+
+    /** Performed joint to decoded joint, metres. */
+    joint: number;
+  }
+
+  /**
+   * Read one bone against one fixed prop at one second in the performance and
+   * in the decoded track, in the same world frame with the same shapes.
+   *
+   * @param played The take.
+   * @param subject The runner.
+   * @param bone The bone whose colliders are read.
+   * @param prop The fixed prop.
+   * @param time Film second.
+   * @returns Both distances and the joint error.
+   */
+  export function sideBySide(
+    played: checkSceneTakes.IPlayed,
+    subject: string,
+    bone: AutoMovieHumanoidBone,
+    prop: string,
+    time: number,
+  ): ISideBySide {
+    const obstacle: certifyTrackClearance.IObstacle | undefined = fixedProps(played, 0).find(
+      ({ subject: fixed }: certifyTrackClearance.IObstacle): boolean => fixed === prop,
+    );
+    assert(obstacle, `${prop} is a fixed prop`);
+    const body: IAutoMovieMotionHumanBody = played.performance.segments(subject)[0]!.context.body;
+    const place = AutoMovieMotionHumanPosture.prepareColliderPlacement(body);
+    const group: number = played.baked.timeline.tracks.findIndex(
+      ({ subject: tracked }: { subject: string }): boolean => tracked === subject,
+    );
+    const performed: IAutoMovieResolvedBones = played.performance.bones(subject)(time);
+    const decoded: IAutoMovieResolvedBones = certifyTrackClearance.resolve(
+      SceneTrack.prepare(played.baked.track).sample(time)[group]!,
+    );
+    const least = (bones: IAutoMovieResolvedBones): number => {
+      let distance: number = Infinity;
+      for (const segment of place(bones))
+        if (segment.bone === bone)
+          for (const shape of segment.shapes)
+            for (const part of obstacle.shapes)
+              distance = AutoMovieCorePhysics.preparePhysicalShapePairDistance(shape, part)(
+                segment.pose, obstacle.pose, distance);
+      return distance;
+    };
+    const index: number = AutoMovieCoreBoneIndex[bone];
+    return {
+      performed: least(performed),
+      decoded: least(decoded),
+      joint: AutoMovieCoreVector3.distance(performed[index]!.worldPosition, decoded[index]!.worldPosition),
+    };
+  }
+}
+
+/** Assert the scenarios on one played take. */
+function read(played: checkSceneTakes.IPlayed): void {
+  const label: string = played.take.label;
+  for (const runner of checkParkourCourse.measure(played)) {
+    const name: string = `${label} ${runner.subject}`;
+    if (runner.performed !== null)
+      assert(
+        runner.performed.value >= -AutoMovieCoreFilmTolerance.RIGID,
+        `${name}: performed ${runner.performed.bone} enters ${runner.performed.other} by ` +
+          `${(-runner.performed.value * 1000).toFixed(3)} mm at ${runner.performed.time} s`,
+      );
+    if (runner.tangle !== null)
+      assert(
+        runner.tangle.value <= AutoMovieCoreFilmTolerance.SELF,
+        `${name}: ${runner.tangle.bone} crosses ${runner.tangle.other} by ` +
+          `${(runner.tangle.value * 1000).toFixed(3)} mm at ${runner.tangle.time} s`,
+      );
+    assert(
+      runner.key.value <= checkParkourCourse.KEY_ROUNDING,
+      `${name}: the stored key of ${runner.key.bone} at ${runner.key.time} s is ` +
+        `${(runner.key.value * 1000).toFixed(3)} mm from the performed joint`,
+    );
+    const { penetrations, uncertified } = runner.decoded;
+    const between: string =
+      `; performed-to-decoded joint error between keys reaches ` +
+      `${(runner.between.value * 1000).toFixed(3)} mm at ${runner.between.bone}, ${runner.between.time} s`;
+    assert.equal(
+      penetrations.length,
+      0,
+      `${name}: decoded ` +
+        penetrations
+          .map(({ bone, subject, distance, time }) =>
+            `${bone} enters ${subject} by ${(-distance * 1000).toFixed(3)} mm at ${time.toFixed(4)} s`)
+          .join(", ") + between,
+    );
+    assert.equal(
+      uncertified.length,
+      0,
+      `${name}: decoded intervals not cleared: ` +
+        uncertified.map(({ from, to, bound }) =>
+          `${from.toFixed(4)}-${to.toFixed(4)} s (bound ${(bound * 1000).toFixed(3)} mm)`).join(", "),
+    );
+  }
+}
+
+/** Every fixed prop of the take, placed where the performance holds it. */
+function fixedProps(played: checkSceneTakes.IPlayed, lift: number): certifyTrackClearance.IObstacle[] {
+  const composition: IPlaygroundComposition = played.composition;
+  return (composition.objects ?? [])
+    .filter((object: IPlaygroundComposition.IObject): boolean => object.fixed === true)
+    .map((object: IPlaygroundComposition.IObject): certifyTrackClearance.IObstacle => {
+      const model: SceneArchetype.Model = SceneArchetype.model(object);
+      assert(SceneArchetype.physical(model), `${object.subject} has physical shapes`);
+      const reader: (t: number) => IAutoMovieRigidTransform = played.performance.prop(object.subject);
+      const start: IAutoMovieRigidTransform = reader(0);
+      assert.deepEqual(reader(played.performance.end), start, `${object.subject} stays fixed`);
+      return {
+        subject: object.subject,
+        shapes: model.shapes(),
+        pose: { ...start, position: { ...start.position, y: start.position.y + lift } },
+      };
+    });
+}
+
+function measureRunner(
+  played: checkSceneTakes.IPlayed,
+  subject: string,
+  obstacles: readonly certifyTrackClearance.IObstacle[],
+): checkParkourCourse.IRunner {
+  const { performance, baked } = played;
+  const segments: readonly IAutoMovieMotionHumanSegment[] = performance.segments(subject);
+  assert(segments.length > 0, `${subject} performs`);
+  const body: IAutoMovieMotionHumanBody = segments[0]!.context.body;
+  const place: (bones: IAutoMovieResolvedBones) => IAutoMovieMotionHumanColliders.IPlaced[] =
+    AutoMovieMotionHumanPosture.prepareColliderPlacement(body);
+  const bones: (t: number) => IAutoMovieResolvedBones = performance.bones(subject);
+  const group: number = baked.timeline.tracks.findIndex(
+    ({ subject: tracked }: { subject: string }): boolean => tracked === subject,
+  );
+  assert(group >= 0, `${subject} has a baked track`);
+
+  const times: number[] = sampleTimes(segments, performance.end);
+  const { performed, tangle } = searchPerformed(body, place, bones, times, obstacles);
+  const { key, between } = compareDecoded(baked.track, group, bones);
+  const decoded: certifyTrackClearance.IResult = certifyTrackClearance.certify({
+    track: baked.track,
+    group,
+    segments: body.colliders.segments,
+    place,
+    obstacles,
+    allowance: AutoMovieCoreFilmTolerance.RIGID,
+  });
+  return { subject, performed, tangle, key, between, decoded };
+}
+
+/** A 120 Hz grid over the performance with every action event added. */
+function sampleTimes(segments: readonly IAutoMovieMotionHumanSegment[], end: number): number[] {
+  const times: Set<number> = new Set();
+  for (let i: number = 0; i * (1 / checkParkourCourse.RATE) < end; ++i)
+    times.add(i / checkParkourCourse.RATE);
+  times.add(end);
+  for (const segment of segments)
+    for (const event of segment.motion.events) {
+      const time: number = segment.offset + event.time;
+      if (time >= 0 && time <= end) times.add(time);
+    }
+  return [...times].sort((a: number, b: number): number => a - b);
+}
+
+function searchPerformed(
+  body: IAutoMovieMotionHumanBody,
+  place: (bones: IAutoMovieResolvedBones) => IAutoMovieMotionHumanColliders.IPlaced[],
+  bones: (t: number) => IAutoMovieResolvedBones,
+  times: readonly number[],
+  obstacles: readonly certifyTrackClearance.IObstacle[],
+): { performed: checkParkourCourse.IWitness | null; tangle: checkParkourCourse.IWitness | null } {
+  const tangles = AutoMovieMotionHumanVerdicts.prepareTangle(body);
+  const pairs: Map<
+    IAutoMovieMotionHumanColliders.IPlaced["shapes"][number],
+    ReturnType<typeof AutoMovieCorePhysics.preparePhysicalShapePairDistance>[][]
+  > = new Map();
+  for (const segment of body.colliders.segments)
+    for (const shape of segment.shapes)
+      pairs.set(shape, obstacles.map((obstacle) =>
+        obstacle.shapes.map((part) => AutoMovieCorePhysics.preparePhysicalShapePairDistance(shape, part))));
+  const boxes = obstacles.map((obstacle) => {
+    const corners = obstacle.shapes.map((shape) =>
+      AutoMovieCorePhysics.preparePhysicalShapeBounds(shape)(obstacle.pose));
+    return {
+      min: {
+        x: Math.min(...corners.map(({ min }) => min.x)),
+        y: Math.min(...corners.map(({ min }) => min.y)),
+        z: Math.min(...corners.map(({ min }) => min.z)),
+      },
+      max: {
+        x: Math.max(...corners.map(({ max }) => max.x)),
+        y: Math.max(...corners.map(({ max }) => max.y)),
+        z: Math.max(...corners.map(({ max }) => max.z)),
+      },
+    };
+  });
+  let performed: checkParkourCourse.IWitness | null = null;
+  let tangle: checkParkourCourse.IWitness | null = null;
+  for (const time of times) {
+    const posed: IAutoMovieResolvedBones = bones(time);
+    for (const { a, b, depth } of tangles(posed))
+      if (tangle === null || depth > tangle.value) tangle = { time, bone: a, other: b, value: depth };
+    for (const segment of place(posed))
+      for (const [index, obstacle] of obstacles.entries()) {
+        const box = boxes[index]!;
+        const { x, y, z } = segment.pose.position;
+        // Segments farther than a metre from the prop's box cannot touch it.
+        const gap: number = Math.hypot(
+          Math.max(box.min.x - x, 0, x - box.max.x),
+          Math.max(box.min.y - y, 0, y - box.max.y),
+          Math.max(box.min.z - z, 0, z - box.max.z),
+        );
+        if (gap > 1) continue;
+        let distance: number = Infinity;
+        for (const shape of segment.shapes)
+          for (const reader of pairs.get(shape)![index]!)
+            distance = reader(segment.pose, obstacle.pose, distance);
+        if (performed === null || distance < performed.value)
+          performed = { time, bone: segment.bone, other: obstacle.subject, value: distance };
+      }
+  }
+  return { performed, tangle };
+}
+
+/**
+ * The largest performed-to-decoded joint error at the stored keys and halfway
+ * between them, as ACL's `calculate_compression_error` samples raw and
+ * decompressed tracks at the same time.
+ */
+function compareDecoded(
+  track: SceneTrack.ITrack,
+  group: number,
+  bones: (t: number) => IAutoMovieResolvedBones,
+): { key: checkParkourCourse.IWitness; between: checkParkourCourse.IWitness } {
+  const reader: SceneTrack.IPrepared = SceneTrack.prepare(track);
+  const last: number = track.frames - 1;
+  const time = (frame: number): number =>
+    frame === last && track.duration !== undefined ? track.duration : frame / track.fps;
+  let key: checkParkourCourse.IWitness = { time: 0, bone: "", value: 0 };
+  let between: checkParkourCourse.IWitness = { time: 0, bone: "", value: 0 };
+  const worst = (seconds: number, best: checkParkourCourse.IWitness): checkParkourCourse.IWitness => {
+    const decoded: SceneTrack.IPlacement[] = reader.sample(seconds)[group]!;
+    const performed: IAutoMovieResolvedBones = bones(seconds);
+    let found: checkParkourCourse.IWitness = best;
+    for (const { bone, position } of decoded) {
+      const index: number | undefined = AutoMovieCoreBoneIndex[bone as AutoMovieHumanoidBone];
+      const joint = index === undefined ? undefined : performed[index];
+      if (joint === undefined) continue;
+      const error: number = AutoMovieCoreVector3.distance(position, joint.worldPosition);
+      if (error > found.value) found = { time: seconds, bone, value: error };
+    }
+    return found;
+  };
+  for (let frame: number = 0; frame <= last; ++frame) {
+    key = worst(time(frame), key);
+    if (frame < last) between = worst((time(frame) + time(frame + 1)) / 2, between);
+  }
+  return { key, between };
+}

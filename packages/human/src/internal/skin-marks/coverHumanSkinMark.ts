@@ -9,7 +9,8 @@
  * than the filter fades in peak instead of vanishing.
  *
  * @param radius Mark disc radius, millimetres, positive.
- * @param kernel Filter disc radius, millimetres, positive.
+ * @param kernel Filter disc radius, millimetres, non-negative. Zero samples a
+ *   point.
  * @param distance Distance from the mark centre, millimetres, non-negative.
  * @returns The covered share in `[0, 1]`.
  */

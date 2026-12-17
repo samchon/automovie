@@ -1,9 +1,6 @@
-import type {
-  IAutoMovieHumanConicLoft,
-  IAutoMovieHumanF1Placement,
-  IAutoMovieViewAxis,
-} from "@automovie/interface";
+import type { IAutoMovieHumanConicLoft, IAutoMovieViewAxis } from "@automovie/interface";
 
+import type { IAutoMovieHumanF1Placement } from "../f1-contracts/IAutoMovieHumanF1Placement";
 import { mapHumanMaterialAxis } from "../native-scaling/mapHumanMaterialAxis";
 import { humanF1NativePathTrunk } from "../f1-native-path/humanF1NativePathTrunk";
 import { humanF1NativePathUnchanged } from "../f1-native-path/humanF1NativePathUnchanged";

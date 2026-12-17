@@ -8,13 +8,12 @@ import type { IHumanSkinRegionPigment } from "./IHumanSkinRegionPigment";
  *   ESTIMATE from the roughly fivefold lower melanocyte density of
  *   palmoplantar skin (Yamaguchi et al. 2004, J. Cell Biol.
  *   165(2):275-285), assuming melanin scales with that density.
- * - `lip`, the vermilion: melanin times 0.5 and blood times 4. Own: chosen so
- *   the thin, vascular vermilion reads redder than the cheek. No measured lip
- *   chromophore fractions were used.
+ *
+ * The vermilion has no entry. Fitting measured lip colours by chromophores gave
+ * no plausible fractions, so `HUMAN_LIP_REFLECTANCE` scales the colour itself.
  */
 export const HUMAN_SKIN_REGION_PIGMENT: Readonly<
-  Record<"lip" | "palm", IHumanSkinRegionPigment>
+  Record<"palm", IHumanSkinRegionPigment>
 > = {
-  lip: { melanin: 0.5, haemoglobin: 4 },
-  palm: { melanin: 0.2, haemoglobin: 1 },
+ palm: { melanin: 0.2, haemoglobin: 1 },
 };

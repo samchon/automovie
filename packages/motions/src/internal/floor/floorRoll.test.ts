@@ -10,6 +10,10 @@ import type {
   IAutoMovieMotionHumanPreparedPosture,
 } from "@automovie/interface";
 
+import { preparePoseBones } from "../body-kinematics/preparePoseBones";
+import { prepareResolveHumanPosture } from "../body-kinematics/prepareResolveHumanPosture";
+import { HUMAN_ROLL_SAMPLES } from "../floor-support/travel/HUMAN_ROLL_SAMPLES";
+import { prepareHeight } from "../floor-support/travel/prepareHeight";
 import { humanFixtureBody } from "../test/motions/humanFixtureBody";
 import { motionActionContext } from "../test/motions/motionActionContext";
 import { readMotionFinding } from "../test/motions/readMotionFinding";
@@ -37,6 +41,17 @@ describe("floorRoll", async (): Promise<void> => {
       );
       assert.ok(track);
       assert.ok(sign * (track.read(risen).root.z - track.read(0).root.z) > 0);
+      const resolve = prepareResolveHumanPosture(body);
+      const bones = preparePoseBones(body);
+      const height = prepareHeight(body);
+      const gap = (t: number): number => -height(bones(resolve(track.read(t)).pose));
+      const start: number = plan.events[0]!.time;
+      const end: number = plan.events[2]!.time;
+      const floor: number = gap(start);
+      for (let i: number = 0; i <= 2 * HUMAN_ROLL_SAMPLES; ++i) {
+        const t: number = start + (end - start) * i / (2 * HUMAN_ROLL_SAMPLES);
+        assert.ok(Math.abs(gap(t) - floor) < 1e-9, `${direction} at ${t}`);
+      }
     }
   });
 

@@ -1,8 +1,11 @@
 import { nclose } from "@automovie/config";
-import { AutoMovieCoreGarmentFabric, AutoMovieCoreGarmentSeams, AutoMovieCoreMath, AutoMovieCoreVector3 as v } from "@automovie/core";
+import {
+  AutoMovieCoreGarmentContact, AutoMovieCoreGarmentCoverage, AutoMovieCoreGarmentFabric, AutoMovieCoreGarmentSeams,
+  AutoMovieCoreGarmentWearer, AutoMovieCoreMath, AutoMovieCorePlanarHull, AutoMovieCoreVector3 as v,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide, IAutoMovieGarmentPattern, IAutoMovieGarmentRim, IAutoMovieGarmentTopology,
-  IAutoMovieVector3 as Vector,
+  IAutoMovieGarmentWearer, IAutoMovieVector3 as Vector,
 } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, it } from "vitest";
@@ -351,5 +354,259 @@ describe("supported shorts and trousers", () => {
     );
     assert.ok(!crossed.success);
     assert.ok(!fit({ ...poses[0]!, left: { ...down, offset: -0.102 } }).success);
+  });
+});
+
+/** Vertices around every ring of the standing wearer. */
+const around: number = 48;
+/** Perimeter of the wearer's polygonal section through these half axes. */
+function perimeter(a: number, front: number, back: number): number {
+  let total: number = 0;
+  for (let k: number = 0; k < around; ++k) {
+    const point = (t: number): [number, number] =>
+      [a * Math.cos(t), Math.sin(t) * (Math.sin(t) > 0 ? front : back)];
+    const [p, q] = [point(2 * Math.PI * k / around), point(2 * Math.PI * (k + 1) / around)];
+    total += Math.hypot(q[0] - p[0], q[1] - p[1]);
+  }
+  return total;
+}
+/** Half axes lateral, front and back at drops below the waist, scaled to a skin girth where one is given. */
+const trunk: readonly number[][] = ([
+  [-0.03, 0.125, 0.095, 0.105, 4 * 0.19], [0, 0.125, 0.095, 0.105, 4 * 0.19],
+  [0.17, 0.165, 0.115, 0.14, 4 * 0.23], [0.25, 0.17, 0.03, 0.03, 0],
+] as const).map(([drop, a, front, back, girth]) => {
+  const scale: number = girth > 0 ? girth / perimeter(a, front, back) : 1;
+  return [drop, scale * a, scale * front, scale * back];
+});
+/** A regular polygon's circumradius for a perimeter. */
+const circumradius = (girth: number): number => girth / (2 * around * Math.sin(Math.PI / around));
+/** The skin girth at the ankle, below the trousers' hem. */
+const ankle: number = 0.24;
+/** Leg radii at drops below the waist: the crotch, then the thigh at the fork, the knee and the ankle. */
+const limb: readonly number[][] = [
+  [0.25, 0.08], [0.32, circumradius(leg.thigh)], [0.66, circumradius(leg.kneeGirth)], [1.04, circumradius(ankle)], [1.06, circumradius(ankle)],
+];
+
+/**
+ * A standing wearer with the cut's skin girths at the waist, seat, thigh
+ * and knee: an elliptic trunk, fuller behind at the seat, whose abdomen
+ * and buttocks curve in under the pelvis to meet two round legs at the
+ * crotch. Returns the skin and its trunk and thigh faces between the
+ * waistband and the seat and between the fork and the knee.
+ */
+function standing(): { wearer: IAutoMovieGarmentWearer; faces: number[] } {
+  const positions: number[] = [];
+  const indices: number[] = [];
+  const faces: number[] = [];
+  const lerp = (table: readonly number[][], drop: number, k: number): number => {
+    const j: number = Math.max(1, table.findIndex((row) => row[0]! >= drop));
+    const [a, b] = [table[j - 1]!, table[j]!];
+    return a[k]! + (b[k]! - a[k]!) * Math.min(1, Math.max(0, (drop - a[0]!) / (b[0]! - a[0]!)));
+  };
+  function tube(drops: readonly number[], ring: (drop: number, t: number) => [number, number], covered: (drop: number) => boolean): void {
+    const base: number = positions.length / 3;
+    for (const drop of drops)
+      for (let k: number = 0; k < around; ++k) {
+        const [x, z] = ring(drop, 2 * Math.PI * k / around);
+        positions.push(waist.x + x, waist.y - drop, waist.z + z);
+      }
+    // Rows descend, so these corners wind outward.
+    for (let r: number = 0; r + 1 < drops.length; ++r)
+      for (let k: number = 0; k < around; ++k) {
+        const a: number = base + r * around + k;
+        const b: number = base + r * around + (k + 1) % around;
+        if (covered((drops[r]! + drops[r + 1]!) / 2)) faces.push(indices.length / 3, indices.length / 3 + 1);
+        indices.push(a, b, a + around, b, b + around, a + around);
+      }
+  }
+  const steps = (from: number, to: number, count: number): number[] =>
+    Array.from({ length: count + 1 }, (_, i: number): number => from + (to - from) * i / count);
+  tube(steps(-0.03, 0.25, 28), (drop, t) => {
+    const s: number = Math.sin(t);
+    return [lerp(trunk, drop, 1) * Math.cos(t), s * lerp(trunk, drop, s > 0 ? 2 : 3)];
+  }, (drop) => drop > 0.04 && drop < 0.17);
+  for (const sign of [1, -1])
+    tube(steps(0.25, 1.06, 81), (drop, t) => {
+      const r: number = lerp(limb, drop, 1);
+      return [sign * 0.09 + r * Math.cos(t), r * Math.sin(t)];
+    }, (drop) => drop > 0.36 && drop < 0.64);
+  const joint = (sign: number, drop: number): Vector => ({ x: waist.x + sign * 0.09, y: waist.y - drop, z: waist.z });
+  return { faces, wearer: { positions, indices, joints: {
+    leftUpperLeg: joint(1, 0.09), leftLowerLeg: joint(1, 0.66), leftFoot: joint(1, 1.08),
+    rightUpperLeg: joint(-1, 0.09), rightLowerLeg: joint(-1, 0.66), rightFoot: joint(-1, 1.08),
+  } } };
+}
+
+/**
+ * The cut drafted for the standing wearer: its quarter arcs at the waist
+ * and the seat, and the taut tape from the waist's centre front or back over
+ * the seat to the fork between the legs. The trunk tapers inside that tape
+ * below the seat, so the tape runs straight from the seat to the fork.
+ */
+function drafted(wearer: IAutoMovieGarmentWearer): Trousers.IParams {
+  const quarters = (drop: number): Trousers.IQuarters => {
+    const cutAt = AutoMovieCoreGarmentWearer.section(wearer, { x: waist.x, y: waist.y - drop, z: waist.z });
+    if (!cutAt.success) assert.fail(JSON.stringify(cutAt.errors));
+    const { frontLeft, frontRight, backLeft, backRight } = cutAt.value;
+    return { frontLeft, frontRight, backLeft, backRight };
+  };
+  const [top, full] = [trunk[1]!, trunk[2]!];
+  const tape = (k: number): number =>
+    Math.hypot(full[0]! - top[0]!, full[k]! - top[k]!) + Math.hypot(cut.rise - full[0]!, full[k]!);
+  return {
+    ...cut, segments: 16, density: woven.density, waist: quarters(0), seat: quarters(cut.depth),
+    crotch: { front: tape(2), back: tape(3) }, crotchEase: { front: 0.01, back: 0.01 },
+  };
+}
+/** The woven law the skirt fits drape, at the same synthetic moduli. */
+const woven = { id: "woven", density: 0.2, thickness: 0.001, warp: 800, weft: 400, shear: 50, bending: 0.00001, damping: 0 };
+/** The skirt fits' settling budget and delivery threshold, with the material gap of half the thickness and more. */
+const settling = { standoff: 0.004, clearance: 0.002, stretch: 0.08, speed: 0.005, steps: 900, iterations: 24 };
+
+describe("trousers on a standing wearer", () => {
+  it("keeps each sewn row's girth, clears the skin and covers the trunk and thighs", () => {
+    const { wearer, faces } = standing();
+    const params: Trousers.IParams = drafted(wearer);
+    const prepared: ReturnType<typeof Trousers.prepare> = Trousers.prepare(params);
+    assert.ok(prepared.success);
+    const { topology, wear } = prepared.value;
+    const worn: ReturnType<typeof wear> = wear({ wearer, waist, fabric: woven, ...settling });
+    if (!worn.success) assert.fail(JSON.stringify(worn.errors));
+    const { positions, strain, placed: initial } = worn.value;
+    assert.ok(positions.every(Number.isFinite));
+    assert.ok(worn.value.speed <= settling.speed && worn.value.steps <= settling.steps);
+    assert.ok(strain.principal.value <= 1 + settling.stretch && strain.minimum.value > 0 &&
+      strain.shear.value < Math.PI / 2, JSON.stringify(strain));
+    const indices: number[] = topology.indices.map((draw: number): number => topology.particles[draw]!);
+    // The settled drape starts from a threaded placement clear of the skin and itself.
+    for (const start of [initial, positions]) {
+      const contact = AutoMovieCoreGarmentContact.check({
+        cloth: { start, end: start, indices, deviation: 0 },
+        wearer: { start: wearer.positions, end: wearer.positions, indices: wearer.indices, deviation: 0 },
+        clearance: settling.clearance, selfClearance: woven.thickness, activation: 0.005, timeTolerance: 1e-3, budget: 64,
+      });
+      if (!contact.success) assert.fail(JSON.stringify(contact.errors));
+      assert.equal(contact.value.first, null);
+      assert.equal(contact.value.unresolved, 0);
+    }
+    // At every controlling level compare the skin girth the wearer gives, the
+    // sewn girth the draft gives and the girth of the initially placed row.
+    const hull = AutoMovieCorePlanarHull.preparePerimeter("x", "z");
+    const minimum: number = 2 * Math.PI * 0.004;
+    const total = (q: Trousers.IQuarters): number => q.frontLeft + q.frontRight + q.backLeft + q.backRight;
+    const levels: [string, number, number, AutoMovieHumanSide | null, number, number][] = [
+      // Name, pattern height, drop, side, skin girth, finished girth.
+      ["waist", cut.rise, 0, null, 4 * 0.19, total(params.waist) + total(params.waistEase)],
+      ["seat", cut.rise - cut.depth, cut.depth, null, 4 * 0.23, total(params.seat) + total(params.seatEase)],
+      ...(["left", "right"] as const).flatMap((side): typeof levels => [
+        ["thigh", 0, cut.rise, side, leg.thigh, leg.thigh + leg.ease],
+        ["knee", -leg.knee, cut.rise + leg.knee, side, leg.kneeGirth, leg.kneeGirth + leg.ease],
+        ["hem", -leg.inseam, cut.rise + leg.inseam, side, ankle, leg.hem],
+      ]),
+    ];
+    for (const [name, height, drop, side, skin, finished] of levels) {
+      const sign: number = side === "right" ? -1 : 1;
+      const cutAt = AutoMovieCoreGarmentWearer.section(
+        side === null ? wearer : { ...wearer, accepts: (i: number): boolean => sign * (wearer.positions[3 * i]! - waist.x) > 0 },
+        { x: waist.x + (side === null ? 0 : sign * 0.09), y: waist.y - drop, z: waist.z });
+      if (!cutAt.success) assert.fail(JSON.stringify(cutAt.errors));
+      const { frontLeft, frontRight, backLeft, backRight } = cutAt.value;
+      const measured: number = frontLeft + frontRight + backLeft + backRight;
+      assert.ok(nclose(measured, skin, 1e-6), `${name} skin ${measured} vs ${skin}`);
+      const panels: string[] = side === null
+        ? ["leftFront", "leftBack", "rightFront", "rightBack"] : [side + "Front", side + "Back"];
+      let sewn: number = 0;
+      const placed: Vector[] = [];
+      for (const panel of panels) {
+        const xs: number[] = [];
+        for (const [draw, f] of topology.flat.entries())
+          if (topology.panels[draw] === panel && Math.abs(f.y - height) < 1e-9) {
+            xs.push(f.x);
+            placed.push(point(initial, topology.particles[draw]!));
+          }
+        const quarter = ((panel.endsWith("Front") ? "front" : "back") +
+          (panel.startsWith("left") ? "Left" : "Right")) as keyof Trousers.IQuarters;
+        sewn += Math.max(...xs) - Math.min(...xs) - open(params, quarter, drop);
+      }
+      // The draft eases every level and the fork keeps at least the thigh's ease.
+      if (name === "thigh") assert.ok(sewn >= finished - 1e-12, `${name} sewn ${sewn} vs ${finished}`);
+      else assert.ok(nclose(sewn, finished, 1e-9), `${name} sewn ${sewn} vs ${finished}`);
+      // A row with less ease than the initial standoff stretches by the
+      // difference. The fork flattens between the thighs and only slackens.
+      const girth: number = hull(placed);
+      const expected: number = Math.max(sewn, measured + minimum);
+      if (name === "thigh") assert.ok(girth > measured && girth <= 1.01 * sewn, `${name} placed ${girth}`);
+      else assert.ok(Math.abs(girth - expected) <= 0.01 * expected, `${name} placed ${girth} vs ${expected}`);
+    }
+    // Through the settled drape, every centimetre of the waist-to-seat body
+    // and of each leg below the fork still clears its skin section.
+    const clearance: number = 2 * Math.PI * settling.clearance;
+    const slice = (drop: number, sign: number | null): Vector[] => {
+      const level: number = waist.y - drop;
+      const crossings: Vector[] = [];
+      for (let t: number = 0; t < indices.length; t += 3)
+        for (const [i, j] of [[0, 1], [1, 2], [2, 0]] as const) {
+          const [a, b] = [point(positions, indices[t + i]!), point(positions, indices[t + j]!)];
+          if ((a.y - level) * (b.y - level) >= 0) continue;
+          const u: number = (level - a.y) / (b.y - a.y);
+          const crossing: Vector = { x: a.x + (b.x - a.x) * u, y: level, z: a.z + (b.z - a.z) * u };
+          if (sign === null || sign * (crossing.x - waist.x) > 0) crossings.push(crossing);
+        }
+      return crossings;
+    };
+    const sweeps: [number, number, AutoMovieHumanSide | null][] = [
+      [0.01, cut.depth, null],
+      [cut.rise + 0.01, cut.rise + leg.inseam, "left"],
+      [cut.rise + 0.01, cut.rise + leg.inseam, "right"],
+    ];
+    for (const [from, to, side] of sweeps)
+      for (let drop: number = from; drop < to - 1e-9; drop += 0.01) {
+        const sign: number | null = side === null ? null : side === "right" ? -1 : 1;
+        const cutAt = AutoMovieCoreGarmentWearer.section(
+          sign === null ? wearer : { ...wearer, accepts: (i: number): boolean => sign * (wearer.positions[3 * i]! - waist.x) > 0 },
+          { x: waist.x + (sign === null ? 0 : sign * 0.09), y: waist.y - drop, z: waist.z });
+        if (!cutAt.success) assert.fail(JSON.stringify(cutAt.errors));
+        const { frontLeft, frontRight, backLeft, backRight } = cutAt.value;
+        const skin: number = frontLeft + frontRight + backLeft + backRight;
+        const crossings: Vector[] = slice(drop, sign);
+        assert.ok(crossings.length >= 3, `${side ?? "body"} at ${drop} crosses no garment`);
+        const girth: number = hull(crossings);
+        assert.ok(girth >= skin + clearance, `${side ?? "body"} at ${drop}: garment ${girth} vs skin ${skin}`);
+      }
+    const coverage = AutoMovieCoreGarmentCoverage.measure({
+      wearer, faces, topology, positions, minimum: 0, maximum: 0.1, budget: 64,
+    });
+    if (!coverage.success) assert.fail(JSON.stringify(coverage.errors));
+    assert.equal(coverage.value.first, null);
+    assert.equal(coverage.value.uncovered, 0);
+  });
+
+  it("refuses a wearer without leg landmarks or larger than the cut", () => {
+    const { wearer } = standing();
+    const prepared: ReturnType<typeof Trousers.prepare> = Trousers.prepare(drafted(wearer));
+    assert.ok(prepared.success);
+    const input: Trousers.IWear = { wearer, waist, fabric: woven, ...settling };
+    const joints = Object.fromEntries(Object.entries(wearer.joints).filter(([name]) => name !== "leftFoot"));
+    const worn = prepared.value.wear({ ...input, wearer: { ...wearer, joints } });
+    assert.ok(!worn.success);
+    assert.equal(worn.errors[0]!.path, "wearer.joints.leftUpperLeg");
+    assert.ok(!prepared.value.wear({ ...input, standoff: -0.001 }).success);
+    // A wearer 15% wider and deeper than the one the cut was eased for
+    // stretches the seat beyond the threshold.
+    const positions: number[] = Array.from(wearer.positions, (value: number, i: number): number =>
+      i % 3 === 1 ? value : (i % 3 === 0 ? waist.x : waist.z) + 1.15 * (value - (i % 3 === 0 ? waist.x : waist.z)));
+    const tight = prepared.value.wear({
+      ...input,
+      wearer: { ...wearer, positions, joints: Object.fromEntries(Object.entries(wearer.joints).flatMap(([name, p]) =>
+        p ? [[name, { x: waist.x + 1.15 * (p.x - waist.x), y: p.y, z: p.z }]] : [])) },
+    });
+    assert.ok(!tight.success);
+    assert.equal(tight.errors[0]!.path, "stretch");
+    // The shared cut's crotch arcs are shorter than this wearer's taut tape.
+    const short: ReturnType<typeof Trousers.prepare> = Trousers.prepare({ ...cut, density: woven.density });
+    assert.ok(short.success);
+    const pulled = short.value.wear(input);
+    assert.ok(!pulled.success);
+    assert.equal(pulled.errors[0]!.path, "stretch");
   });
 });

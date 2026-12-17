@@ -37,7 +37,7 @@ export function buildHumanCaptureHairMatrix(input: IHumanVisemeScene): IHumanCap
   const fps: number = 10;
   let placed: IHumanCaptureAction | undefined;
   let reference: THREE.Mesh<THREE.SphereGeometry, THREE.MeshLambertMaterial> | undefined;
-  let applied: [IHumanHairFrame["appearance"], IHumanHairFrame["representation"]] | undefined;
+  let applied: [IHumanHairFrame["appearance"], IHumanHairFrame["representation"], number | null] | undefined;
   return {
     scene, camera, frames, samples, fps,
     width: input.raster, height: input.raster,
@@ -49,7 +49,8 @@ export function buildHumanCaptureHairMatrix(input: IHumanVisemeScene): IHumanCap
     marks: (): readonly IAutoMovieMark[] => [],
     seek: async (seconds: number): Promise<void> => {
       const index: number = Math.max(0, Math.min(frames.length - 1, Math.round(seconds * fps)));
-      const { appearance: choice, representation, action, view, distance, grayCard }: IHumanHairFrame = frames[index]!;
+      const { appearance: choice, representation, action, view, distance, grayCard, thinned }: IHumanHairFrame = frames[index]!;
+      const detail: number | null = thinned ? distance : null;
       // A sphere supplies the front normal at its centre and the full
       // range of visible incidence angles under the same exposure.
       if (grayCard && reference === undefined) {
@@ -62,12 +63,13 @@ export function buildHumanCaptureHairMatrix(input: IHumanVisemeScene): IHumanCap
       }
       root.visible = !grayCard;
       if (reference !== undefined) reference.visible = !!grayCard;
-      if (applied === undefined || applied[0] !== choice || applied[1] !== representation) {
+      if (applied === undefined || applied[0] !== choice || applied[1] !== representation ||
+          applied[2] !== detail) {
         const start: number = performance.now();
-        appearance.apply(choice, representation);
-        applied = [choice, representation];
+        appearance.apply(choice, representation, detail);
+        applied = [choice, representation, detail];
         console.info("human.appearance.stage " + JSON.stringify({
-          frame: index, representation,
+          frame: index, representation, detail,
           hair: choice?.hair === undefined ? null : [choice.hair.style, choice.hair.length, choice.hair.color],
           ...appearance.profile.hair,
           brow: appearance.profile.brow,

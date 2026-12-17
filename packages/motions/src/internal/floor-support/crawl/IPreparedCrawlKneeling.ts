@@ -8,7 +8,7 @@ import type {
 
 import { prepareCrawlLaidPalms } from "./prepareCrawlLaidPalms";
 import { prepareHumanFootAt } from "./prepareHumanFootAt";
-import { resolvePlantedCrawlFoot } from "./resolvePlantedCrawlFoot";
+import type { IPlantedResult } from "./resolve-planted-crawl-foot/IPlantedResult";
 
 /*
  * The `kneeling` of `crawl.plan`, built from what that plan prepared.
@@ -25,7 +25,7 @@ export interface IPreparedCrawlKneeling {
   /**
    * The `frame` `crawl.plan` prepared.
    */
-  frame: ReturnType<typeof resolvePlantedCrawlFoot>["frame"];
+  frame: IPlantedResult["frame"];
 
   /**
    * The `forward` `crawl.plan` prepared.
@@ -65,7 +65,7 @@ export interface IPreparedCrawlKneeling {
   /**
    * The `tucks` `crawl.plan` prepared.
    */
-  tucks: ReturnType<typeof resolvePlantedCrawlFoot>["tucks"];
+  tucks: IPlantedResult["tucks"];
 
   /**
    * The `placements` `crawl.plan` prepared.

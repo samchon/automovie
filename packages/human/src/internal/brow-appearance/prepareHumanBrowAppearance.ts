@@ -68,7 +68,7 @@ export function prepareHumanBrowAppearance(
         surface = { positions, indices, coordinates: skin.coordinates, owners: skin.owners };
       }
       if (boundaries === undefined) {
-        boundaries = deriveHumanLidMargins(surface);
+        boundaries = deriveHumanLidMargins(surface, skin.lidMargins);
         if (profile) ++profile.margins;
       }
       if (ridge === undefined) {

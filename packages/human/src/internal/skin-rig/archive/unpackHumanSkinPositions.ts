@@ -1,4 +1,4 @@
-import { inflateSync } from "fflate";
+import { inflateSync } from "fflate/browser";
 
 /** Restore the exact binary32 words, rejecting both short and long streams. */
 export function unpackHumanSkinPositions(bytes: Uint8Array, count: unknown): Float32Array {

@@ -1,0 +1,168 @@
+import { nclose } from "@automovie/config";
+import type { IAutoMovieResolvedBone } from "@automovie/interface";
+import assert from "node:assert/strict";
+import { test } from "vitest";
+
+import { HUMAN_WRINKLE_ZONE } from "./HUMAN_WRINKLE_ZONE";
+import type { IHumanFaceLandmarks } from "./IHumanFaceLandmarks";
+import type { IHumanWrinkleCurve } from "./IHumanWrinkleCurve";
+import { layHumanWrinkleCurves } from "./layHumanWrinkleCurves";
+import { locateHumanFaceLandmarks } from "./locateHumanFaceLandmarks";
+import { prepareHumanSkinRelief } from "./prepareHumanSkinRelief";
+import { prepareHumanWrinkles } from "./prepareHumanWrinkles";
+import { sampleHumanPores } from "./sampleHumanPores";
+
+/** UMA's own head landmarks, taken as already unwrapped. */
+const FACE: IHumanFaceLandmarks = {
+  axis: 0, radius: 0.09, eye: [35, 1857], eyeOuter: [50, 1857], eyeRadius: [16, 7],
+  browPeak: [33, 1873], noseRoot: [0, 1859], noseWing: [17, 1813], mouthCorner: [25, 1777],
+  chin: [0, 1748], foreheadTop: 1920, noseBase: 1806, upperLipBorder: 1788,
+  lowerLipBorder: 1765, mouthLine: 1776, menton: 1735,
+};
+
+function zone(curves: readonly IHumanWrinkleCurve[], name: keyof typeof HUMAN_WRINKLE_ZONE): IHumanWrinkleCurve[] {
+  return curves.filter((c: IHumanWrinkleCurve): boolean => c.zone === HUMAN_WRINKLE_ZONE[name]);
+}
+
+/** Mean place of a curve along one axis. */
+function middle(c: IHumanWrinkleCurve, axis: 0 | 1): number {
+  let sum: number = 0;
+  for (let i: number = axis; i < c.points.length; i += 2) sum += c.points[i]!;
+  return (2 * sum) / c.points.length;
+}
+
+test("every seed lays UMA's counts and ranges on both sides of the face", (): void => {
+  for (const seed of [0, 7, 4294967295]) {
+    const curves: IHumanWrinkleCurve[] = layHumanWrinkleCurves(FACE, seed);
+    assert.equal(zone(curves, "glabella").length, 8);
+    assert.equal(zone(curves, "noseRoot").length, 3);
+    assert.equal(zone(curves, "bunnyLines").length, 8);
+    for (const [right, left] of [
+      ["crowsFeetRight", "crowsFeetLeft"],
+      ["nasolabialRight", "nasolabialLeft"],
+      ["mouthCornerRight", "mouthCornerLeft"],
+    ] as const) {
+      for (const c of zone(curves, right)) assert.ok(middle(c, 0) > 0, right);
+      for (const c of zone(curves, left)) assert.ok(middle(c, 0) < 0, left);
+    }
+    // Seven main lines, nine fine ones and three lid folds, plus branches.
+    for (const side of ["crowsFeetRight", "crowsFeetLeft"] as const) {
+      const count: number = zone(curves, side).length;
+      assert.ok(count >= 19 && count <= 26, String(count));
+    }
+    assert.ok(Math.max(...zone(curves, "foreheadRight").map((c: IHumanWrinkleCurve): number => c.depth)) <= 0.95);
+    assert.ok(curves.every((c: IHumanWrinkleCurve): boolean => c.depth > 0 && c.depth <= 1.7));
+    // The cheek rolls over its fold on the side away from the midline.
+    for (const [name, side] of [["nasolabialRight", 1], ["nasolabialLeft", -1]] as const) {
+      const fold: IHumanWrinkleCurve = zone(curves, name).find((c: IHumanWrinkleCurve): boolean => c.bulge > 0)!;
+      const n: number = fold.points.length;
+      const down: number = fold.points[n - 1]! - fold.points[1]!;
+      assert.ok(down < 0);
+      // Left of a downward line points to positive x.
+      assert.equal(fold.bulgeSide, side);
+    }
+  }
+  assert.deepEqual(layHumanWrinkleCurves(FACE, 7), layHumanWrinkleCurves(FACE, 7));
+  assert.notDeepEqual(layHumanWrinkleCurves(FACE, 7), layHumanWrinkleCurves(FACE, 8));
+});
+
+test("a deep line is a valley beside raised shoulders, inside its zone only", (): void => {
+  const height: ReturnType<typeof prepareHumanWrinkles> = prepareHumanWrinkles(FACE, 3);
+  const line: IHumanWrinkleCurve = layHumanWrinkleCurves(FACE, 3)
+    .filter((c: IHumanWrinkleCurve): boolean => c.zone === HUMAN_WRINKLE_ZONE.glabella)
+    .sort((a: IHumanWrinkleCurve, b: IHumanWrinkleCurve): number => b.depth - a.depth)[0]!;
+  const i: number = 2 * Math.floor(line.along.length / 2);
+  const x: number = line.points[i]!;
+  const y: number = line.points[i + 1]!;
+  const valley: number = height(x, y, 1);
+  assert.ok(valley < -0.3 && valley > -2, String(valley));
+  const outward: number = Math.sign(x);
+  assert.ok(height(x - outward * 3 * line.width, y, 1) > 0);
+  // Skin that faces backward and places off the face stay flat.
+  assert.equal(height(x, y, -0.25), 0);
+  assert.equal(height(x, 1600, 1), 0);
+  assert.equal(height(500, y, 1), 0);
+  // A step of one micrometre never jumps, so the field has no cut.
+  let jump: number = 0;
+  for (let k: number = -60000; k < 60000; k += 37)
+    jump = Math.max(jump, Math.abs(height(k / 1000 + 0.001, 1880, 1) - height(k / 1000, 1880, 1)));
+  assert.ok(jump < 0.01, String(jump));
+});
+
+test("a plane cuts pores at the measured density, area and depth", (): void => {
+  const edge: number = 200;
+  const step: number = 0.1;
+  let inside: number = 0;
+  let deepest: number = 0;
+  const count: number = Math.round(edge / step);
+  for (let i: number = 0; i < count; ++i)
+    for (let j: number = 0; j < count; ++j) {
+      const h: number = sampleHumanPores((i * step) / 1000, 0.0123, (j * step) / 1000, 11);
+      assert.ok(h <= 0);
+      if (h < 0) ++inside;
+      deepest = Math.min(deepest, h);
+    }
+  // Coverage is 10.99 pores per square centimetre of 0.1186 mm2 each. About
+  // 4400 pores of unequal section vary it by under two percent, and two
+  // overlapping spheres are counted once.
+  const covered: number = inside / (count * count);
+  assert.ok(Math.abs(covered / (0.1099 * 0.1186) - 1) < 0.06, String(covered));
+  assert.ok(deepest >= -0.0249 && deepest < -0.02, String(deepest));
+});
+
+test("young skin keeps faint lines and the vermilion has no pores", (): void => {
+  const young: ReturnType<typeof prepareHumanSkinRelief> = prepareHumanSkinRelief(FACE, 0, 3);
+  const old: ReturnType<typeof prepareHumanSkinRelief> = prepareHumanSkinRelief(FACE, 1, 3);
+  const wrinkles: ReturnType<typeof prepareHumanWrinkles> = prepareHumanWrinkles(FACE, 3);
+  let compared: number = 0;
+  let deepest: number = 0;
+  for (let up: number = 1740; up < 1920; up += 1.3)
+    for (let across: number = -40; across < 40; across += 1.7) {
+      const angle: number = across / 1000 / FACE.radius;
+      const x: number = FACE.radius * Math.cos(angle);
+      const z: number = FACE.radius * Math.sin(angle);
+      const line: number = wrinkles(across, up, 1) / 1000;
+      assert.ok(nclose(old(x, up / 1000, z, 1, 1), line, 1e-9));
+      assert.ok(nclose(young(x, up / 1000, z, 1, 1), (line * 0.1) / 1.7, 1e-9));
+      deepest = Math.min(deepest, young(x, up / 1000, z, 1, 1));
+      ++compared;
+    }
+  assert.ok(compared > 6000 && deepest > -0.0002 && deepest < 0);
+  assert.throws((): unknown => prepareHumanSkinRelief(FACE, 1.01, 0), RangeError);
+});
+
+test("landmarks follow the wearer's own eyes, mouth and surface", (): void => {
+  // A flat vertical face 80 mm ahead, with the eyes 70 mm above the mouth.
+  const ahead: number = 0.08;
+  const positions: number[] = [
+    ahead, 1.4, -0.2, ahead, 1.4, 0.2, ahead, 1.8, 0.2, ahead, 1.8, -0.2,
+    // A farther plane behind it must not be taken.
+    0.01, 1.4, -0.2, 0.01, 1.4, 0.2, 0.01, 1.8, 0.2, 0.01, 1.8, -0.2,
+  ];
+  function eye(bone: "leftEye" | "rightEye", z: number): IAutoMovieResolvedBone {
+    return {
+      bone, worldPosition: { x: 0.07, y: 1.62, z },
+      localRotation: { x: 0, y: 0, z: 0, w: 1 }, worldRotation: { x: 0, y: 0, z: 0, w: 1 },
+    };
+  }
+  const skin: Parameters<typeof locateHumanFaceLandmarks>[0] = {
+    bodyMesh: {
+      positions, indices: [0, 1, 2, 0, 2, 3, 4, 5, 6, 4, 6, 7], normals: null, uvs: null, skin: null,
+    },
+    restBones: [eye("leftEye", -0.031), eye("rightEye", 0.031)],
+    mouth: { stomion: 1550, width: 24, upper: 8, lower: 9, subnasale: 1571, menton: [70, 1510] },
+  };
+  const face: IHumanFaceLandmarks = locateHumanFaceLandmarks(skin)!;
+  // The scale is 70 mm over UMA's 81 mm from mouth to eyes.
+  const scale: number = 70 / 81;
+  assert.ok(nclose(face.radius, 0.09 * scale, 1e-12));
+  assert.ok(nclose(face.axis, ahead - 0.09 * scale, 1e-12));
+  assert.ok(nclose(face.eye[0], 1000 * face.radius * Math.atan(0.031 / face.radius), 1e-9));
+  assert.ok(nclose(face.eye[1], 1620, 1e-9));
+  assert.ok(nclose(face.foreheadTop, 1550 + scale * 144, 1e-9));
+  assert.deepEqual(
+    [face.noseBase, face.upperLipBorder, face.lowerLipBorder, face.mouthLine, face.menton],
+    [1571, 1558, 1541, 1550, 1510],
+  );
+  assert.equal(locateHumanFaceLandmarks({ ...skin, restBones: [] }), null);
+});

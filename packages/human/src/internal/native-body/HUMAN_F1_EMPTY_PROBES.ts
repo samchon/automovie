@@ -1,8 +1,6 @@
-import type {
-  IAutoMovieHumanConicLoft,
-  IAutoMovieHumanF1,
-} from "@automovie/interface";
+import type { IAutoMovieHumanConicLoft } from "@automovie/interface";
 
+import type { IAutoMovieHumanF1 } from "./f1-contracts/IAutoMovieHumanF1";
 import type { AutoMovieHumanEmptyProbes } from "../../generation/anatomy/AutoMovieHumanEmptyProbes";
 import { AutoMovieHumanF1 } from "./f1/AutoMovieHumanF1";
 

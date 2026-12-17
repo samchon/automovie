@@ -110,6 +110,22 @@ export namespace IAutoMovieConstructionRealization {
     phases?: number;
 
     /**
+     * Maximum distance in metres from an omitted source meridian sample to
+     * its bracketing draw chord, tested at each original loft station before
+     * axial thinning. Adds phases to the requested grid as needed. This
+     * sampled bound does not cover the intervening analytic curve or fairing.
+     *
+     * @exclusiveMinimum 0
+     */
+    phaseChord?: number;
+
+    /**
+     * Exact meridians to retain in the face chart, in radians. A periodic
+     * chart uses [0, period). An open chart includes both endpoints.
+     */
+    requiredPhases?: readonly number[];
+
+    /**
      * Optional circumferential density windows applied when `phases` is set on
      * a periodic face. Symmetric windows produce bilaterally mirrored phases
      * with exact `0` and `pi` meridians.

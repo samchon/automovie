@@ -10,6 +10,12 @@ export interface IHumanHairCut {
   readonly buffers: Map<"direct" | "cards", THREE.BufferGeometry>;
 
   /**
+   * Index count after each guide of a buffer reordered for distant drawing,
+   * absent until a distance first thins that buffer.
+   */
+  readonly ends: Map<THREE.BufferGeometry, Uint32Array>;
+
+  /**
    * Requested bytes of every resident buffer.
    *
    * @minimum 0

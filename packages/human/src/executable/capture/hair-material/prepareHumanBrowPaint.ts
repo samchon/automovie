@@ -2,6 +2,8 @@ import type { IAutoMovieColor, IAutoMovieHumanPreparedSkin } from "@automovie/in
 import type { IAutoMovieRenderModelInstance } from "@automovie/render";
 import * as THREE from "three";
 
+import { prepareHumanDrawSource } from "../prepareHumanDrawSource";
+
 import type { IHumanBrowPaint } from "../../../internal/brow-appearance/IHumanBrowPaint";
 import { humanHairTint } from "../../../internal/hair-material/humanHairTint";
 import { readPreparedMeshBuffers } from "../../../internal/skin-rig/archive/readPreparedMeshBuffers";
@@ -12,7 +14,7 @@ import type { IHumanBrowPiece } from "./IHumanBrowPiece";
 /**
  * Paint a private capture template with one live instance and a fixed rest shape.
  *
- * The body has no UVs. Three multiplies its base colour by a per-vertex
+ * Three multiplies the body's base colour by a per-vertex
  * linear RGB factor. Store the covered/uncovered mixture divided by the
  * base in that same attribute. Original shader hooks, contact, skinning and
  * regional morphs keep operating on the same vertices. Duplicate seam
@@ -26,6 +28,7 @@ import type { IHumanBrowPiece } from "./IHumanBrowPiece";
 export function prepareHumanBrowPaint(
   instance: IAutoMovieRenderModelInstance,
   prepared: Pick<IAutoMovieHumanPreparedSkin, "bodyMesh">,
+  readSource = prepareHumanDrawSource(),
 ): IHumanBrowPainter {
   let count: number | undefined;
   const pieces: IHumanBrowPiece[] = [];
@@ -41,7 +44,7 @@ export function prepareHumanBrowPaint(
       if (!(mesh instanceof THREE.Mesh) || !(mesh.material instanceof THREE.MeshStandardMaterial))
         throw new Error("Brow paint requires a single physical skin surface.");
       const base: THREE.Color = mesh.material.color;
-      const source: unknown = mesh.geometry.userData.automovieSourceVertices;
+      const source: unknown = readSource(mesh.geometry);
       const attribute: THREE.BufferAttribute | THREE.InterleavedBufferAttribute =
         mesh.geometry.getAttribute("color");
       if (!mesh.material.vertexColors || !(attribute instanceof THREE.BufferAttribute)

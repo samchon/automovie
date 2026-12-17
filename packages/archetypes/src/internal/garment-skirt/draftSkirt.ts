@@ -32,6 +32,9 @@ export function draftSkirt(input: Skirt.IDraft): Skirt.Result<Skirt.ICut> {
   if (validLength && validHip && hipDrop >= length)
     errors.push(skirtError("hipDrop", hipDrop, "a hip notch above the hem"));
   const validFlare: boolean = positive("flare", flare);
+  const allowances = input.allowances ?? { seam: 0, hem: 0, waist: 0 };
+  if (![allowances.seam, allowances.hem, allowances.waist].every((v) => v >= 0 && Number.isFinite(v)))
+    errors.push(skirtError("allowances", allowances, "finite nonnegative cut offsets"));
   positive("density", density);
   positive("spacing", spacing);
   const quarters: Skirt.IQuarter[] = [];
@@ -71,14 +74,14 @@ export function draftSkirt(input: Skirt.IDraft): Skirt.Result<Skirt.ICut> {
         to: (right - x + half) / (left + right), apex: { x, y: -q.depth } };
     }
     function side(name: string, points: IAutoMovieVector2[], at: number): IAutoMovieGarmentEdge {
-      return { id: name, points, allowance: 0, notches: [{ id: name + "-hip", at }] };
+      return { id: name, points, allowance: allowances.seam, notches: [{ id: name + "-hip", at }] };
     }
     return {
       id, grain: { x: 0, y: -1 },
       edges: [
-        { id: "waist", opening: "waist", points: [a, b], allowance: 0 },
+        { id: "waist", opening: "waist", points: [a, b], allowance: allowances.waist },
         side(minus, [b, c], notch),
-        { id: "hem", opening: "hem", points: [c, d], allowance: 0 },
+        { id: "hem", opening: "hem", points: [c, d], allowance: allowances.hem },
         side(plus, [d, a], 1 - notch),
       ],
       darts: [dart(positiveX, 1), dart(negativeX, -1)],

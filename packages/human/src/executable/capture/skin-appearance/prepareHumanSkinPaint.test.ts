@@ -84,8 +84,8 @@ test("skin and iris paint reach every drawn copy, compose under brows and restor
   let brow: IHumanBrowPainter | undefined;
   try {
     const fixed: THREE.Object3D | undefined = instance.model.parts.get("body");
-    assert.ok(fixed instanceof THREE.Mesh && fixed.material instanceof THREE.MeshStandardMaterial);
-    const material: THREE.MeshStandardMaterial = fixed.material;
+    assert.ok(fixed instanceof THREE.Mesh && fixed.material instanceof THREE.MeshPhysicalMaterial);
+    const material: THREE.MeshPhysicalMaterial = fixed.material;
     const moving: THREE.Object3D | undefined = fixed.children[0];
     const a: THREE.BufferAttribute = attribute(fixed);
     const b: THREE.BufferAttribute = attribute(moving);
@@ -99,14 +99,15 @@ test("skin and iris paint reach every drawn copy, compose under brows and restor
     skin.apply(undefined);
     assert.equal(a.array, originals[0]);
     const paint: IHumanSkinPaint = {
-      bodyMesh, base: [0.5, 0.3, 0.2], roughness: 0.6,
+      bodyMesh, base: [0.5, 0.3, 0.2], roughness: 0.6, specularIntensity: 0.3, ior: 1.4,
       vertices: Uint32Array.of(1, 2), factors: Float32Array.of(1.2, 1.1, 1, 1.5, 0.8, 0.9),
       eyes: [{ name: "eye.globe", factors: Float32Array.of(0.1, 0.2, 0.3, 1, 1, 1, 1, 1, 1) }],
       clipped: 0,
     };
     skin.apply(paint);
     assert.deepEqual([material.color.r, material.color.g, material.color.b], [0.5, 0.3, 0.2]);
-    assert.equal(material.roughness, 0.6);
+    assert.deepEqual([material.roughness, material.specularIntensity], [0.6, 0.3]);
+    assert.ok(nclose(material.ior, 1.4, 1e-12));
     assert.ok(near(rgb(a, 1), [1.2, 1.1, 1]) && near(rgb(b, edge), [1.2, 1.1, 1]));
     assert.ok(near(rgb(a, 2), [1.5, 0.8, 0.9]));
     assert.deepEqual(rgb(a, 0), [1, 1, 1]);
@@ -147,7 +148,8 @@ test("skin and iris paint reach every drawn copy, compose under brows and restor
     skin.dispose();
     [a.array, b.array, e.array].forEach((array: THREE.TypedArray, i: number): void => assert.equal(array, originals[i]));
     assert.deepEqual([material.color.r, material.color.g, material.color.b], [0.85, 0.72, 0.64]);
-    assert.equal(material.roughness, 0.75);
+    assert.deepEqual([material.roughness, material.specularIntensity], [0.75, 1]);
+    assert.ok(nclose(material.ior, 1.5, 1e-12));
     assert.throws((): void => skin.apply(paint), /no longer active/u);
   } finally {
     brow?.dispose();

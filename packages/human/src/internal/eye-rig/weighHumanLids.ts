@@ -4,6 +4,7 @@ import type {
   IAutoMovieHumanSkinWeightBinding,
 } from "@automovie/interface";
 
+import type { IPrepareHumanSkinOptions } from "../skin-rig/IPrepareHumanSkinOptions";
 import type { IHumanHarmonicProfile } from "../skin-rig/IHumanHarmonicProfile";
 import { truncateAndNormalizeWeights } from "../skin-rig/truncateAndNormalizeWeights";
 import type { IHumanLidRig } from "./IHumanLidRig";
@@ -38,6 +39,7 @@ export function weighHumanLids(
   >,
   coincident: Int32Array,
   harmonicProfile?: IHumanHarmonicProfile,
+  stations?: IPrepareHumanSkinOptions["lidMargins"],
 ): void {
   const triangles: readonly number[] = selectHumanLidTriangles(
     rig.sides,
@@ -54,6 +56,7 @@ export function weighHumanLids(
         coincident,
         harmonicProfile,
         triangles,
+        stations,
       );
     if (surface !== undefined) side.surface = surface;
   }

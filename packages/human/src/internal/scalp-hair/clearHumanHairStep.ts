@@ -1,0 +1,77 @@
+import { AutoMovieCoreSolidVector as Vector } from "@automovie/core";
+import type { AutoMovieVector3Tuple } from "@automovie/interface";
+
+import type { IHumanHairCranium } from "../hair-surface/IHumanHairCranium";
+
+/** Passes of clearing one step, the fairing passes of the ported source. */
+const PASSES: number = 4;
+
+/**
+ * Keep the end of one fixed-length step clear of the head.
+ *
+ * An end nearer the centre than the skin plus its gap turns outward about the
+ * fixed start until it lies at that distance, in the plane it already had with
+ * the centre. A step too short to reach it points straight out. A step that
+ * enters the skin, as at an ear, turns toward the outside of what it entered.
+ * The skin met along the turned end can stand farther out, so each pass keeps
+ * the farthest distance asked for and checks again.
+ *
+ * From the collision and segment projection of
+ * `generate_length_locked_combed_guides` (src/charbaby/hair/length_matrix_comb.py
+ * at 047e164d, MIT, Copyright (c) 2026 charbaby contributors). The source
+ * pushes the end out, then restores the length, which draws it back in. Four
+ * rounds of that left one point in 30,419 of a wavy cut half a millimetre under
+ * the skin, where the step ran almost straight in. Here the law of cosines
+ * meets both the length and the distance at once.
+ *
+ * @param cranium Head to stay outside.
+ * @param from Fixed start of the step.
+ * @param to Proposed end.
+ * @param length Length the step keeps, metres.
+ * @param gap Distance to keep from the skin along the ray from the centre.
+ */
+export function clearHumanHairStep(
+  cranium: Pick<IHumanHairCranium, "centre" | "obstruct" | "radius">,
+  from: AutoMovieVector3Tuple,
+  to: AutoMovieVector3Tuple,
+  length: number,
+  gap: number,
+): AutoMovieVector3Tuple {
+  const start: AutoMovieVector3Tuple = Vector.sub(from, cranium.centre);
+  const distance: number = Vector.norm(start);
+  const up: AutoMovieVector3Tuple | null = Vector.unit(start);
+  let end: AutoMovieVector3Tuple = to;
+  let shell: number = 0;
+  // Distance the end stands at by construction, which rounding can miss.
+  let reached: number = 0;
+  for (let pass: number = 0; pass < PASSES; ++pass) {
+    const exit: AutoMovieVector3Tuple | null = cranium.obstruct(from, end);
+    if (exit !== null) {
+      const out: AutoMovieVector3Tuple | null = Vector.unit(Vector.sub(exit, cranium.centre));
+      const along: AutoMovieVector3Tuple | null = out === null ? null :
+        Vector.unit(Vector.sub(Vector.combine([[1, exit], [gap, out]]), from));
+      if (along === null) return end;
+      end = Vector.combine([[1, from], [length, along]]);
+      reached = 0;
+      continue;
+    }
+    const ray: AutoMovieVector3Tuple = Vector.sub(end, cranium.centre);
+    const outward: AutoMovieVector3Tuple | null = Vector.unit(ray);
+    const skin: number | null = outward === null ? null : cranium.radius(outward);
+    if (up === null || skin === null || Math.max(Vector.norm(ray), reached) >= skin + gap) return end;
+    shell = Math.max(shell, skin + gap);
+    const rise: number = (shell * shell - distance * distance - length * length) / (2 * distance * length);
+    if (rise >= 1) return Vector.combine([[1, from], [length, up]]);
+    const step: AutoMovieVector3Tuple = Vector.sub(end, from);
+    const aside: AutoMovieVector3Tuple | null =
+      Vector.unit(Vector.combine([[1, step], [-Vector.dot(step, up), up]])) ??
+      // A step straight in has no plane of its own.
+      Vector.unit(Vector.cross(up, Math.abs(up[0]) > 0.85 ? [0, 0, 1] : [1, 0, 0]));
+    if (aside === null) throw new Error("Cannot construct a hair step tangent");
+    end = Vector.combine([
+      [1, from], [length * rise, up], [length * Math.sqrt(Math.max(0, 1 - rise * rise)), aside],
+    ]);
+    reached = shell;
+  }
+  return end;
+}

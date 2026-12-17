@@ -1,12 +1,8 @@
-import {
-  AutoMovieCoreBoneIndex,
-  AutoMovieCoreMotionSampling,
-} from "@automovie/core";
+import { AutoMovieCoreMotionSampling } from "@automovie/core";
 import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanResolveHumanPosture,
-  IAutoMovieResolvedBones,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -52,7 +48,6 @@ export function preparePinned(
     framesOf,
     legsOf,
     pinFloor,
-    hipBones,
     pinFloorCache,
     legLowest,
     legSeeds,
@@ -221,61 +216,6 @@ export function preparePinned(
       material,
       lift: undefined,
     };
-  const heldLegSides: readonly ("left" | "right")[] = frames.flatMap(
-    ({ limb }: IPrepareSupportHeldFramesHeldFrames): ("left" | "right")[] =>
-      limb.limb === "leftLeg"
-        ? ["left"]
-        : limb.limb === "rightLeg"
-          ? ["right"]
-          : [],
-  );
-  const thigh: number = body.measure.thigh;
-  const shank: number = body.measure.shank;
-  const shankClearance: number = body.measure.shankRadius + 0.035;
-  /**
-   * Closed-form two-bone knee height along the held leg's authored bend plane:
-   * when the analytic knee joint already clears the floor by a full shank
-   * radius + safety margin, held-leg IK cannot push the shin below the floor,
-   * so swivel seed sweeps and per-midpoint IK refits are skipped completely.
-   */
-  function kneesGuaranteedClear(posture: IAutoMovieMotionHumanPosture): boolean {
-    if (material) return false;
-    const bones: IAutoMovieResolvedBones = hipBones(posture);
-    for (const side of heldLegSides) {
-      const legGoal = posture.limbs[`${side}Leg`];
-      if (legGoal === undefined) return false;
-      const hip: IAutoMovieVector3 =
-        bones[AutoMovieCoreBoneIndex[`${side}UpperLeg`]]!.worldPosition;
-      const ankle: IAutoMovieVector3 = legGoal.point;
-      const dx: number = ankle.x - hip.x;
-      const dy: number = ankle.y - hip.y;
-      const dz: number = ankle.z - hip.z;
-      const d: number = Math.hypot(dx, dy, dz);
-      if (d <= 1e-4) return false;
-      const ux: number = dx / d;
-      const uy: number = dy / d;
-      const uz: number = dz / d;
-      const proj: number = Math.max(
-        -thigh,
-        Math.min(thigh, (d * d + thigh * thigh - shank * shank) / (2 * d)),
-      );
-      const hPerp: number = Math.sqrt(Math.max(0, thigh * thigh - proj * proj));
-      let yKnee: number = hip.y + proj * uy - hPerp;
-      if (legGoal.bend !== undefined) {
-        const bx: number = legGoal.bend.x - hip.x;
-        const by: number = legGoal.bend.y - hip.y;
-        const bz: number = legGoal.bend.z - hip.z;
-        const dotB: number = bx * ux + by * uy + bz * uz;
-        const px: number = bx - dotB * ux;
-        const py: number = by - dotB * uy;
-        const pz: number = bz - dotB * uz;
-        const pLen: number = Math.hypot(px, py, pz);
-        if (pLen > 1e-4) yKnee = hip.y + proj * uy + (hPerp * py) / pLen;
-      }
-      if (yKnee <= shankClearance) return false;
-    }
-    return true;
-  }
   // The keys' own held legs may rest within the fit's tolerance under the
   // floor; the bound is theirs carried between them, so the trajectory meets
   // each key as it is instead of lifting it at its instant.
@@ -363,7 +303,8 @@ export function preparePinned(
       const s: number = material ? share(ratio) : ratio;
       const start: IAutoMovieMotionHumanPosture =
         preplaced ?? placed(s, a.time + ratio * span, project);
-      if (kneesGuaranteedClear(start)) return 0;
+      // Knee height alone cannot certify a planted chain. The fitted
+      // foot and shin can still cross the floor as the ankle turns.
       const { reachFrom, reachTo, between } = getLazyBounds();
       const near: IAutoMovieMotionHumanResolveHumanPosture.INear = between(s);
       const allowed: number = reachFrom + (reachTo - reachFrom) * s;

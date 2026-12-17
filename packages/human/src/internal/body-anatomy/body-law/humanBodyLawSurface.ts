@@ -6,6 +6,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieHumanHeadEyeMargin } from "../../../generation/head/eye/AutoMovieHumanHeadEyeMargin";
+import { finishHumanOrbitalTrim } from "../../head/eyelid/finishHumanOrbitalTrim";
 import { HUMAN_CONSTRUCTION_VIEW_METRES } from "../../construction/construction-view/HUMAN_CONSTRUCTION_VIEW_METRES";
 import { humanBodyMasterGrid } from "./humanBodyMasterGrid";
 
@@ -14,6 +15,7 @@ export function humanBodyLawSurface(
   body: IAutoMovieHumanBodyLaw.IDefinition,
   detail: "reference" | "master" = "reference",
   plan: IAutoMovieHumanEyelid.IBodyOpenings = AutoMovieHumanHeadEyeMargin.prepareBody(body, detail),
+  onMargin?: (owner: string, anterior: number, posterior: number) => void,
 ): IAutoMovieConstructionRealization.IMesh {
   const chord: number = detail === "master"
     ? 0.0006 : body.lane.limits.gap * HUMAN_CONSTRUCTION_VIEW_METRES;
@@ -26,7 +28,7 @@ export function humanBodyLawSurface(
     });
   if (host.diagnostics.length > 0)
     throw new Error(host.diagnostics.map(({ node, detail }) => `${node}: ${detail}`).join("\n"));
-  const surface = AutoMovieHumanHeadEyeMargin.finish(plan.openings, host);
+  const surface = finishHumanOrbitalTrim(host, plan.openings, onMargin);
   if (detail === "master" && surface.positions.length > 3 * 100_000)
     throw new Error(`Master body exceeds 100000 vertices: ${surface.positions.length / 3}`);
   return surface;

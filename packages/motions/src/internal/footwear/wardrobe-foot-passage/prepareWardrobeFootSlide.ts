@@ -1,5 +1,6 @@
 import {
   AutoMovieCoreFilmTolerance,
+  AutoMovieCoreMath,
   AutoMovieCorePhysics,
   type AutoMovieCorePhysicsGjkTypes,
   AutoMovieCoreVector3,
@@ -33,8 +34,7 @@ export function prepareWardrobeFootSlide(
       position: AutoMovieCoreVector3.addScaled(seated.position, outward, span),
       rotation: seated.rotation,
     });
-    let low: number = width;
-    let high: number = width + WARDROBE_FOOT_AIR;
+    const high: number = width + WARDROBE_FOOT_AIR;
     const requested: IAutoMovieRigidTransform = at(high);
     // The convex cast is exact for each straight, fixed-attitude slide.
     // Every shorter cast is a subset. Only pairs unresolved on the full
@@ -55,16 +55,20 @@ export function prepareWardrobeFootSlide(
     if (checks.length === 0) return requested;
     const clear = (pose: IAutoMovieRigidTransform): boolean =>
       checks.every((check) => check(pose));
-    let beside: IAutoMovieRigidTransform = at(low);
+    let beside: IAutoMovieRigidTransform = at(width);
     if (!clear(beside)) return undefined;
-    while (high - low > AutoMovieCoreFilmTolerance.REFINEMENT) {
-      const middle: number = (low + high) / 2;
-      const candidate: IAutoMovieRigidTransform = at(middle);
-      if (clear(candidate)) {
-        low = middle;
+    AutoMovieCoreMath.bracketedBisection(
+      (span) => {
+        const candidate: IAutoMovieRigidTransform = at(span);
+        if (!clear(candidate)) return false;
         beside = candidate;
-      } else high = middle;
-    }
+        return true;
+      },
+      width,
+      high,
+      AutoMovieCoreFilmTolerance.REFINEMENT,
+      "lower",
+    );
     // Preserve the working foot's actual rim clearance when the distance
     // between the two openings had to shrink.
     const foot = hovering().flatMap(({ pose, shapes }) => shapes.map((shape) => read(shape)(pose)));

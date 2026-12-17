@@ -31,6 +31,8 @@ import { prepareResolveHumanPosture } from "./prepareResolveHumanPosture";
  * states none.
  * Parameter body: The body.
  * Parameter miss: How far a contact may miss its target, millimetres.
+ * Parameter retainBall: Keep an assisted rise on the ball bearing under
+ * the planted toes, even when the hand pulls against the moving partner.
  * Returns: The reader, of the key before (the seed), the posture kept nearest,
  * the stance's contacts, each contact's target point, or null for one without
  * a place, and whether `preferred` is the stance's own stated posture, placed
@@ -39,6 +41,7 @@ import { prepareResolveHumanPosture } from "./prepareResolveHumanPosture";
 export function prepareSupportKeyHeels(
   body: IAutoMovieMotionHumanBody,
   miss: number,
+  retainBall: boolean = false,
 ): (
   from: IAutoMovieMotionHumanPosture,
   preferred: IAutoMovieMotionHumanPosture,
@@ -96,6 +99,7 @@ export function prepareSupportKeyHeels(
       return (intended ??= frames(resolve(preferred).pose));
     }
     const retained: number[] = [];
+    const balls: IAutoMovieMotionHumanBodyFitTypes.ITarget[] = [];
     const targets: IAutoMovieMotionHumanBodyFitTypes.ITarget[] = feet.map((foot: IHeel, index: number): IAutoMovieMotionHumanBodyFitTypes.ITarget => {
       const toes: IAutoMovieVector3 = bones[foot.toesIndex]!.worldPosition;
       const current: IAutoMovieMotionHumanFoot.ISocket[] = foot.sole(bones);
@@ -106,6 +110,18 @@ export function prepareSupportKeyHeels(
           (socket: (typeof current)[number]): boolean =>
             Math.abs(socket.point.y - foot.target.y) <= HUMAN_FOOT_BEARING,
         );
+      // A level toe joint and a lowest-point floor constraint alone can
+      // exchange a bearing ball for the heel. The foot then shortens its
+      // horizontal projection and cannot return flat on the same support.
+      const ball = current[1]!.point;
+      if (retainBall && planted && Math.abs(ball.y - foot.target.y) <= HUMAN_FOOT_BEARING)
+        balls.push({
+          bone: foot.ball.bone,
+          point: foot.ball.point,
+          goal: { x: ball.x, y: foot.target.y, z: ball.z },
+          axes: ["x", "y", "z"],
+          required: true,
+        });
       // A retained floor target carries its actual bearing surface forward.
       // A requested new foot placement uses the preferred posture's sole.
       if (planted && stated && preferred !== from) retained.push(index);
@@ -148,7 +164,7 @@ export function prepareSupportKeyHeels(
           raisedHeel(foot, foot.sole(preferredBones()));
         if (raised !== undefined) targets[index] = raised;
       }
-    return targets;
+    return balls.length === 0 ? targets : [...targets, ...balls];
   };
 
   function raisedHeel(

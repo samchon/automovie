@@ -54,7 +54,7 @@ import { samePose } from "./samePose";
 /**
  * Prepare an arm's audit probes swept over one interval between waypoints.
  *
- * They cover the trajectory between the waypoints the pairs read
+ * They cover the piecewise-linear probe paths between the waypoints the pairs read
  * (`HumanArmTrajectoryPairs.deepest`). Each audit part is read against each
  * near shape first by its swept probe box. A candidate is read as one link
  * pair over the interval: the cast hull of its solids through every frame,
@@ -64,7 +64,9 @@ import { samePose } from "./samePose";
  * earlier certified clearance still covers by conservative advancement
  * (Mirtich 1996; `prepareHumanArmSweepBound`). Only on a failing step is it
  * read probe by probe. A probe's step is its chord in the shape's frame at the
- * interval's first waypoint, uncorrected, as TrajOpt's cast is.
+ * interval's first waypoint, uncorrected, as TrajOpt's cast is. This is
+ * a solver term. It does not bound the deviation of a rotating link or
+ * an interpolated joint from that chord.
  *
  * Each step a part passes its allowance on is one sweep, its deepest probe's,
  * as each of TrajOpt's subdivided casts is one contact (section IV-C). The

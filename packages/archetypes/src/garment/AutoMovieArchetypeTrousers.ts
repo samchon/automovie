@@ -1,8 +1,10 @@
 import type {
   IAutoMovieError,
+  IAutoMovieGarmentFabric,
   IAutoMovieGarmentPattern,
   IAutoMovieGarmentSeam,
   IAutoMovieGarmentTopology,
+  IAutoMovieGarmentWearer,
   IAutoMovieResult,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -151,6 +153,92 @@ export namespace AutoMovieArchetypeTrousers {
     readonly sections: (side: "left" | "right") => ISections;
     /** Supported kinematic placement in physical particle order. */
     readonly fit: (pose: IPose) => IAutoMovieResult<IFit, IAutoMovieError, null>;
+    /**
+     * Dress an actual standing wearer. Each row first lies on the wearer's
+     * own section at its drop, around the convex hull at the Steiner offset
+     * that keeps its sewn girth. The cut then settles under gravity and its
+     * fabric with the waistband held, against frictionless skin. The settled
+     * drape is admitted only if no face's principal stretch exceeds the
+     * limit. Check contact and coverage on the result.
+     */
+    readonly wear: (input: IWear) => IAutoMovieResult<IWorn, IAutoMovieError, null>;
+  }
+
+  export interface IWear {
+    /** Neutral skin with hip, knee and ankle centres, in the waist's frame. */
+    readonly wearer: IAutoMovieGarmentWearer;
+    /** Centre of the waist opening, inside the wearer's waist section. */
+    readonly waist: IAutoMovieVector3;
+    /** Woven law of the cut, at the cut's areal density. */
+    readonly fabric: IAutoMovieGarmentFabric;
+    /**
+     * Least initial distance from each convex section in metres. It keeps
+     * the first placement off the skin and is no material gap.
+     *
+     * @minimum 0
+     */
+    readonly standoff: number;
+    /**
+     * Least settled gap between the skin and the cloth's mid-surface, at
+     * least half the fabric's thickness.
+     *
+     * @minimum 0
+     */
+    readonly clearance: number;
+    /**
+     * Largest admitted principal extension per flat metre of the settled
+     * drape, a delivery threshold separate from the fabric's own limit.
+     *
+     * @minimum 0
+     */
+    readonly stretch: number;
+    /**
+     * Largest residual speed in m/s over the drape's gravitational time.
+     *
+     * @exclusiveMinimum 0
+     */
+    readonly speed: number;
+    /**
+     * Settling steps and descent iterations per step.
+     *
+     * @type uint32
+     * @minimum 1
+     */
+    readonly steps: number;
+    /**
+     * @type uint32
+     * @minimum 1
+     */
+    readonly iterations: number;
+  }
+
+  export interface IWorn {
+    /** Settled packed XYZ metres in physical particle order. */
+    readonly positions: Float64Array;
+    /** Worst faces of the settled drape. */
+    readonly strain: IStrain;
+    /** The initial placement the drape settled from, in the same order. */
+    readonly placed: Float64Array;
+    /** Settling steps used. */
+    readonly steps: number;
+    /** Residual speed in m/s at rest. */
+    readonly speed: number;
+  }
+
+  /** Worst faces against the flat charts, as in the material strain measure. */
+  export interface IStrain {
+    /** Largest principal stretch σ₁, current length per material metre. */
+    readonly principal: IPeak;
+    /** Smallest principal stretch σ₂ = J/σ₁. */
+    readonly minimum: IPeak;
+    /** Largest absolute angle change between warp and weft, in radians. */
+    readonly shear: IPeak;
+  }
+
+  export interface IPeak {
+    /** Triangle ordinal in the topology. */
+    readonly face: number;
+    readonly value: number;
   }
 
   /** The angle bisector cuts the knee ring. Lower stations rotate with the shin. */

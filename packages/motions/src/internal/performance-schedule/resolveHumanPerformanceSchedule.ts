@@ -45,6 +45,7 @@ import type { IHumanPerformanceState } from "../performance-state/IHumanPerforma
 import type { IHumanScheduleActiveSpan } from "./IHumanScheduleActiveSpan";
 import type { IAlignedArmSlot } from "./IAlignedArmSlot";
 import { createHumanScheduleRefusal } from "./createHumanScheduleRefusal";
+import { prepareDroppedHumanHolds } from "./prepareDroppedHumanHolds";
 import { prepareHumanScheduleAlignment } from "./prepareHumanScheduleAlignment";
 import { readHumanScheduleLatency } from "./readHumanScheduleLatency";
 import { readHumanScheduleProximity } from "./readHumanScheduleProximity";
@@ -82,6 +83,7 @@ export function resolveHumanPerformanceSchedule(
   // attempted placement before the next action at the same film second.
   const recorded: Set<IAutoMovieMotionError | IAutoMovieError.Mapper["schedule"]> = new Set();
   const missing: Map<string, IAutoMovieMotionError.IDroppedAction> = new Map();
+  const holdCause = prepareDroppedHumanHolds();
   const result = AutoMovieCoreSchedule.resolveResult(composition, {
     skipUnplaced(
       error: IAutoMovieScheduleError,
@@ -140,10 +142,20 @@ export function resolveHumanPerformanceSchedule(
         // producer finding in the order the placements actually attempted.
         if (!placed.success) {
           let root: IAutoMovieMotionError.IDroppedAction | undefined;
+          const first = placed.errors[0];
+          const origin: IAutoMovieMotionError.IDroppedAction = {
+            performer: intent.subject,
+            act: intent.capability,
+            instance: first?.domain === "motion" && first.instance > 0
+              ? first.instance
+              : readHumanPerformanceWhere(self, intent).instance,
+            ...(intent.anchor === undefined ? {} : { anchor: intent.anchor }),
+          };
+          const person = readHumanPerformancePerson(self, intent.subject);
           for (const finding of placed.errors) {
             const cause: IAutoMovieMotionError.IDroppedAction | undefined =
               finding.domain === "motion"
-                ? finding.causedBy
+                ? finding.causedBy ?? holdCause(person, context.start, finding, origin)
                 : finding.kind === "anchor"
                   ? missing.get(String(finding.value))
                   : undefined;
@@ -151,21 +163,9 @@ export function resolveHumanPerformanceSchedule(
             collect(finding, context.start, cause);
             recorded.add(finding);
           }
-          let dropped: IAutoMovieMotionError.IDroppedAction | undefined;
-          if (intent.anchor !== undefined) {
-            const first: (typeof placed.errors)[number] | undefined = placed.errors[0];
-            const anchor: string = intent.anchor;
-            dropped = root ?? {
-              performer: intent.subject,
-              act: intent.capability,
-              instance: first?.domain === "motion" && first.instance > 0
-                ? first.instance
-                : readHumanPerformanceWhere(self, intent).instance,
-              anchor: intent.anchor,
-            };
-            missing.set(anchor, dropped);
-          }
-          tracing?.refused(root, dropped);
+          if (intent.anchor !== undefined) missing.set(intent.anchor, root ?? origin);
+          // A grip can supply entry state without publishing a named cue.
+          tracing?.refused(root, origin);
         } else if (intent.anchor !== undefined) missing.delete(intent.anchor);
         return placed;
       } finally {
@@ -303,6 +303,10 @@ export function resolveHumanPerformanceSchedule(
     },
   }, tracing?.callback);
   delete arms.pending;
+  // Delayed object keys and layers can ask for an instant only after
+  // placement. Keep the producer identity without retaining its trial.
+  if (missing.size > 0) self.droppedAnchors = missing;
+  else delete self.droppedAnchors;
   for (const warning of result.warnings ?? []) collect(warning);
   if (result.success) return result.value;
   for (const finding of result.errors) {
@@ -402,6 +406,7 @@ export function resolveHumanPerformanceSchedule(
           ? undefined
           : describeUnplayedHumanActionEvent(of, lost, placed.end);
       },
+      missing,
     );
   }
 }

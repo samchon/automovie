@@ -55,12 +55,18 @@ jobs:
         with:
           node-version: 22.x
       - uses: pnpm/action-setup@0ebf47130e4866e96fce0953f49152a61190b271 # v6.0.9
-      - run: pnpm install
+      - id: dependencies
+        run: pnpm install
       - name: Run the unit suites
         run: pnpm test:unit
         env:
           NODE_OPTIONS: --max-old-space-size=8192
           MOTION_TEST_PROFILE: ${{ runner.temp }}/motion-tests.json
+      - name: Check grip contact on the reference hands
+        if: ${{ !cancelled() && steps.dependencies.outcome == 'success' }}
+        run: |
+          pnpm --filter @automovie/motions --fail-if-no-match node:grip *> $null
+          if ($LASTEXITCODE -ne 0) { throw "Reference hand grip check failed." }
       - name: Rank motion tests including passing cases
         if: ${{ !cancelled() }}
         run: node --experimental-strip-types website/build/profileReport.mts --tests "${{ runner.temp }}/motion-tests.json"

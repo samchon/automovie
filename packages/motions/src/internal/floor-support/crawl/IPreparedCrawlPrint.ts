@@ -1,4 +1,4 @@
-import { resolvePlantedCrawlFoot } from "./resolvePlantedCrawlFoot";
+import type { IPlantedResult } from "./resolve-planted-crawl-foot/IPlantedResult";
 
 /*
  * The `print` of `crawl.plan`, built from what that plan prepared.
@@ -10,7 +10,7 @@ export interface IPreparedCrawlPrint {
   /**
    * The `frame` `crawl.plan` prepared.
    */
-  frame: ReturnType<typeof resolvePlantedCrawlFoot>["frame"];
+  frame: IPlantedResult["frame"];
 
   /**
    * The `stride` `crawl.plan` prepared.

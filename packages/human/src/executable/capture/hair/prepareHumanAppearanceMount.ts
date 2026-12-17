@@ -7,6 +7,8 @@ import type {
 import type { IAutoMovieRenderModelInstance } from "@automovie/render";
 import * as THREE from "three";
 
+import { prepareHumanDrawSource } from "../prepareHumanDrawSource";
+
 import type { IHumanBrowProfile } from "../../../internal/brow-appearance/IHumanBrowProfile";
 import { prepareHumanBrowAppearance } from "../../../internal/brow-appearance/prepareHumanBrowAppearance";
 import { listHumanScalpHairRefusals } from "../../../internal/scalp-hair";
@@ -42,9 +44,10 @@ const MOUNTED: string = "automovieAppearanceMount";
 export function prepareHumanAppearanceMount(
   skin: Pick<
     IAutoMovieHumanPreparedSkin,
-    "bodyMesh" | "coordinates" | "owners" | "eyeMeshes" | "restBones" | "revision"
+    "bodyMesh" | "coordinates" | "eyeMeshes" | "lidMargins" | "owners" | "restBones" | "revision"
   >,
   instance: IAutoMovieRenderModelInstance,
+  readSource = prepareHumanDrawSource(),
 ): IHumanAppearanceMount {
   if (instance.disposed) throw new Error("The render instance has been disposed.");
   const data: THREE.Object3D["userData"] = instance.model.object.userData;
@@ -65,7 +68,7 @@ export function prepareHumanAppearanceMount(
   const count: number =
     (readPreparedMeshBuffers(bodyMesh)?.positions ?? bodyMesh.positions).length / 3;
   const geometry: THREE.BufferGeometry = body.geometry;
-  const rows: unknown = geometry.userData.automovieSourceVertices;
+  const rows: unknown = readSource(geometry);
   const drawn: number = geometry.getAttribute("position").count;
   if (rows === undefined ? drawn !== count :
       !(rows instanceof Int32Array) || rows.length !== drawn ||
@@ -81,7 +84,7 @@ export function prepareHumanAppearanceMount(
   const hair: IHumanHairMount = prepareHumanHairMount(skin, head, inverse.clone().multiply(bind));
   const brow: IHumanBrowProfile = { margins: 0, ridges: 0, fields: 0, masks: 0 };
   const brows: ReturnType<typeof prepareHumanBrowAppearance> = prepareHumanBrowAppearance(skin, brow);
-  const painter: IHumanBrowPainter = prepareHumanBrowPaint(instance, skin);
+  const painter: IHumanBrowPainter = prepareHumanBrowPaint(instance, skin, readSource);
   let shownHair: IAutoMovieHumanScalpHair | undefined;
   let shownRepresentation: "direct" | "cards" | undefined;
   let shownBrows: IHumanAppearanceChoice["browPair"];
@@ -114,13 +117,19 @@ export function prepareHumanAppearanceMount(
   }
 
   return {
-    apply(choice: IHumanAppearanceChoice | undefined, representation: "direct" | "cards"): void {
+    apply(
+      choice: IHumanAppearanceChoice | undefined,
+      representation: "direct" | "cards",
+      distance: number | null = null,
+    ): void {
       check();
       const input: IAutoMovieHumanScalpHair | undefined = choice?.hair;
       const scalp: IAutoMovieHumanScalpHair | undefined = input === undefined ? undefined : {
         style: input.style, length: input.length, curl: input.curl, hairline: input.hairline, color: input.color,
       };
       const findings: string[] = scalp === undefined ? [] : listHumanScalpHairRefusals(scalp);
+      if (distance !== null && !(distance >= 0))
+        throw new RangeError(`Expected a camera distance, got ${distance}.`);
       const pair: IHumanAppearanceChoice["browPair"] = choice?.browPair;
       const next: IHumanAppearanceChoice["browPair"] = pair === undefined ? undefined : {
         left: snapshotBrow("left", pair.left, findings),
@@ -141,6 +150,7 @@ export function prepareHumanAppearanceMount(
       if (next?.left !== shownBrows?.left || next?.right !== shownBrows?.right)
         painter.apply(brows(next));
       if (draw !== undefined) hair.show(draw);
+      hair.detail(distance);
       shownHair = scalp;
       shownRepresentation = representation;
       shownBrows = next;

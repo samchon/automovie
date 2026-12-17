@@ -1,0 +1,472 @@
+import type { IHumanSkinCharts } from "./IHumanSkinCharts";
+import type { IHumanSkinFacets } from "./IHumanSkinFacets";
+import { crossesHumanSkinBoundary } from "./crossesHumanSkinBoundary";
+import { fitHumanSkinPlane } from "./fitHumanSkinPlane";
+import { prepareHumanSkinFacets } from "./prepareHumanSkinFacets";
+
+/**
+ * Partition a rest surface into charts that an orthogonal projection lays flat
+ * without folds or overlaps.
+ *
+ * Port of `ClusteredCharts` from xatlas (`xatlas.cpp`, MIT License, Copyright
+ * (c) 2018-2020 Jonathan Young; derived from thekla_atlas, MIT License,
+ * Copyright (c) 2013 Thekla, Inc, Copyright NVIDIA Corporation 2006), with its
+ * default weights, cost limit and single iteration. Charts are seeded one by
+ * one from the largest free region, re-grown together in cost order from their
+ * most central facets, completed over any hole, then merged.
+ *
+ * Differences from the original, none of which relaxes a check:
+ *
+ * - The original moves coplanar regions as units. Skin has none, so a unit is
+ *   a facet, whose normal deviation stays below the smallest cost weight.
+ *   Deviation and fit read the facet's mean normal, validity every triangle.
+ * - The seam metrics are absent: physical vertices weld every seam, and a
+ *   `groups` boundary is a surface boundary, as a material change is upstream.
+ * - A chart is refused when any triangle turns past the growth limit, not only
+ *   when one flips. Growth moves the fitted normal, and this keeps every
+ *   texel's stretch within the limit at which the triangle was admitted.
+ * - The bitangent follows the final normal, so no chart is mirrored.
+ *
+ * Triangles without area take the chart of a neighbour. Such a triangle draws
+ * nothing, and a chart of its own would waste atlas space.
+ *
+ * @param positions Flat rest positions, metres.
+ * @param corners Triangle vertex indices, three per triangle.
+ * @param physical Dense physical identity per vertex.
+ * @param groups Group per triangle. Charts never span two groups.
+ */
+export function segmentHumanSkinCharts(
+  positions: ArrayLike<number>,
+  corners: ArrayLike<number>,
+  physical: ArrayLike<number>,
+  groups: ArrayLike<number>,
+): IHumanSkinCharts {
+  const facets: IHumanSkinFacets = prepareHumanSkinFacets(positions, corners, physical, groups);
+  const { count, offsets, triangles, area, normals, centroids, opposite, lengths, facet, faces }: IHumanSkinFacets = facets;
+  const owner: Int32Array = new Int32Array(count).fill(-1);
+  let charts: (IChart | null)[] = [];
+  let left: number = count;
+
+  // The largest free facet seeds next, as `createChart` scans for it.
+  const bySize: Int32Array = Int32Array.from({ length: count }, (_: unknown, i: number): number => i)
+    .sort((a: number, b: number): number => area[b]! - area[a]! || a - b);
+  let nextSeed: number = 0;
+
+  function visit(f: number, use: (edge: number, other: number) => void): void {
+    for (let i: number = offsets[f]!; i < offsets[f + 1]!; ++i)
+      for (let k: number = 0; k < 3; ++k) {
+        const edge: number = 3 * triangles[i]! + k;
+        const pair: number = opposite[edge]!;
+        const other: number = pair < 0 ? -1 : facet[(pair / 3) | 0]!;
+        if (other !== f) use(edge, other);
+      }
+  }
+
+  function admissible(chart: IChart, plane: readonly number[], added: number): boolean {
+    // Widest angle between any triangle and the axis `chart.axis`.
+    let reach: number = chart.reach;
+    const axis: readonly number[] = chart.axis;
+    for (let i: number = offsets[added]!; i < offsets[added + 1]!; ++i)
+      reach = Math.max(reach, angle(faces, 3 * triangles[i]!, axis));
+    if (reach + angle(plane, 6, axis) < GROWTH_ANGLE) {
+      chart.reach = reach;
+      return true;
+    }
+    // The bound is inconclusive, so measure every triangle and restart it.
+    reach = 0;
+    const normal: readonly number[] = plane.slice(6, 9);
+    for (const f of [...chart.facets, added])
+      for (let i: number = offsets[f]!; i < offsets[f + 1]!; ++i)
+        reach = Math.max(reach, angle(faces, 3 * triangles[i]!, normal));
+    if (reach >= GROWTH_ANGLE) return false;
+    chart.axis = normal;
+    chart.reach = reach;
+    return true;
+  }
+
+  /** Chart boundary after `added` joins, given the chart number it would take. */
+  function join(chart: IChart, added: number): number[] {
+    const edges: number[] = chart.boundary.filter((edge: number): boolean => {
+      const pair: number = opposite[edge]!;
+      return pair < 0 || facet[(pair / 3) | 0] !== added;
+    });
+    visit(added, (edge: number, other: number): void => {
+      if (other < 0 || owner[other] !== chart.id) edges.push(edge);
+    });
+    return edges;
+  }
+
+  function growth(chart: IChart, added: number): [boundary: number, inner: number, outer: number] {
+    let inner: number = 0;
+    let outer: number = 0;
+    visit(added, (edge: number, other: number): void => {
+      if (other >= 0 && owner[other] === chart.id) inner += lengths[edge]!;
+      else outer += lengths[edge]!;
+    });
+    return [Math.max(0, chart.length + outer - inner), inner, outer];
+  }
+
+  function deviation(chart: IChart, f: number): number {
+    return Math.min(
+      1,
+      1 - (normals[3 * f]! * chart.plane[6]! + normals[3 * f + 1]! * chart.plane[7]! +
+        normals[3 * f + 2]! * chart.plane[8]!),
+    );
+  }
+
+  function cost(chart: IChart, f: number): number {
+    const bend: number = deviation(chart, f);
+    if (bend >= NORMAL_LIMIT) return Infinity;
+    const [boundary, inner, outer]: [number, number, number] = growth(chart, f);
+    const before: number = (chart.length * chart.length) / chart.area;
+    const after: number = (boundary * boundary) / (chart.area + area[f]!);
+    return (
+      NORMAL_WEIGHT * bend +
+      ROUNDNESS_WEIGHT * (after > 0 ? 1 - before / after : 0) +
+      STRAIGHTNESS_WEIGHT * Math.min(0, (outer - inner) / (outer + inner))
+    );
+  }
+
+  function add(chart: IChart, f: number): boolean {
+    const moments: Float64Array = chart.moments.map(
+      (value: number, k: number): number => value + facets.moments[10 * f + k]!,
+    );
+    let plane: number[];
+    let boundary: number[];
+    if (chart.facets.length === 0) {
+      plane = frame([normals[3 * f]!, normals[3 * f + 1]!, normals[3 * f + 2]!]);
+      chart.axis = plane.slice(6, 9);
+      chart.reach = 0;
+      for (let i: number = offsets[f]!; i < offsets[f + 1]!; ++i)
+        chart.reach = Math.max(chart.reach, angle(faces, 3 * triangles[i]!, chart.axis));
+      boundary = join(chart, f);
+    } else {
+      const normal: number[] | null = fitHumanSkinPlane(moments, normals.subarray(3 * f, 3 * f + 3));
+      if (normal === null) return false;
+      plane = frame(normal);
+      if (!admissible(chart, plane, f)) return false;
+      boundary = join(chart, f);
+      if (crossesHumanSkinBoundary(positions, corners, physical, boundary, plane)) return false;
+    }
+    chart.length = growth(chart, f)[0];
+    chart.area += area[f]!;
+    chart.plane = plane;
+    chart.boundary = boundary;
+    chart.moments.set(moments);
+    for (let k: number = 0; k < 3; ++k)
+      chart.centroid[k]! += centroids[3 * f + k]! * (offsets[f + 1]! - offsets[f]!);
+    chart.triangles += offsets[f + 1]! - offsets[f]!;
+    chart.facets.push(f);
+    owner[f] = chart.id;
+    --left;
+    refresh(chart);
+    return true;
+  }
+
+  function refresh(chart: IChart): void {
+    const seen: Set<number> = new Set();
+    chart.candidates.length = 0;
+    for (const edge of chart.boundary) {
+      const pair: number = opposite[edge]!;
+      if (pair < 0) continue;
+      const other: number = facet[(pair / 3) | 0]!;
+      if (owner[other] !== -1 || chart.refused.has(other) || seen.has(other)) continue;
+      seen.add(other);
+      const value: number = cost(chart, other);
+      if (value < Infinity) chart.candidates.push([value, other]);
+    }
+    // The cheapest candidate is last; equal costs pop the smallest facet.
+    chart.candidates.sort((a: [number, number], b: [number, number]): number => b[0] - a[0] || b[1] - a[1]);
+  }
+
+  function create(limit: number): void {
+    while (owner[bySize[nextSeed]!] !== -1) ++nextSeed;
+    const chart: IChart = empty(charts.length, bySize[nextSeed]!);
+    charts.push(chart);
+    add(chart, chart.seed);
+    while (chart.candidates.length !== 0 && chart.candidates.at(-1)![0] <= limit) {
+      const f: number = chart.candidates.pop()![1];
+      if (!add(chart, f)) chart.refused.add(f);
+    }
+  }
+
+  function grow(): void {
+    while (left > 0) {
+      let best: IChart | undefined;
+      for (const chart of charts as IChart[]) {
+        while (chart.candidates.length !== 0 && owner[chart.candidates.at(-1)![1]] !== -1)
+          chart.candidates.pop();
+        if (chart.candidates.length !== 0 &&
+            (best === undefined || chart.candidates.at(-1)![0] < best.candidates.at(-1)![0]))
+          best = chart;
+      }
+      if (best === undefined || best.candidates.at(-1)![0] > MAX_COST) return;
+      const f: number = best.candidates.pop()![1];
+      if (!add(best, f)) best.refused.add(f);
+    }
+  }
+
+  /** The most central of the ten facets that fit the chart's plane best. */
+  function centre(chart: IChart): number {
+    const fits: [number, number][] = chart.facets.map(
+      (f: number): [number, number] => [deviation(chart, f), f],
+    );
+    fits.sort((a: [number, number], b: [number, number]): number => a[0] - b[0] || a[1] - b[1]);
+    let best: number = chart.seed;
+    let nearest: number = Infinity;
+    for (const [, f] of fits.slice(0, 10)) {
+      const distance: number = Math.hypot(
+        centroids[3 * f]! - chart.centroid[0]! / chart.triangles,
+        centroids[3 * f + 1]! - chart.centroid[1]! / chart.triangles,
+        centroids[3 * f + 2]! - chart.centroid[2]! / chart.triangles,
+      );
+      if (distance < nearest) {
+        nearest = distance;
+        best = f;
+      }
+    }
+    return best;
+  }
+
+  function merge(): void {
+    // A refused pair stays refused until one of the two charts changes.
+    const refused: Set<string> = new Set();
+    const version: number[] = charts.map((): number => 0);
+    for (let merged: boolean = true; merged; ) {
+      merged = false;
+      for (let c: number = charts.length - 1; c >= 0 && !merged; --c) {
+        const chart: IChart | null = charts[c]!;
+        if (chart === null) continue;
+        const shared: Map<number, [length: number, edges: number]> = new Map();
+        let external: number = 0;
+        for (const edge of chart.boundary) {
+          const pair: number = opposite[edge]!;
+          if (pair < 0) {
+            external += lengths[edge]!;
+            continue;
+          }
+          const id: number = owner[facet[(pair / 3) | 0]!]!;
+          const entry: [number, number] = shared.get(id) ?? [0, 0];
+          shared.set(id, [entry[0] + lengths[edge]!, entry[1] + 1]);
+        }
+        for (const cc of [...shared.keys()].sort((a: number, b: number): number => b - a)) {
+          const other: IChart = charts[cc]!;
+          const [length, edges]: [number, number] = shared.get(cc)!;
+          const facing: number = chart.plane[6]! * other.plane[6]! +
+            chart.plane[7]! * other.plane[7]! + chart.plane[8]! * other.plane[8]!;
+          if (!(length > 0) || facing < MERGE_FACING) continue;
+          const wanted: boolean =
+            (chart.triangles > 1 && other.triangles === 1 && other.area <= chart.area * 0.1) ||
+            (other.triangles === 2 && edges >= 2) ||
+            Math.abs(length - other.length) <= 1e-4 * other.length ||
+            length > 0.2 * Math.max(0, chart.length - external) ||
+            length > 0.75 * other.length;
+          const key: string = `${c}:${version[c]}:${cc}:${version[cc]}`;
+          if (!wanted || refused.has(key)) continue;
+          if (!absorb(chart, other, length)) {
+            refused.add(key);
+            continue;
+          }
+          charts[cc] = null;
+          ++version[c]!;
+          merged = true;
+          break;
+        }
+      }
+    }
+  }
+
+  function absorb(chart: IChart, other: IChart, shared: number): boolean {
+    const moments: Float64Array = chart.moments.map(
+      (value: number, k: number): number => value + other.moments[k]!,
+    );
+    const first: number = chart.facets[0]!;
+    const normal: number[] | null = fitHumanSkinPlane(moments, normals.subarray(3 * first, 3 * first + 3));
+    if (normal === null) return false;
+    const plane: number[] = frame(normal);
+    let reach: number = 0;
+    for (const f of [...chart.facets, ...other.facets])
+      for (let i: number = offsets[f]!; i < offsets[f + 1]!; ++i)
+        reach = Math.max(reach, angle(faces, 3 * triangles[i]!, normal));
+    if (reach >= GROWTH_ANGLE) return false;
+    const boundary: number[] = [...chart.boundary, ...other.boundary].filter((edge: number): boolean => {
+      const pair: number = opposite[edge]!;
+      if (pair < 0) return true;
+      const id: number = owner[facet[(pair / 3) | 0]!]!;
+      return id !== chart.id && id !== other.id;
+    });
+    if (crossesHumanSkinBoundary(positions, corners, physical, boundary, plane)) return false;
+    for (const f of other.facets) owner[f] = chart.id;
+    chart.facets.push(...other.facets);
+    chart.moments.set(moments);
+    chart.plane = plane;
+    chart.axis = normal;
+    chart.reach = reach;
+    chart.boundary = boundary;
+    chart.area += other.area;
+    chart.length += other.length - shared;
+    chart.triangles += other.triangles;
+    return true;
+  }
+
+  while (left > 0) create(0.5 * MAX_COST);
+  const seeds: number[] = (charts as IChart[]).map(centre);
+  owner.fill(-1);
+  left = count;
+  nextSeed = 0;
+  charts = [];
+  for (const [id, seed] of seeds.entries()) {
+    const chart: IChart = empty(id, seed);
+    charts.push(chart);
+    add(chart, seed);
+  }
+  // A chart seeded early listed the later seeds as candidates; growth skips them.
+  grow();
+  while (left > 0) create(0.5 * MAX_COST);
+  merge();
+
+  const kept: IChart[] = charts.filter((chart: IChart | null): chart is IChart => chart !== null);
+  const compact: Int32Array = new Int32Array(charts.length).fill(-1);
+  kept.forEach((chart: IChart, i: number): void => {
+    compact[chart.id] = i;
+  });
+  const chart: Int32Array = Int32Array.from(facet, (f: number): number =>
+    f < 0 ? -1 : compact[owner[f]!]!,
+  );
+  return {
+    count: kept.length,
+    chart: adopt(chart, corners, physical),
+    frames: Float64Array.from(kept.flatMap((entry: IChart): readonly number[] => entry.plane)),
+  };
+}
+
+/** One growing chart. Moments and centroid are sums over its triangles. */
+interface IChart {
+  readonly id: number;
+  seed: number;
+  readonly facets: number[];
+  plane: readonly number[];
+  axis: readonly number[];
+  reach: number;
+  area: number;
+  length: number;
+  triangles: number;
+  readonly centroid: [number, number, number];
+  readonly moments: Float64Array;
+  boundary: number[];
+  readonly candidates: [cost: number, facet: number][];
+  readonly refused: Set<number>;
+}
+
+/** xatlas `ChartOptions::normalDeviationWeight`. */
+const NORMAL_WEIGHT: number = 2;
+
+/** xatlas `ChartOptions::roundnessWeight`. */
+const ROUNDNESS_WEIGHT: number = 0.01;
+
+/** xatlas `ChartOptions::straightnessWeight`. */
+const STRAIGHTNESS_WEIGHT: number = 6;
+
+/** xatlas `ChartOptions::maxCost`. */
+const MAX_COST: number = 2;
+
+/** xatlas's normal deviation at which a face is never a candidate. */
+const NORMAL_LIMIT: number = 0.707;
+
+/** The angle between a triangle and its chart at {@link NORMAL_LIMIT}. */
+const GROWTH_ANGLE: number = Math.acos(1 - NORMAL_LIMIT);
+
+/** xatlas `XA_MERGE_CHARTS_MIN_NORMAL_DEVIATION`. */
+const MERGE_FACING: number = 0.5;
+
+function empty(id: number, seed: number): IChart {
+  return {
+    id, seed, facets: [], plane: [], axis: [], reach: 0, area: 0, length: 0, triangles: 0,
+    centroid: [0, 0, 0], moments: new Float64Array(10), boundary: [], candidates: [],
+    refused: new Set(),
+  };
+}
+
+/** Angle between the unit vectors `a[at..]` and `b`. */
+function angle(a: ArrayLike<number>, at: number, b: ArrayLike<number>): number {
+  const dot: number = a[at]! * b[0]! + a[at + 1]! * b[1]! + a[at + 2]! * b[2]!;
+  return Math.acos(Math.max(-1, Math.min(1, dot)));
+}
+
+/** xatlas `Basis::computeTangent` and `computeBitangent`, then the normal. */
+function frame(n: readonly number[]): number[] {
+  const [x, y, z]: [number, number, number] = [Math.abs(n[0]!), Math.abs(n[1]!), Math.abs(n[2]!)];
+  const axis: number = x < y && x < z ? 0 : y < z ? 1 : 2;
+  const t: number[] = [0, 1, 2].map((k: number): number => (k === axis ? 1 : 0) - n[k]! * n[axis]!);
+  const length: number = Math.hypot(t[0]!, t[1]!, t[2]!);
+  for (let k: number = 0; k < 3; ++k) t[k]! /= length;
+  return [
+    ...t,
+    n[1]! * t[2]! - n[2]! * t[1]!,
+    n[2]! * t[0]! - n[0]! * t[2]!,
+    n[0]! * t[1]! - n[1]! * t[0]!,
+    ...n,
+  ];
+}
+
+/** Give every triangle without a chart the chart of a triangle it touches. */
+function adopt(
+  chart: Int32Array,
+  corners: ArrayLike<number>,
+  physical: ArrayLike<number>,
+): Int32Array {
+  const touching: Map<number, number> = new Map();
+  let open: number[] = [];
+  for (let t: number = 0; t < chart.length; ++t)
+    if (chart[t]! < 0) open.push(t);
+    else
+      for (let k: number = 0; k < 3; ++k) {
+        const id: number = physical[corners[3 * t + k]!]!;
+        if (!touching.has(id)) touching.set(id, chart[t]!);
+      }
+  while (open.length !== 0) {
+    const rest: number[] = [];
+    for (const t of open) {
+      const ids: number[] = [0, 1, 2].map((k: number): number => physical[corners[3 * t + k]!]!);
+      const id: number | undefined = ids.find((entry: number): boolean => touching.has(entry));
+      if (id === undefined) rest.push(t);
+      else {
+        chart[t] = touching.get(id)!;
+        for (const entry of ids) if (!touching.has(entry)) touching.set(entry, chart[t]!);
+      }
+    }
+    if (rest.length === open.length)
+      throw new Error("A surface without area cannot carry skin charts.");
+    open = rest;
+  }
+  return chart;
+}
+
+/*
+ * This file and the facet, plane and boundary functions beside it are derived
+ * from xatlas and thekla_atlas.
+ *
+ * MIT License
+ *
+ * Copyright (c) 2018-2020 Jonathan Young
+ * Copyright (c) 2013 Thekla, Inc
+ * Copyright NVIDIA Corporation 2006 -- Ignacio Castano <icastano@nvidia.com>
+ *
+ * Permission is hereby granted, free of charge, to any person obtaining a copy
+ * of this software and associated documentation files (the "Software"), to deal
+ * in the Software without restriction, including without limitation the rights
+ * to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+ * copies of the Software, and to permit persons to whom the Software is
+ * furnished to do so, subject to the following conditions:
+ *
+ * The above copyright notice and this permission notice shall be included in
+ * all copies or substantial portions of the Software.
+ *
+ * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+ * IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+ * FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+ * AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+ * LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+ * OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+ * SOFTWARE.
+ */

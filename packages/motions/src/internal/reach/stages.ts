@@ -39,6 +39,7 @@ import type { IHumanTracePathSpan } from "../trace-timing/IHumanTracePathSpan";
 import type { IHumanTraceTimed } from "../trace-timing/IHumanTraceTimed";
 import { prepareHumanTraceSurfaceSpans } from "../trace-timing/prepareHumanTraceSurfaceSpans";
 import { HUMAN_REACH_WITHDRAWAL } from "./HUMAN_REACH_WITHDRAWAL";
+import { HUMAN_REACH_APPROACH_SCALE } from "./HUMAN_REACH_APPROACH_SCALE";
 import { prepareHumanTraceTimed } from "../trace-timing/prepareHumanTraceTimed";
 import { readHumanTraceSurfaceStops } from "../trace-timing/readHumanTraceSurfaceStops";
 import type { IStageLeft } from "./IStageLeft";
@@ -99,6 +100,7 @@ export function stages(
       left,
       stage: IAutoMovieMotionHumanReach.IStage<string> & {
         [HUMAN_REACH_WITHDRAWAL]?: IAutoMovieMotionHumanEffectorGoal;
+        [HUMAN_REACH_APPROACH_SCALE]?: number;
       },
       i: number,
     ) => {
@@ -359,8 +361,12 @@ export function stages(
       const clearGoal: IAutoMovieMotionHumanEffectorGoal = normal === undefined
         ? stage.goal
         : { ...stage.goal, freedom: { type: "cone", axis: normal, from: 0, to: 90 } };
+      // A free reach paced to its joints keeps the final approach at the
+      // same fraction of its transport. Keeping that inset fixed in seconds
+      // would preserve the very peak the longer reach was meant to remove.
+      const approachScale = stage[HUMAN_REACH_APPROACH_SCALE] ?? 1;
       const aimedFrom: number =
-        reachTime - Math.min(straight(setback), (reachTime - previous) / 2);
+        reachTime - Math.min(straight(setback) * approachScale, (reachTime - previous) / 2);
       const approach: ReturnType<typeof prepareGoal> | undefined = setback > 0
         ? prepareGoal({ ...goal, goal: clearGoal, back: setback })
         : undefined;

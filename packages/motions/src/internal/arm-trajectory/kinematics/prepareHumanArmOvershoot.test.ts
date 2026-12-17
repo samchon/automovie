@@ -1,4 +1,4 @@
-import { AutoMovieCoreQuaternion, type AutoMovieCorePhysics } from "@automovie/core";
+import { AutoMovieCoreFilmTolerance, AutoMovieCoreQuaternion, type AutoMovieCorePhysics } from "@automovie/core";
 import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanColliders,
@@ -16,6 +16,27 @@ import { prepareObstacleShape } from "./prepareObstacleShape";
 type Room = ReturnType<ReturnType<typeof prepareHumanArmOvershoot>>;
 type Obstacle = IAutoMovieMotionHumanColliders.IFramed;
 
+test("the pressed forearm clears the entire axis through the wrist", (): void => {
+  const body: IAutoMovieMotionHumanBody = motionHumanBody("m-average");
+  const radius: number = 1 / 128;
+  const elbow: IAutoMovieVector3 = armTrajectoryReading.point(0);
+  const wrist: IAutoMovieVector3 = armTrajectoryReading.point(1 / 4);
+  const gap: number = body.measure.forearmRadius - AutoMovieCoreFilmTolerance.SELF + radius;
+  // The sphere touches the constant-radius part of the forearm either
+  // midway between two former probes or exactly at the terminal axis point.
+  for (const x of [11 / 64, wrist.x]) {
+    for (const depth of [1 / 1024, -1 / 1024]) {
+      const read: Room = prepareHumanArmOvershoot(body, "right", [{
+        pose: { rotation: AutoMovieCoreQuaternion.identity(), position: { x, y: gap - depth, z: 0 } },
+        shapes: [armTrajectoryReading.sphere(radius)],
+      }], false)([]);
+      const metres: number = read(elbow, wrist) * Math.PI / 180 * body.measure.upperArm;
+      // Round trip through joint degrees and metre-scale signed distances.
+      assert.ok(Math.abs(metres - Math.max(0, depth)) < 32 * Number.EPSILON);
+    }
+  }
+});
+
 test("a posed forearm room keeps the elbow depth through nested reads and endpoint changes", (): void => {
   const body: IAutoMovieMotionHumanBody = motionHumanBody("m-average");
   const radius: number = 1 / 32;
@@ -30,7 +51,7 @@ test("a posed forearm room keeps the elbow depth through nested reads and endpoi
     frame: model.frame,
     distance(at: Obstacle["pose"]): AutoMovieCorePhysics.SegmentDistance {
       const distance: AutoMovieCorePhysics.SegmentDistance = model.distance(at);
-      return (a: IAutoMovieVector3, b: IAutoMovieVector3): number => {
+      return (a: IAutoMovieVector3, b: IAutoMovieVector3, taper?: readonly [number, number]): number => {
         ++calls;
         const run: (() => void) | undefined = nested;
         if (run !== undefined) {
@@ -38,7 +59,7 @@ test("a posed forearm room keeps the elbow depth through nested reads and endpoi
           run();
         }
         if (!Number.isFinite(a.x)) return 0;
-        return distance(a, b);
+        return distance(a, b, taper);
       };
     },
   };
@@ -102,8 +123,17 @@ test("a forearm sweep agrees with fresh rooms on repeated and neighbouring wrist
   assert.equal(read(elbow, wrist), 0);
   wrist.y = 0;
   assert.equal(read(elbow, wrist), direct);
+  // Extending a collinear segment leaves its interior contact unchanged.
+  // An obstacle beyond the wrist instead observes the very next coordinate.
+  const beyond = prepareHumanArmOvershoot(body, "right", [{
+    ...obstacle,
+    pose: { ...obstacle.pose, position: armTrajectoryReading.point(1 / 4 + 1 / 64) },
+  }], false);
+  const terminal: Room = beyond([]);
+  const before: number = terminal(elbow, wrist);
   wrist.x += Number.EPSILON;
-  const changed: number = bind([])(elbow, wrist);
-  assert.notEqual(changed, direct);
-  assert.equal(read(elbow, wrist), changed);
+  assert.equal(read(elbow, wrist), direct);
+  const changed: number = beyond([])(elbow, wrist);
+  assert.notEqual(changed, before);
+  assert.equal(terminal(elbow, wrist), changed);
 });

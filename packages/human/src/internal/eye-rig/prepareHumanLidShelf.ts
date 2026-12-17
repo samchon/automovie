@@ -22,6 +22,7 @@ import { measureHumanLidArc } from "./measureHumanLidArc";
  * @param opening Signed opening at each posterior vertex, radians.
  * @param width Opening over the pupil, radians.
  * @param host Vertices on the skin side of the strip.
+ * @param anterior Front edge station when the strip and pocket share one chart.
  */
 export function prepareHumanLidShelf(
   points: ReadonlyMap<number, IHumanLidPoint>,
@@ -30,12 +31,12 @@ export function prepareHumanLidShelf(
   opening: ReadonlyMap<number, number>,
   width: number,
   host: ReadonlySet<number>,
+  anterior?: number,
 ): void {
   function rest(v: number): AutoMovieVector3Tuple {
     return points.get(v)!.rest;
   }
-  // The two ends are in different owner charts from the strip. Pair
-  // across the joins by Euclidean nearest neighbour in the rest mesh.
+  // Only a join between distinct charts needs a geometric correspondence.
   function nearest(v: number, candidates: Iterable<number>): number {
     const [x, y, z]: AutoMovieVector3Tuple = rest(v);
     let distance: number = Infinity;
@@ -51,16 +52,28 @@ export function prepareHumanLidShelf(
     if (index < 0) throw new Error("The eyelid strip has no boundary");
     return index;
   }
-  for (const row of columns.values()) {
+  // In a continuous chart, a nearest point can belong to the adjacent
+  // column near a canthus. Preserve the authored meridian instead.
+  const posterior = new Map<number, number>();
+  if (anterior !== undefined)
+    for (const v of opening.keys()) {
+      const phase = coordinates[3 * v + 2]!;
+      if (posterior.has(phase)) throw new Error("Ambiguous posterior lid phase");
+      posterior.set(phase, v);
+    }
+  for (const [phase, row] of columns) {
     row.sort(
       (a: number, b: number): number => coordinates[3 * b + 1]! - coordinates[3 * a + 1]!,
     );
-    const start: number = nearest(row[0]!, opening.keys());
+    const start = anterior === undefined ? nearest(row[0]!, opening.keys()) : posterior.get(phase);
+    if (start === undefined) throw new Error("Missing posterior lid phase");
     const end: number = nearest(row[row.length - 1]!, host);
     const arc: number[] = [start, ...row, end];
     const lengths: Float64Array = measureHumanLidArc(arc, rest);
     const length: number = lengths[arc.length - 1]!;
     if (length === 0) throw new Error("The lid shelf has no depth");
+    const edge = anterior === undefined ? 0 : arc.findIndex((v) => coordinates[3 * v + 1] === anterior);
+    if (edge < 0) throw new Error("Missing anterior lid station");
     const first: IHumanLidPoint = points.get(start)!;
     const last: IHumanLidPoint = points.get(end)!;
     const depth: number = last.gap - first.gap;
@@ -69,10 +82,22 @@ export function prepareHumanLidShelf(
     for (let i: number = 1; i < arc.length; ++i) {
       const point: IHumanLidPoint = points.get(arc[i]!)!;
       const t: number = lengths[i]! / length;
-      point.spread = first.latitude + first.spread - point.latitude;
+      // Carry the tarsal margin with a common angular displacement around
+      // the globe. Beyond the front edge, interpolate the correction to
+      // the existing host constraint by remaining meridian arc length.
+      if (edge === 0) {
+        point.spread = first.latitude + first.spread - point.latitude;
+        point.turn = first.turn;
+        point.roll = first.elevation + t * angle - point.elevation;
+        point.lift = first.gap + t * depth - point.gap;
+        continue;
+      }
+      const f = i <= edge ? 0 :
+        (lengths[i]! - lengths[edge]!) / (length - lengths[edge]!);
       point.turn = first.turn;
-      point.roll = first.elevation + t * angle - point.elevation;
-      point.lift = first.gap + t * depth - point.gap;
+      point.spread = first.spread + f * (first.latitude - point.latitude);
+      point.roll = f * (first.elevation + t * angle - point.elevation);
+      point.lift = first.lift + f * (first.gap + t * depth - point.gap - first.lift);
     }
   }
 }

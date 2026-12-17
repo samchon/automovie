@@ -1,4 +1,4 @@
-import { AutoMovieCoreQuaternion, AutoMovieCoreVector3 } from "@automovie/core";
+import { AutoMovieCoreMath, AutoMovieCoreQuaternion, AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanBody,
@@ -8,9 +8,9 @@ import type {
 
 import { prepareHumanFootPivotPlacement } from "../../foot-support/prepareHumanFootPivotPlacement";
 import { prepareHumanFootOffset } from "../../jump/prepareHumanFootOffset";
-import { prepareHumanRangeLimit } from "../../reach-range/prepareHumanRangeLimit";
 import type { IKneelFootKey } from "./IKneelFootKey";
 import { HALVINGS } from "./prepare-kneel-trailing-foot/HALVINGS";
+import { required } from "./required";
 
 /**
  * A planted foot left behind its hip as the other knee comes down ahead of it,
@@ -25,7 +25,7 @@ import { HALVINGS } from "./prepare-kneel-trailing-foot/HALVINGS";
  * Parameter hip: The leg's hip joint in the key, world metres.
  * Parameter foot: The planted foot.
  * Parameter forward: The body's forward, the direction the knee bends toward.
- * Returns: The foot, flat or on its toes.
+ * Returns: The foot, flat or on its toes, or null without a reachable bracket.
  */
 export function prepareKneelTrailingFoot(
   body: IAutoMovieMotionHumanBody,
@@ -34,12 +34,10 @@ export function prepareKneelTrailingFoot(
   hip: IAutoMovieVector3,
   foot: IKneelFootKey,
   forward: IAutoMovieVector3,
-) => IKneelFootKey {
+) => IKneelFootKey | null {
   const m: IAutoMovieMotionHumanBody["measure"] = body.measure;
-  const range: number =
-    prepareHumanRangeLimit(`${side}Foot`)("flexion") ?? 20;
-  const extension: number =
-    prepareHumanRangeLimit(`${side}Toes`)("flexion") ?? 60;
+  const range: number = required(`${side}Foot`, "flexion");
+  const extension: number = required(`${side}Toes`, "flexion");
   const toe: number = AutoMovieCoreVector3.length(
     AutoMovieCoreVector3.subtract(
       prepareHumanFootOffset(body, side, "toe")(),
@@ -55,14 +53,16 @@ export function prepareKneelTrailingFoot(
     hip: IAutoMovieVector3,
     foot: IKneelFootKey,
     forward: IAutoMovieVector3,
-  ): IKneelFootKey => {
+  ): IKneelFootKey | null => {
+    const floor: number =
+      foot.at.y - toe * Math.sin((Math.max(0, -foot.pitch - extension) * Math.PI) / 180);
     function raised(rise: number): IKneelFootKey {
       return {
         ...foot,
         at: {
           ...foot.at,
           y:
-            foot.at.y +
+            floor +
             toe * Math.sin((Math.max(0, rise - extension) * Math.PI) / 180),
         },
         pitch: -rise,
@@ -71,7 +71,7 @@ export function prepareKneelTrailingFoot(
     }
     // The ankle's dorsiflexion at a heel rise: the shank, from the ankle to
     // the knee, leaning forward over the foot's up axis.
-    function flexion(rise: number): number {
+    function flexion(rise: number): number | null {
       const placed: IKneelFootKey = raised(rise);
       const pose: IAutoMovieMotionHumanFoot.IPlacement = pivotAt(
         placed.at,
@@ -82,16 +82,17 @@ export function prepareKneelTrailingFoot(
         pose.ankle,
         hip,
       );
-      const d: number = Math.max(1e-9, AutoMovieCoreVector3.length(reach));
+      const d: number = AutoMovieCoreVector3.length(reach);
+      if (d === 0 || d > m.thigh + m.shank || d < Math.abs(m.thigh - m.shank))
+        return null;
       const u: IAutoMovieVector3 = AutoMovieCoreVector3.scale(reach, 1 / d);
       const pole: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
         forward,
         AutoMovieCoreVector3.scale(u, AutoMovieCoreVector3.dot(forward, u)),
       );
-      const a: number = Math.min(
-        m.thigh,
-        (m.thigh * m.thigh - m.shank * m.shank + d * d) / (2 * d),
-      );
+      const a: number = (m.thigh * m.thigh - m.shank * m.shank + d * d) / (2 * d);
+      if (AutoMovieCoreVector3.length(pole) === 0 && Math.abs(a) < m.thigh)
+        return null;
       const knee: IAutoMovieVector3 = AutoMovieCoreVector3.add(
         hip,
         AutoMovieCoreVector3.add(
@@ -131,14 +132,19 @@ export function prepareKneelTrailingFoot(
         Math.PI
       );
     }
-    if (flexion(-foot.pitch) <= range) return foot;
-    let lo: number = -foot.pitch;
-    let hi: number = 90;
-    for (let i: number = 0; i < HALVINGS; i++) {
-      const mid: number = (lo + hi) / 2;
-      if (flexion(mid) > range) lo = mid;
-      else hi = mid;
+    function feasible(rise: number): boolean {
+      const angle: number | null = flexion(rise);
+      return angle !== null && angle <= range;
     }
-    return raised(hi);
+    if (feasible(-foot.pitch)) return foot;
+    if (-foot.pitch >= 90 || !feasible(90)) return null;
+    const rise: number = AutoMovieCoreMath.bracketedBisection(
+      (degrees: number): boolean => !feasible(degrees),
+      -foot.pitch,
+      90,
+      90 * 2 ** -HALVINGS,
+      "upper",
+    );
+    return feasible(rise) ? raised(rise) : null;
   };
 }

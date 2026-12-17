@@ -1,7 +1,9 @@
+import type { IAutoMovieHumanF1 } from "../../native-body/f1-contracts/IAutoMovieHumanF1";
+import type {
+  IAutoMovieHumanF1NativeLaw,
+} from "../../native-body/f1-contracts/IAutoMovieHumanF1NativeLaw";
 import type { IHumanNativeBuildParams } from "../../native-body/native-scaling/IHumanNativeBuildParams";
 import type {
-  IAutoMovieHumanF1,
-  IAutoMovieHumanF1NativeLaw,
   IAutoMovieHumanNativeProjectionPath,
   IAutoMovieHumanSegmentFrame,
   IAutoMovieViewPart,

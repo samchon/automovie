@@ -37,8 +37,9 @@ export interface IAutoMovieHumanSkinAppearance {
   moles?: IAutoMovieHumanMoles;
 
   /**
-   * Inflamed spot appearance and shallow papule relief; omitted or zero
-   * density/severity requests none. This is an appearance control, not a
+   * Inflamed spots, drawn as colour; omitted or zero density/severity requests
+   * none. Shallow papule relief is wanted but not supported, since no measured
+   * papule height was found to draw. This is an appearance control, not a
    * diagnosis or scar model.
    */
   acne?: IAutoMovieHumanAcne;

@@ -6,7 +6,6 @@ import {
 import type {
   IAutoMovieConstructionProfileSource,
   IAutoMovieGeometryError,
-  IAutoMovieHumanF1Engineering,
   IAutoMovieLoftSectionFrame,
   IAutoMovieLoftViewFullSource,
   IAutoMovieResult,
@@ -14,6 +13,7 @@ import type {
   IAutoMovieViewPart,
 } from "@automovie/interface";
 
+import type { IAutoMovieHumanF1Engineering } from "../f1-contracts/IAutoMovieHumanF1Engineering";
 import type { AutoMovieHumanF1NativeTape } from "../f1/AutoMovieHumanF1NativeTape";
 import type { IHumanNativeTapeParams } from "./IHumanNativeTapeParams";
 

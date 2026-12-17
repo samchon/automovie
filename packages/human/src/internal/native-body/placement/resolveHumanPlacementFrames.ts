@@ -1,8 +1,6 @@
-import type {
-  IAutoMovieHumanF1Placement,
-  IAutoMovieHumanSegmentJoint,
-} from "@automovie/interface";
+import type { IAutoMovieHumanSegmentJoint } from "@automovie/interface";
 
+import type { IAutoMovieHumanF1Placement } from "../f1-contracts/IAutoMovieHumanF1Placement";
 import { humanSegmentFrameWorld } from "../../kinematics/segment-frame/humanSegmentFrameWorld";
 
 /**

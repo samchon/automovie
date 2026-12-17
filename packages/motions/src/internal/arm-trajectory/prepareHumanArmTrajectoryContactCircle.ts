@@ -76,9 +76,9 @@ import { prepareReadHumanArmTravelStep } from "./prepareReadHumanArmTravelStep";
  * before choosing representatives of the clear arcs.
  * Parameter nearest: Stop at the nearest solution when the surrounding
  * free poses will be fitted again.
- * Returns: The reader, at source coordinates in the native arm chart, of the
- * nearest admitted continuation or representatives of the disconnected sampled
- * components.
+ * Returns: The reader at source coordinates and an optional pure joint-rate
+ * predicate. The predicate can see candidates before spatial admission.
+ * Material checks and observing callbacks stay after collision and sweep.
  */
 export function prepareHumanArmTrajectoryContactCircle(
   c: IHumanArmTrajectoryModelContext,
@@ -87,7 +87,10 @@ export function prepareHumanArmTrajectoryContactCircle(
   from?: number,
   accept?: (coordinates: readonly number[]) => boolean,
   nearest: boolean = from !== undefined,
-): (reference: readonly number[]) => number[][] {
+): (
+  reference: readonly number[],
+  withinRate?: (coordinates: readonly number[]) => boolean,
+) => number[][] {
   const authored: IHumanArmTrajectoryModelSite | undefined = c.sites[a]![k];
   if (authored === undefined || authored.on !== undefined)
     return (): number[][] => [];
@@ -248,7 +251,10 @@ export function prepareHumanArmTrajectoryContactCircle(
       limit
     );
   }
-  return (reference: readonly number[]): number[][] => {
+  return (
+    reference: readonly number[],
+    withinRate?: (coordinates: readonly number[]) => boolean,
+  ): number[][] => {
     const prior: IAutoMovieMotionHumanArmGeometry.IPlaced | undefined =
       priorAt?.(reference);
     // In a forward search every candidate leaves the same reference.
@@ -410,13 +416,15 @@ export function prepareHumanArmTrajectoryContactCircle(
       // The shoulder chart projects only the first three coordinates. The
       // remaining box bounds are independent of swivel, so the contact
       // branch keeps one projected forearm and hand rotation per root.
-      if (branch.hand === undefined)
+      if (branch.hand === undefined) {
+        if (withinRate !== undefined && !withinRate(q)) return reject();
         chain = (branch.swivel ??= resolve.prepareSwivel(q))(q);
-      else {
+      } else {
         // Distal projection changes the forearm twist and wrist only.
         const proximal: ReturnType<typeof resolve.proximal> =
           resolve.proximal(q);
         q = distal(proximal.upper, branch.hand, q);
+        if (withinRate !== undefined && !withinRate(q)) return reject();
         chain = resolve.fromProximal(q, proximal);
       }
       const palm: IAutoMovieVector3 = pad(chain);

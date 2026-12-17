@@ -199,35 +199,44 @@ export function prepareHumanMeetingLink<Instant extends string>(
       place: prepareHumanBoneSurfaceFrame(surface),
     }),
   );
-  const keys: IHumanMeetingLinkKey[] = [];
-  for (const time of times) {
+  type Sample = Pick<IHumanMeetingLinkKey, "time" | "posture" | "frames">;
+  const samples = new Map<number, Sample>();
+  function sample(time: number): Sample | undefined {
+    const saved = samples.get(time);
+    if (saved) return saved;
     const observed: ReturnType<typeof beneath> = beneath(time);
     warnings.push(...(observed.warnings ?? []));
     if (!observed.success) {
       errors.push(...observed.errors);
-      continue;
+      return undefined;
     }
     const posture: IAutoMovieMotionHumanPosture = observed.value;
-    const { pose }: ReturnType<typeof assemble> = assemble(posture);
     const received: ReturnType<typeof receiving> = receiving(
       context.offset + time,
     );
     warnings.push(...(received.warnings ?? []));
     if (!received.success) {
       errors.push(...received.errors);
-      continue;
+      return undefined;
     }
     const partnerBones: IAutoMovieResolvedBones = received.value;
-    keys.push({
+    const row: Sample = {
       time,
       posture,
-      pose,
-      bones: resolve(pose),
       frames: sites.map(
         ({ bone, place }: IHumanMeetingLinkSite): IAutoMovieRigidTransform =>
           place(partnerBones[bone]!),
       ),
-    });
+    };
+    samples.set(time, row);
+    return row;
+  }
+  const keys: IHumanMeetingLinkKey[] = [];
+  for (const time of times) {
+    const row = sample(time);
+    if (!row) continue;
+    const { pose } = assemble(row.posture);
+    keys.push({ ...row, pose, bones: resolve(pose) });
   }
   if (errors.length !== 0) return failed();
   const parts: IAutoMovieMotionHumanPreparedPart[] = [
@@ -235,6 +244,11 @@ export function prepareHumanMeetingLink<Instant extends string>(
     prepareHumanPart({ defaults: [margin.use, touch.use] }),
   ];
   const beforeHolds: number = parts.length;
+  // With only an entered posture, the partner is a live input observed at
+  // the declared events. A prepared carrier also owns the motion between
+  // events and can request intermediate contact checks on that interval.
+  const carried: boolean = follow !== undefined || partnerEvents.length !== 0 ||
+    (context.beneath?.some((part) => part.tracks.length !== 0) ?? false);
   for (const [index, hand] of admitted.entries()) {
     const fitted: ReturnType<typeof fitHumanMeetingLinkHand> = fitHumanMeetingLinkHand(
       context,
@@ -245,6 +259,7 @@ export function prepareHumanMeetingLink<Instant extends string>(
       reach,
       touch.value,
       props.end === undefined ? Infinity : end,
+      carried ? sample : undefined,
     );
     warnings.push(...(fitted.warnings ?? []));
     if (!fitted.success) {

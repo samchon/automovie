@@ -74,7 +74,8 @@ export function prepareHumanEyelashes(
     if (!indices || indices.length % 3 !== 0 || positions.length % 3 !== 0 ||
         positions.length !== skin.coordinates.length)
       throw new Error("Lash attachment needs an indexed skin with aligned charts");
-    surface = { positions, indices, coordinates: skin.coordinates, owners: skin.owners };
+    const { coordinates, lidMargins, owners }: IHumanLashSkin = skin;
+    surface = { positions, indices, coordinates, owners, lidMargins };
     return surface;
   }
 

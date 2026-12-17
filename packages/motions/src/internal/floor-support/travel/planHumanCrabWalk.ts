@@ -1,5 +1,6 @@
 import {
   AutoMovieCoreBoneIndex,
+  AutoMovieCoreMotionSampling,
   AutoMovieCoreQuaternion,
   AutoMovieCoreVector3,
 } from "@automovie/core";
@@ -173,6 +174,7 @@ export function planHumanCrabWalk<Instant extends string>(
     arrived,
     end: params.phases.end,
     ratio: params.phases.ratio(params.settled, params.arrived),
+    inverse: AutoMovieCoreMotionSampling.prepareMinimumJerkTime(),
   });
   const cycles: number = clock.cycles;
   const stride: number = clock.stride;
