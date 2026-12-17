@@ -7,7 +7,10 @@ import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import { AutoMovieArchetypeSkirt as Skirt } from "../../garment/AutoMovieArchetypeSkirt";
+import type { ISkirtEnergy } from "./ISkirtEnergy";
+import type { ISkirtPlane } from "./ISkirtPlane";
 import { checkSkirtSupport } from "./checkSkirtSupport";
+import { equilibrateSkirt } from "./equilibrateSkirt";
 import { prepareSkirtProjection } from "./prepareSkirtProjection";
 import { skirtEdges } from "./skirtEdges";
 import { skirtGap } from "./skirtGap";
@@ -390,6 +393,39 @@ test("the skin and prescribed band share the weight of an orthotropic skirt", ()
   assert.ok(Math.hypot(free.x, free.y, free.z) <=
     masses[free.vertex]! * speed / Math.sqrt(input.length / 9.80665));
   assert.ok(pin.y > 0);
+});
+
+test("unloaded vertical yarns retain gravity when a descent step rounds away", () => {
+  const cut = admitted(Skirt.draft(input));
+  const { masses, rims } = cut.topology;
+  const columns: number = rims[0]!.particles.length;
+  const p: Float64Array = new Float64Array(3 * masses.length);
+  const stiffness: number = 1e20;
+  const springs: ISkirtEnergy["springs"][number][] = [];
+  for (let j: number = 0; j < masses.length; ++j) {
+    const row: number = Math.floor(j / columns);
+    const angle: number = 2 * Math.PI * (j % columns) / columns;
+    p[3*j] = 0.1 * Math.cos(angle);
+    p[3*j+1] = -cut.drops[row]!;
+    p[3*j+2] = -0.1 * Math.sin(angle);
+    if (row)
+      springs.push({ a: 3 * (j - columns), b: 3 * j,
+        rest: cut.drops[row]! - cut.drops[row - 1]!, stiffness });
+  }
+  // Each free point touches at most two springs. Their diagonal bound
+  // makes a gravity step smaller than one coordinate ulp.
+  const inverse: Float64Array = new Float64Array(masses.length).fill(1 / (4 * stiffness));
+  const law: ISkirtEnergy = { ...settings, steps: 1, iterations: 1, springs, inverse };
+  const guide: ISkirtPlane = { x: 0, y: 0, z: -1, offset: -hanger.clearance, corners: [columns] };
+  for (const planes of [[], [guide]]) {
+    const result: ReturnType<typeof equilibrateSkirt> = equilibrateSkirt(cut, hanger, law, p.slice(), columns, planes, 0);
+    assert.ok(!result.success);
+    const value: unknown = result.errors.find((e) => e.path === "steps")?.value;
+    assert.ok(value && typeof value === "object" && "drift" in value && typeof value.drift === "number");
+    // The guide carries no vertical load. At rest length gravity
+    // alone gives a speed increment of g sqrt(L/g).
+    assert.ok(nclose(value.drift, Math.sqrt(input.length * 9.80665), 1e-14));
+  }
 });
 
 test("an oval hip can settle without pushing a fold through its outward winding", () => {

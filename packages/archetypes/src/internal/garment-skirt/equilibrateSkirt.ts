@@ -90,10 +90,8 @@ export function equilibrateSkirt(
     for (let i: number = free; i < p.length; ++i)
       next[i] = trial[i]! - inverse[Math.floor(i/3)]! * forces[i]!;
     let contactReaction: number = 0;
-    if (verify) {
-      before?.set(next);
-      loads?.set(forces);
-    }
+    before?.set(next);
+    if (verify) loads?.set(forces);
     const active: boolean | null = project ? project(next, verify ? p : undefined) : true;
     if (active === null)
       return { success: false, value: null, errors: [skirtError("contact", n, "a feasible contact manifold")] };
@@ -136,12 +134,6 @@ export function equilibrateSkirt(
         continue;
       }
     }
-    if (verify && before)
-      for (let i: number = free; i < p.length; ++i) {
-        const force: number = (next[i]! - before[i]!) / inverse[Math.floor(i / 3)]!;
-        forces[i]! -= force;
-        if (i % 3 === 1) contactReaction += force;
-      }
     let restart: number = 0;
     let peak: number = 0;
     for (let i: number = free; i < p.length; i += 3) {
@@ -149,9 +141,12 @@ export function equilibrateSkirt(
       let square: number = 0;
       for (let j: number = i; j < i + 3; ++j) {
         const delta: number = trial[j]! - next[j]!;
-        // Check actual forces at admission. At very high stiffness
-        // the computed displacement can round to zero at finite load.
-        const residual: number = verify ? forces[j]! : delta / weight;
+        // Static force balance, as in MuJoCo da8449a1 PrimalUpdateGrad
+        // with zero acceleration. A stiff step can round away entirely
+        // even under a finite load. Subtract only the contact correction.
+        const contact: number = before ? (next[j]! - before[j]!) / weight : 0;
+        if (verify && j === i + 1) contactReaction += contact;
+        const residual: number = forces[j]! - contact;
         square += residual * residual;
         restart += delta * (next[j]! - p[j]!) / weight;
       }
@@ -160,7 +155,9 @@ export function equilibrateSkirt(
     // The force residual must not accelerate any free mass beyond the
     // requested rest speed over the gravitational time of the garment.
     drift = Math.sqrt(peak) * period;
-    if (verify && drift > speed && next.every((value, i) => value === p[i]))
+    // With no displacement in either the plain step or its prediction,
+    // extrapolating again would repeat the same unresolved load.
+    if (!accelerated && drift > speed && next.every((value, i) => value === p[i] && value === trial[i]))
       return { success: false, value: null, errors: [skirtError("steps", { steps: Math.ceil(n / iterations), drift },
         "a representable descent step under the residual load")] };
     if (!Number.isFinite(drift))
