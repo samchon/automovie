@@ -141,7 +141,7 @@ export function HumanRideHands(
 
   // Each round riding handle's palm depth on a fixed seat, measured once.
   const depths: Partial<Record<AutoMovieHumanSide, number>> =
-    measureRidePalmDepthHandles(context.body, handles, holding, fixedSeat);
+    measureRidePalmDepthHandles(context.body, handles, holding, fixedSeat, support.prop);
   if (depths.left !== undefined) handles.left!.palmDepth = depths.left;
   if (depths.right !== undefined) handles.right!.palmDepth = depths.right;
 
