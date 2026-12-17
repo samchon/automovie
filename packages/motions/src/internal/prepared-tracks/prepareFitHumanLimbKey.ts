@@ -231,15 +231,39 @@ export function prepareFitHumanLimbKey(
         );
         if (!continued.success) return declined(withContactWarnings(continued, tested));
         tested = withContactWarnings(continued, tested);
-        if (continued.value.seed !== null) {
-          const frame = wrist(body.poseResolution.read(continued.value.pose));
-          const anchor = AutoMovieCoreRigidTransform.preparePoint({
-            position: goal.point, rotation: goal.rotation,
-          })(goal.contact);
+        let candidate: IAutoMovieSeededChainFit = continued.value;
+        const anchor: IAutoMovieVector3 = AutoMovieCoreRigidTransform.preparePoint({
+          position: goal.point, rotation: goal.rotation,
+        })(goal.contact);
+        // The same preferred turn can select the pole again at a wrist
+        // limit. For a free point contact only, pivot about the original
+        // material anchor using the turn the arm actually reached.
+        if (candidate.seed === null && candidate.unseeded === "alternative" &&
+            goal.freedom === undefined && goal.limits === undefined &&
+            goal.on === undefined && goal.family === undefined) {
+          const { rotation } = wrist(body.poseResolution.read(fitted.pose));
+          const point: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
+            anchor, AutoMovieCoreQuaternion.rotateVector(rotation, goal.contact),
+          );
+          props.work?.({ kind: "fit", operation: "fitHumanLimb", command });
+          const pivot: ReturnType<NonNullable<typeof fit>> = fit!(
+            key.pose, { ...goal, point, rotation }, key.placed ?? [], undefined,
+            { ...seed, tolerance: AutoMovieCoreRomTolerance },
+          );
+          if (pivot.success && pivot.value.seed !== null &&
+              pivot.value.seed.branch === seed.branch &&
+              !pivot.value.seed.vanished && !pivot.value.seed.unreached &&
+              (pivot.value.value?.overshoot ?? 0) === 0) {
+            candidate = pivot.value;
+            tested = withContactWarnings(pivot, tested);
+          }
+        }
+        if (candidate.seed !== null) {
+          const frame = wrist(body.poseResolution.read(candidate.pose));
           const point = AutoMovieCoreRigidTransform.preparePoint(frame)(goal.contact);
           if (AutoMovieCoreVector3.distance(anchor, point) <=
               (key.contactTolerance ?? AutoMovieCoreFilmTolerance.REFINEMENT)) {
-            fitted = continued.value;
+            fitted = candidate;
             recovered = frame;
           }
         }
