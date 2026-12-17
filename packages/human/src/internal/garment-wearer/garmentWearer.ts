@@ -10,6 +10,7 @@ import type {
 import type { AutoMovieHumanGarmentWearer as Wearer } from "../../generation/body/measurement/AutoMovieHumanGarmentWearer";
 import { readPreparedMeshBuffers } from "../skin-rig/archive/readPreparedMeshBuffers";
 import { garmentWearerSection } from "./garmentWearerSection";
+import { measureGarmentWearer } from "./measureGarmentWearer";
 import { refuseGarmentWearer } from "./refuseGarmentWearer";
 
 export function garmentWearer(
@@ -65,6 +66,7 @@ export function garmentWearer(
   return {success: true,value: {
     neutral,
     section: garmentWearerSection(neutral),
+    measure: () => measureGarmentWearer(neutral),
     pose(
       instance: IAutoMovieHumanSkinInstance,
       revision: number,
