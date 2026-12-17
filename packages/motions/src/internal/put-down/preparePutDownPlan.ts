@@ -34,6 +34,8 @@ import { AutoMovieMotionHumanDominance } from "../../primitives/human/authoring/
 import { readPreparedHumanPlan } from "../action-preparation/readPreparedHumanPlan";
 import { trajectoryArmGoal } from "../arm-placement/trajectoryArmGoal";
 import { humanArmPlannedTogether } from "../arm-pose-planning/humanArmPlannedTogether";
+import { HUMAN_ARM_TRAJECTORY_TOUCH } from "../body-kinematics/HUMAN_ARM_TRAJECTORY_TOUCH";
+import { prepareFit } from "../body-kinematics/prepare-human-grasp-search/prepareFit";
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import { prepareResolveHumanPosture } from "../body-kinematics/prepareResolveHumanPosture";
 import { readMotionHumanHeld } from "../compose/readMotionHumanHeld";
@@ -169,6 +171,29 @@ export function preparePutDownPlan(
   const warnings: IAutoMovieMotionError[] = [...(wrist.warnings ?? [])];
   const initial: IPutDownTravel | undefined =
     context.carrier === undefined ? travelOf(first) : undefined;
+  // A fixed heading leaves no alternative wrist to choose. A stance can
+  // reach the wrist centre yet rotate the prop off its authored mark.
+  // Test the displayed material point before committing to that stance.
+  const destination = context.params.to;
+  const fixed = initial !== undefined && destination !== undefined &&
+    first.on === undefined && first.onto === undefined &&
+    context.params.yaw !== undefined;
+  let fit: ReturnType<typeof prepareFit> | undefined;
+  let measured: { posture: IAutoMovieMotionHumanPosture; fit: ReturnType<typeof refit> } | undefined;
+  function places(posture: IAutoMovieMotionHumanPosture): boolean {
+    const candidate = refit(posture);
+    if (!candidate.success) return false;
+    const { chosen: wrist, offset, bend } = candidate.value;
+    const { shown } = (fit ??= prepareFit(body, side))({ posture, wrist, bend }, undefined, false);
+    const origin = AutoMovieCoreVector3.add(
+      shown.point,
+      AutoMovieCoreQuaternion.rotateVector(shown.rotation, offset.position),
+    );
+    if (1000 * AutoMovieCoreVector3.distance(origin, destination!) > HUMAN_ARM_TRAJECTORY_TOUCH)
+      return false;
+    measured = { posture, fit: candidate };
+    return true;
+  }
   const based: ReturnType<typeof humanReachStance> | undefined =
     initial !== undefined
       ? humanReachStance(
@@ -176,6 +201,7 @@ export function preparePutDownPlan(
           side,
           first.chosen.rotation,
           putDownStops(first.chosen.point, initial),
+          fixed ? places : undefined,
         )
       : undefined;
   warnings.push(...(based?.warnings ?? []));
@@ -184,7 +210,7 @@ export function preparePutDownPlan(
   const bottom: IAutoMovieMotionHumanPosture = stance?.posture ?? held;
   const refitted: ReturnType<typeof refit> | undefined = stance === null
     ? undefined
-    : refit(bottom);
+    : measured?.posture === bottom ? measured.fit : refit(bottom);
   warnings.push(...(refitted?.warnings ?? []));
   if (refitted?.success === false) return warnings.length === 0 ? refitted : { ...refitted, warnings };
   const primary: IPutDownWrist = refitted?.value ?? first;
