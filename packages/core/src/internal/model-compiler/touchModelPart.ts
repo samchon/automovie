@@ -10,6 +10,7 @@ import { normalize } from "../rotation/quaternion/normalize";
 import { rotateVector } from "../rotation/quaternion/rotateVector";
 import type { IModelContext } from "./IModelContext";
 import { MODEL_ORIGIN } from "./MODEL_ORIGIN";
+import { ModelTouchError } from "./ModelTouchError";
 import { firstModelTurn } from "./firstModelTurn";
 import { orientModelAnchor } from "./orientModelAnchor";
 import { relateModelPart } from "./properties/relateModelPart";
@@ -22,14 +23,20 @@ import { relateModelPart } from "./properties/relateModelPart";
  * The first corner is the one with the least {@link firstModelTurn}.
  *
  * @param about The frame, in the model.
+ * @param most The farthest turn, degrees.
  * @returns The contact's frame in the model at rest.
- * @throws {Error} If the part has a round solid or no corner reaches the floor.
+ * @throws {ModelTouchError} If no corner reaches the floor in that turn.
+ * @throws {Error} If the part has a round solid.
  */
 export function touchModelPart(
   context: IModelContext,
   name: string,
   about: IAutoMovieRigidTransform,
+  most: number = 360,
 ): IAutoMovieRigidTransform {
+  if (!(most > 0 && most <= 360))
+    throw new Error(`a turn of at most ${most} degrees is not within 0 to 360`);
+  const farthest: number = (most * Math.PI) / 180;
   const axis: IAutoMovieVector3 = rotateVector(about.rotation, {
     x: 1,
     y: 0,
@@ -53,13 +60,15 @@ export function touchModelPart(
         corner,
         MODEL_ORIGIN,
       );
-      if (turn === null || turn >= least) continue;
+      if (turn === null || turn >= least || turn > farthest) continue;
       first = corner;
       least = turn;
     }
   }
   if (first === null)
-    throw new Error(`no corner of "${name}" reaches the floor in that turn`);
+    throw new ModelTouchError(
+      `no corner of "${name}" reaches the floor in that turn`,
+    );
   return {
     position: first,
     rotation: normalize(

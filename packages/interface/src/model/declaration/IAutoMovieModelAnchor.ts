@@ -240,6 +240,35 @@ export namespace IAutoMovieModelAnchor {
      * from its tip.
      */
     about: IAutoMovieModelAnchor;
+
+    /**
+     * The farthest the model may turn, degrees: an animal that sits lies on its
+     * hindquarters before a quarter turn.
+     *
+     * @exclusiveMinimum 0
+     * @maximum 360
+     * @default 360
+     */
+    most?: number;
+  }
+
+  /** Turns allowed about an axis, degrees, the greatest no less than the least. */
+  export interface ITurns {
+    /**
+     * Least turn.
+     *
+     * @minimum -360
+     * @maximum 360
+     */
+    min: number;
+
+    /**
+     * Greatest turn.
+     *
+     * @minimum -360
+     * @maximum 360
+     */
+    max: number;
   }
 
   /** A turn that ends where a point of the frame first lies on a plane. */
@@ -261,6 +290,13 @@ export namespace IAutoMovieModelAnchor {
      * down to the hand. Absent, the turn runs counterclockwise only.
      */
     shortest?: true;
+
+    /**
+     * The turns allowed, in place of `shortest`. The turn ends as near to the
+     * plane as they bring the point, so a lead too short for the hand above it
+     * rises as far as it may. Absent, a plane out of reach is refused.
+     */
+    within?: ITurns;
   }
 
   /** A place along a part and around its section. */

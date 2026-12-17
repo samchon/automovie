@@ -38,6 +38,13 @@ export namespace IAutoMovieModelEntity {
     at: IAutoMovieModelAnchor;
 
     /**
+     * Leaves the effector out where the `touch` of `at` finds no corner that
+     * reaches the floor: a body whose legs are too long to sit has no contact to
+     * sit on. Absent, such a body is refused.
+     */
+    optional?: true;
+
+    /**
      * The joints an inverse-kinematic solve may turn to place it, the root-most
      * first and the one that carries it last; empty when no solve places it.
      */

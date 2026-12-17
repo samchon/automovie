@@ -8,8 +8,8 @@ import { dot } from "../../vectors/vector3/dot";
  * `theta` with `h . rot(k, theta) p = d`.
  *
  * Follows subproblem 4, "Circle and plane", of IK-Geo `a3a1675`
- * (`matlab/+subproblem/sp_4.m`, BSD-3-Clause). Its least-squares answer for a
- * circle that misses the plane is left out.
+ * (`matlab/+subproblem/sp_4.m`, BSD-3-Clause). For a circle that misses the
+ * plane, `nearestCirclePlane` gives its least-squares answer.
  *
  * @param h The plane's unit normal.
  * @param p The point from the axis.

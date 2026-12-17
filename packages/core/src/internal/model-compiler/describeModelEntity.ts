@@ -23,6 +23,7 @@ import type { IModelContacts } from "./IModelContacts";
 import type { IModelContext } from "./IModelContext";
 import type { IModelWeight } from "./IModelWeight";
 import { MODEL_ORIGIN } from "./MODEL_ORIGIN";
+import { ModelTouchError } from "./ModelTouchError";
 import { attemptModel } from "./attemptModel";
 import { hostModelAnchor } from "./hostModelAnchor";
 import { placeModelAnchor } from "./placeModelAnchor";
@@ -142,24 +143,42 @@ function describe(
     bodies: embody(contacts, parts, weight, link, frames),
     sites: lowered.sites,
     slots: lowered.slots,
-    effectors: (declared?.effectors ?? []).map(
-      (effector: IAutoMovieModelEntity.IEffector): IAutoMovieEffector => {
-        const { at, chain, swingFold, ...rest } = effector;
+    effectors: (declared?.effectors ?? []).flatMap(
+      (effector: IAutoMovieModelEntity.IEffector): IAutoMovieEffector[] => {
+        const { at, chain, swingFold, optional, ...rest } = effector;
         readModelAnchor(context, at, new Set());
         const carrier: string =
           hostModelAnchor(context, contacts, at, null) ?? link;
-        return {
-          ...rest,
-          link: carrier,
-          contact: prepareRelative(frames.get(carrier)!)(
-            placeModelAnchor(context, at),
-          ),
-          chain: [...chain],
-          ...(swingFold === undefined ? {} : { swingFold: { ...swingFold } }),
-        };
+        const contact: IAutoMovieRigidTransform | null = touch(
+          () => placeModelAnchor(context, at),
+          optional,
+        );
+        if (contact === null) return [];
+        return [
+          {
+            ...rest,
+            link: carrier,
+            contact: prepareRelative(frames.get(carrier)!)(contact),
+            chain: [...chain],
+            ...(swingFold === undefined ? {} : { swingFold: { ...swingFold } }),
+          },
+        ];
       },
     ),
   };
+}
+
+/** A contact's frame, or `null` for an optional one that nothing touches. */
+function touch(
+  place: () => IAutoMovieRigidTransform,
+  optional: true | undefined,
+): IAutoMovieRigidTransform | null {
+  try {
+    return place();
+  } catch (error) {
+    if (optional === true && error instanceof ModelTouchError) return null;
+    throw error;
+  }
 }
 
 /** One body for each link that carries a part. */

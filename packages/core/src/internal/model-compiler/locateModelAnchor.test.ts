@@ -187,6 +187,11 @@ describe("locateModelAnchor", () => {
     // Then its +Y looks down into the floor and its +X along the axis.
     assert.ok(vclose(down(axis(frame, "y")), { x: 0, y: -1, z: 0 }));
     assert.ok(vclose(axis(frame, "x"), { x: -1, y: 0, z: 0 }));
+    // A model that may turn that far and no farther still finds it.
+    const turned = (most: number): IAutoMovieRigidTransform =>
+      find({ part: "block", touch: { about, most } });
+    assert.deepEqual(turned(turn + 0.01), frame);
+    assert.throws(() => turned(turn - 0.01));
   });
 
   it("refuses a touch that never comes, and a round part's", () => {
@@ -223,17 +228,25 @@ describe("locateModelAnchor", () => {
         }),
       );
     }
-    assert.throws(
-      () =>
-        find({
-          ...pivot,
-          until: {
-            about: { x: 0, y: 0, z: 1 },
-            point: { x: 1, y: 0, z: 0 },
-            plane: level(centre.y + 1.1),
-          },
-        }),
-      /no turn/,
+    const beyond = {
+      about: { x: 0, y: 0, z: 1 },
+      point: { x: 1, y: 0, z: 0 },
+      plane: level(centre.y + 1.1),
+    };
+    assert.throws(() => find({ ...pivot, until: beyond }), /no turn/);
+    // Within limits the arm rises as far as they let it.
+    for (const [max, rise] of [
+      [30, 1],
+      [120, 2],
+    ] as const) {
+      const { position } = find({
+        ...pivot,
+        until: { ...beyond, within: { min: 0, max } },
+      });
+      assert.ok(nclose(position.y, centre.y + rise));
+    }
+    assert.throws(() =>
+      find({ ...pivot, until: { ...beyond, within: { min: 30, max: 0 } } }),
     );
   });
 

@@ -371,4 +371,34 @@ describe("compileModelDeclaration of a four-legged animal", () => {
     assert.ok(y > 0 && y < BACK - BARREL);
     assert.ok(z < -TRUNK / 2);
   });
+
+  it("has no sit contact where it cannot come down to sit, if that is allowed", () => {
+    const { entity, ...cat } = declareCat();
+    const sit = (optional?: true) =>
+      compileModelDeclaration({
+        ...cat,
+        entity: {
+          ...entity!,
+          effectors: entity!.effectors.map((effector) =>
+            effector.at.touch === undefined
+              ? effector
+              : {
+                  ...effector,
+                  ...(optional && { optional }),
+                  at: {
+                    ...effector.at,
+                    touch: { ...effector.at.touch, most: 1 },
+                  },
+                },
+          ),
+        },
+      });
+    assert.equal(sit().success, false);
+    const result = sit(true);
+    assert.ok(result.success);
+    assert.deepEqual(
+      result.value.model.entity!.effectors.map(({ id }) => id),
+      LIMBS.map(({ id }) => id),
+    );
+  });
 });

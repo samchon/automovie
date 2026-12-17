@@ -28,6 +28,7 @@ import { findModelMember, type IModelName } from "./findModelMember";
 import { firstModelTurn } from "./firstModelTurn";
 import { keyModelRise } from "./keyModelRise";
 import { measureModelExtent } from "./measureModelExtent";
+import { nearestModelTurn } from "./nearestModelTurn";
 import { orientModelAnchor } from "./orientModelAnchor";
 import { placeModelAnchor } from "./placeModelAnchor";
 import { centreModelPart } from "./properties/centreModelPart";
@@ -143,17 +144,19 @@ export function locateModelAnchor(
       );
   }
   if (anchor.until !== undefined) {
-    const { about, point, plane, shortest } = anchor.until;
+    const { about, point, plane, shortest, within } = anchor.until;
     const axis: IAutoMovieVector3 = normalizeVector(about);
     if (!(length(axis) > 0))
       throw new Error("a turn needs a finite axis of nonzero length");
-    const turn: number | null = firstModelTurn(
-      position,
-      rotateVector(rotation, axis),
-      add(position, rotateVector(rotation, point)),
-      prepareRelative(frameOf(start.member))(placeModelAnchor(context, plane)),
-      shortest,
-    );
+    const along: IAutoMovieVector3 = rotateVector(rotation, axis);
+    const arm: IAutoMovieVector3 = rotateVector(rotation, point);
+    const end: IAutoMovieRigidTransform = prepareRelative(
+      frameOf(start.member),
+    )(placeModelAnchor(context, plane));
+    const turn: number | null =
+      within === undefined
+        ? firstModelTurn(position, along, add(position, arm), end, shortest)
+        : nearestModelTurn(position, along, arm, end, within);
     if (turn === null)
       throw new Error("no turn brings the point onto the plane it should end at");
     rotation = normalize(
@@ -255,6 +258,7 @@ function startModelAnchor(
           context,
           anchor.part,
           placeModelAnchor(context, anchor.touch.about),
+          anchor.touch.most,
         ),
       ),
       part: part.frame,
