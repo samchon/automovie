@@ -1,4 +1,5 @@
 import type { AutoMovieArchetype } from "../../../core/AutoMovieArchetype";
+import type { ArchetypeFocusReader } from "./ArchetypeFocusReader";
 import type { IArchetypeCaptureMemberRead } from "./IArchetypeCaptureMemberRead";
 
 /** One named member as drawn and sampled on its subject's clock. */
@@ -14,6 +15,11 @@ export interface IArchetypeCaptureMember {
    * observations.
    */
   reference?: AutoMovieArchetype;
+
+  /**
+   * Reads the close views this member offers; absent when it offers none.
+   */
+  focus?: ArchetypeFocusReader;
 
   /**
    * The archetype at a second of the subject's clock, and its root's
