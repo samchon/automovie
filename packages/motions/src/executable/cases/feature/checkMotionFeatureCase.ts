@@ -30,7 +30,7 @@ import { readMotionFeatureInstant } from "./readMotionFeatureInstant";
 export function checkMotionFeatureCase(
   feature: IMotionFeatureCase,
 ): IMotionCaptureCase {
-  const { name, seed, performers, promises, ...staging } = feature;
+  const { name, performers, promises } = feature;
   if (performers.length === 0 || promises.length === 0)
     return FamilyCaseKit.refused(
       name,
@@ -40,17 +40,7 @@ export function checkMotionFeatureCase(
     ({ body }): FamilyCaseKit.IBody => FamilyCaseKit.body(body),
   );
   const played: ReturnType<typeof AutoMovieMotionHumanPerformance.prepare> =
-    AutoMovieMotionHumanPerformance.prepare({
-      ...staging,
-      seed: seed ?? name,
-      performers: performers.map((person, i) => ({
-        at: { x: 0, y: 0, z: 0 },
-        yaw: 0,
-        proficiency: { type: "level", level: "trained" },
-        ...person,
-        body: people[i]!.body,
-      })),
-    });
+    playMotionFeatureCase(feature, people);
   const refusal: IMotionFeaturePromise.IRefuse | undefined = promises.find(
     (promise): promise is IMotionFeaturePromise.IRefuse =>
       promise.type === "refuse",
@@ -93,6 +83,35 @@ export function checkMotionFeatureCase(
       ? {}
       : { diagnostics: played.warnings }),
   };
+}
+
+/**
+ * Play a case's staging through the compiler, without judging it: to compare
+ * what two stagings compile to, such as the same case under two seeds.
+ *
+ * @param feature The case.
+ * @param people Its performers' bodies, as `FamilyCaseKit.body` builds them;
+ *   built here when absent.
+ * @returns The compiler's result.
+ */
+export function playMotionFeatureCase(
+  feature: IMotionFeatureCase,
+  people: readonly FamilyCaseKit.IBody[] = feature.performers.map(
+    ({ body }): FamilyCaseKit.IBody => FamilyCaseKit.body(body),
+  ),
+): ReturnType<typeof AutoMovieMotionHumanPerformance.prepare> {
+  const { name, seed, performers, promises: _promises, ...staging } = feature;
+  return AutoMovieMotionHumanPerformance.prepare({
+    ...staging,
+    seed: seed ?? name,
+    performers: performers.map((person, i) => ({
+      at: { x: 0, y: 0, z: 0 },
+      yaw: 0,
+      proficiency: { type: "level", level: "trained" },
+      ...person,
+      body: people[i]!.body,
+    })),
+  });
 }
 
 function judgeRefusal(
