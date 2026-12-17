@@ -1,23 +1,12 @@
-import { AutoMovieCoreVector3 } from "@automovie/core";
-import type { IAutoMovieArchetypeError } from "@automovie/interface";
+import { AutoMovieCoreModelCompiler } from "@automovie/core";
 
 import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
-import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import type { AutoMovieArchetypeHammerThrow } from "../../sport/equipment/AutoMovieArchetypeHammerThrow";
-import { refuseArchetypeVariant } from "../seeded-parameters/refuseArchetypeVariant";
-import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchetypeConstruction";
 import { HAMMER_THROW_BANDS } from "./HAMMER_THROW_BANDS";
-import { HAMMER_THROW_HANDLE } from "./HAMMER_THROW_HANDLE";
-import { HAMMER_THROW_HANDLE_WIDTH } from "./HAMMER_THROW_HANDLE_WIDTH";
 import { HAMMER_THROW_UNITS } from "./HAMMER_THROW_UNITS";
-import { HAMMER_THROW_WIRE } from "./HAMMER_THROW_WIRE";
+import { declareHammerThrow } from "./declareHammerThrow";
 
-/**
- * A competition hammer of the hammer throw, the men's or the women's: a metal
- * head on a steel wire with a two-hand handle.
- */
+/** Draw and compile a throwing hammer, the men's or the women's. */
 export function createHammerThrowArchetype(
   params: AutoMovieArchetypeHammerThrow.IParams,
   seed?: number,
@@ -25,74 +14,26 @@ export function createHammerThrowArchetype(
   AutoMovieArchetypeHammerThrow.Affordance,
   AutoMovieArchetypeHammerThrow.Dimension
 > {
-  const errors: IAutoMovieArchetypeError[] = [];
-  const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeHammerThrow.Dimension> =
-    new AutoMovieArchetypeDrawSession<AutoMovieArchetypeHammerThrow.Dimension>(
-      "hammerThrow",
-      HAMMER_THROW_UNITS,
-      seed,
-      params,
-      errors,
-    );
-  const kind: AutoMovieArchetypeHammerThrow.Kind = params.kind;
-  if (!Object.hasOwn(HAMMER_THROW_BANDS, kind))
-    return refuseArchetypeVariant(draw.archetype, "kind", kind, HAMMER_THROW_BANDS);
-  const d: Record<AutoMovieArchetypeHammerThrow.Dimension, number> =
-    draw.dimensions(HAMMER_THROW_BANDS[kind]);
-  if (errors.length > 0) return refusedArchetypeConstruction(errors);
-  const builder: AutoMovieArchetypeBuilder<
-    AutoMovieArchetypeHammerThrow.Affordance,
-    AutoMovieArchetypeHammerThrow.Dimension
-  > = new AutoMovieArchetypeBuilder({
-    material: "composite",
-    acoustic: "metal",
-    id: params.id,
-    name: `${kind}'s hammer`,
-    draw,
+  const dimensions = AutoMovieCoreModelCompiler.draw<
+    AutoMovieArchetypeHammerThrow.Dimension,
+    { kind: AutoMovieArchetypeHammerThrow.Kind }
+  >({
+    family: "hammerThrow",
+    units: HAMMER_THROW_UNITS,
+    seed,
+    fixed: params,
+    choices: {
+      kind: {
+        value: params.kind,
+        options: {
+          men: { bands: HAMMER_THROW_BANDS.men },
+          women: { bands: HAMMER_THROW_BANDS.women },
+        },
+      },
+    },
   });
-  const radius: number = d.diameter / 2;
-  const top: number = d.length + HAMMER_THROW_HANDLE / 2;
-  builder.ball("head", radius, AutoMovieCoreVector3.create(0, radius, 0), {
-    color: "#4a4d52",
-  });
-  builder.rod(
-    "wire",
-    HAMMER_THROW_WIRE / 2,
-    AutoMovieCoreVector3.create(0, d.diameter, 0),
-    AutoMovieCoreVector3.create(0, d.length, 0),
-    { color: "#8a8d91" },
+  if (!dimensions.success) return dimensions;
+  return AutoMovieArchetype.compile(
+    declareHammerThrow(dimensions.value, params.id),
   );
-  builder.rod(
-    "handle",
-    HAMMER_THROW_HANDLE / 2,
-    AutoMovieCoreVector3.create(-HAMMER_THROW_HANDLE_WIDTH / 2, top, 0),
-    AutoMovieCoreVector3.create(HAMMER_THROW_HANDLE_WIDTH / 2, top, 0),
-    { color: "#2c2f33" },
-  );
-  builder.affordance({
-    id: "handle",
-    kind: "bar",
-    symmetry: "round",
-    frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieCoreVector3.create(0, top, 0),
-      AutoMovieCoreVector3.create(0, 1, 0),
-      AutoMovieCoreVector3.create(1, 0, 0),
-    ),
-    extent: null,
-    grip: "two-hand",
-    aperture: HAMMER_THROW_HANDLE,
-    length: HAMMER_THROW_HANDLE_WIDTH,
-  });
-  builder.affordance({
-    id: "head",
-    kind: "surface",
-    direction: "along",
-    frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieCoreVector3.create(0, radius, 0),
-      AutoMovieCoreVector3.create(0, -1, 0),
-      AutoMovieCoreVector3.create(1, 0, 0),
-    ),
-    extent: null,
-  });
-  return { success: true, value: builder.build(d.mass) };
 }

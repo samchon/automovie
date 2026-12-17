@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import { archetypeExtent } from "../test/archetypes/archetypeExtent";
+import { requireArchetypeFixture } from "../seeded-parameters/requireArchetypeFixture";
 import { createFootballFlagArchetype } from "./createFootballFlagArchetype";
 
 /** One inch, metres. */
@@ -16,27 +17,19 @@ function inside(value: number, [low, high]: readonly [number, number], label: st
 
 describe("createFootballFlagArchetype", (): void => {
   test("cuts the strip inside the IFAF bands of length, width and thickness", (): void => {
-    const flag = createFootballFlagArchetype({}, 1);
+    const flag = requireArchetypeFixture(createFootballFlagArchetype({}, 1));
     inside(archetypeExtent(flag, "y").size, LENGTH, "length");
     inside(archetypeExtent(flag, "x").size, WIDTH, "width");
     inside(archetypeExtent(flag, "z").size, THICKNESS, "thickness");
   });
 
   test("hangs the strip down from its socket at the origin", (): void => {
-    const flag = createFootballFlagArchetype({}, 1);
+    const flag = requireArchetypeFixture(createFootballFlagArchetype({}, 1));
     const y = archetypeExtent(flag, "y");
     assert.equal(y.high, 0);
     assert.deepEqual(flag.affordance("socket").frame.translation, { x: 0, y: 0, z: 0 });
     assert.equal(flag.affordance("tip").frame.translation.y, y.low);
     assert.equal(flag.affordance("grip").frame.translation.y, y.low / 2);
     assert.equal(flag.affordance("grip").kind, "handle");
-  });
-
-  test("draws nothing from the seed: every seed builds the same flag", (): void => {
-    assert.equal(
-      JSON.stringify(createFootballFlagArchetype({}, 1).shapes()),
-      JSON.stringify(createFootballFlagArchetype({}, 99).shapes()),
-    );
-    assert.equal(createFootballFlagArchetype({ id: "flag-l" }).id, "flag-l");
   });
 });

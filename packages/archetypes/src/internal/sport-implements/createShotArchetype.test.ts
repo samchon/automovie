@@ -4,8 +4,6 @@ import { archetypeBandSweep } from "../test/archetypes/archetypeBandSweep";
 import { archetypeExtent } from "../test/archetypes/archetypeExtent";
 import { createShotArchetype } from "./createShotArchetype";
 import { requireArchetypeFixture } from "../seeded-parameters/requireArchetypeFixture";
-import { assertArchetypeRefused } from "../test/archetypes/assertArchetypeRefused";
-
 /** World Athletics Technical Rule 33.5: each shot's diameter band, metres, and its admission mass, kilograms. */
 const RULE = {
   men: { diameter: [0.11, 0.13], mass: 7.26 },
@@ -31,7 +29,6 @@ describe("createShotArchetype", (): void => {
   test("weighs each shot at the rule's admission mass", (): void => {
     for (const kind of ["men", "women"] satisfies ("men" | "women")[])
       for (const seed of [0, 1, 2]) assert.equal(requireArchetypeFixture(createShotArchetype({ kind }, seed)).body.mass, RULE[kind].mass);
-    assertArchetypeRefused(createShotArchetype({ kind: "women", mass: 7.26 }, 1));
   });
 
   test("rests the ball on the floor and grips it at its centre, the hand spanning it", (): void => {

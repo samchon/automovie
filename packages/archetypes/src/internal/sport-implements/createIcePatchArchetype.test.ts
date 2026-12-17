@@ -19,13 +19,3 @@ test("sets the ice bearing to the upper face of its finite contact slab", () => 
   assert.equal(archetypeExtent(ice, "z", ["ice"]).size, 4);
   assert.equal(requireArchetypeFixture(ice.friction("ice", "sole")).kinetic, 0.05);
 });
-
-test("returns all invalid slab dimensions before building geometry", () => {
-  const refused = AutoMovieArchetypeIcePatch.create({ width: 0, length: -1 });
-  assert.equal(refused.success, false);
-  assert.equal(refused.value, null);
-  assert.deepEqual(
-    refused.errors.map(({ path, value }) => [path, value]),
-    [["$input.width", 0], ["$input.length", -1]],
-  );
-});

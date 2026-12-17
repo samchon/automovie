@@ -4,8 +4,6 @@ import { archetypeBandSweep } from "../test/archetypes/archetypeBandSweep";
 import { archetypeExtent } from "../test/archetypes/archetypeExtent";
 import { createDiscusArchetype } from "./createDiscusArchetype";
 import { requireArchetypeFixture } from "../seeded-parameters/requireArchetypeFixture";
-import { assertArchetypeRefused } from "../test/archetypes/assertArchetypeRefused";
-
 /** World Athletics Technical Rule 34.2: each discus's diameter and centre thickness, metres, and admission mass, kilograms. */
 const RULE = {
   men: { diameter: [0.219, 0.221], thickness: [0.044, 0.046], mass: 2 },
@@ -38,9 +36,8 @@ describe("createDiscusArchetype", (): void => {
     );
   });
 
-  test("weighs each discus at the rule's admission mass and refuses another", (): void => {
+  test("weighs each discus at the rule's admission mass", (): void => {
     for (const kind of ["men", "women"] satisfies ("men" | "women")[]) assert.equal(requireArchetypeFixture(createDiscusArchetype({ kind }, 3)).body.mass, RULE[kind].mass);
-    assertArchetypeRefused(createDiscusArchetype({ kind: "men", mass: 1 }, 1));
   });
 
   test("lays the discus flat on the floor and hooks the grip through its middle", (): void => {

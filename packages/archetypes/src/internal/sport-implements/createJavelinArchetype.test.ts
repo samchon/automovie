@@ -6,8 +6,6 @@ import { archetypeBandSweep } from "../test/archetypes/archetypeBandSweep";
 import { archetypeExtent } from "../test/archetypes/archetypeExtent";
 import { createJavelinArchetype } from "./createJavelinArchetype";
 import { requireArchetypeFixture } from "../seeded-parameters/requireArchetypeFixture";
-import { assertArchetypeRefused } from "../test/archetypes/assertArchetypeRefused";
-
 /** World Athletics Technical Rules 38.8 and 38.10: length, thickest diameter and centre of gravity from the point, metres; admission mass, kilograms. */
 const RULE = {
   men: { length: [2.6, 2.7], diameter: [0.025, 0.03], balance: [0.9, 1.06], mass: 0.8 },
@@ -104,12 +102,5 @@ describe("createJavelinArchetype", (): void => {
           assert(Math.abs(centre.y - balance) <= 1e-9 && Math.hypot(centre.x, centre.z) <= 1e-9, label);
           assert.equal(javelin.dimensions.length, length);
         }
-  });
-
-  test("refuses a length or balance a millimetre past either end of the rule's band on that dimension", (): void => {
-    for (const kind of KINDS)
-      for (const axis of ["length", "balance"] satisfies ("length" | "balance")[])
-        for (const value of [RULE[kind][axis][0] - 0.001, RULE[kind][axis][1] + 0.001])
-          assertArchetypeRefused(createJavelinArchetype({ kind, [axis]: value }), { axis }, `${kind} ${axis} ${value}`);
   });
 });

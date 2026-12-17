@@ -1,88 +1,33 @@
-import { AutoMovieCoreVector3 } from "@automovie/core";
-import type { IAutoMovieArchetypeError } from "@automovie/interface";
+import { AutoMovieCoreModelCompiler } from "@automovie/core";
 
-import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
-import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
-import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import type { AutoMovieArchetypeIcePatch } from "../../sport/field/AutoMovieArchetypeIcePatch";
-import { createArchetypeError } from "../seeded-parameters/createArchetypeError";
-import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchetypeConstruction";
+import { declareIcePatch } from "./declareIcePatch";
 
-/** Build a finite freshwater-ice slab under its authored level surface. */
+/** Compile a level ice patch of the stock staging footprint or an authored one. */
 export function createIcePatchArchetype(
   params: AutoMovieArchetypeIcePatch.IParams,
   seed?: number,
-): AutoMovieArchetype.IConstruction<"surface", AutoMovieArchetypeIcePatch.Dimension> {
-  const width = params.width ?? 2.4;
-  const length = params.length ?? 4;
-  const thickness = params.thickness ?? 0.025;
-  const errors: IAutoMovieArchetypeError[] = [];
-  for (const [axis, value] of [
-    ["width", width],
-    ["length", length],
-    ["thickness", thickness],
-  ] as const) {
-    if (Number.isFinite(value) && value > 0) continue;
-    errors.push(
-      createArchetypeError({
-        kind: "parameter",
-        archetype: "icePatch",
-        axis,
-        value,
-        feasible: {
-          kind: "range",
-          minimum: 0,
-          maximum: null,
-          open: "minimum",
-          unit: "m",
-        },
-        reason: `The ice patch ${axis} must be finite and positive.`,
-        fix: `Give ${axis} in metres, greater than zero.`,
-      }),
-    );
-  }
-  if (errors.length > 0) return refusedArchetypeConstruction(errors);
-
-  const draw = new AutoMovieArchetypeDrawSession<AutoMovieArchetypeIcePatch.Dimension>(
-    "icePatch",
-    { width: "m", length: "m", thickness: "m", mass: "kg" },
-    seed,
-    params,
+): AutoMovieArchetype.IConstruction<
+  "surface",
+  AutoMovieArchetypeIcePatch.Dimension
+> {
+  const { width = 2.4, length = 4, thickness = 0.025 } = params;
+  const source: string = "Stock ice staging footprint or authored footprint";
+  const dimensions =
+    AutoMovieCoreModelCompiler.draw<AutoMovieArchetypeIcePatch.Dimension>({
+      family: "icePatch",
+      units: { width: "m", length: "m", thickness: "m", mass: "kg" },
+      seed,
+      bands: {
+        width: AutoMovieArchetypeBand.metres(width, width, source),
+        length: AutoMovieArchetypeBand.metres(length, length, source),
+        thickness: AutoMovieArchetypeBand.metres(thickness, thickness, source),
+      },
+    });
+  if (!dimensions.success) return dimensions;
+  return AutoMovieArchetype.compile(
+    declareIcePatch(dimensions.value, params.id),
   );
-  const footprint = "Stock ice staging footprint or authored footprint";
-  draw.dimensions({
-    width: AutoMovieArchetypeBand.metres(width, width, footprint),
-    length: AutoMovieArchetypeBand.metres(length, length, footprint),
-    thickness: AutoMovieArchetypeBand.metres(thickness, thickness, footprint),
-  });
-  // USACE EM 1110-2-1612, §2-2: freshwater ice at 0 °C.
-  const mass = draw.derive("mass", width * length * thickness * 916.8);
-  const builder = new AutoMovieArchetypeBuilder<"surface", AutoMovieArchetypeIcePatch.Dimension>(
-    {
-      id: params.id,
-      name: "level ice patch",
-      material: "ice",
-      draw,
-    },
-  );
-  builder.box(
-    "ice",
-    AutoMovieCoreVector3.create(width, thickness, length),
-    AutoMovieCoreVector3.create(0, -thickness / 2, 0),
-    { color: "#b6d7eb", surface: "ice" },
-  );
-  builder.affordance({
-    id: "surface",
-    kind: "surface",
-    materialPart: "ice",
-    frame: AutoMovieArchetypeFrame.upright(
-      AutoMovieCoreVector3.create(0, 0, 0),
-    ),
-    extent: null,
-    width,
-    depth: length,
-  });
-  return { success: true, value: builder.build(mass) };
 }

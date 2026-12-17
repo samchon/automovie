@@ -1,20 +1,12 @@
-import { AutoMovieCoreVector3 } from "@automovie/core";
-import type {
-  IAutoMovieArchetypeError,
-  IAutoMovieVector3,
-} from "@automovie/interface";
+import { AutoMovieCoreModelCompiler } from "@automovie/core";
 
 import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
-import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import type { AutoMovieArchetypeShot } from "../../sport/equipment/AutoMovieArchetypeShot";
-import { refuseArchetypeVariant } from "../seeded-parameters/refuseArchetypeVariant";
-import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchetypeConstruction";
 import { SHOT_BANDS } from "./SHOT_BANDS";
 import { SHOT_UNITS } from "./SHOT_UNITS";
+import { declareShot } from "./declareShot";
 
-/** A competition shot, the men's or the women's. */
+/** Draw and compile a competition shot, the men's or the women's. */
 export function createShotArchetype(
   params: AutoMovieArchetypeShot.IParams,
   seed?: number,
@@ -22,49 +14,24 @@ export function createShotArchetype(
   AutoMovieArchetypeShot.Affordance,
   AutoMovieArchetypeShot.Dimension
 > {
-  const errors: IAutoMovieArchetypeError[] = [];
-  const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeShot.Dimension> =
-    new AutoMovieArchetypeDrawSession<AutoMovieArchetypeShot.Dimension>(
-      "shot",
-      SHOT_UNITS,
-      seed,
-      params,
-      errors,
-    );
-  const kind: AutoMovieArchetypeShot.Kind = params.kind;
-  if (!Object.hasOwn(SHOT_BANDS, kind))
-    return refuseArchetypeVariant(draw.archetype, "kind", kind, SHOT_BANDS);
-  const d: Record<AutoMovieArchetypeShot.Dimension, number> = draw.dimensions(
-    SHOT_BANDS[kind],
-  );
-  if (errors.length > 0) return refusedArchetypeConstruction(errors);
-  const builder: AutoMovieArchetypeBuilder<
-    AutoMovieArchetypeShot.Affordance,
-    AutoMovieArchetypeShot.Dimension
-  > = new AutoMovieArchetypeBuilder({
-    material: "iron",
-    id: params.id,
-    name: `${kind}'s shot`,
-    draw,
+  const dimensions = AutoMovieCoreModelCompiler.draw<
+    AutoMovieArchetypeShot.Dimension,
+    { kind: AutoMovieArchetypeShot.Kind }
+  >({
+    family: "shot",
+    units: SHOT_UNITS,
+    seed,
+    fixed: params,
+    choices: {
+      kind: {
+        value: params.kind,
+        options: {
+          men: { bands: SHOT_BANDS.men },
+          women: { bands: SHOT_BANDS.women },
+        },
+      },
+    },
   });
-  const centre: IAutoMovieVector3 = AutoMovieCoreVector3.create(
-    0,
-    d.diameter / 2,
-    0,
-  );
-  builder.ball("shot", d.diameter / 2, centre, { color: "#4a4d52" });
-  builder.affordance({
-    id: "grip",
-    kind: "handle",
-    symmetry: "round",
-    frame: AutoMovieArchetypeFrame.facing(
-      centre,
-      AutoMovieCoreVector3.create(0, 1, 0),
-      AutoMovieCoreVector3.create(1, 0, 0),
-    ),
-    extent: null,
-    grip: "power",
-    aperture: d.diameter,
-  });
-  return { success: true, value: builder.build(d.mass) };
+  if (!dimensions.success) return dimensions;
+  return AutoMovieArchetype.compile(declareShot(dimensions.value, params.id));
 }
