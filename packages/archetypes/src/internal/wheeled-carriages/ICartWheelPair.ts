@@ -1,7 +1,8 @@
-import type { AutoMovieArchetypeFriction } from "../../core/AutoMovieArchetypeFriction";
+import type { AutoMovieModelMaterial } from "@automovie/interface";
+
 import type { AutoMovieArchetypeCart } from "../../vehicles/land/AutoMovieArchetypeCart";
 
-/** Where a pair of road wheels stands and what it is called, the input of `buildCartWheelPair`. */
+/** Where a pair of road wheels stands and what it is called. */
 export interface ICartWheelPair {
   /** Between the wheels, centre to centre, metres. */
   track: number;
@@ -9,7 +10,7 @@ export interface ICartWheelPair {
   /** The wheels' radius, metres. */
   radius: number;
 
-  /** How many spokes each wheel shows. */
+  /** How many spokes each wheel shows; an even number. */
   spokes: number;
 
   /** The axle's station along `+Z`, metres. */
@@ -24,9 +25,9 @@ export interface ICartWheelPair {
     AutoMovieArchetypeCart.Affordance,
   ];
 
-  /** The articulation the pair rides, such as a turning front axle. */
+  /** The joint the pair rides, such as a turning front axle. */
   rides?: AutoMovieArchetypeCart.Affordance;
 
   /** What the wheels' tyres are made of, where a source says. */
-  surface?: AutoMovieArchetypeFriction.Material;
+  surface?: AutoMovieModelMaterial;
 }

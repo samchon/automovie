@@ -1,0 +1,97 @@
+import { AutoMovieCoreModelCompiler } from "@automovie/core";
+import type {
+  IAutoMovieModelDimensions,
+  IAutoMovieModelOption,
+} from "@automovie/interface";
+
+import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import { AutoMovieArchetypeCart } from "../../vehicles/land/AutoMovieArchetypeCart";
+import type { ICartChoices } from "./ICartChoices";
+import type { ICartFigures } from "./ICartFigures";
+
+type Dimension = AutoMovieArchetypeCart.Dimension;
+type Option = IAutoMovieModelOption<Dimension>;
+
+/** One kind's dimensions, with its read model, castors and shafts. */
+export function drawCart(
+  kind: AutoMovieArchetypeCart.Kind,
+  params: Omit<AutoMovieArchetypeCart.IParams, "kind">,
+  seed: number | undefined,
+): AutoMovieArchetype.IAdmission<
+  IAutoMovieModelDimensions<Dimension, ICartChoices>
+> {
+  return AutoMovieCoreModelCompiler.draw<Dimension, ICartChoices>({
+    family: "cart",
+    units: AutoMovieArchetypeCart.UNITS,
+    seed,
+    fixed: params,
+    choices: {
+      kind: {
+        value: kind,
+        options: Object.fromEntries(
+          AutoMovieArchetypeCart.KINDS.map((name) => [
+            name,
+            kindOf(name, params),
+          ]),
+        ) as Record<AutoMovieArchetypeCart.Kind, Option>,
+      },
+    },
+  });
+}
+
+function kindOf(
+  kind: AutoMovieArchetypeCart.Kind,
+  params: Omit<AutoMovieArchetypeCart.IParams, "kind">,
+): Option {
+  const models = AutoMovieArchetypeCart.MODELS.figures[kind];
+  const castors = AutoMovieArchetypeCart.MODELS.castors[kind];
+  return {
+    bands: AutoMovieArchetypeCart.BANDS[kind],
+    choices: {
+      ...(models === undefined
+        ? {}
+        : {
+            model: {
+              value: params.model,
+              options: Object.fromEntries(
+                Object.entries(models).map(([name, figures]) => [
+                  name,
+                  modelOf(
+                    name as AutoMovieArchetypeCart.Model,
+                    figures,
+                    params.shaft,
+                  ),
+                ]),
+              ),
+            },
+          }),
+      ...(castors === undefined
+        ? {}
+        : { castor: { value: params.castor, options: optionsOf(castors) } }),
+    },
+  };
+}
+
+function modelOf(
+  model: AutoMovieArchetypeCart.Model,
+  figures: ICartFigures,
+  shaft: AutoMovieArchetypeCart.Shaft | undefined,
+): Option {
+  const range = AutoMovieArchetypeCart.MODELS.ranges[model];
+  const shafts = AutoMovieArchetypeCart.MODELS.shafts[model];
+  return {
+    figures,
+    ...(range === undefined ? {} : { bands: range }),
+    ...(shafts === undefined
+      ? {}
+      : { choices: { shaft: { value: shaft, options: optionsOf(shafts) } } }),
+  };
+}
+
+function optionsOf(
+  figures: Readonly<Record<string, ICartFigures>>,
+): Record<string, Option> {
+  return Object.fromEntries(
+    Object.entries(figures).map(([name, value]) => [name, { figures: value }]),
+  );
+}
