@@ -14,7 +14,10 @@ export interface IAutoMovieMotionHumanPreparedAim
   /** The live input aimed at. */
   input: string;
 
-  /** The chain from its root to the bone aimed, whose weight is 1. */
+  /**
+   * The chain from its root, whose weight is 1, to the bone aimed. The aimed
+   * bone turns first and each ancestor after it.
+   */
   chain: readonly IAutoMovieMotionHumanPreparedAim.ILink[];
 
   /** The aimed axis in the last bone's own frame, unit length. */
@@ -35,7 +38,7 @@ export namespace IAutoMovieMotionHumanPreparedAim {
     bone: AutoMovieHumanoidBone;
 
     /**
-     * The bone's share of the turn, in [0, 1].
+     * The bone's share of the turn the bones beyond it left, in [0, 1].
      *
      * @minimum 0
      * @maximum 1

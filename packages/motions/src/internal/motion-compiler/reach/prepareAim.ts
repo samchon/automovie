@@ -1,11 +1,6 @@
-import {
-  AutoMovieCoreMotionChain,
-  AutoMovieCoreQuaternion,
-  type AutoMovieCoreMotionKeyCurve,
-} from "@automovie/core";
+import { AutoMovieCoreQuaternion, type AutoMovieCoreMotionKeyCurve } from "@automovie/core";
 import type {
   AutoMovieHumanoidBone,
-  IAutoMovieMotionChain,
   IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanDefault,
@@ -18,40 +13,36 @@ import type {
   IAutoMovieMotionInfluence,
   IAutoMovieResult,
   IAutoMovieRigidTransform,
-  IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { prepareHumanPart } from "../../action-preparation/prepareHumanPart";
-import { humanPostureHeading } from "../../body-kinematics/humanPostureHeading";
-import { prepareHumanChainPlace } from "../../body-kinematics/prepareHumanChainPlace";
 import { defaultsNumber } from "../../defaults/defaultsNumber";
 import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
-import type { IHumanChainPlaced } from "../../limb-chain-placement/IHumanChainPlaced";
-import type { IHumanChainPrepared } from "../../limb-chain-placement/IHumanChainPrepared";
 import { humanChainBetween } from "../../limb-chain-placement/humanChainBetween";
-import { prepareHumanChain } from "../../limb-chain-placement/prepareHumanChain";
-import { prepareHumanChainWrite } from "../../limb-chain-placement/prepareHumanChainWrite";
 import { humanInfluenceKeys } from "../../motion-influence/humanInfluenceKeys";
 import { withContactWarnings } from "../../partner-contact/withContactWarnings";
+import { preparePlacePreparedBone } from "../../prepared-track-sampling/preparePlacePreparedBone";
 import type { IHumanTrackKeys } from "../../prepared-tracks/IHumanTrackKeys";
 import { prepareHumanAimTrack } from "../../prepared-tracks/prepareHumanAimTrack";
 import { prepareHumanJointTrack } from "../../prepared-tracks/prepareHumanJointTrack";
-import { LEFT } from "../../reference-frames/LEFT";
-import { ORIGIN } from "../../reference-frames/ORIGIN";
-import { UP } from "../../reference-frames/UP";
 import { prepareHumanBeneathObservation } from "../../reference-frames/prepareHumanBeneathObservation";
 import { prepareReferenceFrameAt } from "../../reference-frames/prepareReferenceFrameAt";
-import { AIM_VERTICAL } from "./AIM_VERTICAL";
+import { aimChainWeights } from "./aimChainWeights";
 import { prepareAimHeldSite } from "./prepareAimHeldSite";
+import { prepareMeasureAimMiss } from "./prepareMeasureAimMiss";
+import { prepareTurnAim } from "./prepareTurnAim";
 
 /**
  * Turn a chain of joints so the axis it carries points at a target.
  *
- * Follows ozz-animation's `samples/look_at/sample_look_at.cc`: the posture
- * beneath is sampled first, every joint of the chain takes a share of the turn
- * that remains, and the carrying joint takes all of it, so the axis arrives.
- * A live target is followed at every read by an `aim` track. A frozen one is
- * solved here, once for each end of the held span.
+ * The posture beneath is sampled first and the chain turns over it, as in
+ * ozz-animation 744eb9d99f `samples/look_at/sample_look_at.cc`
+ * (`prepareTurnAim`). A live target is followed at every read by an `aim`
+ * track. A frozen one holds the joints solved at each end of the held span.
+ * Both are measured with the law that plays.
+ *
+ * Only those ends are measured. Between them a live target could still leave
+ * what the joints reach.
  *
  * @param context The performer and the parts prepared beneath the aim.
  * @param phases The clock that names the window's instants.
@@ -105,9 +96,6 @@ export function prepareAim<Instant extends string>(
       fix: `name ${carrier} or one of its ancestors as the root`,
     }, context.offset + influence.start), { warnings });
 
-  const chain: IHumanChainPrepared = prepareHumanChain(body, bones);
-  const place: ReturnType<typeof prepareHumanChainPlace> =
-    prepareHumanChainPlace(body, chain);
   const beneath: ReturnType<typeof prepareHumanBeneathObservation> =
     prepareHumanBeneathObservation(context);
   let offset: IAutoMovieRigidTransform | undefined;
@@ -118,7 +106,7 @@ export function prepareAim<Instant extends string>(
     const site: ReturnType<typeof prepareAimHeldSite> = prepareAimHeldSite(
       context,
       effector,
-      place(opened.value).frames.at(-1)!,
+      preparePlacePreparedBone(body, carrier)(opened.value),
       opened.value,
       influence.start,
       `${path}.props.effector`,
@@ -127,6 +115,22 @@ export function prepareAim<Instant extends string>(
     warnings.push(...(site.warnings ?? []));
     offset = site.value;
   }
+
+  // No other aim of the action turns this chain from this second.
+  const input: string = `aim.${root}.${carrier}.${influence.start}`;
+  const window: IHumanTrackKeys = humanInfluenceKeys(influence);
+  const aimed: IAutoMovieResult<IAutoMovieMotionHumanPreparedAim, IAutoMovieMotionError, null> =
+    prepareHumanAimTrack({
+      ...window,
+      input,
+      bones,
+      weights: aimChainWeights(bones.length),
+      axis: offset === undefined
+        ? props.axis
+        : AutoMovieCoreQuaternion.rotateVector(offset.rotation, props.axis),
+      ...(offset === undefined ? {} : { point: offset.position }),
+    }, context);
+  if (!aimed.success) return withContactWarnings(aimed, { warnings });
 
   const live: boolean = props.track !== "frozen";
   const readTarget: ReturnType<typeof prepareReferenceFrameAt> =
@@ -145,21 +149,15 @@ export function prepareAim<Instant extends string>(
     context,
     { key: "contact.turn" },
   );
-  const turn: ReturnType<typeof AutoMovieCoreMotionChain.prepareAim> =
-    AutoMovieCoreMotionChain.prepareAim({
-      chain: chain.links,
-      axis: props.axis,
-      ...(offset === undefined ? {} : { offset }),
-      solver: {
-        iterations: AutoMovieCoreMotionChain.AIM_ITERATIONS,
-        tolerance: AutoMovieCoreMotionChain.AIM_TOLERANCE,
-      },
-    });
-  const write: ReturnType<typeof prepareHumanChainWrite> =
-    prepareHumanChainWrite(body, chain);
+  const turn: ReturnType<typeof prepareTurnAim> = prepareTurnAim(
+    body,
+    aimed.value,
+  );
+  const measure: ReturnType<typeof prepareMeasureAimMiss> =
+    prepareMeasureAimMiss(body, aimed.value);
   const full: number = influence.start + influence.rise;
   const back: number = influence.end - influence.fall;
-  const fitted: { time: number; posture: IAutoMovieMotionHumanPosture }[] = [];
+  const held: { time: number; posture: IAutoMovieMotionHumanPosture }[] = [];
   for (const time of back > full ? [full, back] : [full]) {
     const under: ReturnType<typeof beneath> = beneath(time);
     if (!under.success) return withContactWarnings(under, { warnings });
@@ -167,85 +165,50 @@ export function prepareAim<Instant extends string>(
     const goal: ReturnType<typeof readTarget> = frozen ?? readTarget(time);
     if (!goal.success) return withContactWarnings(goal, { warnings });
     if (frozen === undefined) warnings.push(...(goal.warnings ?? []));
-    const placed: IHumanChainPlaced = place(under.value);
-    const axis: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
-      AutoMovieCoreQuaternion.multiply(
-        placed.frames.at(-1)!.rotation,
-        (offset ?? ORIGIN).rotation,
-      ),
-      props.axis,
+    const posture: IAutoMovieMotionHumanPosture = turn(
+      under.value,
+      goal.value.position,
+      1,
     );
-    const result: IAutoMovieMotionChain.IAimResult = turn({
-      base: placed.base,
-      parent: placed.parent,
-      target: goal.value.position,
-      // A vertical axis turns about the body's left instead of the world's up.
-      up: Math.abs(axis.y) > AIM_VERTICAL
-        ? AutoMovieCoreQuaternion.rotateVector(
-            humanPostureHeading(under.value),
-            LEFT,
-          )
-        : UP,
-    });
-    if (result.residual > tolerance.value)
+    const miss: number = measure(posture, goal.value.position);
+    if (miss > tolerance.value)
       return withContactWarnings(refuseHumanMotion({
         kind: "reach",
         performer: context.subject,
         axis: `${path}.props.target`,
-        value: result.residual,
-        reason: `at ${time.toFixed(3)} s the chain from ${root} turns the axis no nearer than ${result.residual.toFixed(1)} degrees of the target`,
+        value: miss,
+        reason: `at ${time.toFixed(3)} s the chain from ${root} turns the axis no nearer than ${miss.toFixed(1)} degrees of the target`,
         fix: "start the chain from a joint nearer the trunk, or turn the body toward the target first",
       }, context.offset + time, goal.value.position), { warnings });
-    fitted.push({ time, posture: write(under.value, placed, result.rotations) });
+    held.push({ time, posture });
   }
 
-  const window: IHumanTrackKeys = humanInfluenceKeys(influence);
-  if (!live)
+  if (live)
     return withContactWarnings({ success: true, value: prepareHumanPart({
-      tracks: bones.map(
-        (bone: AutoMovieHumanoidBone): IAutoMovieMotionHumanPreparedJoint =>
-          prepareHumanJointTrack({
-            ...window,
-            bone,
-            blend: "replace",
-            angles: fitted.map(
-              ({ time, posture }): AutoMovieCoreMotionKeyCurve.IVectorKey => {
-                const [x, y, z]: readonly [number, number, number] =
-                  posture.joints[bone]!;
-                return { type: "stop", time, value: { x, y, z } };
-              },
-            ),
-          }),
-      ),
+      tracks: [aimed.value],
+      inputs: [{
+        name: input,
+        target: props.target,
+        ...(props.delay === undefined ? {} : { delay: props.delay }),
+      }],
       defaults: [tolerance.use],
     }) }, { warnings });
-
-  // No other aim of the action turns this chain from this second.
-  const input: string = `aim.${root}.${carrier}.${influence.start}`;
-  const aimed: IAutoMovieResult<IAutoMovieMotionHumanPreparedAim, IAutoMovieMotionError, null> =
-    prepareHumanAimTrack({
-      ...window,
-      input,
-      bones,
-      // An even share of what remains, the last bone all of it.
-      weights: bones.map(
-        (_bone: AutoMovieHumanoidBone, i: number): number =>
-          1 / (bones.length - i),
-      ),
-      axis: AutoMovieCoreQuaternion.rotateVector(
-        (offset ?? ORIGIN).rotation,
-        props.axis,
-      ),
-      ...(offset === undefined ? {} : { point: offset.position }),
-    }, context);
-  if (!aimed.success) return withContactWarnings(aimed, { warnings });
-  return withContactWarnings({ ...aimed, value: prepareHumanPart({
-    tracks: [aimed.value],
-    inputs: [{
-      name: input,
-      target: props.target,
-      ...(props.delay === undefined ? {} : { delay: props.delay }),
-    }],
+  return withContactWarnings({ success: true, value: prepareHumanPart({
+    tracks: bones.map(
+      (bone: AutoMovieHumanoidBone): IAutoMovieMotionHumanPreparedJoint =>
+        prepareHumanJointTrack({
+          ...window,
+          bone,
+          blend: "replace",
+          angles: held.map(
+            ({ time, posture }): AutoMovieCoreMotionKeyCurve.IVectorKey => {
+              const [x, y, z]: readonly [number, number, number] =
+                posture.joints[bone]!;
+              return { type: "stop", time, value: { x, y, z } };
+            },
+          ),
+        }),
+    ),
     defaults: [tolerance.use],
   }) }, { warnings });
 }

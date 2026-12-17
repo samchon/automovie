@@ -16,7 +16,7 @@ export interface IHumanAimTrackKeys extends IHumanTrackKeys {
   /** The chain from its root to the bone aimed. */
   bones: readonly AutoMovieHumanoidBone[];
 
-  /** Each bone's share of the turn. */
+  /** Each bone's share of the turn the bones beyond it left, the root's 1. */
   weights: readonly number[];
 
   /** The aimed axis in the last bone's own frame, unit length. */
