@@ -54,6 +54,12 @@ export interface IAutoMovieModelShapeTorus {
   radii?: "vertex" | "face";
 
   /**
+   * Adds hemispherical ends to every bar, which fill the corners between them;
+   * flat when absent. Only a bar without `sides` has them.
+   */
+  round?: boolean;
+
+  /**
    * Repeats the circle in whole turns that lie one on another along local `+Y`,
    * as a coiled rope does. The first turn is the one at the part's origin.
    */
