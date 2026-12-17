@@ -11,6 +11,7 @@ import { powBinary64 } from "../binary64/binary64Operations";
 import { refuseGeometry } from "../geometry-result/refuseGeometry";
 import { GAUSS_LEGENDRE_8_NODES } from "../numeric-integration/GAUSS_LEGENDRE_8_NODES";
 import { GAUSS_LEGENDRE_8_WEIGHTS } from "../numeric-integration/GAUSS_LEGENDRE_8_WEIGHTS";
+import { bracketedBisection } from "../numeric-search/bracketedSearch/bracketedBisection";
 import type { ICreateConstructionSplitSeamSpanResult } from "./ICreateConstructionSplitSeamSpanResult";
 import { endpointBasis } from "./endpointBasis";
 import { endpointCorrection } from "./endpointCorrection";
@@ -266,17 +267,13 @@ export function createConstructionSplitSeam(
       let i: number = 0;
       while (i < lengths.length - 1 && target > lengths[i]!)
         target -= lengths[i++]!;
-      let lo: number = 0;
-      let hi: number = h[i]!;
-      for (let step: number = 0; step < 52; ++step) {
-        const mid: number = (lo + hi) / 2;
-        if (partial(i, mid) < target) lo = mid;
-        else hi = mid;
-      }
-      const at: ICreateConstructionSplitSeamSpanResult = span(
-        i,
-        (lo + hi) / 2 / h[i]!,
+      const reach: number = bracketedBisection(
+        (s: number): boolean => partial(i, s) < target,
+        0,
+        h[i]!,
+        h[i]! * 2 ** -52,
       );
+      const at: ICreateConstructionSplitSeamSpanResult = span(i, reach / h[i]!);
       const d: AutoMovieVector3Tuple | null = AutoMovieCoreSolidVector.unit(
         AutoMovieCoreSolidVector.add(AutoMovieCoreSolidVector.scale(e1, at.d[0]), AutoMovieCoreSolidVector.scale(e2, at.d[1])),
       );

@@ -1,5 +1,6 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
+import { bracketedBisection } from "../numeric-search/bracketedSearch/bracketedBisection";
 import { PHYSICAL_BALANCE_SETTLED_DISTANCE } from "./PHYSICAL_BALANCE_SETTLED_DISTANCE";
 import { preparePhysicalBalanceExcess } from "./preparePhysicalBalanceExcess";
 
@@ -10,15 +11,17 @@ export function searchPhysicalBalanceStep(
   after: (position: IAutoMovieVector3) => IAutoMovieVector3[],
   xi: IAutoMovieVector3,
 ): IAutoMovieVector3 {
-  let near: number = 0;
-  let far: number = maximum;
-  const longest = step(far);
-  if (preparePhysicalBalanceExcess(after(longest))(xi) > 0) return longest;
-  while (far - near > PHYSICAL_BALANCE_SETTLED_DISTANCE) {
-    const middle: number = (near + far) / 2;
-    if (preparePhysicalBalanceExcess(after(step(middle)))(xi) <= 0)
-      far = middle;
-    else near = middle;
+  function misses(position: IAutoMovieVector3): boolean {
+    return preparePhysicalBalanceExcess(after(position))(xi) > 0;
   }
-  return step(far);
+  const longest = step(maximum);
+  if (misses(longest)) return longest;
+  return step(
+    bracketedBisection(
+      (distance: number): boolean => misses(step(distance)),
+      0,
+      maximum,
+      PHYSICAL_BALANCE_SETTLED_DISTANCE,
+    ),
+  );
 }

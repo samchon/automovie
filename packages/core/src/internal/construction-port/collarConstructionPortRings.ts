@@ -8,6 +8,7 @@ import type {
 
 import { AutoMovieCoreSolidVector } from "../../geometry/solid/AutoMovieCoreSolidVector";
 import { refuseGeometry } from "../geometry-result/refuseGeometry";
+import { searchBracketedCrossing } from "../numeric-search/bracketedSearch/searchBracketedCrossing";
 import type { ISolidSurfaceJet1 } from "../solid-join/ISolidSurfaceJet1";
 import { solidSurfaceJet1 } from "../solid-join/solidSurfaceJet1";
 import { solidSurfacePoint } from "../solid-trace/solidSurfacePoint";
@@ -267,13 +268,17 @@ export function collarConstructionPortRings(
         }
       }
       if (found)
-        while (high - low > 1e-9 * c.last) {
-          const middle: number = (low + high) / 2;
-          const bm = bend(middle);
-          if (!bm.success) return bm;
-          if (bm.value > 0) low = middle;
-          else high = middle;
-        }
+      {
+        const crossing = searchBracketedCrossing({
+          f: bend,
+          past: (value: number): boolean => value <= 0,
+          low,
+          high,
+          tolerance: 1e-9 * c.last,
+        });
+        if (!crossing.success) return crossing;
+        high = crossing.value.high;
+      }
     } else high = 0;
     const jResult: ReturnType<typeof host.jet> = line(high);
     if (!jResult.success) return jResult;

@@ -4,6 +4,7 @@ import type {
 } from "@automovie/interface";
 
 import { powBinary64 } from "../binary64/binary64Operations";
+import { bracketedBisection } from "../numeric-search/bracketedSearch/bracketedBisection";
 import type { ISampleSweepSectionCurve } from "./ISampleSweepSectionCurve";
 import { SWEEP_POLAR_BISECTIONS } from "./SWEEP_POLAR_BISECTIONS";
 import { SWEEP_POLAR_BRACKET_DENSITY } from "./SWEEP_POLAR_BRACKET_DENSITY";
@@ -122,14 +123,17 @@ export function sampleSweepSection(
       if (phis[middle]! <= goal) low = middle;
       else high = middle;
     }
-    let a: number = ts[low]!;
-    let b: number = ts[high]!;
-    for (let step: number = 0; step < SWEEP_POLAR_BISECTIONS; ++step) {
-      const middle: number = (a + b) / 2;
-      if (angleAt(middle, goal) <= goal) a = middle;
-      else b = middle;
-    }
-    const p: IAutoMovieSweepSection.IPoint = curve.point((a + b) / 2);
+    const a: number = ts[low]!;
+    const b: number = ts[high]!;
+    const p: IAutoMovieSweepSection.IPoint = curve.point(
+      bracketedBisection(
+        (t: number): boolean => angleAt(t, goal) <= goal,
+        a,
+        b,
+        (b - a) * 2 ** -SWEEP_POLAR_BISECTIONS,
+        "lower",
+      ),
+    );
     return Math.hypot(p.x, p.y);
   });
 }

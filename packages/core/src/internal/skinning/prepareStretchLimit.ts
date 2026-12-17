@@ -1,3 +1,4 @@
+import { bracketedBisection } from "../numeric-search/bracketedSearch/bracketedBisection";
 import type { ISkinFreeCorner } from "./ISkinFreeCorner";
 import { PACKED_FACES } from "./PACKED_FACES";
 import { PAGE_SIZE } from "./PAGE_SIZE";
@@ -194,18 +195,22 @@ export function prepareStretchLimit(
           for (let row: number = 0; row < rows; ++row)
             for (let d: number = 0; d < 3; ++d)
               previous[3 * row + d] = shift[3 * vertices[row]! + d]!;
-          let low: number = 0;
-          let high: number = 1;
-          while (high - low > Math.sqrt(Number.EPSILON)) {
-            const mid: number = (low + high) / 2;
-            interpolate(mid);
-            violated = false;
-            for (let i: number = 0; i < count && !violated; ++i)
-              project(triangles[i]!, true);
-            if (violated) low = mid;
-            else high = mid;
-          }
-          interpolate(high);
+          interpolate(
+            bracketedBisection(
+              violates,
+              0,
+              1,
+              Math.sqrt(Number.EPSILON),
+            ),
+          );
+        }
+
+        function violates(share: number): boolean {
+          interpolate(share);
+          violated = false;
+          for (let i: number = 0; i < count && !violated; ++i)
+            project(triangles[i]!, true);
+          return violated;
         }
 
         function interpolate(t: number): void {

@@ -4,6 +4,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { bracketedBisection } from "../numeric-search/bracketedSearch/bracketedBisection";
 import type { ILocateSweepPointBest } from "./ILocateSweepPointBest";
 import { LOCATE_SWEEP_POINT_BISECTIONS } from "./LOCATE_SWEEP_POINT_BISECTIONS";
 import { LOCATE_SWEEP_POINT_SAMPLES } from "./LOCATE_SWEEP_POINT_SAMPLES";
@@ -30,23 +31,15 @@ export function locateSweepPoint(
     const value: number = plane(u);
     if (previous === 0) candidates.push((k - 1) / LOCATE_SWEEP_POINT_SAMPLES);
     else if (previous * value < 0) {
-      let a: number = (k - 1) / LOCATE_SWEEP_POINT_SAMPLES;
-      let b: number = u;
-      let fa: number = previous;
-      for (
-        let step: number = 0;
-        step < LOCATE_SWEEP_POINT_BISECTIONS;
-        ++step
-      ) {
-        const middle: number = (a + b) / 2;
-        const fm: number = plane(middle);
-        if (fa * fm <= 0) b = middle;
-        else {
-          a = middle;
-          fa = fm;
-        }
-      }
-      candidates.push((a + b) / 2);
+      const side: number = Math.sign(previous);
+      candidates.push(
+        bracketedBisection(
+          (at: number): boolean => Math.sign(plane(at)) === side,
+          (k - 1) / LOCATE_SWEEP_POINT_SAMPLES,
+          u,
+          2 ** -LOCATE_SWEEP_POINT_BISECTIONS / LOCATE_SWEEP_POINT_SAMPLES,
+        ),
+      );
     }
     previous = value;
   }

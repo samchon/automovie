@@ -14,6 +14,7 @@ import type { AutoMovieCorePhysicsGjkTypes } from "../../../physics/collision/Au
 import type { AutoMovieCorePhysicsFaceContactTypes } from "../../../physics/contact/AutoMovieCorePhysicsFaceContactTypes";
 import { powBinary64 } from "../../binary64/binary64Operations";
 import { readPhysicalShapeHull } from "../../convex-hull/physical-hull/readPhysicalShapeHull";
+import { bracketedBisection } from "../../numeric-search/bracketedSearch/bracketedBisection";
 import { inverse as inverseQuaternion } from "../../rotation/quaternion/inverse";
 import { multiply as multiplyQuaternion } from "../../rotation/quaternion/multiply";
 import { rotateVector as rotateVectorQuaternion } from "../../rotation/quaternion/rotateVector";
@@ -527,20 +528,23 @@ function prepareRoundPrism(
         tolerance,
       );
     }
-    let lo: number = bottom;
-    let hi: number = top;
-    let found: ReturnType<typeof intersects> = intersects(hi);
+    let found: ReturnType<typeof intersects> = intersects(top);
     if (found.distance > tolerance) return undefined;
-    for (let i: number = 0; i < 52 && hi - lo > tolerance; ++i) {
-      const middle: number = (lo + hi) / 2;
-      const next: ReturnType<typeof intersects> = intersects(middle);
-      if (next.distance > tolerance) lo = middle;
-      else {
-        hi = middle;
+
+    // The last height that meets the prism is the bracket's upper end, so its
+    // witness stays with the clearance.
+    const clearance: number = bracketedBisection(
+      (height: number): boolean => {
+        const next: ReturnType<typeof intersects> = intersects(height);
+        if (next.distance > tolerance) return true;
         found = next;
-      }
-    }
-    return { point: project(found.point), clearance: hi };
+        return false;
+      },
+      bottom,
+      top,
+      tolerance,
+    );
+    return { point: project(found.point), clearance };
   };
 }
 

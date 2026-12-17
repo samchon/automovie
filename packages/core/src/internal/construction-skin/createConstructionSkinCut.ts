@@ -9,6 +9,7 @@ import type {
 import { AutoMovieCoreSolidVector } from "../../geometry/solid/AutoMovieCoreSolidVector";
 import { mapGeometryFailureReason } from "../geometry-result/mapGeometryFailureReason";
 import { refuseGeometry } from "../geometry-result/refuseGeometry";
+import { searchBracketedCrossing } from "../numeric-search/bracketedSearch/searchBracketedCrossing";
 import type { ICreateConstructionSkinCutSample } from "./ICreateConstructionSkinCutSample";
 
 export function createConstructionSkinCut(
@@ -154,7 +155,7 @@ export function createConstructionSkinCut(
       round;
   }
 
-  /** Find the first root from the facing end by bracket and bisection. */
+  /** Find the first root from the facing end, bracketed by the stations. */
   function bracketed(
     psi: number,
   ): IAutoMovieResult<number, IAutoMovieGeometryError, null> {
@@ -163,24 +164,32 @@ export function createConstructionSkinCut(
     if (!initial.success) return initial;
     if (initial.value >= 0)
       return refuseGeometry("construction", `at phase ${psi} rad the skin is already inside the cut at the end that faces the band`);
+    let outside: number = initial.value;
     for (let i: number = 1; i < ordered.length; ++i) {
       const here: number = ordered[i]!;
       const end = residual(here, psi);
       if (!end.success) return end;
       if (end.value > 0) {
-        let lo: number = before;
-        let hi: number = here;
-        for (let step: number = 0; step < 200; ++step) {
-          const mid: number = (lo + hi) / 2;
-          if (mid === lo || mid === hi) break;
-          const read = residual(mid, psi);
-          if (!read.success) return read;
-          if (read.value > 0) hi = mid;
-          else lo = mid;
-        }
-        return { success: true, value: hi };
+        const rising: boolean = before < here;
+        const crossing = searchBracketedCrossing<IAutoMovieGeometryError>({
+          f: (u: number) => residual(u, psi),
+          past: (value: number): boolean => value > 0 === rising,
+          low: Math.min(before, here),
+          high: Math.max(before, here),
+          known: rising
+            ? { low: outside, high: end.value }
+            : { low: end.value, high: outside },
+          tolerance: Math.abs(here - before) * 2 ** -200,
+        });
+        return crossing.success
+          ? {
+              ...crossing,
+              value: rising ? crossing.value.high : crossing.value.low,
+            }
+          : crossing;
       }
       before = here;
+      outside = end.value;
     }
     return refuseGeometry(
       "construction",

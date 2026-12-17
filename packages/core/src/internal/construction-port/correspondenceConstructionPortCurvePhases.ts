@@ -7,6 +7,7 @@ import type {
 
 import { AutoMovieCoreSolidVector } from "../../geometry/solid/AutoMovieCoreSolidVector";
 import { refuseGeometry } from "../geometry-result/refuseGeometry";
+import { searchBracketedCrossing } from "../numeric-search/bracketedSearch/searchBracketedCrossing";
 import type { ICorrespondenceConstructionPortCurveUnwrapped } from "./ICorrespondenceConstructionPortCurveUnwrapped";
 
 /**
@@ -106,7 +107,7 @@ export function correspondenceConstructionPortCurvePhases(
   const rim: ICorrespondenceConstructionPortCurveUnwrapped = rimResult.value;
   const lap: ICorrespondenceConstructionPortCurveUnwrapped = lapResult.value;
 
-  // Invert the ring's unwrapped angle at each loop angle: bracket by the samples, then bisect.
+  // Invert the ring's unwrapped angle at each loop angle, bracketed by the samples.
   const found: number[] = [];
   for (const target of lap.angles.slice(0, loop.length)) {
     const base: number = rim.angles[0]!;
@@ -115,18 +116,30 @@ export function correspondenceConstructionPortCurvePhases(
         rim.sense * ((((rim.sense * (target - base)) % turn) + turn) % turn);
     let j: number = 0;
     while (j < samples - 1 && rim.sense * (rim.angles[j + 1]! - x) < 0) ++j;
-    let lo: number = (turn * j) / samples;
-    let hi: number = (turn * (j + 1)) / samples;
-    for (let step: number = 0; step < 48; ++step) {
-      const mid: number = (lo + hi) / 2;
-      const point: ReturnType<typeof at> = at(mid);
-      if (!point.success) return point;
-      const reading: number = rim.angles[j]! +
-        wrap(angle(point.value) - rim.angles[j]!);
-      if (rim.sense * (reading - x) < 0) lo = mid;
-      else hi = mid;
-    }
-    found.push((lo + hi) / 2);
+    const from: number = rim.angles[j]!;
+    const crossing = searchBracketedCrossing<IAutoMovieGeometryError>({
+      f: (
+        clock: number,
+      ): IAutoMovieResult<number, IAutoMovieGeometryError, null> => {
+        const point: ReturnType<typeof at> = at(clock);
+        return point.success
+          ? {
+              ...point,
+              value: rim.sense * (from + wrap(angle(point.value) - from) - x),
+            }
+          : point;
+      },
+      past: (value: number): boolean => value >= 0,
+      low: (turn * j) / samples,
+      high: (turn * (j + 1)) / samples,
+      known: {
+        low: rim.sense * (from - x),
+        high: rim.sense * (rim.angles[j + 1]! - x),
+      },
+      tolerance: (turn / samples) * 2 ** -48,
+    });
+    if (!crossing.success) return crossing;
+    found.push(crossing.value.high);
   }
 
   // Unwrap along the clock in the correspondence's direction.

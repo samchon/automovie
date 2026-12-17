@@ -3,6 +3,7 @@ import type {
   IAutoMovieConicHermiteField,
 } from "@automovie/interface";
 
+import { bracketedBisection } from "../../numeric-search/bracketedSearch/bracketedBisection";
 import { NUMBER } from "../engineConicFieldJet/NUMBER";
 import { projective } from "../engineConicHermiteField/projective";
 import type { Located } from "./Located";
@@ -84,16 +85,13 @@ export function locateReading(
     return Math.atan2(height * y, extent - deficit * x);
   }
 
-  let lo: number = -span;
-  let hi: number = span;
-  if (angleAt(lo) > angle || angle > angleAt(hi)) return null;
-  for (let i: number = 0; i < 64; i++) {
-    const middle: number = (lo + hi) / 2;
-    if (middle === lo || middle === hi) break;
-    if (angleAt(middle) < angle) lo = middle;
-    else hi = middle;
-  }
-  const clock: number = (lo + hi) / 2;
+  if (angleAt(-span) > angle || angle > angleAt(span)) return null;
+  const clock: number = bracketedBisection(
+    (middle: number): boolean => angleAt(middle) < angle,
+    -span,
+    span,
+    span * 2 ** -63,
+  );
   const reading: IAutoMovieConicHermiteField.IProjective<number> = projective(
     NUMBER,
     patch,

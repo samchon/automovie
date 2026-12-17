@@ -12,6 +12,7 @@ import { AutoMovieCoreSolidVector } from "../../geometry/solid/AutoMovieCoreSoli
 import { createConstructionSkinCut } from "../construction-skin/createConstructionSkinCut";
 import { mapGeometryFailureReason } from "../geometry-result/mapGeometryFailureReason";
 import { refuseGeometry } from "../geometry-result/refuseGeometry";
+import { searchBracketedCrossing } from "../numeric-search/bracketedSearch/searchBracketedCrossing";
 import { CONSTRUCTION_VIEWS_SCALE } from "../solid-construction/CONSTRUCTION_VIEWS_SCALE";
 import { createConstructionComposedEnd } from "./createConstructionComposedEnd";
 import { planeConstructionSplitCompose } from "./planeConstructionSplitCompose";
@@ -94,16 +95,19 @@ export function deriveConstructionSplitCompose(
     for (let k: number = 0; k < m; ++k) {
       const [here, next]: [number, number] = [values[k]!, values[(k + 1) % m]!];
       if (here > 0 === next > 0) continue;
-      let [lo, hi]: [number, number] = [(turn * k) / m, (turn * (k + 1)) / m];
-      for (let step: number = 0; step < 200; ++step) {
-        const mid: number = (lo + hi) / 2;
-        if (mid === lo || mid === hi) break;
-        const point = ring(mid);
-        if (!point.success) return point;
-        if (side(point.value) > 0 === here > 0) lo = mid;
-        else hi = mid;
-      }
-      (here > 0 ? falls : rises).push(hi);
+      const crossing = searchBracketedCrossing<IAutoMovieGeometryError>({
+        f: (phi: number) => {
+          const point = ring(phi);
+          return point.success ? { ...point, value: side(point.value) } : point;
+        },
+        past: (value: number): boolean => value > 0 !== here > 0,
+        low: (turn * k) / m,
+        high: (turn * (k + 1)) / m,
+        known: { low: here, high: next },
+        tolerance: (turn / m) * 2 ** -200,
+      });
+      if (!crossing.success) return crossing;
+      (here > 0 ? falls : rises).push(crossing.value.high);
     }
     if (falls.length !== 1 || rises.length !== 1)
       return refuseGeometry("construction", `seam ${j}'s plane crosses the host's end ring ${falls.length + rises.length} times, not twice`);
@@ -277,20 +281,31 @@ export function deriveConstructionSplitCompose(
         Math.sign(ends[1] - ends[0])
       )
         return refuseGeometry("construction", `the child face ${child.name}'s cut by seam ${j}'s plane does not run from fork to fork`);
+      const [first, last]: [number, number] = [start.value[0], end.value[0]];
       function read(
         along: number,
       ): IAutoMovieResult<number, IAutoMovieGeometryError, null> {
-        let lo: number = pa;
-        let hi: number = to;
-        for (let step: number = 0; step < 200; ++step) {
-          const mid: number = (lo + hi) / 2;
-          if (mid === lo || mid === hi) break;
-          const point = at(mid);
-          if (!point.success) return point;
-          if (point.value[0] < along === forward) lo = mid;
-          else hi = mid;
-        }
-        const point = at((lo + hi) / 2);
+        // Phase increases or decreases along the arc from `pa` to `to`.
+        const rising: boolean = pa < to;
+        const crossing = searchBracketedCrossing<IAutoMovieGeometryError>({
+          f: (psi: number) => {
+            const point = at(psi);
+            return point.success
+              ? { ...point, value: point.value[0] - along }
+              : point;
+          },
+          past: (value: number): boolean => value < 0 === (forward !== rising),
+          low: Math.min(pa, to),
+          high: Math.max(pa, to),
+          known: rising
+            ? { low: first - along, high: last - along }
+            : { low: last - along, high: first - along },
+          tolerance: Math.abs(to - pa) * 2 ** -200,
+        });
+        if (!crossing.success) return crossing;
+        const point = at(
+          rising ? crossing.value.high : crossing.value.low,
+        );
         return point.success ? { ...point, value: point.value[1] } : point;
       }
       return { success: true, value: read };

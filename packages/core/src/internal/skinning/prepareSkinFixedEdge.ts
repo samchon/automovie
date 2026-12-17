@@ -1,3 +1,5 @@
+import { bracketedBisection } from "../numeric-search/bracketedSearch/bracketedBisection";
+
 /**
  * Project the free column of a differential with an immovable edge.
  *
@@ -18,6 +20,14 @@ export function prepareSkinFixedEdge(
   const inverse: number = square ? 1 / square : 0;
   const b: number = maximum * maximum;
   const a: number = Math.max(0, b - square);
+
+  // Every projection writes both coefficients before its search reads them,
+  // so one predicate serves all of them without an allocation.
+  let ap: number = 0;
+  let bq: number = 0;
+  function outside(lambda: number): boolean {
+    return ap / (a + lambda) ** 2 + bq / (b + lambda) ** 2 > 1;
+  }
   return (residual: Float64Array, u: number, v: number, w: number): number => {
     const share: number = (u * x + v * y + w * z) * inverse;
     const px: number = share * x;
@@ -35,18 +45,16 @@ export function prepareSkinFixedEdge(
     } else {
       const parallel: number = px * px + py * py + pz * pz;
       if (parallel / a + perpendicular / b <= 1) return 0;
-      const ap: number = a * parallel;
-      const bq: number = b * perpendicular;
-      let low: number = 0;
-      let high: number = Math.sqrt(ap + bq);
-      for (;;) {
-        const lambda: number = (low + high) / 2;
-        if (lambda === low || lambda === high) break;
-        if (ap / (a + lambda) ** 2 + bq / (b + lambda) ** 2 > 1) low = lambda;
-        else high = lambda;
-      }
-      axial = high / (a + high);
-      radial = high / (b + high);
+      ap = a * parallel;
+      bq = b * perpendicular;
+      const lambda: number = bracketedBisection(
+        outside,
+        0,
+        Math.sqrt(ap + bq),
+        Number.MIN_VALUE,
+      );
+      axial = lambda / (a + lambda);
+      radial = lambda / (b + lambda);
     }
     const dx: number = axial * px + radial * qx;
     const dy: number = axial * py + radial * qy;

@@ -1,3 +1,5 @@
+import { bracketedBisection } from "../../numeric-search/bracketedSearch/bracketedBisection";
+
 /**
  * Approximate the isolated roots of a scalar cubic Bernstein on `[0, 1]`.
  *
@@ -42,8 +44,8 @@ export function rootsCubicBernstein64(q: readonly number[]): number[] {
   }
   for (const t of cuts) if (Math.abs(f(t)) <= tolerance) put(t);
   for (let i: number = 1; i < cuts.length; i++) {
-    let lo: number = cuts[i - 1]!;
-    let hi: number = cuts[i]!;
+    const lo: number = cuts[i - 1]!;
+    const hi: number = cuts[i]!;
     if (
       f(lo) * f(hi) >= 0 ||
       Math.abs(f(lo)) <= tolerance ||
@@ -51,12 +53,14 @@ export function rootsCubicBernstein64(q: readonly number[]): number[] {
     )
       continue;
     const sign: number = Math.sign(f(lo));
-    for (let k: number = 0; k < 58; k++) {
-      const t: number = (lo + hi) / 2;
-      if (Math.sign(f(t)) === sign) lo = t;
-      else hi = t;
-    }
-    put((lo + hi) / 2);
+    put(
+      bracketedBisection(
+        (t: number): boolean => Math.sign(f(t)) === sign,
+        lo,
+        hi,
+        (hi - lo) * 2 ** -58,
+      ),
+    );
   }
   return result.sort((u: number, v: number): number => u - v);
 }

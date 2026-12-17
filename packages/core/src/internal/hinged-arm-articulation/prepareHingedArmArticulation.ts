@@ -32,6 +32,7 @@ import { prepareHingedSwivelSweep } from "../kinematics/hinged-swivel/prepareHin
 import { readExactHingedSwivelDeviation } from "../kinematics/hinged-swivel/readExactHingedSwivelDeviation";
 import { readHingedSwivelSecondKey } from "../kinematics/hinged-swivel/readHingedSwivelSecondKey";
 import { settleHingedSwivelScore } from "../kinematics/hinged-swivel/settleHingedSwivelScore";
+import { bracketedBisection } from "../numeric-search/bracketedSearch/bracketedBisection";
 import type { IHingedArmSolve } from "../two-bone-reach/IHingedArmSolve";
 import type { IHingedArmArticulationOpening } from "./IHingedArmArticulationOpening";
 import type { IHingedArmArticulationPruned } from "./IHingedArmArticulationPruned";
@@ -303,12 +304,13 @@ export function prepareHingedArmArticulation(
           inside = reach;
           continue;
         }
-        let outside: number = reach;
-        for (let i: number = 0; i < SWIVEL_EDGE_BISECTIONS; ++i) {
-          const mid: number = (inside + outside) / 2;
-          if (legal(probe(from + sign * mid))) inside = mid;
-          else outside = mid;
-        }
+        inside = bracketedBisection(
+          (turned: number): boolean => legal(probe(from + sign * turned)),
+          inside,
+          reach,
+          (reach - inside) * 2 ** -SWIVEL_EDGE_BISECTIONS,
+          "lower",
+        );
         break;
       }
       return {
