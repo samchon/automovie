@@ -1,6 +1,6 @@
-import type { IHumanSeidelFeasible2 } from "../sequential-convex/IHumanSeidelFeasible2";
-import type { IHumanSeidelInfeasible } from "../sequential-convex/IHumanSeidelInfeasible";
-import { solveHumanSeidel2 } from "../sequential-convex/solveHumanSeidel2";
+import type { IHumanSeidelFeasible2 } from "../../sequential-convex/IHumanSeidelFeasible2";
+import type { IHumanSeidelInfeasible } from "../../sequential-convex/IHumanSeidelInfeasible";
+import { solveHumanSeidel2 } from "../../sequential-convex/solveHumanSeidel2";
 import type { IHumanPathParameterizationStage } from "./IHumanPathParameterizationStage";
 
 /*

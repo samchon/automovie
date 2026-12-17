@@ -1,5 +1,5 @@
 import { floorHumanKnotTiming } from "../floor-support/floorHumanKnotTiming";
-import type { IHumanPathParameterizationTimed } from "../path-timing/IHumanPathParameterizationTimed";
+import type { IHumanPathParameterizationTimed } from "../motion-compiler/timing/IHumanPathParameterizationTimed";
 import { HUMAN_KNOT_TIMING_MAX_REFINEMENT } from "./HUMAN_KNOT_TIMING_MAX_REFINEMENT";
 import type { IHumanKnotTimingExcessExcess } from "./IHumanKnotTimingExcessExcess";
 import type { IHumanKnotTimingLimit } from "./IHumanKnotTimingLimit";

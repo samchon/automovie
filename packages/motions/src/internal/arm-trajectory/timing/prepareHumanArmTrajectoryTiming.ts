@@ -8,13 +8,13 @@ import type {
 import { preparePlaceHumanArm } from "../../arm-placement/preparePlaceHumanArm";
 import type {
   IHumanPathParameterizationProblem,
-} from "../../path-timing/IHumanPathParameterizationProblem";
+} from "../../motion-compiler/timing/IHumanPathParameterizationProblem";
 import type {
   IHumanPathParameterizationResult,
-} from "../../path-timing/IHumanPathParameterizationResult";
-import type { IHumanPathParameterizationTimed } from "../../path-timing/IHumanPathParameterizationTimed";
-import { parametrizeHumanPath } from "../../path-timing/parametrizeHumanPath";
-import { timeHumanPath } from "../../path-timing/timeHumanPath";
+} from "../../motion-compiler/timing/IHumanPathParameterizationResult";
+import type { IHumanPathParameterizationTimed } from "../../motion-compiler/timing/IHumanPathParameterizationTimed";
+import { parametrizeHumanPath } from "../../motion-compiler/timing/parametrizeHumanPath";
+import { timeHumanPath } from "../../motion-compiler/timing/timeHumanPath";
 import type {
   IHumanMinimumJerkSplineDerivatives,
 } from "../../posture-curves/IHumanMinimumJerkSplineDerivatives";

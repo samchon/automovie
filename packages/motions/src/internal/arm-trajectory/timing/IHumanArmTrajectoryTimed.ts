@@ -1,4 +1,4 @@
-import type { IHumanPathParameterizationTimed } from "../../path-timing/IHumanPathParameterizationTimed";
+import type { IHumanPathParameterizationTimed } from "../../motion-compiler/timing/IHumanPathParameterizationTimed";
 import type { IHumanArmTrajectoryKnotRates } from "./IHumanArmTrajectoryKnotRates";
 
 export interface IHumanArmTrajectoryTimed {

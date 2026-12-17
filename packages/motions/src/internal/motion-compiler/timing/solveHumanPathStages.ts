@@ -1,4 +1,4 @@
-import { preparePresolveHumanSeidel } from "../sequential-convex/preparePresolveHumanSeidel";
+import { preparePresolveHumanSeidel } from "../../sequential-convex/preparePresolveHumanSeidel";
 import { HUMAN_PATH_PARAMETERIZATION_MAX_SD } from "./HUMAN_PATH_PARAMETERIZATION_MAX_SD";
 import type { IHumanPathParameterizationPath } from "./IHumanPathParameterizationPath";
 import type { IHumanPathParameterizationProblem } from "./IHumanPathParameterizationProblem";
