@@ -5,17 +5,17 @@ description: Defines observable outcomes, shared constraints and transitions.
 
 # Action design
 
-Describe success in terms an observer can check. An intended miss is a valid outcome. Return a typed refusal when the requested outcome is infeasible.
+Describe success in terms an observer can check. An intended miss is a valid outcome. Declare the outcome and let the compiler refuse an infeasible one.
 
-Scale reach and clearance from the actual geometry. Derive timing from distance, available rates and intended rhythm.
+Declare reach and clearance against the actual geometry, and timing by distance, available rates and intended rhythm. The compiler computes their values.
 
 ## Compose the action
 
 | Task | Read |
 | --- | --- |
+| Decide which code may compute, recognize a hidden calculation or add a missing capability | [The compiler computes all motion](principle.md) |
 | Combine layers, partners or props | [Shared constraints](composition.md) |
 | Place, interrupt or repeat an action | [Clocks and transitions](timing.md) |
-| Determine feasibility | [Solve decisive poses](../optimization/solving.md) |
 
 ## Vary the performance
 

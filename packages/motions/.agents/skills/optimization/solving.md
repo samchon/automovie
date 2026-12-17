@@ -1,5 +1,7 @@
 # Solve decisive poses
 
+These rules govern the compiler's solving services.
+
 Work backward from the intended outcome to the displayed entry. Set the event time, contact frame and relative velocity. Identify the axes left free. Establish supports before reaches. Reject infeasible keys against the actual geometry before building a path.
 
 ## Reduce the search

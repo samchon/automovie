@@ -8,6 +8,7 @@ Trace a change through the displayed action. A successful fit can still lose con
 
 | Task | Skill |
 | --- | --- |
+| Start any change to a template, a primitive or the compiler | [The compiler computes all motion](.agents/skills/action-design/principle.md) |
 | Choose a method and decide what to solve and when | [Motion optimization](.agents/skills/optimization/SKILL.md) |
 | Compile a command, compose nested calls or reuse prepared work | [Compiler](.agents/skills/compiler/SKILL.md) |
 | Design an action, combine templates or define a transition | [Action design](.agents/skills/action-design/SKILL.md) |

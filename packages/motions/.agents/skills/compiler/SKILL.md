@@ -7,7 +7,7 @@ description: Plans motion across calls, effects and edits.
 
 Read the root `optimization` skill first.
 
-Use one discriminated tree for primitives, nested calls, choices and repeats across entities. Keep domain equations in the leaves.
+Use one discriminated tree for primitives, nested calls, choices and repeats across entities.
 
 ## Planning and verification
 

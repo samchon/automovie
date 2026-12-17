@@ -1,5 +1,7 @@
 # Fit and verify a path
 
+These rules govern the compiler's path and playback services.
+
 Place keys at changes of support, direction or constraint, including impact and release. Add a waypoint when a span cannot clear an obstacle.
 
 ## Prepare the curve
