@@ -5,8 +5,8 @@ import type {
 } from "@automovie/interface";
 
 import { prepareConvexHull2D } from "../../convex-hull/hullQueries/prepareConvexHull2D";
-import { PRIMITIVE_RADIAL_SEGMENTS } from "../../primitive-tessellation/PRIMITIVE_RADIAL_SEGMENTS";
 import { boxPrimitiveCorners } from "../../primitive-tessellation/boxPrimitiveCorners";
+import { radialPrimitiveCorners } from "../../primitive-tessellation/radialPrimitiveCorners";
 import { prepareCompose } from "../../rigid-transforms/rigidTransform/prepareCompose";
 import { prepareLocalPoint } from "../../rigid-transforms/rigidTransform/prepareLocalPoint";
 import { TRANSFORM_TOLERANCE } from "../../shot-contract/TRANSFORM_TOLERANCE";
@@ -53,26 +53,14 @@ export function outlineModelSite(
 
 const IDENTITY: IAutoMovieRigidTransform["rotation"] = { x: 0, y: 0, z: 0, w: 1 };
 
-/** A solid's corners; a round end gives the corners Core draws it with. */
+/** A solid's corners; a ball or a capsule has none. */
 function corners(solid: IModelSolid): readonly IAutoMovieVector3[] {
   if (solid.cell !== null) return solid.cell.points;
   const shape: IAutoMoviePrimitiveShape = (
     solid.geometry as { shape: IAutoMoviePrimitiveShape }
   ).shape;
   if (shape.type === "box") return boxPrimitiveCorners(shape);
-  if (shape.type !== "cylinder" && shape.type !== "cone") return [];
-  return (shape.type === "cone" ? [0.5] : [-0.5, 0.5]).flatMap(
-    (end: number): IAutoMovieVector3[] =>
-      Array.from(
-        { length: PRIMITIVE_RADIAL_SEGMENTS },
-        (_: unknown, k: number): IAutoMovieVector3 => {
-          const angle: number = (2 * Math.PI * k) / PRIMITIVE_RADIAL_SEGMENTS;
-          return {
-            x: shape.radius * Math.cos(angle),
-            y: end * shape.height,
-            z: shape.radius * Math.sin(angle),
-          };
-        },
-      ),
-  );
+  return shape.type === "cylinder" || shape.type === "cone"
+    ? radialPrimitiveCorners(shape)
+    : [];
 }

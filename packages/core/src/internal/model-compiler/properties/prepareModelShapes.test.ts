@@ -87,6 +87,25 @@ describe("prepareModelShapes", () => {
     }
   });
 
+  it("fills the rims of a cylinder at every length", () => {
+    const r: number = Math.SQRT1_2;
+    for (const height of [0.5, 2, 4, 40]) {
+      const [collider]: IAutoMoviePhysicalShape[] = read([
+        primitive("rod", { type: "cylinder", radius: 1, height }),
+      ]);
+      // A drawn corner of the rim stands at 45 degrees.
+      const rim: IAutoMovieVector3 = { x: r, y: 0, z: r };
+      const up: number = 10;
+      assert.ok(
+        nclose(
+          reach(collider!, { ...rim, y: up }),
+          1 + (up * height) / 2,
+          1e-12 * up * height,
+        ),
+      );
+    }
+  });
+
   it("gives a plane none, and a drawn-only model none", () => {
     const plane: IAutoMovieModelPart = primitive("floor", {
       type: "plane",

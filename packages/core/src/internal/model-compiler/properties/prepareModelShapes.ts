@@ -8,12 +8,10 @@ import type {
 } from "@automovie/interface";
 
 import { buildPhysicalHullFaces } from "../../convex-hull/physical-hull/buildPhysicalHullFaces";
+import { radialPrimitiveCorners } from "../../primitive-tessellation/radialPrimitiveCorners";
 
 /** The contact material every collider of a model cites. */
 const MATERIAL: string = "archetype";
-
-/** Points on each rim of a hulled cylinder or cone. */
-const SIDES: number = 12;
 
 /** A hull's corners and faces. */
 interface IHull {
@@ -38,11 +36,10 @@ interface IPrepared {
  * Prepare a model's colliders, one for each solid part.
  *
  * A collider is the part's own solid: a box, a sphere, a capsule or a declared
- * cell. A cylinder at least four radii long is the capsule that ends where it
- * ends. A shorter one and a cone are the hull of their rims' points, at equal
- * angles as `Cylinder::to_trimesh` of Parry `b3c3584ce9`
- * (`src/transformation/to_trimesh/cylinder_to_trimesh.rs`) lays them. A plane
- * and a drawn surface have none.
+ * cell. A cylinder or cone is the hull of its drawn corners, as
+ * `EditorColliderComponent::UpdateCylinderCookedMesh` of O3DE `91a8255`
+ * (`Gems/PhysX/Core/Code/Source/EditorColliderComponent.cpp`) cooks the rims'
+ * points of one. A plane and a drawn surface have none.
  *
  * @param model The model at rest; its colliders are computed at the first read.
  * @returns A reader of the colliders of the model's parts at a pose. A part
@@ -52,9 +49,12 @@ export function prepareModelShapes(
   model: Pick<IAutoMovieCompiledModel, "properties" | "parts" | "cells">,
 ): (parts: readonly IAutoMovieModelPart[]) => IAutoMoviePhysicalShape[] {
   if (model.properties === null) return (): IAutoMoviePhysicalShape[] => [];
-  const hulls: Map<string, IHull> = new Map();
   let rest: Map<string, IPrepared> | null = null;
-  function prepare(part: IAutoMovieModelPart): IPrepared {
+  /** @param hulls Shares equal hulls among the parts read together. */
+  function prepare(
+    part: IAutoMovieModelPart,
+    hulls: Map<string, IHull>,
+  ): IPrepared {
     return {
       geometry: part.geometry,
       shape: readShape(part, model.cells.get(part.id), hulls),
@@ -63,17 +63,18 @@ export function prepareModelShapes(
   return (
     parts: readonly IAutoMovieModelPart[],
   ): IAutoMoviePhysicalShape[] => {
+    const hulls: Map<string, IHull> = new Map();
     rest ??= new Map(
       model.parts.map((part: IAutoMovieModelPart): [string, IPrepared] => [
         part.id,
-        prepare(part),
+        prepare(part, hulls),
       ]),
     );
     const shapes: IAutoMoviePhysicalShape[] = [];
     for (const part of parts) {
       const known: IPrepared | undefined = rest.get(part.id);
       const { shape }: IPrepared =
-        known?.geometry === part.geometry ? known : prepare(part);
+        known?.geometry === part.geometry ? known : prepare(part, hulls);
       if (shape !== null) shapes.push(placeShape(part, shape));
     }
     return shapes;
@@ -144,13 +145,6 @@ function readShape(
         halfLength: shape.height / 2,
       };
     case "cylinder":
-      return shape.height >= 4 * shape.radius
-        ? {
-            kind: "capsule",
-            radius: shape.radius,
-            halfLength: shape.height / 2 - shape.radius,
-          }
-        : { kind: "hull", ...hullRims(shape, hulls) };
     case "cone":
       return { kind: "hull", ...hullRims(shape, hulls) };
     case "plane":
@@ -158,7 +152,7 @@ function readShape(
   }
 }
 
-/** The hull of a cylinder's two rims, or of a cone's rim and tip. */
+/** The hull of a cylinder's or cone's drawn corners. */
 function hullRims(
   shape: Extract<IAutoMoviePrimitiveShape, { type: "cylinder" | "cone" }>,
   hulls: Map<string, IHull>,
@@ -166,24 +160,7 @@ function hullRims(
   const key: string = `${shape.type}:${shape.radius}:${shape.height}`;
   const known: IHull | undefined = hulls.get(key);
   if (known !== undefined) return known;
-  function rim(y: number): IAutoMovieVector3[] {
-    return Array.from(
-      { length: SIDES },
-      (_: unknown, k: number): IAutoMovieVector3 => {
-        const angle: number = (2 * Math.PI * k) / SIDES;
-        return {
-          x: shape.radius * Math.cos(angle),
-          y,
-          z: shape.radius * Math.sin(angle),
-        };
-      },
-    );
-  }
-  const half: number = shape.height / 2;
-  const points: IAutoMovieVector3[] = [
-    ...rim(half),
-    ...(shape.type === "cone" ? [{ x: 0, y: -half, z: 0 }] : rim(-half)),
-  ];
+  const points: IAutoMovieVector3[] = radialPrimitiveCorners(shape);
   const made: IHull = {
     points,
     hull: buildPhysicalHullFaces(
