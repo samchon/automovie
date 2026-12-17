@@ -33,11 +33,15 @@ describe("compileEnvironment", (): void => {
         place: { offset: { x: 10, y: 0, z: 0 }, turn: QUARTER },
       },
     ]);
-    vclose(place.anchors["base/top"]!.translation, { x: 10, y: 2, z: -1 });
-    qclose(place.anchors["base/top"]!.rotation, QUARTER);
-    vclose(place.anchors["cup/handle"]!.translation, { x: 10, y: 2.25, z: -1 });
+    const top = place.anchors["base/top"]!;
+    assert.ok(vclose(top.translation, { x: 10, y: 2, z: -1 }));
+    assert.ok(qclose(top.rotation, QUARTER));
+    const handle = place.anchors["cup/handle"]!.translation;
+    assert.ok(vclose(handle, { x: 10, y: 2.25, z: -1 }));
     // The cup's +Z now points along +X, so its origin lies half a metre back.
-    vclose(place.anchors.cup!.translation, { x: 9.5, y: 2.25, z: -1 });
+    assert.ok(
+      vclose(place.anchors.cup!.translation, { x: 9.5, y: 2.25, z: -1 }),
+    );
     assert.deepEqual(
       place.stage.set.map(({ node }): string => node),
       ["yard/cup", "yard/base"],
@@ -48,8 +52,8 @@ describe("compileEnvironment", (): void => {
     const place = compile([{ id: "block", content: mass(2) }], {
       frame: { position: { x: 0, y: 5, z: 0 }, rotation: QUARTER },
     });
-    vclose(place.stage.set[0]!.position, { x: 0, y: 5, z: 0 });
-    qclose(place.anchors.block!.rotation, QUARTER);
+    assert.ok(vclose(place.stage.set[0]!.position, { x: 0, y: 5, z: 0 }));
+    assert.ok(qclose(place.anchors.block!.rotation, QUARTER));
   });
 
   it("publishes one model for equal contents", (): void => {
@@ -96,10 +100,10 @@ describe("compileEnvironment", (): void => {
       depths.push(positions[at + 1]!);
       heights.push(transform!.translation.y - positions[at + 2]!);
     }
-    nclose(Math.min(...heights), 0);
-    nclose(Math.max(...heights), 3);
-    nclose(Math.min(...depths), 1);
-    nclose(Math.max(...depths), 5);
+    assert.ok(nclose(Math.min(...heights), 0));
+    assert.ok(nclose(Math.max(...heights), 3));
+    assert.ok(nclose(Math.min(...depths), 1));
+    assert.ok(nclose(Math.max(...depths), 5));
   });
 
   it("refuses an unknown reference with the names there are", (): void => {
@@ -172,7 +176,7 @@ describe("compileEnvironment", (): void => {
     const first = run(1, 2);
     const moved = run(4, 2);
     assert.equal(moved.anchors.block, first.anchors.block);
-    vclose(moved.anchors.cup!.translation, { x: 4, y: 1, z: 0 });
+    assert.ok(vclose(moved.anchors.cup!.translation, { x: 4, y: 1, z: 0 }));
     const grown = run(4, 3);
     assert.equal(grown.anchors.cup, moved.anchors.cup);
     assert.equal(

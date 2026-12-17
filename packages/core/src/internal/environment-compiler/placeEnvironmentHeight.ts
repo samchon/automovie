@@ -9,8 +9,8 @@ import { AutoMovieCoreQuaternion } from "../../math/algebra/AutoMovieCoreQuatern
 /**
  * The same height rule in an upright world frame, of the same kind.
  *
- * @returns The rule, or `null` for a lattice under a turned frame, which no
- *   lattice along the world's axes states.
+ * @returns The rule, or `null` for a lattice or graded ground under a turned
+ *   frame, which lie along the world's axes.
  */
 export function placeEnvironmentHeight(
   rule: IAutoMovieHeightRule,
@@ -20,20 +20,38 @@ export function placeEnvironmentHeight(
   switch (rule.kind) {
     case "constant":
       return { kind: "constant", value: rule.value + translation.y };
-    case "plane": {
-      const slope: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
-        rotation,
-        { x: rule.slopeX, y: 0, z: rule.slopeZ },
-      );
+    case "plane":
+      return placePlane(rule, frame);
+    case "graded": {
+      if (rotation.y !== 0) return null;
+      const { x, z } = translation;
+      const { relief } = rule;
       return {
-        kind: "plane",
-        originHeight:
-          rule.originHeight +
-          translation.y -
-          slope.x * translation.x -
-          slope.z * translation.z,
-        slopeX: slope.x,
-        slopeZ: slope.z,
+        ...rule,
+        extent: { ...rule.extent, x: rule.extent.x + x, z: rule.extent.z + z },
+        relief:
+          relief.kind === "plane"
+            ? placePlane(relief, frame)
+            : {
+                ...relief,
+                originX: relief.originX + x,
+                originZ: relief.originZ + z,
+                mean: relief.mean + translation.y,
+              },
+        beds: rule.beds.map(
+          (bed: IAutoMovieHeightRule.IBed): IAutoMovieHeightRule.IBed => ({
+            ...bed,
+            polygon: bed.polygon.map(
+              (
+                corner: IAutoMovieHeightRule.IBedCorner,
+              ): IAutoMovieHeightRule.IBedCorner => ({
+                x: corner.x + x,
+                z: corner.z + z,
+              }),
+            ),
+            height: placePlane(bed.height, frame),
+          }),
+        ),
       };
     }
     case "heightfield":
@@ -48,4 +66,25 @@ export function placeEnvironmentHeight(
           }
         : null;
   }
+}
+
+/** The same plane in an upright world frame. */
+function placePlane(
+  plane: IAutoMovieHeightRule.IPlane,
+  { translation, rotation }: IAutoMovieTransform,
+): IAutoMovieHeightRule.IPlane {
+  const slope: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
+    rotation,
+    { x: plane.slopeX, y: 0, z: plane.slopeZ },
+  );
+  return {
+    kind: "plane",
+    originHeight:
+      plane.originHeight +
+      translation.y -
+      slope.x * translation.x -
+      slope.z * translation.z,
+    slopeX: slope.x,
+    slopeZ: slope.z,
+  };
 }

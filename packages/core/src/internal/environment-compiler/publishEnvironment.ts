@@ -51,6 +51,11 @@ export function publishEnvironment(
         groundY: anchors.get(entry)!.translation.y,
       });
   }
+  const ground: ReadonlySet<string> = new Set(
+    placements
+      .filter((placement): boolean => placement.ground === true)
+      .map(({ node }): string => node),
+  );
   const merged: IAutoMovieSubjectContribution = mergeContributions([
     ...forms.values(),
   ]);
@@ -104,7 +109,7 @@ export function publishEnvironment(
     IAutoMovieConstraintError,
     IAutoMovieSetPieceSupport[] | null
   > = environmentSupportReport({
-    set,
+    set: set.filter(({ node }): boolean => !ground.has(node)),
     models,
     props,
     ...(space === undefined ? {} : { space }),

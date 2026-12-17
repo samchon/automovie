@@ -2,8 +2,10 @@ import type { IAutoMovieEnvironmentEntry } from "@automovie/interface";
 
 import type { IEnvironmentDraft } from "./IEnvironmentDraft";
 import type { IEnvironmentDraftContext } from "./IEnvironmentDraftContext";
+import { draftEnvironmentBuilding } from "./buildings/draftEnvironmentBuilding";
 import { draftEnvironmentMass } from "./draftEnvironmentMass";
 import { draftEnvironmentObject } from "./draftEnvironmentObject";
+import { draftEnvironmentTerrain } from "./terrain/draftEnvironmentTerrain";
 
 /** Draft a content by the service of its type. */
 export function draftEnvironmentContent(
@@ -15,6 +17,10 @@ export function draftEnvironmentContent(
       return draftEnvironmentObject(content, context);
     case "mass":
       return draftEnvironmentMass(content, context);
+    case "building":
+      return draftEnvironmentBuilding(content, context);
+    case "terrain":
+      return draftEnvironmentTerrain(content, context);
     default:
       throw new Error(`No service computes a ${content.type} yet`);
   }

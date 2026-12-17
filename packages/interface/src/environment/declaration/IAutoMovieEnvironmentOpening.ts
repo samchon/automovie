@@ -19,7 +19,10 @@ export interface IAutoMovieEnvironmentOpening {
   /** The wall it goes through. Exactly one straight wall must match. */
   wall: IAutoMovieEnvironmentWallReference;
 
-  /** Where it lies along the wall's `+X`; in the middle when absent. */
+  /**
+   * Where it lies along the wall's `+X`, between the corners of the wall's centre
+   * line; in the middle when absent.
+   */
   along?: IAutoMovieEnvironmentSpan;
 
   /**

@@ -14,6 +14,8 @@ import type { IAutoMovieEnvironmentStair } from "./IAutoMovieEnvironmentStair";
  *   line, with `+Z` from `from` toward `to`.
  * - `<level>/<opening>/clear/left`, `/right` and `/head`: the clear passage's
  *   edges, `left` toward `+X`.
+ * - `<level>/<opening>/<id>`: each joint and site, at rest, of the model that
+ *   fills the opening.
  * - `<stair>/foot` and `<stair>/head`: the ends of a flight on its two floors,
  *   with `+Z` up the flight.
  */

@@ -48,7 +48,7 @@ export function placeEnvironmentSpace(
         kind: "site",
         axis: `space.${surface.id}.height`,
         value: frame.rotation,
-        reason: "a lattice of heights lies along the world's axes, and its frame is turned",
+        reason: "a lattice or graded ground lies along the world's axes, and its frame is turned",
         fix: "place it without a turn or state its heights in the turned frame",
       });
       continue;

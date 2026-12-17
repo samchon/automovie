@@ -20,4 +20,10 @@ export interface IEnvironmentPlacement {
 
   /** Registers it as a prop, which then owns its model. */
   readonly prop?: Omit<IAutoMoviePropSpec, "node" | "model">;
+
+  /**
+   * It draws the ground that the form's surfaces state, so no report asks what
+   * bears it or what it bears.
+   */
+  readonly ground?: true;
 }
