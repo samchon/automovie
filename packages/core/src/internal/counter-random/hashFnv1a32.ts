@@ -1,12 +1,12 @@
 /**
- * Seed the procedural palette by 32-bit FNV-1a over UTF-16 code units.
+ * Fold text into an unsigned 32-bit integer by FNV-1a over UTF-16 code units.
  *
- * Collisions are allowed, so the seed certifies no plan or asset identity.
+ * Collisions are allowed, so the result certifies no plan or asset identity.
  *
  * @param value The text to fold.
- * @returns The unsigned 32-bit seed.
+ * @returns The unsigned 32-bit hash.
  */
-export function soundSeed(value: string): number {
+export function hashFnv1a32(value: string): number {
   let hash: number = 0x811c9dc5;
   for (let index: number = 0; index < value.length; ++index) {
     hash ^= value.charCodeAt(index);

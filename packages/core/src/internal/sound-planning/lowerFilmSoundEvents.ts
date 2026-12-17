@@ -10,6 +10,7 @@ import type {
   IAutoMovieSoundPropagationProfile,
 } from "@automovie/interface";
 
+import { hashFnv1a32 } from "../counter-random/hashFnv1a32";
 import { modelRestExtent } from "../model-rest-geometry/modelRestExtent";
 import { prepareSoundPropagation } from "../sound-propagation/prepareSoundPropagation";
 import { soundPropagationProfileFindings } from "../sound-propagation/soundPropagationProfileFindings";
@@ -23,7 +24,6 @@ import { clonePropagationProfile } from "./clonePropagationProfile";
 import { entryFrameSpan } from "./entryFrameSpan";
 import { prepareShotSoundSource } from "./prepareShotSoundSource";
 import { sampleSoundOccurrence } from "./sampleSoundOccurrence";
-import { soundSeed } from "./soundSeed";
 
 /**
  * Lower the sound events a film's played shots realize onto its frame grid.
@@ -114,7 +114,7 @@ export function lowerFilmSoundEvents(
               ),
             },
           }),
-      seed: soundSeed(
+      seed: hashFnv1a32(
         `${props.film}|${span.entry.entry}|${shot}|${occurrence.id}|${frame}`,
       ),
     };
