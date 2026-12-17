@@ -4,6 +4,7 @@ import { archeryFeatures } from "./archeryFeatures";
 import { barFeatures } from "./barFeatures";
 import { climbFeatures } from "./climbFeatures";
 import { expressiveFeatures } from "./expressiveFeatures";
+import { drillFeatures } from "./drillFeatures";
 import { courtFeatures } from "./courtFeatures";
 import { crossbowFeatures } from "./crossbowFeatures";
 import { martialArtFeatures } from "./martialArtFeatures";
@@ -32,6 +33,7 @@ import { terrainFeatures } from "./terrainFeatures";
 import { custodyFeatures } from "./custodyFeatures";
 import { reachFeatures } from "./reachFeatures";
 import { toolFeatures } from "./toolFeatures";
+import { socialFeatures } from "./socialFeatures";
 import { touchFeatures } from "./touchFeatures";
 
 /**
@@ -69,6 +71,7 @@ export function listMotionFeatureFamilies(): readonly IMotionFeatureFamily[] {
     ["aerial", aerialFeatures],
     ["bar", barFeatures],
     ["climb", climbFeatures],
+    ["drill", drillFeatures],
     ["expressive", expressiveFeatures],
     ["affordance", affordanceFeatures],
     ["archery", archeryFeatures],
@@ -100,6 +103,7 @@ export function listMotionFeatureFamilies(): readonly IMotionFeatureFamily[] {
     ["custody", custodyFeatures],
     ["reach", reachFeatures],
     ["touch", touchFeatures],
+    ["social", socialFeatures],
   ].map(([family, list]) => listFamily(family as string, list as Family));
 }
 
