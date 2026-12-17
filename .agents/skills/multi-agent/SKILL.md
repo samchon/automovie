@@ -7,9 +7,9 @@ description: Coordinates supervisors, workers, auditors, advisers and reviewers.
 
 Follow the user's current instructions, including those relayed by the supervisor. Read the project and folder instructions, [development rules](../development/SKILL.md) and applicable skills even if the brief omits them.
 
-Delegate a complete outcome with the authority and information to deliver it. The owner chooses how to carry it through the [workflow](../development/workflow.md).
+Delegate a complete outcome with the authority and information to deliver it. User orders, briefs, applicable instructions and the methods they prescribe bind every agent. The owner decides only what they leave open and never departs from them on its own judgment.
 
-Within the assignment, only [stopping](worker.md#stopping) requires supervisor approval. This applies to workers, auditors, advisers and reviewers.
+Workers, auditors, advisers and reviewers carry their assignments through the [workflow](../development/workflow.md) to completion without pausing for approval. Within the assignment, only [stopping](worker.md#stopping) requires supervisor approval. Actions the user reserves, such as delegating, pushing or destructive changes, still require the user's authorization.
 
 | Role | Read |
 | --- | --- |

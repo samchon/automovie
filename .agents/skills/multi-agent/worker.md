@@ -6,7 +6,9 @@ Own the assigned outcome through integration, documentation, cost checks and rep
 
 Check the brief against the user's goal and the original evidence. Verify prior findings against current sources. Trace affected inputs, producers and callers before choosing a design.
 
-Treat file lists as coordination information. Follow the cause through all necessary changes within the mission. If the proposed approach fails, choose another and report the evidence behind the change.
+Treat file lists as coordination information. Follow the cause through all necessary changes within the mission. If a method you chose fails, choose another and report the evidence behind the change.
+
+When a prescribed method conflicts with verified evidence or another instruction, apply instruction precedence. If precedence leaves it unsettled, send the supervisor the evidence without departing from the method and continue independent work.
 
 Recover missing context from the sources or ask the supervisor for the missing material. Keep independent work moving.
 
@@ -20,6 +22,8 @@ Report progress, check results, blockers and decisions reserved for the user to 
 
 Send affected owners your findings directly, including failed attempts and evidence that contradicts the plan.
 
+Correct each audit warning at its cause and report the verified correction.
+
 When context runs low, compact it and recover the assignment from the brief and verified work.
 
 ## Verification
@@ -30,7 +34,7 @@ Read the complete result. Immediately notify each responsible owner of errors gr
 
 Run [focused unit tests](../development/testing/running.md#local-runs) as soon as the workflow and inputs permit. Reserve no test slot.
 
-While checks run, inspect callers for missed paths, repeated work and unused results. Send the supervisor optimization options with tradeoffs and measurements.
+While checks run, inspect callers for missed paths, repeated work and unused results. Apply the optimizations within the assignment. Send the supervisor those outside it with tradeoffs and measurements.
 
 Track deferred checks and repairs through verification. Mark each change unverified until a completed check covers its revision and files.
 

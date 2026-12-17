@@ -4,7 +4,7 @@ Set the strategy and verify the combined result. Keep responsibility for work th
 
 ## Choose the owners
 
-Start with what must work for the user. Split a mission only where each owner can deliver and verify a complete outcome. A failing test, a file or a proposed fix can identify where to start without defining where to stop.
+Start with what must work for the user. Split a mission only where each owner can deliver and verify a complete outcome. A failing test, a file or a proposed fix can identify where to start without defining where to stop. Assign each owner its whole outcome at once. Never split it into small tasks that return for review or a next order before the outcome is complete.
 
 Keep a shared cause, contract or mutable input with one owner across producers and consumers. If the owners would repeatedly need each other's decisions, combine their assignments and use fewer agents.
 
@@ -27,7 +27,7 @@ Check current orders, ownership and evidence. Send each owner one complete brief
 - Identify affected callers, shared files, pending edits, deferred checks and handoffs.
 - List path owners and thread IDs for peers, the auditor and predecessors. Mark replaced IDs as historical.
 
-Leave design, implementation, additional checks and repairs to the owner. Present proposed methods as options unless a user order or a verified constraint requires one.
+Mark the methods that user orders, instructions or verified constraints require as binding. Present other proposed methods as options. Leave to the owner the design, implementation, checks and repairs those requirements leave open. Require no approval of plans, steps or routine decisions.
 
 ### Evidence
 
@@ -45,7 +45,7 @@ When orders, goals or ownership change, replace the brief in full. Retain valid 
 
 ## Oversight
 
-Resolve conflicts that [workers](worker.md#coordination) cannot settle.
+Resolve conflicts that [workers](worker.md#coordination) cannot settle. Refer a conflict involving a user order to the user and relay the decision to the owner.
 
 If a handoff omitted evidence or narrowed the mission, restore the missing context and authority. Let the owner decide how to proceed.
 

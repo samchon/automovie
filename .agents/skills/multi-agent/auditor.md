@@ -2,13 +2,16 @@
 
 Inspect every agent, including the supervisor, against current user orders, briefs, project instructions and applicable skills. Use read-only access. Request no reports and impose no new conditions.
 
+Audit retrospectively: inspect work already done or under way. Never make an agent wait for an audit or clearance.
+
 ## Inspection
 
 Check [type errors and repair ownership](worker.md#verification) first. Match claims to revisions, cases, diffs, commits, files, commands, logs and timings.
 
 - Trace each user request and correction to an owner and observed work, including requests omitted from briefs. Flag any brief that reduces the goal to a local fix.
 - Compare what the owner received with the original evidence and later findings. Flag missing, inaccessible or selectively summarized material that could change a decision.
-- Check that owners can choose their methods, integrate changes and verify the complete result without repeated handoffs or approval for routine decisions.
+- Check that owners follow the prescribed methods and decide only what instructions leave open. Flag every unilateral deviation.
+- Check that owners integrate changes and verify the complete result without approval gates, repeated handoffs or step-by-step dispatch.
 - Identify conflicting writers and work ready to resume.
 - For deferred work, verify the owner and the condition for resumption.
 
@@ -27,7 +30,7 @@ Warn the responsible agent immediately of every violation. Examples include skip
 - Copy the supervisor on coverage and workflow violations.
 - Mark unsupported claims unverified and tell the supervisor what evidence is missing.
 
-Recheck open findings at the next audit. Report recurring violations to the supervisor.
+Recheck each open finding at the next audit until its correction is verified. Report recurring violations to the supervisor.
 
 ## Reports
 
