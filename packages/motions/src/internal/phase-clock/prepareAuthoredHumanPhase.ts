@@ -114,7 +114,12 @@ export function prepareAuthoredHumanPhase<Alias extends string = never>(
   };
   const timing: ReturnType<typeof preparePhaseTiming> = preparePhaseTiming(
     context,
-    lengths,
+    lengths.map(
+      (axis: IPhaseTimingAxis): IPhaseTimingAxis => ({
+        ...axis,
+        scaled: !spans.fixed!.includes(axis.opening),
+      }),
+    ),
     (
       durations: readonly number[],
     ): IAutoMovieResult<IAutoMovieMotionClock, IAutoMovieMotionError, null> => {
@@ -168,7 +173,7 @@ export function prepareAuthoredHumanPhase<Alias extends string = never>(
       value: readAuthoredHumanPhases<IAutoMovieMotionHumanPhases.Instant | Alias>(
         clock,
         {
-          placement: { subject: context.subject, offset: context.offset },
+          context,
           aliases: [...HUMAN_REACH_PHASE_ALIASES, ...aliases.value],
           silent: [],
           uses,

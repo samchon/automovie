@@ -46,6 +46,10 @@ export function preparePhaseTiming(
   layout: () => IPhaseTimingLayout,
 ): IAutoMovieResult<IPhaseTiming, IAutoMovieMotionError, null> {
   const warnings: IAutoMovieMotionError[] = [];
+  // The manner multiplies a scaled phase by the tempo, so it is measured
+  // without it. Every other phase is measured at the tempo it plays at.
+  const untimed: IAutoMovieMotionHumanActionContext =
+    (context.tempo ?? 1) === 1 ? context : { ...context, tempo: 1 };
   // An occurrence with no time-relative lengths needs no trial openings.
   type Independent = IPhaseTimingAxis & {
     length: Exclude<IAutoMovieMotionHumanPhases.Length, AnchoredPhaseLength>;
@@ -56,7 +60,7 @@ export function preparePhaseTiming(
     const durations: number[] = [];
     const uses: IAutoMovieMotionHumanVariation.IUse[] = [];
     let drawn: Map<string, number> | undefined;
-    for (const { length, axis } of lengths) {
+    for (const { length, axis, scaled } of lengths) {
       let repeat: number = 0;
       if (
         typeof length === "object" &&
@@ -68,7 +72,7 @@ export function preparePhaseTiming(
         drawn.set(length.range.key, repeat + 1);
       }
       const measured: ReturnType<typeof measurePhaseLength> =
-        measurePhaseLength(context, axis, length, repeat);
+        measurePhaseLength(scaled ? untimed : context, axis, length, repeat);
       warnings.push(...(measured.warnings ?? []));
       if (!measured.success) return { ...measured, ...notices() };
       durations.push(measured.value.duration);
@@ -137,7 +141,7 @@ export function preparePhaseTiming(
       first.push({ duration: measured.value, uses: anchor.uses ?? [] });
     } else {
       const measured: ReturnType<typeof measurePhaseLength> = measurePhaseLength(
-            context,
+            axis.scaled ? untimed : context,
             axis.axis,
             axis.length as Exclude<
               IAutoMovieMotionHumanPhases.Length,

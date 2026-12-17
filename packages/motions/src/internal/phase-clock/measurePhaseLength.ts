@@ -19,6 +19,7 @@ import { admitPhaseDuration } from "./admitPhaseDuration";
 import { measurePhaseEntered } from "./measurePhaseEntered";
 import { measurePhaseLongest } from "./measurePhaseLongest";
 import { measurePhaseMember } from "./measurePhaseMember";
+import { measurePhaseOperation } from "./measurePhaseOperation";
 import { measurePhaseSided } from "./measurePhaseSided";
 import { measurePhaseSplit } from "./measurePhaseSplit";
 import { measurePhaseTravel } from "./measurePhaseTravel";
@@ -60,14 +61,7 @@ export function measurePhaseLength(
       fix: "give the phase a length of 0 or more seconds or a timed movement",
     });
   if (length.type === "operation")
-    return refuseHumanMotion({
-      kind: "parameter",
-      performer: context.subject,
-      axis,
-      value: length.type,
-      reason: `the compiler has no service that times a phase by "${length.type}" yet`,
-      fix: "give the phase seconds, or a movement the performer is timed for",
-    }, context.offset);
+    return measurePhaseOperation(context, axis, length);
   if (
     length.type === "default" ||
     length.type === "range" ||

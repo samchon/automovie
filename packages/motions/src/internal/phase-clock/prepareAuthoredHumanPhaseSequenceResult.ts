@@ -92,7 +92,12 @@ export function prepareAuthoredHumanPhaseSequenceResult<
     ? { success: true, value: placed! }
     : preparePhaseTiming(
     context,
-    lengths,
+    lengths.map(
+      (axis: IPhaseTimingAxis): IPhaseTimingAxis => ({
+        ...axis,
+        scaled: !spans.fixed!.includes(axis.opening),
+      }),
+    ),
     (
       durations: readonly number[],
     ): IAutoMovieResult<IAutoMovieMotionClock, IAutoMovieMotionError, null> => {
@@ -160,7 +165,7 @@ export function prepareAuthoredHumanPhaseSequenceResult<
     value: readAuthoredHumanPhases<Name | "start" | "end" | Alias>(
       timing.value.clock,
       {
-        placement: { subject: context.subject, offset: context.offset },
+        context,
         aliases: aliases.value,
         silent,
         uses: timing.value.uses,
