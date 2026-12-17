@@ -102,6 +102,18 @@ if (!plan.success)
 
 Compilation checks the declaration. Supply the ball, platform and material to `plan.value.bind` after a successful compile. The results follow the order passed to `define`. A valid declaration can still describe a flight that misses the plane.
 
+## Hang cloth from a moving body
+
+Declare a skirt or a cape with the garment and its wearer. The cloth's anchors attach it to the wearer's bones. No compiler service computes this movement yet.
+
+```ts
+import { AutoMovieMotionGarmentPose } from "@automovie/motions";
+
+const swing = AutoMovieMotionGarmentPose.follow({ cloth: skirt, wearer: "alice" });
+```
+
+To play fitted poses you already have, record each garment with `AutoMovieMotionGarmentPose.prepare`. Bind the histories to the film's `softPropsAt` with `AutoMovieRenderGarment.prepare(layers)` from `@automovie/render`, or [export one second](../exchange/docs/export.md#snapshot-fitted-garments).
+
 ## Learn more
 
 [Motions](https://automovie.dev/motions/) plays every action, and the [scene studies](https://automovie.dev/scenes/) show actions composed into scenes beside their code. The [API documents](https://automovie.dev/api/modules/_automovie_motions.html) list every template and its parameters.

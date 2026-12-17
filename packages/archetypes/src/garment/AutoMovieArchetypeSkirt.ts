@@ -11,7 +11,6 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { advanceSkirt } from "../internal/garment-skirt/advanceSkirt";
 import { draftSkirt } from "../internal/garment-skirt/draftSkirt";
 import { fitSkirt } from "../internal/garment-skirt/fitSkirt";
 import { sizeSkirt } from "../internal/garment-skirt/sizeSkirt";
@@ -241,8 +240,6 @@ export namespace AutoMovieArchetypeSkirt {
      * and the active set. Physical pressure needs calibrated material data.
      */
     readonly pressure?: IPressure;
-    /** Energy lost to relative sliding in joules over an admitted step. */
-    readonly dissipation?: number;
     /** Closest measured candidate distance in metres. Null when none lies in the contact window. */
     readonly nearest: number | null;
     /** Whether nonnegative normal loads balance every free particle at the requested speed. */
@@ -274,43 +271,6 @@ export namespace AutoMovieArchetypeSkirt {
   }
 
   export type Result<T> = IAutoMovieResult<T, IAutoMovieArchetypeError | IAutoMovieGeometryError, null>;
-
-  /** One linear motion of the prescribed band and skin in world metres. */
-  export interface IStep {
-    /** Positive duration in seconds. */
-    readonly duration: number;
-    /** World velocity in metres per second at the start, in sewn particle order. */
-    readonly velocity: Float64Array;
-    /** Displacement of the prescribed band during the step. */
-    readonly translation: IAutoMovieVector3;
-    /** Skin at the end of the interval. Omit for stationary skin. */
-    readonly wearer?: IAutoMovieGarmentWearer;
-    /**
-     * Optional Coulomb coefficient for this material pair and the speed
-     * in m/s below which the sliding law becomes smooth. This does not
-     * model a sticking threshold or release the prescribed waistband.
-     */
-    readonly friction?: { coefficient: number; speed: number; source: string };
-  }
-
-  /** Committed state of one admitted step. */
-  export interface IResponse {
-    readonly fit: IFit;
-    readonly support: ISupport;
-    readonly velocity: Float64Array;
-    /** Residual velocity in metres per second over the gravity time scale. */
-    readonly residual: number;
-  }
-
-  /**
-   * Advance an elastic shell with implicit Euler. Contact defaults to frictionless.
-   * Require zero material retardation. Retain the previous state on refusal.
-   * Pass the resulting support, fit and velocity to the next interval.
-   */
-  export function advance(cut: ICut, previous: IFit, support: ISupport,
-    settings: IMaterialSettings, step: IStep): Result<IResponse> {
-    return advanceSkirt(cut, previous, support, settings, step);
-  }
 
   /** Cut and join two trapezoids, retaining dart intake inside the stitch lines. */
   export function draft(input: IDraft): Result<ICut> {
