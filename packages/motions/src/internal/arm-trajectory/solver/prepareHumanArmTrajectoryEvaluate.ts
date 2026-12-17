@@ -136,6 +136,11 @@ export function prepareHumanArmTrajectoryEvaluate(
   const readInnerIndices: number[] = [];
   for (let k: number = 0; k < n; ++k)
     if (reads[k] === true && inner(k)) readInnerIndices.push(k);
+  // A sweep binds its opening shapes. A new obstacle at a fixed return
+  // has no incoming chord and no outgoing interval to inspect it.
+  const last: number = n - 1;
+  let previous: number = last - 1;
+  while (previous >= 0 && !reads[previous]) --previous;
   const stepLimit: ReturnType<typeof prepareStepLimit> =
     prepareStepLimit(c);
   const steps: readonly IStepLimit[] = c.still
@@ -185,13 +190,19 @@ export function prepareHumanArmTrajectoryEvaluate(
       const place: ReturnType<typeof preparePlaceHumanArm> =
         preparePlaceHumanArm(setup);
       const locateAt = humanArmTrajectoryPairsPrepareLocated(c, a);
+      const closing: boolean = !c.still && !c.open && reads[last] === true && previous >= 0 &&
+        c.frames[a]![last]!.shapes.some((shape, index) => {
+          const prior = c.frames[a]![previous]!.shapes[index];
+          return prior === undefined || prior.bone !== shape.bone || prior.part !== shape.part;
+        });
+      const pairIndices: number[] = closing ? [...readInnerIndices, last] : readInnerIndices;
       const deepestAt = humanArmTrajectoryPairsPrepareDeepest(
         c,
         a,
         native ? Math.max(cut, HUMAN_ARM_TRAJECTORY_CHECK) : cut,
-        readInnerIndices,
+        pairIndices,
       );
-      const embeddedAt = prepareEmbedded(c, a, cut, readInnerIndices);
+      const embeddedAt = prepareEmbedded(c, a, cut, pairIndices);
       const sweepAt = c.still
         ? undefined
         : humanArmTrajectorySweepPrepareLinks(c, a);
@@ -275,7 +286,7 @@ export function prepareHumanArmTrajectoryEvaluate(
                 ReturnType<typeof humanArmTrajectoryPairsPrepareDeepest>
               >
             | undefined =>
-            reads[k] === true && inner(k) ? deepestAt(k) : undefined,
+            reads[k] === true && (inner(k) || (closing && k === last)) ? deepestAt(k) : undefined,
         ),
         embedded: times.map(
           (
@@ -284,7 +295,7 @@ export function prepareHumanArmTrajectoryEvaluate(
           ):
             | ReturnType<ReturnType<typeof prepareEmbedded>>
             | undefined =>
-            reads[k] === true && inner(k) ? embeddedAt(k) : undefined,
+            reads[k] === true && (inner(k) || (closing && k === last)) ? embeddedAt(k) : undefined,
         ),
         links: times.map(
           (
@@ -564,7 +575,10 @@ export function prepareHumanArmTrajectoryEvaluate(
         swept[a]![k] = sweeps;
       }
       for (let k: number = 1; k < n; ++k) {
-        if (!inner(k)) continue;
+        if (!inner(k)) {
+          if (deepestAt[k] !== undefined) inspectPairs(k);
+          continue;
+        }
         // The ranges at every frame, the trajectory between knots included.
         const rangeExcess: number = excess(arm[k]!);
         if (rangeExcess > 0)
@@ -695,6 +709,9 @@ export function prepareHumanArmTrajectoryEvaluate(
             }
           }
         }
+        inspectPairs(k);
+      }
+      function inspectPairs(k: number): void {
         // Only the pairs the merit and the convex model can use are read
         // exactly (`HumanArmTrajectoryPairs.CUT`). A waypoint's pairs are a
         // function of its own placement, so they are the earlier reading's

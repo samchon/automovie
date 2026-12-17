@@ -257,6 +257,37 @@ describe("prepareHumanArmTrajectoryEvaluate", () => {
  *    endpoint chord, but the material encounter between them clears.
  */
 describe("prepareHumanArmTrajectoryEvaluate model", () => {
+  test("reads an obstacle appearing only at the fixed return, even after a masked interval", async () => {
+    const setup = fixture.setup(await humanFixtureBody("m-average"), "right");
+    const opening = fixture.frame(setup, 0, [0], 1 / 128);
+    const centre = fixture.point(0);
+    const radius = 1 / 16;
+    const closing: IAutoMovieMotionHumanArmGeometry.IFrame = {
+      ...opening,
+      shapes: [{
+        bone: "fixture:return",
+        part: setup.body.tangle.parts.length,
+        shape: fixture.sphere(radius),
+        pose: { position: centre, rotation: AutoMovieCoreQuaternion.identity() },
+        centre,
+        radius,
+      }],
+    };
+    const times = [0, 1, 2];
+    const rows = [times.map(() => fixture.rest(setup))];
+    for (const contact of [undefined, [true, false, true]]) {
+      const c = { ...fixture.context([setup], [[opening, opening, closing]], times, false), open: false };
+      const evaluate = prepareHumanArmTrajectoryEvaluate(c, contact);
+      const full = evaluate(rows);
+      assert.equal(full.placement.at, 2);
+      assert.match(full.placement.what, /fixture:return/);
+      assert.ok(full.placement.value >= radius * 1000);
+      const incremental = evaluate(rows, { reading: full, laid: [false, true, false] });
+      assert.deepEqual(incremental.placement, full.placement);
+      assert.equal(incremental.pairs[0]![2]!.deepest, full.pairs[0]![2]!.deepest);
+    }
+  });
+
   test("keeps separate witnesses for two fixed obstacles and an approaching one", async (): Promise<void> => {
     const setup: IAutoMovieMotionHumanArmGeometry.ISetup =
       fixture.setup(await humanFixtureBody("m-average"), "right");
