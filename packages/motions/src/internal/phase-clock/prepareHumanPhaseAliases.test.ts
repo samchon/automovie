@@ -38,6 +38,16 @@ test("names the clock instant each added name stands for, in the order given", (
   );
 });
 
+test("several names stand for one instant, each taken only once", () => {
+  const read = (names: Record<string, readonly string[]>): ReturnType<typeof prepareHumanPhaseAliases> =>
+    prepareHumanPhaseAliases("names", names, clock("relax"), [], (i: string) => i);
+  assert.deepEqual(requireMotionValue(read({ relax: ["strokeEnd", "stroke"] })), [
+    { name: "strokeEnd", instant: "relax" },
+    { name: "stroke", instant: "relax" },
+  ]);
+  assert.ok(refuses("names.relax")(readMotionFinding(read({ relax: ["stroke", "stroke"] }))));
+});
+
 test("refuses a name the clock, the phases, the bounds or an earlier name already takes", () => {
   const read = (names: Record<string, string | undefined>): ReturnType<typeof prepareHumanPhaseAliases> =>
     prepareHumanPhaseAliases("names", names, clock("stroke"), ["approach"], (i: string) => i);

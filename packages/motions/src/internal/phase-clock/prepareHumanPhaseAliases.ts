@@ -15,7 +15,7 @@ import { MOTION_CLOCK_START } from "./MOTION_CLOCK_START";
  */
 export function prepareHumanPhaseAliases(
   axis: string,
-  names: Readonly<Partial<Record<string, string>>>,
+  names: Readonly<Partial<Record<string, string | readonly string[]>>>,
   clock: IAutoMovieMotionClock,
   instants: readonly string[],
   instantOf: (instant: string) => string,
@@ -27,8 +27,9 @@ export function prepareHumanPhaseAliases(
     ...clock.instants.map(({ name }): string => name),
   ]);
   const aliases: IHumanPhaseAlias[] = [];
-  for (const [instant, alias] of Object.entries(names)) {
-    if (alias === undefined || occupied.has(alias))
+  for (const [instant, stated] of Object.entries(names))
+    for (const alias of typeof stated === "object" ? stated : [stated]) {
+      if (alias === undefined || occupied.has(alias))
         return refuseHumanMotion({
           kind: "parameter",
           axis: `${axis}.${instant}`,
@@ -36,8 +37,8 @@ export function prepareHumanPhaseAliases(
           reason: `"${alias}" already names an instant`,
           fix: "give each added name a word no instant of the phases takes",
         });
-    occupied.add(alias);
-    aliases.push({ name: alias, instant: instantOf(instant) });
-  }
+      occupied.add(alias);
+      aliases.push({ name: alias, instant: instantOf(instant) });
+    }
   return { success: true, value: aliases };
 }

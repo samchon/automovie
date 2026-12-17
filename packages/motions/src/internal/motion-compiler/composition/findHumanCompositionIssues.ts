@@ -276,7 +276,9 @@ export function findHumanCompositionIssues<Phase extends string, Alias extends s
     }
     if (aliases === undefined) return;
     const sources: Set<string> = new Set(known);
-    for (const [source, alias] of Object.entries(aliases)) {
+    for (const [source, stated] of Object.entries<string | readonly string[]>(
+      aliases,
+    )) {
       const axis: string = `${path}.names.${source}`;
       if (!sources.has(source))
         issues.push({
@@ -286,16 +288,18 @@ export function findHumanCompositionIssues<Phase extends string, Alias extends s
           reason: "the alias refers to an undeclared instant",
           fix: "choose a phase, start or end as the alias source",
         });
-      if (typeof alias !== "string" || known.has(alias))
-        issues.push({
-          kind: "parameter",
-          axis,
-          value: alias,
-          reason: "each added name must identify a distinct instant",
-          fix: "use a fresh name for this alias",
-        });
-      // Record even an invalid source's alias so its uses do not repeat the same failure.
-      if (typeof alias === "string") known.add(alias);
+      for (const alias of Array.isArray(stated) ? stated : [stated]) {
+        if (typeof alias !== "string" || known.has(alias))
+          issues.push({
+            kind: "parameter",
+            axis,
+            value: alias,
+            reason: "each added name must be new to the clock",
+            fix: "use a fresh name for this alias",
+          });
+        // Record even an invalid source's alias so its uses do not repeat the same failure.
+        if (typeof alias === "string") known.add(alias);
+      }
     }
   }
 

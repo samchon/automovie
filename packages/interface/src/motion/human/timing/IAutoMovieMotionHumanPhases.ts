@@ -184,9 +184,13 @@ export namespace IAutoMovieMotionHumanPhases {
 
     /**
      * Names of the action's own for instants, each an event at its instant
-     * and accepted wherever the instant is; none when absent.
+     * and accepted wherever the instant is; none when absent. List several for
+     * events that happen together, such as a stroke's end and the release that
+     * follows it without a wait.
      */
-    names?: Readonly<Partial<Record<Name | "start" | "end", Alias>>>;
+    names?: Readonly<
+      Partial<Record<Name | "start" | "end", Alias | readonly Alias[]>>
+    >;
   }
 
   /**
