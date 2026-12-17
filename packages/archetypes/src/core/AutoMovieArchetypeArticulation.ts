@@ -5,12 +5,10 @@ import type {
   IAutoMovieTransform,
 } from "@automovie/interface";
 
-import { motionArticulationArchetype } from "../internal/articulated-placement/motionArticulationArchetype";
 import { prepareArticulationArchetype } from "../internal/articulated-placement/prepareArticulationArchetype";
-import { preparePoseArticulationArchetype } from "../internal/articulated-placement/preparePoseArticulationArchetype";
 import { travelsArticulationArchetype } from "../internal/articulated-placement/travelsArticulationArchetype";
 import type { AutoMovieArchetype } from "./AutoMovieArchetype";
-import { AutoMovieArchetypeFrame } from "./AutoMovieArchetypeFrame";
+import type { AutoMovieArchetypeFrame } from "./AutoMovieArchetypeFrame";
 
 /**
  * Resolves articulation travels and poses the model parts they carry.
@@ -66,54 +64,6 @@ export namespace AutoMovieArchetypeArticulation {
     travels: ReadonlyMap<string, number>;
   }
 
-  /**
-   * Creates a caller-owned rigid motion for the supplied travel.
-   *
-   * @param affordance The articulation at rest.
-   * @param travel The travel, degrees for the turning kinds and metres for the
-   *   others.
-   * @returns The model-space motion from rest, with identity for a stationary
-   *   contact kind.
-   */
-  export function motion(
-    affordance: IAutoMovieAffordance,
-    travel: number,
-  ): AutoMovieArchetypeFrame.IMotion {
-    return motionArticulationArchetype(affordance, travel);
-  }
-
-  /**
-   * Applies one admitted articulation state to the model.
-   *
-   * @param archetype The name refusals carry.
-   * @param rest The model's parts and affordances at rest.
-   * @param state One travel per coupled degree of freedom, named by its leader
-   *   or an explicitly reversible follower; an independent articulation not
-   *   listed stays at rest.
-   * @returns Posed parts and affordances with every articulation's travel.
-   *   Unmoved parts keep their existing records.
-   * The failure reports these input findings. For an unknown articulation, an
-   *   out-of-range travel, an unmarked follower input, a non-invertible reverse
-   *   input, duplicate inputs for one coupled degree of freedom, an unresolved
-   *   or cyclic follows chain, or a followed travel outside its range. Model
-   *   admission owns the separate acyclic rides graph.
-   */
-  export function pose(
-    archetype: string,
-    rest: IPosed,
-    state: ReadonlyMap<string, number>,
-  ): AutoMovieArchetype.IAdmission<IResult> {
-    return preparePose(archetype, rest)(state);
-  }
-
-  /** Prepare a rest model's complete posed representation. */
-  export function preparePose(
-    archetype: string,
-    rest: IPosed,
-  ): IPreparedPose {
-    return preparePoseArticulationArchetype(archetype, rest);
-  }
-
   /** Full and selected reads backed by the same prepared rest model. */
   export interface IPreparedPose {
     /** Pose the articulation at a travel state, with every contact frame. */
@@ -160,21 +110,13 @@ export namespace AutoMovieArchetypeArticulation {
    * @param archetype Name used in structured refusals.
    * @param rest The admitted rest parts and affordances.
    * @returns A projector for this rest model that validates each travel state.
-   * A projector call returns the input findings that `pose` describes.
+   * A projector call reports an unknown articulation, a travel outside its
+   *   range and conflicting inputs for one coupled degree of freedom.
    */
   export function prepare(
     archetype: string,
     rest: IPosed,
   ): Project {
     return prepareArticulationArchetype(archetype, rest);
-  }
-
-  /** The result of `range`. */
-  export interface IRangeResult {
-    /** Least travel in the kind's unit, or null for an end without a limit. */
-    minimum: number | null;
-
-    /** Greatest travel in the kind's unit, or null for an end without a limit. */
-    maximum: number | null;
   }
 }

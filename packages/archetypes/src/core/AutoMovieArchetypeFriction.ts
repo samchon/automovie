@@ -1,6 +1,3 @@
-import type { IAutoMovieArchetypeError } from "@automovie/interface";
-
-import { undeclaredFrictionArchetype } from "../internal/physical-properties/undeclaredFrictionArchetype";
 import { valueFrictionArchetype } from "../internal/physical-properties/valueFrictionArchetype";
 import { AutoMovieArchetypeMaterial } from "./AutoMovieArchetypeMaterial";
 
@@ -8,28 +5,9 @@ import { AutoMovieArchetypeMaterial } from "./AutoMovieArchetypeMaterial";
  * Reads cited static and kinetic friction data for supported surface pairs.
  *
  * Producers declare the surfaces of contacting parts and the ground they
- * rest on. Use `pair` for the immutable catalogue row. A producer with a
- * missing surface declaration can construct a refusal with `undeclared`.
+ * rest on.
  */
 export namespace AutoMovieArchetypeFriction {
-  /**
-   * The refusal for a part whose surface its producer did not declare.
-   *
-   * @param archetype The producer's name.
-   * @param owner The archetype's name or id.
-   * @param part The part named.
-   * @param surfaces The surfaces the producer declared, by part.
-   * @returns The original part finding, listing the parts that declare a surface.
-   */
-  export function undeclared(
-    archetype: string,
-    owner: string,
-    part: string,
-    surfaces: Readonly<Record<string, unknown>>,
-  ): IAutoMovieArchetypeError {
-    return undeclaredFrictionArchetype(archetype, owner, part, surfaces);
-  }
-
   /**
    * What a surface is made of:
    *

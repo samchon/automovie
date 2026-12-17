@@ -1,4 +1,3 @@
-import { measurementRestitutionArchetype } from "../internal/physical-properties/measurementRestitutionArchetype";
 import type { AutoMovieArchetypeMaterial } from "./AutoMovieArchetypeMaterial";
 
 /**
@@ -70,21 +69,4 @@ export namespace AutoMovieArchetypeRestitution {
         "Jankowski 2007, section 3, Tables 1 and 2 (https://yadda.icm.edu.pl/baztech/element/bwmeta1.element.baztech-article-BWM4-0004-0022/c/httpwww_ptmts_org_pljankowski-4-07.pdf)",
     }),
   ]);
-
-  /**
-   * Find an exact published material-pair and impact-speed measurement.
-   *
-   * @param material The moving specimen's physical material.
-   * @param against The massive stationary counterface's material.
-   * @param speed Normal approach speed, metres per second.
-   * @returns The immutable source record, or null when this table has no such
-   *   test.
-   */
-  export function measurement(
-    material: AutoMovieArchetypeMaterial.Kind,
-    against: AutoMovieArchetypeMaterial.Kind,
-    speed: number,
-  ): IMeasurement | null {
-    return measurementRestitutionArchetype(material, against, speed);
-  }
 }

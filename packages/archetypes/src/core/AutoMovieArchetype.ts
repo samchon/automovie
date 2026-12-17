@@ -184,9 +184,8 @@ export class AutoMovieArchetype<
    * @param pose The pose reader for the same rest model.
    * @param admission A newly owned, admitted pose of the same model and state.
    * @throws {Error} For duplicate part IDs or duplicate contact IDs.
-   * @throws {IAutoMovieArchetypeError} Through the articulation and
-   *   {@link AutoMovieArchetypeSpan.pose} owners for unsupported travels,
-   *   invalid line geometry or incompatible held contacts.
+   * @throws {IAutoMovieArchetypeError} For unsupported travels, invalid line
+   *   geometry or incompatible held contacts.
    */
   public constructor(
     props: AutoMovieArchetype.IProps<Id, Dimension, Physical>,
@@ -265,7 +264,7 @@ export class AutoMovieArchetype<
 
   /**
    * Each part's own mass, kilograms, by part id, under the producer's total
-   * mass and its measured or volume shares (`AutoMovieArchetypeMass.parts`);
+   * mass and its measured or volume shares;
    * a part without solid volume weighs nothing. The masses sum to
    * `properties.mass`.
    *

@@ -4,10 +4,6 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { laySpanArchetype } from "../internal/articulated-placement/laySpanArchetype";
-import { locateSpanArchetype } from "../internal/articulated-placement/locateSpanArchetype";
-import { preparePoseSpanArchetype } from "../internal/articulated-placement/preparePoseSpanArchetype";
-import { stateSpanArchetype } from "../internal/articulated-placement/stateSpanArchetype";
 import type { AutoMovieArchetype } from "./AutoMovieArchetype";
 
 /**
@@ -120,108 +116,9 @@ export namespace AutoMovieArchetypeSpan {
     affordances: IAutoMovieAffordance[];
   }
 
-  /**
-   * The point an end is at, in a pose.
-   *
-   * @param archetype The name a refusal carries.
-   * @param end The end.
-   * @param parts The posed parts.
-   * @param affordances The posed affordances.
-   * @returns The point in the model's space.
-   * The failure reports these input findings. When the end names a part or affordance
-   *   the model lacks, listing those it has.
-   */
-  export function locate(
-    archetype: string,
-    end: IEnd,
-    parts: readonly IAutoMovieModelPart[],
-    affordances: readonly IAutoMovieAffordance[],
-  ): AutoMovieArchetype.IAdmission<IAutoMovieVector3> {
-    return locateSpanArchetype(archetype, end, parts, affordances);
-  }
-
-  /**
-   * A span's ends and slack in a pose.
-   *
-   * @param archetype The name a refusal carries.
-   * @param span The span.
-   * @param parts The posed parts.
-   * @param affordances The posed affordances.
-   * @returns Its state.
-   * The failure reports these input findings. For a missing anchor, coincident or
-   *   unrepresentable geometry or invalid physical radius, rest length or held
-   *   extension.
-   */
-  export function state(
-    archetype: string,
-    span: ISpan,
-    parts: readonly IAutoMovieModelPart[],
-    affordances: readonly IAutoMovieAffordance[],
-  ): AutoMovieArchetype.IAdmission<IState> {
-    return stateSpanArchetype(archetype, span, parts, affordances);
-  }
-
-  /**
-   * The parts with every span laid straight between its ends in a pose.
-   *
-   * @param archetype The name a refusal carries.
-   * @param spans The model's spans.
-   * @param parts The posed parts, the spans' among them.
-   * @param affordances The posed affordances.
-   * @returns New parts, each span's part replaced; the others as given, the
-   *   list itself when there is no span.
-   * The failure reports these input findings. As `locate` does, or when a span's ends
-   *   meet, which leaves no line to draw.
-   */
-  export function lay(
-    archetype: string,
-    spans: readonly ISpan[],
-    parts: IAutoMovieModelPart[],
-    affordances: readonly IAutoMovieAffordance[],
-  ): AutoMovieArchetype.IAdmission<IAutoMovieModelPart[]> {
-    return laySpanArchetype(archetype, spans, parts, affordances);
-  }
-
-  /**
-   * Resolve drawn lines and their explicitly held grip axes together.
-   *
-   * @param archetype The identity used in actionable refusals.
-   * @param spans Declared lines with part-local or affordance anchors.
-   * @param parts Current parts before the lines are rebuilt.
-   * @param affordances Current contact frames, with held origins already
-   *   placed.
-   * @returns Line parts and matching grip frames without mutating inputs.
-   * The failure reports these input findings. For invalid geometry, missing anchors
-   *   or incompatible line directions sharing one grip.
-   */
-  export function pose(
-    archetype: string,
-    spans: readonly ISpan[],
-    parts: IAutoMovieModelPart[],
-    affordances: IAutoMovieAffordance[],
-  ): AutoMovieArchetype.IAdmission<IPose> {
-    return preparePose(archetype, spans, parts)(parts, affordances);
-  }
-
   /** Resolves the line geometry and held frames for one posed model. */
   export type Pose = (
     parts: IAutoMovieModelPart[],
     affordances: IAutoMovieAffordance[],
   ) => AutoMovieArchetype.IAdmission<IPose>;
-
-  /**
-   * Prepare the line attachment order for the same model's poses.
-   *
-   * Capture the declared endpoints, radius and rest length at preparation.
-   * The returned reader uses the current part and affordance frames. It
-   * reports structural faults before reading the pose and resolves lines in
-   * first-ready order, with ties broken by declaration order.
-   */
-  export function preparePose(
-    archetype: string,
-    spans: readonly ISpan[],
-    rest: readonly IAutoMovieModelPart[],
-  ): Pose {
-    return preparePoseSpanArchetype(archetype, spans, rest);
-  }
 }

@@ -4,8 +4,9 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import { AutoMovieArchetypeSpan } from "../../core/AutoMovieArchetypeSpan";
+import type { AutoMovieArchetypeSpan } from "../../core/AutoMovieArchetypeSpan";
 import { refuseArchetypeOperation } from "../seeded-parameters/refuseArchetypeOperation";
+import { stateSpanArchetype } from "./stateSpanArchetype";
 
 /** Resolve an authored span against the model's current parts and affordances. */
 export function resolveModelSpanState(
@@ -33,5 +34,5 @@ export function resolveModelSpanState(
       reason: `${label} has no span "${id}"`,
       fix: "name one of the spans this archetype declares",
     });
-  return AutoMovieArchetypeSpan.state(archetype, found, parts, affordances);
+  return stateSpanArchetype(archetype, found, parts, affordances);
 }

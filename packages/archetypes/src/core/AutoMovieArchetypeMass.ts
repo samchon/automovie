@@ -1,15 +1,10 @@
 import type {
-  IAutoMovieArchetypeError,
   IAutoMovieModelPart,
-  IAutoMovieQuaternion,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { aboutMassArchetype } from "../internal/physical-properties/aboutMassArchetype";
-import { combineMassArchetype } from "../internal/physical-properties/combineMassArchetype";
 import { ofMassArchetype } from "../internal/physical-properties/ofMassArchetype";
-import { partsMassArchetype } from "../internal/physical-properties/partsMassArchetype";
-import { visualOnlyMassArchetype } from "../internal/physical-properties/visualOnlyMassArchetype";
 import type { AutoMovieArchetypeConvexCell } from "./AutoMovieArchetypeConvexCell";
 
 /**
@@ -18,10 +13,7 @@ import type { AutoMovieArchetypeConvexCell } from "./AutoMovieArchetypeConvexCel
  * Each part is a uniform solid whose share of the total mass is its volume
  * times a relative density, 1 unless the producer states another, so a hollow
  * or light part can weigh less than its outline suggests; a producer whose
- * segment masses are measured states each part's share instead. A producer
- * states the total mass from its cited band; the distribution follows from the
- * geometry, which is what lets a test compare the result with a published
- * balance point or moment of inertia instead of reading a copied number back.
+ * segment masses are measured states each part's share instead.
  */
 export namespace AutoMovieArchetypeMass {
   /**
@@ -88,78 +80,6 @@ export namespace AutoMovieArchetypeMass {
     cells: AutoMovieArchetypeConvexCell.Table | undefined = undefined,
   ): IProperties {
     return ofMassArchetype(parts, mass, density, shares, cells);
-  }
-
-  /**
-   * Each part's own mass under a total mass, by the same weights `of` shares it
-   * by.
-   *
-   * @param parts The model's parts at rest.
-   * @param mass The total mass, kilograms.
-   * @param density Relative densities by part id; 1 for a part not listed.
-   * @param shares Finite nonnegative weights replacing volume times density, as
-   *   `of` takes them.
-   * @param cells Explicit convex cells bound to their visible parts, as of
-   *   takes them.
-   * @returns Each part's mass by id, kilograms; a part without solid volume
-   *   weighs nothing, including an inventory with no solids.
-   * @throws {Error} For invalid mass/weights/dimensions, solids with no
-   *   positive weight or unrepresentable local properties.
-   */
-  export function parts(
-    parts: readonly IAutoMovieModelPart[],
-    mass: number,
-    density: Readonly<Record<string, number>> | undefined = undefined,
-    shares: Readonly<Record<string, number>> | undefined = undefined,
-    cells: AutoMovieArchetypeConvexCell.Table | undefined = undefined,
-  ): Record<string, number> {
-    return partsMassArchetype(parts, mass, density, shares, cells);
-  }
-
-  /** A rigid body's mass properties placed in a common space. */
-  export interface IPlaced {
-    /** The body's mass properties in its own space. */
-    properties: IProperties;
-
-    /** Where its space sits in the common one. */
-    placement: IPlacedPlacement;
-  }
-
-  /**
-   * Where a body's own space sits in the common space: a rigid move with unit
-   * scale.
-   */
-  export type IPlacedPlacement = {
-    /** The body's origin in the common space, metres. */
-    translation: IAutoMovieVector3;
-
-    /** The unit quaternion that turns the body's axes into the common space. */
-    rotation: IAutoMovieQuaternion;
-  };
-
-  /**
-   * The mass properties of rigid bodies placed together, such as the members of
-   * an assembly.
-   *
-   * @param bodies Each body's mass properties in its own space and its
-   *   placement in the common space, with unit scale.
-   * @returns The total mass, the common centre of mass and the inertia about
-   *   it, in the common space.
-   * @throws {Error} For an empty list, invalid source records or an
-   *   unrepresentable total mass, placed centre or tensor.
-   */
-  export function combine(bodies: readonly IPlaced[]): IProperties {
-    return combineMassArchetype(bodies);
-  }
-
-  /**
-   * The refusal for the moment of a visual-only model.
-   *
-   * @param archetype The producer's name.
-   * @returns The refusal to throw.
-   */
-  export function visualOnly(archetype: string): IAutoMovieArchetypeError {
-    return visualOnlyMassArchetype(archetype);
   }
 
   /**

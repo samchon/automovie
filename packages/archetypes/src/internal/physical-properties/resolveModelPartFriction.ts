@@ -1,7 +1,8 @@
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import { AutoMovieArchetypeFriction } from "../../core/AutoMovieArchetypeFriction";
+import type { AutoMovieArchetypeFriction } from "../../core/AutoMovieArchetypeFriction";
 import { AutoMovieArchetypeMaterial } from "../../core/AutoMovieArchetypeMaterial";
 import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchetypeConstruction";
+import { undeclaredFrictionArchetype } from "./undeclaredFrictionArchetype";
 
 /** Read the supported coefficient pair for the two declared contact surfaces. */
 export function resolveModelPartFriction(
@@ -13,7 +14,7 @@ export function resolveModelPartFriction(
   against: AutoMovieArchetypeFriction.Material,
 ): AutoMovieArchetype.IAdmission<AutoMovieArchetypeFriction.ICoefficients> {
   if (material === null)
-    return refusedArchetypeConstruction([AutoMovieArchetypeFriction.undeclared(
+    return refusedArchetypeConstruction([undeclaredFrictionArchetype(
       archetype,
       label,
       part,
