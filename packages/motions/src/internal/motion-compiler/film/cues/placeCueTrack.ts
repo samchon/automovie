@@ -8,6 +8,7 @@ import { placeBeatCues } from "./placeBeatCues";
 import { placeDialogueCues } from "./placeDialogueCues";
 import { placeInstantCues } from "./placeInstantCues";
 import { placeOrderCues } from "./placeOrderCues";
+import { placePassingCues } from "./placePassingCues";
 import { placePulseCues } from "./placePulseCues";
 import { placeSectionWaveCues } from "./placeSectionWaveCues";
 
@@ -36,6 +37,8 @@ export function placeCueTrack(
       return placeBeatCues(track.beats);
     case "pulse":
       return placePulseCues(track);
+    case "passing":
+      return placePassingCues(track);
     case "dialogue":
       return placeDialogueCues(track.lines);
   }

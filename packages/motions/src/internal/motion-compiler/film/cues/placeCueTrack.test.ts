@@ -156,6 +156,39 @@ describe("one person's strokes among many", () => {
   });
 });
 
+describe("a front passing over a seat", () => {
+  const front: IAutoMovieMotionHumanCueTrack.IPassing = {
+    type: "passing",
+    at: { x: 7, y: 3, z: 22 },
+    from: { x: 1, y: 0, z: 10 },
+    direction: { x: 0, y: 0, z: 1 },
+    time: 9,
+    speed: 12,
+    width: 9,
+  };
+
+  test("lifts it after the distance ahead and lowers it when the width has passed", () => {
+    // 12 m ahead at 12 m/s is one second; 9 m of width pass in 0.75 s.
+    assert.deepEqual(rows(front), [["rise", 10], ["peak", 10.375], ["down", 10.75]]);
+    assert.deepEqual(
+      rows({ ...front, speed: 6, width: 3 }),
+      [["rise", 11], ["peak", 11.25], ["down", 11.5]],
+    );
+  });
+
+  test("lifts a seat at or behind the start at once", () => {
+    for (const z of [10, 7])
+      assert.equal(seconds({ ...front, at: { x: 3, y: 1, z } })[0], 9);
+  });
+
+  test("is refused without a positive speed and width", () => {
+    for (const value of [0, -1, NaN]) {
+      refused({ ...front, speed: value }, "speed");
+      refused({ ...front, width: value }, "width");
+    }
+  });
+});
+
 function pulse(
   key: string,
   chance: number,
