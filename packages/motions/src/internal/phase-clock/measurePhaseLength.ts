@@ -15,7 +15,11 @@ import { varyHumanTransport } from "../seeded-variation/varyHumanTransport";
 import type { AnchoredPhaseLength } from "./AnchoredPhaseLength";
 import type { IPhaseTimingMeasured } from "./IPhaseTimingMeasured";
 import { admitPhaseDuration } from "./admitPhaseDuration";
-import { isAnchoredPhaseLength } from "./isAnchoredPhaseLength";
+import { measurePhaseEntered } from "./measurePhaseEntered";
+import { measurePhaseLongest } from "./measurePhaseLongest";
+import { measurePhaseMember } from "./measurePhaseMember";
+import { measurePhaseSided } from "./measurePhaseSided";
+import { measurePhaseSplit } from "./measurePhaseSplit";
 import { measurePhaseTravel } from "./measurePhaseTravel";
 import { readPacedPhaseLength } from "./readPacedPhaseLength";
 import { readScaledPhaseLength } from "./readScaledPhaseLength";
@@ -54,12 +58,7 @@ export function measurePhaseLength(
       reason: `a phase length must be a number of seconds or a timed length, not ${String(length)}`,
       fix: "give the phase a length of 0 or more seconds or a timed movement",
     });
-  if (
-    length.type === "operation" ||
-    length.type === "entered" ||
-    length.type === "reaction" ||
-    length.type === "sided"
-  )
+  if (length.type === "operation")
     return refuseHumanMotion({
       kind: "parameter",
       performer: context.subject,
@@ -94,17 +93,11 @@ export function measurePhaseLength(
         )
       : settled;
   }
+  if (length.type === "longest") return measurePhaseLongest(context, axis, length);
+  if (length.type === "split") return measurePhaseSplit(context, axis, length);
+  if (length.type === "entered") return measurePhaseEntered(context, axis, length);
+  if (length.type === "sided") return measurePhaseSided(context, axis, length);
   if (length.type === "part") {
-    const of: IAutoMovieMotionHumanPhases.Length = length.of;
-    if (isAnchoredPhaseLength(of))
-      return refuseHumanMotion({
-        kind: "parameter",
-        performer: context.subject,
-        axis: `${axis}.of`,
-        value: of.type,
-        reason: "a length that depends on its phase's opening has no whole to divide",
-        fix: "divide a length of its own seconds, or end each phase at its own instant",
-      }, context.offset);
     const share: ReturnType<typeof settleHumanQuantity> =
       typeof length.share === "number"
         ? { success: true, value: { value: length.share, uses: [] } }
@@ -112,7 +105,7 @@ export function measurePhaseLength(
     if (!share.success) return share;
     // Every phase that divides the whole reads its first draw.
     const whole: IAutoMovieResult<IPhaseTimingMeasured, IAutoMovieMotionError, null> =
-      measurePhaseLength(context, `${axis}.of`, of);
+      measurePhaseMember(context, `${axis}.of`, length.of);
     return whole.success
       ? withContactWarnings(
           measured(

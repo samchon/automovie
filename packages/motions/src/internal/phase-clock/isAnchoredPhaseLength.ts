@@ -12,6 +12,8 @@ export function isAnchoredPhaseLength(
     (length.type === "at" ||
       length.type === "cycle" ||
       length.type === "beat" ||
+      length.type === "film" ||
+      length.type === "reaction" ||
       length.type === "until")
   );
 }

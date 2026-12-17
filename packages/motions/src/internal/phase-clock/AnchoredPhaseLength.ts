@@ -1,5 +1,7 @@
 import type {
   IAutoMovieMotionHumanPhasesBeat,
+  IAutoMovieMotionHumanPhasesFilm,
+  IAutoMovieMotionHumanPhasesReaction,
   IAutoMovieMotionHumanPhasesUntil,
   IAutoMovieMotionPhasesAt,
   IAutoMovieMotionPhasesCycleSpan,
@@ -10,4 +12,6 @@ export type AnchoredPhaseLength =
   | IAutoMovieMotionPhasesAt
   | IAutoMovieMotionPhasesCycleSpan
   | IAutoMovieMotionHumanPhasesBeat
+  | IAutoMovieMotionHumanPhasesFilm
+  | IAutoMovieMotionHumanPhasesReaction
   | IAutoMovieMotionHumanPhasesUntil;

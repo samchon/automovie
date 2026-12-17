@@ -20,7 +20,7 @@ export function fixedPhaseLengths(
 function fixed(length: IAutoMovieMotionHumanPhases.Length): boolean {
   if (isAnchoredPhaseLength(length)) return true;
   if (typeof length !== "object" || length === null) return false;
-  return length.type === "part"
+  return length.type === "part" || length.type === "split"
     ? fixed(length.of)
     : length.type === "action-tempo";
 }

@@ -10,7 +10,9 @@ import type { IPhaseTimingAnchor } from "./IPhaseTimingAnchor";
 import type { IPhaseTimingAxis } from "./IPhaseTimingAxis";
 import { isAnchoredPhaseLength } from "./isAnchoredPhaseLength";
 import { prepareCycleSpanSeconds } from "./prepareCycleSpanSeconds";
+import { preparePhaseFilm } from "./preparePhaseFilm";
 import { preparePhasePin } from "./preparePhasePin";
+import { preparePhaseReaction } from "./preparePhaseReaction";
 import { preparePhaseUntil } from "./preparePhaseUntil";
 import { readPhaseBeat } from "./readPhaseBeat";
 import { readPhaseCycle } from "./readPhaseCycle";
@@ -21,7 +23,8 @@ import { readPhaseCycle } from "./readPhaseCycle";
  *
  * A cycle span measures from the film second its phase opens at. A pinned
  * phase lasts until its second or beat, never negative, and is refused when it
- * opens after it. A wait lasts until the other action's event.
+ * opens after it. A wait lasts until the other action's event, the performer's
+ * reaction to that action or a film second.
  *
  * @param context The action's context.
  * @param axis The phase's length and axis.
@@ -61,6 +64,10 @@ export function preparePhaseTimingAnchor(
     }
     case "until":
       return preparePhaseUntil(context, axis.axis, length, following);
+    case "reaction":
+      return preparePhaseReaction(context, axis.axis, length);
+    case "film":
+      return preparePhaseFilm(context, axis.axis, length, following);
     case "cycle": {
       const cycle: ReturnType<typeof readPhaseCycle> = readPhaseCycle(
         context,

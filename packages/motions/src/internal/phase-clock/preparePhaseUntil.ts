@@ -1,10 +1,8 @@
 import type {
   IAutoMovieMotionError,
-  IAutoMovieMotionEvent,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPhasesUntil,
-  IAutoMovieMotionHumanPrepared,
   IAutoMovieResult,
 } from "@automovie/interface";
 
@@ -12,6 +10,7 @@ import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotio
 import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import type { IPhaseTimingAnchor } from "./IPhaseTimingAnchor";
 import type { IPhaseTimingMeasured } from "./IPhaseTimingMeasured";
+import { findPhaseEvent } from "./findPhaseEvent";
 import { isAnchoredPhaseLength } from "./isAnchoredPhaseLength";
 import { measurePhaseLength } from "./measurePhaseLength";
 
@@ -29,35 +28,19 @@ export function preparePhaseUntil(
 ): IAutoMovieResult<IPhaseTimingAnchor, IAutoMovieMotionError, null> {
   const placed: ReturnType<typeof context.action> = context.action(until.against);
   if (!placed.success) return placed;
-  const motion: IAutoMovieMotionHumanPrepared = placed.value.motion;
-  const name: string | undefined = until.event ?? motion.decisive;
-  const event: IAutoMovieMotionEvent | undefined = motion.events.find(
-    (candidate: IAutoMovieMotionEvent): boolean => candidate.name === name,
+  const event: ReturnType<typeof findPhaseEvent> = findPhaseEvent(
+    context,
+    axis,
+    placed.value,
+    until.event,
   );
-  if (event === undefined)
-    return withContactWarnings(refuseHumanMotion({
-      kind: "parameter",
-      performer: context.subject,
-      axis: `${axis}.event`,
-      value: name,
-      feasible: {
-        kind: "alternatives",
-        values: motion.events.map(
-          (candidate: IAutoMovieMotionEvent): string => candidate.name,
-        ),
-      },
-      reason:
-        name === undefined
-          ? `the ${placed.value.name} waited for has no decisive event`
-          : `the ${placed.value.name} waited for has no event "${name}"`,
-      fix: "name an event of that action",
-    }, context.offset), placed);
+  if (!event.success) return withContactWarnings(event, placed);
   const before: ReturnType<typeof own> = own("before", until.before);
   const after: ReturnType<typeof own> = own("after", until.after);
   if (!before.success) return withContactWarnings(before, placed, after);
   if (!after.success) return withContactWarnings(after, placed, before);
   const close: number =
-    placed.value.offset + event.time - context.offset -
+    placed.value.offset + event.value.time - context.offset -
     (before.value.duration === 0 ? 0 : before.value.duration * manner());
   return withContactWarnings<IAutoMovieResult<IPhaseTimingAnchor, IAutoMovieMotionError, null>>(
     {
