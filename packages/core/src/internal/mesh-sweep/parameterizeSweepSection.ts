@@ -5,6 +5,7 @@ import type {
 } from "@automovie/interface";
 
 import { powBinary64 } from "../binary64/binary64Operations";
+import { periodicBSplineWeights } from "../periodic-bspline/periodicBSplineWeights";
 
 /** Parameterize a retained section curve on the wrapped interval `[0, 1)` . */
 export function parameterizeSweepSection(
@@ -78,13 +79,7 @@ export function parameterizeSweepSection(
       point: (t: number): IAutoMovieSweepSection.IPoint => {
         const x: number = (t - Math.floor(t)) * m;
         const i: number = Math.min(m - 1, Math.floor(x));
-        const s: number = x - i;
-        const w: number[] = [
-          powBinary64(1 - s, 3) / 6,
-          (3 * powBinary64(s, 3) - 6 * s ** 2 + 4) / 6,
-          (-3 * powBinary64(s, 3) + 3 * s ** 2 + 3 * s + 1) / 6,
-          powBinary64(s, 3) / 6,
-        ];
+        const w: number[] = periodicBSplineWeights(x - i);
         const p: IAutoMovieSweepSection.IPoint[] = [
           at(i - 1),
           at(i),

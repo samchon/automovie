@@ -1,4 +1,4 @@
-import { powBinary64 } from "../../binary64/binary64Operations";
+import { periodicBSplineWeights } from "../../periodic-bspline/periodicBSplineWeights";
 
 /**
  * Read the uniform cubic B-spline span holding a parameter.
@@ -27,24 +27,7 @@ export function basis(
     !derivatives && !Object.is(f, -0) ? phaseWeights : undefined;
   const prior: number[] | undefined = reusable?.get(f);
   if (prior !== undefined) return [i, prior, null];
-  const cube: number = powBinary64(f, 3);
-  const weights: number[] = [
-    powBinary64(1 - f, 3) / 6,
-    (3 * cube - 6 * f ** 2 + 4) / 6,
-    (-3 * cube + 3 * f ** 2 + 3 * f + 1) / 6,
-    cube / 6,
-  ];
+  const weights: number[] = periodicBSplineWeights(f);
   reusable?.set(f, weights);
-  return [
-    i,
-    weights,
-    derivatives
-      ? [
-          -((1 - f) ** 2) / 2,
-          (3 * f ** 2 - 4 * f) / 2,
-          (-3 * f ** 2 + 2 * f + 1) / 2,
-          f ** 2 / 2,
-        ]
-      : null,
-  ];
+  return [i, weights, derivatives ? periodicBSplineWeights(f, 1) : null];
 }
