@@ -42,7 +42,10 @@ export function copyHumanSkinSurface(
   }
   const minimum: Float64Array = new Float64Array(source.owners.length).fill(Infinity);
   const maximum: Float64Array = new Float64Array(source.owners.length).fill(-Infinity);
-  function measure(owner: number, station: number): void {
+  function measure(owner: number, station: number, phase: number): void {
+    if (!Number.isSafeInteger(owner) || owner < 0 || owner >= minimum.length ||
+        !Number.isFinite(station) || !Number.isFinite(phase))
+      throw new Error("Invalid material coordinate on a retained skin vertex");
     if (station < minimum[owner]!) minimum[owner] = station;
     if (station > maximum[owner]!) maximum[owner] = station;
   }
@@ -54,7 +57,7 @@ export function copyHumanSkinSurface(
     indices = Array.from(source.indices);
     coordinates = source.coordinates;
     for (let i: number = 0; i < 3 * count; i += 3)
-      measure(coordinates[i]!, coordinates[i + 1]!);
+      measure(coordinates[i]!, coordinates[i + 1]!, coordinates[i + 2]!);
   } else {
     positions = new Array<number>(3 * used);
     coordinates = new Array<number>(3 * used);
@@ -69,7 +72,7 @@ export function copyHumanSkinSurface(
       const to: number = 3 * next++;
       const owner: number = source.coordinates[from]!;
       const station: number = source.coordinates[from + 1]!;
-      measure(owner, station);
+      measure(owner, station, source.coordinates[from + 2]!);
       positions[to] = source.positions[from]!;
       positions[to + 1] = source.positions[from + 1]!;
       positions[to + 2] = source.positions[from + 2]!;
@@ -86,6 +89,8 @@ export function copyHumanSkinSurface(
   for (let i: number = 0; i < 3 * used; i += 3) {
     const owner: number = coordinates[i]!;
     const span: number = spans[owner]!;
+    if (!Number.isFinite(span))
+      throw new Error("Invalid material coordinate span on a retained skin owner");
     normalizedCoordinates[i] = owner;
     normalizedCoordinates[i + 1] =
       span > 1e-9 ? (coordinates[i + 1]! - minimum[owner]!) / span : 0;

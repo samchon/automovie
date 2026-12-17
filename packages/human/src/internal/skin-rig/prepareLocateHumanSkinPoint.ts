@@ -41,6 +41,10 @@ function indexMaterialTriangles(
 ): ReturnType<typeof prepareLocateHumanSkinPoint> {
   const { coordinates, indices } = mesh;
   const ownerCount: number = mesh.owners.length;
+  // A closed polar fan has one vertex at its terminal station and a
+  // complete turn of incident rim edges. Open wedges keep their ordinary
+  // triangle chart, even when they have just one extreme vertex.
+  const ends: Int32Array = new Int32Array(2 * ownerCount).fill(-1);
   const triangles: number[][] = mesh.owners.map((): number[] => []);
   const incident: Int32Array = new Int32Array(coordinates.length / 3).fill(-1);
   for (let i: number = 0; i < indices.length; i += 3) {
@@ -63,7 +67,16 @@ function indexMaterialTriangles(
   // Keep one incident corner per referenced vertex. The stable sort
   // breaks ties between identical material coordinates by vertex index.
   let count: number = 0;
-  for (const corner of incident) if (corner !== -1) incident[count++] = corner;
+  for (const corner of incident) {
+    if (corner === -1) continue;
+    incident[count++] = corner;
+    const vertex: number = indices[corner]!;
+    const station: number = coordinates[3 * vertex + 1]!;
+    if (station === 0 || station === 1) {
+      const slot: number = 2 * coordinates[3 * vertex]! + station;
+      ends[slot] = ends[slot] === -1 ? vertex : -2;
+    }
+  }
   const corners: Int32Array = incident.subarray(0, count);
   function compareCorner(
     corner: number,
@@ -113,6 +126,7 @@ function indexMaterialTriangles(
   }
 
   interface IOwnerChart {
+    readonly fans: readonly ((station: number, phase: number) => IAutoMovieHumanSkinPoint | null)[];
     readonly count: number;
     readonly a: Int32Array;
     readonly b: Int32Array;
@@ -167,7 +181,52 @@ function indexMaterialTriangles(
       triMinStation[t] = ax < bx ? (ax < cx ? ax : cx) : bx < cx ? bx : cx;
       triMaxStation[t] = ax > bx ? (ax > cx ? ax : cx) : bx > cx ? bx : cx;
     }
+    const fans: ((station: number, phase: number) => IAutoMovieHumanSkinPoint | null)[] = [];
+    for (const end of [0, 1]) {
+      const pole: number = ends[2 * owner + end]!;
+      if (pole < 0) continue;
+      const edges: [number, number, number, number][] = [];
+      let rim: number | undefined;
+      let sweep: number = 0;
+      for (let t: number = 0; t < n; ++t) {
+        const a: number = triA[t]!;
+        const b: number = triB[t]!;
+        const c: number = triC[t]!;
+        if (pole !== a && pole !== b && pole !== c) continue;
+        const first: number = a === pole ? b : b === pole ? c : a;
+        const second: number = a === pole ? c : b === pole ? a : b;
+        rim ??= coordinates[3 * first + 1]!;
+        if (rim === end || coordinates[3 * first] !== owner || coordinates[3 * second] !== owner ||
+            coordinates[3 * first + 1] !== rim || coordinates[3 * second + 1] !== rim) {
+          sweep = 0;
+          break;
+        }
+        const start: number = coordinates[3 * first + 2]!;
+        const angle: number = wrap(coordinates[3 * second + 2]! - start);
+        sweep += angle;
+        edges.push([first, second, start, angle]);
+      }
+      if (rim === undefined || Math.abs(Math.abs(sweep) - 2 * Math.PI) >
+          16 * Number.EPSILON * edges.length) continue;
+      const span: number = end - rim;
+      // The pole represents every phase. Interpolate along the rim first,
+      // then toward the pole, preserving one common physical vertex.
+      fans.push((station: number, phase: number): IAutoMovieHumanSkinPoint | null => {
+        const radius: number = (end - station) / span;
+        if (radius < 0 || radius > 1) return null;
+        for (const [first, second, start, angle] of edges) {
+          const share: number = wrap(phase - start) / angle;
+          if (share >= 0 && share <= 1)
+            return {
+              vertices: [first, second, pole],
+              weights: [radius * (1 - share), radius * share, 1 - radius],
+            };
+        }
+        return null;
+      });
+    }
     charts[owner] = {
+      fans,
       count: n,
       a: triA,
       b: triB,
@@ -223,6 +282,10 @@ function indexMaterialTriangles(
       };
     }
     const chart: IOwnerChart = charts[owner]!;
+    for (const fan of chart.fans) {
+      const point: IAutoMovieHumanSkinPoint | null = fan(station, coordPhase);
+      if (point !== null) return point;
+    }
     const triCount: number = chart.count;
     const triA: Int32Array = chart.a;
     const triB: Int32Array = chart.b;

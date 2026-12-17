@@ -97,16 +97,28 @@ export function finishHumanOrbitalTrim(
     const centre: AutoMovieVector3Tuple = [lid.globe.centre[0], height, lid.globe.centre[2]];
     const tip = appendHumanOrbitalPocket(lid, centre, columns, ring.chart.length / AutoMovieCoreSolidTrim.DENSITY);
     const owner: number = owners.push(lid.name) - 1;
+    // A shared station for each ring preserves correspondence around
+    // the pocket. Measure its advance by mean meridian length in mm.
+    // The construction chart needs a finite angle at the common pole
+    // because the prepared skin indexes and wraps all owner phases.
+    const end: number = columns[0]!.length;
+    const stations: number[] = [0];
+    for (let row: number = 1; row <= end; row++) {
+      let total: number = 0;
+      for (const column of columns)
+        total += V.distance(column[row - 1]!, row === end ? tip : column[row]!);
+      stations.push(stations[row - 1]! + total / columns.length);
+    }
     const pole: number = positions.length / 3;
     positions.push(tip[0] / 1000, tip[1] / 1000, tip[2] / 1000);
-    coordinates.push(owner, columns[0]!.length, 0);
+    coordinates.push(owner, stations[end]!, 0);
     const strips = columns.map((column, k): number[] => {
       const strip: number[] = [vertices[k]!];
       for (let row: number = 1; row < column.length; row++) {
         const point = column[row]!;
         strip.push(positions.length / 3);
         positions.push(point[0] / 1000, point[1] / 1000, point[2] / 1000);
-        coordinates.push(owner, row, lid.columns[k]!.phase);
+        coordinates.push(owner, stations[row]!, lid.columns[k]!.phase);
       }
       return strip;
     });

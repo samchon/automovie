@@ -10,6 +10,8 @@ import { AutoMovieHumanBodyLaw } from "../../../generation/anatomy/AutoMovieHuma
 import { AutoMovieHumanEyeGlobe } from "../../../generation/head/eye/AutoMovieHumanEyeGlobe";
 import { AutoMovieHumanHeadEyeMargin } from "../../../generation/head/eye/AutoMovieHumanHeadEyeMargin";
 import { AutoMovieHumanPreparedSkin } from "../../../skeleton/skin/AutoMovieHumanPreparedSkin";
+import { copyHumanSkinSurface } from "../../skin-rig/copyHumanSkinSurface";
+import { prepareLocateHumanSkinPoint } from "../../skin-rig/prepareLocateHumanSkinPoint";
 import { M_AVERAGE } from "../../test/people/M_AVERAGE";
 
 test("the realized eye pockets share the head wall and clear both optical surfaces after registration", (): void => {
@@ -82,8 +84,64 @@ test("the realized eye pockets share the head wall and clear both optical surfac
     positions: positions.map((value, i) => i % 3 === 0 ? value * scale : value),
   }, { boundary: "open" });
   const cornea = AutoMovieCoreGeometry.createSignedMeshQuery(geometry, { boundary: "open" });
+  const retained = copyHumanSkinSurface(mesh);
+  const chart = retained.normalizedCoordinates;
+  const locate = prepareLocateHumanSkinPoint({ ...retained, coordinates: chart });
   for (const lid of openings.lids) {
     assert.ok(mesh.owners.includes(lid.name));
+    // The fan converges at a single pole. Its final station increment
+    // must equal the mean length of the incident meridians in mm.
+    const owner: number = mesh.owners.indexOf(lid.name);
+    let pole: number = -1;
+    for (let i: number = first; i < count; ++i)
+      if (mesh.coordinates[3 * i] === owner &&
+          (pole === -1 || mesh.coordinates[3 * i + 1]! > mesh.coordinates[3 * pole + 1]!))
+        pole = i;
+    assert.ok(pole >= first);
+    const rim: Set<number> = new Set();
+    for (let i: number = host.mesh.indices.length; i < indices.length; i += 3) {
+      const triangle: number[] = indices.slice(i, i + 3);
+      if (triangle.includes(pole))
+        for (const vertex of triangle) if (vertex !== pole) rim.add(vertex);
+    }
+    assert.equal(rim.size, lid.columns.length);
+    // Locate inside every sector of the actual normalized eyelid fan,
+    // including the sector that straddles the phase wrap.
+    let sectors: number = 0;
+    for (let i: number = 0; i < retained.indices.length; i += 3) {
+      const triangle = retained.indices.slice(i, i + 3);
+      const tip: number = triangle.findIndex((v) =>
+        chart[3 * v] === owner && chart[3 * v + 1] === 1);
+      if (tip < 0) continue;
+      const c: number = triangle[tip]!;
+      const a: number = triangle[(tip + 1) % 3]!;
+      const b: number = triangle[(tip + 2) % 3]!;
+      const p: number = chart[3 * a + 2]!;
+      const q: number = chart[3 * b + 2]!;
+      const phase: number = p + Math.atan2(Math.sin(q - p), Math.cos(q - p)) / 2;
+      const point = locate({
+        owner: lid.name,
+        station: (chart[3 * a + 1]! + 1) / 2,
+        phase: (phase + 2 * Math.PI) % (2 * Math.PI),
+      });
+      for (const vertex of [a, b, c]) {
+        const k: number = point.vertices.indexOf(vertex);
+        assert.ok(k >= 0);
+        assert.ok(Math.abs(point.weights[k]! - (vertex === c ? 0.5 : 0.25)) < 1e-10);
+      }
+      ++sectors;
+    }
+    assert.equal(sectors, lid.columns.length);
+    let residual: number = 0;
+    for (const vertex of rim) {
+      const edge: number = Math.hypot(
+        positions[3 * vertex]! - positions[3 * pole]!,
+        positions[3 * vertex + 1]! - positions[3 * pole + 1]!,
+        positions[3 * vertex + 2]! - positions[3 * pole + 2]!,
+      );
+      residual += mesh.coordinates[3 * pole + 1]! - mesh.coordinates[3 * vertex + 1]! - edge * 1000;
+    }
+    assert.ok(Math.abs(residual / rim.size) < 1e-10, String(residual / rim.size));
     const [x, y, z] = lid.globe.centre;
     assert.ok(sclera([x * scale / 1000, y / 1000, -z / 1000]).signedDistance > radial / 1000);
     assert.ok(cornea([(x + cornealCentre) / 1000, y / 1000, -z / 1000]).signedDistance > cornealRadius / 1000);

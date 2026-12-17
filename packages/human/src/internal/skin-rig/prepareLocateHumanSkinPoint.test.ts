@@ -7,6 +7,27 @@ import type { IAutoMovieHumanSkinPoint } from "@automovie/interface";
 import { prepareLocateHumanSkinPoint } from "./prepareLocateHumanSkinPoint";
 
 describe("prepareLocateHumanSkinPoint", (): void => {
+  test("a shared pole follows each incident meridian across the phase seam", (): void => {
+    const step: number = Math.PI / 2;
+    const coordinates: number[] = [0, 1, 0];
+    for (let i: number = 0; i < 4; ++i)
+      coordinates.push(0, 0, step * i);
+    for (const order of [[0, 1, 2, 3], [3, 2, 1, 0]]) {
+      const locate = prepareLocateHumanSkinPoint({
+        owners: ["cap"], coordinates,
+        indices: order.flatMap((i: number) => [1 + i, 1 + (i + 1) % 4, 0]),
+      });
+      for (let i: number = 0; i < 4; ++i) {
+        const point = locate({ owner: "cap", station: 0.25, phase: step * (i + 0.5) });
+        for (const v of [1 + i, 1 + (i + 1) % 4, 0]) {
+          const index: number = point.vertices.indexOf(v);
+          assert.ok(index >= 0);
+          assert.ok(nclose(point.weights[index]!, v === 0 ? 0.25 : 0.375, 1e-12));
+        }
+      }
+    }
+  });
+
   test("builds the chart once on the first attachment query", (): void => {
     let scans: number = 0;
     const indices: ArrayLike<number> = {

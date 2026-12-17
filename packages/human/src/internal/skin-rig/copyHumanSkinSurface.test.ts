@@ -5,6 +5,17 @@ import { describe, test } from "vitest";
 import { copyHumanSkinSurface } from "./copyHumanSkinSurface";
 
 describe("copyHumanSkinSurface", (): void => {
+  test("rejects absent material coordinates on a retained triangle", (): void => {
+    for (const missing of [0, 1, 2]) {
+      const coordinates: number[] = [0, 0, 0, 0, 10, 0, 0, 10, 1];
+      coordinates[missing] = Infinity;
+      assert.throws(() => copyHumanSkinSurface({
+        positions: [0, 0, 0, 1, 0, 0, 0, 1, 0],
+        indices: [0, 1, 2], coordinates, owners: ["skin"],
+      }), /material coordinate/u);
+    }
+  });
+
   test("compacts unreferenced vertices in original order and remaps every attribute", (): void => {
     // Open3D v0.19.0 TriangleMesh::RemoveUnreferencedVertices order:
     // vertices 0, 2, 4, 6 are unreferenced; surviving vertices 1, 3, 5, 7 keep
