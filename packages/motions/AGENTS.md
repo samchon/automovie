@@ -22,4 +22,4 @@ If an operation is missing, extend its source package. Leave the installation in
 
 - Define authorable choices in `@automovie/interface`.
 - Put reusable action laws here and general mathematics in `@automovie/core`.
-- Accept shape, contact sites and gait data from the caller. Models supply physical facts. Actions decide how to use them.
+- Accept shape, joints and contact sites from the caller. Models supply physical facts. Actions decide how to use them.

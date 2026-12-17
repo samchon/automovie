@@ -54,7 +54,7 @@ Find the contacts again at the delivered pose. Solve for their compressive force
 
 ## Retention
 
-Judge dimensional fit, retention and pressure separately. Release temporary pins. Track band and hem displacement against the same skin landmarks through a supplied sequence of wearer poses that returns to the first. A prescribed attachment cannot establish frictional retention.
+Judge dimensional fit, retention and pressure separately. Release temporary pins before the [final check](#final-check). A prescribed attachment cannot establish frictional retention. Motions checks retention as the wearer moves.
 
 Track the same two material points across each step. Friction opposes their relative tangential travel. Common translation must dissipate no energy.
 

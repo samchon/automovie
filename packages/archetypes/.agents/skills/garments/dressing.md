@@ -4,15 +4,15 @@
 
 Identify where the same item rests on a hanger, where a hand can grip it and which regions support it when worn. For each closure state, specify the joined edges, free opening and fastener load limits.
 
-Motions owns the timing of grip, release and fastening, and the drape over time.
+Motions owns the timing of grip, release and fastening, the transfers between supports and the drape over time.
 
 ## Check passage
 
-For a skirt pulled over the hips, compare the waistband opening at permitted extension with the hip section. An opening with enough perimeter must still clear the section's shape, intervening layers and hands throughout passage.
+For a skirt pulled over the hips, compare the waistband opening at permitted extension with the hip section. An opening with enough perimeter must still clear the section's shape and the intervening layers.
 
-## Check transfers
+## Check each support
 
-At pickup, verify that the grip bears the item as it clears the hanger. At hand release, verify that the wearer and engaged closures carry the load.
+Verify that the grip bears the item without the hanger. Verify that the wearer and engaged closures bear it without the hand.
 
 ## Test wear
 

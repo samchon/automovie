@@ -13,7 +13,7 @@ Give each garment its own identity, including when two items share a cut. Keep t
 5. Declare the [support states and closures](dressing.md#define-support-states).
 6. Declare the skin to cover.
 7. [Compile the declarations](../construction/family.md#compile-the-declarations) with the shared cloth services as their bases.
-8. Check that the garment [exposes its work and holds no motion](../verification/declarations.md). Then check its [passage, transfers and wear](dressing.md).
+8. Check that the garment [exposes its work and holds no motion](../verification/declarations.md). Then check its [passage, supports and wear](dressing.md).
 
 | Declaration | State | Service | Leave to the service |
 | --- | --- | --- | --- |
