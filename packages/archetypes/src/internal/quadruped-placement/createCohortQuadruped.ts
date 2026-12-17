@@ -8,7 +8,6 @@ import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDraw
 import { rigQuadrupedBodyArchetype } from "../quadruped-anatomy/rigQuadrupedBodyArchetype";
 import { createArchetypeError } from "../seeded-parameters/createArchetypeError";
 import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchetypeConstruction";
-import { CREATE_COHORT_QUADRUPED_TEMPO } from "./CREATE_COHORT_QUADRUPED_TEMPO";
 import type { CreateCohortQuadrupedAddition } from "./CreateCohortQuadrupedAddition";
 import type { CreateCohortQuadrupedAffordance } from "./CreateCohortQuadrupedAffordance";
 import type { ICreateCohortQuadrupedPrepared } from "./ICreateCohortQuadrupedPrepared";
@@ -37,12 +36,11 @@ export function createCohortQuadruped<Cohort extends string>(
   const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeQuadrupedBody.Dimension> =
     new AutoMovieArchetypeDrawSession(
       props.kind,
-      { withersHeight: "m", girth: "m", mass: "kg", tempo: "" },
+      { withersHeight: "m", girth: "m", mass: "kg" },
       props.seed,
       props.params,
       errors,
     );
-  draw.dimensions({ tempo: CREATE_COHORT_QUADRUPED_TEMPO });
   if (props.params.mass !== undefined)
     positive("mass", props.params.mass, "kg");
 

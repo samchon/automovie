@@ -8,6 +8,7 @@ export * from "./playground/package/PlaygroundBodies";
 export * from "./playground/package/PlaygroundChain";
 export * from "./playground/package/PlaygroundObjects";
 export * from "./playground/package/PlaygroundPerformance";
+export * from "./playground/package/playgroundLeggedMove";
 export * from "./playground/package/playgroundVehicleTrajectory";
 export * from "./scenes/package/SceneStatus";
 export * from "./takes/package/TakeCompute";

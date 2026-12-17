@@ -18,7 +18,6 @@ import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchet
 import { DOG_BODY_MEASURES } from "./DOG_BODY_MEASURES";
 import { DOG_RECIPE_MODELS } from "./DOG_RECIPE_MODELS";
 import { DOG_RECIPE_NECK_LENGTHS } from "./DOG_RECIPE_NECK_LENGTHS";
-import { DOG_RECIPE_TEMPO } from "./DOG_RECIPE_TEMPO";
 import { DOG_RECIPE_UNITS } from "./DOG_RECIPE_UNITS";
 import { type DogCohort } from "./DogCohort";
 import type { IDogBodyMeasures } from "./IDogBodyMeasures";
@@ -60,7 +59,6 @@ export function createDogArchetype(
         : model.name === undefined
           ? undefined
           : DOG_RECIPE_NECK_LENGTHS[model.name];
-  draw.dimensions({ tempo: DOG_RECIPE_TEMPO });
   if (errors.length > 0) {
     if (params.collar === undefined)
       return refusedArchetypeConstruction(errors);

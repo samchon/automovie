@@ -1,8 +1,6 @@
-import {
-  AutoMovieArchetypeDog,
-  AutoMovieArchetypeQuadruped,
-} from "@automovie/archetypes";
+import { AutoMovieArchetypeDog } from "@automovie/archetypes";
 import { AutoMovieExport } from "@automovie/exchange";
+import { playgroundLeggedMove } from "@automovie/gallery/compute";
 import type {
   IAutoMovieExportFile,
   IAutoMovieExportSource,
@@ -17,18 +15,18 @@ export function createExportCoat(): ICoat {
   const dog: ReturnType<typeof AutoMovieArchetypeDog.create> =
     AutoMovieArchetypeDog.create({ ...AutoMovieArchetypeDog.REFERENCE }, 1);
   assert.ok(dog.success);
-  const ride: ReturnType<typeof AutoMovieArchetypeQuadruped.ride<AutoMovieArchetypeDog.Affordance, never>> =
-    AutoMovieArchetypeQuadruped.ride<AutoMovieArchetypeDog.Affordance, never>(
-      dog.value,
-      {
-        start: { x: 0, z: 0, heading: 0 },
-        legs: [{ kind: "straight", length: 20 }],
-        cruise: 2.69,
-        startSpeed: 2.69,
-        endSpeed: 2.69,
-      },
-      "trot",
-    );
+  // The dog's table trots at this speed.
+  const ride: ReturnType<typeof playgroundLeggedMove> = playgroundLeggedMove(
+    dog.value,
+    {
+      start: { x: 0, z: 0, heading: 0 },
+      legs: [{ kind: "straight", length: 20 }],
+      cruise: 2.69,
+      startSpeed: 2.69,
+      endSpeed: 2.69,
+    },
+    "dog",
+  );
   assert.ok(ride.success);
   const path = ride.value;
   const rest = dog.value;
@@ -38,7 +36,7 @@ export function createExportCoat(): ICoat {
   // Preserve the endpoint and the independent 0.2 second control explicitly.
   const times = Array.from(new Set([
     0, 0.2, duration,
-    ...path.instants.map(({ time }) => time).filter((t) => t > 0 && t < duration - Number.EPSILON * 2),
+    ...path.instants.map(({ seconds }) => seconds).filter((t) => t > 0 && t < duration - Number.EPSILON * 2),
   ])).sort((a, b) => a - b);
   const poses = new Map<number, number[][]>();
   const parts = rest.parts.map((part, index) => ({ part, index })).filter(
@@ -57,11 +55,8 @@ export function createExportCoat(): ICoat {
     sample(t: number): number[][] {
       const known = poses.get(t);
       if (known) return known;
-      const frame = path.at(t);
-      if (!frame.articulation?.success)
-        assert.fail(JSON.stringify(frame.articulation?.errors));
-      const model = frame.articulation.value;
-      const { x, y, z } = frame.placement.translation;
+      const { model, placement } = posed(t);
+      const { x, y, z } = placement.translation;
       const row = [[x, y, z], ...parts.flatMap(({ index }) => {
         const { translation: p, rotation: q } = model.parts[index]!.transform!;
         return [[p.x, p.y, p.z], [q.x, q.y, q.z, q.w]];
@@ -71,11 +66,9 @@ export function createExportCoat(): ICoat {
     },
   };
   function posed(t: number) {
-    // A refused ride can still return the unposed archetype.
-    const { articulation, placement } = path.at(t);
-    if (!articulation?.success)
-      assert.fail(JSON.stringify(articulation?.errors));
-    return { model: articulation.value, placement };
+    const { archetype, placement } = path.at(t);
+    assert.ok(archetype);
+    return { model: archetype, placement };
   }
   const opening = posed(0);
   const vertices = measure(opening.model);

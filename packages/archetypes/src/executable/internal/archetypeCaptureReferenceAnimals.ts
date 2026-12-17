@@ -2,34 +2,28 @@ import { AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieResult } from "@automovie/interface";
 
 import { AutoMovieArchetypeOx } from "../../animals/domestic/AutoMovieArchetypeOx";
-import { AutoMovieArchetypeQuadruped } from "../../animals/domestic/AutoMovieArchetypeQuadruped";
 import { AutoMovieArchetypeQuadrupedBody } from "../../animals/domestic/AutoMovieArchetypeQuadrupedBody";
 import type { AutoMovieArchetypeQuadrupedEquipment } from "../../animals/domestic/AutoMovieArchetypeQuadrupedEquipment";
 import type { AutoMovieArchetypeQuadrupedLead } from "../../animals/domestic/AutoMovieArchetypeQuadrupedLead";
-import { AutoMovieArchetypeQuadrupedLocomotion } from "../../animals/domestic/AutoMovieArchetypeQuadrupedLocomotion";
 import { AutoMovieArchetypeCamel } from "../../animals/wildlife/AutoMovieArchetypeCamel";
 import { AutoMovieArchetypeDeer } from "../../animals/wildlife/AutoMovieArchetypeDeer";
-import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { buildCamelBody } from "../../internal/quadruped-anatomy/buildCamelBody";
 import { buildDeerBody } from "../../internal/quadruped-anatomy/buildDeerBody";
 import { buildOxBody } from "../../internal/quadruped-anatomy/buildOxBody";
-import { readArchetypeOperation } from "../../internal/seeded-parameters/readArchetypeOperation";
 import { requireArchetypeFixture } from "../../internal/seeded-parameters/requireArchetypeFixture";
 import type { ArchetypeCaptureSubjectFactory } from "./capture-subjects/ArchetypeCaptureSubjectFactory";
 import type { IArchetypeCaptureSubject } from "./capture-subjects/IArchetypeCaptureSubject";
-import { createMovingArchetypeCaptureSubject } from "./capture-subjects/createMovingArchetypeCaptureSubject";
 import { createStillArchetypeCaptureSubject } from "./capture-subjects/createStillArchetypeCaptureSubject";
 
 /**
- * Reference species, equipment and authored faster-gait consumers.
+ * The ox, the camel and the deer, bare and with their equipment.
  *
- * @returns Bare and combined-equipment subjects, their walks and explicitly
- *   authored faster rides.
+ * @returns The bare and the equipped panel by their subject names.
  */
 export function archetypeCaptureReferenceAnimals(): Readonly<
   Record<string, ArchetypeCaptureSubjectFactory>
 > {
-  const entries: Record<string, ArchetypeCaptureSubjectFactory> = {
+  return {
     "reference-quadrupeds": (): IArchetypeCaptureSubject =>
       createStillArchetypeCaptureSubject({
         ox: ox(),
@@ -43,91 +37,6 @@ export function archetypeCaptureReferenceAnimals(): Readonly<
         "led-deer": equippedDeer(),
       }),
   };
-  for (const [name, bare, equipped, speed] of [
-    ["ox", ox, equippedOx, 0.71],
-    ["camel", camel, equippedCamel, 1.08],
-    ["deer", deer, equippedDeer, 0.78],
-  ] as const) {
-    entries[`ride-${name}-walk`] = (): IArchetypeCaptureSubject =>
-      walk(name, bare(), speed);
-    entries[`ride-equipped-${name}-walk`] = (): IArchetypeCaptureSubject =>
-      walk(name, equipped(), speed);
-  }
-
-  // These speeds demonstrate authoring capability rather than measured timing.
-  entries["ride-camel-pace"] = (): IArchetypeCaptureSubject => {
-    const animal: ReturnType<typeof camel> = camel();
-    return createMovingArchetypeCaptureSubject(
-      "camel",
-      readArchetypeOperation(AutoMovieArchetypeQuadruped.ride(
-        animal,
-        {
-          start: { x: 0, z: 0, heading: 0 },
-          legs: [{ kind: "straight", length: 12 }],
-          cruise: 3,
-          startSpeed: 3,
-          endSpeed: 3,
-        },
-        "pace",
-        readArchetypeOperation(AutoMovieArchetypeQuadrupedLocomotion.camel({
-          pace: [{ speed: 3, stride: 1, foreStance: 0.45, hindStance: 0.45 }],
-        })),
-      )),
-      animal,
-    );
-  };
-  for (const [gait, speed] of [
-    ["trot", 2],
-    ["gallop", 4],
-  ] as const)
-    entries[`ride-deer-${gait}`] = (): IArchetypeCaptureSubject => {
-    const animal: ReturnType<typeof deer> = deer();
-    return createMovingArchetypeCaptureSubject(
-        "deer",
-        readArchetypeOperation(AutoMovieArchetypeQuadruped.ride(
-          animal,
-          {
-            start: { x: 0, z: 0, heading: 0 },
-            legs: [{ kind: "straight", length: 12 }],
-            cruise: speed,
-            startSpeed: speed,
-            endSpeed: speed,
-          },
-          gait,
-          readArchetypeOperation(AutoMovieArchetypeQuadrupedLocomotion.deer({
-            trot: [{ speed: 2, stride: 0.6, foreStance: 0.3, hindStance: 0.3 }],
-            gallop: [{ speed: 4, stride: 0.5, foreStance: 0.2, hindStance: 0.2 }],
-          })),
-        )),
-        animal,
-      );
-  };
-  return entries;
-
-  /** Prepare one reference animal walking at its selected speed. */
-  function walk(
-    name: string,
-    animal: AutoMovieArchetype,
-    speed: number,
-  ): IArchetypeCaptureSubject {
-    return createMovingArchetypeCaptureSubject(
-      name,
-      readArchetypeOperation(
-        AutoMovieArchetypeQuadruped.ride(
-          animal,
-          {
-            start: { x: 0, z: 0, heading: 0 },
-            legs: [{ kind: "straight", length: 12 }],
-            cruise: speed,
-            startSpeed: speed,
-            endSpeed: speed,
-          },
-          "walk",
-        ),
-      ),
-      animal,
-    );
-  }
 
   function ox(): Extract<ReturnType<typeof AutoMovieArchetypeOx.create>, IAutoMovieResult.ISuccess<unknown>>["value"] {
     return requireArchetypeFixture(

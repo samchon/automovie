@@ -7,7 +7,7 @@ import type { CreateCohortQuadrupedAffordance } from "../../internal/quadruped-p
 import type { ICreateCohortQuadrupedParams as IcreateCohortQuadrupedParams } from "../../internal/quadruped-placement/ICreateCohortQuadrupedParams";
 import { type AutoMovieArchetypeQuadrupedBody } from "../domestic/AutoMovieArchetypeQuadrupedBody";
 
-/** Public operations for Auto Movie Archetype Deer. */
+/** An adult Boso sika deer, the stag with antlers. */
 export namespace AutoMovieArchetypeDeer {
   /**
    * A coarse adult Boso sika reference with sex-matched controls and male
@@ -20,12 +20,12 @@ export namespace AutoMovieArchetypeDeer {
    * coarse beam-axis tip spacing; the finite tube ends do not reconstruct the
    * measured antler's outer tip surfaces.
    *
-   * @param params Optional fixed adult cohort, authored mass, antler presence,
-   *   timing coordinate and lead.
+   * @param params Optional fixed adult cohort, authored mass, antler presence
+   *   and lead.
    * @param seed Without a fixed cohort, draws whole adult references uniformly;
    *   seedless construction retains the male reference. An explicit antler
    *   request admits only the sourced male reference.
-   * @returns The deer or independent findings for its cohort, antlers, mass, timing and lead.
+   * @returns The deer or independent findings for its cohort, antlers, mass and lead.
    */
   export function create(
     params: AutoMovieArchetypeDeer.IParams | undefined = undefined,

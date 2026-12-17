@@ -6,7 +6,7 @@ import type { ICreateCohortQuadrupedParams as IcreateCohortQuadrupedParams } fro
 import { type AutoMovieArchetypeQuadrupedBody } from "./AutoMovieArchetypeQuadrupedBody";
 import { AutoMovieArchetypeQuadrupedEquipment } from "./AutoMovieArchetypeQuadrupedEquipment";
 
-/** Public operations for Auto Movie Archetype Ox. */
+/** A working ox with horns and optional yoke, pack and lead. */
 export namespace AutoMovieArchetypeOx {
   /**
    * A coarse Kathani working-ox reference with horns and authored equipment,
@@ -15,9 +15,8 @@ export namespace AutoMovieArchetypeOx {
    *
    * @param params Authored whole-model kilograms, optional lead and yoke/pack
    *   dimensions.
-   * @param seed Independent construction seed and declared timing-spread
-   *   coordinate.
-   * @returns The ox or independent findings for its complete mass, timing and equipment.
+   * @param seed Unused by the fixed reference.
+   * @returns The ox or independent findings for its complete mass and equipment.
    */
   export function create(
     params: AutoMovieArchetypeOx.IParams,

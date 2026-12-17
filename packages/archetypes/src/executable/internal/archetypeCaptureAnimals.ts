@@ -10,7 +10,6 @@ import type { IQuadrupedCarriageOfResult } from "../../internal/quadruped-placem
 import { QuadrupedRecord } from "../../internal/quadruped-placement/QuadrupedRecord";
 import { ofQuadrupedCarriage } from "../../internal/quadruped-placement/ofQuadrupedCarriage";
 import { requireArchetypeFixture } from "../../internal/seeded-parameters/requireArchetypeFixture";
-import type { IArchetypeCaptureMember } from "./capture-subjects/IArchetypeCaptureMember";
 import type { IArchetypeCaptureSubject } from "./capture-subjects/IArchetypeCaptureSubject";
 import { createStillArchetypeCaptureSubject } from "./capture-subjects/createStillArchetypeCaptureSubject";
 
@@ -55,18 +54,9 @@ export function archetypeCaptureAnimals(): IArchetypeCaptureSubject {
       contacts,
     );
   }
-  const subject: IArchetypeCaptureSubject =
-    createStillArchetypeCaptureSubject({
-      "horse-rest": horse,
-      "horse-neck": turn("neck"),
-      "horse-head": turn("head"),
-    });
-  return {
-    ...subject,
-      members: subject.members.map(
-      (
-          member: IArchetypeCaptureMember,
-        ): IArchetypeCaptureMember => ({ ...member, reference: horse }),
-    ),
-  };
+  return createStillArchetypeCaptureSubject({
+    "horse-rest": horse,
+    "horse-neck": turn("neck"),
+    "horse-head": turn("head"),
+  });
 }

@@ -139,10 +139,8 @@ export namespace AutoMovieArchetypeQuadrupedBody {
    * - `withersHeight`: the withers above the ground, which scales every bone.
    * - `mass`: body mass, kilograms.
    * - `girth`: the heart girth's circumference, which sizes the barrel.
-   * - `tempo`: how far this animal's stride time lies from the mean, in standard
-   *   deviations.
    */
-  export type Dimension = "withersHeight" | "mass" | "girth" | "tempo";
+  export type Dimension = "withersHeight" | "mass" | "girth";
 
   /** Radii of each limb segment's bar, relative to withers height. */
   export interface IBoneRadii {

@@ -12,7 +12,7 @@ import type { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetyp
  */
 export interface IQuadrupedAnimalProps<Id extends string> {
   /**
-   * The kind, whose gaits and carriage the animal publishes as its species.
+   * The kind, whose carriage the animal publishes as its species.
    */
   kind: Exclude<
     AutoMovieArchetypeQuadruped.Kind,
@@ -27,7 +27,7 @@ export interface IQuadrupedAnimalProps<Id extends string> {
    */
   name: string;
   /**
-   * Already admitted metres, kilograms and dimensionless tempo.
+   * Already admitted metres and kilograms.
    */
   draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeQuadrupedBody.Dimension>;
   /**

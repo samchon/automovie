@@ -1,19 +1,12 @@
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import type { AutoMovieArchetypeRide } from "../../core/AutoMovieArchetypeRide";
-import type { AutoMovieArchetypeTrajectory } from "../../core/AutoMovieArchetypeTrajectory";
 import type { IAutoMovieArchetypeRecord } from "../../core/IAutoMovieArchetypeRecord";
 import { EquineNodding } from "../../internal/equine-body-placement/EquineNodding";
-import type { EquineFootworkTechnique } from "../../internal/equine-footing/EquineFootworkTechnique";
 import type { IQuadrupedProportionsStance } from "../../internal/quadruped-anatomy/IQuadrupedProportionsStance";
 import { QUADRUPED_KINDS } from "../../internal/quadruped-anatomy/QUADRUPED_KINDS";
 import { QUADRUPED_SPECIES } from "../../internal/quadruped-anatomy/QUADRUPED_SPECIES";
 import { createQuadrupedArchetype } from "../../internal/quadruped-anatomy/createQuadrupedArchetype";
 import { speciesQuadrupedArchetype } from "../../internal/quadruped-anatomy/speciesQuadrupedArchetype";
-import type { IQuadrupedTimedCuesCue } from "../../internal/quadruped-gait/IQuadrupedTimedCuesCue";
-import type { IQuadrupedTimedCuesCued } from "../../internal/quadruped-gait/IQuadrupedTimedCuesCued";
 import { QuadrupedRecord } from "../../internal/quadruped-placement/QuadrupedRecord";
-import { rideQuadruped } from "../../internal/quadruped-placement/rideQuadruped";
-import { prepareArchetypeOperation } from "../../internal/seeded-parameters/prepareArchetypeOperation";
 import { AutoMovieArchetypeEquine } from "../equine/AutoMovieArchetypeEquine";
 import { AutoMovieArchetypeHorse } from "../equine/AutoMovieArchetypeHorse";
 import { AutoMovieArchetypePony } from "../equine/AutoMovieArchetypePony";
@@ -26,31 +19,19 @@ import { AutoMovieArchetypeMule } from "./AutoMovieArchetypeMule";
 import { AutoMovieArchetypeOx } from "./AutoMovieArchetypeOx";
 import type { AutoMovieArchetypeQuadrupedBody } from "./AutoMovieArchetypeQuadrupedBody";
 import type { AutoMovieArchetypeQuadrupedEquipment } from "./AutoMovieArchetypeQuadrupedEquipment";
-import type { AutoMovieArchetypeQuadrupedFooting } from "./AutoMovieArchetypeQuadrupedFooting";
-import type { AutoMovieArchetypeQuadrupedGait } from "./AutoMovieArchetypeQuadrupedGait";
-import type { AutoMovieArchetypeQuadrupedLameness } from "./AutoMovieArchetypeQuadrupedLameness";
 
-/**
- * Constructs the quadruped archetype from its recipe.
- *
- * Companion types and species of {@link AutoMovieArchetypeQuadruped.create}.
- *
- * The generic quadruped ride and its contract.
- */
+/** Four-legged animals of every kind, over one shared body. */
 export namespace AutoMovieArchetypeQuadruped {
   /**
-   * A four-legged animal of a kind, with its kind's tack: every kind shares one
+   * A four-legged animal of a kind, with its kind's tack. Every kind shares one
    * body of the horse's bone vocabulary (`AutoMovieArchetypeQuadrupedBody`) and
-   * one ride (`AutoMovieArchetypeQuadruped.ride`), and differs from the others
-   * only by its species' data, its proportions, its gaits and its tack.
+   * differs from the others only by its species' data, its proportions and its
+   * tack.
    *
-   * The four equids retain their existing producers and tack. A `dog` is a
-   * coarse Husky cohort prototype with required authored mass and optional
-   * authored collar. A bare adult domestic cat supplies a level walk. Ox,
-   * single-hump camel and Boso sika are coherent coarse cohort references, with
-   * identifying parts and optional authored equipment. Source limitations
-   * remain with each body/gait owner; fixed cohort means are not measured
-   * population variation or complete animal dynamics.
+   * A `dog` is a coarse Husky cohort with a required authored mass and an
+   * optional collar, and a `cat` a bare adult domestic cat. Ox, single-hump
+   * camel and Boso sika are coarse cohort references with identifying parts and
+   * optional equipment. Fixed cohort means state no population variation.
    *
    * @param params The kind, and the kind's own parameters.
    * @param seed Draws within each free dimension's band. Omit for midpoints.
@@ -205,10 +186,7 @@ export namespace AutoMovieArchetypeQuadruped {
     deer: AutoMovieArchetypeDeer.create,
   };
 
-  /**
-   * A species: what the shared body and the ride read for an animal of its
-   * kind.
-   */
+  /** A species: what the shared body reads for an animal of its kind. */
   export interface ISpecies {
     /**
      * The producer's name, which the animal's `archetype` carries and refusals
@@ -216,15 +194,8 @@ export namespace AutoMovieArchetypeQuadruped {
      */
     archetype: string;
 
-    /**
-     * Producer neutral standing directions, degrees:
-     * AutoMovieArchetypeQuadrupedBody.IBody.stance builds the declared form,
-     * while pose solvers recover constructed control directions.
-     */
+    /** Neutral standing directions of the limbs, degrees. */
     stance: Readonly<IQuadrupedProportionsStance>;
-
-    /** The gaits. */
-    table: AutoMovieArchetypeQuadrupedGait.ITable;
 
     /**
      * What each foot stands on, the kind of its effector in the animal's entity
@@ -282,14 +253,8 @@ export namespace AutoMovieArchetypeQuadruped {
 
   /**
    * Each kind's species. Every equid stands at the horse's angles
-   * (`AutoMovieArchetypeHorse.STANCE`; no pony's, donkey's or mule's were
-   * found) and rides the horse's measured gaits,
-   * `AutoMovieArchetypeEquineGait.TABLE`, scaled to its height by dynamic
-   * similarity, which Bullimore and Burn 2006 (J Exp Biol 209:455, abstract)
-   * found to hold across trotting horses of 86 to 714 kg: relative stride
-   * length and duty factor at equal Froude number were not related to body
-   * mass. For the donkey and the mule the table is an estimate: no study gives
-   * their duty factors, limb phases or transitions.
+   * (`AutoMovieArchetypeHorse.STANCE`); no pony's, donkey's or mule's were
+   * found.
    */
   export const SPECIES: Readonly<Record<Kind, ISpecies>> =
     QUADRUPED_SPECIES;
@@ -303,26 +268,11 @@ export namespace AutoMovieArchetypeQuadruped {
     /** The record's kind. */
     kind: "quadruped";
 
-    /** The animal's own species: its stance, gaits and carriage vocabulary. */
+    /** The animal's own species: its stance and carriage vocabulary. */
     species: ISpecies;
 
-    /**
-     * The barrel its trunk and hindquarters are generated from, at rest. A
-     * posed sample keeps it while the coat deforms through its display joint.
-     */
+    /** The barrel its trunk and hindquarters are generated from, at rest. */
     barrel: AutoMovieArchetypeQuadrupedBody.IBarrel;
-
-    /** The equid's available display-only breathing transforms. */
-    breathing?: IBreathingDisplay;
-  }
-
-  /** Parts owned by an equid's breathing layer. */
-  export interface IBreathingDisplay {
-    /** The coat joint that has no physical solid. */
-    readonly ribcage: string;
-
-    /** Nostril part ids whose display scale leaves their rest spheres fixed. */
-    readonly nostrils: readonly string[];
   }
 
   /**
@@ -345,188 +295,6 @@ export namespace AutoMovieArchetypeQuadruped {
    */
   export function species(animal: ISpeciesAnimal): ISpecies {
     return speciesQuadrupedArchetype(animal);
-  }
-
-  /**
-   * A quadruped going along a trajectory: its root on the path, its trunk rising
-   * and falling and its head nodding with the stride, its four limbs stepping
-   * in the gait's order, and its gait and lead changing with the speed or as
-   * the trajectory's legs name them. Every kind is ridden by this one function,
-   * from its species' data (`species`).
-   *
-   * The stride's timing is the selected declared table's
-   * (`AutoMovieArchetypeQuadrupedGait.timing`) at the trajectory's speed and the
-   * animal's withers height, shifted by its normalized `tempo`. The source
-   * owner distinguishes observed, derived and authored clocks; absolute clocks
-   * stay unscaled, otherwise the table's dynamic-similarity assumption is
-   * provisional as `AutoMovieArchetypeQuadrupedGait.scale` states. Each foot
-   * lands at its phase of the stride, stays planted for the duty factor's share
-   * of it while the body passes over, then swings forward, lifted clear of the
-   * ground and of any authored pole its hoof crosses, with its carpus or hock
-   * folded; a gait that states its swing height by landmark
-   * (`IAutoMovieGaitTable.IGait.elevation`) lifts the toe to that point of the
-   * cannon. A planted foot stays at its recorded world footprint on level
-   * straight and curved legs, including signed backing and gait changes. A
-   * route pause holds the hoof clock and emits no new touchdown inside its
-   * stationary interval. The ride adds an instant for every landing,
-   * `leftForeOn`, `rightHindOn` and so on, which a rider's rising trot or a
-   * walker's step beside the animal locks to. A straight ride with prepared
-   * support keys adds `supportKey` instants at the remaining changes of
-   * interval. Supply those times as cuts when sampling animation channels.
-   * An unreachable support key refuses the ride at the key's film time.
-   * Check each sample's articulation for failures between keys.
-   *
-   * The tack rides the trunk, so
-   * `frame("seat", seconds)` is the moving support a rider sits on and
-   * `frame("hitch", seconds)` the one a cart is drawn from; the species'
-   * nodding parts turn with the head.
-   *
-   * The gait of each stride is the one a trajectory leg names, else the one `gait`
-   * names, else the one the speed calls for at the species' change points,
-   * going up above a change point by the species' hysteresis and coming down
-   * below it by as much, so a speed hovering at the boundary does not flip the
-   * gait every stride. A change is decided at the left fore's landing, the
-   * stride's start, and takes the next stride: each foot's landing moves from
-   * the old gait's phase to the new one's, so a planted foot stays planted, and
-   * the ride names `gait:<from>-<to>` there. A leg may name a `lead` for a
-   * leaded gait, whose right lead mirrors the left; a change of lead is a
-   * flying change, taken the same way and named `lead:<from>-<to>`.
-   *
-   * A leg's `equineFootwork` names a horse's technique. A lateral figure turns
-   * the body off the travel heading, each planted hoof then centred between its
-   * neutral points at landing and release; a jump moves the takeoff stride's
-   * landings, holds the hoof clock through a ballistic flight and lifts the
-   * body over the authored obstacles, naming `jumpApproach`, `jumpTakeoff`
-   * (final hind liftoff), `jumpLanding` (first fore landing) and
-   * `jumpRecovery`; a baulk names `baulkStop` and `baulkSettle` at its halt.
-   *
-   * Requested gaits and speeds are admitted before timing is read. Virtual
-   * landing clocks use the trajectory boundary's state while their spatial samples
-   * remain held by the original plan. An explicit standing departure starts
-   * with all four neutral hoof anchors, each releasing for the first gait swing
-   * without a virtual pre-roll touchdown. An optional authoring table is
-   * admitted and copied before planning; it supplies only this ride's clocks
-   * and pose ranges.
-   *
-   * Limb roots remain fixed in their parent's local frame. Four unchanged foot
-   * goals and cylinder/capsule soles constrain one body-root height; the gait's
-   * bob is its soft preference, while the horizontal trajectory is kept. The shared
-   * generic FK must reproduce every solved origin and endpoint.
-   *
-   * @param animal The animal, as `AutoMovieArchetypeQuadruped.create` or its
-   *   kind's producer builds it.
-   * @param route The trajectory its root follows, or a planned trajectory such as a
-   *   timed one (`AutoMovieArchetypeTrajectory.timed`), ridden as one leg whose
-   *   strides take the gait its speed calls for, or a planned trajectory with
-   *   named-gait cues (`AutoMovieArchetypeQuadruped.IRideCued`) whose cued
-   *   intervals take the named gait; a leg may name the `gait`, the `lead` and
-   *   an equine technique.
-   * @param gait The gait of every stride whose leg names none; absent, the
-   *   speed chooses it.
-   * @param table Optional admitted authoring table, replacing only this ride's
-   *   gait data.
-   * @returns The ride.
-   * The failure reports these input findings. When the animal is no quadruped's, a
-   *   supplied table fails AutoMovieArchetypeQuadrupedLocomotion.admit, a gait
-   *   is not in the selected table, a requested speed is outside its domain,
-   *   the trajectory is malformed, a technique is inadmissible, or its phase
-   *   advance exceeds representability/capacity before stride enumeration.
-   * @throws {RangeError} For unsupported geometry/carriage or foot goals whose
-   *   four fixed chains and body-floor constraint have no common root height.
-   */
-  export function ride<Affordance extends string, D extends string>(
-    animal: AutoMovieArchetype<
-      Affordance,
-      D | AutoMovieArchetypeQuadrupedBody.Dimension
-    >,
-    route:
-      | AutoMovieArchetypeQuadruped.IRideTrajectory
-      | AutoMovieArchetypeTrajectory.IPlan
-      | AutoMovieArchetypeQuadruped.IRideCued,
-    gait?: AutoMovieArchetypeQuadrupedGait.Gait,
-    table?: AutoMovieArchetypeQuadrupedGait.ITable,
-  ): AutoMovieArchetype.IAdmission<AutoMovieArchetypeRide.IRide<
-    Affordance,
-    D | AutoMovieArchetypeQuadrupedBody.Dimension
-  >> {
-    const prepared = prepareArchetypeOperation(() =>
-      rideQuadruped(animal, route, gait, table),
-    );
-    return prepared.success ? prepared.value : prepared;
-  }
-
-  /** A per-sample trunk pitch: degrees, positive nose-down, at a film second. */
-  export type RideLean = (seconds: number) => number;
-
-  /**
-   * A timed path with named-gait cues over film-second intervals, as a rider's
-   * aid asks for a gait.
-   */
-  export type IRideCued = IQuadrupedTimedCuesCued;
-
-  /** One named-gait cue of a timed path. */
-  export type IRideCue = IQuadrupedTimedCuesCue;
-
-  /** A trajectory leg that may name its gait, its lead and an equine technique. */
-  export type IRideLeg = AutoMovieArchetypeTrajectory.Leg & {
-    /**
-     * The gait the leg is taken at, never the table's backward gait, which only
-     * backing footwork takes; the speed chooses when absent.
-     */
-    gait?: AutoMovieArchetypeQuadrupedGait.Gait;
-    /** The lead of a leaded gait on the leg; the left when absent. */
-    lead?: AutoMovieArchetypeQuadrupedGait.Lead;
-    /**
-     * Optional film-specific hoof work, lateral figure, jump or baulk on a
-     * supported individual equine route.
-     */
-    equineFootwork?: EquineFootworkTechnique;
-  };
-
-  /** A quadruped's trajectory: a trajectory whose legs may name their gait and lead. */
-  export interface IRideTrajectory extends Omit<
-    AutoMovieArchetypeTrajectory.ITrajectory,
-    "legs"
-  > {
-    /** Begin a zero-speed trajectory with all four neutral hoof anchors. */
-    startFromStanding?: true;
-    /**
-     * Independently authored world landing surfaces and optional pole
-     * obstacles.
-     */
-    footing?: AutoMovieArchetypeQuadrupedFooting.IScene;
-    /**
-     * A lame limb and its grade, at the walk or trot
-     * (`AutoMovieArchetypeQuadrupedLameness`); an unnamed leg's automatic gait
-     * is checked as the fastest it could reach.
-     */
-    lameness?: AutoMovieArchetypeQuadrupedLameness.ILameness;
-    /**
-     * An optional trunk pitch about the root at each film second, degrees,
-     * positive nose-down, such as a draught horse's forward lean into its load;
-     * the planted hooves keep their footprints.
-     */
-    lean?: RideLean;
-    /**
-     * Lean the body into its bends by the steady-turn balance of speed and
-     * curvature (`AutoMovieArchetypeTrajectory.lean`), rolled about its long axis
-     * on the floor with the hooves on their footprints, as a lunged horse does;
-     * upright when absent.
-     */
-    leanIn?: true;
-    /**
-     * Swing the tail about its dock behind the hindquarters, lagging a start,
-     * swinging forward at a halt, outward in a turn and under the trunk's bob
-     * and the pelvis's turn, then settling, instead of carrying it rigidly with
-     * them; rigid when absent.
-     */
-    tailFollow?: true;
-    /**
-     * The legs in order, at least one.
-     *
-     * @minItems 1
-     */
-    legs: readonly IRideLeg[];
   }
 
   /** Each kind's `create` function, the shape of `PRODUCERS`. */

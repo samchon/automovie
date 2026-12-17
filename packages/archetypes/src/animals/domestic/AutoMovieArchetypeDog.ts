@@ -1,10 +1,8 @@
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 import { DOG_RECIPE_COLLAR_DIMENSIONS } from "../../internal/quadruped-anatomy/DOG_RECIPE_COLLAR_DIMENSIONS";
 import { DOG_RECIPE_MODELS } from "../../internal/quadruped-anatomy/DOG_RECIPE_MODELS";
 import { DOG_RECIPE_NECK_LENGTHS } from "../../internal/quadruped-anatomy/DOG_RECIPE_NECK_LENGTHS";
-import { DOG_RECIPE_TEMPO } from "../../internal/quadruped-anatomy/DOG_RECIPE_TEMPO";
 import { DOG_RECIPE_UNITS } from "../../internal/quadruped-anatomy/DOG_RECIPE_UNITS";
 import { type DogCohort } from "../../internal/quadruped-anatomy/DogCohort";
 import { createDogArchetype } from "../../internal/quadruped-anatomy/createDogArchetype";
@@ -23,11 +21,10 @@ export namespace AutoMovieArchetypeDog {
    * omitted cohort limits collar width to the shortest selectable neck. A named
    * cohort admits that cohort's own width limit.
    *
-   * @param params Required whole-model mass, plus optional ID, cohort, tempo
-   *   and collar dimensions.
-   * @param seed Draws an omitted cohort and tempo. Omit the seed for Pet and
-   *   zero tempo displacement.
-   * @returns The dog or independent findings for its cohort, mass, timing and collar.
+   * @param params Required whole-model mass, plus optional ID, cohort and collar
+   *   dimensions.
+   * @param seed Draws an omitted cohort. Omit the seed for Pet.
+   * @returns The dog or independent findings for its cohort, mass and collar.
    */
   export function create(
     params: AutoMovieArchetypeDog.IParams,
@@ -46,7 +43,7 @@ export namespace AutoMovieArchetypeDog {
   export interface ICollar extends AutoMovieArchetypeQuadrupedLead.IParams {}
 
   /**
-   * Sets the required mass and optional provenance, timing and tack.
+   * Sets the required mass and optional provenance and tack.
    *
    * Choose a named cohort to fit that neck. Omit the collar to build a bare
    * dog.
@@ -65,14 +62,6 @@ export namespace AutoMovieArchetypeDog {
      * default.
      */
     cohort?: DogCohort;
-    /**
-     * Stride-time displacement from the nominal clock, in standard deviations
-     * from −1 to 1.
-     *
-     * @minimum -1
-     * @maximum 1
-     */
-    tempo?: number;
     /** Authored neck fitting and straight lead. Omit it for a bare dog. */
     collar?: ICollar;
   }
@@ -85,7 +74,7 @@ export namespace AutoMovieArchetypeDog {
    */
   export const REFERENCE: Readonly<Pick<IParams, "mass">> = { mass: 22 };
 
-  /** Metres for withers height and girth, kilograms for mass, no unit for tempo. */
+  /** Metres for withers height and girth, kilograms for mass. */
   export const UNITS: Readonly<
     Record<
       AutoMovieArchetypeQuadrupedBody.Dimension,
@@ -107,14 +96,6 @@ export namespace AutoMovieArchetypeDog {
       >
     >
   > = DOG_RECIPE_MODELS;
-
-  /**
-   * Inclusive authored range from −1 to 1 stride-time standard deviations.
-   *
-   * The seedless midpoint is zero. The provenance retains the pooled canine
-   * stride-time standard deviation of 0.13 s.
-   */
-  export const TEMPO: IAutoMovieArchetypeBand = DOG_RECIPE_TEMPO;
 
   /**
    * Distances from neck to poll on the three generated neutral rigs, in metres.

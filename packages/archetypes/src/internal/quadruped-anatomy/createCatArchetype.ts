@@ -22,7 +22,7 @@ export function createCatArchetype(
     reference: "adult",
     references: { adult: CAT_BODY_REFERENCE },
     body: buildCatBody,
-    params: { id: params.id, mass: params.mass, tempo: params.tempo },
+    params: { id: params.id, mass: params.mass },
     seed,
   });
 }

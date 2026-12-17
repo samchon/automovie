@@ -11,5 +11,4 @@ export const DOG_RECIPE_UNITS: Readonly<
   withersHeight: "m",
   girth: "m",
   mass: "kg",
-  tempo: "",
 };

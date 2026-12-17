@@ -3,19 +3,15 @@ import { createCatArchetype } from "../../internal/quadruped-anatomy/createCatAr
 import type { CreateCohortQuadrupedAffordance } from "../../internal/quadruped-placement/CreateCohortQuadrupedAffordance";
 import { type AutoMovieArchetypeQuadrupedBody } from "./AutoMovieArchetypeQuadrupedBody";
 
-/** Public operations for Auto Movie Archetype Cat. */
+/** A bare adult domestic cat. */
 export namespace AutoMovieArchetypeCat {
   /**
-   * Build one bare adult domestic-cat prototype for ordinary walking shots.
+   * One bare adult domestic cat of the shared four-legged body, with two coarse
+   * pinna plates.
    *
-   * The shared body and limb geometry carry the ground contacts through the
-   * quadruped ride. The rig's circular solids and two coarse pinna plates are
-   * construction proxies, with mass allocated by the shared volume rule.
-   *
-   * @param params Optional model identity, bare mass in kilograms and timing
-   *   coordinate.
-   * @param seed Draws timing when it was omitted. The shape is fixed.
-   * @returns The bare cat or independent findings for its mass and timing.
+   * @param params Optional model identity and bare mass in kilograms.
+   * @param seed Unused by the fixed shape.
+   * @returns The cat or the findings for its mass.
    */
   export function create(
     params: AutoMovieArchetypeCat.IParams | undefined = undefined,
@@ -39,14 +35,5 @@ export namespace AutoMovieArchetypeCat {
      * @exclusiveMinimum 0
      */
     mass?: number;
-
-    /**
-     * Stride displacement in standard-deviation units from -1 to 1; seedless
-     * defaults to zero.
-     *
-     * @minimum -1
-     * @maximum 1
-     */
-    tempo?: number;
   }
 }
