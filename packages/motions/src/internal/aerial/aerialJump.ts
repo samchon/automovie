@@ -7,6 +7,7 @@ import type {
 import { AutoMovieMotionCompiler } from "../../primitives/compiler/AutoMovieMotionCompiler";
 import { AutoMovieMotionHumanFlight } from "../../primitives/human/authoring/locomotion/AutoMovieMotionHumanFlight";
 import type { AutoMovieMotionHumanAerial } from "../../templates/locomotion/airborne/AutoMovieMotionHumanAerial";
+import { JUMP_PUSH_DESCENT } from "../jump/JUMP_PUSH_DESCENT";
 import { prepareBuiltinMotion } from "../motion-compiler/prepareBuiltinMotion";
 import { aerialCourse } from "./aerialCourse";
 
@@ -29,6 +30,7 @@ export function aerialJump(
     operands: [
       AutoMovieMotionHumanFlight.takeoff({
         start: "start", time: "flight", feet: "both", launch, depth, arms,
+        descent: JUMP_PUSH_DESCENT,
       }),
       arc,
     ],

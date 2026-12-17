@@ -8,6 +8,7 @@ import type {
 import { AutoMovieMotionCompiler } from "../../primitives/compiler/AutoMovieMotionCompiler";
 import { AutoMovieMotionHumanFlight } from "../../primitives/human/authoring/locomotion/AutoMovieMotionHumanFlight";
 import { AutoMovieMotionHumanWater } from "../../primitives/human/perform/AutoMovieMotionHumanWater";
+import { JUMP_PUSH_DESCENT } from "../jump/JUMP_PUSH_DESCENT";
 import { prepareBuiltinMotion } from "../motion-compiler/prepareBuiltinMotion";
 import { aerialCourse } from "./aerialCourse";
 
@@ -45,6 +46,7 @@ export function aerialPlatformDive(
     operands: [
       AutoMovieMotionHumanFlight.takeoff({
         start: "start", time: "flight", feet: "both", support, launch, depth,
+        descent: JUMP_PUSH_DESCENT,
       }),
       flight,
       AutoMovieMotionHumanWater.immersed({

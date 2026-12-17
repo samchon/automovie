@@ -24,13 +24,13 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanBalance } from "../../../primitives/human/authoring/balance/AutoMovieMotionHumanBalance";
 import { AutoMovieMotionHumanHandFrame } from "../../../primitives/human/authoring/hand/AutoMovieMotionHumanHandFrame";
 import { AutoMovieMotionHumanBearing } from "../../../primitives/human/authoring/navigation/AutoMovieMotionHumanBearing";
 import { AutoMovieMotionHumanAuthoring } from "../../../primitives/human/authoring/pose/AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanFrame } from "../../../primitives/human/authoring/pose/AutoMovieMotionHumanFrame";
 import { AutoMovieMotionHumanPosture } from "../../../primitives/human/posture/AutoMovieMotionHumanPosture";
 import { HUMAN_ARM_CLEARANCE_DIGITS } from "../../arm-clearance/HumanArmClearance";
+import { prepareHumanBalanceReading } from "../../balance-reading/prepareHumanBalanceReading";
 import { prepareHandReach } from "../../body-kinematics/prepareHandReach";
 import { preparePoseBones } from "../../body-kinematics/preparePoseBones";
 import { prepareOffset as humanHandPrepareOffset } from "../../hand-placement/human-hand/prepareOffset";
@@ -109,8 +109,8 @@ export function prepareBaseBracePalms<Instant extends string>(
       ({ bones }: IBracePalm): readonly AutoMovieHumanoidBone[] => bones,
     ),
   );
-  const balance: ReturnType<typeof AutoMovieMotionHumanBalance.prepareMeasure> =
-    AutoMovieMotionHumanBalance.prepareMeasure(context);
+  const balance: ReturnType<typeof prepareHumanBalanceReading> =
+    prepareHumanBalanceReading(body);
 
   return withContactWarnings(
     { success: true, value: fit },
@@ -166,8 +166,7 @@ export function prepareBaseBracePalms<Instant extends string>(
         ),
       });
     }
-    const { margin }: IAutoMovieMotionHumanBalance.IMeasured =
-      balance({ posture: held });
+    const { margin }: ReturnType<typeof balance> = balance(held);
     if (margin < 0)
       return declined(humanValidationFailure(context, [{
         kind: "base",

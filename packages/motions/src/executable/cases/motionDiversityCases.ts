@@ -18,9 +18,9 @@ import type {
 } from "@automovie/interface";
 
 import { modifiers as humanEffortModifiers } from "../../internal/human-effort/human-effort/modifiers";
-import { prepareSurfaceSwim } from "../../internal/surface-swim/prepareSurfaceSwim";
 import { AutoMovieMotionHumanChain } from "../../primitives/human/chain/AutoMovieMotionHumanChain";
 import { AutoMovieMotionHumanPerformance } from "../../primitives/human/perform/AutoMovieMotionHumanPerformance";
+import { AutoMovieMotionHumanAquatic } from "../../templates/activity/sport/AutoMovieMotionHumanAquatic";
 import { AutoMovieMotionHumanEveryday } from "../../templates/everyday/tasks/AutoMovieMotionHumanEveryday";
 import { AutoMovieMotionHumanGait } from "../../templates/locomotion/walking/AutoMovieMotionHumanGait";
 import type { IMotionCaptureCase } from "../internal/IMotionCaptureCase";
@@ -51,7 +51,7 @@ export function* motionDiversityCases(
     actor,
   ).play({
     name: "swim",
-    template: prepareSurfaceSwim,
+    template: AutoMovieMotionHumanAquatic.swim,
     params: { kind: "frontCrawl", count: 2, water: 1.2 },
   }).node;
   const wave: IAutoMovieComposition = AutoMovieMotionHumanChain.subject(

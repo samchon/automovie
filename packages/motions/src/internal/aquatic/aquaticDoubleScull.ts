@@ -1,41 +1,18 @@
-import type {
-  IAutoMovieConstraintError,
-  IAutoMovieMotionError,
-  IAutoMovieMotionHumanAquaticCrew,
-  IAutoMovieResult,
-} from "@automovie/interface";
-
 import { AutoMovieMotionHumanAquaticCrew } from "../../primitives/human/authoring/group/AutoMovieMotionHumanAquaticCrew";
-import { AutoMovieMotionHumanCue } from "../../primitives/human/perform/index";
 import type { AutoMovieMotionHumanAquatic } from "../../templates/activity/sport/AutoMovieMotionHumanAquatic";
 
-/**
- * Stage the contact timing for two rowers on one placed hull stroke.
- */
-export function aquaticDoubleScull<Link extends string>(
-  props: IAutoMovieMotionHumanAquaticCrew.IProps<Link>,
-): IAutoMovieResult<
-  AutoMovieMotionHumanAquatic.IDoubleScull,
-  IAutoMovieMotionError | IAutoMovieConstraintError,
-  null
-> {
-  const prepared: ReturnType<typeof AutoMovieMotionHumanAquaticCrew.prepareScull<Link>> = AutoMovieMotionHumanAquaticCrew.prepareScull(
-    props,
-  );
-  if (!prepared.success) return prepared;
-  const stroke: IAutoMovieMotionHumanAquaticCrew.IPrepared = prepared.value;
+/** Two rowers on one hull stroke, cued by the hull's own drive. */
+export function aquaticDoubleScull<Instant extends string>(
+  props: AutoMovieMotionHumanAquatic.IDoubleScullProps<Instant>,
+): AutoMovieMotionHumanAquatic.IDoubleScull<Instant> {
+  const { hull, stroke }:
+    AutoMovieMotionHumanAquatic.IDoubleScullProps<Instant> = props;
   return {
-    success: true,
-    ...(prepared.warnings === undefined ? {} : { warnings: prepared.warnings }),
-    value: {
-      stroke,
-      cues: AutoMovieMotionHumanCue.instants({
-        instants: [
-          { label: "catch", time: stroke.catch },
-          { label: "extraction", time: stroke.extraction },
-          { label: "nextCatch", time: stroke.nextCatch },
-        ],
-      }),
-    },
+    crew: AutoMovieMotionHumanAquaticCrew.prepareScull(props),
+    cues: [
+      { label: "catch", of: hull, event: "catch", index: stroke },
+      { label: "extraction", of: hull, event: "extraction", index: stroke },
+      { label: "nextCatch", of: hull, event: "catch", index: stroke + 1 },
+    ],
   };
 }

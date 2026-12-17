@@ -3,13 +3,42 @@ import type {
   IAutoMovieMotionHumanSwimImmersed,
 } from "@automovie/interface";
 
-import { compileSwimmingImmersed } from "./compileSwimmingImmersed";
+import { AutoMovieMotionCompiler } from "../../primitives/compiler/AutoMovieMotionCompiler";
+import { AutoMovieMotionHumanWater } from "../../primitives/human/perform/AutoMovieMotionHumanWater";
+import { prepareBuiltinMotion } from "../motion-compiler/prepareBuiltinMotion";
 
-/**
- * Float, glide head first or perform one breaststroke in still water.
- */
+/** Lets still water carry the body for the authored seconds. */
 export function swimmingImmersed(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanSwimImmersed>,
-): ReturnType<typeof compileSwimmingImmersed> {
-  return compileSwimmingImmersed(context, context, {});
+): ReturnType<typeof prepare> {
+  const { water, speed, stroke }: IAutoMovieMotionHumanSwimImmersed = context.params;
+  return prepare(context, {
+    operands: [
+      AutoMovieMotionHumanWater.immersed({
+        water, speed, stroke, start: "start", end: "end",
+      }),
+    ],
+  });
 }
+
+const prepare: ReturnType<typeof prepareBuiltinMotion<"immersed">> =
+  prepareBuiltinMotion(() =>
+    AutoMovieMotionCompiler.human<"immersed">({
+      type: "human",
+      timing: {
+        type: "sequence",
+        props: {
+          phases: [
+            {
+              name: "immersed",
+              length: { type: "parameter", name: "duration" },
+              fixed: true,
+              event: false,
+            },
+          ],
+        },
+      },
+      base: { type: "input", operation: "immersed", index: 0 },
+      parts: [],
+      policy: { family: "swim" },
+    }));

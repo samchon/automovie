@@ -1,10 +1,12 @@
 import type { IAutoMovieMotionHumanBalance } from "../human/balance/IAutoMovieMotionHumanBalance";
 
-/** Keep balance over the already fitted window. */
-export interface IAutoMovieMotionHumanPartBalanceKeep {
+/** Keep the centre of mass over the support. */
+export interface IAutoMovieMotionHumanPartBalanceKeep<
+  Instant extends string = string,
+> {
   /** Operation requested by a reached input. */
   readonly type: "balanceKeep";
 
-  /** Live arguments consumed only after the prerequisites succeed. */
-  readonly props: IAutoMovieMotionHumanBalance.IKeepWindow;
+  /** The part that shifts and the window on the enclosing clock. */
+  readonly props: IAutoMovieMotionHumanBalance.IKeep<Instant>;
 }

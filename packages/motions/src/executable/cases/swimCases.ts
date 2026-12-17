@@ -8,9 +8,9 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareSurfaceSwim } from "../../internal/surface-swim/prepareSurfaceSwim";
 import { AutoMovieMotionHumanBody } from "../../primitives/human/body/AutoMovieMotionHumanBody";
 import { AutoMovieMotionHumanChain } from "../../primitives/human/chain/AutoMovieMotionHumanChain";
+import { AutoMovieMotionHumanAquatic } from "../../templates/activity/sport/AutoMovieMotionHumanAquatic";
 import type { IMotionCaptureCase } from "../internal/IMotionCaptureCase";
 import { MotionBodies } from "../internal/MotionBodies";
 import type { humanPolygonMan } from "../internal/humanPolygonMan";
@@ -69,7 +69,7 @@ export function* swimCases(
           ],
           composition: AutoMovieMotionHumanChain.subject("a").play({
             name: "swim",
-            template: prepareSurfaceSwim,
+            template: AutoMovieMotionHumanAquatic.swim,
             params: { kind, water, count: 3 },
           }).node,
         });

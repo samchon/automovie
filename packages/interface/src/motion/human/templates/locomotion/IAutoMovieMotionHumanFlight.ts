@@ -9,6 +9,7 @@ import type { IAutoMovieMotionHumanContactWindowPropSupport } from "../../contac
 import type { IAutoMovieHumanPostureRotation } from "../../posture/IAutoMovieHumanPostureRotation";
 import type { IAutoMovieMotionHumanPosture } from "../../posture/IAutoMovieMotionHumanPosture";
 import type { IAutoMovieMotionHumanPhases } from "../../timing/IAutoMovieMotionHumanPhases";
+import type { IAutoMovieMotionHumanExerciseKey } from "../activity/IAutoMovieMotionHumanExerciseKey";
 import type { IAutoMovieMotionHumanFlightCarried } from "./IAutoMovieMotionHumanFlightCarried";
 import type { IAutoMovieMotionHumanFlightCourse } from "./IAutoMovieMotionHumanFlightCourse";
 import type { IAutoMovieMotionHumanFlightImpulse } from "./IAutoMovieMotionHumanFlightImpulse";
@@ -154,7 +155,15 @@ export namespace IAutoMovieMotionHumanFlight {
     turns?: ITurns;
 
     /** The shape held between `closed` and `open`; the entered one when absent. */
-    shape?: Shape;
+    shape?: IAutoMovieMotionHumanExerciseKey.IShape;
+
+    /**
+     * How far each free foot lifts above its straight path at mid-flight, a share
+     * of the hip height. None when absent.
+     *
+     * @minimum 0
+     */
+    lift?: number;
 
     /** The shape is reached; a fifth of the flight in when absent. */
     closed?: Instant;
@@ -164,6 +173,22 @@ export namespace IAutoMovieMotionHumanFlight {
 
     /** The shape the body arrives in, as a dive's entry; free when absent. */
     arrival?: IArrival;
+  }
+
+  /**
+   * A flight with somersaults or twists, in a named shape
+   * (`AutoMovieMotionHumanFlight.rotate`).
+   *
+   * @template Instant The instants of the enclosing clock.
+   */
+  export interface IRotate<
+    Instant extends string = IAutoMovieMotionHumanPhases.Instant,
+  > extends Omit<IAirborne<Instant>, "turns" | "shape"> {
+    /** The turns made on the way. */
+    turns: ITurns;
+
+    /** The shape held between `closed` and `open`. */
+    shape: Shape;
   }
 
   /** Turns made in the air. */
@@ -328,6 +353,14 @@ export namespace IAutoMovieMotionHumanFlight {
 
     /** The knees are deepest and the push starts. Timed by the push when absent. */
     lowest?: Instant;
+
+    /**
+     * The share of the push spent lowering, instead of `lowest`.
+     *
+     * @exclusiveMinimum 0
+     * @exclusiveMaximum 1
+     */
+    descent?: number;
 
     /** The last foot leaves. */
     time: Instant;
