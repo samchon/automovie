@@ -2,11 +2,18 @@
 
 `automovie` installs the scaffold, prints help and version information and launches production commands. The production's `@automovie/host` runs those commands. [Package boundaries](../../.agents/skills/project/SKILL.md#packages)
 
+| Task | Skill |
+| --- | --- |
+| Generate, install or reinstall a production or workspace | [Scaffold](.agents/skills/scaffold/SKILL.md) |
+| Decide where a rule for productions lives and keep installed guidance resolvable | [Installed guidance](.agents/skills/guidance/SKILL.md) |
+| Route a command to the launcher or the production's host | [Launcher](.agents/skills/launcher/SKILL.md) |
+| Check installed trees, reinstalls and the installed launcher | [Verification](.agents/skills/verification/SKILL.md) |
+
 ## Commands
 
-Keep `IAutoMovieCommand`, `AutoMovieCliCommand.readArguments`, its JSDoc and [help](src/internal/command/CLI_USAGE.ts) in sync with [host dispatch](../host/src/internal/command/runHostCommand.ts). Forward the original argument vector to the [production's executable](src/internal/command/loadProductionHost.ts). Setup, help and version requests must work without an installed host.
+Keep `IAutoMovieCommand`, `AutoMovieCliCommand.readArguments`, its JSDoc and [help](src/internal/command/CLI_USAGE.ts) in sync with [host dispatch](../host/src/internal/command/runHostCommand.ts).
 
-Test aliases such as `check --preflight` in both the [argument parser](src/internal/command/readCliArguments.test.ts) and the [host executable](../host/src/executable/run.test.ts). The host receives the original tokens even when the parser has resolved the alias.
+Test aliases such as `check --preflight` in both the [argument parser](src/internal/command/readCliArguments.test.ts) and the [host executable](../host/src/executable/run.test.ts).
 
 Keep `src/bin.ts` unconditional so `ttsx` executes it. Set `process.exitCode` from the returned status to let output drain.
 
