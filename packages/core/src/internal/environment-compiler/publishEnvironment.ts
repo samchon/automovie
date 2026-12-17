@@ -120,6 +120,9 @@ export function publishEnvironment(
   warnings.push(...(support.warnings ?? []));
   if (!support.success)
     return { success: false, value: null, errors: support.errors, warnings };
+  const judged: ReadonlyMap<string, IAutoMovieSetPieceSupport> = new Map(
+    support.value!.map((verdict) => [verdict.node, verdict]),
+  );
   return {
     success: true,
     value: {
@@ -140,7 +143,10 @@ export function publishEnvironment(
       },
       anchors: Object.fromEntries(anchors),
       builtEnvironments,
-      support: support.value!,
+      support: set.map(
+        ({ node }): IAutoMovieSetPieceSupport =>
+          judged.get(node) ?? { node, status: "resting", gap: 0, support: node },
+      ),
       clearance: environmentOpeningClearance({
         set,
         models,

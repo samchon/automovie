@@ -22,8 +22,8 @@ export interface IEnvironmentPlacement {
   readonly prop?: Omit<IAutoMoviePropSpec, "node" | "model">;
 
   /**
-   * It draws the ground that the form's surfaces state, so no report asks what
-   * bears it or what it bears.
+   * It draws the ground that the form's surfaces state. Those bear what stands on
+   * it, and it is reported to rest on itself.
    */
   readonly ground?: true;
 }
