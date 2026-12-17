@@ -1,35 +1,53 @@
 import type {
   IAutoMovieGarmentDart,
-  IAutoMovieGarmentDeclaration,
   IAutoMovieVector2,
 } from "@automovie/interface";
 
+import { pointOfSewingEdge } from "../garment-seams/pointOfSewingEdge";
+import { listGarmentDistances } from "./listGarmentDistances";
+
 /**
- * A dart of equal legs about its axis on a level run, or `null` when its mouth
- * leaves the run or the run is not level.
+ * Open a dart of equal legs on a run, or return `null` when its mouth leaves
+ * the run or takes no cloth.
  *
- * GarmentCode d449629979, `pygarment/garmentcode/edge_factory.py`,
- * `EdgeSeqFactory.dart_shape` 313-331: an isosceles triangle of the stated
- * width and depth.
+ * FreeSewing 8a8de5a271 (MIT), `designs/penelope/src/utils.mjs`,
+ * `addDartToCurve`: the legs stand half the intake along the curve from the
+ * middle, and the tip lies at the depth from the middle, square to the line
+ * between them. GarmentCode d449629979 (MIT),
+ * `pygarment/garmentcode/edge_factory.py`, `dart_shape`, keeps both legs
+ * equal, so the tip stands over the middle of that line.
+ *
+ * @param dart Arc lengths along the run and the depth, in metres.
  */
 export function foldGarmentDart(
-  dart: IAutoMovieGarmentDeclaration.IDart,
+  edge: string,
   points: readonly IAutoMovieVector2[],
+  dart: { at: number; from: "start" | "end"; intake: number; depth: number },
 ): IAutoMovieGarmentDart | null {
-  const start: IAutoMovieVector2 = points[0]!;
-  const run: number = points.at(-1)!.x - start.x;
-  const level: boolean = points.every((p, i) =>
-    p.y === start.y && (i === 0 || (p.x - points[i - 1]!.x) * run > 0));
-  const middle: number = (dart.axis - start.x) / run;
-  const half: number = dart.intake / 2 / Math.abs(run);
-  if (!(level && dart.intake > 0 && dart.depth > 0 &&
-      middle - half >= 0 && middle + half <= 1))
+  const distances: number[] = listGarmentDistances(points);
+  const length: number = distances.at(-1)!;
+  const at: number = dart.from === "start" ? dart.at : length - dart.at;
+  const from: number = (at - dart.intake / 2) / length;
+  const to: number = (at + dart.intake / 2) / length;
+  if (!(dart.intake > 0 && dart.depth > 0 && dart.depth < Infinity && from >= 0 && to <= 1))
     return null;
+  const run = {
+    source: { id: edge, points, allowance: 0 },
+    fractions: distances.map((d) => d / length),
+  };
+  const a: IAutoMovieVector2 = pointOfSewingEdge(run, from);
+  const b: IAutoMovieVector2 = pointOfSewingEdge(run, to);
+  const middle: IAutoMovieVector2 = pointOfSewingEdge(run, at / length);
+  const width: number = Math.hypot(b.x - a.x, b.y - a.y);
+  // The cloth lies to the left of the run.
+  const inward: IAutoMovieVector2 = { x: (a.y - b.y) / width, y: (b.x - a.x) / width };
+  const centre: IAutoMovieVector2 = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
+  const rise: number = dart.depth +
+    (middle.x - centre.x) * inward.x + (middle.y - centre.y) * inward.y;
   return {
-    edge: dart.run,
-    from: middle - half,
-    to: middle + half,
-    // The cloth lies to the left of the run.
-    apex: { x: dart.axis, y: start.y + Math.sign(run) * dart.depth },
+    edge,
+    from,
+    to,
+    apex: { x: centre.x + rise * inward.x, y: centre.y + rise * inward.y },
   };
 }

@@ -5,8 +5,13 @@ export interface IAutoMovieGarmentLimit {
   /** The parameter a refusal names. */
   readonly path: string;
 
-  /** The figure, or a coordinate read after the unknowns are solved. */
-  readonly value: IAutoMovieGarmentDeclaration.Coordinate;
+  /**
+   * The figure, one read after the unknowns are solved, or the finished width
+   * of a piece. It measures no points.
+   */
+  readonly value:
+    | IAutoMovieGarmentDeclaration.Coordinate
+    | IAutoMovieGarmentDeclaration.IWidth;
 
   /** The figure must be greater than this. */
   readonly above?: number;

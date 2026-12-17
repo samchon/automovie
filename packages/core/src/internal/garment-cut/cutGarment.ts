@@ -2,6 +2,7 @@ import type {
   IAutoMovieArchetypeError,
   IAutoMovieGarmentCut,
   IAutoMovieGarmentDeclaration,
+  IAutoMovieGarmentPanel,
   IAutoMovieGarmentTopology,
   IAutoMovieResult,
 } from "@automovie/interface";
@@ -11,10 +12,13 @@ import { createModelError } from "../model-compiler/createModelError";
 import { checkGarmentLimits } from "./checkGarmentLimits";
 import { checkGarmentReferences } from "./checkGarmentReferences";
 import { createGarmentError } from "./createGarmentError";
+import { drawGarmentPiece } from "./drawGarmentPiece";
+import { markGarmentSeam } from "./markGarmentSeam";
+import { measureGarmentWidth } from "./measureGarmentWidth";
 import { mirrorGarmentPoint } from "./mirrorGarmentPoint";
 import { outlineGarmentPanel } from "./outlineGarmentPanel";
 import { passGarmentOpening } from "./passGarmentOpening";
-import { readGarmentCoordinate } from "./readGarmentCoordinate";
+import { readGarmentFigure } from "./readGarmentFigure";
 import { solveGarmentUnknowns } from "./solveGarmentUnknowns";
 import { traceGarmentPiece } from "./traceGarmentPiece";
 
@@ -33,23 +37,28 @@ export function cutGarment(
     ...checkGarmentLimits(
       declaration,
       limits.filter(({ value }) => typeof value === "number"),
-      readGarmentCoordinate({}),
+      (value) => value as number,
     ),
   ];
   if (errors.length) return refused();
 
   const solution: Record<string, number> = solveGarmentUnknowns(declaration, errors);
   if (errors.length) return refused();
-  const read = readGarmentCoordinate(solution);
+  const drawings = pieces.map((piece) => drawGarmentPiece(piece, solution));
+  let panels: readonly IAutoMovieGarmentPanel[] = pieces.map((piece, i) =>
+    traceGarmentPiece(declaration, piece, drawings[i]!, errors));
   errors.push(...checkGarmentLimits(
     declaration,
     limits.filter(({ value }) => typeof value !== "number"),
-    read,
+    (value) => typeof value === "object" && "across" in value
+      ? value.across.reduce((sum, { piece, point }) => {
+          const i: number = pieces.findIndex(({ id }) => id === piece);
+          return sum + measureGarmentWidth(panels[i]!, drawings[i]!.point(point).y);
+        }, 0)
+      : readGarmentFigure(value, solution, () => ({ x: NaN, y: NaN })),
   ));
   if (errors.length) return refused();
-
-  const panels = pieces.map((piece) =>
-    traceGarmentPiece(declaration, piece, read, errors));
+  for (const seam of seams) if (seam.mark) panels = markGarmentSeam(panels, seam);
   const outlines = panels.flatMap((panel) =>
     outlineGarmentPanel(declaration, panel, errors) ?? []);
   for (const closure of closures)
@@ -100,10 +109,10 @@ export function cutGarment(
       topology,
       holds: declaration.holds ?? [],
       placements: Object.fromEntries(
-        pieces.flatMap(({ id, mirror, placement }) => {
+        pieces.flatMap(({ id, mirror, placement }, i) => {
           if (!placement) return [];
           const { translation, turn, pivot = { x: 0, y: 0 } } = placement;
-          const point = { x: read(pivot.x), y: read(pivot.y) };
+          const point = drawings[i]!.point(pivot);
           return [[id, {
             pivot: mirror ? mirrorGarmentPoint(point) : point,
             translation,

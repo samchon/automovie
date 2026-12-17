@@ -4,14 +4,13 @@ import type {
   IAutoMovieGarmentLimit,
 } from "@automovie/interface";
 
-import type { GarmentCoordinateReader } from "./GarmentCoordinateReader";
 import { createGarmentError } from "./createGarmentError";
 
 /** Refuse each figure outside the range its family states. */
 export function checkGarmentLimits(
   declaration: Pick<IAutoMovieGarmentDeclaration, "name">,
   limits: readonly IAutoMovieGarmentLimit[],
-  read: GarmentCoordinateReader,
+  read: (value: IAutoMovieGarmentLimit["value"]) => number,
 ): IAutoMovieArchetypeError[] {
   return limits.flatMap((limit) => {
     const { path, above, below, minimum, maximum, reason } = limit;

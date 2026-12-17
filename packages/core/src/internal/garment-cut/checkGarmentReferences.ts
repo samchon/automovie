@@ -4,8 +4,10 @@ import type {
 } from "@automovie/interface";
 
 import { createGarmentError } from "./createGarmentError";
-import { findGarmentRun } from "./findGarmentRun";
 import { listGarmentBends } from "./listGarmentBends";
+
+type Coordinate = IAutoMovieGarmentDeclaration.Coordinate;
+type Point = IAutoMovieGarmentDeclaration.Point;
 
 /** Refuse repeated names, absent references and runs stated in two ways. */
 export function checkGarmentReferences(
@@ -30,52 +32,117 @@ export function checkGarmentReferences(
   name("closures", (declaration.closures ?? []).map(({ id }) => id));
   if (!declaration.pieces.length)
     refuse("pieces", [], "a garment has at least one piece");
-  function read(
-    axis: string,
-    ...coordinates: (IAutoMovieGarmentDeclaration.Coordinate | undefined)[]
-  ): void {
-    for (const one of coordinates)
-      if (typeof one === "object")
-        for (const id of Object.keys(one.plus))
+  /** Check figures and points where only `known` points have names. */
+  function read(axis: string, known: ReadonlySet<string>) {
+    const figures = (...values: (Coordinate | undefined)[]): void => {
+      for (const value of values) {
+        if (typeof value !== "object") continue;
+        for (const id of Object.keys(value.plus ?? {}))
           if (!unknowns.includes(id))
-            refuse(axis, one, `"${id}" is no declared unknown`);
+            refuse(axis, value, `"${id}" is no declared unknown`);
+        for (const { from, to } of value.of ?? []) points(from, to);
+      }
+    };
+    const points = (...values: readonly Point[]): void => {
+      for (const value of values)
+        if (typeof value !== "string") figures(value.x, value.y);
+        else if (!known.has(value))
+          refuse(axis, value, `"${value}" is no point found before it`);
+    };
+    const curve = (value: IAutoMovieGarmentDeclaration.ICurve): void =>
+      points(value.from, ...listGarmentBends(value), value.to);
+    return { figures, points, curve };
   }
   for (const piece of declaration.pieces) {
     const axis: string = `pieces[${piece.id}]`;
+    const known: Set<string> = new Set();
+    name(`${axis}.points`, (piece.points ?? []).map(({ id }) => id));
+    for (const one of piece.points ?? []) {
+      const { figures, points, curve } = read(`${axis}.points[${one.id}]`, known);
+      switch (one.type) {
+        case "point":
+          figures(one.x, one.y);
+          break;
+        case "shift":
+          points(one.from);
+          figures(one.degrees, one.length);
+          break;
+        case "toward":
+          points(one.from, one.to);
+          figures(one.fraction, one.length);
+          if ((one.fraction === undefined) === (one.length === undefined))
+            refuse(`${axis}.points[${one.id}]`, one, "one of `fraction` and `length` states how far");
+          break;
+        case "rotate":
+          points(one.point, one.about);
+          figures(one.degrees);
+          break;
+        case "meet":
+          points(...one.a, ...one.b);
+          break;
+        case "cross":
+          curve(one.curve);
+          figures(one.x);
+          break;
+      }
+      known.add(one.id);
+    }
     name(`${axis}.runs`, piece.runs.map(({ id }) => id));
     if (piece.runs.length < 2)
       refuse(`${axis}.runs`, piece.runs, "a stitch loop has at least two runs");
-    read(`${axis}.placement`, piece.placement?.pivot?.x, piece.placement?.pivot?.y);
+    if (piece.placement?.pivot !== undefined)
+      read(`${axis}.placement`, known).points(piece.placement.pivot);
     for (const run of piece.runs) {
       const path: string = `${axis}.runs[${run.id}]`;
-      for (const point of [run.from, ...listGarmentBends(run), ...(run.through ?? [])])
-        read(path, point.x, point.y);
-      if ([run.through, run.bend, run.like].filter(Boolean).length > 1)
-        refuse(path, run, "a run takes one of `through`, `bend` and `like`");
+      const { points, curve } = read(path, known);
+      points(run.from, ...listGarmentBends(run), ...(run.through ?? []));
+      if (run.along) curve(run.along);
+      if ([run.through, run.bend, run.along].filter((one) => one !== undefined).length > 1)
+        refuse(path, run, "a run takes one of `through`, `bend` and `along`");
       if (run.segments === undefined
-          ? run.bend !== undefined
-          : run.through !== undefined || run.like !== undefined ||
+          ? run.bend !== undefined || run.along !== undefined
+          : run.through !== undefined ||
             !(Number.isInteger(run.segments) && run.segments >= 1))
         refuse(`${path}.segments`, run.segments,
-          "`bend` requires whole segments, and corners and images have their own steps");
-      if (run.like) {
-        const source = findGarmentRun(declaration, run.like.piece, run.like.run);
-        if (!source || source.run.like)
-          refuse(`${path}.like`, run.like, "the run to reflect is absent or an image itself");
-      }
+          "a curve requires whole segments, and corners have their own steps");
     }
-    for (const dart of piece.darts ?? [])
-      if (!findGarmentRun(declaration, piece.id, dart.run))
+    for (const dart of piece.darts ?? []) {
+      if (!piece.runs.some(({ id }) => id === dart.run))
         refuse(`${axis}.darts`, dart, `"${dart.run}" is no run of "${piece.id}"`);
-  }
-  for (const length of declaration.lengths ?? [])
-    for (const id of length.runs) {
-      const found = findGarmentRun(declaration, length.piece, id);
-      if (!found || found.run.like)
-        refuse(`lengths[${length.piece}]`, id,
-          `"${id}" is absent from "${length.piece}" or takes its length from another run`);
+      read(`${axis}.darts`, known).figures(dart.at, dart.intake, dart.depth);
     }
-  for (const limit of declaration.limits ?? []) read(limit.path, limit.value);
+  }
+  const solved: string[] = [];
+  for (const [i, { unknowns: ids, lengths, first }] of (declaration.solve ?? []).entries()) {
+    const axis: string = `solve[${i}]`;
+    solved.push(...ids);
+    for (const id of ids)
+      if (!unknowns.includes(id)) refuse(axis, id, `"${id}" is no declared unknown`);
+    if (!ids.length || !lengths.length ||
+        (first ? ids.length > 1 : lengths.length < ids.length))
+      refuse(axis, ids, first
+        ? "one unknown closes the nearest of some lengths"
+        : "each unknown needs an equation of its own");
+    for (const { runs, equals } of lengths) {
+      if (!runs.length) refuse(axis, lengths, "a length belongs to some runs");
+      for (const { piece, run } of [...runs, ...(typeof equals === "number" ? [] : equals.runs)])
+        if (!declaration.pieces.find(({ id }) => id === piece)?.runs.some(({ id }) => id === run))
+          refuse(axis, run, `"${run}" is absent from "${piece}"`);
+    }
+  }
+  for (const id of unknowns)
+    if (solved.filter((one) => one === id).length !== 1)
+      refuse("unknowns", id, `"${id}" is solved in exactly one step`);
+  for (const { path, value } of declaration.limits ?? [])
+    if (typeof value === "object" && "across" in value) {
+      if (!value.across.length) refuse(path, value, "a width belongs to some pieces");
+      for (const { piece, point } of value.across) {
+        const found = declaration.pieces.find(({ id }) => id === piece);
+        if (found)
+          read(path, new Set((found.points ?? []).map(({ id }) => id))).points(point);
+        else refuse(path, value, `"${piece}" is no piece of the garment`);
+      }
+    } else read(path, new Set()).figures(value);
   const openings: Set<string | undefined> = new Set(
     declaration.pieces.flatMap(({ runs }) => runs.map(({ opening }) => opening)),
   );

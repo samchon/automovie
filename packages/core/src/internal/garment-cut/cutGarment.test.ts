@@ -104,8 +104,11 @@ describe("cutGarment", () => {
       name: "fork",
       density: null,
       seams: [],
-      unknowns: [{ id: "reach", below: equals }],
-      lengths: [{ piece: "quarter", runs: ["rise", "curve"], equals }],
+      unknowns: [{ id: "reach", from: 0.1, below: equals }],
+      solve: [{
+        unknowns: ["reach"],
+        lengths: [{ runs: ["rise", "curve"].map((run) => ({ piece: "quarter", run })), equals }],
+      }],
       pieces: [{
         id: "quarter",
         grain: { x: 0, y: 1 },
@@ -134,7 +137,89 @@ describe("cutGarment", () => {
       reach = solution.reach!;
     }
     // The rise and the drop alone are longer.
-    refuse(declaration(0.25), "lengths[quarter]");
+    refuse(declaration(0.25), "lengths[quarter.rise + quarter.curve]");
+  });
+
+  it("finds each point from the ones before it", () => {
+    const { pattern } = cut({
+      ...tube,
+      density: null,
+      pieces: [{
+        id: "a",
+        grain: { x: 0, y: 1 },
+        points: [
+          { type: "point", id: "origin", x: 0, y: 0 },
+          { type: "shift", id: "right", from: "origin", degrees: 0, length: 0.3 },
+          { type: "rotate", id: "up", point: "right", about: "origin", degrees: 90 },
+          { type: "toward", id: "half", from: "right", to: "up", fraction: 0.5 },
+          { type: "toward", id: "short", from: "up", to: "origin", length: 0.1 },
+          { type: "meet", id: "corner", a: ["short", { x: 1, y: 0.2 }], b: ["right", { x: 0.3, y: 1 }] },
+          {
+            type: "point",
+            id: "low",
+            x: { at: 0, of: [{ measure: "x", from: "corner", to: "half", times: -1 }] },
+            y: { at: 0.01, of: [
+              { measure: "y", from: "origin", to: "half", times: -1 },
+              { measure: "distance", from: "origin", to: "up", times: 0.5 },
+            ] },
+          },
+        ],
+        runs: ["origin", "low", "right", "corner", "half", "short"].map((from) =>
+          ({ id: from, from, allowance: 0 })),
+      }],
+    });
+    const expected = [[0, 0], [0.15, 0.01], [0.3, 0], [0.3, 0.2], [0.15, 0.15], [0, 0.2]];
+    for (const [i, [x, y]] of expected.entries()) {
+      const { points: [point] } = pattern.panels[0]!.edges[i]!;
+      assert.ok(nclose(point!.x, x!, 1e-15) && nclose(point!.y, y!, 1e-15), `${i}`);
+    }
+  });
+
+  it("shares one curve between two pieces cut where it crosses a line", () => {
+    const curve = { from: { x: 0, y: 0.2 }, bend: [{ x: 0.1, y: 0.2 }, { x: 0.3, y: 0.3 }], to: { x: 0.3, y: 0.4 } } as const;
+    const declaration = (x: number): Declaration => ({
+      name: "neck",
+      density: null,
+      seams: [],
+      pieces: (["facing", "front"] as const).map((id): Declaration.IPiece => ({
+        id,
+        grain: { x: 0, y: 1 },
+        points: [{ type: "cross", id: "join", curve, x }],
+        runs: id === "facing"
+          ? [
+              { id: "hem", from: { x: 0, y: 0 }, allowance: 0 },
+              { id: "join", from: { x, y: 0 }, allowance: 0 },
+              { id: "neck", from: "join", along: curve, segments: 3, allowance: 0 },
+              { id: "front", from: curve.from, allowance: 0 },
+            ]
+          : [
+              { id: "hem", from: { x, y: 0 }, allowance: 0 },
+              { id: "side", from: { x: 0.3, y: 0 }, allowance: 0 },
+              { id: "neck", from: curve.to, along: curve, segments: 5, allowance: 0 },
+              { id: "join", from: "join", allowance: 0 },
+            ],
+      })),
+    });
+    const { pattern } = cut(declaration(0.1));
+    const [facing, front] = pattern.panels.map(({ edges }) => edges[2]!.points);
+    assert.deepEqual(facing![0], front!.at(-1));
+    assert.ok(nclose(facing![0]!.x, 0.1, 1e-15));
+    // Every sample solves the cubic's own equation at the parameter of its x.
+    const height = (x: number): number => {
+      let [low, high] = [0, 1];
+      for (let i: number = 0; i < 60; ++i) {
+        const t: number = (low + high) / 2;
+        if (0.3 * t * (1 - t) ** 2 + 0.9 * t * t * (1 - t) + 0.3 * t ** 3 < x) low = t;
+        else high = t;
+      }
+      return 0.2 * (1 - low) ** 3 + 0.6 * low * (1 - low) ** 2 + 0.9 * low * low * (1 - low) + 0.4 * low ** 3;
+    };
+    for (const { x, y } of [...facing!, ...front!.slice(1)])
+      assert.ok(nclose(y, height(x), 1e-14));
+    const missed = cutGarment(declaration(0.35));
+    assert.ok(!missed.success);
+    assert.deepEqual(missed.errors.map(({ axis }) => axis),
+      ["pieces[facing].points[join]", "pieces[front].points[join]"]);
   });
 
   it("bends a run by two control points", () => {
@@ -157,61 +242,148 @@ describe("cutGarment", () => {
     assert.ok(nclose(waist[1]!.y, 0.3775, 1e-15) && nclose(waist[3]!.y, 0.3775, 1e-15));
   });
 
-  it("lays an armhole reflected into a cap of the same steps", () => {
-    const declaration = (width: number, within: boolean): Declaration => ({
+  it("fits one cap to the armholes of two pieces and marks it as they are", () => {
+    const halves = ["front", "back"] as const;
+    const span = (panel: string, edge: string, from: 0 | 1) => ({ panel, edge, from, to: 1 - from });
+    const { pattern, topology, solution } = cut({
       name: "sleeve",
-      density: null,
-      seams: [],
-      unknowns: [{ id: "rise", below: 0.5 }],
+      density: 0.2,
+      spacing: 0.05,
+      unknowns: [{ id: "rise", from: 0.2, below: 0.5 }],
+      solve: [{
+        unknowns: ["rise"],
+        lengths: [{
+          runs: [{ piece: "sleeve", run: "cap" }],
+          equals: { runs: halves.map((piece) => ({ piece, run: "armhole" })) },
+        }],
+      }],
       pieces: [
-        {
-          id: "body",
+        ...halves.map((id): Declaration.IPiece => ({
+          id,
           grain: { x: 0, y: 1 },
+          mirror: id === "back",
           runs: [
-            { id: "bottom", from: { x: 0, y: 0 }, allowance: 0 },
+            { id: "hem", from: { x: 0, y: 0 }, allowance: 0, opening: "body" },
+            { id: "side", from: { x: 0.25, y: 0 }, allowance: 0 },
             {
               id: "armhole",
-              from: { x: 0.25, y: 0 },
-              bend: { x: 0.18, y: 0.1 },
+              from: { x: 0.25, y: 0.3 },
+              bend: { x: 0.18, y: 0.4 },
               segments: 8,
               allowance: 0,
+              notches: id === "front" ? [{ id: "pitch", at: 0.5 }] : [],
             },
-            { id: "top", from: { x: 0.2, y: 0.2 }, allowance: 0 },
-            { id: "centre", from: { x: 0, y: 0.2 }, allowance: 0 },
+            { id: "shoulder", from: { x: 0.2, y: 0.5 }, allowance: 0 },
+            { id: "neck", from: { x: 0.1, y: 0.5 }, allowance: 0, opening: "body" },
+            { id: "centre", from: { x: 0, y: 0.45 }, allowance: 0, opening: "body" },
           ],
-        },
+        })),
         {
           id: "sleeve",
           grain: { x: 0, y: 1 },
           runs: [
-            { id: "band", from: { x: 0, y: 0 }, allowance: 0 },
-            { id: "inner", from: { x: 0.1, y: 0 }, allowance: 0 },
+            { id: "wrist", from: { x: -0.1, y: 0 }, allowance: 0, opening: "wrist" },
+            { id: "left", from: { x: 0.1, y: 0 }, allowance: 0 },
             {
               id: "cap",
-              from: { x: width, y: { at: 0.6, plus: { rise: -1 } } },
-              like: { piece: "body", run: "armhole", within },
+              from: { x: 0.15, y: 0.3 },
+              bend: [
+                { x: 0.06, y: { at: 0.3, plus: { rise: 1 } } },
+                { x: -0.06, y: { at: 0.3, plus: { rise: 1 } } },
+              ],
+              segments: 20,
               allowance: 0,
             },
-            { id: "outer", from: { x: 0, y: 0.6 }, allowance: 0 },
+            { id: "right", from: { x: -0.15, y: 0.3 }, allowance: 0 },
           ],
         },
       ],
+      seams: [
+        ...["side", "shoulder"].map((id) => ({
+          id, a: [span("front", id, 0)], b: [span("back", id, 1)],
+        })),
+        { id: "under", a: [span("sleeve", "left", 0)], b: [span("sleeve", "right", 1)] },
+        {
+          id: "armhole",
+          a: halves.map((panel) => span(panel, "armhole", 0)),
+          b: [span("sleeve", "cap", 1)],
+          mark: true,
+        },
+      ],
     });
-    const { pattern, solution } = cut(declaration(0.15, true));
-    // The armhole's chord is the hypotenuse over the sleeve's width.
-    assert.ok(nclose(solution.rise!, Math.sqrt(0.05 ** 2 + 0.2 ** 2 - 0.15 ** 2), 1e-14));
-    const armhole = pattern.panels[0]!.edges[1]!.points;
-    const cap = pattern.panels[1]!.edges[2]!.points;
-    for (let i: number = 1; i < armhole.length; ++i)
-      assert.ok(nclose(measure(armhole.slice(i - 1, i + 1)), measure(cap.slice(i - 1, i + 1)), 1e-14));
-    // Both scoops lie on the cloth's side of their chords.
-    const side = (p: readonly IAutoMovieVector2[]): number => {
-      const [a, b, c] = [p[0]!, p[4]!, p.at(-1)!];
-      return (c.x - a.x) * (b.y - a.y) - (c.y - a.y) * (b.x - a.x);
-    };
-    assert.ok(side(armhole) > 0);
-    assert.ok(nclose(side(armhole), -side(cap), 1e-14));
-    refuse(declaration(0.25, true), "pieces[sleeve].runs[cap].like");
+    const [front, , sleeve] = pattern.panels;
+    const cap = sleeve!.edges[2]!;
+    assert.ok(solution.rise! > 0 && solution.rise! < 0.5);
+    assert.ok(nclose(measure(cap.points), 2 * measure(front!.edges[2]!.points), 1e-14));
+    // Half of one armhole is a quarter of the cap, from its other end.
+    assert.equal(cap.notches![0]!.id, "pitch");
+    assert.ok(nclose(cap.notches![0]!.at, 0.75, 1e-14));
+    assert.equal(topology!.rims.length, 2);
+  });
+
+  it("closes the nearest of two lengths before the other one", () => {
+    const declaration = (left: number): Declaration => ({
+      name: "leg",
+      density: null,
+      seams: [],
+      unknowns: [
+        { id: "raise", above: -1, below: 1 },
+        { id: "turn", above: -1, below: 1 },
+      ],
+      solve: [
+        {
+          unknowns: ["raise"],
+          first: true,
+          lengths: [
+            { runs: [{ piece: "a", run: "left" }], equals: left },
+            { runs: [{ piece: "a", run: "right" }], equals: 1.2 },
+          ],
+        },
+        { unknowns: ["turn"], lengths: [{ runs: [{ piece: "a", run: "left" }], equals: left }] },
+      ],
+      pieces: [{
+        id: "a",
+        grain: { x: 0, y: 1 },
+        runs: [
+          { id: "bottom", from: { x: 0, y: 0 }, allowance: 0 },
+          { id: "right", from: { x: 1, y: 0 }, allowance: 0 },
+          { id: "top", from: { x: 1, y: { at: 1.1, plus: { raise: 1 } } }, allowance: 0 },
+          { id: "left", from: { x: 0, y: { at: 0.8, plus: { raise: 1, turn: 1 } } }, allowance: 0 },
+        ],
+      }],
+    });
+    const short = cut(declaration(1)).solution;
+    assert.ok(nclose(short.raise!, 0.1, 1e-14) && nclose(short.turn!, 0.1, 1e-14));
+    // One too long and one too short leave the raise alone.
+    const mixed = cut(declaration(0.7)).solution;
+    assert.equal(mixed.raise, 0);
+    assert.ok(nclose(mixed.turn!, -0.1, 1e-14));
+  });
+
+  it("stands a dart square to a curved run and measures the width it leaves", () => {
+    const declaration = (least: number): Declaration => ({
+      ...sewn,
+      pieces: sewn.pieces.map((piece) => ({
+        ...piece,
+        runs: piece.runs.map((run) => run.id === "waist"
+          ? { ...run, bend: { x: 0.15, y: 0.36 }, segments: 12 }
+          : run),
+        darts: (["start", "end"] as const).map((from) =>
+          ({ run: "waist", at: 0.1, from, intake: 0.03, depth: 0.1 })),
+      })),
+      limits: [{
+        path: "hip",
+        value: { across: ["front", "back"].map((piece) => ({ piece, point: { x: 0, y: 0.25 } })) },
+        minimum: least,
+        reason: "the body passes",
+      }],
+    });
+    const { pattern } = cut(declaration(0.6));
+    const [a, b] = pattern.panels[0]!.darts!;
+    assert.ok(nclose(a!.apex.x + b!.apex.x, 0.3, 1e-14) && nclose(a!.apex.y, b!.apex.y, 1e-14));
+    // The waist dips toward its middle, so both darts lean out to their sides.
+    assert.ok(a!.apex.x > 0.2 && a!.apex.y < 0.3);
+    refuse(declaration(0.61), "hip");
   });
 
   it("folds darts of equal legs into the cloth of a level run", () => {
@@ -219,8 +391,17 @@ describe("cutGarment", () => {
       ...sewn,
       pieces: sewn.pieces.map((piece) => ({
         ...piece,
-        darts: [{ run: "waist", axis, intake: 0.04, depth }],
+        darts: [{ run: "waist", at: 0.3 - axis, intake: 0.04, depth }],
       })),
+      limits: [{
+        path: "waist",
+        // Halfway down, the dart takes half its width from each piece.
+        value: { across: ["front", "back"].map((piece) =>
+          ({ piece, point: { x: 0, y: 0.4 - depth / 2 } })) },
+        minimum: 0.56 - 1e-14,
+        maximum: 0.56 + 1e-14,
+        reason: "a dart narrows its piece",
+      }],
     });
     const { pattern, topology } = cut(declaration(0.1, 0.12));
     const [front, back] = pattern.panels.map(({ darts }) => darts![0]!);
@@ -231,7 +412,8 @@ describe("cutGarment", () => {
     assert.ok(nclose(topology!.masses.reduce((a, b) => a + b), 0.048, 1e-15));
     const misplaced = cutGarment(declaration(0.29, 0.12));
     assert.ok(!misplaced.success);
-    assert.deepEqual(misplaced.errors.map(({ axis }) => axis), ["pieces[front].darts", "pieces[back].darts"]);
+    assert.deepEqual(misplaced.errors.map(({ axis }) => axis),
+      ["pieces[front].darts", "pieces[back].darts", "waist"]);
   });
 
   it("names every figure outside its range and every absent reference", () => {
