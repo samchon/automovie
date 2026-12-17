@@ -23,6 +23,7 @@ export type * from "./IAutoMovieModelShape";
 export type * from "./IAutoMovieModelShapeAssembly";
 export type * from "./IAutoMovieModelShapeBar";
 export type * from "./IAutoMovieModelShapeConvex";
+export type * from "./IAutoMovieModelShapeDome";
 export type * from "./IAutoMovieModelShapeEllipsoid";
 export type * from "./IAutoMovieModelShapeExtrusion";
 export type * from "./IAutoMovieModelShapeLoft";

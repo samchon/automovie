@@ -4,12 +4,18 @@ import type { IModelForm } from "./IModelForm";
 import type { IModelSolid } from "./IModelSolid";
 import { createModelCell } from "./shapes/createModelCell";
 import { createModelPrimitive } from "./shapes/createModelPrimitive";
+import { formModelDome } from "./shapes/formModelDome";
+import { formModelEllipsoid } from "./shapes/formModelEllipsoid";
 import { formModelExtrusion } from "./shapes/formModelExtrusion";
 import { formModelLoft } from "./shapes/formModelLoft";
 import { formModelPath } from "./shapes/formModelPath";
 import { formModelRevolution } from "./shapes/formModelRevolution";
 import { formModelRound } from "./shapes/formModelRound";
+import { formModelSheet } from "./shapes/formModelSheet";
+import { formModelStone } from "./shapes/formModelStone";
 import { formModelSweep } from "./shapes/formModelSweep";
+import { formModelTaper } from "./shapes/formModelTaper";
+import { formModelTorus } from "./shapes/formModelTorus";
 import { formModelTube } from "./shapes/formModelTube";
 import { readModelPoint } from "./shapes/readModelPoint";
 
@@ -44,11 +50,22 @@ export function formModelShape(shape: ModelOwnShape): IModelForm {
     case "sweep":
       return formModelSweep(shape);
     case "bar":
+      return solid(formModelTaper(shape));
     case "ellipsoid":
+      return solid([formModelEllipsoid(shape)]);
     case "stone":
-    case "torus":
-    case "net":
+      return solid([formModelStone(shape)]);
+    case "dome":
+      return solid(formModelDome(shape));
     case "sheet":
+      return formModelSheet(shape);
+    case "torus":
+      if (shape.winds !== undefined)
+        throw new Error(
+          "the model compiler cannot count the turns of a coiled rope yet",
+        );
+      return solid(formModelTorus(shape));
+    case "net":
       throw new Error(`the model compiler has no service for a ${shape.type} yet`);
     default:
       return solid([createModelPrimitive(shape)]);

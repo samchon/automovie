@@ -6,6 +6,7 @@ import type { IAutoMovieSphereShape } from "../IAutoMovieSphereShape";
 import type { IAutoMovieModelShapeAssembly } from "./IAutoMovieModelShapeAssembly";
 import type { IAutoMovieModelShapeBar } from "./IAutoMovieModelShapeBar";
 import type { IAutoMovieModelShapeConvex } from "./IAutoMovieModelShapeConvex";
+import type { IAutoMovieModelShapeDome } from "./IAutoMovieModelShapeDome";
 import type { IAutoMovieModelShapeEllipsoid } from "./IAutoMovieModelShapeEllipsoid";
 import type { IAutoMovieModelShapeExtrusion } from "./IAutoMovieModelShapeExtrusion";
 import type { IAutoMovieModelShapeLoft } from "./IAutoMovieModelShapeLoft";
@@ -43,6 +44,7 @@ export type IAutoMovieModelShape =
   | IAutoMovieModelShapePath
   | IAutoMovieModelShapeBar
   | IAutoMovieModelShapeConvex
+  | IAutoMovieModelShapeDome
   | IAutoMovieModelShapeEllipsoid
   | IAutoMovieModelShapeStone
   | IAutoMovieModelShapeExtrusion
