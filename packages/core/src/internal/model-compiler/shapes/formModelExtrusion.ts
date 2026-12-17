@@ -13,6 +13,7 @@ import { planarExtrusionDepthFailure } from "../../planar-region/planarExtrusion
 import { trianglesOf } from "../../planar-region/trianglesOf";
 import type { IModelSolid } from "../IModelSolid";
 import { createModelCell } from "./createModelCell";
+import { isConvexRing } from "./isConvexRing";
 import { sampleModelOutline } from "./sampleModelOutline";
 
 /**
@@ -42,7 +43,7 @@ export function formModelExtrusion(
   );
   if (!region.success) throw new Error(readGeometryFailureReason(region));
   const { points, rings } = region.value;
-  if (rings.length === 1 && convex(points))
+  if (rings.length === 1 && isConvexRing(points))
     return [createModelCell(prism(points, shape.depth))];
   return (
     mergeConvexPolygons(points, trianglesOf(points, rings))
@@ -58,16 +59,6 @@ export function formModelExtrusion(
         createModelCell(prism(piece, shape.depth)),
       )
   );
-}
-
-/** Whether a simple counterclockwise ring never turns clockwise. */
-function convex(points: readonly IAutoMovieProfilePoint[]): boolean {
-  const count: number = points.length;
-  return points.every((a: IAutoMovieProfilePoint, i: number): boolean => {
-    const b: IAutoMovieProfilePoint = points[(i + 1) % count]!;
-    const c: IAutoMovieProfilePoint = points[(i + 2) % count]!;
-    return (b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x) >= 0;
-  });
 }
 
 function prism(

@@ -114,6 +114,14 @@ describe("formModelLoft", () => {
         solid.cell!.points.some((point): boolean => vclose(point, tip, 1e-12)),
       ),
     );
+    // Each cell keeps between its two radial planes, so none overlaps another.
+    solids.forEach((solid, i): void => {
+      for (const { x, z } of solid.cell!.points) {
+        const beside = (k: number): number =>
+          z * Math.cos((k * Math.PI) / 8) - x * Math.sin((k * Math.PI) / 8);
+        assert.ok(beside(i) > -1e-12 && beside(i + 1) < 1e-12);
+      }
+    });
   });
 
   it("closes a wall only when asked, or between stated angles", () => {
