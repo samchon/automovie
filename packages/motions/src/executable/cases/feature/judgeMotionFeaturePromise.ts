@@ -1,9 +1,12 @@
 import {
+  AutoMovieCoreBoneIndex,
   AutoMovieCoreFilmTolerance,
+  AutoMovieCoreQuaternion,
   AutoMovieCoreVector3,
 } from "@automovie/core";
 import type {
   AutoMovieHumanoidBone,
+  IAutoMovieVector3,
   IAutoMovieMotionHumanPerformance,
   IAutoMovieMotionHumanPerformer,
   IAutoMovieMotionHumanPreparedContact,
@@ -47,6 +50,8 @@ export function judgeMotionFeaturePromise(
       return judgeMeet(film, promise);
     case "travel":
       return judgeTravel(film, promise);
+    case "aim":
+      return judgeAim(film, promise);
     case "apart": {
       const name: string = `apart ${JSON.stringify([promise.a, promise.b])}`;
       const gap: (t: number) => number | string = prepareGap(film, promise);
@@ -56,13 +61,24 @@ export function judgeMotionFeaturePromise(
       const subject: string = promise.subject ?? film.performers[0]!.subject;
       const axis: 0 | 1 | 2 =
         promise.axis === "flexion" ? 0 : promise.axis === "abduction" ? 1 : 2;
+      const label: string = `${subject} ${promise.bone} ${promise.axis}`;
+      const since: number | string | undefined =
+        promise.since === undefined
+          ? undefined
+          : readMotionFeatureInstant(film, promise.since);
+      if (typeof since === "string")
+        return { name: label, passed: false, detail: since };
+      const base: number =
+        since === undefined
+          ? 0
+          : FamilyCaseKit.angle(film, subject, since, promise.bone, axis);
       return judgeRange(
-        `${subject} ${promise.bone} ${promise.axis}`,
+        since === undefined ? label : `${label} since ${show(promise.since!)}`,
         "deg",
         promise,
         listMotionFeatureTimes(film, promise.during),
         (t: number): number =>
-          FamilyCaseKit.angle(film, subject, t, promise.bone, axis),
+          FamilyCaseKit.angle(film, subject, t, promise.bone, axis) - base,
       );
     }
     case "height":
@@ -188,6 +204,49 @@ function judgeTravel(
       : measure === "floor"
         ? AutoMovieCoreVector3.horizontalDistance(start.point, end.point)
         : AutoMovieCoreVector3.distance(start.point, end.point),
+  );
+}
+
+function judgeAim(
+  film: IAutoMovieMotionHumanPerformance.IView,
+  promise: IMotionFeaturePromise.IAim,
+): IMotionCaptureCase.IVerdict {
+  const person: IAutoMovieMotionHumanPerformer | undefined = find(
+    film,
+    promise.subject,
+  );
+  const name: string = `${promise.subject ?? person?.subject} ${promise.bone} faces ${JSON.stringify(promise.at)}`;
+  if (person === undefined)
+    return { name, passed: false, detail: `nobody is named "${promise.subject}"` };
+  const bones: ReturnType<typeof film.bones> = film.bones(person.subject);
+  const joint: number = AutoMovieCoreBoneIndex[promise.bone];
+  const target: (t: number) => MotionFeaturePlace = prepareMotionFeaturePoint(
+    film,
+    promise.at,
+  );
+  return judgeRange(
+    name,
+    "deg",
+    promise,
+    listMotionFeatureTimes(film, promise.during),
+    (t: number): number | string => {
+      const bone: ReturnType<typeof bones>[number] = bones(t)[joint];
+      if (bone === undefined) return `the body has no bone "${promise.bone}"`;
+      const place: MotionFeaturePlace = target(t);
+      if (typeof place === "string") return place;
+      const forward: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
+        bone.worldRotation,
+        { x: 0, y: 0, z: 1 },
+      );
+      return (
+        (AutoMovieCoreVector3.angleBetween(
+          forward,
+          AutoMovieCoreVector3.subtract(place.point, bone.worldPosition),
+        ) *
+          180) /
+        Math.PI
+      );
+    },
   );
 }
 

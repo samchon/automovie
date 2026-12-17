@@ -16,6 +16,7 @@ import type { IMotionFeaturePoint } from "./IMotionFeaturePoint";
  * | `last` | The plank is held two seconds |
  * | `meet` | The rim of the cup meets the mouth |
  * | `travel` | The hips go down at least a hand's breadth in a squat |
+ * | `aim` | The eyes face the target while the aimed movement opens |
  * | `apart` | The hands stand a shoulder's width apart |
  * | `bend` | The knee is bent past 90 degrees at the bottom |
  * | `height` | Both feet are off the floor at the apex |
@@ -28,6 +29,7 @@ export type IMotionFeaturePromise =
   | IMotionFeaturePromise.ILast
   | IMotionFeaturePromise.IMeet
   | IMotionFeaturePromise.ITravel
+  | IMotionFeaturePromise.IAim
   | IMotionFeaturePromise.IApart
   | IMotionFeaturePromise.IBend
   | IMotionFeaturePromise.IHeight
@@ -119,6 +121,28 @@ export namespace IMotionFeaturePromise {
     measure?: "distance" | "floor" | "height";
   }
 
+  /**
+   * A joint faces a point: the angle, in degrees, between the joint's forward
+   * axis (its local +Z) and the line from the joint to the point lies within a
+   * range. An eye that looks at a target faces it.
+   */
+  export interface IAim extends IRange {
+    /** A facing. */
+    type: "aim";
+
+    /** The bone that faces; its own forward axis is read. */
+    bone: AutoMovieHumanoidBone;
+
+    /** Whose bone; the first performer when absent. */
+    subject?: string;
+
+    /** What it faces. */
+    at: IMotionFeaturePoint;
+
+    /** When it is judged. */
+    during: IMotionFeatureCase.Span;
+  }
+
   /** The metres between two points lie within a range. */
   export interface IApart extends IRange {
     /** A distance. */
@@ -150,6 +174,12 @@ export namespace IMotionFeaturePromise {
 
     /** The clinical axis. */
     axis: "flexion" | "abduction" | "twist";
+
+    /**
+     * Judge the angle's change since this instant instead of the angle itself,
+     * as an arm is let out from its quiet stance. The angle when absent.
+     */
+    since?: IMotionFeatureCase.Instant;
 
     /** When it is judged. */
     during: IMotionFeatureCase.Span;

@@ -1,7 +1,10 @@
 import { AutoMovieCoreFilmTolerance } from "@automovie/core";
 import type {
+  AutoMovieHumanSide,
   IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanGaze,
+  IAutoMovieMotionHumanLook,
   IAutoMovieMotionHumanPrepared,
   IAutoMovieMotionTarget,
   IAutoMovieResult,
@@ -17,20 +20,30 @@ import type { IMotionFeaturePromise } from "./IMotionFeaturePromise";
 
 /**
  * A look turns the eyes to the target first and the parts that follow settle
- * after them: a far target that the trunk is recruited for settles later than
- * the eyes arrive, and a cued look reaches its target later than one at once.
- * The performer ends standing, still facing where it began.
+ * after them, so the eyes face the target when the look has settled, however
+ * far it stands, and a part joins only where the target needs it: a target the
+ * eyes reach alone leaves the head, a target past the head's share brings the
+ * trunk, and the arms that hang free are let out with a turning trunk and stay
+ * with a trunk that keeps still. A cued look starts later than one at once. The
+ * quiet eye of an aimed movement is on its target before the movement opens and
+ * stays there past its decisive instant.
  */
 export function gazeFeatures(): readonly IMotionFeatureCase[] {
   return [
-    ...(["eyes", "head", "trunk"] as const).map(
-      (recruit): IMotionFeatureCase => ({
-        name: `gaze-look-${recruit}-far`,
-        performers: [{ subject: "a", body: "m-average" }],
+    ...(
+      [
+        ["eyes", 20],
+        ["head", 80],
+        ["trunk", 120],
+      ] as const
+    ).map(
+      ([recruit, degrees]): IMotionFeatureCase => ({
+        name: `gaze-look-${recruit}-${degrees}`,
+        performers: [PERFORMER],
         composition: AutoMovieMotionHumanChain.subject("a").play({
           name: "look",
           template: AutoMovieMotionHumanEveryday.look,
-          params: { target: from(FAR), recruit, duration: 2 },
+          params: { target: from(at(degrees)), recruit, duration: 2 },
         }).node,
         promises: [
           { type: "order", instants: ["gazeOn", "settled"] },
@@ -45,6 +58,7 @@ export function gazeFeatures(): readonly IMotionFeatureCase[] {
                   minimum: AutoMovieCoreFilmTolerance.REFINEMENT,
                 } satisfies IMotionFeaturePromise,
               ]),
+          ...facing(at(degrees), { type: "at", instants: ["settled"] }),
           { type: "end", base: "standing" },
         ],
       }),
@@ -52,11 +66,11 @@ export function gazeFeatures(): readonly IMotionFeatureCase[] {
     ...(["seen", "signal"] as const).map(
       (cue): IMotionFeatureCase => ({
         name: `gaze-look-cued-${cue}`,
-        performers: [{ subject: "a", body: "m-average" }],
+        performers: [PERFORMER],
         composition: AutoMovieMotionHumanChain.subject("a").play({
           name: "look",
           template: AutoMovieMotionHumanEveryday.look,
-          params: { target: from(FAR), recruit: "trunk", cue, duration: 2 },
+          params: { target: from(at(120)), recruit: "trunk", cue, duration: 2 },
         }).node,
         promises: [
           { type: "order", instants: [START, "gazeOn", "settled", END] },
@@ -67,6 +81,7 @@ export function gazeFeatures(): readonly IMotionFeatureCase[] {
             to: "gazeOn",
             minimum: AutoMovieCoreFilmTolerance.REFINEMENT,
           },
+          ...facing(at(120), { type: "at", instants: ["settled"] }),
           { type: "end", base: "standing" },
         ],
       }),
@@ -74,16 +89,14 @@ export function gazeFeatures(): readonly IMotionFeatureCase[] {
     ...(["novice", "elite"] as const).map(
       (level): IMotionFeatureCase => ({
         name: `gaze-quiet-eye-${level}`,
-        performers: [
-          {
-            subject: "a",
-            body: "m-average",
-            proficiency: { type: "level", level },
-          },
-        ],
+        performers: [{ ...PERFORMER, proficiency: { type: "level", level } }],
         composition: AutoMovieMotionHumanChain.subject("a").play({
           name: "aimed",
-          template: aimed,
+          template: act({
+            target: world(at(30)),
+            recruit: "eyes",
+            quiet: { opens: "approach", decisive: "contact" },
+          }),
           params: {},
         }).node,
         promises: [
@@ -99,75 +112,251 @@ export function gazeFeatures(): readonly IMotionFeatureCase[] {
             to: "approach",
             minimum: AutoMovieCoreFilmTolerance.REFINEMENT,
           },
+          ...facing(at(30), {
+            type: "between",
+            from: "approach",
+            to: "contact",
+          }),
+        ],
+      }),
+    ),
+    {
+      // The same act by two performers: the elite's eyes are on the target
+      // earlier than the novice's, by the longer quiet-eye lead.
+      name: "gaze-quiet-eye-skill",
+      performers: [
+        {
+          subject: "novice",
+          body: "m-average",
+          at: { x: -0.9, y: 0, z: 0 },
+          yaw: 0,
+          proficiency: { type: "level", level: "novice" },
+        },
+        {
+          subject: "elite",
+          body: "m-average",
+          at: { x: 0.9, y: 0, z: 0 },
+          yaw: 0,
+          proficiency: { type: "level", level: "elite" },
+        },
+      ],
+      composition: {
+        type: "parallel",
+        parts: (["novice", "elite"] as const).map(
+          (subject) =>
+            AutoMovieMotionHumanChain.subject(subject).play({
+              name: "aimed",
+              anchor: subject,
+              template: act({
+                target: world(at(30)),
+                recruit: "eyes",
+                quiet: { opens: "approach", decisive: "contact" },
+              }),
+              params: {},
+            }).node,
+        ),
+      },
+      promises: [
+        {
+          type: "last",
+          from: { type: "event", subject: "elite", event: "gazeOn" },
+          to: { type: "event", subject: "novice", event: "gazeOn" },
+          minimum: AutoMovieCoreFilmTolerance.REFINEMENT,
+        },
+      ],
+    },
+    {
+      // The same cued look by two performers: a sound is answered sooner than
+      // a sight.
+      name: "gaze-look-cue-sense",
+      performers: [
+        {
+          subject: "seer",
+          body: "m-average",
+          at: { x: -0.9, y: 0, z: 0 },
+          yaw: 0,
+        },
+        {
+          subject: "hearer",
+          body: "m-average",
+          at: { x: 0.9, y: 0, z: 0 },
+          yaw: 0,
+        },
+      ],
+      composition: {
+        type: "parallel",
+        parts: (
+          [
+            ["seer", "seen"],
+            ["hearer", "signal"],
+          ] as const
+        ).map(
+          ([subject, cue]) =>
+            AutoMovieMotionHumanChain.subject(subject).play({
+              name: "look",
+              anchor: subject,
+              template: AutoMovieMotionHumanEveryday.look,
+              params: {
+                target: from(at(120)),
+                recruit: "trunk",
+                cue,
+                duration: 2,
+              },
+            }).node,
+        ),
+      },
+      promises: [
+        {
+          type: "last",
+          from: { type: "event", subject: "hearer", event: "gazeOn" },
+          to: { type: "event", subject: "seer", event: "gazeOn" },
+          minimum: AutoMovieCoreFilmTolerance.REFINEMENT,
+        },
+      ],
+    },
+    ...(
+      [
+        ["trunk", 120],
+        ["trunk", 30],
+        ["head", 120],
+      ] as const
+    ).map(
+      ([recruit, degrees]): IMotionFeatureCase => ({
+        name: `gaze-hanging-arms-${recruit}-${degrees}`,
+        performers: [PERFORMER],
+        composition: AutoMovieMotionHumanChain.subject("a").play({
+          name: "turning",
+          template: act({
+            target: world(at(degrees)),
+            recruit,
+            hanging: ["left", "right"],
+          }),
+          params: {},
+        }).node,
+        promises: [
+          { type: "order", instants: ["gazeOn", "settled"] },
+          // The arms are let out only when the look turns the trunk; they never
+          // come nearer the body than in the quiet stance.
+          ...(["leftUpperArm", "rightUpperArm"] as const).map(
+            (bone): IMotionFeaturePromise =>
+              recruit === "trunk" && degrees === 120
+                ? {
+                    type: "bend",
+                    bone,
+                    axis: "abduction",
+                    since: START,
+                    during: { type: "at", instants: ["settled"] },
+                    minimum: AutoMovieCoreFilmTolerance.REFINEMENT_ANGLE,
+                  }
+                : {
+                    type: "bend",
+                    bone,
+                    axis: "abduction",
+                    since: START,
+                    during: { type: "at", instants: ["settled"] },
+                    minimum: -AutoMovieCoreFilmTolerance.REFINEMENT_ANGLE,
+                    maximum: AutoMovieCoreFilmTolerance.REFINEMENT_ANGLE,
+                  },
+          ),
         ],
       }),
     ),
   ];
 }
 
-/** An aimed movement's act: a wait, an approach, its decisive contact, a release. */
-function aimed(
+/** Both eyes face a point while the span lasts. */
+function facing(
+  point: IAutoMovieVector3,
+  during: IMotionFeaturePromise.IAim["during"],
+): IMotionFeaturePromise[] {
+  return (["leftEye", "rightEye"] as const).map(
+    (bone): IMotionFeaturePromise => ({
+      type: "aim",
+      bone,
+      at: { type: "world", point },
+      during,
+      maximum: AutoMovieCoreFilmTolerance.SITE_ATTITUDE,
+    }),
+  );
+}
+
+/**
+ * An act of a wait, an approach, a decisive contact and a release, on which one
+ * look is laid over the approach.
+ */
+function act(
+  look: Pick<
+    IAutoMovieMotionHumanLook.IAt<"approach" | "contact">,
+    "target" | "quiet"
+  > & {
+    recruit: IAutoMovieMotionHumanGaze.Recruit;
+    hanging?: readonly AutoMovieHumanSide[];
+  },
+): (
   context: IAutoMovieMotionHumanActionContext,
-): IAutoMovieResult<
+) => IAutoMovieResult<
   IAutoMovieMotionHumanPrepared,
   IAutoMovieMotionError,
   IAutoMovieMotionHumanPrepared | null
 > {
-  return AutoMovieMotionHumanAuthoring.prepareResult<
-    "delay" | "approach" | "contact" | "release"
-  >(
-    context,
-    {
-    type: "human",
-    timing: {
-      type: "sequence",
-      props: {
-        phases: [
-          { name: "delay", length: 1.5, event: false },
-          { name: "approach", length: 0.8 },
-          { name: "contact", length: 0.3 },
-          { name: "release", length: 0.4 },
+  return (context) =>
+    AutoMovieMotionHumanAuthoring.prepareResult<
+      "delay" | "approach" | "contact" | "release"
+    >(
+      context,
+      {
+        type: "human",
+        timing: {
+          type: "sequence",
+          props: {
+            phases: [
+              { name: "delay", length: 1.5, event: false },
+              { name: "approach", length: 0.8 },
+              { name: "contact", length: 0.3 },
+              { name: "release", length: 0.4 },
+            ],
+          },
+        },
+        base: { type: "entered", props: {} },
+        parts: [{ type: "input", operation: "lookAt", index: 0 }],
+        policy: { decisive: "contact" },
+      },
+      {
+        operands: [
+          AutoMovieMotionHumanLook.at<"approach" | "contact" | "end">({
+            start: "approach",
+            end: "end",
+            ...look,
+          }),
         ],
       },
-    },
-    base: { type: "entered", props: {} },
-    parts: [{ type: "input", operation: "lookAt", index: 0 }],
-    policy: { decisive: "contact" },
-    },
-    {
-      operands: [
-        AutoMovieMotionHumanLook.at({
-          start: "approach",
-          end: "end",
-          target: {
-            type: "world",
-            transform: { position: NEAR, rotation: { x: 0, y: 0, z: 0, w: 1 } },
-          },
-          recruit: "eyes",
-          quiet: { opens: "approach", decisive: "contact" },
-        }),
-      ],
-    },
-  );
+    );
 }
 
 /** A target as the point a look is turned to. */
-function from(at: IAutoMovieVector3): IAutoMovieMotionTarget {
-  return { kind: "point", at, frame: "world" };
+function from(point: IAutoMovieVector3): IAutoMovieMotionTarget {
+  return { kind: "point", at: point, frame: "world" };
 }
 
-/** A point at eye height 3 m away, 120 degrees to the left of the facing. */
-const FAR: IAutoMovieVector3 = {
-  x: 3 * Math.sin((120 * Math.PI) / 180),
-  y: 1.6,
-  z: 3 * Math.cos((120 * Math.PI) / 180),
-};
+/** A fixed world frame at a point. */
+function world(
+  point: IAutoMovieVector3,
+): IAutoMovieMotionHumanLook.IAt["target"] {
+  return {
+    type: "world",
+    transform: { position: point, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+  };
+}
 
-/** A point 3 m ahead, 30 degrees to the left, at eye height. */
-const NEAR: IAutoMovieVector3 = {
-  x: 3 * Math.sin((30 * Math.PI) / 180),
-  y: 1.6,
-  z: 3 * Math.cos((30 * Math.PI) / 180),
+/** A point at eye height 3 m away, `degrees` to the left of the facing. */
+function at(degrees: number): IAutoMovieVector3 {
+  const angle: number = (degrees * Math.PI) / 180;
+  return { x: 3 * Math.sin(angle), y: 1.6, z: 3 * Math.cos(angle) };
+}
+
+const PERFORMER: IMotionFeatureCase.IPerformer = {
+  subject: "a",
+  body: "m-average",
 };
 
 const START: IMotionFeatureCase.Instant = { type: "film", bound: "start" };
