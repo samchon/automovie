@@ -399,6 +399,25 @@ describe("wearGarment", () => {
           } : {}),
         },
       ];
+    /**
+     * The same waist with the dart folded over a run of its own across the mouth,
+     * as Charlie's cut line runs straight across it (`saBase`).
+     */
+    const mouth = (allowance: number) => (side: "out" | "in"): IAutoMovieGarmentDeclaration.IRun[] =>
+      legs(true)(side).flatMap((run): IAutoMovieGarmentDeclaration.IRun[] =>
+        run.id === "dart.in" ? []
+        : run.id === "dart.out" ? [{ id: "mouth", from: run.from, allowance, opening: "waist" }]
+        : [{ ...run, allowance }]);
+    const folding = (allowance: number): IAutoMovieGarmentDeclaration => ({
+      ...declaration,
+      pieces: pieces(mouth(allowance)).map((piece) => ({
+        ...piece,
+        runs: piece.runs.map((run) => run.opening === "waist" ? run : { ...run, allowance }),
+        darts: [{ run: "mouth", at: intake! / 2, intake: intake!, depth: deep! }],
+      })),
+    });
+    // The cut line crosses the mouth, so the waist may have an allowance.
+    assert.ok(cutGarment(folding(0.01)).success);
     const extension = (input: IAutoMovieGarmentDeclaration): number => {
       const fit = wearGarment(cut({ ...input, spacing: 0.03 }), {
         ...support, stretch: 1,
@@ -414,11 +433,12 @@ describe("wearGarment", () => {
       },
       { ...declaration, pieces: pieces(legs(false)), seams },
       { ...declaration, pieces: pieces(legs(true)), seams },
+      folding(0),
     ];
     // A straight waist kinks where the closed dart meets it, whether the compiler
     // folds the dart or its legs are a seam, and the strain gathers there.
-    const [folded, sewn, square] = shapes.map(extension);
-    assert.ok(square! < Math.min(folded!, sewn!), `${square} of ${folded} and ${sewn}`);
+    const [folded, sewn, square, across] = shapes.map(extension);
+    assert.ok(Math.max(square!, across!) < Math.min(folded!, sewn!), `${square} and ${across} of ${folded} and ${sewn}`);
   });
 
   it("rests trousers of four quarters on a trunk with two legs", () => {
