@@ -1,5 +1,5 @@
-import type { IAutoMovieVector3 } from "../../../../geometry/primitive/IAutoMovieVector3";
 import type { AutoMovieHumanSide } from "../../../../human/anatomy/AutoMovieHumanSide";
+import type { IAutoMovieMotionHumanSideRule } from "../../../command/IAutoMovieMotionHumanSideRule";
 import type { IAutoMovieMotionFrameTarget } from "../../../frame/IAutoMovieMotionFrameTarget";
 import type { IAutoMovieMotionManner } from "../../../profile/IAutoMovieMotionManner";
 import type { IAutoMovieMotionTarget } from "../../../target/IAutoMovieMotionTarget";
@@ -7,165 +7,94 @@ import type { IAutoMovieMotionTargetShadow } from "../../../target/IAutoMovieMot
 import type { AutoMovieMotionHumanActionKey } from "../../action/AutoMovieMotionHumanActionKey";
 import type { IAutoMovieMotionHumanVariation } from "../../authoring/IAutoMovieMotionHumanVariation";
 import type { IAutoMovieMotionHumanPhases } from "../../timing/IAutoMovieMotionHumanPhases";
-import type { IAutoMovieMotionHumanEffector } from "./IAutoMovieMotionHumanEffector";
 
-/**
- * The fighting stance taken and held: from whatever the performer stands in,
- * each foot steps to its stance place in turn (the rear foot first, so the lead
- * foot stays a support), the root sinks until both knees soften and turns to
- * the stance heading, and the gloves come up to the guard, then the stance
- * holds with a light bounce through the knees.
- *
- * The stance itself is `StrikingStance`: measured on the body, so any stature
- * takes its own. A foot already within 1 cm of its place stays planted. The
- * line faces the `facing` target when one is given (read at the start),
- * otherwise it keeps the entry's line: a performer already in a stance keeps
- * its line, and one standing square faces straight ahead.
- *
- * The bounce: kickboxers keep a rhythmic bounce between exchanges; its height
- * is a third of the stance's sink and its rate two bounces a second,
- * provisional readings of coaching footage (the kickboxing research's rhythm
- * share) with no located measurement.
- */
+/** The fighting stance and the gloves held at the guard. */
 export namespace IAutoMovieMotionHumanGuard {
   /**
    * The sporting guard shape. Boxing carries the gloves close to the jaw.
-   * Kickboxing uses the original open glove carriage.
+   * Kickboxing uses the open glove carriage.
    */
   export type Style = "boxing" | "kickboxing";
 
   /**
-   * Both gloves held at the fighting guard over a window
-   * (`AutoMovieMotionHumanGuard.hold`), riding the trunk and head as they
-   * move.
+   * Gloves held at the guard over a window, riding the head as it moves.
    *
-   * @template Instant The instants the phases name.
+   * @template Instant The instants of the enclosing clock.
    */
   export interface IHold<
     Instant extends string = IAutoMovieMotionHumanPhases.Instant,
   > {
-    /** The act's phases. */
-    phases: IAutoMovieMotionHumanPhases<Instant>;
-
     /** The instant the gloves start to take the guard. */
     start: Instant;
 
-    /** The instant the gloves arrive at the guard, or `start` when absent. */
+    /** The instant the gloves arrive at the guard; `start` when absent. */
     ready?: Instant;
 
     /** The instant they leave it. */
     end: Instant;
 
-    /**
-     * Which hand leads; the hand on the side of the foot that stands farther
-     * along the entry's heading when absent.
-     */
-    lead?: "left" | "right";
+    /** Which hand leads; the entered stance's lead when absent. */
+    lead?: AutoMovieHumanSide;
 
-    /** The glove carriage; the open guard (`kickboxing`) when absent. */
+    /** The glove carriage; the open guard when absent. */
     style?: Style;
 
-    /**
-     * Only these arms hold the guard (the other striking or holding); both
-     * when absent.
-     */
-    sides?: readonly ("left" | "right")[];
+    /** The one hand that holds the guard, by its place or side; both when absent. */
+    hand?: "lead" | "rear" | AutoMovieHumanSide;
   }
 
   /**
-   * The fighting stance taken and held (`AutoMovieMotionHumanGuard.take`):
-   * the feet stepped to the stance's places, the root sunk and turned, the
-   * chin tucked, then a light bounce.
+   * The fighting stance taken and held.
    *
-   * @template Instant The instants the phases name.
+   * @template Instant The instants of the enclosing clock.
    */
   export interface ITake<
     Instant extends string = IAutoMovieMotionHumanPhases.Instant,
   > {
-    /** The act's phases. */
-    phases: IAutoMovieMotionHumanPhases<Instant>;
-
-    /** The instant the stance starts to form. */
+    /** The instant the rear foot leaves for its place. */
     start: Instant;
+
+    /** The instant the rear foot stands and the lead foot leaves. */
+    time: Instant;
 
     /** The instant the stance is set. */
     end: Instant;
 
-    /**
-     * The instant the stance is held until, bouncing from `to`; the act's
-     * end when absent.
-     */
-    holdEnd?: Instant;
+    /** The instant the stance is held until. */
+    holdEnd: Instant;
 
-    /** Which side leads; the entry's lead when absent. */
-    lead?: "left" | "right";
+    /** Which side leads; the entered stance's lead when absent. */
+    lead?: AutoMovieHumanSide;
 
-    /**
-     * What the stance's line faces, read at `from`; the entry's own line when
-     * absent (a staggered entry's line from the rear foot to the lead, a
-     * square one's heading).
-     */
+    /** What the stance's line faces; the entered line when absent. */
     facing?: IAutoMovieMotionFrameTarget;
-
-    /** Whether the held stance bounces through the knees; `true` when absent. */
-    bounce?: boolean;
   }
 
-  /**
-   * The fighting stance a performer stands in at the entry
-   * (`AutoMovieMotionHumanGuard.stance`), read from where its feet stand.
-   */
-  export interface IStance {
-    /**
-     * The leading side: the foot that stands farther along the heading. Feet
-     * level along it lead with the foot opposite the dominant hand (orthodox
-     * for a right-hander, southpaw for a left-hander;
-     * `IAutoMovieMotionHumanDominance`), and with the left foot when the
-     * performer has no dominance.
-     */
-    lead: "left" | "right";
-
-    /** The other side. */
-    rear: "left" | "right";
-
-    /**
-     * The stance's line, the horizontal unit vector from the rear ankle to
-     * the lead's, world; the heading's forward when the feet stand level.
-     */
-    line: IAutoMovieVector3;
-
-    /** The stance's length, metres: the ankles' horizontal distance. */
-    length: number;
-  }
-
-  /** A hand strike's timing (`AutoMovieMotionHumanGuard.delivery`). */
+  /** How long a blow takes to its contact, alone or in a combination. */
   export interface IDelivery {
-    /** The family whose strike before this one sets the interval. */
+    /** The family whose blow before this one sets the interval. */
     family: AutoMovieMotionHumanActionKey;
 
-    /** The event of that strike's contact. */
+    /** The event of that blow's contact. */
     contact: string;
 
     /** The striking hand. */
-    side: AutoMovieHumanSide;
+    side: IAutoMovieMotionHumanSideRule;
 
-    /** The point struck. */
-    target: IAutoMovieMotionFrameTarget;
-
-    /** Whether the strike before this one used the same hand. */
-    same: boolean;
-
-    /** A lone rear hand's delivery, seconds. */
+    /** A lone blow's delivery, seconds. */
     lone: IAutoMovieMotionHumanVariation.IRange;
 
-    /** The seconds between two strikes' contacts. */
+    /** The seconds between two contacts, by the hands that make them. */
     intervals: IIntervals;
 
     /** The shortest delivery a combination leaves, seconds. */
     least: number;
+
+    /** The share of the delivery this phase takes; the whole when absent. */
+    share?: number;
   }
 
-  /** The seconds between two strikes' contacts, by the hands that throw them. */
+  /** The seconds between two blows' contacts, by the hands that throw them. */
   export interface IIntervals {
     /** The same hand twice. */
     same: IAutoMovieMotionHumanVariation.IRange;
@@ -174,50 +103,13 @@ export namespace IAutoMovieMotionHumanGuard {
     alternating: IAutoMovieMotionHumanVariation.IRange;
   }
 
-  /** A step into reach (`AutoMovieMotionHumanGuard.advance`). */
-  export interface IAdvance {
-    /** The striking limb's side. */
-    side: AutoMovieHumanSide;
-
-    /**
-     * Its surface that must reach: a hand or elbow (the arm), or a foot, knee
-     * or shin (the leg).
-     */
-    effector: IAutoMovieMotionHumanEffector;
-
-    /** The point struck. */
-    target: IAutoMovieMotionFrameTarget;
-
-    /**
-     * The flexion a hand or a foot lands with at the limb's middle joint (the
-     * elbow, or the knee), degrees: a bent limb reaches only its segments'
-     * chord, so the stance steps in by what it lacks bent. Straight (0) when
-     * absent. An elbow, forearm, knee or shin effector lands folded as the
-     * strike folds it, so it reads none.
-     */
-    flexion?: number;
-  }
-
-  /**
-   * The virtual opponent a strike at no target aims at
-   * (`AutoMovieMotionHumanGuard.opponent`).
-   */
-  export interface IOpponent {
-    /**
-     * Its line and range (`IAutoMovieMotionTargetShadow`); the `middle` line
-     * and the technique's own range when absent.
-     */
-    at?: IAutoMovieMotionTargetShadow;
-
-    /** The striking limb; `arm` when absent. */
-    limb?: "arm" | "leg";
-  }
-
   /** Parameters. */
   export interface IParams {
     /**
-     * How long the guard is held, seconds; 1 when absent and never under the
-     * 0.6 s the stance takes to set (`guard.SET`).
+     * How long the guard is taken and held, seconds; 1 when absent. The stance
+     * takes 0.6 s to set.
+     *
+     * @minimum 0.6
      */
     duration?: number;
 
@@ -226,9 +118,7 @@ export namespace IAutoMovieMotionHumanGuard {
 
     /**
      * Sport's glove carriage: `boxing` close to the jaw, `kickboxing` the more
-     * open guard, both described on the stance
-     * ({@link IAutoMovieMotionHumanStrikingStance}). The open guard when
-     * absent.
+     * open guard. The open guard when absent.
      */
     style?: Style;
 
@@ -241,4 +131,7 @@ export namespace IAutoMovieMotionHumanGuard {
      */
     manner?: IAutoMovieMotionManner;
   }
+
+  /** The virtual opponent a strike at no target aims at. */
+  export type IOpponent = Omit<IAutoMovieMotionTargetShadow, "kind">;
 }

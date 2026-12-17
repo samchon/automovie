@@ -1,1 +1,0 @@
-export { humanCoverMoveInCover } from "./humanCoverMoveInCover";
