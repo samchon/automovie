@@ -1,13 +1,12 @@
-import { AutoMovieCoreVector3 } from "@automovie/core";
+import { AutoMovieCoreModelCompiler } from "@automovie/core";
 
-import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
-import { AutoMovieArchetypePuck } from "../../sport/ball/AutoMovieArchetypePuck";
-import { BALL_BUILD_COLORS } from "./BALL_BUILD_COLORS";
-import { contactsBallBuild } from "./contactsBallBuild";
-import { drawBallBuild } from "./drawBallBuild";
+import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import type { AutoMovieArchetypePuck } from "../../sport/ball/AutoMovieArchetypePuck";
+import { BALL_BUILD_BANDS } from "./BALL_BUILD_BANDS";
+import { BALL_BUILD_UNITS } from "./BALL_BUILD_UNITS";
+import { declarePuck } from "./declarePuck";
 
-/** An ice hockey puck with a radial playing rim and upper surface. */
+/** Draw and compile an ice hockey puck. */
 export function createPuckArchetype(
   params: AutoMovieArchetypePuck.IParams = {},
   seed?: number,
@@ -15,43 +14,13 @@ export function createPuckArchetype(
   AutoMovieArchetypePuck.Affordance,
   AutoMovieArchetypePuck.Dimension
 > {
-  const prepared = drawBallBuild<AutoMovieArchetypePuck.Affordance>(
-    "puck",
-    params,
+  const dimensions = AutoMovieCoreModelCompiler.draw({
+    family: "ball",
+    units: BALL_BUILD_UNITS,
     seed,
-    "rubber",
-  );
-  if (!prepared.success) return prepared;
-  const { builder, d } = prepared.value;
-  const diameter: number = d.diameter!;
-
-  const high: number = d.length!;
-  const radius: number = diameter / 2;
-  builder.rod(
-    "ball",
-    radius,
-    AutoMovieCoreVector3.create(0, 0, 0),
-    AutoMovieCoreVector3.create(0, high, 0),
-    { color: BALL_BUILD_COLORS.puck },
-  );
-  contactsBallBuild(builder, diameter, high);
-  builder.affordance({
-    id: "rim",
-    kind: "surface",
-    direction: "normal",
-    frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieCoreVector3.create(0, high / 2, radius),
-      AutoMovieCoreVector3.create(0, 0, 1),
-      AutoMovieCoreVector3.create(1, 0, 0),
-    ),
-    extent: null,
-    width: diameter,
-    depth: high,
+    fixed: params,
+    bands: BALL_BUILD_BANDS.puck,
   });
-  // A puck slides flat on the ice: its ground resistance is its sliding
-  // friction on ice, about 0.05 (A. Hache, The Physics of Hockey, 2002).
-  return {
-    success: true,
-    value: builder.build(d.mass!, { outcome: { rolling: 0.05 } }),
-  };
+  if (!dimensions.success) return dimensions;
+  return AutoMovieArchetype.compile(declarePuck(dimensions.value, params.id));
 }
