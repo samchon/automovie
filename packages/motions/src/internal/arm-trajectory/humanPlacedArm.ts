@@ -83,6 +83,7 @@ export function humanPlacedArm(
   const preferred = prepareRead(first, true);
   return [
     humanArmCarryCarried({
+      goalBasis: "posture",
       body: props.body,
       side: props.side,
       start: props.start,

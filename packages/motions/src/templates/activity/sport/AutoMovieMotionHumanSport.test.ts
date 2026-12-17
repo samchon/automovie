@@ -65,12 +65,13 @@ describe("AutoMovieMotionHumanSport", () => {
   test("digs and sets over two planted feet through the stroke", async () => {
     const performer: IAutoMovieMotionHumanBody = await fixture();
     for (const kind of ["dig", "set"] as const) {
-      const { motion } = preparePaceHumanMotion((
+      const { motion, results } = preparePaceHumanMotion((
         paced: IAutoMovieMotionHumanActionContext,
       ): ReturnType<typeof AutoMovieMotionHumanSport.ballSport> =>
         AutoMovieMotionHumanSport.ballSport({ ...paced, params: { kind } }),
-      )(motionActionContext(performer, { kind }));
+      true)(motionActionContext(performer, { kind }));
       const plan: IAutoMovieMotionHumanPrepared = requireMotionValue(motion);
+      assert.notEqual(results.dependent, true, `${kind} has no placed target to solve again`);
       const beats: number[] = ["ready", "stroke", "strokeEnd", "relax"].map(
         (name: string): number => plan.events.find((event) => event.name === name)!.time,
       );
