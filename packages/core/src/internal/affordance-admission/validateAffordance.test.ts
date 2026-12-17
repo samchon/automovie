@@ -43,6 +43,11 @@ describe("validateAffordance", (): void => {
   });
 
   test("a joint may stand at one end of its run, but must have a run", (): void => {
+    // The slider of `range="-1 0"` at rest at 0 that MuJoCo da8449a12f loads in
+    // ForwardTest.DiscreteImpedanceInEffectiveMetric
+    // (test/engine/engine_forward_test.cc). Its tests hold no case of the empty
+    // range that mjCJoint::Compile refuses.
+    assert.deepEqual(paths({ kind: "slider", travel: 0, reverse: 1 }), []);
     for (const kind of ["slider", "hinge", "knob"]) {
       assert.deepEqual(paths({ kind, travel: 0, reverse: 0.2 }), []);
       assert.deepEqual(paths({ kind, travel: 0.2, reverse: 0 }), []);
