@@ -528,6 +528,10 @@ export namespace AutoMovieArchetypeEnvironment {
    * patch. An optional tree disk produces a compact instance recipe, and an
    * optional wood an explicit one whose trees each clear those features.
    *
+   * The module exports the frames `paths/<path>/start`, `paths/<path>/end`,
+   * `pads/<pad>` and `amenities/<point>`, the surfaces `ground`, `paths/<id>` and
+   * `water/<id>`, and the planted sets `trees/<name>` and `woods/<name>`.
+   *
    * @param recipe Extent, optional relief and features in module-local metres.
    * @returns A definition to place in a composed environment.
    */
