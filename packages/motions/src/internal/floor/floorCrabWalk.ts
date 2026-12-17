@@ -4,6 +4,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanBase } from "../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
+import { defineHumanCuts } from "../action-cuts/defineHumanCuts";
 import { prepareFloorBase } from "./prepareFloorBase";
 
 /** Settles chest up onto the hands and feet and walks to the place. */
@@ -16,11 +17,15 @@ export function floorCrabWalk(
   return prepare(context, {
     timing: { ...clock, names: { end: "arrived" } },
     operands: [operation],
-    interrupts: {
-      getUp: [
-        { window: { start: "settled", end: 1 }, kind: "inertialize", entry: 0 },
+    interrupts: defineHumanCuts({
+      rows: [
+        {
+          target: "getUp",
+          window: { start: "settled", end: 1 },
+          blend: "deliberate",
+        },
       ],
-    },
+    }),
   });
 }
 

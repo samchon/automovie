@@ -37,8 +37,8 @@ export namespace IAutoMovieMotionHumanGetUp {
     from?: IAutoMovieMotionHumanGetUp.From;
 
     /**
-     * The pattern from the back; `symmetric` when absent. The front and the
-     * knees always take `rotation`.
+     * The pattern from the back; `symmetric` when absent. The floor seat always
+     * takes `symmetric`, the front and the knees `rotation`.
      */
     pattern?: IAutoMovieMotionHumanGetUp.Pattern;
 

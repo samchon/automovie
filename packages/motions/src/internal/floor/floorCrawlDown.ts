@@ -2,7 +2,7 @@ import type { IAutoMovieMotionHumanActionContext } from "@automovie/interface";
 
 import { AutoMovieMotionHumanBase } from "../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
 import type { AutoMovieMotionHumanFloor } from "../../templates/locomotion/floor/AutoMovieMotionHumanFloor";
-import { cutsFrom } from "./cutsFrom";
+import { defineHumanCuts } from "../action-cuts/defineHumanCuts";
 import { prepareFloorBase } from "./prepareFloorBase";
 
 /** Lowers onto the knees, plants the palms and settles on all fours. */
@@ -28,7 +28,15 @@ export function floorCrawlDown(
     ],
     family: "crawlDown",
     decisive: "down",
-    interrupts: cutsFrom("down"),
+    interrupts: defineHumanCuts({
+      rows: [
+        {
+          target: "crawl",
+          window: { start: "down", end: 1 },
+          blend: "deliberate",
+        },
+      ],
+    }),
   });
 }
 

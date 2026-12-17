@@ -21,7 +21,9 @@ export function floorGetUp(
       ? RISE_ROUTES.rotation.slice(3)
       : from === "prone"
         ? RISE_ROUTES.rotation.slice(1)
-        : RISE_ROUTES[pattern ?? "symmetric"];
+        : from === "seated"
+          ? RISE_ROUTES.symmetric
+          : RISE_ROUTES[pattern ?? "symmetric"];
   return prepare(context, {
     timing: {
       phases: [
