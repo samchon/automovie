@@ -509,6 +509,44 @@ export namespace AutoMovieCoreMotionKinematics {
       swivel: number,
       branch: number,
     ): IHingedChainFreeFit | null;
+
+    /**
+     * The swivels of each bend branch that the joint ranges admit at a target,
+     * by a request sharing the source's fields, without searching or placing
+     * the chain: Tolani, Goswami and Badler 2000, sections 3.2.3 and 3.2.4.
+     *
+     * The pole is the request's `bend`, or the side the source pose already
+     * bends toward. Place a listed swivel and measure the pose before accepting
+     * it: a range whose arcs have no closed form refuses nothing here. Empty
+     * where the chain is not a hinged two-bone chain or is degenerate.
+     */
+    admitted(
+      props: Pick<IAutoMovieFitChainToTargetProps, "target" | "bend">,
+    ): IHingedChainAdmission[];
+  }
+
+  /**
+   * One bend branch's admissible swivels at a target.
+   */
+  export interface IHingedChainAdmission {
+    /** The bend branch, as `IHingedChainPlacer.place` takes it. */
+    branch: number;
+
+    /** How far the target lies beyond the branch's legal shell, metres. */
+    shortfall: number;
+
+    /** The swivel turning the middle joint toward the pole, degrees. */
+    pole: number;
+
+    /**
+     * Admissible swivels, degrees within half a turn of `pole`, nearest first:
+     * the nearest one, or for an end joint with one immobile axis the at most
+     * two that leave this axis neutral.
+     */
+    swivels: readonly number[];
+
+    /** The joint that leaves no swivel; null when `swivels` has one. */
+    refused: "upper" | "lower" | "effector" | null;
   }
 
   /**

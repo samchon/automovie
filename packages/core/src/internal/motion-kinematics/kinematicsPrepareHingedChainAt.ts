@@ -1,13 +1,23 @@
-import type { IAutoMovieFitChainToTargetProps } from "@automovie/interface";
+import type {
+  IAutoMovieFitChainToTargetProps,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
+import { AutoMovieCoreDefaultJointAxes } from "../../kinematics/joint/AutoMovieCoreDefaultJointAxes";
+import { AutoMovieCoreVector3 } from "../../math/algebra/AutoMovieCoreVector3";
 import type { AutoMovieCoreMotionKinematics } from "../../motion/evaluation/AutoMovieCoreMotionKinematics";
 import type { IPrepared as IPrepareHingedChainSourcePrepared } from "../hinged-arm-fit/prepare-hinged-chain-source/IPrepared";
 import type { IRig } from "../hinged-arm-fit/prepare-hinged-chain-source/IRig";
 import type { ISource as IPrepareHingedChainSourceSource } from "../hinged-arm-fit/prepare-hinged-chain-source/ISource";
 import { prepareHingedChainSource } from "../hinged-arm-fit/prepareHingedChainSource";
+import { preparePosedHingeSwing } from "../hinged-arm-fit/preparePosedHingeSwing";
 import type { IWorkspace as IPrepareChainFitWorkspace } from "../motion-chain/prepare-chain-fit/IWorkspace";
+import type { IAdmittedHingedChain } from "./IAdmittedHingedChain";
 import type { IFreeHingedChain } from "./IFreeHingedChain";
+import type { IHingedCandidateModel } from "./IHingedCandidateModel";
 import type { IPlaceHingedChain } from "./IPlaceHingedChain";
+import { prepareHingedCandidateModel } from "./prepareHingedCandidateModel";
+import { prepareHingedChainAdmitted } from "./prepareHingedChainAdmitted";
 import { prepareHingedChainFree } from "./prepareHingedChainFree";
 import { prepareHingedChainPlace } from "./prepareHingedChainPlace";
 
@@ -30,12 +40,18 @@ export function kinematicsPrepareHingedChainAt(
   const prepared: IPrepareHingedChainSourceSource | null =
     prepareHingedChainSource(source, workspace, rig);
   if (prepared === null)
-    return { place: (): null => null, free: (): null => null };
+    return {
+      place: (): null => null,
+      free: (): null => null,
+      admitted: (): [] => [],
+    };
   const place: IPlaceHingedChain = prepareHingedChainPlace(
     prepared,
     prepared.rig.proximal,
   );
   const free: IFreeHingedChain = prepareHingedChainFree(source, prepared);
+  // Only a closed-form reach reads the arcs, so a fit prepares none.
+  let admitted: IAdmittedHingedChain | undefined;
   return {
     place: (
       props: IAutoMovieFitChainToTargetProps,
@@ -58,6 +74,41 @@ export function kinematicsPrepareHingedChainAt(
       );
       if (at === null) return null;
       return free(at, swivel, branch);
+    },
+    admitted: (
+      props: Pick<IAutoMovieFitChainToTargetProps, "target" | "bend">,
+    ): AutoMovieCoreMotionKinematics.IHingedChainAdmission[] => {
+      const at: IPrepareHingedChainSourcePrepared | null = prepared.at(
+        props.target,
+      );
+      if (at === null) return [];
+      if (admitted === undefined) {
+        const model: IHingedCandidateModel =
+          workspace.stage.candidate ??
+          prepareHingedCandidateModel(
+            source,
+            prepared.prepared,
+            workspace.stage.constants,
+          );
+        admitted = prepareHingedChainAdmitted(
+          source,
+          prepared,
+          workspace.rig,
+          model,
+        );
+      }
+      const pole: IAutoMovieVector3 =
+        props.bend ??
+        AutoMovieCoreVector3.subtract(
+          prepared.prepared.upper.worldPosition,
+          preparePosedHingeSwing(
+            source,
+            prepared.prepared,
+            source.jointAxes?.[source.chain.lower] ??
+              AutoMovieCoreDefaultJointAxes,
+          )(source.pose),
+        );
+      return admitted(at, pole);
     },
   };
 }

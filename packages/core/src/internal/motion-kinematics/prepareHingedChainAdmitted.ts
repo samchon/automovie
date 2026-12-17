@@ -1,0 +1,225 @@
+import type {
+  IAutoMovieFitChainToTargetProps,
+  IAutoMovieHingedArmSwivel,
+  IAutoMovieQuaternion,
+  IAutoMovieSwivelArcs,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
+import type { AutoMovieCoreDistalTwistSwivelRange } from "../../kinematics/inverse/AutoMovieCoreDistalTwistSwivelRange";
+import type { AutoMovieCoreHingedArmSwivel } from "../../kinematics/inverse/AutoMovieCoreHingedArmSwivel";
+import { AutoMovieCoreQuaternion } from "../../math/algebra/AutoMovieCoreQuaternion";
+import { AutoMovieCoreVector3 } from "../../math/algebra/AutoMovieCoreVector3";
+import type { AutoMovieCoreMotionKinematics } from "../../motion/evaluation/AutoMovieCoreMotionKinematics";
+import { prepareDistalTwistRange } from "../distal-twist/prepareDistalTwistRange";
+import type { IPrepared as IPrepareHingedChainSourcePrepared } from "../hinged-arm-fit/prepare-hinged-chain-source/IPrepared";
+import type { ISource as IPrepareHingedChainSourceSource } from "../hinged-arm-fit/prepare-hinged-chain-source/ISource";
+import { prepareDistalEndSwivelNearest } from "../joint-rom/prepareDistalEndSwivelNearest";
+import { complementArcs } from "../swivel-arcs/complementArcs";
+import { fittedSinusoid } from "../swivel-arcs/fittedSinusoid";
+import { leastSinusoidSwivel } from "../swivel-arcs/leastSinusoidSwivel";
+import { prepareNearestOutsideArcs } from "../swivel-arcs/prepareNearestOutsideArcs";
+import { scaledSinusoid } from "../swivel-arcs/scaledSinusoid";
+import { unionArcs } from "../swivel-arcs/unionArcs";
+import type { IAdmittedHingedChain } from "./IAdmittedHingedChain";
+import type { IHingedCandidateModel } from "./IHingedCandidateModel";
+import type { IHingedPoser } from "./IHingedPoser";
+
+/**
+ * Prepare `IHingedChainPlacer.admitted`: the swivels of each bend branch that
+ * every joint's range admits, nearest a pole, without a search.
+ *
+ * Tolani, Goswami and Badler (2000), "Real-time inverse kinematics techniques
+ * for anthropomorphic limbs", Graphical Models 62:353: section 3.2.3 maps each
+ * joint's range to arcs of the swivel and intersects them, and section 3.2.4
+ * takes the feasible swivel nearest the desired one. The branch is the hinge
+ * angle's sign by the law of cosines, and the desired swivel turns the middle
+ * joint into the half plane of the pole, as ozz-animation 744eb9d99f does in
+ * `src/animation/runtime/ik_two_bone_job.cc`, `ComputeStartJoint`.
+ *
+ * Every range is read from its own joint: the root from `feasible`, an end
+ * joint carried by a twisting segment from `boxArcs`, that segment's twist
+ * from `prepareDistalTwistRange`, and an end joint with one immobile axis from
+ * `immobile`. A range whose analysis does not apply refuses nothing here, so
+ * the caller measures the placed pose before accepting it.
+ */
+export function prepareHingedChainAdmitted(
+  source: Pick<IAutoMovieFitChainToTargetProps, "effectorRotation">,
+  { prepared, rig: hinged }: IPrepareHingedChainSourceSource,
+  rig: Pick<AutoMovieCoreMotionKinematics.IHingedChainFitRig, "distalTwist">,
+  model: IHingedCandidateModel,
+): IAdmittedHingedChain {
+  const { along, boxArcs, end }: IHingedCandidateModel = model;
+  const requested: IAutoMovieQuaternion | undefined = source.effectorRotation;
+  const rotation: IAutoMovieQuaternion | null =
+    requested === undefined
+      ? null
+      : AutoMovieCoreQuaternion.normalize(requested);
+  const back: IAutoMovieQuaternion | null =
+    rotation === null ? null : AutoMovieCoreQuaternion.inverse(rotation);
+  const twistRange: ReturnType<typeof prepareDistalTwistRange> | null =
+    rotation === null || !model.distal
+      ? null
+      : prepareDistalTwistRange({
+          prepared,
+          axis: hinged.lowerBasis.twist,
+          frame: model.lowerFrame?.twist,
+          flexion: end.basis.flexion,
+          fixed: rig.distalTwist(),
+        });
+
+  // The mid bone's world rotation at a swivel of a branch.
+  function lowerWorld(
+    posed: IHingedPoser,
+    swivel: number,
+  ): IAutoMovieQuaternion {
+    const at: AutoMovieCoreHingedArmSwivel.IPoseResult = posed(swivel);
+    return AutoMovieCoreQuaternion.multiply(
+      AutoMovieCoreQuaternion.multiply(
+        AutoMovieCoreQuaternion.multiply(
+          prepared.upper.worldRotation,
+          at.upper,
+        ),
+        prepared.lowerRotation,
+      ),
+      at.lower,
+    );
+  }
+
+  // The swivel carrying the mid joint farthest toward the pole. Its offset
+  // along the pole is a sinusoid of the swivel, constant where the pole lies on
+  // the line to the target; the aim alone then stands, as in ozz.
+  function poleSwivel(
+    posed: IHingedPoser,
+    toward: IAutoMovieVector3,
+  ): number {
+    function read(swivel: number): number {
+      return AutoMovieCoreVector3.dot(
+        AutoMovieCoreQuaternion.rotateVector(
+          AutoMovieCoreQuaternion.multiply(
+            prepared.upper.worldRotation,
+            posed(swivel).upper,
+          ),
+          prepared.lowerOffset,
+        ),
+        toward,
+      );
+    }
+    return (
+      leastSinusoidSwivel(
+        scaledSinusoid(fittedSinusoid(read(0), read(90), read(180)), -1),
+      ) ?? 0
+    );
+  }
+
+  // The end joint's refusals on a branch; none where its analysis is absent.
+  function boxRefused(
+    posed: IHingedPoser,
+  ): readonly IAutoMovieSwivelArcs.IArc[] | "all" {
+    if (back === null || along === null || boxArcs === null) return [];
+    return (
+      boxArcs((swivel: number): IAutoMovieVector3 =>
+        AutoMovieCoreQuaternion.rotateVector(
+          back,
+          AutoMovieCoreQuaternion.rotateVector(
+            lowerWorld(posed, swivel),
+            along,
+          ),
+        ),
+      ) ?? []
+    );
+  }
+
+  return (
+    at: IPrepareHingedChainSourcePrepared,
+    pole: IAutoMovieVector3,
+  ): AutoMovieCoreMotionKinematics.IHingedChainAdmission[] => {
+    const toward: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
+      pole,
+      prepared.upper.worldPosition,
+    );
+    return at.branches.map(
+      (
+        stop: IAutoMovieHingedArmSwivel.IStop,
+        branch: number,
+      ): AutoMovieCoreMotionKinematics.IHingedChainAdmission => {
+        const posed: IHingedPoser = at.posed.pose(stop.theta);
+        const desired: number = poleSwivel(posed, toward);
+        function admission(
+          swivels: readonly number[],
+          refused: AutoMovieCoreMotionKinematics.IHingedChainAdmission["refused"],
+        ): AutoMovieCoreMotionKinematics.IHingedChainAdmission {
+          return {
+            branch,
+            shortfall: stop.shortfall,
+            pole: desired,
+            swivels: swivels
+              .map((swivel: number): number => {
+                const turn: number = swivel - desired;
+                return desired + turn - 360 * Math.round(turn / 360);
+              })
+              .sort(
+                (a: number, b: number): number =>
+                  Math.abs(a - desired) - Math.abs(b - desired) || a - b,
+              ),
+            refused,
+          };
+        }
+
+        const feasible: IAutoMovieSwivelArcs.IArc[] | "all" = model.feasible(
+          (swivel: number): IAutoMovieQuaternion => posed(swivel).upper,
+        );
+        if (feasible !== "all" && feasible.length === 0)
+          return admission([], "upper");
+        const root: readonly IAutoMovieSwivelArcs.IArc[] =
+          feasible === "all" ? [] : complementArcs(unionArcs(feasible));
+
+        // An end joint with one immobile axis takes the rotation only where the
+        // rotation asked of it reads that axis neutral.
+        const roots: number[] | null =
+          rotation === null || model.distal
+            ? null
+            : model.immobile((swivel: number): IAutoMovieQuaternion =>
+                AutoMovieCoreQuaternion.normalize(
+                  AutoMovieCoreQuaternion.multiply(
+                    end.restInverse,
+                    AutoMovieCoreQuaternion.multiply(
+                      AutoMovieCoreQuaternion.inverse(
+                        lowerWorld(posed, swivel),
+                      ),
+                      rotation,
+                    ),
+                  ),
+                ),
+              );
+        if (roots !== null) {
+          const outside: (swivel: number) => number | null =
+            prepareNearestOutsideArcs(unionArcs(root));
+          const swivels: number[] = roots.filter(
+            (swivel: number): boolean => outside(swivel) === swivel,
+          );
+          return admission(swivels, swivels.length === 0 ? "effector" : null);
+        }
+
+        const box: readonly IAutoMovieSwivelArcs.IArc[] | "all" =
+          boxRefused(posed);
+        const refused: IAutoMovieSwivelArcs.IArc[] | "all" =
+          box === "all" ? "all" : unionArcs([...root, ...box]);
+        const range: AutoMovieCoreDistalTwistSwivelRange.IRange | null =
+          refused === "all" || rotation === null || twistRange === null
+            ? null
+            : twistRange({ posed, rotation });
+        const nearest: number | null = prepareDistalEndSwivelNearest(
+          refused,
+          range,
+        )(desired);
+        if (nearest === null) return admission([], "effector");
+        // The reading falls back to the box alone where the twist range admits
+        // no swivel.
+        return range !== null && !range.admits(nearest)
+          ? admission([], "lower")
+          : admission([nearest], null);
+      },
+    );
+  };
+}
