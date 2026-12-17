@@ -1,5 +1,7 @@
+import { aerialFeatures } from "./aerialFeatures";
 import { affordanceFeatures } from "./affordanceFeatures";
 import { archeryFeatures } from "./archeryFeatures";
+import { barFeatures } from "./barFeatures";
 import { courtFeatures } from "./courtFeatures";
 import { crossbowFeatures } from "./crossbowFeatures";
 import { martialArtFeatures } from "./martialArtFeatures";
@@ -25,7 +27,9 @@ import { gaitFeatures } from "./gaitFeatures";
 import { jumpFeatures } from "./jumpFeatures";
 import { locomotionFeatures } from "./locomotionFeatures";
 import { terrainFeatures } from "./terrainFeatures";
+import { reachFeatures } from "./reachFeatures";
 import { toolFeatures } from "./toolFeatures";
+import { touchFeatures } from "./touchFeatures";
 
 /**
  * Every feature case, family by family. Each family states its cases in a file
@@ -35,6 +39,8 @@ import { toolFeatures } from "./toolFeatures";
  */
 export function listMotionFeatureCases(): readonly IMotionFeatureCase[] {
   return [
+    ...aerialFeatures(),
+    ...barFeatures(),
     ...affordanceFeatures(),
     ...archeryFeatures(),
     ...crossbowFeatures(),
@@ -62,5 +68,7 @@ export function listMotionFeatureCases(): readonly IMotionFeatureCase[] {
     ...locomotionFeatures(),
     ...terrainFeatures(),
     ...toolFeatures(),
+    ...reachFeatures(),
+    ...touchFeatures(),
   ];
 }
