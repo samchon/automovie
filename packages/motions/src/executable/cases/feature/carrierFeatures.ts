@@ -25,7 +25,7 @@ export function carrierFeatures(): readonly IMotionFeatureCase[] {
         template: AutoMovieMotionHumanCar.getIn,
         params: {
           seat: AutoMovieMotionHumanObject.prepareSeat(
-            MODEL,
+            sedan(),
             "driverSeat",
             "car",
           ),
@@ -42,16 +42,19 @@ export function carrierFeatures(): readonly IMotionFeatureCase[] {
 
 /** The stock sedan, standing at the origin facing +Z. */
 function car(): IAutoMovieMotionHumanProp {
-  return AutoMovieMotionHumanObject.prop("car", MODEL, {
+  return AutoMovieMotionHumanObject.prop("car", sedan(), {
     at: { x: 0, y: 0, z: 0 },
     yaw: 0,
   });
 }
 
-/** The stock sedan the action is given. */
-const MODEL = requireArchetypeFixture(
-  AutoMovieArchetypeCar.create({ kind: "sedan" }),
-);
+/**
+ * The stock sedan the action is given, built when a case is listed so that a
+ * broken archetype fails its own case and not every feature case.
+ */
+function sedan() {
+  return requireArchetypeFixture(AutoMovieArchetypeCar.create({ kind: "sedan" }));
+}
 
 /** The floor point beside the driver's door, facing the car. */
 const BESIDE_DOOR = { x: 0.75, y: 0, z: -0.2 };

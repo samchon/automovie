@@ -42,39 +42,66 @@ import { touchFeatures } from "./touchFeatures";
  */
 export function listMotionFeatureCases(): readonly IMotionFeatureCase[] {
   return [
-    ...aerialFeatures(),
-    ...barFeatures(),
-    ...climbFeatures(),
-    ...expressiveFeatures(),
-    ...affordanceFeatures(),
-    ...archeryFeatures(),
-    ...crossbowFeatures(),
-    ...rifleFeatures(),
-    ...courtFeatures(),
-    ...martialArtFeatures(),
-    ...stageFightFeatures(),
-    ...throwFeatures(),
-    ...carrierFeatures(),
-    ...carryingFeatures(),
-    ...exchangeFeatures(),
-    ...exerciseFeatures(),
-    ...floorFeatures(),
-    ...gymnasticsFeatures(),
-    ...matFeatures(),
-    ...stretchFeatures(),
-    ...swimFeatures(),
-    ...crouchFeatures(),
-    ...dressFeatures(),
-    ...gestureFeatures(),
-    ...reactionFeatures(),
-    ...groupFeatures(),
-    ...gaitFeatures(),
-    ...jumpFeatures(),
-    ...locomotionFeatures(),
-    ...terrainFeatures(),
-    ...toolFeatures(),
-    ...custodyFeatures(),
-    ...reachFeatures(),
-    ...touchFeatures(),
-  ];
+    ["aerial", aerialFeatures],
+    ["bar", barFeatures],
+    ["climb", climbFeatures],
+    ["expressive", expressiveFeatures],
+    ["affordance", affordanceFeatures],
+    ["archery", archeryFeatures],
+    ["crossbow", crossbowFeatures],
+    ["rifle", rifleFeatures],
+    ["court", courtFeatures],
+    ["martialArt", martialArtFeatures],
+    ["stageFight", stageFightFeatures],
+    ["throw", throwFeatures],
+    ["carrier", carrierFeatures],
+    ["carrying", carryingFeatures],
+    ["exchange", exchangeFeatures],
+    ["exercise", exerciseFeatures],
+    ["floor", floorFeatures],
+    ["gymnastics", gymnasticsFeatures],
+    ["mat", matFeatures],
+    ["stretch", stretchFeatures],
+    ["swim", swimFeatures],
+    ["crouch", crouchFeatures],
+    ["dress", dressFeatures],
+    ["gesture", gestureFeatures],
+    ["reaction", reactionFeatures],
+    ["group", groupFeatures],
+    ["gait", gaitFeatures],
+    ["jump", jumpFeatures],
+    ["locomotion", locomotionFeatures],
+    ["terrain", terrainFeatures],
+    ["tool", toolFeatures],
+    ["custody", custodyFeatures],
+    ["reach", reachFeatures],
+    ["touch", touchFeatures],
+  ].flatMap(([family, list]) => listFamily(family as string, list as Family));
+}
+
+type Family = () => readonly IMotionFeatureCase[];
+
+/**
+ * One family's cases. A family that cannot even state its cases, such as one
+ * whose stock model is broken, becomes one failing case of its own, so the other
+ * families still run.
+ */
+function listFamily(
+  family: string,
+  list: Family,
+): readonly IMotionFeatureCase[] {
+  try {
+    return list();
+  } catch (error) {
+    return [
+      {
+        name: `${family}-cases-cannot-be-listed`,
+        performers: [{ subject: "a", body: "m-average" }],
+        get composition(): never {
+          throw error;
+        },
+        promises: [{ type: "last", instants: [{ type: "film", bound: "end" }] }],
+      } as never,
+    ];
+  }
 }

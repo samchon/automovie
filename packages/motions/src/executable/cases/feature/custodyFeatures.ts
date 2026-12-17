@@ -8,7 +8,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { performLayered } from "../../../internal/layered-action/performLayered";
+import { AutoMovieMotionCompiler } from "../../../primitives/compiler/AutoMovieMotionCompiler";
 import { requireArchetypeFixture } from "../../../internal/object-affordances/requireArchetypeFixture";
 import { AutoMovieMotionHumanCustody } from "../../../primitives/human/authoring/custody/AutoMovieMotionHumanCustody";
 import { AutoMovieMotionHumanChain } from "../../../primitives/human/chain/AutoMovieMotionHumanChain";
@@ -33,17 +33,20 @@ export function custodyFeatures(): readonly IMotionFeatureCase[] {
       props: [standing(pole, top)],
       composition: taken().play(bendOf(planted(top, 0.96))).node,
       promises: [
+        // While it bends, the tip stays on its plant, the top grip stays in
+        // the hand and the grip stays open: the pole is shorter than a
+        // straight run from the hand to the plant would need, so it bends.
         {
           type: "meet",
           a: { type: "site", prop: "pole", site: "tip" },
           b: { type: "world", point: planted(top, 0.96) },
-          during: { type: "at", instants: [{ type: "film", bound: "end" }] },
+          during: BENDING,
         },
         {
           type: "meet",
           a: { type: "site", prop: "pole", site: "topGrip" },
           b: { type: "socket", subject: "a", socket: "gripRight" },
-          during: { type: "at", instants: [{ type: "film", bound: "end" }] },
+          during: BENDING,
         },
         {
           type: "contact",
@@ -51,7 +54,7 @@ export function custodyFeatures(): readonly IMotionFeatureCase[] {
           kind: "grip",
           with: "pole",
           open: true,
-          during: { type: "at", instants: [{ type: "film", bound: "end" }] },
+          during: BENDING,
         },
       ],
     },
@@ -117,17 +120,17 @@ function bendPole(
   IAutoMovieMotionHumanPrepared | null
 > {
   const { plant, approach, bend }: IBendParams = context.params;
-  return performLayered<"start" | "approach" | "bend" | "relax" | "end">(
-    context,
-    {
-      timing: {
-        phases: [
-          { name: "approach", length: approach, fixed: true, event: false },
-          { name: "bend", length: bend, fixed: true, event: false },
-        ],
-        names: { end: "relax" },
-      },
-      limbs: [
+  return layers(context, {
+    timing: {
+      phases: [
+        { name: "approach", length: approach, fixed: true, event: false },
+        { name: "bend", length: bend, fixed: true, event: false },
+      ],
+      names: { end: "relax" },
+    },
+    groups: [
+      [],
+      [
         AutoMovieMotionHumanCustody.bend({
           prop: "pole",
           side: "right",
@@ -142,11 +145,28 @@ function bendPole(
           end: "end",
         }),
       ],
-      family: "bend",
-      decisive: "relax",
-    },
-  );
+      [],
+    ] as never,
+    family: "bend",
+    decisive: "relax",
+  } as never);
 }
+
+/**
+ * The three layers a production declares with the public compiler: the body,
+ * the limbs and the effects, each over the ones before it.
+ */
+const layers = AutoMovieMotionCompiler.human<string, string>({
+  type: "human",
+  timing: { type: "input" },
+  base: { type: "entered", props: {} },
+  parts: [
+    { type: "inputs", index: 0, over: [0] },
+    { type: "inputs", index: 1, over: [0, 1] },
+    { type: "inputs", index: 2, over: [0, 1, 2] },
+  ],
+  policy: {},
+});
 
 /** The pole stands before the right hand with its top grip at the hand. */
 function standing(
@@ -166,6 +186,13 @@ function standing(
 function planted(top: number, share: number): IAutoMovieVector3 {
   return { x: -0.2, y: GRIP_HEIGHT - top * share, z: 0.3 };
 }
+
+/** From the bend's start to the film's end. */
+const BENDING: IMotionFeatureCase.Span = {
+  type: "between",
+  from: { type: "event", subject: "a", event: "bend", action: "bend" },
+  to: { type: "film", bound: "end" },
+};
 
 /** The height of the top grip over the floor, in metres: a hand held ahead. */
 const GRIP_HEIGHT: number = 1;

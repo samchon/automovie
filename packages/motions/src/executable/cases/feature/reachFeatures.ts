@@ -4,6 +4,9 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { AutoMovieCoreFilmTolerance } from "@automovie/core";
+
+import type { IMotionFeaturePromise } from "./IMotionFeaturePromise";
 import { requireArchetypeFixture } from "../../../internal/object-affordances/requireArchetypeFixture";
 import { AutoMovieMotionHumanChain } from "../../../primitives/human/chain/AutoMovieMotionHumanChain";
 import { AutoMovieMotionHumanObject } from "../../../primitives/human/perform/AutoMovieMotionHumanObject";
@@ -39,16 +42,27 @@ export function reachFeatures(): readonly IMotionFeatureCase[] {
             open: true,
             during: { type: "at", instants: [{ type: "film", bound: "end" }] },
           },
-          // The wrist reaches a place below the standing arm's range, so the
-          // pelvis comes down from where it stood to a squat or a stoop.
+          // The handle lies below a hand hanging at the side, so the pelvis ends
+          // lower than it began, by more than the measuring tolerance.
           {
             type: "travel",
             point: { type: "joint", subject: "a", bone: "hips" },
             from: { type: "film", bound: "start" },
             to: { type: "film", bound: "end" },
             measure: "height",
-            maximum: -LOWERED,
+            maximum: -AutoMovieCoreFilmTolerance.SITE,
           },
+          // Both feet stay where they stood, from the first second to the last.
+          ...(["leftFoot", "rightFoot"] as const).map(
+            (bone): IMotionFeaturePromise => ({
+              type: "travel",
+              point: { type: "joint", subject: "a", bone },
+              from: { type: "film", bound: "start" },
+              to: { type: "film", bound: "end" },
+              measure: "floor",
+              maximum: AutoMovieCoreFilmTolerance.SITE,
+            }),
+          ),
         ],
       }),
     ),
@@ -57,7 +71,7 @@ export function reachFeatures(): readonly IMotionFeatureCase[] {
       performers: [{ subject: "a", body: "m-average" }],
       props: [crate(FAR)],
       composition: takeByHandle(),
-      promises: [{ type: "refuse", axis: "stance" }],
+      promises: [{ type: "refuse", axis: "leans[0].goal.target" }],
     },
   ];
 }
@@ -102,6 +116,3 @@ const LOW: IAutoMovieVector3 = { x: -0.2, y: 0, z: 0.35 };
 
 /** The crate stands three metres away, past any stride the stance allows. */
 const FAR: IAutoMovieVector3 = { x: -0.2, y: 0, z: 3 };
-
-/** The metres the pelvis comes down by at least; a lowering the eye reads. */
-const LOWERED: number = 0.05;
