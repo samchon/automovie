@@ -21,6 +21,7 @@ import type {
 
 import { HandOverlap } from "../../../executable/cases/HandOverlap";
 import { m1 } from "../../../executable/population/human-parameters/internal/m1";
+import { m2 } from "../../../executable/population/human-parameters/internal/m2";
 import {
   AutoMovieMotionHumanBody,
   AutoMovieMotionHumanChain,
@@ -34,6 +35,47 @@ import { requireMotionValue } from "../../../internal/test/motions/requireMotion
 import { requireArchetypeFixture } from "../../../internal/test/requireArchetypeFixture";
 import { HUMAN_ARM_COORDINATE_RATES } from "../../../internal/arm-trajectory/timing/HUMAN_ARM_COORDINATE_RATES";
 import { prepareHumanColliderPlacementPlace } from "../../../internal/collider-placement/prepareHumanColliderPlacementPlace";
+
+test("a broad hand wraps the counter bottle without stopping the little finger on its neighbour", () => {
+  const rig = AutoMovieHumanCanonicalBody.prepare(m2, { id: "m2", mass: 76 });
+  const body = AutoMovieMotionHumanBody.create(
+    rig.skeleton, rig.profile, rig.anthropometry, AutoMovieHumanBodyAnatomy.sexOf(m2),
+  );
+  const bottle = AutoMovieMotionHumanObject.prop(
+    "bottle",
+    requireArchetypeFixture(AutoMovieArchetypeDrinkware.create({ id: "bottle", kind: "waterBottle" })),
+    { at: { x: -0.18, y: 0.914, z: 0.3 }, yaw: 0 },
+  );
+  const film = requireMotionValue(AutoMovieMotionHumanPerformance.prepare({
+    seed: "sorting-recycling",
+    performers: [{
+      subject: "volunteer", body, at: { x: 0, y: 0, z: 0 }, yaw: 0,
+      proficiency: { type: "level", level: "trained" },
+    }],
+    props: [bottle],
+    composition: AutoMovieMotionHumanChain.subject("volunteer").play({
+      name: "pickUp", template: AutoMovieMotionHumanHandling.pickUp,
+      params: { prop: "bottle", handle: "body" },
+    }).node,
+  }));
+  const closed = film.segments("volunteer")[0]!.motion.events.find((event) => event.name === "gripClosed");
+  assert.ok(closed);
+  const band = bottle.shapes!.find((shape) => shape.id === "body")!;
+  const poses = film.bones("volunteer");
+  const frame = film.prop("bottle");
+  const finger = prepareHumanColliderPlacementPlace(
+    body.colliders.segments.filter(({ bone }) => bone.startsWith("rightLittle")),
+    ({ shapes }) => shapes.map((shape) => AutoMovieCorePhysics.preparePhysicalShapePairDistance(shape, band)),
+  );
+  for (const time of [film.end, closed.time, (closed.time + film.end) / 2]) {
+    let gap = Infinity;
+    const bottlePose = frame(time);
+    for (const part of finger(poses(time)))
+      for (const distance of part.prepared)
+        gap = Math.min(gap, distance(part.pose, bottlePose));
+    assert.ok(gap >= -0.001 && gap <= AutoMovieCoreFilmTolerance.RIGID, `little finger gap ${gap} at ${time}`);
+  }
+});
 
 test("two right hands exchange the stock bottle on the same handle in either placement order", () => {
   const rig = AutoMovieHumanCanonicalBody.prepare(m1, { id: "m1", mass: 75 });

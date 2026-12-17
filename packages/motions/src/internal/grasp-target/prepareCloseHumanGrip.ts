@@ -52,7 +52,8 @@ import { prepareThumbOpposition } from "./prepareThumbOpposition";
  * Parameter body: The body.
  * Parameter side: The hand.
  * Parameter kind: The grip kind.
- * Parameter target: Whether the colliders describe an object or a partner.
+ * Parameter target: The object, a selected handle requiring every finger
+ * to seat, or another performer's hand.
  * Returns: The reader of the closed finger angles of that hand and each closing
  * digit's final gap to the object, metres, at the hand's planned world frame
  * (its wrist joint and its rotation from rest), the object's colliders in the
@@ -64,7 +65,7 @@ export function prepareCloseHumanGrip(
   body: IAutoMovieMotionHumanBody,
   side: AutoMovieHumanSide,
   kind: AutoMovieGripKind,
-  target: "object" | "partner" = "object",
+  target: "object" | "handle" | "partner" = "object",
 ): (
   hand: IAutoMovieMotionHumanHand.IWrist,
   colliders: readonly IAutoMovieCurlChainUntilContact.ICollider[],
@@ -94,7 +95,7 @@ export function prepareCloseHumanGrip(
   // A partner's forearm can look like a bar. The digits must close on
   // the whole offered hand and forearm, preserving every measured gap.
   const barWrap: boolean =
-    target === "object" && (kind === "power" || kind === "two-hand");
+    target !== "partner" && (kind === "power" || kind === "two-hand");
   // A slab held against the palm keeps the digits behind its far face; a
   // pinch or a hook takes a plate between digits on both its faces, so its
   // far face is where a digit closes (a shoe's heel counter pinched across
@@ -236,14 +237,35 @@ export function prepareCloseHumanGrip(
         hasBar,
         sphere,
       );
-      if (row.overlap !== undefined && neighbour !== undefined)
-        prior[proximal] = neighbour;
       const before = joints;
       joints = written(joints, result.pose);
       if (row.placement === undefined) return;
-      const frames: IAutoMovieResolvedBones = row.placement.frames(joints);
+      let frames: IAutoMovieResolvedBones = row.placement.frames(joints);
       if (row.gap !== undefined) {
         let gap = row.gap(frames, solids);
+        // Squaring each finger to a diagonal bar can put the next finger
+        // against its neighbour before it touches the bar. Try its natural
+        // flexion plane with the same neighbour and every obstacle present.
+        const base = row.chain.bones[0]!;
+        const at = before[base];
+        if (target === "handle" && hasBar && row.digit !== "Thumb" &&
+            gap > AutoMovieCoreFilmTolerance.RIGID && at !== undefined && at[1] !== 0 &&
+            row.chain.bones.every((bone) => from[bone] === undefined)) {
+          const neutral: IAutoMovieMotionHumanPosture["joints"] = {
+            ...before, [base]: [at[0], 0, at[2]],
+          };
+          const curled = row.close(neutral, fixed, prior, barFixed, hasBar);
+          if (curled.chains[0]!.gap >= 0) {
+            const posed = written(neutral, curled.pose);
+            const resolved = row.placement.frames(posed);
+            const distance = row.gap(resolved, solids);
+            if (distance >= 0 && distance <= AutoMovieCoreFilmTolerance.RIGID) {
+              frames = resolved;
+              joints = posed;
+              gap = distance;
+            }
+          }
+        }
         // Only a failed closure with opposing fingers already in place
         // needs another thumb start. A side wall is an obstacle, never
         // evidence that the thumb reached the bar across the palm.
@@ -278,6 +300,8 @@ export function prepareCloseHumanGrip(
         gaps.push([row.digit, gap]);
       }
       if (place + 1 < rows.length) {
+        if (row.overlap !== undefined && neighbour !== undefined)
+          prior[proximal] = neighbour;
         proximal = prior.length;
         prior.push(...row.placement.capsules(frames));
       }

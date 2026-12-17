@@ -139,6 +139,7 @@ export function planPickUpGrasp(
     body,
     side,
     authored.grip,
+    compound ? "handle" : "object",
   );
   const sphere = original.found.sphere;
   const first =
