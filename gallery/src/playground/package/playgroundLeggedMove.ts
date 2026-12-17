@@ -16,7 +16,10 @@ import type {
   IAutoMovieRigidTransform,
   IAutoMovieTransform,
 } from "@automovie/interface";
-import { AutoMovieMotionLegged } from "@automovie/motions";
+import {
+  AutoMovieMotionLegged,
+  AutoMovieMotionQuadrupedGait,
+} from "@automovie/motions";
 
 import type { ArchetypeRegistry } from "../../archetypes/ArchetypeRegistry";
 import { PlaygroundConstraintRefusal } from "./PlaygroundConstraintRefusal";
@@ -27,8 +30,8 @@ import { PlaygroundConstraintRefusal } from "./PlaygroundConstraintRefusal";
  * (`AutoMovieArchetypeQuadrupedEntity.of`), as the playground's ride reader.
  *
  * The trajectory is planned by the engine (`AutoMovieCoreMotionTrajectoryPlanner`), and the
- * animal's own species table times its footfalls at its withers height, hip
- * height, mass and tempo, so a trajectory its gaits cannot cover is refused before
+ * table of the animal's kind times its footfalls at its withers height, hip
+ * height and mass, so a trajectory its gaits cannot cover is refused before
  * the take plays. Each film second reads the plan's root as the animal's
  * placement and draws the animal at the plan's pose
  * (`AutoMovieCoreEntity.prepareDraw`), its neck nodding, as an archetype re-posed
@@ -153,12 +156,11 @@ export namespace playgroundLeggedMove {
     const hip: number = restLinks.leftHindFemur.position.y;
     const dimensions: Readonly<Partial<Record<string, number>>> = animal.dimensions;
     const move: IInputs["move"] = {
-      table: archetypes.AutoMovieArchetypeQuadruped.species(animal).table,
+      table: AutoMovieMotionQuadrupedGait.TABLES[animal.archetype as AutoMovieMotionQuadrupedGait.Kind],
       body: {
         withers: dimensions.withersHeight!,
         hip,
         mass: animal.properties.mass,
-        ...(dimensions.tempo === undefined ? {} : { tempo: dimensions.tempo }),
       },
       trajectory: planned.value,
       entity,

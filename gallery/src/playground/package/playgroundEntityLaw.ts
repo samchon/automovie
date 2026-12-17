@@ -3,7 +3,6 @@ import {
   AutoMovieArchetypeBird,
   AutoMovieArchetypeCar,
   AutoMovieArchetypeFish,
-  AutoMovieArchetypeQuadruped,
   AutoMovieArchetypeQuadrupedEntity,
   AutoMovieArchetypeSnake,
 } from "@automovie/archetypes";
@@ -37,6 +36,7 @@ import {
   AutoMovieMotionMachine,
   AutoMovieMotionProp,
   AutoMovieMotionQuadruped,
+  AutoMovieMotionQuadrupedGait,
   AutoMovieMotionRail,
   AutoMovieMotionRotorcraft,
   AutoMovieMotionSnake,
@@ -415,7 +415,7 @@ function quadruped(
   const rest = prepared.pose({ root: ORIGIN, links: {}, travels: {} }).links;
   const result = plan({
     entity,
-    table: AutoMovieArchetypeQuadruped.species(animal).table,
+    table: AutoMovieMotionQuadrupedGait.TABLES[animal.archetype as AutoMovieMotionQuadrupedGait.Kind],
     body: {
       withers: animal.dimensions.withersHeight!,
       hip: rest.leftHindFemur.position.y,
