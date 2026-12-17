@@ -12,6 +12,7 @@ import {
 } from "@automovie/interface";
 
 import { playbackSampleAt } from "../../internal/film-shared/playbackSampleAt";
+import { prepareSegment } from "../../internal/keyframes/keyframeSearch/prepareSegment";
 import type { ICheckedPlaybackPrefix } from "../../internal/shot-playback/ICheckedPlaybackPrefix";
 import { prepareCheckedPlaybackTimeline } from "../../internal/shot-playback/prepareCheckedPlaybackTimeline";
 import { refusePlaybackBoundary } from "../../internal/shot-playback/refusePlaybackBoundary";
@@ -113,15 +114,14 @@ export namespace AutoMovieCorePlayback {
     seconds: number,
     includeStart: boolean = true,
   ): IAutoMoviePlaybackEntry {
-    let low: number = 0;
-    let high: number = entries.length - 1;
-    while (low < high) {
-      const middle: number = Math.ceil((low + high) / 2);
-      const start: number = entries[middle]!.start;
-      if (start < seconds || (includeStart && start === seconds)) low = middle;
-      else high = middle - 1;
-    }
-    return entries[low]!;
+    // Every entry opens a span, so the search counts one end more than them.
+    return entries[
+      prepareSegment(
+        entries.length + 1,
+        (index: number): number => entries[index]!.start,
+        includeStart ? "next" : "previous",
+      )(seconds)
+    ]!;
   }
 
   /**

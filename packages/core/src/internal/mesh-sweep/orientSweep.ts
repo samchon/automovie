@@ -8,6 +8,7 @@ import { multiplyQuaternionRows } from "../quaternion-rows/multiplyQuaternionRow
 import { normalizeQuaternionRow } from "../quaternion-rows/normalizeQuaternionRow";
 import { quaternionRowFromBasis } from "../quaternion-rows/quaternionRowFromBasis";
 import { rotateVectorByQuaternionRow } from "../quaternion-rows/rotateVectorByQuaternionRow";
+import { searchSorted } from "../sorted-search/searchSorted";
 
 /** Prepare in-place station rotations for the sweep's section planes. */
 export function orientSweep(
@@ -57,8 +58,7 @@ export function orientSweep(
       for (let a: number = 0; a < 4; ++a) scratch[16 + a] = offsets[4 * k + a]!;
       return;
     }
-    let k: number = 0;
-    while (knots[k + 1]! < u) ++k;
+    const k: number = searchSorted(knots, u, "left") - 1;
     const t: number = (u - knots[k]!) / (knots[k + 1]! - knots[k]!);
     const a: number = 4 * k;
     const b: number = 4 * (k + 1);

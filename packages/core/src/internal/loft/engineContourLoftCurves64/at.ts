@@ -6,6 +6,7 @@ import type {
 import { add } from "../../curve/engineCurveMath64/add";
 import { scale } from "../../curve/engineCurveMath64/scale";
 import { sub } from "../../curve/engineCurveMath64/sub";
+import { locateSpan } from "../../sorted-search/locateSpan";
 
 /**
  * Read the point at a phase along a closed polyline, by arc length.
@@ -17,13 +18,7 @@ export function at(
   phase: number,
 ): AutoMovieVector3Tuple {
   const target: number = (((phase % 1) + 1) % 1) * c.length;
-  let lo: number = 0,
-    hi: number = c.points.length;
-  while (hi - lo > 1) {
-    const mid: number = (lo + hi) >> 1;
-    if (c.cumulative[mid] <= target) lo = mid;
-    else hi = mid;
-  }
+  const lo: number = locateSpan(c.cumulative, target, c.points.length);
   const width: number = c.cumulative[lo + 1] - c.cumulative[lo];
   const t: number = width > 0 ? (target - c.cumulative[lo]) / width : 0;
   return add(

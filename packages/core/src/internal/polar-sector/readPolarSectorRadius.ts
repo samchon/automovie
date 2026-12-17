@@ -1,5 +1,6 @@
 import type { IAutoMoviePolarSector } from "@automovie/interface";
 
+import { prepareSegment } from "../keyframes/keyframeSearch/prepareSegment";
 import { readPolarSectorJet } from "./readPolarSectorJet";
 
 /**
@@ -26,16 +27,13 @@ export function readPolarSectorRadius(
   const turn: number = (phi - first) % (2 * Math.PI);
   const at: number = (turn < 0 ? turn + 2 * Math.PI : turn) + first;
 
-  // The sector by bisection on the increasing guide angles: the last guide
-  // at or below the angle, or the last guide for the closing sector.
-  let lo: number = 0;
-  let hi: number = n;
-  while (hi - lo > 1) {
-    const m: number = (lo + hi) >> 1;
-    if (guides[m]!.angle <= at) lo = m;
-    else hi = m;
-  }
-  const j: number = lo;
+  // The last guide at or below the angle. The last guide opens the closing
+  // sector, so the search counts one end more than the guides.
+  const j: number = prepareSegment(
+    n + 1,
+    (index: number): number => guides[index]!.angle,
+    "next",
+  )(at);
   const a: IAutoMoviePolarSector.IGuide = guides[j]!;
   const b: IAutoMoviePolarSector.IGuide = guides[(j + 1) % n]!;
   const width: number =

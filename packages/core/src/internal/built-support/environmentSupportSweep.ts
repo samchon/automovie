@@ -11,9 +11,9 @@ import {
   AutoMovieCoreSupportTolerance,
 } from "../../architecture/AutoMovieCoreSupportTolerance";
 import { footprintsOverlap } from "../built-placement/footprintsOverlap";
+import { prepareFirstAtOrAfter } from "../keyframes/keyframeSearch/prepareFirstAtOrAfter";
 import type { ICandidateSolid } from "./ICandidateSolid";
 import type { IResolvedBody } from "./IResolvedBody";
-import { firstAtOrBelow } from "./firstAtOrBelow";
 import { resolveBodies } from "./resolveBodies";
 import { supportToleranceFinding } from "./supportToleranceFinding";
 
@@ -39,6 +39,12 @@ export function environmentSupportSweep(
       (left: ICandidateSolid, right: ICandidateSolid): number =>
         right.solid.max.y - left.solid.max.y,
     );
+  // A negated height ascends, as the search needs.
+  const firstAtOrBelow: (negatedCeiling: number) => number =
+    prepareFirstAtOrAfter(
+      descending.length,
+      (index: number): number => -descending[index]!.solid.max.y,
+    );
   const floating: IAutoMovieBuiltFloatingBody[] = [];
   let grounded: number = 0;
   let borne: number = 0;
@@ -51,7 +57,7 @@ export function environmentSupportSweep(
     }
     let nearest: IAutoMovieBuiltFloatingBody["below"] = null;
     for (
-      let index: number = firstAtOrBelow(descending, bounds.min.y + tolerance);
+      let index: number = firstAtOrBelow(-(bounds.min.y + tolerance));
       index < descending.length;
       ++index
     ) {

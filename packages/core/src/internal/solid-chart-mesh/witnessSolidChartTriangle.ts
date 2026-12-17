@@ -7,6 +7,7 @@ import type {
 
 import { refuseGeometry } from "../geometry-result/refuseGeometry";
 import { isOnSolidChartSegment } from "../solid-construction/isOnSolidChartSegment";
+import { searchSorted } from "../sorted-search/searchSorted";
 import type { ISolidMeshProbeIndex } from "./ISolidMeshProbeIndex";
 import { orientSolidChart } from "./orientSolidChart";
 import { solidChartCrosses } from "./solidChartCrosses";
@@ -53,13 +54,7 @@ export function witnessSolidChartTriangle(
     const vertexIds: Int32Array = index.vertexIds;
     const vertexU: Float64Array = index.vertexU;
     const vertexV: Float64Array = index.vertexV;
-    let lo: number = 0;
-    let hi: number = vertexCount;
-    while (lo < hi) {
-      const mid: number = (lo + hi) >> 1;
-      if (vertexU[mid]! < left) lo = mid + 1;
-      else hi = mid;
-    }
+    const lo: number = searchSorted(vertexU, left, "left", vertexCount);
     for (let i: number = lo; i < vertexCount && vertexU[i]! <= right; ++i) {
       const id: number = vertexIds[i]!;
       const pu: number = vertexU[i]!;
@@ -83,8 +78,6 @@ export function witnessSolidChartTriangle(
           return { success: true, value: false };
       }
     }
-    const edgeCount: number = index.edgeCount;
-    const edgeUMin: Float64Array = index.edgeUMin;
     const edgeUMax: Float64Array = index.edgeUMax;
     const edgeTurn: Int32Array = index.edgeTurn;
     const edgeAX: Float64Array = index.edgeAX;
@@ -93,14 +86,12 @@ export function witnessSolidChartTriangle(
     const edgeBY: Float64Array = index.edgeBY;
     const blockSize: number = index.blockSize;
     const blockMaxU: Float64Array = index.blockMaxU;
-    let eLo: number = 0;
-    let eHi: number = edgeCount;
-    while (eLo < eHi) {
-      const mid: number = (eLo + eHi) >> 1;
-      if (edgeUMin[mid]! <= right) eLo = mid + 1;
-      else eHi = mid;
-    }
-    const upper: number = eLo;
+    const upper: number = searchSorted(
+      index.edgeUMin,
+      right,
+      "right",
+      index.edgeCount,
+    );
     const lastBlock: number = Math.floor((upper - 1) / blockSize);
     for (let blk: number = lastBlock; blk >= 0; --blk) {
       if (blockMaxU[blk]! < left) continue;

@@ -1,5 +1,7 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
+import { searchSorted } from "../sorted-search/searchSorted";
+
 /*
  * The point an arc length reaches along a route polyline.
  *
@@ -12,9 +14,11 @@ export function routePointAt(
   cumulative: readonly number[],
   target: number,
 ): IAutoMovieVector3 {
-  let index: number = 0;
-  while (index + 2 < route.length && cumulative[index + 1]! < target)
-    index += 1;
+  // A vertex belongs to the segment that ends at it.
+  const index: number = Math.max(
+    0,
+    searchSorted(cumulative, target, "left", route.length - 1) - 1,
+  );
   const span: number = cumulative[index + 1]! - cumulative[index]!;
   const ratio: number = span <= 0 ? 0 : (target - cumulative[index]!) / span;
   const from: IAutoMovieVector3 = route[index]!;

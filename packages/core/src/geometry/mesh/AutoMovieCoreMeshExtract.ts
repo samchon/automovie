@@ -18,6 +18,7 @@ import type {
 import { cubicHermiteBasis } from "../../internal/interpolation/interpolation/cubicHermiteBasis";
 import { measureTuplePlanarArea } from "../../internal/planar-area/measureTuplePlanarArea";
 import { pointInTupleRing } from "../../internal/planar-intersection/pointInTupleRing";
+import { locateSpan } from "../../internal/sorted-search/locateSpan";
 import { AutoMovieCoreNaturalSpline } from "../curve/AutoMovieCoreNaturalSpline";
 import { AutoMovieCoreSolidVector } from "../solid/AutoMovieCoreSolidVector";
 
@@ -1085,13 +1086,7 @@ export namespace AutoMovieCoreMeshExtract {
     const c: number = clock - Math.floor(clock);
     const n: number = loop.clocks.length;
     // The last knot clock at or before c (the first knot is at 0).
-    let lo: number = 0;
-    let hi: number = n - 1;
-    while (lo < hi) {
-      const mid: number = (lo + hi + 1) >> 1;
-      if (loop.clocks[mid]! <= c) lo = mid;
-      else hi = mid - 1;
-    }
+    const lo: number = locateSpan(loop.clocks, c, n);
     const j: number = (lo + 1) % n;
     const c0: number = loop.clocks[lo]!;
     const h: number = (j === 0 ? 1 : loop.clocks[j]!) - c0;

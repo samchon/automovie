@@ -6,6 +6,7 @@ import type {
 
 import { powBinary64 } from "../binary64/binary64Operations";
 import { cubicHermiteBasis } from "../interpolation/interpolation/cubicHermiteBasis";
+import { locateSpan } from "../sorted-search/locateSpan";
 import { COMPILE_SWEEP_FEATURE_DENSITY } from "./COMPILE_SWEEP_FEATURE_DENSITY";
 import { COMPILE_SWEEP_FEATURE_NEWTON } from "./COMPILE_SWEEP_FEATURE_NEWTON";
 import type { ICompileSweepFeaturePoint } from "./ICompileSweepFeaturePoint";
@@ -112,13 +113,7 @@ export function prepareSweepFeature(
     order: 0 | 1 | 2,
   ): number {
     if (n === 1) return order === 0 ? array[0]! : 0;
-    let k: number = 0;
-    let upper: number = n - 2;
-    while (k < upper) {
-      const middle: number = Math.ceil((k + upper) / 2);
-      if (knots[middle]! <= s) k = middle;
-      else upper = middle - 1;
-    }
+    const k: number = locateSpan(knots, s);
     const width: number = knots[k + 1]! - knots[k]!;
     const t: number = (s - knots[k]!) / width;
     cubicHermiteBasis(t, order, weights);

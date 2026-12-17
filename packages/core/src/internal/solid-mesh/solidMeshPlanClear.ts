@@ -8,6 +8,7 @@ import type {
 import type { ISolidMeshProbeIndex } from "../solid-chart-mesh/ISolidMeshProbeIndex";
 import { orientSolidChart } from "../solid-chart-mesh/orientSolidChart";
 import { isOnSolidChartSegment } from "../solid-construction/isOnSolidChartSegment";
+import { searchSorted } from "../sorted-search/searchSorted";
 import type { ISolidMeshPlanSortedVertices } from "./ISolidMeshPlanSortedVertices";
 import { solidMeshConstraintsImages } from "./solidMeshConstraintsImages";
 
@@ -41,13 +42,7 @@ export function solidMeshPlanClear(
     const vU: Float64Array = sortedVertices.u;
     const vV: Float64Array = sortedVertices.v;
     const vCount: number = vIds.length;
-    let lo: number = 0;
-    let hi: number = vCount;
-    while (lo < hi) {
-      const mid: number = (lo + hi) >> 1;
-      if (vU[mid]! < minU) lo = mid + 1;
-      else hi = mid;
-    }
+    const lo: number = searchSorted(vU, minU, "left", vCount);
     for (let i: number = lo; i < vCount && vU[i]! <= maxU; ++i) {
       const id: number = vIds[i]!;
       const pu: number = vU[i]!;
@@ -90,8 +85,6 @@ export function solidMeshPlanClear(
   }
 
   if (edgeIndex !== undefined) {
-    const edgeCount: number = edgeIndex.edgeCount;
-    const edgeUMin: Float64Array = edgeIndex.edgeUMin;
     const edgeUMax: Float64Array = edgeIndex.edgeUMax;
     const edgeA: Int32Array = edgeIndex.edgeA;
     const edgeB: Int32Array = edgeIndex.edgeB;
@@ -102,14 +95,12 @@ export function solidMeshPlanClear(
     const edgeBY: Float64Array = edgeIndex.edgeBY;
     const blockSize: number = edgeIndex.blockSize;
     const blockMaxU: Float64Array = edgeIndex.blockMaxU;
-    let eLo: number = 0;
-    let eHi: number = edgeCount;
-    while (eLo < eHi) {
-      const mid: number = (eLo + eHi) >> 1;
-      if (edgeUMin[mid]! <= maxU) eLo = mid + 1;
-      else eHi = mid;
-    }
-    const upper: number = eLo;
+    const upper: number = searchSorted(
+      edgeIndex.edgeUMin,
+      maxU,
+      "right",
+      edgeIndex.edgeCount,
+    );
     const lastBlock: number = Math.floor((upper - 1) / blockSize);
     for (let blk: number = lastBlock; blk >= 0; --blk) {
       if (blockMaxU[blk]! < minU) continue;

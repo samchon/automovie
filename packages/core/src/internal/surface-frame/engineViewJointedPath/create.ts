@@ -9,6 +9,7 @@ import type {
 
 import { AutoMovieCoreSolidVector } from "../../../geometry/solid/AutoMovieCoreSolidVector";
 import { AutoMovieCoreViewAxisJet } from "../../../geometry/surface/AutoMovieCoreViewAxisJet";
+import { prepareFirstAtOrAfter } from "../../keyframes/keyframeSearch/prepareFirstAtOrAfter";
 import { prepareMinimumJerk } from "../../keyframes/motion-sampling/prepareMinimumJerk";
 import { smootherstepAcceleration } from "../../unit-step/smootherstepAcceleration";
 import { smootherstepRate } from "../../unit-step/smootherstepRate";
@@ -108,6 +109,11 @@ export function create(
     at = endAt;
     previousEnd = endAt;
   }
+  const firstStartAtOrAfter: (station: number) => number =
+    prepareFirstAtOrAfter(
+      prepared.length,
+      (index: number): number => prepared[index]!.turn.start,
+    );
 
   function read(station: number): ISample {
     const count: number = prepared.length;
@@ -127,18 +133,8 @@ export function create(
       };
 
     let matched: number = -1;
-    if (monotonic) {
-      if (station > prepared[0]!.turn.start) {
-        let lo: number = 0;
-        let hi: number = count - 1;
-        while (lo < hi) {
-          const mid: number = (lo + hi + 1) >> 1;
-          if (station > prepared[mid]!.turn.start) lo = mid;
-          else hi = mid - 1;
-        }
-        matched = lo;
-      }
-    } else {
+    if (monotonic) matched = firstStartAtOrAfter(station) - 1;
+    else {
       for (let i: number = 0; i < count; ++i) {
         const entry: IPreparedJointedTurn = prepared[i]!;
         if (station <= entry.turn.start) break;

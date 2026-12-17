@@ -1,6 +1,6 @@
 import type { IAutoMovieNaturalCubicSpline } from "@automovie/interface";
 
-import { locateNaturalSplineSpan } from "./locateNaturalSplineSpan";
+import { locateSpan } from "../sorted-search/locateSpan";
 import { naturalSplineSpanSlope } from "./naturalSplineSpanSlope";
 import { readNaturalSplineDerivative } from "./readNaturalSplineDerivative";
 import { readNaturalSplineValue } from "./readNaturalSplineValue";
@@ -20,7 +20,7 @@ export function readNaturalSpline(
     x >= spline.xs[previous]! &&
     x < spline.xs[previous + 1]!
       ? previous
-      : locateNaturalSplineSpan(spline.xs, x);
+      : locateSpan(spline.xs, x);
   if (hint !== undefined) hint.span = k;
   const left: number = spline.xs[k]!;
   const h: number = spline.xs[k + 1]! - left;

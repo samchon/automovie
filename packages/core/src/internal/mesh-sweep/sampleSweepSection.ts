@@ -5,6 +5,7 @@ import type {
 
 import { powBinary64 } from "../binary64/binary64Operations";
 import { bracketedBisection } from "../numeric-search/bracketedSearch/bracketedBisection";
+import { locateSpan } from "../sorted-search/locateSpan";
 import type { ISampleSweepSectionCurve } from "./ISampleSweepSectionCurve";
 import { SWEEP_POLAR_BISECTIONS } from "./SWEEP_POLAR_BISECTIONS";
 import { SWEEP_POLAR_BRACKET_DENSITY } from "./SWEEP_POLAR_BRACKET_DENSITY";
@@ -116,15 +117,9 @@ export function sampleSweepSection(
     // the target on the walk's unwrapped scale
     const goal: number =
       target + 2 * Math.PI * Math.ceil((phis[0]! - target) / (2 * Math.PI));
-    let low: number = 0;
-    let high: number = samples;
-    while (high - low > 1) {
-      const middle: number = (low + high) >> 1;
-      if (phis[middle]! <= goal) low = middle;
-      else high = middle;
-    }
+    const low: number = locateSpan(phis, goal);
     const a: number = ts[low]!;
-    const b: number = ts[high]!;
+    const b: number = ts[low + 1]!;
     const p: IAutoMovieSweepSection.IPoint = curve.point(
       bracketedBisection(
         (t: number): boolean => angleAt(t, goal) <= goal,

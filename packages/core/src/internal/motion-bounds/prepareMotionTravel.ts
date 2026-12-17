@@ -114,15 +114,15 @@ export function prepareMotionTravel(
         toMotionKeyFraction(gap),
       );
       if (compareMotionKeyFractions(target, limit) > 0) return Infinity;
-      let low: number = after(t);
-      let high: number = last;
-      while (low < high) {
-        const middle: number = low + Math.floor((high - low) / 2);
-        if (compareMotionKeyFractions(spans[middle]!.endPrefix, target) < 0)
-          low = middle + 1;
-        else high = middle;
-      }
-      const span: ISpan = spans[low]!;
+      const low: number = after(t);
+      // The sign of the exact comparison ascends along the spans.
+      const reached: number =
+        AutoMovieCoreKeyframeSearch.prepareFirstAtOrAfter(
+          last - low,
+          (i: number): number =>
+            compareMotionKeyFractions(spans[low + i]!.endPrefix, target),
+        )(0);
+      const span: ISpan = spans[low + reached]!;
       const candidate: number = roundMotionKeyFraction(
         addMotionKeyFractions(
           span.start,

@@ -7,6 +7,7 @@ import type {
 import { readGeometryFailureReason } from "../geometry-result/readGeometryFailureReason";
 import { refuseGeometry } from "../geometry-result/refuseGeometry";
 import { cubicHermiteBasis } from "../interpolation/interpolation/cubicHermiteBasis";
+import { locateSpan } from "../sorted-search/locateSpan";
 import { TRANSPORT_SWEEP_SPINE_DENSITY } from "./TRANSPORT_SWEEP_SPINE_DENSITY";
 
 /** Allocate a spine transport for at least two points. */
@@ -77,17 +78,12 @@ export function transportSweepSpine(
     for (let a: number = 0; a < 3; ++a)
       segments[base + a] = (direction[a]! * speed) / size;
   }
-  function locate(c: number): number {
-    let k: number = 0;
-    while (k < n - 2 && knots[k + 1]! <= c) ++k;
-    return k;
-  }
   function clamp(u: number): number {
     return Math.min(1, Math.max(0, u));
   }
   function point(u: number, out: Float64Array, offset: number): void {
     const c: number = clamp(u);
-    const k: number = locate(c);
+    const k: number = locateSpan(knots, c);
     const s: number = (c - knots[k]!) / (knots[k + 1]! - knots[k]!);
     const g: number = 12 * k;
     if (s === 0 || s === 1) {
@@ -112,7 +108,7 @@ export function transportSweepSpine(
     offset: number,
   ): IAutoMovieResult.IFailure<null, IAutoMovieGeometryError> | null {
     const c: number = clamp(u);
-    const k: number = locate(c);
+    const k: number = locateSpan(knots, c);
     const s: number = (c - knots[k]!) / (knots[k + 1]! - knots[k]!);
     const g: number = 12 * k;
     cubicHermiteBasis(s, 1, weights);

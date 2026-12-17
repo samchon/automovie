@@ -6,6 +6,7 @@ import type {
 } from "@automovie/interface";
 
 import { refuseGeometry } from "../geometry-result/refuseGeometry";
+import { prepareFirstAtOrAfter } from "../keyframes/keyframeSearch/prepareFirstAtOrAfter";
 import { orientSolidChart } from "../solid-chart-mesh/orientSolidChart";
 import type { ISolidMeshConstraintsCut } from "./ISolidMeshConstraintsCut";
 import type { ISolidMeshConstraintsPreparedSubconstraint } from "./ISolidMeshConstraintsPreparedSubconstraint";
@@ -36,17 +37,11 @@ export function solidMeshConstraintsSplit(
       y: [number, Readonly<AutoMovieVector2Tuple>],
     ): number => x[1][0] - y[1][0],
   );
-  /** Find the first sorted entry whose x is at least `value`. */
-  function from(value: number): number {
-    let low: number = 0;
-    let high: number = sorted.length;
-    while (low < high) {
-      const middle: number = (low + high) >> 1;
-      if (sorted[middle]![1][0] < value) low = middle + 1;
-      else high = middle;
-    }
-    return low;
-  }
+  /** Find the first sorted entry whose x is at least a value. */
+  const from: (value: number) => number = prepareFirstAtOrAfter(
+    sorted.length,
+    (index: number): number => sorted[index]![1][0],
+  );
   const pieces: Map<string, IAutoMovieSolidMeshConstraints.IEdge> = new Map();
   for (let source: number = 0; source < segments.length; source++) {
     const segment: IAutoMovieSolidMeshConstraints.ISegment =

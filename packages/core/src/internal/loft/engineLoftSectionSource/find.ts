@@ -1,5 +1,7 @@
 import type { IAutoMovieLoftSectionSourceBinding } from "@automovie/interface";
 
+import { prepareFirstAtOrAfter } from "../../keyframes/keyframeSearch/prepareFirstAtOrAfter";
+
 /**
  * Find the original binding of a station.
  *
@@ -9,12 +11,12 @@ export function find(
   rows: readonly IAutoMovieLoftSectionSourceBinding[],
   station: number,
 ): IAutoMovieLoftSectionSourceBinding | null {
-  let low: number = 0;
-  let high: number = rows.length;
-  while (low < high) {
-    const middle: number = (low + high) >> 1;
-    if (rows[middle]!.station < station) low = middle + 1;
-    else high = middle;
-  }
-  return rows[low]?.station === station ? rows[low]! : null;
+  const row: IAutoMovieLoftSectionSourceBinding | undefined =
+    rows[
+      prepareFirstAtOrAfter(
+        rows.length,
+        (index: number): number => rows[index]!.station,
+      )(station)
+    ];
+  return row?.station === station ? row : null;
 }

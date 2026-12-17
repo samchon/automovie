@@ -12,6 +12,7 @@ import type {
 import { AutoMovieCoreBernsteinAlgebra64 } from "../../../geometry/curve/AutoMovieCoreBernsteinAlgebra64";
 import { AutoMovieCoreBernsteinGrid64 } from "../../../geometry/curve/AutoMovieCoreBernsteinGrid64";
 import { AutoMovieCoreMath } from "../../../math/algebra/AutoMovieCoreMath";
+import { sliceSortedRange } from "../../sorted-search/sliceSortedRange";
 import { addLineStation } from "../addLineStation";
 import { local as canonicalLocal64 } from "../engineCanonicalBoundary64/local";
 import { phase as canonicalPhase64 } from "../engineCanonicalBoundary64/phase";
@@ -86,19 +87,6 @@ export function* emit(
         : side === 2
           ? [t, 1]
           : [0, t];
-  }
-  function between(xs: number[], a: number, b: number): number[] {
-    let lo: number = 0,
-      hi: number = xs.length;
-    while (lo < hi) {
-      const m: number = Math.floor((lo + hi) / 2);
-      if (xs[m]! < a) lo = m + 1;
-      else hi = m;
-    }
-    const out: number[] = [];
-    for (let i: number = lo; i < xs.length && xs[i]! <= b; i++)
-      out.push(xs[i]!);
-    return out;
   }
   const cursor: IEmitCursor = { nextIndex: input.vertexOffset ?? 0 };
   for (let p: number = 0; p < plans.length; p++) {
@@ -288,17 +276,17 @@ export function* emit(
       );
       for (const cell of plan.cells) {
         const coordinates: [number, number][] = [
-          ...between(hs.get(cell.v0)!, cell.u0, cell.u1).map(
+          ...sliceSortedRange(hs.get(cell.v0)!, cell.u0, cell.u1).map(
             (u: number): [number, number] => [u, cell.v0],
           ),
-          ...between(vs.get(cell.u1)!, cell.v0, cell.v1)
+          ...sliceSortedRange(vs.get(cell.u1)!, cell.v0, cell.v1)
             .slice(1)
             .map((v: number): [number, number] => [cell.u1, v]),
-          ...between(hs.get(cell.v1)!, cell.u0, cell.u1)
+          ...sliceSortedRange(hs.get(cell.v1)!, cell.u0, cell.u1)
             .reverse()
             .slice(1)
             .map((u: number): [number, number] => [u, cell.v1]),
-          ...between(vs.get(cell.u0)!, cell.v0, cell.v1)
+          ...sliceSortedRange(vs.get(cell.u0)!, cell.v0, cell.v1)
             .reverse()
             .slice(1, -1)
             .map((v: number): [number, number] => [cell.u0, v]),

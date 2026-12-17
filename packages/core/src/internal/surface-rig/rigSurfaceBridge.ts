@@ -5,6 +5,7 @@ import type {
 } from "@automovie/interface";
 
 import { cubicHermiteBasis } from "../interpolation/interpolation/cubicHermiteBasis";
+import { locateSpan } from "../sorted-search/locateSpan";
 
 /** Bind an in-place cubic-Hermite bridge interior writer. */
 export function rigSurfaceBridge(
@@ -51,8 +52,7 @@ export function rigSurfaceBridge(
   ): void {
     const total: number = arc[n]!;
     const d: number = ((distance % total) + total) % total;
-    let k: number = 0;
-    while (k < n - 1 && arc[k + 1]! <= d) ++k;
+    const k: number = locateSpan(arc, d);
     const span: number = arc[k + 1]! - arc[k]!;
     const w: number = span > 0 ? (d - arc[k]!) / span : 0;
     const a: number = 3 * index[k]!;

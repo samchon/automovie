@@ -11,6 +11,7 @@ import { evaluateBernsteinVector } from "../bernstein-polynomials/evaluateBernst
 import { prepareBernsteinHermiteGrid } from "../bernstein-polynomials/prepareBernsteinHermiteGrid";
 import { restrictBernsteinVector } from "../bernstein-polynomials/restrictBernsteinVector";
 import { mix } from "../curve/engineCurveMath64/mix";
+import { locateSpan } from "../sorted-search/locateSpan";
 import type { ILocalHermiteStencilItem } from "./ILocalHermiteStencilItem";
 import { prepareLocalHermiteStencil } from "./prepareLocalHermiteStencil";
 import { readLocalHermitePathKnots } from "./readLocalHermitePathKnots";
@@ -47,16 +48,6 @@ export function prepareLocalHermiteField(
     (_: number, j: number): ILocalHermiteStencilItem[] =>
       prepareLocalHermiteStencil(h, count, j),
   );
-  function locate(j: number, u: number): number {
-    let lo: number = 0,
-      hi: number = knots[j]!.length - 2;
-    while (lo < hi) {
-      const m: number = Math.floor((lo + hi + 1) / 2);
-      if (knots[j]![m]! <= u) lo = m;
-      else hi = m - 1;
-    }
-    return lo;
-  }
   function coefficients(
     j: number,
     k: number,
@@ -116,7 +107,7 @@ export function prepareLocalHermiteField(
           const b: number = partition[k + 1]!,
             values: Map<number, AutoMovieBernsteinPolynomial64> = new Map();
           for (const j of support) {
-            const piece: number = locate(j, a),
+            const piece: number = locateSpan(knots[j]!, a),
               start: number = knots[j]![piece]!,
               width: number = knots[j]![piece + 1]! - start;
             values.set(
@@ -165,11 +156,11 @@ export function prepareLocalHermiteField(
       if (index < 0 || index >= count || u < 0 || u > 1)
         throw new Error("Station jet outside admitted chart");
       function point(j: number): AutoMovieVector3Tuple {
-        const k: number = locate(j, u),
+        const k: number = locateSpan(knots[j]!, u),
           width: number = knots[j]![k + 1]! - knots[j]![k]!;
         return evaluateBernsteinVector(coefficients(j, k), (u - knots[j]![k]!) / width);
       }
-      const k: number = locate(index, u),
+      const k: number = locateSpan(knots[index]!, u),
         width: number = knots[index]![k + 1]! - knots[index]![k]!,
         stationPartial: AutoMovieVector3Tuple = [0, 0, 0];
       if (interpolation === "ruled") {

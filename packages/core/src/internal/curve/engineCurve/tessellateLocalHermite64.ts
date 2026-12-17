@@ -9,6 +9,8 @@ import {
 import { AutoMovieCoreBernsteinAlgebra64 } from "../../../geometry/curve/AutoMovieCoreBernsteinAlgebra64";
 import { AutoMovieCoreBernsteinGrid64 } from "../../../geometry/curve/AutoMovieCoreBernsteinGrid64";
 import { AutoMovieCoreSolidVector } from "../../../geometry/solid/AutoMovieCoreSolidVector";
+import { prepareSegment } from "../../keyframes/keyframeSearch/prepareSegment";
+import { sliceSortedRange } from "../../sorted-search/sliceSortedRange";
 import { addLineStation } from "../addLineStation";
 import { clone as clone64 } from "../engineCurveMath64/clone";
 import { scale as scale64 } from "../engineCurveMath64/scale";
@@ -137,30 +139,18 @@ export function* tessellateLocalHermite64(
           ],
         ),
       );
-      function between(xs: number[], a: number, b: number): number[] {
-        let lo: number = 0,
-          hi: number = xs.length;
-        while (lo < hi) {
-          const m: number = (lo + hi) >>> 1;
-          if (xs[m]! < a) lo = m + 1;
-          else hi = m;
-        }
-        const out: number[] = [];
-        for (let k: number = lo; k < xs.length && xs[k]! <= b; k++)
-          out.push(xs[k]!);
-        return out;
-      }
       const vertices: Map<string, LocalHermite64Vertex> = new Map();
+      const cells: readonly IAutoMovieLocalHermiteField64.ICell[] =
+        current.cells;
+      // The last cell opens a span too, so the search counts one end more.
+      const locate: (u: number) => number = prepareSegment(
+        cells.length + 1,
+        (index: number): number => cells[index]!.u0,
+        "next",
+      );
       function jet(u: number, t: number): IAutoMovieLocalHermiteField64.IJet {
         if (t === 0 || t === 1) return field.station(j + t, u);
-        let lo: number = 0,
-          hi: number = current.cells.length - 1;
-        while (lo < hi) {
-          const m: number = Math.floor((lo + hi + 1) / 2);
-          if (current.cells[m]!.u0 <= u) lo = m;
-          else hi = m - 1;
-        }
-        const cell: IAutoMovieLocalHermiteField64.ICell = current.cells[lo]!,
+        const cell: IAutoMovieLocalHermiteField64.ICell = cells[locate(u)]!,
           x: number = (u - cell.u0) / (cell.u1 - cell.u0);
         const poly: AutoMovieBernsteinPolynomial64 =
           AutoMovieCoreBernsteinGrid64.gridValue(cell.grid, t);
@@ -222,17 +212,17 @@ export function* tessellateLocalHermite64(
       for (const cell of current.leaves) {
         let counted: boolean = false;
         const boundary: [number, number][] = [
-          ...between(hs.get(cell.t0)!, cell.u0, cell.u1).map(
+          ...sliceSortedRange(hs.get(cell.t0)!, cell.u0, cell.u1).map(
             (u: number): [number, number] => [u, cell.t0],
           ),
-          ...between(vs.get(cell.u1)!, cell.t0, cell.t1)
+          ...sliceSortedRange(vs.get(cell.u1)!, cell.t0, cell.t1)
             .slice(1)
             .map((t: number): [number, number] => [cell.u1, t]),
-          ...between(hs.get(cell.t1)!, cell.u0, cell.u1)
+          ...sliceSortedRange(hs.get(cell.t1)!, cell.u0, cell.u1)
             .reverse()
             .slice(1)
             .map((u: number): [number, number] => [u, cell.t1]),
-          ...between(vs.get(cell.u0)!, cell.t0, cell.t1)
+          ...sliceSortedRange(vs.get(cell.u0)!, cell.t0, cell.t1)
             .reverse()
             .slice(1, -1)
             .map((t: number): [number, number] => [cell.u0, t]),

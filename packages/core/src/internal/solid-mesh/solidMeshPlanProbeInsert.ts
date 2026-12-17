@@ -4,6 +4,7 @@ import type {
 } from "@automovie/interface";
 
 import type { ISolidMeshProbeIndex } from "../solid-chart-mesh/ISolidMeshProbeIndex";
+import { searchSorted } from "../sorted-search/searchSorted";
 
 /**
  * Add one edge to a prepared probe index.
@@ -47,14 +48,7 @@ export function solidMeshPlanProbeInsert(
   const count: number = index.edgeCount;
   for (let i: number = 0; i < count; ++i)
     if (!Number.isFinite(index.edgeUMin[i]!)) return null;
-  let lo: number = 0;
-  let hi: number = count;
-  while (lo < hi) {
-    const mid: number = (lo + hi) >> 1;
-    if (index.edgeUMin[mid]! <= uMin) lo = mid + 1;
-    else hi = mid;
-  }
-  const at: number = lo;
+  const at: number = searchSorted(index.edgeUMin, uMin, "right", count);
   const edgeUMax: Float64Array = float64(index.edgeUMax, uMax);
   const blockSize: number = index.blockSize;
   const blockMaxU: Float64Array = new Float64Array(
@@ -86,15 +80,13 @@ export function solidMeshPlanProbeInsert(
 
   /** Whether a vertex is among the indexed boundary vertices. */
   function indexed(id: number, u: number): boolean {
-    let low: number = 0;
-    let high: number = index.vertexCount;
-    while (low < high) {
-      const mid: number = (low + high) >> 1;
-      if (index.vertexU[mid]! < u) low = mid + 1;
-      else high = mid;
-    }
     for (
-      let i: number = low;
+      let i: number = searchSorted(
+        index.vertexU,
+        u,
+        "left",
+        index.vertexCount,
+      );
       i < index.vertexCount && index.vertexU[i] === u;
       ++i
     )

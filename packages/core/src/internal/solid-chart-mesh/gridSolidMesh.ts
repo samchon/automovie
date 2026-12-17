@@ -20,6 +20,7 @@ import { refuseGeometry } from "../geometry-result/refuseGeometry";
 import { solidCyclePreparePolyline } from "../solid-cycle/solidCyclePreparePolyline";
 import type { ISolidSurfaceJet1 } from "../solid-join/ISolidSurfaceJet1";
 import { solidSurfaceJet1 } from "../solid-join/solidSurfaceJet1";
+import { locateSpan } from "../sorted-search/locateSpan";
 import { GRID_SOLID_MESH_BEND } from "./GRID_SOLID_MESH_BEND";
 import { GRID_SOLID_MESH_DIAGONAL_ROUNDING } from "./GRID_SOLID_MESH_DIAGONAL_ROUNDING";
 import type { IGridSolidMeshCut } from "./IGridSolidMeshCut";
@@ -27,7 +28,6 @@ import type { IGridSolidMeshSums } from "./IGridSolidMeshSums";
 import type { ISolidGridReadings } from "./ISolidGridReadings";
 import { domainSolidMesh } from "./domainSolidMesh";
 import { gridSolidMeshBend } from "./gridSolidMeshBend";
-import { gridSolidMeshInterval } from "./gridSolidMeshInterval";
 import { gridSolidMeshRegular } from "./gridSolidMeshRegular";
 import { gridSolidMeshTouches } from "./gridSolidMeshTouches";
 
@@ -552,8 +552,13 @@ export function gridSolidMesh(
         ? v
         : v - period * Math.floor((v - phases[0]!) / period);
     if (
-      cells[gridSolidMeshInterval(stations, u)]![
-        gridSolidMeshInterval(phases, phase, period !== undefined)
+      cells[locateSpan(stations, u)]![
+        // A periodic grid closes with a cell after its last phase.
+        locateSpan(
+          phases,
+          phase,
+          period === undefined ? phases.length - 1 : phases.length,
+        )
       ] === true
     )
       return false;

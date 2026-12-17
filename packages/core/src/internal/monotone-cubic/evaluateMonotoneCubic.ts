@@ -1,5 +1,6 @@
 import { cubicHermiteValue } from "../interpolation/interpolation/cubicHermiteValue";
 import { periodicWidth } from "../scalar-arithmetic/scalarArithmetic";
+import { locateSpan } from "../sorted-search/locateSpan";
 
 /** Evaluate the curve at `x`. */
 export function evaluateMonotoneCubic(
@@ -20,16 +21,7 @@ export function evaluateMonotoneCubic(
     if (x >= last) return ys[n - 1]!;
   }
   // the segment holding x: the last knot not above it, or the wrap segment
-  let low: number = 0;
-  let high: number = n - 1;
-  if (x >= last) low = n - 1;
-  else
-    while (high - low > 1) {
-      const middle: number = (low + high) >> 1;
-      if (xs[middle]! <= x) low = middle;
-      else high = middle;
-    }
-  const k: number = low;
+  const k: number = locateSpan(xs, x, n);
   const l: number = (k + 1) % n;
   const h: number = periodicWidth(xs, n, period, k);
   return cubicHermiteValue(

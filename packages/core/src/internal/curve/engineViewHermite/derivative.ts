@@ -1,6 +1,6 @@
 import type { IAutoMovieViewHermite } from "@automovie/interface";
 
-import { interval } from "./interval";
+import { locateSpan } from "../../sorted-search/locateSpan";
 
 /** First and second derivatives in the selected source parameter. */
 export function derivative(
@@ -10,7 +10,7 @@ export function derivative(
   const last: number = curve.xs.length - 1;
   if (x < curve.xs[0]!) return [curve.first[0]!, 0];
   if (x > curve.xs[last]!) return [curve.first[last]!, 0];
-  const k: number = interval(curve.xs, x);
+  const k: number = locateSpan(curve.xs, x);
   if (x === curve.xs[k]!) return [curve.first[k]!, curve.second[k]!];
   if (x === curve.xs[last]!) return [curve.first[last]!, curve.second[last]!];
   const h: number = curve.xs[k + 1]! - curve.xs[k]!;

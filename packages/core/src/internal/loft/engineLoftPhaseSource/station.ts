@@ -4,6 +4,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieCoreStationHermite } from "../../../geometry/curve/AutoMovieCoreStationHermite";
+import { locateSpan } from "../../sorted-search/locateSpan";
 import { finiteWeights } from "./finiteWeights";
 
 /**
@@ -20,13 +21,8 @@ export function station(
   const n: number = t.length;
   if (n < 2 || source.curves.length !== n || q < t[0]! || q > t[n - 1]!)
     throw new Error("native phase station has no in-domain coordinate 2-jet");
-  let lo: number = 0;
-  let hi: number = n - 1;
-  while (hi - lo > 1) {
-    const middle: number = (lo + hi) >> 1;
-    if (t[middle]! <= q) lo = middle;
-    else hi = middle;
-  }
+  const lo: number = locateSpan(t, q);
+  const hi: number = lo + 1;
   function endpoint(index: number): IAutoMovieStationHermite.IEnd {
     const slope: readonly number[] = source.slopes[index]!;
     const curvature: readonly number[] = source.curvatures[index]!;

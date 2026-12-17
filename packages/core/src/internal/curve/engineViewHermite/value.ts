@@ -1,6 +1,6 @@
 import type { IAutoMovieViewHermite } from "@automovie/interface";
 
-import { interval } from "./interval";
+import { locateSpan } from "../../sorted-search/locateSpan";
 
 /**
  * Read the scalar value.
@@ -16,7 +16,7 @@ export function value(
     return curve.ys[0]! + (x - curve.xs[0]!) * curve.first[0]!;
   if (x >= curve.xs[last]!)
     return curve.ys[last]! + (x - curve.xs[last]!) * curve.first[last]!;
-  const k: number = interval(curve.xs, x);
+  const k: number = locateSpan(curve.xs, x);
   if (x === curve.xs[k]!) return curve.ys[k]!;
   const t: number = (x - curve.xs[k]!) / (curve.xs[k + 1]! - curve.xs[k]!);
   const c: readonly number[] = curve.coefficients[k]!;

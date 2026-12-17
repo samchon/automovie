@@ -16,6 +16,7 @@ import { AutoMovieCoreBernsteinSubdivision64 } from "../../../geometry/curve/Aut
 import { AutoMovieCorePchipField64 } from "../../../geometry/curve/AutoMovieCorePchipField64";
 import { AutoMovieCoreMath } from "../../../math/algebra/AutoMovieCoreMath";
 import { refuseGeometry } from "../../geometry-result/refuseGeometry";
+import { locateSpan } from "../../sorted-search/locateSpan";
 import { admitNormalizedPhases64 } from "../engineCurve/admitNormalizedPhases64";
 import { clone as clone64 } from "../engineCurveMath64/clone";
 import { scale as scale64 } from "../engineCurveMath64/scale";
@@ -120,16 +121,6 @@ export function tessellate(
           span.map(clone64),
       ),
   );
-  function locate(knots: readonly number[], value: number): number {
-    let lo: number = 0;
-    let hi: number = knots.length - 2;
-    while (lo < hi) {
-      const middle: number = Math.floor((lo + hi + 1) / 2);
-      if (knots[middle]! <= value) lo = middle;
-      else hi = middle - 1;
-    }
-    return lo;
-  }
   function norm(p: readonly number[]): number {
     return Math.hypot(p[0]!, p[1]!, p[2]!);
   }
@@ -211,7 +202,7 @@ export function tessellate(
   }
   function sourceAt(index: number, u: number): AutoMovieVector3Tuple {
     const j: number = index % count;
-    const k: number = locate(partitions[j]!, u);
+    const k: number = locateSpan(partitions[j]!, u);
     const t: number =
       (u - partitions[j]![k]!) / (partitions[j]![k + 1]! - partitions[j]![k]!);
     return AutoMovieCoreBernsteinAlgebra64.value(nets[j]![k]!, t);
@@ -300,7 +291,7 @@ export function tessellate(
         _path: IAutoMovieCubicBezierCurve64,
         j: number,
       ): AutoMovieBernsteinPolynomial64 => {
-        const k: number = locate(partitions[j]!, a);
+        const k: number = locateSpan(partitions[j]!, a);
         const start: number = partitions[j]![k]!;
         const width: number = partitions[j]![k + 1]! - start;
         return AutoMovieCoreBernsteinSubdivision64.restrict(
@@ -353,7 +344,7 @@ export function tessellate(
   }
   for (let i: number = 0; i < us.length; i++) {
     const u: number = us[i]!;
-    const span: number = locate(common, u);
+    const span: number = locateSpan(common, u);
     if (span !== activeSpan) {
       activeSpan = span;
       family = buildSpan(span);
