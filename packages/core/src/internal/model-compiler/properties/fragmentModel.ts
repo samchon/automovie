@@ -1,5 +1,9 @@
-import type { IAutoMovieCompiledModel } from "@automovie/interface";
+import type {
+  IAutoMovieAffordance,
+  IAutoMovieCompiledModel,
+} from "@automovie/interface";
 
+import { ARTICULATION_KINDS } from "../../affordance-admission/ARTICULATION_KINDS";
 import type { IModelContext } from "../IModelContext";
 import { attemptModel } from "../attemptModel";
 import { findModelMember } from "../findModelMember";
@@ -56,11 +60,15 @@ function claim(
 }
 
 function checkSite(context: IModelContext, site: string): void {
-  if (context.contacts.has(site)) return;
-  const { member, inner } = findModelMember(context, site);
-  if (
-    member.form!.nested?.model.affordances.some(({ id }) => id === inner) !==
-    true
-  )
-    throw new Error(`no joint or site is named "${site}"`);
+  let found: Pick<IAutoMovieAffordance, "kind"> | undefined =
+    context.contacts.get(site);
+  if (found === undefined) {
+    const { member, inner } = findModelMember(context, site);
+    found = member.form!.nested?.model.affordances.find(
+      ({ id }: IAutoMovieAffordance): boolean => id === inner,
+    );
+  }
+  if (found === undefined) throw new Error(`no site is named "${site}"`);
+  if (ARTICULATION_KINDS.includes(found.kind))
+    throw new Error(`"${site}" is a joint, which leaves with its parts`);
 }

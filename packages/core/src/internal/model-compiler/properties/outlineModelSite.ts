@@ -6,10 +6,10 @@ import type {
 
 import { prepareConvexHull2D } from "../../convex-hull/hullQueries/prepareConvexHull2D";
 import { PRIMITIVE_RADIAL_SEGMENTS } from "../../primitive-tessellation/PRIMITIVE_RADIAL_SEGMENTS";
+import { boxPrimitiveCorners } from "../../primitive-tessellation/boxPrimitiveCorners";
 import { prepareCompose } from "../../rigid-transforms/rigidTransform/prepareCompose";
 import { prepareLocalPoint } from "../../rigid-transforms/rigidTransform/prepareLocalPoint";
 import { TRANSFORM_TOLERANCE } from "../../shot-contract/TRANSFORM_TOLERANCE";
-import { boxCorners } from "../../vectors/vector3/boxCorners";
 import type { IModelSolid } from "../IModelSolid";
 import type { IModelPartReading } from "../readModelPart";
 
@@ -59,14 +59,7 @@ function corners(solid: IModelSolid): readonly IAutoMovieVector3[] {
   const shape: IAutoMoviePrimitiveShape = (
     solid.geometry as { shape: IAutoMoviePrimitiveShape }
   ).shape;
-  if (shape.type === "box") {
-    const half: IAutoMovieVector3 = {
-      x: shape.width / 2,
-      y: shape.height / 2,
-      z: shape.depth / 2,
-    };
-    return boxCorners({ x: -half.x, y: -half.y, z: -half.z }, half);
-  }
+  if (shape.type === "box") return boxPrimitiveCorners(shape);
   if (shape.type !== "cylinder" && shape.type !== "cone") return [];
   return (shape.type === "cone" ? [0.5] : [-0.5, 0.5]).flatMap(
     (end: number): IAutoMovieVector3[] =>

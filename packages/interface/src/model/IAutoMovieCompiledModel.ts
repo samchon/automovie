@@ -162,6 +162,46 @@ export namespace IAutoMovieCompiledModel {
     affordances?: readonly string[];
   }
 
+  /** What strikes a model. */
+  export interface IHit {
+    /**
+     * Kinetic energy, joules.
+     *
+     * @minimum 0
+     */
+    energy: number;
+
+    /** Momentum in the model's space, kilogram metres per second. */
+    momentum: IAutoMovieVector3;
+  }
+
+  /** What a hit leaves of a model, each piece at rest. */
+  export interface ISplit<
+    Id extends string = string,
+    Dimension extends string = string,
+  > {
+    /** What stays, or `null` when every part leaves. */
+    remainder: IAutoMovieCompiledModel<Id, Dimension> | null;
+
+    /** The fragments, in declared order. */
+    fragments: IPiece<Id, Dimension>[];
+  }
+
+  /** One fragment that leaves. */
+  export interface IPiece<
+    Id extends string = string,
+    Dimension extends string = string,
+  > {
+    /** The fragment's id. */
+    id: string;
+
+    /** The fragment as a model. */
+    model: IAutoMovieCompiledModel<Id, Dimension>;
+
+    /** The velocity it leaves with, metres per second, in the model's space. */
+    velocity: IAutoMovieVector3;
+  }
+
   /** A taut line between two ends. */
   export interface ILine {
     /** Id of the part that draws the line. */

@@ -44,6 +44,9 @@ function declare(
         { id: "body", shape: body },
         { id: "handle", shape: body },
       ],
+      joints: [
+        { id: "lift", kind: "slider", at: { part: null }, carries: ["handle"] },
+      ],
       sites: [{ id: "rim", kind: "stack-top", at: { part: "body" } }],
       fragments,
       physics: null,
@@ -96,6 +99,13 @@ describe("fragmentModel", () => {
         { id: "b", parts: ["body"], sites: ["rim"] },
       ]),
       ["b"],
+    );
+  });
+
+  it("refuses a joint among the named sites", () => {
+    assert.deepEqual(
+      refuse([{ id: "a", parts: ["handle"], sites: ["lift"] }]),
+      ["a"],
     );
   });
 

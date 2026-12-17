@@ -4,7 +4,6 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { preparePhysicalInertiaTensor } from "../../physical-inertia/preparePhysicalInertiaTensor";
 import { preparePoint } from "../../rigid-transforms/rigidTransform/preparePoint";
 import { multiply } from "../../rotation/quaternion/multiply";
 import { rotateVector } from "../../rotation/quaternion/rotateVector";
@@ -21,7 +20,7 @@ import { findModelMember } from "../findModelMember";
 import { placeModelAnchor } from "../placeModelAnchor";
 import { publishModelIds } from "../publishModelIds";
 import type { IModelLoad } from "./IModelLoad";
-import { averageModelPoints } from "./averageModelPoints";
+import { combineModelBodies } from "./combineModelBodies";
 import { divideModelMass, type IModelBalance } from "./divideModelMass";
 import { readModelLoad } from "./readModelLoad";
 
@@ -29,11 +28,7 @@ import { readModelLoad } from "./readModelLoad";
  * Divide the declared mass over the placed parts and combine it.
  *
  * Every part is a uniform solid, so its mass divides over its cells by volume.
- * Centres combine by mass and tensors by the parallel-axis theorem, as
- * `mjCBody::InertiaFromGeom` of MuJoCo `da8449a12f`
- * (`src/user/user_objects.cc`) and `MassProperties::from_compound` of Parry
- * `b3c3584ce9` (`src/mass_properties/mass_properties_compound.rs`) combine
- * them. A nested model's bodies keep their masses and add to the total.
+ * A nested model's bodies keep their masses and add to the total.
  *
  * @returns `null` for a drawn-only model, or when a finding was added.
  */
@@ -116,33 +111,7 @@ function combine(
 
   let mass: number = own;
   for (const body of nested) mass += body.mass;
-  if (!(mass > 0 && mass < Infinity))
-    throw new Error(`the whole model weighs ${mass} kg`);
-  const centerOfMass: IAutoMovieVector3 = averageModelPoints(
-    bodies.map((body: IModelBody) => [body.centerOfMass, body.mass]),
-    mass,
-  );
-  const tensor: number[][] = preparePhysicalInertiaTensor(bodies)(
-    bodies,
-    centerOfMass,
-  );
-  return {
-    own,
-    masses,
-    bodies,
-    properties: {
-      mass,
-      centerOfMass,
-      inertia: {
-        xx: tensor[0]![0]!,
-        yy: tensor[1]![1]!,
-        zz: tensor[2]![2]!,
-        xy: tensor[0]![1]!,
-        xz: tensor[0]![2]!,
-        yz: tensor[1]![2]!,
-      },
-    },
-  };
+  return { own, masses, bodies, properties: combineModelBodies(bodies, mass) };
 }
 
 /**
