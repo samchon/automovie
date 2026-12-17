@@ -14,6 +14,15 @@ export interface IArchetypePromise {
   /** What is measured on the model. */
   read: ArchetypeReading;
 
+  /**
+   * Keeps the promise once for every part whose id starts with this prefix, in
+   * the numeric order of the ids, so that one loose slat or one floating caster
+   * fails it. Wherever the promise names a part, `"$"` stands for the part it is
+   * kept for and `"$next"` for the part after it. A promise that names `"$next"`
+   * is not kept for the last part. A prefix that matches no part is a finding.
+   */
+  each?: string;
+
   /** The value it must have, within `within`. */
   equals?: IArchetypePromise.Bound;
 

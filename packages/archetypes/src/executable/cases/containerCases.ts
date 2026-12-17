@@ -9,6 +9,55 @@ export const containerCases: Readonly<Record<string, IArchetypeCase>> = {
     create: () => AutoMovieArchetypeBox.create({ load: 25.5 }, 3),
     refused: true,
   },
+  "container-box-two-hand-grips": {
+    create: () => AutoMovieArchetypeBox.create({ load: 10 }, 3),
+    promises: [
+      {
+        name: "the box stands on the floor",
+        read: {
+          type: "distance",
+          from: { at: { y: 0 } },
+          to: { parts: ["box"], align: { y: "min" } },
+          along: "y",
+        },
+        equals: 0,
+        within: 1e-9,
+      },
+      {
+        name: "the stacking site lies on the box's top",
+        read: {
+          type: "distance",
+          from: { parts: ["box"], align: { y: "max" } },
+          to: { site: "top" },
+          along: "y",
+        },
+        equals: 0,
+        within: 1e-9,
+      },
+      {
+        name: "the left and right grips sit on opposite side walls, a box width apart",
+        read: {
+          type: "distance",
+          from: { site: "right" },
+          to: { site: "left" },
+          along: "x",
+        },
+        equals: { read: { type: "extent", along: "x", parts: ["box"] } },
+        within: 1e-9,
+      },
+      {
+        name: "the front surface is as wide as the box",
+        read: { type: "size", site: "front", of: "width" },
+        equals: { read: { type: "extent", along: "x", parts: ["box"] } },
+        within: 1e-9,
+      },
+      {
+        name: "the load is part of the carried mass",
+        read: { type: "mass" },
+        least: 10,
+      },
+    ],
+  },
   "container-box-negative-load": {
     create: () => AutoMovieArchetypeBox.create({ load: -1 }, 3),
     refused: true,

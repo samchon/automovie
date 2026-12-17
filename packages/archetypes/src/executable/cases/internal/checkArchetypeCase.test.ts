@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { describe, it } from "vitest";
 
 import type { AutoMovieArchetype } from "../../../core/AutoMovieArchetype";
+import { AutoMovieArchetypeCrib } from "../../../furniture/AutoMovieArchetypeCrib";
 import { AutoMovieArchetypeTable } from "../../../furniture/AutoMovieArchetypeTable";
 import { requireArchetypeFixture } from "../../../internal/seeded-parameters/requireArchetypeFixture";
 import type { IArchetypeCase } from "../IArchetypeCase";
@@ -80,6 +81,35 @@ describe("checkArchetypeCase", (): void => {
     assert.deepEqual(
       findings.map((finding: string): string => finding.split(":")[0]!),
       ["low", "high", "off", "empty", "lost"],
+    );
+  });
+
+  it("keeps a promise for every part of a group, so one loose part fails it", (): void => {
+    const crib = (): AutoMovieArchetype.IAdmission<AutoMovieArchetype> =>
+      AutoMovieArchetypeCrib.create({}, 2);
+    const gap: IArchetypeCase.IBuilt["promises"][number] = {
+      name: "slats close",
+      each: "slat-side-a-",
+      read: { type: "gap", from: ["$"], to: ["$next"] },
+      most: 0.0603,
+    };
+    assert.deepEqual(checkArchetypeCase({ create: crib, promises: [gap] }), []);
+    const found: string[] = checkArchetypeCase({
+      create: crib,
+      promises: [{ ...gap, most: 0 }],
+    });
+    const slats: number = requireArchetypeFixture(crib()).parts.filter((part) =>
+      part.id.startsWith("slat-side-a-"),
+    ).length;
+    assert.ok(slats >= 3);
+    assert.equal(found.length, slats - 1, "one finding for each neighbouring pair");
+    assert.ok(found[0]!.includes("[slat-side-a-1]"));
+    assert.equal(
+      checkArchetypeCase({
+        create: crib,
+        promises: [{ ...gap, each: "nothing-" }],
+      }).length,
+      1,
     );
   });
 

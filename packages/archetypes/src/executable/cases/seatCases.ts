@@ -1,5 +1,53 @@
 import { AutoMovieArchetypeSeat } from "../../furniture/AutoMovieArchetypeSeat";
 import type { IArchetypeCase } from "./IArchetypeCase";
+import type { IArchetypePromise } from "./IArchetypePromise";
+
+/** Blackler et al. 2018's chair seat height band, 0.43 to 0.457 m. */
+const CHAIR: readonly [number, number] = [0.43, 0.457];
+
+/** A stool's seat is a disc of the stated diameter whose top is at the stated height. */
+function disc(
+  kind: "stool" | "barStool",
+  seatHeight: number,
+  seatWidth: number,
+): Readonly<Record<string, IArchetypeCase>> {
+  return {
+    [`seat-${kind}-${seatHeight.toFixed(3)}-${seatWidth}`]: {
+      create: () => AutoMovieArchetypeSeat.create({ kind, seatHeight, seatWidth }),
+      promises: [
+        {
+          name: "the seat disc's top is the seat height",
+          read: {
+            type: "distance",
+            from: { at: { y: 0 } },
+            to: { parts: ["seat"], align: { y: "max" } },
+            along: "y",
+          },
+          equals: { read: { type: "dimension", id: "seatHeight" } },
+          within: 1e-9,
+        },
+        {
+          name: "the seat disc is as wide as the seat width across x",
+          read: { type: "extent", parts: ["seat"], along: "x" },
+          equals: { read: { type: "dimension", id: "seatWidth" } },
+          within: 1e-9,
+        },
+        {
+          name: "the seat disc is as wide across z",
+          read: { type: "extent", parts: ["seat"], along: "z" },
+          equals: { read: { type: "dimension", id: "seatWidth" } },
+          within: 1e-9,
+        },
+        {
+          name: "the seat disc is level",
+          read: { type: "angle", from: { site: "seat", axis: "y" }, to: "y" },
+          equals: 0,
+          within: 1e-6,
+        },
+      ],
+    },
+  };
+}
 
 /** The facts that make each kind of seat right beyond what every model keeps. */
 export const seatCases: Readonly<Record<string, IArchetypeCase>> = {
@@ -10,6 +58,28 @@ export const seatCases: Readonly<Record<string, IArchetypeCase>> = {
         name: "a bench seats two places of 610 mm each (NKBA)",
         read: { type: "size", site: "seat", of: "width" },
         equals: 2 * 0.61,
+        within: 1e-12,
+      },
+      {
+        name: "the left sitter's place is centred a quarter of the seat along",
+        read: {
+          type: "distance",
+          from: { site: "seat", u: 0.25 },
+          to: { site: "seat", u: 0.75 },
+          along: "x",
+        },
+        equals: 0.61,
+        within: 1e-12,
+      },
+      {
+        name: "the seat stands at the midpoint of ADA 903.5's 0.43 to 0.485 m",
+        read: {
+          type: "distance",
+          from: { at: { y: 0 } },
+          to: { site: "seat", u: 0.25 },
+          along: "y",
+        },
+        equals: (0.43 + 0.485) / 2,
         within: 1e-12,
       },
     ],
@@ -25,6 +95,46 @@ export const seatCases: Readonly<Record<string, IArchetypeCase>> = {
       },
     ],
   },
+  "seat-dining-one-place": {
+    create: () => AutoMovieArchetypeSeat.create({ kind: "dining", places: 1 }, 31),
+    promises: [
+      {
+        name: "one place has one seat width",
+        read: { type: "size", site: "seat", of: "width" },
+        equals: { read: { type: "dimension", id: "seatWidth" } },
+        within: 1e-12,
+      },
+    ],
+  },
+  "seat-backless-bench": {
+    create: () =>
+      AutoMovieArchetypeSeat.create({ kind: "backlessBench", places: 3 }, 31),
+    promises: [
+      {
+        name: "a backless bench seats three places of 610 mm (NKBA)",
+        read: { type: "size", site: "seat", of: "width" },
+        equals: 3 * 0.61,
+        within: 1e-12,
+      },
+      {
+        name: "a backless bench lies three places wide too",
+        read: { type: "size", site: "lie", of: "width" },
+        equals: 3 * 0.61,
+        within: 1e-12,
+      },
+      {
+        name: "the seat stands within ADA 903.5's 0.43 to 0.485 m",
+        read: {
+          type: "distance",
+          from: { at: { y: 0 } },
+          to: { site: "seat" },
+          along: "y",
+        },
+        least: 0.43,
+        most: 0.485,
+      },
+    ],
+  },
   "seat-bar-stool": {
     create: () =>
       AutoMovieArchetypeSeat.create({ kind: "barStool", seatHeight: 0.78 }),
@@ -37,11 +147,15 @@ export const seatCases: Readonly<Record<string, IArchetypeCase>> = {
           to: { site: "seat" },
           along: "y",
         },
-        equals: 0.4435,
+        equals: (CHAIR[0] + CHAIR[1]) / 2,
         within: 1e-12,
       },
     ],
   },
+  ...disc("stool", 0.43, 0.3),
+  ...disc("stool", 0.457, 0.35),
+  ...disc("barStool", 1.067 - 12 * 0.0254, 0.3),
+  ...disc("barStool", 1.067 - 10 * 0.0254, 0.35),
   "seat-breakaway-chair": {
     create: () =>
       AutoMovieArchetypeSeat.create({ kind: "dining", fractureEnergy: 40 }, 31),
@@ -66,6 +180,6 @@ export const seatCases: Readonly<Record<string, IArchetypeCase>> = {
         read: { type: "fragments", energy: 1e6 },
         equals: 0,
       },
-    ],
+    ] satisfies IArchetypePromise[],
   },
 };

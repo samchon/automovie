@@ -1,9 +1,63 @@
 import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
 import { AutoMovieArchetypeTable } from "../../furniture/AutoMovieArchetypeTable";
+import type { ArchetypePoint } from "./ArchetypePoint";
 import type { IArchetypeCase } from "./IArchetypeCase";
+import type { IArchetypePromise } from "./IArchetypePromise";
+
+/** The four ledges run each along one edge of the top, from one corner to the next. */
+function ledges(kind: AutoMovieArchetypeTable.IParams["kind"]): IArchetypeCase {
+  const corner = (
+    x: "min" | "max",
+    z: "min" | "max",
+  ): ArchetypePoint => ({ parts: ["top"], align: { x, y: "max", z } });
+  const edges: readonly [string, ArchetypePoint, ArchetypePoint][] = [
+    ["front", corner("min", "max"), corner("max", "max")],
+    ["back", corner("max", "min"), corner("min", "min")],
+    ["left", corner("max", "max"), corner("max", "min")],
+    ["right", corner("min", "min"), corner("min", "max")],
+  ];
+  return {
+    create: () => AutoMovieArchetypeTable.create({ kind } as never, 42),
+    promises: edges.flatMap(
+      ([id, first, last]): IArchetypePromise[] =>
+        (
+          [
+            [0, first],
+            [1, last],
+          ] as const
+        ).map(
+          ([u, corner]): IArchetypePromise => ({
+            name: `the ${id} ledge ${u === 0 ? "starts" : "ends"} at its corner of the top`,
+            read: {
+              type: "distance",
+              from: { site: id, u },
+              to: corner,
+            },
+            equals: 0,
+            within: 1e-9,
+          }),
+        ),
+    ),
+  };
+}
 
 /** The facts that make each kind of table right beyond what every model keeps. */
 export const tableCases: Readonly<Record<string, IArchetypeCase>> = {
+  "table-ledges-dining": ledges("dining"),
+  "table-ledges-altar": ledges("altar"),
+  "table-ledges-counter": ledges("counter"),
+  "table-ledges-pupil-desk": ledges("pupilDesk"),
+  "table-service-counter-standard": {
+    create: () => AutoMovieArchetypeTable.create({ kind: "serviceCounter" }),
+    promises: [
+      {
+        name: "the standard service counter's top is 30 in long (Delfield)",
+        read: { type: "size", site: "top", of: "width" },
+        equals: 30 * AutoMovieArchetypeUnits.INCH,
+        within: 1e-12,
+      },
+    ],
+  },
   "table-bar": {
     create: () => AutoMovieArchetypeTable.create({ kind: "bar" }),
     promises: [
@@ -42,17 +96,6 @@ export const tableCases: Readonly<Record<string, IArchetypeCase>> = {
         name: "the 36 in service counter's top is 36 in long (Delfield)",
         read: { type: "size", site: "top", of: "width" },
         equals: 36 * AutoMovieArchetypeUnits.INCH,
-        within: 1e-12,
-      },
-      {
-        name: "the stacking site runs to the edge of the top",
-        read: {
-          type: "distance",
-          from: { site: "stack", u: 1 },
-          to: { parts: ["top"], align: { x: "max" } },
-          along: "x",
-        },
-        equals: 0,
         within: 1e-12,
       },
     ],

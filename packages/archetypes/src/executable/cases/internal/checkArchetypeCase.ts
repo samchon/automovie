@@ -8,6 +8,7 @@ import { requireArchetypeFixture } from "../../../internal/seeded-parameters/req
 import type { IArchetypeCase } from "../IArchetypeCase";
 import type { IArchetypePromise } from "../IArchetypePromise";
 import { inspectArchetypeModel } from "./inspectArchetypeModel";
+import { expandArchetypePromise } from "./expandArchetypePromise";
 import { readArchetypeMeasure } from "./readArchetypeMeasure";
 
 /**
@@ -26,7 +27,9 @@ export function checkArchetypeCase(one: IArchetypeCase): string[] {
   return [
     ...inspectArchetypeModel(model),
     ...one.promises.flatMap((promise: IArchetypePromise): string[] =>
-      keep(posed, promise),
+      expandArchetypePromise(posed, promise).flatMap(
+        (each: IArchetypePromise): string[] => keep(posed, each),
+      ),
     ),
   ];
 }
