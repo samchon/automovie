@@ -1,24 +1,15 @@
-/**
- * The throw's form: every coefficient of its launch, its clock, its trunk and
- * its hand's places by style, each with its source or marked provisional where
- * no study read gives the value. Read by `throwObject`.
- */
+/** The styles of a one-handed throw. */
 export namespace IAutoMovieMotionHumanThrowObjectForm {
   /**
-   * Capture cases of the throw and catch family: performer `a` throws to
-   * performer `b` standing facing it, overarm over 6 m, underarm over 4 m and a
-   * toss over 2.5 m, aimed at the place ahead of `b` where its catch meets the
-   * path; `b` catches with two hands. How the object is thrown.
+   * How the object is thrown: the nominal release angle above the horizontal and
+   * an elite's seconds from entry to release, both provisional.
    */
   export type Style =
-    /**
-     * Release 20 degrees above the horizontal after a 0.5 s windup; a ball or
-     * stone thrown far.
-     */
+    /** 20 degrees, 0.65 s; a ball or stone thrown far. */
     | "overarm"
-    /** 40 degrees, 0.45 s; a lob or a precision throw from below. */
+    /** 40 degrees, 0.6 s; a lob or a precision throw from below. */
     | "underarm"
-    /** 50 degrees, 0.35 s; a gentle toss to a near partner. */
+    /** 50 degrees, 0.5 s; a gentle toss to a near partner. */
     | "toss"
     /** 18 degrees, 0.3 s; a rugby pass. */
     | "rugby"

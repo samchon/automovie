@@ -70,8 +70,6 @@ export type * from "./IAutoMovieMotionHumanSwimStroke";
 export type * from "./IAutoMovieMotionHumanSword";
 export type * from "./IAutoMovieMotionHumanSwordGuard";
 export type * from "./IAutoMovieMotionHumanSwordParry";
-export type * from "./IAutoMovieMotionHumanThrowCatch";
-export type * from "./IAutoMovieMotionHumanThrowObject";
 export type * from "./IAutoMovieMotionHumanThrowObjectForm";
 export type * from "./IAutoMovieMotionHumanThrowObjectLaunch";
 export type * from "./IAutoMovieMotionHumanThrowObjectLever";
