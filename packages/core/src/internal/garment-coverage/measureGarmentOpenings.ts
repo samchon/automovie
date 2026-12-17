@@ -1,4 +1,5 @@
 import { orient2d } from "../convex-hull/hullQueries/orient2d";
+import { certifyGarmentInterior } from "./certifyGarmentInterior";
 import { subtractGarmentPanel } from "./subtractGarmentPanel";
 
 /**
@@ -13,9 +14,11 @@ export function measureGarmentOpenings(
   maximum: number,
   budget: number,
   refinements: number,
-): { uncovered: number; unresolved: number } {
+): { uncovered: number; unresolved: number; width: number } {
   let uncovered: number = 0;
   let unresolved: number = 0;
+  let width: number = 0;
+  if (certifyGarmentInterior(patch, panels, minimum, maximum)) return { uncovered, unresolved, width };
   const pending = [patch];
   while (pending.length) {
     const triangle = pending.pop()!;
@@ -26,8 +29,17 @@ export function measureGarmentOpenings(
     }
     if (gaps) {
       for (const gap of gaps)
-        for (let i: number = 2; i < gap.length; ++i)
-          uncovered += Math.abs(orient2d(gap[0]!, gap[i-1]!, gap[i]!)) / 2;
+        for (let i: number = 2; i < gap.length; ++i) {
+          const a = gap[0]!;
+          const b = gap[i-1]!;
+          const c = gap[i]!;
+          const twice = Math.abs(orient2d(a, b, c));
+          uncovered += twice / 2;
+          if (twice) width = Math.max(width, twice / Math.max(
+            Math.hypot(a[0]! - b[0]!, a[1]! - b[1]!),
+            Math.hypot(a[0]! - c[0]!, a[1]! - c[1]!),
+            Math.hypot(b[0]! - c[0]!, b[1]! - c[1]!)));
+        }
       continue;
     }
     const a = triangle[0]!;
@@ -43,7 +55,7 @@ export function measureGarmentOpenings(
     const ca = midpoint(c, a);
     pending.push([a, ab, ca], [ab, b, bc], [ca, bc, c], [ab, bc, ca]);
   }
-  return { uncovered, unresolved };
+  return { uncovered, unresolved, width };
 }
 
 function midpoint(a: number[], b: number[]): number[] {

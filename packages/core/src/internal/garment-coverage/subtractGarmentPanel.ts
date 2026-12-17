@@ -16,6 +16,9 @@ export function subtractGarmentPanel(
 ): number[][][] | null {
   function crossing(a: number[], b: number[], da: number, db: number): number[] | undefined {
     if (da === 0 || db === 0) return undefined;
+    // Adjacent triangles traverse the same edge in opposite directions.
+    // Evaluate a shared crossing from the same endpoint in both charts.
+    if (da < 0) return crossing(b, a, db, da);
     const t: number = da / (da - db);
     return a.map((x: number, i: number): number => x + t * (b[i]! - x));
   }
@@ -31,7 +34,7 @@ export function subtractGarmentPanel(
       const b: number[] = outline[(i + 1) % outline.length]!;
       if (a[0] === b[0] && a[1] === b[1]) continue;
       const outside = clipPlanarPolygonEdge(inside, (p) => -orient2d(a, b, p), 0, crossing);
-      if (outside.length >= 3) {
+      if (outside.length >= 3 && outside.some((p, j) => j >= 2 && orient2d(outside[0]!, outside[j-1]!, p) !== 0)) {
         if (remaining.length >= budget) return null;
         remaining.push(outside);
       }

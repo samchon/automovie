@@ -13,6 +13,18 @@ import { describe, it } from "vitest";
 
 import { AutoMovieCoreGarmentSeams } from "../../garment/AutoMovieCoreGarmentSeams";
 
+it("follows shortest stitched paths without shortcutting folds or disconnected panels", () => {
+  const links = [
+    { a: 0, b: 1, rest: 1, bend: false }, { a: 1, b: 2, rest: 2, bend: false },
+    { a: 2, b: 0, rest: 0.5, bend: true }, { a: 2, b: 3, rest: 4, bend: false },
+  ];
+  const held = (i: number): boolean => i === 0 || i === 3;
+  const paths = AutoMovieCoreGarmentSeams.tethers(5, links, held);
+  assert.deepEqual([...paths.root], [0, 0, 0, 3, -1]);
+  assert.deepEqual([...paths.distance], [0, 1, 3, 0, Infinity]);
+  assert.throws(() => AutoMovieCoreGarmentSeams.tethers(5, [{ ...links[0]!, rest: 0 }], held), RangeError);
+});
+
 function point(x: number, y: number): IAutoMovieVector2 {
   return { x, y };
 }

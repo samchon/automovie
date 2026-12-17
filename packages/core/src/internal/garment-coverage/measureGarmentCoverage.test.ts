@@ -24,6 +24,18 @@ function measure(request: Coverage.IRequest): Coverage.IReport {
   return result.value;
 }
 
+test("an oblique interior seam covers a patch but a narrow physical slit remains measurable", () => {
+  const wearer = { ...patch.wearer, positions: [0.12, 0.21, 0, 0.54, 0.29, 0, 0.17, 0.67, 0] };
+  const shared = { ...patch, wearer };
+  assert.equal(measure(shared).first, null);
+  const topology = { ...patch.topology, particles: [0, 1, 2, 4, 3, 5], masses: [1, 1, 1, 1, 1, 1] };
+  const gap = measure({ ...shared, topology, positions: [
+    ...Array.from(shared.positions), 0.5000001, 0, 0.1, 0.0000001, 1, 0.1,
+  ] });
+  assert.ok(gap.uncovered > 0 && gap.unresolved === 0);
+  assert.ok(gap.gaps[0]!.width > 0 && gap.gaps[0]!.width <= 1e-7);
+});
+
 test("a sewn edge joins two charts without duplicating overlap or hiding an opening", () => {
   const covered = measure(patch);
   assert.equal(covered.first, null);
@@ -84,6 +96,14 @@ test("an ordered stack needs the right panels and cannot hide an inverted fold b
   const folded = { ...outer, topology, positions: [...outer.positions, 0, 0, 0.08, 0.5, 0, 0.08, 0, 1, 0.08] };
   assert.equal(measure(folded).first, null);
   assert.ok(!check(inner, folded));
+  const escaping = { ...inner, topology, positions: [...Array.from(inner.positions), 0, 0, 0.8, 0.5, 0, 0.8, 0, 1, 0.8] };
+  assert.ok(!check(escaping, outer));
+  const sloped = { ...inner, maximum: 0.5,
+    positions: [0, 0, 0.1, 0.5, 0, 0.2, 0, 1, 0.1, 1, 0, 0.3] };
+  const coat = { ...sloped, positions: sloped.positions.map((x, i) => i % 3 === 2 ? x + 0.025 : x) };
+  assert.ok(check(sloped, coat));
+  assert.ok(!check(coat, sloped));
+  assert.ok(!check(sloped, { ...coat, positions: [...coat.positions.slice(0, 11), 0.275] }));
 });
 
 test("each face across a bent patch casts along its own normal up to an authored opening", () => {

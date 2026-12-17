@@ -34,7 +34,7 @@ export namespace AutoMovieCoreGarmentCoverage {
   };
 
   export interface IStack extends Pick<IRequest, "wearer" | "faces" | "budget" | "refinements"> {
-    /** Ordered from skin to exterior with disjoint closed standoff ranges. */
+    /** Ordered from skin to exterior. Their standoff ranges may overlap. */
     readonly layers: readonly ILayer[];
   }
 
@@ -45,6 +45,8 @@ export namespace AutoMovieCoreGarmentCoverage {
     readonly unresolved: number;
     /** First required face with an opening or incomplete calculation. */
     readonly first: number | null;
+    /** Missing or unresolved m² by skin triangle. Width is the largest minimum altitude of a missing fan triangle, in metres. */
+    readonly gaps: readonly { face: number; uncovered: number; unresolved: number; width: number }[];
   }
 
   /**
@@ -58,20 +60,23 @@ export namespace AutoMovieCoreGarmentCoverage {
 
   /**
    * Require the designated panels to cover the patch in order. Every
-   * intersection from skin to the outer bound, including folds and other
-   * panels, must stay within its layer's own range. Check physical contact
+   * intersection along a shared outward ray, including folds and other
+   * panels, must follow the supplied order. Check physical contact
    * and swept intervals separately with AutoMovieCoreGarmentContact.
    */
   export function qualify(request: IStack): IAutoMovieResult<readonly IReport[], IAutoMovieGeometryError, null> {
     const { layers, ...patch } = request;
     if (!layers.length) return refuseGeometry("measurement", "Supply at least one layer.", { path: "layers" });
     const reports: IReport[] = [];
+    let prior: Map<number, number[][][]> | undefined;
     for (const [i, layer] of layers.entries()) {
-      if (!layer.panels?.length || (i && !(layer.minimum > layers[i-1]!.maximum)))
-        return refuseGeometry("measurement", "Name the intended panels and separate ordered standoffs.",
+      if (!layer.panels?.length)
+        return refuseGeometry("measurement", "Name the intended panels in each layer.",
           { path: "layers", value: i });
-      const result = measureGarmentCoverage({ ...patch, ...layer }, layers.at(-1)!.maximum);
+      const current = new Map<number, number[][][]>();
+      const result = measureGarmentCoverage({ ...patch, ...layer }, layers.length > 1 ? { prior, current } : undefined);
       if (!result.success) return result;
+      prior = current;
       if (result.value.first !== null)
         return refuseGeometry("measurement", "Required coverage is incomplete.",
           { path: "layers[" + i + "]", value: result.value });

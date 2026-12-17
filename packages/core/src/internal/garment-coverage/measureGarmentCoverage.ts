@@ -10,7 +10,7 @@ import { measureGarmentOpenings } from "./measureGarmentOpenings";
 /** Query each required triangular prism against the sewn sheet's physical faces. */
 export function measureGarmentCoverage(
   request: Coverage.IRequest,
-  depth?: number,
+  stack?: { prior?: Map<number, number[][][]>; current: Map<number, number[][][]> },
 ): IAutoMovieResult<Coverage.IReport, IAutoMovieGeometryError, null> {
   const { wearer, topology, positions, faces, minimum, maximum, budget } = request;
   const errors: IAutoMovieGeometryError[] = [];
@@ -23,8 +23,6 @@ export function measureGarmentCoverage(
   const refinements = request.refinements ?? 0;
   if (!(Number.isSafeInteger(refinements) && refinements >= 0))
     reject("refinements", "Expected a nonnegative subdivision budget.");
-  if (depth !== undefined && !(depth >= maximum && Number.isFinite(depth)))
-    reject("maximum", "Expected a finite outer standoff enclosing every layer.");
   if (!faces.length || new Set(faces).size !== faces.length)
     reject("faces", "Supply distinct skin triangles for a nonempty patch.");
   if (positions.length !== 3 * topology.masses.length)
@@ -51,6 +49,10 @@ export function measureGarmentCoverage(
   const query = prepareIndexedClothSweptTree(cloth.faces, 128 * Number.EPSILON *
     Math.max(skin.scale, cloth.scale, maximum))()({ position, predicted, inverseMass: new Float64Array(0) });
   const prism = [count, count + 1, count + 2];
+  // The farthest possible intersection is bounded by the two coordinate
+  // boxes. An inner fold can lie beyond even the outer layer's maximum.
+  const depth = stack ? Math.sqrt(3) * (skin.scale + cloth.scale) : maximum;
+  const gaps: { face: number; uncovered: number; unresolved: number; width: number }[] = [];
   let required: number = 0;
   let uncovered: number = 0;
   let unresolved: number = 0;
@@ -77,8 +79,8 @@ export function measureGarmentCoverage(
       for (let j: number = 0; j < 3; ++j) {
         const t: number = positions.length + 3*j + k;
         const base: number = xyz[3*wearer.indices[3*face+j]! + k]!;
-        position[t] = base + (depth === undefined ? minimum : 0) * normal[k]!;
-        predicted[t] = base + (depth ?? maximum) * normal[k]!;
+        position[t] = base + (stack ? 0 : minimum) * normal[k]!;
+        predicted[t] = base + depth * normal[k]!;
       }
     }
     const [nx, ny, nz] = normal as [number, number, number];
@@ -87,26 +89,31 @@ export function measureGarmentCoverage(
     const tz: number = (nx*y-ny*x) / length;
     const patch = [[0, 0], [length, 0], [(x*u+y*v+z*w) / length, area / length]];
     const projections: number[][][] = [];
+    const retained: number[][][] = [];
     let outside: number | null = null;
     query(prism, 0, (i: number): void => {
       const intended = !panels || [0, 1, 2].every((k) => panels.has(topology.panels[topology.indices[3*i+k]!]!));
-      if (!intended && depth === undefined) return;
+      if (!intended && !stack) return;
       const panel = cloth.faces[i]!.map((j: number): number[] => {
         const dx: number = positions[3*j]! - xyz[a]!;
         const dy: number = positions[3*j+1]! - xyz[a+1]!;
         const dz: number = positions[3*j+2]! - xyz[a+2]!;
         return [(dx*x+dy*y+dz*z) / length, dx*tx+dy*ty+dz*tz, dx*nx+dy*ny+dz*nz];
       });
-      if (depth !== undefined && !checkGarmentStandoff(patch, panel, depth, minimum, maximum)) outside ??= i;
+      if (stack && !checkGarmentStandoff(patch, panel, stack.prior?.get(face), retained)) outside ??= i;
       if (intended) projections.push(panel);
     });
     if (outside !== null)
-      return refuseGeometry("measurement", "A panel leaves its designated layer.",
+      return refuseGeometry("measurement", "Layer order failed or is unresolved on a shared outward ray.",
         { path: "positions", value: { face, panelFace: outside } });
+    stack?.current.set(face, retained);
     const result = measureGarmentOpenings(patch, projections, minimum, maximum, budget, refinements);
-    if (result.uncovered || result.unresolved) first ??= face;
+    if (result.uncovered || result.unresolved) {
+      first ??= face;
+      gaps.push({ face, ...result });
+    }
     uncovered += result.uncovered;
     unresolved += result.unresolved;
   }
-  return { success: true, value: { required, uncovered, unresolved, first } };
+  return { success: true, value: { required, uncovered, unresolved, first, gaps } };
 }
