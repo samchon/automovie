@@ -1,13 +1,9 @@
 import { AutoMovieCoreRigidCarrierSample } from "@automovie/core";
 import type {
-  IAutoMovieAffordance,
   IAutoMovieConstraintError,
   IAutoMovieMotionError,
-  IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanObject,
-  IAutoMovieMotionHumanObjectOver,
-  IAutoMovieMotionHumanObstacle,
   IAutoMovieMotionHumanProp,
   IAutoMovieMotionObstacleAperture,
   IAutoMovieResolvedBones,
@@ -16,58 +12,27 @@ import type {
   IAutoMovieSoftAnchor,
   IAutoMovieSoftCollider,
   IAutoMovieSoftSolver,
-  IAutoMovieVector3,
 } from "@automovie/interface";
 
-import {
-  checkHumanObjectAdmission,
-} from "../../../internal/object-affordances/checkHumanObjectAdmission";
-import {
-  readHumanObjectOverSurface,
-} from "../../../internal/object-affordances/readHumanObjectOverSurface";
-import { readHumanObjectSite } from "../../../internal/object-affordances/readHumanObjectSite";
 import { createHumanObjectProp } from "../../../internal/object-articulation/createHumanObjectProp";
-import {
-  readHumanObjectArticulateSite,
-} from "../../../internal/object-articulation/readHumanObjectArticulateSite";
 import { createHumanObjectCord } from "../../../internal/object-cords/createHumanObjectCord";
 import { createHumanObjectTextile } from "../../../internal/object-cords/createHumanObjectTextile";
 import { prepareHumanGripFrame } from "../../../internal/object-grips/prepareHumanGripFrame";
 import {
-  prepareHumanObstacleBlocking,
-} from "../../../internal/object-obstacles/prepareHumanObstacleBlocking";
-import {
   prepareHumanObjectApertures,
 } from "../../../internal/object-placement/prepareHumanObjectApertures";
 import { prepareHumanObjectFrame } from "../../../internal/object-placement/prepareHumanObjectFrame";
-import {
-  prepareHumanObjectHeldFit,
-} from "../../../internal/object-placement/prepareHumanObjectHeldFit";
 import { prepareHumanObjectSeat } from "../../../internal/object-placement/prepareHumanObjectSeat";
-import { objectPrepareClosure } from "../../../internal/object/objectPrepareClosure";
 
 /**
- * Attach actions to an object: an object says where a person meets it through
- * its affordances (a seat, a handle, a surface), and this gives the actions
- * what they read of it, placed in the world.
+ * Place a model in a performance so that actions can name its affordances.
  *
- * The object is any model that declares affordances in its own space, such as
- * an archetype; nothing here depends on how it was made. Its place is where the
- * scene puts it. A sitting action then sits on the seat the chair declares, at
- * the height and depth the chair has, and a grasp, a touch or a look goes to
- * the contact the object names instead of to coordinates written by hand.
+ * The object is any model that declares affordances in its own space. Its place
+ * is where the scene puts it. A sit, a grasp, a touch or a look then goes to the
+ * contact the object names.
  *
- * Composition guide for prop custody and posture continuity:
- *
- * - Custody across chained actions: once a hand grips a prop created with
- *   {@link prop}, performance custody carries the holding arm, finger closure
- *   and prop placement through subsequent actions built on
- *   `AutoMovieMotionHumanBase.entered` or `enteredStanding` (such as
- *   `AutoMovieMotionHumanEveryday.look`, `AutoMovieMotionHumanRest.rest`,
- *   `AutoMovieMotionHumanEveryday.gesture` with the free hand, or locomotion)
- *   without snapping the holding arm down to neutral attention-pose.
- * - Explicit handoff or release: keep the prop in custody across cuts until an
- *   explicit put-down, toss, drop or partner handoff releases the grip.
+ * A gripped prop stays in the hand through later actions until a set-down, a
+ * toss, a drop or a hand-over releases it.
  */
 export namespace AutoMovieMotionHumanObject {
   /**
@@ -85,9 +50,8 @@ export namespace AutoMovieMotionHumanObject {
    * The openings an object declares, placed in the world.
    *
    * Each `aperture` affordance keeps its width along the contact's `+X` and its
-   * height along `+Y`, as the affordance record states them. An aperture that
-   * states no width or no height is left out, since nothing says how much it
-   * clears, and so is one whose width axis stands vertical.
+   * height along `+Y`. An aperture without a width or a height is left out, and
+   * so is one whose width axis stands vertical.
    *
    * @param model The object.
    * @returns The reader, at where the scene puts it, of fresh placed openings in
@@ -117,9 +81,8 @@ export namespace AutoMovieMotionHumanObject {
    *   absent.
    * @param contact The reader of one of its contacts, by its id, giving the
    *   world frame at a film second, for an object whose parts move within it,
-   *   such as a pedal on its crank (an archetype ride's `frame`), with the
-   *   performance's articulation state at that second composed on the object's
-   *   own movement
+   *   such as a pedal on its crank, with the performance's articulation state at
+   *   that second composed on the object's own movement
    *   (`IAutoMovieMotionHumanProp.point`): an articulation the state names is
    *   set on the moved model, one it leaves out keeps the travel the movement
    *   gives it. Each contact moves rigidly with the object when absent.
@@ -156,24 +119,11 @@ export namespace AutoMovieMotionHumanObject {
   }
 
   /**
-   * Resolve a prop's explicit site reader or the narrow projection prepared
-   * from its bound articulation provider. A copy that keeps the provider keeps
-   * its projection. Recreating the prop also recreates the projection.
-   */
-  export function articulateSite(
-    prop: Pick<IAutoMovieMotionHumanProp, "articulate" | "articulateSite">,
-  ): IAutoMovieMotionHumanProp["articulateSite"] {
-    return readHumanObjectArticulateSite(prop);
-  }
-
-  /**
    * Create a soft cord on a model span's own endpoints and rest length. The
    * owning prop and returned cord both belong in the performance props.
    *
-   * The cord declares geodesic tethers at its rest length, so no particle runs
-   * farther from the model's attachments, or from a gripping hand while it
-   * holds, than the cord's length between them, however few sweeps its solver
-   * runs.
+   * No point of the cord runs farther from the model's attachments, or from a
+   * hand that grips it, than the cord's length between them.
    */
   export function cord(
     model: IAutoMovieMotionHumanObject.ISpanModel,
@@ -268,165 +218,6 @@ export namespace AutoMovieMotionHumanObject {
     grip: IAutoMovieMotionHumanObject.IGrip,
   ): (bones: IAutoMovieResolvedBones) => IAutoMovieRigidTransform {
     return prepareHumanGripFrame(body, grip);
-  }
-
-  /** Bind the displayed grip at closure to measure a prop's fixed hand-local offset. */
-  export function prepareClosure(
-    hand: IAutoMovieRigidTransform,
-  ): (prop: IAutoMovieRigidTransform) => IAutoMovieRigidTransform {
-    return objectPrepareClosure(hand);
-  }
-  /**
-   * Bind the fixed offsets for a two-handed prop fit.
-   *
-   * For each grip, take `inverse(handWorld) · propWorld` at closure. The fit
-   * snapshots these offsets for the hold. It centers the prop's grip points on
-   * the socket midpoint and preserves their spacing.
-   *
-   * The fit blends the two implied rotations halfway, then turns the grip line
-   * onto the socket line. A span shorter than 1 nm leaves the blend. Directions
-   * whose angle has sine below 1e-9 count as collinear. Parallel directions
-   * leave the blend. Opposed directions turn about the blended prop's +Y
-   * projected across the line, with +X as fallback.
-   *
-   * @returns A reader from the two displayed world grip frames, in offset
-   *   order, to a fresh world prop frame.
-   */
-  export function prepareHeld(
-    offsetA: IAutoMovieRigidTransform,
-    offsetB: IAutoMovieRigidTransform,
-  ): (
-    handA: IAutoMovieRigidTransform,
-    handB: IAutoMovieRigidTransform,
-  ) => IAutoMovieRigidTransform {
-    return prepareHumanObjectHeldFit(offsetA, offsetB);
-  }
-
-  /**
-   * The first obstacle that blocks a straight stretch of floor path for a body
-   * of the given size, if any.
-   *
-   * An obstacle whose underside is at or above `need.height` is passed under,
-   * and one whose underside is above the floor but below it blocks for
-   * `headroom`. A footprint standing on the floor blocks as a `solid` unless
-   * the path passes through one of its apertures, and an aperture blocks when
-   * it is narrower than `need.breadth` (`narrow`) or lower than `need.height`
-   * (`headroom`). Only the footprint as given and the heights are read, never
-   * an obstacle's `motion`.
-   *
-   * @param obstacles The scene's obstacles.
-   * @param need The breadth and height the body needs to pass, metres.
-   * @returns The reader of a stretch, from where it starts on the floor to where
-   *   it ends, world metres, `y` not read: the nearest block along it, or `null`
-   *   when it is free.
-   */
-  export function prepareBlocking(
-    obstacles: readonly IAutoMovieMotionHumanObstacle[],
-    need: IAutoMovieMotionHumanObstacle.INeed,
-  ): (
-    from: IAutoMovieVector3,
-    to: IAutoMovieVector3,
-  ) => IAutoMovieMotionHumanObstacle.IBlock | null {
-    return prepareHumanObstacleBlocking(obstacles, need);
-  }
-
-  /**
-   * Read a site a prop declares, or refuse it with the sites of that kind the
-   * prop has.
-   *
-   * Use it for a site's data, such as a grip's aperture or a surface's extent.
-   * For its world frame at a second, give `AutoMovieMotionHumanFrame.at` the
-   * site as its target. Inputs: `prop`, the prop; `site`, the affordance's id;
-   * `kinds`, the kinds the act can use, any when absent; `axis`, the
-   * template's input that named the site. Skill and seed change nothing.
-   *
-   * Modeled on Unreal `UStaticMeshComponent::GetSocketByName`, which looks up a
-   * mesh's own sockets by name.
-   *
-   * @param context The occurrence's context.
-   * @param props The prop, its site, the kinds and the axis.
-   * @returns The affordance in the prop's own space at rest, or `affordance`
-   *   on `axis` when the prop
-   *   declares no such site or declares it as another kind.
-   */
-  export function site(
-    context: IAutoMovieMotionHumanActionContext,
-    props: IAutoMovieMotionHumanObject.ISite,
-  ): IAutoMovieResult<IAutoMovieAffordance, IAutoMovieMotionError, null> {
-    return readHumanObjectSite(context, props);
-  }
-
-  /**
-   * Check that a prop is what an act needs: its kind, its sites, its joints'
-   * travels and the hand that holds it.
-   *
-   * Use it before composing, in place of comparing a prop's data with a number of
-   * one's own. It reports every independent failure for the supplied checks.
-   * Nothing moves, and skill and seed change nothing.
-   *
-   * - `kind`: `fixture` is a prop declared `fixed`; `portable` is any other;
-   *   `ball` is a portable prop of exactly one sphere shape.
-   * - `sites`: each must name one of the prop's points or affordances.
-   * - `joints`: each articulation's travel at the second must lie within the
-   *   film's site tolerance of the one given: 5 degrees for a `hinge`, `knob`,
-   *   `wheel` or `crank`, 5 mm for a `slider`, `button`, `pedal` or `trigger`.
-   *   An articulation the performance has not moved stands at 0.
-   * - `held`: the performer's hand that holds the prop at the second, or
-   *   `none` when no hand of anyone holds it.
-   *
-   * Modeled on MoveIt `RobotState::getAttachedBody`
-   * (`moveit_core/robot_state/include/moveit/robot_state/robot_state.hpp` at
-   * 5399d2990c1836fbb4ec9b77d08b9d6cb10b3a4b): what is attached is read from
-   * the state, never inferred from distances.
-   *
-   * @param context The occurrence's context.
-   * @param props The prop, what it must be, and the second, seconds since the
-   *   action's start (0 when absent).
-   * @returns Success, or the located `affordance` findings with each observed
-   *   value and what passes: `prop` for a subject
-   *   the performance lacks, `kind`, `sites[i]`, `joints[i].articulation` for
-   *   an articulation it lacks, `joints[i].travel` for a travel outside the
-   *   tolerance, or `held`.
-   */
-  export function check(
-    context: IAutoMovieMotionHumanActionContext,
-    props: IAutoMovieMotionHumanObject.ICheck,
-  ): IAutoMovieResult<null, IAutoMovieMotionError, null> {
-    return checkHumanObjectAdmission(context, props);
-  }
-
-  /**
-   * Read where a point lies over a prop's surface: its height, and how far inside
-   * the outline it is, metres.
-   *
-   * Use it to see that a hand, a foot or a landing lies on a surface's top. Use
-   * `AutoMovieMotionHumanFrame.face` for the outline itself. Nothing moves, and
-   * skill and seed change nothing.
-   *
-   * The point is the target's origin at the second, carried into the surface's
-   * frame (`AutoMovieMotionHumanFrame.face`): its height runs along the
-   * surface's +Y, and its place is tested against the outline in the frame's
-   * XZ plane, the boundary counting as inside. `inside` is its distance to the
-   * outline's nearest edge.
-   *
-   * Modeled on Godot `Geometry2D::is_point_in_polygon`
-   * (`core/math/geometry_2d.h` at 7c97c297793ce4711679491d34693a5719a79ebe), as
-   * `AutoMovieCorePlanarGeometry.pointInPolygon` holds it.
-   *
-   * @param context The occurrence's context.
-   * @param props The surface, the frame whose origin is read, and the second,
-   *   seconds since the action's start.
-   * @returns The place, or `affordance` (axis `prop` or `site`) for a missing
-   *   prop or surface or an invalid outline: name a surface with a
-   *   simple outline of nonzero area; or
-   *   `reach` (axis `target`) for a point outside it, its value the metres to
-   *   the outline's nearest edge: move the point onto the surface.
-   */
-  export function over(
-    context: IAutoMovieMotionHumanActionContext,
-    props: IAutoMovieMotionHumanObject.IOver,
-  ): IAutoMovieResult<IAutoMovieMotionHumanObjectOver, IAutoMovieMotionError, null> {
-    return readHumanObjectOverSurface(context, props);
   }
 
   /** The published shape and material data of a textile prop. */

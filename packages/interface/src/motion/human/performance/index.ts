@@ -24,7 +24,6 @@ export type * from "./IAutoMovieMotionHumanObjectFloorPlacement";
 export type * from "./IAutoMovieMotionHumanObjectLegacyFloorPlacement";
 export type * from "./IAutoMovieMotionHumanObjectLegacyPlacement";
 export type * from "./IAutoMovieMotionHumanObjectLegacyRigidPlacement";
-export type * from "./IAutoMovieMotionHumanObjectOver";
 export type * from "./IAutoMovieMotionHumanObjectPlacementSelection";
 export type * from "./IAutoMovieMotionHumanObjectRigidPlacement";
 export type * from "./IAutoMovieMotionHumanPerformance";

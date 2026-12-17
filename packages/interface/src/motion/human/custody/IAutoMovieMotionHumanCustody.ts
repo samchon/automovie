@@ -1,15 +1,18 @@
 import type { IAutoMovieRigidTransform } from "../../../geometry/primitive/IAutoMovieRigidTransform";
 import type { IAutoMovieVector3 } from "../../../geometry/primitive/IAutoMovieVector3";
 import type { AutoMovieHumanSide } from "../../../human/anatomy/AutoMovieHumanSide";
+import type { IAutoMovieProjectile } from "../../../physics/IAutoMovieProjectile";
 import type { IAutoMovieMotionContactFreedom } from "../../contact/IAutoMovieMotionContactFreedom";
 import type { IAutoMovieMotionPropLaunchAimSpeed } from "../../entity/prop/IAutoMovieMotionPropLaunchAimSpeed";
 import type { IAutoMovieMotionFrameTarget } from "../../frame/IAutoMovieMotionFrameTarget";
+import type { IAutoMovieMotionFrameTargetProportional } from "../../frame/IAutoMovieMotionFrameTargetProportional";
 import type { IAutoMovieMotionFrameTargetSegment } from "../../frame/IAutoMovieMotionFrameTargetSegment";
 import type {
   IAutoMovieMotionFrameTargetSite,
 } from "../../frame/IAutoMovieMotionFrameTargetSite";
 import type { IAutoMovieMotionHumanDefault } from "../authoring/IAutoMovieMotionHumanDefault";
 import type { IAutoMovieMotionHumanReach } from "../reach/IAutoMovieMotionHumanReach";
+import type { IAutoMovieMotionHumanThrowObjectLever } from "../templates/activity/IAutoMovieMotionHumanThrowObjectLever";
 import type { IAutoMovieMotionHumanEffector } from "../templates/interaction/IAutoMovieMotionHumanEffector";
 import type { IAutoMovieMotionHumanHandover } from "../templates/interaction/IAutoMovieMotionHumanHandover";
 import type { IAutoMovieMotionHumanMeeting } from "../templates/interaction/IAutoMovieMotionHumanMeeting";
@@ -415,8 +418,18 @@ export namespace IAutoMovieMotionHumanCustody {
   > {
     /** The act's phases. */
     phases: IAutoMovieMotionHumanPhases<Instant>;
-    /** The prop. */
-    prop: string;
+    /** The prop; the swing is mimed when absent. */
+    prop?: string;
+    /**
+     * The point of another prop it leaves from, which the releasing hands hold
+     * and keep holding (a sling's pouch, an atlatl's spur, a muzzle); the hands
+     * themselves when absent.
+     */
+    from?: { prop: string; point: string };
+    /** How the prop turns in flight; its attitude at the release when absent. */
+    attitude?:
+      | IAutoMovieProjectile.IAttitude
+      | IAutoMovieMotionHumanThrowObjectLever.ITurns;
     /** The releasing hands. */
     sides: readonly AutoMovieHumanSide[];
     /**
@@ -458,6 +471,11 @@ export namespace IAutoMovieMotionHumanCustody {
     stages?: readonly IAutoMovieMotionHumanReach.IStage<Instant>[];
     /** Where the prop leaves the hand. */
     point?: IAutoMovieMotionFrameTarget;
+    /**
+     * How far the hand goes on along the release's velocity past the release;
+     * as far as its slowing takes it when absent.
+     */
+    follow?: IAutoMovieMotionFrameTargetProportional.IDistance;
     /** The follow-through has ended. */
     end: Instant;
   }

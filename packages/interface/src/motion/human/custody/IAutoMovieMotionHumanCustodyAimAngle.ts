@@ -1,4 +1,5 @@
 import type { IAutoMovieMotionFrameTarget } from "../../frame/IAutoMovieMotionFrameTarget";
+import type { IAutoMovieMotionHumanQuantityScattered } from "../authoring/IAutoMovieMotionHumanQuantityScattered";
 
 /**
  * A target the prop reaches when released at an angle above the horizontal (a
@@ -15,7 +16,7 @@ export interface IAutoMovieMotionHumanCustodyAimAngle {
    * @exclusiveMinimum -90
    * @exclusiveMaximum 90
    */
-  elevation: number;
+  elevation: number | IAutoMovieMotionHumanQuantityScattered;
   /**
    * How far the arrival may miss the target, metres (a hoop's clearance); the
    * defaults' `contact.touch` when absent. The arrival scatters within it by
