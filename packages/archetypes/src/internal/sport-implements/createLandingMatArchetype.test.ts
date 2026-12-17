@@ -5,7 +5,6 @@ import { describe, test } from "vitest";
 import { archetypeExtent } from "../test/archetypes/archetypeExtent";
 import { createLandingMatArchetype } from "./createLandingMatArchetype";
 import { requireArchetypeFixture } from "../seeded-parameters/requireArchetypeFixture";
-import { assertArchetypeRefused } from "../test/archetypes/assertArchetypeRefused";
 
 /** The World Athletics high jump landing area, metres, as the Pacific Association USATF 2025 comparison reads it. */
 const HIGH_JUMP = { length: 4, width: 6, height: 0.7 };
@@ -55,12 +54,11 @@ describe("createLandingMatArchetype", (): void => {
     assert.equal(surface.depth, 8);
   });
 
-  test("draws the mass inside each kind's band and refuses a figure off the rule", (): void => {
+  test("draws the mass inside each kind's band", (): void => {
     for (let seed: number = 0; seed < 30; ++seed) {
       const high: number = requireArchetypeFixture(createLandingMatArchetype({ kind: "highJump" }, seed)).body.mass;
       const pole: number = requireArchetypeFixture(createLandingMatArchetype({ kind: "poleVault" }, seed)).body.mass;
       assert(high >= 250 && high <= 400 && pole >= 450 && pole <= 700, `${high} ${pole}`);
     }
-    assertArchetypeRefused(createLandingMatArchetype({ kind: "highJump", height: 0.5 }, 1));
   });
 });

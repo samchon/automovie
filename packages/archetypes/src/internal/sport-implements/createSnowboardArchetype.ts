@@ -1,125 +1,35 @@
-import { AutoMovieCoreVector3 } from "@automovie/core";
-import type {
-  IAutoMovieArchetypeError,
-  IAutoMovieVector3,
-} from "@automovie/interface";
+import { AutoMovieCoreModelCompiler } from "@automovie/core";
 
-import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
-import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
-import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
-import { AutoMovieArchetypeSnowboard } from "../../sport/equipment/AutoMovieArchetypeSnowboard";
-import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchetypeConstruction";
-import { SNOWBOARD_FORM } from "./SNOWBOARD_FORM";
-import { SNOWBOARD_SIZE } from "./SNOWBOARD_SIZE";
+import type { AutoMovieArchetypeSnowboard } from "../../sport/equipment/AutoMovieArchetypeSnowboard";
+import { declareSnowboard } from "./declareSnowboard";
 
-/** A coarse snowboard with distinct binding sites and visible raised ends. */
+/** Draw and compile a snowboard. */
 export function createSnowboardArchetype(
   params: AutoMovieArchetypeSnowboard.IParams = {},
   seed?: number,
-): AutoMovieArchetype.IConstruction<AutoMovieArchetypeSnowboard.Affordance, "mass"> {
-  const errors: IAutoMovieArchetypeError[] = [];
-  const draw: AutoMovieArchetypeDrawSession<"mass"> =
-    new AutoMovieArchetypeDrawSession(
-      "snowboard",
-      { mass: "kg" },
-      seed,
-      params,
-      errors,
-    );
-  const { mass }: Record<"mass", number> = draw.dimensions({
-    mass: AutoMovieArchetypeBand.of(
-      "kg",
-      2.8,
-      3.8,
-      AutoMovieArchetypeBand.TYPICAL_MASS,
-      true,
-    ),
+): AutoMovieArchetype.IConstruction<
+  AutoMovieArchetypeSnowboard.Affordance,
+  "mass"
+> {
+  const dimensions = AutoMovieCoreModelCompiler.draw<"mass">({
+    family: "snowboard",
+    units: { mass: "kg" },
+    seed,
+    fixed: params,
+    bands: {
+      mass: AutoMovieArchetypeBand.of(
+        "kg",
+        2.8,
+        3.8,
+        AutoMovieArchetypeBand.TYPICAL_MASS,
+        true,
+      ),
+    },
   });
-  if (errors.length > 0) return refusedArchetypeConstruction(errors);
-  const builder: AutoMovieArchetypeBuilder<
-    AutoMovieArchetypeSnowboard.Affordance,
-    "mass"
-  > = new AutoMovieArchetypeBuilder({
-    material: "composite",
-    acoustic: "plastic",
-    id: params.id,
-    name: "snowboard",
-    draw,
-  });
-  const profile: readonly (readonly [number, number, number])[] = [
-    [-SNOWBOARD_SIZE.length / 2, SNOWBOARD_FORM.tip, SNOWBOARD_FORM.rise],
-    [-SNOWBOARD_SIZE.length / 3, SNOWBOARD_FORM.hip, 0],
-    [0, SNOWBOARD_SIZE.waist, 0],
-    [SNOWBOARD_SIZE.length / 3, SNOWBOARD_FORM.hip, 0],
-    [SNOWBOARD_SIZE.length / 2, SNOWBOARD_FORM.tip, SNOWBOARD_FORM.rise],
-  ];
-  const rings: readonly IAutoMovieVector3[][] = profile.map(
-    ([z, width, rise]: readonly [
-      number,
-      number,
-      number,
-    ]): IAutoMovieVector3[] => [
-      AutoMovieCoreVector3.create(-width / 2, rise, z),
-      AutoMovieCoreVector3.create(width / 2, rise, z),
-      AutoMovieCoreVector3.create(-width / 2, rise + SNOWBOARD_FORM.thickness, z),
-      AutoMovieCoreVector3.create(width / 2, rise + SNOWBOARD_FORM.thickness, z),
-    ],
+  if (!dimensions.success) return dimensions;
+  return AutoMovieArchetype.compile(
+    declareSnowboard(dimensions.value, params.id),
   );
-  for (let i: number = 1; i < rings.length; ++i)
-    builder.convex(`deck-${i}`, [...rings[i - 1]!, ...rings[i]!], undefined, {
-      color: "#35999e",
-    });
-  builder.affordance({
-    id: "deck",
-    kind: "surface",
-    frame: AutoMovieArchetypeFrame.upright(
-      AutoMovieCoreVector3.create(0, SNOWBOARD_FORM.thickness, 0),
-    ),
-    extent: null,
-    width: SNOWBOARD_SIZE.waist,
-    depth: (2 * SNOWBOARD_SIZE.length) / 3,
-  });
-  const padHeight: number = 0.015;
-  const padDepth: number = 0.12;
-  for (const [id, sign] of [
-    ["frontBinding", -1],
-    ["rearBinding", 1],
-  ] as const) {
-    const z: number = (sign * SNOWBOARD_SIZE.stance) / 2;
-    builder.box(
-      id,
-      AutoMovieCoreVector3.create(SNOWBOARD_SIZE.waist, padHeight, padDepth),
-      AutoMovieCoreVector3.create(
-        0,
-        SNOWBOARD_FORM.thickness + padHeight / 2,
-        z,
-      ),
-      { color: "#25384a" },
-    );
-    builder.affordance({
-      id,
-      kind: "surface",
-      frame: AutoMovieArchetypeFrame.upright(
-        AutoMovieCoreVector3.create(0, SNOWBOARD_FORM.thickness + padHeight, z),
-      ),
-      extent: null,
-      width: SNOWBOARD_SIZE.waist,
-      depth: padDepth,
-    });
-  }
-  for (const [id, sign] of [
-    ["leftEdge", 1],
-    ["rightEdge", -1],
-  ] as const)
-    builder.affordance({
-      id,
-      kind: "socket",
-      frame: AutoMovieArchetypeFrame.upright(
-        AutoMovieCoreVector3.create((sign * SNOWBOARD_SIZE.waist) / 2, 0, 0),
-      ),
-      extent: null,
-    });
-  return { success: true, value: builder.build(mass) };
 }

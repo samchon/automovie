@@ -31,8 +31,9 @@ export function declareBowlingLane(
     { name: "leftGutter", x: (width + gutter) / 2 },
     { name: "rightGutter", x: -(width + gutter) / 2 },
   ] as const;
-  // Each pin's place across its row, in half spacings, and its row. Rows of an
-  // equilateral triangle stand the square root of three quarters apart.
+  // The rows of a triangle of pins 12 in apart.
+  const rows: number = 10.392304845413264 * inch;
+  // Each pin's place across its row, in half spacings, and its row.
   const pins = [
     [0, 0],
     [1, 1],
@@ -48,7 +49,7 @@ export function declareBowlingLane(
     name: BOWLING_LANE_PINS[index]!,
     spot: {
       x: (across! * spacing) / 2,
-      z: head + row! * spacing * 0.8660254037844386,
+      z: head + row! * rows,
     },
   }));
   return {

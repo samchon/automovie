@@ -55,7 +55,7 @@ describe("createLariatArchetype", (): void => {
 
   test("lays the loop as a ring of the drawn width on the ground, closing at the hondo", (): void => {
     const lariat: Lariat = requireArchetypeFixture(createLariatArchetype({ loop: 1.6, diameter: 0.009 }, 1));
-    const loop: string[] = ids(lariat, /^loop\d+$/);
+    const loop: string[] = ids(lariat, /^loop-\d+$/);
     assert.equal(loop.length, SEGMENTS);
     near(archetypeExtent(lariat, "x", loop).size, 1.6 + 0.009, 3e-3, "loop across");
     near(archetypeExtent(lariat, "z", loop).high, 0.8 + 0.0045, 1e-3, "loop's far side at the hondo");
@@ -79,11 +79,11 @@ describe("createLariatArchetype", (): void => {
       [10.6, 2.2, 1.5],
     ] satisfies [number, number, number][]) {
       const lariat: Lariat = requireArchetypeFixture(createLariatArchetype({ length, loop, spoke, diameter: 0.009 }, 3));
-      const turns: number = ids(lariat, /^coil\d+-\d+$/).length / SEGMENTS;
+      const turns: number = ids(lariat, /^coil-\d+$/).length / SEGMENTS;
       assert(Number.isInteger(turns) && turns >= 1, `${length}: ${turns} turns`);
       const left: number = length - (Math.PI * loop + HONDO + spoke);
       assert(Math.abs(left - turns * 2 * Math.PI * COIL) <= Math.PI * COIL + 1e-9, `${length}: ${turns} turns for ${left} m`);
-      const stack = archetypeExtent(lariat, "y", ids(lariat, /^coil\d+-\d+$/));
+      const stack = archetypeExtent(lariat, "y", ids(lariat, /^coil-\d+$/));
       near(stack.low, 0, 1e-12, `${length} coils on the ground`);
       near(stack.size, turns * 0.009, 1e-3, `${length} coils stacked a rope's thickness each`);
     }
@@ -92,7 +92,7 @@ describe("createLariatArchetype", (): void => {
   test("holds the coils at their near side, beyond the swinging hand", (): void => {
     const lariat: Lariat = requireArchetypeFixture(createLariatArchetype({ loop: 1.6, spoke: 1.2 }, 4));
     const coils = lariat.affordance("coils").frame.translation;
-    const coil = archetypeExtent(lariat, "z", ids(lariat, /^coil0-\d+$/));
+    const coil = archetypeExtent(lariat, "z", ids(lariat, /^coil-\d+$/));
     near(coils.z, coil.low, 5e-3, "coils' near side");
     assert(coils.z > lariat.affordance("spoke").frame.translation.z, "beyond the swinging hand");
     near(lariat.affordance("hondo").frame.translation.z, 0.8, 1e-12, "hondo surface");

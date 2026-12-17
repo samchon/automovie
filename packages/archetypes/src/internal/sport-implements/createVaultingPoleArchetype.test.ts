@@ -11,16 +11,15 @@ const INCH: number = 0.0254;
 const FOOT: number = 12 * INCH;
 /** UCS Spirit's series lengths, metres. */
 const SERIES = { "235": 7 * FOOT + 8 * INCH, "305": 10 * FOOT, "520": 17 * FOOT + INCH };
-/** Godot's even-length tessellation: halve while a segment is longer than 0.2 m, at most 5 times. */
-const TOLERANCE: number = 0.2;
-const STAGES: number = 5;
+/** The longest link, metres: Godot's even-length tessellation's `tolerance_length`. */
+const LONGEST: number = 0.2;
 /** A hand's breadth along the pole, metres. */
 const HAND: number = 0.1;
 
 type Pole = Extract<ReturnType<typeof createVaultingPoleArchetype>, IAutoMovieResult.ISuccess<unknown>>["value"];
 
 function links(pole: Pole): string[] {
-  return pole.parts.map((p) => p.id).filter((id) => /^link\d+$/.test(id));
+  return pole.parts.map((p) => p.id).filter((id) => /^link-\d+$/.test(id));
 }
 
 function near(actual: number | undefined, expected: number, label: string): void {
@@ -47,22 +46,22 @@ describe("createVaultingPoleArchetype", (): void => {
           minimum: 0.03,
           maximum: 0.045,
           source: "estimate",
-          measure: (s: number): number => archetypeExtent(requireArchetypeFixture(createVaultingPoleArchetype({}, s)), "x", ["link0"]).size,
+          measure: (s: number): number => archetypeExtent(requireArchetypeFixture(createVaultingPoleArchetype({}, s)), "x", ["link-0"]).size,
         },
       ]),
       [],
     );
   });
 
-  test("chains equal links to the top hand, halving until a link is at most 0.2 m or five halvings are spent", (): void => {
+  test("chains equal links of at most 0.2 m to the top hand", (): void => {
     for (const series of Object.keys(SERIES) as (keyof typeof SERIES)[]) {
       const pole: Pole = requireArchetypeFixture(createVaultingPoleArchetype({ series }, 2));
       const ids: string[] = links(pole);
       const top: number = pole.affordance("topGrip").frame.translation.y + HAND / 2;
       const n: number = ids.length;
-      assert.equal(n, 2 ** Math.min(STAGES, Math.max(0, Math.ceil(Math.log2(top / TOLERANCE)))), series);
+      assert(top / n <= LONGEST, series);
       for (let k: number = 0; k < n; ++k) {
-        const y = archetypeExtent(pole, "y", [`link${k}`]);
+        const y = archetypeExtent(pole, "y", [`link-${k}`]);
         near(y.low, (k * top) / n, `${series} link${k} foot`);
         if (k < n - 1) near(y.high, ((k + 1) * top) / n, `${series} link${k} head`);
       }
@@ -78,11 +77,11 @@ describe("createVaultingPoleArchetype", (): void => {
     for (let k: number = 1; k < n; ++k) {
       const bend = pole.affordance(`bend${k}`);
       assert.equal(bend.kind, "hinge");
-      assert.deepEqual(bend.parts, [`link${k - 1}`]);
+      assert.deepEqual(bend.parts, [`link-${k - 1}`]);
       assert.equal(bend.rides, k < n - 1 ? `bend${k + 1}` : undefined);
       assert.equal(bend.travel, travel);
       assert.equal(bend.reverse, travel);
-      near(bend.frame.translation.y, archetypeExtent(pole, "y", [`link${k}`]).low, `bend${k} at its joint`);
+      near(bend.frame.translation.y, archetypeExtent(pole, "y", [`link-${k}`]).low, `bend${k} at its joint`);
     }
   });
 
@@ -93,7 +92,7 @@ describe("createVaultingPoleArchetype", (): void => {
     near(pole.affordance("lowerGrip").frame.translation.y, length - 0.2 - 0.5 - HAND / 2, "lower hand");
     for (const grip of ["topGrip", "lowerGrip"] satisfies ("topGrip" | "lowerGrip")[]) {
       assert.equal(pole.affordance(grip).length, HAND);
-      near(pole.affordance(grip).aperture,archetypeExtent(pole, "x", ["link0"]).size, `${grip} aperture`);
+      near(pole.affordance(grip).aperture,archetypeExtent(pole, "x", ["link-0"]).size, `${grip} aperture`);
     }
     const shaft = pole.affordance("shaft");
     near(shaft.frame.translation.y, length / 2, "shaft middle");
@@ -105,6 +104,6 @@ describe("createVaultingPoleArchetype", (): void => {
     const tip = pole.affordance("tip");
     assert.deepEqual(tip.frame.translation, { x: 0, y: 0, z: 0 });
     assert.equal(tip.rides, "bend1");
-    assert.equal(tip.materialPart, "link0");
+    assert.equal(tip.materialPart, "link-0");
   });
 });

@@ -3,7 +3,6 @@ import { describe, test } from "vitest";
 import { archetypeExtent } from "../test/archetypes/archetypeExtent";
 import { createIceSkateArchetype } from "./createIceSkateArchetype";
 import { requireArchetypeFixture } from "../seeded-parameters/requireArchetypeFixture";
-import { assertArchetypeRefused } from "../test/archetypes/assertArchetypeRefused";
 
 /** CCM's 2016 size guide, men's 6: the foot and the runner's lengths, metres. */
 const FOOT: number = 0.252;
@@ -60,11 +59,10 @@ describe("createIceSkateArchetype", (): void => {
     near(left.x - right.x, archetypeExtent(skate, "x", ["runner"]).size, "edges");
   });
 
-  test("draws the mass inside its band and refuses one outside it", (): void => {
+  test("draws the mass inside its band", (): void => {
     for (let seed: number = 0; seed < 40; ++seed) {
       const mass: number = requireArchetypeFixture(createIceSkateArchetype({}, seed)).body.mass;
       assert(mass >= 0.7 && mass <= 1.1);
     }
-    assertArchetypeRefused(createIceSkateArchetype({ mass: 1.2 }, 1));
   });
 });

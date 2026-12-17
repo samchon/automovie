@@ -26,24 +26,19 @@ export namespace AutoMovieArchetypeVaultingPole {
    * vaulter's weight the pole is made for, kilograms.
    *
    * The pole bends as a chain of straight links on hinges (`bend1` up to
-   * `bend<n-1>`), the arc from the plant end to the top hand's band cut into
-   * `n` equal links: the topmost link, which carries both bands' top and the
-   * pole's top end, is fixed in the model, and each hinge turns the link below
-   * it about `+X`, riding the hinge above, so a positive travel bows the pole
-   * toward `+Z`, away from the hands that take it from `-Z`, and a negative one
-   * toward `-Z`, as a round tube bends either way; `tip` rides the lowest
-   * hinge. The links are Godot's even-length tessellation of that arc
-   * (`TOLERANCE`, `STAGES`): halved while longer than 0.2 m, at most five
-   * times. Each hinge travels the turn the greatest curvature of the pinned
-   * elastica (`pinnedElastica`) whose chord has shortened to `BREAK` of its
-   * arc, the deepest bend a fibreglass pole survives, gives over one link.
+   * `bend<n-1>`), from the plant end to the top hand's band: the topmost link,
+   * which carries both bands' top and the pole's top end, is fixed in the
+   * model, and each hinge turns the link below it about `+X`, riding the hinge
+   * above, so a positive travel bows the pole toward `+Z`, away from the hands
+   * that take it from `-Z`, and a negative one toward `-Z`, as a round tube
+   * bends either way; `tip` rides the lowest hinge. The hinges stop at the
+   * deepest bend a fibreglass pole survives (`BREAK`).
    *
    * @param params The pole's series and any dimension the author fixes.
    * @param seed The seed that draws the series when it is not given and every
    *   dimension left free inside its band; absent, the first series and the
    *   middle of each band.
-   * @returns The admitted model or independent authored input findings.
-
+   * @returns The pole, or the findings about its input.
    */
   export function create(
     params: AutoMovieArchetypeVaultingPole.IParams | undefined = undefined,

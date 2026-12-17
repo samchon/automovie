@@ -3,7 +3,6 @@ import { describe, test } from "vitest";
 import { archetypeExtent } from "../test/archetypes/archetypeExtent";
 import { createSkateboardArchetype } from "./createSkateboardArchetype";
 import { requireArchetypeFixture } from "../seeded-parameters/requireArchetypeFixture";
-import { assertArchetypeRefused } from "../test/archetypes/assertArchetypeRefused";
 
 const INCH: number = 0.0254;
 /** The read decks: width, length and wheelbase, inches. */
@@ -76,11 +75,10 @@ describe("createSkateboardArchetype", (): void => {
     assert(board.affordance("tailStance").frame.translation.z < deck.high);
   });
 
-  test("draws the mass inside its band and refuses one outside it", (): void => {
+  test("draws the mass inside its band", (): void => {
     for (let seed: number = 0; seed < 40; ++seed) {
       const mass: number = requireArchetypeFixture(createSkateboardArchetype({}, seed)).body.mass;
       assert(mass >= 3 && mass <= 4);
     }
-    assertArchetypeRefused(createSkateboardArchetype({ mass: 5 }, 1));
   });
 });

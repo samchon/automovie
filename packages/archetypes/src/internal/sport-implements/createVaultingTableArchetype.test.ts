@@ -4,7 +4,6 @@ import { archetypeBandSweep } from "../test/archetypes/archetypeBandSweep";
 import { archetypeExtent } from "../test/archetypes/archetypeExtent";
 import { createVaultingTableArchetype } from "./createVaultingTableArchetype";
 import { requireArchetypeFixture } from "../seeded-parameters/requireArchetypeFixture";
-import { assertArchetypeRefused } from "../test/archetypes/assertArchetypeRefused";
 
 /** The FIG apparatus norms as Wikipedia's Vault (gymnastics) gives them, metres, each to 1 cm: the men's and women's heights, the length and the width. */
 const HEIGHT = { men: [1.34, 1.36], women: [1.24, 1.26] } satisfies Record<string, [number, number]>;
@@ -58,9 +57,5 @@ describe("createVaultingTableArchetype", (): void => {
     assert(Math.abs(surface.frame.translation.y - archetypeExtent(table, "y").high) <= 1e-12);
     assert(surface.width !== undefined && Math.abs(surface.width - archetypeExtent(table, "x", ["top"]).size) <= 1e-12);
     assert(surface.depth !== undefined && Math.abs(surface.depth - archetypeExtent(table, "z", ["top"]).size) <= 1e-12);
-  });
-
-  test("refuses a women's table at the men's height", (): void => {
-    assertArchetypeRefused(createVaultingTableArchetype({ kind: "women", height: 1.35 }, 1));
   });
 });

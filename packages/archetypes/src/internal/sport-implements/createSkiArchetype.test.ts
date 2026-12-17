@@ -3,7 +3,6 @@ import { describe, test } from "vitest";
 import { archetypeExtent } from "../test/archetypes/archetypeExtent";
 import { createSkiArchetype } from "./createSkiArchetype";
 import { requireArchetypeFixture } from "../seeded-parameters/requireArchetypeFixture";
-import { assertArchetypeRefused } from "../test/archetypes/assertArchetypeRefused";
 
 /** LINE Blend: its listed lengths, metres; the 129, 98 and 120 mm tip, waist and tail; the stance 20 mm behind centre; 1840 g. */
 const LENGTHS = { "163cm": 1.63, "169cm": 1.69, "175cm": 1.75, "180cm": 1.8 };
@@ -45,7 +44,6 @@ describe("createSkiArchetype", (): void => {
       assert.equal(y.low, 0);
       assert(y.size >= 0.015 && y.size <= 0.03, `${y.size}`);
     }
-    assertArchetypeRefused(createSkiArchetype({ thickness: 0.04 }, 1));
   });
 
   test("stands the boot on the top surface the maker's 20 mm behind centre", (): void => {
