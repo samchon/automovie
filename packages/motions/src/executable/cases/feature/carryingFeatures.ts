@@ -109,6 +109,53 @@ export function carryingFeatures(): readonly IMotionFeatureCase[] {
         },
       ],
     },
+    // The load's mass share is optional: omitted, it is the default tenth, and
+    // either way both hands keep the box and the body walks to the point.
+    ...(
+      [
+        ["carry-walk-with-load-mass-omitted", {}],
+        ["carry-walk-with-load-mass-stated", { load: 0.1 }],
+        ["carry-walk-with-load-heaviest", { load: 0.25 }],
+      ] as const
+    ).map(
+      ([name, mass]): IMotionFeatureCase => ({
+        name,
+        performers: [{ subject: "a", body: "m-average" }],
+        props: [box()],
+        composition: take("left", "right").play({
+          name: "walkWithLoad",
+          template: AutoMovieMotionHumanCarrying.walkWithLoad,
+          params: {
+            kind: "twoHands",
+            prop: "load",
+            leftSite: "left",
+            rightSite: "right",
+            to: WALK,
+            ...mass,
+          },
+        }).node,
+        promises: [
+          {
+            type: "travel",
+            point: { type: "joint", subject: "a", bone: "hips" },
+            from: { type: "film", bound: "start" },
+            to: { type: "film", bound: "end" },
+            measure: "distance",
+            minimum: WALK.z / 2,
+          },
+          ...(["leftHand", "rightHand"] as const).map(
+            (part): IMotionFeatureCase["promises"][number] => ({
+              type: "contact",
+              part,
+              kind: "grip",
+              with: "load",
+              open: true,
+              during: { type: "at", instants: [{ type: "film", bound: "end" }] },
+            }),
+          ),
+        ],
+      }),
+    ),
   ];
 }
 
