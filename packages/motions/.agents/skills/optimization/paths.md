@@ -46,6 +46,8 @@ Integrate a simulated response with all coupled participants. Specify how to int
 
 For a garment passed to a new support, match the incoming anchor to the outgoing position and velocity. Preserve particle state through release.
 
+Start each cloth time step from the last accepted pose and its velocities. Move the skin and the held band over the same interval. Then check contact along the straight path between the two delivered poses.
+
 ## Use recorded motion
 
 ### Retarget a clip
