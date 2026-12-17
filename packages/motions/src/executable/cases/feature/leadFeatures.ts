@@ -53,7 +53,7 @@ export function leadFeatures(): readonly IMotionFeatureCase[] {
       performers: [{ subject: "a", body: "m-average" }],
       props: [dog()],
       composition: lead({ on: "dog", hand: "right", point: "absent", duration: 2, transition: 0.5 }),
-      promises: [{ type: "refuse", axis: "on" }],
+      promises: [{ type: "refuse", axis: "affordance" }],
     },
   ];
 }
@@ -85,6 +85,6 @@ function dog(): IAutoMovieMotionHumanProp {
         collar: { width: 0.03, thickness: 0.005, leadLength: 1.2, leadRadius: 0.005 },
       }),
     ),
-    { at: { x: -0.5, y: 0, z: 0.3 }, yaw: 0 },
+    { at: { x: -0.8, y: 0, z: 0.3 }, yaw: 0 },
   );
 }
