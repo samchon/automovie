@@ -110,7 +110,12 @@ export function repeatModelParts(
     repeat: IAutoMovieModelRepeat,
     number: number,
   ): IModelCopy[] {
-    const { at = { part: null }, separator = "-", tail = "" } = repeat;
+    const {
+      at = { part: null },
+      separator = "-",
+      tail = "",
+      contactTail = "",
+    } = repeat;
     const end = (index: number): string => `${separator}${index}${tail}`;
     const { places, after }: IModelCourse = frameModelCopies(repeat);
     const numbers: readonly number[] = numberModelCopies(repeat, places.length);
@@ -145,9 +150,12 @@ export function repeatModelParts(
             ({ id }): string => id,
           ),
         ),
-        index,
+        ending: `${index}${contactTail}`,
         suffix: end(index),
-        next: next === null ? null : { index: next, suffix: end(next) },
+        next:
+          next === null
+            ? null
+            : { ending: `${next}${contactTail}`, suffix: end(next) },
         frame: stands[i]!,
         after: stands[i + 1] ?? beyond,
         base,

@@ -9,14 +9,14 @@ export interface IModelCopy {
   /** Ids of the joints and sites repeated with them. */
   readonly contacts: ReadonlySet<string>;
 
-  /** Number of the copy, which its joints and sites take. */
-  readonly index: number;
+  /** What the names of its joints and sites end in. */
+  readonly ending: string;
 
   /** What its parts' names end in. */
   readonly suffix: string;
 
   /** The names of the copy after it, or `null` on a course that ends. */
-  readonly next: Pick<IModelCopy, "index" | "suffix"> | null;
+  readonly next: Pick<IModelCopy, "ending" | "suffix"> | null;
 
   /** The contact that stands at the copy's place on the course. */
   readonly frame: string;
@@ -128,9 +128,9 @@ export function copyModelEntry<T>(value: T, copy: IModelCopy): T {
   /** A joint or site of the copy, or one inside a part of it. */
   function nameContact(
     name: string,
-    { index, suffix }: Pick<IModelCopy, "index" | "suffix">,
+    { ending, suffix }: Pick<IModelCopy, "ending" | "suffix">,
   ): string {
-    if (copy.contacts.has(name)) return `${name}${index}`;
+    if (copy.contacts.has(name)) return `${name}${ending}`;
     return name.includes("/") ? namePart(name, suffix) : name;
   }
 
@@ -154,7 +154,12 @@ const PARTS: ReadonlySet<string> = new Set([
 ]);
 
 /** Fields that name one joint or site. */
-const CONTACTS: ReadonlySet<string> = new Set(["id", "rides", "contact"]);
+const CONTACTS: ReadonlySet<string> = new Set([
+  "id",
+  "rides",
+  "contact",
+  "gate",
+]);
 
 /** Fields that list names of parts. */
 const LISTS: ReadonlySet<string> = new Set([

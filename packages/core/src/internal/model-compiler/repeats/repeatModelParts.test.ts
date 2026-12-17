@@ -637,6 +637,47 @@ describe("repeatModelParts", () => {
     assert.ok(vclose(next!.origin, post!.origin, 1e-12));
   });
 
+  it("names the joints and sites of each copy with what follows its number", () => {
+    const { affordances } = compile({
+      parts: [BOX],
+      repeats: [
+        {
+          parts: ["box"],
+          course: LINE,
+          count: 2,
+          spacing: 1,
+          tail: "-left",
+          contactTail: "-left",
+          joints: [
+            {
+              id: "lip-",
+              kind: "hinge",
+              at: { part: "box" },
+              travel: 90,
+              carries: ["box"],
+              rides: null,
+            },
+          ],
+          sites: [
+            { id: "pull-", kind: "hook", at: { contact: "lip-", part: null } },
+          ],
+        },
+      ],
+    });
+    assert.deepEqual(
+      affordances.map(({ id, frame }) => [id, frame.translation]),
+      ["lip", "pull"].flatMap((name) =>
+        [0, 1].map((i) => [
+          `${name}-${i}-left`,
+          find([{ part: `box-${i}` }], {
+            parts: [BOX],
+            repeats: [{ parts: ["box"], course: LINE, count: 2, spacing: 1 }],
+          })[0]!.origin,
+        ]),
+      ),
+    );
+  });
+
   it("climbs a stair of any number of steps from one floor", () => {
     const riser: number = 0.17;
     const tread: number = 0.28;

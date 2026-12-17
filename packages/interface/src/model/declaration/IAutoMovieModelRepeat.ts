@@ -140,6 +140,13 @@ export interface IAutoMovieModelRepeat {
   tail?: string;
 
   /**
+   * What follows the number in the names of the joints and sites: the copies of
+   * the hinge `lip-` with the contact tail `-left` are `lip-0-left`, `lip-1-left`
+   * and so on.
+   */
+  contactTail?: string;
+
+  /**
    * Mass the whole model has for each copy, kilograms, as a rail is weighed by
    * the post. The sum over the copies is the model's mass and divides over all
    * its parts as a stated one does, so `physics` states no `mass`, `massPer` or
