@@ -234,10 +234,7 @@ export function motionHumanArmPlannedSolve(
             fingers![a]!,
         ),
       );
-    return (t: number): IAutoMovieMotionHumanArmTrajectory.IPlayed => ({
-      ...arm(t),
-      digits: digits(t),
-    });
+    return play(arm, digits);
   });
   return { success: true, value, ...(warnings.length ? { warnings } : {}) };
 
@@ -301,6 +298,13 @@ export function motionHumanArmPlannedSolve(
   }
 }
 
-/*
- * What the solve of an arms' plan reads.
- */
+/** Keep the solver's posture history and contact frames out of playback. */
+function play(
+  arm: IAutoMovieMotionHumanArmTrajectory.Trajectory,
+  digits: ReturnType<typeof prepareHumanArmPlayed>,
+): IAutoMovieMotionHumanArmTrajectory.Played {
+  return (t: number): IAutoMovieMotionHumanArmTrajectory.IPlayed => ({
+    ...arm(t),
+    digits: digits(t),
+  });
+}
