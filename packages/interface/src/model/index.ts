@@ -16,6 +16,7 @@ export type * from "./IAutoMovieBodyContact";
 export type * from "./IAutoMovieBodyDrag";
 export type * from "./IAutoMovieBoxShape";
 export type * from "./IAutoMovieCapsuleShape";
+export type * from "./IAutoMovieCompiledModel";
 export type * from "./IAutoMovieConeShape";
 export type * from "./IAutoMovieConvexSupportLoft";
 export type * from "./IAutoMovieConvexSupportLoftPlane";

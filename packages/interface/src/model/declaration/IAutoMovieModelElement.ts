@@ -33,15 +33,32 @@ export interface IAutoMovieModelElement {
   opacity?: number;
 
   /**
-   * Density relative to the other parts; 1 when absent.
+   * Microfacet roughness of the surface; 0.8 when absent.
    *
-   * @exclusiveMinimum 0
+   * @minimum 0
+   * @maximum 1
+   */
+  roughness?: number;
+
+  /**
+   * Density relative to the other parts; 1 when absent. Zero gives a weightless
+   * part that still has a collider.
+   *
+   * @minimum 0
    */
   density?: number;
 
   /**
+   * Measured mass of this part, kilograms, in place of `density` and `share`.
+   * The other parts divide what it leaves of the total.
+   *
+   * @minimum 0
+   */
+  mass?: number;
+
+  /**
    * Measured share of the total mass, in place of volume times density. A model
-   * that states one states it for every part with mass.
+   * that states one states it for every part without a `mass` of its own.
    *
    * @minimum 0
    */

@@ -7,7 +7,9 @@ import type { IAutoMovieModelAnchor } from "./IAutoMovieModelAnchor";
  * `AutoMovieAffordanceKind` gives the axis each kind moves about or along. A
  * joint without `travel` stays at rest, except a `crank`, which is then
  * unlimited. The joint rides the joint that carries the part its anchor names,
- * unless `rides` states another.
+ * unless `rides` states another. A joint that stands on a part it carries
+ * itself rides none, so state `rides` when another joint moves it, as MuJoCo
+ * takes a body outside every other as a child of the world.
  *
  * Follows build123d's `joints.py` (`RevoluteJoint`, `LinearJoint`).
  *

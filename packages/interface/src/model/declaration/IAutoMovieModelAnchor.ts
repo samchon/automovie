@@ -18,7 +18,10 @@ export interface IAutoMovieModelAnchor {
   /**
    * The part the frame is fixed to, or `null` for the model's own frame: `+Y`
    * up, `+Z` the front, the origin on the floor of a thing that stands on one. A
-   * part inside an `assembly` part is named `<assembly>/<part>`.
+   * part inside an `assembly` part is named `<assembly>/<part>`, and the
+   * assembly's own id names the nested model's frame. One cell of a part of
+   * several is named as it is published, `<part>-<n>`; a `path`'s bar has `y`
+   * from its first point to its second.
    */
   part: string | null;
 
@@ -57,7 +60,9 @@ export interface IAutoMovieModelAnchor {
 
   /**
    * The axes `offset`, `turn` and `facing` are read in: the part's own, or the
-   * model's at rest. The part's when absent.
+   * model's at rest. The part's when absent. The child's anchor of the
+   * connection that places a part takes no `model`, since that connection
+   * decides how the part lies.
    */
   axes?: "part" | "model";
 }
@@ -95,7 +100,11 @@ export namespace IAutoMovieModelAnchor {
      * `x_dir` beside `z_dir`. Absent, X of the axes the directions are read in.
      * Directions that run parallel are refused, so state it when `out` lies
      * along X.
+     *
+     * An axis name takes that axis of the part itself, which stays exact while
+     * `out` is made square to it: a grip along a leaning strut faces up with `{
+     * along: "y", out: { x: 0, y: 1, z: 0 } }` read in the model's axes.
      */
-    along?: IAutoMovieVector3;
+    along?: IAutoMovieVector3 | "x" | "y" | "z";
   }
 }

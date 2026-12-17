@@ -10,6 +10,7 @@ export type * from "./IAutoMovieModelDimensions";
 export type * from "./IAutoMovieModelDraw";
 export type * from "./IAutoMovieModelElement";
 export type * from "./IAutoMovieModelFragment";
+export type * from "./IAutoMovieModelFriction";
 export type * from "./IAutoMovieModelJoint";
 export type * from "./IAutoMovieModelLine";
 export type * from "./IAutoMovieModelOption";

@@ -1,0 +1,30 @@
+import type {
+  IAutoMovieArchetypeError,
+  IAutoMovieModelDeclaration,
+  IAutoMovieModelJoint,
+  IAutoMovieModelSite,
+} from "@automovie/interface";
+
+import type { IModelForm } from "./IModelForm";
+import type { IModelMember } from "./IModelMember";
+
+/** What the operations of one model read and write. */
+export interface IModelContext {
+  /** The declared model. */
+  readonly declaration: IAutoMovieModelDeclaration;
+
+  /** The parts, then the lines, by id. */
+  readonly members: ReadonlyMap<string, IModelMember>;
+
+  /** The joints and sites by id. */
+  readonly contacts: ReadonlyMap<
+    string,
+    IAutoMovieModelJoint | IAutoMovieModelSite
+  >;
+
+  /** Computed forms by the text of their shape, shared with nested models. */
+  readonly forms: Map<string, IModelForm>;
+
+  /** The findings so far. */
+  readonly errors: IAutoMovieArchetypeError[];
+}

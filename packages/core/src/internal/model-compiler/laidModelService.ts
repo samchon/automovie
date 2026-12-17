@@ -1,0 +1,40 @@
+import type { IAutoMovieModelShape } from "@automovie/interface";
+
+import type { IModelContext } from "./IModelContext";
+import type { IModelLaidService } from "./IModelLaidService";
+import type { IModelMember } from "./IModelMember";
+import { MODEL_LINE_SERVICE } from "./MODEL_LINE_SERVICE";
+import { MODEL_STRUT_SERVICE } from "./MODEL_STRUT_SERVICE";
+
+/** A part laid by the parts it names, with its service bound to its shape. */
+export interface IModelLaying {
+  /** What it reads. */
+  readonly reads: IModelLaidService.IReads;
+
+  /** Computes it, once those are placed. */
+  readonly lay: (context: IModelContext) => IModelLaidService.ILaid;
+}
+
+/** The laying of a line or of a shape other parts place, or `null`. */
+export function laidModelService(member: IModelMember): IModelLaying | null {
+  if (member.line !== null) return bind(member, MODEL_LINE_SERVICE, member.line);
+  const shape: IAutoMovieModelShape = member.element!.shape;
+  switch (shape.type) {
+    case "strut":
+      return bind(member, MODEL_STRUT_SERVICE, shape);
+    default:
+      return null;
+  }
+}
+
+function bind<Shape>(
+  member: IModelMember,
+  service: IModelLaidService<Shape>,
+  shape: Shape,
+): IModelLaying {
+  return {
+    reads: service.reads(shape),
+    lay: (context: IModelContext): IModelLaidService.ILaid =>
+      service.lay(context, member, shape),
+  };
+}

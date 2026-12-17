@@ -4,7 +4,8 @@
  *
  * Each sector between two neighbouring stations is one convex cell, in order of
  * stations and then of angle from `+X` toward `+Z`. An inner radius of zero
- * closes the wall to the axis, as a cup's floor does.
+ * closes the wall to the axis, as a cup's floor does. Without any `inner` round
+ * the whole circle, the solid between two neighbouring stations is one cell.
  */
 export interface IAutoMovieModelShapeTube {
   /** Discriminator. */
