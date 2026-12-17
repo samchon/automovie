@@ -41,6 +41,7 @@ import { transitBusCases } from "./transitBusCases";
 import { vaultingCases } from "./vaultingCases";
 import { wheelchairCases } from "./wheelchairCases";
 import { wildlifeCases } from "./wildlifeCases";
+import { fixtureDimensionCases } from "./fixtureDimensionCases";
 import { plantCases } from "./plantCases";
 
 /**
@@ -94,6 +95,7 @@ export function listArchetypeCases(): Readonly<Record<string, IArchetypeCase>> {
     ...vaultingCases,
     ...wheelchairCases,
     ...wildlifeCases,
+    ...fixtureDimensionCases,
     ...plantCases,
   };
 }

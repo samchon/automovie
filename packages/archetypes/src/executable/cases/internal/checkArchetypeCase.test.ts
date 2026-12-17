@@ -18,10 +18,18 @@ function spoil(
   changes: (model: AutoMovieArchetype) => Partial<AutoMovieArchetype>,
 ): string[] {
   const model: AutoMovieArchetype = requireArchetypeFixture(create());
-  const descriptors: PropertyDescriptorMap = Object.fromEntries(
-    Object.entries(changes(model)).map(([key, value]) => [key, { value }]),
+  const replaced: Partial<AutoMovieArchetype> = changes(model);
+  // A proxy, not `Object.create`: the model keeps private fields, which only
+  // the model itself may read, so every other member runs on the real model.
+  return inspectArchetypeModel(
+    new Proxy(model, {
+      get: (target: AutoMovieArchetype, key: string | symbol): unknown => {
+        if (key in replaced) return replaced[key as keyof AutoMovieArchetype];
+        const value: unknown = Reflect.get(target, key, target);
+        return typeof value === "function" ? value.bind(target) : value;
+      },
+    }),
   );
-  return inspectArchetypeModel(Object.create(model, descriptors));
 }
 
 describe("inspectArchetypeModel", (): void => {
