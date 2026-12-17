@@ -38,13 +38,17 @@ export function prepareHumanGripCandidatesOf(body: IAutoMovieMotionHumanBody, pr
   function admitted(
     wrist: IAutoMovieMotionHumanHand.IWrist,
   ): IAutoMovieMotionHumanGrip.ICloseResult | null {
-    const result: IAutoMovieMotionHumanGrip.ICloseResult = close(
-      wrist,
-      props.target.colliders,
-      props.from,
-      props.others,
-    );
-    if (clear !== undefined && !clear(wrist, result.joints)) return null;
+    let result: IAutoMovieMotionHumanGrip.ICloseResult | undefined;
+    function closure(): IAutoMovieMotionHumanGrip.ICloseResult {
+      result ??= close(wrist, props.target.colliders, props.from, props.others);
+      return result;
+    }
+    // An authored start can include non-digit joints. Preserve its complete
+    // placement before judging the palm in that case.
+    if (clear !== undefined && !clear(wrist,
+      props.from === undefined ? () => closure().joints : closure().joints,
+    )) return null;
+    result = closure();
     return Object.values(result.gaps).some(
       (gap: number | undefined): boolean =>
         gap !== undefined && gap < -HUMAN_GRIP_CANDIDATES_CONTACT,
