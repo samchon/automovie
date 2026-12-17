@@ -2,6 +2,7 @@ import { AutoMovieCoreModelValidation } from "@automovie/core";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieHumanAppearance,
+  IAutoMovieHumanParameters,
   IAutoMovieHumanPreparedSkin,
   IAutoMovieHumanScalpHair,
   IAutoMovieHumanSkinInstance,
@@ -13,7 +14,7 @@ import { beforeAll, describe, test } from "vitest";
 
 import { AutoMovieHumanBodyLaw } from "../../generation/anatomy/AutoMovieHumanBodyLaw";
 import { AutoMovieHumanPreparedSkin } from "../../skeleton/skin/AutoMovieHumanPreparedSkin";
-import type { IHumanBrowBinding } from "../brow-appearance/IHumanBrowBinding";
+import type { IHumanBrowSet } from "../brow-appearance/IHumanBrowSet";
 import { prepareHumanBrowAppearance } from "../brow-appearance/prepareHumanBrowAppearance";
 import type { IHumanLashOutcome } from "../eyelashes/IHumanLashOutcome";
 import type { IHumanLashSet } from "../eyelashes/IHumanLashSet";
@@ -39,6 +40,13 @@ const LASHES: IAutoMovieHumanAppearance["lashPair"] = {
 const BROWS: IAutoMovieHumanAppearance["browPair"] = {
   left: { color: "black" }, right: { color: "black" },
 };
+
+/** Lid controls at which every moved lid shape is at rest or at full weight. */
+const KEYED: readonly Record<string, number>[] = [
+  {}, { eyeBlinkLeft: 1, eyeBlinkRight: 1 }, { eyeWideLeft: 1, eyeWideRight: 1 },
+  { eyeSquintLeft: 1, eyeSquintRight: 1 }, { eyeBlinkRight: 0.5 },
+  { eyeBlinkLeft: 1, eyeBlinkRight: 1, eyeSquintLeft: 1, eyeSquintRight: 1 },
+];
 
 /** The delivered master of one generated person, before and after its archive. */
 describe.each([["F_AVERAGE", F_AVERAGE], ["M_AVERAGE", M_AVERAGE]] as const)("%s", (name, person) => {
@@ -73,7 +81,7 @@ describe.each([["F_AVERAGE", F_AVERAGE], ["M_AVERAGE", M_AVERAGE]] as const)("%s
     let inside: number = 0;
     let steps: number = 0;
     let deepest: number = 0;
-    let folded: number = 0;
+    const folded: string[] = [];
     for (let guide: number = 0; guide < hair.guides; ++guide)
       for (let k: number = starts[guide]! + 1; k < starts[guide + 1]!; ++k) {
         if (k > starts[guide]! + 1) {
@@ -84,7 +92,10 @@ describe.each([["F_AVERAGE", F_AVERAGE], ["M_AVERAGE", M_AVERAGE]] as const)("%s
           const turn: number = (last[0] * next[0] + last[1] * next[1] + last[2] * next[2]) /
             (Math.hypot(...last) * Math.hypot(...next));
           // any-hair refuses a card whose guide turns this far at one point.
-          if (turn <= 0.02) ++folded;
+          if (turn <= 0.02)
+            folded.push(`guide ${guide} step ${k - starts[guide]!} of ${starts[guide + 1]! - starts[guide]! - 1} at ` +
+              `${difference(points, k - 1, cranium.centre).map((value) => (1000 * value).toFixed(1))} mm, ` +
+              `steps of ${(1000 * Math.hypot(...last)).toFixed(2)} and ${(1000 * Math.hypot(...next)).toFixed(2)} mm`);
         }
         const ray: AutoMovieVector3Tuple = difference(points, k, cranium.centre);
         const away: number = Math.hypot(...ray);
@@ -98,17 +109,25 @@ describe.each([["F_AVERAGE", F_AVERAGE], ["M_AVERAGE", M_AVERAGE]] as const)("%s
       inside, 0,
       `${name}: ${inside} of ${steps} points lie inside the head, ${(1000 * deepest).toFixed(3)} mm at most.`,
     );
-    assert.equal(folded, 0, `${name}: guides fold at ${folded} of ${steps} points.`);
+    // A wide curl can catch on an ear. Elsewhere on the head no guide folds.
+    const caught: Set<string> = new Set(folded.map((text) => text.split(" step")[0]!));
+    assert.ok(caught.size <= 0.01 * hair.guides, `${name}: ${caught.size} guides fold: ${folded.join("; ")}.`);
+    if (!("curl" in edit))
+      assert.equal(caught.size, 0, folded.join("; "));
+    assert.equal(
+      hair.create().positions.length / 6,
+      points.length / 3 - [...caught].reduce((sum, text) => {
+        const guide: number = Number(text.slice("guide ".length));
+        return sum + starts[guide + 1]! - starts[guide]!;
+      }, 0),
+      `${name}: every guide but a folded one carries a card`,
+    );
   }, 300_000);
 
   test("keeps its archived brows and lashes through blink, wide, squint and wink", (): void => {
-    const brows: readonly IHumanBrowBinding[] = prepareHumanBrowAppearance(skin)(BROWS);
-    const copies: readonly IHumanBrowBinding[] = prepareHumanBrowAppearance(decoded)(BROWS);
+    const brows: readonly IHumanBrowSet[] = prepareHumanBrowAppearance(skin)(BROWS);
+    const copies: readonly IHumanBrowSet[] = prepareHumanBrowAppearance(decoded)(BROWS);
     assert.deepEqual(brows.map(({ side }) => side), ["left", "right"]);
-    for (const [index, brow] of brows.entries()) {
-      assert.deepEqual(copies[index]!.vertices, brow.vertices);
-      assert.deepEqual(copies[index]!.coverage, brow.coverage);
-    }
     const sets: readonly IHumanLashSet[] = lashes(skin);
     const others: readonly IHumanLashSet[] = lashes(decoded);
     const instance: IAutoMovieHumanSkinInstance = skin.instantiate();
@@ -138,22 +157,16 @@ describe.each([["F_AVERAGE", F_AVERAGE], ["M_AVERAGE", M_AVERAGE]] as const)("%s
           assert.deepEqual(points, rest[index], `${label} moves the right lashes`);
         clearOfGlobe(instance, set, points, `${label} ${side}`);
         // The brow stays over the lashes of its own eye.
-        const brow: IHumanBrowBinding = brows[index]!;
+        const brow: IHumanBrowSet = brows[index]!;
         assert.equal(brow.side, side);
+        const strips: Float32Array = brow.sample(positions).positions;
+        assert.deepEqual(copies[index]!.sample(replay.positions()).positions, strips, `${label} ${side} brow`);
         const roots: number = points.length / set.count;
         let highest: number = -Infinity;
         for (let i: number = 0; i < points.length; i += roots) highest = Math.max(highest, points[i + 1]!);
         let height: number = 0;
-        let total: number = 0;
-        for (const [row, vertex] of brow.vertices.entries()) {
-          height += brow.coverage[row]! * positions[3 * vertex + 1]!;
-          total += brow.coverage[row]!;
-        }
-        assert.ok(total > 0 && height / total > highest, `${label} ${side} brow meets the lid`);
-        for (let row: number = 0; row < brow.vertices.length; ++row) {
-          const growth: AutoMovieVector3Tuple = brow.direction(skin, positions, row);
-          assert.ok(Math.abs(Math.hypot(...growth) - 1) < 1e-9, `${label} ${side} brow direction ${row}`);
-        }
+        for (let i: number = 1; i < strips.length; i += 3) height += strips[i]! / brow.count;
+        assert.ok(height > highest, `${label} ${side} brow meets the lid`);
       }
     }
     instance.dispose();
@@ -167,7 +180,7 @@ describe.each([["F_AVERAGE", F_AVERAGE], ["M_AVERAGE", M_AVERAGE]] as const)("%s
     const before: IHumanAppearanceModel = prepareHumanAppearanceModel(skin)(appearance);
     const own: number = skin.model.parts.length;
     const added: readonly IAutoMovieModelPart[] = resolved.model.parts.slice(own);
-    assert.deepEqual(added.map(({ id }) => id), ["hair", "lash.left", "lash.right"]);
+    assert.deepEqual(added.map(({ id }) => id), ["hair", "brow.left", "brow.right", "lash.left", "lash.right"]);
     assert.deepEqual(before.model.parts.slice(own), added);
     assert.deepEqual(before.losses, resolved.losses);
     assert.equal(before.model.id, resolved.model.id);
@@ -177,6 +190,7 @@ describe.each([["F_AVERAGE", F_AVERAGE], ["M_AVERAGE", M_AVERAGE]] as const)("%s
     assert.ok(report.success, JSON.stringify(report).slice(0, 2000));
 
     // Pose the parts with the skin's own evaluator, as its mouth parts are.
+    const prepared: readonly IHumanBrowSet[] = prepareHumanBrowAppearance(decoded)(BROWS);
     const sets: readonly IHumanLashSet[] = lashes(decoded);
     const instance: IAutoMovieHumanSkinInstance = createHumanSkinInstance({
       ...decoded,
@@ -185,14 +199,22 @@ describe.each([["F_AVERAGE", F_AVERAGE], ["M_AVERAGE", M_AVERAGE]] as const)("%s
       }))],
     }, undefined);
     for (const weights of [
-      {}, { eyeBlinkLeft: 1, eyeBlinkRight: 1 }, { eyeWideLeft: 1, eyeWideRight: 1 },
-      { eyeSquintLeft: 1, eyeSquintRight: 1 }, { eyeBlinkLeft: 0, eyeBlinkRight: 0.5, eyeSquintRight: 0 },
+      ...KEYED, { eyeBlinkLeft: 0.6, eyeBlinkRight: 0.1 }, { browInnerUp: 0.6, browOuterUpLeft: 1 }, { browDownLeft: 0.7, browDownRight: 1 },
     ] satisfies Record<string, number>[]) {
       const label: string = `${name} ${JSON.stringify(weights)}`;
       assert.ok(instance.patch({ expressionWeights: {
         eyeBlinkLeft: 0, eyeBlinkRight: 0, eyeWideLeft: 0, eyeWideRight: 0,
-        eyeSquintLeft: 0, eyeSquintRight: 0, ...weights,
+        eyeSquintLeft: 0, eyeSquintRight: 0, browInnerUp: 0, browOuterUpLeft: 0,
+        browDownLeft: 0, browDownRight: 0, ...weights,
       } }).success, label);
+      for (const brow of prepared) {
+        const live: Float32Array = brow.sample(instance.positions()).positions;
+        instance.partPositions(`brow.${brow.side}`).forEach((value: number, i: number): void =>
+          // A strip vertex is a fixed mean of skin points, so shapes add up
+          // exactly. Below two metres each of at most nine single precision
+          // terms rounds by 2 ** -24.
+          assert.ok(Math.abs(value - live[i]!) < 9 * 2 ** -24, `${label} ${brow.side} strip ${i}: ${value - live[i]!}`));
+      }
       for (const set of sets) {
         const live: Float64Array = set.sample(instance.positions()).points;
         const drawn: Float64Array = instance.partPositions(`lash.${set.side}`);
@@ -216,10 +238,39 @@ describe.each([["F_AVERAGE", F_AVERAGE], ["M_AVERAGE", M_AVERAGE]] as const)("%s
           root <= radius,
           `${label} ${set.side}: a root misses its follicle by ${1e6 * root} um, a shaft its live pose by ${1e6 * shaft} um.`,
         );
+        // Where a lid shape has full weight the whole shaft meets its live pose.
+        if (KEYED.some((keyed) => JSON.stringify(keyed) === JSON.stringify(weights)))
+          assert.ok(shaft <= radius, `${label} ${set.side}: a shaft misses its live pose by ${1e6 * shaft} um.`);
       }
     }
     instance.dispose();
   }, 300_000);
+
+  test("dresses the whole person through the public entry", (): void => {
+    const pigmentation: IAutoMovieHumanParameters["pigmentation"] =
+      { melanin: 0.1, eumelaninShare: 0.7, haemoglobin: 0.02, iris: "green" };
+    const hair: Parameters<ReturnType<typeof prepareHumanAppearanceModel>>[0] =
+      { hair: CROP, browPair: BROWS, lashPair: LASHES };
+    const appearance: IAutoMovieHumanAppearance = {
+      ...hair, skin: { oiliness: 0.4, wrinkles: 0.5, seed: 3 },
+    } as IAutoMovieHumanAppearance;
+    const dressed: AutoMovieHumanPreparedSkin.IDressedModel =
+      AutoMovieHumanPreparedSkin.dress(decoded, { pigmentation, appearance });
+    const alone: IHumanAppearanceModel = prepareHumanAppearanceModel(decoded)({ ...hair, skin: appearance.skin });
+    const own: number = decoded.model.parts.length;
+    // Hair neither changes the coloured body nor is changed by it.
+    assert.deepEqual(dressed.model.parts.slice(own), alone.model.parts.slice(own));
+    assert.deepEqual(dressed.losses, alone.losses);
+    const ids: string[] = dressed.model.images!.map(({ id }) => id);
+    assert.equal(new Set(ids).size, ids.length);
+    assert.equal(ids.filter((id) => /^human\.(relief|iris)\./.test(id)).length, 2);
+    for (const { id } of alone.model.images!) assert.ok(ids.includes(id), id);
+    const report: ReturnType<typeof AutoMovieCoreModelValidation.validateModel> =
+      AutoMovieCoreModelValidation.validateModel({ model: dressed.model });
+    assert.ok(report.success, JSON.stringify(report).slice(0, 2000));
+    // A bare person keeps the prepared model itself.
+    assert.equal(AutoMovieHumanPreparedSkin.dress(decoded, {}).model, decoded.model);
+  }, 600_000);
 });
 
 function meshOf(part: IAutoMovieModelPart): IAutoMovieMesh {

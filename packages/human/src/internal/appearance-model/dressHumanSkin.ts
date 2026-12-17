@@ -1,0 +1,36 @@
+import type {
+  IAutoMovieHumanParameters,
+  IAutoMovieHumanPreparedSkin,
+} from "@automovie/interface";
+
+import type { IHumanTexturedSkin } from "../skin-appearance/IHumanTexturedSkin";
+import { prepareHumanTexturedSkin } from "../skin-appearance/prepareHumanTexturedSkin";
+import type { IHumanAppearanceModel } from "./IHumanAppearanceModel";
+import { prepareHumanAppearanceModel } from "./prepareHumanAppearanceModel";
+
+/**
+ * Put one person's whole authored appearance into one self-contained model.
+ *
+ * Pigment, skin finish and irises colour the body first. Scalp hair, brows and
+ * lashes then join as parts. A person without pigmentation and skin finish
+ * keeps the prepared body, and one without any appearance gets the prepared
+ * model itself.
+ *
+ * @param prepared Immutable prepared skin, before or after its archive.
+ * @param author Authored pigmentation and appearance.
+ * @param size Edge of the skin images in pixels.
+ * @throws {RangeError} For a value outside the contracts, hair or lashes that
+ *   cannot be made, or an image too small for the face.
+ */
+export function dressHumanSkin(
+  prepared: IAutoMovieHumanPreparedSkin,
+  author: Pick<IAutoMovieHumanParameters, "appearance" | "pigmentation">,
+  size?: number,
+): IHumanAppearanceModel {
+  const bare: boolean =
+    author.pigmentation === undefined && author.appearance?.skin === undefined;
+  const body: Pick<IHumanTexturedSkin, "model"> = bare
+    ? prepared
+    : prepareHumanTexturedSkin(prepared, author, size);
+  return prepareHumanAppearanceModel(prepared, body)(author.appearance ?? {});
+}
