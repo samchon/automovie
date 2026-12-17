@@ -9,6 +9,7 @@ import type { IHumanArmTrajectoryReading } from "./IHumanArmTrajectoryReading";
 import { layHumanArmAccelerationPlateau } from "./layHumanArmAccelerationPlateau";
 import { prepareHumanArmTrajectoryRateProjection } from "./prepareHumanArmTrajectoryRateProjection";
 import { prepareHumanArmTrajectorySolved } from "./prepareHumanArmTrajectorySolved";
+import { projectHumanArmSwingTangents } from "./projectHumanArmSwingTangents";
 
 /**
  * A straight wrist path can demand a sudden elbow turn even when the
@@ -75,6 +76,7 @@ export function repairHumanArmFreeTiming(
       retried = true;
     }
     if (!retried) return undefined;
+    projectHumanArmSwingTangents(context, trial, rates);
     prepareHumanArmTrajectoryRateProjection(context, "owned")(trial, rates);
     if (!(duration(trial) <= span)) return undefined;
   }
