@@ -1,9 +1,13 @@
 import assert from "node:assert/strict";
 import { describe, it } from "vitest";
+import { nclose } from "@automovie/config";
 import {
   AutoMovieCoreFilmTolerance,
+  AutoMovieCorePhysicalHullFaces,
   AutoMovieCorePhysics,
+  AutoMovieCoreQuaternion,
   AutoMovieCoreRigidTransform,
+  AutoMovieCoreVector3,
 } from "@automovie/core";
 import { AutoMovieHumanCanonicalBody } from "@automovie/human";
 import type {
@@ -62,6 +66,47 @@ describe("prepareHumanGripPalmClear", () => {
     })({ position: palm.offset, rotation: palm.rotation });
   }
 
+  function separation(start: IAutoMovieRigidTransform): number {
+    const solid = palm.shapes[0]!;
+    assert.ok(solid.kind === "hull");
+    const hull = solid.hull ?? AutoMovieCorePhysicalHullFaces.build(solid.points, false);
+    // Independent SAT witness for the QP's convex contact depth. This
+    // axis-aligned box has the same three face and edge directions.
+    // cannon-es dd971c4, ConvexPolyhedron.findSeparatingAxis and testSepAxis (MIT).
+    const boxAxes: IAutoMovieVector3[] = [
+      { x: 1, y: 0, z: 0 }, { x: 0, y: 1, z: 0 }, { x: 0, y: 0, z: 1 },
+    ];
+    const frame: IAutoMovieRigidTransform =
+      AutoMovieCoreRigidTransform.prepareCompose(start)(solid.transform);
+    assert.ok(leftWall.kind === "box");
+    const center = leftWall.transform.position;
+    const half = leftWall.halfExtents;
+    const place = AutoMovieCoreRigidTransform.preparePoint(frame);
+    const points = hull.faces.flatMap(({ loop }) => loop.map(place));
+    let shortest: number = Infinity;
+    function project(axis: IAutoMovieVector3): void {
+      const middle = AutoMovieCoreVector3.dot(axis, center);
+      const radius = Math.abs(axis.x) * half.x + Math.abs(axis.y) * half.y + Math.abs(axis.z) * half.z;
+      const samples = points.map((point) => AutoMovieCoreVector3.dot(axis, point));
+      shortest = Math.min(shortest, Math.max(...samples) - middle + radius, middle + radius - Math.min(...samples));
+    }
+    for (const axis of boxAxes) project(axis);
+    for (const { normal, loop } of hull.faces) {
+      project(AutoMovieCoreQuaternion.rotateVector(frame.rotation, normal));
+      for (const [index, point] of loop.entries()) {
+        const edge: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
+          frame.rotation, AutoMovieCoreVector3.subtract(loop[(index + 1) % loop.length]!, point),
+        );
+        for (const axis of boxAxes) {
+          const cross: IAutoMovieVector3 = AutoMovieCoreVector3.cross(edge, axis);
+          if (AutoMovieCoreVector3.length(cross) > hull.tolerance)
+            project(AutoMovieCoreVector3.normalize(cross));
+        }
+      }
+    }
+    return shortest;
+  }
+
   it("moves the palm out of every part by the least translation and keeps the heel pinch", () => {
     const read = prepareHumanGripPalmClear(body, "left", target);
     const corrected: typeof nominal = requireMotionValue(read(nominal));
@@ -75,7 +120,11 @@ describe("prepareHumanGripPalmClear", () => {
 
     // The palm starts inside the wall, ends outside every part and rests on
     // one of their surfaces, its rotation kept.
-    assert.ok(materialGap(palmFrame(nominal), identity) < -0.005);
+    // Wrist sections vary with the body. Measure the actual overlap of the
+    // nominal palm and the wall independently of the contact solver.
+    const depth = separation(palmFrame(nominal));
+    assert.ok(depth > AutoMovieCoreFilmTolerance.RIGID);
+    assert.ok(materialGap(palmFrame(nominal), identity) < -AutoMovieCoreFilmTolerance.RIGID);
     assert.ok(gaps(corrected).every((gap) => gap > -AutoMovieCoreFilmTolerance.RIGID - 1e-9));
     assert.ok(Math.abs(Math.min(...gaps(corrected))) < 1e-6);
     assert.equal(corrected.rotation, nominal.rotation);
@@ -90,9 +139,33 @@ describe("prepareHumanGripPalmClear", () => {
       corrected.point.y - nominal.point.y,
       corrected.point.z - nominal.point.z,
     );
+    assert.ok(nclose(move, depth, 1e-9));
     assert.ok(move > 0 && move <= slide + 1e-9);
     // A palm already clear is returned as given.
     assert.equal(requireMotionValue(read(corrected)), corrected);
+  });
+
+  it("clears a deep heel pinch by the shortest separating translation", () => {
+    const solid = palm.shapes[0]!;
+    // Challenge the nominal wrist a further quarter of the wall thickness
+    // along its approach, keeping the target, pinch and wrist attitude.
+    const buried: typeof nominal = {
+      point: AutoMovieCoreVector3.addScaled(nominal.point, target.approach, target.width / 4),
+      rotation: nominal.rotation,
+    };
+    const start: IAutoMovieRigidTransform = palmFrame(buried);
+    assert.ok(materialGap(start, identity) < -0.005);
+    const shortest = separation(start);
+    const corrected: typeof nominal = requireMotionValue(
+      prepareHumanGripPalmClear(body, "left", target)(buried),
+    );
+    assert.equal(corrected.rotation, buried.rotation);
+    // The SAT depth is a lower bound for clearing all three pieces. A
+    // translation attaining it and clearing every piece proves minimality.
+    assert.ok(nclose(AutoMovieCoreVector3.distance(corrected.point, buried.point), shortest, 1e-9));
+    const finish: IAutoMovieRigidTransform = palmFrame(corrected);
+    for (const { shape, frame } of target.colliders)
+      assert.ok(AutoMovieCorePhysics.preparePhysicalShapePairDistance(solid, shape)(finish, frame) >= -1e-9);
   });
 
   it("returns a wrist whose palm enters nothing unchanged", () => {
