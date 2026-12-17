@@ -20,6 +20,7 @@ import type {
   IAutoMovieMesh,
   IAutoMovieMeshMorphTarget,
   IAutoMovieMeshPhysicalVertices,
+  IAutoMovieMeshSkinCorrectives,
   IAutoMovieModel,
   IAutoMovieModelPart,
   IAutoMovieResolvedBone,
@@ -27,7 +28,9 @@ import type {
   IAutoMovieVisemeJoint,
 } from "@automovie/interface";
 
+import { bindHumanBodyCorrectives } from "../body-correctives/bindHumanBodyCorrectives";
 import { deriveHumanBodyRig } from "../body-rig/deriveHumanBodyRig";
+import type { IHumanBodyTemplateRegistration } from "../body-weights/IHumanBodyTemplateRegistration";
 import type { IHumanBodyWeightBinding } from "../body-weights/IHumanBodyWeightBinding";
 import { createHumanBodyWeightDenseRows } from "../body-weights/createHumanBodyWeightDenseRows";
 import { packHumanBodySkinWeights } from "../body-weights/packHumanBodySkinWeights";
@@ -297,7 +300,8 @@ export function prepareHumanSkin(
     weights: anchored.weights,
     rows: createHumanBodyWeightDenseRows(vertexCount),
   };
-  transferHumanBodyWeights(binding, emitSubStage);
+  const registration: IHumanBodyTemplateRegistration | null =
+    transferHumanBodyWeights(binding, emitSubStage);
   lap("bodyTransfer");
   const tBodyWeights: number =
     emitSubStage === undefined ? 0 : performance.now();
@@ -306,6 +310,8 @@ export function prepareHumanSkin(
   const weights: number[] = new Array<number>(vertexCount * stride);
   packHumanBodySkinWeights({
     ...binding,
+    boneIndices: anchored.boneIndices,
+    weights: anchored.weights,
     slots: stride,
     outBoneIndices: boneIndices,
     outWeights: weights,
@@ -332,6 +338,12 @@ export function prepareHumanSkin(
     });
   }
   lap("bodyWeights");
+
+  const correctives: IAutoMovieMeshSkinCorrectives | undefined =
+    registration === null
+      ? undefined
+      : bindHumanBodyCorrectives(positions, restBones, registration);
+  lap("bodyCorrectives");
 
   // Share the globe in the bone's rest frame between the lids and the model.
   const eyeMeshes: IAutoMovieHumanPreparedSkinEye[] = (
@@ -784,6 +796,7 @@ export function prepareHumanSkin(
       weights,
       method,
       influences: stride,
+      ...(correctives === undefined ? {} : { correctives }),
     },
   };
 

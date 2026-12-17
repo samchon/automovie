@@ -12,6 +12,12 @@
   Changes: the segments are restated once for both sides in this package's
   joint names, and follow the joints that carry twist in its skeleton.
 
+  File: internal/body-correctives/HUMAN_BODY_CORRECTIVES_SOMA
+  From: assets/correctives_model.pt
+  Changes: the masks are multiplied into the weights, hidden units that move
+  no vertex are left out, and the displacements are turned to this package's
+  axes and rounded to half precision.
+
 Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 SOMA-X attributes parts of its assets to Anny, Copyright (C) 2025 NAVER
 Corporation, All Rights Reserved, and to MHR, each under the Apache License,

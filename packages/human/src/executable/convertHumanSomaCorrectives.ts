@@ -1,7 +1,8 @@
 /**
  * Generate the pose corrective network from NVIDIA's SOMA-X checkpoint.
  *
- * Run `pnpm exec ttsx --no-plugins src/executable/convertHumanSomaCorrectives.ts --write`
+ * Run
+ * `pnpm exec ttsx --no-plugins --noCheck src/executable/convertHumanSomaCorrectives.ts --write`
  * from packages/human. Without `--write` it only reports the counts. The inputs
  * stay in memory and their pins must match before writing. The masks multiply
  * the weights, as `soma/correctives_model.py` `CorrectivesMLP.forward` does

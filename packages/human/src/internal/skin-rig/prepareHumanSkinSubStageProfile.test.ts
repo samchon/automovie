@@ -144,9 +144,10 @@ describe("human skin opt-in sub-stage profiling", (): void => {
 
     const vertexCount: number = mesh.positions.length / 3;
     const expectedKeys: readonly string[] = [
-      "weights.kernelSetup",
-      "weights.evaluateAndPack",
-      "weld.coincidentGroups",
+      "bodyTransfer.tpsAndDecode",
+      "bodyTransfer.signedMeshBuild",
+      "bodyTransfer.vertexQuery",
+      "bodyWeights.pack",
       "faceBinding.rimAndContact",
       "faceBinding.tpsWarpAndClassify",
       "faceBinding.subdivide",
@@ -174,17 +175,10 @@ describe("human skin opt-in sub-stage profiling", (): void => {
     }
 
     assert.equal(
-      byKey.get("weights.kernelSetup")!.counts?.owners,
-      mesh.owners.length,
-    );
-    assert.equal(
-      byKey.get("weights.evaluateAndPack")!.counts?.vertices,
+      byKey.get("bodyTransfer.vertexQuery")!.counts?.totalVertices,
       vertexCount,
     );
-    assert.equal(
-      byKey.get("weld.coincidentGroups")!.counts?.vertices,
-      vertexCount,
-    );
+    assert.equal(byKey.get("bodyWeights.pack")!.counts?.vertices, vertexCount);
 
     const subdivCounts: Readonly<Record<string, number>> =
       byKey.get("faceBinding.subdivide")!.counts!;
@@ -264,7 +258,6 @@ describe("human skin opt-in sub-stage profiling", (): void => {
     };
     const bodyOptions: Skin.IPrepareOptions = {
       ...face,
-      bodyRig: true,
       contact: false,
     };
     const bodyId: string = Skin.identity(bodyBox, frames, bodyOptions);

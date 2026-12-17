@@ -8,6 +8,7 @@
  * - `bodyTransfer`: register the template and transfer the body weights,
  *   filling unmatched regions from their trusted boundaries.
  * - `bodyWeights`: pack the transferred weights into eight slots per vertex.
+ * - `bodyCorrectives`: bind the template's corrective network to the skin.
  * - `eyes`: eye globe parts.
  * - `faceBinding`: bind MakeHuman's HM08 face to the skin and carry its
  *   `head` and `jaw` weights onto the face.
@@ -29,6 +30,7 @@ export type AutoMovieHumanSkinPreparationStageName =
   | "normals"
   | "bodyTransfer"
   | "bodyWeights"
+  | "bodyCorrectives"
   | "eyes"
   | "faceBinding"
   | "lining"

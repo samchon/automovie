@@ -1,4 +1,4 @@
-# SOMA-X body weights and twist helpers
+# SOMA-X body weights, twist helpers and correctives
 
 ## Source and licence
 
@@ -10,8 +10,10 @@ NVIDIA, [SOMA-X revision 01ab5b5](https://github.com/NVlabs/SOMA-X/tree/01ab5b5c
 | Segments, twist fractions and parents | `assets/SOMA_procedural_transforms.json` | [HUMAN_TWIST_SEGMENTS](../../src/internal/body-rig/HUMAN_TWIST_SEGMENTS.ts) |
 | Rest frames of the twist joints | `soma/procedural_transforms.py`, `_bind_alignment_quaternions` | [deriveHumanBodyRig](../../src/internal/body-rig/deriveHumanBodyRig.ts) |
 | Twist of each joint under a pose | `soma/procedural_transforms.py`, `_aligned_virtual_quaternions` and `_aligned_twist_channels_from_world`; `soma/geometry/transforms.py`, `quaternion_twist_angle_xyzw` | Core's segment twists |
+| Pose corrective network | `assets/correctives_model.pt`, SHA-256 95d61f4b35cfc287b2288c67349aa2128b710680e8fea333b04c42c95b98af31 | [HUMAN_BODY_CORRECTIVES_SOMA](../../src/internal/body-correctives/HUMAN_BODY_CORRECTIVES_SOMA.ts) |
+| Its evaluation | `soma/correctives_model.py`, `CorrectivesMLP.forward` | Core's [prepareSkinCorrectives](../../../core/src/internal/skinning/prepareSkinCorrectives.ts) |
 
-From packages/human run `node src/executable/convertHumanSomaWeights.ts --write`. The converter checks the SHA-256, maps SOMA-X's joints to ours and turns its centimetres (+X left, +Y up, +Z forward) into Human metres by (z, y, −x) / 100. The template has 18,056 vertices, 36,108 triangles and 35,940 weights.
+From packages/human run `pnpm exec ttsx --no-plugins --noCheck src/executable/convertHumanSomaWeights.ts --write`, and `convertHumanSomaCorrectives.ts` likewise. Each converter checks the SHA-256. The weight converter maps SOMA-X's joints to ours and turns its centimetres (+X left, +Y up, +Z forward) into Human metres by (z, y, −x) / 100. The template has 18,056 vertices, 36,108 triangles and 35,940 weights.
 
 ## Twist
 
@@ -28,7 +30,15 @@ The fractions, the rest frames and the formula are the source's. Where the forea
 
 The twist itself is the roll that [three-vrm 52e0060](https://github.com/pixiv/three-vrm/blob/52e006029a3180f004a3fcbcdbfe2cb8ee193d89/packages/three-vrm-node-constraint/src/VRMRollConstraint.ts) (MIT) takes in `VRMRollConstraint.update`: the bone's turn less the shortest arc of its axis.
 
-The published model also runs without its pose-dependent corrective network, and this rig follows that mode. Linear blending then keeps its known loss of volume at strongly bent joints.
+## Correctives
+
+Linear blending loses volume at a strongly bent joint. SOMA-X restores it with a network that moves the rest vertices before they are blended. The network reads each joint's rotation from its parent less the bind pose's, as six numbers, and ends in rectified units. Of its 1,872 units, 816 move vertices. The table holds those units with the masks multiplied into the weights, and the displacements in half precision.
+
+- **Reach.** Each skin vertex takes the displacement of its closest point on the registered template, as `soma/geometry/barycentric_interp.py` carries one surface onto another.
+- **Joints.** [fitHumanTemplateJoints](../../src/internal/body-correctives/fitHumanTemplateJoints.ts) follows `soma/geometry/skeleton_transfer.py`, `SkeletonTransfer.fit_joint_rotations`, to find the template's joint rotations at the Human's rest. The forearm's own twist is taken off first, as [above](#twist).
+- **Rest.** A Human is measured in its own rest pose, which is not the template's bind pose. The displacements are read against those at rest, so the rest keeps its measured surface. TailorNet 09e2830 solves rest offsets under its model's pose displacements for the same reason (`utils/geometry.py`, `unpose_garment`).
+- **Size.** `SOMALayer.pose` gives every identity the same displacements. Its `global_scale` is a factor the caller chooses and is never measured from a body, so a Human of any build takes the displacements unscaled.
+- **Sides.** The two sides of the network were learned apart. A mirrored pose does not give an exactly mirrored skin, as in the source.
 
 ## Joint correspondence
 

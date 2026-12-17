@@ -9,6 +9,7 @@ import type {
   IAutoMovieHumanSkinInstanceUpdateResult,
   IAutoMovieHumanSkinPoint,
   IAutoMovieMeshMorphTarget,
+  IAutoMovieMeshSkinCorrectives,
   IAutoMovieResolvedBone,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -295,6 +296,38 @@ describe("prepared skin archive", (): void => {
     assert.throws(() => Skin.decode(raw, identity, maximumBytes), /bounds/u);
   });
 
+  test("restores the corrective network's binding and refuses a damaged one", (): void => {
+    const correctives: IAutoMovieMeshSkinCorrectives =
+      prepared.bodyMesh.skin!.correctives!;
+    const copy: IAutoMovieHumanPreparedSkin = Skin.decode(bytes, identity, maximumBytes);
+    assert.deepEqual(copy.bodyMesh.skin!.correctives, correctives);
+    // The network stays with the package and is never copied into a skin.
+    assert.equal(copy.bodyMesh.skin!.correctives!.network, correctives.network);
+    const start: number = 8 + Number(Buffer.from(bytes).readBigUInt64LE(0));
+    const header: IHumanSkinHeader = JSON.parse(
+      Buffer.from(bytes).toString("utf8", 8, start),
+    );
+    for (const [field, value, message] of [
+      ["movedBits", 0, /do not match the body/u],
+      ["triangles", 0xffff, /leave the template/u],
+      ["cornerShares", 0xffff, /leave the template/u],
+      ["rowLengths", 0, /influences do not match/u],
+    ] as const) {
+      const [key]: string[] = Object.keys(header).filter(
+        (name: string): boolean => name.startsWith(`${field}.`),
+      );
+      const damaged: Buffer = Buffer.from(bytes);
+      const tensor: IHumanSkinTensor = header[key as `${string}.${number}`]!;
+      const at: number = start + tensor.data_offsets[0]!;
+      const size: number = tensor.dtype === "U8" ? 1 : 2;
+      // Two entries cover both shares of one vertex.
+      for (let i: number = 0; i < 2; ++i)
+        damaged.writeUIntLE(value, at + size * i, size);
+      createHash("sha256").update(damaged.subarray(0, -32)).digest().copy(damaged, damaged.length - 32);
+      assert.throws(() => Skin.decode(damaged, identity, maximumBytes), message);
+    }
+  });
+
   test("stores the tongue screening radii in palette order", (): void => {
     const tongue: IAutoMovieHumanPreparedSkinMouthPart = prepared.mouthMeshes.find(
       (part: IAutoMovieHumanPreparedSkinMouthPart): boolean => part.name === "mouth.tongue",
@@ -538,7 +571,7 @@ describe("prepared skin archive", (): void => {
   test("changes the archive version with prepared output", (): void => {
     assert.deepEqual(
       [Skin.version, createHash("sha256").update(bytes).digest("hex")],
-      [67, "477626694048c0dc0c669a41d6782a4eaf880a3615a160c6057fc6e18791af7f"],
+      [68, "241d74173fd4c636c6b56b31206410f2cbbb991975f327dea32c4e5edf9bdde9"],
     );
   });
 });

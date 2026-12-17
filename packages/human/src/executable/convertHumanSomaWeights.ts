@@ -1,7 +1,8 @@
 /**
  * Generate the body weight template from NVIDIA's SOMA-X template rig.
  *
- * Run `pnpm exec ttsx --no-plugins src/executable/convertHumanSomaWeights.ts --write`
+ * Run
+ * `pnpm exec ttsx --no-plugins --noCheck src/executable/convertHumanSomaWeights.ts --write`
  * from packages/human. Without `--write` it only reports the counts. The input
  * stays in memory and its pin must match before writing. Duplicate influences
  * of one joint add, as in `soma/io.py` `_load_rig_from_usd_stage`.

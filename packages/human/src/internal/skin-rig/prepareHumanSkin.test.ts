@@ -28,10 +28,8 @@ import { createHumanSkinTubeMesh } from "../test/skin-rig/createHumanSkinTubeMes
 import type { IHumanSkinTube } from "../test/skin-rig/IHumanSkinTube";
 import { prepareHumanSkinTube } from "../test/skin-rig/prepareHumanSkinTube";
 import { createHumanSkinInstance } from "./createHumanSkinInstance";
-import { groupCoincidentHumanSkinVertices } from "./groupCoincidentHumanSkinVertices";
 import { humanJawAngles } from "./humanJawAngles";
 import { prepareHumanSkin } from "./prepareHumanSkin";
-import { smoothHumanSkinWeights } from "./smoothHumanSkinWeights";
 
 /** Read a target's position delta at a vertex from its sparse or dense form. */
 function targetDelta(
@@ -54,7 +52,7 @@ function targetDelta(
  * The dense tube scaled by `scale`, with one forward-facing patch of each lip.
  *
  * The upper lip's lowest vertex is the mesh's sixth from the end and the lower
- * lip's highest the third, either side of the oral fissure at the midline.
+ * lip's the third, either side of the oral fissure at the midline.
  */
 function syntheticMesh(
   scale: number = 1,
@@ -62,106 +60,36 @@ function syntheticMesh(
   IAutoMovieConstructionRealization.IMesh,
   "positions" | "indices" | "coordinates" | "owners"
 > {
-  const owners: string[] = [
-    "trunk",
-    "arm",
-    "arm.mirror",
-    "hand",
-    "hand.mirror",
-    "finger.index",
-    "finger.index.mirror",
-    "leg",
-    "leg.mirror",
-    "foot",
-    "foot.mirror",
-    "auricle",
-    "auricle.mirror",
-  ];
-  const ownerId = (name: string): number => owners.indexOf(name);
-  const positions: number[] = [];
-  const coordinates: number[] = [];
-  const indices: number[] = [];
-
-  function addVert(
-    owner: string,
-    x: number,
-    y: number,
-    z: number,
-    a: number,
-    b: number,
-  ): number {
-    const idx: number = positions.length / 3;
-    positions.push(x * scale, y * scale, z * scale);
-    coordinates.push(ownerId(owner), a, b);
-    return idx;
-  }
-
-  function addTri(a: number, b: number, c: number): void {
-    indices.push(a, b, c);
-  }
-
-  // Bilateral armscye seam duplicates: trunk (v0) and arm (v1) share exact position.
-  const shTrunkL = addVert("trunk", 0.04, 1.34, 0.14, 440, 0);
-  const shArmL = addVert("arm", 0.04, 1.34, 0.14, 0, 0);
-  const elArmL = addVert("arm", 0.04, 1.1, 0.29, 250, 0);
-  const wrArmL = addVert("arm", 0.12, 0.96, 0.41, 430, 0);
-  const wrHandL = addVert("hand", 0.12, 0.96, 0.41, 0, 0);
-  const idxWebHandL = addVert("hand", 0.185, 0.925, 0.44, 100, 0);
-  const idxWebDigL = addVert("finger.index", 0.185, 0.925, 0.44, 0, 0);
-  const idxTipL = addVert("finger.index", 0.23, 0.87, 0.45, 80, 0);
-
-  // Exact right-side mirrors
-  const shTrunkR = addVert("trunk", 0.04, 1.34, -0.14, 440, Math.PI);
-  const shArmR = addVert("arm.mirror", 0.04, 1.34, -0.14, 0, 0);
-  const elArmR = addVert("arm.mirror", 0.04, 1.1, -0.29, 250, 0);
-  const wrArmR = addVert("arm.mirror", 0.12, 0.96, -0.41, 430, 0);
-  const wrHandR = addVert("hand.mirror", 0.12, 0.96, -0.41, 0, 0);
-  const idxWebHandR = addVert("hand.mirror", 0.185, 0.925, -0.44, 100, 0);
-  const idxWebDigR = addVert("finger.index.mirror", 0.185, 0.925, -0.44, 0, 0);
-  const idxTipR = addVert("finger.index.mirror", 0.23, 0.87, -0.45, 80, 0);
-
-  // Hip, knee and ankle seam duplicates (left & right)
-  const hipTrunkL = addVert("trunk", 0.05, 0.88, 0.1, 0, 0);
-  const hipLegL = addVert("leg", 0.05, 0.88, 0.1, 0, 0);
-  const kneeLegL = addVert("leg", 0.05, 0.47, 0.11, 430, 0);
-  const ankLegL = addVert("leg", 0.04, 0.075, 0.125, 830, 0);
-  const ankFootL = addVert("foot", 0.04, 0.075, 0.125, 0, 0);
-  const toeFootL = addVert("foot", 0.18, 0.02, 0.13, 180, 0);
-
-  const hipTrunkR = addVert("trunk", 0.05, 0.88, -0.1, 0, Math.PI);
-  const hipLegR = addVert("leg.mirror", 0.05, 0.88, -0.1, 0, 0);
-  const kneeLegR = addVert("leg.mirror", 0.05, 0.47, -0.11, 430, 0);
-  const ankLegR = addVert("leg.mirror", 0.04, 0.075, -0.125, 830, 0);
-  const ankFootR = addVert("foot.mirror", 0.04, 0.075, -0.125, 0, 0);
-  const toeFootR = addVert("foot.mirror", 0.18, 0.02, -0.13, 180, 0);
-
-  // Upper lip and lower lip vertices touching across the oral fissure (mouthY = 1.509)
-  const upperLip = addVert("trunk", 0.1, 1.515, 0, 615, 0);
-  const lowerLip = addVert("trunk", 0.1, 1.501, 0, 601, 0);
-  const chin = addVert("trunk", 0.095, 1.47, 0, 570, 0);
-  const earL = addVert("auricle", 0.0, 1.55, 0.075, 5, 0);
-  const earR = addVert("auricle.mirror", 0.0, 1.55, -0.075, 5, 0);
-
-  // Valid non-degenerate triangles
-  addTri(shTrunkL, shArmL, elArmL);
-  addTri(elArmL, wrArmL, wrHandL);
-  addTri(idxWebHandL, idxWebDigL, idxTipL);
-  addTri(shTrunkR, shArmR, elArmR);
-  addTri(elArmR, wrArmR, wrHandR);
-  addTri(idxWebHandR, idxWebDigR, idxTipR);
-  addTri(hipTrunkL, hipLegL, kneeLegL);
-  addTri(kneeLegL, ankLegL, ankFootL);
-  addTri(ankFootL, toeFootL, hipLegL);
-  addTri(hipTrunkR, hipLegR, kneeLegR);
-  addTri(kneeLegR, ankLegR, ankFootR);
-  addTri(ankFootR, toeFootR, hipLegR);
-  addTri(upperLip, lowerLip, chin);
-  addTri(upperLip, earL, earR);
-
-  return { positions, indices, coordinates, owners };
+  const tube: ReturnType<typeof createHumanSkinTubeMesh> =
+    createHumanSkinTubeMesh();
+  const owners: string[] = [...tube.owners];
+  const positions: number[] = Array.from(tube.positions);
+  const coordinates: number[] = Array.from(tube.coordinates);
+  const indices: number[] = Array.from(tube.indices);
+  const trunk: number = owners.indexOf("trunk");
+  // Both patches face +X and hang from the forehead, which the body weights'
+  // template matches. The upper lip's lowest vertex holds the trunk's last
+  // station.
+  for (const corners of [
+    [[0.1, 1.515, 0, 815], [0.1, 1.6, -0.02, 805], [0.1, 1.6, 0.02, 805]],
+    [[0.1, 1.501, 0, 801], [0.1, 1.6, -0.03, 791], [0.1, 1.6, 0.03, 791]],
+  ])
+    for (const [x, y, z, station] of corners) {
+      indices.push(positions.length / 3);
+      positions.push(x!, y!, z!);
+      coordinates.push(trunk, station!, Math.sign(z!));
+    }
+  return {
+    positions: positions.map((x: number): number => x * scale),
+    indices,
+    coordinates,
+    owners,
+  };
 }
 
 describe("prepareHumanSkin universal anatomical invariants", (): void => {
+  const lowerLip: number = createHumanSkinTubeMesh().positions.length / 3 + 3;
+  const upperLip: number = lowerLip - 3;
   let skin: IAutoMovieHumanPreparedSkin | undefined;
   function prepareSyntheticSkin(): IAutoMovieHumanPreparedSkin {
     return skin ??= prepareHumanSkin(
@@ -175,7 +103,7 @@ describe("prepareHumanSkin universal anatomical invariants", (): void => {
     const source: ReturnType<typeof syntheticMesh> = syntheticMesh();
     const trimmed: ReturnType<typeof syntheticMesh> = syntheticMesh();
     trimmed.positions.splice(3, 0, 0.04, 1.35, 0.14);
-    trimmed.coordinates.splice(3, 0, 0, 700, Math.PI / 3);
+    trimmed.coordinates.splice(3, 0, 0, 900, Math.PI / 3);
     trimmed.indices = trimmed.indices.map((v: number): number => v === 0 ? 0 : v + 1);
     const original: typeof trimmed = structuredClone(trimmed);
     const frames: ReturnType<typeof createHumanSkinTubeFrames> = createHumanSkinTubeFrames();
@@ -185,8 +113,7 @@ describe("prepareHumanSkin universal anatomical invariants", (): void => {
     const left: IAutoMovieHumanPreparedSkin = prepareHumanSkin(source, frames, options);
     const right: IAutoMovieHumanPreparedSkin = prepareHumanSkin(trimmed, frames, options);
     assert.deepEqual(trimmed, original);
-    const lip: number = right.bodyMesh.indices!.at(-3)!;
-    const end: number = right.coordinate(lip).station;
+    const end: number = right.coordinate(upperLip).station;
     assert.ok(Math.abs(end - 1) < 1e-12, `upper lip station ${end}`);
     assert.deepEqual(right.bodyMesh.indices, source.indices);
     // Preparation quantizes base attributes to single precision for the
@@ -266,7 +193,7 @@ describe("prepareHumanSkin universal anatomical invariants", (): void => {
     instance.dispose();
   });
 
-  test("derives all 55 humanoid bones + 6 roll helpers and passes model admission", (): void => {
+  test("derives all 55 humanoid bones and 32 twist joints and passes model admission", (): void => {
     const prepared = prepareHumanSkin(syntheticMesh(1), createHumanSkinTubeFrames(1), {
       ...createHumanSkinTubeFace(1),
       revision: "synth-v1",
@@ -295,8 +222,13 @@ describe("prepareHumanSkin universal anatomical invariants", (): void => {
       })),
     });
     assert.equal(prepared.skeleton.bones.length, 55);
-    assert.equal(prepared.bodyMesh.skin!.rollHelpers!.length, 6);
-    assert.equal(prepared.bodyMesh.skin!.joints.length, 61);
+    assert.equal(prepared.bodyMesh.skin!.rollHelpers, undefined);
+    assert.equal(
+      prepared.skeleton.helpers!.filter(({ segmentTwist }): boolean => !!segmentTwist).length,
+      32,
+    );
+    // Lid helpers follow the bones and the twist joints.
+    assert.ok(prepared.bodyMesh.skin!.joints.length >= 55 + 32);
     assert.equal(prepared.eyeMeshes.length, 2);
     assert.equal(prepared.eyeMeshes[0]!.bone, "rightEye");
     assert.equal(prepared.eyeMeshes[1]!.bone, "leftEye");
@@ -379,7 +311,7 @@ describe("prepareHumanSkin universal anatomical invariants", (): void => {
     for (const viseme of ["aa", "PP", "TH", "kk", "U"])
       assert.ok(bodyTargets.has(`viseme_${viseme}`), `viseme_${viseme}`);
 
-    // Passes full engine model validation (including skin weights, roll helpers, and driven targets).
+    // Passes full engine model validation (including skin weights, correctives and driven targets).
     const validation = AutoMovieCoreModelValidation.validateModel({
       model: prepared.model,
     });
@@ -391,15 +323,26 @@ describe("prepareHumanSkin universal anatomical invariants", (): void => {
   });
 
   test("zero pose reproduces exact rest mesh and mirrored poses preserve exact bilateral symmetry", (): void => {
-    const prepared: IAutoMovieHumanPreparedSkin = prepareSyntheticSkin();
-    const inst = prepared.instantiate();
-    const restOut = inst.positions();
-    for (let i: number = 0; i < restOut.length; ++i) {
-      assert.ok(
-        Math.abs(restOut[i]! - prepared.bodyMesh.positions[i]!) < 1e-12,
-        `zero pose drift at scalar ${i}`,
-      );
-    }
+    const prepared: IAutoMovieHumanPreparedSkin = prepareHumanSkin(
+      syntheticMesh(),
+      createHumanSkinTubeFrames(),
+      { ...createHumanSkinTubeFace(), contact: false },
+    );
+    // SOMA-X learned each side of its corrective network apart, so only the
+    // weights and joints are symmetric.
+    const { correctives, ...plain }: IAutoMovieMeshSkin = prepared.bodyMesh.skin!;
+    assert.ok(correctives !== undefined);
+    const inst = createHumanSkinInstance(
+      { ...prepared, bodyMesh: { ...prepared.bodyMesh, skin: plain } },
+      undefined,
+    );
+    const restOut: Float64Array = Float64Array.from(inst.positions());
+    for (const rest of [restOut, prepared.instantiate().positions()])
+      for (let i: number = 0; i < rest.length; ++i)
+        assert.ok(
+          Math.abs(rest[i]! - prepared.bodyMesh.positions[i]!) < 1e-12,
+          `zero pose drift at scalar ${i}`,
+        );
 
     // Apply symmetric bilateral pose across arms, elbows, hips, knees, ankles and fingers.
     const symPose: IAutoMoviePose = {
@@ -422,52 +365,47 @@ describe("prepareHumanSkin universal anatomical invariants", (): void => {
     assert.equal(res.success, true);
     const posed = inst.positions();
 
-    // Paired left/right vertex indices in syntheticMesh: (0,8), (1,9), (2,10), (3,11), (4,12), (5,13), (6,14), (7,15),
-    // (16,22), (17,23), (18,24), (19,25), (20,26), (21,27), (31,32).
-    const mirrorPairs: readonly [number, number][] = [
-      [0, 8],
-      [1, 9],
-      [2, 10],
-      [3, 11],
-      [4, 12],
-      [5, 13],
-      [6, 14],
-      [7, 15],
-      [16, 22],
-      [17, 23],
-      [18, 24],
-      [19, 25],
-      [20, 26],
-      [21, 27],
-      [31, 32],
-    ];
-    for (const [l, r] of mirrorPairs) {
-      assert.ok(Math.abs(posed[3 * l]! - posed[3 * r]!) < 1e-10, `mirror X pair (${l},${r})`);
-      assert.ok(Math.abs(posed[3 * l + 1]! - posed[3 * r + 1]!) < 1e-10, `mirror Y pair (${l},${r})`);
-      assert.ok(Math.abs(posed[3 * l + 2]! + posed[3 * r + 2]!) < 1e-10, `mirror Z pair (${l},${r})`);
+    // Each side's tubes list their vertices in the same order.
+    const { owners, coordinates }: ReturnType<typeof syntheticMesh> = syntheticMesh();
+    const firstOf = (name: string): number => {
+      const owner: number = owners.indexOf(name);
+      for (let v: number = 0; ; ++v) if (coordinates[3 * v] === owner) return v;
+    };
+    let worst: number = 0;
+    for (const name of owners) {
+      if (!owners.includes(`${name}.mirror`)) continue;
+      const owner: number = owners.indexOf(name);
+      const r: number = firstOf(name);
+      const l: number = firstOf(`${name}.mirror`);
+      for (let k: number = 0; coordinates[3 * (r + k)] === owner; ++k)
+        worst = Math.max(
+          worst,
+          Math.abs(posed[3 * (l + k)]! - posed[3 * (r + k)]!),
+          Math.abs(posed[3 * (l + k) + 1]! - posed[3 * (r + k) + 1]!),
+          Math.abs(posed[3 * (l + k) + 2]! + posed[3 * (r + k) + 2]!),
+        );
     }
+    assert.ok(worst < 1e-10, `a mirrored pair differs by ${worst} m`);
 
-    // Seam duplicates stay 0.000 mm apart under extreme pose.
-    const seamPairs: readonly [number, number][] = [
-      [0, 1], // left shoulder
-      [3, 4], // left wrist
-      [5, 6], // left index web
-      [8, 9], // right shoulder
-      [11, 12], // right wrist
-      [13, 14], // right index web
-      [16, 17], // left hip
-      [19, 20], // left ankle
-      [22, 23], // right hip
-      [25, 26], // right ankle
-    ];
-    for (const [a, b] of seamPairs) {
-      const gap = Math.hypot(
-        posed[3 * a]! - posed[3 * b]!,
-        posed[3 * a + 1]! - posed[3 * b + 1]!,
-        posed[3 * a + 2]! - posed[3 * b + 2]!,
+    // Seam copies stay 0.000 mm apart under an extreme pose.
+    const seams: Map<string, number> = new Map();
+    let copies: number = 0;
+    for (let v: number = 0; v < posed.length / 3; ++v) {
+      const key: string = `${restOut[3 * v]},${restOut[3 * v + 1]},${restOut[3 * v + 2]}`;
+      const first: number | undefined = seams.get(key);
+      if (first === undefined) {
+        seams.set(key, v);
+        continue;
+      }
+      ++copies;
+      const gap: number = Math.hypot(
+        posed[3 * first]! - posed[3 * v]!,
+        posed[3 * first + 1]! - posed[3 * v + 1]!,
+        posed[3 * first + 2]! - posed[3 * v + 2]!,
       );
-      assert.ok(gap < 1e-12, `seam pair (${a},${b}) split by ${gap} m`);
+      assert.ok(gap < 1e-12, `seam pair (${first},${v}) split by ${gap} m`);
     }
+    assert.ok(copies > 0);
 
     // Return to neutral restores exact rest coordinates.
     assert.equal(
@@ -494,7 +432,7 @@ describe("prepareHumanSkin universal anatomical invariants", (): void => {
     ].map(
       (name: string): IAutoMovieMeshMorphTarget => ({
         name,
-        indices: [28],
+        indices: [upperLip],
         positions: [0, 0.001, 0],
         normals: null,
       }),
@@ -526,7 +464,6 @@ describe("prepareHumanSkin universal anatomical invariants", (): void => {
   test("upper lip and lower lip keep distinct weights and separate when jaw opens", (): void => {
     const prepared: IAutoMovieHumanPreparedSkin = prepareSyntheticSkin();
     const inst = prepared.instantiate();
-    // vertex 28 = upperLip, vertex 29 = lowerLip, vertex 30 = chin
     const restPos = Float64Array.from(inst.positions());
     const res = inst.applyPose({
       skeleton: prepared.skeleton.id,
@@ -537,16 +474,16 @@ describe("prepareHumanSkin universal anatomical invariants", (): void => {
     const openPos = inst.positions();
     // The jaw's weight at each lip, which MPFB2's weights carry onto the face.
     const skin = prepared.bodyMesh.skin!;
-    const jawWeight = (v: number): number =>
-      [0, 1, 2, 3].reduce(
-        (sum: number, k: number): number =>
-          skin.joints[skin.boneIndices[4 * v + k]!] === "jaw"
-            ? sum + skin.weights[4 * v + k]!
-            : sum,
-        0,
-      );
-    const lowerDrop = restPos[29 * 3 + 1]! - openPos[29 * 3 + 1]!;
-    assert.equal(jawWeight(28), 0, "the upper lip rides the head");
+    const stride: number = skin.influences ?? 4;
+    const jawWeight = (v: number): number => {
+      let sum: number = 0;
+      for (let k: number = stride * v; k < stride * (v + 1); ++k)
+        if (skin.joints[skin.boneIndices[k]!] === "jaw") sum += skin.weights[k]!;
+      return sum;
+    };
+    const lowerDrop: number =
+      restPos[lowerLip * 3 + 1]! - openPos[lowerLip * 3 + 1]!;
+    assert.equal(jawWeight(upperLip), 0, "the upper lip rides the head");
     assert.ok(lowerDrop > 0.015, `lower lip must drop with jaw, dropped ${lowerDrop} m`);
   });
 
@@ -606,13 +543,16 @@ describe("prepareHumanSkin universal anatomical invariants", (): void => {
 
     const posA = Float64Array.from(a.positions());
     const posB = Float64Array.from(b.positions());
-    // Left elbow (vertex 10, on mirrored -Z left side) moved on A, unchanged on B.
-    const diffElbow = Math.hypot(
-      posA[30]! - posB[30]!,
-      posA[31]! - posB[31]!,
-      posA[32]! - posB[32]!,
-    );
-    assert.ok(diffElbow > 0.1, "instances A and B must differ");
+    // The left arm moved on A and stayed on B.
+    let apart: number = 0;
+    for (let v: number = 0; v < posA.length / 3; ++v)
+      if (prepared.coordinate(v).owner === "hand.mirror")
+        apart = Math.max(apart, Math.hypot(
+          posA[3 * v]! - posB[3 * v]!,
+          posA[3 * v + 1]! - posB[3 * v + 1]!,
+          posA[3 * v + 2]! - posB[3 * v + 2]!,
+        ));
+    assert.ok(apart > 0.1, "instances A and B must differ");
 
     // Refused updates preserve prior revision and state atomically.
     const revBefore = a.poseRevision;
@@ -628,7 +568,7 @@ describe("prepareHumanSkin universal anatomical invariants", (): void => {
     assert.equal(a.poseRevision, revBefore);
 
     const badPatch = a.patch({
-      expressionWeights: { left_elbow_flexion_corrective: 0.5 },
+      expressionWeights: { jaw_open_corrective: 0.5 },
     });
     assert.equal(badPatch.success, false);
     if (badPatch.success) assert.fail("The reserved expression advanced the revision");
@@ -698,204 +638,50 @@ describe("prepareHumanSkin universal anatomical invariants", (): void => {
     instance.dispose();
   });
 
-  test("geodesic harmonic smoothing diffuses across welded seams with zero air-gap bleed and pins rigid zones", (): void => {
-    // Two disconnected 10-column dense strips (5 mm edges) separated by a 4 mm air gap:
-    // Strip A has a welded seam at column 5 (trunk -> arm) transitioning from bone 0 to bone 1.
-    // Strip B sits 4 mm away (same Y/Z) with bone 2 = 1.0 and must receive zero bleed.
-    // Vertex at column 0 of Strip A is an auricle (pinned rigid) and must stay bone 0 = 1.0.
-    const owners: string[] = ["auricle", "trunk", "arm", "other"];
-    const positions: number[] = [];
-    const coordinates: number[] = [];
-    const indices: number[] = [];
-    const boneIndices: number[] = [];
-    const weights: number[] = [];
-
-    const addV = (
-      ownerIdx: number,
-      x: number,
-      y: number,
-      z: number,
-      bone: number,
-    ): number => {
-      const id: number = positions.length / 3;
-      positions.push(x, y, z);
-      coordinates.push(ownerIdx, 0, 0);
-      boneIndices.push(bone, bone, bone, bone);
-      weights.push(1, 0, 0, 0);
-      return id;
-    };
-
-    // Strip A: 2 rows x 11 columns along Z (step 5 mm), split into two coincident seam verts at col 5.
-    const stripA: number[][] = [[], []];
-    for (let row: number = 0; row < 2; ++row) {
-      const y: number = 1.3 + row * 0.005;
-      for (let col: number = 0; col <= 10; ++col) {
-        const z: number = 0.1 + col * 0.005;
-        const ownerIdx: number = col === 0 ? 0 : col < 5 ? 1 : 2;
-        const bone: number = col < 5 ? 0 : 1;
-        stripA[row]!.push(addV(ownerIdx, 0, y, z, bone));
-      }
-    }
-    // Add coincident duplicate seam vertices at col 5 (trunk owner, bone 0) to verify 10 um seam welding.
-    const seamDup0: number = addV(1, 0, 1.3, 0.1 + 5 * 0.005, 0);
-    const seamDup1: number = addV(1, 0, 1.305, 0.1 + 5 * 0.005, 0);
-    for (let col: number = 0; col < 10; ++col) {
-      const a0: number = stripA[0]![col]!;
-      const a1: number = col === 4 ? seamDup0 : stripA[0]![col + 1]!;
-      const b0: number = stripA[1]![col]!;
-      const b1: number = col === 4 ? seamDup1 : stripA[1]![col + 1]!;
-      indices.push(a0, a1, b1, a0, b1, b0);
-    }
-
-    // Strip B: disconnected nearby sheet 4 mm away in X, strictly bone 2.
-    const stripB: number[][] = [[], []];
-    for (let row: number = 0; row < 2; ++row) {
-      const y: number = 1.3 + row * 0.005;
-      for (let col: number = 0; col <= 10; ++col) {
-        const z: number = 0.1 + col * 0.005;
-        stripB[row]!.push(addV(3, 0.004, y, z, 2));
-      }
-    }
-    for (let col: number = 0; col < 10; ++col) {
-      const a0: number = stripB[0]![col]!;
-      const a1: number = stripB[0]![col + 1]!;
-      const b0: number = stripB[1]![col]!;
-      const b1: number = stripB[1]![col + 1]!;
-      indices.push(a0, a1, b1, a0, b1, b0);
-    }
-
-    smoothHumanSkinWeights({
-      vertexCount: positions.length / 3,
-      positions,
-      indices,
-      coordinates,
-      owners,
-      coincident: groupCoincidentHumanSkinVertices(positions, 1e5),
-      jointCount: 4,
-      boneIndices,
-      weights,
-      pelvisOriginMetres: [0, 0.9, 0],
-      targetSigmaMetres: 0.0085,
-    });
-
-    const weightOf = (v: number, bone: number): number => {
-      let sum: number = 0;
-      for (let k: number = 0; k < 4; ++k) {
-        if (boneIndices[4 * v + k] === bone) sum += weights[4 * v + k]!;
-      }
-      return sum;
-    };
-
-    // 1. Pinned auricle vertex stays strictly 100% bone 0.
-    assert.ok(Math.abs(weightOf(stripA[0]![0]!, 0) - 1) < 1e-6);
-    // 2. Coincident seam duplicates at col 5 share identical blended weights.
-    const wSeamArm: number = weightOf(stripA[0]![5]!, 1);
-    const wSeamTrunk: number = weightOf(seamDup0, 1);
-    assert.ok(
-      Math.abs(wSeamArm - wSeamTrunk) < 1e-6,
-      `welded seam mismatch: ${wSeamArm} vs ${wSeamTrunk}`,
+  test("skins every located vertex onto its posed and expressed position", (): void => {
+    const prepared: IAutoMovieHumanPreparedSkin = prepareHumanSkinTube(true).skin;
+    const undriven: IAutoMovieMeshMorphTarget | undefined = (
+      prepared.bodyMesh.targets ?? []
+    ).find(
+      (t: IAutoMovieMeshMorphTarget): boolean =>
+        (t.driver ?? null) === null && t.name !== "jawOpen",
     );
-    assert.ok(
-      wSeamArm > 0.2 && wSeamArm < 0.85,
-      `expected smooth seam transition, got ${wSeamArm}`,
+    assert.ok(undriven !== undefined, "the tube carries an undriven target");
+    const instance: IAutoMovieHumanSkinInstance = prepared.instantiate();
+    assert.equal(
+      instance.patch({
+        joints: [
+          { bone: "head", flexion: 20, abduction: 10, twist: -15 },
+          { bone: "leftUpperArm", flexion: 70, abduction: 40, twist: 20 },
+        ],
+        expressionWeights: { jawOpen: 0.6, [undriven.name]: 0.8 },
+      }).success,
+      true,
     );
-    // 3. Disconnected Strip B stays 100% bone 2 with zero cross-air-gap bleed.
-    for (const v of [...stripB[0]!, ...stripB[1]!]) {
-      assert.ok(
-        Math.abs(weightOf(v, 2) - 1) < 1e-6,
-        `air-gap bleed detected on disconnected strip vertex ${v}`,
+    const posed: Float64Array = instance.positions();
+    let worst: number = 0;
+    for (let v: number = 0; v < posed.length / 3; ++v) {
+      const located: IAutoMovieHumanSkinPoint = prepared.locate(
+        prepared.coordinate(v),
+      );
+      const point: IAutoMovieVector3 = instance.skinPoint(located);
+      worst = Math.max(
+        worst,
+        Math.hypot(
+          point.x - posed[3 * v]!,
+          point.y - posed[3 * v + 1]!,
+          point.z - posed[3 * v + 2]!,
+        ),
       );
     }
+    assert.ok(worst <= 1e-9, `a vertex skins ${worst} m off its located point`);
+    instance.dispose();
   });
-
-  test("PSD overhead axilla corrective activates only on its anatomical zone", (): void => {
-    const base = syntheticMesh(1);
-    const owners: string[] = [...base.owners, "root.arm", "root.arm.mirror"];
-    const positions: number[] = [...base.positions];
-    const coordinates: number[] = [...base.coordinates];
-    const indices: number[] = [...base.indices];
-
-    // Add a blended right axillary vertex right on the 50/50 arm/trunk crossover below GH (y = 1.29, z = 0.188)
-    // and a pure-trunk ribcage vertex.
-    const axVert: number = positions.length / 3;
-    positions.push(0.0, 1.29, 0.188);
-    coordinates.push(owners.indexOf("root.arm"), 0, 0);
-    const trunkVert: number = positions.length / 3;
-    positions.push(0.0, 1.15, 0.08);
-    coordinates.push(owners.indexOf("trunk"), 0, 0);
-    indices.push(axVert, trunkVert, 30);
-
-    const prepared = prepareHumanSkin(
-      { positions, indices, coordinates, owners },
-      createHumanSkinTubeFrames(1),
-      createHumanSkinTubeFace(1),
-    );
-    const axTarget = prepared.bodyMesh.targets!.find(
-      (t) => t.name === "right_shoulder_overhead_axilla_corrective",
-    );
-    assert.ok(axTarget !== undefined, "missing overhead axilla corrective");
-    // Pure trunk vertex has 0.000 mm axilla corrective delta; blended axillary vertex lifts +Y.
-    assert.equal(targetDelta(axTarget, trunkVert)[1], 0);
-    assert.ok(
-      targetDelta(axTarget, axVert)[1] > 0.005,
-      `expected superior axilla lift, got ${targetDelta(axTarget, axVert)[1]}`,
-    );
-  });
-
-  for (const method of ["linear", "dual-quaternion"] as const)
-    test(`${method} skins every located vertex onto its posed and expressed position`, (): void => {
-      // The default preparation skins by dual quaternions.
-      const prepared: IAutoMovieHumanPreparedSkin =
-        method === "dual-quaternion"
-          ? prepareHumanSkinTube(true).skin
-          : prepareHumanSkin(
-              createHumanSkinTubeMesh(),
-              createHumanSkinTubeFrames(),
-              { ...createHumanSkinTubeFace(), method },
-            );
-      const undriven: IAutoMovieMeshMorphTarget | undefined = (
-        prepared.bodyMesh.targets ?? []
-      ).find(
-        (t: IAutoMovieMeshMorphTarget): boolean =>
-          (t.driver ?? null) === null && t.name !== "jawOpen",
-      );
-      assert.ok(undriven !== undefined, "the tube carries an undriven target");
-      const instance: IAutoMovieHumanSkinInstance = prepared.instantiate();
-      assert.equal(
-        instance.patch({
-          joints: [
-            { bone: "head", flexion: 20, abduction: 10, twist: -15 },
-            { bone: "leftUpperArm", flexion: 70, abduction: 40, twist: 20 },
-          ],
-          expressionWeights: { jawOpen: 0.6, [undriven.name]: 0.8 },
-        }).success,
-        true,
-      );
-      const posed: Float64Array = instance.positions();
-      let worst: number = 0;
-      for (let v: number = 0; v < posed.length / 3; ++v) {
-        const located: IAutoMovieHumanSkinPoint = prepared.locate(
-          prepared.coordinate(v),
-        );
-        const point: IAutoMovieVector3 = instance.skinPoint(located);
-        worst = Math.max(
-          worst,
-          Math.hypot(
-            point.x - posed[3 * v]!,
-            point.y - posed[3 * v + 1]!,
-            point.z - posed[3 * v + 2]!,
-          ),
-        );
-      }
-      assert.ok(worst <= 1e-9, `${method}: a vertex skins ${worst} m off its located point`);
-      instance.dispose();
-    });
 
   test.each([false, true])("the body rig uses 8-slot linear twist helpers and preserves its joint palette with contact %s", (contact: boolean): void => {
     const frames: Map<string, IAutoMovieHumanSegmentFrame> = createHumanSkinTubeFrames();
     const options: AutoMovieHumanPreparedSkin.IPrepareOptions = {
       ...createHumanSkinTubeFace(),
-      bodyRig: true,
       contact,
     };
     // Enclose the skeleton with a lateral face just beyond each hand.
@@ -929,7 +715,7 @@ describe("prepareHumanSkin universal anatomical invariants", (): void => {
       options,
     );
     const skin: IAutoMovieMeshSkin = prepared.bodyMesh.skin!;
-    assert.deepEqual(skin.rollHelpers, []);
+    assert.equal(skin.rollHelpers, undefined);
     assert.equal(skin.method, "linear");
     assert.equal(skin.influences, 8);
     assert.equal(skin.strain, undefined);
@@ -958,15 +744,20 @@ describe("prepareHumanSkin universal anatomical invariants", (): void => {
     assert.equal(stages.includes("bodyStrain"), false);
     assert.equal(stages.at(-1), "model");
     const start: number = stages.indexOf("normals");
-    assert.deepEqual(stages.slice(start, start + 3), [
+    assert.deepEqual(stages.slice(start, start + 4), [
       "normals",
       "bodyTransfer",
       "bodyWeights",
+      "bodyCorrectives",
     ]);
-    assert.ok(!prepared.bodyMesh.targets?.some(
-      (target: IAutoMovieMeshMorphTarget): boolean =>
-        target.name === "right_shoulder_overhead_axilla_corrective",
-    ));
+    // The archive names the shared network instead of storing it.
+    const { correctives }: IAutoMovieMeshSkin = skin;
+    assert.ok(correctives !== undefined && correctives.moved.length > 0);
+    assert.deepEqual(restored.bodyMesh.skin?.correctives, correctives);
+    assert.equal(
+      restored.bodyMesh.skin?.correctives?.network,
+      correctives.network,
+    );
     const influences: number = skin.influences ?? 4;
     for (let i: number = 0; i < skin.weights.length; i += influences) {
       let sum: number = 0;
@@ -1001,8 +792,9 @@ describe("prepareHumanSkin universal anatomical invariants", (): void => {
   test("dense tube preparation reproduces its pinned outputs", (): void => {
     // Normals and physical vertices were pinned at a784225a94,
     // before #5085 replaced its object code with typed arrays. The bone
-    // indices and weights record #5090's MPFB2 head and jaw binding. Targets
-    // use the lower incisors after bite clearance (#5122), including the
+    // indices and weights record #5090's MPFB2 head and jaw binding and
+    // #5378's body weights and twist joints from SOMA-X, which also moved
+    // every target baked against them. Targets use the lower incisors after bite clearance (#5122), including the
     // resulting jaw, speech and single-joint head contact deltas. Speech
     // also limits compression against the dental arch on this unlined tube.
     // Version 60 limits elbow contact before a posed triangle turns over.
@@ -1093,13 +885,13 @@ describe("prepareHumanSkin universal anatomical invariants", (): void => {
         normals:
           "4c6ebdae0bc7764fdab1b0d46fec36b2001f988b3ded7708f267362ac8aa1b92",
         boneIndices:
-          "306a0bafe6a2a141f9b7471076760aa79f57978409716e277c3db8961e7d03a3",
+          "6967114f1f94fde66859093490224e1333fe07aac7faadfd747a9bb3cdfe83ac",
         weights:
-          "0f409a6d60f378cab31cd5a0f9baea37518349c3b1aae9e7bd694d09c0f38767",
+          "5617e06a66c6b989a9b355abc6a843b7760b4d791f0fa828cdf17977bf783136",
         physical:
           "678b0d265c8a7bfdb5c30fee45e046289917306f3966c12998dd77fa12cb4632",
         targets:
-          "632613573b22560147904f232a6579f32d801d8267ce63c001ddfd25d3ad8383",
+          "5c2a42d2bd1540ee6beb2839d213a865f593ee7e1da21f44661f4ecf2114942f",
       },
     );
   });

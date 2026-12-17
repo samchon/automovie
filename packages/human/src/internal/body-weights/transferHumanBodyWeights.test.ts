@@ -148,10 +148,12 @@ test("an entirely anchored skin requires no registration or bounds scan", (): vo
 
 test("a skin without a joint of the template's weights is refused", (): void => {
   assert.throws(
-    (): void => transferHumanBodyWeights(bind([pointOf(KNEE)], [normalOf(KNEE)], {
-      palette: ["hips"],
-      paletteIndex: new Map([["hips", 0]]),
-    })),
+    (): void => {
+      transferHumanBodyWeights(bind([pointOf(KNEE)], [normalOf(KNEE)], {
+        palette: ["hips"],
+        paletteIndex: new Map([["hips", 0]]),
+      }));
+    },
     /no joint for the body weights/,
   );
 });

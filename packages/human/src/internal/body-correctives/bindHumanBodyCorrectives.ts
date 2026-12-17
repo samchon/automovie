@@ -9,16 +9,14 @@ import type {
 
 import { HUMAN_TWIST_SEGMENTS } from "../body-rig/HUMAN_TWIST_SEGMENTS";
 import type { IHumanTwistSegment } from "../body-rig/IHumanTwistSegment";
-import { HUMAN_BODY_WEIGHTS_SOMA } from "../body-weights/HUMAN_BODY_WEIGHTS_SOMA";
 import type { IHumanBodyTemplateRegistration } from "../body-weights/IHumanBodyTemplateRegistration";
-import type { IHumanBodyWeightRows } from "../body-weights/IHumanBodyWeightRows";
 import type { IHumanBodyWeightSource } from "../body-weights/IHumanBodyWeightSource";
-import { foldHumanBodyWeightRows } from "../body-weights/foldHumanBodyWeightRows";
 import { shareHumanTemplateTriangle } from "../body-weights/shareHumanTemplateTriangle";
 import type { IHumanTongueLiningQuery } from "../skin-rig/IHumanTongueLiningQuery";
 import { HUMAN_BODY_CORRECTIVES_SOMA } from "./HUMAN_BODY_CORRECTIVES_SOMA";
-import { decodeHumanBodyCorrectiveSource } from "./decodeHumanBodyCorrectiveSource";
+import type { IHumanBodyCorrectiveTemplate } from "./IHumanBodyCorrectiveTemplate";
 import { fitHumanTemplateJoints } from "./fitHumanTemplateJoints";
+import { readHumanBodyCorrectiveTemplate } from "./readHumanBodyCorrectiveTemplate";
 
 const Q = AutoMovieCoreQuaternion;
 
@@ -32,6 +30,10 @@ const Q = AutoMovieCoreQuaternion;
  * SOMA-X 01ab5b5, Apache-2.0) carries a surface onto another. The template's
  * twist joints count as their segments, as in `soma/body/soma.py`
  * `_repose_public_bind_pose`.
+ *
+ * A body of other measurements takes the same displacements, as
+ * `SOMALayer.pose` gives every identity. Its `global_scale`, one by default,
+ * is a scale the caller chooses and is never measured from a body.
  *
  * @param positions The skin's rest vertices, xyz triples in metres.
  * @param restBones The rest skeleton's resolved bones.
@@ -56,26 +58,8 @@ export function bindHumanBodyCorrectives(
     return found;
   }
 
-  // The template's joints without its twist joints, which fold into segments.
-  const { joints: source }: IHumanBodyWeightSource = HUMAN_BODY_WEIGHTS_SOMA;
-  const kept: number[] = [];
-  const folds: number[] = source.map(
-    ({ carrier }: IHumanBodyWeightSource.IJoint, i: number): number =>
-      /Twist\d$/u.test(carrier) ? -1 : kept.push(i) - 1,
-  );
-  source.forEach(({ parent }: IHumanBodyWeightSource.IJoint, i: number): void => {
-    if (folds[i] === -1) folds[i] = folds[parent]!;
-  });
-  const joints: IHumanBodyWeightSource.IJoint[] = kept.map(
-    (i: number): IHumanBodyWeightSource.IJoint => ({
-      ...source[i]!,
-      parent: folds[source[i]!.parent] ?? -1,
-    }),
-  );
-  const rows: IHumanBodyWeightRows = foldHumanBodyWeightRows(
-    registration.template.joints,
-    folds,
-  );
+  const { joints, folds, rows, network }: IHumanBodyCorrectiveTemplate =
+    readHumanBodyCorrectiveTemplate();
   const fitted: IAutoMovieQuaternion[] = fitHumanTemplateJoints(
     joints,
     rows,
@@ -90,9 +74,7 @@ export function bindHumanBodyCorrectives(
     }),
   );
 
-  const { hidden, output } = decodeHumanBodyCorrectiveSource(
-    HUMAN_BODY_CORRECTIVES_SOMA,
-  );
+  const { output }: IAutoMovieMeshSkinCorrectives.INetwork = network;
   const inputs: IAutoMovieMeshSkinCorrectives.IJoint[] =
     HUMAN_BODY_CORRECTIVES_SOMA.inputs.map(
       (input: number): IAutoMovieMeshSkinCorrectives.IJoint => {
@@ -146,20 +128,19 @@ export function bindHumanBodyCorrectives(
     );
     moved.push(v);
     corners.push(...corner);
-    shares.push(...share);
+    // The archive keeps two shares in 16 bits each, which place the point
+    // within 1/65,535 of the triangle's edges.
+    const second: number = Math.round(65_535 * share[1]!);
+    const third: number = Math.min(
+      Math.round(65_535 * share[2]!),
+      65_535 - second,
+    );
+    for (const part of [65_535 - second - third, second, third])
+      shares.push(part / 65_535);
   }
 
   return {
-    network: {
-      vertices: reached.length,
-      hidden,
-      output,
-      blend: {
-        starts: rows.starts,
-        columns: Uint32Array.from(rows.slots),
-        values: rows.weights,
-      },
-    },
+    network,
     joints: inputs,
     swings: HUMAN_TWIST_SEGMENTS.filter(
       (segment: IHumanTwistSegment): boolean => segment.carriesEnd,
@@ -195,23 +176,8 @@ export function bindHumanBodyCorrectives(
       );
       return [x, y, z, w];
     }),
-    // Both stand upright, so a uniform scale of the body is that of its height.
-    scale:
-      measureHeight(registration.positions) /
-      measureHeight(registration.template.positions),
     moved: Uint32Array.from(moved),
     corners: Uint16Array.from(corners),
     shares: Float32Array.from(shares),
   };
-}
-
-/** The extent of xyz triples along Y. */
-function measureHeight(positions: ArrayLike<number>): number {
-  let low: number = Infinity;
-  let high: number = -Infinity;
-  for (let i: number = 1; i < positions.length; i += 3) {
-    low = Math.min(low, positions[i]!);
-    high = Math.max(high, positions[i]!);
-  }
-  return high - low;
 }

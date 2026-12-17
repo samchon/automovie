@@ -1,5 +1,6 @@
 import { AutoMovieCoreFilmTolerance, AutoMovieCoreText } from "@automovie/core";
 
+import { HUMAN_BODY_CORRECTIVES_SOMA } from "../../body-correctives/HUMAN_BODY_CORRECTIVES_SOMA";
 import { HUMAN_TWIST_SEGMENTS } from "../../body-rig/HUMAN_TWIST_SEGMENTS";
 import { HUMAN_BODY_WEIGHTS_SOMA } from "../../body-weights/HUMAN_BODY_WEIGHTS_SOMA";
 import { HUMAN_EYE_TURN } from "../../eye-rig/HUMAN_EYE_TURN";
@@ -151,6 +152,7 @@ export function prepareHumanSkinTableDigests(): (
     return (bodyRigDigests ??= [
       HUMAN_TWIST_SEGMENTS,
       HUMAN_BODY_WEIGHTS_SOMA,
+      HUMAN_BODY_CORRECTIVES_SOMA,
     ].map(digestSkinArgument));
   }
 }
