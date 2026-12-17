@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
 import { AutoMovieArchetypeCart } from "../../vehicles/land/AutoMovieArchetypeCart";
+import { measureArchetypeBody } from "./internal/measureArchetypeBody";
 
 type Params = Partial<Record<AutoMovieArchetypeCart.Dimension, number>>;
 
@@ -36,8 +37,9 @@ function axes(refused: ReturnType<typeof create>): string[] {
 /**
  * A read cart model fixes the dimensions its source states and bounds the rest
  * it was made for. The SDK refuses a value for a fixed dimension or one outside
- * the model's range, naming that dimension, and admits both ends of every
- * dimension the model leaves free, within its range.
+ * the model's range, naming that dimension. It admits both ends of every
+ * dimension the model leaves free, within its range, and the finished bodies at
+ * the two ends differ.
  */
 describe.each(Object.entries(FIGURES))("a read %s model", (kind, models) => {
   for (const [model, figures] of Object.entries(models)) {
@@ -57,20 +59,12 @@ describe.each(Object.entries(FIGURES))("a read %s model", (kind, models) => {
       });
 
     for (const [dimension, range] of Object.entries(ranges))
-      test(`${model} refuses a ${dimension} outside its range and admits both ends of it`, () => {
+      test(`${model} refuses a ${dimension} outside its range`, () => {
         const step: number = (range.maximum - range.minimum) / 10 || 0.01;
         for (const value of [range.minimum - step, range.maximum + step]) {
           const refused = create(kind, model, { [dimension]: value });
           assert.equal(refused.success, false, `${dimension} ${value} is admitted`);
           assert.ok(axes(refused).includes(dimension), axes(refused).join(", "));
-        }
-        const band = BANDS[kind]![dimension];
-        for (const value of [
-          Math.max(range.minimum, band?.minimum ?? -Infinity),
-          Math.min(range.maximum, band?.maximum ?? Infinity),
-        ]) {
-          const built = create(kind, model, { [dimension]: value });
-          assert.equal(built.success, true, `${dimension} ${value}: ${axes(built).join(", ")}`);
         }
       });
 
@@ -80,11 +74,14 @@ describe.each(Object.entries(FIGURES))("a read %s model", (kind, models) => {
       const lowest: number = Math.max(band.minimum, range?.minimum ?? -Infinity);
       const highest: number = Math.min(band.maximum, range?.maximum ?? Infinity);
       if (!(lowest <= highest)) continue;
-      test(`${model} admits its free ${dimension} at both ends`, () => {
-        for (const value of [lowest, highest]) {
+      if (lowest === highest) continue;
+      test(`${model} admits its free ${dimension} at both ends and builds a different body at each`, () => {
+        const bodies: string[] = [lowest, highest].map((value: number): string => {
           const built = create(kind, model, { [dimension]: value });
           assert.equal(built.success, true, `${dimension} ${value}: ${axes(built).join(", ")}`);
-        }
+          return built.success ? measureArchetypeBody(built.value) : "";
+        });
+        assert.notEqual(bodies[0], bodies[1], `${dimension} changes nothing of the body`);
       });
     }
   }
