@@ -18,6 +18,17 @@ export interface IAutoMovieModelPhysics {
   mass?: number;
 
   /**
+   * How many equal things `mass` was measured of together, as a pair of shoes or
+   * the two handles of one rope: this model weighs its share, reported as the
+   * `mass` dimension unless the family has one of its own.
+   *
+   * @type uint32
+   * @minimum 1
+   * @default 1
+   */
+  pieces?: number;
+
+  /**
    * Total mass measured per metre or per square metre of one part, in place of
    * `mass`, and reported as the `mass` dimension: a beam of 12 kg a metre is `{
    * metre: 12, part: "beam", along: "z" }`.

@@ -1,5 +1,6 @@
 import type { IAutoMovieModelBand } from "./IAutoMovieModelBand";
 import type { IAutoMovieModelChoice } from "./IAutoMovieModelChoice";
+import type { IAutoMovieModelLaw } from "./IAutoMovieModelLaw";
 
 /**
  * What one option of a choice fixes, opens and offers next.
@@ -20,10 +21,15 @@ export interface IAutoMovieModelOption<Dimension extends string = string> {
   bands?: Readonly<Partial<Record<Dimension, IAutoMovieModelBand>>>;
 
   /**
-   * Ranges this option allows within those already open, as a catalogue vehicle is
-   * made for horses of some sizes. Each dimension keeps the overlap of both.
+   * Ranges this option allows within those that stand once every option is
+   * selected, as a catalogue vehicle is made for horses of some sizes. Each
+   * dimension keeps the overlap of both; a dimension an option fixes keeps its
+   * figure.
    */
   narrows?: Readonly<Partial<Record<Dimension, IAutoMovieModelBand>>>;
+
+  /** Laws of this option's own, as a species' mass; they replace shared ones. */
+  laws?: Readonly<Partial<Record<Dimension, IAutoMovieModelLaw<Dimension>>>>;
 
   /** Choices that exist only under this option, by axis. */
   choices?: Readonly<Record<string, IAutoMovieModelChoice<Dimension>>>;

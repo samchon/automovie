@@ -2,6 +2,7 @@ import type {
   IAutoMovieArchetypeError,
   IAutoMovieModelDeclaration,
   IAutoMovieModelJoint,
+  IAutoMovieModelPhysics,
   IAutoMovieModelSite,
 } from "@automovie/interface";
 
@@ -13,6 +14,7 @@ import type { IModelBend } from "./bends/IModelBend";
 import { hingeModelBend } from "./bends/hingeModelBend";
 import { prepareModelBend } from "./bends/prepareModelBend";
 import { createModelError } from "./createModelError";
+import { shareModelPieces } from "./properties/shareModelPieces";
 import {
   repeatModelParts,
   type IModelRepetition,
@@ -94,8 +96,13 @@ export function createModelContext(
   for (const site of whole.sites ?? [])
     admit("site", contacts, site.id, site);
   for (const frame of frames) admit("site", contacts, frame.id, frame);
+  let physics: IAutoMovieModelPhysics | null = whole.physics;
+  if (physics !== null)
+    attemptModel({ declaration, errors }, "parameter", "mass", physics, () => {
+      physics = shareModelPieces(physics!);
+    });
   return {
-    declaration: { ...whole, joints },
+    declaration: { ...whole, joints, physics },
     members,
     contacts,
     bends,

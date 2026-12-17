@@ -106,8 +106,19 @@ export interface IAutoMovieModelRepeat {
   first?: number;
 
   /**
-   * The number of every copy in its names, in place of `first`, where they do
-   * not run on: the keys that are white.
+   * How far the number in the names goes up from one copy to the next: the left
+   * leaves of a row of double doors are numbered from 0 by 2, the right ones
+   * from 1 by 2.
+   *
+   * @type uint32
+   * @minimum 1
+   * @default 1
+   */
+  step?: number;
+
+  /**
+   * The number of every copy in its names, in place of `first` and `step`, where
+   * they do not run on evenly: the keys that are white.
    *
    * @uniqueItems
    */

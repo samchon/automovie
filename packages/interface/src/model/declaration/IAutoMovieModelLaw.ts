@@ -1,0 +1,48 @@
+/**
+ * A dimension that follows from others, as a fish's mass from its length or a
+ * tree's from the trunk's diameter.
+ *
+ * It is the sum of its terms, each `factor * product((dimension / per) ^ power)
+ * * exp(exponent)`: one term is a measured power law, two are a load that adds a
+ * share of itself, and an exponent writes a regression fitted to a logarithm.
+ *
+ * @template Dimension The family's dimensions.
+ */
+export interface IAutoMovieModelLaw<Dimension extends string = string> {
+  /**
+   * The terms that add up to the dimension, in its declared unit.
+   *
+   * @minItems 1
+   */
+  terms: readonly IAutoMovieModelLaw.ITerm<Dimension>[];
+}
+export namespace IAutoMovieModelLaw {
+  /** One product of powers. */
+  export interface ITerm<Dimension extends string = string> {
+    /** Finite coefficient. */
+    factor: number;
+
+    /**
+     * The finite power of each dimension, which may follow from another law. A
+     * plain number takes the dimension in its declared unit.
+     */
+    powers?: Readonly<Partial<Record<Dimension, number | IPower>>>;
+
+    /** Terms whose sum is the exponent of `e` the product is multiplied by. */
+    exponent?: readonly ITerm<Dimension>[];
+  }
+
+  /** A power of a dimension measured in another unit or against a mean. */
+  export interface IPower {
+    /** Finite power. */
+    power: number;
+
+    /**
+     * What the dimension is divided by first, in its declared unit: `0.01` for a
+     * law fitted to centimetres.
+     *
+     * @exclusiveMinimum 0
+     */
+    per: number;
+  }
+}

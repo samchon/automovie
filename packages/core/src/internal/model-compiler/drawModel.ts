@@ -16,11 +16,14 @@ import { collectModelInequalities } from "./collectModelInequalities";
 import { createModelError } from "./createModelError";
 import { drawModelValue } from "./drawModelValue";
 import { eliminateModelDimension } from "./eliminateModelDimension";
+import { narrowModelBands } from "./narrowModelBands";
 import { refuseModelRows } from "./refuseModelRows";
 import { selectModelChoice } from "./selectModelChoice";
+import { settleModelLaws } from "./settleModelLaws";
 
 /**
- * Select every choice, admit the author's values and draw the rest.
+ * Select every choice, admit the author's values, draw the rest and compute what
+ * follows from them.
  *
  * Coupled dimensions are drawn one after another, whole numbers first. Each
  * range comes from the rows with every later dimension eliminated, so a value
@@ -39,20 +42,40 @@ export function drawModel(
     values: {},
     figures: {},
     bands: {},
+    laws: {},
+    narrows: [],
     foreign: new Set(),
     errors: [],
   };
   for (const [name, band] of Object.entries(draw.bands ?? {}))
     if (band !== undefined) selection.bands[name] = band;
+  for (const [name, law] of Object.entries(draw.laws ?? {}))
+    if (law !== undefined) selection.laws[name] = law;
   for (const [axis, choice] of Object.entries(draw.choices ?? {}))
     selectModelChoice(draw, root, axis, choice, selection);
+  narrowModelBands(draw.family, selection);
 
-  const { values, figures, bands, errors } = selection;
+  const { values, figures, bands, laws, errors } = selection;
+  for (const name of Object.keys(laws))
+    if (Object.hasOwn(figures, name) || Object.hasOwn(bands, name))
+      delete laws[name];
+    else if (draw.fixed?.[name] !== undefined)
+      errors.push(
+        createModelError({
+          kind: "parameter",
+          archetype: draw.family,
+          axis: name,
+          value: draw.fixed[name],
+          reason: `${name} follows from other dimensions`,
+          fix: `leave ${name} out, and fix a dimension it follows from`,
+        }),
+      );
   for (const name of selection.foreign)
     if (
       draw.fixed?.[name] !== undefined &&
       !Object.hasOwn(figures, name) &&
-      !Object.hasOwn(bands, name)
+      !Object.hasOwn(bands, name) &&
+      !Object.hasOwn(laws, name)
     )
       errors.push(
         createModelError({
@@ -150,6 +173,8 @@ export function drawModel(
     }
     values[name] = drawModelValue(root, name, range);
   }
+  settleModelLaws(draw.family, selection);
+  if (errors.length !== 0) return { success: false, value: null, errors };
   return {
     success: true,
     value: {

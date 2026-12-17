@@ -78,6 +78,10 @@ export function selectModelChoice(
     selection.figures[dimension] = axis;
     delete selection.bands[dimension];
   }
+  for (const [dimension, law] of Object.entries(option.laws ?? {}))
+    if (law !== undefined) selection.laws[dimension] = law;
+  for (const [dimension, band] of Object.entries(option.narrows ?? {}))
+    if (band !== undefined) selection.narrows.push([dimension, band]);
   for (const [inner, next] of Object.entries(option.choices ?? {}))
     selectModelChoice(draw, root, inner, next, selection);
 }

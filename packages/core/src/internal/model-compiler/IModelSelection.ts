@@ -1,6 +1,7 @@
 import type {
   IAutoMovieArchetypeError,
   IAutoMovieModelBand,
+  IAutoMovieModelLaw,
 } from "@automovie/interface";
 
 /** What the selected options of one draw fix and leave open. */
@@ -16,6 +17,12 @@ export interface IModelSelection {
 
   /** The range of every dimension still open. */
   bands: Record<string, IAutoMovieModelBand>;
+
+  /** The law of every dimension that follows from others. */
+  laws: Record<string, IAutoMovieModelLaw>;
+
+  /** What the selected options allow of a range, in selected order. */
+  narrows: (readonly [dimension: string, band: IAutoMovieModelBand])[];
 
   /** Every dimension an option that was not selected would have. */
   foreign: Set<string>;

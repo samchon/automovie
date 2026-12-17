@@ -94,7 +94,8 @@ export function compileModelDeclaration(
         dimensions: {
           // A computed total is a result, so it is recorded like a dimension,
           // unless the model names something else its mass, such as one rung's.
-          ...(physics === null || physics.mass !== undefined
+          ...(physics === null ||
+          (physics.mass !== undefined && physics.pieces === undefined)
             ? {}
             : { mass: weight!.own }),
           ...dimensions.values,

@@ -511,6 +511,75 @@ describe("repeatModelParts", () => {
     }
   });
 
+  it("numbers two leaves of every bay in turn", () => {
+    const bay = { course: LINE, count: 3, spacing: 1, separator: "", step: 2 };
+    const { parts } = compile({
+      parts: [BOX, { ...BOX, id: "leaf" }],
+      repeats: [
+        { ...bay, parts: ["box"] },
+        { ...bay, parts: ["leaf"], first: 1 },
+      ],
+    });
+    assert.deepEqual(
+      parts.map(({ id }) => id),
+      ["box0", "box2", "box4", "leaf1", "leaf3", "leaf5"],
+    );
+  });
+
+  it("measures a board between its outer strings at every fret", () => {
+    // Strings 40 mm apart at the nut and 60 mm at the bridge lie as far apart as
+    // their share of the way between.
+    const scale: number = 0.6;
+    const [nut, saddle] = [0.04, 0.06];
+    const cross = (side: 1 | -1): IAutoMovieModelAnchor => ({
+      part: null,
+      cast: {
+        from: { part: "nut", offset: { z: (side * nut) / 2 } },
+        toward: {
+          to: { part: "nut", offset: { x: scale, z: (side * saddle) / 2 } },
+        },
+        stop: {
+          plane: {
+            part: null,
+            spread: { index: 1, count: 3, to: { part: null, copy: "next" } },
+            turn: { z: -90 },
+          },
+        },
+      },
+    });
+    const { affordances } = compile({
+      parts: [{ ...BOX, id: "nut" }],
+      repeats: [
+        {
+          at: { part: "nut" },
+          course: { ...LINE, length: scale, space: { octave: 12 } },
+          count: 12,
+          first: 1,
+          sites: [
+            {
+              id: "fret",
+              kind: "bar",
+              at: {
+                part: null,
+                spread: { index: 1, count: 3, to: { part: null, copy: "next" } },
+              },
+              length: { between: [cross(1), cross(-1)] },
+            },
+          ],
+        },
+      ],
+    });
+    assert.equal(affordances.length, 12);
+    for (const { frame, length } of affordances)
+      assert.ok(
+        nclose(
+          length!,
+          nut + ((saddle - nut) * frame.translation.x) / scale,
+          1e-12,
+        ),
+      );
+  });
+
   it("lies where the steps that MuJoCo's replicate adds up lead", () => {
     const step = { x: 3, y: 0.1, z: 0 };
     const found = Object.values(
@@ -879,6 +948,8 @@ describe("repeatModelParts", () => {
       { parts, course, count: 2, spacing: 1, numbers: [1, 2, 3] },
       { parts, course, count: 2, spacing: 1, numbers: [1, 1] },
       { parts, course, count: 2, spacing: 1, first: 1, numbers: [1, 2] },
+      { parts, course, count: 2, spacing: 1, step: 2, numbers: [1, 2] },
+      { parts, course, count: 2, spacing: 1, step: 0 },
       { parts, course: { type: "circle" }, count: 4, pattern: [1] },
       { parts, course: { type: "helix", angle: NaN, rise: 1 }, count: 4 },
       { parts, course: { type: "helix", angle: 1, rise: 1 } },

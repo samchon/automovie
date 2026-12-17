@@ -2,6 +2,7 @@ import type { AutoMovieModelUnit } from "./AutoMovieModelUnit";
 import type { IAutoMovieModelBand } from "./IAutoMovieModelBand";
 import type { IAutoMovieModelChoice } from "./IAutoMovieModelChoice";
 import type { IAutoMovieModelConstraint } from "./IAutoMovieModelConstraint";
+import type { IAutoMovieModelLaw } from "./IAutoMovieModelLaw";
 
 /**
  * The dimensions and discrete choices that decide a variant.
@@ -45,6 +46,16 @@ export interface IAutoMovieModelDraw<
     >;
   };
 
-  /** Rows that couple dimensions; a row with an absent dimension is skipped. */
+  /**
+   * Dimensions that follow from the others once those are decided. A band or a
+   * figure of the same dimension wins over its law, and an author value for a
+   * dimension its law decides is refused.
+   */
+  laws?: Readonly<Partial<Record<Dimension, IAutoMovieModelLaw<Dimension>>>>;
+
+  /**
+   * Rows that couple dimensions; a row with an absent dimension, or one a law
+   * decides, is skipped.
+   */
   constraints?: readonly IAutoMovieModelConstraint<Dimension>[];
 }

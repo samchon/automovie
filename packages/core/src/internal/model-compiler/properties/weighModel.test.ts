@@ -106,6 +106,27 @@ function closeProperties(
 }
 
 describe("weighModel", () => {
+  it("weighs one of a pair at half the pair's mass", () => {
+    const pair: IModelWeight = weigh([[cube("handle"), at(0)]], {
+      mass: 0.3,
+      pieces: 2,
+    });
+    const one: IModelWeight = weigh([[cube("handle"), at(0)]], { mass: 0.15 });
+    closeProperties(pair.properties, one.properties);
+  });
+
+  it("refuses no whole number of pieces and pieces of no stated mass", () => {
+    for (const physics of [
+      { mass: 1, pieces: 0 },
+      { mass: 1, pieces: 1.5 },
+      { density: 1, pieces: 2 },
+    ])
+      assert.deepEqual(
+        place([[cube("a"), at(0)]], physics).errors.map(({ axis }) => axis),
+        ["mass"],
+      );
+  });
+
   it("weighs three stacked cubes as the one cuboid they fill", () => {
     // Parry's test mass_properties_compound.
     const stacked: IModelWeight = weigh(

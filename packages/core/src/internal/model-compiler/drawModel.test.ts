@@ -137,6 +137,138 @@ describe("drawModel", () => {
     );
   });
 
+  it("scales a dimension by the power of the one it follows", () => {
+    // A body of one density and shape weighs eight times as much at twice the
+    // length.
+    const fish: IAutoMovieModelDraw<"length" | "mass"> = {
+      family: "fish",
+      units: { length: "m", mass: "kg" },
+      bands: { length: band(0.1, 1) },
+      laws: {
+        mass: {
+          terms: [{ factor: 0.01, powers: { length: { power: 3, per: 0.01 } } }],
+        },
+      },
+    };
+    const short = drawModel({ ...fish, fixed: { length: 0.2 } });
+    const long = drawModel({ ...fish, fixed: { length: 0.4 } });
+    assert.ok(short.success && long.success);
+    assert.ok(
+      Math.abs(long.value.values.mass! / short.value.values.mass! - 8) < 1e-12,
+    );
+    // 20 cm at 0.01 per cubic centimetre.
+    assert.ok(Math.abs(short.value.values.mass! - 80) < 1e-9);
+    assert.ok(!drawModel({ ...fish, fixed: { mass: 2 } }).success);
+  });
+
+  it("gives an oak's mass and stem by its species' own laws", () => {
+    // Jenkins et al. 2003, hard maple, oak, hickory and beech: a trunk of 30 cm
+    // carries 527 kg of dry wood above ground, about 0.61 of it stem wood.
+    const tree: IAutoMovieModelDraw<"dbh" | "moisture" | "mass" | "stem"> = {
+      family: "tree",
+      units: { dbh: "m", moisture: "", mass: "kg", stem: "kg" },
+      bands: { dbh: band(0.1, 1), moisture: { ...band(0, 1), unit: "" } },
+      choices: {
+        kind: {
+          options: {
+            oak: {
+              laws: {
+                stem: {
+                  terms: [
+                    {
+                      factor: 1,
+                      powers: { mass: 1 },
+                      exponent: [
+                        { factor: -0.3065 },
+                        {
+                          factor: -5.424,
+                          powers: { dbh: { power: -1, per: 0.01 } },
+                        },
+                      ],
+                    },
+                  ],
+                },
+                mass: {
+                  terms: [{}, { moisture: 1 }].map((wet) => ({
+                    factor: 1,
+                    powers: { ...wet, dbh: { power: 2.4342, per: 0.01 } },
+                    exponent: [{ factor: -2.0127 }],
+                  })),
+                },
+              },
+            },
+            bush: {},
+          },
+        },
+      },
+    };
+    const dry = drawModel({ ...tree, fixed: { dbh: 0.3, moisture: 0 } });
+    const wet = drawModel({ ...tree, fixed: { dbh: 0.3, moisture: 0.5 } });
+    assert.ok(dry.success && wet.success);
+    assert.ok(Math.abs(dry.value.values.mass! - 527) < 1);
+    assert.ok(
+      Math.abs(dry.value.values.stem! / dry.value.values.mass! - 0.614) < 1e-3,
+    );
+    assert.ok(
+      Math.abs(wet.value.values.mass! / dry.value.values.mass! - 1.5) < 1e-12,
+    );
+  });
+
+  it("refuses a dimension whose law gives no finite value", () => {
+    const result = drawModel({
+      family: "stone",
+      units: { gravity: "", size: "m" },
+      bands: { gravity: { ...band(0, 1), unit: "" } },
+      fixed: { gravity: 0 },
+      laws: { size: { terms: [{ factor: 1, powers: { gravity: -1 } }] } },
+    });
+    assert.ok(!result.success);
+    assert.deepEqual(result.errors.map(({ axis }) => axis), ["size"]);
+  });
+
+  it("throws at laws that only read each other", () => {
+    assert.throws(() =>
+      drawModel({
+        family: "loop",
+        units: { a: "m", b: "m" },
+        laws: {
+          a: { terms: [{ factor: 1, powers: { b: 1 } }] },
+          b: { terms: [{ factor: 1, powers: { a: 1 } }] },
+        },
+      }),
+    );
+  });
+
+  it("draws inside the overlap of every range an option narrows", () => {
+    const cart: IAutoMovieModelDraw<"withers"> = {
+      family: "cart",
+      units: { withers: "m" },
+      choices: {
+        // The model is selected before the kind that opens the range.
+        model: { options: { gig: { narrows: { withers: band(1.4, 1.9) } } } },
+        kind: { options: { horse: { bands: { withers: band(1.2, 1.6) } } } },
+      },
+    };
+    for (const seed of SEEDS) {
+      const result = drawModel({ ...cart, seed });
+      assert.ok(result.success, `seed ${seed}`);
+      assert.ok(
+        result.value.values.withers! >= 1.4 &&
+          result.value.values.withers! <= 1.6,
+      );
+    }
+    assert.ok(!drawModel({ ...cart, fixed: { withers: 1.3 } }).success);
+    const apart = drawModel({
+      ...cart,
+      choices: {
+        ...cart.choices,
+        kind: { options: { pony: { bands: { withers: band(1, 1.2) } } } },
+      },
+    });
+    assert.ok(!apart.success);
+    assert.deepEqual(apart.errors.map(({ axis }) => axis), ["withers"]);
+  });
+
   it("selects nothing from an axis without options", () => {
     const draw: IAutoMovieModelDraw = {
       family: "keg",
