@@ -196,6 +196,41 @@ describe("completeModelSite", () => {
     );
   });
 
+  it("covers what the rails on a deck leave free about its middle", () => {
+    const deck: IAutoMovieModelElement = {
+      id: "deck",
+      shape: { type: "box", width: 1, height: 0.1, depth: 2 },
+    };
+    const rail: IAutoMovieModelElement = {
+      id: "rail",
+      shape: {
+        type: "strut",
+        radius: 0.05,
+        from: { part: "deck", offset: { x: 0.4, y: 0.1, z: -1 } },
+        to: { part: "deck", offset: { x: 0.4, y: 0.1, z: 1 } },
+      },
+    };
+    const on = (kind: "surface" | "stack-top", clear: string[]) =>
+      complete([deck, rail], {
+        kind,
+        at: { part: "deck", align: { y: "max" } },
+        cover: { clear },
+      });
+    const whole = on("surface", []);
+    assert.ok(nclose(whole.width!, 1, 1e-9));
+    assert.ok(nclose(whole.depth!, 2, 1e-9));
+    const free = on("surface", ["rail"]);
+    assert.ok(nclose(free.width!, 0.7, 1e-9));
+    assert.ok(nclose(free.depth!, 2, 1e-9));
+    const { extent, width } = on("stack-top", ["rail"]);
+    assert.equal(width, undefined);
+    assert.equal(extent!.length, 4);
+    for (const { x, z } of extent!) {
+      assert.ok(nclose(Math.abs(x), 0.35, 1e-9));
+      assert.ok(nclose(Math.abs(z), 1, 1e-9));
+    }
+  });
+
   it("opens a cuff up to the inclined post behind it", () => {
     // A forearm crutch: the post leans back 60 mm over 9 in to the cuff's
     // height, so its 11 mm radius reaches 11 mm over the cosine of the lean.

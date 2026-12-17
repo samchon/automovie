@@ -70,6 +70,13 @@ export interface IAutoMovieModelSite<
    */
   outline?: readonly IAutoMovieVector3[] | "face";
 
+  /**
+   * Takes the largest rectangle about the site, along its `X` and `Z`, that its
+   * part's face holds clear of some parts. It is the `extent` of a `stack-top`,
+   * and elsewhere the `width` and `depth` where they are absent.
+   */
+  cover?: IAutoMovieModelSite.ICover;
+
   /** Size along the site's `+X`, metres, as the affordance takes it. */
   length?: IAutoMovieModelSite.Size;
 
@@ -106,6 +113,12 @@ export interface IAutoMovieModelSite<
 export namespace IAutoMovieModelSite {
   /** A size in metres, or the part whose own size it is. */
   export type Size = number | { part: string };
+
+  /** What a rectangle on a face keeps off. */
+  export interface ICover {
+    /** The parts that stand on the face, such as walls; none when empty. */
+    clear: readonly string[];
+  }
 
   /** The strength of a bar held at one end. */
   export interface IBears {

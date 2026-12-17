@@ -7,6 +7,7 @@ import type {
 
 import { prepareConvexHull2D } from "../../convex-hull/hullQueries/prepareConvexHull2D";
 import { prepareLocalPoint } from "../../rigid-transforms/rigidTransform/prepareLocalPoint";
+import { preparePoint } from "../../rigid-transforms/rigidTransform/preparePoint";
 import type { IModelBounds } from "../IModelBounds";
 import type { IModelContext } from "../IModelContext";
 import { placeModelAnchor } from "../placeModelAnchor";
@@ -14,7 +15,8 @@ import { readModelAnchor } from "../readModelAnchor";
 import { measureModelBounds } from "../shapes/measureModelBounds";
 import { bearModelBar } from "./bearModelBar";
 import { clearModelSolid } from "./clearModelSolid";
-import { readModelFaces } from "./readModelFaces";
+import { coverModelFace } from "./coverModelFace";
+import { cornerModelSolid, readModelFaces } from "./readModelFaces";
 import { relateModelPart } from "./relateModelPart";
 
 /**
@@ -41,6 +43,7 @@ export function completeModelSite(
     rides: _,
     extent,
     outline,
+    cover,
     bears,
     length,
     width,
@@ -69,7 +72,25 @@ export function completeModelSite(
           : measure(stated.part, axis) / (name === "radius" ? 2 : 1);
   if (span !== null) fields.length ??= span;
 
-  if (site.kind === "stack-top")
+  if (cover !== undefined) {
+    if (extent !== undefined || outline !== undefined)
+      throw new Error("it may state only one of cover, extent and outline");
+    const { x, z } = coverModelFace(
+      spanFaces(),
+      cover.clear.flatMap(seeFromAbove),
+    );
+    if (site.kind === "stack-top")
+      fields.extent = [
+        { x: -x, y: 0, z: -z },
+        { x, y: 0, z: -z },
+        { x, y: 0, z },
+        { x: -x, y: 0, z },
+      ];
+    else {
+      fields.width ??= 2 * x;
+      fields.depth ??= 2 * z;
+    }
+  } else if (site.kind === "stack-top")
     fields.extent =
       extent === undefined ? spanFaces() : extent.map((point) => ({ ...point }));
   else if (extent !== undefined) fields.extent = extent.map((p) => ({ ...p }));
@@ -111,6 +132,20 @@ export function completeModelSite(
       bounds.set(part, (known = measured));
     }
     return known.max[axis] - known.min[axis];
+  }
+
+  /** The convex outlines of a part's solids, seen along the site's `+Y`. */
+  function seeFromAbove(part: string): IAutoMovieVector3[][] {
+    const outlines: IAutoMovieVector3[][] = relateModelPart(
+      context,
+      part,
+      frame,
+    ).solids.map(([solid, place]) =>
+      prepareConvexHull2D()(cornerModelSolid(solid).map(preparePoint(place))),
+    );
+    if (outlines.length === 0 || outlines.some(({ length }) => length < 3))
+      throw new Error(`"${part}" has no corners to keep the site clear of`);
+    return outlines;
   }
 
   /** The outlines its own part covers of the site's plane. */
