@@ -233,6 +233,39 @@ export function reachArmFeatures(): readonly IMotionFeatureCase[] {
       ],
     },
     {
+      // The hand that strains less takes a point on the performer's left: the
+      // left palm lands on it and the right arm stays by the side.
+      name: "reach-side-nearer-hand",
+      performers: [{ subject: "a", body: "m-average" }],
+      composition: parted(
+        AutoMovieMotionHumanReach.side(
+          {
+            type: "strain",
+            goal: { goal: palmOn("right", LEFT_POINT) },
+          },
+          armBy("left", LEFT_POINT),
+          armBy("right", LEFT_POINT),
+        ) as never,
+      ),
+      promises: [
+        {
+          type: "meet",
+          a: { type: "region", subject: "a", region: "palmLeft" },
+          b: { type: "world", point: LEFT_POINT },
+          during: { type: "at", instants: [HOLD] },
+          within: PALM,
+        },
+        {
+          type: "travel",
+          point: { type: "joint", subject: "a", bone: "rightHand" },
+          from: { type: "film", bound: "start" },
+          to: HOLD,
+          measure: "distance",
+          maximum: PALM,
+        },
+      ],
+    },
+    {
       name: "reach-arm-far-point-without-recourse",
       performers: [{ subject: "a", body: "m-average" }],
       composition: reached(FAR, []),
@@ -325,6 +358,29 @@ function parted(part: object): IMotionFeatureCase["composition"] {
       template: armTo,
       params: { point: NEAR, recourse: [], part },
     }).node;
+}
+
+/** A palm of a side laid on a world point. */
+function palmOn(side: "left" | "right", point: IAutoMovieVector3): object {
+  return {
+    effector: { type: "hand", side },
+    target: {
+      type: "world",
+      transform: { position: point, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+    },
+    align: "contact",
+  };
+}
+
+/** The arm of a side that lays its palm on a world point at the hold. */
+function armBy(side: "left" | "right", point: IAutoMovieVector3): object {
+  return AutoMovieMotionHumanReach.arm({
+    side,
+    stages: [{ type: "goal", goal: palmOn(side, point), start: "hold", end: "lower" }],
+    start: "start",
+    back: "end",
+    recourse: [],
+  } as never);
 }
 
 /** The palm meets the point at the hold. */
@@ -461,6 +517,9 @@ const HOLD: IMotionFeatureCase.IEvent = {
 
 /** A point ahead of the right shoulder and below it, within the arm. */
 const NEAR: IAutoMovieVector3 = { x: -0.2, y: 1.1, z: 0.45 };
+
+/** A point ahead of the left shoulder and below it, within the arm. */
+const LEFT_POINT: IAutoMovieVector3 = { x: 0.2, y: 1.1, z: 0.45 };
 
 /** A step ahead of and above the right foot, within the leg. */
 const STEP: IAutoMovieVector3 = { x: -0.1, y: 0.15, z: 0.35 };
