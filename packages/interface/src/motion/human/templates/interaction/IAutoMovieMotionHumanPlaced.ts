@@ -56,10 +56,13 @@ export namespace IAutoMovieMotionHumanPlaced {
     together?: IAutoMovieMotionHumanArmPlanned.ITogether;
 
     /**
-     * The place at a second.
+     * The place at a second. Read only the supplied posture, time and
+     * projection and values fixed when the arm was prepared. The planner
+     * may reuse this placement while those inputs remain unchanged.
      *
      * @param posture The posture written so far in this frame.
      * @param t Seconds since the action's start.
+     * @param projection Optional pose projection for this placement.
      * @returns The point in world metres, the unit direction the surface faces
      *   (its normal, pointing away from the surface) and, when the hand's
      *   fingers must point a given way, that unit direction.

@@ -4,6 +4,7 @@ import { test } from "vitest";
 
 import {
   AutoMovieMotionHumanChain,
+  AutoMovieMotionHumanEvaluator,
   AutoMovieMotionHumanEveryday,
   AutoMovieMotionHumanStageFight,
 } from "../../index";
@@ -55,7 +56,7 @@ test("does not infer the clock of a wrapper from the action name", () => {
   assert.equal(calls, 0);
 });
 
-test("validates the predicted contact once against the intended partner cue", async () => {
+test.each(["right", "left"] as const)("validates the predicted %s contact once against the intended partner cue", async (side) => {
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
   const still = AutoMovieMotionHumanChain.subject("b").play({
     name: "stand",
@@ -66,7 +67,7 @@ test("validates the predicted contact once against the intended partner cue", as
   const touch = AutoMovieMotionHumanChain.subject("a").play({
     name: "stageSlap",
     template: AutoMovieMotionHumanStageFight.stageSlap,
-    params: { hand: "right", target: { kind: "person", subject: "b", region: "cheekLeft" } },
+    params: { hand: side, target: { kind: "person", subject: "b", region: side === "right" ? "cheekLeft" : "cheekRight" } },
   }).sync({ of: "mark", event: "end", align: "ready" });
   const host: IAutoMoviePreparationHost = globalThis as IAutoMoviePreparationHost;
   const saved = host.__automovieMotionPhase;
@@ -76,7 +77,7 @@ test("validates the predicted contact once against the intended partner cue", as
     return saved?.(phase, actor, name) ?? (() => undefined);
   };
   try {
-    const state: HumanPerformanceState = new HumanPerformanceState(
+    const plan = (reuseAlignedArms: boolean): HumanPerformanceState => new HumanPerformanceState(
       {
         seed: "touch-clock",
         performers: ["a", "b"].map((subject: string, i: number) => ({
@@ -88,13 +89,25 @@ test("validates the predicted contact once against the intended partner cue", as
         })),
         composition: still.with(touch).node,
       },
-      [], [], { provisional: true },
+      [], [], { provisional: true, reuseAlignedArms },
     );
+    const state = plan(true);
     assert.deepEqual(state.diagnostics.filter(({ severity }) => severity === "error"), []);
     const segment = state.people[0]!.segments[0]!;
     const ready = segment.motion.events.find((cue) => cue.name === "ready");
     assert.ok(ready && Math.abs(segment.offset + ready.time - 1.8) <= HUMAN_SCHEDULE_CUT_TOLERANCE);
     assert.equal(trials, 1);
+    const direct = plan(false);
+    assert.equal(trials, 2);
+    assert.deepEqual(state.diagnostics, direct.diagnostics);
+    const other = direct.people[0]!.segments[0]!;
+    assert.equal(segment.offset, other.offset);
+    assert.deepEqual(segment.motion.events, other.motion.events);
+    const read = AutoMovieMotionHumanEvaluator.prepareRead(body, segment.motion);
+    const reference = AutoMovieMotionHumanEvaluator.prepareRead(body, other.motion);
+    for (const t of [ready.time, segment.motion.end, ready.time / 2, 0, ready.time])
+      assert.deepEqual(read(t, [], undefined, state.people[0]!.initial),
+        reference(t, [], undefined, direct.people[0]!.initial));
   } finally {
     if (saved === undefined) delete host.__automovieMotionPhase;
     else host.__automovieMotionPhase = saved;

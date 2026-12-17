@@ -33,7 +33,9 @@ import { humanArmCarryCarried } from "./humanArmCarryCarried";
  * The arm and the fingers laid at a place. The canonical body and configured
  * surface/shape/bend remain unchanged for the primitive's lifetime; the
  * actual place, facing, forward and current posture are read independently at
- * every requested second.
+ * every requested second. The caller must bind place and facing to that
+ * posture, second and immutable authored inputs only. A live reader must
+ * use the general carry path so it observes ready placement as well.
  * Parameter props: The arm.
  * Returns: The arm's and the hand's primitives.
  */

@@ -65,6 +65,7 @@ export function resolveHumanPerformanceSchedule(
   meetings: HumanMeetingIndex,
   composition: IAutoMovieComposition = input.composition,
   explanation?: IMotionScheduleBinding,
+  reuseAlignedArms: boolean = true,
 ): IAutoMovieSchedule {
   const observe = (globalThis as IAutoMoviePreparationHost).__automovieMotionPhase;
   const arms: IAlignedArmSlot = {};
@@ -133,7 +134,7 @@ export function resolveHumanPerformanceSchedule(
           context.checkCut,
           context.reserveEntry,
           tracing?.current(),
-          arms,
+          reuseAlignedArms ? arms : undefined,
         )(context.start);
         // A dependent alignment can refuse at this same second. Keep the
         // producer finding in the order the placements actually attempted.
@@ -280,7 +281,7 @@ export function resolveHumanPerformanceSchedule(
           context,
           meetings,
           prefixes,
-          trial,
+          reuseAlignedArms ? trial : undefined,
         )(target + readHumanScheduleLatency(self, intent, context, where));
         if (!aligned.success) {
           for (const finding of aligned.errors) collect(finding, target);
