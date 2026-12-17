@@ -12,7 +12,8 @@ import type {
 import { defineHumanCuts } from "../../../internal/action-cuts/defineHumanCuts";
 import { performLayered } from "../../../internal/layered-action/performLayered";
 import { strikeTarget } from "../../../internal/striking-actions/strikeTarget";
-import { playThrow } from "../../../internal/throwing/playThrow";
+import { type IThrowDelivery, playThrow } from "../../../internal/throwing/playThrow";
+import { playWindmill } from "../../../internal/throwing/playWindmill";
 import { armLengths, releaseWrist } from "../../../internal/throwing/releaseWrist";
 import { THROW_CUTS } from "../../../internal/throwing/THROW_CUTS";
 import { THROW_STYLES } from "../../../internal/throwing/THROW_STYLES";
@@ -151,7 +152,8 @@ export namespace AutoMovieMotionHumanThrowing {
    * release, each varied by the thrower's skill and the take. The release speed
    * follows from the target, so a farther target is a faster throw. With
    * `implement`, the hand keeps the implement and the separate `prop` leaves
-   * from its point. An empty hand mimes the throw.
+   * from its point. An empty hand mimes the throw. The `windmill` style swings
+   * the arm through one whole circle first, at one pace for every thrower.
    *
    * @param context The thrower, the target and the throw's options.
    * @returns The throw, `release` decisive.
@@ -167,19 +169,21 @@ export namespace AutoMovieMotionHumanThrowing {
     const { target, style, hand, prop, angle, attitude, implement } =
       context.params;
     const held: string | undefined = implement?.prop ?? prop;
-    return playThrow(context, {
+    const delivery: Omit<IThrowDelivery, "style"> = {
       side:
         hand ??
         (held === undefined
           ? { type: "dominant", limb: "hand" }
           : { type: "holder", prop: held }),
       target: strikeTarget(target),
-      style: style ?? "overarm",
       ...(prop === undefined ? {} : { prop }),
       ...(angle === undefined ? {} : { angle }),
       ...(attitude === undefined ? {} : { attitude }),
       ...(implement === undefined ? {} : { implement }),
-    });
+    };
+    return style === "windmill"
+      ? playWindmill(context, delivery)
+      : playThrow(context, { ...delivery, style: style ?? "overarm" });
   }
 
   /**

@@ -26,7 +26,10 @@ export interface IThrowStyle {
  * blocking, missing measured release landmarks of planted one-handed throws).
  */
 export const THROW_STYLES: Readonly<
-  Record<IAutoMovieMotionHumanThrowObjectForm.Style, IThrowStyle>
+  Record<
+    Exclude<IAutoMovieMotionHumanThrowObjectForm.Style, "windmill">,
+    IThrowStyle
+  >
 > = {
   overarm: {
     wrist: { x: 0.41, y: 0.25, z: 0.44 },
@@ -63,12 +66,6 @@ export const THROW_STYLES: Readonly<
     elevation: 22,
     bound: 12,
     deliver: 0.24,
-  },
-  windmill: {
-    wrist: { x: 0.28, y: -0.62, z: 0.38 },
-    elevation: 2,
-    bound: 10,
-    deliver: 0.64,
   },
   cricket: {
     wrist: { x: 0.34, y: 0.34, z: 0.42 },

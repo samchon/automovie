@@ -5,7 +5,6 @@ import type {
   IAutoMovieMotionHumanCustody,
   IAutoMovieMotionHumanOperand,
   IAutoMovieMotionHumanSideRule,
-  IAutoMovieMotionHumanThrowObjectForm,
   IAutoMovieMotionHumanThrowObjectLever,
 } from "@automovie/interface";
 
@@ -29,7 +28,7 @@ export interface IThrowDelivery {
   target: IAutoMovieMotionFrameTarget;
 
   /** The style. */
-  style: IAutoMovieMotionHumanThrowObjectForm.Style;
+  style: keyof typeof THROW_STYLES;
 
   /** Degrees above the horizontal instead of the style's. */
   angle?: number;

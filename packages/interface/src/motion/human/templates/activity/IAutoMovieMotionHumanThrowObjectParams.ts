@@ -56,6 +56,17 @@ export interface IAutoMovieMotionHumanThrowObjectParams {
   /**
    * The implement held in the throwing hand, whose working point the thrown prop
    * leaves from: a sling, an atlatl. The hand keeps it.
+   *
+   * Place the target so that the speed it needs is one the implement reaches:
+   *
+   * - Sling: 32.1 m/s underhand to 43.3 m/s overhand on average. Skov,
+   *   Experimental Sling Use (MA thesis, University of Nebraska, 2013), Table 5,
+   *   p. 65.
+   *   https://digitalcommons.unl.edu/cgi/viewcontent.cgi?article=1032&context=anthrotheses
+   * - Atlatl: 16.7 to 28.7 m/s, typical and hard throws by seven atlatlists.
+   *   Pettigrew, The Ballistics of Archaic North American Atlatls and Darts (MA
+   *   thesis, University of Arkansas, 2015), Table 2, p. 25.
+   *   https://scholarworks.uark.edu/context/etd/article/2168/viewcontent/Pettigrew_uark_0011O_11678.pdf
    */
   implement?: IAutoMovieMotionHumanThrowObjectLever.IImplement;
 }
