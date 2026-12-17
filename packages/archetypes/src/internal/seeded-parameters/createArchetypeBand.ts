@@ -1,16 +1,13 @@
-import type { AutoMovieArchetypeBandUnit } from "../../core/AutoMovieArchetypeBandUnit";
-import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
+import type { AutoMovieModelUnit, IAutoMovieModelBand } from "@automovie/interface";
 
-/**
- * Record an ordered interval with its unit and source, including the provisional flag when selected.
- */
+/** Record a range with its unit, its source and whether it is provisional. */
 export function createArchetypeBand(
-  unit: AutoMovieArchetypeBandUnit,
+  unit: AutoMovieModelUnit,
   minimum: number,
   maximum: number,
   source: string,
   provisional?: boolean,
-): IAutoMovieArchetypeBand {
+): IAutoMovieModelBand {
   if (minimum > maximum)
     throw new Error(
       `A band runs from its least to its greatest value: ${minimum} to ${maximum} (${source})`,
