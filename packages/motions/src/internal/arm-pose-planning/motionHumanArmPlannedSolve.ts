@@ -193,7 +193,7 @@ export function motionHumanArmPlannedSolve(
         );
         result = plan?.armTrial === undefined || earlier !== undefined || laid === undefined
           ? fresh()
-          : solveAlignedArm(plan.armTrial, laid.read, plan.stretches === true, fresh);
+          : solveAlignedArm(plan.armTrial, laid.read, key, plan.stretches === true, fresh);
       } catch (error: unknown) {
         if (!isHumanMotionAbort(error) || error.structural) throw error;
         return reject(error.findings?.map((finding) =>

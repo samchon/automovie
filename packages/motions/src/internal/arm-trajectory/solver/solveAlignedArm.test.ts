@@ -22,8 +22,8 @@ describe("solveAlignedArm", async () => {
     hand: [0, 10, 0],
   };
   const raised: typeof rest = { ...rest, lower: [96, 0, -25] };
-  const times = [0, 1.25, 2, 3.25, 5];
-  function lay(): IHumanArmLaidTrajectoryRead {
+  const clock = [0, 1.25, 2, 3.25, 5];
+  function lay(times: readonly number[] = clock): IHumanArmLaidTrajectoryRead {
     const problem: IProblem = {
       body,
       times,
@@ -40,8 +40,8 @@ describe("solveAlignedArm", async () => {
   function record(read: IHumanArmLaidTrajectoryRead) {
     const trial: IAlignedArmTrial = { mode: "record" };
     const solved = prepareHumanArmTrajectorySolved(read.context, prepareBoundedHumanArmKnotRates(read.context));
-    const result = solveAlignedArm(trial, read, false, () => ({ success: true, value: solved(read.x) }));
-    assert.ok(result.success && trial.check);
+    const result = solveAlignedArm(trial, read, "0:right", false, () => ({ success: true, value: solved(read.x) }));
+    assert.ok(result.success && trial.checks);
     trial.mode = "check";
     return { trial, solution: result.value };
   }
@@ -56,15 +56,15 @@ describe("solveAlignedArm", async () => {
         evaluated++;
         return read.evaluate(...args);
       },
-    }, false, () => assert.fail("repeated solve"));
+    }, "0:right", false, () => assert.fail("repeated solve"));
     assert.ok(result.success && evaluated > 0);
     for (const t of [2.75, 5, 3.25, 2, 1, 0, 2.75])
       assert.deepEqual(result.value.trajectories[0]!(t), solution.trajectories[0]!(t));
-    assert.equal(trial.check, undefined);
+    assert.equal(trial.checks, undefined);
   });
 
   test("discards the witness on a changed seed, clock, pace or stretch policy", () => {
-    for (const key of ["seed", "clock", "pace", "stretch", "site"]) {
+    for (const key of ["seed", "clock", "pace", "stretch", "site", "group"]) {
       const read = lay();
       const { trial, solution } = record(read);
       if (key === "seed") read.x[0]![1]![1]! += 1e-12;
@@ -72,16 +72,54 @@ describe("solveAlignedArm", async () => {
       const next: IHumanArmLaidTrajectoryRead = key === "pace"
         ? { ...read, pace: [1, 2, 3, 4, 5] }
         : key === "clock"
-          ? { ...read, problem: { ...read.problem, times: times.slice(1) } }
+          ? { ...read, problem: { ...read.problem, times: clock.slice(1) } }
           : read;
       let fresh = 0;
-      solveAlignedArm(trial, next, key === "stretch", () => {
+      solveAlignedArm(trial, next, key === "group" ? "1:right" : "0:right", key === "stretch", () => {
         fresh++;
         return { success: true, value: solution };
       });
       assert.equal(fresh, 1, key);
-      assert.equal(trial.check, undefined);
+      assert.equal(trial.checks, undefined);
     }
+  });
+
+  test("rechecks successive contact refinements on their own clocks and stops on a mismatch", () => {
+    for (const mismatch of [false, true]) {
+      const trial: IAlignedArmTrial = { mode: "record" };
+      const order = [2, 2.25, 2.5].map((knot) => lay([0, 1.25, knot, 3.25, 5]));
+      for (const read of order) {
+        const solved = prepareHumanArmTrajectorySolved(read.context, prepareBoundedHumanArmKnotRates(read.context));
+        solveAlignedArm(trial, read, "0:right", false, () => ({ success: true, value: solved(read.x) }));
+      }
+      trial.mode = "check";
+      const fresh: number[] = [];
+      for (const [i, read] of order.entries()) {
+        if (mismatch && i === 1) read.x[0]![2]![1]! += 1e-10;
+        const outcome = solveAlignedArm(trial, read, "0:right", false, () => {
+          fresh.push(i);
+          const solved = prepareHumanArmTrajectorySolved(read.context, prepareBoundedHumanArmKnotRates(read.context));
+          return { success: true, value: solved(read.x) };
+        });
+        assert.ok(outcome.success);
+        assert.deepEqual(outcome.value.state.x, read.x);
+      }
+      assert.deepEqual(fresh, mismatch ? [1, 2] : []);
+      assert.equal(trial.checks, undefined);
+    }
+  });
+
+  test("abandons a successful prefix as soon as a refinement refuses", () => {
+    const read = lay();
+    const { trial, solution } = record(read);
+    trial.mode = "record";
+    const refused = solveAlignedArm(trial, read, "0:right", false, () => ({
+      success: false, errors: [], value: null,
+    }));
+    assert.ok(!refused.success);
+    assert.equal(trial.checks, undefined);
+    solveAlignedArm(trial, read, "0:right", false, () => ({ success: true, value: solution }));
+    assert.equal(trial.checks, undefined);
   });
 
   test("uses the fresh verdict if the current evaluator rejects the old interpolant", () => {
@@ -93,9 +131,9 @@ describe("solveAlignedArm", async () => {
         const evaluation = read.evaluate(...args);
         return { ...evaluation, worst: { ...evaluation.worst, value: Infinity } };
       },
-    }, false, () => ({ success: true, value: solution }));
+    }, "0:right", false, () => ({ success: true, value: solution }));
     assert.ok(result.success);
     assert.equal(result.value, solution);
-    assert.equal(trial.check, undefined);
+    assert.equal(trial.checks, undefined);
   });
 });

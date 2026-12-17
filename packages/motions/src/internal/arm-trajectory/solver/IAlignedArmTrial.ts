@@ -1,8 +1,9 @@
 import type { ISolved } from "../human-arm-trajectory/ISolved";
 import type { IHumanArmLaidTrajectoryRead } from "./IHumanArmLaidTrajectoryRead";
 
-/** A single trial solution consumable by the next real placement only. */
+/** One arm group's successive refinements for the next placement only. */
 export interface IAlignedArmTrial {
-  mode: "record" | "check";
-  check?: (read: IHumanArmLaidTrajectoryRead, stretches: boolean) => ISolved | undefined;
+  mode: "record" | "check" | "discard";
+  group?: string;
+  checks?: ((read: IHumanArmLaidTrajectoryRead, stretches: boolean) => ISolved | undefined)[];
 }

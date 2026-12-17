@@ -272,7 +272,7 @@ export function preparePlaceHumanIntent(
       try {
         attempt = pace(authoring, results, armTrial);
       } finally {
-        if (armTrial?.mode === "check") delete armTrial.check;
+        if (armTrial?.mode === "check") delete armTrial.checks;
       }
       refusals = attempt.motion.success ? [] : attempt.motion.errors;
       return {
@@ -722,7 +722,7 @@ export function preparePlaceHumanIntent(
           ),
         };
     if (trial) {
-      if (armSlot !== undefined && armTrial?.check !== undefined && realized.success &&
+      if (armSlot !== undefined && armTrial?.checks !== undefined && realized.success &&
           entries.length === prefix && !settledRead && firstEntry === 0 &&
           meetings.records.length === recorded && self.timings.length === timings) {
         armTrial.mode = "check";

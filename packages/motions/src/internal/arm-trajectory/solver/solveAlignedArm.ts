@@ -27,29 +27,43 @@ function inputs(read: IHumanArmLaidTrajectoryRead, stretches: boolean) {
 }
 
 /**
- * Retain one successful native trial's coordinates. Rebuild the trial's
+ * Retain successive solutions of one native trial's arm group. Rebuild its
  * complete constraints and re-admit the original interpolant before use.
  * The caller still reads every live target and publishes its own handover.
  */
 export function solveAlignedArm(
   trial: IAlignedArmTrial,
   read: IHumanArmLaidTrajectoryRead,
+  group: string,
   stretches: boolean,
   fresh: () => ReturnType<typeof solve>,
 ): ReturnType<typeof solve> {
-  const check = trial.check;
-  delete trial.check;
+  function discard(): void {
+    delete trial.checks;
+    trial.mode = "discard";
+  }
+  if (trial.mode === "discard") return fresh();
   if (
+    (trial.group !== undefined && trial.group !== group) ||
     read.pace === undefined ||
     read.problem.material !== undefined ||
     read.problem.arms.length !== 1 ||
     read.context.material !== undefined ||
     read.context.times !== read.problem.times
-  ) return fresh();
-  if (trial.mode === "check") {
-    const accepted = check?.(read, stretches);
-    return accepted === undefined ? fresh() : { success: true, value: accepted };
+  ) {
+    discard();
+    return fresh();
   }
+  if (trial.mode === "check") {
+    const accepted = trial.checks?.shift()?.(read, stretches);
+    if (accepted === undefined) {
+      discard();
+      return fresh();
+    }
+    if (!trial.checks?.length) delete trial.checks;
+    return { success: true, value: accepted };
+  }
+  trial.group = group;
   const result = fresh();
   if (
     !result.success ||
@@ -57,7 +71,10 @@ export function solveAlignedArm(
     result.value.nativeRates === undefined ||
     result.value.state.penalty !== 0 ||
     !sameArmTrial(result.value.state.times, read.context.times)
-  ) return result;
+  ) {
+    discard();
+    return result;
+  }
   const { body } = read.problem;
   // A reader can recycle transforms. Neither freeze its objects nor keep a
   // reference into its workspace. Unsupported records stay on the fresh path.
@@ -65,11 +82,14 @@ export function solveAlignedArm(
   try {
     snapshot = structuredClone(inputs(read, stretches));
   } catch {
+    discard();
     return result;
   }
   const rates = structuredClone(result.value.nativeRates);
   const x = result.value.state.x.map((arm) => arm.map((row) => [...row]));
-  trial.check = (next, stretch): ISolved | undefined => {
+  // Partner admission can insert a knot and solve the same group again.
+  // The real placement must consume each refinement on its own grid.
+  (trial.checks ??= []).push((next, stretch): ISolved | undefined => {
     if (
       next.problem.body !== body ||
       !sameArmTrial(snapshot, inputs(next, stretch)) ||
@@ -82,6 +102,6 @@ export function solveAlignedArm(
     const checked = admit(x, current);
     if (!(checked.evaluation.worst.value <= HUMAN_ARM_TRAJECTORY_TOLERANCE)) return undefined;
     return prepareHumanArmTrajectorySolved(next.context, bounded)(x, current);
-  };
+  });
   return result;
 }
