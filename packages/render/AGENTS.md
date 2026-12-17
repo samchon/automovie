@@ -8,6 +8,13 @@ Reach files, processes and pages only through injected hosts, with no React impo
 
 Compute a frame's second from its index and rate. [Motion evaluation](../motions/.agents/skills/optimization/SKILL.md#prepare-by-input)
 
+## Skills
+
+| Task | Skill |
+| --- | --- |
+| Draw, edit or export geometry, or share prepared buffers | [Drawn geometry](.agents/skills/geometry/SKILL.md) |
+| Check a draw path or the cost of a live update | [Verification](.agents/skills/verification/SKILL.md) |
+
 ## Verify
 
 Test reusable behavior with in-memory hosts. Run affected unit suites with `pnpm test <path>` from this package or `pnpm --filter @automovie/render test <path>` from the root. [Visual debugging](../../.agents/skills/visual-debugging/SKILL.md) · [Testing](../../.agents/skills/development/testing/SKILL.md)

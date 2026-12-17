@@ -8,6 +8,12 @@ Mount the same subject record and request as capture, and add a missing view, pa
 
 Depend at runtime only on `interface`, `render` and `three`, with the same `three` version as `render`. Keep React and React DOM as peers.
 
+## Skills
+
+| Task | Skill |
+| --- | --- |
+| Change the transport, the display clock, audio playback or release | [Playback](.agents/skills/playback/SKILL.md) |
+
 ## Verify
 
 Run affected unit suites with `pnpm test <path>` from this package or `pnpm --filter @automovie/viewer test <path>` from the root. [Visual debugging](../../.agents/skills/visual-debugging/SKILL.md) · [Testing](../../.agents/skills/development/testing/SKILL.md)

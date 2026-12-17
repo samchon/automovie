@@ -14,7 +14,7 @@ Link to a rule a package owns, in its JSDoc or `/api/` entry, instead of restati
 
 Show a card or a player from a baked take. Read `BakedManifest` at export. Load the gallery computation on demand only for an unbaked take, such as another take or a playground composition.
 
-A scene that plays must bake. The bake exits 1 when the packages refuse one, so fix the scene record or mark it `refusedUntil` in the same change.
+A scene that plays must bake, and the bake exits 1 when a package refuses it. Fix the refusing package, never the scene's grip, approach, objects, bodies or timing. Only a command filed in `MISSING_COMMANDS` lets a scene wait with `refusedUntil`, as [scene records](../gallery/.agents/skills/scenes/records.md) define.
 
 The guide in `src/content/docs/` tells the filmmaker what to do, what happens and why. The site keeps no API reference: a page links the packages' APIs and formats to their `/api/` entries.
 
@@ -26,6 +26,12 @@ The guide in `src/content/docs/` tells the filmmaker what to do, what happens an
 | Pre-export checks and baking | `build/` |
 
 Import packages only by their roots; `build/imports.ts` refuses subpaths and source traversal except its listed definition leaves. After a change to the archetypes export map, run `generate:archetype-family-exports` to refresh `../gallery/src/archetypes/ArchetypeFamilyExports.generated.ts`; `check` fails while the generated file is stale.
+
+## Skills
+
+| Task | Skill |
+| --- | --- |
+| Run package computation on a visitor's data or measure it | [Browser work](.agents/skills/browser-work/SKILL.md) |
 
 ## Verify
 
