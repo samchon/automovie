@@ -9,6 +9,7 @@ import type {
   IAutoMovieScene,
   IAutoMovieTransform,
 } from "@automovie/interface";
+import { GLB_BUFFER, type GLTF, type JSONDocument, WebIO } from "@gltf-transform/core";
 import { describe, test } from "vitest";
 
 import { AutoMovieExport } from "../../../index";
@@ -80,14 +81,20 @@ async function prepare(
   return admitted.value.prepare();
 }
 
+/** Follow an RFC 6901 pointer through own properties only. */
+function resolvePointer(root: unknown, pointer: string): unknown {
+  let value: unknown = root;
+  for (const token of pointer.split("/").slice(1)) {
+    const key: string = token.replaceAll("~1", "/").replaceAll("~0", "~");
+    assert.ok(typeof value === "object" && value !== null && Object.hasOwn(value, key), pointer);
+    value = Reflect.get(value, key);
+  }
+  return value;
+}
+
 interface IOpticsDocument {
   extensionsRequired?: string[];
-  animations?: {
-    channels: { sampler: number; target: { path: string; extensions: { KHR_animation_pointer: { pointer: string } } } }[];
-    samplers: { input: number; output: number; interpolation: string }[];
-  }[];
-  accessors: { count: number; type: string; componentType: number; bufferView: number }[];
-  bufferViews: { byteOffset: number; byteLength: number }[];
+  animations?: unknown[];
   cameras: { perspective: { yfov: number }; extras: { crop: unknown } }[];
   extensions: { KHR_lights_punctual: { lights: {
     type: string; intensity: number; range: number; color: number[];
@@ -106,13 +113,18 @@ describe("glTF camera and photometric channels", (): void => {
     assert.ok(result.success);
     const files: readonly IAutoMovieExportFile[] = result.value.files;
     await checkGltfFiles(files);
-    const bytes: Uint8Array = files[0]!.bytes;
-    const stop: number = format === "glb" ? 20 + new DataView(bytes.buffer, bytes.byteOffset).getUint32(12, true) : bytes.length;
-    const json: IOpticsDocument = JSON.parse(new TextDecoder().decode(bytes.subarray(format === "glb" ? 20 : 0, stop)));
-    const body: Uint8Array = format === "glb" ? bytes.subarray(stop + 8) : files[1]!.bytes;
-    const reader: DataView = new DataView(body.buffer, body.byteOffset, body.byteLength);
+    // glTF Transform 4.5 refuses an unregistered required extension when it
+    // builds a Document, so decode only the container and keep the raw JSON.
+    const { json, resources }: JSONDocument = format === "glb"
+      ? await new WebIO().binaryToJSON(files[0]!.bytes)
+      : {
+          json: JSON.parse(new TextDecoder().decode(files[0]!.bytes)),
+          resources: Object.fromEntries(files.slice(1).map((file: IAutoMovieExportFile): [string, Uint8Array<ArrayBuffer>] =>
+            [file.name, file.bytes])),
+        };
     assert.ok(json.extensionsRequired?.includes("KHR_animation_pointer"));
-    const animation: NonNullable<IOpticsDocument["animations"]>[number] = json.animations![0]!;
+    assert.equal(json.animations?.length, 1);
+    const animation: GLTF.IAnimation = json.animations![0]!;
     const prefix: string = "/extensions/KHR_lights_punctual/lights/";
     const expected: Map<string, number[]> = new Map([
       ["/cameras/0/perspective/yfov", [Math.PI / 2, Math.PI / 3]],
@@ -120,16 +132,45 @@ describe("glTF camera and photometric channels", (): void => {
       [prefix + "1/spot/outerConeAngle", [0.4, 0.8]], [prefix + "1/spot/innerConeAngle", [0.3, 0.6]],
       [prefix + "1/range", [2, 8]], [prefix + "0/intensity", [10, 2]],
     ]);
+    // The scene has one camera, one directional sun and one spot lamp, so
+    // each type identifies the source object behind an address.
+    const owners: Map<string, string> = new Map([
+      ["/cameras/0", "perspective"], [prefix + "0", "directional"], [prefix + "1", "spot"],
+    ]);
+    const bound: Set<string> = new Set();
+    for (const node of json.nodes ?? []) {
+      if (node.camera !== undefined) bound.add("/cameras/" + node.camera);
+      const light: unknown = node.extensions?.["KHR_lights_punctual"];
+      if (typeof light === "object" && light !== null && "light" in light && typeof light.light === "number")
+        bound.add(prefix + light.light);
+    }
     assert.equal(animation.channels.length, expected.size);
+    assert.equal(animation.samplers.length, expected.size);
     const inputs: Set<number> = new Set();
+    const streams: Set<number> = new Set();
     for (const { sampler, target } of animation.channels) {
       assert.equal(target.path, "pointer");
       assert.ok(!("node" in target));
-      const address: string = target.extensions.KHR_animation_pointer.pointer;
+      const extension: unknown = target.extensions?.["KHR_animation_pointer"];
+      assert.ok(typeof extension === "object" && extension !== null && "pointer" in extension
+        && typeof extension.pointer === "string");
+      const address: string = extension.pointer;
       const values: number[] | undefined = expected.get(address);
       assert.ok(values, address);
       expected.delete(address);
-      const stream: typeof animation.samplers[number] = animation.samplers[sampler]!;
+      // A recipient applies the stream to the addressed property of an
+      // instantiated object, so both must exist with the stream's width.
+      const owner: string | undefined = [...owners.keys()].find((key: string): boolean => address.startsWith(key + "/"));
+      assert.ok(owner, address);
+      assert.equal(resolvePointer(json, owner + "/type"), owners.get(owner));
+      assert.ok(bound.has(owner), owner);
+      const property: unknown = resolvePointer(json, address);
+      const width: number = values.length / 2;
+      assert.ok(width === 1 ? typeof property === "number"
+        : Array.isArray(property) && property.length === width, address);
+      assert.ok(!streams.has(sampler), address);
+      streams.add(sampler);
+      const stream: GLTF.IAnimationSampler = animation.samplers[sampler]!;
       inputs.add(stream.input);
       assert.equal(stream.interpolation, "LINEAR");
       read(stream.input, [0, 1]);
@@ -139,14 +180,23 @@ describe("glTF camera and photometric channels", (): void => {
     assert.equal(expected.size, 0);
 
     function read(index: number, values: number[]): void {
-      const accessor: IOpticsDocument["accessors"][number] = json.accessors[index]!;
+      const accessor: GLTF.IAccessor = json.accessors![index]!;
       assert.equal(accessor.count, 2);
       assert.equal(accessor.componentType, 5126);
       assert.equal(accessor.type, values.length === 2 ? "SCALAR" : "VEC3");
-      const view: IOpticsDocument["bufferViews"][number] = json.bufferViews[accessor.bufferView]!;
+      const view: GLTF.IBufferView = json.bufferViews![accessor.bufferView!]!;
       assert.equal(view.byteLength, values.length * 4);
+      assert.equal(view.byteStride, undefined);
+      const uri: string | undefined = json.buffers![view.buffer]!.uri;
+      assert.equal(uri === undefined, format === "glb");
+      const body: Uint8Array | undefined = resources[uri ?? GLB_BUFFER];
+      assert.ok(body, uri);
+      const start: number = (view.byteOffset ?? 0) + (accessor.byteOffset ?? 0);
+      assert.ok((accessor.byteOffset ?? 0) + values.length * 4 <= view.byteLength);
+      assert.ok(start + values.length * 4 <= body.byteLength);
+      const reader: DataView = new DataView(body.buffer, body.byteOffset, body.byteLength);
       for (const [i, value] of values.entries())
-        assert.equal(reader.getFloat32(view.byteOffset + 4 * i, true), Math.fround(value));
+        assert.equal(reader.getFloat32(start + 4 * i, true), Math.fround(value));
     }
   });
 
