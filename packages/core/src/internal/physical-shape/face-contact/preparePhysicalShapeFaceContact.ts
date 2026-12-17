@@ -15,9 +15,11 @@ import type { AutoMovieCorePhysicsFaceContactTypes } from "../../../physics/cont
 import { powBinary64 } from "../../binary64/binary64Operations";
 import { readPhysicalShapeHull } from "../../convex-hull/physical-hull/readPhysicalShapeHull";
 import { bracketedBisection } from "../../numeric-search/bracketedSearch/bracketedBisection";
+import { clipPlanarPolygonEdge } from "../../planar-region/clipPlanarPolygonEdge";
 import { inverse as inverseQuaternion } from "../../rotation/quaternion/inverse";
 import { multiply as multiplyQuaternion } from "../../rotation/quaternion/multiply";
 import { rotateVector as rotateVectorQuaternion } from "../../rotation/quaternion/rotateVector";
+import { clipConvexInterval } from "../../segment-geometry/clipConvexInterval";
 import { segmentShare } from "../../segment-geometry/segmentShare";
 import { UP } from "../../vectors/vector3/UP";
 import { add as addVector3 } from "../../vectors/vector3/add";
@@ -274,19 +276,16 @@ function prepareClipSegment(
   a: IAutoMovieVector3,
   b: IAutoMovieVector3,
 ) => readonly [IAutoMovieVector3, IAutoMovieVector3] | undefined {
+  const offsets: readonly ISide["offset"][] = sides.map(({ offset }) => offset);
   return (a, b) => {
-    let from: number = 0;
-    let to: number = 1;
-    for (const side of sides) {
-      const da: number = side.offset(a);
-      const db: number = side.offset(b);
-      if (da < 0 && db < 0) return undefined;
-      if (da < 0) from = Math.max(from, da / (da - db));
-      if (db < 0) to = Math.min(to, da / (da - db));
-      if (from > to) return undefined;
-    }
+    const kept: [number, number] | undefined = clipConvexInterval(
+      offsets,
+      a,
+      b,
+    );
+    if (kept === undefined) return undefined;
     const sample = prepareLerpVector3(a, b);
-    return [sample(from), sample(to)];
+    return [sample(kept[0]), sample(kept[1])];
   };
 }
 
@@ -334,30 +333,29 @@ function preparePolytope(
 ): (
   loops: readonly (readonly IAutoMovieVector3[])[],
 ) => Contact {
+  const distances: readonly ISide["offset"][] = sides.map(
+    ({ offset }) =>
+      (point) =>
+        offset(project(point)),
+  );
+  /** A vertex on the side is kept itself, so its edge adds no crossing. */
+  function crossing(
+    from: IAutoMovieVector3,
+    to: IAutoMovieVector3,
+    prior: number,
+    current: number,
+  ): IAutoMovieVector3 | undefined {
+    return prior === 0 || current === 0
+      ? undefined
+      : prepareLerpVector3(from, to)(prior / (prior - current));
+  }
   return (loops) => {
     let best: IAutoMovieVector3 | undefined;
     const candidates: IAutoMovieVector3[] = [];
     for (const loop of loops) {
       let clipped: readonly IAutoMovieVector3[] = loop;
-      for (const side of sides) {
-        const next: IAutoMovieVector3[] = [];
-        let previous: IAutoMovieVector3 | undefined = clipped.at(-1);
-        if (previous === undefined) break;
-        let prior: number = side.offset(project(previous));
-        for (const point of clipped) {
-          const current: number = side.offset(project(point));
-          if ((current < 0 && prior > 0) || (current > 0 && prior < 0))
-            next.push(
-              prepareLerpVector3(previous, point)(
-                prior / (prior - current),
-              ),
-            );
-          if (current >= 0) next.push(point);
-          previous = point;
-          prior = current;
-        }
-        clipped = next;
-      }
+      for (const distance of distances)
+        clipped = clipPlanarPolygonEdge(clipped, distance, 0, crossing);
       for (const point of clipped) {
         candidates.push(point);
         if (best === undefined || point.y < best.y) best = point;
