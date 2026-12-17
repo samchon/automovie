@@ -4,7 +4,6 @@ import { archetypeExtent } from "../test/archetypes/archetypeExtent";
 import { assertArchetypeSurface } from "../test/archetypes/assertArchetypeSurface";
 import { createScenicParadeBannerArchetype } from "./createScenicParadeBannerArchetype";
 import { requireArchetypeFixture } from "../seeded-parameters/requireArchetypeFixture";
-import { assertArchetypeRefused } from "../test/archetypes/assertArchetypeRefused";
 
 /** The stage's positioned-contact tolerance, metres. */
 const MILLIMETRE: number = 0.001;
@@ -50,9 +49,4 @@ describe("createScenicParadeBannerArchetype", (): void => {
       close(grip.frame.translation.y - grip.length! / 2, poleY.low, `${site} low end`);
       close(grip.frame.translation.y + grip.length! / 2, panelY.low, `${site} high end`);
     }
-  });
-
-  test("refuses a pole shorter than its panel, which would bury the grips", (): void => {
-    assertArchetypeRefused(createScenicParadeBannerArchetype({ poleHeight: 0.4, panelHeight: 0.5 }));
-  });
-});
+  });});

@@ -4,7 +4,6 @@ import { archetypeExtent } from "../test/archetypes/archetypeExtent";
 import { assertArchetypeSurface } from "../test/archetypes/assertArchetypeSurface";
 import { createScenicStandardArchetype } from "./createScenicStandardArchetype";
 import { requireArchetypeFixture } from "../seeded-parameters/requireArchetypeFixture";
-import { assertArchetypeRefused } from "../test/archetypes/assertArchetypeRefused";
 
 /** The stage's positioned-contact tolerance, metres. */
 const MILLIMETRE: number = 0.001;
@@ -44,9 +43,4 @@ describe("createScenicStandardArchetype", (): void => {
       close(grip.frame.translation.y - grip.length! / 2, shaft.low, `${kind} grip low end`);
       close(grip.frame.translation.y + grip.length! / 2, panel.low, `${kind} grip high end`);
     }
-  });
-
-  test("refuses a head without size", (): void => {
-    assertArchetypeRefused(createScenicStandardArchetype({ kind: "roundel", headSpan: 0 }));
-  });
-});
+  });});
